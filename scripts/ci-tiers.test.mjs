@@ -31,6 +31,8 @@ import { parse } from 'yaml'
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const GATE = '.github/workflows/pr-gate.yml'
 const BUILD = '.github/workflows/build.yml'
+const DEPLOY_DB = '.github/workflows/deploy-db.yml'
+const DEPLOY_JAM = '.github/workflows/deploy-jam.yml'
 const CAPACITOR = '.github/workflows/capacitor-app.yml'
 const MERCURYPITCH = '.github/workflows/mercurypitch-mobile.yml'
 const BESIDE_CUE = '.github/workflows/beside-cue-mobile.yml'
@@ -584,4 +586,220 @@ test('a push to main is still scoped from the commit before the push', () => {
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+function findStep(path, jobId, stepName) {
+  const step = readYaml(path).jobs[jobId].steps.find(
+    (candidate) => candidate.name === stepName,
+  )
+  assert.ok(step, `${path} has no step "${stepName}" in ${jobId}`)
+  return step
+}
+
+function runDevFreshnessGuard(path, jobId, { stale }) {
+  const root = mkdtempSync(join(tmpdir(), 'ci-dev-freshness-'))
+  try {
+    const origin = join(root, 'origin.git')
+    const work = join(root, 'work')
+    mkdirSync(origin)
+    git(origin, 'init', '--bare', '-q', '-b', 'main')
+    git(root, 'clone', '-q', origin, work)
+    const first = commit(work, BASE_FILES, 'first on main')
+    git(work, 'push', '-q', 'origin', 'main')
+    if (stale) {
+      commit(work, { 'README.md': 'newer main\n' }, 'second on main')
+      git(work, 'push', '-q', 'origin', 'main')
+      git(work, 'checkout', '-q', '--detach', first)
+    }
+    const sha = git(work, 'rev-parse', 'HEAD')
+    return runStep(path, jobId, 'Guard against stale dev deploy', work, {
+      github: { event_name: 'push', ref: 'refs/heads/main', sha },
+    })
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+}
+
+test('dev deploy freshness guard skips stale main pushes across app, DB, and Jam workflows', () => {
+  for (const [path, jobId] of [
+    [BUILD, 'build-and-deploy'],
+    [DEPLOY_DB, 'deploy-db-worker'],
+    [DEPLOY_JAM, 'deploy-jam-worker'],
+  ]) {
+    assert.equal(
+      runDevFreshnessGuard(path, jobId, { stale: false }).deploy,
+      'true',
+      `${path} skipped an up-to-date push to main`,
+    )
+    assert.equal(
+      runDevFreshnessGuard(path, jobId, { stale: true }).deploy,
+      'false',
+      `${path} allowed a stale push to overwrite dev`,
+    )
+  }
+})
+
+test('stale dev deploy guard gates only dev push deploys and leaves prod and manual dispatch untouched', () => {
+  const buildGuard = findStep(
+    BUILD,
+    'build-and-deploy',
+    'Guard against stale dev deploy',
+  )
+  const buildDevDeploy = findStep(
+    BUILD,
+    'build-and-deploy',
+    'Deploy to Dev Environment',
+  )
+  const buildManualDeploy = findStep(BUILD, 'build-and-deploy', 'Manual Deploy')
+
+  assert.equal(
+    runsOn(buildGuard, {
+      github: { event_name: 'push', ref: 'refs/heads/main' },
+    }),
+    true,
+  )
+  assert.equal(
+    runsOn(buildGuard, {
+      github: { event_name: 'workflow_dispatch', ref: 'refs/heads/main' },
+    }),
+    false,
+  )
+  assert.equal(
+    runsOn(buildDevDeploy, {
+      github: { event_name: 'push', ref: 'refs/heads/main' },
+      steps: { 'dev-freshness': { outputs: { deploy: 'true' } } },
+    }),
+    true,
+  )
+  assert.equal(
+    runsOn(buildDevDeploy, {
+      github: { event_name: 'push', ref: 'refs/heads/main' },
+      steps: { 'dev-freshness': { outputs: { deploy: 'false' } } },
+    }),
+    false,
+  )
+  assert.equal(
+    runsOn(buildManualDeploy, {
+      github: { event_name: 'workflow_dispatch', ref: 'refs/heads/main' },
+      steps: {},
+    }),
+    true,
+  )
+
+  const dbGuard = findStep(
+    DEPLOY_DB,
+    'deploy-db-worker',
+    'Guard against stale dev deploy',
+  )
+  assert.equal(
+    runsOn(dbGuard, {
+      github: { event_name: 'push', ref: 'refs/heads/main' },
+      env: { DEPLOY_ENV: 'dev' },
+    }),
+    true,
+  )
+  assert.equal(
+    runsOn(dbGuard, {
+      github: { event_name: 'push', ref: 'refs/tags/v0.9.35' },
+      env: { DEPLOY_ENV: 'prod' },
+    }),
+    false,
+  )
+  assert.equal(
+    runsOn(dbGuard, {
+      github: { event_name: 'workflow_dispatch', ref: 'refs/heads/main' },
+      env: { DEPLOY_ENV: 'dev' },
+    }),
+    false,
+  )
+
+  const dbMutatingSteps = [
+    "Reconcile schema with the migrations' assumed shape",
+    'Apply D1 migrations',
+    'Deploy worker',
+  ].map((name) => findStep(DEPLOY_DB, 'deploy-db-worker', name))
+  const dbTurnstileCheck = findStep(
+    DEPLOY_DB,
+    'deploy-db-worker',
+    'Verify dev Turnstile credential isolation',
+  )
+
+  for (const step of [...dbMutatingSteps, dbTurnstileCheck]) {
+    assert.equal(
+      runsOn(step, {
+        env: { DEPLOY_ENV: 'dev' },
+        steps: { 'dev-freshness': { outputs: { deploy: 'false' } } },
+      }),
+      false,
+      `${step.name} still ran on a stale dev push`,
+    )
+    assert.equal(
+      runsOn(step, {
+        env: { DEPLOY_ENV: 'dev' },
+        steps: { 'dev-freshness': { outputs: { deploy: 'true' } } },
+      }),
+      true,
+      `${step.name} did not run on an up-to-date dev push`,
+    )
+    assert.equal(
+      runsOn(step, {
+        env: { DEPLOY_ENV: 'dev' },
+        steps: {},
+      }),
+      true,
+      `${step.name} did not run on a manual dev dispatch`,
+    )
+  }
+  for (const step of dbMutatingSteps) {
+    assert.equal(
+      runsOn(step, {
+        env: { DEPLOY_ENV: 'prod' },
+        steps: {},
+      }),
+      true,
+      `${step.name} was blocked on prod`,
+    )
+  }
+
+  const jamGuard = findStep(
+    DEPLOY_JAM,
+    'deploy-jam-worker',
+    'Guard against stale dev deploy',
+  )
+  const jamDeploy = findStep(DEPLOY_JAM, 'deploy-jam-worker', 'Deploy worker')
+  assert.equal(
+    runsOn(jamGuard, {
+      github: { event_name: 'push', ref: 'refs/heads/main' },
+      env: { DEPLOY_ENV: 'dev' },
+    }),
+    true,
+  )
+  assert.equal(
+    runsOn(jamGuard, {
+      github: { event_name: 'push', ref: 'refs/tags/v0.9.35' },
+      env: { DEPLOY_ENV: 'prod' },
+    }),
+    false,
+  )
+  assert.equal(
+    runsOn(jamDeploy, {
+      env: { DEPLOY_ENV: 'dev' },
+      steps: { 'dev-freshness': { outputs: { deploy: 'false' } } },
+    }),
+    false,
+  )
+  assert.equal(
+    runsOn(jamDeploy, {
+      env: { DEPLOY_ENV: 'dev' },
+      steps: { 'dev-freshness': { outputs: { deploy: 'true' } } },
+    }),
+    true,
+  )
+  assert.equal(
+    runsOn(jamDeploy, {
+      env: { DEPLOY_ENV: 'prod' },
+      steps: {},
+    }),
+    true,
+  )
 })

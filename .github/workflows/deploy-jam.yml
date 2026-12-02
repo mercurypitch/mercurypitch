@@ -75,7 +75,30 @@ jobs:
       - name: Typecheck worker
         run: pnpm typecheck:jam
 
+      # GitHub can deliver push webhooks to main out of order (or a newer
+      # commit can land while this job waits/typechecks). Never let an older
+      # commit overwrite mercury-pitch-jam-dev after a newer main commit landed.
+      - name: Guard against stale dev deploy
+        id: dev-freshness
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.DEPLOY_ENV == 'dev'
+        shell: bash
+        run: |
+          set -euo pipefail
+          latest_main="$(git ls-remote origin refs/heads/main | awk '$2 == "refs/heads/main" { print $1; exit }')"
+          current_sha="$(git rev-parse HEAD)"
+          if [[ -z "$latest_main" ]]; then
+            echo "Could not resolve refs/heads/main from origin." >&2
+            exit 1
+          fi
+          if [[ "$current_sha" != "$latest_main" ]]; then
+            echo "Skipping stale dev deploy: HEAD ($current_sha) is behind origin/main ($latest_main)."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Deploy worker
+        if: steps.dev-freshness.outputs.deploy != 'false'
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
