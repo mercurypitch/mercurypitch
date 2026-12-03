@@ -43,7 +43,7 @@ import { PART_STEM_DISPLAY, StemSplitError } from '@/lib/uvr-stem-split'
 import type { UvrUploadQueueWorkerContext } from '@/lib/uvr-upload-queue'
 import { isTerminalUploadQueueStatus, MAX_UVR_UPLOAD_QUEUE_ITEMS, } from '@/lib/uvr-upload-queue'
 import type { UvrProcessingMode, UvrSession } from '@/stores/app-store'
-import { addSessionToGroup, cancelUvrSession, completeUvrSession, createGroup, currentUvrSession, deleteAllUvrSessions, getAllUvrSessions, getAllUvrSessionsReactive, getGroupsReactive, getUvrProcessingMode, getUvrSession, isSessionStoreReady, karaokeActiveGroupId, resumableServerSessions, retryUvrSession, saveAllUvrSessions, sessionLostOnLeave, setCurrentUvrSession, setErrorUvrSession, setKaraokeActiveGroupId, setUvrForceWebGpu, setUvrProcessingMode, setUvrSessionResuming, startTour, startUvrSession, STEM_MIXER_TOUR_STEPS, stemMixerTourRunning, updateUvrSessionOutputs, uvrForceWebGpu, uvrModelError, uvrModelStatus, uvrProcessingMode, } from '@/stores/app-store'
+import { addSessionToGroup, cancelUvrSession, clearUvrProcessingMode, completeUvrSession, createGroup, currentUvrSession, deleteAllUvrSessions, getAllUvrSessions, getAllUvrSessionsReactive, getGroupsReactive, getUvrProcessingMode, getUvrSession, isSessionStoreReady, karaokeActiveGroupId, resumableServerSessions, retryUvrSession, saveAllUvrSessions, sessionLostOnLeave, setCurrentUvrSession, setErrorUvrSession, setKaraokeActiveGroupId, setUvrForceWebGpu, setUvrProcessingMode, setUvrSessionResuming, startTour, startUvrSession, STEM_MIXER_TOUR_STEPS, stemMixerTourRunning, updateUvrSessionOutputs, uvrForceWebGpu, uvrModelError, uvrModelStatus, uvrProcessingMode, uvrProcessingModeChoice, uvrProcessingModeKnown, } from '@/stores/app-store'
 import { balanceVersion, refreshBalance } from '@/stores/billing-store'
 import { isPlaylistActive, stopPlaylist } from '@/stores/karaoke-playlist-store'
 import { karaokeAutoIndexShazam, karaokeStemDenoise, } from '@/stores/karaoke-settings-store'
@@ -775,6 +775,9 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
       (window as unknown as Record<string, unknown>)['E2E_TEST_MODE'] === true
     )
       return
+    // Wait for the account's default: a singer with credits starts on Cloud
+    // and never needs the on-device model downloaded.
+    if (!uvrProcessingModeKnown()) return
     const mode = uvrProcessingMode()
     if (mode === 'local' && uvrModelStatus() === 'unloaded') {
       void preInitModel()
@@ -808,19 +811,19 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
     }),
   )
 
-  // A stored "server" preference this browser cannot act on is a lie the
-  // header repeats at every visit: the Server pill reads active, Browser
-  // reads off, and clicking Server only raises a sign-in toast — so the mode
-  // looks auto-selected and un-switchable at the same time. Signing out (or
-  // arriving with the preference inherited from another surface) normalises
-  // it to the mode that will actually run. Signing back in and choosing
-  // Server again is one tap, and that tap now sticks.
+  // A saved "server" choice this browser cannot act on is a lie the header
+  // repeats at every visit: the Server pill reads active, Browser reads off,
+  // and clicking Server only raises a sign-in toast — so the mode looks
+  // auto-selected and un-switchable at the same time. Signing out (or
+  // arriving with the choice inherited from another surface) forgets it, so
+  // the mode follows the account again: Local while signed out, Cloud after
+  // signing back in to an account that holds credits.
   createEffect(() => {
     authVersion()
     const token = getAuthToken()
     const signedOut = token === null || token === ''
-    if (signedOut && untrack(uvrProcessingMode) === 'server') {
-      setUvrProcessingMode('local')
+    if (signedOut && untrack(uvrProcessingModeChoice) === 'server') {
+      clearUvrProcessingMode()
     }
   })
 

@@ -10,6 +10,8 @@ import type { NightMusicImportController } from './useNightMusicImport'
 import { useNightMusicImport } from './useNightMusicImport'
 
 const port = vi.hoisted(() => ({
+  /** Whether the store's account default has been read (uvrProcessingModeKnown). */
+  setKnown: (_known: boolean) => {},
   signedIn: false,
   accountId: 'one',
   balance: 10 as number | null,
@@ -70,8 +72,11 @@ vi.mock('@/stores/billing-store', () => ({ balanceVersion: () => 0 }))
 vi.mock('@/stores/uvr-store', async () => {
   const { createSignal } = await import('solid-js')
   const [mode, setMode] = createSignal<'local' | 'server'>('local')
+  const [known, setKnown] = createSignal(true)
+  port.setKnown = setKnown
   return {
     uvrProcessingMode: mode,
+    uvrProcessingModeKnown: known,
     setUvrProcessingMode: setMode,
     refreshUvrSessionFromDb: async () => true,
     getUvrSession: () => ({ stemMeta: { instrumental: { duration: 180 } } }),
@@ -125,6 +130,7 @@ beforeEach(() => {
   port.openSong.mockResolvedValue(undefined)
   port.separateBand.mockResolvedValue(undefined)
   setUvrProcessingMode('local')
+  port.setKnown(true)
 })
 afterEach(cleanup)
 
@@ -306,6 +312,27 @@ describe('Night audio choices', () => {
     controller.open()
     await waitFor(() => expect(vocals()).toBeEnabled())
     expect(port.prepare).not.toHaveBeenCalled()
+  })
+  it('waits for the account default before an automatic run, then runs in it', async () => {
+    localStorage.setItem(
+      'pitchperfect_night_audio_guitar',
+      JSON.stringify({ auto: true, output: 'vocals' }),
+    )
+    port.signedIn = true
+    port.setKnown(false)
+    setup()
+    await waitFor(() => expect(vocals()).toBeEnabled())
+    expect(port.prepare).not.toHaveBeenCalled()
+
+    // The balance arrives: credits, so the default is the cloud.
+    setUvrProcessingMode('server')
+    port.setKnown(true)
+
+    await waitFor(() => expect(port.prepare).toHaveBeenCalledOnce())
+    expect(port.prepare).toHaveBeenCalledWith(
+      expect.any(File),
+      expect.objectContaining({ mode: 'server' }),
+    )
   })
   it('does not auto-start after an account changes while the first inspection is pending', async () => {
     localStorage.setItem(

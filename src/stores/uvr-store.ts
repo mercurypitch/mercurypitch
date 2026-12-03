@@ -12,12 +12,14 @@
 // delete cascades. Deleting a session must also clear its lyrics and
 // transcription rows, which is why those services are imported here.
 
-import { createSignal, untrack } from 'solid-js'
+import { batch, createEffect, createRoot, createSignal, untrack, } from 'solid-js'
 import type { SessionGroupRecord, UvrSessionRecord } from '@/db'
 import { getDb } from '@/db'
 import { durableWrite } from '@/db/durable-write'
 import type { SongAudioQuality } from '@/db/entities'
 import { getUserId } from '@/db/seed'
+import { accountHeld, currentAccountId } from '@/db/services/auth-service'
+import { fetchBillingMe } from '@/db/services/billing-service'
 import { deleteAllLyricsFromDb } from '@/db/services/lyrics-db-service'
 import { recordActivity } from '@/db/services/user-activity-service'
 import { deleteAllUvrSessionsFromDb, deleteImportedUvrSessionDataStrict, deleteSessionGroupFromDb, sessionHasPlayableStems, sessionStemPresence, } from '@/db/services/uvr-service'
@@ -25,6 +27,7 @@ import { deleteAllTranscriptionsFromDb } from '@/db/services/whisper-transcripti
 import { IS_DEV } from '@/lib/defaults'
 import { isExampleSession } from '@/lib/example-session'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { balanceVersion } from '@/stores/billing-store'
 import { showNotification } from '@/stores/notifications-store'
 
 // ── UVR (Vocal Separation) ─────────────────────────────────────
@@ -38,26 +41,123 @@ import { showNotification } from '@/stores/notifications-store'
 export type UvrProcessingMode = 'server' | 'local'
 
 // Processing mode (server vs local/browser)
-const DEFAULT_PROCESSING_MODE: UvrProcessingMode = 'local'
+//
+// A mode the singer picked (Settings, the Local and Cloud buttons, a tier in
+// Credits) is saved, synced between devices by Settings sync, and always
+// wins. Without one, the mode follows the account: Cloud while a signed-in
+// account holds credits, the sign-up gift included, and Local for everyone
+// else. Before this, Local was preselected for everyone and labelled free,
+// and only 12 of 296 gift holders had spent a credit (user audit, 3 Dec 2026).
+const PROCESSING_MODE_KEY = 'pitchperfect_uvr-processing-mode'
 
-export function getUvrProcessingMode(): UvrProcessingMode {
+/** The mode the singer saved, read from storage; null when they never chose. */
+function readSavedMode(): UvrProcessingMode | null {
+  try {
+    const saved = localStorage.getItem(PROCESSING_MODE_KEY)
+    return saved === 'local' || saved === 'server' ? saved : null
+  } catch {
+    return null
+  }
+}
+
+const [savedMode, setSavedMode] = createSignal(readSavedMode())
+// Local until the balance is read: it needs no account and costs nothing.
+const [defaultMode, setDefaultMode] = createSignal<UvrProcessingMode>('local')
+const [defaultKnown, setDefaultKnown] = createSignal(false)
+let defaultWatched = false
+
+/** The default and its being known change together, so no reader sees one alone. */
+function settleDefault(mode: UvrProcessingMode): void {
+  batch(() => {
+    setDefaultMode(mode)
+    setDefaultKnown(true)
+  })
+}
+let balanceCheck = 0
+
+/**
+ * Keep the default current: on sign-in, sign-out, an account switch and
+ * every balance change (a finished job, a checkout return). Started by the
+ * first read of the mode, so every surface that shows it gets it, and kept
+ * for the page's lifetime.
+ */
+function watchDefaultMode(): void {
+  if (defaultWatched || IS_NATIVE_BUILD) return
+  defaultWatched = true
+  createRoot(() => {
+    createEffect(() => {
+      balanceVersion()
+      const check = ++balanceCheck
+      if (!accountHeld()) {
+        settleDefault('local')
+        return
+      }
+      const accountId = currentAccountId()
+      setDefaultKnown(false)
+      // fetchBillingMe answers null instead of rejecting; null reads as no
+      // credits, so an unreachable API leaves the free mode.
+      void fetchBillingMe().then((me) => {
+        if (check !== balanceCheck || currentAccountId() !== accountId) return
+        settleDefault(me !== null && me.creditBalance > 0 ? 'server' : 'local')
+      })
+    })
+  })
+}
+
+/** Where a song is separated: the saved choice, else the account's default. */
+export function uvrProcessingMode(): UvrProcessingMode {
   // The native app separates on the server only (plan S8 §6, no Browser
   // mode). The preference is synced between devices, so a phone can hold
   // the web's "local"; it is never acted on there.
   if (IS_NATIVE_BUILD) return 'server'
-  const saved = localStorage.getItem('pitchperfect_uvr-processing-mode')
-  if (saved === 'local' || saved === 'server') return saved
-  return DEFAULT_PROCESSING_MODE
+  watchDefaultMode()
+  return savedMode() ?? defaultMode()
+}
+
+/**
+ * uvrProcessingMode for code outside a reactive scope. Re-reads the saved
+ * choice, which a Settings pull may have written since the page loaded.
+ */
+export function getUvrProcessingMode(): UvrProcessingMode {
+  if (IS_NATIVE_BUILD) return 'server'
+  watchDefaultMode()
+  return readSavedMode() ?? untrack(defaultMode)
+}
+
+/** The singer's saved choice, or null while the mode follows the account. */
+export function uvrProcessingModeChoice(): UvrProcessingMode | null {
+  if (IS_NATIVE_BUILD) return 'server'
+  return savedMode()
+}
+
+/**
+ * Whether uvrProcessingMode is settled: a saved choice, or a default from a
+ * balance that has been read. Work that belongs to one mode, such as loading
+ * the on-device model, waits for it.
+ */
+export function uvrProcessingModeKnown(): boolean {
+  if (IS_NATIVE_BUILD) return true
+  watchDefaultMode()
+  return savedMode() !== null || defaultKnown()
 }
 
 export function setUvrProcessingMode(mode: UvrProcessingMode): void {
   if (IS_NATIVE_BUILD && mode !== 'server') return
-  localStorage.setItem('pitchperfect_uvr-processing-mode', mode)
-  _setUvrProcessingMode(mode)
+  localStorage.setItem(PROCESSING_MODE_KEY, mode)
+  setSavedMode(mode)
 }
 
-export const [uvrProcessingMode, _setUvrProcessingMode] =
-  createSignal<UvrProcessingMode>(getUvrProcessingMode())
+/** Forget the saved choice, so the mode follows the account's credits again. */
+export function clearUvrProcessingMode(): void {
+  if (IS_NATIVE_BUILD) return
+  try {
+    localStorage.removeItem(PROCESSING_MODE_KEY)
+  } catch {
+    // Storage refused: this visit follows the account, the next load reads
+    // the old choice again.
+  }
+  setSavedMode(null)
+}
 
 // Server-side separation runs a single quality — BS-RoFormer, the
 // pipeline's default model. Measured 2026-07-06: better, faster AND

@@ -50,7 +50,7 @@ import { pitchAlgorithm, setPitchAlgorithm } from '@/stores/settings-store'
 import { PITCH_BUFFER_DESCRIPTIONS, PITCH_BUFFER_LABELS, PITCH_BUFFER_SIZES, pitchBufferSize, setPitchBufferSize, } from '@/stores/settings-store'
 import { practiceScope, setPracticeScope, setSwipeNavEnabled, setUiMode, swipeNavEnabled, uiMode, } from '@/stores/settings-store'
 import { setSettingsAnchor, setSettingsSection, setShowWelcome, settingsAnchor, settingsSection, } from '@/stores/ui-store'
-import { setUvrProcessingMode, uvrProcessingMode } from '@/stores/uvr-store'
+import { clearUvrProcessingMode, setUvrProcessingMode, uvrProcessingModeChoice, } from '@/stores/uvr-store'
 import { MicSensitivitySlider } from './MicSensitivitySlider'
 import styles from './SettingsPanel.module.css'
 
@@ -1302,20 +1302,24 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
               How a song is turned into karaoke stems. On-device separation is
               free and private but needs a capable machine. Cloud GPU separation
               uses credits; the Credits tab shows what each song costs.
+              Automatic picks the cloud while your account has credits, and this
+              device when it has none.
             </p>
 
             <div class={styles.settingsRow}>
               <label for="karaoke-processing-mode">Separation</label>
               <SafeSelect
-                value={uvrProcessingMode()}
+                value={uvrProcessingModeChoice() ?? 'auto'}
                 onChange={(e) => {
-                  setUvrProcessingMode(
-                    e.target.value as ReturnType<typeof uvrProcessingMode>,
-                  )
+                  const value = e.target.value
+                  if (value === 'local' || value === 'server')
+                    setUvrProcessingMode(value)
+                  else clearUvrProcessingMode()
                 }}
                 id="karaoke-processing-mode"
                 data-testid="karaoke-processing-mode"
               >
+                <option value="auto">Automatic</option>
                 <option value="local">On this device (free)</option>
                 <option value="server">Cloud GPU (uses credits)</option>
               </SafeSelect>

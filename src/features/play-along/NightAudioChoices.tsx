@@ -5,7 +5,7 @@ import { MercuryCheckbox } from '@/components/MercuryCheckbox'
 import { accountHeld, currentAccountId } from '@/db/services/auth-service'
 import { authVersion } from '@/db/services/user-service'
 import { balanceVersion } from '@/stores/billing-store'
-import { setUvrProcessingMode, uvrProcessingMode } from '@/stores/uvr-store'
+import { setUvrProcessingMode, uvrProcessingMode, uvrProcessingModeKnown, } from '@/stores/uvr-store'
 import { loadNightAudioFacts } from './night-audio-access'
 import type { NightAudioEligibility, NightAudioFacts, } from './night-audio-eligibility'
 import { nightAudioEligibility } from './night-audio-eligibility'
@@ -40,7 +40,11 @@ export function NightAudioChoices(props: {
     () => props.controller.claimAutoImport() && preferences().auto,
   )
   const automaticOutput = untrack(() => preferences().output)
-  const automaticMode = untrack(uvrProcessingMode)
+  // The mode at entry. When the account's default was still being read then,
+  // the singer had not chosen either way, so the default once read stands in.
+  const entryMode = untrack(uvrProcessingModeKnown)
+    ? untrack(uvrProcessingMode)
+    : null
   const automaticAccount = untrack(currentAccountId)
   const refresh = () => setRevision((value) => value + 1)
   window.addEventListener('focus', refresh)
@@ -138,8 +142,9 @@ export function NightAudioChoices(props: {
     else props.controller.resolveAccess(section)
   }
   createEffect(() => {
-    if (!auto || !facts()) return
+    if (!auto || !facts() || !uvrProcessingModeKnown()) return
     auto = false
+    const automaticMode = entryMode ?? uvrProcessingMode()
     const action = actions().find((item) =>
       automaticOutput === 'vocals'
         ? item.audio?.target === 'vocals'
