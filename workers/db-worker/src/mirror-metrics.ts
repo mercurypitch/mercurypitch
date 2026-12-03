@@ -11,9 +11,10 @@
 // else (a string, a number, null, an array) yields null. Values are numbers
 // or null; a string never gets through, so free text cannot ride along.
 //
-// A lesson answer is held to more: the route refuses it whole unless all
-// seven of its numbers are integers in range (lessonAnswerInBounds), so no
-// row it keeps can carry a number its pages never send.
+// A lesson event is held to more: the route refuses an answer whole unless
+// all seven of its numbers are integers in range (lessonAnswerInBounds), and
+// a view unless its three are (lessonViewInBounds), so no row they keep can
+// carry a number the pages never send.
 //
 // The lookup is a Map, not an object: `cleanMirrorMetrics` takes the event
 // name as a plain string, and `constructor` or `__proto__` must never find an
@@ -74,21 +75,58 @@ export const LESSON_ANSWER_METRIC_KEYS: ReadonlySet<string> = new Set(
 )
 
 /**
+ * A lesson page's view (telemetry.ts sendLessonView): the page, the visit
+ * and the consent, with an answer's ranges.
+ */
+export const LESSON_VIEW_BOUNDS: ReadonlyMap<
+  string,
+  readonly [min: number, max: number]
+> = new Map<string, readonly [number, number]>([
+  ['page', [1, 28]],
+  ['visit', [1, 3]],
+  ['consent', [1, 2]],
+])
+
+/** The three numbers a lesson view keeps. */
+export const LESSON_VIEW_METRIC_KEYS: ReadonlySet<string> = new Set(
+  LESSON_VIEW_BOUNDS.keys(),
+)
+
+function allInBounds(
+  bounds: ReadonlyMap<string, readonly [number, number]>,
+  metrics: unknown,
+): boolean {
+  if (typeof metrics !== 'object' || metrics === null) return false
+  if (Array.isArray(metrics)) return false
+  const record = metrics as Record<string, unknown>
+  for (const [key, [min, max]] of bounds) {
+    const value = Object.hasOwn(record, key) ? record[key] : undefined
+    if (!Number.isInteger(value)) return false
+    if ((value as number) < min || (value as number) > max) return false
+  }
+  return true
+}
+
+/**
  * Whether a lesson answer's metrics hold all seven numbers, each an integer
  * in its range. The route refuses the whole event when not: a lesson answer
  * with a number missing, fractional or out of range is not one the pages
  * send. A key outside the seven is dropped, as on every event.
  */
 export function lessonAnswerInBounds(metrics: unknown): boolean {
-  if (typeof metrics !== 'object' || metrics === null) return false
-  if (Array.isArray(metrics)) return false
-  const record = metrics as Record<string, unknown>
-  for (const [key, [min, max]] of LESSON_ANSWER_BOUNDS) {
-    const value = Object.hasOwn(record, key) ? record[key] : undefined
-    if (!Number.isInteger(value)) return false
-    if ((value as number) < min || (value as number) > max) return false
-  }
-  return true
+  return allInBounds(LESSON_ANSWER_BOUNDS, metrics)
+}
+
+/** lessonAnswerInBounds for a lesson view's three numbers. */
+export function lessonViewInBounds(metrics: unknown): boolean {
+  return allInBounds(LESSON_VIEW_BOUNDS, metrics)
+}
+
+/** Whether `event` is a lesson event (an answer or a view) with its numbers. */
+export function lessonEventInBounds(event: unknown, metrics: unknown): boolean {
+  if (event === 'lesson_answer') return lessonAnswerInBounds(metrics)
+  if (event === 'lesson_view') return lessonViewInBounds(metrics)
+  return false
 }
 
 // Typed against the catalog: renaming `results_view` breaks the typecheck here
@@ -97,6 +135,7 @@ export function lessonAnswerInBounds(metrics: unknown): boolean {
 const METRIC_KEYS_BY_EVENT = new Map<FunnelEventName, ReadonlySet<string>>([
   ['results_view', MIRROR_METRIC_KEYS],
   ['lesson_answer', LESSON_ANSWER_METRIC_KEYS],
+  ['lesson_view', LESSON_VIEW_METRIC_KEYS],
   ...TOUR_FUNNEL_EVENTS.map((event): [FunnelEventName, ReadonlySet<string>] => [
     event,
     TOUR_METRIC_KEYS,

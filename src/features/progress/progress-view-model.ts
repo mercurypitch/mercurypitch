@@ -78,6 +78,15 @@ const ACCOUNT_PATHS: Readonly<Record<UserActivityKind, AccountPathDefinition>> =
       detail: (count) => plural(count, 'recorded week completed'),
       action: { id: 'path:ascent', label: 'Open Ascent', href: '#/path' },
     },
+    karaoke_scored: {
+      label: 'Karaoke runs scored',
+      detail: (count) => plural(count, 'scored run'),
+      action: {
+        id: 'path:karaoke-scored',
+        label: 'Open Karaoke',
+        href: '#/karaoke',
+      },
+    },
   }
 
 function sourceKind(source: SessionSource): ProgressSourceKind {

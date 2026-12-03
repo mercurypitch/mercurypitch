@@ -39,7 +39,7 @@ import { handleGuidedExerciseRequest } from './guided-exercises'
 import { handleExperimentalFeatureRequest, isExperimentalFeaturePath, } from './experimental-feature-routes'
 import { handleLessonStateRequest, isLessonStatePath, } from './lesson-state-routes'
 import { awardForSessionRecord, awardStreakBonuses, getLeagueMe, runWeeklyLeagueCut, } from './league'
-import { cleanMirrorMetrics, lessonAnswerInBounds } from './mirror-metrics'
+import { cleanMirrorMetrics, lessonEventInBounds } from './mirror-metrics'
 import { AccountSuspendedError, accountSuspendedResponse, handleUserSuspension, } from './moderation'
 import { decodePathSegment, MalformedPathSegmentError } from './path-segment'
 import { getPerksForUser } from './perks'
@@ -1439,15 +1439,15 @@ function mirrorEventRefused(retryAfter = 60): Response {
 }
 
 /**
- * The refusal for a lesson answer over its budget, or null to take it.
+ * The refusal for a lesson event over its budget, or null to take it.
  *
  * Cloudflare's limiter (LESSON_EVENT_LIMIT), never the D1 one: checkRateLimit
- * would keep the address in auth_ratelimit, beside the answer's own row. The
+ * would keep the address in auth_ratelimit, beside the event's own row. The
  * key goes to `limit()` and is written nowhere. With no binding (a config
- * without it), or one that fails, the answer is refused like one over its
- * budget, so a lesson answer can never leave an address behind.
+ * without it), or one that fails, the event is refused like one over its
+ * budget, so a lesson event can never leave an address behind.
  */
-async function lessonAnswerRefusal(
+async function lessonEventRefusal(
   request: Request,
   env: Env,
 ): Promise<Response | null> {
@@ -1472,19 +1472,19 @@ async function mirrorEventRefusal(
   return rl.allowed ? null : mirrorEventRefused(rl.retryAfter)
 }
 
-/** What a stored event is answered with, and an unwanted lesson answer too. */
+/** What a stored event is answered with, and an unwanted lesson event too. */
 function mirrorEventStored(): Response {
   return respond({ ok: true }, { status: 201 })
 }
 
 /**
- * Whether a valid lesson answer comes from the consent regions without a
+ * Whether a valid lesson event comes from the consent regions without a
  * yes, the owner's rule of 23 October 2026 (the app's own). The page decides
  * by its clock (telemetry.ts), which can be wrong: a reader in Germany whose
  * phone says America/New_York passes it. The address decides here, by
  * Cloudflare's country for it; a request with none counts as in the regions.
  */
-function lessonAnswerUnwanted(request: Request, metrics: unknown): boolean {
+function lessonEventUnwanted(request: Request, metrics: unknown): boolean {
   const { consent } = metrics as { consent: number }
   const country = request.cf?.country
   return (
@@ -1495,48 +1495,56 @@ function lessonAnswerUnwanted(request: Request, metrics: unknown): boolean {
 
 /**
  * What answers a mirror event before its remaining checks, or null to go on.
- * A lesson answer from the consent regions without a yes is answered as a
+ * A lesson event from the consent regions without a yes is answered as a
  * stored answer is, so the page cannot tell, and nothing is kept: no row,
  * and the limiter is not spent. Any other event meets its limiter.
  */
 async function mirrorEventGate(
   request: Request,
   env: Env,
-  lessonAnswer: boolean,
+  lessonEvent: boolean,
   metrics: unknown,
 ): Promise<Response | null> {
-  if (!lessonAnswer) return mirrorEventRefusal(request, env)
-  if (lessonAnswerUnwanted(request, metrics)) return mirrorEventStored()
-  return lessonAnswerRefusal(request, env)
+  if (!lessonEvent) return mirrorEventRefusal(request, env)
+  if (lessonEventUnwanted(request, metrics)) return mirrorEventStored()
+  return lessonEventRefusal(request, env)
 }
 
 /**
- * When an event row says it happened. A lesson answer keeps only its UTC day
+ * When an event row says it happened. A lesson event keeps only its UTC day
  * (the day's midnight, in the same ISO form), not its time of day; its place
  * in the table says nothing of the time either (mirrorEventInsert).
  */
-function mirrorEventCreatedAt(lessonAnswer: boolean): string {
+function mirrorEventCreatedAt(lessonEvent: boolean): string {
   const now = new Date().toISOString()
-  return lessonAnswer ? `${now.slice(0, 10)}T00:00:00.000Z` : now
+  return lessonEvent ? `${now.slice(0, 10)}T00:00:00.000Z` : now
 }
 
 /**
  * The statement that saves an event row. SQLite numbers a new row one past
- * the largest rowid in its table, so a lesson answer numbered that way would
+ * the largest rowid in its table, so a lesson event numbered that way would
  * sit between the app's own events, which keep their time to the millisecond
  * and their device's client id, and its place would tell when it came. A
- * lesson answer takes a random negative rowid instead, drawn by SQLite: the
+ * lesson event takes a random negative rowid instead, drawn by SQLite: the
  * lesson rows sort in no order of their coming, and the app's rows, numbered
  * from the largest rowid, go on counting from their own. The draw stays
  * within JavaScript's safe integers, -1 to -(2^53 - 1). One that lands on a
  * rowid already taken (one chance in 9 x 10^15 for each lesson row kept)
  * fails the insert, as any D1 error does.
  */
-function mirrorEventInsert(lessonAnswer: boolean): string {
-  return lessonAnswer
+function mirrorEventInsert(lessonEvent: boolean): string {
+  return lessonEvent
     ? 'INSERT INTO mirrorEvents (rowid, id, createdAt, clientId, event, metricsJson) VALUES (-1 - abs(random() % 9007199254740991), ?, ?, ?, ?, ?)'
     : 'INSERT INTO mirrorEvents (id, createdAt, clientId, event, metricsJson) VALUES (?, ?, ?, ?, ?)'
 }
+
+/** The 400 for a lesson event that is not whole (its shared id and its
+ *  numbers in range), by event. One lookup keeps handleMirrorEvent under the
+ *  cognitive-complexity ratchet as lesson events are added. */
+const LESSON_EVENT_REFUSALS: ReadonlyMap<string, string> = new Map([
+  ['lesson_answer', 'Invalid lesson answer'],
+  ['lesson_view', 'Invalid lesson view'],
+])
 
 async function handleMirrorEvent(
   request: Request,
@@ -1573,16 +1581,15 @@ async function handleMirrorEvent(
     acq?: unknown
   }
 
-  // The lesson pages' answers have a limiter of their own, so a class behind
-  // one address neither loses answers nor starves the app's own events. Only
-  // a body that is a whole lesson answer takes it (its shared id and seven
-  // numbers in range); anything else, a broken lesson answer included, takes
-  // the funnel's bucket, so naming lesson_answer buys no extra write rate.
-  const lessonAnswer =
-    event === 'lesson_answer' &&
-    clientId === LESSON_CLIENT_ID &&
-    lessonAnswerInBounds(metrics)
-  const gated = await mirrorEventGate(request, env, lessonAnswer, metrics)
+  // The lesson pages' events (answers and views) have a limiter of their
+  // own, so a class behind one address neither loses them nor starves the
+  // app's own events. Only a body that is a whole lesson event takes it (its
+  // shared id and its numbers in range); anything else, a broken lesson event
+  // included, takes the funnel's bucket, so naming one buys no extra write
+  // rate.
+  const lessonEvent =
+    clientId === LESSON_CLIENT_ID && lessonEventInBounds(event, metrics)
+  const gated = await mirrorEventGate(request, env, lessonEvent, metrics)
   if (gated !== null) return gated
 
   // The client always sends a UUID (or the literal 'no-storage', or the
@@ -1594,16 +1601,17 @@ async function handleMirrorEvent(
   if (typeof event !== 'string' || !FUNNEL_EVENTS.has(event)) {
     return respond({ error: 'Invalid event' }, { status: 400 })
   }
-  if (event === 'lesson_answer' && !lessonAnswer) {
-    return respond({ error: 'Invalid lesson answer' }, { status: 400 })
+  const lessonRefusal = LESSON_EVENT_REFUSALS.get(event)
+  if (lessonRefusal !== undefined && !lessonEvent) {
+    return respond({ error: lessonRefusal }, { status: 400 })
   }
 
   const metricsJson = cleanMirrorMetrics(event, metrics)
 
-  await env.DB.prepare(mirrorEventInsert(lessonAnswer))
+  await env.DB.prepare(mirrorEventInsert(lessonEvent))
     .bind(
       crypto.randomUUID(),
-      mirrorEventCreatedAt(lessonAnswer),
+      mirrorEventCreatedAt(lessonEvent),
       clientId,
       event,
       metricsJson,

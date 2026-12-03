@@ -5,7 +5,7 @@
 import type { Mock } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AnswerSent } from './telemetry'
-import { lessonConsent, sendLessonAnswer } from './telemetry'
+import { lessonConsent, sendLessonAnswer, sendLessonView } from './telemetry'
 
 const CONSENT_KEY = 'mp.consent.v1'
 
@@ -332,5 +332,49 @@ describe('lessonConsent', () => {
     expect(lessonConsent()).toBe(2)
     localStorage.setItem(CONSENT_KEY, '{not json')
     expect(lessonConsent()).toBe(2)
+  })
+})
+
+describe('sendLessonView', () => {
+  it('sends the lesson, the visit and the consent, and nothing else', () => {
+    sendLessonView()
+
+    const body = sentBody()
+    expect(fetchMock.mock.calls[0][0]).toBe('https://api.test/api/mirror/event')
+    expect(body).toEqual({
+      clientId: 'lesson-anonymous',
+      event: 'lesson_view',
+      metrics: { page: 2, visit: 1, consent: 2 },
+    })
+  })
+
+  it('counts this device’s loads of each lesson, the third and later as 3', () => {
+    for (let i = 0; i < 4; i++) sendLessonView()
+    window.history.replaceState(null, '', '/learn/03')
+    sendLessonView()
+
+    const visits = fetchMock.mock.calls.map(
+      ([, init]) =>
+        (JSON.parse(String(init?.body)) as { metrics: { visit: number } })
+          .metrics.visit,
+    )
+    expect(visits).toEqual([1, 2, 3, 3, 1])
+  })
+
+  it('sends nothing, and counts nothing, without consent', () => {
+    consentRecord('denied')
+
+    sendLessonView()
+
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(localStorage.getItem('fyp-views')).toBeNull()
+  })
+
+  it('sends nothing on a page no site worker served', () => {
+    document.getElementById('lesson-state')?.remove()
+
+    sendLessonView()
+
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

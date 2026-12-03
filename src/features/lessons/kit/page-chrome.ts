@@ -8,6 +8,7 @@ import { Motion } from './motion-switch'
 import { A3, A4, hz } from './notes'
 import { followPageState } from './page-state'
 import { rememberSteps } from './position'
+import { PAGE_STATE_ID } from './publish'
 import { Sound } from './sound'
 import type { StepDeck } from './step-deck'
 import { hideToast, toast } from './toast'
@@ -156,6 +157,32 @@ export function initMasthead(
     sections: links,
   })
   if (tourDue()) startTour(page.lesson, false)
+  scheduleLessonView()
+}
+
+/**
+ * Send the page's one anonymous `lesson_view` (telemetry.ts) once the page
+ * has loaded and the browser is idle, so the beacon is never first-paint
+ * work. Only where it could send: a build with an API base, on a page the
+ * site worker served. Anywhere else (`pnpm dev`, the e2e bundle) the beacon
+ * still loads on the quiz's first answer only (learn-answer-events.spec.ts).
+ */
+function scheduleLessonView(): void {
+  const base: string | undefined = import.meta.env.VITE_API_BASE_URL
+  if (base === undefined || base === '') return
+  if (document.getElementById(PAGE_STATE_ID) === null) return
+  const send = (): void => {
+    void import('./telemetry')
+      .then((telemetry) => telemetry.sendLessonView())
+      .catch(() => undefined)
+  }
+  const whenIdle = (): void => {
+    if (typeof window.requestIdleCallback === 'function')
+      window.requestIdleCallback(send, { timeout: 5000 })
+    else window.setTimeout(send, 2000)
+  }
+  if (document.readyState === 'complete') whenIdle()
+  else window.addEventListener('load', whenIdle, { once: true })
 }
 
 /**

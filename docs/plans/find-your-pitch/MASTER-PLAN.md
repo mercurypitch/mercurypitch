@@ -377,6 +377,9 @@ Each question has three or four options, so a blind guess scores a third or a qu
 reported guess-corrected, (raw - 1/k) / (1 - 1/k) for k options. Until #1193 quiz answers stayed
 in the browser; now each question's first answer in a visit is an anonymous `lesson_answer` event
 (`page`, `qLesson`, `q`, `firstTry`, `k`, `visit`, `consent`). Predicts and checkpoints send none.
+Each page load also sends one anonymous `lesson_view` (`page`, `visit`, `consent`) under the same
+rules: `visit` is 1, 2 or 3 for any later visit, counted per lesson in the `fyp-views` key. Only a
+build with an API base sends it or writes that key, so e2e runs never do.
 
 Judge lessons by retrieval, not by "that was so clear": fluency inflates perceived learning.
 

@@ -820,6 +820,10 @@ export type UserActivityKind =
   | 'stems_separated'
   | 'melody_created'
   | 'ascent_week_completed'
+  /** A karaoke run sung with the mic on and scored (StemMixer). Singing
+   *  leaves no sessionRecords row, so without this a karaoke singer's day
+   *  counted as inactive. */
+  | 'karaoke_scored'
 
 export interface UserActivity extends DbEntity {
   userId: string

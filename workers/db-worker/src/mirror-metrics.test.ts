@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GUIDE_FUNNEL_EVENTS, TOUR_FUNNEL_EVENTS, } from '../../../src/lib/funnel-event-catalog'
 import type { Env } from './auth'
 import worker from './index'
-import { cleanMirrorMetrics, LESSON_ANSWER_BOUNDS, LESSON_ANSWER_METRIC_KEYS, lessonAnswerInBounds, MIRROR_METRIC_KEYS, TOUR_METRIC_KEYS, } from './mirror-metrics'
+import { cleanMirrorMetrics, LESSON_ANSWER_BOUNDS, LESSON_ANSWER_METRIC_KEYS, LESSON_VIEW_BOUNDS, LESSON_VIEW_METRIC_KEYS, lessonAnswerInBounds, lessonEventInBounds, lessonViewInBounds, MIRROR_METRIC_KEYS, TOUR_METRIC_KEYS, } from './mirror-metrics'
 
 describe('cleanMirrorMetrics', () => {
   it('keeps tour, step and of on a tour event and drops every other key', () => {
@@ -574,6 +574,44 @@ describe('POST /api/mirror/event', () => {
     expect(acquisitions.map((bound) => bound[0])).toEqual(['client-0001'])
   })
 
+  it('keeps a lesson view as it keeps an answer: its day, the lesson limiter, no counter', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(Date.parse('2026-12-03T10:41:07.123Z'))
+    const lessonLimit = limiter(true)
+    const { env, inserts, rateLimitStatements } =
+      envRecordingInserts(lessonLimit)
+
+    const response = await post(env, {
+      clientId: 'lesson-anonymous',
+      event: 'lesson_view',
+      metrics: { page: 3, visit: 2, consent: 1, q: 1 },
+    })
+
+    expect(response.status).toBe(201)
+    expect(inserts).toHaveLength(1)
+    expect(inserts[0].slice(1)).toEqual([
+      '2026-12-03T00:00:00.000Z',
+      'lesson-anonymous',
+      'lesson_view',
+      '{"page":3,"visit":2,"consent":1}',
+    ])
+    expect(lessonLimit.keys).toHaveLength(1)
+    expect(rateLimitStatements).toEqual([])
+  })
+
+  it('refuses a lesson view without its three numbers, and stores nothing', async () => {
+    const { env, inserts } = envRecordingInserts(limiter(true))
+
+    const response = await post(env, {
+      clientId: 'lesson-anonymous',
+      event: 'lesson_view',
+      metrics: { page: 3 },
+    })
+
+    expect(response.status).toBe(400)
+    expect(inserts).toEqual([])
+  })
+
   it('refuses a declared body over 4096 bytes unread', async () => {
     const { env, inserts } = envRecordingInserts(limiter(true))
 
@@ -632,5 +670,45 @@ describe('POST /api/mirror/event', () => {
 
     expect((await response).status).toBe(413)
     expect(inserts).toEqual([])
+  })
+})
+
+describe('lesson views', () => {
+  /** A lesson view as the pages send it. */
+  const VIEW = { page: 4, visit: 2, consent: 2 }
+
+  it('takes the page, the visit and the consent within an answer’s ranges', () => {
+    expect(Object.fromEntries(LESSON_VIEW_BOUNDS)).toEqual({
+      page: [1, 28],
+      visit: [1, 3],
+      consent: [1, 2],
+    })
+    for (const [key, [min, max]] of LESSON_VIEW_BOUNDS) {
+      expect(lessonViewInBounds({ ...VIEW, [key]: min })).toBe(true)
+      expect(lessonViewInBounds({ ...VIEW, [key]: max })).toBe(true)
+      expect(lessonViewInBounds({ ...VIEW, [key]: min - 1 })).toBe(false)
+      expect(lessonViewInBounds({ ...VIEW, [key]: max + 1 })).toBe(false)
+    }
+    expect(lessonViewInBounds({ page: 4, visit: 2 })).toBe(false)
+    expect(lessonViewInBounds({ ...VIEW, visit: 1.5 })).toBe(false)
+  })
+
+  it('is a lesson event, as an answer is, and no other event is', () => {
+    expect(lessonEventInBounds('lesson_view', VIEW)).toBe(true)
+    expect(lessonEventInBounds('lesson_answer', VIEW)).toBe(false)
+    expect(lessonEventInBounds('results_view', VIEW)).toBe(false)
+  })
+
+  it('keeps only its three numbers', () => {
+    expect(
+      JSON.parse(
+        cleanMirrorMetrics('lesson_view', { ...VIEW, q: 1, note: 'x' }) ?? '',
+      ),
+    ).toEqual(VIEW)
+    expect([...LESSON_VIEW_METRIC_KEYS].sort()).toEqual([
+      'consent',
+      'page',
+      'visit',
+    ])
   })
 })

@@ -5,7 +5,9 @@
 // The quick check and the recall (quiz.ts) send the team each question's
 // first answer in a visit, as one `lesson_answer` event on the db-worker's
 // first-party event route (src/lib/funnel-event-catalog.ts), which keeps
-// only the numbers workers/db-worker/src/mirror-metrics.ts allows. That is
+// only the numbers workers/db-worker/src/mirror-metrics.ts allows. Each page
+// load sends one `lesson_view` too (page-chrome.ts initMasthead, once the
+// page is loaded and idle): the lesson, the visit and the consent. That is
 // all a lesson page sends: not the predicts, which have no right answer,
 // not the ear games, not the sung or tapped checkpoints.
 //
@@ -27,8 +29,10 @@
 // visitor who declined, nor from one in the EEA, the UK or Switzerland who
 // never said yes; the db-worker checks the address as well as this clock.
 //
-// quiz.ts loads this module by dynamic import on a quiz's first answer, so
-// it is never first-paint work. It reads the consent regions from
+// quiz.ts loads this module by dynamic import on a quiz's first answer, and
+// page-chrome.ts once the page is loaded and idle (only in a build with an
+// API base, on a page the site worker served), so it is never first-paint
+// work. It reads the consent regions from
 // consent-regions.ts, which imports nothing, and imports none of the app's
 // analytics, funnel or consent modules: they bring solid-js and package.json
 // with them. vite.config.ts gives consent-regions.ts a chunk of its own: the
@@ -51,8 +55,6 @@ export interface AnswerSent {
   /** Which visit to this quiz the answer came in. */
   readonly visit: number
 }
-
-const EVENT: LessonFunnelEvent = 'lesson_answer'
 
 /** The app's consent record (src/lib/consent.ts), read raw here. */
 const CONSENT_KEY = 'mp.consent.v1'
@@ -115,7 +117,7 @@ export function sendLessonAnswer(answer: AnswerSent): void {
     const page = lessonOfHref(window.location.pathname)
     const question = questionOf(answer.id)
     if (page === null || question === null) return
-    const metrics = {
+    post(base, 'lesson_answer', {
       page,
       qLesson: question.lesson,
       q: question.n,
@@ -123,25 +125,76 @@ export function sendLessonAnswer(answer: AnswerSent): void {
       k: answer.k,
       visit: Math.min(answer.visit, VISIT_CAP),
       consent,
-    }
-    // The field names are src/lib/funnel.ts `funnelEventBody`'s. `acq` is
-    // what it sends for a visitor with no source, undefined, which JSON
-    // leaves out. keepalive with credentials omitted, as the funnel's own
-    // beacon does: sendBeacon is always credentialed, and the worker's
-    // wildcard CORS answer would have the browser drop it.
-    void fetch(`${base}/api/mirror/event`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        clientId: LESSON_CLIENT_ID,
-        event: EVENT,
-        metrics,
-        acq: undefined,
-      }),
-      keepalive: true,
-      credentials: 'omit',
-    }).catch(() => undefined)
+    })
   } catch {
     // Telemetry must never break the lesson.
   }
+}
+
+/** Each lesson's page loads on this device, counted up to VISIT_CAP. */
+const VIEWS_KEY = 'fyp-views'
+
+/** Count a load of lesson `page` and return its visit: 1, 2 or 3 (later). */
+function countView(page: number): number {
+  const stored = store.get<unknown>(VIEWS_KEY, null)
+  const views: Record<string, unknown> =
+    typeof stored === 'object' && stored !== null && !Array.isArray(stored)
+      ? { ...(stored as Record<string, unknown>) }
+      : {}
+  const before = views[String(page)]
+  const visit = Math.min(
+    (Number.isInteger(before) ? (before as number) : 0) + 1,
+    VISIT_CAP,
+  )
+  views[String(page)] = visit
+  store.set(VIEWS_KEY, views)
+  return visit
+}
+
+/**
+ * Send this page load as one `lesson_view`: the lesson, the visit and the
+ * consent, under an answer's rules (the same shared client id, day and
+ * consent), so a lesson read without a quiz answer is counted too. The
+ * visit is counted only where a view may be sent. Never throws.
+ */
+export function sendLessonView(): void {
+  const base: string | undefined = import.meta.env.VITE_API_BASE_URL
+  if (base === undefined || base === '') return
+  try {
+    if (document.getElementById(PAGE_STATE_ID) === null) return
+    const consent = lessonConsent()
+    if (consent === null) return
+    const page = lessonOfHref(window.location.pathname)
+    if (page === null) return
+    post(base, 'lesson_view', { page, visit: countView(page), consent })
+  } catch {
+    // Telemetry must never break the lesson.
+  }
+}
+
+/**
+ * One lesson event to the db-worker's first-party route. The field names are
+ * src/lib/funnel.ts `funnelEventBody`'s. `acq` is what it sends for a visitor
+ * with no source, undefined, which JSON leaves out. keepalive with
+ * credentials omitted, as the funnel's own beacon does: sendBeacon is always
+ * credentialed, and the worker's wildcard CORS answer would have the browser
+ * drop it.
+ */
+function post(
+  base: string,
+  event: LessonFunnelEvent,
+  metrics: Record<string, number>,
+): void {
+  void fetch(`${base}/api/mirror/event`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      clientId: LESSON_CLIENT_ID,
+      event,
+      metrics,
+      acq: undefined,
+    }),
+    keepalive: true,
+    credentials: 'omit',
+  }).catch(() => undefined)
 }

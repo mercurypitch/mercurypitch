@@ -5,6 +5,7 @@
 import type { Accessor, Component } from 'solid-js'
 import { batch, createEffect, createMemo, createSignal, on, onCleanup, onMount, Show, untrack, } from 'solid-js'
 import type { UvrStemType } from '@/db/entities'
+import { recordActivity as recordUserActivity } from '@/db/services/user-activity-service'
 import { getStemBlobUrl, listStemTypes } from '@/db/services/uvr-service'
 import { DEMO_SESSION_ID } from '@/features/karaoke-night/demo-song'
 import { KARAOKE_STAGE_ALPHA, loadKaraokeStageAlpha, persistKaraokeStageAlpha, } from '@/features/karaoke-night/stage-transparency'
@@ -657,7 +658,15 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     karaokeReferenceVocal: () => props.karaokeReferenceVocal === true,
     onPlaybackEnded: () => handleSongEnded(),
     onValidMicPitch: () => props.onValidMicPitch?.(),
-    onScoreCreated: (score) => props.onScoreCreated?.(score),
+    onScoreCreated: (score) => {
+      // The account's record that it sang today: every return count reads
+      // sessionRecords, which a karaoke run never writes.
+      void recordUserActivity('karaoke_scored', {
+        refId: props.sessionId,
+        meta: { accuracy: Math.round(score.accuracyPct), grade: score.grade },
+      })
+      props.onScoreCreated?.(score)
+    },
     onPlaybackStarted: karaokeVoiceCapture.startPlayback,
     onPlaybackPaused: karaokeVoiceCapture.pausePlayback,
     onPlaybackStopped: (score) => {
