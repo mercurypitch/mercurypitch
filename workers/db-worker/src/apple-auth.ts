@@ -20,6 +20,7 @@
 
 import { isApplePrivateRelayAddress } from './apple-relay'
 import type { Env } from './auth'
+import { OUTBOUND_DEADLINE_MS, withinDeadline } from './deadline'
 
 const APPLE_ISSUER = 'https://appleid.apple.com'
 const APPLE_KEYS_URL = 'https://appleid.apple.com/auth/keys'
@@ -491,7 +492,9 @@ export async function exchangeAppleAuthorizationCode(
   }
 }
 
-/** Hand a refresh token back to Apple. True when they accepted the revocation. */
+/** Hand a refresh token back to Apple. True when they accepted the
+ *  revocation; false when they refused it, or gave no answer within the
+ *  deadline, which an account deletion must not wait past (deadline.ts). */
 async function revokeAtApple(
   secrets: AppleSigninSecrets,
   clientId: string,
@@ -499,21 +502,35 @@ async function revokeAtApple(
 ): Promise<boolean> {
   try {
     const clientSecret = await mintAppleClientSecret(secrets, clientId)
-    const response = await fetch(APPLE_REVOKE_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        client_id: clientId,
-        client_secret: clientSecret,
-        token: refreshToken,
-        token_type_hint: 'refresh_token',
-      }),
-    })
-    if (!response.ok) {
-      console.warn(`[apple] revoke responded ${response.status}`)
+    const accepted = await withinDeadline<boolean | null>(
+      OUTBOUND_DEADLINE_MS,
+      null,
+      async (signal) => {
+        const response = await fetch(APPLE_REVOKE_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            client_id: clientId,
+            client_secret: clientSecret,
+            token: refreshToken,
+            token_type_hint: 'refresh_token',
+          }),
+          signal,
+        })
+        if (!response.ok) {
+          console.warn(`[apple] revoke responded ${response.status}`)
+          return false
+        }
+        return true
+      },
+    )
+    if (accepted === null) {
+      console.warn(
+        `[apple] revoke timed out after ${OUTBOUND_DEADLINE_MS / 1000} s`,
+      )
       return false
     }
-    return true
+    return accepted
   } catch (error) {
     console.warn('[apple] revoke threw:', String(error))
     return false

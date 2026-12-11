@@ -27,6 +27,7 @@ import { revokeAndForgetAppleGrant } from './apple-auth'
 import { issueCeremony, readCeremony } from './auth-ceremony'
 import type { SessionOrigin } from './auth-sessions'
 import { createAuthSession, endSession, listSessions, renewSession, sessionAlive, touchSession, } from './auth-sessions'
+import { OUTBOUND_DEADLINE_MS, withinDeadline } from './deadline'
 import { maskAddresses } from './email'
 import { sendLoginCode, sendSignUpCode } from './email-code'
 import type { MailOrigins } from './email-layout'
@@ -3512,11 +3513,19 @@ async function revokeAndForgetDriveToken(
     row.refreshToken,
   )
   if (refreshToken !== null) {
-    await fetch('https://oauth2.googleapis.com/revoke', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ token: refreshToken }),
-    }).catch(() => {})
+    // Within the deadline every outside call of a deletion has: Google not
+    // answering counts as not revoked (deadline.ts).
+    await withinDeadline(OUTBOUND_DEADLINE_MS, undefined, (signal) =>
+      fetch('https://oauth2.googleapis.com/revoke', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ token: refreshToken }),
+        signal,
+      }).then(
+        () => undefined,
+        () => undefined,
+      ),
+    )
   }
   await deleteDriveToken(env, userId)
 }
