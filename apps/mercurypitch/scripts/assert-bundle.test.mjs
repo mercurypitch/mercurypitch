@@ -20,7 +20,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
 import { SWITCHES } from '../store-contents.mjs'
-import { KARAOKE_STAGE_2, markersBySwitch, switchChecks, } from './assert-bundle.mjs'
+import { CLOUD_OFF_MUST_CARRY, CLOUD_OFF_PIECES, cloudOffChecks, KARAOKE_STAGE_2, markersBySwitch, switchChecks, } from './assert-bundle.mjs'
+import { bundleLiterals, CLOUD_WORDS, CLOUD_WORDS_ALLOWED, } from './cloud-words.mjs'
 
 const SCRIPT = fileURLToPath(new URL('./assert-bundle.mjs', import.meta.url))
 const NAMES = SWITCHES.map(({ name }) => name)
@@ -38,11 +39,58 @@ const COMMUNITY = [
 const column = (shape) =>
   Object.fromEntries(SWITCHES.map((row) => [row.name, row[shape]]))
 
+/**
+ * Every switch on but Community. The cases that hold the checks' words, not
+ * the table, name their switches with this, so turning a row off in the
+ * table (Cloud's fallback) changes none of them.
+ */
+const ALL_BUT_COMMUNITY = Object.fromEntries(
+  NAMES.map((name) => [name, name !== 'NATIVE_COMMUNITY']),
+)
+
 /** A bundle that carries every piece but those `left` keeps out. */
 const carrying =
   (left = () => false) =>
   (needle) =>
     left(needle) ? [] : ['assets/index-abcdefgh.js']
+
+/** Whether a build with `switches` carries a piece of `list`. */
+const onFor = (switches, list = KARAOKE_STAGE_2) => {
+  const headings = new Map(
+    markersBySwitch(list).map(({ needle, carriedWith }) => [
+      needle,
+      carriedWith,
+    ]),
+  )
+  return (needle) => {
+    if (needle === 'api/billing/review-access') {
+      return switches.KARAOKE_IMPORT === true
+    }
+    const { all, any } = headings.get(needle)
+    return all === undefined
+      ? any.some((name) => switches[name] === true)
+      : all.every((name) => switches[name] === true)
+  }
+}
+
+/** A bundle that carries exactly what a build with `switches` should. */
+const carryingFor = (switches, list) => {
+  const on = onFor(switches, list)
+  return carrying((needle) => !on(needle))
+}
+
+/**
+ * The same for the checks on a build without Cloud: Cloud's own pieces as
+ * `switches` has them, sign-in and account deletion always, and nothing
+ * `left` keeps out.
+ */
+const cloudBundle = (switches, left = () => false) => {
+  const on = onFor(switches, CLOUD_OFF_PIECES)
+  const always = new Set(CLOUD_OFF_MUST_CARRY.map(([piece]) => piece))
+  return carrying(
+    (needle) => left(needle) || !(always.has(needle) || on(needle)),
+  )
+}
 
 const isCommunity = (needle) => COMMUNITY.includes(needle)
 
@@ -93,18 +141,20 @@ describe('the pieces each switch carries', () => {
 })
 
 describe('the switch checks on a bundle', () => {
-  const check = (shape, carriedIn, platform = '') =>
+  const check = (shape, carriedIn, platform = '', switches = column(shape)) =>
     switchChecks({
       root: 'dist',
       contents: shape,
-      switches: column(shape),
+      switches,
       platform,
       carriedIn,
       synced: false,
     })
 
-  it('pass a store build that carries everything it has on, and nothing of Community', () => {
-    expect(failed(check('store', carrying(isCommunity)))).toEqual([])
+  it('pass a store build that carries every piece of a switch the table has on, and none of one it has off', () => {
+    expect(
+      failed(check('store', carryingFor(column('store')), 'android')),
+    ).toEqual([])
   })
 
   it('say what each passing check found, in words a log reads', () => {
@@ -118,6 +168,7 @@ describe('the switch checks on a bundle', () => {
             (platform === 'ios' && needle === 'api/billing/review-access'),
         ),
         platform,
+        ALL_BUT_COMMUNITY,
       ).map(({ label }) => label)
 
     expect(passed('android')).toContain(
@@ -135,7 +186,7 @@ describe('the switch checks on a bundle', () => {
   })
 
   it('fail a store build that carries Community, and say so', () => {
-    const failures = failed(check('store', carrying()))
+    const failures = failed(check('store', carrying(), '', ALL_BUT_COMMUNITY))
 
     expect(failures.map(({ label }) => label)).toEqual([
       'dist: the store build carries Community, which NATIVE_COMMUNITY=off holds back',
@@ -165,6 +216,8 @@ describe('the switch checks on a bundle', () => {
         carrying(
           (needle) => isCommunity(needle) || needle === 'shell-progress',
         ),
+        '',
+        ALL_BUT_COMMUNITY,
       ),
     )
 
@@ -177,7 +230,9 @@ describe('the switch checks on a bundle', () => {
   it("hold an iOS build to none of Play's review access, and any other to all of it", () => {
     const review = (needle) => needle === 'api/billing/review-access'
 
-    expect(failed(check('store', carrying(isCommunity), 'ios'))).toEqual([
+    expect(
+      failed(check('store', carrying(isCommunity), 'ios', ALL_BUT_COMMUNITY)),
+    ).toEqual([
       expect.objectContaining({
         label: expect.stringContaining("Play's review access"),
       }),
@@ -188,6 +243,7 @@ describe('the switch checks on a bundle', () => {
           'store',
           carrying((needle) => isCommunity(needle) || review(needle)),
           'ios',
+          ALL_BUT_COMMUNITY,
         ),
       ),
     ).toEqual([])
@@ -197,6 +253,7 @@ describe('the switch checks on a bundle', () => {
           'store',
           carrying((needle) => isCommunity(needle) || review(needle)),
           'android',
+          ALL_BUT_COMMUNITY,
         ),
       ),
     ).toEqual([
@@ -204,6 +261,246 @@ describe('the switch checks on a bundle', () => {
         label: expect.stringContaining("Play's review access"),
       }),
     ])
+  })
+
+  it('call a build with a row turned off "this build", as any shape but the store column', () => {
+    const switches = { ...column('store'), KARAOKE_IMPORT: false }
+    const labels = switchChecks({
+      root: 'dist',
+      contents: 'store less KARAOKE_IMPORT',
+      switches,
+      platform: 'android',
+      carriedIn: carryingFor(switches),
+      synced: false,
+    }).map(({ ok, label }) => `${ok ? 'ok' : 'FAIL'} ${label}`)
+
+    expect(labels).toContain(
+      'ok dist: this build carries no the Karaoke import and Mercury Pitch Cloud, as KARAOKE_IMPORT=off says',
+    )
+    expect(labels.filter((label) => label.includes('the store build'))).toEqual(
+      [],
+    )
+  })
+})
+
+// ============================================================
+// A build without Cloud: none of its state or words
+// ============================================================
+//
+// Cloud's fallback is the store contents with KARAOKE_IMPORT off, so
+// PR Gate builds that shape on every pull request and holds it to more than
+// the table's pieces: Cloud's state and words that rode in on modules the
+// rest of the app reaches (the offer's Not now, the plan's songs a month,
+// the free taste's counts, First note's way to the import), a scan of every
+// string the bundle carries for Cloud's words, and the two things turning a
+// row off must never take with it: sign-in and account deletion.
+describe('the checks on a build without Cloud', () => {
+  const OFF = { ...ALL_BUT_COMMUNITY, KARAOKE_IMPORT: false }
+  const run = ({
+    switches = OFF,
+    contents = 'store less KARAOKE_IMPORT',
+    carriedIn = cloudBundle(switches),
+    literals = () => [],
+  } = {}) =>
+    cloudOffChecks({ root: 'dist', contents, switches, carriedIn, literals })
+
+  it('file each of its pieces under switches the table has, each one on in the store build today', () => {
+    const pieces = markersBySwitch(CLOUD_OFF_PIECES)
+
+    expect(pieces.map(({ needle }) => needle)).toEqual(
+      expect.arrayContaining([
+        'mp:cloud-offer-not-now',
+        'songsPerMonth',
+        'Our servers take the voice out',
+        'Free runs used',
+        'Your free warm-up',
+        'Warm up with Premium',
+        'No songs of your own yet',
+        'Split a song in the Karaoke room first',
+      ]),
+    )
+    for (const { needle, carriedWith } of pieces) {
+      expect(carriedWith.all, String(needle)).toContain('KARAOKE_IMPORT')
+    }
+  })
+
+  it('pass a build without Cloud that carries none of them', () => {
+    expect(failed(run())).toEqual([])
+  })
+
+  it("fail a build without Cloud that carries the offer's state, naming the piece and the build", () => {
+    const failures = failed(
+      run({
+        carriedIn: (needle) =>
+          needle === 'mp:cloud-offer-not-now' || needle === 'Free runs used'
+            ? ['assets/index-abcdefgh.js']
+            : cloudBundle(OFF)(needle),
+      }),
+    )
+
+    expect(failures.map(({ label }) => label)).toEqual([
+      'dist: this build carries state or words of the Karaoke import and Mercury Pitch Cloud, which KARAOKE_IMPORT=off holds back',
+      'dist: this build carries state or words of the Sing exercises and the Warm-up with the Karaoke import and Mercury Pitch Cloud, which PREMIUM_EXERCISES=on and KARAOKE_IMPORT=off holds back',
+    ])
+    expect(failures[0].fix).toContain('mp:cloud-offer-not-now (the Cloud offer')
+    expect(failures[0].fix).toContain('in assets/index-abcdefgh.js')
+    expect(failures[1].fix).toContain('Free runs used')
+  })
+
+  it('hold a build with Cloud to all of them', () => {
+    const on = { ...OFF, KARAOKE_IMPORT: true }
+
+    expect(failed(run({ switches: on, contents: 'store' }))).toEqual([])
+    expect(
+      failed(
+        run({
+          switches: on,
+          contents: 'store',
+          carriedIn: cloudBundle(on, (needle) => needle === 'songsPerMonth'),
+        }),
+      ).map(({ label }) => label),
+    ).toEqual([
+      'dist: the store build is missing state or words of the Karaoke import and Mercury Pitch Cloud, which KARAOKE_IMPORT=on compiles in',
+    ])
+  })
+
+  it('fail any build missing account deletion, whatever it turned off', () => {
+    const missing = (left) =>
+      failed(run({ carriedIn: cloudBundle(OFF, (needle) => needle === left) }))
+
+    expect(missing('Delete account').map(({ label }) => label)).toEqual([
+      'dist: this build is missing sign-in or account deletion, which every build carries',
+    ])
+    expect(missing('Delete account')[0].fix).toMatch(
+      /^Missing: Delete account \(/u,
+    )
+    expect(missing('Continue with Google')[0].fix).toMatch(
+      /^Missing: Continue with Google \(/u,
+    )
+  })
+})
+
+describe("the scan for Cloud's words", () => {
+  const OFF = { ...ALL_BUT_COMMUNITY, KARAOKE_IMPORT: false }
+  const scan = (literals) =>
+    cloudOffChecks({
+      root: 'dist',
+      contents: 'store less KARAOKE_IMPORT',
+      switches: OFF,
+      carriedIn: cloudBundle(OFF),
+      literals: () => literals,
+    })
+
+  it('fails a string with a word of Cloud in a chunk, naming the chunk, the string and both ways out', () => {
+    const failures = failed(
+      scan([
+        { file: 'assets/new-room-abcdefgh.js', literal: 'Join Cloud today' },
+        { file: 'assets/index-abcdefgh.js', literal: 'Sing it again' },
+      ]),
+    )
+
+    expect(failures.map(({ label }) => label)).toEqual([
+      "dist: this build says Cloud's words, which KARAOKE_IMPORT=off holds back",
+    ])
+    expect(failures[0].fix).toContain(
+      'assets/new-room-abcdefgh.js: "Join Cloud today"',
+    )
+    expect(failures[0].fix).not.toContain('Sing it again')
+    expect(failures[0].fix).toContain('KARAOKE_IMPORT')
+    expect(failures[0].fix).toContain('CLOUD_WORDS_ALLOWED')
+  })
+
+  it('catches the words that point at the import, not only the ones that name Cloud', () => {
+    const said = (literal) =>
+      failed(scan([{ file: 'assets/a-abcdefgh.js', literal }])).length
+
+    for (const literal of [
+      'Split a song in the Karaoke room first',
+      'No songs of your own yet',
+      'Sing your own songs',
+      'Pick a song from Files',
+      'Separating it again uses a song.',
+      'Nothing to match against yet. Separate a song in the Karaoke tab',
+      'No songs yet. Import one in the Karaoke room.',
+      'Songs you import appear here.',
+      'Warm up with Premium',
+      'Free runs used',
+      '3 songs left this month',
+      'Restore purchase',
+      'Subscribe',
+      'Your subscription',
+      '€4.99 a month',
+    ]) {
+      expect(said(literal), literal).toBe(1)
+    }
+  })
+
+  it('passes the strings a reviewed diff allowed, and only those parts of them', () => {
+    const passes = (literal) =>
+      failed(scan([{ file: 'assets/a-abcdefgh.js', literal }])).length === 0
+
+    expect(passes('Processing: Cloud GPU, studio quality (BS-RoFormer)')).toBe(
+      true,
+    )
+    expect(passes('Cloud GPU')).toBe(true)
+    // The same words where a singer reads them: the studio's song rows and
+    // its Guide show in every native build.
+    expect(passes('Cloud Server')).toBe(false)
+    expect(passes('<strong>Cloud GPU</strong><span>Uses credits')).toBe(false)
+    expect(passes('Processing: Cloud GPU, studio quality. Join Cloud')).toBe(
+      false,
+    )
+    expect(passes('Continue with Cloudflare Access')).toBe(true)
+    expect(passes('iCloud')).toBe(true)
+    // Importing a MIDI or Guitar Pro file is not Cloud's import.
+    expect(passes('Import a MIDI file (or drop one on the canvas)')).toBe(true)
+    expect(passes('Pick or import a MIDI song from here')).toBe(true)
+  })
+
+  it('runs only on a build without Cloud', () => {
+    const on = { ...OFF, KARAOKE_IMPORT: true }
+    let read = false
+    const checks = cloudOffChecks({
+      root: 'dist',
+      contents: 'store',
+      switches: on,
+      carriedIn: cloudBundle(on),
+      literals: () => {
+        read = true
+        return [{ file: 'assets/index-abcdefgh.js', literal: 'Join Cloud' }]
+      },
+    })
+
+    expect(read).toBe(false)
+    expect(failed(checks)).toEqual([])
+    expect(checks.map(({ label }) => label)).toContain(
+      "dist: the store build is not held to Cloud's words, as KARAOKE_IMPORT=on says",
+    )
+  })
+
+  it('keeps its words and its allowed strings in reviewed lists, each allowed string with its reason', () => {
+    expect(CLOUD_WORDS.length).toBeGreaterThan(10)
+    for (const word of CLOUD_WORDS) expect(word).toBeInstanceOf(RegExp)
+    for (const [allowed, reason] of CLOUD_WORDS_ALLOWED) {
+      const text =
+        typeof allowed === 'string'
+          ? allowed
+          : allowed.source.replace(/^\^|\$$/gu, '')
+      expect(reason.length, text).toBeGreaterThan(20)
+      // An allowed string no word would catch allows nothing.
+      expect(
+        CLOUD_WORDS.some((word) => word.test(text)),
+        text,
+      ).toBe(true)
+    }
+  })
+
+  it('reads every string and template part of a chunk, and nothing else', () => {
+    expect(
+      bundleLiterals(
+        'const a = "Join Cloud"; const b = `Hi ${name}, Cloud`; const Cloud = 1; /* Cloud */ x(/Cloud/u)',
+      ),
+    ).toEqual(['Join Cloud', 'Hi ', ', Cloud'])
   })
 })
 
@@ -217,6 +514,7 @@ describe('the line that names the build', () => {
     for (const key of [
       'MERCURYPITCH_API_TARGET',
       'MERCURYPITCH_CONTENTS',
+      'MERCURYPITCH_OFF',
       'GITHUB_STEP_SUMMARY',
       'VITE_MERCURYPITCH_NATIVE_PLATFORM',
     ]) {
@@ -235,17 +533,36 @@ describe('the line that names the build', () => {
       '--summary',
       summary,
     ])
-    const line =
-      '[mercurypitch] shape: store contents, worker https://api-dev.mercurypitch.com [dev]: ' +
-      'KARAOKE_IMPORT=on PREMIUM_EXERCISES=on NATIVE_ONBOARDING=on ' +
-      'EAR_LAB_WITH_MERC=on NATIVE_PROGRESS=on NATIVE_LEAGUES=on ' +
-      'NATIVE_COMMUNITY=off'
+    // Each switch as the store column of the table has it.
+    const rows = SWITCHES.map(
+      ({ name, store }) => `${name}=${store ? 'on' : 'off'}`,
+    ).join(' ')
+    const line = `[mercurypitch] shape: store contents, worker https://api-dev.mercurypitch.com [dev]: ${rows}`
 
     expect(result.stdout.split('\n')).toContain(line)
     expect(readFileSync(summary, 'utf8')).toBe(
       `- \`${line}\`, checked in ${scratch}\n`,
     )
     // The bundle is empty, so its other checks fail.
+    expect(result.status).toBe(1)
+  })
+
+  it('names a build with a row turned off, and calls it "this build" in every check', () => {
+    const result = run({
+      MERCURYPITCH_API_TARGET: 'dev',
+      MERCURYPITCH_OFF: 'KARAOKE_IMPORT',
+    })
+
+    expect(result.stdout).toContain(
+      '[mercurypitch] shape: store contents less KARAOKE_IMPORT, worker https://api-dev.mercurypitch.com [dev]: KARAOKE_IMPORT=off ',
+    )
+    expect(result.stdout).toMatch(
+      /^ok {4}dist: this build carries no the Karaoke import and Mercury Pitch Cloud, as KARAOKE_IMPORT=off says$/mu,
+    )
+    expect(result.stdout).toMatch(
+      /^FAIL {2}dist: this build is missing sign-in or account deletion, which every build carries$/mu,
+    )
+    expect(result.stdout).not.toContain('the store build')
     expect(result.status).toBe(1)
   })
 
@@ -289,11 +606,17 @@ describe('the script, by whatever path node is given', () => {
     // A real folder, as a link would resolve to the checkout's own path,
     // which has none. The script is copied in, and the modules beside it and
     // one folder up are linked, so they load from the checkout with their
-    // own imports.
+    // own imports, as is the app's node_modules, where the script finds the
+    // parser it reads a chunk's strings with (vite).
     const app = join(root, 'mercury pitch')
     const scripts = join(app, 'scripts')
     mkdirSync(scripts, { recursive: true })
     copyFileSync(SCRIPT, join(scripts, 'assert-bundle.mjs'))
+    symlinkSync(
+      join(dirname(SCRIPT), '..', 'node_modules'),
+      join(app, 'node_modules'),
+      'dir',
+    )
     for (const [from, to] of [
       [join(dirname(SCRIPT), '..'), app],
       [dirname(SCRIPT), scripts],
