@@ -19,6 +19,7 @@
 // it always was.
 
 import type { Env } from './auth'
+import { OUTBOUND_DEADLINE_MS, withinDeadline } from './deadline'
 import type { StatementRow } from './withdrawal-row'
 import { alert, byHandUntold, refundOpen } from './withdrawal-row'
 
@@ -112,8 +113,10 @@ function heldLines(userId: string, owed: StatementRow): string[] {
 /**
  * What the buyer reads when the account has to wait for one of its
  * withdrawal statements, or null when it need not. Tells the owner when it
- * does. Throws when the statements cannot be read, so deletion never goes
- * ahead unchecked.
+ * does, within the deadline every outside call of a deletion has
+ * (deadline.ts): the buyer's answer never waits on the mail service. Throws
+ * when the statements cannot be read, so deletion never goes ahead
+ * unchecked.
  */
 export async function deletionHeld(
   env: Env,
@@ -127,7 +130,9 @@ export async function deletionHeld(
   console.warn(
     `[billing] account deletion held: withdrawal ${owed.id} still owes its ${refund ? 'refund' : 'acknowledgement'} (user=${userId})`,
   )
-  await alert(env, heldSubject(owed), heldLines(userId, owed))
+  await withinDeadline(OUTBOUND_DEADLINE_MS, false, () =>
+    alert(env, heldSubject(owed), heldLines(userId, owed)),
+  )
   return refund ? DELETION_HELD : DELETION_HELD_FOR_MAIL
 }
 
