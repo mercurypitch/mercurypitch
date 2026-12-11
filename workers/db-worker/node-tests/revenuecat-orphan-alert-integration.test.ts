@@ -176,7 +176,7 @@ describe('a production charge for an id no account has', () => {
           'Environment: PRODUCTION',
           `App User IDs: ${ERASED}`,
           '',
-          'Deleting an account does not cancel its store subscription. A Google Play subscription can be canceled from RevenueCat; an App Store one only by the person.',
+          "Deleting an account does not cancel its store subscription. A Google Play one can be canceled through RevenueCat's API, or ended with a refund from the customer's page. An App Store one cannot be canceled for the person: they cancel it in their Apple account.",
         ].join('\n'),
       },
     ])

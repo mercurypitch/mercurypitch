@@ -612,7 +612,9 @@ function orphanChargeLines(
     `Environment: ${text(event.environment) ?? 'unknown'}`,
     `App User IDs: ${namedIds(event).join(', ')}`,
     '',
-    'Deleting an account does not cancel its store subscription. A Google Play subscription can be canceled from RevenueCat; an App Store one only by the person.',
+    // What each store allows, as RevenueCat's customer page documents it
+    // (Delete Customer; Refunding and Cancelling Purchases).
+    "Deleting an account does not cancel its store subscription. A Google Play one can be canceled through RevenueCat's API, or ended with a refund from the customer's page. An App Store one cannot be canceled for the person: they cancel it in their Apple account.",
   ]
 }
 
