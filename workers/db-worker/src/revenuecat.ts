@@ -8,8 +8,11 @@
 // The app gives RevenueCat the server's own user id as its App User ID (plan
 // S7 §3.9), so an event names our user directly. When the app user id is
 // RevenueCat's own anonymous one, the aliases are tried. An event for a user
-// this database does not know (another environment's, say) is acknowledged
-// and changes nothing.
+// this database does not know is acknowledged and changes nothing. On
+// production, a charge among them (INITIAL_PURCHASE, RENEWAL, in its own
+// store environment) also mails the owner, once per event: deleting an
+// account cancels no store subscription, so that is most likely a deleted
+// account's subscription still billing (orphanCharge).
 //
 // Handled, as plan S8 §6.7 lists them:
 //   INITIAL_PURCHASE, RENEWAL  the entitlement, and one period's songs, rolled
@@ -64,6 +67,7 @@
 import type { Env } from './auth'
 import { timingSafeEqualStr } from './billing-core'
 import { readLedger, writeOnLedger } from './ledger'
+import { alertOwnerInTime } from './revenuecat-customer'
 import type { SandboxWithheld } from './revenuecat-sandbox'
 import { grantSandboxPeriod, SANDBOX_SOURCE, sandboxOnProduction, } from './revenuecat-sandbox'
 import { periodGrant, periodsFor, refundReversal, refundReversedFirst, sandboxHeld, songAllowance, SONGS_ENTITLEMENT, SUBSCRIPTION_GRANT, SUBSCRIPTION_MOVED_IN, SUBSCRIPTION_REFUND, SUBSCRIPTION_REFUND_REVERSED, SUBSCRIPTION_SANDBOX_MOVED_IN, SUBSCRIPTION_SANDBOX_MOVED_OUT, subscriptionSongs, } from './songs-allowance'
@@ -82,6 +86,7 @@ interface RevenueCatEvent {
   transaction_id?: unknown
   entitlement_ids?: unknown
   environment?: unknown
+  store?: unknown
   expiration_at_ms?: unknown
   transferred_from?: unknown
   transferred_to?: unknown
@@ -126,6 +131,18 @@ function candidates(event: RevenueCatEvent): string[] {
       ),
     ),
   ]
+}
+
+/** Every id an event names, RevenueCat's anonymous ones too: what the
+ *  owner looks a customer up by in RevenueCat's dashboard. The one place an
+ *  owner mail takes ids from. */
+function namedIds(event: RevenueCatEvent): string[] {
+  const ids = [
+    text(event.app_user_id),
+    ...strings(event.aliases),
+    text(event.original_app_user_id),
+  ]
+  return [...new Set(ids.filter((id): id is string => id !== null))]
 }
 
 interface KnownUser {
@@ -562,6 +579,43 @@ async function applyEvent(
     : { granted: grant.granted, withheld: grant.withheld }
 }
 
+/** A charge on production, in its own store environment, for an id no
+ *  account here has. Without a record of erased ids the worker cannot tell an
+ *  erased account from a defect; both are worth the owner's mail. */
+function orphanCharge(
+  env: Env,
+  type: string,
+  taken: 'own' | 'sandbox' | null,
+  outcome: Outcome,
+): boolean {
+  return (
+    deploymentEnvironment(env) === 'PRODUCTION' &&
+    taken === 'own' &&
+    (type === 'INITIAL_PURCHASE' || type === 'RENEWAL') &&
+    outcome.ignored === 'unknown user'
+  )
+}
+
+/** The owner's mail about an orphan charge: what RevenueCat sent, and the
+ *  ids it named. Never an email address or a name. */
+function orphanChargeLines(
+  event: RevenueCatEvent,
+  eventId: string,
+  type: string,
+): string[] {
+  return [
+    `RevenueCat sent ${type} for a customer no account here has. No songs were granted.`,
+    '',
+    `Event: ${eventId}`,
+    `Store: ${text(event.store) ?? 'unknown'}`,
+    `Product: ${text(event.product_id) ?? 'unknown'}`,
+    `Environment: ${text(event.environment) ?? 'unknown'}`,
+    `App User IDs: ${namedIds(event).join(', ')}`,
+    '',
+    'Deleting an account does not cancel its store subscription. A Google Play subscription can be canceled from RevenueCat; an App Store one only by the person.',
+  ]
+}
+
 export async function handleRevenueCatWebhook(
   request: Request,
   env: Env,
@@ -601,7 +655,7 @@ export async function handleRevenueCatWebhook(
     taken === null
       ? { ignored: 'another store environment' }
       : await applyEvent(env, event, type, sandbox)
-  await env.DB.prepare(
+  const recorded = await env.DB.prepare(
     'INSERT OR IGNORE INTO billingEvents (id, createdAt, type) VALUES (?, ?, ?)',
   )
     .bind(
@@ -613,6 +667,15 @@ export async function handleRevenueCatWebhook(
   if (outcome.ignored !== undefined) {
     console.info(
       `[billing] revenuecat ${eventId} (${type}): ${outcome.ignored}`,
+    )
+  }
+  // Only the delivery that recorded the event: two at once both read it as
+  // new above, and only one of them adds the row.
+  if (recorded.meta.changes === 1 && orphanCharge(env, type, taken, outcome)) {
+    await alertOwnerInTime(
+      env,
+      `${type} for an account that is not here`,
+      orphanChargeLines(event, eventId, type),
     )
   }
   return respond({
