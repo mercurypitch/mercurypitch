@@ -81,6 +81,8 @@ function renderCaller(key: string, inputs: Record<string, string>): string {
           : '',
     "inputs.contents == 'all' && 'MERCURYPITCH_CONTENTS=all' || ''": () =>
       inputs.contents === 'all' ? 'MERCURYPITCH_CONTENTS=all' : '',
+    "inputs.off && format('MERCURYPITCH_OFF={0}', inputs.off) || ''": () =>
+      inputs.off ? `MERCURYPITCH_OFF=${inputs.off}` : '',
   }
   return dedent(block(CALLER, key)).replace(
     /\$\{\{ (.*?) \}\}/gu,
@@ -187,6 +189,59 @@ describe('the caller', () => {
   it('hands the guard the contents a run asks for, store when it asks nothing', () => {
     const jobText = CALLER.slice(CALLER.indexOf('\n  target-guard:\n'))
     expect(jobText).toContain("CONTENTS: ${{ inputs.contents || 'store' }}")
+  })
+
+  // Cloud's fallback is the store contents less KARAOKE_IMPORT; a tester's
+  // phone gets it from a dispatch before the table has it.
+  it('turns off the rows a dispatch names, in every bundle, and none when it names none', () => {
+    expect(
+      webBuild({ 'api-target': 'dev', contents: 'store', off: '' }),
+    ).toEqual(['MERCURYPITCH_API_TARGET=dev'])
+    expect(
+      webBuild({
+        'api-target': 'dev',
+        contents: 'store',
+        off: 'KARAOKE_IMPORT',
+      }),
+    ).toEqual([
+      'MERCURYPITCH_API_TARGET=dev',
+      'MERCURYPITCH_OFF=KARAOKE_IMPORT',
+    ])
+  })
+
+  it('takes the rows to turn off as text, none by default', () => {
+    const off = CALLER.slice(CALLER.indexOf("\n      'off':\n"))
+    const input = off.slice(0, off.indexOf('\n\n'))
+    expect(input).toContain('type: string')
+    expect(input).toContain("default: ''")
+  })
+
+  it('fails a production dispatch that turns a row off, before building', () => {
+    const refused = guard({
+      API_TARGET: 'production',
+      CONTENTS: 'store',
+      OFF: 'KARAOKE_IMPORT',
+      REF_TYPE: 'tag',
+      REF_NAME: 'mp-v1.0.0',
+    })
+    expect(refused.status).toBe(1)
+    expect(refused.out).toContain('KARAOKE_IMPORT')
+    expect(refused.out).toContain('store-contents.mjs')
+    // On the dev worker, it is the dispatch's to ask for, and named.
+    const dev = guard({
+      API_TARGET: 'dev',
+      CONTENTS: 'store',
+      OFF: 'KARAOKE_IMPORT',
+      REF_TYPE: 'branch',
+      REF_NAME: 'main',
+    })
+    expect(dev.status).toBe(0)
+    expect(dev.out).toContain('contents store less KARAOKE_IMPORT')
+  })
+
+  it('hands the guard the rows a run turns off, none when it names none', () => {
+    const jobText = CALLER.slice(CALLER.indexOf('\n  target-guard:\n'))
+    expect(jobText).toContain("OFF: ${{ inputs.off || '' }}")
   })
 })
 
@@ -539,7 +594,8 @@ describe('the version each Android build carries', () => {
 //
 // No pull request runs mercurypitch-mobile.yml, so PR Gate's `mercurypitch`
 // job is the native check a pull request gets. It builds what a TestFlight
-// build is with nothing asked, what `contents: all` adds, and the store
+// build is with nothing asked, what `contents: all` adds, the store contents
+// without Cloud (until the table has it), and the store
 // binary on the production worker, and runs on the store binary every check
 // the release runs that needs no secret. Its steps are run here as the job
 // runs them, with `pnpm` and `node` stubbed to record what each was asked to
@@ -614,7 +670,7 @@ function runGate(): GateRun {
         join(dir, tool),
         [
           '#!/bin/sh',
-          `echo "${tool} $* [target=\${MERCURYPITCH_API_TARGET-} contents=\${MERCURYPITCH_CONTENTS-} platform=\${VITE_MERCURYPITCH_NATIVE_PLATFORM-} console=\${VITE_PORTABLE_CONSOLE-}]" >> "$STUB_LOG"`,
+          `echo "${tool} $* [target=\${MERCURYPITCH_API_TARGET-} contents=\${MERCURYPITCH_CONTENTS-} off=\${MERCURYPITCH_OFF-} platform=\${VITE_MERCURYPITCH_NATIVE_PLATFORM-} console=\${VITE_PORTABLE_CONSOLE-}]" >> "$STUB_LOG"`,
           '',
         ].join('\n'),
       )
@@ -664,7 +720,7 @@ describe("PR Gate's native builds", () => {
   const CONSOLE = 'node scripts/assert-no-portable-console.mjs'
 
   it('builds the store contents with nothing asked, on the dev worker, and asserts them', () => {
-    const told = '[target= contents= platform= console=]'
+    const told = '[target= contents= off= platform= console=]'
     expect(runGate().builds[0]).toEqual([
       `${VITE} ${told}`,
       `${BUNDLE} --summary SUMMARY ${told}`,
@@ -672,10 +728,25 @@ describe("PR Gate's native builds", () => {
   })
 
   it('builds all the contents on the dev worker, and asserts every marker', () => {
-    const told = '[target= contents=all platform= console=]'
+    const told = '[target= contents=all off= platform= console=]'
     expect(runGate().builds[1]).toEqual([
       `${VITE} ${told}`,
       `${BUNDLE} --summary SUMMARY ${told}`,
+    ])
+  })
+
+  // The bundle is held to none of Cloud's words. The Android project synced
+  // from it still lists RevenueCat's plugins, which come from package.json:
+  // a row of the table changes the bundle and no native file. The pull
+  // request that turns the row off in the table deletes this build, which
+  // the resolver then refuses (a row the store column already has off).
+  it('builds the store contents without Cloud on the dev worker, asserts them, and syncs Android with its plugins kept', () => {
+    const told = '[target= contents= off=KARAOKE_IMPORT platform= console=]'
+    expect(runGate().builds[2]).toEqual([
+      `${VITE} ${told}`,
+      `pnpm --filter @irchiinnuss/mercury-pitch-app exec cap sync android ${told}`,
+      `${BUNDLE} --android-assets ${ANDROID} --summary SUMMARY ${told}`,
+      `node apps/mercurypitch/scripts/assert-native-plugins.mjs apps/mercurypitch/android/app/src/main/assets/capacitor.plugins.json ${told}`,
     ])
   })
 
@@ -683,9 +754,10 @@ describe("PR Gate's native builds", () => {
   // takes it out of a production build by itself, and this is the check
   // that it still does.
   it('builds the store binary on the production worker for each platform, and holds it to carrying no console', () => {
-    const android = '[target=production contents= platform=android console=]'
-    const ios = '[target=production contents= platform=ios console=]'
-    expect(runGate().builds.slice(2)).toEqual([
+    const android =
+      '[target=production contents= off= platform=android console=]'
+    const ios = '[target=production contents= off= platform=ios console=]'
+    expect(runGate().builds.slice(3)).toEqual([
       [
         `${VITE} ${android}`,
         `pnpm --filter @irchiinnuss/mercury-pitch-app exec cap sync android ${android}`,

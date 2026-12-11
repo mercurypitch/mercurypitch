@@ -11,10 +11,10 @@ name: Mercury Pitch Mobile
 #   touched `src/`, and in four weeks it caught one defect the Linux build
 #   missed (an iOS-only Vite failure, 25 Oct). PR Gate's `mercurypitch` job
 #   builds and asserts the same bundle on Linux for every pull request that
-#   can change it: the store contents and all of them on the dev worker, and
-#   the store binary on the production one. A push to main builds Android
-#   and archives iOS here; for an installable APK from a branch, dispatch
-#   this workflow on it.
+#   can change it: the store contents, all of them and the store contents
+#   without Cloud on the dev worker, and the store binary on the production
+#   one. A push to main builds Android and archives iOS here; for an
+#   installable APK from a branch, dispatch this workflow on it.
 #
 #   The path filter (changed-paths-regex below) is wide. `apps/mercurypitch`
 #   aliases `@` to the web app's own `src/`, so the native app IS the web app
@@ -78,6 +78,18 @@ on:
           - store
           - all
         default: store
+      # Rows of the table to turn off in every build of the run, comma
+      # separated (MERCURYPITCH_OFF, apps/mercurypitch/store-contents.mjs).
+      # KARAOKE_IMPORT is Cloud's fallback, the store contents without
+      # Cloud, on a tester's phone before the table has it. The dev worker
+      # only, as with all: a production dispatch that names a row fails
+      # before it builds. The build refuses a row the table does not have
+      # or the column already has off. Quoted, so a YAML 1.1 reader does not
+      # take the name for false.
+      'off':
+        description: 'Rows of store-contents.mjs to turn off, comma separated, such as KARAOKE_IMPORT (dev worker only)'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -101,6 +113,7 @@ jobs:
         env:
           API_TARGET: ${{ inputs.api-target || 'dev' }}
           CONTENTS: ${{ inputs.contents || 'store' }}
+          OFF: ${{ inputs.off || '' }}
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
         run: |
@@ -113,7 +126,11 @@ jobs:
             echo "::error::api-target=production builds the store binary, and a store binary carries the store column of apps/mercurypitch/store-contents.mjs and nothing else. This dispatch asks for contents=$CONTENTS. Pick store, or change the table through a pull request."
             exit 1
           fi
-          echo "api-target $API_TARGET, contents $CONTENTS, on the $REF_TYPE '$REF_NAME'"
+          if [[ "$API_TARGET" == "production" && -n "${OFF:-}" ]]; then
+            echo "::error::api-target=production builds the store binary, and a store binary carries the store column of apps/mercurypitch/store-contents.mjs and nothing else. This dispatch turns off $OFF. Leave off empty, or change the table through a pull request."
+            exit 1
+          fi
+          echo "api-target $API_TARGET, contents $CONTENTS${OFF:+ less $OFF}, on the $REF_TYPE '$REF_NAME'"
 
   build:
     needs: target-guard
@@ -151,7 +168,9 @@ jobs:
       # The contents go to every build alike. A run that asks for the store
       # contents renders an empty line, which the export skips, so the table
       # gives each build its store column; `all` reaches a dev build only,
-      # because the guard above refuses it with production.
+      # because the guard above refuses it with production. The rows a run
+      # turns off go the same way, and the guard refuses them with production
+      # too.
       #
       # The second store line is the portable console: the committed .env
       # turns it on, a process variable wins over an env file in Vite, and a
@@ -164,6 +183,7 @@ jobs:
       web-build-env: |
         MERCURYPITCH_API_TARGET=dev
         ${{ inputs.contents == 'all' && 'MERCURYPITCH_CONTENTS=all' || '' }}
+        ${{ inputs.off && format('MERCURYPITCH_OFF={0}', inputs.off) || '' }}
       store-build-env: |
         MERCURYPITCH_API_TARGET=${{ inputs.api-target || 'dev' }}
         ${{ inputs.api-target == 'production' && 'VITE_PORTABLE_CONSOLE=false' || '' }}
