@@ -1,0 +1,95 @@
+// ============================================================
+// The Developer screen's Replay the onboarding
+// ============================================================
+//
+// A test build replays the native onboarding from here, as on a new
+// install. With Cloud it brings beat 9's offer back too, and says so; a
+// build without Cloud has no offer to bring back, and says nothing of one.
+import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { TAB_HOME } from '@/features/tabs/constants'
+
+/** A build with the native onboarding, and with Cloud until a case says. */
+const build = vi.hoisted(() => ({ cloud: true }))
+
+vi.mock('@/lib/native-build', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  NATIVE_ONBOARDING: true,
+  get KARAOKE_IMPORT() {
+    return build.cloud
+  },
+}))
+
+const calls = vi.hoisted(() => ({
+  offerReplayed: 0,
+  offersForgotten: 0,
+  tabs: [] as string[],
+}))
+
+vi.mock('../onboarding/onboarding-offer', () => ({
+  replayOnboardingOffer: () => {
+    calls.offerReplayed += 1
+  },
+}))
+vi.mock('@/features/karaoke-room/cloud-offer-store', () => ({
+  forgetUnaskedOffers: () => {
+    calls.offersForgotten += 1
+  },
+}))
+vi.mock('./shell-navigation', () => ({
+  goToTab: (tab: string) => {
+    calls.tabs.push(tab)
+  },
+}))
+
+import { DeveloperScreen } from './DeveloperScreen'
+
+beforeEach(() => {
+  build.cloud = true
+  calls.offerReplayed = 0
+  calls.offersForgotten = 0
+  calls.tabs = []
+})
+
+afterEach(cleanup)
+
+/** The row, its line, and what a tap on it did. */
+function replay(): {
+  said: string
+  offered: number
+  forgot: number
+  tabs: string[]
+} {
+  render(() => <DeveloperScreen />)
+  const row = screen.getByTestId('dev-replay-onboarding')
+  const said = row.querySelector('.mp-dev__row-sub')?.textContent ?? ''
+  fireEvent.click(row)
+  return {
+    said,
+    offered: calls.offerReplayed,
+    forgot: calls.offersForgotten,
+    tabs: calls.tabs,
+  }
+}
+
+describe('Replay the onboarding', () => {
+  it('brings its Cloud offer back with it in a build with Cloud, and says so', () => {
+    const { said, offered, forgot, tabs } = replay()
+
+    expect(said).toMatch(
+      /as on a new install, with its Cloud offer after the sung line\.$/u,
+    )
+    expect([offered, forgot]).toEqual([1, 1])
+    expect(tabs).toEqual([TAB_HOME])
+  })
+
+  it('brings no offer back in a build without Cloud, and says nothing of one', () => {
+    build.cloud = false
+    const { said, offered, forgot, tabs } = replay()
+
+    expect(said).toMatch(/opens the onboarding, as on a new install\.$/u)
+    expect(said).not.toMatch(/Cloud|offer/u)
+    expect([offered, forgot]).toEqual([0, 0])
+    expect(tabs).toEqual([TAB_HOME])
+  })
+})

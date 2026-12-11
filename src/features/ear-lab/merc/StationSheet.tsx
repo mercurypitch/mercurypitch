@@ -22,7 +22,7 @@ import type { FacultyId } from '@/lib/ear/drills'
 import { setActiveTab } from '@/stores/ui-store'
 import { answerModeOf, setStationAnswerMode, stationAnswerMode, sungDrills, voiceLine, } from './answer-choice'
 import styles from './bench.module.css'
-import { FIELD_BOOK_EMPTY, STATION_LINE, STATION_MEASURES, SUNG_TASK, TASK, } from './merc-lines'
+import { fieldBookEmpty, STATION_LINE, STATION_MEASURES, SUNG_TASK, TASK, } from './merc-lines'
 import { instrumentName, rowReading, stationInstruments, stationTitle, } from './stations'
 import { mercStill } from './stills'
 
@@ -247,7 +247,7 @@ export function StationSheet(props: {
             fallback={
               <>
                 <p class={styles.empty} data-testid="merc-field-book-empty">
-                  {FIELD_BOOK_EMPTY}
+                  {fieldBookEmpty()}
                 </p>
                 <button
                   type="button"

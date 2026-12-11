@@ -420,6 +420,12 @@ describe("the scan for Cloud's words", () => {
       'Sing your own songs',
       'Pick a song from Files',
       'Separating it again uses a song.',
+      // The import queue's row for a song the server no longer has, and the
+      // room's line for one it still has (KaraokeLibraryImports.tsx,
+      // missing-song.ts): Cloud's, which a build without it keeps out.
+      '<button type=button>Separate again',
+      'The server still has it, and downloading it again uses no song.',
+      'Sent to the separation server',
       'Nothing to match against yet. Separate a song in the Karaoke tab',
       'No songs yet. Import one in the Karaoke room.',
       'Songs you import appear here.',
@@ -443,6 +449,14 @@ describe("the scan for Cloud's words", () => {
       true,
     )
     expect(passes('Cloud GPU')).toBe(true)
+    // The processing view's button, a whole string, and the results view's
+    // hint: the web's separation, which a native build never opens.
+    expect(passes('Separate again')).toBe(true)
+    expect(
+      passes(
+        '<p class=rv-parts-hint>Break the instrumental into <!> stems on the separation server',
+      ),
+    ).toBe(true)
     // The same words where a singer reads them: the studio's song rows and
     // its Guide show in every native build.
     expect(passes('Cloud Server')).toBe(false)

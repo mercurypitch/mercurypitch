@@ -106,6 +106,18 @@ describe('the free taste', () => {
     expect(offered).toEqual([EXERCISE_ECHO_STARS])
   })
 
+  it('holds no run back with Cloud off, whatever its taste would say', () => {
+    // A native build without Cloud: no gate, so a card-opened room runs
+    // its Again and its Start as often as the singer likes.
+    build.gate = false
+    const offered: string[] = []
+    provideTasteOffer((id) => offered.push(id))
+    noteRoomOpened(EXERCISE_ECHO_STARS)
+    for (let i = 0; i < 3; i += 1) noteTasteRun(EXERCISE_ECHO_STARS)
+    expect(holdAnotherRun()).toBe(false)
+    expect(offered).toEqual([])
+  })
+
   it('gives every room its runs again from the Developer screen', () => {
     noteTasteRun(EXERCISE_ECHO_STARS)
     resetFreeTaste()

@@ -14,11 +14,27 @@ const sources = vi.hoisted(() => ({
   sessions: [] as UvrSession[],
   manifests: [] as DemoSongManifest[],
   removed: [] as string[],
+  /** Removed by the session store alone, as a build without Cloud does. */
+  deleted: [] as string[],
   stuck: new Set<string>(),
 }))
 
+/** A build with Cloud, until a case turns it off. */
+const build = vi.hoisted(() => ({ cloud: true }))
+
+vi.mock('@/lib/native-build', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  IS_NATIVE_BUILD: true,
+  get KARAOKE_IMPORT() {
+    return build.cloud
+  },
+}))
 vi.mock('@/stores/uvr-store', () => ({
   getAllUvrSessionsReactive: () => sources.sessions,
+  deleteUvrSession: vi.fn(async (id: string) => {
+    sources.deleted.push(id)
+    return Promise.resolve(!sources.stuck.has(id))
+  }),
 }))
 vi.mock('@/features/karaoke-night/seed-examples', () => ({
   exampleManifests: () => sources.manifests,
@@ -95,9 +111,11 @@ const own = (
 })
 
 beforeEach(() => {
+  build.cloud = true
   sources.sessions = []
   sources.manifests = [GOODBYE]
   sources.removed = []
+  sources.deleted = []
   sources.stuck = new Set()
 })
 
@@ -142,7 +160,24 @@ describe('the songs of your own on this phone', () => {
     const stuck = await removeAllImportedSongs()
 
     expect(sources.removed.sort()).toEqual(['harbour', 'salt'])
+    expect(sources.deleted).toEqual([])
     expect(stuck).toBe(0)
+  })
+
+  it('are removed by the session store alone in a build without Cloud, which has no import queue', async () => {
+    build.cloud = false
+    sources.sessions = [
+      example,
+      own('harbour', [4_200_000, 6_100_000]),
+      own('salt', [3_900_000, 5_800_000]),
+    ]
+    sources.stuck = new Set(['salt'])
+
+    const stuck = await removeAllImportedSongs()
+
+    expect(sources.deleted.sort()).toEqual(['harbour', 'salt'])
+    expect(sources.removed).toEqual([])
+    expect(stuck).toBe(1)
   })
 
   it('say how many could not be removed', async () => {

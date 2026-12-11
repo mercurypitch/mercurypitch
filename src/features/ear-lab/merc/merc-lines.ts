@@ -12,6 +12,7 @@
 // ============================================================
 
 import type { FacultyId } from '@/lib/ear/drills'
+import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
 
 // ── The bench ───────────────────────────────────────────────────
 
@@ -135,9 +136,16 @@ export const STATION_MEASURES: Record<FacultyId, string> = {
   wild: 'The same hearing, on the songs you sing.',
 }
 
-/** The Field Book with nothing in it. */
-export const FIELD_BOOK_EMPTY =
-  'No songs yet. Import one in the Karaoke room and its page appears here.'
+/**
+ * The Field Book with nothing in it. A native build without Cloud has no
+ * way to a song of one's own, so it says only that there are none: a plain
+ * conditional on the constants, which that build folds to its own line.
+ */
+export function fieldBookEmpty(): string {
+  return IS_NATIVE_BUILD && !KARAOKE_IMPORT
+    ? 'No songs yet.'
+    : 'No songs yet. Import one in the Karaoke room and its page appears here.'
+}
 
 /** The Ear Report's line wherever it is offered. */
 export const REPORT_LINE =

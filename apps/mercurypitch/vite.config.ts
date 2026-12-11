@@ -86,7 +86,6 @@ const KARAOKE_STAGE_2 = [
   '/src/features/karaoke-room/KaraokeLibraryImports.tsx',
   '/src/features/karaoke-room/karaoke-import-checks.ts',
   '/src/features/karaoke-room/karaoke-import-queue.ts',
-  '/src/features/karaoke-room/karaoke-imported-songs.ts',
   '/src/features/karaoke-room/karaoke-review-access.ts',
   '/src/features/karaoke-room/karaoke-songs.ts',
   '/apps/mercurypitch/src/shell/karaoke-subscription.ts',
@@ -94,8 +93,10 @@ const KARAOKE_STAGE_2 = [
   '/apps/mercurypitch/src/shell/settings/CloudGroup.tsx',
   '/apps/mercurypitch/src/shell/settings/KaraokeReviewAccess.tsx',
   '/apps/mercurypitch/src/shell/settings/KaraokeSongsGroups.tsx',
-  '/apps/mercurypitch/src/shell/settings/StorageImportedSongs.tsx',
-  '/apps/mercurypitch/src/shell/settings/imported-songs-copy.ts',
+  // Not the songs a phone holds, counted and removed in Storage
+  // (karaoke-imported-songs.ts, StorageImportedSongs.tsx and their words):
+  // every native build keeps those for songs a build with Cloud made (owner,
+  // G2 of 11 Dec 2026).
   // The native onboarding rides the same switch (NATIVE_ONBOARDING, in
   // src/lib/native-build.ts): its layer's state and its flag, which the
   // shell imports statically.

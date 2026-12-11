@@ -30,7 +30,7 @@ import { For } from 'solid-js'
 import { forgetUnaskedOffers } from '@/features/karaoke-room/cloud-offer-store'
 import { TAB_HOME } from '@/features/tabs/constants'
 import { developerSections } from '@/lib/developer-sections'
-import { NATIVE_ONBOARDING } from '@/lib/native-build'
+import { KARAOKE_IMPORT, NATIVE_ONBOARDING } from '@/lib/native-build'
 import { resetWelcome, WELCOME_SEEN_KEY } from '../alley/alley-welcome'
 import { ONBOARDING_KEY, resetOnboarding } from '../onboarding/onboarding-flag'
 import { replayOnboardingOffer } from '../onboarding/onboarding-offer'
@@ -51,14 +51,26 @@ const replayWelcome = (): void => {
  * shows its first-run headline and the next Sing door opens the onboarding,
  * as on a new install. Its Cloud offer (beat 9) comes again too, whatever
  * this phone's group, and past the offer's own caps: a tester who replays
- * it is there to see it. Only on a build that has it (NATIVE_ONBOARDING).
+ * it is there to see it. Only on a build that has it (NATIVE_ONBOARDING);
+ * the offer only on one with Cloud, a plain conditional on KARAOKE_IMPORT
+ * that a build without it folds away.
  */
 const replayOnboarding = (): void => {
   resetOnboarding()
-  replayOnboardingOffer()
-  forgetUnaskedOffers()
+  if (KARAOKE_IMPORT) {
+    replayOnboardingOffer()
+    forgetUnaskedOffers()
+  }
   resetWelcome()
   goToTab(TAB_HOME)
+}
+
+/** What Replay the onboarding does, said on its row: the offer with Cloud. */
+function replayOnboardingSays(): string {
+  const does = `Sets ${ONBOARDING_KEY} due and clears ${WELCOME_SEEN_KEY}, then opens Rooms: the next Sing door opens the onboarding, as on a new install`
+  return KARAOKE_IMPORT
+    ? `${does}, with its Cloud offer after the sung line.`
+    : `${does}.`
 }
 
 export const DeveloperScreen: Component = () => (
@@ -85,11 +97,7 @@ export const DeveloperScreen: Component = () => (
           onClick={replayOnboarding}
         >
           <span class="mp-dev__row-title">Replay the onboarding</span>
-          <span class="mp-dev__row-sub">
-            Sets {ONBOARDING_KEY} due and clears {WELCOME_SEEN_KEY}, then opens
-            Rooms: the next Sing door opens the onboarding, as on a new install,
-            with its Cloud offer after the sung line.
-          </span>
+          <span class="mp-dev__row-sub">{replayOnboardingSays()}</span>
         </button>
       ) : null}
     </section>

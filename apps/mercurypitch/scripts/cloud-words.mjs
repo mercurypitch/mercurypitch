@@ -19,7 +19,10 @@ export const CLOUD_WORDS = [
   /\bRevenueCat\b/iu,
   /\bfree (?:runs?|warm-up)\b/iu,
   /\bsongs? left\b/iu,
-  /\buses? a song\b/iu,
+  /\buses? (?:a|no) songs?\b/iu,
+  // A song again from the server: the import queue's, and the results'.
+  /\bSeparate again\b/u,
+  /\bseparation server\b/iu,
   // A song, not a MIDI or Guitar Pro file: those imports are not Cloud's.
   /\bimport (?:a |your (?:own )?)?songs?\b|\bimport one\b/iu,
   /\bsongs you import\b/iu,
@@ -55,6 +58,15 @@ export const CLOUD_WORDS_ALLOWED = [
     /^Cloud GPU$/u,
     "the processing view's mode (UvrProcessControl.tsx), which only a separation opens: " +
       SEPARATION,
+  ],
+  [
+    /^Separate again$/u,
+    "the processing view's button for a song the server separated (UvrProcessControl.tsx), which only a separation opens: " +
+      SEPARATION,
+  ],
+  [
+    'stems on the separation server',
+    "the results view's band split (UvrResultViewer.tsx): " + SEPARATION,
   ],
   [
     'Credits pay for separating songs on the Cloud GPU',

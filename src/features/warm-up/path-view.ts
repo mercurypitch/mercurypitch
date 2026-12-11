@@ -20,13 +20,15 @@
 //             and Sing a song (§5.9, Codex's end frame F4 screen 2)
 //   locked    the Warm-up's free run is used: the first visit's path, and a
 //             padlocked "Warm up with Premium" (N3, pw-free). Only in a
-//             build with the gate (PREMIUM_GATE), the store build among them
+//             build with the gate (PREMIUM_GATE), the store build among them;
+//             a native build without it carries none of the padlock's words
 //
 // The stops are the plan's, any number of them in any order (owner,
 // pw-stops): a room's name and glyph come from its id, and the song stop
 // says "Your song".
 
 import { EXERCISE_ECHO_STARS, EXERCISE_FIRST_NOTE_STAGE, EXERCISE_LIP_ROLL_BAY, EXERCISE_LONG_NOTE_LANTERN, EXERCISE_NG_SLIDES_BRIDGE, } from '@/lib/domain/exercise-contracts'
+import { IS_NATIVE_BUILD, PREMIUM_GATE } from '@/lib/native-build'
 import type { WarmUpDays, WeekDot } from '@/lib/warm-up-days'
 import { weekDots, withDay } from '@/lib/warm-up-days'
 import type { ExerciseLevel } from '@/stores/exercise-level'
@@ -86,8 +88,16 @@ export const PATH_WORDS = {
   warmUpAgain: 'Warm up again',
   warmedUp: 'Warmed up',
   warmedUpToday: 'Warmed up today',
-  premium: 'Warm up with Premium',
-  freeUsed: "You've used your free warm-up.",
+  // The padlock's: read as they are drawn, so a native build without the
+  // gate, which never locks the path, folds them away (PREMIUM_GATE).
+  get premium(): string {
+    return IS_NATIVE_BUILD && !PREMIUM_GATE ? '' : 'Warm up with Premium'
+  },
+  get freeUsed(): string {
+    return IS_NATIVE_BUILD && !PREMIUM_GATE
+      ? ''
+      : "You've used your free warm-up."
+  },
   stay: 'Stay here',
   stops: 'Warm-up stops',
 } as const

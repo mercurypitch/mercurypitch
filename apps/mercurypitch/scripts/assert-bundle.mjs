@@ -277,7 +277,7 @@ export const KARAOKE_STAGE_2 = [
   // (premium-asset-fold.ts).
   [/\/paywall-two-lights-[\w-]{8}\.webp$/u, "the Cloud offer's art"],
   ['karaoke-room-imports', 'the import queue'],
-  ['Remove imported songs', 'Settings and Storage for imported songs'],
+  ['karaoke-remove-imported', "Settings' Karaoke group for imported songs"],
   ['Songs this month', 'the songs left, in the room and in Settings'],
   ['See the plan', "Settings' Mercury Pitch Cloud group"],
   ['RevenueCatUI', "the store's paywall and subscription pages (RevenueCat)"],

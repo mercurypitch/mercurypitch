@@ -6,14 +6,48 @@
 // state, stops, card, chip and Merc's place out (DESIGN-warm-up.md §5 and
 // Codex's frames F1 to F4).
 
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EXERCISE_ECHO_STARS, EXERCISE_LIP_ROLL_BAY, EXERCISE_LONG_NOTE_LANTERN, EXERCISE_NG_SLIDES_BRIDGE, } from '@/lib/domain/exercise-contracts'
 import type { PathInput } from './path-view'
-import { countdownSaid, nextLabel, pathView, WARM_UP_LEVEL_LINES, warmUpLevelLines, } from './path-view'
+import { countdownSaid, nextLabel, PATH_WORDS, pathView, WARM_UP_LEVEL_LINES, warmUpLevelLines, } from './path-view'
 import type { StopMark, WarmUpDay } from './routine'
 import { finishStop, freshDay, skipStop } from './routine'
 import type { WarmUpPlan } from './warm-up-plan'
 import { OWNER_ROUTINE, WEB_ROUTINE } from './warm-up-plan'
+
+/** The build, as each case has it: the web's until a case says. */
+const build = vi.hoisted(() => ({ native: false, gate: false }))
+
+vi.mock('@/lib/native-build', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  get IS_NATIVE_BUILD() {
+    return build.native
+  },
+  get PREMIUM_GATE() {
+    return build.gate
+  },
+}))
+
+afterEach(() => {
+  build.native = false
+  build.gate = false
+})
+
+describe("the padlock's words", () => {
+  it('are in a build with the gate, and in no native build without it', () => {
+    build.native = true
+    build.gate = true
+    expect([PATH_WORDS.premium, PATH_WORDS.freeUsed]).toEqual([
+      'Warm up with Premium',
+      "You've used your free warm-up.",
+    ])
+
+    // A native build without Cloud never locks the path (warm-up-store.ts
+    // canStartWarmUp), so it says neither.
+    build.gate = false
+    expect([PATH_WORDS.premium, PATH_WORDS.freeUsed]).toEqual(['', ''])
+  })
+})
 
 const DATE = '2026-10-19'
 const fresh = (): WarmUpDay => freshDay(OWNER_ROUTINE, DATE, 0)

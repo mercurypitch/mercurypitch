@@ -16,16 +16,31 @@
 // the web opens and no Premium tag: there they are free, and First note,
 // whose songs are the native Karaoke's, is not among them
 // (src/features/exercises/rooms/web-room-ids.ts).
+//
+// A native build without the gate (Cloud off, PREMIUM_GATE false) opens
+// every room for nothing, so it draws no Premium tag and no taste, and
+// carries neither (assert-bundle.mjs CLOUD OFF).
 
-import type { JSX } from 'solid-js'
+import type { Component, JSX } from 'solid-js'
 import { createUniqueId, For, Show } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import type { PremiumExerciseId } from '@/lib/domain/exercise-contracts'
 import { tasteLine } from '@/lib/free-taste'
+import { IS_NATIVE_BUILD, PREMIUM_GATE } from '@/lib/native-build'
 import { tasteRunsUsed, tasteShows } from '@/stores/free-taste-store'
 import type { PremiumExercise } from './catalogue'
 import { catalogueGroups } from './catalogue'
 import styles from './ear-rooms-row.module.css'
+
+/**
+ * The heading's Premium tag. A plain conditional on the constants, so a
+ * native build without the gate folds the word away (a `<Show>` would keep
+ * its children in that bundle).
+ */
+const PremiumTag: Component = () =>
+  IS_NATIVE_BUILD && !PREMIUM_GATE ? null : (
+    <span class={styles.tag}>Premium</span>
+  )
 
 export interface EarRoomsRowProps {
   /** Open an Ear room. */
@@ -62,7 +77,7 @@ export function EarRoomsRow(props: EarRoomsRowProps): JSX.Element {
             Ear rooms
           </h2>
           <Show when={props.free !== true}>
-            <span class={styles.tag}>Premium</span>
+            <PremiumTag />
           </Show>
         </div>
         <ul class={styles.cards}>

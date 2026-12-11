@@ -46,9 +46,13 @@ vi.mock('@/db/services/billing-service', () => ({
 vi.mock('@/db/services/singer-identity', () => ({
   ensureSingerIdentity: async () => Promise.resolve(true),
 }))
+/** A build with Cloud, until a case says otherwise. */
+const build = vi.hoisted(() => ({ cloud: true }))
 vi.mock('@/lib/native-build', async (importOriginal) => ({
   ...(await importOriginal<typeof NativeBuild>()),
-  KARAOKE_IMPORT: true,
+  get KARAOKE_IMPORT() {
+    return build.cloud
+  },
 }))
 const said = vi.hoisted(() => ({ lines: [] as string[] }))
 vi.mock('@/stores/notifications-store', async (importOriginal) => ({
@@ -155,6 +159,7 @@ const noSongs = {
 
 beforeEach(() => {
   localStorage.clear()
+  build.cloud = true
   server.entitled = new Set()
   server.signedInAs = null
   server.asks = 0
@@ -234,5 +239,25 @@ describe('a sign-in, whatever this phone bought', () => {
       expect(view?.container.textContent).toContain('Subscribed')
       expect(view?.container.textContent).not.toContain('Not subscribed')
     })
+  })
+})
+
+// A build without Cloud (MERCURYPITCH_OFF=KARAOKE_IMPORT) signs in as any
+// build does. A subscription the phone bought on an earlier build stays
+// where the store has it: nothing in this build reads it or moves it.
+describe('a sign-in in a build without Cloud', () => {
+  it('lands without settling Cloud: the store and the server are not asked', async () => {
+    build.cloud = false
+    const singer = phone({ owner: PHONE })
+
+    singer.signIn(ACCOUNT)
+    // Long enough for a settle to have asked the server: a build with
+    // Cloud asks within a few ticks.
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    expect(said.lines).toEqual(['Signed in'])
+    expect(server.asks).toBe(0)
+    expect(singer.store.owner()).toBe(PHONE)
+    expect(server.entitled.has(ACCOUNT)).toBe(false)
   })
 })

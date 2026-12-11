@@ -9,8 +9,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FacultyId } from '@/lib/ear/drills'
 import { earAnswerMode, homeAnswerMode, resetEarLabStore, setEarAnswerMode, setHomeAnswerMode, } from '@/stores/ear-lab-store'
 import { voiceLine } from './answer-choice'
-import { FIELD_BOOK_EMPTY } from './merc-lines'
+import { fieldBookEmpty } from './merc-lines'
 import { StationSheet } from './StationSheet'
+
+/** The build: the web's, until a case makes it a native one without Cloud. */
+const build = vi.hoisted(() => ({ native: false, cloud: false }))
+
+vi.mock('@/lib/native-build', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  get IS_NATIVE_BUILD() {
+    return build.native
+  },
+  get KARAOKE_IMPORT() {
+    return build.cloud
+  },
+}))
 
 afterEach(cleanup)
 
@@ -57,11 +70,39 @@ describe('the station sheet', () => {
       />
     ))
     expect(screen.getByTestId('merc-field-book-empty').textContent).toBe(
-      FIELD_BOOK_EMPTY,
+      'No songs yet. Import one in the Karaoke room and its page appears here.',
+    )
+    expect(fieldBookEmpty()).toBe(
+      'No songs yet. Import one in the Karaoke room and its page appears here.',
     )
     expect(
       screen.getByRole('button', { name: 'Open the Karaoke room' }),
     ).toBeTruthy()
+  })
+})
+
+describe('the Field Book with no songs, in a native build without Cloud', () => {
+  afterEach(() => {
+    build.native = false
+  })
+
+  it('says there are none yet, and nothing of importing one', () => {
+    build.native = true
+    build.cloud = false
+    render(() => (
+      <StationSheet
+        faculty="wild"
+        lit={null}
+        onStart={() => undefined}
+        onOpenFieldBook={() => undefined}
+        onClose={() => undefined}
+      />
+    ))
+
+    expect(screen.getByTestId('merc-field-book-empty').textContent).toBe(
+      'No songs yet.',
+    )
+    expect(document.body.textContent).not.toMatch(/Import/u)
   })
 })
 

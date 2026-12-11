@@ -5,8 +5,32 @@
 import { cleanup, fireEvent, render, screen, within, } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { actAsIpad } from '@/tests/helpers/ipad-navigator'
+import type { ImportRow } from './karaoke-import-queue'
 import type { RoomSong } from './karaoke-room-library'
 import { formatSongDuration, KaraokeLibrarySheet } from './KaraokeLibrarySheet'
+
+// The phone's songs, removed in a build without Cloud by the session store
+// alone; and the import's queue, which such a build never draws.
+const phone = vi.hoisted(() => ({
+  deleted: [] as string[],
+  rows: [] as ImportRow[],
+  queueRemoved: [] as string[],
+}))
+vi.mock('@/stores/uvr-store', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  deleteUvrSession: async (id: string) => {
+    phone.deleted.push(id)
+    return Promise.resolve(true)
+  },
+}))
+vi.mock('./karaoke-import-queue', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  importRows: () => phone.rows,
+  removeImportedSong: async (id: string) => {
+    phone.queueRemoved.push(id)
+    return Promise.resolve(true)
+  },
+}))
 
 const example = (
   sessionId: string,
@@ -85,16 +109,43 @@ describe('the library sheet', () => {
     expect(within(sheet).getByText('Examples')).toBeTruthy()
   })
 
-  it('imports nothing in a build that does not (the store build)', () => {
+  it('imports nothing in a build without Cloud, and keeps Remove for a song the phone holds', () => {
+    phone.deleted = []
+    phone.queueRemoved = []
+    // A song that expired on the server, from a build that had Cloud: this
+    // build draws no queue, so nothing offers to separate it again.
+    phone.rows = [
+      {
+        sessionId: 'lanterns',
+        title: 'Lanterns on the Water',
+        state: { kind: 'failed', reason: 'expired' },
+      },
+    ]
     const { sheet } = open([MINE, GOODBYE])
 
     expect(within(sheet).queryByTestId('karaoke-import')).toBeNull()
+    expect(sheet.textContent).not.toMatch(
+      /Songs you import appear here|Separate again|Try again|uses a song|Lanterns/u,
+    )
     expect(
-      within(sheet).queryByText('Songs you import appear here.'),
-    ).toBeNull()
-    expect(
-      within(sheet).queryByRole('button', { name: /^More for/u }),
-    ).toBeNull()
+      within(sheet)
+        .getAllByRole('button', { name: /^More for/u })
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['More for My Song'])
+    fireEvent.click(
+      within(sheet).getByRole('button', { name: 'More for My Song' }),
+    )
+    const items = within(
+      within(sheet).getByRole('menu', { name: 'My Song' }),
+    ).getAllByRole('menuitem')
+    expect(items.map((item) => item.textContent)).toEqual([
+      'Remove from this phone',
+    ])
+
+    fireEvent.click(items[0] as HTMLElement)
+
+    expect(phone.deleted).toEqual(['mine'])
+    expect(phone.queueRemoved).toEqual([])
   })
 
   it('names the song, its credit and its length', () => {

@@ -129,12 +129,7 @@ describe('what is kept', () => {
     expect(row('storage-rooms')?.textContent).toContain('0 MB')
   })
 
-  it('has no imported songs in a build that cannot import them', async () => {
-    // Even facts that named some: the screen itself carries no such row.
-    factsMock.mockResolvedValue({
-      ...FACTS,
-      importedSongs: { count: 7, bytes: 71_200_000 },
-    })
+  it('says nothing of imported songs where the facts have none (a build without Cloud, none on the phone)', async () => {
     await open()
 
     expect(row('storage-imported-songs')).toBeNull()
@@ -142,6 +137,32 @@ describe('what is kept', () => {
     expect(
       document.querySelector('.mp-storage__bar')?.getAttribute('aria-label'),
     ).not.toMatch(/import/iu)
+  })
+
+  it('keeps the songs a phone holds in a build without Cloud: their row, size and Remove, and no way to separate one again', async () => {
+    // A build without Cloud reads them only when the phone holds some
+    // (storage-facts.ts), and keeps their size and their Remove (owner, G2
+    // of 11 Dec 2026).
+    factsMock.mockResolvedValue({
+      ...FACTS,
+      importedSongs: { count: 7, bytes: 71_200_000 },
+    })
+    await open()
+
+    expect(row('storage-imported-songs')?.textContent).toBe(
+      'Imported songs7 songs. The originals are still in Files.71.2 MBRemove',
+    )
+    expect(
+      row('storage-imported-songs')?.querySelector<HTMLButtonElement>(
+        'button[aria-label="Remove imported songs"]',
+      )?.disabled,
+    ).toBe(false)
+    expect(
+      document.querySelector('.mp-storage__bar')?.getAttribute('aria-label'),
+    ).toContain('imported songs 71.2 MB')
+    expect(view?.container.textContent).not.toMatch(
+      /Separate again|Try again|uses a song|Cloud/u,
+    )
   })
 
   it('offers no Clear for the pitch model, which goes only with the app', async () => {

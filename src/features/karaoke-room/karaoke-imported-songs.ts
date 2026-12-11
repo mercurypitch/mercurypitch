@@ -7,13 +7,18 @@
 // remove them all (plan S8 §9, §10). A song here is what the room's library
 // lists as the singer's own. The examples are part of the app and stay.
 //
+// A native build without Import keeps both for the songs a phone holds from
+// a build with it (owner, G2 of 11 Dec 2026), and removes them through the
+// session store alone, so the import's queue stays out of that build.
+//
 // The size is the voice and the music, as each was recorded when it was
 // saved (session-size.ts reads no audio). The original a song was separated
 // from is not counted: it leaves the phone once the song is ready
 // (karaoke-import-queue.ts), and the singer still has it in Files.
 
+import { KARAOKE_IMPORT } from '@/lib/native-build'
 import { sessionSize } from '@/lib/session-size'
-import { getAllUvrSessionsReactive } from '@/stores/uvr-store'
+import { deleteUvrSession, getAllUvrSessionsReactive } from '@/stores/uvr-store'
 import { removeImportedSong } from './karaoke-import-queue'
 import { roomLibrary } from './karaoke-room-library'
 
@@ -42,6 +47,19 @@ export function importedSongs(): ImportedSongs {
 }
 
 /**
+ * Remove one of them from this phone: its voice, its music and its row.
+ * Through the import's queue where songs can be imported, which takes its
+ * New dot with it; else through the session store alone, a plain
+ * conditional on the constant, so the queue stays out of that build.
+ * Resolves to whether it went.
+ */
+export async function removeOwnSong(sessionId: string): Promise<boolean> {
+  return KARAOKE_IMPORT
+    ? removeImportedSong(sessionId)
+    : deleteUvrSession(sessionId)
+}
+
+/**
  * Remove every one of them: its voice, its music and its row. One at a time,
  * as the studio removes one. Resolves to how many could not be removed,
  * which are still here.
@@ -49,7 +67,7 @@ export function importedSongs(): ImportedSongs {
 export async function removeAllImportedSongs(): Promise<number> {
   let stuck = 0
   for (const id of ownIds()) {
-    if (!(await removeImportedSong(id))) stuck += 1
+    if (!(await removeOwnSong(id))) stuck += 1
   }
   return stuck
 }

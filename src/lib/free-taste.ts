@@ -8,12 +8,14 @@
 // the first rooms one each (native-build.ts, PREMIUM_EXERCISES). A run is
 // one that reached its end and kept a result; a room run as a Warm-up stop
 // is the Warm-up's, not the room's. Pure: the counts and the switch are in
-// src/stores/free-taste-store.ts.
+// src/stores/free-taste-store.ts. A native build without the gate (Cloud
+// off, PREMIUM_GATE false) counts no run, so it carries none of the words.
 // ============================================================
 
 import type { PremiumExerciseId } from '@/lib/domain/exercise-contracts'
 import { EXERCISE_ECHO_STARS, EXERCISE_FIRST_NOTE_STAGE, EXERCISE_HARMONY_LAKE, EXERCISE_HOME_NOTE_LIGHTHOUSE, EXERCISE_LEAP_CLIFFS, EXERCISE_LIP_ROLL_BAY, EXERCISE_LONG_NOTE_LANTERN, EXERCISE_NG_SLIDES_BRIDGE, EXERCISE_WARM_UP_PATH, } from '@/lib/domain/exercise-contracts'
 import type { AppFunnelEventName } from '@/lib/funnel-event-catalog'
+import { IS_NATIVE_BUILD, PREMIUM_GATE } from '@/lib/native-build'
 
 /** Free runs a room gives before the offer. */
 export const FREE_RUNS: Readonly<Record<PremiumExerciseId, number>> = {
@@ -44,6 +46,10 @@ export function runsLeft(id: PremiumExerciseId, used: number): number {
  * Warm-up's single run is "Your free warm-up".
  */
 export function tasteLine(id: PremiumExerciseId, used: number): string {
+  // A plain conditional on the constants: a native build without the gate
+  // folds the words away. It never draws them (free-taste-store.ts
+  // tasteShows).
+  if (IS_NATIVE_BUILD && !PREMIUM_GATE) return ''
   const left = runsLeft(id, used)
   if (id === EXERCISE_WARM_UP_PATH) {
     return left > 0 ? 'Your free warm-up' : 'Free warm-up used'

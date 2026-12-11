@@ -11,7 +11,8 @@
 //                app was built: they go only with the app, so no Clear
 //   cachedRooms  nothing, in a build where every room ships inside the app
 //   importedSongs  the singer's own Karaoke songs, their voice and music
-//                (plan S8 §9); only in a build that imports them
+//                (plan S8 §9); in a build that imports them, and in a
+//                native build that does not while the phone holds some
 //
 // A category that cannot be read is null, never zero: "0 MB" for a store
 // that did not answer would be the same lie as "0 sessions" was.
@@ -21,7 +22,7 @@ import { getVoiceStorageSnapshot } from '@/db/services/voice-take-service'
 import { loadLocalVoiceprints } from '@/db/services/voiceprint-service'
 import type { ImportedSongs } from '@/features/karaoke-room/karaoke-imported-songs'
 import { importedSongs } from '@/features/karaoke-room/karaoke-imported-songs'
-import { KARAOKE_IMPORT } from '@/lib/native-build'
+import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
 import { whenSessionStoreReady } from '@/stores/uvr-store'
 
 export interface StorageFacts {
@@ -42,10 +43,17 @@ async function readThem(): Promise<ImportedSongs> {
   return importedSongs()
 }
 
-/** None to read in a build that cannot import them: one conditional on the
- *  constant, which such a build folds away with `readThem`. */
+/**
+ * The singer's own songs, where the facts name them: always in a build that
+ * imports them; in a native build that does not, only while the phone holds
+ * some, made by a build that did, so their size and their Remove stay
+ * (owner, G2 of 11 Dec 2026); never on the web, which has no such songs.
+ */
 async function readImportedSongs(): Promise<ImportedSongs | undefined> {
-  return KARAOKE_IMPORT ? readThem() : undefined
+  if (KARAOKE_IMPORT) return readThem()
+  if (!IS_NATIVE_BUILD) return undefined
+  const songs = await readThem()
+  return songs.count > 0 ? songs : undefined
 }
 
 const [total, setTotal] = createSignal<number | null>(null)

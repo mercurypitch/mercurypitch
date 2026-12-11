@@ -16,25 +16,31 @@
 //
 // Where songs can be imported (Stage 2, KARAOKE_IMPORT), Import heads the
 // sheet, the queue's rows sit at the top of your songs with what each one
-// waits for, a new song carries a dot until it is first sung, and each
-// imported song has one menu item: Remove from this phone (plan §3, §6.4).
-// All of that is KaraokeLibraryImports.tsx, reached only through the
+// waits for, and a new song carries a dot until it is first sung (plan §3,
+// §6.4). All of that is KaraokeLibraryImports.tsx, reached only through the
 // stand-ins below: each is a plain conditional on the constant, which a
 // build without Import folds to nothing, and the Stage 2 modules drop out
 // of it whole (apps/mercurypitch/vite.config.ts; assert-bundle.mjs STAGE 2
 // proves it). A `<Show when={KARAOKE_IMPORT}>` would not: its children are
 // a function Rollup cannot see through, so they would stay in that build.
+//
+// Each of the singer's own songs has one menu item in every build: Remove
+// from this phone (KaraokeSongMenu.tsx). A build without Import keeps it
+// for the songs a phone holds from one with it, and removes them through
+// the session store alone, never the import's queue
+// (karaoke-imported-songs.ts removeOwnSong; owner, G2 of 11 Dec 2026).
 
 import type { Component } from 'solid-js'
 import { createSignal, For, Show } from 'solid-js'
 import { Sheet } from '@/components/mobile/Sheet'
 import { theDevice } from '@/lib/device-noun'
 import { KARAOKE_IMPORT } from '@/lib/native-build'
+import { removeOwnSong } from './karaoke-imported-songs'
 import styles from './karaoke-room.module.css'
 import { CloseGlyph, NoteGlyph, SingFindGlyph } from './karaoke-room-glyphs'
 import type { RoomSong } from './karaoke-room-library'
-import type { ImportedSongMenuProps } from './KaraokeLibraryImports'
-import { ImportedSongMenu, LibraryImportHead, libraryQueueLength, LibraryQueueRows, SongNewMark, } from './KaraokeLibraryImports'
+import { LibraryImportHead, libraryQueueLength, LibraryQueueRows, SongNewMark, } from './KaraokeLibraryImports'
+import { OwnSongMenu } from './KaraokeSongMenu'
 
 /** "4:06": minutes and two-digit seconds, or null for no known length. */
 export function formatSongDuration(seconds: number | null): string | null {
@@ -69,8 +75,11 @@ const queueLength = (): number => (KARAOKE_IMPORT ? libraryQueueLength() : 0)
 const NewMark: Component<{ sessionId: string }> = (props) =>
   KARAOKE_IMPORT ? <SongNewMark sessionId={props.sessionId} /> : null
 
-const SongMenu: Component<ImportedSongMenuProps> = (props) =>
-  KARAOKE_IMPORT ? <ImportedSongMenu {...props} /> : null
+/** Where imported songs go, while there are none. */
+const ImportNote: Component = () =>
+  KARAOKE_IMPORT ? (
+    <p class={styles.groupNote}>Songs you import appear here.</p>
+  ) : null
 
 interface KaraokeLibrarySheetProps {
   isOpen: boolean
@@ -127,11 +136,14 @@ export const KaraokeLibrarySheet: Component<KaraokeLibrarySheetProps> = (
           </Show>
         </button>
         <Show when={row.song.kind === 'yours'}>
-          <SongMenu
+          <OwnSongMenu
             song={row.song}
             open={menuOpen()}
             onToggle={() => setMenuFor(menuOpen() ? null : row.song.sessionId)}
             onClose={() => setMenuFor(null)}
+            onRemove={() => {
+              void removeOwnSong(row.song.sessionId)
+            }}
           />
         </Show>
       </li>
@@ -184,7 +196,7 @@ export const KaraokeLibrarySheet: Component<KaraokeLibrarySheetProps> = (
               <For each={yours()}>{(song) => <Row song={song} />}</For>
             </ul>
             <Show when={queueLength() === 0 && yours().length === 0}>
-              <p class={styles.groupNote}>Songs you import appear here.</p>
+              <ImportNote />
             </Show>
           </section>
         </Show>
