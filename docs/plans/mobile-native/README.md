@@ -25,6 +25,7 @@ studio users graduate to.
 | [capacitor-readiness.md](capacitor-readiness.md)       | Native-app preparation checklist + WKWebView spike                                                                       |
 | [native-feel-research.md](native-feel-research.md)     | Research: what makes web apps feel native (sourced)                                                                      |
 | [store-review-purchases.md](store-review-purchases.md) | Sandbox purchases on production for a store review: the switch, its bounds, and the on/off order                         |
+| [cloud-off-fallback.md](cloud-off-fallback.md)         | Cloud's fallback, the store build without it: how to try it, what changes, and the pull request that turns it on         |
 | [ios-lyrics-window.md](ios-lyrics-window.md)           | The Karaoke room's lyrics in iOS's picture-in-picture window: the App Review rules, the native window, the device checks |
 | [ios-audio-handoff.md](ios-audio-handoff.md)           | Handing the sound to another app and taking it back on iOS: why WebKit fought the page, the rules, the device checks     |
 | [mockups.html](mockups.html)                           | Phone-frame mockups of the redesigned screens                                                                            |
