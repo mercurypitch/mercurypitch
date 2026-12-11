@@ -29,6 +29,7 @@ export const CLOUD_WORDS = [
   /\bsplit (?:a|your) songs?\b/iu,
   /\bseparate (?:a|your) songs?\b/iu,
   /\b(?:your|my) own songs\b|\bsongs of your own\b/iu,
+  /\bsongs? of yours\b/iu,
   /\bfrom Files\b/u,
   /\bOur servers\b/u,
   /(?:€|£|\$)\s?\d+[.,]\d\d\b|\b\d+[.,]\d\d\s?(?:€|£)/u,

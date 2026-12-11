@@ -441,6 +441,10 @@ describe("the scan for Cloud's words", () => {
       // cannot import a song of one's own, so it says the examples.
       'Your own songs, read for the notes your voice lands on.',
       'A drill on one of your own songs.',
+      // The colour station's line as the web and a build with Cloud say it:
+      // in a build without Cloud the Desk takes one of the examples.
+      'Stack is one chord, Cadence a few in a row. The Desk wants a song of yours.',
+      'Two songs of yours are ready.',
     ]) {
       expect(said(literal), literal).toBe(1)
     }
@@ -479,6 +483,12 @@ describe("the scan for Cloud's words", () => {
       passes('The example songs, read for the notes your voice lands on.'),
     ).toBe(true)
     expect(passes('A drill on one of the example songs.')).toBe(true)
+    // The colour station's line as a build without Cloud says it.
+    expect(
+      passes(
+        'Stack is one chord, Cadence a few in a row. The Desk uses one of the example songs.',
+      ),
+    ).toBe(true)
   })
 
   it('runs only on a build without Cloud', () => {

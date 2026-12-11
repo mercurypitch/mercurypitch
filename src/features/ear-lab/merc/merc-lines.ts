@@ -116,17 +116,21 @@ export const SUNG_TASK: Readonly<Record<string, string>> = {
 }
 
 /**
- * Each station's line on its sheet. Wild's reads the singer's own songs
- * wherever they can import one; a native build without Cloud cannot, so it
- * reads the examples: a plain conditional on the constants, which that
- * build folds to its own line.
+ * Each station's line on its sheet. Wild's and Colour's name the singer's own
+ * songs wherever they can import one. A native build without Cloud cannot, so
+ * they name the examples: the Field Book reads them, and the Desk takes the
+ * newest song in it. Plain conditionals on the constants, which that build
+ * folds to its own lines.
  */
 export const STATION_LINE: Record<FacultyId, string> = {
   resolution: 'Hairline is the finest ruler on the bench. Start there.',
   function: 'Home carries into real songs. Start there.',
   shape: 'Leap names the distance. Contour only asks which way.',
-  colour:
-    'Stack is one chord, Cadence a few in a row. The Desk wants a song of yours.',
+  get colour(): string {
+    return IS_NATIVE_BUILD && !KARAOKE_IMPORT
+      ? 'Stack is one chord, Cadence a few in a row. The Desk uses one of the example songs.'
+      : 'Stack is one chord, Cadence a few in a row. The Desk wants a song of yours.'
+  },
   time: 'The Grid is pure listening. The rest want your taps.',
   get wild(): string {
     return IS_NATIVE_BUILD && !KARAOKE_IMPORT

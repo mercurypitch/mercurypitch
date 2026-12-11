@@ -81,7 +81,7 @@ const LEAD: Partial<Record<FacultyId, Instrument['view']>> = {
 }
 
 /** The instruments at a station: its lead, then the bench's order, the
- *  Desk (which needs a song of yours) last. */
+ *  Desk (which wants a song from the Field Book) last. */
 export function stationInstruments(faculty: FacultyId): Instrument[] {
   const rank = (instrument: Instrument): number =>
     instrument.view === LEAD[faculty] ? 0 : instrument.view === 'desk' ? 2 : 1

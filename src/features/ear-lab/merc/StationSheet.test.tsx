@@ -126,6 +126,41 @@ describe("the Field Book's station line, in each build", () => {
   })
 })
 
+describe("the colour station's line, in each build", () => {
+  const YOURS =
+    'Stack is one chord, Cadence a few in a row. The Desk wants a song of yours.'
+  const EXAMPLES =
+    'Stack is one chord, Cadence a few in a row. The Desk uses one of the example songs.'
+
+  afterEach(() => {
+    build.native = false
+    build.cloud = false
+  })
+
+  it('asks for a song of yours on the web', () => {
+    sheet('colour')
+    expect(screen.getByText(YOURS)).toBeTruthy()
+    expect(STATION_LINE.colour).toBe(YOURS)
+  })
+
+  it('asks for a song of yours in a native build with Cloud', () => {
+    build.native = true
+    build.cloud = true
+    sheet('colour')
+    expect(screen.getByText(YOURS)).toBeTruthy()
+    expect(STATION_LINE.colour).toBe(YOURS)
+  })
+
+  it('names the example songs in a native build without Cloud, where the Desk takes one from the Field Book', () => {
+    build.native = true
+    build.cloud = false
+    sheet('colour')
+    expect(screen.getByText(EXAMPLES)).toBeTruthy()
+    expect(STATION_LINE.colour).toBe(EXAMPLES)
+    expect(document.body.textContent).not.toMatch(/songs? of yours/u)
+  })
+})
+
 describe('the Field Book with no songs, in a native build without Cloud', () => {
   afterEach(() => {
     build.native = false
