@@ -224,11 +224,13 @@ export default defineConfig(({ mode, command }) => {
   // with the worker (api-base.mjs).
   const uvrOrigin = resolveUvrOrigin(api, process.env) as string
   // What the build carries: one row of store-contents.mjs per switch, the
-  // store column unless the process asks for all, and on the production
-  // worker the store column whatever it asks (that module says why).
+  // store column unless the process asks for all, less any rows it turns
+  // off (MERCURYPITCH_OFF), and on the production worker the store column
+  // whatever it asks (that module says why).
   const contents = resolveContents(api, process.env) as {
     contents: string
     switches: Record<string, boolean>
+    off: string[]
   }
   // The portable console and the Developer screen: what the env says (the
   // committed .env turns them on), and never on the production worker.
