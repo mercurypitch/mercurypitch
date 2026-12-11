@@ -11,6 +11,7 @@
 // desk's orb and leaves the seal's dark.
 // ============================================================
 
+import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
 import { DESK_TRACKS } from './desk'
 import { FACULTY_LABEL } from './drills'
 import type { ColumnFaculty } from './mercury-index'
@@ -122,7 +123,12 @@ export function earPath(snapshot: PathSnapshot): PathMilestone[] {
     {
       id: 'first-wild',
       label: 'First page of the Field Book',
-      note: 'A drill on one of your own songs.',
+      // A native build without Cloud cannot import a song of one's own, so
+      // its Field Book reads the examples: a conditional that build folds.
+      note:
+        IS_NATIVE_BUILD && !KARAOKE_IMPORT
+          ? 'A drill on one of the example songs.'
+          : 'A drill on one of your own songs.',
       view: 'field-book',
       lit: any(attempted, WILD_TRACKS),
     },

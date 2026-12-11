@@ -9,10 +9,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FacultyId } from '@/lib/ear/drills'
 import { earAnswerMode, homeAnswerMode, resetEarLabStore, setEarAnswerMode, setHomeAnswerMode, } from '@/stores/ear-lab-store'
 import { voiceLine } from './answer-choice'
-import { fieldBookEmpty } from './merc-lines'
+import { fieldBookEmpty, STATION_LINE } from './merc-lines'
 import { StationSheet } from './StationSheet'
 
-/** The build: the web's, until a case makes it a native one without Cloud. */
+/** The build: the web's, until a case makes it a native one, with Cloud or without. */
 const build = vi.hoisted(() => ({ native: false, cloud: false }))
 
 vi.mock('@/lib/native-build', async (importOriginal) => ({
@@ -78,6 +78,51 @@ describe('the station sheet', () => {
     expect(
       screen.getByRole('button', { name: 'Open the Karaoke room' }),
     ).toBeTruthy()
+  })
+})
+
+describe("the Field Book's station line, in each build", () => {
+  const OWN = 'Your own songs, read for the notes your voice lands on.'
+  const EXAMPLES = 'The example songs, read for the notes your voice lands on.'
+
+  afterEach(() => {
+    build.native = false
+    build.cloud = false
+  })
+
+  function wildSheet(): void {
+    render(() => (
+      <StationSheet
+        faculty="wild"
+        lit={null}
+        onStart={() => undefined}
+        onOpenFieldBook={() => undefined}
+        onClose={() => undefined}
+      />
+    ))
+  }
+
+  it("reads the singer's own songs on the web", () => {
+    wildSheet()
+    expect(screen.getByText(OWN)).toBeTruthy()
+    expect(STATION_LINE.wild).toBe(OWN)
+  })
+
+  it("reads the singer's own songs in a native build with Cloud", () => {
+    build.native = true
+    build.cloud = true
+    wildSheet()
+    expect(screen.getByText(OWN)).toBeTruthy()
+    expect(STATION_LINE.wild).toBe(OWN)
+  })
+
+  it('reads the example songs in a native build without Cloud, which cannot import one', () => {
+    build.native = true
+    build.cloud = false
+    wildSheet()
+    expect(screen.getByText(EXAMPLES)).toBeTruthy()
+    expect(STATION_LINE.wild).toBe(EXAMPLES)
+    expect(document.body.textContent).not.toMatch(/own songs/u)
   })
 })
 

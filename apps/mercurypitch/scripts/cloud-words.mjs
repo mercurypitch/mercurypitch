@@ -42,8 +42,6 @@ const WHATS_NEW =
   "What's New (whats-new-content.tsx), which a native build never shows (use-whats-new.ts)"
 const ADMIN =
   "the admin console's supporter perks (AdminContentStudio), which only the web's #/admin address opens"
-const FIELD_BOOK =
-  "Merc's Field Book reads the songs on the phone, the three examples included (fieldBookSessions, wild-store.ts): it does not point at the import"
 
 /**
  * Each entry is a part of a string, taken out wherever it appears, or a
@@ -87,8 +85,6 @@ export const CLOUD_WORDS_ALLOWED = [
     'Premium backgrounds',
     "the Jam room's backgrounds for supporters (background-catalog-store.ts), the web's perk: no native build opens the Jam room",
   ],
-  ['Your own songs, read for the notes your voice lands on.', FIELD_BOOK],
-  ['A drill on one of your own songs.', FIELD_BOOK],
   [
     'First note forgets what it found in your own songs',
     'the Developer screen, in test builds only (FirstNoteReadPanel.tsx)',

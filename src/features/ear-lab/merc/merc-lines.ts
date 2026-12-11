@@ -115,7 +115,12 @@ export const SUNG_TASK: Readonly<Record<string, string>> = {
   home: 'Sing the degree',
 }
 
-/** Each station's line on its sheet. */
+/**
+ * Each station's line on its sheet. Wild's reads the singer's own songs
+ * wherever they can import one; a native build without Cloud cannot, so it
+ * reads the examples: a plain conditional on the constants, which that
+ * build folds to its own line.
+ */
 export const STATION_LINE: Record<FacultyId, string> = {
   resolution: 'Hairline is the finest ruler on the bench. Start there.',
   function: 'Home carries into real songs. Start there.',
@@ -123,7 +128,11 @@ export const STATION_LINE: Record<FacultyId, string> = {
   colour:
     'Stack is one chord, Cadence a few in a row. The Desk wants a song of yours.',
   time: 'The Grid is pure listening. The rest want your taps.',
-  wild: 'Your own songs, read for the notes your voice lands on.',
+  get wild(): string {
+    return IS_NATIVE_BUILD && !KARAOKE_IMPORT
+      ? 'The example songs, read for the notes your voice lands on.'
+      : 'Your own songs, read for the notes your voice lands on.'
+  },
 }
 
 /** What a station measures, under its title. */

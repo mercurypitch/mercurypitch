@@ -436,6 +436,11 @@ describe("the scan for Cloud's words", () => {
       'Subscribe',
       'Your subscription',
       '€4.99 a month',
+      // The Field Book's station line and the Ear path's Field Book orb,
+      // as the web and a build with Cloud say them: a build without Cloud
+      // cannot import a song of one's own, so it says the examples.
+      'Your own songs, read for the notes your voice lands on.',
+      'A drill on one of your own songs.',
     ]) {
       expect(said(literal), literal).toBe(1)
     }
@@ -469,6 +474,11 @@ describe("the scan for Cloud's words", () => {
     // Importing a MIDI or Guitar Pro file is not Cloud's import.
     expect(passes('Import a MIDI file (or drop one on the canvas)')).toBe(true)
     expect(passes('Pick or import a MIDI song from here')).toBe(true)
+    // The Field Book's lines as a build without Cloud says them.
+    expect(
+      passes('The example songs, read for the notes your voice lands on.'),
+    ).toBe(true)
+    expect(passes('A drill on one of the example songs.')).toBe(true)
   })
 
   it('runs only on a build without Cloud', () => {
