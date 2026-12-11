@@ -1150,6 +1150,11 @@ jobs:
             "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app" \
             'App Store archive' "$DEVICE_FAMILIES"
 
+          # No upload without the privacy manifest App Store Connect demands.
+          bash "$GITHUB_WORKSPACE/.github/scripts/check-ios-privacy-manifest.sh" \
+            "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app" \
+            'App Store archive'
+
           if [[ "$UPLOAD" != "true" ]]; then
             # A ref that does not upload stops here. The archive above is
             # the whole point of the job then: it proves the app compiles
@@ -1367,6 +1372,14 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Check the simulator app's privacy manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash .github/scripts/check-ios-privacy-manifest.sh \
+            "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/App.app" \
+            'Simulator build'
+
       - name: Import signing certificate
         if: env.HAS_SIGNING == 'true' && env.IS_RELEASE == 'true'
         env:
@@ -1506,6 +1519,10 @@ jobs:
             -archivePath "$RUNNER_TEMP/App.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
             -exportPath "$RUNNER_TEMP/export"
+
+          bash "$GITHUB_WORKSPACE/.github/scripts/check-ios-privacy-manifest.sh" \
+            "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app" \
+            'Ad-hoc archive'
 
       # Only a signed release ref reaches here, because that is the only ref
       # that exports an IPA at all: every other ref stops at the archive, and
