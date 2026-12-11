@@ -26,7 +26,7 @@ vi.mock('@/db/services/auth-service', () => ({
   loginWithGoogle: (...args: unknown[]) => mocks.loginWithGoogle(...args),
 }))
 
-import { nativeSignInAvailable, NativeSignInError, registerSocialLoginBridge, resetSocialLoginBridge, signInWithApple, signInWithGoogle, } from '@/features/account/native-sign-in'
+import { GOOGLE_SIGN_OUT_BOUND_MS, nativeSignInAvailable, NativeSignInError, registerSocialLoginBridge, resetSocialLoginBridge, signInWithApple, signInWithGoogle, signOutOfGoogle, } from '@/features/account/native-sign-in'
 
 const SESSION = {
   token: 'jwt',
@@ -39,7 +39,11 @@ const SESSION = {
 function bridgeReturning(answer: unknown) {
   const login = vi.fn(() => Promise.resolve(answer))
   registerSocialLoginBridge(() =>
-    Promise.resolve({ initialize: () => Promise.resolve(), login }),
+    Promise.resolve({
+      initialize: () => Promise.resolve(),
+      login,
+      logout: () => Promise.resolve(),
+    }),
   )
   return login
 }
@@ -47,7 +51,11 @@ function bridgeReturning(answer: unknown) {
 function bridgeRejecting(error: unknown) {
   const login = vi.fn(() => Promise.reject(error))
   registerSocialLoginBridge(() =>
-    Promise.resolve({ initialize: () => Promise.resolve(), login }),
+    Promise.resolve({
+      initialize: () => Promise.resolve(),
+      login,
+      logout: () => Promise.resolve(),
+    }),
   )
   return login
 }
@@ -61,6 +69,7 @@ beforeEach(() => {
 afterEach(() => {
   resetSocialLoginBridge()
   vi.clearAllMocks()
+  vi.useRealTimers()
 })
 
 describe('without a registered bridge', () => {
@@ -258,6 +267,7 @@ describe('signInWithGoogle', () => {
         : Promise.resolve({
             initialize: () => Promise.resolve(),
             login: () => Promise.resolve({ result: { idToken: 'google-jwt' } }),
+            logout: () => Promise.resolve(),
           })
     })
 
@@ -325,5 +335,157 @@ describe('an account that owes a second factor', () => {
     const outcome = await signInWithGoogle().catch((e: unknown) => e)
 
     expect(outcome).not.toBeInstanceOf(NativeSignInError)
+  })
+})
+
+// Signing out of the app has to sign the phone out of Google as well. On iOS
+// the plugin's `login` restores the last Google user without showing anything
+// while the Google SDK still holds one (GoogleProvider.swift,
+// `restorePreviousSignIn`), so on a shared phone the next singer to press
+// "Continue with Google" would be handed the previous singer's account.
+describe('signOutOfGoogle', () => {
+  /** A bridge whose `logout` the test controls; `login` always succeeds. */
+  function bridgeWithLogout(logout: () => Promise<void>) {
+    const calls: string[] = []
+    const login = vi.fn(
+      (provider: string, options: Record<string, unknown>) => {
+        calls.push(`login:${provider}`)
+        void options
+        return Promise.resolve({ result: { idToken: 'google-jwt' } })
+      },
+    )
+    const signOut = vi.fn((provider: 'google') => {
+      calls.push(`logout:${provider}`)
+      return logout()
+    })
+    registerSocialLoginBridge(() =>
+      Promise.resolve({
+        initialize: () => Promise.resolve(),
+        login,
+        logout: signOut,
+      }),
+    )
+    return { login, logout: signOut, calls }
+  }
+
+  /** A promise and the hand that settles it. */
+  function deferred() {
+    let resolve: () => void = () => undefined
+    const promise = new Promise<void>((done) => {
+      resolve = done
+    })
+    return { promise, resolve }
+  }
+
+  it('signs the plugin out of Google, once', async () => {
+    const plugin = bridgeWithLogout(() => Promise.resolve())
+
+    await signOutOfGoogle()
+
+    expect(plugin.logout).toHaveBeenCalledExactlyOnceWith('google')
+  })
+
+  it('settles at once where no plugin is registered, as on the web', async () => {
+    vi.useFakeTimers()
+    let settled = false
+
+    void signOutOfGoogle().then(() => {
+      settled = true
+    })
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(settled).toBe(true)
+  })
+
+  it('resolves when the plugin refuses', async () => {
+    bridgeWithLogout(() =>
+      Promise.reject(new Error('Provider was not initialized')),
+    )
+
+    await expect(signOutOfGoogle()).resolves.toBeUndefined()
+  })
+
+  it('stops waiting on a plugin that never answers once the bound passes', async () => {
+    vi.useFakeTimers()
+    bridgeWithLogout(() => new Promise<void>(() => undefined))
+    let settled = false
+
+    void signOutOfGoogle().then(() => {
+      settled = true
+    })
+    await vi.advanceTimersByTimeAsync(GOOGLE_SIGN_OUT_BOUND_MS - 1)
+    const settledBeforeBound = settled
+    await vi.advanceTimersByTimeAsync(1)
+
+    expect(settledBeforeBound).toBe(false)
+    expect(settled).toBe(true)
+  })
+
+  it('holds a Google sign-in back until the sign-out has gone through', async () => {
+    const pending = deferred()
+    const plugin = bridgeWithLogout(() => pending.promise)
+
+    void signOutOfGoogle()
+    const signIn = signInWithGoogle()
+    await vi.waitFor(() => {
+      expect(plugin.logout).toHaveBeenCalled()
+    })
+    const loggedInEarly = plugin.login.mock.calls.length
+    pending.resolve()
+    await signIn
+
+    expect(loggedInEarly).toBe(0)
+    expect(plugin.calls).toEqual(['logout:google', 'login:google'])
+  })
+
+  it('lets a Google sign-in go once the bound passes, even if the sign-out never answers', async () => {
+    vi.useFakeTimers()
+    const plugin = bridgeWithLogout(() => new Promise<void>(() => undefined))
+
+    void signOutOfGoogle()
+    const signIn = signInWithGoogle()
+    await vi.advanceTimersByTimeAsync(GOOGLE_SIGN_OUT_BOUND_MS - 1)
+    const loggedInEarly = plugin.login.mock.calls.length
+    await vi.advanceTimersByTimeAsync(1)
+    await signIn
+
+    expect(loggedInEarly).toBe(0)
+    expect(plugin.login).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the one-tap sign-in after a sign-out the plugin confirmed', async () => {
+    // `forcePrompt` on iOS only skips `restorePreviousSignIn`, and after a
+    // confirmed `logout` there is no previous sign-in left to restore. Asking
+    // for it anyway would cost a phone with one singer its one-tap sign-in.
+    const plugin = bridgeWithLogout(() => Promise.resolve())
+
+    await signOutOfGoogle()
+    await signInWithGoogle()
+
+    expect(plugin.login.mock.calls[0][1]).toEqual({
+      scopes: ['email', 'profile'],
+      nonce: expect.any(String),
+    })
+  })
+
+  it('asks for the account sheet when the sign-out was never confirmed', async () => {
+    // The Google SDK may still hold the previous singer, so the restore path
+    // has to be skipped for this one sign-in.
+    const plugin = bridgeWithLogout(() => Promise.reject(new Error('stuck')))
+
+    await signOutOfGoogle()
+    await signInWithGoogle()
+
+    expect(plugin.login.mock.calls[0][1]).toMatchObject({ forcePrompt: true })
+  })
+
+  it('asks for the account sheet only until a Google sign-in goes through', async () => {
+    const plugin = bridgeWithLogout(() => Promise.reject(new Error('stuck')))
+
+    await signOutOfGoogle()
+    await signInWithGoogle()
+    await signInWithGoogle()
+
+    expect(plugin.login.mock.calls[1][1]).not.toHaveProperty('forcePrompt')
   })
 })

@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => ({
   login: vi.fn<(options: unknown) => Promise<unknown>>(() =>
     Promise.resolve({ provider: 'google', result: {} }),
   ),
+  logout: vi.fn<(options: unknown) => Promise<void>>(() => Promise.resolve()),
 }))
 
 vi.mock('@capacitor/core', () => ({
@@ -37,6 +38,7 @@ vi.mock('@capgo/capacitor-social-login', () => ({
   SocialLogin: {
     initialize: (options: unknown) => mocks.initialize(options),
     login: (options: unknown) => mocks.login(options),
+    logout: (options: unknown) => mocks.logout(options),
   },
 }))
 
@@ -148,4 +150,17 @@ describe('login', () => {
       })
     },
   )
+})
+
+describe('logout', () => {
+  it('names Google to the plugin, which rejects a call that names no provider', async () => {
+    // Both platforms dispatch on `provider` (SocialLoginPlugin.swift and
+    // SocialLoginPlugin.java, `logout`); without it nothing is signed out.
+    mocks.platform = 'ios'
+    const bridge = createSocialLoginBridge()
+
+    await bridge.logout('google')
+
+    expect(mocks.logout).toHaveBeenCalledExactlyOnceWith({ provider: 'google' })
+  })
 })

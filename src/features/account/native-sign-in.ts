@@ -32,6 +32,21 @@
 // value. It is deliberately NOT the SHA-256 convention Firebase documents:
 // that exists so a raw nonce never reaches a third party, and here there is
 // no third party — the token goes straight to our own worker over TLS.
+//
+// ── Signing out of Google, because a phone can be shared ──
+//
+// The Google SDK on the phone keeps the Google user it signed in, and on iOS
+// the plugin's `login` hands that user straight back whenever it has one
+// (GoogleProvider.swift: `hasPreviousSignIn()` then `restorePreviousSignIn`,
+// with no sheet at all). So signing out of the app alone left the next
+// "Continue with Google" signing the previous singer in. `signOutOfGoogle`
+// calls the plugin's `logout`, which is `GIDSignIn.signOut()` on iOS and a
+// Credential Manager clear on Android, after which `login` has to show the
+// sheet. It is bounded and never throws: the app's own sign-out has already
+// happened and must not wait on a plugin. A Google sign-in pressed while it
+// runs waits for it, and if the plugin never confirmed, that sign-in asks for
+// `forcePrompt`. On iOS that skips the restore; Android reads it only for the
+// 'bottom' style (GoogleProvider.java), and this app uses the standard one.
 
 import type { SignInOutcome } from '@/db/services/auth-service'
 import { loginWithApple, loginWithGoogle } from '@/db/services/auth-service'
@@ -74,10 +89,25 @@ export interface SocialLoginBridge {
     provider: 'apple' | 'google',
     options: Record<string, unknown>,
   ): Promise<unknown>
+  /** Forget the Google user the platform SDK holds. Online mode only. */
+  logout(provider: 'google'): Promise<void>
 }
 
 let loader: (() => Promise<SocialLoginBridge>) | null = null
 let bridge: Promise<SocialLoginBridge> | null = null
+
+/**
+ * How long a Google sign-out may hold anything up. Neither platform's
+ * `logout` makes a request of its own (`GIDSignIn.signOut()` on iOS, Credential
+ * Manager's `clearCredentialStateAsync` on Android), so the bound is for a
+ * plugin that has stopped answering, not for a slow one.
+ */
+export const GOOGLE_SIGN_OUT_BOUND_MS = 3000
+
+/** The sign-out still running, which a Google sign-in waits for. */
+let googleSignOut: Promise<void> | null = null
+/** True when the last sign-out ended without the plugin confirming it. */
+let googleSignOutUnconfirmed = false
 
 /**
  * Wire the platform plugin in. Called by the native entry point, once.
@@ -96,6 +126,8 @@ export function registerSocialLoginBridge(
 export function resetSocialLoginBridge(): void {
   loader = null
   bridge = null
+  googleSignOut = null
+  googleSignOutUnconfirmed = false
 }
 
 /** True where a sign-in button has something behind it. */
@@ -126,6 +158,39 @@ async function requireBridge(): Promise<SocialLoginBridge> {
     )
   })
   return bridge
+}
+
+/**
+ * Sign the phone out of Google, so the next Google sign-in shows the sheet.
+ *
+ * Never throws, and settles within GOOGLE_SIGN_OUT_BOUND_MS whatever the
+ * plugin does. Where no plugin is registered (the web) it does nothing. On
+ * Android the plugin knows Google only after `initialize`, which is why this
+ * goes through the same lazy start as a sign-in.
+ */
+export function signOutOfGoogle(): Promise<void> {
+  if (!IS_NATIVE_BUILD || loader === null) return Promise.resolve()
+  const confirmed = (async () => {
+    const plugin = await requireBridge()
+    await plugin.logout('google')
+  })().then(
+    () => {
+      googleSignOutUnconfirmed = false
+      return true
+    },
+    () => false,
+  )
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const bound = new Promise<boolean>((done) => {
+    timer = setTimeout(() => done(false), GOOGLE_SIGN_OUT_BOUND_MS)
+  })
+  const settled: Promise<void> = Promise.race([confirmed, bound]).then((ok) => {
+    clearTimeout(timer)
+    if (!ok) googleSignOutUnconfirmed = true
+    if (googleSignOut === settled) googleSignOut = null
+  })
+  googleSignOut = settled
+  return settled
 }
 
 /** 256 bits, url-safe, the same shape the device secret uses. */
@@ -300,17 +365,25 @@ export async function signInWithApple(
 export async function signInWithGoogle(
   signup?: SignupContext,
 ): Promise<SignInOutcome> {
+  // A sign-out still running would otherwise race the restore it exists to
+  // prevent. It is bounded and never rejects.
+  if (googleSignOut !== null) await googleSignOut
   const plugin = await requireBridge()
   const nonce = randomNonce()
+  const forcePrompt = googleSignOutUnconfirmed
   let answer: unknown
   try {
     answer = await plugin.login('google', {
       scopes: ['email', 'profile'],
       nonce,
+      ...(forcePrompt ? { forcePrompt: true } : {}),
     })
   } catch (error) {
     throw asFailure(error)
   }
+  // The sheet chose a Google user, so the SDK holds that one now and the
+  // next sign-out is what clears it.
+  googleSignOutUnconfirmed = false
 
   const idToken = readString(payloadOf(answer), 'idToken')
   if (idToken === undefined) {

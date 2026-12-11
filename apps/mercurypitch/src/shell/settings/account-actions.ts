@@ -13,9 +13,10 @@
 
 import { getDb } from '@/db'
 import type { UserProfile } from '@/db/entities'
-import { logout } from '@/db/services/auth-service'
+import { isRegisteredProvider, logout, storedTokenProvider, } from '@/db/services/auth-service'
 import { setNewsletterOptIn } from '@/db/services/newsletter-service'
 import { getUserId } from '@/db/services/user-service'
+import { signOutOfGoogle } from '@/features/account/native-sign-in'
 import { grantBoardConsent, revokeBoardConsent, } from '@/features/challenges/board-consent'
 import { showNotification } from '@/stores/notifications-store'
 import { forgetAccountFill } from './account-fill'
@@ -68,10 +69,22 @@ export async function setPublicBoards(on: boolean): Promise<void> {
  * Sign this phone out (REQ-NAM-054). Only this phone's session ends: the
  * token goes, and the card the phone kept for the account with it. Every
  * record on the phone stays.
+ *
+ * Then the phone signs out of Google too, so the next "Continue with Google"
+ * shows the sheet instead of restoring this singer (native-sign-in.ts). It
+ * runs for every account session, not only a token that says 'google': a
+ * Google sign-in that reaches an existing account by its address gets a token
+ * naming the account's first provider (the Worker's handleGoogle issues it
+ * with `row.authProvider`), so 'password' or 'apple' does not mean the Google
+ * SDK is idle. An anonymous identity has no sign-out to offer and is left
+ * alone. The provider is read before `logout()` clears the token, and the
+ * app's own sign-out never waits on the plugin.
  */
 export function signOutHere(): void {
+  const hadAccount = isRegisteredProvider(storedTokenProvider())
   logout()
   forgetAccountCard()
   forgetAccountFill()
   showNotification('Signed out', 'info')
+  if (hadAccount) void signOutOfGoogle()
 }
