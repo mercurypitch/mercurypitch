@@ -16,6 +16,7 @@ import { AD_CONVERSIONS } from '@/lib/consent'
 import { API_BASE_URL } from '@/lib/defaults'
 import { funnelEventBody, trackFunnelTags } from '@/lib/funnel'
 import type { GlassFunnelEventName } from '@/lib/funnel-event-catalog'
+import { usageCountsOn } from '@/lib/usage-counts'
 
 export type GlassFunnelEvent = GlassFunnelEventName
 
@@ -76,6 +77,8 @@ export function trackGlass(
   event: GlassFunnelEvent,
   metrics?: Record<string, number | null>,
 ): void {
+  // Off (usage-counts.ts): nothing is sent or handed to a tag.
+  if (!usageCountsOn()) return
   if (event === 'glass_view' && viewAlreadySentThisSession()) return
   console.info('[glass-funnel]', event)
   beacon(event, metrics)

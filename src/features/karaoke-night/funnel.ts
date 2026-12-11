@@ -15,6 +15,7 @@ import { AD_CONVERSIONS, trackAdConversion } from '@/lib/consent'
 import { API_BASE_URL } from '@/lib/defaults'
 import { funnelEventBody, trackFunnelTags } from '@/lib/funnel'
 import type { KaraokeFunnelEventName } from '@/lib/funnel-event-catalog'
+import { usageCountsOn } from '@/lib/usage-counts'
 
 export type KaraokeFunnelEvent = KaraokeFunnelEventName
 
@@ -78,6 +79,8 @@ function beacon(event: KaraokeFunnelEvent): void {
 }
 
 export function trackKaraoke(event: KaraokeFunnelEvent): void {
+  // Off (usage-counts.ts): nothing is sent or handed to a tag.
+  if (!usageCountsOn()) return
   if (event === 'karaoke_view' && viewAlreadySentThisSession()) return
   console.info('[kn-funnel]', event)
   beacon(event)
@@ -119,6 +122,8 @@ function fireAdConversionOncePerDevice(
 /** Fire an event at most once per device (e.g. the demo-complete conversion —
  *  repeat plays shouldn't stack conversions from one visitor). */
 export function trackKaraokeOnce(event: KaraokeFunnelEvent): void {
+  // Off: not marked as sent either, so it counts once the switch is on.
+  if (!usageCountsOn()) return
   if (deviceOnceMemory.has(event)) return
   try {
     const key = ONCE_SENT_PREFIX + event
@@ -137,6 +142,8 @@ export function trackKaraokeOnce(event: KaraokeFunnelEvent): void {
  * would make returning sessions look like views that never activate.
  */
 export function trackKaraokeSessionOnce(event: KaraokeFunnelEvent): void {
+  // Off: not marked as sent either, so it counts once the switch is on.
+  if (!usageCountsOn()) return
   if (sessionOnceMemory.has(event)) return
   try {
     const key = SESSION_ONCE_SENT_PREFIX + event

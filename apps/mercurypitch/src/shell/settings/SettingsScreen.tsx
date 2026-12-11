@@ -31,6 +31,7 @@ import { appearanceLabel } from './AppearanceScreen'
 import { CloudGroup } from './CloudGroup'
 import { deviceFacts, loadDeviceFacts } from './device-facts'
 import { knownInput } from './level-check'
+import { PrivacyGroup } from './PrivacyGroup'
 import { AccountAvatar, SettingsGroup, SettingsRow } from './SettingsList'
 import { formatBytes, loadStorageFacts, storageTotal } from './storage-facts'
 
@@ -212,6 +213,9 @@ export function SettingsScreen(props: SettingsScreenProps): JSX.Element {
               }}
             />
           </SettingsGroup>
+          {/* The anonymous counts' switch, on the list itself: the way out
+              of them is one tap from Settings (PrivacyGroup). */}
+          <PrivacyGroup />
           <SettingsGroup title="About">
             <SettingsRow
               id="about"

@@ -22,6 +22,7 @@ import { forgetFunnelAcquisition, funnelIdMonths, getFunnelAcquisition, } from '
 import { trackAdConversion, trackGa4Event } from '@/lib/consent'
 import { API_BASE_URL } from '@/lib/defaults'
 import { monthsBefore, storedDate } from '@/lib/retention-periods'
+import { usageCountsOn } from '@/lib/usage-counts'
 
 /**
  * One anonymous id per DEVICE, deliberately shared by every funnel.
@@ -230,6 +231,9 @@ export function createFunnel<E extends string>(
   const metricEvents = new Set<string>(options.metricEvents ?? [])
 
   return function track(event: E, metrics?: FunnelMetrics): void {
+    // The singer turned the counts off (usage-counts.ts): nothing is kept,
+    // sent or handed to a tag.
+    if (!usageCountsOn()) return
     const entry: StoredEvent = { event, at: Date.now() }
     console.info(`[${options.label}]`, entry.event)
 
