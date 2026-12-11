@@ -129,7 +129,9 @@
   // request origin, so it follows whichever host the frontend uses.
   // Billing reconciliation sweep (src/billing.ts reconcileBilling): grants
   // any paid checkout whose webhook delivery was lost. Keep in every env.
-  "triggers": { "crons": ["17 */6 * * *"] },
+  // The second cron is the daily mail of open reports (src/report-digest.ts
+  // REPORT_DIGEST_CRON, which must match it); scheduled() runs only that.
+  "triggers": { "crons": ["17 */6 * * *", "17 7 * * *"] },
   // workers.dev stays OFF everywhere (custom_domain routes disable it
   // implicitly; a top-level deploy has no routes, so pin it here too —
   // NOTHING may point at workers.dev hosts, see the routes note above).
@@ -138,7 +140,7 @@
     "dev": {
       "name": "mercury-pitch-db-dev",
       "workers_dev": false,
-      "triggers": { "crons": ["17 */6 * * *"] },
+      "triggers": { "crons": ["17 */6 * * *", "17 7 * * *"] },
       "routes": [
         { "pattern": "api-dev.mercurypitch.com", "custom_domain": true },
         // Second door to the SAME worker, for the Cloudflare Access
@@ -349,7 +351,7 @@
     "prod": {
       "name": "mercury-pitch-db",
       "workers_dev": false,
-      "triggers": { "crons": ["17 */6 * * *"] },
+      "triggers": { "crons": ["17 */6 * * *", "17 7 * * *"] },
       "routes": [
         { "pattern": "api.mercurypitch.com", "custom_domain": true },
         // The Access-gated door — see the dev block for why a second

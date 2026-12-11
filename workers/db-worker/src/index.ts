@@ -45,6 +45,7 @@ import { cleanMirrorMetrics, lessonEventInBounds } from './mirror-metrics'
 import { AccountSuspendedError, accountSuspendedResponse, handleUserSuspension, } from './moderation'
 import { decodePathSegment, MalformedPathSegmentError } from './path-segment'
 import { getPerksForUser } from './perks'
+import { handleReportDigestAdmin, REPORT_DIGEST_CRON, runReportDigest, } from './report-digest'
 import { handleModerationAdmin, handleReport } from './reports'
 import { handlePremiumBackgroundAdminRequest } from './premium-background-admin'
 import { handlePremiumBackgroundRequest } from './premium-backgrounds'
@@ -2842,11 +2843,17 @@ export default {
   //    per ISO week (leagueMeta.lastCutWeekStart is the idempotency marker;
   //    the other ~27 ticks a week no-op). Each swallows its own errors so
   //    one can never starve the other.
+  // A second cron, once a day, runs only the mail of every open report
+  // (report-digest.ts), which never throws.
   async scheduled(
-    _controller: ScheduledController,
+    controller: ScheduledController,
     env: Env,
     _ctx: ExecutionContext,
   ): Promise<void> {
+    if (controller.cron === REPORT_DIGEST_CRON) {
+      await runReportDigest(env)
+      return
+    }
     await runWeeklyLeagueCut(env)
     // Nothing removes an authSessions row except an explicit sign-out, so
     // without this the table grows by a row per sign-in forever and the
@@ -2931,6 +2938,16 @@ async function handleRequest(
       await isAdmin(request, env),
     )
   }
+
+  // The daily mail of open reports, sent now (report-digest.ts).
+  const digestResponse = await handleReportDigestAdmin(
+    request,
+    url,
+    env,
+    respondNoStore,
+    () => resolveAdminWithIdentity(request, env, hasAdminKey(request, env)),
+  )
+  if (digestResponse !== null) return digestResponse
 
   // Reports, takedowns and the name audit (reports.ts).
   const moderationResponse = await handleModerationAdmin(
