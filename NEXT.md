@@ -7776,3 +7776,13 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
 - Slip: my shells had no $S, so the first sim files went to /train; moved into scratchpad/train. The empty /train
   folder stays: the safety check refused rmdir; the owner was told.
 - combined-gates.sh on ac4e760fa running (logs scratchpad/train/logs): install 0, index 0 so far.
+- 15:4x: merge-plan ping sent to the owner (order, 6 rebases, deploy notes: db-worker first, RevenueCat secrets for
+  1511; phone checks; product choices; #1517 left out unless they say; /train leftover). It ends asking (a) go for the
+  19 squash merges with the 6 rebases, (b) add a Play internal-track .aab upload step to the tag build once the key
+  is a GitHub secret. NO merges before their answer.
+- 15:50 check-in: rate limit allowed; disk 4.5 GB; all 1502-1521 open and clean; main b7435e191. Combined gates so
+  far all 0: install, index, typecheck, lint (13 old warnings), fmt, test:scripts, metrics, typecheck:db, test:db;
+  test:run, mercurypitch:check/test and the app build still running (task b93otv1cj).
+- Train plan when the owner says go: before every merge, merge-tree the PR head onto current main and run
+  gen-agent-index --check on that tree in scratchpad/train/wt; rebase (onto origin/main, force-with-lease, our own
+  branches only) where it conflicts or the map is stale; merge only on a green PR Gate; squash with the PR title.
