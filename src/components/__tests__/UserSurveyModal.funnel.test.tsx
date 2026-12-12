@@ -60,7 +60,9 @@ const skipButton = () => screen.getByTestId('survey-skip')
 const submitButton = () => screen.getByTestId('survey-submit')
 const typeAnswer = (text: string) =>
   fireEvent.input(screen.getByLabelText(QUESTION), { target: { value: text } })
-/** The prompt's arming delay, after which Skip and Escape close it. */
+/** The close X in the survey's corner. */
+const closeXButton = () => screen.getByRole('button', { name: 'Close survey' })
+/** The prompt's arming delay, after which Skip, the X and Escape close it. */
 const armed = () => vi.advanceTimersByTimeAsync(3200)
 
 interface Heard {
@@ -190,6 +192,47 @@ describe('UserSurveyModal — the timed prompt in the funnel', () => {
     expect(heard()).toEqual([shown(0)])
   })
 
+  // The X waits out the arming delay as Skip does, so a tap that lands on it
+  // as the prompt appears ends nothing.
+  it('sends nothing for the X before arming, which leaves the prompt open', () => {
+    const onClose = vi.fn()
+    render(() => <UserSurveyModal mode="onboarding" onClose={onClose} />)
+    pickRole('Guitarist')
+
+    fireEvent.click(closeXButton())
+
+    expect(onClose).not.toHaveBeenCalled()
+    expect(heard()).toEqual([shown(0)])
+  })
+
+  // The same endings, flag for flag, as Skip's cases above.
+  it.each<[string, () => void, Heard]>([
+    ['an empty box', () => undefined, skipped(0, 0, 0)],
+    ['a role picked', () => pickRole('Guitarist'), skipped(0, 0, 1)],
+    [
+      'a role picked and words typed',
+      () => {
+        pickRole('Guitarist')
+        typeAnswer(ANSWER)
+      },
+      skipped(0, 1, 1),
+    ],
+  ])(
+    'counts the X after arming, with %s, as skipped as Skip does',
+    async (_, fill, ending) => {
+      const onClose = vi.fn()
+      render(() => <UserSurveyModal mode="onboarding" onClose={onClose} />)
+      await armed()
+      fill()
+
+      fireEvent.click(closeXButton())
+
+      expect(onClose).toHaveBeenCalledTimes(1)
+      expect(save).not.toHaveBeenCalled()
+      expect(heard()).toEqual([shown(0), ending])
+    },
+  )
+
   it('sends shown alone for a prompt left open, as when the page goes', () => {
     const { unmount } = render(() => (
       <UserSurveyModal mode="onboarding" onClose={vi.fn()} />
@@ -230,6 +273,16 @@ describe('UserSurveyModal — the survey opened from Account in the funnel', () 
     fireEvent.click(skipButton())
 
     expect(heard()).toEqual([shown(1), skipped(1, 0, 0)])
+  })
+
+  it('counts the X at once, with nothing armed to wait for', () => {
+    render(() => <UserSurveyModal mode="feedback" onClose={vi.fn()} />)
+    typeAnswer(ANSWER)
+
+    fireEvent.click(closeXButton())
+
+    expect(save).not.toHaveBeenCalled()
+    expect(heard()).toEqual([shown(1), skipped(1, 1, 0)])
   })
 
   it('counts Close with a role picked and words typed as both', () => {

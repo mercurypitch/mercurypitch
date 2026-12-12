@@ -50,9 +50,56 @@
   transform: translateY(0) scale(1);
 }
 
+/* ── Close X ───────────────────────────────────────────────── */
+/* The card's top-right corner, a 44 px press around a 16 px cross. */
+.closeX {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background-color: transparent;
+  color: rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.closeX svg {
+  width: 16px;
+  height: 16px;
+}
+
+.closeX:focus-visible {
+  outline: 2px solid #818cf8;
+  outline-offset: 2px;
+}
+
+/* Waiting out the arming delay, as Skip does. */
+.closeX[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .closeX:not([aria-disabled='true']):hover {
+    color: rgba(255, 255, 255, 0.8);
+    background-color: rgba(255, 255, 255, 0.06);
+  }
+}
+
 /* ── Header ────────────────────────────────────────────────── */
+/* 56 px each side: the X's 44 px and its 6 px from the edge, and 6 px more,
+   so the title never runs under the X and stays centred. */
 .header {
-  padding: 22px 24px 4px;
+  padding: 22px 56px 4px;
   text-align: center;
 }
 

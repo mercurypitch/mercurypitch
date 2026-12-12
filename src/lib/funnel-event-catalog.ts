@@ -517,10 +517,10 @@ export const FEEDBACK_SURVEY_FUNNEL_EVENTS = [
   'feedback_survey_shown',
   /** The answer was saved. `self` as above. */
   'feedback_survey_sent',
-  /** It closed with no answer saved: Skip (Close, when the singer opened it)
-   *  or Escape; a click outside never closes it. `self` as above, `typed` is
-   *  1 when the box held more than spaces as it closed, and `picked` is 1
-   *  when at least one role ("I am a…") was picked. */
+  /** It closed with no answer saved: Skip (Close, when the singer opened it),
+   *  the X in its corner, or Escape; a click outside never closes it. `self`
+   *  as above, `typed` is 1 when the box held more than spaces as it closed,
+   *  and `picked` is 1 when at least one role ("I am a…") was picked. */
   'feedback_survey_skipped',
 ] as const
 
