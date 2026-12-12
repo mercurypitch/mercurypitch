@@ -61,3 +61,38 @@ describe('the welcome flag', () => {
     expect(storage.getItem(module.WELCOME_SEEN_KEY)).toBe('false')
   })
 })
+
+describe("the servers' notice on a first launch with no network", () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', memoryStorage())
+    vi.resetModules()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  // A navigator of its own: this file runs without a DOM, and Node's has no
+  // `onLine`.
+  const offline = (off: boolean): void => {
+    vi.stubGlobal('navigator', { onLine: !off })
+  }
+
+  it('says what still works, while the welcome is up and the phone has no network', async () => {
+    const module = await import('./alley-welcome')
+    offline(true)
+    expect(module.firstLaunchOfflineWords()).toBe(
+      "You're offline. You can still sing. Signing in waits for a connection.",
+    )
+  })
+
+  it('leaves the notice its own words on a later launch, or with a network the servers did not answer on', async () => {
+    const module = await import('./alley-welcome')
+    offline(false)
+    expect(module.firstLaunchOfflineWords()).toBeNull()
+
+    offline(true)
+    module.markWelcomeSeen()
+    expect(module.firstLaunchOfflineWords()).toBeNull()
+  })
+})

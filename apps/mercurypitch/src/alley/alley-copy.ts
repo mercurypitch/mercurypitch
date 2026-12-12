@@ -18,6 +18,12 @@ export const ALLEY_COPY = {
   /** First run only: the welcome's headline and its one supporting line. */
   headline: 'Pick a room. Make a sound.',
   subline: 'Three rooms open tonight, three more on the way.',
+  /**
+   * First run with no network: the servers' notice, under the subline
+   * (alley-welcome.ts `firstLaunchOfflineWords`).
+   */
+  offline:
+    "You're offline. You can still sing. Signing in waits for a connection.",
   /** A return visit: the compact title in the headline's place. */
   returnTitle: 'Rooms',
   /** The mark's accessible name. */

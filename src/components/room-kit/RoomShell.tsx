@@ -193,7 +193,16 @@ export function RoomShell<C extends string, T extends string>(
     if (mode === 'playing') id = `${shell.ids}-demo-skip`
     else if (shell.atOwnResult()) {
       id = `${shell.ids}-${shell.routine === null ? 'again' : 'routine-on'}`
-    } else if (shell.phase() === 'blocked') id = `${shell.ids}-retry`
+    } else if (shell.phase() === 'blocked') {
+      // A refused mic on the phone has Open Settings alone (MicBlocked).
+      return (
+        root?.querySelector<HTMLElement>(
+          `[data-testid="${shell.ids}-retry"]`,
+        ) ??
+        root?.querySelector<HTMLElement>('[data-testid="mic-open-settings"]') ??
+        null
+      )
+    }
     return root?.querySelector<HTMLElement>(`[data-testid="${id}"]`) ?? null
   }
   createEffect(

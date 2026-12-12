@@ -21,8 +21,11 @@
 // Where he stands is alley-guide-place.ts: sized to the door behind him,
 // which takes taps through him, with his line under him, over no door. His
 // time starts when he is first drawn (MercView's onReady), so a slow first
-// load does not cut his drop short; without WebGL he is never drawn, and
-// the doors light all the same, with no hello.
+// load does not cut his drop short, and the doors light all the same if he
+// is not drawn by UNDRAWN_MS. Where he cannot be drawn at all (no WebGL, or
+// one drawn on the CPU) his still stands in his place (MercOrStill.tsx), as
+// it does in the rooms, and his beat runs from it as under reduced motion:
+// no drop, his hello at once, then where to start.
 //
 // Reduced motion: no drop, he is simply there; his line and the doors'
 // lights come and go in 150 ms fades.
@@ -41,7 +44,6 @@
 import type { JSX } from 'solid-js'
 import { createEffect, createMemo, createSignal, on, onCleanup, Show, untrack, } from 'solid-js'
 import './alley-guide.css'
-import { MercView } from '@/components/room-kit/MercView'
 import { SILENT_VOICE } from '@/components/room-kit/room-constants'
 import { trackNativeOnboarding } from '@/features/onboarding/funnel'
 import type { MercState } from '@/lib/merc/constants'
@@ -50,6 +52,7 @@ import { DOORS, isEnterable } from '../alley/alley-plate'
 import { markAlleyGreeted } from './alley-greeting'
 import type { GuideInput } from './alley-guide-place'
 import { guidePlace, LINE_H } from './alley-guide-place'
+import { MercOrStill } from './MercOrStill'
 import { ONBOARDING_COPY } from './onboarding-copy'
 import { onboardingDue } from './onboarding-flag'
 
@@ -71,7 +74,7 @@ export const GUIDE_TIMES: GuideTimes = {
   every: 600,
 }
 
-/** Under reduced motion: no drop to wait for. */
+/** Under reduced motion, or with his still: no drop to wait for. */
 export const GUIDE_STILL_TIMES: GuideTimes = {
   hello: 0,
   point: 400,
@@ -178,19 +181,20 @@ export function AlleyGuide(props: AlleyGuideProps): JSX.Element {
       if (untrack(said) !== null) setSaid('start')
     })
   }
-  /** He is drawn: his hello once he has landed, then he points. */
-  const meet = (): void => {
+  /**
+   * He is drawn, or his still stands in: his hello once he has landed (at
+   * once for the still, which has no drop), then he points.
+   */
+  const meet = (at: GuideTimes): void => {
     if (drawn) return
     drawn = true
-    later(times.hello, () => {
+    later(at.hello, () => {
       setSaid(settled ? 'start' : 'hello')
       markAlleyGreeted()
     })
-    later(times.point, () => setState('point'))
-    later(times.light + DOORS_IN_TURN.length * times.every, () =>
-      setState('idle'),
-    )
-    lightDoors(times.light)
+    later(at.point, () => setState('point'))
+    later(at.light + DOORS_IN_TURN.length * at.every, () => setState('idle'))
+    lightDoors(at.light)
   }
   // Never drawn (no WebGL, or a load slower than this): the doors light all
   // the same, and he says hello if he arrives after all.
@@ -299,7 +303,7 @@ export function AlleyGuide(props: AlleyGuideProps): JSX.Element {
                 height: `${at().size}px`,
               }}
             >
-              <MercView
+              <MercOrStill
                 state={state}
                 voice={() => SILENT_VOICE}
                 still={() => still}
@@ -307,7 +311,8 @@ export function AlleyGuide(props: AlleyGuideProps): JSX.Element {
                 paused={resting}
                 class="mp-alley-guide__view"
                 testId="alley-merc"
-                onReady={meet}
+                onReady={() => meet(times)}
+                onStill={() => meet(GUIDE_STILL_TIMES)}
               />
             </div>
             <Show when={at().line}>

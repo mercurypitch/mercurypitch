@@ -7,6 +7,7 @@
 
 import { render } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setTabCoveredByShell } from '@/stores/native-shell-store'
 import type { UnlockItem } from '@/stores/notifications-store'
 import { notifications, onUnlockShown, presentNoticesInPill, resetNotifications, setNotificationPresenter, showActionNotification, showNotification, } from '@/stores/notifications-store'
 import { NoticePill } from './NoticePill'
@@ -211,6 +212,82 @@ describe("NoticePill's place", () => {
     showNotification('Saved', 'success')
 
     expect(placedTop()).toBe('62px')
+  })
+
+  it('keeps clear of words a screen asks it to, as it does of a control', () => {
+    // The alley's welcome on a first launch: its headline and subline from
+    // the top of the screen down to 231 px, under no control a tap reaches.
+    const welcome = document.createElement('div')
+    welcome.setAttribute('data-no-pill', '')
+    document.body.appendChild(welcome)
+    vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(
+      function (this: Element) {
+        if (this === welcome)
+          return {
+            top: 0,
+            bottom: 231,
+            left: 16,
+            right: 316,
+            width: 300,
+            height: 231,
+          } as DOMRect
+        if (this.classList.contains('mp-notice-safe'))
+          return {
+            top: 0,
+            bottom: 844,
+            left: 0,
+            right: 390,
+            width: 390,
+          } as DOMRect
+        return { top: 0, bottom: 0, left: 0, right: 0 } as DOMRect
+      },
+    )
+    mount()
+    showNotification("You're offline.", 'warning')
+
+    // Under its words, the clearance below them.
+    expect(placedTop()).toBe('239px')
+    welcome.remove()
+  })
+
+  it('pays no mind to those words while the shell has drawn a screen over them', () => {
+    // The alley stays mounted under More or a pushed screen: its welcome is
+    // out of sight there, and a notice sits under the status bar.
+    const welcome = document.createElement('div')
+    welcome.setAttribute('data-no-pill', '')
+    document.body.appendChild(welcome)
+    vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(
+      function (this: Element) {
+        if (this === welcome)
+          return {
+            top: 0,
+            bottom: 231,
+            left: 16,
+            right: 316,
+            width: 300,
+            height: 231,
+          } as DOMRect
+        if (this.classList.contains('mp-notice-safe'))
+          return {
+            top: 0,
+            bottom: 844,
+            left: 0,
+            right: 390,
+            width: 390,
+          } as DOMRect
+        return { top: 0, bottom: 0, left: 0, right: 0 } as DOMRect
+      },
+    )
+    setTabCoveredByShell(true)
+    try {
+      mount()
+      showNotification("You're offline.", 'warning')
+
+      expect(placedTop()).toBe('6px')
+    } finally {
+      setTabCoveredByShell(false)
+      welcome.remove()
+    }
   })
 
   it("sits under the status bar under the native shell's pill, a room or not", () => {

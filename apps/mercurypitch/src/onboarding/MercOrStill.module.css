@@ -1,0 +1,29 @@
+/* Merc in his box (MercOrStill.tsx): live, or his still where he cannot be
+   drawn. The host's class places and sizes the box, and positions it; the
+   live Merc and the still fill it from there. He takes no tap. */
+.box {
+  pointer-events: none;
+}
+
+.live {
+  position: absolute;
+  inset: 0;
+}
+
+/* The still stands where the live Merc would: centred, with its feet on his
+   floor line (MERC_FEET, 81% down), where a host draws the light under him.
+   He is painted from 12% to 89% down the picture, so a picture 74% of the
+   box draws him as tall as the live Merc: measured side by side in a
+   browser, head and feet within 2px of his. */
+.still {
+  --still-size: 74%;
+  position: absolute;
+  left: calc((100% - var(--still-size)) / 2);
+  top: calc(81% - var(--still-size) * 0.89);
+  display: block;
+  width: var(--still-size);
+  height: var(--still-size);
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-select: none;
+}

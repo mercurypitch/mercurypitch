@@ -4,7 +4,8 @@
 //
 // The guide on its own, over a stand-in stage: his drop, his hello, his
 // point while the open doors light in turn, stepping aside for a picked
-// door, reduced motion, no WebGL, and an install that is not new.
+// door, reduced motion, no WebGL (his still in his place), and an install
+// that is not new.
 
 import { render } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
@@ -12,9 +13,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { alleyFit, layoutDoors } from '../alley/alley-geometry'
 import type { DoorKey } from '../alley/alley-plate'
 import { alleyScene } from '../alley/alley-plate'
+import { legendStill } from '../shell/legend/legend-stills'
 import { alleyGreeted, resetAlleyGreetingForTests } from './alley-greeting'
 import type { GuideInput } from './alley-guide-place'
-import { AlleyGuide, ASIDE_MS, ASIDE_STILL_MS, DOORS_IN_TURN, GUIDE_TIMES, heldAfterColon, START_DOOR, UNDRAWN_MS, } from './AlleyGuide'
+import { AlleyGuide, ASIDE_MS, ASIDE_STILL_MS, DOORS_IN_TURN, GUIDE_STILL_TIMES, GUIDE_TIMES, heldAfterColon, START_DOOR, UNDRAWN_MS, } from './AlleyGuide'
 import { ONBOARDING_COPY } from './onboarding-copy'
 import { markOnboardingDone, ONBOARDING_KEY, resetOnboardingFlagForTests, } from './onboarding-flag'
 
@@ -24,13 +26,20 @@ const stage = vi.hoisted(() => ({
   paused: [] as boolean[],
   ready: [] as (() => void)[],
 }))
+// As the real stage does where he cannot be drawn (no WebGL2, or one drawn
+// on the CPU): it says so, once, as it mounts.
 vi.mock('@/lib/merc/stage', () => ({
   mountMercStage: (
     _host: HTMLElement,
-    options: { state: string; onReady?: () => void },
+    options: {
+      state: string
+      onReady?: () => void
+      onFailure?: (reason: string) => void
+    },
   ) => {
     stage.states.push(options.state)
     if (stage.ok && options.onReady) stage.ready.push(options.onReady)
+    if (!stage.ok) options.onFailure?.('WebGL2 is drawn on the CPU here')
     return {
       ok: stage.ok,
       setState: (state: string) => stage.states.push(state),
@@ -300,10 +309,41 @@ describe("Merc's welcome in the alley", () => {
     expect(q(root, 'alley-guide')?.getAttribute('data-still')).toBe('on')
   })
 
-  it('lights the doors all the same without WebGL, and says no hello', async () => {
+  it('stands his still in where he cannot be drawn: his hello, then where to start', async () => {
     stage.ok = false
     const root = show()
     await drawn()
+
+    // His still in his place, pointing the way: no drop to wait for.
+    expect(q(root, 'alley-merc')?.getAttribute('data-presence')).toBe('still')
+    expect(q(root, 'alley-merc-still')?.getAttribute('src')).toBe(
+      legendStill('point'),
+    )
+    vi.advanceTimersByTime(GUIDE_STILL_TIMES.hello)
+    expect(q(root, 'alley-guide-line')?.getAttribute('data-shown')).toBe('on')
+    expect(q(root, 'alley-guide-line')?.textContent).toBe(ONBOARDING_COPY.hello)
+    expect(alleyGreeted()).toBe(true)
+
+    vi.advanceTimersByTime(
+      GUIDE_STILL_TIMES.light + DOORS_IN_TURN.length * GUIDE_STILL_TIMES.every,
+    )
+
+    expect(lights).toEqual(['ear', 'karaoke', 'sing', START_DOOR])
+    // "Start here: the Sing room." over his still, and read out once.
+    expect(q(root, 'alley-guide-line')?.getAttribute('data-shown')).toBe('on')
+    expect(q(root, 'alley-guide-line')?.textContent).toBe(
+      heldAfterColon(ONBOARDING_COPY.startHere),
+    )
+    expect(q(root, 'alley-guide-said')?.textContent).toBe(
+      ONBOARDING_COPY.startHere,
+    )
+    expect(q(root, 'alley-merc')?.getAttribute('data-presence')).toBe('still')
+  })
+
+  it('lights the doors all the same while his first frame is slow, and says no hello yet', async () => {
+    const root = show()
+    // His chunk is in, but his shader has not linked: no frame, no failure.
+    await vi.dynamicImportSettled()
 
     vi.advanceTimersByTime(
       UNDRAWN_MS + DOORS_IN_TURN.length * GUIDE_TIMES.every,
@@ -312,6 +352,16 @@ describe("Merc's welcome in the alley", () => {
     expect(lights).toEqual(['ear', 'karaoke', 'sing', START_DOOR])
     expect(q(root, 'alley-guide-line')?.getAttribute('data-shown')).toBe('off')
     expect(alleyGreeted()).toBe(false)
+  })
+
+  it('draws him live where he can be, with no still under him', async () => {
+    const root = show()
+    await drawn()
+    vi.advanceTimersByTime(60_000)
+
+    expect(q(root, 'alley-merc')?.getAttribute('data-presence')).toBe('live')
+    expect(q(root, 'alley-merc-still')).toBeNull()
+    expect(q(root, 'alley-merc-live')).not.toBeNull()
   })
 })
 

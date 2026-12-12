@@ -10,6 +10,8 @@ import type { DemoTakeId } from '@/components/demo-kit/demo-plan'
 import { DEMO_WORDS } from '@/components/demo-kit/demo-words'
 import type { DemoMode, ExerciseDemo, } from '@/components/demo-kit/useExerciseDemo'
 import { EXERCISE_LIP_ROLL_BAY } from '@/lib/domain/exercise-contracts'
+import { registerShellApi } from '@/stores/native-shell-store'
+import { announceAppReturn } from './app-leave'
 import type { RoomShellState, ShellRun } from './RoomShell'
 import { createRoomShell, RoomShell, ShellBarEnd, ShellBubble, ShellDock, ShellHead, ShellSkip, } from './RoomShell'
 import type { RoutineStop, ShellRoutine, StopResult } from './routine-stop'
@@ -204,6 +206,48 @@ describe('RoomShell', () => {
     setPhase('result')
 
     expect(document.activeElement).toBe(screen.getByTestId('room-again'))
+  })
+})
+
+describe('a refused mic in the room, on the phone', () => {
+  it('hands focus to Open Settings when the refusal takes the focused mic away', () => {
+    const unregister = registerShellApi({
+      pushSettings: vi.fn(),
+      openAppSettings: async () => Promise.resolve(true),
+    })
+    try {
+      const [phase, setPhase] = createSignal('intro')
+      // eslint-disable-next-line solid/reactivity -- one shell for the room and its dock, made once
+      render(() => {
+        const shell = shellFor(phase, null)
+        return (
+          <RoomShell
+            shell={shell}
+            class="room"
+            testId="room-root"
+            said=""
+            aim={() => null}
+          >
+            <ShellDock
+              shell={shell}
+              onDone={() => undefined}
+              mic="ready"
+              micLabel="Start"
+              still
+            />
+          </RoomShell>
+        )
+      })
+
+      screen.getByTestId('room-mic').focus()
+      setPhase('blocked')
+
+      expect(document.activeElement).toBe(
+        screen.getByTestId('mic-open-settings'),
+      )
+    } finally {
+      unregister()
+    }
   })
 })
 
@@ -510,6 +554,26 @@ describe('ShellDock', () => {
     )
     fireEvent.click(screen.getByTestId('room-retry'))
     expect(calls.start).toBe(1)
+  })
+
+  it('gives a refused mic on the phone one Open Settings, and starts a take when the app comes back from it', () => {
+    const unregister = registerShellApi({
+      pushSettings: vi.fn(),
+      openAppSettings: async () => Promise.resolve(true),
+    })
+    try {
+      const { calls } = renderDock(() => 'blocked', null)
+
+      expect(screen.getByTestId('mic-open-settings').textContent).toBe(
+        'Open Settings',
+      )
+      expect(screen.queryByTestId('room-retry')).toBeNull()
+      fireEvent.click(screen.getByTestId('mic-open-settings'))
+      announceAppReturn()
+      expect(calls.start).toBe(1)
+    } finally {
+      unregister()
+    }
   })
 
   it("keeps its place unseen under the demo's cards, out of reach while the demo runs", () => {

@@ -291,15 +291,31 @@ function noAnswer(admission: ApiAdmission): void {
 }
 
 let unreachableNoted = false
+let unreachableWords: (() => string | null) | undefined
+
+/**
+ * Give the notice the app's own words where it has better ones for the
+ * moment, until the returned release is called. Null keeps the notice's own.
+ * The native app's first launch with no network has no streak or recording
+ * yet for API_UNREACHABLE_MESSAGE to be about, so it says what still works.
+ */
+export function sayApiUnreachable(words: () => string | null): () => void {
+  unreachableWords = words
+  return () => {
+    if (unreachableWords === words) unreachableWords = undefined
+  }
+}
 
 /** Tell the singer the servers are out of reach, once per page load. */
 function noteUnreachable(): void {
   if (unreachableNoted) return
   unreachableNoted = true
   try {
-    showNotification(API_UNREACHABLE_MESSAGE, 'warning', {
-      channel: API_UNREACHABLE_CHANNEL,
-    })
+    showNotification(
+      unreachableWords?.() ?? API_UNREACHABLE_MESSAGE,
+      'warning',
+      { channel: API_UNREACHABLE_CHANNEL },
+    )
   } catch {
     // A notice must never turn a failed request into a different error.
   }

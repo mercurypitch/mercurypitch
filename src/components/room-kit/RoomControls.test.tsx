@@ -10,6 +10,7 @@ import { cleanup, render, screen } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerShellApi } from '@/stores/native-shell-store'
+import { announceAppReturn } from './app-leave'
 import type { MicState } from './mic-state'
 import { RING_REST_OPACITY } from './mic-state'
 import { MicBlocked, MicButton } from './RoomControls'
@@ -270,7 +271,7 @@ describe('a mic that would not open', () => {
     expect(screen.getByTestId('retry').className).toBe(styles.done)
   })
 
-  it('puts Open Settings first, as the big button, where a retry alone cannot help', () => {
+  it('gives a refused mic one wide Open Settings, and no Try again beside it', () => {
     const unregister = registerShellApi({
       pushSettings: vi.fn(),
       openAppSettings: async () => Promise.resolve(true),
@@ -287,12 +288,156 @@ describe('a mic that would not open', () => {
 
       const settings = screen.getByTestId('mic-open-settings')
       expect(settings.className).toBe(styles.done)
-      expect(screen.getByTestId('retry').className).toBe(styles.again)
-      expect(
-        settings.compareDocumentPosition(screen.getByTestId('retry')),
-      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+      expect(settings.textContent).toBe('Open Settings')
+      // Alone in its row, so it takes the row's whole width.
+      expect(settings.parentElement?.children).toHaveLength(1)
+      expect(screen.queryByTestId('retry')).toBeNull()
       // Merc says why: no second notice under him.
       expect(screen.queryByRole('alert')).toBeNull()
+    } finally {
+      unregister()
+    }
+  })
+
+  it('looks at the mic again by itself when the app comes back from Settings', () => {
+    const unregister = registerShellApi({
+      pushSettings: vi.fn(),
+      openAppSettings: async () => Promise.resolve(true),
+    })
+    const retry = vi.fn()
+    try {
+      const view = render(() => (
+        <MicBlocked block="denied" onRetry={retry} retryTestId="retry" />
+      ))
+      // The phone's own prompt took the app out of the front and brought it
+      // back just as the refusal landed: no second ask for it.
+      announceAppReturn()
+      expect(retry).not.toHaveBeenCalled()
+
+      screen.getByTestId('mic-open-settings').click()
+      // Back from the phone's Settings: the app is in front again.
+      announceAppReturn()
+      expect(retry).toHaveBeenCalledTimes(1)
+      // Once for each time it left.
+      announceAppReturn()
+      expect(retry).toHaveBeenCalledTimes(1)
+
+      // Gone once the mic is no longer refused: a return does nothing.
+      view.unmount()
+      announceAppReturn()
+      expect(retry).toHaveBeenCalledTimes(1)
+    } finally {
+      unregister()
+    }
+  })
+
+  it('looks again when the page shows after the singer went to Settings another way', () => {
+    const unregister = registerShellApi({
+      pushSettings: vi.fn(),
+      openAppSettings: async () => Promise.resolve(true),
+    })
+    const retry = vi.fn()
+    let visibility: DocumentVisibilityState = 'visible'
+    const spy = vi
+      .spyOn(document, 'visibilityState', 'get')
+      .mockImplementation(() => visibility)
+    try {
+      render(() => (
+        <MicBlocked block="denied" onRetry={retry} retryTestId="retry" />
+      ))
+
+      visibility = 'hidden'
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(retry).not.toHaveBeenCalled()
+      visibility = 'visible'
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(retry).toHaveBeenCalledTimes(1)
+      // The shell's word on the same return asks nothing more.
+      announceAppReturn()
+      expect(retry).toHaveBeenCalledTimes(1)
+    } finally {
+      spy.mockRestore()
+      unregister()
+    }
+  })
+
+  it('waits for the page to show when the shell says the app is back first', () => {
+    const unregister = registerShellApi({
+      pushSettings: vi.fn(),
+      openAppSettings: async () => Promise.resolve(true),
+    })
+    const retry = vi.fn()
+    let visibility: DocumentVisibilityState = 'visible'
+    const spy = vi
+      .spyOn(document, 'visibilityState', 'get')
+      .mockImplementation(() => visibility)
+    try {
+      render(() => (
+        <MicBlocked block="denied" onRetry={retry} retryTestId="retry" />
+      ))
+      screen.getByTestId('mic-open-settings').click()
+      visibility = 'hidden'
+      document.dispatchEvent(new Event('visibilitychange'))
+
+      // Android's resume can reach the shell before the page shows, and the
+      // mic cannot open on a hidden page (shared-audio-context.ts): asked
+      // then, it would fail as a mic that did not open.
+      announceAppReturn()
+      expect(retry).not.toHaveBeenCalled()
+
+      visibility = 'visible'
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(retry).toHaveBeenCalledTimes(1)
+      announceAppReturn()
+      expect(retry).toHaveBeenCalledTimes(1)
+    } finally {
+      spy.mockRestore()
+      unregister()
+    }
+  })
+
+  it('keeps a Try again where Settings would not open, and the app never left', async () => {
+    const unregister = registerShellApi({
+      pushSettings: vi.fn(),
+      openAppSettings: async () => Promise.resolve(false),
+    })
+    const retry = vi.fn()
+    try {
+      render(() => (
+        <MicBlocked block="denied" onRetry={retry} retryTestId="retry" />
+      ))
+      expect(screen.queryByTestId('retry')).toBeNull()
+
+      screen.getByTestId('mic-open-settings').click()
+
+      const again = await screen.findByTestId('retry')
+      expect(again.textContent).toBe('Try again')
+      // And the line asks for that tap again.
+      expect(screen.getByRole('alert').textContent).toContain(
+        'Allow it in Settings, then try again.',
+      )
+      again.click()
+      expect(retry).toHaveBeenCalledTimes(1)
+    } finally {
+      unregister()
+    }
+  })
+
+  it('offers Try again alone for a mic that would not open, and waits for the tap', () => {
+    const unregister = registerShellApi({
+      pushSettings: vi.fn(),
+      openAppSettings: async () => Promise.resolve(true),
+    })
+    const retry = vi.fn()
+    try {
+      render(() => (
+        <MicBlocked block="unavailable" onRetry={retry} retryTestId="retry" />
+      ))
+
+      expect(screen.queryByTestId('mic-open-settings')).toBeNull()
+      expect(screen.getByTestId('retry').className).toBe(styles.done)
+      announceAppReturn()
+      expect(retry).not.toHaveBeenCalled()
     } finally {
       unregister()
     }

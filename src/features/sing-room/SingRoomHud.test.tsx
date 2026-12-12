@@ -17,6 +17,7 @@ import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PitchResult } from '@/types'
 import { noteChipSignal } from './hud-signals'
+import styles from './sing-room.module.css'
 import { SingRoomHud } from './SingRoomHud'
 
 afterEach(cleanup)
@@ -225,5 +226,29 @@ describe('the key and song chips', () => {
     expect(chip.textContent).toContain('Twinkle')
     fireEvent.click(chip)
     expect(handlers.onOpenSong).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the key and microphone chips', () => {
+  it('take a tap over 44 px with the 32 px look (sing-room-chips.test.ts)', () => {
+    mount({ songName: () => 'Scarborough Fair' })
+
+    for (const id of ['sing-key-chip', 'sing-state-chip']) {
+      expect(screen.getByTestId(id).classList.contains(styles.chipReach)).toBe(
+        true,
+      )
+    }
+    // The song's chip gives width up and may wrap under them: it keeps its
+    // own box, so the reach above it never overlaps it.
+    expect(
+      screen.getByTestId('sing-song-chip').classList.contains(styles.chipReach),
+    ).toBe(false)
+  })
+
+  it('says the microphone is on as a pressed state the stylesheet draws', () => {
+    mount({ micState: () => 'listening', micAction: () => 'mute' })
+    expect(
+      screen.getByTestId('sing-state-chip').getAttribute('aria-pressed'),
+    ).toBe('true')
   })
 })

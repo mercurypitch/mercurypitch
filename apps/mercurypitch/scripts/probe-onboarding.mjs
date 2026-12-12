@@ -67,6 +67,7 @@ const ASK = '[data-testid="confirm-overlay"]'
 const ASK_KEEP = '[data-testid="confirm-cancel"]'
 const ASK_SKIP = '[data-testid="confirm-delete"]'
 const ASK_TITLE = 'Skip your voiceprint?'
+const OPEN_SETTINGS = '[data-testid="mic-open-settings"]'
 const KEEP_FIND_RANGE = '[data-testid="keep-find-range"]'
 /** Beat 8, the sung line (LineView.tsx), and its score. */
 const SUNG = '[data-testid="onboarding-sung-line"]'
@@ -1984,10 +1985,10 @@ async function walkRefusedNotNow(browser, args, frame, kit) {
     await expectUp(page, kit, 'refused, then Not now')
     await page.locator(MIC).tap()
     await page
-      .locator('[data-testid="onboarding-retry"]')
+      .locator(OPEN_SETTINGS)
       .waitFor({ state: 'visible', timeout: kit.stepTimeoutMs })
       .catch(() => {
-        throw new Error('refused, then Not now: no Try again')
+        throw new Error('refused, then Not now: no Open Settings')
       })
     await page.locator(NOT_NOW).tap()
     const alley = await expectAlley(page, kit, 'Not now after a refusal')
@@ -2011,8 +2012,8 @@ async function walkRefusedNotNow(browser, args, frame, kit) {
 }
 
 /**
- * A refused microphone: why, Try again, and Continue without the mic, the
- * one way on to the landing, with no offer (REQ-NFL-043, S7b E5).
+ * A refused microphone: why, one Open Settings, and Continue without the
+ * mic, the one way on to the landing, with no offer (REQ-NFL-043, S7b E5).
  */
 async function walkRefused(browser, args, frame, kit) {
   const { context, page, errors } = await boot(browser, args, frame, kit, {
@@ -2023,11 +2024,16 @@ async function walkRefused(browser, args, frame, kit) {
     await expectUp(page, kit, 'refused')
     await page.locator(MIC).tap()
     await page
-      .locator('[data-testid="onboarding-retry"]')
+      .locator(OPEN_SETTINGS)
       .waitFor({ state: 'visible', timeout: kit.stepTimeoutMs })
       .catch(() => {
-        throw new Error('refused: no Try again')
+        throw new Error('refused: no Open Settings')
       })
+    // Open Settings alone, full width: the app looks at the mic again as
+    // it comes back, so there is no Try again to share its row.
+    if ((await page.locator('[data-testid="onboarding-retry"]').count()) > 0) {
+      throw new Error('refused: a Try again beside Open Settings')
+    }
     // Merc says why himself: the notice under him is only its ways back.
     const said = await page.locator(LINE).textContent()
     if (said !== "I can't hear you. The microphone is off in Settings.") {
@@ -2052,7 +2058,7 @@ async function walkRefused(browser, args, frame, kit) {
     if (offered) throw new Error('Continue without the mic: an offer came up')
     if (errors.length > 0) throw new Error(`page error: ${errors.join(' | ')}`)
     return [
-      `a refused mic: Merc says why, Open Settings and Try again, and Continue without the mic; that: ${alley}, no offer, flag done`,
+      `a refused mic: Merc says why, one Open Settings, and Continue without the mic; that: ${alley}, no offer, flag done`,
     ]
   } finally {
     await context.close()
