@@ -277,19 +277,41 @@
 }
 
 /* The demonstration's label (REQ-NFL-021), by the line it labels: placed
-   at the head (inline `left`), it ends just short of it, over the line. */
+   at the head (inline `left`), it ends just short of it, over the line. A
+   button: a tap has Merc hum the note, so its edge is a control's, 3:1 on
+   the stage, and its hit area 44px whatever the pill draws. */
 .example {
   position: absolute;
   top: 2px;
   left: 0;
   transform: translateX(calc(-100% - 10px));
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
   padding: 3px 10px;
-  border: 1px solid rgba(230, 237, 243, 0.3);
+  border: 1px solid rgba(230, 237, 243, 0.45);
   border-radius: 999px;
+  background: transparent;
   color: var(--text-secondary);
   /* 13px, the smallest the native app sets anything (the house rule). */
   font: 600 13px/1.2 var(--font-body, sans-serif);
   letter-spacing: 0.02em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.example::before {
+  content: '';
+  position: absolute;
+  inset: -12px -4px;
+}
+
+.example:focus-visible {
+  outline: 2px solid #58a6ff;
+  outline-offset: 2px;
 }
 
 .note {

@@ -7,7 +7,8 @@
 // on lit, and the two pins (the lowest note, then the highest) that lock
 // when the range is measured; and the foot: the mic, the mic's ways back
 // when it would not open, or, once the range is measured, how wide it is
-// in words a non-singer can picture, and See my voice. The
+// in words a non-singer can picture, and See my voice. While Merc slides
+// first, the mic says it is his turn, and a tap stops him. The
 // controller (useRange.ts) decides; this draws.
 //
 // Merc's line is read out by the layer's one live region (rangeSays); the
@@ -104,6 +105,8 @@ export function RangeView(props: RangeViewProps): JSX.Element {
     switch (phase()) {
       case 'starting':
         return ONBOARDING_COPY.opening
+      case 'demo':
+        return ONBOARDING_COPY.mercsTurnStop
       case 'down':
       case 'up':
         return ONBOARDING_COPY.listening
@@ -111,6 +114,9 @@ export function RangeView(props: RangeViewProps): JSX.Element {
         return ONBOARDING_COPY.findRange
     }
   }
+  /** Under the mic: Merc's turn while he slides, else what a tap does. */
+  const caption = (): string =>
+    phase() === 'demo' ? ONBOARDING_COPY.mercsTurn : micLabel()
 
   /** Merc's height: the voice's, or the foot's while he keeps still. */
   const riding = (): number => {
@@ -254,7 +260,7 @@ export function RangeView(props: RangeViewProps): JSX.Element {
                 />
               </div>
               <p class={styles.caption} aria-hidden="true">
-                {micLabel()}
+                {caption()}
               </p>
               {/* One slot under the caption, a button high whatever it
                   holds, so the mic stays put: Skip for now while the mic is

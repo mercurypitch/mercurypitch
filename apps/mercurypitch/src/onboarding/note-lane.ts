@@ -10,7 +10,9 @@
 //
 // The demonstration line (S7b beat 2, REQ-NFL-019) is drawn the same way
 // from frames made up here: a short scoop up to A3 and a held note with a
-// little vibrato. It is silent, and the screen labels it (REQ-NFL-021).
+// little vibrato. The screen labels it (REQ-NFL-021). It was silent; guided
+// demos are audible now, by the owner's rule: a tap on its label has Merc
+// hum its note (merc-demos.ts), and nothing is captured while he does.
 
 import type { StrokePoint } from '@/components/room-kit/GlideRibbon'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'

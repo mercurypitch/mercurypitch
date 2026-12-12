@@ -48,8 +48,10 @@ export const ONBOARDING_COPY = {
   startHere: 'Start here: the Sing room.',
   /** His ask, a beat later, and while he waits for a voice. */
   ask: 'Sing me one note, any note.',
-  /** The silent demonstration line's label (REQ-NFL-021). */
+  /** The demonstration line's label (REQ-NFL-021): a tap hums its note. */
   example: 'Example',
+  /** Its name to a screen reader: what a tap does. */
+  hearExample: 'Hear the example',
   /** Under the mic, and its name: what a tap does. */
   sing: 'Sing a note',
   /** Today's priming copy (the Sing room's), ending in the house promise. */

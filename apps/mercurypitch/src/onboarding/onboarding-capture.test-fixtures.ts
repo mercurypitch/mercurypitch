@@ -7,8 +7,10 @@
 // was asked of it; a screen frame is drawn only when a test cranks one.
 
 import { vi } from 'vitest'
+import type { RoundVoice } from '@/components/room-kit/round-voice'
 import type { ExerciseCapture } from '@/components/room-kit/useExerciseCapture'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
+import type { PhraseNote } from '@/lib/sequence/sequence-engine'
 import { TAKE_MAX_SEC, TAKE_SEC } from './first-note'
 
 export interface Stand {
@@ -18,6 +20,8 @@ export interface Stand {
   frames: PitchFrame[]
   /** How the next acquire answers. */
   answer: () => Promise<void>
+  /** The audio clock the capture hands out; none by default, as in jsdom. */
+  clock: AudioContext | null
 }
 
 /** A stand-in capture: a new window empties its frames. */
@@ -26,6 +30,7 @@ export function stand(): Stand {
     calls: { acquire: 0, release: 0, startWindow: 0 },
     frames: [],
     answer: async () => Promise.resolve(),
+    clock: null,
     capture: {
       acquire: async () => {
         s.calls.acquire += 1
@@ -42,11 +47,51 @@ export function stand(): Stand {
       peekFrames: () => [...s.frames],
       takeFrames: () => [...s.frames],
       playTone: async () => Promise.resolve(),
-      audio: async () => Promise.resolve(null),
-      runningAudio: () => null,
+      audio: async () => Promise.resolve(s.clock),
+      runningAudio: () => s.clock,
     },
   }
   return s
+}
+
+/** An audio clock standing still at 0, running, with no speaker latency. */
+export function stillClock(): AudioContext {
+  return {
+    currentTime: 0,
+    outputLatency: 0,
+    baseLatency: 0,
+    state: 'running',
+  } as unknown as AudioContext
+}
+
+/** One thing Merc was asked to sing, and whether it was stopped. */
+export interface SungCall {
+  readonly notes: readonly PhraseNote[]
+  readonly startAt: number
+  stopped: boolean
+}
+
+/** A stand-in for Merc's voice: it sings nothing and keeps what it was asked. */
+export function heardVoice(): { voice: RoundVoice; calls: SungCall[] } {
+  const calls: SungCall[] = []
+  const voice: RoundVoice = {
+    sing(_ctx, notes, startAt) {
+      const call: SungCall = { notes, startAt, stopped: false }
+      calls.push(call)
+      const end = notes.reduce(
+        (latest, note) => Math.max(latest, note.at + note.seconds),
+        0,
+      )
+      return {
+        onsets: notes.map((note) => startAt + note.at),
+        endAt: startAt + end,
+        stop: () => {
+          call.stopped = true
+        },
+      }
+    },
+  }
+  return { voice, calls }
 }
 
 let queued = new Map<number, FrameRequestCallback>()

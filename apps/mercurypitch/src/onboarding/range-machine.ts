@@ -8,7 +8,12 @@
 //   starting  the singer tapped (or Find my range): the mic opens inside
 //             that tap. Each start is numbered, so the answer to an old one
 //             is dropped (room-kit room-mic.ts)
-//   down      the mic is open and the first slide is read (range-take.ts)
+//   demo      the mic is open and Merc slides one "ooo" down first, on the
+//             clock the tap unlocked (merc-demos.ts). Nothing is read: the
+//             slide down's window opens once his voice has left the speaker.
+//             With no clock running there is no demo, and the slide down is
+//             read at once
+//   down      the first slide is read (range-take.ts)
 //   up        the second slide, in a window of its own
 //   done      the range is measured: the two pins lock
 //   missed    no range in the two slides (`unheard`), or one note held
@@ -27,6 +32,7 @@ import type { RangeOutcome, SlideReading } from './range-take'
 export type RangePhase =
   | 'ready'
   | 'starting'
+  | 'demo'
   | 'down'
   | 'up'
   | 'done'
@@ -51,7 +57,14 @@ export interface RangeState {
 
 export type RangeEvent =
   | { readonly type: 'start' }
-  | { readonly type: 'mic-ready'; readonly run: number }
+  /** The mic is open; `demo`: Merc slides first. */
+  | {
+      readonly type: 'mic-ready'
+      readonly run: number
+      readonly demo?: boolean
+    }
+  /** Merc's slide is over, and his voice has left the speaker. */
+  | { readonly type: 'demo-done' }
   | {
       readonly type: 'mic-failed'
       readonly run: number
@@ -73,7 +86,7 @@ export const RANGE_START: RangeState = {
 }
 
 const listening = (phase: RangePhase): boolean =>
-  phase === 'starting' || phase === 'down' || phase === 'up'
+  phase === 'starting' || phase === 'demo' || phase === 'down' || phase === 'up'
 
 export function rangeReducer(state: RangeState, event: RangeEvent): RangeState {
   switch (event.type) {
@@ -95,7 +108,14 @@ export function rangeReducer(state: RangeState, event: RangeEvent): RangeState {
       }
     case 'mic-ready':
       if (state.phase !== 'starting' || event.run !== state.run) return state
-      return { ...state, phase: 'down', blocks: 0 }
+      return {
+        ...state,
+        phase: event.demo === true ? 'demo' : 'down',
+        blocks: 0,
+      }
+    case 'demo-done':
+      if (state.phase !== 'demo') return state
+      return { ...state, phase: 'down' }
     case 'mic-failed':
       if (state.phase !== 'starting' || event.run !== state.run) return state
       return {
@@ -142,6 +162,7 @@ export function rangeLine(
   switch (state.phase) {
     case 'ready':
     case 'starting':
+    case 'demo':
       return 'slide-down'
     case 'down':
       return nudge ? 'slide-down-nudge' : 'slide-down'

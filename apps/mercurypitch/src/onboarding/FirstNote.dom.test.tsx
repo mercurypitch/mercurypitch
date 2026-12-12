@@ -14,11 +14,13 @@ import type * as MicSentinel from '@/lib/mic-sentinel'
 import type { RenderedShell } from '../shell/render-for-test'
 import { renderShell } from '../shell/render-for-test'
 import { FirstNoteView, noteSays } from './FirstNoteView'
+import { HUM_QUIET_MS, HUM_STOPPED_QUIET_MS } from './merc-demos'
 import styles from './NativeOnboarding.module.css'
+import { DEMO_MIDI } from './note-lane'
 import type { Stand } from './onboarding-capture.test-fixtures'
-import { flushFrame, noteTake, settle, stand, stubFrames, } from './onboarding-capture.test-fixtures'
+import { flushFrame, heardVoice, noteTake, settle, stand, stillClock, stubFrames, } from './onboarding-capture.test-fixtures'
 import { ONBOARDING_COPY, voicePromise } from './onboarding-copy'
-import type { FirstNoteController } from './useFirstNote'
+import type { FirstNoteController, FirstNoteOptions } from './useFirstNote'
 import { GREET_MS, useFirstNote } from './useFirstNote'
 
 vi.mock('@/lib/merc/stage', () => ({
@@ -54,12 +56,15 @@ function show(
   s: Stand,
   ways: Ways = { onRange: () => undefined, onSkip: () => undefined },
   greeted = false,
+  voice: FirstNoteOptions['voice'] = undefined,
 ): void {
   const Harness = (): JSX.Element => {
     const note = useFirstNote({
       capture: s.capture,
       still: () => false,
       greeted,
+      voice,
+      preload: async () => Promise.resolve(null),
     })
     controller = note
     return (
@@ -137,9 +142,66 @@ describe('the first note', () => {
     )
     vi.advanceTimersByTime(GREET_MS)
     expect(line()).toBe(ONBOARDING_COPY.ask)
-    // No mic, no clock, no prompt before the tap (REQ-NFL-020).
+    // No mic and no prompt before the tap (REQ-NFL-020).
     expect(s.calls.acquire).toBe(0)
     expect(localStorage.getItem(GRANT)).toBeNull()
+  })
+
+  it("hums the example's note on a tap of the Example, Merc singing it, with no mic opened", async () => {
+    const s = stand()
+    s.clock = stillClock()
+    const merc = heardVoice()
+    show(s, undefined, true, merc.voice)
+    const example = q('onboarding-example')
+    // A button, named for what a tap does, the label still on it.
+    expect(example?.tagName).toBe('BUTTON')
+    expect(example?.getAttribute('aria-label')).toBe(
+      ONBOARDING_COPY.hearExample,
+    )
+    expect(example?.textContent).toBe(ONBOARDING_COPY.example)
+
+    example?.click()
+    await settle()
+
+    expect(merc.calls).toHaveLength(1)
+    expect(merc.calls[0].notes.map((n) => n.midi)).toEqual([DEMO_MIDI])
+    vi.advanceTimersByTime(150)
+    expect(controller?.mercState()).toBe('sing')
+    expect(controller?.mercVoice().midi).toBe(DEMO_MIDI)
+    // A demo, not a take: no mic, no window, no grant.
+    expect(s.calls.acquire).toBe(0)
+    expect(s.calls.startWindow).toBe(0)
+    expect(localStorage.getItem(GRANT)).toBeNull()
+    vi.advanceTimersByTime(HUM_QUIET_MS)
+    expect(controller?.mercState()).toBe('idle')
+    expect(controller?.mercVoice().voiced).toBe(false)
+  })
+
+  it('stops the hum on a tap of the mic, and opens the window only once it has died away', async () => {
+    const s = stand()
+    s.clock = stillClock()
+    const merc = heardVoice()
+    show(s, undefined, true, merc.voice)
+    q('onboarding-example')?.click()
+    await settle()
+
+    q('onboarding-mic')?.click()
+    await settle()
+
+    expect(merc.calls[0].stopped).toBe(true)
+    expect(controller?.state().phase).toBe('listen')
+    // The hum's tail on the mic is not the singer: nothing is read of it.
+    expect(s.calls.startWindow).toBe(0)
+    s.frames = noteTake(220)
+    flushFrame()
+    expect(controller?.state().phase).toBe('listen')
+
+    vi.advanceTimersByTime(HUM_STOPPED_QUIET_MS)
+
+    expect(s.calls.startWindow).toBe(1)
+    s.frames = noteTake(220)
+    flushFrame()
+    expect(controller?.state().phase).toBe('heard')
   })
 
   it("says the mic's promise once, by the first ask, and not under a refusal", async () => {

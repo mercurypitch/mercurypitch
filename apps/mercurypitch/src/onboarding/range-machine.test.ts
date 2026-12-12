@@ -120,6 +120,30 @@ describe('rangeReducer', () => {
     )
     expect(rangeReducer(blocked, { type: 'stop' })).toBe(blocked)
   })
+
+  it("plays Merc's slide first when the mic opens with a clock, and slides down once it is over", () => {
+    const demo = run(
+      { type: 'start' },
+      { type: 'mic-ready', run: 1, demo: true },
+    )
+
+    expect(demo).toMatchObject({ phase: 'demo', run: 1, blocks: 0 })
+    expect(rangeReducer(demo, { type: 'slid' })).toBe(demo)
+    expect(rangeReducer(demo, { type: 'demo-done' }).phase).toBe('down')
+    // Over only once: a slide already listening is not sent back.
+    const down = run(...listening)
+    expect(rangeReducer(down, { type: 'demo-done' })).toBe(down)
+  })
+
+  it("stops back to ready from Merc's slide, the mic to open again", () => {
+    const demo = run(
+      { type: 'start' },
+      { type: 'mic-ready', run: 1, demo: true },
+    )
+
+    expect(rangeReducer(demo, { type: 'stop' }).phase).toBe('ready')
+    expect(rangeLine(demo, null)).toBe('slide-down')
+  })
 })
 
 describe('rangeLine', () => {
