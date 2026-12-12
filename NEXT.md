@@ -7835,3 +7835,9 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
   1514 7adaa9136: precheck vs c502e8d38 passed merge-tree + map stages; waiting only on its PR Gate (waiter b32xrgmpy).
   main CI: PR Gate 004e8321b in progress (Browser 4/4 last), c502e8d38 pending; Build & Deploy, Deploy DB Worker,
   Beside Cue Mobile, Mercury Pitch Mobile on main all success so far.
+- 18:3x MERGED 1514 25f9cec6e (tree as tested, 0 trailers). ALL 19 IN; final main 25f9cec6e. No worker change after
+  c502e8d38, whose Deploy DB Worker run succeeded, so the dev worker carries every merged worker change.
+  CLEANUP: removed worktrees ob-alley-mic, ob-first-run, ob-polish, xcode27 (all clean, heads = merged PR heads, no
+  process in them) and their local branch refs; unsubscribed from 1518-1521. Kept: .claude/worktrees/fix (the film
+  tools build from it) and scratchpad/train/wt until main is green (remove after). Remote branches stay (task #4, owner).
+  Waiting: main runs on 25f9cec6e (waiter bw1eyuan2). Then tell the owner; tag mp-v0.8.60 only on their word.
