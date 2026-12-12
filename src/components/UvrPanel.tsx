@@ -2917,7 +2917,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                       display: 'inline-block',
                     }}
                   />
-                  Indexing vocal stem for Shazam matching...
+                  Indexing for Mercury Sing...
                 </div>
               </Show>
             </div>

@@ -158,7 +158,7 @@ export const RELEASE_0_9: Release = {
       id: 'mercury-sing',
       title: 'Mercury Sing — find a song by singing it',
       icon: () => <MercuryPlanet />,
-      body: 'Sing it, hum the melody, or say a line of the lyrics, and the app finds that song in your own library and opens it ready to play. Say "Shazam sing" or "name that song" from anywhere. It needs a reasonably modern browser for the on-device listening, and tells you plainly when a device cannot do it.',
+      body: 'Sing it, hum the melody, or say a line of the lyrics, and the app finds that song in your own library and opens it ready to play. Say "Mercury sing" or "name that song" from anywhere. It needs a reasonably modern browser for the on-device listening, and tells you plainly when a device cannot do it.',
       tryIt:
         'Separate a song or two first — it searches what you already have — then hum a chorus.',
       go: {

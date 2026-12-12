@@ -133,7 +133,7 @@ export function KaraokeSettingsScreen(
         </Show>
       </SettingsGroup>
       <TvSettingsGroup />
-      <SettingsGroup title="Find by singing">
+      <SettingsGroup title="Mercury Sing">
         <SettingsRow
           id="karaoke-find-ready"
           label="Get songs ready to find by singing"

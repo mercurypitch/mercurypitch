@@ -660,7 +660,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
                 <Show when={vocalFingerprinted()}>
                   <span
                     class="stem-pill-shazam"
-                    title="Included in Shazam Sing matching"
+                    title="Mercury Sing can find this song"
                   >
                     <svg
                       width="10"
@@ -674,7 +674,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
                     >
                       <polyline points="20 6 9 17 4 12" />
                     </svg>
-                    Shazam
+                    Mercury Sing
                   </span>
                 </Show>
                 <Show when={showMore()}>
@@ -689,8 +689,8 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
                     aria-disabled={reindexing() || props.disabled === true}
                     title={
                       vocalFingerprinted()
-                        ? 'Re-index vocal stem for Shazam matching'
-                        : 'Index vocal stem for Shazam matching'
+                        ? 'Re-index for Mercury Sing'
+                        : 'Index for Mercury Sing'
                     }
                   >
                     <RotateCcw />

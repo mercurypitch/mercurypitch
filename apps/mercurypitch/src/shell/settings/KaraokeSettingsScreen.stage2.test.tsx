@@ -112,7 +112,7 @@ describe('Settings, Karaoke, in a build with Import', () => {
       'Songs on this phone',
       'Lyrics',
       'Playback',
-      'Find by singing',
+      'Mercury Sing',
     ])
     expect(row(root, 'karaoke-subscription')).toBeNull()
     expect(row(root, 'karaoke-restore')).toBeNull()
@@ -129,7 +129,7 @@ describe('Settings, Karaoke, in a build with Import', () => {
       'Songs on this phone',
       'Lyrics',
       'Playback',
-      'Find by singing',
+      'Mercury Sing',
     ])
     expect(row(android, 'karaoke-review-access')).not.toBeNull()
     view?.unmount()

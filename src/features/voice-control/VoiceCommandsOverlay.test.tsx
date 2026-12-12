@@ -2,6 +2,7 @@
 
 import { cleanup, fireEvent, render, screen, waitFor, } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createMercurySingVoiceCommands } from '@/features/mercury-sing/mercury-sing-commands'
 import { registerVoiceCommands } from './voice-command-registry'
 import { VoiceCommandsOverlay } from './VoiceCommandsOverlay'
 
@@ -84,6 +85,19 @@ describe('VoiceCommandsOverlay', () => {
     const spoken = document.querySelector('[data-kind="spoken"]')
     expect(key?.textContent?.trim()).toBe('Shift+V')
     expect(spoken?.textContent).toContain('what can I say')
+  })
+
+  it('shows Mercury Sing by its own name, and never prints Shazam', () => {
+    // "shazam sing" still opens Mercury Sing for anyone who says it; the
+    // list a person reads offers the feature's own name and plain words.
+    const unregister = registerVoiceCommands(() =>
+      createMercurySingVoiceCommands(),
+    )
+    render(() => <VoiceCommandsOverlay close={vi.fn()} />)
+
+    expect(screen.getByText('mercury sing')).toBeVisible()
+    expect(document.body.textContent).not.toMatch(/shazam/i)
+    unregister()
   })
 
   it('keeps the one rule a person cannot guess', () => {

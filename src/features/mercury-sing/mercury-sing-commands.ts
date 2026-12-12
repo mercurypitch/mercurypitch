@@ -25,7 +25,6 @@ export function createMercurySingVoiceCommands(): VoiceCommand[] {
       label: 'Mercury Sing',
       phrases: [
         'mercury sing',
-        'shazam sing',
         'find my song',
         'find this song',
         'name this song',
@@ -35,6 +34,9 @@ export function createMercurySingVoiceCommands(): VoiceCommand[] {
         'what am i singing',
         'identify this song',
         'match my song',
+        // Still answered for anyone who says it, last so the voice help's
+        // short list shows the feature's own name and plain words.
+        'shazam sing',
       ],
       available: () => !mercurySingOpen(),
       run: () => {

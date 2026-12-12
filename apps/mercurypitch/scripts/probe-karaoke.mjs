@@ -443,7 +443,7 @@ export async function walkKaraoke(browser, args, frame, kit) {
     read.push(
       await sideways(
         'find by singing',
-        '[role="dialog"][aria-label="Find by singing"]',
+        '[role="dialog"][aria-label="Mercury Sing"]',
       ),
     )
     await page.locator('[data-testid="karaoke-find-close"]').tap()

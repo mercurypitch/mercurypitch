@@ -14,6 +14,7 @@ import { AudioEngine } from '@/lib/audio-engine'
 import { audioRegistry } from '@/lib/audio-registry'
 import { IS_DEV } from '@/lib/defaults'
 import { renderScale } from '@/lib/device-tier'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import type { DetectedPitch } from '@/lib/pitch-detector'
 import { LivePitchBuffer } from '@/lib/shazam/live-pitch-buffer'
 import type { LyricsCatalogEntry } from '@/lib/shazam/lyrics-matcher'
@@ -144,7 +145,13 @@ export function ShazamListen(props: ShazamListenProps) {
   let whisperService: WhisperService | null = null
   let whisperIntervalId: ReturnType<typeof setInterval> | null = null
 
+  // Speech is the web's alone. Whisper's model comes from huggingface.co and
+  // its runtime from cdn.jsdelivr.net, and the phone app sends nothing there
+  // from this view: no switch is drawn, and every way into recognition below
+  // is a plain conditional on the constant, so a native build folds it away.
+  // Singing and humming find the song without it.
   function toggleSpeech() {
+    if (IS_NATIVE_BUILD) return
     const next = !speechEnabled()
     setSpeechEnabled(next)
     setSpeechText('')
@@ -405,7 +412,7 @@ export function ShazamListen(props: ShazamListenProps) {
     startAnimationLoop()
     startLiveMatching()
 
-    if (speechEnabled()) {
+    if (!IS_NATIVE_BUILD && speechEnabled()) {
       if (speechEngine() === 'whisper') {
         void startWhisperRecording()
       } else if (speechSupported) {
@@ -450,7 +457,7 @@ export function ShazamListen(props: ShazamListenProps) {
       setSpeechText(spoken || '(no speech detected)')
       setSpeechIsInterim(false)
     }
-    if (speechEngine() === 'whisper') {
+    if (!IS_NATIVE_BUILD && speechEngine() === 'whisper') {
       stopWhisperRecording()
       // Wait for any ongoing transcription to finish -- but bounded, so a
       // wedged worker cannot hold the session open until Whisper's 300s
@@ -876,45 +883,47 @@ export function ShazamListen(props: ShazamListenProps) {
   return (
     <div class={styles.container} data-testid="shazam-listen">
       <div class={styles.headerRow}>
-        <h3 class={styles.heading}>Shazam Sing</h3>
+        <h3 class={styles.heading}>Mercury Sing</h3>
         <div class={styles.headerButtons}>
-          <div class={styles.speechControls}>
-            <button
-              class={styles.speechToggle}
-              classList={{ [styles.speechToggleOn!]: speechEnabled() }}
-              onClick={toggleSpeech}
-              data-testid="shazam-speech-toggle"
-              aria-label="Toggle speech recognition"
-              title="Toggle speech recognition"
-            >
-              <Voice /> Speech
-            </button>
-            <Show when={speechEnabled()}>
-              <SafeSelect
-                class={styles.engineSelect}
-                value={speechEngine()}
-                onChange={(e) => {
-                  setSpeechEngine(e.currentTarget.value as 'web' | 'whisper')
-                  toggleSpeech()
-                  toggleSpeech() // toggle off and on to reinit
-                }}
+          {IS_NATIVE_BUILD ? null : (
+            <div class={styles.speechControls}>
+              <button
+                class={styles.speechToggle}
+                classList={{ [styles.speechToggleOn!]: speechEnabled() }}
+                onClick={toggleSpeech}
+                data-testid="shazam-speech-toggle"
+                aria-label="Toggle speech recognition"
+                title="Toggle speech recognition"
               >
-                <option value="web">Web Speech API</option>
-                <Show when={!isFirefox}>
-                  <option value="whisper">Whisper (Offline)</option>
+                <Voice /> Speech
+              </button>
+              <Show when={speechEnabled()}>
+                <SafeSelect
+                  class={styles.engineSelect}
+                  value={speechEngine()}
+                  onChange={(e) => {
+                    setSpeechEngine(e.currentTarget.value as 'web' | 'whisper')
+                    toggleSpeech()
+                    toggleSpeech() // toggle off and on to reinit
+                  }}
+                >
+                  <option value="web">Web Speech API</option>
+                  <Show when={!isFirefox}>
+                    <option value="whisper">Whisper (Offline)</option>
+                  </Show>
+                </SafeSelect>
+                <Show
+                  when={
+                    speechEngine() === 'whisper' && whisperStatus() !== 'ready'
+                  }
+                >
+                  <span style={{ 'font-size': '10px', color: '#64748b' }}>
+                    {whisperStatus()}
+                  </span>
                 </Show>
-              </SafeSelect>
-              <Show
-                when={
-                  speechEngine() === 'whisper' && whisperStatus() !== 'ready'
-                }
-              >
-                <span style={{ 'font-size': '10px', color: '#64748b' }}>
-                  {whisperStatus()}
-                </span>
               </Show>
-            </Show>
-          </div>
+            </div>
+          )}
           <button
             class={styles.debugToggle}
             classList={{ [styles.debugToggleOn!]: showDebug() }}
@@ -1051,7 +1060,7 @@ export function ShazamListen(props: ShazamListenProps) {
             latestFrame={latestFrame}
             elapsed={elapsed}
             frameCount={frameCount}
-            {...(speechEngine() === 'whisper'
+            {...(!IS_NATIVE_BUILD && speechEngine() === 'whisper'
               ? {
                   whisperGain,
                   setWhisperGain: (val: number) => {

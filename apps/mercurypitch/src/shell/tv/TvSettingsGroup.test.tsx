@@ -102,12 +102,7 @@ describe('the TV group in Settings, Karaoke', () => {
   it('says what happens when a TV connects, before any is remembered', async () => {
     const root = await open(fakeTv())
 
-    expect(groups(root)).toEqual([
-      'Lyrics',
-      'Playback',
-      'TV',
-      'Find by singing',
-    ])
+    expect(groups(root)).toEqual(['Lyrics', 'Playback', 'TV', 'Mercury Sing'])
     expect(tvGroup(root).textContent).toBe(
       'TVWhen a TV mirrors this phone, you choose what it shows: the stage, the lyrics or the phone.',
     )

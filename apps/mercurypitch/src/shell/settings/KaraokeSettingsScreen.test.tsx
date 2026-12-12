@@ -77,7 +77,7 @@ describe('Settings, Karaoke', () => {
       [...root.querySelectorAll('section')].map((group) =>
         group.getAttribute('aria-label'),
       ),
-    ).toEqual(['Lyrics', 'Playback', 'Find by singing'])
+    ).toEqual(['Lyrics', 'Playback', 'Mercury Sing'])
     expect(root.textContent).not.toMatch(/subscri|import|songs left/iu)
   })
 
@@ -106,6 +106,19 @@ describe('Settings, Karaoke', () => {
 
     expect(karaokeAutoIndexShazam()).toBe(false)
     expect(ready?.getAttribute('aria-checked')).toBe('false')
+  })
+
+  it('names the group Mercury Sing, as the web does, and keeps its row', () => {
+    const root = mount()
+    const group = root.querySelector('section[aria-label="Mercury Sing"]')
+
+    expect(group).not.toBeNull()
+    expect(group?.textContent).toContain('Mercury Sing')
+    expect(group?.textContent).toContain('Get songs ready to find by singing')
+    expect(group?.textContent).toContain(
+      "Reads each song's singing while the room rests. Off, a song is ready once you turn its notes on.",
+    )
+    expect(root.textContent).not.toMatch(/shazam/iu)
   })
 
   it('keeps a song playing in the background until that is turned off', () => {

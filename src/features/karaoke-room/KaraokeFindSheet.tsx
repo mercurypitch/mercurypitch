@@ -51,7 +51,7 @@ export function KaraokeFindSheet(props: KaraokeFindSheetProps): JSX.Element {
     <Sheet
       isOpen={props.isOpen}
       close={() => props.close()}
-      ariaLabel="Find by singing"
+      ariaLabel="Mercury Sing"
     >
       <div class={styles.library} data-testid="karaoke-find">
         <div class={styles.sheetHead}>
@@ -59,7 +59,7 @@ export function KaraokeFindSheet(props: KaraokeFindSheetProps): JSX.Element {
             <span class={styles.findTitleGlyph} aria-hidden="true">
               <SingFindGlyph />
             </span>
-            Find by singing
+            Mercury Sing
           </h2>
           <button
             type="button"

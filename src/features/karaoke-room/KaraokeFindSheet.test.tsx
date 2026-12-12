@@ -155,6 +155,18 @@ async function openSheet(
 }
 
 describe('the find sheet', () => {
+  it('is named Mercury Sing, as the feature is on every screen', async () => {
+    await openSheet()
+
+    expect(
+      screen.getByRole('dialog', { name: 'Mercury Sing' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Mercury Sing' }),
+    ).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/find by singing/iu)
+  })
+
   it('opens the mic only while it is open, and lets it go as it closes', async () => {
     const { setOpen } = await openSheet(false)
     expect(engine.made).toHaveLength(0)
@@ -419,6 +431,7 @@ describe('the find sheet', () => {
 })
 
 describe('the Songs sheet', () => {
+  // The row is the action that opens Mercury Sing, and keeps its words.
   it('starts with Find by singing where the room offers it', () => {
     const onFind = vi.fn()
     render(() => (
@@ -432,6 +445,9 @@ describe('the Songs sheet', () => {
       />
     ))
 
+    expect(screen.getByTestId('karaoke-find-open').textContent).toContain(
+      'Find by singing',
+    )
     fireEvent.click(screen.getByTestId('karaoke-find-open'))
     expect(onFind).toHaveBeenCalledTimes(1)
   })

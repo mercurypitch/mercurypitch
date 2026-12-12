@@ -1712,10 +1712,15 @@ describe('Find by singing', () => {
   const openFind = async (): Promise<void> => {
     current().hosted.stage.onOpenLibrary()
     const sheet = await screen.findByTestId('karaoke-library')
+    // The Songs sheet's row says what it does; the sheet it opens is named
+    // for the feature.
     fireEvent.click(
       within(sheet).getByRole('button', { name: /^Find by singing/u }),
     )
     await screen.findByTestId('fake-find-listening')
+    expect(
+      screen.getByRole('dialog', { name: 'Mercury Sing' }),
+    ).toBeInTheDocument()
   }
 
   const host = (): MercurySingHost => {

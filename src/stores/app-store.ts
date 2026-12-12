@@ -769,7 +769,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Karaoke preferences',
     targetSelector: '[data-tour="settings.karaoke-prep"]',
     description:
-      'Everything the Karaoke tab honours lives here: where songs are separated (on this device, or the studio GPU for a credit), and whether new songs are fingerprinted for Shazam & Sing.',
+      'Everything the Karaoke tab honors lives here: where songs are separated (on this device, or the studio GPU for a credit), and whether Mercury Sing gets each new song ready to find.',
     placement: 'bottom',
     section: 'settings-general',
     requiredTab: TAB_SETTINGS,
