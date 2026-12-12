@@ -7719,3 +7719,20 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
   3. After Skip for now, Not now leaves without asking: as briefed (OB-01: "does not ask after a refused mic,
      after Skip for now, or once the line is done"), as on the web. Mention at the ping as the owner's call.
 - 1520 CI: 13 success, 5 skipped, mergeable clean. 1518 and 1519 green and clean. Builder B still building.
+
+## 12 Dec 14:27 UTC: builder B done, PR 1521 open, a reviewer on it
+- Builder B (retired: finished) pushed feat/native-v1-alley-and-mic at f0069f60a (4 commits on b7435e191; 26 files,
+  +1175/-60). OB-03 MercOrStill.tsx (Legend stills after the stage's onFailure; alley welcome then on reduced-motion
+  timing); OB-04 MicBlocked: one wide Open Settings where the shell can open Settings, the mic asked again on a
+  return after a real leave (Open Settings tap or page hidden; iOS's prompt resign/return ignored), Try again only
+  off the phone / other failure / Settings would not open; OB-06 the native Sing room is SingRoomHud (brief's
+  SingingMobileStage pointer was wrong): .chipReach 44 px tap, on edge accent 7.87:1; OB-09 sayApiUnreachable +
+  firstLaunchOfflineWords (welcome unseen and navigator.onLine false), NoticePill keeps clear of [data-no-pill].
+  Red 22 new tests (12 root, 10 app) / green; gates 0. build:e2e: the lead ran it after `git lfs checkout
+  'apps/beside-cue/public/games/**'` (52 files from the shared local store, no network), exit 0; deleted the 526 MB
+  dist after. Lead review: diff read, shots sheet checked (lead/sheet1.png). Corrected one claim: on main the alley
+  does say his lines over an empty spot in headless runs (onReady fired), so the PR says "an empty place", not
+  "never said". Conflicts: clean against every open native PR and 1518/1519; 1520 only in probe-onboarding.mjs
+  (both add constants at one spot; keep both).
+- PR https://github.com/mercurypitch/mercurypitch/pull/1521 opened, subscribed. Reviewer agent ((model) xhigh,
+  read-only, targeted tests in ob-alley-mic through heavy) reviewing it. Then: the ping with the merge order.
