@@ -86,7 +86,6 @@
 import type { JSX } from 'solid-js'
 import { createEffect, createSignal, Match, on, onCleanup, onMount, Switch, untrack, } from 'solid-js'
 import './beat-swap.css'
-import { MercView } from '@/components/room-kit/MercView'
 import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
 import surface from '@/components/room-kit/RoomSurface.module.css'
 import { useExerciseCapture } from '@/components/room-kit/useExerciseCapture'
@@ -105,6 +104,7 @@ import { FirstNoteView, noteSays } from './FirstNoteView'
 import { KeepView } from './KeepView'
 import { holdLayerFocus } from './layer-focus'
 import { lineSaysText, LineView } from './LineView'
+import { MercOrStill } from './MercOrStill'
 import styles from './NativeOnboarding.module.css'
 import { ONBOARDING_COPY } from './onboarding-copy'
 import { countFinished, leaveOnboarding, markFinished, markNotNow, onboardingEntry, registerLayerNotNow, registerLayerRange, } from './onboarding-layer'
@@ -652,9 +652,10 @@ export function NativeOnboarding(): JSX.Element {
   /** Keep or the Cloud offer is up over the layer: its Not now stands aside. */
   const underSheet = (): boolean => beat() === 'keep' || beat() === 'offer'
 
-  // One Merc for every beat: made once here, and placed by each beat.
+  // One Merc for every beat: made once here, and placed by each beat. His
+  // still where he cannot be drawn (MercOrStill.tsx).
   const merc = (
-    <MercView
+    <MercOrStill
       state={() => active().mercState()}
       voice={() => active().mercVoice()}
       still={() => active().still()}
