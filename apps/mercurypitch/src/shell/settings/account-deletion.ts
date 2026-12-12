@@ -13,6 +13,7 @@
 
 import { createSignal } from 'solid-js'
 import { deleteAccount } from '@/db/services/auth-service'
+import { signOutOfGoogle } from '@/features/account/native-sign-in'
 import { pushSettingsScreen } from '../run-shell-store'
 import { accountDeleted } from './account-copy'
 import { forgetAccountFill } from './account-fill'
@@ -39,6 +40,10 @@ export async function deleteAccountHere(): Promise<void> {
   await deleteAccount()
   forgetAccountCard()
   forgetAccountFill()
+  // The Google SDK still holds the deleted account's Google user, and the
+  // next "Continue with Google" would restore it. Awaited so the restart
+  // below cannot cut it off; it is bounded and never throws.
+  await signOutOfGoogle()
   try {
     sessionStorage.setItem(DELETED_KEY, '1')
   } catch {

@@ -117,8 +117,18 @@ export function createSocialLoginBridge(): SocialLoginBridge {
       }
       return SocialLogin.login({
         provider: 'google',
-        options: options as { scopes?: string[]; nonce?: string },
+        options: options as {
+          scopes?: string[]
+          nonce?: string
+          forcePrompt?: boolean
+        },
       })
+    },
+
+    async logout(provider) {
+      // Online mode, which `initialize` sets: in offline mode the plugin
+      // rejects `logout` on both platforms.
+      await SocialLogin.logout({ provider })
     },
   }
 }
