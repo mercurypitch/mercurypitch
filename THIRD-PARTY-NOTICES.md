@@ -1,10 +1,10 @@
 # Third-party notices
 
-MercuryPitch is licensed under the GNU Affero General Public License v3.0
-([LICENSE](LICENSE)). It includes material from the projects below, whose
-licences ask for their notices to travel with copies. Packages installed from
-npm keep their own licence files in `node_modules`; this file covers work
-copied into the source tree.
+MercuryPitch is licensed under the GNU Affero General Public License, version 3
+or any later version (AGPL-3.0-or-later, [LICENSE](LICENSE)). It includes
+material from the projects below, whose licences ask for their notices to
+travel with copies. Packages installed from npm keep their own licence files in
+`node_modules`; this file covers work copied into the source tree.
 
 ## Lucide
 

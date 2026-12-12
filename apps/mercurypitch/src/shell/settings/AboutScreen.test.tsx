@@ -12,6 +12,7 @@ import { CONTACT_FORM_URL } from '@/lib/contact-links'
 import { DELETE_ACCOUNT_URL, PRIVACY_URL, TERMS_URL } from '@/lib/legal-links'
 import type { RenderedShell } from '../render-for-test'
 import { renderShell } from '../render-for-test'
+import { pushed, resetRunShell } from '../run-shell-store'
 import { AboutScreen } from './AboutScreen'
 import type * as DeviceFactsModule from './device-facts'
 import { loadDeviceFacts } from './device-facts'
@@ -90,6 +91,30 @@ describe('About', () => {
 
     expect(hrefs.some((href) => href.includes('github.com'))).toBe(false)
     expect(view.container.querySelector('img[src*="peerpush"]')).toBeNull()
+  })
+
+  it('opens Licenses and credits from its last row, and reads nothing for it', async () => {
+    const read = vi.fn<typeof fetch>()
+    vi.stubGlobal('fetch', read)
+    resetRunShell()
+    view = renderShell(() => <AboutScreen />)
+    await settle()
+    const rows = [
+      ...document.querySelectorAll<HTMLElement>('[data-settings-row]'),
+    ]
+    const row = rows.at(-1)
+
+    expect(row?.getAttribute('data-settings-row')).toBe('about-licenses')
+    expect(row?.tagName).toBe('BUTTON')
+    expect(row?.textContent).toBe('Licenses and credits')
+    expect(read).not.toHaveBeenCalled()
+
+    row?.click()
+
+    expect(pushed()).toBe('licenses')
+    expect(read).not.toHaveBeenCalled()
+    resetRunShell()
+    vi.unstubAllGlobals()
   })
 
   it('ends on the privacy line', async () => {

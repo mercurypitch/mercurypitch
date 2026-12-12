@@ -15,6 +15,8 @@ import { AccountIcon, CheckIcon, ChevronIcon, ExternalIcon } from '../icons'
 import { accountCard, accountSignedIn } from './account-state'
 
 export interface SettingsGroupProps {
+  /** Stable name for tests: `data-settings-group`. */
+  id?: string
   /** The small caps title over the group; a group of one may go without. */
   title?: string
   /**
@@ -27,7 +29,11 @@ export interface SettingsGroupProps {
 
 export function SettingsGroup(props: SettingsGroupProps): JSX.Element {
   return (
-    <section class="mp-set-group" aria-label={props.title}>
+    <section
+      class="mp-set-group"
+      aria-label={props.title}
+      data-settings-group={props.id}
+    >
       <Show when={props.title}>
         {(title) => (
           <h2
@@ -118,6 +124,8 @@ export interface SettingsLinkRowProps {
   id: string
   icon?: JSX.Element
   label: JSX.Element
+  /** The smaller line under the label, as a pushing row has. */
+  sub?: JSX.Element
   /** A page on the web, which opens outside the app. */
   href: string
 }
@@ -138,7 +146,12 @@ export function SettingsLinkRow(props: SettingsLinkRowProps): JSX.Element {
       <Show when={props.icon}>
         {(icon) => <span class="mp-set-row__icon">{icon()}</span>}
       </Show>
-      <span class="mp-set-row__label">{props.label}</span>
+      <span class="mp-set-row__label">
+        {props.label}
+        <Show when={props.sub}>
+          {(sub) => <span class="mp-set-row__sub">{sub()}</span>}
+        </Show>
+      </span>
       <ExternalIcon class="mp-set-row__chev" size={18} />
     </a>
   )

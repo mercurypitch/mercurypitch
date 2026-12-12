@@ -4,17 +4,18 @@
 //
 // S6 step 9 (8b). The mark, the name, the version with its build, the two
 // policies and the web page for deleting an account, a way to write to us,
-// then the privacy line. The web's About carries a GitHub link, a third-party
-// badge loaded from another site and pills for rooms the app does not have
-// (audit D3 to D7); those stay on the web.
+// Licenses and credits (W10), then the privacy line. The web's About carries
+// a GitHub link, a third-party badge loaded from another site and pills for
+// rooms the app does not have (audit D3 to D7); those stay on the web.
 
 import type { JSX } from 'solid-js'
 import { createSignal, onCleanup, onMount } from 'solid-js'
 import { CONTACT_FORM_URL } from '@/lib/contact-links'
 import { DELETE_ACCOUNT_URL, PRIVACY_URL, TERMS_URL } from '@/lib/legal-links'
-import { DocIcon, LockIcon, MailIcon, ShieldIcon, TrashIcon } from '../icons'
+import { DocIcon, LicensesIcon, LockIcon, MailIcon, ShieldIcon, TrashIcon, } from '../icons'
+import { pushScreen } from '../run-shell-store'
 import { loadDeviceFacts } from './device-facts'
-import { SettingsGroup, SettingsLinkRow } from './SettingsList'
+import { SettingsGroup, SettingsLinkRow, SettingsRow } from './SettingsList'
 
 export function AboutScreen(): JSX.Element {
   const [version, setVersion] = createSignal<string | null>(null)
@@ -67,6 +68,14 @@ export function AboutScreen(): JSX.Element {
           icon={<MailIcon />}
           label="Contact us"
           href={CONTACT_FORM_URL}
+        />
+        {/* W10: what the app ships from other people, read only when this
+            opens (LicensesScreen). The one row here that stays in the app. */}
+        <SettingsRow
+          id="about-licenses"
+          icon={<LicensesIcon />}
+          label="Licenses and credits"
+          onPress={() => pushScreen('licenses')}
         />
       </SettingsGroup>
       <p class="mp-set__privacy">

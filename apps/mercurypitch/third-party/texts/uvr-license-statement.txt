@@ -1,0 +1,3 @@
+The Ultimate Vocal Remover GUI code is MIT-licensed.
+
+Please Note: For all third-party application developers who wish to use our models, please honor the MIT license by providing credit to UVR and its developers.

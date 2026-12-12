@@ -8,7 +8,7 @@
 MercuryPitch is a single-page application at https://mercurypitch.com. Every
 room listed below has its own entry page carrying a heading, a description and
 links; the room itself is JavaScript and will not run in a fetcher. The project
-is AGPL-3.0 and developed in the open.
+is AGPL-3.0-or-later and developed in the open.
 
 Written and maintained by hand. Following the llms.txt convention documented at
 https://llmstxt.org.
@@ -115,7 +115,7 @@ episode where the lesson has one. Each episode also has a page of its own.
 
 - [About MercuryPitch](https://about.mercurypitch.com/): What it is, who it is
   for, and why it is free.
-- [Source code](https://github.com/mercurypitch/mercurypitch): AGPL-3.0.
+- [Source code](https://github.com/mercurypitch/mercurypitch): AGPL-3.0-or-later.
 - [Privacy notice](https://about.mercurypitch.com/privacy/): What is collected,
   and what never leaves the device.
 - [Terms of use](https://about.mercurypitch.com/terms/)

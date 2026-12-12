@@ -5,7 +5,7 @@ import { MAIL_ART, WORDMARK_PATH } from './email-layout'
 import { renderPasswordReset } from './email-password-reset'
 
 /** The footer's copyright line as the HTML spells it. */
-const COPYRIGHT = '&copy; 2026 Mercury Pitch &middot; AGPL-3.0'
+const COPYRIGHT = '&copy; 2026 Mercury Pitch &middot; AGPL-3.0-or-later'
 
 // Links and pictures on different hosts, so a test can tell which one a URL
 // was built from.
@@ -141,7 +141,9 @@ describe('the password reset mail', () => {
     for (const copy of [subject, html.replace(COPYRIGHT, ''), text]) {
       expect(copy).not.toContain('Mercury Pitch')
     }
-    expect(visibleText(html)).toContain('© 2026 Mercury Pitch · AGPL-3.0')
+    expect(visibleText(html)).toContain(
+      '© 2026 Mercury Pitch · AGPL-3.0-or-later',
+    )
   })
 
   it('fits a phone, and stays under the size Gmail clips at', () => {

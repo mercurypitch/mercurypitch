@@ -138,6 +138,7 @@ import { API_BASES, readEnvFiles, resolveApiBase } from '../api-base.mjs'
 import { resolveNativeAssets, resolveNativeAssetSources, totalBytes, } from '../native-assets.mjs'
 import { resolveContents, shapeLine, SWITCHES } from '../store-contents.mjs'
 import { KARAOKE_EXAMPLE_PINS, NATIVE_ONLY_DIR, } from './fetch-karaoke-examples.mjs'
+import { noticesChecks } from './third-party-check.mjs'
 
 /** The examples manifest, relative to a bundle root. */
 const EXAMPLES_MANIFEST = 'karaoke/examples/manifest.json'
@@ -901,6 +902,11 @@ export function main(argv) {
 
   for (const [label, root] of roots) {
     const synced = label !== 'dist'
+
+    // NOTICES: the licences of what this root ships (third-party-check.mjs).
+    for (const check of noticesChecks(root, { synced })) {
+      record(check.ok, `${label}: ${check.label}`, check.fix)
+    }
 
     // PRESENT -- a file missing from only the Android copy means cap sync
     // did not copy it, which is a different fix from the build not

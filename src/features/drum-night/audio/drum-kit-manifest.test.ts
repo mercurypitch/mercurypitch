@@ -131,7 +131,10 @@ describe('Drum Night kit catalog', () => {
       optionalDownload: false,
       publishedEncodedBytes: 0,
       resources: [],
-      license: { spdx: 'AGPL-3.0-only' },
+      license: {
+        name: 'GNU Affero General Public License 3.0 or later',
+        spdx: 'AGPL-3.0-or-later',
+      },
     })
     expect(drumKitManifest('studio').synthModel).toBeNull()
     expect(drumKitManifest('classic-gm').publishedEncodedBytes).toBe(1_703_796)

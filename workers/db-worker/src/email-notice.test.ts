@@ -6,7 +6,7 @@ import type { AccountNoticeVars } from './email-notice'
 import { renderAccountNotice } from './email-notice'
 
 /** The footer's copyright line as the HTML spells it. */
-const COPYRIGHT = '&copy; 2026 Mercury Pitch &middot; AGPL-3.0'
+const COPYRIGHT = '&copy; 2026 Mercury Pitch &middot; AGPL-3.0-or-later'
 
 // Links and pictures on different hosts, so a test can tell which one a URL
 // was built from.
@@ -187,7 +187,9 @@ describe('the account notice', () => {
     for (const copy of [html.replace(COPYRIGHT, ''), text]) {
       expect(copy).not.toContain('Mercury Pitch')
     }
-    expect(visibleText(html)).toContain('© 2026 Mercury Pitch · AGPL-3.0')
+    expect(visibleText(html)).toContain(
+      '© 2026 Mercury Pitch · AGPL-3.0-or-later',
+    )
     expect(visibleText(html)).toContain(
       'You have an account at mercurypitch.com.',
     )

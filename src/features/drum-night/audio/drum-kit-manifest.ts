@@ -322,8 +322,8 @@ function immutableVelocityCurves(
 
 const LICENSES = Object.freeze({
   synth: Object.freeze({
-    name: 'GNU Affero General Public License 3.0',
-    spdx: 'AGPL-3.0-only',
+    name: 'GNU Affero General Public License 3.0 or later',
+    spdx: 'AGPL-3.0-or-later',
     url: 'https://www.gnu.org/licenses/agpl-3.0.html',
     attribution: 'MercuryPitch synthesized percussion recipes.',
     noticePath: null,

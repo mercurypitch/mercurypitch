@@ -192,7 +192,7 @@ export function footerHtml(reason: string): string {
                 <a href="${ABOUT_URL}/contact/" style="color:${C.blue}; text-decoration:none;">Contact</a>
               </p>
               <p style="margin:0 0 4px; font-size:12px; color:${C.muted};">
-                &copy; 2026 Mercury Pitch &middot; AGPL-3.0
+                &copy; 2026 Mercury Pitch &middot; AGPL-3.0-or-later
               </p>
               <p style="margin:0; font-size:12px; color:${C.muted};">
                 ${reason}

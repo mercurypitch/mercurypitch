@@ -2,7 +2,7 @@
 
 MercuryPitch uses the following third-party media and code when a user
 explicitly loads the corresponding feature. These notices supplement the project's own
-[AGPL-3.0 license](../LICENSE).
+[AGPL-3.0-or-later license](../LICENSE).
 
 ## Salamander Grand Piano V3
 

@@ -3,6 +3,9 @@ import { resolve } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import solid from 'vite-plugin-solid'
+// @ts-expect-error -- a plain .mjs helper with no types, like api-base.mjs:
+// scripts/assert-bundle.mjs checks what it writes (third-party-check.mjs).
+import { thirdPartyNotices } from './scripts/third-party-notices.mjs'
 // @ts-expect-error -- the same kind of plain .mjs helper, shared with
 // scripts/assert-bundle.mjs, which must stay dependency-free.
 import { portableConsoleFor, readEnvFiles, resolveApiBase, resolveUvrOrigin, } from './api-base.mjs'
@@ -258,6 +261,8 @@ export default defineConfig(({ mode, command }) => {
 
     plugins: [
       solid(),
+      // The licences of what this bundle ships: dist/third-party-notices.json.
+      thirdPartyNotices(),
       {
         // Fill the staged publicDir before anything is bundled: the wasm
         // runtime, the SwiftF0 model, and the manifest tier of public/

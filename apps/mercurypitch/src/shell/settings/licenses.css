@@ -1,0 +1,69 @@
+/* ---------- Licenses and credits (W10), over settings.css ---------- */
+
+/* A package's name breaks after a "/" before it breaks inside a part, and
+   inside a part only when that part alone is wider than the row: each part
+   is an inline block as wide as its words, so it moves to a line of its
+   own whole, and wraps only where even a line of its own is too narrow. */
+.mp-license__part {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* The app's own notice, over the list: its name, then its lines in the
+   captions' size, a paragraph's gap between them. */
+.mp-license-app {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mp-license-app__name {
+  margin: 0;
+  padding: 0 4px;
+  font: 600 17px/22px var(--font-body, sans-serif);
+  color: var(--text-primary);
+}
+
+/* A song's credit over its text, in words only: its pages are link rows
+   under it. A long word in it breaks rather than widen the page. */
+.mp-license__line {
+  overflow-wrap: anywhere;
+}
+
+/* A license text, its wrapped lines joined (license-text.ts), in the size
+   of the captions. It grows downward only, so a larger system text size
+   makes it longer, never wider. */
+.mp-license__text {
+  margin: 0;
+  padding: 0 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 400 13px/18px var(--font-body, sans-serif);
+  color: var(--text-secondary);
+}
+
+/* A rule line ("=====") stays on one line, clipped at the screen's edge,
+   rather than wrapping into two or three lines of rule. Aligned to the top
+   of its line: a clipped inline block sits on its bottom edge otherwise. */
+.mp-license__rule {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: pre;
+  vertical-align: top;
+}
+
+/* A stretch of a long text, drawn in a frame of its own: a block, so the
+   ones before it keep their layout when it arrives. One below the screen is
+   laid out only as it comes near: at 6x CPU, laying out each stretch as it
+   arrived held a tap on Back for up to 167 ms, and taking a laid-out text
+   down cost Back about 50 ms more. Until then it holds a height for its
+   length (LicenseTextScreen.tsx): 0.45 px a character, as 12,000 drew
+   5,364 px tall at 390 px wide. */
+.mp-license__stretch {
+  display: block;
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto
+    calc(var(--mp-license-chars, 12000) * 0.45px);
+}

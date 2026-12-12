@@ -33,6 +33,8 @@ export type PushedScreen =
   | 'this-phone'
   | 'appearance'
   | 'about'
+  | 'licenses'
+  | 'license-text'
   | 'karaoke'
   | 'karaoke-studio'
   | 'long-note'

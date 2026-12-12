@@ -743,6 +743,7 @@ jobs:
 
       - name: Check Mercury Pitch
         run: pnpm mercurypitch:check
+      - run: node apps/mercurypitch/scripts/licenses-gate.mjs
 
       - name: Test Mercury Pitch
         run: pnpm mercurypitch:test

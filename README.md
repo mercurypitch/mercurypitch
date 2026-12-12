@@ -163,5 +163,5 @@ only the command needed for the change or a reported failure. See
   ·
   <a href="https://mercurypitch.com/#/settings/credits">Support MercuryPitch</a>
   ·
-  <a href="LICENSE">AGPL-3.0</a>
+  <a href="LICENSE">AGPL-3.0-or-later</a>
 </p>

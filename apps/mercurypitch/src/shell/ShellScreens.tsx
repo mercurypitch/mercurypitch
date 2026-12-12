@@ -31,6 +31,9 @@ import { BlockedSingersScreen } from './settings/BlockedSingersScreen'
 import { DeleteAccountScreen } from './settings/DeleteAccountScreen'
 import { DevicesScreen } from './settings/DevicesScreen'
 import { KaraokeSettingsScreen } from './settings/KaraokeSettingsScreen'
+import { openedNoticeName } from './settings/licenses-list'
+import { LicensesScreen } from './settings/LicensesScreen'
+import { LicenseTextScreen } from './settings/LicenseTextScreen'
 import { MicrophoneScreen } from './settings/MicrophoneScreen'
 import { RoomNoiseScreen } from './settings/RoomNoiseScreen'
 import { SettingsScreen } from './settings/SettingsScreen'
@@ -101,6 +104,8 @@ const TITLES: Record<Exclude<PushedScreenId, 'this-phone'>, string> = {
   storage: 'Storage',
   appearance: 'Appearance',
   about: 'About',
+  licenses: 'Licenses and credits',
+  'license-text': 'Licenses and credits',
   karaoke: 'Karaoke',
   'karaoke-studio': 'Karaoke studio',
   'long-note': 'Long note',
@@ -141,6 +146,8 @@ const SWIPE_BACK: ReadonlySet<PushedScreenId> = new Set(['voice-constellation'])
 
 /** The device's own screen is named for what it is: "This iPad" on an iPad. */
 function titleOf(screen: PushedScreenId): string {
+  // A license text carries its entry's name: the words of its row.
+  if (screen === 'license-text') return openedNoticeName() ?? TITLES[screen]
   return screen === 'this-phone' ? thisDevice() : TITLES[screen]
 }
 
@@ -179,6 +186,10 @@ export function ShellScreens(props: ShellScreensProps): JSX.Element {
         return <AppearanceScreen />
       case 'about':
         return <AboutScreen />
+      case 'licenses':
+        return <LicensesScreen />
+      case 'license-text':
+        return <LicenseTextScreen />
       case 'karaoke':
         return <KaraokeSettingsScreen />
       case 'karaoke-studio':

@@ -6,7 +6,7 @@ import type { PurchaseEmailVars } from './email-purchase'
 import { renderPurchaseEmail } from './email-purchase'
 
 /** The footer's copyright line as the HTML spells it. */
-const COPYRIGHT = '&copy; 2026 Mercury Pitch &middot; AGPL-3.0'
+const COPYRIGHT = '&copy; 2026 Mercury Pitch &middot; AGPL-3.0-or-later'
 
 // Links and pictures on different hosts, so a test can tell which one a URL
 // was built from.
@@ -144,7 +144,9 @@ describe('the purchase mail', () => {
     expect(visibleText(html)).toContain(
       "You're receiving this because you bought credits on mercurypitch.com.",
     )
-    expect(visibleText(html)).toContain('© 2026 Mercury Pitch · AGPL-3.0')
+    expect(visibleText(html)).toContain(
+      '© 2026 Mercury Pitch · AGPL-3.0-or-later',
+    )
     expect(new TextEncoder().encode(html).length).toBeLessThan(102 * 1024)
   })
 

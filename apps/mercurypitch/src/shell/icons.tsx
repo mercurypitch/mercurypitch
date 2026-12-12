@@ -527,6 +527,17 @@ export const DocIcon: Component<ShellIconProps> = (props) => (
   </svg>
 )
 
+/**
+ * Two sheets, one behind the other: Licenses and credits, the many texts
+ * beside the one document of the terms.
+ */
+export const LicensesIcon: Component<ShellIconProps> = (props) => (
+  <svg {...base(props)}>
+    <path d="M5.5 7.5h10v13h-10z" />
+    <path d="M8.5 7.5v-4h10v13h-3M8.5 12h4M8.5 15.5h4" />
+  </svg>
+)
+
 /** Text size: a small and a large A (the Karaoke room's lyrics size). */
 export const TextSizeIcon: Component<ShellIconProps> = (props) => (
   <svg {...base(props)}>
