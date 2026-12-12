@@ -7796,3 +7796,29 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
   test:run (3165 files, 38987 passed, 1 skipped), mercurypitch:check, mercurypitch:test (app 259 files, 2776),
   app vite build. dist (134 MB) deleted; scratch worktree scratchpad/train/wt kept for the train's per-merge map
   checks (node_modules hardlinked; remove the worktree after the train). Owner told.
+
+## 12 Dec 17:55 UTC: OWNER GO: "Yeah start merging and rebase the other session PRs"
+- Squash merges (repo defaults: COMMIT_OR_PR_TITLE, COMMIT_MESSAGES), each only on a green PR Gate, through
+  train/precheck.sh (merge-tree onto current main + module-map check in train/wt) and train/merge.sh (merge at the
+  tested head sha; main's new tree must equal the tested tree; no trailer lines).
+- Order (sim3.log; one rebase fewer than number order, 1516 stays as is if it lands before 1514): 1502, 1503, 1505,
+  1506, 1507, 1508, 1509, 1510, 1512, 1513, then 1515 (rebase: map stale), 1516, 1518, 1519, 1520, 1504 (rebase:
+  capacitor-app.yml vs 1503, keep both checks), 1511 (rebase: map), 1521 (ours, rebase: probe constants, keep both),
+  1514 (rebase: map). Map-affecting PRs strictly one at a time; 1504 and 1521 may gate in parallel.
+- Rebases of the planning session's branches: detached in train/wt, regenerate the map, AMEND it into the tip
+  commit (keeps the author Komediruzecki, so the squash gets no Co-authored-by), force-with-lease on the old sha.
+- MERGED (squash; tree as tested; 0 trailer lines each): 1502 004e8321b, 1503 28f6f1a50, 1505 da2294b54,
+  1506 c2401230b, 1507 fae84f2b4, 1508 3371eab22, 1509 e99ca59b4, 1510 40d957885, 1512 048df1956,
+  1513 0e17a341d, 1518 f39c1fbb2, 1519 273213f1e, 1520 2e7084972. Squash author = PR author (Komediruzecki for the
+  planning session's, aetheris007 for ours).
+- REBASED + PUSHED (force-with-lease on the old sha), gates running:
+  1504 bc9d58fc6 -> 1199b996f (capacitor-app.yml: both checks, one blank line; range-diff: commit 1 =, commit 2
+  context only; pr-prepare --check 0, test:scripts 362/0);
+  1515 89aa1081c -> 2a7161cfc (clean rebase; map regenerated and AMENDED into its one commit: db-worker 42.5k->42.7k,
+  index.ts 3.4k->3.5k; pr-prepare 0);
+  1521 cb38b7672 -> 4baaca0b3 (ours, in ob-alley-mic; probe constants kept both; range-diff: commits 1-2 context
+  only, 3-6 =; pr-prepare 0, metrics 0, mercurypitch:check 0).
+- main's PR Gate: 004e8321b in progress, 2e7084972 pending; the runs between were cancelled by GitHub's
+  concurrency (one pending per group): expected, the last main run covers the final state.
+- NEXT: 1515 green -> precheck -> merge; then 1516 (precheck: should be READY); 1504 and 1521 when green (merge
+  only when no map PR is pending, precheck each); then rebase 1511 (map), gate, merge; then 1514 (map), gate, merge.
