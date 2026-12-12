@@ -7786,3 +7786,8 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
 - Train plan when the owner says go: before every merge, merge-tree the PR head onto current main and run
   gen-agent-index --check on that tree in scratchpad/train/wt; rebase (onto origin/main, force-with-lease, our own
   branches only) where it conflicts or the map is stale; merge only on a green PR Gate; squash with the PR title.
+- 15:5x OWNERSHIP: 1502-1516 (and 1517) were opened by Komediruzecki; their branches belong to the planning session
+  on the owner's PC (handoff README, 11:09 entry). So 1504, 1511, 1514, 1515 and 1516 must NOT be rebased or
+  force-pushed from here without the owner's explicit word. Sent the owner a follow-up: (1) I rebase those five
+  here with force-with-lease, their planning session then re-fetches before touching them, or (2) the planning
+  session rebases each when I say it is due. Only 1521 (ours) is ours to rebase.
