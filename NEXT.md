@@ -7822,3 +7822,16 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
   concurrency (one pending per group): expected, the last main run covers the final state.
 - NEXT: 1515 green -> precheck -> merge; then 1516 (precheck: should be READY); 1504 and 1521 when green (merge
   only when no map PR is pending, precheck each); then rebase 1511 (map), gate, merge; then 1514 (map), gate, merge.
+- 18:0x MERGED 1515 e122532fe, 1516 9eaa035b5 (tree as tested, 0 trailers). 15 of 19 in.
+- 1511 REBASED a6f7f3a5a -> c7af0959b (its own "docs(agent): Regenerate the module index" commit regenerated on the
+  new base: db-worker 42.7k->43.0k, auth.ts 4.7k->4.8k; other 6 commits =; pr-prepare 0, typecheck:db 0, test:db
+  130/2520). 1514 REBASED 31cc64611 -> 7adaa9136 (INDEX conflict: regenerated in its one commit, account row
+  900->950; pr-prepare 0; root account tests 41, app tests 18). Sim: 1511 + 1514 together merge clean, map fresh,
+  so both gate in parallel. Owner reply 18:0x: "Then i can test all together on new TestFlight tag and on android
+  apk" -> told: mp-v0.8.60 on main when green (dev worker), artifacts mercurypitch-android-release (.apk + .aab),
+  .aab to Play internal by hand for subscriptions; asked whether I push the tag or they do (no answer yet).
+- Waiting: PR Gate on 1504 1199b996f, 1521 4baaca0b3, 1511 c7af0959b, 1514 7adaa9136 (waiter b5xi4ksge).
+- 18:1x-18:2x MERGED 1504 8a5e6f44c, 1521 bd0f849af, 1511 c502e8d38 (tree as tested, 0 trailers each). 18 of 19 in.
+  1514 7adaa9136: precheck vs c502e8d38 passed merge-tree + map stages; waiting only on its PR Gate (waiter b32xrgmpy).
+  main CI: PR Gate 004e8321b in progress (Browser 4/4 last), c502e8d38 pending; Build & Deploy, Deploy DB Worker,
+  Beside Cue Mobile, Mercury Pitch Mobile on main all success so far.
