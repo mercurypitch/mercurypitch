@@ -361,6 +361,41 @@ describe('a mic that would not open', () => {
     }
   })
 
+  it('waits for the page to show when the shell says the app is back first', () => {
+    const unregister = registerShellApi({
+      pushSettings: vi.fn(),
+      openAppSettings: async () => Promise.resolve(true),
+    })
+    const retry = vi.fn()
+    let visibility: DocumentVisibilityState = 'visible'
+    const spy = vi
+      .spyOn(document, 'visibilityState', 'get')
+      .mockImplementation(() => visibility)
+    try {
+      render(() => (
+        <MicBlocked block="denied" onRetry={retry} retryTestId="retry" />
+      ))
+      screen.getByTestId('mic-open-settings').click()
+      visibility = 'hidden'
+      document.dispatchEvent(new Event('visibilitychange'))
+
+      // Android's resume can reach the shell before the page shows, and the
+      // mic cannot open on a hidden page (shared-audio-context.ts): asked
+      // then, it would fail as a mic that did not open.
+      announceAppReturn()
+      expect(retry).not.toHaveBeenCalled()
+
+      visibility = 'visible'
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(retry).toHaveBeenCalledTimes(1)
+      announceAppReturn()
+      expect(retry).toHaveBeenCalledTimes(1)
+    } finally {
+      spy.mockRestore()
+      unregister()
+    }
+  })
+
   it('keeps a Try again where Settings would not open, and the app never left', async () => {
     const unregister = registerShellApi({
       pushSettings: vi.fn(),

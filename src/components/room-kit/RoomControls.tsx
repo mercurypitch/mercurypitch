@@ -201,8 +201,14 @@ export function MicBlocked(props: MicBlockedProps): JSX.Element {
   const [stuck, setStuck] = createSignal(false)
   /** The app has left since the notice came up: to Settings, or anywhere. */
   let away = false
+  /**
+   * Back in front with the page showing: Android's resume can reach the
+   * shell before its page shows, and the mic cannot open on a hidden page
+   * (shared-audio-context.ts), so a hidden one waits for its own return.
+   */
   const back = (): void => {
     if (!away || settings() === undefined) return
+    if (document.visibilityState === 'hidden') return
     away = false
     props.onRetry()
   }
