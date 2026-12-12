@@ -7,7 +7,8 @@
 // shared melody or result. The first open report on a target mails the
 // owner, on the billing alert's pattern, so a report is answered within a
 // day: the store guidelines ask for a timely answer, and a report nobody
-// reads is not one.
+// reads is not one. Every report still open is mailed again once a day
+// (report-digest.ts), so a lost mail costs a day, not the report.
 //
 // The owner answers through the moderation routes, admin only and curl-first
 // like the suspension route beside them:
@@ -52,7 +53,7 @@ const SINGER_BEHIND: Readonly<Record<ReportKind, string>> = {
   session: 'SELECT userId FROM sharedSessions WHERE id = ? AND isPublic = 1',
 }
 
-const KIND_WORDS: Readonly<Record<ReportKind, string>> = {
+export const KIND_WORDS: Readonly<Record<ReportKind, string>> = {
   user: 'a singer',
   profile: 'a profile',
   melody: 'a shared melody',
@@ -61,7 +62,7 @@ const KIND_WORDS: Readonly<Record<ReportKind, string>> = {
 
 // The singer's current name and, for a share, its title: what the owner
 // reads to judge a report without opening anything.
-const SUMMARY_COLUMNS = `
+export const SUMMARY_COLUMNS = `
   COALESCE(NULLIF(p.displayName, ''), 'Singer-' || substr(r.targetUserId, 1, 6)) AS targetSinger,
   CASE r.targetKind
     WHEN 'melody' THEN (SELECT melodyName FROM sharedMelodies WHERE id = r.targetId)
