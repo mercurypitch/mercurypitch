@@ -7686,3 +7686,19 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
   i guess we can start merging the PRs, general standarda reviews operation and merge should be fine." Asked them
   whether to add a CI step uploading the tag's .aab to Play internal testing (needs a service-account key secret).
   No Play connector in the directory (searched).
+
+## 12 Dec 13:39 UTC: builder A done, PR 1520 open, a reviewer on it; 1519 green
+- PR 1519 green (Mercury Pitch job and gate pass; root jobs skipped by scope), clean.
+- Builder A (retired: finished) pushed feat/native-v1-first-run at ee0e38830 (4 commits on b7435e191; 23 files,
+  +1401/-142): OB-10 reveal sizes under 780 px tall; OB-05 merc-demos.ts (hum 1.2 s on Example tap, "ooo" slide
+  1.4 s / 7 semitones before the range listens, phase "demo", mic window after slide + latency + gate); OB-01
+  skip-ask.tsx via ConfirmDialog variant stay, Not now hidden/inert until the mic is answered, funnel names
+  native_onboarding_skip_asked_voiceprint / _kept_voiceprint; OB-08 inert-behind.ts + layer-focus.ts; OB-13 note
+  hidden on skipped. Red 27 tests / green 402; all gates 0 incl. build:e2e (after an LFS pull of beside-cue games,
+  226 MB, in its worktree). Open points for the owner (in the PR body): deploy the db-worker before or with the app
+  (unknown funnel names get a 400); new copy "About 20 seconds of singing gets you your range, your voiceprint and
+  your voice twin."; demos checked by timing through the synth fallback, the slide is joined semitones (ear on a
+  phone); expect a small conflict with 1505 in NativeOnboarding.tsx. probe-onboarding: 4 frames fail, same on main.
+- PR https://github.com/mercurypitch/mercurypitch/pull/1520 opened, subscribed. Reviewer agent ((model) xhigh,
+  read-only, may run targeted tests in the ob-first-run worktree) reviewing it; act on its findings, then tell the
+  owner. Builder B still building.
