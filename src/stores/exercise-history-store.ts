@@ -28,11 +28,15 @@ import { autoAdvanceRoutineSegment } from '@/features/routines/use-daily-routine
 import { trackEvent } from '@/lib/analytics'
 import { runStoppedEarly } from '@/lib/domain/exercise-contracts'
 import type { ExerciseVoiceCaptureOutcome } from '@/lib/domain/exercise-voice-capture'
+import { EXERCISE_HISTORY_KEPT, EXERCISE_HISTORY_KEY, } from '@/lib/practice-lists'
 import { createPersistedSignal } from '@/lib/storage'
 import { noteTasteRun } from './free-taste-store'
 import { recordCompletion } from './usage-store'
 
-const STORAGE_KEY = 'mercurypitch_exercise_history'
+// The run log follows the signed-in account (practice-lists.ts): a pull
+// merges this phone's runs with the account's, newest first, the newest
+// EXERCISE_HISTORY_KEPT kept, as this store keeps them.
+const STORAGE_KEY = EXERCISE_HISTORY_KEY
 
 export interface ExerciseHistoryEntry {
   type: ExerciseType
@@ -161,7 +165,7 @@ export function recordExerciseResult(
   }
   setHistory((prev) => {
     const next = [stored, ...prev]
-    return next.slice(0, 100) // keep last 100 entries
+    return next.slice(0, EXERCISE_HISTORY_KEPT)
   })
 
   // Auto-advance daily routine if this exercise matches the current segment

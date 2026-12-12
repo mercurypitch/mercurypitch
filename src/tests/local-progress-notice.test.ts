@@ -37,11 +37,22 @@ const {
 } = await import('@/features/account/local-progress-notice')
 const { clearExerciseHistory, recordExerciseResult } =
   await import('@/stores/exercise-history-store')
+const { getSessionHistory } = await import('@/stores/practice-session-store')
 const { recordPathPracticeDay, resetAscent, startAscent } =
   await import('@/features/path/path-progress')
 const { setSessionResults } = await import('@/stores/practice-session-store')
 
-const SOME_PROGRESS = { exercises: 12, sessions: 3, ascentDays: 4 }
+const SOME_PROGRESS = { sessions: 3, ascentDays: 4 }
+
+/** A practice session as the session store keeps one. */
+const aSession = (completedAt: number) => ({
+  name: 'Warm-up',
+  sessionName: 'Warm-up',
+  score: 80,
+  practiceItemResult: [],
+  itemsCompleted: 1,
+  completedAt,
+})
 
 describe('isNoticeDue', () => {
   it('fires when a foreign account signs in over local practice', () => {
@@ -105,9 +116,8 @@ describe('isNoticeDue', () => {
 
   it('fires on any one kind of progress alone', () => {
     for (const p of [
-      { exercises: 1, sessions: 0, ascentDays: 0 },
-      { exercises: 0, sessions: 1, ascentDays: 0 },
-      { exercises: 0, sessions: 0, ascentDays: 1 },
+      { sessions: 1, ascentDays: 0 },
+      { sessions: 0, ascentDays: 1 },
     ]) {
       expect(
         isNoticeDue({
@@ -127,32 +137,31 @@ describe('localProgressTotal', () => {
   })
 
   it('counts every kind', () => {
-    expect(localProgressTotal(SOME_PROGRESS)).toBe(19)
+    expect(localProgressTotal(SOME_PROGRESS)).toBe(7)
   })
 })
 
 describe('describeLocalProgress', () => {
   it('reads as a sentence, not a data dump', () => {
     expect(describeLocalProgress(SOME_PROGRESS)).toBe(
-      '12 exercises, 3 practice sessions and 4 days of The Ascent',
+      '3 practice sessions and 4 days of The Ascent',
     )
   })
 
   it('gets singulars right', () => {
-    expect(
-      describeLocalProgress({ exercises: 1, sessions: 1, ascentDays: 1 }),
-    ).toBe('1 exercise, 1 practice session and 1 day of The Ascent')
+    expect(describeLocalProgress({ sessions: 1, ascentDays: 1 })).toBe(
+      '1 practice session and 1 day of The Ascent',
+    )
   })
 
   it('names only what is there', () => {
-    expect(
-      describeLocalProgress({ exercises: 5, sessions: 0, ascentDays: 0 }),
-    ).toBe('5 exercises')
+    expect(describeLocalProgress({ sessions: 0, ascentDays: 5 })).toBe(
+      '5 days of The Ascent',
+    )
   })
 
-  it('never says "0 exercises"', () => {
+  it('never says "0 days"', () => {
     const text = describeLocalProgress({
-      exercises: 0,
       sessions: 2,
       ascentDays: 0,
     })
@@ -239,39 +248,42 @@ describe('localProgressNoticeDue — the wiring', () => {
   it('reads real practice out of the local stores', () => {
     // A predicate wired to the wrong store is exactly the bug the pure
     // tests above cannot see.
-    expect(summarizeLocalProgress().exercises).toBe(0)
+    expect(summarizeLocalProgress().sessions).toBe(0)
     expect(localProgressNoticeDue()).toBe(false)
 
-    recordExerciseResult({
-      type: 'long-note',
-      score: 80,
-      metrics: {},
-      completedAt: 1,
-    })
+    setSessionResults([aSession(1)])
 
-    expect(summarizeLocalProgress().exercises).toBe(1)
+    expect(getSessionHistory()).toHaveLength(1)
+    expect(summarizeLocalProgress().sessions).toBe(1)
     expect(localProgressNoticeDue()).toBe(true)
   })
 
-  it('goes quiet once told, and stays quiet on the next sign-in', () => {
+  // The run list follows the account now: once signed in, the runs on
+  // screen are the account's, so none of them stayed behind, and runs
+  // pulled from the singer's other devices must not raise the notice.
+  it('does not count exercise runs: they went with the account', () => {
+    clearExerciseHistory()
+    setSessionResults([])
     recordExerciseResult({
       type: 'long-note',
       score: 80,
       metrics: {},
       completedAt: 1,
     })
+
+    expect(summarizeLocalProgress()).toEqual(EMPTY_PROGRESS)
+    expect(localProgressNoticeDue()).toBe(false)
+  })
+
+  it('goes quiet once told, and stays quiet on the next sign-in', () => {
+    setSessionResults([aSession(1)])
     expect(localProgressNoticeDue()).toBe(true)
     markNoticeSeen('account-b')
     expect(localProgressNoticeDue()).toBe(false)
   })
 
   it('says nothing to someone who registered on this device', () => {
-    recordExerciseResult({
-      type: 'long-note',
-      score: 80,
-      metrics: {},
-      completedAt: 1,
-    })
+    setSessionResults([aSession(1)])
     ids.account = ids.device // register upgrades the row in place
     expect(localProgressNoticeDue()).toBe(false)
   })
@@ -280,20 +292,13 @@ describe('localProgressNoticeDue — the wiring', () => {
 // ── The cutoff ───────────────────────────────────────────────────
 //
 // The local stores are one device-wide list each and keep growing while the
-// singer practices, signed in or not. So the notice counted runs finished
+// singer practices, signed in or not. So the notice counted practice done
 // AFTER the sign-in, became due mid-session, and — at 390x844 — opened over
 // the auto-continue row, covering the "Stay here" button its own sentence
 // tells you to press. "Earlier practice" has to mean earlier.
 describe('the cutoff — what "earlier" means', () => {
   const HOUR = 60 * 60 * 1000
   const SIGN_IN = new Date('2026-08-16T12:00:00.000Z').getTime()
-
-  const aRun = (completedAt: number) => ({
-    type: 'long-note' as const,
-    score: 80,
-    metrics: {},
-    completedAt,
-  })
 
   beforeEach(() => {
     localStorage.clear()
@@ -311,20 +316,20 @@ describe('the cutoff — what "earlier" means', () => {
   })
 
   it('counts the practice that was here before the account arrived', () => {
-    recordExerciseResult(aRun(SIGN_IN - HOUR))
-    expect(localProgressAtSignIn('account-b').exercises).toBe(1)
+    setSessionResults([aSession(SIGN_IN - HOUR)])
+    expect(localProgressAtSignIn('account-b').sessions).toBe(1)
     expect(localProgressNoticeDue()).toBe(true)
   })
 
-  // The regression itself: finish a drill while signed in and nothing is
+  // The regression itself: finish practice while signed in and nothing is
   // owed an explanation, so no modal opens over the result screen.
-  it('does not count a run finished after signing in', () => {
+  it('does not count a session finished after signing in', () => {
     expect(localProgressNoticeDue()).toBe(false)
 
     vi.setSystemTime(SIGN_IN + HOUR)
-    recordExerciseResult(aRun(SIGN_IN + HOUR))
+    setSessionResults([aSession(SIGN_IN + HOUR)])
 
-    expect(localProgressAtSignIn('account-b').exercises).toBe(0)
+    expect(localProgressAtSignIn('account-b').sessions).toBe(0)
     expect(localProgressNoticeDue()).toBe(false)
   })
 
@@ -340,11 +345,11 @@ describe('the cutoff — what "earlier" means', () => {
     expect(localProgressNoticeDue()).toBe(false)
 
     vi.setSystemTime(SIGN_IN + HOUR)
-    recordExerciseResult(aRun(SIGN_IN + HOUR))
+    setSessionResults([aSession(SIGN_IN + HOUR)])
 
     vi.setSystemTime(SIGN_IN + 2 * HOUR)
     ids.account = 'account-c'
-    expect(localProgressAtSignIn('account-c').exercises).toBe(1)
+    expect(localProgressAtSignIn('account-c').sessions).toBe(1)
     expect(localProgressNoticeDue()).toBe(true)
   })
 
@@ -362,23 +367,13 @@ describe('the cutoff — what "earlier" means', () => {
     expect(localProgressAtSignIn('account-b').ascentDays).toBe(1)
   })
 
-  // Sessions are the other list the notice counts, and they are stamped the
-  // same way — a session sung after signing in is not practice left behind.
-  it('divides practice sessions at the same line', () => {
-    const session = (completedAt: number) => ({
-      name: 'Warm-up',
-      sessionName: 'Warm-up',
-      score: 80,
-      practiceItemResult: [],
-      itemsCompleted: 1,
-      completedAt,
-    })
-
-    setSessionResults([session(SIGN_IN - HOUR)])
-    expect(localProgressAtSignIn('account-b').sessions).toBe(1)
-
-    setSessionResults([session(SIGN_IN + HOUR)])
-    expect(localProgressAtSignIn('account-b').sessions).toBe(0)
+  // Ascent days are the other count, and they are cut at the same line: a
+  // day sung after signing in is not practice left behind.
+  it('divides Ascent days at the same line', () => {
+    startAscent()
+    recordPathPracticeDay('2026-08-17')
+    expect(summarizeLocalProgress().ascentDays).toBe(1)
+    expect(localProgressAtSignIn('account-b').ascentDays).toBe(0)
   })
 
   it('survives junk in the first-seen store', () => {

@@ -55,7 +55,7 @@ import type { Rating } from '@/lib/ear/elo'
 import type { EarSubset } from '@/lib/ear/subsets'
 import { trackFirstValue } from '@/lib/first-value'
 import type { RatedRunMark } from '@/stores/ear-lab-store'
-import { creditEarSession, earItemStates, earPlayerRating, markRatedRun, markSprintSegmentDone, recordIdentificationAnswer, rollBackRatedRun, takeSprintRunLength, } from '@/stores/ear-lab-store'
+import { creditEarSession, earItemStates, earPlayerRating, markRatedRun, markSprintSegmentDone, recordIdentificationAnswer, rollBackRatedRun, settleRatedRun, takeSprintRunLength, } from '@/stores/ear-lab-store'
 import { balancedOrder, PAIR_PRACTICE_ROUNDS, pairOrder } from './pair-practice'
 import { createRevealPacer } from './reveal-pacing'
 
@@ -442,6 +442,7 @@ export function useIdentificationController(
       if (subset === null) markSprintSegmentDone(drill.id)
       trackFirstValue('ear')
     }
+    settleRun()
     setPhase('done')
   }
 
@@ -462,10 +463,16 @@ export function useIdentificationController(
         ratingDelta: 0,
         outcomes: [],
       })
+      settleRun()
       setPhase('done')
       return
     }
     finish(false)
+  }
+
+  /** The rated run's answers stand: its ratings may go to the account. */
+  function settleRun(): void {
+    if (mark !== null) settleRatedRun(mark)
   }
 
   function dispose(): void {
@@ -473,6 +480,9 @@ export function useIdentificationController(
     pacer.cancel()
     options?.cancelAudio?.()
     endReplay()
+    // Leaving mid-run keeps what was answered; abandon() puts it back
+    // right after, before the ratings' push is due.
+    settleRun()
   }
 
   /** A replay silenced from outside never ends on its own: its flag

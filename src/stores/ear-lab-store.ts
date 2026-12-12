@@ -2,7 +2,10 @@
 // Ear Lab store — readings, ratings and calibration history.
 //
 // Local-first, like exercise history: persisted signals in
-// localStorage (which the settings cloud-sync already observes).
+// localStorage. In a build with the Ear Lab with Merc the readings, the
+// Index runs and the ratings follow the signed-in account through the
+// settings sync (practice-lists.ts); item difficulties, confusions and
+// the rest stay on this device.
 // The store enforces the plan's central rule — only a calibration
 // run writes a mark the Mercury Column treats as proven; practice
 // produces estimates, stored and displayed as estimates.
@@ -10,6 +13,7 @@
 
 import { createSignal } from 'solid-js'
 import { addScoredMs } from '@/db/services/practice-minutes'
+import { holdProgressPush } from '@/db/services/settings-service'
 import { localDayKey } from '@/features/practice-intelligence/practice-activity'
 import { trackEvent } from '@/lib/analytics'
 import type { FacultyId } from '@/lib/ear/drills'
@@ -21,6 +25,7 @@ import { mercuryIndex, scoreReading } from '@/lib/ear/mercury-index'
 import type { SprintCandidate, SprintSegment } from '@/lib/ear/sprint'
 import { planDailySprint, SPRINT_DRILL_IDS } from '@/lib/ear/sprint'
 import { REVEAL_HOLD } from '@/lib/ear/timing'
+import { EAR_CALIBRATIONS_KEPT, EAR_CALIBRATIONS_KEY, EAR_RATINGS_KEY, EAR_READINGS_KEPT, EAR_READINGS_KEY, } from '@/lib/practice-lists'
 import { createPersistedSignal } from '@/lib/storage'
 import { recordActivity } from './usage-store'
 
@@ -54,23 +59,23 @@ export interface CalibrationRunEntry {
   readings: Array<{ drillId: string; value: number; spread: number }>
 }
 
-const MAX_READINGS = 300
-const MAX_CALIBRATIONS = 120
+const MAX_READINGS = EAR_READINGS_KEPT
+const MAX_CALIBRATIONS = EAR_CALIBRATIONS_KEPT
 
 const [ratings, setRatings] = createPersistedSignal<Record<string, Rating>>(
-  `${KEY_PREFIX}ratings`,
+  EAR_RATINGS_KEY,
   {},
 )
 const [itemStates, setItemStates] = createPersistedSignal<
   Record<string, Rating>
 >(`${KEY_PREFIX}items`, {})
 const [readings, setReadings] = createPersistedSignal<ThresholdReadingEntry[]>(
-  `${KEY_PREFIX}readings`,
+  EAR_READINGS_KEY,
   [],
 )
 const [calibrations, setCalibrations] = createPersistedSignal<
   CalibrationRunEntry[]
->(`${KEY_PREFIX}calibrations`, [])
+>(EAR_CALIBRATIONS_KEY, [])
 const [confusions, setConfusions] = createPersistedSignal<
   Record<string, number>
 >(`${KEY_PREFIX}confusions`, {})
@@ -262,6 +267,10 @@ export function recordIdentificationAnswer(args: {
  * every item's difficulty and the confusions. Rated runs write each answer
  * as it lands, so a run the native room's Close ends ("Nothing from it is
  * kept") puts this back rather than keeping half a run.
+ *
+ * Until the run settles (settleRatedRun, or the rollback) the ratings wait
+ * on this device: an answer already on the account would win the next
+ * merge back from the rating put back, the one with fewer answers.
  */
 export interface RatedRunMark {
   readonly drillId: string
@@ -270,13 +279,27 @@ export interface RatedRunMark {
   readonly confusions: Readonly<Record<string, number>>
 }
 
+/** Each open run's hold on the ratings' push. */
+const ratedRunHolds = new Map<RatedRunMark, () => void>()
+
 export function markRatedRun(drillId: string): RatedRunMark {
-  return {
+  // One rated run at a time: one that never settled lets go here.
+  for (const open of [...ratedRunHolds.keys()]) settleRatedRun(open)
+  const mark: RatedRunMark = {
     drillId,
     rating: ratings()[drillId],
     items: itemStates(),
     confusions: confusions(),
   }
+  ratedRunHolds.set(mark, holdProgressPush(EAR_RATINGS_KEY))
+  return mark
+}
+
+/** The run ended, kept: what it wrote stands, and its ratings may go up.
+ *  Calling it again, or after the rollback, does nothing. */
+export function settleRatedRun(mark: RatedRunMark): void {
+  ratedRunHolds.get(mark)?.()
+  ratedRunHolds.delete(mark)
 }
 
 /** Every key whose value moved since `before`, put back as it was. */
@@ -309,6 +332,8 @@ export function rollBackRatedRun(mark: RatedRunMark): void {
   setConfusions((now) =>
     restoreMoved(now, mark.confusions, (key) => key.startsWith(prefix)),
   )
+  // Settled with the rating put back, so only that reaches the account.
+  settleRatedRun(mark)
 }
 
 /** Confusion counts for a drill, keyed `expected>answered`. */
@@ -660,6 +685,8 @@ export function sprintStreak(today: string = earToday()): number {
 
 /** Wipe all Ear Lab progress (tests; a future settings action). */
 export function resetEarLabStore(): void {
+  // A fresh store has no rated run open, so none holds the ratings back.
+  for (const open of [...ratedRunHolds.keys()]) settleRatedRun(open)
   setRatings({})
   setItemStates({})
   setReadings([])

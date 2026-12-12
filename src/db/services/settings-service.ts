@@ -25,10 +25,11 @@ import { hasValidToken } from '@/db/services/auth-service'
 import { authVersion, getAuthToken, getUserId, } from '@/db/services/user-service'
 import { API_BASE_URL } from '@/lib/defaults'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { PRACTICE_LIST_CEILING } from '@/lib/practice-lists'
 import { applyPersistedValue, onBeforePersistedWrite, onPersistedWrite, } from '@/lib/storage'
 import { AUTH_TOKEN_KEY } from '@/lib/storage-port'
 import { clearPendingIfUnchanged, markPending, readPending, } from './settings-pending'
-import { acknowledgeProgressReset, activateProgress, activateProgressKey, beforeProgressWrite, MERGE_DEFAULTS, MERGE_ON_PULL, progressReset, progressResetRevision, progressValue, saveLocalProgress, saveProgress, } from './settings-progress'
+import { acknowledgeProgressReset, activateProgress, activateProgressKey, beforeProgressWrite, MERGE_DEFAULTS, MERGE_ON_PULL, PRACTICE_LIST_KEYS, progressReset, progressResetRevision, progressValue, saveLocalProgress, saveProgress, } from './settings-progress'
 
 /** Preference keys all share this prefix (see src/stores/*.ts). */
 const SYNCED_PREFIX = 'pitchperfect_'
@@ -80,9 +81,15 @@ if (!IS_NATIVE_BUILD || import.meta.env.VITE_PORTABLE_CONSOLE === 'true') {
 /** Safety valve: skip anything suspiciously large for a preference. */
 const MAX_VALUE_BYTES = 8 * 1024
 
+/** The most `key`'s push carries. A practice list travels whole, so it
+ *  gets the lists' ceiling (practice-lists.ts), not a preference's. */
+function pushCeiling(key: string): number {
+  return PRACTICE_LIST_KEYS.has(key) ? PRACTICE_LIST_CEILING : MAX_VALUE_BYTES
+}
+
 /** A value the push skips, so the account has never seen it. */
-function overPushCeiling(value: string | null): boolean {
-  return value !== null && value.length > MAX_VALUE_BYTES
+function overPushCeiling(key: string, value: string | null): boolean {
+  return value !== null && value.length > pushCeiling(key)
 }
 
 const PUSH_DEBOUNCE_MS = 1500
@@ -119,6 +126,48 @@ const pushTimers = new Map<string, ReturnType<typeof setTimeout>>()
 const pushQueues = new Map<string, Promise<void>>()
 let pullRevision = 0
 
+/** Keys whose pushes wait (holdProgressPush), with how many hold each. */
+const pushHolds = new Map<string, number>()
+
+/**
+ * Holds `key`'s pushes until the returned release runs. Writes still land
+ * on this device and wait in the pending ledger; the release sends the
+ * newest. A rated Ear Lab run holds the ratings: its answers land as they
+ * come, and a run the singer closes puts them back, which a copy already
+ * on the account would undo (the rating with more answers wins a merge).
+ * A second call of the same release does nothing.
+ */
+export function holdProgressPush(key: string): () => void {
+  pushHolds.set(key, (pushHolds.get(key) ?? 0) + 1)
+  let released = false
+  return () => {
+    if (released) return
+    released = true
+    const left = (pushHolds.get(key) ?? 1) - 1
+    if (left > 0) {
+      pushHolds.set(key, left)
+      return
+    }
+    pushHolds.delete(key)
+    if (!cloudActive()) return
+    const identity = syncIdentity()
+    if (readPending(identity.userId)[key] !== undefined)
+      schedulePush(key, identity)
+  }
+}
+
+/** Push `key` once writes to it have paused for PUSH_DEBOUNCE_MS. */
+function schedulePush(key: string, identity: SyncIdentity): void {
+  clearTimeout(pushTimers.get(key))
+  pushTimers.set(
+    key,
+    setTimeout(() => {
+      pushTimers.delete(key)
+      pushPending(key, identity)
+    }, PUSH_DEBOUNCE_MS),
+  )
+}
+
 type SyncPrecedence = (local: string, remote: string) => 'local' | 'remote'
 
 const precedence = new Map<string, SyncPrecedence>()
@@ -146,7 +195,7 @@ async function uploadPending(
   key: string,
   identity: SyncIdentity,
 ): Promise<void> {
-  if (!isCurrent(identity)) return
+  if (!isCurrent(identity) || pushHolds.has(key)) return
   try {
     const db = await getDb()
     if (!isCurrent(identity)) return
@@ -171,7 +220,13 @@ async function uploadPending(
       // Flushing the old snapshot after a separate merge upload loses days.
       markPending(key, value, identity.userId)
     }
-    if (!isCurrent(identity) || value.length > MAX_VALUE_BYTES) return
+    // A hold that began while this push read the account keeps its value.
+    if (
+      !isCurrent(identity) ||
+      pushHolds.has(key) ||
+      overPushCeiling(key, value)
+    )
+      return
     if (existing === undefined) {
       await repo.create({ userId: '', key, value })
     } else if (accountStands(key, value, existing.value)) {
@@ -243,14 +298,14 @@ async function pullOnce(): Promise<boolean> {
         // after token expiry). Upload this owned copy before merging again.
         if (progressReset(row.key) !== undefined) {
           const local = progressValue(row.key)
-          if (local !== undefined && local.length <= MAX_VALUE_BYTES)
+          if (local !== undefined && !overPushCeiling(row.key, local))
             markPending(row.key, local, identity.userId)
           continue
         }
         const next = merge(progressValue(row.key) ?? null, row.value)
         saveProgress(row.key, next)
         if (next !== row.value) {
-          if (next.length <= MAX_VALUE_BYTES)
+          if (!overPushCeiling(row.key, next))
             markPending(row.key, next, identity.userId)
         } else if (pending[row.key] !== undefined) {
           clearPendingIfUnchanged(row.key, pending[row.key], identity.userId)
@@ -268,7 +323,7 @@ async function pullOnce(): Promise<boolean> {
         // older than it, or another device's. Applying it would replace what
         // only this device holds (150 annotations with the 20 that last
         // fitted), so the local value stays.
-        if (local !== row.value && !overPushCeiling(local)) {
+        if (local !== row.value && !overPushCeiling(row.key, local)) {
           applyPersistedValue(row.key, row.value)
         }
       }
@@ -276,7 +331,7 @@ async function pullOnce(): Promise<boolean> {
     for (const key of Object.keys(MERGE_ON_PULL)) {
       if (seen.has(key)) continue
       const local = progressValue(key)
-      if (local !== undefined && local.length <= MAX_VALUE_BYTES) {
+      if (local !== undefined && !overPushCeiling(key, local)) {
         markPending(key, local, identity.userId)
       }
     }
@@ -355,17 +410,10 @@ export function initSettingsSync(): void {
         MERGE_ON_PULL[key] === undefined
           ? serialized
           : saveLocalProgress(key, serialized)
-      if (!cloudActive() || value.length > MAX_VALUE_BYTES) return
+      if (!cloudActive() || overPushCeiling(key, value)) return
       const identity = syncIdentity()
       markPending(key, value, identity.userId)
-      clearTimeout(pushTimers.get(key))
-      pushTimers.set(
-        key,
-        setTimeout(() => {
-          pushTimers.delete(key)
-          pushPending(key, identity)
-        }, PUSH_DEBOUNCE_MS),
-      )
+      schedulePush(key, identity)
     } catch (err) {
       console.warn('[settings-sync] could not retain a local write:', err)
     }

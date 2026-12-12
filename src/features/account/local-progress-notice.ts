@@ -6,9 +6,8 @@
 // account id and the device id are the same afterwards and everything
 // local is already the account's. Signing in to an account that was
 // made elsewhere is the other case: the id flips to a foreign one and
-// the practice sitting in localStorage — exercise history, session
-// history, Ascent days — belongs to an identity nobody is signed in as
-// any more.
+// the practice sitting in localStorage (the session history, the Ascent
+// days) belongs to an identity nobody is signed in as any more.
 //
 // It is still on the device and it comes back the moment they sign out.
 // But nothing said so, so the honest reading was "signing in deleted my
@@ -19,11 +18,14 @@
 // this says what happened, and offers a person to ask. A notice that
 // tells the truth beats a merge that guesses.
 //
-// One exception, and it is not visible here: the Ascent DOES cross over,
+// Two exceptions, neither visible here. The Ascent DOES cross over,
 // because settings sync unions it whenever the device's copy was made
-// signed out (settings-service.ts, MERGE_OWNER_KEY). The counts below
-// still name it — the days are on the device either way — but the copy
-// deliberately does not say the Ascent stayed behind.
+// signed out (settings-progress.ts). The counts below still name it (the
+// days are on the device either way), but the copy deliberately does not
+// say the Ascent stayed behind. The exercise runs cross over too, and are
+// not counted at all: the run list follows the account (practice-lists.ts),
+// so once signed in the list on screen is the account's, runs from the
+// singer's other devices included, and none of it stayed behind.
 //
 // The predicate is pure so the "only once per account" rule is testable
 // without a Storage or a signed-in session.
@@ -33,25 +35,22 @@ import { ENDOWED_DAY, pathProgress } from '@/features/path/path-progress'
 import { contactFormUrl } from '@/lib/contact-links'
 import { localDayString } from '@/lib/local-day'
 import { storageGet, storageSet } from '@/lib/storage'
-import { exerciseHistory } from '@/stores/exercise-history-store'
 import { getSessionHistory } from '@/stores/practice-session-store'
 
 const STORAGE_KEY = 'mercurypitch.localProgressNotice.v1'
 
 export interface LocalProgress {
-  exercises: number
   sessions: number
   ascentDays: number
 }
 
 export const EMPTY_PROGRESS: LocalProgress = {
-  exercises: 0,
   sessions: 0,
   ascentDays: 0,
 }
 
 export function localProgressTotal(p: LocalProgress): number {
-  return p.exercises + p.sessions + p.ascentDays
+  return p.sessions + p.ascentDays
 }
 
 // ── The predicate ────────────────────────────────────────────────
@@ -90,9 +89,6 @@ export function isNoticeDue(input: NoticeInputs): boolean {
  */
 export function describeLocalProgress(p: LocalProgress): string {
   const parts: string[] = []
-  if (p.exercises > 0) {
-    parts.push(`${p.exercises} exercise${p.exercises === 1 ? '' : 's'}`)
-  }
   if (p.sessions > 0) {
     parts.push(`${p.sessions} practice session${p.sessions === 1 ? '' : 's'}`)
   }
@@ -144,8 +140,8 @@ type SeenMap = Record<string, number>
  * was here before you signed in" and "practice you have done since".
  *
  * The local stores are one device-wide list each, with no idea who was signed
- * in when a row was written. So a run finished AFTER signing in landed in the
- * same list the notice counts, the notice became due mid-practice, and a modal
+ * in when a row was written. So practice finished AFTER signing in landed in
+ * the lists the notice counts, the notice became due mid-practice, and a modal
  * about lost history opened over the drill result the singer was reading —
  * including, at 390x844, over the "Stay here" button the countdown tells them
  * to press. The cutoff is what makes "earlier" mean earlier.
@@ -235,7 +231,6 @@ export function summarizeLocalProgress(
           0,
         )
   return {
-    exercises: exerciseHistory().filter((e) => e.completedAt < before).length,
     sessions: getSessionHistory().filter((s) => s.completedAt < before).length,
     ascentDays,
   }

@@ -1632,6 +1632,9 @@ describe('DELETE /api/auth/me shared perk ownership', () => {
       )
 
     expect(userScoped).toContain('songManifests')
+    // The practice lists (exercise runs, Ear Lab readings, Index runs and
+    // ratings) live in userSettings rows; erasing the account erases them.
+    expect(userScoped).toContain('userSettings')
     expect(userScoped.filter((table) => !erased(table))).toEqual([])
 
     // The registry above only sees SYNCED entities. Tables that are

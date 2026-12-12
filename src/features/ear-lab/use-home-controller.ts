@@ -49,7 +49,7 @@ import { COMPARE_TIMING, HOME_TIMING } from '@/lib/ear/timing'
 import { trackFirstValue } from '@/lib/first-value'
 import { midiToFreq } from '@/lib/scale-data'
 import type { RatedRunMark } from '@/stores/ear-lab-store'
-import { creditEarSession, earItemStates, earPlayerRating, markRatedRun, markSprintSegmentDone, recordIdentificationAnswer, rollBackRatedRun, takeSprintRunLength, } from '@/stores/ear-lab-store'
+import { creditEarSession, earItemStates, earPlayerRating, markRatedRun, markSprintSegmentDone, recordIdentificationAnswer, rollBackRatedRun, settleRatedRun, takeSprintRunLength, } from '@/stores/ear-lab-store'
 import { balancedOrder, PAIR_PRACTICE_ROUNDS, pairOrder } from './pair-practice'
 import { createRevealPacer } from './reveal-pacing'
 
@@ -613,6 +613,7 @@ export function useHomeController(
       // A run of skipped rounds (no clear sung answer) got no result.
       if (outcomes.some((o) => o.answered > 0)) trackFirstValue('ear')
     }
+    settleRun()
     setPhase('done')
   }
 
@@ -641,10 +642,16 @@ export function useHomeController(
         medianAbsCents: null,
         outcomes: [],
       })
+      settleRun()
       setPhase('done')
       return
     }
     finish(false)
+  }
+
+  /** The rated run's answers stand: its ratings may go to the account. */
+  function settleRun(): void {
+    if (mark !== null) settleRatedRun(mark)
   }
 
   function reset(): void {
@@ -663,6 +670,9 @@ export function useHomeController(
     pacer.cancel()
     options?.cancelAudio?.()
     endReplay()
+    // Leaving mid-run keeps what was answered; abandon() puts it back
+    // right after, before the ratings' push is due.
+    settleRun()
   }
 
   /** The sound was taken away. The cadence or probe still sounding, or a

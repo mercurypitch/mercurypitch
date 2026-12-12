@@ -16,12 +16,26 @@ vi.mock('@/db/services/user-service', () => ({
 
 const { LocalProgressNotice } =
   await import('@/components/account/LocalProgressNotice')
-const { clearExerciseHistory, exerciseHistory, recordExerciseResult } =
+const { clearExerciseHistory, recordExerciseResult } =
   await import('@/stores/exercise-history-store')
+const { getSessionHistory, setSessionResults } =
+  await import('@/stores/practice-session-store')
+
+/** A practice session as the session store keeps one. */
+const aSession = (completedAt: number) => ({
+  name: 'Warm-up',
+  sessionName: 'Warm-up',
+  score: 80,
+  practiceItemResult: [],
+  itemsCompleted: 1,
+  completedAt,
+})
 
 describe('LocalProgressNotice', () => {
   beforeEach(() => {
     localStorage.clear()
+    clearExerciseHistory()
+    setSessionResults([])
     ids.device = 'device-a'
     ids.account = 'account-b'
   })
@@ -29,54 +43,46 @@ describe('LocalProgressNotice', () => {
   afterEach(cleanup)
 
   it('stays out of the way when the account is this device', () => {
-    recordExerciseResult({
-      type: 'long-note',
-      score: 80,
-      metrics: {},
-      completedAt: 1,
-    })
+    setSessionResults([aSession(1)])
     ids.account = ids.device
     const { queryByTestId } = render(() => <LocalProgressNotice />)
     expect(queryByTestId('local-progress-notice')).toBeNull()
   })
 
   it('names what is actually on the device, and promises it back', () => {
-    recordExerciseResult({
-      type: 'long-note',
-      score: 80,
-      metrics: {},
-      completedAt: 1,
-    })
+    setSessionResults([aSession(1)])
     const { getByTestId } = render(() => <LocalProgressNotice />)
     const dialog = getByTestId('local-progress-notice')
 
     // The count comes from the store, not from the test — the failure
     // this guards against is text wired to the wrong place, or to nothing.
-    const n = exerciseHistory().length
+    const n = getSessionHistory().length
     expect(n).toBeGreaterThan(0)
-    expect(dialog.textContent).toContain(`${n} exercise`)
+    expect(dialog.textContent).toContain(`${n} practice session`)
     // The reassurance is the point of the whole notice.
     expect(dialog.textContent).toContain('Nothing was deleted')
   })
 
-  it('speaks in the singular about a single exercise', () => {
+  it('speaks in the singular about a single session', () => {
     // CLAUDE-JOURNEY-016: the sentence was a fixed template ending in
-    // "are", so one exercise read "The 1 exercise you did here are".
-    clearExerciseHistory()
-    recordExerciseResult({
-      type: 'long-note',
-      score: 80,
-      metrics: {},
-      completedAt: 1,
-    })
-    expect(exerciseHistory().length).toBe(1)
+    // "are", so one thing read "The 1 exercise you did here are".
+    setSessionResults([aSession(1)])
     const { getByTestId } = render(() => <LocalProgressNotice />)
     const text = getByTestId('local-progress-notice').textContent ?? ''
-    expect(text).toContain('1 exercise you did here is still')
+    expect(text).toContain('1 practice session you did here is still')
     expect(text).not.toContain('you did here are')
   })
 
   it('keeps the plural for more than one thing', () => {
+    setSessionResults([aSession(1), aSession(2)])
+    const { getByTestId } = render(() => <LocalProgressNotice />)
+    const text = getByTestId('local-progress-notice').textContent ?? ''
+    expect(text).toContain('2 practice sessions you did here are still')
+  })
+
+  // The runs went with the account: a phone holding only runs has nothing
+  // that stayed behind, so no notice opens over the singer's first screen.
+  it('stays out of the way when the only practice here is exercise runs', () => {
     clearExerciseHistory()
     recordExerciseResult({
       type: 'long-note',
@@ -84,25 +90,12 @@ describe('LocalProgressNotice', () => {
       metrics: {},
       completedAt: 1,
     })
-    recordExerciseResult({
-      type: 'pitch-hold',
-      score: 70,
-      metrics: {},
-      completedAt: 2,
-    })
-    expect(exerciseHistory().length).toBe(2)
-    const { getByTestId } = render(() => <LocalProgressNotice />)
-    const text = getByTestId('local-progress-notice').textContent ?? ''
-    expect(text).toContain('2 exercises you did here are still')
+    const { queryByTestId } = render(() => <LocalProgressNotice />)
+    expect(queryByTestId('local-progress-notice')).toBeNull()
   })
 
   it('offers a drafted contact-form request carrying both ids', () => {
-    recordExerciseResult({
-      type: 'long-note',
-      score: 80,
-      metrics: {},
-      completedAt: 1,
-    })
+    setSessionResults([aSession(1)])
     const { getByTestId } = render(() => <LocalProgressNotice />)
     const link = getByTestId('local-progress-contact')
     const href = link.getAttribute('href') ?? ''
@@ -119,12 +112,7 @@ describe('LocalProgressNotice', () => {
   })
 
   it('closes on Got it and does not come back', () => {
-    recordExerciseResult({
-      type: 'long-note',
-      score: 80,
-      metrics: {},
-      completedAt: 1,
-    })
+    setSessionResults([aSession(1)])
     const first = render(() => <LocalProgressNotice />)
     first.getByTestId('local-progress-ok').click()
     expect(first.queryByTestId('local-progress-notice')).toBeNull()

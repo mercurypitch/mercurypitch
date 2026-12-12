@@ -73,7 +73,8 @@ export const LocalProgressNotice: Component = () => {
             own history. The{' '}
             <strong>{describeLocalProgress(progress())}</strong> you did here{' '}
             {/* The phrase is singular exactly when one thing was counted
-                ("1 exercise ... is"; any compound or plural count "are"). */}
+                ("1 practice session ... is"; any compound or plural count
+                "are"). */}
             {localProgressTotal(progress()) === 1 ? 'is' : 'are'} still on this
             device, and still on screen.
           </p>

@@ -12,7 +12,8 @@ import { EAR_ROOM_BESTS } from '@/lib/ear-room-bests'
 import { LIP_BESTS_KEY, mergeLipBestsOnPull } from '@/lib/glide/lip-bests'
 import { mergeNgBestsOnPull, NG_BESTS_KEY } from '@/lib/glide/ng-bests'
 import { LONG_NOTE_BESTS_KEY, mergeBestsOnPull } from '@/lib/hold/hold-bests'
-import { PREMIUM_EXERCISES } from '@/lib/native-build'
+import { EAR_LAB_WITH_MERC, PREMIUM_EXERCISES } from '@/lib/native-build'
+import { EAR_CALIBRATIONS_KEY, EAR_RATINGS_KEY, EAR_READINGS_KEY, EXERCISE_HISTORY_KEY, mergeEarCalibrationsOnPull, mergeEarRatingsOnPull, mergeEarReadingsOnPull, mergeExerciseHistoryOnPull, } from '@/lib/practice-lists'
 import { ECHO_BESTS_KEY, mergeEchoBestsOnPull } from '@/lib/sequence/echo-bests'
 import { applyPersistedValue } from '@/lib/storage'
 import { mergeWarmUpDaysOnPull, WARM_UP_DAYS_KEY } from '@/lib/warm-up-days'
@@ -78,6 +79,33 @@ if (PREMIUM_EXERCISES) {
   for (const { key } of EAR_ROOM_BESTS) MERGE_DEFAULTS[key] = '{}'
 }
 
+/**
+ * The practice lists (practice-lists.ts), registered below: progress that
+ * travels as a whole list, so its push ceiling is PRACTICE_LIST_CEILING,
+ * and lists no build ever owner-stamped (see readStoredCopies).
+ */
+export const PRACTICE_LIST_KEYS = new Set<string>()
+
+function registerPracticeList(
+  key: string,
+  merge: (local: string | null, cloud: string) => string,
+  empty: string,
+): void {
+  MERGE_ON_PULL[key] = merge
+  MERGE_DEFAULTS[key] = empty
+  PRACTICE_LIST_KEYS.add(key)
+}
+
+// The run log follows the account in every build. The Ear Lab's readings,
+// Index runs and ratings follow it in a build with the Ear Lab with Merc;
+// a build without it folds those keys and their merges away.
+registerPracticeList(EXERCISE_HISTORY_KEY, mergeExerciseHistoryOnPull, '[]')
+if (EAR_LAB_WITH_MERC) {
+  registerPracticeList(EAR_READINGS_KEY, mergeEarReadingsOnPull, '[]')
+  registerPracticeList(EAR_CALIBRATIONS_KEY, mergeEarCalibrationsOnPull, '[]')
+  registerPracticeList(EAR_RATINGS_KEY, mergeEarRatingsOnPull, '{}')
+}
+
 interface ResetIntent {
   id: string
   pending: boolean
@@ -118,6 +146,19 @@ function ownerSlot(owner: string | null): string {
   return owner === null ? 'guest' : `account:${owner}`
 }
 
+/**
+ * Who an older build said owned `key` on this device: its own stamp, else
+ * the device-wide one. That one named who owned the Ascent and the bests
+ * when an older build last merged them. The practice lists were never
+ * synced then: a list saved before sync is this device's, and stays with
+ * whoever uses it now, whatever account that stamp names.
+ */
+function stampedOwner(key: string): string | null {
+  const own = localStorage.getItem(`${MERGE_OWNER_KEY}:${key}`)
+  if (own !== null || PRACTICE_LIST_KEYS.has(key)) return own
+  return localStorage.getItem(MERGE_OWNER_KEY)
+}
+
 function readStoredCopies(key: string): ProgressCopies {
   const raw = localStorage.getItem(`${PROGRESS_COPIES_PREFIX}${key}`)
   if (raw !== null) {
@@ -150,9 +191,7 @@ function readStoredCopies(key: string): ProgressCopies {
       throw new Error('Invalid saved progress reset')
     return parsed
   }
-  let owner =
-    localStorage.getItem(`${MERGE_OWNER_KEY}:${key}`) ??
-    localStorage.getItem(MERGE_OWNER_KEY)
+  let owner = stampedOwner(key)
   // Old anonymous sessions stamped the device id. Do not mistake an account
   // upgraded in place (whose id is also the device id) for that guest.
   if (owner === getDeviceId() && storedTokenProvider() === 'anonymous')
