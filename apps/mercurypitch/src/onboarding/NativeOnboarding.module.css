@@ -836,6 +836,52 @@
   text-align: center;
 }
 
+/* The reveal's cards, smaller on a screen under 780 px tall, so Merc and
+   his line stay in view over Continue, with no scroll: the print from its
+   112 px floor to 72. At 360 x 740, with a phone's bars, the cards ran
+   past the screen and his second line went under the scroll's edge. */
+@media (max-height: 779.98px) {
+  .print {
+    width: 72px;
+    margin-bottom: 2px;
+  }
+
+  .card {
+    padding: 12px 14px 14px;
+  }
+
+  .cardTitle {
+    font-size: 24px;
+  }
+
+  .cardRange {
+    font-size: 15px;
+  }
+
+  .twinCard {
+    gap: 12px;
+    padding: 10px 14px 10px 10px;
+  }
+
+  .twinFace {
+    width: 80px;
+    height: 80px;
+  }
+
+  .twinName {
+    font-size: 20px;
+  }
+
+  .twinLine {
+    font-size: 14px;
+  }
+
+  .guideMerc {
+    width: 60px;
+    height: 60px;
+  }
+}
+
 /* A short phone (360 x 640, 375 x 667): tighter rows, a smaller Merc and
    lane, and a mic well that keeps only the room its ring needs. */
 @media (max-height: 700px) {
@@ -876,48 +922,6 @@
 
   .footFirst {
     --foot-min: 237px;
-  }
-
-  /* The reveal's cards, smaller, so Merc and his line stay in view over
-     Continue: the print from its 112 px floor to 72. */
-  .print {
-    width: 72px;
-    margin-bottom: 2px;
-  }
-
-  .card {
-    padding: 12px 14px 14px;
-  }
-
-  .cardTitle {
-    font-size: 24px;
-  }
-
-  .cardRange {
-    font-size: 15px;
-  }
-
-  .twinCard {
-    gap: 12px;
-    padding: 10px 14px 10px 10px;
-  }
-
-  .twinFace {
-    width: 80px;
-    height: 80px;
-  }
-
-  .twinName {
-    font-size: 20px;
-  }
-
-  .twinLine {
-    font-size: 14px;
-  }
-
-  .guideMerc {
-    width: 60px;
-    height: 60px;
   }
 }
 
