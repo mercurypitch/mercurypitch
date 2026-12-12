@@ -51,7 +51,9 @@
 // with no offer: the path's one button needs the mic.
 //
 // Not now, at any beat (and Back, which is the same Not now), ends the
-// onboarding for good, its mic shut in the tap (owner, 20 Oct 2026). The
+// onboarding for good, its mic shut in the tap (owner, 20 Oct 2026), once
+// asked until the range is measured (skip-ask.tsx, away before the mic's
+// system alert). The focus stays in the layer (layer-focus.ts). The
 // Cloud offer comes when it is due, by every rule of beat 9's and never
 // after a refused mic (S7b E5), counted apart from the end's; the layer
 // waits on the asks before it, its Not now busy and the beat out of reach,
@@ -101,6 +103,7 @@ import type { SwapDone } from './beat-swap'
 import { createBeatSwap, GHOST_ATTR, MERC_CLASS } from './beat-swap'
 import { FirstNoteView, noteSays } from './FirstNoteView'
 import { KeepView } from './KeepView'
+import { holdLayerFocus } from './layer-focus'
 import { lineSaysText, LineView } from './LineView'
 import styles from './NativeOnboarding.module.css'
 import { ONBOARDING_COPY } from './onboarding-copy'
@@ -113,6 +116,7 @@ import { layerSays, layerTitle } from './onboarding-words'
 import { rangeSays, RangeView } from './RangeView'
 import { RevealView } from './RevealView'
 import { savedRange } from './saved-range'
+import { createSkipAsk, micAnsweredSince } from './skip-ask'
 import { lineTonic } from './sung-line'
 import { ONBOARDING_AUDIO_OWNER, useFirstNote } from './useFirstNote'
 import { useLine } from './useLine'
@@ -217,6 +221,7 @@ export function NativeOnboarding(): JSX.Element {
    * measures. Read once: the layer is mounted fresh for each opening.
    */
   const saved = savedRange()
+  const firstRun = entry === 'onboarding' && saved === null
   const line = useLine({
     capture,
     // The range the reveal showed, read as each take starts; from C4 when
@@ -468,12 +473,29 @@ export function NativeOnboarding(): JSX.Element {
       (state) => state.phase === 'blocked',
     )
 
+  const micAnswered = micAnsweredSince(micRefused)
+  const skipAsk = createSkipAsk({
+    due: () =>
+      firstRun &&
+      !lineDone &&
+      !exiting &&
+      !deciding() &&
+      !skipped() &&
+      !micRefused() &&
+      (beat() === 'first-note' ||
+        (beat() === 'range' && range.state().phase !== 'done')),
+    where: beat,
+    leave: () => notNow(),
+    count,
+  })
+
   /**
-   * Not now, on the layer or by Back: the onboarding over for good, its mic
-   * shut in the tap. Then the Cloud offer when it is due, once its asks
-   * have answered, else the alley at once. A second Not now while the asks
-   * are out leaves at once. The range on its own goes back to Keep. Once
-   * the line has been sung, it finishes the onboarding (finishOnNotNow).
+   * Not now, on the layer or by Back, once asked (skip-ask.tsx): the
+   * onboarding over for good, its mic shut in the tap. Then the Cloud offer
+   * when it is due, once its asks have answered, else the alley at once. A
+   * second Not now while the asks are out leaves at once. The range on its
+   * own goes back to Keep. Once the line has been sung, it finishes the
+   * onboarding (finishOnNotNow).
    */
   const notNow = (): void => {
     if (entry !== 'onboarding' || exiting) {
@@ -508,7 +530,7 @@ export function NativeOnboarding(): JSX.Element {
       else leaveOnboarding('not-now')
     })
   }
-  onCleanup(registerLayerNotNow(notNow))
+  onCleanup(registerLayerNotNow(skipAsk.notNow))
 
   /**
    * Not now, or Back, once the line's Continue has finished the onboarding
@@ -656,37 +678,18 @@ export function NativeOnboarding(): JSX.Element {
     if (cloudOfferGuest() === merc) setCloudOfferGuest(null)
   })
 
-  // Into the dialog, for a screen reader; nothing is drawn for it.
   onMount(() => {
-    root?.focus({ preventScroll: true })
     if (untrack(beat) === 'first-note') {
       count('native_onboarding_first_note_view')
     }
   })
-
-  // The button a beat was left by goes with its beat, and focus would fall to
-  // the page behind the dialog. Back into the dialog, whose name says the
-  // beat now showing. Not under Keep or the Cloud offer: a sheet takes focus
-  // itself.
-  createEffect(
-    on(
-      beat,
-      (now) => {
-        if (now === 'keep' || now === 'offer') return
-        queueMicrotask(() => {
-          const active = document.activeElement
-          if (
-            root === undefined ||
-            (active !== null && root.contains(active))
-          ) {
-            return
-          }
-          root.focus({ preventScroll: true })
-        })
-      },
-      { defer: true },
-    ),
-  )
+  holdLayerFocus({
+    root: () => root,
+    beat: beatOnScreen,
+    step: beat,
+    away: () => underSheet() || skipAsk.asking(),
+    leaving,
+  })
 
   return (
     <div
@@ -706,16 +709,16 @@ export function NativeOnboarding(): JSX.Element {
     >
       {/* Under Keep or the Cloud offer, the sheet's own Not now is the way
           out: this one stands aside, in place, so nothing moves when the
-          sheet has gone. */}
+          sheet has gone. So it does before the mic's system alert. */}
       <div
         class={styles.top}
-        classList={{ [styles.away]: underSheet() }}
-        inert={underSheet()}
+        classList={{ [styles.away]: underSheet() || !micAnswered() }}
+        inert={underSheet() || !micAnswered()}
       >
         <button
           type="button"
           class={styles.notNow}
-          onClick={notNow}
+          onClick={() => skipAsk.notNow()}
           aria-busy={deciding() ? 'true' : undefined}
           data-testid="onboarding-not-now"
         >
@@ -789,6 +792,7 @@ export function NativeOnboarding(): JSX.Element {
           </Match>
         </Switch>
       </div>
+      <skipAsk.Ask />
     </div>
   )
 }

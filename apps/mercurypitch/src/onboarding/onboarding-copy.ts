@@ -39,6 +39,17 @@ export const ONBOARDING_COPY = {
   title: 'Your first note',
   /** The one exit, top right, on every beat (S7b E1). */
   notNow: 'Not now',
+  /**
+   * Asked by Not now and Back before the first run is let go, until the
+   * range is measured: First Light's own question and answers on the web
+   * (skip-confirm.tsx), and a line of what staying gets on this phone.
+   */
+  skipAsk: {
+    title: 'Skip your voiceprint?',
+    body: 'About 20 seconds of singing gets you your range, your voiceprint and your voice twin.',
+    keep: 'Keep going',
+    skip: 'Yes, skip',
+  },
 
   // ── The first note (S7b beats 2 and 3) ──
   /** Merc's first line, as he lands. */

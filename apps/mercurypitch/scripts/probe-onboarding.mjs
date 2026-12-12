@@ -18,7 +18,9 @@
 // draws in, Merc hops beside its first stop, and the Sing room waits under
 // it until Back brings it up, live. Before all that, the alley's beat 1:
 // Merc on the cobbles, clear of every door, his hello, and the open doors
-// lit in turn; and each beat gives way to the next by a View Transition,
+// lit in turn; Not now away until the mic is answered, as the screen before
+// the system's alert has no way past it; and each beat gives way to the
+// next by a View Transition,
 // or by a cross-fade where a sheet comes up with it. The funnel's counts go
 // out as the beats pass (S7b §7), and no Google tag loads. Then, each on an
 // install of its own: Skip for now (Keep, its "Find your range first" run
@@ -26,9 +28,11 @@
 // held out of the offer: Continue lands straight on the path), Keep's
 // "Find your range first" from Settings (the range on its own, Keep again,
 // the first note then ending on the range kept, and Not now on the line:
-// the alley, with no offer to open), Not now on the first note (the alley
-// as well), Back
-// on an install held out of the offer (the alley at once), a refused
+// the alley, with no offer to open), Not now on the first note once a
+// note is named (its question, "Skip your voiceprint?", the focus on Keep
+// going, then Yes, skip: the alley as well), Back on an install held out of
+// the offer (the same question, Back over it keeping the beat, then Yes,
+// skip: the alley, nothing marked), a refused
 // microphone, Merc saying why, whose Continue without the mic lands on the
 // alley with no offer, and Not now after a refusal (the alley, no offer,
 // nothing asked;
@@ -58,6 +62,11 @@ const CONTINUE = '[data-testid="onboarding-continue"]'
 const SEE_SAVED = '[data-testid="onboarding-see-saved"]'
 const KEEP = '[data-testid="account-offer"]'
 const KEEP_NOT_NOW = '[data-testid="keep-not-now"]'
+/** The question Not now and Back ask before the first run goes. */
+const ASK = '[data-testid="confirm-overlay"]'
+const ASK_KEEP = '[data-testid="confirm-cancel"]'
+const ASK_SKIP = '[data-testid="confirm-delete"]'
+const ASK_TITLE = 'Skip your voiceprint?'
 const KEEP_FIND_RANGE = '[data-testid="keep-find-range"]'
 /** Beat 8, the sung line (LineView.tsx), and its score. */
 const SUNG = '[data-testid="onboarding-sung-line"]'
@@ -561,6 +570,8 @@ function exitCounts(events) {
   const times = (name) => events.filter((event) => event === name).length
   return {
     notNow: times('native_onboarding_not_now'),
+    asked: times('native_onboarding_skip_asked_voiceprint'),
+    kept: times('native_onboarding_skip_kept_voiceprint'),
     done: times('native_onboarding_done'),
     exit: times('cloud_view_onboarding_exit'),
     end: times('cloud_view_onboarding'),
@@ -952,6 +963,44 @@ async function openAtSingDoor(page, frame, kit) {
     localStorage.getItem('pitchperfect_sing_mic_granted'),
   )
   if (granted === 'true') throw new Error('hello: a mic grant before the tap')
+  // The screen before the system's mic alert has no way past it.
+  const away = await page.evaluate((selector) => {
+    const button = document.querySelector(selector)
+    return (
+      button !== null &&
+      getComputedStyle(button).visibility === 'hidden' &&
+      button.closest('[inert]') !== null
+    )
+  }, NOT_NOW)
+  if (!away) throw new Error('hello: Not now in reach before the mic')
+}
+
+/**
+ * "Skip your voiceprint?", up over the layer with the focus on Keep going,
+ * then answered with `answer` (ASK_KEEP or ASK_SKIP).
+ */
+async function answerAsk(page, kit, how, answer) {
+  await page
+    .locator(ASK)
+    .waitFor({ state: 'visible', timeout: kit.stepTimeoutMs })
+    .catch(() => {
+      throw new Error(`${how}: no question`)
+    })
+  const seen = await page.evaluate(() => ({
+    title: document.querySelector('[data-testid="confirm-overlay"] h4')
+      ?.textContent,
+    focus: document.activeElement?.getAttribute('data-testid') ?? null,
+  }))
+  if (seen.title !== ASK_TITLE || seen.focus !== 'confirm-cancel') {
+    throw new Error(`${how}: the question is ${JSON.stringify(seen)}`)
+  }
+  await page.locator(answer).tap()
+  await page
+    .locator(ASK)
+    .waitFor({ state: 'hidden', timeout: kit.stepTimeoutMs })
+    .catch(() => {
+      throw new Error(`${how}: the question stayed up`)
+    })
 }
 
 /**
@@ -1814,9 +1863,9 @@ async function walkKeepRange(browser, args, frame, kit) {
 }
 
 /**
- * The rail's Sing, then Not now on the first note (owner, 20 Oct 2026):
- * the Cloud offer over the layer, counted as Not now's, and its own Not
- * now: the alley.
+ * The rail's Sing, a note named, then Not now on the first note: the
+ * question first, and Yes, skip: the alley, counted as Not now's, with no
+ * Cloud offer (a browser has no store price).
  */
 async function walkNotNow(browser, args, frame, kit) {
   const { context, page, errors, events } = await boot(
@@ -1828,14 +1877,18 @@ async function walkNotNow(browser, args, frame, kit) {
   try {
     await page.locator('[data-rail-item="stage"]').click()
     await expectUp(page, kit, "the rail's Sing")
+    const { note } = await nameOneNote(page, kit)
     await expectLayout(page, 'Not now')
     await page.locator(NOT_NOW).tap()
+    await answerAsk(page, kit, 'Not now', ASK_SKIP)
     const alley = await expectAlley(page, kit, 'Not now')
     const offer = await expectNoOffer(page, kit, 'Not now')
     await kit.shoot(page, shotsFor(args, frame), 'onboarding-exit-alley')
     const counts = exitCounts(events)
     if (
       counts.notNow !== 1 ||
+      counts.asked !== 1 ||
+      counts.kept !== 0 ||
       counts.exit !== 0 ||
       counts.end !== 0 ||
       counts.done !== 0
@@ -1843,15 +1896,19 @@ async function walkNotNow(browser, args, frame, kit) {
       throw new Error(`Not now: counted ${JSON.stringify(counts)}`)
     }
     if (errors.length > 0) throw new Error(`page error: ${errors.join(' | ')}`)
-    return [`the rail's Sing, then Not now: ${alley}, ${offer}`]
+    return [
+      `the rail's Sing, ${note} named, then Not now: "${ASK_TITLE}", the focus on Keep going; Yes, skip: ${alley}, ${offer}`,
+    ]
   } finally {
     await context.close()
   }
 }
 
 /**
- * Back is Not now. On an install held out of the offer: the alley at
- * once, nothing asked and nothing marked.
+ * Back is Not now, on the screen before the mic's alert too: the question
+ * first, Back over it keeping the beat, then Back and Yes, skip. On an
+ * install held out of the offer: the alley, nothing asked for and nothing
+ * marked.
  */
 async function walkBack(browser, args, frame, kit) {
   const { context, page, errors, events, mints } = await boot(
@@ -1864,10 +1921,32 @@ async function walkBack(browser, args, frame, kit) {
   try {
     await page.locator('[data-rail-item="stage"]').click()
     await expectUp(page, kit, 'Back')
-    const outcome = await page.evaluate(() => window.mpShellBack())
+    const back = () => page.evaluate(() => window.mpShellBack())
+    const outcome = await back()
     if (outcome !== 'onboarding') {
       throw new Error(`Back answered '${outcome}'`)
     }
+    await answerAsk(page, kit, 'Back', ASK_KEEP)
+    if ((await page.locator(LAYER).count()) !== 1) {
+      throw new Error('Back, Keep going: the layer went')
+    }
+    const over = await back()
+    if (over !== 'onboarding') throw new Error(`Back again answered '${over}'`)
+    const kept = await page
+      .locator(ASK)
+      .waitFor({ state: 'visible', timeout: kit.stepTimeoutMs })
+      .then(async () => {
+        const closed = await back()
+        await page
+          .locator(ASK)
+          .waitFor({ state: 'hidden', timeout: kit.stepTimeoutMs })
+        return closed
+      })
+    if (kept !== 'onboarding' || (await page.locator(LAYER).count()) !== 1) {
+      throw new Error(`Back over the question answered '${kept}'`)
+    }
+    if ((await back()) !== 'onboarding') throw new Error('Back: no question')
+    await answerAsk(page, kit, 'Back, then Yes, skip', ASK_SKIP)
     const alley = await expectAlley(page, kit, 'Back')
     const shown = await page.evaluate(
       (key) => localStorage.getItem(key),
@@ -1881,7 +1960,7 @@ async function walkBack(browser, args, frame, kit) {
     }
     if (errors.length > 0) throw new Error(`page error: ${errors.join(' | ')}`)
     return [
-      `Back answers 'onboarding' on an install held out of the offer: no offer, nothing asked or marked; ${alley}`,
+      `Back answers 'onboarding' before the mic's alert: "${ASK_TITLE}"; Keep going and Back over it keep the beat; Yes, skip on an install held out of the offer: no offer, nothing asked for or marked; ${alley}`,
     ]
   } finally {
     await context.close()

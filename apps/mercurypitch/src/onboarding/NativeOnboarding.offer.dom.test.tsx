@@ -336,6 +336,16 @@ function token(provider: string): string {
   return `header.${body}.signature`
 }
 
+/**
+ * Not now, then Yes, skip: the question it asks first while the voiceprint
+ * is still to come, answered.
+ */
+function notNowAndSkip(): void {
+  q('onboarding-not-now')?.click()
+  expect(document.querySelector('[role="alertdialog"]')).not.toBeNull()
+  k('confirm-delete')?.click()
+}
+
 /** One note sung and named: the first beat's two ways on are up. */
 async function nameNote(s: Stand): Promise<void> {
   q('onboarding-mic')?.click()
@@ -509,7 +519,7 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
     await nameNote(s)
     const released = s.calls.release
 
-    q('onboarding-not-now')?.click()
+    notNowAndSkip()
     const shut = s.calls.release
     await settleAll()
 
@@ -533,7 +543,7 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
   it('closes onto the alley by its own Not now, the onboarding left as Not now, nothing pushed', async () => {
     const s = mount()
     await nameNote(s)
-    q('onboarding-not-now')?.click()
+    notNowAndSkip()
     await settleAll()
 
     closeCloudOffer('not-now')
@@ -546,7 +556,7 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
     expect(cloudOfferGuest()).toBeNull()
   })
 
-  it("takes Back as Not now, then Back as the offer's Not now, onto the alley", async () => {
+  it("takes Back as Not now, its question answered, then Back as the offer's Not now, onto the alley", async () => {
     const s = mount()
     await nameNote(s)
     const host = {
@@ -556,12 +566,16 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
     }
 
     const first = performBack(host)
+    await settle()
+    const askedFirst = document.querySelector('[role="alertdialog"]') !== null
+    k('confirm-delete')?.click()
     await settleAll()
     const offered = cloudOffer()?.source
     const second = performBack(host)
     await settle()
 
     expect(first).toBe('onboarding')
+    expect(askedFirst).toBe(true)
     expect(offered).toBe('onboarding-exit')
     expect(second).toBe('sheet')
     expect(cloudOfferOpen()).toBe(false)
@@ -573,7 +587,7 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
   it('counts its offer apart from the one at the end, and Not now once', async () => {
     const s = mount()
     await nameNote(s)
-    q('onboarding-not-now')?.click()
+    notNowAndSkip()
     await settleAll()
     closeCloudOffer('not-now')
     await settle()
@@ -590,7 +604,7 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
     const s = mount()
     await nameNote(s)
 
-    q('onboarding-not-now')?.click()
+    notNowAndSkip()
 
     expect(onboardingShown()).toBe(false)
     expect(window.location.hash).toBe(ALLEY)
@@ -604,7 +618,7 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
     const s = mount()
     await nameNote(s)
 
-    q('onboarding-not-now')?.click()
+    notNowAndSkip()
 
     expect(onboardingShown()).toBe(false)
     expect(window.location.hash).toBe(ALLEY)
@@ -618,7 +632,7 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
     const s = mount()
     await nameNote(s)
 
-    q('onboarding-not-now')?.click()
+    notNowAndSkip()
     await settleAll()
 
     expect(cloudOfferOpen()).toBe(false)
@@ -633,7 +647,7 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
     const s = mount()
     await nameNote(s)
 
-    q('onboarding-not-now')?.click()
+    notNowAndSkip()
     await settleAll()
 
     expect(cloudOfferOpen()).toBe(false)
@@ -646,7 +660,7 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
     const s = mount()
     await nameNote(s)
 
-    q('onboarding-not-now')?.click()
+    notNowAndSkip()
     await settleAll()
 
     expect(identity.made).toBe(1)
@@ -691,7 +705,7 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
     flushFrame()
     expect(q('onboarding-find-range')).not.toBeNull()
 
-    q('onboarding-not-now')?.click()
+    notNowAndSkip()
     await settleAll()
 
     expect(cloudOffer()?.source).toBe('onboarding-exit')
@@ -705,7 +719,7 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
     const s = mount()
     await nameNote(s)
 
-    q('onboarding-not-now')?.click()
+    notNowAndSkip()
     await settle()
     const busy = q('onboarding-not-now')?.getAttribute('aria-busy')
     const findRange = q('onboarding-find-range')
@@ -744,7 +758,7 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
   it('closes onto the alley after its free account hands over to Keep', async () => {
     const s = mount()
     await nameNote(s)
-    q('onboarding-not-now')?.click()
+    notNowAndSkip()
     await settleAll()
 
     // The offer's "Sign up and confirm your email": it closes, and Keep
@@ -809,7 +823,7 @@ describe('Not now: the Cloud offer when it is due, then the alley (owner, 20 Oct
     const s = mount()
     await nameNote(s)
 
-    q('onboarding-not-now')?.click()
+    notNowAndSkip()
     await settleAll()
     vi.advanceTimersByTime(BEFORE_OFFER_MS - 1)
     await settleAll()
