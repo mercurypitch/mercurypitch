@@ -7,7 +7,7 @@
 // at most one of `feedback_survey_sent` (the answer was saved) and
 // `feedback_survey_skipped` (it closed without one). They are read off the
 // wire here, the bodies the beacon posts, and off the GA4 mirror, because
-// those are the two places a typed line must never reach.
+// those are the two places a typed line, or a role picked, must never reach.
 
 import { fireEvent, render, screen, waitFor } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -85,10 +85,14 @@ const sent = (self: 0 | 1): Heard => ({
   event: 'feedback_survey_sent',
   metrics: { self },
 })
-const skipped = (self: 0 | 1, typed: 0 | 1): Heard => ({
+const skipped = (self: 0 | 1, typed: 0 | 1, picked: 0 | 1): Heard => ({
   event: 'feedback_survey_skipped',
-  metrics: { self, typed },
+  metrics: { self, typed, picked },
 })
+
+/** Picks a role ("I am a…") by its name. */
+const pickRole = (name: string) =>
+  fireEvent.click(screen.getByRole('button', { name }))
 
 /** A save held open until the test answers it: a row, or null for a failure. */
 function holdSave(): (saved: { id: string } | null) => void {
@@ -121,7 +125,7 @@ describe('UserSurveyModal — the timed prompt in the funnel', () => {
     fireEvent.click(skipButton())
 
     expect(onClose).toHaveBeenCalledTimes(1)
-    expect(heard()).toEqual([shown(0), skipped(0, 0)])
+    expect(heard()).toEqual([shown(0), skipped(0, 0, 0)])
   })
 
   it('counts Escape on an empty box as skipped with nothing typed', async () => {
@@ -132,7 +136,7 @@ describe('UserSurveyModal — the timed prompt in the funnel', () => {
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
 
     expect(onClose).toHaveBeenCalledTimes(1)
-    expect(heard()).toEqual([shown(0), skipped(0, 0)])
+    expect(heard()).toEqual([shown(0), skipped(0, 0, 0)])
   })
 
   // A click outside never closes the survey, so it ends nothing.
@@ -158,7 +162,32 @@ describe('UserSurveyModal — the timed prompt in the funnel', () => {
     fireEvent.click(skipButton())
 
     expect(onClose).toHaveBeenCalledTimes(1)
-    expect(heard()).toEqual([shown(0), skipped(0, 1)])
+    expect(heard()).toEqual([shown(0), skipped(0, 1, 0)])
+  })
+
+  it('counts Skip after a pick alone as skipped, picked and not typed', async () => {
+    const onClose = vi.fn()
+    render(() => <UserSurveyModal mode="onboarding" onClose={onClose} />)
+    await armed()
+    pickRole('Singer / Vocalist')
+
+    fireEvent.click(skipButton())
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(heard()).toEqual([shown(0), skipped(0, 0, 1)])
+  })
+
+  // Escape waits while a role is picked, as it does while words are typed.
+  it('sends nothing for an Escape with a role picked, which leaves the prompt open', async () => {
+    const onClose = vi.fn()
+    render(() => <UserSurveyModal mode="onboarding" onClose={onClose} />)
+    await armed()
+    pickRole('Guitarist')
+
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+
+    expect(onClose).not.toHaveBeenCalled()
+    expect(heard()).toEqual([shown(0)])
   })
 
   it('sends shown alone for a prompt left open, as when the page goes', () => {
@@ -191,7 +220,7 @@ describe('UserSurveyModal — the survey opened from Account in the funnel', () 
 
     fireEvent.click(skipButton())
 
-    expect(heard()).toEqual([shown(1), skipped(1, 1)])
+    expect(heard()).toEqual([shown(1), skipped(1, 1, 0)])
   })
 
   it('does not count spaces and line breaks as typed', () => {
@@ -200,7 +229,28 @@ describe('UserSurveyModal — the survey opened from Account in the funnel', () 
 
     fireEvent.click(skipButton())
 
-    expect(heard()).toEqual([shown(1), skipped(1, 0)])
+    expect(heard()).toEqual([shown(1), skipped(1, 0, 0)])
+  })
+
+  it('counts Close with a role picked and words typed as both', () => {
+    render(() => <UserSurveyModal mode="feedback" onClose={vi.fn()} />)
+    pickRole('Producer / Songwriter')
+    typeAnswer(ANSWER)
+
+    fireEvent.click(skipButton())
+
+    expect(heard()).toEqual([shown(1), skipped(1, 1, 1)])
+  })
+
+  // `typed` is about the box alone: a pick does not count as typed.
+  it('counts a role picked and then unpicked as not picked', () => {
+    render(() => <UserSurveyModal mode="feedback" onClose={vi.fn()} />)
+    pickRole('Just exploring')
+    pickRole('Just exploring')
+
+    fireEvent.click(skipButton())
+
+    expect(heard()).toEqual([shown(1), skipped(1, 0, 0)])
   })
 
   it('reports one ending only: a second Close and the unmount after it send nothing', () => {
@@ -212,7 +262,7 @@ describe('UserSurveyModal — the survey opened from Account in the funnel', () 
     fireEvent.click(skipButton())
     unmount()
 
-    expect(heard()).toEqual([shown(1), skipped(1, 0)])
+    expect(heard()).toEqual([shown(1), skipped(1, 0, 0)])
   })
 })
 
@@ -244,7 +294,7 @@ describe('UserSurveyModal — a failed save in the funnel', () => {
 
     fireEvent.click(skipButton())
 
-    expect(heard()).toEqual([shown(1), skipped(1, 1)])
+    expect(heard()).toEqual([shown(1), skipped(1, 1, 0)])
   })
 })
 
@@ -273,23 +323,41 @@ describe('UserSurveyModal — a close while the answer is sending', () => {
 
     answer(null)
 
-    await waitFor(() => expect(heard()).toEqual([shown(1), skipped(1, 1)]))
+    await waitFor(() => expect(heard()).toEqual([shown(1), skipped(1, 1, 0)]))
+  })
+
+  it('sends skipped and picked when a pick alone fails to save', async () => {
+    const answer = holdSave()
+    render(() => <UserSurveyModal mode="feedback" onClose={vi.fn()} />)
+    pickRole('Musician (multi-instrument)')
+    fireEvent.click(submitButton())
+    fireEvent.click(skipButton())
+
+    answer(null)
+
+    await waitFor(() => expect(heard()).toEqual([shown(1), skipped(1, 0, 1)]))
   })
 })
 
 describe('UserSurveyModal — what the funnel never hears', () => {
-  // One answer sent and one closed with words in the box: the two endings
-  // that happen with a line typed.
-  it('keeps the typed words out of every posted event and the GA4 mirror', async () => {
+  // One answer sent and one closed with words in the box and roles picked:
+  // the two endings that happen with a line typed. Three roles in the second,
+  // so a count of them could not pass for a flag.
+  it('keeps the typed words and the roles out of every posted event and the GA4 mirror', async () => {
     const onClose = vi.fn()
     const first = render(() => (
       <UserSurveyModal mode="feedback" onClose={onClose} />
     ))
+    pickRole('Singer / Vocalist')
+    pickRole('Producer / Songwriter')
     typeAnswer(ANSWER)
     fireEvent.click(submitButton())
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
     first.unmount()
     render(() => <UserSurveyModal mode="feedback" onClose={vi.fn()} />)
+    pickRole('Guitarist')
+    pickRole('Musician (multi-instrument)')
+    pickRole('Just exploring')
     typeAnswer(ANSWER)
 
     fireEvent.click(skipButton())
@@ -299,11 +367,22 @@ describe('UserSurveyModal — what the funnel never hears', () => {
     for (const body of bodies) {
       expect(body).not.toContain(ANSWER)
       expect(body).not.toContain('tuner')
+      for (const role of [
+        'singer',
+        'guitarist',
+        'musician',
+        'producer',
+        'exploring',
+      ]) {
+        expect(body.toLowerCase()).not.toContain(role)
+      }
     }
-    // Numbers only, each a 0 or a 1: no length of the line rides along.
+    // Numbers only, each a 0 or a 1: no length of the line, and no count of
+    // the roles, rides along.
+    expect(heard()).toEqual([shown(1), sent(1), shown(1), skipped(1, 1, 1)])
     for (const { metrics } of heard()) {
       for (const [key, value] of Object.entries(metrics as object)) {
-        expect(['self', 'typed']).toContain(key)
+        expect(['self', 'typed', 'picked']).toContain(key)
         expect([0, 1]).toContain(value)
       }
     }

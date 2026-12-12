@@ -1,13 +1,15 @@
 // ============================================================
-// UserSurveyModal — one question, dismissal hardening + feedback mode
+// UserSurveyModal — two questions, dismissal hardening + feedback mode
 // ============================================================
 //
-// The GH #97 survey asks one thing: what the singer was trying to do the last
-// time the app got in their way. Its role and use questions are asked up front
-// now, and a feature request is an idea taken at face value where this asks
-// for a problem. The answer is saved as `{ kind: 'gh97-v2', gotInTheWay }`.
+// The GH #97 survey asks two things, both optional: who the singer is ("I am
+// a…", pick any, the older survey's five roles under their old ids) and what
+// they were trying to do the last time the app got in their way. The plan
+// asks what they want to work on, not who they are, so the role is asked
+// here. The answer is saved as `{ kind: 'gh97-v2', background, gotInTheWay }`,
+// with `background: []` when no role is picked.
 
-import { fireEvent, render, screen, waitFor } from '@solidjs/testing-library'
+import { fireEvent, render, screen, waitFor, within, } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/db/services/survey-service', () => ({
@@ -43,14 +45,20 @@ const field = () => screen.getByLabelText<HTMLTextAreaElement>(QUESTION)
 const typeAnswer = (text: string) =>
   fireEvent.input(field(), { target: { value: text } })
 
-// The ten option buttons the old modal held, by name. They are checked by name
-// and not by counting buttons, so a control added later breaks nothing here.
-const OLD_OPTIONS = [
+/** The roles ("I am a…"), by name, in the order they are listed. */
+const ROLE_NAMES = [
   'Singer / Vocalist',
   'Guitarist',
   'Musician (multi-instrument)',
   'Producer / Songwriter',
   'Just exploring',
+]
+const roles = () => screen.getByRole('group', { name: 'I am a…' })
+const role = (name: string) => within(roles()).getByRole('button', { name })
+
+// The older survey's use question, which the plan asks now. Checked by name
+// and not by counting buttons, so a control added later breaks nothing here.
+const USE_OPTIONS = [
   'Singing practice',
   'Guitar practice',
   'Jam sessions',
@@ -58,16 +66,36 @@ const OLD_OPTIONS = [
   'Ear training',
 ]
 
-describe('UserSurveyModal — the one question', () => {
-  it('asks one question about the last time the app got in the way', () => {
+/**
+ * Space on a button, as a browser answers it, which jsdom does not: the
+ * keydown and, unless a handler cancels it, the keyup and then the click
+ * that is the button's own press.
+ */
+function spaceOn(button: HTMLElement): void {
+  const space = { key: ' ', code: 'Space' }
+  if (!fireEvent.keyDown(button, space)) return
+  if (!fireEvent.keyUp(button, space)) return
+  fireEvent.click(button)
+}
+
+describe('UserSurveyModal — the two questions', () => {
+  it('asks who the singer is, then about the last time the app got in the way', () => {
     render(() => <UserSurveyModal onClose={vi.fn()} />)
 
     expect(
-      screen.getByRole('heading', { name: 'One question' }),
+      screen.getByRole('heading', { name: 'Two questions' }),
     ).toBeInTheDocument()
     expect(
-      screen.getByText('Optional. Skip it if nothing got in your way.'),
+      screen.getByText('Both optional. One answer is enough.'),
     ).toBeInTheDocument()
+    expect(roles()).toHaveAccessibleDescription('Pick any')
+    const buttons = within(roles()).getAllByRole('button')
+    expect(buttons.map((b) => b.textContent)).toEqual(ROLE_NAMES)
+    for (const button of buttons) {
+      // Native buttons, so a keyboard reaches and presses them unaided.
+      expect(button).toHaveAttribute('type', 'button')
+      expect(button).toHaveAttribute('aria-pressed', 'false')
+    }
     // getByRole throws when there is more than one text field.
     expect(field()).toBe(screen.getByRole('textbox'))
     expect(field()).toHaveAttribute(
@@ -77,24 +105,37 @@ describe('UserSurveyModal — the one question', () => {
     expect(field()).toHaveAttribute('maxlength', '500')
   })
 
-  it('no longer asks the role, use and feature questions', () => {
+  it('does not ask the use and feature questions, which the plan and this box replaced', () => {
     render(() => <UserSurveyModal onClose={vi.fn()} />)
 
     expect(
       screen.queryAllByRole('button', {
-        name: (name) => OLD_OPTIONS.includes(name),
+        name: (name) => USE_OPTIONS.includes(name),
       }),
     ).toHaveLength(0)
     expect(screen.getByTestId('user-survey-modal')).not.toHaveTextContent(
-      /I am a|I plan to use|most like to see/,
+      /I plan to use|most like to see/,
     )
+  })
+
+  it('picks and unpicks a role, and says which in aria-pressed', () => {
+    render(() => <UserSurveyModal onClose={vi.fn()} />)
+
+    fireEvent.click(role('Guitarist'))
+
+    expect(role('Guitarist')).toHaveAttribute('aria-pressed', 'true')
+    expect(role('Singer / Vocalist')).toHaveAttribute('aria-pressed', 'false')
+
+    fireEvent.click(role('Guitarist'))
+
+    expect(role('Guitarist')).toHaveAttribute('aria-pressed', 'false')
   })
 
   it.each<[string, 'onboarding' | 'feedback']>([
     ['the app', 'onboarding'],
     ['the singer', 'feedback'],
   ])(
-    'saves the answer as the new survey kind when %s opened it',
+    'saves words alone as the new survey kind, roles empty, when %s opened it',
     async (_, mode) => {
       const onClose = vi.fn()
       render(() => <UserSurveyModal mode={mode} onClose={onClose} />)
@@ -104,9 +145,11 @@ describe('UserSurveyModal — the one question', () => {
 
       await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
       expect(sent).toHaveBeenCalledTimes(1)
-      // Strict, so a stray `background: undefined` would fail it.
+      // Strict: `background` is there and empty when no role is picked, so a
+      // report tells "asked and skipped" from a row saved before it was asked.
       expect(sent.mock.calls[0][0]).toStrictEqual({
         kind: 'gh97-v2',
+        background: [],
         gotInTheWay: 'load my own song',
       })
       // Submit is a press: sent as the singer's, even while the API is out
@@ -114,6 +157,44 @@ describe('UserSurveyModal — the one question', () => {
       expect(sent.mock.calls[0][1]).toStrictEqual({ userAction: true })
     },
   )
+
+  it('sends a pick alone, the roles in the list order and the box empty', async () => {
+    const onClose = vi.fn()
+    render(() => <UserSurveyModal onClose={onClose} />)
+    expect(submit()).toBeDisabled()
+
+    fireEvent.click(role('Just exploring'))
+    fireEvent.click(role('Guitarist'))
+    fireEvent.click(role('Singer / Vocalist'))
+    fireEvent.click(role('Guitarist'))
+    expect(submit()).not.toBeDisabled()
+    fireEvent.click(submit())
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    expect(sent.mock.calls[0][0]).toStrictEqual({
+      kind: 'gh97-v2',
+      background: ['singer', 'exploring'],
+      gotInTheWay: '',
+    })
+  })
+
+  // A report counts these ids together with the older survey's, which saved
+  // the same five: spelled out, so a renamed id fails here.
+  it('saves every role under the id the older survey used, in the list order', async () => {
+    const onClose = vi.fn()
+    render(() => <UserSurveyModal mode="feedback" onClose={onClose} />)
+
+    for (const name of [...ROLE_NAMES].reverse()) fireEvent.click(role(name))
+    typeAnswer('load my own song')
+    fireEvent.click(submit())
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    expect(sent.mock.calls[0][0]).toStrictEqual({
+      kind: 'gh97-v2',
+      background: ['singer', 'guitarist', 'musician', 'producer', 'exploring'],
+      gotInTheWay: 'load my own song',
+    })
+  })
 
   // The button has to come back after a failed send, with the text still in it.
   // The first send is held open to see "Sending..." and let it fail (the
@@ -235,7 +316,7 @@ describe('UserSurveyModal — the app behind it', () => {
     render(() => <UserSurveyModal onClose={vi.fn()} />)
     await Promise.resolve()
 
-    expect(screen.getByRole('heading', { name: 'One question' })).toHaveFocus()
+    expect(screen.getByRole('heading', { name: 'Two questions' })).toHaveFocus()
     expect(field()).not.toHaveFocus()
   })
 
@@ -244,12 +325,47 @@ describe('UserSurveyModal — the app behind it', () => {
     await Promise.resolve()
     const heard = overheard()
 
-    press(screen.getByText('Optional. Skip it if nothing got in your way.'))
+    press(screen.getByText('Both optional. One answer is enough.'))
 
     for (const key of APP_KEYS) {
       fireEvent.keyDown(document.activeElement ?? document.body, key)
     }
     expect(heard).toEqual([])
+  })
+
+  // The roles are native buttons: the browser presses one on Space, and the
+  // survey's root keeps the key from the window, where the app's shortcuts
+  // listen. A handler that cancelled the Space would stop the press too.
+  it('toggles a role with Space and keeps the key from the app behind', async () => {
+    render(() => <UserSurveyModal onClose={vi.fn()} />)
+    await Promise.resolve()
+    const heard = overheard()
+    const singer = role('Singer / Vocalist')
+    singer.focus()
+
+    spaceOn(singer)
+    expect(singer).toHaveAttribute('aria-pressed', 'true')
+    spaceOn(singer)
+    expect(singer).toHaveAttribute('aria-pressed', 'false')
+    for (const key of APP_KEYS) fireEvent.keyDown(singer, key)
+
+    expect(heard).toEqual([])
+    expect(singer).toHaveFocus()
+  })
+
+  // The trap cycles Tab through the survey's own controls, so a keyboard
+  // reaches the roles from either end. From the account Close is live and
+  // Submit is off until there is an answer, so Close is the last stop.
+  it('cycles Tab through the roles', async () => {
+    render(() => <UserSurveyModal mode="feedback" onClose={vi.fn()} />)
+    await Promise.resolve()
+
+    skip().focus()
+    fireEvent.keyDown(skip(), { key: 'Tab' })
+    expect(role('Singer / Vocalist')).toHaveFocus()
+
+    fireEvent.keyDown(role('Singer / Vocalist'), { key: 'Tab', shiftKey: true })
+    expect(skip()).toHaveFocus()
   })
 
   it('closes on Escape only once Skip would, in the prompt the app opens', async () => {
@@ -281,6 +397,26 @@ describe('UserSurveyModal — the app behind it', () => {
     expect(onClose).not.toHaveBeenCalled()
     expect(field()).toHaveValue('The tuner lost my low notes')
   })
+
+  // A pick is an answer as much as words are: Escape would throw it away.
+  it('stays open on Escape while a role is picked, and closes on it once none is', async () => {
+    const onClose = vi.fn()
+    render(() => <UserSurveyModal onClose={onClose} />)
+    await vi.advanceTimersByTimeAsync(3200)
+
+    fireEvent.click(role('Guitarist'))
+    role('Guitarist').focus()
+    fireEvent.keyDown(role('Guitarist'), { key: 'Escape' })
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+
+    expect(onClose).not.toHaveBeenCalled()
+    expect(role('Guitarist')).toHaveAttribute('aria-pressed', 'true')
+
+    fireEvent.click(role('Guitarist'))
+    fireEvent.keyDown(role('Guitarist'), { key: 'Escape' })
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('UserSurveyModal — empty responses', () => {
@@ -300,6 +436,18 @@ describe('UserSurveyModal — empty responses', () => {
     expect(submit()).not.toBeDisabled()
   })
 
+  it('turns Submit on with a role picked, and off again when it is unpicked', () => {
+    render(() => <UserSurveyModal onClose={vi.fn()} />)
+
+    fireEvent.click(role('Producer / Songwriter'))
+    expect(submit()).not.toBeDisabled()
+
+    fireEvent.click(role('Producer / Songwriter'))
+    expect(submit()).toBeDisabled()
+    fireEvent.click(submit())
+    expect(sent).not.toHaveBeenCalled()
+  })
+
   // Spaces and line breaks are what a mis-tap leaves behind.
   it('keeps Submit off when only spaces are typed', () => {
     render(() => <UserSurveyModal onClose={vi.fn()} />)
@@ -311,9 +459,10 @@ describe('UserSurveyModal — empty responses', () => {
     expect(sent).not.toHaveBeenCalled()
   })
 
-  it('tells the singer to write something first, not to pick an option', () => {
+  // Either question is enough, so the tooltip names neither.
+  it('tells the singer to answer a question first', () => {
     render(() => <UserSurveyModal onClose={vi.fn()} />)
-    expect(submit()).toHaveAttribute('title', 'Write something first')
+    expect(submit()).toHaveAttribute('title', 'Answer a question first')
   })
 })
 
@@ -326,7 +475,7 @@ describe('UserSurveyModal — feedback mode', () => {
 
     expect(skip()).not.toBeDisabled()
     expect(skip().textContent).toContain('Close')
-    expect(screen.queryByText('One question')).not.toBeInTheDocument()
+    expect(screen.queryByText('Two questions')).not.toBeInTheDocument()
     expect(screen.getByText('Share your feedback')).toBeInTheDocument()
 
     fireEvent.click(skip())
@@ -341,9 +490,14 @@ describe('UserSurveyModal — feedback mode', () => {
     expect(dialog).toHaveTextContent(
       'Tell us what would make Mercury Pitch better. No account needed.',
     )
-    expect(dialog).not.toHaveTextContent(
-      'Optional. Skip it if nothing got in your way.',
-    )
+    expect(dialog).not.toHaveTextContent('Both optional. One answer is enough.')
+  })
+
+  // Who the singer is matters as much when they open it themselves.
+  it('asks the roles too', () => {
+    render(() => <UserSurveyModal mode="feedback" onClose={vi.fn()} />)
+
+    expect(within(roles()).getAllByRole('button')).toHaveLength(5)
   })
 
   it('still refuses an empty response', () => {

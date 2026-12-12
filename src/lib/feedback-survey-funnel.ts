@@ -13,11 +13,13 @@
 //
 // The numbers ride along as metrics, a 0 or a 1 each: `self` is 1 when the
 // singer opened the survey from Account and 0 for the prompt the app times,
-// and a skip's `typed` is 1 when the box held more than spaces as it closed.
-// Nothing typed is in an event, and neither is its length: these functions
-// take yes-or-no answers only, and the worker keeps a 0 or a 1 under these
-// names and nothing else (workers/db-worker/src/mirror-metrics.ts). GA4 is
-// handed the event's name alone (trackFunnelTags in funnel.ts).
+// and a skip's `typed` is 1 when the box held more than spaces as it closed,
+// and its `picked` 1 when at least one role ("I am a…") was picked. Nothing
+// typed is in an event, and neither is its length, nor which roles were
+// picked or how many: these functions take yes-or-no answers only, and the
+// worker keeps a 0 or a 1 under these names and nothing else
+// (workers/db-worker/src/mirror-metrics.ts). GA4 is handed the event's name
+// alone (trackFunnelTags in funnel.ts).
 //
 // `metricEvents` is FEEDBACK_SURVEY_FUNNEL_EVENTS itself, the list the
 // db-worker builds its allowlist from, as the tours' tracker does.
@@ -41,8 +43,11 @@ const flag = (yes: boolean): 0 | 1 => (yes ? 1 : 0)
 export interface SurveyOpening {
   /** The answer was saved. */
   sent: () => void
-  /** It closed with no answer saved. `typed`: the box held more than spaces. */
-  skipped: (closing: { typed: boolean }) => void
+  /**
+   * It closed with no answer saved. `typed`: the box held more than spaces.
+   * `picked`: at least one role was picked.
+   */
+  skipped: (closing: { typed: boolean; picked: boolean }) => void
 }
 
 /**
@@ -65,6 +70,10 @@ export function trackSurveyOpening(opened: { self: boolean }): SurveyOpening {
   return {
     sent: () => end('feedback_survey_sent', { self }),
     skipped: (closing) =>
-      end('feedback_survey_skipped', { self, typed: flag(closing.typed) }),
+      end('feedback_survey_skipped', {
+        self,
+        typed: flag(closing.typed),
+        picked: flag(closing.picked),
+      }),
   }
 }

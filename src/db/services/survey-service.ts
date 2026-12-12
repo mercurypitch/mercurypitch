@@ -3,10 +3,11 @@
 // ============================================================
 //
 // One table, `userSurveyResponses`, holds two kinds of row: the feedback
-// survey's answers (`{ kind: 'gh97-v2', gotInTheWay }` today, and
-// `{ background, usage, featureRequest }` on the rows of the older survey)
-// and, once there is a real account, the plan's (`kind: 'plan'`, see
-// PlanResponseV1).
+// survey's answers (`{ kind: 'gh97-v2', background, gotInTheWay }` today,
+// `{ kind: 'gh97-v2', gotInTheWay }` on the rows saved from 23 Oct to
+// 12 Dec 2026, and `{ background, usage, featureRequest }` on the rows of the
+// older survey) and, once there is a real account, the plan's
+// (`kind: 'plan'`, see PlanResponseV1).
 //
 // Four things are easy to break:
 //
@@ -39,14 +40,19 @@ import { hasUpgradedAccount } from '@/db/services/auth-service'
 import type { WriteOptions } from '@/db/types'
 
 /**
- * What the survey saves. The modal sends `kind: 'gh97-v2'` and `gotInTheWay`,
- * the one question it asks now. The three fields of the older survey stay, so
- * the rows it wrote still read.
+ * What the survey saves. The modal sends `kind: 'gh97-v2'`, `background` and
+ * `gotInTheWay`, the two questions it asks now. The older survey's fields
+ * stay, so the rows it wrote still read.
  */
 export interface SurveyAnswers {
   kind?: 'gh97-v2'
   /** What the singer was trying to do the last time the app got in their way. */
   gotInTheWay?: string
+  /**
+   * "I am a…": the role ids picked, in the modal's order. A `gh97-v2` row
+   * carries it since 12 Dec 2026, `[]` when none was picked; the rows saved
+   * before that have none. The older survey saved the same ids.
+   */
   background?: string[]
   usage?: string[]
   featureRequest?: string

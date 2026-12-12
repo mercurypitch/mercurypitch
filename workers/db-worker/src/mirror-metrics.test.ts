@@ -83,25 +83,60 @@ describe('cleanMirrorMetrics', () => {
     expect(cleanMirrorMetrics('onboarding_map_room', { tour: 1 })).toBeNull()
   })
 
-  it('keeps self on a survey shown or sent, self and typed on a skip, and no other key', () => {
-    const offered = { self: 1, typed: 1, length: 16, chars: 40, tour: 2 }
+  it('keeps self on a survey shown or sent, self, typed and picked on a skip, and no other key', () => {
+    const offered = {
+      self: 1,
+      typed: 1,
+      picked: 1,
+      length: 16,
+      chars: 40,
+      roles: 3,
+      tour: 2,
+    }
 
     const kept = FEEDBACK_SURVEY_FUNNEL_EVENTS.map((event) =>
       cleanMirrorMetrics(event, offered),
     )
 
-    expect(kept).toEqual(['{"self":1}', '{"self":1}', '{"self":1,"typed":1}'])
+    expect(kept).toEqual([
+      '{"self":1}',
+      '{"self":1}',
+      '{"self":1,"typed":1,"picked":1}',
+    ])
+  })
+
+  // A skip alone says whether a role was picked: on shown and sent the
+  // name is dropped, so a report cannot read it off them.
+  it('stores picked on a survey skip only', () => {
+    expect(
+      cleanMirrorMetrics('feedback_survey_shown', { self: 0, picked: 1 }),
+    ).toBe('{"self":0}')
+    expect(
+      cleanMirrorMetrics('feedback_survey_sent', { self: 0, picked: 1 }),
+    ).toBe('{"self":0}')
+    expect(
+      cleanMirrorMetrics('feedback_survey_skipped', {
+        self: 0,
+        typed: 0,
+        picked: 1,
+      }),
+    ).toBe('{"self":0,"typed":0,"picked":1}')
   })
 
   it('keeps a survey flag only as a 0 or a 1, so no count or text rides along under its name', () => {
     expect(
-      cleanMirrorMetrics('feedback_survey_skipped', { self: 0, typed: 0 }),
-    ).toBe('{"self":0,"typed":0}')
+      cleanMirrorMetrics('feedback_survey_skipped', {
+        self: 0,
+        typed: 0,
+        picked: 0,
+      }),
+    ).toBe('{"self":0,"typed":0,"picked":0}')
     for (const value of [2, 16, -1, 0.5, Number.NaN, null, true, '1', 'x']) {
       expect(
         cleanMirrorMetrics('feedback_survey_skipped', {
           self: value,
           typed: value,
+          picked: value,
         }),
       ).toBe('{}')
     }
@@ -173,7 +208,7 @@ describe('cleanMirrorMetrics', () => {
     ])
   })
 
-  it('gives every survey event self, and a skip typed besides', () => {
+  it('gives every survey event self, and a skip typed and picked besides', () => {
     const keys = Object.fromEntries(
       FEEDBACK_SURVEY_FUNNEL_EVENTS.map((event) => [
         event,
@@ -184,7 +219,7 @@ describe('cleanMirrorMetrics', () => {
     expect(keys).toEqual({
       feedback_survey_shown: ['self'],
       feedback_survey_sent: ['self'],
-      feedback_survey_skipped: ['self', 'typed'],
+      feedback_survey_skipped: ['picked', 'self', 'typed'],
     })
   })
 })
@@ -417,7 +452,7 @@ describe('POST /api/mirror/event', () => {
   it.each([
     ['feedback_survey_shown', '{"self":1}'],
     ['feedback_survey_sent', '{"self":1}'],
-    ['feedback_survey_skipped', '{"self":1,"typed":1}'],
+    ['feedback_survey_skipped', '{"self":1,"typed":1,"picked":1}'],
   ])(
     'stores %s with its flags alone as the metrics JSON',
     async (event, stored) => {
@@ -426,7 +461,15 @@ describe('POST /api/mirror/event', () => {
       const response = await post(env, {
         clientId: 'client-0001',
         event,
-        metrics: { self: 1, typed: 1, length: 16, text: 'load my own song' },
+        metrics: {
+          self: 1,
+          typed: 1,
+          picked: 1,
+          length: 16,
+          roles: 2,
+          text: 'load my own song',
+          role: 'singer',
+        },
       })
 
       expect(response.status).toBe(201)

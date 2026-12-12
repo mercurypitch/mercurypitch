@@ -47,23 +47,24 @@ export const TOUR_METRIC_KEYS: ReadonlySet<string> = new Set([
 /**
  * The GH #97 feedback survey's numbers, by event
  * (src/lib/feedback-survey-funnel.ts): `self` on all three, 1 when the singer
- * opened the survey from Account and 0 for the prompt the app times, and
- * `typed` on a skip, 1 when the box held more than spaces as it closed. Keyed
- * by the catalog's names, so a survey event added there fails the typecheck
- * here until it is given its keys.
+ * opened the survey from Account and 0 for the prompt the app times, and on
+ * a skip `typed`, 1 when the box held more than spaces as it closed, and
+ * `picked`, 1 when at least one role was picked. Keyed by the catalog's
+ * names, so a survey event added there fails the typecheck here until it is
+ * given its keys.
  */
 export const FEEDBACK_SURVEY_METRIC_KEYS: Readonly<
   Record<FeedbackSurveyFunnelEvent, ReadonlySet<string>>
 > = {
   feedback_survey_shown: new Set(['self']),
   feedback_survey_sent: new Set(['self']),
-  feedback_survey_skipped: new Set(['self', 'typed']),
+  feedback_survey_skipped: new Set(['self', 'typed', 'picked']),
 }
 
 /**
  * Events whose numbers are each a yes or a no, kept only as 0 or 1. Anything
  * else under one of their names is dropped: a count of the characters typed,
- * say, could otherwise ride along as a flag.
+ * or of the roles picked, could otherwise ride along as a flag.
  */
 const FLAG_EVENTS: ReadonlySet<string> = new Set<string>(
   FEEDBACK_SURVEY_FUNNEL_EVENTS,
