@@ -7855,4 +7855,4 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
   `git push origin refs/tags/mp-v0.8.60` -> HTTP 403 from the git proxy (policy; branch pushes still work,
   check_repo_access push_check ok). Not worked around (no gh api git/refs). Local tag deleted. Told the owner to push
   it from their PC; gave the command. WHEN mp-v0.8.60 APPEARS on origin: watch its Mercury Pitch Mobile run
-  (TestFlight upload + mercurypitch-android-release .aab/.apk), report to the owner. Waiter bxx (2 h) polls for it.
+  (TestFlight upload + mercurypitch-android-release .aab/.apk), report to the owner. Waiter b62vctfow (2 h, from ~21:05 UTC) polls for it; after that the hourly check-in looks.
