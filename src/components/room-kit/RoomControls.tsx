@@ -11,9 +11,10 @@
 // the voice, and done is an outline. It nudges once after the demo's
 // Try it. A room held still (the fixtures) shows the state with nothing
 // moving. A result swaps it for Again and Done. A microphone that will not
-// open swaps it for a notice and Try again, with Open Settings when the
-// phone refused it and the shell can open the app's settings. The room says
-// when each shows, and gives each its test id.
+// open swaps it for a notice and Try again, or, when the phone refused it
+// and the shell can open the app's settings, for one wide Open Settings,
+// the mic looked at again as the app comes back. The room says when each
+// shows, and gives each its test id.
 //
 // The ring is the one part that moves every frame, so it is written
 // straight to its own transform and opacity from a frame loop that runs
@@ -22,9 +23,10 @@
 // starts.
 
 import type { JSX } from 'solid-js'
-import { createEffect, onCleanup, Show, untrack } from 'solid-js'
+import { createEffect, createSignal, onCleanup, Show, untrack } from 'solid-js'
 import { Mic, MicFilled } from '@/components/icons'
 import { nativeShellApi } from '@/stores/native-shell-store'
+import { onAppReturn } from './app-leave'
 import type { MicState } from './mic-state'
 import { ringLevel, ringLook, smoothLevel } from './mic-state'
 import { prefersReducedMotion } from './reduced-motion'
@@ -176,20 +178,63 @@ export interface MicBlockedProps {
 /**
  * The mic would not open: why, and the way back. A refusal is not asked
  * about twice (iOS shows its prompt once, and Android after two refusals
- * no more), so a Try again alone changes nothing: where the app can open
- * its own Settings, Open Settings is the big button and Try again the
- * plain one beside it.
+ * no more), so a Try again changes nothing: where the app can open its
+ * own Settings, Open Settings is the one wide button, and the app looks at
+ * the mic again by itself as it comes back in front (the shell's word,
+ * app-leave.ts, or the page showing again), from Settings or from
+ * anywhere else the singer went.
+ *
+ * Only a return from somewhere the app went after the notice came up: the
+ * phone's own prompt for the mic takes the app out of the front too (iOS
+ * resigns active under it), and its return lands just after the refusal.
+ * Looked at again then, the mic would be refused a second time at once and
+ * Merc would say it is still off before the singer had done anything.
+ *
+ * A Try again stays only where the app cannot look by itself: off the
+ * phone, for a mic that would not open for another reason, and where
+ * Settings would not open, so the app never left.
  */
 export function MicBlocked(props: MicBlockedProps): JSX.Element {
   const settings = () =>
     props.block === 'denied' ? nativeShellApi()?.openAppSettings : undefined
+  /** Settings would not open: the app is not leaving, so nothing comes back. */
+  const [stuck, setStuck] = createSignal(false)
+  /** The app has left since the notice came up: to Settings, or anywhere. */
+  let away = false
+  const back = (): void => {
+    if (!away || settings() === undefined) return
+    away = false
+    props.onRetry()
+  }
+  const shown = (): void => {
+    if (document.visibilityState === 'hidden') away = true
+    else back()
+  }
+  // eslint-disable-next-line solid/reactivity -- read as the app comes back, as a handler is
+  onCleanup(onAppReturn(back))
+  document.addEventListener('visibilitychange', shown)
+  onCleanup(() => document.removeEventListener('visibilitychange', shown))
+  const openSettings = (open: () => Promise<boolean>): void => {
+    away = true
+    const refused = (): void => {
+      away = false
+      setStuck(true)
+    }
+    void open().then((opened) => {
+      if (!opened) refused()
+    }, refused)
+  }
   return (
     <>
       <Show when={props.saidBy !== 'merc'}>
+        {/* With no Try again beside Open Settings, the line asks for no
+            second tap: the app looks again by itself. */}
         <p class={styles.blocked} role="alert">
-          {props.block === 'denied'
-            ? 'Merc needs the microphone to hear you. Allow it in Settings, then try again.'
-            : 'The microphone did not open. Check that no other app is using it, then try again.'}
+          {props.block !== 'denied'
+            ? 'The microphone did not open. Check that no other app is using it, then try again.'
+            : settings() === undefined || stuck()
+              ? 'Merc needs the microphone to hear you. Allow it in Settings, then try again.'
+              : 'Merc needs the microphone to hear you. Allow it in Settings.'}
         </p>
       </Show>
       <div class={styles.actions}>
@@ -198,21 +243,23 @@ export function MicBlocked(props: MicBlockedProps): JSX.Element {
             <button
               type="button"
               class={styles.done}
-              onClick={() => void open()()}
+              onClick={() => openSettings(open())}
               data-testid="mic-open-settings"
             >
               Open Settings
             </button>
           )}
         </Show>
-        <button
-          type="button"
-          class={settings() === undefined ? styles.done : styles.again}
-          onClick={() => props.onRetry()}
-          data-testid={props.retryTestId}
-        >
-          Try again
-        </button>
+        <Show when={settings() === undefined || stuck()}>
+          <button
+            type="button"
+            class={settings() === undefined ? styles.done : styles.again}
+            onClick={() => props.onRetry()}
+            data-testid={props.retryTestId}
+          >
+            Try again
+          </button>
+        </Show>
       </div>
     </>
   )
