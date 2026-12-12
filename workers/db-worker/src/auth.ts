@@ -27,6 +27,7 @@ import { revokeAndForgetAppleGrant } from './apple-auth'
 import { issueCeremony, readCeremony } from './auth-ceremony'
 import type { SessionOrigin } from './auth-sessions'
 import { createAuthSession, endSession, listSessions, renewSession, sessionAlive, touchSession, } from './auth-sessions'
+import { OUTBOUND_DEADLINE_MS, withinDeadline } from './deadline'
 import { maskAddresses } from './email'
 import { sendLoginCode, sendSignUpCode } from './email-code'
 import type { MailOrigins } from './email-layout'
@@ -42,6 +43,7 @@ import { DISPLAY_NAME_MAX, nameProblem, providerName } from './name-filter'
 import { setNewsletterConsent } from './newsletter-consent'
 import { decodePathSegment } from './path-segment'
 import { purgePerksByEmail } from './perks'
+import { forgetRevenueCatCustomer } from './revenuecat-customer'
 import type { ManagedTestAccountState } from './testing-account-state'
 import { assertManagedTestAccountActive, isManagedTestEmail, managedStateForIdentity, } from './testing-account-state'
 import { captchaFailureBody, verifyTurnstile } from './turnstile'
@@ -282,6 +284,12 @@ export interface Env {
    *  the deployment, while the above is on: a plain number of up to four
    *  digits. Default 200, which anything else falls back to, with a warning. */
   REVENUECAT_SANDBOX_DAILY_SONGS?: string
+  /** A RevenueCat v2 secret key that only reads and writes customers, and
+   *  the project's id, both secrets (`wrangler secret put`). A deleted
+   *  account's customer is deleted at RevenueCat with them
+   *  (revenuecat-customer.ts); either unset, nothing is asked. */
+  REVENUECAT_SECRET_KEY?: string
+  REVENUECAT_PROJECT_ID?: string
   /** Songs a Karaoke subscription period grants. Default 20 (songs-allowance.ts). */
   SONGS_PER_PERIOD?: string
   /** The balance unused songs roll over to, at most. Default 50. */
@@ -3505,11 +3513,19 @@ async function revokeAndForgetDriveToken(
     row.refreshToken,
   )
   if (refreshToken !== null) {
-    await fetch('https://oauth2.googleapis.com/revoke', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ token: refreshToken }),
-    }).catch(() => {})
+    // Within the deadline every outside call of a deletion has: Google not
+    // answering counts as not revoked (deadline.ts).
+    await withinDeadline(OUTBOUND_DEADLINE_MS, undefined, (signal) =>
+      fetch('https://oauth2.googleapis.com/revoke', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ token: refreshToken }),
+        signal,
+      }).then(
+        () => undefined,
+        () => undefined,
+      ),
+    )
   }
   await deleteDriveToken(env, userId)
 }
@@ -4305,11 +4321,16 @@ const USER_OWNED_TABLES: { table: string; column: string }[] = [
  *
  * Unspent credits are forfeited — the client confirms that before calling.
  *
- * Safe to run without touching Stripe: checkout is `mode: 'payment'` (one-off
- * credit packs, see billing.ts), so there is no subscription left billing a
- * deleted account. The Stripe customer object survives at Stripe under its own
+ * Stripe is left alone: its checkout is `mode: 'payment'` (one-off credit
+ * packs, see billing.ts), so no Stripe subscription bills a deleted account.
+ * The Stripe customer object survives at Stripe under its own
  * financial-records retention; dropping `users.stripeCustomerId` with the row
  * severs our link to it.
+ *
+ * A store subscription is another matter. Apple or Google bills Mercury Pitch
+ * Cloud until the person cancels it with them, and nothing here can; the app
+ * and delete-account.html say to cancel first. Once the account is erased,
+ * its customer at RevenueCat is deleted too (revenuecat-customer.ts).
  *
  * A second call with the same token 401s — `getAuth` can no longer resolve the
  * user — so this is naturally idempotent from the client's point of view.
@@ -4486,6 +4507,15 @@ async function handleDeleteMe(
   const results = await env.DB.batch(statements)
   if (results.at(-1)?.meta.changes === 0) {
     return deletionRefusedLate(env, userId, respond)
+  }
+
+  // Only now: a deletion held or refused above keeps the account, and its
+  // purchase history at RevenueCat with it. Bounded, and best effort: no
+  // answer from RevenueCat changes this one.
+  try {
+    await forgetRevenueCatCustomer(env, userId)
+  } catch {
+    // It never throws by design; should it, the account is erased all the same.
   }
 
   return respond({ ok: true, deleted: userId })

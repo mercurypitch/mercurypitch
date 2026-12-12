@@ -93,3 +93,13 @@ GOOGLE_CLIENT_SECRET=
 #TRADER_ADDRESS=
 #TRADER_EMAIL=
 #TRADER_VAT_ID=
+
+# RevenueCat's REST API, for deleting a deleted account's customer there too
+# (src/revenuecat-customer.ts): a v2 secret key with only the permission
+# customer_information:customers:read_write, and the project's id. Both are
+# secrets, never vars. Either unset, a deletion asks RevenueCat nothing, and
+# the log says so.
+#   pnpm exec wrangler secret put REVENUECAT_SECRET_KEY --env dev
+#   pnpm exec wrangler secret put REVENUECAT_PROJECT_ID --env dev
+#REVENUECAT_SECRET_KEY=
+#REVENUECAT_PROJECT_ID=

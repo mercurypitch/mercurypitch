@@ -815,7 +815,7 @@ describe('the account deletion page', () => {
 
     expect(document.querySelector('#root')).toBeNull()
     expect(document.querySelector('script')).toBeNull()
-    expect(document.title).toBe('Delete your account | MercuryPitch')
+    expect(document.title).toBe('Delete your account | Mercury Pitch')
     expect(
       document.querySelector('link[rel="canonical"]')?.getAttribute('href'),
     ).toBe('https://mercurypitch.com/delete-account')

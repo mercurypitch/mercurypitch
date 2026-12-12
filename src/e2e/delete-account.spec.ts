@@ -17,11 +17,11 @@ test('a hard load of /delete-account answers 200 with the page @smoke', async ({
   const response = await page.goto('/delete-account')
 
   expect(response?.status()).toBe(200)
-  await expect(page).toHaveTitle('Delete your account | MercuryPitch')
+  await expect(page).toHaveTitle('Delete your account | Mercury Pitch')
   await expect(
     page.getByRole('heading', {
       level: 1,
-      name: 'Delete your MercuryPitch account',
+      name: 'Delete your Mercury Pitch account',
     }),
   ).toBeVisible()
   await expect(
@@ -54,6 +54,6 @@ test('a visitor with the studio installed still gets the page, not the shell @sm
 
   await page.goto('/delete-account')
 
-  await expect(page).toHaveTitle('Delete your account | MercuryPitch')
+  await expect(page).toHaveTitle('Delete your account | Mercury Pitch')
   await expect(page.locator('#root')).toHaveCount(0)
 })
