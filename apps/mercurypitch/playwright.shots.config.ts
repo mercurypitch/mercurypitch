@@ -116,10 +116,10 @@ const shotDir =
 process.env.MERCURYPITCH_SHOTS_DIR = shotDir
 
 // Touch viewports render the shared web UI through the native shell's own
-// bundle. System bars and permission sheets are not drawn. The iPhone and
-// iPad keep their safe-area insets, so the app lays out clear of where the
-// status bar and home indicator would be; the Android captures are the web
-// view's own area, with no insets. See shots/README.md.
+// bundle. System bars and permission sheets are not drawn. The iPhone keeps
+// its safe-area insets, so the app lays out clear of where the status bar
+// and home indicator would be; the Android captures are the web view's own
+// area, with no insets. See shots/README.md.
 const DEVICE: Partial<PlaywrightTestOptions> = {
   isMobile: true,
   hasTouch: true,
@@ -139,8 +139,6 @@ const DEVICE: Partial<PlaywrightTestOptions> = {
 // A desktop agent would put "X11" in a store screenshot.
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1'
-const IPAD_UA =
-  'Mozilla/5.0 (iPad; CPU OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1'
 const ANDROID_UA =
   'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Mobile Safari/537.36'
 const ANDROID_TABLET_UA =
@@ -225,21 +223,6 @@ export default defineConfig<ShotOptions>({
         deviceScaleFactor: 3,
         // The status bar over the Dynamic Island, and the home indicator.
         safeArea: { top: 62, bottom: 34 },
-      },
-    },
-    {
-      // 1032 x 1376 at 2x = 2064 x 2752, the App Store 13-inch iPad size.
-      // The app is built for iPad too (TARGETED_DEVICE_FAMILY 1,2), so
-      // App Store Connect asks for this set.
-      name: 'ipad-13',
-      use: {
-        ...DEVICE,
-        userAgent: IPAD_UA,
-        viewport: { width: 1032, height: 1376 },
-        deviceScaleFactor: 2,
-        dropped: { '03-sing-priming': PRIMING_ON_A_TABLET },
-        // The iPad status bar, and the home indicator.
-        safeArea: { top: 24, bottom: 20 },
       },
     },
     {

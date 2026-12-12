@@ -1,8 +1,8 @@
 # Raw store screenshots
 
 `pnpm shots` builds the Mercury Pitch native bundle the way the store build
-presents it and captures nine screens on an iPhone, an iPad, an Android phone
-and two Android tablets, and the two tablets again held sideways. It is a
+presents it and captures nine screens on an iPhone, an Android phone and two
+Android tablets, and the two tablets again held sideways. It is a
 local tool: PR Gate never runs it (the gate's
 Playwright config is the root one, whose test directory is `src/e2e`), and a
 store screenshot is judged by eye, not asserted into CI.
@@ -17,9 +17,9 @@ Chromium (`pnpm exec playwright install chromium`) and ImageMagick with
 `magick` on PATH. From `apps/mercurypitch`:
 
 ```sh
-pnpm shots                              # every device, every screen
-pnpm shots --project iphone-6.9         # one device
-pnpm shots --project ipad-13 -g karaoke # one screen on one device
+pnpm shots                                 # every device, every screen
+pnpm shots --project iphone-6.9            # one device
+pnpm shots --project iphone-6.9 -g karaoke # one screen on one device
 pnpm shots --project play-tablet-10-landscape
 ```
 
@@ -119,7 +119,7 @@ two store panels meet, and treats each group as one unit. On the Ear Lab
 screens, `serif` names the face the Ear Lab's serif was drawn in.
 
 These are Chromium captures of the native bundle on touch viewports, not
-captures from a simulator or a phone. The iPhone and iPad keep the device's
+captures from a simulator or a phone. The iPhone keeps the device's
 safe-area insets (the table below): `env(safe-area-inset-*)` answers with them
 through the DevTools protocol, so the app keeps clear of where the status bar
 and home indicator sit, and that strip shows the app's own background. The
@@ -132,24 +132,24 @@ Roman', serif`. On Android none of the named faces exist and every serif
 alias resolves to Noto Serif, so the Android projects hand Chromium
 `shots/android-fonts.conf`, which makes the same aliases resolve to Noto
 Serif here; each Ear Lab capture asserts the face it drew. Iowan Old Style
-ships only on Apple systems, so the iPhone and iPad captures draw this
+ships only on Apple systems, so the iPhone captures draw this
 machine's fallback (Liberation Serif) instead, and the run says so for each
 Ear Lab capture rather than substituting another face.
 
 ## Devices and store sizes
 
-| Project                    | Viewport    | Scale | Insets (top, bottom) | Pixels      | For                                          |
-| -------------------------- | ----------- | ----- | -------------------- | ----------- | -------------------------------------------- |
-| `iphone-6.9`               | 440 x 956   | 3     | 62, 34               | 1320 x 2868 | App Store, 6.9-inch iPhone                   |
-| `ipad-13`                  | 1032 x 1376 | 2     | 24, 20               | 2064 x 2752 | App Store, 13-inch iPad                      |
-| `play-phone`               | 390 x 780   | 2     | none                 | 780 x 1560  | Google Play phone, placed 1:1 in 1080 x 1920 |
-| `play-tablet-7`            | 612 x 1088  | 2     | none                 | 1224 x 2176 | Google Play, 7-inch tablet                   |
-| `play-tablet-10`           | 810 x 1440  | 2     | none                 | 1620 x 2880 | Google Play, 10-inch tablet                  |
-| `play-tablet-7-landscape`  | 1088 x 612  | 2     | none                 | 2176 x 1224 | Google Play, 7-inch tablet held sideways     |
-| `play-tablet-10-landscape` | 1440 x 810  | 2     | none                 | 2880 x 1620 | Google Play, 10-inch tablet held sideways    |
+| Project                    | Viewport   | Scale | Insets (top, bottom) | Pixels      | For                                          |
+| -------------------------- | ---------- | ----- | -------------------- | ----------- | -------------------------------------------- |
+| `iphone-6.9`               | 440 x 956  | 3     | 62, 34               | 1320 x 2868 | App Store, 6.9-inch iPhone                   |
+| `play-phone`               | 390 x 780  | 2     | none                 | 780 x 1560  | Google Play phone, placed 1:1 in 1080 x 1920 |
+| `play-tablet-7`            | 612 x 1088 | 2     | none                 | 1224 x 2176 | Google Play, 7-inch tablet                   |
+| `play-tablet-10`           | 810 x 1440 | 2     | none                 | 1620 x 2880 | Google Play, 10-inch tablet                  |
+| `play-tablet-7-landscape`  | 1088 x 612 | 2     | none                 | 2176 x 1224 | Google Play, 7-inch tablet held sideways     |
+| `play-tablet-10-landscape` | 1440 x 810 | 2     | none                 | 2880 x 1620 | Google Play, 10-inch tablet held sideways    |
 
-The app targets iPad (`TARGETED_DEVICE_FAMILY = 1,2`), so App Store Connect
-asks for the iPad set. The Android manifest restricts no screen size, so Play
+Version 1.0 ships for the iPhone only (`TARGETED_DEVICE_FAMILY = 1`,
+`src/ios-device-family.test.ts`), so App Store Connect asks for no iPad set.
+The Android manifest restricts no screen size, so Play
 offers the app on tablets. Apple's sizes: the [screenshot
 specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications).
 Google's: the [preview asset
@@ -170,7 +170,7 @@ Not every screen holds up on a tablet. A device's `dropped` option (in
 reason, judged by eye from a run that captured them. The contact sheet and
 `manifest.json` list them as dropped, not missing:
 
-- `03-sing-priming`, the iPad and every Play tablet, upright and sideways: a
+- `03-sing-priming`, every Play tablet, upright and sideways: a
   phone layout on a tablet. The drawing and its lines sit in the middle, the
   Continue button runs nearly the full width, and a third of the screen is
   empty.
@@ -178,6 +178,5 @@ reason, judged by eye from a run that captured them. The contact sheet and
   a phone's bottom sheet, its tiles and buttons stretched across the width
   under a blurred stage that fills most of the frame.
 
-That leaves eight screens on the iPad and seven on each Play tablet, upright
-and sideways. Play takes up to eight screenshots per device type, portrait
+That leaves seven screens on each Play tablet, upright and sideways. Play takes up to eight screenshots per device type, portrait
 and landscape together.

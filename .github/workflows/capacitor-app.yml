@@ -160,6 +160,16 @@ on:
         required: false
         type: string
         default: 'release-testing'
+      ios-device-families:
+        description: >-
+          The device families the built iOS app must declare, as Xcode's comma
+          list: "1" is the iPhone alone, "1,2" adds the iPad. Checked against
+          UIDeviceFamily in every simulator build and archive, before an
+          archive is exported or uploaded, because a released app cannot drop
+          a family in a later update. Empty means not checked.
+        required: false
+        type: string
+        default: ''
       web-build-env:
         description: >-
           Extra NAME=value lines, one per line, exported to every later step
@@ -855,6 +865,7 @@ jobs:
       NATIVE_TEST_PROFILE_SCRIPT: ${{ inputs.native-test-profile-script }}
       NATIVE_TEST_IOS_BUILD_SETTING: ${{ inputs.native-test-ios-build-setting }}
       VERIFY_ASSETS: ${{ inputs.verify-assets }}
+      DEVICE_FAMILIES: ${{ inputs.ios-device-families }}
 
     steps:
       - name: Checkout
@@ -1133,6 +1144,12 @@ jobs:
             "${PROFILE_SETTING}=$PROFILE_NAME" \
             archive
 
+          # Before anything leaves the runner: the toolchain into the summary,
+          # and the device families the archive declares.
+          bash "$GITHUB_WORKSPACE/.github/scripts/check-ios-built-app.sh" \
+            "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app" \
+            'App Store archive' "$DEVICE_FAMILIES"
+
           if [[ "$UPLOAD" != "true" ]]; then
             # A ref that does not upload stops here. The archive above is
             # the whole point of the job then: it proves the app compiles
@@ -1211,6 +1228,7 @@ jobs:
       NATIVE_TEST_PROFILE_SCRIPT: ${{ inputs.native-test-profile-script }}
       NATIVE_TEST_IOS_BUILD_SETTING: ${{ inputs.native-test-ios-build-setting }}
       VERIFY_ASSETS: ${{ inputs.verify-assets }}
+      DEVICE_FAMILIES: ${{ inputs.ios-device-families }}
 
     steps:
       - name: Checkout
@@ -1332,6 +1350,14 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             CODE_SIGNING_ALLOWED=NO \
             build
+
+      - name: Check the simulator app
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash .github/scripts/check-ios-built-app.sh \
+            "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/App.app" \
+            'Simulator build' "$DEVICE_FAMILIES"
 
       - name: Upload simulator build
         uses: actions/upload-artifact@v4
@@ -1455,6 +1481,10 @@ jobs:
             DEVELOPMENT_TEAM="$TEAM_ID" \
             "${PROFILE_SETTING}=$PROFILE_NAME" \
             archive
+
+          bash "$GITHUB_WORKSPACE/.github/scripts/check-ios-built-app.sh" \
+            "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app" \
+            'Ad-hoc archive' "$DEVICE_FAMILIES"
 
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>

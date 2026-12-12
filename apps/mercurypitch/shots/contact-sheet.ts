@@ -241,7 +241,7 @@ export default function writeContactSheet(config: FullConfig): void {
     runtime:
       'Chromium browser; the native bundle built with the store presentation: release channel, no song import, no developer console',
     nativeLimitations:
-      'Safe-area insets are the device’s (iPhone 62 and 34 pt, iPad 24 and 20 pt, Android none), but system bars, permission sheets and purchase sheets are not drawn. System fonts are the machine’s, not the phone’s.',
+      'Safe-area insets are the device’s (iPhone 62 and 34 pt, Android none), but system bars, permission sheets and purchase sheets are not drawn. System fonts are the machine’s, not the phone’s.',
     presentation:
       'Unaltered app layout at reduced motion. The screenshot API finishes CSS animations and hides the caret. RGB conversion only; no resizing, overlays or removed UI.',
     harness: Object.fromEntries(

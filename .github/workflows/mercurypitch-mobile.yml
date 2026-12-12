@@ -145,6 +145,11 @@ jobs:
       # without its platform's key sells nothing and says "not available
       # yet" (apps/mercurypitch/src/infrastructure/purchases-setup.ts).
       testflight-purchase-mode: store
+      # Version 1.0 ships for the iPhone alone (maff, Dec 2026), and a
+      # released app cannot drop a device family later. Every simulator app
+      # and archive is checked for it before it is exported or uploaded;
+      # apps/mercurypitch/src/ios-device-family.test.ts holds the project.
+      ios-device-families: '1'
       # The release APK was 98.7 MB against the default 100 MB ceiling at
       # mp-v0.8.11, before R8. The owner raised the ceiling to 150 MB on
       # 4 Oct 2026; the warning stays at the default 60 MB, so every run

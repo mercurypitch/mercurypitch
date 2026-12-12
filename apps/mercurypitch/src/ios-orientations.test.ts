@@ -6,8 +6,9 @@
 // Q-4), but the iPhone list in Info.plist named portrait alone, so iOS never
 // turned the app when the phone was (device round 4). Upside down stays off:
 // on an iPhone with a notch or an island that is not an orientation a person
-// holds it in. The iPad keeps its own list. No simulator in CI rotates, so
-// the rule is read off the file.
+// holds it in. Version 1.0 ships for the iPhone alone, so there is no iPad
+// list (ios-device-family.test.ts). No simulator in CI rotates, so the rule
+// is read off the file.
 
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
@@ -35,15 +36,6 @@ describe('the orientations iOS may turn the app to', () => {
       'UIInterfaceOrientationLandscapeLeft',
       'UIInterfaceOrientationLandscapeRight',
       'UIInterfaceOrientationPortrait',
-    ])
-  })
-
-  it('on an iPad: all four, as before', () => {
-    expect(listed('UISupportedInterfaceOrientations~ipad')).toEqual([
-      'UIInterfaceOrientationLandscapeLeft',
-      'UIInterfaceOrientationLandscapeRight',
-      'UIInterfaceOrientationPortrait',
-      'UIInterfaceOrientationPortraitUpsideDown',
     ])
   })
 })
