@@ -9,7 +9,9 @@
 // One rule for every event that has an entry: an object payload (not an
 // array) yields its filtered JSON (even `{}` when no key survives), anything
 // else (a string, a number, null, an array) yields null. Values are numbers
-// or null; a string never gets through, so free text cannot ride along.
+// or null; a string never gets through, so free text cannot ride along. The
+// feedback survey's events keep their numbers as yes or no alone, 0 or 1, so
+// not even a length can ride along on those.
 //
 // A lesson event is held to more: the route refuses an answer whole unless
 // all seven of its numbers are integers in range (lessonAnswerInBounds), and
@@ -20,8 +22,8 @@
 // name as a plain string, and `constructor` or `__proto__` must never find an
 // allowlist through the prototype.
 
-import type { FunnelEventName } from '../../../src/lib/funnel-event-catalog'
-import { TOUR_FUNNEL_EVENTS } from '../../../src/lib/funnel-event-catalog'
+import type { FeedbackSurveyFunnelEvent, FunnelEventName, } from '../../../src/lib/funnel-event-catalog'
+import { FEEDBACK_SURVEY_FUNNEL_EVENTS, TOUR_FUNNEL_EVENTS, } from '../../../src/lib/funnel-event-catalog'
 
 // Derived numbers only (range/accuracy/steadiness) — never audio.
 export const MIRROR_METRIC_KEYS: ReadonlySet<string> = new Set([
@@ -41,6 +43,37 @@ export const TOUR_METRIC_KEYS: ReadonlySet<string> = new Set([
   'step',
   'of',
 ])
+
+/**
+ * The GH #97 feedback survey's numbers, by event
+ * (src/lib/feedback-survey-funnel.ts): `self` on all three, 1 when the singer
+ * opened the survey from Account and 0 for the prompt the app times, and
+ * `typed` on a skip, 1 when the box held more than spaces as it closed. Keyed
+ * by the catalog's names, so a survey event added there fails the typecheck
+ * here until it is given its keys.
+ */
+export const FEEDBACK_SURVEY_METRIC_KEYS: Readonly<
+  Record<FeedbackSurveyFunnelEvent, ReadonlySet<string>>
+> = {
+  feedback_survey_shown: new Set(['self']),
+  feedback_survey_sent: new Set(['self']),
+  feedback_survey_skipped: new Set(['self', 'typed']),
+}
+
+/**
+ * Events whose numbers are each a yes or a no, kept only as 0 or 1. Anything
+ * else under one of their names is dropped: a count of the characters typed,
+ * say, could otherwise ride along as a flag.
+ */
+const FLAG_EVENTS: ReadonlySet<string> = new Set<string>(
+  FEEDBACK_SURVEY_FUNNEL_EVENTS,
+)
+
+/** Whether `value` may be stored: 0 or 1 on a flag event, else a number or null. */
+function storable(flagsOnly: boolean, value: unknown): value is number | null {
+  if (flagsOnly) return value === 0 || value === 1
+  return typeof value === 'number' || value === null
+}
 
 /**
  * A lesson page's answer (src/features/lessons/kit/telemetry.ts): the page it
@@ -130,8 +163,9 @@ export function lessonEventInBounds(event: unknown, metrics: unknown): boolean {
 }
 
 // Typed against the catalog: renaming `results_view` breaks the typecheck here
-// instead of silently dropping its metrics. The tour entries are built from
-// TOUR_FUNNEL_EVENTS, so they follow a rename by construction.
+// instead of silently dropping its metrics. The tour and feedback survey
+// entries are built from their catalog lists, so they follow a rename by
+// construction.
 const METRIC_KEYS_BY_EVENT = new Map<FunnelEventName, ReadonlySet<string>>([
   ['results_view', MIRROR_METRIC_KEYS],
   ['lesson_answer', LESSON_ANSWER_METRIC_KEYS],
@@ -140,6 +174,12 @@ const METRIC_KEYS_BY_EVENT = new Map<FunnelEventName, ReadonlySet<string>>([
     event,
     TOUR_METRIC_KEYS,
   ]),
+  ...FEEDBACK_SURVEY_FUNNEL_EVENTS.map(
+    (event): [FunnelEventName, ReadonlySet<string>] => [
+      event,
+      FEEDBACK_SURVEY_METRIC_KEYS[event],
+    ],
+  ),
 ])
 
 const metricKeysFor = (event: string): ReadonlySet<string> | undefined =>
@@ -159,9 +199,10 @@ export function cleanMirrorMetrics(
   ) {
     return null
   }
+  const flagsOnly = FLAG_EVENTS.has(event)
   const clean: Record<string, number | null> = {}
   for (const [key, value] of Object.entries(metrics)) {
-    if (allowed.has(key) && (typeof value === 'number' || value === null)) {
+    if (allowed.has(key) && storable(flagsOnly, value)) {
       clean[key] = value
     }
   }

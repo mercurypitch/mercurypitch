@@ -11,6 +11,8 @@
 import type { Component } from 'solid-js'
 import { createSignal, createUniqueId, onCleanup, onMount, Show, } from 'solid-js'
 import { submitSurvey } from '@/db/services/survey-service'
+import type { SurveyOpening } from '@/lib/feedback-survey-funnel'
+import { trackSurveyOpening } from '@/lib/feedback-survey-funnel'
 import { isolateKeys } from '@/lib/keyboard-isolation'
 import { skipArmSecondsLeft, SURVEY_SKIP_ARM_MS, surveyHasContent, } from '@/lib/survey-timing'
 import { useFocusTrap } from '@/lib/use-focus-trap'
@@ -39,7 +41,16 @@ const UserSurveyModal: Component<Props> = (props) => {
   /** Skip / click-outside are inert until this passes. */
   const dismissable = (): boolean => selfOpened() || armMsLeft() <= 0
 
+  // The funnel hears of this opening as it opens and once more as it ends,
+  // sent or skipped (feedback-survey-funnel.ts). A close while the answer is
+  // sending leaves the ending to the send: only the send knows whether an
+  // answer was saved.
+  let opening: SurveyOpening | undefined
+  /** A close that came while the answer was sending, and what the box held. */
+  let closedWhileSending: { typed: boolean } | null = null
+
   onMount(() => {
+    opening = trackSurveyOpening({ self: selfOpened() })
     requestAnimationFrame(() => setVisible(true))
     if (selfOpened()) return
     // Count down rather than a single timeout, so the button can SAY why it
@@ -56,6 +67,14 @@ const UserSurveyModal: Component<Props> = (props) => {
 
   const hasContent = () => surveyHasContent({ gotInTheWay: gotInTheWay() })
 
+  /** Skip or Close, Escape, or a click outside: it closes with no answer saved. */
+  const dismiss = () => {
+    const closing = { typed: hasContent() }
+    if (submitting()) closedWhileSending = closing
+    else opening?.skipped(closing)
+    props.onClose()
+  }
+
   // It opens by itself, over a tab that may be playing, and the app's
   // shortcuts listen on the window: a Space that left it played the tab behind
   // and M opened the microphone. So it takes the focus and keeps its keys. It
@@ -69,14 +88,14 @@ const UserSurveyModal: Component<Props> = (props) => {
     isOpen: () => true,
     isolateKeyboard: isolateKeys,
     onClose: () => {
-      if (dismissable() && !hasContent()) props.onClose()
+      if (dismissable() && !hasContent()) dismiss()
     },
     initialFocus: () => heading,
   })
 
   /** Overlay clicks only count once armed — see dismissable(). */
   const handleOverlayClick = () => {
-    if (dismissable()) props.onClose()
+    if (dismissable()) dismiss()
   }
 
   const handleSubmit = async () => {
@@ -97,12 +116,15 @@ const UserSurveyModal: Component<Props> = (props) => {
       // closing "quietly" would discard typed feedback, and in survey mode
       // onClose marks the prompt seen forever.
       if (!saved) {
+        // A close that came while this was sending ends the opening unsent.
+        if (closedWhileSending !== null) opening?.skipped(closedWhileSending)
         showNotification(
           'Could not send right now. Your answer is still here, so try again.',
           'error',
         )
         return
       }
+      opening?.sent()
       showNotification('Thank you for sharing!', 'success')
       props.onClose()
     } finally {
@@ -157,7 +179,7 @@ const UserSurveyModal: Component<Props> = (props) => {
           <button
             class={styles.skipBtn}
             onClick={() => {
-              if (dismissable()) props.onClose()
+              if (dismissable()) dismiss()
             }}
             disabled={!dismissable()}
             title={

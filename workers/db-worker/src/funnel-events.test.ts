@@ -12,7 +12,7 @@
 // tests pin that they still do.
 
 import { describe, expect, it } from 'vitest'
-import { APP_FUNNEL_EVENTS, FUNNEL_EVENT_NAMES, GLASS_FUNNEL_EVENTS, GUIDE_FUNNEL_EVENTS, KARAOKE_FUNNEL_EVENTS, LESSON_FUNNEL_EVENTS, MIRROR_FUNNEL_EVENTS, ONBOARDING_FUNNEL_EVENTS, RESERVED_FUNNEL_EVENTS, } from '../../../src/lib/funnel-event-catalog'
+import { APP_FUNNEL_EVENTS, FEEDBACK_SURVEY_FUNNEL_EVENTS, FUNNEL_EVENT_NAMES, GLASS_FUNNEL_EVENTS, GUIDE_FUNNEL_EVENTS, KARAOKE_FUNNEL_EVENTS, LESSON_FUNNEL_EVENTS, MIRROR_FUNNEL_EVENTS, ONBOARDING_FUNNEL_EVENTS, RESERVED_FUNNEL_EVENTS, } from '../../../src/lib/funnel-event-catalog'
 import { FUNNEL_EVENTS } from './index'
 
 /** Every surface whose events the worker must accept. */
@@ -23,6 +23,7 @@ const CLIENT_SURFACES = {
   glass: GLASS_FUNNEL_EVENTS,
   onboarding: ONBOARDING_FUNNEL_EVENTS,
   guide: GUIDE_FUNNEL_EVENTS,
+  feedbackSurvey: FEEDBACK_SURVEY_FUNNEL_EVENTS,
   lesson: LESSON_FUNNEL_EVENTS,
 } as const
 
@@ -49,6 +50,18 @@ describe('ingest allowlist covers every client surface', () => {
       'free_sing_google_play_click',
       'onboarding_map_app_store_tap',
       'onboarding_map_google_play_tap',
+    ]) {
+      expect(FUNNEL_EVENTS.has(event)).toBe(true)
+    }
+  })
+
+  it("accepts the feedback survey's three events by the names its report reads", () => {
+    // Spelled out: a reporting query counts these three names, so a rename
+    // here would leave it counting nothing.
+    for (const event of [
+      'feedback_survey_shown',
+      'feedback_survey_sent',
+      'feedback_survey_skipped',
     ]) {
       expect(FUNNEL_EVENTS.has(event)).toBe(true)
     }
