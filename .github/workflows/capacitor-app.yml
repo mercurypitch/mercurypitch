@@ -300,6 +300,22 @@ on:
         required: false
         type: boolean
         default: true
+      ios-runner:
+        description: |
+          The macOS image both iOS jobs run on. macos-latest builds with
+          whatever Xcode GitHub makes default there; a caller that needs a
+          newer iOS SDK names the image that carries it, such as xcode-27.
+        required: false
+        type: string
+        default: macos-latest
+      ios-min-sdk:
+        description: |
+          Optional lowest iOS SDK major version the iOS jobs may build with.
+          Both jobs print the Xcode and SDK they got, and fail before they
+          build when the SDK is older than this. Empty checks nothing.
+        required: false
+        type: string
+        default: ''
 
     secrets:
       # Android upload signing. Absent, the release artifacts are unsigned.
@@ -846,7 +862,7 @@ jobs:
     name: iOS Release
     needs: changes
     if: inputs.run-ios-testflight && needs.changes.outputs.app == 'true'
-    runs-on: macos-latest
+    runs-on: ${{ inputs.ios-runner }}
     timeout-minutes: 60
     env:
       HAS_ASC: ${{ secrets.apple-asc-key-id != '' && secrets.apple-asc-issuer-id != '' && secrets.apple-asc-key-p8 != '' && secrets.apple-team-id != '' && secrets.appstore-profile-base64 != '' }}
@@ -871,6 +887,25 @@ jobs:
       - name: Checkout
         if: env.HAS_ASC == 'true'
         uses: actions/checkout@v7
+
+      # App Store Connect takes a build only from a recent enough SDK. Say
+      # which Xcode archived this one, and stop before the build when its
+      # SDK is older than the caller's ios-min-sdk.
+      - name: Show Xcode and the iOS SDK
+        if: env.HAS_ASC == 'true'
+        shell: bash
+        env:
+          MIN_SDK: ${{ inputs.ios-min-sdk }}
+        run: |
+          set -euo pipefail
+          xcode=$(xcodebuild -version | paste -sd ' ' -)
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "$xcode, iOS SDK $sdk, at $(xcode-select -p)"
+          echo "Built with $xcode and the iOS $sdk SDK." >> "$GITHUB_STEP_SUMMARY"
+          if [[ -n "$MIN_SDK" && "${sdk%%.*}" -lt "$MIN_SDK" ]]; then
+            echo "::error::This image has the iOS $sdk SDK, and this app needs $MIN_SDK or newer. Check the ios-runner input."
+            exit 1
+          fi
 
       - name: Hydrate native testing profile assets
         if: env.HAS_ASC == 'true' && env.USE_NATIVE_TEST_PROFILE == 'true' && inputs.native-test-profile-lfs-include != ''
@@ -1214,7 +1249,7 @@ jobs:
     # because the release IPA is exported here, and a dispatch runs it for
     # the simulator app.
     if: inputs.run-ios-adhoc && needs.changes.outputs.app == 'true' && (github.event_name != 'push' || github.ref_type == 'tag')
-    runs-on: macos-latest
+    runs-on: ${{ inputs.ios-runner }}
     timeout-minutes: 60
     env:
       HAS_SIGNING: ${{ secrets.apple-certificate-p12-base64 != '' && secrets.adhoc-profile-base64 != '' }}
@@ -1233,6 +1268,23 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      # The same check as iOS Release's: the simulator app and the ad-hoc
+      # IPA come from the SDK the store build uses.
+      - name: Show Xcode and the iOS SDK
+        shell: bash
+        env:
+          MIN_SDK: ${{ inputs.ios-min-sdk }}
+        run: |
+          set -euo pipefail
+          xcode=$(xcodebuild -version | paste -sd ' ' -)
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "$xcode, iOS SDK $sdk, at $(xcode-select -p)"
+          echo "Built with $xcode and the iOS $sdk SDK." >> "$GITHUB_STEP_SUMMARY"
+          if [[ -n "$MIN_SDK" && "${sdk%%.*}" -lt "$MIN_SDK" ]]; then
+            echo "::error::This image has the iOS $sdk SDK, and this app needs $MIN_SDK or newer. Check the ios-runner input."
+            exit 1
+          fi
 
       - name: Hydrate native testing profile assets
         if: env.USE_NATIVE_TEST_PROFILE == 'true' && inputs.native-test-profile-lfs-include != ''

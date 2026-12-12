@@ -170,6 +170,14 @@ jobs:
       distribution-env-name: VITE_MERCURYPITCH_DISTRIBUTION
       platform-env-name: VITE_MERCURYPITCH_NATIVE_PLATFORM
       testflight-upload-from: tags
+      # The iOS 27 SDK. App Store Connect warns on every upload built with
+      # the iOS 26 SDK: from April 2027 it takes a build only from the iOS 27
+      # SDK or later, which comes with Xcode 27. GitHub ships Xcode 27 as an
+      # image of its own, the xcode-27 label, while macos-latest stays on
+      # Xcode 26. ios-min-sdk fails both iOS jobs before they build if the
+      # image ever hands over an older SDK.
+      ios-runner: xcode-27
+      ios-min-sdk: '27'
       # Real StoreKit, never the mock: a TestFlight build sells Mercury Pitch
       # Cloud through RevenueCat with the iOS key, and TestFlight runs every
       # purchase against the App Store sandbox (plan S8 step 25). A build
