@@ -7856,3 +7856,7 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
   check_repo_access push_check ok). Not worked around (no gh api git/refs). Local tag deleted. Told the owner to push
   it from their PC; gave the command. WHEN mp-v0.8.60 APPEARS on origin: watch its Mercury Pitch Mobile run
   (TestFlight upload + mercurypitch-android-release .aab/.apk), report to the owner. Waiter b62vctfow (2 h, from ~21:05 UTC) polls for it; after that the hourly check-in looks.
+- 23:05 waiter b62vctfow stopped at its 2 h limit; mp-v0.8.60 still not on origin. Not restarted (max timeout). EACH
+  HOURLY CHECK-IN: `git ls-remote --tags origin refs/tags/mp-v0.8.60`; once it is there, find the Mercury Pitch Mobile
+  run on branch=mp-v0.8.60, follow it to the end, then tell the owner: TestFlight upload result and the
+  mercurypitch-android-release artifact (.aab for Play internal, .apk).
