@@ -27,12 +27,14 @@ import { Portal } from 'solid-js/web'
 import './shell.css'
 import { SingerSheetHost } from '@/components/moderation/SingerSheetHost'
 import { NoticePill } from '@/components/notice-pill/NoticePill'
+import { sayApiUnreachable } from '@/db/api-fetch'
 import { TAB_HOME } from '@/features/tabs/constants'
 import { KARAOKE_IMPORT, NATIVE_COMMUNITY, NATIVE_LEAGUES, NATIVE_ONBOARDING, NATIVE_PROGRESS, PREMIUM_EXERCISES, } from '@/lib/native-build'
 import { exposeForE2E } from '@/lib/test-utils'
 import { nativeRunControls, registerShellApi, setShellOwnsTransport, } from '@/stores/native-shell-store'
 import { onUnlockShown, setNotificationPresenter, showActionNotification, showNotification, } from '@/stores/notifications-store'
 import { practiceScope } from '@/stores/settings-store'
+import { firstLaunchOfflineWords } from '../alley/alley-welcome'
 import { RoomsAlley } from '../alley/RoomsAlley'
 import { registerShellBackHandler } from '../infrastructure/native-shell'
 import { abandonOnboarding, installNativeOnboarding, onboardingMounted, } from '../onboarding/onboarding-layer'
@@ -310,6 +312,9 @@ export const NativeShell: Component = () => {
         void hapticTap()
       }),
     )
+    // A first launch with no network: the servers' notice says what still
+    // works (alley-welcome.ts), and sits under the welcome (RoomsAlley.tsx).
+    onCleanup(sayApiUnreachable(firstLaunchOfflineWords))
 
     // Before the back handler: `canGoBack()` is meaningless until the boot
     // entry has been stamped.

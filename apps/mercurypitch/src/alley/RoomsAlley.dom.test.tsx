@@ -133,6 +133,15 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
+describe("the welcome's words", () => {
+  it('are kept clear of the notices, while the welcome is up', async () => {
+    const { el } = await mountAlley()
+    // NoticePill keeps clear of them (KEEP_CLEAR): an offline first launch
+    // put the servers' notice over the headline.
+    expect(el('alley-welcome').hasAttribute('data-no-pill')).toBe(true)
+  })
+})
+
 describe('entering a room from the alley', () => {
   it('holds the room from Enter, and marks the welcome seen only once a room is reached', async () => {
     const { el, welcome, store, nav } = await mountAlley()

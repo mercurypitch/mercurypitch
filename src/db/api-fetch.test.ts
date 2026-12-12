@@ -11,7 +11,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@/stores/notifications-store', () => ({ showNotification: vi.fn() }))
 
 import { showNotification } from '@/stores/notifications-store'
-import { API_READ_DEADLINE_MS, API_UNREACHABLE_CHANNEL, API_WRITE_DEADLINE_MS, ApiDeadlineError, deadlineFor, fetchWithDeadline, resetApiUnreachableNoticeForTests, } from './api-fetch'
+import { API_READ_DEADLINE_MS, API_UNREACHABLE_CHANNEL, API_UNREACHABLE_MESSAGE, API_WRITE_DEADLINE_MS, ApiDeadlineError, deadlineFor, fetchWithDeadline, resetApiUnreachableNoticeForTests, sayApiUnreachable, } from './api-fetch'
+import { resetApiReachabilityForTests } from './api-reachability'
 
 const URL = 'http://api.test/api/auth/me'
 
@@ -196,6 +197,45 @@ describe('telling the singer', () => {
       'warning',
       expect.objectContaining({ channel: API_UNREACHABLE_CHANNEL }),
     )
+  })
+
+  it("says it in the app's own words where the app has some for the moment", async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch')
+      }),
+    )
+    const said = (): unknown => vi.mocked(showNotification).mock.calls[0]?.[0]
+    // A fresh page load each time: the notice due again, and the servers
+    // not yet given up on, so the request is made and goes unanswered.
+    const again = async (): Promise<void> => {
+      resetApiReachabilityForTests()
+      resetApiUnreachableNoticeForTests()
+      vi.mocked(showNotification).mockClear()
+      await fetchWithDeadline(URL).catch(() => undefined)
+    }
+    let words: string | null = 'Words for a first launch.'
+    const release = sayApiUnreachable(() => words)
+
+    await again()
+    expect(said()).toBe('Words for a first launch.')
+    expect(showNotification).toHaveBeenCalledWith(
+      'Words for a first launch.',
+      'warning',
+      expect.objectContaining({ channel: API_UNREACHABLE_CHANNEL }),
+    )
+
+    // None for this moment: the notice's own.
+    words = null
+    await again()
+    expect(said()).toBe(API_UNREACHABLE_MESSAGE)
+
+    // Released: the notice's own again, whatever the app would have said.
+    words = 'Words for a first launch.'
+    release()
+    await again()
+    expect(said()).toBe(API_UNREACHABLE_MESSAGE)
   })
 
   it('says nothing when the server answers, even with an error', async () => {

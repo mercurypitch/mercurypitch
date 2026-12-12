@@ -18,6 +18,7 @@
 
 import type { Signal } from 'solid-js'
 import { createPersistedSignal } from '@/lib/storage'
+import { ALLEY_COPY } from './alley-copy'
 
 export const WELCOME_SEEN_KEY = 'pitchperfect_native_welcome_seen'
 
@@ -39,6 +40,16 @@ export function welcomeSeen(): boolean {
 export function markWelcomeSeen(): void {
   if (resolve()[0]()) return
   resolve()[1](true)
+}
+
+/**
+ * The servers' notice on a first launch with no network: what still works,
+ * in place of its own words about a streak and recordings this install does
+ * not have yet. Null on a later launch, and where the phone has a network
+ * the servers did not answer on: "offline" would not be true there.
+ */
+export function firstLaunchOfflineWords(): string | null {
+  return !welcomeSeen() && !navigator.onLine ? ALLEY_COPY.offline : null
 }
 
 /** "Replay the welcome": the headline is due again. */

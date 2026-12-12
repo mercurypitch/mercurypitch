@@ -674,7 +674,7 @@ export const RoomsAlley: Component = () => {
             </h1>
           }
         >
-          <div class="mp-alley__intro" data-testid="alley-welcome">
+          <div class="mp-alley__intro" data-testid="alley-welcome" data-no-pill>
             <h1 class="mp-alley__headline" data-testid="alley-headline">
               {ALLEY_COPY.headline}
             </h1>

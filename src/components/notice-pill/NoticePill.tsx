@@ -55,6 +55,13 @@ const TAPPABLE =
   '[tabindex]:not([tabindex="-1"])'
 
 /**
+ * Words a screen asks the pill to keep clear of, as it does a control: the
+ * alley's welcome, whose headline an offline first launch's notice covered.
+ * They take no tap, so they count wherever they are drawn.
+ */
+const KEEP_CLEAR = '[data-no-pill]'
+
+/**
  * The controls on screen that a tap would reach: each one counts only if it
  * is what a tap on its own centre lands on. A header that has left (its
  * controls drop pointer events), a screen pushed over another, a control
@@ -64,6 +71,12 @@ function tappableBoxes(pill: HTMLElement): Box[] {
   const width = window.innerWidth
   const height = window.innerHeight
   const boxes: Box[] = []
+  for (const el of document.querySelectorAll<HTMLElement>(KEEP_CLEAR)) {
+    const r = el.getBoundingClientRect()
+    if (r.width < 1 || r.height < 1 || r.bottom <= 0 || r.top >= height)
+      continue
+    boxes.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom })
+  }
   for (const el of document.querySelectorAll<HTMLElement>(TAPPABLE)) {
     if (pill.contains(el)) continue
     const r = el.getBoundingClientRect()
