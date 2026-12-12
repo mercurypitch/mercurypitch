@@ -37,6 +37,11 @@ hypothetical, it is what a phone reported on 2026-09-10.
 brings it back), for when it is standing in front of the thing being
 tested. Hiding it does not stop the capture.
 
+A native test build starts it minimized, as a dot in the corner, so a fresh
+install's first run reads the way a singer sees it: open, its bar lay over
+the first run's words and the rail's labels. Open or minimized, a tester's
+choice is kept across launches (`mp:portableConsole`).
+
 Minimised still leaves a dot on every screen. A native test build has a
 switch for that: Developer → Debug console → "Show the debug console".
 Off draws nothing at all, which is what a screen recording for a store needs

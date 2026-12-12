@@ -532,11 +532,14 @@ a.mp-set-button {
   color: var(--text-secondary);
 }
 
-/* 16px: iOS zooms the page into any field set smaller. */
+/* 16px: iOS zooms the page into any field set smaller. The edge is the
+   field's one boundary (its fill is the sheet's own), so it is the strong
+   border, 3:1 or more on every surface in both themes (field-edge-css.test).
+   The six code boxes draw the same edge. */
 .mp-field__input {
   min-height: 48px;
   padding: 0 14px;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-strong);
   border-radius: 12px;
   background: var(--bg-secondary);
   color: var(--text-primary);
@@ -564,7 +567,7 @@ a.mp-set-button {
   display: grid;
   place-items: center;
   height: 56px;
-  border: 1.5px solid var(--border-subtle);
+  border: 1.5px solid var(--border-strong);
   border-radius: 12px;
   background: var(--bg-secondary);
   color: var(--text-primary);
@@ -576,11 +579,15 @@ a.mp-set-button {
 }
 
 .mp-code__box.is-filled {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border-subtle));
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border-strong));
 }
 
+/* Focus is the field's ring, not the edge alone: beside an edge that is now
+   plain, an edge turned to the accent is too small a change to see. */
 .mp-code__input:focus ~ .mp-code__boxes .mp-code__box.is-next {
   border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 /* The real field lies over the boxes and draws nothing of its own, so a tap

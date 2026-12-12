@@ -483,9 +483,12 @@ void Promise.race([hydrateStoragePort(), hydrationDeadline])
 // line, so a boot that goes wrong on a phone can be read on the phone. The
 // flag is a committed build constant in this package's .env; a store build
 // (MERCURYPITCH_API_TARGET=production) compiles it out whatever .env says
-// (vite.config.ts, api-base.mjs portableConsoleFor).
+// (vite.config.ts, api-base.mjs portableConsoleFor). It starts minimized, as
+// its dot: its bar lay over the first run's words and the rail's labels, so
+// a tester never saw the first run as a singer does. A tester's open or
+// minimized is still remembered across launches (portable-console.ts).
 if (import.meta.env.VITE_PORTABLE_CONSOLE === 'true') {
   void import('@/components/PortableConsole').then((m) => {
-    m.setupPortableConsole()
+    m.setupPortableConsole({ minimised: true })
   })
 }

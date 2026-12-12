@@ -8,6 +8,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { actAsIpad } from '@/tests/helpers/ipad-navigator'
+import { ONBOARDING_COPY } from '../../onboarding/onboarding-copy'
 import { SLIDE_MAX_SEC } from '../../onboarding/range-take'
 import { ACCOUNT_OFFLINE, ACCOUNT_ROW, ACCOUNT_SIGNED_OUT, ACCOUNT_SIGNED_OUT_HERE, accountDeleted, accountPromises, DELETE_ACCOUNT, FILL_NOTE, KEEP, keepFact, keepGiftLine, SIGN_OUT_QUESTION, signInEverywhere, STORAGE_COPY, takesLine, takesStayHere, TWO_STEP, } from './account-copy'
 
@@ -65,9 +66,15 @@ describe('account copy', () => {
     )
   })
 
-  it('says the range takes under a minute: two slides of at most eight seconds each', () => {
-    expect(KEEP.findRange).toBe('Find your range first. Takes under a minute.')
-    expect(SLIDE_MAX_SEC * 2).toBeLessThan(60)
+  // One task, one number: the named note under Find my range says about 20
+  // seconds, so Keep's row says the same, never a second figure for it.
+  it('says the range takes about 20 seconds, the number the named note gives', () => {
+    const time = (line: string): string | undefined =>
+      /About \d+ seconds\.$/u.exec(line)?.[0]
+
+    expect(KEEP.findRange).toBe('Find your range first. About 20 seconds.')
+    expect(time(KEEP.findRange)).toBe(time(ONBOARDING_COPY.findRangeHow))
+    expect(SLIDE_MAX_SEC * 2).toBeLessThan(20)
   })
 
   it('says "this phone" on a phone, as it always has', () => {

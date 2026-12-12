@@ -74,8 +74,9 @@ export const KEEP = {
   freeSongEmail: 'The free song is yours once your email is confirmed.',
   /** With no range measured, while a range finder is there to run. The
    *  range is two slides of at most eight seconds each from the voice's
-   *  start (range-take.ts), so a minute is the honest ceiling. */
-  findRange: 'Find your range first. Takes under a minute.',
+   *  start (range-take.ts), and the named note under Find my range says
+   *  about 20 seconds: one task, one number. */
+  findRange: 'Find your range first. About 20 seconds.',
   apple: 'Continue with Apple',
   google: 'Continue with Google',
   email: 'Use email',
