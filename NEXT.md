@@ -7702,3 +7702,20 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
 - PR https://github.com/mercurypitch/mercurypitch/pull/1520 opened, subscribed. Reviewer agent ((model) xhigh,
   read-only, may run targeted tests in the ob-first-run worktree) reviewing it; act on its findings, then tell the
   owner. Builder B still building.
+
+## 12 Dec 13:57 UTC: PR 1520 reviewed, green and clean; body corrected
+- Reviewer (retired: finished) on 1520 at ee0e38830: nothing breaks the five locked items; ready to merge. Ran
+  NativeOnboarding.dom, Range.dom, FirstNote.dom, inert-behind.dom: 4 files, 78 tests pass. Three low findings:
+  1. A mic tap during Merc's range slide stops the take (back to Find my range); the PR body and device step 4
+     said "he stops, then it listens". Code kept: on the range the mic is already open, and a tap while the mic is
+     open stops, as a tap during his call does on the line (useLine.ts, REQ-NFL-037). Body and step 4 corrected
+     (PATCH; the server appends its footer again, out of our hands). Step 2 now also checks a mic tap during the hum.
+  2. Not now reads "answered" from singMicGranted, which only the Sing room, the first run and the Microphone
+     screen set; a grant given first in Karaoke or another room is not on record, so Not now stays hidden until
+     the first mic tap (opens with no alert). permissions.query is no help: iOS WebKit does not answer for the mic
+     (sing-room-settings.ts). The fix would record grants in the shared room-kit capture, which also changes the
+     Sing room's mic-on-arrival policy in root src/: not widened here. Added to the body's "Before it ships"; put
+     to the owner as a possible follow-up.
+  3. After Skip for now, Not now leaves without asking: as briefed (OB-01: "does not ask after a refused mic,
+     after Skip for now, or once the line is done"), as on the web. Mention at the ping as the owner's call.
+- 1520 CI: 13 success, 5 skipped, mergeable clean. 1518 and 1519 green and clean. Builder B still building.
