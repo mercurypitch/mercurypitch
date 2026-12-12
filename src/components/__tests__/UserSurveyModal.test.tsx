@@ -184,18 +184,30 @@ describe('UserSurveyModal — accidental dismissal', () => {
     )
   })
 
-  // Clicking the backdrop was the same trap as Skip, and easier to hit.
-  it('ignores a backdrop click until armed, then honours it', async () => {
+  // A click outside lost the answer typed so far, and closed the timed prompt
+  // for good. It never closes the survey now: Skip or Escape does.
+  it('stays open on a backdrop click, before and after arming', async () => {
     const onClose = vi.fn()
     render(() => <UserSurveyModal onClose={onClose} />)
     const overlay = screen.getByTestId('user-survey-modal')
 
     fireEvent.click(overlay)
-    expect(onClose).not.toHaveBeenCalled()
-
     await vi.advanceTimersByTimeAsync(3200)
     fireEvent.click(overlay)
-    expect(onClose).toHaveBeenCalledTimes(1)
+    typeAnswer('load my own song')
+    fireEvent.click(overlay)
+
+    expect(onClose).not.toHaveBeenCalled()
+    expect(field()).toHaveValue('load my own song')
+  })
+
+  it('stays open on a backdrop click when opened from Account', () => {
+    const onClose = vi.fn()
+    render(() => <UserSurveyModal mode="feedback" onClose={onClose} />)
+
+    fireEvent.click(screen.getByTestId('user-survey-modal'))
+
+    expect(onClose).not.toHaveBeenCalled()
   })
 })
 

@@ -38,7 +38,7 @@ const UserSurveyModal: Component<Props> = (props) => {
 
   // The user opened this themselves — no arming delay, they are looking at it.
   const selfOpened = (): boolean => props.mode === 'feedback'
-  /** Skip / click-outside are inert until this passes. */
+  /** Skip and Escape are inert until this passes. */
   const dismissable = (): boolean => selfOpened() || armMsLeft() <= 0
 
   // The funnel hears of this opening as it opens and once more as it ends,
@@ -67,7 +67,7 @@ const UserSurveyModal: Component<Props> = (props) => {
 
   const hasContent = () => surveyHasContent({ gotInTheWay: gotInTheWay() })
 
-  /** Skip or Close, Escape, or a click outside: it closes with no answer saved. */
+  /** Skip (Close, when opened from Account) or Escape: it closes with no answer saved. */
   const dismiss = () => {
     const closing = { typed: hasContent() }
     if (submitting()) closedWhileSending = closing
@@ -92,11 +92,6 @@ const UserSurveyModal: Component<Props> = (props) => {
     },
     initialFocus: () => heading,
   })
-
-  /** Overlay clicks only count once armed — see dismissable(). */
-  const handleOverlayClick = () => {
-    if (dismissable()) dismiss()
-  }
 
   const handleSubmit = async () => {
     // Guard as well as disable: an empty response is indistinguishable from
@@ -144,7 +139,9 @@ const UserSurveyModal: Component<Props> = (props) => {
       tabIndex={-1}
       aria-label={selfOpened() ? 'Share feedback' : 'Quick survey'}
       data-testid="user-survey-modal"
-      onClick={handleOverlayClick}
+      // A click outside never closes it: that click lost the answer typed so
+      // far, and the timed prompt, once closed, never comes back. Skip (Close,
+      // when opened from Account) closes it, and Escape while the box is empty.
     >
       <div class={styles.card} onClick={(e) => e.stopPropagation()}>
         <div class={styles.header}>
