@@ -60,7 +60,7 @@ const skipButton = () => screen.getByTestId('survey-skip')
 const submitButton = () => screen.getByTestId('survey-submit')
 const typeAnswer = (text: string) =>
   fireEvent.input(screen.getByLabelText(QUESTION), { target: { value: text } })
-/** The prompt's arming delay, after which Skip, Escape and a click outside close it. */
+/** The prompt's arming delay, after which Skip and Escape close it. */
 const armed = () => vi.advanceTimersByTimeAsync(3200)
 
 interface Heard {
@@ -135,15 +135,27 @@ describe('UserSurveyModal — the timed prompt in the funnel', () => {
     expect(heard()).toEqual([shown(0), skipped(0, 0)])
   })
 
-  // A click outside closes the prompt whatever is in the box (Escape does
-  // not), so this is the one close the prompt makes with words typed.
-  it('counts a click outside with words in the box as skipped and typed', async () => {
+  // A click outside never closes the survey, so it ends nothing.
+  it('sends nothing for a click outside, which leaves the prompt open', async () => {
     const onClose = vi.fn()
     render(() => <UserSurveyModal mode="onboarding" onClose={onClose} />)
     await armed()
     typeAnswer(ANSWER)
 
     fireEvent.click(screen.getByTestId('user-survey-modal'))
+
+    expect(onClose).not.toHaveBeenCalled()
+    expect(heard()).toEqual([shown(0)])
+  })
+
+  // Escape waits while words are typed, so Skip is the prompt's close with words in the box.
+  it('counts Skip with words in the box as skipped and typed', async () => {
+    const onClose = vi.fn()
+    render(() => <UserSurveyModal mode="onboarding" onClose={onClose} />)
+    await armed()
+    typeAnswer(ANSWER)
+
+    fireEvent.click(skipButton())
 
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(heard()).toEqual([shown(0), skipped(0, 1)])
