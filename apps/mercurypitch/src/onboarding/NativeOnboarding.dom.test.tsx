@@ -1031,3 +1031,17 @@ describe('focus and the app behind (OB-08)', () => {
     expect(document.activeElement).toBe(q('onboarding-mic'))
   })
 })
+
+describe('Skip for now (OB-13)', () => {
+  it("clears the named note at once, while Merc's word still plays", async () => {
+    const s = mount('onboarding')
+    await nameNote(s)
+    expect(q('onboarding-note')?.textContent).toBe('A3')
+
+    q('onboarding-skip')?.click()
+
+    expect(q('onboarding-note')).toBeNull()
+    expect(said()).toBe(ONBOARDING_COPY.skipped)
+    expect(beat()).toBe('first-note')
+  })
+})

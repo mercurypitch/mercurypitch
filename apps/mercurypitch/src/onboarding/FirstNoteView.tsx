@@ -193,7 +193,8 @@ export function FirstNoteView(props: FirstNoteViewProps): JSX.Element {
               {ONBOARDING_COPY.example}
             </button>
           </Show>
-          <Show when={phase() === 'heard' ? note() : null}>
+          {/* Gone at once on Skip for now: the note was not what is next. */}
+          <Show when={phase() === 'heard' && !props.skipped ? note() : null}>
             {(name) => (
               <p class={styles.note} data-testid="onboarding-note">
                 {noteOnScreen(name())}
