@@ -31,8 +31,8 @@ DPR 2, 1290 for DPR 3 (a 430 px wide phone at 2x and 3x).
 | Result, lit               | `bridge-result-lit-{860,1290}.webp`            | 0, 1.2935, 1, 0.4512 (the arches' band)         | The same band with every arch lit. The room copies in each arch's lit ranges from the take.                              |
 | Shimmer                   | `bridge-shimmer.webp` (a 640 x 200 tile)       | repeated sideways over the water                | Soft horizontal light streaks. Drifts with CSS; still under reduced motion.                                              |
 
-The sizes add up to about 260 KB. Every file folds out of a store build
-with the room (`apps/mercurypitch/vite.config.ts`, `PREMIUM_IMAGES`; checked by
+The sizes add up to about 260 KB. Every file folds out of a build without
+the room (`apps/mercurypitch/premium-asset-fold.ts`, `ROOM_PICTURES`; checked by
 `premium-images-build.test.ts` and `scripts/assert-bundle.mjs`).
 
 ## Putting a painting in

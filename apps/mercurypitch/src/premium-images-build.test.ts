@@ -1,25 +1,18 @@
 // ============================================================
-// The store build leaves the premium exercises' pictures and voices out
+// Each premium picture, voice and font leaves a build with its switch
 // ============================================================
 //
-// The rooms fold away in a build without the premium exercises
-// (PREMIUM_EXERCISES, src/lib/native-build.ts), and their pictures did not:
-// Vite emits an image as Rollup loads the module that imports it, which is
-// before tree-shaking drops the room. The native config resolves them to an
-// empty module in that build (vite.config.ts, PREMIUM_IMAGES), and
-// `scripts/assert-bundle.mjs` STAGE 2 checks a store binary. A store binary
-// is made only from a release tag, so this reads the switch on every pull
-// request instead, for every picture in every premium room's folder, at
-// any depth (Echo's, Ng slides', Lip roll's and Home note's are in an art/
-// folder of their own), and every voice file (Merc's sung "ooh" set for Echo's
-// calls, in its voice/ folder, and his spoken lines beside it and in the
-// voice/ folders of the Ear rooms, Long note, Lip roll and Ng slides;
-// vite.config.ts, PREMIUM_VOICES). The Cloud
-// offer's art (src/features/karaoke-room/assets/) is Stage 2 and folds the
-// same way, and so do the Ear Lab with Merc's pictures and serif
-// (src/features/ear-lab/merc/; EAR_LAB_WITH_MERC rides the same switch),
-// and the Legend room's copies of Merc's stills (shell/legend/stills/;
-// NATIVE_LEAGUES, the same switch again).
+// A room folds away in a build without its switch (src/lib/native-build.ts),
+// and its pictures did not: Vite emits an image as Rollup loads the module
+// that imports it, which is before tree-shaking drops the room. The native
+// config resolves them to an empty module in such a build
+// (premium-asset-fold.ts), each family on the switch that shows it: the
+// rooms' pictures and voices on PREMIUM_EXERCISES, the Cloud offer's art on
+// KARAOKE_IMPORT, Merc's stills and serif on EAR_LAB_WITH_MERC, and the
+// Legend room's copies of his stills on NATIVE_LEAGUES.
+// `scripts/assert-bundle.mjs` STAGE 2 checks a built bundle. Every row is on
+// in the store build today, so the folds are read here with one switch off
+// at a time, and the real config is asked that neither build folds any.
 
 import { readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -27,12 +20,16 @@ import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import { loadConfigFromFile } from 'vite'
 import { describe, expect, it } from 'vitest'
+import { foldPremiumAssets, premiumAssetSwitch } from '../premium-asset-fold'
+// @ts-expect-error -- a plain .mjs module with no types, shared with the Vite
+// config and with scripts/assert-bundle.mjs.
+import { SWITCHES } from '../store-contents.mjs'
 
 const FEATURES = fileURLToPath(
   new URL('../../../src/features/', import.meta.url),
 )
-/** The premium rooms that paint pictures or speak today, by folder, the
- *  Warm-up's path, and the Ear Lab with Merc (Merc's stills). */
+/** The premium rooms that paint pictures or speak today, by folder, and the
+ *  Warm-up's path. */
 const ROOMS = [
   'long-note',
   'echo',
@@ -43,7 +40,6 @@ const ROOMS = [
   'first-note',
   'leap',
   'harmony',
-  'ear-lab/merc',
 ] as const
 
 /** Every .webp and .mp3 under `dir`, as paths relative to it. */
@@ -60,12 +56,74 @@ const PICTURES = ROOMS.flatMap((room) => {
   return picturesIn(dir).map((name) => ({ room, name, importer }))
 })
 
+const OFFER = join(FEATURES, 'karaoke-room')
+const OFFER_ART = picturesIn(join(OFFER, 'assets'))
+const LEGEND = fileURLToPath(new URL('./shell/legend/', import.meta.url))
+const LEGEND_STILLS = picturesIn(join(LEGEND, 'stills'))
+const MERC = join(FEATURES, 'ear-lab', 'merc')
+const MERC_STILLS = picturesIn(join(MERC, 'stills'))
+const SERIF = [
+  '@fontsource-variable/crimson-pro/wght.css',
+  '@fontsource-variable/crimson-pro/wght-italic.css',
+]
+
 type Resolve = (source: string, importer: string) => unknown
+
+/** Every import of every premium asset family, each as its importer asks. */
+const EVERY_ASSET: readonly { family: string; asks: [string, string] }[] = [
+  ...PICTURES.map(({ name, importer }) => ({
+    family: 'PREMIUM_EXERCISES',
+    asks: [`./${name}`, importer] as [string, string],
+  })),
+  ...OFFER_ART.map((name) => ({
+    family: 'KARAOKE_IMPORT',
+    asks: [`./assets/${name}`, join(OFFER, 'CloudOffer.tsx')] as [
+      string,
+      string,
+    ],
+  })),
+  ...MERC_STILLS.map((name) => ({
+    family: 'EAR_LAB_WITH_MERC',
+    asks: [`./stills/${name}`, join(MERC, 'stills.ts')] as [string, string],
+  })),
+  ...SERIF.map((sheet) => ({
+    family: 'EAR_LAB_WITH_MERC',
+    asks: [sheet, join(MERC, 'entry.ts')] as [string, string],
+  })),
+  ...LEGEND_STILLS.map((name) => ({
+    family: 'NATIVE_LEAGUES',
+    asks: [`./stills/${name}`, join(LEGEND, 'legend-stills.ts')] as [
+      string,
+      string,
+    ],
+  })),
+]
+
+const folded = (id: unknown): boolean =>
+  typeof id === 'string' && id.startsWith('\0')
+
+/** The fold of a build with every switch on but `off`. */
+const foldWithout = (off: string): Resolve => {
+  const switches = Object.fromEntries(
+    (SWITCHES as readonly { name: string }[]).map(({ name }) => [
+      name,
+      name !== off,
+    ]),
+  )
+  const plugin = foldPremiumAssets(switches)
+  return (source, importer) =>
+    (plugin.resolveId as (...args: unknown[]) => unknown).call(
+      {},
+      source,
+      importer,
+      { attributes: {}, isEntry: false },
+    )
+}
 
 /**
  * The fold's resolveId, from this app's config loaded for a build against
- * `target`, which is set in the process and restored afterwards: the switch
- * reads it from there, as the real build does.
+ * `target`, which is set in the process and restored afterwards: the
+ * switches are read from there, as the real build reads them.
  */
 const foldFor = async (target: 'dev' | 'production'): Promise<Resolve> => {
   const saved = process.env.MERCURYPITCH_API_TARGET
@@ -94,10 +152,7 @@ const foldFor = async (target: 'dev' | 'production'): Promise<Resolve> => {
         {},
         source,
         importer,
-        {
-          attributes: {},
-          isEntry: false,
-        },
+        { attributes: {}, isEntry: false },
       )
   } finally {
     if (saved === undefined) delete process.env.MERCURYPITCH_API_TARGET
@@ -105,7 +160,7 @@ const foldFor = async (target: 'dev' | 'production'): Promise<Resolve> => {
   }
 }
 
-describe("the premium rooms' pictures in a native build", () => {
+describe('the premium assets there are to fold', () => {
   it('has pictures to fold in every room, so the checks below are not vacuous', () => {
     for (const room of ROOMS) {
       expect(
@@ -172,114 +227,74 @@ describe("the premium rooms' pictures in a native build", () => {
     }
   })
 
-  it('resolves every one of them to nothing in the store build', async () => {
-    const fold = await foldFor('production')
-    for (const { name, importer } of PICTURES) {
-      const id = fold(`./${name}`, importer)
-      expect(typeof id === 'string' && id.startsWith('\0'), name).toBe(true)
+  it("has the offer's art and Merc's stills, in both his rooms, to fold", () => {
+    expect(OFFER_ART).toContain('paywall-two-lights.webp')
+    for (const stills of [MERC_STILLS, LEGEND_STILLS]) {
+      expect(stills).toEqual(
+        expect.arrayContaining([
+          'merc-listen.webp',
+          'merc-celebrate.webp',
+          'merc-point.webp',
+        ]),
+      )
     }
-    // Only the rooms': a picture anywhere else is left to Vite.
-    expect(fold('./backdrop.webp', join(FEATURES, 'path/Path.tsx'))).toBeNull()
-    expect(fold('./ding.mp3', join(FEATURES, 'path/Path.tsx'))).toBeNull()
-  }, 60000)
-
-  it('leaves them to Vite in a build with the premium exercises', async () => {
-    const fold = await foldFor('dev')
-    for (const { name, importer } of PICTURES) {
-      expect(fold(`./${name}`, importer), name).toBeNull()
-    }
-  }, 60000)
-})
-
-describe("the Cloud offer's art in a native build", () => {
-  const dir = join(FEATURES, 'karaoke-room', 'assets')
-  const importer = join(FEATURES, 'karaoke-room', 'CloudOffer.tsx')
-  const art = picturesIn(dir)
-
-  it('has art to fold, so the checks below are not vacuous', () => {
-    expect(art).toContain('paywall-two-lights.webp')
   })
 
-  it('resolves it to nothing in the store build', async () => {
-    const fold = await foldFor('production')
-    for (const name of art) {
-      const id = fold(`./assets/${name}`, importer)
-      expect(typeof id === 'string' && id.startsWith('\0'), name).toBe(true)
-    }
-  }, 60000)
-
-  it('leaves it to Vite in a build that imports songs', async () => {
-    const fold = await foldFor('dev')
-    for (const name of art) {
-      expect(fold(`./assets/${name}`, importer), name).toBeNull()
-    }
-  }, 60000)
-})
-
-describe("the Legend room's stills of Merc in a native build", () => {
-  const legend = fileURLToPath(new URL('./shell/legend/', import.meta.url))
-  const importer = join(legend, 'legend-stills.ts')
-  const stills = picturesIn(join(legend, 'stills'))
-
-  it('has stills to fold, so the checks below are not vacuous', () => {
-    expect(stills).toEqual(
-      expect.arrayContaining([
-        'merc-listen.webp',
-        'merc-celebrate.webp',
-        'merc-point.webp',
-      ]),
+  it('names only switches the table has', () => {
+    const names = (SWITCHES as readonly { name: string }[]).map(
+      ({ name }) => name,
     )
+    for (const { asks } of EVERY_ASSET) {
+      expect(names).toContain(premiumAssetSwitch(...asks))
+    }
   })
-
-  it('resolves them to nothing in the store build', async () => {
-    const fold = await foldFor('production')
-    for (const name of stills) {
-      const id = fold(`./stills/${name}`, importer)
-      expect(typeof id === 'string' && id.startsWith('\0'), name).toBe(true)
-    }
-  }, 60000)
-
-  it('leaves them to Vite in a build with the Legend room', async () => {
-    const fold = await foldFor('dev')
-    for (const name of stills) {
-      expect(fold(`./stills/${name}`, importer), name).toBeNull()
-    }
-  }, 60000)
 })
 
-describe("the Ear Lab with Merc's serif, and a picture asked for by URL", () => {
-  const dir = join(FEATURES, 'ear-lab', 'merc')
-  const stills = join(dir, 'stills.ts')
-  const entry = join(dir, 'entry.ts')
-  const serif = [
-    '@fontsource-variable/crimson-pro/wght.css',
-    '@fontsource-variable/crimson-pro/wght-italic.css',
-  ]
+describe('the premium assets in a native build', () => {
+  it('are all kept in the store binary and in a dev build, which carry every switch they ride', async () => {
+    for (const target of ['production', 'dev'] as const) {
+      const fold = await foldFor(target)
+      for (const { asks } of EVERY_ASSET) {
+        expect(fold(...asks), `${target}: ${asks[0]}`).toBeNull()
+      }
+    }
+  }, 60000)
 
-  it("has Merc's stills, so the picture asked for by URL below is real", () => {
-    expect(picturesIn(join(dir, 'stills'))).toEqual(
-      expect.arrayContaining(['merc-point.webp']),
-    )
+  it('each resolve to nothing in a build without their switch, and only there', () => {
+    for (const off of [
+      'PREMIUM_EXERCISES',
+      'KARAOKE_IMPORT',
+      'EAR_LAB_WITH_MERC',
+      'NATIVE_LEAGUES',
+    ]) {
+      const fold = foldWithout(off)
+      for (const { family, asks } of EVERY_ASSET) {
+        expect(folded(fold(...asks)), `${off} off: ${asks[0]}`).toBe(
+          family === off,
+        )
+      }
+    }
   })
 
-  it('resolves them to nothing in the store build', async () => {
-    const fold = await foldFor('production')
-    for (const sheet of serif) {
-      const id = fold(sheet, entry)
-      expect(typeof id === 'string' && id.startsWith('\0'), sheet).toBe(true)
-    }
-    // A query names the same file: ?url folds as the bare import does.
-    const byUrl = fold('./stills/merc-point.webp?url', stills)
-    expect(typeof byUrl === 'string' && byUrl.startsWith('\0')).toBe(true)
-    // Only Crimson Pro: the app's own fonts are left to Vite.
-    expect(fold('@fontsource-variable/inter/wght.css', entry)).toBeNull()
-  }, 60000)
+  it('fold a picture asked for by URL as the bare import folds', () => {
+    const fold = foldWithout('EAR_LAB_WITH_MERC')
 
-  it('leaves them to Vite in a build with the room', async () => {
-    const fold = await foldFor('dev')
-    for (const sheet of serif) {
-      expect(fold(sheet, entry), sheet).toBeNull()
-    }
-    expect(fold('./stills/merc-point.webp?url', stills)).toBeNull()
-  }, 60000)
+    expect(
+      folded(fold('./stills/merc-point.webp?url', join(MERC, 'stills.ts'))),
+    ).toBe(true)
+  })
+
+  it('leave every other picture, voice and font to Vite', () => {
+    const fold = foldWithout('PREMIUM_EXERCISES')
+    const elsewhere = join(FEATURES, 'path/Path.tsx')
+
+    expect(fold('./backdrop.webp', elsewhere)).toBeNull()
+    expect(fold('./ding.mp3', elsewhere)).toBeNull()
+    expect(
+      foldWithout('EAR_LAB_WITH_MERC')(
+        '@fontsource-variable/inter/wght.css',
+        join(MERC, 'entry.ts'),
+      ),
+    ).toBeNull()
+  })
 })

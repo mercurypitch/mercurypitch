@@ -18,7 +18,8 @@
 // for a while).
 //
 // Stage 2. SettingsScreen reaches it through a plain conditional on
-// KARAOKE_IMPORT, which a store build folds away with all this imports.
+// KARAOKE_IMPORT, which a build without Cloud folds away with all this
+// imports.
 
 import type { JSX } from 'solid-js'
 import { createSignal, onCleanup, onMount, Show } from 'solid-js'

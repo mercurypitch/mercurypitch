@@ -179,6 +179,7 @@
   "src/lib/mirror/session.test.ts",
   "src/lib/mirror/singer-match.test.ts",
   "src/lib/mirror/voice-constellation.test.ts",
+  "src/lib/native-build-fold.test.ts",
   "src/lib/pitch-algorithms/__tests__/autocorrelator-detector.test.ts",
   "src/lib/pitch-algorithms/__tests__/fft-detector.test.ts",
   "src/lib/pitch-algorithms/__tests__/note-segmenter.test.ts",

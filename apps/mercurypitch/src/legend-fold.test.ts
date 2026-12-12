@@ -7,13 +7,15 @@
 // asks the sources on every run.
 //
 //   - The room is reached only through a lazy import behind NATIVE_LEAGUES:
-//     a build that never opens it never loads it, and setting the switch
-//     back to KARAOKE_IMPORT folds it out of a store build again.
+//     a build that never opens it never loads it, and turning the row off
+//     folds it out of that build.
 //   - The store the More row reads is free of side effects in the native
 //     config, so a build that never reaches it drops it whole.
 //   - The More sheet reads that store only inside its Together group.
 //   - pushScreen refuses the room on a build without the switch.
-//   - assert-bundle no longer names it as what a store build must not carry.
+//   - assert-bundle names none of its words or ids, as it names none of
+//     Leagues'. The stills it shares with Merc's Ear Lab are held to either
+//     switch (carriedWithEither).
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -82,7 +84,7 @@ describe('the Legend room, in the sources', () => {
     )
   })
 
-  it('is no longer named in assert-bundle as what a store build must not carry', () => {
+  it('is not named in assert-bundle by its words or ids', () => {
     const assert = read('../scripts/assert-bundle.mjs')
     for (const marker of [
       'shell-legend',

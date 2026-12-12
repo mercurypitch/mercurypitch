@@ -1,14 +1,15 @@
 // ============================================================
-// The Ear Lab with Merc folds out of a store build: a source guard
+// The Ear Lab with Merc, one row of the table from leaving: a source guard
 // ============================================================
 //
-// The PR gate builds only the dev target, which carries the room, so
-// nothing there would notice a store build that carried it too. That is
-// asked of the built bundle by assert-bundle.mjs (KARAOKE_STAGE_2) when
-// a store build is made; this file asks the sources on every run.
+// The room is on in both columns of apps/mercurypitch/store-contents.mjs,
+// so every bundle PR Gate builds carries it, and assert-bundle.mjs
+// (KARAOKE_STAGE_2) can only find it there. A fold that stopped working
+// would show only in a build with the row turned off; this file asks the
+// sources on every run.
 //
-//   - The switch is its own constant, folded from KARAOKE_IMPORT and
-//     WEB_ROOMS: on in a phone test build and on the web.
+//   - The switch is its own constant, compiled in from its row of the table
+//     on a phone, and on through WEB_ROOMS on the web.
 //   - Nothing outside this folder imports it statically: a static import
 //     runs its module, fonts and all, even under a branch that folds away.
 //   - The stage and the page reach it only through a lazy import behind
@@ -21,7 +22,7 @@
 //   - The page opens the web's exercise rooms from the bench's Ear rooms
 //     row. It is in the native bundle too, so it reaches the web's frame
 //     and the row only through lazy imports behind constants that fold to
-//     false in a store build, as the Exercises page does
+//     false in every native build, as the Exercises page does
 //     (src/features/exercises/rooms/web-rooms-fold.test.ts).
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
@@ -59,10 +60,9 @@ const inChunk = (path: string): boolean =>
   path === CHUNK || path.startsWith(`${CHUNK}/`)
 
 describe('the Ear Lab with Merc, in the sources', () => {
-  it('has a switch of its own, on where the Karaoke import is and on the web', () => {
-    // Both fold to false in the store build, and so does this one.
+  it('has a switch of its own, compiled in from its row of the table, and is on on the web', () => {
     expect(read('src/lib/native-build.ts')).toMatch(
-      /export const EAR_LAB_WITH_MERC: boolean = KARAOKE_IMPORT \|\| WEB_ROOMS\n/u,
+      /export const EAR_LAB_WITH_MERC: boolean =\s+\(IS_NATIVE_BUILD &&\s+typeof __EAR_LAB_WITH_MERC__ !== 'undefined' &&\s+__EAR_LAB_WITH_MERC__\) \|\|\s+WEB_ROOMS\n/u,
     )
   })
 

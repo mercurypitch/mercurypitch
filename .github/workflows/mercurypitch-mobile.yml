@@ -11,8 +11,10 @@ name: Mercury Pitch Mobile
 #   touched `src/`, and in four weeks it caught one defect the Linux build
 #   missed (an iOS-only Vite failure, 25 Oct). PR Gate's `mercurypitch` job
 #   builds and asserts the same bundle on Linux for every pull request that
-#   can change it. A push to main builds Android and archives iOS here; for an
-#   installable APK from a branch, dispatch this workflow on it.
+#   can change it: the store contents and all of them on the dev worker, and
+#   the store binary on the production one. A push to main builds Android
+#   and archives iOS here; for an installable APK from a branch, dispatch
+#   this workflow on it.
 #
 #   The path filter (changed-paths-regex below) is wide. `apps/mercurypitch`
 #   aliases `@` to the web app's own `src/`, so the native app IS the web app
@@ -60,6 +62,22 @@ on:
           - dev
           - production
         default: dev
+      # What every build of the run carries (apps/mercurypitch/
+      # store-contents.mjs). `store` is what ships, and what every push and
+      # tag builds, because only a dispatch has inputs: a TestFlight build
+      # from a tag shows a tester what the store will. `all` adds what is
+      # lined up behind the store build but not shipping (Community today),
+      # on the dev worker only: a store binary is built from the table and
+      # nothing else, so a production dispatch that asks for all fails
+      # before it builds, and what ships changes only through a commit to
+      # the table.
+      contents:
+        description: 'What the builds carry: store is what ships, all adds what is lined up but not shipping (dev worker only)'
+        type: choice
+        options:
+          - store
+          - all
+        default: store
 
 permissions:
   contents: read
@@ -70,16 +88,19 @@ concurrency:
 
 jobs:
   # A production build that is not the store submission is a production
-  # binary nobody meant to make: refused before anything is built.
+  # binary nobody meant to make, and a store binary that carries more than
+  # the table's store column is one nobody can review from a commit: both
+  # are refused before anything is built.
   target-guard:
     name: API target
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Production only on a tag
+      - name: Production only on a tag, with the store contents
         shell: bash
         env:
           API_TARGET: ${{ inputs.api-target || 'dev' }}
+          CONTENTS: ${{ inputs.contents || 'store' }}
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
         run: |
@@ -88,7 +109,11 @@ jobs:
             echo "::error::api-target=production builds the store binary, and a store binary comes from an mp-v tag. This run is on the $REF_TYPE '$REF_NAME'. Dispatch it on the tag, or pick dev."
             exit 1
           fi
-          echo "api-target $API_TARGET on the $REF_TYPE '$REF_NAME'"
+          if [[ "$API_TARGET" == "production" && "$CONTENTS" != "store" ]]; then
+            echo "::error::api-target=production builds the store binary, and a store binary carries the store column of apps/mercurypitch/store-contents.mjs and nothing else. This dispatch asks for contents=$CONTENTS. Pick store, or change the table through a pull request."
+            exit 1
+          fi
+          echo "api-target $API_TARGET, contents $CONTENTS, on the $REF_TYPE '$REF_NAME'"
 
   build:
     needs: target-guard
@@ -123,6 +148,11 @@ jobs:
       # the dispatch's pick on top (store-build-env). `inputs` is empty outside
       # a dispatch, which is what makes every other trigger a dev build.
       #
+      # The contents go to every build alike. A run that asks for the store
+      # contents renders an empty line, which the export skips, so the table
+      # gives each build its store column; `all` reaches a dev build only,
+      # because the guard above refuses it with production.
+      #
       # The second store line is the portable console: the committed .env
       # turns it on, a process variable wins over an env file in Vite, and a
       # production store binary must not carry it or the Developer screen.
@@ -133,6 +163,7 @@ jobs:
       # (api-base.mjs portableConsoleFor); this is the belt to that brace.
       web-build-env: |
         MERCURYPITCH_API_TARGET=dev
+        ${{ inputs.contents == 'all' && 'MERCURYPITCH_CONTENTS=all' || '' }}
       store-build-env: |
         MERCURYPITCH_API_TARGET=${{ inputs.api-target || 'dev' }}
         ${{ inputs.api-target == 'production' && 'VITE_PORTABLE_CONSOLE=false' || '' }}
@@ -164,6 +195,10 @@ jobs:
       # --android-assets only after cap sync has run; before that the
       # directory is last run's leftovers or nothing at all.
       #
+      # --summary adds the line that names the build (its contents, its
+      # worker and every switch) to the job's summary, which is how a run
+      # says what it built. GitHub sets GITHUB_STEP_SUMMARY in every step.
+      #
       # A production store binary is also held to carrying no portable
       # console, no Developer screen and no floating developer console, in
       # each tree it will ship from: `--store-binary` adds the floating one,
@@ -172,9 +207,11 @@ jobs:
       verify-assets: |
         if [ "$STAGE" = synced ]; then
           node apps/mercurypitch/scripts/assert-bundle.mjs "$DIST_DIR" \
-            --android-assets "$ANDROID_ASSETS_DIR"
+            --android-assets "$ANDROID_ASSETS_DIR" \
+            ${GITHUB_STEP_SUMMARY:+--summary "$GITHUB_STEP_SUMMARY"}
         else
-          node apps/mercurypitch/scripts/assert-bundle.mjs "$DIST_DIR"
+          node apps/mercurypitch/scripts/assert-bundle.mjs "$DIST_DIR" \
+            ${GITHUB_STEP_SUMMARY:+--summary "$GITHUB_STEP_SUMMARY"}
         fi
         if [ "${MERCURYPITCH_API_TARGET:-}" = production ]; then
           node scripts/assert-no-portable-console.mjs "$DIST_DIR" --store-binary

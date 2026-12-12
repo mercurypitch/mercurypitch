@@ -22,8 +22,9 @@
 //
 // The drills' rooms in detail are held by src/e2e/ear-lab*.spec.ts; this
 // walk is the look a person would take before a release. The older bench
-// (EarLabDashboard.tsx, its rack and instrument strip) is not on any web
-// build now, only in the store build, and is not audited here.
+// (EarLabDashboard.tsx, its rack and instrument strip) is in no build the
+// web or the table makes now, only in a phone build with EAR_LAB_WITH_MERC
+// turned off, and is not audited here.
 //
 // Usage:
 //   pnpm run build:tours && pnpm dlx serve dist -l 3005 &   # local-mode bundle

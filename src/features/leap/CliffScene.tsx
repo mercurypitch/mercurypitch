@@ -15,7 +15,7 @@
 // how): an upright plate and its landscape twin in ./art/, pinned at its
 // moon, and the two cliffs painted apart from it, as columns of rock that
 // move with their ledges. They fold away with the room in a build without
-// it (vite.config.ts, PREMIUM_IMAGES). The painting shows once all three
+// it (premium-asset-fold.ts, ROOM_PICTURES). The painting shows once all three
 // have loaded, and the drawing stays as its stand-in until then: every
 // shape in flat colour, drawn from one measurement (cliff-layout.ts). The
 // lines, the band, the trail and the lantern are drawn over either: they

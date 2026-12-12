@@ -362,7 +362,7 @@ describe('the anonymous identity (S7b E11)', () => {
     expect(stand.identify).toHaveBeenCalledTimes(1)
   })
 
-  it('is not minted by the store build, whose Keep stays as it is until the V1 release', () => {
+  it('is not minted by a build without the offer screens, whose Keep stays as it was', () => {
     openKeep()
 
     expect(offerOpen()).toBe(true)

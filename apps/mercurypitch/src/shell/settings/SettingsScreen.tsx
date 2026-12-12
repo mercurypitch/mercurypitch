@@ -182,7 +182,8 @@ export function SettingsScreen(props: SettingsScreenProps): JSX.Element {
           </Show>
           {/* Mercury Pitch Cloud, in a build that sells it: how it stands,
               the songs left, the plan, Manage and Restore (S7b §5). A plain
-              conditional, so a store build folds it away (CloudGroup). */}
+              conditional, so a build without Cloud folds it away
+              (CloudGroup). */}
           {KARAOKE_IMPORT ? <CloudGroup /> : null}
           {/* The rooms keep their own options behind their own gear. Sing's
               row only says where; Karaoke's opens the two of its settings a

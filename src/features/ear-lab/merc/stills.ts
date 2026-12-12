@@ -5,8 +5,9 @@
 // these are the same three pictures at the size the room shows them,
 // imported, so they ship with this chunk and only with it. The Wild's
 // glasshouse at night is imported here too, not named by a CSS url():
-// the build folds the room's pictures away by import (vite.config.ts,
-// PREMIUM_IMAGES), and a stylesheet's url() never reaches that switch.
+// a build without the room folds its pictures away by import
+// (premium-asset-fold.ts, MERC_PICTURES), and a stylesheet's url() never
+// reaches that switch.
 // ============================================================
 
 import type { MercState } from '@/lib/merc/constants'

@@ -67,9 +67,9 @@ interface KaraokeStudioProps {
 
 /**
  * Stage 2's Import on the songs view. A plain conditional on the constant,
- * which a store build folds to nothing, so KaraokeImport and the rest of
- * Stage 2 drop out of it (a `<Show when={KARAOKE_IMPORT}>` would keep its
- * children).
+ * which a build without Import folds to nothing, so KaraokeImport and the
+ * rest of Stage 2 drop out of it (a `<Show when={KARAOKE_IMPORT}>` would
+ * keep its children).
  */
 const StudioImport: Component = () =>
   KARAOKE_IMPORT ? (

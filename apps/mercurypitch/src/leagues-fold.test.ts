@@ -3,18 +3,22 @@
 // ============================================================
 //
 // Leagues and the Legend room rode KARAOKE_IMPORT, on in test builds alone,
-// until the owner put them in the store build too (3 Nov 2026). The PR gate
-// builds only the dev target, so this file asks the sources on every run:
+// until the owner put them in the store build too (3 Nov 2026). Their row of
+// store-contents.mjs is on in both columns, so every bundle PR Gate builds
+// carries them, and this file asks the sources on every run:
 //
-//   - The switch is its own constant, on in every build.
+//   - The switch is its own constant, compiled in from its row of the table
+//     in a native build, and on in the web build and wherever nothing
+//     compiles it in.
 //   - The screen is reached only through a lazy import behind it: a build
-//     that never opens it never loads it, and setting the switch back to
-//     KARAOKE_IMPORT folds it out of a store build again.
+//     that never opens it never loads it, and turning the row off folds it
+//     out of that build.
 //   - The store the More row reads is free of side effects in the native
 //     config, so a build that never reaches it drops it whole.
 //   - The More sheet reads that store only inside its Together group.
-//   - assert-bundle no longer names them as what a store build must not
-//     carry, or every store build would fail its check.
+//   - assert-bundle names none of their words or ids, so it does not hold
+//     a build to the switch: a row turned off would want them named under
+//     its heading first.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -35,9 +39,9 @@ function sources(dir: string): string[] {
 }
 
 describe('Leagues, in the sources', () => {
-  it('have a switch of their own, on in every build', () => {
+  it('have a switch of their own, compiled in from its row of the table and on in the web build', () => {
     expect(read('../../../src/lib/native-build.ts')).toMatch(
-      /export const NATIVE_LEAGUES: boolean = true\n/u,
+      /export const NATIVE_LEAGUES: boolean =\s+!IS_NATIVE_BUILD \|\|\s+typeof __NATIVE_LEAGUES__ === 'undefined' \|\|\s+__NATIVE_LEAGUES__\n/u,
     )
   })
 
@@ -78,7 +82,7 @@ describe('Leagues, in the sources', () => {
     }
   })
 
-  it('are no longer named in assert-bundle as what a store build must not carry', () => {
+  it('are not named in assert-bundle by their words or ids', () => {
     const assert = read('../scripts/assert-bundle.mjs')
     for (const marker of [
       'shell-leagues',

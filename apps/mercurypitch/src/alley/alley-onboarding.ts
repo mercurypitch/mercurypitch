@@ -7,10 +7,10 @@
 // show as the door opens into it (onboarding-layer.ts). Any other door, the
 // alley at rest again, or the alley gone lets them go.
 //
-// Each call is behind the switch, as the shell's are: a store build folds
-// the branch, and only then drops the layer's module, its flag and its
-// storage key with it (MISTAKES.md, a folded branch still runs the modules
-// its imports name; onboarding-fold.test.ts).
+// Each call is behind the switch, as the shell's are: a build without the
+// onboarding folds the branch, and only then drops the layer's module, its
+// flag and its storage key with it (MISTAKES.md, a folded branch still runs
+// the modules its imports name; onboarding-fold.test.ts).
 
 import type { ActiveTab } from '@/features/tabs/constants'
 import { TAB_SINGING } from '@/features/tabs/constants'

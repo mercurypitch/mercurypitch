@@ -25,12 +25,13 @@
 // (startRoomClock). Echo's first visit opens on its demo instead, which
 // finds the clock running.
 //
-// A build without the premium exercises (the store build, until the V1
-// flip) gets nothing. PREMIUM_EXERCISES is a compile-time constant there, so
-// the conditional below folds to `{}` and `install` is dead code in that
-// bundle, and with it the opener, the id map and the preloads, which
-// nothing else in it reaches: the room then finds no `openExercise` and
-// draws no way in (assert-bundle.mjs STAGE 2 holds the output to it).
+// A build without the premium exercises (their row of
+// apps/mercurypitch/store-contents.mjs turned off) gets nothing.
+// PREMIUM_EXERCISES is a compile-time constant there, so the conditional
+// below folds to `{}` and `install` is dead code in that bundle, and with
+// it the opener, the id map and the preloads, which nothing else in it
+// reaches: the room then finds no `openExercise` and draws no way in
+// (assert-bundle.mjs STAGE 2 holds the output to it).
 
 import type { PremiumExerciseId } from '@/lib/domain/exercise-contracts'
 import { EXERCISE_ECHO_STARS, EXERCISE_FIRST_NOTE_STAGE, EXERCISE_HARMONY_LAKE, EXERCISE_HOME_NOTE_LIGHTHOUSE, EXERCISE_LEAP_CLIFFS, EXERCISE_LIP_ROLL_BAY, EXERCISE_LONG_NOTE_LANTERN, EXERCISE_NG_SLIDES_BRIDGE, EXERCISE_WARM_UP_PATH, } from '@/lib/domain/exercise-contracts'

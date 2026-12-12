@@ -9,9 +9,9 @@
 // item: Remove from this phone.
 //
 // Only the library sheet's stand-ins reach this module, each a plain
-// conditional on the constant, so a store build references none of it and
-// drops it whole with the rest of Stage 2 (apps/mercurypitch/vite.config.ts,
-// proven by assert-bundle.mjs STAGE 2).
+// conditional on the constant, so a build without Import references none
+// of it and drops it whole with the rest of Stage 2
+// (apps/mercurypitch/vite.config.ts, proven by assert-bundle.mjs STAGE 2).
 
 import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'

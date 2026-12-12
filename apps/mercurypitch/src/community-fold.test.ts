@@ -3,12 +3,12 @@
 // ============================================================
 //
 // As leagues-fold.test.ts holds Leagues, for Community's switch of its own
-// (NATIVE_COMMUNITY). The PR gate builds only the dev target, which carries
-// Community, so nothing there would notice a store build that carried it
-// too. The built bundle is asked by assert-bundle.mjs (KARAOKE_STAGE_2)
-// when a store build is made; this file asks the sources on every run.
+// (NATIVE_COMMUNITY), off in the store column of store-contents.mjs and on
+// with all the contents. PR Gate builds both, and assert-bundle.mjs
+// (KARAOKE_STAGE_2) holds each to the switch; this file asks the sources on
+// every run.
 //
-//   - The switch is its own constant, folded from KARAOKE_IMPORT.
+//   - The switch is its own constant, compiled in from its row of the table.
 //   - It is read in a ternary or a plain conditional, never a <Show>: only
 //     a ternary folds, and a <Show> keeps both arms in every bundle.
 //   - The two screens are reached only through lazy imports behind it: a
@@ -52,9 +52,9 @@ const indexes = (text: string, pattern: RegExp): number[] =>
   [...text.matchAll(pattern)].map((match) => match.index)
 
 describe('Community, in the sources', () => {
-  it('has a switch of its own, on exactly where the Karaoke import is', () => {
+  it('has a switch of its own, compiled in from its row of the table', () => {
     expect(read('../../../src/lib/native-build.ts')).toMatch(
-      /export const NATIVE_COMMUNITY: boolean = KARAOKE_IMPORT\n/u,
+      /export const NATIVE_COMMUNITY: boolean =\s+IS_NATIVE_BUILD &&\s+typeof __NATIVE_COMMUNITY__ !== 'undefined' &&\s+__NATIVE_COMMUNITY__\n/u,
     )
   })
 

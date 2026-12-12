@@ -2,7 +2,8 @@
    Merc's welcome in the alley (AlleyGuide.tsx, S7b beat 1)
    ============================================================
 
-   Loaded with the guide's chunk, so the store build carries none of it.
+   Loaded with the guide's chunk, so a build without the onboarding
+   carries none of it.
    Over the doors' stage and under the headline, the tap surface and the
    picked door's card (alley.css's order), and never in a tap's way.
    Transforms and opacity only, as the alley's own motion. */

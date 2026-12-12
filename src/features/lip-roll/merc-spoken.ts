@@ -11,7 +11,7 @@
 // (eleven_v4, the "Merc V1 Gentle Whimsical D2" voice, 2 Nov 2026), heard
 // back word for word, trimmed and levelled to -18 LUFS: placeholders until
 // real recordings come. Each file folds out of a build without the premium
-// exercises (apps/mercurypitch/vite.config.ts, PREMIUM_VOICES).
+// exercises (apps/mercurypitch/premium-asset-fold.ts, ROOM_VOICES).
 
 import type { SpokenLines } from '@/components/room-kit/merc-speech'
 import anySet from './voice/merc-says-any-set.mp3'

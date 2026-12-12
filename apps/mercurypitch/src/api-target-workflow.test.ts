@@ -64,11 +64,78 @@ function stepText(text: string, name: string): string {
 }
 
 const STORE_EXPORT = "Export the caller's store build environment"
+const WEB_EXPORT = "Export the caller's build environment"
+
+/**
+ * One of the caller's `key: |` blocks as GitHub renders it for a run whose
+ * inputs are `inputs` (empty outside a dispatch). An expression this does
+ * not know fails the test rather than guessing.
+ */
+function renderCaller(key: string, inputs: Record<string, string>): string {
+  const values: Record<string, () => string> = {
+    "inputs.api-target || 'dev'": () => inputs['api-target'] || 'dev',
+    "inputs.api-target == 'production' && 'VITE_PORTABLE_CONSOLE=false' || ''":
+      () =>
+        inputs['api-target'] === 'production'
+          ? 'VITE_PORTABLE_CONSOLE=false'
+          : '',
+    "inputs.contents == 'all' && 'MERCURYPITCH_CONTENTS=all' || ''": () =>
+      inputs.contents === 'all' ? 'MERCURYPITCH_CONTENTS=all' : '',
+  }
+  return dedent(block(CALLER, key)).replace(
+    /\$\{\{ (.*?) \}\}/gu,
+    (_, expression: string) => {
+      const value = values[expression]
+      if (value === undefined) {
+        throw new Error(`no rendering for \${{ ${expression} }}`)
+      }
+      return value()
+    },
+  )
+}
+
+/** The caller's API target guard, run as its job runs it. */
+function guard(env: Record<string, string>): {
+  status: number | null
+  out: string
+} {
+  const jobText = CALLER.slice(CALLER.indexOf('\n  target-guard:\n'))
+  const script = dedent(block(`${jobText}\n`, 'run'))
+  const result = spawnSync('bash', ['-c', script], {
+    env: { PATH: process.env.PATH, ...env },
+    encoding: 'utf8',
+  })
+  return { status: result.status, out: result.stdout + result.stderr }
+}
 
 describe('the caller', () => {
-  it('builds every web bundle against dev', () => {
-    const web = block(CALLER, 'web-build-env')
-    expect(web.trim()).toBe('MERCURYPITCH_API_TARGET=dev')
+  /** What the web export writes to GITHUB_ENV for a run's inputs. */
+  const webBuild = (inputs: Record<string, string>): string[] =>
+    runStep('android', WEB_EXPORT, 'GITHUB_ENV', {
+      WEB_BUILD_ENV: renderCaller('web-build-env', inputs),
+    })
+
+  it('builds every web bundle against dev, with the store contents when nothing asks', () => {
+    // A push or a tag has no inputs, and a dispatch picks store by default.
+    expect(webBuild({})).toEqual(['MERCURYPITCH_API_TARGET=dev'])
+    expect(webBuild({ 'api-target': 'dev', contents: 'store' })).toEqual([
+      'MERCURYPITCH_API_TARGET=dev',
+    ])
+  })
+
+  it('builds all the contents into every bundle of a dispatch that asks', () => {
+    expect(webBuild({ 'api-target': 'dev', contents: 'all' })).toEqual([
+      'MERCURYPITCH_API_TARGET=dev',
+      'MERCURYPITCH_CONTENTS=all',
+    ])
+  })
+
+  it('offers the contents as one choice, store or all, store by default', () => {
+    const contents = CALLER.slice(CALLER.indexOf('\n      contents:\n'))
+    const input = contents.slice(0, contents.indexOf('\n\n'))
+    expect(input).toContain('type: choice')
+    expect(input).toMatch(/options:\n {10}- store\n {10}- all\n/u)
+    expect(input).toContain('default: store')
   })
 
   it('hands the dispatch pick to the store binaries only', () => {
@@ -79,12 +146,47 @@ describe('the caller', () => {
 
   it('fails a production dispatch that is not on a tag, before building', () => {
     expect(CALLER).toMatch(/\n {4}needs: target-guard\n/u)
-    const guard = CALLER.slice(CALLER.indexOf('\n  target-guard:\n'))
-    expect(guard).toContain('REF_TYPE: ${{ github.ref_type }}')
-    expect(guard).toContain(
-      '[[ "$API_TARGET" == "production" && "$REF_TYPE" != "tag" ]]',
-    )
-    expect(guard).toContain('exit 1')
+    expect(
+      guard({
+        API_TARGET: 'production',
+        CONTENTS: 'store',
+        REF_TYPE: 'branch',
+        REF_NAME: 'main',
+      }),
+    ).toMatchObject({ status: 1 })
+    expect(
+      guard({
+        API_TARGET: 'production',
+        CONTENTS: 'store',
+        REF_TYPE: 'tag',
+        REF_NAME: 'mp-v1.0.0',
+      }),
+    ).toMatchObject({ status: 0 })
+  })
+
+  it('fails a production dispatch that asks for any contents but the store, before building', () => {
+    const refused = guard({
+      API_TARGET: 'production',
+      CONTENTS: 'all',
+      REF_TYPE: 'tag',
+      REF_NAME: 'mp-v1.0.0',
+    })
+    expect(refused.status).toBe(1)
+    expect(refused.out).toContain('store-contents.mjs')
+    // On the dev worker, all is the dispatch's to ask for.
+    expect(
+      guard({
+        API_TARGET: 'dev',
+        CONTENTS: 'all',
+        REF_TYPE: 'branch',
+        REF_NAME: 'main',
+      }),
+    ).toMatchObject({ status: 0 })
+  })
+
+  it('hands the guard the contents a run asks for, store when it asks nothing', () => {
+    const jobText = CALLER.slice(CALLER.indexOf('\n  target-guard:\n'))
+    expect(jobText).toContain("CONTENTS: ${{ inputs.contents || 'store' }}")
   })
 })
 
@@ -214,23 +316,8 @@ describe('the portable console in the store binary', () => {
    * The caller's store-build-env as GitHub renders it for a dispatch pick.
    * An expression this does not know fails the test rather than guessing.
    */
-  const render = (target: 'dev' | 'production'): string => {
-    const values: Record<string, string> = {
-      "inputs.api-target || 'dev'": target,
-      "inputs.api-target == 'production' && 'VITE_PORTABLE_CONSOLE=false' || ''":
-        target === 'production' ? 'VITE_PORTABLE_CONSOLE=false' : '',
-    }
-    return dedent(block(CALLER, 'store-build-env')).replace(
-      /\$\{\{ (.*?) \}\}/gu,
-      (_, expression: string) => {
-        const value = values[expression]
-        if (value === undefined) {
-          throw new Error(`no rendering for \${{ ${expression} }}`)
-        }
-        return value
-      },
-    )
-  }
+  const render = (target: 'dev' | 'production'): string =>
+    renderCaller('store-build-env', { 'api-target': target })
 
   /** What a job's store export step writes to GITHUB_ENV, by running it. */
   const exported = (id: string, rendered: string): string[] =>
@@ -354,6 +441,32 @@ describe('the store binary check', () => {
       ran: [`${BUNDLE} DIST`],
     })
   })
+
+  // The line that names the build (store-contents.mjs), in the job's
+  // summary: how the owner reads what a run built.
+  it("writes the line that names the build to the job's summary", () => {
+    expect(
+      verify({
+        STAGE: 'dist',
+        MERCURYPITCH_API_TARGET: 'dev',
+        GITHUB_STEP_SUMMARY: 'SUMMARY',
+      }),
+    ).toEqual({ status: 0, ran: [`${BUNDLE} DIST --summary SUMMARY`] })
+    expect(
+      verify({
+        STAGE: 'synced',
+        MERCURYPITCH_API_TARGET: 'production',
+        GITHUB_STEP_SUMMARY: 'SUMMARY',
+      }),
+    ).toEqual({
+      status: 0,
+      ran: [
+        `${BUNDLE} DIST --android-assets ANDROID --summary SUMMARY`,
+        `${CONSOLE} DIST --store-binary`,
+        `${CONSOLE} ANDROID --store-binary`,
+      ],
+    })
+  })
 })
 
 // The debug APK said 0.1.0 whatever it was built from: nothing named it, so
@@ -417,5 +530,186 @@ describe('the version each Android build carries', () => {
     const release = stepText(job('android'), 'Build release bundle and APK')
     expect(release).toContain('VERSION_NAME: ${{ steps.version.outputs.name }}')
     expect(release).toContain('VERSION_CODE: ${{ steps.version.outputs.code }}')
+  })
+})
+
+// ============================================================
+// PR Gate builds each shape the table names
+// ============================================================
+//
+// No pull request runs mercurypitch-mobile.yml, so PR Gate's `mercurypitch`
+// job is the native check a pull request gets. It builds what a TestFlight
+// build is with nothing asked, what `contents: all` adds, and the store
+// binary on the production worker, and runs on the store binary every check
+// the release runs that needs no secret. Its steps are run here as the job
+// runs them, with `pnpm` and `node` stubbed to record what each was asked to
+// do and what the build was told.
+
+const PR_GATE = readFileSync(`${WORKFLOWS}pr-gate.yml`, 'utf8')
+
+interface GateStep {
+  name: string
+  env: Record<string, string>
+  run: string
+}
+
+/** PR Gate's Mercury Pitch job, its steps in order. */
+function gateSteps(): GateStep[] {
+  const start = PR_GATE.indexOf('\n  mercurypitch:\n')
+  if (start < 0) throw new Error('no mercurypitch job in pr-gate.yml')
+  const rest = PR_GATE.slice(start + 1)
+  const end = rest.slice(1).search(/\n {2}[a-z-]+:\n/u)
+  const jobText = end < 0 ? rest : rest.slice(0, end + 1)
+  return jobText
+    .split('\n      - ')
+    .slice(1)
+    .map((chunk) => {
+      const text = `\n        ${chunk}\n`
+      const env = /\n {8}env:\n((?: {10}.*\n)+)/u.exec(text)?.[1] ?? ''
+      const piped = /\n {8}run: \|\n/u.test(text)
+      return {
+        name: /\n {8}name: (.*)\n/u.exec(text)?.[1] ?? '',
+        env: Object.fromEntries(
+          env
+            .split('\n')
+            .filter((line) => line.trim() !== '')
+            .map((line) => {
+              const at = line.indexOf(':')
+              const value = line.slice(at + 1).trim()
+              return [
+                line.slice(0, at).trim(),
+                value.replace(/^'(.*)'$/u, '$1'),
+              ]
+            }),
+        ),
+        run: piped
+          ? dedent(block(text, 'run'))
+          : (/\n {8}run: (.*)\n/u.exec(text)?.[1] ?? ''),
+      }
+    })
+}
+
+interface GateRun {
+  /** Each build, the line that built it first, then what ran on it. */
+  builds: string[][]
+  /** What the job wrote to its summary. */
+  summary: string
+  /** What the job printed. */
+  printed: string
+}
+
+let gateRun: GateRun | undefined
+
+/** The job's steps after the example songs are in, run in order. */
+function runGate(): GateRun {
+  if (gateRun !== undefined) return gateRun
+  const dir = mkdtempSync(join(tmpdir(), 'mp-gate-'))
+  try {
+    const log = join(dir, 'ran')
+    const summary = join(dir, 'summary')
+    writeFileSync(log, '')
+    writeFileSync(summary, '')
+    for (const tool of ['pnpm', 'node']) {
+      writeFileSync(
+        join(dir, tool),
+        [
+          '#!/bin/sh',
+          `echo "${tool} $* [target=\${MERCURYPITCH_API_TARGET-} contents=\${MERCURYPITCH_CONTENTS-} platform=\${VITE_MERCURYPITCH_NATIVE_PLATFORM-} console=\${VITE_PORTABLE_CONSOLE-}]" >> "$STUB_LOG"`,
+          '',
+        ].join('\n'),
+      )
+      chmodSync(join(dir, tool), 0o755)
+    }
+    const steps = gateSteps()
+    const from = steps.findIndex(
+      (candidate) =>
+        candidate.name === "Fetch the Karaoke room's example songs",
+    )
+    expect(from).toBeGreaterThan(0)
+    let printed = ''
+    for (const { name, env, run } of steps.slice(from + 1)) {
+      if (run === '') continue
+      const result = spawnSync('bash', ['-eo', 'pipefail', '-c', run], {
+        env: {
+          PATH: `${dir}:${process.env.PATH ?? ''}`,
+          STUB_LOG: log,
+          GITHUB_STEP_SUMMARY: summary,
+          ...env,
+        },
+        encoding: 'utf8',
+      })
+      expect(result.stderr, name).toBe('')
+      expect(result.status, name).toBe(0)
+      printed += result.stdout
+    }
+    const builds: string[][] = []
+    for (const line of readFileSync(log, 'utf8').split('\n')) {
+      if (line === '') continue
+      const named = line.replaceAll(summary, 'SUMMARY')
+      if (named.includes(' vite build ')) builds.push([named])
+      else builds.at(-1)?.push(named)
+    }
+    gateRun = { builds, summary: readFileSync(summary, 'utf8'), printed }
+    return gateRun
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+describe("PR Gate's native builds", () => {
+  const VITE = 'pnpm --filter @irchiinnuss/mercury-pitch-app exec vite build'
+  const BUNDLE =
+    'node apps/mercurypitch/scripts/assert-bundle.mjs apps/mercurypitch/dist'
+  const ANDROID = 'apps/mercurypitch/android/app/src/main/assets/public'
+  const CONSOLE = 'node scripts/assert-no-portable-console.mjs'
+
+  it('builds the store contents with nothing asked, on the dev worker, and asserts them', () => {
+    const told = '[target= contents= platform= console=]'
+    expect(runGate().builds[0]).toEqual([
+      `${VITE} ${told}`,
+      `${BUNDLE} --summary SUMMARY ${told}`,
+    ])
+  })
+
+  it('builds all the contents on the dev worker, and asserts every marker', () => {
+    const told = '[target= contents=all platform= console=]'
+    expect(runGate().builds[1]).toEqual([
+      `${VITE} ${told}`,
+      `${BUNDLE} --summary SUMMARY ${told}`,
+    ])
+  })
+
+  // The console is not turned off here, as the release does: the config
+  // takes it out of a production build by itself, and this is the check
+  // that it still does.
+  it('builds the store binary on the production worker for each platform, and holds it to carrying no console', () => {
+    const android = '[target=production contents= platform=android console=]'
+    const ios = '[target=production contents= platform=ios console=]'
+    expect(runGate().builds.slice(2)).toEqual([
+      [
+        `${VITE} ${android}`,
+        `pnpm --filter @irchiinnuss/mercury-pitch-app exec cap sync android ${android}`,
+        `${BUNDLE} --android-assets ${ANDROID} --summary SUMMARY ${android}`,
+        `${CONSOLE} apps/mercurypitch/dist --store-binary ${android}`,
+        `${CONSOLE} ${ANDROID} --store-binary ${android}`,
+      ],
+      [
+        `${VITE} ${ios}`,
+        `${BUNDLE} --summary SUMMARY ${ios}`,
+        `${CONSOLE} apps/mercurypitch/dist --store-binary ${ios}`,
+      ],
+    ])
+  })
+
+  it('names the store binary checks it cannot run, in its log and its summary', () => {
+    const { summary, printed } = runGate()
+    for (const said of [summary, printed]) {
+      expect(said).toContain('VITE_MERCURYPITCH_DISTRIBUTION=store')
+      expect(said).toContain('RevenueCat key')
+      expect(said).toContain('.github/scripts/artifact-size.sh')
+    }
+    // And has no key to run the first with: a fake one would make the
+    // check pass on something no store build carries.
+    expect(PR_GATE).not.toMatch(/VITE_REVENUECAT_(?:IOS|ANDROID)_KEY/u)
   })
 })

@@ -5,8 +5,9 @@
 // The files are the Echo A0 art (agent-out, premium-exercises-art/echo-a0
 // final/), copied by scripts/sync-echo-art.mjs. Every import is relative,
 // so a build without the premium exercises folds each one to an empty
-// string (apps/mercurypitch/vite.config.ts, PREMIUM_IMAGES) and the store
-// build carries none of them (assert-bundle.mjs holds it to that).
+// string (apps/mercurypitch/premium-asset-fold.ts, ROOM_PICTURES), and
+// assert-bundle.mjs holds every build to carrying them exactly when it has
+// the rooms.
 //
 // The plates come in two widths: a phone at DPR 2 or under takes the 860
 // px plate, a DPR 3 phone the 1290 px one (plate-loader.ts). A tablet's

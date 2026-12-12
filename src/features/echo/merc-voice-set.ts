@@ -6,13 +6,13 @@
 // sampler/): ten sustained "ooh" notes, F2 to F5, a major third apart, each
 // carrying the demo's vibrato (5.5 Hz, +-14 cents, grown in over 0.35 s
 // from its attack). They are development placeholders, ElevenLabs takes
-// re-pitched onto exact contours; the store build waits for real
-// recordings, and Echo is not in the store build yet.
+// re-pitched onto exact contours, and every build with the rooms carries
+// them, the store build among them.
 //
 // Every import is relative, so a build without the premium exercises folds
-// each file to an empty string (apps/mercurypitch/vite.config.ts,
-// PREMIUM_VOICES) and the store build carries none of them
-// (assert-bundle.mjs holds it to that).
+// each file to an empty string (apps/mercurypitch/premium-asset-fold.ts,
+// ROOM_VOICES), and assert-bundle.mjs holds every build to carrying them
+// exactly when it has the rooms.
 //
 // A major third between samples puts every note within 2 semitones of one,
 // the most a note is shifted. A note 2 semitones from two samples takes the

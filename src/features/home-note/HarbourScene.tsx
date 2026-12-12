@@ -13,7 +13,7 @@
 //
 // THE PAINTING. The harbour at dusk is painted (docs/plans/ear-rooms.md has
 // how): an upright plate and its landscape twin in ./art/, which fold away
-// with the room in a build without it (vite.config.ts, PREMIUM_IMAGES). It
+// with the room in a build without it (premium-asset-fold.ts, ROOM_PICTURES). It
 // shows once it has loaded, and the drawing below stays as its stand-in
 // until then. Either way the beam, the band of light, the trail and the lamp are drawn over
 // it: they are the exercise. The painting is pinned at the lamp, which the

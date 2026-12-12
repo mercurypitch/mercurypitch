@@ -80,10 +80,11 @@ describe('vite define parity with the web build', () => {
 })
 
 // Stage 2 of the Karaoke room is compiled in or out, never hidden: the
-// constant folds, and a store build carries none of it (plan S8, owner
-// 27 Sep). Keyed on the same switch that picks the worker.
+// constant folds (plan S8). It is Cloud's row of the table
+// (store-contents.mjs), on in the store build since the owner's 1.0 (11 Dec
+// 2026), and the host that separates goes with the worker, not the row.
 describe('the Karaoke import constant', () => {
-  it('is on in a dev-target build and off in the store build', async () => {
+  it('is on in the store binary and in a dev-target build, each separating on its own host', async () => {
     const dev = await nativeDefine({ MERCURYPITCH_API_TARGET: 'dev' })
     const store = await nativeDefine({ MERCURYPITCH_API_TARGET: 'production' })
 
@@ -92,7 +93,7 @@ describe('the Karaoke import constant', () => {
       '"https://dev.mercurypitch.com"',
     ])
     expect([store.__KARAOKE_IMPORT__, store.__UVR_ORIGIN__]).toEqual([
-      'false',
+      'true',
       '"https://mercurypitch.com"',
     ])
   }, 60000)

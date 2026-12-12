@@ -9,7 +9,7 @@
 // (alley-plate.ts `guide`). On a build with the onboarding
 // (`NATIVE_ONBOARDING`) the guide is a lazy chunk of its own
 // (onboarding/AlleyGuide.tsx); on any other this is nothing, and by the
-// shell's ternary the store build keeps no chunk of it. The door lit for
+// shell's ternary that build keeps no chunk of it. The door lit for
 // him is kept here, one at a time, for the doors to read.
 
 import type { Component, JSX } from 'solid-js'

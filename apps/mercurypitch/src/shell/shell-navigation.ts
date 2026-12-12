@@ -214,7 +214,8 @@ export type BackOutcome =
 
 /**
  * The Cloud offer's sheet, in a build that imports songs. A plain
- * conditional on KARAOKE_IMPORT, so a store build folds the offer away.
+ * conditional on KARAOKE_IMPORT, so a build without Import folds the offer
+ * away.
  */
 function cloudOfferUp(): boolean {
   return KARAOKE_IMPORT ? cloudOfferOpen() : false

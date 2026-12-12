@@ -161,9 +161,9 @@ const EMPTY_HISTORY: PitchSample[] = []
 // The exercise row and its picker live in the premium-exercises feature
 // and load on first draw, on a build that has them. Each island is a
 // ternary on PREMIUM_EXERCISES with the dynamic import inside it, so a
-// store build folds both to nothing: the row, the picker and Long note's
-// stored signals never reach its graph. A static import would run even
-// under a folded branch (MISTAKES.md).
+// build without them folds both to nothing: the row, the picker and Long
+// note's stored signals never reach its graph. A static import would run
+// even under a folded branch (MISTAKES.md).
 //
 // The props are declared here, not imported: a type import from that
 // feature would count as a cross-feature import, and assigning the lazy
@@ -1195,8 +1195,9 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
         onSessionSkip={props.onSessionSkip}
         onSessionEnd={props.onSessionEnd}
         onOpenExercises={
-          // The constant first, so a store build folds the whole way in
-          // out of the room, the predicate and the opener with it.
+          // The constant first, so a build without the exercises folds the
+          // whole way in out of the room, the predicate and the opener with
+          // it.
           PREMIUM_EXERCISES && exercisesOffered() ? openExercises : undefined
         }
       />

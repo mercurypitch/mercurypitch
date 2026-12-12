@@ -47,7 +47,8 @@ export interface ShellScreensProps {
   /**
    * The Long note exercise, on a build with the premium exercises. Passed in
    * for the same reason as `developer`: NativeShell owns the lazy import
-   * behind `PREMIUM_EXERCISES`, so a store build carries no chunk for it.
+   * behind `PREMIUM_EXERCISES`, so a build without them carries no chunk
+   * for it.
    */
   longNote?: Component
   /** The Echo exercise, passed in as Long note is, for the same reason. */
@@ -68,7 +69,7 @@ export interface ShellScreensProps {
   harmony?: Component
   /**
    * Leagues, on a build with them (NATIVE_LEAGUES): passed in as Developer
-   * is, so a store build carries no chunk for it.
+   * is, so a build without them carries no chunk for it.
    */
   leagues?: Component
   /** The Legend room, on a build with it (NATIVE_LEAGUES). */

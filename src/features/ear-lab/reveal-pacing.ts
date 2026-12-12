@@ -7,7 +7,7 @@
 // switch on while parked resumes the run after one hold, so nobody
 // is stranded on a verdict with the Next pad gone.
 //
-// Merc's room (EAR_LAB_WITH_MERC: the web, a phone test build) has no
+// Merc's room (EAR_LAB_WITH_MERC: the web, and every phone build) has no
 // switch in its header. It paces by Merc's rule instead: a right answer
 // moves on after the hold, a wrong one waits for Next, and touching the
 // replay or the instrument pauses a hold that was counting down. The room

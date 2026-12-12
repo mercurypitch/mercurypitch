@@ -6,8 +6,8 @@
 // plates (18 Oct 2026): the sky's version 1 and the stops' version 2 after
 // its post-fix. Every import is relative, so a build without the premium
 // exercises folds each one to an empty string (apps/mercurypitch/
-// vite.config.ts, PREMIUM_IMAGES) and the store build carries none of them
-// (assert-bundle.mjs holds it to that).
+// premium-asset-fold.ts, ROOM_PICTURES), and assert-bundle.mjs holds every
+// build to carrying them exactly when it has the rooms.
 //
 // The sky is a plate (room-kit plate-loader.ts): the tap that opens the
 // Warm-up starts its decode, and the path adopts it. The orbs are four small

@@ -36,7 +36,7 @@
 // Counted (S7b §7): the welcome shown, and a door opened from it.
 //
 // Loaded lazily by RoomsAlley on a build with the onboarding only
-// (NATIVE_ONBOARDING), so the store build carries none of it.
+// (NATIVE_ONBOARDING), so a build without it carries none of it.
 
 import type { JSX } from 'solid-js'
 import { createEffect, createMemo, createSignal, on, onCleanup, Show, untrack, } from 'solid-js'

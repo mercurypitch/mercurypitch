@@ -1,13 +1,14 @@
 // ============================================================
 // Merc's drill room's seam into the stage (EAR_LAB_WITH_MERC).
 //
-// Where the switch is on (the web, and a phone test build), EarStage hands
-// its props to the room (features/ear-lab/merc, a lazy chunk) instead of
-// drawing the older bench's stage, which only the store build still shows.
+// Where the switch is on (the web, and every phone build the table makes),
+// EarStage hands its props to the room (features/ear-lab/merc, a lazy
+// chunk) instead of drawing the older bench's stage, which only a build
+// with the switch off still shows.
 // The room draws its own chrome: a header, the run line, the world and
 // Merc's console. What it needs beyond the stage's props the views pass as
-// `room`, built only behind the switch, so the store build carries none of
-// it. The console's parts (the pads, the lead pads, the tap pad, the plate,
+// `room`, built only behind the switch, so a build without it carries none
+// of it. The console's parts (the pads, the lead pads, the tap pad, the plate,
 // the answer-mode toggle) are still the drills' own: under the room, each
 // asks the skin below for the room's version of itself.
 //

@@ -12,7 +12,7 @@
 // levelled to -18 LUFS: placeholders until real recordings come. The
 // Warm-up's line is the same words as the first opening line, and the
 // same take. Each file folds out of a build without the premium exercises
-// (apps/mercurypitch/vite.config.ts, PREMIUM_VOICES).
+// (apps/mercurypitch/premium-asset-fold.ts, ROOM_VOICES).
 
 import type { SpokenLines } from '@/components/room-kit/merc-speech'
 import anyEasy from './voice/merc-says-any-easy.mp3'

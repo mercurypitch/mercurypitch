@@ -4,7 +4,8 @@
 //
 // The suite runs as a build with no Together switch on by default
 // (vitest.config.ts defines no build constants), so the other suites see
-// Rooms and You only. Here NATIVE_LEAGUES is on, as in a test build.
+// Rooms and You only. Here NATIVE_LEAGUES is on, as in every build the
+// table makes (apps/mercurypitch/store-contents.mjs).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LeagueMe } from '@/db/services/league-service'

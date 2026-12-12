@@ -1,0 +1,141 @@
+// ============================================================
+// The native config compiles each switch from the table
+// ============================================================
+//
+// store-contents.mjs decides what a build carries; this asks the config
+// what it compiles for each kind of build, the way the real build asks it:
+// the switches are read from the process, which is set here and restored.
+// A store binary is made only from a release tag, so this is how a pull
+// request learns what one would carry. assert-bundle.mjs then holds the
+// built bundle to the same rows.
+
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { loadConfigFromFile } from 'vite'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+// @ts-expect-error -- a plain .mjs module with no types, shared with the Vite
+// config and with scripts/assert-bundle.mjs.
+import { SWITCHES } from '../store-contents.mjs'
+
+interface Row {
+  name: string
+  store: boolean
+  all: boolean
+}
+
+const ROWS = SWITCHES as readonly Row[]
+const CONFIG = fileURLToPath(new URL('../vite.config.ts', import.meta.url))
+const KEYS = ['MERCURYPITCH_API_TARGET', 'MERCURYPITCH_CONTENTS'] as const
+
+const saved = Object.fromEntries(KEYS.map((key) => [key, process.env[key]]))
+
+afterEach(() => {
+  for (const key of KEYS) {
+    if (saved[key] === undefined) delete process.env[key]
+    else process.env[key] = saved[key]
+  }
+  vi.restoreAllMocks()
+})
+
+/** The config as a build with `env` in the process loads it. */
+async function configFor(
+  env: Partial<Record<(typeof KEYS)[number], string>>,
+): Promise<{ define: Record<string, unknown>; printed: string[] }> {
+  for (const key of KEYS) delete process.env[key]
+  Object.assign(process.env, env)
+  const printed: string[] = []
+  vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
+    printed.push(args.map(String).join(' '))
+  })
+  const loaded = await loadConfigFromFile(
+    { command: 'build', mode: 'production' },
+    CONFIG,
+  )
+  if (loaded == null) throw new Error(`no vite config at ${CONFIG}`)
+  return {
+    define: (loaded.config.define ?? {}) as Record<string, unknown>,
+    printed,
+  }
+}
+
+/** Each row's define as the config compiles it, against one column. */
+const compiled = (define: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(ROWS.map((row) => [row.name, define[`__${row.name}__`]]))
+
+const column = (shape: 'store' | 'all'): Record<string, string> =>
+  Object.fromEntries(ROWS.map((row) => [row.name, JSON.stringify(row[shape])]))
+
+describe('the switches a native build compiles', () => {
+  it('are the store contents on the dev worker when nothing is set', async () => {
+    const { define } = await configFor({ MERCURYPITCH_API_TARGET: 'dev' })
+
+    expect(compiled(define)).toEqual(column('store'))
+    expect(define['import.meta.env.VITE_API_BASE_URL']).toBe(
+      JSON.stringify('https://api-dev.mercurypitch.com'),
+    )
+  }, 60000)
+
+  it('are every switch the table has on the dev worker when asked for all', async () => {
+    const { define } = await configFor({
+      MERCURYPITCH_API_TARGET: 'dev',
+      MERCURYPITCH_CONTENTS: 'all',
+    })
+
+    expect(compiled(define)).toEqual(column('all'))
+  }, 60000)
+
+  it('are the store contents in the store binary, on the production worker', async () => {
+    const { define } = await configFor({
+      MERCURYPITCH_API_TARGET: 'production',
+    })
+
+    expect(compiled(define)).toEqual(column('store'))
+    expect(define['import.meta.env.VITE_PORTABLE_CONSOLE']).toBe(
+      JSON.stringify('false'),
+    )
+  }, 60000)
+
+  it('refuse all on the production worker, before anything is built', async () => {
+    await expect(
+      configFor({
+        MERCURYPITCH_API_TARGET: 'production',
+        MERCURYPITCH_CONTENTS: 'all',
+      }),
+    ).rejects.toThrow(/store-contents\.mjs/u)
+  }, 60000)
+
+  it('are named on one line as the build starts', async () => {
+    const { printed } = await configFor({
+      MERCURYPITCH_API_TARGET: 'dev',
+      MERCURYPITCH_CONTENTS: 'all',
+    })
+
+    const rows = ROWS.map((row) => `${row.name}=on`).join(' ')
+    expect(printed).toContain(
+      `[mercurypitch] shape: all contents, worker https://api-dev.mercurypitch.com [dev]: ${rows}`,
+    )
+  }, 60000)
+})
+
+describe('every switch in the table', () => {
+  it('has a constant of its own in native-build.ts, read from its own define', () => {
+    const source = readFileSync(
+      fileURLToPath(
+        new URL('../../../src/lib/native-build.ts', import.meta.url),
+      ),
+      'utf8',
+    )
+    for (const { name } of ROWS) {
+      expect(source, name).toContain(
+        `declare const __${name}__: boolean | undefined`,
+      )
+      // Within its own definition: up to the blank line that ends it.
+      expect(source, name).toMatch(
+        new RegExp(
+          `export const ${name}: boolean =(?:(?!\\n\\n)[^])*?__${name}__`,
+          'u',
+        ),
+      )
+    }
+  })
+})

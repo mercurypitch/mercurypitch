@@ -1,17 +1,21 @@
 import { assertPurchaseBuildSafe } from '@irchiinnuss/purchase-kit'
-import { dirname, resolve } from 'node:path'
+import { resolve } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import solid from 'vite-plugin-solid'
 // @ts-expect-error -- the same kind of plain .mjs helper, shared with
 // scripts/assert-bundle.mjs, which must stay dependency-free.
-import { karaokeImportFor, portableConsoleFor, readEnvFiles, resolveApiBase, resolveUvrOrigin, } from './api-base.mjs'
+import { portableConsoleFor, readEnvFiles, resolveApiBase, resolveUvrOrigin, } from './api-base.mjs'
 // @ts-expect-error -- a plain .mjs helper with no types, like api-base.mjs:
 // the suite imports it too (src/native-font-aliases.test.ts).
 import { nativeFontAliases } from './native-font-aliases.mjs'
+import { foldPremiumAssets } from './premium-asset-fold'
 // @ts-expect-error -- a plain .mjs helper with no types, on purpose: it runs
 // under bare node for a one-off sync as well as inside this config.
 import { NATIVE_PUBLIC_DIR, pitchEngineBytes, syncNativeAssets, } from './scripts/sync-native-assets.mjs'
+// @ts-expect-error -- a plain .mjs helper with no types, like api-base.mjs:
+// scripts/assert-bundle.mjs reads the same table.
+import { resolveContents, shapeLine, SWITCHES } from './store-contents.mjs'
 
 // The same resolution the root config does, for the same constant. `@`
 // resolves to the root `src`, so the code reading __COMMIT_SHA__ is literally
@@ -152,47 +156,6 @@ function isLaunchOffer(id: string): boolean {
 }
 
 /**
- * The premium exercises' pictures (the Long note lantern's plates in
- * src/features/long-note/, Echo's sky and stars in src/features/echo/art/,
- * the folders Ng slides and Lip roll paint in, the Warm-up path's night and
- * orbs in src/features/warm-up/art/, Home note's harbour in
- * src/features/home-note/art/, and Leap's cliffs and Harmony's lake in
- * src/features/leap/art/ and src/features/harmony/art/), which only a build
- * with the premium exercises shows (PREMIUM_EXERCISES,
- * src/lib/native-build.ts). The rooms fold away in the store build, but
- * their pictures would not: Vite emits an image the moment Rollup loads the
- * module that imports it, and Rollup loads a folded dynamic import's
- * modules before it tree-shakes them. Measured 2026-10-11, the store build
- * carried all five lantern plates (497 KB) with nothing naming them. So in
- * a build without the premium exercises they resolve to an empty module and
- * are never emitted, at any depth inside those folders. The Cloud offer's
- * art (src/features/karaoke-room/assets/) rides the same switch: the offer
- * is Stage 2, and it would ride into the store build the same way. So do
- * the Ear Lab with Merc's pictures (src/features/ear-lab/merc/: Merc's
- * stills), whose chunk folds away with EAR_LAB_WITH_MERC: measured 28 Oct,
- * the store build carried the stills. The Legend room's copies of the same
- * stills (shell/legend/stills/) fold with them: its chunk rides
- * NATIVE_LEAGUES, the same switch.
- * `assert-bundle.mjs` STAGE 2 checks the bundle;
- * src/premium-images-build.test.ts checks this switch on every PR.
- */
-const PREMIUM_IMAGES =
-  /(?:\/src\/features\/(?:(?:long-note|echo|ng-slides|lip-roll|warm-up|home-note|leap|harmony|ear-lab\/merc)\/(?:[^/]+\/)*[^/]+|karaoke-room\/assets\/[^/]+)|\/apps\/mercurypitch\/src\/shell\/legend\/stills\/[^/]+)\.webp$/u
-
-/**
- * The premium exercises' voices (Merc's sung "ooh" set for Echo's calls in
- * src/features/echo/voice/, and his spoken lines beside it and in the
- * voice/ folders of the Ear rooms, Long note, Lip roll and Ng slides) and
- * the band First note's demo leads in on (its demo/ folder), folded with
- * their pictures and for the same
- * reason: Vite emits an audio file the moment Rollup loads the module that
- * imports it. `assert-bundle.mjs` STAGE 2 checks the bundle;
- * src/premium-images-build.test.ts checks this switch on every PR.
- */
-const PREMIUM_VOICES =
-  /\/src\/features\/(?:long-note|echo|ng-slides|lip-roll|warm-up|home-note|first-note|leap|harmony)\/(?:[^/]+\/)*[^/]+\.mp3$/u
-
-/**
  * The browsers this bundle's CSS is written for: the iOS floor, and nothing
  * else.
  *
@@ -221,30 +184,6 @@ const PREMIUM_VOICES =
  * src/native-css-target.test.ts fails when they disagree.
  */
 const NATIVE_CSS_TARGET = ['safari16', 'ios16']
-
-/**
- * Merc's serif (Crimson Pro), which only the Ear Lab with Merc's chunk
- * imports (src/features/ear-lab/merc/entry.ts). Vite emits a stylesheet's
- * fonts as it loads the stylesheet, which is before tree-shaking drops the
- * folded chunk: measured 28 Oct, the store build carried the font files
- * with nothing naming them. Folded with the pictures, by the same switch.
- */
-const STAGE_2_STYLES = /^@fontsource-variable\/crimson-pro\//u
-
-/** What every premium picture or voice is in a build without them. */
-const FOLDED_IMAGE = '\0mercurypitch:folded-premium-image'
-
-/** What a Stage 2 stylesheet is in a build without it: nothing at all. */
-const FOLDED_STYLE = '\0mercurypitch:folded-stage-2-style'
-
-/** Whether a relative import from `importer` names a premium picture or
- *  voice, with or without a query: `?url` names the same file. */
-function isPremiumAsset(source: string, importer: string | undefined): boolean {
-  if (importer === undefined || !source.startsWith('.')) return false
-  const from = dirname(importer.replace(/\?.*$/u, ''))
-  const path = resolve(from, source.replace(/\?.*$/u, '')).replace(/\\/gu, '/')
-  return PREMIUM_IMAGES.test(path) || PREMIUM_VOICES.test(path)
-}
 
 export default defineConfig(({ mode, command }) => {
   // Fail before producing a bundle, not after shipping one. The Cloud
@@ -278,22 +217,29 @@ export default defineConfig(({ mode, command }) => {
     target: string
     source: string
   }
-  // Stage 2 of the Karaoke room: where songs are separated, and whether the
-  // room offers to import them at all. Both follow the same switch.
+  // Where the Karaoke room's songs are separated: the web host that goes
+  // with the worker (api-base.mjs).
   const uvrOrigin = resolveUvrOrigin(api, process.env) as string
-  const karaokeImport = karaokeImportFor(api) as boolean
+  // What the build carries: one row of store-contents.mjs per switch, the
+  // store column unless the process asks for all, and on the production
+  // worker the store column whatever it asks (that module says why).
+  const contents = resolveContents(api, process.env) as {
+    contents: string
+    switches: Record<string, boolean>
+  }
   // The portable console and the Developer screen: what the env says (the
-  // committed .env turns them on), and never in the store build.
+  // committed .env turns them on), and never on the production worker.
   const portableConsole = portableConsoleFor(api, env) as boolean
   if (command === 'build') {
     console.log(
       `[mercurypitch] API base compiled in: ${api.base === '' ? '(none: a local-only build, sign-in is off)' : api.base} [${api.target}; ${api.source}]`,
     )
+    console.log(shapeLine(api, contents) as string)
     console.log(
-      `[mercurypitch] Karaoke import: ${karaokeImport ? 'on' : 'off'}; songs separated on ${uvrOrigin === '' ? '(no host: this build cannot separate)' : uvrOrigin}`,
+      `[mercurypitch] Songs separated on ${uvrOrigin === '' ? '(no host: this build cannot separate)' : uvrOrigin}`,
     )
     console.log(
-      `[mercurypitch] Portable console and Developer screen: ${portableConsole ? 'in (a test build)' : 'out'}`,
+      `[mercurypitch] Portable console and Developer screen: ${portableConsole ? 'in (not a store binary)' : 'out'}`,
     )
   }
 
@@ -341,22 +287,9 @@ export default defineConfig(({ mode, command }) => {
           await syncNativeAssets()
         },
       },
-      {
-        // The premium exercises' pictures and voices, out of a build that
-        // has no premium exercises (PREMIUM_IMAGES, PREMIUM_VOICES, above),
-        // and the Ear Lab with Merc's serif with them (STAGE_2_STYLES).
-        name: 'mercurypitch:fold-premium-images',
-        enforce: 'pre',
-        resolveId(source, importer) {
-          if (karaokeImport) return null
-          if (STAGE_2_STYLES.test(source)) return FOLDED_STYLE
-          return isPremiumAsset(source, importer) ? FOLDED_IMAGE : null
-        },
-        load(id) {
-          if (id === FOLDED_STYLE) return ''
-          return id === FOLDED_IMAGE ? 'export default ""' : null
-        },
-      },
+      // Each premium picture, voice and font, out of a build without the
+      // switch that shows it (premium-asset-fold.ts says why).
+      foldPremiumAssets(contents.switches),
     ],
 
     css: {
@@ -417,10 +350,16 @@ export default defineConfig(({ mode, command }) => {
       'import.meta.env.VITE_PORTABLE_CONSOLE': JSON.stringify(
         portableConsole ? 'true' : 'false',
       ),
-      // The Karaoke room's own songs (plan S8, Stage 2): compiled in for a
-      // test build and out of the store build, and the host that separates
-      // them, which goes with the worker above (api-base.mjs).
-      __KARAOKE_IMPORT__: JSON.stringify(karaokeImport),
+      // Each row of store-contents.mjs as a define of its own
+      // (`__KARAOKE_IMPORT__`, `__NATIVE_COMMUNITY__`, ...), read only in
+      // src/lib/native-build.ts, and the host that separates the Karaoke
+      // room's songs, which goes with the worker above (api-base.mjs).
+      ...Object.fromEntries(
+        (SWITCHES as readonly { name: string }[]).map(({ name }) => [
+          `__${name}__`,
+          JSON.stringify(contents.switches[name] === true),
+        ]),
+      ),
       __UVR_ORIGIN__: JSON.stringify(uvrOrigin),
       // Always "0". The web build's Glassworks listing switch
       // (tools/glassworks-listing.ts) decides whether Home and its tour offer

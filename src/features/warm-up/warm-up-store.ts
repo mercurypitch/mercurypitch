@@ -331,8 +331,9 @@ export function warmUpAgain(): void {
 /**
  * Whether the singer may start a warm-up. The Warm-up gets one free run of
  * its own, then Premium (N3, owner's call pw-free "own"): the free taste
- * says (free-taste-store.ts), which lets every run through until the V1
- * flip turns its gate on, or the Developer screen does to try it.
+ * says (free-taste-store.ts), which holds it to that in a build with the
+ * gate (PREMIUM_GATE) and lets every run through where there is no gate or
+ * the Developer screen waives it.
  */
 export function canStartWarmUp(): boolean {
   return tasteAllows(EXERCISE_WARM_UP_PATH)

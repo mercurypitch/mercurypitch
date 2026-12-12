@@ -327,8 +327,8 @@ export const KaraokeRoomStage: Component = () => {
       },
       lyricsSize: karaokeLyricsSize,
       noteGlyphs: karaokeNoteGlyphs,
-      // One conditional on the constant, which a store build folds to 0, so
-      // the queue is not referenced there at all.
+      // One conditional on the constant, which a build without Import folds
+      // to 0, so the queue is not referenced there at all.
       badge: () => {
         const coming = KARAOKE_IMPORT ? importsInFlight() : 0
         return coming > 0 ? `Separating ${coming}` : null

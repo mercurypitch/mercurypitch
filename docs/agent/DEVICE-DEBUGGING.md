@@ -83,7 +83,8 @@ laptop build) carries it and the Developer screen behind it. The store build
 carries neither: `MERCURYPITCH_API_TARGET=production` compiles them out
 whatever the env says (`portableConsoleFor` in `apps/mercurypitch/api-base.mjs`),
 and `mercurypitch-mobile.yml` runs the same assert over that store binary,
-with `--store-binary` (below).
+with `--store-binary` (below), as PR Gate does on every pull request that
+can change it.
 
 The one thing that breaks the elimination is a call site that stops being a
 plain `if (import.meta.env.VITE_PORTABLE_CONSOLE === 'true')` — assigning it

@@ -7,8 +7,8 @@
 // Under the list, why the examples are not counted: they are part of the
 // app, like its rooms' pictures.
 //
-// Reached only through StorageScreen's stand-ins, which a store build folds
-// away with everything this imports.
+// Reached only through StorageScreen's stand-ins, which a build without
+// Import folds away with everything this imports.
 
 import type { JSX } from 'solid-js'
 import { Show } from 'solid-js'

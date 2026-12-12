@@ -3,10 +3,13 @@
 // each room has given, whether the gate is on, and whether a room may
 // open now (src/lib/free-taste.ts holds the rules).
 //
-// The gate is on in a build with the premium exercises once the V1 flip
-// turns `PREMIUM_GATE` on, or before then while the Developer screen's
-// Free taste switch is on, so a test build can try it. Runs are counted
-// only while it is on: the taste starts when the gate does.
+// The gate is on wherever the build has it (`PREMIUM_GATE`: the premium
+// rooms and Cloud both in, the store build among them), unless the
+// Developer screen's waiver is on, which opens every room on a phone with
+// that screen. The waiver is read only in a build with the screen, so a
+// store build never reads what a TestFlight build left on the phone: the
+// two share its data container. Runs are counted only while the gate is
+// on: the taste starts when the gate does.
 //
 // The counts stay on this phone (`mp:` keys; settings sync carries only
 // `pitchperfect_` ones), unlike the Karaoke import's free song, which the
@@ -15,16 +18,17 @@
 // (`provideTasteSubscription`), as this layer imports no feature.
 // ============================================================
 
+import type { Signal } from 'solid-js'
 import { createSignal, untrack } from 'solid-js'
 import type { PremiumExerciseId } from '@/lib/domain/exercise-contracts'
 import { FREE_RUNS, isPremiumExercise, runsLeft } from '@/lib/free-taste'
-import { PREMIUM_EXERCISES, PREMIUM_GATE } from '@/lib/native-build'
+import { PREMIUM_GATE } from '@/lib/native-build'
 import { createPersistedSignal } from '@/lib/storage'
 
 /** Runs given so far, by room. */
 export const FREE_TASTE_RUNS_KEY = 'mp:free-taste-runs'
-/** The Developer screen's switch: try the gate before the flip. */
-export const FREE_TASTE_TRY_KEY = 'mp:free-taste-try'
+/** The Developer screen's switch: every room open on this phone. */
+export const FREE_TASTE_WAIVE_KEY = 'mp:free-taste-waive'
 
 function isCounts(value: unknown): value is Record<string, number> {
   return (
@@ -43,23 +47,37 @@ const [runs, setRuns] = createPersistedSignal<Record<string, number>>(
   { validator: isCounts },
 )
 
-const [trying, setTrying] = createPersistedSignal<boolean>(
-  FREE_TASTE_TRY_KEY,
-  false,
-  { validator: (value): value is boolean => typeof value === 'boolean' },
-)
+/**
+ * The waiver's signal, made on first read: a module-level call is one a
+ * bundler has to keep, and a build without the Developer screen must carry
+ * none of it (stream-switches.ts does the same).
+ */
+let waiver: Signal<boolean> | undefined
 
-/** The Developer screen's switch is on. Reactive. */
-export const freeTasteTrying = trying
+function waiverSignal(): Signal<boolean> {
+  waiver ??= createPersistedSignal<boolean>(FREE_TASTE_WAIVE_KEY, false, {
+    validator: (value): value is boolean => typeof value === 'boolean',
+  })
+  return waiver
+}
 
-/** Turn the Developer screen's switch on or off. */
-export function tryFreeTaste(on: boolean): void {
-  setTrying(on)
+/**
+ * The Developer screen waived the gate on this phone. Reactive. Read inline
+ * behind the screen's own flag, so a build without the screen folds it to
+ * false whatever the phone keeps.
+ */
+export function freeTasteWaived(): boolean {
+  return import.meta.env.VITE_PORTABLE_CONSOLE === 'true' && waiverSignal()[0]()
+}
+
+/** Turn the Developer screen's waiver on or off. */
+export function waiveFreeTaste(on: boolean): void {
+  waiverSignal()[1](on)
 }
 
 /** The gate holds rooms back after their taste. Reactive. */
 export function freeTasteOn(): boolean {
-  return PREMIUM_EXERCISES && (PREMIUM_GATE || trying())
+  return PREMIUM_GATE && !freeTasteWaived()
 }
 
 const [subscribedProbe, setSubscribedProbe] = createSignal<() => boolean>(
@@ -180,10 +198,10 @@ export function tasteTable(): {
   }))
 }
 
-/** Back to a first launch: no runs, the switch off, no shell. */
+/** Back to a first launch: no runs, the waiver off, no shell. */
 export function resetFreeTasteForTests(): void {
   setRuns({})
-  setTrying(false)
+  waiver = undefined
   stopRoom = null
   cardRoom = null
   offerFor = null

@@ -5,14 +5,19 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EXERCISE_WARM_UP_PATH } from '@/lib/domain/exercise-contracts'
-import { provideTasteSubscription, resetFreeTasteForTests, tasteRunsUsed, tryFreeTaste, } from '@/stores/free-taste-store'
+import { provideTasteSubscription, resetFreeTasteForTests, tasteRunsUsed, } from '@/stores/free-taste-store'
 import type { WarmUpRoomId } from './warm-up-plan'
 import { isRoomStop, OWNER_ROUTINE } from './warm-up-plan'
 import { canStartWarmUp, enterStop, resetWarmUpForTests, routineStopFor, warmUpAgain, } from './warm-up-store'
 
+const build = vi.hoisted(() => ({ gate: true }))
+
 vi.mock('@/lib/native-build', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   PREMIUM_EXERCISES: true,
+  get PREMIUM_GATE() {
+    return build.gate
+  },
 }))
 
 const ROOMS: readonly WarmUpRoomId[] = OWNER_ROUTINE.stops
@@ -29,6 +34,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(2026, 10, 5, 9, 0))
   localStorage.clear()
+  build.gate = true
   resetWarmUpForTests()
   resetFreeTasteForTests()
 })
@@ -39,14 +45,14 @@ afterEach(() => {
 })
 
 describe("the Warm-up's free run", () => {
-  it('lets every run start while the gate is off', () => {
+  it('lets every run start in a build without the gate', () => {
+    build.gate = false
     for (let i = 0; i < ROOMS.length; i += 1) sing(i)
     expect(tasteRunsUsed(EXERCISE_WARM_UP_PATH)).toBe(0)
     expect(canStartWarmUp()).toBe(true)
   })
 
   it('is used as a run lands at its end, once, and the path asks for Premium after', () => {
-    tryFreeTaste(true)
     expect(canStartWarmUp()).toBe(true)
     sing(0)
     // Halfway is not a run yet.
@@ -62,7 +68,6 @@ describe("the Warm-up's free run", () => {
   })
 
   it('opens again for a singer with the subscription', () => {
-    tryFreeTaste(true)
     for (let i = 0; i < ROOMS.length; i += 1) sing(i)
     expect(canStartWarmUp()).toBe(false)
     provideTasteSubscription(() => true)

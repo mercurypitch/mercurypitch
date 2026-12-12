@@ -1,8 +1,8 @@
 // ============================================================
 // The stage a drill view renders: Merc's drill room where
-// EAR_LAB_WITH_MERC is on (the web, and a phone test build), the older
-// bench's (EarStage.tsx) in the store build. The constant folds, so each
-// build carries one.
+// EAR_LAB_WITH_MERC is on (the web, and every phone build the table makes),
+// the older bench's (EarStage.tsx) where it is off. The constant folds, so
+// each build carries one.
 //
 // Apart from EarStage.tsx on purpose: the room's chunk borrows the
 // bench's pads and keys from there, so the lazy import that loads the
@@ -15,8 +15,8 @@ import { EAR_LAB_WITH_MERC } from '@/lib/native-build'
 import type { EarStageProps } from './EarStage'
 import { BenchStage } from './EarStage'
 
-/** Merc's room, loaded only behind the switch: a store build folds the
- *  import away with the branch. */
+/** Merc's room, loaded only behind the switch: a build without it folds
+ *  the import away with the branch. */
 const MercStage: Component<EarStageProps> = EAR_LAB_WITH_MERC
   ? lazy(async () =>
       import('./merc/entry').then((module) => ({

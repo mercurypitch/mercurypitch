@@ -26,9 +26,9 @@ function songs(count: number): string {
 export interface KaraokeFacts {
   /** Songs in the room's library: the examples and the singer's own. */
   ready: number
-  /** The singer's own songs still being separated (test builds). */
+  /** The singer's own songs still being separated (a build with Import). */
   separating: number
-  /** The singer's own songs ready and not yet sung (test builds). */
+  /** The singer's own songs ready and not yet sung (a build with Import). */
   unsung: number
 }
 

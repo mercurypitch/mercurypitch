@@ -1,23 +1,23 @@
 // ============================================================
-// The onboarding folds out of a store build: a source guard
+// The onboarding, one row of the table from leaving: a source guard
 // ============================================================
 //
-// The PR gate builds only the dev target, which carries the onboarding, so
-// nothing there would notice a store build that carried it too. The built
-// bundle is asked by assert-bundle.mjs (KARAOKE_STAGE_2) when a store build
-// is made; this file asks the sources on every run.
+// The onboarding is on in both columns of store-contents.mjs, so every
+// bundle PR Gate builds carries it, and assert-bundle.mjs (KARAOKE_STAGE_2)
+// can only find it there. A fold that stopped working would show only in a
+// build with the row turned off; this file asks the sources on every run.
 //
-//   - The switch is its own constant, folded from KARAOKE_IMPORT.
+//   - The switch is its own constant, compiled in from its row of the table.
 //   - The layer and its flag are free of side effects in the native config,
 //     so a build that never calls them drops them whole, the flag's storage
 //     key with them.
 //   - Outside the onboarding's own folder, every use of the layer sits
 //     behind the switch. One that did not (the alley's door tap, review of
-//     1 Nov 2026) kept the layer, its flag and its key in the store build:
-//     folding a branch drops the code in it, not what the file imports for
-//     it (MISTAKES.md, a folded branch still runs the modules its imports
-//     name).
-//   - assert-bundle names what a store build must not carry.
+//     1 Nov 2026) kept the layer, its flag and its key in the store build of
+//     the day: folding a branch drops the code in it, not what the file
+//     imports for it (MISTAKES.md, a folded branch still runs the modules
+//     its imports name).
+//   - assert-bundle names what a build without it must not carry.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -85,9 +85,9 @@ function behindTheSwitch(source: string): (readonly [number, number])[] {
 }
 
 describe('the onboarding, in the sources', () => {
-  it('has a switch of its own, on exactly where the Karaoke import is', () => {
+  it('has a switch of its own, compiled in from its row of the table', () => {
     expect(read('../../../src/lib/native-build.ts')).toMatch(
-      /export const NATIVE_ONBOARDING: boolean = KARAOKE_IMPORT\n/u,
+      /export const NATIVE_ONBOARDING: boolean =\s+IS_NATIVE_BUILD &&\s+typeof __NATIVE_ONBOARDING__ !== 'undefined' &&\s+__NATIVE_ONBOARDING__\n/u,
     )
   })
 
@@ -140,7 +140,7 @@ describe('the onboarding, in the sources', () => {
     expect(unguarded).toEqual([])
   })
 
-  it('names in assert-bundle what a store build must not carry', () => {
+  it('names in assert-bundle what a build without it must not carry', () => {
     const assert = read('../scripts/assert-bundle.mjs')
     for (const marker of [
       'mp:native-onboarding',

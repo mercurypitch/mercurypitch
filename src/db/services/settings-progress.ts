@@ -53,7 +53,7 @@ export const MERGE_ON_PULL: Record<
 // rooms, ear-room-bests.ts), not the newest device's table. So are the days
 // warmed up (the Warm-up's week dots, warm-up-days.ts): a pull keeps the
 // days from both sides. Named only in a build with the premium exercises;
-// a store build folds the keys and the merges away.
+// a build without them folds the keys and the merges away.
 if (PREMIUM_EXERCISES) {
   MERGE_ON_PULL[LONG_NOTE_BESTS_KEY] = mergeBestsOnPull
   MERGE_ON_PULL[ECHO_BESTS_KEY] = mergeEchoBestsOnPull

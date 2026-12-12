@@ -2,8 +2,8 @@
 // Import a song, walked against the built bundle (plan S8, Stage 2)
 // ============================================================
 //
-// A build that imports songs (every build but the store's: api-base.mjs
-// karaokeImportFor) is walked through one import, end to end, on each
+// A build that imports songs (Cloud's row of store-contents.mjs, on in
+// every build today) is walked through one import, end to end, on each
 // upright frame, the way a singer meets it:
 //
 //   - the library opens on Import, and says where imported songs go;
@@ -42,7 +42,8 @@ import { Buffer } from 'node:buffer'
 import { spawnSync } from 'node:child_process'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { karaokeImportFor, readEnvFiles, resolveApiBase, resolveUvrOrigin, } from '../api-base.mjs'
+import { readEnvFiles, resolveApiBase, resolveUvrOrigin } from '../api-base.mjs'
+import { resolveContents } from '../store-contents.mjs'
 import { cueReady, readSideways, readStage } from './probe-karaoke.mjs'
 import { LANDSCAPE_INSET_FRAMES } from './probe-landscape.mjs'
 
@@ -50,13 +51,14 @@ const APP_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 /**
  * Whether the bundle imports songs, and the two hosts it would reach, from
- * the switch the build read (api-base.mjs), as assert-bundle.mjs reads it.
- * assert-bundle proves the bundle says the same.
+ * the switches the build read (api-base.mjs, store-contents.mjs), as
+ * assert-bundle.mjs reads them. assert-bundle proves the bundle says the
+ * same.
  */
 export function importTarget(processEnv = process.env) {
   const api = resolveApiBase(readEnvFiles(APP_DIR, 'production'), processEnv)
   return {
-    importing: karaokeImportFor(api),
+    importing: resolveContents(api, processEnv).switches.KARAOKE_IMPORT,
     target: api.target,
     api: api.base,
     uvr: resolveUvrOrigin(api, processEnv),

@@ -12,7 +12,8 @@
    approved mock-ups are the canvas "Legend Native Room". Nothing under
    13 px, no target under 44.
 
-   Loaded by the room's lazy chunk alone, so a store build carries none. */
+   Loaded by the room's lazy chunk alone, so a build without the room
+   carries none. */
 
 .mp-legend {
   --legend-ink: #050816;

@@ -2,6 +2,11 @@
 // place so both CI paths assert the same ones.
 //
 //   node scripts/assert-bundle.mjs <distDir> [--android-assets <dir>]
+//     [--summary <file>]
+//
+// It prints the line that names the build (store-contents.mjs shapeLine),
+// and adds it to <file> as well when given one: the mobile workflow passes
+// the job's summary, which is how a run says what it built.
 //
 // Three checks, and each of them is a bug that already happened:
 //
@@ -71,16 +76,22 @@
 //            two places, and one static import anywhere would bring every
 //            line of it back without a visible change on the web.
 //
-//   STAGE 2  The Karaoke room imports a singer's own songs in exactly the
-//            builds the owner chose (27 Sep): every build that is not the
-//            store build. The switch is a build constant (KARAOKE_IMPORT,
-//            src/lib/native-build.ts) that api-base.mjs's karaokeImportFor
-//            decides from the same target as the worker, so a store build
-//            must carry none of the import, its queue, its paywall, the
-//            store SDK it buys through, or its Settings rows -- absent, not
-//            hidden -- and every other build must carry all of them. Play's
-//            review access is Stage 2 in an Android build only, so a store
-//            build is held to carrying none of it and no build to having it.
+//   STAGE 2  Each switch of ../store-contents.mjs is in exactly the builds
+//            that have it on. The table decides what a build carries: its
+//            store column unless the process asks for all, and on the
+//            production worker the store column whatever it asks. The
+//            native config compiles each row in as a constant of its own
+//            (src/lib/native-build.ts) that folds away what it guards. So a
+//            build must carry every piece of a switch it has on -- the
+//            Karaoke import with the store SDK Cloud is bought through, the
+//            premium rooms, the native onboarding, Merc's Ear Lab, the
+//            native Progress page -- and none of a switch it has off:
+//            absent, not hidden. Community is the one the store build has
+//            off. The pieces are filed under headings (carriedWith), each
+//            set of switches is one check, and a check that fails names the
+//            switch and the build: "the store build carries Community".
+//            Play's review access is Cloud's in a build not made for iOS
+//            only, so an iOS build is held to carrying none of it.
 //
 //   OFFER    The launch offer is not in the binary. It is the web's (owner,
 //            9 Oct): the gift of credits at sign-up, the toasts that say it
@@ -120,11 +131,12 @@
 // installed the workspace first.
 
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { appendFileSync, existsSync, readdirSync, readFileSync, realpathSync, statSync, } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { API_BASES, karaokeImportFor, readEnvFiles, resolveApiBase, } from '../api-base.mjs'
+import { API_BASES, readEnvFiles, resolveApiBase } from '../api-base.mjs'
 import { resolveNativeAssets, resolveNativeAssetSources, totalBytes, } from '../native-assets.mjs'
+import { resolveContents, shapeLine, SWITCHES } from '../store-contents.mjs'
 import { KARAOKE_EXAMPLE_PINS, NATIVE_ONLY_DIR, } from './fetch-karaoke-examples.mjs'
 
 /** The examples manifest, relative to a bundle root. */
@@ -225,18 +237,33 @@ const PLAN_WORDS = [
 ]
 
 /**
- * Present in a build that imports songs, and in no other: each is a piece of
- * Stage 2 a store build must not carry.
+ * Starts a run of pieces in KARAOKE_STAGE_2: each piece after it, up to the
+ * next heading, is in a build exactly when every switch named is on there
+ * (../store-contents.mjs has the rows, src/lib/native-build.ts the
+ * constants).
  */
-const KARAOKE_STAGE_2 = [
+const carriedWith = (...names) => ({ all: names })
+
+/** The same, for pieces a build carries when any one of the switches is on. */
+const carriedWithEither = (...names) => ({ any: names })
+
+/**
+ * The pieces each switch of the table carries, found by what a file says or
+ * by its name, under the heading of the switches they ride: a build carries
+ * every piece of a switch it has on and none of one it has off (STAGE 2).
+ */
+export const KARAOKE_STAGE_2 = [
+  // The Karaoke import, and Mercury Pitch Cloud, which pays for it
+  // (KARAOKE_IMPORT, plan S8 Stage 2).
+  carriedWith('KARAOKE_IMPORT'),
   ['Import a song', "the Karaoke room's Import button"],
   ['Sing your own songs', 'the Cloud offer'],
   [
     'Sign up and confirm your email for 1 free song a month',
     "the Cloud offer's free account",
   ],
-  // The offer's art, found by file name: it folds with the premium rooms'
-  // pictures (vite.config.ts, PREMIUM_IMAGES).
+  // The offer's art, found by file name: it folds with this switch
+  // (premium-asset-fold.ts).
   [/\/paywall-two-lights-[\w-]{8}\.webp$/u, "the Cloud offer's art"],
   ['karaoke-room-imports', 'the import queue'],
   ['Remove imported songs', 'Settings and Storage for imported songs'],
@@ -256,27 +283,37 @@ const KARAOKE_STAGE_2 = [
     'Tap Restore purchase to move it here',
     "the Cloud offer's line for another account's subscription",
   ],
-  // The premium exercises ride the same subscription and the same switch
-  // (PREMIUM_EXERCISES, src/lib/native-build.ts): in every build that
-  // imports songs, and not in the store build until the V1 flip.
+  // Merc by the Cloud offer's art (CloudOffer.tsx), and the Cloud offer's
+  // and the import gate's counts (cloud-measure.ts, S7b §7), among them the
+  // offer the native onboarding's own Not now opens, counted apart from the
+  // one at its end (owner, 20 Oct 2026).
+  ['cloud-offer-guest', "Merc by the Cloud offer's art"],
+  ['cloud_view_', "the Cloud offer's counts"],
+  ['import_tap_', "the import gate's counts"],
+  [
+    'cloud_view_onboarding_exit',
+    "the Cloud offer from the native onboarding's Not now",
+  ],
+  // The premium exercises, which the subscription opens once their free
+  // taste is used (PREMIUM_EXERCISES, src/lib/native-build.ts).
+  carriedWith('PREMIUM_EXERCISES'),
   ['long-note-room', 'the premium Long note exercise'],
-  // Found by file name, not by what a file says: nothing in a store build
-  // names the Long note lantern's plates, and they were in it anyway until
-  // the native config folded the room's pictures (vite.config.ts,
-  // PREMIUM_IMAGES).
+  // Found by file name, not by what a file says: nothing in a build without
+  // the room names the Long note lantern's plates, and the store build
+  // carried them anyway until the native config folded the room's pictures
+  // (premium-asset-fold.ts).
   [/\/lantern-[a-z-]+-[\w-]{8}\.webp$/u, "the Long note lantern's plates"],
   // The same for every premium exercise painted after it: each plate and
   // sprite is named for its room (echo-, bridge-, bay-, warm- for the
   // Warm-up's night and orbs, harbour- for Home note's painting, cliffs-
   // for Leap's and lake- for Harmony's), and the folders they sit in fold
-  // with Long note's (vite.config.ts, PREMIUM_IMAGES).
+  // with Long note's (premium-asset-fold.ts).
   [
     /\/(?:echo|bridge|bay|warm|harbour|cliffs|lake)-[a-z0-9-]+-[\w-]{8}\.webp$/u,
     "the premium exercises' plates",
   ],
   // Merc's voice for Echo's calls, found by file name the same way: the ten
-  // sung "ooh" notes fold with the room's pictures (vite.config.ts,
-  // PREMIUM_VOICES).
+  // sung "ooh" notes fold with the room's pictures (premium-asset-fold.ts).
   [
     /\/echo-merc-ooh-\d+-[A-Za-z0-9]+-[\w-]{8}\.mp3$/u,
     "Merc's voice for Echo's calls",
@@ -290,7 +327,7 @@ const KARAOKE_STAGE_2 = [
   ],
   // And the band First note's demo leads in on: a clip of an example
   // song's own lead-in, named demo-band- for its song, in the room's demo/
-  // folder, which folds with its voice/ (vite.config.ts, PREMIUM_VOICES).
+  // folder, which folds with its voice/ (premium-asset-fold.ts).
   [/\/demo-band-[a-z-]+-[\w-]{8}\.mp3$/u, "First note's demo band"],
   // The Sing room's way in to them: its exercise row, the picker, the
   // options' row and the record of the last one opened. The row and the
@@ -396,6 +433,9 @@ const KARAOKE_STAGE_2 = [
   ['mp_home_note_bests', "Home note's bests"],
   ['pitchperfect_home_note_bests', "Home note's bests, as they sync"],
   ['ear-merc-row', "the Ear Lab's way in to the Ear rooms"],
+  // And the Ear rooms' row Merc's bench draws, in the same lazy island
+  // (ear-entry.ts, EarLabPage.tsx).
+  ['ear-rooms-row', "the Ear Lab with Merc's Ear rooms row"],
   // First note, the second Ear room: its room, its card, its level lines,
   // its result and its bests, on the same switch. Its theatre and songs are
   // the Karaoke room's, which every build ships.
@@ -449,10 +489,10 @@ const KARAOKE_STAGE_2 = [
   // The days warmed up, the week's dots, synced with the account: its key
   // and its pull merge (settings-progress.ts) fold with the rest.
   ['pitchperfect_warm_up_days', "the Warm-up's days warmed up"],
-  // The native onboarding ships with the offer screens, on the same switch
-  // (NATIVE_ONBOARDING, src/lib/native-build.ts): its flag, which the shell
-  // imports statically (vite.config.ts lists it), and its layer, a lazy
-  // chunk behind the switch.
+  // The native onboarding (NATIVE_ONBOARDING, src/lib/native-build.ts): its
+  // flag, which the shell imports statically (vite.config.ts lists it), and
+  // its layer, a lazy chunk behind the switch.
+  carriedWith('NATIVE_ONBOARDING'),
   ['mp:native-onboarding', 'the native onboarding flag'],
   ['onboarding-not-now', "the native onboarding's Not now"],
   ["Hi, I'm Merc.", "the native onboarding's first line"],
@@ -472,11 +512,25 @@ const KARAOKE_STAGE_2 = [
     "the native onboarding's See my voice, a range kept",
   ],
   ['Find my range again', "the native onboarding's Find my range again"],
-  // Beat 8, the sung line (useLine.ts, LineView.tsx), and beat 9's rules
-  // for the Cloud offer (onboarding-offer.ts), in the same lazy chunk. The
-  // offer's sheet is the import's (CloudOffer.tsx), marked above with it.
+  // Beat 8, the sung line (useLine.ts, LineView.tsx), in the same lazy
+  // chunk.
   ['Listen first, then sing it back.', "the native onboarding's sung line"],
   ['onboarding-sung-line', "the native onboarding's sung line beat"],
+  // Part 5: beat 1, Merc's welcome in the alley (AlleyGuide.tsx, a lazy
+  // chunk of its own behind the switch), the beats giving way by a View
+  // Transition (beat-swap.ts), the one way on from a refused mic, and the
+  // onboarding's counts (S7b §7).
+  ['alley-guide', "beat 1, Merc's welcome in the alley"],
+  ['mp-beat-swap', "the native onboarding's beats giving way"],
+  [
+    'onboarding-without-mic',
+    "the native onboarding's Continue without the mic",
+  ],
+  ['native_onboarding_', "the native onboarding's counts"],
+  // Beat 9's rules for the Cloud offer (onboarding-offer.ts), in the same
+  // lazy chunk: the onboarding's, and Cloud's. The offer's sheet is the
+  // import's (CloudOffer.tsx), filed above with it.
+  carriedWith('NATIVE_ONBOARDING', 'KARAOKE_IMPORT'),
   [
     'mp:onboarding-offer-group',
     "the native onboarding's Cloud offer holdout group",
@@ -485,32 +539,12 @@ const KARAOKE_STAGE_2 = [
     'mp:onboarding-cloud-offer',
     "the native onboarding's Cloud offer, once an install",
   ],
-  // Part 5: beat 1, Merc's welcome in the alley (AlleyGuide.tsx, a lazy
-  // chunk of its own behind the switch), the beats giving way by a View
-  // Transition (beat-swap.ts), the one way on from a refused mic, and Merc
-  // by the Cloud offer's art. The onboarding's counts and the Cloud offer's
-  // and the import gate's (S7b §7) go with what they count.
-  ['alley-guide', "beat 1, Merc's welcome in the alley"],
-  ['mp-beat-swap', "the native onboarding's beats giving way"],
-  [
-    'onboarding-without-mic',
-    "the native onboarding's Continue without the mic",
-  ],
-  ['cloud-offer-guest', "Merc by the Cloud offer's art"],
-  ['native_onboarding_', "the native onboarding's counts"],
-  ['cloud_view_', "the Cloud offer's counts"],
-  ['import_tap_', "the import gate's counts"],
-  // Part 6: the Cloud offer the onboarding's own Not now opens, counted
-  // apart from the one at its end (owner, 20 Oct 2026).
-  [
-    'cloud_view_onboarding_exit',
-    "the Cloud offer from the native onboarding's Not now",
-  ],
-  // The Ear Lab with Merc, on the same switch until the owner flips it
-  // (EAR_LAB_WITH_MERC, src/lib/native-build.ts): the tab and the drill
-  // room are one lazy chunk behind it (EarStage.tsx, EarLabPage.tsx), and
-  // the Ear rooms' row on its tab rides PREMIUM_EXERCISES. Crimson Pro,
-  // Merc's serif, is imported by that chunk alone and found by file name.
+  // The Ear Lab with Merc (EAR_LAB_WITH_MERC, src/lib/native-build.ts): the
+  // tab and the drill room are one lazy chunk behind it (EarStage.tsx,
+  // EarLabPage.tsx); the Ear rooms' row on its tab rides PREMIUM_EXERCISES,
+  // filed above. Crimson Pro, Merc's serif, is imported by that chunk alone
+  // and found by file name.
+  carriedWith('EAR_LAB_WITH_MERC'),
   ['merc-bench', "the Ear Lab with Merc's tab"],
   ['data-merc-room', "the Ear Lab with Merc's drill room"],
   ["New here? Start with today's three.", "Merc's line on a first visit"],
@@ -523,7 +557,6 @@ const KARAOKE_STAGE_2 = [
     'The microphone is off for Mercury Pitch, so nothing started.',
     "the drill room's refused microphone",
   ],
-  ['ear-rooms-row', "the Ear Lab with Merc's Ear rooms row"],
   // The day's close's reminder switch, and what the phone shows each
   // morning (merc/reminder.ts): the words that set one, which fold with
   // the room, and with them the bridge that schedules it (native-device.ts).
@@ -535,20 +568,30 @@ const KARAOKE_STAGE_2 = [
     /\/crimson-pro-latin-wght-normal-[\w-]{8}\.woff2$/u,
     "Merc's serif (Crimson Pro)",
   ],
-  // His stills there, imported by the chunk at the size it shows them:
-  // the coach's own live in the web's public/, which no native build lists.
-  // And the Wild's glasshouse at night, behind the Field Book.
+  // The Wild's glasshouse at night, behind the Field Book.
   [
-    /\/(?:merc-(?:point|listen|celebrate)|glasshouse-night)-[\w-]{8}\.webp$/u,
-    "Merc's stills and the Wild's glasshouse in the Ear Lab with Merc",
+    /\/glasshouse-night-[\w-]{8}\.webp$/u,
+    "the Wild's glasshouse in the Ear Lab with Merc",
   ],
-  // Leagues and the Legend room (NATIVE_LEAGUES, slices 2 and 3) are not
-  // here: the owner put them in every build, the store build among them
-  // (3 Nov 2026), so a store build carries them as a test build does.
-  // Community (slice 4c), on a switch of its own until the owner flips it
-  // (NATIVE_COMMUNITY): its two screens are lazy chunks behind it, the
-  // counts its More row says are free of side effects in the native config,
-  // and the row's line is worked out inside the folded Together group.
+  // Merc's stills, imported by the chunk at the size it shows them: the
+  // coach's own live in the web's public/, which no native build lists. The
+  // Legend room imports the same three files (legend-stills.ts), which
+  // build under the same names, so a build carries them with either room.
+  carriedWithEither('EAR_LAB_WITH_MERC', 'NATIVE_LEAGUES'),
+  [
+    /\/merc-(?:point|listen|celebrate)-[\w-]{8}\.webp$/u,
+    "Merc's stills, in the Ear Lab with Merc and the Legend room",
+  ],
+  // Leagues and the Legend room (NATIVE_LEAGUES, slices 2 and 3) have no
+  // pieces of their own here: they have been in every build since the
+  // owner's go (3 Nov 2026), the store build among them, and their row is
+  // on in both columns of the table.
+  // Community (slice 4c), held back from the store build until its
+  // moderation is live (NATIVE_COMMUNITY): its two screens are lazy chunks
+  // behind it, the counts its More row says are free of side effects in the
+  // native config, and the row's line is worked out inside the folded
+  // Together group.
+  carriedWith('NATIVE_COMMUNITY'),
   ['shell-community', 'the Community screen'],
   ['shell-shared-result', 'a shared result opened from Community'],
   [
@@ -560,11 +603,12 @@ const KARAOKE_STAGE_2 = [
   // The row's two-people chip (PeopleIcon, shell/icons.tsx): its last
   // stroke's path data, written verbatim into the template that draws it.
   ['M17.6 13.7a6.5 6.5 0 0 1 3.4 5.8', "the Community row's chip"],
-  // The Progress tab's own page, on a switch of its own until the owner
-  // flips it (NATIVE_PROGRESS): a lazy chunk the shell lends the app through
-  // the bridge (NativeShell.tsx, App.tsx), which a store build has none of,
-  // its tab drawing the web page instead. Found by its test ids and its own
-  // words, none of which the web page says.
+  // The Progress tab's own page (NATIVE_PROGRESS): a lazy chunk the shell
+  // lends the app through the bridge (NativeShell.tsx, App.tsx), which a
+  // build without it has none of, its tab drawing the web page instead.
+  // Found by its test ids and its own words, none of which the web page
+  // says. A piece added at the end of the list is the page's.
+  carriedWith('NATIVE_PROGRESS'),
   ['shell-progress', 'the native Progress page'],
   ['progress-week-sheet', "the native Progress page's week sheet"],
   ['Tap a week', "the native Progress page's rhythm"],
@@ -578,12 +622,12 @@ const KARAOKE_STAGE_2 = [
 ]
 
 /**
- * Stage 2 as well, but only in a build not made for iOS: an iOS build folds it
- * away on purpose (KaraokeReviewAccess.tsx, IN_A_PLAY_BUILD). So a store build
- * carries none of it, an importing iOS build none either, and any other
- * importing build all of it (review of PR 882, nit 10).
+ * Cloud's as well, but only in a build not made for iOS: an iOS build folds
+ * it away on purpose (KaraokeReviewAccess.tsx, IN_A_PLAY_BUILD). So a build
+ * without Cloud carries none of it, an iOS build with Cloud none either, and
+ * any other build with Cloud all of it (review of PR 882, nit 10).
  */
-const KARAOKE_STAGE_2_ANDROID = [
+export const KARAOKE_STAGE_2_ANDROID = [
   ['api/billing/review-access', "Play's review access (Settings, Android)"],
 ]
 
@@ -628,14 +672,153 @@ function contains(file, needle) {
   return readFileSync(file).includes(needle)
 }
 
-function main(argv) {
+/**
+ * Each piece of `list` with the switches of the heading above it. A piece
+ * before any heading, a heading that names no switch and a switch the table
+ * has no row for all throw: any of them would hold a build to nothing.
+ *
+ * @param {readonly unknown[]} list KARAOKE_STAGE_2, or a list like it
+ * @returns {{ needle: string | RegExp, what: string,
+ *   carriedWith: { all?: string[], any?: string[] } }[]}
+ */
+export function markersBySwitch(list) {
+  const rows = new Set(SWITCHES.map(({ name }) => name))
+  let heading
+  return list.flatMap((entry) => {
+    if (Array.isArray(entry)) {
+      if (heading === undefined) {
+        throw new Error(
+          `KARAOKE_STAGE_2 lists ${String(entry[0])} before any heading (carriedWith).`,
+        )
+      }
+      return [{ needle: entry[0], what: entry[1], carriedWith: heading }]
+    }
+    const names = entry.all ?? entry.any ?? []
+    if (names.length === 0) {
+      throw new Error('A KARAOKE_STAGE_2 heading names no switch.')
+    }
+    for (const name of names) {
+      if (!rows.has(name)) {
+        throw new Error(
+          `KARAOKE_STAGE_2 names ${name}, which store-contents.mjs has no row for.`,
+        )
+      }
+    }
+    heading = entry
+    return []
+  })
+}
+
+/**
+ * STAGE 2 for one bundle root: a check for each set of switches the pieces
+ * ride, and one for Play's review access. Each piece is expected exactly
+ * when its switches are on in `switches`, Play's review access when Cloud
+ * is and the build is not made for iOS.
+ *
+ * @param {{ root: string, contents: string,
+ *   switches: Record<string, boolean>, platform: string, synced: boolean,
+ *   carriedIn: (needle: string | RegExp) => string[] }} build `carriedIn`
+ *   answers the bundle's files that carry a piece
+ * @returns {{ ok: boolean, label: string, fix: string }[]}
+ */
+export function switchChecks({
+  root,
+  contents,
+  switches,
+  platform,
+  synced,
+  carriedIn,
+}) {
+  const build = contents === 'store' ? 'the store build' : 'this build'
+  const stale = synced
+    ? ', or this is a stale bundle cap sync did not overwrite'
+    : ''
+  const whatOf = (name) => SWITCHES.find((row) => row.name === name).what
+  const value = (name) => `${name}=${switches[name] === true ? 'on' : 'off'}`
+
+  /** The pieces, grouped by the switches they ride. */
+  const groups = new Map()
+  for (const marker of markersBySwitch(KARAOKE_STAGE_2)) {
+    const { all, any } = marker.carriedWith
+    const names = all ?? any
+    const joint = all === undefined ? ' or ' : ' and '
+    const says = names.map(value).join(joint)
+    if (!groups.has(says)) {
+      groups.set(says, {
+        what: names.map(whatOf).join(all === undefined ? ' or ' : ' with '),
+        on:
+          all === undefined
+            ? any.some((name) => switches[name] === true)
+            : all.every((name) => switches[name] === true),
+        compiles: `which ${says} compiles in`,
+        holds: `which ${says} holds back`,
+        says,
+        pieces: [],
+      })
+    }
+    groups.get(says).pieces.push(marker)
+  }
+  const ios = platform === 'ios'
+  groups.set('review', {
+    what: "Play's review access",
+    on: switches.KARAOKE_IMPORT === true && !ios,
+    compiles: `which ${value('KARAOKE_IMPORT')} compiles in for a build not made for iOS`,
+    holds: ios
+      ? `which an iOS build folds away (KaraokeReviewAccess.tsx, ${NATIVE_PLATFORM_ENV}=ios)`
+      : `which ${value('KARAOKE_IMPORT')} holds back`,
+    says: `${value('KARAOKE_IMPORT')} for ${platform === '' ? 'no named platform' : platform}`,
+    pieces: KARAOKE_STAGE_2_ANDROID.map(([needle, what]) => ({ needle, what })),
+  })
+
+  return [...groups.values()].map(
+    ({ what, on, compiles, holds, says, pieces }) => {
+      const carried = pieces.map((piece) => ({
+        ...piece,
+        files: carriedIn(piece.needle),
+      }))
+      if (on) {
+        const missing = carried.filter(({ files }) => files.length === 0)
+        return missing.length === 0
+          ? {
+              ok: true,
+              label: `${root}: ${build} carries ${what} (${pieces.length} ${pieces.length === 1 ? 'piece' : 'pieces'}, ${says})`,
+              fix: '',
+            }
+          : {
+              ok: false,
+              label: `${root}: ${build} is missing pieces of ${what}, ${compiles}`,
+              fix: `Missing: ${missing.map(({ needle, what: piece }) => `${needle} (${piece})`).join('; ')}. The build compiles each switch in from its row of store-contents.mjs (vite.config.ts, src/lib/native-build.ts), and folds a picture, a voice or a font with the switch that shows it (premium-asset-fold.ts)${synced ? '; or this is a stale bundle' : ''}.`,
+            }
+      }
+      const extra = carried.filter(({ files }) => files.length > 0)
+      return extra.length === 0
+        ? {
+            ok: true,
+            label: `${root}: ${build} carries no ${what}, as ${says} says`,
+            fix: '',
+          }
+        : {
+            ok: false,
+            label: `${root}: ${build} carries ${what}, ${holds}`,
+            fix: `Found ${extra.map(({ needle, what: piece, files }) => `${needle} (${piece}) in ${files.join(', ')}`).join('; ')}. Something reaches it from a path the switch does not fold away (src/lib/native-build.ts, premium-asset-fold.ts)${stale}.`,
+          }
+    },
+  )
+}
+
+export function main(argv) {
+  failures.length = 0
   const args = argv.slice(2)
   let distDir
   let androidAssetsDir
+  let summaryFile
 
   for (let i = 0; i < args.length; i += 1) {
     if (args[i] === '--android-assets') {
       androidAssetsDir = args[i + 1]
+      i += 1
+    } else if (args[i] === '--summary') {
+      summaryFile = args[i + 1] ?? ''
       i += 1
     } else if (distDir === undefined) {
       distDir = args[i]
@@ -647,10 +830,11 @@ function main(argv) {
 
   if (
     distDir === undefined ||
-    (androidAssetsDir !== undefined && androidAssetsDir === '')
+    (androidAssetsDir !== undefined && androidAssetsDir === '') ||
+    summaryFile === ''
   ) {
     console.error(
-      'usage: node scripts/assert-bundle.mjs <distDir> [--android-assets <dir>]',
+      'usage: node scripts/assert-bundle.mjs <distDir> [--android-assets <dir>] [--summary <file>]',
     )
     return 1
   }
@@ -672,6 +856,34 @@ function main(argv) {
       error instanceof Error ? error.message : String(error),
     )
   }
+  // CONTENTS -- what this build carries, resolved the way vite.config.ts
+  // resolved it: the table, and MERCURYPITCH_CONTENTS from the process.
+  let contents
+  if (api !== undefined) {
+    try {
+      contents = resolveContents(api, process.env)
+    } catch (error) {
+      record(
+        false,
+        'the requested contents resolve',
+        error instanceof Error ? error.message : String(error),
+      )
+    }
+  }
+  if (contents !== undefined) {
+    const line = shapeLine(api, contents)
+    console.log(line)
+    if (summaryFile !== undefined) {
+      const checked = [distDir, androidAssetsDir].filter(
+        (dir) => dir !== undefined,
+      )
+      appendFileSync(
+        summaryFile,
+        `- \`${line}\`, checked in ${checked.join(' and ')}\n`,
+      )
+    }
+  }
+
   const platform = nativePlatform()
   console.log(
     `      Native platform: ${platform === '' ? '(unset)' : platform} [${NATIVE_PLATFORM_ENV}]`,
@@ -872,46 +1084,28 @@ function main(argv) {
       `Found ${webSettings.join('; ')}. Something imports the web SettingsPanel without the IS_NATIVE_BUILD fold (src/App.tsx) or reaches it from the shell${synced ? ', or this is a stale bundle cap sync did not overwrite' : ''}. The native Settings is apps/mercurypitch/src/shell/settings.`,
     )
 
-    // STAGE 2 -- decided from the same answer as WORKER, so it can only be
-    // asked once the requested base resolved.
-    if (api !== undefined) {
-      const importing = karaokeImportFor(api)
-      const ios = platform === 'ios'
-      const expected = importing
-        ? [...KARAOKE_STAGE_2, ...(ios ? [] : KARAOKE_STAGE_2_ANDROID)]
-        : []
-      const carried = [...KARAOKE_STAGE_2, ...KARAOKE_STAGE_2_ANDROID].filter(
-        ([needle]) =>
-          assets.some((file) =>
+    // STAGE 2 -- decided from the same answers as WORKER and CONTENTS, so
+    // it can only be asked once both resolved. Each file is read once.
+    if (contents !== undefined) {
+      const bytes = new Map()
+      const bytesOf = (file) => {
+        if (!bytes.has(file)) bytes.set(file, readFileSync(file))
+        return bytes.get(file)
+      }
+      const checks = switchChecks({
+        root: label,
+        contents: contents.contents,
+        switches: contents.switches,
+        platform,
+        synced,
+        carriedIn: (needle) =>
+          assets.filter((file) =>
             needle instanceof RegExp
               ? needle.test(file.replace(/\\/gu, '/'))
-              : contains(file, needle),
+              : bytesOf(file).includes(needle),
           ),
-      )
-      const missing = expected.filter((piece) => !carried.includes(piece))
-      const extra = carried.filter((piece) => !expected.includes(piece))
-      const pieces = (list) =>
-        list.map(([needle, what]) => `${needle} (${what})`).join('; ')
-      const problems = []
-      if (missing.length > 0) {
-        problems.push(
-          `Missing: ${pieces(missing)}. A ${api.target} build compiles KARAOKE_IMPORT in as true (vite.config.ts, api-base.mjs karaokeImportFor), and only an iOS build folds Play's review access away (KaraokeReviewAccess.tsx)${synced ? '; or this is a stale bundle' : ''}.`,
-        )
-      }
-      if (extra.length > 0) {
-        problems.push(
-          importing
-            ? `Found ${pieces(extra)} in a build for ${platform}. An iOS build folds Play's review access away (KaraokeReviewAccess.tsx, ${NATIVE_PLATFORM_ENV}=ios)${synced ? ', or this is a stale bundle cap sync did not overwrite' : ''}.`
-            : `Found ${pieces(extra)}. Something reaches Stage 2 from a path KARAOKE_IMPORT does not fold away (src/lib/native-build.ts)${synced ? ', or this is a stale bundle cap sync did not overwrite' : ''}.`,
-        )
-      }
-      record(
-        problems.length === 0,
-        importing
-          ? `${label}: the Karaoke room imports songs in this ${api.target} build for ${platform === '' ? 'no named platform' : platform} (${expected.length} pieces)`
-          : `${label}: the store build carries no Karaoke import`,
-        problems.join(' '),
-      )
+      })
+      for (const check of checks) record(check.ok, check.label, check.fix)
     }
 
     const webSignIn = []
@@ -966,4 +1160,21 @@ function main(argv) {
   return 0
 }
 
-process.exit(main(process.argv))
+/**
+ * Whether node was given this file to run, and not a module that imports it
+ * (assert-bundle.test.mjs). Both sides are compared as real paths, so a
+ * symlinked folder or a space in a folder's name still runs the checks: a
+ * comparison that missed would exit 0 having checked nothing, and pass any
+ * bundle. With no script given to node, this is not it.
+ */
+const isEntryPoint = () => {
+  const entry = process.argv[1]
+  if (entry === undefined) return false
+  try {
+    return realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
+}
+
+if (isEntryPoint()) process.exit(main(process.argv))

@@ -381,8 +381,8 @@ export async function walkKaraoke(browser, args, frame, kit) {
     ) {
       throw new Error(`the library: ${JSON.stringify(library)}`)
     }
-    // Import is Stage 2: in every build but the store's (api-base.mjs
-    // karaokeImportFor), and nowhere in the store's.
+    // Import is Stage 2: in every build whose contents have Cloud on
+    // (store-contents.mjs), and nowhere else.
     if (library.imports !== kit.importing) {
       throw new Error(
         `the library ${library.imports ? 'offers' : 'does not offer'} Import in a build that ${kit.importing ? 'imports' : 'does not import'} songs`,

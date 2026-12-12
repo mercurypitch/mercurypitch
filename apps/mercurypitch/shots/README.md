@@ -41,8 +41,9 @@ captures go to `$TMPDIR/mercurypitch-shots-<port>/`.
 forced, whatever the tracked `.env` says:
 
 - the release channel;
-- no song import in Karaoke: a store build ships the three bundled example
-  songs and nothing else, so no Import row appears;
+- every switch at its store value (`store-contents.mjs`): the Karaoke import
+  and Cloud, the premium rooms, the native onboarding, Merc's Ear Lab, the
+  native Progress page and Leagues are in, and Community is out;
 - no portable console, so no Developer tile in More and no console panel.
 
 The bundle still names the dev worker, never production, and no request

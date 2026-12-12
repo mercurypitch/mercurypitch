@@ -3,7 +3,7 @@
 // ============================================================
 //
 // Shared by StorageScreen and the imported songs' row
-// (StorageImportedSongs.tsx), which a store build does not carry.
+// (StorageImportedSongs.tsx), which a build without Import does not carry.
 
 import type { JSX } from 'solid-js'
 

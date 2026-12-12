@@ -136,8 +136,8 @@ function MoreRow(props: MoreRowProps): JSX.Element {
 
 /**
  * The singer's own songs, ready and not sung yet, that are still in the
- * library: a stale id (a song deleted elsewhere) is not new. A store build
- * imports nothing, and folds the read away with the constant.
+ * library: a stale id (a song deleted elsewhere) is not new. A build without
+ * Import has none, and folds the read away with the constant.
  */
 function unsungSongs(): number {
   if (!KARAOKE_IMPORT) return 0
@@ -205,8 +205,8 @@ export const MoreSheet: Component<MoreSheetProps> = (props) => {
         </MoreGroup>
 
         {/* Together, on a build with any of its rows: ternaries, as
-            Developer's is, so a store build carries no group, no row and
-            no read of the league or the counts a row names
+            Developer's is, so a build with none of them carries no group,
+            no row and no read of the league or the counts a row names
             (league-store.ts, community-store.ts). Each row's line is
             worked out inside its branch for the same reason: a closure
             outside it would keep the store alive. */}

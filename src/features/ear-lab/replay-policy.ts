@@ -9,8 +9,9 @@
 // the question is spent and listening again is how the verdict lands,
 // so it is never limited. Nothing replays over a sound already playing.
 //
-// Only Merc's room (EAR_LAB_WITH_MERC: the web, a phone test build) offers
-// the button; the older bench's stages, the store build's, never call it.
+// Only Merc's room (EAR_LAB_WITH_MERC: the web, and every phone build the
+// table makes) offers the button; the older bench's stages, in a build with
+// the switch off, never call it.
 // ============================================================
 
 /** The honesty rules a run is under. A Today's short run is practice

@@ -16,7 +16,7 @@
 // shore, so the water under the lamps is the layout's on any screen, and
 // the jetty painted apart from it, so it moves with Merc to the dock at the
 // result. They fold away with the room in a build without it
-// (vite.config.ts, PREMIUM_IMAGES). The painting shows once both have
+// (premium-asset-fold.ts, ROOM_PICTURES). The painting shows once both have
 // loaded, and the drawing stays as its stand-in until then: every shape in
 // flat colour, drawn from one measurement (lake-layout.ts). The lines, the
 // lamps and the trail are drawn over either: they are the exercise. At the

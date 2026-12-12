@@ -71,7 +71,12 @@ const storeBinary = args.includes(STORE_BINARY_FLAG)
  * AirPlay writes into the console (apps/mercurypitch/src/shell/
  * audio-report.ts), by its line. And the More sheet's Developer row,
  * by the words of its line (developerLine, apps/mercurypitch/src/shell/
- * more-lines.ts): its ternary folds away, and the line goes with it.
+ * more-lines.ts): its ternary folds away, and the line goes with it. And
+ * the free taste section (apps/mercurypitch/src/shell/FreeTastePanel.tsx)
+ * by its test ids, and the waiver it sets, by its key
+ * (src/stores/free-taste-store.ts): the store reads it only behind the
+ * same flag, so a store binary, which shares a TestFlight build's data
+ * container, never opens the rooms for what that build left on the phone.
  */
 const FINGERPRINTS = [
   'MercuryPitch portable console',
@@ -97,6 +102,8 @@ const FINGERPRINTS = [
   '[audio report ',
   '[subscription] ',
   'production server',
+  'dev-free-taste',
+  'mp:free-taste-waive',
 ]
 
 // NOT A FINGERPRINT, ever: the TV chooser and the stage page. Every build

@@ -8,7 +8,8 @@
    and every preset carry over. Nothing under 13 px, and no word in a colour
    alone: a zone is its line's words; the tints only repeat them.
 
-   Loaded by the screen's lazy chunk alone, so a store build carries none. */
+   Loaded by the screen's lazy chunk alone, so a build without Leagues
+   carries none. */
 
 /* The Settings stack titles its groups at 11 px; here, as on the More
    sheet, nothing is under 13. Longhands over the shorthand, by specificity,

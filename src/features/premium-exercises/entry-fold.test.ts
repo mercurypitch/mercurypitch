@@ -1,12 +1,14 @@
 // ============================================================
-// The way in to the exercises folds out of a store build: a source guard
+// The way in to the exercises, one row of the table from leaving: a source
+// guard
 // ============================================================
 //
-// The PR gate builds only the dev target, which carries the exercises, so
-// nothing there would notice a store build that carried them too. That is
-// asked of the built bundle by assert-bundle.mjs (KARAOKE_STAGE_2), when a
-// store build is made. This file asks the sources the same question on
-// every run: three shapes that fold, and one that would not.
+// The exercises are on in both columns of apps/mercurypitch/
+// store-contents.mjs, so every bundle PR Gate builds carries them, and
+// assert-bundle.mjs (KARAOKE_STAGE_2) can only find them there. A fold that
+// stopped working would show only in a build with the row turned off. This
+// file asks the sources on every run: three shapes that fold, and one that
+// would not.
 //
 //   - No static import of this folder from the Sing room or NativeShell. A
 //     static import runs its module even under a branch that folds away
@@ -62,7 +64,7 @@ describe('the way in to the exercises, in the sources', () => {
 
   it('hands the options their row only behind PREMIUM_EXERCISES', () => {
     // The constant leads, so the predicate and the opener fold away with
-    // the row: without it both stayed in the store build, unreachable.
+    // the row: without it both stayed in a build without them, unreachable.
     const stage = read(`${ROOM}/SingRoomStage.tsx`)
 
     expect(stage).toMatch(
@@ -85,7 +87,7 @@ describe('the way in to the exercises, in the sources', () => {
 
 // The Warm-up is the fifth way in: its path is a screen of the shell's
 // (WarmUpScreen.tsx), and the Sing room reaches it only through
-// `openExercise`. The store build carries none of it as long as nothing
+// `openExercise`. A build without them carries none of it as long as nothing
 // in the Sing room or NativeShell imports its folder statically, and the
 // shell loads its screen only behind the constant.
 describe("the Warm-up's way in, in the sources", () => {

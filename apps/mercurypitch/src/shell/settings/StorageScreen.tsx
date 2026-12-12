@@ -33,8 +33,9 @@ import { StorageImportedSongsNote, StorageImportedSongsRow, } from './StorageImp
 
 // The singer's own Karaoke songs (plan S8 §9) reach this screen only through
 // the two stand-ins below and the bar's label, each a plain conditional on
-// the constant: a store build folds them away, and StorageImportedSongs.tsx
-// with them (a `<Show>` would keep its children in that bundle).
+// the constant: a build without Import folds them away, and
+// StorageImportedSongs.tsx with them (a `<Show>` would keep its children in
+// that bundle).
 const ImportedSongsRow = (props: StorageImportedSongsProps): JSX.Element =>
   KARAOKE_IMPORT ? <StorageImportedSongsRow {...props} /> : null
 

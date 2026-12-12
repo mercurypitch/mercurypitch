@@ -19,8 +19,8 @@
 //             today" and this week's seven dots under it, Warm up again
 //             and Sing a song (§5.9, Codex's end frame F4 screen 2)
 //   locked    the Warm-up's free run is used: the first visit's path, and a
-//             padlocked "Warm up with Premium" (N3, pw-free). Only once the
-//             gate exists (the flip); no build locks it today
+//             padlocked "Warm up with Premium" (N3, pw-free). Only in a
+//             build with the gate (PREMIUM_GATE), the store build among them
 //
 // The stops are the plan's, any number of them in any order (owner,
 // pw-stops): a room's name and glyph come from its id, and the song stop

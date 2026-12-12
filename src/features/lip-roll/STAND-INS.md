@@ -29,8 +29,8 @@ Frames are in W (the screen's width), placed as `bay-art.ts` and
 | Result, lit | `bay-result-lit-{860,1290}.webp` | 0, 1.0516, 1, 1.2093 (the waves' band)      | The same picture, ungraded, cropped to the band. The room copies in each wave's lit ranges from the take.                                                                                                                                                                                                                                                            |
 | Bubble      | `bay-bubble.webp` (64 px)        | drawn at 0.014 to 0.028 W                   | Drawn: a thin bright ring, a faint fill and a highlight. Likely final.                                                                                                                                                                                                                                                                                               |
 
-The files add up to about 550 KB. Every file folds out of a store build
-with the room (`apps/mercurypitch/vite.config.ts`, `PREMIUM_IMAGES`; checked
+The files add up to about 550 KB. Every file folds out of a build without
+the room (`apps/mercurypitch/premium-asset-fold.ts`, `ROOM_PICTURES`; checked
 by `premium-images-build.test.ts` and `scripts/assert-bundle.mjs`, which
 finds them by their `bay-` names).
 

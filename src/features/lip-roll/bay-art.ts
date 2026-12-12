@@ -6,9 +6,9 @@
 // when they exist, else stand-ins (every plate today; bay-geometry.ts
 // marks each `standIn`, STAND-INS.md says what each stands for). Every
 // import is relative, so a build without the premium exercises folds each
-// one to an empty string (apps/mercurypitch/vite.config.ts,
-// PREMIUM_IMAGES) and the store build carries none of them
-// (assert-bundle.mjs holds it to that).
+// one to an empty string (apps/mercurypitch/premium-asset-fold.ts,
+// ROOM_PICTURES), and assert-bundle.mjs holds every build to carrying them
+// exactly when it has the rooms.
 //
 // The wave, the sea-front and the result come in two widths: a phone at
 // DPR 2 or under takes the 860 px-per-W files, a DPR 3 phone the 1290

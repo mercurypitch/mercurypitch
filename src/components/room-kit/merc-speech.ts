@@ -40,8 +40,8 @@
 //     room's clock it would wait behind whatever the room decodes there as
 //     it opens, First note's song among them.
 //   - In a build without the premium exercises every recording is an empty
-//     URL (apps/mercurypitch/vite.config.ts, PREMIUM_VOICES), and he says
-//     nothing.
+//     URL (apps/mercurypitch/premium-asset-fold.ts, ROOM_VOICES), and he
+//     says nothing.
 
 import { fetchAssetRead } from '@irchiinnuss/mobile-runtime/asset-fetch'
 import type { AudioReport } from '@/lib/audio-diagnostics'

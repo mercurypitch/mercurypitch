@@ -38,8 +38,8 @@
 //
 // The anonymous identity (S7b E11): the first offer to open mints it, and
 // Keep is the first offer a new install meets (singer-identity.ts). Only in
-// a build with the offer screens: the store build keeps today's behaviour
-// until the V1 release brings them (owner, 16 Oct: nothing ships early).
+// a build with the offer screens (KARAOKE_IMPORT): a build without Cloud
+// keeps Keep as it was before them.
 
 import type { Accessor } from 'solid-js'
 import { createEffect, createRoot, createSignal, onCleanup, untrack, } from 'solid-js'

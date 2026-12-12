@@ -3,7 +3,7 @@
 // Ear Report.
 //
 // Loaded only through dynamic imports behind EAR_LAB_WITH_MERC
-// (stage-switch.tsx, EarLabPage.tsx), so the store build folds the
+// (stage-switch.tsx, EarLabPage.tsx), so a build without it folds the
 // branch away and carries none of it, its fonts included
 // (assert-bundle.mjs STAGE 2). Crimson Pro is Merc's bubble and the
 // plates' serif; the app's own serif stands in until it has loaded.

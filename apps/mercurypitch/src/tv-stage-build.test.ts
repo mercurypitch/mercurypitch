@@ -7,10 +7,9 @@
 // tv-choice.ts). The stage is a page of its own (stage.html), which
 // TVStage.swift shows on the TV; a bundle without it leaves a TV whose
 // singer picked the stage mirroring the phone, and nothing says why. It was
-// built for a test build alone, behind the portable console; the PR gate
-// builds only the dev target, so a store build that lost the page again
-// would pass every pull request. The config is asked here, as a store build
-// would ask it, and assert-bundle.mjs asks the built bundle.
+// built for a test build alone, behind the portable console. The config is
+// asked here, as a store build would ask it, and assert-bundle.mjs asks
+// every bundle PR Gate builds, the store binary among them.
 
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'

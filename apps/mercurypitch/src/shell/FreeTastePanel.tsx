@@ -1,15 +1,15 @@
 // ============================================================
-// The Developer screen's Free taste section: try the premium rooms' gate
-// before the V1 flip turns it on (src/stores/free-taste-store.ts), see
-// each room's runs given against its free ones, and make them whole again.
-// Registered in main.tsx on a test build with the premium exercises.
+// The Developer screen's Free taste section: waive the premium rooms' gate
+// on this phone (src/stores/free-taste-store.ts), see each room's runs
+// given against its free ones, and make them whole again. Registered in
+// main.tsx on a build with the gate and the Developer screen, which is
+// every build but the store binary.
 // ============================================================
 
 import type { Component } from 'solid-js'
 import { For } from 'solid-js'
 import { ROOM_NAMES } from '@/lib/free-taste'
-import { PREMIUM_GATE } from '@/lib/native-build'
-import { freeTasteTrying, resetFreeTaste, tasteSubscribed, tasteTable, tryFreeTaste, } from '@/stores/free-taste-store'
+import { freeTasteWaived, resetFreeTaste, tasteSubscribed, tasteTable, waiveFreeTaste, } from '@/stores/free-taste-store'
 import { SettingsGroup, SettingsRow } from './settings/SettingsList'
 import { SettingsSwitch } from './settings/SettingsSwitch'
 
@@ -21,19 +21,15 @@ function rowName(name: string): string {
 export const FreeTastePanel: Component = () => (
   <SettingsGroup>
     <SettingsRow
-      id="free-taste-try"
-      label="Try the free taste"
-      sub={
-        PREMIUM_GATE
-          ? 'The gate is on in this build: each premium room gives its free runs, then the Cloud offer.'
-          : 'Off in this build until the V1 flip. Turn it on to play the premium rooms as a singer without the subscription will: their free runs, then the Cloud offer. Runs count only while it is on.'
-      }
+      id="free-taste-waive"
+      label="Open every room"
+      sub="Waives the free taste on this phone: every premium room opens and no run is counted. Turn it off to play the rooms as a singer without the subscription does: their free runs, then the Cloud offer."
       accessory={
         <SettingsSwitch
-          checked={PREMIUM_GATE || freeTasteTrying()}
-          label="Try the free taste"
-          testId="dev-free-taste-try"
-          onChange={tryFreeTaste}
+          checked={freeTasteWaived()}
+          label="Open every room"
+          testId="dev-free-taste-waive"
+          onChange={waiveFreeTaste}
         />
       }
     />

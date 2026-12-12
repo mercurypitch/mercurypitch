@@ -1,17 +1,15 @@
 // Store-shot bundle — the app's own build, presented the way the store build is.
 //
-// Three switches, each one the store build's value rather than a dev build's.
-// The app's config sets all three from the worker a build targets, and the
-// store's values come only with the production worker, which this bundle
-// never names; so they are forced here:
+// Three things, each at the store build's value rather than a dev build's,
+// forced here whatever the process asks of the app's config:
 //
-//   - the release channel;
-//   - no song import in the Karaoke room: a store build ships the three
-//     bundled example songs and nothing else (api-base.mjs
-//     `karaokeImportFor`), so the screenshots must not show an Import row;
+//   - the release channel, which comes with the production worker alone,
+//     and this bundle never names it;
+//   - every switch at its value in the store column of store-contents.mjs,
+//     the table a store binary is built from and nothing else;
 //   - no portable console, so no Developer tile in the More sheet and no
 //     console panel over the rail (api-base.mjs `portableConsoleFor`; the
-//     tracked `.env` turns it on for every other build).
+//     tracked `.env` turns it on for every build but the store binary).
 //
 // The worker the bundle names stays the dev one (apps/mercurypitch/.env):
 // nothing here is ever pointed at production. The harness answers that host
@@ -21,6 +19,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { ConfigEnv, UserConfig } from 'vite'
 import { defineConfig, mergeConfig } from 'vite'
+// @ts-expect-error -- a plain .mjs helper with no types, shared with the
+// app's config and with scripts/assert-bundle.mjs.
+import { SWITCHES } from '../store-contents.mjs'
 import appConfig from '../vite.config'
 
 const outDir =
@@ -32,7 +33,11 @@ export default defineConfig(async (environment: ConfigEnv) => {
   return mergeConfig(base, {
     define: {
       __APP_CHANNEL__: JSON.stringify('release'),
-      __KARAOKE_IMPORT__: JSON.stringify(false),
+      ...Object.fromEntries(
+        (SWITCHES as readonly { name: string; store: boolean }[]).map(
+          ({ name, store }) => [`__${name}__`, JSON.stringify(store)],
+        ),
+      ),
       'import.meta.env.VITE_PORTABLE_CONSOLE': JSON.stringify('false'),
     },
     build: { outDir, emptyOutDir: true },

@@ -6,7 +6,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EXERCISE_ECHO_STARS, EXERCISE_LEAP_CLIFFS, EXERCISE_WARM_UP_PATH, } from '@/lib/domain/exercise-contracts'
-import { noteTasteRun, resetFreeTasteForTests, tryFreeTaste, } from '@/stores/free-taste-store'
+import { noteTasteRun, resetFreeTasteForTests } from '@/stores/free-taste-store'
 import { offerWarmUp, openRoomFromCard, resetFreeTasteGateForTests, } from './free-taste-gate'
 
 const offer = vi.hoisted(() => ({
@@ -20,6 +20,7 @@ const offer = vi.hoisted(() => ({
 vi.mock('@/lib/native-build', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   PREMIUM_EXERCISES: true,
+  PREMIUM_GATE: true,
 }))
 
 vi.mock('@/features/karaoke-room/cloud-offer-store', () => ({
@@ -41,7 +42,6 @@ beforeEach(() => {
   resetFreeTasteGateForTests()
   offer.facts = { songs: { subscribed: false }, storeHolds: false }
   offer.askBeforeOffering.mockImplementation(async () => offer.facts)
-  tryFreeTaste(true)
 })
 
 afterEach(() => {

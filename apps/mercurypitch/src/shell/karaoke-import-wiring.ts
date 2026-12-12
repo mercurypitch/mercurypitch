@@ -8,10 +8,11 @@
 // offer, which lives with the Karaoke room, reaches the store through the
 // API returned here, since a feature cannot import the shell.
 //
-// A build without Import (the store build, until the subscription is real)
-// gets neither. KARAOKE_IMPORT is a compile-time constant there, and the one
-// conditional below folds to its stub, so `install` and all it imports are
-// dead code in that bundle (assert-bundle.mjs STAGE 2 proves it).
+// A build without Import (its row of apps/mercurypitch/store-contents.mjs
+// turned off) gets neither. KARAOKE_IMPORT is a compile-time constant there,
+// and the one conditional below folds to its stub, so `install` and all it
+// imports are dead code in that bundle (assert-bundle.mjs STAGE 2 proves
+// it).
 //
 // The subscription is told who is on the phone (PHONE) and keeps its note of
 // a purchase made signed out in this phone's storage, so a sign-in can take

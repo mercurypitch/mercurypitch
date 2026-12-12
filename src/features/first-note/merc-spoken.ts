@@ -11,7 +11,7 @@
 // 1 Nov 2026), heard back word for word, trimmed and levelled to -18 LUFS:
 // placeholders until real recordings come, as his sung set is. Each file
 // is named for its line and folds out of a build without the premium
-// exercises (apps/mercurypitch/vite.config.ts, PREMIUM_VOICES). The new
+// exercises (apps/mercurypitch/premium-asset-fold.ts, ROOM_VOICES). The new
 // best and the silent run are the same words in all three Ear rooms, and
 // the same take.
 

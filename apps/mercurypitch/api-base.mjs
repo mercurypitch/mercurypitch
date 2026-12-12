@@ -13,7 +13,9 @@
 // `https://api-dev.mercurypitch.com`, and that is what every build compiles
 // in unless somebody asks otherwise: a laptop build, a pull request, a push to
 // main, a TestFlight tag. The owner's rule is that nothing is tested against
-// production, and every one of those is a test build.
+// production, and every one of those is a test build. What a build carries
+// is decided apart from its worker (store-contents.mjs), and every one of
+// them carries what ships.
 //
 // PRODUCTION IS A SWITCH, NOT A VALUE. The store build gets
 // `https://api.mercurypitch.com` only when the process environment carries
@@ -153,20 +155,6 @@ export function resolveUvrOrigin(api, processEnv) {
   return (processEnv[UVR_ORIGIN_ENV] ?? '').trim().replace(/\/+$/u, '')
 }
 
-/**
- * Whether the Karaoke room offers to import a singer's own songs (plan S8,
- * Stage 2). The owner's rule, 27 Sep: on in every build that is not the
- * store build, which is TestFlight, a probe and a laptop; off in the store
- * build until the subscription is real. The switch that picks the worker
- * picks this too, so the two cannot disagree.
- *
- * @param {{ target: string }} api what `resolveApiBase` answered
- * @returns {boolean}
- */
-export function karaokeImportFor(api) {
-  return api.target !== 'production'
-}
-
 // ============================================================
 // Whether a native build carries the portable console
 // ============================================================
@@ -181,7 +169,8 @@ export function karaokeImportFor(api) {
 
 /**
  * Whether a native build compiles the portable console and the Developer
- * screen in: what the env says, and never in the store build.
+ * screen in: what the env says, and never on the production worker, which
+ * only the store binary is built against.
  *
  * @param {{ target: string }} api what `resolveApiBase` answered
  * @param {Record<string, string | undefined>} env the `VITE_` variables the

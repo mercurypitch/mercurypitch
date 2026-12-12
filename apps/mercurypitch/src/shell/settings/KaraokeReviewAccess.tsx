@@ -14,7 +14,7 @@
 // origin too.
 //
 // Part of the Karaoke room's Stage 2 (vite.config.ts KARAOKE_STAGE_2): reached
-// only through KaraokeSongsGroups, which a store build without Import folds
+// only through KaraokeSongsGroups, which a build without Import folds
 // away.
 
 import { Capacitor } from '@capacitor/core'

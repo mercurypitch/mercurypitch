@@ -257,8 +257,9 @@ export const SingRoomOptions: Component<SingRoomOptionsProps> = (props) => (
       </OptionRow>
     </OptionSection>
 
-    {/* Folded, not hidden: a store build drops the section and its words.
-        A Show on the constant would draw nothing and still ship both. */}
+    {/* Folded, not hidden: a build without the exercises drops the section
+        and its words. A Show on the constant would draw nothing and still
+        ship both. */}
     {PREMIUM_EXERCISES ? (
       <Show when={props.onOpenExercises}>
         {(open) => (

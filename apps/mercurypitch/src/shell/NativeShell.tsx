@@ -334,7 +334,7 @@ export const NativeShell: Component = () => {
     onCleanup(karaoke.stop)
 
     // The league the More sheet's Leagues row names, kept current from the
-    // foreground (league-store.ts). A store build folds it away.
+    // foreground (league-store.ts). A build without Leagues folds it away.
     if (NATIVE_LEAGUES) {
       onCleanup(installLeagueRefresh())
       onCleanup(installLegendRefresh())
@@ -499,7 +499,7 @@ export const NativeShell: Component = () => {
   installPortraitLock()
   // The onboarding opens over the first Sing room of a new install
   // (onboarding-layer.ts), its code loaded as that Sing door is picked. A
-  // plain conditional, so a store build folds it.
+  // plain conditional, so a build without the onboarding folds it.
   if (NATIVE_ONBOARDING) {
     installNativeOnboarding(() => {
       // A chunk that will not load fails again as the layer mounts, where

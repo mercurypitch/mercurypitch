@@ -79,7 +79,7 @@
 // onboarding-measure.ts): the onboarding's own, not the range on its own.
 //
 // NativeShell loads this file lazily, and only on a build with the
-// onboarding (NATIVE_ONBOARDING), so the store build carries none of it.
+// onboarding (NATIVE_ONBOARDING), so a build without it carries none of it.
 
 import type { JSX } from 'solid-js'
 import { createEffect, createSignal, Match, on, onCleanup, onMount, Switch, untrack, } from 'solid-js'

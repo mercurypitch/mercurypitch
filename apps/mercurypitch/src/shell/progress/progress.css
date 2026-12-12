@@ -11,7 +11,8 @@
    week bars, which share a card's width thirteen ways and take its whole
    height instead.
 
-   Loaded by the page's lazy chunk alone, so a store build carries none. */
+   Loaded by the page's lazy chunk alone, so a build without the page
+   carries none. */
 
 .mp-prog {
   /* Night: the native rooms' palette (merc/room.module.css, legend.css). */

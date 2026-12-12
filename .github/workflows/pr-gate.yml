@@ -759,23 +759,89 @@ jobs:
           path: apps/mercurypitch/native-only/karaoke/examples/**/*.m4a
           key-files: apps/mercurypitch/scripts/fetch-karaoke-examples.mjs
 
-      - name: Build Mercury Pitch
-        # The build is the check that matters here and it is not the same one
-        # `root` runs: this bundle resolves `@` to ../../src through a
-        # different Vite config, with different entry points and no service
-        # worker. A `@/...` import the web build resolves can be missing from
-        # this graph, and the failure would otherwise appear first in a
-        # macOS CI job ten minutes into a native run.
-        #
-        # mercurypitch:check has already run tsc, so invoke Vite directly.
+      # Each build below is a shape of apps/mercurypitch/store-contents.mjs,
+      # built and then asserted before the next build overwrites dist. Every
+      # build is the check that matters here, and none is the one `root`
+      # runs: this bundle resolves `@` to ../../src through a different Vite
+      # config, with different entry points and no service worker, so a
+      # `@/...` import the web build resolves can be missing from this graph.
+      # mercurypitch:check has already run tsc, so Vite is invoked directly.
+      # assert-bundle prints the line that names each build, and adds it to
+      # the job's summary.
+      #
+      # The store contents with nothing asked for: the table's store column
+      # on the dev worker, the contents and worker of a TestFlight build
+      # from a tag.
+      - name: Build the store contents
         run: pnpm --filter @irchiinnuss/mercury-pitch-app exec vite build
 
-      - name: Assert the bundle is a store binary
-        # The same script mercurypitch-mobile.yml runs, for the same reasons:
-        # the engine assets are vendored AND referenced, and nothing in the
-        # bundle sells anything. See the file's header. This job builds but
-        # never runs cap sync, so there is no --android-assets to pass.
-        run: node apps/mercurypitch/scripts/assert-bundle.mjs apps/mercurypitch/dist
+      - name: Assert the store contents
+        run: node apps/mercurypitch/scripts/assert-bundle.mjs apps/mercurypitch/dist --summary "$GITHUB_STEP_SUMMARY"
+
+      # What a `contents: all` dispatch builds: the store contents and what
+      # is lined up behind them, on the dev worker, every piece asserted.
+      - name: Build all the contents
+        env:
+          MERCURYPITCH_CONTENTS: all
+        run: pnpm --filter @irchiinnuss/mercury-pitch-app exec vite build
+
+      - name: Assert all the contents
+        env:
+          MERCURYPITCH_CONTENTS: all
+        run: node apps/mercurypitch/scripts/assert-bundle.mjs apps/mercurypitch/dist --summary "$GITHUB_STEP_SUMMARY"
+
+      # The store binary, built for each platform on the production worker
+      # as the release builds it, and held to the same checks, cap sync's
+      # Android copy included. A production build is never run against the
+      # worker here. VITE_PORTABLE_CONSOLE is not turned off as the release
+      # turns it off: vite.config.ts takes the console out of a production
+      # build by itself, and the console check below is what proves it still
+      # does.
+      - name: Build the Android store binary
+        env:
+          MERCURYPITCH_API_TARGET: production
+          VITE_MERCURYPITCH_NATIVE_PLATFORM: android
+          VITE_MOCK_PURCHASES: '0'
+          VITE_REVENUECAT_ALLOW_TEST_STORE: '0'
+        run: |
+          pnpm --filter @irchiinnuss/mercury-pitch-app exec vite build
+          pnpm --filter @irchiinnuss/mercury-pitch-app exec cap sync android
+
+      - name: Assert the Android store binary
+        env:
+          MERCURYPITCH_API_TARGET: production
+          VITE_MERCURYPITCH_NATIVE_PLATFORM: android
+        run: |
+          node apps/mercurypitch/scripts/assert-bundle.mjs apps/mercurypitch/dist --android-assets apps/mercurypitch/android/app/src/main/assets/public --summary "$GITHUB_STEP_SUMMARY"
+          node scripts/assert-no-portable-console.mjs apps/mercurypitch/dist --store-binary
+          node scripts/assert-no-portable-console.mjs apps/mercurypitch/android/app/src/main/assets/public --store-binary
+
+      - name: Build the iOS store binary
+        env:
+          MERCURYPITCH_API_TARGET: production
+          VITE_MERCURYPITCH_NATIVE_PLATFORM: ios
+          VITE_MOCK_PURCHASES: '0'
+          VITE_REVENUECAT_ALLOW_TEST_STORE: '0'
+        run: pnpm --filter @irchiinnuss/mercury-pitch-app exec vite build
+
+      - name: Assert the iOS store binary
+        env:
+          MERCURYPITCH_API_TARGET: production
+          VITE_MERCURYPITCH_NATIVE_PLATFORM: ios
+        run: |
+          node apps/mercurypitch/scripts/assert-bundle.mjs apps/mercurypitch/dist --summary "$GITHUB_STEP_SUMMARY"
+          node scripts/assert-no-portable-console.mjs apps/mercurypitch/dist --store-binary
+
+      # Named rather than skipped in silence. A pull request has no secret,
+      # and a fake RevenueCat key would pass the policy on a build no store
+      # ever gets.
+      - name: Name the store binary checks this job cannot run
+        run: |
+          {
+            echo "Store binary checks only mercurypitch-mobile.yml runs:"
+            echo "- the purchase policy of a store distribution (VITE_MERCURYPITCH_DISTRIBUTION=store), which needs the platform's RevenueCat key"
+            echo "- the release download size (.github/scripts/artifact-size.sh), which needs the signed Play bundle and APK of a Gradle release build"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       # The Android and iOS native builds live in mercurypitch-mobile.yml. It
       # runs on main, on mp-v* tags and when dispatched, not on pull requests

@@ -13,7 +13,7 @@
 // recordings come. A speech recogniser heard every word but the hummed
 // "ng", which it writes as a hum or not at all; each take keeps "Hum" and
 // the hum apart. Each file folds out of a build without the premium
-// exercises (apps/mercurypitch/vite.config.ts, PREMIUM_VOICES).
+// exercises (apps/mercurypitch/premium-asset-fold.ts, ROOM_VOICES).
 
 import type { SpokenLines } from '@/components/room-kit/merc-speech'
 import anyBuild from './voice/merc-says-any-build.mp3'

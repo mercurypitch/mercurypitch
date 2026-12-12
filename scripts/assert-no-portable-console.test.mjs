@@ -117,6 +117,14 @@ const CARRIED = [
     'the audio report a song on AirPlay writes',
     'console.info(`[audio report ${i}/${n}] ${why}`);',
   ],
+  [
+    'its free taste section',
+    'const t=x("<button role=switch data-testid=dev-free-taste-waive>");',
+  ],
+  [
+    'the free taste waiver a phone keeps',
+    'const k=p("mp:free-taste-waive",!1,{validator:v});',
+  ],
 ]
 
 for (const [what, text] of CARRIED) {

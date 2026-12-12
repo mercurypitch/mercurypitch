@@ -22,8 +22,9 @@
 // is counted for the room (ROOM_EVENTS): the tap, the room opened, the
 // offer shown, and a subscription bought from it.
 //
-// Reached only from the wiring's `install`, which the store build folds
-// away with everything here (assert-bundle.mjs STAGE 2).
+// Reached only from the wiring's `install`, which a build without the
+// premium exercises folds away with everything here (assert-bundle.mjs
+// STAGE 2).
 
 import { askBeforeOffering, openCloudOffer, openRoomOffer, } from '@/features/karaoke-room/cloud-offer-store'
 import { karaokeSongs, songsOnTheWay, } from '@/features/karaoke-room/karaoke-songs'

@@ -616,10 +616,11 @@ trials.
 
 ### The free taste (5 Nov 2026)
 
-Built, and off until the V1 flip turns `PREMIUM_GATE` on (`src/lib/native-build.ts`). A test build
-tries it from the Developer screen's **Free taste** section: "Try the free taste" turns the gate on
-for that phone, each room's runs used against its free ones are listed, and "Give every room its
-free runs again" resets them.
+Built, and on wherever the rooms and Cloud both are, the store build among them (`PREMIUM_GATE`
+in `src/lib/native-build.ts`, since 11 Dec 2026). A build with the Developer screen waives it from
+the screen's **Free taste** section: "Open every room" opens every room on that phone and counts
+no run, each room's runs used against its free ones are listed, and "Give every room its free runs
+again" resets them.
 
 - **How many.** The four Ear rooms give three runs each (owner, 28 Oct, confirmed 1 Nov). Long
   note, Echo, Lip roll and Ng slides give one each, as `PREMIUM_EXERCISES` recorded, and the

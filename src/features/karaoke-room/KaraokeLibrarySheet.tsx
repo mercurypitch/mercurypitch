@@ -20,10 +20,10 @@
 // imported song has one menu item: Remove from this phone (plan §3, §6.4).
 // All of that is KaraokeLibraryImports.tsx, reached only through the
 // stand-ins below: each is a plain conditional on the constant, which a
-// store build folds to nothing, and the Stage 2 modules drop out of it whole
-// (apps/mercurypitch/vite.config.ts; assert-bundle.mjs STAGE 2 proves it).
-// A `<Show when={KARAOKE_IMPORT}>` would not: its children are a function
-// Rollup cannot see through, so they would stay in the store build.
+// build without Import folds to nothing, and the Stage 2 modules drop out
+// of it whole (apps/mercurypitch/vite.config.ts; assert-bundle.mjs STAGE 2
+// proves it). A `<Show when={KARAOKE_IMPORT}>` would not: its children are
+// a function Rollup cannot see through, so they would stay in that build.
 
 import type { Component } from 'solid-js'
 import { createSignal, For, Show } from 'solid-js'

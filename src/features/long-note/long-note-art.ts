@@ -13,8 +13,8 @@
 // One file per plate, at one width: the `w` descriptor and `sizes` pick
 // nothing, and the plate's box comes from its style (Lantern.tsx). Every
 // import is relative, so a build without the premium exercises folds each
-// one to an empty string (apps/mercurypitch/vite.config.ts,
-// PREMIUM_IMAGES) and the store build carries none of them.
+// one to an empty string (apps/mercurypitch/premium-asset-fold.ts,
+// ROOM_PICTURES).
 
 import type { PlateSpec } from '@/components/room-kit/plate-loader'
 import { preloadPlate } from '@/components/room-kit/plate-loader'

@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 // @ts-expect-error -- a plain .mjs module with no types, shared with a Vite
 // config and with a bare-node script that runs before any install.
-import { API_BASES, karaokeImportFor, portableConsoleFor, readEnvFiles, resolveApiBase, resolveUvrOrigin, } from '../api-base.mjs'
+import { API_BASES, portableConsoleFor, readEnvFiles, resolveApiBase, resolveUvrOrigin, } from '../api-base.mjs'
 
 interface Resolved {
   base: string
@@ -198,18 +198,6 @@ describe('the env files, in the order Vite reads them', () => {
         'VITE_WORKER_HOST=api-dev.mercurypitch.com\nVITE_API_BASE_URL=https://${VITE_WORKER_HOST}\n',
       ),
     ).toBe(API_BASES.dev)
-  })
-})
-
-// Stage 2 of the Karaoke room (plan S8): a singer's own songs, separated on
-// the server. The owner wants it on TestFlight, which builds against the dev
-// worker, and off in the store build; the switch that already decides the
-// worker decides this too.
-describe('importing songs into the Karaoke room', () => {
-  it('is on in every build that is not the store build', () => {
-    expect(karaokeImportFor({ target: 'dev' })).toBe(true)
-    expect(karaokeImportFor({ target: 'configured' })).toBe(true)
-    expect(karaokeImportFor({ target: 'production' })).toBe(false)
   })
 })
 

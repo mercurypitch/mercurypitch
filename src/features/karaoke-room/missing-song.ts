@@ -78,8 +78,8 @@ export async function sayMissingSong(song: RoomSong): Promise<void> {
     return
   }
   // missingSongWay answers 'download' only where songs are imported. Saying
-  // so here as well folds the offer and the queue out of a store build
-  // (assert-bundle.mjs STAGE 2).
+  // so here as well folds the offer and the queue out of a build without
+  // Import (assert-bundle.mjs STAGE 2).
   if (KARAOKE_IMPORT && way === 'download') {
     showActionNotification(
       `${gone} The server still has it, and downloading it again uses no song.`,
