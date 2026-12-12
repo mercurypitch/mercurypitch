@@ -52,6 +52,12 @@ const EXCLUDED_KEYS = new Set([
   // open the microphone on arrival without ever having been asked.
   'pitchperfect_native_welcome_seen',
   'pitchperfect_sing_mic_granted',
+  // Kept Sing takes. The end card and the Keep alert say Keep stores a take
+  // on this phone, and the Account screen says takes stay on the device that
+  // kept them. Synced, every Keep wrote its summary to the account, an
+  // anonymous one's too, and every pull copied another phone's takes into
+  // this one's list.
+  'pitchperfect_sing_takes',
 ])
 
 // The in-app developer console is device-local by nature: it is switched on
