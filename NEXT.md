@@ -7851,3 +7851,8 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
 - 1517 precheck vs 25f9cec6e: READY (clean, map fresh, CI green). Not merged: owner's call.
 - CLEANUP: removed scratchpad/train/wt (clean, no process). Worktrees left: main checkout, .claude/worktrees/fix (films).
 - Waiting on the owner: tag mp-v0.8.60 (mine or theirs), 1517 in or not, Play .aab upload step.
+- 12 Dec ~21:0x OWNER: "Push the tag if you can". Tried: annotated mp-v0.8.60 on 25f9cec6e (tagger aetheris007),
+  `git push origin refs/tags/mp-v0.8.60` -> HTTP 403 from the git proxy (policy; branch pushes still work,
+  check_repo_access push_check ok). Not worked around (no gh api git/refs). Local tag deleted. Told the owner to push
+  it from their PC; gave the command. WHEN mp-v0.8.60 APPEARS on origin: watch its Mercury Pitch Mobile run
+  (TestFlight upload + mercurypitch-android-release .aab/.apk), report to the owner. Waiter bxx (2 h) polls for it.
