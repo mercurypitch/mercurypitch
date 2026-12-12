@@ -79,8 +79,9 @@ export function skipArmSecondsLeft(remainingMs: number): number {
 /**
  * Does this response carry anything worth storing?
  *
- * The survey asks one question now, `gotInTheWay`. The three it used to ask
- * still count, so an answer in their shape is not turned away.
+ * The survey asks two questions now, `background` (a role picked is enough)
+ * and `gotInTheWay`. The older survey's `usage` and `featureRequest` still
+ * count, so an answer in its shape is not turned away.
  */
 export function surveyHasContent(a: {
   gotInTheWay?: string

@@ -50,9 +50,56 @@
   transform: translateY(0) scale(1);
 }
 
+/* ── Close X ───────────────────────────────────────────────── */
+/* The card's top-right corner, a 44 px press around a 16 px cross. */
+.closeX {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background-color: transparent;
+  color: rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.closeX svg {
+  width: 16px;
+  height: 16px;
+}
+
+.closeX:focus-visible {
+  outline: 2px solid #818cf8;
+  outline-offset: 2px;
+}
+
+/* Waiting out the arming delay, as Skip does. */
+.closeX[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .closeX:not([aria-disabled='true']):hover {
+    color: rgba(255, 255, 255, 0.8);
+    background-color: rgba(255, 255, 255, 0.06);
+  }
+}
+
 /* ── Header ────────────────────────────────────────────────── */
+/* 56 px each side: the X's 44 px and its 6 px from the edge, and 6 px more,
+   so the title never runs under the X and stays centred. */
 .header {
-  padding: 22px 24px 4px;
+  padding: 22px 56px 4px;
   text-align: center;
 }
 
@@ -98,6 +145,99 @@
   font-size: 0.76rem;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.7);
+}
+
+/* A label with a hint at its right: how many answers it takes. */
+.questionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+
+.questionHead .questionLabel {
+  margin: 0;
+}
+
+.hint {
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+/* ── Roles: toggle buttons, pick any ───────────────────────── */
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* At least 44 px each way, so the box that is drawn is the box a finger
+   presses. The state is the button's own aria-pressed. */
+.option {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: rgba(255, 255, 255, 0.02);
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.76rem;
+  font-family: inherit;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.option:focus-visible {
+  outline: 2px solid #818cf8;
+  outline-offset: 2px;
+}
+
+.option[aria-pressed='true'] {
+  background-color: rgba(99, 102, 241, 0.1);
+  border-color: rgba(99, 102, 241, 0.3);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+/* A square box, the mark of pick any. Its tick shows once picked. */
+.check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1.5px solid rgba(255, 255, 255, 0.15);
+  color: transparent;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.option[aria-pressed='true'] .check {
+  border-color: #818cf8;
+  background-color: rgba(99, 102, 241, 0.15);
+  color: #818cf8;
+}
+
+/* Hover only where there is one, and only on a role not picked, so a picked
+   role keeps its colour under the pointer. */
+@media (hover: hover) {
+  .option[aria-pressed='false']:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.8);
+  }
 }
 
 /* ── Textarea ──────────────────────────────────────────────── */

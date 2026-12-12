@@ -503,6 +503,28 @@ export const GUIDE_FUNNEL_EVENTS = [
 ] as const
 
 /**
+ * The GH #97 feedback survey (src/lib/feedback-survey-funnel.ts). Its answers
+ * are rows in userSurveyResponses, and no row says how many people were
+ * asked, so these count the asking. Each opening sends `shown`, then at most
+ * one of `sent` and `skipped`; an opening the page leaves behind sends
+ * neither. Their numbers ride along as metrics, each a 0 or a 1 (the worker's
+ * `cleanMirrorMetrics` keeps them), and nothing typed or picked is in any of
+ * them.
+ */
+export const FEEDBACK_SURVEY_FUNNEL_EVENTS = [
+  /** The survey opened. `self` is 1 when the singer opened it from Account,
+   *  0 for the prompt the app times. */
+  'feedback_survey_shown',
+  /** The answer was saved. `self` as above. */
+  'feedback_survey_sent',
+  /** It closed with no answer saved: Skip (Close, when the singer opened it),
+   *  the X in its corner, or Escape; a click outside never closes it. `self`
+   *  as above, `typed` is 1 when the box held more than spaces as it closed,
+   *  and `picked` is 1 when at least one role ("I am a…") was picked. */
+  'feedback_survey_skipped',
+] as const
+
+/**
  * The Find Your Pitch lesson pages (src/features/lessons/kit/telemetry.ts).
  * Anonymous. A lesson event's row keeps the one client id every lesson page
  * shares (LESSON_CLIENT_ID), the UTC day it came on and its numbers (an
@@ -549,6 +571,7 @@ export const FUNNEL_EVENT_NAMES = [
   ...GLASS_FUNNEL_EVENTS,
   ...ONBOARDING_FUNNEL_EVENTS,
   ...GUIDE_FUNNEL_EVENTS,
+  ...FEEDBACK_SURVEY_FUNNEL_EVENTS,
   ...LESSON_FUNNEL_EVENTS,
   ...RESERVED_FUNNEL_EVENTS,
 ] as const
@@ -560,5 +583,7 @@ export type GlassFunnelEventName = (typeof GLASS_FUNNEL_EVENTS)[number]
 export type OnboardingFunnelEvent = (typeof ONBOARDING_FUNNEL_EVENTS)[number]
 export type TourFunnelEvent = (typeof TOUR_FUNNEL_EVENTS)[number]
 export type GuideFunnelEvent = (typeof GUIDE_FUNNEL_EVENTS)[number]
+export type FeedbackSurveyFunnelEvent =
+  (typeof FEEDBACK_SURVEY_FUNNEL_EVENTS)[number]
 export type LessonFunnelEvent = (typeof LESSON_FUNNEL_EVENTS)[number]
 export type FunnelEventName = (typeof FUNNEL_EVENT_NAMES)[number]

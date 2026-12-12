@@ -78,10 +78,20 @@ describe('surveyHasContent', () => {
     expect(surveyHasContent({ featureRequest: 'offline mode' })).toBe(true)
   })
 
-  // The one question the survey asks now. The three above are still counted
-  // so that an answer in the older shape is not turned away.
+  // The survey's typed question. The older survey's `usage` and
+  // `featureRequest` above are still counted, so that an answer in its shape
+  // is not turned away.
   it('counts the new answer as content', () => {
     expect(surveyHasContent({ gotInTheWay: 'load my own song' })).toBe(true)
+  })
+
+  // The modal sends both fields every time: a role picked with the box
+  // empty is an answer, and neither is not.
+  it('counts a role picked with the box empty, as the modal sends it', () => {
+    expect(surveyHasContent({ background: ['singer'], gotInTheWay: '' })).toBe(
+      true,
+    )
+    expect(surveyHasContent({ background: [], gotInTheWay: '  ' })).toBe(false)
   })
 
   // An empty response is indistinguishable from a mis-click.
