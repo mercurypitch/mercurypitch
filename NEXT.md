@@ -7791,3 +7791,8 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
   force-pushed from here without the owner's explicit word. Sent the owner a follow-up: (1) I rebase those five
   here with force-with-lease, their planning session then re-fetches before touching them, or (2) the planning
   session rebases each when I say it is due. Only 1521 (ours) is ours to rebase.
+- 16:1x COMBINED GATES on ac4e760fa (all 19 merged in order), all exit 0: install, index, typecheck, lint (13 old
+  warnings), fmt, test:scripts, metrics (no regressions), typecheck:db, test:db (130 files, 2520 tests), root
+  test:run (3165 files, 38987 passed, 1 skipped), mercurypitch:check, mercurypitch:test (app 259 files, 2776),
+  app vite build. dist (134 MB) deleted; scratch worktree scratchpad/train/wt kept for the train's per-merge map
+  checks (node_modules hardlinked; remove the worktree after the train). Owner told.
