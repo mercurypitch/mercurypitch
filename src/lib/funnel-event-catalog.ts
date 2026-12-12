@@ -508,7 +508,8 @@ export const GUIDE_FUNNEL_EVENTS = [
  * asked, so these count the asking. Each opening sends `shown`, then at most
  * one of `sent` and `skipped`; an opening the page leaves behind sends
  * neither. Their numbers ride along as metrics, each a 0 or a 1 (the worker's
- * `cleanMirrorMetrics` keeps them), and nothing typed is in any of them.
+ * `cleanMirrorMetrics` keeps them), and nothing typed or picked is in any of
+ * them.
  */
 export const FEEDBACK_SURVEY_FUNNEL_EVENTS = [
   /** The survey opened. `self` is 1 when the singer opened it from Account,
@@ -517,8 +518,9 @@ export const FEEDBACK_SURVEY_FUNNEL_EVENTS = [
   /** The answer was saved. `self` as above. */
   'feedback_survey_sent',
   /** It closed with no answer saved: Skip (Close, when the singer opened it)
-   *  or Escape; a click outside never closes it. `self` as above, and `typed`
-   *  is 1 when the box held more than spaces as it closed. */
+   *  or Escape; a click outside never closes it. `self` as above, `typed` is
+   *  1 when the box held more than spaces as it closed, and `picked` is 1
+   *  when at least one role ("I am a…") was picked. */
   'feedback_survey_skipped',
 ] as const
 
