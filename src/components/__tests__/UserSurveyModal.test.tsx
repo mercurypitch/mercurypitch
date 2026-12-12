@@ -55,6 +55,7 @@ const ROLE_NAMES = [
 ]
 const roles = () => screen.getByRole('group', { name: 'I am a…' })
 const role = (name: string) => within(roles()).getByRole('button', { name })
+const closeX = () => screen.getByRole('button', { name: 'Close survey' })
 
 // The older survey's use question, which the plan asks now. Checked by name
 // and not by counting buttons, so a control added later breaks nothing here.
@@ -266,7 +267,7 @@ describe('UserSurveyModal — accidental dismissal', () => {
   })
 
   // A click outside lost the answer typed so far, and closed the timed prompt
-  // for good. It never closes the survey now: Skip or Escape does.
+  // for good. It never closes the survey now: Skip, the X or Escape does.
   it('stays open on a backdrop click, before and after arming', async () => {
     const onClose = vi.fn()
     render(() => <UserSurveyModal onClose={onClose} />)
@@ -289,6 +290,54 @@ describe('UserSurveyModal — accidental dismissal', () => {
     fireEvent.click(screen.getByTestId('user-survey-modal'))
 
     expect(onClose).not.toHaveBeenCalled()
+  })
+
+  // maff's rule: a click outside never closes the survey, Escape or a close
+  // X does. The X is Skip in the corner, so it waits as Skip does.
+  it.each<[string, 'onboarding' | 'feedback']>([
+    ['the app', 'onboarding'],
+    ['the singer', 'feedback'],
+  ])('shows a close X, named and drawn, when %s opened it', (_, mode) => {
+    render(() => <UserSurveyModal mode={mode} onClose={vi.fn()} />)
+
+    expect(closeX()).toHaveAttribute('type', 'button')
+    // An icon and no text: no "×" glyph for a screen reader to read out.
+    expect(closeX().textContent).toBe('')
+    expect(closeX().querySelector('svg')).not.toBeNull()
+  })
+
+  it('holds the X inert until the arming delay passes, then closes and saves nothing', async () => {
+    const onClose = vi.fn()
+    render(() => <UserSurveyModal onClose={onClose} />)
+
+    expect(closeX()).toHaveAttribute('aria-disabled', 'true')
+    expect(closeX()).toHaveAttribute(
+      'title',
+      'Just a moment, so this is not dismissed by accident',
+    )
+    fireEvent.click(closeX())
+    expect(onClose).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(3200)
+    await waitFor(() => expect(closeX()).not.toHaveAttribute('aria-disabled'))
+    expect(closeX()).not.toHaveAttribute('title')
+    fireEvent.click(role('Singer / Vocalist'))
+    typeAnswer('load my own song')
+    fireEvent.click(closeX())
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(sent).not.toHaveBeenCalled()
+  })
+
+  it('closes from the X at once when opened from Account', () => {
+    const onClose = vi.fn()
+    render(() => <UserSurveyModal mode="feedback" onClose={onClose} />)
+
+    expect(closeX()).not.toHaveAttribute('aria-disabled')
+    fireEvent.click(closeX())
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(sent).not.toHaveBeenCalled()
   })
 })
 
@@ -353,18 +402,30 @@ describe('UserSurveyModal — the app behind it', () => {
     expect(singer).toHaveFocus()
   })
 
-  // The trap cycles Tab through the survey's own controls, so a keyboard
-  // reaches the roles from either end. From the account Close is live and
-  // Submit is off until there is an answer, so Close is the last stop.
-  it('cycles Tab through the roles', async () => {
+  // The trap cycles Tab through the survey's own controls in the order they
+  // stand: the X, the roles, the box, then the buttons. From the account
+  // Close is live and Submit is off until there is an answer, so Close is the
+  // last stop, and Tab from it comes round to the X.
+  it('cycles Tab from the X through the roles to Close', async () => {
     render(() => <UserSurveyModal mode="feedback" onClose={vi.fn()} />)
     await Promise.resolve()
 
+    const stops = Array.from(
+      screen
+        .getByRole('dialog')
+        .querySelectorAll<HTMLElement>('button:not([disabled]), textarea'),
+    ).map(
+      (el) =>
+        el.getAttribute('aria-label') ??
+        (el.tagName === 'TEXTAREA' ? 'the box' : el.textContent),
+    )
+    expect(stops).toEqual(['Close survey', ...ROLE_NAMES, 'the box', 'Close'])
+
     skip().focus()
     fireEvent.keyDown(skip(), { key: 'Tab' })
-    expect(role('Singer / Vocalist')).toHaveFocus()
+    expect(closeX()).toHaveFocus()
 
-    fireEvent.keyDown(role('Singer / Vocalist'), { key: 'Tab', shiftKey: true })
+    fireEvent.keyDown(closeX(), { key: 'Tab', shiftKey: true })
     expect(skip()).toHaveFocus()
   })
 

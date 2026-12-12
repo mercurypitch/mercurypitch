@@ -19,7 +19,7 @@
 
 import type { Component } from 'solid-js'
 import { createSignal, createUniqueId, For, onCleanup, onMount, Show, } from 'solid-js'
-import { CheckSmall } from '@/components/icons'
+import { CheckSmall, X } from '@/components/icons'
 import { submitSurvey } from '@/db/services/survey-service'
 import type { SurveyOpening } from '@/lib/feedback-survey-funnel'
 import { trackSurveyOpening } from '@/lib/feedback-survey-funnel'
@@ -67,8 +67,13 @@ const UserSurveyModal: Component<Props> = (props) => {
 
   // The user opened this themselves — no arming delay, they are looking at it.
   const selfOpened = (): boolean => props.mode === 'feedback'
-  /** Skip and Escape are inert until this passes. */
+  /** Skip, the X and Escape are inert until this passes. */
   const dismissable = (): boolean => selfOpened() || armMsLeft() <= 0
+  /** Why a close control does nothing yet, for its tooltip. */
+  const armingTitle = (): string | undefined =>
+    dismissable()
+      ? undefined
+      : 'Just a moment, so this is not dismissed by accident'
 
   // The funnel hears of this opening as it opens and once more as it ends,
   // sent or skipped (feedback-survey-funnel.ts). A close while the answer is
@@ -112,7 +117,10 @@ const UserSurveyModal: Component<Props> = (props) => {
     )
   }
 
-  /** Skip (Close, when opened from Account) or Escape: it closes with no answer saved. */
+  /**
+   * Skip (Close, when opened from Account), the X in the corner, or Escape:
+   * it closes with no answer saved.
+   */
   const dismiss = () => {
     const closing = { typed: typed(), picked: picked() }
     if (submitting()) closedWhileSending = closing
@@ -191,11 +199,31 @@ const UserSurveyModal: Component<Props> = (props) => {
       tabIndex={-1}
       aria-label={selfOpened() ? 'Share feedback' : 'Quick survey'}
       data-testid="user-survey-modal"
-      // A click outside never closes it: that click lost the answer typed so
+      // A click outside never closes it: that click lost the answer given so
       // far, and the timed prompt, once closed, never comes back. Skip (Close,
-      // when opened from Account) closes it, and Escape while the box is empty.
+      // when opened from Account) and the X in the corner close it, both held
+      // through the same arming delay, and Escape while nothing is picked or
+      // typed.
     >
       <div class={styles.card} onClick={(e) => e.stopPropagation()}>
+        {/* First in the card, as the other modals' close buttons are, so Tab
+            from the heading goes on to the questions and the X is the first
+            stop of the cycle. It waits as Skip does, marked aria-disabled
+            rather than disabled, so it keeps its place in the Tab cycle and
+            a screen reader still finds it. */}
+        <button
+          type="button"
+          class={styles.closeX}
+          aria-label="Close survey"
+          aria-disabled={dismissable() ? undefined : 'true'}
+          title={armingTitle()}
+          onClick={() => {
+            if (dismissable()) dismiss()
+          }}
+          data-testid="survey-close-x"
+        >
+          <X />
+        </button>
         <div class={styles.header}>
           <h2 ref={heading} class={styles.title} tabIndex={-1}>
             {selfOpened() ? 'Share your feedback' : 'Two questions'}
@@ -265,11 +293,7 @@ const UserSurveyModal: Component<Props> = (props) => {
               if (dismissable()) dismiss()
             }}
             disabled={!dismissable()}
-            title={
-              dismissable()
-                ? undefined
-                : 'Just a moment, so this is not dismissed by accident'
-            }
+            title={armingTitle()}
             data-testid="survey-skip"
             type="button"
           >
