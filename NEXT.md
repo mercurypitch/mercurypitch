@@ -7736,3 +7736,27 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
   (both add constants at one spot; keep both).
 - PR https://github.com/mercurypitch/mercurypitch/pull/1521 opened, subscribed. Reviewer agent ((model) xhigh,
   read-only, targeted tests in ob-alley-mic through heavy) reviewing it. Then: the ping with the merge order.
+
+## 12 Dec 15:07 UTC: PR 1521 reviewed, two fixes pushed (cb38b7672), CI running
+- Reviewer (retired: finished) on 1521 at f0069f60a. Acted on:
+  1. Medium, fixed (aa9223ddf): MicBlocked's return check ran on the shell's word while the page could still be
+     hidden (Android resume before visibility), so the mic failed as "did not open" and lost Open Settings. back()
+     now returns while the page is hidden; the page's own visibilitychange asks. Test red first, then green.
+  2. Low, fixed (cb38b7672): NoticePill kept room for the alley's welcome under More or a pushed screen (the alley
+     stays mounted). NoticePill now skips [data-no-pill] while tabCoveredByShell() (root native-shell-store; the
+     web never sets it). Not done in RoomsAlley because it is at 799 lines (an 800-line ratchet). Test red, green.
+  3. Low, not fixed: openAppSettings in packages/mobile-runtime ignores the iOS plugin's {status:false}; only when
+     iOS cannot open the app's own Settings page; a shared package; far-fetched. For the owner as a note.
+  4. iPhone: iOS restarts the app when its mic permission changes in Settings: PR device step 3 and Before it ships
+     updated (Android listens without a tap; on iPhone the mic opens on the first tap after the restart).
+  5. ACCESS_NETWORK_STATE: present in the merged manifest of CI's debug APK (run 48973310886, from a library,
+     likely WorkManager), so navigator.onLine works on Android: no change. APK deleted after the check.
+- Product choices for the owner (in the PR body): dock-only singers keep the first-launch offline words (welcome
+  seen only via an alley door); Android's first refusal could be asked again, now any return re-asks (may show the
+  system prompt); the Sing room's own refused-mic screen (SingRoomStage) is unchanged; MercOrStill stands in only on
+  a stage failure, not on a shader that never becomes ready (MercPresence also times out).
+- Gates on cb38b7672, all exit 0: pr-prepare, pnpm check (13 old warnings), code-metrics, mercurypitch:check,
+  mercurypitch:test (2506), build:e2e (LFS game files still checked out in ob-alley-mic; dist deleted after).
+- main's rules: required check "PR Gate" only, strict false (no up-to-date needed); squash/merge/rebase allowed;
+  auto-merge off. All of 1502-1516, 1518-1520 mergeable clean on b7435e191.
+- Next: 1521 CI green, then the ping with the merge order (owner's go before merging).
