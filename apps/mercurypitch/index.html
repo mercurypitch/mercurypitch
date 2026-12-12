@@ -47,11 +47,17 @@
       fails to evaluate, or boot throws, or nothing renders within ten
       seconds, the reason is painted on the screen instead of a black frame
       nobody can read (TestFlight build 29, 11 Sep 2026). Tap to dismiss.
+      It watches the start and nothing after it. Up is the class `loaded` on
+      #root: main.tsx adds it once <App /> has mounted, and app.css keeps the
+      root hidden until then. At that moment both listeners and the timer go,
+      so an error in a running app is never painted as a start that failed
+      (src/alley/alley-audio.ts names one).
       A6's Content-Security-Policy must carry this script's hash.
     -->
     <script>
       ;(function () {
         var shown = false
+        var root = document.getElementById('root')
         function show(kind, text) {
           if (shown) return
           shown = true
@@ -73,7 +79,7 @@
           })
           document.body.appendChild(box)
         }
-        window.addEventListener('error', function (e) {
+        function onError(e) {
           // "ResizeObserver loop completed with undelivered notifications" is
           // a browser NOTICE, not a failure: an observer callback changed
           // layout and the browser deferred the rest to the next frame.
@@ -84,20 +90,34 @@
           var message = (e && e.message) || ''
           if (message.indexOf('ResizeObserver loop') !== -1) return
           show('error', (e.error && e.error.stack) || message || String(e))
-        })
-        window.addEventListener('unhandledrejection', function (e) {
+        }
+        function onRejection(e) {
           var r = e.reason
           show(
             'unhandled rejection',
             (r && (r.stack || r.message)) || String(r),
           )
-        })
-        setTimeout(function () {
-          var root = document.getElementById('root')
+        }
+        window.addEventListener('error', onError)
+        window.addEventListener('unhandledrejection', onRejection)
+        var timer = setTimeout(function () {
           if (root && !root.classList.contains('loaded')) {
             show('timeout', 'No frame rendered after 10 s.')
           }
         }, 10000)
+        // Up is read off #root, as the timer reads it, not told by the app:
+        // the observer hears `loaded` in the microtask after the app adds
+        // it, ahead of the timer and of any event in a later task.
+        if (root) {
+          var up = new MutationObserver(function () {
+            if (!root.classList.contains('loaded')) return
+            up.disconnect()
+            clearTimeout(timer)
+            window.removeEventListener('error', onError)
+            window.removeEventListener('unhandledrejection', onRejection)
+          })
+          up.observe(root, { attributes: true, attributeFilter: ['class'] })
+        }
       })()
     </script>
     <script type="module" src="/src/main.tsx"></script>
