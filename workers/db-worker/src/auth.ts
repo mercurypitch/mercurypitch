@@ -217,6 +217,18 @@ export interface Env {
    *  account made in the app gets with its claim of the featured code, a
    *  whole number from 1 to 10. Unset or anything else, the gift is off. */
   APP_GIFT_SONGS?: string
+  /** The version floor (app-floor.ts): the oldest app version still served
+   *  on that platform, as X.Y.Z; "" or unset serves every version. A build
+   *  below it gets a 426 from every route. A floor that is not X.Y.Z, or is
+   *  above the platform's APP_NEWEST_*, is ignored and logged. Dev keeps an
+   *  iOS probe floor of 0.0.1, below every real build (wrangler.jsonc). */
+  APP_FLOOR_IOS?: string
+  APP_FLOOR_ANDROID?: string
+  /** The newest version that store gives everyone, as X.Y.Z (iOS: released,
+   *  phased release included; Android: at 100% rollout); "" or unset for
+   *  none. The ceiling for that platform's floor. */
+  APP_NEWEST_IOS?: string
+  APP_NEWEST_ANDROID?: string
   /** Retention periods for the cron's sweep (funnel-retention.ts), whole
    *  numbers set in every env block of wrangler.jsonc. Unset or not a whole
    *  number of at least 1 means the default (src/lib/retention-periods.ts).

@@ -59,6 +59,10 @@ on:
       # and serves a switch only for a name on it, so a feature added there
       # must reach the dev worker before the owner's console can switch it.
       - 'src/lib/experimental-features.ts'
+      # The app version contract, for the same reason: the worker reads the
+      # native app's version header and answers a build below the floor with
+      # it, so a change there must reach the dev worker the test builds call.
+      - 'src/lib/app-version.ts'
   workflow_dispatch:
     inputs:
       environment:

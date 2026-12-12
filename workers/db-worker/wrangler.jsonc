@@ -207,6 +207,33 @@
         // says so (`appGift`). A whole number from 1 to 10; unset, the gift
         // is off. It ends with the featured code.
         "APP_GIFT_SONGS": "5",
+        // The version floor (src/app-floor.ts): the oldest app version still
+        // served, per platform, as X.Y.Z; "" serves every version. A build
+        // below it gets a 426 from every route.
+        // Raise one only when an old build can no longer work or is unsafe,
+        // and never above that platform's APP_NEWEST_*: the newest version
+        // that store gives everyone (iOS: released, phased release counts;
+        // Android: only at 100% rollout). The worker ignores a floor that is
+        // not X.Y.Z or is above its newest, and logs it;
+        // node-tests/app-floor-config.test.ts fails the pull request first.
+        // Dev's iOS pair is a standing probe, not a store version: a GET to
+        // /api/app/floor with `X-App-Version: ios 0.0.0 1` answers 426, so
+        // the refusal a build below the floor gets can be checked on the
+        // deployed worker, through Cloudflare's edge, before any production
+        // floor is raised. Newest is 0.0.1 too: a floor above its newest is
+        // ignored. iOS only, because 0.0.1 is below every real iOS build: one
+        // not from a tag carries apps/mercurypitch/package.json's version, and
+        // a tag build carries its tag (.github/workflows/capacitor-app.yml).
+        // An Android build not from a tag is named 0.0.0-pr<N> or
+        // 0.0.0-<ref>, which sorts below even a floor of 0.0.0, so no Android
+        // floor would serve every real build. The device check M1 sets this
+        // pair to a test build's version for its run, then puts 0.0.1 back.
+        // node-tests/app-floor-dev-probe.test.ts keeps the probe in place and
+        // below the app's version.
+        "APP_FLOOR_IOS": "0.0.1",
+        "APP_FLOOR_ANDROID": "",
+        "APP_NEWEST_IOS": "0.0.1",
+        "APP_NEWEST_ANDROID": "",
         // Retention periods (src/funnel-retention.ts), applied by the cron
         // every 6 hours. Whole numbers only: anything else, zero included,
         // means the default in src/lib/retention-periods.ts, and the cron
@@ -385,6 +412,11 @@
         // set here yet, so it is off on prod: the owner turns it on by adding
         // "APP_GIFT_SONGS": "5" in a release, once the app that offers it is
         // in the stores.
+        // The version floor: see the dev block.
+        "APP_FLOOR_IOS": "",
+        "APP_FLOOR_ANDROID": "",
+        "APP_NEWEST_IOS": "",
+        "APP_NEWEST_ANDROID": "",
         // Retention periods: see the dev block. The privacy notice states
         // these numbers, so change it in the same release as them.
         "RETENTION_CLICK_ID_DAYS": "90",

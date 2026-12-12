@@ -14,6 +14,7 @@
 // Entities are validated against the TABLES allowlist; per-table access
 // rules force userId scoping from the JWT, never from the request body.
 
+import { APP_VERSION_HEADER } from '../../../src/lib/app-version'
 import { isRestrictedCountry } from '../../../src/lib/consent-regions'
 import { FUNNEL_EVENT_NAMES, LESSON_CLIENT_ID, } from '../../../src/lib/funnel-event-catalog'
 import { accessConfigured, resolveAdmin, resolveAdminWithIdentity, } from './access'
@@ -22,6 +23,7 @@ import { handleConfirmReminderRoute } from './confirm-reminders'
 import type { AuthUser, Env } from './auth'
 import { checkRateLimit, getAuth, handleAuth, ipRateLimitKey, rateLimitSubject, timingSafeEqual, TOKEN_TTL_SECONDS, } from './auth'
 import { sweepExpiredSessions } from './auth-sessions'
+import { appFloorAnswer } from './app-floor'
 import { APPLE_NOTIFICATIONS_PATH, handleAppleRoute } from './apple-routes'
 import { handleEmailPreview } from './email-preview'
 import { handleNewsletterRoute } from './newsletter'
@@ -64,10 +66,28 @@ const CORS: Record<string, string> = {
     'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS',
   // Spec quirk: a `*` wildcard does NOT cover the Authorization header
   // (Firefox already warns it will block it) — list everything we use.
-  'Access-Control-Allow-Headers':
-    'Authorization, Content-Type, If-None-Match, Range, X-Admin-Key, X-Jam-Background-Capability, X-Jam-Room-Id, X-Testing-Provision-Key',
+  //
+  // APP_VERSION_HEADER goes with every request a native build makes
+  // (app-floor.ts). Once such a build is on a phone, the name can never leave
+  // this list, and the prod worker can never be rolled back to a version from
+  // before it: every request from that build would fail its preflight, and
+  // the app would look offline. app-version-cors.test.ts pins it.
+  'Access-Control-Allow-Headers': `Authorization, Content-Type, If-None-Match, Range, X-Admin-Key, ${APP_VERSION_HEADER}, X-Jam-Background-Capability, X-Jam-Room-Id, X-Testing-Provision-Key`,
   'Access-Control-Expose-Headers':
     'Accept-Ranges, Content-Length, Content-Range, ETag',
+}
+
+/**
+ * The preflight's answer: CORS, and how long a browser may keep it. Every
+ * request from a native build carries APP_VERSION_HEADER, so every one is
+ * preflighted, and without a max-age the Fetch standard keeps the answer
+ * 5 s. The cache is per URL, so this spares repeats of one URL, not a first
+ * request to another. 600 s is WebKit's own cap (the iOS WebView), and
+ * inside Chromium's 7200 s and Firefox's 86400 s.
+ */
+const PREFLIGHT_HEADERS: Record<string, string> = {
+  ...CORS,
+  'Access-Control-Max-Age': '600',
 }
 
 /**
@@ -2785,8 +2805,12 @@ export default {
       return respond({ error: 'Origin not allowed' }, { status: 403 })
     }
     if (request.method === 'OPTIONS') {
-      return new Response(null, { headers: CORS })
+      return new Response(null, { headers: PREFLIGHT_HEADERS })
     }
+    // An app below the version floor is refused here, before any route, and
+    // the floor's check route answers here too (app-floor.ts).
+    const floorAnswer = appFloorAnswer(request, env, respondNoStore)
+    if (floorAnswer !== null) return floorAnswer
     try {
       return await handleRequest(request, env, ctx)
     } catch (err) {
