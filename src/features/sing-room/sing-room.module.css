@@ -148,6 +148,11 @@
   align-items: center;
   flex-wrap: wrap;
   overflow: hidden;
+  /* Room for the key and mic chips' reach (.chipReach) above and below them,
+     which the clip above would cut off; the margin takes the room back, so
+     the row sits where it did. */
+  padding-block: 6px;
+  margin-block: -6px;
 }
 
 /* Row 2: the pitch pill, alone and centred, because it is the one thing on
@@ -340,6 +345,28 @@
   width: 16px;
   height: 16px;
   flex: 0 0 auto;
+}
+
+/* The key and mic chips keep their 32px look and take a 44px tap: a box of
+   their own, 7px past the padding on each side, is part of the button. They
+   never shrink, so nothing in them needs the chip's clip. The song chip has
+   none: it may wrap under them, and the 8px between the rows keeps its box
+   clear of theirs. */
+.chipReach {
+  position: relative;
+  overflow: visible;
+}
+
+.chipReach::after {
+  content: '';
+  position: absolute;
+  inset: -7px -1px;
+}
+
+/* The mic's on state: the glass's own edge is 1.26:1 against the room, the
+   same as off, so on gets the stage's accent (7:1 against the room). */
+.chip[aria-pressed='true'] {
+  border-color: var(--accent-primary, #58a6ff);
 }
 
 /* ── The pitch pill (kit `note-chip`, every variant) ─────── */

@@ -131,7 +131,7 @@ export const SingRoomHud: Component<SingRoomHudProps> = (props) => (
     <div class={styles.hud} data-testid="sing-hud">
       <button
         type="button"
-        class={styles.chip}
+        classList={{ [styles.chip]: true, [styles.chipReach]: true }}
         onClick={() => props.onOpenKey()}
         aria-label={`Key: ${props.keyLabel()}. Tap to change it`}
         data-testid="sing-key-chip"
@@ -168,7 +168,7 @@ export const SingRoomHud: Component<SingRoomHudProps> = (props) => (
       >
         <button
           type="button"
-          class={styles.chip}
+          classList={{ [styles.chip]: true, [styles.chipReach]: true }}
           onClick={() => props.onToggleMic()}
           aria-label={micChipHint(props.micAction())}
           aria-pressed={
