@@ -376,6 +376,12 @@ export const ONBOARDING_FUNNEL_EVENTS = [
   'native_onboarding_line_sung_0_3',
   /** Beat 10: landed on the Warm-up's path. */
   'native_onboarding_path_view',
+  /** Not now (or Back) before the range was measured asked "Skip your
+   *  voiceprint?" first. */
+  'native_onboarding_skip_asked_voiceprint',
+  /** Its answer was Keep going (or Escape, or Back over it). Yes, skip goes
+   *  on as Not now. */
+  'native_onboarding_skip_kept_voiceprint',
   /** Left by Not now (or Back) at any beat, or by its own last beat. */
   'native_onboarding_not_now',
   'native_onboarding_done',

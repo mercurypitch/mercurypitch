@@ -23,7 +23,7 @@ import { GlideRibbon } from '@/components/room-kit/GlideRibbon'
 import { MicBlocked, MicButton } from '@/components/room-kit/RoomControls'
 import type { CaptureFailure } from '@/components/room-kit/useExerciseCapture'
 import { noteOnScreen } from '@/lib/note-utils'
-import { LockIcon } from '../shell/icons'
+import { LockIcon, SpeakerIcon } from '../shell/icons'
 import type { NoteLine } from './first-note-machine'
 import styles from './NativeOnboarding.module.css'
 import type { LaneBox } from './note-lane'
@@ -179,17 +179,22 @@ export function FirstNoteView(props: FirstNoteViewProps): JSX.Element {
           </Show>
           {/* By the example line it labels: its right edge just short of
               the head the line is drawn up to, over the line, not at the
-              lane's far left. */}
+              lane's far left. A tap has Merc hum its note. */}
           <Show when={props.controller.demo()}>
-            <span
+            <button
+              type="button"
               class={styles.example}
               style={{ left: `${box()?.headX ?? 0}px` }}
+              onClick={() => props.controller.hearExample()}
+              aria-label={ONBOARDING_COPY.hearExample}
               data-testid="onboarding-example"
             >
+              <SpeakerIcon size={12} />
               {ONBOARDING_COPY.example}
-            </span>
+            </button>
           </Show>
-          <Show when={phase() === 'heard' ? note() : null}>
+          {/* Gone at once on Skip for now: the note was not what is next. */}
+          <Show when={phase() === 'heard' && !props.skipped ? note() : null}>
             {(name) => (
               <p class={styles.note} data-testid="onboarding-note">
                 {noteOnScreen(name())}

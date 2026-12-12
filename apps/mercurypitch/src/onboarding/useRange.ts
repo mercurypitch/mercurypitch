@@ -16,6 +16,11 @@
 // house priming copy under it, since this may be the first time the app
 // asks for the microphone.
 //
+// Once the mic is open, Merc slides one "ooo" down from the held note
+// before the first slide is read (merc-demos.ts), so the singer hears what
+// to do: the slide down's window opens only once his voice has left the
+// speaker. With no audio clock running, nothing plays and it reads at once.
+//
 // A measured range is saved at once, as an onboarding voiceprint
 // (voiceprint-service.ts, as the web's First Light does): before any
 // account is mentioned, and before the singer can back out of the reveal.
@@ -39,6 +44,8 @@ import type { CaptureFailure, ExerciseCapture, } from '@/components/room-kit/use
 import { useExerciseCapture } from '@/components/room-kit/useExerciseCapture'
 import { newestLevel } from '@/components/room-kit/voice-level'
 import { saveVoiceprint } from '@/db/services/voiceprint-service'
+import type { CallVoice } from '@/features/echo/merc-call'
+import { MERC_CALL, preloadMercVoice } from '@/features/echo/merc-sampler'
 import { setSingMicGranted } from '@/features/sing-room/sing-room-settings'
 import type { MercState } from '@/lib/merc/constants'
 import type { MercVoice } from '@/lib/merc/sim'
@@ -47,7 +54,8 @@ import { computeRange, summarize } from '@/lib/mirror/metrics'
 import { singerForRange } from '@/lib/mirror/singer-match'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import { exposeForE2E } from '@/lib/test-utils'
-import { midiOf } from './note-lane'
+import { createMercDemo, slideNotes } from './merc-demos'
+import { DEMO_MIDI, midiOf } from './note-lane'
 import type { LadderView } from './range-ladder'
 import { emptyLadder, growLadder, reachCents } from './range-ladder'
 import type { RangeEvent, RangeLine, RangeState } from './range-machine'
@@ -98,6 +106,10 @@ export interface RangeOptions {
   readonly anchor?: () => number | null
   /** A range was measured. Defaults to saving it (saveRangeVoiceprint). */
   readonly onMeasured?: (range: RangeResult) => void
+  /** Merc's voice for his slide; his recorded one (MERC_CALL) by default. */
+  readonly voice?: CallVoice
+  /** Loads Merc's voice; preloadMercVoice by default. */
+  readonly preload?: () => Promise<unknown>
 }
 
 /** Keep a measured range as an onboarding voiceprint, twin and all. */
@@ -112,7 +124,7 @@ export function saveRangeVoiceprint(range: RangeResult): void {
 }
 
 const listening = (phase: RangeState['phase']): boolean =>
-  phase === 'starting' || phase === 'down' || phase === 'up'
+  phase === 'starting' || phase === 'demo' || phase === 'down' || phase === 'up'
 
 export function useRange(options: RangeOptions = {}): RangeController {
   const life = createRoomLife()
@@ -138,10 +150,21 @@ export function useRange(options: RangeOptions = {}): RangeController {
   })
   life.later(LANDED_MS, () => {
     if (untrack(merc.state) === 'drop') merc.set('idle')
+    void (options.preload ?? preloadMercVoice)().catch(() => null)
   })
 
   let level = 0
   let voice: MercVoice = SILENT_VOICE
+  /** Merc's slide before the first one is read. */
+  const slide = createMercDemo({
+    voice: options.voice ?? MERC_CALL,
+    later: life.later,
+    face: (now) => {
+      voice = now
+    },
+    merc,
+    after: () => 'listen',
+  })
   /** The first slide, once it is over. */
   let slides: PitchFrame[][] = []
   /** When the ladder was last read, performance.now() ms. */
@@ -210,6 +233,8 @@ export function useRange(options: RangeOptions = {}): RangeController {
 
   /** The mic shut and the loop stopped; Merc at rest. */
   const shut = (): void => {
+    slide.stop()
+    slide.cancel()
     loop.stop()
     capture.release()
     level = 0
@@ -293,6 +318,14 @@ export function useRange(options: RangeOptions = {}): RangeController {
     }
   }
 
+  /** The slide down is read from now: a window of its own. */
+  const listen = (): void => {
+    merc.set('reach')
+    ladderAt = Number.NEGATIVE_INFINITY
+    capture.startWindow()
+    loop.start()
+  }
+
   const start = (): void => {
     const { phase } = untrack(state)
     if (phase !== 'ready' && phase !== 'missed' && phase !== 'blocked') return
@@ -307,12 +340,20 @@ export function useRange(options: RangeOptions = {}): RangeController {
       alive: life.alive,
       state,
       onOpen: (run) => {
-        dispatch({ type: 'mic-ready', run })
         setSingMicGranted(true)
-        merc.set('reach')
-        ladderAt = Number.NEGATIVE_INFINITY
-        capture.startWindow()
-        loop.start()
+        const clock = capture.runningAudio()
+        dispatch({ type: 'mic-ready', run, demo: clock !== null })
+        if (clock === null) {
+          listen()
+          return
+        }
+        slide.play(clock, slideNotes(untrack(anchor) ?? DEMO_MIDI))
+        slide.whenQuiet(() => {
+          const now = untrack(state)
+          if (now.phase !== 'demo' || now.run !== run) return
+          dispatch({ type: 'demo-done' })
+          listen()
+        })
       },
       onFail: (run, block: CaptureFailure) => {
         dispatch({ type: 'mic-failed', run, block })
@@ -338,6 +379,7 @@ export function useRange(options: RangeOptions = {}): RangeController {
   })
 
   onCleanup(() => {
+    slide.stop()
     loop.stop()
     capture.release()
     life.dispose()
@@ -366,6 +408,7 @@ export function useRange(options: RangeOptions = {}): RangeController {
   const micState = createMemo<MicState>(() => {
     switch (state().phase) {
       case 'starting':
+      case 'demo':
         return 'wait'
       case 'down':
       case 'up':

@@ -17,6 +17,8 @@ import { CaptureError } from '@/components/room-kit/useExerciseCapture'
 import { setAuthToken } from '@/db/services/user-service'
 import type * as VoiceprintService from '@/db/services/voiceprint-service'
 import type * as Funnel from '@/features/onboarding/funnel'
+import { SKIP_COPY } from '@/features/onboarding/skip-confirm'
+import { setSingMicGranted } from '@/features/sing-room/sing-room-settings'
 import type * as MicSentinel from '@/lib/mic-sentinel'
 import { resetRoomArrivalHolds } from '@/stores/native-shell-store'
 import type * as Wiring from '../shell/premium-exercise-wiring'
@@ -29,6 +31,7 @@ import { resetSignIn } from '../shell/settings/sign-in-state'
 import { ASK_BEAT_MS, askAfterSignIn, resetVoiceprintAsk, voiceprintAskOpen, voiceprintAskUp, } from '../shell/settings/voiceprint-ask'
 import { performBack } from '../shell/shell-navigation'
 import { NativeOnboarding, SKIP_BEAT_MS } from './NativeOnboarding'
+import styles from './NativeOnboarding.module.css'
 import type { Stand } from './onboarding-capture.test-fixtures'
 import { flushFrame, noteTake, settle, stand, stubFrames, } from './onboarding-capture.test-fixtures'
 import { ONBOARDING_COPY } from './onboarding-copy'
@@ -146,6 +149,9 @@ beforeEach(() => {
     toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
   })
   stubFrames()
+  // The grant is a signal for the app's life: a case's own phone has never
+  // granted the mic unless it says so.
+  setSingMicGranted(false)
   localStorage.clear()
   window.location.hash = ''
   resetOnboardingFlagForTests()
@@ -198,6 +204,17 @@ function outOfReach(element: HTMLElement | null): boolean {
     if (at.inert) return true
   }
   return false
+}
+
+/** The question Not now and Back ask first, portalled as a dialog's are. */
+const asked = (): HTMLElement | null =>
+  document.querySelector<HTMLElement>('[role="alertdialog"]')
+
+/** Not now, then Yes, skip: the first run let go. */
+function notNowAndSkip(): void {
+  q('onboarding-not-now')?.click()
+  expect(asked()).not.toBeNull()
+  k('confirm-delete')?.click()
 }
 
 /** One note sung and named: the first beat's two ways on are up. */
@@ -312,10 +329,11 @@ describe('NativeOnboarding', () => {
     expect(q('onboarding-line')?.getAttribute('aria-hidden')).toBe('true')
   })
 
-  it('leaves on Not now: done for good, out of reach while it fades', () => {
-    mount('onboarding')
+  it('leaves on Not now: done for good, out of reach while it fades', async () => {
+    const s = mount('onboarding')
+    await nameNote(s)
 
-    q('onboarding-not-now')?.click()
+    notNowAndSkip()
 
     expect(onboardingShown()).toBe(false)
     expect(onboardingExit()).toBe('not-now')
@@ -421,20 +439,22 @@ describe('NativeOnboarding', () => {
     expect(localStorage.getItem(ONBOARDING_KEY)).toBe('due')
   })
 
-  it('shuts the range mic at once when Not now is tapped mid-slide', async () => {
+  it('shuts the range mic at once when Yes, skip is tapped mid-slide', async () => {
     const s = mount('onboarding')
     await nameNote(s)
     q('onboarding-find-range')?.click()
     await settle()
     const released = s.calls.release
 
-    q('onboarding-not-now')?.click()
+    notNowAndSkip()
 
     expect(s.calls.release).toBeGreaterThan(released)
   })
 
   it('starts on the range, waiting for a tap, when Keep opens it on its own', () => {
     const then = vi.fn()
+    // Keep's Find your range first comes after a note sung: the mic granted.
+    setSingMicGranted(true)
 
     const s = mount('range', then)
 
@@ -802,5 +822,226 @@ describe('counted (S7b §7)', () => {
     await settle()
 
     expect(funnel.sent).toEqual([])
+  })
+})
+
+describe('Not now and Back ask first (OB-01)', () => {
+  it('asks before the first run is let go: Skip your voiceprint?, Keep going first, Yes, skip after it', async () => {
+    const s = mount('onboarding')
+    await nameNote(s)
+
+    q('onboarding-not-now')?.click()
+    await settle()
+
+    expect(asked()?.textContent).toContain(ONBOARDING_COPY.skipAsk.title)
+    expect(asked()?.textContent).toContain(ONBOARDING_COPY.skipAsk.body)
+    expect(k('confirm-cancel')?.textContent).toBe(ONBOARDING_COPY.skipAsk.keep)
+    expect(k('confirm-delete')?.textContent).toBe(ONBOARDING_COPY.skipAsk.skip)
+    // Keep going is the one that takes the focus.
+    expect(document.activeElement).toBe(k('confirm-cancel'))
+    expect(onboardingShown()).toBe(true)
+    expect(counted()).toContain('native_onboarding_skip_asked_voiceprint')
+    expect(counted()).not.toContain('native_onboarding_not_now')
+
+    k('confirm-delete')?.click()
+
+    expect(asked()).toBeNull()
+    expect(onboardingShown()).toBe(false)
+    expect(onboardingExit()).toBe('not-now')
+    expect(counted()).toContain('native_onboarding_not_now')
+    expect(counted()).not.toContain('native_onboarding_skip_kept_voiceprint')
+  })
+
+  it("asks in First Light's words on the web, and promises only what the phone gives", () => {
+    expect(ONBOARDING_COPY.skipAsk.title).toBe(SKIP_COPY.voiceprint.title)
+    expect(ONBOARDING_COPY.skipAsk.keep).toBe(SKIP_COPY.keep)
+    expect(ONBOARDING_COPY.skipAsk.skip).toBe(SKIP_COPY.skip)
+    // No Voice Mirror on the phone, and the range takes about 20 seconds.
+    expect(ONBOARDING_COPY.skipAsk.body).not.toContain('Voice Mirror')
+    expect(ONBOARDING_COPY.skipAsk.body).toContain('20 seconds')
+  })
+
+  it('stays on the beat on Keep going, counted kept, the first run still due', async () => {
+    const s = mount('onboarding')
+    await nameNote(s)
+    q('onboarding-not-now')?.click()
+
+    k('confirm-cancel')?.click()
+    await settle()
+
+    expect(asked()).toBeNull()
+    expect(onboardingShown()).toBe(true)
+    expect(beat()).toBe('first-note')
+    expect(q('onboarding-find-range')).not.toBeNull()
+    expect(localStorage.getItem(ONBOARDING_KEY)).toBe('due')
+    expect(counted()).toContain('native_onboarding_skip_kept_voiceprint')
+    expect(counted()).not.toContain('native_onboarding_not_now')
+  })
+
+  it('asks on Back too, and Back over the question keeps going', async () => {
+    const s = mount('onboarding')
+    await nameNote(s)
+    const host = { canGoBack: true, back: vi.fn(), minimize: vi.fn() }
+
+    expect(performBack(host)).toBe('onboarding')
+    await settle()
+    expect(asked()).not.toBeNull()
+    expect(onboardingShown()).toBe(true)
+
+    expect(performBack(host)).toBe('onboarding')
+    await settle()
+
+    expect(asked()).toBeNull()
+    expect(onboardingShown()).toBe(true)
+    expect(counted()).toContain('native_onboarding_skip_kept_voiceprint')
+    expect(host.back).not.toHaveBeenCalled()
+  })
+
+  it('asks on the range until it is measured, and lets go without asking once it is', async () => {
+    const s = mount('onboarding')
+    await nameNote(s)
+    q('onboarding-find-range')?.click()
+    await settle()
+
+    q('onboarding-not-now')?.click()
+    expect(asked()).not.toBeNull()
+    k('confirm-cancel')?.click()
+    await slideBoth(s)
+    q('onboarding-not-now')?.click()
+    await settle()
+
+    // The voiceprint is kept already: nothing is thrown away.
+    expect(asked()).toBeNull()
+    expect(onboardingShown()).toBe(false)
+    expect(onboardingExit()).toBe('not-now')
+  })
+
+  it('closes the question by itself once the range is measured under it, counted neither way', async () => {
+    const s = mount('onboarding')
+    await nameNote(s)
+    q('onboarding-find-range')?.click()
+    await settle()
+    q('onboarding-not-now')?.click()
+    expect(asked()).not.toBeNull()
+
+    await slideBoth(s)
+    await settle()
+
+    expect(asked()).toBeNull()
+    expect(onboardingShown()).toBe(true)
+    expect(counted()).toContain('native_onboarding_skip_asked_voiceprint')
+    expect(counted()).not.toContain('native_onboarding_skip_kept_voiceprint')
+    expect(counted()).not.toContain('native_onboarding_not_now')
+  })
+
+  it("takes Not now away on the screen before the mic's system alert, and brings it back once the mic answers", async () => {
+    const s = mount('onboarding')
+    const top = (): HTMLElement | null =>
+      q('onboarding-not-now')?.parentElement ?? null
+
+    expect(outOfReach(q('onboarding-not-now'))).toBe(true)
+    expect(top()?.classList.contains(styles.away)).toBe(true)
+    // Still away while the system alert is up.
+    q('onboarding-mic')?.click()
+    expect(outOfReach(q('onboarding-not-now'))).toBe(true)
+    await settle()
+
+    expect(s.calls.acquire).toBe(1)
+    expect(outOfReach(q('onboarding-not-now'))).toBe(false)
+    expect(top()?.classList.contains(styles.away)).toBe(false)
+  })
+
+  it('keeps Not now in reach from the first frame on a phone that granted the mic before', () => {
+    setSingMicGranted(true)
+    mount('onboarding')
+
+    expect(outOfReach(q('onboarding-not-now'))).toBe(false)
+  })
+
+  it('takes Not now away on the range on its own before its first system alert', () => {
+    mount('range')
+
+    expect(outOfReach(q('onboarding-not-now'))).toBe(true)
+  })
+
+  it('lets go at once after a refused mic: there is no voiceprint to keep', async () => {
+    const s = mount('onboarding')
+    s.answer = async () => Promise.reject(new CaptureError('denied'))
+    q('onboarding-mic')?.click()
+    await settle()
+
+    expect(outOfReach(q('onboarding-not-now'))).toBe(false)
+    q('onboarding-not-now')?.click()
+    await settle()
+
+    expect(asked()).toBeNull()
+    expect(onboardingExit()).toBe('not-now')
+    expect(counted()).not.toContain('native_onboarding_skip_asked_voiceprint')
+  })
+})
+
+describe('focus and the app behind (OB-08)', () => {
+  it('makes the app behind the layer inert while it is up, and gives it back as it goes', async () => {
+    const behind = document.createElement('main')
+    const already = document.createElement('aside')
+    already.inert = true
+    document.body.prepend(behind, already)
+    try {
+      mount('onboarding')
+      expect(behind.inert).toBe(true)
+      expect(already.inert).toBe(true)
+      // Drawn behind it later, as a route change would: out of reach too.
+      const late = document.createElement('nav')
+      document.body.prepend(late)
+      await settle()
+      expect(late.inert).toBe(true)
+      // The layer itself stays in reach.
+      expect(outOfReach(layer())).toBe(false)
+      expect(outOfReach(q('onboarding-mic'))).toBe(false)
+
+      abandonOnboarding()
+
+      expect(behind.inert).toBe(false)
+      expect(late.inert).toBe(false)
+      // Only what the layer made inert is given back.
+      expect(already.inert).toBe(true)
+      late.remove()
+    } finally {
+      behind.remove()
+      already.remove()
+    }
+  })
+
+  it("moves focus to each step's main button: the mic, Find my range, then the range's mic", async () => {
+    const s = mount('onboarding')
+    await settle()
+    expect(document.activeElement).toBe(q('onboarding-mic'))
+
+    q('onboarding-mic')?.click()
+    await settle()
+    s.frames = noteTake(220)
+    flushFrame()
+    await settle()
+    expect(document.activeElement).toBe(q('onboarding-find-range'))
+
+    q('onboarding-find-range')?.click()
+    await settle()
+
+    expect(beat()).toBe('range')
+    expect(document.activeElement).toBe(q('onboarding-mic'))
+  })
+})
+
+describe('Skip for now (OB-13)', () => {
+  it("clears the named note at once, while Merc's word still plays", async () => {
+    const s = mount('onboarding')
+    await nameNote(s)
+    expect(q('onboarding-note')?.textContent).toBe('A3')
+
+    q('onboarding-skip')?.click()
+
+    expect(q('onboarding-note')).toBeNull()
+    expect(said()).toBe(ONBOARDING_COPY.skipped)
+    expect(beat()).toBe('first-note')
   })
 })

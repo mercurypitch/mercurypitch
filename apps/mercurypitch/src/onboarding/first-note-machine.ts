@@ -3,7 +3,9 @@
 // ============================================================
 //
 //   hello     Merc says hello and asks for a note; the demo line plays,
-//             silent, and nothing is captured (REQ-NFL-020)
+//             and nothing is captured (REQ-NFL-020). Guided demos are
+//             audible, by the owner's rule: a tap on the Example has Merc
+//             hum its note, and still nothing is captured
 //   starting  the singer tapped: the mic opens inside that tap. Each start
 //             is numbered, so the answer to an old one is dropped
 //             (room-kit room-mic.ts)

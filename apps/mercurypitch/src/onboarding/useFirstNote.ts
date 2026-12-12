@@ -5,8 +5,11 @@
 // Merc says hello and asks for one note: drops in and says it, unless he
 // said hello in the alley this session (S7b beat 1, alley-greeting.ts),
 // when he is there already and asks at once. Until the singer taps, the lane
-// plays a silent example line and nothing is captured: no mic, no audio
-// clock, no prompt (REQ-NFL-019, REQ-NFL-020). The tap opens the mic inside
+// plays an example line and nothing is captured: no mic, no prompt
+// (REQ-NFL-019, REQ-NFL-020). Guided demos are audible, by the owner's rule:
+// a tap on the Example has Merc hum its note (merc-demos.ts), on the clock
+// that tap unlocks, and the take's window opens only once his hum has left
+// the speaker, so the mic never hears it as the singer. The tap opens the mic inside
 // itself (room-kit room-mic.ts, REQ-NFL-028), through the room kit's
 // capture, so the mic manager and the mic's watchdog own it (REQ-NFL-036).
 // Then the take is read once a screen frame (first-note.ts): the room's
@@ -37,6 +40,8 @@ import { openRoomMic } from '@/components/room-kit/room-mic'
 import type { CaptureFailure, ExerciseCapture, } from '@/components/room-kit/useExerciseCapture'
 import { useExerciseCapture } from '@/components/room-kit/useExerciseCapture'
 import { newestLevel } from '@/components/room-kit/voice-level'
+import type { CallVoice } from '@/features/echo/merc-call'
+import { MERC_CALL, preloadMercVoice } from '@/features/echo/merc-sampler'
 import type { SettledNote } from '@/features/onboarding/settled-note'
 import { setSingMicGranted } from '@/features/sing-room/sing-room-settings'
 import type { MercState } from '@/lib/merc/constants'
@@ -49,6 +54,7 @@ import type { TakeReading } from './first-note'
 import { readTake } from './first-note'
 import type { NoteEvent, NoteLine, NoteState } from './first-note-machine'
 import { FIRST_NOTE_START, firstNoteLine, firstNoteReducer, } from './first-note-machine'
+import { createMercDemo, humNotes } from './merc-demos'
 import type { LaneBox } from './note-lane'
 import { DEMO_MIDI, DEMO_SEC, demoClock, demoFrames, laneReference, midiOf, voiceStrokes, } from './note-lane'
 
@@ -89,6 +95,8 @@ export interface FirstNoteController {
   readonly tapMic: () => void
   /** The mic's notice's Try again. */
   readonly retry: () => void
+  /** The Example tapped: Merc hums its note, the line drawn again with him. */
+  readonly hearExample: () => void
   /** The lane changed size: draw what it shows again. */
   readonly redraw: () => void
   /** The onboarding is leaving: the mic shut and nothing more drawn. */
@@ -105,6 +113,10 @@ export interface FirstNoteOptions {
    * ask at once. Defaults to alley-greeting.ts.
    */
   readonly greeted?: boolean
+  /** Merc's voice for the Example; his recorded one (MERC_CALL) by default. */
+  readonly voice?: CallVoice
+  /** Loads Merc's voice; preloadMercVoice by default. */
+  readonly preload?: () => Promise<unknown>
 }
 
 export function useFirstNote(
@@ -129,6 +141,10 @@ export function useFirstNote(
     still,
     afterCheer: () => 'idle',
   })
+  // His voice for the Example, loading once he has landed.
+  life.later(LANDED_MS, () => {
+    void (options.preload ?? preloadMercVoice)().catch(() => null)
+  })
   if (metInAlley) merc.set('idle')
   else {
     life.later(LANDED_MS, () => {
@@ -139,6 +155,16 @@ export function useFirstNote(
 
   let level = 0
   let voice: MercVoice = SILENT_VOICE
+  /** The Example's hum. */
+  const hum = createMercDemo({
+    voice: options.voice ?? MERC_CALL,
+    later: life.later,
+    face: (now) => {
+      voice = now
+    },
+    merc,
+    after: () => 'idle',
+  })
 
   // ── The lane ───────────────────────────────────────────────
   let lane: LaneHost | null = null
@@ -199,6 +225,7 @@ export function useFirstNote(
 
   /** The mic shut and the loop stopped; Merc and the lane at rest. */
   const shut = (): void => {
+    hum.cancel()
     loop.stop()
     capture.release()
     level = 0
@@ -276,6 +303,7 @@ export function useFirstNote(
       dispatch({ type: 'start' })
       stopExample()
     })
+    hum.stop()
     merc.set('listen')
     openRoomMic({
       capture,
@@ -284,8 +312,13 @@ export function useFirstNote(
       onOpen: (run) => {
         dispatch({ type: 'mic-ready', run })
         setSingMicGranted(true)
-        capture.startWindow()
-        loop.start()
+        // The take's window once the hum has left the speaker.
+        hum.whenQuiet(() => {
+          const now = untrack(state)
+          if (now.phase !== 'listen' || now.run !== run) return
+          capture.startWindow()
+          loop.start()
+        })
       },
       onFail: (run, block: CaptureFailure) => {
         dispatch({ type: 'mic-failed', run, block })
@@ -315,6 +348,7 @@ export function useFirstNote(
   })
 
   onCleanup(() => {
+    hum.stop()
     loop.stop()
     if (demoFrame !== 0) cancelAnimationFrame(demoFrame)
     demoFrame = 0
@@ -374,6 +408,15 @@ export function useFirstNote(
       else start()
     },
     retry: start,
+    hearExample: () => {
+      if (!untrack(demo)) return
+      startExample()
+      void capture.audio().then((clock) => {
+        if (clock !== null && life.alive() && untrack(demo)) {
+          hum.play(clock, humNotes(DEMO_MIDI))
+        }
+      })
+    },
     redraw: () => {
       if (!untrack(demo)) return
       if (untrack(still)) drawExample(DEMO_SEC)
@@ -385,6 +428,7 @@ export function useFirstNote(
       // brought it back to life under whatever came next.
       const { phase } = untrack(state)
       if (phase === 'starting' || phase === 'listen') dispatch({ type: 'stop' })
+      hum.stop()
       shut()
       if (demoFrame !== 0) cancelAnimationFrame(demoFrame)
       demoFrame = 0
