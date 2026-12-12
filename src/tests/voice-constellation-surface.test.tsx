@@ -199,6 +199,32 @@ describe('VoiceConstellationSurface', () => {
     expect(screen.queryByText('No legend match recorded')).toBeNull()
   })
 
+  // While the API is out of reach a read the screen makes by itself is
+  // refused at once (api-reachability.ts). Try again is the singer asking,
+  // so its read goes as their press (2a2c4bfe3, carried into the shared
+  // useVoiceConstellation read).
+  it('reads again as the singer on Try again, and first as the screen', async () => {
+    mocks.listVoiceprints.mockRejectedValueOnce(new Error('offline'))
+    mocks.listVoiceprints.mockResolvedValue([])
+    const host = appHost()
+
+    render(() => <VoiceConstellationSurface onClose={vi.fn()} />, {
+      container: host,
+    })
+
+    await screen.findByRole('alert')
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    await waitFor(() => expect(mocks.listVoiceprints).toHaveBeenCalledTimes(2))
+    expect(
+      mocks.listVoiceprints.mock.calls.map(
+        ([options]) =>
+          (options as { userAction?: boolean } | undefined)?.userAction ===
+          true,
+      ),
+    ).toEqual([false, true])
+  })
+
   it('does not show a false empty readout while saved history is loading', async () => {
     mocks.listVoiceprints.mockReturnValue(new Promise(() => undefined))
     const host = appHost()
