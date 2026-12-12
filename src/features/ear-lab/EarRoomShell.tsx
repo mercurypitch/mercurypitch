@@ -25,6 +25,7 @@ import { MicLatencyWizard } from '@/features/mic-feedback/MicLatencyWizard'
 import { unlockAudio } from '@/lib/audio-unlock'
 import { getBackgroundDefinition } from '@/lib/backgrounds/background-catalog'
 import { useBackgroundSurfaceController } from '@/lib/backgrounds/background-surface'
+import { offersSupporterRooms } from '@/lib/backgrounds/supporter-rooms'
 import { calibrationDueAt } from '@/lib/ear/calibration'
 import { REVEAL_HOLD } from '@/lib/ear/timing'
 import { STEADY_LATENCY_SPREAD_MS } from '@/lib/mic-latency'
@@ -309,7 +310,11 @@ export function EarRoomShell(props: EarRoomShellProps): JSX.Element {
                 />
                 <span class={styles.chipCopy}>
                   <b>{roomLabel()}</b>
-                  <small>{roomAccess()}</small>
+                  {/* The phone offers only the rooms it includes, so it
+                      names no tier (supporter-rooms.ts). */}
+                  <Show when={offersSupporterRooms()}>
+                    <small>{roomAccess()}</small>
+                  </Show>
                 </span>
               </button>
             </div>

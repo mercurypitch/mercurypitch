@@ -15,6 +15,7 @@ import { defaultBackground } from '@/lib/backgrounds/background-catalog'
 import { BackgroundRequestError, loadProtectedBackgroundObjectUrl, } from '@/lib/backgrounds/background-runtime'
 import type { ResolvedBackground } from '@/lib/backgrounds/background-surface'
 import { runtimeBackgroundById } from '@/lib/backgrounds/background-surface'
+import { offersSupporterRooms } from '@/lib/backgrounds/supporter-rooms'
 import { jamCapabilityExpiryMs, mayRenderJamPremiumBackground, } from '@/lib/jam/background-session'
 import { invalidatePremiumBackgroundAccess, premiumBackgroundCatalogState, retainPremiumBackgroundCatalog, } from '@/stores/background-store'
 import { jamIsHost, jamRoomBackground, jamRoomBackgroundCapability, jamRoomId, } from '@/stores/jam-store'
@@ -103,6 +104,9 @@ export function useJamRoomBackground(): JamRoomBackgroundController {
   }
 
   onMount(() => {
+    // Where supporter rooms are not offered (the phone), a Jam room asks
+    // the server for no catalog: every room it lists is packaged.
+    if (!offersSupporterRooms()) return
     const releaseCatalog = retainPremiumBackgroundCatalog()
     onCleanup(releaseCatalog)
   })

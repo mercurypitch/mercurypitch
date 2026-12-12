@@ -6,7 +6,8 @@
 // server. In the app it is the Karaoke room's own picture: free, packaged in
 // both orientations, and the room's default. One identity in both builds, so
 // a singer who picks it keeps the same id; the server's copy of it is not
-// listed a second time as a room to unlock.
+// listed a second time. Nor is any other server room: the app lists only the
+// rooms it includes (supporter-rooms.test.ts).
 
 import { describe, expect, it, vi } from 'vitest'
 
@@ -72,7 +73,7 @@ describe('the Broadway Theater, in the app', () => {
     ])
   })
 
-  it('is listed once, not again as a supporter room from the server', () => {
+  it('is listed once, and no room from the server beside it', () => {
     const rooms = listRuntimeBackgrounds(
       'karaoke',
       state([
@@ -91,8 +92,8 @@ describe('the Broadway Theater, in the app', () => {
         publicUrl: '/karaoke/broadway-theater-portrait.webp',
       }),
     ])
-    expect(rooms.find((room) => room.id === 'karaoke-jazz-club')?.access).toBe(
-      'locked',
+    expect(rooms.find((room) => room.id === 'karaoke-jazz-club')).toBe(
+      undefined,
     )
   })
 })

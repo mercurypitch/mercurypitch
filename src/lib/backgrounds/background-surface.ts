@@ -18,6 +18,7 @@ import type { PremiumBackgroundAsset, PremiumBackgroundVariantName, ProtectedBac
 import { BackgroundRequestError, loadProtectedBackgroundObjectUrl, } from './background-runtime'
 import type { BackgroundSelectionStorage } from './background-selection'
 import { persistBackgroundId, readPersistedBackgroundId, } from './background-selection'
+import { offersSupporterRooms } from './supporter-rooms'
 
 export type RuntimeBackgroundAccess = 'free' | 'unlocked' | 'locked'
 
@@ -276,11 +277,16 @@ export function listRuntimeBackgrounds(
       premiumAsset: null,
     }))
 
+  // The phone lists only the rooms it packages (supporter-rooms.ts): no
+  // server room, locked or unlocked, whatever the catalog state says.
+  if (!offersSupporterRooms()) return free
+
   const unlocked = new Set(state.unlockedIds)
   // A room this build ships free is not one to unlock as well: in the app
   // the server's copy of the Broadway Theater is the Karaoke room's own
   // picture (D7 A), listed once, as the free room it is here. The web ships
-  // no supporter room free, and folds this away.
+  // no supporter room free, and folds this away. Unreached while the app
+  // offers no supporter rooms; kept for the day it does.
   const serverAssets = IS_NATIVE_BUILD
     ? state.assets.filter(
         (asset) => !free.some((background) => background.id === asset.id),
@@ -378,8 +384,20 @@ export function createBackgroundSurfaceController(
       options.revokeObjectURL ?? ((url: string) => URL.revokeObjectURL(url))
     const stored = readPersistedBackgroundId(surface, options.storage)
     const fallback = freeResolved(surface, pixelRatio(), orientation())
+    // Where supporter rooms are not offered, a supporter room an earlier
+    // build stored starts as the default, so the picker marks the room it
+    // draws. The stored id is left as it is: only `select` writes it.
+    const startsAs =
+      stored !== null &&
+      !offersSupporterRooms() &&
+      !listBackgrounds(surface).some(
+        (background) =>
+          background.id === stored && isPublicFreeBackground(background),
+      )
+        ? fallback.id
+        : stored
     const [requestedId, setRequestedId] = createSignal<BackgroundId>(
-      stored ?? fallback.id,
+      startsAs ?? fallback.id,
     )
     const [resolved, setResolved] = createSignal<ResolvedBackground>(fallback)
     let currentResolved = fallback
@@ -590,7 +608,10 @@ export function createBackgroundSurfaceController(
     }
 
     const retain = (retention: BackgroundSurfaceRetentionOptions = {}) => {
-      const retainsPremiumCatalog = retention.premiumCatalog !== false
+      // Where supporter rooms are not offered, nothing here asks the server
+      // for the catalog, whatever the room requests.
+      const retainsPremiumCatalog =
+        retention.premiumCatalog !== false && offersSupporterRooms()
       retainCount += 1
       if (retainCount === 1) {
         setViewportRevision((revision) => revision + 1)
