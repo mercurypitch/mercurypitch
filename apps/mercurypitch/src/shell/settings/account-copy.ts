@@ -81,9 +81,19 @@ export const KEEP = {
   email: 'Use email',
 } as const
 
-/** The one line of loss framing: true, specific, said once (S7b §3.5). */
+/**
+ * The one line of loss framing: true, specific, said once (S7b §3.5).
+ *
+ * It says who can open the practice, not where it is kept. A device with no
+ * account still gets an anonymous identity once something asks for one, and
+ * this offer asks as it opens in a build that sells Cloud (account-offer.ts,
+ * `open`). From then on settings sync writes practice to that identity
+ * (settings-service.ts, `cloudActive`), so "stays on this phone only" was
+ * untrue on the very screen that said it. What does hold: the identity is
+ * opened with a secret only this device has, so no other device reaches it.
+ */
 export function keepFact(): string {
-  return `Without an account, it stays on ${thisDeviceLower()} only.`
+  return `Without an account, only ${thisDeviceLower()} can open it.`
 }
 
 /**
@@ -104,7 +114,7 @@ export function keepGiftLine(songs: number, until: string | null): string {
 export const ACCOUNT_ROW = {
   label: 'Account',
   get signedOutSub(): string {
-    return `Practicing on ${thisDeviceLower()} only`
+    return `Practicing on ${thisDeviceLower()}`
   },
   signedOutValue: 'Sign in',
 } as const

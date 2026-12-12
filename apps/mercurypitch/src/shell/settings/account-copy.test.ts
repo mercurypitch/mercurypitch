@@ -6,7 +6,7 @@
 // and the app runs on an iPad too (TestFlight 0.7.1). The lines are read
 // when they are shown, so the same module says either.
 
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { actAsIpad } from '@/tests/helpers/ipad-navigator'
 import { SLIDE_MAX_SEC } from '../../onboarding/range-take'
 import { ACCOUNT_OFFLINE, ACCOUNT_ROW, ACCOUNT_SIGNED_OUT, ACCOUNT_SIGNED_OUT_HERE, accountDeleted, accountPromises, DELETE_ACCOUNT, FILL_NOTE, KEEP, keepFact, keepGiftLine, SIGN_OUT_QUESTION, signInEverywhere, STORAGE_COPY, takesLine, takesStayHere, TWO_STEP, } from './account-copy'
@@ -46,7 +46,7 @@ describe('account copy', () => {
   })
 
   it("says Keep's fact line in the plan's words, and its gift line for new accounts only (S7b §3.5, E6)", () => {
-    expect(keepFact()).toBe('Without an account, it stays on this phone only.')
+    expect(keepFact()).toBe('Without an account, only this phone can open it.')
     expect(keepGiftLine(5, '1 January')).toBe(
       'Launch gift for new accounts: 5 more songs, until 1 January',
     )
@@ -76,14 +76,14 @@ describe('account copy', () => {
       'On your next phone, and on the web',
       'Still yours if this phone is lost',
     ])
-    expect(ACCOUNT_ROW.signedOutSub).toBe('Practicing on this phone only')
+    expect(ACCOUNT_ROW.signedOutSub).toBe('Practicing on this phone')
     expect(takesLine(23)).toBe('23 takes, only on this phone')
   })
 
   it('names the iPad in every line that says where the practice is kept', () => {
     restore = actAsIpad()
 
-    expect(ACCOUNT_ROW.signedOutSub).toBe('Practicing on this iPad only')
+    expect(ACCOUNT_ROW.signedOutSub).toBe('Practicing on this iPad')
     expect(TWO_STEP.offSub).toBe(
       'Turn it on from the web. This iPad asks for the code.',
     )
@@ -99,4 +99,34 @@ describe('account copy', () => {
       expect(line).not.toMatch(/\bphones?\b/iu)
     }
   })
+
+  // A device with no account still gets an anonymous identity the moment
+  // something asks for one (the Keep offer does as it opens, in a build that
+  // sells Cloud), and settings sync then writes practice to it. So neither
+  // line may say the practice is on this device "only": that was untrue.
+  const ANDROID_TABLET =
+    'Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
+  it.each([
+    ['phone', (): (() => void) => () => undefined],
+    ['iPad', actAsIpad],
+    [
+      'tablet',
+      (): (() => void) => {
+        const agent = vi
+          .spyOn(navigator, 'userAgent', 'get')
+          .mockReturnValue(ANDROID_TABLET)
+        return () => agent.mockRestore()
+      },
+    ],
+  ])(
+    'never says practice without an account is on this %s only',
+    (noun, actAs) => {
+      restore = actAs()
+
+      for (const line of [keepFact(), ACCOUNT_ROW.signedOutSub]) {
+        expect(line).toContain(`this ${noun}`)
+        expect(line).not.toMatch(/\bthis \S+ only\b|\bonly on this\b/u)
+      }
+    },
+  )
 })

@@ -405,7 +405,7 @@ describe('what Keep says', () => {
       await open()
 
       expect(q('account-offer')?.textContent).toContain(
-        'Without an account, it stays on this iPad only.',
+        'Without an account, only this iPad can open it.',
       )
     } finally {
       restore()
