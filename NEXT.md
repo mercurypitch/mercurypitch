@@ -7760,3 +7760,19 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
 - main's rules: required check "PR Gate" only, strict false (no up-to-date needed); squash/merge/rebase allowed;
   auto-merge off. All of 1502-1516, 1518-1520 mergeable clean on b7435e191.
 - Next: 1521 CI green, then the ping with the merge order (owner's go before merging).
+
+## 12 Dec 15:31 UTC: 1521 green; merge train simulated; combined-tree gates running
+- 1521 at cb38b7672: 13 success, 5 skipped, clean. All of 1502-1516 and 1518-1521 open and clean on main b7435e191.
+  #1517 (feedback survey events) is from another account (Komediruzecki, 12:29 today): not ours, not in the train.
+- Train simulated in a scratch worktree (scratchpad/train/wt, sim2.sh, sim2.log; local commits only), squash order
+  1502..1516, 1518..1521, conflicts resolved as the real train would, module map regenerated each step:
+  13 merge as they are; rebase first: 1504 (capacitor-app.yml vs 1503: keep both checks, device families then the
+  privacy manifest), 1511, 1514, 1515 (INDEX.md conflicts: regenerate), 1516 (clean but leaves INDEX.md stale:
+  regenerate), 1521 (probe-onboarding.mjs vs 1520: keep both constant sets). Final sim tree ac4e760fa.
+- No PR touches package.json or pnpm-lock.yaml; no db migrations. Worker: second cron 17 7 * * * (1515 digest),
+  APP_FLOOR_/APP_NEWEST_ vars (1507), funnel catalog shared from src (1520 needs the worker redeployed),
+  REVENUECAT_SECRET_KEY and REVENUECAT_PROJECT_ID worker secrets for 1511 (unset: deletion skips RevenueCat, logs it).
+- PR Gate takes about 16 min (1521: 15:06:48 to 15:22:16).
+- Slip: my shells had no $S, so the first sim files went to /train; moved into scratchpad/train. The empty /train
+  folder stays: the safety check refused rmdir; the owner was told.
+- combined-gates.sh on ac4e760fa running (logs scratchpad/train/logs): install 0, index 0 so far.
