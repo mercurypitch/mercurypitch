@@ -7841,3 +7841,13 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
   process in them) and their local branch refs; unsubscribed from 1518-1521. Kept: .claude/worktrees/fix (the film
   tools build from it) and scratchpad/train/wt until main is green (remove after). Remote branches stay (task #4, owner).
   Waiting: main runs on 25f9cec6e (waiter bw1eyuan2). Then tell the owner; tag mp-v0.8.60 only on their word.
+- 19:23 MAIN GREEN on 25f9cec6e: PR Gate success (run 49010487288), Mercury Pitch Mobile success (49010487218),
+  Build & Deploy success (dev web), Beside Cue Mobile success; 004e8321b PR Gate success too. Final main tree
+  813f7ae64 = the combined tree ac4e760fa that passed every local gate.
+- CORRECTION sent to the owner: a main push uploads only mercurypitch-debug-apk (RevenueCat Test Store, cannot reach
+  Play Billing; dev worker). mercurypitch-android-release (.aab + .apk, real store key) comes from an mp-v TAG only
+  (IS_RELEASE in capacitor-app.yml; mp-v0.8.59 run 48759663774 had it, 159.5 MB). So the Play internal subscription
+  test needs the tag. Tag builds are dev-worker builds (TestFlight + Android release).
+- 1517 precheck vs 25f9cec6e: READY (clean, map fresh, CI green). Not merged: owner's call.
+- CLEANUP: removed scratchpad/train/wt (clean, no process). Worktrees left: main checkout, .claude/worktrees/fix (films).
+- Waiting on the owner: tag mp-v0.8.60 (mine or theirs), 1517 in or not, Play .aab upload step.
