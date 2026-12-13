@@ -154,6 +154,14 @@ jobs:
                     # so a change here cannot break the web build.
                     mercurypitch=true
                     ;;
+                  scripts/assert-no-portable-console.mjs)
+                    # The Mercury Pitch job below holds the store binary to
+                    # this check, so a change to it alone runs that job, and
+                    # the root's for its unit test. Under the catch-all it ran
+                    # the root's alone.
+                    root=true
+                    mercurypitch=true
+                    ;;
                   apps/beside-cue/public/games/*|packages/glass-game/*)
                     # Root /glass-game consumes these canonical shared bytes
                     # and package modules as well as the Beside Cue host.
