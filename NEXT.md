@@ -7892,3 +7892,11 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
 - 12:50 ALL FOUR PRs GREEN AND CLEAN (0 threads, 0 reviews), main still abef70b3e: #1523 72d16aedf, #1524 244fd99a7, #1525 27c24f62d, #1526 2936faeca (its Mercury Pitch job built and asserted store/all/Android/iOS store binaries). Sending the ONE owner ping now. Merges are the owner's. #1523 and #1526 both regenerate docs/agent/INDEX.md: whichever merges second, rebase it onto main, run gen-agent-index, gates, push with lease.
 - Drafts still owed (release checklist): draft-secrets (production secret names, missing ones named), draft-listing-en, draft-privacy (App Privacy and Data safety answers), draft-listing-5 (es, de, it, hr, fr). draft-terms done.
 - Builders: none running. Offer builder (builder) RETIRED. Store check (builder) RETIRED.
+
+## 13 Dec 17:4x UTC: OWNER AUTHORIZED MERGES OF THIS SESSION'S PRs
+- Owner, ~17:45: "If you opened PRs and they are mergable and non blocking on my decisions please review them for usual stuff and merge, then list me major blockers, don't aka me for little things and wordings unless major stuff, them summarize wha t is next".
+- Reading: wording and small layout calls are the lead's now. Offer line: keep sentence 1 (in the PR) and the shorter art. Merges are authorized for #1523-#1526 only; tags and production stay the owner's.
+- Branch rules on main: only "PR Gate" required, strict=false (no up-to-date requirement). Repo merges are squash (COMMIT_OR_PR_TITLE / COMMIT_MESSAGES).
+- 17:51 MERGED #1524 (squash b83ef3d67) and #1525 (squash a239c9dd8), both reviewed by the lead, CI green on the pinned heads. Unsubscribed from both. Main CI started (PR Gate, Build & Deploy, Mercury Pitch Mobile, Deploy DB Worker -> dev only; prod is a manual dispatch).
+- Reviewers in flight ((model) xhigh, background, read-only, no GitHub posts): #1523 (builder), #1526 (builder). Plan: merge #1523 first (its 11 commits would need the rebase otherwise; only c9f6a803b touches INDEX.md), then rebase #1526 onto main in fx-lead, regenerate INDEX (node scripts/gen-agent-index.mjs), gates, push --force-with-lease, CI, merge.
+- After the merges: one message to the owner with the major blockers and what is next (no small questions).
