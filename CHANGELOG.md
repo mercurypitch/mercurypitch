@@ -5,6 +5,50 @@ app, so every entry is one to three short sentences a stranger can follow — no
 PR numbers, no file names, no rationale. The full engineering history, at
 whatever length it needs, is in [`dev-changelog.md`](./dev-changelog.md).
 
+## [0.9.37] - 2026-12-13
+
+Karaoke's mixer shows the vocal melody as notes, Guitar Night saves a
+transcribed line as MIDI or Guitar Pro, and your exercise results follow your
+account.
+
+### Added
+
+- **Read the vocal melody as notes.** Switch the mixer's MIDI Melody panel
+  from Roll to Notes for a staff that follows the song. Click a note to jump
+  there.
+- **Download MIDI saves the notes you see.** Your Pitch Studio edits go into
+  the file, at the song's tempo.
+- **Pitch Studio guesses the tempo.** If it's confident and you haven't typed
+  one, its BPM box fills in, and Notes and Download MIDI use it.
+- **Save a transcribed line as MIDI or Guitar Pro.** In Guitar Night, a
+  stem's row offers both once Transcribe has put its line on the stage.
+- **The feedback survey asks "I am a…" again.** Singer, guitarist, musician,
+  producer or just exploring: pick any. Both questions are optional.
+
+### Changed
+
+- **Your exercise and Ear Lab results follow your account.** Runs, readings
+  and drill ratings now reach every device you sign in on.
+- **Mercury Sing goes by one name.** Karaoke, Settings and the guide all say
+  Mercury Sing now, and the guide's steps match the screen.
+- **A click outside no longer closes the feedback survey.** Close it with
+  the X in its corner, Skip or Close, or Escape while it's empty.
+- **The feedback survey is counted.** Each opening, send and skip adds one
+  count, without your words or the roles you picked.
+
+### Fixed
+
+- **Guitar Night hears a guitar line's high notes.** Transcribe the guitar
+  line listened for a bass, so notes above middle C were lost or came out an
+  octave low.
+- **Sheet music keeps the playing line in view.** In Singing, Piano and
+  Compose, the staff follows playback, pausing 3.5 seconds after you scroll it
+  yourself.
+- **Smaller things.** The survey's Skip and Submit are 44 px tall, its grey
+  words are easier to read, and a send that fails after it closes says so.
+  The account deletion page says to cancel a phone app subscription first, and
+  deleting an account no longer stalls when Apple or Google is slow.
+
 ## [0.9.36] - 2026-12-08
 
 Your sign-up credits go to work: while your account holds credits, songs split

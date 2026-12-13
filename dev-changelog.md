@@ -9,6 +9,340 @@ The short, user-facing summary rendered in the app's Changelog modal lives in
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.37] - 2026-12-13
+
+37 commits since `v0.9.36` (6b77e59b8) before these notes. On 8 Dec, after
+the tag, four PRs were rebase-merged: #1334 (13 commits), #1501, #1117 (2)
+and #1340. On 12 Dec, 19 were squash-merged: #1502 to #1521 but #1517.
+#1517 (five commits) was squash-merged after them on 13 Dec as `43d246b80`. No
+database migration: no file under `workers/db-worker/migrations` changed.
+No feature switch changes on the web. Most of 12 Dec is the phone app's (see
+Native), which versions on its own `mp-v*` tags and is not on sale yet; the
+Settings changelog is not in the native app, so this entry's user half is
+the web's alone.
+
+### Karaoke's mixer and Guitar Night: the melody as notes, MIDI as shown, transcribed lines saved (#1334)
+
+Written 3 and 4 Nov, rebased onto main and rebase-merged on 8 Dec
+(d76818c65 to b7435e191).
+
+- **Notes.** `MidiMelodyViewToggle` puts Roll and Notes in the MIDI Melody
+  panel's header, in both workspaces (`StemMixerFixedWorkspace`,
+  `StemMixerGridWorkspace`); the choice is kept per device, and the mixer
+  tour gains a step. `MidiMelodyNotes` draws the panel's melody on a staff
+  from 0 s in 4/4 at the song's tempo, names the tempo it assumes ("92 BPM,
+  4/4"), and seeks to a note that is clicked. With no notes yet it says "The
+  notes appear here once the pitch analysis has run."
+- **One melody per panel.** `panelMelody` (`src/lib/vocal-notation.ts`):
+  Pitch Studio's effective notes once an analysis exists, the raw detection
+  before. The roll, Notes and Download MIDI hold the same notes, so a split
+  note stays two.
+- **The song's tempo.** `src/features/stem-mixer/song-tempo.ts` estimates it
+  once per song from onsets, on the instrumental stem (else the vocal),
+  folded into 60 to 180 BPM. A confident estimate fills Pitch Studio's BPM
+  box while it still holds 120 and nothing was typed; a typed tempo always
+  wins. Both are kept with the analysis as `tempoJson` (`SongTempoRecord`,
+  `src/lib/song-tempo-record.ts`), a non-indexed field, so no Dexie version
+  change. Measured: Nothing in the Dark 92 BPM, Josephine 85; both vocal
+  stems fall under the confidence gate and fill nothing.
+- **Download MIDI** (`useStemMixerAudioController`) writes `panelMelody`'s
+  notes at the song's BPM (120 when unknown), under the same file name. A
+  host without the panel saves the raw detection at 120, as before. It saves
+  the song's own key, not the shifted one the display follows, as the stems
+  download.
+- **The follow** (`src/components/sheet-follow-controller.ts`, its rules in
+  `src/lib/sheet-follow.ts`). The staff glided to the cursor's next system,
+  then wrote its `scrollLeft` on most frames, and Chromium stops a smooth
+  scroll on any write to the scroller, even of the value it already has: the
+  staff never moved, and the Notes body (about 90 px over a 220 px score)
+  hid the stave. Each scroller now moves with one call and a glide is left
+  alone until it lands. The cursor's system shows on open, on play and after
+  a seek or a note click; a wheel, a drag or a scrollbar press lets go until
+  3.5 s after the last, as the lyrics do, or the next seek or play. The
+  follow lives in `SheetMusicView`, so the Vocal guide and Piano guide sheet
+  views and Compose's Sheet Music and Split views get the same fix. None of
+  them follows a seek made elsewhere while paused; only Notes gets the
+  transport's seeks and scrolls its own body.
+- **The guitar's range.** "Transcribe the guitar line" read the stem with the
+  bass profile (400 Hz ceiling, MIDI 60 top), which cut, or folded down an
+  octave, everything above middle C. A guitar stem now reads with
+  `GUITAR_TRANSCRIPTION_PROFILE`
+  (`src/lib/transcription/stem-transcription.ts`): MIDI 40 to 88, 78 to
+  1400 Hz, a 40 ms window at 16 kHz; every other stem keeps the bass profile.
+  Dance of Death's guitar stem reads 349 notes, MIDI 40 to 79, 62 above
+  middle C, where the bass profile read 537 and none above it. Starting
+  values, not yet tuned against a recorded guitar stem.
+- **Saving a transcribed line** (`MeasuredLineExport`,
+  `measured-reference-export.ts`). Once a stem's line is on the stage, its
+  row offers "Save the bass line as" MIDI and Guitar Pro. The line is mapped
+  onto the recorder's practice score (`practiceScoreFromMeasuredReference`)
+  and written by the recorder's own MIDI and GP7 writers. Only notes placed
+  on the neck are written, and a line with none offers nothing. A format the
+  line cannot meet is disabled with the reason as its tooltip; a writer that
+  refuses at the last step says why under the buttons.
+- **Written at 220 BPM.** Guitar Pro rounds to thirty-second notes of the
+  score's tempo. At the line's own time base, a beat a second, the grid was
+  125 ms and the writer refused real lines (Dance of Death's bass line has
+  335 attacks closer than that). 240 BPM reopened at 220 in the score room,
+  whose band range is 30 to 220, and played 8 % slow. At 220 the grid is
+  34 ms, under the transcriber's 50 ms shortest note. MIDI shares the score
+  and states 220.
+- **20 minutes for a measured line.** A score built from a measured line
+  carries `origin: 'measured-line'` and is held to
+  `GUITAR_PRACTICE_SCORE_LIMIT_SECONDS` (1200 s), with "This melody runs
+  longer than 20 minutes, the most a score can hold." A take's score keeps
+  the 301 s check and "This melody exceeds the five-minute recording limit."
+  (`scoreLengthProblem`, `src/lib/guitar/recording-score.ts`). The
+  10,000-note cap is unchanged. Dance of Death's full stems (8:37): the bass
+  line (1,652 notes) and the guitar line (521) write both formats and reopen
+  with every note.
+- Not in this PR: the Vocal MIDI stem still plays the raw detection, not the
+  edits; a streamed song gets no tempo estimate; two notes that snap to the
+  same sixteenth show as one in Notes (the MIDI file keeps both).
+- 313034e89 and c582487c5 move code for the metrics ratchet (no behaviour
+  change); 2c76b0c30 and b7435e191 are the rebase's index and test fix-ups.
+
+### The feedback survey: "I am a…" again, a close X, no backdrop close, and its counts (#1517)
+
+Five commits squashed into `43d246b80`: 74ee3731b, e6d044c12, 01ab820aa,
+215e6b0e8 and dffa89b55.
+
+- **"I am a…"** comes back in the feedback survey only, never among the
+  plan's four questions (maff, 12 Dec 2026): since cd4d59c47 the role had no
+  answer anywhere. Five toggle buttons with `aria-pressed` in a labelled
+  group, 44 px tall, under the old survey's ids (`singer`, `guitarist`,
+  `musician`, `producer`, `exploring`), so old and new answers count
+  together. Submit takes a pick, words, or both. The saved row is
+  `{ kind: 'gh97-v2', background: string[], gotInTheWay }`; `background` is
+  always there, `[]` when nothing is picked, ids in list order. Rows saved
+  from 23 Oct to 12 Dec have none, so a report can tell them from "asked and
+  skipped". In the timed prompt the title is "Two questions" and the
+  subtitle "Both optional. One answer is enough."; opened from Account, both
+  are as before.
+- **Closing.** A backdrop click no longer closes the survey in either mode:
+  it lost a typed answer, and in the timed prompt it marked the survey seen
+  for good. An X in the corner ("Close survey", 44 x 44 px, a focus ring)
+  takes Skip's path and waits out the same 3 s arming in the timed prompt.
+  Escape closes only while nothing is picked or typed.
+- **Polish** (dffa89b55). Skip and Submit get a 44 px minimum height (33 px
+  on a phone before). The subtitle, the "Pick any" hint and Skip's label go
+  from 35 to 40 % white (3.2:1 to 3.7:1 on the card's lightest ground) to
+  55 % (5.8:1); Skip's hover goes to 80 %. A close while the answer is
+  sending, then a failed send, says "Your answer didn't send, and the survey
+  has closed. Send it again from Share feedback in Settings → Account." in
+  place of "Your answer is still here, so try again."
+- **Counts.** Three funnel events through `createFunnel`
+  (`src/lib/feedback-survey-funnel.ts`, `FEEDBACK_SURVEY_FUNNEL_EVENTS` in
+  `src/lib/funnel-event-catalog.ts`): `feedback_survey_shown`,
+  `feedback_survey_sent` (the save returned a row) and
+  `feedback_survey_skipped` (closed with nothing saved: Skip or Close, the
+  X, or Escape). Metrics, each 0 or 1: `self` (opened from Account; 0 for the
+  timed prompt) on all three, and `typed` (the box held more than spaces)
+  and `picked` (a role was picked) on the skip. An opening sends `shown`
+  once and at most one ending; a page left with the survey open sends none,
+  so a report reads it as shown less sent less skipped. A close during a
+  send waits for it: a save is `sent`, a failure `skipped`. The worker
+  (`FEEDBACK_SURVEY_METRIC_KEYS`, `workers/db-worker/src/mirror-metrics.ts`)
+  keeps only those keys and only 0 or 1. No typed text, length or role id
+  reaches an event, and GA4 gets the event name alone.
+- CHANGELOG.md names the counts ("The feedback survey is counted"),
+  following 0.9.36's lesson-visit line. Earlier funnel events on this
+  transport (`plan_shown_*`, `session_stopped`, the store chips' clicks)
+  were dev-changelog only.
+- The timed prompt never opens in the native app: `surveyEnabledHere()` in
+  `App.tsx` refuses the hostname `localhost`, Capacitor's default. Any
+  native opening carries `self: 1`.
+- **Deploy order.** The worker has to deploy before or with the client: it
+  answers an unknown event name 400, and the beacon never reads the answer.
+  The merge to main deploys the dev worker; the `v*` tag deploys the prod
+  db-worker in the same run as the app, the two in parallel.
+
+### Exercise and Ear Lab results follow the account (#1516)
+
+- The run log (`mercurypitch_exercise_history`), and in a build with
+  `EAR_LAB_WITH_MERC` (the web among them) the Ear Lab's threshold readings,
+  Mercury Index runs and per-drill ratings, sync through the progress sync
+  as one `userSettings` row per key, merged on every pull and push
+  (`src/lib/practice-lists.ts`): runs by type and finish time, the newest
+  100; readings by drill, source and time, the newest 300; Index runs by
+  time, the newest 120; ratings per drill, the one with more answers behind
+  it, the account's on a tie.
+- A whole list travels on each push, so these keys get a 64 KiB ceiling
+  (`PRACTICE_LIST_CEILING`) instead of a preference's 8 KiB. A full list
+  measures 14 to 36 KB; the worker takes 256 KiB a write.
+- The device-wide owner stamp that older builds wrote for the Ascent and
+  the bests never applied to these lists, so a list kept before sync stays
+  with whoever uses the device (`stampedOwner`, `settings-progress.ts`).
+- A rated Ear Lab run holds the ratings' push until it ends
+  (`holdProgressPush`): Close puts the run's answers back, and answers
+  already on the account would otherwise win the next merge.
+- The notice for an account made elsewhere (`LocalProgressNotice`) no
+  longer counts the exercise runs as practice left on this device; it still
+  counts the session history and the Ascent days.
+- Account erasure already covered `userSettings`; `auth.test.ts` now pins
+  it. `scripts/load-practice-lists.mjs` load-checks the lists against a
+  local worker only, and is not in CI.
+
+### Mercury Sing by name (#1513)
+
+- Every web screen that said Shazam says Mercury Sing: the studio's Sing
+  view, a song card's mark and its re-index tooltip, the indexing line, the
+  Settings › Karaoke section, the About pill, the guide, the settings tour
+  and the What's New card. Internal names stay. "shazam sing" still opens
+  it, moved to the end of the phrase list so the voice help shows the
+  feature's own name.
+- The guide (`UvrGuide`): its first step says to tap the microphone (it
+  named a Listen button no screen shows), the web keeps its mixer step and
+  gets its voice tip back ("Mercury sing" opens the full-screen listener
+  from any tab or the Karaoke Night stage), and its opening says
+  fingerprinting follows the indexing setting.
+- Phone only: Settings › Karaoke's group and the Karaoke room's listening
+  sheet are titled Mercury Sing (the Songs sheet's row keeps "Find by
+  singing"), and the Sing view draws no Speech switch and starts no
+  recognition in a native build, so it sends nothing to huggingface.co or
+  cdn.jsdelivr.net.
+
+### Account deletion (#1511)
+
+- `DELETE /api/auth/me` asks RevenueCat's REST API v2 to delete the
+  customer named by the account's id, once the batch has erased the account
+  (`workers/db-worker/src/revenuecat-customer.ts`): best effort, 5 s
+  (`deadline.ts`); a 404 mails nobody, a failure mails the owner the account
+  id. **Dormant on production.** The prod worker has neither
+  `REVENUECAT_SECRET_KEY` nor `REVENUECAT_PROJECT_ID`; by maff's decision of
+  13 Dec 2026 they come with the native 1.0 release. With either unset the
+  code takes its 'not configured' path: nothing is asked, nobody is mailed,
+  the customer is kept, and one info line is logged.
+- `delete-account.html` already says "We ask RevenueCat to delete it." for
+  an in-app subscriber's record. That sentence goes out ahead of the
+  secrets, by maff's call; CHANGELOG.md does not claim the deletion.
+- The page gains "If you subscribe to Mercury Pitch Cloud" ahead of both
+  ways to delete: deleting does not cancel a store subscription, with
+  Apple's Settings path and a link to Google Play's subscriptions. The kept
+  list gains the stores' own subscription records. The page names the app
+  Mercury Pitch (title, description, heading, the prefilled contact
+  message, the Google and Apple lines, the home link); the wordmark and the
+  Drive folder keep MercuryPitch.
+- The Sign in with Apple and Google Drive revokes at deletion, and the
+  owner mail a withdrawal-held deletion sends, each get the 5 s deadline.
+  Past it a grant counts as not revoked and the account is erased all the
+  same. The revoke helpers are shared with Apple's server notifications and
+  Drive's disconnect, which get the same bound.
+- On production, a RevenueCat `INITIAL_PURCHASE` or `RENEWAL` in the
+  deployment's own store environment for an id no account has mails the
+  owner once per event (event id, store, product, environment and App User
+  IDs, never an address or a name). The answer stays 200.
+
+### DB worker: the version floor and the open-report digest (#1507, #1515)
+
+- **#1507.** A native build will send
+  `X-App-Version: <platform> <version> <build>`. A build below its
+  platform's floor gets a 426
+  `{ error: 'app_update_required', platform, floor }` from every route
+  (no-store, with CORS); `GET /api/app/floor` answers `{ served: true }` to
+  everything else. Webhooks are never gated; no header, a malformed one, or
+  an unusable floor is served, and the header's value is never logged or
+  stored. The contract is `src/lib/app-version.ts`, which only the worker
+  imports. New vars `APP_FLOOR_IOS`, `APP_FLOOR_ANDROID`, `APP_NEWEST_IOS`
+  and `APP_NEWEST_ANDROID` are all empty on prod, so no floor is set and
+  nobody is refused; dev keeps a standing iOS probe at 0.0.1. The header
+  joins the CORS allow-list, and every preflight answer, the web's included,
+  now carries `Access-Control-Max-Age: 600`.
+- **#1515.** A second cron, `17 7 * * *` in every environment, mails the
+  owner every open report, oldest first, capped at 20 with a count of the
+  rest, and nothing on a day with none. The owner only: no user sees it. A
+  failed send or database error is logged and never throws out of
+  `scheduled()`. `POST /api/admin/report-digest` (admin key) sends it now.
+  No schema change.
+
+### Native (#1502 to #1521)
+
+None of these reaches a web user. Where they touch shared code, the web
+build folds or reads it as before.
+
+- **#1502** Voice Constellation opens as the phone's own pushed screen
+  (`ConstellationScreen`), with a 44 px Back below the status bar, Android's
+  back and an iOS edge swipe (`edge-swipe.ts`), behind `NATIVE_PROGRESS`.
+  The web route's code moves into `useVoiceConstellation.ts` and
+  `VoiceConstellationMap.tsx` and draws the same DOM.
+- **#1503** 1.0 ships for the iPhone alone (`TARGETED_DEVICE_FAMILY` 1, no
+  iPad orientations or screenshots); CI checks each built app's device
+  families and records its Xcode and SDK.
+- **#1504** The App target's privacy manifest (`PrivacyInfo.xcprivacy`:
+  UserDefaults with CA92.1, no tracking), checked on every built app.
+- **#1505** One table (`apps/mercurypitch/store-contents.mjs`) decides what
+  a native build carries, each switch its own define, and PR Gate builds
+  and asserts each shape. `PREMIUM_GATE` is on wherever the premium rooms
+  and Cloud both are; the Developer screen's "Open every room" waiver
+  replaces the try switch. On the web every constant folds as before;
+  `NATIVE_LEAGUES` now asks `IS_NATIVE_BUILD` first, so the web build keeps
+  no read of a define it never makes (that read failed PR Gate's Piano
+  Night first-paint check before the fix).
+- **#1506** The boot watchdog in the app's `index.html` stands down once
+  `#root` is `loaded`, so a late error no longer covers a running app.
+- **#1508** Licenses and credits under About, built from the bundle's own
+  modules (`third-party-notices.json`, checked by `assert-bundle`), with the
+  app's AGPL notice and each example song's changes; `scripts/licenses-gate.mjs`
+  gates the production dependencies on allowed licences in PR Gate. Shared:
+  the project's licence is named AGPL-3.0-or-later wherever it is stated,
+  the README, both notices files, `public/llms.txt`, the db-worker's mail
+  footer and Drum Night's synth kits included, and SwiftF0's MIT text ships
+  beside the model (`public/models/SWIFTF0-LICENSE`).
+- **#1509** Kept Sing takes (`pitchperfect_sing_takes`) leave settings sync
+  in both directions; only the native Sing room reads them.
+- **#1510** The Keep and Account lines say who can open a guest's practice,
+  not that it stays on the phone.
+- **#1512** The phone app lists only its packaged rooms
+  (`offersSupporterRooms()`, false in every native build, true on the web).
+- **#1514** Signing out also signs the phone out of Google
+  (`src/features/account/native-sign-in.ts`), so a shared iPhone does not
+  restore the previous singer.
+- **#1518** The iPhone app builds with Xcode 27 and the iOS 27 SDK (the
+  `xcode-27` runner, SDK floor 27).
+- **#1519** Settings fields get an edge of 3:1 or more, Keep says "About 20
+  seconds" for the range, and a test build starts with the console
+  minimized.
+- **#1520** The onboarding asks "Skip your voiceprint?" before the first run
+  goes, Merc's demos are audible, and the focus stays in the layer. Two
+  native funnel events (`native_onboarding_skip_asked_voiceprint`,
+  `native_onboarding_skip_kept_voiceprint`) join the catalog, so the
+  worker's allowlist takes them once it deploys.
+- **#1521** Merc's still where WebGL fails, one Open Settings for a refused
+  mic with a check on return, 44 px chip taps, and a first offline launch's
+  notice under the alley's welcome. In the shared code it touches
+  (`RoomControls`, `RoomShell`, `NoticePill`, `src/db/api-fetch.ts`), the web
+  cannot open the app's settings, so a refused mic keeps Try again, and only
+  the native alley marks words for the notice pill to clear or gives the
+  offline notice other words.
+
+### Builds, CI and docs only
+
+- #1501 installs a restored browser package folder with no apt source
+  configured, after five Glass Adventure jobs on main failed on 8 Dec.
+- #1117 (2 commits) plans one error scene for every wrong address, crash,
+  dead link and lost connection (`docs/plans/error-pages.md`); #1340 points
+  the YouTube upload guide at rc-09 and rc-06.
+
+### Release steps
+
+1. **Migrations:** none.
+2. **Secrets, variables and bindings:** the four version-floor vars (#1507),
+   empty on prod, and a second db-worker cron, `17 7 * * *` (#1515).
+   `REVENUECAT_SECRET_KEY` and `REVENUECAT_PROJECT_ID` (#1511) stay unset on
+   prod until the native 1.0 release.
+3. **Deploy order:** #1517's worker change rides the tag, the prod db-worker
+   and the app deploying in parallel in one run.
+4. **Local database:** no Dexie version change; the pitch analysis row
+   gains the non-indexed `tempoJson` (#1334).
+5. **Links into about.mercurypitch.com** (prod-upd step 0c): none new. The
+   deletion page's contact link keeps its address; only its prefilled
+   message now says Mercury Pitch.
+6. **Social cards:** `node scripts/gen-og-versions.mjs` stamped all 13 cards
+   with no change.
+7. **What's New** is untouched: 0.9.37 is a patch. #1513 renamed Shazam in
+   its existing card.
+8. **Version files:** `package.json` goes from 0.9.36 to 0.9.37.
+
 ## [0.9.36] - 2026-12-08
 
 3 commits since `v0.9.35` (d6394254e) before these notes, from three PRs
