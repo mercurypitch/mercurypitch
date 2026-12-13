@@ -29,7 +29,7 @@ import { MercurySingWheel } from './MercurySingWheel'
 function noLibraryLine(): string {
   return IS_NATIVE_BUILD && !KARAOKE_IMPORT
     ? 'There are no songs to listen for yet.'
-    : 'Nothing to match against yet — separate a song in the Karaoke tab first, then Mercury Sing can find it from your singing.'
+    : 'Nothing to match against yet. Separate a song in the Karaoke tab first, then Mercury Sing can find it from your singing.'
 }
 
 const TRAIL_VIEW_W = 96
@@ -127,7 +127,7 @@ export function MercurySingPanel(props: MercurySingPanelProps) {
                   when={listening()}
                   fallback="Sing, and the song joins you"
                 >
-                  Listening — {elapsedLabel()} · {String(props.libraryCount)}{' '}
+                  Listening: {elapsedLabel()} · {String(props.libraryCount)}{' '}
                   song
                   {props.libraryCount === 1 ? '' : 's'} in the running
                 </Show>
@@ -173,7 +173,7 @@ export function MercurySingPanel(props: MercurySingPanelProps) {
                   onPick={props.onPick}
                 />
                 <p class={styles.waitingLine}>
-                  Keep singing — a verse is usually enough. The closest matches
+                  Keep singing. A verse is usually enough. The closest matches
                   land in the wheel.
                 </p>
                 {/* The roster, named: without it the stage showed a count and
@@ -193,7 +193,7 @@ export function MercurySingPanel(props: MercurySingPanelProps) {
                             title={
                               entry.ready
                                 ? `Open "${entry.name}" from the top`
-                                : `"${entry.name}" — still being fingerprinted; opens from the top`
+                                : `"${entry.name}" is still being fingerprinted; opens from the top`
                             }
                           >
                             <span class={styles.rosterName}>{entry.name}</span>
@@ -262,7 +262,7 @@ export function MercurySingPanel(props: MercurySingPanelProps) {
               <div class={styles.heardMeta}>
                 <span class={styles.heardLabel}>heard</span>
                 <span class={styles.heardNote}>
-                  commands only — lyrics do not affect the match yet
+                  commands only: lyrics do not affect the match yet
                 </span>
               </div>
               <span class={styles.heardText}>“{props.heard}”</span>
@@ -271,7 +271,7 @@ export function MercurySingPanel(props: MercurySingPanelProps) {
 
           <Show when={props.frozen}>
             <p class={styles.frozenLine}>
-              Ranking held while you speak — the numbers stay put
+              Ranking held while you speak, so the numbers stay put
             </p>
           </Show>
 
@@ -284,7 +284,7 @@ export function MercurySingPanel(props: MercurySingPanelProps) {
         </Show>
 
         <p class={styles.hint}>
-          Say "sing number one" — or tap a wedge. "cancel" stops; Escape and a
+          Say "sing number one", or tap a wedge. "cancel" stops; Escape and a
           click outside work too.
         </p>
       </div>
