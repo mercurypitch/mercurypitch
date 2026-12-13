@@ -4,9 +4,6 @@ import { renderLoginCode, renderSignUpCode } from './email-code'
 import type { MailOrigins } from './email-layout'
 import { MAIL_ART, MONO, WORDMARK_PATH } from './email-layout'
 
-/** The footer's copyright line as the HTML spells it. */
-const COPYRIGHT = '&copy; 2026 Mercury Pitch &middot; AGPL-3.0-or-later'
-
 // Links and pictures on different hosts, so a test can tell which one a URL
 // was built from.
 const APP = 'https://app.test'
@@ -191,15 +188,14 @@ describe('the code mails', () => {
       expect(copy).not.toMatch(/\p{Extended_Pictographic}/u)
     }
     // The name is one word, as docs/branding/BRAND.md types it: in the copy,
-    // the labels and the alt text. Only the copyright line, a legal notice,
-    // keeps its own wording.
-    for (const copy of [subject, html.replace(COPYRIGHT, ''), text]) {
+    // the labels, the alt text and the copyright line.
+    for (const copy of [subject, html, text]) {
       expect(copy).not.toContain('Mercury Pitch')
     }
     expect(visibleText(html)).toContain('Learn to sing and play.')
     expect(visibleText(html)).not.toContain('never been more fun')
     expect(visibleText(html)).toContain(
-      '© 2026 Mercury Pitch · AGPL-3.0-or-later',
+      '© 2026 MercuryPitch · AGPL-3.0-or-later',
     )
   })
 
