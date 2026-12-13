@@ -273,6 +273,10 @@ export const KARAOKE_STAGE_2 = [
     'Sign up and confirm your email for 1 free song a month',
     "the Cloud offer's free account",
   ],
+  [
+    'The Sing room, the Ear Lab drills and the example songs are free without a subscription.',
+    "the Cloud offer's line on what stays free",
+  ],
   // The offer's art, found by file name: it folds with this switch
   // (premium-asset-fold.ts).
   [/\/paywall-two-lights-[\w-]{8}\.webp$/u, "the Cloud offer's art"],

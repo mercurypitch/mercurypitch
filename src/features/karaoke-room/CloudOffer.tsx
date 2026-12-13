@@ -11,8 +11,10 @@
 // the title, the three numbered steps (pick, split, sing: a real sequence,
 // so the numbers stay), the plan row with the store's own price in the
 // largest price type, one full-width Subscribe, the renewal terms, and
-// Restore purchase, Terms and Privacy. Nothing says what else stays free:
-// the owner removed that line (§1).
+// Restore purchase, Terms and Privacy. Above the plan, one sentence says
+// what is free without the subscription (STAYS_FREE_LINE): the owner put it
+// back for 1.0, so the offer itself says the app is there to use without
+// subscribing. The art gives up the two lines it takes.
 //
 // THE PRICE'S OWN SLOT (§4.3). The price, a placeholder while the store is
 // asked, or Retry when it could not say. The store's other answers (none to
@@ -90,6 +92,20 @@ export const FREE_ACCOUNT_LINE =
 /** The renewal terms, as both stores ask (§4.2). */
 export const CLOUD_TERMS =
   'Renews every month until you cancel. Cancel any time in Settings.'
+
+/**
+ * What a singer has without the subscription, in one sentence above the
+ * plan: an offer has to make clear whether the app can be used without
+ * subscribing (Google Play's subscription policy). It names only what no
+ * build with this sheet counts or holds back: the Sing room, the Ear Lab's
+ * drills and the Karaoke room's example songs. The premium rooms' free runs
+ * (free-taste.ts) and an account's free song of the month are counted, and
+ * the server can switch the song off, so nothing here promises them, a
+ * number or how long. Two lines on a phone: the sheet is laid out for that
+ * (cloud-offer.module.css, .staysFree).
+ */
+export const STAYS_FREE_LINE =
+  'The Sing room, the Ear Lab drills and the example songs are free without a subscription.'
 
 /**
  * Subscribe found the store account already paying for the subscription,
@@ -524,6 +540,7 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
               </For>
             </ol>
             <div class={styles.deal}>
+              <p class={styles.staysFree}>{STAYS_FREE_LINE}</p>
               <Show when={freeSongUsed(karaokeSongs(), accountHeld())}>
                 <p class={styles.freeLine}>{nextFreeSongLine()}</p>
               </Show>

@@ -6,9 +6,10 @@
    Obsidian, so the sheet carries its own palette rather than the theme's.
 
    The sheet is pinned at nearly the full height (`--sheet-max-h`), and the
-   deal (the plan, the price, Subscribe and what follows it) is held at its
-   foot by `margin-top: auto`. Whatever the store says on the status line, the
-   room above takes it, so Subscribe stays where it is (§4.3). */
+   deal (what stays free, the plan, the price, Subscribe and what follows it)
+   is held at its foot by `margin-top: auto`. Whatever the store says on the
+   status line, the room above takes it, so Subscribe stays where it is
+   (§4.3). */
 
 .night {
   --sheet-bg: #0d1117;
@@ -88,12 +89,15 @@
   cursor: pointer;
 }
 
-/* The art, from the panel's own top edge to just under the kicker. */
+/* The art, from the panel's own top edge to just under the kicker. It is
+   42 px shorter than 27% of the screen: the two lines that say what stays
+   free (.staysFree) are paid for here, so the room above the deal, which
+   the status line takes, is the room it had before the line. */
 .hero {
   position: relative;
   z-index: -1;
-  height: clamp(140px, 27vh, 280px);
-  height: clamp(140px, 27dvh, 280px);
+  height: clamp(140px, 27vh - 42px, 280px);
+  height: clamp(140px, 27dvh - 42px, 280px);
   margin: -28px calc(-1 * var(--sheet-gutter-right, 16px)) 0
     calc(-1 * var(--sheet-gutter-left, 16px));
   overflow: hidden;
@@ -244,6 +248,18 @@
   display: flex;
   flex-direction: column;
   margin-top: auto;
+}
+
+/* What is free without the subscription: the deal's first line, so it is
+   read before Subscribe and rides at the foot with it. Two lines of 17 px
+   and 8 px under them on a phone, the 42 px the art gives up (.hero). Soft
+   ink on the night is 11.6:1. */
+.staysFree {
+  margin: 0 0 8px;
+  color: var(--cloud-soft);
+  font: 400 13px/17px var(--font-body, sans-serif);
+  /* Two even lines, never one word left on its own. */
+  text-wrap: balance;
 }
 
 .freeLine {
@@ -630,6 +646,7 @@
   animation: cloudFade 360ms ease-out 720ms backwards;
 }
 
+.moving .staysFree,
 .moving .freeLine,
 .moving .plan,
 .moving .status {
@@ -670,6 +687,7 @@
       .head,
       .step,
       .strand,
+      .staysFree,
       .freeLine,
       .plan,
       .status,
@@ -785,11 +803,21 @@
 
 /* A short phone (an SE): less art, closer steps, the deal still in view
    and its footer clear of the gesture bar (at 360 by 640 Restore purchase,
-   Terms and Privacy ran into it). */
+   Terms and Privacy ran into it). The line that says what stays free costs
+   42 px. The art gives 24 of them here, all it can: at 68 px the title is
+   just clear of Not now. The steps give the other 18 (the path's margins
+   22 to 16, each of the two gaps between steps 10 to 4), so Subscribe and
+   the status line under it stand where they stood before the line. */
 @media (max-height: 740px) and (min-height: 501px) {
   .hero {
-    height: clamp(88px, 14vh, 150px);
-    height: clamp(88px, 14dvh, 150px);
+    height: clamp(68px, 14vh - 24px, 150px);
+    height: clamp(68px, 14dvh - 24px, 150px);
+  }
+
+  /* Art this short has no room for Merc beside the lights: he would stand
+     whole behind Not now. */
+  .heroGuest {
+    visibility: hidden;
   }
 
   .title {
@@ -798,11 +826,11 @@
   }
 
   .path {
-    margin: 12px 0 10px;
+    margin: 9px 0 7px;
   }
 
   .step {
-    padding-bottom: 10px;
+    padding-bottom: 4px;
   }
 
   .plan {
@@ -821,6 +849,14 @@
    lines' room here: the deal starts at the top, so nothing above Subscribe
    may grow. */
 @media (max-height: 500px) {
+  /* The sheet's 640 px cap is a tablet's (Sheet.module.css). A phone held
+     sideways is wide enough for the offer's own 760: under the cap, less the
+     notch's gutters, the deal's column set the line that says what stays
+     free in three lines and pushed Subscribe off the screen. */
+  .night.panel {
+    max-width: none;
+  }
+
   .offer {
     display: grid;
     grid-template-rows: auto auto 1fr;
@@ -871,5 +907,16 @@
   .status:empty {
     min-height: 36px;
     margin-top: 8px;
+  }
+}
+
+/* Held sideways under 380 px tall (an SE, a mini, most Androids), the deal's
+   column has no 42 px to spare. With the line that says what stays free, the
+   free account's line went under the home indicator while the status line
+   showed, and on an SE with Display Zoom Subscribe went off the screen. Here
+   the deal stands as it did before the line. */
+@media (max-height: 379px) {
+  .staysFree {
+    display: none;
   }
 }

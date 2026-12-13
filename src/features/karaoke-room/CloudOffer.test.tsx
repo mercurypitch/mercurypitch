@@ -98,7 +98,7 @@ import type { KaraokeSubscriptionApi } from '@/stores/native-shell-store'
 import { registerShellApi } from '@/stores/native-shell-store'
 import { actAsIpad } from '@/tests/helpers/ipad-navigator'
 import { askCloudPlan, closeCloudOffer, cloudOffer, cloudOfferGuest, openCloudOffer, openRoomOffer, resetCloudOfferForTests, setCloudOfferGuest, unaskedRefusal, } from './cloud-offer-store'
-import { CloudOffer, OFFLINE_LINE, SLOW_PURCHASE_MS } from './CloudOffer'
+import { CloudOffer, OFFLINE_LINE, SLOW_PURCHASE_MS, STAYS_FREE_LINE, } from './CloudOffer'
 import { karaokeSongs, resetKaraokeSongsForTests, songsOnTheWay, } from './karaoke-songs'
 
 /** The store's price for the month's plan, as the offer states it. */
@@ -803,6 +803,121 @@ describe('who is offered what', () => {
     await waitFor(() => expect(account.reads).toBe(1))
     expect(offer.textContent).not.toContain('Your next free song')
     expect(offer.textContent).not.toContain('Confirm your email')
+  })
+})
+
+describe('what stays free without the subscription', () => {
+  /** The store asked for the price, and its answer held until `price` runs. */
+  function askedStore(): { price: () => void } {
+    let answer = (_offer: typeof OFFER): void => undefined
+    withStore(
+      store({
+        offer: async () =>
+          new Promise((resolve) => {
+            answer = resolve
+          }),
+      }),
+    )
+    return { price: () => answer(OFFER) }
+  }
+
+  it('says once, before Subscribe, what a singer keeps without subscribing', async () => {
+    withStore(store())
+    const offer = await open()
+    await waitFor(() => expect(subscribeButton(offer).disabled).toBe(false))
+
+    const lines = within(offer).getAllByText(
+      'The Sing room, the Ear Lab drills and the example songs are free without a subscription.',
+    )
+    expect(lines).toHaveLength(1)
+    // Read before Subscribe: the line comes first in the sheet's own order.
+    expect(
+      lines[0].compareDocumentPosition(subscribeButton(offer)) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).not.toBe(0)
+  })
+
+  it('says it while the store is still asked for the price, and with the price in view', async () => {
+    const asked = askedStore()
+    const offer = await open()
+
+    expect(
+      within(offer).getByText('Asking the store for the price'),
+    ).toBeTruthy()
+    expect(subscribeButton(offer).disabled).toBe(true)
+    expect(within(offer).getAllByText(STAYS_FREE_LINE)).toHaveLength(1)
+
+    asked.price()
+
+    await waitFor(() =>
+      expect(within(offer).getByTestId('cloud-price').textContent).toBe(
+        '€4.99 a month',
+      ),
+    )
+    expect(within(offer).getAllByText(STAYS_FREE_LINE)).toHaveLength(1)
+  })
+
+  it('says it to a singer with an account too, asked and priced', async () => {
+    auth.account = true
+    const asked = askedStore()
+    const offer = await open()
+
+    expect(subscribeButton(offer).disabled).toBe(true)
+    expect(within(offer).getAllByText(STAYS_FREE_LINE)).toHaveLength(1)
+
+    asked.price()
+
+    await waitFor(() => expect(subscribeButton(offer).disabled).toBe(false))
+    expect(within(offer).getAllByText(STAYS_FREE_LINE)).toHaveLength(1)
+    // Beside the account's own line, not in its place.
+    expect(offer.textContent).toContain('Your next free song comes on')
+  })
+
+  it('says it where the store has no plan to sell', async () => {
+    const offer = await open()
+
+    await waitFor(() =>
+      expect(statusLine(offer)).toBe('Subscriptions are not available yet.'),
+    )
+    expect(within(offer).getAllByText(STAYS_FREE_LINE)).toHaveLength(1)
+  })
+
+  it('says it on the offer a premium room opens in its place', async () => {
+    withStore(store())
+    render(() => <CloudOffer />)
+    openRoomOffer(EXERCISE_LEAP_CLIFFS)
+    const offer = await waitFor(() =>
+      screen.getByRole('dialog', { name: 'Keep training with Merc' }),
+    )
+
+    expect(within(offer).getAllByText(STAYS_FREE_LINE)).toHaveLength(1)
+  })
+
+  it('leaves with the offer: what follows a yes says nothing of it', async () => {
+    auth.account = true
+    withStore(store({ subscribe: async () => Promise.resolve('purchased') }))
+    const offer = await open()
+    await waitFor(() => expect(subscribeButton(offer).disabled).toBe(false))
+    expect(within(offer).getAllByText(STAYS_FREE_LINE)).toHaveLength(1)
+    server.next = subscriber
+
+    fireEvent.click(subscribeButton(offer))
+
+    const bought = await waitFor(() =>
+      screen.getByRole('dialog', { name: "You're subscribed" }),
+    )
+    expect(within(bought).queryByText(STAYS_FREE_LINE)).toBeNull()
+  })
+
+  // One sentence that stays true: no count a later build may change, no
+  // promise of how long, and the words the copy keeps out everywhere.
+  it('is one sentence, with no number and no promise of how long', () => {
+    expect(STAYS_FREE_LINE.match(/[.!?]/gu)).toEqual(['.'])
+    expect(STAYS_FREE_LINE.endsWith('.')).toBe(true)
+    expect(STAYS_FREE_LINE).not.toMatch(
+      /\d|forever|always|for life|calm|[–—]/iu,
+    )
+    expect(STAYS_FREE_LINE).toMatch(/without a subscription/u)
   })
 })
 
