@@ -15,7 +15,8 @@
 // is fingerprinted from its vocal when it is separated, with indexing on. On
 // the phone the same happens unless the setting is turned off, and each song
 // with notes is added while Mercury Sing is open in the room; the view is
-// opened from the studio's gear, under View.
+// opened from the studio's gear, under View. A phone without Cloud
+// separates nothing, so its opening names only the room's way.
 //
 // `IS_NATIVE_BUILD` is a build constant, so each case imports the guide
 // afresh under a mocked `@/lib/native-build`.
@@ -23,11 +24,17 @@
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-async function renderGuide(isNative: boolean): Promise<void> {
+/** The guide of one build: Cloud is on wherever the phone app is, unless a
+ *  case builds it without. */
+async function renderGuide(
+  isNative: boolean,
+  cloud: boolean = isNative,
+): Promise<void> {
   vi.resetModules()
   vi.doMock('@/lib/native-build', async (importOriginal) => ({
     ...((await importOriginal()) as Record<string, unknown>),
     IS_NATIVE_BUILD: isNative,
+    KARAOKE_IMPORT: cloud,
     CAN_TAKE_PAYMENT: !isNative,
   }))
   const { UvrGuide } = await import('@/components/UvrGuide')
@@ -155,6 +162,26 @@ describe('the Mercury Sing section', () => {
       expect(text).toContain('The Karaoke room plays the match, ready to sing.')
       expect(text).toContain('More → Settings → Karaoke → Mercury Sing')
       expect(text).not.toContain('denoise')
+    },
+    IMPORT_BUDGET_MS,
+  )
+
+  it(
+    "on a phone without Cloud names the room's way alone, and nothing of separating a song",
+    async () => {
+      await renderGuide(true, false)
+      const text = openLastSection()
+
+      expect(opening()).toBe(
+        'Mercury Sing finds a song when you sing or hum it. In the studio it’s called Sing, under View in the gear. It learns each song with notes while Mercury Sing is open in the Karaoke room.',
+      )
+      expectNamesTheFeatureAndItsLabel()
+      expect(text).not.toMatch(/separate/i)
+      // The rest is the phone's, as with Cloud.
+      expect(text).toContain('Tap the microphone')
+      expect(text).toContain('Back to the room')
+      expect(text).toContain('The Karaoke room plays the match, ready to sing.')
+      expect(text).toContain('More → Settings → Karaoke → Mercury Sing')
     },
     IMPORT_BUDGET_MS,
   )
