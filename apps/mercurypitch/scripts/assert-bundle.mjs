@@ -98,9 +98,10 @@
 //            none of Cloud's state or words, where the table's pieces
 //            alone let five of them through: the offer's Not now, the
 //            plan's songs a month, the free taste's counts, First note's
-//            way to the import. A scan of every string the bundle carries
-//            catches the next one, and every build still carries sign-in
-//            and account deletion (cloudOffChecks).
+//            way to the import. A scan of every string its chunks carry
+//            (the .js and .mjs files under assets/; not its HTML, CSS or
+//            JSON) catches the next one, and every build still carries
+//            sign-in and account deletion (cloudOffChecks).
 //
 //   OFFER    The launch offer is not in the binary. It is the web's (owner,
 //            9 Oct): the gift of credits at sign-up, the toasts that say it
@@ -1305,7 +1306,9 @@ export function main(argv) {
         carriedIn,
       })
       for (const check of checks) record(check.ok, check.label, check.fix)
-      // CLOUD OFF -- the strings are read only where Cloud is off.
+      // CLOUD OFF -- the strings are read only where Cloud is off, and
+      // only from the .js and .mjs files under assets/. A word in the
+      // bundle's HTML, CSS or JSON is not read.
       const literals = () =>
         assets
           .filter((file) => /\.m?js$/u.test(file))
