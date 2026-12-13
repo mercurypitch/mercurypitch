@@ -1441,7 +1441,7 @@ describe('beat 9 in a build without Cloud', () => {
     const s = mount()
     await nameNote(s)
 
-    q('onboarding-not-now')?.click()
+    notNowAndSkip()
 
     expect(onboardingShown()).toBe(false)
     expect(window.location.hash).toBe(ALLEY)
