@@ -51,7 +51,7 @@ describe('the Guide', () => {
       'On-device or studio',
       'Sing it',
       'Set lists and the stage',
-      'Shazam & Sing',
+      'Mercury Sing',
     ])
     expect(said).toContain('Cloud GPU')
   })
@@ -66,7 +66,7 @@ describe('the Guide', () => {
       'Add a song',
       'Sing it',
       'Set lists and the stage',
-      'Shazam & Sing',
+      'Mercury Sing',
     ])
     expect(said).not.toMatch(/Cloud|credits/u)
   })
