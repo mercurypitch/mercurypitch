@@ -32,8 +32,7 @@
 //               install in ten, never to a subscriber, and only with the
 //               store's price in hand (onboarding-offer.ts).
 //               Merc goes with it, small by its art (cloudOfferGuest). The
-//               layer's Not now brings it too, from any beat. A build
-//               without Cloud has no beat 9 (offer-beat.ts)
+//               layer's Not now brings it too, from any beat
 //
 // Keep comes only to a phone with no account yet (signed in, or signed out
 // of one, the layer goes straight on), and only after a range measured, or
@@ -228,8 +227,8 @@ export function NativeOnboarding(): JSX.Element {
     // the range was skipped.
     tonic: () => lineTonic(revealed()),
   })
-  // This install's beat 9 group, drawn as its onboarding first opens, so
-  // every install that starts it has one (onboarding-offer.ts).
+  // This install's beat 9 group (none in a build without Cloud), drawn as
+  // its onboarding first opens, so every install that starts it has one.
   const beat9 = offerBeat()
   if (entry === 'onboarding') beat9.group()
   // The offer's price, asked now: it makes no identity, so it can be, and
