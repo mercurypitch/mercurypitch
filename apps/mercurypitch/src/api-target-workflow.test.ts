@@ -243,6 +243,43 @@ describe('the caller', () => {
     const jobText = CALLER.slice(CALLER.indexOf('\n  target-guard:\n'))
     expect(jobText).toContain("OFF: ${{ inputs.off || '' }}")
   })
+
+  // The build writes off into every build's environment line by line
+  // (capacitor-app.yml), so a second line in it would set a variable of its
+  // own, the API target among them, past the checks above.
+  it('fails a dispatch whose off is anything but rows of the table, before building', () => {
+    const dispatch = (off: string) =>
+      guard({
+        API_TARGET: 'dev',
+        CONTENTS: 'store',
+        OFF: off,
+        REF_TYPE: 'branch',
+        REF_NAME: 'main',
+      })
+    for (const off of [
+      '\nMERCURYPITCH_API_TARGET=production',
+      'KARAOKE_IMPORT\nMERCURYPITCH_API_TARGET=production',
+      'karaoke_import',
+      'KARAOKE_IMPORT,',
+      ',KARAOKE_IMPORT',
+      'KARAOKE_IMPORT;PREMIUM_EXERCISES',
+      'KARAOKE IMPORT',
+      '$(id)',
+    ]) {
+      const refused = dispatch(off)
+      expect(refused.status, JSON.stringify(off)).toBe(1)
+      expect(refused.out).toContain('store-contents.mjs')
+      // What was typed is not echoed into the log.
+      expect(refused.out).not.toContain('MERCURYPITCH_API_TARGET')
+    }
+    for (const off of [
+      'KARAOKE_IMPORT',
+      'KARAOKE_IMPORT,PREMIUM_EXERCISES',
+      'KARAOKE_IMPORT, PREMIUM_EXERCISES',
+    ]) {
+      expect(dispatch(off).status, off).toBe(0)
+    }
+  })
 })
 
 describe('the reusable workflow', () => {
