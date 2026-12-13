@@ -1308,9 +1308,11 @@ export async function walkKaraokeImport(browser, args, frame, kit, target) {
         '2 Our servers take the voice out Keep it as a quiet guide, or switch it off',
         '3 Sing it on this phone Saved here. Plays offline.',
       ],
-      // No renewal terms: there is no price for them to renew at.
+      // What stays free, above the plan. No renewal terms: there is no
+      // price for them to renew at.
       lines: [
         'Mercury Pitch Cloud',
+        'The Sing room, the Ear Lab drills and the example songs are free without a subscription.',
         '20 songs a month Unused songs carry over, up to 50',
         'Subscriptions are not available yet.',
       ],
@@ -1361,7 +1363,7 @@ export async function walkKaraokeImport(browser, args, frame, kit, target) {
     await page.locator(`${paywall} button`, { hasText: /^Not now$/u }).tap()
     await hidden(paywall)
     steps.push(
-      `karaoke import: with no songs and no subscription Import is the Cloud offer, no picker: "${offer.lines[1]}" with no price the store did not give, the free account under Subscribe, Terms and Privacy; with no store "${offer.lines[2]}" and Subscribe off, Restore purchase "Purchases are not available yet.", Not now closes it`,
+      `karaoke import: with no songs and no subscription Import is the Cloud offer, no picker: "${offer.lines[1]}" above "${offer.lines[2]}" with no price the store did not give, the free account under Subscribe, Terms and Privacy; with no store "${offer.lines[3]}" and Subscribe off, Restore purchase "Purchases are not available yet.", Not now closes it`,
     )
 
     const measured = read.filter((line) => line !== null)
