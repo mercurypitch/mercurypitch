@@ -5,9 +5,6 @@ import { MAIL_ART, WORDMARK_PATH } from './email-layout'
 import type { PurchaseEmailVars } from './email-purchase'
 import { renderPurchaseEmail } from './email-purchase'
 
-/** The footer's copyright line as the HTML spells it. */
-const COPYRIGHT = '&copy; 2026 Mercury Pitch &middot; AGPL-3.0-or-later'
-
 // Links and pictures on different hosts, so a test can tell which one a URL
 // was built from.
 const APP = 'https://app.test'
@@ -136,16 +133,15 @@ describe('the purchase mail', () => {
       expect(copy).not.toMatch(/practise/i)
     }
     // The name is one word, as docs/branding/BRAND.md types it: in the copy,
-    // the labels and the alt text. Only the copyright line, a legal notice,
-    // keeps its own wording.
-    for (const copy of [subject, html.replace(COPYRIGHT, ''), text]) {
+    // the labels, the alt text and the copyright line.
+    for (const copy of [subject, html, text]) {
       expect(copy).not.toContain('Mercury Pitch')
     }
     expect(visibleText(html)).toContain(
       "You're receiving this because you bought credits on mercurypitch.com.",
     )
     expect(visibleText(html)).toContain(
-      '© 2026 Mercury Pitch · AGPL-3.0-or-later',
+      '© 2026 MercuryPitch · AGPL-3.0-or-later',
     )
     expect(new TextEncoder().encode(html).length).toBeLessThan(102 * 1024)
   })
