@@ -7,8 +7,10 @@
 // Under the list, why the examples are not counted: they are part of the
 // app, like its rooms' pictures.
 //
-// Reached only through StorageScreen's stand-ins, which a build without
-// Import folds away with everything this imports.
+// Every native build carries it. A build without Import shows it only while
+// the phone holds songs a build with Import made (storage-facts.ts), and
+// removes them through the session store alone (karaoke-imported-songs.ts;
+// owner, G2 of 11 Dec 2026).
 
 import type { JSX } from 'solid-js'
 import { Show } from 'solid-js'

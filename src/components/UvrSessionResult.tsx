@@ -7,7 +7,7 @@ import { createMemo, createResource, createSignal, For, Show } from 'solid-js'
 import { setSessionStem } from '@/db/services/manual-stem-service'
 import type { PlayAlongPreset, PlayAlongStemKey, } from '@/features/stem-mixer/play-along'
 import { isExampleSession } from '@/lib/example-session'
-import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
 import { sessionSize, sessionSizeLabel } from '@/lib/session-size'
 import { hasStemFingerprint } from '@/lib/shazam/melody-fingerprints'
 import { deleteUvrSessionWithWarning } from '@/lib/uvr-delete'
@@ -21,6 +21,17 @@ import { Box, Calendar, CheckCircle, ChevronDown, Cpu, DeviceSync, Headphones, L
 import type { OverflowMenuItem } from './OverflowMenu'
 import { PlayAlongSelect } from './PlayAlongSelect'
 import { UvrSessionActions } from './UvrSessionActions'
+
+/**
+ * The server's name on a row. None in a native build without Cloud, which
+ * names no server: a plain conditional on the constants, so that build
+ * carries none of the words, and a song the server made (the examples
+ * among them, examples-library.ts) shows no badge there. A song made on
+ * the device keeps its GPU or CPU.
+ */
+function serverName(): string {
+  return IS_NATIVE_BUILD && !KARAOKE_IMPORT ? '' : 'Cloud Server'
+}
 
 interface SessionResultProps {
   sessionId: string
@@ -481,7 +492,11 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
           })()}
         </span>
         <Show
-          when={session()?.processingMode === 'server' || session()?.provider}
+          when={
+            session()?.processingMode === 'server'
+              ? serverName() !== ''
+              : session()?.provider
+          }
         >
           <div class="status-provider">
             <span
@@ -497,7 +512,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
               )}
             </span>
             {session()?.processingMode === 'server'
-              ? 'Cloud Server'
+              ? serverName()
               : session()?.provider === 'webgpu'
                 ? 'GPU (WebGPU)'
                 : 'CPU (WASM)'}

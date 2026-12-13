@@ -58,12 +58,11 @@ import { RESPONSE_GATE_SECONDS } from '@/lib/sequence/sequence-engine'
 import type { ExerciseLevel } from '@/stores/exercise-level'
 import { exerciseLevel, exerciseLevelName } from '@/stores/exercise-level'
 import { firstNoteDemoAutoPlays } from '@/stores/first-note-store'
-import { firstNoteSource } from './first-note-choices'
 import type { Countdown, FirstNoteController, FirstNoteControllerOptions, TrailSink, } from './first-note-controller-contract'
 import { YOUR_TURN } from './first-note-controller-contract'
 import type { FirstNoteEvent, FirstNoteState, RoundOutcome, } from './first-note-machine'
 import { firstNoteReducer, INITIAL_FIRST_NOTE_STATE, isRunPhase, liveRound, } from './first-note-machine'
-import { playableSong, songsFrom } from './first-note-own-songs'
+import { playableSong, songsFrom, sourceNow } from './first-note-own-songs'
 import type { FirstNoteLevel } from './first-note-rules'
 import { BETWEEN_ROUNDS_MS, FIRST_NOTE_LEVELS, MERC_GAP_SECONDS, MERC_NOTE_SECONDS, } from './first-note-rules'
 import type { FirstNoteSummary } from './first-note-run'
@@ -98,7 +97,7 @@ export function useFirstNoteController(
   const voiceOfMerc = options.voice ?? SYNTH_VOICE
   const given = options.songs
   const songsNow = (): readonly FirstNoteSong[] => {
-    if (given === undefined) return songsFrom(firstNoteSource())
+    if (given === undefined) return songsFrom(sourceNow())
     return typeof given === 'function' ? given() : given
   }
   const playable = options.playable ?? playableSong

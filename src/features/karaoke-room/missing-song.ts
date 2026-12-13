@@ -50,11 +50,23 @@ export function missingSongWay(
   now: number,
 ): MissingSongWay {
   if (presence === 'unknown') return 'retry'
-  const onServer =
+  // Asked only where songs are imported: a plain conditional on the
+  // constant, so a build without Import never reads the server's day, and
+  // carries none of karaoke-songs.ts's state with it (assert-bundle.mjs
+  // CLOUD OFF).
+  return KARAOKE_IMPORT && onServer(session, now) ? 'download' : 'remove'
+}
+
+/** The server still has the song: separated there, within its day. */
+function onServer(
+  session: Pick<UvrSession, 'apiSessionId' | 'processingMode' | 'createdAt'>,
+  now: number,
+): boolean {
+  return (
     session.processingMode === 'server' &&
     (session.apiSessionId ?? '') !== '' &&
     now - session.createdAt < STEMS_KEPT_DAYS * DAY_MS
-  return KARAOKE_IMPORT && onServer ? 'download' : 'remove'
+  )
 }
 
 function removeSong(id: string): void {

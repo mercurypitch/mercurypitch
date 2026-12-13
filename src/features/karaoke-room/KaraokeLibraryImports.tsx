@@ -1,12 +1,12 @@
 // ============================================================
-// The library's Stage 2: Import, the queue's rows, New, and Remove
+// The library's Stage 2: Import, the queue's rows, and New
 // ============================================================
 //
 // Plan S8 §3, §6.4, §6.6. Where songs can be imported (KARAOKE_IMPORT),
 // Import heads the library sheet, the queue's rows sit at the top of your
-// songs with what each waits for and what can be done about it, a new song
-// carries a dot until it is first sung, and each imported song has one menu
-// item: Remove from this phone.
+// songs with what each waits for and what can be done about it, and a new
+// song carries a dot until it is first sung. Each imported song's menu,
+// Remove from this phone, is every build's (KaraokeSongMenu.tsx).
 //
 // Only the library sheet's stand-ins reach this module, each a plain
 // conditional on the constant, so a build without Import references none
@@ -16,22 +16,12 @@
 import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'
 import { contactFormUrl } from '@/lib/contact-links'
-import { deviceNoun, thisDeviceLower } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
 import type { ImportRow, ImportRowState } from './karaoke-import-queue'
-import { importRowLine, importRows, karaokeNewSongs, removeImport, removeImportedSong, retryImport, sendingTitle, showImportGate, } from './karaoke-import-queue'
+import { importRowLine, importRows, karaokeNewSongs, removeImport, retryImport, sendingTitle, showImportGate, } from './karaoke-import-queue'
 import styles from './karaoke-room.module.css'
 import { NoteGlyph } from './karaoke-room-glyphs'
-import type { RoomSong } from './karaoke-room-library'
 import { KaraokeImport } from './KaraokeImport'
-
-/** Three dots: a song's menu. */
-const MoreGlyph: Component = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <circle cx="6" cy="12" r="1.7" />
-    <circle cx="12" cy="12" r="1.7" />
-    <circle cx="18" cy="12" r="1.7" />
-  </svg>
-)
 
 /** The share a row's bar shows, or null for a row without one. */
 function barOf(state: ImportRowState): number | null {
@@ -188,42 +178,4 @@ export const SongNewMark: Component<{ sessionId: string }> = (props) => (
       <span class={styles.srOnly}> New</span>
     </span>
   </Show>
-)
-
-export interface ImportedSongMenuProps {
-  song: RoomSong
-  open: boolean
-  onToggle: () => void
-  onClose: () => void
-}
-
-/** An imported song's menu: its one item removes it from this phone. */
-export const ImportedSongMenu: Component<ImportedSongMenuProps> = (props) => (
-  <>
-    <button
-      type="button"
-      class={styles.songMore}
-      aria-label={`More for ${props.song.title}`}
-      aria-haspopup="menu"
-      aria-expanded={props.open}
-      onClick={() => props.onToggle()}
-    >
-      <MoreGlyph />
-    </button>
-    <Show when={props.open}>
-      <div class={styles.songMenu} role="menu" aria-label={props.song.title}>
-        <button
-          type="button"
-          role="menuitem"
-          class={styles.songMenuItem}
-          onClick={() => {
-            props.onClose()
-            void removeImportedSong(props.song.sessionId)
-          }}
-        >
-          Remove from {thisDeviceLower()}
-        </button>
-      </div>
-    </Show>
-  </>
 )

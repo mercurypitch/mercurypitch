@@ -12,13 +12,15 @@
 // That is what this describes, in that order, naming the buttons on screen.
 //
 // Keep it honest: if a step here cannot be followed by looking at the UI, the
-// guide is wrong and should be fixed rather than worked around.
+// guide is wrong and should be fixed rather than worked around. A native
+// build without Cloud has no Cloud GPU, so it has no step that offers one:
+// a plain conditional on the constants, which that build folds away.
 // ============================================================
 
 import type { Component } from 'solid-js'
 import { createSignal, For } from 'solid-js'
 import { IconArrowLeft, IconArrowRight, } from '@/components/hidden-features-icons'
-import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
 import { Headphones, ImportFile, Music, MusicBoard, Playlist, SingMic, StageCurtains, Voice, } from './icons'
 import styles from './UvrGuide.module.css'
 
@@ -115,51 +117,55 @@ export const UvrGuide: Component<UvrGuideProps> = (props) => {
         </div>
       ),
     },
-    {
-      title: 'On-device or studio',
-      icon: <MusicBoard />,
-      content: (
-        <div class={styles.guideSection}>
-          <p class={styles.guideText}>
-            One choice decides where the work happens. It lives in the panel
-            header, and in <strong>Settings &rarr; Karaoke</strong>.
-          </p>
-          <div class={styles.guideModeCards}>
-            <div class={`${styles.modeCard} ${styles.guideMode}`}>
-              <div class={styles.modeIcon}>
-                <MusicBoard />
+    ...(IS_NATIVE_BUILD && !KARAOKE_IMPORT
+      ? []
+      : [
+          {
+            title: 'On-device or studio',
+            icon: <MusicBoard />,
+            content: (
+              <div class={styles.guideSection}>
+                <p class={styles.guideText}>
+                  One choice decides where the work happens. It lives in the
+                  panel header, and in <strong>Settings &rarr; Karaoke</strong>.
+                </p>
+                <div class={styles.guideModeCards}>
+                  <div class={`${styles.modeCard} ${styles.guideMode}`}>
+                    <div class={styles.modeIcon}>
+                      <MusicBoard />
+                    </div>
+                    <div class={styles.modeInfo}>
+                      <strong>On this device</strong>
+                      <span>
+                        Free and private. Runs the separation model in your
+                        browser, on the GPU when one is available. Needs a
+                        reasonably capable machine — not a television.
+                      </span>
+                    </div>
+                  </div>
+                  <div class={`${styles.modeCard} ${styles.guideMode}`}>
+                    <div class={styles.modeIcon}>
+                      <Headphones />
+                    </div>
+                    <div class={styles.modeInfo}>
+                      <strong>Cloud GPU</strong>
+                      <span>
+                        Uses credits; Settings › Credits shows what a song
+                        costs. Faster, cleaner, and the only option on hardware
+                        that cannot run the model locally. Requires an account.
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <p class={styles.guideTip}>
+                  <strong>Prepared once, playable anywhere.</strong> A separated
+                  song is stored on the device that made it; sign in to reach it
+                  from another one.
+                </p>
               </div>
-              <div class={styles.modeInfo}>
-                <strong>On this device</strong>
-                <span>
-                  Free and private. Runs the separation model in your browser,
-                  on the GPU when one is available. Needs a reasonably capable
-                  machine — not a television.
-                </span>
-              </div>
-            </div>
-            <div class={`${styles.modeCard} ${styles.guideMode}`}>
-              <div class={styles.modeIcon}>
-                <Headphones />
-              </div>
-              <div class={styles.modeInfo}>
-                <strong>Cloud GPU</strong>
-                <span>
-                  Uses credits; Settings › Credits shows what a song costs.
-                  Faster, cleaner, and the only option on hardware that cannot
-                  run the model locally. Requires an account.
-                </span>
-              </div>
-            </div>
-          </div>
-          <p class={styles.guideTip}>
-            <strong>Prepared once, playable anywhere.</strong> A separated song
-            is stored on the device that made it; sign in to reach it from
-            another one.
-          </p>
-        </div>
-      ),
-    },
+            ),
+          },
+        ]),
     {
       title: 'Sing it',
       icon: <Voice />,

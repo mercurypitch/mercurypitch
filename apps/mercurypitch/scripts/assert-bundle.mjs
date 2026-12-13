@@ -93,6 +93,15 @@
 //            Play's review access is Cloud's in a build not made for iOS
 //            only, so an iOS build is held to carrying none of it.
 //
+//   CLOUD OFF A build without Cloud (KARAOKE_IMPORT off: Cloud's
+//            fallback, which PR Gate builds on every pull request) carries
+//            none of Cloud's state or words, where the table's pieces
+//            alone let five of them through: the offer's Not now, the
+//            plan's songs a month, the free taste's counts, First note's
+//            way to the import. A scan of every string the bundle carries
+//            catches the next one, and every build still carries sign-in
+//            and account deletion (cloudOffChecks).
+//
 //   OFFER    The launch offer is not in the binary. It is the web's (owner,
 //            9 Oct): the gift of credits at sign-up, the toasts that say it
 //            arrived, and the extra credits on the next pack for using them
@@ -137,6 +146,7 @@ import { fileURLToPath } from 'node:url'
 import { API_BASES, readEnvFiles, resolveApiBase } from '../api-base.mjs'
 import { resolveNativeAssets, resolveNativeAssetSources, totalBytes, } from '../native-assets.mjs'
 import { resolveContents, shapeLine, SWITCHES } from '../store-contents.mjs'
+import { bundleLiterals, CLOUD_WORDS, cloudWordsIn } from './cloud-words.mjs'
 import { KARAOKE_EXAMPLE_PINS, NATIVE_ONLY_DIR, } from './fetch-karaoke-examples.mjs'
 import { noticesChecks } from './third-party-check.mjs'
 
@@ -267,7 +277,7 @@ export const KARAOKE_STAGE_2 = [
   // (premium-asset-fold.ts).
   [/\/paywall-two-lights-[\w-]{8}\.webp$/u, "the Cloud offer's art"],
   ['karaoke-room-imports', 'the import queue'],
-  ['Remove imported songs', 'Settings and Storage for imported songs'],
+  ['karaoke-remove-imported', "Settings' Karaoke group for imported songs"],
   ['Songs this month', 'the songs left, in the room and in Settings'],
   ['See the plan', "Settings' Mercury Pitch Cloud group"],
   ['RevenueCatUI', "the store's paywall and subscription pages (RevenueCat)"],
@@ -710,6 +720,178 @@ export function markersBySwitch(list) {
   })
 }
 
+// ── CLOUD OFF ────────────────────────────────────────────────
+//
+// A build without Cloud is the store contents with KARAOKE_IMPORT off:
+// Cloud's fallback, built and checked on every pull request before anyone
+// has to change the table. The table's pieces (KARAOKE_STAGE_2) are the
+// modules Cloud brings; what they let through is the state and the words
+// that ride in on modules the rest of the app reaches. Its own lists are
+// kept here, apart from the table, so the table's heading at its end and
+// the end of this file stay free for other branches.
+
+/**
+ * Cloud's state and words that a build without it leaked, under the
+ * switches that show them, held two ways as the table's pieces are: in a
+ * build exactly when every switch of their heading is on. All of them are in
+ * the store build as it ships today.
+ */
+export const CLOUD_OFF_PIECES = [
+  carriedWith('KARAOKE_IMPORT'),
+  [
+    'mp:cloud-offer-not-now',
+    "the Cloud offer's Not now (cloud-offer-store.ts)",
+  ],
+  ['songsPerMonth', "the plan's songs a month (karaoke-songs.ts)"],
+  [
+    'Our servers take the voice out',
+    "the import's steps (CloudOffer.tsx, FirstNoteSongs.tsx)",
+  ],
+  // The free taste is the gate, the rooms with Cloud (PREMIUM_GATE in
+  // src/lib/native-build.ts), and First note, a room, points at the import.
+  carriedWith('PREMIUM_EXERCISES', 'KARAOKE_IMPORT'),
+  ['Free runs used', "a room card's free taste (free-taste.ts)"],
+  ['Your free warm-up', "the Warm-up card's free taste (free-taste.ts)"],
+  ['Warm up with Premium', "the Warm-up's padlock (path-view.ts)"],
+  [
+    'No songs of your own yet',
+    "First note's steps to the import (FirstNoteSongs.tsx)",
+  ],
+  [
+    'Split a song in the Karaoke room first',
+    "First note's Your songs choice on a phone with none (FirstNoteSongs.tsx)",
+  ],
+]
+
+/** What turning a row off must never take with it, in any build. */
+export const CLOUD_OFF_MUST_CARRY = [
+  ['Continue with Google', 'sign-in (account-copy.ts)'],
+  ['Delete account', 'account deletion (SettingsScreen.tsx)'],
+]
+
+/** One check per heading of CLOUD_OFF_PIECES, two ways. */
+function cloudPieceChecks({ root, build, switches, carriedIn }) {
+  const whatOf = (name) => SWITCHES.find((row) => row.name === name).what
+  const value = (name) => `${name}=${switches[name] === true ? 'on' : 'off'}`
+  const groups = new Map()
+  for (const marker of markersBySwitch(CLOUD_OFF_PIECES)) {
+    const { all, any } = marker.carriedWith
+    const names = all ?? any
+    const says = names.map(value).join(all === undefined ? ' or ' : ' and ')
+    const group = groups.get(says) ?? {
+      what: names.map(whatOf).join(all === undefined ? ' or ' : ' with '),
+      on:
+        all === undefined
+          ? any.some((name) => switches[name] === true)
+          : all.every((name) => switches[name] === true),
+      says,
+      pieces: [],
+    }
+    group.pieces.push({ ...marker, files: carriedIn(marker.needle) })
+    groups.set(says, group)
+  }
+  const named = (pieces) =>
+    pieces.map(({ needle, what }) => `${needle} (${what})`).join('; ')
+  return [...groups.values()].map(({ what, on, says, pieces }) => {
+    const count = `${pieces.length} ${pieces.length === 1 ? 'piece' : 'pieces'}`
+    if (on) {
+      const missing = pieces.filter(({ files }) => files.length === 0)
+      return missing.length === 0
+        ? {
+            ok: true,
+            label: `${root}: ${build} carries the state and words of ${what} (${count}, ${says})`,
+            fix: '',
+          }
+        : {
+            ok: false,
+            label: `${root}: ${build} is missing state or words of ${what}, which ${says} compiles in`,
+            fix: `Missing: ${named(missing)}. The store build carried each of these when this list was written; a fold that takes one out of a build with Cloud on took too much (src/lib/native-build.ts).`,
+          }
+    }
+    const found = pieces.filter(({ files }) => files.length > 0)
+    return found.length === 0
+      ? {
+          ok: true,
+          label: `${root}: ${build} carries no state or words of ${what}, as ${says} says`,
+          fix: '',
+        }
+      : {
+          ok: false,
+          label: `${root}: ${build} carries state or words of ${what}, which ${says} holds back`,
+          fix: `Found ${found.map(({ needle, what: piece, files }) => `${needle} (${piece}) in ${files.join(', ')}`).join('; ')}. Something reaches it from a path the switch does not fold away: fold the reference behind the switch's constant (src/lib/native-build.ts), and a module nothing else needs goes in KARAOKE_STAGE_2 in vite.config.ts, so Rollup drops it whole.`,
+        }
+  })
+}
+
+/** Sign-in and account deletion, in every build. */
+function mustCarryCheck({ root, build, carriedIn }) {
+  const missing = CLOUD_OFF_MUST_CARRY.filter(
+    ([needle]) => carriedIn(needle).length === 0,
+  )
+  return missing.length === 0
+    ? {
+        ok: true,
+        label: `${root}: ${build} carries sign-in and account deletion (${CLOUD_OFF_MUST_CARRY.length} pieces)`,
+        fix: '',
+      }
+    : {
+        ok: false,
+        label: `${root}: ${build} is missing sign-in or account deletion, which every build carries`,
+        fix: `Missing: ${missing.map(([needle, what]) => `${needle} (${what})`).join('; ')}. Turning a row off must take neither with it: an app that lets a singer make an account has to let them delete it (App Store guideline 5.1.1(v)).`,
+      }
+}
+
+/** The scan: no string of a build without Cloud says a word of it. */
+function cloudWordsCheck({ root, build, switches, literals }) {
+  if (switches.KARAOKE_IMPORT === true) {
+    return {
+      ok: true,
+      label: `${root}: ${build} is not held to Cloud's words, as KARAOKE_IMPORT=on says`,
+      fix: '',
+    }
+  }
+  const { said, read } = cloudWordsIn(literals())
+  return said.length === 0
+    ? {
+        ok: true,
+        label: `${root}: ${build} says none of Cloud's words (${CLOUD_WORDS.length} words, ${read} strings read)`,
+        fix: '',
+      }
+    : {
+        ok: false,
+        label: `${root}: ${build} says Cloud's words, which KARAOKE_IMPORT=off holds back`,
+        fix: `Found ${said.join('; ')}. Two ways out: fold each one behind the switch that shows it (KARAOKE_IMPORT in src/lib/native-build.ts; a native build without Cloud must leave it out of the bundle, not only off the screen), or, if it is not about Cloud, add the string to CLOUD_WORDS_ALLOWED in apps/mercurypitch/scripts/cloud-words.mjs with its reason, in a diff someone reviews.`,
+      }
+}
+
+/**
+ * CLOUD OFF for one bundle root: Cloud's own state and words two ways, sign-in
+ * and account deletion in every build, and in a build without Cloud a scan of
+ * every string it carries for Cloud's words.
+ *
+ * @param {{ root: string, contents: string,
+ *   switches: Record<string, boolean>,
+ *   carriedIn: (needle: string | RegExp) => string[],
+ *   literals: () => { file: string, literal: string }[] }} build `contents`
+ *   names the shape ('store' is the store build), `literals` answers every
+ *   string of every chunk, and is asked only where Cloud is off
+ * @returns {{ ok: boolean, label: string, fix: string }[]}
+ */
+export function cloudOffChecks({
+  root,
+  contents,
+  switches,
+  carriedIn,
+  literals,
+}) {
+  const build = contents === 'store' ? 'the store build' : 'this build'
+  return [
+    ...cloudPieceChecks({ root, build, switches, carriedIn }),
+    mustCarryCheck({ root, build, carriedIn }),
+    cloudWordsCheck({ root, build, switches, literals }),
+  ]
+}
+
 /**
  * STAGE 2 for one bundle root: a check for each set of switches the pieces
  * ride, and one for Play's review access. Each piece is expected exactly
@@ -1098,20 +1280,48 @@ export function main(argv) {
         if (!bytes.has(file)) bytes.set(file, readFileSync(file))
         return bytes.get(file)
       }
+      // A row turned off makes a shape that is not the store build, from
+      // whichever column it started: its checks say "this build".
+      const shape =
+        contents.off.length === 0
+          ? contents.contents
+          : `${contents.contents} less ${contents.off.join(', ')}`
+      const carriedIn = (needle) =>
+        assets.filter((file) =>
+          needle instanceof RegExp
+            ? needle.test(file.replace(/\\/gu, '/'))
+            : bytesOf(file).includes(needle),
+        )
       const checks = switchChecks({
         root: label,
-        contents: contents.contents,
+        contents: shape,
         switches: contents.switches,
         platform,
         synced,
-        carriedIn: (needle) =>
-          assets.filter((file) =>
-            needle instanceof RegExp
-              ? needle.test(file.replace(/\\/gu, '/'))
-              : bytesOf(file).includes(needle),
-          ),
+        carriedIn,
       })
       for (const check of checks) record(check.ok, check.label, check.fix)
+      // CLOUD OFF -- the strings are read only where Cloud is off.
+      const literals = () =>
+        assets
+          .filter((file) => /\.m?js$/u.test(file))
+          .flatMap((file) =>
+            bundleLiterals(bytesOf(file).toString('utf8')).map((literal) => ({
+              file: file
+                .replace(/\\/gu, '/')
+                .replace(/^.*\/assets\//u, 'assets/'),
+              literal,
+            })),
+          )
+      for (const check of cloudOffChecks({
+        root: label,
+        contents: shape,
+        switches: contents.switches,
+        carriedIn,
+        literals,
+      })) {
+        record(check.ok, check.label, check.fix)
+      }
     }
 
     const webSignIn = []

@@ -13,7 +13,7 @@
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error -- a plain .mjs module with no types, shared with the Vite
 // config and with scripts/assert-bundle.mjs.
-import { CONTENTS_ENV, resolveContents, shapeLine, SWITCHES, } from '../store-contents.mjs'
+import { CONTENTS_ENV, OFF_ENV, resolveContents, shapeLine, SWITCHES, } from '../store-contents.mjs'
 
 interface Row {
   name: string
@@ -25,6 +25,7 @@ interface Row {
 interface Resolved {
   contents: string
   switches: Record<string, boolean>
+  off: string[]
 }
 
 const ROWS = SWITCHES as readonly Row[]
@@ -57,6 +58,7 @@ describe('the contents a native build carries', () => {
     expect(contentsOf(DEV, {})).toEqual({
       contents: 'store',
       switches: column('store'),
+      off: [],
     })
   })
 
@@ -64,6 +66,7 @@ describe('the contents a native build carries', () => {
     expect(contentsOf(PRODUCTION, {})).toEqual({
       contents: 'store',
       switches: column('store'),
+      off: [],
     })
   })
 
@@ -72,6 +75,7 @@ describe('the contents a native build carries', () => {
       expect(contentsOf(api, { [CONTENTS_ENV]: 'all' })).toEqual({
         contents: 'all',
         switches: column('all'),
+        off: [],
       })
     }
   })
@@ -102,6 +106,78 @@ describe('the contents a native build carries', () => {
         /takes "all"/u,
       )
     }
+  })
+})
+
+// A row turned off for one build: the build a release would make with that
+// row off, built and asserted before anyone has to flip the table (Cloud's
+// fallback among them).
+describe('rows turned off for one build', () => {
+  it('turns the named row off in the store contents, and nothing else', () => {
+    expect(contentsOf(DEV, { [OFF_ENV]: 'KARAOKE_IMPORT' })).toEqual({
+      contents: 'store',
+      switches: { ...column('store'), KARAOKE_IMPORT: false },
+      off: ['KARAOKE_IMPORT'],
+    })
+  })
+
+  it('turns rows off in all the contents as well, a list of them', () => {
+    expect(
+      contentsOf(LOCAL, {
+        [CONTENTS_ENV]: 'all',
+        [OFF_ENV]: ' NATIVE_COMMUNITY , KARAOKE_IMPORT ',
+      }),
+    ).toEqual({
+      contents: 'all',
+      switches: {
+        ...column('all'),
+        NATIVE_COMMUNITY: false,
+        KARAOKE_IMPORT: false,
+      },
+      off: ['NATIVE_COMMUNITY', 'KARAOKE_IMPORT'],
+    })
+  })
+
+  it('is nothing at all when it is empty', () => {
+    expect(contentsOf(DEV, { [OFF_ENV]: ' ' })).toEqual(contentsOf(DEV, {}))
+  })
+
+  it('is refused on the production worker, whose binary is the table', () => {
+    expect(() =>
+      contentsOf(PRODUCTION, { [OFF_ENV]: 'KARAOKE_IMPORT' }),
+    ).toThrow(/production worker[^]*store-contents\.mjs/u)
+  })
+
+  it('refuses a row the table does not have, and names the rows it has', () => {
+    for (const asked of ['CLOUD', 'karaoke_import', 'KARAOKE_IMPORT,CLOUD']) {
+      expect(() => contentsOf(DEV, { [OFF_ENV]: asked }), asked).toThrow(
+        /KARAOKE_IMPORT, PREMIUM_EXERCISES, NATIVE_ONBOARDING/u,
+      )
+    }
+  })
+
+  it('refuses an empty item and a row named twice', () => {
+    for (const asked of [
+      'KARAOKE_IMPORT,',
+      ',KARAOKE_IMPORT',
+      'KARAOKE_IMPORT,,PREMIUM_EXERCISES',
+    ]) {
+      expect(() => contentsOf(DEV, { [OFF_ENV]: asked }), asked).toThrow(
+        /an empty item/u,
+      )
+    }
+    expect(() =>
+      contentsOf(DEV, { [OFF_ENV]: 'KARAOKE_IMPORT,KARAOKE_IMPORT' }),
+    ).toThrow(/twice/u)
+  })
+
+  it('refuses a row the asked contents already have off', () => {
+    // So a shape's name never claims a change it did not make, and the pull
+    // request that turns a row off in the table has to take out the build
+    // that turned it off by hand.
+    expect(() => contentsOf(DEV, { [OFF_ENV]: 'NATIVE_COMMUNITY' })).toThrow(
+      /already have off/u,
+    )
   })
 })
 
@@ -136,9 +212,19 @@ describe('the table', () => {
   })
 })
 
+// The line's words, not the table's values: each case below names its own
+// switches, so turning a row off in the table changes none of them.
 describe('the line that names a build', () => {
+  /** Every row on but the ones named. */
+  const allBut = (...off: string[]): Record<string, boolean> =>
+    Object.fromEntries(ROWS.map((row) => [row.name, !off.includes(row.name)]))
+
   it('names the contents, the worker and every switch, on one line', () => {
-    const line = shapeLine(DEV, contentsOf(DEV, {})) as string
+    const line = shapeLine(DEV, {
+      contents: 'store',
+      switches: allBut('NATIVE_COMMUNITY'),
+      off: [],
+    }) as string
 
     expect(line).toBe(
       '[mercurypitch] shape: store contents, worker https://api-dev.mercurypitch.com [dev]: ' +
@@ -152,11 +238,28 @@ describe('the line that names a build', () => {
   it('says so when a build names no worker', () => {
     const none = { base: '', target: 'configured', source: 'nothing' }
 
-    expect(shapeLine(none, contentsOf(none, { [CONTENTS_ENV]: 'all' }))).toBe(
+    expect(
+      shapeLine(none, { contents: 'all', switches: allBut(), off: [] }),
+    ).toBe(
       '[mercurypitch] shape: all contents, worker (none) [configured]: ' +
         'KARAOKE_IMPORT=on PREMIUM_EXERCISES=on NATIVE_ONBOARDING=on ' +
         'EAR_LAB_WITH_MERC=on NATIVE_PROGRESS=on NATIVE_LEAGUES=on ' +
         'NATIVE_COMMUNITY=on',
+    )
+  })
+
+  it('names the rows a build turned off, after its contents', () => {
+    expect(
+      shapeLine(DEV, {
+        contents: 'store',
+        switches: allBut('KARAOKE_IMPORT', 'NATIVE_COMMUNITY'),
+        off: ['KARAOKE_IMPORT'],
+      }),
+    ).toBe(
+      '[mercurypitch] shape: store contents less KARAOKE_IMPORT, worker https://api-dev.mercurypitch.com [dev]: ' +
+        'KARAOKE_IMPORT=off PREMIUM_EXERCISES=on NATIVE_ONBOARDING=on ' +
+        'EAR_LAB_WITH_MERC=on NATIVE_PROGRESS=on NATIVE_LEAGUES=on ' +
+        'NATIVE_COMMUNITY=off',
     )
   })
 })

@@ -11,6 +11,19 @@ import { recordHomeNoteBest, resetHomeNoteStoreForTests, } from '@/stores/home-n
 import { recordLeapBest, resetLeapStoreForTests } from '@/stores/leap-store'
 import { EarRoomsRow } from './EarRoomsRow'
 
+/** The build, as each case has it: the web's until a case says. */
+const build = vi.hoisted(() => ({ native: false, gate: false }))
+
+vi.mock('@/lib/native-build', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  get IS_NATIVE_BUILD() {
+    return build.native
+  },
+  get PREMIUM_GATE() {
+    return build.gate
+  },
+}))
+
 function card(id: string): HTMLElement {
   const found = screen
     .getAllByTestId('ear-rooms-card')
@@ -53,6 +66,21 @@ describe('the Ear rooms row', () => {
   it('says the rooms are Premium on a build that sells them', () => {
     render(() => <EarRoomsRow onOpen={() => undefined} />)
     expect(screen.getByTestId('ear-rooms-row').textContent).toContain('Premium')
+  })
+
+  it('tags no room Premium, and counts no taste, in a native build without the gate', () => {
+    // A native build without Cloud: every room opens, so nothing is for sale.
+    build.native = true
+    build.gate = false
+    try {
+      render(() => <EarRoomsRow onOpen={() => undefined} />)
+      const row = screen.getByTestId('ear-rooms-row')
+      expect(row.textContent).not.toContain('Premium')
+      expect(screen.queryByTestId('ear-rooms-taste')).toBeNull()
+      expect(screen.getAllByTestId('ear-rooms-card')).toHaveLength(4)
+    } finally {
+      build.native = false
+    }
   })
 
   it("lists only the rooms the web opens, free, on the web's tab", () => {

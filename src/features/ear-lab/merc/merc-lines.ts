@@ -12,6 +12,7 @@
 // ============================================================
 
 import type { FacultyId } from '@/lib/ear/drills'
+import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
 
 // ── The bench ───────────────────────────────────────────────────
 
@@ -114,15 +115,28 @@ export const SUNG_TASK: Readonly<Record<string, string>> = {
   home: 'Sing the degree',
 }
 
-/** Each station's line on its sheet. */
+/**
+ * Each station's line on its sheet. Wild's and Colour's name the singer's own
+ * songs wherever they can import one. A native build without Cloud cannot, so
+ * they name the examples: the Field Book reads them, and the Desk takes the
+ * newest song in it. Plain conditionals on the constants, which that build
+ * folds to its own lines.
+ */
 export const STATION_LINE: Record<FacultyId, string> = {
   resolution: 'Hairline is the finest ruler on the bench. Start there.',
   function: 'Home carries into real songs. Start there.',
   shape: 'Leap names the distance. Contour only asks which way.',
-  colour:
-    'Stack is one chord, Cadence a few in a row. The Desk wants a song of yours.',
+  get colour(): string {
+    return IS_NATIVE_BUILD && !KARAOKE_IMPORT
+      ? 'Stack is one chord, Cadence a few in a row. The Desk uses one of the example songs.'
+      : 'Stack is one chord, Cadence a few in a row. The Desk wants a song of yours.'
+  },
   time: 'The Grid is pure listening. The rest want your taps.',
-  wild: 'Your own songs, read for the notes your voice lands on.',
+  get wild(): string {
+    return IS_NATIVE_BUILD && !KARAOKE_IMPORT
+      ? 'The example songs, read for the notes your voice lands on.'
+      : 'Your own songs, read for the notes your voice lands on.'
+  },
 }
 
 /** What a station measures, under its title. */
@@ -135,9 +149,16 @@ export const STATION_MEASURES: Record<FacultyId, string> = {
   wild: 'The same hearing, on the songs you sing.',
 }
 
-/** The Field Book with nothing in it. */
-export const FIELD_BOOK_EMPTY =
-  'No songs yet. Import one in the Karaoke room and its page appears here.'
+/**
+ * The Field Book with nothing in it. A native build without Cloud has no
+ * way to a song of one's own, so it says only that there are none: a plain
+ * conditional on the constants, which that build folds to its own line.
+ */
+export function fieldBookEmpty(): string {
+  return IS_NATIVE_BUILD && !KARAOKE_IMPORT
+    ? 'No songs yet.'
+    : 'No songs yet. Import one in the Karaoke room and its page appears here.'
+}
 
 /** The Ear Report's line wherever it is offered. */
 export const REPORT_LINE =

@@ -9,8 +9,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FacultyId } from '@/lib/ear/drills'
 import { earAnswerMode, homeAnswerMode, resetEarLabStore, setEarAnswerMode, setHomeAnswerMode, } from '@/stores/ear-lab-store'
 import { voiceLine } from './answer-choice'
-import { FIELD_BOOK_EMPTY } from './merc-lines'
+import { fieldBookEmpty, STATION_LINE } from './merc-lines'
 import { StationSheet } from './StationSheet'
+
+/** The build: the web's, until a case makes it a native one, with Cloud or without. */
+const build = vi.hoisted(() => ({ native: false, cloud: false }))
+
+vi.mock('@/lib/native-build', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  get IS_NATIVE_BUILD() {
+    return build.native
+  },
+  get KARAOKE_IMPORT() {
+    return build.cloud
+  },
+}))
 
 afterEach(cleanup)
 
@@ -57,11 +70,119 @@ describe('the station sheet', () => {
       />
     ))
     expect(screen.getByTestId('merc-field-book-empty').textContent).toBe(
-      FIELD_BOOK_EMPTY,
+      'No songs yet. Import one in the Karaoke room and its page appears here.',
+    )
+    expect(fieldBookEmpty()).toBe(
+      'No songs yet. Import one in the Karaoke room and its page appears here.',
     )
     expect(
       screen.getByRole('button', { name: 'Open the Karaoke room' }),
     ).toBeTruthy()
+  })
+})
+
+describe("the Field Book's station line, in each build", () => {
+  const OWN = 'Your own songs, read for the notes your voice lands on.'
+  const EXAMPLES = 'The example songs, read for the notes your voice lands on.'
+
+  afterEach(() => {
+    build.native = false
+    build.cloud = false
+  })
+
+  function wildSheet(): void {
+    render(() => (
+      <StationSheet
+        faculty="wild"
+        lit={null}
+        onStart={() => undefined}
+        onOpenFieldBook={() => undefined}
+        onClose={() => undefined}
+      />
+    ))
+  }
+
+  it("reads the singer's own songs on the web", () => {
+    wildSheet()
+    expect(screen.getByText(OWN)).toBeTruthy()
+    expect(STATION_LINE.wild).toBe(OWN)
+  })
+
+  it("reads the singer's own songs in a native build with Cloud", () => {
+    build.native = true
+    build.cloud = true
+    wildSheet()
+    expect(screen.getByText(OWN)).toBeTruthy()
+    expect(STATION_LINE.wild).toBe(OWN)
+  })
+
+  it('reads the example songs in a native build without Cloud, which cannot import one', () => {
+    build.native = true
+    build.cloud = false
+    wildSheet()
+    expect(screen.getByText(EXAMPLES)).toBeTruthy()
+    expect(STATION_LINE.wild).toBe(EXAMPLES)
+    expect(document.body.textContent).not.toMatch(/own songs/u)
+  })
+})
+
+describe("the colour station's line, in each build", () => {
+  const YOURS =
+    'Stack is one chord, Cadence a few in a row. The Desk wants a song of yours.'
+  const EXAMPLES =
+    'Stack is one chord, Cadence a few in a row. The Desk uses one of the example songs.'
+
+  afterEach(() => {
+    build.native = false
+    build.cloud = false
+  })
+
+  it('asks for a song of yours on the web', () => {
+    sheet('colour')
+    expect(screen.getByText(YOURS)).toBeTruthy()
+    expect(STATION_LINE.colour).toBe(YOURS)
+  })
+
+  it('asks for a song of yours in a native build with Cloud', () => {
+    build.native = true
+    build.cloud = true
+    sheet('colour')
+    expect(screen.getByText(YOURS)).toBeTruthy()
+    expect(STATION_LINE.colour).toBe(YOURS)
+  })
+
+  it('names the example songs in a native build without Cloud, where the Desk takes one from the Field Book', () => {
+    build.native = true
+    build.cloud = false
+    sheet('colour')
+    expect(screen.getByText(EXAMPLES)).toBeTruthy()
+    expect(STATION_LINE.colour).toBe(EXAMPLES)
+    expect(document.body.textContent).not.toMatch(/songs? of yours/u)
+  })
+})
+
+describe('the Field Book with no songs, in a native build without Cloud', () => {
+  afterEach(() => {
+    build.native = false
+  })
+
+  it('says there are none yet, and nothing of importing one', () => {
+    build.native = true
+    build.cloud = false
+    render(() => (
+      <StationSheet
+        faculty="wild"
+        lit={null}
+        onStart={() => undefined}
+        onOpenFieldBook={() => undefined}
+        onClose={() => undefined}
+      />
+    ))
+
+    expect(screen.getByTestId('merc-field-book-empty').textContent).toBe(
+      'No songs yet.',
+    )
+    expect(document.body.textContent).not.toMatch(/Import/u)
   })
 })
 

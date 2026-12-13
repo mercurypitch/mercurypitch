@@ -25,7 +25,11 @@ interface Row {
 
 const ROWS = SWITCHES as readonly Row[]
 const CONFIG = fileURLToPath(new URL('../vite.config.ts', import.meta.url))
-const KEYS = ['MERCURYPITCH_API_TARGET', 'MERCURYPITCH_CONTENTS'] as const
+const KEYS = [
+  'MERCURYPITCH_API_TARGET',
+  'MERCURYPITCH_CONTENTS',
+  'MERCURYPITCH_OFF',
+] as const
 
 const saved = Object.fromEntries(KEYS.map((key) => [key, process.env[key]]))
 
@@ -114,6 +118,37 @@ describe('the switches a native build compiles', () => {
     expect(printed).toContain(
       `[mercurypitch] shape: all contents, worker https://api-dev.mercurypitch.com [dev]: ${rows}`,
     )
+  }, 60000)
+
+  it('compile a row the build turned off as off, and say so on the line', async () => {
+    const { define, printed } = await configFor({
+      MERCURYPITCH_API_TARGET: 'dev',
+      MERCURYPITCH_OFF: 'KARAOKE_IMPORT',
+    })
+
+    // Cloud off and every other row the store's. The free taste gate
+    // (PREMIUM_EXERCISES with KARAOKE_IMPORT, native-build.ts) follows it.
+    expect(compiled(define)).toEqual({
+      ...column('store'),
+      KARAOKE_IMPORT: 'false',
+    })
+    expect(
+      printed.some((line) =>
+        line.startsWith(
+          '[mercurypitch] shape: store contents less KARAOKE_IMPORT, worker https://api-dev.mercurypitch.com [dev]: KARAOKE_IMPORT=off ',
+        ),
+      ),
+      printed.join('\n'),
+    ).toBe(true)
+  }, 60000)
+
+  it('refuse a row turned off on the production worker, before anything is built', async () => {
+    await expect(
+      configFor({
+        MERCURYPITCH_API_TARGET: 'production',
+        MERCURYPITCH_OFF: 'KARAOKE_IMPORT',
+      }),
+    ).rejects.toThrow(/MERCURYPITCH_OFF[^]*production worker/u)
   }, 60000)
 })
 

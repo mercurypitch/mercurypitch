@@ -15,7 +15,12 @@
 // already can be read again from its row: one an older read left out, say
 // (owner, 29 Oct). A singer with no song of their own split yet is told how
 // one comes to be here, with the way to it when the shell offers one (A2:
-// the Karaoke room's songs, where Import is).
+// the Karaoke room's songs, where Import is). A native build without Cloud
+// has no way to one, so on a phone with none it offers the examples alone,
+// with no Your songs and no word of splitting one; songs the phone holds
+// are listed under all three choices, with no way to more (owner, G1 of 11
+// Dec 2026). The words of a way to one (NoSongsYet, sourceLine) are each a
+// plain conditional on the constants, which that build folds away.
 //
 // Last, "Show the words": the optional hint the owner asked for (28 Oct
 // 2026), which puts the words of the line the singer comes in on over the
@@ -29,12 +34,13 @@ import { Dynamic } from 'solid-js/web'
 import { CheckSmall, ChevronDown, Info, Music, RotateCcw, StageCurtains, X, } from '@/components/icons'
 import { Sheet } from '@/components/mobile/Sheet'
 import { thisDeviceLower } from '@/lib/device-noun'
+import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
 import type { FirstNoteSource } from './first-note-choices'
-import { FIRST_NOTE_SOURCES, firstNoteShowsWords, firstNoteSource, setFirstNoteShowsWords, setFirstNoteSource, } from './first-note-choices'
+import { FIRST_NOTE_SOURCES, firstNoteShowsWords, setFirstNoteShowsWords, setFirstNoteSource, } from './first-note-choices'
 import type { LeftOut } from './first-note-left-out'
 import { leftOutWords } from './first-note-left-out'
 import type { OwnSong, OwnSongFailure, OwnSongState, } from './first-note-own-songs'
-import { ownSong, ownSongIds, ownSongs, readOwnSongAgain, } from './first-note-own-songs'
+import { ownSong, ownSongIds, ownSongs, readOwnSongAgain, sourceNow, } from './first-note-own-songs'
 import { OWN_SONG_MIN_ENTRIES } from './first-note-rules'
 import { FIRST_NOTE_SONGS } from './first-note-songs'
 import styles from './FirstNoteSongs.module.css'
@@ -90,11 +96,29 @@ export function sourceLine(
     return `${FIRST_NOTE_SONGS.length} songs that come with the app`
   }
   if (source === 'mix') return 'The examples and your songs, together'
-  if (songs.length === 0) return 'Split a song in the Karaoke room first'
+  // A native build without Cloud never offers Your songs on a phone with
+  // none (sourcesNow), so it carries no way to a split.
+  if (songs.length === 0) {
+    return IS_NATIVE_BUILD && !KARAOKE_IMPORT
+      ? ''
+      : 'Split a song in the Karaoke room first'
+  }
   const ready = songs.filter((song) => song.state.kind === 'ready').length
   const reading = readingNow(songs)
   if (reading !== null) return `Reading your songs: ${reading.progress}%`
   return ready === 1 ? '1 song ready' : `${ready} songs ready`
+}
+
+/**
+ * The choices the sheet offers: the three, or the examples alone in a
+ * native build without Cloud on a phone with no song of the singer's own.
+ */
+export function sourcesNow(
+  songs: readonly OwnSong[],
+): readonly FirstNoteSource[] {
+  return IS_NATIVE_BUILD && !KARAOKE_IMPORT && songs.length === 0
+    ? ['examples']
+    : FIRST_NOTE_SOURCES
 }
 
 /** Why a song was not read, as the sheet says it: plain words, no error. */
@@ -138,9 +162,9 @@ export function FirstNoteSongsButton(
   props: FirstNoteSongsButtonProps,
 ): JSX.Element {
   const reading = (): { title: string; progress: number } | null =>
-    firstNoteSource() === 'examples' ? null : readingNow(ownSongs())
+    sourceNow() === 'examples' ? null : readingNow(ownSongs())
   const label = (): string => {
-    const name = SOURCE_NAMES[firstNoteSource()]
+    const name = SOURCE_NAMES[sourceNow()]
     const now = reading()
     const words = firstNoteShowsWords() ? '. The words show' : ''
     return now === null
@@ -157,7 +181,7 @@ export function FirstNoteSongsButton(
       data-testid="first-note-songs"
     >
       <Music />
-      <span>{SOURCE_NAMES[firstNoteSource()]}</span>
+      <span>{SOURCE_NAMES[sourceNow()]}</span>
       <Show when={firstNoteShowsWords()}>
         <span class={styles.pillWords} aria-hidden="true">
           Words
@@ -207,13 +231,13 @@ export function FirstNoteSongsSheet(
         </div>
 
         <div class={styles.sources} role="radiogroup" aria-label="Sing from">
-          <For each={FIRST_NOTE_SOURCES}>
+          <For each={sourcesNow(songs())}>
             {(source) => (
               <button
                 type="button"
                 role="radio"
                 class={styles.source}
-                aria-checked={firstNoteSource() === source}
+                aria-checked={sourceNow() === source}
                 onClick={() => setFirstNoteSource(source)}
                 data-testid={`first-note-source-${source}`}
               >
@@ -227,7 +251,7 @@ export function FirstNoteSongsSheet(
                   </span>
                 </span>
                 <span class={styles.mark} aria-hidden="true">
-                  <Show when={firstNoteSource() === source}>
+                  <Show when={sourceNow() === source}>
                     <CheckSmall size={18} />
                   </Show>
                 </span>
@@ -236,30 +260,34 @@ export function FirstNoteSongsSheet(
           </For>
         </div>
 
-        <section
-          class={styles.section}
-          aria-labelledby="first-note-your-songs"
-          data-testid="first-note-your-songs"
+        <Show
+          when={!(IS_NATIVE_BUILD && !KARAOKE_IMPORT) || songs().length > 0}
         >
-          <h3 id="first-note-your-songs" class={styles.sectionHead}>
-            <span>Your songs</span>
-            <Show when={songs().length > 0}>
-              <span
-                class={styles.sectionCount}
-              >{`${songs().length} split`}</span>
-            </Show>
-          </h3>
-          <Show
-            when={songs().length > 0}
-            fallback={<NoSongsYet onOwnSongs={props.onOwnSongs} />}
+          <section
+            class={styles.section}
+            aria-labelledby="first-note-your-songs"
+            data-testid="first-note-your-songs"
           >
-            <ul class={styles.songs}>
-              <For each={ownSongIds()}>
-                {(sessionId) => <SongRow sessionId={sessionId} />}
-              </For>
-            </ul>
-          </Show>
-        </section>
+            <h3 id="first-note-your-songs" class={styles.sectionHead}>
+              <span>Your songs</span>
+              <Show when={songs().length > 0}>
+                <span
+                  class={styles.sectionCount}
+                >{`${songs().length} split`}</span>
+              </Show>
+            </h3>
+            <Show
+              when={songs().length > 0}
+              fallback={<NoSongsYet onOwnSongs={props.onOwnSongs} />}
+            >
+              <ul class={styles.songs}>
+                <For each={ownSongIds()}>
+                  {(sessionId) => <SongRow sessionId={sessionId} />}
+                </For>
+              </ul>
+            </Show>
+          </section>
+        </Show>
 
         <section class={styles.section} aria-labelledby="first-note-hint">
           <h3 id="first-note-hint" class={styles.sectionHead}>
@@ -405,9 +433,14 @@ function LeftOutWhy(props: {
   )
 }
 
-/** No song of the singer's own yet: how one comes to be here (A2). */
+/**
+ * No song of the singer's own yet: how one comes to be here (A2). None in a
+ * native build without Cloud, which has no way to one: a plain conditional
+ * on the constants, so that build carries none of these words (a `<Show>`
+ * would keep them).
+ */
 function NoSongsYet(props: { onOwnSongs?: () => void }): JSX.Element {
-  return (
+  return IS_NATIVE_BUILD && !KARAOKE_IMPORT ? null : (
     <div class={styles.empty} data-testid="first-note-no-songs">
       <p class={styles.emptyTitle}>No songs of your own yet</p>
       <p class={styles.emptyLine}>

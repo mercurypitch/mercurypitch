@@ -17,7 +17,6 @@ import { getAuthToken } from '@/db/services/user-service'
 import { wipeVoiceTakes } from '@/db/services/voice-take-service'
 import { clearLocalVoiceprints } from '@/db/services/voiceprint-service'
 import { thisDevice, thisDeviceLower } from '@/lib/device-noun'
-import { KARAOKE_IMPORT } from '@/lib/native-build'
 import { RefreshIcon } from '../icons'
 import { STORAGE_COPY, takesLine } from './account-copy'
 import { accountSignedIn } from './account-state'
@@ -28,21 +27,12 @@ import type { StorageFacts } from './storage-facts'
 import { formatBytes, loadStorageFacts } from './storage-facts'
 import type { StorageCategory as Category } from './storage-parts'
 import { ClearButton, Dot } from './storage-parts'
-import type { StorageImportedSongsProps } from './StorageImportedSongs'
 import { StorageImportedSongsNote, StorageImportedSongsRow, } from './StorageImportedSongs'
 
-// The singer's own Karaoke songs (plan S8 §9) reach this screen only through
-// the two stand-ins below and the bar's label, each a plain conditional on
-// the constant: a build without Import folds them away, and
-// StorageImportedSongs.tsx with them (a `<Show>` would keep its children in
-// that bundle).
-const ImportedSongsRow = (props: StorageImportedSongsProps): JSX.Element =>
-  KARAOKE_IMPORT ? <StorageImportedSongsRow {...props} /> : null
-
-const ImportedSongsNote = (props: {
-  songs: StorageFacts['importedSongs']
-}): JSX.Element =>
-  KARAOKE_IMPORT ? <StorageImportedSongsNote {...props} /> : null
+// The singer's own Karaoke songs (plan S8 §9) show here, in the bar and its
+// label, whenever the facts name them: in a build that imports them, and in
+// a native build that does not while the phone holds some (storage-facts.ts;
+// owner, G2 of 11 Dec 2026).
 
 function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`
@@ -69,7 +59,7 @@ function barLabel(known: StorageFacts): string {
     known.cachedRooms.bytes === 0
       ? 'none'
       : formatBytes(known.cachedRooms.bytes)
-  const songs = KARAOKE_IMPORT ? known.importedSongs : undefined
+  const songs = known.importedSongs
   return [
     known.takes === null
       ? 'Takes unreadable'
@@ -249,7 +239,7 @@ export function StorageScreen(): JSX.Element {
                   sub="The pitch model and its runtime, part of the app"
                   value={formatBytes(known().models.bytes)}
                 />
-                <ImportedSongsRow
+                <StorageImportedSongsRow
                   songs={known().importedSongs}
                   onError={(message) => {
                     if (live) setError(message)
@@ -278,7 +268,7 @@ export function StorageScreen(): JSX.Element {
                   {error()}
                 </p>
               </Show>
-              <ImportedSongsNote songs={known().importedSongs} />
+              <StorageImportedSongsNote songs={known().importedSongs} />
             </div>
             <Show when={!accountSignedIn()}>
               <div class="mp-storage__fresh">

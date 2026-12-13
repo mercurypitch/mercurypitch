@@ -118,10 +118,15 @@ vi.mock('@/features/echo/merc-sampler', async (importOriginal) => {
   }
 })
 
-// A build with Cloud, as every build with the onboarding is.
+// A build with Cloud, as the store build is, until a case turns it off
+// (MERCURYPITCH_OFF=KARAOKE_IMPORT, Cloud's fallback).
+const build = vi.hoisted(() => ({ cloud: true }))
+
 vi.mock('@/lib/native-build', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  KARAOKE_IMPORT: true,
+  get KARAOKE_IMPORT() {
+    return build.cloud
+  },
 }))
 
 /** The singer's identity, made before the offer asks the server. */
@@ -279,6 +284,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  build.cloud = true
   withStore(null)
   Element.prototype.animate = ANIMATE
   Reflect.deleteProperty(document, 'startViewTransition')
@@ -1385,6 +1391,64 @@ describe('beat 9, the Cloud offer', () => {
     expect(['offer', 'holdout']).toContain(
       localStorage.getItem(OFFER_GROUP_KEY),
     )
+  })
+})
+
+describe('beat 9 in a build without Cloud', () => {
+  beforeEach(() => {
+    build.cloud = false
+    localStorage.removeItem(OFFER_GROUP_KEY)
+  })
+
+  it('draws no group and asks no price as the onboarding opens', async () => {
+    const offer = vi.fn(async () =>
+      Promise.resolve({
+        priceText: '\u20ac4.99',
+        title: 'Mercury Pitch Cloud',
+      }),
+    )
+    withStore(store({ offer }))
+
+    mount()
+    await settleAll()
+
+    expect(localStorage.getItem(OFFER_GROUP_KEY)).toBeNull()
+    expect(
+      funnel.sent.filter((event) =>
+        event.startsWith('native_onboarding_group'),
+      ),
+    ).toEqual([])
+    expect(offer).not.toHaveBeenCalled()
+  })
+
+  it("goes from the line's Continue to the Warm-up's path, nothing offered or asked", async () => {
+    setAuthToken(token('google'))
+    const s = mount()
+    await skipRange(s)
+    await singLine(s)
+
+    await continueLine()
+
+    expect(cloudOfferOpen()).toBe(false)
+    expect(identity.made).toBe(0)
+    expect(onboardingExit()).toBe('finished')
+    expect(pushed()).toBe('warm-up')
+    expect(funnel.app).toEqual([])
+    expect(localStorage.getItem(OFFER_SHOWN_KEY)).toBeNull()
+  })
+
+  it('goes from Not now straight to the alley, nothing offered or asked', async () => {
+    const s = mount()
+    await nameNote(s)
+
+    notNowAndSkip()
+
+    expect(onboardingShown()).toBe(false)
+    expect(window.location.hash).toBe(ALLEY)
+    await settleAll()
+    expect(cloudOfferOpen()).toBe(false)
+    expect(identity.made).toBe(0)
+    expect(funnel.app).toEqual([])
   })
 })
 

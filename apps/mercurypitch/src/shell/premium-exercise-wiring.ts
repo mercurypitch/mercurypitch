@@ -35,7 +35,7 @@
 
 import type { PremiumExerciseId } from '@/lib/domain/exercise-contracts'
 import { EXERCISE_ECHO_STARS, EXERCISE_FIRST_NOTE_STAGE, EXERCISE_HARMONY_LAKE, EXERCISE_HOME_NOTE_LIGHTHOUSE, EXERCISE_LEAP_CLIFFS, EXERCISE_LIP_ROLL_BAY, EXERCISE_LONG_NOTE_LANTERN, EXERCISE_NG_SLIDES_BRIDGE, EXERCISE_WARM_UP_PATH, } from '@/lib/domain/exercise-contracts'
-import { PREMIUM_EXERCISES } from '@/lib/native-build'
+import { PREMIUM_EXERCISES, PREMIUM_GATE } from '@/lib/native-build'
 import { provideTasteOffer, provideTasteSubscription, } from '@/stores/free-taste-store'
 import type { NativeShellApi } from '@/stores/native-shell-store'
 import { nativeDeviceApi } from '@/stores/native-shell-store'
@@ -151,11 +151,15 @@ export function openPremiumExercise(id: PremiumExerciseId): void {
 function install(): PremiumExerciseApi {
   // The free taste asks the Karaoke room's answer on the subscription, and
   // a card's tap passes its gate (free-taste-gate.ts). The Warm-up's path
-  // opens its stops' rooms past it, with openPremiumExercise.
-  provideTasteSubscription(cloudSubscribed)
-  provideTasteOffer((id) => {
-    void offerForRoom(id)
-  })
+  // opens its stops' rooms past it, with openPremiumExercise. A build
+  // without the gate (Cloud off) asks nothing and offers nothing: a plain
+  // conditional on the constant, which folds both away.
+  if (PREMIUM_GATE) {
+    provideTasteSubscription(cloudSubscribed)
+    provideTasteOffer((id) => {
+      void offerForRoom(id)
+    })
+  }
   return {
     openExercise: (id) => {
       openRoomFromCard(id, openPremiumExercise)

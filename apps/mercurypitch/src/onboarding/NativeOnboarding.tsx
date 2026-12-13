@@ -89,7 +89,6 @@ import './beat-swap.css'
 import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
 import surface from '@/components/room-kit/RoomSurface.module.css'
 import { useExerciseCapture } from '@/components/room-kit/useExerciseCapture'
-import { cloudOfferGuest, cloudOfferOpen, setCloudOfferGuest, } from '@/features/karaoke-room/cloud-offer-store'
 import type { NativeOnboardingEvent } from '@/features/onboarding/funnel'
 import { trackNativeOnboarding } from '@/features/onboarding/funnel'
 import type { RangeResult } from '@/lib/mirror/metrics'
@@ -106,11 +105,11 @@ import { holdLayerFocus } from './layer-focus'
 import { lineSaysText, LineView } from './LineView'
 import { MercOrStill } from './MercOrStill'
 import styles from './NativeOnboarding.module.css'
+import { offerBeat } from './offer-beat'
 import { ONBOARDING_COPY } from './onboarding-copy'
 import { countFinished, leaveOnboarding, markFinished, markNotNow, onboardingEntry, registerLayerNotNow, registerLayerRange, } from './onboarding-layer'
 import { KEEP_CHOICE_EVENT, lineBandEvent } from './onboarding-measure'
 import type { OfferSkip } from './onboarding-offer'
-import { askOfferPrice, offerSkipNow, onboardingOfferGroup, openOnboardingOffer, prepareOnboardingOffer, } from './onboarding-offer'
 import type { LayerWords, OnboardingBeat } from './onboarding-words'
 import { layerSays, layerTitle } from './onboarding-words'
 import { rangeSays, RangeView } from './RangeView'
@@ -135,7 +134,7 @@ export type { OnboardingBeat } from './onboarding-words'
  */
 function sheetUp(): boolean {
   return (
-    offerOpen() || signInOpen() || voiceprintAskAsking() || cloudOfferOpen()
+    offerOpen() || signInOpen() || voiceprintAskAsking() || offerBeat().up()
   )
 }
 
@@ -228,12 +227,13 @@ export function NativeOnboarding(): JSX.Element {
     // the range was skipped.
     tonic: () => lineTonic(revealed()),
   })
-  // This install's beat 9 group, drawn as its onboarding first opens, so
-  // every install that starts it has one (onboarding-offer.ts).
-  if (entry === 'onboarding') onboardingOfferGroup()
+  // This install's beat 9 group (none in a build without Cloud), drawn as
+  // its onboarding first opens, so every install that starts it has one.
+  const beat9 = offerBeat()
+  if (entry === 'onboarding') beat9.group()
   // The offer's price, asked now: it makes no identity, so it can be, and
   // beat 9 then waits on the store only when the store is slow.
-  const price = entry === 'onboarding' ? askOfferPrice() : null
+  const price = entry === 'onboarding' ? beat9.price() : null
 
   let skipTimer: ReturnType<typeof setTimeout> | undefined
   onCleanup(() => clearTimeout(skipTimer))
@@ -416,7 +416,7 @@ export function NativeOnboarding(): JSX.Element {
     on(
       () => line.state().phase,
       (phase) => {
-        if (phase === 'done') offerAsks ??= prepareOnboardingOffer(price)
+        if (phase === 'done') offerAsks ??= beat9.prepare(price)
       },
       { defer: true },
     ),
@@ -444,10 +444,10 @@ export function NativeOnboarding(): JSX.Element {
   const finishLine = (): void => {
     if (untrack(continuing) || untrack(leaving) || exiting) return
     setContinuing(true)
-    const asks = offerAsks ?? prepareOnboardingOffer(price)
+    const asks = offerAsks ?? beat9.prepare(price)
     // Not now while the asks are out takes over: its offer, not this one.
     const stands = (): boolean => !untrack(leaving) && !exiting
-    void openOnboardingOffer(asks, stands).then((opened) => {
+    void beat9.open(asks, stands).then((opened) => {
       setContinuing(false)
       setDeciding(false)
       if (!stands()) return
@@ -463,7 +463,7 @@ export function NativeOnboarding(): JSX.Element {
   /** The offer is up: Merc goes with it, small by its art (S7b beat 9). */
   const showOffer = (): void => {
     offered = true
-    setCloudOfferGuest(mercEl() ?? null)
+    beat9.setGuest(mercEl() ?? null)
     go('offer')
   }
 
@@ -515,15 +515,15 @@ export function NativeOnboarding(): JSX.Element {
     line.leave()
     reveal.leave()
     markNotNow()
-    if (refused || offerSkipNow() !== null) {
+    if (refused || beat9.skipNow() !== null) {
       leaveOnboarding('not-now')
       return
     }
     setLeftFrom(untrack(beat))
     setDeciding(true)
-    const asks = offerAsks ?? prepareOnboardingOffer(price)
+    const asks = offerAsks ?? beat9.prepare(price)
     const stands = (): boolean => !untrack(leaving)
-    void openOnboardingOffer(asks, stands, 'onboarding-exit').then((opened) => {
+    void beat9.open(asks, stands, 'onboarding-exit').then((opened) => {
       setDeciding(false)
       if (!stands()) return
       if (opened) showOffer()
@@ -676,7 +676,7 @@ export function NativeOnboarding(): JSX.Element {
   onCleanup(() => {
     swaps.dispose()
     // A layer gone with the offer still up takes its Merc back from it.
-    if (cloudOfferGuest() === merc) setCloudOfferGuest(null)
+    if (beat9.guest() === merc) beat9.setGuest(null)
   })
 
   onMount(() => {

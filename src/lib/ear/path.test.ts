@@ -1,9 +1,22 @@
 // The going train lights from the store and never gates: every orb has
 // an instrument to open, the next one is simply the first dark orb.
 
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PathSnapshot } from './path'
 import { earPath, nextOnPath, pathCount, REGULATION_DAYS } from './path'
+
+/** The build: the web's, until a case makes it a native one, with Cloud or without. */
+const build = vi.hoisted(() => ({ native: false, cloud: false }))
+
+vi.mock('@/lib/native-build', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  get IS_NATIVE_BUILD() {
+    return build.native
+  },
+  get KARAOKE_IMPORT() {
+    return build.cloud
+  },
+}))
 
 function snapshot(overrides: Partial<PathSnapshot> = {}): PathSnapshot {
   return {
@@ -91,5 +104,31 @@ describe('earPath', () => {
     )
     expect(pathCount(path)).toEqual({ lit: 11, of: 11 })
     expect(nextOnPath(path)).toBeNull()
+  })
+})
+
+describe("the Field Book's orb, in each build", () => {
+  const fieldBookNote = (): string | undefined =>
+    earPath(snapshot()).find((milestone) => milestone.id === 'first-wild')?.note
+
+  afterEach(() => {
+    build.native = false
+    build.cloud = false
+  })
+
+  it("names the singer's own songs on the web", () => {
+    expect(fieldBookNote()).toBe('A drill on one of your own songs.')
+  })
+
+  it("names the singer's own songs in a native build with Cloud", () => {
+    build.native = true
+    build.cloud = true
+    expect(fieldBookNote()).toBe('A drill on one of your own songs.')
+  })
+
+  it('names the example songs in a native build without Cloud, which cannot import one', () => {
+    build.native = true
+    build.cloud = false
+    expect(fieldBookNote()).toBe('A drill on one of the example songs.')
   })
 })

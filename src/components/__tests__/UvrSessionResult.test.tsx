@@ -9,6 +9,19 @@ import { saveAllUvrSessions } from '@/stores/app-store'
 import type { UvrSession } from '@/types/uvr'
 import { UvrSessionResult } from '../UvrSessionResult'
 
+/** The build: the web's, until a case makes it a native one without Cloud. */
+const build = vi.hoisted(() => ({ native: false, cloud: false }))
+
+vi.mock('@/lib/native-build', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  get IS_NATIVE_BUILD() {
+    return build.native
+  },
+  get KARAOKE_IMPORT() {
+    return build.cloud
+  },
+}))
+
 // Mock icons
 vi.mock('../icons', () => ({
   Music: () => <span data-testid="music-icon">Music</span>,
@@ -216,6 +229,55 @@ describe('UvrSessionResult Component', () => {
       const dateText = screen.getByText(/Created/).nextElementSibling
       expect(dateText).toBeTruthy()
       expect(dateText?.textContent?.length).toBeGreaterThan(0)
+    })
+
+    it('says a song the server separated came from the Cloud Server', () => {
+      seedSession({
+        sessionId: 'session-123',
+        status: 'completed',
+        progress: 100,
+        processingMode: 'server',
+        createdAt: Date.now() - 3600000,
+      })
+
+      render(() => <UvrSessionResult {...defaultProps} />)
+
+      expect(document.querySelector('.status-provider')?.textContent).toBe(
+        'ServerCloud Server',
+      )
+    })
+
+    it('names no way of separating in a native build without Cloud, where the examples read as server-made', () => {
+      build.native = true
+      build.cloud = false
+      try {
+        // The examples are seeded as server-made (examples-library.ts).
+        const example = exampleSessionFrom(
+          {
+            slug: 'josephine',
+            title: 'Josephine',
+            artist: 'Josh Woodward',
+            attribution: { text: '', url: '', license: '', licenseUrl: '' },
+            stems: {
+              vocal: 'https://r2.example/demo/josephine/vocal.m4a',
+              instrumental:
+                'https://r2.example/demo/josephine/instrumental.m4a',
+            },
+          },
+          0,
+        )
+        expect(example.processingMode).toBe('server')
+        seedSession({ ...example })
+
+        render(() => (
+          <UvrSessionResult {...defaultProps} sessionId={example.sessionId} />
+        ))
+
+        expect(document.querySelector('.status-provider')).toBeNull()
+        expect(document.body.textContent).not.toMatch(/Cloud/u)
+      } finally {
+        build.native = false
+      }
     })
 
     it('shows no creation date on a shipped example', () => {

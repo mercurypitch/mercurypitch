@@ -16,6 +16,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ShotOptions } from '../playwright.shots.config'
 import { SHOT_NOW, SINGER } from './fixtures'
+import { runtimeCaption } from './runtime-caption'
 
 interface PngFacts {
   readonly width: number
@@ -238,8 +239,7 @@ export default function writeContactSheet(config: FullConfig): void {
       account: 'answered by shots/stand-in-api.ts; no request left the machine',
       microphone: 'shots/voice.ts, a synthesised phrase; nobody sang it',
     },
-    runtime:
-      'Chromium browser; the native bundle built with the store presentation: release channel, no song import, no developer console',
+    runtime: runtimeCaption(),
     nativeLimitations:
       'Safe-area insets are the device’s (iPhone 62 and 34 pt, Android none), but system bars, permission sheets and purchase sheets are not drawn. System fonts are the machine’s, not the phone’s.',
     presentation:

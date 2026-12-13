@@ -13,10 +13,24 @@
 // match — see the fallback.
 
 import { createMemo, For, Show } from 'solid-js'
+import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
 import type { MercurySingCandidateView, MercurySingLibraryEntry, MercurySingStatus, } from './mercury-sing-engine'
 import { WHEEL_SLOTS } from './mercury-sing-engine'
 import styles from './MercurySingPanel.module.css'
 import { MercurySingWheel } from './MercurySingWheel'
+
+/**
+ * Said with no song to listen for. Where songs can be separated, how one
+ * comes to be here. A native build without Cloud has no way to one, so it
+ * says the Karaoke room's own line for an empty library
+ * (karaoke-room-find.ts): a plain conditional on the constants, which that
+ * build folds to its own line.
+ */
+function noLibraryLine(): string {
+  return IS_NATIVE_BUILD && !KARAOKE_IMPORT
+    ? 'There are no songs to listen for yet.'
+    : 'Nothing to match against yet — separate a song in the Karaoke tab first, then Mercury Sing can find it from your singing.'
+}
 
 const TRAIL_VIEW_W = 96
 const TRAIL_VIEW_H = 34
@@ -140,10 +154,7 @@ export function MercurySingPanel(props: MercurySingPanelProps) {
           </p>
         </Show>
         <Show when={props.status === 'no-library'}>
-          <p class={styles.statusLine}>
-            Nothing to match against yet — separate a song in the Karaoke tab
-            first, then Mercury Sing can find it from your singing.
-          </p>
+          <p class={styles.statusLine}>{noLibraryLine()}</p>
         </Show>
         <Show when={props.status === 'launching'}>
           <p class={styles.statusLine}>Joining you…</p>

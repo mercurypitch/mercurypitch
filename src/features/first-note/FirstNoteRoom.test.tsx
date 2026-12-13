@@ -11,13 +11,27 @@ import { midiToF0 } from '@/lib/glass/test-frames'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import { setExerciseLevel } from '@/stores/exercise-level'
 import type * as FirstNoteStoreModule from '@/stores/first-note-store'
-import { resetFirstNoteChoicesForTests } from './first-note-choices'
+import { firstNoteSource, resetFirstNoteChoicesForTests, setFirstNoteSource, } from './first-note-choices'
 import { WARM_UP_ENTRIES } from './first-note-controller-contract'
 import { resetOwnSongsForTests, setOwnSongReaderForTests, } from './first-note-own-songs'
 import { BETWEEN_ROUNDS_MS, FIRST_NOTE_ROUNDS, MERC_GAP_SECONDS, MERC_NOTE_SECONDS, } from './first-note-rules'
 import type { FirstNoteEntry, FirstNoteSong } from './first-note-songs'
 import { FIRST_NOTE_SONGS, singOnFrom } from './first-note-songs'
 import { FIRST_LINES } from './merc-lines'
+
+// ── The build: the web's, until a case makes it a native one without Cloud ──
+
+const build = vi.hoisted(() => ({ native: false, cloud: false }))
+
+vi.mock('@/lib/native-build', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  get IS_NATIVE_BUILD() {
+    return build.native
+  },
+  get KARAOKE_IMPORT() {
+    return build.cloud
+  },
+}))
 
 // ── The singer's own songs, as the Karaoke room's library lists them ──
 
@@ -931,6 +945,98 @@ describe('First note', () => {
       choose('yours')
       fireEvent.click(screen.getByTestId('first-note-songs'))
       expect(within(sheet()).getByTestId('first-note-no-songs')).toBeTruthy()
+      expect(screen.queryByTestId('first-note-own-songs')).toBeNull()
+    })
+  })
+
+  describe('the songs in a native build without Cloud (KARAOKE_IMPORT off)', () => {
+    // Nothing here imports a song, so nothing says how one comes to be here
+    // (owner, G1 of 11 Dec 2026): no new words, only fewer.
+    const sheet = (): HTMLElement =>
+      screen.getByTestId('first-note-songs-sheet')
+    const sources = (): (string | undefined)[] =>
+      within(sheet())
+        .getAllByRole('radio')
+        .map((one) => one.dataset.testid)
+
+    beforeEach(() => {
+      build.native = true
+      build.cloud = false
+    })
+    afterEach(() => {
+      build.native = false
+    })
+
+    it('offers the examples and the words alone on a phone with no song of its own', () => {
+      render(() => (
+        <FirstNoteRoom onDone={() => undefined} onOwnSongs={() => undefined} />
+      ))
+      fireEvent.click(screen.getByTestId('first-note-songs'))
+
+      expect(
+        within(sheet()).getByRole('heading', { level: 2 }).textContent,
+      ).toBe('Songs')
+      expect(sources()).toEqual(['first-note-source-examples'])
+      expect(within(sheet()).getByRole('radio').textContent).toContain(
+        `${FIRST_NOTE_SONGS.length} songs that come with the app`,
+      )
+      expect(
+        within(sheet()).getByRole('switch').getAttribute('aria-label'),
+      ).toBe('Show the words')
+      expect(within(sheet()).queryByTestId('first-note-your-songs')).toBeNull()
+      expect(within(sheet()).queryByTestId('first-note-no-songs')).toBeNull()
+      expect(screen.queryByTestId('first-note-own-songs')).toBeNull()
+      expect(sheet().textContent).not.toMatch(
+        /Your songs|A mix|Split a song|from Files|Our servers/u,
+      )
+    })
+
+    it.each(['yours', 'mix'] as const)(
+      'reads a stored %s as the examples on a phone with none, on the pill and in the run',
+      async (stored) => {
+        setFirstNoteSource(stored)
+        render(() => (
+          <FirstNoteRoom
+            onDone={() => undefined}
+            onOwnSongs={() => undefined}
+          />
+        ))
+
+        expect(screen.getByTestId('first-note-songs').textContent).toContain(
+          'The examples',
+        )
+        await startRun()
+        expect(phase()).toBe('band')
+        const examples = new Set(FIRST_NOTE_SONGS.map((song) => song.slug))
+        expect(examples.has(songs.leadIns[0]?.slug ?? '')).toBe(true)
+        expect(screen.queryByTestId('first-note-songs-sheet')).toBeNull()
+        // Kept as chosen: songs that come back are read again.
+        expect(firstNoteSource()).toBe(stored)
+      },
+    )
+
+    it("lists the phone's own songs under all three choices, and no way to more", async () => {
+      library.songs = [ownSong('mine', 'Danny Boy')]
+      setOwnSongReaderForTests(async () => ({
+        entries: [ownEntry(20, 55), ownEntry(40, 57)],
+        dropped: [],
+      }))
+      render(() => (
+        <FirstNoteRoom onDone={() => undefined} onOwnSongs={() => undefined} />
+      ))
+      await settle()
+      fireEvent.click(screen.getByTestId('first-note-songs'))
+
+      expect(sources()).toEqual([
+        'first-note-source-examples',
+        'first-note-source-yours',
+        'first-note-source-mix',
+      ])
+      expect(
+        within(sheet())
+          .getAllByTestId('first-note-own-song')
+          .map((row) => row.textContent),
+      ).toEqual([expect.stringContaining('Danny Boy')])
       expect(screen.queryByTestId('first-note-own-songs')).toBeNull()
     })
   })

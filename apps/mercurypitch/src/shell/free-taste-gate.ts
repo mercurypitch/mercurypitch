@@ -24,7 +24,10 @@
 //
 // Reached only from the wiring's `install`, which a build without the
 // premium exercises folds away with everything here (assert-bundle.mjs
-// STAGE 2).
+// STAGE 2). A build with them and without Cloud has no gate (PREMIUM_GATE
+// false): a card opens its room every time, and the offer and the asks
+// before it fold away, each a plain conditional on the constant
+// (assert-bundle.mjs CLOUD OFF).
 
 import { askBeforeOffering, openCloudOffer, openRoomOffer, } from '@/features/karaoke-room/cloud-offer-store'
 import { karaokeSongs, songsOnTheWay, } from '@/features/karaoke-room/karaoke-songs'
@@ -32,6 +35,7 @@ import { trackEvent } from '@/lib/analytics'
 import type { PremiumExerciseId } from '@/lib/domain/exercise-contracts'
 import { EXERCISE_WARM_UP_PATH } from '@/lib/domain/exercise-contracts'
 import { ROOM_EVENTS } from '@/lib/free-taste'
+import { PREMIUM_GATE } from '@/lib/native-build'
 import { noteRoomOpened, tasteAllows } from '@/stores/free-taste-store'
 
 /**
@@ -89,16 +93,16 @@ export function openRoomFromCard(
     noteRoomOpened(id)
     open(id)
   }
-  if (id === EXERCISE_WARM_UP_PATH || tasteAllows(id)) {
+  if (!PREMIUM_GATE || id === EXERCISE_WARM_UP_PATH || tasteAllows(id)) {
     enter()
-    return
+  } else {
+    void offerForRoom(id, enter)
   }
-  void offerForRoom(id, enter)
 }
 
 /** The padlocked "Warm up with Premium" on the Warm-up's path. */
 export function offerWarmUp(): void {
-  void offerForRoom(EXERCISE_WARM_UP_PATH)
+  if (PREMIUM_GATE) void offerForRoom(EXERCISE_WARM_UP_PATH)
 }
 
 /** Forget an ask left in flight by a test. */

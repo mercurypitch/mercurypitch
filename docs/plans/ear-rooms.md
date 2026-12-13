@@ -617,10 +617,11 @@ trials.
 ### The free taste (5 Nov 2026)
 
 Built, and on wherever the rooms and Cloud both are, the store build among them (`PREMIUM_GATE`
-in `src/lib/native-build.ts`, since 11 Dec 2026). A build with the Developer screen waives it from
-the screen's **Free taste** section: "Open every room" opens every room on that phone and counts
-no run, each room's runs used against its free ones are listed, and "Give every room its free runs
-again" resets them.
+in `src/lib/native-build.ts`, since 11 Dec 2026). The store build without Cloud has no gate either
+([cloud-off-fallback.md](mobile-native/cloud-off-fallback.md)). A build with the Developer screen
+waives it from the screen's **Free taste** section: "Open every room" opens every room on that phone
+and counts no run, each room's runs used against its free ones are listed, and "Give every room its
+free runs again" resets them.
 
 - **How many.** The four Ear rooms give three runs each (owner, 28 Oct, confirmed 1 Nov). Long
   note, Echo, Lip roll and Ng slides give one each, as `PREMIUM_EXERCISES` recorded, and the

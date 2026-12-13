@@ -54,11 +54,13 @@ import type { Accessor, Signal } from 'solid-js'
 import { createMemo, createRoot, createSignal, untrack } from 'solid-js'
 import type { RoomSong } from '@/features/karaoke-room/karaoke-room-library'
 import { hydrateSong, roomLibrary, } from '@/features/karaoke-room/karaoke-room-library'
+import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
 import { takeSongReadLock } from '@/lib/song-read-lock'
 import { createPersistedSignal } from '@/lib/storage'
 import { getUvrSession, isSessionStoreReady } from '@/stores/uvr-store'
 import { ENTRY_RULES_VERSION, PLAYING_READS_STAND_FROM, } from './entry-rules-version'
 import type { FirstNoteSource } from './first-note-choices'
+import { firstNoteSource } from './first-note-choices'
 import type { LeftKind, LeftOut } from './first-note-left-out'
 import { isLeftOut, leftKind, leftOutOf } from './first-note-left-out'
 import { OWN_SONG_MIN_ENTRIES } from './first-note-rules'
@@ -329,6 +331,22 @@ export function readyOwnSongs(): FirstNoteSong[] {
     })
   }
   return songs
+}
+
+/**
+ * Where the next run's songs come from, as the room reads the choice: the
+ * one made, except in a native build without Cloud on a phone with no song
+ * of the singer's own, where Your songs and A mix read as the examples.
+ * Nothing there makes a song of one's own, so either would leave a run
+ * with no way on (owner, G1 of 11 Dec 2026). The choice stays as made, so
+ * songs that come back are read again. Reactive.
+ */
+export function sourceNow(): FirstNoteSource {
+  const chosen = firstNoteSource()
+  if (IS_NATIVE_BUILD && !KARAOKE_IMPORT && ownSongs().length === 0) {
+    return 'examples'
+  }
+  return chosen
 }
 
 /** The songs a run from `source` plays. Reactive. */
