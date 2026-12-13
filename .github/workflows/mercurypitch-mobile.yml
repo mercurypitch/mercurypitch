@@ -118,6 +118,16 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
         run: |
           set -euo pipefail
+          # off is the one input typed by hand, and the build writes it into
+          # every build's environment line by line, so a second line in it
+          # would set more than the rows, an API target included. A row is
+          # named in capitals as the table names it, and rows are comma
+          # separated. Anything else stops here, unechoed.
+          ROWS='^[A-Z0-9_]+(, ?[A-Z0-9_]+)*$'
+          if [[ -n "${OFF:-}" && ! "$OFF" =~ $ROWS ]]; then
+            echo "::error::off takes rows of apps/mercurypitch/store-contents.mjs, comma separated, such as KARAOKE_IMPORT. This dispatch gives something else, so nothing is built."
+            exit 1
+          fi
           if [[ "$API_TARGET" == "production" && "$REF_TYPE" != "tag" ]]; then
             echo "::error::api-target=production builds the store binary, and a store binary comes from an mp-v tag. This run is on the $REF_TYPE '$REF_NAME'. Dispatch it on the tag, or pick dev."
             exit 1
