@@ -3,10 +3,10 @@
 // ============================================================
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { GUIDE_FUNNEL_EVENTS, TOUR_FUNNEL_EVENTS, } from '../../../src/lib/funnel-event-catalog'
+import { FEEDBACK_SURVEY_FUNNEL_EVENTS, GUIDE_FUNNEL_EVENTS, TOUR_FUNNEL_EVENTS, } from '../../../src/lib/funnel-event-catalog'
 import type { Env } from './auth'
 import worker from './index'
-import { cleanMirrorMetrics, LESSON_ANSWER_BOUNDS, LESSON_ANSWER_METRIC_KEYS, LESSON_VIEW_BOUNDS, LESSON_VIEW_METRIC_KEYS, lessonAnswerInBounds, lessonEventInBounds, lessonViewInBounds, MIRROR_METRIC_KEYS, TOUR_METRIC_KEYS, } from './mirror-metrics'
+import { cleanMirrorMetrics, FEEDBACK_SURVEY_METRIC_KEYS, LESSON_ANSWER_BOUNDS, LESSON_ANSWER_METRIC_KEYS, LESSON_VIEW_BOUNDS, LESSON_VIEW_METRIC_KEYS, lessonAnswerInBounds, lessonEventInBounds, lessonViewInBounds, MIRROR_METRIC_KEYS, TOUR_METRIC_KEYS, } from './mirror-metrics'
 
 describe('cleanMirrorMetrics', () => {
   it('keeps tour, step and of on a tour event and drops every other key', () => {
@@ -83,6 +83,65 @@ describe('cleanMirrorMetrics', () => {
     expect(cleanMirrorMetrics('onboarding_map_room', { tour: 1 })).toBeNull()
   })
 
+  it('keeps self on a survey shown or sent, self, typed and picked on a skip, and no other key', () => {
+    const offered = {
+      self: 1,
+      typed: 1,
+      picked: 1,
+      length: 16,
+      chars: 40,
+      roles: 3,
+      tour: 2,
+    }
+
+    const kept = FEEDBACK_SURVEY_FUNNEL_EVENTS.map((event) =>
+      cleanMirrorMetrics(event, offered),
+    )
+
+    expect(kept).toEqual([
+      '{"self":1}',
+      '{"self":1}',
+      '{"self":1,"typed":1,"picked":1}',
+    ])
+  })
+
+  // A skip alone says whether a role was picked: on shown and sent the
+  // name is dropped, so a report cannot read it off them.
+  it('stores picked on a survey skip only', () => {
+    expect(
+      cleanMirrorMetrics('feedback_survey_shown', { self: 0, picked: 1 }),
+    ).toBe('{"self":0}')
+    expect(
+      cleanMirrorMetrics('feedback_survey_sent', { self: 0, picked: 1 }),
+    ).toBe('{"self":0}')
+    expect(
+      cleanMirrorMetrics('feedback_survey_skipped', {
+        self: 0,
+        typed: 0,
+        picked: 1,
+      }),
+    ).toBe('{"self":0,"typed":0,"picked":1}')
+  })
+
+  it('keeps a survey flag only as a 0 or a 1, so no count or text rides along under its name', () => {
+    expect(
+      cleanMirrorMetrics('feedback_survey_skipped', {
+        self: 0,
+        typed: 0,
+        picked: 0,
+      }),
+    ).toBe('{"self":0,"typed":0,"picked":0}')
+    for (const value of [2, 16, -1, 0.5, Number.NaN, null, true, '1', 'x']) {
+      expect(
+        cleanMirrorMetrics('feedback_survey_skipped', {
+          self: value,
+          typed: value,
+          picked: value,
+        }),
+      ).toBe('{}')
+    }
+  })
+
   it('stores nothing when metrics is not an object', () => {
     expect(cleanMirrorMetrics('tour_done', 'tour=1')).toBeNull()
     expect(cleanMirrorMetrics('tour_done', 3)).toBeNull()
@@ -147,6 +206,21 @@ describe('cleanMirrorMetrics', () => {
       'semitones',
       'steadiness',
     ])
+  })
+
+  it('gives every survey event self, and a skip typed and picked besides', () => {
+    const keys = Object.fromEntries(
+      FEEDBACK_SURVEY_FUNNEL_EVENTS.map((event) => [
+        event,
+        [...FEEDBACK_SURVEY_METRIC_KEYS[event]].sort(),
+      ]),
+    )
+
+    expect(keys).toEqual({
+      feedback_survey_shown: ['self'],
+      feedback_survey_sent: ['self'],
+      feedback_survey_skipped: ['picked', 'self', 'typed'],
+    })
   })
 })
 
@@ -374,6 +448,35 @@ describe('POST /api/mirror/event', () => {
       '{"tour":2,"step":3,"of":7}',
     ])
   })
+
+  it.each([
+    ['feedback_survey_shown', '{"self":1}'],
+    ['feedback_survey_sent', '{"self":1}'],
+    ['feedback_survey_skipped', '{"self":1,"typed":1,"picked":1}'],
+  ])(
+    'stores %s with its flags alone as the metrics JSON',
+    async (event, stored) => {
+      const { env, inserts } = envRecordingInserts()
+
+      const response = await post(env, {
+        clientId: 'client-0001',
+        event,
+        metrics: {
+          self: 1,
+          typed: 1,
+          picked: 1,
+          length: 16,
+          roles: 2,
+          text: 'load my own song',
+          role: 'singer',
+        },
+      })
+
+      expect(response.status).toBe(201)
+      expect(inserts).toHaveLength(1)
+      expect(inserts[0].slice(2)).toEqual(['client-0001', event, stored])
+    },
+  )
 
   it("stores a lesson answer under the lesson pages' one client id, its numbers alone", async () => {
     const { env, inserts } = envRecordingInserts(limiter(true))

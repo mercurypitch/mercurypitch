@@ -58,10 +58,17 @@ const PLAN: PlanResponseV1 = {
 
 const SURVEY = { background: ['singer'], usage: ['practice'] }
 
-/** What the survey's modal saves today. */
+/** What the survey's modal saved from 23 Oct to 12 Dec 2026, one question. */
 const ONE_QUESTION: SurveyAnswers = {
   kind: 'gh97-v2',
   gotInTheWay: 'load my own song',
+}
+
+/** What the survey's modal saves today: the roles and the one line. */
+const TWO_QUESTIONS: SurveyAnswers = {
+  kind: 'gh97-v2',
+  background: ['singer'],
+  gotInTheWay: '',
 }
 
 let db: DexieAdapter
@@ -117,13 +124,16 @@ describe('has this singer filled in the survey', () => {
     expect(await hasSubmittedSurvey()).toBe(true)
   })
 
-  // The one-question survey's row carries a `kind` too. A reader that told the
-  // plan's row by "has a kind" would stop counting this one and ask a singer
-  // who has answered again, so this pins that only `kind: 'plan'` is the plan's.
+  // The survey's rows carry a `kind` too, with one question and with two. A
+  // reader that told the plan's row by "has a kind" would stop counting these
+  // and ask a singer who has answered again, so this pins that only
+  // `kind: 'plan'` is the plan's.
   it.each([
-    ['text', JSON.stringify(ONE_QUESTION)],
-    ['an object', ONE_QUESTION],
-  ])('counts the one-question survey row, read as %s', async (_, survey) => {
+    ['the one-question', 'text', JSON.stringify(ONE_QUESTION)],
+    ['the one-question', 'an object', ONE_QUESTION],
+    ['the two-question', 'text', JSON.stringify(TWO_QUESTIONS)],
+    ['the two-question', 'an object', TWO_QUESTIONS],
+  ])('counts %s survey row, read as %s', async (_, __, survey) => {
     await put('a', survey)
 
     expect(await hasSubmittedSurvey()).toBe(true)
