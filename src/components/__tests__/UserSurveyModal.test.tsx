@@ -233,6 +233,41 @@ describe('UserSurveyModal — the two questions', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
     expect(sent).toHaveBeenCalledTimes(2)
   })
+
+  // A close while the answer is sending takes the survey away, answer and all,
+  // so a send that then fails cannot say the answer is still there. It says
+  // where to send it again instead.
+  it('says where to send again when the survey closed before the send failed', async () => {
+    let fail!: (saved: null) => void
+    sent.mockReturnValueOnce(
+      new Promise<null>((resolve) => {
+        fail = resolve
+      }),
+    )
+    const onClose = vi.fn()
+    render(() => <UserSurveyModal mode="feedback" onClose={onClose} />)
+    typeAnswer('load my own song')
+
+    fireEvent.click(submit())
+    fireEvent.click(skip())
+    expect(onClose).toHaveBeenCalledTimes(1)
+    fail(null)
+
+    await waitFor(() =>
+      expect(notifications()).toContainEqual(
+        expect.objectContaining({
+          message:
+            "Your answer didn't send, and the survey has closed. Send it again from Share feedback in Settings → Account.",
+          type: 'error',
+        }),
+      ),
+    )
+    expect(notifications()).not.toContainEqual(
+      expect.objectContaining({
+        message: expect.stringContaining('still here') as unknown,
+      }),
+    )
+  })
 })
 
 describe('UserSurveyModal — accidental dismissal', () => {

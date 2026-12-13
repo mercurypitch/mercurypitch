@@ -171,8 +171,16 @@ const UserSurveyModal: Component<Props> = (props) => {
       // closing "quietly" would discard typed feedback, and in survey mode
       // onClose marks the prompt seen forever.
       if (!saved) {
-        // A close that came while this was sending ends the opening unsent.
-        if (closedWhileSending !== null) opening?.skipped(closedWhileSending)
+        // A close that came while this was sending ends the opening unsent,
+        // and the answer went with the survey: say where to send it again.
+        if (closedWhileSending !== null) {
+          opening?.skipped(closedWhileSending)
+          showNotification(
+            "Your answer didn't send, and the survey has closed. Send it again from Share feedback in Settings → Account.",
+            'error',
+          )
+          return
+        }
         showNotification(
           'Could not send right now. Your answer is still here, so try again.',
           'error',
