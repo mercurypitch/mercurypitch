@@ -141,8 +141,8 @@ describe('what is kept', () => {
 
   it('keeps the songs a phone holds in a build without Cloud: their row, size and Remove, and no way to separate one again', async () => {
     // A build without Cloud reads them only when the phone holds some
-    // (storage-facts.ts), and keeps their size and their Remove (owner, G2
-    // of 11 Dec 2026).
+    // (storage-facts.ts), and keeps their size and their Remove: the owner
+    // decided that songs a phone already holds stay in Storage there.
     factsMock.mockResolvedValue({
       ...FACTS,
       importedSongs: { count: 7, bytes: 71_200_000 },

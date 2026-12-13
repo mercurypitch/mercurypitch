@@ -18,9 +18,10 @@
 // the Karaoke room's songs, where Import is). A native build without Cloud
 // has no way to one, so on a phone with none it offers the examples alone,
 // with no Your songs and no word of splitting one; songs the phone holds
-// are listed under all three choices, with no way to more (owner, G1 of 11
-// Dec 2026). The words of a way to one (NoSongsYet, sourceLine) are each a
-// plain conditional on the constants, which that build folds away.
+// are listed under all three choices, with no way to more. The owner
+// decided that First note without Cloud gets no new words, only fewer. The
+// words of a way to one (NoSongsYet, sourceLine) are each a plain
+// conditional on the constants, which that build folds away.
 //
 // Last, "Show the words": the optional hint the owner asked for (28 Oct
 // 2026), which puts the words of the line the singer comes in on over the

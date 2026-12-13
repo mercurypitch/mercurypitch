@@ -950,8 +950,9 @@ describe('First note', () => {
   })
 
   describe('the songs in a native build without Cloud (KARAOKE_IMPORT off)', () => {
-    // Nothing here imports a song, so nothing says how one comes to be here
-    // (owner, G1 of 11 Dec 2026): no new words, only fewer.
+    // Nothing here imports a song, so nothing says how one comes to be here.
+    // The owner decided that First note without Cloud gets no new words,
+    // only fewer.
     const sheet = (): HTMLElement =>
       screen.getByTestId('first-note-songs-sheet')
     const sources = (): (string | undefined)[] =>

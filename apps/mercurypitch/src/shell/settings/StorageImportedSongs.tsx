@@ -9,8 +9,9 @@
 //
 // Every native build carries it. A build without Import shows it only while
 // the phone holds songs a build with Import made (storage-facts.ts), and
-// removes them through the session store alone (karaoke-imported-songs.ts;
-// owner, G2 of 11 Dec 2026).
+// removes them through the session store alone (karaoke-imported-songs.ts).
+// The owner decided that songs a phone already holds keep their row, their
+// size and their Remove in a build without Cloud.
 
 import type { JSX } from 'solid-js'
 import { Show } from 'solid-js'

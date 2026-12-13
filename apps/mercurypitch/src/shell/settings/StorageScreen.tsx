@@ -31,8 +31,9 @@ import { StorageImportedSongsNote, StorageImportedSongsRow, } from './StorageImp
 
 // The singer's own Karaoke songs (plan S8 §9) show here, in the bar and its
 // label, whenever the facts name them: in a build that imports them, and in
-// a native build that does not while the phone holds some (storage-facts.ts;
-// owner, G2 of 11 Dec 2026).
+// a native build that does not while the phone holds some (storage-facts.ts).
+// The owner decided that songs a phone already holds keep their place in
+// Storage in a build without Cloud.
 
 function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`

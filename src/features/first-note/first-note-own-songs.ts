@@ -338,8 +338,9 @@ export function readyOwnSongs(): FirstNoteSong[] {
  * one made, except in a native build without Cloud on a phone with no song
  * of the singer's own, where Your songs and A mix read as the examples.
  * Nothing there makes a song of one's own, so either would leave a run
- * with no way on (owner, G1 of 11 Dec 2026). The choice stays as made, so
- * songs that come back are read again. Reactive.
+ * with no way on, and the owner decided that both read as the examples
+ * until songs come back. The choice stays as made, so songs that come back
+ * are read again. Reactive.
  */
 export function sourceNow(): FirstNoteSource {
   const chosen = firstNoteSource()

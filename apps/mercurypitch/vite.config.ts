@@ -95,8 +95,9 @@ const KARAOKE_STAGE_2 = [
   '/apps/mercurypitch/src/shell/settings/KaraokeSongsGroups.tsx',
   // Not the songs a phone holds, counted and removed in Storage
   // (karaoke-imported-songs.ts, StorageImportedSongs.tsx and their words):
-  // every native build keeps those for songs a build with Cloud made (owner,
-  // G2 of 11 Dec 2026).
+  // every native build keeps those for songs a build with Cloud made. The
+  // owner decided that such songs keep their Remove and their place in
+  // Storage in a build without Cloud.
   // The native onboarding rides the same switch (NATIVE_ONBOARDING, in
   // src/lib/native-build.ts): its layer's state and its flag, which the
   // shell imports statically.

@@ -4,10 +4,10 @@
 //
 // Plan S8 §3, §6.4: each of the singer's own songs in the library sheet has
 // one menu item, which removes it from this phone. Every build that lists
-// such a song keeps it, a build without Cloud among them (owner, G2 of 11
-// Dec 2026): a phone can hold songs a build with Cloud made. So the menu
-// lives outside the Stage 2 modules, and the sheet says how a song is
-// removed (KaraokeLibrarySheet.tsx removeOwnSong).
+// such a song keeps it, a build without Cloud among them: a phone can hold
+// songs a build with Cloud made, and the owner decided that they keep their
+// Remove there. So the menu lives outside the Stage 2 modules, and the
+// sheet says how a song is removed (KaraokeLibrarySheet.tsx removeOwnSong).
 
 import type { Component } from 'solid-js'
 import { Show } from 'solid-js'

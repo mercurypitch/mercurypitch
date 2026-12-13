@@ -8,8 +8,9 @@
 // lists as the singer's own. The examples are part of the app and stay.
 //
 // A native build without Import keeps both for the songs a phone holds from
-// a build with it (owner, G2 of 11 Dec 2026), and removes them through the
-// session store alone, so the import's queue stays out of that build.
+// a build with it: the owner decided that such songs keep their count,
+// their size and their Remove there. It removes them through the session
+// store alone, so the import's queue stays out of that build.
 //
 // The size is the voice and the music, as each was recorded when it was
 // saved (session-size.ts reads no audio). The original a song was separated
