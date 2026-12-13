@@ -5,9 +5,12 @@
 // jsdom applies no stylesheet, so CloudOffer.test.tsx sees none of this. The
 // line is two lines of fine print above the plan. The art above gives up
 // their height, so the room above the deal, which the status line takes, is
-// the room it had before the line, and Subscribe stays where it is. That
-// height is written twice, in the line's own type and margin and in the
-// art's height, and only this file holds the two together. Read from the
+// the room it had before the line, and Subscribe stays where it is. On a
+// short phone the art can give only part of it and the steps give the rest;
+// held sideways there is no art, so the sheet widens to keep the line to two
+// lines, and under 380 px tall the line stands down. That height is written
+// in several places, in the line's own type and margin, the art's height and
+// the steps' spacing, and only this file holds them together. Read from the
 // rules as written; a browser measured the result when the line went in.
 
 import { readFileSync } from 'node:fs'
@@ -21,6 +24,16 @@ const CSS = readFileSync(
 
 /** The short phone's rules start here (an SE and smaller). */
 const SHORT = CSS.indexOf('@media (max-height: 740px) and (min-height: 501px)')
+
+/** A phone held sideways, then one held sideways under 380 px tall. */
+const SIDEWAYS = CSS.indexOf('@media (max-height: 500px)')
+const SHORT_SIDEWAYS = CSS.indexOf('@media (max-height: 379px)')
+
+/** A short phone's spacing between the steps before the line went in: the
+ *  path's margins, 12 and 10 px, and each of the two gaps between the three
+ *  steps, 10 px. */
+const SHORT_PATH_MARGINS_BEFORE = 22
+const SHORT_STEP_GAP_BEFORE = 10
 
 /** The body of the first rule written for exactly `selector`, from `at` on. */
 function rule(selector: string, at = 0): string {
@@ -93,23 +106,55 @@ describe("the Cloud offer's line on what stays free", () => {
     expect(givenUp(rule('\n.hero'))).toEqual([lineCost(), lineCost()])
   })
 
-  it('takes from a short phone some of what the line costs, never more', () => {
-    const [fallback, stands] = givenUp(rule('\n  .hero', SHORT))
+  it('makes a short phone pay for the line between the art and the steps, so Subscribe stays put', () => {
+    const hero = rule('\n  .hero', SHORT)
+    const [fallback, stands] = givenUp(hero)
+    const [top, , bottom] = value(rule('\n  .path', SHORT), 'margin')
+      .split(' ')
+      .map((side) => Number.parseInt(side, 10))
+    const gap = Number.parseInt(
+      value(rule('\n  .step', SHORT), 'padding-bottom'),
+      10,
+    )
+    const fromSteps =
+      SHORT_PATH_MARGINS_BEFORE -
+      (top + bottom) +
+      2 * (SHORT_STEP_GAP_BEFORE - gap)
 
     expect(stands).toBe(fallback)
     expect(stands).toBeGreaterThan(0)
-    expect(stands).toBeLessThanOrEqual(lineCost())
+    expect(stands + fromSteps).toBe(lineCost())
+    // Under 68 px of art the title runs into Not now.
+    for (const height of values(hero, 'height')) {
+      expect(height).toMatch(/^clamp\(68px, /u)
+    }
+  })
+
+  it('hides Merc on a short phone, where he would stand whole behind Not now', () => {
+    expect(value(rule('\n  .heroGuest', SHORT), 'visibility')).toBe('hidden')
+  })
+
+  it('widens the sheet held sideways, and stands the line down under 380 px tall', () => {
+    expect(SIDEWAYS).toBeGreaterThan(SHORT)
+    expect(value(rule('\n  .night.panel', SIDEWAYS), 'max-width')).toBe('none')
+    expect(SHORT_SIDEWAYS).toBeGreaterThan(SIDEWAYS)
+    expect(value(rule('\n  .staysFree', SHORT_SIDEWAYS), 'display')).toBe(
+      'none',
+    )
   })
 
   it('arrives with the plan, and holds still under reduced motion', () => {
     const plan = CSS.indexOf('\n.moving .plan,')
-    const arrives = CSS.slice(CSS.lastIndexOf('\n\n', plan), plan)
+    const group = CSS.slice(
+      CSS.lastIndexOf('}', plan) + 1,
+      CSS.indexOf('{', plan),
+    )
     const still = CSS.slice(
       CSS.indexOf('@media (prefers-reduced-motion: reduce)'),
       CSS.indexOf('@keyframes cloudFade'),
     )
 
-    expect(arrives).toContain('.moving .staysFree,')
+    expect(group).toMatch(/\.moving \.staysFree[,\s]/u)
     expect(still).toMatch(/\n\s+\.staysFree,\n/u)
   })
 })
