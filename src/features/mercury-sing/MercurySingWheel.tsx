@@ -198,7 +198,7 @@ export function MercurySingWheel(props: MercurySingWheelProps) {
               tabindex={candidate() !== undefined ? 0 : undefined}
               aria-label={
                 candidate() !== undefined
-                  ? `${candidate().name}, ${String(candidate().confidence)} percent — say sing number ${String(slot + 1)}`
+                  ? `${candidate().name}, ${String(candidate().confidence)} percent. Say sing number ${String(slot + 1)}`
                   : undefined
               }
               onClick={() => {

@@ -66,17 +66,48 @@ describe('Mercury Sing with no song to listen for', () => {
   })
 })
 
+/** Two matches in the wheel, the first of them arming. */
+const matched = (): MercurySingPanelProps => ({
+  ...empty(),
+  status: 'listening',
+  libraryCount: 2,
+  leaderId: 'a',
+  candidates: [
+    {
+      sessionId: 'a',
+      name: 'Josephine',
+      confidence: 92,
+      matchOffsetSec: 12,
+      breakdown: { pitch: 90, interval: 88, chroma: 70, rhythm: 60 },
+    },
+    {
+      sessionId: 'b',
+      name: 'Goodbye to Spring',
+      confidence: 41,
+      matchOffsetSec: null,
+      breakdown: { pitch: 40, interval: 44, chroma: 30, rhythm: 20 },
+    },
+  ],
+})
+
 // The copy rules allow no em dash. Each line that had one says the same
 // without it: the empty library's, the listening header's, the wait's, a
-// song still being read, what was heard, the held ranking and the hint.
+// song still being read, what was heard, the held ranking, the hint and a
+// wedge's name for a screen reader.
 describe("Mercury Sing's lines", () => {
-  /** Every word a singer can read or hear read: the text and the titles. */
+  /**
+   * Every word a singer can read or hear read: the text, the titles and the
+   * names a screen reader says.
+   */
   const words = (): string => {
     const stage = screen.getByTestId('mercury-sing-stage')
-    const titles = [...stage.querySelectorAll('[title]')].map(
-      (el) => el.getAttribute('title') ?? '',
+    const said = [...stage.querySelectorAll('[title], [aria-label]')].flatMap(
+      (el) => [
+        el.getAttribute('title') ?? '',
+        el.getAttribute('aria-label') ?? '',
+      ],
     )
-    return [stage.textContent ?? '', ...titles].join('\n')
+    return [stage.textContent ?? '', ...said].join('\n')
   }
 
   it('waits for a match in plain sentences', () => {
@@ -126,13 +157,30 @@ describe("Mercury Sing's lines", () => {
     expect(said).not.toContain('\u2014')
   })
 
+  it('names each wedge and how to pick it by voice in plain sentences, in either build', () => {
+    for (const native of [false, true]) {
+      build.native = native
+      render(() => <MercurySingPanel {...matched()} />)
+
+      const said = words()
+      // The spoken command's own words: "sing number <n>"
+      // (mercury-sing-commands.ts).
+      expect(said).toContain('Josephine, 92 percent. Say sing number 1')
+      expect(said).toContain('Goodbye to Spring, 41 percent. Say sing number 2')
+      expect(said).not.toContain('\u2014')
+      cleanup()
+    }
+  })
+
   it('says nothing with an em dash with no song to listen for, in either build', () => {
     render(() => <MercurySingPanel {...empty()} />)
     expect(words()).not.toContain('\u2014')
     cleanup()
 
+    // A native build without Cloud says its own line, read here too.
     build.native = true
     render(() => <MercurySingPanel {...empty()} />)
+    expect(words()).toContain('There are no songs to listen for yet.')
     expect(words()).not.toContain('\u2014')
   })
 })
