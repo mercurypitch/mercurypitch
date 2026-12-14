@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { canRetryUvrSession, getRecoveryCopy, loadRetainedOriginalSong, recoveryAvailabilityOf, } from '@/lib/uvr-session-recovery'
+import { canRetryUvrSession, getRecoveryCopy, interruptedLine, loadRetainedOriginalSong, recoveryAvailabilityOf, } from '@/lib/uvr-session-recovery'
 
 /** The build: the web's, until a case makes it a native one without Cloud. */
 const build = vi.hoisted(() => ({ native: false, cloud: false }))
@@ -65,10 +65,7 @@ describe('UVR cancelled-session recovery', () => {
     }
     expect(getRecoveryCopy('unavailable')).toEqual(notFinished)
     expect(getRecoveryCopy('available')).toEqual(notFinished)
-    expect(getRecoveryCopy('checking')).toEqual({
-      title: 'Checking original upload',
-      description: 'Confirming this song is still available on this device.',
-    })
+    expect(getRecoveryCopy('checking')).toEqual(notFinished)
 
     // A native build with Cloud says every line as the web does.
     build.cloud = true
@@ -80,6 +77,10 @@ describe('UVR cancelled-session recovery', () => {
       title: 'Original song kept',
       description: 'Process it again to finish creating karaoke stems.',
     })
+    expect(getRecoveryCopy('checking')).toEqual({
+      title: 'Checking original upload',
+      description: 'Confirming this song is still available on this device.',
+    })
   })
 
   it('reads a kept original as kept, and as gone in a native build without Cloud', () => {
@@ -89,13 +90,27 @@ describe('UVR cancelled-session recovery', () => {
 
     // Nothing there can finish the song, so the card's icon, class and copy
     // read the same whether or not the original is kept.
+    // It looks for no original either: there is nothing to look for.
     build.native = true
-    expect(recoveryAvailabilityOf(true, false)).toBe('checking')
+    expect(recoveryAvailabilityOf(true, false)).toBe('unavailable')
     expect(recoveryAvailabilityOf(false, true)).toBe('unavailable')
     expect(recoveryAvailabilityOf(false, false)).toBe('unavailable')
 
     build.cloud = true
+    expect(recoveryAvailabilityOf(true, false)).toBe('checking')
     expect(recoveryAvailabilityOf(false, true)).toBe('available')
+  })
+
+  it('asks for a retry of an interrupted song only where one is offered, without a dash', () => {
+    expect(interruptedLine()).toBe('Interrupted. Please retry.')
+
+    // A native build without Cloud offers no retry, so its line asks for
+    // none.
+    build.native = true
+    expect(interruptedLine()).toBe('Interrupted before completion')
+
+    build.cloud = true
+    expect(interruptedLine()).toBe('Interrupted. Please retry.')
   })
 
   it("offers no retry in a native build without Cloud: a retry is the server's separation", () => {

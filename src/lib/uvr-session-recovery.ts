@@ -28,29 +28,40 @@ function finishesNoSong(): boolean {
 /**
  * What the card of a cancelled or interrupted song says of its original:
  * still looking, kept, or gone. Where no song can be finished the answer is
- * 'unavailable' whether or not the original is kept, so the card's icon, its
- * class and its copy say the same as its missing button.
+ * 'unavailable' at once, whether or not the original is kept: there is
+ * nothing to look for, and the card's icon, its class and its copy say the
+ * same as its missing button.
  */
 export function recoveryAvailabilityOf(
   loading: boolean,
   retained: boolean,
 ): RecoveryAvailability {
-  if (loading) return 'checking'
   if (finishesNoSong()) return 'unavailable'
+  if (loading) return 'checking'
   return retained ? 'available' : 'unavailable'
+}
+
+/**
+ * The status line of an interrupted song with no error of its own. Where no
+ * song can be finished it asks for no retry, as its card offers none.
+ */
+export function interruptedLine(): string {
+  return finishesNoSong()
+    ? 'Interrupted before completion'
+    : 'Interrupted. Please retry.'
 }
 
 export function getRecoveryCopy(
   availability: RecoveryAvailability,
 ): RecoveryCopy {
-  if (availability === 'checking') return CHECKING_COPY
   // The card of a song an earlier build left unfinished, in a native build
   // without Cloud: it has no way to process the song again or to send it
-  // again, so it offers only the delete, and its bundle carries neither of
-  // the lines below.
+  // again, so it offers only the delete, looks for no original, and its
+  // bundle carries none of the lines below.
   if (finishesNoSong()) {
     return { title: 'Not finished', description: 'Delete this card.' }
   }
+  if (availability === 'checking') return CHECKING_COPY
   return availability === 'available'
     ? {
         title: 'Original song kept',

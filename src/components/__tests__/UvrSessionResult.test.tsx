@@ -292,6 +292,11 @@ describe('UvrSessionResult Component', () => {
       expect(recovery?.querySelector('[data-testid="rotate-icon"]')).toBeNull()
       expect(retryButton()).toBeNull()
       expect(recovery?.textContent).not.toMatch(/kept|again|upload/iu)
+      // Its status line asks for no retry either.
+      expect(
+        screen.getByText('Interrupted before completion'),
+      ).toBeInTheDocument()
+      expect(screen.queryByText(/retry/iu)).toBeNull()
       // A native card's one action is its delete, a button of its own.
       expect(
         screen.getByRole('button', { name: 'Delete this song' }),
