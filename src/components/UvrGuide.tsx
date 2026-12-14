@@ -13,8 +13,12 @@
 //
 // Keep it honest: if a step here cannot be followed by looking at the UI, the
 // guide is wrong and should be fixed rather than worked around. A native
-// build without Cloud has no Cloud GPU, so it has no step that offers one:
-// a plain conditional on the constants, which that build folds away.
+// build without Cloud has no way to add a song and no Cloud GPU. So its
+// first two steps name the example songs and where they are, it has no step
+// that offers the Cloud GPU, and its Mercury Sing step says nothing of
+// separating a song. Each is a plain conditional on the constants, which
+// that build folds away: its bundle carries none of the words that point a
+// singer at adding a song (assert-bundle.mjs CLOUD OFF).
 // ============================================================
 
 import type { Component } from 'solid-js'
@@ -31,7 +35,9 @@ interface UvrGuideProps {
 export const UvrGuide: Component<UvrGuideProps> = (props) => {
   const [activeStep, setActiveStep] = createSignal(0)
 
-  const steps = [
+  // What the tab does and how a song comes to be in it, where one can be
+  // added: every build but a native one without Cloud.
+  const addASong = () => [
     {
       title: 'What the Karaoke tab does',
       icon: <Music />,
@@ -110,13 +116,93 @@ export const UvrGuide: Component<UvrGuideProps> = (props) => {
           </div>
           <p class={styles.guideTip}>
             <strong>On a TV or a tablet with no file manager,</strong> the file
-            picker may not open at all — the browser has nothing to open. Add
-            the song on a phone or computer while signed in, then open it here
-            from your library.
+            picker may not open at all: the browser has nothing to open. Add the
+            song on a phone or computer while signed in, then open it here from
+            your library.
           </p>
         </div>
       ),
     },
+  ]
+
+  // The same two steps in a native build without Cloud, which has the
+  // example songs and no way to add one: what the tab does with them, and
+  // where they are.
+  const theExamples = () => [
+    {
+      title: 'What the Karaoke tab does',
+      icon: <Music />,
+      content: (
+        <div class={styles.guideSection}>
+          <p class={styles.guideText}>
+            It plays <strong>the example songs</strong> as karaoke tracks: each
+            one has its vocals and its backing as separate stems, so you can
+            mute the original singer, keep the band, and have the app score your
+            pitch against the real melody.
+          </p>
+          <div class={styles.guideFeatures}>
+            <div class={styles.featureCard}>
+              <span class={styles.featureIcon}>
+                <Music />
+              </span>
+              <span>Example songs, part of the app</span>
+            </div>
+            <div class={styles.featureCard}>
+              <span class={styles.featureIcon}>
+                <Voice />
+              </span>
+              <span>Vocals and backing split apart</span>
+            </div>
+            <div class={styles.featureCard}>
+              <span class={styles.featureIcon}>
+                <Headphones />
+              </span>
+              <span>Lyrics, pitch trail and a score</span>
+            </div>
+          </div>
+          <p class={styles.guideTip}>
+            <strong>Nothing is streamed or downloaded.</strong> The example
+            songs play offline.
+          </p>
+        </div>
+      ),
+    },
+    {
+      title: 'The example songs',
+      icon: <Music />,
+      content: (
+        <div class={styles.guideSection}>
+          <h4 class={styles.useCaseTitle}>In the Karaoke room</h4>
+          <div class={styles.quickSteps}>
+            <div class={styles.step}>
+              <div class={styles.stepNumber}>1</div>
+              <div class={styles.stepContent}>
+                <strong>Tap the song&rsquo;s title</strong>
+                <p>The Songs list opens. The examples are under Examples.</p>
+              </div>
+            </div>
+            <div class={styles.step}>
+              <div class={styles.stepNumber}>2</div>
+              <div class={styles.stepContent}>
+                <strong>Pick an example</strong>
+                <p>It is ready to sing, with its lyrics.</p>
+              </div>
+            </div>
+            <div class={styles.step}>
+              <div class={styles.stepNumber}>3</div>
+              <div class={styles.stepContent}>
+                <strong>Or choose one in the studio</strong>
+                <p>It goes back to the Karaoke room to be sung.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      ),
+    },
+  ]
+
+  const steps = [
+    ...(IS_NATIVE_BUILD && !KARAOKE_IMPORT ? theExamples() : addASong()),
     ...(IS_NATIVE_BUILD && !KARAOKE_IMPORT
       ? []
       : [
@@ -139,7 +225,7 @@ export const UvrGuide: Component<UvrGuideProps> = (props) => {
                       <span>
                         Free and private. Runs the separation model in your
                         browser, on the GPU when one is available. Needs a
-                        reasonably capable machine — not a television.
+                        reasonably capable machine, not a television.
                       </span>
                     </div>
                   </div>
@@ -254,7 +340,7 @@ export const UvrGuide: Component<UvrGuideProps> = (props) => {
               <div class={styles.modeInfo}>
                 <strong>Karaoke Night</strong>
                 <span>
-                  The full-screen theatre stage. Same songs, no app chrome — the
+                  The full-screen theatre stage. Same songs, no app chrome. The
                   link is in this panel's header.
                 </span>
               </div>
@@ -274,17 +360,28 @@ export const UvrGuide: Component<UvrGuideProps> = (props) => {
               fingerprints each song with notes as it starts listening, and
               keeps what it finished if it closes (mercury-sing-engine.ts), and
               the studio is reached from the room, so the phone's words name
-              the gear and both ways in. Each opening names the feature
-              first and ties it to the tab's short label, Sing. */}
+              the gear and both ways in. A phone without Cloud separates
+              nothing, so its words name only the room's way. Each opening
+              names the feature first and ties it to the tab's short label,
+              Sing. */}
           {IS_NATIVE_BUILD ? (
-            <p class={styles.guideText}>
-              <strong>Mercury Sing</strong> finds one of your songs when you
-              sing or hum it. In the studio it&rsquo;s called{' '}
-              <strong>Sing</strong>, under View in the gear. It knows each song
-              you separate in the studio, unless you turn that off in Settings.
-              It also learns each song with notes while Mercury Sing is open in
-              the Karaoke room.
-            </p>
+            KARAOKE_IMPORT ? (
+              <p class={styles.guideText}>
+                <strong>Mercury Sing</strong> finds one of your songs when you
+                sing or hum it. In the studio it&rsquo;s called{' '}
+                <strong>Sing</strong>, under View in the gear. It knows each
+                song you separate in the studio, unless you turn that off in
+                Settings. It also learns each song with notes while Mercury Sing
+                is open in the Karaoke room.
+              </p>
+            ) : (
+              <p class={styles.guideText}>
+                <strong>Mercury Sing</strong> finds a song when you sing or hum
+                it. In the studio it&rsquo;s called <strong>Sing</strong>, under
+                View in the gear. It learns each song with notes while Mercury
+                Sing is open in the Karaoke room.
+              </p>
+            )
           ) : (
             <p class={styles.guideText}>
               The <strong>Sing</strong> tab is <strong>Mercury Sing</strong>: it

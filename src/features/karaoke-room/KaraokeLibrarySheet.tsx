@@ -28,7 +28,8 @@
 // from this phone (KaraokeSongMenu.tsx). A build without Import keeps it
 // for the songs a phone holds from one with it, and removes them through
 // the session store alone, never the import's queue
-// (karaoke-imported-songs.ts removeOwnSong; owner, G2 of 11 Dec 2026).
+// (karaoke-imported-songs.ts removeOwnSong). The owner decided that songs a
+// phone already holds keep their Remove in a build without Cloud.
 
 import type { Component } from 'solid-js'
 import { createSignal, For, Show } from 'solid-js'

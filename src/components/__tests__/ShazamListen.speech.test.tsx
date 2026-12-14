@@ -38,12 +38,16 @@ const CANDIDATE = {
   confidence: 92,
 }
 
-/** Mount the Sing view with the native constant forced. */
-async function renderSingView(isNative: boolean) {
+/**
+ * Mount the Sing view with the native constant forced, and Cloud's: on
+ * wherever the phone app is, unless a case builds it without.
+ */
+async function renderSingView(isNative: boolean, cloud: boolean = isNative) {
   vi.resetModules()
   vi.doMock('@/lib/native-build', async (importOriginal) => ({
     ...((await importOriginal()) as Record<string, unknown>),
     IS_NATIVE_BUILD: isNative,
+    KARAOKE_IMPORT: cloud,
     CAN_TAKE_PAYMENT: !isNative,
   }))
   vi.doMock('@/lib/whisper-service', () => ({
@@ -168,6 +172,42 @@ describe('the Sing view is named Mercury Sing', () => {
       IMPORT_BUDGET_MS,
     )
   }
+})
+
+// The link under the mic goes to the songs view, where a song is added. A
+// native build without Cloud adds none, so it draws no link and says
+// nothing of uploading (a plain conditional on the constants, which that
+// build folds away: assert-bundle.mjs CLOUD OFF).
+describe('the way to add a song from the Sing view', () => {
+  for (const [where, isNative] of [
+    ['the web', false],
+    ['a phone with Cloud', true],
+  ] as const) {
+    it(
+      `is the Upload audio instead link on ${where}`,
+      async () => {
+        await renderSingView(isNative)
+
+        expect(screen.getByTestId('shazam-upload-link')).toHaveTextContent(
+          'Upload audio instead',
+        )
+      },
+      IMPORT_BUDGET_MS,
+    )
+  }
+
+  it(
+    'is not drawn on a phone without Cloud, which says nothing of uploading',
+    async () => {
+      await renderSingView(true, false)
+
+      expect(screen.queryByTestId('shazam-upload-link')).toBeNull()
+      expect(everythingShown()).not.toMatch(/upload/i)
+      // The mic is still there to sing into.
+      expect(screen.getByTestId('shazam-mic-btn')).toBeInTheDocument()
+    },
+    IMPORT_BUDGET_MS,
+  )
 })
 
 describe('speech in the Sing view', () => {

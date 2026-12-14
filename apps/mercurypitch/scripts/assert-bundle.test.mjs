@@ -445,6 +445,43 @@ describe("the scan for Cloud's words", () => {
       // in a build without Cloud the Desk takes one of the examples.
       'Stack is one chord, Cadence a few in a row. The Desk wants a song of yours.',
       'Two songs of yours are ready.',
+      // The Guide's first two steps as the web and a build with Cloud say
+      // them, and its Mercury Sing step: a build without Cloud has no way
+      // to add a song and no server to separate one, so it names the
+      // examples (UvrGuide.tsx).
+      '<span>Bring your own MP3, WAV or FLAC</span>',
+      'separation happens on your own device unless you choose the studio GPU.',
+      '<h4>Upload tab</h4>',
+      '<strong>Open Upload</strong>',
+      '<strong>Drop files, or click the upload box</strong>',
+      'It knows each song you separate in the studio, unless you turn that off in Settings.',
+      // A song or its audio uploaded, in any of its forms, and the server's
+      // GPU without Cloud's capital.
+      'Upload a song from your phone.',
+      'Songs yet to come: upload one to get started.',
+      'aria-label="Upload audio instead"',
+      'Uploading your songs now',
+      'Delete this card or upload the song again.',
+      'Your song is separated on a cloud GPU.',
+      // A song uploaded by any of its names, with a word or two between,
+      // and a song already separated, with either apostrophe.
+      'Upload your own song',
+      'Upload another song',
+      'Upload an MP3',
+      'Upload some new music',
+      'Karaoke uploads the track for you',
+      'songs you separated',
+      "songs you've separated",
+      'songs you\u2019ve separated',
+      'Each song you have separated is listed here.',
+      // The Clear All Data confirm, as it read in every build.
+      'generated stems, and uploaded mp3 files from your local database.',
+      // A sentence that only starts as an allowed string does, and the
+      // Studio tab's label on anything but its own input.
+      'Upload an audio file from your phone',
+      'Uploading audio to the server',
+      'Uploaded audio is kept on this device',
+      '<button type=button aria-label="Upload audio">',
     ]) {
       expect(said(literal), literal).toBe(1)
     }
@@ -489,6 +526,76 @@ describe("the scan for Cloud's words", () => {
         'Stack is one chord, Cadence a few in a row. The Desk uses one of the example songs.',
       ),
     ).toBe(true)
+    // The Guide's first two steps and its Mercury Sing step as a build
+    // without Cloud says them, and a stopped song's card there.
+    for (const literal of [
+      '<div><p>It plays <strong>the example songs</strong> as karaoke tracks: each one has its vocals and its backing as separate stems, so you can mute the original singer',
+      '<span>Example songs, part of the app</span>',
+      '<strong>Nothing is streamed or downloaded.</strong> The example songs play offline.',
+      '<h4>In the Karaoke room</h4>',
+      '<strong>Tap the song\u2019s title</strong><p>The Songs list opens. The examples are under Examples.',
+      '<strong>Pick an example</strong><p>It is ready to sing, with its lyrics.',
+      '<strong>Or choose one in the studio</strong><p>It goes back to the Karaoke room to be sung.',
+      'It learns each song with notes while Mercury Sing is open in the Karaoke room.',
+      'Delete this card.',
+    ]) {
+      expect(passes(literal), literal).toBe(true)
+    }
+    // The web's strings that hold a word and never show in a native build,
+    // each exactly as a build without Cloud carries it: the walkthrough's
+    // page (its start) and step, the Studio tab's input, the admin
+    // console's three and the Analysis tab's tour.
+    for (const literal of [
+      '\n## Separate a song\n\nUpload an audio file and the vocal separator splits it into **vocal** and **instrumental** stems (it runs in your browser). Processed songs are saved so you can reopen them any time.\n\n## The mixer\n',
+      'Upload an audio file to separate it into vocal + instrumental stems.',
+      '<div tabindex=-1 data-tour=studio.workspace><input hidden type=file aria-label="Upload audio"><p role=status></p><div><div>',
+      'Uploading audio',
+      'Uploaded audio',
+      'Add the example transcript before uploading audio.',
+      'Everything analysable in one place \u2014 your mic right now, songs you separated in Karaoke, and past practice sessions. Each card says what depth of analysis its data supports.',
+    ]) {
+      expect(passes(literal), literal).toBe(true)
+    }
+    // The Clear All Data confirm as every build says it now.
+    expect(
+      passes(
+        '<h4>Clear All Data</h4><p>This will permanently remove all <!> session<!>, generated stems, and original audio files from your local database. This action cannot be undone.</p>',
+      ),
+    ).toBe(true)
+    // Not every upload is a song's: a lyrics file, an admin's picture and a
+    // voiceprint are uploaded too. And a class name, a test id or a path is
+    // not a word the app says.
+    for (const literal of [
+      'Upload LRC / TXT file',
+      'Search, upload, or paste lyrics, then sync their timing.',
+      '[voiceprints] upload failed; kept on this device',
+      'Discard selected upload files?',
+      '<div data-testid=uvr-upload-queue>',
+      'uvr-upload-control ',
+      '/uvr/upload',
+      'Bring the vocals back',
+      'GPU (WebGPU)',
+    ]) {
+      expect(passes(literal), literal).toBe(true)
+    }
+    // The web's own uploads and the server's GPU, each allowed only where
+    // the web says it: a new sentence beside an allowed part still fails.
+    expect(passes('<div class=section-header><h4>Upload Audio')).toBe(true)
+    expect(passes('Sign in to use cloud GPU processing.')).toBe(true)
+    expect(
+      passes(
+        'Sign in to use cloud GPU processing \u2014 open Settings, under Account.',
+      ),
+    ).toBe(true)
+    expect(
+      passes('Sign in to use cloud GPU processing, or upload a song here.'),
+    ).toBe(false)
+    expect(passes('Upload a song')).toBe(true)
+    expect(passes('Upload a song from your phone')).toBe(false)
+    expect(passes('bring your own e-kit, start from a groove')).toBe(true)
+    expect(passes('or bring your own e-kit. Upload a song to play along')).toBe(
+      false,
+    )
   })
 
   it('runs only on a build without Cloud', () => {

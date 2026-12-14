@@ -8,7 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PremiumExerciseId } from '@/lib/domain/exercise-contracts'
 import { EXERCISE_ECHO_STARS, EXERCISE_LEAP_CLIFFS, EXERCISE_WARM_UP_PATH, } from '@/lib/domain/exercise-contracts'
 import { FREE_RUNS } from '@/lib/free-taste'
-import { noteTasteRun, resetFreeTasteForTests } from '@/stores/free-taste-store'
+import type * as FreeTasteStore from '@/stores/free-taste-store'
+import { noteTasteRun, resetFreeTasteForTests, tasteAllows, tasteRunsUsed, } from '@/stores/free-taste-store'
 import { offerWarmUp, openRoomFromCard, resetFreeTasteGateForTests, } from './free-taste-gate'
 
 const offer = vi.hoisted(() => ({
@@ -22,6 +23,9 @@ const offer = vi.hoisted(() => ({
 /** The gate: on, as in the store build, until a case turns Cloud off. */
 const build = vi.hoisted(() => ({ gate: true }))
 
+/** The taste store's answer for a room, when a case sets one for it. */
+const taste = vi.hoisted(() => ({ allows: null as boolean | null }))
+
 vi.mock('@/lib/native-build', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   PREMIUM_EXERCISES: true,
@@ -29,6 +33,15 @@ vi.mock('@/lib/native-build', async (importOriginal) => ({
     return build.gate
   },
 }))
+
+vi.mock('@/stores/free-taste-store', async (importOriginal) => {
+  const store = await importOriginal<typeof FreeTasteStore>()
+  return {
+    ...store,
+    tasteAllows: (id: PremiumExerciseId) =>
+      taste.allows ?? store.tasteAllows(id),
+  }
+})
 
 vi.mock('@/features/karaoke-room/cloud-offer-store', () => ({
   askBeforeOffering: offer.askBeforeOffering,
@@ -54,6 +67,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.clearAllMocks()
   build.gate = true
+  taste.allows = null
   resetFreeTasteForTests()
 })
 
@@ -118,15 +132,19 @@ describe('a room card tapped', () => {
     expect(open).toHaveBeenCalledWith(EXERCISE_WARM_UP_PATH)
   })
 
-  it('opens each of the nine rooms with Cloud off, used or not, and offers nothing', () => {
+  it('opens each of the nine rooms with Cloud off on the constant alone, whatever the taste says, and offers nothing', () => {
     // A native build without Cloud has no gate (PREMIUM_GATE follows
     // KARAOKE_IMPORT off): every card opens its room, and nothing asks the
-    // server or the store.
+    // server or the store. The card decides that on the constant, before
+    // it asks the taste: that is what lets the build fold the offer and
+    // its asks away (assert-bundle.mjs CLOUD OFF holds the bundle to it).
+    // The taste store answers yes by itself with the gate off, so here it
+    // is made to say no: a card that leaned on it would open the offer.
     build.gate = false
+    taste.allows = false
     const rooms = Object.keys(FREE_RUNS) as PremiumExerciseId[]
     expect(rooms).toHaveLength(9)
     for (const id of rooms) {
-      for (let i = 0; i < FREE_RUNS[id]; i += 1) noteTasteRun(id)
       const open = vi.fn()
       openRoomFromCard(id, open)
       expect(open, id).toHaveBeenCalledWith(id)
@@ -134,6 +152,26 @@ describe('a room card tapped', () => {
     expect(offer.askBeforeOffering).not.toHaveBeenCalled()
     expect(offer.openRoomOffer).not.toHaveBeenCalled()
     expect(offer.openCloudOffer).not.toHaveBeenCalled()
+  })
+
+  it('counts no run and holds no room back with Cloud off, as the taste store answers it', () => {
+    // The store's own answer with the gate off (free-taste-store.ts):
+    // runs are not counted, so every room is allowed however often it ran.
+    build.gate = false
+    const rooms = Object.keys(FREE_RUNS) as PremiumExerciseId[]
+    for (const id of rooms) {
+      for (let i = 0; i < FREE_RUNS[id]; i += 1) noteTasteRun(id)
+      expect(tasteRunsUsed(id), id).toBe(0)
+      expect(tasteAllows(id), id).toBe(true)
+    }
+  })
+
+  it("offers nothing from the Warm-up's padlocked button with Cloud off", async () => {
+    build.gate = false
+    offerWarmUp()
+    await Promise.resolve()
+    expect(offer.askBeforeOffering).not.toHaveBeenCalled()
+    expect(offer.openRoomOffer).not.toHaveBeenCalled()
   })
 
   it('opens the offer for the Warm-up from its padlocked button', async () => {

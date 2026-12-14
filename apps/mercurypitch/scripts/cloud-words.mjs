@@ -1,12 +1,14 @@
 // Cloud's words, for the CLOUD OFF check in assert-bundle.mjs.
 //
 // A build without Cloud (KARAOKE_IMPORT off) says none of these words in any
-// string it carries: Cloud's name, its offer and padlock, and the words that
-// point a singer at the import. The list came from a sweep of a Cloud-off
-// bundle's strings by meaning (11 Dec 2026); a new Cloud string almost
-// always holds one of them. CLOUD_WORDS_ALLOWED names the strings that hold
-// a word and are not about Cloud, or never show in a native build, each with
-// its reason. Both lists change only in a diff someone reviews.
+// string its chunks carry: Cloud's name, its offer and padlock, and the
+// words that point a singer at the import, at an upload of a song or at the
+// server's GPU. The list came from a sweep of a Cloud-off bundle's strings
+// by meaning (11 Dec 2026), and from the studio's Guide, whose first steps
+// it had let through; a new Cloud string almost always holds one of them.
+// CLOUD_WORDS_ALLOWED names the strings that hold a word and are not about
+// Cloud, or never show in a native build, each with its reason. Both lists
+// change only in a diff someone reviews.
 
 import { parseAst } from 'vite'
 
@@ -33,6 +35,18 @@ export const CLOUD_WORDS = [
   /\bfrom Files\b/u,
   /\bOur servers\b/u,
   /(?:€|£|\$)\s?\d+[.,]\d\d\b|\b\d+[.,]\d\d\s?(?:€|£)/u,
+  // The web's Upload tab and its box by name, and a song uploaded by any of
+  // its names: a song, its audio, music, a track, an MP3. Not every upload:
+  // a lyrics file, an admin's picture and a voiceprint are uploaded too, and
+  // none of those is Cloud's.
+  /\bOpen Upload\b|\bUpload tab\b|\bupload box\b/iu,
+  /\bupload(?:s|ing|ed)? (?:(?:a|an|any|the|this|that|your|more|another|some|new) )?(?:(?:own|new|first) )?(?:songs?|audio|music|tracks?|mp3s?|one)\b/iu,
+  /\bbring your own\b/iu,
+  // The server's GPU by either of its names: Cloud's own word catches it
+  // only with a capital.
+  /\b(?:studio|cloud) GPU\b/iu,
+  // A song the singer separates, or has separated.
+  /\bsongs? you(?:['\u2019]ve| have)? separated?\b/iu,
 ]
 
 const SEPARATION =
@@ -43,6 +57,13 @@ const WHATS_NEW =
   "What's New (whats-new-content.tsx), which a native build never shows (use-whats-new.ts)"
 const ADMIN =
   "the admin console's supporter perks (AdminContentStudio), which only the web's #/admin address opens"
+const ADMIN_AUDIO =
+  "the admin console's exercise examples (AdminContentStudio), a recording an admin uploads, which only the web's #/admin address opens"
+const UPLOAD_VIEW =
+  "the web's Upload view (UvrPanel.tsx), drawn behind !IS_NATIVE_BUILD: "
+const RESULTS_SPLIT = "the results view's band split (UvrResultViewer.tsx): "
+const NO_TOURS =
+  'a native build runs no tour (TOURS_AVAILABLE in app-store.ts, which hasPageTour and startTour both read)'
 
 /**
  * Each entry is a part of a string, taken out wherever it appears, or a
@@ -89,6 +110,64 @@ export const CLOUD_WORDS_ALLOWED = [
   [
     'First note forgets what it found in your own songs',
     'the Developer screen, in test builds only (FirstNoteReadPanel.tsx)',
+  ],
+  // A song uploaded and the server's GPU, as the web says them.
+  ['<h4>Upload Audio', UPLOAD_VIEW + SEPARATION],
+  [
+    'Upload a song to split it into stems you can sing over',
+    UPLOAD_VIEW + SEPARATION,
+  ],
+  [
+    'Studio-quality cloud GPU separation',
+    "the web's upload queue (UvrUploadQueue.tsx), in the same view: " +
+      UPLOAD_VIEW +
+      SEPARATION,
+  ],
+  [
+    'Studio-quality separation runs on a cloud GPU',
+    "the web header's cost hint (UvrPanel.tsx headerExtras): " + SEPARATION,
+  ],
+  [
+    'Sign in to use cloud GPU processing',
+    'what a separation sent to the server answers signed out (UvrPanel.tsx requireServerAuth, uvr-api.ts processAudio): ' +
+      SEPARATION,
+  ],
+  [
+    'This file is over the cloud GPU upload limit',
+    "the web's second run of a song the browser separated (UvrPanel.tsx, offered behind !IS_NATIVE_BUILD in UvrSessionActions.tsx): " +
+      SEPARATION,
+  ],
+  ['<span class=rv-parts-cloud-note>cloud GPU', RESULTS_SPLIT + SEPARATION],
+  [' \u2014 runs on the cloud GPU', RESULTS_SPLIT + SEPARATION],
+  [
+    'the studio GPU for a credit',
+    "the web Settings tab's tour (PAGE_TOURS, app-store.ts): no native bundle carries the web Settings panel (the SETTINGS check)",
+  ],
+  [
+    'Upload an audio file and the vocal separator splits it into **vocal** and **instrumental** stems',
+    WALKTHROUGH,
+  ],
+  [
+    'Upload an audio file to separate it into vocal + instrumental stems',
+    "a step's line in " + WALKTHROUGH,
+  ],
+  [/^Upload a song$/u, "a step's button in " + WALKTHROUGH],
+  [
+    'No songs yet \u2014 upload one to get started',
+    "the web sidebar's song groups (KaraokeGroupsPanel.tsx): the sidebar unmounts under IS_NATIVE_BUILD (App.tsx)",
+  ],
+  [
+    '<input hidden type=file aria-label="Upload audio">',
+    "the web's Studio tab (StudioWorkspace.tsx), which the native rail, alley and More sheet never open",
+  ],
+  [/^Uploaded audio$/u, ADMIN_AUDIO],
+  [/^Uploading audio$/u, ADMIN_AUDIO],
+  ['before uploading audio', ADMIN_AUDIO],
+  ['beside the upload box here', WHATS_NEW],
+  ['bring your own e-kit', 'a drum kit, not a song, in ' + WHATS_NEW],
+  [
+    'your mic right now, songs you separated in Karaoke, and past practice sessions',
+    "the web Analysis tab's tour (PAGE_TOURS, app-store.ts): " + NO_TOURS,
   ],
 ]
 

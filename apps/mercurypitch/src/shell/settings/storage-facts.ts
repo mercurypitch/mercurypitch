@@ -47,7 +47,8 @@ async function readThem(): Promise<ImportedSongs> {
  * The singer's own songs, where the facts name them: always in a build that
  * imports them; in a native build that does not, only while the phone holds
  * some, made by a build that did, so their size and their Remove stay
- * (owner, G2 of 11 Dec 2026); never on the web, which has no such songs.
+ * (the owner decided that songs a phone already holds keep both in a build
+ * without Cloud); never on the web, which has no such songs.
  */
 async function readImportedSongs(): Promise<ImportedSongs | undefined> {
   if (KARAOKE_IMPORT) return readThem()

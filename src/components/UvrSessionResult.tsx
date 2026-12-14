@@ -12,7 +12,7 @@ import { sessionSize, sessionSizeLabel } from '@/lib/session-size'
 import { hasStemFingerprint } from '@/lib/shazam/melody-fingerprints'
 import { deleteUvrSessionWithWarning } from '@/lib/uvr-delete'
 import type { RecoveryAvailability } from '@/lib/uvr-session-recovery'
-import { canRetryUvrSession, getRecoveryCopy, loadRetainedOriginalSong, } from '@/lib/uvr-session-recovery'
+import { canRetryUvrSession, getRecoveryCopy, interruptedLine, loadRetainedOriginalSong, recoveryAvailabilityOf, } from '@/lib/uvr-session-recovery'
 import { addSessionToGroup, createGroup, getAllUvrSessionsReactive, getGroupsReactive, removeSessionFromGroup, } from '@/stores/app-store'
 import { showNotification } from '@/stores/notifications-store'
 import type { UvrStatus } from '@/types/uvr'
@@ -306,8 +306,13 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
     (sessionId) => loadRetainedOriginalSong(sessionId),
   )
   const recoveryAvailability = (): RecoveryAvailability => {
-    if (retainedOriginal.loading) return 'checking'
-    return retainedOriginal() === true ? 'available' : 'unavailable'
+    // The answer is read only once it is in, as before: a read while it
+    // loads can suspend the card.
+    const loading = retainedOriginal.loading
+    return recoveryAvailabilityOf(
+      loading,
+      !loading && retainedOriginal() === true,
+    )
   }
   const canProcessAgain = () => {
     return canRetryUvrSession(
@@ -468,7 +473,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
             const st = session()?.status
             if (st === 'error') return session()?.error ?? 'Processing failed'
             if (st === 'interrupted')
-              return session()?.error ?? 'Interrupted — please retry'
+              return session()?.error ?? interruptedLine()
             if (st === 'cancelled') return 'Cancelled before completion'
             if (st === 'finalizing') return 'Saving stems…'
             if (st === 'completed') return 'Completed'

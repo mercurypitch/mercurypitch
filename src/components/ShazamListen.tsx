@@ -14,7 +14,7 @@ import { AudioEngine } from '@/lib/audio-engine'
 import { audioRegistry } from '@/lib/audio-registry'
 import { IS_DEV } from '@/lib/defaults'
 import { renderScale } from '@/lib/device-tier'
-import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
 import type { DetectedPitch } from '@/lib/pitch-detector'
 import { LivePitchBuffer } from '@/lib/shazam/live-pitch-buffer'
 import type { LyricsCatalogEntry } from '@/lib/shazam/lyrics-matcher'
@@ -1200,15 +1200,20 @@ export function ShazamListen(props: ShazamListenProps) {
         </div>
       </Show>
 
-      <button
-        class={styles.uploadLink}
-        onClick={() => props.onSwitchToUpload()}
-        data-testid="shazam-upload-link"
-        aria-label="Upload audio instead"
-        title="Upload audio instead"
-      >
-        <FileUpload /> Upload audio instead
-      </button>
+      {/* The way to the songs view, where a song is added. A native build
+          without Cloud adds none, so it draws no link: a plain conditional
+          on the constants, which that build folds away with its words. */}
+      {IS_NATIVE_BUILD && !KARAOKE_IMPORT ? null : (
+        <button
+          class={styles.uploadLink}
+          onClick={() => props.onSwitchToUpload()}
+          data-testid="shazam-upload-link"
+          aria-label="Upload audio instead"
+          title="Upload audio instead"
+        >
+          <FileUpload /> Upload audio instead
+        </button>
+      )}
     </div>
   )
 }

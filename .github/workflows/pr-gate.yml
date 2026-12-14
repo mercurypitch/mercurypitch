@@ -801,11 +801,13 @@ jobs:
 
       # Cloud's fallback: the store contents without Cloud, on the dev
       # worker, as an `off: KARAOKE_IMPORT` dispatch builds them. The bundle
-      # is held to none of Cloud's words, and the Android project synced from
-      # it still lists RevenueCat's plugins, which come from package.json: a
-      # row of the table changes the bundle and no native file. The pull
-      # request that turns the row off in the table deletes these two steps,
-      # which the build would then refuse (a row the column already has off).
+      # is held to none of Cloud's words. assert-native-plugins then reads
+      # the synced Android project for RevenueCat's plugins, and the switch
+      # cannot fail it: cap sync writes the plugin list from package.json
+      # whatever the bundle carries. It guards package.json alone, against a
+      # change that drops the plugins there. The pull request that turns the
+      # row off in the table deletes these two steps, which the build would
+      # then refuse (a row the column already has off).
       - name: Build the store contents without Cloud
         env:
           MERCURYPITCH_OFF: KARAOKE_IMPORT
