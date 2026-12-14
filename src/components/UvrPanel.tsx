@@ -3513,8 +3513,8 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
               <p>
                 This will permanently remove all {allSessions().length} session
                 {allSessions().length !== 1 ? 's' : ''}, generated stems, and
-                uploaded mp3 files from your local database. This action cannot
-                be undone.
+                original audio files from your local database. This action
+                cannot be undone.
               </p>
               <div class="delete-all-actions">
                 <button

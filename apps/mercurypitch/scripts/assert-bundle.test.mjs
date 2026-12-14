@@ -463,6 +463,25 @@ describe("the scan for Cloud's words", () => {
       'Uploading your songs now',
       'Delete this card or upload the song again.',
       'Your song is separated on a cloud GPU.',
+      // A song uploaded by any of its names, with a word or two between,
+      // and a song already separated, with either apostrophe.
+      'Upload your own song',
+      'Upload another song',
+      'Upload an MP3',
+      'Upload some new music',
+      'Karaoke uploads the track for you',
+      'songs you separated',
+      "songs you've separated",
+      'songs you\u2019ve separated',
+      'Each song you have separated is listed here.',
+      // The Clear All Data confirm, as it read in every build.
+      'generated stems, and uploaded mp3 files from your local database.',
+      // A sentence that only starts as an allowed string does, and the
+      // Studio tab's label on anything but its own input.
+      'Upload an audio file from your phone',
+      'Uploading audio to the server',
+      'Uploaded audio is kept on this device',
+      '<button type=button aria-label="Upload audio">',
     ]) {
       expect(said(literal), literal).toBe(1)
     }
@@ -522,6 +541,27 @@ describe("the scan for Cloud's words", () => {
     ]) {
       expect(passes(literal), literal).toBe(true)
     }
+    // The web's strings that hold a word and never show in a native build,
+    // each exactly as a build without Cloud carries it: the walkthrough's
+    // page (its start) and step, the Studio tab's input, the admin
+    // console's three and the Analysis tab's tour.
+    for (const literal of [
+      '\n## Separate a song\n\nUpload an audio file and the vocal separator splits it into **vocal** and **instrumental** stems (it runs in your browser). Processed songs are saved so you can reopen them any time.\n\n## The mixer\n',
+      'Upload an audio file to separate it into vocal + instrumental stems.',
+      '<div tabindex=-1 data-tour=studio.workspace><input hidden type=file aria-label="Upload audio"><p role=status></p><div><div>',
+      'Uploading audio',
+      'Uploaded audio',
+      'Add the example transcript before uploading audio.',
+      'Everything analysable in one place \u2014 your mic right now, songs you separated in Karaoke, and past practice sessions. Each card says what depth of analysis its data supports.',
+    ]) {
+      expect(passes(literal), literal).toBe(true)
+    }
+    // The Clear All Data confirm as every build says it now.
+    expect(
+      passes(
+        '<h4>Clear All Data</h4><p>This will permanently remove all <!> session<!>, generated stems, and original audio files from your local database. This action cannot be undone.</p>',
+      ),
+    ).toBe(true)
     // Not every upload is a song's: a lyrics file, an admin's picture and a
     // voiceprint are uploaded too. And a class name, a test id or a path is
     // not a word the app says.

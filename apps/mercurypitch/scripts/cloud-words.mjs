@@ -35,16 +35,18 @@ export const CLOUD_WORDS = [
   /\bfrom Files\b/u,
   /\bOur servers\b/u,
   /(?:€|£|\$)\s?\d+[.,]\d\d\b|\b\d+[.,]\d\d\s?(?:€|£)/u,
-  // The web's Upload tab and its box by name, and a song or its audio
-  // uploaded. Not every upload: a lyrics file, an admin's picture and a
-  // voiceprint are uploaded too, and none of those is Cloud's.
+  // The web's Upload tab and its box by name, and a song uploaded by any of
+  // its names: a song, its audio, music, a track, an MP3. Not every upload:
+  // a lyrics file, an admin's picture and a voiceprint are uploaded too, and
+  // none of those is Cloud's.
   /\bOpen Upload\b|\bUpload tab\b|\bupload box\b/iu,
-  /\bupload(?:ing|ed)? (?:(?:a|an|any|the|your|more) )?(?:songs?|audio|one)\b/iu,
+  /\bupload(?:s|ing|ed)? (?:(?:a|an|any|the|this|that|your|more|another|some|new) )?(?:(?:own|new|first) )?(?:songs?|audio|music|tracks?|mp3s?|one)\b/iu,
   /\bbring your own\b/iu,
   // The server's GPU by either of its names: Cloud's own word catches it
   // only with a capital.
   /\b(?:studio|cloud) GPU\b/iu,
-  /\bsongs? you separate\b/iu,
+  // A song the singer separates, or has separated.
+  /\bsongs? you(?:['\u2019]ve| have)? separated?\b/iu,
 ]
 
 const SEPARATION =
@@ -60,6 +62,8 @@ const ADMIN_AUDIO =
 const UPLOAD_VIEW =
   "the web's Upload view (UvrPanel.tsx), drawn behind !IS_NATIVE_BUILD: "
 const RESULTS_SPLIT = "the results view's band split (UvrResultViewer.tsx): "
+const NO_TOURS =
+  'a native build runs no tour (TOURS_AVAILABLE in app-store.ts, which hasPageTour and startTour both read)'
 
 /**
  * Each entry is a part of a string, taken out wherever it appears, or a
@@ -139,21 +143,32 @@ export const CLOUD_WORDS_ALLOWED = [
     'the studio GPU for a credit',
     "the web Settings tab's tour (PAGE_TOURS, app-store.ts): no native bundle carries the web Settings panel (the SETTINGS check)",
   ],
-  ['Upload an audio file', WALKTHROUGH],
+  [
+    'Upload an audio file and the vocal separator splits it into **vocal** and **instrumental** stems',
+    WALKTHROUGH,
+  ],
+  [
+    'Upload an audio file to separate it into vocal + instrumental stems',
+    "a step's line in " + WALKTHROUGH,
+  ],
   [/^Upload a song$/u, "a step's button in " + WALKTHROUGH],
   [
     'No songs yet \u2014 upload one to get started',
     "the web sidebar's song groups (KaraokeGroupsPanel.tsx): the sidebar unmounts under IS_NATIVE_BUILD (App.tsx)",
   ],
   [
-    'aria-label="Upload audio"',
+    '<input hidden type=file aria-label="Upload audio">',
     "the web's Studio tab (StudioWorkspace.tsx), which the native rail, alley and More sheet never open",
   ],
-  ['Uploaded audio', ADMIN_AUDIO],
-  ['Uploading audio', ADMIN_AUDIO],
+  [/^Uploaded audio$/u, ADMIN_AUDIO],
+  [/^Uploading audio$/u, ADMIN_AUDIO],
   ['before uploading audio', ADMIN_AUDIO],
   ['beside the upload box here', WHATS_NEW],
   ['bring your own e-kit', 'a drum kit, not a song, in ' + WHATS_NEW],
+  [
+    'your mic right now, songs you separated in Karaoke, and past practice sessions',
+    "the web Analysis tab's tour (PAGE_TOURS, app-store.ts): " + NO_TOURS,
+  ],
 ]
 
 /**
