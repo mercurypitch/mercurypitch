@@ -6,7 +6,7 @@
 # Waiters take the slots in the order they came, one ticket each, so a
 # small job is never starved by later ones. A command started through
 # heavy-pri takes a ticket ahead of every ordinary one.
-L=${HEAVY_LOCKS:-/tmp/claude-0/-home-user-mercurypitch/12ae313e-03fe-590a-b304-88d38ce9e159/scratchpad/locks}
+L=${HEAVY_LOCKS:-/tmp/claude-0/s/005646870485/scratchpad/locks}
 mkdir -p "$L"
 CG=/sys/fs/cgroup/memory$(awk -F: '$2 ~ /(^|,)memory(,|$)/ {print $3; exit}' /proc/self/cgroup)
 # free bytes under the cap: the limit, less what is used, plus the page cache

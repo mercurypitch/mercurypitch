@@ -7,7 +7,7 @@
 # least 4 GiB of the shells' shared memory cap is free. Anything bigger goes
 # through heavy, and so does a re-run of a light check that failed on a
 # timeout. Waiters take the slot in the order they came.
-L=${HEAVY_LOCKS:-/tmp/claude-0/-home-user-mercurypitch/12ae313e-03fe-590a-b304-88d38ce9e159/scratchpad/locks}
+L=${HEAVY_LOCKS:-/tmp/claude-0/s/005646870485/scratchpad/locks}
 CG=/sys/fs/cgroup/memory$(awk -F: '$2 ~ /(^|,)memory(,|$)/ {print $3; exit}' /proc/self/cgroup)
 mkdir -p "$L"
 T="$L/l-$(date +%s%N)-$$"
