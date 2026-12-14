@@ -3,7 +3,7 @@
 // ============================================================
 
 import { fireEvent, render, screen, waitFor } from '@solidjs/testing-library'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { exampleSessionFrom } from '@/features/karaoke-night/examples-library'
 import { saveAllUvrSessions } from '@/stores/app-store'
 import type { UvrSession } from '@/types/uvr'
@@ -20,6 +20,17 @@ vi.mock('@/lib/native-build', async (importOriginal) => ({
   get KARAOKE_IMPORT() {
     return build.cloud
   },
+}))
+
+/** Whether the device still holds the original of the song on the card. */
+const original = vi.hoisted(() => ({ kept: false }))
+
+vi.mock('@/db/services/uvr-service', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  getOriginalFileBlob: () =>
+    Promise.resolve(
+      original.kept ? new Blob(['audio'], { type: 'audio/mpeg' }) : null,
+    ),
 }))
 
 // Mock icons
@@ -210,6 +221,93 @@ describe('UvrSessionResult Component', () => {
       render(() => <UvrSessionResult {...defaultProps} />)
 
       expect(screen.getAllByText('Idle').length).toBeGreaterThan(0)
+    })
+  })
+
+  describe('A song left unfinished', () => {
+    const seedUnfinished = (status: 'interrupted' | 'error') =>
+      seedSession({
+        sessionId: 'session-123',
+        status,
+        progress: 40,
+        processingMode: 'server',
+        originalFile: {
+          name: 'half-done.mp3',
+          size: 1024 * 50000,
+          mimeType: 'audio/mpeg',
+        },
+        createdAt: Date.now() - 3600000,
+      })
+    const retryButton = () =>
+      screen.queryByRole('button', { name: /Process again|Retry/ })
+
+    afterEach(() => {
+      build.native = false
+      build.cloud = false
+      original.kept = false
+    })
+
+    for (const [where, native] of [
+      ['on the web', false],
+      ['in a native build with Cloud', true],
+    ] as const) {
+      it(`offers to process a kept original again ${where}`, async () => {
+        build.native = native
+        build.cloud = native
+        original.kept = true
+        seedUnfinished('interrupted')
+
+        render(() => <UvrSessionResult {...defaultProps} />)
+
+        expect(
+          await screen.findByText('Original song kept'),
+        ).toBeInTheDocument()
+        expect(
+          screen.getByText(
+            'Process it again to finish creating karaoke stems.',
+          ),
+        ).toBeInTheDocument()
+        expect(document.querySelector('.session-recovery')).not.toHaveClass(
+          'session-recovery--unavailable',
+        )
+        fireEvent.click(screen.getByRole('button', { name: /Process again/ }))
+        expect(defaultProps.onRetry).toHaveBeenCalledWith('session-123')
+      })
+    }
+
+    it('offers only the delete in a native build without Cloud, though the original is kept', async () => {
+      // A retry is the server's separation, which is Cloud's, and a phone
+      // separates nothing: the card promises no second run.
+      build.native = true
+      original.kept = true
+      seedUnfinished('interrupted')
+
+      render(() => <UvrSessionResult {...defaultProps} />)
+
+      expect(await screen.findByText('Not finished')).toBeInTheDocument()
+      expect(screen.getByText('Delete this card.')).toBeInTheDocument()
+      const recovery = document.querySelector('.session-recovery')
+      expect(recovery).toHaveClass('session-recovery--unavailable')
+      expect(recovery?.querySelector('[data-testid="x-icon"]')).not.toBeNull()
+      expect(recovery?.querySelector('[data-testid="rotate-icon"]')).toBeNull()
+      expect(retryButton()).toBeNull()
+      expect(recovery?.textContent).not.toMatch(/kept|again|upload/iu)
+      // A native card's one action is its delete, a button of its own.
+      expect(
+        screen.getByRole('button', { name: 'Delete this song' }),
+      ).toBeEnabled()
+    })
+
+    it('offers Retry on a failed song with its original on the web, and none in a native build without Cloud', () => {
+      seedUnfinished('error')
+      const web = render(() => <UvrSessionResult {...defaultProps} />)
+      fireEvent.click(screen.getByRole('button', { name: /Retry/ }))
+      expect(defaultProps.onRetry).toHaveBeenCalledWith('session-123')
+      web.unmount()
+
+      build.native = true
+      render(() => <UvrSessionResult {...defaultProps} />)
+      expect(retryButton()).toBeNull()
     })
   })
 

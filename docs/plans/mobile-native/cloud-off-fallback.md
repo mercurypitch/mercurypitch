@@ -39,7 +39,9 @@ its store value.
   Book, so the colour station's line ends "The Desk uses one of the example songs."
 - **Settings.** No Mercury Pitch Cloud group and no Restore purchase. On Android, no Play review access.
 - **Songs a tester imported on an earlier build.** Still listed and playable. Each keeps "Remove from this
-  phone", and Storage keeps their row and size. Nothing offers to separate them again.
+  phone", and Storage keeps their row and size. Nothing offers to separate them again. A song an earlier
+  build left unfinished shows "Not finished" and "Delete this card." in the studio, with no button to
+  process it again, whether or not the phone kept its original.
 - **A subscription bought on an earlier build.** Sign-in works as before. Nothing reads the subscription or
   moves it to the account: it stays with the store.
 
@@ -98,7 +100,7 @@ run, then PR Gate's two steps for the build without Cloud deleted and the workfl
      TestFlight build sells Mercury Pitch Cloud: after the flip only a `contents: all` dispatch does.
 5. **What it builds.** On the flipped table a build with nothing set (the dev worker) names itself
    `store contents` with `KARAOKE_IMPORT=off`, and assert-bundle passes it on every check, the word scan
-   included ("says none of Cloud's words (25 words, 126254 strings read)", as for the build without Cloud
+   included ("says none of Cloud's words (25 words, 126248 strings read)", as for the build without Cloud
    today). The store screenshots (`apps/mercurypitch/shots`) take the store column too, and so does their
    caption, so the next set shows no Cloud.
 
