@@ -91,6 +91,8 @@ const KARAOKE_STAGE_2 = [
   '/apps/mercurypitch/src/shell/karaoke-subscription.ts',
   '/apps/mercurypitch/src/shell/subscription-timing.ts',
   '/apps/mercurypitch/src/shell/settings/CloudGroup.tsx',
+  '/apps/mercurypitch/src/shell/settings/cloud-manage.ts',
+  '/apps/mercurypitch/src/shell/settings/DeleteAccountCloud.tsx',
   '/apps/mercurypitch/src/shell/settings/KaraokeReviewAccess.tsx',
   '/apps/mercurypitch/src/shell/settings/KaraokeSongsGroups.tsx',
   // Not the songs a phone holds, counted and removed in Storage

@@ -11,16 +11,21 @@
 // asks once, in red (decision 03 A, REQ-NAM-057). A deletion that fails says so
 // out loud and changes nothing here: "silently succeeding" would tell a
 // singer their data is gone when it is not.
+//
+// A build with Mercury Pitch Cloud says one thing more, above the button:
+// deleting does not cancel the subscription (DeleteAccountCloud.tsx).
 
 import type { JSX } from 'solid-js'
 import { createSignal, For, Show, untrack } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import { AppleMark } from '@/components/account/AppleMark'
+import { KARAOKE_IMPORT } from '@/lib/native-build'
 import { failureText } from '@/lib/no-answer-copy'
 import { HistoryIcon, PersonIcon, TrashIcon, TrophyIcon, WaveIcon, } from '../icons'
 import { DELETE_ACCOUNT, DELETE_QUESTION } from './account-copy'
 import { deleteAccountHere } from './account-deletion'
 import { accountCard, accountSignedIn } from './account-state'
+import { DeleteAccountCloud } from './DeleteAccountCloud'
 import { askSettings } from './settings-alert'
 import { SettingsGroup, SettingsRow } from './SettingsList'
 
@@ -94,6 +99,10 @@ export function DeleteAccountScreen(): JSX.Element {
           sub={DELETE_ACCOUNT.stays.sub}
         />
       </SettingsGroup>
+      {/* In a build with Mercury Pitch Cloud: deleting does not cancel the
+          subscription, said before the button. A plain conditional, so a
+          build without Cloud folds it away (DeleteAccountCloud). */}
+      {KARAOKE_IMPORT ? <DeleteAccountCloud /> : null}
       <Show when={signedIn}>
         <p class="mp-set__caption">{DELETE_ACCOUNT.elsewhere}</p>
       </Show>

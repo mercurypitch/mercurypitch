@@ -13,9 +13,10 @@
 // purchase the server has not heard of yet opens what follows a yes, never
 // the offer again (S7 §3.9). Manage and Restore go to the store through the
 // shell (karaoke-subscription.ts), and Restore says "not available yet"
-// where the build sells nothing. A restore is said at once; the songs follow
-// when the store's word reaches the server (awaitSubscription keeps asking
-// for a while).
+// where the build sells nothing. Manage is the Delete account screen's row
+// too, so who is offered it and how it opens are in cloud-manage.ts. A
+// restore is said at once; the songs follow when the store's word reaches
+// the server (awaitSubscription keeps asking for a while).
 //
 // Stage 2. SettingsScreen reaches it through a plain conditional on
 // KARAOKE_IMPORT, which a build without Cloud folds away with all this
@@ -28,6 +29,8 @@ import { CLOUD_OFFER_TITLE } from '@/features/karaoke-room/CloudOffer'
 import { awaitSubscription, CLOUD_NAME, karaokeSongs, refreshKaraokeSongs, restoreNote, songsOnTheWay, songsOptionRow, subscriptionStatusLine, } from '@/features/karaoke-room/karaoke-songs'
 import { nativeShellApi } from '@/stores/native-shell-store'
 import { CardIcon, CloudIcon, ExternalIcon, NoteGlyphIcon, RefreshIcon, } from '../icons'
+import type { ManagePage } from './cloud-manage'
+import { MANAGE_LABEL, managePage, openManagePage } from './cloud-manage'
 import { SettingsGroup, SettingsRow } from './SettingsList'
 
 export function CloudGroup(): JSX.Element {
@@ -76,21 +79,10 @@ export function CloudGroup(): JSX.Element {
     }
   }
 
-  const manage = () => {
-    const api = subscription()
-    return karaokeSongs().subscribed ? api?.manage : undefined
-  }
-
-  const openManage = async (
-    open: NonNullable<ReturnType<typeof manage>>,
-  ): Promise<void> => {
+  const openManage = async (open: ManagePage): Promise<void> => {
     setNote(null)
-    const outcome = await open().catch(() => 'failed' as const)
-    if (live && outcome === 'failed') {
-      setNote(
-        'The subscription page could not be opened. Try again in a moment.',
-      )
-    }
+    const failed = await openManagePage(open)
+    if (live && failed !== null) setNote(failed)
   }
 
   return (
@@ -127,12 +119,12 @@ export function CloudGroup(): JSX.Element {
             }}
           />
         </Show>
-        <Show when={manage()}>
+        <Show when={managePage()}>
           {(open) => (
             <SettingsRow
               id="cloud-manage"
               icon={<ExternalIcon />}
-              label="Manage subscription"
+              label={MANAGE_LABEL}
               onPress={() => void openManage(open())}
             />
           )}
