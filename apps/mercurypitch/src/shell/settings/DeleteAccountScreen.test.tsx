@@ -8,10 +8,16 @@
 // (decision 03 A). A deletion that fails says so and changes nothing here;
 // one that lands restarts the app on Settings, where one line says what
 // happened and what did not.
+//
+// This suite runs as a build without Mercury Pitch Cloud, which says nothing
+// of the subscription here. A build with it is DeleteAccountScreen.cloud.test.tsx.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as AuthService from '@/db/services/auth-service'
 import { deleteAccount } from '@/db/services/auth-service'
+import { resetKaraokeSongsForTests } from '@/features/karaoke-room/karaoke-songs'
+import { KARAOKE_IMPORT } from '@/lib/native-build'
+import { registerShellApi } from '@/stores/native-shell-store'
 import { actAsIpad } from '@/tests/helpers/ipad-navigator'
 import type { RenderedShell } from '../render-for-test'
 import { renderShell } from '../render-for-test'
@@ -19,6 +25,7 @@ import { pushed, resetRunShell } from '../run-shell-store'
 import { accountDeleted, DELETE_ACCOUNT, DELETE_QUESTION } from './account-copy'
 import { accountDeletedNote, dismissAccountDeletedNote, resumeAfterDeletion, takeAccountDeleted, } from './account-deletion'
 import { restartApp } from './app-restart'
+import { DELETE_ACCOUNT_CLOUD } from './DeleteAccountCloud'
 import { DeleteAccountScreen } from './DeleteAccountScreen'
 import { confirmSettingsAlert, resetSettingsAlert } from './settings-alert'
 import { SettingsAlert } from './SettingsAlert'
@@ -141,6 +148,44 @@ describe('the Delete account screen', () => {
     }
     expect(text()).toContain(DELETE_ACCOUNT.stays.label)
     expect(text()).not.toContain(DELETE_ACCOUNT.elsewhere)
+  })
+
+  it('says nothing of Mercury Pitch Cloud in a build without it', () => {
+    // A subscriber, and a store with a page for the subscription: everything
+    // a build with Cloud would draw its group and its Manage row for.
+    expect(KARAOKE_IMPORT).toBe(false)
+    resetKaraokeSongsForTests({
+      left: 18,
+      subscribed: true,
+      renewsAt: null,
+      perPeriod: 20,
+    })
+    const unregister = registerShellApi({
+      pushSettings: vi.fn(),
+      karaokeSubscription: {
+        subscribe: async () => Promise.resolve('cancelled'),
+        restore: async () => Promise.resolve('nothing'),
+        manage: async () => Promise.resolve('opened'),
+      },
+    })
+    try {
+      open()
+
+      expect(
+        view?.container.querySelector('[data-settings-group="delete-cloud"]'),
+      ).toBeNull()
+      expect(
+        view?.container.querySelector('[data-settings-row^="delete-cloud"]'),
+      ).toBeNull()
+      expect(text()).toContain(DELETE_ACCOUNT.button)
+      for (const line of Object.values(DELETE_ACCOUNT_CLOUD)) {
+        expect(text()).not.toContain(line)
+      }
+      expect(text()).not.toMatch(/cloud|subscri|bill/iu)
+    } finally {
+      unregister()
+      resetKaraokeSongsForTests()
+    }
   })
 
   it('asks once, with the answer in red (decision 03 A)', () => {

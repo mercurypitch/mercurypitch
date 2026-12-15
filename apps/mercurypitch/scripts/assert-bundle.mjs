@@ -285,6 +285,12 @@ export const KARAOKE_STAGE_2 = [
   ['karaoke-remove-imported', "Settings' Karaoke group for imported songs"],
   ['Songs this month', 'the songs left, in the room and in Settings'],
   ['See the plan', "Settings' Mercury Pitch Cloud group"],
+  // The Delete account screen's group for a subscriber: deleting the account
+  // does not cancel the subscription (DeleteAccountCloud.tsx).
+  [
+    'Deleting your account does not cancel it',
+    "the Delete account screen's line on the subscription",
+  ],
   ['RevenueCatUI', "the store's paywall and subscription pages (RevenueCat)"],
   // A purchase made signed out goes to the account signed in to after it,
   // by the note the phone keeps of it, and the Cloud offer says so when the
