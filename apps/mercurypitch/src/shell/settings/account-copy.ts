@@ -250,6 +250,14 @@ export const DELETE_ACCOUNT = {
     'The history and voiceprints kept in it',
     'Leaderboard entries and any unspent credits',
   ],
+  /** For a guest: the account made online for the phone has no way of
+   *  signing in to it. The other two lines are the same. */
+  get guestGoes(): readonly string[] {
+    return [
+      `The account saved online for ${thisDeviceLower()}`,
+      ...this.goes.slice(1),
+    ]
+  },
   /** Only for an account made with Sign in with Apple. */
   apple: {
     label: 'Sign in with Apple stops for MercuryPitch',

@@ -7,7 +7,9 @@
 //
 //   no token          no account yet: Save your progress in Settings,
 //                     the Account row, and Account says what one adds
-//   anonymous token   the same: the phone's own identity is not an account
+//   anonymous token   the same: the phone's own identity is not an account,
+//                     but Delete account is offered for what it saved
+//                     online (REQ-NAM-055)
 //   signed in         the name, how it signs in, and Delete account
 //   offline           still signed in (D1, REQ-NAM-049): the card the phone
 //                     kept, a note, and nothing that reads as signed out
@@ -199,14 +201,14 @@ describe('the account states', () => {
     expect(seen.signInButton).toBe(true)
   })
 
-  it("anonymous: the phone's own identity reads as no account yet", async () => {
+  it("anonymous: the phone's own identity reads as no account yet, with Delete account (REQ-NAM-055)", async () => {
     await enter('anonymous')
 
     const seen = await look()
 
     expect(seen.offer).toBe(true)
     expect(seen.accountRow).toContain(ACCOUNT_ROW.signedOutValue)
-    expect(seen.deleteRow).toBe(false)
+    expect(seen.deleteRow).toBe(true)
     expect(seen.account).toContain(ACCOUNT_SIGNED_OUT.title)
     expect(seen.signInButton).toBe(true)
     expect(seen.signOutButton).toBe(false)

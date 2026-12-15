@@ -26,7 +26,7 @@ import { ContrastIcon, InfoIcon, KaraokeIcon, LockIcon, MicIcon, PhoneIcon, Prog
 import { ACCOUNT_ROW, KEEP } from './account-copy'
 import { accountDeletedNote, dismissAccountDeletedNote, } from './account-deletion'
 import { openKeep } from './account-offer'
-import { accountDisplayName, accountProviderLine, accountReach, accountSignedIn, refreshAccount, } from './account-state'
+import { accountDisplayName, accountProviderLine, accountReach, accountSignedIn, identityHeld, refreshAccount, } from './account-state'
 import { appearanceLabel } from './AppearanceScreen'
 import { CloudGroup } from './CloudGroup'
 import { deviceFacts, loadDeviceFacts } from './device-facts'
@@ -80,9 +80,9 @@ function AccountGroup(props: SettingsScreenProps): JSX.Element {
           props.onPush('account')
         }}
       />
-      {/* One tap from Settings, and only while there is an account to
-          delete (REQ-NAM-055). */}
-      <Show when={accountSignedIn()}>
+      {/* One tap from Settings, while the phone holds an account to delete:
+          a signed-in one, or the one made for a guest (REQ-NAM-055). */}
+      <Show when={identityHeld()}>
         <SettingsRow
           id="delete-account"
           icon={<TrashIcon />}
