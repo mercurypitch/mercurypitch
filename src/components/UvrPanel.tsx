@@ -2454,7 +2454,11 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
             <div class="guide-modal">
               <div class="guide-container">
                 <div class="guide-header">
-                  <h3>Vocal Separation Guide</h3>
+                  {/* Named as what opens it: the header's Guide on the web,
+                      the studio options' Guide in the native app. It names
+                      no separation, which a native build without Cloud
+                      does not do. */}
+                  <h3>Guide</h3>
                   <button
                     class="guide-close"
                     onClick={() => setShowGuide(false)}

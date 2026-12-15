@@ -283,7 +283,7 @@ export const UVR_MODELS: readonly UvrModelInfo[] = [
     display: 'Studio (BS-RoFormer)',
     quality: 'Highest',
     speed: 'Medium',
-    description: 'Cleanest vocals and instrumental — the default.',
+    description: 'Cleanest vocals and instrumental. The default.',
     stems: ['vocal', 'instrumental'],
   },
   {
@@ -312,7 +312,7 @@ export const UVR_MODELS: readonly UvrModelInfo[] = [
   },
   {
     name: 'demucs',
-    display: 'Parts — Fast (Demucs)',
+    display: 'Parts: Fast (Demucs)',
     quality: 'Good',
     speed: 'Medium',
     description: 'Splits the music into drums, bass and everything else.',
@@ -321,7 +321,7 @@ export const UVR_MODELS: readonly UvrModelInfo[] = [
   },
   {
     name: 'demucs-ft',
-    display: 'Parts — Studio (Demucs fine-tuned)',
+    display: 'Parts: Studio (Demucs fine-tuned)',
     quality: 'Highest',
     speed: 'Slow',
     description:
@@ -331,7 +331,7 @@ export const UVR_MODELS: readonly UvrModelInfo[] = [
   },
   {
     name: 'demucs-6s',
-    display: 'Parts — Drums, bass, guitar & piano',
+    display: 'Parts: Drums, bass, guitar & piano',
     quality: 'Good',
     speed: 'Slow',
     description:
@@ -665,12 +665,12 @@ export async function processAudio(
         // to sign in reads as a bug; name the real situation instead.
         message = hasValidToken()
           ? 'The processing service could not verify your session in this environment. Try the dev or production site, or sign out and back in.'
-          : 'Sign in to use cloud GPU processing — open Settings, under Account.'
+          : 'Sign in to use cloud GPU processing. Open Settings, under Account.'
       }
       if (response.status === 402) {
         const need =
           parsed.required !== undefined
-            ? ` — this song needs ${parsed.required} credit${parsed.required === 1 ? '' : 's'}`
+            ? `: this song needs ${parsed.required} credit${parsed.required === 1 ? '' : 's'}`
             : ''
         const have =
           parsed.balance !== undefined ? `, you have ${parsed.balance}` : ''
@@ -705,8 +705,8 @@ export async function processAudio(
 /** Clear offline copy for cloud separation, pointing web users at Browser mode. */
 export function offlineCloudSeparationMessage(): string {
   return IS_NATIVE_BUILD
-    ? 'You appear to be offline — cloud studio separation needs an internet connection. Reconnect and try again.'
-    : 'You appear to be offline — cloud studio separation needs an internet connection. Switch to Browser mode to separate on this device.'
+    ? 'You appear to be offline: cloud studio separation needs an internet connection. Reconnect and try again.'
+    : 'You appear to be offline: cloud studio separation needs an internet connection. Switch to Browser mode to separate on this device.'
 }
 
 /** Append an on-device fallback hint to server disruption errors on the web. */

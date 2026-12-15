@@ -223,15 +223,15 @@ describe('the studio around the panel', () => {
     expect(onViewChange).toHaveBeenLastCalledWith('shazam-listen')
   })
 
-  it('is handed the guide', () => {
+  it('is handed the guide, named as the studio options name it', () => {
     const { controls } = openStudio()
-    expect(screen.queryByText('Vocal Separation Guide')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Guide' })).toBeNull()
 
     controls().openGuide()
 
-    expect(screen.getByText('Vocal Separation Guide').textContent).toBe(
-      'Vocal Separation Guide',
-    )
+    // The studio's options open it as Guide, and it names no separation,
+    // which a native build without Cloud does not do.
+    expect(screen.getByRole('heading', { name: 'Guide' })).toBeInTheDocument()
   })
 
   it('finds nothing that separates on the phone, costs credits or leaves the app', () => {

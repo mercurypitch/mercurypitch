@@ -7,6 +7,7 @@
 // ============================================================
 
 import { For, Show } from 'solid-js'
+import { isDemoSessionId } from '@/lib/example-session'
 import { midiToNote } from '@/lib/scale-data'
 import type { LivePitchContour, MatchCandidate, MelodyFingerprint, } from '@/lib/shazam/types'
 import styles from './ShazamDebugPanel.module.css'
@@ -137,7 +138,12 @@ export function ShazamDebugPanel(props: ShazamDebugPanelProps) {
         <div class={styles.metaItem}>
           <span class={styles.metaLabel}>Source</span>
           <span class={styles.metaValue}>
-            {props.candidate.source === 'stem' ? 'User Upload' : 'Library'}
+            {/* As the match's badge names it (ShazamResults.tsx). */}
+            {props.candidate.source === 'stem'
+              ? isDemoSessionId(props.candidate.sessionId ?? '')
+                ? 'Example'
+                : 'Your song'
+              : 'Library'}
           </span>
         </div>
         <div class={styles.metaItem}>

@@ -182,6 +182,15 @@ describe('UvrPanel Component', () => {
       expect(screen.getByRole('button', { name: 'Upload' })).toBeInTheDocument()
     })
 
+    it('opens the Guide under the name of the button that opens it', () => {
+      render(() => <UvrPanel {...defaultProps} />)
+      expect(screen.queryByRole('heading', { name: 'Guide' })).toBeNull()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Guide' }))
+
+      expect(screen.getByRole('heading', { name: 'Guide' })).toBeInTheDocument()
+    })
+
     it('defaults to upload when initialView is not set', () => {
       render(() => <UvrPanel {...defaultProps} />)
 
