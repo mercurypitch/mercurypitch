@@ -1472,6 +1472,10 @@ const AppShell: Component<AppProps> = (props) => {
     newTab: ActiveTab,
     onResolved?: (accepted: boolean) => void,
   ): boolean {
+    // A native build ships no Night rooms: its Piano and Guitar are these
+    // tabs, opened in place (MoreSheet.tsx), so nothing here may leave the
+    // app for a page it does not carry.
+    if (IS_NATIVE_BUILD) return false
     const instrument = instrumentOfTab(newTab)
     if (instrument === null) return false
     // A phone has one answer — the Night room IS the mobile experience and the
