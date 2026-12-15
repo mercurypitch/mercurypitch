@@ -7,11 +7,13 @@ import type { Component } from 'solid-js'
 import { createMemo, createSignal, For, Show } from 'solid-js'
 import type { KaraokePlaylistRecord } from '@/db'
 import { karaokeNightPlaylistUrl } from '@/lib/karaoke-night-link'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { createPersistedSignal } from '@/lib/storage'
 import { createPlaylist, deletePlaylist, getPlaylistsReactive, renamePlaylist, startPlaylist, } from '@/stores/karaoke-playlist-store'
 import { getGroupsReactive } from '@/stores/uvr-store'
 import { ConfirmDialog } from './ConfirmDialog'
 import { CheckSmall, ChevronDown, ChevronUp, Download, Loader2, Pencil, Play, Playlist, Plus, SlidersHorizontal, StageCurtains, Trash2, X, } from './icons'
+import { KARAOKE_NIGHT_PLAYLIST_TITLE, startPlaylistTitle, } from './karaoke-playlist-titles'
 import { KaraokePlaylistEditor } from './KaraokePlaylistEditor'
 import styles from './KaraokePlaylistGallery.module.css'
 import { createPlaylistExportController } from './playlist-export-controller'
@@ -183,24 +185,30 @@ export const KaraokePlaylistGallery: Component = () => {
                           <>
                             <button
                               class={`${styles.iconBtn} ${styles.playBtn}`}
-                              title="Start this playlist here in the studio"
+                              title={startPlaylistTitle()}
                               disabled={pl.items.length === 0}
                               onClick={() => startPlaylist(pl.id)}
                             >
                               <Play />
                             </button>
-                            <button
-                              class={`${styles.iconBtn} ${styles.playBtn}`}
-                              title="Sing this playlist on Karaoke Night — the theatre stage"
-                              disabled={pl.items.length === 0}
-                              onClick={() =>
-                                window.location.assign(
-                                  karaokeNightPlaylistUrl(pl.id),
-                                )
-                              }
-                            >
-                              <StageCurtains size={13} />
-                            </button>
+                            {/* The web's alone. A plain conditional on the
+                                constant, so a native build folds the button
+                                and its navigation away (a Show would keep
+                                them): karaoke-playlist-titles.ts. */}
+                            {IS_NATIVE_BUILD ? null : (
+                              <button
+                                class={`${styles.iconBtn} ${styles.playBtn}`}
+                                title={KARAOKE_NIGHT_PLAYLIST_TITLE}
+                                disabled={pl.items.length === 0}
+                                onClick={() =>
+                                  window.location.assign(
+                                    karaokeNightPlaylistUrl(pl.id),
+                                  )
+                                }
+                              >
+                                <StageCurtains size={13} />
+                              </button>
+                            )}
                             <button
                               class={styles.iconBtn}
                               title={

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@solidjs/testing-library'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { KaraokePlaylistRecord } from '@/db'
+import type * as NativeBuild from '@/lib/native-build'
 import { KaraokePlaylistGallery } from '../KaraokePlaylistGallery'
 
 const mocks = vi.hoisted(() => ({
@@ -12,6 +13,18 @@ const mocks = vi.hoisted(() => ({
   renamePlaylist: vi.fn(),
   startPlaylist: vi.fn(),
 }))
+
+/** The build: the web's, until a case makes it a native one. */
+const build = vi.hoisted(() => ({ native: false }))
+vi.mock('@/lib/native-build', async (importOriginal) => ({
+  ...(await importOriginal<typeof NativeBuild>()),
+  get IS_NATIVE_BUILD() {
+    return build.native
+  },
+}))
+
+/** Where the page was sent: a press that navigates calls this. */
+const assign = vi.fn()
 
 const playlist: KaraokePlaylistRecord = {
   id: 'playlist-1',
@@ -63,6 +76,12 @@ describe('KaraokePlaylistGallery', () => {
       items: [],
     })
     localStorage.clear()
+    build.native = false
+    vi.stubGlobal('location', { assign })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
   })
 
   it('starts a playlist export with concrete set details', () => {
@@ -106,4 +125,49 @@ describe('KaraokePlaylistGallery', () => {
       screen.queryByRole('button', { name: 'Create another playlist' }),
     ).toBeNull()
   })
+
+  it("keeps a playlist's two ways to start on the web: in the studio, or on Karaoke Night", () => {
+    render(() => <KaraokePlaylistGallery />)
+    const [start, night] = actionButtons()
+
+    fireEvent.click(night as HTMLElement)
+
+    expect([start?.title, night?.title]).toEqual([
+      'Start this playlist here in the studio',
+      'Sing this playlist on Karaoke Night, the theatre stage',
+    ])
+    expect(assign.mock.calls).toEqual([['/karaoke-night?playlist=playlist-1']])
+  })
+
+  it('offers no way to Karaoke Night in a native build, which has no such page', () => {
+    build.native = true
+    render(() => <KaraokePlaylistGallery />)
+    const buttons = actionButtons()
+    const titles = buttons.map((button) => button.title)
+
+    for (const button of buttons) fireEvent.click(button)
+
+    expect(titles.filter((title) => title.includes('Karaoke Night'))).toEqual(
+      [],
+    )
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it('says in a native build that the first song goes to the Karaoke room', () => {
+    build.native = true
+    render(() => <KaraokePlaylistGallery />)
+
+    expect(actionButtons()[0]?.title).toBe(
+      "Sing this playlist's first song in the Karaoke room",
+    )
+  })
 })
+
+/** The buttons on the playlist's card, in their order: the first starts it. */
+function actionButtons(): HTMLButtonElement[] {
+  return [
+    ...document.querySelectorAll<HTMLButtonElement>(
+      '[class*="cardActions"] button',
+    ),
+  ]
+}
