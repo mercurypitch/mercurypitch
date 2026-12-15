@@ -13,6 +13,7 @@ import { fetchWithDeadline } from '@/db/api-fetch'
 import { API_BASE_URL } from '@/lib/defaults'
 import { funnelEventBody, trackFunnelTags } from '@/lib/funnel'
 import type { AppFunnelEventName } from '@/lib/funnel-event-catalog'
+import { usageCountsOn } from '@/lib/usage-counts'
 
 export type AppFunnelEvent = AppFunnelEventName
 
@@ -57,6 +58,8 @@ function beacon(event: AppFunnelEvent): void {
 }
 
 export function trackEvent(event: AppFunnelEvent): void {
+  // Off (usage-counts.ts): not sent, and app_open is not marked as sent.
+  if (!usageCountsOn()) return
   if (event === 'app_open' && alreadySentThisSession()) return
   console.info('[funnel]', event)
   beacon(event)
