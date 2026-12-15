@@ -454,6 +454,10 @@ describe("the scan for Cloud's words", () => {
       '<h4>Upload tab</h4>',
       '<strong>Open Upload</strong>',
       '<strong>Drop files, or click the upload box</strong>',
+      '<span>Bring your own MP3, M4A, WAV or FLAC</span>',
+      '<h4>Import a song</h4>',
+      '<strong>Tap Import a song</strong>',
+      '<strong>Pick songs from Files</strong>',
       'It knows each song you separate in the studio, unless you turn that off in Settings.',
       // A song or its audio uploaded, in any of its forms, and the server's
       // GPU without Cloud's capital.
@@ -527,7 +531,8 @@ describe("the scan for Cloud's words", () => {
       ),
     ).toBe(true)
     // The Guide's first two steps and its Mercury Sing step as a build
-    // without Cloud says them, and a stopped song's card there.
+    // without Cloud says them, its Sing it step as every native build says
+    // it, and a stopped song's card there.
     for (const literal of [
       '<div><p>It plays <strong>the example songs</strong> as karaoke tracks: each one has its vocals and its backing as separate stems, so you can mute the original singer',
       '<span>Example songs, part of the app</span>',
@@ -537,6 +542,8 @@ describe("the scan for Cloud's words", () => {
       '<strong>Pick an example</strong><p>It is ready to sing, with its lyrics.',
       '<strong>Or choose one in the studio</strong><p>It goes back to the Karaoke room to be sung.',
       'It learns each song with notes while Mercury Sing is open in the Karaoke room.',
+      '<div><strong>Mute the vocal</strong><p>Tap the stage mic on the right to mute the vocal and sing it yourself. Drag it to keep the vocal low as a guide while you learn it.',
+      '<p>The room finds synced lyrics where they exist. For a song without them, it offers to search LRCLIB, or to add your own.',
       'Delete this card.',
     ]) {
       expect(passes(literal), literal).toBe(true)
@@ -584,7 +591,7 @@ describe("the scan for Cloud's words", () => {
     expect(passes('Sign in to use cloud GPU processing.')).toBe(true)
     expect(
       passes(
-        'Sign in to use cloud GPU processing \u2014 open Settings, under Account.',
+        'Sign in to use cloud GPU processing. Open Settings, under Account.',
       ),
     ).toBe(true)
     expect(

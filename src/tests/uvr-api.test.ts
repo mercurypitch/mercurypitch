@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchWithDeadline } from '@/db/api-fetch'
 import { NO_ANSWER_TEXT } from '@/lib/no-answer-copy'
 import type { ProcessStatusResponse } from '@/lib/uvr-api'
-import { DEFAULT_PROCESS_REQUEST, deleteSession, formatFileSize, getOutputFile, getProcessStatus, listModels, pollForCompletion, processAudio, TerminalPollError, } from '@/lib/uvr-api'
+import { DEFAULT_PROCESS_REQUEST, deleteSession, formatFileSize, getOutputFile, getProcessStatus, listModels, offlineCloudSeparationMessage, pollForCompletion, processAudio, TerminalPollError, UVR_MODELS, } from '@/lib/uvr-api'
 
 beforeEach(() => {
   vi.restoreAllMocks()
@@ -179,6 +179,30 @@ describe('DEFAULT_PROCESS_REQUEST', () => {
 
   it('requests both stems by default', () => {
     expect(DEFAULT_PROCESS_REQUEST.stems).toEqual(['vocal', 'instrumental'])
+  })
+})
+
+// ── What the models are called ───────────────────────────────
+
+describe('UVR_MODELS', () => {
+  it('names each model and says what it does without a dash', () => {
+    for (const model of UVR_MODELS) {
+      expect(model.display, model.name).not.toContain('\u2014')
+      expect(model.description, model.name).not.toContain('\u2014')
+    }
+    expect(UVR_MODELS.find((m) => m.name === 'roformer')?.description).toBe(
+      'Cleanest vocals and instrumental. The default.',
+    )
+  })
+
+  it('names every parts model the same way: Parts, a colon, then which', () => {
+    expect(
+      UVR_MODELS.filter((m) => m.multiStem === true).map((m) => m.display),
+    ).toEqual([
+      'Parts: Fast (Demucs)',
+      'Parts: Studio (Demucs fine-tuned)',
+      'Parts: Drums, bass, guitar & piano',
+    ])
   })
 })
 
@@ -588,7 +612,7 @@ describe('processAudio — server tier opt-in + 402 handling', () => {
         provider: 'runpod',
       }),
     ).rejects.toThrow(
-      'Not enough credits — this song needs 1 credit, you have 0. Get credits in Settings, under Account.',
+      'Not enough credits: this song needs 1 credit, you have 0. Get credits in Settings, under Account.',
     )
   })
 
@@ -604,7 +628,13 @@ describe('processAudio — server tier opt-in + 402 handling', () => {
         provider: 'runpod',
       }),
     ).rejects.toThrow(
-      'Sign in to use cloud GPU processing — open Settings, under Account.',
+      'Sign in to use cloud GPU processing. Open Settings, under Account.',
+    )
+  })
+
+  it('says the web is offline, and how to separate on this device instead', () => {
+    expect(offlineCloudSeparationMessage()).toBe(
+      'You appear to be offline: cloud studio separation needs an internet connection. Switch to Browser mode to separate on this device.',
     )
   })
 

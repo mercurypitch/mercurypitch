@@ -4953,11 +4953,6 @@ const UPLOAD_CHUNKS = [
     'the "Upload audio instead" path — identifying a file the singer picks rather than one of ours.',
   ],
   [
-    'ShazamResults',
-    "names the source of a match: the singer's own upload, or the library.",
-  ],
-  ['ShazamDebugPanel', 'the same source label, in the debug read-out.'],
-  [
     'KaraokeGroupsPanel',
     '"No songs yet — upload one to get started." — the empty state of a real upload.',
   ],

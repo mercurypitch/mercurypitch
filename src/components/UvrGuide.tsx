@@ -13,12 +13,21 @@
 //
 // Keep it honest: if a step here cannot be followed by looking at the UI, the
 // guide is wrong and should be fixed rather than worked around. A native
-// build without Cloud has no way to add a song and no Cloud GPU. So its
-// first two steps name the example songs and where they are, it has no step
-// that offers the Cloud GPU, and its Mercury Sing step says nothing of
-// separating a song. Each is a plain conditional on the constants, which
-// that build folds away: its bundle carries none of the words that point a
-// singer at adding a song (assert-bundle.mjs CLOUD OFF).
+// build with Cloud adds a song through Import a song, and its server does
+// the separating: there is no Upload tab and no choice of where the work
+// happens. A native build without Cloud has no way to add a song and no
+// Cloud GPU. So its first two steps name the example songs and where they
+// are, and its Mercury Sing step says nothing of separating a song. Each is
+// a plain conditional on the constants, which that build folds away: its
+// bundle carries none of the words that point a singer at adding a song
+// (assert-bundle.mjs CLOUD OFF).
+//
+// In every native build a song is sung in the Karaoke room, on the zen
+// stage, not in the web's mixer: the stage mic mutes the vocal, there is no
+// A and B loop and no lyrics panel, and a playlist hands its first song to
+// the room and stops. The native app has no Karaoke Night either. So its
+// Sing it step names the room's controls, and it has no step for set lists
+// and the stage.
 // ============================================================
 
 import type { Component } from 'solid-js'
@@ -36,7 +45,9 @@ export const UvrGuide: Component<UvrGuideProps> = (props) => {
   const [activeStep, setActiveStep] = createSignal(0)
 
   // What the tab does and how a song comes to be in it, where one can be
-  // added: every build but a native one without Cloud.
+  // added: every build but a native one without Cloud. The web's way is its
+  // Upload tab, separated on the device or the Cloud GPU; a native build
+  // with Cloud imports from Files and its server separates.
   const addASong = () => [
     {
       title: 'What the Karaoke tab does',
@@ -54,7 +65,13 @@ export const UvrGuide: Component<UvrGuideProps> = (props) => {
               <span class={styles.featureIcon}>
                 <ImportFile />
               </span>
-              <span>Bring your own MP3, WAV or FLAC</span>
+              {/* What each picker takes: the import's checks on the phone
+                  (karaoke-import-checks.ts) add M4A. */}
+              {IS_NATIVE_BUILD ? (
+                <span>Bring your own MP3, M4A, WAV or FLAC</span>
+              ) : (
+                <span>Bring your own MP3, WAV or FLAC</span>
+              )}
             </div>
             <div class={styles.featureCard}>
               <span class={styles.featureIcon}>
@@ -69,18 +86,69 @@ export const UvrGuide: Component<UvrGuideProps> = (props) => {
               <span>Lyrics, pitch trail and a score</span>
             </div>
           </div>
-          <p class={styles.guideTip}>
-            <strong>Nothing is streamed or downloaded for you.</strong> You
-            supply the audio; separation happens on your own device unless you
-            choose the studio GPU.
-          </p>
+          {/* The native app separates on its server alone: no on-device
+              separation, and no choice of where it happens. */}
+          {IS_NATIVE_BUILD ? (
+            <p class={styles.guideTip}>
+              <strong>Nothing is streamed or downloaded for you.</strong> You
+              supply the audio, and our server separates it.
+            </p>
+          ) : (
+            <p class={styles.guideTip}>
+              <strong>Nothing is streamed or downloaded for you.</strong> You
+              supply the audio; separation happens on your own device unless you
+              choose the studio GPU.
+            </p>
+          )}
         </div>
       ),
     },
     {
       title: 'Add a song',
       icon: <ImportFile />,
-      content: (
+      // The web's Upload tab, and the native app's Import a song, above the
+      // studio's songs and in the room's Songs list (KaraokeStudio.tsx,
+      // KaraokeLibrarySheet.tsx). Its picker is Files, its sheet says what
+      // the songs use and sends nothing until Separate, and each one's row
+      // in the room's Your songs says how far it has got (KaraokeImport.tsx,
+      // KaraokeLibraryImports.tsx).
+      content: IS_NATIVE_BUILD ? (
+        <div class={styles.guideSection}>
+          <h4 class={styles.useCaseTitle}>Import a song</h4>
+          <div class={styles.quickSteps}>
+            <div class={styles.step}>
+              <div class={styles.stepNumber}>1</div>
+              <div class={styles.stepContent}>
+                <strong>Tap Import a song</strong>
+                <p>
+                  Above the songs here, and in the Karaoke room&rsquo;s Songs
+                  list.
+                </p>
+              </div>
+            </div>
+            <div class={styles.step}>
+              <div class={styles.stepNumber}>2</div>
+              <div class={styles.stepContent}>
+                <strong>Pick songs from Files</strong>
+                <p>
+                  MP3, M4A, WAV or FLAC, up to 12 minutes each. A sheet says
+                  what they use, and nothing is sent until you tap Separate.
+                </p>
+              </div>
+            </div>
+            <div class={styles.step}>
+              <div class={styles.stepNumber}>3</div>
+              <div class={styles.stepContent}>
+                <strong>Tap Separate</strong>
+                <p>
+                  Our server splits each one into voice and music. Its row under
+                  Your songs, in the Karaoke room, shows how far it has got.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
         <div class={styles.guideSection}>
           <h4 class={styles.useCaseTitle}>Upload tab</h4>
           <div class={styles.quickSteps}>
@@ -203,7 +271,10 @@ export const UvrGuide: Component<UvrGuideProps> = (props) => {
 
   const steps = [
     ...(IS_NATIVE_BUILD && !KARAOKE_IMPORT ? theExamples() : addASong()),
-    ...(IS_NATIVE_BUILD && !KARAOKE_IMPORT
+    // The web's choice of where the work happens. A native build draws no
+    // such choice, here or in its Settings: with Cloud its server separates
+    // every song, for the songs of the subscription, not for credits.
+    ...(IS_NATIVE_BUILD
       ? []
       : [
           {
@@ -255,21 +326,39 @@ export const UvrGuide: Component<UvrGuideProps> = (props) => {
     {
       title: 'Sing it',
       icon: <Voice />,
+      // The web sings in its mixer. A native build sings in the Karaoke
+      // room's zen stage (KaraokeRoomStage.tsx): the vocal is the stage mic
+      // on the right, tap to mute and drag for its level; no A and B loop
+      // (a hosted stage has no More); and no lyrics panel, only the
+      // stage's own search when a song has none (KaraokeMobileStage.tsx).
       content: (
         <div class={styles.guideSection}>
-          <h4 class={styles.useCaseTitle}>Inside the mixer</h4>
+          <h4 class={styles.useCaseTitle}>
+            {IS_NATIVE_BUILD ? 'In the Karaoke room' : 'Inside the mixer'}
+          </h4>
           <div class={styles.useCases}>
             <div class={styles.useCase}>
               <div class={styles.useCaseIcon}>
                 <Headphones />
               </div>
-              <div class={styles.useCaseContent}>
-                <strong>Balance the stems</strong>
-                <p>
-                  Each stem has its own fader and mute. Mute the vocal to sing
-                  it yourself; keep it low as a guide while you learn it.
-                </p>
-              </div>
+              {IS_NATIVE_BUILD ? (
+                <div class={styles.useCaseContent}>
+                  <strong>Mute the vocal</strong>
+                  <p>
+                    Tap the stage mic on the right to mute the vocal and sing it
+                    yourself. Drag it to keep the vocal low as a guide while you
+                    learn it.
+                  </p>
+                </div>
+              ) : (
+                <div class={styles.useCaseContent}>
+                  <strong>Balance the stems</strong>
+                  <p>
+                    Each stem has its own fader and mute. Mute the vocal to sing
+                    it yourself; keep it low as a guide while you learn it.
+                  </p>
+                </div>
+              )}
             </div>
             <div class={styles.useCase}>
               <div class={styles.useCaseIcon}>
@@ -283,72 +372,89 @@ export const UvrGuide: Component<UvrGuideProps> = (props) => {
                 </p>
               </div>
             </div>
-            <div class={styles.useCase}>
-              <div class={styles.useCaseIcon}>
-                <MusicBoard />
+            {IS_NATIVE_BUILD ? null : (
+              <div class={styles.useCase}>
+                <div class={styles.useCaseIcon}>
+                  <MusicBoard />
+                </div>
+                <div class={styles.useCaseContent}>
+                  <strong>Loop the hard bar</strong>
+                  <p>
+                    Set <strong>A</strong> and <strong>B</strong> on the
+                    transport to repeat one phrase until it is yours.
+                  </p>
+                </div>
               </div>
-              <div class={styles.useCaseContent}>
-                <strong>Loop the hard bar</strong>
-                <p>
-                  Set <strong>A</strong> and <strong>B</strong> on the transport
-                  to repeat one phrase until it is yours.
-                </p>
-              </div>
-            </div>
+            )}
             <div class={styles.useCase}>
               <div class={styles.useCaseIcon}>
                 <Music />
               </div>
               <div class={styles.useCaseContent}>
                 <strong>Add lyrics</strong>
-                <p>
-                  The lyrics panel fetches synced words where they exist, or
-                  generates timings from the vocal stem itself.
+                {IS_NATIVE_BUILD ? (
+                  <p>
+                    The room finds synced lyrics where they exist. For a song
+                    without them, it offers to search LRCLIB, or to add your
+                    own.
+                  </p>
+                ) : (
+                  <p>
+                    The lyrics panel fetches synced words where they exist, or
+                    generates timings from the vocal stem itself.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      ),
+    },
+    // Playlists and Karaoke Night, the web's. The native app has no Karaoke
+    // Night (StemMixer.tsx), and its room has no playlists: the studio's
+    // playlist hands its first song to the room and stops (UvrPanel.tsx).
+    ...(IS_NATIVE_BUILD
+      ? []
+      : [
+          {
+            title: 'Set lists and the stage',
+            icon: <Playlist />,
+            content: (
+              <div class={styles.guideSection}>
+                <p class={styles.guideText}>
+                  Once a few songs are prepared, they stop being files and start
+                  being a night out.
                 </p>
+                <div class={styles.guideModeCards}>
+                  <div class={`${styles.modeCard} ${styles.guideMode}`}>
+                    <div class={styles.modeIcon}>
+                      <Playlist />
+                    </div>
+                    <div class={styles.modeInfo}>
+                      <strong>Playlists</strong>
+                      <span>
+                        Build a set list from your prepared songs; it plays
+                        straight through, one song into the next.
+                      </span>
+                    </div>
+                  </div>
+                  <div class={`${styles.modeCard} ${styles.guideMode}`}>
+                    <div class={styles.modeIcon}>
+                      <StageCurtains />
+                    </div>
+                    <div class={styles.modeInfo}>
+                      <strong>Karaoke Night</strong>
+                      <span>
+                        The full-screen theatre stage. Same songs, no app
+                        chrome. The link is in this panel's header.
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-        </div>
-      ),
-    },
-    {
-      title: 'Set lists and the stage',
-      icon: <Playlist />,
-      content: (
-        <div class={styles.guideSection}>
-          <p class={styles.guideText}>
-            Once a few songs are prepared, they stop being files and start being
-            a night out.
-          </p>
-          <div class={styles.guideModeCards}>
-            <div class={`${styles.modeCard} ${styles.guideMode}`}>
-              <div class={styles.modeIcon}>
-                <Playlist />
-              </div>
-              <div class={styles.modeInfo}>
-                <strong>Playlists</strong>
-                <span>
-                  Build a set list from your prepared songs; it plays straight
-                  through, one song into the next.
-                </span>
-              </div>
-            </div>
-            <div class={`${styles.modeCard} ${styles.guideMode}`}>
-              <div class={styles.modeIcon}>
-                <StageCurtains />
-              </div>
-              <div class={styles.modeInfo}>
-                <strong>Karaoke Night</strong>
-                <span>
-                  The full-screen theatre stage. Same songs, no app chrome. The
-                  link is in this panel's header.
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      ),
-    },
+            ),
+          },
+        ]),
     {
       title: 'Mercury Sing',
       icon: <SingMic />,

@@ -24,7 +24,7 @@ vi.mock('@/db/services/user-service', () => ({
   getAuthToken: () => 'a-token',
 }))
 
-import { DEFAULT_PROCESS_REQUEST, deleteSession, getOutputFile, getProcessStatus, healthCheck, listModels, processAudio, } from '@/lib/uvr-api'
+import { DEFAULT_PROCESS_REQUEST, deleteSession, getOutputFile, getProcessStatus, healthCheck, listModels, offlineCloudSeparationMessage, processAudio, } from '@/lib/uvr-api'
 
 const answer = (body: unknown): Response =>
   ({
@@ -83,6 +83,38 @@ describe('a native build', () => {
       'https://dev.mercurypitch.com/api/uvr/session/rp_gpu_job-1',
       'https://dev.mercurypitch.com/api/uvr/health',
     ])
+  })
+})
+
+describe('what a native build tells the singer', () => {
+  it('says it is offline, and names no Browser mode, which it does not have', () => {
+    expect(offlineCloudSeparationMessage()).toBe(
+      'You appear to be offline: cloud studio separation needs an internet connection. Reconnect and try again.',
+    )
+  })
+
+  it('says what a song needs and what is left, and names no place to buy credits', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValue({
+      ok: false,
+      status: 402,
+      statusText: 'Payment Required',
+      text: () =>
+        Promise.resolve(
+          JSON.stringify({
+            error: 'Insufficient credits',
+            required: 1,
+            balance: 0,
+          }),
+        ),
+    } as Response)
+
+    const refused = processAudio(new File([new Uint8Array([1])], 'song.m4a'), {
+      provider: 'runpod',
+    })
+
+    await expect(refused).rejects.toThrow(
+      /^Not enough credits: this song needs 1 credit, you have 0\.$/u,
+    )
   })
 })
 

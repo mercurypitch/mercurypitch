@@ -7,6 +7,7 @@
 // ============================================================
 
 import { createSignal, For, lazy, Show, Suspense } from 'solid-js'
+import { isDemoSessionId } from '@/lib/example-session'
 import { getFingerprintIndex } from '@/lib/shazam/melody-fingerprints'
 import type { LivePitchContour, MatchCandidate } from '@/lib/shazam/types'
 import styles from './ShazamResults.module.css'
@@ -102,7 +103,17 @@ export function ShazamResults(props: ShazamResultsProps) {
                         isStem ? 'shazam-stem-badge' : 'shazam-library-badge'
                       }
                     >
-                      {isStem ? 'From Upload' : 'Library'}
+                      {/* A song with stems is one of the singer's own or
+                          one of the examples, named as the Songs sheet
+                          groups them: Your songs, and Examples
+                          (KaraokeLibrarySheet.tsx). Nothing here says
+                          upload: a native build without Cloud uploads
+                          nothing. */}
+                      {isStem
+                        ? isDemoSessionId(candidate.sessionId ?? '')
+                          ? 'Example'
+                          : 'Your song'
+                        : 'Library'}
                     </span>
                   </div>
                   <div class={styles.confidenceBar}>
