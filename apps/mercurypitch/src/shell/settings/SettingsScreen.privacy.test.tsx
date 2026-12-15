@@ -66,7 +66,7 @@ describe('Settings > Privacy', () => {
       row()?.querySelector('.mp-set-row__label')?.firstChild?.textContent,
     ).toBe('Share anonymous counts')
     expect(row()?.querySelector('.mp-set-row__sub')?.textContent).toBe(
-      'Counts app opens, sign-ups, sessions and the steps you reach, under a random id. Never your name or your voice.',
+      'Counts app opens, sign-ups, sessions and the steps you reach, under a random ID. Never your name or your voice.',
     )
   })
 

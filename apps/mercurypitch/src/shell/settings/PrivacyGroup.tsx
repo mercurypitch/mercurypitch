@@ -2,7 +2,7 @@
 // PrivacyGroup — Settings' switch for the anonymous counts
 // ============================================================
 //
-// The app counts a few things to its own server under a random id: app
+// The app counts a few things to its own server under a random ID: app
 // opens, sign-ups, sessions, the onboarding's steps (src/lib/funnel.ts,
 // src/lib/analytics.ts). App Review 5.1.1(ii) asks for an easy way to stop
 // that, so it sits on Settings itself, one tap from the list, not a screen
@@ -18,7 +18,7 @@ import { SettingsSwitch } from './SettingsSwitch'
 /** The row's words: the privacy notice quotes the label. */
 export const USAGE_COUNTS_ROW = {
   label: 'Share anonymous counts',
-  sub: 'Counts app opens, sign-ups, sessions and the steps you reach, under a random id. Never your name or your voice.',
+  sub: 'Counts app opens, sign-ups, sessions and the steps you reach, under a random ID. Never your name or your voice.',
 } as const
 
 export function PrivacyGroup(): JSX.Element {
