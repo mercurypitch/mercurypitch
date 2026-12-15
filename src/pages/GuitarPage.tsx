@@ -29,6 +29,7 @@ import { useLibraryMelodySelection } from '@/features/practice/useLibraryMelodyS
 import { TAB_GUITAR } from '@/features/tabs/constants'
 import type { InstrumentType } from '@/lib/audio-engine'
 import { defaultScoreTrack, isPitchedMidiSongTrack } from '@/lib/midi-song'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { NOTE_NAMES } from '@/lib/note-utils'
 import { midiToFreq } from '@/lib/scale-data'
 import { createPersistedSignal } from '@/lib/storage'
@@ -368,21 +369,30 @@ export function GuitarPage(props: GuitarPageProps) {
                     options sheet — the same move Piano's chip row got. It
                     stays in the sheet as well: that is where somebody who
                     already found it will look. Icon only, because the phone
-                    bar has one row to give. */}
-                <BusyLink
-                  class={barStyles.chipBtn}
-                  href={GUITAR_NIGHT_PATH}
-                  title="Open Guitar Night — the Velvet Rehearsal play-along room"
-                  aria-label="Open Guitar Night"
-                  data-testid="guitar-room-chip"
-                  data-tour="guitar-room-chip"
-                  busyLabel="Opening Guitar Night…"
-                  spinnerSize={14}
-                >
-                  <span class={barStyles.chipIcon} aria-hidden="true">
-                    <Guitar />
-                  </span>
-                </BusyLink>
+                    bar has one row to give.
+
+                    Not in a native build, which ships no Guitar Night page:
+                    there the link left the app for a page that is not in
+                    it. A plain conditional on the constant, not a Show, so
+                    the door and its address fold out of that bundle; the
+                    same goes for the bar's chip at tablet width and the
+                    sheet's row below. */}
+                {IS_NATIVE_BUILD ? null : (
+                  <BusyLink
+                    class={barStyles.chipBtn}
+                    href={GUITAR_NIGHT_PATH}
+                    title="Open Guitar Night — the Velvet Rehearsal play-along room"
+                    aria-label="Open Guitar Night"
+                    data-testid="guitar-room-chip"
+                    data-tour="guitar-room-chip"
+                    busyLabel="Opening Guitar Night…"
+                    spinnerSize={14}
+                  >
+                    <span class={barStyles.chipIcon} aria-hidden="true">
+                      <Guitar />
+                    </span>
+                  </BusyLink>
+                )}
                 <button
                   class={barStyles.chipBtn}
                   data-tour="guitar.options"
@@ -435,17 +445,19 @@ export function GuitarPage(props: GuitarPageProps) {
               value={guitarView}
               onChange={setGuitarView}
             />
-            <BusyLink
-              class={barStyles.chipBtn}
-              href={GUITAR_NIGHT_PATH}
-              title="Open Guitar Night — the Velvet Rehearsal play-along room"
-              busyLabel="Opening Guitar Night…"
-            >
-              <span class={barStyles.chipIcon} aria-hidden="true">
-                <Guitar />
-              </span>
-              <span class={barStyles.chipLabel}>Guitar Night</span>
-            </BusyLink>
+            {IS_NATIVE_BUILD ? null : (
+              <BusyLink
+                class={barStyles.chipBtn}
+                href={GUITAR_NIGHT_PATH}
+                title="Open Guitar Night — the Velvet Rehearsal play-along room"
+                busyLabel="Opening Guitar Night…"
+              >
+                <span class={barStyles.chipIcon} aria-hidden="true">
+                  <Guitar />
+                </span>
+                <span class={barStyles.chipLabel}>Guitar Night</span>
+              </BusyLink>
+            )}
             <button
               class={barStyles.chipBtn}
               onClick={() => gpFileInput?.click()}
@@ -506,15 +518,17 @@ export function GuitarPage(props: GuitarPageProps) {
             />
           </OptionSection>
           <OptionSection label="More">
-            <OptionRow label="Guitar Night">
-              <BusyLink
-                class={barStyles.chipBtn}
-                href={GUITAR_NIGHT_PATH}
-                busyLabel="Opening Guitar Night…"
-              >
-                Open
-              </BusyLink>
-            </OptionRow>
+            {IS_NATIVE_BUILD ? null : (
+              <OptionRow label="Guitar Night">
+                <BusyLink
+                  class={barStyles.chipBtn}
+                  href={GUITAR_NIGHT_PATH}
+                  busyLabel="Opening Guitar Night…"
+                >
+                  Open
+                </BusyLink>
+              </OptionRow>
+            )}
             <OptionRow label="Guitar Pro tab">
               <button
                 class={barStyles.chipBtn}

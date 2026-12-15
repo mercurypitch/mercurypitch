@@ -18,6 +18,7 @@ import launchStyles from '@/features/piano-night/PianoNightLaunch.module.css'
 import { PIANO_NIGHT_PATH } from '@/features/piano-night/route'
 import { useLibraryMelodySelection } from '@/features/practice/useLibraryMelodySelection'
 import { PLAYBACK_MODE_ONCE, PLAYBACK_MODE_REPEAT, } from '@/features/tabs/constants'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { useFileDropZone } from '@/lib/use-file-drop-zone'
 import { useMidiSongPicker } from '@/lib/use-midi-song-picker'
 import { isNarrow } from '@/lib/use-viewport'
@@ -264,19 +265,24 @@ export function PianoPage(props: PianoPageProps) {
           onMoveLoopA={props.onMoveLoopA}
           onMoveLoopB={props.onMoveLoopB}
           extraActions={
-            <BusyLink
-              class={`${barStyles.chipBtn} ${launchStyles.desktopLink}`}
-              href={PIANO_NIGHT_PATH}
-              title="Open Piano Night — the new Performance Horizon room"
-              data-tour="piano-night-launch"
-              data-testid="open-piano-night"
-              busyLabel="Opening Piano Night…"
-            >
-              <span class={launchStyles.nightGlyph} aria-hidden="true">
-                <PianoKeys />
-              </span>
-              <span class={barStyles.chipLabel}>Piano Night</span>
-            </BusyLink>
+            // A native build ships no Piano Night page, so the door is not
+            // drawn there (PianoMobileStage.tsx says why it is a plain
+            // conditional). The web keeps it.
+            IS_NATIVE_BUILD ? null : (
+              <BusyLink
+                class={`${barStyles.chipBtn} ${launchStyles.desktopLink}`}
+                href={PIANO_NIGHT_PATH}
+                title="Open Piano Night — the new Performance Horizon room"
+                data-tour="piano-night-launch"
+                data-testid="open-piano-night"
+                busyLabel="Opening Piano Night…"
+              >
+                <span class={launchStyles.nightGlyph} aria-hidden="true">
+                  <PianoKeys />
+                </span>
+                <span class={barStyles.chipLabel}>Piano Night</span>
+              </BusyLink>
+            )
           }
         />
         <PracticeViewToolbar

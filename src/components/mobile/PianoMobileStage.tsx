@@ -26,6 +26,7 @@ import type { PianoPerformanceRuntime } from '@/features/piano/runtime/piano-per
 import launchStyles from '@/features/piano-night/PianoNightLaunch.module.css'
 import { PIANO_NIGHT_PATH } from '@/features/piano-night/route'
 import { haptics } from '@/lib/haptics'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import type { MidiSongPicker } from '@/lib/use-midi-song-picker'
 import { showNotification } from '@/stores'
 import { selectedSongName } from '@/stores/falling-notes-store'
@@ -126,18 +127,25 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
             sheet — Singing puts Zen here for the same reason. It stays in the
             sheet as well: the two are the same door, and somebody who learnt
             one place should not lose it. A BusyLink because this is a whole
-            document load, and on a slow link nothing changes until it lands. */}
-        <BusyLink
-          class={`${stageStyles.chip} ${stageStyles.roomChip}`}
-          href={PIANO_NIGHT_PATH}
-          aria-label="Open Piano Night performance room"
-          data-testid="piano-room-chip"
-          data-tour="piano-room-chip"
-          busyLabel="Opening Piano Night…"
-          spinnerSize={14}
-        >
-          Piano Room
-        </BusyLink>
+            document load, and on a slow link nothing changes until it lands.
+
+            Not in a native build, which ships no Piano Night page: there
+            the link left the app for a page that is not in it. A plain
+            conditional on the constant, not a Show, so the door and its
+            address fold out of that bundle. */}
+        {IS_NATIVE_BUILD ? null : (
+          <BusyLink
+            class={`${stageStyles.chip} ${stageStyles.roomChip}`}
+            href={PIANO_NIGHT_PATH}
+            aria-label="Open Piano Night performance room"
+            data-testid="piano-room-chip"
+            data-tour="piano-room-chip"
+            busyLabel="Opening Piano Night…"
+            spinnerSize={14}
+          >
+            Piano Room
+          </BusyLink>
+        )}
       </div>
 
       {/* ── Progress strip ───────────────────────────────── */}
@@ -243,24 +251,28 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
         close={() => setOptionsOpen(false)}
         ariaLabel="Practice options"
       >
-        <OptionSection label="Piano Night">
-          <OptionRow label="Performance room">
-            {/* The same door as the chip above, and it was the one that
-                still opened in silence: a plain anchor into a whole other
-                document. */}
-            <BusyLink
-              class={launchStyles.mobileLink}
-              href={PIANO_NIGHT_PATH}
-              aria-label="Open Piano Night performance room"
-              data-testid="open-piano-night"
-              busyLabel="Opening Piano Night…"
-              spinnerSize={14}
-            >
-              <PianoKeys />
-              Open room
-            </BusyLink>
-          </OptionRow>
-        </OptionSection>
+        {/* The whole section goes with the chip in a native build: the
+            door is the one row it holds. */}
+        {IS_NATIVE_BUILD ? null : (
+          <OptionSection label="Piano Night">
+            <OptionRow label="Performance room">
+              {/* The same door as the chip above, and it was the one that
+                  still opened in silence: a plain anchor into a whole other
+                  document. */}
+              <BusyLink
+                class={launchStyles.mobileLink}
+                href={PIANO_NIGHT_PATH}
+                aria-label="Open Piano Night performance room"
+                data-testid="open-piano-night"
+                busyLabel="Opening Piano Night…"
+                spinnerSize={14}
+              >
+                <PianoKeys />
+                Open room
+              </BusyLink>
+            </OptionRow>
+          </OptionSection>
+        )}
 
         <OptionSection label="Playback">
           <OptionRow
