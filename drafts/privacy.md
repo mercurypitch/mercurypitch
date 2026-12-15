@@ -4,14 +4,17 @@ For you to enter in App Store Connect and Play Console, and for the Privacy Noti
 Written Sun 13 Dec 2026 from the code on main (`f7700ba51`). The published notice was read on 13 Dec; its
 date line says December 3, 2026.
 
+**Your calls of 15 Dec are applied:** the device ID is Linked (A4), Search History is declared (A10, and
+G12 on Play by the same rule), Delete account will show for a guest, and Cloud ships in 1.0.
+
 **Which build.** The store build: the `store` column of `apps/mercurypitch/store-contents.mjs`. Cloud
-(`KARAOKE_IMPORT`) is on and Community is off. Section 4 says what changes if Cloud is off.
+(`KARAOKE_IMPORT`) is on and Community is off. Cloud ships in 1.0 (your call, 15 Dec); section 4 is the fallback if it is held back.
 
 **The headline.**
 
 - The app collects: email address, name, an account ID, a random ID for usage counts, purchase history,
-  an imported song, a report's note, practice results with usage counts, and voiceprint numbers with the
-  library list and settings.
+  an imported song, a report's note, practice results with usage counts, voiceprint numbers with the library list
+  and settings, and the lyrics lookups and searches sent straight to LRCLIB.
 - Tracking: no. The phone app carries no Google tag and no ad SDK.
 - It sends data to Cloudflare, RunPod, RevenueCat, Resend, Apple and Google, all working for us or for the
   singer's own sign-in and purchase. One party is outside that: LRCLIB gets a song's title and artist for
@@ -43,16 +46,17 @@ No data type is used for tracking, so that column reads No in every row.
 | A1 | Contact Info: **Email Address** | The address a singer signs up or signs in with: a mailed code, a password, Apple or Google. A guest gives none. | Yes | No | App Functionality. Developer's Advertising or Marketing: only the product updates mail, and only when the singer turns it on in Account. |
 | A2 | Contact Info: **Name** | The name Apple or Google sends at sign-in. The server uses it as the singer name until the singer picks another. | Yes | No | App Functionality |
 | A3 | Identifiers: **User ID** | The account's random ID (a guest's anonymous account has one too), the Apple or Google account ID, and the singer name. RevenueCat gets the account ID with a purchase. | Yes | No | App Functionality |
-| A4 | Identifiers: **Device ID** | A random ID made on the phone and sent with each usage count. The server never stores it with an account. | No | No | Analytics |
+| A4 | Identifiers: **Device ID** | A random ID made on the phone and sent with each usage count. The server never stores it with an account. | Yes | No | Analytics |
 | A5 | Purchases: **Purchase History** | The Cloud subscription: its product, its period and each store transaction, from Apple through RevenueCat, kept with the account. | Yes | No | App Functionality |
 | A6 | User Content: **Audio Data** | A song the singer imports. The file is uploaded to have the voice taken out. The microphone is not part of this. | Yes | No | App Functionality |
 | A7 | User Content: **Other User Content** | The note a singer may type when reporting another singer, up to 500 characters. | Yes | No | App Functionality |
 | A8 | Usage Data: **Product Interaction** | Two things. Results and progress saved with the account: exercise runs and scores, Ear Lab readings and levels, the Ascent, room bests, the streak, league points. And usage counts: the name of a step, with the random ID of A4. | Yes | No | App Functionality (results and progress). Analytics (usage counts). |
 | A9 | Other Data: **Other Data Types** | Voiceprint numbers (lowest and highest note, range, accuracy, steadiness, the singer the range matches), the library list (song titles, lengths, sizes) and the app's settings. | Yes | No | App Functionality |
+| A10 | Search History: **Search History** | A song's title and artist, or what the singer types in the lyrics search, sent from the phone straight to LRCLIB for the lyrics lookup. Mercury Pitch never receives it. | No | No | App Functionality |
 
 **Not collected:** Phone Number, Physical Address, Other User Contact Info, Health, Fitness, Payment Info,
 Credit Info, Other Financial Info, Precise Location, Coarse Location, Sensitive Info, Contacts, Emails or Text
-Messages, Photos or Videos, Gameplay Content, Customer Support, Browsing History, Search History, Advertising
+Messages, Photos or Videos, Gameplay Content, Customer Support, Browsing History, Advertising
 Data, Other Usage Data, Crash Data, Performance Data, Other Diagnostic Data, Environment Scanning, Hands, Head.
 
 ### Four readings behind those rows
@@ -61,13 +65,13 @@ Each is a judgment between two of Apple's terms. The rows use the reading given 
 
 - **A8 is marked Linked because of the results, not the counts.** Apple asks once per data type. The usage
   counts alone carry only the random ID.
-- **A4 is marked Not linked.** The server keeps the ID, the step's name and the time, with no account column
-  (`workers/db-worker/src/auth.ts:4207`). As I remember Apple's page, and not checked today, it also says
-  data that privacy law treats as personal counts as linked, and the notice does treat this counter as
-  personal data. If you prefer the strict reading, A4 becomes Linked. Nothing else changes.
-- **Search History is not declared.** A lyrics lookup goes from the phone straight to LRCLIB. Mercury Pitch
-  never receives it, and LRCLIB has no code in the app. Whether LRCLIB keeps the query cannot be read here.
-  Declaring it as Not linked, App Functionality, is the strict reading, if you prefer it.
+- **A4 is marked Linked: the strict reading, your call of 15 Dec.** The server keeps the ID, the step's
+  name and the time with no account column (`workers/db-worker/src/auth.ts:4207`). But the notice treats
+  this counter as personal data, and Apple's page, as I remember it, counts such data as linked.
+- **Search History is declared (A10): the strict reading, your call of 15 Dec.** A lyrics lookup goes from
+  the phone straight to LRCLIB. Mercury Pitch never receives it, and LRCLIB has no code in the app, but
+  whether LRCLIB keeps the query cannot be read here. So it is Not linked, App Functionality. Play's form
+  gets the same rule (G12).
 - **A9 is not Sensitive Info.** A voiceprint here is five numbers and a matched singer's name
   (`src/lib/mirror/metrics.ts:574-580`). It cannot identify a person, so it is not biometric data in
   Apple's sense. The word itself may still draw a reviewer's question.
@@ -84,20 +88,21 @@ Tracking matches. The list of collected data does not, because the file has none
 | `NSPrivacyTracking` is false (lines 5-6) | Tracking: No | Yes |
 | `NSPrivacyTrackingDomains` is empty (lines 7-8) | No tracking domains | Yes |
 | `NSPrivacyAccessedAPITypes`: UserDefaults, reason CA92.1 (lines 9-19) | Not part of App Privacy | Not compared |
-| No `NSPrivacyCollectedDataTypes` key at all | Nine data types, A1 to A9 | **No: nine mismatches** |
+| No `NSPrivacyCollectedDataTypes` key at all | Ten data types, A1 to A10 | **No: ten mismatches** |
 
 The key is left out on purpose until these answers are final (`apps/mercurypitch/src/ios-privacy-manifest.test.ts:20-22`,
-and list line `pr-w3`). The nine entries the file still needs, each with tracking false:
+and list line `pr-w3`). The ten entries the file still needs, each with tracking false:
 
 1. Email address: linked, App Functionality and Developer's Advertising or Marketing.
 2. Name: linked, App Functionality.
 3. User ID: linked, App Functionality.
-4. Device ID: not linked, Analytics.
+4. Device ID: linked, Analytics.
 5. Purchase history: linked, App Functionality.
 6. Audio data: linked, App Functionality.
 7. Other user content: linked, App Functionality.
 8. Product interaction: linked, App Functionality and Analytics.
 9. Other data types: linked, App Functionality.
+10. Search history: not linked, App Functionality.
 
 The file's key names for these types should be copied from Apple's page when it is edited. I did not look
 them up. The archive also carries 11 manifests the SDKs bring (`pr-w3`). They could not be read here. Before
@@ -138,11 +143,12 @@ None of it is processed ephemerally: each type is stored for a day or longer.
 | G9 | App activity: **Other user-generated content** | The note in a report of a singer | Optional | App functionality, Fraud prevention, security, and compliance |
 | G10 | App activity: **Other actions** | Results and progress: exercise runs and scores, Ear Lab readings and levels, the Ascent, room bests, the streak, league points | Required: saved when a run ends, for a guest too | App functionality |
 | G11 | **Device or other IDs** | The random ID of the usage counts, the secret that ties a phone to its anonymous account, and the browser name and IP address kept for each signed-in device | Required | Analytics, App functionality, Fraud prevention, security, and compliance |
+| G12 | App activity: **In-app search history** | What the singer types under "Search LRCLIB", sent from the phone straight to LRCLIB. Mercury Pitch never receives it. Not shared: a search the singer starts is a user-started action (S1 covers the lookup that runs by itself). | Optional: only when the singer searches | App functionality |
 
 **Not collected:** Location, Address, Phone number, Race and ethnicity, Political or religious beliefs, Sexual
 orientation, User payment info, Credit score, Other financial info, Health info, Fitness info, Emails, SMS or
 MMS, Other in-app messages, Photos, Videos, Voice or sound recordings, Other audio files, Calendar, Contacts,
-In-app search history, Installed apps, Web browsing, Crash logs, Diagnostics, Other app performance data.
+Installed apps, Web browsing, Crash logs, Diagnostics, Other app performance data.
 
 Voice or sound recordings is "not collected" because the microphone's audio is analysed on the phone and
 kept takes stay there (`settings-service.ts:56-61`). Two more things leave no record: the phone's model and
@@ -330,7 +336,7 @@ and how long uploads and the list of signed-in devices are kept (sections 3 to 7
   On the phone, Delete account is there only for a signed-in account (`DeleteAccountScreen.tsx:5`). A guest's
   anonymous account keeps results, settings and voiceprints on the server, and Start fresh leaves that copy
   where it is (`start-fresh.ts:5-11`). I found nothing on the server that removes an old anonymous account.
-  See section 6, point 3.
+  Decided 15 Dec: Delete account will show for a guest too (section 6, point 3).
 - **Rows from before PR 1509.** Kept takes (times, length, notes, cents; never audio) were synced until that
   PR. The rows it stopped writing are still on the server. Section 2 says takes stay on the device. A one-time
   delete of that key would make it fully true.
@@ -358,6 +364,7 @@ phone.
 | A6 Audio Data, G6 Music files | Collected | **Not collected.** Nothing is uploaded. |
 | G7 Files and docs, collected | The file name and the library list | **Not collected** on a new install: it has no songs of the singer's own. |
 | S1 Files and docs, shared with LRCLIB | The lookup that runs by itself | **Not shared.** The example songs carry their lyrics. "Data shared" becomes none. |
+| A10 Search History, G12 In-app search history | The lyrics lookup and search | Stay declared, unless a check shows the lyrics search cannot be opened for the example songs. |
 | A9 Other Data Types | Voiceprints, library list, settings | Stays. The library list is empty on a new install. |
 | A3, G3 User ID | Also sent to RevenueCat | Stays. RevenueCat gets nothing. |
 | A8, G8 usage counts | Include the offer, purchase and import steps | Stay, without those steps. |
@@ -418,7 +425,7 @@ Paths are from the repository root. `app/` stands for `apps/mercurypitch/`, and 
 | Deletion: what is erased | `worker/src/auth.ts:4192-4315, 4338-4520`; `delete-account.html` |
 | Deletion address | `src/lib/legal-links.ts:48`; `app/src/shell/settings/AboutScreen.tsx:60-65`; `play-delete-url` |
 | Delete account only when signed in; Start fresh | `app/src/shell/settings/DeleteAccountScreen.tsx:5`; `app/src/shell/settings/AccountScreen.tsx:427`; `app/src/shell/settings/start-fresh.ts:5-22` |
-| S1, N1 the lyrics lookup | `src/lib/lyrics-service.ts:143-155, 236-253`; `src/features/stem-mixer/useStemMixerLyricsController.ts:929-964`; `src/components/StemMixer.tsx:2460-2462`; `src/components/LyricsSongPicker.tsx:97`; `frz-lyrics-lookup` |
+| S1, N1, A10, G12 the lyrics lookup and search | `src/lib/lyrics-service.ts:143-155, 236-253`; `src/features/stem-mixer/useStemMixerLyricsController.ts:929-964`; `src/components/StemMixer.tsx:2460-2462`; `src/components/LyricsSongPicker.tsx:97`; `frz-lyrics-lookup` |
 | Advertising ID: No | The merged manifests of the mp-v0.8.60 `app-release.aab` and `app-release.apk` (run 49096381510), read 13 Dec; `app/android/app/src/main/AndroidManifest.xml:51-83` |
 | Advertising ID: RevenueCat's Maven library | `@revenuecat/purchases-capacitor/android/build.gradle:61`; `app/third-party/entries.mjs:436`; `play-ad-id` |
 | The Facebook SDK is left out | `app/capacitor.config.ts:39-46`; `app/third-party/entries.mjs:756-766` |
@@ -442,7 +449,7 @@ Each one changes an answer. The lyrics lookup is settled: you chose the sentence
 or when you search", so the lookup stays automatic and Play's form declares it as shared with LRCLIB (S1).
 
 1. **The usage counts switch is not on main.** You passed `frz-usage-counts`: a switch in Settings and one
-   sentence in the notice. The planning session holds it (W44) and nothing has reached GitHub. Until it ships,
+   sentence in the notice. The planning session keeps it (W44, your call of 15 Dec) and nothing has reached GitHub. Until it ships,
    G8 is Required, the last sentence of N3 is not true, and Apple's consent rule (5.1.1(ii)) is not met.
    Enter G8 as Optional only from a build that has the switch.
 
@@ -450,8 +457,7 @@ or when you search", so the lookup stays automatic and Play's form declares it a
    both buckets (`now-r2-input-expiry`). "We ask RevenueCat to delete it" (N8, and the deletion page) needs
    both RevenueCat secrets on production (`frz-rc-key`).
 
-3. **A guest cannot delete their server copy from the phone.** Delete account shows only for a signed-in
-   account, and nothing on the server removes old anonymous accounts. Section 12 of the notice then promises
-   more than a guest can do. Three ways: show Delete account to a guest too (the delete endpoint takes any
-   account the request is signed for, so it looks like a small change), say in the notice that a guest writes
-   to us, or accept the gap for 1.0. This one is your call.
+3. **A guest's delete: decided 15 Dec.** Delete account will show for a guest too. The delete endpoint takes
+   any account the request is signed for, so it is a change on the phone only, and a pull request makes it.
+   Until it ships, section 12 of the notice promises more than a guest can do. Once it ships, the notice
+   needs no new sentence.

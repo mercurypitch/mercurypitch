@@ -1,6 +1,7 @@
 # Mercury Pitch 1.0: the English store listing (draft)
 
-For your approval. Each field is a block to paste as it is. Nothing is in a console yet.
+Your choices of 15 Dec are applied: the subtitle "Singing, ear training, karaoke" and the repository
+sentence kept. Each field is a block to paste as it is. Nothing is in a console yet.
 
 Notes:
 
@@ -9,11 +10,12 @@ Notes:
 - **No free song of the month and no launch gift.** Neither is promised, as in the offer's line, because
   the server can switch them off. The gift can go in the App Store promotional text on the day, which
   changes without a review.
-- **The subtitle** is "Sing in tune. Train your ear." The stronger one for search is "Singing, ear
-  training, karaoke" (30 of 30): it reads as a list and moves three words out of the keywords. Say if you
-  want it.
-- **The repository sentence** is marked `[keep or strike]` in each description, as your list has it
-  (`frz-notices-source`). Delete the marker, or the sentence and the empty line under it.
+- **The subtitle** is "Singing, ear training, karaoke" (30 of 30). It moves `karaoke`, `singing` and
+  `training` out of the keywords, and `interval`, `note`, `chord` and `song` take their bytes. The
+  alternative, "Sing in tune. Train your ear." (29), goes with the old field:
+  `karaoke,singing,training,vocal,voice,learn,warmup,range,lyrics,exercise,harmony,rhythm,remover,maker`
+  (without Cloud, `interval,note` in place of `remover,maker`).
+- **The repository sentence** stays in each description (`frz-notices-source`).
 
 How it is made:
 
@@ -37,10 +39,10 @@ Count: 13 of 30 characters. As `asc-app-info` has it.
 ### Subtitle (limit 30)
 
 ```
-Sing in tune. Train your ear.
+Singing, ear training, karaoke
 ```
 
-Count: 29 of 30 characters. The same with or without Cloud.
+Count: 30 of 30 characters. The same with or without Cloud.
 
 ### Promotional text (limit 170)
 
@@ -91,23 +93,22 @@ Sign in to join a league: a weekly ladder where the top singers on each rung mov
 Mercury Pitch Cloud
 Cloud is an optional monthly subscription. It brings your own songs into the Karaoke room: pick a file (MP3, M4A, WAV or FLAC, up to 12 minutes), our servers take the voice out, and the song is saved on your iPhone and plays offline. You get 20 songs a month, and unused songs carry over, up to 50. Cloud also opens every Merc room as often as you like. Without Cloud, you can try each Merc room first. The Sing room, the Ear Lab drills and the example songs are free without a subscription. The subscription renews every month until you cancel. You can cancel any time in your App Store account settings.
 
-Mercury Pitch is open source, and its code is at github.com/mercurypitch/mercurypitch under the GNU Affero General Public License. [keep or strike]
+Mercury Pitch is open source, and its code is at github.com/mercurypitch/mercurypitch under the GNU Affero General Public License.
 
 Privacy Notice: https://about.mercurypitch.com/privacy/
 Terms of Use: https://about.mercurypitch.com/terms/
 ```
 
-Count, of 4000 characters: 3520 with the repository sentence kept (marker deleted), 3388 with the
-sentence struck. As it stands in the block, marker included: 3537.
+Count: 3520 of 4000 characters.
 
 ### Keywords (limit 100 bytes)
 
 ```
-karaoke,singing,training,vocal,voice,learn,warmup,range,lyrics,exercise,harmony,rhythm,remover,maker
+vocal,voice,learn,warmup,range,lyrics,exercise,harmony,rhythm,remover,maker,interval,note,chord,song
 ```
 
-Count: 100 of 100 bytes (100 characters). The Cloud keywords are the last two, `remover` and `maker` (they
-read with `vocal` and `karaoke`). No word of the name or the subtitle is in the field.
+Count: 100 of 100 bytes (100 characters). The Cloud keywords are `remover` and `maker` (they read with
+`vocal` and the subtitle's `karaoke`). No word of the name or the subtitle is in the field.
 
 ## 2. Google Play
 
@@ -168,14 +169,13 @@ Sign in to join a league: a weekly ladder where the top singers on each rung mov
 Mercury Pitch Cloud
 Cloud is an optional monthly subscription. It brings your own songs into the Karaoke room: pick a file (MP3, M4A, WAV or FLAC, up to 12 minutes), our servers take the voice out, and the song is saved on your device and plays offline. You get 20 songs a month, and unused songs carry over, up to 50. Cloud also opens every Merc room as often as you like. Without Cloud, you can try each Merc room first. The Sing room, the Ear Lab drills and the example songs are free without a subscription. The subscription renews every month until you cancel. You can cancel any time in Google Play.
 
-Mercury Pitch is open source, and its code is at github.com/mercurypitch/mercurypitch under the GNU Affero General Public License. [keep or strike]
+Mercury Pitch is open source, and its code is at github.com/mercurypitch/mercurypitch under the GNU Affero General Public License.
 
 Privacy Notice: https://about.mercurypitch.com/privacy/
 Terms of Use: https://about.mercurypitch.com/terms/
 ```
 
-Count, of 4000 characters: 3407 with the repository sentence kept (marker deleted), 3275 with the
-sentence struck. As it stands in the block, marker included: 3424.
+Count: 3407 of 4000 characters.
 
 ## 3. Without Cloud: the fields that change
 
@@ -226,23 +226,22 @@ The Progress page shows your practice week by week, your range and the badges yo
 Together
 Sign in to join a league: a weekly ladder where the top singers on each rung move up. The Legend is one line that everyone sings at its written pitch. Sing it for the board, or practice it without ranking.
 
-Mercury Pitch is open source, and its code is at github.com/mercurypitch/mercurypitch under the GNU Affero General Public License. [keep or strike]
+Mercury Pitch is open source, and its code is at github.com/mercurypitch/mercurypitch under the GNU Affero General Public License.
 
 Privacy Notice: https://about.mercurypitch.com/privacy/
 Terms of Use: https://about.mercurypitch.com/terms/
 ```
 
-Count, of 4000 characters: 2893 with the repository sentence kept (marker deleted), 2761 with the
-sentence struck. As it stands in the block, marker included: 2910.
+Count: 2893 of 4000 characters.
 
 ### App Store keywords, without Cloud (limit 100 bytes)
 
 ```
-karaoke,singing,training,vocal,voice,learn,warmup,range,lyrics,exercise,harmony,rhythm,interval,note
+vocal,voice,learn,warmup,range,lyrics,exercise,harmony,rhythm,interval,note,chord,song,melody,tune
 ```
 
-Count: 100 of 100 bytes (100 characters). `remover` and `maker` are out; `interval` and `note` take
-their place.
+Count: 98 of 100 bytes (98 characters). `remover` and `maker` are out; `melody` and `tune` take their
+place.
 
 ### Play full description, without Cloud (limit 4000)
 
@@ -279,14 +278,13 @@ The Progress page shows your practice week by week, your range and the badges yo
 Together
 Sign in to join a league: a weekly ladder where the top singers on each rung move up. The Legend is one line that everyone sings at its written pitch. Sing it for the board, or practice it without ranking.
 
-Mercury Pitch is open source, and its code is at github.com/mercurypitch/mercurypitch under the GNU Affero General Public License. [keep or strike]
+Mercury Pitch is open source, and its code is at github.com/mercurypitch/mercurypitch under the GNU Affero General Public License.
 
 Privacy Notice: https://about.mercurypitch.com/privacy/
 Terms of Use: https://about.mercurypitch.com/terms/
 ```
 
-Count, of 4000 characters: 2800 with the repository sentence kept (marker deleted), 2668 with the
-sentence struck. As it stands in the block, marker included: 2817.
+Count: 2800 of 4000 characters.
 
 ## 4. Claims table
 
@@ -295,7 +293,7 @@ is given by its id.
 
 | Claim in the copy | Where it is true in the 1.0 build |
 | --- | --- |
-| Sing in tune. Train your ear. (the subtitle) | The Sing room reads how close you held the notes, in cents: `src/features/sing-room/SingTakeSheet.tsx:94`. The Ear Lab is in the store build: `apps/mercurypitch/store-contents.mjs:78` |
+| Singing, ear training, karaoke (the subtitle) | The Sing room reads how close you held the notes, in cents: `src/features/sing-room/SingTakeSheet.tsx:94`. The Ear Lab is in the store build: `apps/mercurypitch/store-contents.mjs:78`. Karaoke is the three example songs without Cloud: `apps/mercurypitch/store-contents.mjs:53` |
 | Three rooms: Sing, the Ear Lab and Karaoke | `app/alley/alley-copy.ts:20` ("Three rooms open tonight"); the open doors at `app/alley/alley-plate.ts:131`, `:186`, `:203`; the rail at `app/shell/shell-navigation.ts:60` |
 | Pick a room, make a sound | `app/alley/alley-copy.ts:19` |
 | Merc, the guide, sings a phrase and listens while you sing it back | `src/features/premium-exercises/catalogue.ts:96`; `app/onboarding/onboarding-copy.ts:56`, `:70` |
@@ -341,7 +339,7 @@ is given by its id.
 | The Privacy Notice and Terms of Use addresses | `src/lib/legal-links.ts:29`, `:26`; linked from About at `app/shell/settings/AboutScreen.tsx:49`, `:55`; `asc-eula` |
 | Without Cloud: nine rooms open, Karaoke on the three examples, nothing about an import | `apps/mercurypitch/store-contents.mjs:53`; `src/lib/native-build.ts:105`; `docs/plans/mobile-native/cloud-off-fallback.md:25`, `:30`; `pr-w1b-apk`, `frz-cloud-off-consoles` |
 | Keywords `remover`, `maker` (Cloud only) | `src/features/karaoke-room/CloudOffer.tsx:172` (the servers take the voice out of a song you bring) |
-| Keywords `warmup`, `harmony`, `rhythm`, `interval`, `note`, `range`, `lyrics` | `src/features/premium-exercises/catalogue.ts:103`, `:157`, `:85`; `src/features/ear-lab/PulseDrill.tsx:2`; `src/features/ear-lab/merc/merc-lines.ts:104`; `app/onboarding/onboarding-copy.ts:49`; `src/features/karaoke-night/bundled-examples.ts:9` |
+| Keywords `warmup`, `harmony`, `rhythm`, `interval`, `note`, `range`, `lyrics` (and `chord`, `song`, `melody`, `tune`: the rows for the Ear Lab drills, the example songs, the Sing room's melody and its cents) | `src/features/premium-exercises/catalogue.ts:103`, `:157`, `:85`; `src/features/ear-lab/PulseDrill.tsx:2`; `src/features/ear-lab/merc/merc-lines.ts:104`; `app/onboarding/onboarding-copy.ts:49`; `src/features/karaoke-night/bundled-examples.ts:9` |
 
 Left out on purpose, because the list or the table keeps it out of the phone app in 1.0: Community
 (`frz-community`, `apps/mercurypitch/store-contents.mjs:99`), supporter rooms and backgrounds

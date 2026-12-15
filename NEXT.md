@@ -7951,3 +7951,17 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
 - TRANSLATORS ((model) xhigh, background, read-only): es+it, de+fr, hr. Brief briefs/listing-translate.md; output drafts/listing-<code>.md (both subtitle options, language line and repo line marked, with and without Cloud, counts by script, keywords <= 100 UTF-8 bytes). App screens are English only (no locale files for Mercury Pitch), so app names stay English. Lead reviews each file (script counts, dashes, facts, names), then push-notes.
 - INTERVIEW (AskUserQuestion, two rounds): Cloud in 1.0; counts switch W44 owner; guest delete; privacy strict readings; subtitle; repo line; language line; native copy follow-up PR. Piano and Guitar assumed out of 1.0 (doors say Coming soon).
 - rate_limit allowed_warning (seven_day, resets Thu 17 Dec 01:00 UTC): spend lean.
+
+## 15 Dec 17:3x UTC: owner's interview answers (both rounds), applied
+
+- Cloud in 1.0: WITH Cloud, no gate. With-Cloud listing/privacy blocks ship; without-Cloud blocks are fallback only.
+- Usage-counts switch (W44): the planning session keeps it. Review its PR when it opens. Until then G8 Required, N3 last sentence not true.
+- Guest delete: show Delete account to guests. PR feat/native-v1-guest-delete (DeleteAccountScreen.tsx:5, AccountScreen.tsx:427; endpoint worker/src/auth.ts:4192-4315 takes any signed request).
+- Privacy: strict on both (question was App Store Connect only): A4 Device ID Linked; Search History declared as A10 (Not linked, App Functionality). Same rule on Play: G12 In-app search history (Optional, App functionality, not shared). xcprivacy list now ten entries. DONE in drafts/privacy.md.
+- Subtitle B "Singing, ear training, karaoke" (30). EN keywords with Cloud: vocal,voice,learn,warmup,range,lyrics,exercise,harmony,rhythm,remover,maker,interval,note,chord,song (100); without Cloud: ...,rhythm,interval,note,chord,song,melody,tune (98). DONE in drafts/listing-en.md.
+- Repo sentence: kept, markers removed. DONE (en).
+- Language line (owner verbatim): "We will translate whole app later so not sure where this goes, but we can put it if it's just the disclaimer on top of the description of the app" -> first line of every translated description, plain fact, no promise; delete when the app is translated.
+- Copy fixes: yes, one small PR (native copy follow-ups, pending item 6), after guest delete.
+- Legend: More row is name="Legend" (MoreSheet.tsx:231); its "line" is a melodic line; never "weekly" (1-8 weeks).
+- Translators told all of the above 17:2x. hr DONE and reviewed (my recount matches: 3628/3507/2975/2877, kw 99/100 bytes). es+it (ad45c0bc4cc3bb036) and de+fr (ad7b482b4b88c2a13) still running.
+- Tag answer for owner: mp-v0.8.61 on main 2c03679ee (mp-v0.8.60 = 25f9cec6e, 8 commits behind). Not deployed.
