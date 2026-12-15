@@ -2,38 +2,54 @@
 // DeleteAccountScreen — the loss named before anything happens
 // ============================================================
 //
-// Pushed from Settings' Delete account row, which is there only while an
-// account is signed in (REQ-NAM-055). What goes, including the Apple grant
-// for an account made with Apple; what stays on the phone (REQ-NAM-059);
-// and a way to do the same without the app (REQ-NAM-060). The button asks
-// once, in red (decision 03 A, REQ-NAM-057). A deletion that fails says so
+// Pushed from Settings' Delete account row, which is there while the phone
+// holds an account: a signed-in one, or the one made for a guest
+// (REQ-NAM-055). What goes, including the Apple grant for an account made
+// with Apple; what stays on the phone (REQ-NAM-059); and, for a signed-in
+// account, a way to do the same without the app (REQ-NAM-060). A guest has
+// nothing to sign in with there, so that line is not theirs. The button
+// asks once, in red (decision 03 A, REQ-NAM-057). A deletion that fails says so
 // out loud and changes nothing here: "silently succeeding" would tell a
 // singer their data is gone when it is not.
 
 import type { JSX } from 'solid-js'
-import { createSignal, For, Show } from 'solid-js'
+import { createSignal, For, Show, untrack } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import { AppleMark } from '@/components/account/AppleMark'
 import { failureText } from '@/lib/no-answer-copy'
 import { HistoryIcon, PersonIcon, TrashIcon, TrophyIcon, WaveIcon, } from '../icons'
 import { DELETE_ACCOUNT, DELETE_QUESTION } from './account-copy'
 import { deleteAccountHere } from './account-deletion'
-import { accountCard } from './account-state'
+import { accountCard, accountSignedIn } from './account-state'
 import { askSettings } from './settings-alert'
 import { SettingsGroup, SettingsRow } from './SettingsList'
 
 const LOSS_ICONS = [PersonIcon, HistoryIcon, TrophyIcon] as const
 
-/** What goes, each with its row's icon. */
-const LOSSES = DELETE_ACCOUNT.goes.map((label, index) => ({
-  id: `delete-goes-${index}`,
-  label,
-  icon: LOSS_ICONS[index] ?? TrashIcon,
-}))
+interface Loss {
+  id: string
+  label: string
+  icon: typeof TrashIcon
+}
+
+/** What goes, each with its row's icon. A guest's account has no way of
+ *  signing in to lose: its first line names the account kept online. */
+function losses(signedIn: boolean): Loss[] {
+  const goes = signedIn ? DELETE_ACCOUNT.goes : DELETE_ACCOUNT.guestGoes
+  return goes.map((label, index) => ({
+    id: `delete-goes-${index}`,
+    label,
+    icon: LOSS_ICONS[index] ?? TrashIcon,
+  }))
+}
 
 export function DeleteAccountScreen(): JSX.Element {
   const [busy, setBusy] = createSignal(false)
   const [error, setError] = createSignal('')
+  // Read once, as the screen opens: a deletion clears the token before the
+  // app restarts, and a signed-in singer's lines must not turn into a
+  // guest's in that moment.
+  const signedIn = untrack(accountSignedIn)
 
   const apple = (): boolean => accountCard()?.provider === 'apple'
 
@@ -52,7 +68,7 @@ export function DeleteAccountScreen(): JSX.Element {
     <div class="mp-set" data-testid="delete-account-screen">
       <p class="mp-set__caption">{DELETE_ACCOUNT.lead}</p>
       <SettingsGroup title={DELETE_ACCOUNT.goesTitle}>
-        <For each={LOSSES}>
+        <For each={losses(signedIn)}>
           {(loss) => (
             <SettingsRow
               id={loss.id}
@@ -78,7 +94,9 @@ export function DeleteAccountScreen(): JSX.Element {
           sub={DELETE_ACCOUNT.stays.sub}
         />
       </SettingsGroup>
-      <p class="mp-set__caption">{DELETE_ACCOUNT.elsewhere}</p>
+      <Show when={signedIn}>
+        <p class="mp-set__caption">{DELETE_ACCOUNT.elsewhere}</p>
+      </Show>
       <Show when={error() !== ''}>
         <p
           class="mp-set__error"

@@ -23,6 +23,7 @@ import { createSignal } from 'solid-js'
 import { heldAccountProvider, readMe } from '@/db/services/auth-me-service'
 import type { MeResponse } from '@/db/services/auth-service'
 import { accountHeld, currentAccountId, handleCloudSessionRejected, } from '@/db/services/auth-service'
+import { authVersion, getAuthToken } from '@/db/services/user-service'
 
 /** Where the last read of the account stands. */
 export type AccountReach = 'idle' | 'loading' | 'ok' | 'unreachable'
@@ -97,6 +98,19 @@ let generation = 0
 /** Signed in, by the token this phone holds. Reactive. */
 export function accountSignedIn(): boolean {
   return accountHeld()
+}
+
+/**
+ * The phone holds an account on the server: a signed-in one, or the one
+ * made for a guest, whose results, settings and voiceprints are kept online
+ * too. Reactive. Delete account is offered while this holds (REQ-NAM-055):
+ * the Privacy Notice says an account can be deleted in Settings, and a
+ * guest's is no exception.
+ */
+export function identityHeld(): boolean {
+  authVersion()
+  const token = getAuthToken()
+  return token !== null && token !== ''
 }
 
 /** How the last read went; 'idle' whenever nothing is signed in. */

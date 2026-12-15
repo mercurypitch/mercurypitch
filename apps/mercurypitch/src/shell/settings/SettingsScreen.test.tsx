@@ -315,10 +315,14 @@ describe('Settings', () => {
     expect(onPush).toHaveBeenCalledWith('account')
   })
 
-  it('offers Delete account under the account, only while signed in (REQ-NAM-055)', async () => {
+  it("offers Delete account under the account while the phone holds one, a guest's too (REQ-NAM-055)", async () => {
     const onPush = vi.fn()
     view = renderShell(() => <SettingsScreen onPush={onPush} />)
     const signedOut = row('delete-account')
+    view.unmount()
+    setAuthToken(token('anonymous'))
+    view = renderShell(() => <SettingsScreen onPush={onPush} />)
+    const guest = row('delete-account')?.textContent ?? null
     view.unmount()
     setAuthToken(token('google'))
     vi.mocked(readMe).mockResolvedValue({ status: 'unreachable' })
@@ -327,6 +331,7 @@ describe('Settings', () => {
     row('delete-account')?.click()
 
     expect(signedOut).toBeNull()
+    expect(guest).toContain('Delete account')
     expect(row('delete-account')?.textContent).toContain('Delete account')
     expect(onPush).toHaveBeenCalledWith('delete-account')
   })

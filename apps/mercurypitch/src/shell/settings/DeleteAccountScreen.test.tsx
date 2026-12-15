@@ -25,6 +25,7 @@ import { SettingsAlert } from './SettingsAlert'
 
 const stand = vi.hoisted(() => ({
   provider: 'google',
+  signedIn: true,
   forgetCard: vi.fn(),
 }))
 
@@ -42,6 +43,7 @@ vi.mock('./account-state', () => ({
     newsletter: false,
   }),
   accountProviderLine: () => 'Signed in with Google',
+  accountSignedIn: () => stand.signedIn,
   forgetAccountCard: stand.forgetCard,
 }))
 
@@ -79,6 +81,7 @@ function open(): void {
 
 beforeEach(() => {
   stand.provider = 'google'
+  stand.signedIn = true
   stand.forgetCard.mockReset()
   deleteMock.mockReset()
   restartMock.mockReset()
@@ -124,6 +127,20 @@ describe('the Delete account screen', () => {
     open()
 
     expect(text()).toContain(DELETE_ACCOUNT.elsewhere)
+  })
+
+  it('names the account kept online for a guest, with no sign-in to lose or to use elsewhere (REQ-NAM-055)', () => {
+    stand.signedIn = false
+
+    open()
+
+    expect(text()).toContain(DELETE_ACCOUNT.guestGoes[0])
+    expect(text()).not.toContain(DELETE_ACCOUNT.goes[0])
+    for (const loss of DELETE_ACCOUNT.goes.slice(1)) {
+      expect(text()).toContain(loss)
+    }
+    expect(text()).toContain(DELETE_ACCOUNT.stays.label)
+    expect(text()).not.toContain(DELETE_ACCOUNT.elsewhere)
   })
 
   it('asks once, with the answer in red (decision 03 A)', () => {
