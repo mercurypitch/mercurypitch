@@ -8012,3 +8012,12 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
 - 21:4x #1534 MERGED (squash 6ceda7782, pinned 6a5b32f42; 13/13 success, 0 threads). Unsubscribed. native-links worktree + local branch removed. NO PR OPEN, NO AGENTS. Main 6ceda7782: main CI running (main-only browser tests too); when green, tell the owner mp-v0.8.61 on 6ceda7782 is ready. Today's merges: #1529 guest delete, #1530 usage counts, #1531 cancel-Cloud line, #1532 copy fixes, #1533 playlist in-app, #1534 Piano/Guitar/Analysis links in-app.
 - 22:50 check-in: MAIN 6ceda7782 CI GREEN (20/20 incl. browser 4/4, iOS Release, Android). Latest native tag still mp-v0.8.60. Told the owner: tag mp-v0.8.61 on 6ceda7782. No PR open, no agents in flight. Disk 58G free.
 - 23:50 check-in: main still 6ceda7782, mp-v0.8.61 not pushed yet (owner's). No PR open, no agents. rate_limit allowed_warning (seven_day, resets Thu 17 Dec 01:00 UTC). Disk 58G free. Nothing due.
+
+## 16 Dec 22:4x UTC: OWNER: "Can you find next work and followups if no work start on i18n translations thanks"
+- Next work found (owner's list, drafts owed): draft-review-notes (Thu 17), draft-shots (Sat 19-Mon 21, after the onboarding picks), premortem (Sun 20). draft-secrets waits on the owner's `wrangler secret list` names.
+- Followups: the seven native leftovers (Lab "View supporter benefits", playlist ZIP export natively, playlist empty state, "Open in Mixer", FingerprintInspector labels + em dash, uvr-api.ts:431 dash, UvrPanel.tsx:2312 dash).
+- IN FLIGHT ((model) xhigh, background, read-only; (model)'s weekly limit until Thu 17 01:00 UTC):
+  - REVIEW NOTES drafter: brief briefs/draft-review-notes.md, output drafts/review-notes.md. Lead reviews, then sends to the owner.
+  - I18N PLANNER: brief briefs/i18n-plan.md, output i18n/PLAN.md (+ i18n/survey/). Lead reviews; first PR builder on (model) xhigh after 01:00. Default: i18n PRs keep English identical and the Language row hidden; hold their merges until the owner tags the 1.0 submission build, unless the owner says otherwise.
+- QUEUED: NATIVE LEFTOVERS builder ((model) xhigh) at 01:05 UTC via send_later trig_017K7nadLP35HCZBfKkZ8P38; brief briefs/native-leftovers.md, worktree /home/user/wt/native-leftovers, branch feat/native-v1-leftovers; commits locally; lead pushes, PR, merge on green (authorized for this session's PRs).
+- Rate limit allowed_warning (seven_day, resets Thu 17 01:00 UTC): two agents now, the third after the reset.
