@@ -148,6 +148,15 @@ splitting a file in half.
 Used here as a ratchet on the _counts_ over 800 and 1500 lines, because those
 counts track something real about navigability that per-file numbers do not.
 
+A surface's messages are exempt from both counts: `*.messages*.ts`, which is a
+surface's English, Cloud's and each catalog in a language. Such a file is the
+surface's sentences and nothing else, so it grows with the copy rather than
+with logic, and its length says nothing about how hard it is to find your way
+in it. Splitting one to stay under a line would split a surface's words across
+files that each of its catalogs then has to mirror. Its lines still count in
+the totals, and the report lists it (`size.exempt` in `pnpm metrics:json`).
+The rule and its test are in `scripts/code-metrics-size.mjs`.
+
 ### Tier 3 — collected but explicitly not trusted
 
 **Line coverage**

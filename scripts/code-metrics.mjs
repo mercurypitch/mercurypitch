@@ -25,6 +25,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { fileSizeMetrics, isTest } from './code-metrics-size.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const BASELINE_PATH = join(ROOT, 'docs/agent/code-metrics.baseline.json')
@@ -76,65 +77,9 @@ function collectSourceFiles() {
   return out.sort()
 }
 
-const isTest = (f) => /\.(test|spec)\.tsx?$/.test(f) || f.startsWith('src/e2e/')
-
-/** Which architectural layer a file belongs to, for per-layer reporting. */
-function layerOf(file) {
-  if (isTest(file)) return 'test'
-  if (file.startsWith('src/lib/')) return 'lib'
-  if (file.startsWith('src/features/')) return 'features'
-  if (file.startsWith('src/components/')) return 'components'
-  if (file.startsWith('src/stores/')) return 'stores'
-  if (file.startsWith('src/db/')) return 'db'
-  if (file.startsWith('src/pages/')) return 'pages'
-  if (file.startsWith('workers/')) return 'workers'
-  if (file.startsWith('packages/') || file.startsWith('apps/'))
-    return 'beside-cue'
-  return 'other'
-}
-
 // ------------------------------------------------------------
 // Cheap metrics — no external tooling, always available
 // ------------------------------------------------------------
-
-function fileSizeMetrics(files) {
-  const rows = []
-  for (const f of files) {
-    const lines = readFileSync(join(ROOT, f), 'utf8').split('\n').length
-    rows.push({ file: f, lines, layer: layerOf(f) })
-  }
-  const prod = rows.filter((r) => r.layer !== 'test')
-  const sorted = [...prod].sort((a, b) => b.lines - a.lines)
-  const total = prod.reduce((n, r) => n + r.lines, 0)
-
-  const byLayer = {}
-  for (const r of rows) {
-    const l = (byLayer[r.layer] ??= {
-      files: 0,
-      lines: 0,
-      over800: 0,
-      over1500: 0,
-    })
-    l.files += 1
-    l.lines += r.lines
-    if (r.lines > 800) l.over800 += 1
-    if (r.lines > 1500) l.over1500 += 1
-  }
-
-  return {
-    productionFiles: prod.length,
-    productionLines: total,
-    testFiles: rows.length - prod.length,
-    testLines: rows
-      .filter((r) => r.layer === 'test')
-      .reduce((n, r) => n + r.lines, 0),
-    filesOver500: prod.filter((r) => r.lines > 500).length,
-    filesOver800: prod.filter((r) => r.lines > 800).length,
-    filesOver1500: prod.filter((r) => r.lines > 1500).length,
-    largest: sorted.slice(0, 25).map((r) => ({ file: r.file, lines: r.lines })),
-    byLayer,
-  }
-}
 
 /**
  * Count regex hits across a file set, so every count in the report is
@@ -583,7 +528,10 @@ function duplicationMetrics() {
 const files = collectSourceFiles()
 const metrics = {
   generatedFrom: 'scripts/code-metrics.mjs',
-  size: fileSizeMetrics(files),
+  size: fileSizeMetrics(
+    files,
+    (f) => readFileSync(join(ROOT, f), 'utf8').split('\n').length,
+  ),
   escapeHatches: escapeHatchMetrics(files),
   layering: layeringMetrics(files),
   tests: testShapeMetrics(files),
@@ -710,6 +658,7 @@ row('test lines', size.testLines.toLocaleString())
 row('files over 500 lines', size.filesOver500)
 row('files over 800 lines', size.filesOver800)
 row('files over 1500 lines', size.filesOver1500)
+row('message files, exempt from size', size.exempt.length)
 
 console.info('\nTYPE DISCIPLINE')
 row('explicit any (production)', escapeHatches.explicitAny)
