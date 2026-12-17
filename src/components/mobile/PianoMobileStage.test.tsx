@@ -7,8 +7,17 @@
 // not ship it, so there both doors left the app for a page that is not in
 // it. A native build draws neither, and no empty section where the sheet's
 // one was; the web keeps both, on the one address.
+//
+// The sheet also ends on two things made for a phone's browser. A MIDI
+// keyboard switch, which connects nothing where the web view has no Web MIDI
+// (the iPhone's): a native build draws it, and its Input section, only where
+// `navigator.requestMIDIAccess` exists. And a hint that more is "on desktop",
+// with a Copy link button that shares the page's own origin: inside the app
+// that origin is the web view's, a link that opens nothing for anyone, and
+// "on desktop" is not where the app is. A native build draws neither. The
+// web keeps all of it as it was.
 
-import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
+import { cleanup, fireEvent, render, screen, within, } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PIANO_NIGHT_PATH } from '@/features/piano-night/route'
 import type * as NativeBuild from '@/lib/native-build'
@@ -24,6 +33,9 @@ vi.mock('@/lib/native-build', async (importOriginal) => ({
     return build.native
   },
 }))
+
+/** Counts each time the sheet's switch asks for a MIDI keyboard. */
+const midiConnect = vi.fn()
 
 /** A controller at rest: one song loaded, nothing playing, no keyboard. */
 const fallingNotes = {
@@ -44,7 +56,10 @@ const fallingNotes = {
   pianoRepeatCycles: () => 2,
   setPianoRepeatCycles: () => undefined,
   midiConnected: () => false,
-  midiConnect: async () => Promise.resolve(),
+  midiConnect: async () => {
+    midiConnect()
+    return Promise.resolve()
+  },
   midiDisconnect: () => undefined,
   midiDevices: () => [],
   selectedMidiInputId: () => null,
@@ -115,8 +130,20 @@ const links = (): string[] =>
     (link) => link.getAttribute('href') ?? '',
   )
 
+/** A web view with Web MIDI, as Android's has and the iPhone's has not. */
+function withWebMidi(): void {
+  vi.stubGlobal(
+    'navigator',
+    Object.create(navigator, {
+      requestMIDIAccess: { value: async () => Promise.reject(new Error()) },
+    }),
+  )
+}
+
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
+  midiConnect.mockClear()
   build.native = false
 })
 
@@ -145,6 +172,29 @@ describe('the phone Piano stage on the web', () => {
     expect(links()).toEqual([PIANO_NIGHT_PATH, PIANO_NIGHT_PATH])
     expect(sheet.querySelector('a')?.textContent).toContain('Open room')
   })
+
+  it('offers the MIDI keyboard switch in any browser, with or without Web MIDI', () => {
+    stage(false)
+    const sheet = openOptions()
+
+    fireEvent.click(
+      within(sheet).getByRole('switch', { name: 'MIDI keyboard' }),
+    )
+
+    expect(midiConnect).toHaveBeenCalledTimes(1)
+  })
+
+  it('ends the sheet on the desktop hint and its Copy link button', () => {
+    stage(false)
+    const sheet = openOptions()
+
+    expect(sheet.textContent).toContain(
+      'A-B loops, per-track mixing & more, on desktop.',
+    )
+    expect(
+      within(sheet).getByRole('button', { name: 'Copy link' }),
+    ).toBeVisible()
+  })
 })
 
 describe('the phone Piano stage in a native build', () => {
@@ -162,8 +212,48 @@ describe('the phone Piano stage in a native build', () => {
     stage(true)
     const sheet = openOptions()
 
-    expect(sections(sheet)).toEqual(['Playback', 'Display', 'Input'])
+    // jsdom has no Web MIDI, like the iPhone's web view: no Input section.
+    expect(sections(sheet)).toEqual(['Playback', 'Display'])
     expect(sheet.textContent).not.toMatch(/Piano Night|Performance room/u)
     expect(links()).toEqual([])
+  })
+
+  it('draws no MIDI keyboard switch where the web view has no Web MIDI', () => {
+    stage(true)
+    const sheet = openOptions()
+
+    expect(
+      within(sheet)
+        .getAllByRole('switch')
+        .map((control) => control.getAttribute('aria-label')),
+    ).toEqual(['Note labels'])
+    expect(sheet.textContent).not.toMatch(/MIDI|Input/u)
+  })
+
+  it('keeps the switch where the web view has Web MIDI, and it asks for a keyboard', () => {
+    withWebMidi()
+    stage(true)
+    const sheet = openOptions()
+
+    expect(sections(sheet)).toEqual(['Playback', 'Display', 'Input'])
+    fireEvent.click(
+      within(sheet).getByRole('switch', { name: 'MIDI keyboard' }),
+    )
+
+    expect(midiConnect).toHaveBeenCalledTimes(1)
+  })
+
+  it('says nothing of a desktop and offers no link to copy', () => {
+    withWebMidi()
+    stage(true)
+    const sheet = openOptions()
+
+    expect(sheet.textContent).not.toMatch(/desktop|computer|link/iu)
+    // The sheet's only buttons are the zoom's: no Copy link after them.
+    expect(
+      within(sheet)
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['Zoom out', 'Zoom in'])
   })
 })
