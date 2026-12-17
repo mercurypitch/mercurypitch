@@ -1,0 +1,94 @@
+// ============================================================
+// App locale: the languages the app is planned in, ships in, and is showing
+// ============================================================
+//
+// English is the source text and the fallback. A language is offered only
+// once its translation is complete, so `SHIPPED_LOCALES` is English alone
+// until then, and a device set to any other language gets English.
+//
+// `appLocale` is a module-level signal, not a Solid context, because most of
+// the app's copy is built by plain functions (`placeLine()`,
+// `durationInWords()`) that no component owns. Everything in this folder
+// reads it at call time, so a line computed inside a memo or in JSX follows
+// the language with no extra code.
+//
+// This folder imports no store (the `lib-no-stores` rule). The singer's
+// stored choice lives in src/stores/locale-store.ts, which writes the result
+// here through `setAppLocale`.
+
+import { createSignal } from 'solid-js'
+
+/** Every language the app is planned in. English first: it is the source. */
+export const PLANNED_LOCALES = ['en', 'es', 'de', 'fr', 'it', 'hr'] as const
+
+export type PlannedLocale = (typeof PLANNED_LOCALES)[number]
+
+/** A language that has a translation: every planned one but English. */
+export type TranslationLocale = Exclude<PlannedLocale, 'en'>
+
+/**
+ * The pseudo-language: English with accents, padding and brackets, built on
+ * every read (pseudo.ts). A test build shows it to find copy that was never
+ * moved and layouts a longer language breaks. No file holds it, no device
+ * language resolves to it, and a store build cannot show it.
+ */
+export const PSEUDO_LOCALE = 'en-XA'
+
+export type Locale = PlannedLocale | typeof PSEUDO_LOCALE
+
+/**
+ * The languages this build offers. English alone until a translation is
+ * complete and reviewed; a build constant takes this over when the first
+ * one ships, so that each build names its own languages.
+ */
+export const SHIPPED_LOCALES: readonly Locale[] = ['en']
+
+/** Each language under its own name, as a language picker lists it. */
+export const LANGUAGE_NAMES: Readonly<Record<PlannedLocale, string>> = {
+  en: 'English',
+  es: 'Español',
+  de: 'Deutsch',
+  fr: 'Français',
+  it: 'Italiano',
+  hr: 'Hrvatski',
+}
+
+const [locale, setLocale] = createSignal<Locale>('en')
+
+/** The language the app is showing. A signal: reading it tracks. */
+export const appLocale = locale
+
+/**
+ * Show a language. For this folder and src/stores/locale-store.ts only: the
+ * app changes language through the store, which checks what this build
+ * ships. It does not load the language's catalogs (`loadLocale` in copy.ts).
+ */
+export function setAppLocale(next: Locale): void {
+  setLocale(next)
+}
+
+/**
+ * The language a device gets: the first of its preferred tags whose language
+ * is in `shipped`, else English. `es-MX` gives `es` where Spanish ships, and
+ * `pt-BR` gives `en`. Tags are BCP 47 (`navigator.languages`, or the native
+ * device's language tag); case and the separator do not matter.
+ */
+export function resolveLocale(
+  tags: readonly string[],
+  shipped: readonly Locale[] = SHIPPED_LOCALES,
+): Locale {
+  for (const tag of tags) {
+    const language = tag.trim().toLowerCase().split(/[-_]/u)[0]
+    const match = shipped.find((candidate) => candidate === language)
+    if (match !== undefined) return match
+  }
+  return 'en'
+}
+
+/**
+ * The tag `Intl` formats and counts with for a language. The
+ * pseudo-language is English underneath, so it formats as English.
+ */
+export function intlTag(of: Locale): PlannedLocale {
+  return of === PSEUDO_LOCALE ? 'en' : of
+}
