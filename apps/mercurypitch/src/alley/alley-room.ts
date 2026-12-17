@@ -107,7 +107,7 @@ function decodePicture(
  * Start decoding the room's picture behind `spec`, and keep following the
  * room's choice until released: a rotation, or a premium picture arriving,
  * changes the URL, and the new one is decoded in its turn. Null for a door
- * with no room behind it yet.
+ * whose tab draws no room picture (Piano, Guitar).
  */
 export function preloadRoom(spec: DoorSpec): RoomPreload | null {
   const backdrop = spec.roomBackground
@@ -148,7 +148,10 @@ export function preloadRoom(spec: DoorSpec): RoomPreload | null {
 // or none, lets the last one go.
 let held: RoomPreload | null = null
 
-/** A door picked: its room's picture starts decoding. A locked door has none. */
+/**
+ * A door picked: its room's picture starts decoding. A door whose tab draws
+ * no room picture has none.
+ */
 export function pickRoom(spec: DoorSpec): void {
   if (held !== null && held.key === spec.key) return
   dropRoom()

@@ -286,7 +286,7 @@ export async function walkKaraoke(browser, args, frame, kit) {
       throw new Error(`the Karaoke door's clone: ${JSON.stringify(open)}`)
     }
     steps.push(
-      `karaoke door: "${card.name}", "${card.line}", Enter and no "Coming soon"; it opens (${open.content}): ${open.handOver}`,
+      `karaoke door: "${card.name}", "${card.line}", Enter and no eyebrow; it opens (${open.content}): ${open.handOver}`,
     )
 
     // ── Cued and paused (D1 A) ────────────────────────────────

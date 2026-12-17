@@ -522,7 +522,7 @@ describe('each door is its own box', () => {
       const plate = el('alley-plate')
       const num = (v: string): number => Number.parseFloat(v)
       const doors = alley.querySelectorAll<HTMLElement>('.mp-alley__door')
-      expect(doors).toHaveLength(6)
+      expect(doors).toHaveLength(5)
       for (const door of doors) {
         const key = door.dataset.door ?? ''
         const bx = num(door.style.left)
@@ -649,7 +649,7 @@ describe('the plate file', () => {
     )
     // The doors' own copies of the plate are the same file, drawn the same.
     expect(paints()).toEqual(
-      Array(6).fill(plateModule.ALLEY_PLATE_LANDSCAPE.src),
+      Array(5).fill(plateModule.ALLEY_PLATE_LANDSCAPE.src),
     )
     // And the Ear Lab door is where the landscape picture has it.
     expect(ear()).toBeGreaterThan(300)

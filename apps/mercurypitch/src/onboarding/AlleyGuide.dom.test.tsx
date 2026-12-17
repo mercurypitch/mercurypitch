@@ -3,7 +3,7 @@
 // ============================================================
 //
 // The guide on its own, over a stand-in stage: his drop, his hello, his
-// point while the open doors light in turn, stepping aside for a picked
+// point while three doors light in turn, stepping aside for a picked
 // door, reduced motion, no WebGL (his still in his place), and an install
 // that is not new.
 
@@ -137,7 +137,13 @@ afterEach(() => {
 })
 
 describe("Merc's welcome in the alley", () => {
-  it('drops in, says hello, and points while the open doors light in turn', async () => {
+  it('points at the three rooms a door grows into, and not at Piano or Guitar', () => {
+    // Every door opens, but his beat is the three rooms with a picture of
+    // their own, as it was while they were the only ones open.
+    expect(DOORS_IN_TURN).toEqual(['ear', 'karaoke', 'sing'])
+  })
+
+  it('drops in, says hello, and points while the three rooms light in turn', async () => {
     const root = show()
     await drawn()
 
@@ -188,7 +194,7 @@ describe("Merc's welcome in the alley", () => {
 
   it('lights no door on an install whose onboarding is done, its welcome unseen', async () => {
     // Not now from the rail's Sing on a first run, then back to the alley:
-    // no Merc, so no Sing door lit for good and nothing dimmed beside it.
+    // no Merc, so no Sing door lit for good.
     localStorage.setItem(ONBOARDING_KEY, 'done')
     resetOnboardingFlagForTests()
     const [aside, setAside] = createSignal(false)

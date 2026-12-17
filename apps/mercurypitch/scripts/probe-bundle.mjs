@@ -332,7 +332,7 @@ const RAIL_ITEMS = ['rooms', 'stage', 'ear', 'progress']
 const WEB_PAGE_HEADER = {
   // The web's card gallery and its page band are gone under the shell: the
   // Rooms tab is the alley (S4). What must stay is the alley's own way in —
-  // its tap surface and the six door buttons a screen reader walks.
+  // its tap surface and the door buttons a screen reader walks.
   rooms: {
     gone: [
       '[data-testid="home-lessons"]',
@@ -2892,7 +2892,9 @@ async function walkSuspended(args, frame) {
 // KEPT — a screenshot of an alley whose doors lost their buttons looks
 // exactly like one that kept them.
 
-const ALLEY_DOORS = ['ear', 'piano', 'drums', 'karaoke', 'sing', 'guitar']
+// Five doors, every one of which opens. The sixth lit opening the plate
+// paints, the drum kit between Piano and Karaoke, is scenery: no button.
+const ALLEY_DOORS = ['ear', 'piano', 'karaoke', 'sing', 'guitar']
 
 async function alleyNow(page) {
   return page.evaluate(() =>
@@ -3027,7 +3029,7 @@ async function restLayers(page) {
       .querySelector('[data-testid="alley-plate"]')
       .getAttribute('src')
     const problems = []
-    if (doors.length !== 6) problems.push(`${doors.length} doors`)
+    if (doors.length !== 5) problems.push(`${doors.length} doors`)
     if (moved.length > 0) problems.push(`transformed at rest: ${moved}`)
     if (dim !== 'hidden') problems.push(`dim is ${dim}`)
     if (!plate.endsWith('/night-rooms-hero.webp'))
@@ -3259,6 +3261,9 @@ async function walkAlley(browser, args, frame) {
     const first = await page.evaluate(() => ({
       headline: document.querySelector('[data-testid="alley-headline"]')
         ?.textContent,
+      subline: document.querySelector('[data-testid="alley-subline"]')
+        ?.textContent,
+      said: document.querySelector('.mp-alley')?.textContent ?? '',
       firstHeading: document.querySelector('.mp-alley h1')?.textContent,
       labels: [...document.querySelectorAll('.mp-alley__key')].map((k) =>
         k.getAttribute('aria-label'),
@@ -3278,20 +3283,38 @@ async function walkAlley(browser, args, frame) {
     if (first.headline !== 'Pick a room. Make a sound.') {
       throw new Error(`first run: the headline reads "${first.headline}"`)
     }
-    if (first.labels.length !== 6 || first.labels.some((l) => !l)) {
-      throw new Error(`first run: door labels ${JSON.stringify(first.labels)}`)
-    }
-    const singLabel = 'Sing, Retro Analog Studio. A live stage for your voice.'
-    // Karaoke opens (plan S8 §2); Piano is still to come.
-    const karaokeLabel = 'Karaoke, Broadway Theater. Sing your favorite songs.'
-    const pianoLabel =
-      'Piano, Nocturne Studio. Coming soon. Falling notes. MIDI ready.'
+    // The line under it names the rooms that are open and promises no more.
     if (
-      !first.labels.includes(singLabel) ||
-      !first.labels.includes(karaokeLabel) ||
-      !first.labels.includes(pianoLabel)
+      first.subline !==
+      'Open tonight: Sing, Karaoke, Ear Lab, Piano and Guitar.'
+    ) {
+      throw new Error(`first run: the subline reads "${first.subline}"`)
+    }
+    if (
+      first.labels.length !== ALLEY_DOORS.length ||
+      first.labels.some((l) => !l)
     ) {
       throw new Error(`first run: door labels ${JSON.stringify(first.labels)}`)
+    }
+    // Left to right, as a screen reader walks them. Every door opens, so
+    // none says it is coming (App Review 2.1).
+    const doorLabels = [
+      'Ear Lab, Workshop. Cents and milliseconds, never a percent.',
+      'Piano, Nocturne Studio. Falling notes. Play along.',
+      'Karaoke, Broadway Theater. Sing your favorite songs.',
+      'Sing, Retro Analog Studio. A live stage for your voice.',
+      'Guitar, Alpine Lodge. Tuner, fretboard and tab.',
+    ]
+    if (JSON.stringify(first.labels) !== JSON.stringify(doorLabels)) {
+      throw new Error(`first run: door labels ${JSON.stringify(first.labels)}`)
+    }
+    const promised = [first.said, ...first.labels].filter((words) =>
+      /\bsoon\b|on the way|to come/iu.test(words),
+    )
+    if (promised.length > 0) {
+      throw new Error(
+        `first run: the alley promises a room: ${JSON.stringify(promised)}`,
+      )
     }
     // Cover-fit in portrait, and the Ear Lab's jamb on screen (S4 fix F6).
     const [pl, pt, pr, pb] = first.plate
@@ -3316,7 +3339,7 @@ async function walkAlley(browser, args, frame) {
     if (atRest !== null) throw new Error(`first run: ${atRest}`)
     await shoot(page, ctx, 'alley-first-run')
     steps.push(
-      `alley first run: headline, six labelled doors, plate covers, Ear Lab jamb at x ${first.earLeft.toFixed(1)}, silent, 1x plate, no door transformed, dim hidden; ${note}`,
+      `alley first run: headline, "${first.subline}", five labelled doors and none promised, plate covers, Ear Lab jamb at x ${first.earLeft.toFixed(1)}, silent, 1x plate, no door transformed, dim hidden; ${note}`,
     )
 
     // ── Select Sing ───────────────────────────────────────────
@@ -3502,42 +3525,154 @@ async function walkAlley(browser, args, frame) {
     await alleyRoot.waitFor({ state: 'visible', timeout: STEP_TIMEOUT_MS })
     await waitPhase(page, 'rest', null, 'Ear Lab open: back at rest')
 
-    // ── A locked door: Piano ──────────────────────────────────
-    // Karaoke was the locked door this walked until the room opened it
-    // (plan S8 §2); probe-karaoke.mjs walks it now. Piano is still to come.
-    await tapDoor(page, 'piano')
-    await waitPhase(page, 'selected', 'piano', 'Piano')
-    await page.waitForTimeout(600)
-    await expectText(
-      page,
-      '[data-testid="alley-eyebrow"]',
-      'Coming soon',
-      'the Piano eyebrow',
-    )
-    await expectText(
-      page,
-      '[data-testid="alley-line"]',
-      'Falling notes. MIDI ready.',
-      'the Piano line',
-    )
-    const locked = await alleyNow(page)
-    if (locked.sounding !== null || locked.level !== 0) {
-      throw new Error(`Piano: sound is up ${JSON.stringify(locked)}`)
-    }
-    if ((await mediaPlaying(page)) !== 0) {
-      throw new Error('Piano: a media element is still playing')
-    }
-    note = await goneKept(page, 'Piano', {
-      gone: ['[data-testid="alley-enter"]', '.mp-alley__door.is-alive'],
-      kept: [
-        '[data-testid="alley-eyebrow"]',
-        '.mp-alley__door.is-selected[data-door="piano"]',
-      ],
+    // ── The painted drum kit: scenery, not a door ─────────────
+    // The plate still paints a kit in an opening between Piano and Karaoke.
+    // It has no room, so it is no door: a tap on it selects nothing, and
+    // puts a picked door back as a tap on the plate does.
+    const kit = await page.evaluate(() => {
+      const box = (key) =>
+        document
+          .querySelector(`[data-testid="alley-door-${key}"]`)
+          .getBoundingClientRect()
+      const piano = box('piano')
+      const karaoke = box('karaoke')
+      return {
+        x: (piano.right + karaoke.left) / 2,
+        y: (piano.top + piano.bottom) / 2,
+      }
     })
-    await shoot(page, ctx, 'alley-piano-locked')
+    await page.touchscreen.tap(kit.x, kit.y)
+    await page.waitForTimeout(500)
+    const onKit = await alleyNow(page)
+    if (onKit.phase !== 'rest' || onKit.door !== null) {
+      throw new Error(`the kit: a tap selected ${JSON.stringify(onKit)}`)
+    }
+    note = await goneKept(page, 'the kit', {
+      gone: [
+        '.mp-alley__panel.is-shown',
+        '.mp-alley__door.is-selected',
+        '[data-testid="alley-door-drums"]',
+        '.mp-alley__door[data-door="drums"]',
+      ],
+      kept: ['[data-testid="alley-title"]', ...doorKeys],
+    })
+    await shoot(page, ctx, 'alley-kit-tapped')
+    await tapDoor(page, 'sing')
+    await waitPhase(page, 'alive', 'sing', 'the kit: select Sing')
+    await page.touchscreen.tap(kit.x, kit.y)
+    await waitPhase(page, 'rest', null, 'the kit: a picked door put back')
     steps.push(
-      `alley Piano: Coming soon, its line, no Enter, nothing playing; ${note}`,
+      `alley kit: a tap at ${Math.round(kit.x)}, ${Math.round(kit.y)} selects nothing, and puts a picked Sing door back; ${note}`,
     )
+
+    // ── Doors that open a tab: Piano and Guitar ───────────────
+    // Their tabs draw no room picture, so nothing grows and nothing is
+    // waited for: Enter goes straight to the tab, as More's rows do. Back
+    // returns to the alley, where the door settles as any other.
+    for (const door of [
+      {
+        key: 'piano',
+        name: 'Piano · Nocturne Studio',
+        line: 'Falling notes. Play along.',
+        hash: '#/piano',
+        ready: '[data-testid="piano-mobile-stage"]:visible',
+      },
+      {
+        key: 'guitar',
+        name: 'Guitar · Alpine Lodge',
+        line: 'Tuner, fretboard and tab.',
+        hash: '#/guitar',
+        ready: '[data-testid="gp-song-status-bar"]:visible',
+      },
+    ]) {
+      await tapDoor(page, door.key)
+      await waitPhase(page, 'alive', door.key, door.key)
+      await expectText(
+        page,
+        '[data-testid="alley-name"]',
+        door.name,
+        `the ${door.key} card`,
+      )
+      await expectText(
+        page,
+        '[data-testid="alley-line"]',
+        door.line,
+        `the ${door.key} line`,
+      )
+      await page.waitForTimeout(600)
+      const picked = await alleyNow(page)
+      if (picked.sounding !== null || picked.level !== 0) {
+        throw new Error(`${door.key}: sound is up ${JSON.stringify(picked)}`)
+      }
+      if ((await mediaPlaying(page)) !== 0) {
+        throw new Error(`${door.key}: a media element is still playing`)
+      }
+      note = await goneKept(page, door.key, {
+        gone: [
+          '[data-testid="alley-eyebrow"]',
+          '.mp-alley__door[data-locked]',
+          '.mp-alley__door.is-dim',
+        ],
+        kept: [
+          '[data-testid="alley-enter"]',
+          `.mp-alley__door.is-alive[data-door="${door.key}"]`,
+        ],
+      })
+      await shoot(page, ctx, `alley-${door.key}-picked`)
+      // A clone ever added to the document is a grow: watched, not sampled.
+      await page.evaluate(() => {
+        window.__mpGrew = false
+        const seen = new MutationObserver(() => {
+          if (document.querySelector('[data-testid="alley-morph"]') !== null) {
+            window.__mpGrew = true
+          }
+        })
+        seen.observe(document.documentElement, {
+          childList: true,
+          subtree: true,
+        })
+        window.__mpGrewStop = () => seen.disconnect()
+      })
+      await page.locator('[data-testid="alley-enter"]').tap()
+      await page
+        .locator(door.ready)
+        .first()
+        .waitFor({ state: 'visible', timeout: RUN_TIMEOUT_MS })
+        .catch(async () => {
+          throw new Error(
+            `${door.key}: its tab did not open (${await page.evaluate(() => window.location.hash)})`,
+          )
+        })
+      const opened = await page.evaluate(() => {
+        window.__mpGrewStop?.()
+        return {
+          hash: window.location.hash,
+          grew: window.__mpGrew === true,
+          alley: typeof window.mpAlley === 'function' ? window.mpAlley() : null,
+          rooms: document.querySelector('[data-testid="rooms-alley"]') !== null,
+        }
+      })
+      if (
+        !opened.hash.startsWith(door.hash) ||
+        opened.grew ||
+        opened.rooms ||
+        opened.alley?.held !== false ||
+        opened.alley?.phase !== 'open' ||
+        opened.alley?.door !== door.key
+      ) {
+        throw new Error(`${door.key} open: ${JSON.stringify(opened)}`)
+      }
+      await page.waitForTimeout(600)
+      await shoot(page, ctx, `alley-${door.key}-tab`)
+      if ((await pressBack(page)) !== 'history') {
+        throw new Error(`${door.key} open: Back did not return to the alley`)
+      }
+      await alleyRoot.waitFor({ state: 'visible', timeout: STEP_TIMEOUT_MS })
+      await waitPhase(page, 'rest', null, `${door.key} open: back at rest`)
+      steps.push(
+        `alley ${door.key}: "${door.name}", "${door.line}", Enter and no eyebrow, nothing playing; Enter opens ${opened.hash} with no clone and no hold; Back: the alley at rest; ${note}`,
+      )
+    }
 
     // ── An open called off: a rail tab at +150 ms ─────────────
     // The tab the user pointed at wins; the grow does not finish under it
@@ -4329,7 +4464,7 @@ async function walkAlleyLandscape(browser, args, frame) {
     const widths = m.keys.map((k) => k.r - k.l)
     const cut = m.keys.filter((k) => k.l < -0.5 || k.r > m.width + 0.5)
     if (
-      m.keys.length !== 6 ||
+      m.keys.length !== ALLEY_DOORS.length ||
       cut.length > 0 ||
       doorLeft < m.blockRight - 0.5 ||
       m.bandLeft < m.blockRight - 0.5 ||
@@ -4341,7 +4476,7 @@ async function walkAlleyLandscape(browser, args, frame) {
     }
     await shoot(page, ctx, 'alley-landscape')
     steps.push(
-      `alley landscape: headline block beside the doors (right edge ${Math.round(m.blockRight)}), doors ${Math.round(doorLeft)}..${Math.round(Math.max(...m.keys.map((k) => k.r)))} x ${Math.round(doorTop)}..${Math.round(doorBottom)}, band ${Math.round(m.bandHeight)} px tall, dock ${Math.round(m.dock)}, door widths ${Math.min(...widths).toFixed(1)}-${Math.max(...widths).toFixed(1)} px, all six whole`,
+      `alley landscape: headline block beside the doors (right edge ${Math.round(m.blockRight)}), doors ${Math.round(doorLeft)}..${Math.round(Math.max(...m.keys.map((k) => k.r)))} x ${Math.round(doorTop)}..${Math.round(doorBottom)}, band ${Math.round(m.bandHeight)} px tall, dock ${Math.round(m.dock)}, door widths ${Math.min(...widths).toFixed(1)}-${Math.max(...widths).toFixed(1)} px, all five whole`,
     )
 
     // Select Sing on its side, open it, and turn the phone upright mid-grow.

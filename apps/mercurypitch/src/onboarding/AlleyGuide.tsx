@@ -5,11 +5,12 @@
 // A new install's first alley, with its headline ("Pick a room. Make a
 // sound."), is beat 1: Merc drops in on the road in front of the middle
 // door, lands with his feet on its floor line, says hello and points at the
-// doors, and the open doors light in turn, the Ear Lab, then Karaoke, then
-// Sing. Then he says where to start, "Start here: the Sing room.", and the
-// Sing door stays lit while the onboarding is due: the hello alone left a
-// new singer with six doors and nothing to choose by. The doors not open
-// yet are dimmed meanwhile (RoomsAlley), so the three that open stand out.
+// doors, and three of them light in turn, the Ear Lab, then Karaoke, then
+// Sing: the rooms with a picture of their own, which a door grows into.
+// Piano and Guitar open too, and are not part of his beat. Then he says
+// where to start, "Start here: the Sing room.", and the Sing door stays lit
+// while the onboarding is due: the hello alone left a new singer with a row
+// of doors and nothing to choose by.
 // Then he waits in his idle breath while the singer picks. A door picked,
 // he steps aside (fades out, then stops drawing), his line first, so the
 // door's card never comes in over his words, and he comes back when it is
@@ -48,7 +49,7 @@ import { SILENT_VOICE } from '@/components/room-kit/room-constants'
 import { trackNativeOnboarding } from '@/features/onboarding/funnel'
 import type { MercState } from '@/lib/merc/constants'
 import type { DoorKey } from '../alley/alley-plate'
-import { DOORS, isEnterable } from '../alley/alley-plate'
+import { DOORS } from '../alley/alley-plate'
 import { markAlleyGreeted } from './alley-greeting'
 import type { GuideInput } from './alley-guide-place'
 import { guidePlace, LINE_H } from './alley-guide-place'
@@ -93,9 +94,13 @@ export const ASIDE_MS = 240
 /** The same under reduced motion. */
 export const ASIDE_STILL_MS = 150
 
-/** The open doors, left to right: the ones he points at. */
-export const DOORS_IN_TURN: readonly DoorKey[] = DOORS.filter((door) =>
-  isEnterable(door.key),
+/**
+ * The doors he points at, left to right: the three with a room picture of
+ * their own (Ear Lab, Karaoke, Sing). Every door opens, so "open" no longer
+ * picks them out: Piano and Guitar open tabs and stay out of his beat.
+ */
+export const DOORS_IN_TURN: readonly DoorKey[] = DOORS.filter(
+  (door) => door.roomBackground !== null,
 ).map((door) => door.key)
 
 /** The door he sends a new singer to, lit once the doors have had their turn. */
@@ -167,7 +172,7 @@ export function AlleyGuide(props: AlleyGuideProps): JSX.Element {
    * once he has said hello. The welcome's, so only while the onboarding is
    * due: an install that has done it with its welcome unseen (Not now from
    * the rail's Sing, then back to the alley) had the Sing door lit for
-   * good and the doors not open yet dimmed, with no Merc to say why.
+   * good, with no Merc to say why.
    */
   const lightDoors = (from: number): void => {
     if (lighting || !untrack(onboardingDue)) return

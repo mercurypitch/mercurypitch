@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AlleyEvent, AlleyState } from './alley-machine'
 import { ALLEY_REST, alleyReducer, isLifted } from './alley-machine'
-import { isEnterable } from './alley-plate'
+import type { DoorKey } from './alley-plate'
 
 const run = (
   events: AlleyEvent[],
@@ -10,33 +10,27 @@ const run = (
   const seen: AlleyState[] = []
   let state = from
   for (const event of events) {
-    state = alleyReducer(state, event, isEnterable)
+    state = alleyReducer(state, event)
     seen.push(state)
   }
   return seen
 }
-const tap = (key: 'sing' | 'ear' | 'karaoke' | 'piano'): AlleyEvent => ({
-  type: 'tap-door',
-  key,
-  enterable: isEnterable(key),
-})
+const tap = (key: DoorKey): AlleyEvent => ({ type: 'tap-door', key })
 
 describe('the alley reducer', () => {
   it('cancels an open that has not covered, and nothing else', () => {
     const opening = run([tap('sing'), { type: 'wake' }, { type: 'enter' }])[2]
     expect(opening.phase).toBe('opening')
-    expect(alleyReducer(opening, { type: 'cancel' }, isEnterable)).toBe(
-      ALLEY_REST,
-    )
-    const open = alleyReducer(opening, { type: 'covered' }, isEnterable)
-    expect(alleyReducer(open, { type: 'cancel' }, isEnterable)).toBe(open)
+    expect(alleyReducer(opening, { type: 'cancel' })).toBe(ALLEY_REST)
+    const open = alleyReducer(opening, { type: 'covered' })
+    expect(alleyReducer(open, { type: 'cancel' })).toBe(open)
     const alive = run([tap('sing'), { type: 'wake' }])[1]
-    expect(alleyReducer(alive, { type: 'cancel' }, isEnterable)).toBe(alive)
+    expect(alleyReducer(alive, { type: 'cancel' })).toBe(alive)
   })
 
   it('puts an open door back in the plate when it was left before the room showed', () => {
     const open: AlleyState = { phase: 'open', door: 'sing' }
-    expect(alleyReducer(open, { type: 'left' }, isEnterable)).toBe(ALLEY_REST)
+    expect(alleyReducer(open, { type: 'left' })).toBe(ALLEY_REST)
     // Anything else was not an open waiting on its room.
     for (const state of [
       { phase: 'opening', door: 'sing' },
@@ -44,7 +38,7 @@ describe('the alley reducer', () => {
       { phase: 'alive', door: 'sing' },
       ALLEY_REST,
     ] as AlleyState[]) {
-      expect(alleyReducer(state, { type: 'left' }, isEnterable)).toBe(state)
+      expect(alleyReducer(state, { type: 'left' })).toBe(state)
     }
   })
 
@@ -72,19 +66,25 @@ describe('the alley reducer', () => {
     expect(third).toEqual({ phase: 'opening', door: 'ear' })
   })
 
-  it('lifts a locked door and goes no further: no wake, no enter', () => {
-    const states = run([
-      tap('piano'),
-      { type: 'wake' },
-      { type: 'enter' },
-      tap('piano'),
-    ])
-    for (const s of states)
-      expect(s).toEqual({ phase: 'selected', door: 'piano' })
-    expect(isLifted(states[3], 'piano')).toBe(true)
-  })
+  it.each(['piano', 'guitar'] as const)(
+    'wakes the %s door and opens it, as it opens any door',
+    (key) => {
+      const states = run([tap(key), { type: 'wake' }, { type: 'enter' }])
+      expect(states.map((s) => `${s.phase}:${s.door ?? '-'}`)).toEqual([
+        `selected:${key}`,
+        `alive:${key}`,
+        `opening:${key}`,
+      ])
+      expect(isLifted(states[1], key)).toBe(true)
+      // And a second tap is Enter for it too.
+      expect(run([tap(key), { type: 'wake' }, tap(key)])[2]).toEqual({
+        phase: 'opening',
+        door: key,
+      })
+    },
+  )
 
-  it('opens the Karaoke door as it opens any open door', () => {
+  it('opens the Karaoke door as it opens any door', () => {
     const states = run([tap('karaoke'), { type: 'wake' }, { type: 'enter' }])
     expect(states.map((s) => `${s.phase}:${s.door ?? '-'}`)).toEqual([
       'selected:karaoke',
@@ -117,23 +117,17 @@ describe('the alley reducer', () => {
       { type: 'tap-plate' },
       { type: 'leave' },
     ] as AlleyEvent[]) {
-      expect(alleyReducer(opening, event, isEnterable)).toBe(opening)
+      expect(alleyReducer(opening, event)).toBe(opening)
     }
     const open: AlleyState = { phase: 'open', door: 'sing' }
-    expect(alleyReducer(open, tap('ear'), isEnterable)).toBe(open)
+    expect(alleyReducer(open, tap('ear'))).toBe(open)
   })
 
   it('settles an open that never finished when the alley comes back', () => {
     expect(
-      alleyReducer(
-        { phase: 'opening', door: 'ear' },
-        { type: 'returned' },
-        isEnterable,
-      ),
+      alleyReducer({ phase: 'opening', door: 'ear' }, { type: 'returned' }),
     ).toEqual({ phase: 'settling', door: 'ear' })
-    expect(alleyReducer(ALLEY_REST, { type: 'returned' }, isEnterable)).toBe(
-      ALLEY_REST,
-    )
+    expect(alleyReducer(ALLEY_REST, { type: 'returned' })).toBe(ALLEY_REST)
   })
 
   it('drops a selection when the alley is left', () => {
@@ -144,11 +138,7 @@ describe('the alley reducer', () => {
 
   it('lets a settling door be tapped straight away', () => {
     expect(
-      alleyReducer(
-        { phase: 'settling', door: 'sing' },
-        tap('ear'),
-        isEnterable,
-      ),
+      alleyReducer({ phase: 'settling', door: 'sing' }, tap('ear')),
     ).toEqual({ phase: 'selected', door: 'ear' })
   })
 })

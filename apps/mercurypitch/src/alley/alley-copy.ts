@@ -11,13 +11,17 @@
 // Two rules the native copy tripwire (`scripts/probe-bundle.mjs`) enforces on
 // everything below: "practice" is spelled with a c, and nothing here tells a
 // singer what does NOT happen to their voice.
+//
+// And one alley-copy.test.ts holds it to: nothing here says a room is
+// coming. A store build names only what a singer can open today.
 
 import type { DoorKey } from './alley-plate'
 
 export const ALLEY_COPY = {
   /** First run only: the welcome's headline and its one supporting line. */
   headline: 'Pick a room. Make a sound.',
-  subline: 'Three rooms open tonight, three more on the way.',
+  /** The rooms a door opens, by the names their cards wear. No promise. */
+  subline: 'Open tonight: Sing, Karaoke, Ear Lab, Piano and Guitar.',
   /**
    * First run with no network: the servers' notice, under the subline
    * (alley-welcome.ts `firstLaunchOfflineWords`).
@@ -28,11 +32,9 @@ export const ALLEY_COPY = {
   returnTitle: 'Rooms',
   /** The mark's accessible name. */
   brand: 'MercuryPitch',
-  /** The group the six doors are, for a screen reader. */
+  /** The group the doors are, for a screen reader. */
   doorsLabel: 'Rooms',
-  /** The eyebrow a locked door wears when it is selected. */
-  comingSoon: 'Coming soon',
-  /** The capsule under an enterable door. */
+  /** The capsule under a picked door. */
   enter: 'Enter',
 } as const
 
@@ -40,34 +42,30 @@ export const ALLEY_COPY = {
 export const DOOR_ROOM_LABEL: Record<DoorKey, string> = {
   ear: 'Ear Lab',
   piano: 'Piano',
-  drums: 'Drums',
   karaoke: 'Karaoke',
   sing: 'Sing',
   guitar: 'Guitar',
 }
 
-/** The one line under a door's name. */
+/**
+ * The one line under a door's name: what its tab does on a phone today, and
+ * nothing it does not. The Piano's says nothing of MIDI: an iPhone's web
+ * view has no Web MIDI, so a keyboard cannot reach the tab there.
+ */
 export const DOOR_LINE: Record<DoorKey, string> = {
   sing: 'A live stage for your voice.',
   ear: 'Cents and milliseconds, never a percent.',
-  piano: 'Falling notes. MIDI ready.',
-  drums: 'Four kits. No kit needed.',
+  piano: 'Falling notes. Play along.',
   guitar: 'Tuner, fretboard and tab.',
   karaoke: 'Sing your favorite songs.',
 }
 
 /**
- * The door's accessible name — the lab's string: "Sing, Retro Analog Studio.
- * A live stage for your voice." and, for a room that is not open yet,
- * "Piano, Nocturne Studio. Coming soon. Falling notes. MIDI ready."
+ * The door's accessible name, the lab's string: "Sing, Retro Analog Studio.
+ * A live stage for your voice."
  */
-export function doorLabel(
-  key: DoorKey,
-  name: string,
-  enterable: boolean,
-): string {
-  const soon = enterable ? '' : ` ${ALLEY_COPY.comingSoon}.`
-  return `${DOOR_ROOM_LABEL[key]}, ${name}.${soon} ${DOOR_LINE[key]}`
+export function doorLabel(key: DoorKey, name: string): string {
+  return `${DOOR_ROOM_LABEL[key]}, ${name}. ${DOOR_LINE[key]}`
 }
 
 /** The card's title line: "Sing · Retro Analog Studio". */

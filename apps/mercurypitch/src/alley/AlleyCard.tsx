@@ -2,11 +2,11 @@
 // AlleyCard — the card under a picked door, and Enter under that
 // ============================================================
 //
-// The room's name and its line, "Coming soon" above them for a locked door,
-// and Enter below them for a door that opens. The panel is always mounted;
-// the card inside it comes and goes with the pick. RoomsAlley still holds
-// both elements: it measures the panel to place it under the door
-// (`panelRef`), and puts focus on the card after a tap (`cardRef`).
+// The room's name and its line, and Enter below them: every door opens.
+// The panel is always mounted; the card inside it comes and goes with the
+// pick. RoomsAlley still holds both elements: it measures the panel to place
+// it under the door (`panelRef`), and puts focus on the card after a tap
+// (`cardRef`).
 
 import type { JSX } from 'solid-js'
 import { Show } from 'solid-js'
@@ -14,7 +14,7 @@ import { roomName } from '@/features/rooms/room-names'
 import { ALLEY_COPY, DOOR_LINE, doorTitle } from './alley-copy'
 import { PANEL_WIDTH } from './alley-geometry'
 import type { DoorKey } from './alley-plate'
-import { doorSpec, isEnterable } from './alley-plate'
+import { doorSpec } from './alley-plate'
 
 export interface AlleyCardProps {
   panelRef: (element: HTMLDivElement) => void
@@ -45,11 +45,6 @@ export function AlleyCard(props: AlleyCardProps): JSX.Element {
               aria-label={doorTitle(key(), roomName(doorSpec(key()).roomId))}
               data-testid="alley-card"
             >
-              <Show when={!isEnterable(key())}>
-                <div class="mp-alley__eyebrow" data-testid="alley-eyebrow">
-                  {ALLEY_COPY.comingSoon}
-                </div>
-              </Show>
               <div class="mp-alley__name" data-testid="alley-name">
                 {doorTitle(key(), roomName(doorSpec(key()).roomId))}
               </div>
@@ -57,16 +52,14 @@ export function AlleyCard(props: AlleyCardProps): JSX.Element {
                 {DOOR_LINE[key()]}
               </div>
             </div>
-            <Show when={isEnterable(key())}>
-              <button
-                type="button"
-                class="mp-alley__enter"
-                data-testid="alley-enter"
-                onClick={() => props.onEnter()}
-              >
-                {ALLEY_COPY.enter}
-              </button>
-            </Show>
+            <button
+              type="button"
+              class="mp-alley__enter"
+              data-testid="alley-enter"
+              onClick={() => props.onEnter()}
+            >
+              {ALLEY_COPY.enter}
+            </button>
           </>
         )}
       </Show>
