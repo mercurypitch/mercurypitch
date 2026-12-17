@@ -3297,11 +3297,14 @@ async function walkAlley(browser, args, frame) {
       throw new Error(`first run: door labels ${JSON.stringify(first.labels)}`)
     }
     // Left to right, as a screen reader walks them. Every door opens, so
-    // none says it is coming (App Review 2.1).
+    // none says it is coming (App Review 2.1). A build without Cloud has no
+    // way to a song of one's own, so its Karaoke door promises none.
     const doorLabels = [
       'Ear Lab, Workshop. Cents and milliseconds, never a percent.',
       'Piano, Nocturne Studio. Falling notes. Play along.',
-      'Karaoke, Broadway Theater. Sing your favorite songs.',
+      importTarget().importing
+        ? 'Karaoke, Broadway Theater. Sing your favorite songs.'
+        : 'Karaoke, Broadway Theater. Sing along with the words.',
       'Sing, Retro Analog Studio. A live stage for your voice.',
       'Guitar, Alpine Lodge. Tuner, fretboard and tab.',
     ]

@@ -15,6 +15,7 @@
 // And one alley-copy.test.ts holds it to: nothing here says a room is
 // coming. A store build names only what a singer can open today.
 
+import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
 import type { DoorKey } from './alley-plate'
 
 export const ALLEY_COPY = {
@@ -57,7 +58,17 @@ export const DOOR_LINE: Record<DoorKey, string> = {
   ear: 'Cents and milliseconds, never a percent.',
   piano: 'Falling notes. Play along.',
   guitar: 'Tuner, fretboard and tab.',
-  karaoke: 'Sing your favorite songs.',
+  /**
+   * A native build without Cloud has no way to a song of one's own: its
+   * room holds the example songs. So its door says what the room does with
+   * them, in More's words for it (more-lines.ts `karaokeLine`). A plain
+   * conditional on the constants, which that build folds to its own line.
+   */
+  get karaoke(): string {
+    return IS_NATIVE_BUILD && !KARAOKE_IMPORT
+      ? 'Sing along with the words.'
+      : 'Sing your favorite songs.'
+  },
 }
 
 /**

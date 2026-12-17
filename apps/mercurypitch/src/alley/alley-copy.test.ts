@@ -2,10 +2,40 @@
 // no room that is not there (App Review 2.1), so no line here says a room is
 // coming, and every door is named for what its tab does on a phone today.
 
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { roomName } from '@/features/rooms/room-names'
 import { ALLEY_COPY, DOOR_LINE, DOOR_ROOM_LABEL, doorLabel, doorTitle, } from './alley-copy'
 import { DOORS } from './alley-plate'
+
+// Which build the words are read in: the app, and whether it imports songs
+// (Mercury Pitch Cloud). A hoisted getter, so one file reads all three.
+const build = vi.hoisted(() => ({ native: false, cloud: false }))
+
+vi.mock('@/lib/native-build', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  get IS_NATIVE_BUILD() {
+    return build.native
+  },
+  get KARAOKE_IMPORT() {
+    return build.cloud
+  },
+}))
+
+/** The builds a door's line is read in: the tests' own, with Cloud, without. */
+const BUILDS = [
+  { native: false, cloud: false },
+  { native: true, cloud: true },
+  { native: true, cloud: false },
+]
+
+const inBuild = (to: { native: boolean; cloud: boolean }): void => {
+  build.native = to.native
+  build.cloud = to.cloud
+}
+
+afterEach(() => {
+  inBuild({ native: false, cloud: false })
+})
 
 /** Every string the alley can put on screen or in a screen reader's mouth. */
 const everyWord = (): string[] => [
@@ -20,15 +50,21 @@ const everyWord = (): string[] => [
 
 describe("the alley's words", () => {
   it('promise no room that is not there', () => {
-    for (const words of everyWord()) {
-      expect(words).not.toMatch(/\bsoon\b/iu)
-      expect(words).not.toMatch(/on the way|to come|not yet|later/iu)
+    for (const to of BUILDS) {
+      inBuild(to)
+      for (const words of everyWord()) {
+        expect(words).not.toMatch(/\bsoon\b/iu)
+        expect(words).not.toMatch(/on the way|to come|not yet|later/iu)
+      }
     }
   })
 
   it('carry no dash a person would read', () => {
-    for (const words of everyWord())
-      expect(words).not.toMatch(/[\u2013\u2014]/u)
+    for (const to of BUILDS) {
+      inBuild(to)
+      for (const words of everyWord())
+        expect(words).not.toMatch(/[\u2013\u2014]/u)
+    }
   })
 
   it('name the rooms that are open on the first run, and nothing more', () => {
@@ -62,5 +98,21 @@ describe("the alley's words", () => {
 
   it("claim no MIDI for the Piano: an iPhone's web view has none to give it", () => {
     expect(DOOR_LINE.piano).not.toMatch(/midi/iu)
+  })
+
+  it("speak of the singer's own songs at the Karaoke door of a build that imports them", () => {
+    inBuild({ native: true, cloud: true })
+    expect(DOOR_LINE.karaoke).toBe('Sing your favorite songs.')
+  })
+
+  it('promise no song of their own at the Karaoke door of a build without Cloud, which holds the examples', () => {
+    inBuild({ native: true, cloud: false })
+    const karaoke = DOORS.find((door) => door.key === 'karaoke')
+    expect(DOOR_LINE.karaoke).toBe('Sing along with the words.')
+    expect(
+      karaoke === undefined
+        ? null
+        : doorLabel('karaoke', roomName(karaoke.roomId)),
+    ).toBe('Karaoke, Broadway Theater. Sing along with the words.')
   })
 })

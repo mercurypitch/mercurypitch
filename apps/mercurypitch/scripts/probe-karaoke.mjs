@@ -267,9 +267,14 @@ export async function walkKaraoke(browser, args, frame, kit) {
       eyebrow: document.querySelector('[data-testid="alley-eyebrow"]') !== null,
       enter: document.querySelector('[data-testid="alley-enter"]') !== null,
     }))
+    // A build without Cloud has no way to a song of one's own, so its door
+    // promises none (alley-copy.ts).
+    const line = kit.importing
+      ? 'Sing your favorite songs.'
+      : 'Sing along with the words.'
     if (
       card.name !== 'Karaoke · Broadway Theater' ||
-      card.line !== 'Sing your favorite songs.' ||
+      card.line !== line ||
       card.eyebrow ||
       !card.enter
     ) {
