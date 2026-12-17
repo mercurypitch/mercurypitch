@@ -592,7 +592,7 @@ export const CHARACTER_INFO: Record<CharacterName, CharacterInfo> = {
     displayName: 'Echo',
     title: 'Quiet Whisper',
     description:
-      'Low-volume piano backdrop that stays out of your way — perfect if you already know the melody.',
+      'Low-volume piano backdrop that stays out of your way, perfect if you already know the melody.',
   },
   harmony: {
     name: 'harmony',
@@ -606,7 +606,7 @@ export const CHARACTER_INFO: Record<CharacterName, CharacterInfo> = {
     displayName: 'Nova',
     title: 'Octave Anchor',
     description:
-      'Plays a sub-octave double to provide a deep harmonic foundation — ideal for lower registers.',
+      'Plays a sub-octave double to provide a deep harmonic foundation, ideal for lower registers.',
   },
   spark: {
     name: 'spark',

@@ -204,7 +204,7 @@ export const ResetPasswordPage: Component<ResetPasswordPageProps> = (props) => {
               Choose a new password
             </h1>
             <p class={styles.sub}>
-              Almost there — pick a new password for your account.
+              Almost there. Pick a new password for your account.
             </p>
             <form class={styles.form} onSubmit={submitNewPassword}>
               <label class={styles.field}>

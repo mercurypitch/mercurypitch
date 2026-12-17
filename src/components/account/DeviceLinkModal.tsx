@@ -175,7 +175,7 @@ export const DeviceLinkModal: Component = () => {
                     <CheckCircle />
                   </span>
                   <p class={styles.body}>
-                    Approved. The other device is signing in now — you can put
+                    Approved. The other device is signing in now. You can put
                     this away.
                   </p>
                 </div>

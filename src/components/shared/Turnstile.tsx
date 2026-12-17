@@ -247,8 +247,7 @@ export default function Turnstile(props: TurnstileProps) {
           style={`margin: ${drawn() ? '-4px' : '0'} 0 12px; ${NOTE_STYLE}`}
         >
           The verification widget could not load. An ad blocker or a strict
-          network can cause this — signing in may still fail until it is
-          allowed.
+          network can cause this. Signing in may still fail until it is allowed.
         </p>
       </Show>
     </Show>

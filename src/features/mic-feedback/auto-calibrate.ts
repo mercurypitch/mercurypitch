@@ -13,7 +13,7 @@ const SAMPLE_MS = 1000
 export async function autoCalibrateSensitivity(
   getLevel: () => number,
 ): Promise<SensitivityPreset> {
-  showNotification('Calibrating — stay quiet for a moment…', 'info')
+  showNotification('Calibrating. Stay quiet for a moment…', 'info')
 
   const samples: number[] = []
   await new Promise<void>((resolve) => {

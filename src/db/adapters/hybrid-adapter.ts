@@ -204,7 +204,7 @@ class SignedOutAwareRepository<T extends DbEntity> implements Repository<T> {
     const expectedIdentity = this.currentIdentity()
     const userAction = opts?.userAction === true
     if (!this.isAuthed() && !(await this.ensureAuthed({ userAction }))) {
-      throw new Error('Signed out — personal data is not being saved')
+      throw new Error('Signed out: personal data is not being saved')
     }
     this.assertWriteIdentity(expectedIdentity)
     return expectedIdentity

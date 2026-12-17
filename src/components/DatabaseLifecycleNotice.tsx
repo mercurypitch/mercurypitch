@@ -35,7 +35,7 @@ export const DatabaseLifecycleNotice: Component = () => {
           </span>
           <p class={styles.text}>
             <strong>This tab is out of date.</strong> Another tab updated
-            MercuryPitch while you were here. Reload to carry on — nothing has
+            Mercury Pitch while you were here. Reload to carry on. Nothing has
             been lost.
           </p>
           <button
@@ -60,8 +60,8 @@ export const DatabaseLifecycleNotice: Component = () => {
           <p class={styles.text}>
             <strong>Waiting on another tab.</strong> MercuryPitch is open
             somewhere else on an older version, and it is holding your library
-            while this one updates. Close the other tabs and this will carry on
-            — nothing has been lost.
+            while this one updates. Close the other tabs and this will carry on.
+            Nothing has been lost.
           </p>
         </section>
       </Match>
