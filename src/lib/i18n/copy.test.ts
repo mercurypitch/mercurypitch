@@ -551,3 +551,63 @@ describe('what the types refuse', () => {
     expect(catalog).toBe(ES)
   })
 })
+
+describe('a select whose sentences have placeholders', () => {
+  const HEARD_EN = {
+    heard: select({ a: "That's a {note}.", an: "That's an {note}." }),
+    stays: select({
+      phone: 'Your voice stays on this phone.',
+      iPad: 'Your voice stays on this iPad.',
+    }),
+  } as const
+  const HEARD = defineCopy('i18n:test-select-values', HEARD_EN)
+
+  it('fills the placeholders of the case it names', () => {
+    expect([
+      HEARD.heard('a', { note: 'C4' }),
+      HEARD.heard('an', { note: 'E4' }),
+      HEARD.heard('an', { note: 8 }),
+    ]).toEqual(["That's a C4.", "That's an E4.", "That's an 8."])
+  })
+
+  it('still reads a select with no placeholder by its case alone', () => {
+    expect(HEARD.stays('iPad')).toBe('Your voice stays on this iPad.')
+  })
+
+  it("fills the translation's case, and the English case it lacks", () => {
+    registerCatalog('i18n:test-select-values.es', {
+      heard: select({ a: 'Es un {note}.' }),
+      stays: select({
+        phone: 'Tu voz se queda en este teléfono.',
+        iPad: 'Tu voz se queda en este iPad.',
+      }),
+    } as unknown as Translation<typeof HEARD_EN>)
+
+    expect(
+      withLocale('es', () => [
+        HEARD.heard('a', { note: 'Do4' }),
+        HEARD.heard('an', { note: 'E4' }),
+      ]),
+    ).toEqual(['Es un Do4.', "That's an E4."])
+  })
+
+  it('marks the sentence in the pseudo-language and keeps the value as given', () => {
+    const shown = withLocale('en-XA', () => HEARD.heard('an', { note: 'E4' }))
+
+    expect(shown).toBe("⟦Ţĥàţ'š àñ E4.····· ·⟧")
+  })
+
+  it('refuses a call that leaves a placeholder unfilled', () => {
+    // @ts-expect-error -- `heard` needs its note
+    const shown = HEARD.heard('a')
+
+    expect(shown).toBe("That's a {note}.")
+  })
+
+  it('refuses a placeholder name no case has', () => {
+    // @ts-expect-error -- the placeholder is `note`, not `name`
+    const shown = HEARD.heard('a', { name: 'C4' })
+
+    expect(shown).toBe("That's a {note}.")
+  })
+})
