@@ -550,3 +550,50 @@ test("puts Season 2's data and the seasons' aggregate on the list, and Season 1'
     0,
   )
 })
+
+// A Spanish catalog as a build names it in a source map.
+const CATALOG_SOURCE = '../../src/features/league/league.messages.es.ts'
+
+test('fails a page that downloads a translation catalog before first paint, whatever its budget', () => {
+  const problems = judgeFirstPaint(
+    new Map([
+      [
+        'index.html',
+        built(
+          ['../../src/features/league/league.messages.ts', CATALOG_SOURCE],
+          'assets/i18n-es-abc.js',
+        ),
+      ],
+    ]),
+    { 'index.html': 5000 },
+    {},
+  )
+
+  assert.deepEqual(problems, [
+    "index.html downloads a translation catalog before first paint: ../../src/features/league/league.messages.es.ts rides assets/i18n-es-abc.js. A catalog loads only through the loaders of its surface's defineCopy: find the static import of the <surface>.messages.<lang>.ts module and take it out.",
+  ])
+})
+
+test("puts every catalog on the on-demand list, in any language and Cloud's too, and the English a page reads not", () => {
+  const hits = (source) =>
+    FIRST_PAINT_FORBIDDEN_SOURCES.filter((rule) =>
+      rule.pattern.test(source),
+    ).map(({ label }) => label)
+
+  for (const source of [
+    CATALOG_SOURCE,
+    '../src/features/league/league.messages.hr.ts',
+    '../../apps/mercurypitch/src/shell/duration-words.messages.de.ts',
+    '../../src/features/karaoke-room/cloud-offer.cloud.messages.fr.ts',
+  ]) {
+    assert.deepEqual(hits(source), ['a translation catalog'], source)
+  }
+  for (const source of [
+    '../../src/features/league/league.messages.ts',
+    '../../src/features/karaoke-room/cloud-offer.cloud.messages.ts',
+    '../../src/features/league/league.messages.es.test.ts',
+    '../../src/lib/i18n/copy.ts',
+  ]) {
+    assert.deepEqual(hits(source), [], source)
+  }
+})

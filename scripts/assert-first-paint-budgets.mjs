@@ -33,7 +33,8 @@
 // A third list is not about weight. Some modules are small enough to hide
 // under any page's ceiling and are still meant to load only on demand: the
 // key-change engine is 111 KB that a song played in its own key never needs,
-// and the lessons' team notes are nearly 3 KB that no learner ever reads.
+// the lessons' team notes are nearly 3 KB that no learner ever reads, and a
+// translation catalog is a language most visitors do not read the app in.
 // Each first-paint chunk's source map says what it was built from, and a
 // module on that list fails the build on whichever page it lands.
 
@@ -1017,6 +1018,19 @@ export const FIRST_PAINT_FORBIDDEN_SOURCES = [
     documents: /^learn\/(?:0\d|1[0-4])(?:\.html|\/)/,
     remedy:
       "A Season 1 page may load it only when its explorer's Season 2 tab opens: find the static import of season-2.ts or seasons.ts that pulls it in and take it out.",
+  },
+  {
+    // A translation catalog, `<surface>.messages.<lang>.ts`: one surface's
+    // words in one language. The surface's defineCopy loads it on demand,
+    // when the app language is that language (src/lib/i18n/copy.ts), and
+    // every catalog of a language shares a chunk of its own, i18n-<lang>
+    // (scripts/vite-i18n-languages.mjs). So no document paints with one: a
+    // static import would load a language's words for every visitor before
+    // the first frame, whatever language they read.
+    label: 'a translation catalog',
+    pattern: /(?:^|\/)[^/]+\.messages\.[a-z]{2}\.ts$/,
+    remedy:
+      "A catalog loads only through the loaders of its surface's defineCopy: find the static import of the <surface>.messages.<lang>.ts module and take it out.",
   },
 ]
 
