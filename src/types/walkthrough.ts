@@ -63,7 +63,7 @@ export const WALKTHROUGHS: Partial<
 - **Metronome**: Toggle metronome clicks on each beat for rhythmic accuracy.
 - **Cycles**: Set how many times to repeat (for practice/repeat modes).
 
-> **Tip:** Start at a slower speed (0.5x–0.75x) when learning a new melody, then gradually increase as you get comfortable. Use metronome for rhythmic accuracy, especially in faster passages.
+> **Tip:** Start at a slower speed (0.5x-0.75x) when learning a new melody, then gradually increase as you get comfortable. Use metronome for rhythmic accuracy, especially in faster passages.
       `,
       steps: [
         {
@@ -112,7 +112,7 @@ Plays through the melody exactly once, note by note.
 Loops the melody continuously until you stop.
 
 - Best for: Perfecting difficult sections and muscle memory development
-- No repetition limit — stop when you feel comfortable
+- No repetition limit: stop when you feel comfortable
 
 ## Practice Mode
 
@@ -131,7 +131,7 @@ Randomizes the order of notes each run.
 | **Intermediate** | Practice mode to test pitch memory |
 | **Advanced** | Sessions with multiple melodies |
 
-> **Tip:** Don't rush — start at the lowest comfortable speed and gradually increase. Practice mode is the most challenging but yields the fastest improvement.
+> **Tip:** Don't rush: start at the lowest comfortable speed and gradually increase. Practice mode is the most challenging but yields the fastest improvement.
       `,
       steps: [
         {
@@ -231,30 +231,30 @@ Scroll horizontally for longer melodies, vertically for multiple octaves. The pl
       title: 'Note Effects & Slides',
       description: 'Add expression to your melodies with the effect tools',
       content: `
-Effects turn a flat sequence of notes into a performance. They live in the **Effects** group on the piano-roll toolbar, and they all follow one rule: **select a note (or two) with the Select tool first, then apply the effect** — by clicking its button or pressing its keyboard shortcut. The status bar always tells you how many notes the current effect needs.
+Effects turn a flat sequence of notes into a performance. They live in the **Effects** group on the piano-roll toolbar, and they all follow one rule: **select a note (or two) with the Select tool first, then apply the effect**, by clicking its button or pressing its keyboard shortcut. The status bar always tells you how many notes the current effect needs.
 
 ## Two-note effects (glides between pitches)
 
 Select **exactly two** notes, then:
 
-- **Slide up / down** (\`S\` / \`Shift+S\`): bends the pitch continuously from the first note into the second — the classic glide or "scoop".
+- **Slide up / down** (\`S\` / \`Shift+S\`): bends the pitch continuously from the first note into the second, the classic glide or "scoop".
 - **Ease in / out** (\`E\` / \`Shift+E\`): a gentler glide that holds level at one end before (or after) sliding, instead of bending the whole way. Great for a softer, more vocal transition.
 
 ## Single-note effects (animate one note)
 
-These work on one or more selected notes — apply one to a whole phrase at once if you like:
+These work on one or more selected notes (apply one to a whole phrase at once if you like):
 
 - **Vibrato** (\`V\`): wavers the pitch up and down. The popover sets the **depth** (how wide the wobble is).
 - **Tremolo** (\`T\`): pulses the **volume** rather than the pitch. The popover sets **rate** and **depth**.
 - **Trill** (\`Shift+T\`): rapidly alternates between the note and one a set interval above. The popover sets **rate** and **interval**.
 - **Staccato** (\`Shift+K\`): clips the note short for a crisp, detached articulation. The popover sets how short.
-- **Chord** (\`C\`): turns the note into a full chord — power, major, minor, diminished, augmented, sus2, sus4, or octave, chosen from the popover.
+- **Chord** (\`C\`): turns the note into a full chord (power, major, minor, diminished, augmented, sus2, sus4, or octave), chosen from the popover.
 
 ## Tuning an effect
 
-After you apply vibrato, tremolo, trill, staccato, or chord, a small **popover** appears below the toolbar with that effect's parameters — adjust them and the change previews on the selected note(s). To remove an effect, apply it again to clear it.
+After you apply vibrato, tremolo, trill, staccato, or chord, a small **popover** appears below the toolbar with that effect's parameters. Adjust them and the change previews on the selected note(s). To remove an effect, apply it again to clear it.
 
-> **Tip:** A little goes a long way — a touch of vibrato on held notes and a slide into a phrase's first note read far better than effects on everything.
+> **Tip:** A little goes a long way: a touch of vibrato on held notes and a slide into a phrase's first note read far better than effects on everything.
       `,
       steps: [
         {
@@ -306,7 +306,7 @@ MIDI files are a universal format for sharing music between applications. Mercur
 3. Your melody is converted and appears on the piano roll
 4. Edit or save it as your own composition
 
-> **Info:** MIDI preserves note timing and pitch information. The file does **not** include audio — just note data. It's compatible with virtually all music software.
+> **Info:** MIDI preserves note timing and pitch information. The file does **not** include audio, just note data. It's compatible with virtually all music software.
 
 ## Supported Features
 
@@ -572,13 +572,13 @@ Reverb adds environmental space to audio, making it sound like it's played in di
 
 ## Reverb Types
 
-**Off** — Pure, dry sound with no reverb. Best for tight, focused practice.
+**Off**: Pure, dry sound with no reverb. Best for tight, focused practice.
 
-**Room** — Small room ambience. Adds subtle depth; about 0.5-1.0 seconds of echo. Ideal for home practice setups.
+**Room**: Small room ambience. Adds subtle depth; about 0.5-1.0 seconds of echo. Ideal for home practice setups.
 
-**Hall** — Medium-sized hall ambience. Richer, more natural reverb with about 1-2 seconds of echo. Great for a concert hall feel.
+**Hall**: Medium-sized hall ambience. Richer, more natural reverb with about 1-2 seconds of echo. Great for a concert hall feel.
 
-**Cathedral** — Large cathedral ambience. Very spacious, dramatic reverb with about 2-4 seconds of echo. Use sparingly — can overwhelm simple melodies.
+**Cathedral**: Large cathedral ambience. Very spacious, dramatic reverb with about 2-4 seconds of echo. Use sparingly: can overwhelm simple melodies.
 
 ## Wet Mix (0-100%)
 
@@ -630,8 +630,8 @@ The **Display & Controls** tab changes how the app *looks* and what's drawn on t
 
 ## Appearance
 
-- **Font Family** — Inter (clean & modern), Outfit (creative), Plus Jakarta Sans, or your System Default. Changing the font reloads the page so the canvases redraw crisply.
-- **Theme** — Dark or Light mode.
+- **Font Family**: Inter (clean & modern), Outfit (creative), Plus Jakarta Sans, or your System Default. Changing the font reloads the page so the canvases redraw crisply.
+- **Theme**: Dark or Light mode.
 
 > **Tip:** Light mode is easier on the eyes in a bright room; Dark mode keeps the note colors vivid.
 
@@ -639,25 +639,25 @@ The **Display & Controls** tab changes how the app *looks* and what's drawn on t
 
 Toggle interface elements on or off to declutter the layout. Most are hidden by default for a focused playback view:
 
-- **Grid Lines** — horizontal/vertical reference lines on the canvas.
-- **Sidebar Note List** — the detailed note list in the Practice sidebar.
-- **Playback Setup** — the setup panel in the sidebar.
-- **Stats Panel** — accuracy stats on the Practice tab.
-- **Pitch Display** — the live pitch tracker (the green line that follows your voice).
-- **History Panel** — the frequency / waveform bars below the canvas.
-- **Practice Result Popup** — the score overlay after each run. Results are still saved to history when this is off.
-- **Jumping Ball** (Playback & Focus) and **Playhead** — the moving guides that show where you are in the melody.
+- **Grid Lines**: horizontal/vertical reference lines on the canvas.
+- **Sidebar Note List**: the detailed note list in the Practice sidebar.
+- **Playback Setup**: the setup panel in the sidebar.
+- **Stats Panel**: accuracy stats on the Practice tab.
+- **Pitch Display**: the live pitch tracker (the green line that follows your voice).
+- **History Panel**: the frequency / waveform bars below the canvas.
+- **Practice Result Popup**: the score overlay after each run. Results are still saved to history when this is off.
+- **Jumping Ball** (Playback & Focus) and **Playhead**: the moving guides that show where you are in the melody.
 
-> **Info:** The Jumping Ball and Playhead can't both be off — turning one off forces the other on so you never lose your position.
+> **Info:** The Jumping Ball and Playhead can't both be off: turning one off forces the other on so you never lose your position.
 
 ## Visualization
 
 Eye-candy and accuracy feedback drawn over the notes:
 
-- **Burning Notes** — animates the currently-playing note with a fire effect synced to playback.
-- **Accuracy Color Coding** — tints each played note by how close you were (Green = perfect, Teal = excellent…).
-- **Show Accuracy Percentage** — prints a numeric % on each note.
-- **Character Sounds** — each guide character plays a different timbre. Turn off to keep your manually-chosen instrument.
+- **Burning Notes**: animates the currently-playing note with a fire effect synced to playback.
+- **Accuracy Color Coding**: tints each played note by how close you were (Green = perfect, Teal = excellent…).
+- **Show Accuracy Percentage**: prints a numeric % on each note.
+- **Character Sounds**: each guide character plays a different timbre. Turn off to keep your manually-chosen instrument.
 
 ## Keyboard Shortcuts
 
@@ -701,26 +701,26 @@ A full reference table lives at the bottom of this tab. The essentials:
       title: 'General & Your Data',
       description: 'Account sync and the irreversible data actions',
       content: `
-The **General** tab holds your account and the permanent data actions — the things you touch rarely but should understand.
+The **General** tab holds your account and the permanent data actions: the things you touch rarely but should understand.
 
 ## Account
 
 Sign in to sync your melodies, sessions, and settings across devices. When signed out, everything is stored locally on this device only.
 
-> **Tip:** Signing in is optional. The whole app works offline and on-device — an account just adds cloud backup and multi-device sync.
+> **Tip:** Signing in is optional. The whole app works offline and on-device. An account just adds cloud backup and multi-device sync.
 
 ## Danger Zone
 
 These actions are **permanent** and can't be undone, so each one asks for confirmation first.
 
-- **Clear Karaoke & Vocal Separation Data** — deletes every separated song, its stems, lyrics, and karaoke playlists. Your melodies, practice history, and settings are kept. Use this to reclaim storage after experimenting with vocal separation.
-- **Reset to Factory Defaults** — erases *everything* on this device (melodies, sessions, karaoke files, settings, and sign-in) and reloads the app fresh.
+- **Clear Karaoke & Vocal Separation Data**: deletes every separated song, its stems, lyrics, and karaoke playlists. Your melodies, practice history, and settings are kept. Use this to reclaim storage after experimenting with vocal separation.
+- **Reset to Factory Defaults**: erases *everything* on this device (melodies, sessions, karaoke files, settings, and sign-in) and reloads the app fresh.
 
 > **Note:** "Clear Karaoke Data" is the surgical option; "Reset to Factory Defaults" is the nuclear one. Reach for the first when you just want storage back.
 
 ## Before you reset
 
-If you're signed in, your data is also synced to the cloud — a factory reset on *this device* won't touch the synced copy, and signing back in restores it. Signed out? A reset is genuinely irreversible, so export anything you want to keep first.
+If you're signed in, your data is also synced to the cloud: a factory reset on *this device* won't touch the synced copy, and signing back in restores it. Signed out? A reset is genuinely irreversible, so export anything you want to keep first.
       `,
       steps: [
         {
@@ -747,19 +747,19 @@ If you're signed in, your data is also synced to the cloud — a factory reset o
       description: 'Run the app without letting go of your instrument',
       content: `
 Voice control is the mic pill in the corner. It listens for **commands**, not
-for your singing — the two never get confused, because a command has to be the
+for your singing. The two never get confused, because a command has to be the
 whole sentence.
 
 ## Turning it on
 
-- **Click the pill** — bottom-left on a desktop, in the header on a phone — or press **V**.
+- **Click the pill** (bottom-left on a desktop, in the header on a phone) or press **V**.
 - **Dimmed is normal.** It rests between phrases and wakes on the next one.
 - **Shift+V**, or asking _"what can I say"_, lists every phrase the view you are on answers to. Every row in that list is also a button, for a room too loud to talk in.
 
 ## While something is playing
 
 - _"play"_, _"pause"_, _"stop"_
-- _"from the top"_ — back to the beginning
+- _"from the top"_: back to the beginning
 - _"loop on"_, _"loop off"_, _"set A"_, _"set B"_
 - _"faster tempo"_, _"tempo down"_, _"set tempo to 90"_
 - _"forward 8 beats"_, _"back 4 beats"_
@@ -767,14 +767,14 @@ whole sentence.
 ## Getting around
 
 - _"go to karaoke"_, _"go to exercises"_, _"go home"_
-- _"start guitar night"_, _"go to drum night"_ — the standalone rooms, which are a separate page
-- _"back to the studio"_ — the way out of one
+- _"start guitar night"_, _"go to drum night"_: the standalone rooms, which are a separate page
+- _"back to the studio"_: the way out of one
 
 ## Name a song you are humming
 
 Mercury Sing has no button at all. Saying it is the only way in.
 
-1. Say _"what song is this"_ — or _"mercury sing"_, or _"find my song"_.
+1. Say _"what song is this"_, or _"mercury sing"_, or _"find my song"_.
 2. Sing or hum a few bars.
 3. It matches what you sang against your library and lists what it found.
 4. Pick one out loud: _"sing number two"_.
@@ -783,12 +783,12 @@ _"cancel"_ or _"never mind"_ stops it listening.
 
 ## Once the music starts
 
-- Commands begin with **"Mercury"** — _"Mercury, from the top"_.
+- Commands begin with **"Mercury"**: _"Mercury, from the top"_.
 - **Why:** a backing track singing the word "stop" through your speakers must not stop your take.
 - Practicing on headphones? Turn it off in **Settings → Voice Control**.
 
 > **Tip:** if a phrase is not landing, say it as the whole sentence and nothing
-> else. "Play" works; "okay let's play now" does not — the app would rather
+> else. "Play" works; "okay let's play now" does not: the app would rather
 > ignore you than guess.
       `,
       steps: [
@@ -840,7 +840,7 @@ Pitch is how high or low a sound is, measured in **hertz (Hz)**.
 
 ## Tonal Centers
 
-- **Tonic (Root)**: The home note — the note you try to return to
+- **Tonic (Root)**: The home note, the note you try to return to
 - **Scale**: A set of notes used in music (Major, Minor, Pentatonic, etc.)
 - **Key**: The tonal center and scale combined (e.g., C Major, A Minor)
 
@@ -854,7 +854,7 @@ All Western music is based on 12 notes within an octave:
 
 ## Tips for Pitch Practice
 
-1. Start slowly — rushing causes errors
+1. Start slowly: rushing causes errors
 2. Hum before singing to "warm up" your pitch perception
 3. Use the **tonic anchor** in settings when learning new keys
 4. Practice every day for the best results
@@ -908,7 +908,7 @@ Many Western listeners hear minor as sadder than major, but that is a tendency, 
 
 ## Pentatonic Scales
 
-Very versatile and easy to use — notes never clash or sound wrong together.
+Very versatile and easy to use: notes never clash or sound wrong together.
 
 - **Major Pentatonic**: C, D, E, G, A (omits F and B)
 - **Minor Pentatonic**: C, Eb, F, G, Bb (omits D and A)
@@ -987,7 +987,7 @@ Progress tracking helps you see your improvement over time and stay motivated.
 
 ## Interpreting Results
 
-**Improving trend** — If your Perfect score goes from 70% to 85%, you're getting better. Keep going!
+**Improving trend**: If your Perfect score goes from 70% to 85%, you're getting better. Keep going!
 
 > **Note:** If you're stuck at 70-80% for weeks, try these:
 >- Slow down playback speed
@@ -995,7 +995,7 @@ Progress tracking helps you see your improvement over time and stay motivated.
 >- Reduce background noise
 >- Adjust detection threshold
 
-**Too easy** — If consistently getting 90%+, challenge yourself with more difficult melodies.
+**Too easy**: If consistently getting 90%+, challenge yourself with more difficult melodies.
 
 ## Daily Practice Routines
 
@@ -1010,7 +1010,7 @@ Progress tracking helps you see your improvement over time and stay motivated.
 - **10 minutes every day** > 2 hours once a week
 - The brain needs regular exposure to build pitch memory
 - Use reminders or set a daily time (morning or evening)
-- Track streaks — seeing consecutive days motivates continued practice
+- Track streaks: seeing consecutive days motivates continued practice
 
 > **Tip:** Celebrate wins! First time perfecting a melody? Best score ever? Nailing a difficult section? Make note of these achievements!
       `,
@@ -1046,46 +1046,46 @@ Use these professional practice techniques to get the most out of your sessions.
 
 ## Preparation Before Practicing
 
-1. **Warm up your voice** — Hum gentle scales before singing
-2. **Check your environment** — Quiet room, good microphone placement
-3. **Adjust settings** — Use appropriate sensitivity for your space
-4. **Know the melody** — Listen to it several times first
+1. **Warm up your voice**: Hum gentle scales before singing
+2. **Check your environment**: Quiet room, good microphone placement
+3. **Adjust settings**: Use appropriate sensitivity for your space
+4. **Know the melody**: Listen to it several times first
 
 ## During Practice
 
 - **Start slow** (0.5x-0.75x speed) before increasing
-- **Use metronome** — builds rhythmic accuracy first, then add pitch
-- **Focus on transitions** — hardest parts are often between phrases
-- **Don't rush** — rushing masks pitch errors
-- **Record yourself** — hear where you're slipping off pitch
+- **Use metronome**: builds rhythmic accuracy first, then add pitch
+- **Focus on transitions**: hardest parts are often between phrases
+- **Don't rush**: rushing masks pitch errors
+- **Record yourself**: hear where you're slipping off pitch
 
 ## Common Mistakes to Avoid
 
 > **Warning:** Avoid these habits that slow your progress:
 
-- **Practicing too fast** — It's a pitch trainer, not a speed contest
-- **Ignoring rhythm** — You can't have perfect pitch without good timing
-- **Practicing when distracted** — Full concentration gives better results
-- **Always playing favorites** — Variety builds better pitch recognition
-- **Expecting overnight progress** — Pitch accuracy develops over weeks
+- **Practicing too fast**: It's a pitch trainer, not a speed contest
+- **Ignoring rhythm**: You can't have perfect pitch without good timing
+- **Practicing when distracted**: Full concentration gives better results
+- **Always playing favorites**: Variety builds better pitch recognition
+- **Expecting overnight progress**: Pitch accuracy develops over weeks
 
 ## Advanced Techniques
 
-- **Sight reading practice** — Look at the music and sing it
-- **Transposition** — Practice the same melody in different keys
-- **Different voices** — Try chest voice, head voice, falsetto
-- **Different tempos** — Practice at 50%, 75%, 100%, 125%, 150%
-- **Ear training** — Hum and guess the pitch before checking
+- **Sight reading practice**: Look at the music and sing it
+- **Transposition**: Practice the same melody in different keys
+- **Different voices**: Try chest voice, head voice, falsetto
+- **Different tempos**: Practice at 50%, 75%, 100%, 125%, 150%
+- **Ear training**: Hum and guess the pitch before checking
 
 ## Building Long-Term Skills
 
-- **Consistency wins** — Practice daily, even for short sessions
-- **Set specific goals** — "Get perfect on melody X this week"
-- **Track your progress** — See improvement over time
-- **Enjoy the journey** — Music practice is rewarding when you see growth
-- **Learn from mistakes** — Each error is data about where you need work
+- **Consistency wins**: Practice daily, even for short sessions
+- **Set specific goals**: "Get perfect on melody X this week"
+- **Track your progress**: See improvement over time
+- **Enjoy the journey**: Music practice is rewarding when you see growth
+- **Learn from mistakes**: Each error is data about where you need work
 
-> **Note:** Perfect pitch is a skill that develops with practice, not something you're born with. You have the capacity — commit to daily practice and you'll see results!
+> **Note:** Perfect pitch is a skill that develops with practice, not something you're born with. You have the capacity. Commit to daily practice and you'll see results!
       `,
       steps: [
         {

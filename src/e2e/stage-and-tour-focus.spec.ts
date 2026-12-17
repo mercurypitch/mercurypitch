@@ -167,7 +167,7 @@ test.describe('the mixer tour', () => {
     await page.keyboard.press('ArrowRight')
     await expect(title).toHaveText('Transport & seek')
     await page.keyboard.press('Enter')
-    await expect(title).toHaveText('A–B loop')
+    await expect(title).toHaveText('A-B loop')
 
     await page.keyboard.press('Escape')
     await expect(title).toHaveCount(0)
