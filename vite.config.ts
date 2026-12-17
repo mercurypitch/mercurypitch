@@ -9,7 +9,7 @@ import { defineConfig, loadEnv } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { qrcode } from 'vite-plugin-qrcode'
 import solidPlugin from 'vite-plugin-solid'
-import { WEB_LOCALES } from './scripts/vite-i18n-languages.mjs'
+import { i18nChunk, i18nLanguages, WEB_LOCALES, } from './scripts/vite-i18n-languages.mjs'
 import { ENTRY_PAGES } from './src/seo/entry-pages'
 import { legacyCssFallbacksPlugin } from './tools/css-legacy-fallbacks'
 import { devLogRelayPlugin } from './tools/dev-log-relay'
@@ -325,6 +325,10 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     plugins: [
+      // A translation in a language the web does not ship loads as an empty
+      // module, so no word of it is in the bundle
+      // (scripts/vite-i18n-languages.mjs).
+      i18nLanguages(),
       // Ahead of Vite's CSS pipeline: emits legacy fallbacks for color-mix()
       // so TV browsers (Chrome 79-83) render accents instead of dropping the
       // declaration and showing grey. See tools/css-legacy-fallbacks.ts.
@@ -549,6 +553,12 @@ export default defineConfig(({ command, mode }) => {
             // has no back-edge for anything to close a cycle through.
             if (id.startsWith('\0vite/') || id.includes('vite/preload-helper'))
               return 'vite-helpers'
+            // Every translation catalog of one language in one chunk,
+            // `i18n-<lang>`, ahead of the rules below, which would otherwise
+            // file a catalog with its room: a language then loads once and
+            // registers every catalog it has (scripts/vite-i18n-languages.mjs).
+            const language = i18nChunk(id)
+            if (language !== undefined) return language
             // Keep the dependency-free picker contract in a tiny shared chunk.
             // Otherwise Rollup can co-locate it with UvrPanel's `advanced`
             // chunk and make standalone song pickers download the app UI.

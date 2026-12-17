@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import solid from 'vite-plugin-solid'
+import { i18nChunk, i18nLanguages } from '../../scripts/vite-i18n-languages.mjs'
 // @ts-expect-error -- a plain .mjs helper with no types, like api-base.mjs:
 // scripts/assert-bundle.mjs checks what it writes (third-party-check.mjs).
 import { thirdPartyNotices } from './scripts/third-party-notices.mjs'
@@ -273,6 +274,11 @@ export default defineConfig(({ mode, command }) => {
     base: '/',
 
     plugins: [
+      // A translation in a language the build does not offer loads as an
+      // empty module, so no word of it is in the bundle: the store build
+      // carries the store column's languages and no other
+      // (scripts/vite-i18n-languages.mjs, assert-bundle.mjs LANGUAGES).
+      i18nLanguages(),
       solid(),
       // The licences of what this bundle ships: dist/third-party-notices.json.
       thirdPartyNotices(),
@@ -446,6 +452,13 @@ export default defineConfig(({ mode, command }) => {
             !isKaraokeStage2(id) &&
             !isFloatingConsole(id) &&
             !isLaunchOffer(id),
+        },
+        output: {
+          // Every translation catalog of one language in one chunk,
+          // `i18n-<lang>`, so a language loads once and registers every
+          // catalog it has. Every other module is left where Rollup puts
+          // it: this answers nothing for them.
+          manualChunks: i18nChunk,
         },
       },
     },
