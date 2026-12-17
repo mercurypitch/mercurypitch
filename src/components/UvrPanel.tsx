@@ -2309,7 +2309,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                 ? karaokeNightSessionUrl(currentUvrSession()!.sessionId)
                 : KARAOKE_NIGHT_PATH
           }
-          title="Open Karaoke Night — the theatre stage for singing your songs and playlists"
+          title="Open Karaoke Night, the theatre stage for singing your songs and playlists"
           busyLabel="Opening Karaoke Night…"
         >
           <StageCurtains />
