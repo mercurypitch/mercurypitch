@@ -61,7 +61,6 @@ const ADMIN_AUDIO =
   "the admin console's exercise examples (AdminContentStudio), a recording an admin uploads, which only the web's #/admin address opens"
 const UPLOAD_VIEW =
   "the web's Upload view (UvrPanel.tsx), drawn behind !IS_NATIVE_BUILD: "
-const RESULTS_SPLIT = "the results view's band split (UvrResultViewer.tsx): "
 const NO_TOURS =
   'a native build runs no tour (TOURS_AVAILABLE in app-store.ts, which hasPageTour and startTour both read)'
 
@@ -74,20 +73,6 @@ export const CLOUD_WORDS_ALLOWED = [
   ['or switch to Cloud Server mode', SEPARATION],
   ['Cloud GPU upload limit', SEPARATION],
   ['Processing: Cloud GPU, studio quality', SEPARATION],
-  [
-    /^Cloud GPU$/u,
-    "the processing view's mode (UvrProcessControl.tsx), which only a separation opens: " +
-      SEPARATION,
-  ],
-  [
-    /^Separate again$/u,
-    "the processing view's button for a song the server separated (UvrProcessControl.tsx), which only a separation opens: " +
-      SEPARATION,
-  ],
-  [
-    'stems on the separation server',
-    "the results view's band split (UvrResultViewer.tsx): " + SEPARATION,
-  ],
   [
     'Credits pay for separating songs on the Cloud GPU',
     "the web Settings tab's tour (PAGE_TOURS, app-store.ts): no native bundle carries the web Settings panel (the SETTINGS check)",
@@ -137,8 +122,6 @@ export const CLOUD_WORDS_ALLOWED = [
     "the web's second run of a song the browser separated (UvrPanel.tsx, offered behind !IS_NATIVE_BUILD in UvrSessionActions.tsx): " +
       SEPARATION,
   ],
-  ['<span class=rv-parts-cloud-note>cloud GPU', RESULTS_SPLIT + SEPARATION],
-  ['. Runs on the cloud GPU', RESULTS_SPLIT + SEPARATION],
   [
     'the studio GPU for a credit',
     "the web Settings tab's tour (PAGE_TOURS, app-store.ts): no native bundle carries the web Settings panel (the SETTINGS check)",

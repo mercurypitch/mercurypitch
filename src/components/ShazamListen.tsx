@@ -12,6 +12,7 @@ import { SafeSelect } from '@/components/shared/SafeSelect'
 import { getAllLrcLyricsFromDb } from '@/db/services/lyrics-db-service'
 import { AudioEngine } from '@/lib/audio-engine'
 import { audioRegistry } from '@/lib/audio-registry'
+import { DEBUG_TOOLS } from '@/lib/debug-tools'
 import { IS_DEV } from '@/lib/defaults'
 import { renderScale } from '@/lib/device-tier'
 import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
@@ -105,8 +106,10 @@ export function ShazamListen(props: ShazamListenProps) {
   })
   const [latestFrame, setLatestFrame] = createSignal<DetectedPitch | null>(null)
 
+  // Never open where the tools are not drawn (debug-tools.ts), so a store
+  // build does not read the key either.
   const [showDebug, setShowDebug] = createSignal(
-    localStorage.getItem('pitchperfect_shazam_debug') === 'true',
+    DEBUG_TOOLS && localStorage.getItem('pitchperfect_shazam_debug') === 'true',
   )
 
   function toggleDebug() {
@@ -934,16 +937,22 @@ export function ShazamListen(props: ShazamListenProps) {
               </Show>
             </div>
           )}
-          <button
-            class={styles.debugToggle}
-            classList={{ [styles.debugToggleOn!]: showDebug() }}
-            onClick={toggleDebug}
-            data-testid="shazam-listen-debug-toggle"
-            aria-label="Toggle debug panel"
-            title="Toggle debug panel"
-          >
-            <Cpu /> Debug
-          </button>
+          {/* The matcher's tools, for whoever tunes it: the web, and a
+              native build with the portable console. A plain conditional
+              on the constant, so a store build carries neither the button
+              nor the panels it opens (debug-tools.ts). */}
+          {DEBUG_TOOLS ? (
+            <button
+              class={styles.debugToggle}
+              classList={{ [styles.debugToggleOn!]: showDebug() }}
+              onClick={toggleDebug}
+              data-testid="shazam-listen-debug-toggle"
+              aria-label="Toggle debug panel"
+              title="Toggle debug panel"
+            >
+              <Cpu /> Debug
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -1064,39 +1073,43 @@ export function ShazamListen(props: ShazamListenProps) {
         </div>
       </Show>
 
-      <Show when={showDebug()}>
-        <div class={styles.debugPanels}>
-          <LivePitchDebug
-            latestFrame={latestFrame}
-            elapsed={elapsed}
-            frameCount={frameCount}
-            {...(!IS_NATIVE_BUILD && speechEngine() === 'whisper'
-              ? {
-                  whisperGain,
-                  setWhisperGain: (val: number) => {
-                    setWhisperGain(val)
-                    if (whisperGainNode) {
-                      whisperGainNode.gain.value = val
-                    }
-                  },
-                  whisperIntervalSec,
-                  setWhisperIntervalSec: (val: number) => {
-                    setWhisperIntervalSec(val)
-                    if (whisperIntervalId) {
-                      clearInterval(whisperIntervalId)
-                      whisperIntervalId = setInterval(() => {
-                        void processWhisperChunks()
-                      }, val * 1000)
-                    }
-                  },
-                  whisperStatus,
-                  whisperBufferSecs,
-                }
-              : {})}
-          />
-          <FingerprintInspector />
-        </div>
-      </Show>
+      {/* Shut in a store build whatever the phone remembers: a test build
+          installed before it may have left the panels open. */}
+      {DEBUG_TOOLS ? (
+        <Show when={showDebug()}>
+          <div class={styles.debugPanels}>
+            <LivePitchDebug
+              latestFrame={latestFrame}
+              elapsed={elapsed}
+              frameCount={frameCount}
+              {...(!IS_NATIVE_BUILD && speechEngine() === 'whisper'
+                ? {
+                    whisperGain,
+                    setWhisperGain: (val: number) => {
+                      setWhisperGain(val)
+                      if (whisperGainNode) {
+                        whisperGainNode.gain.value = val
+                      }
+                    },
+                    whisperIntervalSec,
+                    setWhisperIntervalSec: (val: number) => {
+                      setWhisperIntervalSec(val)
+                      if (whisperIntervalId) {
+                        clearInterval(whisperIntervalId)
+                        whisperIntervalId = setInterval(() => {
+                          void processWhisperChunks()
+                        }, val * 1000)
+                      }
+                    },
+                    whisperStatus,
+                    whisperBufferSecs,
+                  }
+                : {})}
+            />
+            <FingerprintInspector />
+          </div>
+        </Show>
+      ) : null}
 
       <Show when={liveMatches().length > 0 && listenState() === 'listening'}>
         <div class={styles.liveMatchPanel} data-testid="shazam-live-matches">
@@ -1118,13 +1131,15 @@ export function ShazamListen(props: ShazamListenProps) {
                   <span class={styles.liveMatchName}>{match.name}</span>
                   <span class={styles.liveMatchConf}>{match.confidence}%</span>
                 </div>
-                <Show when={showDebug()}>
-                  <div class={styles.liveMatchDetail}>
-                    P:{match.breakdown.pitch} I:{match.breakdown.interval} C:
-                    {match.breakdown.chroma} R:{match.breakdown.rhythm} L:
-                    {match.lengthBonus}
-                  </div>
-                </Show>
+                {DEBUG_TOOLS ? (
+                  <Show when={showDebug()}>
+                    <div class={styles.liveMatchDetail}>
+                      P:{match.breakdown.pitch} I:{match.breakdown.interval} C:
+                      {match.breakdown.chroma} R:{match.breakdown.rhythm} L:
+                      {match.lengthBonus}
+                    </div>
+                  </Show>
+                ) : null}
               </button>
             )}
           </For>

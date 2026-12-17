@@ -6,18 +6,28 @@
 // to open the matched melody or try again.
 // ============================================================
 
+import type { Component } from 'solid-js'
 import { createSignal, For, lazy, Show, Suspense } from 'solid-js'
+import type { ShazamDebugPanel as ShazamDebugPanelView } from '@/components/ShazamDebugPanel'
+import { DEBUG_TOOLS } from '@/lib/debug-tools'
 import { isDemoSessionId } from '@/lib/example-session'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { getFingerprintIndex } from '@/lib/shazam/melody-fingerprints'
 import type { LivePitchContour, MatchCandidate } from '@/lib/shazam/types'
 import styles from './ShazamResults.module.css'
 
-const ShazamDebugPanel = lazy(async () =>
-  import('@/components/ShazamDebugPanel').then((m) => ({
-    default: m.ShazamDebugPanel,
-  })),
-)
+// The match diagnostics, in a build that draws the debug tools
+// (debug-tools.ts). A `lazy()` call is a side effect Rollup keeps, chunk and
+// all, so the constant picks a function that renders nothing before the call
+// is ever written: a store build has neither the call nor its chunk.
+const ShazamDebugPanel: Component<Parameters<typeof ShazamDebugPanelView>[0]> =
+  DEBUG_TOOLS
+    ? lazy(async () =>
+        import('@/components/ShazamDebugPanel').then((m) => ({
+          default: m.ShazamDebugPanel,
+        })),
+      )
+    : () => null
 
 interface ShazamResultsProps {
   candidates: MatchCandidate[]
@@ -45,8 +55,10 @@ function confidenceLabel(pct: number): string {
 }
 
 export function ShazamResults(props: ShazamResultsProps) {
+  // Never open where the tools are not drawn (debug-tools.ts), so a store
+  // build does not read the key either.
   const [showDebug, setShowDebug] = createSignal(
-    localStorage.getItem('pitchperfect_shazam_debug') === 'true',
+    DEBUG_TOOLS && localStorage.getItem('pitchperfect_shazam_debug') === 'true',
   )
 
   function toggleDebug() {
@@ -61,14 +73,18 @@ export function ShazamResults(props: ShazamResultsProps) {
     <div class={styles.container} data-testid="shazam-results">
       <div class={styles.headerRow}>
         <h3 class={styles.heading}>Matches for your singing</h3>
-        <button
-          class={styles.debugToggle}
-          classList={{ [styles.debugToggleOn!]: showDebug() }}
-          onClick={toggleDebug}
-          data-testid="shazam-debug-toggle"
-        >
-          Debug
-        </button>
+        {/* A plain conditional on the constant, so a store build carries
+            neither the button nor its word (debug-tools.ts). */}
+        {DEBUG_TOOLS ? (
+          <button
+            class={styles.debugToggle}
+            classList={{ [styles.debugToggleOn!]: showDebug() }}
+            onClick={toggleDebug}
+            data-testid="shazam-debug-toggle"
+          >
+            Debug
+          </button>
+        ) : null}
       </div>
 
       <Show
@@ -174,20 +190,24 @@ export function ShazamResults(props: ShazamResultsProps) {
         Try Again
       </button>
 
-      <Show
-        when={showDebug() && props.candidates.length > 0 && props.liveContour}
-      >
-        <Suspense>
-          <ShazamDebugPanel
-            candidate={props.candidates[0]}
-            referenceFingerprint={
-              getFingerprintIndex().get(props.candidates[0].melodyId) ?? null
-            }
-            liveContour={props.liveContour!}
-            hummingNormalized={props.hummingNormalized ?? false}
-          />
-        </Suspense>
-      </Show>
+      {/* Shut in a store build whatever the phone remembers: a test build
+          installed before it may have left the read-out open. */}
+      {DEBUG_TOOLS ? (
+        <Show
+          when={showDebug() && props.candidates.length > 0 && props.liveContour}
+        >
+          <Suspense>
+            <ShazamDebugPanel
+              candidate={props.candidates[0]}
+              referenceFingerprint={
+                getFingerprintIndex().get(props.candidates[0].melodyId) ?? null
+              }
+              liveContour={props.liveContour!}
+              hummingNormalized={props.hummingNormalized ?? false}
+            />
+          </Suspense>
+        </Show>
+      ) : null}
     </div>
   )
 }

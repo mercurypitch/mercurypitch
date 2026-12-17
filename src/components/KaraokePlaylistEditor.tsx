@@ -4,16 +4,27 @@
 //
 // Extracted from KaraokePlaylistSidebar so the same editor can be reused both
 // in the Stem Mixer left sidebar and inline in the Karaoke upload-view gallery.
+//
+// How a playlist runs is the web's alone: the play mode, the shuffles, and
+// each singer's vocal level and key. A native build sings a playlist's first
+// song in the Karaoke room and ends the playlist there (UvrPanel.tsx, the
+// block under useKaraokePlaylistRunner), so none of them reaches a song. Each
+// sits behind a plain conditional on the build constant, which folds it and
+// its store calls out of a native bundle (a Show would keep them). What a
+// phone can use stays: the order, the singers, what is in the list, and a
+// start button that says what it starts (karaoke-playlist-titles.ts).
 
 import type { Component } from 'solid-js'
 import { createEffect, createSignal, For, Index, Show } from 'solid-js'
 import { EntryKeyStepper } from '@/components/key-shift/EntryKeyStepper'
 import type { KaraokePlaylistItem, KaraokePlaylistRecord } from '@/db'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { createPersistedSignal } from '@/lib/storage'
 import { addItem, getPlaylistsReactive, removeItem, reorderItems, setItemKeyShift, setItemShuffleWithinGroup, setItemSinger, setItemVocalVolume, setPlaylistPlayMode, setPlaylistShuffleOrder, startPlaylist, } from '@/stores/karaoke-playlist-store'
 import { showNotification } from '@/stores/notifications-store'
 import { addSessionToGroup, getAllUvrSessionsReactive, getGroupsReactive, removeSessionFromGroup, } from '@/stores/uvr-store'
 import { CheckSmall, ChevronDown, ChevronUp, Play, X } from './icons'
+import { startPlaylistLabel } from './karaoke-playlist-titles'
 import styles from './KaraokePlaylistSidebar.module.css'
 
 interface KaraokePlaylistEditorProps {
@@ -131,32 +142,42 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
     <Show when={playlist()}>
       {(pl) => (
         <div class={styles.section}>
-          <label class={styles.shuffleRow}>
-            <input
-              type="checkbox"
-              checked={pl().playMode === 'roundRobin'}
-              onChange={(e) =>
-                void setPlaylistPlayMode(
-                  pl().id,
-                  e.currentTarget.checked ? 'roundRobin' : 'sequential',
-                )
-              }
-            />
-            Round-robin turns
-            <span class={styles.shuffleHint}>(one song per group/turn)</span>
-          </label>
-          <label class={styles.shuffleRow}>
-            <input
-              type="checkbox"
-              checked={pl().shuffleOrder ?? false}
-              onChange={(e) =>
-                void setPlaylistShuffleOrder(pl().id, e.currentTarget.checked)
-              }
-            />
-            {pl().playMode === 'roundRobin'
-              ? 'Shuffle turn order each round'
-              : 'Shuffle song order'}
-          </label>
+          {/* The web's alone: see the header. */}
+          {IS_NATIVE_BUILD ? null : (
+            <>
+              <label class={styles.shuffleRow}>
+                <input
+                  type="checkbox"
+                  checked={pl().playMode === 'roundRobin'}
+                  onChange={(e) =>
+                    void setPlaylistPlayMode(
+                      pl().id,
+                      e.currentTarget.checked ? 'roundRobin' : 'sequential',
+                    )
+                  }
+                />
+                Round-robin turns
+                <span class={styles.shuffleHint}>
+                  (one song per group/turn)
+                </span>
+              </label>
+              <label class={styles.shuffleRow}>
+                <input
+                  type="checkbox"
+                  checked={pl().shuffleOrder ?? false}
+                  onChange={(e) =>
+                    void setPlaylistShuffleOrder(
+                      pl().id,
+                      e.currentTarget.checked,
+                    )
+                  }
+                />
+                {pl().playMode === 'roundRobin'
+                  ? 'Shuffle turn order each round'
+                  : 'Shuffle song order'}
+              </label>
+            </>
+          )}
 
           {/* Items */}
           <Show when={pl().items.length > 0}>
@@ -174,7 +195,9 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
                 class={styles.viewToggle}
                 title={
                   compactItems()
-                    ? 'Show reorder & shuffle controls'
+                    ? IS_NATIVE_BUILD
+                      ? 'Show reorder controls'
+                      : 'Show reorder & shuffle controls'
                     : 'Compact list (hide reorder)'
                 }
                 onClick={() => setCompactItems(!compactItems())}
@@ -309,86 +332,97 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
                           )
                         }
                       />
-                      <Show when={item().kind === 'group' && !compactItems()}>
-                        <label class={styles.shuffleWithin}>
-                          <input
-                            type="checkbox"
-                            checked={item().shuffleWithinGroup ?? false}
-                            onChange={(e) =>
-                              void setItemShuffleWithinGroup(
-                                pl().id,
-                                item().id,
-                                e.currentTarget.checked,
-                              )
-                            }
-                          />
-                          Shuffle within group
-                        </label>
-                      </Show>
-                      <Show when={!compactItems()}>
-                        <div
-                          class={styles.vocalPref}
-                          title="This singer's backing-vocal level, pre-applied to every song of this entry before it starts"
-                        >
-                          <span class={styles.vocalPrefLabel}>Vocals</span>
-                          <input
-                            data-testid="vocal-pref-slider"
-                            type="range"
-                            min="0"
-                            max="100"
-                            step="5"
-                            value={vocalPct()}
-                            onInput={(e) =>
-                              setVocalDrag(Number(e.currentTarget.value))
-                            }
-                            onChange={(e) => {
-                              // Read BEFORE any state change: resetting the
-                              // drag signal re-asserts the value binding from
-                              // the (stale) stored item synchronously, which
-                              // would clobber currentTarget.value to the old
-                              // level — the #346 snap-back-and-commit-old bug.
-                              const pct = Number(e.currentTarget.value)
-                              setVocalDrag(pct)
-                              void setItemVocalVolume(
-                                pl().id,
-                                item().id,
-                                pct / 100,
-                              )
-                              // The drag clears itself once the committed
-                              // value round-trips (effect above) — clearing
-                              // now would snap the thumb for the async beat.
-                            }}
-                          />
-                          <span class={styles.vocalPrefValue}>
-                            {vocalDrag() !== null
-                              ? `${vocalDrag()}%`
-                              : item().vocalVolume !== undefined
-                                ? `${Math.round((item().vocalVolume ?? 0) * 100)}%`
-                                : 'default'}
-                          </span>
-                          <Show when={item().vocalVolume !== undefined}>
-                            <button
-                              class={styles.vocalPrefClear}
-                              title="Use the stage's default vocal mix"
-                              onClick={() =>
-                                void setItemVocalVolume(
+                      {/* The web's alone: see the header. */}
+                      {IS_NATIVE_BUILD ? null : (
+                        <>
+                          <Show
+                            when={item().kind === 'group' && !compactItems()}
+                          >
+                            <label class={styles.shuffleWithin}>
+                              <input
+                                type="checkbox"
+                                checked={item().shuffleWithinGroup ?? false}
+                                onChange={(e) =>
+                                  void setItemShuffleWithinGroup(
+                                    pl().id,
+                                    item().id,
+                                    e.currentTarget.checked,
+                                  )
+                                }
+                              />
+                              Shuffle within group
+                            </label>
+                          </Show>
+                          <Show when={!compactItems()}>
+                            <div
+                              class={styles.vocalPref}
+                              title="This singer's backing-vocal level, pre-applied to every song of this entry before it starts"
+                            >
+                              <span class={styles.vocalPrefLabel}>Vocals</span>
+                              <input
+                                data-testid="vocal-pref-slider"
+                                type="range"
+                                min="0"
+                                max="100"
+                                step="5"
+                                value={vocalPct()}
+                                onInput={(e) =>
+                                  setVocalDrag(Number(e.currentTarget.value))
+                                }
+                                onChange={(e) => {
+                                  // Read BEFORE any state change: resetting the
+                                  // drag signal re-asserts the value binding from
+                                  // the (stale) stored item synchronously, which
+                                  // would clobber currentTarget.value to the old
+                                  // level — the #346 snap-back-and-commit-old bug.
+                                  const pct = Number(e.currentTarget.value)
+                                  setVocalDrag(pct)
+                                  void setItemVocalVolume(
+                                    pl().id,
+                                    item().id,
+                                    pct / 100,
+                                  )
+                                  // The drag clears itself once the committed
+                                  // value round-trips (effect above) — clearing
+                                  // now would snap the thumb for the async beat.
+                                }}
+                              />
+                              <span class={styles.vocalPrefValue}>
+                                {vocalDrag() !== null
+                                  ? `${vocalDrag()}%`
+                                  : item().vocalVolume !== undefined
+                                    ? `${Math.round((item().vocalVolume ?? 0) * 100)}%`
+                                    : 'default'}
+                              </span>
+                              <Show when={item().vocalVolume !== undefined}>
+                                <button
+                                  class={styles.vocalPrefClear}
+                                  title="Use the stage's default vocal mix"
+                                  onClick={() =>
+                                    void setItemVocalVolume(
+                                      pl().id,
+                                      item().id,
+                                      undefined,
+                                    )
+                                  }
+                                >
+                                  <X />
+                                </button>
+                              </Show>
+                            </div>
+                            <EntryKeyStepper
+                              value={item().keyShift}
+                              onChange={(keyShift) =>
+                                void setItemKeyShift(
                                   pl().id,
                                   item().id,
-                                  undefined,
+                                  keyShift,
                                 )
                               }
-                            >
-                              <X />
-                            </button>
+                            />
                           </Show>
-                        </div>
-                        <EntryKeyStepper
-                          value={item().keyShift}
-                          onChange={(keyShift) =>
-                            void setItemKeyShift(pl().id, item().id, keyShift)
-                          }
-                        />
-                      </Show>
+                        </>
+                      )}
                     </div>
 
                     <button
@@ -563,7 +597,7 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
             disabled={pl().items.length === 0}
             onClick={() => startPlaylist(pl().id)}
           >
-            <Play /> Start playlist
+            <Play /> {startPlaylistLabel()}
           </button>
         </div>
       )}

@@ -8,6 +8,10 @@
 // it the same way, and neither says upload: a native build without Cloud
 // uploads nothing.
 //
+// The debug read-out is a tool for whoever tunes the matcher. The web draws
+// its button, and so does a native build with the portable console; a store
+// build has neither the button nor the read-out (debug-tools.ts).
+//
 // A match with stems has one action. On the web it opens the song in the
 // studio's mixer. A native build has no mixer to open: the song goes back to
 // the Karaoke room and plays there, so the action names the room.
@@ -18,13 +22,20 @@ import type * as NativeBuild from '@/lib/native-build'
 import type { LivePitchContour, MatchCandidate } from '@/lib/shazam/types'
 import { ShazamResults } from './ShazamResults'
 
-/** The build: the web's, until a case makes it a native one. */
-const build = vi.hoisted(() => ({ native: false }))
+/** The build: the web's, until a case makes it a native one. A native
+ *  build draws the debug tools only with the portable console. */
+const build = vi.hoisted(() => ({ native: false, debugTools: true }))
 
 vi.mock('@/lib/native-build', async (importOriginal) => ({
   ...(await importOriginal<typeof NativeBuild>()),
   get IS_NATIVE_BUILD() {
     return build.native
+  },
+}))
+
+vi.mock('@/lib/debug-tools', () => ({
+  get DEBUG_TOOLS() {
+    return build.debugTools
   },
 }))
 
@@ -78,6 +89,7 @@ const SUNG: LivePitchContour = {
 afterEach(() => {
   localStorage.removeItem(DEBUG_KEY)
   build.native = false
+  build.debugTools = true
 })
 
 describe('a match', () => {
@@ -169,6 +181,55 @@ describe("a song's action", () => {
 })
 
 describe('the debug read-out', () => {
+  /** The results of a match on the singer's own song, with what they sang. */
+  function results(): HTMLElement {
+    render(() => (
+      <ShazamResults
+        candidates={[stem('a-session-of-theirs')]}
+        liveContour={SUNG}
+        onTryAgain={() => undefined}
+      />
+    ))
+    return screen.getByTestId('shazam-results')
+  }
+
+  it('opens from a Debug button in a native build that has the portable console', async () => {
+    build.native = true
+    const shown = results()
+
+    fireEvent.click(within(shown).getByRole('button', { name: 'Debug' }))
+    const panel = await screen.findByTestId('shazam-debug-panel')
+
+    expect(within(panel).getByRole('heading').textContent).toBe(
+      'Debug: Match Diagnostics',
+    )
+  })
+
+  it('has no button in a store build, whose results offer only the song and Try Again', () => {
+    build.native = true
+    build.debugTools = false
+    const shown = results()
+
+    expect(
+      within(shown)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Sing in the Karaoke room', 'Try Again'])
+    expect(shown.textContent).not.toMatch(/debug|diagnostic/iu)
+  })
+
+  it('stays shut in a store build even where a test build left it open', async () => {
+    localStorage.setItem(DEBUG_KEY, 'true')
+    build.native = true
+    build.debugTools = false
+    const shown = results()
+
+    // Long enough for a lazy panel to have arrived, had one been asked for.
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByTestId('shazam-debug-panel')).toBeNull()
+    expect(shown.textContent).not.toMatch(/debug|diagnostic/iu)
+  })
+
   it('is headed without a dash', async () => {
     render(() => (
       <ShazamResults

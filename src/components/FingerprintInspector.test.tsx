@@ -3,8 +3,8 @@
 // ============================================================
 //
 // The inspector sits behind the Debug button of the studio's Sing view, which
-// every build draws, the store's included. It lists every fingerprint the
-// matcher listens for. One with stems is the singer's own song or one of the
+// the web draws and a native build draws only with the portable console
+// (debug-tools.ts). It lists every fingerprint the matcher listens for. One with stems is the singer's own song or one of the
 // example songs; one without is a melody from the Library. It names them the
 // way the match card and the Songs sheet do (Your song, Example, Library),
 // and never says upload: a native build without Cloud uploads nothing.

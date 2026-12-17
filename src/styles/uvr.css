@@ -3617,6 +3617,18 @@
   border-color: rgba(139, 92, 246, 0.5);
 }
 
+/* A native card's "Sing in the Karaoke room" (UvrSessionResult.tsx; only a
+   native build draws it). Its words are wider than half a phone's row, and
+   the phone rule below lets an action narrow to 8.5rem, so the button kept
+   half the row and its words ran past its edge. On a row that holds it no
+   action narrows past its own words: where the two fit they share the row,
+   and where they do not the row wraps and each takes a line. Each stays a
+   full touch target, as the row was while the web's picker stood in it. */
+.session-result-actions:has(.session-result-btn-room) > * {
+  min-width: max-content;
+  min-height: 2.75rem;
+}
+
 .session-result-btn-copy {
   flex: 0;
   padding: 0.5rem;

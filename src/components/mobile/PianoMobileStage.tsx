@@ -28,6 +28,7 @@ import { PIANO_NIGHT_PATH } from '@/features/piano-night/route'
 import { haptics } from '@/lib/haptics'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import type { MidiSongPicker } from '@/lib/use-midi-song-picker'
+import { webMidiAvailable } from '@/lib/web-midi'
 import { showNotification } from '@/stores'
 import { selectedSongName } from '@/stores/falling-notes-store'
 import { savedMidiSongs } from '@/stores/saved-midi-songs-store'
@@ -393,44 +394,61 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
           </OptionRow>
         </OptionSection>
 
-        <OptionSection label="Input">
-          <OptionRow label="MIDI keyboard">
-            <button
-              classList={{
-                [stageStyles.toggle]: true,
-                [stageStyles.toggleOn]: fn.midiConnected(),
-              }}
-              onClick={() => {
-                if (fn.midiConnected()) fn.midiDisconnect()
-                else void fn.midiConnect()
-              }}
-              role="switch"
-              aria-checked={fn.midiConnected()}
-              aria-label="MIDI keyboard"
-            >
-              <i />
-            </button>
-          </OptionRow>
-          <Show when={fn.midiDevices().length > 0}>
-            <OptionRow label="MIDI input">
-              <select
-                class="dropdown-select-style"
-                value={fn.selectedMidiInputId() ?? ''}
-                aria-label="MIDI input device"
-                onChange={(event) =>
-                  fn.selectMidiInput(event.currentTarget.value || null)
-                }
+        {/* A MIDI keyboard reaches the page through Web MIDI. The iPhone's
+            web view has none, so in the app the switch connected nothing
+            there: a native build draws it, and the section it is alone in,
+            only where the web view can ask for a keyboard (Android's can).
+            The web draws it in every browser, as it always has. */}
+        {IS_NATIVE_BUILD && !webMidiAvailable() ? null : (
+          <OptionSection label="Input">
+            <OptionRow label="MIDI keyboard">
+              <button
+                classList={{
+                  [stageStyles.toggle]: true,
+                  [stageStyles.toggleOn]: fn.midiConnected(),
+                }}
+                onClick={() => {
+                  if (fn.midiConnected()) fn.midiDisconnect()
+                  else void fn.midiConnect()
+                }}
+                role="switch"
+                aria-checked={fn.midiConnected()}
+                aria-label="MIDI keyboard"
               >
-                <option value="">No MIDI input</option>
-                <For each={fn.midiDevices()}>
-                  {(device) => <option value={device.id}>{device.name}</option>}
-                </For>
-              </select>
+                <i />
+              </button>
             </OptionRow>
-          </Show>
-        </OptionSection>
+            <Show when={fn.midiDevices().length > 0}>
+              <OptionRow label="MIDI input">
+                <select
+                  class="dropdown-select-style"
+                  value={fn.selectedMidiInputId() ?? ''}
+                  aria-label="MIDI input device"
+                  onChange={(event) =>
+                    fn.selectMidiInput(event.currentTarget.value || null)
+                  }
+                >
+                  <option value="">No MIDI input</option>
+                  <For each={fn.midiDevices()}>
+                    {(device) => (
+                      <option value={device.id}>{device.name}</option>
+                    )}
+                  </For>
+                </select>
+              </OptionRow>
+            </Show>
+          </OptionSection>
+        )}
 
-        <DesktopHint message="A-B loops, per-track mixing & more, on desktop." />
+        {/* The hint sends a phone's browser to the desktop site, and its
+            button shares the page's own origin. Inside the app that origin
+            is the web view's (capacitor://localhost), a link that opens
+            nothing for anyone, and "on desktop" is not where the app is.
+            A plain conditional on the constant, so the hint, its button
+            and their words fold out of a native bundle. */}
+        {IS_NATIVE_BUILD ? null : (
+          <DesktopHint message="A-B loops, per-track mixing & more, on desktop." />
+        )}
       </OptionsSheet>
 
       {/* ── Song / track picker modals (stage hosts them — the desktop

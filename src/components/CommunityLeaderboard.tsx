@@ -883,7 +883,12 @@ export const CommunityLeaderboard: Component<LeaderboardProps> = (props) => {
                           }
                         />
                       </Show>
-                      <span class="league-strip-name">{rung.name}</span>
+                      {/* The worker names the mystery rung "???": a singer
+                          reads what the title and the picture already say
+                          (league-board.ts). */}
+                      <span class="league-strip-name">
+                        {rung.isMystery ? MYSTERY_RUNG_NAME : rung.name}
+                      </span>
                     </div>
                   )}
                 </For>

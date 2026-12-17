@@ -23,6 +23,18 @@ interface PlayAlongSelectProps {
   class?: string
 }
 
+/**
+ * "I sing" for these stems: the picker's first choice, on its own. Undefined
+ * for a song that lacks its vocal or its music. A native song card offers it
+ * as a button (UvrSessionResult.tsx), where the picker's other roles do
+ * nothing: the Karaoke room plays every song the same way.
+ */
+export function singPreset(
+  availableStems: readonly PlayAlongStemKey[],
+): PlayAlongPreset | undefined {
+  return playAlongPresets(availableStems).find((preset) => preset.id === 'sing')
+}
+
 export const PlayAlongSelect: Component<PlayAlongSelectProps> = (props) => {
   const [storedStems] = createResource(
     () =>

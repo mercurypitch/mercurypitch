@@ -13,6 +13,7 @@ import { getDb } from '@/db'
 import { recordActivity } from '@/db/services/user-activity-service'
 import { IS_DEV } from '@/lib/defaults'
 import { clampKeyShift } from '@/lib/key-shift/key-shift'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { getAllUvrSessions, getGroupsReactive, getUvrSession, } from '@/stores/uvr-store'
 
 // ── Types ──────────────────────────────────────────────────────
@@ -449,11 +450,29 @@ const runtimeDeps: BuildQueueDeps = {
   sessionTitle: (sid) => getUvrSession(sid)?.originalFile?.name,
 }
 
+/**
+ * The playlist as its list reads, with no shuffle. A native build sings a
+ * playlist's first song in the Karaoke room and ends the playlist there
+ * (UvrPanel.tsx, the block under useKaraokePlaylistRunner), and its editor
+ * draws no shuffle to turn off (KaraokePlaylistEditor.tsx). So a shuffle
+ * that an earlier build stored must not pick the song there.
+ */
+function asListed(playlist: KaraokePlaylistRecord): KaraokePlaylistRecord {
+  return {
+    ...playlist,
+    shuffleOrder: false,
+    items: playlist.items.map((item) => ({
+      ...item,
+      shuffleWithinGroup: false,
+    })),
+  }
+}
+
 /** Build the queue and arm the first song's "get ready" overlay. */
 export function startPlaylist(id: string): void {
   const pl = getPlaylist(id)
   if (!pl) return
-  const q = buildQueue(pl, runtimeDeps)
+  const q = buildQueue(IS_NATIVE_BUILD ? asListed(pl) : pl, runtimeDeps)
   if (q.length === 0) return
   setActivePlaylistId(id)
   setQueue(q)

@@ -12,6 +12,8 @@ import { MicButton } from '@/components'
 import styles from '@/components/shared/control-bar/control-bar.module.css'
 import { IconClock, IconLabels, IconMidi, IconNotes, IconPause, IconPlay, IconStop, IconVolume, } from '@/components/shared/control-bar/icons'
 import { NumberStepper } from '@/components/shared/control-bar/NumberStepper'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { webMidiAvailable } from '@/lib/web-midi'
 import { SlidersHorizontal } from '../icons'
 
 interface GuitarControlBarProps {
@@ -101,22 +103,28 @@ export const GuitarControlBar: Component<GuitarControlBarProps> = (props) => {
         </button>
       </div>
 
-      {/* MIDI + note-labels + user-notes toggles */}
-      <button
-        type="button"
-        class={styles.btn}
-        classList={{ [styles.active]: props.midiConnected() }}
-        aria-pressed={props.midiConnected()}
-        title={
-          props.midiConnected()
-            ? 'Disconnect MIDI keyboard'
-            : 'Connect MIDI keyboard'
-        }
-        aria-label="Toggle MIDI keyboard"
-        onClick={() => props.onMidiToggle()}
-      >
-        <IconMidi />
-      </button>
+      {/* MIDI + note-labels + user-notes toggles. A MIDI keyboard reaches
+          the page through Web MIDI, which the iPad's web view does not have:
+          a native build draws the MIDI button only where the web view can
+          ask for a keyboard (src/lib/web-midi.ts), as the Piano tab does.
+          The web draws it in every browser. */}
+      {IS_NATIVE_BUILD && !webMidiAvailable() ? null : (
+        <button
+          type="button"
+          class={styles.btn}
+          classList={{ [styles.active]: props.midiConnected() }}
+          aria-pressed={props.midiConnected()}
+          title={
+            props.midiConnected()
+              ? 'Disconnect MIDI keyboard'
+              : 'Connect MIDI keyboard'
+          }
+          aria-label="Toggle MIDI keyboard"
+          onClick={() => props.onMidiToggle()}
+        >
+          <IconMidi />
+        </button>
+      )}
       <button
         type="button"
         class={styles.btn}
