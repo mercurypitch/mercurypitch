@@ -3722,7 +3722,7 @@ const AppShell: Component<AppProps> = (props) => {
                   class="logo-btn"
                   onClick={() => void handleTabChange(TAB_SINGING)}
                   title="Go to Practice"
-                  aria-label="Mercury Pitch: go to Practice"
+                  aria-label="MercuryPitch: go to Practice"
                 >
                   <span class="app-title" role="heading" aria-level="1">
                     MercuryPitch
