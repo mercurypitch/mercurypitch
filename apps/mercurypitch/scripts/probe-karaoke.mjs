@@ -19,12 +19,14 @@
 //     is the singer's to choose, to use and to change (D4 A, owner 27 Sep);
 //   - "Manage songs" pushes the studio, the old Karaoke tab. Back returns to
 //     the room, and a song chosen to sing in the studio goes back to the
-//     room and plays there.
+//     room and plays there. No card there offers the web's song pages (View
+//     results, View progress): a native build has neither (assert-bundle.mjs,
+//     SONG PAGES).
 //
 // Nothing scrolls sideways, checked the way plan step 12 states it: no
 // element's scrollWidth is wider than its clientWidth. Every surface the
 // walk opens is read that way: the room, both sheets, the studio's songs,
-// its results page, its Sing view, its group list and its options.
+// its Sing view, its group list and its options.
 //
 // On its side the room is two columns (D3 A); probe-landscape.mjs measures
 // that with the phones' own insets, and reads the studio sideways there too.
@@ -609,21 +611,25 @@ export async function walkKaraoke(browser, args, frame, kit) {
       )
     }
 
-    // A song's results page, and its Play: the room plays it, not the studio.
-    at = "a song's results page"
+    // A song's card, and its Sing: the room plays it, not the studio. No
+    // card offers the web's song pages, which a native build does not have.
+    at = "a song's card"
     await openStudio()
+    const toSongPages = await page
+      .locator('.history-list-inline')
+      .getByRole('button', { name: /View (?:results|progress)/iu })
+      .count()
+    if (toSongPages > 0) {
+      throw new Error(
+        `the studio's cards offer the web's song pages: ${toSongPages} View results or View progress`,
+      )
+    }
     // The room is paused, so the room playing after this is the hand-back.
     await page
       .locator('.history-list-inline .uvr-session-result')
       .first()
-      .getByRole('button', { name: /View results/u })
-      .first()
+      .getByRole('button', { name: 'Sing in the Karaoke room' })
       .tap()
-    await visible('.rv-full-mix-card .rv-stem-btn-play')
-    await settle(600)
-    await shoot(page, ctx, 'karaoke-studio-results')
-    read.push(await sideways('a results page', pushed))
-    await page.locator('.rv-full-mix-card .rv-stem-btn-play').first().tap()
     await hidden(pushed)
     await visible(
       '[data-testid="karaoke-mobile-stage"] button[aria-label="Pause"]',
@@ -637,7 +643,7 @@ export async function walkKaraoke(browser, args, frame, kit) {
       .tap()
     await shoot(page, ctx, 'karaoke-handed-back')
     steps.push(
-      `karaoke studio: pushed from Options with ${songs} songs, its group list, its options and its Sing view; Back keeps "${room.title}" paused; a results page's Play hands "${handed.title}" back to the room, which plays it`,
+      `karaoke studio: pushed from Options with ${songs} songs, its group list, its options and its Sing view; Back keeps "${room.title}" paused; no card offers View results or View progress; a card's "Sing in the Karaoke room" hands "${handed.title}" back to the room, which plays it`,
     )
 
     const measured = read.filter((line) => line !== null)

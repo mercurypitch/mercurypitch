@@ -7,13 +7,15 @@
 // must not carry there: a header row that scrolls sideways, on-device
 // separation, CPU and GPU, the credits pill, links that navigate the WebView
 // out of the app's one document (audit K4), the group tabs that scroll
-// sideways (K5), and a second zen stage: a song chosen to sing goes back to
-// the room. The web keeps all of it; UvrPanel.test.tsx pins the web.
+// sideways (K5), the web's processing and results pages, and a second zen
+// stage: a song chosen to sing goes back to the room. The web keeps all of
+// it; UvrPanel.test.tsx pins the web.
 
 import { cleanup, fireEvent, render, screen, waitFor, } from '@solidjs/testing-library'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, } from 'vitest'
 import type * as NativeBuild from '@/lib/native-build'
 import type { LivePitchContour, MatchCandidate } from '@/lib/shazam/types'
+import type { ProcessingCallbacks } from '@/lib/uvr-processing-pipeline'
 import type { UvrSession } from '@/stores/app-store'
 import type { UvrStudioControls, UvrStudioHosting } from '../uvr-studio-hosting'
 
@@ -24,9 +26,49 @@ interface SingMatch {
   hummingNormalized: boolean
 }
 
+/** The build: a native one, without Cloud until a case gives it Cloud. */
+const build = vi.hoisted(() => ({ cloud: false }))
 vi.mock('@/lib/native-build', async (importOriginal) => ({
   ...(await importOriginal<typeof NativeBuild>()),
   IS_NATIVE_BUILD: true,
+  get KARAOKE_IMPORT() {
+    return build.cloud
+  },
+}))
+
+/**
+ * A separation, stood in for: it finishes at once, as a song's run on the
+ * server does when its stems come back, and notes the song it finished.
+ */
+const pipeline = vi.hoisted(() => ({ finished: [] as string[] }))
+vi.mock('@/lib/uvr-processing-pipeline', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  runUvrPipeline: async (
+    _file: File,
+    sessionId: string,
+    _mode: string,
+    callbacks: ProcessingCallbacks,
+  ) => {
+    await callbacks.onComplete({
+      outputs: {
+        vocal: `blob:${sessionId}-vocal`,
+        instrumental: `blob:${sessionId}-instrumental`,
+      },
+      stemMeta: {},
+    })
+    pipeline.finished.push(sessionId)
+  },
+}))
+vi.mock('@/db/services/uvr-service', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  // The song's original, kept on the phone, so it can run again.
+  getOriginalFileBlob: async () =>
+    Promise.resolve(new File(['audio'], 'song-c.mp3', { type: 'audio/mpeg' })),
+  getStemBlobUrl: async () => Promise.resolve(null),
+}))
+vi.mock('@/stores/billing-store', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  refreshBalance: () => undefined,
 }))
 
 const viewport = vi.hoisted(() => ({ narrow: false }))
@@ -64,7 +106,7 @@ vi.mock('@/stores/karaoke-playlist-store', async (importOriginal) => ({
 const store = vi.hoisted(() => ({
   sessions: new Map<string, unknown>(),
   groups: [] as { id: string; name: string; sessionIds: string[] }[],
-  /** The song the results page is about. */
+  /** The song the panel has on screen. */
   current: null as unknown,
 }))
 vi.mock('@/stores/app-store', async (importOriginal) => {
@@ -77,8 +119,12 @@ vi.mock('@/stores/app-store', async (importOriginal) => {
     getAllUvrSessionsReactive: () => [...store.sessions.values()],
     getGroupsReactive: () => store.groups,
     saveAllUvrSessions: () => undefined,
-    setCurrentUvrSession: () => undefined,
+    setCurrentUvrSession: (session: unknown) => {
+      store.current = session
+    },
     currentUvrSession: () => store.current,
+    retryUvrSession: () => undefined,
+    completeUvrSession: async () => Promise.resolve(true),
   }
 })
 
@@ -148,7 +194,21 @@ function song(sessionId: string, groupId?: string): UvrSession {
 
 import { UvrPanel } from '../UvrPanel'
 
+/** A song whose separation failed, with its original kept: its card offers Retry. */
+function failed(sessionId: string): UvrSession {
+  return {
+    ...song(sessionId),
+    status: 'error',
+    progress: 0,
+    processingMode: 'server',
+    error: 'The separation failed.',
+    outputs: undefined,
+  } as unknown as UvrSession
+}
+
 beforeEach(() => {
+  build.cloud = false
+  pipeline.finished = []
   viewport.narrow = false
   runner.onSong = null
   playlists.stop.mockClear()
@@ -317,46 +377,6 @@ describe('the studio library', () => {
     expect(mixers.mounted).toEqual([])
   })
 
-  it('hands the song on its results page back to the room when it is played', async () => {
-    store.current = store.sessions.get('song-a')
-    const onSing = vi.fn()
-    const { container } = render(() => (
-      <UvrPanel
-        initialView="results"
-        studio={{ onSing, attach: () => undefined }}
-      />
-    ))
-
-    const play = container.querySelector<HTMLButtonElement>(
-      '.rv-full-mix-card .rv-stem-btn-play',
-    )
-    expect(play).not.toBeNull()
-    fireEvent.click(play as HTMLButtonElement)
-
-    await waitFor(() => expect(onSing).toHaveBeenCalledWith('song-a'))
-    expect(mixers.mounted).toEqual([])
-  })
-
-  it('hands a mix of the stems chosen on its results page back to the room', async () => {
-    store.current = store.sessions.get('song-a')
-    const onSing = vi.fn()
-    const { container } = render(() => (
-      <UvrPanel
-        initialView="results"
-        studio={{ onSing, attach: () => undefined }}
-      />
-    ))
-
-    const selects = container.querySelectorAll<HTMLElement>('.rv-stem-select')
-    expect(selects.length).toBeGreaterThanOrEqual(2)
-    fireEvent.click(selects[0] as HTMLElement)
-    fireEvent.click(selects[1] as HTMLElement)
-    fireEvent.click(screen.getByRole('button', { name: /Mix these stems/ }))
-
-    await waitFor(() => expect(onSing).toHaveBeenCalledWith('song-a'))
-    expect(mixers.mounted).toEqual([])
-  })
-
   it("hands a playlist's song back to the room, and leaves the playlist", () => {
     const { onSing } = openStudio()
 
@@ -365,6 +385,71 @@ describe('the studio library', () => {
     expect(onSing).toHaveBeenCalledWith('song-b')
     expect(playlists.stop).toHaveBeenCalled()
     expect(mixers.mounted).toEqual([])
+  })
+})
+
+// The web's two song pages: a separation in progress (UvrProcessControl.tsx)
+// and its results (UvrResultViewer.tsx). They show the server's GPU, signing
+// in to split a song into parts, a share link, downloads and "Back to
+// Upload", none of it true on a phone, so the studio has neither. A song's
+// card says how far it is, and the room plays it.
+describe("the web's song pages", () => {
+  /** Whatever of either page is on screen: its own root, or its way back. */
+  const songPage = (container: HTMLElement) => [
+    ...container.querySelectorAll('.uvr-process-control, .uvr-result-viewer'),
+    ...screen.queryAllByRole('button', { name: 'Back to Upload' }),
+  ]
+  const cards = (container: HTMLElement) =>
+    container.querySelectorAll('.history-list-inline .uvr-session-result')
+
+  for (const view of ['processing', 'results'] as const) {
+    it(`are not drawn when the panel is asked for its ${view} view: the studio stays on its list`, () => {
+      store.current = store.sessions.get('song-a')
+      const { container } = render(() => (
+        <UvrPanel
+          initialView={view}
+          studio={{ onSing: vi.fn(), attach: () => undefined }}
+        />
+      ))
+
+      expect(songPage(container)).toEqual([])
+      expect(cards(container)).toHaveLength(2)
+    })
+  }
+
+  it('are offered by no song card, finished or separating', () => {
+    store.sessions.set('song-p', {
+      ...song('song-p'),
+      status: 'processing',
+      progress: 40,
+      outputs: undefined,
+    } as unknown as UvrSession)
+    const { container } = openStudio()
+
+    expect(
+      screen.queryAllByRole('button', { name: /View (results|progress)/iu }),
+    ).toEqual([])
+    // The separating song says how far it is on its own card.
+    expect(
+      [...container.querySelectorAll('.status-text')].map(
+        (line) => line.textContent,
+      ),
+    ).toContain('Processing... 40%')
+  })
+
+  it("are not opened by a song's Retry, while it runs again or when it finishes", async () => {
+    build.cloud = true
+    store.sessions.set('song-c', failed('song-c'))
+    const { container } = openStudio()
+
+    fireEvent.click(screen.getByRole('button', { name: /Retry/u }))
+
+    await waitFor(() => expect(pipeline.finished).toEqual(['song-c']))
+    // The run made it the song on screen, as the web's does, and its
+    // finishing is where the web turns to the results page.
+    expect(store.current).toMatchObject({ sessionId: 'song-c' })
+    expect(songPage(container)).toEqual([])
+    expect(cards(container)).toHaveLength(3)
   })
 })
 

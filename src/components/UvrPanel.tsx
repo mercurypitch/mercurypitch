@@ -62,6 +62,7 @@ import { SessionExportDialog } from './SessionExportDialog'
 import type { ExtraStemInput } from './StemMixer'
 import type { UvrStudioHosting } from './uvr-studio-hosting'
 import type { UvrView } from './uvr-view'
+import { isSongPage } from './uvr-view'
 
 const ShazamListen = lazy(async () =>
   import('@/components/ShazamListen').then((m) => ({
@@ -94,6 +95,18 @@ const LaunchOfferRewardSheet: Component<LaunchOfferRewardSheetProps> =
     : () => null
 
 export type { UvrView } from './uvr-view'
+
+/**
+ * The view a panel opens on, asked for `asked`. The mixer waits for its
+ * stems (handleSessionView sets it), and a native build has no song pages
+ * (setCurrentView in the panel).
+ */
+function openingView(asked: UvrView | undefined): UvrView {
+  const view = asked || 'upload'
+  return view === 'mixer' || (IS_NATIVE_BUILD && isSongPage(view))
+    ? 'upload'
+    : view
+}
 
 const CORE_LIBRARY_EXPORT_STEMS: readonly SessionExportStemType[] = [
   'vocal',
@@ -145,9 +158,20 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
   // Note: 'mixer' is excluded from the initial value because it requires stems
   // to be populated first (async hydration). handleSessionView sets 'mixer'
   // after the stems are ready.
-  const [currentView, setCurrentView] = createSignal<UvrView>(
-    props.initialView === 'mixer' ? 'upload' : props.initialView || 'upload',
+  const [currentView, setView] = createSignal<UvrView>(
+    openingView(props.initialView),
   )
+  /**
+   * Every change of view goes through here. A native build has no song
+   * pages: the processing and results pages show the server's GPU, signing
+   * in, a share link and downloads, none of it true on a phone, and both are
+   * folded out of its bundle below. The studio stays where it is, the song's
+   * card says how far it is, and the room plays it.
+   */
+  const setCurrentView = (view: UvrView): void => {
+    if (IS_NATIVE_BUILD && isSongPage(view)) return
+    setView(view)
+  }
   const [matchCandidates, setMatchCandidates] = createSignal<MatchCandidate[]>(
     [],
   )
@@ -2833,159 +2857,169 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
             </div>
           </Show>
 
-          <Show when={currentView() === 'processing'}>
-            <div class="view-section processing-section">
-              <div class="section-header">
-                <h4>Processing Audio</h4>
-              </div>
-              {/* Show's callback accessor stays truthy-narrowed while the
-                  branch is torn down. The bare `session() && (...)` guard was
-                  NOT enough: deleting the session nulls the signal, and the
-                  child's reactive prop reads (session()!.status) re-ran on
-                  null before the unmount landed — crashing the app. */}
-              <Show when={session()}>
-                {(sess) => (
-                  <UvrProcessControl
-                    sessionId={sess().sessionId}
-                    apiSessionId={sess().apiSessionId}
-                    status={sess().status}
-                    progress={sess().progress}
-                    indeterminate={sess().indeterminate}
-                    processingTime={sess().processingTime}
-                    phase={sess().phase}
-                    error={sess().error}
-                    processingMode={sess().processingMode}
-                    numChunks={sess().numChunks}
-                    provider={sess().provider}
-                    originalFileName={sess().originalFile?.name}
-                    onCancel={() => {
-                      // One upfront read: the calls below mutate the session
-                      // signal mid-handler.
-                      const s = sess()
-                      cancelUvrPipeline(
-                        s.processingMode ?? 'server',
-                        s.apiSessionId,
-                      )
-                      cancelUvrSession(s.sessionId)
-                      setCurrentView('upload')
-                    }}
-                    onRetry={() => {
-                      const s = sess()
-                      retryUvrSession(s.sessionId)
-                      void handleProcessStart(s.sessionId, s.processingMode)
-                    }}
-                    onNewSession={() => setCurrentView('upload')}
-                    onViewResults={() => {
-                      setCurrentView('results')
-                      props.onViewChange?.('results')
-                    }}
-                    onDeleteAndNew={() => {
-                      void deleteUvrSessionWithWarning(sess().sessionId)
-                      setCurrentView('upload')
-                    }}
-                    onFetchStems={
-                      sess().processingMode === 'server' &&
-                      sess().apiSessionId !== undefined &&
-                      sess().apiSessionId !== ''
-                        ? () => {
-                            void handleResumeServer(sess().sessionId, {
-                              focus: true,
-                            })
-                          }
-                        : undefined
-                    }
-                  />
-                )}
-              </Show>
-              <Show when={fingerprintingSession() !== ''}>
-                <div
-                  style={{
-                    display: 'flex',
-                    'align-items': 'center',
-                    gap: '8px',
-                    padding: '10px 14px',
-                    background: 'rgba(99, 102, 241, 0.08)',
-                    'border-radius': '8px',
-                    'font-size': '13px',
-                    color: 'var(--color-text-muted, #94a3b8)',
-                  }}
-                >
-                  <span
-                    style={{
-                      width: '14px',
-                      height: '14px',
-                      border: '2px solid var(--color-accent, #6366f1)',
-                      'border-top-color': 'transparent',
-                      'border-radius': '50%',
-                      animation: 'spin 0.8s linear infinite',
-                      display: 'inline-block',
-                    }}
-                  />
-                  Indexing for Mercury Sing...
+          {/* The web's two song pages: a separation in progress and its
+              results. A native build has neither (setCurrentView above):
+              they show the server's GPU, signing in, a share link and
+              downloads, none of it true on a phone. A plain conditional,
+              so its bundle carries neither page (assert-bundle.mjs, SONG
+              PAGES). */}
+          {IS_NATIVE_BUILD ? null : (
+            <>
+              <Show when={currentView() === 'processing'}>
+                <div class="view-section processing-section">
+                  <div class="section-header">
+                    <h4>Processing Audio</h4>
+                  </div>
+                  {/* Show's callback accessor stays truthy-narrowed while the
+                    branch is torn down. The bare `session() && (...)` guard was
+                    NOT enough: deleting the session nulls the signal, and the
+                    child's reactive prop reads (session()!.status) re-ran on
+                    null before the unmount landed — crashing the app. */}
+                  <Show when={session()}>
+                    {(sess) => (
+                      <UvrProcessControl
+                        sessionId={sess().sessionId}
+                        apiSessionId={sess().apiSessionId}
+                        status={sess().status}
+                        progress={sess().progress}
+                        indeterminate={sess().indeterminate}
+                        processingTime={sess().processingTime}
+                        phase={sess().phase}
+                        error={sess().error}
+                        processingMode={sess().processingMode}
+                        numChunks={sess().numChunks}
+                        provider={sess().provider}
+                        originalFileName={sess().originalFile?.name}
+                        onCancel={() => {
+                          // One upfront read: the calls below mutate the session
+                          // signal mid-handler.
+                          const s = sess()
+                          cancelUvrPipeline(
+                            s.processingMode ?? 'server',
+                            s.apiSessionId,
+                          )
+                          cancelUvrSession(s.sessionId)
+                          setCurrentView('upload')
+                        }}
+                        onRetry={() => {
+                          const s = sess()
+                          retryUvrSession(s.sessionId)
+                          void handleProcessStart(s.sessionId, s.processingMode)
+                        }}
+                        onNewSession={() => setCurrentView('upload')}
+                        onViewResults={() => {
+                          setCurrentView('results')
+                          props.onViewChange?.('results')
+                        }}
+                        onDeleteAndNew={() => {
+                          void deleteUvrSessionWithWarning(sess().sessionId)
+                          setCurrentView('upload')
+                        }}
+                        onFetchStems={
+                          sess().processingMode === 'server' &&
+                          sess().apiSessionId !== undefined &&
+                          sess().apiSessionId !== ''
+                            ? () => {
+                                void handleResumeServer(sess().sessionId, {
+                                  focus: true,
+                                })
+                              }
+                            : undefined
+                        }
+                      />
+                    )}
+                  </Show>
+                  <Show when={fingerprintingSession() !== ''}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        'align-items': 'center',
+                        gap: '8px',
+                        padding: '10px 14px',
+                        background: 'rgba(99, 102, 241, 0.08)',
+                        'border-radius': '8px',
+                        'font-size': '13px',
+                        color: 'var(--color-text-muted, #94a3b8)',
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: '14px',
+                          height: '14px',
+                          border: '2px solid var(--color-accent, #6366f1)',
+                          'border-top-color': 'transparent',
+                          'border-radius': '50%',
+                          animation: 'spin 0.8s linear infinite',
+                          display: 'inline-block',
+                        }}
+                      />
+                      Indexing for Mercury Sing...
+                    </div>
+                  </Show>
                 </div>
               </Show>
-            </div>
-          </Show>
 
-          <Show when={currentView() === 'results'}>
-            <div class="view-section results-section">
-              {/* One left-anchored line: back, then the song, then what
-                  this view of it is. The old row put "Back to Upload"
-                  on the right behind an import-file glyph that reads as
-                  a download, and on a phone the song name shoved it off
-                  the screen entirely. */}
-              <div class="section-header section-header-results">
-                <button
-                  class="section-back-btn"
-                  onClick={() => setCurrentView('upload')}
-                  aria-label="Back to Upload"
-                  title="Back to Upload"
-                >
-                  <ChevronLeft />
-                </button>
-                <h4>
-                  <span
-                    class="process-filename-pill"
-                    title={session()?.originalFile?.name ?? 'audio'}
-                  >
-                    {session()?.originalFile?.name ?? 'audio'}
-                  </span>
-                  <span class="section-header-suffix">results</span>
-                </h4>
-              </div>
-              <Show when={session()}>
-                {(sess) => (
-                  <UvrResultViewer
-                    outputs={sess().outputs}
-                    stemMeta={sess().stemMeta}
-                    processingTime={sess().processingTime}
-                    sessionId={sess().sessionId}
-                    originalFileName={sess().originalFile?.name}
-                    splitCostCredits={splitCost()}
-                    onStartPractice={(mode) => {
-                      void handlePracticeStart(mode)
-                    }}
-                    onStartMix={(stems) => {
-                      void handleMixStart(stems)
-                    }}
-                    onStartPlayAlong={(preset) => {
-                      void handlePlayAlongStart(sess().sessionId, preset)
-                    }}
-                    onExport={(type) => {
-                      void handleExport(type)
-                    }}
-                    onRerunHq={(sessionId, target) => {
-                      void handleRerunHq(
-                        sessionId,
-                        target,
-                        hasActiveSeparation(),
-                      )
-                    }}
-                  />
-                )}
+              <Show when={currentView() === 'results'}>
+                <div class="view-section results-section">
+                  {/* One left-anchored line: back, then the song, then what
+                    this view of it is. The old row put "Back to Upload"
+                    on the right behind an import-file glyph that reads as
+                    a download, and on a phone the song name shoved it off
+                    the screen entirely. */}
+                  <div class="section-header section-header-results">
+                    <button
+                      class="section-back-btn"
+                      onClick={() => setCurrentView('upload')}
+                      aria-label="Back to Upload"
+                      title="Back to Upload"
+                    >
+                      <ChevronLeft />
+                    </button>
+                    <h4>
+                      <span
+                        class="process-filename-pill"
+                        title={session()?.originalFile?.name ?? 'audio'}
+                      >
+                        {session()?.originalFile?.name ?? 'audio'}
+                      </span>
+                      <span class="section-header-suffix">results</span>
+                    </h4>
+                  </div>
+                  <Show when={session()}>
+                    {(sess) => (
+                      <UvrResultViewer
+                        outputs={sess().outputs}
+                        stemMeta={sess().stemMeta}
+                        processingTime={sess().processingTime}
+                        sessionId={sess().sessionId}
+                        originalFileName={sess().originalFile?.name}
+                        splitCostCredits={splitCost()}
+                        onStartPractice={(mode) => {
+                          void handlePracticeStart(mode)
+                        }}
+                        onStartMix={(stems) => {
+                          void handleMixStart(stems)
+                        }}
+                        onStartPlayAlong={(preset) => {
+                          void handlePlayAlongStart(sess().sessionId, preset)
+                        }}
+                        onExport={(type) => {
+                          void handleExport(type)
+                        }}
+                        onRerunHq={(sessionId, target) => {
+                          void handleRerunHq(
+                            sessionId,
+                            target,
+                            hasActiveSeparation(),
+                          )
+                        }}
+                      />
+                    )}
+                  </Show>
+                </div>
               </Show>
-            </div>
-          </Show>
+            </>
+          )}
 
           {/* Stem Mixer Inline */}
           <Show when={currentView() === 'mixer'}>

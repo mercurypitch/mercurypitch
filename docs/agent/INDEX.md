@@ -421,7 +421,7 @@ Grep for the symbol and read the surrounding range instead.
 | [src/features/drum-night/DrumNightApp.tsx](../../src/features/drum-night/DrumNightApp.tsx) | 5.3k |
 | [src/App.tsx](../../src/App.tsx) | 5.2k |
 | [workers/db-worker/src/auth.ts](../../workers/db-worker/src/auth.ts) | 4.8k |
-| [src/components/UvrPanel.tsx](../../src/components/UvrPanel.tsx) | 3.6k |
+| [src/components/UvrPanel.tsx](../../src/components/UvrPanel.tsx) | 3.7k |
 | [workers/db-worker/src/index.ts](../../workers/db-worker/src/index.ts) | 3.5k |
 | [src/stores/jam-store.ts](../../src/stores/jam-store.ts) | 3.3k |
 | [src/features/guitar-night/GuitarNightApp.tsx](../../src/features/guitar-night/GuitarNightApp.tsx) | 2.9k |

@@ -871,11 +871,15 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
         </div>
       </Show>
 
-      {/* Actions */}
+      {/* Actions. A native build draws no View Results or View Progress:
+          they opened the web's song pages (UvrPanel.tsx, setCurrentView),
+          which show the server's GPU, signing in, a share link and
+          downloads, none of it true on a phone. The status line above says
+          how far a song is, so a song still separating has no row here. */}
       <Show
         when={
           session()?.status === 'completed' ||
-          session()?.status === 'processing' ||
+          (!IS_NATIVE_BUILD && session()?.status === 'processing') ||
           canProcessAgain()
         }
       >
@@ -886,36 +890,35 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
               session()?.status === 'processing'
             }
           >
-            <button
-              class="session-result-btn session-result-btn-primary"
-              disabled={
-                props.disabled === true && session()?.status !== 'processing'
-              }
-              onClick={() => props.onView?.(props.sessionId)}
-            >
-              <Show
-                when={session()?.status === 'processing'}
-                fallback={
-                  <>
-                    {/* Sentence case in a native build, as the rest of the
-                        app writes it (UvrProcessControl.tsx). The web's
-                        card keeps the capitals it has. */}
-                    <Play /> {IS_NATIVE_BUILD ? 'View results' : 'View Results'}
-                  </>
+            {IS_NATIVE_BUILD ? null : (
+              <button
+                class="session-result-btn session-result-btn-primary"
+                disabled={
+                  props.disabled === true && session()?.status !== 'processing'
                 }
+                onClick={() => props.onView?.(props.sessionId)}
               >
-                <span
-                  style={{
-                    animation: 'spin 1.5s linear infinite',
-                    display: 'inline-flex',
-                    'align-items': 'center',
-                  }}
+                <Show
+                  when={session()?.status === 'processing'}
+                  fallback={
+                    <>
+                      <Play /> View Results
+                    </>
+                  }
                 >
-                  <Loader2 />
-                </span>{' '}
-                {IS_NATIVE_BUILD ? 'View progress' : 'View Progress'}
-              </Show>
-            </button>
+                  <span
+                    style={{
+                      animation: 'spin 1.5s linear infinite',
+                      display: 'inline-flex',
+                      'align-items': 'center',
+                    }}
+                  >
+                    <Loader2 />
+                  </span>{' '}
+                  View Progress
+                </Show>
+              </button>
+            )}
             <Show
               when={
                 session()?.status === 'completed' &&

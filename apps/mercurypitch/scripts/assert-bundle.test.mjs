@@ -14,13 +14,13 @@
 // and pass any bundle.
 
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
 import { SWITCHES } from '../store-contents.mjs'
-import { CLOUD_OFF_MUST_CARRY, CLOUD_OFF_PIECES, cloudOffChecks, KARAOKE_STAGE_2, markersBySwitch, switchChecks, } from './assert-bundle.mjs'
+import { CLOUD_OFF_MUST_CARRY, CLOUD_OFF_PIECES, cloudOffChecks, KARAOKE_STAGE_2, markersBySwitch, SONG_PAGES, songPagesCheck, switchChecks, } from './assert-bundle.mjs'
 import { bundleLiterals, CLOUD_WORDS, CLOUD_WORDS_ALLOWED, } from './cloud-words.mjs'
 
 const SCRIPT = fileURLToPath(new URL('./assert-bundle.mjs', import.meta.url))
@@ -498,15 +498,22 @@ describe("the scan for Cloud's words", () => {
     expect(passes('Processing: Cloud GPU, studio quality (BS-RoFormer)')).toBe(
       true,
     )
-    expect(passes('Cloud GPU')).toBe(true)
-    // The processing view's button, a whole string, and the results view's
-    // hint: the web's separation, which a native build never opens.
-    expect(passes('Separate again')).toBe(true)
+    // The processing page's mode and button and the results page's band
+    // split: no native build carries either page now (SONG PAGES), so the
+    // scan catches them again, as it would anything else that says them.
+    expect(passes('Cloud GPU')).toBe(false)
+    expect(passes('Separate again')).toBe(false)
     expect(
       passes(
         '<p class=rv-parts-hint>Break the instrumental into <!> stems on the separation server',
       ),
-    ).toBe(true)
+    ).toBe(false)
+    expect(
+      passes(
+        '<span class=rv-parts-title>Instrument parts<span class=rv-parts-cloud-note>cloud GPU',
+      ),
+    ).toBe(false)
+    expect(passes('. Runs on the cloud GPU')).toBe(false)
     // The same words where a singer reads them: the studio's song rows and
     // its Guide show in every native build.
     expect(passes('Cloud Server')).toBe(false)
@@ -649,6 +656,101 @@ describe("the scan for Cloud's words", () => {
         'const a = "Join Cloud"; const b = `Hi ${name}, Cloud`; const Cloud = 1; /* Cloud */ x(/Cloud/u)',
       ),
     ).toEqual(['Join Cloud', 'Hi ', ', Cloud'])
+  })
+})
+
+// The web's processing and results pages show the server's GPU, signing in,
+// a share link and downloads. A native studio card opened them, so SONG PAGES
+// holds every native bundle to carrying neither.
+describe("the check on the web's song pages", () => {
+  const REPO = fileURLToPath(new URL('../../../', import.meta.url))
+  const PAGES = [
+    'src/components/UvrPanel.tsx',
+    'src/components/UvrProcessControl.tsx',
+    'src/components/UvrResultViewer.tsx',
+  ]
+
+  /** What a build could carry: the app's sources, not a test, spec or fixture. */
+  const sources = () =>
+    ['src', 'apps/mercurypitch/src'].flatMap((root) =>
+      readdirSync(join(REPO, root), { recursive: true, encoding: 'utf8' })
+        .map((name) => `${root}/${name.replace(/\\/gu, '/')}`)
+        .filter(
+          (file) =>
+            /\.(tsx?|css|json|md|vtt|svg|html)$/u.test(file) &&
+            !/\.(test|spec|fixture)\./u.test(file) &&
+            !file.startsWith('src/e2e/') &&
+            statSync(join(REPO, file)).isFile(),
+        ),
+    )
+
+  it('passes a bundle that holds neither page, and fails one that holds either, naming what it found', () => {
+    const chunk = (text) => (needle) =>
+      text.includes(needle) ? ['dist/assets/index-abcdefgh.js'] : []
+
+    expect(
+      songPagesCheck({
+        root: 'dist',
+        synced: false,
+        carriedIn: chunk('<button>Sing in the Karaoke room</button>'),
+      }),
+    ).toMatchObject({
+      ok: true,
+      label: "dist: the web's song pages are not in the bundle",
+    })
+
+    const results = songPagesCheck({
+      root: 'android assets',
+      synced: true,
+      carriedIn: chunk('<button title="Replace this stem with a new file">'),
+    })
+    expect(results.ok).toBe(false)
+    expect(results.label).toBe(
+      "android assets: the web's song pages are not in the bundle",
+    )
+    expect(results.fix).toMatch(
+      /^Found Replace this stem with a new file \(the results page's stems, src\/components\/UvrResultViewer\.tsx\) in dist\/assets\/index-abcdefgh\.js\. /u,
+    )
+    expect(results.fix).toContain('stale bundle cap sync did not overwrite')
+
+    const progress = songPagesCheck({
+      root: 'dist',
+      synced: false,
+      carriedIn: chunk('<h4>Processing Audio</h4>'),
+    })
+    expect(progress.ok).toBe(false)
+    expect(progress.fix).toContain(
+      "Processing Audio (the processing view's heading, src/components/UvrPanel.tsx)",
+    )
+    expect(progress.fix).not.toContain('stale bundle')
+  })
+
+  it('holds both pages and both of the views that draw them', () => {
+    expect(
+      [...new Set(SONG_PAGES.map(([, , source]) => source))].sort(),
+    ).toEqual(PAGES)
+  })
+
+  it('names strings each in its own page, so the list cannot guard a string renamed away', () => {
+    const missing = SONG_PAGES.filter(
+      ([needle, , source]) =>
+        !readFileSync(join(REPO, source), 'utf8').includes(needle),
+    )
+
+    expect(missing).toEqual([])
+  })
+
+  it('names strings in nothing else a build carries, so a bundle that holds one holds the page', () => {
+    const files = sources()
+    const elsewhere = files.flatMap((file) => {
+      const text = readFileSync(join(REPO, file), 'utf8')
+      return SONG_PAGES.filter(
+        ([needle, , source]) => source !== file && text.includes(needle),
+      ).map(([needle]) => `${needle} in ${file}`)
+    })
+
+    expect(files).toEqual(expect.arrayContaining(PAGES))
+    expect(elsewhere).toEqual([])
   })
 })
 

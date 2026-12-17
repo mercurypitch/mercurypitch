@@ -650,33 +650,64 @@ describe('UvrSessionResult Component', () => {
       expect(defaultProps.onView).toHaveBeenCalledWith('session-123')
     })
 
-    // The rest of the app writes it "View results" (UvrProcessControl.tsx).
-    // The web's card keeps the capitals it has; a native build's does not.
-    it('writes View results in sentence case in a native build, and it opens the song', () => {
-      build.native = true
-      try {
+    it('keeps View Progress on the web while a song is separating, and it opens the song', () => {
+      seedSession({
+        sessionId: 'session-123',
+        status: 'processing',
+        progress: 45,
+        createdAt: Date.now() - 3600000,
+      })
+
+      render(() => <UvrSessionResult {...defaultProps} />)
+      const view = screen.getByRole('button', { name: /View Progress/u })
+      fireEvent.click(view)
+
+      expect(view.textContent).toBe('Loader2 View Progress')
+      expect(defaultProps.onView).toHaveBeenCalledWith('session-123')
+    })
+
+    // A native build has no song pages. The processing page and the results
+    // page (UvrProcessControl.tsx, UvrResultViewer.tsx) show the server's
+    // GPU, signing in, a share link and downloads, none of them true on a
+    // phone, so its card draws no button to them (UvrPanel.tsx,
+    // setCurrentView). The card's own line says how far a song is, and the
+    // room plays it.
+    describe('in a native build', () => {
+      beforeEach(() => {
+        build.native = true
+      })
+      afterEach(() => {
+        build.native = false
+      })
+
+      it('draws no View results on a finished song: its one action is Sing', () => {
         seedSession({
           sessionId: 'session-123',
           status: 'completed',
           progress: 100,
-          outputs: { vocal: '/stems/vocal.wav' },
+          outputs: {
+            vocal: '/stems/vocal.wav',
+            instrumental: '/stems/instrumental.wav',
+          },
           createdAt: Date.now() - 3600000,
         })
 
-        render(() => <UvrSessionResult {...defaultProps} />)
-        const view = screen.getByRole('button', { name: /view results/iu })
-        fireEvent.click(view)
+        render(() => (
+          <UvrSessionResult {...defaultProps} onPlayAlong={vi.fn()} />
+        ))
 
-        expect(view.textContent).toBe('Play View results')
-        expect(defaultProps.onView).toHaveBeenCalledWith('session-123')
-      } finally {
-        build.native = false
-      }
-    })
+        const actions = document.querySelector('.session-result-actions')
+        expect(
+          [...(actions?.querySelectorAll('button') ?? [])].map(
+            (button) => button.textContent,
+          ),
+        ).toEqual(['Voice Sing in the Karaoke room'])
+        expect(
+          screen.queryByRole('button', { name: /view results/iu }),
+        ).toBeNull()
+      })
 
-    it('writes View progress the same way in a native build while a song is separating', () => {
-      build.native = true
-      try {
+      it('draws no View progress while a song is separating: the card says how far it is', () => {
         seedSession({
           sessionId: 'session-123',
           status: 'processing',
@@ -686,12 +717,43 @@ describe('UvrSessionResult Component', () => {
 
         render(() => <UvrSessionResult {...defaultProps} />)
 
+        expect(document.querySelector('.status-text')?.textContent).toBe(
+          'Processing... 45%',
+        )
         expect(
-          screen.getByRole('button', { name: /view progress/iu }).textContent,
-        ).toBe('Loader2 View progress')
-      } finally {
-        build.native = false
-      }
+          screen.queryByRole('button', { name: /view progress/iu }),
+        ).toBeNull()
+        // Nor an empty row where the button was.
+        expect(document.querySelector('.session-result-actions')).toBeNull()
+      })
+
+      it('says the last stretch and the saving on the card too', () => {
+        seedSession({
+          sessionId: 'session-123',
+          status: 'processing',
+          progress: 93,
+          createdAt: Date.now() - 3600000,
+        })
+        const { unmount } = render(() => <UvrSessionResult {...defaultProps} />)
+        expect(document.querySelector('.status-text')?.textContent).toBe(
+          'Finishing up… 93%, still working',
+        )
+        expect(screen.queryAllByRole('button', { name: /view/iu })).toEqual([])
+        unmount()
+
+        seedSession({
+          sessionId: 'session-123',
+          status: 'finalizing',
+          progress: 100,
+          createdAt: Date.now() - 3600000,
+        })
+        render(() => <UvrSessionResult {...defaultProps} />)
+
+        expect(document.querySelector('.status-text')?.textContent).toBe(
+          'Saving stems…',
+        )
+        expect(screen.queryAllByRole('button', { name: /view/iu })).toEqual([])
+      })
     })
 
     it('does not show view results button for non-completed sessions', () => {
@@ -1020,9 +1082,13 @@ describe('UvrSessionResult Component', () => {
         expect(
           screen.queryByRole('button', { name: /Sing in the Karaoke room$/u }),
         ).toBeNull()
+        // Nor a way to the web's results page in its place.
         expect(
-          screen.getByRole('button', { name: /view results/iu }),
-        ).toBeVisible()
+          screen.queryByRole('button', { name: /view results/iu }),
+        ).toBeNull()
+        expect(document.querySelector('.status-text')?.textContent).toBe(
+          'Completed',
+        )
       })
     })
   })

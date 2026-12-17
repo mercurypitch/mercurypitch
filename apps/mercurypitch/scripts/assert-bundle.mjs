@@ -121,6 +121,17 @@
 //            "See every room" is not one of them, First Light's Map says it
 //            too.
 //
+//   SONG PAGES The web's two song pages are not in the binary: a
+//            separation in progress (UvrProcessControl.tsx) and its results
+//            (UvrResultViewer.tsx). They show the server's GPU, signing in
+//            to split a song into parts, a share link built from the web
+//            view's own origin, downloads and "Back to Upload", none of it
+//            true on a phone, and a studio card opened them from its View
+//            results and View progress in both store builds. The studio
+//            draws neither page now (UvrPanel.tsx folds both views out
+//            behind IS_NATIVE_BUILD and never turns to them there), so a
+//            bundle that holds a string of SONG_PAGES has a way back in.
+//
 //   TV STAGE The TV stage's page is in the bundle, with the script it loads.
 //            Every build asks what a connected TV shows as it connects, the
 //            store build included (src/shell/tv/tv-choice.ts), and a stage
@@ -247,6 +258,65 @@ const PLAN_WORDS = [
     "Merc's answer to Singing on the first question (questions.ts)",
   ],
 ]
+
+/**
+ * The web's song pages, in no native build at all: each is a string only
+ * that page has, what it is, and the source it is in. assert-bundle.test.mjs
+ * holds the list to that, so a bundle that holds one holds the page.
+ */
+export const SONG_PAGES = [
+  [
+    'Processing Audio',
+    "the processing view's heading",
+    'src/components/UvrPanel.tsx',
+  ],
+  [
+    'Stops the job',
+    "the processing page's Cancel, which speaks of the GPU and credits",
+    'src/components/UvrProcessControl.tsx',
+  ],
+  [
+    'Stems generated successfully',
+    'the processing page, once a song is done',
+    'src/components/UvrProcessControl.tsx',
+  ],
+  [
+    'Back to Upload',
+    "the results view's way back",
+    'src/components/UvrPanel.tsx',
+  ],
+  [
+    'Replace this stem with a new file',
+    "the results page's stems",
+    'src/components/UvrResultViewer.tsx',
+  ],
+  [
+    'Run the split again (replaces the parts)',
+    "the results page's band split",
+    'src/components/UvrResultViewer.tsx',
+  ],
+]
+
+/**
+ * SONG PAGES for one bundle root: neither of the web's song pages is in it.
+ *
+ * @param {{ root: string, synced: boolean,
+ *   carriedIn: (needle: string) => string[] }} build `carriedIn` answers
+ *   the bundle's files that hold a string
+ * @returns {{ ok: boolean, label: string, fix: string }}
+ */
+export function songPagesCheck({ root, synced, carriedIn }) {
+  const found = SONG_PAGES.flatMap(([needle, what, source]) =>
+    carriedIn(needle).map(
+      (file) => `${needle} (${what}, ${source}) in ${file}`,
+    ),
+  )
+  return {
+    ok: found.length === 0,
+    label: `${root}: the web's song pages are not in the bundle`,
+    fix: `Found ${found.join('; ')}. Something reaches the processing or results page from a path the IS_NATIVE_BUILD fold does not guard: UvrPanel.tsx draws both views and turns to them (setCurrentView), and UvrSessionResult.tsx draws View Results and View Progress, each for the web alone${synced ? '; or this is a stale bundle cap sync did not overwrite' : ''}. A native card says how far a song is, and the room plays it.`,
+  }
+}
 
 /**
  * Starts a run of pieces in KARAOKE_STAGE_2: each piece after it, up to the
@@ -1377,6 +1447,14 @@ export function main(argv) {
       `${label}: the plan is not in the bundle`,
       `Found ${planWords.join('; ')}. Something reaches the plan from a path the IS_NATIVE_BUILD fold does not guard (src/App.tsx, src/components/GuideSelection.tsx), or imports one of its modules statically${synced ? ', or this is a stale bundle cap sync did not overwrite' : ''}. The plan is the web's.`,
     )
+
+    // SONG PAGES
+    const songPages = songPagesCheck({
+      root: label,
+      synced,
+      carriedIn: (needle) => assets.filter((file) => contains(file, needle)),
+    })
+    record(songPages.ok, songPages.label, songPages.fix)
   }
 
   if (failures.length > 0) {
