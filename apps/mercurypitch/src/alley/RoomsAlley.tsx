@@ -48,12 +48,12 @@ import type { DoorOpen } from './alley-entry'
 import { OPEN_MS, openDoor, REDUCED_MS } from './alley-entry'
 import type { AlleyFrame, DoorLayout } from './alley-geometry'
 import { alleyFit, dimPath, layoutDoors, layoutScenery, pickDoor, placePanel, placePanelInColumn, tapBand, } from './alley-geometry'
-import type { AlleyEvent, AlleyState } from './alley-machine'
-import { ALLEY_REST, alleyReducer, isLifted } from './alley-machine'
+import { isLifted } from './alley-machine'
 import { letOnboardingGo, onboardingForDoor, onboardingForEntry, } from './alley-onboarding'
 import type { DoorKey } from './alley-plate'
 import { alleyScene, DOORS, doorSpec, plateSourceFor } from './alley-plate'
 import { dropRoom, pickRoom, takeRoom } from './alley-room'
+import { alley, cancelOpen, dispatch, finishOpen, trackOpen, } from './alley-state'
 import { markWelcomeSeen, welcomeSeen } from './alley-welcome'
 import { AlleyCard } from './AlleyCard'
 import { AlleyDoor } from './AlleyDoor'
@@ -71,48 +71,6 @@ const CLEAR_MS = 320
 const SETTLE_MS = 360
 /** A measured edge that moved by less than this has not moved. */
 const MEASURE_EPSILON = 0.5
-
-// The alley's state outlives the component: the open unmounts it (the tab
-// changes under the clone), and Back has to find the door it opened.
-const [alley, setAlley] = createSignal<AlleyState>(ALLEY_REST)
-
-function dispatch(event: AlleyEvent): AlleyState {
-  const next = alleyReducer(untrack(alley), event)
-  setAlley(next)
-  return next
-}
-
-// The open in flight, if any. Back and a rail tab reach it through the
-// shell's registry, a tap anywhere outside the alley (More, the corner chip)
-// through a capture listener, and the alley's own unmount directly. Whichever
-// comes first calls it off and the door goes back to rest.
-interface InFlight {
-  readonly cancel: () => boolean
-  /** Unregister and stop listening; the open is over either way. */
-  readonly done: () => void
-}
-let inFlight: InFlight | null = null
-
-function finishOpen(): void {
-  const open = inFlight
-  inFlight = null
-  open?.done()
-}
-
-function cancelOpen(): boolean {
-  const open = inFlight
-  if (open === null) return false
-  finishOpen()
-  const cancelled = open.cancel()
-  if (cancelled) dispatch({ type: 'cancel' })
-  return cancelled
-}
-
-function onPressOutside(event: Event): void {
-  const target = event.target
-  if (target instanceof Element && target.closest('.mp-alley') !== null) return
-  cancelOpen()
-}
 
 export const RoomsAlley: Component = () => {
   let root: HTMLDivElement | undefined
@@ -437,14 +395,7 @@ export const RoomsAlley: Component = () => {
     }
     void handle.done.then(() => room?.release())
     const unregister = registerDoorOpen(cancelHere)
-    document.addEventListener('pointerdown', onPressOutside, true)
-    inFlight = {
-      cancel: handle.cancel,
-      done: () => {
-        unregister()
-        document.removeEventListener('pointerdown', onPressOutside, true)
-      },
-    }
+    trackOpen(handle.cancel, unregister)
   }
 
   const onSurface = (event: MouseEvent): void => {
