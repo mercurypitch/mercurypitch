@@ -7,11 +7,26 @@
 // with a melody is from the Library. The badge and the debug read-out name
 // it the same way, and neither says upload: a native build without Cloud
 // uploads nothing.
+//
+// A match with stems has one action. On the web it opens the song in the
+// studio's mixer. A native build has no mixer to open: the song goes back to
+// the Karaoke room and plays there, so the action names the room.
 import { fireEvent, render, screen, within } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { demoSessionId } from '@/lib/example-session'
+import type * as NativeBuild from '@/lib/native-build'
 import type { LivePitchContour, MatchCandidate } from '@/lib/shazam/types'
 import { ShazamResults } from './ShazamResults'
+
+/** The build: the web's, until a case makes it a native one. */
+const build = vi.hoisted(() => ({ native: false }))
+
+vi.mock('@/lib/native-build', async (importOriginal) => ({
+  ...(await importOriginal<typeof NativeBuild>()),
+  get IS_NATIVE_BUILD() {
+    return build.native
+  },
+}))
 
 vi.mock('@/lib/shazam/melody-fingerprints', () => ({
   getFingerprintIndex: () => new Map(),
@@ -62,6 +77,7 @@ const SUNG: LivePitchContour = {
 
 afterEach(() => {
   localStorage.removeItem(DEBUG_KEY)
+  build.native = false
 })
 
 describe('a match', () => {
@@ -100,4 +116,73 @@ describe('a match', () => {
       expect(panel.textContent).not.toMatch(/upload/iu)
     })
   }
+})
+
+describe("a song's action", () => {
+  /** The singer's own song, matched 12.5 seconds into it. */
+  const found: MatchCandidate = {
+    ...stem('a-session-of-theirs'),
+    matchOffsetSec: 12.5,
+  }
+
+  /** The one action on the song's card. */
+  function action(): HTMLElement {
+    const card = screen.getByTestId(`shazam-match-${found.melodyId}`)
+    return within(card).getByRole('button')
+  }
+
+  it('opens the song in the mixer on the web, from where the singing began', () => {
+    const onOpenStemMixer = vi.fn()
+    render(() => (
+      <ShazamResults
+        candidates={[found]}
+        onOpenStemMixer={onOpenStemMixer}
+        onTryAgain={() => undefined}
+      />
+    ))
+
+    fireEvent.click(action())
+
+    expect(action().textContent).toBe('Open in Mixer')
+    expect(onOpenStemMixer.mock.calls).toEqual([['a-session-of-theirs', 12.5]])
+  })
+
+  it('names the Karaoke room in a native build, which sings the song there and has no mixer', () => {
+    build.native = true
+    const onOpenStemMixer = vi.fn()
+    render(() => (
+      <ShazamResults
+        candidates={[found]}
+        onOpenStemMixer={onOpenStemMixer}
+        onTryAgain={() => undefined}
+      />
+    ))
+
+    fireEvent.click(action())
+
+    expect(action().textContent).toBe('Sing in the Karaoke room')
+    expect(screen.getByTestId('shazam-results').textContent).not.toMatch(
+      /mixer/iu,
+    )
+    expect(onOpenStemMixer.mock.calls).toEqual([['a-session-of-theirs', 12.5]])
+  })
+})
+
+describe('the debug read-out', () => {
+  it('is headed without a dash', async () => {
+    render(() => (
+      <ShazamResults
+        candidates={[stem('a-session-of-theirs')]}
+        liveContour={SUNG}
+        onTryAgain={() => undefined}
+      />
+    ))
+
+    fireEvent.click(screen.getByTestId('shazam-debug-toggle'))
+    const panel = await screen.findByTestId('shazam-debug-panel')
+
+    expect(within(panel).getByRole('heading').textContent).toBe(
+      'Debug: Match Diagnostics',
+    )
+  })
 })
