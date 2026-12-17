@@ -6,7 +6,6 @@ import type { Component } from 'solid-js'
 import { createMemo, createResource, createSignal, For, Show } from 'solid-js'
 import { setSessionStem } from '@/db/services/manual-stem-service'
 import type { PlayAlongPreset, PlayAlongStemKey, } from '@/features/stem-mixer/play-along'
-import { playAlongPresets } from '@/features/stem-mixer/play-along'
 import type { ExampleCandidate } from '@/lib/example-session'
 import { isExampleSession } from '@/lib/example-session'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
@@ -21,7 +20,7 @@ import type { UvrStatus } from '@/types/uvr'
 import { ExampleCredit } from './ExampleCredit'
 import { Box, Calendar, CheckCircle, ChevronDown, Cpu, DeviceSync, Headphones, Loader2, Midi, Music, Play, Plus, Repeat, RotateCcw, Server, Share, SlidersHorizontal, Trash2, Voice, X, XCircle, Zap, } from './icons'
 import type { OverflowMenuItem } from './OverflowMenu'
-import { PlayAlongSelect } from './PlayAlongSelect'
+import { PlayAlongSelect, singPreset as singPresetFor } from './PlayAlongSelect'
 import { UvrSessionActions } from './UvrSessionActions'
 
 /**
@@ -104,7 +103,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
   ]
   /** "I sing", for a song with a vocal and its music: what the room plays. */
   const singPreset = (): PlayAlongPreset | undefined =>
-    playAlongPresets(playAlongStems()).find((preset) => preset.id === 'sing')
+    singPresetFor(playAlongStems())
 
   const [stemBusy, setStemBusy] = createSignal<'vocal' | 'instrumental' | null>(
     null,

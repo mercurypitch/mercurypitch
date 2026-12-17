@@ -3,7 +3,7 @@
 import { cleanup, render, screen, waitFor } from '@solidjs/testing-library'
 import { Suspense } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { PlayAlongSelect } from '../PlayAlongSelect'
+import { PlayAlongSelect, singPreset } from '../PlayAlongSelect'
 
 const { listStemTypes } = vi.hoisted(() => ({
   listStemTypes: vi.fn(),
@@ -66,5 +66,24 @@ describe('PlayAlongSelect', () => {
     await waitFor(() => expect(picker).toBeEnabled())
     expect(screen.getByRole('option', { name: 'I play guitar' })).toBeVisible()
     expect(screen.queryByRole('option', { name: 'I play' })).toBeNull()
+  })
+})
+
+describe('singPreset', () => {
+  it('is "I sing" for a song with its vocal and its music: the vocal muted, the music kept', () => {
+    expect(singPreset(['vocal', 'instrumental'])).toEqual({
+      id: 'sing',
+      label: 'I sing',
+      description: 'Mute the guide vocal and keep the backing track.',
+      selectedStemKeys: ['vocal', 'instrumental'],
+      mutedStemKeys: ['vocal'],
+    })
+  })
+
+  it('is nothing for a song missing its music or its vocal', () => {
+    expect([singPreset(['vocal']), singPreset(['instrumental'])]).toEqual([
+      undefined,
+      undefined,
+    ])
   })
 })
