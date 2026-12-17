@@ -7,8 +7,9 @@
 // metadata.
 //
 // It sits behind the Debug button of the studio's Sing view
-// (ShazamListen.tsx), which every build draws, the store's
-// included.
+// (ShazamListen.tsx), which the web draws and a native build
+// draws only with the portable console: a store build has
+// neither the button nor this panel (debug-tools.ts).
 // ============================================================
 
 import { createMemo, createSignal, For, Show } from 'solid-js'
