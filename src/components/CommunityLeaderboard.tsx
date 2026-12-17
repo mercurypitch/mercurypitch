@@ -572,7 +572,7 @@ export const CommunityLeaderboard: Component<LeaderboardProps> = (props) => {
       linked
         ? 'Removed'
         : result.status === 'accepted'
-          ? 'You’re friends — they had asked you too'
+          ? 'You’re friends: they had asked you too'
           : 'Request sent',
       'info',
     )
@@ -920,7 +920,7 @@ export const CommunityLeaderboard: Component<LeaderboardProps> = (props) => {
                           when={leagueMe()?.reason !== 'unavailable'}
                           fallback={
                             <>
-                              Leagues aren’t enabled on this environment yet —
+                              Leagues aren’t enabled on this environment yet:
                               its database predates the league tables. Apply the
                               D1 migrations that ship with this change and the
                               ladder lights up.
@@ -974,7 +974,7 @@ export const CommunityLeaderboard: Component<LeaderboardProps> = (props) => {
                   <p class="league-hero-zones">
                     <Show
                       when={leagueNeighbours().up}
-                      fallback={<>Top of the playable ladder — defend it.</>}
+                      fallback={<>Top of the playable ladder. Defend it.</>}
                     >
                       Top {leagueMe()?.league?.promoteCount} advance to{' '}
                       {leagueNeighbours().up?.name}.
@@ -999,7 +999,7 @@ export const CommunityLeaderboard: Component<LeaderboardProps> = (props) => {
                 when={(leagueMe()?.standings?.length ?? 0) > 0}
                 fallback={
                   <p class="weekly-challenges-desc">
-                    Nobody has scored league points yet this week — finish an
+                    Nobody has scored league points yet this week. Finish an
                     exercise or challenge to open the board.
                   </p>
                 }
@@ -1273,7 +1273,7 @@ export const CommunityLeaderboard: Component<LeaderboardProps> = (props) => {
                         <td class="streak-td">
                           <Show
                             when={rowStreak(user) > 0}
-                            fallback={<span class="streak-count">—</span>}
+                            fallback={<span class="streak-count">--</span>}
                           >
                             <div class="streak-bar">
                               <div
