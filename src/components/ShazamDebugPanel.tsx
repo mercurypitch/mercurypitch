@@ -27,7 +27,7 @@ export function ShazamDebugPanel(props: ShazamDebugPanelProps) {
   const noteCountRatio = (): string => {
     const r = ref()
     const u = user()
-    if (!r || !u || r.noteCount === 0) return '—'
+    if (!r || !u || r.noteCount === 0) return '--'
     const ratio = u.noteSequence.length / r.noteCount
     return `${ratio.toFixed(2)} (user: ${u.noteSequence.length}, ref: ${r.noteCount})`
   }
@@ -35,7 +35,7 @@ export function ShazamDebugPanel(props: ShazamDebugPanelProps) {
   const durationRatio = (): string => {
     const r = ref()
     const u = user()
-    if (!r || !u || r.durationSec === 0) return '—'
+    if (!r || !u || r.durationSec === 0) return '--'
     const ratio = u.durationSec / r.durationSec
     return `${ratio.toFixed(2)} (user: ${u.durationSec.toFixed(1)}s, ref: ${r.durationSec.toFixed(1)}s)`
   }
@@ -160,7 +160,7 @@ export function ShazamDebugPanel(props: ShazamDebugPanelProps) {
         </div>
         <div class={styles.metaItem}>
           <span class={styles.metaLabel}>Ref BPM</span>
-          <span class={styles.metaValue}>{ref()?.bpm ?? '—'}</span>
+          <span class={styles.metaValue}>{ref()?.bpm ?? '--'}</span>
         </div>
         <div class={styles.metaItem}>
           <span class={styles.metaLabel}>Note Count Ratio</span>

@@ -118,6 +118,9 @@ describe('useMidiSongPicker canonical import seam', () => {
       [],
       song,
     )
+    expect(picker.importStatus()).toBe(
+      'Loaded: Canonical Study, scoring "Track 1" (1 notes)',
+    )
     expect(localStorage.getItem('pitchperfect_guitar_songs')).toBeNull()
     dispose()
   })
@@ -146,7 +149,7 @@ describe('useMidiSongPicker canonical import seam', () => {
     expect(onSongLoaded).not.toHaveBeenCalled()
     expect(picker.selectedId()).toBeNull()
     expect(picker.importStatus()).toBe(
-      'Imported: Drum Study — drum parts are preserved, but this pitch view cannot play them',
+      'Imported: Drum Study. Drum parts are preserved, but this pitch view cannot play them',
     )
     dispose()
   })

@@ -40,7 +40,7 @@ export const MidiTrackPickerModal: Component<MidiTrackPickerModalProps> = (
         onClick={(e) => e.stopPropagation()}
       >
         <div class={`${props.prefix}-modal-header`}>
-          <h3>Choose Tracks — {props.song().name}</h3>
+          <h3>Choose Tracks: {props.song().name}</h3>
           <button
             class={`${props.prefix}-modal-close`}
             onClick={() => props.onClose()}

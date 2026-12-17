@@ -45,7 +45,7 @@ export const JAM_MODES: readonly JamModeInfo[] = [
   {
     id: 'harmony',
     label: 'Harmony Stack',
-    blurb: 'One voice per chord tone — root, third, fifth. Build the chord.',
+    blurb: 'One voice per chord tone: root, third, fifth. Build the chord.',
     roleNames: ['Root', 'Third', 'Fifth'],
     minPeers: 2,
   },

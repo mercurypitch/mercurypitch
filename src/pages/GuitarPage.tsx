@@ -112,7 +112,7 @@ export function GuitarPage(props: GuitarPageProps) {
     void guitar.startMic().then((ok) => {
       if (!ok) {
         showNotification(
-          'Microphone unavailable — check permissions or the selected input device.',
+          'Microphone unavailable. Check permissions or the selected input device.',
           'error',
         )
       }
@@ -309,7 +309,7 @@ export function GuitarPage(props: GuitarPageProps) {
       const drumCount = song.tracks.length - pitchedCount
       if (score === null) {
         setGpStatus(
-          `Imported ${name} — ${drumCount} drum ${drumCount === 1 ? 'part' : 'parts'} preserved; this pitch view cannot play them`,
+          `Imported ${name}: ${drumCount} drum ${drumCount === 1 ? 'part' : 'parts'} preserved; this pitch view cannot play them`,
         )
       } else {
         setGpStatus(
@@ -381,7 +381,7 @@ export function GuitarPage(props: GuitarPageProps) {
                   <BusyLink
                     class={barStyles.chipBtn}
                     href={GUITAR_NIGHT_PATH}
-                    title="Open Guitar Night — the Velvet Rehearsal play-along room"
+                    title="Open Guitar Night, the Velvet Rehearsal play-along room"
                     aria-label="Open Guitar Night"
                     data-testid="guitar-room-chip"
                     data-tour="guitar-room-chip"
@@ -449,7 +449,7 @@ export function GuitarPage(props: GuitarPageProps) {
               <BusyLink
                 class={barStyles.chipBtn}
                 href={GUITAR_NIGHT_PATH}
-                title="Open Guitar Night — the Velvet Rehearsal play-along room"
+                title="Open Guitar Night, the Velvet Rehearsal play-along room"
                 busyLabel="Opening Guitar Night…"
               >
                 <span class={barStyles.chipIcon} aria-hidden="true">
@@ -900,7 +900,7 @@ export function GuitarPage(props: GuitarPageProps) {
                     {transcriptionTrainer.phase() === 'idle'
                       ? 'Load audio to start'
                       : transcriptionTrainer.phase() === 'loaded'
-                        ? 'Ready — press Play'
+                        ? 'Ready. Press Play'
                         : `${transcriptionTrainer.currentTime().toFixed(1)}s / ${transcriptionTrainer.duration().toFixed(1)}s`}
                   </span>
                 </div>

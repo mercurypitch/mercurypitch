@@ -272,7 +272,7 @@ export function PianoPage(props: PianoPageProps) {
               <BusyLink
                 class={`${barStyles.chipBtn} ${launchStyles.desktopLink}`}
                 href={PIANO_NIGHT_PATH}
-                title="Open Piano Night — the new Performance Horizon room"
+                title="Open Piano Night, the new Performance Horizon room"
                 data-tour="piano-night-launch"
                 data-testid="open-piano-night"
                 busyLabel="Opening Piano Night…"
@@ -372,7 +372,7 @@ export function PianoPage(props: PianoPageProps) {
                   void fallingNotes.startMic().then((ok) => {
                     if (!ok) {
                       showNotification(
-                        'Microphone unavailable — check permissions or the selected input device.',
+                        'Microphone unavailable. Check permissions or the selected input device.',
                         'error',
                       )
                     }

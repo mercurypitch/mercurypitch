@@ -305,7 +305,7 @@ export const GuitarRiffTracker: Component<GuitarRiffTrackerProps> = ({
         when={state.phase() === 'idle' && state.recordedNotes().length === 0}
       >
         <div class={styles.emptyState}>
-          Record a riff — play your guitar into the mic, then score it against a
+          Record a riff: play your guitar into the mic, then score it against a
           target melody.
         </div>
       </Show>

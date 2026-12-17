@@ -157,7 +157,7 @@ export function useMidiSongPicker<T>(
     if (scoreTrack === null) {
       setSelectedId(opts.currentSong()?.id ?? null)
       setImportStatus(
-        `Imported: ${song.name} — drum parts are preserved, but this pitch view cannot play them`,
+        `Imported: ${song.name}. Drum parts are preserved, but this pitch view cannot play them`,
       )
       return
     }
@@ -186,7 +186,7 @@ export function useMidiSongPicker<T>(
       song,
     )
     setImportStatus(
-      `Loaded: ${song.name} — scoring "${scoreTrack.name}" (${scoreTrack.noteCount} notes)${
+      `Loaded: ${song.name}, scoring "${scoreTrack.name}" (${scoreTrack.noteCount} notes)${
         backing.length > 0 ? ` + ${backing.length} backing notes` : ''
       }`,
     )

@@ -367,7 +367,7 @@ describe('LoopRangeRail close-up', () => {
   it("keeps Guitar Night's words when the host names nothing", () => {
     mountCloseUp()
     const zoomIn = screen.getByRole('button', { name: 'Focus the A B loop' })
-    expect(zoomIn).toHaveAttribute('title', 'Focus A–B')
+    expect(zoomIn).toHaveAttribute('title', 'Focus A-B')
 
     fireEvent.click(zoomIn)
 

@@ -48,7 +48,7 @@ export function usePlaybackMicNudge(opts: PlaybackMicNudgeOptions): void {
 
     setMicPracticeOffered(true)
     const id = showActionNotification(
-      'Your mic is off — enable it so your practice is heard and scored. You can always toggle it with the mic button.',
+      'Your mic is off. Enable it so your practice is heard and scored. You can always toggle it with the mic button.',
       'info',
       {
         label: 'Enable mic',

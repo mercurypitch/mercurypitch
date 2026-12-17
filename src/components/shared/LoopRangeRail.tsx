@@ -65,7 +65,7 @@ export interface LoopRangeRailProps {
   lensSide?: 'above' | 'over'
   /**
    * The close-up button's name and tooltip while the close-up is shut, in
-   * the host's words. Without one it keeps Guitar Night's: "Focus A–B",
+   * the host's words. Without one it keeps Guitar Night's: "Focus A-B",
    * read out as "Focus the A B loop".
    */
   zoomInLabel?: string
@@ -449,7 +449,7 @@ export const LoopRangeRail: Component<LoopRangeRailProps> = (props) => {
           aria-label="Focused A B loop editor"
           data-testid={`${props.testIdPrefix}-loop-precision-lens`}
         >
-          <span class={styles.precisionLabel}>A–B detail</span>
+          <span class={styles.precisionLabel}>A-B detail</span>
           <div ref={precisionRail} class={styles.precisionRail}>
             <div class={styles.track} aria-hidden="true" />
             <div
@@ -491,7 +491,7 @@ export const LoopRangeRail: Component<LoopRangeRailProps> = (props) => {
           title={
             focused()
               ? (props.zoomOutLabel ?? 'Full score')
-              : (props.zoomInLabel ?? 'Focus A–B')
+              : (props.zoomInLabel ?? 'Focus A-B')
           }
           onClick={() => setFocused((current) => !current)}
         >

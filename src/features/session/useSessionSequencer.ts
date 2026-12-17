@@ -352,7 +352,7 @@ export function useSessionSequencer(deps: Deps): SessionSequencer {
       // stays in the session, because restoring the melody makes it whole.
       playbackRuntime.stop()
       showNotification(
-        `Skipping “${nextItem.label}” — that melody was deleted.`,
+        `Skipping “${nextItem.label}”: that melody was deleted.`,
         'warning',
       )
       scheduleCleanup(() => handleSessionItemComplete(), 0)

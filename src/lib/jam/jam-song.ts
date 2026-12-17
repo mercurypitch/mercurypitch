@@ -384,14 +384,14 @@ export function songPlayableInRoom(
       ok: true,
       needsShare: true,
       warning:
-        'Only you can hear this one so far. Send it to the room and everybody gets the backing track — until then they see the words, the notes and the pitch lanes.',
+        'Only you can hear this one so far. Send it to the room and everybody gets the backing track. Until then they see the words, the notes and the pitch lanes.',
     }
   }
   if (song.origin === 'local') {
     return {
       ok: true,
       warning:
-        'Only you can hear this one — it is on your device, not shared with the room yet.',
+        'Only you can hear this one: it is on your device, not shared with the room yet.',
     }
   }
   return { ok: true }

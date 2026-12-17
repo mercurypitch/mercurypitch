@@ -87,7 +87,7 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
       void fn.startMic().then((ok) => {
         if (!ok) {
           showNotification(
-            'Microphone unavailable — check permissions or the selected input device.',
+            'Microphone unavailable. Check permissions or the selected input device.',
             'error',
           )
         }
@@ -430,7 +430,7 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
           </Show>
         </OptionSection>
 
-        <DesktopHint message="A-B loops, per-track mixing & more — on desktop." />
+        <DesktopHint message="A-B loops, per-track mixing & more, on desktop." />
       </OptionsSheet>
 
       {/* ── Song / track picker modals (stage hosts them — the desktop
