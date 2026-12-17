@@ -1003,7 +1003,7 @@ test('imports and persists a canonical Piano project in the browser @smoke', asy
   })
 
   const trackChooser = page.getByRole('heading', {
-    name: 'Choose Tracks — worker-fixture',
+    name: 'Choose Tracks: worker-fixture',
   })
   await expect(trackChooser).toBeVisible()
   const trackModal = trackChooser.locator('..').locator('..')
