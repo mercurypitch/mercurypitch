@@ -616,7 +616,7 @@ export async function walkKaraoke(browser, args, frame, kit) {
     await page
       .locator('.history-list-inline .uvr-session-result')
       .first()
-      .getByRole('button', { name: /View Results/u })
+      .getByRole('button', { name: /View results/u })
       .first()
       .tap()
     await visible('.rv-full-mix-card .rv-stem-btn-play')

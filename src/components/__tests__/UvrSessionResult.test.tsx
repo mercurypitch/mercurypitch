@@ -365,36 +365,80 @@ describe('UvrSessionResult Component', () => {
       )
     })
 
-    it('names no way of separating in a native build without Cloud, where the examples read as server-made', () => {
-      build.native = true
-      build.cloud = false
-      try {
-        // The examples are seeded as server-made (examples-library.ts).
-        const example = exampleSessionFrom(
-          {
-            slug: 'josephine',
-            title: 'Josephine',
-            artist: 'Josh Woodward',
-            attribution: { text: '', url: '', license: '', licenseUrl: '' },
-            stems: {
-              vocal: 'https://r2.example/demo/josephine/vocal.m4a',
-              instrumental:
-                'https://r2.example/demo/josephine/instrumental.m4a',
+    // A native build separates nothing on the device and names no server:
+    // its card says where the song is from, in the words the match card and
+    // the fingerprint inspector use (Example, Your song). The examples are
+    // seeded as server-made (examples-library.ts), which on the phone read
+    // "Cloud Server" with Cloud, a server no example ever went to.
+    for (const [where, cloud] of [
+      ['with Cloud', true],
+      ['without Cloud', false],
+    ] as const) {
+      it(`names an example song Example in a native build ${where}, and no server`, () => {
+        build.native = true
+        build.cloud = cloud
+        try {
+          const example = exampleSessionFrom(
+            {
+              slug: 'josephine',
+              title: 'Josephine',
+              artist: 'Josh Woodward',
+              attribution: { text: '', url: '', license: '', licenseUrl: '' },
+              stems: {
+                vocal: 'https://r2.example/demo/josephine/vocal.m4a',
+                instrumental:
+                  'https://r2.example/demo/josephine/instrumental.m4a',
+              },
             },
-          },
-          0,
-        )
-        expect(example.processingMode).toBe('server')
-        seedSession({ ...example })
+            0,
+          )
+          expect(example.processingMode).toBe('server')
+          seedSession({ ...example })
 
-        render(() => (
-          <UvrSessionResult {...defaultProps} sessionId={example.sessionId} />
-        ))
+          render(() => (
+            <UvrSessionResult {...defaultProps} sessionId={example.sessionId} />
+          ))
 
-        expect(document.querySelector('.status-provider')).toBeNull()
-        expect(document.body.textContent).not.toMatch(/Cloud/u)
+          expect(document.querySelector('.status-provider')?.textContent).toBe(
+            'MusicExample',
+          )
+          expect(document.body.textContent).not.toMatch(/Cloud|Server/u)
+        } finally {
+          build.native = false
+          build.cloud = false
+        }
+      })
+    }
+
+    it('names a song the singer imported Your song in a native build, whichever machine separated it', () => {
+      build.native = true
+      build.cloud = true
+      try {
+        for (const made of [
+          { processingMode: 'server' },
+          { processingMode: 'local', provider: 'webgpu' },
+        ]) {
+          seedSession({
+            sessionId: 'session-123',
+            status: 'completed',
+            progress: 100,
+            createdAt: Date.now() - 3600000,
+            ...made,
+          })
+
+          const { unmount } = render(() => (
+            <UvrSessionResult {...defaultProps} />
+          ))
+
+          expect(document.querySelector('.status-provider')?.textContent).toBe(
+            'MusicYour song',
+          )
+          expect(document.body.textContent).not.toMatch(/Cloud|Server|GPU/u)
+          unmount()
+        }
       } finally {
         build.native = false
+        build.cloud = false
       }
     })
 
@@ -604,6 +648,50 @@ describe('UvrSessionResult Component', () => {
       fireEvent.click(viewButton)
 
       expect(defaultProps.onView).toHaveBeenCalledWith('session-123')
+    })
+
+    // The rest of the app writes it "View results" (UvrProcessControl.tsx).
+    // The web's card keeps the capitals it has; a native build's does not.
+    it('writes View results in sentence case in a native build, and it opens the song', () => {
+      build.native = true
+      try {
+        seedSession({
+          sessionId: 'session-123',
+          status: 'completed',
+          progress: 100,
+          outputs: { vocal: '/stems/vocal.wav' },
+          createdAt: Date.now() - 3600000,
+        })
+
+        render(() => <UvrSessionResult {...defaultProps} />)
+        const view = screen.getByRole('button', { name: /view results/iu })
+        fireEvent.click(view)
+
+        expect(view.textContent).toBe('Play View results')
+        expect(defaultProps.onView).toHaveBeenCalledWith('session-123')
+      } finally {
+        build.native = false
+      }
+    })
+
+    it('writes View progress the same way in a native build while a song is separating', () => {
+      build.native = true
+      try {
+        seedSession({
+          sessionId: 'session-123',
+          status: 'processing',
+          progress: 45,
+          createdAt: Date.now() - 3600000,
+        })
+
+        render(() => <UvrSessionResult {...defaultProps} />)
+
+        expect(
+          screen.getByRole('button', { name: /view progress/iu }).textContent,
+        ).toBe('Loader2 View progress')
+      } finally {
+        build.native = false
+      }
     })
 
     it('does not show view results button for non-completed sessions', () => {
@@ -859,6 +947,76 @@ describe('UvrSessionResult Component', () => {
           mutedStemKeys: ['instrumental'],
         }),
       )
+    })
+
+    // In a native build a song chosen here is handed to the Karaoke room,
+    // whichever role was picked (UvrPanel.tsx, handToRoom): the room mutes
+    // no backing track, so "I play" did not do what it said, and the picker
+    // came up showing "I sing", which a tap could then not choose. The card
+    // offers the one thing that happens, as a button, in the words the
+    // match card uses for it (ShazamResults.tsx).
+    describe('in a native build', () => {
+      const song = {
+        sessionId: 'session-123',
+        status: 'completed',
+        progress: 100,
+        outputs: {
+          vocal: '/stems/vocal.wav',
+          instrumental: '/stems/instrumental.wav',
+        },
+        originalFile: { name: 'song.mp3', size: 1024, mimeType: 'audio/mpeg' },
+        createdAt: Date.now(),
+      }
+
+      beforeEach(() => {
+        build.native = true
+      })
+      afterEach(() => {
+        build.native = false
+      })
+
+      it('offers Sing in the Karaoke room as a button, which sends the song there to sing', () => {
+        const onPlayAlong = vi.fn()
+        seedSession(song)
+        render(() => (
+          <UvrSessionResult {...defaultProps} onPlayAlong={onPlayAlong} />
+        ))
+
+        // The icons are stand-ins here that spell their names out.
+        const sing = screen.getByRole('button', {
+          name: /Sing in the Karaoke room$/u,
+        })
+        fireEvent.click(sing)
+
+        expect(sing.textContent).toBe('Voice Sing in the Karaoke room')
+        expect(onPlayAlong.mock.calls).toEqual([
+          ['session-123', expect.objectContaining({ id: 'sing' })],
+        ])
+      })
+
+      it('draws no picker, and offers no role the room does not play', () => {
+        seedSession(song)
+        render(() => (
+          <UvrSessionResult {...defaultProps} onPlayAlong={vi.fn()} />
+        ))
+
+        expect(screen.queryByRole('combobox')).toBeNull()
+        expect(document.body.textContent).not.toMatch(/I play|Play along/u)
+      })
+
+      it('offers no way to sing a song that is missing its music, which the room cannot play', () => {
+        seedSession({ ...song, outputs: { vocal: '/stems/vocal.wav' } })
+        render(() => (
+          <UvrSessionResult {...defaultProps} onPlayAlong={vi.fn()} />
+        ))
+
+        expect(
+          screen.queryByRole('button', { name: /Sing in the Karaoke room$/u }),
+        ).toBeNull()
+        expect(
+          screen.getByRole('button', { name: /view results/iu }),
+        ).toBeVisible()
+      })
     })
   })
 })

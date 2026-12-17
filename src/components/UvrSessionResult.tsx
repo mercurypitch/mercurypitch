@@ -6,8 +6,10 @@ import type { Component } from 'solid-js'
 import { createMemo, createResource, createSignal, For, Show } from 'solid-js'
 import { setSessionStem } from '@/db/services/manual-stem-service'
 import type { PlayAlongPreset, PlayAlongStemKey, } from '@/features/stem-mixer/play-along'
+import { playAlongPresets } from '@/features/stem-mixer/play-along'
+import type { ExampleCandidate } from '@/lib/example-session'
 import { isExampleSession } from '@/lib/example-session'
-import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { sessionSize, sessionSizeLabel } from '@/lib/session-size'
 import { hasStemFingerprint } from '@/lib/shazam/melody-fingerprints'
 import { deleteUvrSessionWithWarning } from '@/lib/uvr-delete'
@@ -23,14 +25,18 @@ import { PlayAlongSelect } from './PlayAlongSelect'
 import { UvrSessionActions } from './UvrSessionActions'
 
 /**
- * The server's name on a row. None in a native build without Cloud, which
- * names no server: a plain conditional on the constants, so that build
- * carries none of the words, and a song the server made (the examples
- * among them, examples-library.ts) shows no badge there. A song made on
- * the device keeps its GPU or CPU.
+ * Where a song is from, as a native build's card names it: one of the
+ * examples, or one of the singer's own. The words the match card and the
+ * fingerprint inspector use (ShazamResults.tsx, FingerprintInspector.tsx).
+ *
+ * The web's card names the machine that separated the song instead: the
+ * Cloud Server, or the browser's GPU or CPU. A native build separates
+ * nothing on the device, and the examples, which are seeded as server-made
+ * (examples-library.ts), read "Cloud Server" there: a server no example
+ * ever went to, and words a build without Cloud may not say at all.
  */
-function serverName(): string {
-  return IS_NATIVE_BUILD && !KARAOKE_IMPORT ? '' : 'Cloud Server'
+function originLabel(session: ExampleCandidate | undefined): string {
+  return isExampleSession(session) ? 'Example' : 'Your song'
 }
 
 interface SessionResultProps {
@@ -96,6 +102,9 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
     ...(hasVocal() ? (['vocal'] as const) : []),
     ...(hasInstrumental() ? (['instrumental'] as const) : []),
   ]
+  /** "I sing", for a song with a vocal and its music: what the room plays. */
+  const singPreset = (): PlayAlongPreset | undefined =>
+    playAlongPresets(playAlongStems()).find((preset) => preset.id === 'sing')
 
   const [stemBusy, setStemBusy] = createSignal<'vocal' | 'instrumental' | null>(
     null,
@@ -496,33 +505,43 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
               : ''
           })()}
         </span>
-        <Show
-          when={
-            session()?.processingMode === 'server'
-              ? serverName() !== ''
-              : session()?.provider
-          }
-        >
-          <div class="status-provider">
-            <span
-              class="provider-icon"
-              classList={{ 'provider-gpu': session()?.provider === 'webgpu' }}
-            >
-              {session()?.processingMode === 'server' ? (
-                <Server />
-              ) : session()?.provider === 'webgpu' ? (
-                <Zap />
-              ) : (
-                <Cpu />
-              )}
-            </span>
-            {session()?.processingMode === 'server'
-              ? serverName()
-              : session()?.provider === 'webgpu'
-                ? 'GPU (WebGPU)'
-                : 'CPU (WASM)'}
-          </div>
-        </Show>
+        {/* A plain conditional on the constant, so each build carries one
+            badge: a native build says where the song is from (originLabel),
+            the web which machine separated it. */}
+        {IS_NATIVE_BUILD ? (
+          <Show when={session()}>
+            <div class="status-provider">
+              <span class="provider-icon">
+                <Music />
+              </span>
+              {originLabel(session())}
+            </div>
+          </Show>
+        ) : (
+          <Show
+            when={session()?.processingMode === 'server' || session()?.provider}
+          >
+            <div class="status-provider">
+              <span
+                class="provider-icon"
+                classList={{ 'provider-gpu': session()?.provider === 'webgpu' }}
+              >
+                {session()?.processingMode === 'server' ? (
+                  <Server />
+                ) : session()?.provider === 'webgpu' ? (
+                  <Zap />
+                ) : (
+                  <Cpu />
+                )}
+              </span>
+              {session()?.processingMode === 'server'
+                ? 'Cloud Server'
+                : session()?.provider === 'webgpu'
+                  ? 'GPU (WebGPU)'
+                  : 'CPU (WASM)'}
+            </div>
+          </Show>
+        )}
         {/* A song that arrived by device sync or Drive restore is the
             bundle's re-encode, not the original — said on the card, so
             "why does this one sound different" has a visible answer. */}
@@ -879,7 +898,10 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
                 when={session()?.status === 'processing'}
                 fallback={
                   <>
-                    <Play /> View Results
+                    {/* Sentence case in a native build, as the rest of the
+                        app writes it (UvrProcessControl.tsx). The web's
+                        card keeps the capitals it has. */}
+                    <Play /> {IS_NATIVE_BUILD ? 'View results' : 'View Results'}
                   </>
                 }
               >
@@ -892,7 +914,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
                 >
                   <Loader2 />
                 </span>{' '}
-                View Progress
+                {IS_NATIVE_BUILD ? 'View progress' : 'View Progress'}
               </Show>
             </button>
             <Show
@@ -901,17 +923,43 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
                 props.onPlayAlong !== undefined
               }
             >
-              <PlayAlongSelect
-                sessionId={props.sessionId}
-                availableStems={playAlongStems()}
-                discoverStoredStems
-                compact
-                disabled={props.disabled}
-                ariaLabel={`Choose what you perform in ${session()?.originalFile?.name ?? 'this song'}`}
-                onSelect={(preset) =>
-                  props.onPlayAlong?.(props.sessionId, preset)
-                }
-              />
+              {/* The web's picker opens the song in the mixer with the
+                  chosen part muted. A native build has no mixer: whichever
+                  role is picked, the song is handed to the Karaoke room
+                  (UvrPanel.tsx, handToRoom), which mutes no backing track.
+                  So "I play" did not do what it said there, and the picker
+                  came up showing "I sing", which a tap could then not
+                  choose. A native build offers the one thing that happens,
+                  as a button, in the match card's words for it
+                  (ShazamResults.tsx), for a song the room can play. */}
+              {IS_NATIVE_BUILD ? (
+                <Show when={singPreset()}>
+                  {(preset) => (
+                    <button
+                      type="button"
+                      class="session-result-btn session-result-btn-mixer"
+                      disabled={props.disabled}
+                      onClick={() =>
+                        props.onPlayAlong?.(props.sessionId, preset())
+                      }
+                    >
+                      <Voice /> Sing in the Karaoke room
+                    </button>
+                  )}
+                </Show>
+              ) : (
+                <PlayAlongSelect
+                  sessionId={props.sessionId}
+                  availableStems={playAlongStems()}
+                  discoverStoredStems
+                  compact
+                  disabled={props.disabled}
+                  ariaLabel={`Choose what you perform in ${session()?.originalFile?.name ?? 'this song'}`}
+                  onSelect={(preset) =>
+                    props.onPlayAlong?.(props.sessionId, preset)
+                  }
+                />
+              )}
             </Show>
             <Show when={session()?.status === 'completed' && hasSelection()}>
               <button
