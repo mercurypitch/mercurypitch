@@ -49,7 +49,7 @@
 import { createSignal } from 'solid-js'
 import type { Locale, TranslationLocale } from './locale'
 import { appLocale, intlTag, PSEUDO_LOCALE } from './locale'
-import { pseudoLocalize } from './pseudo'
+import { PSEUDO_LANGUAGE } from './pseudo'
 
 // ------------------------------------------------------------
 // What a message can be
@@ -343,7 +343,7 @@ function current<M extends Message>(
 /** The text as the app language shows it: itself, or the pseudo-language's. */
 function shown(text: string, locale: Locale): string {
   return PSEUDO_AVAILABLE && locale === PSEUDO_LOCALE
-    ? pseudoLocalize(text)
+    ? PSEUDO_LANGUAGE.localize(text)
     : text
 }
 

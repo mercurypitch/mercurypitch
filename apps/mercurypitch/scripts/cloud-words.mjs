@@ -1,4 +1,5 @@
-// Cloud's words, for the CLOUD OFF check in assert-bundle.mjs.
+// Cloud's words, for the CLOUD OFF check in assert-bundle.mjs, in English
+// and in each language a catalog is written in (CLOUD_WORDS_BY_LANGUAGE).
 //
 // A build without Cloud (KARAOKE_IMPORT off) says none of these words in any
 // string its chunks carry: Cloud's name, its offer and padlock, and the
@@ -47,6 +48,33 @@ export const CLOUD_WORDS = [
   /\b(?:studio|cloud) GPU\b/iu,
   // A song the singer separates, or has separated.
   /\bsongs? you(?:['\u2019]ve| have)? separated?\b/iu,
+]
+
+/**
+ * Cloud's words in each language a catalog is written in, read by the same
+ * scan: a Cloud sentence a translator put in a shared surface's catalog by
+ * mistake, which a build without Cloud would carry in that language. Cloud's
+ * name stays English in every language, so `\bCloud\b` above already finds
+ * it, and the price pattern takes a decimal comma and the narrow space
+ * French puts before the euro sign. The pull request that translates a Cloud
+ * catalog adds that catalog's own phrases in its language, reviewed as
+ * CLOUD_WORDS is.
+ */
+export const CLOUD_WORDS_BY_LANGUAGE = {
+  es: [
+    /\bsuscri(?:pci[oó]n|bir)/iu,
+    /\bimporta(?:r)? (?:una|tu|tus) canci[oó]n/iu,
+  ],
+  de: [/\bAbo(?:nnement)?s?\b/u, /\bSongs? importieren\b/iu],
+  fr: [/\babonnement/iu, /\bimporter (?:une|ta|tes) chanson/iu],
+  it: [/\babbonament/iu, /\bimporta(?:re)? (?:una|la tua) canzon/iu],
+  hr: [/\bpretplat/iu, /\buvez(?:i|ite)? pjesm/iu],
+}
+
+/** Every word the scan looks for: CLOUD_WORDS, then each language's. */
+export const ALL_CLOUD_WORDS = [
+  ...CLOUD_WORDS,
+  ...Object.values(CLOUD_WORDS_BY_LANGUAGE).flat(),
 ]
 
 const SEPARATION =
@@ -213,7 +241,7 @@ export function cloudWordsIn(literals, allowed = CLOUD_WORDS_ALLOWED) {
           ? left.split(part).join(' ')
           : left.replace(part, ' ')
     }
-    for (const word of CLOUD_WORDS) {
+    for (const word of ALL_CLOUD_WORDS) {
       const match = word.exec(left)
       if (match === null) continue
       said.add(`${file}: ${JSON.stringify(aroundWord(left, match.index))}`)

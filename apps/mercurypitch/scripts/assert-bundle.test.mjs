@@ -21,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
 import { SWITCHES } from '../store-contents.mjs'
 import { CLOUD_OFF_MUST_CARRY, CLOUD_OFF_PIECES, cloudOffChecks, KARAOKE_STAGE_2, markersBySwitch, SONG_PAGES, songPagesCheck, switchChecks, } from './assert-bundle.mjs'
-import { bundleLiterals, CLOUD_WORDS, CLOUD_WORDS_ALLOWED, } from './cloud-words.mjs'
+import { ALL_CLOUD_WORDS, bundleLiterals, CLOUD_WORDS, CLOUD_WORDS_ALLOWED, CLOUD_WORDS_BY_LANGUAGE, } from './cloud-words.mjs'
 
 const SCRIPT = fileURLToPath(new URL('./assert-bundle.mjs', import.meta.url))
 const NAMES = SWITCHES.map(({ name }) => name)
@@ -631,6 +631,53 @@ describe("the scan for Cloud's words", () => {
     expect(checks.map(({ label }) => label)).toContain(
       "dist: the store build is not held to Cloud's words, as KARAOKE_IMPORT=on says",
     )
+  })
+
+  it('catches a Cloud sentence in each language a catalog is written in, as a translator might put one in a shared catalog', () => {
+    const said = (literal) =>
+      failed(scan([{ file: 'assets/i18n-es-abcdefgh.js', literal }])).map(
+        ({ fix }) => fix,
+      )
+
+    for (const literal of [
+      'Tu suscripción se renueva cada mes',
+      'Importa tu canción y cántala',
+      'Dein Abo verlängert sich jeden Monat',
+      'Songs importieren',
+      'Ton abonnement se renouvelle',
+      'Importer une chanson',
+      'Il tuo abbonamento si rinnova',
+      'Importa una canzone',
+      'Tvoja pretplata se obnavlja',
+      'Uvezi pjesmu',
+    ]) {
+      expect(said(literal), literal).toEqual([
+        expect.stringContaining(
+          `assets/i18n-es-abcdefgh.js: ${JSON.stringify(literal)}`,
+        ),
+      ])
+    }
+    // Words of a shared surface in the same languages pass.
+    for (const literal of [
+      'Escucha tu canción',
+      'Am Abend singen',
+      'Une chanson pour toi',
+      'Canta una canzone',
+      'Otpjevaj pjesmu',
+    ]) {
+      expect(said(literal), literal).toEqual([])
+    }
+    expect(Object.keys(CLOUD_WORDS_BY_LANGUAGE)).toEqual([
+      'es',
+      'de',
+      'fr',
+      'it',
+      'hr',
+    ])
+    expect(ALL_CLOUD_WORDS).toEqual([
+      ...CLOUD_WORDS,
+      ...Object.values(CLOUD_WORDS_BY_LANGUAGE).flat(),
+    ])
   })
 
   it('keeps its words and its allowed strings in reviewed lists, each allowed string with its reason', () => {

@@ -117,9 +117,21 @@ const KARAOKE_STAGE_2 = [
   '/apps/mercurypitch/src/shell/community/community-store.ts',
 ]
 
+/**
+ * Cloud's messages are on the list by name: a `<surface>.cloud.messages.ts`
+ * module holds copy only a build with Cloud says, and when nothing reads it
+ * it drops whole, with the loaders of its catalogs in every language.
+ * `assert-bundle.mjs` checks that each such surface is filed under
+ * KARAOKE_IMPORT, so STAGE 2 proves it gone from a build without Cloud.
+ */
+const CLOUD_MESSAGES = /\.cloud\.messages\.ts$/u
+
 function isKaraokeStage2(id: string): boolean {
   const path = id.replace(/\?.*$/u, '').replace(/\\/gu, '/')
-  return KARAOKE_STAGE_2.some((module) => path.endsWith(module))
+  return (
+    CLOUD_MESSAGES.test(path) ||
+    KARAOKE_STAGE_2.some((module) => path.endsWith(module))
+  )
 }
 
 /**
