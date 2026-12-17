@@ -8108,3 +8108,4 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
 - 20:1x GATES builder a488228ec152ab552 ((model) max, background): brief $S/briefs/i18n-gates.md, worktree /home/user/wt/i18n-gates, branch feat/native-v1-i18n-gates, hand-back $S/i18n-gates/HANDBACK.md. On hand-back: review, push, PR, subscribe, merge on green (standing authorization: no owner decision in it).
 - AGENTS IN FLIGHT (2): glossary-es ac9aa398984f13565, i18n-gates a488228ec152ab552. Both (model) max.
 - 20:5x MAIN 6d44ef73e CI ALL GREEN (Browser tests 1-4/4, Unit 1-2/2, PR Gate, Mercury Pitch, iOS Release, Android, Build & Deploy App, Code health ratchet). Waiting on glossary-es and i18n-gates hand-backs.
+- 20:50 check-in: glossary-es committed 7beeb1ba5 'docs(i18n): The Spanish glossary' (on 6d44ef73e) + HANDBACK written, reply pending. i18n-gates working (4 files changed, no commit yet). Disk 51G, uptime 1:17. No open PRs. Nothing due.
