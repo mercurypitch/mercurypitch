@@ -17,8 +17,9 @@
 // each test stops one that does from reaching the next.
 
 import { untrack } from 'solid-js'
-import type { DefinedCopy, Message, MessageKind, Messages, PluralForms, } from './copy'
-import { definedCopies, forgetCatalogs, loadLocale, messageKind, registeredCatalog, } from './copy'
+import { budgetProblems, englishProblems, messageProblems, readsAsEnglish, } from './catalog-rules'
+import type { CatalogLists, DefinedCopy, Messages } from './copy'
+import { definedCopies, forgetCatalogs, loadLocale, registeredCatalog, registeredCatalogLists, } from './copy'
 import type { Locale, TranslationLocale } from './locale'
 import { appLocale, PLANNED_LOCALES, setAppLocale } from './locale'
 
@@ -64,6 +65,12 @@ export interface CatalogReport {
    * check a function, so each needs a reviewer and a test of its own.
    */
   readonly functionMessages: string[]
+  /**
+   * Every key a catalog marks stale in a language that need not be
+   * complete, as `<catalog key> <message key>`: each reads in English until
+   * it is translated again.
+   */
+  readonly staleMessages: string[]
 }
 
 export interface CatalogCheckOptions {
@@ -75,136 +82,51 @@ const TRANSLATION_LOCALES = PLANNED_LOCALES.filter(
   (locale): locale is TranslationLocale => locale !== 'en',
 )
 
-const KIND_NAMES: Readonly<Record<MessageKind, string>> = {
-  text: 'text',
-  function: 'a function',
-  plural: 'a plural',
-  ordinal: 'an ordinal',
-  select: 'a select',
-}
-
-const DASHES = /[\u2013\u2014]/u
-
-function placeholders(texts: readonly string[]): string[] {
-  const names = new Set<string>()
-  for (const text of texts) {
-    for (const match of text.matchAll(/\{(\w+)\}/gu)) names.add(match[1])
-  }
-  return [...names].sort()
-}
-
-function braced(names: readonly string[]): string {
-  return names.length === 0
-    ? 'none'
-    : names.map((name) => `{${name}}`).join(', ')
-}
-
-/** What is wrong with one piece of translated text, held to its English. */
-function textProblems(text: string, englishNames: readonly string[]): string[] {
-  if (text === '') return ['empty']
-  const found: string[] = []
-  if (text !== text.trim()) found.push('space at an edge')
-  if (text !== text.normalize('NFC')) found.push('not NFC-normalized')
-  if (DASHES.test(text)) found.push('an em dash or an en dash')
-  const names = placeholders([text])
-  if (names.join() !== englishNames.join()) {
-    found.push(
-      `placeholders ${braced(names)}, English has ${braced(englishNames)}`,
-    )
-  }
-  return found
-}
-
-/** `path: problem` for every problem with each named piece of text. */
-function partProblems(
-  path: string,
-  parts: Readonly<Record<string, string | undefined>>,
-  englishNames: (part: string) => readonly string[],
+/** Each key of a catalog's own lists that is not a key of the English. */
+function listProblems(
+  key: string,
+  lists: CatalogLists,
+  english: Messages,
 ): string[] {
   const found: string[] = []
-  for (const [part, text] of Object.entries(parts)) {
-    if (text === undefined) continue
-    for (const problem of textProblems(text, englishNames(part))) {
-      found.push(`${path}.${part}: ${problem}`)
+  for (const [list, names] of Object.entries(lists)) {
+    for (const name of names ?? []) {
+      if (!(name in english)) {
+        found.push(
+          `${key} ${name}: on its ${list} list, and not a key of the English messages`,
+        )
+      }
     }
   }
   return found
 }
 
-function countProblems(
-  path: string,
-  forms: PluralForms,
-  english: PluralForms,
-  language: TranslationLocale,
-  type: Intl.PluralRuleType,
-): string[] {
-  const found: string[] = []
-  const has = Object.keys(forms).sort()
-  const needs = [
-    ...new Intl.PluralRules(language, { type }).resolvedOptions()
-      .pluralCategories,
-  ].sort()
-  if (has.join() !== needs.join()) {
-    found.push(
-      `${path}: forms ${has.join(', ')}; ${language} has ${needs.join(', ')}`,
-    )
-  }
-  const names = placeholders(Object.values(english))
-  return [...found, ...partProblems(path, forms, () => names)]
-}
-
-function selectProblems(
-  path: string,
-  cases: Readonly<Record<string, string>>,
-  english: Readonly<Record<string, string>>,
-): string[] {
-  const found: string[] = []
-  const has = Object.keys(cases).sort()
-  const needs = Object.keys(english).sort()
-  if (has.join() !== needs.join()) {
-    found.push(
-      `${path}: cases ${has.join(', ')}; English has ${needs.join(', ')}`,
-    )
-  }
-  return [
-    ...found,
-    ...partProblems(path, cases, (name) => placeholders([english[name] ?? ''])),
-  ]
-}
-
-/** What is wrong with one translated message, held to its English. */
-function messageProblems(
-  path: string,
-  translated: Message,
-  english: Message,
-  language: TranslationLocale,
-): string[] {
-  const kind = messageKind(translated)
-  const englishKind = messageKind(english)
-  if (kind === undefined || englishKind === undefined || kind !== englishKind) {
-    const has = kind === undefined ? 'no message' : KIND_NAMES[kind]
-    const needs = englishKind === undefined ? '?' : KIND_NAMES[englishKind]
-    return [`${path}: ${has} where English has ${needs}`]
-  }
-  if (typeof translated === 'string' && typeof english === 'string') {
-    return textProblems(translated, placeholders([english])).map(
-      (problem) => `${path}: ${problem}`,
-    )
-  }
-  if (typeof translated !== 'object' || typeof english !== 'object') return []
-  if (translated.kind === 'select' && english.kind === 'select') {
-    return selectProblems(path, translated.cases, english.cases)
-  }
-  if (translated.kind === 'select' || english.kind === 'select') return []
-  const type = english.kind === 'plural' ? 'cardinal' : 'ordinal'
-  return countProblems(path, translated.forms, english.forms, language, type)
-}
-
-function catalogProblems(
+/** A key that reads as its English without saying so, and the reverse. */
+function sameAsEnglishProblems(
   key: string,
   catalog: Messages,
   english: Messages,
-  language: TranslationLocale,
+  allowed: readonly string[],
+): string[] {
+  const found: string[] = []
+  for (const [name, message] of Object.entries(english)) {
+    if (!(name in catalog)) continue
+    const same = readsAsEnglish(catalog[name], message)
+    if (same && !allowed.includes(name)) {
+      found.push(
+        `${key} ${name}: the same as English, and not on its sameAsEnglish list`,
+      )
+    } else if (!same && allowed.includes(name)) {
+      found.push(`${key} ${name}: on its sameAsEnglish list, and translated`)
+    }
+  }
+  return found
+}
+
+function keyProblems(
+  key: string,
+  catalog: Messages,
+  english: Messages,
 ): string[] {
   const found: string[] = []
   for (const name of Object.keys(english)) {
@@ -215,12 +137,31 @@ function catalogProblems(
       found.push(`${key} ${name}: not a key of the English messages`)
     }
   }
+  return found
+}
+
+function catalogProblems(
+  key: string,
+  catalog: Messages,
+  copy: DefinedCopy,
+  language: TranslationLocale,
+): string[] {
+  const { english, budgets } = copy
+  const lists = registeredCatalogLists(key) ?? {}
+  const found = keyProblems(key, catalog, english)
   for (const [name, message] of Object.entries(english)) {
     if (!(name in catalog)) continue
-    const problems = messageProblems(name, catalog[name], message, language)
+    const problems = [
+      ...messageProblems(name, catalog[name], message, language),
+      ...budgetProblems(name, catalog[name], budgets[name] ?? Infinity),
+    ]
     found.push(...problems.map((problem) => `${key} ${problem}`))
   }
-  return found
+  return [
+    ...found,
+    ...sameAsEnglishProblems(key, catalog, english, lists.sameAsEnglish ?? []),
+    ...listProblems(key, lists, english),
+  ]
 }
 
 function copyProblems(
@@ -232,7 +173,7 @@ function copyProblems(
   const key = `${id}.${language}`
   const catalog = registeredCatalog(key)
   if (catalog !== undefined) {
-    return catalogProblems(key, catalog, copy.english, language)
+    return catalogProblems(key, catalog, copy, language)
   }
   if (copy.loaders[language] !== undefined) {
     return [`${key}: its loader registered no catalog`]
@@ -241,33 +182,68 @@ function copyProblems(
 }
 
 /**
+ * The stale keys of one surface in one language: problems where the
+ * language must be complete, and a list for a reviewer where it need not.
+ */
+function staleKeys(
+  id: string,
+  language: TranslationLocale,
+  complete: readonly TranslationLocale[],
+): { problems: string[]; listed: string[] } {
+  const key = `${id}.${language}`
+  const stale = registeredCatalogLists(key)?.stale ?? []
+  const lines = stale.map((name) => `${key} ${name}`)
+  return complete.includes(language)
+    ? {
+        problems: lines.map(
+          (line) => `${line}: stale, in a language that ships`,
+        ),
+        listed: [],
+      }
+    : { problems: [], listed: lines }
+}
+
+/**
  * Hold every translation to its English: load each language through the
  * loaders the copy objects named, then compare each catalog with its
  * source. A test that imports every `*.messages.ts` file first (an eager
  * glob) checks every surface of its package.
  *
- * The rules: the same keys, no more and no fewer; the same kind of message
- * under each; the same placeholders in every string, form and case; exactly
- * the plural and ordinal forms the language has; the same select cases; and
- * text that is not empty, has no space at an edge, is NFC, and has no em
- * dash or en dash. Typecheck enforces some of this already; the check
- * repeats it so that a cast cannot hide a gap.
+ * The rules, for each translated message: the same keys as English, no more
+ * and no fewer; the same kind of message under each; the same placeholders
+ * in every string, form and case; exactly the plural and ordinal forms the
+ * language has; the same select cases; text that is not empty, has no space
+ * at an edge, is NFC, and has no em dash, no en dash and no word the
+ * language's copy rules ban (catalog-rules.ts); within the surface's
+ * character budgets; and not its English word for word unless the catalog's
+ * `sameAsEnglish` list names the key. A key the catalog marks `stale` is
+ * listed, and is a problem in a language that must be complete.
+ *
+ * The English is held to the rules that apply to it as well: no em dash or
+ * en dash, and within its budgets. Typecheck enforces some of this already;
+ * the check repeats it so that a cast cannot hide a gap.
  */
 export async function checkCatalogs(
   options: CatalogCheckOptions = {},
 ): Promise<CatalogReport> {
   for (const language of TRANSLATION_LOCALES) await loadLocale(language)
+  const complete = options.complete ?? []
   const problems: string[] = []
   const functionMessages: string[] = []
+  const staleMessages: string[] = []
   for (const [id, copy] of definedCopies()) {
+    problems.push(...englishProblems(id, copy.english, copy.budgets))
     for (const [name, message] of Object.entries(copy.english)) {
       if (typeof message === 'function') functionMessages.push(`${id} ${name}`)
     }
     for (const language of TRANSLATION_LOCALES) {
-      problems.push(...copyProblems(id, copy, language, options.complete ?? []))
+      problems.push(...copyProblems(id, copy, language, complete))
+      const stale = staleKeys(id, language, complete)
+      problems.push(...stale.problems)
+      staleMessages.push(...stale.listed)
     }
   }
-  return { problems, functionMessages }
+  return { problems, functionMessages, staleMessages }
 }
 
 // ------------------------------------------------------------
