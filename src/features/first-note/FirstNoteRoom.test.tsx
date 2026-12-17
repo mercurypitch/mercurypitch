@@ -8,6 +8,7 @@ import { ROUTINE_RESULT_HOLD_MS } from '@/components/room-kit/routine-stop'
 import type * as CaptureModule from '@/components/room-kit/useExerciseCapture'
 import type { RoomSong } from '@/features/karaoke-room/karaoke-room-library'
 import { midiToF0 } from '@/lib/glass/test-frames'
+import { midiToNoteNameOctave } from '@/lib/note-utils'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import { setExerciseLevel } from '@/stores/exercise-level'
 import type * as FirstNoteStoreModule from '@/stores/first-note-store'
@@ -1270,6 +1271,233 @@ describe('First note', () => {
       run(600)
       expect(phase()).toBe('landed')
       expect(screen.queryByTestId('first-note-sing-on')).toBeNull()
+    })
+  })
+  // The English a singer reads and hears, word for word, wherever it is
+  // built with values: a count, a note, a song's title or a read's progress.
+  // Pinned before the copy moved into messages, so the move keeps it as it was.
+  describe('says it in English, word for word', () => {
+    beforeEach(() => {
+      // The first line of each moment and one order of songs, every time.
+      vi.spyOn(Math, 'random').mockReturnValue(0)
+    })
+
+    const said = (): string | null =>
+      screen.getByTestId('first-note-said').textContent
+    const micLabel = (): string | null =>
+      screen.getByTestId('first-note-mic').getAttribute('aria-label')
+    const titleOf = (slug: string): string => {
+      const song = FIRST_NOTE_SONGS.find((one) => one.slug === slug)
+      if (song === undefined) throw new Error(`No example song ${slug}`)
+      return song.title
+    }
+
+    it('names the mic for each phase of a run', async () => {
+      render(() => <FirstNoteRoom onDone={() => undefined} />)
+      fireEvent.click(screen.getByTestId('first-note-mic'))
+      expect(phase()).toBe('starting')
+      expect(micLabel()).toBe('Opening the microphone')
+      await settle()
+      expect(phase()).toBe('band')
+      expect(micLabel()).toBe('Listen to the band. Tap to stop')
+      await toTurn()
+      singing(target())
+      run(600)
+      expect(phase()).toBe('landed')
+      expect(micLabel()).toBe('The next entry is coming. Tap to stop')
+    })
+
+    it('says the band, the turn and a landing in the live region', async () => {
+      render(() => <FirstNoteRoom onDone={() => undefined} />)
+      await startRun()
+      const title = titleOf(songs.leadIns[0].slug)
+      expect(said()).toBe(`Entry 1 of 6: ${title}. Listen to the band.`)
+      await toTurn()
+      expect(chip()).toBe('Your turn')
+      expect(said()).toBe('Sing the first note.')
+      singing(target())
+      run(240)
+      expect(chip()).toBe('On the note')
+      expect(said()).toBe('On the note. Sing the first note.')
+      run(400)
+      expect(phase()).toBe('landed')
+      const note = midiToNoteNameOctave(target())
+      expect(chip()).toBe(`First note: ${note}`)
+      expect(screen.getByTestId('first-note-bubble').textContent).toBe(
+        'Right on it. Here comes the singer, with you.',
+      )
+      expect(said()).toBe(
+        `First note: ${note}. Right on it. Here comes the singer, with you.`,
+      )
+    })
+
+    it('says a silent miss, and the note it was', async () => {
+      render(() => <FirstNoteRoom onDone={() => undefined} />)
+      await startRun()
+      await toTurn()
+      run(8000)
+      expect(phase()).toBe('missed')
+      const note = midiToNoteNameOctave(target())
+      expect(chip()).toBe(`It was ${note}`)
+      expect(screen.getByTestId('first-note-bubble').textContent).toBe(
+        `I didn't hear you. When the band stops, sing. It was ${note}.`,
+      )
+      expect(said()).toBe(
+        `It was ${note}. I didn't hear you. When the band stops, sing. It was ${note}.`,
+      )
+    })
+
+    it('says a sung miss, and the note it was', async () => {
+      render(() => <FirstNoteRoom onDone={() => undefined} />)
+      await startRun()
+      await toTurn()
+      singing(target() + 3)
+      run(300)
+      expect(chip()).toBe('Came in high')
+      expect(said()).toBe('Came in high. Sing the first note.')
+      run(8000)
+      expect(phase()).toBe('missed')
+      const note = midiToNoteNameOctave(target())
+      expect(chip()).toBe(`It was ${note}`)
+      expect(said()).toBe(
+        `It was ${note}. It was ${note}. Hear it, then the singer's way in.`,
+      )
+    })
+
+    it('says a run of six at its result: the count, the notes found and the line', async () => {
+      const onSingOn = vi.fn()
+      render(() => (
+        <FirstNoteRoom onDone={() => undefined} onSingOn={onSingOn} />
+      ))
+      await startRun()
+      for (let round = 0; round < 6; round++) {
+        await toTurn()
+        singing(target())
+        run(600)
+        await toNextEntry()
+      }
+      expect(phase()).toBe('result')
+      expect(screen.getByTestId('first-note-result').textContent).toBe(
+        '6 of 6Came in on the note',
+      )
+      expect(screen.getByTestId('first-note-detail').textContent).toBe(
+        'Came in on the note',
+      )
+      expect(screen.getByTestId('first-note-result-level').textContent).toBe(
+        'All 6 found, at Singer',
+      )
+      expect(said()).toBe(
+        '6 of 6 on the note. All 6 found, at Singer. Every entry on the note. You hear where a song wants you.',
+      )
+
+      const list = screen.getByTestId('first-note-by-song')
+      expect(list.getAttribute('aria-label')).toBe('By song')
+      const titles = [...new Set(songs.leadIns.map((lead) => lead.slug))].map(
+        titleOf,
+      )
+      expect(
+        within(list)
+          .getAllByRole('listitem')
+          .map((row) => row.textContent),
+      ).toEqual(titles.map((title) => `${title}2 of 2Sing on`))
+      expect(
+        within(list)
+          .getAllByTestId('first-note-result-sing-on')
+          .map((button) => button.getAttribute('aria-label')),
+      ).toEqual(
+        titles.map(
+          (title) => `Sing ${title} on in Karaoke, from where you came in`,
+        ),
+      )
+    })
+
+    it('says a run with misses at its result, at Learning', async () => {
+      setExerciseLevel('learning')
+      render(() => <FirstNoteRoom onDone={() => undefined} />)
+      await startRun()
+      for (let round = 0; round < 6; round++) {
+        await toTurn()
+        if (round < 2) {
+          singing(target())
+          run(600)
+        } else {
+          run(9000)
+          run((MERC_NOTE_SECONDS + MERC_GAP_SECONDS) * 1000 + 200)
+        }
+        await toNextEntry()
+      }
+      expect(phase()).toBe('result')
+      expect(screen.getByTestId('first-note-result-level').textContent).toBe(
+        '2 of 6 found, at Learning',
+      )
+      expect(said()).toBe(
+        '2 of 6 on the note. 2 of 6 found, at Learning. Hum along with the band, then come in where it stops.',
+      )
+    })
+
+    it('names the songs on the pill, the words and a read in progress', async () => {
+      library.songs = [ownSong('mine', 'Danny Boy')]
+      setOwnSongReaderForTests(
+        (_id, run) =>
+          new Promise(() => {
+            run.onProgress?.(42)
+          }),
+      )
+      render(() => <FirstNoteRoom onDone={() => undefined} />)
+      const pill = screen.getByTestId('first-note-songs')
+      expect(pill.getAttribute('aria-label')).toBe('Songs: The examples')
+
+      fireEvent.click(pill)
+      const sheet = screen.getByTestId('first-note-songs-sheet')
+      expect(
+        within(sheet)
+          .getAllByRole('radio')
+          .map((one) => one.textContent),
+      ).toEqual([
+        'The examples3 songs that come with the app',
+        'Your songs0 songs ready',
+        'A mixThe examples and your songs, together',
+      ])
+      fireEvent.click(within(sheet).getByTestId('first-note-source-mix'))
+      await settle()
+      expect(
+        within(sheet).getByTestId('first-note-source-yours').textContent,
+      ).toBe('Your songsReading your songs: 42%')
+      expect(
+        within(sheet).getByTestId('first-note-your-songs').querySelector('h3')
+          ?.textContent,
+      ).toBe('Your songs1 split')
+      const row = within(sheet).getByTestId('first-note-own-song')
+      expect(row.textContent).toBe('Danny BoyReading the song42%')
+      expect(
+        within(row).getByRole('progressbar').getAttribute('aria-label'),
+      ).toBe('Reading Danny Boy')
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }))
+
+      expect(pill.getAttribute('aria-label')).toBe(
+        'Songs: A mix. Reading Danny Boy: 42%',
+      )
+      expect(pill.textContent).toBe('A mix42%')
+      fireEvent.click(pill)
+      fireEvent.click(
+        within(screen.getByTestId('first-note-songs-sheet')).getByTestId(
+          'first-note-words-switch',
+        ),
+      )
+      fireEvent.click(
+        within(screen.getByTestId('first-note-songs-sheet')).getByRole(
+          'button',
+          { name: 'Close' },
+        ),
+      )
+      expect(pill.getAttribute('aria-label')).toBe(
+        'Songs: A mix. The words show. Reading Danny Boy: 42%',
+      )
+      expect(pill.textContent).toBe('A mixWords42%')
+      setFirstNoteSource('examples')
+      expect(pill.getAttribute('aria-label')).toBe(
+        'Songs: The examples. The words show',
+      )
     })
   })
 })
