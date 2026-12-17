@@ -51,6 +51,16 @@ type ListenState = 'idle' | 'listening' | 'processing' | 'error'
  */
 const WHISPER_FINAL_WAIT_MS = 5000
 
+/**
+ * The words on the link to the songs view. A native build with Cloud imports
+ * a song there and uploads nothing (KaraokeStudio.tsx); the web keeps its own
+ * words. One plain conditional on the build constant, so each build carries
+ * only its own, and a native build without Cloud drops this with its link.
+ */
+const SONGS_LINK_LABEL = IS_NATIVE_BUILD
+  ? 'Import a song instead'
+  : 'Upload audio instead'
+
 export function ShazamListen(props: ShazamListenProps) {
   let audioEngine: AudioEngine | null = null
   let buffer: LivePitchBuffer | null = null
@@ -1208,10 +1218,10 @@ export function ShazamListen(props: ShazamListenProps) {
           class={styles.uploadLink}
           onClick={() => props.onSwitchToUpload()}
           data-testid="shazam-upload-link"
-          aria-label="Upload audio instead"
-          title="Upload audio instead"
+          aria-label={SONGS_LINK_LABEL}
+          title={SONGS_LINK_LABEL}
         >
-          <FileUpload /> Upload audio instead
+          <FileUpload /> {SONGS_LINK_LABEL}
         </button>
       )}
     </div>
