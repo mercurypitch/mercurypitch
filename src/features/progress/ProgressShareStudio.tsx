@@ -218,8 +218,8 @@ export function ProgressShareStudio(
           title: 'My MercuryPitch progress',
           text:
             claim === ''
-              ? 'One moment from my practice — mercurypitch.com/progress'
-              : `${claim} — mercurypitch.com/progress`,
+              ? 'One moment from my practice (mercurypitch.com/progress)'
+              : `${claim} (mercurypitch.com/progress)`,
           shouldDeliver: () => !disposed && generation === exportGeneration,
         })
       } catch {

@@ -117,7 +117,7 @@ export const VoiceTypePicker: Component<VoiceTypePickerProps> = (props) => {
                         {VOCAL_RANGES[preset].label}
                       </span>
                       <span class={styles.voiceRange}>
-                        {midiToNoteNameOctave(VOCAL_RANGES[preset].lowMidi)}–
+                        {midiToNoteNameOctave(VOCAL_RANGES[preset].lowMidi)}-
                         {midiToNoteNameOctave(VOCAL_RANGES[preset].highMidi)}
                       </span>
                     </button>

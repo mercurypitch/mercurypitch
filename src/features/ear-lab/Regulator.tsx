@@ -180,7 +180,7 @@ export function Regulator(props: RegulatorProps): JSX.Element {
           class={styles.dialValue}
           text-anchor="middle"
         >
-          {props.calibrated ?? '—'}
+          {props.calibrated ?? '--'}
         </text>
 
         {/* the pendulum: rod, suspension, and the mercury jar as the bob */}

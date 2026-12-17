@@ -153,10 +153,10 @@ describe("Cadence's pair practice", () => {
     for (let round = 0; round < 12; round++) {
       await until('answer')
       const wrong = pads().filter(
-        (pad) => !(pad.textContent ?? '').includes('I–IV–V'),
+        (pad) => !(pad.textContent ?? '').includes('I-IV-V'),
       )
       const minor = wrong.find((pad) =>
-        (pad.textContent ?? '').includes('vi–IV–I–V'),
+        (pad.textContent ?? '').includes('vi-IV-I-V'),
       )
       fireEvent.click(minor ?? wrong[0])
       await vi.advanceTimersByTimeAsync(0)
@@ -165,7 +165,7 @@ describe("Cadence's pair practice", () => {
     const rated = room().plate?.()
     if (rated?.kind !== 'rating') throw new Error('no rated plate')
     const names = new Set(CADENCE_BANK.map((item) => item.name))
-    expect(rated.slips.map((entry) => entry.answered)).toContain('vi–IV–I–V')
+    expect(rated.slips.map((entry) => entry.answered)).toContain('vi-IV-I-V')
     for (const entry of rated.slips) {
       expect(names.has(entry.expected)).toBe(true)
       expect(names.has(entry.answered)).toBe(true)

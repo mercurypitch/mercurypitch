@@ -166,7 +166,7 @@ describe('formatSpan', () => {
 
 describe('sharedRangeNotes', () => {
   it('names the two ends of the range', () => {
-    expect(sharedRangeNotes({ lo: 48, hi: 74 })).toBe('C3 – D5')
+    expect(sharedRangeNotes({ lo: 48, hi: 74 })).toBe('C3 to D5')
   })
 
   it('is null when the take measured no range', () => {
@@ -371,6 +371,6 @@ describe('a link somebody wrote by hand', () => {
   })
 
   it('names a note even from a fraction', () => {
-    expect(sharedRangeNotes({ lo: 47.6, hi: 74.2 })).toBe('C3 – D5')
+    expect(sharedRangeNotes({ lo: 47.6, hi: 74.2 })).toBe('C3 to D5')
   })
 })

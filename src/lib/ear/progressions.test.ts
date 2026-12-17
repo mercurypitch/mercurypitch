@@ -13,7 +13,7 @@ describe('progressions — names and voicings', () => {
       'vi',
       'vii°',
     ])
-    expect(progressionName([1, 5, 6, 4])).toBe('I–V–vi–IV')
+    expect(progressionName([1, 5, 6, 4])).toBe('I-V-vi-IV')
   })
 
   it('voices a degree chord close over the tonic with its root doubled below', () => {
@@ -30,8 +30,8 @@ describe('progressions — names and voicings', () => {
 describe('CADENCE_BANK and BASSLINE_BANK', () => {
   it('banks every progression the guitar room knows, plainest first', () => {
     expect(CADENCE_BANK).toHaveLength(PROGRESSIONS.length)
-    expect(CADENCE_BANK[0].name).toBe('I–IV–V')
-    expect(CADENCE_BANK[0].label).toBe('I–IV–V')
+    expect(CADENCE_BANK[0].name).toBe('I-IV-V')
+    expect(CADENCE_BANK[0].label).toBe('I-IV-V')
     const ids = new Set(CADENCE_BANK.map((item) => item.itemId))
     expect(ids.size).toBe(CADENCE_BANK.length)
     for (const item of CADENCE_BANK) {

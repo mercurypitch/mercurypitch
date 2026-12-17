@@ -538,7 +538,7 @@ export function ThresholdDrillView(
           fallback={
             <EndPlate
               kicker="Stopped"
-              value="—"
+              value="--"
               note={
                 calibrating()
                   ? 'Stopped before the tracks could finish. A calibration only counts when all three run to the end, so nothing was marked.'

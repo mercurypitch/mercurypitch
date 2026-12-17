@@ -22,7 +22,7 @@ describe('SharedVoiceprintWelcome', () => {
     render(() => <SharedVoiceprintWelcome data={FULL} onStart={() => {}} />)
 
     expect(screen.getByText('Someone sent you this')).toBeTruthy()
-    expect(screen.getByText('C3 – D5')).toBeTruthy()
+    expect(screen.getByText('C3 to D5')).toBeTruthy()
     expect(screen.getByText('2 octaves + 2 semitones')).toBeTruthy()
     expect(screen.getByText('Freddie Mercury is their voice twin')).toBeTruthy()
     expect(screen.getByText('87 / 100')).toBeTruthy()
@@ -73,11 +73,12 @@ describe('SharedVoiceprintWelcome', () => {
   it('renders a partial take without empty rows', () => {
     // A take can measure accuracy without completing the glide. The card
     // must not show a blank range or a stray dash where a number goes.
-    render(() => (
+    const { container } = render(() => (
       <SharedVoiceprintWelcome data={{ ac: 74 }} onStart={() => {}} />
     ))
 
     expect(screen.getByText('74 / 100')).toBeTruthy()
+    expect(container.querySelector('.shared-vp-range')).toBeNull()
     expect(screen.queryByText(/–/)).toBeNull()
     expect(screen.queryByText(/Voice twin/)).toBeNull()
     expect(screen.queryByText('Steadiness')).toBeNull()
@@ -159,7 +160,7 @@ describe('when the card cannot be drawn', () => {
     // construction — the same path a payload naming an unknown twin takes.
     render(() => <SharedVoiceprintWelcome data={FULL} onStart={() => {}} />)
 
-    expect(screen.getByText('C3 – D5')).toBeTruthy()
+    expect(screen.getByText('C3 to D5')).toBeTruthy()
     expect(document.querySelector('.shared-vp-figure')).toBeNull()
   })
 })

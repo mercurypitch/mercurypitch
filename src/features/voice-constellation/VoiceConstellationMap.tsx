@@ -518,7 +518,7 @@ export function VoiceConstellationBody(props: VoiceConstellationPartProps) {
 
       <p class={styles.privacyNote}>
         Unmatched portraits are not loaded in this view. Your saved Voice Mirror
-        history—not a new guess—decides what is revealed.
+        history, not a new guess, decides what is revealed.
       </p>
     </>
   )

@@ -126,7 +126,7 @@ describe('VoiceConstellationSurface', () => {
     expect(mystery).toHaveTextContent('Baritone')
     expect(mystery).toHaveTextContent('Mystery portrait')
     expect(screen.getByText(/Your latest measured range,/)).toHaveTextContent(
-      'G2–C5',
+      'G2-C5',
     )
   })
 
@@ -156,7 +156,7 @@ describe('VoiceConstellationSurface', () => {
     await waitFor(() => expect(detailClose).toHaveFocus())
     expect(detail).toHaveTextContent('Champion of the mic stand')
     expect(detail).toHaveTextContent('Current match')
-    expect(detail).toHaveTextContent('C3–C5')
+    expect(detail).toHaveTextContent('C3-C5')
     expect(detail).toHaveTextContent('2 of 2 revealed')
     expect(detail.querySelector('img')).toHaveAttribute(
       'src',

@@ -375,7 +375,7 @@ describe('Cadence in the room', () => {
   it('strums the progression, then yours, in the key it was asked in', async () => {
     const wrong = await cadenceMiss()
     expect(room().compare?.names()).toEqual({
-      answer: 'I–V–vi–IV',
+      answer: 'I-V-vi-IV',
       pick: progressionName(wrong.degrees),
     })
 
@@ -478,8 +478,8 @@ describe('Bassline in the room', () => {
   it('walks the line, then the one you tapped, under the same tonic', async () => {
     await basslineMiss()
     expect(room().compare?.names()).toEqual({
-      answer: 'I–IV–V–I',
-      pick: 'I–IV–vi–I',
+      answer: 'I-IV-V-I',
+      pick: 'I-IV-vi-I',
     })
 
     const from = strums.calls.length

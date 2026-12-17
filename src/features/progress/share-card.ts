@@ -775,7 +775,7 @@ export async function shareProgressCardBlob(
         title: options.title ?? 'My MercuryPitch progress',
         text:
           options.text ??
-          'One moment from my practice — mercurypitch.com/progress',
+          'One moment from my practice (mercurypitch.com/progress)',
       },
     )
     return statusFor(outcome)

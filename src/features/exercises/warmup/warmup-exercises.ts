@@ -140,7 +140,7 @@ export const WARMUP_EXERCISES: readonly ZenExerciseDefinition[] = [
     summary: 'One slow cycle: in for four, hold for four, out for eight.',
     goal: 'Start from a low, unhurried breath rather than from the throat.',
     instructions:
-      'In slowly through the nose, low into the belly. Hold gently with the shoulders down. Then release on a long, steady hiss — "sssss" — and let it run out evenly.',
+      'In slowly through the nose, low into the belly. Hold gently with the shoulders down. Then release on a long, steady hiss ("sssss") and let it run out evenly.',
     loopBeats: 16,
     targets: [
       {
@@ -180,7 +180,7 @@ export const WARMUP_EXERCISES: readonly ZenExerciseDefinition[] = [
     summary: 'A falling five-note hum, lips closed.',
     goal: 'Find an easy buzz before asking the voice for anything.',
     instructions:
-      'Hum the falling line softly — lips closed, feel the buzz on the front of the face.',
+      'Hum the falling line softly: lips closed, feel the buzz on the front of the face.',
     loopBeats: 6,
     targets: melodyTargets([7, 5, 4, 2, 0], 'Mmm', 6, MELODY_REST_BEATS),
   },
@@ -213,7 +213,7 @@ export const WARMUP_EXERCISES: readonly ZenExerciseDefinition[] = [
     title: 'Lip trill',
     summary: 'The same trill, a step higher.',
     goal: 'Keep the airflow even as the pattern rises.',
-    instructions: 'One step up — keep the air flowing evenly.',
+    instructions: 'One step up. Keep the air flowing evenly.',
     loopBeats: 6,
     targets: melodyTargets([2, 9, 2], 'Brrr', 6, MELODY_REST_BEATS),
   },
@@ -267,7 +267,7 @@ export const WARMUP_EXERCISES: readonly ZenExerciseDefinition[] = [
     title: 'Five-note scale',
     summary: 'The same scale, a step higher.',
     goal: 'Stay relaxed as the pattern climbs.',
-    instructions: 'Up a step — stay relaxed as it rises.',
+    instructions: 'Up a step. Stay relaxed as it rises.',
     loopBeats: 12,
     targets: melodyTargets(
       [2, 4, 6, 7, 9, 7, 6, 4, 2],
@@ -315,7 +315,7 @@ export const WARMUP_EXERCISES: readonly ZenExerciseDefinition[] = [
     title: 'Breathe out',
     summary: 'One last long exhale to close the session.',
     goal: 'Finish on a breath rather than on a note.',
-    instructions: 'One last slow exhale. Done — great session.',
+    instructions: 'One last slow exhale. Done, great session.',
     loopBeats: 8,
     targets: [
       {

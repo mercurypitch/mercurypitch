@@ -212,7 +212,7 @@ export function sharedVoiceprintTitle(
 }
 
 /**
- * The range, as the card says it: "C3 – D5". Null when the payload carried
+ * The range, as the card says it: "C3 to D5". Null when the payload carried
  * no range — a take can measure accuracy without completing the glide.
  */
 export function sharedRangeNotes(data: VoiceprintShareData): string | null {
@@ -221,7 +221,7 @@ export function sharedRangeNotes(data: VoiceprintShareData): string | null {
   // indexing twelve names, and 60.5 indexes none of them.
   const low = midiToNoteNameOctave(Math.round(data.lo))
   const high = midiToNoteNameOctave(Math.round(data.hi))
-  return `${low} – ${high}`
+  return `${low} to ${high}`
 }
 
 /**

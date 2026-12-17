@@ -31,9 +31,9 @@ export function romanOf(degree: number): string {
   return ROMAN[Math.min(7, Math.max(1, Math.round(degree))) - 1]
 }
 
-/** "I–IV–V", the way the reveal says a progression. */
+/** "I-IV-V", the way the reveal says a progression. */
 export function progressionName(degrees: readonly number[]): string {
-  return degrees.map(romanOf).join('–')
+  return degrees.map(romanOf).join('-')
 }
 
 /** The chord on a degree, voiced over `rootMidi` (the key's tonic):
@@ -67,7 +67,7 @@ const CADENCE_SEEDS: Readonly<Record<string, number>> = {
 export const CADENCE_BANK: readonly EarBankItem[] = PROGRESSIONS.map(
   (progression) => ({
     itemId: `cadence:${progression.name}`,
-    label: progression.name.replace(/-/g, '–'),
+    label: progression.name,
     name: progressionName(progression.degrees),
     seed: CADENCE_SEEDS[progression.name] ?? 1200,
     payload: progression.degrees,

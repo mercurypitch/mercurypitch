@@ -110,7 +110,7 @@ describe('items from a song', () => {
     expect(book.home.map((item) => item.degree)).toEqual([1, 3])
     expect(book.bassline[0]).toMatchObject({ fromDegree: 1, toDegree: 5 })
     const bass = wildBankItem(book.bassline[0], 'major')
-    expect(bass.label).toBe('I–V')
+    expect(bass.label).toBe('I-V')
     expect(bass.name).toBe('I to V')
     const home = wildBankItem(book.home[1], 'major')
     expect(home).toMatchObject({ label: '3', name: 'Mi', payload: [3] })

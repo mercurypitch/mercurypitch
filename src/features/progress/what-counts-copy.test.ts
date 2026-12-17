@@ -23,6 +23,9 @@ describe('whatCountsMarkdown', () => {
   it('says which kinds are ranked', () => {
     expect(markdown).toContain('**Challenge** (ranked)')
     expect(markdown).toContain('**Practice** (not ranked)')
+    expect(markdown).toContain(
+      '- **Challenge** (ranked): A set task with a fixed target. Everyone sings the same thing, so these are ranked.',
+    )
   })
 
   it('carries every section of the guide, as a markdown heading', () => {

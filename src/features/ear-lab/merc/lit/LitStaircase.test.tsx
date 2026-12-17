@@ -72,7 +72,7 @@ describe("a calibration's tracks", () => {
     expect(parts('track').map((name) => name.textContent)).toEqual([
       'A 9.4',
       'B 10.2',
-      'C –',
+      'C --',
     ])
     expect(screen.getByRole('img')).toHaveAccessibleName(
       'The three tracks: A 9.4, B 10.2, C no reading',

@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor, } from '@solidjs/testing-l
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DryVoiceCaptureController } from '@/lib/use-dry-voice-capture'
+import { setVocalRangePreset, vocalRangePreset } from '@/stores/settings-store'
 import type { ChallengeStageLaunch } from '@/stores/ui-store'
 import type { MelodyItem, NoteName } from '@/types'
 import type { ResolvedZenTarget, ZenPitchRun } from '../zen/types'
@@ -214,6 +215,11 @@ describe('ChallengeStage weekly voice handoff', () => {
       />
     ))
 
+    // The ready card names the line's span from its lowest note to its highest.
+    expect(screen.getByTestId('challenge-ready-card')).toHaveTextContent(
+      '2 notes · G4 to C5 · target 70%',
+    )
+
     fireEvent.click(screen.getByTestId('challenge-begin'))
     await waitFor(() => expect(captureStart).toHaveBeenCalledOnce())
     expect(harness.events).toEqual(['session:start', 'capture:start'])
@@ -262,6 +268,34 @@ describe('ChallengeStage weekly voice handoff', () => {
     expect(screen.getByRole('alert').textContent).toBe(
       'This challenge has no notes to sing.',
     )
+  })
+
+  it('says so when the line sits above the range the singer chose', () => {
+    const before = vocalRangePreset()
+    setVocalRangePreset('bass')
+    try {
+      render(() => (
+        <ChallengeStage
+          launch={launch}
+          subscribeFrames={() => () => undefined}
+          micActive={() => false}
+          micError={() => null}
+          getMicLevel={() => 0}
+          isDetecting={() => false}
+          startMic={() => Promise.resolve(true)}
+          stopMic={() => undefined}
+          playTone={() => Promise.resolve()}
+          stopTone={() => undefined}
+          onClose={() => undefined}
+        />
+      ))
+
+      expect(screen.getByTestId('challenge-ready-card')).toHaveTextContent(
+        'This Legend is written above your bass range. It is a feat for another voice type. Sing it anyway if you like; the pitch is the challenge, so it is scored as written.',
+      )
+    } finally {
+      setVocalRangePreset(before)
+    }
   })
 
   it('uses an instance-scoped mic lease when the same challenge remounts', () => {

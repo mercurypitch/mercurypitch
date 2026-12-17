@@ -186,8 +186,8 @@ describe('recordWeeklyAttempt', () => {
 
     await recordWeeklyAttempt({ type: 'sight-singing', score: 90 })
     expect(showNotification).toHaveBeenCalledTimes(1)
-    expect(vi.mocked(showNotification).mock.calls[0][0]).toContain(
-      'Practice round',
+    expect(vi.mocked(showNotification).mock.calls[0][0]).toBe(
+      'Practice round: your Legend attempt for "Vincero" is already in. Tap the Legend card for another attempt.',
     )
 
     // No nagging: further runs stay quiet until another attempt is armed.

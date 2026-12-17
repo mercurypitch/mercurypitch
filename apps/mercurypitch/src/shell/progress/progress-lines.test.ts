@@ -10,7 +10,7 @@ function week(over: Partial<ProgressWeekView> = {}): ProgressWeekView {
   return {
     id: '2026-10-26',
     shortLabel: 'Oct 26',
-    rangeLabel: 'Oct 26–Nov 1',
+    rangeLabel: 'Oct 26 to Nov 1',
     activityLevel: 0.5,
     activeDaysLabel: '3 active days',
     attemptsLabel: '5 attempts',
@@ -158,7 +158,7 @@ describe('the history list', () => {
 
 describe('the measured range on a keyboard', () => {
   it('reads the range the voice card states as two notes', () => {
-    expect(measuredRange('C3–A4')).toEqual({ low: 48, high: 69 })
+    expect(measuredRange('C3-A4')).toEqual({ low: 48, high: 69 })
     expect(measuredRange('F#2–G4')).toEqual({ low: 42, high: 67 })
   })
 
@@ -177,7 +177,7 @@ describe('the measured range on a keyboard', () => {
 describe("a week's bar, as a screen reader hears it", () => {
   it('names the week, its dates, its summary and its kinds of run', () => {
     expect(weekLabel(week(), 11, 13)).toBe(
-      'Week 12 of 13, Oct 26–Nov 1. 5 scored attempts across 3 active days. Legend Attempt, Practice.',
+      'Week 12 of 13, Oct 26 to Nov 1. 5 scored attempts across 3 active days. Legend Attempt, Practice.',
     )
   })
 

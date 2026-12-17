@@ -76,7 +76,7 @@ test.describe('a voiceprint that arrived by link', () => {
 
     const shared = page.locator('.shared-vp')
     await expect(page.getByText('Someone sent you this')).toBeVisible()
-    await expect(shared.getByText('C3 – D5')).toBeVisible()
+    await expect(shared.getByText('C3 to D5')).toBeVisible()
     // No drawable card, and no broken frame where one would go.
     await expect(shared.locator('.shared-vp-figure')).toHaveCount(0)
   })

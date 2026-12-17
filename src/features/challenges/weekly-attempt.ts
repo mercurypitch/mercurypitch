@@ -139,7 +139,7 @@ export async function recordWeeklyAttempt(entry: {
     ) {
       practiceHintShown = true
       showNotification(
-        `Practice round — your Legend attempt for "${lastConsumed.title}" is already in. Tap the Legend card for another attempt.`,
+        `Practice round: your Legend attempt for "${lastConsumed.title}" is already in. Tap the Legend card for another attempt.`,
         'info',
       )
     }
@@ -245,7 +245,7 @@ export async function recordWeeklyAttempt(entry: {
     // and it happens to be the one the singer can do something about.
     if (needsSignIn()) {
       const id = showActionNotification(
-        `Sign in to post Legend scores. This device is signed out, so that attempt was not recorded — not on the board, and not in your practice history.`,
+        `Sign in to post Legend scores. This device is signed out, so that attempt was not recorded: not on the board, and not in your practice history.`,
         'error',
         {
           label: 'Sign in',
@@ -259,7 +259,7 @@ export async function recordWeeklyAttempt(entry: {
       )
     } else {
       showNotification(
-        `We couldn't save that Legend attempt — your score was not posted. Try the line again when you're ready.`,
+        `We couldn't save that Legend attempt. Your score was not posted. Try the line again when you're ready.`,
         'error',
       )
     }

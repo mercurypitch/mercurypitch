@@ -79,7 +79,7 @@ describe('Check-up mode', () => {
     openMirror(`/mirror${shared.search}&checkup=1`)
 
     expect(screen.getByText('Someone sent you this')).toBeInTheDocument()
-    expect(screen.getByText('C3 – D5')).toBeInTheDocument()
+    expect(screen.getByText('C3 to D5')).toBeInTheDocument()
     expect(screen.queryByText('Weekly Check-up')).toBeNull()
   })
 })

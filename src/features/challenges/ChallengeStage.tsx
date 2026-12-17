@@ -502,7 +502,7 @@ export function ChallengeStage(props: ChallengeStageProps) {
     )
     const low = midiToNote(Math.min(...midis))
     const high = midiToNote(Math.max(...midis))
-    return `${low.name}${low.octave} – ${high.name}${high.octave}`
+    return `${low.name}${low.octave} to ${high.name}${high.octave}`
   }
 
   return (
@@ -617,7 +617,7 @@ export function ChallengeStage(props: ChallengeStageProps) {
                     fallback={
                       <span class={styles.footerHint}>
                         {launch.mode === 'practice'
-                          ? 'Practice only — not added to the board'
+                          ? 'Practice only, not added to the board'
                           : 'One take counts'}
                       </span>
                     }
@@ -639,8 +639,8 @@ export function ChallengeStage(props: ChallengeStageProps) {
                         {captureFinalizing()
                           ? 'Preparing your score and replay'
                           : outcome()?.kind === 'practice'
-                            ? 'Practice run — not added to the board'
-                            : 'Take recorded — review or practice the line'}
+                            ? 'Practice run, not added to the board'
+                            : 'Take recorded. Review or practice the line'}
                       </span>
                     </div>
                   </Show>
@@ -724,7 +724,7 @@ export function ChallengeStage(props: ChallengeStageProps) {
             </button>
             <p class={styles.cardHint}>
               The line travels the canvas once. Sing each note as the playhead
-              reaches it — held, in-tune notes light up and stay shining.
+              reaches it: held, in-tune notes light up and stay shining.
             </p>
             <Show when={launch.mode === 'practice'}>
               <p class={styles.practiceNotice}>
@@ -736,9 +736,9 @@ export function ChallengeStage(props: ChallengeStageProps) {
               <p class={styles.cardRange}>
                 This Legend is written{' '}
                 {outOfRange() === 'above' ? 'above' : 'below'} your{' '}
-                {vocalRangePreset()} range — it is a feat for another voice
-                type. Sing it anyway if you like; the pitch is the challenge, so
-                it is scored as written.
+                {vocalRangePreset()} range. It is a feat for another voice type.
+                Sing it anyway if you like; the pitch is the challenge, so it is
+                scored as written.
               </p>
             </Show>
             <Show when={startError()}>

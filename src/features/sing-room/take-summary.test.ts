@@ -265,7 +265,7 @@ describe('the end card’s words', () => {
       heldWithinCents: 20,
     })
     expect(sentence).toBe('3 min · 1 take · held within 20 cents')
-    expect(formatRange(null)).toBe('—')
+    expect(formatRange(null)).toBe('--')
   })
 
   it('dates a take the way the history line reads it', () => {

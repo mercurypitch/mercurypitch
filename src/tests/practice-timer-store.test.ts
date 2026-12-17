@@ -78,6 +78,9 @@ describe('Practice Timer Store', () => {
       const [notif] = notifications()
       expect(notif?.type).toBe('warning')
       expect(notif?.message).toContain(`${PRACTICE_MIN_RANGE.min} minutes`)
+      expect(notif?.message).toBe(
+        `${PRACTICE_MIN_RANGE.min} minutes of singing. Rest your voice for ${BREAK_MIN_RANGE.min}. The timer resumes when you stop.`,
+      )
     })
   })
 
@@ -111,6 +114,9 @@ describe('Practice Timer Store', () => {
       const [notif] = notifications()
       expect(notif?.type).toBe('success')
       expect(notif?.message).toContain('Break over')
+      expect(notif?.message).toBe(
+        `Break over: your voice has had ${BREAK_MIN_RANGE.min} minutes off. Ready when you are.`,
+      )
     })
 
     it('never stacks phase toasts', () => {

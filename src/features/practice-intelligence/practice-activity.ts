@@ -79,7 +79,7 @@ export function describeDay(day: DayActivity | undefined): string {
   }
   const kinds = [...day.sources].map((s) => LABELS[s] ?? s).sort()
   const runs = `${day.count} run${day.count === 1 ? '' : 's'}`
-  return `${runs} (${kinds.join(', ')}) — best ${day.bestScore}%`
+  return `${runs} (${kinds.join(', ')}), best ${day.bestScore}%`
 }
 
 /**

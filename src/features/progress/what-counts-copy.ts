@@ -33,7 +33,7 @@ export const WHAT_COUNTS_SECTIONS: readonly WhatCountsSection[] = [
       'A leaderboard only means something when everybody sang the same ' +
       'thing. Practice is a melody you chose yourself and an exercise is one ' +
       'you repeated as often as you liked, so neither is comparable between ' +
-      'people — they are scored for you, and they still count toward your ' +
+      'people. They are scored for you, and they still count toward your ' +
       'streak, your badges and your totals.',
   },
   {
@@ -41,7 +41,7 @@ export const WHAT_COUNTS_SECTIONS: readonly WhatCountsSection[] = [
     body:
       'Signed in, your runs are counted across your whole account, on every ' +
       'device you sign in on. Signed out, they are counted on the device you ' +
-      'did them on — and that is per site address, so runs done on the dev ' +
+      'did them on, and that is per site address, so runs done on the dev ' +
       'site are not the same pile as runs done on the main one. Signing in ' +
       'is what joins them up.',
   },
@@ -71,7 +71,7 @@ export const WHAT_COUNTS_SECTIONS: readonly WhatCountsSection[] = [
 export function whatCountsMarkdown(): string {
   const kinds = RUN_KINDS.map(
     (meta) =>
-      `- **${meta.label}** (${meta.ranked ? 'ranked' : 'not ranked'}) — ${meta.blurb}`,
+      `- **${meta.label}** (${meta.ranked ? 'ranked' : 'not ranked'}): ${meta.blurb}`,
   ).join('\n')
 
   const sections = WHAT_COUNTS_SECTIONS.map(

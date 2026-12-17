@@ -38,7 +38,7 @@ function clock(epochMs: number): string {
 }
 
 function rangeOf(take: SingTake): string {
-  if (take.lowNote === null || take.highNote === null) return '—'
+  if (take.lowNote === null || take.highNote === null) return '--'
   return `${take.lowNote} to ${take.highNote}`
 }
 
@@ -48,7 +48,7 @@ export function singTakeRow(take: SingTake): SingTakeRow {
   const duration = formatTakeDuration(take.durationMs)
   const range = rangeOf(take)
   const held = formatCentsValue(take.heldWithinCents)
-  const rangeWords = range === '—' ? '' : `, ${range} touched`
+  const rangeWords = range === '--' ? '' : `, ${range} touched`
   return {
     id: take.id,
     when,

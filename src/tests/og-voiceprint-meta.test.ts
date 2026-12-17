@@ -26,7 +26,7 @@ describe('voiceprintTitle', () => {
 describe('voiceprintDescription', () => {
   it('reads out what the take measured, in the order the card does', () => {
     expect(voiceprintDescription(FULL)).toBe(
-      'C3 – D5 · 2 octaves + 2 semitones · accuracy 87/100 · steadiness 92/100. See your own voice in 60 seconds.',
+      'C3 to D5 · 2 octaves + 2 semitones · accuracy 87/100 · steadiness 92/100. See your own voice in 60 seconds.',
     )
   })
 
@@ -38,7 +38,7 @@ describe('voiceprintDescription', () => {
 
   it('omits what a partial take never measured', () => {
     const d = voiceprintDescription({ lo: 48, hi: 74, st: 26 })
-    expect(d).toContain('C3 – D5')
+    expect(d).toContain('C3 to D5')
     expect(d).not.toContain('accuracy')
     expect(d).not.toContain('steadiness')
   })
@@ -75,7 +75,7 @@ describe('voiceprintMetaTags', () => {
   it('describes the voiceprint even with no card stored', () => {
     const meta = voiceprintMetaTags(at(`?v=${PAYLOAD}`))
     expect(meta?.title).toBe('Freddie Mercury is my voice twin')
-    expect(meta?.description).toContain('C3 – D5')
+    expect(meta?.description).toContain('C3 to D5')
     // No `og`, so the stock image stays — the text still personalises.
     expect(meta?.image).toBeNull()
   })

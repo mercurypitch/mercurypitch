@@ -10,7 +10,7 @@ describe('formatKeyHint', () => {
       '1 · 2 · 3 on the keyboard',
     )
     expect(formatKeyHint(['1', '2', '3', '4', '5', '6', '7'].map(key))).toBe(
-      '1–7 on the keyboard',
+      '1-7 on the keyboard',
     )
     expect(formatKeyHint([key('Space')])).toBeUndefined()
     expect(formatKeyHint([])).toBeUndefined()

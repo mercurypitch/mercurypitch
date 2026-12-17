@@ -39,7 +39,7 @@ export interface NoteChipSignal {
 }
 
 const QUIET: NoteChipSignal = {
-  note: '—',
+  note: '--',
   octave: '',
   cents: 'No voice',
   variant: 'quiet',

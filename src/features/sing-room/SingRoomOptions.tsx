@@ -184,7 +184,7 @@ export const SingRoomOptions: Component<SingRoomOptionsProps> = (props) => (
           }
         />
       </OptionRow>
-      <OptionRow label={`Metronome — ${bpm()} bpm`}>
+      <OptionRow label={`Metronome (${bpm()} bpm)`}>
         <Toggle
           on={props.metronomeEnabled()}
           label="Metronome"

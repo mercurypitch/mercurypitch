@@ -158,7 +158,7 @@ describe('a sign-in to an account that already existed', () => {
       'A voiceprint made on this phone before signing in is not part of this account yet.',
     )
     // Keep's own card: the take the account would add, with its range.
-    expect(q('keep-voiceprint')?.textContent).toContain('A2–A4')
+    expect(q('keep-voiceprint')?.textContent).toContain('A2-A4')
     // Nothing went anywhere yet.
     expect(state.uploads).toEqual([])
     expect(state.fillDue).toHaveBeenCalledWith('account-1')

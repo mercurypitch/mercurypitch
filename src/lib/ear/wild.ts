@@ -357,7 +357,7 @@ export function wildBankItem(item: WildItem, mode: WildMode): EarBankItem {
     case 'bassline':
       return {
         itemId: item.itemId,
-        label: `${numeralOf(item.fromDegree, mode)}–${numeralOf(item.toDegree, mode)}`,
+        label: `${numeralOf(item.fromDegree, mode)}-${numeralOf(item.toDegree, mode)}`,
         name: `${numeralOf(item.fromDegree, mode)} to ${numeralOf(item.toDegree, mode)}`,
         seed: 950 + 50 * Math.abs(item.toDegree - item.fromDegree),
         payload: [item.fromDegree, item.toDegree],

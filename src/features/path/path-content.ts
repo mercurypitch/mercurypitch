@@ -84,9 +84,9 @@ export const ASCENT_WEEKS: PathWeek[] = [
     title: 'Find Your Instrument',
     subtitle: 'Foundations',
     focus:
-      'Gentle warm-ups that wake the voice without strain — lip rolls, sirens and steady tones. This week is about meeting your instrument, not pushing it.',
+      'Gentle warm-ups that wake the voice without strain: lip rolls, sirens and steady tones. This week is about meeting your instrument, not pushing it.',
     coachNote:
-      "If it feels effortless, you're doing it right. We're not chasing big notes yet — we're teaching your voice that singing can feel easy.",
+      "If it feels effortless, you're doing it right. We're not chasing big notes yet. We're teaching your voice that singing can feel easy.",
     goals: [
       'Warm up daily with lip rolls and sirens',
       'Hold one steady, comfortable note for 6 seconds',
@@ -118,7 +118,7 @@ export const ASCENT_WEEKS: PathWeek[] = [
     title: 'Breath & Power',
     subtitle: 'Dynamics',
     focus:
-      'The engine under every note. Build breath support, then shape it — swelling a note from soft to strong and back without losing pitch.',
+      'The engine under every note. Build breath support, then shape it: swelling a note from soft to strong and back without losing pitch.',
     coachNote:
       'Power comes from steady air, never from squeezing the throat. Think of leaning on the breath, not pushing it out.',
     goals: [
@@ -152,9 +152,9 @@ export const ASCENT_WEEKS: PathWeek[] = [
     title: 'Reach New Notes',
     subtitle: 'Range',
     focus:
-      'Extend your range the safe way — gliding sirens and small leaps that visit high and low notes lightly before you ever hold them.',
+      'Extend your range the safe way: gliding sirens and small leaps that visit high and low notes lightly before you ever hold them.',
     coachNote:
-      'Visit new notes like a guest — lightly, briefly. Range grows by touching the edges often, not by forcing them.',
+      'Visit new notes like a guest: lightly, briefly. Range grows by touching the edges often, not by forcing them.',
     goals: [
       'Glide smoothly past your comfortable top note',
       'Land octave leaps without reaching or strain',
@@ -186,7 +186,7 @@ export const ASCENT_WEEKS: PathWeek[] = [
     title: 'Tuning & Ear',
     subtitle: 'Ear Training',
     focus:
-      'Train the ear that steers the voice. Hear an interval, then sing it back true — scale degrees, fifths and echoes, tuned against a drone. The Ear Lab measures the same hearing in cents, so this is the week you can watch the number move.',
+      'Train the ear that steers the voice. Hear an interval, then sing it back true: scale degrees, fifths and echoes, tuned against a drone. The Ear Lab measures the same hearing in cents, so this is the week you can watch the number move.',
     coachNote:
       'Your voice can only sing as true as your ear can hear. Listen all the way to the note, then let your voice match what you heard.',
     goals: [
@@ -230,7 +230,7 @@ export const ASCENT_WEEKS: PathWeek[] = [
     title: 'Flexibility & Runs',
     subtitle: 'Agility',
     focus:
-      'Speed built on accuracy. Crisp staccato, clean scale runs and quick arpeggios — small patterns first, tempo only when every note lands.',
+      'Speed built on accuracy. Crisp staccato, clean scale runs and quick arpeggios: small patterns first, tempo only when every note lands.',
     coachNote:
       'Slow and clean beats fast and blurry every time. Earn each step up in tempo, and the speed will feel like it arrived on its own.',
     goals: [
@@ -268,9 +268,9 @@ export const ASCENT_WEEKS: PathWeek[] = [
     title: 'Tone & Vibrato',
     subtitle: 'Expression',
     focus:
-      'Color, earned last for a reason — vibrato and dynamics only bloom on top of steady breath. Shape notes you can already hold.',
+      'Color, earned last for a reason: vibrato and dynamics only bloom on top of steady breath. Shape notes you can already hold.',
     coachNote:
-      'Vibrato is the sign of a relaxed, well-supported note — never something to force. Set the note up, then let it shimmer.',
+      'Vibrato is the sign of a relaxed, well-supported note, never something to force. Set the note up, then let it shimmer.',
     goals: [
       'Let an even vibrato appear on a held note',
       'Shade one phrase from bright to warm',

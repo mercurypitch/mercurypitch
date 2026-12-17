@@ -120,7 +120,7 @@ export function useVoiceConstellation(): VoiceConstellationController {
   const measuredRange = (): string | null => {
     const summary = constellation().currentVoiceprint?.summary
     if (summary?.lowMidi == null || summary.highMidi == null) return null
-    return `${midiToNoteNameOctave(summary.lowMidi)}–${midiToNoteNameOctave(
+    return `${midiToNoteNameOctave(summary.lowMidi)}-${midiToNoteNameOctave(
       summary.highMidi,
     )}`
   }

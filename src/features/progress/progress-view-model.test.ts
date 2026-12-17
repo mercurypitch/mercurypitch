@@ -169,6 +169,11 @@ describe('progress page view model', () => {
     ])
     expect(snapshot.periodContext).toBe('Scored voice practice')
     expect(snapshot.weeks).toHaveLength(13)
+    for (const week of snapshot.weeks) {
+      expect(week.rangeLabel).toMatch(
+        /^[A-Z][a-z]{2} \d{1,2} to [A-Z][a-z]{2} \d{1,2}$/u,
+      )
+    }
     expect(Math.max(...snapshot.weeks.map((week) => week.activityLevel))).toBe(
       1,
     )
@@ -239,7 +244,7 @@ describe('progress page view model', () => {
           [],
       ),
     ).toEqual({
-      range: 'C3–A4',
+      range: 'C3-A4',
       span: '21 semitones',
       accuracy: '88%',
       steadiness: '77%',
@@ -307,6 +312,10 @@ describe('progress page view model', () => {
       'accuracy',
       'steadiness',
     ])
+    expect(reading.moment.evidence[0]).toMatchObject({
+      label: 'Latest measured range',
+      value: 'C3-A4',
+    })
 
     const growth = buildProgressPageSnapshot(
       readingOnly(

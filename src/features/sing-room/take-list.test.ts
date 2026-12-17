@@ -31,7 +31,7 @@ describe('a take row', () => {
 
   it('says a dash for a take that held nothing long enough', () => {
     const row = singTakeRow(take({ lowNote: null, highNote: null }))
-    expect(row.range).toBe('—')
+    expect(row.range).toBe('--')
     // …and the spoken line simply leaves the clause out rather than reading
     // an em dash aloud.
     expect(row.announce).toBe(
