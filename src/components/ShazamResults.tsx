@@ -8,6 +8,7 @@
 
 import { createSignal, For, lazy, Show, Suspense } from 'solid-js'
 import { isDemoSessionId } from '@/lib/example-session'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { getFingerprintIndex } from '@/lib/shazam/melody-fingerprints'
 import type { LivePitchContour, MatchCandidate } from '@/lib/shazam/types'
 import styles from './ShazamResults.module.css'
@@ -145,7 +146,16 @@ export function ShazamResults(props: ShazamResultsProps) {
                           )
                         }
                       >
-                        Open in Mixer
+                        {/* The web opens the song in the studio's mixer. A
+                            native build has no mixer to open: the song goes
+                            back to the Karaoke room and plays there
+                            (UvrPanel.tsx, handToRoom), so the action names
+                            the room, as the playlist's does
+                            (karaoke-playlist-titles.ts). A plain conditional
+                            on the constant, so each build carries one name. */}
+                        {IS_NATIVE_BUILD
+                          ? 'Sing in the Karaoke room'
+                          : 'Open in Mixer'}
                       </button>
                     </Show>
                   </div>

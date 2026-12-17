@@ -1,13 +1,19 @@
 // ============================================================
 // FingerprintInspector — Select and inspect any fingerprint
 //
-// Dropdown selector listing all library melodies and uploaded
-// stem fingerprints. Selecting one shows its full signature:
-// notes, intervals, chroma distribution, and metadata.
+// Dropdown selector listing all library melodies and the
+// fingerprints of songs with stems. Selecting one shows its
+// full signature: notes, intervals, chroma distribution, and
+// metadata.
+//
+// It sits behind the Debug button of the studio's Sing view
+// (ShazamListen.tsx), which every build draws, the store's
+// included.
 // ============================================================
 
 import { createMemo, createSignal, For, Show } from 'solid-js'
 import { SafeSelect } from '@/components/shared/SafeSelect'
+import { isDemoSessionId } from '@/lib/example-session'
 import { midiToNote } from '@/lib/scale-data'
 import { getFingerprintArray } from '@/lib/shazam/melody-fingerprints'
 import type { MelodyFingerprint } from '@/lib/shazam/types'
@@ -27,6 +33,23 @@ const CHROMA_NAMES = [
   'A#',
   'B',
 ]
+
+/** What a fingerprint taken from a song's stems is filed under. */
+const STEM_PREFIX = 'stem:'
+
+/**
+ * Where a fingerprint is from, named as the match card and the Songs sheet
+ * name it (ShazamResults.tsx, KaraokeLibrarySheet.tsx): a song with stems is
+ * the singer's own or one of the examples, and anything else is a melody
+ * from the Library. Nothing here says upload: a native build without Cloud
+ * uploads nothing.
+ */
+function sourceLabel(fingerprint: MelodyFingerprint): string {
+  if (!fingerprint.melodyId.startsWith(STEM_PREFIX)) return 'Library'
+  return isDemoSessionId(fingerprint.melodyId.slice(STEM_PREFIX.length))
+    ? 'Example'
+    : 'Your song'
+}
 
 export function FingerprintInspector() {
   const [selectedId, setSelectedId] = createSignal<string | null>(null)
@@ -99,8 +122,7 @@ export function FingerprintInspector() {
         <For each={fingerprints()}>
           {(fp) => (
             <option value={fp.melodyId}>
-              {fp.melodyId.startsWith('stem:') ? '[Upload]' : '[Library]'}{' '}
-              {fp.name}
+              [{sourceLabel(fp)}] {fp.name}
             </option>
           )}
         </For>
@@ -120,7 +142,7 @@ export function FingerprintInspector() {
             <span
               class={`${styles.sourceBadge} ${selected()!.melodyId.startsWith('stem:') ? styles.sourceStem : styles.sourceLibrary}`}
             >
-              {selected()!.melodyId.startsWith('stem:') ? 'Upload' : 'Library'}
+              {sourceLabel(selected()!)}
             </span>
           </div>
           <div class={styles.melodyId}>{selected()!.melodyId}</div>

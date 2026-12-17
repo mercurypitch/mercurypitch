@@ -75,7 +75,7 @@ export function ShazamDebugPanel(props: ShazamDebugPanelProps) {
 
   return (
     <div class={styles.panel} data-testid="shazam-debug-panel">
-      <h4 class={styles.heading}>Debug — Match Diagnostics</h4>
+      <h4 class={styles.heading}>Debug: Match Diagnostics</h4>
 
       {/* Per-feature scores */}
       <div class={styles.scores}>

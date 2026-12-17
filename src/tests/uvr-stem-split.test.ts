@@ -148,6 +148,16 @@ describe('buildStemSplitRequest', () => {
     ).toThrow(/cannot also be dropped/)
   })
 
+  it('says why the residual stem cannot be dropped, in one plain sentence without a dash', () => {
+    expect(() =>
+      buildStemSplitRequest({ dropStems: ['vocal', 'other'] }),
+    ).toThrow(
+      new Error(
+        "residual stem 'other' cannot also be dropped: it is what absorbs the dropped stems' audio",
+      ),
+    )
+  })
+
   it('refuses models that cannot split into parts', () => {
     expect(() => buildStemSplitRequest({ model: 'roformer' })).toThrow(
       /does not produce multiple stems/,

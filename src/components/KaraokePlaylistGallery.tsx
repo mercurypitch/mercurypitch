@@ -209,36 +209,45 @@ export const KaraokePlaylistGallery: Component = () => {
                                 <StageCurtains size={13} />
                               </button>
                             )}
-                            <button
-                              class={styles.iconBtn}
-                              title={
-                                exportTask()?.playlistId === pl.id
-                                  ? 'Exporting playlist…'
-                                  : 'Export this playlist + its songs (singers, groups) to a ZIP'
-                              }
-                              aria-label={
-                                exportTask()?.playlistId === pl.id
-                                  ? `Exporting ${pl.name}`
-                                  : `Export ${pl.name}`
-                              }
-                              aria-busy={
-                                exportTask()?.playlistId === pl.id &&
-                                exportTask()?.status === 'running'
-                                  ? true
-                                  : undefined
-                              }
-                              disabled={
-                                pl.items.length === 0 || exportTask() !== null
-                              }
-                              onClick={() => handleExport(pl)}
-                            >
-                              <Show
-                                when={exportTask()?.playlistId === pl.id}
-                                fallback={<Download />}
+                            {/* The web's alone too. The export ends in a
+                                download link on a blob URL, and no native
+                                WebView saves one: iOS cancels the navigation
+                                and Android has no download listener, so the
+                                ZIP would be built and go nowhere. The app
+                                exports nothing else in V1 either (plan S8,
+                                "Out of V1"). */}
+                            {IS_NATIVE_BUILD ? null : (
+                              <button
+                                class={styles.iconBtn}
+                                title={
+                                  exportTask()?.playlistId === pl.id
+                                    ? 'Exporting playlist…'
+                                    : 'Export this playlist + its songs (singers, groups) to a ZIP'
+                                }
+                                aria-label={
+                                  exportTask()?.playlistId === pl.id
+                                    ? `Exporting ${pl.name}`
+                                    : `Export ${pl.name}`
+                                }
+                                aria-busy={
+                                  exportTask()?.playlistId === pl.id &&
+                                  exportTask()?.status === 'running'
+                                    ? true
+                                    : undefined
+                                }
+                                disabled={
+                                  pl.items.length === 0 || exportTask() !== null
+                                }
+                                onClick={() => handleExport(pl)}
                               >
-                                <Loader2 />
-                              </Show>
-                            </button>
+                                <Show
+                                  when={exportTask()?.playlistId === pl.id}
+                                  fallback={<Download />}
+                                >
+                                  <Loader2 />
+                                </Show>
+                              </button>
+                            )}
                             <button
                               class={styles.iconBtn}
                               classList={{
@@ -315,14 +324,16 @@ export const KaraokePlaylistGallery: Component = () => {
         onConfirm={confirmDelete}
         onCancel={() => setPendingDelete(null)}
       />
-      <PlaylistExportDialog
-        open={exportTask() !== null}
-        playlistName={exportTask()?.playlistName ?? ''}
-        songCount={exportTask()?.songCount ?? 0}
-        progress={exportTask()?.progress ?? 0}
-        status={exportTask()?.status ?? 'running'}
-        onClose={playlistExport.close}
-      />
+      {IS_NATIVE_BUILD ? null : (
+        <PlaylistExportDialog
+          open={exportTask() !== null}
+          playlistName={exportTask()?.playlistName ?? ''}
+          songCount={exportTask()?.songCount ?? 0}
+          progress={exportTask()?.progress ?? 0}
+          status={exportTask()?.status ?? 'running'}
+          onClose={playlistExport.close}
+        />
+      )}
     </div>
   )
 }

@@ -6,6 +6,7 @@ import { authVersion } from '@/db/services/user-service'
 import type { LabTab } from '@/features/lab/LabSurface'
 import type { PerksMe } from '@/lib/backgrounds/background-access'
 import { fetchPerksMe, hasSupporterFeatureAccess, } from '@/lib/backgrounds/background-access'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { isE2ETestMode } from '@/lib/test-utils'
 import styles from './LabPage.module.css'
 
@@ -98,9 +99,19 @@ export const LabPage: Component<{ initialTab?: LabTab }> = (props) => {
               remain free.
             </p>
             <div class={styles.actions}>
-              <a class={styles.primaryAction} href="#/settings/credits">
-                View supporter benefits
-              </a>
+              {/* The web's Settings has a Credits section that lists the
+               * supporter benefits. The native app's Settings has none: the
+               * link lands on plain Settings there, and Mercury Pitch Cloud,
+               * the one plan that screen can show, does not grant the Lab (a
+               * supporter is one by a donation on the web). So a native
+               * build keeps Check again and the sign-in line, and draws no
+               * link. A plain conditional, so the bundler folds the link out
+               * of the app. */}
+              {IS_NATIVE_BUILD ? null : (
+                <a class={styles.primaryAction} href="#/settings/credits">
+                  View supporter benefits
+                </a>
+              )}
               <button
                 type="button"
                 class={styles.retryAction}

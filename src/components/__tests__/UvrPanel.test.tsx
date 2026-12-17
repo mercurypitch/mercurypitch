@@ -341,6 +341,16 @@ describe('UvrPanel Component', () => {
         settings: screen.queryByTestId('uvr-open-settings') !== null,
       }).toEqual({ options: false, settings: true })
     })
+
+    it('say where the Karaoke Night tab leads in one plain sentence, without a dash', () => {
+      render(() => <UvrPanel />)
+
+      const tab = document.querySelector<HTMLAnchorElement>('a.view-tab')
+
+      expect(tab?.title).toBe(
+        'Open Karaoke Night, the theatre stage for singing your songs and playlists',
+      )
+    })
   })
 
   describe('a scanned sync code', () => {

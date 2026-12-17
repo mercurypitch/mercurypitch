@@ -5,6 +5,17 @@
 import { cleanup, render, screen, waitFor } from '@solidjs/testing-library'
 import type * as SolidJs from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type * as NativeBuild from '@/lib/native-build'
+
+/** The build: the web's, until a case makes it a native one. */
+const build = vi.hoisted(() => ({ native: false }))
+
+vi.mock('@/lib/native-build', async (importOriginal) => ({
+  ...(await importOriginal<typeof NativeBuild>()),
+  get IS_NATIVE_BUILD() {
+    return build.native
+  },
+}))
 
 const mocks = vi.hoisted(() => ({
   fetchPerksMe: vi.fn(),
@@ -40,6 +51,7 @@ import { LabPage } from '@/pages/LabPage'
 
 afterEach(() => {
   cleanup()
+  build.native = false
   mocks.setAuthVersion(0)
   vi.clearAllMocks()
 })
@@ -73,6 +85,25 @@ describe('LabPage', () => {
     expect(mocks.fetchPerksMe).toHaveBeenCalledOnce()
     expect(mocks.labModuleLoaded).not.toHaveBeenCalled()
     expect(mocks.labSurfaceRendered).not.toHaveBeenCalled()
+  })
+
+  // The native app's Settings lists no supporter benefits: it has no Credits
+  // section, and Mercury Pitch Cloud does not grant the Lab. So the link that
+  // promises them would land on plain Settings.
+  it('offers no supporter benefits link in a native build, whose Settings shows none', async () => {
+    build.native = true
+    mocks.fetchPerksMe.mockResolvedValue({ features: [], perks: [] })
+
+    render(() => <LabPage initialTab="workbench" />)
+
+    expect(
+      await screen.findByRole('button', { name: 'Check again' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(screen.queryByText(/View supporter benefits/i)).toBeNull()
+    expect(
+      screen.getByText(/Sign in with the matching verified account/i),
+    ).toBeInTheDocument()
   })
 
   it('imports and renders Lab tools only after a catalogued grant', async () => {
