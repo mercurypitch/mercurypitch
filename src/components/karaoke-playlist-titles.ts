@@ -22,6 +22,16 @@ export function startPlaylistTitle(): string {
     : 'Start this playlist here in the studio'
 }
 
+/**
+ * The editor's start button, which says in words what the play button says
+ * in its title: a native build sings the first song and no more.
+ */
+export function startPlaylistLabel(): string {
+  return IS_NATIVE_BUILD
+    ? 'Sing the first song in the Karaoke room'
+    : 'Start playlist'
+}
+
 /** The curtains button's title. The web's alone: see the header. */
 export const KARAOKE_NIGHT_PLAYLIST_TITLE =
   'Sing this playlist on Karaoke Night, the theatre stage'
