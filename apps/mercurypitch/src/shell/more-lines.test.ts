@@ -181,9 +181,9 @@ describe('the Legend line', () => {
     )
   })
 
-  it('says when nothing is running', () => {
+  it('says when nothing is running, and promises no Legend to come', () => {
     expect(legendLine({ challenge: null, best: null, nowMs: NOW })).toBe(
-      'The next Legend opens soon',
+      'No Legend is open right now',
     )
   })
 

@@ -241,6 +241,29 @@ describe('ChallengeStage weekly voice handoff', () => {
     expect(harness.recordResult).toHaveBeenCalledOnce()
   })
 
+  it('tells the singer a challenge has no notes to sing, and promises none to come', () => {
+    render(() => (
+      <ChallengeStage
+        launch={{ ...launch, targetItems: [] }}
+        subscribeFrames={() => () => undefined}
+        micActive={() => false}
+        micError={() => null}
+        getMicLevel={() => 0}
+        isDetecting={() => false}
+        startMic={() => Promise.resolve(true)}
+        stopMic={() => undefined}
+        playTone={() => Promise.resolve()}
+        stopTone={() => undefined}
+        onClose={() => undefined}
+      />
+    ))
+
+    expect(screen.queryByTestId('challenge-begin')).toBeNull()
+    expect(screen.getByRole('alert').textContent).toBe(
+      'This challenge has no notes to sing.',
+    )
+  })
+
   it('uses an instance-scoped mic lease when the same challenge remounts', () => {
     const props = {
       launch,
