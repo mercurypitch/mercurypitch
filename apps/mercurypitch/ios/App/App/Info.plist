@@ -38,7 +38,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Mercury Pitch listens to your singing so it can show your pitch as you hold a note. Your voice is analysed on this device and is not uploaded.</string>
+	<string>Mercury Pitch listens to your singing so it can show your pitch as you hold a note. Your voice is analyzed on this device and is not uploaded.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
