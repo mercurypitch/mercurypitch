@@ -28,7 +28,7 @@ import { LegendsShowcase } from '@/features/challenges/LegendsShowcase'
 import { TAB_CHALLENGES } from '@/features/tabs/constants'
 import { API_BASE_URL } from '@/lib/defaults'
 import type { LeagueBoardItem } from '@/lib/league-board'
-import { leagueBoard as cutLeague } from '@/lib/league-board'
+import { leagueBoard as cutLeague, MYSTERY_RUNG_NAME } from '@/lib/league-board'
 import { peekPendingFriendCode } from '@/lib/pending-friend-code'
 import { takeRequestedLeaderboardView } from '@/lib/pending-leaderboard-view'
 import { canActOnStanding, withoutBlocked } from '@/lib/singer-rows'
@@ -860,7 +860,7 @@ export const CommunityLeaderboard: Component<LeaderboardProps> = (props) => {
                       }
                       title={
                         rung.isMystery
-                          ? 'Coming soon'
+                          ? MYSTERY_RUNG_NAME
                           : rungRevealed(rung)
                             ? rung.name
                             : `Reach ${rung.name} to unveil its trophy`
@@ -876,7 +876,7 @@ export const CommunityLeaderboard: Component<LeaderboardProps> = (props) => {
                           }
                           alt={
                             rung.isMystery
-                              ? 'Mystery league'
+                              ? MYSTERY_RUNG_NAME
                               : rungRevealed(rung)
                                 ? rung.name
                                 : `${rung.name} trophy, veiled until you reach it`
