@@ -129,6 +129,15 @@ export function leagueZoneOf(me: LeagueMe): LeagueZone | null {
 }
 
 /**
+ * What every surface calls the mystery rung: the one the worker flags
+ * `isMystery`, a veiled trophy at the top of the ladder that nobody stands
+ * on and nobody is promoted to (workers/db-worker/src/league.ts). The
+ * server's own name for it is "???". Named for what it is, with no word on
+ * what it may become: a store build promises nothing that is not there.
+ */
+export const MYSTERY_RUNG_NAME = 'Mystery league'
+
+/**
  * A rung above the singer's shows a veiled trophy: the name stays, the
  * prize is the surprise. Their own rung, the rungs below it and the mystery
  * rung show their own; with no league yet, only the first does.

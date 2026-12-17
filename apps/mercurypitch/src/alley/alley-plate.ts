@@ -1,5 +1,5 @@
 // ============================================================
-// The plate: the one picture the alley is, and the six doors in it
+// The plate: the one picture the alley is, and the five doors in it
 // ============================================================
 //
 // Codex re-render A of the mock's D2 Night Rooms, chosen by the owner on 12
@@ -10,9 +10,15 @@
 // that ship are upscales of that master at the same 2:3, so only the aspect
 // reaches the cover-fit and the quads hold for either.
 //
-// `position` is the survey's §5 answer. The six doors span 418 CSS px on a
-// 393 px phone, so no crop keeps all six whole: at 72% the Ear Lab's left
+// `position` is the survey's §5 answer. The doors span 418 CSS px on a
+// 393 px phone, so no crop keeps them all whole: at 72% the Ear Lab's left
 // jamb lands on 0.5 px and the guitar loses only its stool and right jamb.
+//
+// FIVE DOORS, SIX LIT OPENINGS. The picture also paints a drum kit in an
+// opening between the Piano and the Karaoke doors. The app has no room for
+// it, so it is not a door: no button, no card, no light. Its opening is kept
+// below as `scenery`, and only so that a tap on it can be told from a tap on
+// a door (alley-geometry.ts `pickDoor`).
 //
 // CONSTRUCTION A (owner decision 2): a door shows the plate's own pixels.
 // Nothing here names a room photograph. A new alley is this file and nothing
@@ -24,10 +30,10 @@
 
 import type { NamedRoomId } from '@/features/rooms/room-names'
 import type { ActiveTab } from '@/features/tabs/constants'
-import { TAB_EAR_LAB, TAB_KARAOKE, TAB_SINGING, } from '@/features/tabs/constants'
+import { TAB_EAR_LAB, TAB_GUITAR, TAB_KARAOKE, TAB_PIANO, TAB_SINGING, } from '@/features/tabs/constants'
 import type { BackgroundSurface } from '@/lib/backgrounds/background-catalog'
 
-export type DoorKey = 'ear' | 'piano' | 'drums' | 'karaoke' | 'sing' | 'guitar'
+export type DoorKey = 'ear' | 'piano' | 'karaoke' | 'sing' | 'guitar'
 
 export type Point = readonly [number, number]
 export type Quad = readonly [Point, Point, Point, Point]
@@ -51,8 +57,8 @@ export interface DoorSpec {
   readonly key: DoorKey
   /** Where the room's NAME comes from (`room-names.ts`). */
   readonly roomId: NamedRoomId
-  /** The tab an open door goes to; null for a door that is not open yet. */
-  readonly tab: ActiveTab | null
+  /** The tab the door opens. Every door has one. */
+  readonly tab: ActiveTab
   /** The ambient a selected door fades in, if it has one. */
   readonly ambient: AmbientKind | null
   /** The loop a selected door plays inside its opening, if it has one. */
@@ -61,7 +67,11 @@ export interface DoorSpec {
   readonly drift: boolean
   /** The room's light on the cobbles under the door. */
   readonly spill: string
-  /** The picture the open ends on; null for a door that is not open yet. */
+  /**
+   * The picture the open ends on. Null where the door's tab draws no room
+   * picture (Piano, Guitar): there is nothing to grow into, so the door
+   * opens its tab straight away, as More does.
+   */
   readonly roomBackground: RoomBackground | null
   readonly quad: Quad
 }
@@ -148,7 +158,7 @@ export const DOORS: readonly DoorSpec[] = [
   {
     key: 'piano',
     roomId: 'piano',
-    tab: null,
+    tab: TAB_PIANO,
     ambient: null,
     clip: null,
     drift: false,
@@ -159,22 +169,6 @@ export const DOORS: readonly DoorSpec[] = [
       [361, 680],
       [361, 943],
       [296, 933],
-    ],
-  },
-  {
-    key: 'drums',
-    roomId: 'drums',
-    tab: null,
-    ambient: null,
-    clip: null,
-    drift: false,
-    spill: 'rgba(226, 226, 224, 0.36)',
-    roomBackground: null,
-    quad: [
-      [382, 681],
-      [463, 653],
-      [463, 973],
-      [382, 957],
     ],
   },
   {
@@ -216,7 +210,7 @@ export const DOORS: readonly DoorSpec[] = [
   {
     key: 'guitar',
     roomId: 'guitar',
-    tab: null,
+    tab: TAB_GUITAR,
     ambient: null,
     clip: null,
     drift: false,
@@ -231,12 +225,27 @@ export const DOORS: readonly DoorSpec[] = [
   },
 ]
 
+/**
+ * The painted drum kit's opening in the portrait master, between the Piano
+ * and the Karaoke doors: scenery, not a door. Kept only so a tap on it
+ * selects nothing. A plate repainted without the kit drops this quad and
+ * the landscape one, and nothing else changes.
+ */
+const SCENERY: readonly Quad[] = [
+  [
+    [382, 681],
+    [463, 653],
+    [463, 973],
+    [382, 957],
+  ],
+]
+
 // ------------------------------------------------------------
 // The same alley on its side
 // ------------------------------------------------------------
 //
 // A screen on its side draws a picture of its own: the same night, the same
-// six rooms, re-framed by Codex from the portrait plate for a 16:9 master
+// rooms, re-framed by Codex from the portrait plate for a 16:9 master
 // that holds from an iPad at 4:3 to a phone at 2.17:1. Its six openings sit
 // right of the headline's column and above the dock, and `alleyFit`
 // cover-fits it — the portrait plate on its side was sized by the door band
@@ -269,7 +278,7 @@ export const ALLEY_PLATE_LANDSCAPE = {
   density: 1.531,
 } as const satisfies PlateSpec
 
-/** The six openings in the landscape master, by door. */
+/** The doors' openings in the landscape master, by door. */
 const LANDSCAPE_QUADS: Readonly<Record<DoorKey, Quad>> = {
   ear: [
     [653.8, 399.1],
@@ -282,12 +291,6 @@ const LANDSCAPE_QUADS: Readonly<Record<DoorKey, Quad>> = {
     [836.6, 379.9],
     [836.6, 582.6],
     [749.7, 573.8],
-  ],
-  drums: [
-    [861.1, 376.2],
-    [968.8, 365.4],
-    [968.8, 596.4],
-    [861.3, 585.4],
   ],
   karaoke: [
     [998.8, 360.9],
@@ -309,16 +312,26 @@ const LANDSCAPE_QUADS: Readonly<Record<DoorKey, Quad>> = {
   ],
 }
 
-/** The doors as they stand in the landscape picture: the same six rooms. */
+/** The doors as they stand in the landscape picture: the same five rooms. */
 export const DOORS_LANDSCAPE: readonly DoorSpec[] = DOORS.map((door) => ({
   ...door,
   quad: LANDSCAPE_QUADS[door.key],
 }))
 
+/** The painted drum kit's opening in the landscape master (`SCENERY`). */
+const SCENERY_LANDSCAPE: readonly Quad[] = [
+  [
+    [861.1, 376.2],
+    [968.8, 365.4],
+    [968.8, 596.4],
+    [861.3, 585.4],
+  ],
+]
+
 /**
  * Where Merc stands for a new install's welcome (S7b beat 1; owner, 20 Oct
- * 2026): on the road, in front of the middle of the three open doors, the
- * Karaoke door, his feet on the floor line. `feet` is that point in the
+ * 2026): on the road, in front of the middle of the three doors he lights,
+ * the Karaoke door, his feet on the floor line. `feet` is that point in the
  * picture's own master pixels: under the middle of the door's sill, where
  * the cobbles start below its step (the lit sill, the step's edge and its
  * shadowed riser above it, read down the picture's pixels at the door's
@@ -329,21 +342,25 @@ export interface GuideSpot {
   readonly feet: Point
 }
 
-/** A picture and the doors measured in it. */
+/** A picture, the doors measured in it, and what it paints that is no door. */
 export interface AlleyScene {
   readonly plate: PlateSpec
   readonly doors: readonly DoorSpec[]
+  /** Painted openings that are not doors: a tap on one selects nothing. */
+  readonly scenery: readonly Quad[]
   readonly guide: GuideSpot
 }
 
 const PORTRAIT_SCENE: AlleyScene = {
   plate: ALLEY_PLATE,
   doors: DOORS,
+  scenery: SCENERY,
   guide: { door: 'karaoke', feet: [539.5, 1054.6] },
 }
 const LANDSCAPE_SCENE: AlleyScene = {
   plate: ALLEY_PLATE_LANDSCAPE,
   doors: DOORS_LANDSCAPE,
+  scenery: SCENERY_LANDSCAPE,
   guide: { door: 'karaoke', feet: [1065.7, 625.1] },
 }
 
@@ -361,8 +378,4 @@ export function doorSpec(key: DoorKey): DoorSpec {
   const found = DOORS.find((door) => door.key === key)
   if (found === undefined) throw new Error(`alley: no door "${key}"`)
   return found
-}
-
-export function isEnterable(key: DoorKey): boolean {
-  return doorSpec(key).tab !== null
 }

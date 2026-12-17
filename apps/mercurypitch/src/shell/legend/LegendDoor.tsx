@@ -136,7 +136,7 @@ export function LegendDoor(props: DoorProps): JSX.Element {
         }
       >
         <p class="mp-legend-note mp-legend-empty" data-testid="legend-none">
-          No Legend is open right now. The next one opens soon.
+          No Legend is open right now.
         </p>
       </Show>
 

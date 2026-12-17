@@ -1,5 +1,5 @@
 // ============================================================
-// AlleyDoor — one of the six doors on the stage, in its own box
+// AlleyDoor — one of the doors on the stage, in its own box
 // ============================================================
 //
 // What a picked door draws over the plate: the plate's own pixels clipped to
@@ -36,11 +36,6 @@ export interface AlleyDoorProps {
    * spill of a picked door, without its lift. None on a build without it.
    */
   lit?: () => boolean
-  /**
-   * Dimmed through Merc's welcome, a door not open yet: shaded over its
-   * own pixels, so the open ones stand out. None on a build without it.
-   */
-  dim?: () => boolean
   /** The Sing door's clip, for the tap that plays it. */
   clipRef: (element: HTMLVideoElement) => void
 }
@@ -67,7 +62,6 @@ export function AlleyDoor(props: AlleyDoorProps): JSX.Element {
     <div
       class="mp-alley__door"
       data-door={props.spec.key}
-      data-locked={props.spec.tab === null ? 'yes' : 'no'}
       classList={{
         'is-lifted': props.lifted(),
         'is-selected': props.selected(),
@@ -75,7 +69,6 @@ export function AlleyDoor(props: AlleyDoorProps): JSX.Element {
         'is-settling': props.settling(),
         'is-drifting': props.spec.drift,
         'is-lit': props.lit?.() ?? false,
-        'is-dim': props.dim?.() ?? false,
       }}
       style={{
         left: `${box().x}px`,
@@ -135,13 +128,6 @@ export function AlleyDoor(props: AlleyDoorProps): JSX.Element {
           />
         </div>
       </Show>
-      <svg
-        class="mp-alley__shade"
-        viewBox={`0 0 ${box().w} ${box().h}`}
-        aria-hidden="true"
-      >
-        <polygon points={points()} />
-      </svg>
       <svg class="mp-alley__rim" viewBox={`0 0 ${box().w} ${box().h}`}>
         <polygon class="mp-alley__rim-halo" points={points()} />
         <polygon class="mp-alley__rim-line" points={points()} />

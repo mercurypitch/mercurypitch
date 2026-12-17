@@ -756,7 +756,7 @@ export function ChallengeStage(props: ChallengeStageProps) {
               when={definition !== null}
               fallback={
                 <p class={styles.error} role="alert">
-                  This challenge has no notes to sing yet. Check back soon.
+                  This challenge has no notes to sing.
                 </p>
               }
             >

@@ -2,7 +2,7 @@
 // RoomsAlley — the Rooms tab, and the welcome, under the native build
 // ============================================================
 //
-// The night alley with six lit doorways (S4, owner decisions 1-3). It is the
+// The night alley and its five doors (S4, owner decisions 1-3). It is the
 // first-run welcome — the same picture with a headline over it — and the
 // Rooms tab on every visit after. The web keeps its card gallery: this lives
 // in the app package, is mounted by the native shell, and the web bundle
@@ -14,12 +14,19 @@
 // light on the cobbles, and a 35% dim over everything else. The Sing door
 // plays its tape-reel loop mapped through the door's homography; the Ear Lab
 // door drifts its own pixels for eight seconds. Both fade their room's
-// ambient in. A locked door lifts and says "Coming soon".
+// ambient in.
+//
+// EVERY DOOR OPENS. Sing, Karaoke and the Ear Lab grow into their room's own
+// picture (alley-entry.ts). Piano and Guitar open tabs that draw no room
+// picture, so there is nothing to grow into and nothing to wait for: Enter
+// goes straight to the tab, as More's rows do. The sixth lit opening in the
+// picture, the drum kit, is scenery: no door, no card, and a tap on it is a
+// tap on the plate.
 //
 // ONE SURFACE TAKES EVERY TOUCH in the door band and routes it to the nearest
-// door (`pickDoor`): at 393 px the three left bays are about five px apart and
-// the Ear Lab is 28 px wide against the edge, so six 44 px boxes would
-// collide. The six door buttons behind it are the keyboard's and the screen
+// door (`pickDoor`): at 393 px the left bays are about five px apart and the
+// Ear Lab is 28 px wide against the edge, so a 44 px box for each would
+// collide. The door buttons behind it are the keyboard's and the screen
 // reader's way in, with the lab's accessible names, and take no pointer.
 //
 // SOUND NEVER STARTS ON ARRIVAL. The clip's `play()` and the ambient's
@@ -40,13 +47,13 @@ import { ALLEY_COPY, doorLabel } from './alley-copy'
 import type { DoorOpen } from './alley-entry'
 import { OPEN_MS, openDoor, REDUCED_MS } from './alley-entry'
 import type { AlleyFrame, DoorLayout } from './alley-geometry'
-import { alleyFit, dimPath, layoutDoors, pickDoor, placePanel, placePanelInColumn, tapBand, } from './alley-geometry'
-import type { AlleyEvent, AlleyState } from './alley-machine'
-import { ALLEY_REST, alleyReducer, isLifted } from './alley-machine'
+import { alleyFit, dimPath, layoutDoors, layoutScenery, pickDoor, placePanel, placePanelInColumn, tapBand, } from './alley-geometry'
+import { isLifted } from './alley-machine'
 import { letOnboardingGo, onboardingForDoor, onboardingForEntry, } from './alley-onboarding'
 import type { DoorKey } from './alley-plate'
-import { alleyScene, DOORS, doorSpec, isEnterable, plateSourceFor, } from './alley-plate'
+import { alleyScene, DOORS, doorSpec, plateSourceFor } from './alley-plate'
 import { dropRoom, pickRoom, takeRoom } from './alley-room'
+import { alley, cancelOpen, dispatch, finishOpen, trackOpen, } from './alley-state'
 import { markWelcomeSeen, welcomeSeen } from './alley-welcome'
 import { AlleyCard } from './AlleyCard'
 import { AlleyDoor } from './AlleyDoor'
@@ -64,48 +71,6 @@ const CLEAR_MS = 320
 const SETTLE_MS = 360
 /** A measured edge that moved by less than this has not moved. */
 const MEASURE_EPSILON = 0.5
-
-// The alley's state outlives the component: the open unmounts it (the tab
-// changes under the clone), and Back has to find the door it opened.
-const [alley, setAlley] = createSignal<AlleyState>(ALLEY_REST)
-
-function dispatch(event: AlleyEvent): AlleyState {
-  const next = alleyReducer(untrack(alley), event, isEnterable)
-  setAlley(next)
-  return next
-}
-
-// The open in flight, if any. Back and a rail tab reach it through the
-// shell's registry, a tap anywhere outside the alley (More, the corner chip)
-// through a capture listener, and the alley's own unmount directly. Whichever
-// comes first calls it off and the door goes back to rest.
-interface InFlight {
-  readonly cancel: () => boolean
-  /** Unregister and stop listening; the open is over either way. */
-  readonly done: () => void
-}
-let inFlight: InFlight | null = null
-
-function finishOpen(): void {
-  const open = inFlight
-  inFlight = null
-  open?.done()
-}
-
-function cancelOpen(): boolean {
-  const open = inFlight
-  if (open === null) return false
-  finishOpen()
-  const cancelled = open.cancel()
-  if (cancelled) dispatch({ type: 'cancel' })
-  return cancelled
-}
-
-function onPressOutside(event: Event): void {
-  const target = event.target
-  if (target instanceof Element && target.closest('.mp-alley') !== null) return
-  cancelOpen()
-}
 
 export const RoomsAlley: Component = () => {
   let root: HTMLDivElement | undefined
@@ -155,6 +120,9 @@ export const RoomsAlley: Component = () => {
   const doors = createMemo(() =>
     layoutDoors(scene().plate, scene().doors, size().w, size().h, frame()),
   )
+  // What the picture paints that is no door (the drum kit), where it is
+  // drawn: a tap there selects nothing.
+  const scenery = createMemo(() => layoutScenery(fit(), scene().scenery))
   /** The plate as `alleyFit` placed it, for every copy of it drawn. */
   const plateStyle = (): Record<string, string> => ({
     left: `${-fit().ox}px`,
@@ -234,11 +202,7 @@ export const RoomsAlley: Component = () => {
   /** Everything a door tap does, inside the tap. */
   const tapDoor = (key: DoorKey): void => {
     const before = alley()
-    const next = dispatch({
-      type: 'tap-door',
-      key,
-      enterable: isEnterable(key),
-    })
+    const next = dispatch({ type: 'tap-door', key })
     if (next === before) return
     if (next.phase === 'opening') {
       open()
@@ -252,25 +216,23 @@ export const RoomsAlley: Component = () => {
     onboardingForDoor(spec.tab)
     if (before.door !== null && before.door !== key) {
       // Another door was out: its clip stops, its ambient hands over below
-      // (or fades out, for a locked door that has none).
+      // (or fades out, for a door that has none).
       releaseClip()
       if (spec.ambient === null) void ambient().stop(CLEAR_MS)
     }
-    if (spec.tab !== null) {
-      if (spec.clip !== null && singVideo !== undefined) {
-        // The source is set here, in the tap, and not at mount: a visit that
-        // never picks Sing never loads the loop.
-        if (singVideo.getAttribute('src') !== spec.clip) {
-          singVideo.src = spec.clip
-        }
-        singVideo.muted = true
-        void singVideo.play().catch(() => undefined)
+    if (spec.clip !== null && singVideo !== undefined) {
+      // The source is set here, in the tap, and not at mount: a visit that
+      // never picks Sing never loads the loop.
+      if (singVideo.getAttribute('src') !== spec.clip) {
+        singVideo.src = spec.clip
       }
-      if (spec.ambient !== null) {
-        ambient().start(spec.ambient, reduced() ? REDUCED_MS : FADE_IN_MS)
-      }
-      dispatch({ type: 'wake' })
+      singVideo.muted = true
+      void singVideo.play().catch(() => undefined)
     }
+    if (spec.ambient !== null) {
+      ambient().start(spec.ambient, reduced() ? REDUCED_MS : FADE_IN_MS)
+    }
+    dispatch({ type: 'wake' })
     queueMicrotask(() => card?.focus({ preventScroll: true }))
   }
 
@@ -356,10 +318,21 @@ export const RoomsAlley: Component = () => {
     if (state.phase !== 'opening' || state.door === null) return
     const key = state.door
     const spec = doorSpec(key)
-    if (spec.tab === null) return
     const tab = spec.tab
     onboardingForEntry(tab)
     const ambientSilent = ambient().stop(reduced() ? REDUCED_MS : FADE_OUT_MS)
+    if (spec.roomBackground === null) {
+      // A tab that draws no room picture (Piano, Guitar): nothing to grow
+      // into and nothing to wait for, so the door opens its tab now, as
+      // More's row does. The alley is left as any opened door leaves it,
+      // 'open' on this door, so coming back settles it; and the tab was
+      // reached, so the welcome is over. No clone, no hold on the room's
+      // arrival, and nothing in flight for Back or a rail tab to call off.
+      dispatch({ type: 'covered' })
+      goToTab(tab)
+      markWelcomeSeen()
+      return
+    }
     const clip =
       spec.clip !== null && singVideo !== undefined && !singVideo.paused
         ? singVideo
@@ -422,14 +395,7 @@ export const RoomsAlley: Component = () => {
     }
     void handle.done.then(() => room?.release())
     const unregister = registerDoorOpen(cancelHere)
-    document.addEventListener('pointerdown', onPressOutside, true)
-    inFlight = {
-      cancel: handle.cancel,
-      done: () => {
-        unregister()
-        document.removeEventListener('pointerdown', onPressOutside, true)
-      },
-    }
+    trackOpen(handle.cancel, unregister)
   }
 
   const onSurface = (event: MouseEvent): void => {
@@ -437,7 +403,10 @@ export const RoomsAlley: Component = () => {
     const box = root.getBoundingClientRect()
     const x = ((event.clientX - box.left) * size().w) / box.width
     const y = ((event.clientY - box.top) * size().h) / box.height
-    tapDoor(pickDoor([x, y], doors()).key)
+    const door = pickDoor([x, y], doors(), scenery())
+    // No door: the painted drum kit. A tap on it is a tap on the plate.
+    if (door === null) clear()
+    else tapDoor(door.key)
   }
 
   const onRoot = (event: MouseEvent): void => {
@@ -703,8 +672,6 @@ export const RoomsAlley: Component = () => {
                 alley().phase === 'settling' && alley().door === spec.key
               }
               lit={() => alleyLit() === spec.key}
-              // Through Merc's welcome, the doors not open yet step back.
-              dim={() => alleyLit() !== null && spec.tab === null}
               clipRef={(element) => {
                 singVideo = element
               }}
@@ -765,11 +732,7 @@ export const RoomsAlley: Component = () => {
                 class="mp-alley__key"
                 data-testid={`alley-door-${spec.key}`}
                 data-door={spec.key}
-                aria-label={doorLabel(
-                  spec.key,
-                  roomName(doorSpec(spec.key).roomId),
-                  isEnterable(spec.key),
-                )}
+                aria-label={doorLabel(spec.key, roomName(spec.roomId))}
                 aria-pressed={selected() === spec.key}
                 style={{
                   left: `${door().x0}px`,

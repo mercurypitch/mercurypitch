@@ -18,7 +18,7 @@ import { NATIVE_ONBOARDING } from '@/lib/native-build'
 import { expectNoOnboarding, expectOnboarding, } from '../onboarding/onboarding-layer'
 
 /** A door picked: the Sing room's readies the onboarding, any other lets it go. */
-export function onboardingForDoor(tab: ActiveTab | null): void {
+export function onboardingForDoor(tab: ActiveTab): void {
   if (NATIVE_ONBOARDING) {
     if (tab === TAB_SINGING) expectOnboarding()
     else expectNoOnboarding()

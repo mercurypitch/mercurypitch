@@ -9,7 +9,7 @@
 
 import type { LeagueMe, LeagueRung } from '@/db/services/league-service'
 import type { LeagueNeighbours, LeagueZone } from '@/lib/league-board'
-import { ordinal } from '@/lib/league-board'
+import { MYSTERY_RUNG_NAME, ordinal } from '@/lib/league-board'
 import { durationInWords } from '../duration-words'
 
 /** "1 point", "120 points". */
@@ -54,7 +54,7 @@ export function zoneLine(
 export function rulesLines(rung: LeagueRung, near: LeagueNeighbours): string[] {
   const up =
     rung.promoteCount <= 0
-      ? 'The highest rung there is for now: hold it.'
+      ? 'The highest rung there is: hold it.'
       : near.up === undefined
         ? `The top ${rung.promoteCount} with points move up a rung.`
         : `The top ${rung.promoteCount} with points move up to ${near.up.name}.`
@@ -87,9 +87,12 @@ export function boardLine(
     : `Below this line, down to ${to}`
 }
 
-/** A rung's name on the ladder: the mystery one has none yet. */
+/**
+ * A rung's name on the ladder: the mystery one is named for what it is, in
+ * the words the Leaderboard's trophy rail uses (league-board.ts).
+ */
 export function rungName(rung: LeagueRung): string {
-  return rung.isMystery ? 'Coming soon' : rung.name
+  return rung.isMystery ? MYSTERY_RUNG_NAME : rung.name
 }
 
 /** The line under a rung of the ladder, if it has one. */
@@ -98,7 +101,9 @@ export function rungLine(
   myRank: number | undefined,
   revealed: boolean,
 ): string | null {
-  if (rung.isMystery) return 'A league still to come'
+  // What is true of it today, in the rules' own words ("Nobody drops from
+  // this rung."), and no word on what it may become.
+  if (rung.isMystery) return 'Nobody moves up to this rung'
   if (myRank !== undefined && rung.rank === myRank) return 'Your league'
   if (!revealed) return `Reach ${rung.name} to unveil its trophy`
   return null

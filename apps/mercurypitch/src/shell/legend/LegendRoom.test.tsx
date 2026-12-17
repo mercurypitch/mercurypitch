@@ -273,10 +273,12 @@ describe('the door', () => {
     )
   })
 
-  it('says when nothing is running, and still lists the past', async () => {
+  it('says when nothing is running, promises none to come, and still lists the past', async () => {
     active.mockResolvedValue(ok(null))
     await open()
-    expect(q('[data-testid="legend-none"]')).not.toBeNull()
+    expect(text('[data-testid="legend-none"]').trim()).toBe(
+      'No Legend is open right now.',
+    )
     expect(q('[data-testid="legend-past"]')).not.toBeNull()
   })
 

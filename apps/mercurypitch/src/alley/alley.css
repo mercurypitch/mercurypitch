@@ -22,12 +22,12 @@
   --alley-clip-in: 700ms;
   --alley-persp: 900px;
   --alley-lift: 96px;
-  --alley-lift-locked: 48px;
+  /* Where a door back from its room starts its settle: half the lift. */
+  --alley-lift-settle: 48px;
   --alley-yaw: 2.5deg;
   --alley-settle: 360ms;
   --alley-ink: #e6edf3;
   --alley-ink-2: #a8b3bf;
-  --alley-ink-3: #8b949e;
   --alley-blue: #58a6ff;
 
   position: fixed;
@@ -58,7 +58,7 @@
   --alley-sel: 120ms;
   --alley-clip-in: 120ms;
   --alley-lift: 0px;
-  --alley-lift-locked: 0px;
+  --alley-lift-settle: 0px;
   --alley-yaw: 0deg;
   --alley-settle: 120ms;
 }
@@ -69,7 +69,7 @@
     --alley-sel: 120ms;
     --alley-clip-in: 120ms;
     --alley-lift: 0px;
-    --alley-lift-locked: 0px;
+    --alley-lift-settle: 0px;
     --alley-yaw: 0deg;
     --alley-settle: 120ms;
   }
@@ -195,7 +195,7 @@
   font: 400 17px/24px var(--font-body, 'Inter', sans-serif);
   color: var(--alley-ink-2);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-  /* Even lines too: "three / more on the way" split the phrase. */
+  /* Even lines too: left to itself the last line was one or two words. */
   text-wrap: balance;
 }
 
@@ -205,7 +205,7 @@
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
-/* ---------- the stage: six doors, then the dim over them ---------- */
+/* ---------- the stage: the doors, then the dim over them ---------- */
 
 .mp-alley__stage {
   position: absolute;
@@ -220,7 +220,7 @@
   position: absolute;
   z-index: 1;
   transform-origin: var(--cx) var(--cy);
-  /* None at rest, not a zero lift: six full-screen layers each promoted to
+  /* None at rest, not a zero lift: a layer for every door, each promoted to
      the compositor for a transform that does nothing. The lift interpolates
      from none as it does from zero. */
   transform: none;
@@ -233,16 +233,11 @@
     rotateY(var(--alley-yaw));
 }
 
-.mp-alley__door.is-selected[data-locked='yes'] {
-  transform: perspective(var(--alley-persp))
-    translateZ(var(--alley-lift-locked)) rotateY(var(--alley-yaw));
-}
-
 /* Back from a room: the door comes down into the plate again. */
 @keyframes mp-alley-settle {
   from {
     transform: perspective(var(--alley-persp))
-      translateZ(var(--alley-lift-locked)) rotateY(var(--alley-yaw));
+      translateZ(var(--alley-lift-settle)) rotateY(var(--alley-yaw));
   }
   to {
     transform: perspective(var(--alley-persp)) translateZ(0px);
@@ -322,28 +317,6 @@
   object-fit: cover;
 }
 
-/* A door not open yet, shaded through Merc's welcome (AlleyDoor `dim`):
-   its own pixels under a dark film, so the doors that open stand out. */
-.mp-alley__shade {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--alley-sel) var(--alley-ease);
-}
-
-.mp-alley__shade polygon {
-  fill: #05070c;
-  fill-opacity: 0.5;
-}
-
-.mp-alley__door.is-dim .mp-alley__shade {
-  opacity: 1;
-}
-
 /* The rim and the spill. */
 .mp-alley__rim {
   position: absolute;
@@ -374,14 +347,6 @@
 .mp-alley__rim-line {
   stroke-width: 1.5;
   opacity: 0.62;
-}
-
-.mp-alley__door[data-locked='yes'] .mp-alley__rim-halo {
-  opacity: 0.08;
-}
-
-.mp-alley__door[data-locked='yes'] .mp-alley__rim-line {
-  opacity: 0.34;
 }
 
 .mp-alley__spill {
@@ -528,14 +493,6 @@
 /* The skip link's landing: the alley itself, which needs no ring. */
 .mp-alley:focus {
   outline: none;
-}
-
-.mp-alley__eyebrow {
-  margin-bottom: 4px;
-  font: 500 11px/14px var(--font-body, 'Inter', sans-serif);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--alley-ink-3);
 }
 
 .mp-alley__name {

@@ -279,7 +279,7 @@ describe("a door's room picture", () => {
     expect(decodes).toHaveLength(1)
   })
 
-  it('is nothing for a door with no room behind it yet', async () => {
+  it('is nothing for a door whose tab draws no room picture', async () => {
     const { room, plate, retain } = await rooms('ear')
     expect(room.preloadRoom(plate.doorSpec('piano'))).toBeNull()
     expect(retain).not.toHaveBeenCalled()
@@ -418,9 +418,16 @@ describe('through the alley', () => {
     expect(shown).toEqual(['/ear-lab/regulator-room-landscape.webp'])
   })
 
-  it('a locked door holds no room', async () => {
-    const { el, retain } = await mountAlley()
+  it('a door whose tab draws no room picture holds no room, picked or entered', async () => {
+    const { el, retain, nav, clone } = await mountAlley()
     el('alley-door-piano').click()
+    expect(retain).not.toHaveBeenCalled()
+    expect(decodes).toHaveLength(0)
+
+    // Entered, it goes to its tab with nothing grown and nothing decoded.
+    el('alley-enter').click()
+    expect(nav.goToTab).toHaveBeenCalledTimes(1)
+    expect(clone()).toBeNull()
     expect(retain).not.toHaveBeenCalled()
     expect(decodes).toHaveLength(0)
   })

@@ -32,7 +32,7 @@ describe('the plate on the screen', () => {
   })
 })
 
-describe('the six doors', () => {
+describe('the five doors', () => {
   it('lands every quad where the lab measured it at 393 x 852', () => {
     expect(at393.map((d) => [d.key, d.quad])).toEqual([
       [
@@ -51,15 +51,6 @@ describe('the six doors', () => {
           [74.2, 377.2],
           [74.2, 523.1],
           [38.2, 517.5],
-        ],
-      ],
-      [
-        'drums',
-        [
-          [85.9, 377.7],
-          [130.8, 362.2],
-          [130.8, 539.7],
-          [85.9, 530.8],
         ],
       ],
       [
@@ -119,15 +110,6 @@ describe('the six doors', () => {
         ],
       ],
       [
-        'drums',
-        [
-          [94, 413.2],
-          [143.2, 396.2],
-          [143.2, 590.4],
-          [94, 580.7],
-        ],
-      ],
-      [
         'karaoke',
         [
           [159, 387.7],
@@ -168,20 +150,20 @@ describe('the six doors', () => {
 
 describe('where a tap goes', () => {
   it('sends x = 8 to the Ear Lab and x = 50 to the Piano, inside the doors', () => {
-    expect(pickDoor([8, 450], at393).key).toBe('ear')
-    expect(pickDoor([50, 450], at393).key).toBe('piano')
+    expect(pickDoor([8, 450], at393)?.key).toBe('ear')
+    expect(pickDoor([50, 450], at393)?.key).toBe('piano')
   })
 
   it('routes a tap outside every quad to the nearest centre', () => {
     // Above the sills, where no quad reaches: nearest centre decides.
-    expect(pickDoor([8, 250], at393).key).toBe('ear')
-    expect(pickDoor([50, 250], at393).key).toBe('piano')
+    expect(pickDoor([8, 250], at393)?.key).toBe('ear')
+    expect(pickDoor([50, 250], at393)?.key).toBe('piano')
     // The 9 px gap between Ear Lab and Piano splits between them.
-    expect(pickDoor([31, 450], at393).key).toBe('ear')
-    expect(pickDoor([36, 450], at393).key).toBe('piano')
+    expect(pickDoor([31, 450], at393)?.key).toBe('ear')
+    expect(pickDoor([36, 450], at393)?.key).toBe('piano')
     // Same answers on a bigger phone.
-    expect(pickDoor([8, 500], at430).key).toBe('ear')
-    expect(pickDoor([50, 500], at430).key).toBe('piano')
+    expect(pickDoor([8, 500], at430)?.key).toBe('ear')
+    expect(pickDoor([50, 500], at430)?.key).toBe('piano')
   })
 
   it('spans the tap band over every door plus 6 px, clamped to the screen', () => {
@@ -229,7 +211,7 @@ describe('the rule pickDoor keeps', () => {
     // centre is nearer, but the tap is inside the tall one.
     const tall = box('ear', 0, 0, 10, 200)
     const short = box('piano', 12, 0, 22, 20)
-    expect(pickDoor([9, 10], [short, tall]).key).toBe('ear')
+    expect(pickDoor([9, 10], [short, tall])?.key).toBe('ear')
   })
 
   it('outside every quad, weighs height at 0.16 of width', () => {
@@ -237,14 +219,14 @@ describe('the rule pickDoor keeps', () => {
     // unweighted distance would pick B.
     const a = box('ear', -5, -5, 5, 5)
     const b = box('piano', 25, 95, 35, 105)
-    expect(pickDoor([0, 60], [b, a]).key).toBe('ear')
+    expect(pickDoor([0, 60], [b, a])?.key).toBe('ear')
   })
 
   it('does not ignore height', () => {
     // Nearer to B across, far from it down: height has to count.
     const a = box('ear', -2, -2, 2, 2)
     const b = box('piano', 3, 195, 7, 205)
-    expect(pickDoor([4, 0], [b, a]).key).toBe('ear')
+    expect(pickDoor([4, 0], [b, a])?.key).toBe('ear')
   })
 })
 

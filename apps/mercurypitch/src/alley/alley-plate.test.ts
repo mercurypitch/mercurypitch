@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { TAB_KARAOKE } from '@/features/tabs/constants'
+import { TAB_EAR_LAB, TAB_GUITAR, TAB_KARAOKE, TAB_PIANO, TAB_SINGING, } from '@/features/tabs/constants'
 import { alleyFit } from './alley-geometry'
-import { ALLEY_PLATE, DOORS, doorSpec, isEnterable, plateSourceFor, } from './alley-plate'
+import { ALLEY_PLATE, alleyScene, DOORS, DOORS_LANDSCAPE, doorSpec, plateSourceFor, } from './alley-plate'
 
 const drawn = (
   w: number,
@@ -71,7 +71,6 @@ describe('the room an open door ends on', () => {
   )
 
   it('opens the Karaoke door onto the Karaoke tab (plan S8 §2)', () => {
-    expect(isEnterable('karaoke')).toBe(true)
     expect(doorSpec('karaoke').tab).toBe(TAB_KARAOKE)
     expect(doorSpec('karaoke').roomBackground).toEqual({
       surface: 'karaoke',
@@ -79,9 +78,59 @@ describe('the room an open door ends on', () => {
     })
   })
 
-  it('names a room for exactly the doors that open', () => {
-    for (const door of DOORS) {
-      expect(door.roomBackground !== null, door.key).toBe(door.tab !== null)
-    }
+  it('keeps a room picture to the three rooms that draw one', () => {
+    // Piano and Guitar open their tabs, which draw no room picture: there is
+    // nothing for a door to grow into, so they go straight there, as More does.
+    expect(
+      DOORS.filter((door) => door.roomBackground !== null).map(
+        (door) => door.key,
+      ),
+    ).toEqual(['ear', 'karaoke', 'sing'])
+  })
+})
+
+describe('the doors a singer can open', () => {
+  it('gives every door a tab of its own: no door is a placeholder', () => {
+    expect(DOORS.map((door) => [door.key, door.tab])).toEqual([
+      ['ear', TAB_EAR_LAB],
+      ['piano', TAB_PIANO],
+      ['karaoke', TAB_KARAOKE],
+      ['sing', TAB_SINGING],
+      ['guitar', TAB_GUITAR],
+    ])
+  })
+
+  it('has no Drums door, upright or on its side', () => {
+    const keys: string[] = DOORS.map((door) => door.key)
+    expect(keys).not.toContain('drums')
+    expect(DOORS_LANDSCAPE.map((door) => door.key)).toEqual(keys)
+  })
+})
+
+describe('the painted drum kit', () => {
+  // The kit is still in both pictures, between the Piano and Karaoke doors.
+  // It is scenery: the plate names its opening only so a tap there can be
+  // told from a tap on a door (alley-geometry.ts `pickDoor`).
+  it.each([
+    ['upright', 393, 852],
+    ['on its side', 852, 393],
+  ] as const)('is scenery between Piano and Karaoke, %s', (_, w, h) => {
+    const scene = alleyScene(w, h)
+    expect(scene.scenery).toHaveLength(1)
+    const xs = scene.scenery[0].map((point) => point[0])
+    const right = (key: string): number =>
+      Math.max(
+        ...(scene.doors.find((d) => d.key === key)?.quad ?? []).map(
+          (p) => p[0],
+        ),
+      )
+    const left = (key: string): number =>
+      Math.min(
+        ...(scene.doors.find((d) => d.key === key)?.quad ?? []).map(
+          (p) => p[0],
+        ),
+      )
+    expect(Math.min(...xs)).toBeGreaterThan(right('piano'))
+    expect(Math.max(...xs)).toBeLessThan(left('karaoke'))
   })
 })

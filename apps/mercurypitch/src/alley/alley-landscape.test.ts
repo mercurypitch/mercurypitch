@@ -1,7 +1,7 @@
 // The alley on its side, in its own picture. The portrait plate turned on its
 // side was sized by the door band and left the alley's ground colour on both
 // sides of a portrait strip (TestFlight 420); a screen on its side now draws
-// the landscape plate, cover-fit, and its six doors have to stay whole, clear
+// the landscape plate, cover-fit, and its five doors have to stay whole, clear
 // of the headline's column and above the dock on every screen it meets.
 
 import { describe, expect, it } from 'vitest'
@@ -163,7 +163,14 @@ describe('the picture a screen gets', () => {
     ).toBeCloseTo(16 / 9, 2)
   })
 
-  it('holds the same six rooms in the same order, only measured again', () => {
+  it('holds the same five rooms in the same order, only measured again', () => {
+    expect(DOORS_LANDSCAPE.map((d) => d.key)).toEqual([
+      'ear',
+      'piano',
+      'karaoke',
+      'sing',
+      'guitar',
+    ])
     expect(DOORS_LANDSCAPE.map((d) => d.key)).toEqual(DOORS.map((d) => d.key))
     DOORS_LANDSCAPE.forEach((door, i) => {
       const { quad, ...rest } = door

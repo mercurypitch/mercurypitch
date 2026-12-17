@@ -156,7 +156,7 @@ function keepDoorsIn(
  * above. Zooming never uncovers the screen: it only adds spare.
  *
  * A PORTRAIT PLATE in portrait is cover-fit, and the plate's horizontal
- * anchor is a MAXIMUM: 72% is where the lab framed the six doors at 393 x 852,
+ * anchor is a MAXIMUM: 72% is where the lab framed the doors at 393 x 852,
  * but on a narrower or taller screen the same anchor slides the Ear Lab's
  * left jamb off the edge (-7 px at 412 x 915). The anchor is pulled left just
  * far enough to keep that jamb at x >= 0, which also shows as much of the
@@ -409,18 +409,34 @@ export function bezier(
 
 export const easeOut = bezier(0.16, 1, 0.3, 1)
 
-export interface DoorLayout {
-  readonly key: DoorKey
+/** A painted opening as the screen shows it: a door's, or the scenery's. */
+export interface Opening {
   /** The quad on screen, CSS px. */
   readonly quad: Quad
+  /** Its centre: what a tap outside every quad is measured from. */
+  readonly cx: number
+  readonly cy: number
+}
+
+export interface DoorLayout extends Opening {
+  readonly key: DoorKey
   readonly x0: number
   readonly x1: number
   readonly y0: number
   readonly y1: number
-  readonly cx: number
-  readonly cy: number
   /** The quad as an SVG `points` list. */
   readonly points: string
+}
+
+/** A plate quad where `fit` draws it, with its centre. */
+function openingAt(fit: CoverFit, plateQuad: Quad): Opening {
+  const [a, b, c, d] = plateQuad.map(fit.at)
+  const quad: Quad = [a, b, c, d]
+  return {
+    quad,
+    cx: r1((a[0] + b[0] + c[0] + d[0]) / 4),
+    cy: r1((a[1] + b[1] + c[1] + d[1]) / 4),
+  }
 }
 
 /** Every door at this screen size. */
@@ -433,22 +449,30 @@ export function layoutDoors(
 ): DoorLayout[] {
   const fit = alleyFit(plate, doors, w, h, frame)
   return doors.map((door) => {
-    const [a, b, c, d] = door.quad.map(fit.at)
-    const quad: Quad = [a, b, c, d]
-    const xs = quad.map((p) => p[0])
-    const ys = quad.map((p) => p[1])
+    const opening = openingAt(fit, door.quad)
+    const xs = opening.quad.map((p) => p[0])
+    const ys = opening.quad.map((p) => p[1])
     return {
       key: door.key,
-      quad,
+      ...opening,
       x0: Math.min(...xs),
       x1: Math.max(...xs),
       y0: Math.min(...ys),
       y1: Math.max(...ys),
-      cx: r1((xs[0] + xs[1] + xs[2] + xs[3]) / 4),
-      cy: r1((ys[0] + ys[1] + ys[2] + ys[3]) / 4),
-      points: quad.map((p) => `${p[0]},${p[1]}`).join(' '),
+      points: opening.quad.map((p) => `${p[0]},${p[1]}`).join(' '),
     }
   })
+}
+
+/**
+ * The plate's scenery (`AlleyScene.scenery`: the painted drum kit) where
+ * `fit` draws the plate: the same fit the doors were laid out with.
+ */
+export function layoutScenery(
+  fit: CoverFit,
+  scenery: readonly Quad[],
+): Opening[] {
+  return scenery.map((quad) => openingAt(fit, quad))
 }
 
 /** Even-odd point in polygon. */
@@ -467,24 +491,43 @@ export function inQuad(p: Point, q: Quad): boolean {
   return inside
 }
 
+/** How far a tap is from an opening's centre, height weighed at 0.16. */
+function tapDistance(p: Point, opening: Opening): number {
+  const dx = p[0] - opening.cx
+  const dy = p[1] - opening.cy
+  return dx * dx + dy * dy * 0.16
+}
+
 /**
  * Which door a tap meant. Inside a quad wins; otherwise the nearest centre,
  * with the vertical distance weighted down (x 0.16) because the bays are
  * tall, narrow and side by side. This is how a 28 px Ear Lab door flush with
  * the left edge still takes a thumb (owner decision 4).
+ *
+ * Null for a tap that meant no door: one on the plate's `scenery` (the
+ * painted drum kit). The kit takes the taps a door standing there would
+ * take, inside its opening or nearest its centre, and answers none of them,
+ * so a tap on the kit never falls to the Piano or the Karaoke door beside
+ * it, and no door takes a tap it did not take while the kit was one.
  */
-export function pickDoor(p: Point, doors: readonly DoorLayout[]): DoorLayout {
+export function pickDoor(
+  p: Point,
+  doors: readonly DoorLayout[],
+  scenery: readonly Opening[] = [],
+): DoorLayout | null {
   for (const door of doors) if (inQuad(p, door.quad)) return door
-  let best = doors[0]
+  if (scenery.some((opening) => inQuad(p, opening.quad))) return null
+  let best: DoorLayout | null = null
   let bestDistance = Number.POSITIVE_INFINITY
   for (const door of doors) {
-    const dx = p[0] - door.cx
-    const dy = p[1] - door.cy
-    const distance = dx * dx + dy * dy * 0.16
+    const distance = tapDistance(p, door)
     if (distance < bestDistance) {
       bestDistance = distance
       best = door
     }
+  }
+  if (scenery.some((opening) => tapDistance(p, opening) < bestDistance)) {
+    return null
   }
   return best
 }

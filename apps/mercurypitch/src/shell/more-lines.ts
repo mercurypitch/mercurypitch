@@ -142,7 +142,7 @@ export interface LegendRowFacts {
 export function legendLine(facts: LegendRowFacts): string {
   const challenge = facts.challenge
   if (challenge === undefined) return 'The line everyone sings'
-  if (challenge === null) return 'The next Legend opens soon'
+  if (challenge === null) return 'No Legend is open right now'
   if (facts.best !== null) return `Sung, best ${facts.best}%`
   // The Sing room's card says the close by the same rule (legend-lines.ts).
   return (

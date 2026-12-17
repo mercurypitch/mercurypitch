@@ -14,9 +14,10 @@
 //    └──────────────────────────────────cancel─── opening (Back, a rail tab)
 //    └──────────────────────────────────left───── open (another tab before the room showed)
 //
-// A locked door selects and stops there: no wake, no enter. Tapping the
-// selected door again is Enter for a room that is open and nothing for one
-// that is not. While the shared element is growing nothing is taken.
+// Every door opens. Tapping the selected door again is Enter. While the
+// shared element is growing nothing is taken. A door whose tab draws no room
+// picture (Piano, Guitar) grows nothing: RoomsAlley sends `covered` in the
+// same tap as `enter`, and the rest of the walk is the same.
 
 import type { DoorKey } from './alley-plate'
 
@@ -35,13 +36,16 @@ export interface AlleyState {
 }
 
 export type AlleyEvent =
-  | { type: 'tap-door'; key: DoorKey; enterable: boolean }
+  | { type: 'tap-door'; key: DoorKey }
   /** The selected door's clip and ambient have been started. */
   | { type: 'wake' }
   /** A tap anywhere that is not a door or the card. */
   | { type: 'tap-plate' }
   | { type: 'enter' }
-  /** The shared element covers the screen; the room mounts under it. */
+  /**
+   * The shared element covers the screen; the room mounts under it. Or, for
+   * a door with nothing to grow, the tab is about to be opened.
+   */
   | { type: 'covered' }
   /** The alley is back on screen after a room. */
   | { type: 'returned' }
@@ -69,25 +73,18 @@ const selecting = (phase: AlleyPhase): boolean =>
   phase === 'alive' ||
   phase === 'settling'
 
-export function alleyReducer(
-  state: AlleyState,
-  event: AlleyEvent,
-  enterable: (key: DoorKey) => boolean,
-): AlleyState {
+export function alleyReducer(state: AlleyState, event: AlleyEvent): AlleyState {
   switch (event.type) {
     case 'tap-door': {
       if (!selecting(state.phase)) return state
       const again =
         state.door === event.key &&
         (state.phase === 'selected' || state.phase === 'alive')
-      if (again) {
-        return event.enterable ? { phase: 'opening', door: event.key } : state
-      }
-      return { phase: 'selected', door: event.key }
+      return { phase: again ? 'opening' : 'selected', door: event.key }
     }
     case 'wake':
       if (state.phase !== 'selected' || state.door === null) return state
-      return enterable(state.door) ? { ...state, phase: 'alive' } : state
+      return { ...state, phase: 'alive' }
     case 'tap-plate':
       return state.phase === 'selected' || state.phase === 'alive'
         ? ALLEY_REST
@@ -95,7 +92,7 @@ export function alleyReducer(
     case 'enter':
       if (state.door === null) return state
       if (state.phase !== 'selected' && state.phase !== 'alive') return state
-      return enterable(state.door) ? { ...state, phase: 'opening' } : state
+      return { ...state, phase: 'opening' }
     case 'covered':
       return state.phase === 'opening' ? { ...state, phase: 'open' } : state
     case 'returned':
