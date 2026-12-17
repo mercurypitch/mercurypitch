@@ -937,7 +937,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
                   {(preset) => (
                     <button
                       type="button"
-                      class="session-result-btn session-result-btn-mixer"
+                      class="session-result-btn session-result-btn-mixer session-result-btn-room"
                       disabled={props.disabled}
                       onClick={() =>
                         props.onPlayAlong?.(props.sessionId, preset())

@@ -989,6 +989,13 @@ describe('UvrSessionResult Component', () => {
         fireEvent.click(sing)
 
         expect(sing.textContent).toBe('Voice Sing in the Karaoke room')
+        // The class the stylesheet fits to a phone's row
+        // (styles/uvr.native-card-actions.test.ts).
+        expect([...sing.classList]).toEqual([
+          'session-result-btn',
+          'session-result-btn-mixer',
+          'session-result-btn-room',
+        ])
         expect(onPlayAlong.mock.calls).toEqual([
           ['session-123', expect.objectContaining({ id: 'sing' })],
         ])
