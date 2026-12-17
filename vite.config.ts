@@ -9,6 +9,7 @@ import { defineConfig, loadEnv } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { qrcode } from 'vite-plugin-qrcode'
 import solidPlugin from 'vite-plugin-solid'
+import { WEB_LOCALES } from './scripts/vite-i18n-languages.mjs'
 import { ENTRY_PAGES } from './src/seo/entry-pages'
 import { legacyCssFallbacksPlugin } from './tools/css-legacy-fallbacks'
 import { devLogRelayPlugin } from './tools/dev-log-relay'
@@ -941,6 +942,9 @@ export default defineConfig(({ command, mode }) => {
       // own upload, and separates on its own origin: `/api/uvr` as it was.
       __KARAOKE_IMPORT__: JSON.stringify(false),
       __UVR_ORIGIN__: JSON.stringify(''),
+      // The languages the web offers (src/lib/i18n/locale.ts): English
+      // alone until the web is translated (scripts/vite-i18n-languages.mjs).
+      __SHIPPED_LOCALES__: JSON.stringify(WEB_LOCALES),
       // Normalized to exactly "1" or "0" so the client's comparison folds
       // and agrees with the build-side decision above, whatever spelling the
       // env file used (src/lib/glassworks-listing.ts).

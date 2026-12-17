@@ -140,3 +140,27 @@ describe('the portable console constant', () => {
     expect([on[KEY], off[KEY]]).toEqual(['"true"', '"false"'])
   }, 60000)
 })
+
+// The web stays English until its own phase: its build names English alone,
+// whatever the native table says.
+describe('the shipped languages constant', () => {
+  it('names English alone in the web build', async () => {
+    const path = fileURLToPath(
+      new URL('../../../vite.config.ts', import.meta.url),
+    )
+    const loaded = await loadConfigFromFile(BUILD_ENV, path)
+    if (loaded == null) throw new Error(`no vite config at ${path}`)
+    const web = (loaded.config.define ?? {}) as Record<string, unknown>
+
+    expect(web.__SHIPPED_LOCALES__).toBe('["en"]')
+  }, 60000)
+
+  it('leaves the pseudo-language out of a dev build without the console', async () => {
+    const off = await nativeDefine({
+      MERCURYPITCH_API_TARGET: 'dev',
+      VITE_PORTABLE_CONSOLE: 'false',
+    })
+
+    expect(off.__SHIPPED_LOCALES__).toBe('["en"]')
+  }, 60000)
+})

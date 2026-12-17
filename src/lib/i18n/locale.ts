@@ -3,8 +3,9 @@
 // ============================================================
 //
 // English is the source text and the fallback. A language is offered only
-// once its translation is complete, so `SHIPPED_LOCALES` is English alone
-// until then, and a device set to any other language gets English.
+// once its translation is complete, so a store build's `SHIPPED_LOCALES` is
+// English alone until then, and a device set to any other language gets
+// English. Each build names its own languages (`__SHIPPED_LOCALES__`).
 //
 // `appLocale` is a module-level signal, not a Solid context, because most of
 // the app's copy is built by plain functions (`placeLine()`,
@@ -36,12 +37,20 @@ export const PSEUDO_LOCALE = 'en-XA'
 
 export type Locale = PlannedLocale | typeof PSEUDO_LOCALE
 
+/** Each Vite config defines it; a unit test does not (`typeof` below). */
+declare const __SHIPPED_LOCALES__: readonly Locale[] | undefined
+
 /**
- * The languages this build offers. English alone until a translation is
- * complete and reviewed; a build constant takes this over when the first
- * one ships, so that each build names its own languages.
+ * The languages this build offers, from the build constant
+ * `__SHIPPED_LOCALES__`: a native build's from the LOCALES row of
+ * apps/mercurypitch/store-contents.mjs (English alone in the store column
+ * until a translation is complete and reviewed; the languages being
+ * translated and the pseudo-language besides in a test build), the web's
+ * from scripts/vite-i18n-languages.mjs. English alone under a unit test,
+ * where no build constant is defined, so every suite sees English.
  */
-export const SHIPPED_LOCALES: readonly Locale[] = ['en']
+export const SHIPPED_LOCALES: readonly Locale[] =
+  typeof __SHIPPED_LOCALES__ === 'undefined' ? ['en'] : __SHIPPED_LOCALES__
 
 /** Each language under its own name, as a language picker lists it. */
 export const LANGUAGE_NAMES: Readonly<Record<PlannedLocale, string>> = {

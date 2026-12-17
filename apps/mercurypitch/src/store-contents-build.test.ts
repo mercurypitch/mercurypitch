@@ -152,6 +152,46 @@ describe('the switches a native build compiles', () => {
   }, 60000)
 })
 
+// The test project turns the portable console on (vitest.config.ts), as the
+// committed .env does for every build but the store binary: so each dev
+// build here has the Developer screen, and with it the pseudo-language.
+describe('the languages a native build compiles', () => {
+  const languages = (define: Record<string, unknown>): unknown =>
+    JSON.parse(String(define.__SHIPPED_LOCALES__))
+
+  it('are the store column and the pseudo-language on the dev worker', async () => {
+    const { define } = await configFor({ MERCURYPITCH_API_TARGET: 'dev' })
+
+    expect(languages(define)).toEqual(['en', 'en-XA'])
+  }, 60000)
+
+  it('add the languages being translated when a build asks for all', async () => {
+    const { define } = await configFor({
+      MERCURYPITCH_API_TARGET: 'dev',
+      MERCURYPITCH_CONTENTS: 'all',
+    })
+
+    expect(languages(define)).toEqual(['en', 'es', 'en-XA'])
+  }, 60000)
+
+  it('are the store column alone in the store binary', async () => {
+    const { define } = await configFor({
+      MERCURYPITCH_API_TARGET: 'production',
+    })
+
+    expect(languages(define)).toEqual(['en'])
+  }, 60000)
+
+  it('are named on a line of their own as the build starts', async () => {
+    const { printed } = await configFor({
+      MERCURYPITCH_API_TARGET: 'dev',
+      MERCURYPITCH_CONTENTS: 'all',
+    })
+
+    expect(printed).toContain('[mercurypitch] Languages: en, es, en-XA')
+  }, 60000)
+})
+
 describe('every switch in the table', () => {
   it('has a constant of its own in native-build.ts, read from its own define', () => {
     const source = readFileSync(

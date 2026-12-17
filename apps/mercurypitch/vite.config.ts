@@ -18,7 +18,7 @@ import { foldPremiumAssets } from './premium-asset-fold'
 import { NATIVE_PUBLIC_DIR, pitchEngineBytes, syncNativeAssets, } from './scripts/sync-native-assets.mjs'
 // @ts-expect-error -- a plain .mjs helper with no types, like api-base.mjs:
 // scripts/assert-bundle.mjs reads the same table.
-import { resolveContents, shapeLine, SWITCHES } from './store-contents.mjs'
+import { languagesLine, resolveContents, shapeLine, shippedLocales, SWITCHES, } from './store-contents.mjs'
 
 // The same resolution the root config does, for the same constant. `@`
 // resolves to the root `src`, so the code reading __COMMIT_SHA__ is literally
@@ -239,6 +239,12 @@ export default defineConfig(({ mode, command }) => {
   // The portable console and the Developer screen: what the env says (the
   // committed .env turns them on), and never on the production worker.
   const portableConsole = portableConsoleFor(api, env) as boolean
+  // The languages the build offers: its column of the LOCALES row, and the
+  // pseudo-language beside the Developer screen, which previews it.
+  const locales = shippedLocales(
+    contents.contents,
+    portableConsole,
+  ) as readonly string[]
   if (command === 'build') {
     console.log(
       `[mercurypitch] API base compiled in: ${api.base === '' ? '(none: a local-only build, sign-in is off)' : api.base} [${api.target}; ${api.source}]`,
@@ -250,6 +256,7 @@ export default defineConfig(({ mode, command }) => {
     console.log(
       `[mercurypitch] Portable console and Developer screen: ${portableConsole ? 'in (not a store binary)' : 'out'}`,
     )
+    console.log(languagesLine(locales) as string)
   }
 
   return {
@@ -372,6 +379,8 @@ export default defineConfig(({ mode, command }) => {
         ]),
       ),
       __UVR_ORIGIN__: JSON.stringify(uvrOrigin),
+      // The languages the build offers (src/lib/i18n/locale.ts), as above.
+      __SHIPPED_LOCALES__: JSON.stringify(locales),
       // Always "0". The web build's Glassworks listing switch
       // (tools/glassworks-listing.ts) decides whether Home and its tour offer
       // the museum; this app renders neither, and the museum ships in Beside

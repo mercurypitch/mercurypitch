@@ -38,6 +38,9 @@
 // Shared by vite.config.ts, which compiles each row in and prints the line
 // below, by scripts/assert-bundle.mjs, which holds the built bundle to the
 // same rows and prints the same line, and by shots/vite.config.ts.
+//
+// The languages a build offers are a row of their own, LOCALES: a list per
+// column rather than a switch.
 
 /** The switch. Read from the process environment only. */
 export const CONTENTS_ENV = 'MERCURYPITCH_CONTENTS'
@@ -102,6 +105,55 @@ export const SWITCHES = Object.freeze([
     all: true,
   }),
 ])
+
+/**
+ * The languages a build offers, by column: in the store column English and
+ * each language whose translation is complete and reviewed, in `all` the
+ * languages being translated besides. Compiled in as `__SHIPPED_LOCALES__`
+ * (src/lib/i18n/locale.ts): a device set to a language its build does not
+ * offer gets English, and scripts/vite-i18n-languages.mjs leaves every
+ * other language's catalogs out of the build. assert-bundle.mjs LANGUAGES
+ * holds the bundle to it: every surface it carries has a catalog in each
+ * language of the store column, and none in a language the build does not
+ * offer. A language joins the store column in the pull request that
+ * releases it.
+ */
+export const LOCALES = Object.freeze({
+  store: Object.freeze(['en']),
+  all: Object.freeze(['en', 'es']),
+})
+
+/**
+ * The pseudo-language (src/lib/i18n/pseudo.ts): English accented and made
+ * longer, to find copy that was never moved and layouts a longer language
+ * breaks. Never a language a device resolves to.
+ */
+export const PSEUDO_LOCALE = 'en-XA'
+
+/**
+ * The languages a build offers: its column's, and the pseudo-language where
+ * it has the Developer screen (the portable console of a test build,
+ * api-base.mjs `portableConsoleFor`), which is where a tester previews it.
+ *
+ * @param {'store' | 'all'} contents the column the build carries
+ * @param {boolean} developer whether the build has the Developer screen
+ * @returns {string[]}
+ */
+export function shippedLocales(contents, developer) {
+  const languages = [...LOCALES[contents]]
+  return developer ? [...languages, PSEUDO_LOCALE] : languages
+}
+
+/**
+ * The line that names the languages a build offers. vite.config.ts prints
+ * it after the shape line, and assert-bundle prints it as it checks.
+ *
+ * @param {readonly string[]} locales what `shippedLocales` answered
+ * @returns {string}
+ */
+export function languagesLine(locales) {
+  return `[mercurypitch] Languages: ${locales.join(', ')}`
+}
 
 /**
  * Which column a build carries, the rows it turns off, and each switch's

@@ -162,6 +162,7 @@
   "src/lib/guitar/input-events.test.ts",
   "src/lib/guitar/instrument-tuning.test.ts",
   "src/lib/guitar/loop-span.test.ts",
+  "src/lib/i18n/catalogs.test.ts",
   "src/lib/input-health.test.ts",
   "src/lib/jam/background-session.test.ts",
   "src/lib/jam/jam-catalog.test.ts",
