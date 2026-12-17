@@ -428,7 +428,7 @@ export function buildStemSplitRequest(
 
   if (dropStems.includes(residualStem)) {
     throw new Error(
-      `residual stem '${residualStem}' cannot also be dropped — it is what ` +
+      `residual stem '${residualStem}' cannot also be dropped: it is what ` +
         `absorbs the dropped stems' audio`,
     )
   }
