@@ -485,6 +485,13 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
             if (st === 'cancelled') return 'Cancelled before completion'
             if (st === 'finalizing') return 'Saving stems…'
             if (st === 'completed') return 'Completed'
+            // Not started yet. In the app the song waits in the Karaoke
+            // room's import list, whose row says it in these words
+            // (karaoke-import-queue.ts); the web says what its processing
+            // page says (UvrProcessControl.tsx).
+            if (st === 'idle') {
+              return IS_NATIVE_BUILD ? 'Waiting to be sent' : 'Waiting to start'
+            }
             if (st === 'processing') {
               const pct = Math.round(session()?.progress ?? 0)
               // ≥90% = the server is writing/uploading stems with no finer

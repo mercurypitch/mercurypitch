@@ -7,8 +7,9 @@
 // none, so in the app a MIDI keyboard's switch there connects nothing;
 // Android's has it. A native build draws such a switch only where this says
 // the web view can ask: the Piano tab's phone options (PianoMobileStage), its
-// wide control bar (PianoControlBar) and the Guitar control bar
-// (GuitarControlBar). The web draws them in every browser, as it always has.
+// wide control bar (PianoControlBar), the Guitar control bar
+// (GuitarControlBar) and the 3D tab's HUD (Tab3DHud). The web draws them in
+// every browser, as it always has.
 
 /** Whether this web view can ask for a MIDI keyboard at all (Web MIDI). */
 export function webMidiAvailable(): boolean {
