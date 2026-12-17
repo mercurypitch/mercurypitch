@@ -75,8 +75,18 @@ export const LabPage: Component<{ initialTab?: LabTab }> = (props) => {
           <LabSurface initialTab={props.initialTab} />
         </Suspense>
       </Match>
+      {/* Both gates carry `data-no-pill`: the native shell's notice pill
+          sits under the status bar (NoticePill.tsx), which is where the
+          gate's card starts on a phone, so a notice lay over its lock and
+          heading. Asked to keep clear, the pill sits under the card. On the
+          web, notices are toasts and the attribute means nothing. */}
       <Match when={access.loading}>
-        <section class={styles.gate} aria-live="polite" aria-busy="true">
+        <section
+          class={styles.gate}
+          aria-live="polite"
+          aria-busy="true"
+          data-no-pill
+        >
           <span class={styles.checking} aria-hidden="true" />
           <div>
             <p class={styles.eyebrow}>Research surface</p>
@@ -86,7 +96,11 @@ export const LabPage: Component<{ initialTab?: LabTab }> = (props) => {
         </section>
       </Match>
       <Match when={true}>
-        <section class={styles.gate} aria-labelledby="lab-access-title">
+        <section
+          class={styles.gate}
+          aria-labelledby="lab-access-title"
+          data-no-pill
+        >
           <span class={styles.lock} aria-hidden="true">
             <Lock size={20} />
           </span>

@@ -70,6 +70,14 @@
   .debugPanels {
     flex-direction: column;
   }
+
+  /* Stacked, each panel is as tall as what is in it. Left at `flex: 1` the
+     two shared the column's height half each, so the short pitch read-out
+     kept room to spare and the fingerprint inspector, which hides what
+     overflows, was cut off under its intervals. */
+  .debugPanels > * {
+    flex: none;
+  }
 }
 
 .micButton {
