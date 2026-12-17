@@ -205,7 +205,7 @@ async function processLocal(
     }
     callbacks.onError(
       vocalRes.quotaExceeded || instrRes.quotaExceeded
-        ? 'Storage is full — free up space and try again.'
+        ? 'Storage is full. Free up space and try again.'
         : 'Could not save the separated stems. Please try again.',
     )
     return
@@ -375,7 +375,7 @@ async function pollAndPersistServer(
           // queue collects it again for free.
           callbacks.onError(
             quotaHit
-              ? 'Storage is full — free up space and try again.'
+              ? 'Storage is full. Free up space and try again.'
               : 'Could not save the separated stems locally. Please try again.',
           )
           return

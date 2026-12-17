@@ -976,7 +976,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
       URL.revokeObjectURL(existing)
       return
     }
-    showNotification('Splitting the band — drums, bass, guitar, piano…', 'info')
+    showNotification('Splitting the band: drums, bass, guitar, piano…', 'info')
     try {
       const chainSession = getUvrSession(sessionId)
       // Lifecycle bookkeeping (resume marker, split time, parts-updated
@@ -1118,7 +1118,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
       )
       if (!persisted) {
         showNotification(
-          'Finalizing hit a storage issue — your stems are saved. Reload if the session looks off.',
+          'Finalizing hit a storage issue. Your stems are saved. Reload if the session looks off.',
           'warning',
         )
       }
@@ -1294,7 +1294,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
     if (!(await hasRoomFor(file.size * 12))) {
       if (options.focus ?? true) {
         showNotification(
-          'Low on storage — the separated stems may not save. Free up space to be safe.',
+          'Low on storage: the separated stems may not save. Free up space to be safe.',
           'warning',
         )
       }
@@ -1580,7 +1580,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
     if (!s) return
     if (isAnotherSessionProcessing) {
       showNotification(
-        'A separation is already running — wait for it to finish first.',
+        'A separation is already running. Wait for it to finish first.',
         'info',
       )
       return
@@ -2208,7 +2208,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                 class="device-toggle-btn"
                 classList={{ active: bandSplitChoice() }}
                 onClick={() => chooseBandSplit(true)}
-                title="Vocal, drums, bass, guitar, piano & other — separation plus a band split"
+                title="Vocal, drums, bass, guitar, piano & other: separation plus a band split"
                 disabled={uploadQueue.isRunning()}
                 data-testid="uvr-stems-band"
               >
@@ -2501,7 +2501,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                     <p>
                       This TV's browser cannot open files. Prepare songs on a
                       phone or computer while signed in, then play them from
-                      your library below — or try a demo song right away.
+                      your library below, or try a demo song right away.
                     </p>
                   </div>
                 </Show>
@@ -2519,9 +2519,9 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                   >
                     <strong>You're in the studio</strong>
                     <p>
-                      This is where songs are separated into stems and analysed.
+                      This is where songs are separated into stems and analyzed.
                       To actually sing one, Karaoke Night is the full-screen
-                      stage — and it is the surface built for a phone.
+                      stage, and it is the surface built for a phone.
                     </p>
                     <BusyLink
                       class="uvr-stage-note-link"
@@ -2553,7 +2553,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                   }
                   maxSizeNote={
                     uvrProcessingMode() === 'server'
-                      ? 'Cloud GPU upload limit — for larger files use Browser mode'
+                      ? 'Cloud GPU upload limit: for larger files use Browser mode'
                       : undefined
                   }
                 />
@@ -3268,7 +3268,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
               <div class="uvr-import-metrics" aria-live="polite">
                 <div class="uvr-import-metric uvr-import-metric--primary">
                   <strong>
-                    {importInspecting() ? '—' : importSessionCount()}
+                    {importInspecting() ? '--' : importSessionCount()}
                   </strong>
                   <span>
                     {importInspecting()

@@ -186,7 +186,7 @@ describe('handing the recording over', () => {
     recordVoiceDiagnostic('doze', 2, { quiet: 3 })
 
     const text = formatVoiceDiagnostics()
-    expect(text).toContain('MercuryPitch voice diagnostics')
+    expect(text).toContain('Mercury Pitch voice diagnostics')
     expect(text).toContain(navigator.userAgent)
     expect(text).toContain('doze')
     expect(text).toContain('quiet=3')

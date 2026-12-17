@@ -317,7 +317,7 @@ export const UvrSessionActions: Component<UvrSessionActionsProps> = (props) => {
         {
           key: 'hq-same',
           label: 'Upgrade to HQ stems',
-          note: 'Replaces these stems — runs on the cloud GPU, uses credits',
+          note: 'Replaces these stems. Runs on the cloud GPU, uses credits',
           icon: () => <Zap />,
           disabled: props.disabled === true,
           destructive: true,
@@ -326,7 +326,7 @@ export const UvrSessionActions: Component<UvrSessionActionsProps> = (props) => {
         {
           key: 'hq-new',
           label: 'New HQ session to compare',
-          note: 'Keeps this one — the HQ result arrives separately',
+          note: 'Keeps this one. The HQ result arrives separately',
           icon: () => <Zap />,
           disabled: props.disabled === true,
           onSelect: () => runHq('new'),

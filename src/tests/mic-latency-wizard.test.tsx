@@ -355,7 +355,7 @@ describe('a run on a TV (REQ-TV-096)', () => {
     await runWizard(10_000)
 
     expect(fake.clicks).toEqual(routeClickSchedule(LATENCY_LEAD_IN_SEC))
-    expect(screen.queryByText('Listening — stay quiet.')).not.toBeNull()
+    expect(screen.queryByText('Listening. Stay quiet.')).not.toBeNull()
 
     await vi.advanceTimersByTimeAsync(1_000)
 

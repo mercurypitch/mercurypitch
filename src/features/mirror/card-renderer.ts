@@ -297,7 +297,7 @@ export function renderTwinFaceCard(input: {
     if (range !== null) {
       ctx.font = '700 72px system-ui, sans-serif'
       ctx.fillStyle = '#f4f0ff'
-      ctx.fillText(`${range.lowNote} – ${range.highNote}`, width / 2, y)
+      ctx.fillText(`${range.lowNote} to ${range.highNote}`, width / 2, y)
       y += 58
       ctx.font = '600 38px system-ui, sans-serif'
       ctx.fillStyle = '#b9b3d6'
@@ -605,7 +605,7 @@ function drawStats(
   if (range) {
     fillFitted(
       ctx,
-      `${range.lowNote} – ${range.highNote}`,
+      `${range.lowNote} to ${range.highNote}`,
       700,
       84 * s,
       '#f4f0ff',

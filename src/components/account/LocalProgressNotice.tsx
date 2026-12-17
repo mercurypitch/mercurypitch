@@ -80,7 +80,7 @@ export const LocalProgressNotice: Component = () => {
           </p>
 
           <p class={styles.body}>
-            What starts empty is the account's own record of it — your streak,
+            What starts empty is the account's own record of it: your streak,
             badges, achievements and practice calendar were all kept under the
             signed-out you.
           </p>

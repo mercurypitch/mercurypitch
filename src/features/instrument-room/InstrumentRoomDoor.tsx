@@ -129,7 +129,7 @@ export function InstrumentRoomDoor(props: {
               onChange={setRemember}
               id="room-door-remember"
             >
-              Remember this — the tab goes straight there from now on
+              Remember this: the tab goes straight there from now on
             </MercuryCheckbox>
           </div>
           <p class={styles.footnote}>

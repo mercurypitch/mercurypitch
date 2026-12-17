@@ -113,7 +113,7 @@ describe('Voice Constellation on the phone', () => {
     expect(page).not.toBeNull()
     // The web route's own chrome is not here: the shell's bar is the way back.
     expect(
-      page?.querySelector('[aria-label="Back to MercuryPitch"]'),
+      page?.querySelector('[aria-label="Back to Mercury Pitch"]'),
     ).toBeNull()
     expect(
       page?.querySelector('[aria-label="Close voice constellation"]'),
@@ -243,6 +243,13 @@ describe('Voice Constellation on the phone', () => {
     const detail = portraitDetail()
     expect(detail).not.toBeNull()
     expect(detail?.className).toMatch(/detailBackdropSafe/)
+    // The portrait is described by the legend's name and the app's.
+    expect(detail?.querySelector('img')?.getAttribute('alt')).toBe(
+      'Illustrated caricature of Elvis Presley in the Mercury Pitch starfield style',
+    )
+    expect(detail?.textContent).toContain(
+      'Mercury Pitch places this legend in a broad',
+    )
     // Close is the dialog's own; nothing in it leads to /mirror.
     expect(
       detail?.querySelector('[aria-label="Close portrait details"]'),

@@ -121,7 +121,7 @@ export function detailsText(
   rows: readonly { label: string; value: string }[],
 ): string {
   return [
-    'MercuryPitch',
+    'Mercury Pitch',
     ...rows.map((row) => `${row.label}: ${row.value}`),
   ].join('\n')
 }

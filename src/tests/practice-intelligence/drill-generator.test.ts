@@ -37,6 +37,8 @@ describe('generateRangeDrill', () => {
     expect(drill!.exerciseType).toBe('scale-runner')
     expect(drill!.config.targetNote).toBe('C5')
     expect(drill!.reason).toContain('35')
+    expect(drill!.description).toBe('Focus on C5, G4 (your weakest notes).')
+    expect(drill!.reason).toBe("You're 35¢ off on C5. Range: G4-C5")
   })
 
   it('handles single weak pitch', () => {
@@ -69,6 +71,9 @@ describe('generateIntervalDrill', () => {
     expect(drill).not.toBeNull()
     expect(drill!.exerciseType).toBe('interval-trainer')
     expect(drill!.reason).toContain('30%')
+    expect(drill!.description).toBe(
+      'Practice >8 semitones (your weakest interval category).',
+    )
   })
 })
 

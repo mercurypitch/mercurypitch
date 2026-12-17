@@ -11,6 +11,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { applyPersistedValue } from '@/lib/storage'
 import { flushExerciseHistoryWrites } from '@/stores/exercise-history-store'
+import { notifications, setNotifications } from '@/stores/notifications-store'
 import { getDifficulty, updateDifficultyFromEma } from './difficulty-store'
 
 const HISTORY_KEY = 'mercurypitch_exercise_history'
@@ -63,6 +64,23 @@ describe('the difficulty cooldown across a rescore', () => {
     // Assert
     expect(level).toBeNull()
     expect(getDifficulty('siren')).toBe(5)
+  })
+
+  it('says so when it eases a drill after five weak runs', () => {
+    // Arrange: five runs of 20 on the current scoring, and no change yet.
+    const runs = Array.from({ length: 5 }, (_, i) => siren(20, 200 - i, 2))
+    applyPersistedValue(HISTORY_KEY, JSON.stringify(runs))
+    setNotifications([])
+
+    // Act
+    const level = updateDifficultyFromEma('siren')
+
+    // Assert
+    expect(level).toBe(4)
+    expect(notifications().map((note) => note.message)).toEqual([
+      'Level eased to Lv 4. Keep at it',
+    ])
+    setNotifications([])
   })
 
   it('still waits for five plays after an adjustment on the same scoring', () => {

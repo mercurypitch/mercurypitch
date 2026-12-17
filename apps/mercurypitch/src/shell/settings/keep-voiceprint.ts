@@ -42,9 +42,9 @@ export function keepableVoiceprint(): KeepableVoiceprint | null {
   return null
 }
 
-/** "E2–G4": the range as Progress writes it. */
+/** "E2-G4": the range as Progress writes it. */
 export function keepRange(print: KeepableVoiceprint): string {
   const low = noteOnScreen(midiToNoteNameOctave(print.lowMidi))
   const high = noteOnScreen(midiToNoteNameOctave(print.highMidi))
-  return `${low}–${high}`
+  return `${low}-${high}`
 }

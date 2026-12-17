@@ -39,7 +39,7 @@ export const ACHIEVEMENT_SHELVES: ReadonlyArray<{
   {
     id: 'building',
     title: 'Building',
-    blurb: 'The weekly rhythm — one of these should land most weeks.',
+    blurb: 'The weekly rhythm: one of these should land most weeks.',
   },
   {
     id: 'mastery',

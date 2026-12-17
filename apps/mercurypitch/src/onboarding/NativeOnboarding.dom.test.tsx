@@ -479,7 +479,7 @@ describe('Keep, beat 7', () => {
     expect(k('account-offer')?.dataset.variant).toBe('voiceprint')
     expect(k('account-offer')?.dataset.arrival).toBe('reveal')
     expect(keepArrival()).toBe('reveal')
-    expect(k('keep-voiceprint')?.textContent).toContain('E2–G4')
+    expect(k('keep-voiceprint')?.textContent).toContain('E2-G4')
     expect(onboardingShown()).toBe(true)
     // Nothing of the layer is in reach under Keep, and Merc says nothing.
     expect(outOfReach(q('onboarding-not-now'))).toBe(true)

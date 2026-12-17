@@ -361,8 +361,8 @@ export async function inspectSessionZip(
         valid: false,
         error:
           invalidSessionCount > 0
-            ? 'No valid MercuryPitch sessions found'
-            : 'No MercuryPitch sessions found',
+            ? 'No valid Mercury Pitch sessions found'
+            : 'No Mercury Pitch sessions found',
       }
     }
 

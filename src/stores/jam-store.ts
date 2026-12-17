@@ -887,9 +887,9 @@ function arrivalMessage(got: ReadonlySet<'instrumental' | 'vocal'>): string {
   const backing = got.has('instrumental')
   const guide = got.has('vocal')
   if (backing && guide) {
-    return 'Got the song and the guide vocal — you can hear it now.'
+    return 'Got the song and the guide vocal. You can hear it now.'
   }
-  if (backing) return 'Got the backing track — you can hear the song now.'
+  if (backing) return 'Got the backing track. You can hear the song now.'
   return 'Got the guide vocal.'
 }
 
@@ -911,7 +911,7 @@ const songInbox = new SongFileInbox({
     setJamShareState({
       phase: 'receiving',
       ratio: p.ratio,
-      message: `Getting the ${stem === 'vocal' ? 'guide vocal' : 'backing track'} from ${peerName(peerId)} — ${Math.round(p.ratio * 100)}%`,
+      message: `Getting the ${stem === 'vocal' ? 'guide vocal' : 'backing track'} from ${peerName(peerId)}: ${Math.round(p.ratio * 100)}%`,
     }),
   onStem: ({ stem, blob }) => {
     applyReceivedStem(stem, blob)
@@ -925,7 +925,7 @@ const songInbox = new SongFileInbox({
     setJamShareState({
       phase: 'error',
       ratio: 0,
-      message: `The song stopped arriving from ${peerName(peerId)}. It may pick up again — if not, ask them to send it once more.`,
+      message: `The song stopped arriving from ${peerName(peerId)}. It may pick up again. If not, ask them to send it once more.`,
     }),
 })
 
@@ -1122,7 +1122,7 @@ export async function shareJamSongWithRoom(onlyMissing = false): Promise<void> {
             setJamShareState({
               phase: 'encoding',
               ratio: p.ratio,
-              message: `Packing the ${p.stem === 'vocal' ? 'guide vocal' : 'backing track'} — ${Math.round(p.ratio * 100)}%`,
+              message: `Packing the ${p.stem === 'vocal' ? 'guide vocal' : 'backing track'}: ${Math.round(p.ratio * 100)}%`,
             }),
         },
       )
@@ -1153,7 +1153,7 @@ export async function shareJamSongWithRoom(onlyMissing = false): Promise<void> {
             // bar filled once for the backing track, again for the guide
             // vocal, and again for the next peer.
             ratio: p.overall,
-            message: `Sending the ${p.stem === 'vocal' ? 'guide vocal' : 'backing track'} to ${peerName(p.peerId)} — ${Math.round(p.ratio * 100)}%`,
+            message: `Sending the ${p.stem === 'vocal' ? 'guide vocal' : 'backing track'} to ${peerName(p.peerId)}: ${Math.round(p.ratio * 100)}%`,
           }),
       },
     )
@@ -2342,7 +2342,7 @@ export async function createJamRoom(
     return roomId
   } catch (_err) {
     setJamError(
-      'Could not create the room — check your connection and try again.',
+      'Could not create the room. Check your connection and try again.',
     )
     setJamState('idle')
     return null
@@ -2368,7 +2368,7 @@ export async function joinJamRoom(
       // when the real one was usually the connection never opening.
       if (jamError() === null) {
         setJamError(
-          'No answer from the room server — check the room code with the host, then try again.',
+          'No answer from the room server. Check the room code with the host, then try again.',
         )
       }
       setJamState('idle')
@@ -2382,7 +2382,7 @@ export async function joinJamRoom(
   } catch (_err) {
     if (jamError() === null)
       setJamError(
-        'Could not join that room — check the code with the host, then try again.',
+        'Could not join that room. Check the code with the host, then try again.',
       )
     setJamState('idle')
     return false

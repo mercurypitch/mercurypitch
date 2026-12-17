@@ -482,7 +482,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
               // ≥90% = the server is writing/uploading stems with no finer
               // progress to report — say so instead of parking on a number.
               return pct >= 90
-                ? `Finishing up… ${pct}% — still working`
+                ? `Finishing up… ${pct}%, still working`
                 : `Processing... ${pct}%`
             }
             return st ?? 'Idle'

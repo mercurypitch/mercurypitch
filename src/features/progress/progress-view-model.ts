@@ -174,7 +174,7 @@ function formatWeekRange(
   throughDate: string,
 ): string {
   const end = week.endDate > throughDate ? throughDate : week.endDate
-  return `${formatShortDate(week.startDate)}–${formatShortDate(end)}`
+  return `${formatShortDate(week.startDate)} to ${formatShortDate(end)}`
 }
 
 function formatDuration(durationMs: number): string {
@@ -389,7 +389,7 @@ function momentEvidence(
         : {
             id: 'range',
             label: 'Latest measured range',
-            value: `${midiToNoteNameOctave(summary.lowMidi)}–${midiToNoteNameOctave(summary.highMidi)}`,
+            value: `${midiToNoteNameOctave(summary.lowMidi)}-${midiToNoteNameOctave(summary.highMidi)}`,
           },
     )
     add(
@@ -786,7 +786,7 @@ function buildVoiceAtlas(model: ProgressModel): ProgressVoiceAtlasView {
     metrics.push({
       id: 'range',
       label: 'Measured range',
-      value: `${midiToNoteNameOctave(summary.lowMidi)}–${midiToNoteNameOctave(summary.highMidi)}`,
+      value: `${midiToNoteNameOctave(summary.lowMidi)}-${midiToNoteNameOctave(summary.highMidi)}`,
     })
   }
   if (summary.semitones !== null) {

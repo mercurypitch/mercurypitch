@@ -58,14 +58,14 @@ export function generateRangeDrill(
   return {
     id: 'range-weak-pitches',
     title: 'Pitch Range Spot Check',
-    description: `Focus on ${targetNotes.join(', ')} — your weakest notes.`,
+    description: `Focus on ${targetNotes.join(', ')} (your weakest notes).`,
     exerciseType: EXERCISE_SCALE_RUNNER,
     config: {
       type: EXERCISE_SCALE_RUNNER,
       targetNote: targetNotes[0],
       difficulty: Math.max(1, getDifficulty(EXERCISE_SCALE_RUNNER) - 1),
     },
-    reason: `You're ${Math.round(top[0].avgDeviation)}¢ off on ${top[0].noteName}.${targetNotes.length > 1 ? ` Range: ${targetNotes[targetNotes.length - 1]}–${targetNotes[0]}` : ''}`,
+    reason: `You're ${Math.round(top[0].avgDeviation)}¢ off on ${top[0].noteName}.${targetNotes.length > 1 ? ` Range: ${targetNotes[targetNotes.length - 1]}-${targetNotes[0]}` : ''}`,
     icon: 'scale',
   }
 }
@@ -80,7 +80,7 @@ export function generateIntervalDrill(
   return {
     id: `interval-${worst.category}`,
     title: `${worst.label} Focus`,
-    description: `Practice ${worst.range} — your weakest interval category.`,
+    description: `Practice ${worst.range} (your weakest interval category).`,
     exerciseType: EXERCISE_INTERVAL_TRAINER,
     config: {
       type: EXERCISE_INTERVAL_TRAINER,

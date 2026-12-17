@@ -1100,7 +1100,7 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
             <SingPrimingArt />
             <p class={styles.display}>Hear your voice as a line</p>
             <p class={styles.body}>
-              MercuryPitch listens while you sing and draws your pitch on
+              Mercury Pitch listens while you sing and draws your pitch on
               screen. Only you can hear you.
             </p>
             <div class={styles.grow} />

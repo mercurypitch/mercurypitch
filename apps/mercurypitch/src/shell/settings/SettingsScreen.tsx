@@ -220,7 +220,7 @@ export function SettingsScreen(props: SettingsScreenProps): JSX.Element {
             <SettingsRow
               id="about"
               icon={<InfoIcon />}
-              label="About MercuryPitch"
+              label="About Mercury Pitch"
               value={deviceFacts()?.version ?? undefined}
               onPress={() => {
                 props.onPush('about')

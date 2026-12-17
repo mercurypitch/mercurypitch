@@ -54,7 +54,7 @@ export interface ShareSkip {
 }
 
 const RELAY_REFUSAL =
-  'You are connected through a relay, so the backing track cannot be sent to you — it would use the room’s shared bandwidth. You will still see the words, the notes and everyone’s pitch.'
+  'You are connected through a relay, so the backing track cannot be sent to you: it would use the room’s shared bandwidth. You will still see the words, the notes and everyone’s pitch.'
 
 /**
  * The last song packed, so sending it again is instant.

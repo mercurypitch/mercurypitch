@@ -719,7 +719,7 @@ export const useStemMixerCanvasController = (
       ctx.fillStyle = '#6f7a8e'
       ctx.font = '12px ui-monospace, monospace'
       ctx.textAlign = 'center'
-      ctx.fillText('No vocal stem — pitch display unavailable', w / 2, h / 2)
+      ctx.fillText('No vocal stem: pitch display unavailable', w / 2, h / 2)
       ctx.textAlign = 'start'
       return
     }

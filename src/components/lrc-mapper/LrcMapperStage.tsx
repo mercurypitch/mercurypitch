@@ -189,7 +189,7 @@ export const LrcMapperStage: Component<LrcMapperStageProps> = (props) => {
         // corners left the app showing through around the edges, which read
         // as the stage not having opened properly.
         flush
-        ariaLabel={`Lyric mapper — ${props.songTitle}`}
+        ariaLabel={`Lyric mapper: ${props.songTitle}`}
         canvas={
           <>
             {/* The vocal you are mapping against, above the rows and outside

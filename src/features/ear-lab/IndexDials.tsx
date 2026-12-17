@@ -103,7 +103,7 @@ export function IndexDials(props: IndexDialsProps): JSX.Element {
             MERCURY INDEX
           </text>
           <text x="100" y="168" class={styles.mainValue} text-anchor="middle">
-            {props.calibrated ?? '—'}
+            {props.calibrated ?? '--'}
           </text>
         </svg>
         <p class={styles.mainNote}>

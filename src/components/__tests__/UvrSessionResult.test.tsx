@@ -166,6 +166,21 @@ describe('UvrSessionResult Component', () => {
       expect(screen.getByText(/Processing\.\.\./)).toBeInTheDocument()
     })
 
+    it('says it is still working once the last stretch has no finer progress', () => {
+      seedSession({
+        sessionId: 'session-123',
+        status: 'processing',
+        progress: 93,
+        createdAt: Date.now() - 3600000,
+      })
+
+      render(() => <UvrSessionResult {...defaultProps} />)
+
+      expect(document.querySelector('.status-text')?.textContent).toBe(
+        'Finishing up… 93%, still working',
+      )
+    })
+
     it('renders error status with X icon', () => {
       seedSession({
         sessionId: 'session-123',

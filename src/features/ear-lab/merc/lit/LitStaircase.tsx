@@ -245,7 +245,7 @@ export function LitTracks(props: {
               class={styles.caption}
               data-part="track"
             >
-              {String.fromCharCode(65 + i())} {props.readings[i()] ?? '–'}
+              {String.fromCharCode(65 + i())} {props.readings[i()] ?? '--'}
             </text>
           </>
         )}

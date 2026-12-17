@@ -217,6 +217,14 @@ describe('ProgressShareStudio', () => {
       expect(screen.getByText('Progress card shared.')).toBeInTheDocument()
     })
     expect(onOutcome).toHaveBeenCalledWith(sharedStatus)
+    // What goes out beside the picture: the claim, then where it came from.
+    expect(shareMocks.export).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        title: 'My Mercury Pitch progress',
+        text: 'I came back four weeks in a row. (mercurypitch.com/progress)',
+      }),
+    )
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(exportButton).toHaveTextContent('Share again')
   })

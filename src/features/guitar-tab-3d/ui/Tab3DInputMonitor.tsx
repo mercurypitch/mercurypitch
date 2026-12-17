@@ -118,7 +118,7 @@ export function Tab3DInputMonitor(props: {
         <span class="gp-tab3d-monitor-val">
           {(() => {
             const d = detected()
-            return d ? `${d.name} (${d.midi})` : '—'
+            return d ? `${d.name} (${d.midi})` : '--'
           })()}
         </span>
       </div>
@@ -127,7 +127,7 @@ export function Tab3DInputMonitor(props: {
         <span class="gp-tab3d-monitor-val">
           {(() => {
             const t = target()
-            return t ? `${t.name} (${t.midi})` : '—'
+            return t ? `${t.name} (${t.midi})` : '--'
           })()}
         </span>
       </div>
@@ -140,7 +140,7 @@ export function Tab3DInputMonitor(props: {
             'is-bad': matches() === false,
           }}
         >
-          {matches() === null ? '—' : matches() === true ? 'yes' : 'no'}
+          {matches() === null ? '--' : matches() === true ? 'yes' : 'no'}
         </span>
       </div>
       <Show when={lastHit()}>

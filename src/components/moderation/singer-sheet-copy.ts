@@ -33,7 +33,7 @@ export const ALREADY_OPEN_WORDS =
 
 /** The server answered, but could not do what was asked. */
 export const SERVER_WORDS =
-  'MercuryPitch could not answer just now. Try again in a moment.'
+  'Mercury Pitch could not answer just now. Try again in a moment.'
 
 /** What a block does, said before it and after it. */
 export const BLOCK_WORDS =
@@ -146,7 +146,7 @@ export function problemWords(
       return words(
         action === 'report'
           ? 'This is no longer there to report. It may have been taken down already.'
-          : 'This singer is no longer on MercuryPitch.',
+          : 'This singer is no longer on Mercury Pitch.',
       )
     case 'self':
       return words(
@@ -171,7 +171,7 @@ export function problemWords(
       )
     case 'unreachable':
       return words(
-        'Could not reach MercuryPitch. Check the connection and try again.',
+        'Could not reach Mercury Pitch. Check the connection and try again.',
         'again',
       )
     case 'server':

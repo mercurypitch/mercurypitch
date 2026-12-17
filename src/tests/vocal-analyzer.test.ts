@@ -739,6 +739,20 @@ describe('analyzeFatigue', () => {
     expect(result.trends.hnrTrend).toBeLessThan(0)
   })
 
+  it('names the two measures that are declining', () => {
+    const checkpoints: FatigueCheckpoint[] = [
+      { time: 0, hnrDb: 25, richnessScore: 60, pitchStability: 80 },
+      { time: 1, hnrDb: 20, richnessScore: 50, pitchStability: 80 },
+      { time: 2, hnrDb: 15, richnessScore: 40, pitchStability: 80 },
+      { time: 3, hnrDb: 10, richnessScore: 30, pitchStability: 80 },
+    ]
+    const result = analyzeFatigue(checkpoints)
+    expect(result.fatigued).toBe(true)
+    expect(result.alert).toBe(
+      'Your breath support is weakening and high-end harmonics are dropping. It may be time to rest.',
+    )
+  })
+
   it('returns no fatigue for stable metrics', () => {
     const checkpoints: FatigueCheckpoint[] = [
       { time: 0, hnrDb: 20, richnessScore: 50, pitchStability: 80 },

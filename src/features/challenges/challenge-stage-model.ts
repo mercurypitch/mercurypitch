@@ -106,7 +106,7 @@ export function challengeToZenExercise(
     summary: 'The Legend Attempt line on the zen canvas.',
     goal: 'Light every note as the line passes.',
     instructions:
-      'Sing each note as the playhead reaches it — held, in tune notes shine.',
+      'Sing each note as the playhead reaches it: held, in tune notes shine.',
     bpm: CHALLENGE_BPM,
     countInBeats: 0,
     loopBeats: lastEndBeat + CHALLENGE_TAIL_BEATS,

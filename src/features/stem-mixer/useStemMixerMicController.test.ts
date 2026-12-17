@@ -100,7 +100,7 @@ describe('useStemMixerMicController', () => {
     const heldElsewhere = {
       kind: 'held-elsewhere' as const,
       message:
-        'Another MercuryPitch tab is using your microphone. Use it here instead to move it over.',
+        'Another Mercury Pitch tab is using your microphone. Use it here instead to move it over.',
     }
     micManager.acquire.mockImplementationOnce(async () => {
       emitManagerState({

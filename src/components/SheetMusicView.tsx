@@ -467,7 +467,7 @@ export const SheetMusicView: Component<SheetMusicViewProps> = (props) => {
                 classList={{ [styles.modeTabActive]: !scrubMode() }}
                 aria-selected={!scrubMode()}
                 data-testid="sheet-mode-edit"
-                title="Edit — click the staff to add notes"
+                title="Edit: click the staff to add notes"
                 onClick={() => setSheetInteractionMode('edit')}
               >
                 Edit
@@ -479,7 +479,7 @@ export const SheetMusicView: Component<SheetMusicViewProps> = (props) => {
                 classList={{ [styles.modeTabActive]: scrubMode() }}
                 aria-selected={scrubMode()}
                 data-testid="sheet-mode-scrub"
-                title="Scrub — click or drag on the staff to move playback"
+                title="Scrub: click or drag on the staff to move playback"
                 onClick={() => setSheetInteractionMode('scrub')}
               >
                 Scrub

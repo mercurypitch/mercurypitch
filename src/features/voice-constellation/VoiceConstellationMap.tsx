@@ -160,7 +160,7 @@ const DetailPortrait: Component<{ src: string; name: string }> = (props) => {
       height="1152"
       loading="eager"
       decoding="async"
-      alt={`Illustrated caricature of ${props.name} in the MercuryPitch starfield style`}
+      alt={`Illustrated caricature of ${props.name} in the Mercury Pitch starfield style`}
       onLoad={() => setLoaded(true)}
     />
   )
@@ -267,7 +267,7 @@ const LegendDetailDialog: Component<{
             </dl>
 
             <p id="voice-legend-detail-note" class={styles.detailNote}>
-              MercuryPitch places this legend in a broad{' '}
+              Mercury Pitch places this legend in a broad{' '}
               {props.legend.band.toLowerCase()} neighborhood. The voice type is
               a playful point of reference, not a measured range for this
               artist.
@@ -518,7 +518,7 @@ export function VoiceConstellationBody(props: VoiceConstellationPartProps) {
 
       <p class={styles.privacyNote}>
         Unmatched portraits are not loaded in this view. Your saved Voice Mirror
-        history—not a new guess—decides what is revealed.
+        history, not a new guess, decides what is revealed.
       </p>
     </>
   )

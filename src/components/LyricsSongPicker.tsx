@@ -163,7 +163,7 @@ export const LyricsSongPicker: Component<LyricsSongPickerProps> = (props) => {
                 onClick={() => props.onPick(m)}
               >
                 <span class="sm-song-picker-artist">{m.artist}</span>
-                <span class="sm-song-picker-sep">–</span>
+                <span class="sm-song-picker-sep">·</span>
                 <span class="sm-song-picker-title">{m.title}</span>
                 <Show when={m.syncedLyrics !== undefined}>
                   <span class="sm-song-picker-badge">LRC</span>

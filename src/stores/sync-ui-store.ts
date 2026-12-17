@@ -97,13 +97,13 @@ export function syncSummaryLabel(summary: SyncSessionSummary): string {
   const queue = summary.queued > 0 ? ` · ${summary.queued} more queued` : ''
   const t = summary.transfer
   if (t !== null) {
-    const pct = t.pct === null ? '' : ` — ${t.pct}%`
+    const pct = t.pct === null ? '' : `: ${t.pct}%`
     return `${ACTIVITY_VERB[t.activity]} “${t.title}”${pct}${queue}`
   }
   if (summary.connected) {
     return `Sync ready: ${summary.peerLabel ?? 'another device'}${queue}`
   }
-  return `Sync open — waiting for the other device${queue}`
+  return `Sync open, waiting for the other device${queue}`
 }
 
 /** A song id handed to openSyncModal, waiting for the modal to mount. */

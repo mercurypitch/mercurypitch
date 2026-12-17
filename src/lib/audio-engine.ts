@@ -765,7 +765,7 @@ export class AudioEngine {
       if (!this._resumeFailedNotified) {
         this._resumeFailedNotified = true
         showNotification(
-          'Audio playback blocked — tap or click anywhere to enable sound',
+          'Audio playback blocked. Tap or click anywhere to enable sound',
           'warning',
         )
       }
@@ -802,7 +802,7 @@ export class AudioEngine {
       if (!this._resumeFailedNotified) {
         this._resumeFailedNotified = true
         showNotification(
-          'Audio playback blocked — tap or click anywhere to enable sound',
+          'Audio playback blocked. Tap or click anywhere to enable sound',
           'warning',
         )
       }
@@ -1774,7 +1774,7 @@ export class AudioEngine {
       if (!this._resumeFailedNotified) {
         this._resumeFailedNotified = true
         showNotification(
-          'Audio playback blocked — tap or click anywhere to enable sound',
+          'Audio playback blocked. Tap or click anywhere to enable sound',
           'warning',
         )
       }

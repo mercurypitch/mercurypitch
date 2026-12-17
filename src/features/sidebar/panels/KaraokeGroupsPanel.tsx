@@ -90,7 +90,7 @@ const KaraokeGroupsPanel: Component = () => {
           <p class={styles.songsEmpty}>
             <Show
               when={groupName()}
-              fallback="No songs yet — upload one to get started."
+              fallback="No songs yet. Upload one to get started."
             >
               {(name) => <>Nothing in {name()} yet.</>}
             </Show>
@@ -107,7 +107,7 @@ const KaraokeGroupsPanel: Component = () => {
                 title={
                   isPlayable(session)
                     ? `Open "${songTitle(session)}" on the stage`
-                    : `${songTitle(session)} — ${session.status}, not ready to sing yet`
+                    : `${songTitle(session)}: ${session.status}, not ready to sing yet`
                 }
                 onClick={() => openSong(session.sessionId)}
               >

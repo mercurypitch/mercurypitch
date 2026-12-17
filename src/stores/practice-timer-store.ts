@@ -112,7 +112,7 @@ function announceBreakDue(): void {
   const sung = practiceIntervalMin()
   const rest = breakIntervalMin()
   showNotification(
-    `${sung} minutes of singing. Rest your voice for ${rest} — the timer resumes when you stop.`,
+    `${sung} minutes of singing. Rest your voice for ${rest}. The timer resumes when you stop.`,
     'warning',
     { channel: PRACTICE_TIMER_CHANNEL },
   )
@@ -120,7 +120,7 @@ function announceBreakDue(): void {
 
 function announceBreakOver(): void {
   showNotification(
-    `Break over — your voice has had ${breakIntervalMin()} minutes off. Ready when you are.`,
+    `Break over: your voice has had ${breakIntervalMin()} minutes off. Ready when you are.`,
     'success',
     { channel: PRACTICE_TIMER_CHANNEL },
   )

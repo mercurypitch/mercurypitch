@@ -16,17 +16,17 @@ export function challengeResultCopy(result: ChallengeResult): {
   if (result.tier === 'beat-founder') {
     return {
       headline: 'You beat the Founder',
-      line: `${result.score}% on "${result.title}" — the top of the mountain just changed hands.`,
+      line: `${result.score}% on "${result.title}". The top of the mountain just changed hands.`,
     }
   }
   if (result.tier === 'completed') {
     return {
       headline: 'Legend complete',
-      line: `${result.score}% on "${result.title}" — target was ${result.targetScore}%. That run is on the board.`,
+      line: `${result.score}% on "${result.title}" (target was ${result.targetScore}%). That run is on the board.`,
     }
   }
   return {
     headline: 'Not this time',
-    line: `You reached ${result.score}% — the Legend asks for ${result.targetScore}%. Every run trains the climb.`,
+    line: `You reached ${result.score}%. The Legend asks for ${result.targetScore}%. Every run trains the climb.`,
   }
 }

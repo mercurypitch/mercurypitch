@@ -913,7 +913,7 @@ describe('REQ-SYNC-036: what the surfaces are told about the session', () => {
     expect(summary?.connected).toBe(false)
     expect(summary?.transfer).toBeNull()
     expect(syncSummaryLabel(summary!)).toBe(
-      'Sync open — waiting for the other device',
+      'Sync open, waiting for the other device',
     )
   })
 

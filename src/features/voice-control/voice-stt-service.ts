@@ -94,7 +94,7 @@ export class VoiceSttService {
             new Error(
               detail === undefined || detail === ''
                 ? 'Voice model failed to load'
-                : `Voice model failed to load — ${detail}`,
+                : `Voice model failed to load: ${detail}`,
             ),
           )
         }

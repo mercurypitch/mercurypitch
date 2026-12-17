@@ -19,14 +19,14 @@ export const EXTENDED_WALKTHROUGHS: Partial<
       content: `
 ## Two ways to play
 
-- **Practice view**: notes fall toward the fretboard — play (or sing) along in time and get scored, like a rhythm game for guitar.
+- **Practice view**: notes fall toward the fretboard. Play (or sing) along in time and get scored, like a rhythm game for guitar.
 - **Fretboard view**: a free, interactive neck for learning. Click notes, or play your real guitar through the mic / a MIDI device.
 
 Switch between them with the view toggle at the top of the tab.
 
 ## Pick your sound
 
-The instrument selector swaps the synth between **acoustic**, **electric**, and **bass** — the change is instant, so try a song with each.
+The instrument selector swaps the synth between **acoustic**, **electric**, and **bass**. The change is instant, so try a song with each.
 
 ## Play along with a song
 
@@ -36,11 +36,11 @@ Load a MIDI song from the song picker to practice over a backing track. You can 
 
 In **Fretboard view**, the Mode dropdown turns the neck into a focused drill:
 
-- **Note Quiz** — name or find notes on the neck
-- **Ear Training** — match what you hear
-- **CAGED** — learn the five chord shapes
-- **Chord Progressions** — play through changes
-- **Melody Transcription / Call & Response / Adaptive Jam** — and more
+- **Note Quiz**: name or find notes on the neck
+- **Ear Training**: match what you hear
+- **CAGED**: learn the five chord shapes
+- **Chord Progressions**: play through changes
+- **Melody Transcription / Call & Response / Adaptive Jam**, and more
 
 > **Tip:** Start in Fretboard view with Note Quiz to learn the neck, then switch to Practice view and play a slow song to put it together.
       `,
@@ -85,11 +85,11 @@ Pick a MIDI song from the song picker. You can mute or solo its tracks and drag 
 
 ## Play the falling notes
 
-Notes fall toward the keyboard — hit each one as it lands. You can play with:
+Notes fall toward the keyboard. Hit each one as it lands. You can play with:
 
-- **Your microphone** — sing the pitch and it's matched against each note.
-- **A MIDI keyboard** — connect it and play the notes directly.
-- **The on-screen keys** — click to play when click-input is enabled.
+- **Your microphone**: sing the pitch and it's matched against each note.
+- **A MIDI keyboard**: connect it and play the notes directly.
+- **The on-screen keys**: click to play when click-input is enabled.
 
 ## Scoring
 
@@ -101,7 +101,7 @@ Each note is graded on how closely your pitch matches. Your score, combo, and ac
 - Turn on **note labels** to see note names.
 - Use **zoom** to fit more (or less) of the song on screen.
 
-> **Tip:** Start at 0.5x–0.75x speed with note labels on, then speed up as the song gets comfortable.
+> **Tip:** Start at 0.5x-0.75x speed with note labels on, then speed up as the song gets comfortable.
       `,
       steps: [
         {
@@ -141,16 +141,16 @@ Upload an audio file and the vocal separator splits it into **vocal** and **inst
 
 Once a song is loaded you get the stem mixer:
 
-- **Faders + mute/solo** to balance vocal vs instrumental — mute the vocal to sing karaoke, or solo it to learn the melody.
-- **Transport** to play, pause (Space), scrub, and set an A–B loop (the A and B keys) to drill a phrase.
+- **Faders + mute/solo** to balance vocal vs instrumental: mute the vocal to sing karaoke, or solo it to learn the melody.
+- **Transport** to play, pause (Space), scrub, and set an A-B loop (the A and B keys) to drill a phrase.
 
 ## Lyrics & LRC tools
 
 The lyrics panel scrolls and highlights in time. Its tools let you:
 
-- **Get lyrics in** — search online, upload an .lrc/.txt file, or paste from the clipboard.
-- **Sync the timing** — edit word timings by hand, or generate an LRC live by tapping along.
-- **Organize & export** — mark repeat blocks (chorus/verse) and download a finished .lrc.
+- **Get lyrics in**: search online, upload an .lrc/.txt file, or paste from the clipboard.
+- **Sync the timing**: edit word timings by hand, or generate an LRC live by tapping along.
+- **Organize & export**: mark repeat blocks (chorus/verse) and download a finished .lrc.
 
 ## Sing & score
 
@@ -195,15 +195,15 @@ Enable the mic to overlay your live pitch on the vocal contour and get a sung-ac
       content: `
 ## The exercise library
 
-The Exercises tab is a gallery of focused drills — each one trains a specific skill, shown by its tags (e.g. Stability, Vibrato, Ear Training, Range). Browse the cards and tap one to begin.
+The Exercises tab is a gallery of focused drills. Each one trains a specific skill, shown by its tags (e.g. Stability, Vibrato, Ear Training, Range). Browse the cards and tap one to begin.
 
 ## A few favorites
 
-- **Long Note** — hold a steady pitch to build breath support and stability.
-- **Vibrato** — develop controlled, even vibrato with live rate/depth feedback.
-- **Interval Trainer / Scale Runner** — train your ear and agility.
-- **Pitch Pursuit** — a game-like drill: match falling notes before they land.
-- **Siren / Range Explorer** — glide across your range for smooth register transitions.
+- **Long Note**: hold a steady pitch to build breath support and stability.
+- **Vibrato**: develop controlled, even vibrato with live rate/depth feedback.
+- **Interval Trainer / Scale Runner**: train your ear and agility.
+- **Pitch Pursuit**: a game-like drill. Match falling notes before they land.
+- **Siren / Range Explorer**: glide across your range for smooth register transitions.
 
 ## Start practicing
 
@@ -248,9 +248,9 @@ If you've practiced before, a suggestions panel highlights the skills you're wea
 
 The Analysis tab has a sub-tab switcher across the top:
 
-- **Vocal Analysis** — deep-dive a recording or your session history: pitch accuracy, range, vibrato, and trends over time.
-- **Pitch Detection** — test the real-time detector against audio files, your mic, or generated tones to see how it tracks pitch.
-- **Pitch Algorithms** — benchmark the detection algorithms head-to-head on the same signal to compare accuracy and latency.
+- **Vocal Analysis**: deep-dive a recording or your session history (pitch accuracy, range, vibrato, and trends over time).
+- **Pitch Detection**: test the real-time detector against audio files, your mic, or generated tones to see how it tracks pitch.
+- **Pitch Algorithms**: benchmark the detection algorithms head-to-head on the same signal to compare accuracy and latency.
 
 ## Vocal Analysis
 
@@ -259,7 +259,7 @@ Switch between **session history** (analyse past practice) and **live mic** mode
 ## When to use which
 
 - Use **Vocal Analysis** to track your own progress.
-- Use **Pitch Detection** and **Pitch Algorithms** to understand or tune how the app hears pitch — handy if detection feels off in your room.
+- Use **Pitch Detection** and **Pitch Algorithms** to understand or tune how the app hears pitch, handy if detection feels off in your room.
 
 > **Tip:** If pitch detection struggles with your voice or room, compare algorithms here, then apply what works in Settings.
       `,
@@ -290,7 +290,7 @@ Switch between **session history** (analyse past practice) and **live mic** mode
       tab: 'analysis',
       title: 'What Counts Where',
       description:
-        'Practice, exercises, challenges and weeklies — and where each is counted',
+        'Practice, exercises, challenges and weeklies, and where each is counted',
       // Body comes from the same sentences the in-app "What counts here?"
       // guide shows, so the two cannot disagree. Adding a run kind updates
       // this chapter without anybody remembering to.
@@ -342,7 +342,7 @@ Once you're in, everyone shares synced playback so you can practice or perform t
 - See the **peer list** and each singer's live status.
 - **Invite** others or **leave** the room.
 
-> **Tip:** Use headphones in a jam room — they stop the shared playback leaking back into your mic and throwing off everyone's pitch.
+> **Tip:** Use headphones in a jam room: they stop the shared playback leaking back into your mic and throwing off everyone's pitch.
       `,
       steps: [
         {
@@ -377,13 +377,13 @@ Use the share buttons to publish a **melody**, a **practice session**, or an **e
 
 ## Browse the feed
 
-Switch between shared **melodies**, **sessions**, and your own **profile**. Open anything in the feed to load and play it — or send a shared melody straight into practice.
+Switch between shared **melodies**, **sessions**, and your own **profile**. Open anything in the feed to load and play it, or send a shared melody straight into practice.
 
 ## Your profile
 
 Your profile shows your stats (streak, sessions, best score) and the things you've shared publicly.
 
-> **Tip:** Share a session you're proud of — others can load it as a practice target and try to beat your score.
+> **Tip:** Share a session you're proud of: others can load it as a practice target and try to beat your score.
       `,
       steps: [
         {
@@ -419,13 +419,13 @@ Switch between **Global**, **Friends**, and **Weekly** views to compare yourself
 
 ## Rank by metric
 
-Re-rank the board by **overall score**, **best score**, **accuracy**, **streak**, or **sessions** — whichever you're chasing.
+Re-rank the board by **overall score**, **best score**, **accuracy**, **streak**, or **sessions**, whichever you're chasing.
 
 ## Podium & table
 
 The **podium** highlights the current top three for the selected metric, and the **full table** lists everyone below. Find your row to see exactly what it takes to move up.
 
-> **Tip:** Switch to the metric you're strongest at first — it's the quickest way to find a board where you already rank well, then build from there.
+> **Tip:** Switch to the metric you're strongest at first: it's the quickest way to find a board where you already rank well, then build from there.
       `,
       steps: [
         {
@@ -456,11 +456,11 @@ The **podium** highlights the current top three for the selected metric, and the
       content: `
 ## Challenge categories
 
-Challenges are grouped by type — **high notes**, **low notes**, **speed**, **perfect pitch**, **scales**, and more. Switch categories from the tabs at the top.
+Challenges are grouped by type: **high notes**, **low notes**, **speed**, **perfect pitch**, **scales**, and more. Switch categories from the tabs at the top.
 
 ## Take on a challenge
 
-Pick a challenge card to attempt it. Each tracks its own status — not started, in progress, or completed — so you can see what's left.
+Pick a challenge card to attempt it. Each tracks its own status (not started, in progress, or completed) so you can see what's left.
 
 ## Earn badges
 

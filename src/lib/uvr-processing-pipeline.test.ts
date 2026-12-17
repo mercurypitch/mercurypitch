@@ -299,7 +299,7 @@ describe('local separation partial quota failure', () => {
 
     expect(hooks.onComplete).not.toHaveBeenCalled()
     expect(hooks.onError).toHaveBeenCalledWith(
-      'Storage is full — free up space and try again.',
+      'Storage is full. Free up space and try again.',
     )
     expect(await stemRepo.findAll({ where: { sessionId } })).toEqual([])
   })

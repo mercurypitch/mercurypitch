@@ -260,7 +260,7 @@ export const DELETE_ACCOUNT = {
   },
   /** Only for an account made with Sign in with Apple. */
   apple: {
-    label: 'Sign in with Apple stops for MercuryPitch',
+    label: 'Sign in with Apple stops for Mercury Pitch',
     sub: 'Apple is told to forget the link.',
   },
   get staysTitle(): string {

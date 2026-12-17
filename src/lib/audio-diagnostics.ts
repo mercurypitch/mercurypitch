@@ -244,7 +244,7 @@ export function formatAudioDiagnostics(
 ): string {
   const now = new Date()
   const header = [
-    'MercuryPitch audio diagnostics',
+    'Mercury Pitch audio diagnostics',
     ...head,
     `when: ${dayOf(now)} ${clockOf(now)} (${now.toISOString()})`,
     `agent: ${typeof navigator === 'undefined' ? 'unknown' : navigator.userAgent}`,

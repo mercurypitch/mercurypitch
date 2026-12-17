@@ -1142,7 +1142,7 @@ export function analyzeFatigue(
       if (hnrChange < -5) issues.push('breath support is weakening')
       if (richnessChange < -5) issues.push('high-end harmonics are dropping')
       if (stabilityChange < -5) issues.push('pitch stability is declining')
-      alert = `Your ${issues.join(' and ')} — it may be time to rest.`
+      alert = `Your ${issues.join(' and ')}. It may be time to rest.`
     }
   }
 

@@ -61,7 +61,7 @@ function asPhraseTemplate(spoken: string): string {
     .replace(NUMBER_WORDS, '<n>')
 }
 
-describe('the "Talking to MercuryPitch" Learn chapter', () => {
+describe('the "Talking to Mercury Pitch" Learn chapter', () => {
   it('is registered where the other how-to chapters live', () => {
     expect(chapter).toBeDefined()
     expect(chapter?.tab).toBe('study')

@@ -33,7 +33,7 @@ export const DEPARTURE_PHRASES = [
  * Losing the host changes what the room can do, so it gets its own line
  * rather than the general "somebody left".
  */
-export const HOST_LEFT = 'The host stepped away — the room is holding'
+export const HOST_LEFT = 'The host stepped away. The room is holding'
 export const HOST_RETURNED = 'You are running the room now'
 
 /**

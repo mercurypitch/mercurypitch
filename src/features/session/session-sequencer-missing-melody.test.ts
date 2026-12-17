@@ -142,7 +142,7 @@ describe('a session item whose melody was deleted', () => {
 
     await vi.waitFor(() =>
       expect(notifications.shown).toEqual([
-        'Skipping “Deleted Warm-up” — that melody was deleted.',
+        'Skipping “Deleted Warm-up”: that melody was deleted.',
       ]),
     )
   })

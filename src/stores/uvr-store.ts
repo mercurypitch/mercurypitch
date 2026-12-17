@@ -1115,7 +1115,7 @@ export async function reconcileInterruptedSessions(): Promise<void> {
       fixed = {
         ...s,
         status: 'interrupted',
-        error: 'Interrupted — the app was reloaded while this was processing.',
+        error: 'Interrupted: the app was reloaded while this was processing.',
       }
     }
     updateSessionCache(fixed)

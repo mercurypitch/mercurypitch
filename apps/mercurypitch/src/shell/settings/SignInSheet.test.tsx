@@ -294,7 +294,9 @@ describe('when a way in does not end in a session', () => {
     await settle()
 
     const said = q('signin-error')?.textContent ?? ''
-    expect(said).toContain('could not finish signing in with Apple')
+    expect(said).toContain(
+      'Mercury Pitch could not finish signing in with Apple. Try again, or choose another way.',
+    )
     expect(said).not.toContain('Invalid identity token')
   })
 

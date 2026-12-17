@@ -1127,7 +1127,7 @@ export class PianoRollEditor {
       if (this.midiToRow(n.note.midi) < 0) off++
     }
     if (off > 0) {
-      this.hintEl.textContent = `${off} note${off === 1 ? ' is' : 's are'} outside the visible rows (shown hatched at true pitch) — notes are unchanged; adjust Scale or Rows to bring them back`
+      this.hintEl.textContent = `${off} note${off === 1 ? ' is' : 's are'} outside the visible rows (shown hatched at true pitch). Notes are unchanged; adjust Scale or Rows to bring them back`
     }
   }
 
@@ -1432,7 +1432,7 @@ export class PianoRollEditor {
             Math.floor(note.startBeat / PIANO_ROLL_CONFIG.beatsPerBar) + 1
           const startBeat =
             Math.floor(note.startBeat % PIANO_ROLL_CONFIG.beatsPerBar) + 1
-          this.hintEl.textContent = `Selected: ${name} | Duration: ${note.duration}b | Bar ${startBar}/${startBeat} — Right-click or Del to delete`
+          this.hintEl.textContent = `Selected: ${name} | Duration: ${note.duration}b | Bar ${startBar}/${startBeat} | Right-click or Del to delete`
         }
       } else {
         const copyHint =
@@ -1618,7 +1618,7 @@ export class PianoRollEditor {
       ctx.fillStyle = 'rgba(88, 166, 255, 0.3)'
       ctx.font = this.palette.fontMono
       ctx.textAlign = 'center'
-      ctx.fillText('Pitch Track — press Play to start', w / 2, h / 2 + 4)
+      ctx.fillText('Pitch Track: press Play to start', w / 2, h / 2 + 4)
     }
   }
 
@@ -1899,11 +1899,11 @@ export class PianoRollEditor {
     if (this.kind === 'drums') {
       const lane = DRUM_LANE_BY_MIDI.get(scaleNote.midi)
       if (lane) {
-        this.hintEl.textContent = `${lane.label} — press to audition, drag across lanes to try the kit`
+        this.hintEl.textContent = `${lane.label}: press to audition, drag across lanes to try the kit`
         return
       }
     }
-    this.hintEl.textContent = `${scaleNote.name}${scaleNote.octave} — hold to audition, drag for glissando`
+    this.hintEl.textContent = `${scaleNote.name}${scaleNote.octave}: hold to audition, drag for glissando`
   }
 
   // ── Hover hints (tooltip near the cursor over placed notes) ─

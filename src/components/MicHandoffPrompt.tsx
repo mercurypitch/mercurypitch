@@ -65,7 +65,7 @@ export const MicHandoffPrompt: Component = () => {
             <>
               <Show
                 when={holderName(holder().label)}
-                fallback={<>Another MercuryPitch tab is already listening.</>}
+                fallback={<>Another Mercury Pitch tab is already listening.</>}
               >
                 {(name) => (
                   <>

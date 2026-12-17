@@ -49,7 +49,7 @@ export function GuitarSignalFlow(props: GuitarSignalFlowProps) {
   const detecting = () => props.detectedMidi() !== null
   const detectedName = () => {
     const m = props.detectedMidi()
-    return m === null ? '—' : midiToNoteNameOctave(m)
+    return m === null ? '--' : midiToNoteNameOctave(m)
   }
   const inputIcon = () => {
     const m = props.inputMode()

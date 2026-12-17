@@ -126,6 +126,7 @@ describe('describeDay', () => {
     expect(text).toContain('challenge')
     expect(text).toContain('exercise')
     expect(text).toContain('88%')
+    expect(text).toBe('2 runs (challenge, exercise), best 88%')
   })
 
   it('says so plainly on a rest day', () => {

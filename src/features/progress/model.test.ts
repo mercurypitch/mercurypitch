@@ -562,7 +562,7 @@ describe('One Moment priority', () => {
       kind: 'voiceprint-reading',
       priority: 8,
       headline: 'You share a range with Frank Sinatra',
-      detail: 'Range C3–C5',
+      detail: 'Range C3-C5',
       occurredAt: '2026-08-10T10:00:00.000Z',
     })
     expect(withTwin.eligibleMoments.map((moment) => moment.kind)).toEqual([

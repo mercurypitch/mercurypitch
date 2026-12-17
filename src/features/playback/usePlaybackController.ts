@@ -334,7 +334,7 @@ export function usePlaybackController(
           setSessionItemIndex(startIndex)
           showNotification(
             startIndex === 1
-              ? `Skipping “${activeSession.items[0].label}” — that melody was deleted.`
+              ? `Skipping “${activeSession.items[0].label}”: that melody was deleted.`
               : `Skipping ${startIndex} items whose melodies were deleted.`,
             'warning',
           )

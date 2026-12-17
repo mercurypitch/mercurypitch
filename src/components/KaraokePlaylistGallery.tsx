@@ -318,7 +318,7 @@ export const KaraokePlaylistGallery: Component = () => {
         message={
           <>
             Delete <strong>{pendingDelete()?.name}</strong>? This only removes
-            the playlist — your songs and recordings stay in the library.
+            the playlist. Your songs and recordings stay in the library.
           </>
         }
         onConfirm={confirmDelete}

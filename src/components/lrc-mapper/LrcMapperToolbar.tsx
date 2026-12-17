@@ -273,7 +273,7 @@ export const LrcMapperToolbar: Component<LrcMapperToolbarProps> = (props) => {
                   }}
                   aria-pressed={props.lrcGenPass() === 'all'}
                   onClick={() => props.setLrcGenPass('all')}
-                  title="Everything in one go — each tap places the next word, and a line's first word places its start"
+                  title="Everything in one go: each tap places the next word, and a line's first word places its start"
                 >
                   All
                 </button>
@@ -336,7 +336,7 @@ export const LrcMapperToolbar: Component<LrcMapperToolbarProps> = (props) => {
             </div>
             <label
               class="sm-lyrics-gen-toggle"
-              title="While the song plays, light the words from the timings you have mapped so far — the same highlighting you get outside the mapper"
+              title="While the song plays, light the words from the timings you have mapped so far, the same highlighting you get outside the mapper"
             >
               <input
                 type="checkbox"
@@ -362,7 +362,7 @@ export const LrcMapperToolbar: Component<LrcMapperToolbarProps> = (props) => {
             </label>
             <label
               class="sm-lyrics-gen-toggle"
-              title="Open a word into its letters so a held vowel can be split. Marking is suspended while this is on — click a word, then click a letter as you hear it."
+              title="Open a word into its letters so a held vowel can be split. Marking is suspended while this is on: click a word, then click a letter as you hear it."
             >
               <input
                 checked={props.letterMode()}
@@ -521,7 +521,7 @@ export const LrcMapperToolbar: Component<LrcMapperToolbarProps> = (props) => {
               </>
             }
           >
-            Lines — place only the start of each line. Fetched lyrics usually
+            Lines: place only the start of each line. Fetched lyrics usually
             have these already, so play through and re-tap only the lines that
             drift, then switch to Words. Map everything in one stream with All.
           </Show>

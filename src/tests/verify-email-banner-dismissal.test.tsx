@@ -56,6 +56,10 @@ describe('VerifyEmailBanner dismissal', () => {
     await waitFor(() =>
       expect(queryByTestId('verify-email-banner')).not.toBeNull(),
     )
+    // The nudge names the address the link went to.
+    expect(queryByTestId('verify-email-banner')?.textContent).toContain(
+      'Confirm your email: we sent a link to singer@example.com',
+    )
 
     fireEvent.click(getByLabelText('Dismiss'))
     expect(queryByTestId('verify-email-banner')).toBeNull()

@@ -250,7 +250,7 @@ export const ZenPitchRibbon: Component<ZenPitchRibbonProps> = (props) => {
         queueMicrotask(syncCanvasSize)
       }}
       class={styles.ribbon}
-      aria-label="Live pitch — green means you are on the note"
+      aria-label="Live pitch: green means you are on the note"
       role="img"
     >
       <canvas ref={canvasRef} class={styles.canvas} />

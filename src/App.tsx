@@ -1327,7 +1327,7 @@ const AppShell: Component<AppProps> = (props) => {
       // same webhook; refreshing the balance re-fetches /billing/me with it.
       if (outcome === 'success') {
         showNotification(
-          'Thank you for supporting MercuryPitch. Your supporter perks are being applied.',
+          'Thank you for supporting Mercury Pitch. Your supporter perks are being applied.',
           'success',
           { channel: 'billing-return' },
         )
@@ -1340,7 +1340,7 @@ const AppShell: Component<AppProps> = (props) => {
     }
     if (outcome === 'success') {
       showNotification(
-        'Payment received — credits are being added to your account.',
+        'Payment received. Credits are being added to your account.',
         'success',
         { channel: 'billing-return' },
       )
@@ -1351,7 +1351,7 @@ const AppShell: Component<AppProps> = (props) => {
       if (expectedMin != null) {
         void waitForCreditGrant(expectedMin).then((arrived) => {
           if (arrived) {
-            showNotification('Credits added — you are all set.', 'success', {
+            showNotification('Credits added. You are all set.', 'success', {
               channel: 'billing-return',
             })
           } else {
@@ -2380,7 +2380,7 @@ const AppShell: Component<AppProps> = (props) => {
     if (activeTab() !== TAB_COMPOSE || !isNarrow() || composeHintShown()) return
     setComposeHintShown(true)
     showNotification(
-      'Compose is built for a bigger screen. Rotate your phone, or open MercuryPitch on a desktop, for the full piano roll.',
+      'Compose is built for a bigger screen. Rotate your phone, or open Mercury Pitch on a desktop, for the full piano roll.',
       'info',
       { channel: 'compose-desktop-first', durationMs: 9000 },
     )
@@ -3722,7 +3722,7 @@ const AppShell: Component<AppProps> = (props) => {
                   class="logo-btn"
                   onClick={() => void handleTabChange(TAB_SINGING)}
                   title="Go to Practice"
-                  aria-label="MercuryPitch — Go to Practice"
+                  aria-label="Mercury Pitch: go to Practice"
                 >
                   <span class="app-title" role="heading" aria-level="1">
                     MercuryPitch
@@ -4374,7 +4374,7 @@ const AppShell: Component<AppProps> = (props) => {
                               onClick={() =>
                                 melodyStore.setMelodyKind('melody')
                               }
-                              title="Melody preset — pitched note rows"
+                              title="Melody preset: pitched note rows"
                             >
                               <MusicNote /> Melody
                             </button>
@@ -4391,7 +4391,7 @@ const AppShell: Component<AppProps> = (props) => {
                               }
                               data-testid="compose-kind-drums"
                               onClick={() => melodyStore.setMelodyKind('drums')}
-                              title="Drum preset — GM drum lanes with synthesized kit sounds"
+                              title="Drum preset: GM drum lanes with synthesized kit sounds"
                             >
                               <Drum /> Drums
                             </button>

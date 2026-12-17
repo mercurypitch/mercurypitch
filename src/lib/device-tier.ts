@@ -50,7 +50,7 @@ export const PERFORMANCE_MODE_LABELS: Record<PerformanceMode, string> = {
 }
 
 export const PERFORMANCE_MODE_DESCRIPTIONS: Record<PerformanceMode, string> = {
-  auto: 'Match the device — TVs and low-power hardware step down on their own',
+  auto: 'Match the device: TVs and low-power hardware step down on their own',
   high: 'Every effect on, uncapped frame rate',
   balanced: 'Lighter blur and glow, frames capped at 45 per second',
   low: 'Flat surfaces, no blur, 30 frames per second, 1x canvas resolution',

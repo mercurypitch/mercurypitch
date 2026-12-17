@@ -53,8 +53,8 @@ export const VoiceConstellationSurface: Component<
             type="button"
             class={styles.brand}
             onClick={() => props.onClose()}
-            aria-label="Back to MercuryPitch"
-            title="Back to MercuryPitch"
+            aria-label="Back to Mercury Pitch"
+            title="Back to Mercury Pitch"
           >
             <span class={styles.brandMark} aria-hidden="true">
               <img src="/favicon.svg" width="38" height="38" alt="" />

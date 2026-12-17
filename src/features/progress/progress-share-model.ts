@@ -58,7 +58,7 @@ function dateRange(
   const latest = formatDate(through)
   if (first === null) return latest
   if (latest === null || latest === first) return first
-  return `${first} – ${latest}`
+  return `${first} to ${latest}`
 }
 
 function fact(
@@ -209,7 +209,7 @@ function readingFacts(
   return keepFacts([
     finite(low) && finite(high)
       ? fact(
-          `${midiToNoteNameOctave(low)}–${midiToNoteNameOctave(high)}`,
+          `${midiToNoteNameOctave(low)}-${midiToNoteNameOctave(high)}`,
           'measured range',
         )
       : null,

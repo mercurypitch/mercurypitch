@@ -373,7 +373,7 @@ export async function attachToStemSplitJob(
             const returned = verdict.decision.returned
             throw new StemSplitError(
               returned.length > 0
-                ? `The split finished without part stems — the server returned: ${returned.join(', ')}. Please try the split again.`
+                ? `The split finished without part stems. The server returned: ${returned.join(', ')}. Please try the split again.`
                 : 'The split finished without part stems. Please try the split again.',
               // The job is done and its output is wrong — but re-running
               // the split is perfectly viable, so keep the marker/retry

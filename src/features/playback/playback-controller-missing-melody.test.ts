@@ -174,7 +174,7 @@ describe('pressing Play on a session', () => {
 
     expect(store.itemIndex).toBe(1)
     expect(notifications.shown).toEqual([
-      'Skipping “Deleted Warm-up” — that melody was deleted.',
+      'Skipping “Deleted Warm-up”: that melody was deleted.',
     ])
     // The real melody, not a stand-in: one D4, exactly what was restored.
     expect(played.at(-1)?.map((i) => i.note.midi)).toEqual([62])

@@ -136,7 +136,7 @@ export class PracticeEngine {
       this.emit(
         'onMicStateChange',
         false,
-        'Microphone disconnected — it may have been unplugged or taken by another app.',
+        'Microphone disconnected. It may have been unplugged or taken by another app.',
       )
     })
   }
@@ -397,7 +397,7 @@ export class PracticeEngine {
         if (!this._resumeFailedNotified) {
           this._resumeFailedNotified = true
           showNotification(
-            'Audio interrupted — tap or click anywhere to resume',
+            'Audio interrupted. Tap or click anywhere to resume',
             'warning',
           )
         }

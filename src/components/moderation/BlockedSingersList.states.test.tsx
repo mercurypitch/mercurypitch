@@ -138,7 +138,7 @@ describe('the web’s Blocked singers, for whoever holds the browser', () => {
 
     await waitFor(() =>
       expect(said()).toBe(
-        'Could not load the singers you blocked. MercuryPitch could not answer just now. Try again in a moment.',
+        'Could not load the singers you blocked. Mercury Pitch could not answer just now. Try again in a moment.',
       ),
     )
     expect(screen.getByTestId('blocked-retry').textContent).toBe('Try again')

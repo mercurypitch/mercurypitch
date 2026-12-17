@@ -367,7 +367,7 @@ async function postAuth(
   const outcome = await postSignIn(route, body, userAction)
   if (isTwofaChallenge(outcome)) {
     throw new AuthHttpError(
-      'This account needs a second factor — sign in from the sign-in screen',
+      'This account needs a second factor. Sign in from the sign-in screen',
       409,
     )
   }

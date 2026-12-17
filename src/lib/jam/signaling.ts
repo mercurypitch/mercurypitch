@@ -259,7 +259,7 @@ function createRealSignalingClient(
           // why.
           forgetHostedRoom(msg.roomId)
           callbacks.onError(
-            'You are back in the room, but not as host — somebody else holds it now. Controls stay with them until the room is empty again.',
+            'You are back in the room, but not as host: somebody else holds it now. Controls stay with them until the room is empty again.',
           )
         }
         callbacks.onHostStatus?.(msg.isHost)

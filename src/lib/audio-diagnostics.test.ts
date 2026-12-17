@@ -82,7 +82,7 @@ describe('the audio recorder', () => {
       ['Context: running · 48000 Hz'],
     )
     const lines = text.split('\n')
-    expect(lines[0]).toBe('MercuryPitch audio diagnostics')
+    expect(lines[0]).toBe('Mercury Pitch audio diagnostics')
     expect(lines[1]).toBe('App: 0.9.19 (912) · iPhone17,3')
     expect(lines[2]).toMatch(/^when: \d{4}-\d{2}-\d{2} /u)
     expect(lines[3]).toBe(`agent: ${navigator.userAgent}`)

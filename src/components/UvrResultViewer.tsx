@@ -507,7 +507,7 @@ export const UvrResultViewer: Component<ResultViewerProps> = (props) => {
     // The tail end is the server writing stems with no finer progress —
     // keep saying "working" instead of parking on a number.
     return pct >= 90
-      ? `Separating… ${pct}% — still working`
+      ? `Separating… ${pct}%, still working`
       : `Separating… ${pct}%`
   }
 
@@ -1000,7 +1000,7 @@ export const UvrResultViewer: Component<ResultViewerProps> = (props) => {
                   partsList().length > 0
                     ? 'Run the split again (replaces the parts)'
                     : 'Separate the instrumental into drums, bass, guitar and other'
-                } — runs on the cloud GPU${
+                }. Runs on the cloud GPU${
                   splitQuote() !== undefined
                     ? `, ${splitQuote()} credit${splitQuote() === 1 ? '' : 's'}${
                         uvrLengthFactor(instrumentalDuration()) > 1
@@ -1046,8 +1046,8 @@ export const UvrResultViewer: Component<ResultViewerProps> = (props) => {
           >
             <p class="rv-parts-hint">
               Break the instrumental into {SPLIT_PART_STEMS.join(', ')} stems on
-              the separation server — they appear above with the other stems,
-              and always add back up to the instrumental.
+              the separation server. They appear above with the other stems, and
+              always add back up to the instrumental.
               <Show when={EXPERIMENTAL_PART_STEMS.length > 0}>
                 {' '}
                 The {EXPERIMENTAL_PART_STEMS.join(', ')} stem is early and can

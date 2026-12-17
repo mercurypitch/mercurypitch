@@ -117,7 +117,7 @@ describe('navigation voice commands', () => {
     )
 
     expect(fire('play random song', { navigateToTab })).toBe(
-      'Random song — starting karaoke',
+      'Random song: starting karaoke',
     )
     expect(navigateToTab).toHaveBeenCalledWith(
       TAB_KARAOKE,

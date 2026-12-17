@@ -92,7 +92,7 @@ export function updateDifficultyFromEma(type: ExerciseType): number | null {
     showNotification(
       difficulty > current
         ? `Level up! This drill is now Lv ${difficulty}`
-        : `Level eased to Lv ${difficulty} — keep at it`,
+        : `Level eased to Lv ${difficulty}. Keep at it`,
       difficulty > current ? 'success' : 'info',
     )
     return difficulty

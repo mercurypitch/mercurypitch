@@ -444,7 +444,7 @@ export function createPreviewPlayer(
       if (!aborted) {
         showNotification(
           options.errorMessage ??
-            "Couldn't play this audio — the source may have expired or isn't supported here. Re-open the song to refresh it.",
+            "Couldn't play this audio: the source may have expired or isn't supported here. Re-open the song to refresh it.",
           'error',
         )
       }

@@ -260,6 +260,6 @@ export function decodeVoiceAtlasContour(
 
 export function voiceAtlasSourceLabel(source: VoiceAtlasSource): string {
   return source === 'practice-engine-v1'
-    ? 'MercuryPitch practice engine'
-    : 'MercuryPitch pitch stream'
+    ? 'Mercury Pitch practice engine'
+    : 'Mercury Pitch pitch stream'
 }

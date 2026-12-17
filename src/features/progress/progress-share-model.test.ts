@@ -177,7 +177,7 @@ describe('buildProgressShareMoment', () => {
       { value: '+4 pts', label: 'accuracy change' },
       { value: '2', label: 'measured voiceprints' },
     ])
-    expect(shared.period).toBe('Jun 1, 2026 – Aug 11, 2026')
+    expect(shared.period).toBe('Jun 1, 2026 to Aug 11, 2026')
   })
 
   it('shares a lone reading with what was measured, not a change', () => {
@@ -209,7 +209,7 @@ describe('buildProgressShareMoment', () => {
 
     const shared = buildProgressShareMoment(progress.oneMoment, progress)
     expect(shared.facts).toEqual([
-      { value: 'C3–A4', label: 'measured range' },
+      { value: 'C3-A4', label: 'measured range' },
       { value: '88%', label: 'accuracy' },
       { value: '77%', label: 'steadiness' },
     ])

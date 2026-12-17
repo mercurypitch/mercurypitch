@@ -121,7 +121,7 @@ export const ComposeControlBar: Component<ComposeControlBarProps> = (props) => {
         data-testid="record-btn"
         title={
           props.recordDisabled?.() === true
-            ? 'Recording captures pitch — switch to the Melody preset to record'
+            ? 'Recording captures pitch. Switch to the Melody preset to record'
             : props.isRecording()
               ? 'Stop recording'
               : 'Record audio to melody'

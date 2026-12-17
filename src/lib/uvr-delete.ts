@@ -16,7 +16,7 @@ export function deleteUvrSessionWithWarning(
   return deleteUvrSession(sessionId).then((gone) => {
     if (!gone) {
       showNotification(
-        'This song did not fully delete — it can come back after a reload. Delete it again.',
+        'This song did not fully delete: it can come back after a reload. Delete it again.',
         'error',
       )
     }

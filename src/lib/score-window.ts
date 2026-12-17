@@ -52,7 +52,7 @@ export const SCORE_MODE_INFO: Record<ScoreMode, ScoreModeInfo> = {
   settled: {
     id: 'settled',
     label: 'Standard',
-    description: 'The first 15% of each note — the slide in — is not scored.',
+    description: 'The first 15% of each note (the slide in) is not scored.',
   },
   core: {
     id: 'core',

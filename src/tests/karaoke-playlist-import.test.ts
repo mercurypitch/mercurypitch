@@ -1219,7 +1219,7 @@ describe('inspectSessionZip', () => {
       sessionCount: 0,
       invalidSessionCount: 1,
       valid: false,
-      error: 'No valid MercuryPitch sessions found',
+      error: 'No valid Mercury Pitch sessions found',
     })
   })
 

@@ -136,7 +136,7 @@ function _writeLibraryNow(): void {
       /quota/i.test(String(err))
     showNotification(
       quota
-        ? 'Browser storage is full — recent melody changes could not be saved. Free up space to keep your edits.'
+        ? 'Browser storage is full: recent melody changes could not be saved. Free up space to keep your edits.'
         : 'Could not save melody changes to browser storage.',
       'warning',
       { channel: 'melody-storage-quota' },

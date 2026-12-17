@@ -384,9 +384,9 @@ export function formatTakeCount(count: number): string {
   return `${count} ${count === 1 ? 'take' : 'takes'}`
 }
 
-/** `D3 to A4`, or a dash when nothing was held long enough. */
+/** `D3 to A4`, or two hyphens when nothing was held long enough. */
 export function formatRange(range: TakeRange | null): string {
-  return range === null ? '—' : `${range.lowLabel} to ${range.highLabel}`
+  return range === null ? '--' : `${range.lowLabel} to ${range.highLabel}`
 }
 
 /** `12 cents`. */

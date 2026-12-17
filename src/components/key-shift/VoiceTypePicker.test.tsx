@@ -33,12 +33,12 @@ describe('VoiceTypePicker', () => {
       (button) => button.textContent,
     )
     expect(voices).toEqual([
-      'SopranoC4–C6',
-      'Mezzo-SopranoA3–A5',
-      'AltoF3–F5',
-      'TenorC3–C5',
-      'BaritoneG2–G4',
-      'BassE2–E4',
+      'SopranoC4-C6',
+      'Mezzo-SopranoA3-A5',
+      'AltoF3-F5',
+      'TenorC3-C5',
+      'BaritoneG2-G4',
+      'BassE2-E4',
     ])
   })
 

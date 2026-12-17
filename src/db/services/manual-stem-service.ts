@@ -63,7 +63,7 @@ export async function createManualStemSession(
       await deleteUvrSession(sessionId)
       throw new Error(
         saved.quotaExceeded
-          ? 'Storage is full — free up space and try again.'
+          ? 'Storage is full. Free up space and try again.'
           : 'Could not save the uploaded stems. Please try again.',
       )
     }
@@ -91,7 +91,7 @@ export async function setSessionStem(
   if (!saved.ok) {
     throw new Error(
       saved.quotaExceeded
-        ? 'Storage is full — free up space and try again.'
+        ? 'Storage is full. Free up space and try again.'
         : 'Could not save the stem audio. Please try again.',
     )
   }

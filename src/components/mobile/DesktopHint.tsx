@@ -20,9 +20,9 @@ interface DesktopHintProps {
 export const DesktopHint: Component<DesktopHintProps> = (props) => {
   const copyDesktopLink = (): void => {
     void platform
-      .share({ title: 'MercuryPitch', url: window.location.origin })
+      .share({ title: 'Mercury Pitch', url: window.location.origin })
       .then((ok) => {
-        if (ok) showNotification('Link copied — open it on your computer')
+        if (ok) showNotification('Link copied. Open it on your computer')
       })
   }
 
@@ -30,7 +30,7 @@ export const DesktopHint: Component<DesktopHintProps> = (props) => {
     <div class={styles.hint}>
       <p>
         {props.message ??
-          'The full studio — piano-roll editor, vocal analysis, stem mixing — lives on desktop.'}
+          'The full studio (piano-roll editor, vocal analysis, stem mixing) lives on desktop.'}
       </p>
       <button class={styles.btn} onClick={copyDesktopLink}>
         Copy link

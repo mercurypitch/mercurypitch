@@ -711,7 +711,7 @@ export function describeProgressShareMoment(
   if (period !== '') sections.push(period)
   const handle = cleanText(moment.handle)
   if (handle !== '') sections.push(`Shared as ${handle}`)
-  sections.push('MercuryPitch Progress')
+  sections.push('Mercury Pitch Progress')
   return sections.join('. ')
 }
 
@@ -772,10 +772,10 @@ export async function shareProgressCardBlob(
       blob,
       options.filename ?? datedFilename('mercurypitch-progress'),
       {
-        title: options.title ?? 'My MercuryPitch progress',
+        title: options.title ?? 'My Mercury Pitch progress',
         text:
           options.text ??
-          'One moment from my practice — mercurypitch.com/progress',
+          'One moment from my practice (mercurypitch.com/progress)',
       },
     )
     return statusFor(outcome)

@@ -766,7 +766,7 @@ describe('a song that fails on the server', () => {
   })
 
   it('says a full phone is one', async () => {
-    await failed('Storage is full — free up space and try again.', true)
+    await failed('Storage is full. Free up space and try again.', true)
 
     expect(lines()).toEqual([
       'Long Road North: Not enough space on this phone. Free up about 20 MB.',

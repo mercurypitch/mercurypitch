@@ -192,7 +192,7 @@ export interface MeasuredRange {
 }
 
 /**
- * "C3–A4" as two notes. Anything else (no range measured, a note the
+ * "C3-A4" as two notes. Anything else (no range measured, a note the
  * parser does not read) is null, and the keyboard is not drawn.
  */
 export function measuredRange(value: string): MeasuredRange | null {

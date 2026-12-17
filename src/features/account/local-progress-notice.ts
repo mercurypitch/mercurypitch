@@ -124,7 +124,7 @@ export function progressHandoffUrl(
     '',
     'Please can you move it across?',
     '',
-    '--- for MercuryPitch, please leave this in ---',
+    '--- for Mercury Pitch, please leave this in ---',
     `device: ${deviceId}`,
     `account: ${accountId}`,
   ].join('\n')

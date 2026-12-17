@@ -160,7 +160,7 @@ export const PitchCanvasToolbar: Component<PitchCanvasToolbarProps> = (
           title={
             props.showScoreDiffBars?.() === true
               ? 'Hide the scoring diff bars'
-              : 'Show scoring diff bars — verticals from your pitch to the reference (debug)'
+              : 'Show scoring diff bars: verticals from your pitch to the reference (debug)'
           }
         >
           <svg

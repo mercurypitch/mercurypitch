@@ -180,7 +180,7 @@ export const ChallengeResultCard: Component = () => {
     }
     if (challenge === null || challenge.id !== result.challengeId) {
       showNotification(
-        'That Legend has rotated out — a new one is waiting on the board.',
+        'That Legend has rotated out. A new one is waiting on the board.',
         'info',
       )
       clearChallengeResult()
@@ -309,7 +309,7 @@ export const ChallengeResultCard: Component = () => {
                   </p>
                   <Show when={result().badgeGranted}>
                     <p class={styles.badgeLine}>
-                      A new badge is yours — find it with your achievements.
+                      A new badge is yours. Find it with your achievements.
                     </p>
                   </Show>
                   <Show when={result().voiceCapture !== undefined}>

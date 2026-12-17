@@ -24,6 +24,6 @@ export function formatKeyHint(keys: readonly StageKey[]): string | undefined {
   const first = names[0]
   const last = names[names.length - 1]
   if (first === undefined || last === undefined) return undefined
-  const list = names.length > 3 ? `${first}–${last}` : names.join(' · ')
+  const list = names.length > 3 ? `${first}-${last}` : names.join(' · ')
   return `${list} on the keyboard`
 }

@@ -9,9 +9,9 @@
 // reading is "similar"; any other change is its two readings, earlier then
 // today, and no word says which way is better.
 
-import { describe, expect, it } from 'vitest'
-import type { MirrorSummary } from '@/lib/mirror/metrics'
-import { formatDeltaLine } from './card-renderer'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { MirrorResult, MirrorSummary } from '@/lib/mirror/metrics'
+import { formatDeltaLine, renderCard, renderTwinFaceCard, } from './card-renderer'
 
 const SINCE = new Date('2026-05-12T12:00:00Z')
 // The line uses the browser's own short date, so the test asks for the same.
@@ -90,5 +90,75 @@ describe('formatDeltaLine', () => {
         ),
       ),
     ).toEqual([])
+  })
+})
+
+// The range the card prints is built from the run's lowest and highest
+// notes. jsdom draws nothing, so the context is a stand-in that keeps the
+// words it is asked to write.
+describe('the range a card prints', () => {
+  const original = HTMLCanvasElement.prototype.getContext
+  let written: string[] = []
+
+  function recordText(): void {
+    written = []
+    const ctx = new Proxy({} as Record<string | symbol, unknown>, {
+      get(target, prop) {
+        if (prop in target) return target[prop]
+        if (prop === 'fillText') {
+          return (text: string) => {
+            written.push(text)
+          }
+        }
+        if (prop === 'measureText') return () => ({ width: 10 })
+        if (typeof prop === 'symbol' || prop === 'then') return undefined
+        // Gradients and patterns are asked for and then given colour stops.
+        return () => ({ addColorStop: () => undefined })
+      },
+      set(target, prop, value) {
+        target[prop] = value
+        return true
+      },
+    })
+    HTMLCanvasElement.prototype.getContext = vi.fn(
+      () => ctx,
+    ) as unknown as typeof HTMLCanvasElement.prototype.getContext
+  }
+
+  afterEach(() => {
+    HTMLCanvasElement.prototype.getContext = original
+  })
+
+  const result: MirrorResult = {
+    range: {
+      lowMidi: 48,
+      highMidi: 69,
+      lowNote: 'C3',
+      highNote: 'A4',
+      semitones: 21,
+      qualifyingMidis: [48, 69],
+      voiceHint: null,
+    },
+    accuracy: null,
+    steadiness: null,
+  }
+
+  it('reads "C3 to A4" on the voiceprint card', () => {
+    recordText()
+    renderCard({ result, glides: [], showTrace: false }, 'square')
+    expect(written).toContain('C3 to A4')
+  })
+
+  it('reads the same on the twin card with its numbers shown', () => {
+    recordText()
+    renderTwinFaceCard({
+      legend: 'A Legend',
+      epithet: 'the epithet',
+      voiceType: null,
+      legendImage: document.createElement('canvas'),
+      showData: true,
+      result,
+    })
+    expect(written).toContain('C3 to A4')
   })
 })

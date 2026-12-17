@@ -128,7 +128,7 @@ export const VerifyEmailBanner: Component<VerifyEmailBannerProps> = (props) => {
       const confirmed = (gift: string | null): void => {
         if (gift !== null) showNotification(gift, 'success')
         else
-          showNotification('Email confirmed — your account is all set', 'info')
+          showNotification('Email confirmed. Your account is all set', 'info')
       }
       // Confirming claims the launch gift (launch-gift-store), and then the
       // toast says so instead. The gift is the web's: a native build folds
@@ -137,7 +137,7 @@ export const VerifyEmailBanner: Component<VerifyEmailBannerProps> = (props) => {
       else void confirmedGiftMessage().then(confirmed)
     } else if (result.error === 'expired') {
       showNotification(
-        'That confirmation link has expired — use Resend to get a fresh one',
+        'That confirmation link has expired. Use Resend to get a fresh one',
         'error',
       )
     } else {
@@ -198,11 +198,11 @@ export const VerifyEmailBanner: Component<VerifyEmailBannerProps> = (props) => {
           <path d="M22 7l-10 6L2 7" />
         </svg>
         <p class={styles.text}>
-          Confirm your email — we sent a link to <strong>{email()}</strong>
+          Confirm your email: we sent a link to <strong>{email()}</strong>
         </p>
         <Show
           when={sendState() !== 'sent'}
-          fallback={<span class={styles.sent}>Sent — check your inbox</span>}
+          fallback={<span class={styles.sent}>Sent. Check your inbox</span>}
         >
           <button
             class={styles.resend}

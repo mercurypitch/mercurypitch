@@ -375,7 +375,7 @@ export const StemMixerPitchAnalysisPanel: Component<
           <p class={styles.hint}>
             {!props.canEdit
               ? 'Run analysis to enable manual editing.'
-              : 'Manually adjust detected notes — a toolbar opens while editing.'}
+              : 'Manually adjust detected notes. A toolbar opens while editing.'}
           </p>
         </div>
 

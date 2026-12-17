@@ -274,7 +274,7 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
                           }}
                           title={
                             targetGroupId() === item().refId
-                              ? 'Selected — clicking a song below adds it here. Click to deselect.'
+                              ? 'Selected. Clicking a song below adds it here. Click to deselect.'
                               : 'Select this group, then click songs below to add them into it'
                           }
                           onClick={() =>
@@ -328,7 +328,7 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
                       <Show when={!compactItems()}>
                         <div
                           class={styles.vocalPref}
-                          title="This singer's backing-vocal level — pre-applied to every song of this entry before it starts"
+                          title="This singer's backing-vocal level, pre-applied to every song of this entry before it starts"
                         >
                           <span class={styles.vocalPrefLabel}>Vocals</span>
                           <input

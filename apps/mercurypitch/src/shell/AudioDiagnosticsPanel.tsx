@@ -151,7 +151,7 @@ export const AudioDiagnosticsPanel: Component = () => {
     const text = reportText()
     setReport(text)
     const shown = await sharePayload({
-      title: 'MercuryPitch audio report',
+      title: 'Mercury Pitch audio report',
       text,
     })
     setShareNote(shown ? '' : 'No share sheet here. Copy the report instead.')

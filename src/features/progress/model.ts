@@ -1021,7 +1021,7 @@ function readingDetail(reading: VoiceprintRecord): string {
   const { lowMidi, highMidi } = reading.summary
   return lowMidi == null || highMidi == null
     ? ''
-    : `Range ${midiToNoteNameOctave(lowMidi)}–${midiToNoteNameOctave(highMidi)}`
+    : `Range ${midiToNoteNameOctave(lowMidi)}-${midiToNoteNameOctave(highMidi)}`
 }
 
 function buildCoverage(input: {

@@ -69,7 +69,7 @@ describe('the confirm link toast', () => {
 
     await waitFor(() =>
       expect(mocks.showNotification).toHaveBeenCalledWith(
-        'Email confirmed — your account is all set',
+        'Email confirmed. Your account is all set',
         'info',
       ),
     )
@@ -85,7 +85,7 @@ describe('the confirm link toast', () => {
 
     await waitFor(() =>
       expect(mocks.showNotification).toHaveBeenCalledWith(
-        'Email confirmed — your account is all set',
+        'Email confirmed. Your account is all set',
         'info',
       ),
     )

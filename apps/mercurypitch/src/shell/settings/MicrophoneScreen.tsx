@@ -175,7 +175,7 @@ function Refused(): JSX.Element {
       >
         <MicIcon size={20} />
         <p>
-          <strong>Microphone access is off.</strong> MercuryPitch cannot hear
+          <strong>Microphone access is off.</strong> Mercury Pitch cannot hear
           you until it is allowed in the Settings app.
         </p>
       </div>

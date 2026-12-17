@@ -49,7 +49,7 @@ export const RUN_KINDS: readonly RunKindMeta[] = [
     kind: 'practice',
     label: 'Practice',
     blurb:
-      'Free singing over a melody you picked yourself. Scored for you, never ranked against anyone — the difficulty was your choice.',
+      'Free singing over a melody you picked yourself. Scored for you, never ranked against anyone: the difficulty was your choice.',
     ranked: false,
     tone: 'practice',
   },
@@ -73,7 +73,7 @@ export const RUN_KINDS: readonly RunKindMeta[] = [
     kind: 'weekly',
     label: 'Weekly',
     blurb:
-      'Sing the Legend — the week’s shared take. Ranked, and the board resets when the week does.',
+      'Sing the Legend, the week’s shared take. Ranked, and the board resets when the week does.',
     ranked: true,
     tone: 'weekly',
   },

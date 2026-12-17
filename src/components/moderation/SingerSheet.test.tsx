@@ -240,7 +240,7 @@ describe('the singer sheet', () => {
 
     await waitFor(() =>
       expect(screen.getByRole('alert').textContent).toBe(
-        'Could not reach MercuryPitch. Check the connection and try again.',
+        'Could not reach Mercury Pitch. Check the connection and try again.',
       ),
     )
     fireEvent.click(button('Try again'))

@@ -56,7 +56,7 @@ export function ThresholdPlateView(props: {
   const drawn = (): boolean => value() !== null && stairs().length >= 2
   const shown = (): string => {
     const reading = value()
-    if (reading === null) return '—'
+    if (reading === null) return '--'
     return props.plate.format(
       drawn() ? countedLevel(stairs(), reading, clock.t()) : reading,
     )
@@ -377,7 +377,7 @@ export function PracticePlateView(props: {
         </div>
         <p class={styles.value}>
           <span class={styles.number}>
-            {answered() ? props.plate.right : '—'}
+            {answered() ? props.plate.right : '--'}
           </span>
           <Show when={answered()}>
             <span class={styles.unit}>of {props.plate.rounds}</span>

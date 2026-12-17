@@ -152,6 +152,17 @@ describe('PianoRollEditor drum kit mode', () => {
     expect(editor.getMelody()[0].note.midi).toBe(38)
   })
 
+  it('names a hovered drum lane and what pressing it does', () => {
+    editor.setKind('drums')
+    const piano = container.querySelector('.roll-piano') as HTMLCanvasElement
+    piano.dispatchEvent(
+      new MouseEvent('pointermove', { clientY: ROW_HEIGHT / 2, bubbles: true }),
+    )
+    expect(container.querySelector('#roll-note-info')?.textContent).toMatch(
+      /^[A-Z][A-Za-z ]+: press to audition, drag across lanes to try the kit$/,
+    )
+  })
+
   it('keyboard pitch effects are inert in drum mode', () => {
     editor.setKind('drums')
     clickGrid(0, 11)

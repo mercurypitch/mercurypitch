@@ -149,11 +149,11 @@ export function TapCalibrationPanel(props: TapCalibrationPanelProps) {
 
       <Show when={phase() === 'idle'}>
         <p class="sm-lyrics-calib-copy">
-          Tap once on each of {CALIBRATION_CLICK_COUNT} clicks — space, enter,
-          or the button. Everyone taps a little after the sound they are
-          reacting to; this measures by how much, and the mapper then subtracts
-          it so your marks land on the word instead of just after it. There is
-          no good or bad score.
+          Tap once on each of {CALIBRATION_CLICK_COUNT} clicks: space, enter, or
+          the button. Everyone taps a little after the sound they are reacting
+          to; this measures by how much, and the mapper then subtracts it so
+          your marks land on the word instead of just after it. There is no good
+          or bad score.
         </p>
         <button class="sm-lyrics-calib-start" onClick={start}>
           Start
@@ -190,15 +190,15 @@ export function TapCalibrationPanel(props: TapCalibrationPanelProps) {
           when={result() !== null}
           fallback={
             <p class="sm-lyrics-calib-copy">
-              Only {hits()} taps landed near a click — {MIN_CALIBRATION_TAPS}{' '}
-              are needed. Try again.
+              Only {hits()} taps landed near a click: {MIN_CALIBRATION_TAPS} are
+              needed. Try again.
             </p>
           }
         >
           <p class="sm-lyrics-calib-result">
             <strong>{result()} ms</strong>
             <span class="sm-lyrics-calib-spread">
-              your reaction time — 150-250 ms is typical
+              your reaction time (150-250 ms is typical)
             </span>
           </p>
           <Show when={spread() !== null}>
@@ -208,8 +208,8 @@ export function TapCalibrationPanel(props: TapCalibrationPanelProps) {
                   what make the median untrustworthy. */}
               taps varied by {spread()} ms
               {(spread() ?? 0) > 80
-                ? ' — scattered, so this median is shaky; worth another run'
-                : ' — consistent'}
+                ? ': scattered, so this median is shaky; worth another run'
+                : ': consistent'}
             </span>
           </Show>
           <span class="sm-lyrics-calib-was">

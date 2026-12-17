@@ -74,7 +74,7 @@ function persist(songs: SavedMidiSong[]): void {
   } catch (err) {
     console.warn('[SavedMidiSongs] Failed to persist imported songs:', err)
     showNotification(
-      'Browser storage is full — imported MIDI song could not be saved across reloads.',
+      'Browser storage is full: imported MIDI song could not be saved across reloads.',
       'warning',
       { channel: 'midi-storage-quota' },
     )

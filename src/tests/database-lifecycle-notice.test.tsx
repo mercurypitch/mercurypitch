@@ -61,7 +61,7 @@ describe('DatabaseLifecycleNotice', () => {
     // An alert, not a status: nothing on this page will work again.
     const notice = screen.getByRole('alert')
     expect(notice.textContent).toContain('out of date')
-    expect(notice.textContent).toContain('nothing has been lost')
+    expect(notice.textContent).toContain('Nothing has been lost')
     expect(screen.getByRole('button', { name: /reload/i })).toBeTruthy()
   })
 

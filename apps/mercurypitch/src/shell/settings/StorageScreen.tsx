@@ -166,7 +166,7 @@ export function StorageScreen(): JSX.Element {
                 </strong>
               </div>
               <p class="mp-storage__caption">
-                Kept by MercuryPitch on {thisDeviceLower()}
+                Kept by Mercury Pitch on {thisDeviceLower()}
               </p>
               <div
                 class="mp-storage__bar"

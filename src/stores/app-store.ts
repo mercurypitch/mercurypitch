@@ -194,10 +194,10 @@ export const GUIDE_SECTIONS: WalkthroughSection[] = [
 export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
   // ── Practice Section ──
   {
-    title: 'Welcome to MercuryPitch',
+    title: 'Welcome to Mercury Pitch',
     targetSelector: '#app-title',
     description:
-      "MercuryPitch helps you practice and improve your musical pitch. Let's take a quick tour of the main features!",
+      "Mercury Pitch helps you practice and improve your musical pitch. Let's take a quick tour of the main features!",
     placement: 'bottom',
     section: 'practice',
     requiredTab: TAB_SINGING,
@@ -206,7 +206,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Learn & Guide',
     targetSelector: '[data-tour="singing.guides"]',
     description:
-      'Come back any time: Learn opens read-along tutorials, Guide restarts these spotlight tours — including the one for voice control — and Tour appears on pages that have their own quick tour.',
+      'Come back any time: Learn opens read-along tutorials, Guide restarts these spotlight tours (including the one for voice control), and Tour appears on pages that have their own quick tour.',
     placement: 'right',
     section: 'practice',
     requiredTab: TAB_SINGING,
@@ -229,7 +229,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Load a Melody',
     targetSelector: '[data-tour="singing.library"]',
     description:
-      'Load a preset melody from the library, import a MIDI file (or drop one on the canvas — the status bar lets you pick which track to sing against while the rest play as karaoke backing), or record your own. Presets give you a great head start.',
+      'Load a preset melody from the library, import a MIDI file (or drop one on the canvas: the status bar lets you pick which track to sing against while the rest play as karaoke backing), or record your own. Presets give you a great head start.',
     placement: 'right',
     section: 'practice',
     requiredTab: TAB_SINGING,
@@ -239,7 +239,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Scale & Key',
     targetSelector: '[data-tour="singing.key-scale"]',
     description:
-      'Pick your key, scale (major, minors, modes, pentatonic, blues…) and octave. The piano roll follows automatically — and Custom lets you build your own scale.',
+      'Pick your key, scale (major, minors, modes, pentatonic, blues…) and octave. The piano roll follows automatically, and Custom lets you build your own scale.',
     placement: 'right',
     section: 'practice',
     requiredTab: TAB_SINGING,
@@ -271,7 +271,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Your activity',
     targetSelector: '[data-tour="singing.activity"]',
     description:
-      'Your streak calendar and practice heatmap live here — a quick glance shows how consistently you have been singing.',
+      'Your streak calendar and practice heatmap live here: a quick glance shows how consistently you have been singing.',
     placement: 'right',
     section: 'practice',
     requiredTab: TAB_SINGING,
@@ -335,7 +335,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Pick a song',
     targetSelector: '[data-tour="singing-songs"]',
     description:
-      'Load a preset melody or import your own — the current song shows here, tap to change it.',
+      'Load a preset melody or import your own. The current song shows here, tap to change it.',
     placement: 'bottom',
     section: 'practice',
     requiredTab: TAB_SINGING,
@@ -370,7 +370,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Volume',
     targetSelector: '#volume',
     description:
-      'Balance the backing track against your voice — turn it down if it drowns out your singing.',
+      'Balance the backing track against your voice: turn it down if it drowns out your singing.',
     placement: 'bottom',
     section: 'toolbar',
     requiredTab: TAB_SINGING,
@@ -402,7 +402,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Play Modes: Repeat',
     targetSelector: '#btn-repeat',
     description:
-      'Loop the melody for a set number of cycles — the count appears next to the button when this mode is active.',
+      'Loop the melody for a set number of cycles. The count appears next to the button when this mode is active.',
     placement: 'bottom',
     section: 'toolbar',
     requiredTab: TAB_SINGING,
@@ -452,7 +452,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Mic waveform',
     targetSelector: '[data-testid="wave-btn"]',
     description:
-      'Show a live waveform of your microphone input — handy for checking that the app hears you clearly.',
+      'Show a live waveform of your microphone input, handy for checking that the app hears you clearly.',
     placement: 'bottom',
     section: 'toolbar',
     requiredTab: TAB_SINGING,
@@ -473,7 +473,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Practice options',
     targetSelector: '[data-tour="singing-options"]',
     description:
-      'Tempo, speed, key & scale, precount and the metronome all live in this sheet — tap to open it any time.',
+      'Tempo, speed, key & scale, precount and the metronome all live in this sheet. Tap to open it any time.',
     placement: 'top',
     section: 'toolbar',
     requiredTab: TAB_SINGING,
@@ -505,7 +505,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     targetSelector: '.roll-piano',
     screen: ['compose.piano-roll'],
     description:
-      'The left keyboard is playable — press a key to hear its lane, or drag across keys for a glissando. In the Drums preset every key auditions its kit piece.',
+      'The left keyboard is playable: press a key to hear its lane, or drag across keys for a glissando. In the Drums preset every key auditions its kit piece.',
     placement: 'right',
     section: 'editor',
     requiredTab: TAB_COMPOSE,
@@ -535,7 +535,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     targetSelector: '.roll-group[data-name="Instrument"]',
     screen: ['compose.piano-roll'],
     description:
-      'Pick the sound your melody plays back with — from clean synth tones to piano and beyond.',
+      'Pick the sound your melody plays back with, from clean synth tones to piano and beyond.',
     placement: 'bottom',
     section: 'editor',
     requiredTab: TAB_COMPOSE,
@@ -589,7 +589,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Session Editor',
     targetSelector: '[data-testid="view-session-editor"]',
     description:
-      'Switch to the Session Editor to line up a whole practice session — several melodies in sequence — instead of a single tune.',
+      'Switch to the Session Editor to line up a whole practice session (several melodies in sequence) instead of a single tune.',
     placement: 'bottom',
     section: 'editor',
     requiredTab: TAB_COMPOSE,
@@ -600,7 +600,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     // Also in the control bar, so also behind the phone's "more" drawer.
     reveal: '[data-testid="compose-mobile-more"]',
     description:
-      'Copy a shareable link to your melody — anyone who opens it can listen and load it straight into their own editor.',
+      'Copy a shareable link to your melody: anyone who opens it can listen and load it straight into their own editor.',
     placement: 'bottom',
     section: 'editor',
     requiredTab: TAB_COMPOSE,
@@ -614,7 +614,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     // the toolbar.
     reveal: '[data-testid="compose-mobile-more"]',
     description:
-      'Switch the editor preset: Melody gives you pitched note rows, while Drums swaps in a 12-lane General MIDI kit — kick, snare, hats, toms and cymbals — with synthesized drum sounds.',
+      'Switch the editor preset: Melody gives you pitched note rows, while Drums swaps in a 12-lane General MIDI kit (kick, snare, hats, toms and cymbals) with synthesized drum sounds.',
     placement: 'bottom',
     section: 'editor',
     requiredTab: TAB_COMPOSE,
@@ -624,7 +624,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     targetSelector: '#roll-hint-toggle',
     screen: ['compose.piano-roll'],
     description:
-      'With Hints on, hovering a placed note names it right at the cursor — the note, or the drum piece (with a preview hit while stopped). Toggle them here in the View group.',
+      'With Hints on, hovering a placed note names it right at the cursor: the note, or the drum piece (with a preview hit while stopped). Toggle them here in the View group.',
     placement: 'bottom',
     section: 'editor',
     requiredTab: TAB_COMPOSE,
@@ -636,7 +636,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     targetSelector: '.roll-group[data-name="Effects"]',
     screen: ['compose.piano-roll'],
     description:
-      'Bring a melody to life with effects. The recipe is always the same: pick a note (or two) with the Select tool, then click an effect — or press its keyboard shortcut.',
+      'Bring a melody to life with effects. The recipe is always the same: pick a note (or two) with the Select tool, then click an effect, or press its keyboard shortcut.',
     placement: 'bottom',
     section: 'effects',
     requiredTab: TAB_COMPOSE,
@@ -656,7 +656,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     targetSelector: '#roll-action-slide-up',
     screen: ['compose.piano-roll'],
     description:
-      'With two notes selected, Slide bends the pitch from one into the next — perfect for glides and scoops. Slide up or down with the S and Shift+S shortcuts.',
+      'With two notes selected, Slide bends the pitch from one into the next, perfect for glides and scoops. Slide up or down with the S and Shift+S shortcuts.',
     placement: 'bottom',
     section: 'effects',
     requiredTab: TAB_COMPOSE,
@@ -666,7 +666,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     targetSelector: '#roll-action-ease-in',
     screen: ['compose.piano-roll'],
     description:
-      'Ease is a gentler glide that stays level at one end instead of sliding the whole way — a softer alternative to a slide. Shortcuts: E and Shift+E.',
+      'Ease is a gentler glide that stays level at one end instead of sliding the whole way, a softer alternative to a slide. Shortcuts: E and Shift+E.',
     placement: 'bottom',
     section: 'effects',
     requiredTab: TAB_COMPOSE,
@@ -686,7 +686,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     targetSelector: '#roll-action-staccato',
     screen: ['compose.piano-roll'],
     description:
-      'Staccato clips a note short for a crisp, detached feel — the popover controls just how short. Shortcut: Shift+K.',
+      'Staccato clips a note short for a crisp, detached feel. The popover controls just how short. Shortcut: Shift+K.',
     placement: 'bottom',
     section: 'effects',
     requiredTab: TAB_COMPOSE,
@@ -696,7 +696,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     targetSelector: '#roll-action-chord',
     screen: ['compose.piano-roll'],
     description:
-      'Turn a single note into a full chord — power, major, minor, sus and more — then choose the type from the popover. Shortcut: C.',
+      'Turn a single note into a full chord (power, major, minor, sus and more), then choose the type from the popover. Shortcut: C.',
     placement: 'bottom',
     section: 'effects',
     requiredTab: TAB_COMPOSE,
@@ -707,7 +707,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'The General tab',
     targetSelector: '#settings-panel',
     description:
-      'Settings has three tabs — General, Practice, and Display & Controls — and each has its own short tour. This one covers General: your account and data.',
+      'Settings has three tabs (General, Practice, and Display & Controls), and each has its own short tour. This one covers General: your account and data.',
     placement: 'bottom',
     section: 'settings-general',
     requiredTab: TAB_SETTINGS,
@@ -716,7 +716,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Account & sync',
     targetSelector: '[data-tour="settings.account"]',
     description:
-      'Sign in to back up your melodies, scores, and settings and sync them across devices. Everything works signed-out too — your data just stays on this device.',
+      'Sign in to back up your melodies, scores, and settings and sync them across devices. Everything works signed-out too: your data just stays on this device.',
     placement: 'bottom',
     section: 'settings-general',
     requiredTab: TAB_SETTINGS,
@@ -746,7 +746,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'App mode',
     targetSelector: '[data-tour="settings.app-mode"]',
     description:
-      'Scope the app to what you practice — singing, guitar, or piano — and pick your interface: Advanced shows the whole app, Simple keeps only the practice tabs for a focused, distraction-free view.',
+      'Scope the app to what you practice (singing, guitar, or piano) and pick your interface: Advanced shows the whole app, Simple keeps only the practice tabs for a focused, distraction-free view.',
     placement: 'bottom',
     section: 'settings-general',
     requiredTab: TAB_SETTINGS,
@@ -793,7 +793,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'About & What’s New',
     targetSelector: '[data-tour="settings.about"]',
     description:
-      'Your app version lives here, along with the What’s New changelog and a quick map of everything MercuryPitch can do.',
+      'Your app version lives here, along with the What’s New changelog and a quick map of everything Mercury Pitch can do.',
     placement: 'top',
     section: 'settings-general',
     requiredTab: TAB_SETTINGS,
@@ -804,7 +804,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Check your microphone',
     targetSelector: '[data-tour="settings.mic-check"]',
     description:
-      'Start here on the Practice tab. Sing into the check and watch your notes land on their keys. It lists every connected input, marks the system default and the one MercuryPitch is hearing, and logs whatever changes what it hears: a headset that just connected, a default that moved, an input your system paused.',
+      'Start here on the Practice tab. Sing into the check and watch your notes land on their keys. It lists every connected input, marks the system default and the one Mercury Pitch is hearing, and logs whatever changes what it hears: a headset that just connected, a default that moved, an input your system paused.',
     placement: 'left',
     section: 'settings-practice',
     requiredTab: TAB_SETTINGS,
@@ -825,7 +825,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Your voice range',
     targetSelector: '[data-tour="settings.voice-range"]',
     description:
-      'Tell the app your natural range — soprano to bass — and new exercises start in a comfortable octave. Not sure? "Find my voice" listens and works it out for you.',
+      'Tell the app your natural range (soprano to bass), and new exercises start in a comfortable octave. Not sure? "Find my voice" listens and works it out for you.',
     placement: 'left',
     section: 'settings-practice',
     requiredTab: TAB_SETTINGS,
@@ -835,7 +835,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Accuracy tier',
     targetSelector: '[data-tour="settings.tier"]',
     description:
-      'Set your skill level — it decides how close to the target note (in cents) counts as a hit. Start friendly, tighten it as you improve.',
+      'Set your skill level: it decides how close to the target note (in cents) counts as a hit. Start friendly, tighten it as you improve.',
     placement: 'left',
     section: 'settings-practice',
     requiredTab: TAB_SETTINGS,
@@ -845,7 +845,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Pitch algorithm',
     targetSelector: '[data-tour="settings.algorithm"]',
     description:
-      'Two detection engines: YIN is the well-tested classic; MPM handles rich harmonics with fewer octave errors. MPM also unlocks a buffer-size choice — smaller is snappier, larger is steadier.',
+      'Two detection engines: YIN is the well-tested classic; MPM handles rich harmonics with fewer octave errors. MPM also unlocks a buffer-size choice: smaller is snappier, larger is steadier.',
     placement: 'left',
     section: 'settings-practice',
     requiredTab: TAB_SETTINGS,
@@ -855,7 +855,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Microphone latency',
     targetSelector: '[data-tour="settings.mic-latency"]',
     description:
-      'Every device takes a moment to play a sound and another to capture one, and over that gap your voice lands late against the reference. Measure it once — clicks out through the speakers, listened for coming back — and scoring lines the two up instead of blaming you for the delay. Each input keeps its own number.',
+      'Every device takes a moment to play a sound and another to capture one, and over that gap your voice lands late against the reference. Measure it once (clicks out through the speakers, listened for coming back) and scoring lines the two up instead of blaming you for the delay. Each input keeps its own number.',
     placement: 'left',
     section: 'settings-practice',
     requiredTab: TAB_SETTINGS,
@@ -875,7 +875,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Practice aids',
     targetSelector: '[data-tour="settings.practice-aids"]',
     description:
-      'Tonic anchor plays a short reference tone before each run so you can lock into the key before you sing. Break reminders count your singing time — not your screen time — and prompt you to rest your voice after the interval you set here.',
+      'Tonic anchor plays a short reference tone before each run so you can lock into the key before you sing. Break reminders count your singing time, not your screen time, and prompt you to rest your voice after the interval you set here.',
     placement: 'left',
     section: 'settings-practice',
     requiredTab: TAB_SETTINGS,
@@ -885,7 +885,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Accuracy bands',
     targetSelector: '#band-perfect',
     description:
-      'Decide how many cents count as Perfect, Excellent, Good, and Okay — the live values panel below shows exactly what your current setup means. Tighten the bands as you improve.',
+      'Decide how many cents count as Perfect, Excellent, Good, and Okay. The live values panel below shows exactly what your current setup means. Tighten the bands as you improve.',
     placement: 'left',
     section: 'settings-practice',
     requiredTab: TAB_SETTINGS,
@@ -905,7 +905,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Default speed',
     targetSelector: '#playback-speed',
     description:
-      'Set the playback speed every practice session starts at — keep it below 1x while you learn a piece, then bring it back up.',
+      'Set the playback speed every practice session starts at: keep it below 1x while you learn a piece, then bring it back up.',
     placement: 'left',
     section: 'settings-practice',
     requiredTab: TAB_SETTINGS,
@@ -926,7 +926,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Appearance',
     targetSelector: '[data-tour="settings.appearance"]',
     description:
-      'Pick the app font here on Display & Controls — a reload applies it everywhere.',
+      'Pick the app font here on Display & Controls. A reload applies it everywhere.',
     placement: 'left',
     section: 'settings-display',
     requiredTab: TAB_SETTINGS,
@@ -936,7 +936,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Theme',
     targetSelector: '[data-tour="settings.theme"]',
     description:
-      'Pick from nine color themes with live preview swatches — the whole app, canvases included, follows instantly. Or let it switch itself: System follows your device’s light/dark mode, Time of day swaps at 07:00 and 19:00, and you choose which preset each one uses. Picking a theme by hand always wins.',
+      'Pick from nine color themes with live preview swatches. The whole app, canvases included, follows instantly. Or let it switch itself: System follows your device’s light/dark mode, Time of day swaps at 07:00 and 19:00, and you choose which preset each one uses. Picking a theme by hand always wins.',
     placement: 'left',
     section: 'settings-display',
     requiredTab: TAB_SETTINGS,
@@ -946,7 +946,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Show or hide panels',
     targetSelector: '[data-tour="settings.visibility"]',
     description:
-      'Pick what stays on screen while you sing — the live pitch tracker (the green line), the stats panel, the jumping ball and playhead, the history bars. Hide whatever distracts you; most are off by default.',
+      'Pick what stays on screen while you sing: the live pitch tracker (the green line), the stats panel, the jumping ball and playhead, the history bars. Hide whatever distracts you; most are off by default.',
     placement: 'left',
     section: 'settings-display',
     requiredTab: TAB_SETTINGS,
@@ -966,7 +966,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Keyboard shortcuts',
     targetSelector: '[data-tour="settings.shortcuts"]',
     description:
-      'Every global shortcut is listed here — Space to play/pause, Esc to stop, Home to jump to the start, and arrow keys for speed. They work anywhere except while you are typing in a field.',
+      'Every global shortcut is listed here: Space to play/pause, Esc to stop, Home to jump to the start, and arrow keys for speed. They work anywhere except while you are typing in a field.',
     placement: 'top',
     section: 'settings-display',
     requiredTab: TAB_SETTINGS,
@@ -1099,7 +1099,7 @@ export const PRACTICE_MODES_TOUR_STEPS: WalkthroughStep[] = [
     title: 'Once',
     targetSelector: '#btn-once',
     description:
-      'Play the melody through a single time — best for first learning and memorizing it.',
+      'Play the melody through a single time, best for first learning and memorizing it.',
     placement: 'bottom',
     requiredTab: TAB_SINGING,
   },
@@ -1107,7 +1107,7 @@ export const PRACTICE_MODES_TOUR_STEPS: WalkthroughStep[] = [
     title: 'Repeat',
     targetSelector: '#btn-repeat',
     description:
-      'Loop the melody for a set number of cycles (set the count beside it) — great for drilling a tricky passage.',
+      'Loop the melody for a set number of cycles (set the count beside it), great for drilling a tricky passage.',
     placement: 'bottom',
     requiredTab: TAB_SINGING,
   },
@@ -1134,7 +1134,7 @@ const GUITAR_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Three ways to play',
     description:
-      'Switch between Fretboard (interactive learning), Practice (play along with falling notes), and an immersive 3D view with its own transpose, A–B loop, and speed-ramp tools.',
+      'Switch between Fretboard (interactive learning), Practice (play along with falling notes), and an immersive 3D view with its own transpose, A-B loop, and speed-ramp tools.',
     targetSelector: '[data-tour="guitar.view-toggle"]',
     placement: 'bottom',
     requiredTab: TAB_GUITAR,
@@ -1143,7 +1143,7 @@ const GUITAR_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Pick your sound',
     description:
-      'Choose acoustic, electric, or bass — the guitar synth switches instantly.',
+      'Choose acoustic, electric, or bass. The guitar synth switches instantly.',
     targetSelector: '[data-tour="guitar.instruments"]',
     placement: 'bottom',
     requiredTab: TAB_GUITAR,
@@ -1154,7 +1154,7 @@ const GUITAR_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Sound, view & more',
     description:
-      'On a phone the instrument sound, the Fretboard / Practice / 3D view, Guitar Pro import and audio devices all live here — tap Options.',
+      'On a phone the instrument sound, the Fretboard / Practice / 3D view, Guitar Pro import and audio devices all live here. Tap Options.',
     targetSelector: '[data-tour="guitar.options"]',
     placement: 'bottom',
     requiredTab: TAB_GUITAR,
@@ -1163,7 +1163,7 @@ const GUITAR_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Load a song',
     description:
-      'The status bar keeps the loaded song, its seek timeline and the compact track mixer at hand. Import a MIDI or Guitar Pro file from here — or just drop one anywhere on the canvas.',
+      'The status bar keeps the loaded song, its seek timeline and the compact track mixer at hand. Import a MIDI or Guitar Pro file from here, or just drop one anywhere on the canvas.',
     targetSelector: '[data-tour="guitar.song-picker"]',
     placement: 'bottom',
     requiredTab: TAB_GUITAR,
@@ -1171,7 +1171,7 @@ const GUITAR_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Transport & controls',
     description:
-      'Mic, play/stop, tempo and volume float over the canvas — drag the grip to slide the bar anywhere along the top or bottom edge, or click it to flip sides. Toggles for a MIDI guitar, note-name labels, and showing the notes you played live here too.',
+      'Mic, play/stop, tempo and volume float over the canvas. Drag the grip to slide the bar anywhere along the top or bottom edge, or click it to flip sides. Toggles for a MIDI guitar, note-name labels, and showing the notes you played live here too.',
     targetSelector: '[data-testid="guitar-control-bar"]',
     placement: 'bottom',
     requiredTab: TAB_GUITAR,
@@ -1183,7 +1183,7 @@ const GUITAR_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Transport & controls',
     description:
-      'Mic, play/stop, tempo and volume float over the canvas — drag the grip to move the bar, or tap it to flip sides.',
+      'Mic, play/stop, tempo and volume float over the canvas. Drag the grip to move the bar, or tap it to flip sides.',
     targetSelector: '[data-testid="guitar-control-bar"]',
     placement: 'bottom',
     requiredTab: TAB_GUITAR,
@@ -1192,7 +1192,7 @@ const GUITAR_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Key & scale',
     description:
-      'Pick a root key and scale to light up its notes across the neck — the fastest way to learn where a scale lives.',
+      'Pick a root key and scale to light up its notes across the neck, the fastest way to learn where a scale lives.',
     targetSelector: '.gp-key-scale-select',
     placement: 'bottom',
     requiredTab: TAB_GUITAR,
@@ -1215,7 +1215,7 @@ const GUITAR_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Practice modes',
     description:
-      'Switch the Mode dropdown to turn the fretboard into a focused drill — note quiz, ear training, melody transcription, CAGED shapes, chord progressions, sing-to-fret and more. Each mode brings its own HUD.',
+      'Switch the Mode dropdown to turn the fretboard into a focused drill: note quiz, ear training, melody transcription, CAGED shapes, chord progressions, sing-to-fret and more. Each mode brings its own HUD.',
     targetSelector: '[data-tour="guitar.mode-select"]',
     placement: 'bottom',
     requiredTab: TAB_GUITAR,
@@ -1228,7 +1228,7 @@ const PIANO_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Load a song',
     description:
-      'The status bar shows the loaded song with its seek timeline and compact track mixer. Pick or import a MIDI song from here — or drop a .mid file anywhere on the canvas.',
+      'The status bar shows the loaded song with its seek timeline and compact track mixer. Pick or import a MIDI song from here, or drop a .mid file anywhere on the canvas.',
     targetSelector: '[data-tour="piano.song-picker"]',
     placement: 'bottom',
     requiredTab: TAB_PIANO,
@@ -1246,7 +1246,7 @@ const PIANO_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Play the falling notes',
     description:
-      'Notes fall toward the keyboard — sing or play them in time. Your pitch (via mic) is matched against each note for scoring, and you can tap the on-screen keys too.',
+      'Notes fall toward the keyboard. Sing or play them in time. Your pitch (via mic) is matched against each note for scoring, and you can tap the on-screen keys too.',
     targetSelector: '[data-tour="piano.canvas"]',
     screen: ['piano.melody'],
     placement: 'top',
@@ -1265,7 +1265,7 @@ const PIANO_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Transport',
     description:
-      'Start, pause, and reset the run from here — and at the end of a song a score card grades your accuracy.',
+      'Start, pause, and reset the run from here, and at the end of a song a score card grades your accuracy.',
     targetSelector: '[data-testid="piano-control-bar"]',
     placement: 'bottom',
     requiredTab: TAB_PIANO,
@@ -1274,7 +1274,7 @@ const PIANO_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Once or on repeat',
     description:
-      'Play a song through once, or loop it for a set number of cycles — the cycle counter appears when Repeat is active.',
+      'Play a song through once, or loop it for a set number of cycles. The cycle counter appears when Repeat is active.',
     targetSelector: '#btn-once',
     placement: 'bottom',
     requiredTab: TAB_PIANO,
@@ -1283,7 +1283,7 @@ const PIANO_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Tempo, volume & zoom',
     description:
-      'The sliders button expands BPM, volume, playback speed, and note-lane zoom — slow a song down and zoom in while you learn it.',
+      'The sliders button expands BPM, volume, playback speed, and note-lane zoom. Slow a song down and zoom in while you learn it.',
     targetSelector: '[data-testid="tempo-group"]',
     placement: 'bottom',
     requiredTab: TAB_PIANO,
@@ -1294,7 +1294,7 @@ const PIANO_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Pick a song',
     description:
-      'Load a preset or import a MIDI song here — the current song shows in this chip.',
+      'Load a preset or import a MIDI song here. The current song shows in this chip.',
     targetSelector: '[data-tour="piano-songs"]',
     placement: 'bottom',
     requiredTab: TAB_PIANO,
@@ -1303,7 +1303,7 @@ const PIANO_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Play the falling notes',
     description:
-      'Notes fall toward the on-screen keyboard — tap the keys or sing them in time. Pinch to zoom the lanes in or out.',
+      'Notes fall toward the on-screen keyboard. Tap the keys or sing them in time. Pinch to zoom the lanes in or out.',
     targetSelector: '[data-tour="piano-canvas"]',
     screen: ['piano.melody'],
     placement: 'top',
@@ -1313,7 +1313,7 @@ const PIANO_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Your practice bar',
     description:
-      'Turn on the mic to sing the notes, play or pause the run, and toggle note-name labels — all from here.',
+      'Turn on the mic to sing the notes, play or pause the run, and toggle note-name labels, all from here.',
     targetSelector: '[data-tour="piano-transport"]',
     placement: 'top',
     requiredTab: TAB_PIANO,
@@ -1342,7 +1342,7 @@ export const VOICE_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'The mic pill',
     description:
-      'Voice control lives here, and it starts off. Click the pill — or press V — and it listens; click it again and it stops. Dimmed means it is resting between phrases, not broken.',
+      'Voice control lives here, and it starts off. Click the pill (or press V) and it listens; click it again and it stops. Dimmed means it is resting between phrases, not broken.',
     targetSelector: '[data-voice-control-hud]',
     placement: 'top',
     viewport: 'desktop',
@@ -1358,7 +1358,7 @@ export const VOICE_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'What to say',
     description:
-      '"Play", "pause", "from the top" and "loop off" drive whatever is playing. "Go to karaoke", "go to guitar night" and "go home" move you around — including into the standalone rooms, which are a different page.',
+      '"Play", "pause", "from the top" and "loop off" drive whatever is playing. "Go to karaoke", "go to guitar night" and "go home" move you around, including into the standalone rooms, which are a different page.',
     targetSelector: '[data-tour="voice.what"]',
     placement: 'bottom',
     requiredTab: TAB_SETTINGS,
@@ -1388,7 +1388,7 @@ export const VOICE_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Mercury, once the music starts',
     description:
-      'While a track is playing, commands begin with "Mercury" — "Mercury, from the top" — so a backing track singing the word "stop" cannot stop your take. Turn it off here if you practice on headphones.',
+      'While a track is playing, commands begin with "Mercury" ("Mercury, from the top"), so a backing track singing the word "stop" cannot stop your take. Turn it off here if you practice on headphones.',
     targetSelector: '[data-tour="voice.wake-word"]',
     placement: 'top',
     requiredTab: TAB_SETTINGS,
@@ -1424,7 +1424,7 @@ export const STEM_MIXER_TOUR_STEPS: WalkthroughStep[] = [
     requiredTab: TAB_KARAOKE,
   },
   {
-    title: 'A–B loop',
+    title: 'A-B loop',
     description:
       'Set a loop start and end (or press the A and B keys) to drill a tricky phrase over and over, then drag their marks on the timeline to fine-tune. L toggles the loop, S jumps to its start.',
     targetSelector: '[data-tour="mixer.loop"]',
@@ -1450,7 +1450,7 @@ export const STEM_MIXER_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Song overview',
     description:
-      'The waveform overview maps the whole song — click anywhere on it to jump there.',
+      'The waveform overview maps the whole song. Click anywhere on it to jump there.',
     targetSelector: '.sm-canvas-overview',
     placement: 'bottom',
     requiredTab: TAB_KARAOKE,
@@ -1520,7 +1520,7 @@ export const STEM_MIXER_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Pitch analysis',
     description:
-      'Open detection settings, offline denoising, and melody cleanup (key / scale / tempo snapping) — you can even hand-edit the detected notes from here.',
+      'Open detection settings, offline denoising, and melody cleanup (key / scale / tempo snapping). You can even hand-edit the detected notes from here.',
     targetSelector: '.sm-pitch-debug-btn',
     placement: 'bottom',
     requiredTab: TAB_KARAOKE,
@@ -1528,7 +1528,7 @@ export const STEM_MIXER_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Full-screen focus',
     description:
-      'Enter a distraction-free, full-screen karaoke view — just the lyrics and your pitch. Press Esc to exit.',
+      'Enter a distraction-free, full-screen karaoke view: just the lyrics and your pitch. Press Esc to exit.',
     targetSelector: '[data-tour="mixer.focus"]',
     placement: 'bottom',
     requiredTab: TAB_KARAOKE,
@@ -1548,7 +1548,7 @@ const ANALYSIS_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Pick a take',
     description:
-      'Everything analysable in one place — your mic right now, songs you separated in Karaoke, and past practice sessions. Each card says what depth of analysis its data supports.',
+      'Everything analyzable in one place: your mic right now, songs you separated in Karaoke, and past practice sessions. Each card says what depth of analysis its data supports.',
     targetSelector: '[data-tour="analysis.takes"]',
     placement: 'bottom',
     requiredTab: TAB_ANALYSIS,
@@ -1556,7 +1556,7 @@ const ANALYSIS_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Sing and watch',
     description:
-      'Start listening and your note, tuning and spectrogram update live as you sing. Stop whenever — the reading stays on screen.',
+      'Start listening and your note, tuning and spectrogram update live as you sing. Stop whenever. The reading stays on screen.',
     targetSelector: '[data-tour="analysis.live"]',
     placement: 'top',
     requiredTab: TAB_ANALYSIS,
@@ -1567,7 +1567,7 @@ const ANALYSIS_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'What your voice is doing',
     description:
-      'Once a few seconds are captured: intensity, breathiness, resonance, harmonics, vibrato and pitch steadiness — measured from the real spectrum, not estimated.',
+      'Once a few seconds are captured: intensity, breathiness, resonance, harmonics, vibrato and pitch steadiness (measured from the real spectrum, not estimated).',
     targetSelector: '[data-testid="live-start"]',
     placement: 'top',
     requiredTab: TAB_ANALYSIS,
@@ -1576,7 +1576,7 @@ const ANALYSIS_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Your pitch, plotted',
     description:
-      'Every take gets a pitch plot — your live contour here, the detected notes of a separated song, or a practice run colored by how close each note landed. On a phone the deeper sections start folded; tap a heading to open one.',
+      'Every take gets a pitch plot: your live contour here, the detected notes of a separated song, or a practice run colored by how close each note landed. On a phone the deeper sections start folded; tap a heading to open one.',
     targetSelector: '[data-tour="analysis.trace"]',
     placement: 'top',
     requiredTab: TAB_ANALYSIS,
@@ -1585,7 +1585,7 @@ const ANALYSIS_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Progress over time',
     description:
-      'Your streak and score trend across practice sessions. Pick a past session or a separated song above and this page fills in with its accuracy, tuning bias, range — and for a real vocal, a full spectrogram.',
+      'Your streak and score trend across practice sessions. Pick a past session or a separated song above and this page fills in with its accuracy, tuning bias, range, and for a real vocal, a full spectrogram.',
     targetSelector: '[data-tour="analysis.trends"]',
     placement: 'top',
     requiredTab: TAB_ANALYSIS,
@@ -1596,7 +1596,7 @@ const EXERCISES_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Singing exercises',
     description:
-      'Focused drills for breath control, intervals, agility, range and more — each builds a specific skill. A practice-intel panel up here suggests what to work on next.',
+      'Focused drills for breath control, intervals, agility, range and more. Each builds a specific skill. A practice-intel panel up here suggests what to work on next.',
     targetSelector: '.exercises-header',
     placement: 'bottom',
     requiredTab: TAB_EXERCISES,
@@ -1612,7 +1612,7 @@ const EXERCISES_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Pick a drill',
     description:
-      'Browse the exercise library. Cards are grouped by skill — tap one to start.',
+      'Browse the exercise library. Cards are grouped by skill. Tap one to start.',
     targetSelector: '.exercises-grid',
     placement: 'top',
     requiredTab: TAB_EXERCISES,
@@ -1772,7 +1772,7 @@ const COMMUNITY_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Share your work',
     description:
-      'Publish a melody or practice session so other singers can try it — the share buttons up here start a share.',
+      'Publish a melody or practice session so other singers can try it. The share buttons up here start a share.',
     targetSelector: '.community-actions',
     placement: 'bottom',
     requiredTab: TAB_COMMUNITY,
@@ -1789,7 +1789,7 @@ const COMMUNITY_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Browse the community',
     description:
-      'Switch between shared melodies, practice sessions, and your profile — with stats, progress charts, personal records and a private link to your saved voice constellation.',
+      'Switch between shared melodies, practice sessions, and your profile, with stats, progress charts, personal records and a private link to your saved voice constellation.',
     targetSelector: '.community-tabs',
     placement: 'bottom',
     requiredTab: TAB_COMMUNITY,
@@ -1809,7 +1809,7 @@ const LEADERBOARD_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Global, friends, weekly',
     description:
-      "Compare yourself against everyone, just your friends, or this week's challenges — Weekly swaps the board for challenge cards you can join.",
+      "Compare yourself against everyone, just your friends, or this week's challenges. Weekly swaps the board for challenge cards you can join.",
     targetSelector: '.leaderboard-tabs',
     placement: 'bottom',
     requiredTab: TAB_LEADERBOARD,
@@ -1829,7 +1829,7 @@ const LEADERBOARD_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Rank by metric',
     description:
-      'Sort the board by overall score, best score, accuracy or sessions — and by streak when you are viewing friends.',
+      'Sort the board by overall score, best score, accuracy or sessions, and by streak when you are viewing friends.',
     targetSelector: '.category-tabs',
     navigate: ['[data-testid="global-tab"]'],
     placement: 'bottom',
@@ -1855,7 +1855,7 @@ const LEADERBOARD_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Full rankings',
     description:
-      'The complete table — find your row and see what it takes to climb. Tap any player to open their profile and follow them.',
+      'The complete table: find your row and see what it takes to climb. Tap any player to open their profile and follow them.',
     targetSelector: '.leaderboard-table',
     navigate: ['[data-testid="global-tab"]'],
     placement: 'top',
@@ -1888,7 +1888,7 @@ const HOME_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Your daily home',
     description:
-      'Home is your launchpad every day — your streak, one guided session picked for you, and this week’s challenge, all in one place.',
+      'Home is your launchpad every day: your streak, one guided session picked for you, and this week’s challenge, all in one place.',
     targetSelector: '.home-streak-card',
     placement: 'bottom',
     requiredTab: TAB_HOME,
@@ -1896,7 +1896,7 @@ const HOME_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Keep your streak',
     description:
-      'Practice ~5 minutes to keep your streak. Earn freezes that cover a missed day automatically, and if life happens you can repair a broken streak once — free. This week’s drills, average score and best streak read out on the same card.',
+      'Practice ~5 minutes to keep your streak. Earn freezes that cover a missed day automatically, and if life happens you can repair a broken streak once, free. This week’s drills, average score and best streak read out on the same card.',
     targetSelector: '.home-streak-card',
     placement: 'bottom',
     requiredTab: TAB_HOME,
@@ -1912,7 +1912,7 @@ const HOME_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Legend Attempt',
     description:
-      'A community vocal challenge lands here — the card counts down the days it has left. Keep an eye out and take on the feat.',
+      'A community vocal challenge lands here. The card counts down the days it has left. Keep an eye out and take on the feat.',
     targetSelector: '.home-legend-card',
     placement: 'bottom',
     requiredTab: TAB_HOME,
@@ -1920,7 +1920,7 @@ const HOME_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'The Ascent',
     description:
-      'Your guided path — seven themed weeks of practice, one glowing orb each. Every day you meet your practice goal lights another segment.',
+      'Your guided path: seven themed weeks of practice, one glowing orb each. Every day you meet your practice goal lights another segment.',
     targetSelector: '.home-ascent-card',
     placement: 'top',
     requiredTab: TAB_HOME,
@@ -1959,7 +1959,7 @@ const PATH_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'The Ascent',
     description:
-      'A guided path through the craft of singing — seven themed weeks, from foundations and breath to range, ear, agility, tone and recovery.',
+      'A guided path through the craft of singing: seven themed weeks, from foundations and breath to range, ear, agility, tone and recovery.',
     targetSelector: '.path-trail',
     screen: ['path.ascent'],
     placement: 'bottom',
@@ -1968,7 +1968,7 @@ const PATH_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'One orb, one week',
     description:
-      'Each orb is a week. Its ring has seven segments — one lights for every day you meet your ~5-minute practice goal. Seven days completes the week and unlocks the next orb.',
+      'Each orb is a week. Its ring has seven segments: one lights for every day you meet your ~5-minute practice goal. Seven days completes the week and unlocks the next orb.',
     targetSelector: '.path-orb-current',
     screen: ['path.ascent'],
     placement: 'bottom',
@@ -1977,7 +1977,7 @@ const PATH_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'The week card',
     description:
-      'Tap any orb to open its guidebook: what to focus on, the goals, and the drills this week leans into. Completed weeks stay open — replay them any time.',
+      'Tap any orb to open its guidebook: what to focus on, the goals, and the drills this week leans into. Completed weeks stay open. Replay them any time.',
     targetSelector: '.path-week-card',
     screen: ['path.ascent'],
     // The guide only mounts once an orb is expanded. The class sits on the
@@ -1990,7 +1990,7 @@ const PATH_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Practice today',
     description:
-      'One tap starts today’s session, themed to the active week. Any practice that meets your daily goal counts — freeform singing included.',
+      'One tap starts today’s session, themed to the active week. Any practice that meets your daily goal counts, freeform singing included.',
     targetSelector: '.path-cta',
     screen: ['path.ascent'],
     reveal: '.path-orb-current button[aria-expanded]',
@@ -2003,7 +2003,7 @@ const CHALLENGES_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Vocal challenges',
     description:
-      'Structured goals to push your voice — and your current challenge streak, right up top.',
+      'Structured goals to push your voice, and your current challenge streak, right up top.',
     targetSelector: '.challenges-header',
     placement: 'bottom',
     requiredTab: TAB_CHALLENGES,
@@ -2011,7 +2011,7 @@ const CHALLENGES_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Challenge categories',
     description:
-      'Start with the Basics warm-ups, then explore high notes, low notes, speed, perfect pitch, scales, intervals, harmony, dynamics and more — each category has its own set of drill-backed goals.',
+      'Start with the Basics warm-ups, then explore high notes, low notes, speed, perfect pitch, scales, intervals, harmony, dynamics and more. Each category has its own set of drill-backed goals.',
     targetSelector: '.category-tabs',
     placement: 'bottom',
     requiredTab: TAB_CHALLENGES,
@@ -2019,7 +2019,7 @@ const CHALLENGES_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Take on a challenge',
     description:
-      'Practice launches the matching drill, and its score counts as an attempt automatically — meet the target on a single run to complete the challenge and earn its badge.',
+      'Practice launches the matching drill, and its score counts as an attempt automatically. Meet the target on a single run to complete the challenge and earn its badge.',
     targetSelector: '.challenges-grid',
     placement: 'top',
     requiredTab: TAB_CHALLENGES,
@@ -2039,7 +2039,7 @@ const CHALLENGES_TOUR_STEPS: WalkthroughStep[] = [
   {
     title: 'Achievements',
     description:
-      'Long-term milestones tracked across everything you do in the app — see which are earned and what is still ahead.',
+      'Long-term milestones tracked across everything you do in the app. See which are earned and what is still ahead.',
     targetSelector: '[data-tour="progress.achievements"]',
     placement: 'top',
     requiredTab: TAB_PROGRESS,
@@ -2154,7 +2154,7 @@ export const PAGE_TOUR_CATALOG: {
     tab: TAB_PATH,
     title: 'Path',
     description:
-      'The Ascent — the guided seven-week path whose orbs fill as you practice',
+      'The Ascent: the guided seven-week path whose orbs fill as you practice',
   },
   {
     tab: TAB_EAR_LAB,
@@ -2178,7 +2178,7 @@ export const PAGE_TOUR_CATALOG: {
     tab: TAB_ANALYSIS,
     title: 'Analysis',
     description:
-      'Analyse a take — live mic, a separated song, or a past practice session',
+      'Analyze a take: live mic, a separated song, or a past practice session',
   },
   {
     tab: TAB_EXERCISES,

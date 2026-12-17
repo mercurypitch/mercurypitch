@@ -177,24 +177,36 @@ describe('the Sing view is named Mercury Sing', () => {
 // The link under the mic goes to the songs view, where a song is added. A
 // native build without Cloud adds none, so it draws no link and says
 // nothing of uploading (a plain conditional on the constants, which that
-// build folds away: assert-bundle.mjs CLOUD OFF).
+// build folds away: assert-bundle.mjs CLOUD OFF). A native build with Cloud
+// adds a song with the room's Import a song, so its link is named for that
+// and says nothing of uploading either.
 describe('the way to add a song from the Sing view', () => {
-  for (const [where, isNative] of [
-    ['the web', false],
-    ['a phone with Cloud', true],
-  ] as const) {
-    it(
-      `is the Upload audio instead link on ${where}`,
-      async () => {
-        await renderSingView(isNative)
+  it(
+    'is the Upload audio instead link on the web',
+    async () => {
+      await renderSingView(false)
 
-        expect(screen.getByTestId('shazam-upload-link')).toHaveTextContent(
-          'Upload audio instead',
-        )
-      },
-      IMPORT_BUDGET_MS,
-    )
-  }
+      const link = screen.getByTestId('shazam-upload-link')
+      expect(link).toHaveTextContent('Upload audio instead')
+      expect(link).toHaveAccessibleName('Upload audio instead')
+      expect(link).toHaveAttribute('title', 'Upload audio instead')
+    },
+    IMPORT_BUDGET_MS,
+  )
+
+  it(
+    'is the Import a song instead link on a phone with Cloud',
+    async () => {
+      await renderSingView(true)
+
+      const link = screen.getByTestId('shazam-upload-link')
+      expect(link).toHaveTextContent('Import a song instead')
+      expect(link).toHaveAccessibleName('Import a song instead')
+      expect(link).toHaveAttribute('title', 'Import a song instead')
+      expect(everythingShown()).not.toMatch(/upload/i)
+    },
+    IMPORT_BUDGET_MS,
+  )
 
   it(
     'is not drawn on a phone without Cloud, which says nothing of uploading',

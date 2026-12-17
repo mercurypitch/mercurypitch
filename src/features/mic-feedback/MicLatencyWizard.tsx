@@ -65,7 +65,7 @@ const FAILURE_COPY: Record<string, string> = {
   'too-few-hits':
     'Only a few clicks were picked out of the noise. A quieter room, or a little more volume, should settle it.',
   'out-of-range':
-    'The numbers did not agree with each other — something else in the room was probably picked up as a click. Worth another run.',
+    'The numbers did not agree with each other: something else in the room was probably picked up as a click. Worth another run.',
 }
 
 /**
@@ -420,7 +420,7 @@ export function MicLatencyWizard(props: MicLatencyWizardProps) {
           </Show>
         </p>
         <p class={styles.note}>
-          Use speakers, not headphones — the microphone has to hear the clicks.
+          Use speakers, not headphones: the microphone has to hear the clicks.
           Moderate volume, and stay quiet for the few seconds it runs.
         </p>
         <Show when={isTvRoute(currentLatencyRoute())}>
@@ -454,7 +454,7 @@ export function MicLatencyWizard(props: MicLatencyWizardProps) {
       </Show>
 
       <Show when={phase() === 'running'}>
-        <p class={styles.copy}>Listening — stay quiet.</p>
+        <p class={styles.copy}>Listening. Stay quiet.</p>
         <div class={styles.bar} aria-hidden="true">
           <span class={styles.barFill} />
         </div>

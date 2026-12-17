@@ -239,7 +239,7 @@ describe('adding a friend from the board', () => {
 
     await waitFor(() =>
       expect(mocks.showNotification).toHaveBeenCalledWith(
-        'You’re friends — they had asked you too',
+        'You’re friends: they had asked you too',
         'info',
       ),
     )

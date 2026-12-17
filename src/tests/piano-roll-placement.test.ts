@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PianoRollEditor, snapPlacementBeat } from '../lib/piano-roll'
 import { buildMultiOctaveScale } from '../lib/scale-data'
 
@@ -146,5 +146,78 @@ describe('PianoRollEditor — click placement end-to-end (PLACE-*)', () => {
     mouse('mouseup', noteBodyX + 0.6 * BEAT_WIDTH, rowY)
 
     expect(editor.getMelody()[0].startBeat).toBe(3)
+  })
+})
+
+// The status line under the roll is built from the note or key in hand.
+describe('PianoRollEditor status line', () => {
+  const scale = buildMultiOctaveScale('C', 4, 2, 'major')
+  let container: HTMLElement
+  let editor: PianoRollEditor
+  let grid: HTMLCanvasElement
+
+  const hint = (): string =>
+    container.querySelector('#roll-note-info')?.textContent ?? ''
+
+  beforeEach(() => {
+    mockCanvasContext()
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    editor = new PianoRollEditor({ container, scale, bpm: 120, totalBeats: 16 })
+    grid = container.querySelector('.roll-grid') as HTMLCanvasElement
+    grid.getBoundingClientRect = vi.fn(() => ({
+      left: 0,
+      top: 0,
+      right: 1000,
+      bottom: 1000,
+      width: 1000,
+      height: 1000,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    })) as unknown as HTMLCanvasElement['getBoundingClientRect']
+  })
+
+  afterEach(() => {
+    editor.destroy()
+    container.remove()
+  })
+
+  function click(clientX: number, clientY: number): void {
+    for (const type of ['mousedown', 'mouseup']) {
+      grid.dispatchEvent(
+        new MouseEvent(type, { clientX, clientY, bubbles: true }),
+      )
+    }
+  }
+
+  it('names a selected note, its length and its bar', () => {
+    const rowY = ROW_HEIGHT / 2
+    click(2.5 * BEAT_WIDTH, rowY) // places a 1-beat note at beat 2, top row
+    click(2 * BEAT_WIDTH + 20, rowY) // and this picks it up
+    const top = scale[0]
+    expect(hint()).toBe(
+      `Selected: ${top.name}${top.octave} | Duration: 1b | Bar 1/3 | Right-click or Del to delete`,
+    )
+  })
+
+  it('names a hovered key and what pressing it does', () => {
+    const piano = container.querySelector('.roll-piano') as HTMLCanvasElement
+    piano.dispatchEvent(
+      new MouseEvent('pointermove', { clientY: ROW_HEIGHT / 2, bubbles: true }),
+    )
+    const top = scale[0]
+    expect(hint()).toBe(
+      `${top.name}${top.octave}: hold to audition, drag for glissando`,
+    )
+  })
+
+  it('says how many notes a change of rows leaves outside the visible ones', () => {
+    click(2.5 * BEAT_WIDTH, ROW_HEIGHT / 2)
+    expect(editor.getMelody()).toHaveLength(1)
+    editor.setScale(buildMultiOctaveScale('C', 2, 1, 'major'))
+    expect(hint()).toBe(
+      '1 note is outside the visible rows (shown hatched at true pitch). Notes are unchanged; adjust Scale or Rows to bring them back',
+    )
   })
 })
