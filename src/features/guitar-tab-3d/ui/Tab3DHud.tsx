@@ -11,9 +11,11 @@
 import type { Accessor, JSX } from 'solid-js'
 import { createSignal, For, Show } from 'solid-js'
 import type { GuitarHitResult } from '@/features/guitar/runtime/guitar-performance-contract'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { createPersistedSignal } from '@/lib/storage'
 import { isMobile } from '@/lib/use-viewport'
+import { webMidiAvailable } from '@/lib/web-midi'
 
 export interface Tab3DControls {
   gameState: Accessor<string>
@@ -297,14 +299,21 @@ export function Tab3DHud(props: { controls: Tab3DControls }) {
         active={c.isMicActive()}
         onClick={() => (c.isMicActive() ? c.stopMic() : c.startMic())}
       />
-      <Toggle
-        icon={MIDI}
-        label="MIDI"
-        active={c.midiConnected()}
-        onClick={() =>
-          c.midiConnected() ? c.midiDisconnect() : c.midiConnect()
-        }
-      />
+      {/* A MIDI keyboard reaches the page through Web MIDI, which the
+          iPhone's and the iPad's web views do not have: a native build draws
+          the toggle only where the web view can ask for a keyboard
+          (src/lib/web-midi.ts), as the Piano and Guitar control bars do. The
+          web draws it in every browser. */}
+      {IS_NATIVE_BUILD && !webMidiAvailable() ? null : (
+        <Toggle
+          icon={MIDI}
+          label="MIDI"
+          active={c.midiConnected()}
+          onClick={() =>
+            c.midiConnected() ? c.midiDisconnect() : c.midiConnect()
+          }
+        />
+      )}
       <Toggle
         icon={SIGNAL}
         label="Signal"

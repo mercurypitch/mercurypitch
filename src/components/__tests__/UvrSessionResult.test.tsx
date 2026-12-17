@@ -237,6 +237,51 @@ describe('UvrSessionResult Component', () => {
 
       expect(screen.getAllByText('Idle').length).toBeGreaterThan(0)
     })
+
+    // A song is 'idle' from the moment it is added until its run starts. The
+    // card printed the state's own name, "idle". The web says what the
+    // processing page says for it (UvrProcessControl.tsx).
+    it('says a song that has not started is waiting to start', () => {
+      seedSession({
+        sessionId: 'session-123',
+        status: 'idle',
+        progress: 0,
+        createdAt: Date.now() - 3600000,
+      })
+
+      render(() => <UvrSessionResult {...defaultProps} />)
+
+      expect(document.querySelector('.status-text')?.textContent).toBe(
+        'Waiting to start',
+      )
+    })
+
+    // In the app a song waits in the Karaoke room's import list until it is
+    // sent, and the room's row says so (karaoke-import-queue.ts,
+    // importRowLine). The studio's card says it in the same words.
+    describe('in a native build', () => {
+      beforeEach(() => {
+        build.native = true
+      })
+      afterEach(() => {
+        build.native = false
+      })
+
+      it('says a song waiting in the import list is waiting to be sent', () => {
+        seedSession({
+          sessionId: 'session-123',
+          status: 'idle',
+          progress: 0,
+          createdAt: Date.now() - 3600000,
+        })
+
+        render(() => <UvrSessionResult {...defaultProps} />)
+
+        expect(document.querySelector('.status-text')?.textContent).toBe(
+          'Waiting to be sent',
+        )
+      })
+    })
   })
 
   describe('A song left unfinished', () => {
