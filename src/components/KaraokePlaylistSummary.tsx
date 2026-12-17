@@ -67,7 +67,7 @@ export const KaraokePlaylistSummary: Component = () => {
             when={hasScores()}
             fallback={
               <p class={styles.noScores}>
-                No scores recorded — enable the mic to be scored next time.
+                No scores recorded. Enable the mic to be scored next time.
               </p>
             }
           >
@@ -102,12 +102,12 @@ export const KaraokePlaylistSummary: Component = () => {
                 <div class={styles.recapRow}>
                   <span class={styles.recapSong}>{entry.songTitle}</span>
                   <span class={styles.recapSinger}>
-                    {singerLabel(entry.singerName, '—')}
+                    {singerLabel(entry.singerName, '--')}
                   </span>
                   <span class={styles.recapScore}>
                     {perSongScores()[i()]
                       ? `${perSongScores()[i()]!.accuracyPct}% (${perSongScores()[i()]!.grade})`
-                      : '—'}
+                      : '--'}
                   </span>
                 </div>
               )}

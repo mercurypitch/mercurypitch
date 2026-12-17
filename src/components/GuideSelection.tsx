@@ -255,8 +255,8 @@ export const GuideSelection: Component<GuideSelectionProps> = (props) => {
               <span class={styles.guideSectionText}>
                 <span class={styles.guideSectionName}>Karaoke mixer</span>
                 <span class={styles.guideSectionDesc}>
-                  Stems, lyrics & LRC tools, pitch scoring, playlists — shown
-                  once a song is loaded
+                  Stems, lyrics & LRC tools, pitch scoring, playlists (shown
+                  once a song is loaded)
                 </span>
               </span>
             </button>

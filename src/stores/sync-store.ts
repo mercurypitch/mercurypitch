@@ -557,7 +557,7 @@ const PEER_ARRIVAL_MS = 30_000
 
 /** The exact text the deadline leaves behind, so it can be taken back. */
 const NOBODY_JOINED =
-  'No device joined with that code. Check the code on the other device — and that both are on the same Wi-Fi — then try again.'
+  'No device joined with that code. Check the code on the other device, and that both are on the same Wi-Fi, then try again.'
 
 /** After a device has already been here, the code is not the suspect. */
 const PEER_NOT_BACK =
@@ -636,7 +636,7 @@ export async function startSyncReceive(): Promise<string | null> {
     // join. Ending it cleanly is what makes "Try again" work.
     const message =
       syncError() ??
-      'Could not open a sync session — check your connection and try again.'
+      'Could not open a sync session. Check your connection and try again.'
     resetSync(message)
     return null
   }
@@ -671,7 +671,7 @@ export async function startSyncSend(roomId: string): Promise<boolean> {
   if (peerId === null) {
     if (syncError() === null) {
       setSyncError(
-        'No answer for that code — check it on the other device, then try again.',
+        'No answer for that code. Check it on the other device, then try again.',
       )
     }
     setSyncState('idle')
@@ -1051,7 +1051,7 @@ function handleIncomingOffer(manifest: unknown): void {
           ? String((manifest as PortableBundleManifest).song?.fileHash ?? '')
           : '',
       message:
-        'This device could not read the song — it may need an app update.',
+        'This device could not read the song. It may need an app update.',
     })
     return
   }
@@ -1105,7 +1105,7 @@ function handleIncomingOffer(manifest: unknown): void {
           `[sync] received "${title}": ${(bytes / (1024 * 1024)).toFixed(1)} MB in ${(elapsedMs / 1000).toFixed(1)}s (${mbps.toFixed(1)} MB/s) at ${manifest.song.quality}`,
         )
         showNotification(
-          `“${title}” arrived — it is in your library.`,
+          `“${title}” arrived. It is in your library.`,
           'success',
         )
       } else if (outcome.outcome === 'already-here') {

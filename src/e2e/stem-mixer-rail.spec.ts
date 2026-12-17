@@ -343,7 +343,7 @@ for (const viewport of VIEWPORTS) {
             px: parseFloat(getComputedStyle(node).fontSize),
           })),
       )
-      expect(sizes.map((size) => size.text)).toContain('A–B detail')
+      expect(sizes.map((size) => size.text)).toContain('A-B detail')
       for (const size of sizes) {
         expect(size.px, size.text).toBeGreaterThanOrEqual(12)
       }

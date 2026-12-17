@@ -552,7 +552,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
     e: { singerName?: string; songTitle: string } | null,
   ): string => {
     const name = e?.singerName?.trim()
-    return name !== undefined && name !== '' ? name : (e?.songTitle ?? '—')
+    return name !== undefined && name !== '' ? name : (e?.songTitle ?? '--')
   }
   const gradeColor = (g: string): string =>
     ({

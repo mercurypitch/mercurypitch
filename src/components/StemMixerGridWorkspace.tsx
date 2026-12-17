@@ -555,7 +555,7 @@ export const StemMixerGridWorkspace: Component<StemMixerGridWorkspaceProps> = (
                     e.stopPropagation()
                     props.autoSyncWords()
                   }}
-                  title="Auto word-sync — time every word from the vocal stem"
+                  title="Auto word-sync: time every word from the vocal stem"
                 >
                   <svg viewBox="0 0 24 24" width="11" height="11">
                     <path
@@ -645,7 +645,7 @@ export const StemMixerGridWorkspace: Component<StemMixerGridWorkspaceProps> = (
                     e.stopPropagation()
                     props.handleDownloadLyricsfile()
                   }}
-                  title="Download .lyricsfile — carries word end times, the duration and any sub-word splits, which LRC has no room for"
+                  title="Download .lyricsfile: carries word end times, the duration and any sub-word splits, which LRC has no room for"
                 >
                   <svg viewBox="0 0 24 24" width="11" height="11">
                     <path

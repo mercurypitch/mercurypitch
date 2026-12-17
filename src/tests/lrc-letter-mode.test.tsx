@@ -129,7 +129,7 @@ describe('LrcWordLetters', () => {
     renderWord({ 2: 10.5 })
     expect(screen.getByLabelText('Time the start of "ul"')).toHaveAttribute(
       'title',
-      expect.stringContaining('clear'),
+      'Time the start of "ul": right-click or hold to clear it',
     )
     expect(screen.getByLabelText('Time the start of "oul"')).toHaveAttribute(
       'title',
@@ -164,14 +164,11 @@ describe('LrcWordLetters', () => {
   // ask for three different things. A button that is merely dim is a button
   // that looks broken — which is exactly how it was reported.
   it.each([
-    ['no-syllables', 'One syllable — nothing to split'],
-    [
-      'unmapped',
-      'Time this word first — a suggestion needs somewhere to start',
-    ],
+    ['no-syllables', 'One syllable: nothing to split'],
+    ['unmapped', 'Time this word first: a suggestion needs somewhere to start'],
     [
       'no-span',
-      'Time the end of this word first — there is nothing to spread the syllables across',
+      'Time the end of this word first: there is nothing to spread the syllables across',
     ],
   ] as const)('disables the pre-fill and says why: %s', (state, reason) => {
     const { onSuggestSyllables } = renderWord({}, { suggestState: () => state })
@@ -382,5 +379,35 @@ describe('letter mode in the row list', () => {
     fireEvent.click(screen.getAllByText('hold')[1])
     expect(handleLyricLineClick).not.toHaveBeenCalled()
     expect(openLetterTarget).toHaveBeenCalledWith(1, 0)
+  })
+})
+
+describe('a block repeat that copies its timings', () => {
+  it('says which repeat it is and where its timings came from', () => {
+    const [lines] = createSignal([
+      makeLine(0),
+      makeLine(1, {
+        isPlaceholder: true,
+        isPlaceholderStart: true,
+        blockInfo: {
+          blockId: 'chorus',
+          instanceIdx: 1,
+        } as GenViewLine['blockInfo'],
+      }),
+    ])
+    renderList({
+      genViewData: lines,
+      blockInstances: () => ({
+        chorus: [
+          [0, 1],
+          [1, 2],
+        ],
+      }),
+      getBlockById: (() => ({ label: 'Chorus' })) as never,
+    })
+
+    expect(
+      document.querySelector('.sm-lyrics-gen-placeholder-text')?.textContent,
+    ).toBe('Chorus (repeat 2/2), timings copied from template')
   })
 })

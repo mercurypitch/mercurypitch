@@ -429,7 +429,7 @@ describe('the other device, while it is actually there', () => {
     await waitFor(() =>
       expect(
         container.querySelector('[data-testid="kn-sync-status"]')?.textContent,
-      ).toBe('Sync open — waiting for the other device'),
+      ).toBe('Sync open, waiting for the other device'),
     )
   })
 
@@ -447,7 +447,7 @@ describe('the other device, while it is actually there', () => {
       container.querySelector('[data-testid="kn-sync-status"]')?.textContent
 
     await waitFor(() =>
-      expect(line()).toBe('Receiving “Song A” — 0% · 2 more queued'),
+      expect(line()).toBe('Receiving “Song A”: 0% · 2 more queued'),
     )
     // 0% is a percentage, not an absence: the bar is there from the
     // first byte, not from the first chunk.
@@ -463,7 +463,7 @@ describe('the other device, while it is actually there', () => {
       }),
     )
     await waitFor(() =>
-      expect(line()).toBe('Receiving “Song A” — 63% · 1 more queued'),
+      expect(line()).toBe('Receiving “Song A”: 63% · 1 more queued'),
     )
     expect(
       (

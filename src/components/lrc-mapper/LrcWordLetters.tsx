@@ -63,10 +63,10 @@ const SUGGEST_BLOCKED: Record<
   Exclude<SyllableSuggestState, 'ready'>,
   string
 > = {
-  'no-syllables': 'One syllable — nothing to split',
-  unmapped: 'Time this word first — a suggestion needs somewhere to start',
+  'no-syllables': 'One syllable: nothing to split',
+  unmapped: 'Time this word first: a suggestion needs somewhere to start',
   'no-span':
-    'Time the end of this word first — there is nothing to spread the syllables across',
+    'Time the end of this word first: there is nothing to spread the syllables across',
 }
 
 export const LrcWordLetters: Component<LrcWordLettersProps> = (props) => {
@@ -154,7 +154,7 @@ export const LrcWordLetters: Component<LrcWordLettersProps> = (props) => {
                 aria-label={label(i)}
                 title={
                   canClear()
-                    ? `${label(i)} — right-click or hold to clear it`
+                    ? `${label(i)}: right-click or hold to clear it`
                     : label(i)
                 }
                 onClick={(e) => {
@@ -213,7 +213,7 @@ export const LrcWordLetters: Component<LrcWordLettersProps> = (props) => {
             aria-label={suggestBlocked() ?? 'Split this word at its syllables'}
             title={
               suggestBlocked() ??
-              'Split at syllables — a starting guess you can then adjust'
+              'Split at syllables: a starting guess you can then adjust'
             }
             onClick={(e) => {
               e.stopPropagation()

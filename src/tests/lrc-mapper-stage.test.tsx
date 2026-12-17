@@ -109,7 +109,7 @@ describe('LrcMapperStage', () => {
   it('renders the mapper rows inside the shared stage chrome', () => {
     renderStage()
     const stage = screen.getByRole('region', {
-      name: 'Lyric mapper — Josephine',
+      name: 'Lyric mapper: Josephine',
     })
     expect(stage).toHaveAttribute('data-pitch-stage-mode', 'lrc-mapper')
     expect(stage).toHaveAttribute('data-has-canvas', 'true')
@@ -125,7 +125,7 @@ describe('LrcMapperStage', () => {
     // surface leaves the app visible in the margins and reads as a stage that
     // did not open properly.
     expect(
-      screen.getByRole('region', { name: 'Lyric mapper — Josephine' }),
+      screen.getByRole('region', { name: 'Lyric mapper: Josephine' }),
     ).toHaveAttribute('data-flush', 'true')
   })
 

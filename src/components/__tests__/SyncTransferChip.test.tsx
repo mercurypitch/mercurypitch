@@ -54,7 +54,7 @@ describe('SyncTransferChip', () => {
     )
     render(() => <SyncTransferChip />)
     const chip = screen.getByTestId('sync-chip')
-    expect(chip.textContent).toContain('Sending “Song A” — 47%')
+    expect(chip.textContent).toContain('Sending “Song A”: 47%')
     expect(chip.textContent).toContain('2 more queued')
   })
 
@@ -86,7 +86,7 @@ describe('SyncTransferChip', () => {
       }),
     )
     expect(screen.getByTestId('sync-chip').textContent).toContain(
-      'Receiving “Song A” — 12%',
+      'Receiving “Song A”: 12%',
     )
   })
 

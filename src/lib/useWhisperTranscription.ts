@@ -292,7 +292,7 @@ export const WHISPER_HALLUCINATION_MIN_MEDIAN_SEC = 0.1
 
 /** User-facing message surfaced through errorMessage() on detection. */
 export const WHISPER_HALLUCINATION_USER_MESSAGE =
-  'Transcription produced repeated placeholder text — the audio may be silent for Whisper or the model failed; try again or use LRC.'
+  'Transcription produced repeated placeholder text. The audio may be silent for Whisper or the model failed; try again or use LRC.'
 
 export interface WhisperHallucinationCheck {
   detected: boolean

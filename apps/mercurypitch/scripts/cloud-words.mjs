@@ -138,7 +138,7 @@ export const CLOUD_WORDS_ALLOWED = [
       SEPARATION,
   ],
   ['<span class=rv-parts-cloud-note>cloud GPU', RESULTS_SPLIT + SEPARATION],
-  [' \u2014 runs on the cloud GPU', RESULTS_SPLIT + SEPARATION],
+  ['. Runs on the cloud GPU', RESULTS_SPLIT + SEPARATION],
   [
     'the studio GPU for a credit',
     "the web Settings tab's tour (PAGE_TOURS, app-store.ts): no native bundle carries the web Settings panel (the SETTINGS check)",
@@ -153,7 +153,7 @@ export const CLOUD_WORDS_ALLOWED = [
   ],
   [/^Upload a song$/u, "a step's button in " + WALKTHROUGH],
   [
-    'No songs yet \u2014 upload one to get started',
+    'No songs yet. Upload one to get started',
     "the web sidebar's song groups (KaraokeGroupsPanel.tsx): the sidebar unmounts under IS_NATIVE_BUILD (App.tsx)",
   ],
   [

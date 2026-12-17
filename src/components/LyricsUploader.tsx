@@ -43,7 +43,7 @@ export const LyricsUploader: Component<LyricsUploaderProps> = (props) => {
     setError('')
     const ext = file.name.split('.').pop()?.toLowerCase()
     if (ext !== 'txt' && ext !== 'lrc') {
-      setError('That file type is not supported — drop a .txt or .lrc.')
+      setError('That file type is not supported. Drop a .txt or .lrc.')
       return
     }
     setLoading(true)
@@ -113,7 +113,7 @@ export const LyricsUploader: Component<LyricsUploaderProps> = (props) => {
     try {
       setPastedText(await navigator.clipboard.readText())
     } catch {
-      setError('Your browser blocked clipboard access — paste with Ctrl+V.')
+      setError('Your browser blocked clipboard access. Paste with Ctrl+V.')
     }
   }
 

@@ -791,7 +791,7 @@ test.describe('Open in Karaoke Night at 1440x900', () => {
 const MIXER_TOUR = [
   'Mix the stems',
   'Transport & seek',
-  'A–B loop',
+  'A-B loop',
   'Playback speed',
   'Sing along, get scored',
   'Song overview',

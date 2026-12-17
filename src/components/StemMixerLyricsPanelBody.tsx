@@ -711,7 +711,7 @@ export const StemMixerLyricsPanelBody: Component<
                   }}
                 />
                 <div class="sm-lyrics-popover-hint">
-                  Enter time (MM:SS) – press Enter or click outside to save
+                  Enter time (MM:SS). Press Enter or click outside to save
                 </div>
               </div>
             </div>
@@ -881,7 +881,7 @@ export const StemMixerLyricsPanelBody: Component<
                 {props.markStartLine() === null
                   ? 'Select a range of lines'
                   : props.markEndLine() === null
-                    ? `Line ${props.markStartLine()! + 1} — click end line`
+                    ? `Line ${props.markStartLine()! + 1}: click end line`
                     : `${props.markEndLine()! - props.markStartLine()!} line${props.markEndLine()! - props.markStartLine()! !== 1 ? 's' : ''} selected`}
               </span>
               <Show

@@ -5092,7 +5092,7 @@ const UPLOAD_CHUNKS = [
   ],
   [
     'KaraokeGroupsPanel',
-    '"No songs yet — upload one to get started." — the empty state of a real upload.',
+    '"No songs yet. Upload one to get started.": the empty state of a real upload.',
   ],
   [
     'SheetMusicView',

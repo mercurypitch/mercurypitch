@@ -196,6 +196,31 @@ describe('runStemSplit', () => {
     )
   })
 
+  it('names what came back when the split finished without part stems', async () => {
+    // Two listings with no wanted part, the patience window apart.
+    let clock = 1_000_000
+    const now = vi.spyOn(Date, 'now').mockImplementation(() => clock)
+    api.pollForCompletion.mockImplementation(
+      async (
+        _sid: string,
+        _onProgress: (pct: number) => void,
+        onComplete: (files: OutputFile[]) => void | Promise<void>,
+      ) => {
+        await onComplete(serverFiles(['vocal']))
+        clock += EMPTY_SPLIT_LISTING_PATIENCE_MS
+        await onComplete(serverFiles(['vocal']))
+      },
+    )
+
+    const err = await runStemSplit('session-1').catch((e: unknown) => e)
+    now.mockRestore()
+
+    expect(err).toBeInstanceOf(StemSplitError)
+    expect((err as Error).message).toBe(
+      'The split finished without part stems. The server returned: vocal. Please try the split again.',
+    )
+  })
+
   it('wraps poll failures with the split context', async () => {
     api.pollForCompletion.mockRejectedValue(new Error('GPU exploded'))
     await expect(runStemSplit('session-1')).rejects.toThrow(

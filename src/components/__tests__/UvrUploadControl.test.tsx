@@ -76,7 +76,7 @@ describe('UvrUploadControl', () => {
       <UvrUploadControl
         onFilesSelect={onFilesSelect}
         maxSize={7 * 1024 * 1024}
-        maxSizeNote="Cloud GPU upload limit — for larger files use Browser mode"
+        maxSizeNote="Cloud GPU upload limit: for larger files use Browser mode"
       />
     ))
     const valid = file('good.mp3')

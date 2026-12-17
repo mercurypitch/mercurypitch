@@ -237,7 +237,7 @@ export const LrcMapperLineList: Component<LrcMapperLineListProps> = (props) => {
                 </span>
                 <span class="sm-lyrics-gen-placeholder-text">
                   {block?.label ?? 'Block'} (repeat {bi!.instanceIdx + 1}/
-                  {total}) — timings copied from template
+                  {total}), timings copied from template
                 </span>
               </div>
             )

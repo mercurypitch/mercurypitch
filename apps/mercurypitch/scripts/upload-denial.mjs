@@ -46,7 +46,7 @@ export const DENIAL_NEGATIVES = [
   'Audio uploads to our cloud GPU for processing.',
   'Capture first. Upload only after review.',
   'Drop files, or click the upload box',
-  'No songs yet — upload one to get started.',
+  'No songs yet. Upload one to get started.',
   'Add the example transcript before uploading audio.',
   'Discard selected upload files?',
   'Keep stores it on this phone.',

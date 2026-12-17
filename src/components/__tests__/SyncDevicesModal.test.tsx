@@ -146,6 +146,14 @@ describe('SyncDevicesModal send list', () => {
     openSendList()
     const row = screen.getByTestId('sync-song-row')
     expect(row.querySelector('input[type="checkbox"]')).toBeNull()
+    // The row says why, with the song's size, and the status line says how
+    // much room the far device has.
+    expect(row).toHaveTextContent(
+      'A Song.wav, about 5.0 MB, too big for that device',
+    )
+    expect(screen.getByText(/Connected: The other one/).textContent).toBe(
+      'Connected: The other one, 1 KB free',
+    )
   })
 
   // REQ-SYNC-022: per song is not enough — a device with room for two of
@@ -166,8 +174,29 @@ describe('SyncDevicesModal send list', () => {
     // …and together they do not (16 MB > 12 MB).
     const footer = screen.getByTestId('sync-send-picked')
     expect(footer).toBeDisabled()
+    expect(footer).toHaveTextContent('Send 2 songs (16.0 MB)')
     expect(screen.getByText(/more than .* has room for/i)).toBeTruthy()
     expect(sync.enqueueSongs).not.toHaveBeenCalled()
+  })
+
+  it('gives a finished transfer its size, time and speed', () => {
+    state.transfers = [
+      {
+        fileHash: 'hash-1',
+        title: 'A Song',
+        direction: 'out',
+        status: 'done',
+        ratio: 1,
+        bytes: 11.2 * 1024 * 1024,
+        elapsedMs: 4800,
+        mbps: 2.33,
+      },
+    ]
+    openSendList()
+
+    expect(screen.getByTestId('sync-transfer')).toHaveTextContent(
+      '11 MB in 4.8 s, 2.3 MB/s',
+    )
   })
 
   // REQ-SYNC-023: a group IS the playlist — filter to one, Select all,

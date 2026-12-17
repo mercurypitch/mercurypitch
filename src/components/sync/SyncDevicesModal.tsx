@@ -65,7 +65,7 @@ function transferStateLabel(t: SyncTransfer): string {
       // No percentage: this side is told a song is being packed, not how
       // far along it is. "This can take a minute" is the part somebody
       // watching a still screen actually needs.
-      return 'Being prepared — this can take a minute'
+      return 'Being prepared. This can take a minute'
     case 'transferring':
       return `${t.direction === 'out' ? 'Sending' : 'Receiving'} ${Math.round(t.ratio * 100)}%`
     case 'done':
@@ -79,12 +79,12 @@ function transferStateLabel(t: SyncTransfer): string {
   }
 }
 
-/** "11.2 MB in 4.8 s — 2.3 MB/s", once a transfer has numbers to show. */
+/** "11.2 MB in 4.8 s, 2.3 MB/s", once a transfer has numbers to show. */
 function transferNumbers(t: SyncTransfer): string | null {
   if (t.status !== 'done' || t.elapsedMs === undefined) return null
   const seconds = (t.elapsedMs / 1000).toFixed(1)
   const speed = (t.mbps ?? 0).toFixed(1)
-  return `${mb(t.bytes)} in ${seconds} s — ${speed} MB/s`
+  return `${mb(t.bytes)} in ${seconds} s, ${speed} MB/s`
 }
 
 export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
@@ -517,7 +517,7 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                           .
                           <Show when={room().freeBytes < 20 * 1024 * 1024}>
                             {' '}
-                            That is not much — most songs need 5-15 MB, and a
+                            That is not much: most songs need 5-15 MB, and a
                             long one more.
                           </Show>
                         </p>
@@ -573,8 +573,8 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                     </div>
                     <p class={styles.hint}>
                       On the device that should receive the songs, open Karaoke,
-                      press the sync button and choose “Receive songs” — it
-                      shows the code to enter here.
+                      press the sync button and choose “Receive songs”. It shows
+                      the code to enter here.
                     </p>
                     <Show when={syncState() === 'waiting'}>
                       <p class={styles.status}>
@@ -587,7 +587,7 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                 <p class={`${styles.status} ${styles.statusConnected}`}>
                   Connected: {syncPeerLabel() ?? 'another device'}
                   <Show when={syncPeerRoom()}>
-                    {(room) => <> — {formatBytes(room().freeBytes)} free</>}
+                    {(room) => <>, {formatBytes(room().freeBytes)} free</>}
                   </Show>
                 </p>
                 {/* Said before anything is chosen, because the failure this
@@ -677,16 +677,14 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                           {session.originalFile?.name ?? 'Untitled song'}
                           <Show when={!fits(session)}>
                             <span class={styles.songNote}>
-                              {' '}
-                              — about{' '}
+                              , about{' '}
                               {formatBytes(estimatePackedBytes(session))}, too
                               big for that device
                             </span>
                           </Show>
                           <Show when={fits(session) && peerHas(session)}>
                             <span class={styles.songNote}>
-                              {' '}
-                              — already on that device
+                              , already on that device
                             </span>
                           </Show>
                         </span>
@@ -717,8 +715,8 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                       data-testid="sync-send-picked"
                     >
                       <DeviceSync /> Send {pickedSessions().length} song
-                      {pickedSessions().length === 1 ? '' : 's'} —{' '}
-                      {formatBytes(pickedBytes())}
+                      {pickedSessions().length === 1 ? '' : 's'} (
+                      {formatBytes(pickedBytes())})
                     </button>
                     <Show when={selectionTooBig()}>
                       <p class={styles.warn}>
@@ -830,7 +828,7 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                 leave: mid-transfer. The chip it promises is SyncHost's. */}
             <Show when={syncBusy() || syncTransfers().some(isLiveTransfer)}>
               <p class={styles.hint}>
-                Closing this window stops nothing — the transfer keeps going
+                Closing this window stops nothing: the transfer keeps going
                 behind a small chip in the corner, and the devices stay
                 connected.
               </p>
