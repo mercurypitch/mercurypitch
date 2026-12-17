@@ -15,6 +15,8 @@
 // A test build's, never a store build's: copy.ts reaches this module only
 // behind a build constant, so a store build drops it whole. Keep the module
 // free of side effects (literals and functions only), or that stops holding.
+// Its bundle marker, `i18n:pseudo` (PSEUDO_LANGUAGE below), is how
+// apps/mercurypitch/scripts/assert-bundle.mjs sees that it did.
 
 const PLAIN = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
 const ACCENTED = 'àƀçďéƒĝĥîĵķļɱñöþɋŕšţûṽŵẋýžÀƁÇĎÉƑĜĤÎĴĶĻṀÑÖÞɊŔŜŢÛṼŴẊÝŽ'
@@ -62,3 +64,15 @@ export function pseudoLocalize(text: string): string {
   const pad = padding(Math.max(MIN_PADDING, Math.ceil(text.length * GROWTH)))
   return `${OPEN}${accented}${pad}${CLOSE}`
 }
+
+/**
+ * The pseudo-language as copy.ts shows it. Its marker is its bundle marker,
+ * as a surface's id is: a build carries the string exactly when it can show
+ * the pseudo-language, which apps/mercurypitch/scripts/assert-bundle.mjs
+ * LANGUAGES checks both ways (in a test build with the Developer screen,
+ * out of the store binary).
+ */
+export const PSEUDO_LANGUAGE = {
+  marker: 'i18n:pseudo',
+  localize: pseudoLocalize,
+} as const

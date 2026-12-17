@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import solid from 'vite-plugin-solid'
+import { i18nChunk, i18nLanguages } from '../../scripts/vite-i18n-languages.mjs'
 // @ts-expect-error -- a plain .mjs helper with no types, like api-base.mjs:
 // scripts/assert-bundle.mjs checks what it writes (third-party-check.mjs).
 import { thirdPartyNotices } from './scripts/third-party-notices.mjs'
@@ -18,7 +19,7 @@ import { foldPremiumAssets } from './premium-asset-fold'
 import { NATIVE_PUBLIC_DIR, pitchEngineBytes, syncNativeAssets, } from './scripts/sync-native-assets.mjs'
 // @ts-expect-error -- a plain .mjs helper with no types, like api-base.mjs:
 // scripts/assert-bundle.mjs reads the same table.
-import { resolveContents, shapeLine, SWITCHES } from './store-contents.mjs'
+import { languagesLine, resolveContents, shapeLine, shippedLocales, SWITCHES, } from './store-contents.mjs'
 
 // The same resolution the root config does, for the same constant. `@`
 // resolves to the root `src`, so the code reading __COMMIT_SHA__ is literally
@@ -116,9 +117,21 @@ const KARAOKE_STAGE_2 = [
   '/apps/mercurypitch/src/shell/community/community-store.ts',
 ]
 
+/**
+ * Cloud's messages are on the list by name: a `<surface>.cloud.messages.ts`
+ * module holds copy only a build with Cloud says, and when nothing reads it
+ * it drops whole, with the loaders of its catalogs in every language.
+ * `assert-bundle.mjs` checks that each such surface is filed under
+ * KARAOKE_IMPORT, so STAGE 2 proves it gone from a build without Cloud.
+ */
+const CLOUD_MESSAGES = /\.cloud\.messages\.ts$/u
+
 function isKaraokeStage2(id: string): boolean {
   const path = id.replace(/\?.*$/u, '').replace(/\\/gu, '/')
-  return KARAOKE_STAGE_2.some((module) => path.endsWith(module))
+  return (
+    CLOUD_MESSAGES.test(path) ||
+    KARAOKE_STAGE_2.some((module) => path.endsWith(module))
+  )
 }
 
 /**
@@ -239,6 +252,12 @@ export default defineConfig(({ mode, command }) => {
   // The portable console and the Developer screen: what the env says (the
   // committed .env turns them on), and never on the production worker.
   const portableConsole = portableConsoleFor(api, env) as boolean
+  // The languages the build offers: its column of the LOCALES row, and the
+  // pseudo-language beside the Developer screen, which previews it.
+  const locales = shippedLocales(
+    contents.contents,
+    portableConsole,
+  ) as readonly string[]
   if (command === 'build') {
     console.log(
       `[mercurypitch] API base compiled in: ${api.base === '' ? '(none: a local-only build, sign-in is off)' : api.base} [${api.target}; ${api.source}]`,
@@ -250,6 +269,7 @@ export default defineConfig(({ mode, command }) => {
     console.log(
       `[mercurypitch] Portable console and Developer screen: ${portableConsole ? 'in (not a store binary)' : 'out'}`,
     )
+    console.log(languagesLine(locales) as string)
   }
 
   return {
@@ -266,6 +286,11 @@ export default defineConfig(({ mode, command }) => {
     base: '/',
 
     plugins: [
+      // A translation in a language the build does not offer loads as an
+      // empty module, so no word of it is in the bundle: the store build
+      // carries the store column's languages and no other
+      // (scripts/vite-i18n-languages.mjs, assert-bundle.mjs LANGUAGES).
+      i18nLanguages(),
       solid(),
       // The licences of what this bundle ships: dist/third-party-notices.json.
       thirdPartyNotices(),
@@ -372,6 +397,8 @@ export default defineConfig(({ mode, command }) => {
         ]),
       ),
       __UVR_ORIGIN__: JSON.stringify(uvrOrigin),
+      // The languages the build offers (src/lib/i18n/locale.ts), as above.
+      __SHIPPED_LOCALES__: JSON.stringify(locales),
       // Always "0". The web build's Glassworks listing switch
       // (tools/glassworks-listing.ts) decides whether Home and its tour offer
       // the museum; this app renders neither, and the museum ships in Beside
@@ -437,6 +464,20 @@ export default defineConfig(({ mode, command }) => {
             !isKaraokeStage2(id) &&
             !isFloatingConsole(id) &&
             !isLaunchOffer(id),
+        },
+        output: {
+          // Every translation catalog of one language in one chunk,
+          // `i18n-<lang>`, so a language loads once and registers every
+          // catalog it has. Every other module is left where Rollup puts
+          // it: this answers nothing for them.
+          manualChunks: i18nChunk,
+          // And nothing goes with the catalogs. Otherwise Rollup files every
+          // static dependency of a named module that has no name of its
+          // own into that module's chunk: copy.ts and the Solid runtime
+          // moved into `i18n-es`, and the entry chunk then imported the
+          // language's chunk statically, so every launch loaded Spanish.
+          // Rollup 5 makes this the default; until then it is an option.
+          onlyExplicitManualChunks: true,
         },
       },
     },

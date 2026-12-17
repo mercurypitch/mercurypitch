@@ -1239,6 +1239,24 @@ audit) and gave the script-free 404 page 256 KB of JavaScript.
 **See:** `vite.config.ts` `manualChunks`,
 `scripts/assert-first-paint-budgets.mjs`, `src/e2e/every-document-boots.spec.ts`.
 
+### Keep a language's chunk to its catalogs: the layer they import has a chunk of its own
+
+**Symptom:** with one Spanish catalog in the native build, the entry chunk
+imported `i18n-es` statically, so every launch loaded Spanish, and the
+Spanish chunk held copy.ts and the Solid runtime (17 KB) beside a catalog of
+five lines.
+**Cause:** `addStaticDependenciesToManualChunk` again. A catalog is not a
+leaf: it imports the language layer (`src/lib/i18n`), which had no chunk
+name of its own, so the language chunk took it and everything unnamed it
+reaches.
+**Rule:** keep `onlyExplicitManualChunks: true` in the native config and the
+`'i18n'` name for `src/lib/i18n/` in the web config, and let a catalog import
+nothing but the layer. With a catalog in the build, no entry HTML names an
+`i18n-<lang>` chunk, and `build:e2e` fails a page that loads a catalog before
+its first frame.
+**See:** `scripts/vite-i18n-languages.mjs`, `apps/mercurypitch/vite.config.ts`,
+`vite.config.ts` `manualChunks`.
+
 ### Keep every runtime dependency of `pitch-core` on its side of the chunk boundary
 
 **Symptom:** the production build completed, but the app stayed blank with

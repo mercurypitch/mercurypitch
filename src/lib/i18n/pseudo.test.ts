@@ -3,7 +3,7 @@
 // ============================================================
 
 import { describe, expect, it } from 'vitest'
-import { pseudoLocalize } from './pseudo'
+import { PSEUDO_LANGUAGE, pseudoLocalize } from './pseudo'
 
 const SAMPLES = [
   'OK',
@@ -68,5 +68,14 @@ describe('pseudoLocalize', () => {
 
   it('shows nothing for an empty string', () => {
     expect(pseudoLocalize('')).toBe('')
+  })
+})
+
+describe('PSEUDO_LANGUAGE', () => {
+  it('shows text as pseudoLocalize does, under the marker a bundle check finds', () => {
+    expect([PSEUDO_LANGUAGE.marker, PSEUDO_LANGUAGE.localize('OK')]).toEqual([
+      'i18n:pseudo',
+      '⟦ÖĶ··⟧',
+    ])
   })
 })

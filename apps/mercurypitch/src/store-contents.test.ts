@@ -11,9 +11,10 @@
 // committed table, never from an input.
 
 import { describe, expect, it } from 'vitest'
+import { PLANNED_LOCALES, PSEUDO_LOCALE as LAYER_PSEUDO_LOCALE, } from '@/lib/i18n/locale'
 // @ts-expect-error -- a plain .mjs module with no types, shared with the Vite
 // config and with scripts/assert-bundle.mjs.
-import { CONTENTS_ENV, OFF_ENV, resolveContents, shapeLine, SWITCHES, } from '../store-contents.mjs'
+import { CONTENTS_ENV, languagesLine, LOCALES, OFF_ENV, PSEUDO_LOCALE, resolveContents, shapeLine, shippedLocales, SWITCHES, } from '../store-contents.mjs'
 
 interface Row {
   name: string
@@ -260,6 +261,53 @@ describe('the line that names a build', () => {
         'KARAOKE_IMPORT=off PREMIUM_EXERCISES=on NATIVE_ONBOARDING=on ' +
         'EAR_LAB_WITH_MERC=on NATIVE_PROGRESS=on NATIVE_LEAGUES=on ' +
         'NATIVE_COMMUNITY=off',
+    )
+  })
+})
+
+// One language at a time, Spanish first: the store column ships what is
+// complete and reviewed, and a test build shows what is being translated.
+describe('the languages a native build offers', () => {
+  const columns = LOCALES as Readonly<Record<'store' | 'all', string[]>>
+
+  it('are English alone in the store column, and Spanish besides in all', () => {
+    expect(columns).toEqual({ store: ['en'], all: ['en', 'es'] })
+  })
+
+  it('carry in all every language the store column carries', () => {
+    expect(
+      columns.store.filter((language) => !columns.all.includes(language)),
+    ).toEqual([])
+  })
+
+  it('are each a language the app is planned in, English first', () => {
+    for (const column of [columns.store, columns.all]) {
+      expect(column[0]).toBe('en')
+      expect(
+        column.filter(
+          (language) =>
+            !(PLANNED_LOCALES as readonly string[]).includes(language),
+        ),
+      ).toEqual([])
+    }
+  })
+
+  it('add the pseudo-language only where the build has the Developer screen', () => {
+    expect([
+      shippedLocales('store', false),
+      shippedLocales('store', true),
+      shippedLocales('all', false),
+      shippedLocales('all', true),
+    ]).toEqual([['en'], ['en', 'en-XA'], ['en', 'es'], ['en', 'es', 'en-XA']])
+  })
+
+  it('name the pseudo-language as the language layer does', () => {
+    expect(PSEUDO_LOCALE).toBe(LAYER_PSEUDO_LOCALE)
+  })
+
+  it('are named on a line of their own', () => {
+    expect(languagesLine(['en', 'es', 'en-XA'])).toBe(
+      '[mercurypitch] Languages: en, es, en-XA',
     )
   })
 })

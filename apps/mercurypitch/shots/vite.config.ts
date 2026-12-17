@@ -6,7 +6,8 @@
 //   - the release channel, which comes with the production worker alone,
 //     and this bundle never names it;
 //   - every switch at its value in the store column of store-contents.mjs,
-//     the table a store binary is built from and nothing else;
+//     the table a store binary is built from and nothing else, and the
+//     languages of that column;
 //   - no portable console, so no Developer tile in the More sheet and no
 //     console panel over the rail (api-base.mjs `portableConsoleFor`; the
 //     tracked `.env` turns it on for every build but the store binary).
@@ -21,7 +22,7 @@ import type { ConfigEnv, UserConfig } from 'vite'
 import { defineConfig, mergeConfig } from 'vite'
 // @ts-expect-error -- a plain .mjs helper with no types, shared with the
 // app's config and with scripts/assert-bundle.mjs.
-import { SWITCHES } from '../store-contents.mjs'
+import { shippedLocales, SWITCHES } from '../store-contents.mjs'
 import appConfig from '../vite.config'
 
 const outDir =
@@ -39,6 +40,7 @@ export default defineConfig(async (environment: ConfigEnv) => {
         ),
       ),
       'import.meta.env.VITE_PORTABLE_CONSOLE': JSON.stringify('false'),
+      __SHIPPED_LOCALES__: JSON.stringify(shippedLocales('store', false)),
     },
     build: { outDir, emptyOutDir: true },
   })

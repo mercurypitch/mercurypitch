@@ -26,8 +26,9 @@
 // translation has loaded, and stays in English.
 //
 // ENGLISH IS THE FALLBACK, KEY BY KEY. A language with no catalog for a
-// surface, a catalog without a key, or a key whose message is the wrong kind
-// all read in English. A missing translation is never a crash.
+// surface, a catalog without a key, a key whose message is the wrong kind,
+// and a key the catalog marks stale (its English changed since) all read in
+// English. A missing translation is never a crash.
 //
 // A NUMBER GOES IN AS PLAIN DIGITS. `{size}` filled with 1234 reads "1234",
 // and so does a count's `{n}`, in every language. Nothing is grouped unless
@@ -48,7 +49,7 @@
 import { createSignal } from 'solid-js'
 import type { Locale, TranslationLocale } from './locale'
 import { appLocale, intlTag, PSEUDO_LOCALE } from './locale'
-import { pseudoLocalize } from './pseudo'
+import { PSEUDO_LANGUAGE } from './pseudo'
 
 // ------------------------------------------------------------
 // What a message can be
@@ -241,6 +242,36 @@ export type Loaders<T extends Messages> = {
   readonly [Language in TranslationLocale]?: () => Promise<CatalogModule<T>>
 }
 
+/**
+ * The most characters a message may hold, by key, for the keys shown in a
+ * tight slot: a rail label, a More sheet row, a button, a chip. A budget is
+ * the longest text that fits the slot at 390 px in its font, counted as
+ * written (`{n}` is three characters), in every form and case.
+ */
+export type Budgets<T extends Messages> = { readonly [Key in keyof T]?: number }
+
+/** What a surface says about its messages beyond the English. */
+export interface CopyOptions<T extends Messages> {
+  /** Character budgets of the keys in tight slots, held by `checkCatalogs`. */
+  readonly budgets?: Budgets<T>
+}
+
+/** What a translation says about itself beyond its messages. */
+export interface CatalogOptions<M extends Messages> {
+  /**
+   * Keys translated as the English on purpose: a name, or a word the
+   * language uses as it is ("Karaoke", and "Piano" in Spanish). Any other
+   * key that reads as its English fails `checkCatalogs`.
+   */
+  readonly sameAsEnglish?: readonly (keyof M & string)[]
+  /**
+   * Keys whose English changed after this translation was made. Each reads
+   * in English until it is translated again, and `checkCatalogs` fails a
+   * language a build ships while any is left.
+   */
+  readonly stale?: readonly (keyof M & string)[]
+}
+
 // ------------------------------------------------------------
 // The registry
 // ------------------------------------------------------------
@@ -251,10 +282,18 @@ export interface DefinedCopy {
   readonly loaders: {
     readonly [Language in TranslationLocale]?: () => Promise<unknown>
   }
+  readonly budgets: Readonly<Record<string, number | undefined>>
+}
+
+/** A catalog's own lists, as the registry keeps them. */
+export interface CatalogLists {
+  readonly sameAsEnglish?: readonly string[]
+  readonly stale?: readonly string[]
 }
 
 const defined = new Map<string, DefinedCopy>()
 const catalogs = new Map<string, Messages>()
+const catalogLists = new Map<string, CatalogLists>()
 
 /** Changes whenever a catalog registers, so that a read made early re-runs. */
 const [catalogVersion, setCatalogVersion] = createSignal(0)
@@ -291,7 +330,11 @@ function current<M extends Message>(
 ): M {
   if (locale === 'en' || locale === PSEUDO_LOCALE) return english
   catalogVersion()
-  const translated = catalogs.get(`${id}.${locale}`)?.[key]
+  const catalog = `${id}.${locale}`
+  if (catalogLists.get(catalog)?.stale?.includes(key) === true) {
+    return english
+  }
+  const translated = catalogs.get(catalog)?.[key]
   return messageKind(translated) === messageKind(english)
     ? (translated as M)
     : english
@@ -300,7 +343,7 @@ function current<M extends Message>(
 /** The text as the app language shows it: itself, or the pseudo-language's. */
 function shown(text: string, locale: Locale): string {
   return PSEUDO_AVAILABLE && locale === PSEUDO_LOCALE
-    ? pseudoLocalize(text)
+    ? PSEUDO_LANGUAGE.localize(text)
     : text
 }
 
@@ -383,13 +426,15 @@ function reader(id: string, key: string, english: Message) {
  * @param id `i18n:<name>`, unique to the surface and spelled out here
  * @param english the English messages: the source text and the fallback
  * @param loaders a dynamic import per language that has a translation
+ * @param options the character budgets of the keys in tight slots
  */
 export function defineCopy<const T extends Messages>(
   id: CopyId,
   english: T,
   loaders: Loaders<T> = {},
+  options: CopyOptions<T> = {},
 ): Copy<T> {
-  defined.set(id, { english, loaders })
+  defined.set(id, { english, loaders, budgets: options.budgets ?? {} })
   const copy = {}
   for (const [key, message] of Object.entries(english)) {
     const read = reader(id, key, message)
@@ -414,12 +459,19 @@ export function defineCopy<const T extends Messages>(
  *   } satisfies Translation<LeagueMessages>)
  *
  * @param key `i18n:<name>.<language>`, spelled out, as `defineCopy`'s id is
+ * @param options the keys kept as the English on purpose, and the keys
+ *   whose English changed since they were translated
  */
 export function registerCatalog<const M extends Messages>(
   key: CatalogId,
   messages: M,
+  options: CatalogOptions<M> = {},
 ): M {
   catalogs.set(key, messages)
+  catalogLists.set(key, {
+    sameAsEnglish: options.sameAsEnglish,
+    stale: options.stale,
+  })
   setCatalogVersion((version) => version + 1)
   return messages
 }
@@ -463,8 +515,14 @@ export function registeredCatalog(key: string): Messages | undefined {
   return catalogs.get(key)
 }
 
+/** The lists of the catalog registered under a key, if one is. */
+export function registeredCatalogLists(key: string): CatalogLists | undefined {
+  return catalogLists.get(key)
+}
+
 /** Forget every registered catalog, so that one test cannot reach the next. */
 export function forgetCatalogs(): void {
   catalogs.clear()
+  catalogLists.clear()
   setCatalogVersion((version) => version + 1)
 }

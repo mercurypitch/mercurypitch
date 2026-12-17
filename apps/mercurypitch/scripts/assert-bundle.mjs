@@ -132,6 +132,22 @@
 //            behind IS_NATIVE_BUILD and never turns to them there), so a
 //            bundle that holds a string of SONG_PAGES has a way back in.
 //
+//   LANGUAGES The bundle carries the languages its build offers, and no
+//            other (bundle-languages.mjs). A surface's id is a string in
+//            the bundle wherever the surface is, and so is each catalog's,
+//            so the strings say which surfaces a build has and in which
+//            languages. A language in the store column of the LOCALES row
+//            (store-contents.mjs) has a catalog for every surface; one a
+//            test build offers besides, being translated, has its gaps
+//            listed; no catalog is in a language the build does not offer,
+//            or without its surface; and the pseudo-language is in a test
+//            build with the Developer screen, never in the store binary.
+//            Cloud's messages live in *.cloud.messages.ts modules, each
+//            filed under KARAOKE_IMPORT in KARAOKE_STAGE_2, so STAGE 2
+//            holds them to Cloud's switch, and CLOUD OFF reads Cloud's
+//            words in each language a catalog is written in
+//            (cloud-words.mjs).
+//
 //   TV STAGE The TV stage's page is in the bundle, with the script it loads.
 //            Every build asks what a connected TV shows as it connects, the
 //            store build included (src/shell/tv/tv-choice.ts), and a stage
@@ -155,10 +171,11 @@ import { createHash } from 'node:crypto'
 import { appendFileSync, existsSync, readdirSync, readFileSync, realpathSync, statSync, } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { API_BASES, readEnvFiles, resolveApiBase } from '../api-base.mjs'
+import { API_BASES, portableConsoleFor, readEnvFiles, resolveApiBase, } from '../api-base.mjs'
 import { resolveNativeAssets, resolveNativeAssetSources, totalBytes, } from '../native-assets.mjs'
-import { resolveContents, shapeLine, SWITCHES } from '../store-contents.mjs'
-import { bundleLiterals, CLOUD_WORDS, cloudWordsIn } from './cloud-words.mjs'
+import { languagesLine, LOCALES, resolveContents, shapeLine, shippedLocales, SWITCHES, } from '../store-contents.mjs'
+import { cloudCopyCheck, cloudSurfaces, languagesChecks, } from './bundle-languages.mjs'
+import { ALL_CLOUD_WORDS, bundleLiterals, CLOUD_WORDS, cloudWordsIn, } from './cloud-words.mjs'
 import { KARAOKE_EXAMPLE_PINS, NATIVE_ONLY_DIR, } from './fetch-karaoke-examples.mjs'
 import { noticesChecks } from './third-party-check.mjs'
 
@@ -186,6 +203,9 @@ const WEB_PUBLIC = join(
 
 /** This app's own directory, where the env files the build read live. */
 const APP_DIR = join(dirname(fileURLToPath(import.meta.url)), '..')
+
+/** The repository, whose source the Cloud messages check reads. */
+const REPO_DIR = join(APP_DIR, '..', '..')
 
 /** Must appear in the bundle: the wasm base the engine really reads. */
 const WASM_BASE = '/ort/'
@@ -935,7 +955,7 @@ function cloudWordsCheck({ root, build, switches, literals }) {
   return said.length === 0
     ? {
         ok: true,
-        label: `${root}: ${build} says none of Cloud's words (${CLOUD_WORDS.length} words, ${read} strings read)`,
+        label: `${root}: ${build} says none of Cloud's words (${ALL_CLOUD_WORDS.length} words, ${CLOUD_WORDS.length} in English, ${read} strings read)`,
         fix: '',
       }
     : {
@@ -1147,6 +1167,25 @@ export function main(argv) {
       )
     }
   }
+
+  // LANGUAGES: what this build offers, resolved the way vite.config.ts
+  // resolved it: the LOCALES row of the table, and the pseudo-language
+  // beside the Developer screen, which the production worker never has.
+  let languages
+  if (contents !== undefined) {
+    languages = shippedLocales(
+      contents.contents,
+      portableConsoleFor(api, readEnvFiles(APP_DIR, 'production')),
+    )
+    console.log(languagesLine(languages))
+  }
+  // Cloud's messages, read from the source once: each Cloud surface is
+  // filed under KARAOKE_IMPORT, so STAGE 2 holds it to Cloud's switch.
+  const cloudCopy = cloudCopyCheck({
+    surfaces: cloudSurfaces(REPO_DIR),
+    pieces: markersBySwitch(KARAOKE_STAGE_2),
+  })
+  record(cloudCopy.ok, cloudCopy.label, cloudCopy.fix)
 
   const platform = nativePlatform()
   console.log(
@@ -1382,11 +1421,12 @@ export function main(argv) {
         carriedIn,
       })
       for (const check of checks) record(check.ok, check.label, check.fix)
-      // CLOUD OFF -- the strings are read only where Cloud is off, and
-      // only from the .js and .mjs files under assets/. A word in the
-      // bundle's HTML, CSS or JSON is not read.
-      const literals = () =>
-        assets
+      // CLOUD OFF and LANGUAGES: the strings are read once, and only
+      // from the .js and .mjs files under assets/. A word in the bundle's
+      // HTML, CSS or JSON is not read.
+      let strings
+      const literals = () => {
+        strings ??= assets
           .filter((file) => /\.m?js$/u.test(file))
           .flatMap((file) =>
             bundleLiterals(bytesOf(file).toString('utf8')).map((literal) => ({
@@ -1396,11 +1436,24 @@ export function main(argv) {
               literal,
             })),
           )
+        return strings
+      }
       for (const check of cloudOffChecks({
         root: label,
         contents: shape,
         switches: contents.switches,
         carriedIn,
+        literals,
+      })) {
+        record(check.ok, check.label, check.fix)
+      }
+      // LANGUAGES: the catalogs and the pseudo-language the strings name,
+      // held to the languages the build offers (bundle-languages.mjs).
+      for (const check of languagesChecks({
+        root: label,
+        contents: shape,
+        languages,
+        storeLanguages: LOCALES.store,
         literals,
       })) {
         record(check.ok, check.label, check.fix)

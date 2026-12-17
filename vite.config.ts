@@ -9,6 +9,7 @@ import { defineConfig, loadEnv } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { qrcode } from 'vite-plugin-qrcode'
 import solidPlugin from 'vite-plugin-solid'
+import { i18nChunk, i18nLanguages, WEB_LOCALES, } from './scripts/vite-i18n-languages.mjs'
 import { ENTRY_PAGES } from './src/seo/entry-pages'
 import { legacyCssFallbacksPlugin } from './tools/css-legacy-fallbacks'
 import { devLogRelayPlugin } from './tools/dev-log-relay'
@@ -324,6 +325,10 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     plugins: [
+      // A translation in a language the web does not ship loads as an empty
+      // module, so no word of it is in the bundle
+      // (scripts/vite-i18n-languages.mjs).
+      i18nLanguages(),
       // Ahead of Vite's CSS pipeline: emits legacy fallbacks for color-mix()
       // so TV browsers (Chrome 79-83) render accents instead of dropping the
       // declaration and showing grey. See tools/css-legacy-fallbacks.ts.
@@ -548,6 +553,19 @@ export default defineConfig(({ command, mode }) => {
             // has no back-edge for anything to close a cycle through.
             if (id.startsWith('\0vite/') || id.includes('vite/preload-helper'))
               return 'vite-helpers'
+            // Every translation catalog of one language in one chunk,
+            // `i18n-<lang>`, ahead of the rules below, which would otherwise
+            // file a catalog with its room: a language then loads once and
+            // registers every catalog it has (scripts/vite-i18n-languages.mjs).
+            const language = i18nChunk(id)
+            if (language !== undefined) return language
+            // The language layer itself, which every catalog imports. It
+            // reaches nothing of the app's (Solid alone), so it is a leaf.
+            // Unnamed, the rule above would take it, and every unnamed
+            // module it reaches, into the first language chunk to import
+            // it, and every page that reads a message would then load that
+            // language before its first paint.
+            if (id.includes('/src/lib/i18n/')) return 'i18n'
             // Keep the dependency-free picker contract in a tiny shared chunk.
             // Otherwise Rollup can co-locate it with UvrPanel's `advanced`
             // chunk and make standalone song pickers download the app UI.
@@ -941,6 +959,9 @@ export default defineConfig(({ command, mode }) => {
       // own upload, and separates on its own origin: `/api/uvr` as it was.
       __KARAOKE_IMPORT__: JSON.stringify(false),
       __UVR_ORIGIN__: JSON.stringify(''),
+      // The languages the web offers (src/lib/i18n/locale.ts): English
+      // alone until the web is translated (scripts/vite-i18n-languages.mjs).
+      __SHIPPED_LOCALES__: JSON.stringify(WEB_LOCALES),
       // Normalized to exactly "1" or "0" so the client's comparison folds
       // and agrees with the build-side decision above, whatever spelling the
       // env file used (src/lib/glassworks-listing.ts).
