@@ -1,0 +1,72 @@
+// ============================================================
+// The pseudo-language: English made longer and marked, to find what is missed
+// ============================================================
+
+import { describe, expect, it } from 'vitest'
+import { pseudoLocalize } from './pseudo'
+
+const SAMPLES = [
+  'OK',
+  'Settings',
+  'Holding your rung',
+  'On course to move up to {rung}',
+  '{place} of {size} this week, {points}',
+  'The highest rung there is for now: hold it.',
+]
+
+describe('pseudoLocalize', () => {
+  it('accents every letter and pads the text by about a third', () => {
+    expect(pseudoLocalize('Settings')).toBe('⟦Ŝéţţîñĝš···⟧')
+  })
+
+  it('wraps the text in brackets, so a cut-off string shows', () => {
+    for (const sample of SAMPLES) {
+      const shown = pseudoLocalize(sample)
+
+      expect(shown.startsWith('⟦')).toBe(true)
+      expect(shown.endsWith('⟧')).toBe(true)
+    }
+  })
+
+  it('grows every string by at least 35%', () => {
+    for (const sample of SAMPLES) {
+      expect(pseudoLocalize(sample).length).toBeGreaterThanOrEqual(
+        sample.length * 1.35,
+      )
+    }
+  })
+
+  it('pads even the shortest label by two characters', () => {
+    expect(pseudoLocalize('OK')).toBe('⟦ÖĶ··⟧')
+  })
+
+  it('keeps every placeholder as it was written', () => {
+    expect(pseudoLocalize('On course to move up to {rung}')).toContain('{rung}')
+    expect(
+      pseudoLocalize('{place} of {size} this week, {points}').match(
+        /\{\w+\}/gu,
+      ),
+    ).toEqual(['{place}', '{size}', '{points}'])
+  })
+
+  it('leaves no plain letter outside a placeholder', () => {
+    const shown = pseudoLocalize('{place} of {size} this week, {points}')
+
+    expect(shown.replace(/\{\w+\}/gu, '')).not.toMatch(/[A-Za-z]/u)
+  })
+
+  it('leaves digits and punctuation alone', () => {
+    expect(pseudoLocalize('Top 3: 120!')).toContain('3: 120!')
+  })
+
+  it('breaks long padding into groups a line can wrap at', () => {
+    const shown = pseudoLocalize('The highest rung there is for now: hold it.')
+
+    expect(shown).not.toMatch(/·{6}/u)
+    expect(shown).not.toMatch(/ ⟧$/u)
+  })
+
+  it('shows nothing for an empty string', () => {
+    expect(pseudoLocalize('')).toBe('')
+  })
+})
