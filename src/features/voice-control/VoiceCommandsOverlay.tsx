@@ -47,12 +47,12 @@ const GROUP_TITLES: Record<string, string> = {
 // Karaoke alone would dwarf every other group (a command per stem per verb),
 // so it splits into digestible sections of its own.
 const KARAOKE_SUBGROUPS: Array<[RegExp, string]> = [
-  [/^karaoke\.(mute|unmute|solo|unsolo|volume|fullMix)/, 'Karaoke — stems'],
-  [/^karaoke\.role/, 'Karaoke — who plays what'],
-  [/^karaoke\.(loop|speed)/, 'Karaoke — loop and speed'],
+  [/^karaoke\.(mute|unmute|solo|unsolo|volume|fullMix)/, 'Karaoke: stems'],
+  [/^karaoke\.role/, 'Karaoke: who plays what'],
+  [/^karaoke\.(loop|speed)/, 'Karaoke: loop and speed'],
   [
     /^karaoke\.(nextSong|previousSong|randomSong|songsOpen|songsClose)/,
-    'Karaoke — songs',
+    'Karaoke: songs',
   ],
 ]
 
@@ -61,7 +61,7 @@ export function groupTitleFor(id: string): string {
     for (const [pattern, title] of KARAOKE_SUBGROUPS) {
       if (pattern.test(id)) return title
     }
-    return 'Karaoke — transport'
+    return 'Karaoke: transport'
   }
   return GROUP_TITLES[id.split('.')[0]] ?? 'Other'
 }
@@ -80,11 +80,11 @@ const GROUP_ORDER = [
   'A-B loop',
   'Play modes',
   'Microphone',
-  'Karaoke — transport',
-  'Karaoke — songs',
-  'Karaoke — stems',
-  'Karaoke — who plays what',
-  'Karaoke — loop and speed',
+  'Karaoke: transport',
+  'Karaoke: songs',
+  'Karaoke: stems',
+  'Karaoke: who plays what',
+  'Karaoke: loop and speed',
   'Guitar Night',
   'Mercury Sing',
   'Windows',

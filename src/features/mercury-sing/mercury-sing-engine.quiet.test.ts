@@ -287,7 +287,7 @@ describe('on the web', () => {
     silence()
 
     expect(saidBeforeClosing).toEqual([
-      'Mercury Sing stopped — I did not hear singing.',
+      'Mercury Sing stopped: I did not hear singing.',
     ])
     expect(mercurySingOpen()).toBe(false)
     dispose()

@@ -103,14 +103,14 @@ export function webMercurySingHost(): MercurySingHost {
         .map((s) => ({ sessionId: s.sessionId, name: songName(s) }))
     },
     fingerprint: decodedFingerprint,
-    heardNothing: 'Mercury Sing stopped — I did not hear singing.',
+    heardNothing: 'Mercury Sing stopped: I did not hear singing.',
     launch: (song, startAtSec) => {
       const minutes = Math.floor(startAtSec / 60)
       const seconds = Math.floor(startAtSec % 60)
       showNotification(
         startAtSec > 0
-          ? `Mercury Sing: "${song.name}" — joining you at ${String(minutes)}:${String(seconds).padStart(2, '0')}`
-          : `Mercury Sing: "${song.name}" — from the top`,
+          ? `Mercury Sing: "${song.name}", joining you at ${String(minutes)}:${String(seconds).padStart(2, '0')}`
+          : `Mercury Sing: "${song.name}", from the top`,
         'success',
       )
       window.location.assign(

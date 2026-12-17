@@ -126,6 +126,9 @@ describe('VoiceSttService load failure detail', () => {
       detail: 'wasm: out of memory',
     })
     await expect(retry).rejects.toThrow(/out of memory/)
+    await expect(retry).rejects.toThrow(
+      'Voice model failed to load: wasm: out of memory',
+    )
   })
 
   it('still says something useful when the worker sends no reason', async () => {

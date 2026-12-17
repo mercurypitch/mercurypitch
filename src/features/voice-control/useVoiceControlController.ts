@@ -426,7 +426,7 @@ export function useVoiceControlController(
   //
   // The flag itself is a signal declared with the other state above, because
   // the HUD has to be able to tell this apart from a listener that died: the
-  // pause said "Voice stopped — tap the mic to restart" over a mic that was
+  // pause said "Voice stopped. Tap the mic to restart" over a mic that was
   // deliberately held off, and the tap it asked for did nothing, because
   // there was nothing wrong to fix.
 
@@ -594,7 +594,7 @@ export function useVoiceControlController(
     // menu) "runs" as a silent no-op stub under a Listening label.
     if (!listenerFor(engine).isSupported) {
       showNotification(
-        'The browser speech engine needs Chrome, Edge or Safari — voice control turned off. Pick Whisper or Moonshine to stay on-device.',
+        'The browser speech engine needs Chrome, Edge or Safari, so voice control turned off. Pick Whisper or Moonshine to stay on-device.',
         'warning',
       )
       setEnabled(false)

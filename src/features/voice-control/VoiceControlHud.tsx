@@ -48,17 +48,17 @@ const ENGINES: Array<{
   {
     id: 'webspeech',
     label: 'Browser',
-    hint: 'Chrome/Edge/Safari built-in — fast, needs a connection, sends audio to the browser vendor',
+    hint: 'Chrome/Edge/Safari built-in: fast, needs a connection, sends audio to the browser vendor',
   },
   {
     id: 'local',
     label: 'Whisper',
-    hint: 'OpenAI whisper-tiny, on this device — private, slower to start',
+    hint: 'OpenAI whisper-tiny, on this device: private, slower to start',
   },
   {
     id: 'moonshine',
     label: 'Moonshine',
-    hint: 'Moonshine tiny, on this device — built for short commands, English only',
+    hint: 'Moonshine tiny, on this device: built for short commands, English only',
   },
 ]
 
@@ -139,7 +139,7 @@ export function VoiceControlHud(props: VoiceControlHudProps) {
       // needs granting; it needs a touch, and any touch will do. Saying "Mic
       // unavailable" over that sent people to Settings for a permission they
       // had already given.
-      if (detail === 'needs-gesture') return 'Voice paused — tap to resume'
+      if (detail === 'needs-gesture') return 'Voice paused. Tap to resume'
       return 'Mic unavailable'
     }
     if (props.controller.listenerState() === 'starting') {
@@ -149,7 +149,7 @@ export function VoiceControlHud(props: VoiceControlHudProps) {
     // the next touch anywhere — a nap, not a fault. Quiet like `listening`,
     // so this line is read from the menu and the mic's tooltip, never from
     // an expanded pill.
-    if (dozing()) return 'Voice paused — tap to resume'
+    if (dozing()) return 'Voice paused. Tap to resume'
     // A deliberate stand-down while the stage mic scores a voice, not a
     // failure: it ends when the singing does, and the pill collapses over it
     // rather than sitting open. Only the menu shows this line — but it has
@@ -166,7 +166,7 @@ export function VoiceControlHud(props: VoiceControlHudProps) {
       // because the first only turned the already-silent listener off, and a
       // key a phone does not have. `toggle` now restarts from this state, so
       // one tap or one V does it, and the sentence is true on both.
-      return 'Voice stopped — tap the mic to restart'
+      return 'Voice stopped. Tap the mic to restart'
     }
     const fb = props.controller.feedback()
     if (fb !== null && fb.kind === 'matched') return fb.action ?? 'Done'
@@ -183,7 +183,7 @@ export function VoiceControlHud(props: VoiceControlHudProps) {
     if (!props.controller.isSupported) {
       return 'Voice control is not supported in this browser (try Chrome, Edge or Safari)'
     }
-    if (dozing()) return 'Voice paused — tap to resume (V)'
+    if (dozing()) return 'Voice paused. Tap to resume (V)'
     return props.controller.enabled()
       ? 'Turn voice control off (V)'
       : 'Turn voice control on (V)'

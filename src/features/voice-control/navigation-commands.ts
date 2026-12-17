@@ -144,7 +144,7 @@ export function createNavigationVoiceCommands(
           if (entries.length === 0) return
           jumpTo(Math.floor(Math.random() * entries.length))
         })
-        return 'Random song — starting karaoke'
+        return 'Random song: starting karaoke'
       },
     },
     ...createVoiceHelpCommands(deps),

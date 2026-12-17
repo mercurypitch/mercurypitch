@@ -56,17 +56,15 @@ describe('groupTitleFor', () => {
   })
 
   it('splits karaoke into its named sections', () => {
-    expect(groupTitleFor('karaoke.mute.vocal')).toBe('Karaoke — stems')
+    expect(groupTitleFor('karaoke.mute.vocal')).toBe('Karaoke: stems')
     // fullMix and soloOff act on stems even though their names do not say
     // mute/solo/volume — they must not drift into the transport fallback.
-    expect(groupTitleFor('karaoke.fullMix')).toBe('Karaoke — stems')
-    expect(groupTitleFor('karaoke.soloOff')).toBe('Karaoke — stems')
-    expect(groupTitleFor('karaoke.role.guitar')).toBe(
-      'Karaoke — who plays what',
-    )
-    expect(groupTitleFor('karaoke.loopRange')).toBe('Karaoke — loop and speed')
-    expect(groupTitleFor('karaoke.songsOpen')).toBe('Karaoke — songs')
-    expect(groupTitleFor('karaoke.play')).toBe('Karaoke — transport')
+    expect(groupTitleFor('karaoke.fullMix')).toBe('Karaoke: stems')
+    expect(groupTitleFor('karaoke.soloOff')).toBe('Karaoke: stems')
+    expect(groupTitleFor('karaoke.role.guitar')).toBe('Karaoke: who plays what')
+    expect(groupTitleFor('karaoke.loopRange')).toBe('Karaoke: loop and speed')
+    expect(groupTitleFor('karaoke.songsOpen')).toBe('Karaoke: songs')
+    expect(groupTitleFor('karaoke.play')).toBe('Karaoke: transport')
   })
 
   it('gives the newer surfaces their own sections', () => {
