@@ -220,6 +220,68 @@ not hand-format; do not argue with the formatter.
 No emojis anywhere — code, UI, logs, commits, PR text. Use an SVG icon
 component from `src/components/icons`.
 
+## 9. Copy and languages
+
+The app's words go through the language layer in `src/lib/i18n` (the header
+of `copy.ts` explains its parts). A surface moves its copy in two pull
+requests: the English move, then the translation.
+
+**The English move changes where the English lives, and nothing else.**
+
+1. Pin tests first: render or call each piece with sample values and assert
+   the exact English, a count's one and other included. Later commits leave
+   those tests passing and untouched.
+2. Put the English in `<surface>.messages.ts` and read it through
+   `defineCopy` where the words were (`LIBRARY.title`, `LIBRARY.left(count)`):
+
+   ```ts
+   const EN = {
+     title: 'Your library',
+     left: plural({ one: '{n} song left', other: '{n} songs left' }),
+   } as const
+   export const LIBRARY = /* @__PURE__ */ defineCopy('i18n:library', EN)
+   ```
+
+3. Run `node scripts/i18n-english-diff.mjs origin/main` and quote what it
+   prints in the pull request. It must say the static English held; name the
+   pin test behind each string built with values that it lists.
+
+**The messages.**
+
+- Whole sentences, one message each, with `{name}` placeholders. A sentence
+  built from fragments cannot be translated: word order differs.
+- A count is `plural`, a place `ordinal`, a choice between sentences
+  `select`. A function leaf is the last resort, for what none of them says.
+- Never read copy at module scope (`const ITEMS = [{ label: LIBRARY.title }]`).
+  That runs once, before a translation loads, and stays in English. Read it
+  in JSX, a memo or a function.
+- Copy that only a build with Cloud shows goes in
+  `<surface>.cloud.messages.ts`, read only inside the `KARAOKE_IMPORT`
+  branch, and its id goes under `carriedWith('KARAOKE_IMPORT')` in
+  `KARAOKE_STAGE_2` (`apps/mercurypitch/scripts/assert-bundle.mjs`). A shared
+  surface's messages stay in every build, folded branch or not.
+- Note names (C D E F G A B, with octave numbers) are never translated. The
+  names stay in English in every language: Mercury Pitch, Merc, Cloud, Ear
+  Lab, Legend, Karaoke. Merc speaks English only; his bubble shows the
+  translated line, as a subtitle.
+- No em or en dash in any language, English included, and none of a
+  language's banned words (`src/lib/i18n/catalog-rules.ts`).
+
+**The gates.**
+
+| Gate              | What it holds                                                                                                        | How to run it                                                                                   |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| English diff      | A move keeps the English                                                                                             | `node scripts/i18n-english-diff.mjs origin/main`                                                |
+| `checkCatalogs()` | Each catalog against its English: keys, placeholders, plural forms, budgets, dashes, banned words, stale keys        | `npx vitest run src/lib/i18n`, and `npx vitest run src/i18n-catalogs.test.ts` in the native app |
+| LANGUAGES         | A bundle carries the languages its build offers: a catalog for every surface in a language the store ships, no other | `node apps/mercurypitch/scripts/assert-bundle.mjs apps/mercurypitch/dist` after a native build  |
+| Cloud             | Cloud's messages filed under its switch, and none of Cloud's words, in any language, in a build without Cloud        | The same, on a build with `MERCURYPITCH_OFF=KARAOKE_IMPORT`                                     |
+| First paint       | No catalog loads before a page's first frame                                                                         | `pnpm run build:e2e`                                                                            |
+
+The languages a build carries are the LOCALES row of
+`apps/mercurypitch/store-contents.mjs`; the pseudo-language comes with the
+Developer screen and never reaches a store binary. Message files are exempt
+from the file size ratchets ([METRICS.md](METRICS.md)).
+
 ---
 
 ## Private paths in public docs
