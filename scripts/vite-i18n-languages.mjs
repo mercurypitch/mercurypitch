@@ -23,6 +23,16 @@
 //                    registers every catalog it has, those of rooms not
 //                    opened yet among them. Every other module is left where
 //                    the config's own rules put it.
+//
+// A language chunk must hold its catalogs and nothing else. Rollup files
+// every static dependency of a named module that has no name of its own
+// into that module's chunk, so the language layer a catalog imports
+// (src/lib/i18n) would move into the first language chunk to reach it, and
+// the entry would then import that chunk statically: every launch would
+// load the language. The native config sets `onlyExplicitManualChunks`; the
+// web config, whose other rules rely on Rollup's default, names the layer
+// into a chunk of its own. assert-first-paint-budgets.mjs fails a page that
+// loads a catalog before its first frame.
 
 /** The web build's languages: English alone until the web is translated. */
 export const WEB_LOCALES = Object.freeze(['en'])

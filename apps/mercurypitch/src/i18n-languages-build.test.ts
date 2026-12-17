@@ -6,10 +6,12 @@
 // asks each real config whether it uses it: the plugin that empties a
 // catalog in a language the build does not offer, and `manualChunks` that
 // files every catalog of a language in one `i18n-<lang>` chunk while every
-// other module stays where the config's own rules put it.
+// other module stays where the config's own rules put it. Neither lets a
+// language's chunk take the layer the catalogs import, which would make the
+// entry load that language before its first paint.
 
 import { fileURLToPath } from 'node:url'
-import type { Plugin, PluginOption, UserConfig } from 'vite'
+import type { Plugin, PluginOption, Rollup, UserConfig } from 'vite'
 import { loadConfigFromFile } from 'vite'
 import { describe, expect, it } from 'vitest'
 
@@ -34,9 +36,13 @@ function pluginNames(options: PluginOption[] | undefined): string[] {
 
 type ChunkOf = (id: string) => string | null | undefined
 
-function chunkOf(config: UserConfig): ChunkOf {
+function outputOf(config: UserConfig): Rollup.OutputOptions | undefined {
   const output = config.build?.rollupOptions?.output
-  const manualChunks = Array.isArray(output) ? undefined : output?.manualChunks
+  return Array.isArray(output) ? undefined : output
+}
+
+function chunkOf(config: UserConfig): ChunkOf {
+  const manualChunks = outputOf(config)?.manualChunks
   if (typeof manualChunks !== 'function') {
     throw new Error('the config has no manualChunks function')
   }
@@ -60,6 +66,16 @@ describe('the web build', () => {
       chunk('/repo/src/lib/volume-curve.ts'),
     ]).toEqual(['i18n-es', 'i18n-hr', undefined, 'volume-curve'])
   }, 60000)
+
+  it('names the layer every catalog imports, so no language chunk takes it', async () => {
+    const chunk = chunkOf(await configAt('../../../vite.config.ts'))
+
+    expect([
+      chunk('/repo/src/lib/i18n/copy.ts'),
+      chunk('/repo/src/lib/i18n/locale.ts'),
+      chunk('/repo/src/lib/i18n/pseudo.ts'),
+    ]).toEqual(['i18n', 'i18n', 'i18n'])
+  }, 60000)
 })
 
 describe('the native build', () => {
@@ -78,5 +94,11 @@ describe('the native build', () => {
       chunk('/repo/apps/mercurypitch/src/shell/rail.messages.ts'),
       chunk('/repo/src/lib/volume-curve.ts'),
     ]).toEqual(['i18n-de', 'i18n-es', undefined, undefined])
+  }, 60000)
+
+  it('puts nothing in a language chunk but its catalogs, the layer they import included', async () => {
+    const output = outputOf(await configAt('../vite.config.ts'))
+
+    expect(output?.onlyExplicitManualChunks).toBe(true)
   }, 60000)
 })

@@ -559,6 +559,13 @@ export default defineConfig(({ command, mode }) => {
             // registers every catalog it has (scripts/vite-i18n-languages.mjs).
             const language = i18nChunk(id)
             if (language !== undefined) return language
+            // The language layer itself, which every catalog imports. It
+            // reaches nothing of the app's (Solid alone), so it is a leaf.
+            // Unnamed, the rule above would take it, and every unnamed
+            // module it reaches, into the first language chunk to import
+            // it, and every page that reads a message would then load that
+            // language before its first paint.
+            if (id.includes('/src/lib/i18n/')) return 'i18n'
             // Keep the dependency-free picker contract in a tiny shared chunk.
             // Otherwise Rollup can co-locate it with UvrPanel's `advanced`
             // chunk and make standalone song pickers download the app UI.

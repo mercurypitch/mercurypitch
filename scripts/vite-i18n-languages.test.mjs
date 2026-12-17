@@ -136,3 +136,66 @@ test('builds the languages a build ships in a chunk each, and no word of the res
     },
   )
 })
+
+test('keeps what a catalog imports out of its language chunk, which the entry reaches only on demand', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'i18n-languages-test-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  // The layer: what every catalog imports, and the entry too.
+  writeFileSync(
+    join(dir, 'layer.js'),
+    "export const registry = new Map()\nexport function registerCatalog(key, messages) {\n  registry.set(key, messages)\n  return messages\n}\nexport const LAYER = 'the language layer'\n",
+  )
+  writeFileSync(
+    join(dir, 'main.js'),
+    "import { LAYER, registry } from './layer.js'\nexport const SURFACE = { layer: LAYER, registry, es: () => import('./league.messages.es.ts') }\n",
+  )
+  writeFileSync(
+    join(dir, 'league.messages.es.ts'),
+    "import { registerCatalog } from './layer.js'\nexport const MESSAGES = registerCatalog('i18n:league.es', { holding: 'Mantienes tu peldaño' })\n",
+  )
+
+  const output = await build({
+    root: dir,
+    configFile: false,
+    logLevel: 'silent',
+    plugins: [i18nLanguages()],
+    define: { __SHIPPED_LOCALES__: JSON.stringify(['en', 'es']) },
+    build: {
+      write: false,
+      minify: false,
+      lib: { entry: join(dir, 'main.js'), formats: ['es'], fileName: 'main' },
+      // As apps/mercurypitch/vite.config.ts has it.
+      rollupOptions: {
+        output: { manualChunks: i18nChunk, onlyExplicitManualChunks: true },
+      },
+    },
+  })
+  const chunks = (Array.isArray(output) ? output[0] : output).output.filter(
+    (file) => file.type === 'chunk',
+  )
+  // The chunk with the entry's code: Rollup fronts it with a file that
+  // only re-exports, as the catalog's chunk imports from it.
+  const main = chunks.find((chunk) =>
+    Object.keys(chunk.modules).some((id) => id.endsWith('/main.js')),
+  )
+  const spanish = chunks.find((chunk) => chunk.name === 'i18n-es')
+
+  assert.deepEqual(
+    {
+      layerIn: chunks
+        .filter((chunk) => chunk.code.includes('the language layer'))
+        .map(({ name }) => name),
+      spanishModules: Object.keys(spanish.modules).map((id) =>
+        id.slice(dir.length + 1),
+      ),
+      mainImports: main.imports.includes(spanish.fileName),
+      mainLoads: main.dynamicImports.includes(spanish.fileName),
+    },
+    {
+      layerIn: ['main'],
+      spanishModules: ['league.messages.es.ts'],
+      mainImports: false,
+      mainLoads: true,
+    },
+  )
+})

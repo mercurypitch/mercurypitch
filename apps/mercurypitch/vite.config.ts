@@ -471,6 +471,13 @@ export default defineConfig(({ mode, command }) => {
           // catalog it has. Every other module is left where Rollup puts
           // it: this answers nothing for them.
           manualChunks: i18nChunk,
+          // And nothing goes with the catalogs. Otherwise Rollup files every
+          // static dependency of a named module that has no name of its
+          // own into that module's chunk: copy.ts and the Solid runtime
+          // moved into `i18n-es`, and the entry chunk then imported the
+          // language's chunk statically, so every launch loaded Spanish.
+          // Rollup 5 makes this the default; until then it is an option.
+          onlyExplicitManualChunks: true,
         },
       },
     },
