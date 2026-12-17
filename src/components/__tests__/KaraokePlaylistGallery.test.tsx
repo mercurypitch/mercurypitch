@@ -153,6 +153,26 @@ describe('KaraokePlaylistGallery', () => {
     expect(assign).not.toHaveBeenCalled()
   })
 
+  // A ZIP export ends in a link with a download attribute and a blob URL. No
+  // native WebView saves one: iOS cancels the navigation and Android has no
+  // download listener, so the export would run and save nothing. The app
+  // exports nothing else in V1 either (UvrPanel.native.test.tsx).
+  it('offers no playlist export in a native build, where a ZIP has nowhere to save', () => {
+    build.native = true
+    render(() => <KaraokePlaylistGallery />)
+
+    const titles = actionButtons().map((button) => button.title)
+
+    expect(titles).toEqual([
+      "Sing this playlist's first song in the Karaoke room",
+      'Edit songs & groups',
+      'Rename',
+      'Delete playlist',
+    ])
+    expect(screen.queryByRole('button', { name: /export/iu })).toBeNull()
+    expect(document.body.textContent).not.toMatch(/export|zip/iu)
+  })
+
   it('says in a native build that the first song goes to the Karaoke room', () => {
     build.native = true
     render(() => <KaraokePlaylistGallery />)
