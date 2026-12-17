@@ -28,6 +28,7 @@ import { PIANO_NIGHT_PATH } from '@/features/piano-night/route'
 import { haptics } from '@/lib/haptics'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import type { MidiSongPicker } from '@/lib/use-midi-song-picker'
+import { webMidiAvailable } from '@/lib/web-midi'
 import { showNotification } from '@/stores'
 import { selectedSongName } from '@/stores/falling-notes-store'
 import { savedMidiSongs } from '@/stores/saved-midi-songs-store'
@@ -50,14 +51,6 @@ export interface PianoMobileStageProps {
 }
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2]
-
-/** Whether this web view can ask for a MIDI keyboard at all (Web MIDI). */
-function webMidiAvailable(): boolean {
-  return (
-    typeof navigator !== 'undefined' &&
-    typeof navigator.requestMIDIAccess === 'function'
-  )
-}
 
 export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
   // Stable controller created once in AppShell — aliasing it is safe (it
