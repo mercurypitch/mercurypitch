@@ -1,0 +1,397 @@
+// The English diff reads the English a person is shown on both sides of a
+// change, and fails a move that changed a static string.
+import assert from 'node:assert/strict'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { compareEnglish, englishOf, isEnglishMessages, main, normalize, readsAsCopy, readsEnglish, } from './i18n-english-diff.mjs'
+
+const SCRIPT = fileURLToPath(
+  new URL('./i18n-english-diff.mjs', import.meta.url),
+)
+
+/** Each string a file says, as `[text, built with values]`. */
+const said = (file, source) =>
+  englishOf(file, source).strings.map(({ text, dynamic }) => [text, dynamic])
+
+// A card before its copy moved, after, and its messages.
+const CARD_BEFORE = `export function Card(props: { count: number }) {
+  return (
+    <section>
+      <h2>Your library</h2>
+      <p>You have {props.count} songs left</p>
+      <button aria-label="Close the card">Close</button>
+      <button>Close</button>
+    </section>
+  )
+}
+`
+const CARD_AFTER = `import { LIBRARY } from './library.messages'
+
+export function Card(props: { count: number }) {
+  return (
+    <section>
+      <h2>{LIBRARY.title}</h2>
+      <p>{LIBRARY.left({ count: props.count })}</p>
+      <button aria-label={LIBRARY.closeCard}>{LIBRARY.close}</button>
+      <button>{LIBRARY.close}</button>
+    </section>
+  )
+}
+`
+const messages = ({
+  closeCard = 'Close the card',
+  left = "'You have {count} songs left'",
+} = {}) => `import { defineCopy, plural } from '@/lib/i18n/copy'
+
+const EN = {
+  title: 'Your library',
+  left: ${left},
+  closeCard: '${closeCard}',
+  close: 'Close',
+} as const
+
+export const LIBRARY = /* @__PURE__ */ defineCopy('i18n:library', EN)
+`
+
+test('compares strings with one space for white space and {} for every slot', () => {
+  assert.deepEqual(
+    [
+      normalize('  You  have\n {count}  songs '),
+      normalize('{ n } songs, { name }'),
+      normalize('Tap {} to sing'),
+    ],
+    ['You have {} songs', '{} songs, {}', 'Tap {} to sing'],
+  )
+})
+
+test('reads words a person is shown as copy, and keys, classes and code as not', () => {
+  const copy = [
+    'Save',
+    'Delete account',
+    'On course to move up to {}',
+    'Español',
+    'OK',
+  ]
+  const code = [
+    'mp:cloud-offer',
+    'card mp-card__title',
+    'https://example.com/a',
+    'songsLeft',
+    'ICON_NAME',
+    'pitch-trail.ts',
+    '{} days',
+    '12:30',
+  ]
+
+  assert.deepEqual(copy.filter(readsAsCopy), copy)
+  assert.deepEqual(code.filter(readsAsCopy), [])
+})
+
+test('reads a component: each JSX line whole, its shown attributes, templates and concatenations', () => {
+  const source = `import { thing } from './thing'
+
+export function Card(props: { count: number; name: string }) {
+  console.log('Card rendered')
+  const label = 'Your songs ' + props.count + ' left'
+  if (props.name === 'Merc Pitch') return null
+  return (
+    <section class="card mp-card" aria-label="Song card" data-testid="song-card">
+      <h2>Your library</h2>
+      <p>
+        You have {props.count} songs
+        left this week
+      </p>
+      <p>Tap <strong>Start</strong> to sing</p>
+      <Button label="Sing now" icon="mic" />
+      <span title={\`Sing with \${props.name} now\`}>{label}</span>
+    </section>
+  )
+}
+`
+  const english = englishOf('src/features/library/Card.tsx', source)
+
+  assert.deepEqual(said('src/features/library/Card.tsx', source), [
+    ['Your songs {} left', true],
+    ['Song card', false],
+    ['Your library', false],
+    ['You have {} songs left this week', true],
+    ['Tap {} to sing', true],
+    ['Start', false],
+    ['Sing now', false],
+    ['Sing with {} now', true],
+  ])
+  // Every piece is in the pool the other side is checked against.
+  for (const piece of [
+    'Tap',
+    'to sing',
+    'You have',
+    'Merc Pitch',
+    'card mp-card',
+  ])
+    assert.equal(english.pool.has(piece), true, piece)
+  assert.equal(english.strings[2].line, 9)
+})
+
+test("reads a messages module's English: each leaf, each plural form, each function's strings", () => {
+  const source = `import { defineCopy, plural, select } from '@/lib/i18n/copy'
+
+const EN = {
+  title: 'Your library',
+  left: 'You have {count} songs left this week',
+  days: plural({ one: '{n} day', other: '{n} days' }),
+  who: select({ merc: 'Merc sings', other: 'You sing' }),
+  card: { open: 'Open', close: 'Close the card' },
+  line: (name: string) => \`Sing with \${name} now\`,
+} as const
+
+export const LIBRARY = /* @__PURE__ */ defineCopy('i18n:library', EN)
+`
+
+  assert.deepEqual(said('src/features/library/library.messages.ts', source), [
+    ['Your library', false],
+    ['You have {} songs left this week', true],
+    ['{} day', true],
+    ['{} days', true],
+    ['Merc sings', false],
+    ['You sing', false],
+    ['Open', false],
+    ['Close the card', false],
+    ['Sing with {} now', true],
+  ])
+})
+
+test('reads the English of app sources, and not tests, fixtures, types or catalogs', () => {
+  const read = [
+    'src/features/library/Card.tsx',
+    'apps/mercurypitch/src/shell/duration-words.ts',
+    'src/features/library/library.messages.ts',
+    'src/features/karaoke-room/cloud-offer.cloud.messages.ts',
+  ]
+  const skipped = [
+    'src/features/library/Card.test.tsx',
+    'src/e2e/library.spec.ts',
+    'src/tests/setup.ts',
+    'src/lib/i18n/testing.ts',
+    'apps/mercurypitch/src/test-setup.ts',
+    'src/types/env.d.ts',
+    'src/features/library/library.messages.es.ts',
+    'scripts/bundle.mjs',
+  ]
+
+  assert.deepEqual(read.filter(readsEnglish), read)
+  assert.deepEqual(skipped.filter(readsEnglish), [])
+  assert.deepEqual(read.filter(isEnglishMessages), [
+    'src/features/library/library.messages.ts',
+    'src/features/karaoke-room/cloud-offer.cloud.messages.ts',
+  ])
+})
+
+/** One side, from files given as `{ path: source }`. */
+const side = (files) => {
+  const strings = []
+  const pool = new Set()
+  for (const [path, source] of Object.entries(files)) {
+    const english = englishOf(path, source)
+    strings.push(...english.strings)
+    for (const text of english.pool) pool.add(text)
+  }
+  return { strings, pool }
+}
+
+test('passes a move that keeps the English, and lists a message read in two places as one string', () => {
+  const diff = compareEnglish(
+    side({ 'src/Card.tsx': CARD_BEFORE }),
+    side({ 'src/Card.tsx': CARD_AFTER, 'src/library.messages.ts': messages() }),
+  )
+
+  assert.deepEqual(
+    {
+      static: diff.static,
+      dynamic: diff.dynamic,
+      recounted: diff.recounted,
+      same: diff.same,
+    },
+    {
+      static: { removed: [], added: [] },
+      dynamic: { removed: [], added: [] },
+      recounted: [{ text: 'Close', base: 2, head: 1 }],
+      same: 3,
+    },
+  )
+})
+
+test('fails a move that changed a static string, naming it on both sides', () => {
+  const diff = compareEnglish(
+    side({ 'src/Card.tsx': CARD_BEFORE }),
+    side({
+      'src/Card.tsx': CARD_AFTER,
+      'src/library.messages.ts': messages({ closeCard: 'Close this card' }),
+    }),
+  )
+
+  assert.deepEqual(diff.static, {
+    removed: [
+      { text: 'Close the card', dynamic: false, file: 'src/Card.tsx', line: 6 },
+    ],
+    added: [
+      {
+        text: 'Close this card',
+        dynamic: false,
+        file: 'src/library.messages.ts',
+        line: 6,
+      },
+    ],
+  })
+})
+
+test('lists a string built with values that differs, and passes', () => {
+  const diff = compareEnglish(
+    side({ 'src/Card.tsx': CARD_BEFORE }),
+    side({
+      'src/Card.tsx': CARD_AFTER,
+      'src/library.messages.ts': messages({
+        left: "plural({ one: 'You have {n} song left', other: 'You have {n} songs left' })",
+      }),
+    }),
+  )
+
+  assert.deepEqual(diff.static, { removed: [], added: [] })
+  assert.deepEqual(
+    diff.dynamic.added.map(({ text }) => text),
+    ['You have {} song left'],
+  )
+  assert.deepEqual(diff.dynamic.removed, [])
+})
+
+// ------------------------------------------------------------
+// The command, on a repository of its own
+// ------------------------------------------------------------
+
+/** A repository with a card on main, and a branch that moves its copy. */
+function repository(t) {
+  const repo = mkdtempSync(join(tmpdir(), 'english-diff-'))
+  t.after(() => rmSync(repo, { recursive: true, force: true }))
+  const git = (...args) =>
+    execFileSync(
+      'git',
+      [
+        '-c',
+        'user.name=test',
+        '-c',
+        'user.email=test@example.invalid',
+        '-c',
+        'commit.gpgsign=false',
+        ...args,
+      ],
+      { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    )
+  const write = (files) => {
+    for (const [path, source] of Object.entries(files)) {
+      mkdirSync(dirname(join(repo, path)), { recursive: true })
+      writeFileSync(join(repo, path), source)
+    }
+  }
+  const commit = (message, files) => {
+    write(files)
+    git('add', '-A')
+    git('commit', '-q', '-m', message)
+  }
+  git('init', '-q', '-b', 'main')
+  commit('a card', {
+    'src/features/library/Card.tsx': CARD_BEFORE,
+    'src/features/library/Card.test.tsx': "it('says Your library', () => {})\n",
+    'src/features/other/Other.tsx':
+      'export const Other = () => <p>Sing on</p>\n',
+  })
+  git('checkout', '-q', '-b', 'move')
+  commit('move the card copy', {
+    'src/features/library/Card.tsx': CARD_AFTER,
+    'src/features/library/library.messages.ts': messages(),
+    'src/features/library/Card.test.tsx':
+      "it('says Your library!', () => {})\n",
+  })
+  return { repo, git, commit }
+}
+
+/** The command's exit code and what it printed. */
+function run(repo, ...refs) {
+  const lines = []
+  const status = main(['node', SCRIPT, ...refs], {
+    cwd: repo,
+    out: (line) => lines.push(line),
+    err: (line) => lines.push(`error: ${line}`),
+  })
+  return { status, text: lines.join('\n') }
+}
+
+test('exits 0 on a move that kept the English, from where the branch forked, whatever main did since', (t) => {
+  const { repo, git, commit } = repository(t)
+  git('checkout', '-q', 'main')
+  commit('a new line on main', {
+    'src/features/other/Other.tsx':
+      'export const Other = () => <p>Sing again</p>\n',
+  })
+
+  const { status, text } = run(repo, 'main', 'move')
+
+  assert.equal(status, 0)
+  assert.match(text, /Read 1 changed file at the fork and 2 at the head/u)
+  assert.match(text, /Static English: the same on both sides \(3 strings\)\./u)
+  assert.match(text, /"Close": 2 at the fork, 1 at the head/u)
+  assert.doesNotMatch(text, /Sing again|Sing on/u)
+  assert.match(text, /the static English held\.$/u)
+})
+
+test('exits 1 on a branch that changed a static string, and names it', (t) => {
+  const { repo, commit } = repository(t)
+  commit('reword the close button', {
+    'src/features/library/library.messages.ts': messages({
+      closeCard: 'Close this card',
+    }),
+  })
+
+  const { status, text } = run(repo, 'main', 'HEAD')
+
+  assert.equal(status, 1)
+  assert.match(
+    text,
+    /only at the fork: "Close the card" {2}src\/features\/library\/Card\.tsx:6/u,
+  )
+  assert.match(
+    text,
+    /only at the head: "Close this card" {2}src\/features\/library\/library\.messages\.ts:6/u,
+  )
+  assert.match(
+    text,
+    /the static English changed \(1 string only at the fork, 1 only at the head\)\.$/u,
+  )
+})
+
+test('exits 2, saying why, when it cannot compare', (t) => {
+  const { repo } = repository(t)
+
+  assert.deepEqual(run(repo), {
+    status: 2,
+    text: 'error: usage: node scripts/i18n-english-diff.mjs <base> [<head>]',
+  })
+  const unknown = run(repo, 'no-such-branch')
+  assert.equal(unknown.status, 2)
+  assert.match(unknown.text, /git knows no commit "no-such-branch"/u)
+})
+
+test('runs as a command, with node given the script', (t) => {
+  const { repo } = repository(t)
+
+  const result = spawnSync(process.execPath, [SCRIPT, 'main', 'move'], {
+    cwd: repo,
+    encoding: 'utf8',
+    timeout: 60000,
+  })
+
+  assert.equal(result.status, 0)
+  assert.match(result.stdout, /the static English held\.\n$/u)
+})
