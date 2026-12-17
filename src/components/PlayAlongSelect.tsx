@@ -60,7 +60,7 @@ export const PlayAlongSelect: Component<PlayAlongSelectProps> = (props) => {
   return (
     <span
       class={`${styles.root} ${props.compact === true ? styles.compact : ''} ${props.class ?? ''}`}
-      title="Choose what you perform; MercuryPitch mutes that part"
+      title="Choose what you perform; Mercury Pitch mutes that part"
       aria-busy={isLoading()}
     >
       <SafeSelect

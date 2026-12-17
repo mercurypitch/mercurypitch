@@ -43,10 +43,10 @@ describe('the singer sheet’s words', () => {
 
   it('tells a server that failed apart from no connection', () => {
     expect(problemWords('report', 'server', 'Ada').body).toBe(
-      'MercuryPitch could not answer just now. Try again in a moment.',
+      'Mercury Pitch could not answer just now. Try again in a moment.',
     )
     expect(problemWords('report', 'unreachable', 'Ada').body).toBe(
-      'Could not reach MercuryPitch. Check the connection and try again.',
+      'Could not reach Mercury Pitch. Check the connection and try again.',
     )
   })
 

@@ -194,10 +194,10 @@ export const GUIDE_SECTIONS: WalkthroughSection[] = [
 export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
   // ── Practice Section ──
   {
-    title: 'Welcome to MercuryPitch',
+    title: 'Welcome to Mercury Pitch',
     targetSelector: '#app-title',
     description:
-      "MercuryPitch helps you practice and improve your musical pitch. Let's take a quick tour of the main features!",
+      "Mercury Pitch helps you practice and improve your musical pitch. Let's take a quick tour of the main features!",
     placement: 'bottom',
     section: 'practice',
     requiredTab: TAB_SINGING,
@@ -793,7 +793,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'About & What’s New',
     targetSelector: '[data-tour="settings.about"]',
     description:
-      'Your app version lives here, along with the What’s New changelog and a quick map of everything MercuryPitch can do.',
+      'Your app version lives here, along with the What’s New changelog and a quick map of everything Mercury Pitch can do.',
     placement: 'top',
     section: 'settings-general',
     requiredTab: TAB_SETTINGS,
@@ -804,7 +804,7 @@ export const WALKTHROUGH_STEPS: WalkthroughStep[] = [
     title: 'Check your microphone',
     targetSelector: '[data-tour="settings.mic-check"]',
     description:
-      'Start here on the Practice tab. Sing into the check and watch your notes land on their keys. It lists every connected input, marks the system default and the one MercuryPitch is hearing, and logs whatever changes what it hears: a headset that just connected, a default that moved, an input your system paused.',
+      'Start here on the Practice tab. Sing into the check and watch your notes land on their keys. It lists every connected input, marks the system default and the one Mercury Pitch is hearing, and logs whatever changes what it hears: a headset that just connected, a default that moved, an input your system paused.',
     placement: 'left',
     section: 'settings-practice',
     requiredTab: TAB_SETTINGS,

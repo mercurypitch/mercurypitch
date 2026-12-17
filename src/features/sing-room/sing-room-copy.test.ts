@@ -47,7 +47,7 @@ describe('the native copy after R6', () => {
     // the line breaks Prettier happens to choose this month.
     const flat = stage.replace(/\s+/gu, ' ')
     expect(flat).toContain(
-      'MercuryPitch listens while you sing and draws your pitch on screen. Only you can hear you.',
+      'Mercury Pitch listens while you sing and draws your pitch on screen. Only you can hear you.',
     )
   })
 

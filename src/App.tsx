@@ -1327,7 +1327,7 @@ const AppShell: Component<AppProps> = (props) => {
       // same webhook; refreshing the balance re-fetches /billing/me with it.
       if (outcome === 'success') {
         showNotification(
-          'Thank you for supporting MercuryPitch. Your supporter perks are being applied.',
+          'Thank you for supporting Mercury Pitch. Your supporter perks are being applied.',
           'success',
           { channel: 'billing-return' },
         )
@@ -2380,7 +2380,7 @@ const AppShell: Component<AppProps> = (props) => {
     if (activeTab() !== TAB_COMPOSE || !isNarrow() || composeHintShown()) return
     setComposeHintShown(true)
     showNotification(
-      'Compose is built for a bigger screen. Rotate your phone, or open MercuryPitch on a desktop, for the full piano roll.',
+      'Compose is built for a bigger screen. Rotate your phone, or open Mercury Pitch on a desktop, for the full piano roll.',
       'info',
       { channel: 'compose-desktop-first', durationMs: 9000 },
     )

@@ -160,7 +160,7 @@ const DetailPortrait: Component<{ src: string; name: string }> = (props) => {
       height="1152"
       loading="eager"
       decoding="async"
-      alt={`Illustrated caricature of ${props.name} in the MercuryPitch starfield style`}
+      alt={`Illustrated caricature of ${props.name} in the Mercury Pitch starfield style`}
       onLoad={() => setLoaded(true)}
     />
   )
@@ -267,7 +267,7 @@ const LegendDetailDialog: Component<{
             </dl>
 
             <p id="voice-legend-detail-note" class={styles.detailNote}>
-              MercuryPitch places this legend in a broad{' '}
+              Mercury Pitch places this legend in a broad{' '}
               {props.legend.band.toLowerCase()} neighborhood. The voice type is
               a playful point of reference, not a measured range for this
               artist.

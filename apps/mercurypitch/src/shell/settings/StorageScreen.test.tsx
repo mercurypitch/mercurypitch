@@ -298,7 +298,7 @@ describe('on an iPad', () => {
       row('start-fresh')?.click()
       const asked = alertText()
 
-      expect(said).toContain('Kept by MercuryPitch on this iPad')
+      expect(said).toContain('Kept by Mercury Pitch on this iPad')
       expect(row('storage-takes')?.textContent).toContain(
         '23 takes, only on this iPad',
       )

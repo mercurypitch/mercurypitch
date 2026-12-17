@@ -228,7 +228,7 @@ export const DeviceLinkModal: Component = () => {
                 when={state().kind === 'offline' || state().kind === 'failed'}
               >
                 <p class={styles.body} role="alert">
-                  Could not reach MercuryPitch. Check your connection and try
+                  Could not reach Mercury Pitch. Check your connection and try
                   again.
                 </p>
                 <div class={styles.actions}>

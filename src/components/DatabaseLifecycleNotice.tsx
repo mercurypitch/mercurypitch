@@ -58,7 +58,7 @@ export const DatabaseLifecycleNotice: Component = () => {
             <AlertTriangle />
           </span>
           <p class={styles.text}>
-            <strong>Waiting on another tab.</strong> MercuryPitch is open
+            <strong>Waiting on another tab.</strong> Mercury Pitch is open
             somewhere else on an older version, and it is holding your library
             while this one updates. Close the other tabs and this will carry on.
             Nothing has been lost.

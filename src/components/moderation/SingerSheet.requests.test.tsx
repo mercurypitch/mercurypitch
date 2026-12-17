@@ -239,7 +239,7 @@ describe('what the sheet says', () => {
 
     await waitFor(() =>
       expect(screen.getByRole('alert').textContent).toBe(
-        'MercuryPitch could not answer just now. Try again in a moment.',
+        'Mercury Pitch could not answer just now. Try again in a moment.',
       ),
     )
     expect(title()).toBe('Could not send the report')

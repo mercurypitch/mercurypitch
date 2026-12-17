@@ -239,7 +239,7 @@ describe('the Audio section', () => {
 
     const report = el('[data-testid="dev-audio-report"]').textContent ?? ''
     expect(writeText).toHaveBeenCalledWith(report)
-    expect(report).toContain('MercuryPitch audio diagnostics')
+    expect(report).toContain('Mercury Pitch audio diagnostics')
     expect(report).toMatch(/Last fetch: status 0 · ok false · 266161 B/)
     expect(report).toMatch(
       /alley fetched url=\/rooms\/alley\/\S+\.m4a status=0 ok=false bytes=266161/,
@@ -350,7 +350,7 @@ describe('the report', () => {
     button('dev-audio-copy').click()
     await settle()
     expect(reportLines().slice(0, 6)).toEqual([
-      'MercuryPitch audio diagnostics',
+      'Mercury Pitch audio diagnostics',
       'App: 0.9.19 (912) · iPhone17,3 · iOS 26.0.1',
       'App session: not read',
       'Outputs: not read on the web',
@@ -365,7 +365,7 @@ describe('the report', () => {
     button('dev-audio-share').click()
     await settle()
     expect(sheet.handed).toHaveLength(1)
-    expect(sheet.handed[0]?.title).toBe('MercuryPitch audio report')
+    expect(sheet.handed[0]?.title).toBe('Mercury Pitch audio report')
     expect(sheet.handed[0]?.text).toBe(reportLines().join('\n'))
   })
 

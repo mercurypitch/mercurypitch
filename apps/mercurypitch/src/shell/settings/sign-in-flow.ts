@@ -219,7 +219,7 @@ export function createSignInFlow(options: SignInFlowOptions): SignInFlow {
           // not anything the singer did.
           setFailure({
             kind: 'message',
-            text: `MercuryPitch could not finish signing in with ${PROVIDER_NAMES[provider]}. Try again, or choose another way.`,
+            text: `Mercury Pitch could not finish signing in with ${PROVIDER_NAMES[provider]}. Try again, or choose another way.`,
           })
           return
         }

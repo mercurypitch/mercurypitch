@@ -182,7 +182,7 @@ export const SessionExportDialog: Component<SessionExportDialogProps> = (
               </fieldset>
               <Show when={!hasCoreStem()}>
                 <p class={styles.selectionHint} role="alert">
-                  Keep Vocal or Instrumental so MercuryPitch can reopen this
+                  Keep Vocal or Instrumental so Mercury Pitch can reopen this
                   session.
                 </p>
               </Show>

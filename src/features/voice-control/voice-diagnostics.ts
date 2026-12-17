@@ -297,7 +297,7 @@ export function formatEntry(entry: VoiceDiagnosticEntry): string {
  */
 export function formatVoiceDiagnostics(): string {
   const header = [
-    `MercuryPitch voice diagnostics`,
+    `Mercury Pitch voice diagnostics`,
     `when: ${new Date().toISOString()}`,
     `agent: ${navigator.userAgent}`,
     `entries: ${entries.length}${entries.length === MAX_ENTRIES ? ' (oldest dropped)' : ''}`,

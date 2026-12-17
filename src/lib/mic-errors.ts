@@ -71,7 +71,7 @@ export function heldElsewhere(): MicError {
   return {
     kind: 'held-elsewhere',
     message:
-      'Another MercuryPitch tab is using your microphone. Use it here instead to move it over.',
+      'Another Mercury Pitch tab is using your microphone. Use it here instead to move it over.',
   }
 }
 

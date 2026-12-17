@@ -62,7 +62,7 @@ export const MIC_INSIGHT_MESSAGE: Record<MicInsight, string> = {
   'mic-off':
     'Your mic is off. Turn it on to be heard and scored while you play along.',
   'no-input':
-    'Your mic is on, but no usable input is reaching MercuryPitch. Check the selected input and close other tabs or apps using it.',
+    'Your mic is on, but no usable input is reaching Mercury Pitch. Check the selected input and close other tabs or apps using it.',
   'too-quiet':
     'Input is too weak for pitch tracking. Move closer, check the input gain, and close other tabs or apps using this mic.',
 }

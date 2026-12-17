@@ -20,7 +20,7 @@ interface DesktopHintProps {
 export const DesktopHint: Component<DesktopHintProps> = (props) => {
   const copyDesktopLink = (): void => {
     void platform
-      .share({ title: 'MercuryPitch', url: window.location.origin })
+      .share({ title: 'Mercury Pitch', url: window.location.origin })
       .then((ok) => {
         if (ok) showNotification('Link copied. Open it on your computer')
       })

@@ -84,7 +84,7 @@ export const StaleBuildRecovery: Component<StaleBuildRecoveryProps> = (
             arrowhead the eye tracks all the way round — it read as a
             tumbling object, not as progress. */}
         <Spinner class={styles.icon} size={32} />
-        <h2 class={styles.title}>A new version of MercuryPitch is ready</h2>
+        <h2 class={styles.title}>A new version of Mercury Pitch is ready</h2>
         <Show
           when={auto()}
           fallback={

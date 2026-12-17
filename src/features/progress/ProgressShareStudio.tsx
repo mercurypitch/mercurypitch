@@ -215,7 +215,7 @@ export function ProgressShareStudio(
       let status: ProgressShareExportStatus
       try {
         status = await exportProgressShareCard(canvas, {
-          title: 'My MercuryPitch progress',
+          title: 'My Mercury Pitch progress',
           text:
             claim === ''
               ? 'One moment from my practice (mercurypitch.com/progress)'
@@ -288,7 +288,7 @@ export function ProgressShareStudio(
       </div>
 
       <p id={descriptionId} class={styles.description}>
-        Your real practice evidence is pressed into a MercuryPitch card. Review
+        Your real practice evidence is pressed into a Mercury Pitch card. Review
         every included detail before anything leaves this device.
       </p>
 

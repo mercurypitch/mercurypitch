@@ -64,7 +64,7 @@ describe('VoiceConstellationSurface', () => {
     })
 
     const returnControl = await screen.findByRole('button', {
-      name: 'Back to MercuryPitch',
+      name: 'Back to Mercury Pitch',
     })
     expect(returnControl.tagName).toBe('BUTTON')
     expect(returnControl.querySelector('img')).toHaveAttribute(

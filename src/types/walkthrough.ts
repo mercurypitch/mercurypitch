@@ -290,7 +290,7 @@ After you apply vibrato, tremolo, trill, staccato, or chord, a small **popover**
       title: 'Importing and Exporting MIDI',
       description: 'Workflow for working with MIDI files',
       content: `
-MIDI files are a universal format for sharing music between applications. MercuryPitch supports both import and export.
+MIDI files are a universal format for sharing music between applications. Mercury Pitch supports both import and export.
 
 ## Exporting MIDI
 
@@ -411,7 +411,7 @@ Aligns notes to time divisions (1/4, 1/8, 1/16 note). Makes melodies rhythmicall
       id: 'settings-overview',
       tab: 'settings',
       title: 'Settings Overview',
-      description: 'Configure MercuryPitch for your practice environment',
+      description: 'Configure Mercury Pitch for your practice environment',
       content: `
 Settings are organized into sections for easy navigation. Here's what each section controls:
 
@@ -743,7 +743,7 @@ If you're signed in, your data is also synced to the cloud: a factory reset on *
     {
       id: 'voice-commands',
       tab: 'study',
-      title: 'Talking to MercuryPitch',
+      title: 'Talking to Mercury Pitch',
       description: 'Run the app without letting go of your instrument',
       content: `
 Voice control is the mic pill in the corner. It listens for **commands**, not
@@ -836,7 +836,7 @@ Pitch is how high or low a sound is, measured in **hertz (Hz)**.
 - **Excellent** pitch is within +/- 25 cents
 - **Good** pitch is within +/- 50 cents
 
-> **Info:** In mercury-pitch practice, you'll match exact pitches to build accuracy. The smaller the cent deviation, the closer you are to the target note.
+> **Info:** In Mercury Pitch practice, you'll match exact pitches to build accuracy. The smaller the cent deviation, the closer you are to the target note.
 
 ## Tonal Centers
 

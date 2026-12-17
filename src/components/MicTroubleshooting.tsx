@@ -26,7 +26,7 @@ export function MicTroubleshooting() {
         <Show
           when={micActive()}
           fallback={
-            <p>Turn the mic on to see what is reaching MercuryPitch.</p>
+            <p>Turn the mic on to see what is reaching Mercury Pitch.</p>
           }
         >
           <MicLevelMeter label="What we're hearing" armed />
@@ -37,11 +37,11 @@ export function MicTroubleshooting() {
         </p>
         <ol>
           <li>
-            Close any recording or meeting apps. If another MercuryPitch tab has
-            the mic, this one offers to move it here.
+            Close any recording or meeting apps. If another Mercury Pitch tab
+            has the mic, this one offers to move it here.
           </li>
           <li>
-            Turn the mic off and on again so MercuryPitch opens a fresh input.
+            Turn the mic off and on again so Mercury Pitch opens a fresh input.
           </li>
           <li>
             Confirm the intended input in browser or system sound settings, then

@@ -112,6 +112,6 @@ describe('the words', () => {
       { label: 'System', value: 'iOS 26.0' },
     ])
 
-    expect(text).toBe('MercuryPitch\nModel: iPhone17,3\nSystem: iOS 26.0')
+    expect(text).toBe('Mercury Pitch\nModel: iPhone17,3\nSystem: iOS 26.0')
   })
 })

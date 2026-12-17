@@ -33,7 +33,7 @@ afterEach(() => {
 /** A report as long as a busy record makes it. */
 const longReport = (): string =>
   [
-    'MercuryPitch audio diagnostics',
+    'Mercury Pitch audio diagnostics',
     'App: 0.8.53 (1400) · iPhone12,1 · iOS 18.7',
     ...Array.from(
       { length: 400 },
@@ -76,7 +76,7 @@ describe('writeReportToConsole', () => {
     expect(lines.length).toBeGreaterThan(1)
     expect(lines[0]).toMatch(
       new RegExp(
-        `^\\[audio report 1/${String(lines.length)}\\] a song started on AirPlay\\nMercuryPitch audio diagnostics`,
+        `^\\[audio report 1/${String(lines.length)}\\] a song started on AirPlay\\nMercury Pitch audio diagnostics`,
         'u',
       ),
     )
@@ -88,7 +88,9 @@ describe('writeReportToConsole', () => {
 
 describe('reportOnAirPlay', () => {
   it('writes the report as a song starts on AirPlay alone, once a launch', async () => {
-    const build = vi.fn(async () => 'MercuryPitch audio diagnostics\nApp: test')
+    const build = vi.fn(
+      async () => 'Mercury Pitch audio diagnostics\nApp: test',
+    )
     const stop = reportOnAirPlay(build)
     setAudioRouteForTests('airplay', 'LG webOS TV', 44100)
 
@@ -100,7 +102,7 @@ describe('reportOnAirPlay', () => {
 
     expect(build).toHaveBeenCalledTimes(1)
     expect(info.mock.calls.map((call) => String(call[0]))).toEqual([
-      '[audio report 1/1] a song started on AirPlay\nMercuryPitch audio diagnostics\nApp: test',
+      '[audio report 1/1] a song started on AirPlay\nMercury Pitch audio diagnostics\nApp: test',
     ])
     stop()
   })
