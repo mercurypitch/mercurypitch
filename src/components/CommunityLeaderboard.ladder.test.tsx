@@ -5,9 +5,10 @@
 // The phone reaches this board from Progress's league card in every build,
 // the store's included, and a store build may name no feature as coming
 // (App Review 2.1). The rung the worker flags `isMystery` is a veiled trophy
-// nobody is promoted to: its hover title and its picture's name say that,
-// with the same words the phone's Leagues screen uses
-// (apps/mercurypitch/src/shell/leagues/league-lines.ts).
+// nobody is promoted to: its hover title, its picture's name and the name
+// written under it say that, with the same words the phone's Leagues screen
+// uses (apps/mercurypitch/src/shell/leagues/league-lines.ts). The worker's
+// own name for the rung is "???" (src/db/entities.ts), which no singer reads.
 
 import { cleanup, render, waitFor } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -110,6 +111,16 @@ describe('the Leaderboard’s trophy rail', () => {
     expect(mystery.classList.contains('mystery')).toBe(true)
     expect(mystery.title).toBe('Mystery league')
     expect(mystery.querySelector('img')?.alt).toBe(mystery.title)
+  })
+
+  it('writes Mystery league under the mystery trophy, and each other rung’s own name under its own', async () => {
+    const rungs = await rail()
+    const written = rungs.map(
+      (one) => one.querySelector('.league-strip-name')?.textContent,
+    )
+    expect(written).toEqual(['Mercling', 'Sparkwing', 'Mystery league'])
+    // The server's placeholder for the rung reaches no singer.
+    expect(rungs[2].textContent).not.toContain('???')
   })
 
   it('says of no rung that it is coming', async () => {
