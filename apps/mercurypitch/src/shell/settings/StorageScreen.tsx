@@ -16,13 +16,14 @@ import { needsSignIn } from '@/db/services/auth-service'
 import { getAuthToken } from '@/db/services/user-service'
 import { wipeVoiceTakes } from '@/db/services/voice-take-service'
 import { clearLocalVoiceprints } from '@/db/services/voiceprint-service'
-import { thisDevice, thisDeviceLower } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
 import { RefreshIcon } from '../icons'
 import { STORAGE_COPY, takesLine } from './account-copy'
 import { accountSignedIn } from './account-state'
 import { askSettings } from './settings-alert'
 import { SettingsGroup, SettingsRow } from './SettingsList'
 import { startFresh } from './start-fresh'
+import { STORAGE } from './storage.messages'
 import type { StorageFacts } from './storage-facts'
 import { formatBytes, loadStorageFacts } from './storage-facts'
 import type { StorageCategory as Category } from './storage-parts'
@@ -34,10 +35,6 @@ import { StorageImportedSongsNote, StorageImportedSongsRow, } from './StorageImp
 // a native build that does not while the phone holds some (storage-facts.ts).
 // The owner decided that songs a phone already holds keep their place in
 // Storage in a build without Cloud.
-
-function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`
-}
 
 /**
  * What a voiceprint clear leaves, said truly. Signed in, the account keeps
@@ -56,25 +53,23 @@ function voiceprintsClearText(): string {
 
 /** What the bar shows, for a screen reader: every category and its size. */
 function barLabel(known: StorageFacts): string {
-  const rooms =
-    known.cachedRooms.bytes === 0
-      ? 'none'
-      : formatBytes(known.cachedRooms.bytes)
   const songs = known.importedSongs
   return [
     known.takes === null
-      ? 'Takes unreadable'
-      : `Takes ${formatBytes(known.takes.bytes)}`,
-    `voiceprints ${formatBytes(known.voiceprints.bytes)}`,
-    `models ${formatBytes(known.models.bytes)}`,
+      ? STORAGE.barTakesUnread
+      : STORAGE.barTakes({ size: formatBytes(known.takes.bytes) }),
+    STORAGE.barVoiceprints({ size: formatBytes(known.voiceprints.bytes) }),
+    STORAGE.barModels({ size: formatBytes(known.models.bytes) }),
     ...(songs === undefined
       ? []
       : [
           songs.bytes === null
-            ? 'imported songs of a size not known'
-            : `imported songs ${formatBytes(songs.bytes)}`,
+            ? STORAGE.barSongsUnsized
+            : STORAGE.barSongs({ size: formatBytes(songs.bytes) }),
         ]),
-    `cached rooms ${rooms}`,
+    known.cachedRooms.bytes === 0
+      ? STORAGE.barRoomsNone
+      : STORAGE.barRooms({ size: formatBytes(known.cachedRooms.bytes) }),
   ].join(', ')
 }
 
@@ -116,16 +111,16 @@ export function StorageScreen(): JSX.Element {
     setError('')
     // The wipe is one transaction: when it fails, nothing went.
     if (!(await wipeVoiceTakes()) && live) {
-      setError('Could not clear the takes. They are all still here.')
+      setError(STORAGE.clearTakesFailed)
     }
     await load()
   }
 
   function askClearTakes(count: number): void {
     askSettings({
-      title: `Clear ${plural(count, 'take', 'takes')}?`,
+      title: STORAGE.clearTakes(count),
       text: STORAGE_COPY.clearTakes,
-      confirmLabel: 'Clear',
+      confirmLabel: STORAGE.clear,
       destructive: true,
       onConfirm: () => void clearTakes(),
     })
@@ -133,9 +128,9 @@ export function StorageScreen(): JSX.Element {
 
   function askClearVoiceprints(count: number): void {
     askSettings({
-      title: `Clear ${plural(count, 'voiceprint', 'voiceprints')}?`,
+      title: STORAGE.clearVoiceprints(count),
       text: voiceprintsClearText(),
-      confirmLabel: 'Clear',
+      confirmLabel: STORAGE.clear,
       destructive: true,
       onConfirm: () => {
         clearLocalVoiceprints()
@@ -146,9 +141,9 @@ export function StorageScreen(): JSX.Element {
 
   function askStartFresh(): void {
     askSettings({
-      title: `Start fresh on ${thisDeviceLower()}?`,
-      text: `${thisDevice()} gets a new identity. The history made under the old one cannot be reached from ${thisDeviceLower()} again.`,
-      confirmLabel: 'Start fresh',
+      title: STORAGE.startFreshTitle(deviceNoun()),
+      text: STORAGE.startFreshText(deviceNoun()),
+      confirmLabel: STORAGE.startFresh,
       destructive: true,
       onConfirm: startFresh,
     })
@@ -165,9 +160,7 @@ export function StorageScreen(): JSX.Element {
                   {formatBytes(known().total)}
                 </strong>
               </div>
-              <p class="mp-storage__caption">
-                Kept by Mercury Pitch on {thisDeviceLower()}
-              </p>
+              <p class="mp-storage__caption">{STORAGE.kept(deviceNoun())}</p>
               <div
                 class="mp-storage__bar"
                 role="img"
@@ -188,10 +181,10 @@ export function StorageScreen(): JSX.Element {
                 <SettingsRow
                   id="storage-takes"
                   icon={<Dot category="takes" />}
-                  label="Takes"
+                  label={STORAGE.takes}
                   sub={
                     known().takes === null
-                      ? 'Could not read the takes just now'
+                      ? STORAGE.takesUnread
                       : takesLine(known().takes?.count ?? 0)
                   }
                   value={
@@ -203,7 +196,7 @@ export function StorageScreen(): JSX.Element {
                     <Show when={known().takes}>
                       {(takes) => (
                         <ClearButton
-                          label="Clear takes"
+                          label={STORAGE.clearTakesLabel}
                           disabled={takes().count === 0}
                           onPress={() => {
                             askClearTakes(takes().count)
@@ -216,16 +209,12 @@ export function StorageScreen(): JSX.Element {
                 <SettingsRow
                   id="storage-voiceprints"
                   icon={<Dot category="prints" />}
-                  label="Voiceprints"
-                  sub={plural(
-                    known().voiceprints.count,
-                    'voiceprint',
-                    'voiceprints',
-                  )}
+                  label={STORAGE.voiceprints}
+                  sub={STORAGE.voiceprintCount(known().voiceprints.count)}
                   value={formatBytes(known().voiceprints.bytes)}
                   accessory={
                     <ClearButton
-                      label="Clear voiceprints"
+                      label={STORAGE.clearVoiceprintsLabel}
                       disabled={known().voiceprints.count === 0}
                       onPress={() => {
                         askClearVoiceprints(known().voiceprints.count)
@@ -236,8 +225,8 @@ export function StorageScreen(): JSX.Element {
                 <SettingsRow
                   id="storage-models"
                   icon={<Dot category="models" />}
-                  label="Models"
-                  sub="The pitch model and its runtime, part of the app"
+                  label={STORAGE.models}
+                  sub={STORAGE.modelsLine}
                   value={formatBytes(known().models.bytes)}
                 />
                 <StorageImportedSongsRow
@@ -252,11 +241,14 @@ export function StorageScreen(): JSX.Element {
                 <SettingsRow
                   id="storage-rooms"
                   icon={<Dot category="rooms" />}
-                  label="Cached rooms"
-                  sub="None yet: every room ships with the app"
+                  label={STORAGE.cachedRooms}
+                  sub={STORAGE.cachedRoomsLine}
                   value={formatBytes(known().cachedRooms.bytes)}
                   accessory={
-                    <ClearButton label="Clear cached rooms" disabled={true} />
+                    <ClearButton
+                      label={STORAGE.clearCachedRoomsLabel}
+                      disabled={true}
+                    />
                   }
                 />
               </SettingsGroup>
@@ -277,8 +269,8 @@ export function StorageScreen(): JSX.Element {
                   <SettingsRow
                     id="start-fresh"
                     icon={<RefreshIcon />}
-                    label="Start fresh"
-                    sub={`A new identity for ${thisDeviceLower()}`}
+                    label={STORAGE.startFresh}
+                    sub={STORAGE.startFreshLine(deviceNoun())}
                     tone="danger"
                     onPress={askStartFresh}
                   />
