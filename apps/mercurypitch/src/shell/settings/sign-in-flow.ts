@@ -28,8 +28,9 @@ import type { AuthResponse, SignInOutcome } from '@/db/services/auth-service'
 import { isTwofaChallenge, loginWithPassword, takeNativeTwofaChallenge, } from '@/db/services/auth-service'
 import type { SignupContext } from '@/db/services/signup-context'
 import { NativeSignInError, signInWithApple, signInWithGoogle, } from '@/features/account/native-sign-in'
-import { thisDeviceLower } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
 import { failureText } from '@/lib/no-answer-copy'
+import { SIGN_IN } from './sign-in.messages'
 
 export type SignInPane = 'methods' | 'email' | 'code' | 'password' | 'twofa'
 
@@ -42,9 +43,9 @@ export type SignInFailure =
   /** A sentence to show as it is. */
   | { kind: 'message'; text: string }
 
-const PROVIDER_NAMES: Record<SignInProvider, string> = {
-  apple: 'Apple',
-  google: 'Google',
+/** A provider's name, as the failures say it. */
+function providerName(provider: SignInProvider): string {
+  return provider === 'apple' ? SIGN_IN.providerApple : SIGN_IN.providerGoogle
 }
 
 /** Six digits, the way the mailed code is written. */
@@ -210,7 +211,9 @@ export function createSignInFlow(options: SignInFlowOptions): SignInFlow {
           )
           setFailure({
             kind: 'message',
-            text: `${PROVIDER_NAMES[provider]} sign-in is not available on ${thisDeviceLower()}. Choose another way.`,
+            text: SIGN_IN.unavailable(deviceNoun(), {
+              provider: providerName(provider),
+            }),
           })
           return
         }
@@ -219,7 +222,7 @@ export function createSignInFlow(options: SignInFlowOptions): SignInFlow {
           // not anything the singer did.
           setFailure({
             kind: 'message',
-            text: `Mercury Pitch could not finish signing in with ${PROVIDER_NAMES[provider]}. Try again, or choose another way.`,
+            text: SIGN_IN.invalidToken({ provider: providerName(provider) }),
           })
           return
         }

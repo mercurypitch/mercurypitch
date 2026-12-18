@@ -19,6 +19,7 @@
 // those lines are getters, and the bare lines are functions.
 
 import { deviceNoun, thisDevice, thisDeviceLower } from '@/lib/device-noun'
+import { SIGN_IN } from './sign-in.messages'
 
 /** What an account adds: the offer and the Account screen both list these. */
 export function accountPromises(): readonly string[] {
@@ -36,7 +37,7 @@ export function accountPromises(): readonly string[] {
  * above and lives with them.
  */
 export function signInEverywhere(): string {
-  return `Use the same way on ${thisDeviceLower()}, your next one and the web.`
+  return SIGN_IN.everywhere(deviceNoun())
 }
 
 /** The title over the promises on the Account screen. */

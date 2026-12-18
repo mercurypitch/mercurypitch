@@ -24,22 +24,24 @@ import Turnstile from '@/components/shared/Turnstile'
 import type { AuthResponse } from '@/db/services/auth-service'
 import { buildVoiceprintHint } from '@/db/services/voiceprint-service'
 import { appleSignInOffered, nativeGoogleSignInOffered, } from '@/features/account/sign-in-methods'
-import { thisDeviceLower } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { PRIVACY_URL, TERMS_URL } from '@/lib/legal-links'
 import { BackIcon, CloseIcon, MailIcon, WarnIcon } from '../icons'
-import { signInEverywhere } from './account-copy'
 import { CodeBoxes } from './CodeBoxes'
+import { SIGN_IN } from './sign-in.messages'
 import type { SignInFlow, SignInPane } from './sign-in-flow'
 import { createSignInFlow } from './sign-in-flow'
 import { afterSignIn } from './sign-in-landing'
 import { closeSignIn, registerSignInPaneBack, signInOpen, takeSignInStartPane, } from './sign-in-state'
 
-const TITLES: Record<SignInPane, string> = {
-  methods: 'Sign in',
-  email: 'Email me a code',
-  code: 'Check your inbox',
-  password: 'Sign in with a password',
-  twofa: 'Enter your code',
+/** The title over each pane, read as it is shown. */
+const TITLES: Record<SignInPane, () => string> = {
+  methods: () => SIGN_IN.titleMethods,
+  email: () => SIGN_IN.titleEmail,
+  code: () => SIGN_IN.titleCode,
+  password: () => SIGN_IN.titlePassword,
+  twofa: () => SIGN_IN.titleTwofa,
 }
 
 /** The panes that talk to a worker route behind the CAPTCHA. */
@@ -63,9 +65,8 @@ export function FailureLine(props: { flow: SignInFlow }): JSX.Element {
           >
             <WarnIcon size={20} />
             <p>
-              <strong>Mercury Pitch could not reach your account.</strong> Check
-              the connection and try again. You are still practicing on{' '}
-              {thisDeviceLower()}.
+              <strong>{SIGN_IN.offlineTitle}</strong>{' '}
+              {SIGN_IN.offlineBody(deviceNoun())}
             </p>
           </div>
         ) : (
@@ -78,13 +79,43 @@ export function FailureLine(props: { flow: SignInFlow }): JSX.Element {
   )
 }
 
+/**
+ * "By continuing you accept the Terms and the Privacy policy.", each name a
+ * link. Keep's small print says it too. A `lead`, a sentence of the
+ * caller's own, goes first in the same run of text: in a text node of its
+ * own, it would let the browser set the glyphs after it a fraction of a
+ * pixel apart from where one run sets them.
+ */
+export function AcceptTerms(props: { lead?: string }): JSX.Element {
+  const line = (): string => {
+    const accept = SIGN_IN.accept(slots('terms', 'privacy'))
+    return props.lead === undefined ? accept : `${props.lead} ${accept}`
+  }
+  return (
+    <>
+      {withSlots(line(), {
+        terms: () => (
+          <a href={TERMS_URL} target="_blank" rel="noopener noreferrer">
+            {SIGN_IN.terms}
+          </a>
+        ),
+        privacy: () => (
+          <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">
+            {SIGN_IN.privacy}
+          </a>
+        ),
+      })}
+    </>
+  )
+}
+
 function MethodsPane(props: { flow: SignInFlow }): JSX.Element {
   const offered = (provider: 'apple' | 'google'): boolean =>
     !props.flow.unavailable().includes(provider) &&
     (provider === 'apple' ? appleSignInOffered() : nativeGoogleSignInOffered())
   return (
     <>
-      <p class="mp-signin__lead">{signInEverywhere()}</p>
+      <p class="mp-signin__lead">{SIGN_IN.everywhere(deviceNoun())}</p>
       <FailureLine flow={props.flow} />
       <div class="mp-signin__ways">
         <Show when={offered('apple')}>
@@ -96,7 +127,7 @@ function MethodsPane(props: { flow: SignInFlow }): JSX.Element {
             data-testid="signin-apple"
           >
             <AppleMark />
-            Continue with Apple
+            {SIGN_IN.apple}
           </button>
         </Show>
         <Show when={offered('google')}>
@@ -108,7 +139,7 @@ function MethodsPane(props: { flow: SignInFlow }): JSX.Element {
             data-testid="signin-google"
           >
             <GoogleMark />
-            Continue with Google
+            {SIGN_IN.google}
           </button>
         </Show>
         <button
@@ -119,7 +150,7 @@ function MethodsPane(props: { flow: SignInFlow }): JSX.Element {
           data-testid="signin-email"
         >
           <MailIcon size={18} />
-          Email me a code
+          {SIGN_IN.emailCode}
         </button>
       </div>
       <button
@@ -128,19 +159,10 @@ function MethodsPane(props: { flow: SignInFlow }): JSX.Element {
         onClick={() => props.flow.go('password')}
         data-testid="signin-use-password"
       >
-        Use a password instead
+        {SIGN_IN.usePassword}
       </button>
       <p class="mp-signin__fine">
-        New here? Any of these sets up your account as you sign in. By
-        continuing you accept the{' '}
-        <a href={TERMS_URL} target="_blank" rel="noopener noreferrer">
-          Terms
-        </a>{' '}
-        and the{' '}
-        <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">
-          Privacy policy
-        </a>
-        .
+        <AcceptTerms lead={SIGN_IN.newHere} />
       </p>
     </>
   )
@@ -156,7 +178,7 @@ function EmailPane(props: { flow: SignInFlow }): JSX.Element {
       }}
     >
       <label class="mp-field">
-        <span class="mp-field__label">Email</span>
+        <span class="mp-field__label">{SIGN_IN.emailLabel}</span>
         <input
           class="mp-field__input"
           type="email"
@@ -168,10 +190,7 @@ function EmailPane(props: { flow: SignInFlow }): JSX.Element {
           data-testid="signin-email-input"
         />
       </label>
-      <p class="mp-signin__caption">
-        We send a six-digit code. New here? The code sets up your account; there
-        is no password to make.
-      </p>
+      <p class="mp-signin__caption">{SIGN_IN.emailCaption}</p>
       <FailureLine flow={props.flow} />
       <button
         type="submit"
@@ -179,7 +198,7 @@ function EmailPane(props: { flow: SignInFlow }): JSX.Element {
         disabled={!props.flow.canSendCode()}
         data-testid="signin-send-code"
       >
-        {props.flow.busy() ? 'Sending…' : 'Send code'}
+        {props.flow.busy() ? SIGN_IN.sending : SIGN_IN.sendCode}
       </button>
     </form>
   )
@@ -189,8 +208,9 @@ function CodePane(props: { flow: SignInFlow }): JSX.Element {
   return (
     <>
       <p class="mp-signin__lead">
-        A six-digit code is on its way to <strong>{props.flow.sentTo()}</strong>
-        . It expires in 10 minutes.
+        {withSlots(SIGN_IN.codeSent(slots('email')), {
+          email: () => <strong>{props.flow.sentTo()}</strong>,
+        })}
       </p>
       <form
         class="mp-signin__form"
@@ -202,7 +222,7 @@ function CodePane(props: { flow: SignInFlow }): JSX.Element {
         <CodeBoxes
           value={props.flow.mailedCode()}
           onInput={props.flow.setMailedCode}
-          label="Code from the email"
+          label={SIGN_IN.codeLabel}
           disabled={props.flow.busy()}
           testId="signin-code-input"
         />
@@ -213,7 +233,7 @@ function CodePane(props: { flow: SignInFlow }): JSX.Element {
           disabled={!props.flow.canSubmitCode()}
           data-testid="signin-code-submit"
         >
-          {props.flow.busy() ? 'Checking…' : 'Sign in'}
+          {props.flow.busy() ? SIGN_IN.checking : SIGN_IN.signIn}
         </button>
       </form>
       {/* What else to try waits for a second ask: the first code may just
@@ -221,11 +241,8 @@ function CodePane(props: { flow: SignInFlow }): JSX.Element {
           lines are one status, so a screen reader reads the advice too. */}
       <Show when={props.flow.resent()}>
         <div class="mp-signin__notes" role="status">
-          <p class="mp-signin__caption">Another code is on its way.</p>
-          <p class="mp-signin__caption">
-            Still nothing? Check the address and your spam folder, or try again
-            in an hour.
-          </p>
+          <p class="mp-signin__caption">{SIGN_IN.codeResent}</p>
+          <p class="mp-signin__caption">{SIGN_IN.codeStillNothing}</p>
         </div>
       </Show>
       <button
@@ -235,7 +252,7 @@ function CodePane(props: { flow: SignInFlow }): JSX.Element {
         onClick={() => void props.flow.resendCode()}
         data-testid="signin-resend"
       >
-        Send another code
+        {SIGN_IN.sendAnother}
       </button>
     </>
   )
@@ -252,7 +269,7 @@ function PasswordPane(props: { flow: SignInFlow }): JSX.Element {
         }}
       >
         <label class="mp-field">
-          <span class="mp-field__label">Email</span>
+          <span class="mp-field__label">{SIGN_IN.emailLabel}</span>
           <input
             class="mp-field__input"
             type="email"
@@ -265,7 +282,7 @@ function PasswordPane(props: { flow: SignInFlow }): JSX.Element {
           />
         </label>
         <label class="mp-field">
-          <span class="mp-field__label">Password</span>
+          <span class="mp-field__label">{SIGN_IN.passwordLabel}</span>
           <input
             class="mp-field__input"
             type="password"
@@ -283,7 +300,7 @@ function PasswordPane(props: { flow: SignInFlow }): JSX.Element {
           disabled={!props.flow.canSubmitPassword()}
           data-testid="signin-password-submit"
         >
-          {props.flow.busy() ? 'Signing in…' : 'Sign in'}
+          {props.flow.busy() ? SIGN_IN.signingIn : SIGN_IN.signIn}
         </button>
       </form>
       <button
@@ -292,7 +309,7 @@ function PasswordPane(props: { flow: SignInFlow }): JSX.Element {
         onClick={() => props.flow.go('email')}
         data-testid="signin-forgot"
       >
-        Forgot it? Email me a code instead
+        {SIGN_IN.forgot}
       </button>
     </>
   )
@@ -301,10 +318,7 @@ function PasswordPane(props: { flow: SignInFlow }): JSX.Element {
 function SecondFactorPane(props: { flow: SignInFlow }): JSX.Element {
   return (
     <>
-      <p class="mp-signin__lead">
-        Open your authenticator app and enter the six-digit code. No app to
-        hand? One of your recovery codes works here too.
-      </p>
+      <p class="mp-signin__lead">{SIGN_IN.twofaLead}</p>
       <form
         class="mp-signin__form"
         onSubmit={(e) => {
@@ -317,7 +331,7 @@ function SecondFactorPane(props: { flow: SignInFlow }): JSX.Element {
         <CodeBoxes
           value={props.flow.secondFactor()}
           onInput={props.flow.setSecondFactor}
-          label="Code from your authenticator app"
+          label={SIGN_IN.twofaLabel}
           acceptsRecoveryCode
           disabled={props.flow.busy()}
           testId="signin-twofa-input"
@@ -329,7 +343,7 @@ function SecondFactorPane(props: { flow: SignInFlow }): JSX.Element {
           disabled={!props.flow.canSubmitSecondFactor()}
           data-testid="signin-twofa-submit"
         >
-          {props.flow.busy() ? 'Checking…' : 'Continue'}
+          {props.flow.busy() ? SIGN_IN.checking : SIGN_IN.continue}
         </button>
       </form>
     </>
@@ -370,7 +384,7 @@ export function SignInSheet(props: SignInSheetProps) {
   const captcha = (): boolean => CAPTCHA_PANES.includes(flow.pane())
 
   return (
-    <Sheet isOpen={signInOpen()} close={closeSignIn} ariaLabel="Sign in">
+    <Sheet isOpen={signInOpen()} close={closeSignIn} ariaLabel={SIGN_IN.sheet}>
       <div class="mp-signin" data-testid="signin-sheet" data-pane={flow.pane()}>
         <div class="mp-signin__head">
           <Show
@@ -380,18 +394,18 @@ export function SignInSheet(props: SignInSheetProps) {
             <button
               type="button"
               class="mp-iconbtn"
-              aria-label="Back"
+              aria-label={SIGN_IN.back}
               onClick={() => flow.back()}
               data-testid="signin-back"
             >
               <BackIcon />
             </button>
           </Show>
-          <h2 class="mp-signin__title">{TITLES[flow.pane()]}</h2>
+          <h2 class="mp-signin__title">{TITLES[flow.pane()]()}</h2>
           <button
             type="button"
             class="mp-iconbtn"
-            aria-label="Close"
+            aria-label={SIGN_IN.close}
             onClick={closeSignIn}
             data-testid="signin-close"
           >
