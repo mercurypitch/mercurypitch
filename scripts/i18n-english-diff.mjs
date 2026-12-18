@@ -23,11 +23,16 @@
 //     template that builds it, and passes: a select's case that took a
 //     template's place ("Your voice stays on this phone." for "Your voice
 //     stays on {}."), a count's form that took a static line's ("1 song
-//     ready" for "{n} song ready"), or a fragment a whole sentence took in
-//     ("starts with no clear note" in "{n} starts with no clear note").
-//     A slot stands for two words at most, beside a word of three letters
-//     or more, and a fragment has three words or more, so a template cannot
-//     pass a sentence that changed. Name the pin test behind each one too.
+//     ready" for "{n} song ready"), a fragment a whole sentence took in
+//     ("starts with no clear note" in "{n} starts with no clear note"), the
+//     words a line drew beside an element at its start or its end ("Check
+//     the connection." for "{} Check the connection." after a bold lead),
+//     or sentences a line held whole that a move split into messages ("New
+//     here? It sets up your account." in "New here? It sets up your
+//     account. By continuing you accept the {}."). A slot stands for two
+//     words at most, beside a word of three letters or more, and a fragment
+//     has three words or more, so a template cannot pass a sentence that
+//     changed. Name the pin test behind each one too.
 //
 // Placeholders and slots compare as `{}`, so `${count} songs` and `{n} songs`
 // are the same string, and white space compares as one space, as JSX shows
@@ -587,13 +592,26 @@ function templatesOf(pool) {
   const templates = []
   for (const text of pool) {
     if (!text.includes('{}') || wordsOf(text, 3).length === 0) continue
-    const pattern = new RegExp(
-      `^${text.split('{}').map(escapeRegExp).join('(.*?)')}$`,
-      'u',
-    )
-    templates.push({ text, pattern })
+    // The line without the element drawn at its start or its end: a bold
+    // lead, an icon, a link after the words.
+    const inner = text.replace(/^\{\}\s*/u, '').replace(/\s*\{\}$/u, '')
+    templates.push({
+      text,
+      pattern: patternOf(text),
+      inner: inner === text ? null : patternOf(inner),
+    })
   }
   return templates
+}
+
+/** A template's text as a pattern, each slot a group. */
+const patternOf = (text) =>
+  new RegExp(`^${text.split('{}').map(escapeRegExp).join('(.*?)')}$`, 'u')
+
+/** Whether `pattern` makes `text` with a few words in each slot. */
+function fills(pattern, text) {
+  const match = pattern.exec(text)
+  return match !== null && match.slice(1).every(fillsSlot)
 }
 
 /** Whether `text` sits next to a slot of `template`, white space or a mark between. */
@@ -612,16 +630,43 @@ function besideSlot(text, template) {
 }
 
 /**
+ * Whether `text` is one or more of `template`'s sentences, whole: a line
+ * split in two at a sentence's end, each part a message of its own.
+ */
+function wholeSentences(text, template) {
+  if (!/[.!?\u2026]$/u.test(text)) return false
+  for (
+    let at = template.indexOf(text);
+    at !== -1;
+    at = template.indexOf(text, at + 1)
+  ) {
+    const before = template.slice(0, at)
+    const after = template.slice(at + text.length)
+    if (
+      (before === '' || /[.!?\u2026]\s+$/u.test(before)) &&
+      (after === '' || /^\s/u.test(after))
+    )
+      return true
+  }
+  return false
+}
+
+/**
  * The template of the other side that builds a static string with values,
  * or null: one whose slots a few words fill to make it, or, for a string of
- * three words or more, one that holds it next to a slot.
+ * three words or more, one that holds it next to a slot, one that makes it
+ * with the element at its start or its end left out, or one that holds it
+ * as whole sentences.
  */
 function builtBy(text, templates) {
   const fragment = wordsOf(text, 2).length >= 3
   for (const template of templates) {
-    const match = template.pattern.exec(text)
-    if (match !== null && match.slice(1).every(fillsSlot)) return template.text
-    if (fragment && besideSlot(text, template.text)) return template.text
+    if (fills(template.pattern, text)) return template.text
+    if (!fragment) continue
+    if (besideSlot(text, template.text)) return template.text
+    if (template.inner !== null && fills(template.inner, text))
+      return template.text
+    if (wholeSentences(text, template.text)) return template.text
   }
   return null
 }
