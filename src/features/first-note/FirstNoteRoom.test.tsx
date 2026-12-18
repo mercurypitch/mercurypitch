@@ -1556,9 +1556,11 @@ describe('First note', () => {
 
   describe('in the pseudo-language', () => {
     // Every word that is First note's own comes through the language
-    // layer. What a pseudo-language page still shows in plain English is
-    // the songs' titles and credits, which are names, and the words of the
-    // room kit and the demo kit, which move with those surfaces.
+    // layer, and so does every word of the room kit. What a
+    // pseudo-language page still shows in plain English is the songs'
+    // titles and credits, which are names, the level's name on the kit's
+    // pill, which is Settings' word (the accuracy tiers) and moves with
+    // Settings, and the demo kit's words, which move with that kit.
     beforeEach(() => {
       vi.spyOn(Math, 'random').mockReturnValue(0)
       setAppLocale('en-XA')
@@ -1576,7 +1578,6 @@ describe('First note', () => {
       library.songs = [ownSong('mine', 'Danny Boy')]
       render(() => <FirstNoteRoom onDone={() => undefined} />)
       const atRest = [
-        'Level: Singer',
         'Singer',
         'Tap the mic to start.',
         'Tap the mic to start.',
@@ -1606,7 +1607,7 @@ describe('First note', () => {
       await startRun()
       expect(plainEnglish()).toEqual([])
       await toTurn()
-      expect(plainEnglish()).toEqual(['Listening. Tap to stop'])
+      expect(plainEnglish()).toEqual([])
       for (let round = 0; round < 6; round++) {
         if (round > 0) await toTurn()
         singing(target())
@@ -1617,12 +1618,7 @@ describe('First note', () => {
       expect(screen.getByTestId('first-note-result').textContent).toMatch(
         /^⟦6 \S+ 6[· ]*⟧⟦.*⟧$/su,
       )
-      expect(plainEnglish()).toEqual([
-        'Level: Singer',
-        'Singer',
-        'Again',
-        'Done',
-      ])
+      expect(plainEnglish()).toEqual(['Singer'])
     })
   })
 })
