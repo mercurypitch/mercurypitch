@@ -1556,11 +1556,11 @@ describe('First note', () => {
 
   describe('in the pseudo-language', () => {
     // Every word that is First note's own comes through the language
-    // layer, and so does every word of the room kit. What a
-    // pseudo-language page still shows in plain English is the songs'
-    // titles and credits, which are names, the level's name on the kit's
-    // pill, which is Settings' word (the accuracy tiers) and moves with
-    // Settings, and the demo kit's words, which move with that kit.
+    // layer, and so does every word of the room kit and the demo kit. What
+    // a pseudo-language page still shows in plain English is the songs'
+    // titles and credits, which are names, and the level's name on the
+    // kit's pill, which is Settings' word (the accuracy tiers) and moves
+    // with Settings.
     beforeEach(() => {
       vi.spyOn(Math, 'random').mockReturnValue(0)
       setAppLocale('en-XA')
@@ -1577,11 +1577,7 @@ describe('First note', () => {
     it("shows the room, its Songs sheet, a run and its result in the layer's words", async () => {
       library.songs = [ownSong('mine', 'Danny Boy')]
       render(() => <FirstNoteRoom onDone={() => undefined} />)
-      const atRest = [
-        'Singer',
-        'Tap the mic to start.',
-        'Tap the mic to start.',
-      ]
+      const atRest = ['Singer']
       expect(plainEnglish()).toEqual(atRest)
       expect(screen.getByTestId('first-note-bubble').textContent).toMatch(
         PSEUDO,

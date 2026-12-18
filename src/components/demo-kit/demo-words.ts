@@ -7,20 +7,55 @@
 // the glide rooms. A room's tooltips are its own (each room's
 // demo-cues.ts), and so is anything a room says differently: Long note's
 // fast-forward pill, and its mic hint.
+//
+// The words are messages (demo-words.messages.ts), read each time a word
+// is: every key is a getter, so a room that hands this object on reads
+// each word in the app's language where it draws it. The end card's title
+// is the room kit's "Your turn", the chip a room shows on the singer's
+// turn.
 
-/** The demo's words. No em dashes; "practice", never "practise". */
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
+import { DEMO } from './demo-words.messages'
+
+/** The demo's words, each read where it is drawn. */
 export const DEMO_WORDS = {
-  watch: 'Watch me first.',
-  off: 'Not like this',
-  on: 'Like this',
-  skip: 'Skip',
-  ask: 'How it works',
-  cardTitle: 'See how it works',
-  cardLine: 'Merc sings it first. Turn your sound on.',
-  watchButton: 'Watch',
-  notNow: 'Not now',
-  endTitle: 'Your turn',
-  tryIt: 'Try it',
-  again: 'Watch again',
-  micHint: 'Tap the mic to start.',
-} as const
+  get watch(): string {
+    return DEMO.watch
+  },
+  get off(): string {
+    return DEMO.off
+  },
+  get on(): string {
+    return DEMO.on
+  },
+  get skip(): string {
+    return DEMO.skip
+  },
+  get ask(): string {
+    return DEMO.ask
+  },
+  get cardTitle(): string {
+    return DEMO.cardTitle
+  },
+  get cardLine(): string {
+    return DEMO.cardLine
+  },
+  get watchButton(): string {
+    return DEMO.watchButton
+  },
+  get notNow(): string {
+    return DEMO.notNow
+  },
+  get endTitle(): string {
+    return ROOM_KIT.yourTurn
+  },
+  get tryIt(): string {
+    return DEMO.tryIt
+  },
+  get again(): string {
+    return DEMO.again
+  },
+  get micHint(): string {
+    return DEMO.micHint
+  },
+}
