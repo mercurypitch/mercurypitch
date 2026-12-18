@@ -8128,3 +8128,6 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
 - Onboarding move reviewed (scan clean: no dashes, paths, dates, names; ♯ only), pushed 0b41863d5, PR **#1544** opened, SUBSCRIBED. Merge on green under standing authorization (English held, no owner decision). Then unsubscribe, remove /home/user/wt/i18n-onboarding + local branch.
 - Boot builder a6c1de7a76588b4de round 2 still running. Whichever of #1544 and boot merges second rebases first.
 - #1542 glossary still held for the owner (8 questions).
+- Phase 2 brief written: $S/briefs/i18n-move-shell.md (worktree /home/user/wt/i18n-shell, branch feat/native-v1-i18n-shell). Phase 2 touches main.tsx and ShellScreens, which boot rewrites: START IT ONLY AFTER boot and #1544 are both on main. Builder on (model) max.
+- Test build route for the owner (Spanish review + boot device check): dispatch mercurypitch-mobile.yml on main with contents=all, api-target=dev -> debug APK (Android), simulator app, ad-hoc IPA. TestFlight uploads only from tags (testflight-upload-from: tags). Put to the owner once boot merges; dispatching is their call unless they ask me.
+- #1544 CI in progress at 02:05.
