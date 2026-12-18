@@ -13,6 +13,7 @@
 import type { JSX } from 'solid-js'
 import { createSignal, onCleanup, onMount, Show } from 'solid-js'
 import { HistoryIcon, WarnIcon } from '../icons'
+import { ACCOUNT } from './account.messages'
 import { FILL_NOTE, fillLine } from './account-copy'
 import type { AccountFill } from './account-fill'
 import { accountFillDue, loadAccountFill, settleAccountFill, } from './account-fill'
@@ -69,7 +70,7 @@ export function AccountFillNote(): JSX.Element {
                 onClick={() => void load({ userAction: true })}
                 data-testid="account-fill-retry"
               >
-                Try again
+                {ACCOUNT.tryAgain}
               </button>
             </div>
           </div>

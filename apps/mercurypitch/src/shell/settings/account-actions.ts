@@ -19,6 +19,7 @@ import { getUserId } from '@/db/services/user-service'
 import { signOutOfGoogle } from '@/features/account/native-sign-in'
 import { grantBoardConsent, revokeBoardConsent, } from '@/features/challenges/board-consent'
 import { showNotification } from '@/stores/notifications-store'
+import { ACCOUNT } from './account.messages'
 import { forgetAccountFill } from './account-fill'
 import { forgetAccountCard, keepBoardsAnswer, refreshAccount, } from './account-state'
 
@@ -60,7 +61,7 @@ export async function setPublicBoards(on: boolean): Promise<void> {
   const stored = on
     ? await grantBoardConsent(pressed)
     : await revokeBoardConsent(pressed)
-  if (!stored) throw new Error('Could not save that. Try again.')
+  if (!stored) throw new Error(ACCOUNT.boardsNotSaved)
   keepBoardsAnswer(on)
   await refreshAccount()
 }
@@ -85,6 +86,6 @@ export function signOutHere(): void {
   logout()
   forgetAccountCard()
   forgetAccountFill()
-  showNotification('Signed out', 'info')
+  showNotification(ACCOUNT.signedOut, 'info')
   if (hadAccount) void signOutOfGoogle()
 }

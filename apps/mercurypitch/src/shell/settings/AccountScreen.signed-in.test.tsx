@@ -19,7 +19,8 @@ import { grantBoardConsent, revokeBoardConsent, } from '@/features/challenges/bo
 import type { RenderedShell } from '../render-for-test'
 import { renderShell } from '../render-for-test'
 import { pushed, resetRunShell } from '../run-shell-store'
-import { RELAY_NOTE, TWO_STEP } from './account-copy'
+import { ACCOUNT } from './account.messages'
+import { TWO_STEP } from './account-copy'
 import { resetAccountState } from './account-state'
 import { AccountScreen } from './AccountScreen'
 
@@ -164,7 +165,7 @@ describe('the identity card', () => {
     await settle()
 
     expect(q('[data-testid="account-relay-note"]')?.textContent).toBe(
-      RELAY_NOTE,
+      ACCOUNT.relayNote,
     )
     expect(writeText).toHaveBeenCalledWith(
       'q7mz2kx4pd@privaterelay.appleid.com',

@@ -13,21 +13,27 @@
 // Nothing here says "free", "paid" or a price. A claim like that belongs in
 // this file too, the day there is one to make.
 //
+// The words themselves are messages in the app's language
+// (account.messages.ts and the modules beside it). This module reads them,
+// each when it is shown, and keeps the names the screens have always read
+// them by: the objects keep their shape, with a getter for each line, and
+// the bare lines are functions.
+//
 // The app runs on an iPad and an Android tablet too, so a line that names
-// the device in hand reads it when it is shown (device-noun.ts): "this
-// phone" on a phone, "this iPad" on an iPad. The objects keep their shape;
-// those lines are getters, and the bare lines are functions.
+// the device in hand is a whole sentence for each (device-noun.ts): "this
+// phone" on a phone, "this iPad" on an iPad.
 
-import { deviceNoun, thisDevice, thisDeviceLower } from '@/lib/device-noun'
+import { deviceNoun, thisDeviceLower } from '@/lib/device-noun'
+import { ACCOUNT } from './account.messages'
 import { SIGN_IN } from './sign-in.messages'
 
 /** What an account adds: the offer and the Account screen both list these. */
 export function accountPromises(): readonly string[] {
-  const here = thisDeviceLower()
+  const noun = deviceNoun()
   return [
-    `Your whole history, not only what ${here} keeps`,
-    `On your next ${deviceNoun()}, and on the web`,
-    `Still yours if ${here} is lost`,
+    ACCOUNT.promiseHistory(noun),
+    ACCOUNT.promiseNext(noun),
+    ACCOUNT.promiseLost(noun),
   ]
 }
 
@@ -40,12 +46,9 @@ export function signInEverywhere(): string {
   return SIGN_IN.everywhere(deviceNoun())
 }
 
-/** The title over the promises on the Account screen. */
-export const ACCOUNT_ADDS_TITLE = 'An account adds'
-
 /** What stays on the device either way. Said wherever the promises are. */
 export function takesStayHere(): string {
-  return `Takes stay on ${thisDeviceLower()}.`
+  return ACCOUNT.takesStay(deviceNoun())
 }
 
 /**
@@ -114,97 +117,107 @@ export function keepGiftLine(songs: number, until: string | null): string {
 
 /** The Account row in Settings. */
 export const ACCOUNT_ROW = {
-  label: 'Account',
-  get signedOutSub(): string {
-    return `Practicing on ${thisDeviceLower()}`
+  get label(): string {
+    return ACCOUNT.rowLabel
   },
-  signedOutValue: 'Sign in',
-} as const
-
-/** The More sheet's Account row with no account on the phone: the owner's
- *  words. "Keep" is Keep's sense, the account offer's, not "or lose them". */
-export const MORE_ACCOUNT_SIGNED_OUT = 'Sign in to keep your runs'
+  get signedOutSub(): string {
+    return ACCOUNT.rowSub(deviceNoun())
+  },
+  get signedOutValue(): string {
+    return ACCOUNT.rowValue
+  },
+}
 
 /** The card on the Account screen with no account on the phone. */
 export const ACCOUNT_SIGNED_OUT = {
-  title: 'No account yet',
-  get body(): string {
-    return `Everything you practice is kept on ${thisDeviceLower()}.`
+  get title(): string {
+    return ACCOUNT.noAccountTitle
   },
-} as const
+  get body(): string {
+    return ACCOUNT.noAccountBody(deviceNoun())
+  },
+}
 
 /** The note over the card when the account cannot be reached (REQ-NAM-049). */
 export const ACCOUNT_OFFLINE = {
-  title: 'Could not reach your account just now.',
-  get body(): string {
-    return `You are still signed in on ${thisDeviceLower()}; your practice here is safe.`
+  get title(): string {
+    return ACCOUNT.offlineTitle
   },
-} as const
+  get body(): string {
+    return ACCOUNT.offlineBody(deviceNoun())
+  },
+}
 
 /**
  * The card after this phone signed out of an account (REQ-NAM-054): the
  * account's history is not shown, not gone, and the phone's practice stays.
  */
 export const ACCOUNT_SIGNED_OUT_HERE = {
-  title: 'Signed out',
-  get body(): string {
-    return `Your account's history shows again when you sign in. Everything you practice is kept on ${thisDeviceLower()}.`
+  get title(): string {
+    return ACCOUNT.signedOutTitle
   },
-} as const
+  get body(): string {
+    return ACCOUNT.signedOutBody(deviceNoun())
+  },
+}
 
 /** The one question before signing out (4f, REQ-NAM-054). */
 export const SIGN_OUT_QUESTION = {
-  title: 'Sign out?',
-  get text(): string {
-    return `Your practice stays on ${thisDeviceLower()}. Sign in again any time to see your account's history.`
+  get title(): string {
+    return ACCOUNT.signOutTitle
   },
-  confirm: 'Sign out',
-} as const
-
-/**
- * Under a private Apple relay address. The web's words, verbatim: it is the
- * only way into the account where there is no Apple sheet.
- */
-export const RELAY_NOTE =
-  'Your private Apple address. Keep a note of it: it signs you in with an email code on the web or Android.'
+  get text(): string {
+    return ACCOUNT.signOutText(deviceNoun())
+  },
+  get confirm(): string {
+    return ACCOUNT.signOutConfirm
+  },
+}
 
 /**
  * Two-step sign-in as a state (S6 decision 04 A): it is set up on the web,
  * and a sign-in on this phone asks for the code whenever it is on.
  */
 export const TWO_STEP = {
-  label: 'Two-step sign-in',
+  get label(): string {
+    return ACCOUNT.twoStep
+  },
   get offSub(): string {
-    return `Turn it on from the web. ${thisDevice()} asks for the code.`
+    return ACCOUNT.twoStepOff(deviceNoun())
   },
   get onSub(): string {
-    return `Change it from the web. ${thisDevice()} asks for the code.`
+    return ACCOUNT.twoStepOn(deviceNoun())
   },
-} as const
+}
 
 /**
  * The one-time note after signing in to an account that already existed
  * (4b, REQ-NAM-043 to 045). It says the account's history reached this
  * phone, and what did not: takes stay on the device that kept them, which
- * may be another one, so this line names no device.
+ * may be another one, so that line names no device.
  */
 export const FILL_NOTE = {
   get lead(): string {
-    return `Your account's history is on ${thisDeviceLower()} now:`
+    return ACCOUNT.fillLead(deviceNoun())
   },
-  takes: 'Takes stay on the device that kept them.',
-  failedTitle: "Could not load your account's history just now.",
+  get takes(): string {
+    return ACCOUNT.fillTakes
+  },
+  get failedTitle(): string {
+    return ACCOUNT.fillFailedTitle
+  },
   get failedBody(): string {
-    return `What ${thisDeviceLower()} kept is still here.`
+    return ACCOUNT.fillFailedBody(deviceNoun())
   },
-} as const
+}
 
 /** "38 runs and 2 voiceprints.", the counts after FILL_NOTE.lead. */
 export function fillLine(runs: number, voiceprints: number): string {
-  if (runs === 0 && voiceprints === 0) return 'no runs or voiceprints yet.'
-  const count = (n: number, one: string, many: string): string =>
-    `${n} ${n === 1 ? one : many}`
-  return `${count(runs, 'run', 'runs')} and ${count(voiceprints, 'voiceprint', 'voiceprints')}.`
+  if (runs === 0 && voiceprints === 0) return ACCOUNT.fillNone
+  return ACCOUNT.fillCounts({
+    runs: ACCOUNT.fillRuns(runs),
+    voiceprints: ACCOUNT.fillVoiceprints(voiceprints),
+  })
 }
 
 /**
@@ -300,22 +313,25 @@ export function accountDeleted(): string {
  */
 export const STORAGE_COPY = {
   get clearTakes(): string {
-    return `They are only on ${thisDeviceLower()}, so they cannot come back. Your history and voiceprints stay.`
+    return ACCOUNT.clearTakes(deviceNoun())
   },
   clearVoiceprints: {
     get account(): string {
-      return `The copies on ${thisDeviceLower()} go. Your account keeps the ones it holds.`
+      return ACCOUNT.clearPrintsAccount(deviceNoun())
     },
     get online(): string {
-      return `The copies on ${thisDeviceLower()} go. Copies saved online with your history stay.`
+      return ACCOUNT.clearPrintsOnline(deviceNoun())
     },
     get phoneOnly(): string {
-      return `They are only on ${thisDeviceLower()}, so they cannot come back. Your history and takes stay.`
+      return ACCOUNT.clearPrintsHere(deviceNoun())
     },
   },
-} as const
+}
 
 /** The Takes row's line: "23 takes, only on this phone" (or this iPad). */
 export function takesLine(count: number): string {
-  return `${count} ${count === 1 ? 'take' : 'takes'}, only on ${thisDeviceLower()}`
+  const noun = deviceNoun()
+  if (noun === 'iPad') return ACCOUNT.takesIpad(count)
+  if (noun === 'tablet') return ACCOUNT.takesTablet(count)
+  return ACCOUNT.takesPhone(count)
 }
