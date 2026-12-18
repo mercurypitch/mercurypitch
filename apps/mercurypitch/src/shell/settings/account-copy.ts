@@ -23,12 +23,14 @@
 // the device in hand is a whole sentence for each (device-noun.ts): "this
 // phone" on a phone, "this iPad" on an iPad.
 
-import { deviceNoun, thisDeviceLower } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
 import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
 import { ACCOUNT } from './account.messages'
+import { DELETE_ACCOUNT_COPY } from './delete-account.messages'
 import { KEEP_CLOUD } from './keep.cloud.messages'
 import { KEEP_COPY } from './keep.messages'
 import { SIGN_IN } from './sign-in.messages'
+import { VOICEPRINT_ASK_COPY } from './voiceprint-ask.messages'
 
 /** What an account adds: the offer and the Account screen both list these. */
 export function accountPromises(): readonly string[] {
@@ -257,83 +259,111 @@ export function fillLine(runs: number, voiceprints: number): string {
  * the voiceprints made on this phone before signing in are not the
  * account's until the singer says so, because a phone can be shared (D2).
  * The web's Voice section asks the same, in the same words
- * (VoiceSection.tsx), with the device in hand named.
+ * (VoiceSection.tsx), with the device in hand named. The words are
+ * voiceprint-ask.messages.ts, with Keep's Not now and the Account screen's
+ * Saving…
  */
 export const VOICEPRINT_ASK = {
-  keep: 'Keep on this account',
-  saving: 'Saving…',
-  notNow: 'Not now',
-} as const
+  get keep(): string {
+    return VOICEPRINT_ASK_COPY.keep
+  },
+  get saving(): string {
+    return ACCOUNT.saving
+  },
+  get notNow(): string {
+    return KEEP_COPY.notNow
+  },
+}
 
 /** The ask's title: "Keep this voiceprint on your account?" */
 export function voiceprintAskTitle(count: number): string {
-  return count === 1
-    ? 'Keep this voiceprint on your account?'
-    : 'Keep these voiceprints on your account?'
+  return VOICEPRINT_ASK_COPY.title(count === 1 ? 'one' : 'more')
 }
 
 /** Under the title, and the Account screen's note: what is not there yet. */
 export function voiceprintAskBody(count: number): string {
-  const here = thisDeviceLower()
-  return count === 1
-    ? `A voiceprint made on ${here} before signing in is not part of this account yet.`
-    : `${count} voiceprints made on ${here} before signing in are not part of this account yet.`
+  const noun = deviceNoun()
+  if (count === 1) return VOICEPRINT_ASK_COPY.bodyOne(noun)
+  if (noun === 'iPad') return VOICEPRINT_ASK_COPY.bodyIpad(count)
+  if (noun === 'tablet') return VOICEPRINT_ASK_COPY.bodyTablet(count)
+  return VOICEPRINT_ASK_COPY.bodyPhone(count)
 }
 
 /** Said once they are kept: the web's words. */
 export function voiceprintsKept(count: number): string {
   return count === 1
-    ? 'Voiceprint saved to your account.'
-    : `${count} voiceprints saved to your account.`
+    ? VOICEPRINT_ASK_COPY.keptOne
+    : VOICEPRINT_ASK_COPY.kept(count)
 }
 
-/** The Delete account screen (5a): the loss named before anything happens. */
+/**
+ * The Delete account screen (5a): the loss named before anything happens.
+ * The words are delete-account.messages.ts.
+ */
 export const DELETE_ACCOUNT = {
-  lead: 'Deleting cannot be undone. This is what happens.',
-  goesTitle: 'What goes',
-  goes: [
-    'Your account, and each way of signing in to it',
-    'The history and voiceprints kept in it',
-    'Leaderboard entries and any unspent credits',
-  ],
+  get lead(): string {
+    return DELETE_ACCOUNT_COPY.lead
+  },
+  get goesTitle(): string {
+    return DELETE_ACCOUNT_COPY.goesTitle
+  },
+  get goes(): readonly string[] {
+    return [
+      DELETE_ACCOUNT_COPY.goesAccount,
+      DELETE_ACCOUNT_COPY.goesHistory,
+      DELETE_ACCOUNT_COPY.goesBoards,
+    ]
+  },
   /** For a guest: the account made online for the phone has no way of
    *  signing in to it. The other two lines are the same. */
   get guestGoes(): readonly string[] {
-    return [
-      `The account saved online for ${thisDeviceLower()}`,
-      ...this.goes.slice(1),
-    ]
+    return [DELETE_ACCOUNT_COPY.goesGuest(deviceNoun()), ...this.goes.slice(1)]
   },
   /** Only for an account made with Sign in with Apple. */
   apple: {
-    label: 'Sign in with Apple stops for Mercury Pitch',
-    sub: 'Apple is told to forget the link.',
+    get label(): string {
+      return DELETE_ACCOUNT_COPY.appleLabel
+    },
+    get sub(): string {
+      return DELETE_ACCOUNT_COPY.appleSub
+    },
   },
   get staysTitle(): string {
-    return `What stays on ${thisDeviceLower()}`
+    return DELETE_ACCOUNT_COPY.staysTitle(deviceNoun())
   },
   stays: {
-    label: 'Takes and practice kept here',
+    get label(): string {
+      return DELETE_ACCOUNT_COPY.staysLabel
+    },
     get sub(): string {
-      return `They stay, under a new identity for ${thisDeviceLower()}.`
+      return DELETE_ACCOUNT_COPY.staysSub(deviceNoun())
     },
   },
   /** A way to delete it with no app (REQ-NAM-060). */
-  elsewhere:
-    'No app to hand? The same button is in Settings at mercurypitch.com, once you sign in.',
-  button: 'Delete account',
-} as const
+  get elsewhere(): string {
+    return DELETE_ACCOUNT_COPY.elsewhere
+  },
+  get button(): string {
+    return DELETE_ACCOUNT_COPY.button
+  },
+}
 
 /** The one question before deleting (5b, decision 03 A). */
 export const DELETE_QUESTION = {
-  title: 'Delete your account?',
-  text: 'This cannot be undone. Your account and the history kept in it are erased.',
-  confirm: 'Delete',
-} as const
+  get title(): string {
+    return DELETE_ACCOUNT_COPY.questionTitle
+  },
+  get text(): string {
+    return DELETE_ACCOUNT_COPY.questionText
+  },
+  get confirm(): string {
+    return DELETE_ACCOUNT_COPY.questionConfirm
+  },
+}
 
 /** The line on Settings after a deletion (5d, REQ-NAM-059). */
 export function accountDeleted(): string {
-  return `Your account is deleted. Practice on ${thisDeviceLower()} stays here.`
+  return DELETE_ACCOUNT_COPY.deleted(deviceNoun())
 }
 
 /**

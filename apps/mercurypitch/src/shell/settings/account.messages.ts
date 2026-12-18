@@ -213,6 +213,8 @@ const EN = {
   nameLabel: 'Name',
   nameHint: 'Shown on leaderboards and shared content.',
   nameEmpty: 'A name cannot be empty.',
+  // On a button while what it saves is on its way: the name here, or the
+  // voiceprints the voiceprint ask keeps (voiceprint-ask.messages.ts).
   saving: 'Saving…',
   save: 'Save',
   nameSaved: 'Name updated',
@@ -280,8 +282,10 @@ export type AccountMessages = typeof EN
  * the icon and its gap for Sign out; a small button is 258 px of Inter 600
  * at 15 px (7.53). A question's title is 246 px of Inter 600 at 17 px and
  * its button 138 px. A field's label is 350 px of Inter 500 at 13 px
- * (6.48). The rows only a signed-in phone draws were measured as drawn in
- * the same build from the classes the screen uses.
+ * (6.48). Saving… is on the name's button and on the voiceprint ask's
+ * small one, so it holds the smaller. The rows only a signed-in phone draws
+ * were measured as drawn in the same build from the classes the screen
+ * uses.
  */
 const BUDGETS = {
   rowLabel: 24,
@@ -303,7 +307,7 @@ const BUDGETS = {
   signOutTitle: 28,
   signOutConfirm: 16,
   nameLabel: 54,
-  saving: 35,
+  saving: 34,
   save: 35,
 } as const
 
