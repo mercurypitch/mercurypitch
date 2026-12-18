@@ -13,6 +13,7 @@ import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { vocalRangePreset } from '@/stores/settings-store'
 import { longNoteDemoAutoPlays } from './demo/demo-auto-play'
 import { longNoteBest } from './long-note-best'
+import { LONG_NOTE_ENTRY } from './long-note-entry.messages'
 import { longNoteOpening } from './long-note-opening'
 import { rememberedLongNote } from './remembered-note'
 
@@ -54,7 +55,9 @@ export function longNoteEntry(): LongNoteEntry {
       const best = midi === null ? null : longNoteBest(midi)
       return best === null
         ? null
-        : `Best ${formatHoldSeconds(best.inBandSeconds)}`
+        : LONG_NOTE_ENTRY.best({
+            seconds: formatHoldSeconds(best.inBandSeconds),
+          })
     },
     demoAutoPlays: longNoteDemoAutoPlays,
   }

@@ -20,13 +20,20 @@
 // sit together here, in its heading's order (catalogue.test.ts holds that).
 // There is no card for an exercise that is not built: a card that does
 // nothing is a dead tap.
+//
+// The words are messages (exercises.messages.ts), and each entry's name is
+// its room's title (exerciseName, src/stores/exercise-names.ts): every one
+// is a getter, read where a card or the row draws it, so it is said in the
+// app's language. Spread an entry only where it is shown.
 
 import type { Component } from 'solid-js'
 import { longNoteEntry } from '@/features/long-note/long-note-entry'
 import type { PremiumExerciseId } from '@/lib/domain/exercise-contracts'
 import { EXERCISE_ECHO_STARS, EXERCISE_FIRST_NOTE_STAGE, EXERCISE_HARMONY_LAKE, EXERCISE_HOME_NOTE_LIGHTHOUSE, EXERCISE_LEAP_CLIFFS, EXERCISE_LIP_ROLL_BAY, EXERCISE_LONG_NOTE_LANTERN, EXERCISE_NG_SLIDES_BRIDGE, EXERCISE_WARM_UP_PATH, } from '@/lib/domain/exercise-contracts'
 import type { WeekDot } from '@/lib/warm-up-days'
+import { exerciseName } from '@/stores/exercise-names'
 import { echoEntry } from './echo-entry'
+import { EXERCISES } from './exercises.messages'
 import { firstEntry } from './first-entry'
 import { BridgeGlyph, EchoGlyph, HarmonyGlyph, LanternGlyph, LeapGlyph, LighthouseGlyph, SpotlightGlyph, WarmUpGlyph, WaveGlyph, } from './glyphs'
 import { harmonyEntry } from './harmony-entry'
@@ -47,9 +54,24 @@ export interface ExerciseGroup {
 
 /** The picker's headings, in the order it draws them. */
 export const EXERCISE_GROUPS: readonly ExerciseGroup[] = [
-  { id: 'pitch', title: 'Pitch' },
-  { id: 'warm-ups', title: 'Warm-ups' },
-  { id: 'ear', title: 'Ear' },
+  {
+    id: 'pitch',
+    get title(): string {
+      return EXERCISES.pitch
+    },
+  },
+  {
+    id: 'warm-ups',
+    get title(): string {
+      return EXERCISES.warmUps
+    },
+  },
+  {
+    id: 'ear',
+    get title(): string {
+      return EXERCISES.ear
+    },
+  },
 ]
 
 export interface PremiumExercise {
@@ -82,81 +104,117 @@ export interface PremiumExercise {
 export const EXERCISE_CATALOGUE: readonly PremiumExercise[] = [
   {
     id: EXERCISE_LONG_NOTE_LANTERN,
-    name: 'Long note',
+    get name(): string {
+      return exerciseName(EXERCISE_LONG_NOTE_LANTERN)
+    },
     group: 'pitch',
-    line: 'Hold one note and fill the lantern with light.',
+    get line(): string {
+      return EXERCISES.longNoteLine
+    },
     Glyph: LanternGlyph,
     bestOnNote: true,
     ...longNoteEntry(),
   },
   {
     id: EXERCISE_ECHO_STARS,
-    name: 'Echo',
+    get name(): string {
+      return exerciseName(EXERCISE_ECHO_STARS)
+    },
     group: 'pitch',
-    line: 'Merc sings a phrase. Sing it back and light the stars.',
+    get line(): string {
+      return EXERCISES.echoLine
+    },
     Glyph: EchoGlyph,
     bestOnNote: false,
     ...echoEntry(),
   },
   {
     id: EXERCISE_WARM_UP_PATH,
-    name: 'Warm-up',
+    get name(): string {
+      return exerciseName(EXERCISE_WARM_UP_PATH)
+    },
     group: 'warm-ups',
-    line: 'Five stops, about four minutes, then a song.',
+    get line(): string {
+      return EXERCISES.warmUpLine
+    },
     Glyph: WarmUpGlyph,
     bestOnNote: false,
     ...warmEntry(),
   },
   {
     id: EXERCISE_LIP_ROLL_BAY,
-    name: 'Lip roll',
+    get name(): string {
+      return exerciseName(EXERCISE_LIP_ROLL_BAY)
+    },
     group: 'warm-ups',
-    line: 'Buzz your lips over three waves and light the bay.',
+    get line(): string {
+      return EXERCISES.lipRollLine
+    },
     Glyph: WaveGlyph,
     bestOnNote: false,
     ...lipEntry(),
   },
   {
     id: EXERCISE_NG_SLIDES_BRIDGE,
-    name: 'Ng slides',
+    get name(): string {
+      return exerciseName(EXERCISE_NG_SLIDES_BRIDGE)
+    },
     group: 'warm-ups',
-    line: 'Hum five slides up a fifth and back, and light the bridge.',
+    get line(): string {
+      return EXERCISES.ngSlidesLine
+    },
     Glyph: BridgeGlyph,
     bestOnNote: false,
     ...ngEntry(),
   },
   {
     id: EXERCISE_HOME_NOTE_LIGHTHOUSE,
-    name: 'Home note',
+    get name(): string {
+      return exerciseName(EXERCISE_HOME_NOTE_LIGHTHOUSE)
+    },
     group: 'ear',
-    line: 'The band plays an intro. Sing the note that feels like home.',
+    get line(): string {
+      return EXERCISES.homeNoteLine
+    },
     Glyph: LighthouseGlyph,
     bestOnNote: false,
     ...homeEntry(),
   },
   {
     id: EXERCISE_FIRST_NOTE_STAGE,
-    name: 'First note',
+    get name(): string {
+      return exerciseName(EXERCISE_FIRST_NOTE_STAGE)
+    },
     group: 'ear',
-    line: 'A song plays up to the singer. Come in on their first note.',
+    get line(): string {
+      return EXERCISES.firstNoteLine
+    },
     Glyph: SpotlightGlyph,
     bestOnNote: false,
     ...firstEntry(),
   },
   {
     id: EXERCISE_LEAP_CLIFFS,
-    name: 'Leap',
+    get name(): string {
+      return exerciseName(EXERCISE_LEAP_CLIFFS)
+    },
     group: 'ear',
-    line: 'Merc sings a note and names a leap. Sing his note, then leap.',
+    get line(): string {
+      return EXERCISES.leapLine
+    },
     Glyph: LeapGlyph,
     bestOnNote: false,
     ...leapEntry(),
   },
   {
     id: EXERCISE_HARMONY_LAKE,
-    name: 'Harmony',
+    get name(): string {
+      return exerciseName(EXERCISE_HARMONY_LAKE)
+    },
     group: 'ear',
-    line: 'Merc sings a short line. Sing it a third above him.',
+    get line(): string {
+      return EXERCISES.harmonyLine
+    },
     Glyph: HarmonyGlyph,
     bestOnNote: false,
     ...harmonyEntry(),
@@ -193,5 +251,5 @@ export function bestLine(exercise: PremiumExercise): string | null {
   const best = exercise.progress()
   if (best === null || !exercise.bestOnNote) return best
   const note = exercise.note()
-  return note === null ? null : `${best} on ${note}`
+  return note === null ? null : EXERCISES.bestOnNote({ best, note })
 }

@@ -15,6 +15,7 @@
 
 import { exerciseLevel } from '@/stores/exercise-level'
 import { firstNoteBest, firstNoteDemoAutoPlays, } from '@/stores/first-note-store'
+import { EXERCISES } from './exercises.messages'
 
 export interface FirstEntry {
   /** First note opens on no one note: always null. */
@@ -31,7 +32,9 @@ export function firstEntry(): FirstEntry {
     note: () => null,
     progress: () => {
       const best = firstNoteBest(exerciseLevel())
-      return best === null ? null : `Best ${best.onNote} of ${best.rounds}`
+      return best === null
+        ? null
+        : EXERCISES.bestOf(best.rounds, { best: best.onNote })
     },
     demoAutoPlays: firstNoteDemoAutoPlays,
   }

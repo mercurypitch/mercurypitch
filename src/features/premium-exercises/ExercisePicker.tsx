@@ -33,6 +33,7 @@ import { tasteRunsUsed, tasteShows } from '@/stores/free-taste-store'
 import type { LegendCardWords } from '@/stores/native-shell-store'
 import type { CatalogueGroup, PremiumExercise } from './catalogue'
 import { bestLine, catalogueGroups } from './catalogue'
+import { EXERCISES } from './exercises.messages'
 import { LegendGlyph } from './glyphs'
 import { lastExercise } from './last-exercise'
 import styles from './premium-exercises.module.css'
@@ -109,7 +110,7 @@ const Card: Component<{
           >
             <span class={styles.cardMeta} data-testid="sing-exercise-meta">
               <Volume2 />
-              Merc sings it first
+              {EXERCISES.mercFirst}
             </span>
           </Show>
           {/* The free taste, while its gate is on and there is no
@@ -142,7 +143,7 @@ const LegendCard: Component<{
       data-group="legend"
     >
       <h3 id={headingId} class={styles.groupTitle}>
-        Legend
+        {EXERCISES.legend}
       </h3>
       <ul class={styles.cards} aria-labelledby={headingId}>
         <li class={styles.cardItem}>
@@ -206,16 +207,16 @@ export const ExercisePicker: Component<ExercisePickerProps> = (props) => {
     <Sheet
       isOpen={props.isOpen}
       close={() => props.close()}
-      ariaLabel="Exercises"
+      ariaLabel={EXERCISES.exercises}
       snap="content"
     >
       <div class={styles.picker} data-testid="sing-exercise-picker">
         <div class={styles.sheetHead}>
-          <h2 class={styles.sheetTitle}>Exercises</h2>
+          <h2 class={styles.sheetTitle}>{EXERCISES.exercises}</h2>
           <button
             type="button"
             class={styles.sheetClose}
-            aria-label="Close"
+            aria-label={EXERCISES.close}
             onClick={() => props.close()}
             data-testid="sing-exercise-close"
           >

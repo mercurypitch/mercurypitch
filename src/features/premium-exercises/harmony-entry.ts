@@ -15,6 +15,7 @@
 
 import { exerciseLevel } from '@/stores/exercise-level'
 import { harmonyBest, harmonyDemoAutoPlays } from '@/stores/harmony-store'
+import { EXERCISES } from './exercises.messages'
 
 export interface HarmonyEntry {
   /** Harmony opens on no one note: always null. */
@@ -31,7 +32,9 @@ export function harmonyEntry(): HarmonyEntry {
     note: () => null,
     progress: () => {
       const best = harmonyBest(exerciseLevel())
-      return best === null ? null : `Best ${best.inHarmony} of ${best.lines}`
+      return best === null
+        ? null
+        : EXERCISES.bestOf(best.lines, { best: best.inHarmony })
     },
     demoAutoPlays: harmonyDemoAutoPlays,
   }

@@ -11,6 +11,7 @@
 
 import { warmedUpToday, warmUpWeek } from '@/features/warm-up/warm-up-store'
 import type { WeekDot } from '@/lib/warm-up-days'
+import { EXERCISES } from './exercises.messages'
 
 export interface WarmEntry {
   note: () => string | null
@@ -19,14 +20,11 @@ export interface WarmEntry {
   demoAutoPlays: () => boolean
 }
 
-/** The card's line once today counts. */
-export const WARMED_UP_TODAY = 'Warmed up today'
-
 /** Reactive reads: each call reads the store as it is now. */
 export function warmEntry(): WarmEntry {
   return {
     note: () => null,
-    progress: () => (warmedUpToday() ? WARMED_UP_TODAY : null),
+    progress: () => (warmedUpToday() ? EXERCISES.warmedUpToday : null),
     week: () => warmUpWeek(),
     demoAutoPlays: () => false,
   }

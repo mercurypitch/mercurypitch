@@ -30,16 +30,18 @@ import { IS_NATIVE_BUILD, PREMIUM_GATE } from '@/lib/native-build'
 import { tasteRunsUsed, tasteShows } from '@/stores/free-taste-store'
 import type { PremiumExercise } from './catalogue'
 import { catalogueGroups } from './catalogue'
+import { EAR_ROOMS_CLOUD } from './ear-rooms.cloud.messages'
 import styles from './ear-rooms-row.module.css'
+import { EXERCISES } from './exercises.messages'
 
 /**
  * The heading's Premium tag. A plain conditional on the constants, so a
- * native build without the gate folds the word away (a `<Show>` would keep
- * its children in that bundle).
+ * native build without the gate folds the word away, and its messages
+ * module with it (a `<Show>` would keep its children in that bundle).
  */
 const PremiumTag: Component = () =>
   IS_NATIVE_BUILD && !PREMIUM_GATE ? null : (
-    <span class={styles.tag}>Premium</span>
+    <span class={styles.tag}>{EAR_ROOMS_CLOUD.premium}</span>
   )
 
 export interface EarRoomsRowProps {
@@ -74,7 +76,7 @@ export function EarRoomsRow(props: EarRoomsRowProps): JSX.Element {
       >
         <div class={styles.head}>
           <h2 id={headingId} class={styles.title}>
-            Ear rooms
+            {EXERCISES.earRooms}
           </h2>
           <Show when={props.free !== true}>
             <PremiumTag />

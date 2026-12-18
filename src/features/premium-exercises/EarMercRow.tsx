@@ -19,6 +19,7 @@ import type { PremiumExerciseId } from '@/lib/domain/exercise-contracts'
 import { exerciseLevel, exerciseLevelName } from '@/stores/exercise-level'
 import type { PremiumExercise } from './catalogue'
 import { catalogueGroups } from './catalogue'
+import { EXERCISES } from './exercises.messages'
 import styles from './premium-exercises.module.css'
 
 export interface EarMercRowProps {
@@ -41,7 +42,7 @@ export function EarMercRow(props: EarMercRowProps): JSX.Element {
         data-testid="ear-merc-row"
       >
         <h2 id={headingId} class={styles.earKicker}>
-          With Merc
+          {EXERCISES.withMerc}
         </h2>
         <ul class={styles.cards}>
           <For each={earRooms()}>

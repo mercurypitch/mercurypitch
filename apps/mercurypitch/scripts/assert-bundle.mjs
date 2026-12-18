@@ -633,6 +633,10 @@ export const KARAOKE_STAGE_2 = [
     'i18n:first-note-songs-cloud',
     "First note's words for the import, in the build's languages",
   ],
+  [
+    'i18n:ear-rooms-cloud',
+    "the Ear rooms' Premium tag, in the build's languages",
+  ],
   // The native onboarding (NATIVE_ONBOARDING, src/lib/native-build.ts): its
   // flag, which the shell imports statically (vite.config.ts lists it), and
   // its layer, a lazy chunk behind the switch.
