@@ -32,6 +32,7 @@ import { ZEN_LYRICS_SIZES } from '@/features/stem-mixer/zen-navigation'
 import { KARAOKE_IMPORT } from '@/lib/native-build'
 import { karaokeAutoIndexShazam, setKaraokeAutoIndexShazam, } from '@/stores/karaoke-settings-store'
 import { TvSettingsGroup } from '../tv/TvSettingsGroup'
+import { KARAOKE_SETTINGS } from './karaoke-settings.messages'
 import { KaraokeSongsGroups } from './KaraokeSongsGroups'
 import { SettingsChoice, SettingsGroup, SettingsRow } from './SettingsList'
 import { SettingsSwitch } from './SettingsSwitch'
@@ -54,8 +55,8 @@ export function lyricsWindowShown(
 /** What the lyrics window row says it does, on this phone. */
 function lyricsWindowSub(platform: string = Capacitor.getPlatform()): string {
   return platform === 'ios'
-    ? 'With the song playing in the background, the lyrics stay in a corner of the screen when you leave the app'
-    : 'When you leave the app during a song, the lyrics stay in a corner of the screen'
+    ? KARAOKE_SETTINGS.lyricsWindowLineIos
+    : KARAOKE_SETTINGS.lyricsWindowLine
 }
 
 export interface KaraokeSettingsScreenProps {
@@ -69,9 +70,13 @@ export function KaraokeSettingsScreen(
   return (
     <div class="mp-set" data-testid="karaoke-settings-screen">
       <SongsGroups />
-      <section class="mp-set-group" aria-label="Lyrics">
-        <h2 class="mp-set-group__title">Lyrics</h2>
-        <div class="mp-set-list" role="radiogroup" aria-label="Lyrics size">
+      <section class="mp-set-group" aria-label={KARAOKE_SETTINGS.lyrics}>
+        <h2 class="mp-set-group__title">{KARAOKE_SETTINGS.lyrics}</h2>
+        <div
+          class="mp-set-list"
+          role="radiogroup"
+          aria-label={KARAOKE_SETTINGS.lyricsSize}
+        >
           <For each={ZEN_LYRICS_SIZES}>
             {(size) => (
               <SettingsChoice
@@ -86,15 +91,15 @@ export function KaraokeSettingsScreen(
           </For>
         </div>
       </section>
-      <SettingsGroup title="Playback">
+      <SettingsGroup title={KARAOKE_SETTINGS.playback}>
         <SettingsRow
           id="karaoke-play-next"
-          label="Play the next song automatically"
-          sub="When a song ends, the next one in the list starts"
+          label={KARAOKE_SETTINGS.playNext}
+          sub={KARAOKE_SETTINGS.playNextLine}
           accessory={
             <SettingsSwitch
               checked={karaokePlayNext()}
-              label="Play the next song automatically"
+              label={KARAOKE_SETTINGS.playNext}
               onChange={(next) => {
                 setKaraokePlayNext(next)
               }}
@@ -103,12 +108,12 @@ export function KaraokeSettingsScreen(
         />
         <SettingsRow
           id="karaoke-background-play"
-          label="Keep playing in the background"
-          sub="The song carries on when you switch apps or lock the screen"
+          label={KARAOKE_SETTINGS.background}
+          sub={KARAOKE_SETTINGS.backgroundLine}
           accessory={
             <SettingsSwitch
               checked={karaokeBackgroundPlay()}
-              label="Keep playing in the background"
+              label={KARAOKE_SETTINGS.background}
               onChange={(next) => {
                 setKaraokeBackgroundPlay(next)
               }}
@@ -118,12 +123,12 @@ export function KaraokeSettingsScreen(
         <Show when={lyricsWindowShown(props.platform)}>
           <SettingsRow
             id="karaoke-picture-in-picture"
-            label="Show lyrics in a small window"
+            label={KARAOKE_SETTINGS.lyricsWindow}
             sub={lyricsWindowSub(props.platform)}
             accessory={
               <SettingsSwitch
                 checked={karaokePictureInPicture()}
-                label="Show lyrics in a small window"
+                label={KARAOKE_SETTINGS.lyricsWindow}
                 onChange={(next) => {
                   setKaraokePictureInPicture(next)
                 }}
@@ -133,15 +138,15 @@ export function KaraokeSettingsScreen(
         </Show>
       </SettingsGroup>
       <TvSettingsGroup />
-      <SettingsGroup title="Mercury Sing">
+      <SettingsGroup title={KARAOKE_SETTINGS.mercurySing}>
         <SettingsRow
           id="karaoke-find-ready"
-          label="Get songs ready to find by singing"
-          sub="Reads each song's singing while the room rests. Off, a song is ready once you turn its notes on."
+          label={KARAOKE_SETTINGS.findReady}
+          sub={KARAOKE_SETTINGS.findReadyLine}
           accessory={
             <SettingsSwitch
               checked={karaokeAutoIndexShazam()}
-              label="Get songs ready to find by singing"
+              label={KARAOKE_SETTINGS.findReady}
               onChange={(next) => {
                 setKaraokeAutoIndexShazam(next)
               }}
