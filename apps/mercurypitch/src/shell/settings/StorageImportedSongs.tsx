@@ -20,6 +20,7 @@ import { removeAllImportedSongs } from '@/features/karaoke-room/karaoke-imported
 import { importedSongsStorageLine, removeImportedQuestion, songsStuckLine, } from './imported-songs-copy'
 import { askSettings } from './settings-alert'
 import { SettingsRow } from './SettingsList'
+import { STORAGE } from './storage.messages'
 import { formatBytes } from './storage-facts'
 import { ClearButton, Dot } from './storage-parts'
 
@@ -45,7 +46,7 @@ export function StorageImportedSongsRow(
   const ask = (count: number): void => {
     askSettings({
       ...removeImportedQuestion(count),
-      confirmLabel: 'Remove',
+      confirmLabel: STORAGE.remove,
       destructive: true,
       onConfirm: () => void remove(),
     })
@@ -57,15 +58,15 @@ export function StorageImportedSongsRow(
         <SettingsRow
           id="storage-imported-songs"
           icon={<Dot category="songs" />}
-          label="Imported songs"
+          label={STORAGE.importedSongs}
           sub={importedSongsStorageLine(songs().count)}
           value={
             songs().bytes === null ? undefined : formatBytes(songs().bytes ?? 0)
           }
           accessory={
             <ClearButton
-              label="Remove imported songs"
-              text="Remove"
+              label={STORAGE.removeSongsLabel}
+              text={STORAGE.remove}
               disabled={songs().count === 0}
               onPress={() => {
                 ask(songs().count)
@@ -83,10 +84,7 @@ export function StorageImportedSongsNote(props: {
 }): JSX.Element {
   return (
     <Show when={props.songs !== undefined}>
-      <p class="mp-set__caption">
-        The example songs are not counted here: they are part of the app, like
-        its rooms' pictures.
-      </p>
+      <p class="mp-set__caption">{STORAGE.examplesNote}</p>
     </Show>
   )
 }

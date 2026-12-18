@@ -2480,6 +2480,13 @@ before it is saved.
 **Rule:** sweep such a surface with `plainEnglish` (`src/tests/helpers/pseudo-sweep.ts`), which takes the brackets out innermost first, and keep `untranslatedText` for a surface whose messages hold only values.
 **See:** `src/tests/helpers/pseudo-sweep.ts`, `src/lib/i18n/testing.ts`
 
+### Where a fixed phrase filled a slot, keep the slot and make the phrase a message
+
+**Symptom:** `i18n-english-diff` exited 1 on the TV chooser's move, whose English held: "this TV" read as only at the fork, and "Forget A TV with no name" and "What A TV with no name shows" as only at the head.
+**Cause:** the fork filled one slot with a TV's name or a fixed phrase (`` `Remember for ${name ?? 'this TV'}` ``, and `` `Forget ${label()}` `` with "A TV with no name" for a TV with none), and the move wrote each fallback's sentence out whole. The diff reads the fork's phrase as a static string the head no longer has, and a slot stands for two words at most, so the fork's `Forget {}` cannot pass "Forget A TV with no name".
+**Rule:** keep the slot and make the phrase a message that fills it (`TV.remember({ tv: name ?? TV.thisTv })`), and say in the translator note what fills the placeholder. Write the sentence out whole only where the diff passes it (`TV.connectedUnnamed`, whose "A TV" the diff does not read as copy).
+**See:** `scripts/i18n-english-diff.mjs`, `apps/mercurypitch/src/shell/tv/tv-copy.ts`, `apps/mercurypitch/src/shell/tv/tv.messages.ts`
+
 ## Process
 
 ### Validate native notation, not just the exporter importing its own bytes

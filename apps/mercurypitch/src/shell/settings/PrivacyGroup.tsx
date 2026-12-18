@@ -7,32 +7,28 @@
 // src/lib/analytics.ts). App Review 5.1.1(ii) asks for an easy way to stop
 // that, so it sits on Settings itself, one tap from the list, not a screen
 // further down. Off takes effect at once and stays on this phone
-// (src/lib/usage-counts.ts); the privacy notice names this row.
+// (src/lib/usage-counts.ts); the privacy notice names this row, in
+// English (settings.messages.ts).
 
 import type { JSX } from 'solid-js'
 import { setUsageCountsOn, usageCountsOn } from '@/lib/usage-counts'
 import { ShieldIcon } from '../icons'
+import { SETTINGS } from './settings.messages'
 import { SettingsGroup, SettingsRow } from './SettingsList'
 import { SettingsSwitch } from './SettingsSwitch'
 
-/** The row's words: the privacy notice quotes the label. */
-export const USAGE_COUNTS_ROW = {
-  label: 'Share anonymous counts',
-  sub: 'Counts app opens, sign-ups, sessions and the steps you reach, under a random ID. Never your name or your voice.',
-} as const
-
 export function PrivacyGroup(): JSX.Element {
   return (
-    <SettingsGroup title="Privacy">
+    <SettingsGroup title={SETTINGS.privacy}>
       <SettingsRow
         id="usage-counts"
         icon={<ShieldIcon />}
-        label={USAGE_COUNTS_ROW.label}
-        sub={USAGE_COUNTS_ROW.sub}
+        label={SETTINGS.usageCounts}
+        sub={SETTINGS.usageCountsLine}
         accessory={
           <SettingsSwitch
             checked={usageCountsOn()}
-            label={USAGE_COUNTS_ROW.label}
+            label={SETTINGS.usageCounts}
             testId="usage-counts-switch"
             onChange={setUsageCountsOn}
           />

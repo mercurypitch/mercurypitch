@@ -36,38 +36,46 @@ import { ExternalIcon, MicIcon, TimerIcon, TuneIcon, WaveIcon } from '../icons'
 import { pushScreen } from '../run-shell-store'
 import { forgetLatencyMeasured, latencyMeasuredAt, measuredLine, recordLatencyMeasured, } from './latency-measured'
 import { closeLatencySheet, latencySheetOpen, openLatencySheet, } from './latency-sheet'
-import type { LevelCheck } from './level-check'
+import type { LevelCheck, LevelCheckState } from './level-check'
 import { createLevelCheck, inputLine, peakLabel, peakText } from './level-check'
+import { MICROPHONE } from './microphone.messages'
 import { SettingsGroup, SettingsRow } from './SettingsList'
 
 /** 7b's first paragraph: what the singer sees, and no one to blame. */
 function latencyIntro(): string {
-  return `Your ${deviceNoun()} takes a moment to play a sound and another to hear one. Over that gap a note you sing lands late against the melody. This plays a few clicks through the speaker, listens for them, and measures the gap.`
+  return MICROPHONE.latencyIntro(deviceNoun())
 }
 
 /** The input card's line while nothing is open. */
-const CLOSED_LINE: Record<string, string> = {
-  idle: 'Opens only while you check the level',
-  opening: 'Opening…',
-  unavailable: 'Could not be opened just now',
+function closedLine(state: LevelCheckState): string {
+  switch (state) {
+    case 'idle':
+      return MICROPHONE.closedIdle
+    case 'opening':
+      return MICROPHONE.closedOpening
+    case 'unavailable':
+      return MICROPHONE.closedUnavailable
+    default:
+      return ''
+  }
 }
 
 function InputCard(props: { check: LevelCheck }): JSX.Element {
   const live = (): boolean => props.check.state() === 'live'
   return (
     <div class="mp-set-card mp-mic__card" data-testid="mic-input">
-      <p class="mp-mic__eyebrow">Input</p>
+      <p class="mp-mic__eyebrow">{MICROPHONE.input}</p>
       <div class="mp-mic__input">
         <MicIcon size={20} />
-        <strong>{props.check.input()?.label ?? 'Microphone'}</strong>
+        <strong>{props.check.input()?.label ?? MICROPHONE.microphone}</strong>
         <Show when={live()}>
-          <span class="mp-mic__chip">In use</span>
+          <span class="mp-mic__chip">{MICROPHONE.inUse}</span>
         </Show>
       </div>
       <p class="mp-mic__meta">
         <Show
           when={live() ? props.check.input() : null}
-          fallback={CLOSED_LINE[props.check.state()] ?? ''}
+          fallback={closedLine(props.check.state())}
         >
           {(facts) => inputLine(facts())}
         </Show>
@@ -82,12 +90,12 @@ function LevelCard(props: {
 }): JSX.Element {
   const closedAsk = (): string =>
     props.check.state() === 'unavailable'
-      ? 'The microphone could not be opened just now.'
-      : 'The microphone opens only while you check.'
+      ? MICROPHONE.closedAskUnavailable
+      : MICROPHONE.closedAsk
 
   return (
     <div class="mp-set-card mp-mic__card" data-testid="mic-level">
-      <p class="mp-mic__eyebrow">Level check</p>
+      <p class="mp-mic__eyebrow">{MICROPHONE.levelCheck}</p>
       <Show
         when={props.check.state() === 'live'}
         fallback={
@@ -103,15 +111,15 @@ function LevelCard(props: {
                 }}
               >
                 {props.check.state() === 'unavailable'
-                  ? 'Try again'
-                  : 'Check the level'}
+                  ? MICROPHONE.tryAgain
+                  : MICROPHONE.checkLevel}
               </button>
             </Show>
           </div>
         }
       >
         <div class="mp-mic__row">
-          <span class="mp-mic__ask">Say something at singing volume.</span>
+          <span class="mp-mic__ask">{MICROPHONE.sayAtSingingVolume}</span>
           <span class="mp-mic__peak">{peakText(props.check.peak())}</span>
         </div>
         <div
@@ -141,15 +149,15 @@ function routeStillToMeasure(): string | null {
 /** The measure button's words: again, or for a route still to measure. */
 function measureLabel(): string {
   const route = routeStillToMeasure()
-  if (route !== null) return `Measure latency for ${route}`
-  return micLatencyMs() > 0 ? 'Measure latency again' : 'Measure latency'
+  if (route !== null) return MICROPHONE.measureFor({ route })
+  return micLatencyMs() > 0 ? MICROPHONE.measureAgain : MICROPHONE.measure
 }
 
 function LatencyRow(): JSX.Element {
   const measured = (): string | undefined => {
     if (micLatencyMs() === 0) return undefined
     const route = routeStillToMeasure()
-    if (route !== null) return `Not yet measured on ${route}`
+    if (route !== null) return MICROPHONE.notYetMeasuredOn({ route })
     const at = latencyMeasuredAt()
     return at === null ? undefined : measuredLine(at)
   }
@@ -157,9 +165,11 @@ function LatencyRow(): JSX.Element {
     <SettingsRow
       id="mic-latency"
       icon={<TimerIcon />}
-      label="Latency"
+      label={MICROPHONE.latency}
       sub={measured()}
-      value={micLatencyMs() > 0 ? `${micLatencyMs()} ms` : 'Not measured'}
+      value={
+        micLatencyMs() > 0 ? `${micLatencyMs()} ms` : MICROPHONE.notMeasured
+      }
     />
   )
 }
@@ -175,8 +185,7 @@ function Refused(): JSX.Element {
       >
         <MicIcon size={20} />
         <p>
-          <strong>Microphone access is off.</strong> Mercury Pitch cannot hear
-          you until it is allowed in the Settings app.
+          <strong>{MICROPHONE.refusedLead}</strong> {MICROPHONE.refusedRest}
         </p>
       </div>
       <button
@@ -188,14 +197,14 @@ function Refused(): JSX.Element {
         }}
       >
         <ExternalIcon size={18} />
-        Open Settings
+        {MICROPHONE.openSettings}
       </button>
       <SettingsGroup>
         <SettingsRow
           id="mic-input"
           icon={<MicIcon />}
-          label="Input"
-          value="Not available"
+          label={MICROPHONE.input}
+          value={MICROPHONE.notAvailable}
         />
         <LatencyRow />
       </SettingsGroup>
@@ -208,7 +217,7 @@ function LatencySheet(): JSX.Element {
     <Sheet
       isOpen={latencySheetOpen()}
       close={closeLatencySheet}
-      ariaLabel="Microphone latency"
+      ariaLabel={MICROPHONE.sheet}
     >
       <Show when={latencySheetOpen()}>
         <MicLatencyWizard
@@ -293,7 +302,7 @@ export function MicrophoneScreen(): JSX.Element {
           <SettingsRow
             id="mic-room-noise"
             icon={<WaveIcon />}
-            label="Room noise"
+            label={MICROPHONE.roomNoise}
             value={describeSensitivityPosition(sensitivityPosition())}
             onPress={() => {
               pushScreen('room-noise')
@@ -302,19 +311,19 @@ export function MicrophoneScreen(): JSX.Element {
           <SettingsRow
             id="mic-auto-calibrate"
             icon={<TuneIcon />}
-            label="Auto-calibrate sensitivity"
-            sub="Listens to the room for a second, then sets Room noise"
+            label={MICROPHONE.autoCalibrate}
+            sub={MICROPHONE.autoCalibrateLine}
             accessory={
               <button
                 type="button"
                 class="mp-set-button mp-set-button--secondary mp-set-button--small"
-                aria-label="Auto-calibrate sensitivity"
+                aria-label={MICROPHONE.autoCalibrate}
                 disabled={!live() || calibrating()}
                 onClick={() => {
                   void calibrate()
                 }}
               >
-                Run
+                {MICROPHONE.run}
               </button>
             }
           />

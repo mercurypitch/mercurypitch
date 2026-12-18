@@ -18,6 +18,7 @@ import type { JSX } from 'solid-js'
 import { createMemo, createSignal, For, Index, onCleanup, Show, untrack, } from 'solid-js'
 import './licenses.css'
 import { drawLater, flowText, stretchesOf } from './license-text'
+import { LICENSES } from './licenses.messages'
 import type { NoticeEntry } from './licenses-list'
 import { entryLinks, noticesRead, openedNotice, releaseNoticesIfClosed, } from './licenses-list'
 import { SettingsGroup, SettingsLinkRow } from './SettingsList'
@@ -83,9 +84,16 @@ function SongCredit(props: { entry: NoticeEntry }): JSX.Element {
         class="mp-set__caption mp-license__line"
         data-testid="license-song-line"
       >
-        {props.entry.name}
-        {props.entry.by === undefined ? '' : ` by ${props.entry.by}`}
-        {`, ${props.entry.licenseName ?? props.entry.license}.`}
+        {props.entry.by === undefined
+          ? LICENSES.credit({
+              name: props.entry.name,
+              license: props.entry.licenseName ?? props.entry.license,
+            })
+          : LICENSES.creditBy({
+              name: props.entry.name,
+              by: props.entry.by,
+              license: props.entry.licenseName ?? props.entry.license,
+            })}
       </p>
       <Show when={props.entry.changes}>
         {(changes) => (

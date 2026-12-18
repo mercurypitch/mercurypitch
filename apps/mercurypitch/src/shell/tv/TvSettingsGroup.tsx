@@ -20,6 +20,7 @@ import { createMemo, For, Show } from 'solid-js'
 import './tv.css'
 import { TvIcon } from '../icons'
 import { SettingsChoice, SettingsGroup, SettingsRow, } from '../settings/SettingsList'
+import { TV } from './tv.messages'
 import { changeTvChoice, tvChoiceAvailable } from './tv-choice'
 import { tvChoiceWords, tvNoneYetLine, tvSettingsName } from './tv-copy'
 import { forgetTv, rememberedChoice, rememberedTvs, TV_CHOICES, } from './tv-memory'
@@ -42,16 +43,16 @@ function RememberedTvCard(props: RememberedTvCardProps): JSX.Element {
             type="button"
             class="mp-set-button mp-set-button--secondary mp-set-button--small"
             data-testid="tv-forget"
-            aria-label={`Forget ${label()}`}
+            aria-label={TV.forgetTv({ tv: label() })}
             onClick={() => {
               forgetTv(props.name)
             }}
           >
-            Forget
+            {TV.forget}
           </button>
         }
       />
-      <div role="radiogroup" aria-label={`What ${label()} shows`}>
+      <div role="radiogroup" aria-label={TV.showsTv({ tv: label() })}>
         <For each={TV_CHOICES}>
           {(choice) => (
             <SettingsChoice
@@ -78,7 +79,7 @@ export function TvSettingsGroup(): JSX.Element {
       <Show
         when={names().length > 0}
         fallback={
-          <SettingsGroup title="TV">
+          <SettingsGroup title={TV.group}>
             <SettingsRow
               id="tv-none"
               icon={<TvIcon />}
@@ -87,8 +88,8 @@ export function TvSettingsGroup(): JSX.Element {
           </SettingsGroup>
         }
       >
-        <section class="mp-set-group" aria-label="TV">
-          <h2 class="mp-set-group__title">TV</h2>
+        <section class="mp-set-group" aria-label={TV.group}>
+          <h2 class="mp-set-group__title">{TV.group}</h2>
           <div class="mp-tv-set">
             <For each={names()}>
               {(name) => <RememberedTvCard name={name} />}

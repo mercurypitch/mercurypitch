@@ -6,6 +6,7 @@
 // (StorageImportedSongs.tsx), which a build without Import does not carry.
 
 import type { JSX } from 'solid-js'
+import { STORAGE } from './storage.messages'
 
 /** The categories, in the order the screen lists them. Each has its colour
  *  class, on its row's dot and on its part of the bar. `songs` is the
@@ -31,7 +32,7 @@ export function ClearButton(props: {
       disabled={props.disabled}
       onClick={() => props.onPress?.()}
     >
-      {props.text ?? 'Clear'}
+      {props.text ?? STORAGE.clear}
     </button>
   )
 }

@@ -23,7 +23,7 @@
 
 import type { JSX } from 'solid-js'
 import { onCleanup, onMount, Show } from 'solid-js'
-import { thisDevice, thisDeviceLower } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
 import { LANGUAGE_CHOICE } from '@/lib/i18n/locale'
 import { KARAOKE_IMPORT } from '@/lib/native-build'
 import { theme, themeSource } from '@/stores/theme-store'
@@ -39,6 +39,8 @@ import { LANGUAGE } from './language.messages'
 import { languageLabel } from './LanguageScreen'
 import { knownInput } from './level-check'
 import { PrivacyGroup } from './PrivacyGroup'
+import { SETTINGS_CLOUD } from './settings.cloud.messages'
+import { SETTINGS } from './settings.messages'
 import { AccountAvatar, SettingsGroup, SettingsRow } from './SettingsList'
 import { formatBytes, loadStorageFacts, storageTotal } from './storage-facts'
 
@@ -58,7 +60,7 @@ export type SettingsSubScreen =
 function microphoneValue(): string | undefined {
   const heard = knownInput()
   if (heard === null) return undefined
-  return heard === 'denied' ? 'Off' : heard.label
+  return heard === 'denied' ? SETTINGS.microphoneOff : heard.label
 }
 
 /**
@@ -95,7 +97,7 @@ function AccountGroup(props: SettingsScreenProps): JSX.Element {
         <SettingsRow
           id="delete-account"
           icon={<TrashIcon />}
-          label="Delete account"
+          label={SETTINGS.deleteAccount}
           tone="danger"
           onPress={() => {
             props.onPush('delete-account')
@@ -133,11 +135,11 @@ export function SettingsScreen(props: SettingsScreenProps): JSX.Element {
       <div class="mp-set__cols">
         <div class="mp-set__col">
           <AccountGroup onPush={props.onPush} />
-          <SettingsGroup title={thisDevice()}>
+          <SettingsGroup title={SETTINGS.thisDevice(deviceNoun())}>
             <SettingsRow
               id="microphone"
               icon={<MicIcon />}
-              label="Microphone"
+              label={SETTINGS.microphone}
               value={microphoneValue()}
               onPress={() => {
                 props.onPush('microphone')
@@ -146,7 +148,7 @@ export function SettingsScreen(props: SettingsScreenProps): JSX.Element {
             <SettingsRow
               id="storage"
               icon={<StorageIcon />}
-              label="Storage"
+              label={SETTINGS.storage}
               value={
                 storageTotal() === null
                   ? undefined
@@ -159,7 +161,7 @@ export function SettingsScreen(props: SettingsScreenProps): JSX.Element {
             <SettingsRow
               id="this-phone"
               icon={<PhoneIcon />}
-              label={thisDevice()}
+              label={SETTINGS.thisDevice(deviceNoun())}
               value={deviceFacts()?.model ?? undefined}
               onPress={() => {
                 props.onPush('this-phone')
@@ -168,7 +170,7 @@ export function SettingsScreen(props: SettingsScreenProps): JSX.Element {
             <SettingsRow
               id="appearance"
               icon={<ContrastIcon />}
-              label="Appearance"
+              label={SETTINGS.appearance}
               value={appearanceLabel(themeSource(), theme())}
               onPress={() => {
                 props.onPush('appearance')
@@ -210,12 +212,12 @@ export function SettingsScreen(props: SettingsScreenProps): JSX.Element {
           {/* The rooms keep their own options behind their own gear. Sing's
               row only says where; Karaoke's opens the two of its settings a
               singer may look for here (plan S8 §9). */}
-          <SettingsGroup title="Rooms">
+          <SettingsGroup title={SETTINGS.rooms}>
             <SettingsRow
               id="rooms-sing"
               icon={<MicIcon />}
-              label="Sing"
-              sub="Its options are behind the room's gear"
+              label={SETTINGS.sing}
+              sub={SETTINGS.singLine}
             />
             {/* A build that imports songs has the songs on this device
                 there too; the subscription and the songs left are Cloud's,
@@ -223,11 +225,11 @@ export function SettingsScreen(props: SettingsScreenProps): JSX.Element {
             <SettingsRow
               id="rooms-karaoke"
               icon={<KaraokeIcon />}
-              label="Karaoke"
+              label={SETTINGS.karaoke}
               sub={
                 KARAOKE_IMPORT
-                  ? `Songs on ${thisDeviceLower()}, lyrics`
-                  : 'Text size and the next song'
+                  ? SETTINGS_CLOUD.karaokeLine(deviceNoun())
+                  : SETTINGS.karaokeLine
               }
               onPress={() => {
                 props.onPush('karaoke')
@@ -237,11 +239,11 @@ export function SettingsScreen(props: SettingsScreenProps): JSX.Element {
           {/* The anonymous counts' switch, on the list itself: the way out
               of them is one tap from Settings (PrivacyGroup). */}
           <PrivacyGroup />
-          <SettingsGroup title="About">
+          <SettingsGroup title={SETTINGS.about}>
             <SettingsRow
               id="about"
               icon={<InfoIcon />}
-              label="About Mercury Pitch"
+              label={SETTINGS.aboutApp}
               value={deviceFacts()?.version ?? undefined}
               onPress={() => {
                 props.onPush('about')
@@ -251,7 +253,7 @@ export function SettingsScreen(props: SettingsScreenProps): JSX.Element {
         </div>
       </div>
       <p class="mp-set__privacy">
-        <LockIcon size={14} /> Only you can hear you.
+        <LockIcon size={14} /> {SETTINGS.privacyLine}
       </p>
     </div>
   )

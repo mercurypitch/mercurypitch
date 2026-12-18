@@ -21,6 +21,7 @@ import { createSignal } from 'solid-js'
 import type { DeviceTier } from '@/lib/device-tier'
 import { deviceTier } from '@/lib/device-tier'
 import { ambient } from '../../alley/RoomsAlley'
+import { THIS_PHONE } from './this-phone.messages'
 
 export interface DeviceFacts {
   /** "iPhone17,3", or "Google Pixel 8". */
@@ -75,29 +76,37 @@ export function versionLine(version: string, build: string): string {
   return build === '' ? version : `${version} (${build})`
 }
 
-const TIERS: Record<DeviceTier, string> = {
-  high: 'High',
-  balanced: 'Balanced',
-  low: 'Low',
-}
-
 export function tierLabel(tier: DeviceTier): string {
-  return TIERS[tier]
-}
-
-const SESSIONS: Record<string, string> = {
-  auto: 'Automatic',
-  playback: 'Playback',
-  'play-and-record': 'Play and record',
-  ambient: 'Ambient',
-  transient: 'Transient',
-  'transient-solo': 'Transient solo',
+  switch (tier) {
+    case 'high':
+      return THIS_PHONE.graphicsHigh
+    case 'balanced':
+      return THIS_PHONE.graphicsBalanced
+    case 'low':
+      return THIS_PHONE.graphicsLow
+  }
 }
 
 /** The audio session in words: "Play and record". */
 export function audioSessionLine(type: string | undefined): string {
-  if (type === undefined) return 'Not available'
-  return SESSIONS[type] ?? type
+  switch (type) {
+    case undefined:
+      return THIS_PHONE.notAvailable
+    case 'auto':
+      return THIS_PHONE.sessionAuto
+    case 'playback':
+      return THIS_PHONE.sessionPlayback
+    case 'play-and-record':
+      return THIS_PHONE.sessionPlayAndRecord
+    case 'ambient':
+      return THIS_PHONE.sessionAmbient
+    case 'transient':
+      return THIS_PHONE.sessionTransient
+    case 'transient-solo':
+      return THIS_PHONE.sessionTransientSolo
+    default:
+      return type
+  }
 }
 
 /** The graphics tier the app runs at. */
@@ -121,8 +130,10 @@ export function detailsText(
   rows: readonly { label: string; value: string }[],
 ): string {
   return [
-    'Mercury Pitch',
-    ...rows.map((row) => `${row.label}: ${row.value}`),
+    THIS_PHONE.appName,
+    ...rows.map((row) =>
+      THIS_PHONE.detailsRow({ label: row.label, value: row.value }),
+    ),
   ].join('\n')
 }
 

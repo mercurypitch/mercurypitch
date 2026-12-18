@@ -19,6 +19,7 @@ import '../settings/settings.css'
 import './tv.css'
 import { Sheet } from '@/components/mobile/Sheet'
 import { TvLyricsIcon, TvStageIcon } from '../icons'
+import { TV } from './tv.messages'
 import { chooseTv, notNowTv, tvChoiceAsking, tvChoiceUp } from './tv-choice'
 import { TV_SHEET, tvChoiceWords, tvConnectedLine, tvKeepMirroringLabel, tvRememberLabel, } from './tv-copy'
 import type { TvChoice } from './tv-memory'
@@ -93,7 +94,7 @@ export function TvChoiceSheet(): JSX.Element {
         </div>
         <h2 class="mp-offer__title">{TV_SHEET.title}</h2>
         <p class="mp-keep__fact">{tvConnectedLine(name())}</p>
-        <div class="mp-tv-options" role="group" aria-label="What the TV shows">
+        <div class="mp-tv-options" role="group" aria-label={TV.choices}>
           <TvOption
             choice="stage"
             icon={<TvStageIcon />}

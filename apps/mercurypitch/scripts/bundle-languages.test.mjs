@@ -314,7 +314,7 @@ describe("Cloud's messages", () => {
     )
   })
 
-  it("pass in the repository today, First note's and the alley's Cloud messages filed under Cloud's switch", () => {
+  it("pass in the repository today, every Cloud surface's messages filed under Cloud's switch", () => {
     const surfaces = cloudSurfaces(REPO)
 
     expect(surfaces).toEqual([
@@ -326,13 +326,17 @@ describe("Cloud's messages", () => {
         file: 'apps/mercurypitch/src/alley/alley.cloud.messages.ts',
         id: 'i18n:alley-cloud',
       },
+      {
+        file: 'apps/mercurypitch/src/shell/settings/settings.cloud.messages.ts',
+        id: 'i18n:settings-cloud',
+      },
     ])
     expect(
       cloudCopyCheck({ surfaces, pieces: markersBySwitch(KARAOKE_STAGE_2) }),
     ).toEqual({
       ok: true,
       label:
-        "Cloud's messages are filed under KARAOKE_IMPORT in KARAOKE_STAGE_2 (2 surfaces in *.cloud.messages.ts)",
+        "Cloud's messages are filed under KARAOKE_IMPORT in KARAOKE_STAGE_2 (3 surfaces in *.cloud.messages.ts)",
       fix: '',
     })
   })

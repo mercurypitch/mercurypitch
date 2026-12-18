@@ -13,6 +13,7 @@
 
 import { createSignal } from 'solid-js'
 import { currentLatencyKey } from '@/stores/mic-latency-store'
+import { MICROPHONE } from './microphone.messages'
 
 const KEY = 'mp:mic-latency-measured'
 
@@ -77,7 +78,7 @@ const DAY_FORMAT = new Intl.DateTimeFormat('en-GB', {
 
 /** "Measured 21 September 2026". */
 export function measuredLine(at: Date): string {
-  return `Measured ${DAY_FORMAT.format(at)}`
+  return MICROPHONE.measured({ day: DAY_FORMAT.format(at) })
 }
 
 /** Tests: read again from storage, as a fresh start would. */
