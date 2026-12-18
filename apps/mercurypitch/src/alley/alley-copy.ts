@@ -3,7 +3,10 @@
 // ============================================================
 //
 // The owner's copy (S4 decision 6, 23 Sep 2026), kept apart from the markup
-// so a line can be swapped without reading a component. The room NAMES are
+// so a line can be swapped without reading a component. The words
+// themselves are the alley's messages (alley.messages.ts), in the app's
+// language; this module reads them, each when it is shown, and keeps the
+// names the alley has always read them by. The room NAMES are
 // not here: they come from `src/features/rooms/room-names.ts`, the single
 // place the header chip, the session pill and now the doors all read, so the
 // three cannot disagree.
@@ -16,36 +19,61 @@
 // coming. A store build names only what a singer can open today.
 
 import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
+import { ALLEY_CLOUD } from './alley.cloud.messages'
+import { ALLEY } from './alley.messages'
 import type { DoorKey } from './alley-plate'
 
 export const ALLEY_COPY = {
   /** First run only: the welcome's headline and its one supporting line. */
-  headline: 'Pick a room. Make a sound.',
+  get headline(): string {
+    return ALLEY.headline
+  },
   /** The rooms a door opens, by the names their cards wear. No promise. */
-  subline: 'Open tonight: Sing, Karaoke, Ear Lab, Piano and Guitar.',
+  get subline(): string {
+    return ALLEY.subline
+  },
   /**
    * First run with no network: the servers' notice, under the subline
    * (alley-welcome.ts `firstLaunchOfflineWords`).
    */
-  offline:
-    "You're offline. You can still sing. Signing in waits for a connection.",
+  get offline(): string {
+    return ALLEY.offline
+  },
   /** A return visit: the compact title in the headline's place. */
-  returnTitle: 'Rooms',
+  get returnTitle(): string {
+    return ALLEY.returnTitle
+  },
   /** The mark's accessible name. */
-  brand: 'MercuryPitch',
+  get brand(): string {
+    return ALLEY.brand
+  },
   /** The group the doors are, for a screen reader. */
-  doorsLabel: 'Rooms',
+  get doorsLabel(): string {
+    return ALLEY.doorsLabel
+  },
   /** The capsule under a picked door. */
-  enter: 'Enter',
-} as const
+  get enter(): string {
+    return ALLEY.enter
+  },
+}
 
 /** What each door is FOR — the activity, as the rail and the tabs say it. */
 export const DOOR_ROOM_LABEL: Record<DoorKey, string> = {
-  ear: 'Ear Lab',
-  piano: 'Piano',
-  karaoke: 'Karaoke',
-  sing: 'Sing',
-  guitar: 'Guitar',
+  get ear(): string {
+    return ALLEY.ear
+  },
+  get piano(): string {
+    return ALLEY.piano
+  },
+  get karaoke(): string {
+    return ALLEY.karaoke
+  },
+  get sing(): string {
+    return ALLEY.sing
+  },
+  get guitar(): string {
+    return ALLEY.guitar
+  },
 }
 
 /**
@@ -54,20 +82,29 @@ export const DOOR_ROOM_LABEL: Record<DoorKey, string> = {
  * view has no Web MIDI, so a keyboard cannot reach the tab there.
  */
 export const DOOR_LINE: Record<DoorKey, string> = {
-  sing: 'A live stage for your voice.',
-  ear: 'Cents and milliseconds, never a percent.',
-  piano: 'Falling notes. Play along.',
-  guitar: 'Tuner, fretboard and tab.',
+  get sing(): string {
+    return ALLEY.singLine
+  },
+  get ear(): string {
+    return ALLEY.earLine
+  },
+  get piano(): string {
+    return ALLEY.pianoLine
+  },
+  get guitar(): string {
+    return ALLEY.guitarLine
+  },
   /**
    * A native build without Cloud has no way to a song of one's own: its
    * room holds the example songs. So its door says what the room does with
    * them, in More's words for it (more-lines.ts `karaokeLine`). A plain
-   * conditional on the constants, which that build folds to its own line.
+   * conditional on the constants, which that build folds to its own line,
+   * leaving Cloud's line (alley.cloud.messages.ts) out of it.
    */
   get karaoke(): string {
     return IS_NATIVE_BUILD && !KARAOKE_IMPORT
-      ? 'Sing along with the words.'
-      : 'Sing your favorite songs.'
+      ? ALLEY.karaokeLine
+      : ALLEY_CLOUD.karaokeLine
   },
 }
 
@@ -76,10 +113,14 @@ export const DOOR_LINE: Record<DoorKey, string> = {
  * A live stage for your voice."
  */
 export function doorLabel(key: DoorKey, name: string): string {
-  return `${DOOR_ROOM_LABEL[key]}, ${name}. ${DOOR_LINE[key]}`
+  return ALLEY.doorLabel({
+    room: DOOR_ROOM_LABEL[key],
+    venue: name,
+    line: DOOR_LINE[key],
+  })
 }
 
 /** The card's title line: "Sing · Retro Analog Studio". */
 export function doorTitle(key: DoorKey, name: string): string {
-  return `${DOOR_ROOM_LABEL[key]} · ${name}`
+  return ALLEY.doorTitle({ room: DOOR_ROOM_LABEL[key], venue: name })
 }
