@@ -25,6 +25,9 @@
 import type { Accessor } from 'solid-js'
 import { createEffect, on, onCleanup, untrack } from 'solid-js'
 import type { PremiumExerciseId } from '@/lib/domain/exercise-contracts'
+import { EXERCISE_WARM_UP_PATH } from '@/lib/domain/exercise-contracts'
+import { exerciseName } from '@/stores/exercise-names'
+import { ROOM_KIT } from './room-kit.messages'
 
 /** A room's place in the Warm-up, and the way back to it. */
 export interface RoutineStop {
@@ -84,18 +87,28 @@ export const ROUTINE_RESULT_HOLD_MS = 2400
  */
 export const ROUTINE_TAP_GRACE_MS = 600
 
-/** The words warm-up mode adds to a room. */
+/** The words warm-up mode adds to a room, each read where it is drawn. */
 export const ROUTINE_WORDS = {
-  skip: 'Skip stop',
+  get skip(): string {
+    return ROOM_KIT.skipStop
+  },
   /** The tap anywhere at the held result, as a screen reader hears it. */
-  onward: 'Back to the warm-up',
-} as const
+  get onward(): string {
+    return ROOM_KIT.backToWarmUp
+  },
+}
 
-/** "Warm-up 2 of 4": the chip before the take. */
+/**
+ * "Warm-up 2 of 4": the chip before the take, the Warm-up named as its own
+ * bar names it.
+ */
 export function routineChip(
   stop: Pick<RoutineStop, 'index' | 'count'>,
 ): string {
-  return `Warm-up ${stop.index + 1} of ${stop.count}`
+  return ROOM_KIT.stopOf(stop.count, {
+    index: stop.index + 1,
+    name: exerciseName(EXERCISE_WARM_UP_PATH),
+  })
 }
 
 export interface RoutineHoldSetup {

@@ -37,6 +37,7 @@ import type { DemoTip, ExerciseDemo, } from '@/components/demo-kit/useExerciseDe
 import { LevelControl } from '@/components/room-kit/LevelControl'
 import type { MicState } from '@/components/room-kit/mic-state'
 import { micLabel as labelFor } from '@/components/room-kit/mic-state'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import { createMeasure, cssPx } from '@/components/room-kit/room-measure'
 import { ResultCard } from '@/components/room-kit/RoomHeader'
 import type { RoomStyles, ShellRun } from '@/components/room-kit/RoomShell'
@@ -44,6 +45,7 @@ import { createRoomShell, RoomShell, ShellBarEnd, ShellBubble, ShellDock, ShellH
 import type { RoutineStop } from '@/components/room-kit/routine-stop'
 import type { PremiumExerciseId } from '@/lib/domain/exercise-contracts'
 import type { ExerciseLevel } from '@/stores/exercise-level'
+import { GLIDE } from './glide.messages'
 import type { GlideRoomState } from './glide-room-machine'
 import { glideMicState } from './glide-room-machine'
 
@@ -194,7 +196,7 @@ export function GlideRoomScreen<
                 ? null
                 : {
                     id: exercise,
-                    line: `${litText(summary)} lit`,
+                    line: GLIDE.litLine({ pct: summary.litPct }),
                     settledNote: room.settledNote(),
                   }
             },
@@ -264,8 +266,8 @@ export function GlideRoomScreen<
 
   const micLabel = (): string => {
     if (scripted()) return props.words.start
-    if (phase() === 'starting') return 'Opening the microphone'
-    if (phase() === 'settle') return 'Listening for your note. Tap to stop'
+    if (phase() === 'starting') return ROOM_KIT.micOpening
+    if (phase() === 'settle') return ROOM_KIT.micSettle
     return labelFor(micState(), props.words.start)
   }
 

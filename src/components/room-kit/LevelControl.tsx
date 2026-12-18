@@ -19,6 +19,7 @@ import { Sheet } from '@/components/mobile/Sheet'
 import type { ExerciseLevel } from '@/stores/exercise-level'
 import { EXERCISE_LEVELS, exerciseLevel, exerciseLevelName, setExerciseLevel, } from '@/stores/exercise-level'
 import styles from './LevelControl.module.css'
+import { ROOM_KIT } from './room-kit.messages'
 
 export interface LevelControlProps {
   /** A class of the room's own for the pill, if it places it itself. */
@@ -48,31 +49,34 @@ export function LevelControl(props: LevelControlProps): JSX.Element {
         }
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        aria-label={`Level: ${exerciseLevelName(exerciseLevel())}`}
+        aria-label={ROOM_KIT.levelPill({
+          level: exerciseLevelName(exerciseLevel()),
+        })}
         data-testid={props.testId}
       >
         {exerciseLevelName(exerciseLevel())}
         <ChevronDown size={12} />
       </button>
-      <Sheet isOpen={open()} close={() => setOpen(false)} ariaLabel="Level">
+      <Sheet
+        isOpen={open()}
+        close={() => setOpen(false)}
+        ariaLabel={ROOM_KIT.level}
+      >
         <div class={styles.head}>
           <div>
-            <h2 class={styles.title}>Level</h2>
-            <p class={styles.sub}>
-              This is the Accuracy Tier from Settings, so your other exercises
-              use it too.
-            </p>
+            <h2 class={styles.title}>{ROOM_KIT.level}</h2>
+            <p class={styles.sub}>{ROOM_KIT.levelLine}</p>
           </div>
           <button
             type="button"
             class={styles.close}
             onClick={() => setOpen(false)}
-            aria-label="Close"
+            aria-label={ROOM_KIT.close}
           >
             <X />
           </button>
         </div>
-        <div class={styles.levels} role="group" aria-label="Levels">
+        <div class={styles.levels} role="group" aria-label={ROOM_KIT.levels}>
           <For each={EXERCISE_LEVELS}>
             {(level) => (
               <button

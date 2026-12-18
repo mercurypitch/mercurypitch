@@ -17,6 +17,7 @@ import { echoWindow } from '@/lib/sequence/phrase-fit'
 import { echoBest, echoDemoAutoPlays, rememberedEchoRoot, } from '@/stores/echo-store'
 import { exerciseLevel } from '@/stores/exercise-level'
 import { vocalRangePreset } from '@/stores/settings-store'
+import { EXERCISES } from './exercises.messages'
 
 export interface EchoEntry {
   /** The note the first phrase starts on ("C4"), or null before there is one. */
@@ -44,7 +45,9 @@ export function echoEntry(): EchoEntry {
     },
     progress: () => {
       const best = echoBest(exerciseLevel())
-      return best === null ? null : `Best ${best.landed} of ${best.notes}`
+      return best === null
+        ? null
+        : EXERCISES.bestOf(best.notes, { best: best.landed })
     },
     demoAutoPlays: echoDemoAutoPlays,
   }

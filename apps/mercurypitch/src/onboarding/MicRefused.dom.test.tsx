@@ -171,10 +171,9 @@ describe('a refused mic in the first run, on the phone', () => {
     await settle()
     expect(controller?.state().phase).toBe('blocked')
     expect(q('onboarding-without-mic')?.textContent).toMatch(/^⟦.*⟧$/su)
-    // Open Settings is the room kit's button (RoomControls.tsx), and moves
-    // with the room kit.
-    expect(untranslatedText(view?.container as HTMLElement)).toEqual([
-      'Open Settings',
-    ])
+    // Open Settings is the room kit's button (RoomControls.tsx), which says
+    // its words through the layer too (room-kit.messages.ts).
+    expect(q('mic-open-settings')?.textContent).toMatch(/^⟦.*⟧$/su)
+    expect(untranslatedText(view?.container as HTMLElement)).toEqual([])
   })
 })

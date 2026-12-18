@@ -36,6 +36,7 @@ import type { PremiumExerciseId } from '@/lib/domain/exercise-contracts'
 import { weekSaid } from '@/lib/warm-up-days'
 import type { PremiumExercise } from './catalogue'
 import { catalogueEntry } from './catalogue'
+import { EXERCISES } from './exercises.messages'
 import { PlayGlyph } from './glyphs'
 import { lastExercise } from './last-exercise'
 import styles from './premium-exercises.module.css'
@@ -55,7 +56,8 @@ export interface ExerciseRowProps {
 /**
  * "Long note · A3. Best 9.4 s. Open your last exercise", or "Warm-up.
  * Warmed up today. Warmed up this week: Monday and today. Open your last
- * exercise".
+ * exercise": the pill's words and its lines, a sentence each, then what a
+ * tap does.
  */
 function pillName(exercise: PremiumExercise): string {
   const note = exercise.note()
@@ -66,7 +68,7 @@ function pillName(exercise: PremiumExercise): string {
     .filter((line) => line !== null)
     .map((line) => `${line}. `)
     .join('')
-  return `${shown}. ${said}Open your last exercise`
+  return `${shown}. ${said}${EXERCISES.openLast}`
 }
 
 export function ExerciseRow(props: ExerciseRowProps): JSX.Element {
@@ -92,7 +94,7 @@ export function ExerciseRow(props: ExerciseRowProps): JSX.Element {
             data-testid="sing-exercise-browse"
           >
             <ListRows />
-            Exercises
+            {EXERCISES.exercises}
           </button>
         }
       >
@@ -146,7 +148,7 @@ export function ExerciseRow(props: ExerciseRowProps): JSX.Element {
             <button
               type="button"
               class={styles.door}
-              aria-label="All exercises"
+              aria-label={EXERCISES.allExercises}
               aria-disabled={quiet()}
               onClick={browse}
               data-testid="sing-exercise-door"

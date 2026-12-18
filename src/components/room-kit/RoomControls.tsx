@@ -30,6 +30,7 @@ import { onAppReturn } from './app-leave'
 import type { MicState } from './mic-state'
 import { ringLevel, ringLook, smoothLevel } from './mic-state'
 import { prefersReducedMotion } from './reduced-motion'
+import { ROOM_KIT } from './room-kit.messages'
 import styles from './RoomControls.module.css'
 import type { CaptureFailure } from './useExerciseCapture'
 
@@ -147,7 +148,7 @@ export function ResultActions(props: ResultActionsProps): JSX.Element {
         onClick={() => props.onAgain()}
         data-testid={props.againTestId}
       >
-        Again
+        {ROOM_KIT.again}
       </button>
       <button
         type="button"
@@ -155,7 +156,7 @@ export function ResultActions(props: ResultActionsProps): JSX.Element {
         onClick={() => props.onDone()}
         data-testid={props.doneTestId}
       >
-        Done
+        {ROOM_KIT.done}
       </button>
     </div>
   )
@@ -237,10 +238,10 @@ export function MicBlocked(props: MicBlockedProps): JSX.Element {
             second tap: the app looks again by itself. */}
         <p class={styles.blocked} role="alert">
           {props.block !== 'denied'
-            ? 'The microphone did not open. Check that no other app is using it, then try again.'
+            ? ROOM_KIT.micFailed
             : settings() === undefined || stuck()
-              ? 'Merc needs the microphone to hear you. Allow it in Settings, then try again.'
-              : 'Merc needs the microphone to hear you. Allow it in Settings.'}
+              ? ROOM_KIT.micRefused
+              : ROOM_KIT.micRefusedSettings}
         </p>
       </Show>
       <div class={styles.actions}>
@@ -252,7 +253,7 @@ export function MicBlocked(props: MicBlockedProps): JSX.Element {
               onClick={() => openSettings(open())}
               data-testid="mic-open-settings"
             >
-              Open Settings
+              {ROOM_KIT.openSettings}
             </button>
           )}
         </Show>
@@ -263,7 +264,7 @@ export function MicBlocked(props: MicBlockedProps): JSX.Element {
             onClick={() => props.onRetry()}
             data-testid={props.retryTestId}
           >
-            Try again
+            {ROOM_KIT.tryAgain}
           </button>
         </Show>
       </div>

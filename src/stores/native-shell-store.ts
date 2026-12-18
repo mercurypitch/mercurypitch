@@ -236,6 +236,14 @@ export interface NativeShellApi {
    */
   openExercise?: (id: PremiumExerciseId) => void
   /**
+   * A premium exercise's name, as the shell titles its room
+   * (screen-titles.messages.ts), in the app's language: the picker, the
+   * row, the Ear Lab's cards and the Warm-up's chip name a room as its bar
+   * does (src/stores/exercise-names.ts). Registered with `openExercise`, so
+   * every way in that can open a room can name it.
+   */
+  exerciseName?: (id: PremiumExerciseId) => string
+  /**
    * The running Legend as a way in over the Sing room's exercises, beside
    * More's Together row (NATIVE_LEAGUES): the card's words, read as they
    * change and null while no Legend is open, and the room it opens. The

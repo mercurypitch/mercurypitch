@@ -21,6 +21,8 @@
 //
 // The ring's numbers are here, pure, so a test can feed it frames.
 
+import { ROOM_KIT } from './room-kit.messages'
+
 export type MicState = 'ready' | 'wait' | 'sing' | 'done'
 
 /**
@@ -34,11 +36,11 @@ export function micLabel(state: MicState, start: string): string {
     case 'ready':
       return start
     case 'wait':
-      return 'Wait for your turn. Tap to stop'
+      return ROOM_KIT.micWait
     case 'sing':
-      return 'Listening. Tap to stop'
+      return ROOM_KIT.micListening
     case 'done':
-      return 'Microphone off'
+      return ROOM_KIT.micOff
   }
 }
 

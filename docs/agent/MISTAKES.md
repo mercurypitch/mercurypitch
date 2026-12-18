@@ -2501,6 +2501,13 @@ before it is saved.
 **Rule:** when a move turns one run of JSX text into several messages, join them into one string before drawing it (`AcceptTerms`'s `lead`), and compare screenshots pixel for pixel to find the rest.
 **See:** `apps/mercurypitch/src/shell/settings/SignInSheet.tsx` (`AcceptTerms`)
 
+### Keep a new Cloud messages file out of the tree until the base's asserts are done
+
+**Symptom:** the base build of a move, all contents, failed `assert-bundle.mjs` with "Cloud's messages are not all filed under KARAOKE_IMPORT in KARAOKE_STAGE_2", naming a surface the base's code never imported.
+**Cause:** the Cloud check reads the repository's sources for `*.cloud.messages.ts` files (`cloudSurfaces`) as it checks a bundle, not the bundle alone. A new Cloud module written into the worktree while the base builds ran was found there, not yet filed.
+**Rule:** build and assert the base before adding a file to the tree, or keep new files outside it until the base's asserts have run. An assert reads the build's shape from `MERCURYPITCH_CONTENTS` and `MERCURYPITCH_OFF`, so it can be run again on a saved copy of the bundle with the same variables once the tree is clean.
+**See:** `apps/mercurypitch/scripts/assert-bundle.mjs` (`cloudSurfaces`, `cloudCopyCheck`)
+
 ## Process
 
 ### Validate native notation, not just the exporter importing its own bytes

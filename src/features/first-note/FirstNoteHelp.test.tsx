@@ -72,7 +72,11 @@ describe("First note's help", () => {
     expect(screen.getByTestId('first-note-help-few').textContent).toMatch(
       new RegExp(`^⟦\\D*${OWN_SONG_MIN_ENTRIES}\\D.*⟧$`, 'su'),
     )
-    // The demo's button is the demo kit's words, which move with that kit.
-    expect(untranslatedText(document.body)).toEqual(['See how it works'])
+    // The demo's button is the demo kit's words (demo-words.messages.ts),
+    // in the layer too.
+    expect(screen.getByTestId('first-note-help-watch').textContent).toMatch(
+      /^⟦.*⟧$/su,
+    )
+    expect(untranslatedText(document.body)).toEqual([])
   })
 })

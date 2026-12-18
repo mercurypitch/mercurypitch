@@ -9,6 +9,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TAB_SINGING } from '@/features/tabs/constants'
+import { setAppLocale } from '@/lib/i18n/locale'
 import type * as NativeBuild from '@/lib/native-build'
 import type { NativeDeviceApi } from '@/stores/native-shell-store'
 import { registerNativeDevice } from '@/stores/native-shell-store'
@@ -345,5 +346,50 @@ describe('the tap that opens a room Merc speaks in', () => {
     installPremiumExercises().openExercise?.('warm-up-path')
 
     expect(leases).toEqual([])
+  })
+})
+
+describe("the exercises' names, as their rooms' bars title them", () => {
+  const IDS = [
+    'long-note-lantern',
+    'echo-stars',
+    'warm-up-path',
+    'lip-roll-bay',
+    'ng-slides-bridge',
+    'home-note-lighthouse',
+    'first-note-stage',
+    'leap-cliffs',
+    'harmony-lake',
+  ] as const
+
+  afterEach(() => {
+    setAppLocale('en')
+  })
+
+  it("names each exercise by its room's title (screen-titles.messages.ts)", () => {
+    build.premium = true
+    const api = installPremiumExercises()
+
+    expect(IDS.map((id) => api.exerciseName?.(id))).toEqual([
+      'Long note',
+      'Echo',
+      'Warm-up',
+      'Lip roll',
+      'Ng slides',
+      'Home note',
+      'First note',
+      'Leap',
+      'Harmony',
+    ])
+  })
+
+  it('reads each title in the language the app is in when it is asked', () => {
+    build.premium = true
+    const api = installPremiumExercises()
+    setAppLocale('en-XA')
+
+    for (const id of IDS) {
+      expect(api.exerciseName?.(id)).toMatch(/^⟦.+⟧$/su)
+    }
   })
 })

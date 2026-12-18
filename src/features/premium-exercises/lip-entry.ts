@@ -17,6 +17,7 @@ import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { exerciseLevel } from '@/stores/exercise-level'
 import { lipBest, lipDemoAutoPlays, rememberedLipNote, } from '@/stores/lip-roll-store'
 import { vocalRangePreset } from '@/stores/settings-store'
+import { EXERCISES } from './exercises.messages'
 
 export interface LipEntry {
   /** The note the first wave starts on ("C3"), or null before there is one. */
@@ -42,7 +43,7 @@ export function lipEntry(): LipEntry {
     },
     progress: () => {
       const best = lipBest(exerciseLevel())
-      return best === null ? null : `Best ${best.lit}% lit`
+      return best === null ? null : EXERCISES.bestLit({ lit: best.lit })
     },
     demoAutoPlays: lipDemoAutoPlays,
   }

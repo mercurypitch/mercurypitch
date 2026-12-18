@@ -15,6 +15,7 @@
 
 import { exerciseLevel } from '@/stores/exercise-level'
 import { leapBest, leapDemoAutoPlays } from '@/stores/leap-store'
+import { EXERCISES } from './exercises.messages'
 
 export interface LeapEntry {
   /** Leap opens on no one note: always null. */
@@ -31,7 +32,9 @@ export function leapEntry(): LeapEntry {
     note: () => null,
     progress: () => {
       const best = leapBest(exerciseLevel())
-      return best === null ? null : `Best ${best.landed} of ${best.rounds}`
+      return best === null
+        ? null
+        : EXERCISES.bestOf(best.rounds, { best: best.landed })
     },
     demoAutoPlays: leapDemoAutoPlays,
   }

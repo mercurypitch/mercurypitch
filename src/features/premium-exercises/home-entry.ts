@@ -15,6 +15,7 @@
 
 import { exerciseLevel } from '@/stores/exercise-level'
 import { homeNoteBest, homeNoteDemoAutoPlays } from '@/stores/home-note-store'
+import { EXERCISES } from './exercises.messages'
 
 export interface HomeEntry {
   /** Home note opens on no one note: always null. */
@@ -31,7 +32,9 @@ export function homeEntry(): HomeEntry {
     note: () => null,
     progress: () => {
       const best = homeNoteBest(exerciseLevel())
-      return best === null ? null : `Best ${best.found} of ${best.rounds}`
+      return best === null
+        ? null
+        : EXERCISES.bestOf(best.rounds, { best: best.found })
     },
     demoAutoPlays: homeNoteDemoAutoPlays,
   }

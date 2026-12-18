@@ -17,6 +17,7 @@ import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { exerciseLevel } from '@/stores/exercise-level'
 import { ngBest, ngDemoAutoPlays, rememberedNgNote, } from '@/stores/ng-slides-store'
 import { vocalRangePreset } from '@/stores/settings-store'
+import { EXERCISES } from './exercises.messages'
 
 export interface NgEntry {
   /** The note the first slide starts on ("A2"), or null before there is one. */
@@ -42,7 +43,7 @@ export function ngEntry(): NgEntry {
     },
     progress: () => {
       const best = ngBest(exerciseLevel())
-      return best === null ? null : `Best ${best.lit}% lit`
+      return best === null ? null : EXERCISES.bestLit({ lit: best.lit })
     },
     demoAutoPlays: ngDemoAutoPlays,
   }
