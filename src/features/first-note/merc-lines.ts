@@ -10,13 +10,19 @@
 // each says what the run asks of the singer next, in words Merc can say
 // aloud from a recording (room-kit merc-speech.ts).
 //
+// The words are in merc-lines.messages.ts, read in the app's language each
+// time a line is picked. Merc speaks English only: a line he says aloud is
+// found by its id, which no language changes, so his English recording
+// plays while his bubble shows the line translated, like a subtitle.
+//
 // The owner's rule for every room's lines holds (11 Oct 2026): plain words,
 // one register, each line says what the voice did and what to do about it.
 // Merc speaks between rounds only, never while the band plays or the
 // singer sings.
 
-import type { LineTable } from '@/components/room-kit/room-lines'
+import type { LineTable, MercLine } from '@/components/room-kit/room-lines'
 import { createRoomLines } from '@/components/room-kit/room-lines'
+import { FIRST_NOTE_MERC } from './merc-lines.messages'
 
 export type FirstMoment =
   | 'intro'
@@ -38,99 +44,56 @@ export interface FirstLineFields {
   readonly note?: string
 }
 
+/**
+ * A line whose words are read from its message each time it is picked, so
+ * its bubble shows it in the app's language; its id, which names its
+ * recording, is the same in every language.
+ */
+function line(id: string, text: () => string): MercLine {
+  return {
+    id,
+    get text() {
+      return text()
+    },
+  }
+}
+
+/**
+ * The `{note}` lines are read with the field left as written, for the room
+ * kit to fill as the line is said (room-lines.ts fillLine).
+ */
+const NOTE = { note: '{note}' } as const
+
 export const FIRST_LINES: LineTable<FirstMoment> = {
   intro: [
-    {
-      id: 'intro-stop',
-      text: "I'll play a song and stop the band where the singer comes in. Sing their first note.",
-    },
-    {
-      id: 'intro-entry',
-      text: 'When the band stops, come in on the first note, in any octave. The line shows once you do.',
-    },
+    line('intro-stop', () => FIRST_NOTE_MERC.introStop),
+    line('intro-entry', () => FIRST_NOTE_MERC.introEntry),
   ],
   // The Warm-up's cue (room-kit routine-stop.ts): the first opening line,
   // which holds at every level, and its take.
-  routine: [
-    {
-      id: 'routine-stop',
-      text: "I'll play a song and stop the band where the singer comes in. Sing their first note.",
-    },
-  ],
+  routine: [line('routine-stop', () => FIRST_NOTE_MERC.introStop)],
   // Learning: the note's line is there from the start.
-  introLine: [
-    {
-      id: 'line-slide',
-      text: 'When the band stops, sing the first note. The line shows you where it is.',
-    },
-  ],
+  introLine: [line('line-slide', () => FIRST_NOTE_MERC.introLine)],
   landedOnNote: [
-    {
-      id: 'on-straight',
-      text: 'Right on it. Here comes the singer, with you.',
-    },
-    { id: 'on-ear', text: 'You came in on the note. Hear them join you.' },
+    line('on-straight', () => FIRST_NOTE_MERC.onStraight),
+    line('on-ear', () => FIRST_NOTE_MERC.onEar),
   ],
   landed: [
-    {
-      id: 'found-there',
-      text: 'There it is. Now the singer comes in with you.',
-    },
-    { id: 'found-start', text: 'Found it. Hear how the line starts.' },
+    line('found-there', () => FIRST_NOTE_MERC.foundThere),
+    line('found-start', () => FIRST_NOTE_MERC.foundStart),
   ],
   missed: [
-    {
-      id: 'missed-was',
-      text: "It was {note}. Hear it, then the singer's way in.",
-    },
-    {
-      id: 'missed-listen',
-      text: 'Not this time: {note}. Listen to the singer come in on it.',
-    },
+    line('missed-was', () => FIRST_NOTE_MERC.missedWas(NOTE)),
+    line('missed-listen', () => FIRST_NOTE_MERC.missedListen(NOTE)),
   ],
-  missedSilent: [
-    {
-      id: 'silent-sing',
-      text: "I didn't hear you. When the band stops, sing. It was {note}.",
-    },
-  ],
-  songFailed: [
-    {
-      id: 'song-failed',
-      text: "That song wouldn't play just now. Tap the mic to try again.",
-    },
-  ],
-  resultAll: [
-    {
-      id: 'all-on',
-      text: 'Every entry on the note. You hear where a song wants you.',
-    },
-  ],
-  resultMost: [
-    {
-      id: 'most-bar',
-      text: "A good run. The band's last bar often holds the singer's note.",
-    },
-  ],
-  resultSome: [
-    {
-      id: 'some-hum',
-      text: 'Hum along with the band, then come in where it stops.',
-    },
-  ],
-  resultNone: [
-    {
-      id: 'none-learning',
-      text: 'Coming in on a note takes practice. At Learning, the line shows from the start.',
-    },
-  ],
-  newBest: [{ id: 'best-new', text: 'A new best at this level.' }],
-  silentRun: [
-    {
-      id: 'silent-run',
-      text: "I didn't hear a voice that run. Tap the mic when you're ready.",
-    },
-  ],
+  missedSilent: [line('silent-sing', () => FIRST_NOTE_MERC.silentSing(NOTE))],
+  songFailed: [line('song-failed', () => FIRST_NOTE_MERC.songFailed)],
+  resultAll: [line('all-on', () => FIRST_NOTE_MERC.allOn)],
+  resultMost: [line('most-bar', () => FIRST_NOTE_MERC.mostBar)],
+  resultSome: [line('some-hum', () => FIRST_NOTE_MERC.someHum)],
+  resultNone: [line('none-learning', () => FIRST_NOTE_MERC.noneLearning)],
+  newBest: [line('best-new', () => FIRST_NOTE_MERC.bestNew)],
+  silentRun: [line('silent-run', () => FIRST_NOTE_MERC.silentRun)],
 }
 
 export function createFirstLines(random: () => number = Math.random) {

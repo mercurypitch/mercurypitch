@@ -13,14 +13,20 @@
 // in its recordings by line id, and says a line by its id as its bubble
 // shows it (speakingLines).
 //
+// His recordings are English, and a line's id is the same in every
+// language. So where a room reads its lines from its messages (First
+// note's merc-lines.ts), his bubble shows a line in the app's language,
+// like a subtitle, while his English recording of that line plays.
+//
 // The rules:
 //   - He speaks only at rest: a room's opening line, as the room opens and
 //     after a run is stopped, and its result, as a run ends. Never over the
 //     band, his own singing or the singer's turn: a room's start hushes him
 //     before the mic opens, and a sound the singer asks for at the result
 //     (a key or a leap again) hushes him too.
-//   - What he says is what the bubble shows. A new line takes over from the
-//     one he is saying, and a line he has no recording of hushes him.
+//   - What he says is the line the bubble shows: in English, whatever
+//     language the bubble shows it in. A new line takes over from the one
+//     he is saying, and a line he has no recording of hushes him.
 //   - A hush fades him out at once (HUSH_SECONDS). A line still loading
 //     when he is hushed is never said.
 //   - He speaks through the room's clock and stage, like everything else
@@ -256,7 +262,8 @@ export function createMercSpeech(
 /**
  * A room's `say`: the next line for a moment to its bubble (`show`), and
  * aloud when the room asks and Merc has it. Any other line hushes him, so
- * what he says is always what the bubble shows.
+ * what he says is always the line the bubble shows. The bubble shows its
+ * words in the app's language; he says it by its id, in English.
  */
 export function speakingLines<M extends string, F extends LineFieldsOf<F>>(
   lines: RoomLines<M, F>,
