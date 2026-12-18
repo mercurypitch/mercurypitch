@@ -136,6 +136,28 @@ export function Card(props: { count: number; name: string }) {
   assert.equal(english.strings[2].line, 9)
 })
 
+test('reads JSX text and a JSX attribute as they are shown, their entities decoded', () => {
+  const source = `export function Note() {
+  return (
+    <p title="Rock &amp; roll">
+      Enter your email and we&apos;ll send a link.{' '}
+      Hold&nbsp;it &#8230; or &#x2192; on, &unknown; stays.
+    </p>
+  )
+}
+`
+  assert.deepEqual(said('src/features/library/Note.tsx', source), [
+    ['Rock & roll', false],
+    [
+      "Enter your email and we'll send a link.{}Hold it \u2026 or \u2192 on, &unknown; stays.",
+      true,
+    ],
+  ])
+  // The message that replaces the line compares with it as the page shows it.
+  const { pool } = englishOf('src/features/library/Note.tsx', source)
+  assert.equal(pool.has("Enter your email and we'll send a link."), true)
+})
+
 test("reads a messages module's English: each leaf, each plural form, each function's strings", () => {
   const source = `import { defineCopy, plural, select } from '@/lib/i18n/copy'
 

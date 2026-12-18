@@ -247,7 +247,58 @@ function isSilent(node) {
 // The English of one file
 // ------------------------------------------------------------
 
-/** JSX text as React and Solid show it: each line trimmed, lines joined by a space. */
+/**
+ * The characters JSX writes as entities, by name: the ones the app's
+ * components use, and their kin. TypeScript keeps an entity as written in
+ * JSX text and in a JSX attribute's string; the compiler turns it into its
+ * character, and that is what a person reads.
+ */
+const ENTITIES = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: '\u00a0',
+  times: '\u00d7',
+  rarr: '\u2192',
+  larr: '\u2190',
+  lsquo: '\u2018',
+  rsquo: '\u2019',
+  ldquo: '\u201c',
+  rdquo: '\u201d',
+  lsaquo: '\u2039',
+  rsaquo: '\u203a',
+  plusmn: '\u00b1',
+  le: '\u2264',
+  ge: '\u2265',
+  middot: '\u00b7',
+  hellip: '\u2026',
+  ndash: '\u2013',
+  mdash: '\u2014',
+  cent: '\u00a2',
+  copy: '\u00a9',
+  reg: '\u00ae',
+  trade: '\u2122',
+  deg: '\u00b0',
+}
+
+/** JSX's entities as the page shows them: `we&apos;ll` is "we'll". */
+function decodeEntities(text) {
+  return text.replace(
+    /&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/giu,
+    (written, decimal, hex, name) => {
+      if (decimal !== undefined) return String.fromCodePoint(Number(decimal))
+      if (hex !== undefined) return String.fromCodePoint(parseInt(hex, 16))
+      return ENTITIES[name] ?? written
+    },
+  )
+}
+
+/**
+ * JSX text as React and Solid show it: each line trimmed, lines joined by a
+ * space, its entities decoded.
+ */
 function jsxText(raw) {
   const lines = raw.split(/\r\n|\n|\r/u)
   const last = lines.length - 1
@@ -259,7 +310,7 @@ function jsxText(raw) {
       return text
     })
     .filter((text) => text !== '')
-  return kept.join(' ')
+  return decodeEntities(kept.join(' '))
 }
 
 /** A string's or a template's text, with `{}` for each slot. */
@@ -476,6 +527,8 @@ export function englishOf(file, source) {
       concatenation(node)
     )
       return undefined
+    if (ts.isStringLiteral(node) && ts.isJsxAttribute(node.parent))
+      return say(decodeEntities(node.text), node)
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node))
       return say(node.text, node)
     if (ts.isTemplateExpression(node)) {
