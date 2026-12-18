@@ -10,6 +10,7 @@
 import type { JSX } from 'solid-js'
 import { Show } from 'solid-js'
 import { useFocusTrap } from '@/lib/use-focus-trap'
+import { SETTINGS } from './settings.messages'
 import { confirmSettingsAlert, dismissSettingsAlert, settingsAlert, settingsAlertOpen, } from './settings-alert'
 
 export function SettingsAlert(): JSX.Element {
@@ -49,7 +50,7 @@ export function SettingsAlert(): JSX.Element {
                 onClick={dismissSettingsAlert}
                 data-testid="settings-alert-cancel"
               >
-                Cancel
+                {SETTINGS.cancel}
               </button>
               <button
                 type="button"

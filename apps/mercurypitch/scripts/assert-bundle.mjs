@@ -370,6 +370,13 @@ export const KARAOKE_STAGE_2 = [
   // its own (alley.cloud.messages.ts): a build without Cloud says what its
   // room does with the example songs instead.
   ['i18n:alley-cloud', "the Karaoke door's line, in the build's languages"],
+  // Settings' words for the songs a singer brings, in a messages module of
+  // their own (settings.cloud.messages.ts): the Karaoke row's line and the
+  // count on the Karaoke screen.
+  [
+    'i18n:settings-cloud',
+    "Settings' words for a singer's own songs, in the build's languages",
+  ],
   [
     'Sign up and confirm your email for 1 free song a month',
     "the Cloud offer's free account",
