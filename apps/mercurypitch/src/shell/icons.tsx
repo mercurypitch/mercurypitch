@@ -276,6 +276,15 @@ export const ContrastIcon: Component<ShellIconProps> = (props) => (
   </svg>
 )
 
+/** Language: the globe, its equator and one meridian. */
+export const LanguageIcon: Component<ShellIconProps> = (props) => (
+  <svg {...base(props)}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M3.5 12h17" />
+    <path d="M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5s1.2-6.2 3.6-8.5z" />
+  </svg>
+)
+
 /** The choice that is in force. */
 export const CheckIcon: Component<ShellIconProps> = (props) => (
   <svg {...base(props)}>

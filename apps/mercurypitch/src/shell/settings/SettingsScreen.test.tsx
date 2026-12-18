@@ -210,6 +210,13 @@ describe('Settings', () => {
     heard.input = null
   })
 
+  it('has no Language row in a build that offers English alone, as the store build does', () => {
+    view = renderShell(() => <SettingsScreen onPush={vi.fn()} />)
+
+    expect(row('appearance')).not.toBeNull()
+    expect(row('language')).toBeNull()
+  })
+
   it('lists This phone in the order 7a draws it: Microphone, then Storage', () => {
     view = renderShell(() => <SettingsScreen onPush={vi.fn()} />)
 

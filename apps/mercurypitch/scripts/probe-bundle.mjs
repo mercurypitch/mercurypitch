@@ -4834,8 +4834,10 @@ async function walkToSignIn(page, ctx, pushed, rail) {
     ),
   )
   const at = (id) => order.indexOf(id)
+  // The phone's group ends with Appearance, or with Language under it in a
+  // build that offers more than one language.
   const placed =
-    at('save-progress') === at('appearance') + 1 &&
+    at('save-progress') === Math.max(at('appearance'), at('language')) + 1 &&
     at('save-progress') < at('rooms-sing') &&
     (at('cloud-status') === -1 || at('save-progress') < at('cloud-status'))
   if (!placed) {

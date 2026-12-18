@@ -56,6 +56,9 @@ vi.mock('./settings/ThisPhoneScreen', () => ({
 vi.mock('./settings/AppearanceScreen', () => ({
   AppearanceScreen: marker('appearance'),
 }))
+vi.mock('./settings/LanguageScreen', () => ({
+  LanguageScreen: marker('language'),
+}))
 vi.mock('./settings/AboutScreen', () => ({
   AboutScreen: marker('about'),
 }))
@@ -84,6 +87,7 @@ const SCREENS: readonly [PushedScreen, string][] = [
   ['storage', 'Storage'],
   ['this-phone', 'This phone'],
   ['appearance', 'Appearance'],
+  ['language', 'Language'],
   ['about', 'About'],
   ['licenses', 'Licenses and credits'],
   // With no entry open, the text's screen keeps the list's words.

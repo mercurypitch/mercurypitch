@@ -31,6 +31,8 @@ import { BlockedSingersScreen } from './settings/BlockedSingersScreen'
 import { DeleteAccountScreen } from './settings/DeleteAccountScreen'
 import { DevicesScreen } from './settings/DevicesScreen'
 import { KaraokeSettingsScreen } from './settings/KaraokeSettingsScreen'
+import { LANGUAGE } from './settings/language.messages'
+import { LanguageScreen } from './settings/LanguageScreen'
 import { openedNoticeName } from './settings/licenses-list'
 import { LicensesScreen } from './settings/LicensesScreen'
 import { LicenseTextScreen } from './settings/LicenseTextScreen'
@@ -92,7 +94,10 @@ export interface ShellScreensProps {
   voiceConstellation?: Component
 }
 
-const TITLES: Record<Exclude<PushedScreenId, 'this-phone'>, string> = {
+const TITLES: Record<
+  Exclude<PushedScreenId, 'this-phone' | 'language'>,
+  string
+> = {
   settings: 'Settings',
   account: 'Account',
   'account-name': 'Name',
@@ -144,10 +149,14 @@ const TITLE_FOCUS: ReadonlySet<PushedScreenId> = new Set([
  */
 const SWIPE_BACK: ReadonlySet<PushedScreenId> = new Set(['voice-constellation'])
 
-/** The device's own screen is named for what it is: "This iPad" on an iPad. */
+/**
+ * The device's own screen is named for what it is: "This iPad" on an iPad.
+ * The Language screen's title reads in the language shown.
+ */
 function titleOf(screen: PushedScreenId): string {
   // A license text carries its entry's name: the words of its row.
   if (screen === 'license-text') return openedNoticeName() ?? TITLES[screen]
+  if (screen === 'language') return LANGUAGE.title
   return screen === 'this-phone' ? thisDevice() : TITLES[screen]
 }
 
@@ -184,6 +193,8 @@ export function ShellScreens(props: ShellScreensProps): JSX.Element {
         return <ThisPhoneScreen />
       case 'appearance':
         return <AppearanceScreen />
+      case 'language':
+        return <LanguageScreen />
       case 'about':
         return <AboutScreen />
       case 'licenses':

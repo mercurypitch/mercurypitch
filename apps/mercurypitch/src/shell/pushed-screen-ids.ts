@@ -32,6 +32,7 @@ export type PushedScreen =
   | 'storage'
   | 'this-phone'
   | 'appearance'
+  | 'language'
   | 'about'
   | 'licenses'
   | 'license-text'
