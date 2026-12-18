@@ -12,6 +12,7 @@ import { createSignal, Show } from 'solid-js'
 import { loopRegionPct } from '@/lib/ab-loop'
 import type { DragGestureOptions } from './drag-gesture'
 import { dragGesture } from './drag-gesture'
+import { LOOP_RAIL } from './loop-rail.messages'
 import styles from './status-bar/SongStatusBar.module.css'
 
 interface LoopSeekRailProps {
@@ -92,7 +93,7 @@ export const LoopSeekRail: Component<LoopSeekRailProps> = (props) => {
     stopPropagation: true,
     slider: {
       getAriaLabel: () =>
-        which === 'A' ? 'Loop start marker' : 'Loop end marker',
+        which === 'A' ? LOOP_RAIL.loopStart : LOOP_RAIL.loopEnd,
       getValue: () =>
         which === 'A' ? (props.loopA?.() ?? 0) : (props.loopB?.() ?? 0),
       getMin: () =>
@@ -106,7 +107,7 @@ export const LoopSeekRail: Component<LoopSeekRailProps> = (props) => {
       getValueText: () => {
         const beat =
           which === 'A' ? (props.loopA?.() ?? 0) : (props.loopB?.() ?? 0)
-        return `${beat.toFixed(2)} beats`
+        return LOOP_RAIL.markerValue(beat, { n: beat.toFixed(2) })
       },
       isDisabled: () =>
         which === 'A'
@@ -126,7 +127,7 @@ export const LoopSeekRail: Component<LoopSeekRailProps> = (props) => {
       ref={railEl}
       class={styles.rail}
       onClick={handleSeek}
-      title="Seek"
+      title={LOOP_RAIL.seek}
       data-testid={`${props.testIdPrefix}-seek-rail`}
     >
       <div class={styles.fill} style={{ width: `${progressPct()}%` }} />
@@ -147,7 +148,7 @@ export const LoopSeekRail: Component<LoopSeekRailProps> = (props) => {
           class={`${styles.loopMarker} ${styles.loopMarkerA}`}
           classList={{ [styles.loopMarkerDragging]: dragTarget() === 'A' }}
           style={{ left: `${pctOf(props.loopA?.() ?? 0)}%` }}
-          title="Drag to move loop start (A)"
+          title={LOOP_RAIL.dragStart}
           data-testid="loop-marker-a"
           ref={(element) => dragGesture(element, () => markerADrag)}
           onClick={(e) => e.stopPropagation()}
@@ -160,7 +161,7 @@ export const LoopSeekRail: Component<LoopSeekRailProps> = (props) => {
           class={`${styles.loopMarker} ${styles.loopMarkerB}`}
           classList={{ [styles.loopMarkerDragging]: dragTarget() === 'B' }}
           style={{ left: `${pctOf(props.loopB?.() ?? 0)}%` }}
-          title="Drag to move loop end (B)"
+          title={LOOP_RAIL.dragEnd}
           data-testid="loop-marker-b"
           ref={(element) => dragGesture(element, () => markerBDrag)}
           onClick={(e) => e.stopPropagation()}
