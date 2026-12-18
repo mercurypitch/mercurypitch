@@ -8193,3 +8193,9 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
 - Order after: part 1 merges -> start part 3 beside part 2; part 2 merges -> part 5; part 3 merges -> part 4.
 - Agents: Part C (a9a4fe46d0862a4cb) + sing-1 + sing-2 = 3 of 3. If the owner answers the glossary, the Spanish translation waits for the first free slot (sing-1 is the smallest).
 - On each hand-back: review (diff scan, identity, English diff re-run, screenshot claims, edited tests), PR body, push, PR, subscribe, merge on green; then cleanup.
+
+## 11:50 UTC 18 Dec check-in
+- All three builders active (output files touched 11:46-11:50): Part C a9a4fe46d0862a4cb has 10 commits on origin/main, tree clean (hand-back near); sing-1 a8026cef42d346249 1 commit + 40 files in progress; sing-2 af147c30e5d2e2db0 1 commit + 7 files.
+- Main 4ce0edd6d unchanged. #1542 glossary: clean, 0 threads, HELD for the owner (D5).
+- **RATE LIMIT allowed_warning (seven_day, resets Thu 24 Dec 01:00 UTC)**, only ~1.5 days into the week. LEAD DECISION (trigger rule "spend lean"): let the three in-flight agents finish; START NO NEW AGENT (Sing parts 3-5, phase 4b, Spanish translation) while the warning stands, unless the owner says to keep going. Told the owner at 11:5x. Lead keeps reviews lean (no re-runs of gates the builder already ran, beyond the English diff and spot checks).
+- Disk 31G free (was 38G at 10:50: two new worktrees). Uptime 3:47.
