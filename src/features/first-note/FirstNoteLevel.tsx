@@ -10,14 +10,22 @@
 import type { JSX } from 'solid-js'
 import { LevelControl } from '@/components/room-kit/LevelControl'
 import type { ExerciseLevel } from '@/stores/exercise-level'
+import { FIRST_NOTE } from './first-note.messages'
 
-/** What each level asks of the singer in this room. */
-const LEVEL_LINES: Record<ExerciseLevel, string> = {
-  learning:
-    'The line shows where the note is from the start. Come in and slide onto it, with room around the note.',
-  singer:
-    'Come in by ear. The line shows once you have, so you can find the note.',
-  professional: 'No line until you land, and less room around the note.',
+/**
+ * What each level asks of the singer in this room, each read in the app's
+ * language when the control shows it.
+ */
+const LEVEL_LINES: Readonly<Record<ExerciseLevel, string>> = {
+  get learning() {
+    return FIRST_NOTE.levelLearning
+  },
+  get singer() {
+    return FIRST_NOTE.levelSinger
+  },
+  get professional() {
+    return FIRST_NOTE.levelProfessional
+  },
 }
 
 export interface FirstNoteLevelProps {

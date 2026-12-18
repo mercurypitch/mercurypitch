@@ -601,6 +601,15 @@ export const KARAOKE_STAGE_2 = [
   // The days warmed up, the week's dots, synced with the account: its key
   // and its pull merge (settings-progress.ts) fold with the rest.
   ['pitchperfect_warm_up_days', "the Warm-up's days warmed up"],
+  // First note's words that only a build with Cloud shows, in a messages
+  // module of their own (first-note-songs.cloud.messages.ts): the steps to
+  // the import and Your songs on a phone with none. A build carries them
+  // where it carries both the room and Cloud.
+  carriedWith('PREMIUM_EXERCISES', 'KARAOKE_IMPORT'),
+  [
+    'i18n:first-note-songs-cloud',
+    "First note's words for the import, in the build's languages",
+  ],
   // The native onboarding (NATIVE_ONBOARDING, src/lib/native-build.ts): its
   // flag, which the shell imports statically (vite.config.ts lists it), and
   // its layer, a lazy chunk behind the switch.

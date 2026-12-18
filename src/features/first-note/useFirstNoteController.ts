@@ -58,8 +58,8 @@ import { RESPONSE_GATE_SECONDS } from '@/lib/sequence/sequence-engine'
 import type { ExerciseLevel } from '@/stores/exercise-level'
 import { exerciseLevel, exerciseLevelName } from '@/stores/exercise-level'
 import { firstNoteDemoAutoPlays } from '@/stores/first-note-store'
+import { FIRST_NOTE } from './first-note.messages'
 import type { Countdown, FirstNoteController, FirstNoteControllerOptions, TrailSink, } from './first-note-controller-contract'
-import { YOUR_TURN } from './first-note-controller-contract'
 import type { FirstNoteEvent, FirstNoteState, RoundOutcome, } from './first-note-machine'
 import { firstNoteReducer, INITIAL_FIRST_NOTE_STATE, isRunPhase, liveRound, } from './first-note-machine'
 import { playableSong, songsFrom, sourceNow } from './first-note-own-songs'
@@ -265,7 +265,11 @@ export function useFirstNoteController(
     const leadIn = player.leadIn(songOf(round), round.entry)
     sound = leadIn
     setCountdown({ progress: 0, beats: round.entry.beats.length, lit: 0 })
-    setChip(`Entry ${round.index + 1} of ${untrack(state).rounds.length}`)
+    setChip(
+      FIRST_NOTE.entryOf(untrack(state).rounds.length, {
+        index: round.index + 1,
+      }),
+    )
     merc.set('listen')
     startLoop()
     void leadIn.done.then((played) => {
@@ -320,7 +324,7 @@ export function useFirstNoteController(
     )
     setCountdown(null)
     const entry = untrack(state).entry
-    setChip(entry === null ? YOUR_TURN : entryChip(entry))
+    setChip(entry === null ? FIRST_NOTE.yourTurn : entryChip(entry))
     merc.set('listen')
     mark('turn')
   }
@@ -456,13 +460,13 @@ export function useFirstNoteController(
     setInBand(outcome.landed)
     if (outcome.landed) {
       if (inRun) haptics.tapLight()
-      setChip(`First note: ${note}`)
+      setChip(FIRST_NOTE.firstNote({ note }))
       const onNote = outcome.entry?.onNote === true
       if (inRun) say(onNote ? 'landedOnNote' : 'landed', { note })
       merc.cheer()
       return
     }
-    setChip(`It was ${note}`)
+    setChip(FIRST_NOTE.itWas({ note }))
     if (inRun) say(outcome.voiced ? 'missed' : 'missedSilent', { note })
   }
 

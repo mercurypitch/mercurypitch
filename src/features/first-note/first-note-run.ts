@@ -20,6 +20,7 @@ import { EXERCISE_FIRST_NOTE_STAGE } from '@/lib/domain/exercise-contracts'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
 import type { ExerciseLevel } from '@/stores/exercise-level'
 import { recordFirstNoteBest } from '@/stores/first-note-store'
+import { FIRST_NOTE } from './first-note.messages'
 import type { RoundOutcome } from './first-note-machine'
 import { FIRST_NOTE_ROUNDS } from './first-note-rules'
 import type { FirstNoteEntry, FirstNoteSong } from './first-note-songs'
@@ -98,16 +99,17 @@ export function resultsBySong(outcomes: readonly RoundOutcome[]): SongResult[] {
   return results
 }
 
-/** The result's line under the count. */
-export const ON_NOTE_DETAIL = 'Came in on the note'
-
-/** The line under that: the notes found, and at which level. */
+/** The line under the result's count: the notes found, and at which level. */
 export function foundLine(summary: FirstNoteSummary, level: string): string {
-  const found =
-    summary.found === summary.rounds
-      ? `All ${summary.rounds} found`
-      : `${summary.found} of ${summary.rounds} found`
-  return level === '' ? found : `${found}, at ${level}`
+  const { found, rounds } = summary
+  if (found === rounds) {
+    return level === ''
+      ? FIRST_NOTE.allFound(rounds)
+      : FIRST_NOTE.allFoundAt(rounds, { level })
+  }
+  return level === ''
+    ? FIRST_NOTE.someFound(rounds, { found })
+    : FIRST_NOTE.someFoundAt(rounds, { found, level })
 }
 
 export interface KeptRun {
