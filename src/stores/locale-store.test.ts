@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { appLocale } from '@/lib/i18n/locale'
 import { applyPersistedValue } from '@/lib/storage'
-import { applyLanguageChoice, LANGUAGE_CHOICE_KEY, languageChoice, setLanguageChoice, } from './locale-store'
+import { applyLanguageChoice, choiceInForce, choiceNeedsDevice, followedLocale, LANGUAGE_CHOICE_KEY, languageChoice, setLanguageChoice, wantedLocale, } from './locale-store'
 
 afterEach(() => {
   setLanguageChoice('device')
@@ -64,8 +64,8 @@ describe('applyLanguageChoice', () => {
     expect(appLocale()).toBe('en')
   })
 
-  it('follows the device once its language ships', () => {
-    const shown = applyLanguageChoice(['es-MX'], ['en', 'es'])
+  it('follows the device once its language ships complete', () => {
+    const shown = applyLanguageChoice(['es-MX'], ['en', 'es'], ['en', 'es'])
 
     expect(shown).toBe('es')
     expect(appLocale()).toBe('es')
@@ -83,7 +83,7 @@ describe('applyLanguageChoice', () => {
   it('follows the device when the chosen language does not ship', () => {
     setLanguageChoice('hr')
 
-    const shown = applyLanguageChoice(['es-MX'], ['en', 'es'])
+    const shown = applyLanguageChoice(['es-MX'], ['en', 'es'], ['en', 'es'])
 
     expect(shown).toBe('es')
   })
@@ -92,5 +92,90 @@ describe('applyLanguageChoice', () => {
     const shown = applyLanguageChoice(['pt-BR'], ['en', 'es'])
 
     expect(shown).toBe('en')
+  })
+})
+
+// A test build offers the languages being translated, and a tester whose
+// phone is set to one must not meet it half done by accident: "Match this
+// phone" follows a device only into a complete language (the store column),
+// and one still being translated shows only to someone who chose it.
+describe('a language still being translated', () => {
+  const OFFERED = ['en', 'es'] as const
+  const COMPLETE = ['en'] as const
+
+  it('is not where a device set to it is followed', () => {
+    const shown = applyLanguageChoice(['es-MX'], OFFERED, COMPLETE)
+
+    expect(shown).toBe('en')
+    expect(appLocale()).toBe('en')
+  })
+
+  it('shows to a singer who chose it', () => {
+    setLanguageChoice('es')
+
+    const shown = applyLanguageChoice(['de-DE'], OFFERED, COMPLETE)
+
+    expect(shown).toBe('es')
+    expect(appLocale()).toBe('es')
+  })
+
+  it('is not what "Match this phone" names on a phone set to it', () => {
+    expect(followedLocale(['es-ES', 'en-GB'], OFFERED, COMPLETE)).toBe('en')
+    expect(followedLocale(['es-ES'], OFFERED, ['en', 'es'])).toBe('es')
+  })
+})
+
+describe('the pseudo-language', () => {
+  it('shows where it was chosen, in a build that offers it', () => {
+    setLanguageChoice('en-XA')
+
+    expect(wantedLocale(['es-ES'], ['en', 'es', 'en-XA'], ['en'])).toBe('en-XA')
+  })
+
+  it('is English where the build does not offer it', () => {
+    setLanguageChoice('en-XA')
+
+    expect(wantedLocale(['es-ES'], ['en'], ['en'])).toBe('en')
+  })
+})
+
+describe('the choice in force', () => {
+  it('is the stored language where the build offers it', () => {
+    setLanguageChoice('es')
+
+    expect(choiceInForce(['en', 'es'])).toBe('es')
+  })
+
+  it('follows the device where the stored language is not offered', () => {
+    setLanguageChoice('hr')
+
+    expect(choiceInForce(['en', 'es'])).toBe('device')
+  })
+
+  it('reads the language it shows without showing it', () => {
+    setLanguageChoice('es')
+
+    expect(wantedLocale([], ['en', 'es'], ['en'])).toBe('es')
+    expect(appLocale()).toBe('en')
+  })
+})
+
+// Asking a phone its language is a call to the plugin. A build that offers
+// English alone, and every choice of one language, is answered without it.
+describe('whether the device has to be asked', () => {
+  it('is never, in a build whose only complete language is English', () => {
+    expect(choiceNeedsDevice(['en'], ['en'])).toBe(false)
+    expect(choiceNeedsDevice(['en', 'en-XA'], ['en'])).toBe(false)
+    expect(choiceNeedsDevice(['en', 'es', 'en-XA'], ['en'])).toBe(false)
+  })
+
+  it('is when the choice follows the device into a complete language', () => {
+    expect(choiceNeedsDevice(['en', 'es'], ['en', 'es'])).toBe(true)
+  })
+
+  it('is not when a language the build offers was chosen', () => {
+    setLanguageChoice('en')
+
+    expect(choiceNeedsDevice(['en', 'es'], ['en', 'es'])).toBe(false)
   })
 })

@@ -1,0 +1,104 @@
+// ============================================================
+// The Language row: in a build that offers more than one language
+// ============================================================
+//
+// A test build offers the languages being translated (store-contents.mjs
+// LOCALES, the `all` column). The store column offers English alone, and
+// its Settings has no Language row at all (SettingsScreen.test.tsx).
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as VoiceTakeService from '@/db/services/voice-take-service'
+import { applyLanguageChoice, LANGUAGE_CHOICE_KEY, setLanguageChoice, } from '@/stores/locale-store'
+import type { RenderedShell } from '../render-for-test'
+import { renderShell } from '../render-for-test'
+import type * as DeviceFactsModule from './device-facts'
+import { SettingsScreen } from './SettingsScreen'
+
+const build = vi.hoisted(() => ({
+  shipped: ['en', 'es', 'en-XA'] as string[],
+  complete: ['en'] as string[],
+}))
+
+vi.mock('@/lib/i18n/locale', async (importOriginal) => {
+  // The build constant, from the rule each Vite config compiles it with.
+  const { offersLanguageChoice } =
+    await import('../../../../../scripts/vite-i18n-languages.mjs')
+  return {
+    ...(await importOriginal<Record<string, unknown>>()),
+    get SHIPPED_LOCALES() {
+      return build.shipped
+    },
+    get COMPLETE_LOCALES() {
+      return build.complete
+    },
+    get LANGUAGE_CHOICE() {
+      return offersLanguageChoice(build.shipped)
+    },
+  }
+})
+vi.mock('./device-facts', async (importOriginal) => ({
+  ...(await importOriginal<typeof DeviceFactsModule>()),
+  deviceFacts: () => null,
+  loadDeviceFacts: vi.fn(async () => null),
+}))
+vi.mock('@/db/services/voice-take-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof VoiceTakeService>()),
+  getVoiceStorageSnapshot: vi.fn(),
+}))
+
+let view: RenderedShell | null = null
+
+function row(id: string): HTMLElement | null {
+  return (
+    view?.container.querySelector<HTMLElement>(`[data-settings-row="${id}"]`) ??
+    null
+  )
+}
+
+function order(): (string | null)[] {
+  return [
+    ...(view?.container.querySelectorAll('[data-settings-row]') ?? []),
+  ].map((node) => node.getAttribute('data-settings-row'))
+}
+
+beforeEach(() => {
+  build.shipped = ['en', 'es', 'en-XA']
+  build.complete = ['en']
+})
+
+afterEach(() => {
+  view?.unmount()
+  view = null
+  setLanguageChoice('device')
+  localStorage.removeItem(LANGUAGE_CHOICE_KEY)
+})
+
+describe('the Language row', () => {
+  it('sits beside Appearance, names the language shown, and pushes Language', () => {
+    const onPush = vi.fn()
+    view = renderShell(() => <SettingsScreen onPush={onPush} />)
+    const at = order()
+
+    row('language')?.click()
+
+    expect(at.indexOf('language')).toBe(at.indexOf('appearance') + 1)
+    expect(row('language')?.textContent).toBe('LanguageEnglish')
+    expect(onPush).toHaveBeenCalledWith('language')
+  })
+
+  it('names a language chosen by hand in its own words', () => {
+    setLanguageChoice('es')
+    applyLanguageChoice([])
+    view = renderShell(() => <SettingsScreen onPush={vi.fn()} />)
+
+    expect(row('language')?.textContent).toBe('LanguageEspañol')
+  })
+
+  it('is not there in a build that offers English and the pseudo-language alone', () => {
+    build.shipped = ['en', 'en-XA']
+    view = renderShell(() => <SettingsScreen onPush={vi.fn()} />)
+
+    expect(row('appearance')).not.toBeNull()
+    expect(row('language')).toBeNull()
+  })
+})

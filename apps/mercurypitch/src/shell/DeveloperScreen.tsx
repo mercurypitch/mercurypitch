@@ -10,7 +10,9 @@
 // So the tile pushes this instead: the sections a build registered with
 // `registerDeveloperSection`, on a screen with its own Back. The native entry
 // registers "Native sign-in" there, which is where the Turnstile hostname a
-// failure reports is printed.
+// failure reports is printed. Two sections are the screen's own, Welcome and
+// Language (LanguagePreview.tsx), which is a test build's way to every
+// language it carries, the pseudo-language included.
 //
 // The floating console is not moved or duplicated here: it is a live log over
 // whatever page you are on, which is a different thing from a screen you
@@ -34,6 +36,7 @@ import { KARAOKE_IMPORT, NATIVE_ONBOARDING } from '@/lib/native-build'
 import { resetWelcome, WELCOME_SEEN_KEY } from '../alley/alley-welcome'
 import { ONBOARDING_KEY, resetOnboarding } from '../onboarding/onboarding-flag'
 import { replayOnboardingOffer } from '../onboarding/onboarding-offer'
+import { LanguagePreview } from './LanguagePreview'
 import { goToTab } from './shell-navigation'
 
 /**
@@ -100,6 +103,12 @@ export const DeveloperScreen: Component = () => (
           <span class="mp-dev__row-sub">{replayOnboardingSays()}</span>
         </button>
       ) : null}
+    </section>
+    {/* Every language the build carries, the pseudo-language with them:
+        a test build reaches the pseudo-language here and nowhere else. */}
+    <section class="mp-dev__section" data-developer-section="language">
+      <h3 class="mp-dev__title">Language</h3>
+      <LanguagePreview />
     </section>
     <For each={developerSections()}>
       {(section) => (

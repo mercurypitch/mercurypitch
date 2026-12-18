@@ -53,6 +53,28 @@ const CATALOG = new RegExp(
 export const EMPTY_CATALOG = 'export const MESSAGES = undefined\n'
 
 /**
+ * The pseudo-language's tag (PSEUDO_LOCALE in src/lib/i18n/locale.ts, which
+ * a test holds this to). Only the Developer screen offers it.
+ */
+export const PSEUDO_TAG = 'en-XA'
+
+/**
+ * Whether a build offers a choice of language: more than one besides the
+ * pseudo-language. Each config compiles the answer in as
+ * `__LANGUAGE_CHOICE__` (src/lib/i18n/locale.ts `LANGUAGE_CHOICE`), and the
+ * Language screen, its Settings row and its push are reached only behind
+ * it, so a build that offers English alone carries none of them: the web,
+ * and the store binary until a translation joins the store column.
+ *
+ * @param {readonly string[]} locales the languages the build offers, as
+ *   its `__SHIPPED_LOCALES__` names them
+ * @returns {boolean}
+ */
+export function offersLanguageChoice(locales) {
+  return locales.filter((locale) => locale !== PSEUDO_TAG).length > 1
+}
+
+/**
  * The language of a catalog, read from its module id
  * (`league.messages.es.ts`, `cloud-offer.cloud.messages.es.ts`), or
  * undefined for any other module. A query and Windows separators are

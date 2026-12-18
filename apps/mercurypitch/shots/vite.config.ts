@@ -20,6 +20,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { ConfigEnv, UserConfig } from 'vite'
 import { defineConfig, mergeConfig } from 'vite'
+import { offersLanguageChoice } from '../../../scripts/vite-i18n-languages.mjs'
 // @ts-expect-error -- a plain .mjs helper with no types, shared with the
 // app's config and with scripts/assert-bundle.mjs.
 import { shippedLocales, SWITCHES } from '../store-contents.mjs'
@@ -41,6 +42,9 @@ export default defineConfig(async (environment: ConfigEnv) => {
       ),
       'import.meta.env.VITE_PORTABLE_CONSOLE': JSON.stringify('false'),
       __SHIPPED_LOCALES__: JSON.stringify(shippedLocales('store', false)),
+      __LANGUAGE_CHOICE__: JSON.stringify(
+        offersLanguageChoice(shippedLocales('store', false)),
+      ),
     },
     build: { outDir, emptyOutDir: true },
   })

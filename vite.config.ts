@@ -9,7 +9,7 @@ import { defineConfig, loadEnv } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { qrcode } from 'vite-plugin-qrcode'
 import solidPlugin from 'vite-plugin-solid'
-import { i18nChunk, i18nLanguages, WEB_LOCALES, } from './scripts/vite-i18n-languages.mjs'
+import { i18nChunk, i18nLanguages, offersLanguageChoice, WEB_LOCALES, } from './scripts/vite-i18n-languages.mjs'
 import { ENTRY_PAGES } from './src/seo/entry-pages'
 import { legacyCssFallbacksPlugin } from './tools/css-legacy-fallbacks'
 import { devLogRelayPlugin } from './tools/dev-log-relay'
@@ -962,6 +962,13 @@ export default defineConfig(({ command, mode }) => {
       // The languages the web offers (src/lib/i18n/locale.ts): English
       // alone until the web is translated (scripts/vite-i18n-languages.mjs).
       __SHIPPED_LOCALES__: JSON.stringify(WEB_LOCALES),
+      // Those of them a device may follow the web into: every one, while it
+      // offers English alone. A language it offers before its translation
+      // is complete stays out of this list.
+      __COMPLETE_LOCALES__: JSON.stringify(WEB_LOCALES),
+      // Whether there is a language to choose: the native Language screen
+      // folds on it, and the web, with English alone, has none.
+      __LANGUAGE_CHOICE__: JSON.stringify(offersLanguageChoice(WEB_LOCALES)),
       // Normalized to exactly "1" or "0" so the client's comparison folds
       // and agrees with the build-side decision above, whatever spelling the
       // env file used (src/lib/glassworks-listing.ts).

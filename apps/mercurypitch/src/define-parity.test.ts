@@ -155,6 +155,29 @@ describe('the shipped languages constant', () => {
     expect(web.__SHIPPED_LOCALES__).toBe('["en"]')
   }, 60000)
 
+  it('names English alone as complete in the web build', async () => {
+    const path = fileURLToPath(
+      new URL('../../../vite.config.ts', import.meta.url),
+    )
+    const loaded = await loadConfigFromFile(BUILD_ENV, path)
+    if (loaded == null) throw new Error(`no vite config at ${path}`)
+    const web = (loaded.config.define ?? {}) as Record<string, unknown>
+
+    expect(web.__COMPLETE_LOCALES__).toBe('["en"]')
+  }, 60000)
+
+  it('names the store column as complete in a native build that carries all', async () => {
+    const all = await nativeDefine({
+      MERCURYPITCH_API_TARGET: 'dev',
+      MERCURYPITCH_CONTENTS: 'all',
+    })
+
+    expect([all.__SHIPPED_LOCALES__, all.__COMPLETE_LOCALES__]).toEqual([
+      '["en","es","en-XA"]',
+      '["en"]',
+    ])
+  }, 60000)
+
   it('leaves the pseudo-language out of a dev build without the console', async () => {
     const off = await nativeDefine({
       MERCURYPITCH_API_TARGET: 'dev',
@@ -162,5 +185,51 @@ describe('the shipped languages constant', () => {
     })
 
     expect(off.__SHIPPED_LOCALES__).toBe('["en"]')
+  }, 60000)
+})
+
+// The Language screen, its Settings row and its push are a build's with a
+// language to choose, compiled out of one that offers English alone, never
+// hidden in it: the web, the store binary, and a test build of the store
+// column, whose pseudo-language is no language to choose.
+describe('the language choice constant', () => {
+  it('is off in the web build, which offers English alone', async () => {
+    const path = fileURLToPath(
+      new URL('../../../vite.config.ts', import.meta.url),
+    )
+    const loaded = await loadConfigFromFile(BUILD_ENV, path)
+    if (loaded == null) throw new Error(`no vite config at ${path}`)
+    const web = (loaded.config.define ?? {}) as Record<string, unknown>
+
+    expect(web.__LANGUAGE_CHOICE__).toBe('false')
+  }, 60000)
+
+  it('is off in the store binary, and in a test build of the store column', async () => {
+    const store = await nativeDefine({ MERCURYPITCH_API_TARGET: 'production' })
+    const test = await nativeDefine({
+      MERCURYPITCH_API_TARGET: 'dev',
+      VITE_PORTABLE_CONSOLE: 'true',
+    })
+
+    expect([store.__SHIPPED_LOCALES__, store.__LANGUAGE_CHOICE__]).toEqual([
+      '["en"]',
+      'false',
+    ])
+    expect([test.__SHIPPED_LOCALES__, test.__LANGUAGE_CHOICE__]).toEqual([
+      '["en","en-XA"]',
+      'false',
+    ])
+  }, 60000)
+
+  it('is on in a build that carries all, which offers Spanish besides', async () => {
+    const all = await nativeDefine({
+      MERCURYPITCH_API_TARGET: 'dev',
+      MERCURYPITCH_CONTENTS: 'all',
+    })
+
+    expect([all.__SHIPPED_LOCALES__, all.__LANGUAGE_CHOICE__]).toEqual([
+      '["en","es","en-XA"]',
+      'true',
+    ])
   }, 60000)
 })

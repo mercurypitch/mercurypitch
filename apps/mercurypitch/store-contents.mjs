@@ -131,6 +131,19 @@ export const LOCALES = Object.freeze({
 export const PSEUDO_LOCALE = 'en-XA'
 
 /**
+ * The languages a build lets a device follow it into: the store column's, in
+ * every build. A language in a test build's column and not the store's is
+ * still being translated, so a tester whose phone is set to it gets English
+ * and reaches it only by choosing it. Compiled in as `__COMPLETE_LOCALES__`
+ * (src/lib/i18n/locale.ts `COMPLETE_LOCALES`).
+ *
+ * @returns {string[]}
+ */
+export function completeLocales() {
+  return [...LOCALES.store]
+}
+
+/**
  * The languages a build offers: its column's, and the pseudo-language where
  * it has the Developer screen (the portable console of a test build,
  * api-base.mjs `portableConsoleFor`), which is where a tester previews it.

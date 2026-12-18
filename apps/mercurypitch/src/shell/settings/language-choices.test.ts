@@ -1,0 +1,71 @@
+// ============================================================
+// Which build has a Language row, and what its rows say
+// ============================================================
+//
+// Read against the table itself (store-contents.mjs): each column, with the
+// Developer screen and without it, as a build compiles its languages, and
+// the Language row as each config compiles it in (`__LANGUAGE_CHOICE__`,
+// from scripts/vite-i18n-languages.mjs `offersLanguageChoice`).
+
+import { describe, expect, it } from 'vitest'
+import type { Locale } from '@/lib/i18n/locale'
+import { offersLanguageChoice } from '../../../../../scripts/vite-i18n-languages.mjs'
+// @ts-expect-error -- a plain .mjs module with no types, shared with the Vite
+// config and with scripts/assert-bundle.mjs.
+import { completeLocales, shippedLocales } from '../../../store-contents.mjs'
+import { languageName, languageRows, offeredLanguages, } from './language-choices'
+
+const shipped = (contents: 'store' | 'all', developer: boolean): Locale[] =>
+  shippedLocales(contents, developer) as Locale[]
+const complete = (): Locale[] => completeLocales() as Locale[]
+
+describe('the Language row', () => {
+  it('is in no build of the store column, with the Developer screen or without', () => {
+    expect([
+      offersLanguageChoice(shipped('store', false)),
+      offersLanguageChoice(shipped('store', true)),
+    ]).toEqual([false, false])
+  })
+
+  it('is in every build of the column being translated', () => {
+    expect([
+      offersLanguageChoice(shipped('all', false)),
+      offersLanguageChoice(shipped('all', true)),
+    ]).toEqual([true, true])
+  })
+
+  it('never counts the pseudo-language as a language to offer', () => {
+    expect(offeredLanguages(['en', 'es', 'en-XA'])).toEqual(['en', 'es'])
+  })
+})
+
+describe('the rows of the Language screen', () => {
+  it('mark a language of the column being translated as in progress', () => {
+    const rows = languageRows('en', shipped('all', true), complete())
+
+    expect(rows.map((row) => [row.id, row.label, row.sub])).toEqual([
+      ['device', 'Match this phone (English)', undefined],
+      ['en', 'English', undefined],
+      [
+        'es',
+        'Español',
+        'Translation in progress. Some screens are still in English.',
+      ],
+    ])
+  })
+
+  it('mark nothing once a language is complete', () => {
+    const rows = languageRows('es', ['en', 'es'], ['en', 'es'])
+
+    expect(rows.map((row) => [row.label, row.sub])).toEqual([
+      ['Match this phone (Español)', undefined],
+      ['English', undefined],
+      ['Español', undefined],
+    ])
+  })
+
+  it('name the pseudo-language for what it is', () => {
+    expect(languageName('en-XA')).toBe('Pseudo-language')
+    expect(languageName('hr')).toBe('Hrvatski')
+  })
+})

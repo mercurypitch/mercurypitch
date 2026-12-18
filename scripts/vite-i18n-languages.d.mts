@@ -12,6 +12,14 @@ export declare const CATALOG_LANGUAGES: readonly string[]
 /** What a catalog in a language the build does not offer loads as. */
 export declare const EMPTY_CATALOG: string
 
+/** The pseudo-language's tag. */
+export declare const PSEUDO_TAG: string
+
+/** Whether a build offers more than one language besides the pseudo-language. */
+export declare function offersLanguageChoice(
+  locales: readonly string[],
+): boolean
+
 /** The language of a catalog, read from its module id, or undefined. */
 export declare function catalogLanguage(id: string): string | undefined
 

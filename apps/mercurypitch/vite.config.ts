@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import solid from 'vite-plugin-solid'
-import { i18nChunk, i18nLanguages } from '../../scripts/vite-i18n-languages.mjs'
+import { i18nChunk, i18nLanguages, offersLanguageChoice, } from '../../scripts/vite-i18n-languages.mjs'
 // @ts-expect-error -- a plain .mjs helper with no types, like api-base.mjs:
 // scripts/assert-bundle.mjs checks what it writes (third-party-check.mjs).
 import { thirdPartyNotices } from './scripts/third-party-notices.mjs'
@@ -19,7 +19,7 @@ import { foldPremiumAssets } from './premium-asset-fold'
 import { NATIVE_PUBLIC_DIR, pitchEngineBytes, syncNativeAssets, } from './scripts/sync-native-assets.mjs'
 // @ts-expect-error -- a plain .mjs helper with no types, like api-base.mjs:
 // scripts/assert-bundle.mjs reads the same table.
-import { languagesLine, resolveContents, shapeLine, shippedLocales, SWITCHES, } from './store-contents.mjs'
+import { completeLocales, languagesLine, resolveContents, shapeLine, shippedLocales, SWITCHES, } from './store-contents.mjs'
 
 // The same resolution the root config does, for the same constant. `@`
 // resolves to the root `src`, so the code reading __COMMIT_SHA__ is literally
@@ -399,6 +399,15 @@ export default defineConfig(({ mode, command }) => {
       __UVR_ORIGIN__: JSON.stringify(uvrOrigin),
       // The languages the build offers (src/lib/i18n/locale.ts), as above.
       __SHIPPED_LOCALES__: JSON.stringify(locales),
+      // Those of them that are complete, the store column's in every build:
+      // the only ones "Match this phone" follows a device into.
+      __COMPLETE_LOCALES__: JSON.stringify(completeLocales()),
+      // Whether there is a language to choose: more than one besides the
+      // pseudo-language. The Language screen, its Settings row and its push
+      // fold on it, so a build that offers English alone, as the store
+      // binary does today, carries none of them (assert-bundle.mjs
+      // LANGUAGES).
+      __LANGUAGE_CHOICE__: JSON.stringify(offersLanguageChoice(locales)),
       // Always "0". The web build's Glassworks listing switch
       // (tools/glassworks-listing.ts) decides whether Home and its tour offer
       // the museum; this app renders neither, and the museum ships in Beside

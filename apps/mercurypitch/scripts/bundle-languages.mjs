@@ -19,6 +19,13 @@
 //   - the pseudo-language is in a build exactly when it offers it: a test
 //     build with the Developer screen, never the store binary.
 //
+// And the Language screen, its Settings row and its words are in a build
+// exactly when it offers a choice of language (`LANGUAGE_CHOICE`), the
+// words also beside the Developer screen's preview: a build that offers
+// English alone and has no Developer screen, the store binary today,
+// carries none of them, nor the pseudo-language row's words
+// (languageScreenChecks).
+//
 // And Cloud's messages, in a `<surface>.cloud.messages.ts` module, are filed
 // under KARAOKE_IMPORT in KARAOKE_STAGE_2, so the STAGE 2 and CLOUD OFF
 // checks prove each one, in every language, gone from a build without
@@ -26,6 +33,7 @@
 
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import { offersLanguageChoice } from '../../../scripts/vite-i18n-languages.mjs'
 import { PSEUDO_LOCALE } from '../store-contents.mjs'
 
 /** The pseudo-language's bundle marker (src/lib/i18n/pseudo.ts). */
@@ -215,6 +223,184 @@ export function languagesChecks({
     strayCheck(context),
     orphanCheck(context),
     pseudoCheck(context),
+  ]
+}
+
+// ── The Language screen and the pseudo-language's row ───────
+
+/** The Language screen's messages (language.messages.ts), by their id. */
+export const LANGUAGE_SCREEN_MARKER = 'i18n:language'
+
+/** The pseudo-language's row (pseudo-row.messages.ts), by its id. */
+export const PSEUDO_ROW_MARKER = 'i18n:pseudo-row'
+
+/** The element only the Language screen draws (LanguageScreen.tsx). */
+export const LANGUAGE_SCREEN_ID = 'language-screen'
+
+/** Where each surface keeps its English, from the repository's root. */
+export const LANGUAGE_SCREEN_SOURCES = Object.freeze({
+  language: 'apps/mercurypitch/src/shell/settings/language.messages.ts',
+  pseudoRow: 'apps/mercurypitch/src/shell/settings/pseudo-row.messages.ts',
+})
+
+const PLAIN_MESSAGE = /^\s*\w+:\s*(['"])((?:\\.|(?!\1).)*)\1,?\s*$/gmu
+
+/**
+ * The phrases of a messages module, read from its source: each plain
+ * message of more than one word. A one-word message ("Language") is not its
+ * surface's alone, and the surface's id stands for it.
+ *
+ * @param {string} source the module's text
+ * @returns {string[]}
+ */
+export function surfacePhrases(source) {
+  return [...source.matchAll(PLAIN_MESSAGE)]
+    .map((match) => match[2])
+    .filter((message) => /[\s-]/u.test(message))
+}
+
+/**
+ * The Language screen's phrases and the pseudo-language row's, read from
+ * their modules.
+ *
+ * @param {string} repo the repository's root
+ * @returns {{ language: string[], pseudoRow: string[] }}
+ */
+export function languageScreenPhrases(repo) {
+  const read = (file) => surfacePhrases(readFileSync(join(repo, file), 'utf8'))
+  return {
+    language: read(LANGUAGE_SCREEN_SOURCES.language),
+    pseudoRow: read(LANGUAGE_SCREEN_SOURCES.pseudoRow),
+  }
+}
+
+/** Each of `phrases` a string carries, with its file. */
+function phrasesIn(literals, phrases) {
+  return literals.flatMap(({ file, literal }) =>
+    phrases
+      .filter((phrase) => literal.includes(phrase))
+      .map((phrase) => `"${phrase}" in ${file}`),
+  )
+}
+
+/** A passing check. */
+const pass = (label) => ({ ok: true, label, fix: '' })
+
+/**
+ * The Language screen in a bundle exactly when its build offers a choice of
+ * language, and its words with it or with the Developer screen's preview,
+ * which lists the same rows. A build that offers English alone and has no
+ * Developer screen, the store binary until a translation joins the store
+ * column, carries none of it.
+ */
+function languageScreenCheck({ root, build, languages, strings, phrases }) {
+  const choice = offersLanguageChoice(languages)
+  const preview = languages.includes(PSEUDO_LOCALE)
+  const screen = strings
+    .filter(({ literal }) => literal.includes(LANGUAGE_SCREEN_ID))
+    .map(({ file }) => `${LANGUAGE_SCREEN_ID} in ${file}`)
+  const words = strings
+    .filter(({ literal }) => literal === LANGUAGE_SCREEN_MARKER)
+    .map(({ file }) => `${LANGUAGE_SCREEN_MARKER} in ${file}`)
+  if (choice) {
+    const missing = [
+      ...(screen.length === 0 ? [LANGUAGE_SCREEN_ID] : []),
+      ...(words.length === 0 ? [LANGUAGE_SCREEN_MARKER] : []),
+    ]
+    return missing.length === 0
+      ? pass(
+          `${root}: ${build} carries the Language screen, as it offers a choice of language (${languages.join(', ')})`,
+        )
+      : {
+          ok: false,
+          label: `${root}: ${build} offers a choice of language and carries no Language screen`,
+          fix: `No chunk carries ${missing.join(' or ')}. Settings opens the screen behind LANGUAGE_CHOICE (src/lib/i18n/locale.ts), which each Vite config compiles in from offersLanguageChoice() (scripts/vite-i18n-languages.mjs): check that this build defines __LANGUAGE_CHOICE__ from its own languages.`,
+        }
+  }
+  const found = [
+    ...screen,
+    ...(preview ? [] : [...words, ...phrasesIn(strings, phrases)]),
+  ]
+  if (found.length === 0) {
+    return pass(
+      preview
+        ? `${root}: ${build} offers English alone: no Language screen, and its words only for the Developer screen's preview`
+        : `${root}: ${build} offers English alone and carries none of the Language screen: no screen, no row, not one of its words`,
+    )
+  }
+  return {
+    ok: false,
+    label: `${root}: ${build} offers English alone and carries the Language screen`,
+    fix: `Found ${some(found)}. A build with one language has nothing to choose: ShellScreens.tsx, SettingsScreen.tsx and run-shell-store.ts reach the screen and its row only behind LANGUAGE_CHOICE (src/lib/i18n/locale.ts), which folds to false here, and the Developer screen's preview is the only other way to its words. Something else reaches LanguageScreen.tsx or language.messages.ts.`,
+  }
+}
+
+/**
+ * The pseudo-language's own words in a bundle exactly when the build offers
+ * the pseudo-language, beside the Developer screen.
+ */
+function pseudoRowCheck({ root, build, languages, strings, phrases }) {
+  const offered = languages.includes(PSEUDO_LOCALE)
+  const words = strings
+    .filter(({ literal }) => literal === PSEUDO_ROW_MARKER)
+    .map(({ file }) => `${PSEUDO_ROW_MARKER} in ${file}`)
+  if (offered) {
+    return words.length > 0
+      ? pass(
+          `${root}: ${build} names the pseudo-language on its rows, beside the Developer screen`,
+        )
+      : {
+          ok: false,
+          label: `${root}: ${build} offers the pseudo-language and has no name for it`,
+          fix: `No chunk carries ${PSEUDO_ROW_MARKER} (pseudo-row.messages.ts), so the Developer screen's preview would call the pseudo-language English. language-choices.ts reaches its name behind VITE_PORTABLE_CONSOLE: check that the build compiles it in as it does the console.`,
+        }
+  }
+  const found = [...words, ...phrasesIn(strings, phrases)]
+  return found.length === 0
+    ? pass(`${root}: ${build} carries none of the pseudo-language's words`)
+    : {
+        ok: false,
+        label: `${root}: ${build} carries the pseudo-language's words, which it does not offer`,
+        fix: `Found ${some(found)}. The pseudo-language is a test build's, beside the Developer screen: language-choices.ts and LanguageScreen.tsx reach pseudo-row.messages.ts only behind VITE_PORTABLE_CONSOLE, which vite.config.ts compiles out of a store binary. Something else reaches it.`,
+      }
+}
+
+/**
+ * The Language screen and the pseudo-language's row for one bundle root:
+ * folded out of a build that offers English alone, as LANGUAGE_CHOICE and
+ * the Developer screen's constant fold them.
+ *
+ * @param {{ root: string, contents: string, languages: readonly string[],
+ *   literals: () => Iterable<{ file: string, literal: string }>,
+ *   phrases: { language: readonly string[], pseudoRow: readonly string[] } }} build
+ *   `languages` are what the build offers, `literals` every string of every
+ *   chunk, `phrases` what `languageScreenPhrases` read
+ * @returns {{ ok: boolean, label: string, fix: string }[]}
+ */
+export function languageScreenChecks({
+  root,
+  contents,
+  languages,
+  literals,
+  phrases,
+}) {
+  const build = contents === 'store' ? 'the store build' : 'this build'
+  const strings = [...literals()]
+  return [
+    languageScreenCheck({
+      root,
+      build,
+      languages,
+      strings,
+      phrases: phrases.language,
+    }),
+    pseudoRowCheck({
+      root,
+      build,
+      languages,
+      strings,
+      phrases: phrases.pseudoRow,
+    }),
   ]
 }
 

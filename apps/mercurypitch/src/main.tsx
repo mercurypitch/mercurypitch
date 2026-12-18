@@ -59,6 +59,15 @@
 //                                  reader answers null until it has been, and
 //                                  a component that asks first would decide
 //                                  the device is a stranger.
+//   prepareLocale()                The language the first frame is in, its
+//                                  catalogs loaded: AWAITED BEFORE RENDER,
+//                                  after the storage port, within 1,500 ms.
+//                                  A build that offers English alone asks
+//                                  nothing and waits for nothing.
+//   followLanguageChanges()        A change of language draws the app again
+//                                  from here, where it is drawn and disposed
+//                                  of, and lays the Ear Lab's reminders out
+//                                  again in it. Both in shell/app-language.ts.
 //   registerSocialLoginBridge()    Apple and Google run through the platform
 //                                  plugin; the root tree cannot import it.
 //   installForegroundSessionRefresh()
@@ -114,6 +123,7 @@ import { EAR_LAB_WITH_MERC, KARAOKE_IMPORT, PREMIUM_GATE, } from '@/lib/native-b
 import { abandonStoragePort, hydrateStoragePort, installStoragePort, } from '@/lib/storage-port'
 import { followAirPlaySuspicion, followExternalScreen, } from '@/stores/airplay-suspicion'
 import { followAudioRoute } from '@/stores/audio-route-store'
+import { isSprintComplete } from '@/stores/ear-lab-store'
 import { nativeDeviceApi, nativeShellApi, registerNativeDevice, } from '@/stores/native-shell-store'
 import { followOutputChecks } from '@/stores/output-check'
 import { initTheme } from '@/stores/theme-store'
@@ -123,6 +133,7 @@ import { openTabFromReminders } from './infrastructure/native-reminders'
 import { installNativeShell } from './infrastructure/native-shell'
 import { createPreferencesStoragePort } from './infrastructure/preferences-storage'
 import { createSocialLoginBridge } from './infrastructure/social-login'
+import { followLanguageChanges, prepareLocale } from './shell/app-language'
 import { NativeShell } from './shell/NativeShell'
 import { onRoomShown } from './shell/room-shown'
 import { currentTab } from './shell/run-shell-store'
@@ -377,9 +388,10 @@ if (!root) {
   throw new Error('main.tsx: #root not found — the shell document is wrong')
 }
 
-// The one await before the first frame. It is a single Preferences read per
-// key — microseconds on device — and rendering ahead of it would show a
-// signed-in singer a signed-out app, then correct itself.
+// The first of two waits before the first frame. It is a single Preferences
+// read per key, microseconds on device, and rendering ahead of it would show
+// a signed-in singer a signed-out app, then correct itself. The second is
+// the language (`prepareLocale()`, below).
 //
 // The catch is not optional: a rejection here with nothing to handle it would
 // leave the shell on its splash screen with no error and no app. Whatever
@@ -436,7 +448,7 @@ void Promise.race([hydrateStoragePort(), hydrationDeadline])
     )
     abandonStoragePort(error)
   })
-  .then(() => {
+  .then(async () => {
     if (import.meta.env.DEV && echoFixture !== null) {
       void import('@/features/echo/fixture/mount-echo-fixture').then((m) =>
         m.mountEchoFixture(root, echoFixture),
@@ -468,15 +480,34 @@ void Promise.race([hydrateStoragePort(), hydrationDeadline])
       return
     }
     installForegroundSessionRefresh()
-    render(
-      () => (
-        <>
-          <App onMounted={() => root.classList.add('loaded')} />
-          <NativeShell />
-        </>
-      ),
-      root,
+    // The first frame is drawn in the language the singer's choice calls
+    // for, its catalogs loaded: at once where the build offers English
+    // alone, and never later than the deadline (shell/app-language.ts).
+    await prepareLocale()
+    const app = () => (
+      <>
+        <App onMounted={() => root.classList.add('loaded')} />
+        <NativeShell />
+      </>
     )
+    let dispose = render(app, root)
+    // A change of language draws everything again, once: what a component
+    // wrote as it was set up is written again in the new language, and the
+    // stores put the singer back where they were. The reminders the phone
+    // holds were set in the old words, so they are set again; only in a
+    // build with the Ear Lab with Merc, which sets them.
+    followLanguageChanges({
+      redraw: () => {
+        dispose()
+        dispose = render(app, root)
+      },
+      reminders: EAR_LAB_WITH_MERC
+        ? () =>
+            import('@/features/ear-lab/merc/reminder').then((module) =>
+              module.relayReminders(isSprintComplete()),
+            )
+        : undefined,
+    })
   })
 
 // The in-app console, on every page of a test build. Captured from the first

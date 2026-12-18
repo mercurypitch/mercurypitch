@@ -58,6 +58,7 @@
 import { createEffect, createMemo, createRoot, createSignal, on, untrack, } from 'solid-js'
 import type { ActiveTab } from '@/features/tabs/constants'
 import { TAB_EAR_LAB, TAB_GUITAR, TAB_PIANO } from '@/features/tabs/constants'
+import { LANGUAGE_CHOICE } from '@/lib/i18n/locale'
 import { NATIVE_COMMUNITY, NATIVE_LEAGUES, NATIVE_PROGRESS, } from '@/lib/native-build'
 import { exerciseHoldsFocus, markRunParked, nativeRunControls, roomArrivalHeld, setTabCoveredByShell, } from '@/stores/native-shell-store'
 import { playbackState } from '@/stores/playback-state-store'
@@ -442,12 +443,13 @@ const DEVELOPER_AVAILABLE = import.meta.env.VITE_PORTABLE_CONSOLE === 'true'
 export function pushScreen(screen: PushedScreen): void {
   if (screen === 'developer' && !DEVELOPER_AVAILABLE) return
   // Leagues and the Legend the same way, on a build without them
-  // (NATIVE_LEAGUES), and Community's two screens (NATIVE_COMMUNITY), and
-  // Voice Constellation, which only the native Progress page opens
-  // (NATIVE_PROGRESS).
+  // (NATIVE_LEAGUES), Community's two screens (NATIVE_COMMUNITY), Voice
+  // Constellation, which only the native Progress page opens
+  // (NATIVE_PROGRESS), and Language, with no language to choose.
   if ((screen === 'leagues' || screen === 'legend') && !NATIVE_LEAGUES) return
   if (screen.startsWith('community') && !NATIVE_COMMUNITY) return
   if (screen === 'voice-constellation' && !NATIVE_PROGRESS) return
+  if (screen === 'language' && !LANGUAGE_CHOICE) return
   closeColumn()
   closeMore()
   setPushedStack((stack) => {
@@ -674,6 +676,13 @@ function releaseRun(owner: ActiveTab): void {
   setLocked(false)
   closeColumn()
   setKeepAlertOpen(false)
+}
+
+/** Before a redraw (app-language.ts): Stop, and let go of any run held. */
+export function endRunsForRedraw(): void {
+  if (untrack(runOnScreen)) finishRun()
+  const owner = untrack(runOwner)
+  if (owner !== null) releaseRun(owner)
 }
 
 function applyTransition(previous: LiveRun, next: LiveRun): void {

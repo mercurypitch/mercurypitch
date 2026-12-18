@@ -16,6 +16,7 @@
 import type { Component, JSX } from 'solid-js'
 import { Show } from 'solid-js'
 import { thisDevice } from '@/lib/device-noun'
+import { LANGUAGE_CHOICE } from '@/lib/i18n/locale'
 import { KaraokeStudioScreen } from './KaraokeStudioScreen'
 import { isFullBleed, isPremiumRoom } from './premium-rooms'
 import { PushedScreen } from './PushedScreen'
@@ -31,6 +32,8 @@ import { BlockedSingersScreen } from './settings/BlockedSingersScreen'
 import { DeleteAccountScreen } from './settings/DeleteAccountScreen'
 import { DevicesScreen } from './settings/DevicesScreen'
 import { KaraokeSettingsScreen } from './settings/KaraokeSettingsScreen'
+import { LANGUAGE } from './settings/language.messages'
+import { LanguageScreen } from './settings/LanguageScreen'
 import { openedNoticeName } from './settings/licenses-list'
 import { LicensesScreen } from './settings/LicensesScreen'
 import { LicenseTextScreen } from './settings/LicenseTextScreen'
@@ -92,7 +95,10 @@ export interface ShellScreensProps {
   voiceConstellation?: Component
 }
 
-const TITLES: Record<Exclude<PushedScreenId, 'this-phone'>, string> = {
+const TITLES: Record<
+  Exclude<PushedScreenId, 'this-phone' | 'language'>,
+  string
+> = {
   settings: 'Settings',
   account: 'Account',
   'account-name': 'Name',
@@ -144,10 +150,16 @@ const TITLE_FOCUS: ReadonlySet<PushedScreenId> = new Set([
  */
 const SWIPE_BACK: ReadonlySet<PushedScreenId> = new Set(['voice-constellation'])
 
-/** The device's own screen is named for what it is: "This iPad" on an iPad. */
+/**
+ * The device's own screen is named for what it is: "This iPad" on an iPad.
+ * The Language screen's title reads in the language shown, in a build that
+ * has the screen (LANGUAGE_CHOICE): one that offers English alone folds it,
+ * and its words, out.
+ */
 function titleOf(screen: PushedScreenId): string {
   // A license text carries its entry's name: the words of its row.
   if (screen === 'license-text') return openedNoticeName() ?? TITLES[screen]
+  if (screen === 'language') return LANGUAGE_CHOICE ? LANGUAGE.title : ''
   return screen === 'this-phone' ? thisDevice() : TITLES[screen]
 }
 
@@ -184,6 +196,8 @@ export function ShellScreens(props: ShellScreensProps): JSX.Element {
         return <ThisPhoneScreen />
       case 'appearance':
         return <AppearanceScreen />
+      case 'language':
+        return LANGUAGE_CHOICE ? <LanguageScreen /> : null
       case 'about':
         return <AboutScreen />
       case 'licenses':
