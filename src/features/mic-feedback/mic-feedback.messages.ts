@@ -1,0 +1,61 @@
+// ============================================================
+// The microphone's notices, the messages: what it hears, and what it misses
+// ============================================================
+//
+// TRANSLATOR NOTE. Short notices about the microphone, each shown for a
+// few seconds over the screen, some with one button: that it is off while
+// a melody plays, that no sound or too little reaches it, that noise in the
+// room is setting off notes nobody sang, and the check that sets how much
+// sound the microphone needs to hear a note.
+//
+//   a note        a pitch the app hears and scores
+//   scored        marked for how close a note came to the one it should be
+//   input         what the app listens through: the microphone, or another
+//                 input the singer picked
+//   input gain    how far the input is turned up
+//
+// "Mercury Pitch" is the app's name and stays as it is. "High Noise" names
+// the setting for the noisiest rooms, in quotes as the English writes it.
+
+import { defineCopy, select } from '@/lib/i18n/copy'
+
+const EN = {
+  // ── While a melody plays ──
+  // The microphone is off, hears nothing, or hears too little to track.
+  micOff:
+    'Your mic is off. Turn it on to be heard and scored while you play along.',
+  noInput:
+    'Your mic is on, but no usable input is reaching Mercury Pitch. Check the selected input and close other tabs or apps using it.',
+  tooQuiet:
+    'Input is too weak for pitch tracking. Move closer, check the input gain, and close other tabs or apps using this mic.',
+  // Once, the first time a melody plays with the microphone off, with a
+  // button that turns it on.
+  nudge:
+    'Your mic is off. Enable it so your practice is heard and scored. You can always toggle it with the mic button.',
+  enableMic: 'Enable mic',
+
+  // ── Noise in the room sets off notes nobody sang ──
+  // The notice's title.
+  microphone: 'Microphone',
+  noisy:
+    'Background noise is triggering false notes. Try the "High Noise" environment setting, or move somewhere quieter.',
+  // The same, with the setting for the noisiest rooms already on.
+  noisyStill:
+    'Background noise is still triggering false notes. A quieter spot will score truer.',
+  // Its button, which opens the microphone's settings.
+  openMicSettings: 'Open mic settings',
+
+  // ── The check, from a Run button ──
+  // It listens to the room for a moment, then picks one of three settings
+  // by how noisy the room is. The quoted word names the setting it picked.
+  calibrating: 'Calibrating. Stay quiet for a moment…',
+  calibrated: select({
+    quiet: 'Mic sensitivity set to "quiet" (room noise).',
+    home: 'Mic sensitivity set to "home" (room noise).',
+    noisy: 'Mic sensitivity set to "noisy" (room noise).',
+  }),
+} as const
+
+export type MicFeedbackMessages = typeof EN
+
+export const MIC_FEEDBACK = /* @__PURE__ */ defineCopy('i18n:mic-feedback', EN)
