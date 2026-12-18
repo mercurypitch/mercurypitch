@@ -48,4 +48,29 @@ const EN = {
 
 export type DevicesMessages = typeof EN
 
-export const DEVICES = /* @__PURE__ */ defineCopy('i18n:devices', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build with the screen's group, row and buttons drawn from
+ * their own classes in a Settings screen: a slot's width over the wider of
+ * an English and a Spanish sample's average advance in its font.
+ *
+ *   the group title  322 px of Inter 500 at 11 px in capitals, 0.04 em
+ *                    apart (7.15 px a character)
+ *   Sign out         Inter 600 at 15 px (7.53): half the row, 320 px of
+ *                    content, less the button's padding, 128 px
+ *   Try again        the screen's button, 350 px less its padding, 306 px
+ *                    of Inter 600 at 17 px (8.54)
+ */
+const BUDGETS = {
+  signedInOn: 45,
+  signOut: 16,
+  signingOut: 16,
+  tryAgain: 35,
+} as const
+
+export const DEVICES = /* @__PURE__ */ defineCopy(
+  'i18n:devices',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

@@ -85,4 +85,32 @@ export type BlockedListMessages = typeof EN
  */
 export const BLOCKED_LIST_ENGLISH: BlockedListMessages = EN
 
-export const BLOCKED_LIST = /* @__PURE__ */ defineCopy('i18n:blocked-list', EN)
+/**
+ * The longest text each tight slot holds on the phone's screen at 390 px,
+ * measured in a store-contents build with its group, row and buttons drawn
+ * from their own classes in a Settings screen: a slot's width over the
+ * wider of an English and a Spanish sample's average advance in its font.
+ *
+ *   the group title  322 px of Inter 500 at 11 px in capitals, 0.04 em
+ *                    apart (7.15 px a character)
+ *   Unblock          Inter 600 at 15 px (7.53): half the row, 320 px of
+ *                    content, less the button's padding, 128 px
+ *   the one button   Try again, Sign in or Contact us: the screen's
+ *                    button, 350 px less its padding, 306 px of Inter 600
+ *                    at 17 px (8.54)
+ */
+const BUDGETS = {
+  listTitle: 45,
+  unblock: 16,
+  unblocking: 16,
+  tryAgain: 35,
+  signIn: 35,
+  contactUs: 35,
+} as const
+
+export const BLOCKED_LIST = /* @__PURE__ */ defineCopy(
+  'i18n:blocked-list',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

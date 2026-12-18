@@ -44,4 +44,30 @@ const EN = {
 
 export type DeviceLinkMessages = typeof EN
 
-export const DEVICE_LINK = /* @__PURE__ */ defineCopy('i18n:device-link', EN)
+/**
+ * The longest text each button holds at 390 px, measured in a
+ * store-contents build: its room over the wider of an English and a
+ * Spanish sample's average advance in its font, Inter 700 at 13.5 px (6.84
+ * px a character).
+ *
+ *   two buttons   Cancel beside Approve or Sign in: half the actions row,
+ *                 312 px less a 10 px gap, less each button's padding and
+ *                 border, 117 px
+ *   one button    Done, and Close under a request that cannot go on: the
+ *                 row less the same, 278 px
+ */
+const BUDGETS = {
+  cancel: 17,
+  approve: 17,
+  approving: 17,
+  signIn: 17,
+  done: 40,
+  close: 40,
+} as const
+
+export const DEVICE_LINK = /* @__PURE__ */ defineCopy(
+  'i18n:device-link',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

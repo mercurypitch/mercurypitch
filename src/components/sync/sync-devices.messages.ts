@@ -138,4 +138,57 @@ const EN = {
 
 export type SyncDevicesMessages = typeof EN
 
-export const SYNC_DEVICES = /* @__PURE__ */ defineCopy('i18n:sync-devices', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build with the dialog drawn from its own classes: a
+ * slot's width over the wider of an English and a Spanish sample's average
+ * advance in its font. The dialog is 358.8 px wide there, 320.8 px inside
+ * its padding.
+ *
+ *   Disconnect      Inter 400 at 12 px (5.93 px a character): half the
+ *                   title bar beside the title, less the close button, a
+ *                   gap and its own padding and border, 122.5 px
+ *   Connect         Inter 600 at 14.08 px (7.07): the code row less a gap
+ *                   and the field's least width for an eight-character
+ *                   code, less its padding and border, 164.4 px
+ *   a song's Send   Inter 400 at 12.8 px (6.32): half of what a row leaves
+ *                   its name and its button, less padding, border and the
+ *                   icon, 88.7 px
+ *   the count       Inter 600 at 14.08 px (7.07): the button across the
+ *                   dialog less padding, border and the icon, 268.6 px. It
+ *                   never wraps, so a longer text runs out of the dialog
+ *   Stop after      Inter 400 at 12 px (5.93): half the queue's bar beside
+ *                   its count, less padding and border, 137.4 px
+ *   a transfer      Inter 400 at 12.48 px (6.13): half its line beside the
+ *                   song's name, 144.4 px. `preparing` takes the whole
+ *                   line, 298.8 px, in English already. `sending` and
+ *                   `receiving` fill `transferring` with " 100%" after
+ *                   them, so five characters are kept for it
+ *
+ * `{n}`, `{size}` and `{pct}` are counted as written.
+ */
+const BUDGETS = {
+  disconnect: 20,
+  connect: 23,
+  connecting: 23,
+  send: 14,
+  sendSongs: 37,
+  stopAfter: 23,
+  packing: 23,
+  preparing: 48,
+  transferring: 23,
+  sending: 18,
+  receiving: 18,
+  sent: 23,
+  received: 23,
+  alreadyOut: 23,
+  alreadyIn: 23,
+  failed: 23,
+} as const
+
+export const SYNC_DEVICES = /* @__PURE__ */ defineCopy(
+  'i18n:sync-devices',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

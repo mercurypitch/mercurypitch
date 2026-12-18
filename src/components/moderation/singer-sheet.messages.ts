@@ -128,4 +128,36 @@ export type SingerSheetMessages = typeof EN
  */
 export const SINGER_SHEET_ENGLISH: SingerSheetMessages = EN
 
-export const SINGER_SHEET = /* @__PURE__ */ defineCopy('i18n:singer-sheet', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build with the sheet drawn from its own classes in a
+ * panel as wide as the kit Sheet's: a slot's width over the wider of an
+ * English and a Spanish sample's average advance in its font, Inter 600 at
+ * 16 px (8.04 px a character).
+ *
+ *   a choice's name  beside its chevron, 292 px
+ *   a button         across the sheet, 358 px less its padding and border,
+ *                    320 px
+ *
+ * The titles wrap by design and have no budget. `{name}` is counted as
+ * written.
+ */
+const BUDGETS = {
+  report: 36,
+  block: 36,
+  send: 39,
+  sending: 39,
+  blockName: 39,
+  blocking: 39,
+  cancel: 39,
+  done: 39,
+  tryAgain: 39,
+  signIn: 39,
+} as const
+
+export const SINGER_SHEET = /* @__PURE__ */ defineCopy(
+  'i18n:singer-sheet',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)
