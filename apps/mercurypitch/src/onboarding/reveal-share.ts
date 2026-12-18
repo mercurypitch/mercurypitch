@@ -20,7 +20,7 @@ import type { SharePayload } from '@irchiinnuss/mobile-runtime/platform'
 import { sharePayload } from '@irchiinnuss/mobile-runtime/platform'
 import type { RangeResult } from '@/lib/mirror/metrics'
 import { voiceprintShareUrl } from '@/lib/mirror/shared-voiceprint'
-import { ONBOARDING_COPY, rangeWords, shareLine } from './onboarding-copy'
+import { ONBOARDING_COPY, shareLine } from './onboarding-copy'
 
 export type ShareResult = 'shared' | 'copied' | 'failed'
 
@@ -49,7 +49,7 @@ export function revealPayload(
 ): Required<Pick<SharePayload, 'title' | 'text' | 'url'>> {
   return {
     title: ONBOARDING_COPY.shareTitle,
-    text: shareLine(twin, rangeWords(range.lowNote, range.highNote)),
+    text: shareLine(twin, range.lowNote, range.highNote),
     url: voiceprintShareUrl(
       {
         lowMidi: range.lowMidi,

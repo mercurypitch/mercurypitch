@@ -1,0 +1,258 @@
+// ============================================================
+// The native onboarding, the messages: Merc's first note with the singer
+// ============================================================
+//
+// TRANSLATOR NOTE. The onboarding is a new singer's first minute: Merc says
+// hello, asks for one note, names it, finds the singer's range, shows their
+// voice, and sings one line with them. Merc's lines are plain and specific,
+// one sentence at a time, and never say "wrong", "failed" or "bad".
+//
+// Merc speaks English only. His bubble shows his line in the app's
+// language, like a subtitle.
+//
+// Words that would translate badly here:
+//
+//   Sing          in "Start here: the Sing room." the room's name, kept as
+//                 the app names its rooms; elsewhere the verb
+//   flat, sharp   sung below or above the note, never a mood
+//   a hair        by a very little
+//   'ahh', 'ooo'  the vowel to sing, written as it sounds; write the vowel
+//                 your language would sing
+//   legend        in `twinMeaning`, a famous singer; not a room's name
+//
+// A note's name ("E2", "F♯3") is never translated: `{note}`, `{low}` and
+// `{high}` are always note names. Merc is always Merc.
+
+import { defineCopy, plural, select } from '@/lib/i18n/copy'
+
+const EN = {
+  // The onboarding layer's name, to a screen reader.
+  title: 'Your first note',
+  // The one way out, top right, on every step.
+  notNow: 'Not now',
+
+  // ── The first note ──
+  // Merc's first line, as he lands.
+  hello: "Hi, I'm Merc.",
+  // His second, among the rooms' doors: where a new singer starts. "Sing"
+  // is the room's name.
+  startHere: 'Start here: the Sing room.',
+  // His ask, and while he waits for a voice.
+  ask: 'Sing me one note, any note.',
+  // The label of a line Merc hums as an example; a tap hums it.
+  example: 'Example',
+  // Its name to a screen reader: what a tap does.
+  hearExample: 'Hear the example',
+  // Under the mic, and its name: what a tap does.
+  sing: 'Sing a note',
+  // Before the microphone is first asked for.
+  listens: 'Merc listens while you sing and draws your pitch on screen.',
+  // The mic's name while it opens.
+  opening: 'Opening the microphone',
+  // The mic's name while it listens.
+  listening: 'Listening. Tap to stop',
+  // A voice is in, and the take runs.
+  hold: 'Hold it there.',
+  // Nine seconds and no voice yet.
+  nudge: 'Any note at all. Hold it for a few seconds.',
+  // A take with no steady note; Merc listens again by himself.
+  wandered: "That one wandered. Hold one steady 'ahh'.",
+  // Two of those: the mic is shut, and a tap tries again.
+  missed: "I didn't catch that. Tap the mic and hold one 'ahh'.",
+  // The two ways on from a named note.
+  findRange: 'Find my range',
+  // Under Find my range: what follows, and how long.
+  findRangeHow: 'Down low, then up high. About 20 seconds.',
+  skip: 'Skip for now',
+  // With a range already kept on this device.
+  findRangeAgain: 'Find my range again',
+  // Merc, as a skipped range lets the singer go on to the sung line.
+  skipped: "No problem. Let's sing a line instead.",
+  // The same, when the range was opened from the account step's "Find your
+  // range first" and skipped: that step comes back, with the row on it.
+  skippedToKeep: "It's here when you want it.",
+  // Under a refused mic's Try again: the one way on.
+  withoutMic: 'Continue without the mic',
+  // Merc, when the device has the mic turned off for the app.
+  micOff: "I can't hear you. The microphone is off in Settings.",
+  // And after a Try again that changed nothing.
+  micStillOff: 'Still off. Turn on Microphone in Settings.',
+  // Merc, when the mic would not open for another reason.
+  micFailed: "The microphone didn't open. Another app may be using it.",
+  // And after a Try again that changed nothing.
+  micStillFailed: 'Still not open. Close the other app, then try again.',
+  // The microphone's promise, by the first ask for it, by the device in
+  // hand.
+  voicePromise: select({
+    phone: 'Your voice stays on this phone.',
+    iPad: 'Your voice stays on this iPad.',
+    tablet: 'Your voice stays on this tablet.',
+  }),
+  // The note sung, named back. The case is the English article before the
+  // note's name ("an E2", "a C4"); a language without one writes the same
+  // sentence in both.
+  heard: select({ a: "That's a {note}.", an: "That's an {note}." }),
+  // Under the named note: what the name means, to somebody who has never
+  // read one.
+  noteMeaning:
+    '{note} is the name of the note you sang. Higher notes get higher numbers.',
+
+  // ── The range ──
+  // The layer's name on the range.
+  rangeTitle: 'Your range',
+  // The first glide, and the ask before a tap starts it.
+  slideDown: "Sing 'ooo' and glide down until it gets hard.",
+  // The second glide.
+  slideUp: "Now glide up on 'ooo' until it gets hard.",
+  // Nine seconds and no voice, on each glide.
+  slideDownNudge: "Any note on 'ooo', then glide down.",
+  slideUpNudge: "Start low on 'ooo', then glide up.",
+  // No range in what was heard: the mic is shut, a tap tries again.
+  unheard: "I couldn't follow that one. Tap the mic and glide on 'ooo'.",
+  // A range of one note, more or less.
+  narrow: 'That stayed close to one note. Tap the mic and glide further.',
+  // From the range to the reveal.
+  seeVoice: 'See my voice',
+  // The range just found, lowest note to highest. Ranges move, hence
+  // "today".
+  rangeLine: "{low} to {high}. That's your range today.",
+  // Under the range just found: how wide it is. `{span}` is one of the
+  // span messages below, "about two octaves".
+  rangeMeaning: 'Your lowest note to your highest: {span}.',
+
+  // How wide a range is, in octaves a new singer can picture, rounded to
+  // the nearest half octave. Each stands alone: after "Your lowest note to
+  // your highest:" and after the range on the reveal ("E2 to G4 ·").
+  spanUnder: 'under an octave',
+  // A whole number of octaves, by the count. English writes counts up to
+  // ten as words, so each is a case; from 11 up, `spanWholeMany`.
+  spanWhole: select({
+    '1': 'about an octave',
+    '2': 'about two octaves',
+    '3': 'about three octaves',
+    '4': 'about four octaves',
+    '5': 'about five octaves',
+    '6': 'about six octaves',
+    '7': 'about seven octaves',
+    '8': 'about eight octaves',
+    '9': 'about nine octaves',
+    '10': 'about ten octaves',
+  }),
+  spanWholeMany: plural({ other: 'about {n} octaves' }),
+  // The count of whole octaves, and a half more.
+  spanAndHalf: select({
+    '1': 'about an octave and a half',
+    '2': 'about two and a half octaves',
+    '3': 'about three and a half octaves',
+    '4': 'about four and a half octaves',
+    '5': 'about five and a half octaves',
+    '6': 'about six and a half octaves',
+    '7': 'about seven and a half octaves',
+    '8': 'about eight and a half octaves',
+    '9': 'about nine and a half octaves',
+    '10': 'about ten and a half octaves',
+  }),
+  spanAndHalfMany: plural({ other: 'about {n} and a half octaves' }),
+
+  // ── The reveal ──
+  // The layer's name on the reveal, and the card's headline for a range
+  // that matches no voice type.
+  revealTitle: 'Your voice',
+  // The card's headline: the voice type the range matches best.
+  voiceType: select({
+    Bass: "You're a bass",
+    'Bass-baritone': "You're a bass-baritone",
+    Baritone: "You're a baritone",
+    Tenor: "You're a tenor",
+    Alto: "You're an alto",
+    'Mezzo-soprano': "You're a mezzo-soprano",
+    Soprano: "You're a soprano",
+  }),
+  // The range on the card, and how wide it is. `{span}` is a span message.
+  rangeSubline: '{low} to {high} \u00b7 {span}',
+  twinLabel: 'Your voice twin',
+  // Under the twin's name: what a voice twin is. A legend is a famous
+  // singer here. The no-break space keeps "a range" on one line.
+  twinMeaning: 'A legend with a\u00a0range like yours.',
+  voiceprint: "That's your voiceprint. It changes as you practice.",
+  continue: 'Continue',
+  share: 'Share',
+  // The share sheet's title.
+  shareTitle: 'My voiceprint',
+  // The line the share sheet is handed: the singer's twin when there is
+  // one, a famous singer's name, and their range when there is none.
+  shareTwin: '{twin} is my voice twin.',
+  shareRange: 'My range is {low} to {high}.',
+  // Where there is no share sheet, the link is copied instead.
+  linkCopied: 'Link copied.',
+  // Neither the sheet nor the clipboard would take it.
+  shareFailed: "Couldn't open the share sheet.",
+
+  // ── The sung line ──
+  // The layer's name on the line.
+  lineTitle: 'Sing one line',
+  // Merc's ask: he sings first, then the singer.
+  lineAsk: 'Listen first, then sing it back.',
+  // Under the mic before the first tap: what the tap starts.
+  lineHow: "Merc sings it first, then it's your turn.",
+  // The mic's name: what a tap does.
+  singLine: 'Sing the line',
+  // Under the mic while Merc sings: whose turn it is.
+  mercsTurn: "Merc's turn",
+  // The mic's name for a screen reader while Merc sings.
+  mercsTurnStop: "Merc's turn. Tap to stop",
+  // Merc is done: the singer's turn, counted in.
+  yourTurn: 'Your turn.',
+  // No voice at all in the turn: the mic is shut, a tap tries again.
+  lineUnheard: "I couldn't hear that one. Tap the mic and sing it back.",
+  // Sing it again, from Merc's part.
+  again: 'Once more',
+  // The line's score: notes sung on pitch, of the line's notes. `{n}` is
+  // the line's notes, ten.
+  lineScore: plural({ other: '{hit} of {n} notes on pitch' }),
+
+  // Merc's word on the sung line, by how much of it was on pitch. Every
+  // note on pitch: the count of the line's notes, as English writes it.
+  // The line has ten notes, so "All ten. Clean." is the one a singer sees;
+  // the other cases keep the English the app has for a line of another
+  // length.
+  allClean: select({
+    '0': 'All none. Clean.',
+    '1': 'All one. Clean.',
+    '2': 'All two. Clean.',
+    '3': 'All three. Clean.',
+    '4': 'All four. Clean.',
+    '5': 'All five. Clean.',
+    '6': 'All six. Clean.',
+    '7': 'All seven. Clean.',
+    '8': 'All eight. Clean.',
+    '9': 'All nine. Clean.',
+    '10': 'All ten. Clean.',
+  }),
+  allCleanMany: plural({ other: 'All {n}. Clean.' }),
+  // Seven in ten or more on pitch. The rest were sung a little under the
+  // note ("a hair flat"), under it, a little over, over it, not at all, or
+  // some of each.
+  nearlyHairFlat: 'Nearly all. The rest sat a hair flat.',
+  nearlyFlat: 'Nearly all. The rest sat flat. Sing them higher.',
+  nearlyHairSharp: 'Nearly all. The rest sat a hair sharp.',
+  nearlySharp: 'Nearly all. The rest sat sharp. Sing them lower.',
+  nearlyUnsung: 'Nearly all. The rest went by unsung.',
+  nearlyMixed: 'Nearly all. Listen once more for the rest.',
+  // Four in ten or more: the same, and the high notes sung under.
+  startHighFlat: 'Good start. The high notes want a little more lift.',
+  startFlatLittle:
+    'Good start. Some notes sat flat. Sing them a little higher.',
+  startFlat: 'Good start. Some notes sat flat. Sing them higher.',
+  startSharpLittle:
+    'Good start. Some notes sat sharp. Sing them a little lower.',
+  startSharp: 'Good start. Some notes sat sharp. Sing them lower.',
+  startUnsung: 'Good start. Some notes went by unsung. Sing every one.',
+  startMixed: 'Good start. Listen once more, then match Merc note for note.',
+  // Under four in ten.
+  warmingUp: 'Your voice is still warming up. Try it once more.',
+} as const
+
+export type OnboardingMessages = typeof EN
+
+export const ONBOARDING = /* @__PURE__ */ defineCopy('i18n:onboarding', EN)
