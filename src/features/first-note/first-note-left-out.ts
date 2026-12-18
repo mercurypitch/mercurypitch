@@ -7,9 +7,10 @@
 // its row in the Songs sheet says it in plain words (`leftOutWords`): how
 // many lines were looked at, and what kept each from being a place to come
 // in. The counts are the read's own reasons (entry-rules.ts, `judgeLine`),
-// the ones its log tells.
+// the ones its log tells. The words are first-note-songs.messages.ts's.
 
 import { OWN_SONG_MIN_ENTRIES } from './first-note-rules'
+import { FIRST_NOTE_SONGS_COPY } from './first-note-songs.messages'
 
 /** Why a line that was read is not an entry. */
 export type LeftKind = 'unsteady' | 'late' | 'disagree' | 'offKey' | 'farOff'
@@ -67,32 +68,6 @@ export function isLeftOut(value: unknown): value is LeftOut {
   )
 }
 
-/** `count` and the words for one or for more: "1 line", "3 lines". */
-function counted(count: number, one: string, more: string): string {
-  return `${count} ${count === 1 ? one : more}`
-}
-
-/** What each kind of line left says, after its count. */
-const LEFT_WORDS: Readonly<Record<LeftKind, readonly [string, string]>> = {
-  unsteady: [
-    'starts with no clear note: the voice slides, rasps or wavers into it.',
-    'start with no clear note: the voice slides, rasps or wavers into it.',
-  ],
-  late: [
-    'settles on its note too late after the voice comes in.',
-    'settle on their note too late after the voice comes in.',
-  ],
-  disagree: [
-    'has a first note we could not pin down: two ways of hearing it disagree.',
-    'have a first note we could not pin down: two ways of hearing it disagree.',
-  ],
-  offKey: ['is sung a little out of tune.', 'are sung a little out of tune.'],
-  farOff: [
-    "starts far from the rest of the song's notes.",
-    "start far from the rest of the song's notes.",
-  ],
-}
-
 const LEFT_ORDER: readonly LeftKind[] = [
   'unsteady',
   'late',
@@ -113,28 +88,28 @@ export interface LeftOutWords {
 
 /** Why a song that found `entries` sits out, in plain words. */
 export function leftOutWords(why: LeftOut, entries: number): LeftOutWords {
-  const tip =
-    'Songs with a pause before their lines, and a clear note to start each one, work best.'
+  const words = FIRST_NOTE_SONGS_COPY
+  const tip = words.whyTip
   if (why.lines === 0) {
-    return { head: 'We found no notes in its voice to read.', reasons: [], tip }
+    return { head: words.whyNoNotes, reasons: [], tip }
   }
-  const found =
+  const lines = words.lines(why.lines)
+  const min = OWN_SONG_MIN_ENTRIES
+  const head =
     entries === 0
-      ? 'none is a clear place to come in'
-      : `only ${entries} ${entries === 1 ? 'is' : 'are'} a clear place to come in`
-  const head = `Of its ${counted(why.lines, 'line', 'lines')}, ${found}. A song needs at least ${OWN_SONG_MIN_ENTRIES}.`
+      ? words.whyNone({ lines, min })
+      : words.whySome(entries, { lines, min })
   const reasons: Array<{ count: number; words: string }> = []
   if (why.breathless > 0) {
     reasons.push({
       count: why.breathless,
-      words: `${why.breathless} ${why.breathless === 1 ? 'comes' : 'come'} straight after the line before, with no pause where the band plays alone.`,
+      words: words.breathless(why.breathless),
     })
   }
   for (const kind of LEFT_ORDER) {
     const count = why.left[kind] ?? 0
     if (count === 0) continue
-    const [one, more] = LEFT_WORDS[kind]
-    reasons.push({ count, words: `${count} ${count === 1 ? one : more}` })
+    reasons.push({ count, words: words[kind](count) })
   }
   return {
     head,

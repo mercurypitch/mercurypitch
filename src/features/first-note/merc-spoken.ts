@@ -2,8 +2,9 @@
 // Merc's recorded lines in First note: what he says aloud at rest
 // ============================================================
 //
-// The lines the room says at rest, in Merc's voice, said as his bubble
-// shows them (room-kit merc-speech.ts): its opening lines (merc-lines.ts
+// The lines the room says at rest, in Merc's voice: in English, while his
+// bubble shows them in the app's language, each recording found by its
+// line's id (room-kit merc-speech.ts). Its opening lines (merc-lines.ts
 // `intro`, `introLine` and the Warm-up's `routine`, the first opening
 // line's words and take), as the room opens and after a run is stopped,
 // and its result lines, as a run ends. Never a line of the run itself.

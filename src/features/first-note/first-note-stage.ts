@@ -8,6 +8,7 @@
 // demo's is its clip, on the take's. Both say where the band is on the
 // song's clock, and the countdown is read from that.
 
+import { FIRST_NOTE } from './first-note.messages'
 import type { Countdown } from './first-note-controller-contract'
 import type { EntryHeard, FirstNotePhase } from './first-note-machine'
 import type { LineShows } from './first-note-rules'
@@ -59,6 +60,6 @@ export function lineShows(
 
 /** The chip once the singer has come in. */
 export function entryChip(entry: EntryHeard): string {
-  if (entry.onNote) return 'On the note'
-  return entry.cents < 0 ? 'Came in low' : 'Came in high'
+  if (entry.onNote) return FIRST_NOTE.onTheNote
+  return entry.cents < 0 ? FIRST_NOTE.cameInLow : FIRST_NOTE.cameInHigh
 }

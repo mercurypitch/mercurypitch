@@ -20,9 +20,6 @@ import type { FirstNoteScript } from './scripted-take'
 import type { SongPlayerFactory } from './song-player'
 import type { SongStreams } from './web-audio-song-player'
 
-/** The chip while the singer sings, before their entry. */
-export const YOUR_TURN = 'Your turn'
-
 /**
  * Entries in a Warm-up stop's run (room-kit routine-stop.ts): two songs'
  * first notes, about half a minute, where a run on its own has six.

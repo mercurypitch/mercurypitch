@@ -21,6 +21,7 @@ import type { DemoCue as KitDemoCue, DemoMark as KitDemoMark, DemoTimeline, } fr
 import { planDemo } from '@/components/demo-kit/demo-plan'
 import { DEMO_WORDS } from '@/components/demo-kit/demo-words'
 import { entryPitch } from '../first-note-songs'
+import { FIRST_NOTE_DEMO } from './demo-cues.messages'
 import type { FirstNoteDemoMark, FirstNoteDemoTake } from './demo-script'
 import { demoTake } from './demo-script'
 
@@ -99,20 +100,12 @@ export const DEMO_BEATS = {
 /** The demo's words: the kit's (demo-kit demo-words.ts), its mic hint too. */
 export const DEMO_COPY = DEMO_WORDS
 
-/** A tooltip's words: what the voice did, and what to do about it. */
+/**
+ * A tooltip's words: what the voice did, and what to do about it, in the
+ * app's language (demo-cues.messages.ts).
+ */
 export function demoCueText(id: DemoCueId): string {
-  switch (id) {
-    case 'band':
-      return 'The song plays up to where its singer comes in, counting the last four beats.'
-    case 'turn':
-      return "Then come in on the singer's first note, from the band alone."
-    case 'low':
-      return "That came in a step under the singer's first note."
-    case 'sings':
-      return 'It never landed on the note. Listen: Merc sings it.'
-    case 'lands':
-      return "On the singer's first note, held in the band of light: it lands."
-  }
+  return FIRST_NOTE_DEMO[id]
 }
 
 export type FirstNoteDemoPlan = DemoTimeline<DemoCueId, FirstNoteDemoTake> & {

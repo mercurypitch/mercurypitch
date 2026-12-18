@@ -19,6 +19,8 @@ import type * as VoiceprintService from '@/db/services/voiceprint-service'
 import type * as Funnel from '@/features/onboarding/funnel'
 import { SKIP_COPY } from '@/features/onboarding/skip-confirm'
 import { setSingMicGranted } from '@/features/sing-room/sing-room-settings'
+import { setAppLocale } from '@/lib/i18n/locale'
+import { untranslatedText } from '@/lib/i18n/testing'
 import type * as MicSentinel from '@/lib/mic-sentinel'
 import { resetRoomArrivalHolds } from '@/stores/native-shell-store'
 import type * as Wiring from '../shell/premium-exercise-wiring'
@@ -38,6 +40,7 @@ import { ONBOARDING_COPY } from './onboarding-copy'
 import { ONBOARDING_KEY, resetOnboardingFlagForTests, settleOnboarding, } from './onboarding-flag'
 import { abandonOnboarding, installNativeOnboarding, LEAVE_MS, onboardingExit, onboardingMounted, openOnboarding, openRangeFinder, } from './onboarding-layer'
 import { slideWindow } from './range-frames.test-fixtures'
+import { LINE_TEXT } from './sung-line'
 import { GREET_MS } from './useFirstNote'
 import { TWIN_MS } from './useReveal'
 
@@ -1043,5 +1046,68 @@ describe('Skip for now (OB-13)', () => {
     expect(q('onboarding-note')).toBeNull()
     expect(said()).toBe(ONBOARDING_COPY.skipped)
     expect(beat()).toBe('first-note')
+  })
+})
+
+describe('in the pseudo-language', () => {
+  // Every word the layer says is the onboarding's own, through the language
+  // layer, so a pseudo-language page shows none of it in plain English.
+  // What it still shows: the twin's portrait's label, which is the mirror's
+  // (LegendCaricature.tsx), and the sung line's words, which are music,
+  // sung a syllable a note. Keep is the shell's sheet, beside the layer.
+  const PSEUDO = /^⟦.*⟧$/su
+  /** What the layer shows in plain English, but for these names. */
+  const plainEnglish = (names: readonly string[] = []): string[] | null => {
+    const root = layer()
+    return root === null ? null : untranslatedText(root, { names })
+  }
+
+  beforeEach(() => {
+    setAppLocale('en-XA')
+  })
+
+  it("says each beat in the layer's words: the hello, the note, the range, the reveal and the sung line", async () => {
+    const s = mount('onboarding')
+    expect(layer()?.getAttribute('aria-label')).toMatch(PSEUDO)
+    expect(plainEnglish()).toEqual([])
+    vi.advanceTimersByTime(GREET_MS)
+    expect(said()).toMatch(PSEUDO)
+
+    await nameNote(s)
+    expect(q('onboarding-note')?.textContent).toBe('A3')
+    expect(plainEnglish()).toEqual([])
+
+    await measureRange(s)
+    expect(beat()).toBe('range')
+    expect(plainEnglish()).toEqual([])
+
+    q('onboarding-see-voice')?.click()
+    expect(beat()).toBe('reveal')
+    expect(q('onboarding-card-range')?.textContent).toMatch(
+      /^⟦E2 \S+ G4 · ⟦[^⟦⟧]+⟧[· ]*⟧$/su,
+    )
+    // The twin is a legend, by name.
+    expect(plainEnglish(['Paul Robeson'])).toEqual([
+      'Constellation portrait of Paul Robeson',
+    ])
+
+    q('onboarding-continue')?.click()
+    await settle()
+    expect(beat()).toBe('keep')
+    expect(plainEnglish()).toEqual([])
+    k('keep-not-now')?.click()
+    await settle()
+    expect(beat()).toBe('line')
+    expect(said()).toMatch(PSEUDO)
+    expect(plainEnglish()).toEqual(LINE_TEXT.split(' '))
+  })
+
+  it("asks Not now's question in the layer's words", () => {
+    mount('onboarding')
+    q('onboarding-not-now')?.click()
+    const question = asked()
+    expect(question).not.toBeNull()
+    expect(question?.textContent).toMatch(/^⟦.*⟧$/su)
+    expect(untranslatedText(question as HTMLElement)).toEqual([])
   })
 })

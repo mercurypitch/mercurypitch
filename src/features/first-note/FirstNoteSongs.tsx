@@ -34,7 +34,7 @@ import { createMemo, createSignal, For, Show } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import { CheckSmall, ChevronDown, Info, Music, RotateCcw, StageCurtains, X, } from '@/components/icons'
 import { Sheet } from '@/components/mobile/Sheet'
-import { thisDeviceLower } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
 import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
 import type { FirstNoteSource } from './first-note-choices'
 import { FIRST_NOTE_SOURCES, firstNoteShowsWords, setFirstNoteShowsWords, setFirstNoteSource, } from './first-note-choices'
@@ -44,6 +44,8 @@ import type { OwnSong, OwnSongFailure, OwnSongState, } from './first-note-own-so
 import { ownSong, ownSongIds, ownSongs, readOwnSongAgain, sourceNow, } from './first-note-own-songs'
 import { OWN_SONG_MIN_ENTRIES } from './first-note-rules'
 import { FIRST_NOTE_SONGS } from './first-note-songs'
+import { FIRST_NOTE_SONGS_CLOUD } from './first-note-songs.cloud.messages'
+import { FIRST_NOTE_SONGS_COPY } from './first-note-songs.messages'
 import styles from './FirstNoteSongs.module.css'
 
 /** Two songs crossing: a mix. */
@@ -63,11 +65,9 @@ const MixGlyph: Component = () => (
   </svg>
 )
 
-/** What each choice is called, on the pill and in the sheet. */
-export const SOURCE_NAMES: Readonly<Record<FirstNoteSource, string>> = {
-  examples: 'The examples',
-  yours: 'Your songs',
-  mix: 'A mix',
+/** What a choice is called, on the pill and in the sheet. */
+function sourceName(source: FirstNoteSource): string {
+  return FIRST_NOTE_SONGS_COPY[source]
 }
 
 const SOURCE_ICONS: Readonly<Record<FirstNoteSource, Component>> = {
@@ -94,20 +94,22 @@ export function sourceLine(
   songs: readonly OwnSong[],
 ): string {
   if (source === 'examples') {
-    return `${FIRST_NOTE_SONGS.length} songs that come with the app`
+    return FIRST_NOTE_SONGS_COPY.examplesLine(FIRST_NOTE_SONGS.length)
   }
-  if (source === 'mix') return 'The examples and your songs, together'
+  if (source === 'mix') return FIRST_NOTE_SONGS_COPY.mixLine
   // A native build without Cloud never offers Your songs on a phone with
   // none (sourcesNow), so it carries no way to a split.
   if (songs.length === 0) {
     return IS_NATIVE_BUILD && !KARAOKE_IMPORT
       ? ''
-      : 'Split a song in the Karaoke room first'
+      : FIRST_NOTE_SONGS_CLOUD.splitFirst
   }
   const ready = songs.filter((song) => song.state.kind === 'ready').length
   const reading = readingNow(songs)
-  if (reading !== null) return `Reading your songs: ${reading.progress}%`
-  return ready === 1 ? '1 song ready' : `${ready} songs ready`
+  if (reading !== null) {
+    return FIRST_NOTE_SONGS_COPY.readingYours({ progress: reading.progress })
+  }
+  return FIRST_NOTE_SONGS_COPY.ready(ready)
 }
 
 /**
@@ -126,11 +128,11 @@ export function sourcesNow(
 export function failedLine(why: OwnSongFailure): string {
   switch (why) {
     case 'too-long':
-      return `Left out: too long for ${thisDeviceLower()} to read`
+      return FIRST_NOTE_SONGS_COPY.tooLong(deviceNoun())
     case 'no-voice':
-      return 'Left out: there is no voice in it to read'
+      return FIRST_NOTE_SONGS_COPY.noVoice
     case 'unreadable':
-      return 'Could not read this song'
+      return FIRST_NOTE_SONGS_COPY.unreadable
   }
 }
 
@@ -138,17 +140,17 @@ export function failedLine(why: OwnSongFailure): string {
 export function songLine(state: OwnSongState): string {
   switch (state.kind) {
     case 'waiting':
-      return 'Not read yet'
+      return FIRST_NOTE_SONGS_COPY.notRead
     case 'reading':
-      return 'Reading the song'
+      return FIRST_NOTE_SONGS_COPY.reading
     case 'ready':
-      return state.entries.length === 1
-        ? '1 entry'
-        : `${state.entries.length} entries`
+      return FIRST_NOTE_SONGS_COPY.entries(state.entries.length)
     case 'few':
       return state.entries === 0
-        ? 'Left out: no clear entries in it'
-        : `Left out: only ${state.entries} clear ${state.entries === 1 ? 'entry' : 'entries'}, it needs ${OWN_SONG_MIN_ENTRIES}`
+        ? FIRST_NOTE_SONGS_COPY.noClearEntries
+        : FIRST_NOTE_SONGS_COPY.fewEntries(state.entries, {
+            min: OWN_SONG_MIN_ENTRIES,
+          })
     case 'failed':
       return failedLine(state.why)
   }
@@ -165,12 +167,18 @@ export function FirstNoteSongsButton(
   const reading = (): { title: string; progress: number } | null =>
     sourceNow() === 'examples' ? null : readingNow(ownSongs())
   const label = (): string => {
-    const name = SOURCE_NAMES[sourceNow()]
+    const source = sourceName(sourceNow())
     const now = reading()
-    const words = firstNoteShowsWords() ? '. The words show' : ''
-    return now === null
-      ? `Songs: ${name}${words}`
-      : `Songs: ${name}${words}. Reading ${now.title}: ${now.progress}%`
+    const words = firstNoteShowsWords()
+    if (now === null) {
+      return words
+        ? FIRST_NOTE_SONGS_COPY.pillWords({ source })
+        : FIRST_NOTE_SONGS_COPY.pill({ source })
+    }
+    const read = { source, title: now.title, progress: now.progress }
+    return words
+      ? FIRST_NOTE_SONGS_COPY.pillWordsReading(read)
+      : FIRST_NOTE_SONGS_COPY.pillReading(read)
   }
   return (
     <button
@@ -182,16 +190,16 @@ export function FirstNoteSongsButton(
       data-testid="first-note-songs"
     >
       <Music />
-      <span>{SOURCE_NAMES[sourceNow()]}</span>
+      <span>{sourceName(sourceNow())}</span>
       <Show when={firstNoteShowsWords()}>
         <span class={styles.pillWords} aria-hidden="true">
-          Words
+          {FIRST_NOTE_SONGS_COPY.pillWordsMark}
         </span>
       </Show>
       <Show when={reading()}>
         {(now) => (
           <span class={styles.pillNote} aria-hidden="true">
-            {`${now().progress}%`}
+            {FIRST_NOTE_SONGS_COPY.progress({ progress: now().progress })}
           </span>
         )}
       </Show>
@@ -212,26 +220,32 @@ export function FirstNoteSongsSheet(
 ): JSX.Element {
   const songs = (): OwnSong[] => ownSongs()
   return (
-    <Sheet isOpen={props.isOpen} close={() => props.close()} ariaLabel="Songs">
+    <Sheet
+      isOpen={props.isOpen}
+      close={() => props.close()}
+      ariaLabel={FIRST_NOTE_SONGS_COPY.title}
+    >
       <div class={styles.sheet} data-testid="first-note-songs-sheet">
         <div class={styles.head}>
           <div>
-            <h2 class={styles.title}>Songs</h2>
-            <p class={styles.sub}>
-              Where the band leads in from. Each run is up to six entries.
-            </p>
+            <h2 class={styles.title}>{FIRST_NOTE_SONGS_COPY.title}</h2>
+            <p class={styles.sub}>{FIRST_NOTE_SONGS_COPY.lead}</p>
           </div>
           <button
             type="button"
             class={styles.close}
             onClick={() => props.close()}
-            aria-label="Close"
+            aria-label={FIRST_NOTE_SONGS_COPY.close}
           >
             <X />
           </button>
         </div>
 
-        <div class={styles.sources} role="radiogroup" aria-label="Sing from">
+        <div
+          class={styles.sources}
+          role="radiogroup"
+          aria-label={FIRST_NOTE_SONGS_COPY.sources}
+        >
           <For each={sourcesNow(songs())}>
             {(source) => (
               <button
@@ -246,7 +260,7 @@ export function FirstNoteSongsSheet(
                   <Dynamic component={SOURCE_ICONS[source]} />
                 </span>
                 <span class={styles.sourceText}>
-                  <span class={styles.sourceName}>{SOURCE_NAMES[source]}</span>
+                  <span class={styles.sourceName}>{sourceName(source)}</span>
                   <span class={styles.sourceLine}>
                     {sourceLine(source, songs())}
                   </span>
@@ -270,11 +284,11 @@ export function FirstNoteSongsSheet(
             data-testid="first-note-your-songs"
           >
             <h3 id="first-note-your-songs" class={styles.sectionHead}>
-              <span>Your songs</span>
+              <span>{FIRST_NOTE_SONGS_COPY.yourSongs}</span>
               <Show when={songs().length > 0}>
-                <span
-                  class={styles.sectionCount}
-                >{`${songs().length} split`}</span>
+                <span class={styles.sectionCount}>
+                  {FIRST_NOTE_SONGS_COPY.split(songs().length)}
+                </span>
               </Show>
             </h3>
             <Show
@@ -292,13 +306,15 @@ export function FirstNoteSongsSheet(
 
         <section class={styles.section} aria-labelledby="first-note-hint">
           <h3 id="first-note-hint" class={styles.sectionHead}>
-            <span>While you sing</span>
+            <span>{FIRST_NOTE_SONGS_COPY.whileYouSing}</span>
           </h3>
           <div class={styles.hintRow}>
             <span class={styles.songText}>
-              <span class={styles.hintName}>Show the words</span>
+              <span class={styles.hintName}>
+                {FIRST_NOTE_SONGS_COPY.showWords}
+              </span>
               <span class={styles.hintLine}>
-                Shows the lyrics you sing when the music stops.
+                {FIRST_NOTE_SONGS_COPY.showWordsLine}
               </span>
             </span>
             <button
@@ -307,7 +323,7 @@ export function FirstNoteSongsSheet(
               class={styles.switch}
               classList={{ [styles.switchOn]: firstNoteShowsWords() }}
               aria-checked={firstNoteShowsWords()}
-              aria-label="Show the words"
+              aria-label={FIRST_NOTE_SONGS_COPY.showWords}
               onClick={() => setFirstNoteShowsWords(!firstNoteShowsWords())}
               data-testid="first-note-words-switch"
             >
@@ -363,7 +379,9 @@ function SongRow(props: { sessionId: string }): JSX.Element {
             <span
               class={styles.bar}
               role="progressbar"
-              aria-label={`Reading ${title()}`}
+              aria-label={FIRST_NOTE_SONGS_COPY.readingTitle({
+                title: title(),
+              })}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={progress() ?? 0}
@@ -373,7 +391,7 @@ function SongRow(props: { sessionId: string }): JSX.Element {
                 style={{ width: `${progress() ?? 0}%` }}
               />
             </span>
-            {`${progress() ?? 0}%`}
+            {FIRST_NOTE_SONGS_COPY.progress({ progress: progress() ?? 0 })}
           </Show>
         </span>
       </span>
@@ -383,7 +401,7 @@ function SongRow(props: { sessionId: string }): JSX.Element {
           class={styles.again}
           aria-expanded={whyOpen()}
           aria-controls={whyId()}
-          aria-label={`Why ${title()} sits out`}
+          aria-label={FIRST_NOTE_SONGS_COPY.why({ title: title() })}
           onClick={() => setWhyOpen(!whyOpen())}
           data-testid="first-note-why-button"
         >
@@ -398,7 +416,7 @@ function SongRow(props: { sessionId: string }): JSX.Element {
         <button
           type="button"
           class={styles.again}
-          aria-label={`Read ${title()} again`}
+          aria-label={FIRST_NOTE_SONGS_COPY.readAgain({ title: title() })}
           onClick={() => readOwnSongAgain(props.sessionId)}
           data-testid="first-note-read-again"
         >
@@ -443,29 +461,26 @@ function LeftOutWhy(props: {
 function NoSongsYet(props: { onOwnSongs?: () => void }): JSX.Element {
   return IS_NATIVE_BUILD && !KARAOKE_IMPORT ? null : (
     <div class={styles.empty} data-testid="first-note-no-songs">
-      <p class={styles.emptyTitle}>No songs of your own yet</p>
-      <p class={styles.emptyLine}>
-        First note plays a song you have split into its voice and its band, and
-        stops where its singer comes in.
-      </p>
+      <p class={styles.emptyTitle}>{FIRST_NOTE_SONGS_CLOUD.noSongs}</p>
+      <p class={styles.emptyLine}>{FIRST_NOTE_SONGS_CLOUD.noSongsLine}</p>
       <ol class={styles.steps}>
         <li>
           <span class={styles.step} aria-hidden="true">
             1
           </span>
-          Pick a song from Files
+          {FIRST_NOTE_SONGS_CLOUD.stepPick}
         </li>
         <li>
           <span class={styles.step} aria-hidden="true">
             2
           </span>
-          Our servers take the voice out
+          {FIRST_NOTE_SONGS_CLOUD.stepSplit}
         </li>
         <li>
           <span class={styles.step} aria-hidden="true">
             3
           </span>
-          Come in on its first note, here
+          {FIRST_NOTE_SONGS_CLOUD.stepSing}
         </li>
       </ol>
       <Show when={props.onOwnSongs}>
@@ -477,7 +492,7 @@ function NoSongsYet(props: { onOwnSongs?: () => void }): JSX.Element {
             data-testid="first-note-own-songs"
           >
             <Music />
-            Sing your own songs
+            {FIRST_NOTE_SONGS_CLOUD.ownSongs}
           </button>
         )}
       </Show>

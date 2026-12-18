@@ -18,7 +18,8 @@
 // if it returns. Keeping the guess fresh is the store's; this only reads it.
 // Like Karaoke's hint (karaoke-room/KaraokeAirPlayHint.tsx), its status
 // region is always there, empty, so a screen reader hears the words as they
-// appear, and it takes no taps and no focus. It sits under the room's head,
+// appear (first-note.messages.ts `airPlay`), and it takes no taps and no
+// focus. It sits under the room's head,
 // over the song's name, and waits while the result or the demo has the
 // head of the room: the demo's band is Web Audio, and plays.
 
@@ -27,13 +28,10 @@ import { Show } from 'solid-js'
 import { Tv } from '@/components/icons'
 import { airPlayAlone } from '@/stores/airplay-suspicion'
 import { nativeDeviceApi } from '@/stores/native-shell-store'
+import { FIRST_NOTE } from './first-note.messages'
 import styles from './FirstNoteAirPlayNotice.module.css'
 import type { SongStreams } from './web-audio-song-player'
 import { playsThroughWebAudio } from './web-audio-song-player'
-
-/** What the room says over AirPlay alone (draft words, for maff to change). */
-export const AIRPLAY_PLAYS_NOTHING =
-  'Over AirPlay this room plays nothing. Screen Mirroring carries its sound: open Control Center, tap Screen Mirroring, then choose your TV.'
 
 export interface FirstNoteAirPlayNoticeProps {
   /** How Karaoke streams a stem, as the app's screen handed it to the room. */
@@ -65,7 +63,7 @@ export function FirstNoteAirPlayNotice(
           <span class={styles.icon} aria-hidden="true">
             <Tv />
           </span>
-          <span>{AIRPLAY_PLAYS_NOTHING}</span>
+          <span>{FIRST_NOTE.airPlay}</span>
         </p>
       </Show>
     </div>

@@ -230,7 +230,10 @@ requests: the English move, then the translation.
 
 1. Pin tests first: render or call each piece with sample values and assert
    the exact English, a count's one and other included. Later commits leave
-   those tests passing and untouched.
+   those tests passing and untouched. Pin a block whose words follow an
+   element (a step's number, an icon) by its whole text: the English diff
+   reads those words as built with values, and a `toContain` holds only part
+   of them.
 2. Put the English in `<surface>.messages.ts` and read it through
    `defineCopy` where the words were (`LIBRARY.title`, `LIBRARY.left(count)`):
 
@@ -244,7 +247,12 @@ requests: the English move, then the translation.
 
 3. Run `node scripts/i18n-english-diff.mjs origin/main` and quote what it
    prints in the pull request. It must say the static English held; name the
-   pin test behind each string built with values that it lists.
+   pin test behind each string built with values that it lists, and behind
+   each static string it lists as built on the other side (a `select` case
+   or a `plural` form the other side built from a template).
+4. Walk the surface in the pseudo-language in its component tests
+   (`setAppLocale('en-XA')`, then `untranslatedText`): assert that nothing
+   is left in plain English but names and other surfaces' words, each named.
 
 **The messages.**
 
@@ -252,18 +260,32 @@ requests: the English move, then the translation.
   built from fragments cannot be translated: word order differs.
 - A count is `plural`, a place `ordinal`, a choice between sentences
   `select`. A function leaf is the last resort, for what none of them says.
+- A choice by a value's sound or kind (a or an before a note, the device in
+  hand, a voice type) is a `select`, and a case may carry placeholders:
+  `heard: select({ a: "That's a {note}.", an: "That's an {note}." })`, read
+  as `COPY.heard('an', { note })`.
+- A number the English writes in words ("All ten. Clean.", "about two
+  octaves") stays in words: a `select` keyed by the count's digits up to the
+  last one written out, and a `plural` for the counts past it. A count the
+  English says the same way at every number ("Entry {index} of {n}") is a
+  `plural` with `other` alone, so a language that inflects can add its
+  forms.
 - Never read copy at module scope (`const ITEMS = [{ label: LIBRARY.title }]`).
   That runs once, before a translation loads, and stays in English. Read it
   in JSX, a memo or a function.
 - Copy that only a build with Cloud shows goes in
   `<surface>.cloud.messages.ts`, read only inside the `KARAOKE_IMPORT`
   branch, and its id goes under `carriedWith('KARAOKE_IMPORT')` in
-  `KARAOKE_STAGE_2` (`apps/mercurypitch/scripts/assert-bundle.mjs`). A shared
-  surface's messages stay in every build, folded branch or not.
+  `KARAOKE_STAGE_2` (`apps/mercurypitch/scripts/assert-bundle.mjs`), beside
+  the surface's own switch where it has one (First note's:
+  `carriedWith('PREMIUM_EXERCISES', 'KARAOKE_IMPORT')`). A shared surface's
+  messages stay in every build, folded branch or not.
 - Note names (C D E F G A B, with octave numbers) are never translated. The
   names stay in English in every language: Mercury Pitch, Merc, Cloud, Ear
   Lab, Legend, Karaoke. Merc speaks English only; his bubble shows the
-  translated line, as a subtitle.
+  translated line, as a subtitle. A room's line reads its words in a getter,
+  `line('intro-stop', () => MERC.introStop)` (First note's merc-lines.ts),
+  and keeps its id, which names his English recording in every language.
 - No em or en dash in any language, English included, and none of a
   language's banned words (`src/lib/i18n/catalog-rules.ts`).
 

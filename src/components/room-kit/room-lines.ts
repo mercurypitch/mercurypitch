@@ -39,8 +39,13 @@
 
 /** One of Merc's lines. */
 export interface MercLine {
-  /** Stable id: a recording of the line is named by it (merc-speech.ts). */
+  /**
+   * Stable id: a recording of the line is named by it (merc-speech.ts). It
+   * is the same in every language, so his English recording plays whatever
+   * language the words show in.
+   */
   readonly id: string
+  /** The words: in the app's language, where a room reads them from its messages. */
   readonly text: string
 }
 

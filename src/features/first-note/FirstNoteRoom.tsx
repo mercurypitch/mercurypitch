@@ -72,15 +72,17 @@ import { EXERCISE_FIRST_NOTE_STAGE } from '@/lib/domain/exercise-contracts'
 import type { DemoCueId, DemoTarget } from './demo/demo-cues'
 import { aimFirstNoteTip } from './demo/tip-targets'
 import { useFirstNoteDemo } from './demo/useFirstNoteDemo'
+import { FIRST_NOTE } from './first-note.messages'
 import { firstNoteShowsWords, sourceHasOwnSongs } from './first-note-choices'
 import type { FirstNoteController } from './first-note-controller-contract'
 import { WARM_UP_ENTRIES } from './first-note-controller-contract'
+import { FIRST_NOTE_HELP } from './first-note-help.messages'
 import { bandHalfHeight, layoutStage, RESTING_LINE_SHARE, } from './first-note-layout'
 import type { FirstNotePhase } from './first-note-machine'
 import { isRunPhase } from './first-note-machine'
 import { readOwnSongs, stopReadingOwnSongs, waitingOwnSongs, } from './first-note-own-songs'
 import type { FirstNoteSummary, SongResult } from './first-note-run'
-import { foundLine, ON_NOTE_DETAIL, resultsBySong } from './first-note-run'
+import { foundLine, resultsBySong } from './first-note-run'
 import type { FirstNoteEntry, FirstNoteSong } from './first-note-songs'
 import { singOnFrom } from './first-note-songs'
 import { FirstNoteAirPlayNotice } from './FirstNoteAirPlayNotice'
@@ -153,23 +155,19 @@ export function firstMicState(phase: FirstNotePhase, demo = false): MicState {
   }
 }
 
-/** The mic's start, as its name says it at rest. */
-const START_LABEL =
-  "Start: hear the band, then come in on the singer's first note"
-
 /** The mic's name as the phase has it; the demo's start's while it plays. */
 function micName(phase: FirstNotePhase, demo: boolean): string {
-  if (demo) return START_LABEL
+  if (demo) return FIRST_NOTE.start
   switch (phase) {
     case 'starting':
-      return 'Opening the microphone'
+      return FIRST_NOTE.opening
     case 'band':
-      return 'Listen to the band. Tap to stop'
+      return FIRST_NOTE.band
     case 'landed':
     case 'missed':
-      return 'The next entry is coming. Tap to stop'
+      return FIRST_NOTE.next
     default:
-      return labelFor(firstMicState(phase), START_LABEL)
+      return labelFor(firstMicState(phase), FIRST_NOTE.start)
   }
 }
 
@@ -211,7 +209,9 @@ export function FirstNoteRoom(props: FirstNoteRoomProps): JSX.Element {
                 ? null
                 : {
                     id: EXERCISE_FIRST_NOTE_STAGE,
-                    line: `${summary.onNote} of ${summary.rounds} on the note`,
+                    line: FIRST_NOTE.onNoteLine(summary.rounds, {
+                      onNote: summary.onNote,
+                    }),
                     settledNote: null,
                   }
             },
@@ -325,16 +325,28 @@ export function FirstNoteRoom(props: FirstNoteRoomProps): JSX.Element {
       case 'band': {
         if (round === null) return ''
         const line = words()
-        return `Entry ${round.index + 1} of ${room.state().rounds.length}: ${round.song.title}. Listen to the band.${line === null ? '' : ` Your line: ${line}`}`
+        const entry = {
+          index: round.index + 1,
+          title: round.song.title,
+        }
+        const rounds = room.state().rounds.length
+        return line === null
+          ? FIRST_NOTE.bandSaid(rounds, entry)
+          : FIRST_NOTE.bandSaidWords(rounds, { ...entry, words: line })
       }
       case 'sing':
-        return [room.chip(), 'Sing the first note.']
-          .filter((part) => part !== null && part !== 'Your turn')
+        // Whole sentences, joined as sentences are.
+        return [room.chip(), FIRST_NOTE.singSaid]
+          .filter((part) => part !== null && part !== FIRST_NOTE.yourTurn)
           .join('. ')
       case 'result': {
         const summary = room.summary()
         if (summary === null) return room.line()
-        return `${summary.onNote} of ${summary.rounds} on the note. ${foundLine(summary, room.resultLevel())}. ${room.line()}`
+        return [
+          FIRST_NOTE.onNoteLine(summary.rounds, { onNote: summary.onNote }),
+          foundLine(summary, room.resultLevel()),
+          room.line(),
+        ].join('. ')
       }
       default:
         return [room.chip(), room.line()]
@@ -425,7 +437,7 @@ export function FirstNoteRoom(props: FirstNoteRoomProps): JSX.Element {
             style={{ bottom: `${bubbleBottom()}px` }}
             data-testid="first-note-words"
           >
-            <span class={styles.wordsLabel}>Your line</span>
+            <span class={styles.wordsLabel}>{FIRST_NOTE.yourLine}</span>
             <p class={styles.wordsText}>{text()}</p>
           </div>
         )}
@@ -437,7 +449,10 @@ export function FirstNoteRoom(props: FirstNoteRoomProps): JSX.Element {
         level={<FirstNoteLevel />}
         help={
           atRest()
-            ? { label: 'How First note works', open: () => setHelpOpen(true) }
+            ? {
+                label: FIRST_NOTE_HELP.title,
+                open: () => setHelpOpen(true),
+              }
             : undefined
         }
         helpFirst
@@ -457,7 +472,7 @@ export function FirstNoteRoom(props: FirstNoteRoomProps): JSX.Element {
             onClick={() => setSongsOpen(true)}
             data-testid="first-note-change-songs"
           >
-            Change the songs
+            {FIRST_NOTE.changeSongs}
           </button>
         }
         overMic={
@@ -473,7 +488,7 @@ export function FirstNoteRoom(props: FirstNoteRoomProps): JSX.Element {
                 data-testid="first-note-hear-again"
               >
                 <Volume2 />
-                <span>Hear the band again</span>
+                <span>{FIRST_NOTE.hearAgain}</span>
               </button>
             </Show>
             <Show
@@ -491,7 +506,7 @@ export function FirstNoteRoom(props: FirstNoteRoomProps): JSX.Element {
                   data-testid="first-note-sing-on"
                 >
                   <SingMic />
-                  <span>Sing on in Karaoke</span>
+                  <span>{FIRST_NOTE.singOnInKaraoke}</span>
                 </button>
               )}
             </Show>
@@ -539,8 +554,10 @@ function FirstResult(props: FirstResultProps): JSX.Element {
   return (
     <div class={styles.resultHead}>
       <ResultCard
-        value={`${props.summary.onNote} of ${props.summary.rounds}`}
-        detail={ON_NOTE_DETAIL}
+        value={FIRST_NOTE.onNoteOf(props.summary.rounds, {
+          onNote: props.summary.onNote,
+        })}
+        detail={FIRST_NOTE.onNoteDetail}
         testId="first-note-result"
         detailTestId="first-note-detail"
       />
@@ -550,7 +567,7 @@ function FirstResult(props: FirstResultProps): JSX.Element {
       <Show when={props.songs.length > 0}>
         <ul
           class={styles.bySong}
-          aria-label="By song"
+          aria-label={FIRST_NOTE.bySong}
           data-testid="first-note-by-song"
         >
           <For each={props.songs}>
@@ -558,19 +575,21 @@ function FirstResult(props: FirstResultProps): JSX.Element {
               <li class={styles.bySongRow}>
                 <span class={styles.bySongTitle}>{row.song.title}</span>
                 <span class={styles.bySongCount}>
-                  {`${row.onNote} of ${row.rounds}`}
+                  {FIRST_NOTE.onNoteOf(row.rounds, { onNote: row.onNote })}
                 </span>
                 <Show when={props.onSingOn}>
                   {(go) => (
                     <button
                       type="button"
                       class={styles.singOn}
-                      aria-label={`Sing ${row.song.title} on in Karaoke, from where you came in`}
+                      aria-label={FIRST_NOTE.singOnLabel({
+                        title: row.song.title,
+                      })}
                       onClick={() => go()(row.song, row.first)}
                       data-testid="first-note-result-sing-on"
                     >
                       <SingMic />
-                      <span>Sing on</span>
+                      <span>{FIRST_NOTE.singOn}</span>
                     </button>
                   )}
                 </Show>

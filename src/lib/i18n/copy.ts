@@ -116,7 +116,9 @@ export function ordinal<const Forms extends PluralForms>(
 /**
  * One whole sentence per case, for a word whose form the sentence decides:
  * "Keep it on this phone", "Keep it on this iPad". Never a noun pasted into
- * a sentence, which only works in English.
+ * a sentence, which only works in English. A case may have placeholders,
+ * filled as a text's are: `heard: select({ a: "That's a {note}.", an:
+ * "That's an {note}." })` is read as `COPY.heard('an', { note: 'E4' })`.
  */
 export function select<const Cases extends SelectCases>(
   cases: Cases,
@@ -202,6 +204,14 @@ type CountCopy<Forms> = [OtherNames<Forms>] extends [never]
   ? (n: number, values?: CountValues<Forms>) => string
   : (n: number, values: CountValues<Forms>) => string
 
+/** The `{name}`s in any case of a select. */
+type CaseNames<Cases> = PlaceholderNames<Extract<Cases[keyof Cases], string>>
+
+/** A select is read by its case, and by its placeholders' values if it has any. */
+type SelectCopy<Cases> = [CaseNames<Cases>] extends [never]
+  ? (name: keyof Cases & string) => string
+  : (name: keyof Cases & string, values: Values<CaseNames<Cases>>) => string
+
 type CopyOf<M extends Message> = M extends string
   ? TextCopy<M>
   : M extends PluralMessage<infer Forms>
@@ -209,15 +219,15 @@ type CopyOf<M extends Message> = M extends string
     : M extends OrdinalMessage<infer Forms>
       ? CountCopy<Forms>
       : M extends SelectMessage<infer Cases>
-        ? (name: keyof Cases & string) => string
+        ? SelectCopy<Cases>
         : M
 
 /**
  * What a surface reads its messages through. Text with no placeholder is a
  * string property; text with placeholders is a function of their values,
  * named as the English names them; a plural or an ordinal is a function of
- * the count; a select is a function of the case; a function message keeps
- * its signature.
+ * the count; a select is a function of the case, and of its placeholders'
+ * values when its cases have any; a function message keeps its signature.
  */
 export type Copy<T extends Messages> = {
   readonly [Key in keyof T]: CopyOf<T[Key]>
@@ -397,10 +407,10 @@ function countReader(
 }
 
 function selectReader(id: string, key: string, english: SelectMessage) {
-  return (name: string): string => {
+  return (name: string, values: Filling = {}): string => {
     const locale = appLocale()
     const { cases } = current(id, key, english, locale)
-    return shown(cases[name] ?? english.cases[name] ?? '', locale)
+    return fill(shown(cases[name] ?? english.cases[name] ?? '', locale), values)
   }
 }
 
