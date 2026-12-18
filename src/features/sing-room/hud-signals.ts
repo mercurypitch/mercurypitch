@@ -18,8 +18,10 @@
 // feeds it to the take summary rather than the chip.
 
 import { keyDisplayName } from '@/lib/key-names'
-import { freqToMidi, midiToFreq } from '@/lib/scale-data'
+import { freqToMidi, midiToFreq, SCALE_DEFINITIONS } from '@/lib/scale-data'
 import type { PitchResult } from '@/types'
+import { SING_ROOM } from './sing-room.messages'
+import { formatCentsValue } from './take-summary'
 
 /** Inside this, the chip reads as on the note (kit `note-chip--in`). */
 export const IN_TUNE_CENTS = 15
@@ -38,12 +40,17 @@ export interface NoteChipSignal {
   announce: string
 }
 
+/** The pill with nothing heard. Its words are read where they are shown. */
 const QUIET: NoteChipSignal = {
   note: '--',
   octave: '',
-  cents: 'No voice',
+  get cents(): string {
+    return SING_ROOM.noVoice
+  },
   variant: 'quiet',
-  announce: 'No voice',
+  get announce(): string {
+    return SING_ROOM.noVoice
+  },
 }
 
 /** `+2 cents` / `-12 cents`. Always signed: zero is `0 cents`, never blank. */
@@ -59,25 +66,40 @@ export function noteChipSignal(pitch: PitchResult | null): NoteChipSignal {
     return QUIET
   }
   const cents = Math.round(pitch.cents)
-  const variant: NoteChipVariant =
+  const variant: Exclude<NoteChipVariant, 'quiet'> =
     Math.abs(cents) <= IN_TUNE_CENTS ? 'in' : cents < 0 ? 'flat' : 'sharp'
   const octave = Number.isFinite(pitch.octave) ? String(pitch.octave) : ''
-  const words =
-    variant === 'in'
-      ? 'in tune'
-      : `${Math.abs(cents)} cents ${variant === 'flat' ? 'flat' : 'sharp'}`
+  const words = SING_ROOM.pitchWords(variant, {
+    cents: formatCentsValue(Math.abs(cents)),
+  })
   return {
     note: pitch.noteName,
     octave,
     cents: formatCents(cents),
     variant,
-    announce: `${pitch.noteName}${octave}, ${words}`,
+    announce: SING_ROOM.heard({ note: `${pitch.noteName}${octave}`, words }),
   }
+}
+
+/** A scale of the app's own, which the key chip names in words. */
+type NamedScale = Parameters<typeof SING_ROOM.keyName>[0]
+
+/**
+ * Whether the key chip has words for a scale: every scale of the app's own
+ * does (SCALE_DEFINITIONS), and `keyName` has a case for each, which
+ * `sing-room-pseudo.test.tsx` holds. A scale the singer built, or a link
+ * carried in, goes by its own name.
+ */
+function isNamedScale(scaleType: string): scaleType is NamedScale {
+  return Object.hasOwn(SCALE_DEFINITIONS, scaleType)
 }
 
 /** `C major` / `B♭ natural minor` — the key chip's whole text. */
 export function keyChipLabel(keyName: string, scaleType: string): string {
-  return `${keyDisplayName(keyName)} ${scaleType.replace(/-/gu, ' ')}`
+  const key = keyDisplayName(keyName)
+  return isNamedScale(scaleType)
+    ? SING_ROOM.keyName(scaleType, { key })
+    : SING_ROOM.ownScale({ key, scale: scaleType.replace(/-/gu, ' ') })
 }
 
 export type MicChipState = 'listening' | 'muted' | 'paused' | 'off'
@@ -86,12 +108,12 @@ export type MicChipState = 'listening' | 'muted' | 'paused' | 'off'
 export function stateChipLabel(state: MicChipState): string {
   switch (state) {
     case 'listening':
-      return 'Listening'
+      return SING_ROOM.listening
     case 'paused':
-      return 'Paused'
+      return SING_ROOM.paused
     case 'muted':
     case 'off':
-      return 'Mic off'
+      return SING_ROOM.micOff
   }
 }
 

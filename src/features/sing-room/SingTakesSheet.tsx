@@ -20,6 +20,7 @@ import { For, Show } from 'solid-js'
 import { Sheet } from '@/components/mobile/Sheet'
 import type { SingTake } from '@/stores/sing-takes-store'
 import styles from './sing-room.module.css'
+import { SING_TAKE } from './sing-take.messages'
 import { singTakeRows } from './take-list'
 
 /** The kit's minus-in-a-circle: remove, never delete-forever. */
@@ -48,16 +49,16 @@ export const SingTakesSheet: Component<SingTakesSheetProps> = (props) => (
   <Sheet
     isOpen={props.isOpen}
     close={() => props.close()}
-    ariaLabel="Your takes"
+    ariaLabel={SING_TAKE.listTitle}
   >
     <div class={styles.takeSheet} data-testid="sing-takes-sheet">
-      <h2 class={styles.head}>Your takes</h2>
+      <h2 class={styles.head}>{SING_TAKE.listTitle}</h2>
 
       <Show
         when={props.takes().length > 0}
         fallback={
           <p class={styles.body} data-testid="sing-takes-empty">
-            No takes kept yet.
+            {SING_TAKE.empty}
           </p>
         }
       >
@@ -74,18 +75,22 @@ export const SingTakesSheet: Component<SingTakesSheetProps> = (props) => (
                     {row.when}
                   </span>
                   <span class={styles.takeRowStats} aria-hidden="true">
-                    {`${row.duration} · ${row.range} · held within ${row.held}`}
+                    {SING_TAKE.rowStats({
+                      duration: row.duration,
+                      range: row.range,
+                      cents: row.held,
+                    })}
                   </span>
                 </div>
                 <button
                   type="button"
                   class={styles.takeRowRemove}
-                  aria-label={`Remove the take from ${row.when}`}
+                  aria-label={SING_TAKE.removeTake({ when: row.when })}
                   data-testid="sing-takes-remove"
                   onClick={() => props.onRemove(row.id)}
                 >
                   <RemoveGlyph />
-                  Remove
+                  {SING_TAKE.remove}
                 </button>
               </li>
             )}

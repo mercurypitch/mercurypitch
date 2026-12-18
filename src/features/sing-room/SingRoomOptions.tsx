@@ -22,6 +22,7 @@ import { PREMIUM_EXERCISES } from '@/lib/native-build'
 import { bpm, getCurrentSessionItem, keyName, practiceSession, scaleType, sessionActive, setBpm, } from '@/stores'
 import { melodyStore } from '@/stores/melody-store'
 import { nativeShellApi } from '@/stores/native-shell-store'
+import { SING_OPTIONS } from './sing-options.messages'
 import styles from './sing-room.module.css'
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2]
@@ -80,10 +81,10 @@ export const SingRoomOptions: Component<SingRoomOptionsProps> = (props) => (
   <OptionsSheet
     isOpen={props.isOpen}
     close={() => props.close()}
-    ariaLabel="Practice options"
+    ariaLabel={SING_OPTIONS.sheet}
   >
-    <OptionSection label="Key">
-      <OptionRow label="Key">
+    <OptionSection label={SING_OPTIONS.keySection}>
+      <OptionRow label={SING_OPTIONS.key}>
         <select
           class="dropdown-select-style"
           value={keyName()}
@@ -95,25 +96,25 @@ export const SingRoomOptions: Component<SingRoomOptionsProps> = (props) => (
           </For>
         </select>
       </OptionRow>
-      <OptionRow label="Scale">
+      <OptionRow label={SING_OPTIONS.scale}>
         <select
           class="dropdown-select-style"
           value={scaleType()}
           data-testid="sing-options-scale"
           onChange={(event) => props.onChangeScale(event.currentTarget.value)}
         >
-          <option value="major">Major</option>
-          <option value="natural-minor">Minor (Natural)</option>
-          <option value="harmonic-minor">Harmonic Minor</option>
-          <option value="melodic-minor">Melodic Minor</option>
+          <option value="major">{SING_OPTIONS.major}</option>
+          <option value="natural-minor">{SING_OPTIONS.naturalMinor}</option>
+          <option value="harmonic-minor">{SING_OPTIONS.harmonicMinor}</option>
+          <option value="melodic-minor">{SING_OPTIONS.melodicMinor}</option>
         </select>
       </OptionRow>
-      <OptionRow label="Octave">
+      <OptionRow label={SING_OPTIONS.octave}>
         <button
           type="button"
           class={styles.stepBtn}
           onClick={() => props.onOctaveShift(-1)}
-          aria-label="Octave down"
+          aria-label={SING_OPTIONS.octaveDown}
         >
           −
         </button>
@@ -122,17 +123,17 @@ export const SingRoomOptions: Component<SingRoomOptionsProps> = (props) => (
           type="button"
           class={styles.stepBtn}
           onClick={() => props.onOctaveShift(1)}
-          aria-label="Octave up"
+          aria-label={SING_OPTIONS.octaveUp}
         >
           +
         </button>
       </OptionRow>
     </OptionSection>
 
-    <OptionSection label="Setup">
+    <OptionSection label={SING_OPTIONS.setup}>
       {/* The one way into a melody run from inside the sheet. The song chip in
           the HUD is the other, and it only exists once a melody is loaded. */}
-      <OptionRow label="Melody">
+      <OptionRow label={SING_OPTIONS.melody}>
         <button
           type="button"
           class={styles.stepBtn}
@@ -142,7 +143,7 @@ export const SingRoomOptions: Component<SingRoomOptionsProps> = (props) => (
           {props.songName()}
         </button>
       </OptionRow>
-      <OptionRow label={`Tempo ${bpm()} BPM`}>
+      <OptionRow label={SING_OPTIONS.tempo({ bpm: bpm() })}>
         <input
           type="range"
           min="40"
@@ -153,7 +154,7 @@ export const SingRoomOptions: Component<SingRoomOptionsProps> = (props) => (
           onInput={(event) => setBpm(Number(event.currentTarget.value))}
         />
       </OptionRow>
-      <OptionRow label="Speed">
+      <OptionRow label={SING_OPTIONS.speed}>
         <select
           class="dropdown-select-style"
           value={String(props.speed())}
@@ -166,13 +167,13 @@ export const SingRoomOptions: Component<SingRoomOptionsProps> = (props) => (
           </For>
         </select>
       </OptionRow>
-      <OptionRow label="Precount">
+      <OptionRow label={SING_OPTIONS.precount}>
         <PrecCountButton />
       </OptionRow>
     </OptionSection>
 
-    <OptionSection label="What you hear">
-      <OptionRow label={`Melody volume ${props.volume()}%`}>
+    <OptionSection label={SING_OPTIONS.whatYouHear}>
+      <OptionRow label={SING_OPTIONS.melodyVolume({ volume: props.volume() })}>
         <input
           type="range"
           min="0"
@@ -184,42 +185,42 @@ export const SingRoomOptions: Component<SingRoomOptionsProps> = (props) => (
           }
         />
       </OptionRow>
-      <OptionRow label={`Metronome (${bpm()} bpm)`}>
+      <OptionRow label={SING_OPTIONS.metronomeRow({ bpm: bpm() })}>
         <Toggle
           on={props.metronomeEnabled()}
-          label="Metronome"
+          label={SING_OPTIONS.metronome}
           onToggle={() => props.onMetronomeToggle()}
         />
       </OptionRow>
     </OptionSection>
 
-    <OptionSection label="Mic">
-      <OptionRow label="Microphone: on when the room opens">
+    <OptionSection label={SING_OPTIONS.mic}>
+      <OptionRow label={SING_OPTIONS.micOnArrivalRow}>
         <Toggle
           on={props.micOnArrival()}
-          label="Microphone on when the room opens"
+          label={SING_OPTIONS.micOnArrival}
           onToggle={() => props.onMicOnArrivalChange(!props.micOnArrival())}
           testId="sing-options-mic-arrival"
         />
       </OptionRow>
-      <OptionRow label="Auto-calibrate sensitivity">
+      <OptionRow label={SING_OPTIONS.autoCalibrate}>
         <button
           type="button"
           class={styles.stepBtn}
           onClick={() => props.onAutoCalibrate()}
         >
-          Run
+          {SING_OPTIONS.run}
         </button>
       </OptionRow>
     </OptionSection>
 
     <Show when={sessionActive()}>
-      <OptionSection label="Session">
+      <OptionSection label={SING_OPTIONS.session}>
         <OptionRow
           label={
             getCurrentSessionItem()?.label ??
             practiceSession()?.name ??
-            'Session'
+            SING_OPTIONS.sessionUnnamed
           }
         >
           <button
@@ -230,7 +231,7 @@ export const SingRoomOptions: Component<SingRoomOptionsProps> = (props) => (
               props.onSessionSkip()
             }}
           >
-            Skip
+            {SING_OPTIONS.skip}
           </button>
           <button
             type="button"
@@ -240,31 +241,32 @@ export const SingRoomOptions: Component<SingRoomOptionsProps> = (props) => (
               props.onSessionEnd()
             }}
           >
-            End
+            {SING_OPTIONS.end}
           </button>
         </OptionRow>
       </OptionSection>
     </Show>
 
-    <OptionSection label="Per-note results">
-      <OptionRow label="Show accuracy on the target line">
+    <OptionSection label={SING_OPTIONS.perNote}>
+      <OptionRow label={SING_OPTIONS.showAccuracy}>
         <Toggle
           on={props.perNoteBurn()}
-          label="Show accuracy on the target line"
+          label={SING_OPTIONS.showAccuracy}
           onToggle={() => props.onPerNoteBurnChange(!props.perNoteBurn())}
           testId="sing-options-burn"
         />
       </OptionRow>
     </OptionSection>
 
-    {/* Folded, not hidden: a build without the exercises drops the section
-        and its words. A Show on the constant would draw nothing and still
-        ship both. */}
+    {/* Folded, not hidden: a build without the exercises drops the section.
+        A Show on the constant would draw nothing and still ship it. Its
+        words stay in the options' messages, which every build carries, as a
+        shared surface's do (CONVENTIONS section 9). */}
     {PREMIUM_EXERCISES ? (
       <Show when={props.onOpenExercises}>
         {(open) => (
-          <OptionSection label="Exercises">
-            <OptionRow label="All exercises">
+          <OptionSection label={SING_OPTIONS.exercises}>
+            <OptionRow label={SING_OPTIONS.allExercises}>
               <button
                 type="button"
                 class={styles.stepBtn}
@@ -274,7 +276,7 @@ export const SingRoomOptions: Component<SingRoomOptionsProps> = (props) => (
                   open()()
                 }}
               >
-                Open
+                {SING_OPTIONS.open}
               </button>
             </OptionRow>
           </OptionSection>
@@ -282,8 +284,8 @@ export const SingRoomOptions: Component<SingRoomOptionsProps> = (props) => (
       </Show>
     ) : null}
 
-    <OptionSection label="More">
-      <OptionRow label="All settings">
+    <OptionSection label={SING_OPTIONS.more}>
+      <OptionRow label={SING_OPTIONS.allSettings}>
         <button
           type="button"
           class={styles.stepBtn}
@@ -292,7 +294,7 @@ export const SingRoomOptions: Component<SingRoomOptionsProps> = (props) => (
             nativeShellApi()?.pushSettings()
           }}
         >
-          Open
+          {SING_OPTIONS.open}
         </button>
       </OptionRow>
     </OptionSection>

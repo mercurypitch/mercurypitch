@@ -2508,6 +2508,13 @@ before it is saved.
 **Rule:** build and assert the base before adding a file to the tree, or keep new files outside it until the base's asserts have run. An assert reads the build's shape from `MERCURYPITCH_CONTENTS` and `MERCURYPITCH_OFF`, so it can be run again on a saved copy of the bundle with the same variables once the tree is clean.
 **See:** `apps/mercurypitch/scripts/assert-bundle.mjs` (`cloudSurfaces`, `cloudCopyCheck`)
 
+### Point a test that reads source for its English at the messages module
+
+**Symptom:** after the Sing room's move, `sing-room-copy.test.ts` failed three checks with the English unchanged: it read `SingRoomStage.tsx` and `SingTakeSheet.tsx` as text for whole sentences.
+**Cause:** the sentences moved into `sing-room.messages.ts` and `sing-take.messages.ts`, and the card's line had been a template (`Keep stores it on {thisDeviceLower()}.`), which the messages write out once for each device.
+**Rule:** before moving a surface, grep the tests that read its source as text for its English, and point each at the messages module its words move to, with the words as they were. Where the source held a template that the messages write out by case, assert one case whole, and say in the pull request why that line changed.
+**See:** `src/features/sing-room/sing-room-copy.test.ts`
+
 ## Process
 
 ### Validate native notation, not just the exporter importing its own bytes

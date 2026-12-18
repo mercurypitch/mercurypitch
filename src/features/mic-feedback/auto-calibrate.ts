@@ -1,6 +1,7 @@
 import { showNotification } from '@/stores/notifications-store'
 import type { SensitivityPreset } from '@/stores/settings-store'
 import { applySensitivityPreset } from '@/stores/settings-store'
+import { MIC_FEEDBACK } from './mic-feedback.messages'
 
 const SAMPLE_MS = 1000
 
@@ -13,7 +14,7 @@ const SAMPLE_MS = 1000
 export async function autoCalibrateSensitivity(
   getLevel: () => number,
 ): Promise<SensitivityPreset> {
-  showNotification('Calibrating. Stay quiet for a moment…', 'info')
+  showNotification(MIC_FEEDBACK.calibrating, 'info')
 
   const samples: number[] = []
   await new Promise<void>((resolve) => {
@@ -32,9 +33,6 @@ export async function autoCalibrateSensitivity(
     avg < 0.01 ? 'quiet' : avg < 0.03 ? 'home' : 'noisy'
 
   applySensitivityPreset(preset)
-  showNotification(
-    `Mic sensitivity set to "${preset}" (room noise).`,
-    'success',
-  )
+  showNotification(MIC_FEEDBACK.calibrated(preset), 'success')
   return preset
 }

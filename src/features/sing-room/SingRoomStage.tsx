@@ -30,6 +30,7 @@
 import type { Component, JSX } from 'solid-js'
 import { createEffect, createMemo, createSignal, lazy, Match, on, onCleanup, onMount, Show, Suspense, Switch, untrack, } from 'solid-js'
 import { Portal } from 'solid-js/web'
+import { MIDI_PICKER } from '@/components/shared/midi-picker.messages'
 import { MidiSongSelectModal } from '@/components/shared/MidiSongSelectModal'
 import { MidiTrackPickerModal } from '@/components/shared/MidiTrackPickerModal'
 import type { PracticeFrameListener } from '@/features/practice/usePracticeController'
@@ -60,6 +61,7 @@ import type { SingRoomState } from './room-machine'
 import { hasUnsavedTake as takeUndecided, micChipAction, micChipState, micIntent, offersExercises, runIsLive, runIsPaused, startsNewTake, } from './room-machine'
 import { createRunOutWatch } from './run-out-watch'
 import { loadSingGlass, persistSingGlass, SING_GLASS_VAR } from './sing-glass'
+import { SING_ROOM } from './sing-room.messages'
 import styles from './sing-room.module.css'
 import { setSingCoachMarkSeen, setSingMicGranted, setSingMicOnArrival, setSingPerNoteBurn, SING_COACH_MARK, singCoachMarkSeen, singMicOnArrival, singPerNoteBurn, } from './sing-room-settings'
 import { beginTake, clearSingTakeResult, dispatchSingRoom, enterSingRoom, setSingTakeResult, singRoomContext, singTakeClock, singTakePrevious, singTakeRoomLabel, singTakeSummary, takesThisSession, } from './sing-room-store'
@@ -1005,7 +1007,7 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
             </Match>
             <Match when={view() === 'demo'}>
               <div class={styles.traceWrap}>
-                <span class={styles.demoChip}>This is what you would see</span>
+                <span class={styles.demoChip}>{SING_ROOM.demoChip}</span>
                 <SingTrace variant="demo" labelled />
               </div>
             </Match>
@@ -1036,10 +1038,10 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
           <div class={styles.foot}>
             <Show when={ctx().permission === 'unknown'}>
               <p classList={{ [styles.display]: true, [styles.onCover]: true }}>
-                Hum. The line is you.
+                {SING_ROOM.restTitle}
               </p>
               <p classList={{ [styles.body]: true, [styles.onCover]: true }}>
-                The microphone stays off until you tap.
+                {SING_ROOM.restBody}
               </p>
             </Show>
             <button
@@ -1049,7 +1051,9 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
               aria-disabled={ctx().active ? undefined : 'true'}
               data-testid="sing-capsule"
             >
-              {ctx().melodyLoaded ? 'Continue' : 'Sing a note'}
+              {ctx().melodyLoaded
+                ? SING_ROOM.continueMelody
+                : SING_ROOM.singNote}
             </button>
           </div>
         </Show>
@@ -1059,11 +1063,10 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
         <Show when={state() === 'denied'}>
           <div class={styles.foot} data-testid="sing-denied">
             <p classList={{ [styles.head]: true, [styles.onCover]: true }}>
-              The microphone is off, so this is a demo line, not yours.
+              {SING_ROOM.deniedTitle}
             </p>
             <p classList={{ [styles.body]: true, [styles.onCover]: true }}>
-              Turn on the microphone in Settings and the line becomes yours.
-              Every room still opens without it.
+              {SING_ROOM.deniedBody}
             </p>
             <button
               type="button"
@@ -1073,7 +1076,7 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
               }}
               data-testid="sing-open-settings"
             >
-              Open Settings
+              {SING_ROOM.openSettings}
             </button>
             <div class={styles.center}>
               <button
@@ -1084,7 +1087,7 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
                   setActiveTab(TAB_HOME)
                 }}
               >
-                Explore the rooms
+                {SING_ROOM.exploreRooms}
               </button>
             </div>
           </div>
@@ -1098,11 +1101,8 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
         <Portal>
           <div class={styles.priming} data-testid="sing-priming">
             <SingPrimingArt />
-            <p class={styles.display}>Hear your voice as a line</p>
-            <p class={styles.body}>
-              Mercury Pitch listens while you sing and draws your pitch on
-              screen. Only you can hear you.
-            </p>
+            <p class={styles.display}>{SING_ROOM.primingTitle}</p>
+            <p class={styles.body}>{SING_ROOM.primingBody}</p>
             <div class={styles.grow} />
             <button
               type="button"
@@ -1113,7 +1113,7 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
               }}
               data-testid="sing-priming-continue"
             >
-              Continue
+              {SING_ROOM.primingContinue}
             </button>
           </div>
         </Portal>
@@ -1147,7 +1147,7 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
       <SingSongSheet
         isOpen={songOpen()}
         close={() => setSongOpen(false)}
-        songName={() => songName() ?? 'The melody'}
+        songName={() => songName() ?? SING_ROOM.theMelody}
         onPlayAgain={() => {
           setSongOpen(false)
           // A run in flight ends first, the same two lines Remove uses.
@@ -1176,7 +1176,7 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
       <SingRoomOptions
         isOpen={optionsOpen()}
         close={() => setOptionsOpen(false)}
-        songName={() => songName() ?? 'Pick a song'}
+        songName={() => songName() ?? SING_ROOM.pickSong}
         onOpenSong={openSongPicker}
         onChangeKey={changeKey}
         onChangeScale={changeScale}
@@ -1263,7 +1263,7 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
                 startMelodyRun()
               }}
               onClose={() => props.picker.setTrackModalSong(null)}
-              scoreHint="the track you sing against"
+              scoreHint={MIDI_PICKER.scoreSing}
             />
           )}
         </Show>

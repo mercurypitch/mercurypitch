@@ -18,7 +18,10 @@
 // the maths is the part that has to be right, and it is the part a component
 // test cannot check. `SingTakeSheet` is a presentation of this and nothing
 // more, and a desktop surface that wants the same numbers calls the same
-// function rather than growing its own.
+// function rather than growing its own. The one thing it reads is its words:
+// the count, the range and the sentence are `sing-take.messages.ts`'s, which
+// follow the app language through a signal. The numbers and their units stay
+// written here.
 //
 // The definitions, each of which is a decision and not an implementation
 // detail:
@@ -43,6 +46,7 @@
 //   under 3 seconds nothing. No sheet, nothing to keep (brief §5).
 
 import { midiToNote } from '@/lib/scale-data'
+import { SING_TAKE } from './sing-take.messages'
 
 /** One detection frame, as the room hands it over. */
 export interface TakeFrame {
@@ -381,12 +385,14 @@ export function formatTakeDuration(durationMs: number): string {
 
 /** `2 takes` / `1 take`. */
 export function formatTakeCount(count: number): string {
-  return `${count} ${count === 1 ? 'take' : 'takes'}`
+  return SING_TAKE.takes(count)
 }
 
 /** `D3 to A4`, or two hyphens when nothing was held long enough. */
 export function formatRange(range: TakeRange | null): string {
-  return range === null ? '--' : `${range.lowLabel} to ${range.highLabel}`
+  return range === null
+    ? '--'
+    : SING_TAKE.range({ low: range.lowLabel, high: range.highLabel })
 }
 
 /** `12 cents`. */
@@ -402,15 +408,19 @@ export function formatCentsValue(cents: number): string {
  * for it.
  */
 export function takeSentence(summary: TakeSummary): string {
-  const parts = [
-    formatTakeDuration(summary.durationMs),
-    formatTakeCount(summary.takeNumber),
-  ]
-  if (summary.range !== null) {
-    parts.push(`${formatRange(summary.range)} touched`)
+  const duration = formatTakeDuration(summary.durationMs)
+  const takes = formatTakeCount(summary.takeNumber)
+  const cents = formatCentsValue(summary.heldWithinCents)
+  if (summary.range === null) {
+    return SING_TAKE.sentenceNoRange({ duration, takes, cents })
   }
-  parts.push(`held within ${formatCentsValue(summary.heldWithinCents)}`)
-  return parts.join(' · ')
+  return SING_TAKE.sentence({
+    duration,
+    takes,
+    low: summary.range.lowLabel,
+    high: summary.range.highLabel,
+    cents,
+  })
 }
 
 /** `25 August 2026` — the end card's date, in the mock's own form. */

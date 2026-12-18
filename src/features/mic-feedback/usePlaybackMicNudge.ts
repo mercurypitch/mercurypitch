@@ -2,6 +2,7 @@ import { createEffect } from 'solid-js'
 import { coachBusy } from '@/lib/coach-state'
 import { createPersistedSignal } from '@/lib/storage'
 import { removeNotification, showActionNotification, } from '@/stores/notifications-store'
+import { MIC_FEEDBACK } from './mic-feedback.messages'
 
 interface PlaybackMicNudgeOptions {
   /** Is playback currently running on the relevant tab. */
@@ -48,10 +49,10 @@ export function usePlaybackMicNudge(opts: PlaybackMicNudgeOptions): void {
 
     setMicPracticeOffered(true)
     const id = showActionNotification(
-      'Your mic is off. Enable it so your practice is heard and scored. You can always toggle it with the mic button.',
+      MIC_FEEDBACK.nudge,
       'info',
       {
-        label: 'Enable mic',
+        label: MIC_FEEDBACK.enableMic,
         onClick: () => {
           removeNotification(id)
           opts.onEnableMic()

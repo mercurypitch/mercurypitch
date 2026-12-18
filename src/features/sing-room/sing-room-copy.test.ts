@@ -36,13 +36,15 @@ describe('the native copy after R6', () => {
     expect(offenders).toEqual([])
   })
 
+  // The stage draws these from `sing-room.messages.ts`, where its English
+  // lives now, so that is the file the sentences are read from.
   it('says what the microphone does instead, on the resting screen', () => {
-    const stage = readFileSync(`${ROOM}/SingRoomStage.tsx`, 'utf8')
+    const stage = readFileSync(`${ROOM}/sing-room.messages.ts`, 'utf8')
     expect(stage).toContain('The microphone stays off until you tap.')
   })
 
   it('says who can hear you, on the priming door', () => {
-    const stage = readFileSync(`${ROOM}/SingRoomStage.tsx`, 'utf8')
+    const stage = readFileSync(`${ROOM}/sing-room.messages.ts`, 'utf8')
     // One sentence, wrapped by the formatter — compare on the words, not on
     // the line breaks Prettier happens to choose this month.
     const flat = stage.replace(/\s+/gu, ' ')
@@ -53,9 +55,10 @@ describe('the native copy after R6', () => {
 
   it('says where a kept take goes, on the end card', () => {
     // "this phone", or "this iPad" on an iPad: the noun is the device in
-    // hand (device-noun.ts), and SingTakeSheet.test.tsx renders both.
-    const card = readFileSync(`${ROOM}/SingTakeSheet.tsx`, 'utf8')
-    expect(card).toContain('Keep stores it on {thisDeviceLower()}.')
+    // hand (device-noun.ts), and SingTakeSheet.test.tsx renders both. The
+    // card draws it from `sing-take.messages.ts`, one sentence per device.
+    const card = readFileSync(`${ROOM}/sing-take.messages.ts`, 'utf8')
+    expect(card).toContain("phone: 'Keep stores it on this phone.'")
   })
 })
 

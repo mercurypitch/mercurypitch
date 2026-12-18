@@ -39,6 +39,7 @@
 
 import type { JSX } from 'solid-js'
 import { createSignal, onCleanup, Show } from 'solid-js'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { audioOutputPathSeconds, detectOnsets, LATENCY_CLICK_COUNT, LATENCY_CLICK_HZ, LATENCY_CLICK_INTERVAL_SEC, LATENCY_LEAD_IN_SEC, matchOnsetDeltas, summariseLatency, } from '@/lib/mic-latency'
 import type { RouteLatencyResult } from '@/lib/mic-latency-route'
 import { measureRouteLatency, ROUTE_TAIL_SEC, routeClickSchedule, } from '@/lib/mic-latency-route'
@@ -48,7 +49,8 @@ import { setMicLatencyPathMs, setMicLatencyPathMsForDevice, } from '@/stores/mic
 import type { LatencyRoute } from '@/stores/mic-latency-store'
 import { clearMicLatency, clearMicLatencyForDevice, currentLatencyRoute, LATENCY_ROUTE_NAMES, micLatencyMeasuredOnRoute, micLatencyMeasuredOnRouteForDevice, micLatencyMs, micLatencyMsForDevice, setMicLatencyMeasurement, setMicLatencyMeasurementForDevice, } from '@/stores/mic-latency-store'
 import { showNotification } from '@/stores/notifications-store'
-import { isTvRoute, routeFailureCopy, TV_RUN_NOTE } from './latency-route-copy'
+import { isTvRoute, routeFailureCopy } from './latency-route-copy'
+import { MIC_LATENCY } from './mic-latency.messages'
 import styles from './MicLatencyWizard.module.css'
 
 const MIC_OWNER = 'mic-latency-wizard'
@@ -59,13 +61,35 @@ const TAIL_SEC = 0.75
 
 type Phase = 'idle' | 'running' | 'done'
 
-const FAILURE_COPY: Record<string, string> = {
-  'not-heard':
-    'The clicks never came back. Play through speakers rather than headphones, turn the volume up, and check the microphone is not muted.',
-  'too-few-hits':
-    'Only a few clicks were picked out of the noise. A quieter room, or a little more volume, should settle it.',
-  'out-of-range':
-    'The numbers did not agree with each other: something else in the room was probably picked up as a click. Worth another run.',
+/** Why a run could not start, finish, or be kept. */
+type RunError = 'nothing-recorded' | 'no-microphone' | 'moved'
+
+/** A run's error in words, read when it is drawn. */
+function errorCopy(error: RunError): string {
+  switch (error) {
+    case 'nothing-recorded':
+      return MIC_LATENCY.nothingRecorded
+    case 'no-microphone':
+      return MIC_LATENCY.noMicrophone
+    case 'moved':
+      return MIC_LATENCY.moved
+  }
+}
+
+/** The phone's own words for a failed run, by why it failed. */
+function phoneFailureCopy(
+  failure: RouteLatencyResult['failure'] | undefined,
+): string {
+  switch (failure) {
+    case 'not-heard':
+      return MIC_LATENCY.notHeard
+    case 'too-few-hits':
+      return MIC_LATENCY.tooFewHits
+    case 'out-of-range':
+      return MIC_LATENCY.outOfRange
+    default:
+      return MIC_LATENCY.noNumber
+  }
 }
 
 /**
@@ -102,11 +126,7 @@ function failureCopy(
 ): string {
   const routed =
     result !== null && route !== null ? routeFailureCopy(result, route) : null
-  return (
-    routed ??
-    FAILURE_COPY[result?.failure ?? ''] ??
-    'The run did not produce a usable number.'
-  )
+  return routed ?? phoneFailureCopy(result?.failure)
 }
 
 export interface MicLatencyWizardProps {
@@ -133,7 +153,7 @@ export interface MicLatencyWizardProps {
 export function MicLatencyWizard(props: MicLatencyWizardProps) {
   const [phase, setPhase] = createSignal<Phase>('idle')
   const [result, setResult] = createSignal<RouteLatencyResult | null>(null)
-  const [error, setError] = createSignal<string | null>(null)
+  const [error, setError] = createSignal<RunError | null>(null)
   /** The route the last run measured, which its words are for. */
   const [runRoute, setRunRoute] = createSignal<LatencyRoute | null>(null)
 
@@ -196,13 +216,23 @@ export function MicLatencyWizard(props: MicLatencyWizardProps) {
     return route === null ? null : LATENCY_ROUTE_NAMES[route]
   }
 
-  /** What follows the number in use: for this input, and on which route. */
-  const currentWhere = (): string => {
-    const name = routeName()
-    if (name === null) return ' for this input.'
+  /** The number in use, for this input and on which route, with its slot. */
+  const currentLine = (): string => {
+    const route = routeName()
+    const latency = slots('latency')
+    if (route === null) return MIC_LATENCY.current(latency)
     return measuredHere()
-      ? ` for this input on ${name}.`
-      : ` for this input, not yet measured on ${name}. A run now keeps one for ${name} alone.`
+      ? MIC_LATENCY.currentOnRoute({ ...latency, route })
+      : MIC_LATENCY.currentNotOnRoute({ ...latency, route })
+  }
+
+  /** How many clicks the run matched, and their spread where it has one. */
+  const matchedLine = (): string => {
+    const hits = result()?.hits ?? 0
+    const spread = result()?.spreadMs
+    return spread == null
+      ? MIC_LATENCY.matchedNoSpread(LATENCY_CLICK_COUNT, { hits })
+      : MIC_LATENCY.matched(LATENCY_CLICK_COUNT, { hits, spread })
   }
 
   /** Short sine burst with ramps at both ends — a bare start/stop pops. */
@@ -230,7 +260,7 @@ export function MicLatencyWizard(props: MicLatencyWizardProps) {
     teardown()
 
     if (startedAt === null || sampleRate <= 0 || recorded.length === 0) {
-      setError('Nothing was recorded. Check the microphone and try again.')
+      setError('nothing-recorded')
       setPhase('idle')
       return
     }
@@ -271,9 +301,7 @@ export function MicLatencyWizard(props: MicLatencyWizardProps) {
         runKey = named !== undefined && named !== '' ? named : props.deviceId
       }
     } catch {
-      setError(
-        'The microphone could not be opened. Allow microphone access and try again.',
-      )
+      setError('no-microphone')
       return
     }
 
@@ -330,9 +358,7 @@ export function MicLatencyWizard(props: MicLatencyWizardProps) {
     // moved since (mirroring stopped, say), it would land on the wrong one.
     if (currentLatencyRoute() !== runRoute()) {
       setResult(null)
-      setError(
-        'The sound has moved to another output since that run. Run it again where you will sing.',
-      )
+      setError('moved')
       setPhase('idle')
       return
     }
@@ -347,11 +373,11 @@ export function MicLatencyWizard(props: MicLatencyWizardProps) {
       setMicLatencyMeasurement(measured, measurement?.spreadMs ?? null)
       setMicLatencyPathMs(runPathMs)
     }
-    const name = routeName()
+    const route = routeName()
     showNotification(
-      name === null
-        ? `Microphone latency set to ${measured} ms for this input.`
-        : `Microphone latency set to ${measured} ms for this input on ${name}.`,
+      route === null
+        ? MIC_LATENCY.set({ number: measured })
+        : MIC_LATENCY.setOnRoute({ number: measured, route }),
       'success',
     )
     props.onApplied?.(measured)
@@ -359,13 +385,13 @@ export function MicLatencyWizard(props: MicLatencyWizardProps) {
   }
 
   const clear = (): void => {
-    const name = routeName()
+    const route = routeName()
     if (ownInput()) clearMicLatencyForDevice(props.deviceId ?? null)
     else clearMicLatency()
     showNotification(
-      name === null
-        ? 'Microphone latency offset cleared.'
-        : `Microphone latency offset cleared for ${name}.`,
+      route === null
+        ? MIC_LATENCY.cleared
+        : MIC_LATENCY.clearedOnRoute({ route }),
       'info',
     )
     props.onCleared?.()
@@ -380,10 +406,10 @@ export function MicLatencyWizard(props: MicLatencyWizardProps) {
           : `${styles.wizard} ${props.class}`
       }
       role="group"
-      aria-label="Microphone latency calibration"
+      aria-label={MIC_LATENCY.group}
     >
       <div class={styles.head}>
-        <span class={styles.title}>Microphone latency</span>
+        <span class={styles.title}>{MIC_LATENCY.title}</span>
         <button
           type="button"
           class={styles.close}
@@ -391,7 +417,7 @@ export function MicLatencyWizard(props: MicLatencyWizardProps) {
             teardown()
             props.onClose()
           }}
-          aria-label="Close latency calibration"
+          aria-label={MIC_LATENCY.close}
         >
           <svg viewBox="0 0 24 24" width="11" height="11">
             <path
@@ -406,34 +432,24 @@ export function MicLatencyWizard(props: MicLatencyWizardProps) {
         <p class={styles.copy}>
           <Show
             when={props.intro}
-            fallback={
-              <>
-                Your device takes a moment to play a sound and another to
-                capture one. Over that gap a note you sing lands late against
-                the reference, and scoring blames you for it. This plays{' '}
-                {LATENCY_CLICK_COUNT} clicks through your speakers, listens for
-                them coming back, and measures the gap.
-              </>
-            }
+            fallback={MIC_LATENCY.intro(LATENCY_CLICK_COUNT)}
           >
             {props.intro}
           </Show>
         </p>
-        <p class={styles.note}>
-          Use speakers, not headphones: the microphone has to hear the clicks.
-          Moderate volume, and stay quiet for the few seconds it runs.
-        </p>
+        <p class={styles.note}>{MIC_LATENCY.speakers}</p>
         <Show when={isTvRoute(currentLatencyRoute())}>
-          <p class={styles.note}>{TV_RUN_NOTE}</p>
+          <p class={styles.note}>{MIC_LATENCY.tvNote}</p>
         </Show>
         <Show when={inUseMs() > 0}>
           <p class={styles.current}>
-            Currently set to <strong>{inUseMs()} ms</strong>
-            {currentWhere()}
+            {withSlots(currentLine(), {
+              latency: () => <strong>{inUseMs()} ms</strong>,
+            })}
           </p>
         </Show>
-        <Show when={error() !== null}>
-          <p class={styles.error}>{error()}</p>
+        <Show when={error()}>
+          {(shown) => <p class={styles.error}>{errorCopy(shown())}</p>}
         </Show>
         <div class={styles.actions}>
           <button
@@ -443,18 +459,18 @@ export function MicLatencyWizard(props: MicLatencyWizardProps) {
               void start()
             }}
           >
-            Start
+            {MIC_LATENCY.start}
           </button>
           <Show when={inUseMs() > 0 && measuredHere()}>
             <button type="button" class={styles.secondary} onClick={clear}>
-              Clear offset
+              {MIC_LATENCY.clear}
             </button>
           </Show>
         </div>
       </Show>
 
       <Show when={phase() === 'running'}>
-        <p class={styles.copy}>Listening. Stay quiet.</p>
+        <p class={styles.copy}>{MIC_LATENCY.listening}</p>
         <div class={styles.bar} aria-hidden="true">
           <span class={styles.barFill} />
         </div>
@@ -474,26 +490,21 @@ export function MicLatencyWizard(props: MicLatencyWizardProps) {
                     void start()
                   }}
                 >
-                  Try again
+                  {MIC_LATENCY.tryAgain}
                 </button>
               </div>
             </>
           }
         >
           <p class={styles.result}>
-            <strong>{result()?.latencyMs} ms</strong> round trip
+            {withSlots(MIC_LATENCY.roundTrip(slots('latency')), {
+              latency: () => <strong>{result()?.latencyMs} ms</strong>,
+            })}
           </p>
-          <p class={styles.note}>
-            Matched {result()?.hits} of {LATENCY_CLICK_COUNT} clicks
-            <Show when={result()?.spreadMs != null}>
-              , spread {result()?.spreadMs} ms
-            </Show>
-            . A wide spread means the room was noisy and the run is worth
-            repeating.
-          </p>
+          <p class={styles.note}>{matchedLine()}</p>
           <div class={styles.actions}>
             <button type="button" class={styles.primary} onClick={apply}>
-              Use this
+              {MIC_LATENCY.useThis}
             </button>
             <button
               type="button"
@@ -502,7 +513,7 @@ export function MicLatencyWizard(props: MicLatencyWizardProps) {
                 void start()
               }}
             >
-              Measure again
+              {MIC_LATENCY.measureAgain}
             </button>
           </div>
         </Show>

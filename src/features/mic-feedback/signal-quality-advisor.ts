@@ -17,6 +17,7 @@ import { removeNotification, showActionNotification, } from '@/stores/notificati
 import type { SensitivityPreset } from '@/stores/settings-store'
 import { sensitivityPreset } from '@/stores/settings-store'
 import { openSettingsSection, setSidebarOpen } from '@/stores/ui-store'
+import { MIC_FEEDBACK } from './mic-feedback.messages'
 
 export const ADVISOR_POLL_MS = 500
 /** The window must have been filling this long before a verdict counts. */
@@ -92,14 +93,12 @@ export function createSignalQualityAdvisor(
     resetSignalQuality()
 
     const message =
-      active === 'noisy'
-        ? 'Background noise is still triggering false notes. A quieter spot will score truer.'
-        : 'Background noise is triggering false notes. Try the "High Noise" environment setting, or move somewhere quieter.'
+      active === 'noisy' ? MIC_FEEDBACK.noisyStill : MIC_FEEDBACK.noisy
     const id = notify(
       message,
       'warning',
       {
-        label: 'Open mic settings',
+        label: MIC_FEEDBACK.openMicSettings,
         onClick: () => {
           dismiss(id)
           // The mic panel is a universal sidebar panel, so the control this
@@ -111,7 +110,11 @@ export function createSignalQualityAdvisor(
           }
         },
       },
-      { channel: 'signal-quality', title: 'Microphone', durationMs: 15_000 },
+      {
+        channel: 'signal-quality',
+        title: MIC_FEEDBACK.microphone,
+        durationMs: 15_000,
+      },
     )
   }
 

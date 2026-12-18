@@ -20,6 +20,7 @@
 
 import type { Signal } from 'solid-js'
 import { createPersistedSignal } from '@/lib/storage'
+import { SING_ROOM } from './sing-room.messages'
 
 /** A boolean preference, built the first time somebody reads or writes it. */
 function lazyFlag(
@@ -100,8 +101,18 @@ export const [singCoachMarkSeen, setSingCoachMarkSeen] = lazyFlag(
  * still. The mark hangs from the pitch pill now (SingRoomHud), and its words
  * are about that pill alone: the title is the note, the body is the cents
  * and the tap.
+ *
+ * The words are `sing-room.messages.ts`'s, read each time the mark is drawn,
+ * so the shape stays and the language can change under it.
  */
-export const SING_COACH_MARK = {
-  title: 'Your note',
-  body: 'How far off you are, in cents. Tap it for your takes.',
-} as const
+export const SING_COACH_MARK: {
+  readonly title: string
+  readonly body: string
+} = {
+  get title(): string {
+    return SING_ROOM.coachTitle
+  },
+  get body(): string {
+    return SING_ROOM.coachBody
+  },
+}

@@ -1,6 +1,7 @@
 import type { Accessor } from 'solid-js'
 import { createEffect, createSignal, onCleanup } from 'solid-js'
 import { createPersistedSignal } from '@/lib/storage'
+import { MIC_FEEDBACK } from './mic-feedback.messages'
 
 /**
  * A single, debounced "what's happening with the mic" state, shared by every
@@ -57,14 +58,18 @@ const TOO_QUIET_FRAMES = 45
  *  long enough not to fire in the gaps between sung notes. */
 const NO_INPUT_FRAMES = 90
 
-export const MIC_INSIGHT_MESSAGE: Record<MicInsight, string> = {
+/** Each insight in words: `mic-feedback.messages.ts`'s, read when shown. */
+export const MIC_INSIGHT_MESSAGE: Readonly<Record<MicInsight, string>> = {
   none: '',
-  'mic-off':
-    'Your mic is off. Turn it on to be heard and scored while you play along.',
-  'no-input':
-    'Your mic is on, but no usable input is reaching Mercury Pitch. Check the selected input and close other tabs or apps using it.',
-  'too-quiet':
-    'Input is too weak for pitch tracking. Move closer, check the input gain, and close other tabs or apps using this mic.',
+  get 'mic-off'(): string {
+    return MIC_FEEDBACK.micOff
+  },
+  get 'no-input'(): string {
+    return MIC_FEEDBACK.noInput
+  },
+  get 'too-quiet'(): string {
+    return MIC_FEEDBACK.tooQuiet
+  },
 }
 
 export interface MicSignalSample {

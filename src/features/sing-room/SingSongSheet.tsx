@@ -14,6 +14,7 @@
 
 import type { Component } from 'solid-js'
 import { Sheet } from '@/components/mobile/Sheet'
+import { SING_ROOM } from './sing-room.messages'
 import styles from './sing-room.module.css'
 
 interface SingSongSheetProps {
@@ -30,7 +31,7 @@ export const SingSongSheet: Component<SingSongSheetProps> = (props) => (
   <Sheet
     isOpen={props.isOpen}
     close={() => props.close()}
-    ariaLabel="The loaded melody"
+    ariaLabel={SING_ROOM.songSheet}
   >
     <div class={styles.takeSheet} data-testid="sing-song-sheet">
       <h2 class={styles.head}>{props.songName()}</h2>
@@ -41,7 +42,7 @@ export const SingSongSheet: Component<SingSongSheetProps> = (props) => (
         onClick={() => props.onPlayAgain()}
         data-testid="sing-song-play-again"
       >
-        Play again
+        {SING_ROOM.playAgain}
       </button>
       <button
         type="button"
@@ -49,7 +50,7 @@ export const SingSongSheet: Component<SingSongSheetProps> = (props) => (
         onClick={() => props.onChangeSong()}
         data-testid="sing-song-change"
       >
-        Change song
+        {SING_ROOM.changeSong}
       </button>
       <button
         type="button"
@@ -57,7 +58,7 @@ export const SingSongSheet: Component<SingSongSheetProps> = (props) => (
         onClick={() => props.onRemove()}
         data-testid="sing-song-remove"
       >
-        Remove
+        {SING_ROOM.removeSong}
       </button>
     </div>
   </Sheet>

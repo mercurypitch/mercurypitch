@@ -9,34 +9,33 @@
 // keep usually means the sound alone goes to the TV, which AirPlay buffers
 // for about two seconds, rather than the mirrored screen with it.
 //
+// The words are `mic-latency.messages.ts`'s, read when a run fails.
+//
 // Tests: src/features/mic-feedback/latency-route-copy.test.ts.
 
 import type { RouteLatencyResult } from '@/lib/mic-latency-route'
 import type { LatencyRoute } from '@/stores/mic-latency-store'
+import { MIC_LATENCY, MIC_LATENCY_ENGLISH } from './mic-latency.messages'
 
-/** Said before a run on a TV: where to hold the phone, and what hides clicks. */
-export const TV_RUN_NOTE =
-  "On a TV, hold the phone near the TV's speaker, and turn off the TV's automatic volume if it has one: it can hide the clicks."
+/**
+ * Said before a run on a TV: where to hold the phone, and what hides clicks.
+ * The English, which the wizard's tests look for: the wizard draws
+ * `MIC_LATENCY.tvNote`, in the app language.
+ */
+export const TV_RUN_NOTE: string = MIC_LATENCY_ENGLISH.tvNote
 
 /** Whether the sound comes from a TV on this route, rather than a speaker. */
 export function isTvRoute(route: LatencyRoute | null): boolean {
   return route === 'airplay' || route === 'hdmi'
 }
 
-/** What to try when the round trip is too late, by route. */
-const TOO_LATE_TRY: Readonly<Record<LatencyRoute, string>> = {
-  airplay:
-    'If only the sound goes to the TV, use Screen Mirroring instead: it sends the picture with the sound, and much sooner.',
-  hdmi: "Turn on the TV's game mode, if it has one, and try again.",
-  bluetooth: "Use the phone's own speaker, or a wired one, instead.",
-}
-
+/** A round trip too late to keep, in words, with what to try by route. */
 function tooLateCopy(heardMs: number, route: LatencyRoute): string {
-  const from = isTvRoute(route) ? 'The TV' : 'The speaker'
+  const from = isTvRoute(route) ? MIC_LATENCY.theTv : MIC_LATENCY.theSpeaker
   // Tenths of a second, rounded in whole numbers: 2050 ms says 2.1, where
   // `(2.05).toFixed(1)` would say 2.0.
   const seconds = (Math.round(heardMs / 100) / 10).toFixed(1)
-  return `${from} plays the sound about ${seconds} s after the phone sends it, too late to sing along with, so no number was kept. ${TOO_LATE_TRY[route]}`
+  return MIC_LATENCY.tooLate(route, { from, seconds })
 }
 
 /**
@@ -52,13 +51,9 @@ export function routeFailureCopy(
     case 'too-late':
       return tooLateCopy(result.heardMs ?? 0, route)
     case 'too-few-hits':
-      return tv
-        ? "Only a few clicks came back clearly from the TV. Hold the phone near the TV's speaker, turn off the TV's automatic volume (often called Auto Volume or AI Sound), and try again."
-        : 'Only a few clicks came back clearly from the speaker. Hold the phone near it, turn it up a little, and try again.'
+      return tv ? MIC_LATENCY.tooFewHitsTv : MIC_LATENCY.tooFewHitsSpeaker
     case 'not-heard':
-      return tv
-        ? "The clicks never came back. Check that the sound plays from the TV with its volume up, hold the phone near the TV's speaker, and try again."
-        : 'The clicks never came back. Check that the sound plays from the speaker with its volume up, and try again.'
+      return tv ? MIC_LATENCY.notHeardTv : MIC_LATENCY.notHeardSpeaker
     default:
       return null
   }

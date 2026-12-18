@@ -19,23 +19,27 @@
 import type { Component } from 'solid-js'
 import { Show } from 'solid-js'
 import { Sheet } from '@/components/mobile/Sheet'
-import { thisDeviceLower } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
 import type { SingTake } from '@/stores/sing-takes-store'
 import styles from './sing-room.module.css'
+import { SING_TAKE } from './sing-take.messages'
 import type { TakeSummary } from './take-summary'
 import { formatCentsValue, formatRange, formatTakeCount, formatTakeDate, formatTakeDuration, takeSentence, } from './take-summary'
 
 /** `Against your own history: …`, or null before a first kept take. */
 export function historyLine(previous: SingTake | null): string | null {
   if (previous === null) return null
-  const range =
-    previous.lowNote === null || previous.highNote === null
-      ? null
-      : `${previous.lowNote} to ${previous.highNote}`
-  if (range === null) {
-    return `Against your own history: on ${formatTakeDate(previous.endedAt)} you held within ${formatCentsValue(previous.heldWithinCents)}.`
+  const date = formatTakeDate(previous.endedAt)
+  const cents = formatCentsValue(previous.heldWithinCents)
+  if (previous.lowNote === null || previous.highNote === null) {
+    return SING_TAKE.historyNoRange({ date, cents })
   }
-  return `Against your own history: on ${formatTakeDate(previous.endedAt)} you touched ${range} and held within ${formatCentsValue(previous.heldWithinCents)}.`
+  return SING_TAKE.history({
+    date,
+    low: previous.lowNote,
+    high: previous.highNote,
+    cents,
+  })
 }
 
 interface SingTakeSheetProps {
@@ -58,14 +62,19 @@ export const SingTakeSheet: Component<SingTakeSheetProps> = (props) => (
     // Dragging it away is not a decision to throw the take away: only the
     // Discard button is. See the header.
     close={() => props.onDismiss()}
-    ariaLabel="Your take"
+    ariaLabel={SING_TAKE.title}
   >
     <Show when={props.summary}>
       {(summary) => (
         <div class={styles.takeSheet} data-testid="sing-take-sheet">
-          <h2 class={styles.head}>Your take</h2>
+          <h2 class={styles.head}>{SING_TAKE.title}</h2>
           <p class={styles.caption}>
-            {`Sing · ${props.roomLabel} · ${formatTakeDate(props.endedAt)}, ${clock(props.startedAt)} to ${clock(props.endedAt)}`}
+            {SING_TAKE.caption({
+              room: props.roomLabel,
+              date: formatTakeDate(props.endedAt),
+              start: clock(props.startedAt),
+              end: clock(props.endedAt),
+            })}
           </p>
 
           <div class={styles.stats}>
@@ -73,25 +82,25 @@ export const SingTakeSheet: Component<SingTakeSheetProps> = (props) => (
               <div class={styles.statNum} data-testid="sing-stat-duration">
                 {formatTakeDuration(summary().durationMs)}
               </div>
-              <div class={styles.statLabel}>Duration</div>
+              <div class={styles.statLabel}>{SING_TAKE.duration}</div>
             </div>
             <div class={styles.stat}>
               <div class={styles.statNum} data-testid="sing-stat-takes">
                 {formatTakeCount(summary().takeNumber)}
               </div>
-              <div class={styles.statLabel}>This session</div>
+              <div class={styles.statLabel}>{SING_TAKE.thisSession}</div>
             </div>
             <div class={styles.stat}>
               <div class={styles.statNum} data-testid="sing-stat-range">
                 {formatRange(summary().range)}
               </div>
-              <div class={styles.statLabel}>Range touched</div>
+              <div class={styles.statLabel}>{SING_TAKE.rangeTouched}</div>
             </div>
             <div class={styles.stat}>
               <div class={styles.statNum} data-testid="sing-stat-cents">
                 {formatCentsValue(summary().heldWithinCents)}
               </div>
-              <div class={styles.statLabel}>Held within</div>
+              <div class={styles.statLabel}>{SING_TAKE.heldWithin}</div>
             </div>
           </div>
 
@@ -120,7 +129,7 @@ export const SingTakeSheet: Component<SingTakeSheetProps> = (props) => (
               onClick={() => props.onDiscard()}
               data-testid="sing-take-discard"
             >
-              Discard
+              {SING_TAKE.discard}
             </button>
             <button
               type="button"
@@ -128,12 +137,12 @@ export const SingTakeSheet: Component<SingTakeSheetProps> = (props) => (
               onClick={() => props.onKeep()}
               data-testid="sing-take-keep"
             >
-              Keep
+              {SING_TAKE.keep}
             </button>
           </div>
 
           <p classList={{ [styles.caption]: true, [styles.center]: true }}>
-            Keep stores it on {thisDeviceLower()}.
+            {SING_TAKE.keepWhere(deviceNoun())}
           </p>
         </div>
       )}
