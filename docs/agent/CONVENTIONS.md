@@ -409,6 +409,25 @@ build opens.**
   rooms write in the kit once (`ROOM_KIT.yourTurn`): each room switches,
   and drops its own copy, when it moves.
 
+**Slots that share a row, placeholders longer than their values, and words
+kept for later.**
+
+- Two slots in one row where neither shrinks (the Sing room's key chip and
+  microphone chip) each get the row less the other at its widest English.
+  A slot the layout moves to a line of its own when it does not fit (the
+  melody's chip, which wraps under them) takes nothing from either budget.
+  A control that caps its own width (a `<select>` at `max-width: 170px` in
+  the options sheet) is measured to its cap, not to the room beside it.
+- A budget counts a placeholder as written. Where every value a placeholder
+  takes is shorter than its name (`{low}` and `{high}`, note names of at
+  most three characters), the budget gives the difference back and says so
+  over `BUDGETS` (`range` in `sing-take.messages.ts`), or the English is
+  over its own slot.
+- Words a component shows later, such as an error after a run fails, are
+  kept as a kind and read where they are drawn (`RunError` and
+  `errorCopy()` in `MicLatencyWizard.tsx`). A string kept in a signal stays
+  in the language it was read in.
+
 ---
 
 ## Private paths in public docs
