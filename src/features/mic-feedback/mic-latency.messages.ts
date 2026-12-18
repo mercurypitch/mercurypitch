@@ -1,0 +1,127 @@
+// ============================================================
+// The microphone's latency, the messages: the wizard that measures it
+// ============================================================
+//
+// TRANSLATOR NOTE. A small panel that measures how late the microphone
+// hears what the speakers play. It plays a few clicks, listens for them
+// coming back, and keeps the gap, so a sung note is scored where it was
+// sung. It opens from Settings, Microphone, and from the Ear Lab and the
+// Studio.
+//
+//   latency       the delay between a sound going out and the microphone
+//                 hearing it, in milliseconds
+//   a run         one measurement, from Start until the clicks stop
+//   a click       one short beep the panel plays
+//   round trip    from the speakers out to the microphone and back
+//   the spread    how much the clicks' delays differed from each other
+//   offset        the number in use, which the app takes off every note
+//
+// `{route}` is where the sound goes, a name kept as it is: "AirPlay",
+// "HDMI" or "Bluetooth". `{latency}` is a delay with its unit, drawn in
+// bold ("25 ms"). `{number}`, `{hits}`, `{spread}` and `{seconds}` are
+// plain numbers, each before its unit where it has one: "ms" is
+// milliseconds and "s" seconds; write the units your language uses.
+// "Screen Mirroring" is the name of the iPhone's own feature, as the
+// iPhone's settings write it in your language.
+
+import { defineCopy, plural, select } from '@/lib/i18n/copy'
+
+const EN = {
+  // The panel's name, for a screen reader, its title, and its close
+  // button's name.
+  group: 'Microphone latency calibration',
+  title: 'Microphone latency',
+  close: 'Close latency calibration',
+
+  // ── Before a run ──
+  // `{n}` is how many clicks a run plays.
+  intro: plural({
+    other:
+      'Your device takes a moment to play a sound and another to capture one. Over that gap a note you sing lands late against the reference, and scoring blames you for it. This plays {n} clicks through your speakers, listens for them coming back, and measures the gap.',
+  }),
+  speakers:
+    'Use speakers, not headphones: the microphone has to hear the clicks. Moderate volume, and stay quiet for the few seconds it runs.',
+  // Also before a run, when the sound goes to a TV.
+  tvNote:
+    "On a TV, hold the phone near the TV's speaker, and turn off the TV's automatic volume if it has one: it can hide the clicks.",
+  // The number in use. With the sound on a TV or a Bluetooth speaker, the
+  // number is kept for that route alone; until a run there keeps one, the
+  // number in use is the phone's own.
+  current: 'Currently set to {latency} for this input.',
+  currentOnRoute: 'Currently set to {latency} for this input on {route}.',
+  currentNotOnRoute:
+    'Currently set to {latency} for this input, not yet measured on {route}. A run now keeps one for {route} alone.',
+  start: 'Start',
+  // Forgets the number in use.
+  clear: 'Clear offset',
+
+  // ── During a run ──
+  listening: 'Listening. Stay quiet.',
+
+  // ── After a run ──
+  roundTrip: '{latency} round trip',
+  // `{hits}` of the `{n}` clicks played came back in agreement. The
+  // spread is left out when fewer than two did.
+  matched: plural({
+    other:
+      'Matched {hits} of {n} clicks, spread {spread} ms. A wide spread means the room was noisy and the run is worth repeating.',
+  }),
+  matchedNoSpread: plural({
+    other:
+      'Matched {hits} of {n} clicks. A wide spread means the room was noisy and the run is worth repeating.',
+  }),
+  // Keeps the number the run measured.
+  useThis: 'Use this',
+  measureAgain: 'Measure again',
+  tryAgain: 'Try again',
+
+  // ── A run that went wrong ──
+  nothingRecorded: 'Nothing was recorded. Check the microphone and try again.',
+  noMicrophone:
+    'The microphone could not be opened. Allow microphone access and try again.',
+  // The sound moved to another output between the run and Use this.
+  moved:
+    'The sound has moved to another output since that run. Run it again where you will sing.',
+  notHeard:
+    'The clicks never came back. Play through speakers rather than headphones, turn the volume up, and check the microphone is not muted.',
+  tooFewHits:
+    'Only a few clicks were picked out of the noise. A quieter room, or a little more volume, should settle it.',
+  outOfRange:
+    'The numbers did not agree with each other: something else in the room was probably picked up as a click. Worth another run.',
+  noNumber: 'The run did not produce a usable number.',
+  // The same, with the sound on a TV or a Bluetooth speaker.
+  notHeardTv:
+    "The clicks never came back. Check that the sound plays from the TV with its volume up, hold the phone near the TV's speaker, and try again.",
+  notHeardSpeaker:
+    'The clicks never came back. Check that the sound plays from the speaker with its volume up, and try again.',
+  tooFewHitsTv:
+    "Only a few clicks came back clearly from the TV. Hold the phone near the TV's speaker, turn off the TV's automatic volume (often called Auto Volume or AI Sound), and try again.",
+  tooFewHitsSpeaker:
+    'Only a few clicks came back clearly from the speaker. Hold the phone near it, turn it up a little, and try again.',
+  // The clicks came back, but later than anyone can sing along with, so no
+  // number was kept. `{from}` is `theTv` on AirPlay and HDMI, and
+  // `theSpeaker` on Bluetooth. Then what to try, by route.
+  theTv: 'The TV',
+  theSpeaker: 'The speaker',
+  tooLate: select({
+    airplay:
+      '{from} plays the sound about {seconds} s after the phone sends it, too late to sing along with, so no number was kept. If only the sound goes to the TV, use Screen Mirroring instead: it sends the picture with the sound, and much sooner.',
+    hdmi: "{from} plays the sound about {seconds} s after the phone sends it, too late to sing along with, so no number was kept. Turn on the TV's game mode, if it has one, and try again.",
+    bluetooth:
+      "{from} plays the sound about {seconds} s after the phone sends it, too late to sing along with, so no number was kept. Use the phone's own speaker, or a wired one, instead.",
+  }),
+
+  // ── Notices, once the panel closes ──
+  set: 'Microphone latency set to {number} ms for this input.',
+  setOnRoute:
+    'Microphone latency set to {number} ms for this input on {route}.',
+  cleared: 'Microphone latency offset cleared.',
+  clearedOnRoute: 'Microphone latency offset cleared for {route}.',
+} as const
+
+export type MicLatencyMessages = typeof EN
+
+/** The English, which the wizard's tests read the TV's note against. */
+export const MIC_LATENCY_ENGLISH: MicLatencyMessages = EN
+
+export const MIC_LATENCY = /* @__PURE__ */ defineCopy('i18n:mic-latency', EN)
