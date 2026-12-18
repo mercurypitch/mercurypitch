@@ -50,6 +50,8 @@ import { communityCounts } from './community/community-store'
 import { AccountIcon, CalendarIcon, ChevronIcon, ConsoleIcon, GearIcon, GuitarIcon, KaraokeIcon, PeopleIcon, PianoIcon, TrophyIcon, } from './icons'
 import { leagueCard, leagueReadThisWeek } from './leagues/league-store'
 import { legendCard, legendStanding } from './legend/legend-store'
+import { MORE } from './more.messages'
+import { MORE_COMMUNITY } from './more-community.messages'
 import { accountLine, communityLine, developerLine, guitarLine, karaokeLine, leaguesLine, legendLine, pianoLine, settingsLine, } from './more-lines'
 import { accountCard, accountProviderLine, accountSignedIn, } from './settings/account-state'
 import { knownInput } from './settings/level-check'
@@ -125,7 +127,7 @@ function MoreRow(props: MoreRowProps): JSX.Element {
         </span>
         <Show when={props.fresh === true}>
           <span class="mp-more-row__dot" data-more-new="">
-            <span class="mp-sr-only">New</span>
+            <span class="mp-sr-only">{MORE.new}</span>
           </span>
         </Show>
         <ChevronIcon class="mp-more-row__chev" size={16} />
@@ -175,15 +177,15 @@ export const MoreSheet: Component<MoreSheetProps> = (props) => {
     <Sheet
       isOpen={props.open()}
       close={props.onClose}
-      ariaLabel="More"
+      ariaLabel={MORE.title}
       class="mp-more"
     >
       <div class="mp-more-body">
-        <MoreGroup title="Rooms" tint="rooms">
+        <MoreGroup title={MORE.rooms} tint="rooms">
           <MoreRow
             id="karaoke"
             icon={<KaraokeIcon />}
-            name="Karaoke"
+            name={MORE.karaoke}
             line={karaoke()}
             fresh={unsungSongs() > 0}
             onPress={() => leaveTo(() => goToTab(TAB_KARAOKE))}
@@ -191,14 +193,14 @@ export const MoreSheet: Component<MoreSheetProps> = (props) => {
           <MoreRow
             id="piano"
             icon={<PianoIcon />}
-            name="Piano"
+            name={MORE.piano}
             line={pianoLine(gameState() === 'paused', selectedSongName())}
             onPress={() => leaveTo(() => goToTab(TAB_PIANO))}
           />
           <MoreRow
             id="guitar"
             icon={<GuitarIcon />}
-            name="Guitar"
+            name={MORE.guitar}
             line={guitarLine(savedMidiSongs().length)}
             onPress={() => leaveTo(() => goToTab(TAB_GUITAR))}
           />
@@ -211,13 +213,13 @@ export const MoreSheet: Component<MoreSheetProps> = (props) => {
             worked out inside its branch for the same reason: a closure
             outside it would keep the store alive. */}
         {NATIVE_LEAGUES || NATIVE_COMMUNITY ? (
-          <MoreGroup title="Together" tint="together">
+          <MoreGroup title={MORE.together} tint="together">
             {NATIVE_LEAGUES ? (
               <>
                 <MoreRow
                   id="leagues"
                   icon={<TrophyIcon />}
-                  name="Leagues"
+                  name={MORE.leagues}
                   line={leaguesLine({
                     signedIn: accountSignedIn(),
                     me: leagueCard(),
@@ -228,7 +230,7 @@ export const MoreSheet: Component<MoreSheetProps> = (props) => {
                 <MoreRow
                   id="legend"
                   icon={<CalendarIcon />}
-                  name="Legend"
+                  name={MORE.legend}
                   line={legendLine({
                     challenge: legendCard(),
                     best: legendStanding()?.best ?? null,
@@ -242,7 +244,7 @@ export const MoreSheet: Component<MoreSheetProps> = (props) => {
               <MoreRow
                 id="community"
                 icon={<PeopleIcon />}
-                name="Community"
+                name={MORE_COMMUNITY.community}
                 line={communityLine(communityCounts())}
                 onPress={() => leaveTo(props.onPushCommunity)}
               />
@@ -250,11 +252,11 @@ export const MoreSheet: Component<MoreSheetProps> = (props) => {
           </MoreGroup>
         ) : null}
 
-        <MoreGroup title="You" tint="you">
+        <MoreGroup title={MORE.you} tint="you">
           <MoreRow
             id="account"
             icon={<AccountIcon />}
-            name="Account"
+            name={MORE.account}
             line={account()}
             onPress={() => leaveTo(props.onPushAccount)}
           />
@@ -273,7 +275,7 @@ export const MoreSheet: Component<MoreSheetProps> = (props) => {
           <MoreRow
             id="settings"
             icon={<GearIcon />}
-            name="Settings"
+            name={MORE.settings}
             line={settingsLine(knownInput() === 'denied')}
             onPress={() => leaveTo(props.onPushSettings)}
           />

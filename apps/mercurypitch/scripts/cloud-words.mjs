@@ -91,6 +91,8 @@ const UPLOAD_VIEW =
   "the web's Upload view (UvrPanel.tsx), drawn behind !IS_NATIVE_BUILD: "
 const NO_TOURS =
   'a native build runs no tour (TOURS_AVAILABLE in app-store.ts, which hasPageTour and startTour both read)'
+const GUITAR_SONGS =
+  "the More sheet's Guitar row (more.messages.ts): the MIDI files a singer imported for the Guitar and Piano rooms, which every build has, not a song for Cloud to split"
 
 /**
  * Each entry is a part of a string, taken out wherever it appears, or a
@@ -124,6 +126,9 @@ export const CLOUD_WORDS_ALLOWED = [
     'First note forgets what it found in your own songs',
     'the Developer screen, in test builds only (FirstNoteReadPanel.tsx)',
   ],
+  // A count's two forms, each a whole message.
+  [/^\{n\} song of yours$/u, GUITAR_SONGS],
+  [/^\{n\} songs of yours$/u, GUITAR_SONGS],
   // A song uploaded and the server's GPU, as the web says them.
   ['<h4>Upload Audio', UPLOAD_VIEW + SEPARATION],
   [
