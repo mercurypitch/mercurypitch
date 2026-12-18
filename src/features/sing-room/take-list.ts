@@ -11,8 +11,10 @@
 // exist, so none of it belongs in the component: the date, the duration, the
 // range and the cents come from `take-summary`'s own formatters, which is
 // what keeps a row and the end card that produced it saying the same words.
+// The words around them are `sing-take.messages.ts`'s, as the card's are.
 
 import type { SingTake } from '@/stores/sing-takes-store'
+import { SING_TAKE } from './sing-take.messages'
 import { formatCentsValue, formatTakeDate, formatTakeDuration, } from './take-summary'
 
 export interface SingTakeRow {
@@ -39,23 +41,32 @@ function clock(epochMs: number): string {
 
 function rangeOf(take: SingTake): string {
   if (take.lowNote === null || take.highNote === null) return '--'
-  return `${take.lowNote} to ${take.highNote}`
+  return SING_TAKE.range({ low: take.lowNote, high: take.highNote })
 }
 
 export function singTakeRow(take: SingTake): SingTakeRow {
   const date = formatTakeDate(take.endedAt)
-  const when = date === '' ? '' : `${date}, ${clock(take.endedAt)}`
+  const when =
+    date === '' ? '' : SING_TAKE.when({ date, time: clock(take.endedAt) })
   const duration = formatTakeDuration(take.durationMs)
   const range = rangeOf(take)
   const held = formatCentsValue(take.heldWithinCents)
-  const rangeWords = range === '--' ? '' : `, ${range} touched`
   return {
     id: take.id,
     when,
     duration,
     range,
     held,
-    announce: `${when}, ${duration}${rangeWords}, held within ${held}`,
+    announce:
+      take.lowNote === null || take.highNote === null
+        ? SING_TAKE.rowSpokenNoRange({ when, duration, cents: held })
+        : SING_TAKE.rowSpoken({
+            when,
+            duration,
+            low: take.lowNote,
+            high: take.highNote,
+            cents: held,
+          }),
   }
 }
 
