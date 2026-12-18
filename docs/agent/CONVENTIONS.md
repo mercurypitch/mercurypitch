@@ -332,6 +332,43 @@ from the file size ratchets ([METRICS.md](METRICS.md)).
   listing them as left in English: a list fails once those words move, and
   a name holds on either side of that move.
 
+**Lines with elements, names other files read, and Cloud's getters.**
+
+- A sentence with an element inside it (a link, an address in bold) is one
+  message with a placeholder where the element goes. Read it with its slots
+  left as written and draw it with `withSlots` (`src/lib/i18n/rich-text.ts`):
+  `withSlots(SIGN_IN.accept(slots('terms', 'privacy')), { terms: () => <a href={TERMS_URL}>{SIGN_IN.terms}</a>, ... })`.
+  Its walk reads the block as the one line a singer reads, with
+  `plainEnglishAcross(root, 'p')` (`src/tests/helpers/pseudo-rich.ts`).
+- Split a block into messages at its sentences, never inside one. The
+  English diff passes a sentence that a template on the other side holds
+  whole, and the words beside an element at a template's start or end; it
+  reads a JSX entity (`&apos;`) as the page shows it.
+- A sentence the English says only for one, with no number in it ("A
+  voiceprint made on this phone before signing in..."), is a message or a
+  `select` case of its own, beside a `plural` with `{n}` in every form for
+  the counts: each form of a translated plural holds every placeholder its
+  English forms hold, so a form without `{n}` cannot stay without it in
+  another language (`voiceprint-ask.messages.ts`). A sentence that agrees
+  with a count it does not show (is or are) is a `select` by `one` and
+  `more`.
+- An exported constant another file reads (`ACCOUNT_ROW.label`,
+  `KEEP.notNow`) keeps its name and shape as getters over the messages, as
+  a list built at module scope does (above), so the reading file needs no
+  edit and reads the copy where it draws it.
+- A getter or a function that code in every build reads (`KEEP.freeSong`,
+  which Keep reads in every build) returns Cloud's words only behind the
+  switch, tested in its own body:
+  `IS_NATIVE_BUILD && !KARAOKE_IMPORT ? '' : KEEP_CLOUD.freeSong`. A
+  caller's `<Show when>` is decided as the app runs, and an object's
+  getters stay with the object, so only that test leaves Cloud's module out
+  of a build without Cloud.
+- A slot's budget is its width at 390 by 844 in a store-contents build over
+  the wider average character advance of its English and the glossary's
+  Spanish, in the slot's font. Write the font and the width over `BUDGETS`,
+  so the next language can be held to it, and give a message two slots
+  share the smaller budget, naming both.
+
 ---
 
 ## Private paths in public docs
