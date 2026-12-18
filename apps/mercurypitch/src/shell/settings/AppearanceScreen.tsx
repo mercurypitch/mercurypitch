@@ -11,14 +11,15 @@
 
 import type { JSX } from 'solid-js'
 import { For } from 'solid-js'
-import { theDevice } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
 import type { ThemeMode, ThemeSource } from '@/stores/theme-store'
 import { setTheme, setThemeSource, theme, THEME_INFO, THEME_SOURCE_INFO, themeSource, } from '@/stores/theme-store'
+import { APPEARANCE } from './appearance.messages'
 import { SettingsChoice } from './SettingsList'
 
 /** What the Appearance row in Settings says. */
 export function appearanceLabel(source: ThemeSource, mode: ThemeMode): string {
-  if (source === 'system') return `Match ${theDevice()}`
+  if (source === 'system') return APPEARANCE.match(deviceNoun())
   if (source === 'time') return THEME_SOURCE_INFO.time.label
   return THEME_INFO[mode].label
 }
@@ -35,10 +36,10 @@ const OFFERED: readonly Choice[] = [
   {
     id: 'system',
     get label(): string {
-      return `Match ${theDevice()}`
+      return APPEARANCE.match(deviceNoun())
     },
     get sub(): string {
-      return `Dark or light, as ${theDevice()} is set`
+      return APPEARANCE.matchLine(deviceNoun())
     },
     checked: () => themeSource() === 'system',
     choose: () => {
@@ -74,7 +75,7 @@ function chosenElsewhere(): Choice | null {
   return {
     id,
     label: appearanceLabel(source, theme()),
-    sub: 'Chosen on the web',
+    sub: APPEARANCE.chosenOnWeb,
     checked: () => true,
     choose: () => undefined,
   }
@@ -88,7 +89,7 @@ export function AppearanceScreen(): JSX.Element {
 
   return (
     <div class="mp-set" data-testid="appearance-screen">
-      <div class="mp-set-list" role="radiogroup" aria-label="Appearance">
+      <div class="mp-set-list" role="radiogroup" aria-label={APPEARANCE.group}>
         <For each={choices()}>
           {(choice) => (
             <SettingsChoice
