@@ -37,6 +37,7 @@ import { MicIcon, PauseIcon } from '@/components/mobile/icons'
 import type { MicChipState, NoteChipSignal } from './hud-signals'
 import { stateChipLabel } from './hud-signals'
 import type { MicChipAction } from './room-machine'
+import { SING_ROOM } from './sing-room.messages'
 import styles from './sing-room.module.css'
 
 /** The kit's key glyph: two barlines and the two slanted staff strokes. */
@@ -85,7 +86,11 @@ export const NoteChip: Component<NoteChipProps> = (props) => (
        pill reads "A", "3", "+2 cents" and the name said "A3, in tune" — no
        "+2 cents" anywhere in it (review F7). `SessionPill` in the shell
        carries the same rule for the same reason. */
-    aria-label={`${props.signal.note}${props.signal.octave}, ${props.signal.cents}. ${props.signal.announce}. Tap for your takes`}
+    aria-label={SING_ROOM.pill({
+      note: `${props.signal.note}${props.signal.octave}`,
+      cents: props.signal.cents,
+      heard: props.signal.announce,
+    })}
     onClick={() => props.onOpenTakes()}
     data-testid="sing-note-chip"
     data-variant={props.signal.variant}
@@ -120,9 +125,9 @@ interface SingRoomHudProps {
 
 /** What the state chip promises a tap will do. Null is not a promise. */
 function micChipHint(action: MicChipAction): string | undefined {
-  if (action === 'mute') return 'Listening. Tap to mute the microphone'
-  if (action === 'listen') return 'Microphone off. Tap to listen again'
-  if (action === 'start') return 'Microphone off. Tap to sing a note'
+  if (action === 'mute') return SING_ROOM.micListening
+  if (action === 'listen') return SING_ROOM.micOffListen
+  if (action === 'start') return SING_ROOM.micOffStart
   return undefined
 }
 
@@ -133,7 +138,7 @@ export const SingRoomHud: Component<SingRoomHudProps> = (props) => (
         type="button"
         classList={{ [styles.chip]: true, [styles.chipReach]: true }}
         onClick={() => props.onOpenKey()}
-        aria-label={`Key: ${props.keyLabel()}. Tap to change it`}
+        aria-label={SING_ROOM.keyChip({ key: props.keyLabel() })}
         data-testid="sing-key-chip"
       >
         <KeyGlyph />
@@ -197,7 +202,7 @@ export const SingRoomHud: Component<SingRoomHudProps> = (props) => (
             type="button"
             classList={{ [styles.chip]: true, [styles.chipSong]: true }}
             onClick={() => props.onOpenSong()}
-            aria-label={`Melody: ${name()}. Tap for what to do with it`}
+            aria-label={SING_ROOM.songChip({ song: name() })}
             data-testid="sing-song-chip"
           >
             <span class={styles.chipText}>{name()}</span>

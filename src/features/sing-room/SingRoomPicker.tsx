@@ -18,6 +18,7 @@ import { Sheet } from '@/components/mobile/Sheet'
 import { PremiumBackgroundPicker } from '@/features/backgrounds/PremiumBackgroundPicker'
 import type { BackgroundSurfaceController } from '@/lib/backgrounds/background-surface'
 import { formatSingGlassValue, SING_GLASS, singGlassLabel } from './sing-glass'
+import { SING_ROOM } from './sing-room.messages'
 import styles from './sing-room.module.css'
 
 interface SingRoomPickerProps {
@@ -54,31 +55,25 @@ export const SingRoomPicker: Component<SingRoomPickerProps> = (props) => {
     <Sheet
       isOpen={props.isOpen}
       close={() => props.close()}
-      ariaLabel="Choose your Sing room"
+      ariaLabel={SING_ROOM.pickerSheet}
       snap="tall"
     >
       <div class={styles.takeSheet} data-testid="sing-room-picker">
-        <h2 class={styles.head}>Your room</h2>
-        <p class={styles.caption}>
-          The room is the photograph behind your line. Your choice stays on this
-          device.
-        </p>
+        <h2 class={styles.head}>{SING_ROOM.pickerTitle}</h2>
+        <p class={styles.caption}>{SING_ROOM.pickerCaption}</p>
 
         <PremiumBackgroundPicker
           controller={props.background}
           embedded
           onSelect={(option) => {
             const accepted = props.background.select(option.id)
-            if (accepted) announce(`${option.label} selected.`)
+            if (accepted) announce(SING_ROOM.picked({ room: option.label }))
             return accepted
           }}
         />
 
-        <label
-          class={styles.glass}
-          title="How much of the room shows through the line"
-        >
-          <span class={styles.glassLabel}>Room visibility</span>
+        <label class={styles.glass} title={SING_ROOM.glassTip}>
+          <span class={styles.glassLabel}>{SING_ROOM.glass}</span>
           <input
             type="range"
             class={styles.glassSlider}
@@ -86,7 +81,7 @@ export const SingRoomPicker: Component<SingRoomPickerProps> = (props) => {
             max={SING_GLASS.max}
             step={SING_GLASS.step}
             value={props.glass()}
-            aria-label="Room visibility"
+            aria-label={SING_ROOM.glass}
             aria-valuetext={formatSingGlassValue(props.glass())}
             data-testid="sing-room-glass"
             onInput={(event) =>
@@ -97,10 +92,7 @@ export const SingRoomPicker: Component<SingRoomPickerProps> = (props) => {
             {singGlassLabel(props.glass())}
           </output>
         </label>
-        <p class={styles.glassNote}>
-          Thins the scrims over the photograph. The line you are singing stays
-          as bright as it was.
-        </p>
+        <p class={styles.glassNote}>{SING_ROOM.glassNote}</p>
 
         <p
           class={styles.srOnly}

@@ -36,13 +36,15 @@ describe('the native copy after R6', () => {
     expect(offenders).toEqual([])
   })
 
+  // The stage draws these from `sing-room.messages.ts`, where its English
+  // lives now, so that is the file the sentences are read from.
   it('says what the microphone does instead, on the resting screen', () => {
-    const stage = readFileSync(`${ROOM}/SingRoomStage.tsx`, 'utf8')
+    const stage = readFileSync(`${ROOM}/sing-room.messages.ts`, 'utf8')
     expect(stage).toContain('The microphone stays off until you tap.')
   })
 
   it('says who can hear you, on the priming door', () => {
-    const stage = readFileSync(`${ROOM}/SingRoomStage.tsx`, 'utf8')
+    const stage = readFileSync(`${ROOM}/sing-room.messages.ts`, 'utf8')
     // One sentence, wrapped by the formatter — compare on the words, not on
     // the line breaks Prettier happens to choose this month.
     const flat = stage.replace(/\s+/gu, ' ')

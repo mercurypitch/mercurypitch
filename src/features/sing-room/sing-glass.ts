@@ -18,6 +18,7 @@
 // doubles it. The stylesheet does that arithmetic — see `.scrimDim`.
 
 import { createClampedPreference } from '@/lib/clamped-preference'
+import { SING_ROOM } from './sing-room.messages'
 
 const preference = createClampedPreference({
   storageKey: 'pitchperfect_sing_room_glass',
@@ -36,24 +37,35 @@ export const persistSingGlass = preference.persist
 /** The custom property the room's stylesheet reads. */
 export const SING_GLASS_VAR = '--mp-sing-glass'
 
-export type SingGlassLabel = 'Focused' | 'Soft' | 'Clear' | 'Open'
+/** The four stops, from the most veiled to the least. */
+type SingGlassStop = 'focused' | 'soft' | 'clear' | 'open'
+
+/** A stop's word, in the language the app speaks (`sing-room.messages.ts`). */
+export type SingGlassLabel = string
 
 function clampSingGlass(value: number): number {
   if (!Number.isFinite(value)) return SING_GLASS.defaultValue
   return Math.min(SING_GLASS.max, Math.max(SING_GLASS.min, value))
 }
 
+function singGlassStop(value: number): SingGlassStop {
+  const clamped = clampSingGlass(value)
+  if (clamped <= 0.2) return 'focused'
+  if (clamped <= 0.45) return 'soft'
+  if (clamped <= 0.7) return 'clear'
+  return 'open'
+}
+
 /** A short, useful description for the visual room-clarity stop. */
 export function singGlassLabel(value: number): SingGlassLabel {
-  const clamped = clampSingGlass(value)
-  if (clamped <= 0.2) return 'Focused'
-  if (clamped <= 0.45) return 'Soft'
-  if (clamped <= 0.7) return 'Clear'
-  return 'Open'
+  return SING_ROOM.glassStop(singGlassStop(value))
 }
 
 /** Keeps the otherwise visual slider understandable without seeing the room. */
 export function formatSingGlassValue(value: number): string {
   const clamped = clampSingGlass(value)
-  return `${singGlassLabel(clamped)} · ${Math.round(clamped * 100)}% room visibility`
+  return SING_ROOM.glassValue({
+    stop: singGlassLabel(clamped),
+    percent: Math.round(clamped * 100),
+  })
 }

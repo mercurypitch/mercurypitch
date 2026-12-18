@@ -13,6 +13,7 @@
 
 import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'
+import { SING_ROOM } from './sing-room.messages'
 import styles from './sing-room.module.css'
 
 /** The rows the two static traces are drawn against. */
@@ -42,9 +43,7 @@ export const SingTrace: Component<SingTraceProps> = (props) => (
     preserveAspectRatio="none"
     role="img"
     aria-label={
-      props.variant === 'silent'
-        ? 'Silent pitch trace, waiting for your first note. The microphone is off.'
-        : 'Demo pitch trace, pre-recorded. The microphone is off.'
+      props.variant === 'silent' ? SING_ROOM.traceSilent : SING_ROOM.traceDemo
     }
     data-testid={`sing-trace-${props.variant}`}
   >
@@ -81,7 +80,7 @@ export const SingPrimingArt: Component = () => (
     class={styles.primingArt}
     viewBox="0 0 353 250"
     role="img"
-    aria-label="Illustration: a dotted grey line wakes into a colored pitch line that rises to the right"
+    aria-label={SING_ROOM.primingArt}
   >
     <defs>
       <linearGradient id="sing-priming-spectrum" x1="0" x2="1" y1="0" y2="0">
