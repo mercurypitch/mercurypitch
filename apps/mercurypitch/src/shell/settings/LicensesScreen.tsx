@@ -19,6 +19,7 @@ import { COMMIT_SHA } from '@/lib/defaults'
 import { revealRow, scrollerOf } from '../community/list-place'
 import { WarnIcon } from '../icons'
 import { pushScreen } from '../run-shell-store'
+import { LICENSES } from './licenses.messages'
 import type { AppNotice, ListPlace, NoticeEntry } from './licenses-list'
 import { AGPL_NOTICE, APP_LICENSE_ID, APP_LICENSE_NAME, appLicenseEntry, copyrightLine, factParts, groupsFor, nameParts, noticesRead, openNotice, readNotices, releaseNoticesIfClosed, sourceLine, takeListPlace, } from './licenses-list'
 import { SettingsGroup, SettingsLinkRow, SettingsRow } from './SettingsList'
@@ -164,7 +165,7 @@ export function LicensesScreen(props: LicensesScreenProps): JSX.Element {
             data-testid="licenses-failed"
           >
             <WarnIcon size={20} />
-            <p>Couldn't load the list. Close this screen and open it again.</p>
+            <p>{LICENSES.failed}</p>
           </div>
         </Match>
         <Match when={app() !== null || groups().length > 0}>

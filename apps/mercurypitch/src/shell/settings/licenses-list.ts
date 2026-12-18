@@ -14,6 +14,7 @@
 
 import { createSignal } from 'solid-js'
 import { pushedStack } from '../run-shell-store'
+import { LICENSES } from './licenses.messages'
 
 /** Where the build puts the list: the root of the bundle, beside index.html. */
 export const NOTICES_URL = '/third-party-notices.json'
@@ -31,14 +32,47 @@ export interface NoticeGroup {
   readonly title: string
 }
 
-/** The groups, in the order the build sorts them, under their titles. */
+/**
+ * The groups, in the order the build sorts them, under their titles. A
+ * title is read when it is shown, in the language of the moment.
+ */
 export const NOTICE_GROUPS: readonly NoticeGroup[] = [
-  { id: 'libraries', title: 'Libraries' },
-  { id: 'phone-frameworks', title: 'Phone frameworks' },
-  { id: 'fonts', title: 'Fonts' },
-  { id: 'models', title: 'Models' },
-  { id: 'songs', title: 'Songs' },
-  { id: 'other-software', title: 'Other software' },
+  {
+    id: 'libraries',
+    get title(): string {
+      return LICENSES.libraries
+    },
+  },
+  {
+    id: 'phone-frameworks',
+    get title(): string {
+      return LICENSES.phoneFrameworks
+    },
+  },
+  {
+    id: 'fonts',
+    get title(): string {
+      return LICENSES.fonts
+    },
+  },
+  {
+    id: 'models',
+    get title(): string {
+      return LICENSES.models
+    },
+  },
+  {
+    id: 'songs',
+    get title(): string {
+      return LICENSES.songs
+    },
+  },
+  {
+    id: 'other-software',
+    get title(): string {
+      return LICENSES.otherSoftware
+    },
+  },
 ]
 
 /** One entry, as scripts/third-party-notices.mjs writes it. */
@@ -122,8 +156,8 @@ export function copyrightLine(app: AppNotice): string {
  */
 export function sourceLine(address: string, commit: string): string {
   return /^[0-9a-f]{7,40}$/i.test(commit)
-    ? `Source code: ${address}, commit ${commit.slice(0, 7)}`
-    : `Source code: ${address}`
+    ? LICENSES.sourceWithCommit({ address, commit: commit.slice(0, 7) })
+    : LICENSES.source({ address })
 }
 
 /** The app's license as an entry, so its text opens as every other one does. */
@@ -321,11 +355,11 @@ export function entryLinks(entry: NoticeEntry): readonly NoticeLink[] {
   const pages: readonly (readonly [string, string, string | undefined])[] =
     entry.group === 'songs'
       ? [
-          ['license-link-song', 'Song page', entry.url],
-          ['license-link-license', 'License page', entry.licenseUrl],
+          ['license-link-song', LICENSES.songPage, entry.url],
+          ['license-link-license', LICENSES.licensePage, entry.licenseUrl],
         ]
       : entry.license === 'MPL-2.0'
-        ? [['license-link-source', 'Source code', entry.source]]
+        ? [['license-link-source', LICENSES.sourceCode, entry.source]]
         : []
   return pages.flatMap(([id, label, href]) =>
     href === undefined || href === ''
