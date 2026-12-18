@@ -44,7 +44,15 @@ const REPO_ROOT = resolve(SCRIPT_DIR, '..')
 // room is in this room's first paint; the two shared chunks are. It measured
 // 524,565 bytes against 523,000, from 522,828 on main before the rooms. The
 // ceiling moves by that cost plus a little slack.
-const MAX_STATIC_JAVASCRIPT_BYTES = 525_000
+//
+// 2026-12-18: 528k. The seek and loop rails this room draws read their words
+// from messages now (the English move of the shell chrome, CONVENTIONS.md
+// section 9), so its first paint carries the language layer (the i18n chunk,
+// 1,737 bytes) and the rails' messages (446 bytes in the rails' chunk, and
+// 90 in the room's own). It measured 527,058 bytes against 525,000, from
+// 524,785 on main before the move. The ceiling moves by that cost plus a
+// little slack.
+const MAX_STATIC_JAVASCRIPT_BYTES = 528_000
 
 const FORBIDDEN_CHUNKS = [
   /(?:^|\/)(?:index|advanced|library|pitch-core)-[^/]+\.js$/,
