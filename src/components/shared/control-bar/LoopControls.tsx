@@ -7,6 +7,7 @@
 
 import type { Component } from 'solid-js'
 import { Show } from 'solid-js'
+import { CONTROL_BAR } from './control-bar.messages'
 import styles from './control-bar.module.css'
 import { IconClear, IconLoopPoint, IconRepeat } from './icons'
 
@@ -33,8 +34,8 @@ export const LoopControls: Component<LoopControlsProps> = (props) => {
         class={styles.btn}
         classList={{ [styles.active]: props.loopA() > 0 }}
         data-testid="loop-a-btn"
-        title="Set loop start (A)"
-        aria-label="Set loop start (A)"
+        title={CONTROL_BAR.setLoopStart}
+        aria-label={CONTROL_BAR.setLoopStart}
         aria-pressed={props.loopA() > 0}
         onClick={() => props.onSetLoopA()}
       >
@@ -48,8 +49,8 @@ export const LoopControls: Component<LoopControlsProps> = (props) => {
           [styles.loopBtnB]: (props.emphasizeB ?? false) && props.loopB() > 0,
         }}
         data-testid="loop-b-btn"
-        title="Set loop end (B)"
-        aria-label="Set loop end (B)"
+        title={CONTROL_BAR.setLoopEnd}
+        aria-label={CONTROL_BAR.setLoopEnd}
         aria-pressed={props.loopB() > 0}
         onClick={() => props.onSetLoopB()}
       >
@@ -62,8 +63,16 @@ export const LoopControls: Component<LoopControlsProps> = (props) => {
           classList={{ [styles.active]: props.loopEnabled() }}
           data-testid="loop-toggle-btn"
           aria-pressed={props.loopEnabled()}
-          title={props.loopEnabled() ? 'Disable loop' : 'Enable loop'}
-          aria-label={props.loopEnabled() ? 'Disable loop' : 'Enable loop'}
+          title={
+            props.loopEnabled()
+              ? CONTROL_BAR.disableLoop
+              : CONTROL_BAR.enableLoop
+          }
+          aria-label={
+            props.loopEnabled()
+              ? CONTROL_BAR.disableLoop
+              : CONTROL_BAR.enableLoop
+          }
           onClick={() => props.onToggleLoop()}
         >
           <IconRepeat />
@@ -72,8 +81,8 @@ export const LoopControls: Component<LoopControlsProps> = (props) => {
           type="button"
           class={styles.btn}
           data-testid="loop-clear-btn"
-          title="Clear loop points"
-          aria-label="Clear loop points"
+          title={CONTROL_BAR.clearLoop}
+          aria-label={CONTROL_BAR.clearLoop}
           onClick={() => props.onClearLoop()}
         >
           <IconClear />
