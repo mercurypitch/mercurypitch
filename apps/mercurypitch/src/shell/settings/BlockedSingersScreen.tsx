@@ -17,11 +17,12 @@
 // Leagues screen's Try again is), and when the button goes with what it
 // did, the focus goes to what took its place, the Sign in included. Ships
 // in every build: the boards it undoes blocks from are in the store build
-// too.
+// too. The words are the shared list's (blocked-list.messages.ts).
 
 import type { JSX } from 'solid-js'
 import { For, Match, Show, Switch } from 'solid-js'
-import { BLOCKED_ABOUT, BLOCKED_EMPTY, BLOCKED_LOADING, blockedWhen, listFailedWords, suspendedContactUrl, unblockFailedWords, } from '@/components/moderation/blocked-list-copy'
+import { BLOCKED_LIST } from '@/components/moderation/blocked-list.messages'
+import { blockedWhen, listFailedWords, suspendedContactUrl, unblockFailedWords, } from '@/components/moderation/blocked-list-copy'
 import { createBlockedList } from '@/components/moderation/blocked-list-flow'
 import type { BlockedSinger } from '@/db/services/moderation-service'
 import { focusLost } from '@/lib/focus-lost'
@@ -68,7 +69,7 @@ export function BlockedSingersScreen(): JSX.Element {
 
   return (
     <div class="mp-set" data-testid="blocked-singers-screen" ref={root}>
-      <p class="mp-set__caption">{BLOCKED_ABOUT}</p>
+      <p class="mp-set__caption">{BLOCKED_LIST.about}</p>
 
       <Show when={list.stop()}>
         {(stop) => (
@@ -95,7 +96,7 @@ export function BlockedSingersScreen(): JSX.Element {
                   aria-disabled={list.reading() ? 'true' : undefined}
                   onClick={retry}
                 >
-                  Try again
+                  {BLOCKED_LIST.tryAgain}
                 </button>
               </Match>
               <Match when={listFailedWords(stop()).next === 'sign-in'}>
@@ -105,7 +106,7 @@ export function BlockedSingersScreen(): JSX.Element {
                   data-testid="blocked-sign-in"
                   onClick={() => openSignIn()}
                 >
-                  Sign in
+                  {BLOCKED_LIST.signIn}
                 </button>
               </Match>
               <Match when={listFailedWords(stop()).next === 'contact'}>
@@ -116,7 +117,7 @@ export function BlockedSingersScreen(): JSX.Element {
                   rel="noopener noreferrer"
                   data-testid="blocked-contact"
                 >
-                  Contact us
+                  {BLOCKED_LIST.contactUs}
                 </a>
               </Match>
             </Switch>
@@ -126,7 +127,7 @@ export function BlockedSingersScreen(): JSX.Element {
 
       <Show when={list.singers() === null && list.reading() && !list.stop()}>
         <p class="mp-set__caption" role="status" data-testid="blocked-loading">
-          {BLOCKED_LOADING}
+          {BLOCKED_LIST.loading}
         </p>
       </Show>
 
@@ -141,11 +142,11 @@ export function BlockedSingersScreen(): JSX.Element {
                 data-blocked-empty=""
                 tabindex="-1"
               >
-                {BLOCKED_EMPTY}
+                {BLOCKED_LIST.empty}
               </p>
             }
           >
-            <SettingsGroup title="Blocked">
+            <SettingsGroup title={BLOCKED_LIST.listTitle}>
               <For each={singers()}>
                 {(singer, index) => (
                   <div class="mp-set-row" data-blocked={singer.userId}>
@@ -159,15 +160,17 @@ export function BlockedSingersScreen(): JSX.Element {
                       type="button"
                       class="mp-set-button mp-set-button--secondary mp-set-button--small"
                       data-unblock={singer.userId}
-                      aria-label={`Unblock ${singer.displayName}`}
+                      aria-label={BLOCKED_LIST.unblockName({
+                        name: singer.displayName,
+                      })}
                       aria-disabled={
                         list.unblocking() !== null ? 'true' : undefined
                       }
                       onClick={() => unblock(singer, index())}
                     >
                       {list.unblocking() === singer.userId
-                        ? 'Unblocking…'
-                        : 'Unblock'}
+                        ? BLOCKED_LIST.unblocking
+                        : BLOCKED_LIST.unblock}
                     </button>
                   </div>
                 )}

@@ -5,43 +5,46 @@
 // What SingerSheet.tsx says, kept apart so the wording is tested on its
 // own: the reasons a report can give, in the worker's own order
 // (report-rules.ts), and every way a report or a block can fail, in plain
-// words that say what happened and what the singer can do next.
+// words that say what happened and what the singer can do next. The words
+// themselves are singer-sheet.messages.ts; what goes to the contact form
+// stays in English, as a message to support does.
 
 import type { ModerationProblem, ReportKind, ReportReason, } from '@/db/services/moderation-service'
 import { REPORT_NOTE_MAX } from '@/db/services/moderation-service'
 import { contactFormUrl } from '@/lib/contact-links'
+import { SINGER_SHEET, SINGER_SHEET_ENGLISH } from './singer-sheet.messages'
 
-/** Each reason the worker takes, as the sheet asks it. */
+/** Each reason the worker takes, as the sheet asks it, read when shown. */
 export const REASON_WORDS: Readonly<Record<ReportReason, string>> = {
-  offensive: 'Offensive name or words',
-  abuse: 'Bullying or harassment',
-  sexual: 'Sexual content',
-  spam: 'Spam',
-  impersonation: 'Pretending to be someone else',
-  other: 'Something else',
+  get offensive(): string {
+    return SINGER_SHEET.reason('offensive')
+  },
+  get abuse(): string {
+    return SINGER_SHEET.reason('abuse')
+  },
+  get sexual(): string {
+    return SINGER_SHEET.reason('sexual')
+  },
+  get spam(): string {
+    return SINGER_SHEET.reason('spam')
+  },
+  get impersonation(): string {
+    return SINGER_SHEET.reason('impersonation')
+  },
+  get other(): string {
+    return SINGER_SHEET.reason('other')
+  },
 }
 
-/** After a report reaches the owner. */
-export const SENT_WORDS = 'Thanks. We read every report within a day.'
-
-/** The title over a report the singer had already sent, still open. */
-export const ALREADY_OPEN_TITLE = 'We have your report already'
-
-/** And under it: nothing new was sent, and what happens to the old one. */
-export const ALREADY_OPEN_WORDS =
-  'Your earlier report on this is still open, so nothing new was sent. We read every report within a day.'
-
-/** The server answered, but could not do what was asked. */
-export const SERVER_WORDS =
-  'Mercury Pitch could not answer just now. Try again in a moment.'
-
-/** What a block does, said before it and after it. */
-export const BLOCK_WORDS =
-  "You will not see each other's names or posts. You can unblock them in Settings, Blocked singers."
+/**
+ * What a block does, in English, for the Community screen's hidden result
+ * until that screen's words move. The sheet reads `SINGER_SHEET.blockWords`.
+ */
+export const BLOCK_WORDS = SINGER_SHEET_ENGLISH.blockWords
 
 /** "12 of 500": the note's length against the most the worker takes. */
 export function noteCount(note: string): string {
-  return `${note.length} of ${REPORT_NOTE_MAX}`
+  return SINGER_SHEET.noteCount(REPORT_NOTE_MAX, { count: note.length })
 }
 
 /**
@@ -94,19 +97,13 @@ export interface ProblemWords {
   contact: 'report' | 'account' | null
 }
 
-/** Reports and blocks are closed to a suspended account. */
-export const SUSPENDED_TITLE = 'This account is suspended'
-
 /** Why a report or a block did not happen, and what to do about it. */
 export function problemWords(
   action: SheetAction,
   problem: ModerationProblem,
   name: string,
 ): ProblemWords {
-  const failed =
-    action === 'report'
-      ? 'Could not send the report'
-      : `Could not block ${name}`
+  const failed = SINGER_SHEET.failedTitle(action, { name })
   const words = (
     body: string,
     retry: ProblemWords['retry'] = null,
@@ -120,62 +117,42 @@ export function problemWords(
   switch (problem) {
     case 'account':
       return {
-        title: 'Sign in to report or block',
-        body: 'Reports and blocks are for registered singers. Sign in or create an account, or tell us about it through the contact form.',
+        title: SINGER_SHEET.accountTitle,
+        body: SINGER_SHEET.account,
         retry: null,
         signIn: true,
         contact: 'report',
       }
     case 'refused':
       return {
-        title: 'Sign in again',
-        body: 'This device is no longer signed in to your account. Sign in again to report or block.',
+        title: SINGER_SHEET.refusedTitle,
+        body: SINGER_SHEET.refused,
         retry: null,
         signIn: true,
         contact: null,
       }
     case 'suspended':
       return {
-        title: SUSPENDED_TITLE,
-        body: 'A suspended account cannot report or block. If you think this is a mistake, tell us through the contact form.',
+        title: SINGER_SHEET.suspendedTitle,
+        body: SINGER_SHEET.suspended,
         retry: null,
         signIn: false,
         contact: 'account',
       }
     case 'missing':
-      return words(
-        action === 'report'
-          ? 'This is no longer there to report. It may have been taken down already.'
-          : 'This singer is no longer on Mercury Pitch.',
-      )
+      return words(SINGER_SHEET.missing(action))
     case 'self':
-      return words(
-        action === 'report'
-          ? 'You cannot report yourself.'
-          : 'You cannot block yourself.',
-      )
+      return words(SINGER_SHEET.self(action))
     case 'invalid':
-      return words(
-        'Part of this report could not be sent. Check it and try again.',
-        'edit',
-      )
+      return words(SINGER_SHEET.invalid, 'edit')
     case 'busy':
-      return words(
-        action === 'report'
-          ? 'You have sent a lot of reports in the last hour. Try again later.'
-          : 'You have blocked or unblocked a lot of singers in the last hour. Try again later.',
-      )
+      return words(SINGER_SHEET.busy(action))
     case 'full':
-      return words(
-        'You have blocked as many singers as you can. Unblock someone in Settings, Blocked singers, first.',
-      )
+      return words(SINGER_SHEET.full)
     case 'unreachable':
-      return words(
-        'Could not reach Mercury Pitch. Check the connection and try again.',
-        'again',
-      )
+      return words(SINGER_SHEET.unreachable, 'again')
     case 'server':
-      return words(SERVER_WORDS, 'again')
+      return words(SINGER_SHEET.server, 'again')
   }
 }
 
@@ -189,15 +166,15 @@ export function paneTitle(
     case 'choose':
       return name
     case 'report':
-      return `Report ${name}`
+      return SINGER_SHEET.reportTitle({ name })
     case 'sent':
-      return 'Report sent'
+      return SINGER_SHEET.sentTitle
     case 'already':
-      return ALREADY_OPEN_TITLE
+      return SINGER_SHEET.alreadyTitle
     case 'block':
-      return `Block ${name}?`
+      return SINGER_SHEET.blockTitle({ name })
     case 'blocked':
-      return `${name} is blocked`
+      return SINGER_SHEET.blockedTitle({ name })
     case 'account':
       return problemWords('report', 'account', name).title
     case 'problem':

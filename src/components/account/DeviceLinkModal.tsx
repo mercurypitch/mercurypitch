@@ -16,8 +16,10 @@ import { Portal } from 'solid-js/web'
 import { CheckCircle, X } from '@/components/icons'
 import type { DeviceLinkPending } from '@/db/services/auth-service'
 import { approveDeviceLink, authStamp, fetchDeviceLinkPending, } from '@/db/services/auth-service'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 import { closeDeviceLink, deviceLinkCode, openAuthModal, } from '@/stores/ui-store'
+import { DEVICE_LINK } from './device-link.messages'
 import styles from './DeviceLinkModal.module.css'
 
 type State =
@@ -102,7 +104,7 @@ export const DeviceLinkModal: Component = () => {
     const current = state()
     return current.kind === 'confirm' && current.deviceLabel != null
       ? current.deviceLabel
-      : 'A device'
+      : DEVICE_LINK.aDevice
   }
 
   return (
@@ -121,13 +123,13 @@ export const DeviceLinkModal: Component = () => {
           >
             <div class={styles.head}>
               <h2 id={titleId} class={styles.title}>
-                Sign in on another device?
+                {DEVICE_LINK.title}
               </h2>
               <button
                 type="button"
                 class={styles.close}
                 onClick={close}
-                aria-label="Close"
+                aria-label={DEVICE_LINK.closeName}
               >
                 <X />
               </button>
@@ -135,19 +137,16 @@ export const DeviceLinkModal: Component = () => {
 
             <Switch>
               <Match when={state().kind === 'checking'}>
-                <p class={styles.body}>Checking that request…</p>
+                <p class={styles.body}>{DEVICE_LINK.checking}</p>
               </Match>
 
               <Match when={state().kind === 'confirm'}>
                 <p class={styles.body} data-testid="device-link-ask">
-                  <strong>{deviceName()}</strong> is asking to sign in to your
-                  account. It will have access to your library, your progress
-                  and your credits.
+                  {withSlots(DEVICE_LINK.asking(slots('device')), {
+                    device: () => <strong>{deviceName()}</strong>,
+                  })}
                 </p>
-                <p class={styles.warn}>
-                  Only approve this if it is your device and you started this
-                  yourself, on a screen you can see right now.
-                </p>
+                <p class={styles.warn}>{DEVICE_LINK.warn}</p>
                 <div class={styles.actions}>
                   <button
                     type="button"
@@ -155,7 +154,7 @@ export const DeviceLinkModal: Component = () => {
                     onClick={close}
                     disabled={busy()}
                   >
-                    Cancel
+                    {DEVICE_LINK.cancel}
                   </button>
                   <button
                     type="button"
@@ -164,7 +163,7 @@ export const DeviceLinkModal: Component = () => {
                     disabled={busy()}
                     data-testid="device-link-approve"
                   >
-                    {busy() ? 'Approving…' : 'Approve'}
+                    {busy() ? DEVICE_LINK.approving : DEVICE_LINK.approve}
                   </button>
                 </div>
               </Match>
@@ -174,29 +173,24 @@ export const DeviceLinkModal: Component = () => {
                   <span class={styles.doneIcon} aria-hidden="true">
                     <CheckCircle />
                   </span>
-                  <p class={styles.body}>
-                    Approved. The other device is signing in now. You can put
-                    this away.
-                  </p>
+                  <p class={styles.body}>{DEVICE_LINK.approved}</p>
                 </div>
                 <div class={styles.actions}>
                   <button type="button" class={styles.primary} onClick={close}>
-                    Done
+                    {DEVICE_LINK.done}
                   </button>
                 </div>
               </Match>
 
               <Match when={state().kind === 'signed-out'}>
-                <p class={styles.body}>
-                  Sign in on this device first, then approve the request.
-                </p>
+                <p class={styles.body}>{DEVICE_LINK.signInFirst}</p>
                 <div class={styles.actions}>
                   <button
                     type="button"
                     class={styles.secondary}
                     onClick={close}
                   >
-                    Cancel
+                    {DEVICE_LINK.cancel}
                   </button>
                   <button
                     type="button"
@@ -204,7 +198,7 @@ export const DeviceLinkModal: Component = () => {
                     onClick={() => openAuthModal('login')}
                     data-testid="device-link-sign-in"
                   >
-                    Sign in
+                    {DEVICE_LINK.signIn}
                   </button>
                 </div>
               </Match>
@@ -214,12 +208,12 @@ export const DeviceLinkModal: Component = () => {
               >
                 <p class={styles.body} data-testid="device-link-stale">
                   {state().kind === 'used'
-                    ? 'That code has already been used. Ask the other device for a new one.'
-                    : 'That code has expired. Ask the other device for a new one.'}
+                    ? DEVICE_LINK.used
+                    : DEVICE_LINK.expired}
                 </p>
                 <div class={styles.actions}>
                   <button type="button" class={styles.primary} onClick={close}>
-                    Close
+                    {DEVICE_LINK.close}
                   </button>
                 </div>
               </Match>
@@ -228,12 +222,11 @@ export const DeviceLinkModal: Component = () => {
                 when={state().kind === 'offline' || state().kind === 'failed'}
               >
                 <p class={styles.body} role="alert">
-                  Could not reach Mercury Pitch. Check your connection and try
-                  again.
+                  {DEVICE_LINK.offline}
                 </p>
                 <div class={styles.actions}>
                   <button type="button" class={styles.primary} onClick={close}>
-                    Close
+                    {DEVICE_LINK.close}
                   </button>
                 </div>
               </Match>

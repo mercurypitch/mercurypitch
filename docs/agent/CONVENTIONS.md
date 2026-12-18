@@ -369,6 +369,30 @@ from the file size ratchets ([METRICS.md](METRICS.md)).
   so the next language can be held to it, and give a message two slots
   share the smaller budget, naming both.
 
+**Words another part still reads, a lazy component's words, and slots no local
+build opens.**
+
+- A plain string that another part's screen still reads (`BLOCK_WORDS`,
+  which the Community result screen draws) has no shape to keep as
+  getters, and a read of the messages at module scope breaks the rule
+  against it. Export it from the English object (`SINGER_SHEET_ENGLISH` in
+  `singer-sheet.messages.ts`) and name its reader in its doc comment: that
+  screen keeps its English, unedited, until its own move reads the
+  messages.
+- A messages module that a lazy component and a file in the main chunk
+  both read is bundled whole into the main chunk. The singer sheet's own
+  words load with the app since its move, as `singer-sheet-copy.ts`, which
+  the Blocked singers screen keeps in the main chunk, reads the same
+  module. Say so beside the chunk list, and where the bytes matter, give
+  the lazy component's own words a module of their own.
+- A slot no local build opens (a screen that waits on an account's answer,
+  a lazy sheet nothing in that build opens) is measured in the
+  store-contents build all the same: draw its markup in a page of that
+  build with the classes the build carries, a global class inside the
+  screen that hosts it, a CSS module's from the names its chunk holds
+  (`_name_hash_line`) with the chunk's stylesheet added, in a box as wide
+  as its container at 390 px.
+
 ---
 
 ## Private paths in public docs

@@ -30,6 +30,7 @@ import { clearFinishedTransfers, enqueueSongs, estimatePackedBytes, isLiveTransf
 import type { UvrSession } from '@/stores/uvr-store'
 import { getAllUvrSessionsReactive, getGroupsReactive, } from '@/stores/uvr-store'
 import { DeviceSync } from '../icons'
+import { SYNC_DEVICES } from './sync-devices.messages'
 import styles from './SyncDevicesModal.module.css'
 
 type SyncMode = 'choose' | 'receive' | 'send'
@@ -58,24 +59,29 @@ function syncLinkFor(code: string): string {
 }
 
 function transferStateLabel(t: SyncTransfer): string {
+  const pct = Math.round(t.ratio * 100)
   switch (t.status) {
     case 'packing':
-      return `Packing ${Math.round(t.ratio * 100)}%`
+      return SYNC_DEVICES.packing({ pct })
     case 'preparing':
       // No percentage: this side is told a song is being packed, not how
       // far along it is. "This can take a minute" is the part somebody
       // watching a still screen actually needs.
-      return 'Being prepared. This can take a minute'
+      return SYNC_DEVICES.preparing
     case 'transferring':
-      return `${t.direction === 'out' ? 'Sending' : 'Receiving'} ${Math.round(t.ratio * 100)}%`
+      return SYNC_DEVICES.transferring({
+        state:
+          t.direction === 'out' ? SYNC_DEVICES.sending : SYNC_DEVICES.receiving,
+        pct,
+      })
     case 'done':
-      return t.direction === 'out' ? 'Sent' : 'In your library'
+      return t.direction === 'out' ? SYNC_DEVICES.sent : SYNC_DEVICES.received
     case 'already':
       return t.direction === 'out'
-        ? 'Already on that device'
-        : 'Already in this library'
+        ? SYNC_DEVICES.alreadyOut
+        : SYNC_DEVICES.alreadyIn
     case 'failed':
-      return 'Did not finish'
+      return SYNC_DEVICES.failed
   }
 }
 
@@ -84,7 +90,27 @@ function transferNumbers(t: SyncTransfer): string | null {
   if (t.status !== 'done' || t.elapsedMs === undefined) return null
   const seconds = (t.elapsedMs / 1000).toFixed(1)
   const speed = (t.mbps ?? 0).toFixed(1)
-  return `${mb(t.bytes)} in ${seconds} s, ${speed} MB/s`
+  return SYNC_DEVICES.numbers({
+    size: mb(t.bytes),
+    time: `${seconds} s`,
+    speed: `${speed} MB/s`,
+  })
+}
+
+/**
+ * The receiving device's own room for songs, in one run of text: what is
+ * free, the browser's allowance when it says one, and a word when that is
+ * little.
+ */
+function ownRoomLine(room: { freeBytes: number; quota: number }): string {
+  const free = formatBytes(room.freeBytes)
+  const line =
+    room.quota > 0
+      ? SYNC_DEVICES.ownRoomOf({ free, quota: formatBytes(room.quota) })
+      : SYNC_DEVICES.ownRoom({ free })
+  return room.freeBytes < 20 * 1024 * 1024
+    ? `${line} ${SYNC_DEVICES.ownRoomLow}`
+    : line
 }
 
 export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
@@ -340,14 +366,38 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
 
   const connected = () => syncState() === 'connected'
 
+  /** The other device by the name it gave, or as another device. */
+  const peerName = (): string => syncPeerLabel() ?? SYNC_DEVICES.anotherDevice
+
   const receiveStatus = (): string => {
-    if (connected()) return `Connected: ${syncPeerLabel() ?? 'another device'}`
-    if (syncState() === 'waiting')
-      return 'Waiting for your other device to enter the code…'
+    if (connected()) return SYNC_DEVICES.connected({ device: peerName() })
+    if (syncState() === 'waiting') return SYNC_DEVICES.waiting
     // Idle with no code means the session ended before it started; the
     // reason is already in syncError, so do not claim to be opening one.
-    if (syncState() === 'idle') return 'The sync session is not open.'
-    return 'Opening a sync session…'
+    if (syncState() === 'idle') return SYNC_DEVICES.notOpen
+    return SYNC_DEVICES.opening
+  }
+
+  /** Connected, on the sending device: the other one, and its room when known. */
+  const peerRoomLine = (): string => {
+    const room = syncPeerRoom()
+    return room === null
+      ? SYNC_DEVICES.connected({ device: peerName() })
+      : SYNC_DEVICES.connectedFree({
+          device: peerName(),
+          free: formatBytes(room.freeBytes),
+        })
+  }
+
+  /** Over the song list: all of them, or the ones not over there yet. */
+  const selectLabel = (): string => {
+    const select =
+      selectTargets().length === pickable().length
+        ? SYNC_DEVICES.selectAll
+        : SYNC_DEVICES.selectMissing
+    return groupFilter() === null
+      ? select
+      : SYNC_DEVICES.selectInGroup({ select })
   }
 
   return (
@@ -362,11 +412,11 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
           class={styles.modal}
           role="dialog"
           aria-modal="true"
-          aria-label="Sync with another device"
+          aria-label={SYNC_DEVICES.title}
           data-testid="sync-modal"
         >
           <div class={styles.header}>
-            <h3>Sync with another device</h3>
+            <h3>{SYNC_DEVICES.title}</h3>
             <div class={styles.headerActions}>
               <Show when={syncState() !== 'idle'}>
                 <button
@@ -375,14 +425,14 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                   onClick={disconnect}
                   data-testid="sync-disconnect"
                 >
-                  Disconnect
+                  {SYNC_DEVICES.disconnect}
                 </button>
               </Show>
               <button
                 type="button"
                 class={styles.close}
                 onClick={close}
-                aria-label="Close"
+                aria-label={SYNC_DEVICES.close}
               >
                 &times;
               </button>
@@ -395,11 +445,7 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                 only honest thing to show: a code that can never be
                 answered looks exactly like a broken feature. */}
             <Show when={jamSignalingIsMocked()}>
-              <p class={styles.hint}>
-                This is a preview build without the room server, so devices
-                cannot find each other here. Device sync works on the real app,
-                where both devices are on the same Wi-Fi.
-              </p>
+              <p class={styles.hint}>{SYNC_DEVICES.previewBuild}</p>
             </Show>
 
             <Show when={mode() === 'choose' && !jamSignalingIsMocked()}>
@@ -414,10 +460,8 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                     <DeviceSync size={28} />
                   </span>
                   <span>
-                    <strong>Receive songs on this device</strong>
-                    <span>
-                      Shows a code to enter on the device that has the songs.
-                    </span>
+                    <strong>{SYNC_DEVICES.receiveName}</strong>
+                    <span>{SYNC_DEVICES.receiveLine}</span>
                   </span>
                 </button>
                 <button
@@ -430,16 +474,12 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                     <DeviceSync size={28} />
                   </span>
                   <span>
-                    <strong>Send songs from this device</strong>
-                    <span>
-                      Enter the code shown on the device that should get them.
-                    </span>
+                    <strong>{SYNC_DEVICES.sendName}</strong>
+                    <span>{SYNC_DEVICES.sendLine}</span>
                   </span>
                 </button>
               </div>
-              <p class={styles.hint}>
-                Both devices need to be on the same Wi-Fi.
-              </p>
+              <p class={styles.hint}>{SYNC_DEVICES.sameWifi}</p>
             </Show>
 
             <Show when={mode() === 'receive' && !jamSignalingIsMocked()}>
@@ -457,7 +497,7 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                         class={styles.btn}
                         onClick={enterReceive}
                       >
-                        Try again
+                        {SYNC_DEVICES.tryAgain}
                       </button>
                     </Show>
                   </>
@@ -477,10 +517,10 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                         <QrCode
                           value={syncLinkFor(code())}
                           size={168}
-                          label="Scan to send songs to this device"
+                          label={SYNC_DEVICES.scanName}
                         />
                         <span class={styles.qrHint}>
-                          or scan this with your phone
+                          {SYNC_DEVICES.scanHint}
                         </span>
                       </div>
                     </div>
@@ -490,10 +530,7 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                       {receiveStatus()}
                     </p>
                     <Show when={!connected()}>
-                      <p class={styles.hint}>
-                        On the device with your songs, open Karaoke, press the
-                        sync button, choose “Send songs”, and enter this code.
-                      </p>
+                      <p class={styles.hint}>{SYNC_DEVICES.receiveHint}</p>
                     </Show>
                     {/* This device's own allowance, said plainly on the
                         screen that is about to receive songs. A TV in
@@ -508,18 +545,7 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                               : styles.hint
                           }
                         >
-                          This device has {formatBytes(room().freeBytes)} free
-                          for songs
-                          <Show when={room().quota > 0}>
-                            {' '}
-                            (of {formatBytes(room().quota)} the browser allows)
-                          </Show>
-                          .
-                          <Show when={room().freeBytes < 20 * 1024 * 1024}>
-                            {' '}
-                            That is not much: most songs need 5-15 MB, and a
-                            long one more.
-                          </Show>
+                          {ownRoomLine(room())}
                         </p>
                       )}
                     </Show>
@@ -538,7 +564,7 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                         class={styles.joinInput}
                         type="text"
                         data-testid="sync-join-input"
-                        placeholder="Code from the other device"
+                        placeholder={SYNC_DEVICES.codeHint}
                         value={joinCode()}
                         maxLength={ROOM_CODE_LENGTH}
                         autocapitalize="characters"
@@ -567,37 +593,27 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                         data-testid="sync-join-submit"
                       >
                         {joining() || syncState() === 'starting'
-                          ? 'Connecting…'
-                          : 'Connect'}
+                          ? SYNC_DEVICES.connecting
+                          : SYNC_DEVICES.connect}
                       </button>
                     </div>
-                    <p class={styles.hint}>
-                      On the device that should receive the songs, open Karaoke,
-                      press the sync button and choose “Receive songs”. It shows
-                      the code to enter here.
-                    </p>
+                    <p class={styles.hint}>{SYNC_DEVICES.sendHint}</p>
                     <Show when={syncState() === 'waiting'}>
                       <p class={styles.status}>
-                        Connecting to the other device…
+                        {SYNC_DEVICES.connectingOther}
                       </p>
                     </Show>
                   </>
                 }
               >
                 <p class={`${styles.status} ${styles.statusConnected}`}>
-                  Connected: {syncPeerLabel() ?? 'another device'}
-                  <Show when={syncPeerRoom()}>
-                    {(room) => <>, {formatBytes(room().freeBytes)} free</>}
-                  </Show>
+                  {peerRoomLine()}
                 </p>
                 {/* Said before anything is chosen, because the failure this
                     answers is a song that packs for minutes and then cannot
                     land: a TV in testing allowed 16 MB in total. */}
                 <Show when={tooBigForPeer(0) === false && lowOnRoom()}>
-                  <p class={styles.warn}>
-                    That device is nearly full. Songs it cannot hold are marked
-                    below.
-                  </p>
+                  <p class={styles.warn}>{SYNC_DEVICES.nearlyFull}</p>
                 </Show>
                 {/* A group IS the playlist. Filtering to one and pressing
                     Select all is "send this playlist", with no new
@@ -612,7 +628,7 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                       }}
                       onClick={() => setGroupFilter(null)}
                     >
-                      All songs
+                      {SYNC_DEVICES.allSongs}
                     </button>
                     <For each={groupsWithSongs()}>
                       {(group) => (
@@ -642,10 +658,7 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                       checked={allPicked()}
                       onChange={toggleAll}
                     />
-                    {selectTargets().length === pickable().length
-                      ? 'Select all'
-                      : 'Select missing'}
-                    {groupFilter() === null ? '' : ' in this group'}
+                    {selectLabel()}
                   </label>
                 </Show>
 
@@ -666,7 +679,11 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                             type="checkbox"
                             class={styles.songCheck}
                             checked={picked().has(session.sessionId)}
-                            aria-label={`Send ${session.originalFile?.name ?? 'this song'}`}
+                            aria-label={SYNC_DEVICES.sendSong({
+                              song:
+                                session.originalFile?.name ??
+                                SYNC_DEVICES.thisSong,
+                            })}
                             onChange={() => togglePick(session.sessionId)}
                           />
                         </Show>
@@ -674,17 +691,17 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                           class={styles.songTitle}
                           title={session.originalFile?.name}
                         >
-                          {session.originalFile?.name ?? 'Untitled song'}
+                          {session.originalFile?.name ?? SYNC_DEVICES.untitled}
                           <Show when={!fits(session)}>
                             <span class={styles.songNote}>
-                              , about{' '}
-                              {formatBytes(estimatePackedBytes(session))}, too
-                              big for that device
+                              {SYNC_DEVICES.tooBig({
+                                size: formatBytes(estimatePackedBytes(session)),
+                              })}
                             </span>
                           </Show>
                           <Show when={fits(session) && peerHas(session)}>
                             <span class={styles.songNote}>
-                              , already on that device
+                              {SYNC_DEVICES.alreadyThere}
                             </span>
                           </Show>
                         </span>
@@ -698,7 +715,8 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                           onClick={() => void sendSongToPeer(session.sessionId)}
                           data-testid="sync-song-send"
                         >
-                          <DeviceSync /> Send
+                          <DeviceSync />
+                          {` ${SYNC_DEVICES.send}`}
                         </button>
                       </div>
                     )}
@@ -714,14 +732,16 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                       onClick={sendPicked}
                       data-testid="sync-send-picked"
                     >
-                      <DeviceSync /> Send {pickedSessions().length} song
-                      {pickedSessions().length === 1 ? '' : 's'} (
-                      {formatBytes(pickedBytes())})
+                      <DeviceSync />
+                      {` ${SYNC_DEVICES.sendSongs(pickedSessions().length, {
+                        size: formatBytes(pickedBytes()),
+                      })}`}
                     </button>
                     <Show when={selectionTooBig()}>
                       <p class={styles.warn}>
-                        That is more than {syncPeerLabel() ?? 'that device'} has
-                        room for. Untick a few and try again.
+                        {SYNC_DEVICES.tooMuch({
+                          device: syncPeerLabel() ?? SYNC_DEVICES.thatDevice,
+                        })}
                       </p>
                     </Show>
                   </div>
@@ -729,13 +749,13 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
 
                 <Show when={syncQueue().length > 0}>
                   <div class={styles.queueBar}>
-                    <span>{syncQueue().length} more waiting to be sent</span>
+                    <span>{SYNC_DEVICES.queued(syncQueue().length)}</span>
                     <button
                       type="button"
                       class={styles.queueStop}
                       onClick={stopQueue}
                     >
-                      Stop after this one
+                      {SYNC_DEVICES.stopAfter}
                     </button>
                   </div>
                 </Show>
@@ -764,7 +784,7 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                       onClick={clearFinishedTransfers}
                       data-testid="sync-clear-transfers"
                     >
-                      Clear finished
+                      {SYNC_DEVICES.clearFinished}
                     </button>
                   </div>
                 </Show>
@@ -827,11 +847,7 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
             {/* Said exactly when somebody is deciding whether they may
                 leave: mid-transfer. The chip it promises is SyncHost's. */}
             <Show when={syncBusy() || syncTransfers().some(isLiveTransfer)}>
-              <p class={styles.hint}>
-                Closing this window stops nothing: the transfer keeps going
-                behind a small chip in the corner, and the devices stay
-                connected.
-              </p>
+              <p class={styles.hint}>{SYNC_DEVICES.closing}</p>
             </Show>
 
             <Show when={syncError()}>

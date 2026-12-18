@@ -16,7 +16,8 @@
 // (shell-navigation.ts). Each pane change hands the focus to its title, and
 // a close hands it back to the board, at the place the sheet was opened
 // from, whatever became of that row (sheet-focus.ts). The flow is
-// singer-sheet-flow.ts; the words are singer-sheet-copy.ts.
+// singer-sheet-flow.ts; the words are singer-sheet-copy.ts, which reads
+// them from singer-sheet.messages.ts.
 
 import type { JSX } from 'solid-js'
 import { createEffect, For, Match, on, Show, Switch } from 'solid-js'
@@ -26,7 +27,8 @@ import { REPORT_NOTE_MAX, REPORT_REASONS, } from '@/db/services/moderation-servi
 import type { SingerSheetSubject } from '@/stores/singer-sheet-store'
 import { closeSingerSheet, takeSingerSheetOpener, } from '@/stores/singer-sheet-store'
 import { returnFocus, stopReturningFocus } from './sheet-focus'
-import { ALREADY_OPEN_WORDS, BLOCK_WORDS, noteCount, paneTitle, problemWords, REASON_WORDS, reportContactUrl, SENT_WORDS, suspendedContactUrl, } from './singer-sheet-copy'
+import { SINGER_SHEET } from './singer-sheet.messages'
+import { noteCount, paneTitle, problemWords, REASON_WORDS, reportContactUrl, suspendedContactUrl, } from './singer-sheet-copy'
 import type { SingerSheetFlow } from './singer-sheet-flow'
 import { createSingerSheetFlow } from './singer-sheet-flow'
 import styles from './SingerSheet.module.css'
@@ -57,7 +59,7 @@ function ContactLink(props: { lead: string; href: string }): JSX.Element {
         rel="noopener noreferrer"
         data-testid="singer-contact"
       >
-        Contact us
+        {SINGER_SHEET.contactUs}
       </a>
     </p>
   )
@@ -72,7 +74,7 @@ function ContactLine(props: { subject: SingerSheetSubject }): JSX.Element {
     }
     return reportContactUrl(props.subject.displayName, target.kind, target.id)
   }
-  return <ContactLink lead="Need to tell us more?" href={href()} />
+  return <ContactLink lead={SINGER_SHEET.tellUsMore} href={href()} />
 }
 
 function SignInButton(props: { onSignIn?: () => void }): JSX.Element {
@@ -92,7 +94,7 @@ function SignInButton(props: { onSignIn?: () => void }): JSX.Element {
             signIn()()
           }}
         >
-          Sign in
+          {SINGER_SHEET.signIn}
         </button>
       )}
     </Show>
@@ -109,10 +111,8 @@ function ChoosePane(props: PaneProps): JSX.Element {
         onClick={() => props.flow.go('report')}
       >
         <span class={styles.optionText}>
-          <span class={styles.optionName}>Report</span>
-          <span class={styles.optionSub}>
-            Tell us what is wrong. We read every report within a day.
-          </span>
+          <span class={styles.optionName}>{SINGER_SHEET.report}</span>
+          <span class={styles.optionSub}>{SINGER_SHEET.reportLine}</span>
         </span>
         <span class={styles.chevron} aria-hidden="true">
           <ChevronLeft />
@@ -125,10 +125,8 @@ function ChoosePane(props: PaneProps): JSX.Element {
         onClick={() => props.flow.go('block')}
       >
         <span class={styles.optionText}>
-          <span class={styles.optionName}>Block</span>
-          <span class={styles.optionSub}>
-            You will not see each other's names or posts.
-          </span>
+          <span class={styles.optionName}>{SINGER_SHEET.block}</span>
+          <span class={styles.optionSub}>{SINGER_SHEET.blockLine}</span>
         </span>
         <span class={styles.chevron} aria-hidden="true">
           <ChevronLeft />
@@ -148,7 +146,7 @@ function ReportPane(props: PaneProps): JSX.Element {
       }}
     >
       <fieldset class={styles.reasons}>
-        <legend class={styles.legend}>Why are you reporting this?</legend>
+        <legend class={styles.legend}>{SINGER_SHEET.reasons}</legend>
         <For each={REPORT_REASONS}>
           {(value) => (
             <label class={styles.reason}>
@@ -165,7 +163,7 @@ function ReportPane(props: PaneProps): JSX.Element {
         </For>
       </fieldset>
       <label class={styles.noteLabel} for={NOTE_ID}>
-        Anything else we should know? Optional.
+        {SINGER_SHEET.noteLabel}
       </label>
       <textarea
         id={NOTE_ID}
@@ -188,7 +186,7 @@ function ReportPane(props: PaneProps): JSX.Element {
         aria-disabled={props.flow.busy() ? 'true' : undefined}
         data-testid="singer-report-send"
       >
-        {props.flow.busy() ? 'Sending…' : 'Send report'}
+        {props.flow.busy() ? SINGER_SHEET.sending : SINGER_SHEET.send}
       </button>
       <ContactLine subject={props.subject} />
     </form>
@@ -207,7 +205,7 @@ function SentPane(props: {
       </p>
       <ContactLine subject={props.subject} />
       <button type="button" class={styles.primary} onClick={closeSingerSheet}>
-        Done
+        {SINGER_SHEET.done}
       </button>
     </>
   )
@@ -216,7 +214,7 @@ function SentPane(props: {
 function BlockPane(props: PaneProps): JSX.Element {
   return (
     <>
-      <p class={styles.body}>{BLOCK_WORDS}</p>
+      <p class={styles.body}>{SINGER_SHEET.blockWords}</p>
       <button
         type="button"
         class={styles.danger}
@@ -224,14 +222,16 @@ function BlockPane(props: PaneProps): JSX.Element {
         data-testid="singer-block-confirm"
         onClick={() => void props.flow.block()}
       >
-        {props.flow.busy() ? 'Blocking…' : `Block ${props.subject.displayName}`}
+        {props.flow.busy()
+          ? SINGER_SHEET.blocking
+          : SINGER_SHEET.blockName({ name: props.subject.displayName })}
       </button>
       <button
         type="button"
         class={styles.secondary}
         onClick={() => props.flow.go('choose')}
       >
-        Cancel
+        {SINGER_SHEET.cancel}
       </button>
     </>
   )
@@ -241,10 +241,10 @@ function BlockedPane(): JSX.Element {
   return (
     <>
       <p class={styles.body} data-testid="singer-blocked">
-        {BLOCK_WORDS}
+        {SINGER_SHEET.blockWords}
       </p>
       <button type="button" class={styles.primary} onClick={closeSingerSheet}>
-        Done
+        {SINGER_SHEET.done}
       </button>
     </>
   )
@@ -285,7 +285,7 @@ function ProblemPane(props: PaneProps): JSX.Element {
               data-testid="singer-retry"
               onClick={() => props.flow.retry()}
             >
-              Try again
+              {SINGER_SHEET.tryAgain}
             </button>
           </Show>
           <Show when={said().signIn}>
@@ -296,7 +296,7 @@ function ProblemPane(props: PaneProps): JSX.Element {
           </Show>
           <Show when={said().contact === 'account'}>
             <ContactLink
-              lead="About your account?"
+              lead={SINGER_SHEET.aboutAccount}
               href={suspendedContactUrl()}
             />
           </Show>
@@ -305,7 +305,7 @@ function ProblemPane(props: PaneProps): JSX.Element {
             class={styles.secondary}
             onClick={closeSingerSheet}
           >
-            Close
+            {SINGER_SHEET.close}
           </button>
         </>
       )}
@@ -348,7 +348,7 @@ export function SingerSheet(props: SingerSheetProps): JSX.Element {
     <Sheet
       isOpen={flow.subject() !== null}
       close={closeSingerSheet}
-      ariaLabel={`Report or block ${name()}`}
+      ariaLabel={SINGER_SHEET.sheetName({ name: name() })}
     >
       <Show when={flow.subject()}>
         {(subject) => (
@@ -365,7 +365,7 @@ export function SingerSheet(props: SingerSheetProps): JSX.Element {
                 <button
                   type="button"
                   class={styles.iconButton}
-                  aria-label="Back"
+                  aria-label={SINGER_SHEET.back}
                   data-testid="singer-back"
                   onClick={() => flow.go('choose')}
                 >
@@ -378,7 +378,7 @@ export function SingerSheet(props: SingerSheetProps): JSX.Element {
               <button
                 type="button"
                 class={styles.iconButton}
-                aria-label="Close"
+                aria-label={SINGER_SHEET.close}
                 data-testid="singer-close"
                 onClick={closeSingerSheet}
               >
@@ -393,10 +393,10 @@ export function SingerSheet(props: SingerSheetProps): JSX.Element {
                 <ReportPane flow={flow} subject={subject()} />
               </Match>
               <Match when={flow.pane() === 'sent'}>
-                <SentPane subject={subject()} words={SENT_WORDS} />
+                <SentPane subject={subject()} words={SINGER_SHEET.sent} />
               </Match>
               <Match when={flow.pane() === 'already'}>
-                <SentPane subject={subject()} words={ALREADY_OPEN_WORDS} />
+                <SentPane subject={subject()} words={SINGER_SHEET.already} />
               </Match>
               <Match when={flow.pane() === 'block'}>
                 <BlockPane flow={flow} subject={subject()} />

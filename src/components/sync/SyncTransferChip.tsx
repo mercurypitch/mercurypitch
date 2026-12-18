@@ -18,6 +18,7 @@ import { Show } from 'solid-js'
 import { Portal } from 'solid-js/web'
 import { openSyncModal, syncSummary, syncSummaryLabel, } from '@/stores/sync-ui-store'
 import { DeviceSync } from '../icons'
+import { SYNC_CHIP } from './sync-chip.messages'
 import styles from './SyncTransferChip.module.css'
 
 export const SyncTransferChip: Component = () => {
@@ -34,7 +35,7 @@ export const SyncTransferChip: Component = () => {
             type="button"
             class={styles.chip}
             onClick={() => openSyncModal()}
-            title="Open the sync dialog"
+            title={SYNC_CHIP.open}
             data-testid="sync-chip"
           >
             <span class={styles.row}>
