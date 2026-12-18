@@ -29,7 +29,9 @@ import { setSessionActive } from '@/stores/practice-session-store'
 import { resetRoomWordsHolds } from '@/stores/room-words-store'
 import { plainEnglish } from '@/tests/helpers/pseudo-sweep'
 import type { MelodyItem, NoteName, PitchResult } from '@/types'
+import type { MicChipState } from './hud-signals'
 import { keyChipLabel, noteChipSignal } from './hud-signals'
+import type { MicChipAction } from './room-machine'
 import { SING_GLASS } from './sing-glass'
 import type { SingRoomMessages } from './sing-room.messages'
 import { setSingCoachMarkSeen } from './sing-room-settings'
@@ -314,6 +316,38 @@ describe('the chips in the pseudo-language', () => {
     expect(plainEnglish(document.body, { names: [SONG] })).toEqual([
       '+40 cents',
     ])
+  })
+
+  it('say each state of the microphone, and what a tap on it does', () => {
+    const [state, setState] = createSignal<MicChipState>('listening')
+    const [action, setAction] = createSignal<MicChipAction>('mute')
+    render(() => (
+      <SingRoomHud
+        note={() => noteChipSignal(null)}
+        keyLabel={() => keyChipLabel('C', 'major')}
+        micState={state}
+        micAction={action}
+        songName={() => null}
+        onOpenKey={vi.fn()}
+        onToggleMic={vi.fn()}
+        onOpenSong={vi.fn()}
+        onOpenTakes={vi.fn()}
+      />
+    ))
+
+    const steps: [MicChipState, MicChipAction][] = [
+      ['listening', 'mute'],
+      ['muted', 'listen'],
+      ['paused', null],
+      ['off', 'start'],
+    ]
+    for (const [next, tap] of steps) {
+      setState(next)
+      setAction(tap)
+      const chip = screen.getByTestId('sing-state-chip')
+      expect(chip.textContent).toMatch(PSEUDO)
+      expect(plainEnglish(document.body)).toEqual([])
+    }
   })
 })
 
