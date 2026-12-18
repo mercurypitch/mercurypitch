@@ -31,6 +31,7 @@ import { closeLatencySheet, latencySheetOpen } from './settings/latency-sheet'
 import { dismissSettingsAlert, settingsAlertOpen, } from './settings/settings-alert'
 import { signInBack, signInOpen } from './settings/sign-in-state'
 import { voiceprintAskNotNow, voiceprintAskUp } from './settings/voiceprint-ask'
+import { SHELL } from './shell.messages'
 import { notNowTv, tvChoiceUp } from './tv/tv-choice'
 
 export type RailItemId = 'rooms' | 'stage' | 'ear' | 'progress' | 'more'
@@ -49,19 +50,20 @@ export function stageTabFor(scope: PracticeScope): ActiveTab {
   return TAB_SINGING
 }
 
+/** The second tab's label, the room's name, in the app's language. */
 export function stageLabelFor(scope: PracticeScope): string {
-  if (scope === 'guitar') return 'Guitar'
-  if (scope === 'piano') return 'Piano'
-  return 'Sing'
+  if (scope === 'guitar') return SHELL.guitar
+  if (scope === 'piano') return SHELL.piano
+  return SHELL.sing
 }
 
 export function railItems(scope: PracticeScope): RailItem[] {
   return [
-    { id: 'rooms', label: 'Rooms', tab: TAB_HOME },
+    { id: 'rooms', label: SHELL.rooms, tab: TAB_HOME },
     { id: 'stage', label: stageLabelFor(scope), tab: stageTabFor(scope) },
-    { id: 'ear', label: 'Ear Lab', tab: TAB_EAR_LAB },
-    { id: 'progress', label: 'Progress', tab: TAB_PROGRESS },
-    { id: 'more', label: 'More', tab: null },
+    { id: 'ear', label: SHELL.earLab, tab: TAB_EAR_LAB },
+    { id: 'progress', label: SHELL.progress, tab: TAB_PROGRESS },
+    { id: 'more', label: SHELL.more, tab: null },
   ]
 }
 

@@ -16,8 +16,9 @@
 
 import type { Component } from 'solid-js'
 import { Show } from 'solid-js'
-import { thisDeviceLower } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
 import { useFocusTrap } from '@/lib/use-focus-trap'
+import { SHELL } from './shell.messages'
 
 export interface KeepAlertProps {
   open: () => boolean
@@ -43,18 +44,18 @@ export const KeepAlert: Component<KeepAlertProps> = (props) => {
         >
           <div class="mp-alert__body">
             <div class="mp-alert__title" id="shell-keep-title">
-              Keep this take?
+              {SHELL.keepTitle}
             </div>
             <div class="mp-alert__text" id="shell-keep-text">
-              Keep stores it on {thisDeviceLower()}.
+              {SHELL.keepWhere(deviceNoun())}
             </div>
           </div>
           <div class="mp-alert__actions">
             <button type="button" onClick={() => props.onDiscard()}>
-              Discard
+              {SHELL.discard}
             </button>
             <button type="button" onClick={() => props.onKeep()}>
-              Keep
+              {SHELL.keep}
             </button>
           </div>
         </div>

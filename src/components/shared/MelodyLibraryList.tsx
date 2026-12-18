@@ -2,6 +2,7 @@ import type { Component, JSX } from 'solid-js'
 import { For, Show } from 'solid-js'
 import { IconCheckSolid, IconMusicNote, IconSheetMusic, } from '@/components/hidden-features-icons'
 import modalStyles from '@/components/Modal.module.css'
+import { MELODY_LIBRARY } from './melody-library.messages'
 import styles from './MelodyLibraryList.module.css'
 
 export type LibraryEntryKind = 'melody' | 'session'
@@ -98,7 +99,7 @@ export const MelodyLibraryList: Component<MelodyLibraryListProps> = (props) => {
         when={filteredEntries().length > 0}
         fallback={
           <div class={styles.emptyState}>
-            <p>{props.emptyMessage ?? 'No items found.'}</p>
+            <p>{props.emptyMessage ?? MELODY_LIBRARY.empty}</p>
           </div>
         }
       >

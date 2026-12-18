@@ -15,7 +15,7 @@
 
 import type { Component, JSX } from 'solid-js'
 import { Show } from 'solid-js'
-import { thisDevice } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
 import { LANGUAGE_CHOICE } from '@/lib/i18n/locale'
 import { KaraokeStudioScreen } from './KaraokeStudioScreen'
 import { isFullBleed, isPremiumRoom } from './premium-rooms'
@@ -24,6 +24,7 @@ import { RoomVisit } from './room-visit'
 import { RoomVolumeHint } from './RoomVolumeHint'
 import type { PushedScreen as PushedScreenId } from './run-shell-store'
 import { popScreen, pushed, pushScreen } from './run-shell-store'
+import { SCREEN_TITLES } from './screen-titles.messages'
 import { AboutScreen } from './settings/AboutScreen'
 import { AccountNameScreen } from './settings/AccountNameScreen'
 import { AccountScreen } from './settings/AccountScreen'
@@ -95,41 +96,15 @@ export interface ShellScreensProps {
   voiceConstellation?: Component
 }
 
-const TITLES: Record<
-  Exclude<PushedScreenId, 'this-phone' | 'language'>,
-  string
-> = {
-  settings: 'Settings',
-  account: 'Account',
-  'account-name': 'Name',
-  devices: 'Devices',
-  'blocked-singers': 'Blocked singers',
-  'delete-account': 'Delete account',
-  microphone: 'Microphone',
-  'room-noise': 'Room noise',
-  storage: 'Storage',
-  appearance: 'Appearance',
-  about: 'About',
-  licenses: 'Licenses and credits',
-  'license-text': 'Licenses and credits',
-  karaoke: 'Karaoke',
-  'karaoke-studio': 'Karaoke studio',
-  'long-note': 'Long note',
-  echo: 'Echo',
-  'lip-roll': 'Lip roll',
-  'ng-slides': 'Ng slides',
-  'warm-up': 'Warm-up',
-  'home-note': 'Home note',
-  'first-note': 'First note',
-  leap: 'Leap',
-  harmony: 'Harmony',
-  developer: 'Developer',
-  leagues: 'Leagues',
-  legend: 'Legend',
-  community: 'Community',
-  'community-result': 'Shared result',
-  'voice-constellation': 'Voice constellation',
-}
+/**
+ * The screens whose title is a message of its own (screen-titles.messages.ts):
+ * all but the device's own, a license text, the Language screen and the
+ * Developer screen, each named in `titleOf`.
+ */
+type TitledScreen = Exclude<
+  PushedScreenId,
+  'this-phone' | 'license-text' | 'language' | 'developer'
+>
 
 /**
  * The screens that hand the focus to their title as they are pushed
@@ -154,13 +129,17 @@ const SWIPE_BACK: ReadonlySet<PushedScreenId> = new Set(['voice-constellation'])
  * The device's own screen is named for what it is: "This iPad" on an iPad.
  * The Language screen's title reads in the language shown, in a build that
  * has the screen (LANGUAGE_CHOICE): one that offers English alone folds it,
- * and its words, out.
+ * and its words, out. Developer, a test build's screen, stays English.
  */
 function titleOf(screen: PushedScreenId): string {
   // A license text carries its entry's name: the words of its row.
-  if (screen === 'license-text') return openedNoticeName() ?? TITLES[screen]
+  if (screen === 'license-text') {
+    return openedNoticeName() ?? SCREEN_TITLES.licenses
+  }
   if (screen === 'language') return LANGUAGE_CHOICE ? LANGUAGE.title : ''
-  return screen === 'this-phone' ? thisDevice() : TITLES[screen]
+  if (screen === 'this-phone') return SCREEN_TITLES['this-phone'](deviceNoun())
+  if (screen === 'developer') return 'Developer'
+  return SCREEN_TITLES[screen satisfies TitledScreen]
 }
 
 /**

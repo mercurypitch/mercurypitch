@@ -11,6 +11,14 @@
 // Settings because the rooms the shell hosts (Karaoke's import and library,
 // Sing's take sheet, the stem mixer) say "this phone" too, and they cannot
 // import from `apps/mercurypitch`. One detection, every sentence.
+//
+// A surface whose words are messages (src/lib/i18n/copy.ts) reads
+// `deviceNoun()` alone and picks its whole sentence by it, a `select` with a
+// case for each device (CONVENTIONS.md section 9): the Keep question's
+// "Keep stores it on this phone." and the device's own screen's title
+// (shell.messages.ts, screen-titles.messages.ts). A translation needs the
+// sentence, since "this" and the noun do not join the same way in every
+// language. The phrases below serve the words that are not messages yet.
 
 /** What the device in hand is called in copy. */
 export type DeviceNoun = 'phone' | 'iPad' | 'tablet'

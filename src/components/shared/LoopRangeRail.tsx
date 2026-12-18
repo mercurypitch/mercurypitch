@@ -17,6 +17,7 @@ import { Maximize2, Minimize2 } from '@/components/icons'
 import { usePopoverLayer } from '@/lib/use-popover-layer'
 import type { DragGestureEndReason, DragGestureOptions } from './drag-gesture'
 import { dragGesture } from './drag-gesture'
+import { LOOP_RAIL } from './loop-rail.messages'
 import type { LoopRangeDomain } from './loop-range-rail'
 import { focusedLoopRangeViewport, loopRangeNeedsFocus, loopRangePercent, loopRangeValueAtRatio, normalizeLoopRangeDomain, normalizeLoopRangeSpan, } from './loop-range-rail'
 import styles from './LoopRangeRail.module.css'
@@ -266,7 +267,7 @@ export const LoopRangeRail: Component<LoopRangeRailProps> = (props) => {
       stopPropagation: true,
       slider: {
         getAriaLabel: () =>
-          mark === 'A' ? 'Loop start marker' : 'Loop end marker',
+          mark === 'A' ? LOOP_RAIL.loopStart : LOOP_RAIL.loopEnd,
         getValue: () => shownMark(mark) ?? markerBounds(mark).start,
         getMin: () => markerBounds(mark).start,
         getMax: () => markerBounds(mark).end,
@@ -416,7 +417,7 @@ export const LoopRangeRail: Component<LoopRangeRailProps> = (props) => {
           step={Math.max(Number.EPSILON, props.axisStep?.() ?? 0.01)}
           value={clamp(props.axisValue(), axisDomain().start, axisDomain().end)}
           disabled={props.disabled?.() ?? false}
-          aria-label={props.seekLabel ?? 'Timeline position'}
+          aria-label={props.seekLabel ?? LOOP_RAIL.position}
           aria-valuetext={props.formatAxisValue(props.axisValue())}
           onPointerDown={() => props.onScrubStart?.()}
           onPointerUp={() => props.onScrubEnd?.()}
@@ -446,10 +447,10 @@ export const LoopRangeRail: Component<LoopRangeRailProps> = (props) => {
           class={styles.precisionLens}
           data-side={props.lensSide ?? 'above'}
           role="group"
-          aria-label="Focused A B loop editor"
+          aria-label={LOOP_RAIL.lens}
           data-testid={`${props.testIdPrefix}-loop-precision-lens`}
         >
-          <span class={styles.precisionLabel}>A-B detail</span>
+          <span class={styles.precisionLabel}>{LOOP_RAIL.lensLabel}</span>
           <div ref={precisionRail} class={styles.precisionRail}>
             <div class={styles.track} aria-hidden="true" />
             <div
@@ -485,13 +486,13 @@ export const LoopRangeRail: Component<LoopRangeRailProps> = (props) => {
           aria-pressed={focused()}
           aria-label={
             focused()
-              ? (props.zoomOutLabel ?? 'Close the focused loop editor')
-              : (props.zoomInLabel ?? 'Focus the A B loop')
+              ? (props.zoomOutLabel ?? LOOP_RAIL.unfocus)
+              : (props.zoomInLabel ?? LOOP_RAIL.focus)
           }
           title={
             focused()
-              ? (props.zoomOutLabel ?? 'Full score')
-              : (props.zoomInLabel ?? 'Focus A-B')
+              ? (props.zoomOutLabel ?? LOOP_RAIL.unfocusTitle)
+              : (props.zoomInLabel ?? LOOP_RAIL.focusTitle)
           }
           onClick={() => setFocused((current) => !current)}
         >

@@ -113,8 +113,9 @@ const KARAOKE_STAGE_2 = [
   '/apps/mercurypitch/src/shell/legend/legend-store.ts',
   // And Community (NATIVE_COMMUNITY): the counts the More sheet's row says,
   // which the sheet and the shell import statically, read from storage as
-  // the module is made.
+  // the module is made, and the row's words, which only the row reads.
   '/apps/mercurypitch/src/shell/community/community-store.ts',
+  '/apps/mercurypitch/src/shell/more-community.messages.ts',
 ]
 
 /**

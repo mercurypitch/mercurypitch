@@ -12,16 +12,16 @@
 // A line says what is true now, or failing that what the room is for. It
 // never carries a count that asks nothing of the reader, and it never says
 // a percentage.
+//
+// The words are the sheet's messages (more.messages.ts), and Community's
+// its own (more-community.messages.ts), which only its row reads, so a
+// build without Community carries none of them.
 
 import type { LeagueMe } from '@/db/services/league-service'
-import { ordinal } from '@/lib/league-board'
 import { closesShortLine } from './legend/legend-lines'
+import { MORE } from './more.messages'
+import { MORE_COMMUNITY } from './more-community.messages'
 import { MORE_ACCOUNT_SIGNED_OUT } from './settings/account-copy'
-
-/** "1 song", "3 songs". */
-function songs(count: number): string {
-  return count === 1 ? '1 song' : `${count} songs`
-}
 
 export interface KaraokeFacts {
   /** Songs in the room's library: the examples and the singer's own. */
@@ -38,18 +38,10 @@ export interface KaraokeFacts {
  * number rather than as "0 songs ready".
  */
 export function karaokeLine(facts: KaraokeFacts): string {
-  if (facts.separating > 0) {
-    return facts.separating === 1
-      ? '1 song on its way'
-      : `${facts.separating} songs on their way`
-  }
-  if (facts.unsung > 0) {
-    return facts.unsung === 1
-      ? '1 new song to sing'
-      : `${facts.unsung} new songs to sing`
-  }
-  if (facts.ready > 0) return `${songs(facts.ready)} ready`
-  return 'Sing along with the words'
+  if (facts.separating > 0) return MORE.karaokeOnTheirWay(facts.separating)
+  if (facts.unsung > 0) return MORE.karaokeNew(facts.unsung)
+  if (facts.ready > 0) return MORE.karaokeReady(facts.ready)
+  return MORE.karaokeIdle
 }
 
 /**
@@ -60,15 +52,13 @@ export function karaokeLine(facts: KaraokeFacts): string {
 export function pianoLine(paused: boolean, song: string): string {
   const name = song.trim()
   return paused && name !== ''
-    ? `Paused: ${name}`
-    : 'Play along with falling notes'
+    ? MORE.pianoPaused({ song: name })
+    : MORE.pianoIdle
 }
 
 /** Guitar: the songs the singer brought, else what the room is. */
 export function guitarLine(ownSongs: number): string {
-  return ownSongs > 0
-    ? `${songs(ownSongs)} of yours`
-    : 'Tuner, chords and songs'
+  return ownSongs > 0 ? MORE.guitarSongs(ownSongs) : MORE.guitarIdle
 }
 
 export interface AccountFacts {
@@ -83,7 +73,7 @@ export interface AccountFacts {
 export function accountLine(facts: AccountFacts): string {
   if (!facts.signedIn) return MORE_ACCOUNT_SIGNED_OUT
   const name = facts.name.trim()
-  return name !== '' ? `Signed in as ${name}` : facts.provider
+  return name !== '' ? MORE.accountSignedIn({ name }) : facts.provider
 }
 
 export interface LeagueFacts {
@@ -100,7 +90,7 @@ export interface LeagueFacts {
  * have moved the singer since, and the next read says where to.
  */
 export function leaguesLine(facts: LeagueFacts): string {
-  if (!facts.signedIn) return 'Sign in to climb'
+  if (!facts.signedIn) return MORE.leaguesSignedOut
   const me = facts.me
   if (
     me === null ||
@@ -108,7 +98,7 @@ export function leaguesLine(facts: LeagueFacts): string {
     me.league === undefined ||
     !facts.thisWeek
   ) {
-    return 'A rung higher every week'
+    return MORE.leaguesIdle
   }
   const rung = me.league.name
   if (
@@ -116,9 +106,9 @@ export function leaguesLine(facts: LeagueFacts): string {
     me.rank === undefined ||
     me.cohortSize === undefined
   ) {
-    return `${rung}, no points yet this week`
+    return MORE.leaguesNoPoints({ rung })
   }
-  return `${rung}, ${ordinal(me.rank)} of ${me.cohortSize}`
+  return MORE.leaguesPlace(me.rank, { rung, size: me.cohortSize })
 }
 
 export interface LegendRowFacts {
@@ -141,24 +131,17 @@ export interface LegendRowFacts {
  */
 export function legendLine(facts: LegendRowFacts): string {
   const challenge = facts.challenge
-  if (challenge === undefined) return 'The line everyone sings'
-  if (challenge === null) return 'No Legend is open right now'
-  if (facts.best !== null) return `Sung, best ${facts.best}%`
+  if (challenge === undefined) return MORE.legendIdle
+  if (challenge === null) return MORE.legendClosed
+  if (facts.best !== null) return MORE.legendBest({ best: facts.best })
   // The Sing room's card says the close by the same rule (legend-lines.ts).
-  return (
-    closesShortLine(challenge.endsAt, facts.nowMs) ?? 'The line everyone sings'
-  )
+  return closesShortLine(challenge.endsAt, facts.nowMs) ?? MORE.legendIdle
 }
 
 /** How many shares the Community screen found on its last load. */
 export interface CommunityCounts {
   melodies: number
   results: number
-}
-
-/** "1 melody", "3 results". */
-function counted(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`
 }
 
 /**
@@ -168,22 +151,22 @@ function counted(count: number, one: string, many: string): string {
  * phone. Before that first load, what the screen is for.
  */
 export function communityLine(counts: CommunityCounts | null): string {
-  if (counts === null) return 'What other singers shared'
-  const parts: string[] = []
-  if (counts.melodies > 0) {
-    parts.push(counted(counts.melodies, 'melody', 'melodies'))
+  if (counts === null) return MORE_COMMUNITY.idle
+  const { melodies, results } = counts
+  if (melodies > 0 && results > 0) {
+    return MORE_COMMUNITY.both({
+      melodies: MORE_COMMUNITY.melodies(melodies),
+      results: MORE_COMMUNITY.results(results),
+    })
   }
-  if (counts.results > 0) {
-    parts.push(counted(counts.results, 'result', 'results'))
-  }
-  return parts.length === 0 ? 'Nothing shared yet' : parts.join(', ')
+  if (melodies > 0) return MORE_COMMUNITY.melodies(melodies)
+  if (results > 0) return MORE_COMMUNITY.results(results)
+  return MORE_COMMUNITY.nothing
 }
 
 /** Settings: a microphone the phone refused is the one thing to say. */
 export function settingsLine(microphoneRefused: boolean): string {
-  return microphoneRefused
-    ? 'The microphone is off'
-    : 'Microphone, storage, appearance'
+  return microphoneRefused ? MORE.settingsMicOff : MORE.settingsIdle
 }
 
 const SERVERS: Readonly<Record<string, string>> = {

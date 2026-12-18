@@ -14,6 +14,7 @@ import { createSignal, onCleanup, onMount, Show, untrack } from 'solid-js'
 import { applyPersistedValue, createPersistedSignal } from '@/lib/storage'
 import { provideTourSetting } from '@/lib/tour-screen'
 import { isMobile } from '@/lib/use-viewport'
+import { CONTROL_BAR } from './control-bar.messages'
 import styles from './ControlOverlay.module.css'
 
 type Dock = 'top' | 'bottom'
@@ -226,8 +227,8 @@ export const ControlOverlay: Component<ControlOverlayProps> = (props) => {
               <button
                 type="button"
                 class={styles.grip}
-                title="Drag to move · click to flip top / bottom"
-                aria-label="Move control bar"
+                title={CONTROL_BAR.moveBarHow}
+                aria-label={CONTROL_BAR.moveBar}
                 onPointerDown={onGripDown}
                 onPointerMove={onGripMove}
                 onPointerUp={onGripUp}
@@ -238,8 +239,8 @@ export const ControlOverlay: Component<ControlOverlayProps> = (props) => {
               <button
                 type="button"
                 class={styles.iconBtn}
-                title="Hide controls"
-                aria-label="Hide controls"
+                title={CONTROL_BAR.hideControls}
+                aria-label={CONTROL_BAR.hideControls}
                 data-testid={`${prefix}-control-hide`}
                 onClick={() => setHidden(true)}
               >
@@ -259,8 +260,8 @@ export const ControlOverlay: Component<ControlOverlayProps> = (props) => {
             [styles.top]: dock() === 'top',
             [styles.bottom]: dock() === 'bottom',
           }}
-          title="Show controls"
-          aria-label="Show controls"
+          title={CONTROL_BAR.showControls}
+          aria-label={CONTROL_BAR.showControls}
           data-testid={`${prefix}-control-show`}
           onClick={() => setHidden(false)}
         >

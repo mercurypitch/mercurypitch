@@ -8,6 +8,7 @@
 import type { Component, JSX } from 'solid-js'
 import { createEffect, createSignal, For, on, Show } from 'solid-js'
 import { LoopSeekRail } from '@/components/shared/LoopSeekRail'
+import { MIDI_PICKER } from '@/components/shared/midi-picker.messages'
 import { ChevronDownIcon, EyeClosedIcon, EyeOpenIcon, SpeakerMutedIcon, SpeakerOpenIcon, } from '@/components/shared/midi-picker-icons'
 import { MidiSongSelectModal } from '@/components/shared/MidiSongSelectModal'
 import { MidiTrackPickerModal } from '@/components/shared/MidiTrackPickerModal'
@@ -91,7 +92,7 @@ export const MidiSongStatusBar: Component<MidiSongStatusBarProps> = (props) => {
         <button
           class={styles.songBtn}
           onClick={() => props.picker.setIsModalOpen(true)}
-          title="Choose a song or melody"
+          title={MIDI_PICKER.chooseSong}
         >
           <span class={styles.songName}>
             {props.songName() !== ''
@@ -133,7 +134,7 @@ export const MidiSongStatusBar: Component<MidiSongStatusBarProps> = (props) => {
               class={styles.chipBtn}
               aria-expanded={tracksOpen()}
               onClick={() => setTracksOpen((v) => !v)}
-              title="Show or hide the track mixer"
+              title={MIDI_PICKER.mixerToggle}
               data-testid={`${props.prefix}-tracks-toggle`}
             >
               <span class={styles.chipIcon} aria-hidden="true">
@@ -147,15 +148,15 @@ export const MidiSongStatusBar: Component<MidiSongStatusBarProps> = (props) => {
                   <path d="M4 7h16M4 12h16M4 17h10" />
                 </svg>
               </span>
-              <span class={styles.chipLabel}>Tracks</span>
+              <span class={styles.chipLabel}>{MIDI_PICKER.tracks}</span>
               <span class={styles.chipCount}>{trackCount()}</span>
             </button>
           </Show>
           <button
             class={styles.chipBtn}
             onClick={() => props.picker.importMidi()}
-            title="Import a MIDI file (or drop one on the canvas)"
-            aria-label="Import MIDI"
+            title={MIDI_PICKER.importTitle}
+            aria-label={MIDI_PICKER.importMidi}
           >
             <span class={styles.chipIcon} aria-hidden="true">
               <svg
@@ -170,7 +171,7 @@ export const MidiSongStatusBar: Component<MidiSongStatusBarProps> = (props) => {
                 <path d="M5 16v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3" />
               </svg>
             </span>
-            <span class={styles.chipLabel}>Import MIDI</span>
+            <span class={styles.chipLabel}>{MIDI_PICKER.importMidi}</span>
           </button>
           {props.extraActions}
         </div>
@@ -200,10 +201,10 @@ export const MidiSongStatusBar: Component<MidiSongStatusBarProps> = (props) => {
                         class={styles.trackName}
                         title={
                           isPercussion()
-                            ? 'Drum track preserved; this pitch view cannot score it'
+                            ? MIDI_PICKER.drumNoScore
                             : isScored()
-                              ? 'Currently playing/scored'
-                              : `Set "${t.name}" as scored track`
+                              ? MIDI_PICKER.scored
+                              : MIDI_PICKER.setScored({ track: t.name })
                         }
                         onClick={() => props.picker.selectScoreTrack(t.id)}
                         disabled={isScored() || isPercussion()}
@@ -218,12 +219,12 @@ export const MidiSongStatusBar: Component<MidiSongStatusBarProps> = (props) => {
                         }}
                         title={
                           isPercussion()
-                            ? 'Drum hits are preserved outside this pitch view'
+                            ? MIDI_PICKER.drumHits
                             : isScored()
-                              ? 'Scored track is always visible'
+                              ? MIDI_PICKER.scoredVisible
                               : isVisible()
-                                ? 'Hide track notes'
-                                : 'Show track notes'
+                                ? MIDI_PICKER.hideNotes
+                                : MIDI_PICKER.showNotes
                         }
                         onClick={() => props.onToggleVisibility(t.id)}
                         disabled={isScored() || isPercussion()}
@@ -243,12 +244,12 @@ export const MidiSongStatusBar: Component<MidiSongStatusBarProps> = (props) => {
                         }}
                         title={
                           isPercussion()
-                            ? 'Drum playback is not available in this pitch view'
+                            ? MIDI_PICKER.drumPlayback
                             : isScored()
-                              ? 'Scored track audio cannot be muted'
+                              ? MIDI_PICKER.scoredAudio
                               : isMuted()
-                                ? 'Unmute track audio'
-                                : 'Mute track audio'
+                                ? MIDI_PICKER.unmuteAudio
+                                : MIDI_PICKER.muteAudio
                         }
                         onClick={() => props.onToggleMute(t.id)}
                         disabled={isScored() || isPercussion()}

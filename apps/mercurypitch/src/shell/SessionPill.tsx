@@ -39,6 +39,7 @@
 import { hapticTap } from '@irchiinnuss/mobile-runtime/platform'
 import type { Component } from 'solid-js'
 import { PlayIcon } from './icons'
+import { SHELL } from './shell.messages'
 
 export interface SessionPillProps {
   label: () => string
@@ -50,7 +51,10 @@ export const SessionPill: Component<SessionPillProps> = (props) => (
     type="button"
     class="mp-pill"
     data-testid="shell-session-pill"
-    aria-label={`${props.label()} · paused. Parked and silent. Return to it`}
+    aria-label={SHELL.pillName({
+      room: props.label(),
+      state: SHELL.pillState,
+    })}
     onClick={() => {
       void hapticTap()
       props.onReturn()
@@ -65,7 +69,7 @@ export const SessionPill: Component<SessionPillProps> = (props) => (
           flex gap is invisible to `textContent`, and the pill's accessible
           name has to contain its visible text verbatim (WCAG 2.5.3). */}
       <span class="mp-pill__state" data-testid="shell-session-pill-state">
-        {' · paused'}
+        {` ${SHELL.pillState}`}
       </span>
     </span>
     <span class="mp-pill__btn" aria-hidden="true">

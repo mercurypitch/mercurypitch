@@ -5,6 +5,7 @@
 
 import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'
+import { MIDI_PICKER } from '@/components/shared/midi-picker.messages'
 import { CloseIcon } from '@/components/shared/midi-picker-icons'
 import type { MidiSongTrack } from '@/lib/midi-song'
 import { isPercussionMidiSongTrack } from '@/lib/midi-song'
@@ -40,7 +41,7 @@ export const MidiTrackPickerModal: Component<MidiTrackPickerModalProps> = (
         onClick={(e) => e.stopPropagation()}
       >
         <div class={`${props.prefix}-modal-header`}>
-          <h3>Choose Tracks: {props.song().name}</h3>
+          <h3>{MIDI_PICKER.chooseTracksFor({ song: props.song().name })}</h3>
           <button
             class={`${props.prefix}-modal-close`}
             onClick={() => props.onClose()}
@@ -50,15 +51,15 @@ export const MidiTrackPickerModal: Component<MidiTrackPickerModalProps> = (
         </div>
         <div class={styles.trackLegend}>
           <span>
-            <strong>Score</strong>:{' '}
+            <strong>{MIDI_PICKER.score}</strong>:{' '}
             {props.scoreHint ??
               (props.hideBacking === true
-                ? 'the track you sing against'
-                : 'the track you play against (falling notes)')}
+                ? MIDI_PICKER.scoreSing
+                : MIDI_PICKER.scorePlay)}
           </span>
           <Show when={props.hideBacking !== true}>
             <span>
-              <strong>Hear</strong>: played as backing audio
+              <strong>{MIDI_PICKER.hear}</strong>: {MIDI_PICKER.hearBacking}
             </span>
           </Show>
         </div>
@@ -74,7 +75,9 @@ export const MidiTrackPickerModal: Component<MidiTrackPickerModalProps> = (
                     onChange={() => props.setPendingScoreId(t.id)}
                     disabled={isPercussionMidiSongTrack(t)}
                   />
-                  {isPercussionMidiSongTrack(t) ? 'Drums' : 'Score'}
+                  {isPercussionMidiSongTrack(t)
+                    ? MIDI_PICKER.drums
+                    : MIDI_PICKER.score}
                 </label>
                 <Show when={props.hideBacking !== true}>
                   <label
@@ -103,14 +106,21 @@ export const MidiTrackPickerModal: Component<MidiTrackPickerModalProps> = (
                         props.setPendingBackingIds(next)
                       }}
                     />
-                    {isPercussionMidiSongTrack(t) ? 'Preserved' : 'Hear'}
+                    {isPercussionMidiSongTrack(t)
+                      ? MIDI_PICKER.preserved
+                      : MIDI_PICKER.hear}
                   </label>
                 </Show>
                 <div class={styles.trackInfo}>
                   <div class={styles.trackName}>{t.name}</div>
                   <div class={styles.trackMeta}>
-                    {t.instrumentName} &middot; {t.noteCount}{' '}
-                    {isPercussionMidiSongTrack(t) ? 'hits' : 'notes'}
+                    {isPercussionMidiSongTrack(t)
+                      ? MIDI_PICKER.trackHits(t.noteCount, {
+                          instrument: t.instrumentName,
+                        })
+                      : MIDI_PICKER.trackNotes(t.noteCount, {
+                          instrument: t.instrumentName,
+                        })}
                   </div>
                 </div>
               </div>
@@ -123,7 +133,7 @@ export const MidiTrackPickerModal: Component<MidiTrackPickerModalProps> = (
             onClick={() => props.onApply()}
             disabled={props.pendingScoreId() === ''}
           >
-            Load Song
+            {MIDI_PICKER.loadSong}
           </button>
         </div>
       </div>

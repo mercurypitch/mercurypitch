@@ -15,6 +15,7 @@ import { hapticTap } from '@irchiinnuss/mobile-runtime/platform'
 import type { Component } from 'solid-js'
 import { createEffect, For, Show } from 'solid-js'
 import { RailSymbol } from './RailSymbol'
+import { SHELL } from './shell.messages'
 import type { RailItem, RailItemId } from './shell-navigation'
 
 export interface CornerTabsProps {
@@ -85,7 +86,7 @@ export const CornerTabs: Component<CornerTabsProps> = (props) => {
       <button
         type="button"
         class="mp-chip"
-        aria-label="Tabs"
+        aria-label={SHELL.tabs}
         aria-expanded={props.visible() && props.open()}
         aria-controls="shell-tab-column"
         data-testid="shell-chip"

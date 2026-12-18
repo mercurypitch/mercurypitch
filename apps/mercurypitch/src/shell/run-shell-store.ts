@@ -66,6 +66,7 @@ import type { SettingsSection } from '@/stores/settings-section'
 import { activeTab } from '@/stores/ui-store'
 import { isFullBleed } from './premium-rooms'
 import type { PushedScreen, SettingsChild } from './pushed-screen-ids'
+import { SHELL } from './shell.messages'
 
 export type RunState = 'browsing' | 'active' | 'paused' | 'ended'
 
@@ -370,13 +371,7 @@ export function elapsedMs(): number {
   return accumulatedMs + running
 }
 
-/** mm:ss, elapsed only — never a total, because a run does not have one. */
-export function formatElapsed(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / 1000))
-  const minutes = Math.floor(total / 60)
-  const seconds = total % 60
-  return `${minutes}:${String(seconds).padStart(2, '0')}`
-}
+export { formatElapsed } from './elapsed-time'
 
 // ── Commands ─────────────────────────────────────────────────
 
@@ -649,7 +644,7 @@ function adoptRun(resumed: boolean): void {
   releasedClocks.delete(tab)
   if (resumed && kept !== undefined) accumulatedMs = kept
   setRunOwner(tab)
-  setRunLabel(controls?.roomLabel ?? 'Practice')
+  setRunLabel(controls?.roomLabel ?? SHELL.practice)
 }
 
 /**
@@ -700,7 +695,7 @@ function applyTransition(previous: LiveRun, next: LiveRun): void {
     adoptRun(false)
     if (!announcedThisRun) {
       announcedThisRun = true
-      setAnnouncement('Tabs hidden while you practice')
+      setAnnouncement(SHELL.tabsHidden)
     }
     return
   }

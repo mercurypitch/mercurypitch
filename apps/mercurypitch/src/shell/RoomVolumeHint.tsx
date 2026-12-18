@@ -36,14 +36,17 @@ import { micManager } from '@/lib/mic-manager'
 import type { NativeAudioOutput, NativeAudioOutputReading, } from '@/stores/native-shell-store'
 import { nativeDeviceApi, pushedBarEnd } from '@/stores/native-shell-store'
 import { VolumeLowIcon, VolumeOffIcon } from './icons'
+import { ROOM_VOLUME, ROOM_VOLUME_ENGLISH } from './room-volume.messages'
 import styles from './RoomVolumeHint.module.css'
 import type { VolumeHint } from './volume-hint'
 import { nextVolumeHint, VOLUME_HINT_START } from './volume-hint'
 
 // Two lines at most in the bar beside a level pill and "?" (177 px on a
-// 390 px phone).
-export const HINT_SILENT = 'The volume is at zero. Turn it up.'
-export const HINT_LOW = 'Turn the volume up to hear the notes.'
+// 390 px phone). The words are the hint's messages (room-volume.messages.ts),
+// read as it shows them; these are their English, by the names the hint's
+// tests read them by.
+export const HINT_SILENT = ROOM_VOLUME_ENGLISH.silent
+export const HINT_LOW = ROOM_VOLUME_ENGLISH.low
 
 /** The gap kept between the hint and the room's controls in the bar. */
 const GAP_PX = 8
@@ -96,7 +99,7 @@ export function onRoomVolumeNotice(
 
 const wordsOf = (hint: VolumeHint): string | null => {
   if (!hint.shown) return null
-  return hint.silent ? HINT_SILENT : HINT_LOW
+  return hint.silent ? ROOM_VOLUME.silent : ROOM_VOLUME.low
 }
 
 export interface RoomVolumeHintProps {
