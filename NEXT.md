@@ -8142,3 +8142,8 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
 - Boot round 3 back: rebased on c00c2fe0a, no conflicts, 7 commits (head ccbf165c3, new pin test for the tablet line), gates 0 (English diff 1 = additions only, by design). Builder a6c1de7a76588b4de finished.
 - Pushed, PR **#1545** "feat(i18n): Boot in the chosen language, and a Language screen where a build offers a choice", SUBSCRIBED. Merge on green (standing authorization: store builds unchanged for singers, no owner decision). Then unsubscribe, remove /home/user/wt/i18n-boot + local branch.
 - After #1545 merges: start phase 2 builder (brief $S/briefs/i18n-move-shell.md, (model) max), and tell the owner the test-build route + the device check (PR body section "Device check").
+
+## 03:17 UTC 18 Dec
+- **#1545 MERGED** -> 39d5cb70d (13 success, 0 threads). Unsubscribed; worktree /home/user/wt/i18n-boot removed, local branch deleted, remote auto-deleted. Boot builder a6c1de7a76588b4de RETIRED (done).
+- **Phase 2 builder a9bd1bb65f9551392** ((model) max) STARTED: brief $S/briefs/i18n-move-shell.md, worktree /home/user/wt/i18n-shell, branch feat/native-v1-i18n-shell, hand-back $S/i18n-shell/HANDBACK.md. On hand-back: review, push, PR, subscribe, merge on green (standing authorization).
+- Open: #1542 glossary HELD for owner (8 questions). Owner told: test-build route + device check (see 03:1x message).
