@@ -21,7 +21,7 @@ import { foundLine } from './first-note-run'
 import { FIRST_NOTE_SONGS } from './first-note-songs'
 import { entryChip } from './first-note-stage'
 import { FirstNoteHelp } from './FirstNoteHelp'
-import { failedLine, songLine, sourceLine } from './FirstNoteSongs'
+import { failedLine, FirstNoteSongsSheet, songLine, sourceLine, } from './FirstNoteSongs'
 import { createFirstLines } from './merc-lines'
 
 /** What an Android tablet's web view says it is: no "Mobile" in it. */
@@ -262,5 +262,25 @@ describe("First note's help", () => {
     expect(screen.getByTestId('first-note-help-few').textContent).toBe(
       'A song needs at least 2 such places. One sung line after line, with few pauses, is also tried at shorter pauses, 0.6 seconds or more, where its synced lyrics start a line. A song that still has too few sits out: the i beside it in Songs says why.',
     )
+  })
+})
+
+describe('the steps to the import, on a phone with no song of its own', () => {
+  it('says what a song of your own is, step by step, and the way to one', () => {
+    render(() => (
+      <FirstNoteSongsSheet
+        isOpen
+        close={() => undefined}
+        onOwnSongs={() => undefined}
+      />
+    ))
+
+    const empty = screen.getByTestId('first-note-no-songs')
+    expect([...empty.children].map((part) => part.textContent)).toEqual([
+      'No songs of your own yet',
+      'First note plays a song you have split into its voice and its band, and stops where its singer comes in.',
+      '1Pick a song from Files2Our servers take the voice out3Come in on its first note, here',
+      'Sing your own songs',
+    ])
   })
 })
