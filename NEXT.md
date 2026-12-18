@@ -8207,3 +8207,4 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
 - Told sing-1 and sing-2 (SendMessage) to rebase onto f7a61481e before final gates; CONVENTIONS section 9 conflict = keep Part C's notes, theirs after.
 - Phase 3 (Settings, Account, devices/sync/moderation) is COMPLETE: #1547 + #1548 + #1549.
 - 12:50 check-in: sing-1 (8 commits) and sing-2 (9 commits) both rebased onto f7a61481e, trees clean, active. #1542 held (mergeability recomputing, 0 threads). rate allowed_warning (seven_day, resets Thu 24 Dec 01:00 UTC): no new agents. Disk 40G. Lead context 217k. Nothing due.
+- 13:50 check-in: sing-1 (8 commits) + sing-2 (11 commits) on f7a61481e, trees clean, HANDBACK.md drafts present, both active; no hand-back yet. #1542 clean, 0 threads, held. rate allowed_warning (seven_day): no new agents. Disk 38G. Nothing due.
