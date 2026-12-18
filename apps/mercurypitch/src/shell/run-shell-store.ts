@@ -66,6 +66,7 @@ import type { SettingsSection } from '@/stores/settings-section'
 import { activeTab } from '@/stores/ui-store'
 import { isFullBleed } from './premium-rooms'
 import type { PushedScreen, SettingsChild } from './pushed-screen-ids'
+import { SHELL } from './shell.messages'
 
 export type RunState = 'browsing' | 'active' | 'paused' | 'ended'
 
@@ -643,7 +644,7 @@ function adoptRun(resumed: boolean): void {
   releasedClocks.delete(tab)
   if (resumed && kept !== undefined) accumulatedMs = kept
   setRunOwner(tab)
-  setRunLabel(controls?.roomLabel ?? 'Practice')
+  setRunLabel(controls?.roomLabel ?? SHELL.practice)
 }
 
 /**
@@ -694,7 +695,7 @@ function applyTransition(previous: LiveRun, next: LiveRun): void {
     adoptRun(false)
     if (!announcedThisRun) {
       announcedThisRun = true
-      setAnnouncement('Tabs hidden while you practice')
+      setAnnouncement(SHELL.tabsHidden)
     }
     return
   }

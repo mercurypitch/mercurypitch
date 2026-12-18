@@ -16,6 +16,7 @@ import { hapticTap } from '@irchiinnuss/mobile-runtime/platform'
 import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'
 import { RailSymbol } from './RailSymbol'
+import { SHELL } from './shell.messages'
 import type { RailItem, RailItemId } from './shell-navigation'
 
 export interface RailProps {
@@ -42,7 +43,7 @@ export const Rail: Component<RailProps> = (props) => {
       classList={{ 'is-min': props.minimised?.() === true }}
       data-testid="shell-rail"
     >
-      <nav class="mp-rail" aria-label="Tabs">
+      <nav class="mp-rail" aria-label={SHELL.tabs}>
         <For each={tabs()}>
           {(item) => (
             <button
@@ -68,7 +69,7 @@ export const Rail: Component<RailProps> = (props) => {
             type="button"
             class="mp-more-aside"
             data-rail-item="more"
-            aria-label="More"
+            aria-label={SHELL.more}
             aria-haspopup="dialog"
             aria-current={props.selected() === 'more' ? 'page' : undefined}
             onClick={() => pick(item())}

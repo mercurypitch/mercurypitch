@@ -27,6 +27,7 @@ import { createEffect, Show } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import type { PinnedRoomToggle } from '@/stores/native-shell-store'
 import { AutoplayIcon, BackIcon, GearIcon, MicIcon, NoteGlyphIcon, TextSizeIcon, } from './icons'
+import { SHELL } from './shell.messages'
 
 const PINNED_ICONS: Record<PinnedRoomToggle['icon'], Component> = {
   'lyrics-size': TextSizeIcon,
@@ -93,7 +94,7 @@ export const RoomHeader: Component<RoomHeaderProps> = (props) => {
       <button
         type="button"
         class="mp-iconbtn"
-        aria-label="Back"
+        aria-label={SHELL.back}
         data-testid="shell-room-back"
         onClick={() => props.onBack()}
       >
@@ -112,7 +113,7 @@ export const RoomHeader: Component<RoomHeaderProps> = (props) => {
           <button
             type="button"
             class="mp-room-chip mp-room-chip--button"
-            aria-label={`${props.title()}. Tap to choose the room`}
+            aria-label={SHELL.roomChip({ room: props.title() })}
             data-testid="shell-room-chip"
             onClick={() => chip()()}
           >
@@ -166,7 +167,7 @@ export const RoomHeader: Component<RoomHeaderProps> = (props) => {
             <button
               type="button"
               class="mp-iconbtn"
-              aria-label={props.gearLabel ?? 'Practice options'}
+              aria-label={props.gearLabel ?? SHELL.practiceOptions}
               data-testid="shell-room-gear"
               onClick={() => gear()()}
             >

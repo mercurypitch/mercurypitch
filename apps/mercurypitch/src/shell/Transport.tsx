@@ -27,6 +27,7 @@ import type { Component } from 'solid-js'
 import { Show } from 'solid-js'
 import { formatElapsed } from './elapsed-time'
 import { LockIcon, PauseIcon, PlayIcon, StopIcon } from './icons'
+import { SHELL } from './shell.messages'
 
 export interface TransportProps {
   elapsedMs: () => number
@@ -55,7 +56,7 @@ export const Transport: Component<TransportProps> = (props) => {
       <button
         type="button"
         class="mp-transport__btn"
-        aria-label="Stop"
+        aria-label={SHELL.stop}
         aria-disabled={props.locked()}
         onClick={() => {
           if (props.locked()) return
@@ -70,10 +71,10 @@ export const Transport: Component<TransportProps> = (props) => {
         class="mp-transport__btn mp-transport__btn--primary"
         aria-label={
           counting()
-            ? `Counting in, beat ${props.countInBeat?.() ?? 0}`
+            ? SHELL.countingIn({ beat: props.countInBeat?.() ?? 0 })
             : props.playing()
-              ? 'Pause'
-              : 'Play'
+              ? SHELL.pause
+              : SHELL.play
         }
         aria-disabled={props.locked()}
         onClick={() => {
@@ -100,7 +101,7 @@ export const Transport: Component<TransportProps> = (props) => {
       <button
         type="button"
         class="mp-transport__btn mp-transport__btn--lock"
-        aria-label="Lock controls"
+        aria-label={SHELL.lockControls}
         aria-pressed={props.locked()}
         onClick={() => {
           void hapticTap()

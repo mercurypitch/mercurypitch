@@ -37,6 +37,7 @@ import { onCleanup, onMount } from 'solid-js'
 import { registerPushedBarEnd } from '@/stores/native-shell-store'
 import { installEdgeSwipe } from './edge-swipe'
 import { BackIcon } from './icons'
+import { SHELL } from './shell.messages'
 
 export interface PushedScreenProps {
   title: string
@@ -79,7 +80,7 @@ export const PushedScreen: Component<PushedScreenProps> = (props) => {
         <button
           type="button"
           class="mp-iconbtn"
-          aria-label="Back"
+          aria-label={SHELL.back}
           data-testid="shell-pushed-back"
           onClick={() => props.onBack()}
         >
