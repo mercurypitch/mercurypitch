@@ -123,6 +123,9 @@ function entryOf(files, dirName) {
   const pascal = dirName.replace(/(^|-)([a-z])/g, (_, __, c) => c.toUpperCase())
   const score = (f) => {
     const b = basename(f)
+    // A messages module holds a surface's words, not its code: never the
+    // way in, though it is named after its folder (`sing-room.messages.ts`).
+    if (/\.messages\.ts$/.test(b)) return 0
     if (/^index\.tsx?$/.test(b)) return 6
     if (new RegExp(`^${dirName}`, 'i').test(b)) return 5
     if (new RegExp(`^use${pascal}[A-Za-z]*\\.tsx?$`).test(b)) return 4
