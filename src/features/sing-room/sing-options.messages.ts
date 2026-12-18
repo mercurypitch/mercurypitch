@@ -97,4 +97,71 @@ const EN = {
 
 export type SingOptionsMessages = typeof EN
 
-export const SING_OPTIONS = /* @__PURE__ */ defineCopy('i18n:sing-options', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build at 390 by 844: a slot's width over the wider of an
+ * English and a Spanish sample's average advance in its font. A row is
+ * 350 px: its label, a 12 px gap, and its control as drawn.
+ *
+ *   headings        350 px of Inter 600 at 11.2 px in capitals, 0.14 em
+ *                   apart (8.41 px a character)
+ *   row labels      Inter 400 at 14.72 px (7.27), beside the control as
+ *                   drawn: Key 281 px beside its select, Scale 204 px beside
+ *                   "Harmonic Minor", Octave 206 px beside its stepper,
+ *                   Melody 235.1 px beside "Pick a song", Tempo and Melody
+ *                   volume 198 px beside a 140 px slider, Speed 262 px,
+ *                   Precount 302 px, a switch's row 294 px, Auto-calibrate
+ *                   286.1 px beside Run, All exercises and All settings
+ *                   276 px beside Open, and the session's row 223.4 px
+ *                   beside Skip and End
+ *   the scales      a select is 170 px at most: 128 px of Inter 500 at 12 px
+ *                   (5.98), less its padding and arrow
+ *   buttons         Inter 500 at 14 px (6.97), beside the row's English
+ *                   label, less a button's padding: Run 138.7 px, Open
+ *                   224.6 px on the All exercises row (235.5 px on All
+ *                   settings), Skip and End 111.7 px each, half the room
+ *                   "Session" leaves them
+ *
+ * `{bpm}` and `{volume}` are counted as written, longer than any number
+ * they stand for.
+ */
+const BUDGETS = {
+  keySection: 41,
+  key: 38,
+  scale: 28,
+  major: 21,
+  naturalMinor: 21,
+  harmonicMinor: 21,
+  melodicMinor: 21,
+  octave: 28,
+  setup: 41,
+  melody: 32,
+  tempo: 27,
+  speed: 36,
+  precount: 41,
+  whatYouHear: 41,
+  melodyVolume: 27,
+  metronomeRow: 40,
+  mic: 41,
+  micOnArrivalRow: 40,
+  autoCalibrate: 39,
+  run: 19,
+  session: 41,
+  sessionUnnamed: 30,
+  skip: 16,
+  end: 16,
+  perNote: 41,
+  showAccuracy: 40,
+  exercises: 41,
+  allExercises: 37,
+  more: 41,
+  allSettings: 37,
+  open: 32,
+} as const
+
+export const SING_OPTIONS = /* @__PURE__ */ defineCopy(
+  'i18n:sing-options',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

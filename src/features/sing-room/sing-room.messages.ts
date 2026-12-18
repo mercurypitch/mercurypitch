@@ -150,4 +150,71 @@ const EN = {
 
 export type SingRoomMessages = typeof EN
 
-export const SING_ROOM = /* @__PURE__ */ defineCopy('i18n:sing-room', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build at 390 by 844: a slot's width over the wider of an
+ * English and a Spanish sample's average advance in its font.
+ *
+ *   the capsule     314 px of Inter 600 at 17 px (8.45 px a character), the
+ *                   capsule's 358 less its padding: Sing a note and
+ *                   Continue at rest, Continue before the microphone is
+ *                   asked for, Open Settings when it was refused, and the
+ *                   melody's sheet's three buttons
+ *   the link        Explore the rooms, 342 px of Inter 500 at 15 px (7.47)
+ *   the demo chip   334 px of Inter 500 at 13 px (6.48)
+ *   row 1           Inter 500 at 13 px (6.48). The key chip and the
+ *                   microphone's chip never shrink, and the melody's chip
+ *                   takes a line of its own when they leave it less than
+ *                   its floor, so the two share the row's 358 px: the key
+ *                   has 197.5 px beside "Listening" (a 104.5 px chip), less
+ *                   an 8 px gap and its own padding and icon (48 px); the
+ *                   microphone's word has 129.4 px beside the widest
+ *                   English key, "C♯ pentatonic minor" (a 172.6 px chip)
+ *   No voice        272.8 px of Inter 500 at 13 px: the row less the pitch
+ *                   pill's padding and its note and mark
+ *   the coach mark  204 px inside its 230 px cap: a line of Inter 600 at
+ *                   12 px (6.03) for its title, and for its body two lines
+ *                   of Inter 400 at 13 px (6.42), where the English already
+ *                   takes two
+ *   headings        358 px of Inter 600 at 20 px (9.85): the melody's sheet
+ *                   with no melody named, and the room's sheet
+ *   Pick a song     the options' Melody row: 260.4 px of Inter 500 at 14 px
+ *                   (6.97) beside the row's label, less the button's padding
+ *   the glass       its label, 328 px of Inter 500 at 12 px (5.98) over the
+ *                   slider; a stop, the 7ch box at the slider's end, 58.7 px
+ *                   of Inter 500 at 13 px (6.48)
+ *
+ * `{key}` and `{scale}` are counted as written: a key's name ("C♯") is
+ * shorter than `{key}`.
+ */
+const BUDGETS = {
+  singNote: 37,
+  continueMelody: 37,
+  primingContinue: 37,
+  openSettings: 37,
+  exploreRooms: 45,
+  demoChip: 51,
+  coachTitle: 33,
+  coachBody: 63,
+  noVoice: 42,
+  keyName: 30,
+  ownScale: 30,
+  listening: 19,
+  paused: 19,
+  micOff: 19,
+  theMelody: 36,
+  pickSong: 37,
+  playAgain: 37,
+  changeSong: 37,
+  removeSong: 37,
+  pickerTitle: 36,
+  glass: 54,
+  glassStop: 9,
+} as const
+
+export const SING_ROOM = /* @__PURE__ */ defineCopy(
+  'i18n:sing-room',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

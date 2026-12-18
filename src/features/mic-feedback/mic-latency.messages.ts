@@ -124,4 +124,31 @@ export type MicLatencyMessages = typeof EN
 /** The English, which the wizard's tests read the TV's note against. */
 export const MIC_LATENCY_ENGLISH: MicLatencyMessages = EN
 
-export const MIC_LATENCY = /* @__PURE__ */ defineCopy('i18n:mic-latency', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build at 390 by 844, in Settings, Microphone: a slot's
+ * width over the wider of an English and a Spanish sample's average advance
+ * in its font. The panel is 350 px inside its padding.
+ *
+ *   the title       320 px of Inter 700 at 13.6 px (6.88 px a character),
+ *                   beside the 22 px close button and an 8 px gap
+ *   the buttons     two share a row, which puts the second under the first
+ *                   when they do not fit: 140.2 px each of Inter 600 at
+ *                   12.8 px (6.43), half of 350 px less an 8 px gap, less a
+ *                   button's padding
+ */
+const BUDGETS = {
+  title: 46,
+  start: 21,
+  clear: 21,
+  tryAgain: 21,
+  useThis: 21,
+  measureAgain: 21,
+} as const
+
+export const MIC_LATENCY = /* @__PURE__ */ defineCopy(
+  'i18n:mic-latency',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

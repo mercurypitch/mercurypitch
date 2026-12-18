@@ -58,4 +58,22 @@ const EN = {
 
 export type MicFeedbackMessages = typeof EN
 
-export const MIC_FEEDBACK = /* @__PURE__ */ defineCopy('i18n:mic-feedback', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build at 390 by 844 from the classes the notice draws: a
+ * slot's width over the wider of an English and a Spanish sample's average
+ * advance in its font. A notice's button keeps at most half of the pill's
+ * 356 px, beside its words: 148 px of Inter 650 at 14 px (7.06 px a
+ * character), less the button's padding and border.
+ */
+const BUDGETS = {
+  enableMic: 20,
+  openMicSettings: 20,
+} as const
+
+export const MIC_FEEDBACK = /* @__PURE__ */ defineCopy(
+  'i18n:mic-feedback',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

@@ -81,4 +81,43 @@ const EN = {
 
 export type SingTakeMessages = typeof EN
 
-export const SING_TAKE = /* @__PURE__ */ defineCopy('i18n:sing-take', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build at 390 by 844: a slot's width over the wider of an
+ * English and a Spanish sample's average advance in its font.
+ *
+ *   headings        358 px of Inter 600 at 20 px (9.85 px a character)
+ *   the numbers     a stat's 143 px inside its padding: Inter 600 at 24 px
+ *                   (12.13) for the number, and Inter 400 at 12 px (5.93)
+ *                   for the label under it
+ *   the buttons     Discard and Keep share a row: 129 px each of Inter 600
+ *                   at 17 px (8.45), half of 358 px less a 12 px gap, less
+ *                   a capsule's padding
+ *   Remove          113 px of Inter 500 at 13 px (6.48): half a row less
+ *                   the button's padding and its glyph, beside the take's
+ *                   two lines
+ *
+ * A placeholder is counted as written. `{low}` and `{high}` are 11
+ * characters as written and at most 6 as drawn ("C♯3", "F♯4"), so `range`
+ * gets the 5 back: the stat's 143 px hold 11 drawn, 16 as written.
+ */
+const BUDGETS = {
+  title: 36,
+  duration: 24,
+  thisSession: 24,
+  rangeTouched: 24,
+  heldWithin: 24,
+  takes: 11,
+  range: 16,
+  discard: 15,
+  keep: 15,
+  listTitle: 36,
+  remove: 17,
+} as const
+
+export const SING_TAKE = /* @__PURE__ */ defineCopy(
+  'i18n:sing-take',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)
