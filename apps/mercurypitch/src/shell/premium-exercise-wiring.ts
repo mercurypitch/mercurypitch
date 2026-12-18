@@ -5,7 +5,9 @@
 // The Sing room opens an exercise from its row, its picker and its options
 // (premium exercises, the exercise entry), always by id. This turns the id
 // into the screen the shell pushes, so the room never names a screen and the
-// shell needs no method per exercise.
+// shell needs no method per exercise. The same id names the exercise: its
+// room's title (screen-titles.messages.ts), which the ways in read through
+// the API (`exerciseName`), so a card names a room as its bar does.
 //
 // The tap that opens a room is also where its heaviest art starts loading:
 // Echo's sky plate is decoded while the screen pushes in (plate-loader.ts),
@@ -42,12 +44,30 @@ import { nativeDeviceApi } from '@/stores/native-shell-store'
 import { cloudSubscribed, offerForRoom, openRoomFromCard, } from './free-taste-gate'
 import type { PushedScreen } from './pushed-screen-ids'
 import { pushScreen } from './run-shell-store'
+import { SCREEN_TITLES } from './screen-titles.messages'
 
 /** What the shell adds to the API it registers for the rooms. */
-export type PremiumExerciseApi = Pick<NativeShellApi, 'openExercise'>
+export type PremiumExerciseApi = Pick<
+  NativeShellApi,
+  'openExercise' | 'exerciseName'
+>
+
+/** The screens the exercises open on: rooms, each titled with its name. */
+type RoomScreen = Extract<
+  PushedScreen,
+  | 'long-note'
+  | 'echo'
+  | 'lip-roll'
+  | 'ng-slides'
+  | 'warm-up'
+  | 'home-note'
+  | 'first-note'
+  | 'leap'
+  | 'harmony'
+>
 
 /** The screen each exercise opens on. */
-const SCREENS: Readonly<Record<PremiumExerciseId, PushedScreen>> = {
+const SCREENS: Readonly<Record<PremiumExerciseId, RoomScreen>> = {
   [EXERCISE_LONG_NOTE_LANTERN]: 'long-note',
   [EXERCISE_ECHO_STARS]: 'echo',
   [EXERCISE_LIP_ROLL_BAY]: 'lip-roll',
@@ -164,6 +184,7 @@ function install(): PremiumExerciseApi {
     openExercise: (id) => {
       openRoomFromCard(id, openPremiumExercise)
     },
+    exerciseName: (id) => SCREEN_TITLES[SCREENS[id]],
   }
 }
 
