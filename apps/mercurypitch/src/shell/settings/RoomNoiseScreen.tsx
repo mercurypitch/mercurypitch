@@ -13,13 +13,19 @@ import { For, Show } from 'solid-js'
 import { describeSensitivityPosition, SENSITIVITY_STOPS, sensitivityPresetLabel, } from '@/lib/sensitivity-scale'
 import type { SensitivityPreset } from '@/stores/settings-store'
 import { applySensitivityPosition, sensitivityPosition, } from '@/stores/settings-store'
+import { ROOM_NOISE } from './room-noise.messages'
 import { SettingsChoice } from './SettingsList'
 
 /** What each room is for, under its name. */
-const ROOMS: Record<SensitivityPreset, string> = {
-  quiet: 'A quiet room: the softest notes get through',
-  home: 'Most rooms',
-  noisy: 'A loud room: ignores more of it, and more of you with it',
+function roomLine(preset: SensitivityPreset): string {
+  switch (preset) {
+    case 'quiet':
+      return ROOM_NOISE.quietLine
+    case 'home':
+      return ROOM_NOISE.homeLine
+    case 'noisy':
+      return ROOM_NOISE.noisyLine
+  }
 }
 
 export function RoomNoiseScreen(): JSX.Element {
@@ -28,14 +34,14 @@ export function RoomNoiseScreen(): JSX.Element {
 
   return (
     <div class="mp-set" data-testid="room-noise-screen">
-      <p class="mp-set__caption">How much of the room to ignore.</p>
-      <div class="mp-set-list" role="radiogroup" aria-label="Room noise">
+      <p class="mp-set__caption">{ROOM_NOISE.caption}</p>
+      <div class="mp-set-list" role="radiogroup" aria-label={ROOM_NOISE.group}>
         <For each={SENSITIVITY_STOPS}>
           {(stop) => (
             <SettingsChoice
               id={stop.preset}
               label={sensitivityPresetLabel(stop.preset)}
-              sub={ROOMS[stop.preset]}
+              sub={roomLine(stop.preset)}
               checked={sensitivityPosition() === stop.position}
               onChoose={() => {
                 applySensitivityPosition(stop.position)
@@ -47,7 +53,7 @@ export function RoomNoiseScreen(): JSX.Element {
           <SettingsChoice
             id="between"
             label={describeSensitivityPosition(sensitivityPosition())}
-            sub="Set by hand"
+            sub={ROOM_NOISE.setByHand}
             checked={true}
             onChoose={() => undefined}
           />

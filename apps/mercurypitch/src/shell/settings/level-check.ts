@@ -20,6 +20,7 @@ import type { Accessor } from 'solid-js'
 import { createSignal } from 'solid-js'
 import { micLevelFraction, rmsOfTimeData } from '@/lib/mic-level'
 import { micManager } from '@/lib/mic-manager'
+import { MICROPHONE } from './microphone.messages'
 
 export type LevelCheckState =
   | 'idle'
@@ -111,16 +112,17 @@ function signed(value: number): string {
 /** "Peak −9 dB", with a true minus sign, as 7a writes it. */
 export function peakText(db: number): string {
   const whole = Math.round(db)
-  if (whole <= FLOOR_DB) return `Peak below ${signed(FLOOR_DB)} dB`
-  return `Peak ${signed(whole)} dB`
+  if (whole <= FLOOR_DB) return MICROPHONE.peakBelow({ db: signed(FLOOR_DB) })
+  return MICROPHONE.peak({ db: signed(whole) })
 }
 
 /** The meter's name for a screen reader. */
 export function peakLabel(db: number): string {
   const whole = Math.round(db)
-  if (whole <= FLOOR_DB) return `Input level, below minus ${-FLOOR_DB} decibels`
-  const said = whole < 0 ? `minus ${-whole}` : `${whole}`
-  return `Input level, peaking at ${said} decibels`
+  if (whole <= FLOOR_DB) return MICROPHONE.peakLabelBelow(-FLOOR_DB)
+  return whole < 0
+    ? MICROPHONE.peakLabelMinus(-whole)
+    : MICROPHONE.peakLabel(whole)
 }
 
 /** "48 kHz · mono · access allowed": what is known, in 7a's order. */
@@ -129,9 +131,11 @@ export function inputLine(facts: InputFacts): string {
   if (facts.sampleRate !== null) {
     parts.push(`${Number((facts.sampleRate / 1000).toFixed(1))} kHz`)
   }
-  if (facts.channels === 1) parts.push('mono')
-  else if (facts.channels !== null && facts.channels > 1) parts.push('stereo')
-  parts.push('access allowed')
+  if (facts.channels === 1) parts.push(MICROPHONE.mono)
+  else if (facts.channels !== null && facts.channels > 1) {
+    parts.push(MICROPHONE.stereo)
+  }
+  parts.push(MICROPHONE.accessAllowed)
   return parts.join(' · ')
 }
 
@@ -144,7 +148,7 @@ function factsOf(stream: MediaStream, contextRate: number): InputFacts {
   const settings = track?.getSettings() ?? {}
   const label = track?.label.trim() ?? ''
   return {
-    label: label === '' ? 'Microphone' : label,
+    label: label === '' ? MICROPHONE.microphone : label,
     sampleRate: positive(settings.sampleRate) ?? positive(contextRate),
     channels: positive(settings.channelCount),
   }
