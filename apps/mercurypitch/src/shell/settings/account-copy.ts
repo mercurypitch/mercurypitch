@@ -13,20 +13,32 @@
 // Nothing here says "free", "paid" or a price. A claim like that belongs in
 // this file too, the day there is one to make.
 //
+// The words themselves are messages in the app's language
+// (account.messages.ts and the modules beside it). This module reads them,
+// each when it is shown, and keeps the names the screens have always read
+// them by: the objects keep their shape, with a getter for each line, and
+// the bare lines are functions.
+//
 // The app runs on an iPad and an Android tablet too, so a line that names
-// the device in hand reads it when it is shown (device-noun.ts): "this
-// phone" on a phone, "this iPad" on an iPad. The objects keep their shape;
-// those lines are getters, and the bare lines are functions.
+// the device in hand is a whole sentence for each (device-noun.ts): "this
+// phone" on a phone, "this iPad" on an iPad.
 
-import { deviceNoun, thisDevice, thisDeviceLower } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
+import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
+import { ACCOUNT } from './account.messages'
+import { DELETE_ACCOUNT_COPY } from './delete-account.messages'
+import { KEEP_CLOUD } from './keep.cloud.messages'
+import { KEEP_COPY } from './keep.messages'
+import { SIGN_IN } from './sign-in.messages'
+import { VOICEPRINT_ASK_COPY } from './voiceprint-ask.messages'
 
 /** What an account adds: the offer and the Account screen both list these. */
 export function accountPromises(): readonly string[] {
-  const here = thisDeviceLower()
+  const noun = deviceNoun()
   return [
-    `Your whole history, not only what ${here} keeps`,
-    `On your next ${deviceNoun()}, and on the web`,
-    `Still yours if ${here} is lost`,
+    ACCOUNT.promiseHistory(noun),
+    ACCOUNT.promiseNext(noun),
+    ACCOUNT.promiseLost(noun),
   ]
 }
 
@@ -36,15 +48,12 @@ export function accountPromises(): readonly string[] {
  * above and lives with them.
  */
 export function signInEverywhere(): string {
-  return `Use the same way on ${thisDeviceLower()}, your next one and the web.`
+  return SIGN_IN.everywhere(deviceNoun())
 }
-
-/** The title over the promises on the Account screen. */
-export const ACCOUNT_ADDS_TITLE = 'An account adds'
 
 /** What stays on the device either way. Said wherever the promises are. */
 export function takesStayHere(): string {
-  return `Takes stay on ${thisDeviceLower()}.`
+  return ACCOUNT.takesStay(deviceNoun())
 }
 
 /**
@@ -52,35 +61,61 @@ export function takesStayHere(): string {
  * a beat after a take is kept in the Sing room, and whenever the Save your
  * progress row in Settings or the Cloud offer's free account asks for it.
  * Which rows it shows depends on what the phone holds and what the build
- * sells (AccountOffer.tsx); the words are all here.
+ * sells (AccountOffer.tsx); the words are keep.messages.ts and, for a build
+ * that sells Cloud, keep.cloud.messages.ts.
  */
 export const KEEP = {
-  notNow: 'Not now',
+  get notNow(): string {
+    return KEEP_COPY.notNow
+  },
   /** The title over a measured range. */
-  titleVoiceprint: 'Keep your voiceprint',
+  get titleVoiceprint(): string {
+    return KEEP_COPY.titleVoiceprint
+  },
   /** The title with no range measured, and the Settings row's label. */
-  titleProgress: 'Save your progress',
+  get titleProgress(): string {
+    return KEEP_COPY.titleProgress
+  },
   /** Over the voiceprint card. */
-  voiceprintLabel: 'Your voiceprint',
-  everywhere: 'Your progress on every phone and the web',
-  /** Only in a build that splits songs (D5 and 15.1). */
-  freeSong: '1 free karaoke song every month',
+  get voiceprintLabel(): string {
+    return KEEP_COPY.voiceprintLabel
+  },
+  get everywhere(): string {
+    return KEEP_COPY.everywhere
+  },
+  /** Only in a build that splits songs (D5 and 15.1). A plain conditional
+   *  on the constants, which a native build without Cloud folds to nothing,
+   *  leaving Cloud's words (keep.cloud.messages.ts) out of it. */
+  get freeSong(): string {
+    return IS_NATIVE_BUILD && !KARAOKE_IMPORT ? '' : KEEP_CLOUD.freeSong
+  },
   /** In the small print, with the free song: the server gives the month's
    *  song only to an account with its email confirmed (getsFreeSong,
    *  db-worker songs-allowance.ts; owner, 16 Oct). Apple, Google and an
    *  emailed code all confirm it as the account is made, so for an account
    *  made here the song is there at once: a caveat, not a benefit, so it is
-   *  not one of the rows. */
-  freeSongEmail: 'The free song is yours once your email is confirmed.',
+   *  not one of the rows. Folded as `freeSong` is. */
+  get freeSongEmail(): string {
+    return IS_NATIVE_BUILD && !KARAOKE_IMPORT ? '' : KEEP_CLOUD.freeSongEmail
+  },
   /** With no range measured, while a range finder is there to run. The
    *  range is two slides of at most eight seconds each from the voice's
    *  start (range-take.ts), and the named note under Find my range says
    *  about 20 seconds: one task, one number. */
-  findRange: 'Find your range first. About 20 seconds.',
-  apple: 'Continue with Apple',
-  google: 'Continue with Google',
-  email: 'Use email',
-} as const
+  get findRange(): string {
+    return KEEP_COPY.findRange
+  },
+  /** The sign-in sheet's words for the same two buttons. */
+  get apple(): string {
+    return SIGN_IN.apple
+  },
+  get google(): string {
+    return SIGN_IN.google
+  },
+  get email(): string {
+    return KEEP_COPY.email
+  },
+}
 
 /**
  * The one line of loss framing: true, specific, said once (S7b §3.5).
@@ -94,7 +129,7 @@ export const KEEP = {
  * opened with a secret only this device has, so no other device reaches it.
  */
 export function keepFact(): string {
-  return `Without an account, only ${thisDeviceLower()} can open it.`
+  return KEEP_COPY.fact(deviceNoun())
 }
 
 /**
@@ -103,107 +138,120 @@ export function keepFact(): string {
  * only a new one gets it: signing in to an account that already exists gets
  * no gift (db-worker launch-offer.ts). The count and the day are the
  * server's (GET /api/billing/promo/featured, `appGift`), never written in
- * here. The day is a plain fact, never a countdown (S7b §5).
+ * here. The day is a plain fact, never a countdown (S7b §5). Only a build
+ * that sells Cloud shows it, so one without folds this to nothing.
  */
 export function keepGiftLine(songs: number, until: string | null): string {
-  const more = songs === 1 ? '1 more song' : `${songs} more songs`
-  const gift = `Launch gift for new accounts: ${more}`
-  return until === null ? gift : `${gift}, until ${until}`
+  if (IS_NATIVE_BUILD && !KARAOKE_IMPORT) return ''
+  const more = KEEP_CLOUD.giftSongs(songs)
+  return until === null
+    ? KEEP_CLOUD.gift({ songs: more })
+    : KEEP_CLOUD.giftUntil({ songs: more, day: until })
 }
 
 /** The Account row in Settings. */
 export const ACCOUNT_ROW = {
-  label: 'Account',
-  get signedOutSub(): string {
-    return `Practicing on ${thisDeviceLower()}`
+  get label(): string {
+    return ACCOUNT.rowLabel
   },
-  signedOutValue: 'Sign in',
-} as const
-
-/** The More sheet's Account row with no account on the phone: the owner's
- *  words. "Keep" is Keep's sense, the account offer's, not "or lose them". */
-export const MORE_ACCOUNT_SIGNED_OUT = 'Sign in to keep your runs'
+  get signedOutSub(): string {
+    return ACCOUNT.rowSub(deviceNoun())
+  },
+  get signedOutValue(): string {
+    return ACCOUNT.rowValue
+  },
+}
 
 /** The card on the Account screen with no account on the phone. */
 export const ACCOUNT_SIGNED_OUT = {
-  title: 'No account yet',
-  get body(): string {
-    return `Everything you practice is kept on ${thisDeviceLower()}.`
+  get title(): string {
+    return ACCOUNT.noAccountTitle
   },
-} as const
+  get body(): string {
+    return ACCOUNT.noAccountBody(deviceNoun())
+  },
+}
 
 /** The note over the card when the account cannot be reached (REQ-NAM-049). */
 export const ACCOUNT_OFFLINE = {
-  title: 'Could not reach your account just now.',
-  get body(): string {
-    return `You are still signed in on ${thisDeviceLower()}; your practice here is safe.`
+  get title(): string {
+    return ACCOUNT.offlineTitle
   },
-} as const
+  get body(): string {
+    return ACCOUNT.offlineBody(deviceNoun())
+  },
+}
 
 /**
  * The card after this phone signed out of an account (REQ-NAM-054): the
  * account's history is not shown, not gone, and the phone's practice stays.
  */
 export const ACCOUNT_SIGNED_OUT_HERE = {
-  title: 'Signed out',
-  get body(): string {
-    return `Your account's history shows again when you sign in. Everything you practice is kept on ${thisDeviceLower()}.`
+  get title(): string {
+    return ACCOUNT.signedOutTitle
   },
-} as const
+  get body(): string {
+    return ACCOUNT.signedOutBody(deviceNoun())
+  },
+}
 
 /** The one question before signing out (4f, REQ-NAM-054). */
 export const SIGN_OUT_QUESTION = {
-  title: 'Sign out?',
-  get text(): string {
-    return `Your practice stays on ${thisDeviceLower()}. Sign in again any time to see your account's history.`
+  get title(): string {
+    return ACCOUNT.signOutTitle
   },
-  confirm: 'Sign out',
-} as const
-
-/**
- * Under a private Apple relay address. The web's words, verbatim: it is the
- * only way into the account where there is no Apple sheet.
- */
-export const RELAY_NOTE =
-  'Your private Apple address. Keep a note of it: it signs you in with an email code on the web or Android.'
+  get text(): string {
+    return ACCOUNT.signOutText(deviceNoun())
+  },
+  get confirm(): string {
+    return ACCOUNT.signOutConfirm
+  },
+}
 
 /**
  * Two-step sign-in as a state (S6 decision 04 A): it is set up on the web,
  * and a sign-in on this phone asks for the code whenever it is on.
  */
 export const TWO_STEP = {
-  label: 'Two-step sign-in',
+  get label(): string {
+    return ACCOUNT.twoStep
+  },
   get offSub(): string {
-    return `Turn it on from the web. ${thisDevice()} asks for the code.`
+    return ACCOUNT.twoStepOff(deviceNoun())
   },
   get onSub(): string {
-    return `Change it from the web. ${thisDevice()} asks for the code.`
+    return ACCOUNT.twoStepOn(deviceNoun())
   },
-} as const
+}
 
 /**
  * The one-time note after signing in to an account that already existed
  * (4b, REQ-NAM-043 to 045). It says the account's history reached this
  * phone, and what did not: takes stay on the device that kept them, which
- * may be another one, so this line names no device.
+ * may be another one, so that line names no device.
  */
 export const FILL_NOTE = {
   get lead(): string {
-    return `Your account's history is on ${thisDeviceLower()} now:`
+    return ACCOUNT.fillLead(deviceNoun())
   },
-  takes: 'Takes stay on the device that kept them.',
-  failedTitle: "Could not load your account's history just now.",
+  get takes(): string {
+    return ACCOUNT.fillTakes
+  },
+  get failedTitle(): string {
+    return ACCOUNT.fillFailedTitle
+  },
   get failedBody(): string {
-    return `What ${thisDeviceLower()} kept is still here.`
+    return ACCOUNT.fillFailedBody(deviceNoun())
   },
-} as const
+}
 
 /** "38 runs and 2 voiceprints.", the counts after FILL_NOTE.lead. */
 export function fillLine(runs: number, voiceprints: number): string {
-  if (runs === 0 && voiceprints === 0) return 'no runs or voiceprints yet.'
-  const count = (n: number, one: string, many: string): string =>
-    `${n} ${n === 1 ? one : many}`
-  return `${count(runs, 'run', 'runs')} and ${count(voiceprints, 'voiceprint', 'voiceprints')}.`
+  if (runs === 0 && voiceprints === 0) return ACCOUNT.fillNone
+  return ACCOUNT.fillCounts({
+    runs: ACCOUNT.fillRuns(runs),
+    voiceprints: ACCOUNT.fillVoiceprints(voiceprints),
+  })
 }
 
 /**
@@ -211,83 +259,111 @@ export function fillLine(runs: number, voiceprints: number): string {
  * the voiceprints made on this phone before signing in are not the
  * account's until the singer says so, because a phone can be shared (D2).
  * The web's Voice section asks the same, in the same words
- * (VoiceSection.tsx), with the device in hand named.
+ * (VoiceSection.tsx), with the device in hand named. The words are
+ * voiceprint-ask.messages.ts, with Keep's Not now and the Account screen's
+ * Saving…
  */
 export const VOICEPRINT_ASK = {
-  keep: 'Keep on this account',
-  saving: 'Saving…',
-  notNow: 'Not now',
-} as const
+  get keep(): string {
+    return VOICEPRINT_ASK_COPY.keep
+  },
+  get saving(): string {
+    return ACCOUNT.saving
+  },
+  get notNow(): string {
+    return KEEP_COPY.notNow
+  },
+}
 
 /** The ask's title: "Keep this voiceprint on your account?" */
 export function voiceprintAskTitle(count: number): string {
-  return count === 1
-    ? 'Keep this voiceprint on your account?'
-    : 'Keep these voiceprints on your account?'
+  return VOICEPRINT_ASK_COPY.title(count === 1 ? 'one' : 'more')
 }
 
 /** Under the title, and the Account screen's note: what is not there yet. */
 export function voiceprintAskBody(count: number): string {
-  const here = thisDeviceLower()
-  return count === 1
-    ? `A voiceprint made on ${here} before signing in is not part of this account yet.`
-    : `${count} voiceprints made on ${here} before signing in are not part of this account yet.`
+  const noun = deviceNoun()
+  if (count === 1) return VOICEPRINT_ASK_COPY.bodyOne(noun)
+  if (noun === 'iPad') return VOICEPRINT_ASK_COPY.bodyIpad(count)
+  if (noun === 'tablet') return VOICEPRINT_ASK_COPY.bodyTablet(count)
+  return VOICEPRINT_ASK_COPY.bodyPhone(count)
 }
 
 /** Said once they are kept: the web's words. */
 export function voiceprintsKept(count: number): string {
   return count === 1
-    ? 'Voiceprint saved to your account.'
-    : `${count} voiceprints saved to your account.`
+    ? VOICEPRINT_ASK_COPY.keptOne
+    : VOICEPRINT_ASK_COPY.kept(count)
 }
 
-/** The Delete account screen (5a): the loss named before anything happens. */
+/**
+ * The Delete account screen (5a): the loss named before anything happens.
+ * The words are delete-account.messages.ts.
+ */
 export const DELETE_ACCOUNT = {
-  lead: 'Deleting cannot be undone. This is what happens.',
-  goesTitle: 'What goes',
-  goes: [
-    'Your account, and each way of signing in to it',
-    'The history and voiceprints kept in it',
-    'Leaderboard entries and any unspent credits',
-  ],
+  get lead(): string {
+    return DELETE_ACCOUNT_COPY.lead
+  },
+  get goesTitle(): string {
+    return DELETE_ACCOUNT_COPY.goesTitle
+  },
+  get goes(): readonly string[] {
+    return [
+      DELETE_ACCOUNT_COPY.goesAccount,
+      DELETE_ACCOUNT_COPY.goesHistory,
+      DELETE_ACCOUNT_COPY.goesBoards,
+    ]
+  },
   /** For a guest: the account made online for the phone has no way of
    *  signing in to it. The other two lines are the same. */
   get guestGoes(): readonly string[] {
-    return [
-      `The account saved online for ${thisDeviceLower()}`,
-      ...this.goes.slice(1),
-    ]
+    return [DELETE_ACCOUNT_COPY.goesGuest(deviceNoun()), ...this.goes.slice(1)]
   },
   /** Only for an account made with Sign in with Apple. */
   apple: {
-    label: 'Sign in with Apple stops for Mercury Pitch',
-    sub: 'Apple is told to forget the link.',
+    get label(): string {
+      return DELETE_ACCOUNT_COPY.appleLabel
+    },
+    get sub(): string {
+      return DELETE_ACCOUNT_COPY.appleSub
+    },
   },
   get staysTitle(): string {
-    return `What stays on ${thisDeviceLower()}`
+    return DELETE_ACCOUNT_COPY.staysTitle(deviceNoun())
   },
   stays: {
-    label: 'Takes and practice kept here',
+    get label(): string {
+      return DELETE_ACCOUNT_COPY.staysLabel
+    },
     get sub(): string {
-      return `They stay, under a new identity for ${thisDeviceLower()}.`
+      return DELETE_ACCOUNT_COPY.staysSub(deviceNoun())
     },
   },
   /** A way to delete it with no app (REQ-NAM-060). */
-  elsewhere:
-    'No app to hand? The same button is in Settings at mercurypitch.com, once you sign in.',
-  button: 'Delete account',
-} as const
+  get elsewhere(): string {
+    return DELETE_ACCOUNT_COPY.elsewhere
+  },
+  get button(): string {
+    return DELETE_ACCOUNT_COPY.button
+  },
+}
 
 /** The one question before deleting (5b, decision 03 A). */
 export const DELETE_QUESTION = {
-  title: 'Delete your account?',
-  text: 'This cannot be undone. Your account and the history kept in it are erased.',
-  confirm: 'Delete',
-} as const
+  get title(): string {
+    return DELETE_ACCOUNT_COPY.questionTitle
+  },
+  get text(): string {
+    return DELETE_ACCOUNT_COPY.questionText
+  },
+  get confirm(): string {
+    return DELETE_ACCOUNT_COPY.questionConfirm
+  },
+}
 
 /** The line on Settings after a deletion (5d, REQ-NAM-059). */
 export function accountDeleted(): string {
-  return `Your account is deleted. Practice on ${thisDeviceLower()} stays here.`
+  return DELETE_ACCOUNT_COPY.deleted(deviceNoun())
 }
 
 /**
@@ -299,22 +375,25 @@ export function accountDeleted(): string {
  */
 export const STORAGE_COPY = {
   get clearTakes(): string {
-    return `They are only on ${thisDeviceLower()}, so they cannot come back. Your history and voiceprints stay.`
+    return ACCOUNT.clearTakes(deviceNoun())
   },
   clearVoiceprints: {
     get account(): string {
-      return `The copies on ${thisDeviceLower()} go. Your account keeps the ones it holds.`
+      return ACCOUNT.clearPrintsAccount(deviceNoun())
     },
     get online(): string {
-      return `The copies on ${thisDeviceLower()} go. Copies saved online with your history stay.`
+      return ACCOUNT.clearPrintsOnline(deviceNoun())
     },
     get phoneOnly(): string {
-      return `They are only on ${thisDeviceLower()}, so they cannot come back. Your history and takes stay.`
+      return ACCOUNT.clearPrintsHere(deviceNoun())
     },
   },
-} as const
+}
 
 /** The Takes row's line: "23 takes, only on this phone" (or this iPad). */
 export function takesLine(count: number): string {
-  return `${count} ${count === 1 ? 'take' : 'takes'}, only on ${thisDeviceLower()}`
+  const noun = deviceNoun()
+  if (noun === 'iPad') return ACCOUNT.takesIpad(count)
+  if (noun === 'tablet') return ACCOUNT.takesTablet(count)
+  return ACCOUNT.takesPhone(count)
 }

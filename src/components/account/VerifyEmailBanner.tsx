@@ -24,10 +24,12 @@ import type { Component } from 'solid-js'
 import { createEffect, createSignal, onMount, Show } from 'solid-js'
 import { authStamp, fetchMe, hasValidToken, resendVerificationEmail, takeEmailVerifyResult, } from '@/db/services/auth-service'
 import { publishFootSpace } from '@/lib/foot-space'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { failureText } from '@/lib/no-answer-copy'
 import { confirmedGiftMessage } from '@/stores/launch-gift-store'
 import { showNotification } from '@/stores/notifications-store'
+import { VERIFY_EMAIL } from './verify-email.messages'
 import styles from './VerifyEmailBanner.module.css'
 
 const DISMISS_KEY = 'mp:verifyBannerDismissed'
@@ -127,8 +129,7 @@ export const VerifyEmailBanner: Component<VerifyEmailBannerProps> = (props) => {
     if (result.ok) {
       const confirmed = (gift: string | null): void => {
         if (gift !== null) showNotification(gift, 'success')
-        else
-          showNotification('Email confirmed. Your account is all set', 'info')
+        else showNotification(VERIFY_EMAIL.confirmed, 'info')
       }
       // Confirming claims the launch gift (launch-gift-store), and then the
       // toast says so instead. The gift is the web's: a native build folds
@@ -136,12 +137,9 @@ export const VerifyEmailBanner: Component<VerifyEmailBannerProps> = (props) => {
       if (IS_NATIVE_BUILD) confirmed(null)
       else void confirmedGiftMessage().then(confirmed)
     } else if (result.error === 'expired') {
-      showNotification(
-        'That confirmation link has expired. Use Resend to get a fresh one',
-        'error',
-      )
+      showNotification(VERIFY_EMAIL.expired, 'error')
     } else {
-      showNotification('That confirmation link is no longer valid', 'error')
+      showNotification(VERIFY_EMAIL.invalid, 'error')
     }
   })
 
@@ -153,7 +151,7 @@ export const VerifyEmailBanner: Component<VerifyEmailBannerProps> = (props) => {
       setSendState('sent')
     } catch (err) {
       setSendState('idle')
-      showNotification(failureText(err, 'Could not resend the email'), 'error')
+      showNotification(failureText(err, VERIFY_EMAIL.resendFailed), 'error')
     }
   }
 
@@ -198,25 +196,29 @@ export const VerifyEmailBanner: Component<VerifyEmailBannerProps> = (props) => {
           <path d="M22 7l-10 6L2 7" />
         </svg>
         <p class={styles.text}>
-          Confirm your email: we sent a link to <strong>{email()}</strong>
+          {withSlots(VERIFY_EMAIL.line(slots('email')), {
+            email: () => <strong>{email()}</strong>,
+          })}
         </p>
         <Show
           when={sendState() !== 'sent'}
-          fallback={<span class={styles.sent}>Sent. Check your inbox</span>}
+          fallback={<span class={styles.sent}>{VERIFY_EMAIL.sent}</span>}
         >
           <button
             class={styles.resend}
             onClick={() => void resend()}
             disabled={sendState() === 'sending'}
           >
-            {sendState() === 'sending' ? 'Sending…' : 'Resend'}
+            {sendState() === 'sending'
+              ? VERIFY_EMAIL.sending
+              : VERIFY_EMAIL.resend}
           </button>
         </Show>
         <button
           class={styles.close}
           onClick={dismiss}
-          aria-label="Dismiss"
-          title="Dismiss for this session"
+          aria-label={VERIFY_EMAIL.dismiss}
+          title={VERIFY_EMAIL.dismissTip}
         >
           <svg
             viewBox="0 0 24 24"

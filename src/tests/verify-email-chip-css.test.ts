@@ -102,9 +102,10 @@ const TOP_LEVEL = scope(null)
 const PHONE = scope('max-width: 600px')
 const STRIP_WIDTHS = [...TOP_LEVEL, ...scope('max-width: 768px')]
 
-/** The X's own box: its 14 px icon and its padding on both sides. */
+/** The X's own box: its 14 px icon and its padding on both sides. Found by
+ *  its class, as its name is a message in the app's language. */
 const X_BOX = (() => {
-  const icon = /aria-label="Dismiss"[\s\S]*?width="(\d+)"/.exec(tsx)
+  const icon = /class=\{styles\.close\}[\s\S]*?width="(\d+)"/.exec(tsx)
   return Number(icon?.[1]) + 2 * px(style(TOP_LEVEL, '.close').padding)
 })()
 

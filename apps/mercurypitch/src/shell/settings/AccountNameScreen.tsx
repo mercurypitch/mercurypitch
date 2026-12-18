@@ -13,6 +13,7 @@ import { createSignal, Show } from 'solid-js'
 import { failureText } from '@/lib/no-answer-copy'
 import { showNotification } from '@/stores/notifications-store'
 import { popScreen } from '../run-shell-store'
+import { ACCOUNT } from './account.messages'
 import { saveAccountName } from './account-actions'
 import { accountCard } from './account-state'
 
@@ -35,7 +36,7 @@ export function AccountNameScreen(): JSX.Element {
     setError('')
     try {
       await saveAccountName(typed())
-      showNotification('Name updated', 'info')
+      showNotification(ACCOUNT.nameSaved, 'info')
       popScreen()
     } catch (err) {
       setError(failureText(err, String(err)))
@@ -54,7 +55,7 @@ export function AccountNameScreen(): JSX.Element {
       }}
     >
       <label class="mp-field">
-        <span class="mp-field__label">Name</span>
+        <span class="mp-field__label">{ACCOUNT.nameLabel}</span>
         <input
           class="mp-field__input"
           type="text"
@@ -73,9 +74,7 @@ export function AccountNameScreen(): JSX.Element {
         class={empty() ? 'mp-set__error' : 'mp-set__caption'}
         data-testid="account-name-hint"
       >
-        {empty()
-          ? 'A name cannot be empty.'
-          : 'Shown on leaderboards and shared content.'}
+        {empty() ? ACCOUNT.nameEmpty : ACCOUNT.nameHint}
       </p>
       <Show when={error() !== ''}>
         <p class="mp-set__error" role="alert" data-testid="account-error">
@@ -88,7 +87,7 @@ export function AccountNameScreen(): JSX.Element {
         disabled={!canSave()}
         data-testid="account-name-save"
       >
-        {busy() ? 'Saving…' : 'Save'}
+        {busy() ? ACCOUNT.saving : ACCOUNT.save}
       </button>
     </form>
   )

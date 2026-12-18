@@ -34,7 +34,7 @@
 // backdrop and a swipe. The ceremonies are the sign-in sheet's own
 // (sign-in-flow.ts), drawn here, and a second factor owed is finished on the
 // sign-in sheet's code pane. When and whether Keep opens is
-// account-offer.ts; every word is account-copy.ts.
+// account-offer.ts; every word is account-copy.ts or keep.messages.ts.
 
 import type { JSX } from 'solid-js'
 import { createMemo, onCleanup, onMount, Show } from 'solid-js'
@@ -48,13 +48,13 @@ import { buildVoiceprintHint } from '@/db/services/voiceprint-service'
 import { appleSignInOffered, nativeGoogleSignInOffered, } from '@/features/account/sign-in-methods'
 import { karaokeSongs } from '@/features/karaoke-room/karaoke-songs'
 import { offerDay } from '@/lib/launch-gift-copy'
-import { PRIVACY_URL, TERMS_URL } from '@/lib/legal-links'
 import { KARAOKE_IMPORT } from '@/lib/native-build'
 import { ChevronIcon, GiftIcon, MailIcon, MicIcon, NoteGlyphIcon, PrintIcon, ProgressIcon, } from '../icons'
 import { onboardingShown } from '../run-shell-store'
 import { watchScrollEdges } from '../scroll-edge'
 import { KEEP, keepFact, keepGiftLine } from './account-copy'
 import { closeOffer, declineOffer, keepArrival, keepChose, offerOpen, rangeFinder, } from './account-offer'
+import { KEEP_COPY } from './keep.messages'
 import { liveAppGift } from './keep-gift'
 import type { KeepableVoiceprint } from './keep-voiceprint'
 import { keepableVoiceprint, keepRange } from './keep-voiceprint'
@@ -62,7 +62,7 @@ import type { SignInProvider } from './sign-in-flow'
 import { createSignInFlow } from './sign-in-flow'
 import { afterSignIn } from './sign-in-landing'
 import { openSignIn, openSignInByEmail } from './sign-in-state'
-import { FailureLine } from './SignInSheet'
+import { AcceptTerms, FailureLine } from './SignInSheet'
 
 /** The free song and the gift are songs: a build that splits them, for a
  *  singer without the subscription, which has its 20 (S7b §2). */
@@ -100,7 +100,7 @@ export function VoiceprintCard(props: {
           {(twin) => (
             // The name held together: "Kurt / Cobain" read as two people.
             <span class="mp-keep__print-twin">
-              You share a range with {twin().replace(/ /gu, '\u00a0')}.
+              {KEEP_COPY.twin({ twin: twin().replace(/ /gu, '\u00a0') })}
             </span>
           )}
         </Show>
@@ -296,15 +296,7 @@ export function AccountOfferSheet(): JSX.Element {
           <Ways />
           <p class="mp-signin__fine" data-testid="keep-fine">
             <Show when={songsOffered()}>{`${KEEP.freeSongEmail} `}</Show>
-            By continuing you accept the{' '}
-            <a href={TERMS_URL} target="_blank" rel="noopener noreferrer">
-              Terms
-            </a>{' '}
-            and the{' '}
-            <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">
-              Privacy policy
-            </a>
-            .
+            <AcceptTerms />
           </p>
         </div>
       </div>

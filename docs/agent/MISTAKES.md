@@ -2487,6 +2487,20 @@ before it is saved.
 **Rule:** keep the slot and make the phrase a message that fills it (`TV.remember({ tv: name ?? TV.thisTv })`), and say in the translator note what fills the placeholder. Write the sentence out whole only where the diff passes it (`TV.connectedUnnamed`, whose "A TV" the diff does not read as copy).
 **See:** `scripts/i18n-english-diff.mjs`, `apps/mercurypitch/src/shell/tv/tv-copy.ts`, `apps/mercurypitch/src/shell/tv/tv.messages.ts`
 
+### Find an element in a test that reads source by its class, never by its English
+
+**Symptom:** after the verify-email strip's move, `verify-email-chip-css.test.ts` read the round button's width as NaN and failed five checks, with the page unchanged.
+**Cause:** the test reads `VerifyEmailBanner.tsx` as text and found the button by `aria-label="Dismiss"`, which the move made `aria-label={VERIFY_EMAIL.dismiss}`.
+**Rule:** before moving a surface, grep the tests that read its source as text (`readFileSync` or a `?raw` import of the `.tsx`) for its English, and find the element there by its class or test id. Changing such a locator edits no English assertion; say so in the pull request.
+**See:** `src/tests/verify-email-chip-css.test.ts` (`X_BOX`)
+
+### Keep a moved line in one run of text, or a screenshot moves a glyph
+
+**Symptom:** after the sign-in sheet's move, its small print differed from the base screenshot in 42 pixels of one letter, the "i" of "continuing", with the same words, font and box.
+**Cause:** Solid folds `{' '}` into its template, so the base drew "New here? ... By continuing you accept the " as one text node. The move drew `{SIGN_IN.newHere} <AcceptTerms />`, three text nodes, and the browser starts each from a position rounded to its layout grid: one glyph after the joins fell across a subpixel step.
+**Rule:** when a move turns one run of JSX text into several messages, join them into one string before drawing it (`AcceptTerms`'s `lead`), and compare screenshots pixel for pixel to find the rest.
+**See:** `apps/mercurypitch/src/shell/settings/SignInSheet.tsx` (`AcceptTerms`)
+
 ## Process
 
 ### Validate native notation, not just the exporter importing its own bytes

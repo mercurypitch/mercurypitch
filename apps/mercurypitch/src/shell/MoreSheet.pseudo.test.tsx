@@ -6,10 +6,11 @@
 // come through the language layer (more.messages.ts and, for Community's
 // row, more-community.messages.ts), so a page in the pseudo-language shows
 // none of them in plain English. What it still shows, each named where it
-// is asserted: the Developer row, a test build's, with its build line; the
-// Account row's line with no account, which is the Account screen's words
-// (settings/account-copy.ts) and moves with that screen; a running
-// Legend's closing time, which is the Legend's (legend/legend-lines.ts).
+// is asserted: the Developer row, a test build's, with its build line; and
+// a running Legend's closing time, which is the Legend's
+// (legend/legend-lines.ts). The Account row's line with no account is the
+// Account screen's words (settings/account.messages.ts), through the layer
+// too.
 // Both switches of Together are on here, so every row is drawn. Community's
 // line joins two counts, each a message of its own, so the sweep is the one
 // that reads a message within a message (src/tests/helpers/pseudo-sweep.ts).
@@ -146,7 +147,7 @@ describe('the More sheet in the pseudo-language', () => {
     expect(left).toHaveLength(2)
   })
 
-  it("says the Account row's line in the layer's words once signed in, and the Account screen's without an account", () => {
+  it("says the Account row's line in the layer's words, signed in or not", () => {
     held.signedIn = true
     let sheet = openSheet()
     const account = (): string =>
@@ -157,8 +158,8 @@ describe('the More sheet in the pseudo-language', () => {
 
     held.signedIn = false
     sheet = openSheet()
-    // The Account screen's words (settings/account-copy.ts).
-    expect(account()).toBe('Sign in to keep your runs')
+    // The Account screen's words (settings/account.messages.ts).
+    expect(account()).toMatch(PSEUDO)
   })
 })
 

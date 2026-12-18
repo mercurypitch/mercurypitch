@@ -25,6 +25,7 @@ import { HistoryIcon, PersonIcon, TrashIcon, TrophyIcon, WaveIcon, } from '../ic
 import { DELETE_ACCOUNT, DELETE_QUESTION } from './account-copy'
 import { deleteAccountHere } from './account-deletion'
 import { accountCard, accountSignedIn } from './account-state'
+import { DELETE_ACCOUNT_COPY } from './delete-account.messages'
 import { DeleteAccountCloud } from './DeleteAccountCloud'
 import { askSettings } from './settings-alert'
 import { SettingsGroup, SettingsRow } from './SettingsList'
@@ -64,7 +65,7 @@ export function DeleteAccountScreen(): JSX.Element {
     try {
       await deleteAccountHere()
     } catch (err) {
-      setError(failureText(err, 'Could not delete account'))
+      setError(failureText(err, DELETE_ACCOUNT_COPY.failed))
       setBusy(false)
     }
   }
@@ -130,7 +131,7 @@ export function DeleteAccountScreen(): JSX.Element {
           })
         }}
       >
-        {busy() ? 'Deleting…' : DELETE_ACCOUNT.button}
+        {busy() ? DELETE_ACCOUNT_COPY.deleting : DELETE_ACCOUNT.button}
       </button>
     </div>
   )

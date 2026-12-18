@@ -377,6 +377,12 @@ export const KARAOKE_STAGE_2 = [
     'i18n:settings-cloud',
     "Settings' words for a singer's own songs, in the build's languages",
   ],
+  // Keep's free song, its caveat and the launch gift, for a build that
+  // sells Cloud (keep.cloud.messages.ts).
+  [
+    'i18n:keep-cloud',
+    "Keep's free song and launch gift, in the build's languages",
+  ],
   [
     'Sign up and confirm your email for 1 free song a month',
     "the Cloud offer's free account",

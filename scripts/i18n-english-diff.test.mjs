@@ -136,6 +136,28 @@ export function Card(props: { count: number; name: string }) {
   assert.equal(english.strings[2].line, 9)
 })
 
+test('reads JSX text and a JSX attribute as they are shown, their entities decoded', () => {
+  const source = `export function Note() {
+  return (
+    <p title="Rock &amp; roll">
+      Enter your email and we&apos;ll send a link.{' '}
+      Hold&nbsp;it &#8230; or &#x2192; on, &unknown; stays.
+    </p>
+  )
+}
+`
+  assert.deepEqual(said('src/features/library/Note.tsx', source), [
+    ['Rock & roll', false],
+    [
+      "Enter your email and we'll send a link.{}Hold it \u2026 or \u2192 on, &unknown; stays.",
+      true,
+    ],
+  ])
+  // The message that replaces the line compares with it as the page shows it.
+  const { pool } = englishOf('src/features/library/Note.tsx', source)
+  assert.equal(pool.has("Enter your email and we'll send a link."), true)
+})
+
 test("reads a messages module's English: each leaf, each plural form, each function's strings", () => {
   const source = `import { defineCopy, plural, select } from '@/lib/i18n/copy'
 
@@ -362,6 +384,123 @@ export const SONGS = /* @__PURE__ */ defineCopy('i18n:songs', EN)
       ],
       ['1 song ready', '{} song ready'],
     ],
+  )
+})
+
+// A note and its small print, before their copy moved: each one JSX line
+// around elements.
+const NOTE_BEFORE = `export const Fine = () => (
+  <p>
+    New here? It sets up your account as you sign in. By continuing you
+    accept the{' '}<a href="/terms">Terms</a>.
+  </p>
+)
+
+export const Offline = (props: { here: string }) => (
+  <p>
+    <strong>No connection.</strong> Check the connection and try again. You
+    are still practicing on {props.here}.
+  </p>
+)
+`
+const NOTE_AFTER = `import { NOTE } from './note.messages'
+
+export const Fine = () => (
+  <p>
+    {NOTE.newHere} {NOTE.accept}
+  </p>
+)
+
+export const Offline = (props: { noun: 'phone' | 'iPad' }) => (
+  <p>
+    <strong>{NOTE.title}</strong> {NOTE.body(props.noun)}
+  </p>
+)
+`
+const noteMessages = ({
+  newHere = 'New here? It sets up your account as you sign in.',
+  phone = 'Check the connection and try again. You are still practicing on this phone.',
+} = {}) => `import { defineCopy, select } from '@/lib/i18n/copy'
+
+const EN = {
+  newHere: '${newHere}',
+  accept: 'By continuing you accept the {terms}.',
+  terms: 'Terms',
+  title: 'No connection.',
+  body: select({
+    phone: '${phone}',
+    iPad: 'Check the connection and try again. You are still practicing on this iPad.',
+  }),
+} as const
+
+export const NOTE = /* @__PURE__ */ defineCopy('i18n:note', EN)
+`
+
+test('lists the words a line drew beside an element, and sentences a line held whole, and passes', () => {
+  const diff = compareEnglish(
+    side({ 'src/Note.tsx': NOTE_BEFORE }),
+    side({
+      'src/Note.tsx': NOTE_AFTER,
+      'src/note.messages.ts': noteMessages(),
+    }),
+  )
+
+  assert.deepEqual(diff.static, { removed: [], added: [] })
+  assert.deepEqual(
+    diff.built.added.map(({ text, template }) => [text, template]),
+    [
+      [
+        'New here? It sets up your account as you sign in.',
+        'New here? It sets up your account as you sign in. By continuing you accept the{}{}.',
+      ],
+      [
+        'Check the connection and try again. You are still practicing on this phone.',
+        '{} Check the connection and try again. You are still practicing on {}.',
+      ],
+      [
+        'Check the connection and try again. You are still practicing on this iPad.',
+        '{} Check the connection and try again. You are still practicing on {}.',
+      ],
+    ],
+  )
+})
+
+test('still fails a sentence that changed as its line split, or beside an element', () => {
+  const diff = compareEnglish(
+    side({ 'src/Note.tsx': NOTE_BEFORE }),
+    side({
+      'src/Note.tsx': NOTE_AFTER,
+      'src/note.messages.ts': noteMessages({
+        newHere: 'New here? It sets up an account as you sign in.',
+        phone:
+          'Check your connection and try again. You are still practicing on this phone.',
+      }),
+    }),
+  )
+
+  assert.deepEqual(
+    diff.static.added.map(({ text }) => text),
+    [
+      'New here? It sets up an account as you sign in.',
+      'Check your connection and try again. You are still practicing on this phone.',
+    ],
+  )
+})
+
+test('takes no part of a sentence for a sentence a line held whole', () => {
+  const diff = compareEnglish(
+    side({ 'src/Note.tsx': NOTE_BEFORE }),
+    side({
+      'src/Note.tsx': NOTE_AFTER,
+      'src/note.messages.ts': noteMessages({
+        newHere: 'sets up your account as you sign in.',
+      }),
+    }),
+  )
+
+  assert.deepEqual(
+    diff.static.added.map(({ text }) => text),
+    ['sets up your account as you sign in.'],
   )
 })
 

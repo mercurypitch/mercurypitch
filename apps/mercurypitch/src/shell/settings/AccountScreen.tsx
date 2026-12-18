@@ -28,15 +28,16 @@ import { needsSignIn } from '@/db/services/auth-service'
 import type { AuthSession } from '@/db/services/auth-sessions-service'
 import { fetchSessions } from '@/db/services/auth-sessions-service'
 import { authVersion } from '@/db/services/user-service'
-import { thisDevice } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
 import { focusLost } from '@/lib/focus-lost'
 import { failureText } from '@/lib/no-answer-copy'
 import { showNotification } from '@/stores/notifications-store'
 import { isApplePrivateRelayAddress } from '../../../../../workers/db-worker/src/apple-relay'
 import { AccountIcon, BlockIcon, CopyIcon, MailIcon, PersonIcon, PhoneIcon, ShieldIcon, SignOutIcon, TrophyIcon, WarnIcon, } from '../icons'
 import { pushScreen } from '../run-shell-store'
+import { ACCOUNT } from './account.messages'
 import { setProductNews, setPublicBoards, signOutHere } from './account-actions'
-import { ACCOUNT_ADDS_TITLE, ACCOUNT_OFFLINE, ACCOUNT_SIGNED_OUT, ACCOUNT_SIGNED_OUT_HERE, RELAY_NOTE, SIGN_OUT_QUESTION, takesStayHere, TWO_STEP, } from './account-copy'
+import { ACCOUNT_OFFLINE, ACCOUNT_SIGNED_OUT, ACCOUNT_SIGNED_OUT_HERE, SIGN_OUT_QUESTION, takesStayHere, TWO_STEP, } from './account-copy'
 import { accountCard, accountDisplayName, accountProviderLine, accountReach, accountSignedIn, refreshAccount, } from './account-state'
 import { AccountFillNote } from './AccountFillNote'
 import { AccountPromises } from './AccountPromises'
@@ -68,7 +69,7 @@ function NoAccount(): JSX.Element {
           </div>
         </div>
       </div>
-      <AccountPromises title={ACCOUNT_ADDS_TITLE} />
+      <AccountPromises title={ACCOUNT.addsTitle} />
       <p class="mp-set__caption">{takesStayHere()}</p>
       <button
         type="button"
@@ -76,7 +77,7 @@ function NoAccount(): JSX.Element {
         data-testid="account-sign-in"
         onClick={openSignIn}
       >
-        Sign in or create an account
+        {ACCOUNT.signInOrCreate}
       </button>
     </>
   )
@@ -90,12 +91,9 @@ function IdentityCard(): JSX.Element {
 
   async function copyAddress(address: string): Promise<void> {
     if (await copyText(address)) {
-      showNotification('Address copied', 'info')
+      showNotification(ACCOUNT.addressCopied, 'info')
     } else {
-      showNotification(
-        'Could not copy it. Press and hold the address to copy it.',
-        'warning',
-      )
+      showNotification(ACCOUNT.copyFailed, 'warning')
     }
   }
 
@@ -121,7 +119,7 @@ function IdentityCard(): JSX.Element {
         {(address) => (
           <>
             <p class="mp-set-card__note" data-testid="account-relay-note">
-              {RELAY_NOTE}
+              {ACCOUNT.relayNote}
             </p>
             <button
               type="button"
@@ -130,7 +128,7 @@ function IdentityCard(): JSX.Element {
               onClick={() => void copyAddress(address())}
             >
               <CopyIcon size={18} />
-              Copy address
+              {ACCOUNT.copyAddress}
             </button>
           </>
         )}
@@ -142,8 +140,11 @@ function IdentityCard(): JSX.Element {
 /** "This phone and 1 other", from the account's sessions. */
 export function devicesLine(sessions: readonly AuthSession[]): string {
   const others = sessions.filter((session) => !session.current).length
-  if (others === 0) return thisDevice()
-  return `${thisDevice()} and ${others} other${others === 1 ? '' : 's'}`
+  const noun = deviceNoun()
+  if (others === 0) return ACCOUNT.devicesHere(noun)
+  if (noun === 'iPad') return ACCOUNT.devicesIpad(others)
+  if (noun === 'tablet') return ACCOUNT.devicesTablet(others)
+  return ACCOUNT.devicesPhone(others)
 }
 
 /** The rows that need the server: drawn once the account has answered. */
@@ -190,12 +191,7 @@ function AccountSettings(): JSX.Element {
     setNewsAsked(next)
     try {
       await setProductNews(next)
-      showNotification(
-        next
-          ? 'You will hear from us when something big ships'
-          : 'You are off the product news list',
-        'info',
-      )
+      showNotification(next ? ACCOUNT.newsOn : ACCOUNT.newsOff, 'info')
     } catch (err) {
       // The switch goes back to what the account holds: a switch showing an
       // answer the account never took is worse than an error line.
@@ -214,12 +210,7 @@ function AccountSettings(): JSX.Element {
     setBoardsAsked(next)
     try {
       await setPublicBoards(next)
-      showNotification(
-        next
-          ? 'Your name shows on public boards'
-          : 'Your name is off every public board, past podiums too',
-        'info',
-      )
+      showNotification(next ? ACCOUNT.boardsOn : ACCOUNT.boardsOff, 'info')
     } catch (err) {
       if (live) setError(err instanceof Error ? err.message : String(err))
     } finally {
@@ -233,7 +224,7 @@ function AccountSettings(): JSX.Element {
         <SettingsRow
           id="account-name"
           icon={<PersonIcon />}
-          label="Name"
+          label={ACCOUNT.name}
           value={accountCard()?.name ?? ''}
           onPress={() => {
             pushScreen('account-name')
@@ -246,14 +237,14 @@ function AccountSettings(): JSX.Element {
               icon={<ShieldIcon />}
               label={TWO_STEP.label}
               sub={status().enabled ? TWO_STEP.onSub : TWO_STEP.offSub}
-              value={status().enabled ? 'On' : 'Off'}
+              value={status().enabled ? ACCOUNT.on : ACCOUNT.off}
             />
           )}
         </Show>
         <SettingsRow
           id="devices"
           icon={<PhoneIcon />}
-          label="Devices"
+          label={ACCOUNT.devices}
           sub={devicesSub()}
           onPress={() => {
             pushScreen('devices')
@@ -264,7 +255,7 @@ function AccountSettings(): JSX.Element {
         <SettingsRow
           id="blocked-singers"
           icon={<BlockIcon />}
-          label="Blocked singers"
+          label={ACCOUNT.blocked}
           onPress={() => {
             pushScreen('blocked-singers')
           }}
@@ -272,11 +263,11 @@ function AccountSettings(): JSX.Element {
         <SettingsRow
           id="product-news"
           icon={<MailIcon />}
-          label="Product news by email"
+          label={ACCOUNT.news}
           accessory={
             <SettingsSwitch
               checked={newsOn()}
-              label="Product news by email"
+              label={ACCOUNT.news}
               disabled={newsAsked() !== null}
               testId="account-news"
               onChange={(next) => void changeNews(next)}
@@ -289,12 +280,12 @@ function AccountSettings(): JSX.Element {
         <SettingsRow
           id="public-boards"
           icon={<TrophyIcon />}
-          label="Show my name on public boards"
-          sub="Leagues, Legends and the leaderboard"
+          label={ACCOUNT.boards}
+          sub={ACCOUNT.boardsSub}
           accessory={
             <SettingsSwitch
               checked={boardsOn()}
-              label="Show my name on public boards"
+              label={ACCOUNT.boards}
               disabled={boardsAsked() !== null}
               testId="account-boards"
               onChange={(next) => void changeBoards(next)}
@@ -370,7 +361,7 @@ function SignedIn(): JSX.Element {
             aria-disabled={retrying() ? 'true' : undefined}
             onClick={retry}
           >
-            Try again
+            {ACCOUNT.tryAgain}
           </button>
         </Show>
       </div>
@@ -394,7 +385,7 @@ function SignedIn(): JSX.Element {
           }}
         >
           <SignOutIcon size={20} />
-          Sign out
+          {ACCOUNT.signOut}
         </button>
       </div>
     </div>

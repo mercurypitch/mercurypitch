@@ -30,6 +30,7 @@
 // The predicate is pure so the "only once per account" rule is testable
 // without a Storage or a signed-in session.
 
+import { LOCAL_PROGRESS } from '@/components/account/local-progress.messages'
 import { getDeviceId, getUserId } from '@/db/services/user-service'
 import { ENDOWED_DAY, pathProgress } from '@/features/path/path-progress'
 import { contactFormUrl } from '@/lib/contact-links'
@@ -81,25 +82,19 @@ export function isNoticeDue(input: NoticeInputs): boolean {
 }
 
 /**
- * What was left on the device, in words.
+ * What was left on the device, in words (local-progress.messages.ts).
  *
  * Counts only things a person did on purpose. Melodies are excluded:
  * the library ships with seeded samples, so a non-empty one is not
  * evidence of anything and would fire this notice on a fresh install.
  */
 export function describeLocalProgress(p: LocalProgress): string {
-  const parts: string[] = []
-  if (p.sessions > 0) {
-    parts.push(`${p.sessions} practice session${p.sessions === 1 ? '' : 's'}`)
+  const sessions = p.sessions > 0 ? LOCAL_PROGRESS.sessions(p.sessions) : null
+  const days = p.ascentDays > 0 ? LOCAL_PROGRESS.days(p.ascentDays) : null
+  if (sessions !== null && days !== null) {
+    return LOCAL_PROGRESS.both({ sessions, days })
   }
-  if (p.ascentDays > 0) {
-    parts.push(
-      `${p.ascentDays} day${p.ascentDays === 1 ? '' : 's'} of The Ascent`,
-    )
-  }
-  if (parts.length === 0) return 'your practice so far'
-  if (parts.length === 1) return parts[0]
-  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
+  return sessions ?? days ?? LOCAL_PROGRESS.nothing
 }
 
 /**
@@ -117,14 +112,15 @@ export function progressHandoffUrl(
   p: LocalProgress,
 ): string {
   const message = [
-    'Move my practice history to my account.',
+    LOCAL_PROGRESS.noteAsk,
     '',
-    'I signed in and my earlier practice stayed on my old device identity.',
-    `What is on the device: ${describeLocalProgress(p)}.`,
+    LOCAL_PROGRESS.noteWhy,
+    LOCAL_PROGRESS.noteHeld({ progress: describeLocalProgress(p) }),
     '',
-    'Please can you move it across?',
+    LOCAL_PROGRESS.notePlease,
     '',
-    '--- for Mercury Pitch, please leave this in ---',
+    LOCAL_PROGRESS.noteLeave,
+    // For the team, in every language: the two ids are the whole job.
     `device: ${deviceId}`,
     `account: ${accountId}`,
   ].join('\n')

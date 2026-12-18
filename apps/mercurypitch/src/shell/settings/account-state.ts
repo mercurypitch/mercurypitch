@@ -24,6 +24,7 @@ import { heldAccountProvider, readMe } from '@/db/services/auth-me-service'
 import type { MeResponse } from '@/db/services/auth-service'
 import { accountHeld, currentAccountId, handleCloudSessionRejected, } from '@/db/services/auth-service'
 import { authVersion, getAuthToken } from '@/db/services/user-service'
+import { ACCOUNT } from './account.messages'
 
 /** Where the last read of the account stands. */
 export type AccountReach = 'idle' | 'loading' | 'ok' | 'unreachable'
@@ -128,18 +129,15 @@ export function accountCard(): AccountCard | null {
 /** The name to show, with a plain stand-in for an account without one. */
 export function accountDisplayName(): string {
   const name = accountCard()?.name ?? ''
-  return name !== '' ? name : 'Your account'
+  return name !== '' ? name : ACCOUNT.displayName
 }
 
-const PROVIDER_NAMES: Record<string, string> = {
-  apple: 'Apple',
-  google: 'Google',
-}
-
-/** "Signed in with Apple", from a provider id. */
+/** "Signed in with Apple", from a provider id: any but Apple's and Google's
+ *  signs in with email. */
 export function providerLine(provider: string | null): string {
-  const name = provider === null ? undefined : PROVIDER_NAMES[provider]
-  return name === undefined ? 'Signed in with email' : `Signed in with ${name}`
+  return ACCOUNT.provider(
+    provider === 'apple' || provider === 'google' ? provider : 'email',
+  )
 }
 
 /** The provider line for the account signed in now, network or not. */

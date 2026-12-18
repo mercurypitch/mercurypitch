@@ -28,11 +28,12 @@ import { KARAOKE_IMPORT } from '@/lib/native-build'
 import { showNotification } from '@/stores/notifications-store'
 import { markAccountFillDue } from './account-fill'
 import { refreshAccount } from './account-state'
+import { SIGN_IN } from './sign-in.messages'
 import { askAfterSignIn } from './voiceprint-ask'
 
 /** After the surface that asked has closed: say so, and settle the takes. */
 export function afterSignIn(auth: AuthResponse): void {
-  showNotification('Signed in', 'info')
+  showNotification(SIGN_IN.signedIn, 'info')
   if (auth.isNew) void adoptDeviceVoiceprints().catch(() => 0)
   else {
     markAccountFillDue(auth.userId)

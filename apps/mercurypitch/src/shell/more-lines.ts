@@ -21,7 +21,7 @@ import type { LeagueMe } from '@/db/services/league-service'
 import { closesShortLine } from './legend/legend-lines'
 import { MORE } from './more.messages'
 import { MORE_COMMUNITY } from './more-community.messages'
-import { MORE_ACCOUNT_SIGNED_OUT } from './settings/account-copy'
+import { ACCOUNT } from './settings/account.messages'
 
 export interface KaraokeFacts {
   /** Songs in the room's library: the examples and the singer's own. */
@@ -71,7 +71,7 @@ export interface AccountFacts {
 
 /** Account: who is signed in, or why to sign in. */
 export function accountLine(facts: AccountFacts): string {
-  if (!facts.signedIn) return MORE_ACCOUNT_SIGNED_OUT
+  if (!facts.signedIn) return ACCOUNT.moreSignedOut
   const name = facts.name.trim()
   return name !== '' ? MORE.accountSignedIn({ name }) : facts.provider
 }
