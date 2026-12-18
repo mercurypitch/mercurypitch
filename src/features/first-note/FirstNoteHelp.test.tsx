@@ -4,6 +4,8 @@
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { setAppLocale } from '@/lib/i18n/locale'
+import { untranslatedText } from '@/lib/i18n/testing'
 import { ENTRY_GAP_SEC, SHORT_BREATH_SEC } from './entry-rules'
 import { OWN_SONG_MIN_ENTRIES } from './first-note-rules'
 import { FirstNoteHelp } from './FirstNoteHelp'
@@ -58,5 +60,19 @@ describe("First note's help", () => {
   it('offers no demo where the room has none', () => {
     render(() => <FirstNoteHelp isOpen close={() => undefined} />)
     expect(screen.queryByTestId('first-note-help-watch')).toBeNull()
+  })
+
+  it('says its own words through the language layer, as the pseudo-language shows', () => {
+    setAppLocale('en-XA')
+    render(() => (
+      <FirstNoteHelp isOpen close={() => undefined} onWatch={() => undefined} />
+    ))
+    const sheet = screen.getByTestId('first-note-help-sheet')
+    expect(sheet.querySelector('h2')?.textContent).toMatch(/^⟦.*⟧$/su)
+    expect(screen.getByTestId('first-note-help-few').textContent).toMatch(
+      new RegExp(`^⟦\\D*${OWN_SONG_MIN_ENTRIES}\\D.*⟧$`, 'su'),
+    )
+    // The demo's button is the demo kit's words, which move with that kit.
+    expect(untranslatedText(document.body)).toEqual(['See how it works'])
   })
 })

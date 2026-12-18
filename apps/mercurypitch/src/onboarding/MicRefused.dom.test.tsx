@@ -14,6 +14,8 @@ import { announceAppReturn } from '@/components/room-kit/app-leave'
 import { MercView } from '@/components/room-kit/MercView'
 import controls from '@/components/room-kit/RoomControls.module.css'
 import { CaptureError } from '@/components/room-kit/useExerciseCapture'
+import { setAppLocale } from '@/lib/i18n/locale'
+import { untranslatedText } from '@/lib/i18n/testing'
 import type * as MicSentinel from '@/lib/mic-sentinel'
 import { registerShellApi } from '@/stores/native-shell-store'
 import type { RenderedShell } from '../shell/render-for-test'
@@ -158,5 +160,21 @@ describe('a refused mic in the first run, on the phone', () => {
     expect(controller?.state().phase).toBe('blocked')
     expect(q('onboarding-line')?.textContent).toBe(ONBOARDING_COPY.micStillOff)
     expect(q('mic-open-settings')).not.toBeNull()
+  })
+
+  it("says why in the layer's words, as the pseudo-language shows", async () => {
+    setAppLocale('en-XA')
+    const s = stand()
+    s.answer = async () => Promise.reject(new CaptureError('denied'))
+    show(s, () => undefined)
+    q('onboarding-mic')?.click()
+    await settle()
+    expect(controller?.state().phase).toBe('blocked')
+    expect(q('onboarding-without-mic')?.textContent).toMatch(/^⟦.*⟧$/su)
+    // Open Settings is the room kit's button (RoomControls.tsx), and moves
+    // with the room kit.
+    expect(untranslatedText(view?.container as HTMLElement)).toEqual([
+      'Open Settings',
+    ])
   })
 })

@@ -8,6 +8,8 @@ import { ROUTINE_RESULT_HOLD_MS } from '@/components/room-kit/routine-stop'
 import type * as CaptureModule from '@/components/room-kit/useExerciseCapture'
 import type { RoomSong } from '@/features/karaoke-room/karaoke-room-library'
 import { midiToF0 } from '@/lib/glass/test-frames'
+import { setAppLocale } from '@/lib/i18n/locale'
+import { untranslatedText } from '@/lib/i18n/testing'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import { setExerciseLevel } from '@/stores/exercise-level'
@@ -1549,6 +1551,78 @@ describe('First note', () => {
       expect(pill.getAttribute('aria-label')).toBe(
         'Songs: The examples. The words show',
       )
+    })
+  })
+
+  describe('in the pseudo-language', () => {
+    // Every word that is First note's own comes through the language
+    // layer. What a pseudo-language page still shows in plain English is
+    // the songs' titles and credits, which are names, and the words of the
+    // room kit and the demo kit, which move with those surfaces.
+    beforeEach(() => {
+      vi.spyOn(Math, 'random').mockReturnValue(0)
+      setAppLocale('en-XA')
+    })
+
+    const NAMES = [
+      ...FIRST_NOTE_SONGS.flatMap((song) => [song.title, song.credit]),
+      'Danny Boy',
+    ]
+    const plainEnglish = (): string[] =>
+      untranslatedText(document.body, { names: NAMES })
+    const PSEUDO = /^⟦.*⟧$/su
+
+    it("shows the room, its Songs sheet, a run and its result in the layer's words", async () => {
+      library.songs = [ownSong('mine', 'Danny Boy')]
+      render(() => <FirstNoteRoom onDone={() => undefined} />)
+      const atRest = [
+        'Level: Singer',
+        'Singer',
+        'Tap the mic to start.',
+        'Tap the mic to start.',
+      ]
+      expect(plainEnglish()).toEqual(atRest)
+      expect(screen.getByTestId('first-note-bubble').textContent).toMatch(
+        PSEUDO,
+      )
+      expect(
+        screen.getByTestId('first-note-songs').getAttribute('aria-label'),
+      ).toMatch(PSEUDO)
+
+      fireEvent.click(screen.getByTestId('first-note-songs'))
+      const sheet = screen.getByTestId('first-note-songs-sheet')
+      expect(
+        within(sheet)
+          .getAllByRole('radio')
+          .map((one) => one.textContent),
+      ).toEqual([
+        expect.stringMatching(/^⟦.*⟧⟦[^⟧]*3[^⟧]*⟧$/su),
+        expect.stringMatching(/^⟦.*⟧⟦[^⟧]*0[^⟧]*⟧$/su),
+        expect.stringMatching(/^⟦.*⟧⟦.*⟧$/su),
+      ])
+      expect(plainEnglish()).toEqual(atRest)
+      fireEvent.click(within(sheet).getAllByRole('button').at(-1) as Element)
+
+      await startRun()
+      expect(plainEnglish()).toEqual([])
+      await toTurn()
+      expect(plainEnglish()).toEqual(['Listening. Tap to stop'])
+      for (let round = 0; round < 6; round++) {
+        if (round > 0) await toTurn()
+        singing(target())
+        run(600)
+        await toNextEntry()
+      }
+      expect(phase()).toBe('result')
+      expect(screen.getByTestId('first-note-result').textContent).toMatch(
+        /^⟦6 \S+ 6[· ]*⟧⟦.*⟧$/su,
+      )
+      expect(plainEnglish()).toEqual([
+        'Level: Singer',
+        'Singer',
+        'Again',
+        'Done',
+      ])
     })
   })
 })
