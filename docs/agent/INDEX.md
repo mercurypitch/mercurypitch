@@ -265,6 +265,7 @@ These are the rules that break things when ignored.
 | [harmony-store.ts](../../src/stores/harmony-store.ts) | 150 | Harmony's records — the best at each level, and how it is sung A best is the most lines sung in harmony (every note a third from Merc's)... |
 | [home-note-store.ts](../../src/stores/home-note-store.ts) | 150 | Home note's records — the best at each level, the demo seen A best is the most rounds found in a run, and among runs that found as many,... |
 | [leap-store.ts](../../src/stores/leap-store.ts) | 150 | Leap's records — the best at each level, the demo seen A best is the most leaps landed in a run, and among runs that landed as many, the... |
+| [locale-store.ts](../../src/stores/locale-store.ts) | 150 | Locale store: the language the singer chose, kept on this device `languageChoice()` is the *chooser*, as `themeSource()` is for the theme... |
 | [practice-timer-store.ts](../../src/stores/practice-timer-store.ts) | 150 | Practice Timer Store — the voice-rest clock Off by default. |
 | [saved-midi-songs-store.ts](../../src/stores/saved-midi-songs-store.ts) | 150 | Saved MIDI Songs Store — imported MIDI songs (localStorage) Imported MIDI files for guitar/piano practice are kept in a shared store so t... |
 | [sync-ui-store.ts](../../src/stores/sync-ui-store.ts) | 150 | ── Sync UI state Whether the sync dialog is showing, whether a session is alive behind it, and — in the words the surfaces say out loud —... |
@@ -283,7 +284,6 @@ These are the rules that break things when ignored.
 | [karaoke-settings-store.ts](../../src/stores/karaoke-settings-store.ts) | 50 | Karaoke Settings Store — the preferences the Karaoke tab actually honours These used to live behind the cogwheel in the Karaoke tab heade... |
 | [lip-roll-store.ts](../../src/stores/lip-roll-store.ts) | 50 | Lip roll's records: the best at each level, the singer's easy note The glide rooms' records (glide-room-store.ts) under Lip roll's keys:... |
 | [live-mic-store.ts](../../src/stores/live-mic-store.ts) | 50 | Live mic store — what the singing room's microphone heard, for others The stem mixer's microphone keeps its own pitch readings and works... |
-| [locale-store.ts](../../src/stores/locale-store.ts) | 50 | Locale store: the language the singer chose, kept on this device `languageChoice()` is the *chooser*, as `themeSource()` is for the theme... |
 | [ng-slides-store.ts](../../src/stores/ng-slides-store.ts) | 50 | Ng slides' records: the best at each level, the singer's easy note The glide rooms' records (glide-room-store.ts) under Ng slides' keys:... |
 | [playback-state-store.ts](../../src/stores/playback-state-store.ts) | 50 | Playback State Store — transport position, shared app-wide Prefer the `isPlaying()` / `isPaused()` / `isStopped()` helpers over reading t... |
 | [playback-store.ts](../../src/stores/playback-store.ts) | 50 | Playback Store — Transport and playback state |

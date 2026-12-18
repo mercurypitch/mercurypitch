@@ -3,7 +3,7 @@
 // ============================================================
 
 import { describe, expect, it } from 'vitest'
-import { intlTag, LANGUAGE_NAMES, PLANNED_LOCALES, PSEUDO_LOCALE, resolveLocale, SHIPPED_LOCALES, } from './locale'
+import { COMPLETE_LOCALES, intlTag, LANGUAGE_NAMES, PLANNED_LOCALES, PSEUDO_LOCALE, resolveLocale, SHIPPED_LOCALES, } from './locale'
 
 describe('resolveLocale', () => {
   it('gives a regional tag its language when that language ships', () => {
@@ -46,6 +46,10 @@ describe('resolveLocale', () => {
 describe('the languages', () => {
   it('ship as English alone until a translation is complete', () => {
     expect(SHIPPED_LOCALES).toEqual(['en'])
+  })
+
+  it('are complete in English alone, so a device follows into nothing else', () => {
+    expect(COMPLETE_LOCALES).toEqual(['en'])
   })
 
   it('are each named in their own words', () => {

@@ -192,6 +192,36 @@ describe('the languages a native build compiles', () => {
   }, 60000)
 })
 
+// "Match this phone" follows a device only into a language that is complete:
+// the store column's, in every build. A test build carries the languages
+// being translated too, and a tester reaches those only by choosing one.
+describe('the complete languages a native build compiles', () => {
+  const complete = (define: Record<string, unknown>): unknown =>
+    JSON.parse(String(define.__COMPLETE_LOCALES__))
+
+  it('are the store column in a build that carries all, not every language it offers', async () => {
+    const { define } = await configFor({
+      MERCURYPITCH_API_TARGET: 'dev',
+      MERCURYPITCH_CONTENTS: 'all',
+    })
+
+    expect(JSON.parse(String(define.__SHIPPED_LOCALES__))).toEqual([
+      'en',
+      'es',
+      'en-XA',
+    ])
+    expect(complete(define)).toEqual(['en'])
+  }, 60000)
+
+  it('are the store column in the store binary', async () => {
+    const { define } = await configFor({
+      MERCURYPITCH_API_TARGET: 'production',
+    })
+
+    expect(complete(define)).toEqual(['en'])
+  }, 60000)
+})
+
 describe('every switch in the table', () => {
   it('has a constant of its own in native-build.ts, read from its own define', () => {
     const source = readFileSync(

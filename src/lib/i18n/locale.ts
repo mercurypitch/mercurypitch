@@ -52,6 +52,20 @@ declare const __SHIPPED_LOCALES__: readonly Locale[] | undefined
 export const SHIPPED_LOCALES: readonly Locale[] =
   typeof __SHIPPED_LOCALES__ === 'undefined' ? ['en'] : __SHIPPED_LOCALES__
 
+/** Each Vite config defines it; a unit test does not (`typeof` below). */
+declare const __COMPLETE_LOCALES__: readonly Locale[] | undefined
+
+/**
+ * The languages of this build that are complete, from the build constant
+ * `__COMPLETE_LOCALES__`: the store column of the LOCALES row in every
+ * native build, every language the web offers on the web. A device that
+ * follows its own language ("Match this phone") gets one of these or
+ * English, so a test build's language still being translated is shown only
+ * to someone who chose it. English alone under a unit test.
+ */
+export const COMPLETE_LOCALES: readonly Locale[] =
+  typeof __COMPLETE_LOCALES__ === 'undefined' ? ['en'] : __COMPLETE_LOCALES__
+
 /** Each language under its own name, as a language picker lists it. */
 export const LANGUAGE_NAMES: Readonly<Record<PlannedLocale, string>> = {
   en: 'English',

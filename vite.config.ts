@@ -962,6 +962,10 @@ export default defineConfig(({ command, mode }) => {
       // The languages the web offers (src/lib/i18n/locale.ts): English
       // alone until the web is translated (scripts/vite-i18n-languages.mjs).
       __SHIPPED_LOCALES__: JSON.stringify(WEB_LOCALES),
+      // Those of them a device may follow the web into: every one, while it
+      // offers English alone. A language it offers before its translation
+      // is complete stays out of this list.
+      __COMPLETE_LOCALES__: JSON.stringify(WEB_LOCALES),
       // Normalized to exactly "1" or "0" so the client's comparison folds
       // and agrees with the build-side decision above, whatever spelling the
       // env file used (src/lib/glassworks-listing.ts).

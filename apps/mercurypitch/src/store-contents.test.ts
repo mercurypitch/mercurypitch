@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest'
 import { PLANNED_LOCALES, PSEUDO_LOCALE as LAYER_PSEUDO_LOCALE, } from '@/lib/i18n/locale'
 // @ts-expect-error -- a plain .mjs module with no types, shared with the Vite
 // config and with scripts/assert-bundle.mjs.
-import { CONTENTS_ENV, languagesLine, LOCALES, OFF_ENV, PSEUDO_LOCALE, resolveContents, shapeLine, shippedLocales, SWITCHES, } from '../store-contents.mjs'
+import { completeLocales, CONTENTS_ENV, languagesLine, LOCALES, OFF_ENV, PSEUDO_LOCALE, resolveContents, shapeLine, shippedLocales, SWITCHES, } from '../store-contents.mjs'
 
 interface Row {
   name: string
@@ -299,6 +299,11 @@ describe('the languages a native build offers', () => {
       shippedLocales('all', false),
       shippedLocales('all', true),
     ]).toEqual([['en'], ['en', 'en-XA'], ['en', 'es'], ['en', 'es', 'en-XA']])
+  })
+
+  it('are complete in the store column alone, whichever column a build carries', () => {
+    expect(completeLocales()).toEqual(['en'])
+    expect(completeLocales()).toEqual([...columns.store])
   })
 
   it('name the pseudo-language as the language layer does', () => {

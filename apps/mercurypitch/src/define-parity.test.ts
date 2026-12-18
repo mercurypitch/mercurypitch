@@ -155,6 +155,29 @@ describe('the shipped languages constant', () => {
     expect(web.__SHIPPED_LOCALES__).toBe('["en"]')
   }, 60000)
 
+  it('names English alone as complete in the web build', async () => {
+    const path = fileURLToPath(
+      new URL('../../../vite.config.ts', import.meta.url),
+    )
+    const loaded = await loadConfigFromFile(BUILD_ENV, path)
+    if (loaded == null) throw new Error(`no vite config at ${path}`)
+    const web = (loaded.config.define ?? {}) as Record<string, unknown>
+
+    expect(web.__COMPLETE_LOCALES__).toBe('["en"]')
+  }, 60000)
+
+  it('names the store column as complete in a native build that carries all', async () => {
+    const all = await nativeDefine({
+      MERCURYPITCH_API_TARGET: 'dev',
+      MERCURYPITCH_CONTENTS: 'all',
+    })
+
+    expect([all.__SHIPPED_LOCALES__, all.__COMPLETE_LOCALES__]).toEqual([
+      '["en","es","en-XA"]',
+      '["en"]',
+    ])
+  }, 60000)
+
   it('leaves the pseudo-language out of a dev build without the console', async () => {
     const off = await nativeDefine({
       MERCURYPITCH_API_TARGET: 'dev',
