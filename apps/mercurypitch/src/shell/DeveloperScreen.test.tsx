@@ -93,3 +93,21 @@ describe('Replay the onboarding', () => {
     expect(tabs).toEqual([TAB_HOME])
   })
 })
+
+// The pseudo-language, and a language still being translated, are reached
+// from here and from nowhere else in a test build: the Developer screen is
+// only in a build with the portable console (NativeShell.tsx), and so is the
+// pseudo-language (store-contents.mjs shippedLocales).
+describe('the Language preview', () => {
+  it('is a section of its own, under Welcome', () => {
+    render(() => <DeveloperScreen />)
+
+    const sections = [
+      ...document.querySelectorAll('[data-developer-section]'),
+    ].map((node) => node.getAttribute('data-developer-section'))
+    const preview = screen.getByRole('radiogroup', { name: 'Language preview' })
+
+    expect(sections.slice(0, 2)).toEqual(['welcome', 'language'])
+    expect(preview.textContent).toContain('Match this phone (English)')
+  })
+})
