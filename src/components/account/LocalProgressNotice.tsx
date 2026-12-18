@@ -17,7 +17,9 @@ import { createSignal, Show } from 'solid-js'
 import { CheckCircle, History } from '@/components/icons'
 import { authVersion, getDeviceId, getUserId } from '@/db/services/user-service'
 import { describeLocalProgress, localProgressAtSignIn, localProgressNoticeDue, localProgressTotal, markNoticeSeen, progressHandoffUrl, } from '@/features/account/local-progress-notice'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { useFocusTrap } from '@/lib/use-focus-trap'
+import { LOCAL_PROGRESS } from './local-progress.messages'
 import styles from './LocalProgressNotice.module.css'
 
 export const LocalProgressNotice: Component = () => {
@@ -64,41 +66,37 @@ export const LocalProgressNotice: Component = () => {
               <History />
             </span>
             <h2 id="local-progress-title" class={styles.title}>
-              Your earlier practice stayed here
+              {LOCAL_PROGRESS.title}
             </h2>
           </div>
 
           <p class={styles.body}>
-            This account was created on another device, so it starts with its
-            own history. The{' '}
-            <strong>{describeLocalProgress(progress())}</strong> you did here{' '}
             {/* The phrase is singular exactly when one thing was counted
                 ("1 practice session ... is"; any compound or plural count
                 "are"). */}
-            {localProgressTotal(progress()) === 1 ? 'is' : 'are'} still on this
-            device, and still on screen.
+            {withSlots(
+              LOCAL_PROGRESS.stayed(
+                localProgressTotal(progress()) === 1 ? 'one' : 'more',
+                slots('progress'),
+              ),
+              {
+                progress: () => (
+                  <strong>{describeLocalProgress(progress())}</strong>
+                ),
+              },
+            )}
           </p>
 
-          <p class={styles.body}>
-            What starts empty is the account's own record of it: your streak,
-            badges, achievements and practice calendar were all kept under the
-            signed-out you.
-          </p>
+          <p class={styles.body}>{LOCAL_PROGRESS.record}</p>
 
           <p class={styles.keep}>
             <span class={styles.keepIcon} aria-hidden="true">
               <CheckCircle />
             </span>
-            <span>
-              Nothing was deleted. Sign out and it is all back, exactly as it
-              was.
-            </span>
+            <span>{LOCAL_PROGRESS.nothingDeleted}</span>
           </p>
 
-          <p class={styles.body}>
-            Moving it onto your account is something we still do by hand. Send
-            us a note and we will take care of it.
-          </p>
+          <p class={styles.body}>{LOCAL_PROGRESS.byHand}</p>
 
           <div class={styles.actions}>
             <button
@@ -107,7 +105,7 @@ export const LocalProgressNotice: Component = () => {
               onClick={dismiss}
               data-testid="local-progress-ok"
             >
-              Got it
+              {LOCAL_PROGRESS.ok}
             </button>
             <a
               class={styles.secondary}
@@ -117,7 +115,7 @@ export const LocalProgressNotice: Component = () => {
               onClick={dismiss}
               data-testid="local-progress-contact"
             >
-              Ask us to move it
+              {LOCAL_PROGRESS.ask}
             </a>
           </div>
         </div>

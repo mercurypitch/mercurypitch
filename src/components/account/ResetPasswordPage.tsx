@@ -15,11 +15,13 @@ import { createSignal, createUniqueId, Match, onMount, Show, Switch, } from 'sol
 import { CheckCircle, Eye, EyeOff, X } from '@/components/icons'
 import Turnstile, { resetTurnstile, turnstileEnabled, turnstileUnavailable, } from '@/components/shared/Turnstile'
 import { checkResetToken, requestPasswordReset, resetPassword, } from '@/db/services/auth-service'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { failureText } from '@/lib/no-answer-copy'
 import { isPasswordValid } from '@/lib/password-policy'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 import { openAuthModal } from '@/stores/ui-store'
 import { PasswordRequirements } from './PasswordRequirements'
+import { RESET_PASSWORD } from './reset-password.messages'
 import styles from './ResetPasswordPage.module.css'
 
 interface ResetPasswordPageProps {
@@ -90,11 +92,11 @@ export const ResetPasswordPage: Component<ResetPasswordPageProps> = (props) => {
     if (token == null) return
     const pw = password()
     if (!isPasswordValid(pw)) {
-      setError("Password doesn't meet the requirements yet.")
+      setError(RESET_PASSWORD.notValid)
       return
     }
     if (pw !== confirm()) {
-      setError('Passwords do not match')
+      setError(RESET_PASSWORD.noMatch)
       return
     }
     void (async () => {
@@ -163,8 +165,8 @@ export const ResetPasswordPage: Component<ResetPasswordPageProps> = (props) => {
             type="button"
             class={styles.close}
             onClick={() => props.onClose()}
-            aria-label="Back to the app"
-            title="Back to the app"
+            aria-label={RESET_PASSWORD.backToApp}
+            title={RESET_PASSWORD.backToApp}
             data-testid="reset-close"
           >
             <X />
@@ -174,18 +176,17 @@ export const ResetPasswordPage: Component<ResetPasswordPageProps> = (props) => {
         <Switch>
           <Match when={view() === 'checking'}>
             <h1 id={titleId} class={styles.title}>
-              Reset your password
+              {RESET_PASSWORD.titleReset}
             </h1>
-            <p class={styles.sub}>Checking your reset link…</p>
+            <p class={styles.sub}>{RESET_PASSWORD.checking}</p>
           </Match>
 
           <Match when={view() === 'invalid'}>
             <h1 id={titleId} class={styles.title}>
-              Reset your password
+              {RESET_PASSWORD.titleReset}
             </h1>
             <p class={styles.sub} data-testid="reset-invalid">
-              This reset link is invalid or has expired. Links last 2 hours and
-              can be used once.
+              {RESET_PASSWORD.invalid}
             </p>
             <button
               type="button"
@@ -195,25 +196,25 @@ export const ResetPasswordPage: Component<ResetPasswordPageProps> = (props) => {
                 setView('request')
               }}
             >
-              Request a new link
+              {RESET_PASSWORD.requestNew}
             </button>
           </Match>
 
           <Match when={view() === 'ready'}>
             <h1 id={titleId} class={styles.title}>
-              Choose a new password
+              {RESET_PASSWORD.titleChoose}
             </h1>
-            <p class={styles.sub}>
-              Almost there. Pick a new password for your account.
-            </p>
+            <p class={styles.sub}>{RESET_PASSWORD.almost}</p>
             <form class={styles.form} onSubmit={submitNewPassword}>
               <label class={styles.field}>
-                <span class={styles.fieldLabel}>New password</span>
+                <span class={styles.fieldLabel}>
+                  {RESET_PASSWORD.newPassword}
+                </span>
                 <div class={styles.passwordField}>
                   <input
                     class={styles.input}
                     type={showPassword() ? 'text' : 'password'}
-                    placeholder="8+ characters, a letter and a number"
+                    placeholder={RESET_PASSWORD.passwordHint}
                     autocomplete="new-password"
                     required
                     value={password()}
@@ -231,10 +232,12 @@ export const ResetPasswordPage: Component<ResetPasswordPageProps> = (props) => {
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={
-                      showPassword() ? 'Hide password' : 'Show password'
+                      showPassword() ? RESET_PASSWORD.hide : RESET_PASSWORD.show
                     }
                     aria-pressed={showPassword()}
-                    title={showPassword() ? 'Hide password' : 'Show password'}
+                    title={
+                      showPassword() ? RESET_PASSWORD.hide : RESET_PASSWORD.show
+                    }
                   >
                     <Show when={showPassword()} fallback={<Eye />}>
                       <EyeOff />
@@ -247,11 +250,13 @@ export const ResetPasswordPage: Component<ResetPasswordPageProps> = (props) => {
                 showInvalid={password() !== ''}
               />
               <label class={styles.field}>
-                <span class={styles.fieldLabel}>Confirm new password</span>
+                <span class={styles.fieldLabel}>
+                  {RESET_PASSWORD.confirmLabel}
+                </span>
                 <input
                   class={styles.input}
                   type={showPassword() ? 'text' : 'password'}
-                  placeholder="Repeat the new password"
+                  placeholder={RESET_PASSWORD.confirmHint}
                   autocomplete="new-password"
                   required
                   value={confirm()}
@@ -276,7 +281,7 @@ export const ResetPasswordPage: Component<ResetPasswordPageProps> = (props) => {
                 disabled={busy()}
                 data-testid="reset-submit"
               >
-                {busy() ? 'Saving…' : 'Set new password'}
+                {busy() ? RESET_PASSWORD.saving : RESET_PASSWORD.setPassword}
               </button>
             </form>
           </Match>
@@ -287,38 +292,32 @@ export const ResetPasswordPage: Component<ResetPasswordPageProps> = (props) => {
                 <CheckCircle />
               </span>
               <h1 id={titleId} class={styles.title}>
-                Password updated
+                {RESET_PASSWORD.titleDone}
               </h1>
-              <p class={styles.sub}>
-                For safety, every signed-in session was signed out. Sign in with
-                your new password to pick up where you left off.
-              </p>
+              <p class={styles.sub}>{RESET_PASSWORD.doneText}</p>
               <button
                 type="button"
                 class={styles.submit}
                 onClick={signIn}
                 data-testid="reset-signin"
               >
-                Sign in
+                {RESET_PASSWORD.signIn}
               </button>
             </div>
           </Match>
 
           <Match when={view() === 'request'}>
             <h1 id={titleId} class={styles.title}>
-              Reset your password
+              {RESET_PASSWORD.titleReset}
             </h1>
-            <p class={styles.sub}>
-              Enter your account email and we&apos;ll send you a link to choose
-              a new password.
-            </p>
+            <p class={styles.sub}>{RESET_PASSWORD.requestText}</p>
             <form class={styles.form} onSubmit={submitRequest}>
               <label class={styles.field}>
-                <span class={styles.fieldLabel}>Email</span>
+                <span class={styles.fieldLabel}>{RESET_PASSWORD.email}</span>
                 <input
                   class={styles.input}
                   type="email"
-                  placeholder="you@example.com"
+                  placeholder={RESET_PASSWORD.emailHint}
                   autocomplete="username"
                   required
                   value={email()}
@@ -350,7 +349,7 @@ export const ResetPasswordPage: Component<ResetPasswordPageProps> = (props) => {
                 }
                 data-testid="reset-request-submit"
               >
-                {busy() ? 'Sending…' : 'Send reset link'}
+                {busy() ? RESET_PASSWORD.sending : RESET_PASSWORD.sendLink}
               </button>
             </form>
           </Match>
@@ -361,18 +360,19 @@ export const ResetPasswordPage: Component<ResetPasswordPageProps> = (props) => {
                 <CheckCircle />
               </span>
               <h1 id={titleId} class={styles.title}>
-                Check your inbox
+                {RESET_PASSWORD.titleInbox}
               </h1>
               <p class={styles.sub}>
-                If an account exists for <strong>{sentTo()}</strong>, a reset
-                link is on its way. The link expires in 2 hours.
+                {withSlots(RESET_PASSWORD.sentText(slots('email')), {
+                  email: () => <strong>{sentTo()}</strong>,
+                })}
               </p>
               <button
                 type="button"
                 class={styles.submit}
                 onClick={() => props.onClose()}
               >
-                Back to the app
+                {RESET_PASSWORD.backToApp}
               </button>
             </div>
           </Match>
