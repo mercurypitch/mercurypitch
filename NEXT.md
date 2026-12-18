@@ -8157,3 +8157,10 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
 - Next after #1546: phase 3 (settings and account) brief; Spanish translation waits on the glossary (#1542, held for owner, 8 questions).
 - Phase 3 brief written: $S/briefs/i18n-move-settings.md, three parts. A settings screens + TV (21 files, ~182 strings; wt /home/user/wt/i18n-settings, feat/native-v1-i18n-settings, folder $S/i18n-settings/, ports 5450-5454). B account + sign-in (17 files, ~229; wt /home/user/wt/i18n-account, feat/native-v1-i18n-account, $S/i18n-account/, ports 5455-5459). C devices, sync, moderation (8 files, ~163; wt /home/user/wt/i18n-sync, feat/native-v1-i18n-sync, $S/i18n-sync/) LATER. Auth services' thrown errors excluded (phase 6).
 - PLAN: when #1546 merges, start A and B in parallel ((model) max each), keep the third slot for the Spanish translation once the owner answers the glossary. C starts when A or B hands back.
+
+## 06:2x UTC 18 Dec
+- **#1546 MERGED** -> d11209146 (13 success, 5 skipped, 0 threads). Unsubscribed; worktree /home/user/wt/i18n-shell removed, local branch deleted, remote auto-deleted. Phase 2 builder a9bd1bb65f9551392 RETIRED (done).
+- **Phase 3 Part A builder ab5f5d7412137bf7e** ((model) max) STARTED: settings screens + TV. wt /home/user/wt/i18n-settings, feat/native-v1-i18n-settings, hand-back $S/i18n-settings/HANDBACK.md.
+- **Phase 3 Part B builder ae0f0af8d9a8a1694** ((model) max) STARTED: account + sign-in. wt /home/user/wt/i18n-account, feat/native-v1-i18n-account, hand-back $S/i18n-account/HANDBACK.md.
+- On each hand-back: review, push, PR, subscribe, merge on green (standing authorization); the second to merge rebases onto the first (resume its builder for the rebase, or do it myself if trivial). Then start Part C (brief section "Part C") in the freed slot.
+- Agents: 2 of 3. Third slot kept for the Spanish translation (phase 1 surfaces) once the owner answers the glossary (#1542).
