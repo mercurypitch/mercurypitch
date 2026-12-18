@@ -1,5 +1,6 @@
 import { createEffect, createSignal, on, onCleanup, onMount, Show, untrack, } from 'solid-js'
 import { TURNSTILE_SITE_KEY } from '@/lib/defaults'
+import { TURNSTILE } from './turnstile.messages'
 
 // Cloudflare Turnstile (CAPTCHA) widget for the public auth forms. Renders ONLY when
 // VITE_TURNSTILE_SITE_KEY is set; otherwise it's a no-op and the forms work unchanged — matching
@@ -233,8 +234,8 @@ export default function Turnstile(props: TurnstileProps) {
       <Show when={hiddenFailure() !== null && !drawn()}>
         <p role="status" style={`margin: 0 0 10px; ${NOTE_STYLE}`}>
           {hiddenFailure() === 'unsupported'
-            ? "This browser can't run the security check. Try another browser."
-            : "The security check didn't go through. Close this and try again."}
+            ? TURNSTILE.unsupported
+            : TURNSTILE.failed}
         </p>
       </Show>
       {/* Says what happened, because the alternative is a form that looks
@@ -246,8 +247,7 @@ export default function Turnstile(props: TurnstileProps) {
           role="status"
           style={`margin: ${drawn() ? '-4px' : '0'} 0 12px; ${NOTE_STYLE}`}
         >
-          The verification widget could not load. An ad blocker or a strict
-          network can cause this. Signing in may still fail until it is allowed.
+          {TURNSTILE.unavailable}
         </p>
       </Show>
     </Show>
