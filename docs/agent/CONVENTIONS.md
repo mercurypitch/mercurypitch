@@ -249,10 +249,16 @@ requests: the English move, then the translation.
    prints in the pull request. It must say the static English held; name the
    pin test behind each string built with values that it lists, and behind
    each static string it lists as built on the other side (a `select` case
-   or a `plural` form the other side built from a template).
+   or a `plural` form the other side built from a template). It reads only
+   the files the change touches: a static string it lists as only on one
+   side may come from a template in a file the change left alone, which
+   then belongs in the change ([MISTAKES.md](MISTAKES.md)).
 4. Walk the surface in the pseudo-language in its component tests
    (`setAppLocale('en-XA')`, then `untranslatedText`): assert that nothing
    is left in plain English but names and other surfaces' words, each named.
+   Where a message fills another's placeholder (a room's name in a door's),
+   sweep with `plainEnglish` (`src/tests/helpers/pseudo-sweep.ts`), which
+   reads the nested brackets that `untranslatedText` reads flat.
 
 **The messages.**
 
@@ -279,7 +285,9 @@ requests: the English move, then the translation.
   `KARAOKE_STAGE_2` (`apps/mercurypitch/scripts/assert-bundle.mjs`), beside
   the surface's own switch where it has one (First note's:
   `carriedWith('PREMIUM_EXERCISES', 'KARAOKE_IMPORT')`). A shared surface's
-  messages stay in every build, folded branch or not.
+  messages stay in every build, folded branch or not. The repository test in
+  `apps/mercurypitch/scripts/bundle-languages.test.mjs` lists every Cloud
+  surface by file, so a new one is one more entry there.
 - Note names (C D E F G A B, with octave numbers) are never translated. The
   names stay in English in every language: Mercury Pitch, Merc, Cloud, Ear
   Lab, Legend, Karaoke. Merc speaks English only; his bubble shows the

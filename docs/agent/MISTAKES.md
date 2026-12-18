@@ -2466,6 +2466,20 @@ before it is saved.
 **Rule:** wait for the notice a stage notice replaced to be gone (`toHaveCount(0)`) before measuring the new one against the controls. To judge which came first, record each notice as it is added (a `MutationObserver` in an init script) rather than reading the bubble at one moment.
 **See:** `src/e2e/exercise-stage-notices.spec.ts` (`recordNotices`), `src/features/exercises/stage/StageNotice.tsx`
 
+### Bring the file that built a string into the English move that checks it
+
+**Symptom:** `i18n-english-diff` failed a move whose English held: "This phone", "This iPad" and "This tablet" read as only at the head, from a `select` in `screen-titles.messages.ts`.
+**Cause:** the diff reads the files a change touches, and every `defineCopy` object. The fork built those titles from `'This {}'` in `src/lib/device-noun.ts`, which the move left alone, so the diff never saw the template that matched them.
+**Rule:** when the diff lists a static string as only on one side, find what built it on the other and bring that file into the change, with a note there on where its words now live. Do not reword the messages to quiet it.
+**See:** `scripts/i18n-english-diff.mjs`, `src/lib/device-noun.ts`
+
+### Sweep a message held in another's placeholder with `plainEnglish`
+
+**Symptom:** a pseudo-language walk reported a door's name whose every word came through the layer: `⟦⟦Þîàñö··⟧, Nocturne Studio. ⟦Ƒàļļîñĝ ñöţéš.⟧···⟧`.
+**Cause:** `untranslatedText` takes each ⟦ to the first ⟧ after it. A message in another's placeholder is bracketed twice, so the sweep reads the outer message's tail as text outside the brackets.
+**Rule:** sweep such a surface with `plainEnglish` (`src/tests/helpers/pseudo-sweep.ts`), which takes the brackets out innermost first, and keep `untranslatedText` for a surface whose messages hold only values.
+**See:** `src/tests/helpers/pseudo-sweep.ts`, `src/lib/i18n/testing.ts`
+
 ## Process
 
 ### Validate native notation, not just the exporter importing its own bytes
