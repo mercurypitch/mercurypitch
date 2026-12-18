@@ -18,8 +18,7 @@ import type { DeviceFacts } from './device-facts'
 import { audioRate, audioSession, audioSessionLine, detailsText, graphicsTier, loadDeviceFacts, tierLabel, } from './device-facts'
 import { knownInput } from './level-check'
 import { SettingsGroup, SettingsRow } from './SettingsList'
-
-const UNREAD = 'Not available'
+import { THIS_PHONE } from './this-phone.messages'
 
 interface Reading {
   id: string
@@ -31,15 +30,15 @@ interface Reading {
 /** The microphone's state in a word: what the phone last said about it. */
 function microphoneLine(): string {
   const heard = knownInput()
-  if (heard === 'denied') return 'Off'
-  if (heard !== null || singMicGranted()) return 'Allowed'
-  return 'Not asked yet'
+  if (heard === 'denied') return THIS_PHONE.microphoneOff
+  if (heard !== null || singMicGranted()) return THIS_PHONE.microphoneAllowed
+  return THIS_PHONE.microphoneNotAsked
 }
 
 function audioLine(): string {
   const rate = audioRate()
   return rate === null
-    ? 'Starts with the first sound'
+    ? THIS_PHONE.audioFirstSound
     : `${Number((rate / 1000).toFixed(1))} kHz`
 }
 
@@ -62,25 +61,25 @@ export function ThisPhoneScreen(): JSX.Element {
   const phone = (): Reading[] => [
     {
       id: 'phone-model',
-      label: 'Model',
+      label: THIS_PHONE.model,
       icon: () => <PhoneIcon />,
-      value: facts()?.model ?? UNREAD,
+      value: facts()?.model ?? THIS_PHONE.notAvailable,
     },
     {
       id: 'phone-system',
-      label: 'System',
+      label: THIS_PHONE.system,
       icon: () => <InfoIcon />,
-      value: facts()?.system ?? UNREAD,
+      value: facts()?.system ?? THIS_PHONE.notAvailable,
     },
     {
       id: 'phone-app',
-      label: 'App',
+      label: THIS_PHONE.app,
       icon: () => <AppIcon />,
-      value: facts()?.version ?? UNREAD,
+      value: facts()?.version ?? THIS_PHONE.notAvailable,
     },
     {
       id: 'phone-graphics',
-      label: 'Graphics',
+      label: THIS_PHONE.graphics,
       icon: () => <GraphicsIcon />,
       value: tierLabel(graphicsTier()),
     },
@@ -89,19 +88,19 @@ export function ThisPhoneScreen(): JSX.Element {
   const sound = (): Reading[] => [
     {
       id: 'phone-audio',
-      label: 'Audio',
+      label: THIS_PHONE.audio,
       icon: () => <SpeakerIcon />,
       value: audioLine(),
     },
     {
       id: 'phone-session',
-      label: 'Audio session',
+      label: THIS_PHONE.audioSession,
       icon: () => <WaveIcon />,
       value: audioSessionLine(audioSession()),
     },
     {
       id: 'phone-mic',
-      label: 'Microphone',
+      label: THIS_PHONE.microphone,
       icon: () => <MicIcon />,
       value: microphoneLine(),
     },
@@ -154,10 +153,10 @@ export function ThisPhoneScreen(): JSX.Element {
             }}
           >
             <CopyIcon size={18} />
-            {copied() ? 'Copied' : 'Copy details'}
+            {copied() ? THIS_PHONE.copied : THIS_PHONE.copyDetails}
           </button>
           <p class="mp-set__caption mp-set__caption--center">
-            Paste them into a message to us when something goes wrong.
+            {THIS_PHONE.pasteLine}
           </p>
         </div>
       </div>
