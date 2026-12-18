@@ -14,7 +14,9 @@ import { CONTACT_FORM_URL } from '@/lib/contact-links'
 import { DELETE_ACCOUNT_URL, PRIVACY_URL, TERMS_URL } from '@/lib/legal-links'
 import { DocIcon, LicensesIcon, LockIcon, MailIcon, ShieldIcon, TrashIcon, } from '../icons'
 import { pushScreen } from '../run-shell-store'
+import { ABOUT } from './about.messages'
 import { loadDeviceFacts } from './device-facts'
+import { SETTINGS } from './settings.messages'
 import { SettingsGroup, SettingsLinkRow, SettingsRow } from './SettingsList'
 
 export function AboutScreen(): JSX.Element {
@@ -34,24 +36,24 @@ export function AboutScreen(): JSX.Element {
     <div class="mp-set" data-testid="about-screen">
       <div class="mp-about">
         <img class="mp-about__mark" src="/brand-mark.svg" alt="" />
-        <strong class="mp-about__name">MercuryPitch</strong>
+        <strong class="mp-about__name">{ABOUT.name}</strong>
         <span class="mp-about__version">
           {version() === null
-            ? 'Version not available'
-            : `Version ${version()}`}
+            ? ABOUT.versionUnread
+            : ABOUT.version({ version: version() ?? '' })}
         </span>
       </div>
       <SettingsGroup>
         <SettingsLinkRow
           id="about-privacy"
           icon={<ShieldIcon />}
-          label="Privacy policy"
+          label={ABOUT.privacyPolicy}
           href={PRIVACY_URL}
         />
         <SettingsLinkRow
           id="about-terms"
           icon={<DocIcon />}
-          label="Terms of use"
+          label={ABOUT.terms}
           href={TERMS_URL}
         />
         {/* Beside the policies because it answers the question they raise:
@@ -60,13 +62,13 @@ export function AboutScreen(): JSX.Element {
         <SettingsLinkRow
           id="about-delete-account"
           icon={<TrashIcon />}
-          label="Account deletion"
+          label={ABOUT.accountDeletion}
           href={DELETE_ACCOUNT_URL}
         />
         <SettingsLinkRow
           id="about-contact"
           icon={<MailIcon />}
-          label="Contact us"
+          label={ABOUT.contact}
           href={CONTACT_FORM_URL}
         />
         {/* W10: what the app ships from other people, read only when this
@@ -74,12 +76,12 @@ export function AboutScreen(): JSX.Element {
         <SettingsRow
           id="about-licenses"
           icon={<LicensesIcon />}
-          label="Licenses and credits"
+          label={ABOUT.licenses}
           onPress={() => pushScreen('licenses')}
         />
       </SettingsGroup>
       <p class="mp-set__privacy">
-        <LockIcon size={14} /> Only you can hear you.
+        <LockIcon size={14} /> {SETTINGS.privacyLine}
       </p>
     </div>
   )
