@@ -231,6 +231,19 @@ export async function renewReminders(
   await layOut(phone, mine, at, todayDone)
 }
 
+/**
+ * Lay the mornings out again after a change of language. The phone holds
+ * each reminder with the words it was set with, so the same ids are set
+ * again in the language now shown. Nothing happens while they are off.
+ */
+export async function relayReminders(
+  todayDone: boolean,
+  now: () => Date = () => new Date(),
+): Promise<void> {
+  laidOut = null
+  await renewReminders(todayDone, now)
+}
+
 /** Tests only: forget what this run of the app laid out. */
 export function resetRemindersForTests(): void {
   turn += 1

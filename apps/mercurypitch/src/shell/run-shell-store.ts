@@ -676,6 +676,14 @@ function releaseRun(owner: ActiveTab): void {
   setKeepAlertOpen(false)
 }
 
+/** A change of language draws the app again (app-language.ts): the run on
+ *  this screen ends as Stop ends it, and any run held is let go of. */
+export function endRunsForRedraw(): void {
+  if (untrack(runOnScreen)) finishRun()
+  const owner = untrack(runOwner)
+  if (owner !== null) releaseRun(owner)
+}
+
 function applyTransition(previous: LiveRun, next: LiveRun): void {
   if (next === 'active') {
     if (previous === 'paused') {
