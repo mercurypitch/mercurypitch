@@ -6,8 +6,8 @@
 // and credits write themselves comes through the language layer
 // (settings.messages.ts and each screen's own module), so a page in the
 // pseudo-language shows none of it in plain English. What each still
-// shows is named where it is asserted: the account's row and the offer to
-// save progress (the account's words, which move with the account), what
+// shows is named: the account's row and the offer to save progress (the
+// account's words, which move with the account, named at the top), what
 // the device and the app say about themselves (an input's name, a model, a
 // system, a version, a size, a rate), the themes' names (the theme store's,
 // shared with the web), the lyrics' sizes (the Karaoke room's), and on
@@ -70,6 +70,18 @@ vi.mock('./level-check', async (importOriginal) => ({
 vi.mock('./copy-text', () => ({ copyText: vi.fn(async () => true) }))
 
 const PSEUDO = /^⟦.*⟧$/su
+
+/**
+ * The account's words on Settings, its row and the offer under it, which
+ * move with the account's own screens: named, so this walk holds on either
+ * side of that move.
+ */
+const ACCOUNT_WORDS = [
+  'Account',
+  'Practicing on this phone',
+  'Sign in',
+  'Save your progress',
+]
 
 /** The notices a build writes, cut to one entry of each kind the screens draw. */
 const NOTICES = {
@@ -151,16 +163,10 @@ describe('Settings in the pseudo-language', () => {
         ?.textContent,
     ).toMatch(PSEUDO)
     expect(q('.mp-set__privacy')?.textContent?.trim()).toMatch(PSEUDO)
-    expect(plainEnglish(container)).toEqual([
-      // The Account row and the offer under it: the account's words, which
-      // move with the account's own screens.
-      'Account',
-      'Practicing on this phone',
-      'Sign in',
+    expect(plainEnglish(container, { names: ACCOUNT_WORDS })).toEqual([
       // What the device says: the input's name and the model.
       'iPhone Microphone',
       'iPhone17,3',
-      'Save your progress',
     ])
   })
 })

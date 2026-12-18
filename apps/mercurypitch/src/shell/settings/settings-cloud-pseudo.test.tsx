@@ -8,8 +8,8 @@
 // says it. Mercury Pitch Cloud's group is Cloud's own surface, moved with
 // Cloud's words, so it is drawn here as a marker; with it out of the way,
 // the list shows in plain English only the account's row and offer (the
-// account's words, which move with it) and a theme's name (the theme
-// store's).
+// account's words, which move with it, named at the top) and a theme's
+// name (the theme store's).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as AuthMeService from '@/db/services/auth-me-service'
@@ -51,6 +51,18 @@ vi.mock('./CloudGroup', () => ({
 
 const PSEUDO = /^⟦.*⟧$/su
 
+/**
+ * The account's words on Settings, its row and the offer under it, which
+ * move with the account's own screens: named, so this walk holds on either
+ * side of that move.
+ */
+const ACCOUNT_WORDS = [
+  'Account',
+  'Practicing on this phone',
+  'Sign in',
+  'Save your progress',
+]
+
 let view: RenderedShell | null = null
 
 beforeEach(() => {
@@ -72,13 +84,9 @@ describe('Settings with Cloud in the pseudo-language', () => {
         '[data-settings-row="rooms-karaoke"] .mp-set-row__sub',
       )?.textContent,
     ).toMatch(PSEUDO)
-    expect(plainEnglish(view.container)).toEqual([
-      'Account',
-      'Practicing on this phone',
-      'Sign in',
+    expect(plainEnglish(view.container, { names: ACCOUNT_WORDS })).toEqual([
       // Appearance's value, a theme by the theme store's name.
       'Dark',
-      'Save your progress',
     ])
   })
 

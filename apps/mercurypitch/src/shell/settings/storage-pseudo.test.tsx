@@ -7,10 +7,10 @@
 // page in the pseudo-language shows none of it in plain English: the
 // categories, their buttons, the bar's name, the imported songs, Start
 // fresh, each question asked before a clear and the line when songs stay.
-// What it still shows is named where it is asserted: the sizes, written
-// with their unit in code (a unit's formatting is the next phase's), and
-// the takes' line and the questions' sentences about takes and
-// voiceprints, which are the account's words and move with it.
+// What it still shows is named at the top: the sizes, written with their
+// unit in code (a unit's formatting is the next phase's), and the takes'
+// line and the questions' sentences about takes and voiceprints, which are
+// the account's words and move with it.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as AuthService from '@/db/services/auth-service'
@@ -64,8 +64,19 @@ const FACTS: StorageFacts = {
 /** The sizes the screen writes with their unit, in code. */
 const SIZES = ['271 MB', '186 MB', '1.4 MB', '12.8 MB', '71.2 MB', '0 MB']
 
-/** The takes' line under their row: the account's words. */
-const TAKES_LINE = '23 takes, only on this phone'
+/**
+ * The account's words on Storage, the takes' line under their row and the
+ * sentence under the questions about takes and voiceprints, which move with
+ * the account's own screens: named, so this walk holds on either side of
+ * that move.
+ */
+const ACCOUNT_WORDS = [
+  '23 takes, only on this phone',
+  'They are only on this phone, so they cannot come back. Your history and voiceprints stay.',
+  'They are only on this phone, so they cannot come back. Your history and takes stay.',
+]
+
+const NAMES = { names: [...SIZES, ...ACCOUNT_WORDS] }
 
 let view: RenderedShell | null = null
 
@@ -120,7 +131,7 @@ describe('Storage in the pseudo-language', () => {
     expect(document.querySelector('.mp-storage__caption')?.textContent).toMatch(
       PSEUDO,
     )
-    expect(plainEnglish(container, { names: SIZES })).toEqual([TAKES_LINE])
+    expect(plainEnglish(container, NAMES)).toEqual([])
   })
 
   it("asks before each clear in the layer's words", async () => {
@@ -128,25 +139,17 @@ describe('Storage in the pseudo-language', () => {
 
     press('storage-takes')
     expect(alertTitle()).toMatch(PSEUDO)
-    // The sentence under each question about takes and voiceprints is the
-    // account's.
-    expect(plainEnglish(container, { names: SIZES })).toEqual([
-      TAKES_LINE,
-      'They are only on this phone, so they cannot come back. Your history and voiceprints stay.',
-    ])
+    expect(plainEnglish(container, NAMES)).toEqual([])
     resetSettingsAlert()
 
     press('storage-voiceprints')
     expect(alertTitle()).toMatch(PSEUDO)
-    expect(plainEnglish(container, { names: SIZES })).toEqual([
-      TAKES_LINE,
-      'They are only on this phone, so they cannot come back. Your history and takes stay.',
-    ])
+    expect(plainEnglish(container, NAMES)).toEqual([])
     resetSettingsAlert()
 
     row('start-fresh')?.click()
     expect(alertTitle()).toMatch(PSEUDO)
-    expect(plainEnglish(container, { names: SIZES })).toEqual([TAKES_LINE])
+    expect(plainEnglish(container, NAMES)).toEqual([])
   })
 
   it("asks before the imported songs go, and says which stayed, in the layer's words", async () => {
@@ -154,7 +157,7 @@ describe('Storage in the pseudo-language', () => {
 
     press('storage-imported-songs')
     expect(alertTitle()).toMatch(PSEUDO)
-    expect(plainEnglish(container, { names: SIZES })).toEqual([TAKES_LINE])
+    expect(plainEnglish(container, NAMES)).toEqual([])
 
     confirmSettingsAlert()
     await settle()
@@ -162,7 +165,7 @@ describe('Storage in the pseudo-language', () => {
     expect(
       document.querySelector('[data-testid="storage-error"]')?.textContent,
     ).toMatch(PSEUDO)
-    expect(plainEnglish(container, { names: SIZES })).toEqual([TAKES_LINE])
+    expect(plainEnglish(container, NAMES)).toEqual([])
   })
 
   it("says when the takes could not be cleared in the layer's words", async () => {
@@ -175,6 +178,6 @@ describe('Storage in the pseudo-language', () => {
     expect(
       document.querySelector('[data-testid="storage-error"]')?.textContent,
     ).toMatch(PSEUDO)
-    expect(plainEnglish(container, { names: SIZES })).toEqual([TAKES_LINE])
+    expect(plainEnglish(container, NAMES)).toEqual([])
   })
 })
