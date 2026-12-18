@@ -110,6 +110,18 @@ describe('Language', () => {
     expect(first).toBe('Match this iPad (English)')
   })
 
+  it('names the tablet on an Android tablet', () => {
+    // An Android tablet's web view leaves "Mobile" out (device-noun.ts).
+    const agent = vi
+      .spyOn(navigator, 'userAgent', 'get')
+      .mockReturnValue('Mozilla/5.0 (Linux; Android 15; K) AppleWebKit/537.36')
+    view = renderShell(() => <LanguageScreen />)
+    const first = rows()[0]
+    agent.mockRestore()
+
+    expect(first).toBe('Match this tablet (English)')
+  })
+
   it("names the phone's own language once that language is complete", async () => {
     build.shipped = ['en', 'es']
     build.complete = ['en', 'es']
