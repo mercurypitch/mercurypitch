@@ -66,6 +66,22 @@ declare const __COMPLETE_LOCALES__: readonly Locale[] | undefined
 export const COMPLETE_LOCALES: readonly Locale[] =
   typeof __COMPLETE_LOCALES__ === 'undefined' ? ['en'] : __COMPLETE_LOCALES__
 
+/** Each Vite config defines it; a unit test does not (`typeof` below). */
+declare const __LANGUAGE_CHOICE__: boolean | undefined
+
+/**
+ * Whether this build offers a choice of language: more than one besides the
+ * pseudo-language, from the same list as `SHIPPED_LOCALES`
+ * (scripts/vite-i18n-languages.mjs `offersLanguageChoice`). A build
+ * constant, so it folds: the Language screen, its Settings row and its push
+ * are reached only behind it, and a build that offers English alone carries
+ * none of them, as the store binary does until a translation joins the
+ * store column. False under a unit test; a suite that needs the screen
+ * mocks this module.
+ */
+export const LANGUAGE_CHOICE: boolean =
+  typeof __LANGUAGE_CHOICE__ !== 'undefined' && __LANGUAGE_CHOICE__
+
 /** Each language under its own name, as a language picker lists it. */
 export const LANGUAGE_NAMES: Readonly<Record<PlannedLocale, string>> = {
   en: 'English',

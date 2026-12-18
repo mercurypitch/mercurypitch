@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { build } from 'vite'
-import { CATALOG_LANGUAGES, catalogLanguage, definedLocales, EMPTY_CATALOG, i18nChunk, i18nLanguages, WEB_LOCALES, } from './vite-i18n-languages.mjs'
+import { CATALOG_LANGUAGES, catalogLanguage, definedLocales, EMPTY_CATALOG, i18nChunk, i18nLanguages, offersLanguageChoice, PSEUDO_TAG, WEB_LOCALES, } from './vite-i18n-languages.mjs'
 
 test('reads the language of a catalog from its module id', () => {
   assert.deepEqual(
@@ -48,6 +48,20 @@ test('files every catalog of a language in that language’s chunk', () => {
 test('knows every planned language but English, and the web ships English alone', () => {
   assert.deepEqual(CATALOG_LANGUAGES, ['es', 'de', 'fr', 'it', 'hr'])
   assert.deepEqual(WEB_LOCALES, ['en'])
+})
+
+test('offers a choice of language only with more than one besides the pseudo-language', () => {
+  assert.equal(PSEUDO_TAG, 'en-XA')
+  assert.deepEqual(
+    [
+      ['en'],
+      ['en', 'en-XA'],
+      ['en', 'es'],
+      ['en', 'es', 'en-XA'],
+      WEB_LOCALES,
+    ].map(offersLanguageChoice),
+    [false, false, true, true, false],
+  )
 })
 
 test('reads the languages a build defines, and refuses a build that defines none', () => {

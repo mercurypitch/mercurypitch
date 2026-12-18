@@ -7,17 +7,21 @@
 // offers, each in its own words (LANGUAGE_NAMES, which is data and is
 // never translated). A language a test build offers before its translation
 // is complete says so on its row. The pseudo-language is no language to
-// offer: only the Developer screen has it.
+// offer: only the Developer screen has it, and its name
+// (pseudo-row.messages.ts) is reached only where that screen is, so a build
+// without one carries none of it.
 //
 // Settings has the row only where there is a choice to make: a build that
-// offers more than one language besides the pseudo-language. The store
-// column offers English alone, so a store build has no row.
+// offers more than one language besides the pseudo-language
+// (`LANGUAGE_CHOICE`, a build constant). The store column offers English
+// alone, so a store build folds the row and the screen out.
 
 import { deviceNoun } from '@/lib/device-noun'
 import type { Locale } from '@/lib/i18n/locale'
 import { COMPLETE_LOCALES, LANGUAGE_NAMES, PSEUDO_LOCALE, SHIPPED_LOCALES, } from '@/lib/i18n/locale'
 import type { LanguageChoice } from '@/stores/locale-store'
 import { LANGUAGE } from './language.messages'
+import { PSEUDO_ROW } from './pseudo-row.messages'
 
 /** One row: the choice it makes, and its words. */
 export interface LanguageRow {
@@ -33,16 +37,20 @@ export function offeredLanguages(
   return shipped.filter((locale) => locale !== PSEUDO_LOCALE)
 }
 
-/** Whether Settings has a Language row: more than one language to choose. */
-export function languageRowShown(
-  shipped: readonly Locale[] = SHIPPED_LOCALES,
-): boolean {
-  return offeredLanguages(shipped).length > 1
-}
+/**
+ * Whether this build can show the pseudo-language: a test build, beside its
+ * Developer screen, or a unit test. Both sides are build constants, so a
+ * store build folds it to false and drops the pseudo-language's words.
+ */
+const PSEUDO_AVAILABLE =
+  import.meta.env.VITE_PORTABLE_CONSOLE === 'true' ||
+  import.meta.env.MODE === 'test'
 
 /** A language as a row names it: in its own words, or what it is. */
 export function languageName(locale: Locale): string {
-  return locale === PSEUDO_LOCALE ? LANGUAGE.pseudo : LANGUAGE_NAMES[locale]
+  if (locale !== PSEUDO_LOCALE) return LANGUAGE_NAMES[locale]
+  // Never reached without the pseudo-language: English stands in there.
+  return PSEUDO_AVAILABLE ? PSEUDO_ROW.name : LANGUAGE_NAMES.en
 }
 
 /** "Match this phone (English)", for the device in hand. */

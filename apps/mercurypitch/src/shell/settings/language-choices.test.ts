@@ -3,14 +3,17 @@
 // ============================================================
 //
 // Read against the table itself (store-contents.mjs): each column, with the
-// Developer screen and without it, as a build compiles its languages.
+// Developer screen and without it, as a build compiles its languages, and
+// the Language row as each config compiles it in (`__LANGUAGE_CHOICE__`,
+// from scripts/vite-i18n-languages.mjs `offersLanguageChoice`).
 
 import { describe, expect, it } from 'vitest'
 import type { Locale } from '@/lib/i18n/locale'
+import { offersLanguageChoice } from '../../../../../scripts/vite-i18n-languages.mjs'
 // @ts-expect-error -- a plain .mjs module with no types, shared with the Vite
 // config and with scripts/assert-bundle.mjs.
 import { completeLocales, shippedLocales } from '../../../store-contents.mjs'
-import { languageName, languageRows, languageRowShown, offeredLanguages, } from './language-choices'
+import { languageName, languageRows, offeredLanguages, } from './language-choices'
 
 const shipped = (contents: 'store' | 'all', developer: boolean): Locale[] =>
   shippedLocales(contents, developer) as Locale[]
@@ -19,15 +22,15 @@ const complete = (): Locale[] => completeLocales() as Locale[]
 describe('the Language row', () => {
   it('is in no build of the store column, with the Developer screen or without', () => {
     expect([
-      languageRowShown(shipped('store', false)),
-      languageRowShown(shipped('store', true)),
+      offersLanguageChoice(shipped('store', false)),
+      offersLanguageChoice(shipped('store', true)),
     ]).toEqual([false, false])
   })
 
   it('is in every build of the column being translated', () => {
     expect([
-      languageRowShown(shipped('all', false)),
-      languageRowShown(shipped('all', true)),
+      offersLanguageChoice(shipped('all', false)),
+      offersLanguageChoice(shipped('all', true)),
     ]).toEqual([true, true])
   })
 

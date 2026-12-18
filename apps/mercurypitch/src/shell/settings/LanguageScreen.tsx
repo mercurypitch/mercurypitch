@@ -13,10 +13,15 @@
 //
 // The pseudo-language is chosen on the Developer screen, never here. Chosen
 // there, it shows here as a row of its own, marked, so the screen never
-// reads as if nothing were chosen.
+// reads as if nothing were chosen. Its words are reached only beside the
+// Developer screen (pseudo-row.messages.ts), so a build without one carries
+// none of them.
 //
-// Settings pushes this screen only where the build offers more than one
-// language (language-choices.ts `languageRowShown`): never in a store build.
+// The shell reaches this screen only behind `LANGUAGE_CHOICE`, a build
+// constant: a build that offers more than one language besides the
+// pseudo-language. A store build offers English alone and folds it out,
+// with the Settings row that pushes it (ShellScreens.tsx,
+// SettingsScreen.tsx, run-shell-store.ts `pushScreen`).
 
 import type { JSX } from 'solid-js'
 import { createSignal, Index, onMount } from 'solid-js'
@@ -27,7 +32,17 @@ import { chooseLanguage, phoneLocale, takeChoiceFocus } from '../app-language'
 import { LANGUAGE } from './language.messages'
 import type { LanguageRow } from './language-choices'
 import { languageName, languageRows } from './language-choices'
+import { PSEUDO_ROW } from './pseudo-row.messages'
 import { SettingsChoice } from './SettingsList'
+
+/**
+ * Whether this build can show the pseudo-language: beside the Developer
+ * screen, or under a unit test. It folds in a store build, and the
+ * pseudo-language's row and words go with it.
+ */
+const PSEUDO_AVAILABLE =
+  import.meta.env.VITE_PORTABLE_CONSOLE === 'true' ||
+  import.meta.env.MODE === 'test'
 
 /** What the Language row in Settings says: the language shown. */
 export function languageLabel(): string {
@@ -55,11 +70,12 @@ export function LanguageScreen(): JSX.Element {
 
   const rows = (): LanguageRow[] => {
     const offered = languageRows(phone())
-    if (choiceInForce() !== PSEUDO_LOCALE) return offered
-    return [
-      ...offered,
-      { id: PSEUDO_LOCALE, label: LANGUAGE.pseudo, sub: LANGUAGE.pseudoChosen },
-    ]
+    return PSEUDO_AVAILABLE && choiceInForce() === PSEUDO_LOCALE
+      ? [
+          ...offered,
+          { id: PSEUDO_LOCALE, label: PSEUDO_ROW.name, sub: PSEUDO_ROW.chosen },
+        ]
+      : offered
   }
 
   return (

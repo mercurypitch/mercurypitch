@@ -18,6 +18,13 @@ import { setPlaybackState } from '@/stores/playback-state-store'
 import { setActiveTab } from '@/stores/ui-store'
 import { endRunsForRedraw, parked, parkRun, pauseRun, pushedStack, pushSettingsScreen, railVisible, resetRunShell, runOwner, runState, transportVisible, } from './run-shell-store'
 
+// A build with a language to choose, whose Language screen the singer is on
+// when the app is drawn again (LANGUAGE_CHOICE).
+vi.mock('@/lib/i18n/locale', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  LANGUAGE_CHOICE: true,
+}))
+
 /** A room exactly as the Sing room registers one, with its own state. */
 function room() {
   const [playing, setPlaying] = createSignal(false)

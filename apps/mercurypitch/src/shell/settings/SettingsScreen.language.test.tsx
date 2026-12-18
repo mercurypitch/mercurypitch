@@ -19,15 +19,23 @@ const build = vi.hoisted(() => ({
   complete: ['en'] as string[],
 }))
 
-vi.mock('@/lib/i18n/locale', async (importOriginal) => ({
-  ...(await importOriginal<Record<string, unknown>>()),
-  get SHIPPED_LOCALES() {
-    return build.shipped
-  },
-  get COMPLETE_LOCALES() {
-    return build.complete
-  },
-}))
+vi.mock('@/lib/i18n/locale', async (importOriginal) => {
+  // The build constant, from the rule each Vite config compiles it with.
+  const { offersLanguageChoice } =
+    await import('../../../../../scripts/vite-i18n-languages.mjs')
+  return {
+    ...(await importOriginal<Record<string, unknown>>()),
+    get SHIPPED_LOCALES() {
+      return build.shipped
+    },
+    get COMPLETE_LOCALES() {
+      return build.complete
+    },
+    get LANGUAGE_CHOICE() {
+      return offersLanguageChoice(build.shipped)
+    },
+  }
+})
 vi.mock('./device-facts', async (importOriginal) => ({
   ...(await importOriginal<typeof DeviceFactsModule>()),
   deviceFacts: () => null,

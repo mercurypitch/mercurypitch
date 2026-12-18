@@ -14,8 +14,8 @@
 // The groups sit in one column upright and two on a phone on its side.
 //
 // Language sits under Appearance only in a build that offers more than one
-// language (LanguageScreen.tsx); a store build offers English alone, so it
-// has no Language row.
+// language (`LANGUAGE_CHOICE`, a build constant); a store build offers
+// English alone and folds the row out, with the screen it opens.
 //
 // With nothing signed in, Save your progress sits between this phone's group
 // and Mercury Pitch Cloud, and opens Keep, the account offer (S7b §5,
@@ -24,6 +24,7 @@
 import type { JSX } from 'solid-js'
 import { onCleanup, onMount, Show } from 'solid-js'
 import { thisDevice, thisDeviceLower } from '@/lib/device-noun'
+import { LANGUAGE_CHOICE } from '@/lib/i18n/locale'
 import { KARAOKE_IMPORT } from '@/lib/native-build'
 import { theme, themeSource } from '@/stores/theme-store'
 import { ContrastIcon, InfoIcon, KaraokeIcon, LanguageIcon, LockIcon, MicIcon, PhoneIcon, ProgressIcon, StorageIcon, TrashIcon, WarnIcon, } from '../icons'
@@ -35,7 +36,6 @@ import { appearanceLabel } from './AppearanceScreen'
 import { CloudGroup } from './CloudGroup'
 import { deviceFacts, loadDeviceFacts } from './device-facts'
 import { LANGUAGE } from './language.messages'
-import { languageRowShown } from './language-choices'
 import { languageLabel } from './LanguageScreen'
 import { knownInput } from './level-check'
 import { PrivacyGroup } from './PrivacyGroup'
@@ -174,9 +174,9 @@ export function SettingsScreen(props: SettingsScreenProps): JSX.Element {
                 props.onPush('appearance')
               }}
             />
-            {/* Only where there is a choice to make: never in a store
-                build, which offers English alone (language-choices.ts). */}
-            <Show when={languageRowShown()}>
+            {/* Only where there is a choice to make: a store build offers
+                English alone and folds the row out (LANGUAGE_CHOICE). */}
+            {LANGUAGE_CHOICE ? (
               <SettingsRow
                 id="language"
                 icon={<LanguageIcon />}
@@ -186,7 +186,7 @@ export function SettingsScreen(props: SettingsScreenProps): JSX.Element {
                   props.onPush('language')
                 }}
               />
-            </Show>
+            ) : null}
           </SettingsGroup>
         </div>
         <div class="mp-set__col">

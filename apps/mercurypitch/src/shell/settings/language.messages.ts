@@ -24,12 +24,6 @@ const EN = {
   // Under a language whose translation is not finished yet. Only a test
   // build offers one, to the people testing it.
   inProgress: 'Translation in progress. Some screens are still in English.',
-  // The test language: English with accents, made longer, to find text
-  // that was never translated. Only a test build has it.
-  pseudo: 'Pseudo-language',
-  // Under the test language when it is the choice: it is chosen on a test
-  // build's Developer screen, not here.
-  pseudoChosen: 'Chosen on the Developer screen',
 } as const
 
 export type LanguageMessages = typeof EN

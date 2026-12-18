@@ -3,7 +3,8 @@
 // ============================================================
 
 import { describe, expect, it } from 'vitest'
-import { COMPLETE_LOCALES, intlTag, LANGUAGE_NAMES, PLANNED_LOCALES, PSEUDO_LOCALE, resolveLocale, SHIPPED_LOCALES, } from './locale'
+import { PSEUDO_TAG } from '../../../scripts/vite-i18n-languages.mjs'
+import { COMPLETE_LOCALES, intlTag, LANGUAGE_CHOICE, LANGUAGE_NAMES, PLANNED_LOCALES, PSEUDO_LOCALE, resolveLocale, SHIPPED_LOCALES, } from './locale'
 
 describe('resolveLocale', () => {
   it('gives a regional tag its language when that language ships', () => {
@@ -50,6 +51,14 @@ describe('the languages', () => {
 
   it('are complete in English alone, so a device follows into nothing else', () => {
     expect(COMPLETE_LOCALES).toEqual(['en'])
+  })
+
+  it('offer no choice of language while English is the only one', () => {
+    expect(LANGUAGE_CHOICE).toBe(false)
+  })
+
+  it('name the pseudo-language as the build scripts do, which leave it out of a choice', () => {
+    expect(PSEUDO_TAG).toBe(PSEUDO_LOCALE)
   })
 
   it('are each named in their own words', () => {

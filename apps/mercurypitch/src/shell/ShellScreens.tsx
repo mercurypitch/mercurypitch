@@ -16,6 +16,7 @@
 import type { Component, JSX } from 'solid-js'
 import { Show } from 'solid-js'
 import { thisDevice } from '@/lib/device-noun'
+import { LANGUAGE_CHOICE } from '@/lib/i18n/locale'
 import { KaraokeStudioScreen } from './KaraokeStudioScreen'
 import { isFullBleed, isPremiumRoom } from './premium-rooms'
 import { PushedScreen } from './PushedScreen'
@@ -151,12 +152,14 @@ const SWIPE_BACK: ReadonlySet<PushedScreenId> = new Set(['voice-constellation'])
 
 /**
  * The device's own screen is named for what it is: "This iPad" on an iPad.
- * The Language screen's title reads in the language shown.
+ * The Language screen's title reads in the language shown, in a build that
+ * has the screen (LANGUAGE_CHOICE): one that offers English alone folds it,
+ * and its words, out.
  */
 function titleOf(screen: PushedScreenId): string {
   // A license text carries its entry's name: the words of its row.
   if (screen === 'license-text') return openedNoticeName() ?? TITLES[screen]
-  if (screen === 'language') return LANGUAGE.title
+  if (screen === 'language') return LANGUAGE_CHOICE ? LANGUAGE.title : ''
   return screen === 'this-phone' ? thisDevice() : TITLES[screen]
 }
 
@@ -194,7 +197,7 @@ export function ShellScreens(props: ShellScreensProps): JSX.Element {
       case 'appearance':
         return <AppearanceScreen />
       case 'language':
-        return <LanguageScreen />
+        return LANGUAGE_CHOICE ? <LanguageScreen /> : null
       case 'about':
         return <AboutScreen />
       case 'licenses':
