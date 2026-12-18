@@ -7,16 +7,18 @@
 // out from here, one at a time, and only that device's session ends. This
 // phone has no button of its own: it signs out with the Account screen's
 // Sign out, which asks first. A list that cannot be read says so and offers
-// to try again, rather than showing an account signed in nowhere.
+// to try again, rather than showing an account signed in nowhere. The
+// words are devices.messages.ts.
 
 import type { JSX } from 'solid-js'
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js'
 import type { AuthSession } from '@/db/services/auth-sessions-service'
 import { fetchSessions, revokeSession, } from '@/db/services/auth-sessions-service'
-import { thisDevice } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
 import { failureText } from '@/lib/no-answer-copy'
 import { showNotification } from '@/stores/notifications-store'
 import { ComputerIcon, PhoneIcon, WarnIcon } from '../icons'
+import { DEVICES } from './devices.messages'
 import { SettingsGroup } from './SettingsList'
 
 /** "today", "yesterday", "3 days ago": precision nobody needs is noise. */
@@ -24,13 +26,13 @@ export function lastUsed(stamp: string, now = Date.now()): string {
   // The worker writes SQLite's "YYYY-MM-DD HH:MM:SS", in UTC, unmarked.
   const iso = stamp.includes('T') ? stamp : stamp.replace(' ', 'T')
   const seen = Date.parse(/(?:Z|[+-]\d\d:?\d\d)$/u.test(iso) ? iso : `${iso}Z`)
-  if (Number.isNaN(seen)) return 'recently'
+  if (Number.isNaN(seen)) return DEVICES.recently
   const days = Math.floor((now - seen) / 86_400_000)
-  if (days <= 0) return 'today'
-  if (days === 1) return 'yesterday'
-  if (days < 30) return `${days} days ago`
+  if (days <= 0) return DEVICES.today
+  if (days === 1) return DEVICES.yesterday
+  if (days < 30) return DEVICES.daysAgo(days)
   const months = Math.round(days / 30)
-  return months === 1 ? 'a month ago' : `${months} months ago`
+  return months === 1 ? DEVICES.aMonthAgo : DEVICES.monthsAgo(months)
 }
 
 /**
@@ -100,7 +102,7 @@ export function DevicesScreen(): JSX.Element {
     setEnding(session.id)
     try {
       await revokeSession(session.id)
-      showNotification(`Signed out ${session.label}.`, 'success')
+      showNotification(DEVICES.signedOut({ device: session.label }), 'success')
       await load()
     } catch (err) {
       showNotification(failureText(err, String(err)), 'error')
@@ -115,8 +117,8 @@ export function DevicesScreen(): JSX.Element {
         <div class="mp-set-note mp-set-note--warn" role="status">
           <WarnIcon size={20} />
           <p>
-            <strong>Could not load your devices.</strong> Check the connection
-            and try again.
+            <strong>{DEVICES.failedLead}</strong>
+            {` ${DEVICES.failedRest}`}
           </p>
         </div>
         {/* Not `disabled` while the read is out, and not taken away: either
@@ -131,12 +133,12 @@ export function DevicesScreen(): JSX.Element {
             void retry()
           }}
         >
-          Try again
+          {DEVICES.tryAgain}
         </button>
       </Show>
       <Show when={sessions()}>
         {(list) => (
-          <SettingsGroup title="Signed in on" focusable>
+          <SettingsGroup title={DEVICES.signedInOn} focusable>
             <For each={list()}>
               {(session) => (
                 <div class="mp-set-row" data-device={session.id}>
@@ -154,11 +156,15 @@ export function DevicesScreen(): JSX.Element {
                     </Show>
                   </span>
                   <span class="mp-set-row__label">
-                    {session.current ? thisDevice() : session.label}
+                    {session.current
+                      ? DEVICES.thisDevice(deviceNoun())
+                      : session.label}
                     <span class="mp-set-row__sub">
                       {session.current
-                        ? `${session.label}, in use now`
-                        : `Last used ${lastUsed(session.lastSeenAt)}`}
+                        ? DEVICES.inUseNow({ device: session.label })
+                        : DEVICES.lastUsed({
+                            when: lastUsed(session.lastSeenAt),
+                          })}
                     </span>
                   </span>
                   <Show when={!session.current}>
@@ -168,7 +174,9 @@ export function DevicesScreen(): JSX.Element {
                       disabled={ending() !== null}
                       onClick={() => void signOutDevice(session)}
                     >
-                      {ending() === session.id ? 'Signing out…' : 'Sign out'}
+                      {ending() === session.id
+                        ? DEVICES.signingOut
+                        : DEVICES.signOut}
                     </button>
                   </Show>
                 </div>
