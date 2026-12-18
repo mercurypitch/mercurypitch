@@ -8131,3 +8131,9 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
 - Phase 2 brief written: $S/briefs/i18n-move-shell.md (worktree /home/user/wt/i18n-shell, branch feat/native-v1-i18n-shell). Phase 2 touches main.tsx and ShellScreens, which boot rewrites: START IT ONLY AFTER boot and #1544 are both on main. Builder on (model) max.
 - Test build route for the owner (Spanish review + boot device check): dispatch mercurypitch-mobile.yml on main with contents=all, api-target=dev -> debug APK (Android), simulator app, ad-hoc IPA. TestFlight uploads only from tags (testflight-upload-from: tags). Put to the owner once boot merges; dispatching is their call unless they ask me.
 - #1544 CI in progress at 02:05.
+
+## 02:20 UTC 18 Dec
+- **#1544 MERGED** -> c00c2fe0a (13 success, 0 threads). Unsubscribed; worktree /home/user/wt/i18n-onboarding removed, local branch deleted, remote auto-deleted.
+- Boot round 2 reviewed and ACCEPTED (6 commits, head 1b4e19ed8: LANGUAGE_CHOICE constant folds screen/row/push; pseudo-row.messages.ts behind Developer constant; assert-bundle languageScreenChecks; binaries +3,083 B over base). Its 3 points: keep the 2 KB boot code (no 4th constant); run-shell-store.ts at 800 lines (added to the phase 2 brief); Spanish catalog for i18n:pseudo-row needed at release (phase 7).
+- Boot RESUMED for round 3: rebase onto c00c2fe0a (conflicts expected in assert-bundle.mjs, bundle-languages.test.mjs, INDEX.md), gates, PR-BODY.md draft at $S/i18n-boot/PR-BODY.md. Then I review, push, open PR, subscribe, merge on green. Then start phase 2 (brief ready).
+- Known edge for later: onboarding may reopen on a redraw after a replay (only where a language choice exists).
