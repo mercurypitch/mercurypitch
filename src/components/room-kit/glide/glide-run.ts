@@ -7,7 +7,10 @@
 // heard it (glideArchHeard), the timing's verdict, the chips' "near a
 // note" counts and the best, and a finished run kept in the history and
 // the room's records (keepGlideRun). The room keeps its own words: its
-// moments, its summary's names and the lines it picks.
+// moments, its summary's names and the lines it picks. A chip's count is
+// the room's own message, one sentence with the count and the note in it
+// (countNearText); countNear, which adds the count and an "s" to the
+// room's noun, stays until each room has its messages.
 
 import type { ExerciseType } from '@/lib/domain/exercise-contracts'
 import type { GlideState } from '@/lib/glide/glide-engine'
@@ -16,6 +19,7 @@ import type { GlideLevelId, GlidePreset } from '@/lib/glide/glide-presets'
 import type { NgBest } from '@/lib/glide/ng-bests'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
+import { GLIDE } from './glide.messages'
 import type { GlideKept } from './glide-room-contract'
 
 /** A note's name, to the nearest semitone: "G3". */
@@ -86,6 +90,27 @@ export function countNear(
   return note === null ? counted : `${counted} near ${noteName(note)}`
 }
 
+/**
+ * A room's count chip as its own messages say it, each a `plural` whose
+ * every form holds `{n}`: "3 breaks" (`count`) and "3 breaks near G3"
+ * (`near`, with `{note}`).
+ */
+export interface CountNearWords {
+  readonly count: (n: number) => string
+  readonly near: (n: number, values: { readonly note: string }) => string
+}
+
+/** "1 jump", "3 breaks near G3": the room's sentence, near its note if any. */
+export function countNearText(
+  words: CountNearWords,
+  count: number,
+  note: number | null,
+): string {
+  return note === null
+    ? words.count(count)
+    : words.near(count, { note: noteName(note) })
+}
+
 /** What the best's chip reads of a run's summary. */
 export interface GlideBestFields {
   /** The share lit, whole per cent. */
@@ -97,9 +122,9 @@ export interface GlideBestFields {
 
 /** "New best" or "Best 84%"; null on a first run that lit nothing. */
 export function bestText(summary: GlideBestFields): string | null {
-  if (summary.improved) return 'New best'
+  if (summary.improved) return GLIDE.newBest
   const best = Math.max(summary.previousBest ?? 0, summary.litPct)
-  return best > 0 ? `Best ${best}%` : null
+  return best > 0 ? GLIDE.bestPct({ best }) : null
 }
 
 /** Where a glide room keeps a run: its history row's names and its store. */
