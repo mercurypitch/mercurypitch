@@ -312,6 +312,26 @@ The languages a build carries are the LOCALES row of
 Developer screen and never reaches a store binary. Message files are exempt
 from the file size ratchets ([METRICS.md](METRICS.md)).
 
+**More patterns.**
+
+- A count in a sentence that names the device in hand ("{n} songs could not
+  be removed. They are still on this iPad.") is one `plural` per device,
+  picked in code by `deviceNoun()`, since a `select` case cannot hold a
+  `plural` (`songsStuckLine` in
+  `apps/mercurypitch/src/shell/settings/imported-songs-copy.ts`).
+- A list built at module scope keeps its shape and reads each word in a
+  getter (`get title(): string { return LICENSES.libraries }` in
+  `licenses-list.ts`). Spreading an item reads its getters, so spread it
+  only where the list is shown.
+- A function in a file every build carries may read Cloud's messages when
+  only Cloud's code calls it (`importedSongsValue`, which only the Karaoke
+  screen's Cloud groups call): a build without Cloud drops the function and
+  its messages, and `assert-bundle.mjs` on that build proves it.
+- A walk names the words of a surface that moves in a pull request of its
+  own (`plainEnglish(container, { names: ACCOUNT_WORDS })`) rather than
+  listing them as left in English: a list fails once those words move, and
+  a name holds on either side of that move.
+
 ---
 
 ## Private paths in public docs
