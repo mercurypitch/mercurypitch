@@ -8137,3 +8137,8 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
 - Boot round 2 reviewed and ACCEPTED (6 commits, head 1b4e19ed8: LANGUAGE_CHOICE constant folds screen/row/push; pseudo-row.messages.ts behind Developer constant; assert-bundle languageScreenChecks; binaries +3,083 B over base). Its 3 points: keep the 2 KB boot code (no 4th constant); run-shell-store.ts at 800 lines (added to the phase 2 brief); Spanish catalog for i18n:pseudo-row needed at release (phase 7).
 - Boot RESUMED for round 3: rebase onto c00c2fe0a (conflicts expected in assert-bundle.mjs, bundle-languages.test.mjs, INDEX.md), gates, PR-BODY.md draft at $S/i18n-boot/PR-BODY.md. Then I review, push, open PR, subscribe, merge on green. Then start phase 2 (brief ready).
 - Known edge for later: onboarding may reopen on a redraw after a replay (only where a language choice exists).
+
+## 03:0x UTC 18 Dec
+- Boot round 3 back: rebased on c00c2fe0a, no conflicts, 7 commits (head ccbf165c3, new pin test for the tablet line), gates 0 (English diff 1 = additions only, by design). Builder a6c1de7a76588b4de finished.
+- Pushed, PR **#1545** "feat(i18n): Boot in the chosen language, and a Language screen where a build offers a choice", SUBSCRIBED. Merge on green (standing authorization: store builds unchanged for singers, no owner decision). Then unsubscribe, remove /home/user/wt/i18n-boot + local branch.
+- After #1545 merges: start phase 2 builder (brief $S/briefs/i18n-move-shell.md, (model) max), and tell the owner the test-build route + the device check (PR body section "Device check").
