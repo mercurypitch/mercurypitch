@@ -18,7 +18,16 @@
 //     forms) is listed where the two sides differ, so the pull request can
 //     name the pin test that covers each one;
 //   - a string read in a different number of places is listed too, as a
-//     message read twice is one string where the old code wrote it twice.
+//     message read twice is one string where the old code wrote it twice;
+//   - a static string the other side builds with values is listed with the
+//     template that builds it, and passes: a select's case that took a
+//     template's place ("Your voice stays on this phone." for "Your voice
+//     stays on {}."), a count's form that took a static line's ("1 song
+//     ready" for "{n} song ready"), or a fragment a whole sentence took in
+//     ("starts with no clear note" in "{n} starts with no clear note").
+//     A slot stands for two words at most, beside a word of three letters
+//     or more, and a fragment has three words or more, so a template cannot
+//     pass a sentence that changed. Name the pin test behind each one too.
 //
 // Placeholders and slots compare as `{}`, so `${count} songs` and `{n} songs`
 // are the same string, and white space compares as one space, as JSX shows
@@ -503,6 +512,67 @@ function counts(strings) {
   return count
 }
 
+/** What a slot of a template may stand for: two words at most. */
+const fillsSlot = (value) =>
+  value.length <= 24 && value.split(' ').filter(Boolean).length <= 2
+
+const escapeRegExp = (text) => text.replace(/[\\^$.*+?()[\]{}|]/gu, '\\$&')
+
+/** Tokens of a string with this many letters or more in a row. */
+const wordsOf = (text, letters) =>
+  text
+    .replaceAll('{}', ' ')
+    .split(' ')
+    .filter((token) => new RegExp(`\\p{L}{${letters}}`, 'u').test(token))
+
+/**
+ * The templates a side holds: each string of its pool with a slot and a
+ * word of three letters or more around it, as a pattern whose slots a few
+ * words fill.
+ */
+function templatesOf(pool) {
+  const templates = []
+  for (const text of pool) {
+    if (!text.includes('{}') || wordsOf(text, 3).length === 0) continue
+    const pattern = new RegExp(
+      `^${text.split('{}').map(escapeRegExp).join('(.*?)')}$`,
+      'u',
+    )
+    templates.push({ text, pattern })
+  }
+  return templates
+}
+
+/** Whether `text` sits next to a slot of `template`, white space or a mark between. */
+function besideSlot(text, template) {
+  for (
+    let at = template.indexOf(text);
+    at !== -1;
+    at = template.indexOf(text, at + 1)
+  ) {
+    const before = template.slice(0, at)
+    const after = template.slice(at + text.length)
+    if (/\{\}[\s\p{P}]*$/u.test(before) || /^[\s\p{P}]*\{\}/u.test(after))
+      return true
+  }
+  return false
+}
+
+/**
+ * The template of the other side that builds a static string with values,
+ * or null: one whose slots a few words fill to make it, or, for a string of
+ * three words or more, one that holds it next to a slot.
+ */
+function builtBy(text, templates) {
+  const fragment = wordsOf(text, 2).length >= 3
+  for (const template of templates) {
+    const match = template.pattern.exec(text)
+    if (match !== null && match.slice(1).every(fillsSlot)) return template.text
+    if (fragment && besideSlot(text, template.text)) return template.text
+  }
+  return null
+}
+
 /**
  * The two sides compared. Each side is the English of its changed files
  * (`strings`) and every string it holds, the English of every `defineCopy`
@@ -522,14 +592,33 @@ export function compareEnglish(base, head) {
   const recounted = [...before]
     .filter(([text, n]) => after.has(text) && after.get(text) !== n)
     .map(([text, n]) => ({ text, base: n, head: after.get(text) }))
+  /** A side's static strings, each with the other side's template that builds it, or null. */
+  const builtOn = (strings, other) => {
+    const templates = templatesOf(other.pool)
+    return strings
+      .filter(({ dynamic }) => !dynamic)
+      .map((string) => ({
+        ...string,
+        template: builtBy(string.text, templates),
+      }))
+  }
+  const removedStatic = builtOn(removed, head)
+  const addedStatic = builtOn(added, base)
+  const plain = ({ template: _template, ...string }) => string
   return {
     static: {
-      removed: removed.filter(({ dynamic }) => !dynamic),
-      added: added.filter(({ dynamic }) => !dynamic),
+      removed: removedStatic
+        .filter(({ template }) => template === null)
+        .map(plain),
+      added: addedStatic.filter(({ template }) => template === null).map(plain),
     },
     dynamic: {
       removed: removed.filter(({ dynamic }) => dynamic),
       added: added.filter(({ dynamic }) => dynamic),
+    },
+    built: {
+      removed: removedStatic.filter(({ template }) => template !== null),
+      added: addedStatic.filter(({ template }) => template !== null),
     },
     recounted,
     same: firstOfEach(base.strings).filter(
@@ -668,10 +757,13 @@ export function reportLines(diff) {
       )
   }
   const changed = diff.static.removed.length + diff.static.added.length
+  const built = diff.built.removed.length + diff.built.added.length
   if (changed === 0) {
     lines.push(
       '',
-      `Static English: the same on both sides (${diff.same} strings).`,
+      built === 0
+        ? `Static English: the same on both sides (${diff.same} strings).`
+        : `Static English: the same on both sides (${diff.same} strings), but for the strings one side builds with values, listed below.`,
     )
   }
   list(
@@ -682,6 +774,20 @@ export function reportLines(diff) {
     'Strings built with values that differ. Name the pin test that covers each one in the pull request:',
     diff.dynamic,
   )
+  if (built > 0) {
+    lines.push(
+      '',
+      'Static strings the other side builds with values. Name the pin test that covers each one in the pull request:',
+    )
+    for (const string of diff.built.removed)
+      lines.push(
+        `  only at the fork: ${JSON.stringify(string.text)}  ${where(string)}  (the head builds it: ${JSON.stringify(string.template)})`,
+      )
+    for (const string of diff.built.added)
+      lines.push(
+        `  only at the head: ${JSON.stringify(string.text)}  ${where(string)}  (the fork built it: ${JSON.stringify(string.template)})`,
+      )
+  }
   if (diff.recounted.length > 0) {
     lines.push(
       '',

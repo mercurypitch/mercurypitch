@@ -267,6 +267,153 @@ test('lists a string built with values that differs, and passes', () => {
   assert.deepEqual(diff.dynamic.removed, [])
 })
 
+/** A messages module of one key, `line`, set to `message`. */
+const oneMessage = (
+  message,
+) => `import { defineCopy, plural, select } from '@/lib/i18n/copy'
+
+const EN = { line: ${message} } as const
+
+export const PROMISE = /* @__PURE__ */ defineCopy('i18n:promise', EN)
+`
+
+const PROMISE_BEFORE = `export function promise(noun: string): string {
+  return \`Your voice stays on this \${noun}.\`
+}
+`
+const PROMISE_AFTER = `import { PROMISE } from './promise.messages'
+
+export function promise(noun: 'phone' | 'iPad'): string {
+  return PROMISE.line(noun)
+}
+`
+
+test("lists the cases of a select that took a template's place, with the template, and passes", () => {
+  const diff = compareEnglish(
+    side({ 'src/promise.ts': PROMISE_BEFORE }),
+    side({
+      'src/promise.ts': PROMISE_AFTER,
+      'src/promise.messages.ts': oneMessage(
+        "select({ phone: 'Your voice stays on this phone.', iPad: 'Your voice stays on this iPad.' })",
+      ),
+    }),
+  )
+
+  assert.deepEqual(diff.static, { removed: [], added: [] })
+  assert.deepEqual(diff.built.removed, [])
+  assert.deepEqual(
+    diff.built.added.map(({ text, template }) => [text, template]),
+    [
+      ['Your voice stays on this phone.', 'Your voice stays on this {}.'],
+      ['Your voice stays on this iPad.', 'Your voice stays on this {}.'],
+    ],
+  )
+  assert.deepEqual(
+    diff.dynamic.removed.map(({ text }) => text),
+    ['Your voice stays on this {}.'],
+  )
+})
+
+test("lists a static line a count's form took over, and a fragment a whole sentence took in", () => {
+  const before = `const ONE = 'starts with no clear note: the voice slides into it.'
+const MORE = 'start with no clear note: the voice slides into it.'
+
+export function ready(n: number): string {
+  return n === 1 ? '1 song ready' : \`\${n} songs ready\`
+}
+
+export function unsteady(n: number): string {
+  return \`\${n} \${n === 1 ? ONE : MORE}\`
+}
+`
+  const after = `import { SONGS } from './songs.messages'
+
+export const ready = (n: number): string => SONGS.ready(n)
+export const unsteady = (n: number): string => SONGS.unsteady(n)
+`
+  const english = `import { defineCopy, plural } from '@/lib/i18n/copy'
+
+const EN = {
+  ready: plural({ one: '{n} song ready', other: '{n} songs ready' }),
+  unsteady: plural({
+    one: '{n} starts with no clear note: the voice slides into it.',
+    other: '{n} start with no clear note: the voice slides into it.',
+  }),
+} as const
+
+export const SONGS = /* @__PURE__ */ defineCopy('i18n:songs', EN)
+`
+  const diff = compareEnglish(
+    side({ 'src/songs.ts': before }),
+    side({ 'src/songs.ts': after, 'src/songs.messages.ts': english }),
+  )
+
+  assert.deepEqual(diff.static, { removed: [], added: [] })
+  assert.deepEqual(
+    diff.built.removed.map(({ text, template }) => [text, template]),
+    [
+      [
+        'starts with no clear note: the voice slides into it.',
+        '{} starts with no clear note: the voice slides into it.',
+      ],
+      [
+        'start with no clear note: the voice slides into it.',
+        '{} start with no clear note: the voice slides into it.',
+      ],
+      ['1 song ready', '{} song ready'],
+    ],
+  )
+})
+
+test('still fails a static string no template of the other side builds with a few words', () => {
+  const diff = compareEnglish(
+    side({
+      'src/clean.ts':
+        'export const clean = (count: string) => `All ${count}. Clean.`\n',
+    }),
+    side({
+      'src/clean.ts': 'export const clean = () => CLEAN.line\n',
+      'src/clean.messages.ts': oneMessage(
+        "select({ ten: 'All ten. Clean.', many: 'All of the notes you sang. Clean.' })",
+      ),
+    }),
+  )
+
+  assert.deepEqual(
+    diff.built.added.map(({ text }) => text),
+    ['All ten. Clean.'],
+  )
+  assert.deepEqual(
+    diff.static.added.map(({ text }) => text),
+    ['All of the notes you sang. Clean.'],
+  )
+})
+
+test('builds nothing from a template with no word of its own, or a short phrase beside a slot', () => {
+  const diff = compareEnglish(
+    side({
+      'src/a.tsx':
+        'export const A = (p: { from: string; to: string }) => <p>{`${p.from} to ${p.to}`}</p>\n',
+      'src/b.tsx': 'export const B = () => <p>Your turn</p>\n',
+    }),
+    side({
+      'src/a.tsx': 'export const A = () => <p>Back to top</p>\n',
+      'src/b.tsx':
+        'export const B = (p: { n: number }) => <p>{`Your turn: ${p.n}`}</p>\n',
+    }),
+  )
+
+  assert.deepEqual(
+    diff.static.removed.map(({ text }) => text),
+    ['Your turn'],
+  )
+  assert.deepEqual(
+    diff.static.added.map(({ text }) => text),
+    ['Back to top'],
+  )
+  assert.deepEqual(diff.built, { removed: [], added: [] })
+})
+
 // ------------------------------------------------------------
 // The command, on a repository of its own
 // ------------------------------------------------------------
@@ -394,4 +541,26 @@ test('runs as a command, with node given the script', (t) => {
 
   assert.equal(result.status, 0)
   assert.match(result.stdout, /the static English held\.\n$/u)
+})
+
+test('exits 0 on a move that turned a template into a select, naming the template behind each case', (t) => {
+  const { repo, commit } = repository(t)
+  commit('say the count in words', {
+    'src/features/library/library.messages.ts': messages({
+      left: "select({ two: 'You have 2 songs left', many: 'You have 20 songs left' })",
+    }),
+  })
+
+  const { status, text } = run(repo, 'main', 'HEAD')
+
+  assert.equal(status, 0)
+  assert.match(
+    text,
+    /Static English: the same on both sides \(3 strings\), but for the strings one side builds with values, listed below\./u,
+  )
+  assert.match(
+    text,
+    /only at the head: "You have 2 songs left" {2}src\/features\/library\/library\.messages\.ts:5 {2}\(the fork built it: "You have \{\} songs left"\)/u,
+  )
+  assert.match(text, /the static English held\.$/u)
 })
