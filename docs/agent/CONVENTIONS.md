@@ -393,6 +393,22 @@ build opens.**
   (`_name_hash_line`) with the chunk's stylesheet added, in a box as wide
   as its container at 390 px.
 
+**Names another package owns, and a kit the rooms read.**
+
+- A word that already moved is read where it lives, never made a second
+  message. Merc's nine exercises are named by their rooms' titles
+  (`screen-titles.messages.ts`, in the app package, which nothing under
+  `src/` imports): code under `src/` reads them with `exerciseName(id)`
+  (`src/stores/exercise-names.ts`), which the shell fills from those titles
+  through its API (`exerciseName` on `NativeShellApi`), as the Legend card's
+  words cross the same seam.
+- A kit's words that rooms read keep working while each room moves in a
+  pull request of its own. Add the whole-message form beside the helper
+  that glues words together (`countNearText` beside `countNear` in
+  `glide-run.ts`), keep the old export as it was, and put a word several
+  rooms write in the kit once (`ROOM_KIT.yourTurn`): each room switches,
+  and drops its own copy, when it moves.
+
 ---
 
 ## Private paths in public docs
