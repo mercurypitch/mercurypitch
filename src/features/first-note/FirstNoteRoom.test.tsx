@@ -1435,6 +1435,57 @@ describe('First note', () => {
       )
     })
 
+    it('says the band with the words of the line, when the singer has them shown', async () => {
+      localStorage.setItem('mp_first_note_words', 'true')
+      render(() => <FirstNoteRoom onDone={() => undefined} />)
+      await startRun()
+      const lead = songs.leadIns[0]
+      expect(lead.words).not.toBe('')
+      expect(said()).toBe(
+        `Entry 1 of 6: ${titleOf(lead.slug)}. Listen to the band. Your line: ${lead.words}`,
+      )
+    })
+
+    it('counts the entries on the note at a result with misses, on the card and by song', async () => {
+      render(() => <FirstNoteRoom onDone={() => undefined} />)
+      await startRun()
+      for (let round = 0; round < 6; round++) {
+        await toTurn()
+        if (round < 2) {
+          singing(target())
+          run(600)
+        } else {
+          run(8000)
+          run((MERC_NOTE_SECONDS + MERC_GAP_SECONDS) * 1000 + 200)
+        }
+        await toNextEntry()
+      }
+      expect(phase()).toBe('result')
+      expect(screen.getByTestId('first-note-result').textContent).toBe(
+        '2 of 6Came in on the note',
+      )
+      expect(screen.getByTestId('first-note-result-level').textContent).toBe(
+        '2 of 6 found, at Singer',
+      )
+      const bySong = new Map<string, { onNote: number; rounds: number }>()
+      songs.leadIns.forEach((lead, round) => {
+        const row = bySong.get(lead.slug) ?? { onNote: 0, rounds: 0 }
+        bySong.set(lead.slug, {
+          onNote: row.onNote + (round < 2 ? 1 : 0),
+          rounds: row.rounds + 1,
+        })
+      })
+      expect(
+        within(screen.getByTestId('first-note-by-song'))
+          .getAllByRole('listitem')
+          .map((row) => row.textContent),
+      ).toEqual(
+        [...bySong].map(
+          ([slug, row]) => `${titleOf(slug)}${row.onNote} of ${row.rounds}`,
+        ),
+      )
+    })
+
     it('names the songs on the pill, the words and a read in progress', async () => {
       library.songs = [ownSong('mine', 'Danny Boy')]
       setOwnSongReaderForTests(
