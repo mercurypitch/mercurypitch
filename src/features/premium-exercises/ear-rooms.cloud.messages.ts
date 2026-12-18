@@ -20,7 +20,20 @@ const EN = {
 
 export type EarRoomsCloudMessages = typeof EN
 
+/**
+ * The tag shares its row with the heading (exercises.messages.ts
+ * `earRooms`): measured in a store-contents build at 390 px, the two hold
+ * 311 px of text between them, in Inter 600 at 13 px for the tag (6.53 px
+ * a character, the wider of an English and a Spanish sample). The tag
+ * keeps 78 px of it, and the heading the rest.
+ */
+const BUDGETS = {
+  premium: 12,
+} as const
+
 export const EAR_ROOMS_CLOUD = /* @__PURE__ */ defineCopy(
   'i18n:ear-rooms-cloud',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

@@ -82,4 +82,42 @@ const EN = {
 
 export type ExercisesMessages = typeof EN
 
-export const EXERCISES = /* @__PURE__ */ defineCopy('i18n:exercises', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   exercises     the picker's heading beside its close button, 295 px in
+ *                 Inter 600 at 20 px (9.85 px a character), and the Sing
+ *                 screen's lone pill (43): the smaller
+ *   mercFirst     a card's last line, after its speaker mark: 246 px in
+ *                 Inter 400 at 12 px (5.90 px)
+ *   bestOf        a card's line (46, as bestOnNote), the Sing screen's
+ *                 pill (34, as bestLit) and an Ear rooms card, 134 px in
+ *                 Inter 600 at 13 px (6.53 px): the smallest
+ *   bestLit       a card's line (46) and the Sing screen's pill, 202 px
+ *                 in Inter 400 at 12 px: the smaller
+ *   bestOnNote    a card's line, 272 px in the same font
+ *   warmedUpToday the Sing screen's pill, beside the week's seven dots,
+ *                 109 px in the same font, and a card's line beside them
+ *                 (29): the smaller
+ *   earRooms      the Ear Lab's heading, beside the Premium tag at its own
+ *                 budget (ear-rooms.cloud.messages.ts): 233 px in Inter
+ *                 600 at 17 px (8.54 px)
+ */
+const BUDGETS = {
+  exercises: 29,
+  mercFirst: 41,
+  bestOf: 20,
+  bestLit: 34,
+  bestOnNote: 46,
+  warmedUpToday: 18,
+  earRooms: 27,
+} as const
+
+export const EXERCISES = /* @__PURE__ */ defineCopy(
+  'i18n:exercises',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

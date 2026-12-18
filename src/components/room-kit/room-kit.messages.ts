@@ -85,4 +85,43 @@ const EN = {
 
 export type RoomKitMessages = typeof EN
 
-export const ROOM_KIT = /* @__PURE__ */ defineCopy('i18n:room-kit', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   again, done   a result's two buttons, side by side: 167 px each, in
+ *                 Inter 600 at 17 px (8.54 px a character)
+ *   openSettings, tryAgain
+ *                 the mic's way back: alone, the row's 356 px; side by
+ *                 side once a trip to Settings changed nothing, 167 px
+ *                 each, as Again and Done: the smaller
+ *   skipStop      in the bar, where the level pill was, in Inter 600 at
+ *                 13 px (6.53 px): 107 px, what the bar leaves beside
+ *                 Back and "?" once the room's title has its own budget
+ *                 (screen-titles.messages.ts, 13 characters)
+ *   stopOf        the chip over the stage: 224 px in Lip roll, in Inter
+ *                 600 at 14 px (7.03 px)
+ *   yourTurn      the demo's end card's title, 311 px in Inter 700 at
+ *                 20 px (10.13 px), and a room's chip (31, as stopOf):
+ *                 the smaller
+ *   level         the level sheet's heading beside its close button:
+ *                 300 px in Inter 600 at 18 px (9.04 px)
+ */
+const BUDGETS = {
+  again: 19,
+  done: 19,
+  openSettings: 19,
+  tryAgain: 19,
+  skipStop: 16,
+  stopOf: 31,
+  yourTurn: 30,
+  level: 33,
+} as const
+
+export const ROOM_KIT = /* @__PURE__ */ defineCopy(
+  'i18n:room-kit',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

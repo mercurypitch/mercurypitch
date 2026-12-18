@@ -19,7 +19,20 @@ const EN = {
 
 export type LongNoteEntryMessages = typeof EN
 
+/**
+ * The longest text the Sing screen's pill holds under Long note's name at
+ * 390 px, measured in a store-contents build: 202 px in Inter 400 at 12 px
+ * (5.90 px a character, the wider of an English and a Spanish sample). The
+ * picker's card says it inside its line ("Best 9.4 s on A3",
+ * exercises.messages.ts), which has more room.
+ */
+const BUDGETS = {
+  best: 34,
+} as const
+
 export const LONG_NOTE_ENTRY = /* @__PURE__ */ defineCopy(
   'i18n:long-note-entry',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

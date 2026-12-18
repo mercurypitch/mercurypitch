@@ -25,4 +25,20 @@ const EN = {
 
 export type GlideMessages = typeof EN
 
-export const GLIDE = /* @__PURE__ */ defineCopy('i18n:glide', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the best's line, one line under a result's chips
+ * across the room's head, 262 px in Lip roll, in Inter 600 at 14 px
+ * (7.03 px a character, the wider of an English and a Spanish sample).
+ */
+const BUDGETS = {
+  newBest: 37,
+  bestPct: 37,
+} as const
+
+export const GLIDE = /* @__PURE__ */ defineCopy(
+  'i18n:glide',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

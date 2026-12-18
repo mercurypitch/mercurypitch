@@ -44,4 +44,38 @@ const EN = {
 
 export type DemoWordsMessages = typeof EN
 
-export const DEMO = /* @__PURE__ */ defineCopy('i18n:demo-words', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in Lip roll
+ * in a store-contents build: the slot's width over the wider of an English
+ * and a Spanish sample's average character, in the slot's font.
+ *
+ *   off, on       the take pill over the mic, its mark beside the words:
+ *                 295 px in Inter 700 at 15 px (7.60 px a character)
+ *   skip          in the head's right corner, over the head's centered
+ *                 words: the room right of the screen's middle, 151 px in
+ *                 Inter 600 at 15 px (7.53 px)
+ *   cardTitle     the play card's title: 311 px in Inter 700 at 20 px
+ *                 (10.13 px)
+ *   watchButton   beside Not now, with its play mark: 127 px in Inter 600
+ *                 at 17 px (8.54 px)
+ *   notNow, again, tryIt
+ *                 a card's buttons, side by side: 148 px each, the same
+ *                 font
+ */
+const BUDGETS = {
+  off: 38,
+  on: 38,
+  skip: 20,
+  cardTitle: 30,
+  watchButton: 14,
+  notNow: 17,
+  again: 17,
+  tryIt: 17,
+} as const
+
+export const DEMO = /* @__PURE__ */ defineCopy(
+  'i18n:demo-words',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)
