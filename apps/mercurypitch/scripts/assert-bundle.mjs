@@ -142,6 +142,12 @@
 //            listed; no catalog is in a language the build does not offer,
 //            or without its surface; and the pseudo-language is in a test
 //            build with the Developer screen, never in the store binary.
+//            The Language screen, its Settings row and its words are in a
+//            build that offers a choice of language (LANGUAGE_CHOICE), the
+//            words also beside the Developer screen's preview, and the
+//            pseudo-language's own words only beside that screen: a build
+//            that offers English alone, the store binary today, carries
+//            none of them.
 //            Cloud's messages live in *.cloud.messages.ts modules, each
 //            filed under KARAOKE_IMPORT in KARAOKE_STAGE_2, so STAGE 2
 //            holds them to Cloud's switch, and CLOUD OFF reads Cloud's
@@ -174,7 +180,7 @@ import { fileURLToPath } from 'node:url'
 import { API_BASES, portableConsoleFor, readEnvFiles, resolveApiBase, } from '../api-base.mjs'
 import { resolveNativeAssets, resolveNativeAssetSources, totalBytes, } from '../native-assets.mjs'
 import { languagesLine, LOCALES, resolveContents, shapeLine, shippedLocales, SWITCHES, } from '../store-contents.mjs'
-import { cloudCopyCheck, cloudSurfaces, languagesChecks, } from './bundle-languages.mjs'
+import { cloudCopyCheck, cloudSurfaces, languageScreenChecks, languageScreenPhrases, languagesChecks, } from './bundle-languages.mjs'
 import { ALL_CLOUD_WORDS, bundleLiterals, CLOUD_WORDS, cloudWordsIn, } from './cloud-words.mjs'
 import { KARAOKE_EXAMPLE_PINS, NATIVE_ONLY_DIR, } from './fetch-karaoke-examples.mjs'
 import { noticesChecks } from './third-party-check.mjs'
@@ -1188,6 +1194,9 @@ export function main(argv) {
     )
     console.log(languagesLine(languages))
   }
+  // The Language screen's phrases and the pseudo-language row's, read from
+  // the source once, for the LANGUAGES checks of each root.
+  const screenPhrases = languageScreenPhrases(REPO_DIR)
   // Cloud's messages, read from the source once: each Cloud surface is
   // filed under KARAOKE_IMPORT, so STAGE 2 holds it to Cloud's switch.
   const cloudCopy = cloudCopyCheck({
@@ -1464,6 +1473,17 @@ export function main(argv) {
         languages,
         storeLanguages: LOCALES.store,
         literals,
+      })) {
+        record(check.ok, check.label, check.fix)
+      }
+      // LANGUAGES: the Language screen and the pseudo-language's row, in a
+      // build exactly as its languages say (bundle-languages.mjs).
+      for (const check of languageScreenChecks({
+        root: label,
+        contents: shape,
+        languages,
+        literals,
+        phrases: screenPhrases,
       })) {
         record(check.ok, check.label, check.fix)
       }

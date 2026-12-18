@@ -9,7 +9,9 @@
 // language the build does not offer or without its surface, and the
 // pseudo-language is in a build exactly when the build offers it. Cloud's
 // messages, in `*.cloud.messages.ts`, are filed under KARAOKE_IMPORT, so
-// STAGE 2 holds them to Cloud's switch.
+// STAGE 2 holds them to Cloud's switch. The Language screen and its words
+// are in a build that offers a choice of language, and the pseudo-language
+// row's words beside the Developer screen: neither in the store binary.
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -18,7 +20,7 @@ import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PSEUDO_LANGUAGE } from '@/lib/i18n/pseudo'
 import { KARAOKE_STAGE_2, markersBySwitch } from './assert-bundle.mjs'
-import { bundleMarkers, cloudCopyCheck, cloudSurfaces, languagesChecks, PSEUDO_MARKER, } from './bundle-languages.mjs'
+import { bundleMarkers, cloudCopyCheck, cloudSurfaces, LANGUAGE_SCREEN_ID, LANGUAGE_SCREEN_MARKER, languageScreenChecks, languageScreenPhrases, languagesChecks, PSEUDO_MARKER, PSEUDO_ROW_MARKER, surfacePhrases, } from './bundle-languages.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 
@@ -329,5 +331,150 @@ describe("Cloud's messages", () => {
         "Cloud's messages are filed under KARAOKE_IMPORT in KARAOKE_STAGE_2 (1 surface in *.cloud.messages.ts)",
       fix: '',
     })
+  })
+})
+
+describe('the Language screen and the pseudo-language row', () => {
+  /** The Language screen's checks on a bundle of `literals`. */
+  const screenCheck = ({ literals, languages = ['en'], contents = 'store' }) =>
+    languageScreenChecks({
+      root: 'dist',
+      contents,
+      languages,
+      literals: () => literals,
+      phrases: languageScreenPhrases(REPO),
+    })
+
+  /** What the screen's template carries, as Solid compiles it. */
+  const SCREEN = `<div class=mp-set data-testid=${LANGUAGE_SCREEN_ID}>`
+
+  it('are read from their modules as phrases: each message of more than one word', () => {
+    expect(languageScreenPhrases(REPO)).toEqual({
+      language: [
+        'Match this phone ({language})',
+        'Match this iPad ({language})',
+        'Match this tablet ({language})',
+        'Translation in progress. Some screens are still in English.',
+      ],
+      pseudoRow: ['Pseudo-language', 'Chosen on the Developer screen'],
+    })
+    expect(
+      surfacePhrases(
+        "const EN = {\n  title: 'Language',\n  say: \"It's on\",\n}",
+      ),
+    ).toEqual(["It's on"])
+  })
+
+  it('pass the store binary, which carries neither, though another surface says "Language"', () => {
+    const checks = screenCheck({
+      literals: strings(MAIN, 'i18n:league', 'Language'),
+    })
+
+    expect(failed(checks)).toEqual([])
+    expect(labels(checks)).toEqual([
+      'dist: the store build offers English alone and carries none of the Language screen: no screen, no row, not one of its words',
+      "dist: the store build carries none of the pseudo-language's words",
+    ])
+  })
+
+  it("fail a store binary that carries the Language screen's words, naming each and its file", () => {
+    const checks = screenCheck({
+      literals: strings(
+        MAIN,
+        LANGUAGE_SCREEN_MARKER,
+        'Match this phone ({language})',
+      ),
+    })
+
+    expect(labels(failed(checks))).toEqual([
+      'dist: the store build offers English alone and carries the Language screen',
+    ])
+    expect(failed(checks)[0].fix).toMatch(
+      /^Found i18n:language in assets\/index-abcdefgh\.js, "Match this phone \(\{language\}\)" in assets\/index-abcdefgh\.js\. /u,
+    )
+  })
+
+  it("fail a store binary that carries the pseudo-language's words, without its id", () => {
+    const checks = screenCheck({
+      literals: strings(MAIN, 'Chosen on the Developer screen'),
+    })
+
+    expect(labels(failed(checks))).toEqual([
+      "dist: the store build carries the pseudo-language's words, which it does not offer",
+    ])
+    expect(failed(checks)[0].fix).toMatch(
+      /^Found "Chosen on the Developer screen" in assets\/index-abcdefgh\.js\. /u,
+    )
+  })
+
+  it('pass a test build that offers a choice of language, with the screen, its words and the pseudo-language row', () => {
+    const checks = screenCheck({
+      contents: 'all',
+      languages: ['en', 'es', 'en-XA'],
+      literals: strings(
+        MAIN,
+        SCREEN,
+        LANGUAGE_SCREEN_MARKER,
+        PSEUDO_ROW_MARKER,
+        'Pseudo-language',
+      ),
+    })
+
+    expect(failed(checks)).toEqual([])
+    expect(labels(checks)).toEqual([
+      'dist: this build carries the Language screen, as it offers a choice of language (en, es, en-XA)',
+      'dist: this build names the pseudo-language on its rows, beside the Developer screen',
+    ])
+  })
+
+  it('fail a build that offers a choice of language and carries no screen, naming what is missing', () => {
+    const checks = screenCheck({
+      contents: 'all',
+      languages: ['en', 'es'],
+      literals: strings(MAIN, LANGUAGE_SCREEN_MARKER),
+    })
+
+    expect(labels(failed(checks))).toEqual([
+      'dist: this build offers a choice of language and carries no Language screen',
+    ])
+    expect(failed(checks)[0].fix).toMatch(
+      /^No chunk carries language-screen\. /u,
+    )
+  })
+
+  it("pass a test build of the store column, the screen's words only for the preview, and fail it with the screen itself", () => {
+    const preview = strings(
+      'assets/DeveloperScreen-abcdefgh.js',
+      LANGUAGE_SCREEN_MARKER,
+      'Match this phone ({language})',
+      PSEUDO_ROW_MARKER,
+    )
+    const passing = screenCheck({
+      languages: ['en', 'en-XA'],
+      literals: preview,
+    })
+    const failing = screenCheck({
+      languages: ['en', 'en-XA'],
+      literals: [...preview, ...strings(MAIN, SCREEN)],
+    })
+
+    expect(failed(passing)).toEqual([])
+    expect(labels(passing)[0]).toBe(
+      "dist: the store build offers English alone: no Language screen, and its words only for the Developer screen's preview",
+    )
+    expect(labels(failed(failing))).toEqual([
+      'dist: the store build offers English alone and carries the Language screen',
+    ])
+  })
+
+  it('fail a build that offers the pseudo-language and has no name for it', () => {
+    const checks = screenCheck({
+      languages: ['en', 'en-XA'],
+      literals: strings(MAIN, LANGUAGE_SCREEN_MARKER),
+    })
+
+    expect(labels(failed(checks))).toEqual([
+      'dist: the store build offers the pseudo-language and has no name for it',
+    ])
   })
 })
