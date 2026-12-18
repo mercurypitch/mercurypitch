@@ -8147,3 +8147,11 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
 - **#1545 MERGED** -> 39d5cb70d (13 success, 0 threads). Unsubscribed; worktree /home/user/wt/i18n-boot removed, local branch deleted, remote auto-deleted. Boot builder a6c1de7a76588b4de RETIRED (done).
 - **Phase 2 builder a9bd1bb65f9551392** ((model) max) STARTED: brief $S/briefs/i18n-move-shell.md, worktree /home/user/wt/i18n-shell, branch feat/native-v1-i18n-shell, hand-back $S/i18n-shell/HANDBACK.md. On hand-back: review, push, PR, subscribe, merge on green (standing authorization).
 - Open: #1542 glossary HELD for owner (8 questions). Owner told: test-build route + device check (see 03:1x message).
+
+## 06:0x UTC 18 Dec
+- Phase 2 builder a9bd1bb65f9551392 FINISHED (RETIRED, done): 16 commits, head 5f0c37fb3, all gates 0 but web build:e2e (LFS, same on main). Hand-back $S/i18n-shell/HANDBACK.md.
+- Reviewed and ACCEPTED: diff scan clean (no dashes/emoji/paths/names; dates only in test fixtures and the Drum Night ceiling note, which follows that file's dated-note form); 16 commits repo identity, no trailers; English diff re-run by me: exit 0; run-shell-store.ts 794 lines; run label behavior unchanged (only 'Practice' -> SHELL.practice).
+- Drum Night ceiling 525,000 -> 528,000 (measured 527,058; i18n chunk on first paint via shared rails). Accepted under standing authorization (same form as the 4 earlier raises).
+- Pushed, PR **#1546** "feat(i18n): Move the shell chrome's English into messages", SUBSCRIBED. Merge on green (standing authorization). Then unsubscribe, remove /home/user/wt/i18n-shell + local branch.
+- Follow-up candidates (noticed, not in #1546): Tracks chip's accessible name is its count alone on phones (label display:none <768px, no aria-label); in Piano/Guitar rooms entered through doors the rail's 2nd tab reads Sing (as on main; may be meant).
+- Next after #1546: phase 3 (settings and account) brief; Spanish translation waits on the glossary (#1542, held for owner, 8 questions).
