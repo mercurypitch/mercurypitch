@@ -6,6 +6,7 @@
 
 import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'
+import { MIDI_PICKER } from '@/components/shared/midi-picker.messages'
 import { CloseIcon } from '@/components/shared/midi-picker-icons'
 import type { SavedMidiSong } from '@/stores/saved-midi-songs-store'
 import type { MelodyData } from '@/types'
@@ -36,7 +37,7 @@ export const MidiSongSelectModal: Component<MidiSongSelectModalProps> = (
         onClick={(e) => e.stopPropagation()}
       >
         <div class={`${props.prefix}-modal-header`}>
-          <h3>Select a Song</h3>
+          <h3>{MIDI_PICKER.selectSong}</h3>
           <button
             class={`${props.prefix}-modal-close`}
             onClick={() => props.onClose()}
@@ -46,7 +47,9 @@ export const MidiSongSelectModal: Component<MidiSongSelectModalProps> = (
         </div>
         <div class={`${props.prefix}-modal-list`}>
           <Show when={props.savedSongs().length > 0}>
-            <div class={`${props.prefix}-modal-section`}>Imported MIDI</div>
+            <div class={`${props.prefix}-modal-section`}>
+              {MIDI_PICKER.imported}
+            </div>
             <For each={props.savedSongs()}>
               {(s) => (
                 <div
@@ -62,24 +65,27 @@ export const MidiSongSelectModal: Component<MidiSongSelectModalProps> = (
                   >
                     <div class={`${props.prefix}-item-name`}>{s.name}</div>
                     <div class={`${props.prefix}-item-meta`}>
-                      {s.tracks.length}{' '}
-                      {s.tracks.length === 1 ? 'track' : 'tracks'} &middot;{' '}
-                      {s.tracks.reduce((n, t) => n + t.noteCount, 0)} notes
-                      &middot; {s.bpm} BPM
+                      {MIDI_PICKER.songFacts({
+                        tracks: MIDI_PICKER.songTracks(s.tracks.length),
+                        notes: MIDI_PICKER.notes(
+                          s.tracks.reduce((n, t) => n + t.noteCount, 0),
+                        ),
+                        tempo: MIDI_PICKER.tempo({ bpm: s.bpm }),
+                      })}
                     </div>
                   </button>
                   <Show when={s.tracks.length > 1}>
                     <button
                       class="gp-btn gp-track-btn"
-                      title="Choose tracks to score / hear"
+                      title={MIDI_PICKER.chooseTracks}
                       onClick={() => props.onOpenTracks(s)}
                     >
-                      Tracks
+                      {MIDI_PICKER.tracks}
                     </button>
                   </Show>
                   <button
                     class={`${props.prefix}-modal-close ${props.prefix}-song-delete`}
-                    title="Remove imported song"
+                    title={MIDI_PICKER.removeSong}
                     onClick={() => props.onDeleteSaved(s.id)}
                   >
                     <CloseIcon />
@@ -87,7 +93,9 @@ export const MidiSongSelectModal: Component<MidiSongSelectModalProps> = (
                 </div>
               )}
             </For>
-            <div class={`${props.prefix}-modal-section`}>Library</div>
+            <div class={`${props.prefix}-modal-section`}>
+              {MIDI_PICKER.library}
+            </div>
           </Show>
           <For each={props.melodies()}>
             {(m: MelodyData) => (
@@ -100,7 +108,11 @@ export const MidiSongSelectModal: Component<MidiSongSelectModalProps> = (
               >
                 <div class={`${props.prefix}-item-name`}>{m.name}</div>
                 <div class={`${props.prefix}-item-meta`}>
-                  {m.items.length} notes &middot; {m.bpm} BPM &middot; {m.key}
+                  {MIDI_PICKER.melodyFacts({
+                    notes: MIDI_PICKER.notes(m.items.length),
+                    tempo: MIDI_PICKER.tempo({ bpm: m.bpm }),
+                    key: m.key,
+                  })}
                 </div>
               </button>
             )}
