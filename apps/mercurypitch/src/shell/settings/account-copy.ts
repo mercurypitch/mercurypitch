@@ -24,7 +24,10 @@
 // phone" on a phone, "this iPad" on an iPad.
 
 import { deviceNoun, thisDeviceLower } from '@/lib/device-noun'
+import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
 import { ACCOUNT } from './account.messages'
+import { KEEP_CLOUD } from './keep.cloud.messages'
+import { KEEP_COPY } from './keep.messages'
 import { SIGN_IN } from './sign-in.messages'
 
 /** What an account adds: the offer and the Account screen both list these. */
@@ -56,35 +59,61 @@ export function takesStayHere(): string {
  * a beat after a take is kept in the Sing room, and whenever the Save your
  * progress row in Settings or the Cloud offer's free account asks for it.
  * Which rows it shows depends on what the phone holds and what the build
- * sells (AccountOffer.tsx); the words are all here.
+ * sells (AccountOffer.tsx); the words are keep.messages.ts and, for a build
+ * that sells Cloud, keep.cloud.messages.ts.
  */
 export const KEEP = {
-  notNow: 'Not now',
+  get notNow(): string {
+    return KEEP_COPY.notNow
+  },
   /** The title over a measured range. */
-  titleVoiceprint: 'Keep your voiceprint',
+  get titleVoiceprint(): string {
+    return KEEP_COPY.titleVoiceprint
+  },
   /** The title with no range measured, and the Settings row's label. */
-  titleProgress: 'Save your progress',
+  get titleProgress(): string {
+    return KEEP_COPY.titleProgress
+  },
   /** Over the voiceprint card. */
-  voiceprintLabel: 'Your voiceprint',
-  everywhere: 'Your progress on every phone and the web',
-  /** Only in a build that splits songs (D5 and 15.1). */
-  freeSong: '1 free karaoke song every month',
+  get voiceprintLabel(): string {
+    return KEEP_COPY.voiceprintLabel
+  },
+  get everywhere(): string {
+    return KEEP_COPY.everywhere
+  },
+  /** Only in a build that splits songs (D5 and 15.1). A plain conditional
+   *  on the constants, which a native build without Cloud folds to nothing,
+   *  leaving Cloud's words (keep.cloud.messages.ts) out of it. */
+  get freeSong(): string {
+    return IS_NATIVE_BUILD && !KARAOKE_IMPORT ? '' : KEEP_CLOUD.freeSong
+  },
   /** In the small print, with the free song: the server gives the month's
    *  song only to an account with its email confirmed (getsFreeSong,
    *  db-worker songs-allowance.ts; owner, 16 Oct). Apple, Google and an
    *  emailed code all confirm it as the account is made, so for an account
    *  made here the song is there at once: a caveat, not a benefit, so it is
-   *  not one of the rows. */
-  freeSongEmail: 'The free song is yours once your email is confirmed.',
+   *  not one of the rows. Folded as `freeSong` is. */
+  get freeSongEmail(): string {
+    return IS_NATIVE_BUILD && !KARAOKE_IMPORT ? '' : KEEP_CLOUD.freeSongEmail
+  },
   /** With no range measured, while a range finder is there to run. The
    *  range is two slides of at most eight seconds each from the voice's
    *  start (range-take.ts), and the named note under Find my range says
    *  about 20 seconds: one task, one number. */
-  findRange: 'Find your range first. About 20 seconds.',
-  apple: 'Continue with Apple',
-  google: 'Continue with Google',
-  email: 'Use email',
-} as const
+  get findRange(): string {
+    return KEEP_COPY.findRange
+  },
+  /** The sign-in sheet's words for the same two buttons. */
+  get apple(): string {
+    return SIGN_IN.apple
+  },
+  get google(): string {
+    return SIGN_IN.google
+  },
+  get email(): string {
+    return KEEP_COPY.email
+  },
+}
 
 /**
  * The one line of loss framing: true, specific, said once (S7b §3.5).
@@ -98,7 +127,7 @@ export const KEEP = {
  * opened with a secret only this device has, so no other device reaches it.
  */
 export function keepFact(): string {
-  return `Without an account, only ${thisDeviceLower()} can open it.`
+  return KEEP_COPY.fact(deviceNoun())
 }
 
 /**
@@ -107,12 +136,15 @@ export function keepFact(): string {
  * only a new one gets it: signing in to an account that already exists gets
  * no gift (db-worker launch-offer.ts). The count and the day are the
  * server's (GET /api/billing/promo/featured, `appGift`), never written in
- * here. The day is a plain fact, never a countdown (S7b §5).
+ * here. The day is a plain fact, never a countdown (S7b §5). Only a build
+ * that sells Cloud shows it, so one without folds this to nothing.
  */
 export function keepGiftLine(songs: number, until: string | null): string {
-  const more = songs === 1 ? '1 more song' : `${songs} more songs`
-  const gift = `Launch gift for new accounts: ${more}`
-  return until === null ? gift : `${gift}, until ${until}`
+  if (IS_NATIVE_BUILD && !KARAOKE_IMPORT) return ''
+  const more = KEEP_CLOUD.giftSongs(songs)
+  return until === null
+    ? KEEP_CLOUD.gift({ songs: more })
+    : KEEP_CLOUD.giftUntil({ songs: more, day: until })
 }
 
 /** The Account row in Settings. */
