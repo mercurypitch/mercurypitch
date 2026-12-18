@@ -25,8 +25,8 @@
 import { hapticTap } from '@irchiinnuss/mobile-runtime/platform'
 import type { Component } from 'solid-js'
 import { Show } from 'solid-js'
+import { formatElapsed } from './elapsed-time'
 import { LockIcon, PauseIcon, PlayIcon, StopIcon } from './icons'
-import { formatElapsed } from './run-shell-store'
 
 export interface TransportProps {
   elapsedMs: () => number

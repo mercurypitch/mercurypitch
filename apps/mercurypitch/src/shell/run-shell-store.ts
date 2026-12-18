@@ -370,13 +370,7 @@ export function elapsedMs(): number {
   return accumulatedMs + running
 }
 
-/** mm:ss, elapsed only — never a total, because a run does not have one. */
-export function formatElapsed(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / 1000))
-  const minutes = Math.floor(total / 60)
-  const seconds = total % 60
-  return `${minutes}:${String(seconds).padStart(2, '0')}`
-}
+export { formatElapsed } from './elapsed-time'
 
 // ── Commands ─────────────────────────────────────────────────
 
