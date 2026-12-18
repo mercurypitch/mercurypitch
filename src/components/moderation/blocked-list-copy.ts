@@ -5,23 +5,25 @@
 // One wording for the phone's Settings screen (BlockedSingersScreen.tsx in
 // the native shell) and the web's account settings (BlockedSingersList.tsx):
 // "Settings, Blocked singers" is where the block sheet says a block is
-// undone, on either.
+// undone, on either. The words themselves are blocked-list.messages.ts.
 
 import type { ModerationProblem } from '@/db/services/moderation-service'
-import { SERVER_WORDS, SUSPENDED_TITLE, suspendedContactUrl, } from './singer-sheet-copy'
+import { BLOCKED_LIST, BLOCKED_LIST_ENGLISH } from './blocked-list.messages'
+import { suspendedContactUrl } from './singer-sheet-copy'
 
 export { suspendedContactUrl }
 
+// The three lines over the list, in English, for the website's list until
+// its own words move. The phone's screen reads `BLOCKED_LIST`.
+
 /** What a block does, over the list. */
-export const BLOCKED_ABOUT =
-  "You and a singer you blocked do not see each other's names or posts. Unblock them to see each other again."
+export const BLOCKED_ABOUT = BLOCKED_LIST_ENGLISH.about
 
 /** The list with nobody on it. */
-export const BLOCKED_EMPTY =
-  'You have not blocked anyone. A singer you block from a board shows here.'
+export const BLOCKED_EMPTY = BLOCKED_LIST_ENGLISH.empty
 
 /** While the list is read. */
-export const BLOCKED_LOADING = 'Loading the singers you blocked'
+export const BLOCKED_LOADING = BLOCKED_LIST_ENGLISH.loading
 
 /**
  * What stands in for the list: why it could not be read, or that nobody is
@@ -36,41 +38,43 @@ export interface ListFailedWords {
   next: 'sign-in' | 'retry' | 'contact'
 }
 
-const COULD_NOT_LOAD = 'Could not load the singers you blocked.'
-
 /** Why the list is not shown, and the way on. */
 export function listFailedWords(stop: ListStop): ListFailedWords {
   switch (stop) {
     case 'signed-out':
       return {
-        title: 'Sign in to see whom you blocked',
-        body: 'Your blocks are kept with your account.',
+        title: BLOCKED_LIST.signedOutTitle,
+        body: BLOCKED_LIST.signedOut,
         next: 'sign-in',
       }
     case 'refused':
       return {
-        title: 'Sign in again',
-        body: 'This device is no longer signed in to your account. Sign in again to see whom you blocked.',
+        title: BLOCKED_LIST.refusedTitle,
+        body: BLOCKED_LIST.refused,
         next: 'sign-in',
       }
     case 'account':
       return {
-        title: 'Blocking is for registered singers',
-        body: 'Sign in or create an account to block a singer and see whom you blocked.',
+        title: BLOCKED_LIST.accountTitle,
+        body: BLOCKED_LIST.account,
         next: 'sign-in',
       }
     case 'suspended':
       return {
-        title: SUSPENDED_TITLE,
-        body: 'A suspended account cannot see or change its blocks. If you think this is a mistake, tell us through the contact form.',
+        title: BLOCKED_LIST.suspendedTitle,
+        body: BLOCKED_LIST.suspended,
         next: 'contact',
       }
     case 'server':
-      return { title: COULD_NOT_LOAD, body: SERVER_WORDS, next: 'retry' }
+      return {
+        title: BLOCKED_LIST.failedTitle,
+        body: BLOCKED_LIST.server,
+        next: 'retry',
+      }
     default:
       return {
-        title: COULD_NOT_LOAD,
-        body: 'Check the connection and try again.',
+        title: BLOCKED_LIST.failedTitle,
+        body: BLOCKED_LIST.failed,
         next: 'retry',
       }
   }
@@ -84,24 +88,26 @@ export function unblockFailedWords(
   switch (problem) {
     case 'refused':
     case 'account':
-      return `Sign in again to unblock ${name}.`
+      return BLOCKED_LIST.unblockSignIn({ name })
     case 'busy':
-      return 'You have blocked or unblocked a lot of singers in the last hour. Try again later.'
+      return BLOCKED_LIST.unblockBusy
     case 'server':
-      return `Could not unblock ${name}. ${SERVER_WORDS}`
+      return BLOCKED_LIST.unblockServer({ name })
     default:
-      return `Could not unblock ${name}. Check the connection and try again.`
+      return BLOCKED_LIST.unblockFailed({ name })
   }
 }
 
 /** "Blocked today", "Blocked 3 days ago": when, without a clock. */
 export function blockedWhen(createdAt: string, now = Date.now()): string {
   const at = Date.parse(createdAt)
-  if (Number.isNaN(at)) return 'Blocked'
+  if (Number.isNaN(at)) return BLOCKED_LIST.blocked
   const days = Math.floor((now - at) / 86_400_000)
-  if (days <= 0) return 'Blocked today'
-  if (days === 1) return 'Blocked yesterday'
-  if (days < 30) return `Blocked ${days} days ago`
+  if (days <= 0) return BLOCKED_LIST.blockedToday
+  if (days === 1) return BLOCKED_LIST.blockedYesterday
+  if (days < 30) return BLOCKED_LIST.blockedDaysAgo(days)
   const months = Math.round(days / 30)
-  return months === 1 ? 'Blocked a month ago' : `Blocked ${months} months ago`
+  return months === 1
+    ? BLOCKED_LIST.blockedAMonthAgo
+    : BLOCKED_LIST.blockedMonthsAgo(months)
 }
