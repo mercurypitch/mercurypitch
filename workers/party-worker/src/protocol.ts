@@ -12,6 +12,8 @@ export const PARTY_LIMITS = {
   maxWaitingPerGuest: 3,
   /** Songs waiting in the whole party. */
   maxQueue: 40,
+  /** Songs the Played list keeps, newest first. */
+  maxHistory: 20,
   maxNameLength: 24,
 } as const
 
@@ -39,6 +41,13 @@ export interface PublicItem {
   guestName: string
 }
 
+/** How a song left the stage. */
+export type SongEnd = 'sung' | 'skipped' | 'failed'
+
+export interface PublicPlayed extends PublicItem {
+  ended: SongEnd
+}
+
 export interface PublicNotice {
   id: number
   text: string
@@ -56,6 +65,8 @@ export interface PublicState {
   /** Waiting songs in play order. */
   queue: PublicItem[]
   played: number
+  /** Songs that left the stage, newest first. */
+  history: PublicPlayed[]
   notice: PublicNotice | null
 }
 
@@ -78,6 +89,10 @@ export type ClientMessage =
   | { t: 'add'; text: string; req: number }
   | { t: 'remove'; itemId: string }
   | { t: 'playNext'; itemId: string }
+  /** Host: one place up (-1) or down (1) in the queue. */
+  | { t: 'move'; itemId: string; by: number }
+  /** A played song back in the queue. */
+  | { t: 'again'; itemId: string }
   /** Carries the song id so a late tap cannot skip the next song. */
   | { t: 'skip'; itemId: string }
   | { t: 'pause' }

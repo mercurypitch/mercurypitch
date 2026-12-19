@@ -10,7 +10,7 @@
 // after their latest queued or sung song, but never before the round on
 // stage, so a newcomer sings before someone else's third song.
 
-import type { ErrorCode, PublicItem, PublicState } from './protocol'
+import type { ErrorCode, PublicItem, PublicState, SongEnd } from './protocol'
 import { PARTY_LIMITS } from './protocol'
 
 export interface Guest {
@@ -35,6 +35,10 @@ export interface QueueItem {
   boost: number
 }
 
+export interface PlayedItem extends QueueItem {
+  ended: SongEnd
+}
+
 export interface PartyState {
   version: 1
   code: string
@@ -46,6 +50,8 @@ export interface PartyState {
   guests: Guest[]
   queue: QueueItem[]
   current: QueueItem | null
+  /** Songs that left the stage, newest first, one per video. */
+  history: PlayedItem[]
   currentRound: number
   paused: boolean
   played: number
@@ -89,6 +95,7 @@ export function createParty(
     guests: [],
     queue: [],
     current: null,
+    history: [],
     currentRound: 0,
     paused: false,
     played: 0,
@@ -96,6 +103,13 @@ export function createParty(
     boostSeq: 0,
     notice: null,
   }
+}
+
+/** A party saved before the Played list existed gets an empty one. */
+export function normalizeParty(
+  stored: Omit<PartyState, 'history'> & { history?: PlayedItem[] },
+): PartyState {
+  return { ...stored, history: stored.history ?? [] }
 }
 
 export function cleanName(raw: string): string {
@@ -189,8 +203,16 @@ export function checkCanAdd(
   return OK
 }
 
-/** Puts the next song on stage, or clears the stage when nothing waits. */
-export function advance(state: PartyState): void {
+/** Puts the next song on stage, or clears the stage when nothing waits.
+ * The song leaving the stage goes to the top of the Played list. */
+export function advance(state: PartyState, ended?: SongEnd): void {
+  const leaving = state.current
+  if (leaving !== null && ended !== undefined) {
+    state.history = [
+      { ...leaving, ended },
+      ...state.history.filter((item) => item.videoId !== leaving.videoId),
+    ].slice(0, PARTY_LIMITS.maxHistory)
+  }
   const next = state.queue.shift() ?? null
   state.current = next
   state.paused = false
@@ -210,6 +232,16 @@ export function addItem(
 ): Outcome {
   const check = checkCanAdd(state, guestId, video.videoId)
   if (!check.ok) return check
+  return enqueue(state, guestId, video, now)
+}
+
+/** Queues a song in its fair place. The caller has checked the limits. */
+function enqueue(
+  state: PartyState,
+  guestId: string,
+  video: VideoMeta,
+  now: number,
+): Outcome {
   const guest = state.guests.find((g) => g.id === guestId)
   if (guest === undefined) return fail('not_joined')
   let latest = guest.playedRound
@@ -242,7 +274,7 @@ export function removeItem(
   if (current !== null && current.id === itemId) {
     const own = actor.kind === 'guest' && current.guestId === actor.guestId
     if (!own && !isHostLike(actor)) return fail('not_allowed')
-    advance(state)
+    advance(state, 'skipped')
     return OK
   }
   const index = state.queue.findIndex((item) => item.id === itemId)
@@ -272,8 +304,64 @@ export function playNext(
 export function skip(state: PartyState, actor: Actor, itemId: string): Outcome {
   if (state.current === null || state.current.id !== itemId) return OK
   if (!canControlPlayback(state, actor)) return fail('not_allowed')
-  advance(state)
+  advance(state, 'skipped')
   return OK
+}
+
+/** The host moves a waiting song one place. The songs down to it keep the
+ * host's order when later songs arrive. */
+export function moveItem(
+  state: PartyState,
+  actor: Actor,
+  itemId: string,
+  by: number,
+): Outcome {
+  if (!isHostLike(actor)) return fail('not_allowed')
+  const from = state.queue.findIndex((item) => item.id === itemId)
+  const step = by < 0 ? -1 : by > 0 ? 1 : 0
+  const to = from + step
+  if (from === -1 || to === from || to < 0 || to >= state.queue.length) {
+    return OK
+  }
+  const [item] = state.queue.splice(from, 1)
+  if (item === undefined) return OK
+  state.queue.splice(to, 0, item)
+  pinFirst(state, Math.max(from, to) + 1)
+  return OK
+}
+
+/** Boosts the first `count` songs in their present order, above every boost
+ * so far, so a later sort keeps them where the host put them. */
+function pinFirst(state: PartyState, count: number): void {
+  state.queue.slice(0, count).forEach((item, index) => {
+    item.boost = state.boostSeq + count - index
+  })
+  state.boostSeq += count
+}
+
+/** Puts a played song back in the queue as a new song by the same singer.
+ * The host may go past that singer's limit of waiting songs. */
+export function singAgain(
+  state: PartyState,
+  actor: Actor,
+  itemId: string,
+  now: number,
+): Outcome {
+  if (state.status === 'ended') return fail('ended')
+  const played = state.history.find((item) => item.id === itemId)
+  if (played === undefined) return OK
+  const own = actor.kind === 'guest' && played.guestId === actor.guestId
+  if (!own && !isHostLike(actor)) return fail('not_allowed')
+  const check = checkCanAdd(state, played.guestId, played.videoId)
+  if (!check.ok && !(check.error === 'guest_limit' && isHostLike(actor))) {
+    return check
+  }
+  const video = {
+    videoId: played.videoId,
+    title: played.title,
+    channel: played.channel,
+  }
+  return enqueue(state, played.guestId, video, now)
 }
 
 export function setPaused(
@@ -296,7 +384,7 @@ export function songEnded(
   if (actor.kind !== 'tv') return fail('not_allowed')
   if (state.current === null || state.current.id !== itemId) return OK
   state.played += 1
-  advance(state)
+  advance(state, 'sung')
   return OK
 }
 
@@ -315,7 +403,7 @@ export function songFailed(
     state,
     `Skipped “${item.title}”: YouTube wouldn’t play it here (error ${code}).`,
   )
-  advance(state)
+  advance(state, 'failed')
   return OK
 }
 
@@ -359,6 +447,10 @@ export function toPublicState(
     paused: state.paused,
     queue: state.queue.map(toPublic),
     played: state.played,
+    history: state.history.map((item) => ({
+      ...toPublic(item),
+      ended: item.ended,
+    })),
     notice: state.notice,
   }
 }
