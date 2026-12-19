@@ -1,0 +1,406 @@
+/* Karaoke party TV page. Sized in vw so it scales to whatever viewport the
+   TV browser reports. Flexbox and margins only: no grid, no flex gap, no
+   aspect-ratio, no inset, so 2018 TV engines (Chromium 53) lay it out too. */
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #0d1117;
+  color: #e6edf3;
+}
+body {
+  font-family:
+    'LG Smart UI', 'SamsungOne', 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  font-size: 1.5vw;
+  line-height: 1.3;
+  cursor: default;
+  -webkit-user-select: none;
+  user-select: none;
+}
+h1,
+p {
+  margin: 0;
+}
+
+/* Title-safe margins: some sets still overscan the edges. */
+#app {
+  position: relative;
+  height: 100%;
+  padding: 2.5vh 3vw 2vh;
+  display: flex;
+  flex-direction: column;
+}
+.top {
+  flex: none;
+  height: 6vh;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.brand {
+  font-size: 1.6vw;
+  font-weight: 700;
+  color: #f0bd78;
+}
+.brand-sub {
+  margin-left: 0.6vw;
+  font-weight: 400;
+  color: #8b949e;
+}
+.status {
+  display: flex;
+  align-items: center;
+  font-size: 1.1vw;
+  color: #8b949e;
+}
+.people {
+  margin-right: 1.6vw;
+}
+.conn::before {
+  content: '';
+  display: inline-block;
+  width: 0.7vw;
+  height: 0.7vw;
+  margin-right: 0.5vw;
+  border-radius: 50%;
+  background: #d29922;
+  vertical-align: middle;
+}
+.conn.is-online::before {
+  background: #3fb950;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  margin-top: 1.5vh;
+}
+.stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.side {
+  display: none;
+  flex-direction: column;
+  flex: none;
+  width: 26vw;
+  margin-left: 2vw;
+}
+
+.label {
+  margin-bottom: 0.5vw;
+  font-size: 1.05vw;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8b949e;
+}
+.code {
+  font-family: 'Roboto Mono', 'DejaVu Sans Mono', Consolas, monospace;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #f0bd78;
+}
+.qr {
+  flex: none;
+  padding: 0.8vw;
+  border-radius: 0.8vw;
+  background: #fff;
+}
+.qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Screens. The player box stays in the page (hidden, stopped) between
+   songs, so YouTube does not reload for every song. */
+#loading,
+#join,
+#intro,
+#ended,
+#fatal {
+  display: none;
+}
+.player-box {
+  visibility: hidden;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  max-width: calc(83vh * 1.7778);
+}
+.screen-loading #loading,
+.screen-error #fatal,
+.screen-ended #ended {
+  display: flex;
+}
+.screen-welcome #join,
+.screen-idle #join {
+  display: flex;
+}
+.screen-intro #intro {
+  display: flex;
+}
+.screen-playing .player-box {
+  visibility: visible;
+}
+.screen-intro .side,
+.screen-playing .side {
+  display: flex;
+}
+.screen-playing.is-wide .side {
+  display: none;
+}
+.screen-idle #start {
+  display: none;
+}
+
+.player-ratio {
+  position: relative;
+  width: 100%;
+  padding-top: 56.25%;
+  background: #000;
+  border-radius: 0.6vw;
+  overflow: hidden;
+}
+#player {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.message {
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.message h1 {
+  margin-bottom: 1vw;
+  font-size: 3.4vw;
+}
+.message p {
+  margin-bottom: 2vw;
+  font-size: 1.6vw;
+  color: #c9d1d9;
+}
+
+.join {
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+}
+.qr-big {
+  width: 30vw;
+  height: 30vw;
+}
+.join-text {
+  max-width: 44vw;
+  margin-left: 4vw;
+}
+.join h1 {
+  margin-bottom: 1.2vw;
+  font-size: 3.6vw;
+  line-height: 1.1;
+}
+.join-alt {
+  margin-bottom: 2.2vw;
+  font-size: 1.6vw;
+  color: #c9d1d9;
+}
+.code-big {
+  display: inline-block;
+  margin-top: 0.6vw;
+  font-size: 3vw;
+}
+.start {
+  padding: 1vw 2.4vw;
+  border: 0;
+  border-radius: 0.8vw;
+  background: #f0bd78;
+  color: #171512;
+  font: inherit;
+  font-size: 1.8vw;
+  font-weight: 700;
+}
+.start:focus {
+  outline: 0.3vw solid #fff;
+  outline-offset: 0.3vw;
+}
+.host-join {
+  display: flex;
+  align-items: center;
+  margin-top: 2.6vw;
+  font-size: 1.15vw;
+  color: #8b949e;
+}
+.host-join strong {
+  color: #c9d1d9;
+}
+.qr-small {
+  width: 9vw;
+  height: 9vw;
+  margin-right: 1.2vw;
+  padding: 0.4vw;
+}
+
+.intro {
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.intro .label {
+  font-size: 1.5vw;
+  color: #58a6ff;
+}
+.intro-title {
+  max-width: 60vw;
+  font-size: 4.2vw;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.intro-singer {
+  margin-top: 1.2vw;
+  font-size: 2.4vw;
+  color: #c9d1d9;
+}
+#intro-singer {
+  font-weight: 700;
+  color: #f0bd78;
+}
+.intro-count {
+  margin-top: 3vw;
+  font-size: 2vw;
+  color: #8b949e;
+}
+.intro-count.is-number {
+  font-size: 7vw;
+  font-weight: 700;
+  color: #e6edf3;
+}
+
+.now {
+  flex: none;
+  padding: 1.2vw;
+  border-radius: 0.8vw;
+  background: #161b22;
+}
+.singer {
+  font-size: 2.4vw;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #f0bd78;
+}
+.song {
+  margin-top: 0.3vw;
+  font-size: 1.4vw;
+  color: #c9d1d9;
+}
+.next {
+  flex: 1;
+  min-height: 0;
+  margin-top: 1.5vw;
+  overflow: hidden;
+}
+.next ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.next li {
+  display: flex;
+  align-items: baseline;
+  padding: 0.55vw 0;
+  border-bottom: 1px solid #21262d;
+}
+.pos {
+  flex: none;
+  width: 2vw;
+  color: #8b949e;
+}
+.who {
+  flex: none;
+  max-width: 8vw;
+  margin-right: 0.8vw;
+  overflow: hidden;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.what {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #c9d1d9;
+}
+.more,
+.empty {
+  color: #8b949e;
+}
+.side-join {
+  flex: none;
+  display: flex;
+  align-items: center;
+  margin-top: 1vw;
+  padding: 0.9vw;
+  border-radius: 0.8vw;
+  background: #161b22;
+}
+.qr-side {
+  width: 8.5vw;
+  height: 8.5vw;
+  margin-right: 1vw;
+  padding: 0.35vw;
+}
+.code-side {
+  font-size: 1.9vw;
+}
+.side-host {
+  margin-top: 0.2vw;
+  font-size: 1vw;
+  color: #8b949e;
+}
+
+/* Below the player, never over it. */
+.hint {
+  flex: none;
+  height: 4.5vh;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  font-size: 1.1vw;
+  color: #8b949e;
+}
+.hint.is-alert {
+  font-size: 1.4vw;
+  font-weight: 700;
+  color: #f0bd78;
+}
+
+/* Screensaver test: a 2-second black clip on loop while YouTube is not
+   playing. Turn it off with ?awake=0. */
+.keepawake {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 4px;
+  height: 4px;
+  opacity: 0.01;
+  pointer-events: none;
+}

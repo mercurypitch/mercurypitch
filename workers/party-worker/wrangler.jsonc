@@ -1,0 +1,26 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // Karaoke party spike (feat/karaoke-party-mwe). Local only: no routes and
+  // no dev or prod environment. Start it with `pnpm dev:party`.
+  "name": "mercury-pitch-party-spike",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-04-30",
+  // Bundles client/*.ts into public/build/ for old TV browsers.
+  "build": {
+    "command": "node build-client.mjs",
+    "watch_dir": ["client", "src"],
+  },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    // Every path the Worker has anything to say about (docs/agent/MISTAKES.md).
+    "run_worker_first": ["/api/*", "/P/*", "/H/*"],
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "PARTY_ROOM", "class_name": "PartyRoom" }],
+  },
+  // SQLite-backed, unlike the Jam room's key-value class: the only kind the
+  // Workers Free plan runs, which keeps self-hosting on a free account open.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PartyRoom"] }],
+  "observability": { "enabled": false },
+}

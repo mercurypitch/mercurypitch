@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0d1117" />
+    <title>Karaoke party</title>
+    <link rel="stylesheet" href="/guest.css" />
+  </head>
+  <body>
+    <main>
+      <header class="top">
+        <div class="brand">
+          Karaoke party <span id="party-code" class="code"></span>
+        </div>
+        <div id="conn" class="conn"></div>
+      </header>
+
+      <section id="join" hidden>
+        <h1>Join the party</h1>
+        <p class="muted">Type the code on the TV.</p>
+        <form id="join-form" class="row">
+          <input
+            id="join-code"
+            type="text"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            maxlength="9"
+            placeholder="ABCD-2345"
+            aria-label="Party code"
+          />
+          <button class="primary" type="submit">Join</button>
+        </form>
+        <p id="join-error" class="status is-error"></p>
+      </section>
+
+      <section id="name" hidden>
+        <h1>What should the TV call you?</h1>
+        <form id="name-form" class="row">
+          <input
+            id="name-input"
+            type="text"
+            maxlength="24"
+            autocomplete="nickname"
+            placeholder="Your name"
+            aria-label="Your name"
+          />
+          <button class="primary" type="submit">Next</button>
+        </form>
+      </section>
+
+      <section id="party" hidden>
+        <div id="now" class="card now"></div>
+        <div id="host" class="card host" hidden></div>
+        <details id="tvlog" class="card tvlog" hidden>
+          <summary>
+            TV player log <span id="tvlog-count" class="tvlog-count"></span>
+          </summary>
+          <pre id="tvlog-lines" class="tvlog-lines"></pre>
+        </details>
+        <form id="add-form" class="card add">
+          <label for="add-input" class="label">Add a song</label>
+          <div class="row">
+            <input
+              id="add-input"
+              type="text"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              enterkeyhint="go"
+              placeholder="Paste a YouTube link or type a song"
+            />
+            <button id="add-button" class="primary" type="submit">Add</button>
+          </div>
+          <p id="add-status" class="status"></p>
+          <p class="tip">
+            In the YouTube app, tap Share, then Copy link, and paste it here.
+            Type a song name instead and YouTube opens with its karaoke
+            versions.
+          </p>
+        </form>
+        <p id="my-turn" class="my-turn"></p>
+        <h2 class="label">Up next</h2>
+        <ol id="queue" class="queue"></ol>
+        <p class="me">
+          You're <strong id="me-name"></strong>.
+          <button id="rename" class="link" type="button">Change name</button>
+        </p>
+      </section>
+
+      <section id="gone" hidden>
+        <h1>Party over</h1>
+        <p id="gone-text" class="muted"></p>
+      </section>
+    </main>
+    <script src="/build/guest.js"></script>
+  </body>
+</html>

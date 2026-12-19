@@ -1,0 +1,269 @@
+/* Karaoke party phone page. */
+
+* {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: #0d1117;
+  color: #e6edf3;
+  font:
+    16px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    sans-serif;
+}
+main {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 1rem 1rem 2.5rem;
+}
+main {
+  padding-top: max(1rem, env(safe-area-inset-top));
+  padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));
+}
+h1 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+[hidden] {
+  display: none !important;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.5rem;
+}
+.brand {
+  font-weight: 700;
+  color: #f0bd78;
+}
+.code {
+  margin-left: 0.4rem;
+  font-family: ui-monospace, 'SF Mono', Menlo, 'Roboto Mono', monospace;
+  letter-spacing: 0.08em;
+  color: #e6edf3;
+}
+.conn {
+  font-size: 0.85rem;
+  color: #d29922;
+}
+.conn::before {
+  content: '';
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-right: 0.35rem;
+  border-radius: 50%;
+  background: #d29922;
+}
+.conn.is-online {
+  color: #8b949e;
+}
+.conn.is-online::before {
+  background: #3fb950;
+}
+
+.muted,
+.tip,
+.me {
+  color: #8b949e;
+}
+.label {
+  display: block;
+  margin: 0 0 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #8b949e;
+}
+h2.label {
+  margin-top: 1.5rem;
+}
+
+.card {
+  margin-top: 0.9rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  background: #161b22;
+}
+.now-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.now-who {
+  margin-top: 0.15rem;
+  color: #c9d1d9;
+}
+.now.is-mine {
+  box-shadow: inset 4px 0 0 #f0bd78;
+}
+.now.is-mine .label {
+  color: #f0bd78;
+}
+
+.row {
+  display: flex;
+}
+input {
+  flex: 1;
+  min-width: 0;
+  height: 3rem;
+  padding: 0 0.85rem;
+  border: 1px solid #30363d;
+  border-radius: 10px;
+  background: #0d1117;
+  color: #e6edf3;
+  font: inherit;
+}
+input:focus {
+  outline: 2px solid #58a6ff;
+  outline-offset: 1px;
+  border-color: transparent;
+}
+button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 10px;
+  background: #21262d;
+  color: #e6edf3;
+  font: inherit;
+  font-weight: 600;
+}
+.row button {
+  margin-left: 0.5rem;
+}
+button.primary {
+  background: #f0bd78;
+  color: #171512;
+}
+button:disabled {
+  opacity: 0.45;
+}
+button.danger {
+  color: #ff7b72;
+}
+button.link {
+  min-height: 0;
+  padding: 0;
+  background: none;
+  color: #58a6ff;
+  font-weight: 400;
+  text-decoration: underline;
+}
+
+.status {
+  min-height: 1.4em;
+  margin: 0.6rem 0 0;
+  font-size: 0.95rem;
+  color: #c9d1d9;
+}
+.status.is-error {
+  color: #ff7b72;
+}
+.tip {
+  margin: 0.4rem 0 0;
+  font-size: 0.85rem;
+}
+.my-turn {
+  margin: 1rem 0 0;
+  font-weight: 700;
+  color: #f0bd78;
+}
+.my-turn:empty {
+  display: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0.4rem -0.25rem 0;
+}
+.actions button {
+  margin: 0.25rem;
+}
+
+.queue {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.item {
+  display: flex;
+  align-items: center;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid #21262d;
+}
+.item .pos {
+  flex: none;
+  width: 1.8rem;
+  color: #8b949e;
+}
+.item .meta {
+  flex: 1;
+  min-width: 0;
+}
+.item .title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.item .who {
+  font-size: 0.9rem;
+  color: #8b949e;
+}
+.item.is-mine .who {
+  font-weight: 700;
+  color: #f0bd78;
+}
+.item .actions {
+  flex: none;
+  flex-wrap: nowrap;
+  margin: 0 0 0 0.5rem;
+}
+.item .actions button {
+  min-height: 2.5rem;
+  margin: 0 0 0 0.4rem;
+  padding: 0 0.75rem;
+  font-size: 0.9rem;
+}
+.empty {
+  padding: 0.7rem 0;
+  color: #8b949e;
+}
+.me {
+  margin-top: 1.5rem;
+  font-size: 0.9rem;
+}
+.tvlog summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.tvlog-count {
+  margin-left: 0.4rem;
+  font-weight: 400;
+  color: #8b949e;
+}
+.tvlog-lines {
+  max-height: 55vh;
+  margin: 0.6rem 0 0;
+  overflow: auto;
+  font-family: 'Roboto Mono', 'DejaVu Sans Mono', monospace;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: #c9d1d9;
+}

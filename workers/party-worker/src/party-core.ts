@@ -1,0 +1,361 @@
+// ============================================================
+// Karaoke party core — the queue, its fair order and who may do what
+// ============================================================
+//
+// Pure functions over one PartyState object, so the rules test without a
+// Durable Object. The room loads the state, calls one of these, then saves
+// and broadcasts.
+//
+// Fair order: every song gets a round. A guest's next song lands one round
+// after their latest queued or sung song, but never before the round on
+// stage, so a newcomer sings before someone else's third song.
+
+import type { ErrorCode, PublicItem, PublicState } from './protocol'
+import { PARTY_LIMITS } from './protocol'
+
+export interface Guest {
+  id: string
+  /** The phone's own random id. Never leaves the server. */
+  secret: string
+  name: string
+  /** Highest round of this guest's songs that reached the stage; -1 if none. */
+  playedRound: number
+}
+
+export interface QueueItem {
+  id: string
+  seq: number
+  videoId: string
+  title: string
+  channel: string
+  guestId: string
+  addedAt: number
+  round: number
+  /** Set by the host's "Play next": boosted songs go first, latest first. */
+  boost: number
+}
+
+export interface PartyState {
+  version: 1
+  code: string
+  createdAt: number
+  lastActiveAt: number
+  hostToken: string
+  tvToken: string
+  status: 'open' | 'ended'
+  guests: Guest[]
+  queue: QueueItem[]
+  current: QueueItem | null
+  currentRound: number
+  paused: boolean
+  played: number
+  seq: number
+  boostSeq: number
+  notice: { id: number; text: string } | null
+}
+
+export type Actor =
+  | { kind: 'tv' }
+  | { kind: 'guest'; guestId: string; isHost: boolean }
+
+export type Outcome = { ok: true } | { ok: false; error: ErrorCode }
+
+export interface VideoMeta {
+  videoId: string
+  title: string
+  channel: string
+}
+
+const OK: Outcome = { ok: true }
+
+function fail(error: ErrorCode): Outcome {
+  return { ok: false, error }
+}
+
+export function createParty(
+  code: string,
+  hostToken: string,
+  tvToken: string,
+  now: number,
+): PartyState {
+  return {
+    version: 1,
+    code,
+    createdAt: now,
+    lastActiveAt: now,
+    hostToken,
+    tvToken,
+    status: 'open',
+    guests: [],
+    queue: [],
+    current: null,
+    currentRound: 0,
+    paused: false,
+    played: 0,
+    seq: 0,
+    boostSeq: 0,
+    notice: null,
+  }
+}
+
+export function cleanName(raw: string): string {
+  const name = raw
+    .replace(/\p{Cc}/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, PARTY_LIMITS.maxNameLength)
+    .trim()
+  return name === '' ? 'Guest' : name
+}
+
+export function touch(state: PartyState, now: number): void {
+  state.lastActiveAt = now
+}
+
+function setNotice(state: PartyState, text: string): void {
+  state.notice = { id: (state.notice?.id ?? 0) + 1, text }
+}
+
+function sortQueue(state: PartyState): void {
+  state.queue.sort(
+    (a, b) => b.boost - a.boost || a.round - b.round || a.seq - b.seq,
+  )
+}
+
+function isHostLike(actor: Actor): boolean {
+  return actor.kind === 'tv' || actor.isHost
+}
+
+function isCurrentSinger(state: PartyState, actor: Actor): boolean {
+  return actor.kind === 'guest' && state.current?.guestId === actor.guestId
+}
+
+export function canControlPlayback(state: PartyState, actor: Actor): boolean {
+  return isHostLike(actor) || isCurrentSinger(state, actor)
+}
+
+export function joinGuest(
+  state: PartyState,
+  secret: string,
+  rawName: string,
+): { ok: true; guest: Guest } | { ok: false; error: ErrorCode } {
+  if (state.status === 'ended') return { ok: false, error: 'ended' }
+  const known = state.guests.find((g) => g.secret === secret)
+  if (known !== undefined) {
+    if (rawName.trim() !== '') known.name = cleanName(rawName)
+    return { ok: true, guest: known }
+  }
+  if (state.guests.length >= PARTY_LIMITS.maxGuests) {
+    return { ok: false, error: 'party_full' }
+  }
+  const guest: Guest = {
+    id: `g${state.guests.length + 1}`,
+    secret,
+    name: cleanName(rawName),
+    playedRound: -1,
+  }
+  state.guests.push(guest)
+  return { ok: true, guest }
+}
+
+export function renameGuest(
+  state: PartyState,
+  guestId: string,
+  rawName: string,
+): Outcome {
+  const guest = state.guests.find((g) => g.id === guestId)
+  if (guest === undefined) return fail('not_joined')
+  guest.name = cleanName(rawName)
+  return OK
+}
+
+/** The checks that need no network. Run before the title lookup and again after it. */
+export function checkCanAdd(
+  state: PartyState,
+  guestId: string,
+  videoId: string,
+): Outcome {
+  if (state.status === 'ended') return fail('ended')
+  if (!state.guests.some((g) => g.id === guestId)) return fail('not_joined')
+  if (state.queue.length >= PARTY_LIMITS.maxQueue) return fail('queue_full')
+  if (
+    state.current?.videoId === videoId ||
+    state.queue.some((item) => item.videoId === videoId)
+  ) {
+    return fail('duplicate')
+  }
+  const waiting = state.queue.filter((item) => item.guestId === guestId).length
+  if (waiting >= PARTY_LIMITS.maxWaitingPerGuest) return fail('guest_limit')
+  return OK
+}
+
+/** Puts the next song on stage, or clears the stage when nothing waits. */
+export function advance(state: PartyState): void {
+  const next = state.queue.shift() ?? null
+  state.current = next
+  state.paused = false
+  if (next === null) return
+  state.currentRound = Math.max(state.currentRound, next.round)
+  const guest = state.guests.find((g) => g.id === next.guestId)
+  if (guest !== undefined && next.round > guest.playedRound) {
+    guest.playedRound = next.round
+  }
+}
+
+export function addItem(
+  state: PartyState,
+  guestId: string,
+  video: VideoMeta,
+  now: number,
+): Outcome {
+  const check = checkCanAdd(state, guestId, video.videoId)
+  if (!check.ok) return check
+  const guest = state.guests.find((g) => g.id === guestId)
+  if (guest === undefined) return fail('not_joined')
+  let latest = guest.playedRound
+  for (const item of state.queue) {
+    if (item.guestId === guestId && item.round > latest) latest = item.round
+  }
+  state.seq += 1
+  state.queue.push({
+    id: `i${state.seq}`,
+    seq: state.seq,
+    videoId: video.videoId,
+    title: video.title,
+    channel: video.channel,
+    guestId,
+    addedAt: now,
+    round: Math.max(state.currentRound, latest + 1),
+    boost: 0,
+  })
+  sortQueue(state)
+  if (state.current === null) advance(state)
+  return OK
+}
+
+export function removeItem(
+  state: PartyState,
+  actor: Actor,
+  itemId: string,
+): Outcome {
+  const current = state.current
+  if (current !== null && current.id === itemId) {
+    const own = actor.kind === 'guest' && current.guestId === actor.guestId
+    if (!own && !isHostLike(actor)) return fail('not_allowed')
+    advance(state)
+    return OK
+  }
+  const index = state.queue.findIndex((item) => item.id === itemId)
+  const item = state.queue[index]
+  if (item === undefined) return OK
+  const own = actor.kind === 'guest' && item.guestId === actor.guestId
+  if (!own && !isHostLike(actor)) return fail('not_allowed')
+  state.queue.splice(index, 1)
+  return OK
+}
+
+export function playNext(
+  state: PartyState,
+  actor: Actor,
+  itemId: string,
+): Outcome {
+  if (!isHostLike(actor)) return fail('not_allowed')
+  const item = state.queue.find((candidate) => candidate.id === itemId)
+  if (item === undefined) return OK
+  state.boostSeq += 1
+  item.boost = state.boostSeq
+  sortQueue(state)
+  return OK
+}
+
+/** A skip names its song, so a tap that lands after the song changed does nothing. */
+export function skip(state: PartyState, actor: Actor, itemId: string): Outcome {
+  if (state.current === null || state.current.id !== itemId) return OK
+  if (!canControlPlayback(state, actor)) return fail('not_allowed')
+  advance(state)
+  return OK
+}
+
+export function setPaused(
+  state: PartyState,
+  actor: Actor,
+  paused: boolean,
+): Outcome {
+  if (state.current === null) return OK
+  if (!canControlPlayback(state, actor)) return fail('not_allowed')
+  state.paused = paused
+  return OK
+}
+
+/** Only the TV knows a song finished. A repeat (two TV tabs) is ignored. */
+export function songEnded(
+  state: PartyState,
+  actor: Actor,
+  itemId: string,
+): Outcome {
+  if (actor.kind !== 'tv') return fail('not_allowed')
+  if (state.current === null || state.current.id !== itemId) return OK
+  state.played += 1
+  advance(state)
+  return OK
+}
+
+export function songFailed(
+  state: PartyState,
+  actor: Actor,
+  itemId: string,
+  code: number,
+): Outcome {
+  if (actor.kind !== 'tv') return fail('not_allowed')
+  const item = state.current
+  if (item === null || item.id !== itemId) return OK
+  // Not "the owner blocks it": on 19 Dec 2026 YouTube answered 150 for every
+  // video in an automated browser, the always-embeddable control included.
+  setNotice(
+    state,
+    `Skipped “${item.title}”: YouTube wouldn't play it here (error ${code}).`,
+  )
+  advance(state)
+  return OK
+}
+
+export function endParty(state: PartyState, actor: Actor): Outcome {
+  if (!isHostLike(actor)) return fail('not_allowed')
+  state.status = 'ended'
+  state.queue = []
+  state.current = null
+  state.paused = false
+  return OK
+}
+
+export interface Presence {
+  tvOnline: boolean
+  guestsOnline: number
+}
+
+/** What every screen may see: no secrets, no tokens. */
+export function toPublicState(
+  state: PartyState,
+  presence: Presence,
+): PublicState {
+  const names = new Map(state.guests.map((g) => [g.id, g.name]))
+  const toPublic = (item: QueueItem): PublicItem => ({
+    id: item.id,
+    videoId: item.videoId,
+    title: item.title,
+    channel: item.channel,
+    guestId: item.guestId,
+    guestName: names.get(item.guestId) ?? 'Guest',
+  })
+  return {
+    code: state.code,
+    status: state.status,
+    tvOnline: presence.tvOnline,
+    guestsOnline: presence.guestsOnline,
+    current: state.current === null ? null : toPublic(state.current),
+    paused: state.paused,
+    queue: state.queue.map(toPublic),
+    played: state.played,
+    notice: state.notice,
+  }
+}

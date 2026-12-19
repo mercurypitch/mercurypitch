@@ -15,6 +15,7 @@
     "dev:seed": "node scripts/seed-dev-league.mjs",
     "dev:seed:reset": "node scripts/seed-dev-league.mjs --reset",
     "dev:uvr-worker": "npx wrangler dev -c wrangler.uvr-dev.jsonc --port 8790 --var DB_API_URL:http://localhost:8788",
+    "dev:party": "cd workers/party-worker && npx wrangler dev --ip 0.0.0.0 --port 8791",
     "dev:runpod": "cross-env VITE_OVERRIDE_ONNX_MODEL= VITE_UVR_WORKER=1 VITE_UVR_PROXY_PORT=8790 vite",
     "build": "vite build && node scripts/assert-no-portable-console.mjs dist && node scripts/assert-glassworks-listing.mjs dist --unlisted && node scripts/assert-draft-lessons.mjs dist --hidden && node scripts/assert-experimental-features.mjs dist --off",
     "build:tours": "cross-env VITE_API_BASE_URL= VITE_OVERRIDE_ONNX_MODEL= VITE_JAM_MOCK_SIGNALING=1 VITE_GOOGLE_ADS_TAG_ID= VITE_GA4_MEASUREMENT_ID= vite build && node scripts/assert-no-portable-console.mjs dist && node scripts/assert-glassworks-listing.mjs dist --unlisted && node scripts/assert-draft-lessons.mjs dist --hidden && node scripts/assert-experimental-features.mjs dist --off",
@@ -28,6 +29,7 @@
     "test:run": "vitest run",
     "test:db": "vitest run workers/db-worker",
     "test:jam": "vitest run workers/jam-worker",
+    "test:party": "vitest run --config workers/party-worker/vitest.config.ts",
     "test:coverage": "vitest run --coverage",
     "test:scripts": "node --test scripts/*.test.mjs",
     "test:e2e": "playwright test",
@@ -104,6 +106,7 @@
     "deploy:db:prod": "cd workers/db-worker && pnpm exec wrangler deploy --env prod",
     "typecheck:db": "tsc -p workers/db-worker && tsc -p workers/db-worker/node-tests",
     "typecheck:jam": "tsc -p workers/jam-worker",
+    "typecheck:party": "tsc -p workers/party-worker && tsc -p workers/party-worker/client",
     "size": "vite build && du -sh dist/assets/*.js dist/assets/*.css dist/assets/*.wasm 2>/dev/null | sort -rh"
   },
   "dependencies": {

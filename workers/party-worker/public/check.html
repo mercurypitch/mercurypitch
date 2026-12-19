@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>YouTube check: TV</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #0d1117;
+        color: #e6edf3;
+      }
+      body {
+        font-family:
+          'LG Smart UI', 'SamsungOne', 'Segoe UI', Roboto, Arial, sans-serif;
+        font-size: 1.3vw;
+      }
+      .wrap {
+        display: flex;
+        height: 100%;
+        padding: 3vh 3vw;
+      }
+      .main {
+        flex: 1;
+        min-width: 0;
+      }
+      .side {
+        flex: none;
+        width: 34vw;
+        margin-left: 2.5vw;
+      }
+      h1 {
+        margin: 0 0 0.6vw;
+        font-size: 2.6vw;
+        color: #f0bd78;
+      }
+      #status {
+        margin: 0 0 1.2vw;
+        color: #c9d1d9;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th {
+        text-align: left;
+        font-size: 1vw;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #8b949e;
+      }
+      th,
+      td {
+        padding: 0.45vw 0.6vw;
+        border-bottom: 1px solid #21262d;
+      }
+      .mono {
+        font-family: 'Roboto Mono', 'DejaVu Sans Mono', monospace;
+        color: #8b949e;
+      }
+      .ok {
+        font-weight: 700;
+        color: #3fb950;
+      }
+      .bad {
+        font-weight: 700;
+        color: #ff7b72;
+      }
+      .ratio {
+        position: relative;
+        width: 100%;
+        padding-top: 56.25%;
+        background: #000;
+      }
+      #player-holder,
+      #player-holder iframe,
+      #check-player {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .note {
+        margin: 1vw 0 0;
+        font-size: 1.05vw;
+        line-height: 1.4;
+        color: #8b949e;
+      }
+      #ua {
+        margin: 1.2vw 0 0;
+        font-size: 0.9vw;
+        color: #8b949e;
+        word-break: break-all;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="main">
+        <h1>YouTube check</h1>
+        <p id="status">Loading YouTube</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Channel</th>
+              <th>Video</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p id="ua"></p>
+      </div>
+      <div class="side">
+        <div class="ratio"><div id="player-holder"></div></div>
+        <p class="note">
+          "plays" means it works here. Error 101 or 150: YouTube refused that
+          video in an embedded player. If the control fails too, YouTube is
+          refusing this whole setup, not one channel. Error 153: YouTube got no
+          referrer from this browser.
+        </p>
+      </div>
+    </div>
+    <script src="/build/check.js"></script>
+  </body>
+</html>
