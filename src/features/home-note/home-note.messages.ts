@@ -99,4 +99,42 @@ const EN = {
 
 export type HomeNoteMessages = typeof EN
 
-export const HOME_NOTE = /* @__PURE__ */ defineCopy('i18n:home-note', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   keyOf, home, homeWas
+ *                 the chip over the stage: 224.5 px of Inter 600 at 14 px
+ *                 (7.03 px a character), 31 drawn, as the kit's stopOf
+ *   hearAgain     over the mic: 292.3 px of Inter 600 at 15 px (7.53)
+ *   foundOf       the result's count: 261.3 px of Inter 700 at 56 px with
+ *                 -1.12 px between letters (27.57), 9 drawn
+ *   detail        the line under it, as the room kit's result card draws
+ *                 it in Leap: 260.4 px of Inter 600 at 18 px (9.04), 28
+ *                 drawn
+ *   foundAt       the level's note under that: 256.7 px of Inter 600 at
+ *                 14 px (7.03), 36 drawn
+ *
+ * A run has six keys, so `{index}`, `{found}` and `{n}` are 1 character as
+ * drawn; `{note}` is 3 ("C#4"), `{seconds}` 4 ("10.0") and `{level}` 12
+ * ("Professional"). Each budget gets back what its placeholders count over
+ * that as written, or gives up what they draw over it: keyOf 39, home and
+ * homeWas 34, foundOf 17, detail 33, foundAt 31.
+ */
+const BUDGETS = {
+  keyOf: 39,
+  home: 34,
+  homeWas: 34,
+  hearAgain: 38,
+  foundOf: 17,
+  detail: 33,
+  foundAt: 31,
+} as const
+
+export const HOME_NOTE = /* @__PURE__ */ defineCopy(
+  'i18n:home-note',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

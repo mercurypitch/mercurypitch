@@ -118,4 +118,58 @@ const EN = {
 
 export type LeapMessages = typeof EN
 
-export const LEAP = /* @__PURE__ */ defineCopy('i18n:leap', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   leapOf, landedOn, itWas
+ *                 the chip over the stage: 224.5 px of Inter 600 at 14 px
+ *                 (7.03 px a character), 31 drawn, as the kit's stopOf
+ *   leap, size    a leap's name: on the lamp under the chip, 210.3 px of
+ *                 Inter 700 at 13 px (6.58), and on a result's row, where it
+ *                 is tighter: 164.4 px of Inter 600 at 15 px (7.53) beside
+ *                 three tries' marks and the count, 21 drawn. A size takes
+ *                 13 ("minor sixth" is 11), and a leap the rest, `{size}`
+ *                 counting 6 as written: 14
+ *   hearAgain     over the mic: 292.3 px of Inter 600 at 15 px (7.53)
+ *   landedOf      the result's count: 261.3 px of Inter 700 at 56 px with
+ *                 -1.12 px between letters (27.57), 9 drawn
+ *   detail        the line under it: 260.4 px of Inter 600 at 18 px
+ *                 (9.04), 28 drawn
+ *   landedAt      the level's note under that: 256.7 px of Inter 600 at
+ *                 14 px (7.03), 36 drawn
+ *   byLeap, tapToHear
+ *                 the card's heading and its hint share a row of 294.9 px:
+ *                 10 of Inter 600 at 13 px in capitals with 1.04 px between
+ *                 letters (8.99), and 31 of Inter 500 at 13 px (6.48)
+ *   rowCount      a row's count, 6 drawn (Inter 600 at 13 px, 6.53): more
+ *                 takes the row's name's room
+ *
+ * A run has six leaps, so `{index}`, `{landed}` and `{n}` are 1 character
+ * as drawn; `{note}` is 3 ("C#4"), `{seconds}` 4 ("10.0") and `{level}` 12
+ * ("Professional"). Each budget gets back what its placeholders count over
+ * that as written, or gives up what they draw over it: leapOf 39,
+ * landedOn and itWas 34, landedOf 18, detail 33, landedAt 31, rowCount 15.
+ */
+const BUDGETS = {
+  leapOf: 39,
+  landedOn: 34,
+  itWas: 34,
+  size: 13,
+  leap: 14,
+  hearAgain: 38,
+  landedOf: 18,
+  detail: 33,
+  landedAt: 31,
+  byLeap: 10,
+  tapToHear: 31,
+  rowCount: 15,
+} as const
+
+export const LEAP = /* @__PURE__ */ defineCopy(
+  'i18n:leap',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

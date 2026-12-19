@@ -129,4 +129,76 @@ const EN = {
 
 export type HarmonyMessages = typeof EN
 
-export const HARMONY = /* @__PURE__ */ defineCopy('i18n:harmony', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   lineOf, inHarmony, itWas
+ *                 the chip over the stage: 224.5 px of Inter 600 at 14 px
+ *                 (7.03 px a character), 31 drawn, as the kit's stopOf
+ *   task, togetherTag
+ *                 the task and the tag under the chip, each 210.3 px of
+ *                 Inter 700 at 13 px (6.58); the two wrap to two rows
+ *   hearAgain     over the mic: 292.3 px of Inter 600 at 15 px (7.53)
+ *   turnsChip, togetherChip
+ *                 the way's chip in the bar, beside the level's pill: at
+ *                 Professional, the widest level, 78.5 px of Inter 600 at
+ *                 13 px (6.53) before the bar runs off the screen
+ *   ways          the sheet's heading beside its close button: 299.8 px of
+ *                 Inter 600 at 18 px (9.04)
+ *   turnsName, togetherName
+ *                 a way's name in the sheet: 292.3 px of Inter 600 at
+ *                 15 px (7.53)
+ *   inHarmonyOf   the result's count: 261.3 px of Inter 700 at 56 px with
+ *                 -1.12 px between letters (27.57), 9 drawn
+ *   notesAbove, notesAway
+ *                 the line under it: 260.4 px of Inter 600 at 18 px
+ *                 (9.04), 28 drawn
+ *   linesAt       the level's note under that: 256.7 px of Inter 600 at
+ *                 14 px (7.03), 36 drawn
+ *   byLine, tapForBoth
+ *                 the card's heading and its hint share a row of 294.9 px:
+ *                 10 of Inter 600 at 13 px in capitals with 1.04 px between
+ *                 letters (8.99), and 31 of Inter 500 at 13 px (6.48)
+ *   lineName      a row's name: 177.9 px of Inter 600 at 15 px (7.53), 23
+ *                 drawn, beside its marks and its count
+ *   rowCount      a row's count, 6 drawn (Inter 600 at 13 px, 6.53): more
+ *                 takes the row's name's room
+ *
+ * A run has six lines of at most five notes, so `{index}`, `{inHarmony}`
+ * and a row's `{landed}` and `{n}` are 1 character as drawn, the result's
+ * notes 2, and `{note}` 3 ("C#4"); `{level}` is 12 ("Professional"). Each
+ * budget gets back what its placeholders count over that as written, or
+ * gives up what they draw over it: the chip's lineOf 39 as written, itWas
+ * 34; inHarmonyOf 21; notesAbove and notesAway 35; linesAt 31; lineName
+ * 29; rowCount 15.
+ */
+const BUDGETS = {
+  lineOf: 39,
+  inHarmony: 31,
+  itWas: 34,
+  task: 31,
+  togetherTag: 31,
+  hearAgain: 38,
+  turnsChip: 12,
+  togetherChip: 12,
+  ways: 33,
+  turnsName: 38,
+  togetherName: 38,
+  inHarmonyOf: 21,
+  notesAbove: 35,
+  notesAway: 35,
+  linesAt: 31,
+  byLine: 10,
+  tapForBoth: 31,
+  lineName: 29,
+  rowCount: 15,
+} as const
+
+export const HARMONY = /* @__PURE__ */ defineCopy(
+  'i18n:harmony',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)
