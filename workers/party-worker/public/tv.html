@@ -5,18 +5,70 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- YouTube refuses embeds that arrive without a referrer (player error 153). -->
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <title>Karaoke party: TV</title>
+    <title>Karaoke party TV · MercuryPitch</title>
+    <link rel="icon" href="/build/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/build/inter-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/brand.css" />
     <link rel="stylesheet" href="/tv.css" />
   </head>
   <body class="screen-loading">
     <div id="app">
-      <header class="top">
+      <header id="top" class="top is-waiting">
         <div class="brand">
-          Mercury Pitch <span class="brand-sub">Karaoke party</span>
+          <svg
+            class="mark"
+            viewBox="0 0 24 24"
+            width="32"
+            height="32"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <defs>
+              <clipPath id="mark-orb">
+                <circle cx="12" cy="12" r="11.625" />
+              </clipPath>
+            </defs>
+            <g clip-path="url(#mark-orb)">
+              <circle class="mark-dome" cx="12" cy="12" r="11.625" />
+              <path
+                class="mark-liquid"
+                d="M0.375 12C4.5 7.875 7.6875 7.875 12 12S19.5 16.125 23.625 12L24 24H0Z"
+              />
+              <path
+                class="mark-wave"
+                d="M0.375 12C4.5 7.875 7.6875 7.875 12 12S19.5 16.125 23.625 12"
+              />
+              <ellipse
+                class="mark-shine"
+                cx="8.25"
+                cy="5.8"
+                rx="2.625"
+                ry="1.4"
+                transform="rotate(-20 8.25 5.8)"
+              />
+            </g>
+            <circle class="mark-rim" cx="12" cy="12" r="11.55" />
+          </svg>
+          <span>MercuryPitch</span>
+          <span class="brand-sub">Karaoke party</span>
         </div>
-        <div class="status">
-          <span id="people" class="people"></span
-          ><span id="conn" class="conn">Connecting</span>
+        <div class="status" role="status">
+          <svg
+            class="wave"
+            viewBox="0 0 24 12"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path class="wave-line" d="M1 6C4 2.2 8 2.2 12 6S20 9.8 23 6" />
+          </svg>
+          <span id="conn" class="conn">Connecting</span>
+          <span id="people" class="people"></span>
         </div>
       </header>
       <div class="body">
@@ -27,6 +79,7 @@
           <section id="join" class="join">
             <div id="qr-guest" class="qr qr-big"></div>
             <div class="join-text">
+              <p id="join-count" class="label join-count"></p>
               <h1 id="join-title">Scan to add songs</h1>
               <p class="join-alt">
                 or open <strong id="join-host"></strong> on a phone<br />and
@@ -63,7 +116,7 @@
             </button>
           </section>
           <section id="fatal" class="message">
-            <h1>The party server didn't answer</h1>
+            <h1>The party server didn’t answer</h1>
             <p>Check that it is running on the PC, then reload this page.</p>
           </section>
         </main>
@@ -73,7 +126,7 @@
           <div class="side-join">
             <div id="qr-side" class="qr qr-side"></div>
             <div>
-              <div class="label">Add a song</div>
+              <div class="side-title">Add a song</div>
               <div id="code-side" class="code code-side"></div>
               <div id="side-host" class="side-host"></div>
             </div>

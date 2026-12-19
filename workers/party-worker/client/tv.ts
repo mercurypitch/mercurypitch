@@ -12,6 +12,7 @@
 
 import { renderSVG } from 'uqr'
 import type { PublicItem, PublicState, ServerMessage } from '../src/protocol'
+import { displayTitle } from '../src/title-text'
 import type { PartyConnection } from './common'
 import { byId, connectParty, escapeHtml, formatCode, setText, store, } from './common'
 
@@ -62,6 +63,7 @@ let session: TvSession | null = null
 let connection: PartyConnection | null = null
 let party: PublicState | null = null
 let online = false
+let wasOnline = false
 let started = false
 let gone = false
 let failedToStart = false
@@ -548,7 +550,7 @@ function renderIntroCount(): void {
   else if (party !== null && party.paused)
     text = 'Paused by the host. Press OK to start'
   else if (!playerReady)
-    text = youTubeMissing ? "YouTube didn't load on this TV" : 'Loading YouTube'
+    text = youTubeMissing ? 'YouTube didn’t load on this TV' : 'Loading YouTube'
   else if (left > 0) {
     text = String(left)
     isNumber = true
@@ -563,9 +565,11 @@ function renderSide(now: Screen): void {
   byId('now').innerHTML =
     current === null
       ? '<div class="label">On stage</div><div class="song">Nobody yet</div>'
-      : `<div class="label">${paused ? 'Paused' : now === 'intro' ? 'Get ready' : 'Now singing'}</div>` +
+      : `<div class="label">${paused ? 'Paused' : 'Now singing'}</div>` +
         `<div class="singer">${escapeHtml(current.guestName)}</div>` +
-        `<div class="song">${escapeHtml(current.title)}</div>`
+        `<div class="song">${escapeHtml(displayTitle(current.title))}</div>`
+  // The intro already shows this singer and song across the stage.
+  byId('now').style.display = now === 'intro' ? 'none' : ''
   const queue = party === null ? [] : party.queue
   if (queue.length === 0) {
     byId('next').innerHTML =
@@ -578,7 +582,7 @@ function renderSide(now: Screen): void {
       (item, index) =>
         `<li><span class="pos">${index + 1}</span>` +
         `<span class="who">${escapeHtml(item.guestName)}</span>` +
-        `<span class="what">${escapeHtml(item.title)}</span></li>`,
+        `<span class="what">${escapeHtml(displayTitle(item.title))}</span></li>`,
     )
     .join('')
   const more =
@@ -607,7 +611,7 @@ function renderHint(now: Screen): void {
   } else if (now === 'intro') {
     text = 'OK starts it now · → skips this song'
   } else if (now === 'welcome' && youTubeMissing) {
-    text = "YouTube didn't load. Check the TV's internet connection."
+    text = 'YouTube didn’t load. Check the TV’s internet connection.'
     alert = true
   }
   hint.textContent = text
@@ -636,25 +640,46 @@ function setKeepAwake(on: boolean): void {
   }
 }
 
+/** Songs already waiting for the first OK. */
+function songsWaiting(): number {
+  if (party === null) return 0
+  return party.queue.length + (party.current === null ? 0 : 1)
+}
+
+/** The lobby's headline. */
+function joinTitle(now: Screen): string {
+  if (now === 'idle') {
+    return party !== null && party.played > 0
+      ? 'Scan to add the next song'
+      : 'Scan to add the first song'
+  }
+  return songsWaiting() > 0 ? 'Scan to add yours' : 'Scan to add songs'
+}
+
+/** The small line above the headline, before the first OK. */
+function joinCount(now: Screen): string {
+  const waiting = now === 'idle' ? 0 : songsWaiting()
+  if (waiting === 0) return ''
+  return waiting === 1 ? '1 song waiting' : `${waiting} songs waiting`
+}
+
 function render(): void {
   const now = screen()
   document.body.className = `screen-${now}${wide && now === 'playing' ? ' is-wide' : ''}`
-  const conn = byId('conn')
-  conn.textContent = online ? 'Connected' : 'Reconnecting'
-  conn.className = online ? 'conn is-online' : 'conn'
+  if (online) wasOnline = true
+  // The mark's waterline in the header shows the connection; the pill says it.
+  byId('top').className = online ? 'top is-online' : 'top is-waiting'
+  setText(
+    'conn',
+    online ? 'Connected' : wasOnline ? 'Reconnecting' : 'Connecting',
+  )
   const people = party === null ? 0 : party.guestsOnline
   setText('people', people === 1 ? '1 phone in' : `${people} phones in`)
-  setText(
-    'join-title',
-    now === 'idle'
-      ? party !== null && party.played > 0
-        ? 'Scan to add the next song'
-        : 'Scan to add the first song'
-      : 'Scan to add songs',
-  )
+  setText('join-count', joinCount(now))
+  setText('join-title', joinTitle(now))
   const current = currentItem()
   if (current !== null) {
-    setText('intro-title', current.title)
+    setText('intro-title', displayTitle(current.title))
     setText('intro-singer', current.guestName)
   }
   if (now === 'intro') renderIntroCount()

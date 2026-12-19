@@ -1,4 +1,4 @@
-/* Karaoke party phone page. */
+/* Karaoke party phone page. Tokens, Inter and the mark: brand.css. */
 
 * {
   box-sizing: border-box;
@@ -8,262 +8,542 @@ html {
 }
 body {
   margin: 0;
-  background: #0d1117;
-  color: #e6edf3;
-  font:
-    16px/1.45 -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    Roboto,
-    'Helvetica Neue',
-    Arial,
-    sans-serif;
+  min-height: 100vh;
+  background: var(--ground)
+    linear-gradient(180deg, var(--ground-lift) 0, var(--ground) 18rem) no-repeat;
+  color: var(--ink);
+  font: 16px/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
 }
 main {
-  max-width: 34rem;
+  max-width: 30rem;
   margin: 0 auto;
-  padding: 1rem 1rem 2.5rem;
-}
-main {
-  padding-top: max(1rem, env(safe-area-inset-top));
-  padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));
-}
-h1 {
-  margin: 1.5rem 0 0.5rem;
-  font-size: 1.5rem;
-  line-height: 1.2;
+  padding: max(0.75rem, env(safe-area-inset-top)) 1rem
+    calc(2.5rem + env(safe-area-inset-bottom));
 }
 [hidden] {
   display: none !important;
 }
+h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+p {
+  margin: 0;
+}
 
+/* Header: the mark and the party, centred, with the connection pill below. */
 .top {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  min-height: 2.5rem;
+  padding: 0.5rem 0 0.25rem;
 }
 .brand {
-  font-weight: 700;
-  color: #f0bd78;
+  display: flex;
+  align-items: center;
+  font-size: 1.0625rem;
+  letter-spacing: -0.01em;
 }
-.code {
-  margin-left: 0.4rem;
-  font-family: ui-monospace, 'SF Mono', Menlo, 'Roboto Mono', monospace;
-  letter-spacing: 0.08em;
-  color: #e6edf3;
+.brand-name {
+  font-weight: 650;
+}
+.brand-sub {
+  margin-left: 0.6rem;
+  padding-left: 0.6rem;
+  border-left: 1px solid var(--line);
+  font-weight: 450;
+  color: var(--ink-2);
+}
+.brand .mark {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-right: 0.55rem;
 }
 .conn {
-  font-size: 0.85rem;
-  color: #d29922;
+  display: flex;
+  align-items: center;
+  min-height: 1.875rem;
+  margin-top: 0.6rem;
+  padding: 0 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(26, 11, 46, 0.7);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--ink-2);
 }
-.conn::before {
-  content: '';
-  display: inline-block;
-  width: 0.55rem;
-  height: 0.55rem;
-  margin-right: 0.35rem;
-  border-radius: 50%;
-  background: #d29922;
+.conn .wave {
+  width: 1.125rem;
+  height: 0.5625rem;
+  margin-right: 0.5rem;
 }
-.conn.is-online {
-  color: #8b949e;
+.top.is-online .conn {
+  border-color: rgba(88, 166, 255, 0.35);
+  background: rgba(88, 166, 255, 0.1);
 }
-.conn.is-online::before {
-  background: #3fb950;
+.top.is-online .conn-text {
+  color: var(--ink);
+}
+.top.is-waiting .conn-text {
+  color: var(--ink-2);
+}
+.top.is-off .conn-text {
+  color: var(--ink-3);
+}
+.conn-code {
+  margin-left: 0.65rem;
+  padding-left: 0.65rem;
+  border-left: 1px solid var(--line);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+}
+.conn-code:empty {
+  display: none;
 }
 
-.muted,
-.tip,
-.me {
-  color: #8b949e;
+/* Join, name and party-over: one task each, centred. */
+.screen {
+  padding-top: 9vh;
+  text-align: center;
 }
-.label {
-  display: block;
-  margin: 0 0 0.4rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #8b949e;
+.lead {
+  color: var(--ink-2);
 }
-h2.label {
+.stack {
+  display: flex;
+  flex-direction: column;
   margin-top: 1.5rem;
 }
-
-.card {
-  margin-top: 0.9rem;
-  padding: 0.9rem 1rem;
-  border-radius: 14px;
-  background: #161b22;
+.stack input {
+  text-align: center;
 }
-.now-title {
-  font-size: 1.15rem;
-  font-weight: 700;
-  line-height: 1.3;
+.stack button {
+  margin-top: 0.75rem;
 }
-.now-who {
-  margin-top: 0.15rem;
-  color: #c9d1d9;
+#join-code {
+  font-size: 1.5rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
-.now.is-mine {
-  box-shadow: inset 4px 0 0 #f0bd78;
-}
-.now.is-mine .label {
-  color: #f0bd78;
+/* A format example, not a filled-in code. */
+#join-code::placeholder {
+  font-size: 1.125rem;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  color: rgba(143, 123, 176, 0.75);
 }
 
-.row {
-  display: flex;
-}
 input {
-  flex: 1;
-  min-width: 0;
+  display: block;
+  width: 100%;
   height: 3rem;
-  padding: 0 0.85rem;
-  border: 1px solid #30363d;
+  padding: 0 0.9rem;
+  border: 1px solid var(--line-strong);
   border-radius: 10px;
-  background: #0d1117;
-  color: #e6edf3;
+  background: var(--surface-sunk);
+  color: var(--ink);
   font: inherit;
+  font-size: 1rem;
+  -webkit-appearance: none;
+  appearance: none;
 }
+input::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+/* Inset, so the ring stays inside the field beside the Add button. */
 input:focus {
-  outline: 2px solid #58a6ff;
-  outline-offset: 1px;
+  outline: 2px solid var(--signal);
+  outline-offset: -2px;
   border-color: transparent;
 }
 button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 2.75rem;
   padding: 0 1rem;
-  border: 0;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  background: #21262d;
-  color: #e6edf3;
+  background: rgba(205, 189, 230, 0.08);
+  color: var(--ink);
   font: inherit;
   font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-.row button {
-  margin-left: 0.5rem;
+button:active {
+  background: rgba(205, 189, 230, 0.16);
+}
+button:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
 }
 button.primary {
-  background: #f0bd78;
-  color: #171512;
+  border-color: transparent;
+  background: var(--signal);
+  color: var(--signal-ink);
+}
+button.primary:active {
+  background: var(--signal-hover);
+}
+/* Disabled primary: a muted neutral, so it reads as not ready yet rather
+   than as a faded blue slab. */
+button.primary:disabled {
+  background: rgba(205, 189, 230, 0.08);
+  color: var(--ink-3);
+  opacity: 1;
 }
 button:disabled {
   opacity: 0.45;
+  cursor: default;
 }
 button.danger {
-  color: #ff7b72;
+  color: var(--error);
 }
 button.link {
-  min-height: 0;
-  padding: 0;
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+  border: 0;
   background: none;
-  color: #58a6ff;
-  font-weight: 400;
+  color: var(--signal);
+  font-weight: 500;
   text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
+.card {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 10px 28px -18px rgba(0, 0, 0, 0.8);
+}
+.card-title {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
 .status {
-  min-height: 1.4em;
-  margin: 0.6rem 0 0;
-  font-size: 0.95rem;
-  color: #c9d1d9;
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.status:empty {
+  display: none;
 }
 .status.is-error {
-  color: #ff7b72;
+  color: var(--error);
 }
-.tip {
-  margin: 0.4rem 0 0;
-  font-size: 0.85rem;
+
+/* On stage: Karaoke Night's pink, with its small equalizer while it plays. */
+.now-kicker {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--stage);
 }
-.my-turn {
-  margin: 1rem 0 0;
+.now-title {
+  font-size: 1.25rem;
   font-weight: 700;
-  color: #f0bd78;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.now-who {
+  margin-top: 0.2rem;
+  color: var(--ink-2);
+}
+.now.is-mine {
+  border-color: rgba(255, 217, 160, 0.45);
+}
+.now.is-mine .now-kicker {
+  color: var(--warm);
+}
+.now.is-paused .now-kicker {
+  color: var(--ink-3);
+}
+.eq {
+  display: flex;
+  align-items: flex-end;
+  height: 0.75rem;
+  margin-right: 0.45rem;
+}
+.eq i {
+  display: block;
+  width: 0.18rem;
+  height: 100%;
+  margin-right: 0.1rem;
+  border-radius: 1px;
+  background: currentColor;
+  transform-origin: 50% 100%;
+  animation: eq 1s ease-in-out infinite;
+}
+.eq i:nth-child(2) {
+  animation-delay: -0.35s;
+}
+.eq i:nth-child(3) {
+  margin-right: 0;
+  animation-delay: -0.7s;
+}
+@keyframes eq {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eq i {
+    animation: none;
+    transform: scaleY(0.7);
+  }
+}
+/* Control rows share the width evenly and wrap two to a row on phones. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0.75rem -0.25rem 0;
+}
+.actions button {
+  flex: 1 1 8rem;
+  margin: 0.25rem;
+}
+/* The destructive control sits apart from the rest. */
+.actions button.danger {
+  margin-top: 0.75rem;
+}
+
+/* Adding a song: the link field first, the way to find one below it. */
+.add-label {
+  display: block;
+  margin: 0 0 0.6rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.add-row {
+  display: flex;
+}
+.add-row input {
+  flex: 1;
+  min-width: 0;
+}
+.add-row button {
+  flex: none;
+  min-width: 5.5rem;
+  margin-left: 0.5rem;
+}
+.find {
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+.find-title {
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.steps li {
+  position: relative;
+  min-height: 1.375rem;
+  padding-left: 2rem;
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+  color: var(--ink-2);
+  counter-increment: step;
+}
+.steps li + li {
+  margin-top: 0.45rem;
+}
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 50%;
+  background: rgba(88, 166, 255, 0.16);
+  color: var(--signal);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.375rem;
+  text-align: center;
+}
+.steps strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.my-turn {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid rgba(255, 217, 160, 0.35);
+  border-radius: 14px;
+  background: rgba(255, 217, 160, 0.1);
+  font-weight: 600;
+  text-align: center;
+  color: var(--warm);
 }
 .my-turn:empty {
   display: none;
 }
 
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  margin: 0.4rem -0.25rem 0;
+.section-title {
+  margin: 1.75rem 0 0.25rem;
+  font-size: 1rem;
+  font-weight: 600;
 }
-.actions button {
-  margin: 0.25rem;
-}
-
 .queue {
   margin: 0;
   padding: 0;
   list-style: none;
 }
+/* Queue rows: two lines for the title, controls on their own line below. */
 .item {
   display: flex;
-  align-items: center;
-  padding: 0.7rem 0;
-  border-bottom: 1px solid #21262d;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  min-height: 3.5rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
 }
 .item .pos {
   flex: none;
-  width: 1.8rem;
-  color: #8b949e;
+  margin-top: -0.125rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-right: 0.75rem;
+  border-radius: 50%;
+  background: rgba(205, 189, 230, 0.1);
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.75rem;
+  text-align: center;
 }
 .item .meta {
   flex: 1;
   min-width: 0;
 }
 .item .title {
+  display: -webkit-box;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .item .who {
-  font-size: 0.9rem;
-  color: #8b949e;
+  font-size: 0.875rem;
+  color: var(--ink-3);
+}
+.item.is-mine .pos {
+  background: rgba(255, 217, 160, 0.16);
+  color: var(--warm);
 }
 .item.is-mine .who {
-  font-weight: 700;
-  color: #f0bd78;
+  font-weight: 600;
+  color: var(--warm);
 }
 .item .actions {
-  flex: none;
+  flex: 0 0 100%;
   flex-wrap: nowrap;
-  margin: 0 0 0 0.5rem;
+  box-sizing: border-box;
+  margin: 0.5rem 0 0;
+  padding-left: 2.5rem;
+}
+.item .actions:empty {
+  display: none;
 }
 .item .actions button {
-  min-height: 2.5rem;
-  margin: 0 0 0 0.4rem;
-  padding: 0 0.75rem;
-  font-size: 0.9rem;
+  flex: none;
+  min-height: 2.75rem;
+  margin: 0 0.5rem 0 0;
+  padding: 0 0.9rem;
+  font-size: 0.875rem;
 }
 .empty {
-  padding: 0.7rem 0;
-  color: #8b949e;
+  padding: 0.9rem 0;
+  color: var(--ink-3);
+  text-align: center;
 }
 .me {
-  margin-top: 1.5rem;
-  font-size: 0.9rem;
+  margin-top: 1.25rem;
+  font-size: 0.875rem;
+  color: var(--ink-3);
+  text-align: center;
 }
+.me strong {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+/* Host only, while the spike lasts: the TV player's log. */
 .tvlog summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
   cursor: pointer;
   font-weight: 600;
+  list-style: none;
+}
+.tvlog summary::-webkit-details-marker {
+  display: none;
+}
+.tvlog .chev {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.5rem;
+  transition: transform 0.15s ease-out;
+}
+.tvlog .chev path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tvlog[open] .chev {
+  transform: rotate(90deg);
 }
 .tvlog-count {
   margin-left: 0.4rem;
   font-weight: 400;
-  color: #8b949e;
+  color: var(--ink-3);
 }
 .tvlog-lines {
   max-height: 55vh;
   margin: 0.6rem 0 0;
   overflow: auto;
-  font-family: 'Roboto Mono', 'DejaVu Sans Mono', monospace;
+  font-family: ui-monospace, 'Roboto Mono', 'DejaVu Sans Mono', monospace;
   font-size: 0.72rem;
   line-height: 1.45;
   white-space: pre-wrap;
   word-break: break-all;
-  color: #c9d1d9;
+  color: var(--ink-2);
 }
