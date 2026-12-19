@@ -191,7 +191,7 @@ describe('what each tooltip says is what happened', () => {
         ),
       ).toEqual({
         moment: 'flatNote',
-        fields: { nth: 'second' },
+        fields: { nth: 2 },
       })
     }
   })

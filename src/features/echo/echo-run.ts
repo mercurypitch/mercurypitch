@@ -25,7 +25,6 @@ import { recordExerciseResult } from '@/stores/exercise-history-store'
 import { exerciseLevelName } from '@/stores/exercise-level'
 import { echoScene } from './echo-scene'
 import type { EchoMoment, LineFields } from './merc-lines'
-import { nthNote } from './merc-lines'
 import type { SkyScene } from './sky-scene'
 
 /** A steady note this near the one asked for was a try at it, cents. */
@@ -71,7 +70,7 @@ export function phraseLine(take: PhraseTake, tolCents: number): EchoLine {
   if (rank === 0 && closest !== null) {
     return {
       moment: closest.cents < 0 ? 'flatNote' : 'sharpNote',
-      fields: { nth: nthNote(best.index) },
+      fields: { nth: best.index + 1 },
     }
   }
   if (rank === 1 && closest !== null) {

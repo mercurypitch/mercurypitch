@@ -19,9 +19,15 @@
 // the STEADY_CLAIMS lines call a voice steady: the chip says them by the
 // steadiness itself (STEADY_WORDS, chip-follower.ts), the same at every
 // level. Past the goal the lines say what the top did and the one fix.
+//
+// The words are in merc-lines.messages.ts, read in the app's language each
+// time a line is picked. Merc speaks English only: a line he says aloud is
+// found by its id, which no language changes, so his English recording
+// plays while his bubble shows the line translated, like a subtitle.
 
-import type { LineTable, RoomLines } from '@/components/room-kit/room-lines'
+import type { LineTable, MercLine, RoomLines, } from '@/components/room-kit/room-lines'
 import { createRoomLines, fillLine } from '@/components/room-kit/room-lines'
+import { LONG_NOTE_MERC } from './merc-lines.messages'
 
 export type LongNoteMoment =
   | 'intro'
@@ -59,165 +65,139 @@ export type LongNoteMoment =
 export const STEADY_CLAIMS: ReadonlySet<LongNoteMoment> =
   new Set<LongNoteMoment>(['steady', 'topSteady'])
 
+/**
+ * A line whose words are read from its message each time it is picked, so
+ * its bubble shows it in the app's language; its id, which names its
+ * recording, is the same in every language.
+ */
+function line(id: string, text: () => string): MercLine {
+  return {
+    id,
+    get text() {
+      return text()
+    },
+  }
+}
+
+/**
+ * The `{note}` lines are read with the field left as written, for the room
+ * kit to fill as the line is said (room-lines.ts fillLine).
+ */
+const NOTE = { note: '{note}' } as const
+
 export const MERC_LINES: LineTable<LongNoteMoment> = {
   // The opening lines leave the note to the stage's tag and the picker,
   // which name it, so Merc can say them aloud (merc-spoken.ts).
   intro: [
-    { id: 'intro-breathe', text: 'Breathe in, then hold your note.' },
-    {
-      id: 'intro-easy',
-      text: 'Hold your note for as long as it feels easy.',
-    },
-    {
-      id: 'intro-fills',
-      text: 'Hold your note. The light fills while you stay on it.',
-    },
+    line('intro-breathe', () => LONG_NOTE_MERC.introBreathe),
+    line('intro-easy', () => LONG_NOTE_MERC.introEasy),
+    line('intro-fills', () => LONG_NOTE_MERC.introFills),
   ],
   // In the Warm-up: the storyboard's cue, one line every time.
-  routine: [
-    { id: 'routine-breathe', text: 'Breathe in, then hold your note.' },
-  ],
+  routine: [line('routine-breathe', () => LONG_NOTE_MERC.introBreathe)],
   // No note yet: the singer picks one by singing it.
   introAny: [
-    { id: 'any-easy', text: "Sing any note that sits easy. I'll find it." },
-    {
-      id: 'any-follow',
-      text: "Start on a note that feels easy. I'll follow.",
-    },
+    line('any-easy', () => LONG_NOTE_MERC.anyEasy),
+    line('any-follow', () => LONG_NOTE_MERC.anyFollow),
   ],
   listen: [
-    { id: 'listen-ready', text: "Whenever you're ready. I'm listening." },
-    { id: 'listen-breathe', text: 'Take a breath, then sing {note}.' },
+    line('listen-ready', () => LONG_NOTE_MERC.listenReady),
+    line('listen-breathe', () => LONG_NOTE_MERC.listenBreathe(NOTE)),
   ],
   // On the note: the first lock, and every lock after a break.
   lock: [
-    { id: 'lock-hold', text: 'On {note}. Hold it there.' },
-    { id: 'lock-right', text: 'Right on {note}.' },
+    line('lock-hold', () => LONG_NOTE_MERC.lockHold(NOTE)),
+    line('lock-right', () => LONG_NOTE_MERC.lockRight(NOTE)),
   ],
   // The singer's own note, named as Merc catches it.
   found: [
-    { id: 'found-hold', text: 'Got it: {note}. Now hold it.' },
-    { id: 'found-there', text: '{note} it is. Hold it there.' },
+    line('found-hold', () => LONG_NOTE_MERC.foundHold(NOTE)),
+    line('found-there', () => LONG_NOTE_MERC.foundThere(NOTE)),
   ],
   // On the note a while, and steady by the steadiness itself.
   steady: [
-    { id: 'steady-keep', text: 'Steady. Keep it there.' },
-    { id: 'steady-nice', text: 'Nice and steady.' },
+    line('steady-keep', () => LONG_NOTE_MERC.steadyKeep),
+    line('steady-nice', () => LONG_NOTE_MERC.steadyNice),
   ],
   driftSharp: [
-    { id: 'sharp-touch', text: 'A little sharp. Come down a touch.' },
-    { id: 'sharp-ease', text: 'Sharp. Ease down.' },
+    line('sharp-touch', () => LONG_NOTE_MERC.sharpTouch),
+    line('sharp-ease', () => LONG_NOTE_MERC.sharpEase),
   ],
   driftFlat: [
-    { id: 'flat-touch', text: 'A little flat. Come up a touch.' },
-    { id: 'flat-lift', text: 'Flat. Lift a little.' },
+    line('flat-touch', () => LONG_NOTE_MERC.flatTouch),
+    line('flat-lift', () => LONG_NOTE_MERC.flatLift),
   ],
   // A semitone or more away, or back from a gap off the note.
-  break: [{ id: 'break-off', text: 'Off the note. Find {note} again.' }],
+  break: [line('break-off', () => LONG_NOTE_MERC.breakOff(NOTE))],
   // The goal: 12 seconds on the note fill the lantern halfway. Past it
   // the top fills as far as the voice's steadiness since the goal lets
   // it at the singer's level (the hold engine's stretch).
   full: [
-    {
-      id: 'full-keep-going',
-      text: '12 seconds, half full. Keep going for the top.',
-    },
-    {
-      id: 'full-halfway',
-      text: 'Halfway there. Stay on it to fill the top.',
-    },
+    line('full-keep-going', () => LONG_NOTE_MERC.fullKeepGoing),
+    line('full-halfway', () => LONG_NOTE_MERC.fullHalfway),
   ],
   // Past the goal, on the note, the top filling: a steady voice's lines
   // (STEADY_CLAIMS), and any other voice's.
   topSteady: [
-    { id: 'top-steady', text: 'Steady. The top is filling.' },
-    { id: 'top-rising', text: 'Nice and steady. The top is filling.' },
+    line('top-steady', () => LONG_NOTE_MERC.topSteady),
+    line('top-rising', () => LONG_NOTE_MERC.topRising),
   ],
   topFilling: [
-    { id: 'top-filling', text: 'On the note. The top is filling.' },
-    { id: 'top-stay', text: 'Still on the note. The top is filling.' },
+    line('top-filling', () => LONG_NOTE_MERC.topFilling),
+    line('top-stay', () => LONG_NOTE_MERC.topStay),
   ],
   // The top has filled as far as this steadiness lets it at the level.
   topStalled: [
-    { id: 'top-steadier', text: 'The top needs a steadier note.' },
-    { id: 'top-still', text: 'On the note. Hold it stiller for the top.' },
+    line('top-steadier', () => LONG_NOTE_MERC.topSteadier),
+    line('top-still', () => LONG_NOTE_MERC.topStill),
   ],
   // The top is full too.
   brim: [
-    { id: 'brim-let-go', text: 'Full to the top. You can let go now.' },
-    { id: 'brim-go', text: 'Full to the brim. Let go when you like.' },
+    line('brim-let-go', () => LONG_NOTE_MERC.brimLetGo),
+    line('brim-go', () => LONG_NOTE_MERC.brimGo),
   ],
   newBest: [
-    { id: 'best-note', text: 'New best on {note}!' },
-    { id: 'best-longest', text: "That's your longest {note} yet." },
+    line('best-note', () => LONG_NOTE_MERC.bestNote(NOTE)),
+    line('best-longest', () => LONG_NOTE_MERC.bestLongest(NOTE)),
   ],
   result: [
-    { id: 'result-again', text: 'Nice hold. Another?' },
-    {
-      id: 'result-twelve',
-      text: 'Nice hold. 12 seconds on the note fill it halfway.',
-    },
+    line('result-again', () => LONG_NOTE_MERC.resultAgain),
+    line('result-twelve', () => LONG_NOTE_MERC.resultTwelve),
   ],
   // Past the goal and short of the brim, the take says why. Steady
   // enough for the brim at this level, but the note ended first:
   resultLonger: [
-    {
-      id: 'result-longer',
-      text: 'Past 12 seconds on {note}. Hold on longer for the top.',
-    },
-    {
-      id: 'result-hold-longer',
-      text: 'Hold {note} longer and the top fills too.',
-    },
+    line('result-longer', () => LONG_NOTE_MERC.resultLonger(NOTE)),
+    line('result-hold-longer', () => LONG_NOTE_MERC.resultHoldLonger(NOTE)),
   ],
   // or not steady enough for it, however long the note went on.
   resultSteadier: [
-    {
-      id: 'result-steadier',
-      text: 'Past 12 seconds on {note}. A steadier note fills the top.',
-    },
-    {
-      id: 'result-stiller',
-      text: 'Hold {note} stiller to fill more of the top.',
-    },
+    line('result-steadier', () => LONG_NOTE_MERC.resultSteadier(NOTE)),
+    line('result-stiller', () => LONG_NOTE_MERC.resultStiller(NOTE)),
   ],
   // The top filled as well.
   resultBrim: [
-    { id: 'result-brim-on', text: 'Full to the brim on {note}.' },
-    { id: 'result-top', text: 'You filled it to the top on {note}.' },
+    line('result-brim-on', () => LONG_NOTE_MERC.resultBrimOn(NOTE)),
+    line('result-top', () => LONG_NOTE_MERC.resultTop(NOTE)),
   ],
   // The take ended without ever finding the note; the mic is closed.
   missed: [
-    { id: 'missed-hear', text: 'Tap {note} to hear it, then go again.' },
-    {
-      id: 'missed-never',
-      text: 'Never quite on {note}. Hear it, then go again.',
-    },
+    line('missed-hear', () => LONG_NOTE_MERC.missedHear(NOTE)),
+    line('missed-never', () => LONG_NOTE_MERC.missedNever(NOTE)),
   ],
   again: [
-    { id: 'again-fresh', text: 'Same note, fresh breath.' },
-    { id: 'again-two', text: 'Round two. Breathe in first.' },
+    line('again-fresh', () => LONG_NOTE_MERC.againFresh),
+    line('again-two', () => LONG_NOTE_MERC.againTwo),
   ],
-  sleep: [{ id: 'sleep-wake', text: 'Sing {note} to wake me.' }],
-  sleepAny: [{ id: 'sleep-any', text: 'Sing any note to wake me.' }],
+  sleep: [line('sleep-wake', () => LONG_NOTE_MERC.sleepWake(NOTE))],
+  sleepAny: [line('sleep-any', () => LONG_NOTE_MERC.sleepAny)],
   // A minute with no voice: the mic closed, the room is back at rest.
   rest: [
-    {
-      id: 'rest-quiet',
-      text: 'No voice for a minute, so the mic is off. Tap it to sing.',
-    },
-    {
-      id: 'rest-again',
-      text: 'Mic off after a quiet minute. Tap it to go again.',
-    },
+    line('rest-quiet', () => LONG_NOTE_MERC.restQuiet),
+    line('rest-again', () => LONG_NOTE_MERC.restAgain),
   ],
   // The singer left the app mid-hold: the take was dropped, nothing kept.
-  left: [
-    {
-      id: 'left-stopped',
-      text: 'The note stopped when you left. Tap the mic to go again.',
-    },
-  ],
+  left: [line('left-stopped', () => LONG_NOTE_MERC.leftStopped)],
 }
 
 /** A centre this far off the note is on another one: off, not sharp. */

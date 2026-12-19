@@ -48,6 +48,7 @@ import { Minus, Plus, Volume2 } from '@/components/icons'
 import { MERC_FEET, MercView } from '@/components/room-kit/MercView'
 import type { MicState } from '@/components/room-kit/mic-state'
 import { micLabel as labelFor } from '@/components/room-kit/mic-state'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import { createMeasure } from '@/components/room-kit/room-measure'
 import { ResultCard, RoomBubble, RoomChip, RoomHeader, RoomTimer, } from '@/components/room-kit/RoomHeader'
 import { createRoomShell, RoomShell, ShellBarEnd, ShellDock, ShellSkip, } from '@/components/room-kit/RoomShell'
@@ -62,6 +63,7 @@ import type { LongNoteDemo } from './demo/useLongNoteDemo'
 import { useLongNoteDemo } from './demo/useLongNoteDemo'
 import { LanternBack, LanternFront } from './Lantern'
 import { CHIMNEY_BOTTOM, LANTERN_VIEW_H, LANTERN_VIEW_W, surfaceY, TARGET_LINE_Y, } from './lantern-geometry'
+import { LONG_NOTE } from './long-note.messages'
 import { formatHoldSeconds } from './long-note-entry'
 import { longNoteMicState } from './long-note-machine'
 import { LongNoteLevel } from './LongNoteLevel'
@@ -260,8 +262,8 @@ export function LongNoteRoom(props: LongNoteRoomProps): JSX.Element {
   /** Why the note will not play now, and when it will. */
   const hearLater = (): string =>
     room.script.active()
-      ? `Hear ${room.noteName()} after the demo.`
-      : `Hear ${room.noteName()} after the take: the mic is listening.`
+      ? LONG_NOTE.hearAfterDemo({ note: room.noteName() })
+      : LONG_NOTE.hearAfterTake({ note: room.noteName() })
   /** The picker's own Hear button is on screen. */
   const pickerHears = (): boolean =>
     phase() === 'intro' && !room.script.active()
@@ -277,15 +279,14 @@ export function LongNoteRoom(props: LongNoteRoomProps): JSX.Element {
     if (phase() === 'hold') return room.chip() ?? ''
     const summary = phase() === 'result' ? room.summary() : null
     if (summary === null) return room.line()
-    const seconds = formatHoldSeconds(summary.inBandSeconds).replace(
-      ' s',
-      ' seconds',
-    )
-    const steadiness =
-      summary.steadiness === null
-        ? ''
-        : ` Steadiness ${Math.round(summary.steadiness)}.`
-    return `${seconds}.${steadiness} ${room.line()}`
+    // Floored to the tenth, as the card prints them (formatHoldSeconds).
+    const held = Math.floor(summary.inBandSeconds * 10) / 10
+    const parts = [LONG_NOTE.secondsSaid(held, { n: held.toFixed(1) })]
+    if (summary.steadiness !== null) {
+      const steadiness = Math.round(summary.steadiness)
+      parts.push(LONG_NOTE.steadinessSaid({ steadiness }))
+    }
+    return [...parts, room.line()].join(' ')
   }
 
   /**
@@ -295,7 +296,7 @@ export function LongNoteRoom(props: LongNoteRoomProps): JSX.Element {
   const steadinessLine = (steadiness: number | null): string | null =>
     steadiness === null || steadiness === 0 || Number.isNaN(steadiness)
       ? null
-      : `Steadiness ${Math.round(steadiness)}`
+      : LONG_NOTE.steadiness({ steadiness: Math.round(steadiness) })
 
   /** The mic: ready, waiting through the note, or hearing the hold. */
   const micState = (): MicState =>
@@ -304,13 +305,13 @@ export function LongNoteRoom(props: LongNoteRoomProps): JSX.Element {
   /** What the mic says at rest: a tap starts a take. */
   const startLabel = (): string =>
     room.noteName() === ''
-      ? 'Start: sing any easy note'
-      : `Start: hold ${room.noteName()}`
+      ? LONG_NOTE.startAny
+      : LONG_NOTE.startHold({ note: room.noteName() })
 
   const micLabel = (): string => {
     if (room.script.active()) return startLabel()
-    if (phase() === 'starting') return 'Opening the microphone'
-    if (phase() === 'hold') return 'Listening. Tap to finish'
+    if (phase() === 'starting') return ROOM_KIT.micOpening
+    if (phase() === 'hold') return LONG_NOTE.holdListening
     return labelFor(micState(), startLabel())
   }
 
@@ -394,7 +395,7 @@ export function LongNoteRoom(props: LongNoteRoomProps): JSX.Element {
             onClick={() => room.hearNote()}
             disabled={!room.canHear()}
             title={room.canHear() ? undefined : hearLater()}
-            aria-label={`Hear ${room.noteName()}`}
+            aria-label={LONG_NOTE.hear({ note: room.noteName() })}
             aria-hidden={pickerHears() ? 'true' : undefined}
             tabIndex={pickerHears() ? -1 : undefined}
             data-testid="long-note-note"
@@ -500,7 +501,7 @@ export function LongNoteRoom(props: LongNoteRoomProps): JSX.Element {
             class={styles.textButton}
             onClick={() => room.changeNote()}
           >
-            Pick another note
+            {LONG_NOTE.pickAnother}
           </button>
         }
         overMic={
@@ -514,7 +515,7 @@ export function LongNoteRoom(props: LongNoteRoomProps): JSX.Element {
               [styles.pickerOut]: room.script.active(),
             }}
             role="group"
-            aria-label="The note to hold"
+            aria-label={LONG_NOTE.noteToHold}
             aria-hidden={phase() !== 'intro'}
             data-testid="long-note-picker"
           >
@@ -523,7 +524,7 @@ export function LongNoteRoom(props: LongNoteRoomProps): JSX.Element {
               class={styles.step}
               onClick={() => room.nudge(-1)}
               disabled={phase() !== 'intro'}
-              aria-label="A note lower"
+              aria-label={LONG_NOTE.noteLower}
               data-testid="long-note-lower"
             >
               <Minus size={18} />
@@ -532,7 +533,7 @@ export function LongNoteRoom(props: LongNoteRoomProps): JSX.Element {
               when={room.noteName() !== ''}
               fallback={
                 <span class={styles.hear} data-testid="long-note-any">
-                  Any easy note
+                  {LONG_NOTE.anyEasy}
                 </span>
               }
             >
@@ -541,7 +542,7 @@ export function LongNoteRoom(props: LongNoteRoomProps): JSX.Element {
                 class={styles.hear}
                 onClick={() => room.hearNote()}
                 disabled={phase() !== 'intro'}
-                aria-label={`Hear ${room.noteName()}`}
+                aria-label={LONG_NOTE.hear({ note: room.noteName() })}
               >
                 <Volume2 />
                 <span>{room.noteName()}</span>
@@ -552,7 +553,7 @@ export function LongNoteRoom(props: LongNoteRoomProps): JSX.Element {
               class={styles.step}
               onClick={() => room.nudge(1)}
               disabled={phase() !== 'intro'}
-              aria-label="A note higher"
+              aria-label={LONG_NOTE.noteHigher}
               data-testid="long-note-higher"
             >
               <Plus size={18} />
