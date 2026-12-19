@@ -6,7 +6,7 @@
 // (the small code on the TV) keeps the host token on this phone and then
 // drops it from the address bar.
 
-import type { ErrorCode, LogLine, PublicItem, PublicState, ServerMessage, } from '../src/protocol'
+import type { ClientMessage, ErrorCode, LogLine, PublicItem, PublicPlayed, PublicState, ServerMessage, } from '../src/protocol'
 import { ERROR_TEXT } from '../src/protocol'
 import { displayTitle } from '../src/title-text'
 import { looksLikeLink, parseYouTubeVideoId } from '../src/youtube-id'
@@ -19,6 +19,12 @@ const SECRET_KEY = 'mp-party-secret'
 const NAME_KEY = 'mp-party-name'
 const CODE_PATTERN = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/
 const CONFIRM_MS = 3000
+/** Rows the Played list shows, newest first. */
+const PLAYED_ROWS = 8
+const ICON_ATTRS =
+  'viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"'
+const CHEVRON_UP = `<svg ${ICON_ATTRS}><polyline points="18 15 12 9 6 15" /></svg>`
+const CHEVRON_DOWN = `<svg ${ICON_ATTRS}><polyline points="6 9 12 15 18 9" /></svg>`
 
 let code: string | null = null
 let hostToken = ''
@@ -284,6 +290,18 @@ function isArmed(action: string): boolean {
   return armed !== null && armed.action === action && Date.now() < armed.until
 }
 
+/** The message a tap sends when it needs no second tap. */
+function tapMessage(act: string, itemId: string): ClientMessage | null {
+  if (act === 'remove') return { t: 'remove', itemId }
+  if (act === 'next') return { t: 'playNext', itemId }
+  if (act === 'up') return { t: 'move', itemId, by: -1 }
+  if (act === 'down') return { t: 'move', itemId, by: 1 }
+  if (act === 'again') return { t: 'again', itemId }
+  if (act === 'pause') return { t: 'pause' }
+  if (act === 'resume') return { t: 'resume' }
+  return null
+}
+
 function onControlClick(event: Event): void {
   const target = event.target as HTMLElement | null
   const button =
@@ -291,13 +309,10 @@ function onControlClick(event: Event): void {
       ? null
       : (target.closest('button[data-act]') as HTMLElement | null)
   if (button === null || party === null) return
-  const act = button.getAttribute('data-act')
-  const itemId = button.getAttribute('data-id') ?? ''
+  const act = button.getAttribute('data-act') ?? ''
+  const message = tapMessage(act, button.getAttribute('data-id') ?? '')
   const current = party.current
-  if (act === 'remove') connection?.send({ t: 'remove', itemId })
-  else if (act === 'next') connection?.send({ t: 'playNext', itemId })
-  else if (act === 'pause') connection?.send({ t: 'pause' })
-  else if (act === 'resume') connection?.send({ t: 'resume' })
+  if (message !== null) connection?.send(message)
   else if (act === 'skip' && current !== null) {
     if (confirmTap(`skip:${current.id}`))
       connection?.send({ t: 'skip', itemId: current.id })
@@ -349,18 +364,33 @@ function renderNow(state: PublicState): void {
   const current = state.current
   if (current === null) {
     now.className = 'card now'
-    now.innerHTML =
-      '<div class="now-kicker">On stage</div><div class="now-title">Nobody yet. Add a song.</div>'
+    const line =
+      state.history.length === 0
+        ? 'Nobody yet. Add a song.'
+        : 'The stage is free. Add a song.'
+    now.innerHTML = `<div class="now-kicker">On stage</div><div class="now-title">${line}</div>`
     return
   }
+  renderOnStage(now, state, current)
+}
+
+function nowLabel(mine: boolean, waiting: boolean, paused: boolean): string {
+  if (waiting) return mine ? 'You’re up first' : 'Up first'
+  if (paused) return 'Paused'
+  return mine ? 'You’re on' : 'Now singing'
+}
+
+function renderOnStage(
+  now: HTMLElement,
+  state: PublicState,
+  current: PublicItem,
+): void {
   const mine = current.guestId === myGuestId
   // Until someone presses OK on the TV, the first song only waits there.
   // A TV that is away keeps its last label; the pill says it is offline.
   const waiting = state.tvOnline && !state.tvReady
   const still = waiting || state.paused
-  let label = mine ? 'You’re on' : 'Now singing'
-  if (waiting) label = mine ? 'You’re up first' : 'Up first'
-  else if (state.paused) label = 'Paused'
+  const label = nowLabel(mine, waiting, state.paused)
   // The singer may pause or skip their own song; the host gets these below.
   const controls =
     mine && !isHost
@@ -409,6 +439,9 @@ function renderQueue(state: PublicState): void {
       isHost && index > 0
         ? `<button type="button" data-act="next" data-id="${escapeHtml(item.id)}">Play next</button>`
         : ''
+    const moves = isHost
+      ? `${index > 0 ? moveButton('up', item.id) : ''}${index < queue.length - 1 ? moveButton('down', item.id) : ''}`
+      : ''
     const remove =
       mine || isHost
         ? `<button type="button" data-act="remove" data-id="${escapeHtml(item.id)}">Remove</button>`
@@ -417,13 +450,14 @@ function renderQueue(state: PublicState): void {
       `<li class="${mine ? 'item is-mine' : 'item'}"><span class="pos">${index + 1}</span>` +
       `<div class="meta"><div class="title">${escapeHtml(displayTitle(item.title))}</div>` +
       `<div class="who">${mine ? 'You' : escapeHtml(item.guestName)}</div></div>` +
-      `<div class="actions">${next}${remove}</div></li>`
+      `<div class="actions">${moves}${next}${remove}</div></li>`
     )
   })
+  const empty = state.history.some(canSingAgain)
+    ? 'No songs waiting. Add one, or sing one again from Played.'
+    : 'No songs waiting.'
   byId('queue').innerHTML =
-    rows.length === 0
-      ? '<li class="empty">No songs waiting.</li>'
-      : rows.join('')
+    rows.length === 0 ? `<li class="empty">${empty}</li>` : rows.join('')
   const firstMine = queue.findIndex((item) => item.guestId === myGuestId)
   const onStage = state.current !== null && state.current.guestId === myGuestId
   setText('my-turn', myTurnText(firstMine, onStage))
@@ -439,6 +473,44 @@ function renderQueue(state: PublicState): void {
   }
 }
 
+function moveButton(direction: 'up' | 'down', itemId: string): string {
+  const label = direction === 'up' ? 'Move up' : 'Move down'
+  const icon = direction === 'up' ? CHEVRON_UP : CHEVRON_DOWN
+  return `<button type="button" class="icon-btn" data-act="${direction}" data-id="${escapeHtml(itemId)}" aria-label="${label}" title="${label}">${icon}</button>`
+}
+
+/** The host may bring back any song that played; a guest their own. A song
+ * already on stage or waiting has nothing to bring back. */
+function canSingAgain(item: PublicPlayed): boolean {
+  if (item.ended === 'failed' || party === null) return false
+  if (!isHost && item.guestId !== myGuestId) return false
+  const live = party.current === null ? [] : [party.current]
+  return !live.concat(party.queue).some((song) => song.videoId === item.videoId)
+}
+
+function playedNote(item: PublicPlayed): string {
+  if (item.ended === 'skipped') return ' · Skipped'
+  if (item.ended === 'failed') return ' · Couldn’t play here'
+  return ''
+}
+
+function renderPlayed(state: PublicState): void {
+  const rows = state.history.slice(0, PLAYED_ROWS).map((item) => {
+    const mine = item.guestId === myGuestId
+    const again = canSingAgain(item)
+      ? `<button type="button" data-act="again" data-id="${escapeHtml(item.id)}">Sing again</button>`
+      : ''
+    return (
+      `<li class="${mine ? 'item is-mine' : 'item'}">` +
+      `<div class="meta"><div class="title">${escapeHtml(displayTitle(item.title))}</div>` +
+      `<div class="who">${mine ? 'You' : escapeHtml(item.guestName)}${playedNote(item)}</div></div>` +
+      `<div class="actions">${again}</div></li>`
+    )
+  })
+  byId('played-section').hidden = rows.length === 0
+  byId('played').innerHTML = rows.join('')
+}
+
 function render(): void {
   renderStatus()
   renderMe()
@@ -446,6 +518,7 @@ function render(): void {
   renderNow(party)
   renderHost(party)
   renderQueue(party)
+  renderPlayed(party)
 }
 
 function bind(): void {

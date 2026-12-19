@@ -57,44 +57,55 @@ function json(body: unknown, status = 200): Response {
   })
 }
 
+/** A TV asks for a new party: a fresh code and the two tokens. */
+async function createPartyRoom(
+  request: Request,
+  env: PartyEnv,
+): Promise<Response> {
+  if (request.method !== 'POST') return json({ error: 'method' }, 405)
+  if (originMismatch(request)) return json({ error: 'origin' }, 403)
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const code = randomCode(CODE_LENGTH)
+    const hostToken = randomCode(TOKEN_LENGTH)
+    const tvToken = randomCode(TOKEN_LENGTH)
+    const room = env.PARTY_ROOM.get(env.PARTY_ROOM.idFromName(code))
+    const created = await room.fetch('https://party/create', {
+      method: 'POST',
+      body: JSON.stringify({ code, hostToken, tvToken }),
+    })
+    if (created.status === 201) return json({ code, hostToken, tvToken }, 201)
+  }
+  return json({ error: 'busy' }, 503)
+}
+
+/** A party's socket or its public summary, from its own room. */
+async function toPartyRoom(
+  request: Request,
+  env: PartyEnv,
+  rawCode: string,
+  rest: string | undefined,
+): Promise<Response> {
+  const code = normalizeCode(rawCode)
+  if (code === null) return json({ error: 'no_party' }, 404)
+  const room = env.PARTY_ROOM.get(env.PARTY_ROOM.idFromName(code))
+  if (rest === '/ws') {
+    // Browsers always send Origin on a WebSocket upgrade.
+    if (request.headers.get('Origin') === null || originMismatch(request)) {
+      return new Response('Origin not allowed', { status: 403 })
+    }
+    return room.fetch(new Request('https://party/ws', request))
+  }
+  return room.fetch('https://party/info')
+}
+
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url)
     const path = url.pathname
-
-    if (path === '/api/party') {
-      if (request.method !== 'POST') return json({ error: 'method' }, 405)
-      if (originMismatch(request)) return json({ error: 'origin' }, 403)
-      for (let attempt = 0; attempt < 3; attempt += 1) {
-        const code = randomCode(CODE_LENGTH)
-        const hostToken = randomCode(TOKEN_LENGTH)
-        const tvToken = randomCode(TOKEN_LENGTH)
-        const room = env.PARTY_ROOM.get(env.PARTY_ROOM.idFromName(code))
-        const created = await room.fetch('https://party/create', {
-          method: 'POST',
-          body: JSON.stringify({ code, hostToken, tvToken }),
-        })
-        if (created.status === 201)
-          return json({ code, hostToken, tvToken }, 201)
-      }
-      return json({ error: 'busy' }, 503)
-    }
-
+    if (path === '/api/party') return createPartyRoom(request, env)
     const match = PARTY_PATH.exec(path)
-    if (match !== null) {
-      const code = normalizeCode(match[1] ?? '')
-      if (code === null) return json({ error: 'no_party' }, 404)
-      const room = env.PARTY_ROOM.get(env.PARTY_ROOM.idFromName(code))
-      if (match[2] === '/ws') {
-        // Browsers always send Origin on a WebSocket upgrade.
-        if (request.headers.get('Origin') === null || originMismatch(request)) {
-          return new Response('Origin not allowed', { status: 403 })
-        }
-        return room.fetch(new Request('https://party/ws', request))
-      }
-      return room.fetch('https://party/info')
-    }
-
+    if (match !== null)
+      return toPartyRoom(request, env, match[1] ?? '', match[2])
     if (path.startsWith('/P/') || path.startsWith('/H/')) {
       // One phone page; it reads the code (and a host token) from its path.
       return env.ASSETS.fetch(new Request(new URL('/', url), request))

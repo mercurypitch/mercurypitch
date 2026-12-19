@@ -1,0 +1,81 @@
+// ============================================================
+// Party TV session — which party this TV runs, and the codes to join it
+// ============================================================
+
+import { renderSVG } from 'uqr'
+import { byId, formatCode, setText, store } from './common'
+
+export interface TvSession {
+  code: string
+  tvToken: string
+  hostToken: string
+}
+
+const SESSION_KEY = 'mp-party-tv'
+
+function readSession(): TvSession | null {
+  const raw = store.get(SESSION_KEY)
+  if (raw === null) return null
+  try {
+    const parsed = JSON.parse(raw) as Partial<TvSession>
+    if (
+      typeof parsed.code === 'string' &&
+      typeof parsed.tvToken === 'string' &&
+      typeof parsed.hostToken === 'string'
+    ) {
+      return {
+        code: parsed.code,
+        tvToken: parsed.tvToken,
+        hostToken: parsed.hostToken,
+      }
+    }
+  } catch {
+    // Unreadable: start a new party.
+  }
+  return null
+}
+
+/** A reload keeps the party: the TV rejoins it instead of starting another. */
+export async function resumeOrCreate(): Promise<TvSession | null> {
+  const saved = readSession()
+  if (saved !== null) {
+    try {
+      const response = await fetch(`/api/party/${saved.code}`)
+      if (response.ok) return saved
+    } catch {
+      return saved
+    }
+  }
+  try {
+    const response = await fetch('/api/party', { method: 'POST' })
+    if (!response.ok) return null
+    const created = (await response.json()) as TvSession
+    store.set(SESSION_KEY, JSON.stringify(created))
+    return created
+  } catch {
+    return null
+  }
+}
+
+/** The next load starts a new party. */
+export function forgetSession(): void {
+  store.remove(SESSION_KEY)
+}
+
+function qrSvg(text: string): string {
+  return renderSVG(text, { ecc: 'M', border: 2 })
+}
+
+export function renderJoinCodes(ready: TvSession): void {
+  const origin = `${window.location.protocol}//${window.location.host}`
+  const guestUrl = `${origin}/P/${ready.code}`
+  byId('qr-guest').innerHTML = qrSvg(guestUrl)
+  byId('qr-side').innerHTML = qrSvg(guestUrl)
+  byId('qr-host').innerHTML = qrSvg(
+    `${origin}/H/${ready.code}/${ready.hostToken}`,
+  )
+  setText('code-big', formatCode(ready.code))
+  setText('code-side', formatCode(ready.code))
+  setText('join-host', window.location.host)
+  setText('side-host', window.location.host)
+}

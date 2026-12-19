@@ -14,7 +14,7 @@ import type { PartyEnv } from './env'
 import type { VideoLookup } from './oembed'
 import { lookupVideo } from './oembed'
 import type { Actor, Outcome, PartyState, VideoMeta } from './party-core'
-import { addItem, checkCanAdd, createParty, endParty, joinGuest, playNext, removeItem, renameGuest, setPaused, skip, songEnded, songFailed, toPublicState, touch, } from './party-core'
+import { addItem, checkCanAdd, createParty, endParty, joinGuest, moveItem, normalizeParty, playNext, removeItem, renameGuest, setPaused, singAgain, skip, songEnded, songFailed, toPublicState, touch, } from './party-core'
 import type { ClientMessage, ErrorCode, LogLine, ServerMessage, } from './protocol'
 import { parseYouTubeVideoId } from './youtube-id'
 
@@ -84,7 +84,8 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       new WebSocketRequestResponsePair('ping', 'pong'),
     )
     void this.ctx.blockConcurrencyWhile(async () => {
-      this.party = (await this.ctx.storage.get<PartyState>(STATE_KEY)) ?? null
+      const stored = await this.ctx.storage.get<PartyState>(STATE_KEY)
+      this.party = stored === undefined ? null : normalizeParty(stored)
     })
   }
 
@@ -252,6 +253,10 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         return removeItem(party, actor, text(msg.itemId))
       case 'playNext':
         return playNext(party, actor, text(msg.itemId))
+      case 'move':
+        return moveItem(party, actor, text(msg.itemId), Number(msg.by) || 0)
+      case 'again':
+        return singAgain(party, actor, text(msg.itemId), Date.now())
       case 'skip':
         return skip(party, actor, text(msg.itemId))
       case 'pause':
