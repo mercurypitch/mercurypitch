@@ -1,5 +1,6 @@
 // ============================================================
-// The glide rooms' shared words, the messages: the best, and a stop's line
+// The glide rooms' shared words, the messages: the best, a stop's line, a
+// chip heard
 // ============================================================
 //
 // TRANSLATOR NOTE. Lip roll and Ng slides are rooms where the singer
@@ -9,7 +10,8 @@
 // are its own.
 //
 // `{best}` and `{pct}` are whole numbers, written before the per cent sign
-// as the English has it.
+// as the English has it. `{chip}` is one of a room's chips, as the room
+// words it ("Wave 2 of 3", "No breaks", "Tops 2 of 3").
 
 import { defineCopy } from '@/lib/i18n/copy'
 
@@ -21,6 +23,11 @@ const EN = {
   // A stop of the Warm-up hands this to the Warm-up's path, which shows it
   // under the room's name once the stop is sung: the share lit.
   litLine: '{pct}% lit',
+  // What a screen reader hears of a chip, from the room's one live region:
+  // the chip during a run, before Merc's line, and each chip at a result,
+  // after the share lit. One sentence of its own: end it as your language
+  // ends one.
+  chipSaid: '{chip}.',
 } as const
 
 export type GlideMessages = typeof EN

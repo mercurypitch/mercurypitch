@@ -57,6 +57,7 @@ import { aimLipTip } from './demo/tip-targets'
 import type { LipDemo } from './demo/useLipDemo'
 import { useLipDemo } from './demo/useLipDemo'
 import type { LipController } from './lip-controller-contract'
+import { LIP_ROLL } from './lip-roll.messages'
 import type { LipSummary } from './lip-run'
 import { bestText, resultChips } from './lip-run'
 import styles from './LipRollRoom.module.css'
@@ -101,22 +102,31 @@ const LIP_CLEAR: GlideScreenClear = {
 }
 
 /**
- * Lip roll's words on the page. The level reads as the waves' rules
+ * Lip roll's words on the page, in the app's language (lip-roll.messages.ts),
+ * each read where it is drawn. The level reads as the waves' rules
  * (LIP_ROLL_LEVELS, DESIGN-lip-roll.md 3): how fast each wave goes, how
  * close to the dots the voice must stay, whether the next note plays in
  * the breath, and whether the top must be reached.
  */
 const LIP_WORDS: GlideScreenWords<LipSummary> = {
-  start: 'Start: buzz your lips over the waves',
-  levels: {
-    learning:
-      'Slow waves with plenty of room around the dots. The next note plays in every breath.',
-    singer:
-      'Steady waves, closer to the dots. The next note still plays in every breath.',
-    professional:
-      'Quick waves, close to the dots, and no notes in the breaths. Each wave must reach its top in tune.',
+  get start() {
+    return LIP_ROLL.start
   },
-  lit: 'of the waves lit',
+  levels: {
+    get learning() {
+      return LIP_ROLL.levelLearning
+    },
+    get singer() {
+      return LIP_ROLL.levelSinger
+    },
+    get professional() {
+      return LIP_ROLL.levelProfessional
+    },
+  },
+  get lit() {
+    return LIP_ROLL.lit
+  },
+  litSaid: (pct) => LIP_ROLL.litSaid({ pct }),
   chips: resultChips,
   best: bestText,
 }

@@ -17,6 +17,7 @@
 import type { DemoCue as KitDemoCue, DemoMark as KitDemoMark, } from '@/components/demo-kit/demo-plan'
 import type { GlideDemoPlan } from '@/components/room-kit/glide/glide-demo'
 import { planGlideDemo } from '@/components/room-kit/glide/glide-demo'
+import { NG_SLIDES_DEMO } from './demo-cues.messages'
 import type { NgDemoMark, NgDemoTake } from './demo-script'
 import { demoTake } from './demo-script'
 
@@ -78,20 +79,12 @@ export const DEMO_CUES: readonly DemoCue[] = [
   },
 ]
 
-/** A tooltip's words: what the voice did, and what it does to the light. */
+/**
+ * A tooltip's words: what the voice did, and what it does to the light, in
+ * the app's language (demo-cues.messages.ts).
+ */
 export function demoCueText(id: DemoCueId): string {
-  switch (id) {
-    case 'jump':
-      return 'Jumping note to note leaves gaps.'
-    case 'break':
-      return 'When the hum stops, the light stops.'
-    case 'lights':
-      return 'Slide through every note and it lights.'
-    case 'turn':
-      return 'Turn at the top note.'
-    case 'score':
-      return 'Your score is how much of the bridge you light.'
-  }
+  return NG_SLIDES_DEMO[id]
 }
 
 export type NgDemoPlan = GlideDemoPlan<DemoCueId, NgDemoTake>
