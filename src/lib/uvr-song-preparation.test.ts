@@ -247,6 +247,19 @@ describe('prepareUvrSong', () => {
       expect.any(File),
       'velvet.wav',
     )
+    // The new song carries its file's hash: without it the song cannot be
+    // sent to another device or backed up (song-identity-service.ts).
+    expect(workflow.computeFileHash).toHaveBeenCalledTimes(1)
+    expect(workflow.startUvrSession).toHaveBeenCalledWith(
+      'velvet.wav',
+      sourceFile().size,
+      'audio/wav',
+      'separate',
+      'local',
+      'hash-velvet',
+      false,
+      false,
+    )
     expect(workflow.hasRoomFor).toHaveBeenCalledWith(sourceFile().size * 12)
     expect(onWarning).toHaveBeenCalledWith(
       expect.objectContaining({ code: 'low-storage' }),

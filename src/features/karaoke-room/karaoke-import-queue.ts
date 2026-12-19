@@ -31,6 +31,7 @@ import { batch, createEffect, createRoot, createSignal, on, untrack, } from 'sol
 import { deleteStemBlobs, getOriginalFileBlob, saveStemBlobDurable, } from '@/db/services/uvr-service'
 import { TAB_KARAOKE } from '@/features/tabs/constants'
 import { theDevice, thisDeviceLower, yourDevice } from '@/lib/device-noun'
+import { computeFileHash } from '@/lib/file-hash'
 import type { ProcessingCallbacks } from '@/lib/uvr-processing-pipeline'
 import { resumeServerSession, runUvrPipeline, } from '@/lib/uvr-processing-pipeline'
 import { showActionNotification } from '@/stores/notifications-store'
@@ -428,13 +429,16 @@ export async function enqueueImports(
       turnedAway.push({ title, refusal: QUEUE_FULL })
       continue
     }
+    // Hashed before the copy is kept and later deleted: the hash is how the
+    // song is sent to another device and backed up (song-identity-service).
+    const hash = await computeFileHash(file)
     const sessionId = startUvrSession(
       file.name,
       file.size,
       file.type,
       'separate',
       'server',
-      undefined,
+      hash,
       false,
     )
     const kept = await saveStemBlobDurable(

@@ -179,13 +179,26 @@ _Tests:_ `sync-store` — the "every way a send can be refused" table;
 
 ## The send list — `REQ-SYNC-018..022`
 
-### REQ-SYNC-018 — Only songs that can travel are offered
+### REQ-SYNC-018 — Only songs that can travel are offered, and the rest say why
 
-The send list shall offer only completed sessions that carry a content
-hash — the hash is the song's identity on the far device, and without it
-dedupe cannot answer "already have it".
-_Tests:_ `SyncDevicesModal` — "offers only songs that carry a content
-hash".
+The send list shall offer for sending only completed sessions that carry
+a content hash, since the hash is the song's identity on the far device
+and without it dedupe cannot answer "already have it". **WHEN** a
+completed song of the singer's own has no hash, the list shall show it
+below the songs that can go, with no tick box, its Send disabled, and a
+note saying it is being made ready, or that its audio is not on this
+device; and the system shall name it in the background
+(`song-identity-service.ts`: the SHA-256 of its original when stored,
+otherwise `stems:` and the SHA-256 of its stems). **WHEN** the device has
+no songs to list, the list shall say so. The shipped examples are not
+listed. **IF** a song without a hash were left out with no word, **THEN**
+a library of them reads as an empty screen under the connection line,
+which is what the owner's phone showed for a song separated in Karaoke
+Night (Dec 2026).
+_Tests:_ `SyncDevicesModal` — "REQ-SYNC-018: says so when there is
+nothing to send", "lists a song without a hash, says why, and cannot
+send it yet", "says when a song has no audio here to be named by",
+"leaves the shipped examples out, as before"; `song-identity-service`.
 
 ### REQ-SYNC-019 — The list renders with songs in it
 

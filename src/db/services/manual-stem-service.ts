@@ -7,6 +7,7 @@
 // existing session + stem-blob plumbing so the result plays/exports like any
 // other separated session.
 
+import { stemsIdentity } from '@/db/services/song-identity-service'
 import { deleteOtherStemBlobs, hydrateStemUrls, saveStemBlobDurable, } from '@/db/services/uvr-service'
 import { stripAudioExtension } from '@/lib/audio-file-name'
 import { completeUvrSession, deleteUvrSession, getUvrSession, setUvrSessionProvider, startUvrSession, } from '@/stores/app-store'
@@ -48,12 +49,18 @@ export async function createManualStemSession(
 
   const first = stems[0].file
   const name = input.songName.trim() || stripAudioExtension(first.name)
+  // No original file to hash, so the song is named by its stems, exactly as
+  // the repair would name it from the stored ones (song-identity-service.ts).
+  const identity = await stemsIdentity(
+    stems.map(({ type, file }) => ({ stem: type, blob: file })),
+  )
   const sessionId = startUvrSession(
     name,
     first.size,
     first.type || 'audio/mpeg',
     'separate',
     'local',
+    identity ?? undefined,
   )
 
   const stemMeta: Record<string, { duration?: number; size?: number }> = {}

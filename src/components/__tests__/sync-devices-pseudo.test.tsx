@@ -62,6 +62,18 @@ const state = vi.hoisted(() => ({
   role: null as 'send' | 'receive' | null,
   syncState: 'connected' as string,
   transfers: [] as SyncTransfer[],
+  noAudio: new Set<string>(),
+}))
+
+// The repair reads the database; here a song is named or not as a test says.
+// The predicate is the service's own rule (song-identity-service.test.ts).
+vi.mock('@/db/services/song-identity-service', () => ({
+  repairMissingSongIdentities: () => Promise.resolve(0),
+  needsSongIdentity: (s: UvrSession) =>
+    s.status === 'completed' &&
+    (s.fileHash === undefined || s.fileHash === '') &&
+    s.provider !== 'examples',
+  songIdentityUnavailable: (id: string) => state.noAudio.has(id),
 }))
 
 vi.mock('@/stores/sync-store', () => ({
@@ -153,6 +165,7 @@ beforeEach(() => {
   state.peerRoom = null
   state.peerLabel = PEER
   state.peerSongs = null
+  state.noAudio = new Set()
   state.queue = []
   state.role = null
   state.syncState = 'idle'
@@ -228,10 +241,21 @@ describe('the sync dialog in the pseudo-language', () => {
       song('held', { groupId: 'duets' }),
       song('untitled', { originalFile: undefined, groupId: 'duets' }),
       song('big', { groupId: 'duets' }),
+      song('naming', { fileHash: undefined, groupId: 'duets' }),
+      song('gone', { fileHash: '', groupId: 'duets' }),
     ]
     state.peerSongs = new Set(['hash-held'])
+    state.noAudio = new Set(['gone'])
     state.queue = ['two', 'three']
-    const names = [PEER, 'Duets', 'fits.wav', 'held.wav', 'big.wav']
+    const names = [
+      PEER,
+      'Duets',
+      'fits.wav',
+      'held.wav',
+      'big.wav',
+      'naming.wav',
+      'gone.wav',
+    ]
     const root = dialog()
 
     for (const box of root.querySelectorAll('input[type="checkbox"]')) {
@@ -254,6 +278,14 @@ describe('the sync dialog in the pseudo-language', () => {
     fireEvent.click(boxes[1]!)
     fireEvent.click(screen.getByRole('button', { name: 'Duets' }))
     expect(plainEnglish(root, { names })).toEqual([])
+  })
+
+  it('says there is nothing to send in the layer’s words', () => {
+    state.role = 'send'
+    state.syncState = 'connected'
+    const root = dialog()
+    expect(screen.getByTestId('sync-send-empty').textContent).toMatch(PSEUDO)
+    expect(plainEnglish(root, { names: [PEER] })).toEqual([])
   })
 
   it('says where each transfer is in the layer’s words, and leaves only names and a failure', () => {

@@ -22,7 +22,7 @@ import { showNotification } from '@/stores/notifications-store'
 // the module header there, and vite.config's `sync-ui` pin.
 import { openSyncModal, syncSummary, syncSummaryLabel, } from '@/stores/sync-ui-store'
 import type { UvrProcessingMode } from '@/stores/uvr-store'
-import { completeUvrSession, deleteGroupWithSessions, getAllUvrSessionsReactive, getGroupsReactive, getUvrSession, initGroupStore, initSessionStore, setErrorUvrSession, setUvrProcessingMode, startUvrSession, uvrProcessingMode, } from '@/stores/uvr-store'
+import { deleteGroupWithSessions, getAllUvrSessionsReactive, getGroupsReactive, getUvrSession, initGroupStore, initSessionStore, setErrorUvrSession, setUvrProcessingMode, uvrProcessingMode, } from '@/stores/uvr-store'
 import { isDemoSessionId } from './demo-song'
 import { isExampleSession } from './examples-library'
 import { trackKaraoke } from './funnel'
@@ -64,6 +64,10 @@ interface KaraokeRailPanelsProps {
 // re-attaches to the in-flight upload when it comes back.
 const [uploadSessionId, setUploadSessionId] = createSignal<string | null>(null)
 const [uploadError, setUploadError] = createSignal('')
+// True while a picked file is hashed and checked against the library, before
+// its session exists; the card shows it as busy from the moment of the pick.
+const [uploadChecking, setUploadChecking] = createSignal(false)
+let uploadAbort: AbortController | null = null
 // Session currently being staged from a library pick (hydration can take a
 // second or two) — shows a spinner on its row and locks out further picks.
 // Module scope so a rail collapse mid-stage can't strand the lock UI state.
@@ -189,6 +193,7 @@ export function KaraokeRailPanels(props: KaraokeRailPanelsProps) {
   // processing screen is view-state-driven, not status-driven) — so "busy"
   // here means "our session exists and hasn't reached a terminal state".
   const uploadBusy = () => {
+    if (uploadChecking()) return true
     const s = uploadSession()
     return (
       s !== null &&
@@ -200,6 +205,13 @@ export function KaraokeRailPanels(props: KaraokeRailPanelsProps) {
   }
 
   const cancelUpload = async () => {
+    // An upload this page started stops through its workflow, which cancels
+    // the right pipeline and marks the song cancelled.
+    if (uploadAbort !== null) {
+      uploadAbort.abort()
+      setUploadSessionId(null)
+      return
+    }
     const id = uploadSessionId()
     if (id === null) return
     const pipeline = await import('@/lib/uvr-processing-pipeline')
@@ -262,52 +274,62 @@ export function KaraokeRailPanels(props: KaraokeRailPanelsProps) {
     }
   }
 
+  // Through the shared file-to-session workflow (uvr-song-preparation.ts),
+  // like every other upload surface: it hashes the file, so the song can be
+  // sent to another device and backed up, reuses a song already separated,
+  // and keeps the original for a retry. Loaded on the first upload, as the
+  // pipeline it carries always was: never on page load.
   const handleFile = async (file: File | undefined) => {
     if (file === undefined) return
     setUploadError('')
     trackKaraoke('karaoke_upload_start')
     const runMode = effectiveMode()
-    const sessionId = startUvrSession(
-      file.name,
-      file.size,
-      file.type,
-      'separate',
-      runMode,
-    )
-    setUploadSessionId(sessionId)
+    const abort = new AbortController()
+    uploadAbort = abort
+    setUploadChecking(true)
+    const failed = (message: string) => {
+      trackKaraoke('karaoke_upload_error')
+      setUploadError(message)
+      if (runMode === 'server') void refreshCredits()
+    }
     try {
-      // Pipeline (and with it the ONNX separation stack, for local mode) loads
-      // only when a visitor actually uploads — never on page load.
-      const pipeline = await import('@/lib/uvr-processing-pipeline')
-      await pipeline.runUvrPipeline(file, sessionId, runMode, {
-        onProgress: () => {
-          // The pipeline writes progress onto the session record; the rail
-          // reads it reactively from the store.
+      const { prepareUvrSong } = await import('@/lib/uvr-song-preparation')
+      const result = await prepareUvrSong(file, {
+        mode: runMode,
+        signal: abort.signal,
+        onSessionCreated: (sessionId) => {
+          setUploadSessionId(sessionId)
+          setUploadChecking(false)
         },
-        onComplete: async (result) => {
-          await completeUvrSession(sessionId, result.outputs, result.stemMeta)
+        onCompleted: () => {
           trackKaraoke('karaoke_upload_done')
-          // Server separations debit credits server-side — refresh the balance.
-          if (runMode === 'server') void refreshCredits()
-          // Auto-open the finished song only when the stage is idle. If the
-          // visitor is mid-performance (demo or another song), it just lands
-          // in "Your library" for them to pick when they're ready — never
-          // interrupts a take.
-          if (!props.stageBusy()) void singSession(sessionId)
-        },
-        onError: (message) => {
-          trackKaraoke('karaoke_upload_error')
-          setErrorUvrSession(sessionId, message)
-          setUploadError(message)
+          // Server separations debit credits server-side: refresh the balance.
           if (runMode === 'server') void refreshCredits()
         },
       })
+      if (result.status === 'error') failed(result.message)
+      else if (result.status === 'in-flight') {
+        setUploadSessionId(result.sessionId)
+      } else if (
+        result.status === 'completed' ||
+        result.status === 'existing'
+      ) {
+        if (result.status === 'existing') {
+          showNotification('That song is already in your library.', 'info')
+        }
+        // Auto-open the finished song only when the stage is idle. If the
+        // visitor is mid-performance (demo or another song), it just lands
+        // in "Your library" for them to pick when they're ready: never
+        // interrupts a take.
+        if (!props.stageBusy()) void singSession(result.sessionId)
+      }
     } catch (err) {
       if (import.meta.env.DEV)
         console.warn('[KaraokeNight] separation failed:', err)
-      const message = failureText(err, 'Separation failed. Try again.')
-      setErrorUvrSession(sessionId, message)
-      setUploadError(message)
+      failed(failureText(err, 'Separation failed. Try again.'))
+    } finally {
+      setUploadChecking(false)
+      if (uploadAbort === abort) uploadAbort = null
     }
   }
 

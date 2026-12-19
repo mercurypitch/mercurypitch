@@ -59,7 +59,14 @@ vi.mock('@/stores/uvr-store', async () => {
     getAllUvrSessions: () => solid.untrack(sessions),
     getUvrSession: get,
     saveAllUvrSessions: (next: UvrSession[]) => setSessions(next),
-    startUvrSession: (name: string, size: number, mimeType: string) => {
+    startUvrSession: (
+      name: string,
+      size: number,
+      mimeType: string,
+      _mode: string,
+      _processingMode: string,
+      fileHash?: string,
+    ) => {
       minted += 1
       const sessionId = `uvr-session-${minted}`
       put({
@@ -67,6 +74,7 @@ vi.mock('@/stores/uvr-store', async () => {
         status: 'idle',
         progress: 0,
         processingMode: 'server',
+        ...(fileHash === undefined ? {} : { fileHash }),
         originalFile: { name, size, mimeType },
         createdAt: minted,
       })
@@ -107,6 +115,14 @@ vi.mock('@/stores/uvr-store', async () => {
     },
   }
 })
+
+// jsdom's File has no arrayBuffer here; a file's hash is its name, so a test
+// can tell which file a song was named from.
+vi.mock('@/lib/file-hash', () => ({
+  computeFileHash: vi.fn(async (file: File) =>
+    Promise.resolve(`sha-of-${file.name}`),
+  ),
+}))
 
 vi.mock('@/db/services/uvr-service', () => ({
   saveStemBlobDurable: vi.fn(async (id: string, _type: string, file: File) => {
@@ -278,6 +294,18 @@ describe('songs picked', () => {
       'Salt and Honey: Waiting to be sent',
       'Harbour Lights: Sending · 0%',
     ])
+  })
+
+  it('keeps the hash of each file, which outlives the copy kept to send it', async () => {
+    await started()
+    const result = await enqueueImports([song('Harbour Lights.mp3')])
+    await settle()
+    const id = result.queued[0] ?? ''
+    // The hash is how another device and Drive know the song. The copy it
+    // was made from is deleted once the song is ready, so it is taken now.
+    expect(fake.sessions?.().find((s) => s.sessionId === id)?.fileHash).toBe(
+      'sha-of-Harbour Lights.mp3',
+    )
   })
 
   it('are sent one at a time, the next as soon as the server has the last', async () => {

@@ -19,6 +19,7 @@ import type { LyricsData } from '@/db/services/lyrics-db-service'
 import { loadLyricsFromDbStrict, saveLyricsToDbStrict, } from '@/db/services/lyrics-db-service'
 import type { SessionPitchData } from '@/db/services/session-pitch-analysis-service'
 import { loadPitchAnalysisFromDbStrict, savePitchAnalysisToDbStrict, } from '@/db/services/session-pitch-analysis-service'
+import { ensureSongIdentity } from '@/db/services/song-identity-service'
 import { deleteImportedUvrSessionDataStrict, getStemBlobStrict, getStemFingerprintDataStrict, hydrateStemUrls, saveStemBlobDurable, saveStemFingerprintDataStrict, sessionStemPresence, } from '@/db/services/uvr-service'
 import { loadTranscriptionFromDbStrict, saveTranscriptionToDbStrict, } from '@/db/services/whisper-transcription-db-service'
 import { formatBytes } from '@/lib/fetch-progress'
@@ -111,8 +112,11 @@ export async function buildPortableBundle(
   if (session.status !== 'completed') {
     throw new BundleSourceError('That song has not finished separating.')
   }
-  const fileHash = session.fileHash
-  if (fileHash === undefined || fileHash === '') {
+  // A song saved before every upload path hashed is named here, on demand,
+  // rather than refused (song-identity-service.ts). A song that has its hash
+  // gets it straight back, with no read.
+  const fileHash = await ensureSongIdentity(sessionId)
+  if (fileHash === null) {
     throw new BundleSourceError(
       'That song has no content hash, so other devices cannot recognize it.',
     )

@@ -19,6 +19,7 @@ import { createEffect, createMemo, createRoot, createSignal, onCleanup, } from '
 import { storageEstimate } from '@/db/durable-write'
 import { requestPersistentStorage } from '@/db/persistent-storage'
 import { buildPortableBundle, importPortableBundle, } from '@/db/services/portable-bundle-service'
+import { repairMissingSongIdentities } from '@/db/services/song-identity-service'
 import { formatBytes } from '@/lib/fetch-progress'
 import { awaitDirectRoute } from '@/lib/jam/jam-song-transfer'
 import { platform } from '@/lib/platform'
@@ -307,6 +308,9 @@ async function announceSelf(peerId: string): Promise<void> {
   // has initialised the session store, and announcing an empty library
   // would mark nothing as already-there. Idempotent, cheap when warm.
   await initSessionStore()
+  // Songs saved without a hash are named in the background, so the send
+  // list can offer them and this side's later checks can recognize them.
+  void repairMissingSongIdentities()
   // Completed songs only — an in-flight separation has no stems to be
   // "already there". Capped so a giant library cannot bloat the hello;
   // past the cap the per-song already-here check still catches dupes.
@@ -666,6 +670,9 @@ export async function startSyncSend(roomId: string): Promise<boolean> {
   }
   setSyncError(null)
   setSyncState('starting')
+  // Start naming unhashed songs while the devices find each other: the
+  // send list shows once they have, and it lists only named songs as ready.
+  void initSessionStore().then(() => repairMissingSongIdentities())
   await p.joinRoom(code, syncDeviceLabel())
   const peerId = await waitFor(() => p.getPeerId())
   if (peerId === null) {
