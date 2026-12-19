@@ -23,7 +23,26 @@ const EN = {
 
 export type WarmUpCloudMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   premium       alone under the path, after its 18 px padlock and an 8 px
+ *                 gap: 293.2 px of Inter 600 at 17 px (8.54 px a character)
+ *   freeUsed      the line under the chip, between the screen's 16 px
+ *                 margins: 350.1 px of Inter 400 at 15 px (7.41), one line.
+ *                 A second line would reach the top stop's orb, whose rim
+ *                 starts 14.7 px under the first.
+ */
+const BUDGETS = {
+  premium: 34,
+  freeUsed: 47,
+} as const
+
 export const WARM_UP_CLOUD = /* @__PURE__ */ defineCopy(
   'i18n:warm-up-cloud',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

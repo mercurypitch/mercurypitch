@@ -106,4 +106,62 @@ const EN = {
 
 export type WarmUpMessages = typeof EN
 
-export const WARM_UP = /* @__PURE__ */ defineCopy('i18n:warm-up', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font. The words over
+ * the path are centered on the whole screen and held to its 16 px margins.
+ *
+ *   minutes, today, warmedUpToday
+ *                 the chip under the bar: 328 px of text between the
+ *                 margins, less its padding and border, in Inter 600 at
+ *                 14 px (7.03 px a character)
+ *   today         also the end's line under its title: 358 px of Inter 500
+ *                 at 18 px (8.97): the smaller
+ *   warmedUp      the end's title: 358 px of Inter 700 at 30 px (15.19)
+ *   song          the top stop's name, which never wraps and grows away
+ *                 from its stop: 104.8 px to the screen's 16 px margin, in
+ *                 Inter 500 at 18 px (8.97)
+ *   skipped       the line under a stop's name, the same way: 101.8 px at
+ *                 the narrowest stop (Long note's), in Inter 400 at 13 px
+ *                 (6.42)
+ *   start         alone under the path: 321.3 px of Inter 600 at 17 px (8.54)
+ *   skip, next    side by side as the countdown runs, with its 52 px pause:
+ *                 Skip has 88.8 px beside "Next: Long note", the widest
+ *                 English, and Next 157.9 px beside Skip
+ *   again         at the card's right end: 139.3 px of Inter 600 at 16 px
+ *                 (8.04) before "Lip roll: 88% lit" beside it wraps
+ *   done, warmUpAgain, sing
+ *                 two buttons that share a row: 137.1 px each, in Inter 600
+ *                 at 17 px
+ *
+ * A day has at most five rooms, so `{done}` and `{n}` draw one digit, and
+ * the minutes two at most. Each budget gets back what its placeholders
+ * count over that as written: today holds 39 drawn, 46 as written. `{name}`
+ * in Next is a room's title, ten characters at the longest Next shows in
+ * English ("First note"), four over as written: Next holds 18 drawn, 14 as
+ * written. A longer title is cut short with "…", as the button cuts its
+ * words.
+ */
+const BUDGETS = {
+  minutes: 47,
+  today: 46,
+  warmedUpToday: 46,
+  song: 11,
+  skipped: 15,
+  start: 37,
+  skip: 10,
+  next: 14,
+  again: 17,
+  warmedUp: 23,
+  done: 16,
+  sing: 16,
+  warmUpAgain: 16,
+} as const
+
+export const WARM_UP = /* @__PURE__ */ defineCopy(
+  'i18n:warm-up',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

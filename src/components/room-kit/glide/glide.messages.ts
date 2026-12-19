@@ -37,10 +37,16 @@ export type GlideMessages = typeof EN
  * store-contents build: the best's line, one line under a result's chips
  * across the room's head, 262 px in Lip roll, in Inter 600 at 14 px
  * (7.03 px a character, the wider of an English and a Spanish sample).
+ *
+ * A stop's line on the Warm-up's path never wraps and grows away from its
+ * stop: 104.8 px to the screen's 16 px margin under Ng slides' name, 105.5
+ * px under Lip roll's, in Inter 400 at 13 px (6.42): 16 characters as
+ * drawn. `{pct}` draws three at most ("100"), two under as written.
  */
 const BUDGETS = {
   newBest: 37,
   bestPct: 37,
+  litLine: 18,
 } as const
 
 export const GLIDE = /* @__PURE__ */ defineCopy(

@@ -68,4 +68,41 @@ const EN = {
 
 export type LipRollMessages = typeof EN
 
-export const LIP_ROLL = /* @__PURE__ */ defineCopy('i18n:lip-roll', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font. The slots are
+ * the glide rooms' page (GlideRoomScreen.tsx), the same in both rooms.
+ *
+ *   chip          the chip under the bar during a run: 224.5 px of Inter
+ *                 600 at 14 px (7.03 px a character), as the room kit's
+ *                 stopOf
+ *   lit           under the share lit: 260.4 px of Inter 600 at 18 px (9.04)
+ *   the chips under it
+ *                 one pill to a row at most: the room's 262 px head, less
+ *                 the pill's 10 px padding and 1 px border on each side,
+ *                 leaves 240 px of Inter 600 at 14 px (7.03)
+ *
+ * The chip and the pills hold 31 and 34 characters as drawn. Each budget
+ * gets back what its placeholders count over what they draw: a run has
+ * three waves, so the chip's and topsOf's `{index}`, `{tops}` and `{n}`
+ * draw one digit; the breaks' and the jumps' `{n}` two at most; and
+ * `{note}` three ("C#4").
+ */
+const BUDGETS = {
+  chip: 39,
+  lit: 28,
+  noBreaks: 34,
+  breaks: 35,
+  breaksNear: 38,
+  jumps: 35,
+  jumpsNear: 38,
+  topsOf: 41,
+} as const
+
+export const LIP_ROLL = /* @__PURE__ */ defineCopy(
+  'i18n:lip-roll',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)
