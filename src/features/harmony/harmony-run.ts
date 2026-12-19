@@ -17,6 +17,7 @@ import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
 import type { ExerciseLevel } from '@/stores/exercise-level'
 import { recordHarmonyBest } from '@/stores/harmony-store'
+import { HARMONY } from './harmony.messages'
 import type { HarmonyLine } from './harmony-line'
 import type { LineOutcome } from './harmony-machine'
 import type { HarmonyWay } from './harmony-rules'
@@ -50,8 +51,9 @@ export function summarizeRun(outcomes: readonly LineOutcome[]): HarmonySummary {
 
 /** The result's line under the count: the notes sung in harmony. */
 export function detailLine(summary: HarmonySummary): string {
-  const where = summary.anyBelow ? 'a third away' : 'a third above'
-  return `${summary.notesLanded} of ${summary.notes} notes ${where}`
+  // A third away where some lines sat below his: one plural for each.
+  const line = summary.anyBelow ? HARMONY.notesAway : HARMONY.notesAbove
+  return line(summary.notes, { landed: summary.notesLanded })
 }
 
 /** A line's notes by name: "B3 C4 D4 C4". */
@@ -75,7 +77,7 @@ export interface HarmonyRow {
 export function harmonyRows(outcomes: readonly LineOutcome[]): HarmonyRow[] {
   return outcomes.map((outcome) => ({
     line: outcome.line,
-    label: `Line ${outcome.line.index + 1}`,
+    label: HARMONY.lineName({ index: outcome.line.index + 1 }),
     names: noteNames(outcome.line.harmony),
     notes: outcome.notes,
     landed: outcome.notes.filter(Boolean).length,

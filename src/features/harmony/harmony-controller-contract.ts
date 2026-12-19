@@ -13,12 +13,9 @@ import type { MercVoice } from '@/lib/merc/sim'
 import type { HarmonyTrailPoint } from './harmony-ear'
 import type { HarmonyLine } from './harmony-line'
 import type { HarmonyState } from './harmony-machine'
-import type { HarmonyLevel, HarmonyWay } from './harmony-rules'
+import type { HarmonyLevel, HarmonySide, HarmonyWay } from './harmony-rules'
 import type { HarmonySummary } from './harmony-run'
 import type { HarmonyScript } from './scripted-take'
-
-/** The chip while the singer sings on their own. */
-export const YOUR_TURN = 'Your turn'
 
 /**
  * A lamp of the harmony: waiting for the voice, heard as Merc sings it
@@ -54,8 +51,8 @@ export interface HarmonyController extends ShellRun {
   readonly line: Accessor<string>
   /** The chip under the bar; null for none. */
   readonly chip: Accessor<string | null>
-  /** The task under the chip: "A third above" or "A third below"; null for none. */
-  readonly task: Accessor<string | null>
+  /** The task under the chip: a third above his line or below it; null for none. */
+  readonly task: Accessor<HarmonySide | null>
   /** The run's numbers, at its result; null before. */
   readonly summary: Accessor<HarmonySummary | null>
   /** The level's name the result was sung at. */

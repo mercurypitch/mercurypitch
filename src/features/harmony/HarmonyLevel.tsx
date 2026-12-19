@@ -10,15 +10,19 @@
 import type { JSX } from 'solid-js'
 import { LevelControl } from '@/components/room-kit/LevelControl'
 import type { ExerciseLevel } from '@/stores/exercise-level'
+import { HARMONY } from './harmony.messages'
 
-/** What each level asks of the singer in this room. */
-const LEVEL_LINES: Record<ExerciseLevel, string> = {
-  learning:
-    'Three notes by step. Merc sings his line, then yours, before you sing.',
-  singer:
-    'Four notes. Merc sings his line; the gold lamps show where yours goes.',
-  professional:
-    'Five notes with a leap, some a third below, the lamps unlit until you sing them, and less room around each note.',
+/** What each level asks of the singer in this room, read where it is drawn. */
+const LEVEL_LINES: Readonly<Record<ExerciseLevel, string>> = {
+  get learning() {
+    return HARMONY.levelLearning
+  },
+  get singer() {
+    return HARMONY.levelSinger
+  },
+  get professional() {
+    return HARMONY.levelProfessional
+  },
 }
 
 export interface HarmonyLevelProps {

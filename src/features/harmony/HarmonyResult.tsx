@@ -15,7 +15,10 @@
 import type { JSX } from 'solid-js'
 import { createUniqueId, For, Show } from 'solid-js'
 import { ResultCard } from '@/components/room-kit/RoomHeader'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
+import { HARMONY } from './harmony.messages'
 import type { LineOutcome } from './harmony-machine'
+import type { HarmonySide } from './harmony-rules'
 import type { HarmonyRow, HarmonySummary } from './harmony-run'
 import { detailLine, harmonyRows } from './harmony-run'
 import styles from './HarmonyResult.module.css'
@@ -43,15 +46,9 @@ function ThirdMark(): JSX.Element {
   )
 }
 
-const TASK_SAID: Record<HarmonyTaskState, string> = {
-  toCome: 'to sing',
-  landed: 'sung in harmony',
-  missed: 'a note missed',
-}
-
 /** The line's task, as a lamp under the chip. */
 export function HarmonyTask(props: {
-  name: string
+  side: HarmonySide
   state: HarmonyTaskState
 }): JSX.Element {
   return (
@@ -59,19 +56,26 @@ export function HarmonyTask(props: {
       class={styles.lamp}
       data-lamp={props.state}
       role="img"
-      aria-label={`The task: ${props.name.toLowerCase()}, ${TASK_SAID[props.state]}`}
+      aria-label={HARMONY.taskSaid({
+        task: HARMONY.taskInLine(props.side),
+        state: HARMONY.taskState(props.state),
+      })}
       data-testid="harmony-task"
     >
       <ThirdMark />
-      {props.name}
+      {HARMONY.task(props.side)}
     </p>
   )
 }
 
 /** A row's words for a screen reader, with what its tap does. */
 function rowLabel(row: HarmonyRow, playing: boolean): string {
-  const how = playing ? 'Playing it in two voices' : 'Hear it in two voices'
-  return `${row.label}, ${row.names}, ${row.landed} of ${row.notes.length} in harmony. ${how}`
+  return HARMONY.rowSaid(row.notes.length, {
+    index: row.line.index + 1,
+    notes: row.names,
+    landed: row.landed,
+    action: playing ? HARMONY.playingTwoVoices : HARMONY.hearTwoVoices,
+  })
 }
 
 export interface HarmonyResultProps {
@@ -93,14 +97,18 @@ export function HarmonyResult(props: HarmonyResultProps): JSX.Element {
   return (
     <div class={styles.result}>
       <ResultCard
-        value={`${props.summary.inHarmony} of ${props.summary.lines}`}
+        value={HARMONY.inHarmonyOf(props.summary.lines, {
+          inHarmony: props.summary.inHarmony,
+        })}
         detail={detailLine(props.summary)}
         testId="harmony-result"
         detailTestId="harmony-detail"
       />
       <Show when={props.level !== ''}>
         <p class={styles.levelNote} data-testid="harmony-result-level">
-          Lines in harmony at {props.level}
+          {withSlots(HARMONY.linesAt(slots('level')), {
+            level: () => props.level,
+          })}
         </p>
       </Show>
       <Show when={rows().length > 0}>
@@ -112,9 +120,9 @@ export function HarmonyResult(props: HarmonyResultProps): JSX.Element {
         >
           <div class={styles.cardHead}>
             <h2 id={headingId} class={styles.cardTitle}>
-              By line
+              {HARMONY.byLine}
             </h2>
-            <span class={styles.cardHint}>Tap one for both voices</span>
+            <span class={styles.cardHint}>{HARMONY.tapForBoth}</span>
           </div>
           <ul class={styles.rows}>
             <For each={rows()}>
@@ -148,7 +156,16 @@ export function HarmonyResult(props: HarmonyResultProps): JSX.Element {
                         row.landed === row.notes.length ? 'true' : 'false'
                       }
                     >
-                      {row.landed} of {row.notes.length}
+                      {withSlots(
+                        HARMONY.rowCount(
+                          row.notes.length,
+                          slots('landed', 'n'),
+                        ),
+                        {
+                          landed: () => row.landed,
+                          n: () => row.notes.length,
+                        },
+                      )}
                     </span>
                   </button>
                 </li>

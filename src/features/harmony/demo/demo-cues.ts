@@ -18,6 +18,7 @@
 import type { DemoCue as KitDemoCue, DemoMark as KitDemoMark, DemoTimeline, } from '@/components/demo-kit/demo-plan'
 import { planDemo } from '@/components/demo-kit/demo-plan'
 import { DEMO_WORDS } from '@/components/demo-kit/demo-words'
+import { HARMONY_DEMO } from './demo-cues.messages'
 import type { HarmonyDemoMark, HarmonyDemoTake } from './demo-script'
 import { demoTake } from './demo-script'
 
@@ -93,16 +94,7 @@ export const DEMO_COPY = DEMO_WORDS
 
 /** A tooltip's words: what the voice did, and what to do about it. */
 export function demoCueText(id: DemoCueId): string {
-  switch (id) {
-    case 'call':
-      return 'I sing my line first: the teal lamps.'
-    case 'yours':
-      return 'Then sing yours, a third above mine: the gold lamps.'
-    case 'unison':
-      return 'That was my note, not yours. Listen: my note, then the third above it.'
-    case 'harmony':
-      return 'A third above all the way: every gold lamp lights.'
-  }
+  return HARMONY_DEMO[id]
 }
 
 export type HarmonyDemoPlan = DemoTimeline<DemoCueId, HarmonyDemoTake> & {
