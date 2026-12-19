@@ -313,7 +313,7 @@ export function songFailed(
   // video in an automated browser, the always-embeddable control included.
   setNotice(
     state,
-    `Skipped “${item.title}”: YouTube wouldn't play it here (error ${code}).`,
+    `Skipped “${item.title}”: YouTube wouldn’t play it here (error ${code}).`,
   )
   advance(state)
   return OK

@@ -196,7 +196,7 @@ describe('who may do what', () => {
     const blocked = party.current
     songFailed(party, TV, blocked?.id ?? '', 150)
     expect(party.notice?.text).toBe(
-      `Skipped “${blocked?.title}”: YouTube wouldn't play it here (error 150).`,
+      `Skipped “${blocked?.title}”: YouTube wouldn’t play it here (error 150).`,
     )
     expect(party.current?.id).not.toBe(blocked?.id)
   })

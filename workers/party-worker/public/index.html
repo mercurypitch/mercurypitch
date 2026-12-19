@@ -6,23 +6,78 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#0d1117" />
-    <title>Karaoke party</title>
+    <meta name="theme-color" content="#12081f" />
+    <title>Karaoke party · MercuryPitch</title>
+    <link rel="icon" href="/build/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/build/inter-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/brand.css" />
     <link rel="stylesheet" href="/guest.css" />
   </head>
   <body>
     <main>
-      <header class="top">
+      <header id="top" class="top">
         <div class="brand">
-          Karaoke party <span id="party-code" class="code"></span>
+          <svg
+            class="mark"
+            viewBox="0 0 24 24"
+            width="28"
+            height="28"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <defs>
+              <clipPath id="mark-orb">
+                <circle cx="12" cy="12" r="11.625" />
+              </clipPath>
+            </defs>
+            <g clip-path="url(#mark-orb)">
+              <circle class="mark-dome" cx="12" cy="12" r="11.625" />
+              <path
+                class="mark-liquid"
+                d="M0.375 12C4.5 7.875 7.6875 7.875 12 12S19.5 16.125 23.625 12L24 24H0Z"
+              />
+              <path
+                class="mark-wave"
+                d="M0.375 12C4.5 7.875 7.6875 7.875 12 12S19.5 16.125 23.625 12"
+              />
+              <ellipse
+                class="mark-shine"
+                cx="8.25"
+                cy="5.8"
+                rx="2.625"
+                ry="1.4"
+                transform="rotate(-20 8.25 5.8)"
+              />
+            </g>
+            <circle class="mark-rim" cx="12" cy="12" r="11.55" />
+          </svg>
+          <span class="brand-name">MercuryPitch</span>
+          <span class="brand-sub">Karaoke party</span>
         </div>
-        <div id="conn" class="conn"></div>
+        <div id="conn" class="conn" role="status" hidden>
+          <svg
+            class="wave"
+            viewBox="0 0 24 12"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path class="wave-line" d="M1 6C4 2.2 8 2.2 12 6S20 9.8 23 6" />
+          </svg>
+          <span id="conn-text" class="conn-text">Connecting</span>
+          <span id="party-code" class="conn-code"></span>
+        </div>
       </header>
 
-      <section id="join" hidden>
+      <section id="join" class="screen" hidden>
         <h1>Join the party</h1>
-        <p class="muted">Type the code on the TV.</p>
-        <form id="join-form" class="row">
+        <p class="lead">Type the code shown on the TV.</p>
+        <form id="join-form" class="stack">
           <input
             id="join-code"
             type="text"
@@ -35,12 +90,13 @@
           />
           <button class="primary" type="submit">Join</button>
         </form>
-        <p id="join-error" class="status is-error"></p>
+        <p id="join-error" class="status is-error" role="alert"></p>
       </section>
 
-      <section id="name" hidden>
+      <section id="name" class="screen" hidden>
         <h1>What should the TV call you?</h1>
-        <form id="name-form" class="row">
+        <p class="lead">It shows next to your songs.</p>
+        <form id="name-form" class="stack">
           <input
             id="name-input"
             type="text"
@@ -58,13 +114,21 @@
         <div id="host" class="card host" hidden></div>
         <details id="tvlog" class="card tvlog" hidden>
           <summary>
+            <svg
+              class="chev"
+              viewBox="0 0 12 12"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M4.5 2.5 8 6l-3.5 3.5" />
+            </svg>
             TV player log <span id="tvlog-count" class="tvlog-count"></span>
           </summary>
           <pre id="tvlog-lines" class="tvlog-lines"></pre>
         </details>
         <form id="add-form" class="card add">
-          <label for="add-input" class="label">Add a song</label>
-          <div class="row">
+          <label for="add-input" class="add-label">Paste a YouTube link</label>
+          <div class="add-row">
             <input
               id="add-input"
               type="text"
@@ -72,29 +136,40 @@
               autocapitalize="off"
               spellcheck="false"
               enterkeyhint="go"
-              placeholder="Paste a YouTube link or type a song"
+              placeholder="youtu.be/…"
             />
-            <button id="add-button" class="primary" type="submit">Add</button>
+            <button id="add-button" class="primary" type="submit" disabled>
+              Add
+            </button>
           </div>
-          <p id="add-status" class="status"></p>
-          <p class="tip">
-            In the YouTube app, tap Share, then Copy link, and paste it here.
-            Type a song name instead and YouTube opens with its karaoke
-            versions.
-          </p>
+          <p id="add-status" class="status" role="status"></p>
+          <div class="find">
+            <p class="find-title">No link yet?</p>
+            <ol class="steps">
+              <li>
+                Type the song name above and tap <strong>Search</strong>.
+                YouTube opens with its karaoke versions.
+              </li>
+              <li>
+                Pick one, tap <strong>Share</strong>, then
+                <strong>Copy link</strong>.
+              </li>
+              <li>Come back here and paste it.</li>
+            </ol>
+          </div>
         </form>
-        <p id="my-turn" class="my-turn"></p>
-        <h2 class="label">Up next</h2>
+        <p id="my-turn" class="my-turn" role="status"></p>
+        <h2 class="section-title">Up next</h2>
         <ol id="queue" class="queue"></ol>
         <p class="me">
-          You're <strong id="me-name"></strong>.
+          You’re <strong id="me-name"></strong>.
           <button id="rename" class="link" type="button">Change name</button>
         </p>
       </section>
 
-      <section id="gone" hidden>
+      <section id="gone" class="screen" hidden>
         <h1>Party over</h1>
-        <p id="gone-text" class="muted"></p>
+        <p id="gone-text" class="lead"></p>
       </section>
     </main>
     <script src="/build/guest.js"></script>

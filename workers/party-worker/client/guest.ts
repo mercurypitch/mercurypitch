@@ -8,6 +8,7 @@
 
 import type { ErrorCode, LogLine, PublicItem, PublicState, ServerMessage, } from '../src/protocol'
 import { ERROR_TEXT } from '../src/protocol'
+import { displayTitle } from '../src/title-text'
 import { looksLikeLink, parseYouTubeVideoId } from '../src/youtube-id'
 import type { PartyConnection } from './common'
 import { byId, connectParty, escapeHtml, formatCode, randomHex, setText, store, } from './common'
@@ -26,6 +27,7 @@ let party: PublicState | null = null
 let myGuestId: string | null = null
 let isHost = false
 let online = false
+let wasOnline = false
 let nextReq = 1
 let pendingReq = 0
 let armed: { action: string; until: number } | null = null
@@ -56,6 +58,9 @@ function myName(): string {
 function show(section: Section): void {
   const sections: Section[] = ['join', 'name', 'party', 'gone']
   for (const name of sections) byId(name).hidden = name !== section
+  // The connection pill belongs to the party screen only.
+  byId('conn').hidden = section !== 'party'
+  if (section !== 'party') byId('top').className = 'top'
 }
 
 function showGone(text: string): void {
@@ -88,7 +93,7 @@ function joinByCode(): void {
     })
     .catch(() => {
       error.textContent =
-        "Can't reach the party. Is this phone on the same Wi-Fi as the TV?"
+        'Can’t reach the party. Is this phone on the same Wi-Fi as the TV?'
     })
 }
 
@@ -193,7 +198,8 @@ function renderTvLog(): void {
   const panel = byId('tvlog')
   panel.hidden = !isHost
   if (!isHost) return
-  byId('tvlog-count').textContent = `${tvLog.length} lines`
+  byId('tvlog-count').textContent =
+    tvLog.length === 1 ? '1 line' : `${tvLog.length} lines`
   byId('tvlog-lines').textContent = tvLog
     .slice()
     .reverse()
@@ -214,8 +220,12 @@ function onError(error: ErrorCode): void {
 function openYouTubeSearch(query: string): void {
   const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${query} karaoke`)}`
   window.open(url, '_blank')
+  // Empty the field, so the link pasted on the way back is all it holds and
+  // goes straight in.
+  byId<HTMLInputElement>('add-input').value = ''
+  renderAddButton()
   setStatus(
-    'Pick a karaoke version, tap Share, then Copy link, and paste it here.',
+    'Copy a karaoke version’s link in YouTube, then paste it here.',
     false,
   )
 }
@@ -246,8 +256,7 @@ function submitAdd(): void {
 function renderAddButton(): void {
   const value = byId<HTMLInputElement>('add-input').value.trim()
   const button = byId<HTMLButtonElement>('add-button')
-  button.textContent =
-    value !== '' && !looksLikeLink(value) ? 'Search YouTube' : 'Add'
+  button.textContent = value !== '' && !looksLikeLink(value) ? 'Search' : 'Add'
   button.disabled = value === '' || pendingReq !== 0
 }
 
@@ -303,12 +312,21 @@ function renderMe(): void {
   setText('me-name', myName() === '' ? 'Guest' : myName())
 }
 
+// The header's state class drives the mark's waterline (brand.css): steady
+// when connected, flowing while connecting, grey while the TV is away.
 function renderStatus(): void {
-  const conn = byId('conn')
-  let text = online ? 'Connected' : 'Reconnecting'
-  if (online && party !== null && !party.tvOnline) text = 'TV offline'
-  conn.textContent = text
-  conn.className = online && text === 'Connected' ? 'conn is-online' : 'conn'
+  if (online) wasOnline = true
+  let state = 'is-online'
+  let text = 'Connected'
+  if (!online) {
+    state = 'is-waiting'
+    text = wasOnline ? 'Reconnecting' : 'Connecting'
+  } else if (party !== null && !party.tvOnline) {
+    state = 'is-off'
+    text = 'TV offline'
+  }
+  byId('top').className = `top ${state}`
+  setText('conn-text', text)
 }
 
 function playbackButtons(current: PublicItem): string {
@@ -328,7 +346,7 @@ function renderNow(state: PublicState): void {
   if (current === null) {
     now.className = 'card now'
     now.innerHTML =
-      '<div class="label">On stage</div><div class="now-title">Nobody yet. Add a song.</div>'
+      '<div class="now-kicker">On stage</div><div class="now-title">Nobody yet. Add a song.</div>'
     return
   }
   const mine = current.guestId === myGuestId
@@ -338,10 +356,13 @@ function renderNow(state: PublicState): void {
     mine && !isHost
       ? `<div class="actions">${playbackButtons(current)}</div>`
       : ''
-  now.className = mine ? 'card now is-mine' : 'card now'
+  now.className = `card now${mine ? ' is-mine' : ''}${state.paused ? ' is-paused' : ''}`
+  const eq = state.paused
+    ? ''
+    : '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>'
   now.innerHTML =
-    `<div class="label">${label}</div>` +
-    `<div class="now-title">${escapeHtml(current.title)}</div>` +
+    `<div class="now-kicker">${eq}${label}</div>` +
+    `<div class="now-title">${escapeHtml(displayTitle(current.title))}</div>` +
     `<div class="now-who">${mine ? 'You' : escapeHtml(current.guestName)}</div>${controls}`
 }
 
@@ -351,9 +372,18 @@ function renderHost(state: PublicState): void {
   if (!isHost) return
   const current = state.current
   const endLabel = isArmed('end') ? 'Tap again to end' : 'End party'
-  host.innerHTML = `<div class="label">Host controls</div><div class="actions">${
+  host.innerHTML = `<div class="card-title">Host controls</div><div class="actions">${
     current === null ? '' : playbackButtons(current)
   }<button type="button" data-act="end" class="danger">${endLabel}</button></div>`
+}
+
+/** The line under the add card. Quiet while your own song is on stage. */
+function myTurnText(firstMine: number, onStage: boolean): string {
+  if (firstMine === -1) return ''
+  if (firstMine > 0) return `Your next song is number ${firstMine + 1} in line.`
+  return onStage
+    ? 'Your next song comes right after this one.'
+    : 'You’re up next. Get ready.'
 }
 
 function renderQueue(state: PublicState): void {
@@ -370,7 +400,7 @@ function renderQueue(state: PublicState): void {
         : ''
     return (
       `<li class="${mine ? 'item is-mine' : 'item'}"><span class="pos">${index + 1}</span>` +
-      `<div class="meta"><div class="title">${escapeHtml(item.title)}</div>` +
+      `<div class="meta"><div class="title">${escapeHtml(displayTitle(item.title))}</div>` +
       `<div class="who">${mine ? 'You' : escapeHtml(item.guestName)}</div></div>` +
       `<div class="actions">${next}${remove}</div></li>`
     )
@@ -380,16 +410,15 @@ function renderQueue(state: PublicState): void {
       ? '<li class="empty">No songs waiting.</li>'
       : rows.join('')
   const firstMine = queue.findIndex((item) => item.guestId === myGuestId)
-  setText(
-    'my-turn',
-    firstMine === -1
-      ? ''
-      : firstMine === 0
-        ? 'You’re up next. Get ready.'
-        : `Your next song is number ${firstMine + 1} in line.`,
-  )
+  const onStage = state.current !== null && state.current.guestId === myGuestId
+  setText('my-turn', myTurnText(firstMine, onStage))
   const upNext = queue[0]
-  if (firstMine === 0 && upNext !== undefined && buzzedFor !== upNext.id) {
+  if (
+    firstMine === 0 &&
+    !onStage &&
+    upNext !== undefined &&
+    buzzedFor !== upNext.id
+  ) {
     buzzedFor = upNext.id
     if (typeof navigator.vibrate === 'function') navigator.vibrate(200)
   }
@@ -418,7 +447,11 @@ function bind(): void {
     submitAdd()
   })
   const input = byId<HTMLInputElement>('add-input')
-  input.addEventListener('input', renderAddButton)
+  input.addEventListener('input', () => {
+    // A new value makes the last result stale.
+    if (pendingReq === 0) setStatus('', false)
+    renderAddButton()
+  })
   // A pasted YouTube link goes straight in: one less tap.
   input.addEventListener('paste', () => {
     window.setTimeout(() => {

@@ -108,10 +108,10 @@ export const ERROR_TEXT: Record<ErrorCode, string> = {
   queue_full: 'The queue is full. Add your song after a few have played.',
   guest_limit: `You have ${PARTY_LIMITS.maxWaitingPerGuest} songs waiting. Add another once one has played.`,
   duplicate: 'That song is already in the queue.',
-  bad_link: "That isn't a YouTube link.",
+  bad_link: 'That isn’t a YouTube link.',
   not_embeddable:
     'YouTube refused this video for other sites. Try another karaoke version.',
-  not_found: "Can't find that video. It may be private or deleted.",
+  not_found: 'Can’t find that video. It may be private or deleted.',
   not_allowed: 'Only the host can do that.',
   ended: 'This party has ended.',
   rate_limited: 'Too fast. Wait a moment and try again.',

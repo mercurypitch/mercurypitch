@@ -10,13 +10,15 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: #0d1117;
-  color: #e6edf3;
+  background: var(--ground)
+    linear-gradient(180deg, var(--ground-lift) 0, var(--ground) 45%) no-repeat;
+  color: var(--ink);
 }
 body {
   font-family:
-    'LG Smart UI', 'SamsungOne', 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
-    sans-serif;
+    'Inter', 'LG Smart UI', 'SamsungOne', 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
   font-size: 1.5vw;
   line-height: 1.3;
   cursor: default;
@@ -28,11 +30,12 @@ p {
   margin: 0;
 }
 
-/* Title-safe margins: some sets still overscan the edges. */
+/* Title-safe margins, 5% a side (the Android TV layout grid): some sets
+   still overscan the edges. */
 #app {
   position: relative;
   height: 100%;
-  padding: 2.5vh 3vw 2vh;
+  padding: 5vh 5vw;
   display: flex;
   flex-direction: column;
 }
@@ -44,36 +47,60 @@ p {
   justify-content: space-between;
 }
 .brand {
+  display: flex;
+  align-items: center;
   font-size: 1.6vw;
   font-weight: 700;
-  color: #f0bd78;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.brand .mark {
+  width: 2.6vw;
+  height: 2.6vw;
+  margin-right: 0.8vw;
 }
 .brand-sub {
-  margin-left: 0.6vw;
+  margin-left: 0.8vw;
+  padding-left: 0.8vw;
+  border-left: 1px solid var(--line);
   font-weight: 400;
-  color: #8b949e;
+  color: var(--ink-2);
 }
+/* The mark's waterline shows the connection; this pill says it. */
 .status {
   display: flex;
   align-items: center;
+  height: 2.6vw;
+  padding: 0 1.2vw;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(26, 11, 46, 0.7);
   font-size: 1.1vw;
-  color: #8b949e;
+  line-height: 1;
+  color: var(--ink-2);
+}
+.status .wave {
+  width: 1.7vw;
+  height: 0.85vw;
+  margin-right: 0.7vw;
 }
 .people {
-  margin-right: 1.6vw;
+  margin-left: 1vw;
+  padding-left: 1vw;
+  border-left: 1px solid var(--line);
 }
-.conn::before {
-  content: '';
-  display: inline-block;
-  width: 0.7vw;
-  height: 0.7vw;
-  margin-right: 0.5vw;
-  border-radius: 50%;
-  background: #d29922;
-  vertical-align: middle;
+.people:empty {
+  display: none;
 }
-.conn.is-online::before {
-  background: #3fb950;
+.top.is-online .status {
+  border-color: rgba(88, 166, 255, 0.35);
+  background: rgba(88, 166, 255, 0.1);
+}
+.top.is-waiting .conn {
+  color: var(--ink-2);
+}
+.top.is-online .conn {
+  color: var(--ink);
 }
 
 .body {
@@ -98,15 +125,22 @@ p {
 .label {
   margin-bottom: 0.5vw;
   font-size: 1.05vw;
+  font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #8b949e;
+  color: var(--ink-3);
+}
+.side-title {
+  margin-bottom: 0.3vw;
+  font-size: 1.15vw;
+  font-weight: 600;
+  color: var(--ink-2);
 }
 .code {
-  font-family: 'Roboto Mono', 'DejaVu Sans Mono', Consolas, monospace;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  color: #f0bd78;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1em;
+  color: var(--warm);
 }
 .qr {
   flex: none;
@@ -136,7 +170,7 @@ p {
   left: 0;
   right: 0;
   margin: 0 auto;
-  max-width: calc(83vh * 1.7778);
+  max-width: calc(78vh * 1.7778);
 }
 .screen-loading #loading,
 .screen-error #fatal,
@@ -194,7 +228,7 @@ p {
 .message p {
   margin-bottom: 2vw;
   font-size: 1.6vw;
-  color: #c9d1d9;
+  color: var(--ink-2);
 }
 
 .join {
@@ -206,8 +240,10 @@ p {
   width: 30vw;
   height: 30vw;
 }
+/* A set width, so the text column holds its lines and the QR-and-text group
+   centres on what is drawn, not on an emptier max-width box. */
 .join-text {
-  max-width: 44vw;
+  width: 36vw;
   margin-left: 4vw;
 }
 .join h1 {
@@ -215,10 +251,17 @@ p {
   font-size: 3.6vw;
   line-height: 1.1;
 }
+.join-count {
+  margin-bottom: 1vw;
+  color: var(--ink-2);
+}
+.join-count:empty {
+  display: none;
+}
 .join-alt {
   margin-bottom: 2.2vw;
   font-size: 1.6vw;
-  color: #c9d1d9;
+  color: var(--ink-2);
 }
 .code-big {
   display: inline-block;
@@ -229,8 +272,8 @@ p {
   padding: 1vw 2.4vw;
   border: 0;
   border-radius: 0.8vw;
-  background: #f0bd78;
-  color: #171512;
+  background: var(--signal);
+  color: var(--signal-ink);
   font: inherit;
   font-size: 1.8vw;
   font-weight: 700;
@@ -244,10 +287,10 @@ p {
   align-items: center;
   margin-top: 2.6vw;
   font-size: 1.15vw;
-  color: #8b949e;
+  color: var(--ink-3);
 }
 .host-join strong {
-  color: #c9d1d9;
+  color: var(--ink-2);
 }
 .qr-small {
   width: 9vw;
@@ -265,7 +308,7 @@ p {
 }
 .intro .label {
   font-size: 1.5vw;
-  color: #58a6ff;
+  color: var(--stage);
 }
 .intro-title {
   max-width: 60vw;
@@ -276,39 +319,40 @@ p {
 .intro-singer {
   margin-top: 1.2vw;
   font-size: 2.4vw;
-  color: #c9d1d9;
+  color: var(--ink-2);
 }
 #intro-singer {
   font-weight: 700;
-  color: #f0bd78;
+  color: var(--stage);
 }
 .intro-count {
   margin-top: 3vw;
   font-size: 2vw;
-  color: #8b949e;
+  color: var(--ink-3);
 }
 .intro-count.is-number {
   font-size: 7vw;
   font-weight: 700;
-  color: #e6edf3;
+  color: var(--ink);
 }
 
 .now {
   flex: none;
   padding: 1.2vw;
+  border: 1px solid var(--line);
   border-radius: 0.8vw;
-  background: #161b22;
+  background: var(--surface);
 }
 .singer {
   font-size: 2.4vw;
   font-weight: 700;
   line-height: 1.15;
-  color: #f0bd78;
+  color: var(--stage);
 }
 .song {
   margin-top: 0.3vw;
   font-size: 1.4vw;
-  color: #c9d1d9;
+  color: var(--ink-2);
 }
 .next {
   flex: 1;
@@ -325,12 +369,12 @@ p {
   display: flex;
   align-items: baseline;
   padding: 0.55vw 0;
-  border-bottom: 1px solid #21262d;
+  border-bottom: 1px solid var(--line);
 }
 .pos {
   flex: none;
   width: 2vw;
-  color: #8b949e;
+  color: var(--ink-3);
 }
 .who {
   flex: none;
@@ -347,11 +391,11 @@ p {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: #c9d1d9;
+  color: var(--ink-2);
 }
 .more,
 .empty {
-  color: #8b949e;
+  color: var(--ink-3);
 }
 .side-join {
   flex: none;
@@ -359,8 +403,9 @@ p {
   align-items: center;
   margin-top: 1vw;
   padding: 0.9vw;
+  border: 1px solid var(--line);
   border-radius: 0.8vw;
-  background: #161b22;
+  background: var(--surface);
 }
 .qr-side {
   width: 8.5vw;
@@ -374,23 +419,23 @@ p {
 .side-host {
   margin-top: 0.2vw;
   font-size: 1vw;
-  color: #8b949e;
+  color: var(--ink-3);
 }
 
 /* Below the player, never over it. */
 .hint {
   flex: none;
-  height: 4.5vh;
+  height: 4vh;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   font-size: 1.1vw;
-  color: #8b949e;
+  color: var(--ink-3);
 }
 .hint.is-alert {
   font-size: 1.4vw;
   font-weight: 700;
-  color: #f0bd78;
+  color: var(--error);
 }
 
 /* Screensaver test: a 2-second black clip on loop while YouTube is not
@@ -403,4 +448,21 @@ p {
   height: 4px;
   opacity: 0.01;
   pointer-events: none;
+}
+
+/* Beside the rail, the hint centres under the stage, not the whole screen. */
+.screen-intro .hint,
+.screen-playing .hint {
+  padding-right: 28vw;
+}
+.screen-playing.is-wide .hint {
+  padding-right: 0;
+}
+
+/* Titles bind their separators (see displayTitle), so a long run may break. */
+#intro-title,
+#now .song,
+#next .what {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
 }
