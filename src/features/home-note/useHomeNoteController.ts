@@ -40,6 +40,7 @@ import { createMercMoves } from '@/components/room-kit/merc-moves'
 import { createMercSpeech, speakingLines, } from '@/components/room-kit/merc-speech'
 import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
 import { SILENT_VOICE } from '@/components/room-kit/room-constants'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import { createRoomLife } from '@/components/room-kit/room-life'
 import { openRoomMic } from '@/components/room-kit/room-mic'
 import { outputLatency, SYNTH_VOICE } from '@/components/room-kit/round-voice'
@@ -60,10 +61,10 @@ import type { ExerciseLevel } from '@/stores/exercise-level'
 import { exerciseLevel, exerciseLevelName } from '@/stores/exercise-level'
 import { homeNoteDemoAutoPlays } from '@/stores/home-note-store'
 import { vocalRangePreset } from '@/stores/settings-store'
+import { HOME_NOTE } from './home-note.messages'
 import type { BandSound } from './home-note-band'
 import { playIntro, playResolve } from './home-note-band'
 import type { HomeNoteController, HomeNoteControllerOptions, TrailSink, } from './home-note-controller-contract'
-import { YOUR_TURN } from './home-note-controller-contract'
 import type { HomeNoteEvent, HomeNoteState, RoundOutcome, } from './home-note-machine'
 import { homeNoteReducer, INITIAL_HOME_NOTE_STATE, isRunPhase, liveRound, } from './home-note-machine'
 import { createKeyReplay } from './home-note-replay'
@@ -249,7 +250,9 @@ export function useHomeNoteController(
     })
     atSpeaker(bandEnd, () => setChordsOver(true))
     merc.set('listen')
-    setChip(`Key ${round.index + 1} of ${untrack(state).rounds.length}`)
+    setChip(
+      HOME_NOTE.keyOf(untrack(state).rounds.length, { index: round.index + 1 }),
+    )
     startLoop()
   }
 
@@ -310,7 +313,7 @@ export function useHomeNoteController(
   /** The intro has reached its end at the speaker: the singer's turn. */
   const toTurn = (): void => {
     dispatch({ type: 'turn' })
-    setChip(YOUR_TURN)
+    setChip(ROOM_KIT.yourTurn)
     merc.set('listen')
     mark('turn')
   }
@@ -410,12 +413,12 @@ export function useHomeNoteController(
     setInBand(outcome.landed)
     if (outcome.landed) {
       if (inRun) haptics.tapLight()
-      setChip(`Home: ${note}`)
+      setChip(HOME_NOTE.home({ note }))
       if (inRun) say(isQuick(outcome) ? 'landedQuick' : 'landed', { note })
       merc.cheer()
       return
     }
-    setChip(`Home was ${note}`)
+    setChip(HOME_NOTE.homeWas({ note }))
     if (inRun) say(outcome.voiced ? 'missed' : 'missedSilent', { note })
   }
 

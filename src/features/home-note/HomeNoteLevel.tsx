@@ -10,14 +10,19 @@
 import type { JSX } from 'solid-js'
 import { LevelControl } from '@/components/room-kit/LevelControl'
 import type { ExerciseLevel } from '@/stores/exercise-level'
+import { HOME_NOTE } from './home-note.messages'
 
-/** What each level asks of the singer in this room. */
-const LEVEL_LINES: Record<ExerciseLevel, string> = {
-  learning:
-    'Four chords, then Merc sings home. Match him, in any octave, with room around the note.',
-  singer:
-    'Three chords that lean toward home, then your turn. Nobody sings it first.',
-  professional: 'Two chords only, and less room around home.',
+/** What each level asks of the singer in this room, read where it is drawn. */
+const LEVEL_LINES: Readonly<Record<ExerciseLevel, string>> = {
+  get learning() {
+    return HOME_NOTE.levelLearning
+  },
+  get singer() {
+    return HOME_NOTE.levelSinger
+  },
+  get professional() {
+    return HOME_NOTE.levelProfessional
+  },
 }
 
 export interface HomeNoteLevelProps {

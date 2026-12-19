@@ -16,6 +16,7 @@ import { EXERCISE_HOME_NOTE_LIGHTHOUSE } from '@/lib/domain/exercise-contracts'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
 import type { ExerciseLevel } from '@/stores/exercise-level'
 import { recordHomeNoteBest } from '@/stores/home-note-store'
+import { HOME_NOTE } from './home-note.messages'
 import type { RoundOutcome } from './home-note-machine'
 import type { HomeMoment } from './merc-lines'
 
@@ -60,7 +61,7 @@ export function summarizeRun(
 /** The result's line under the count: how quickly, or how close. */
 export function detailLine(summary: HomeNoteSummary): string | null {
   if (summary.seconds === null) return null
-  return `Found in ${summary.seconds.toFixed(1)} s on average`
+  return HOME_NOTE.detail({ seconds: summary.seconds.toFixed(1) })
 }
 
 /** A landing quick enough to say so. */
