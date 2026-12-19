@@ -329,11 +329,15 @@ function renderStatus(): void {
   setText('conn-text', text)
 }
 
-function playbackButtons(current: PublicItem): string {
+/** Pause shows once the TV plays: before its OK press there is nothing to pause. */
+function playbackButtons(current: PublicItem, canPause: boolean): string {
   const paused = party !== null && party.paused
-  const pause = paused
-    ? '<button type="button" data-act="resume">Resume</button>'
-    : '<button type="button" data-act="pause">Pause</button>'
+  let pause = ''
+  if (canPause) {
+    pause = paused
+      ? '<button type="button" data-act="resume">Resume</button>'
+      : '<button type="button" data-act="pause">Pause</button>'
+  }
   const skipLabel = isArmed(`skip:${current.id}`)
     ? 'Tap again to skip'
     : 'Skip song'
@@ -350,20 +354,29 @@ function renderNow(state: PublicState): void {
     return
   }
   const mine = current.guestId === myGuestId
-  const label = state.paused ? 'Paused' : mine ? 'You’re on' : 'Now singing'
+  // Until someone presses OK on the TV, the first song only waits there.
+  // A TV that is away keeps its last label; the pill says it is offline.
+  const waiting = state.tvOnline && !state.tvReady
+  const still = waiting || state.paused
+  let label = mine ? 'You’re on' : 'Now singing'
+  if (waiting) label = mine ? 'You’re up first' : 'Up first'
+  else if (state.paused) label = 'Paused'
   // The singer may pause or skip their own song; the host gets these below.
   const controls =
     mine && !isHost
-      ? `<div class="actions">${playbackButtons(current)}</div>`
+      ? `<div class="actions">${playbackButtons(current, !waiting)}</div>`
       : ''
-  now.className = `card now${mine ? ' is-mine' : ''}${state.paused ? ' is-paused' : ''}`
-  const eq = state.paused
+  now.className = `card now${mine ? ' is-mine' : ''}${still ? ' is-paused' : ''}`
+  const eq = still
     ? ''
     : '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>'
+  const hint = waiting
+    ? '<div class="now-hint">Starts when someone presses OK on the TV.</div>'
+    : ''
   now.innerHTML =
     `<div class="now-kicker">${eq}${label}</div>` +
     `<div class="now-title">${escapeHtml(displayTitle(current.title))}</div>` +
-    `<div class="now-who">${mine ? 'You' : escapeHtml(current.guestName)}</div>${controls}`
+    `<div class="now-who">${mine ? 'You' : escapeHtml(current.guestName)}</div>${hint}${controls}`
 }
 
 function renderHost(state: PublicState): void {
@@ -373,7 +386,9 @@ function renderHost(state: PublicState): void {
   const current = state.current
   const endLabel = isArmed('end') ? 'Tap again to end' : 'End party'
   host.innerHTML = `<div class="card-title">Host controls</div><div class="actions">${
-    current === null ? '' : playbackButtons(current)
+    current === null
+      ? ''
+      : playbackButtons(current, !state.tvOnline || state.tvReady)
   }<button type="button" data-act="end" class="danger">${endLabel}</button></div>`
 }
 

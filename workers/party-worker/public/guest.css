@@ -268,6 +268,11 @@ button.link {
   margin-top: 0.2rem;
   color: var(--ink-2);
 }
+.now-hint {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
 .now.is-mine {
   border-color: rgba(255, 217, 160, 0.45);
 }

@@ -20,7 +20,7 @@ import { parseYouTubeVideoId } from './youtube-id'
 
 type Attachment =
   | { role: 'pending' }
-  | { role: 'tv' }
+  | { role: 'tv'; ready?: boolean }
   | { role: 'guest'; guestId: string; isHost: boolean }
 
 type Hello = Extract<ClientMessage, { t: 'hello' }>
@@ -169,6 +169,14 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       if (actor.kind === 'tv') this.relayLog(party, text(msg.text, 400))
       return
     }
+    if (msg.t === 'ready') {
+      // OK was pressed on this TV, so phones may say the song is on.
+      if (actor.kind === 'tv') {
+        ws.serializeAttachment({ role: 'tv', ready: true } satisfies Attachment)
+        this.broadcast()
+      }
+      return
+    }
     if (msg.t === 'add') {
       await this.add(ws, party, actor, msg)
       return
@@ -277,7 +285,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         ws.close(4401, 'Bad token')
         return
       }
-      attachment = { role: 'tv' }
+      attachment = { role: 'tv', ready: msg.ready === true }
     } else if (msg.role === 'guest') {
       const secret = text(msg.secret, 64)
       if (secret.length < 16) {
@@ -402,15 +410,24 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     if (party === null) return
     const sockets = this.ctx.getWebSockets().filter((ws) => ws !== leaving)
     let tvOnline = false
+    let tvReady = false
     const guestsOnline = new Set<string>()
     for (const ws of sockets) {
       const attachment = readAttachment(ws)
-      if (attachment.role === 'tv') tvOnline = true
-      else if (attachment.role === 'guest') guestsOnline.add(attachment.guestId)
+      if (attachment.role === 'tv') {
+        tvOnline = true
+        if (attachment.ready === true) tvReady = true
+      } else if (attachment.role === 'guest') {
+        guestsOnline.add(attachment.guestId)
+      }
     }
     const message: ServerMessage = {
       t: 'state',
-      s: toPublicState(party, { tvOnline, guestsOnline: guestsOnline.size }),
+      s: toPublicState(party, {
+        tvOnline,
+        tvReady,
+        guestsOnline: guestsOnline.size,
+      }),
     }
     const frame = JSON.stringify(message)
     for (const ws of sockets) {

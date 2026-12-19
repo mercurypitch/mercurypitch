@@ -163,7 +163,12 @@ function newParty(): void {
 
 function onOpen(): void {
   if (session !== null) {
-    connection?.send({ t: 'hello', role: 'tv', tvToken: session.tvToken })
+    connection?.send({
+      t: 'hello',
+      role: 'tv',
+      tvToken: session.tvToken,
+      ready: started,
+    })
   }
 }
 
@@ -416,6 +421,7 @@ document.addEventListener('visibilitychange', () => {
 function start(): void {
   if (started || session === null) return
   started = true
+  connection?.send({ t: 'ready' })
   render()
   tickIntro()
 }
