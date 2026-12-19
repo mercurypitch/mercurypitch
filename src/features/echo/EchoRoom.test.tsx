@@ -17,6 +17,7 @@ import type { RoutineStop, StopResult, } from '@/components/room-kit/routine-sto
 import { ROUTINE_RESULT_HOLD_MS } from '@/components/room-kit/routine-stop'
 import { EXERCISE_ECHO_STARS } from '@/lib/domain/exercise-contracts'
 import { silence, tone } from '@/lib/glass/test-frames'
+import { setAppLocale } from '@/lib/i18n/locale'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import { installHaptics } from '@/lib/platform'
 import type { PhraseNote } from '@/lib/sequence/sequence-engine'
@@ -905,5 +906,22 @@ describe('in the Warm-up', () => {
     expect(handed.finish).toEqual([
       { id: EXERCISE_ECHO_STARS, line: '9 of 9 on pitch', settledNote: 60 },
     ])
+  })
+})
+
+describe("the turn in the app's language", () => {
+  it('draws the chip in the language in use, and again when it changes', async () => {
+    setAppLocale('en-XA')
+    try {
+      await startRun()
+      toTurn()
+
+      expect(phase()).toBe('response')
+      expect(screen.getByTestId('echo-chip').textContent).toMatch(/^⟦.+⟧$/su)
+      setAppLocale('en')
+      expect(screen.getByTestId('echo-chip').textContent).toBe('Your turn')
+    } finally {
+      setAppLocale('en')
+    }
   })
 })
