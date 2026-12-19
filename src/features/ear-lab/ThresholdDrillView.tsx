@@ -26,6 +26,7 @@ import { findThresholdDrill, formatThresholdReading } from '@/lib/ear/drills'
 import { EAR_LAB_WITH_MERC } from '@/lib/native-build'
 import { useArmingCue } from './arming-cue'
 import { IconPlay, IconSeal } from './ear-icons'
+import { EAR_STAGE } from './ear-stage.messages'
 import type { StageKey, StageReserve } from './EarStage'
 import { ConsoleLead, ConsoleNote, EndPlate, PlateBadge, PlateLine, PlayPad, TurnsStrip, } from './EarStage'
 import styles from './EarStage.module.css'
@@ -34,15 +35,12 @@ import { useLastCall } from './reveal-pacing'
 import type { RoomBeat, StageRoom, ThresholdPlate, TracePoint, } from './stage-room'
 import { takeRoomStart } from './stage-room'
 import { EarStage } from './stage-switch'
+import { THRESHOLD_DRILL } from './threshold-drill.messages'
 import { TrackPendulums } from './TrackPendulums'
 import { useCompactStage } from './use-compact-stage'
 import type { ThresholdRunMode, useThresholdRun } from './use-threshold-run'
 
 const TRACK_NAMES = ['A', 'B', 'C']
-
-/** The protocol, said once at the top of the ritual. */
-const RITUAL_STATUS =
-  'Three separate measurements run at once, shuffled trial by trial and pooled. Only this reading marks the glass.'
 
 interface ThresholdDrillViewProps {
   title: string
@@ -127,7 +125,7 @@ export function ThresholdDrillView(
   const formatValue = (value: number): string =>
     formatThresholdReading(props.drillId, value)
 
-  const name = () => (ritual() ? 'Calibration' : props.title)
+  const name = () => (ritual() ? THRESHOLD_DRILL.calibration : props.title)
   const mode = () => {
     if (ritual()) return props.title
     if (phase() === 'idle') return 'on the bench'
@@ -162,7 +160,8 @@ export function ThresholdDrillView(
       case 'reveal':
         return props.revealLine()
       default:
-        return ritual() ? RITUAL_STATUS : props.prompt
+        // The protocol, said once at the top of the ritual.
+        return ritual() ? THRESHOLD_DRILL.ritualStatus : props.prompt
     }
   }
 
@@ -190,16 +189,28 @@ export function ThresholdDrillView(
     return next === null ? undefined : levelMove(next)
   }
   const levelMove = (next: number): string => {
-    const track = calibrating()
-      ? `Track ${TRACK_NAMES[props.run.activeTrack()] ?? ''} · `
-      : ''
+    const caption = props.levelCaption
     const unit = props.unitShort
     const now = formatValue(props.run.level())
     const then = formatValue(next)
+    const level = `${now}${unit}`
+    const to = `${then}${unit}`
+    if (!calibrating()) {
+      return now === then
+        ? THRESHOLD_DRILL.levelHolds({ caption, level })
+        : THRESHOLD_DRILL.levelMoves({ caption, from: level, to })
+    }
+    const track = TRACK_NAMES[props.run.activeTrack()] ?? ''
     return now === then
-      ? `${track}${props.levelCaption} holds at ${now}${unit}`
-      : `${track}${props.levelCaption} ${now}${unit} → ${then}${unit}`
+      ? THRESHOLD_DRILL.trackLevelHolds({ track, caption, level })
+      : THRESHOLD_DRILL.trackLevelMoves({ track, caption, from: level, to })
   }
+
+  /** Why a run that stopped early read nothing: its plate's note. */
+  const stoppedNote = (): string =>
+    calibrating()
+      ? THRESHOLD_DRILL.stoppedTracks
+      : THRESHOLD_DRILL.stoppedStaircase
 
   // Room for the console at its tallest from the first question on: the
   // question line's sentences, and a verdict under the pads. The longest
@@ -289,9 +300,7 @@ export function ThresholdDrillView(
       if (estimate() !== null) {
         return 'Practice run: the glass is not marked. A sealed calibration marks it.'
       }
-      return calibrating()
-        ? 'Stopped before the tracks could finish. A calibration only counts when all three run to the end, so nothing was marked.'
-        : 'Stopped before the staircase turned. Nothing to read yet, and nothing marked.'
+      return stoppedNote()
     }
 
     const plate = (): ThresholdPlate | null => {
@@ -329,7 +338,9 @@ export function ThresholdDrillView(
       // The ritual says what it is before Begin; once it runs, the task
       // is the drill's own ("Two tones. Which one was higher?").
       get prompt() {
-        return ritual() && phase() === 'idle' ? RITUAL_STATUS : props.prompt
+        return ritual() && phase() === 'idle'
+          ? THRESHOLD_DRILL.ritualStatus
+          : props.prompt
       },
       line: () => {
         if (!running()) return null
@@ -344,7 +355,10 @@ export function ThresholdDrillView(
         }
         return {
           kind: 'threshold',
-          level: `${props.levelCaption} ${props.levelLabel()}`,
+          level: THRESHOLD_DRILL.runLevel({
+            caption: props.levelCaption,
+            level: props.levelLabel(),
+          }),
           left: props.run.questionsLeft(),
           trace: trace(),
           turns: props.run.reversalsDone(),
@@ -354,7 +368,7 @@ export function ThresholdDrillView(
         const parts = props.parts
         const step = props.run.stimulusStep()
         return parts !== undefined && step > 0 && phase() === 'stimulus'
-          ? `Playing ${step} of ${parts}`
+          ? THRESHOLD_DRILL.playing(parts, { step })
           : null
       },
       replay: props.run.replayable
@@ -465,8 +479,8 @@ export function ThresholdDrillView(
                 <>
                   <ConsoleLead>
                     <PlayPad
-                      label="Practice run"
-                      sub="about a minute"
+                      label={THRESHOLD_DRILL.practice}
+                      sub={THRESHOLD_DRILL.practiceSub}
                       keycap="Space"
                       icon={<IconPlay size={20} />}
                       onClick={() => start('practice')}
@@ -474,8 +488,8 @@ export function ThresholdDrillView(
                     <Show when={props.practiceOnly?.() !== true}>
                       <PlayPad
                         amber
-                        label="Calibration"
-                        sub="about 50 questions"
+                        label={THRESHOLD_DRILL.calibration}
+                        sub={THRESHOLD_DRILL.calibrationSub}
                         icon={<IconSeal size={20} />}
                         onClick={() => start('calibration')}
                       />
@@ -488,17 +502,14 @@ export function ThresholdDrillView(
               <ConsoleLead>
                 <PlayPad
                   amber
-                  label="Begin"
-                  sub="about 50 questions · marks the glass"
+                  label={EAR_STAGE.begin}
+                  sub={THRESHOLD_DRILL.ritualSub}
                   keycap="Space"
                   icon={<IconSeal size={20} />}
                   onClick={() => start('calibration')}
                 />
               </ConsoleLead>
-              <ConsoleNote>
-                No hints, no retries, no adaptation beyond the staircase itself.
-                Stopping it marks nothing.
-              </ConsoleNote>
+              <ConsoleNote>{THRESHOLD_DRILL.ritualNote}</ConsoleNote>
             </Show>
           }
         >
@@ -539,11 +550,7 @@ export function ThresholdDrillView(
             <EndPlate
               kicker="Stopped"
               value="--"
-              note={
-                calibrating()
-                  ? 'Stopped before the tracks could finish. A calibration only counts when all three run to the end, so nothing was marked.'
-                  : 'Stopped before the staircase turned. Nothing to read yet, and nothing marked.'
-              }
+              note={stoppedNote()}
               onAgain={() => start(again())}
               againLabel={calibrating() ? 'Calibrate again' : 'Run again'}
               onBack={props.onBack}

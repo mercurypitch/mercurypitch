@@ -10,6 +10,7 @@
 import type { JSX } from 'solid-js'
 import { For } from 'solid-js'
 import styles from './EarInstruments.module.css'
+import { THRESHOLD_DRILL } from './threshold-drill.messages'
 
 interface TrackPendulumsProps {
   /** Reversals recorded per track. */
@@ -32,12 +33,19 @@ function rodX(i: number): number {
 }
 
 export function TrackPendulums(props: TrackPendulumsProps): JSX.Element {
+  // Sealed, the strip is drawn only on the older bench's own plate, which
+  // no build with Merc's room draws, so its label stays in English.
   const label = () =>
     props.sealed
       ? 'Three track pendulums in phase: sealed'
-      : `Three track pendulums: ${TRACKS.map(
-          (name, i) => `${name} ${props.counts[i] ?? 0} of ${props.target}`,
-        ).join(', ')}`
+      : THRESHOLD_DRILL.pendulums({
+          tracks: TRACKS.map((track, i) =>
+            THRESHOLD_DRILL.pendulumTrack(props.target, {
+              track,
+              count: props.counts[i] ?? 0,
+            }),
+          ).join(', '),
+        })
 
   const tall = () => props.tall === true
   const rodEnd = () => (tall() ? 230 : 110)

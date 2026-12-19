@@ -12,8 +12,10 @@ import type { JSX } from 'solid-js'
 import { For, Show } from 'solid-js'
 import type { MicState } from '@/components/room-kit/mic-state'
 import { degreeSolfege, PHRASE_DEGREES } from '@/lib/ear/phrase'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { micLevelFraction } from '@/lib/mic-level'
 import { IconMic } from './ear-icons'
+import { EAR_STAGE } from './ear-stage.messages'
 import { ConsoleLink, Pads, StagePad } from './EarStage'
 import styles from './EarStage.module.css'
 
@@ -30,6 +32,15 @@ interface PhraseConsoleProps {
   onUndo: () => void
 }
 
+/** The notes in so far, of the phrase's ("2 of 4"), each count a text of
+ *  its own as the strip always drew them. */
+function phraseCount(count: number, length: number): JSX.Element[] {
+  return withSlots(EAR_STAGE.phraseCount(length, slots('count', 'n')), {
+    count: () => count,
+    n: () => length,
+  })
+}
+
 export function PhraseConsole(props: PhraseConsoleProps): JSX.Element {
   const degrees = () => props.degrees ?? PHRASE_DEGREES
   const word = (degree: number) => (props.words ?? degreeSolfege)(degree)
@@ -39,7 +50,7 @@ export function PhraseConsole(props: PhraseConsoleProps): JSX.Element {
         class={styles.phraseStrip}
         data-testid="ear-phrase-strip"
         aria-live="polite"
-        aria-label="Your phrase so far"
+        aria-label={EAR_STAGE.phraseSoFar}
       >
         <For each={props.answered}>
           {(degree) => (
@@ -49,11 +60,11 @@ export function PhraseConsole(props: PhraseConsoleProps): JSX.Element {
           )}
         </For>
         <span class={styles.phraseCount} data-count="">
-          {props.answered.length} of {props.expectedLength}
+          {phraseCount(props.answered.length, props.expectedLength)}
         </span>
         <Show when={props.armed && props.answered.length > 0}>
           <ConsoleLink onClick={() => props.onUndo()}>
-            Take one back
+            {EAR_STAGE.takeOneBack}
           </ConsoleLink>
         </Show>
       </div>
@@ -71,9 +82,7 @@ export function PhraseConsole(props: PhraseConsoleProps): JSX.Element {
         </For>
       </Pads>
       <Show when={degrees().includes(8)}>
-        <p class={styles.ladderHint}>
-          1′ is home again, an octave up: the top rung.
-        </p>
+        <p class={styles.ladderHint}>{EAR_STAGE.topRung}</p>
       </Show>
     </>
   )
@@ -107,7 +116,7 @@ export function SungStrip(props: SungStripProps): JSX.Element {
       class={styles.phraseStrip}
       data-testid="ear-phrase-strip"
       aria-live="polite"
-      aria-label="What the mic has heard so far"
+      aria-label={EAR_STAGE.micSoFar}
     >
       <span
         class={styles.micLamp}
@@ -127,7 +136,7 @@ export function SungStrip(props: SungStripProps): JSX.Element {
         )}
       </For>
       <span class={styles.phraseCount} data-count="">
-        {props.degrees.length} of {props.expectedLength}
+        {phraseCount(props.degrees.length, props.expectedLength)}
       </span>
     </div>
   )
