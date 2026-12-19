@@ -194,7 +194,7 @@ installHaptics({
 
 const { CaptureError } = await import('./useEchoCapture')
 const { EchoRoom } = await import('./EchoRoom')
-const { PHRASE_SHOW_MS, QUIET_LIMIT_SECONDS, YOUR_TURN } =
+const { PHRASE_SHOW_MS, QUIET_LIMIT_SECONDS } =
   await import('./echo-controller-contract')
 
 // ── Screen frames, flushed by hand ─────────────────────────────
@@ -414,7 +414,7 @@ describe('a phrase', () => {
     toTurn()
 
     expect(phase()).toBe('response')
-    expect(screen.getByTestId('echo-chip').textContent).toBe(YOUR_TURN)
+    expect(screen.getByTestId('echo-chip').textContent).toBe('Your turn')
     expect(rings('active')).toHaveLength(1)
     expect(screen.queryByTestId('echo-bubble')).toBeNull()
   })
@@ -475,9 +475,10 @@ describe('a phrase', () => {
       ...silence(1.6, from + 5.14),
     ])
 
-    expect(texts('flatNote', { nth: 'second' })).toContain(
-      screen.getByTestId('echo-bubble').textContent,
-    )
+    expect([
+      'The second note sat flat. Lift it a little.',
+      'The second note was a touch flat. Aim higher.',
+    ]).toContain(screen.getByTestId('echo-bubble').textContent)
   })
 
   it('hears nothing over the call, and asks the singer to wait for it', async () => {
