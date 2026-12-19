@@ -39,10 +39,16 @@ const STALL_MS = 12000
 const PROBE_MS = 2000
 const NOTICE_MS = 8000
 const QUEUE_ROWS = 6
+/** A TV pointer hides once it rests this long, and OK is a plain key again. */
+const POINTER_REST_MS = 4000
+/** A click this soon after OK is the same press: some TV pointers send both. */
+const CLICK_AFTER_OK_MS = 600
 
 // keyCode values: browsers on both TV platforms still report them.
 const KEY = {
   ok: 13,
+  escape: 27,
+  left: 37,
   up: 38,
   right: 39,
   down: 40,
@@ -91,6 +97,14 @@ let seenFirstState = false
 let shownNoticeId = 0
 let noticeText = ''
 let noticeTimer = 0
+/** The button under a pointer that moved in the last POINTER_REST_MS. */
+let pointedAction: string | null = null
+let pointerShown = false
+let pointerTimer = 0
+let ignoreClicksUntil = 0
+/** Full screen has a history entry, so the remote's Back leaves it. */
+let wideEntry = false
+let droppingWideEntry = false
 
 const keepAwakeWanted = window.location.search.indexOf('awake=0') === -1
 
@@ -483,30 +497,128 @@ function onSkipKey(): void {
 
 function onKey(event: KeyboardEvent): void {
   const key = event.keyCode || event.which
-  if (key === KEY.ok) {
-    event.preventDefault()
-    onOk()
-  } else if (
-    key === KEY.right ||
-    key === KEY.fastForward ||
-    key === KEY.nextTrack
-  ) {
-    event.preventDefault()
-    onSkipKey()
-  } else if (key === KEY.up || key === KEY.down) {
-    event.preventDefault()
-    wide = !wide
-    render()
-  } else if (key === KEY.play) {
-    event.preventDefault()
-    askPaused(false)
-  } else if (key === KEY.pause) {
-    event.preventDefault()
-    askPaused(true)
-  } else if (key === KEY.playPause || key === KEY.playPauseTizen) {
-    event.preventDefault()
-    askPaused(!(party !== null && party.paused))
+  // Spike only: which keys each TV browser lets through, for the log panel.
+  probe(`key ${key} ${event.key || ''}`)
+  // The arrows hide a TV pointer, so OK stops meaning a click.
+  if (key >= KEY.left && key <= KEY.down) forgetPointer()
+  const action = keyAction(key)
+  if (action === null) return
+  event.preventDefault()
+  action()
+}
+
+function keyAction(key: number): (() => void) | null {
+  if (key === KEY.ok) return onOkKey
+  if (key === KEY.right || key === KEY.fastForward || key === KEY.nextTrack) {
+    return onSkipKey
   }
+  if (key === KEY.up || key === KEY.down) return toggleWide
+  if (key === KEY.escape) return wide ? exitWide : null
+  if (key === KEY.play) return () => askPaused(false)
+  if (key === KEY.pause) return () => askPaused(true)
+  if (key === KEY.playPause || key === KEY.playPauseTizen) return togglePaused
+  return null
+}
+
+function togglePaused(): void {
+  askPaused(!(party !== null && party.paused))
+}
+
+/** OK while a pointer rests on a button acts as that button. A TV pointer can
+ * send the key and the click for one press, so the click is then dropped. */
+function onOkKey(): void {
+  ignoreClicksUntil = Date.now() + CLICK_AFTER_OK_MS
+  runAction(pointedAction === null ? 'ok' : pointedAction)
+}
+
+function runAction(action: string | null): void {
+  if (action === 'ok') onOk()
+  else if (action === 'skip') onSkipKey()
+  else if (action === 'wide') toggleWide()
+}
+
+function onActionClick(event: Event): void {
+  const button = event.currentTarget as HTMLElement
+  // Focus stays on the page, not the button, so the keys keep their meaning.
+  button.blur()
+  if (Date.now() < ignoreClicksUntil) return
+  runAction(button.getAttribute('data-action'))
+}
+
+function actionAt(target: EventTarget | null): string | null {
+  if (!(target instanceof Element)) return null
+  const button = target.closest('[data-action]')
+  return button === null ? null : button.getAttribute('data-action')
+}
+
+function onPointerMove(event: MouseEvent): void {
+  pointedAction = actionAt(event.target)
+  if (!pointerShown) {
+    pointerShown = true
+    byId('controls').className = 'controls has-pointer'
+  }
+  window.clearTimeout(pointerTimer)
+  pointerTimer = window.setTimeout(forgetPointer, POINTER_REST_MS)
+}
+
+function forgetPointer(): void {
+  pointedAction = null
+  window.clearTimeout(pointerTimer)
+  if (pointerShown) {
+    pointerShown = false
+    byId('controls').className = 'controls'
+  }
+}
+
+function toggleWide(): void {
+  setWide(!wide)
+}
+
+function exitWide(): void {
+  setWide(false)
+}
+
+function setWide(next: boolean): void {
+  if (wide === next) return
+  wide = next
+  if (next && !wideEntry) {
+    try {
+      window.history.pushState({ partyWide: true }, '')
+      wideEntry = true
+    } catch {
+      // Without the entry, Back leaves the page as before; ↑ ↓ still work.
+    }
+  } else if (!next && wideEntry) {
+    wideEntry = false
+    droppingWideEntry = true
+    window.history.back()
+  }
+  render()
+}
+
+/** Back on the remote (or the browser) pops the full-screen entry. */
+function onPopState(): void {
+  if (droppingWideEntry) {
+    droppingWideEntry = false
+    return
+  }
+  wideEntry = false
+  if (wide) {
+    wide = false
+    render()
+  }
+}
+
+/** A click on the YouTube player moves key focus into its frame, where the
+ * remote would drive YouTube's shortcuts instead of the party. */
+function onWindowBlur(): void {
+  window.setTimeout(() => {
+    const active = document.activeElement
+    if (active instanceof HTMLIFrameElement) {
+      active.blur()
+      window.focus()
+    }
+  }, 0)
 }
 
 // ── Screen ───────────────────────────────────────────────────
@@ -600,28 +712,38 @@ function renderSide(now: Screen): void {
 }
 
 function renderHint(now: Screen): void {
-  const hint = byId('hint')
   let text = ''
   let alert = false
+  const controls = now === 'intro' || now === 'playing'
   if (noticeText !== '') {
     text = noticeText
     alert = true
-  } else if (Date.now() < skipArmedUntil) {
-    text = 'Press → again to skip this song'
-    alert = true
-  } else if (now === 'playing') {
-    text = stalled
-      ? 'The song is waiting. Press OK to play.'
-      : 'OK pauses · → skips · ↑ ↓ full screen'
-    alert = stalled
-  } else if (now === 'intro') {
-    text = 'OK starts it now · → skips this song'
   } else if (now === 'welcome' && youTubeMissing) {
     text = 'YouTube didn’t load. Check the TV’s internet connection.'
     alert = true
+  } else if (now === 'playing' && stalled) {
+    text = 'The song is waiting.'
   }
-  hint.textContent = text
-  hint.className = alert ? 'hint is-alert' : 'hint'
+  setText('hint-text', text)
+  // A notice takes the row; the pills come back when it clears.
+  const pills = controls && !alert
+  byId('hint').className = `hint${alert ? ' is-alert' : ''}${pills ? ' has-controls' : ''}`
+  if (pills) renderPills(now)
+}
+
+function renderPills(now: Screen): void {
+  const playing = now === 'playing'
+  const paused = party !== null && party.paused
+  const plays = !playing || paused || stalled
+  setText('pill-ok-label', playing ? (plays ? 'Play' : 'Pause') : 'Start now')
+  byId('pill-ok').className =
+    `pill${plays ? ' shows-play' : ''}${playing && stalled ? ' is-primary' : ''}`
+  const armed = Date.now() < skipArmedUntil
+  setText('pill-skip-label', armed ? 'Press again to skip' : 'Skip')
+  byId('pill-skip').className = armed ? 'pill is-armed' : 'pill'
+  setText('pill-wide-label', wide ? 'Show queue' : 'Full screen')
+  byId('pill-wide').className =
+    `pill${wide ? ' is-on' : ''}${playing ? '' : ' is-hidden'}`
 }
 
 function setKeepAwake(on: boolean): void {
@@ -696,9 +818,15 @@ function render(): void {
 
 function boot(): void {
   document.addEventListener('keydown', onKey)
-  // A pointer click works as well as OK.
-  byId('start').addEventListener('click', start)
-  byId('new-party').addEventListener('click', newParty)
+  // A pointer click on a button does what its key does.
+  const buttons = document.querySelectorAll('[data-action]')
+  for (let index = 0; index < buttons.length; index += 1) {
+    buttons[index].addEventListener('click', onActionClick)
+  }
+  document.addEventListener('mousemove', onPointerMove)
+  document.addEventListener('mouseover', onPointerMove)
+  window.addEventListener('popstate', onPopState)
+  window.addEventListener('blur', onWindowBlur)
   loadYouTubeApi()
   render()
   void resumeOrCreate().then((ready) => {
