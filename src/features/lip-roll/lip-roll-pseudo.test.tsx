@@ -52,9 +52,12 @@ const LEVEL_PILL = ['Singer']
 /** Any text inside one message, the pseudo-language's padding included. */
 const IN = '[^⟦⟧]*'
 
-/** What a screen reader hears: these messages, in this order, and no more. */
+/**
+ * What a screen reader hears: these messages, in this order, joined as
+ * sentences are (". "), and no more.
+ */
 const heard = (...messages: string[]): RegExp =>
-  new RegExp(`^${messages.join(' ')}$`, 'u')
+  new RegExp(`^${messages.join('\\. ')}$`, 'u')
 
 const FIELDS = { note: 'D3', top: 'C4', pct: '88%' }
 
@@ -134,9 +137,9 @@ describe('Lip roll in the pseudo-language', () => {
 
     expect(text('lip-chip')).toMatch(PSEUDO)
     expect(text('lip-chip')).toContain('2')
-    // The chip, as a sentence of its own, then Merc.
+    // The chip, then Merc, joined as sentences.
     expect(text('lip-said')).toMatch(
-      heard(`⟦⟦${IN}2${IN}3${IN}⟧\\.${IN}⟧`, `⟦${IN}D3\\.${IN}⟧`),
+      heard(`⟦${IN}2${IN}3${IN}⟧`, `⟦${IN}D3\\.${IN}⟧`),
     )
     expect(plainEnglish(view.container)).toEqual([])
   })
@@ -155,13 +158,13 @@ describe('Lip roll in the pseudo-language', () => {
     expect(chips).toHaveLength(3)
     for (const chip of chips) expect(chip).toMatch(PSEUDO)
     expect(text('lip-best')).toMatch(PSEUDO)
-    // The share lit, each chip as a sentence of its own, then Merc.
+    // The share lit, each chip, then Merc, joined as sentences.
     expect(text('lip-said')).toMatch(
       heard(
         `⟦41%${IN}⟧`,
-        `⟦⟦2 ${IN}G3${IN}⟧\\.${IN}⟧`,
-        `⟦⟦1 ${IN}E4${IN}⟧\\.${IN}⟧`,
-        `⟦⟦${IN}2${IN}3${IN}⟧\\.${IN}⟧`,
+        `⟦2 ${IN}G3${IN}⟧`,
+        `⟦1 ${IN}E4${IN}⟧`,
+        `⟦${IN}2${IN}3${IN}⟧`,
         `⟦${IN}88%${IN}⟧`,
       ),
     )

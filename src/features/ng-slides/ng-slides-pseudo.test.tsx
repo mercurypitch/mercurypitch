@@ -52,9 +52,12 @@ const LEVEL_PILL = ['Singer']
 /** Any text inside one message, the pseudo-language's padding included. */
 const IN = '[^⟦⟧]*'
 
-/** What a screen reader hears: these messages, in this order, and no more. */
+/**
+ * What a screen reader hears: these messages, in this order, joined as
+ * sentences are (". "), and no more.
+ */
 const heard = (...messages: string[]): RegExp =>
-  new RegExp(`^${messages.join(' ')}$`, 'u')
+  new RegExp(`^${messages.join('\\. ')}$`, 'u')
 
 const FIELDS = { note: 'A2', top: 'E3', pct: '84%' }
 
@@ -133,9 +136,9 @@ describe('Ng slides in the pseudo-language', () => {
 
     expect(text('ng-chip')).toMatch(PSEUDO)
     expect(text('ng-chip')).toContain('3')
-    // The chip, as a sentence of its own, then Merc.
+    // The chip, then Merc, joined as sentences.
     expect(text('ng-said')).toMatch(
-      heard(`⟦⟦${IN}3${IN}5${IN}⟧\\.${IN}⟧`, `⟦${IN}A2\\.${IN}⟧`),
+      heard(`⟦${IN}3${IN}5${IN}⟧`, `⟦${IN}A2\\.${IN}⟧`),
     )
     expect(plainEnglish(view.container)).toEqual([])
   })
@@ -154,12 +157,12 @@ describe('Ng slides in the pseudo-language', () => {
     expect(chips).toHaveLength(2)
     for (const chip of chips) expect(chip).toMatch(PSEUDO)
     expect(text('ng-best')).toMatch(PSEUDO)
-    // The share lit, each chip as a sentence of its own, then Merc.
+    // The share lit, each chip, then Merc, joined as sentences.
     expect(text('ng-said')).toMatch(
       heard(
         `⟦64%${IN}⟧`,
-        `⟦⟦2 ${IN}E3${IN}⟧\\.${IN}⟧`,
-        `⟦⟦${IN}3${IN}5${IN}⟧\\.${IN}⟧`,
+        `⟦2 ${IN}E3${IN}⟧`,
+        `⟦${IN}3${IN}5${IN}⟧`,
         `⟦${IN}84%${IN}⟧`,
       ),
     )

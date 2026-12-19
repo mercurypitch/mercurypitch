@@ -53,9 +53,9 @@ const EN = {
   topsOf: plural({ other: 'Tops {tops} of {n}' }),
 
   // ── What a screen reader hears at the result, from the room's one live region ──
-  // The share lit, then each chip (room-kit glide.messages.ts `chipSaid`),
-  // then Merc's line.
-  litSaid: '{pct}% of the waves lit.',
+  // The share lit, a sentence of its own: the room joins it, each chip and
+  // Merc's line as sentences, with ". " between them.
+  litSaid: '{pct}% of the waves lit',
 
   // ── The level, as the level control's sheet says each ──
   levelLearning:

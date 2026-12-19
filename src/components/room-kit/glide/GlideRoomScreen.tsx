@@ -95,7 +95,7 @@ export interface GlideScreenWords<S> {
   readonly lit: string
   /**
    * What a screen reader hears of the share at the result, a sentence of
-   * the room's own: "88% of the waves lit."
+   * the room's own: "88% of the waves lit".
    */
   readonly litSaid: (pct: number) => string
   /** The result's chips, in order. */
@@ -255,25 +255,22 @@ export function GlideRoomScreen<
   /**
    * What a screen reader hears, from one polite region there from the
    * start: the result and Merc's line at the result, the chip and his line
-   * during a run, his line otherwise. Each is a sentence of its own, the
-   * share lit the room's and each chip the kit's (`chipSaid`).
+   * during a run, his line otherwise. Whole sentences, joined as sentences
+   * are: the share lit, each chip, then his line.
    */
   const said = (): string => {
     // The demo speaks for itself (its layer's region).
     if (shell.busy() || scripted()) return ''
     const summary = phase() === 'result' ? room.summary() : null
     if (summary !== null) {
-      const chips = props.words
-        .chips(summary)
-        .map((chip) => GLIDE.chipSaid({ chip }))
-      return [props.words.litSaid(summary.litPct), ...chips, room.line()].join(
-        ' ',
-      )
+      return [
+        props.words.litSaid(summary.litPct),
+        ...props.words.chips(summary),
+        room.line(),
+      ].join('. ')
     }
     const chip = room.chip()
-    return chip === null
-      ? room.line()
-      : [GLIDE.chipSaid({ chip }), room.line()].join(' ').trim()
+    return chip === null ? room.line() : [chip, room.line()].join('. ').trim()
   }
 
   const micLabel = (): string => {
