@@ -326,6 +326,7 @@ These are the rules that break things when ignored.
 | Module | Entry point | LOC | What it is |
 |---|---|---|---|
 | `db-worker` | [index.ts](../../workers/db-worker/src/index.ts) | 43.0k | ── MercuryPitch DB Worker Generic CRUD REST API over Cloudflare D1, matching the contract of the frontend ServerAdapter (src/db/adapters/... |
+| `party-worker` | [index.ts](../../workers/party-worker/src/index.ts) | 3.2k | Party worker — routes for the karaoke party spike Serves the TV page (/tv), the phone page (/P/<code>, and /H/<code>/<token> for the host... |
 | `jam-worker` | [index.ts](../../workers/jam-worker/src/index.ts) | 1.4k | ── Jam Signaling Worker WebSocket upgrade router → Durable Object signaling relay. |
 
 <!-- END:GENERATED module-map -->
@@ -526,6 +527,7 @@ The headless preview lies in specific, repeatable ways:
 | `pnpm dev:seed` | `node scripts/seed-dev-league.mjs` |
 | `pnpm dev:seed:reset` | `node scripts/seed-dev-league.mjs --reset` |
 | `pnpm dev:uvr-worker` | `npx wrangler dev -c wrangler.uvr-dev.jsonc --port 8790 --var DB_API_URL:http://localhost:8788` |
+| `pnpm dev:party` | `cd workers/party-worker && npx wrangler dev --ip 0.0.0.0 --port 8791` |
 | `pnpm dev:runpod` | `cross-env VITE_OVERRIDE_ONNX_MODEL= VITE_UVR_WORKER=1 VITE_UVR_PROXY_PORT=8790 vite` |
 | `pnpm build` | `vite build && node scripts/assert-no-portable-console.mjs dist && node scripts/assert-glassworks-listing.mjs dist --unlisted && node scripts/assert-draft-lessons.mjs dist --hidden && node scripts/assert-experimental-features.mjs dist --off` |
 | `pnpm build:tours` | `cross-env VITE_API_BASE_URL= VITE_OVERRIDE_ONNX_MODEL= VITE_JAM_MOCK_SIGNALING=1 VITE_GOOGLE_ADS_TAG_ID= VITE_GA4_MEASUREMENT_ID= vite build && node scripts/assert-no-portable-console.mjs dist && node scripts/assert-glassworks-listing.mjs dist --unlisted && node scripts/assert-draft-lessons.mjs dist --hidden && node scripts/assert-experimental-features.mjs dist --off` |
@@ -539,6 +541,7 @@ The headless preview lies in specific, repeatable ways:
 | `pnpm test:run` | `vitest run` |
 | `pnpm test:db` | `vitest run workers/db-worker` |
 | `pnpm test:jam` | `vitest run workers/jam-worker` |
+| `pnpm test:party` | `vitest run --config workers/party-worker/vitest.config.ts` |
 | `pnpm test:coverage` | `vitest run --coverage` |
 | `pnpm test:scripts` | `node --test scripts/*.test.mjs` |
 | `pnpm test:e2e` | `playwright test` |
@@ -615,6 +618,7 @@ The headless preview lies in specific, repeatable ways:
 | `pnpm deploy:db:prod` | `cd workers/db-worker && pnpm exec wrangler deploy --env prod` |
 | `pnpm typecheck:db` | `tsc -p workers/db-worker && tsc -p workers/db-worker/node-tests` |
 | `pnpm typecheck:jam` | `tsc -p workers/jam-worker` |
+| `pnpm typecheck:party` | `tsc -p workers/party-worker && tsc -p workers/party-worker/client` |
 | `pnpm size` | `vite build && du -sh dist/assets/*.js dist/assets/*.css dist/assets/*.wasm 2>/dev/null | sort -rh` |
 <!-- END:GENERATED scripts -->
 
