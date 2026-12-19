@@ -32,7 +32,16 @@
 //     account. By continuing you accept the {}."). A slot stands for two
 //     words at most, beside a word of three letters or more, and a fragment
 //     has three words or more, so a template cannot pass a sentence that
-//     changed. Name the pin test behind each one too.
+//     changed. Name the pin test behind each one too;
+//   - a static phrase of a word or two that a string of the other side's
+//     changed files holds whole, among its words, is listed with that
+//     string, and passes: a piece the old code glued into a line that a
+//     whole message now holds ("Up" in "Up a {size}"), or a phrase a
+//     message now gives whole that the old code built by changing a word
+//     ("a third below", from "A third below" lowercased, held in "Every
+//     note a third below."). A phrase beside a slot is a line that took a
+//     value ("Your turn" in "Your turn: {n}"), and still fails. Name the
+//     pin behind each one too.
 //
 // Placeholders and slots compare as `{}`, so `${count} songs` and `{n} songs`
 // are the same string, and white space compares as one space, as JSX shows
@@ -672,6 +681,29 @@ function builtBy(text, templates) {
 }
 
 /**
+ * A string of `strings` (the other side's changed files) that holds `text`
+ * whole, as words among its words, for a phrase of a word or two; null when
+ * none does or the phrase is longer. A phrase beside a slot does not count:
+ * it is a line that took a value. Three words or more are a fragment, which
+ * only a template builds (`builtBy`).
+ */
+function heldWhole(text, strings) {
+  if (wordsOf(text, 2).length > 2) return null
+  const whole = new RegExp(
+    `(?<![\\p{L}\\p{N}'\u2019])${escapeRegExp(text)}(?![\\p{L}\\p{N}'\u2019])`,
+    'u',
+  )
+  return (
+    strings.find(
+      (other) =>
+        other.text !== text &&
+        whole.test(other.text) &&
+        !besideSlot(text, other.text),
+    )?.text ?? null
+  )
+}
+
+/**
  * The two sides compared. Each side is the English of its changed files
  * (`strings`) and every string it holds, the English of every `defineCopy`
  * object in its tree included (`pool`).
@@ -690,14 +722,19 @@ export function compareEnglish(base, head) {
   const recounted = [...before]
     .filter(([text, n]) => after.has(text) && after.get(text) !== n)
     .map(([text, n]) => ({ text, base: n, head: after.get(text) }))
-  /** A side's static strings, each with the other side's template that builds it, or null. */
+  /**
+   * A side's static strings, each with the other side's template that
+   * builds it, or the other side's string that holds it whole, or null.
+   */
   const builtOn = (strings, other) => {
     const templates = templatesOf(other.pool)
     return strings
       .filter(({ dynamic }) => !dynamic)
       .map((string) => ({
         ...string,
-        template: builtBy(string.text, templates),
+        template:
+          builtBy(string.text, templates) ??
+          heldWhole(string.text, other.strings),
       }))
   }
   const removedStatic = builtOn(removed, head)
