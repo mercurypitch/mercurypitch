@@ -15,8 +15,10 @@ import { createSignal, For, Show } from 'solid-js'
 import { CheckSmall, ChevronDown, X } from '@/components/icons'
 import { Sheet } from '@/components/mobile/Sheet'
 import styles from '@/components/room-kit/LevelControl.module.css'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import type { HarmonyWayId } from '@/stores/harmony-store'
 import { harmonyWay, setHarmonyWay } from '@/stores/harmony-store'
+import { HARMONY } from './harmony.messages'
 
 interface WayOption {
   readonly id: HarmonyWayId
@@ -26,18 +28,31 @@ interface WayOption {
   readonly line: string
 }
 
+/** The two ways, each word read where it is drawn. */
 const WAYS: readonly WayOption[] = [
   {
     id: 'turns',
-    chip: 'Turns',
-    name: 'Take turns',
-    line: "Merc sings his line, then you sing yours. On the phone's speaker.",
+    get chip() {
+      return HARMONY.turnsChip
+    },
+    get name() {
+      return HARMONY.turnsName
+    },
+    get line() {
+      return HARMONY.turnsLine
+    },
   },
   {
     id: 'together',
-    chip: 'Together',
-    name: 'Together',
-    line: 'You sing while he does. Headphones on, so the mic hears only you.',
+    get chip() {
+      return HARMONY.togetherChip
+    },
+    get name() {
+      return HARMONY.togetherName
+    },
+    get line() {
+      return HARMONY.togetherLine
+    },
   },
 ]
 
@@ -51,8 +66,6 @@ export function HarmonyWays(): JSX.Element {
     setHarmonyWay(id)
     setOpen(false)
   }
-  const chipSays = (): string =>
-    harmonyWay() === 'together' ? 'singing together' : 'taking turns'
   return (
     <span class={styles.control}>
       <button
@@ -60,7 +73,7 @@ export function HarmonyWays(): JSX.Element {
         class={styles.pill}
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        aria-label={`How to sing it: ${chipSays()}`}
+        aria-label={HARMONY.waysSaid(harmonyWay())}
         data-testid="harmony-ways"
       >
         {wayOf(harmonyWay()).chip}
@@ -69,23 +82,23 @@ export function HarmonyWays(): JSX.Element {
       <Sheet
         isOpen={open()}
         close={() => setOpen(false)}
-        ariaLabel="How to sing it"
+        ariaLabel={HARMONY.ways}
       >
         <div class={styles.head}>
           <div>
-            <h2 class={styles.title}>How to sing it</h2>
-            <p class={styles.sub}>The room keeps your choice for next time.</p>
+            <h2 class={styles.title}>{HARMONY.ways}</h2>
+            <p class={styles.sub}>{HARMONY.waysKept}</p>
           </div>
           <button
             type="button"
             class={styles.close}
             onClick={() => setOpen(false)}
-            aria-label="Close"
+            aria-label={ROOM_KIT.close}
           >
             <X />
           </button>
         </div>
-        <div class={styles.levels} role="group" aria-label="Ways">
+        <div class={styles.levels} role="group" aria-label={HARMONY.waysGroup}>
           <For each={WAYS}>
             {(way) => (
               <button

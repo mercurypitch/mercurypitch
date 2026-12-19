@@ -18,6 +18,7 @@
 import type { DemoCue as KitDemoCue, DemoMark as KitDemoMark, DemoTimeline, } from '@/components/demo-kit/demo-plan'
 import { planDemo } from '@/components/demo-kit/demo-plan'
 import { DEMO_WORDS } from '@/components/demo-kit/demo-words'
+import { HOME_NOTE_DEMO } from './demo-cues.messages'
 import type { HomeNoteDemoMark, HomeNoteDemoTake } from './demo-script'
 import { demoTake } from './demo-script'
 
@@ -90,16 +91,7 @@ export const DEMO_COPY = DEMO_WORDS
 
 /** A tooltip's words: what the voice did, and what to do about it. */
 export function demoCueText(id: DemoCueId): string {
-  switch (id) {
-    case 'band':
-      return 'The band plays a few chords in a key, then stops.'
-    case 'turn':
-      return 'Then sing the note that feels like home, on the beam.'
-    case 'chord':
-      return "That was the last chord's note, not home. Listen: home."
-    case 'home':
-      return 'Home, where the chords come to rest: the lamp lights.'
-  }
+  return HOME_NOTE_DEMO[id]
 }
 
 export type HomeNoteDemoPlan = DemoTimeline<DemoCueId, HomeNoteDemoTake> & {

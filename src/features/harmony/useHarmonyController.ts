@@ -41,6 +41,7 @@ import { createMercSinger, singing } from '@/components/room-kit/merc-singer'
 import { createMercSpeech, speakingLines, } from '@/components/room-kit/merc-speech'
 import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
 import { SILENT_VOICE } from '@/components/room-kit/room-constants'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import { createRoomLife } from '@/components/room-kit/room-life'
 import { openRoomMic } from '@/components/room-kit/room-mic'
 import { outputLatency, SYNTH_VOICE } from '@/components/room-kit/round-voice'
@@ -57,16 +58,16 @@ import type { ExerciseLevel } from '@/stores/exercise-level'
 import { exerciseLevel, exerciseLevelName } from '@/stores/exercise-level'
 import { harmonyDemoAutoPlays, harmonyWay } from '@/stores/harmony-store'
 import { vocalRangePreset } from '@/stores/settings-store'
+import { HARMONY } from './harmony.messages'
 import type { HarmonyController, HarmonyControllerOptions, HarmonyLampState, HarmonyTrailSink, } from './harmony-controller-contract'
-import { YOUR_TURN } from './harmony-controller-contract'
 import type { HarmonyLine } from './harmony-line'
 import { planLines } from './harmony-line'
 import type { HarmonyEvent, HarmonyState, LineOutcome } from './harmony-machine'
 import { harmonyReducer, INITIAL_HARMONY_STATE, isRunPhase, isSinging, liveLine, } from './harmony-machine'
 import { after, mercCall, mercLine, missedPair } from './harmony-phrase'
 import { createLineReplay } from './harmony-replay'
-import type { HarmonyLevel } from './harmony-rules'
-import { AFTER_ANSWER_MS, BETWEEN_LINES_MS, HARMONY_LEVELS, HARMONY_LINES, SOUND_LEAD_SECONDS, taskName, TOGETHER_BREATH_SECONDS, togetherRules, VOICE_TAIL_SECONDS, } from './harmony-rules'
+import type { HarmonyLevel, HarmonySide } from './harmony-rules'
+import { AFTER_ANSWER_MS, BETWEEN_LINES_MS, HARMONY_LEVELS, HARMONY_LINES, SOUND_LEAD_SECONDS, taskSide, TOGETHER_BREATH_SECONDS, togetherRules, VOICE_TAIL_SECONDS, } from './harmony-rules'
 import type { HarmonySummary } from './harmony-run'
 import { callMoment, keepHarmonyRun, landedMoment, missedFields, missedMoment, resultMoment, summarizeRun, } from './harmony-run'
 import { createHarmonyTurn } from './harmony-turn'
@@ -95,7 +96,7 @@ export function useHarmonyController(
   const [state, setState] = createSignal<HarmonyState>(INITIAL_HARMONY_STATE)
   const [line, setLine] = createSignal('')
   const [chip, setChip] = createSignal<string | null>(null)
-  const [task, setTask] = createSignal<string | null>(null)
+  const [task, setTask] = createSignal<HarmonySide | null>(null)
   const [summary, setSummary] = createSignal<HarmonySummary | null>(null)
   const [resultLevel, setResultLevel] = createSignal('')
   const [mercLit, setMercLit] = createSignal(0)
@@ -115,6 +116,9 @@ export function useHarmonyController(
   }
   const phase = () => untrack(state).phase
   const runWay = () => untrack(state).way
+  /** The chip for a line: which of the run's lines it is. */
+  const lineOf = (current: HarmonyLine): string =>
+    HARMONY.lineOf(untrack(state).lines.length, { index: current.index + 1 })
   const say = speakingLines(lines, speech, setLine)
   /** His opening line: for the way, and whether he sings the harmony first. */
   const introMoment = createMemo((): HarmonyMoment => {
@@ -335,7 +339,7 @@ export function useHarmonyController(
       setDemoRules(take.rules)
       setMercLit(0)
       setLamps(waiting(take.line))
-      setTask(taskName(take.line.below))
+      setTask(taskSide(take.line.below))
       setAnswering(null)
     })
     callCount += 1
@@ -357,8 +361,8 @@ export function useHarmonyController(
     if (current === null || phase() !== 'call') return
     heardAgain = false
     batch(() => {
-      setChip(`Line ${current.index + 1} of ${untrack(state).lines.length}`)
-      setTask(taskName(current.below))
+      setChip(lineOf(current))
+      setTask(taskSide(current.below))
       setAnswering(null)
       say(callMoment(current, runWay(), rules.mercSingsBoth))
     })
@@ -374,7 +378,7 @@ export function useHarmonyController(
       if (current !== null) setLamps(waiting(current))
       // Together, no words: the chip keeps counting the lines.
       if (runWay() === 'turns') {
-        setChip(YOUR_TURN)
+        setChip(ROOM_KIT.yourTurn)
         setLine('')
       }
     })
@@ -456,7 +460,7 @@ export function useHarmonyController(
     const take = scripted
     if (take === null) haptics.tapLight()
     batch(() => {
-      setChip('In harmony')
+      setChip(HARMONY.inHarmony)
       if (take === null) say(landedMoment(current))
     })
     merc.cheer()
@@ -472,7 +476,7 @@ export function useHarmonyController(
     const at = outcome.firstMiss ?? 0
     const fields = missedFields(outcome)
     batch(() => {
-      setChip(fields === null ? null : `It was ${fields.note}`)
+      setChip(fields === null ? null : HARMONY.itWas({ note: fields.note }))
       setAnswering(at)
       if (take === null) say(missedMoment(outcome), fields ?? undefined)
     })
@@ -635,7 +639,7 @@ export function useHarmonyController(
     capture.takeFrames()
     dispatch({ type: 'hearAgain' })
     heardAgain = true
-    setChip(`Line ${current.index + 1} of ${untrack(state).lines.length}`)
+    setChip(lineOf(current))
     callLine(current)
   }
 

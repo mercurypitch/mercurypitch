@@ -6,6 +6,7 @@
 import type { JSX } from 'solid-js'
 import { For, Index } from 'solid-js'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
+import { HOME_NOTE } from './home-note.messages'
 import { chordLampsLabel, chordLampState, keyLampLabel, } from './home-note-lamps'
 import type { RoundOutcome } from './home-note-machine'
 import type { Chord } from './home-note-rules'
@@ -60,7 +61,7 @@ export function KeyLamps(props: KeyLampsProps): JSX.Element {
       style={{
         'grid-template-columns': `repeat(${props.outcomes.length}, minmax(0, 1fr))`,
       }}
-      aria-label="The run's keys. Tap one to hear its intro and home again"
+      aria-label={HOME_NOTE.keysSaid}
       data-testid="home-note-keys"
     >
       <For each={props.outcomes}>

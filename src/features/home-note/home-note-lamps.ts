@@ -12,6 +12,7 @@
 // What the lamps show, as pure functions: HomeNoteLamps.tsx draws them.
 
 import { midiToNoteNameOctave } from '@/lib/note-utils'
+import { HOME_NOTE } from './home-note.messages'
 import type { RoundOutcome } from './home-note-machine'
 import type { Chord } from './home-note-rules'
 
@@ -31,40 +32,40 @@ export function chordLampState(
   return index === begun - 1 && !over ? 'playing' : 'played'
 }
 
-/** Each chord as a musician says it. */
-const SAID_CHORD: Readonly<Record<Chord, string>> = {
-  I: 'the one',
-  IV: 'the four',
-  V: 'the five',
-}
-
-const SAID_STATE: Readonly<Record<ChordLampState, string>> = {
-  toCome: 'to come',
-  playing: 'playing',
-  played: 'played',
-}
-
-/** The intro's lamps in words, for a screen reader. */
+/**
+ * The intro's lamps in words, for a screen reader: each chord as a
+ * musician says it ("the one"), and how it stands, in a list.
+ */
 export function chordLampsLabel(
   chords: readonly Chord[],
   begun: number,
   over: boolean,
 ): string {
-  const lamps = chords.map(
-    (chord, i) =>
-      `${SAID_CHORD[chord]} ${SAID_STATE[chordLampState(i, begun, over)]}`,
+  const lamps = chords.map((chord, i) =>
+    HOME_NOTE.chordLamp({
+      chord: HOME_NOTE.chord(chord),
+      state: HOME_NOTE.chordState(chordLampState(i, begun, over)),
+    }),
   )
-  return `The band's chords: ${lamps.join(', ')}`
+  return HOME_NOTE.chordsSaid({ chords: lamps.join(', ') })
 }
 
 /** A note's name as it is said: "A#3" is "A sharp 3". */
 export function saidNote(midi: number): string {
-  return midiToNoteNameOctave(midi).replace('#', ' sharp ')
+  const name = midiToNoteNameOctave(midi)
+  const sharp = name.indexOf('#')
+  return sharp === -1
+    ? name
+    : HOME_NOTE.sharpNote({
+        letter: name.slice(0, sharp),
+        octave: name.slice(sharp + 1),
+      })
 }
 
 /** A key's lamp at the result, in words: what its button does. */
 export function keyLampLabel(outcome: RoundOutcome): string {
-  return `Key ${outcome.round.index + 1}, home ${saidNote(outcome.round.home)}, ${
-    outcome.landed ? 'found' : 'missed'
-  }. Hear it again`
+  return HOME_NOTE.keySaid(outcome.landed ? 'found' : 'missed', {
+    index: outcome.round.index + 1,
+    note: saidNote(outcome.round.home),
+  })
 }

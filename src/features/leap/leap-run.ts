@@ -16,6 +16,7 @@ import { EXERCISE_LEAP_CLIFFS } from '@/lib/domain/exercise-contracts'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
 import type { ExerciseLevel } from '@/stores/exercise-level'
 import { recordLeapBest } from '@/stores/leap-store'
+import { LEAP } from './leap.messages'
 import type { RoundOutcome } from './leap-machine'
 import type { LeapRound } from './leap-round'
 import type { LeapKind, LeapLevel, LeapSong } from './leap-rules'
@@ -58,7 +59,7 @@ export function summarizeRun(outcomes: readonly RoundOutcome[]): LeapSummary {
 /** The result's line under the count: how quickly the leaps landed. */
 export function detailLine(summary: LeapSummary): string | null {
   if (summary.seconds === null) return null
-  return `Landed in ${summary.seconds.toFixed(1)} s on average`
+  return LEAP.detail({ seconds: summary.seconds.toFixed(1) })
 }
 
 /** One of the result's rows: a leap the run asked for, and how each try went. */

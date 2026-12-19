@@ -16,6 +16,7 @@
 import type { DemoCue as KitDemoCue, DemoMark as KitDemoMark, DemoTimeline, } from '@/components/demo-kit/demo-plan'
 import { planDemo } from '@/components/demo-kit/demo-plan'
 import { DEMO_WORDS } from '@/components/demo-kit/demo-words'
+import { LEAP_DEMO } from './demo-cues.messages'
 import type { LeapDemoMark, LeapDemoTake } from './demo-script'
 import { demoTake } from './demo-script'
 
@@ -87,16 +88,7 @@ export const DEMO_COPY = DEMO_WORDS
 
 /** A tooltip's words: what the voice did, and what to do about it. */
 export function demoCueText(id: DemoCueId): string {
-  switch (id) {
-    case 'call':
-      return 'I sing my note first, on my ledge.'
-    case 'leap':
-      return 'Sing my note back, then leap up to the band of light.'
-    case 'short':
-      return 'Short, so the lantern stays dark. Listen: my note, then the leap.'
-    case 'lands':
-      return 'Held in the light: the leap lands, and the lantern lights.'
-  }
+  return LEAP_DEMO[id]
 }
 
 export type LeapDemoPlan = DemoTimeline<DemoCueId, LeapDemoTake> & {

@@ -3,12 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as SpeechModule from '@/components/room-kit/merc-speech'
 import type * as CaptureModule from '@/components/room-kit/useExerciseCapture'
 import { midiToF0 } from '@/lib/glass/test-frames'
+import { setAppLocale } from '@/lib/i18n/locale'
+import { withLocale } from '@/lib/i18n/testing'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import type { PhraseNote } from '@/lib/sequence/sequence-engine'
 import { setExerciseLevel } from '@/stores/exercise-level'
 import type * as HarmonyStoreModule from '@/stores/harmony-store'
 import { HARMONY_BESTS_KEY, HARMONY_WAY_KEY, resetHarmonyStoreForTests, } from '@/stores/harmony-store'
+import { plainEnglishAcross } from '@/tests/helpers/pseudo-rich'
+import { DEMO_CUES, demoCueText } from './demo/demo-cues'
 import { BETWEEN_LINES_MS, HARMONY_LEVELS, HARMONY_LINES, MERC_GAP_SECONDS, } from './harmony-rules'
+import { createHarmonyLines, HARMONY_LINES_TABLE } from './merc-lines'
 
 // ── A capture the test feeds by hand ────────────────────────────
 
@@ -509,5 +514,117 @@ describe('Harmony', () => {
     await startRun()
     expect(phase()).toBe('blocked')
     expect(screen.getByTestId('harmony-retry').textContent).toMatch(/Try again/)
+  })
+
+  describe('in the pseudo-language', () => {
+    // Every word Harmony writes itself comes through the language layer
+    // (harmony.messages.ts, merc-lines.messages.ts, demo-cues.messages.ts),
+    // and so does every word of the room kit it shows. What a
+    // pseudo-language page still shows in plain English is the level's
+    // name on the kit's pill, which is Settings' word and moves with
+    // Settings. Note names never change, and the sweep lets them through.
+    // The level's note under the count and a row's count draw their
+    // values as text of their own, as the screen always has, so each is
+    // read as the one line it is.
+    const PSEUDO = /^⟦.*⟧$/su
+    const LINES =
+      '[data-testid="harmony-result-level"], [data-testid="harmony-row"] [class*="count"]'
+    const left = (): string[] => plainEnglishAcross(document.body, LINES)
+
+    beforeEach(() => {
+      setAppLocale('en-XA')
+    })
+
+    it("shows the room, its ways sheet, a run in turns and its result in the layer's words", async () => {
+      render(() => <HarmonyRoom onDone={() => undefined} />)
+      const atRest = ['Learning']
+      expect(left()).toEqual(atRest)
+      expect(
+        screen.getByTestId('harmony-ways').getAttribute('aria-label'),
+      ).toMatch(PSEUDO)
+      fireEvent.click(screen.getByTestId('harmony-ways'))
+      expect(
+        screen
+          .getAllByTestId('harmony-ways-option')
+          .map((way) => way.textContent),
+      ).toEqual([
+        expect.stringMatching(/^⟦.*⟧⟦.*⟧$/su),
+        expect.stringMatching(/^⟦.*⟧⟦.*⟧$/su),
+      ])
+      expect(left()).toEqual(atRest)
+      fireEvent.click(screen.getAllByTestId('harmony-ways-option')[0])
+
+      await startRun()
+      expect(chip()).toMatch(PSEUDO)
+      const during: string[] = []
+      for (let line = 0; line < HARMONY_LINES; line++) {
+        during.push(...left())
+        const notes = harmony()
+        toTurn()
+        during.push(...left())
+        if (line === 1) {
+          run(12_200)
+          during.push(...left())
+          run(2_000 + 700 + 400)
+          continue
+        }
+        singLine(notes)
+        during.push(...left())
+        run(BETWEEN_LINES_MS)
+      }
+      expect(during).toEqual([])
+      expect(phase()).toBe('result')
+      expect(screen.getByTestId('harmony-detail').textContent).toMatch(PSEUDO)
+      expect(left()).toEqual(atRest)
+
+      fireEvent.click(screen.getAllByTestId('harmony-row')[1])
+      await settle()
+      expect(
+        screen.getAllByTestId('harmony-row')[1].getAttribute('aria-label'),
+      ).toMatch(PSEUDO)
+      expect(left()).toEqual(atRest)
+    })
+
+    it("shows a line sung together in the layer's words", async () => {
+      localStorage.setItem(HARMONY_WAY_KEY, 'together')
+      render(() => <HarmonyRoom onDone={() => undefined} />)
+      await startRun()
+      toTurn()
+      expect(phase()).toBe('together')
+      expect(
+        screen.getByTestId('harmony-together').getAttribute('aria-label'),
+      ).toMatch(PSEUDO)
+      expect(left()).toEqual([])
+    })
+
+    it("reads the demo's tooltips in the language shown", () => {
+      expect(
+        DEMO_CUES.map((cue) => demoCueText(cue.id)).filter(
+          (text) => !PSEUDO.test(text),
+        ),
+      ).toEqual([])
+    })
+
+    it("reads Merc's lines in the language shown, each keeping its id", () => {
+      const read = (): string[][] =>
+        Object.values(HARMONY_LINES_TABLE).flatMap((lines) =>
+          lines.map((line) => [line.id, line.text]),
+        )
+      const shown = read()
+      const english = withLocale('en', read)
+      expect(shown.map(([id]) => id)).toEqual(english.map(([id]) => id))
+      expect(shown.filter(([, text]) => !PSEUDO.test(text))).toEqual([])
+      // A missed line's words are picked by the way, its notes filled in.
+      expect(
+        createHarmonyLines(() => 0).line('missed', {
+          from: 'E4',
+          note: 'C4',
+          way: 'below',
+        }),
+      ).toEqual({
+        id: 'missed-listen',
+        text: expect.stringMatching(/^⟦[^⟧]*E4[^⟧]*C4[^⟧]*⟧$/su),
+      })
+    })
   })
 })

@@ -2522,6 +2522,20 @@ before it is saved.
 **Rule:** for a slot whose width comes from its own text, lengthen what it is sized from (the hidden copy and the card together) and lay it out again (the layer's `resize` listener), or take the cap from the code; the room is the cap less the padding and the edge (214 px for a tooltip at 390 px).
 **See:** `src/components/demo-kit/DemoLayer.tsx` (`MAX_TIP_WIDTH`), `src/features/long-note/demo/demo-cues.messages.ts`
 
+### Keep a number's `toFixed` while its words move
+
+**Symptom:** moving Leap's and Home note's time on average to `formatNumber(seconds, { maximumFractionDigits: 1 })` turned "0.3 s" into "0.4 s" for 0.35 s, which the pin tests caught, and put 336 bytes on Drum Night's first paint, which had 576 to spare under its ceiling.
+**Cause:** `toFixed` rounds the number as stored (0.35 is 0.34999...), down; `Intl.NumberFormat` rounds the shortest decimal that names it, "0.35", half up. And the web build puts everything under `src/lib/i18n/` in the `i18n` chunk that Drum Night loads first, so the first room to import `format.ts` brings it there.
+**Rule:** a move keeps a number written as code wrote it, and the message takes the string; its formatting is the next phase's. When a decimal does move to `formatNumber`, format `Number(value.toFixed(n))`, pin the half-way values (0.35, 1.25, 2.25), and measure Drum Night's first paint.
+**See:** `src/features/leap/leap-run.ts` (`detailLine`), `src/features/leap/leap-english.test.tsx`
+
+### Draw a value beside a line's words as text of its own, as the base did
+
+**Symptom:** after Home note's, Leap's and Harmony's move, the result's level note ("Keys found at Singer") and Harmony's row counts differed from the base screenshots by a subpixel step in a few glyphs, with the same words, font and box.
+**Cause:** the base drew `Keys found at {props.level}` as two text nodes and `{row.landed} of {row.notes.length}` as three. The move read each as one message and drew one text node, so the glyphs after the old joins started from another position. "Keep a moved line in one run of text" is the same step the other way.
+**Rule:** where the base drew a value beside JSX text, read the message with its slots left as written and draw the value with `withSlots`, so the runs of text stay the base's, and compare screenshots pixel for pixel. Its walk reads the line whole with `plainEnglishAcross`.
+**See:** `src/features/harmony/HarmonyResult.tsx` (`linesAt`, `rowCount`), `src/features/harmony/HarmonyRoom.test.tsx`
+
 ## Process
 
 ### Validate native notation, not just the exporter importing its own bytes

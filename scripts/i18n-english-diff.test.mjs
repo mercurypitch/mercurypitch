@@ -553,6 +553,79 @@ test('builds nothing from a template with no word of its own, or a short phrase 
   assert.deepEqual(diff.built, { removed: [], added: [] })
 })
 
+test('lists a phrase of a word or two that a string of the other side holds whole, and passes', () => {
+  const leapBefore = `export function leapName(up: boolean, size: string): string {
+  return \`\${up ? 'Up' : 'Down'} a \${size}\`
+}
+`
+  const leapAfter = `import { PROMISE } from './promise.messages'
+
+export function leapName(up: boolean, size: string): string {
+  return PROMISE.line(up ? 'up' : 'down', { size })
+}
+`
+  const taskBefore = `export const task = (below: boolean): string =>
+  below ? 'A third below' : 'A third above'
+export const said = (below: boolean): string =>
+  \`Sing \${task(below).toLowerCase()} his line.\`
+export const LANDED = ['Every note a third below.', 'Every note a third above.']
+`
+  const taskAfter = `export const TASK = { below: 'A third below', above: 'A third above' }
+export const IN_LINE = { below: 'a third below', above: 'a third above' }
+export const LANDED = ['Every note a third below.', 'Every note a third above.']
+`
+  const diff = compareEnglish(
+    side({ 'src/leap.ts': leapBefore, 'src/task.ts': taskBefore }),
+    side({
+      'src/leap.ts': leapAfter,
+      'src/task.ts': taskAfter,
+      'src/promise.messages.ts': oneMessage(
+        "select({ up: 'Up a {size}', down: 'Down a {size}' })",
+      ),
+    }),
+  )
+
+  assert.deepEqual(diff.static, { removed: [], added: [] })
+  assert.deepEqual(
+    diff.built.removed.map(({ text, template }) => [text, template]),
+    [
+      ['Up', 'Up a {}'],
+      ['Down', 'Down a {}'],
+    ],
+  )
+  assert.deepEqual(
+    diff.built.added.map(({ text, template }) => [text, template]),
+    [
+      ['a third below', 'Every note a third below.'],
+      ['a third above', 'Every note a third above.'],
+    ],
+  )
+})
+
+test('still fails a phrase of three words held whole, or a phrase a message holds beside a slot', () => {
+  const diff = compareEnglish(
+    side({
+      'src/a.tsx':
+        "export const A = (p: { note: boolean }) => <p>{p.note ? 'the note sung' : ''}</p>\n",
+      'src/b.tsx': 'export const B = () => <p>Your turn</p>\n',
+    }),
+    side({
+      'src/a.tsx': 'export const A = () => <p>Tap the note sung twice.</p>\n',
+      'src/b.tsx': `import { PROMISE } from './promise.messages'
+
+export const B = (p: { n: number }) => <p>{PROMISE.line({ n: p.n })}</p>
+`,
+      'src/promise.messages.ts': oneMessage("'Your turn: {n}'"),
+    }),
+  )
+
+  assert.deepEqual(
+    diff.static.removed.map(({ text }) => text),
+    ['the note sung', 'Your turn'],
+  )
+  assert.deepEqual(diff.built.removed, [])
+})
+
 // ------------------------------------------------------------
 // The command, on a repository of its own
 // ------------------------------------------------------------

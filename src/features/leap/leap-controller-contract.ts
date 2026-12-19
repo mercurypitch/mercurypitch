@@ -13,20 +13,21 @@ import type { MercState } from '@/lib/merc/constants'
 import type { MercVoice } from '@/lib/merc/sim'
 import type { LeapState } from './leap-machine'
 import type { LeapRound } from './leap-round'
-import type { LeapLevel } from './leap-rules'
+import type { LeapKind, LeapLevel } from './leap-rules'
 import type { LeapSummary } from './leap-run'
 import type { LeapScript } from './scripted-take'
-
-/** The chip while the singer sings. */
-export const YOUR_TURN = 'Your turn'
 
 /** What the leap's lamp under the chip shows. */
 export type LeapLampState = 'toCome' | 'landed' | 'missed'
 
-/** The leap's lamp: "Up a fifth", which way, and how it went. */
+/**
+ * The leap's lamp: the leap, named as the run names it ("Up a fifth", the
+ * sixth a "major sixth" where `precise`), and how it went. The lamp reads
+ * its name as it draws it.
+ */
 export interface LeapLampView {
-  readonly name: string
-  readonly up: boolean
+  readonly kind: LeapKind
+  readonly precise: boolean
   readonly state: LeapLampState
 }
 

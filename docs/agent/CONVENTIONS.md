@@ -443,6 +443,46 @@ kept for later.**
   (`Object.defineProperties` over `Object.getOwnPropertyDescriptors`), as
   `DEMO_COPY` does in `src/features/long-note/demo/demo-cues.ts`.
 
+**A run's rounds, a phrase in a sentence, a line picked by a field, and a
+value beside words.**
+
+- A round of a run ("Line {index} of {n}", "Key {index} of {n}") is a
+  `plural` with `other` alone, as the kit's `stopOf`, so a language with
+  more forms adds them.
+- A phrase that stands alone and also sits inside a sentence is two
+  `select`s with the same cases (`task` and `taskInLine` in
+  `harmony.messages.ts`; `leap` and `leapInLine` in `leap.messages.ts`,
+  whose cases carry the English article, `up-a` and `up-an`), never a word
+  lowercased or glued on in code. State keeps the case, not the words:
+  Leap's lamp keeps the leap's kind and reads its name as it draws it.
+- What a room's live region says is whole messages, each a sentence,
+  joined by code with ". " in the order they are said (`HarmonyRoom.tsx`).
+  No message is a piece of a sentence.
+- A line of Merc's whose words turn on a field of its moment (which way
+  the note went: "then E4 above it", "up to D4") is a `select` whose case
+  the field picks as the line is drawn. `createFieldLines`
+  (`src/components/room-kit/field-lines.ts`) builds a room's table over
+  the fields of the line being drawn; the ids, the picking and the filling
+  stay the kit's (`src/features/leap/merc-lines.ts`). Echo's lines pick
+  theirs in the room, with `write(fields)` (above).
+- A number in a message (a time on average, a count) is written by code
+  as before, `toFixed(1)` or plain digits, and the message takes the
+  string: a number's formatting is the next phase's (MISTAKES says why).
+  A list a screen reader hears is joined by code with ", ", as the
+  Storage screen's bar is, and its translator note says so
+  (`chordsSaid` in `home-note.messages.ts`).
+- Where the base drew a value beside JSX text
+  (`Keys found at {props.level}`, `{row.landed} of {row.notes.length}`),
+  read the message with its slots left as written and draw the value
+  with `withSlots`, so the line keeps the base's runs of text and its
+  screenshot stays the same pixel for pixel (`linesAt` and `rowCount` in
+  `HarmonyResult.tsx`). Its walk reads the line whole with
+  `plainEnglishAcross`.
+- The English diff passes a phrase of a word or two that a string of the
+  other side holds whole, among its words, and lists it with that string
+  ("Up" in "Up a {size}"; "a third below" in a level's line). A phrase
+  beside a slot is a line that took a value, and still fails.
+
 ---
 
 ## Private paths in public docs

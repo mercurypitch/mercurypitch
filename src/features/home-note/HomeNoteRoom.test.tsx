@@ -4,13 +4,18 @@ import type * as SpeechModule from '@/components/room-kit/merc-speech'
 import { MERC_FEET } from '@/components/room-kit/MercView'
 import type * as CaptureModule from '@/components/room-kit/useExerciseCapture'
 import { midiToF0 } from '@/lib/glass/test-frames'
+import { setAppLocale } from '@/lib/i18n/locale'
+import { withLocale } from '@/lib/i18n/testing'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import { setExerciseLevel } from '@/stores/exercise-level'
 import type * as HomeNoteStoreModule from '@/stores/home-note-store'
+import { plainEnglishAcross } from '@/tests/helpers/pseudo-rich'
+import { DEMO_CUES, demoCueText } from './demo/demo-cues'
 import { LANDSCAPE_PLATE_MEDIA, layoutHarbour } from './harbour-layout'
 import type { HomeRound } from './home-note-round'
 import type { HomeNoteLevel } from './home-note-rules'
 import { BETWEEN_ROUNDS_MS, HOME_NOTE_ROUNDS } from './home-note-rules'
+import { createHomeLines, HOME_LINES } from './merc-lines'
 
 // ── A capture the test feeds by hand ────────────────────────────
 
@@ -564,5 +569,87 @@ describe('Home note', () => {
     sideways = true
     for (const listener of turned) listener()
     expect(size()).toBe(on(true))
+  })
+
+  describe('in the pseudo-language', () => {
+    // Every word Home note writes itself comes through the language layer
+    // (home-note.messages.ts, merc-lines.messages.ts, demo-cues.messages.ts),
+    // and so does every word of the room kit it shows. What a
+    // pseudo-language page still shows in plain English is the level's
+    // name on the kit's pill, which is Settings' word and moves with
+    // Settings, and the chords' numerals on the band's lamps ("I", "IV",
+    // "V"), which are notation, as note names are. Note names never
+    // change, and the sweep lets them through. The level's note under
+    // the count draws the level as text of its own, as the screen always
+    // has, so it is read as the one line it is.
+    const PSEUDO = /^⟦.*⟧$/su
+    const left = (): string[] =>
+      plainEnglishAcross(
+        document.body,
+        '[data-testid="home-note-result-level"]',
+      )
+
+    beforeEach(() => {
+      setAppLocale('en-XA')
+    })
+
+    it("shows the room, the band's chords, a run key by key and its result in the layer's words", async () => {
+      render(() => <HomeNoteRoom onDone={() => undefined} />)
+      const atRest = ['Singer']
+      expect(left()).toEqual(atRest)
+
+      await startRun()
+      expect(
+        screen.getByTestId('home-note-chords').getAttribute('aria-label'),
+      ).toMatch(PSEUDO)
+      expect(left()).toEqual(['I', 'IV', 'V'])
+      const during: string[] = []
+      for (let round = 0; round < HOME_NOTE_ROUNDS; round++) {
+        toTurn()
+        during.push(...left())
+        if (round === 1) {
+          run(8000)
+        } else {
+          singing(home())
+          run(600)
+        }
+        during.push(...left())
+        silent()
+        run(BETWEEN_ROUNDS_MS)
+      }
+      expect(during).toEqual([])
+      expect(phase()).toBe('result')
+      expect(screen.getByTestId('home-note-detail').textContent).toMatch(PSEUDO)
+      expect(left()).toEqual(atRest)
+
+      fireEvent.click(screen.getAllByTestId('home-note-key')[1])
+      await settle()
+      expect(
+        screen.getAllByTestId('home-note-key')[1].getAttribute('aria-label'),
+      ).toMatch(PSEUDO)
+      expect(left()).toEqual(atRest)
+    })
+
+    it("reads the demo's tooltips in the language shown", () => {
+      expect(
+        DEMO_CUES.map((cue) => demoCueText(cue.id)).filter(
+          (text) => !PSEUDO.test(text),
+        ),
+      ).toEqual([])
+    })
+
+    it("reads Merc's lines in the language shown, each keeping its id", () => {
+      const read = (): string[][] =>
+        Object.values(HOME_LINES).flatMap((lines) =>
+          lines.map((line) => [line.id, line.text]),
+        )
+      const shown = read()
+      const english = withLocale('en', read)
+      expect(shown.map(([id]) => id)).toEqual(english.map(([id]) => id))
+      expect(shown.filter(([, text]) => !PSEUDO.test(text))).toEqual([])
+      expect(
+        createHomeLines(() => 0).line('missed', { note: 'F#3' }).text,
+      ).toMatch(/^⟦[^⟧]*F#3[^⟧]*⟧$/su)
+    })
   })
 })

@@ -10,15 +10,19 @@
 import type { JSX } from 'solid-js'
 import { LevelControl } from '@/components/room-kit/LevelControl'
 import type { ExerciseLevel } from '@/stores/exercise-level'
+import { LEAP } from './leap.messages'
 
-/** What each level asks of the singer in this room. */
-const LEVEL_LINES: Record<ExerciseLevel, string> = {
-  learning:
-    'Fourths and fifths up. Merc sings both notes and names the song, then you match him.',
-  singer:
-    'Fourths, fifths and sixths up. Merc sings his note and names the song; you find the leap.',
-  professional:
-    'Thirds to the octave, up and down, named by the interval alone, and less room around the note.',
+/** What each level asks of the singer in this room, read where it is drawn. */
+const LEVEL_LINES: Readonly<Record<ExerciseLevel, string>> = {
+  get learning() {
+    return LEAP.levelLearning
+  },
+  get singer() {
+    return LEAP.levelSinger
+  },
+  get professional() {
+    return LEAP.levelProfessional
+  },
 }
 
 export interface LeapLevelProps {

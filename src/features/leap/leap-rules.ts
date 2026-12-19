@@ -25,6 +25,7 @@
 
 import type { SequencePreset } from '@/lib/sequence/sequence-engine'
 import type { ExerciseLevel } from '@/stores/exercise-level'
+import { LEAP } from './leap.messages'
 
 /** Leaps in a run. */
 export const LEAP_ROUNDS = 6
@@ -102,15 +103,30 @@ export const LEAP_LEVELS: Readonly<Record<ExerciseLevel, LeapLevel>> = {
   },
 }
 
-/** Each size as a musician names it. */
-const SIZE_NAME: Readonly<Record<LeapSize, string>> = {
-  3: 'minor third',
-  4: 'major third',
+/** A size's case in the messages' `size`: each size as a musician names it. */
+type SizeCase =
+  | 'minor-third'
+  | 'major-third'
+  | 'fourth'
+  | 'fifth'
+  | 'minor-sixth'
+  | 'sixth'
+  | 'major-sixth'
+  | 'octave'
+
+const SIZE_CASE: Readonly<Record<LeapSize, SizeCase>> = {
+  3: 'minor-third',
+  4: 'major-third',
   5: 'fourth',
   7: 'fifth',
-  8: 'minor sixth',
+  8: 'minor-sixth',
   9: 'sixth',
   12: 'octave',
+}
+
+/** The size's case: `precise` names the sixth "major sixth". */
+function sizeCase(size: LeapSize, precise: boolean): SizeCase {
+  return precise && size === 9 ? 'major-sixth' : SIZE_CASE[size]
 }
 
 /**
@@ -118,14 +134,33 @@ const SIZE_NAME: Readonly<Record<LeapSize, string>> = {
  * sixth, at a level that asks for the minor one too.
  */
 export function sizeName(size: LeapSize, precise = false): string {
-  return precise && size === 9 ? 'major sixth' : SIZE_NAME[size]
+  return LEAP.size(sizeCase(size, precise))
+}
+
+/**
+ * The case of a leap's name in the messages (`leap`, `leapInLine`): its way,
+ * and the English article its size takes, "an" for the octave alone.
+ */
+function nameCase(
+  kind: LeapKind,
+  precise: boolean,
+): 'up-a' | 'up-an' | 'down-a' | 'down-an' {
+  const article = sizeCase(kind.size, precise) === 'octave' ? 'an' : 'a'
+  return kind.up ? `up-${article}` : `down-${article}`
 }
 
 /** The leap as a phrase: "Up a fifth", "Down an octave". */
 export function leapName(kind: LeapKind, precise = false): string {
-  const name = sizeName(kind.size, precise)
-  const article = name === 'octave' ? 'an' : 'a'
-  return `${kind.up ? 'Up' : 'Down'} ${article} ${name}`
+  return LEAP.leap(nameCase(kind, precise), {
+    size: sizeName(kind.size, precise),
+  })
+}
+
+/** The leap inside a sentence: "up a fifth", "down an octave". */
+export function leapInLine(kind: LeapKind, precise = false): string {
+  return LEAP.leapInLine(nameCase(kind, precise), {
+    size: sizeName(kind.size, precise),
+  })
 }
 
 /** The level asks for the minor sixth too: its sixth is named "major". */
