@@ -11,15 +11,22 @@
 import type { JSX } from 'solid-js'
 import { LevelControl } from '@/components/room-kit/LevelControl'
 import type { ExerciseLevel } from '@/stores/exercise-level'
+import { ECHO } from './echo.messages'
 
-/** What each level asks of an echo in this room. */
-const LEVEL_LINES: Record<ExerciseLevel, string> = {
-  learning:
-    'Three slow notes a phrase. An octave up or down still counts, and Merc sings a phrase again whenever you ask.',
-  singer:
-    'Four notes a phrase, in the octave Merc sings. He sings each phrase again once if you ask.',
-  professional:
-    'Five quick notes, with less room around each one. No repeats, and your timing counts too.',
+/**
+ * What each level asks of an echo in this room, each read in the app's
+ * language when the control shows it.
+ */
+const LEVEL_LINES: Readonly<Record<ExerciseLevel, string>> = {
+  get learning() {
+    return ECHO.levelLearning
+  },
+  get singer() {
+    return ECHO.levelSinger
+  },
+  get professional() {
+    return ECHO.levelProfessional
+  },
 }
 
 export interface EchoLevelProps {

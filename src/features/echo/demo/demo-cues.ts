@@ -17,6 +17,7 @@
 import type { DemoCue as KitDemoCue, DemoMark as KitDemoMark, DemoTimeline, } from '@/components/demo-kit/demo-plan'
 import { planDemo } from '@/components/demo-kit/demo-plan'
 import { DEMO_WORDS } from '@/components/demo-kit/demo-words'
+import { ECHO_DEMO } from './demo-cues.messages'
 import type { EchoDemoMark, EchoDemoTake } from './demo-script'
 import { demoTake } from './demo-script'
 
@@ -111,22 +112,12 @@ export const DEMO_BEATS = {
  */
 export const DEMO_COPY = DEMO_WORDS
 
-/** A tooltip's words: what the voice did, and what to do about it. */
+/**
+ * A tooltip's words: what the voice did, and what to do about it, in the
+ * app's language (demo-cues.messages.ts).
+ */
 export function demoCueText(id: DemoCueId): string {
-  switch (id) {
-    case 'call':
-      return 'I sing the phrase first. Each ring is one note.'
-    case 'early':
-      return 'Too early. Wait for my last note.'
-    case 'flat':
-      return 'Flat, so its star stays dark. Sing it a little higher.'
-    case 'lands':
-      return 'On the note: its star lights.'
-    case 'joins':
-      return 'Every note landed. The phrase joins the sky.'
-    case 'score':
-      return 'Each note you land counts.'
-  }
+  return ECHO_DEMO[id]
 }
 
 export type EchoDemoPlan = DemoTimeline<DemoCueId, EchoDemoTake> & {

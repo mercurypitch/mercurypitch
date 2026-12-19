@@ -40,6 +40,7 @@ import { createMercSpeech, speakingLines, } from '@/components/room-kit/merc-spe
 import { createQuietWatch, WALL_CLOCK } from '@/components/room-kit/quiet-watch'
 import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
 import { offerable, QUIET_LIMIT_SECONDS, SILENT_VOICE, } from '@/components/room-kit/room-constants'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import { createRoomLife } from '@/components/room-kit/room-life'
 import { openRoomMic } from '@/components/room-kit/room-mic'
 import { levelFromRms, newestLevel } from '@/components/room-kit/voice-level'
@@ -64,7 +65,7 @@ import type { CallNote, EarlyWatch } from './early-singing'
 import { centsOff, NO_EARLY, pitchOf, watchEarly } from './early-singing'
 import { preloadEchoResult } from './echo-art'
 import type { EchoController, EchoControllerOptions, EchoSummary, } from './echo-controller-contract'
-import { CALL_LEAD_SECONDS, DEMO_PHRASE_SHOW_MS, PHRASE_SHOW_MS, SETTLED_LEAD_SECONDS, YOUR_TURN, } from './echo-controller-contract'
+import { CALL_LEAD_SECONDS, DEMO_PHRASE_SHOW_MS, PHRASE_SHOW_MS, SETTLED_LEAD_SECONDS, } from './echo-controller-contract'
 import type { PlatePoint } from './echo-geometry'
 import type { EchoEvent, EchoState } from './echo-machine'
 import { echoReducer, initialEchoState, isRunPhase } from './echo-machine'
@@ -119,7 +120,8 @@ export function useEchoController(
   )
   const [scene, setSceneSignal] = createSignal<SkyScene>(EMPTY_SCENE)
   const [line, setLine] = createSignal('')
-  const [chip, setChip] = createSignal<string | null>(null)
+  // The chip's one state; its words are read where it is drawn.
+  const [yourTurn, setYourTurn] = createSignal(false)
   const [summary, setSummary] = createSignal<EchoSummary | null>(null)
   const [replays, setReplays] = createSignal(0)
   // The demo: on, and whether it is playing (its own say: not on its card).
@@ -293,7 +295,7 @@ export function useEchoController(
     lastStar = null
     early = NO_EARLY
     sink(null)
-    setChip(null)
+    setYourTurn(false)
     showRun(
       'call',
       next.notes.map((note) => Math.max(0, Math.round(appearMs(note)))),
@@ -319,7 +321,7 @@ export function useEchoController(
   /** The call has ended at the speaker: the singer's turn. */
   const toResponse = (): void => {
     dispatch({ type: 'heard' })
-    setChip(YOUR_TURN)
+    setYourTurn(true)
     merc.set('listen')
     showRun('response')
   }
@@ -505,7 +507,7 @@ export function useEchoController(
     sink(null)
     voice = SILENT_VOICE
     dispatch({ type: 'phrase-end' })
-    setChip(null)
+    setYourTurn(false)
     showRun('done')
     if (demoTake === null) {
       const { moment, fields } = phraseLine(take, rules().tolCents)
@@ -587,7 +589,7 @@ export function useEchoController(
     merc.stopCheering()
     batch(() => {
       also()
-      setChip(null)
+      setYourTurn(false)
       setScene(EMPTY_SCENE)
     })
   }
@@ -638,7 +640,7 @@ export function useEchoController(
     batch(() => {
       setSummary(null)
       setScene(EMPTY_SCENE)
-      setChip(null)
+      setYourTurn(false)
     })
     if (from === 'result') say('again')
     merc.stopCheering()
@@ -772,7 +774,7 @@ export function useEchoController(
     state,
     scene,
     line,
-    chip,
+    chip: () => (yourTurn() ? ROOM_KIT.yourTurn : null),
     summary,
     mercState: merc.state,
     mercVoice: () => (phase() === 'call' ? callVoice() : voice),

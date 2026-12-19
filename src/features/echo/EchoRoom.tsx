@@ -43,6 +43,7 @@ import { Volume2 } from '@/components/icons'
 import { MercView } from '@/components/room-kit/MercView'
 import type { MicState } from '@/components/room-kit/mic-state'
 import { micLabel as labelFor } from '@/components/room-kit/mic-state'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import { createMeasure, cssPx } from '@/components/room-kit/room-measure'
 import { ResultCard } from '@/components/room-kit/RoomHeader'
 import { createRoomShell, RoomShell, ShellBarEnd, ShellBubble, ShellDock, ShellHead, ShellSkip, } from '@/components/room-kit/RoomShell'
@@ -52,6 +53,7 @@ import { routineRun } from '@/components/room-kit/routine-stop'
 import { EXERCISE_ECHO_STARS } from '@/lib/domain/exercise-contracts'
 import { aimEchoTip } from './demo/tip-targets'
 import { useEchoDemo } from './demo/useEchoDemo'
+import { ECHO } from './echo.messages'
 import type { CityLightState } from './echo-art'
 import { CELEBRATION } from './echo-celebration'
 import type { EchoController, EchoSummary } from './echo-controller-contract'
@@ -104,24 +106,35 @@ interface RoomBox {
   readonly resultClear: number
 }
 
-/** What the mic says at rest: a tap starts a run. */
-const START_LABEL = 'Start: Merc sings, you sing it back'
-
 /** "17 of 20": the result's big number counts the lit stars. */
 export function landedText(summary: EchoSummary): string {
-  return `${summary.landed} of ${summary.notes}`
+  return ECHO.landedOf(summary.notes, { landed: summary.landed })
+}
+
+/**
+ * The line under "notes on pitch": the accuracy, and at Pro the timing.
+ * `said` is the same as a sentence, as a screen reader hears it.
+ */
+function detailOf(summary: EchoSummary, said: boolean): string | null {
+  const { inTime, notes } = summary
+  const accuracy =
+    summary.accuracy === null ? null : Math.round(summary.accuracy)
+  if (accuracy !== null && inTime !== null) {
+    const both = said ? ECHO.accuracyInTimeSaid : ECHO.accuracyInTime
+    return both(notes, { accuracy, inTime })
+  }
+  if (accuracy !== null) {
+    return said ? ECHO.accuracySaid({ accuracy }) : ECHO.accuracy({ accuracy })
+  }
+  if (inTime !== null) {
+    return (said ? ECHO.inTimeSaid : ECHO.inTime)(notes, { inTime })
+  }
+  return null
 }
 
 /** The line under "notes on pitch": the accuracy, and at Pro the timing. */
 export function resultDetail(summary: EchoSummary): string | null {
-  const parts: string[] = []
-  if (summary.accuracy !== null) {
-    parts.push(`Accuracy ${Math.round(summary.accuracy)}`)
-  }
-  if (summary.inTime !== null) {
-    parts.push(`In time ${summary.inTime} of ${summary.notes}`)
-  }
-  return parts.length === 0 ? null : parts.join(' · ')
+  return detailOf(summary, false)
 }
 
 export function EchoRoom(props: EchoRoomProps): JSX.Element {
@@ -156,7 +169,9 @@ export function EchoRoom(props: EchoRoomProps): JSX.Element {
                 ? null
                 : {
                     id: EXERCISE_ECHO_STARS,
-                    line: `${landedText(summary)} on pitch`,
+                    line: ECHO.stopLine(summary.notes, {
+                      landed: summary.landed,
+                    }),
                     settledNote: room.settledNote(),
                   }
             },
@@ -289,8 +304,11 @@ export function EchoRoom(props: EchoRoomProps): JSX.Element {
     if (phase() === 'response') return room.chip() ?? ''
     const summary = phase() === 'result' ? room.summary() : null
     if (summary === null) return room.line()
-    const detail = resultDetail(summary)
-    return `${landedText(summary)} notes on pitch.${detail === null ? '' : ` ${detail}.`} ${room.line()}`
+    const { landed, notes } = summary
+    const parts = [ECHO.landedSaid(notes, { landed })]
+    const detail = detailOf(summary, true)
+    if (detail !== null) parts.push(detail)
+    return [...parts, room.line()].join(' ')
   }
 
   /** The mic: ready, waiting through Merc's call, or hearing the reply. */
@@ -298,10 +316,10 @@ export function EchoRoom(props: EchoRoomProps): JSX.Element {
     echoMicState(room.state().phase, room.script.active())
 
   const micLabel = (): string => {
-    if (room.script.active()) return START_LABEL
-    if (phase() === 'starting') return 'Opening the microphone'
-    if (phase() === 'settle') return 'Listening for your note. Tap to stop'
-    return labelFor(micState(), START_LABEL)
+    if (room.script.active()) return ECHO.start
+    if (phase() === 'starting') return ROOM_KIT.micOpening
+    if (phase() === 'settle') return ROOM_KIT.micSettle
+    return labelFor(micState(), ECHO.start)
   }
 
   return (
@@ -354,7 +372,7 @@ export function EchoRoom(props: EchoRoomProps): JSX.Element {
           <div class={styles.result}>
             <ResultCard
               value={landedText(summary())}
-              detail="notes on pitch"
+              detail={ECHO.notesOnPitch}
               testId="echo-result"
               detailTestId="echo-result-label"
             />
@@ -380,7 +398,7 @@ export function EchoRoom(props: EchoRoomProps): JSX.Element {
           type="button"
           class={styles.replay}
           onClick={() => room.replay()}
-          aria-label="Hear it again"
+          aria-label={ECHO.hearAgain}
           data-testid="echo-replay"
         >
           <Volume2 />

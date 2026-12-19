@@ -3,18 +3,29 @@
 // ============================================================
 //
 // The room kit's room-lines.ts picks the next line for a moment, never the
-// same one twice running, and fills its fields. Echo's lines name more than
-// the note: `{nth}` is a note's place in the phrase ("second"), `{sung}`
-// and `{target}` are notes ("C4"), `{landed}`, `{count}` and `{total}` are
-// counts, and `{level}` is the level's name.
+// same one twice running. Echo's lines name more than the note: `{nth}` is
+// a note's place in the phrase (2 for the second), `{sung}` and `{target}`
+// are notes ("C4"), `{landed}`, `{count}` and `{total}` are counts, and
+// `{level}` is the level's name.
 //
 // Owner, 11 Oct 2026: plain words, one register. Each line says what the
 // voice did (on the note, flat, sharp, another note) and what to do about
 // it. No decoration, and nothing about the singer: the lines are about the
 // sound.
+//
+// The words are in merc-lines.messages.ts, read in the app's language each
+// time a line is said. Merc speaks English only: a line he says aloud is
+// found by its id, which no language changes, so his English recording
+// plays while his bubble shows the line translated, like a subtitle. A
+// count or a note's place can change a sentence's words in a language, so
+// each line reads its message with the fields it is said with (`write`):
+// a count picks its form, a place its whole sentence. Echo is the one room
+// whose lines do this today, so it is done here rather than in the room
+// kit's room-lines.ts.
 
-import type { LineTable, RoomLines } from '@/components/room-kit/room-lines'
+import type { LineValue, MercLine, RoomLines, } from '@/components/room-kit/room-lines'
 import { createRoomLines, fillLine } from '@/components/room-kit/room-lines'
+import { ECHO_MERC } from './merc-lines.messages'
 
 export type EchoMoment =
   | 'intro'
@@ -40,130 +51,11 @@ export type EchoMoment =
   | 'rest'
   | 'left'
 
-export const ECHO_LINES: LineTable<EchoMoment> = {
-  intro: [
-    { id: 'intro-first', text: 'I sing it first. Then you sing it back.' },
-    {
-      id: 'intro-listen',
-      text: 'Listen to my phrase, then sing it back to me.',
-    },
-  ],
-  // In the Warm-up: the storyboard's cue, one line every time.
-  routine: [
-    { id: 'routine-first', text: 'I sing it first. Then you sing it back.' },
-  ],
-  // No root yet: the singer's own note starts the phrases.
-  introAny: [
-    {
-      id: 'any-easy',
-      text: "Sing any easy note first. I'll start my phrases there.",
-    },
-    {
-      id: 'any-start',
-      text: "Start on a note that feels easy. I'll build my phrases on it.",
-    },
-  ],
-  found: [
-    { id: 'found-first', text: "Got it: {note}. Here's the first phrase." },
-    { id: 'found-from', text: "{note} it is. Here's my first phrase." },
-  ],
-  // Singing while Merc still sings: his voice is all the mic would hear.
-  early: [
-    { id: 'early-last', text: 'Wait for my last note, then sing.' },
-    { id: 'early-finish', text: 'Let me finish, then sing it back.' },
-  ],
-  flatNote: [
-    { id: 'flat-lift', text: 'The {nth} note sat flat. Lift it a little.' },
-    { id: 'flat-up', text: 'The {nth} note was a touch flat. Aim higher.' },
-  ],
-  sharpNote: [
-    { id: 'sharp-ease', text: 'The {nth} note went sharp. Ease it down.' },
-    {
-      id: 'sharp-down',
-      text: 'The {nth} note was a touch sharp. Come down a little.',
-    },
-  ],
-  otherNote: [
-    { id: 'other-was', text: 'You sang {sung}. That note was {target}.' },
-    { id: 'other-landed', text: 'That was {sung}. I sang {target}.' },
-  ],
-  slid: [
-    { id: 'slid-land', text: 'Land on each note before you move on.' },
-    { id: 'slid-stay', text: 'Stay on each note a moment, then move.' },
-  ],
-  silent: [
-    {
-      id: 'silent-after',
-      text: "I didn't hear you. Sing it back after my last note.",
-    },
-    {
-      id: 'silent-turn',
-      text: 'Nothing reached me. When my last note ends, it is your turn.',
-    },
-  ],
-  phraseAll: [
-    { id: 'all-count', text: 'All {count} notes. Next phrase.' },
-    { id: 'all-pitch', text: "All on pitch. Here's the next one." },
-  ],
-  phraseSome: [
-    { id: 'some-next', text: '{landed} of {count}. Next one.' },
-    { id: 'some-on', text: '{landed} of {count} on pitch. Next phrase.' },
-  ],
-  replay: [
-    { id: 'replay-once', text: 'Once more. Listen.' },
-    { id: 'replay-again', text: 'Here it is again.' },
-  ],
-  resultAll: [
-    { id: 'result-all', text: 'All {total} notes on pitch.' },
-    { id: 'result-every', text: 'Every note on pitch: {total} of {total}.' },
-  ],
-  resultLeapsFlat: [
-    {
-      id: 'leaps-flat',
-      text: 'Your jumps up landed flat. Aim higher on the leaps.',
-    },
-  ],
-  resultStepsSharp: [
-    {
-      id: 'steps-sharp',
-      text: 'Steps down ran sharp. Let them fall a little further.',
-    },
-  ],
-  resultEnds: [
-    {
-      id: 'ends-slipped',
-      text: 'The last notes slipped. Hold the end of each phrase a moment.',
-    },
-  ],
-  result: [
-    { id: 'result-on', text: '{landed} of {total} on pitch.' },
-    { id: 'result-stars', text: '{landed} of {total} stars lit.' },
-  ],
-  newBest: [
-    { id: 'best-level', text: 'New best at {level}: {landed} of {total}.' },
-  ],
-  again: [
-    { id: 'again-new', text: 'New phrases, same level.' },
-    { id: 'again-fresh', text: 'Fresh phrases. Same level.' },
-  ],
-  rest: [
-    {
-      id: 'rest-off',
-      text: 'No voice for a minute, so the mic is off. Tap it to sing.',
-    },
-  ],
-  left: [
-    {
-      id: 'left-stopped',
-      text: 'That run stopped when you left. Tap the mic to start again.',
-    },
-  ],
-}
-
 /** What a line's placeholders become. */
 export interface LineFields {
   readonly note?: string
-  readonly nth?: string
+  /** A note's place in its phrase, from 1: 2 is the second (echo-run.ts). */
+  readonly nth?: number
   readonly sung?: string
   readonly target?: string
   readonly landed?: number
@@ -172,11 +64,168 @@ export interface LineFields {
   readonly level?: string
 }
 
-const PLACES = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth']
+/**
+ * One of Merc's lines: its id, its words as written (`text`, each field
+ * left as its `{name}`), and its words for the fields it is said with.
+ */
+export interface EchoLine extends MercLine {
+  write(fields: LineFields): string
+}
 
-/** A note's place in its phrase, for `{nth}`: 0 is "first". */
-export function nthNote(index: number): string {
-  return PLACES[index] ?? `number ${index + 1}`
+/** A field's value, or its `{name}` as written while it has none. */
+function field(fields: LineFields, name: keyof LineFields): LineValue {
+  return fields[name] ?? `{${name}}`
+}
+
+/** The count that picks a counted line's form; none counts as "other". */
+function counted(count: number | undefined): number {
+  return count ?? Number.NaN
+}
+
+/** The places a line names whole; a later one is `other`, by its number. */
+const PLACES = ['1', '2', '3', '4', '5', '6'] as const
+
+/** The case of a line that names a note by its place in the phrase. */
+function placeOf(nth: number | undefined): (typeof PLACES)[number] | 'other' {
+  return nth === undefined ? 'other' : (PLACES[nth - 1] ?? 'other')
+}
+
+/** A line whose words are read from its message each time it is said. */
+function line(id: string, words: (fields: LineFields) => string): EchoLine {
+  return {
+    id,
+    write: words,
+    get text() {
+      return words({})
+    },
+  }
+}
+
+export const ECHO_LINES: Readonly<Record<EchoMoment, readonly EchoLine[]>> = {
+  intro: [
+    line('intro-first', () => ECHO_MERC.introFirst),
+    line('intro-listen', () => ECHO_MERC.introListen),
+  ],
+  // In the Warm-up: the storyboard's cue, one line every time.
+  routine: [line('routine-first', () => ECHO_MERC.introFirst)],
+  // No root yet: the singer's own note starts the phrases.
+  introAny: [
+    line('any-easy', () => ECHO_MERC.anyEasy),
+    line('any-start', () => ECHO_MERC.anyStart),
+  ],
+  found: [
+    line('found-first', (f) =>
+      ECHO_MERC.foundFirst({ note: field(f, 'note') }),
+    ),
+    line('found-from', (f) => ECHO_MERC.foundFrom({ note: field(f, 'note') })),
+  ],
+  // Singing while Merc still sings: his voice is all the mic would hear.
+  early: [
+    line('early-last', () => ECHO_MERC.earlyLast),
+    line('early-finish', () => ECHO_MERC.earlyFinish),
+  ],
+  flatNote: [
+    line('flat-lift', (f) =>
+      ECHO_MERC.flatLift(placeOf(f.nth), { nth: field(f, 'nth') }),
+    ),
+    line('flat-up', (f) =>
+      ECHO_MERC.flatUp(placeOf(f.nth), { nth: field(f, 'nth') }),
+    ),
+  ],
+  sharpNote: [
+    line('sharp-ease', (f) =>
+      ECHO_MERC.sharpEase(placeOf(f.nth), { nth: field(f, 'nth') }),
+    ),
+    line('sharp-down', (f) =>
+      ECHO_MERC.sharpDown(placeOf(f.nth), { nth: field(f, 'nth') }),
+    ),
+  ],
+  otherNote: [
+    line('other-was', (f) =>
+      ECHO_MERC.otherWas({
+        sung: field(f, 'sung'),
+        target: field(f, 'target'),
+      }),
+    ),
+    line('other-landed', (f) =>
+      ECHO_MERC.otherLanded({
+        sung: field(f, 'sung'),
+        target: field(f, 'target'),
+      }),
+    ),
+  ],
+  slid: [
+    line('slid-land', () => ECHO_MERC.slidLand),
+    line('slid-stay', () => ECHO_MERC.slidStay),
+  ],
+  silent: [
+    line('silent-after', () => ECHO_MERC.silentAfter),
+    line('silent-turn', () => ECHO_MERC.silentTurn),
+  ],
+  phraseAll: [
+    line('all-count', (f) =>
+      ECHO_MERC.allCount(counted(f.count), { n: field(f, 'count') }),
+    ),
+    line('all-pitch', () => ECHO_MERC.allPitch),
+  ],
+  phraseSome: [
+    line('some-next', (f) =>
+      ECHO_MERC.someNext(counted(f.count), {
+        n: field(f, 'count'),
+        landed: field(f, 'landed'),
+      }),
+    ),
+    line('some-on', (f) =>
+      ECHO_MERC.someOn(counted(f.count), {
+        n: field(f, 'count'),
+        landed: field(f, 'landed'),
+      }),
+    ),
+  ],
+  replay: [
+    line('replay-once', () => ECHO_MERC.replayOnce),
+    line('replay-again', () => ECHO_MERC.replayAgain),
+  ],
+  resultAll: [
+    line('result-all', (f) =>
+      ECHO_MERC.resultAll(counted(f.total), { n: field(f, 'total') }),
+    ),
+    line('result-every', (f) =>
+      ECHO_MERC.resultEvery(counted(f.total), { n: field(f, 'total') }),
+    ),
+  ],
+  resultLeapsFlat: [line('leaps-flat', () => ECHO_MERC.leapsFlat)],
+  resultStepsSharp: [line('steps-sharp', () => ECHO_MERC.stepsSharp)],
+  resultEnds: [line('ends-slipped', () => ECHO_MERC.endsSlipped)],
+  result: [
+    line('result-on', (f) =>
+      ECHO_MERC.resultOn(counted(f.total), {
+        n: field(f, 'total'),
+        landed: field(f, 'landed'),
+      }),
+    ),
+    line('result-stars', (f) =>
+      ECHO_MERC.resultStars(counted(f.total), {
+        n: field(f, 'total'),
+        landed: field(f, 'landed'),
+      }),
+    ),
+  ],
+  newBest: [
+    line('best-level', (f) =>
+      ECHO_MERC.bestLevel(counted(f.total), {
+        n: field(f, 'total'),
+        landed: field(f, 'landed'),
+        level: field(f, 'level'),
+      }),
+    ),
+  ],
+  again: [
+    line('again-new', () => ECHO_MERC.againNew),
+    line('again-fresh', () => ECHO_MERC.againFresh),
+  ],
+  rest: [line('rest-off', () => ECHO_MERC.restOff)],
+  left: [line('left-stopped', () => ECHO_MERC.leftStopped)],
 }
 
 /** The lines with every placeholder filled in (the room kit's fillLine). */
@@ -184,7 +233,17 @@ export const fillFields: (text: string, fields: LineFields) => string = fillLine
 
 export type EchoLines = RoomLines<EchoMoment, LineFields>
 
-/** Merc's next line for a moment, never the same one twice running. */
+/**
+ * Merc's next line for a moment, never the same one twice running: the room
+ * kit picks it (room-lines.ts), and the line writes its words for the
+ * fields it is said with.
+ */
 export function createEchoLines(random: () => number = Math.random): EchoLines {
-  return createRoomLines(ECHO_LINES, random)
+  const picks = createRoomLines<EchoMoment, LineFields>(ECHO_LINES, random)
+  const said = (moment: EchoMoment, fields: LineFields = {}): MercLine => {
+    const { id } = picks.line(moment)
+    const picked = ECHO_LINES[moment].find((each) => each.id === id)
+    return { id, text: picked === undefined ? '' : picked.write(fields) }
+  }
+  return { next: (moment, fields) => said(moment, fields).text, line: said }
 }

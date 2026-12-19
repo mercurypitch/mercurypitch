@@ -10,14 +10,22 @@
 import type { JSX } from 'solid-js'
 import { LevelControl } from '@/components/room-kit/LevelControl'
 import type { ExerciseLevel } from '@/stores/exercise-level'
+import { LONG_NOTE } from './long-note.messages'
 
-/** What each level asks of a held note in this room. */
-const LEVEL_LINES: Record<ExerciseLevel, string> = {
-  learning:
-    'More room around the note. A wobble or a natural vibrato still fills the top.',
-  singer: 'A light vibrato fills the top. A wider one fills part of it.',
-  professional:
-    'Less room around the note. Only a near-straight tone fills the top.',
+/**
+ * What each level asks of a held note in this room, each read in the app's
+ * language when the control shows it.
+ */
+const LEVEL_LINES: Readonly<Record<ExerciseLevel, string>> = {
+  get learning() {
+    return LONG_NOTE.levelLearning
+  },
+  get singer() {
+    return LONG_NOTE.levelSinger
+  },
+  get professional() {
+    return LONG_NOTE.levelProfessional
+  },
 }
 
 export interface LongNoteLevelProps {

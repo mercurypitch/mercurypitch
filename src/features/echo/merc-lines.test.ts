@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { EchoMoment } from './merc-lines'
-import { createEchoLines, ECHO_LINES, fillFields, nthNote } from './merc-lines'
+import { createEchoLines, ECHO_LINES, fillFields } from './merc-lines'
 
 const ALL = Object.values(ECHO_LINES).flat()
 
@@ -51,20 +51,23 @@ describe("Echo's lines", () => {
       fillFields('{landed} of {count}. {nth} {unknown}', {
         landed: 2,
         count: 4,
-        nth: 'third',
+        nth: 3,
       }),
-    ).toBe('2 of 4. third {unknown}')
+    ).toBe('2 of 4. 3 {unknown}')
   })
 
   it('names a note by its place in the phrase', () => {
-    expect([0, 1, 2, 3, 4].map(nthNote)).toEqual([
-      'first',
-      'second',
-      'third',
-      'fourth',
-      'fifth',
+    const flat = (nth: number) =>
+      createEchoLines(() => 0).next('flatNote', { nth })
+
+    expect([1, 2, 3, 4, 5].map(flat)).toEqual([
+      'The first note sat flat. Lift it a little.',
+      'The second note sat flat. Lift it a little.',
+      'The third note sat flat. Lift it a little.',
+      'The fourth note sat flat. Lift it a little.',
+      'The fifth note sat flat. Lift it a little.',
     ])
-    expect(nthNote(7)).toBe('number 8')
+    expect(flat(8)).toBe('The number 8 note sat flat. Lift it a little.')
   })
 })
 
@@ -94,7 +97,7 @@ describe('the line selector', () => {
     (moment) => {
       const text = createEchoLines(() => 0.5).next(moment, {
         note: 'C4',
-        nth: 'second',
+        nth: 2,
         sung: 'D4',
         target: 'E4',
         landed: 3,

@@ -428,6 +428,21 @@ kept for later.**
   `errorCopy()` in `MicLatencyWizard.tsx`). A string kept in a signal stays
   in the language it was read in.
 
+**Lines whose words turn on a value, and objects of getters.**
+
+- A line whose words change with a value its moment gives (a note's place,
+  a count) is written whole for each case and read with the values when it
+  is said. Code passes the value as it is, a place as its number from 1,
+  never an English word built from it: Echo's lines carry `write(fields)`
+  beside their `text`, which reads a `select` on the place (a case for each
+  place the English names in words, `other` with `{nth}` for the rest) or a
+  `plural` on the count (`src/features/echo/merc-lines.ts`).
+- An object of getters over messages (`DEMO_WORDS`) is copied with its
+  getters, never spread: a spread reads each word once, at module scope in
+  English, and keeps it. Copy its property descriptors instead
+  (`Object.defineProperties` over `Object.getOwnPropertyDescriptors`), as
+  `DEMO_COPY` does in `src/features/long-note/demo/demo-cues.ts`.
+
 ---
 
 ## Private paths in public docs
