@@ -1768,6 +1768,13 @@ advanced together; a request between renewal and sweeping can hide the bug.
 **Rule:** `handleSessionItemComplete` grades the item from its own `noteResults()`, which `onPlaybackComplete` has finalised by then. A session is scored only when its last item played to its end with none skipped (`markSessionReachedEnd`, `markSessionItemSkipped`); any other is practice, credited its clock less its pauses and nothing else. A transport reset under a running session marks it left (`markPracticeSessionLeft`): its object outlives the reset, and every Stop ends the practice session. A note never sung is graded 'off' at 0 cents, which reads as a dead-centre hit: count only what `noteWasSung` passes, and a session with nothing sung records and credits nothing. A rest, like an item whose melody was deleted, has nothing to sing: a Skip in a rest is no skip, and a Stop or End with only those left ends a whole session, which shows its summary because the transport's Stop goes through `handleTransportStop`. What was sung of a skipped item is practice (`markSessionItemSkipped(sung)`).
 **See:** `src/stores/practice-session-store.ts`, `src/features/session/useSessionSequencer.ts`, `src/lib/domain/note-sung.ts`, `src/features/session/session-mode-banking.test.ts`, `src/features/playback/session-clock.test.ts`.
 
+### Make a song from a file through `prepareUvrSong`, or hash it yourself
+
+**Symptom:** a song separated in Karaoke Night on a phone played, but the phone's Send to device screen listed nothing under the connection line, and Drive backup skipped it too (maff, Dec 2026). Songs pulled from Drive sent fine.
+**Cause:** the send list, the bundle, the far device's "already there", Drive and the song manifests all key on `fileHash` and silently drop a song without one. Karaoke Night's upload, the Karaoke room's import queue and manual stems each called `startUvrSession` without a hash; only `uvr-song-preparation.ts` and the studio panels passed one. Nothing failed: the song was fine everywhere a hash is not read.
+**Rule:** a new upload surface goes through `prepareUvrSong` (hash, duplicate reuse, kept original), or passes `computeFileHash(file)` to `startUvrSession`. A song with no original is named by `stemsIdentity` (`stems:` prefix, never equal to a file hash). Songs saved before Dec 2026 are named lazily by `repairMissingSongIdentities`. A list that filters songs out says why on screen.
+**See:** `src/db/services/song-identity-service.ts`, `src/features/karaoke-night/KaraokeRailPanels.tsx` (`handleFile`), REQ-SYNC-018
+
 ## Tooling and environment
 
 ### Ignore new generated entry documents

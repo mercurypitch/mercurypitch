@@ -40,6 +40,22 @@ const state = vi.hoisted(() => ({
   transfers: [] as SyncTransfer[],
   role: null as 'send' | 'receive' | null,
   peerSongs: null as ReadonlySet<string> | null,
+  noAudio: new Set<string>(),
+}))
+
+// The repair reads the database; here a song is named or not as a test says.
+// The predicate is the service's own rule, written out: a finished song of
+// the singer's own with no hash (song-identity-service.test.ts pins it).
+const identity = vi.hoisted(() => ({
+  repairMissingSongIdentities: vi.fn(() => Promise.resolve(0)),
+}))
+vi.mock('@/db/services/song-identity-service', () => ({
+  ...identity,
+  needsSongIdentity: (s: UvrSession) =>
+    s.status === 'completed' &&
+    (s.fileHash === undefined || s.fileHash === '') &&
+    s.provider !== 'examples',
+  songIdentityUnavailable: (id: string) => state.noAudio.has(id),
 }))
 
 vi.mock('@/stores/sync-store', () => ({
@@ -111,6 +127,7 @@ describe('SyncDevicesModal send list', () => {
     state.transfers = []
     state.role = null
     state.peerSongs = null
+    state.noAudio = new Set()
     vi.clearAllMocks()
     sync.takeSyncCodeToJoin.mockReturnValue(null)
     sync.estimatePackedBytes.mockReturnValue(5 * 1024 * 1024)
@@ -132,12 +149,65 @@ describe('SyncDevicesModal send list', () => {
     expect(screen.queryAllByTestId('sync-song-row')).toHaveLength(0)
   })
 
-  it('offers only songs that carry a content hash', () => {
-    // No hash means the far device cannot recognise the song, so dedupe
-    // has nothing to compare and the bundle has no identity to claim.
-    state.sessions = [song(), song({ sessionId: 'session-2', fileHash: '' })]
+  // The owner's phone, Dec 2026: a song separated in Karaoke Night had no
+  // hash, the list left it out, and the screen showed a connection line
+  // and nothing under it.
+  it('REQ-SYNC-018: says so when there is nothing to send', () => {
     openSendList()
-    expect(screen.getAllByTestId('sync-song-row')).toHaveLength(1)
+    expect(screen.getByTestId('sync-send-empty')).toHaveTextContent(
+      'No songs to send yet. New songs show up here once they are ready.',
+    )
+  })
+
+  it('REQ-SYNC-018: shows no empty state over a list with songs in it', () => {
+    state.sessions = [song()]
+    openSendList()
+    expect(screen.queryByTestId('sync-send-empty')).toBeNull()
+  })
+
+  it('REQ-SYNC-018: lists a song without a hash, says why, and cannot send it yet', () => {
+    // No hash means the far device cannot recognise the song, so dedupe
+    // has nothing to compare and the bundle has no identity to claim. The
+    // repair names it in the background; until then the row says so.
+    state.sessions = [
+      song(),
+      song({
+        sessionId: 'session-2',
+        fileHash: undefined,
+        originalFile: { name: 'New One.mp3', size: 10, mimeType: 'audio/mpeg' },
+        createdAt: 9,
+      }),
+    ]
+    openSendList()
+    const rows = screen.getAllByTestId('sync-song-row')
+    expect(rows).toHaveLength(2)
+    // Sunk below the one that can go, though it is newer.
+    expect(rows[1]).toHaveAttribute('data-session-id', 'session-2')
+    expect(rows[1]).toHaveTextContent('New One.mp3, getting it ready to send…')
+    expect(rows[1]!.querySelector('input[type="checkbox"]')).toBeNull()
+    const send = rows[1]!.querySelector('[data-testid="sync-song-send"]')
+    expect(send).toBeDisabled()
+    fireEvent.click(send!)
+    expect(sync.sendSongToPeer).not.toHaveBeenCalled()
+    // The list asks for the repair while it is on screen.
+    expect(identity.repairMissingSongIdentities).toHaveBeenCalled()
+  })
+
+  it('REQ-SYNC-018: says when a song has no audio here to be named by', () => {
+    state.noAudio = new Set(['session-1'])
+    state.sessions = [song({ fileHash: '' })]
+    openSendList()
+    expect(screen.getByTestId('sync-song-unsendable')).toHaveTextContent(
+      ', its audio is not on this device, so it cannot be sent',
+    )
+    expect(screen.queryByTestId('sync-send-empty')).toBeNull()
+  })
+
+  it('REQ-SYNC-018: leaves the shipped examples out, as before', () => {
+    state.sessions = [song({ fileHash: undefined, provider: 'examples' })]
+    openSendList()
+    expect(screen.queryAllByTestId('sync-song-row')).toHaveLength(0)
+    expect(screen.getByTestId('sync-send-empty')).toBeInTheDocument()
   })
 
   it('sinks a song the far device has no room for, and takes its checkbox away', () => {
@@ -305,6 +375,7 @@ describe('closing, and what it must not do', () => {
     state.transfers = []
     state.role = null
     state.peerSongs = null
+    state.noAudio = new Set()
     vi.clearAllMocks()
     sync.takeSyncCodeToJoin.mockReturnValue(null)
   })
@@ -456,6 +527,7 @@ describe('closing, and what it must not do', () => {
     // transfer row is the proof the song landed. Even against an older
     // build that announced nothing.
     state.peerSongs = null
+    state.noAudio = new Set()
     state.transfers = [
       {
         fileHash: 'hash-1',
@@ -483,6 +555,7 @@ describe('closing, and what it must not do', () => {
 
   it('an older build that announced nothing marks nothing', () => {
     state.peerSongs = null
+    state.noAudio = new Set()
     state.sessions = [
       song(),
       song({ sessionId: 'session-2', fileHash: 'h2', createdAt: 2 }),

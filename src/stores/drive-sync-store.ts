@@ -26,6 +26,7 @@ import { createSignal } from 'solid-js'
 import { currentAccountId } from '@/db/services/auth-service'
 import { disconnectDrive, fetchDriveAccessToken, fetchDriveStatus, startDriveConnect, } from '@/db/services/drive-connect-service'
 import { buildPortableBundle, BundleSourceError, importPortableBundle, } from '@/db/services/portable-bundle-service'
+import { repairMissingSongIdentities } from '@/db/services/song-identity-service'
 import { sessionOwnedByUser } from '@/db/services/song-manifest-service'
 import { getUserId } from '@/db/services/user-service'
 import { sessionStemPresence } from '@/db/services/uvr-service'
@@ -455,6 +456,9 @@ export async function scanDrive(
     const drive = driveClient()
     const folderId = await resolveFolder(drive)
     const remote = await drive.listSongs(folderId)
+    // A song saved without a hash would be invisible to this scan; name
+    // those first (one-time, background work: song-identity-service.ts).
+    await repairMissingSongIdentities()
     const local = localSongs()
 
     // An interrupted-and-retried backup can leave the same song in the

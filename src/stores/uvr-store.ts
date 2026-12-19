@@ -1434,6 +1434,25 @@ export function setUvrSessionProvider(
 }
 
 /**
+ * Give a song its identity after the fact (song-identity-service.ts), durably.
+ * Never replaces one already set: other devices may hold the song under it.
+ */
+export async function setUvrSessionFileHash(
+  sessionId: string,
+  fileHash: string,
+): Promise<boolean> {
+  const session = getUvrSession(sessionId)
+  if (session === undefined || deletedSessionIds.has(sessionId)) return false
+  if (session.fileHash !== undefined && session.fileHash !== '') {
+    return session.fileHash === fileHash
+  }
+  const updated: UvrSession = { ...session, fileHash }
+  updateSessionCache(updated)
+  setCurrentSessionIfActive(updated)
+  return persistSessionDurable(updated)
+}
+
+/**
  * Record how many chunks a local separation runs in, for the processing view.
  *
  * A new object, and only this session's row, as every setter here does. The

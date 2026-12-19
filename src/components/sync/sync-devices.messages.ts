@@ -96,6 +96,15 @@ const EN = {
   tooBig: ', about {size}, too big for that device',
   // After a song's name in its row: the other device has it already.
   alreadyThere: ', already on that device',
+  // After a song's name in its row, for a song saved before songs carried
+  // the fingerprint other devices know them by. `gettingReady`: this device
+  // is reading the song's audio to make one, and the row can be sent in a
+  // moment. `noAudio`: there is no audio on this device to make one from.
+  gettingReady: ', getting it ready to send…',
+  noAudio: ', its audio is not on this device, so it cannot be sent',
+  // In place of the song list when this device has no songs of its own.
+  nothingToSend:
+    'No songs to send yet. New songs show up here once they are ready.',
   // Each song's own button, after an icon.
   send: 'Send',
   // The button under the list, after an icon: the songs ticked and their
