@@ -48,6 +48,8 @@ export interface PublicState {
   code: string
   status: 'open' | 'ended'
   tvOnline: boolean
+  /** A TV is online and someone pressed OK on it, so the current song really plays. */
+  tvReady: boolean
   guestsOnline: number
   current: PublicItem | null
   paused: boolean
@@ -64,7 +66,8 @@ export interface LogLine {
 }
 
 export type ClientMessage =
-  | { t: 'hello'; role: 'tv'; tvToken: string }
+  /** ready: OK was already pressed on this page, so a reconnect stays ready. */
+  | { t: 'hello'; role: 'tv'; tvToken: string; ready?: boolean }
   | {
       t: 'hello'
       role: 'guest'
@@ -83,6 +86,8 @@ export type ClientMessage =
   | { t: 'failed'; itemId: string; code: number }
   | { t: 'rename'; name: string }
   | { t: 'end' }
+  /** TV only: someone pressed OK, so songs play from here on. */
+  | { t: 'ready' }
   /** Spike probe, TV only: one line of its player log. */
   | { t: 'log'; text: string }
 
