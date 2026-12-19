@@ -170,7 +170,7 @@ p {
   left: 0;
   right: 0;
   margin: 0 auto;
-  max-width: calc(78vh * 1.7778);
+  max-width: calc(76vh * 1.7778);
 }
 .screen-loading #loading,
 .screen-error #fatal,
@@ -423,19 +423,188 @@ p {
 }
 
 /* Below the player, never over it. */
+/* The bottom row: a notice, or the remote's actions as pills. A TV pointer
+   or a mouse clicks them; the keys on each one still work. */
 .hint {
   flex: none;
-  height: 4vh;
+  height: 6vh;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   font-size: 1.1vw;
   color: var(--ink-3);
 }
-.hint.is-alert {
+.hint-text {
+  text-align: center;
+}
+.hint.is-alert .hint-text {
   font-size: 1.4vw;
   font-weight: 700;
   color: var(--error);
+}
+.hint.has-controls {
+  align-items: center;
+  padding-top: 1.4vh;
+}
+.hint.has-controls .hint-text {
+  margin-right: 1.2vw;
+  font-size: 1.15vw;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.hint-text:empty {
+  display: none;
+}
+.controls {
+  display: none;
+  align-items: center;
+}
+.hint.has-controls .controls {
+  display: flex;
+}
+.pill {
+  display: flex;
+  align-items: center;
+  height: 4.6vh;
+  margin: 0;
+  padding: 0 1vw 0 0.6vh;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(244, 236, 255, 0.05);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 1.15vw;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    transform 0.1s;
+}
+.pill + .pill {
+  margin-left: 1vw;
+}
+.pill:focus {
+  outline: 0;
+}
+.pill:active {
+  transform: scale(0.96);
+}
+.pill.is-hidden {
+  display: none;
+}
+.pill-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 3.4vh;
+  height: 3.4vh;
+  margin-right: 0.6vw;
+  border-radius: 50%;
+  background: rgba(88, 166, 255, 0.16);
+  color: var(--signal);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.pill-icon svg {
+  display: block;
+  width: 1.9vh;
+  height: 1.9vh;
+}
+.pill .icon-play,
+.pill .icon-shrink,
+.pill.shows-play .icon-pause,
+.pill.is-on .icon-expand {
+  display: none;
+}
+.pill.shows-play .icon-play,
+.pill.is-on .icon-shrink {
+  display: block;
+}
+.keycap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 2.7vh;
+  height: 2.7vh;
+  margin-left: 0.8vw;
+  padding: 0 0.6vh;
+  border: 1px solid rgba(205, 189, 230, 0.3);
+  border-radius: 0.6vh;
+  color: var(--ink-3);
+  font-size: 0.8vw;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.keycap svg {
+  display: block;
+  width: 1.6vh;
+  height: 1.6vh;
+}
+/* Hover only while a pointer is out: a TV pointer hides when idle but
+   keeps its place, which would leave a pill lit for nothing. */
+.controls.has-pointer .pill:hover {
+  border-color: rgba(88, 166, 255, 0.6);
+  background: rgba(88, 166, 255, 0.14);
+  color: var(--ink);
+}
+.controls.has-pointer .pill:hover .pill-icon {
+  background: var(--signal);
+  color: var(--signal-ink);
+}
+/* The song waits for OK: the play pill is the one thing to press. */
+.pill.is-primary,
+.controls.has-pointer .pill.is-primary:hover {
+  border-color: var(--signal);
+  background: var(--signal);
+  color: var(--signal-ink);
+}
+.controls.has-pointer .pill.is-primary:hover {
+  border-color: var(--signal-hover);
+  background: var(--signal-hover);
+}
+.pill.is-primary .pill-icon,
+.controls.has-pointer .pill.is-primary:hover .pill-icon {
+  background: rgba(13, 17, 23, 0.14);
+  color: var(--signal-ink);
+}
+.pill.is-primary .keycap {
+  border-color: rgba(13, 17, 23, 0.35);
+  color: var(--signal-ink);
+}
+/* Skip waits for a second press. */
+.pill.is-armed,
+.controls.has-pointer .pill.is-armed:hover {
+  border-color: rgba(255, 154, 154, 0.6);
+  background: rgba(255, 154, 154, 0.1);
+  color: var(--error);
+}
+.pill.is-armed .pill-icon {
+  background: rgba(255, 154, 154, 0.16);
+  color: var(--error);
+}
+.controls.has-pointer .pill.is-armed:hover .pill-icon {
+  background: var(--error);
+  color: var(--signal-ink);
+}
+.pill.is-armed .keycap {
+  border-color: rgba(255, 154, 154, 0.45);
+  color: var(--error);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pill,
+  .pill-icon {
+    transition: none;
+  }
+  .pill:active {
+    transform: none;
+  }
 }
 
 /* Screensaver test: a 2-second black clip on loop while YouTube is not
