@@ -66,4 +66,41 @@ const EN = {
 
 export type EchoMessages = typeof EN
 
-export const ECHO = /* @__PURE__ */ defineCopy('i18n:echo', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   landedOf      the count over the stage: 261.3 px of Inter 700 at 56 px
+ *                 with -1.12 px between letters (27.57 px a character)
+ *   notesOnPitch  the label under it: 260.4 px of Inter 600 at 18 px (9.04)
+ *   accuracy, inTime, accuracyInTime
+ *                 the line under that: 260.2 px of Inter 600 at 15 px (7.58)
+ *   stopLine      the Warm-up path's line under Echo's name, which never
+ *                 wraps and grows to the left: 110.3 px from its right end
+ *                 to the screen's 16 px margin, of Inter 400 at 13 px (6.42).
+ *                 Echo is the fourth stop, its name on the left; a stop
+ *                 with its name on the right leaves about 102 px.
+ *
+ * A run has at most 25 notes (five phrases of five), so `{landed}`, `{n}`
+ * and `{inTime}` are at most 2 characters as drawn, and `{accuracy}` 3
+ * ("100"). Each budget gets back what its placeholders count over that as
+ * written: the count holds 9 drawn ("25 of 25"), 16 as written; the line
+ * under the label 34 drawn, 41 as written for accuracy and inTime and 48
+ * for both; stopLine 17 drawn, 24 as written.
+ */
+const BUDGETS = {
+  landedOf: 16,
+  notesOnPitch: 28,
+  accuracy: 41,
+  inTime: 41,
+  accuracyInTime: 48,
+  stopLine: 24,
+} as const
+
+export const ECHO = /* @__PURE__ */ defineCopy(
+  'i18n:echo',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

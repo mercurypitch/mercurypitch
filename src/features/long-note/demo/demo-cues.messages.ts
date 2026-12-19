@@ -48,7 +48,27 @@ const EN = {
 
 export type LongNoteDemoMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   breath   one line under the timer: a tooltip is at most 240 px wide
+ *            (DemoLayer.tsx), 214 px inside its padding and edge, of Inter
+ *            600 at 14 px (7.03 px a character)
+ *   fast     the pill beside the timer, which grows to the right: 67.3 px
+ *            from its edge beside the widest time ("10.0 s") to the
+ *            screen's 16 px margin, less its padding, of Inter 700 at
+ *            15 px with 0.3 px between letters (7.90)
+ */
+const BUDGETS = {
+  breath: 30,
+  fast: 8,
+} as const
+
 export const LONG_NOTE_DEMO = /* @__PURE__ */ defineCopy(
   'i18n:long-note-demo',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

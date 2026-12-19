@@ -64,4 +64,30 @@ const EN = {
 
 export type LongNoteMessages = typeof EN
 
-export const LONG_NOTE = /* @__PURE__ */ defineCopy('i18n:long-note', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   anyEasy       the picker's middle, between its two steps: 201.7 px of
+ *                 Inter 600 at 17 px (8.54 px a character)
+ *   steadiness    the result's line under the seconds: 350.8 px of Inter
+ *                 600 at 18 px (9.04)
+ *   pickAnother   the button on its own row under Again and Done: 352.9 px
+ *                 of Inter 500 at 15 px (7.47)
+ *
+ * `{steadiness}` is counted as written, longer than any number it stands
+ * for.
+ */
+const BUDGETS = {
+  anyEasy: 23,
+  steadiness: 38,
+  pickAnother: 47,
+} as const
+
+export const LONG_NOTE = /* @__PURE__ */ defineCopy(
+  'i18n:long-note',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

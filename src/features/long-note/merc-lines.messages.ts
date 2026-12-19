@@ -44,6 +44,7 @@ const EN = {
   listenBreathe: 'Take a breath, then sing {note}.',
 
   // ── In the chip while the note is held ──
+  // One line each, about as long as the English: the chip must not wrap.
   // On the note: the first time, and every time after a break.
   lockHold: 'On {note}. Hold it there.',
   lockRight: 'Right on {note}.',
@@ -114,7 +115,43 @@ const EN = {
 
 export type LongNoteMercMessages = typeof EN
 
+/**
+ * The longest line the chip over the lantern holds on one line at 390 px,
+ * measured in a store-contents build: 323.7 px in Inter 600 at 14 px (7.03
+ * px a character, the wider of an English and a Spanish sample). Every line
+ * the chip can say while the note is held has it; the others are said in
+ * Merc's bubble, which wraps. `{note}` is counted as written, longer than
+ * any note's name.
+ */
+const CHIP = 46
+
+const BUDGETS = {
+  lockHold: CHIP,
+  lockRight: CHIP,
+  foundHold: CHIP,
+  foundThere: CHIP,
+  steadyKeep: CHIP,
+  steadyNice: CHIP,
+  sharpTouch: CHIP,
+  sharpEase: CHIP,
+  flatTouch: CHIP,
+  flatLift: CHIP,
+  breakOff: CHIP,
+  fullKeepGoing: CHIP,
+  fullHalfway: CHIP,
+  topSteady: CHIP,
+  topRising: CHIP,
+  topFilling: CHIP,
+  topStay: CHIP,
+  topSteadier: CHIP,
+  topStill: CHIP,
+  brimLetGo: CHIP,
+  brimGo: CHIP,
+} as const
+
 export const LONG_NOTE_MERC = /* @__PURE__ */ defineCopy(
   'i18n:long-note-merc',
   EN,
+  {},
+  { budgets: BUDGETS },
 )
