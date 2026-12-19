@@ -327,6 +327,10 @@ describe("Cloud's messages", () => {
         id: 'i18n:ear-rooms-cloud',
       },
       {
+        file: 'src/features/warm-up/warm-up.cloud.messages.ts',
+        id: 'i18n:warm-up-cloud',
+      },
+      {
         file: 'apps/mercurypitch/src/alley/alley.cloud.messages.ts',
         id: 'i18n:alley-cloud',
       },
@@ -344,7 +348,7 @@ describe("Cloud's messages", () => {
     ).toEqual({
       ok: true,
       label:
-        "Cloud's messages are filed under KARAOKE_IMPORT in KARAOKE_STAGE_2 (5 surfaces in *.cloud.messages.ts)",
+        "Cloud's messages are filed under KARAOKE_IMPORT in KARAOKE_STAGE_2 (6 surfaces in *.cloud.messages.ts)",
       fix: '',
     })
   })

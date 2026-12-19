@@ -2550,6 +2550,13 @@ before it is saved.
 **Rule:** where the base drew a value beside JSX text, read the message with its slots left as written and draw the value with `withSlots`, so the runs of text stay the base's, and compare screenshots pixel for pixel. Its walk reads the line whole with `plainEnglishAcross`.
 **See:** `src/features/harmony/HarmonyResult.tsx` (`linesAt`, `rowCount`), `src/features/harmony/HarmonyRoom.test.tsx`
 
+### Measure the box that must fit, not its text, and a centered line to the margins
+
+**Symptom:** measuring the glide rooms' result pills for budgets, the script read 256.7 px of room in a head 262 px wide, and 356.5 px for the Warm-up path's chip on a 390 px screen: budgets of 36 and 50 characters, more than either slot holds.
+**Cause:** the script checks the text's extent against each ancestor's inner box. A pill's 10 px padding and 1 px border lie outside its text, so its text fits the head while the pill around it stands past the head's edge. The path's top zone spans the whole screen with no padding, so its centered chip could run to the screen's edges.
+**Rule:** for a slot with padding or a border of its own (a pill, a chip, a button), take the box it must stay inside, less that padding and border (the head's 262 px less 22: 240 px). Hold words centered on a zone as wide as the screen to its 16 px margins, as a label that grows from where it hangs is held (`stopLine` in `echo.messages.ts`).
+**See:** `src/features/lip-roll/lip-roll.messages.ts`, `src/features/warm-up/warm-up.messages.ts` (`BUDGETS`)
+
 ## Process
 
 ### Validate native notation, not just the exporter importing its own bytes

@@ -17,8 +17,8 @@
 
 import type { GlideKept, GlideLine, GlidePlan, } from '@/components/room-kit/glide/glide-room-contract'
 import { COUNT_IN_TONE_SEC } from '@/components/room-kit/glide/glide-room-contract'
-import type { GlideArchHeard, GlideRecords, } from '@/components/room-kit/glide/glide-run'
-import { countNear, glideArchHeard, keepGlideRun, missedTop, noteName, timingVerdict, } from '@/components/room-kit/glide/glide-run'
+import type { CountNearWords, GlideArchHeard, GlideRecords, } from '@/components/room-kit/glide/glide-run'
+import { countNearText, glideArchHeard, keepGlideRun, missedTop, noteName, timingVerdict, } from '@/components/room-kit/glide/glide-run'
 import { EXERCISE_LIP_ROLL_BAY } from '@/lib/domain/exercise-contracts'
 import type { GlideState } from '@/lib/glide/glide-engine'
 import type { GlideNote, GlideResult } from '@/lib/glide/glide-metrics'
@@ -26,6 +26,7 @@ import { lipRollPath } from '@/lib/glide/glide-path'
 import type { GlideLevelId, GlidePreset } from '@/lib/glide/glide-presets'
 import type { GlideTargets } from '@/lib/glide/glide-targets'
 import { lipBest, recordLipBest, rememberLipNote, } from '@/stores/lip-roll-store'
+import { LIP_ROLL } from './lip-roll.messages'
 import type { LipMoment } from './merc-lines'
 
 // The room's tones, as long as every glide room's.
@@ -188,23 +189,35 @@ export function summarize(
   }
 }
 
+/** The breaks' chip, in the room's own messages (glide-run.ts countNearText). */
+const BREAKS: CountNearWords = {
+  count: (n) => LIP_ROLL.breaks(n),
+  near: (n, values) => LIP_ROLL.breaksNear(n, values),
+}
+
+/** The jumps' chip, the same way. */
+const JUMPS: CountNearWords = {
+  count: (n) => LIP_ROLL.jumps(n),
+  near: (n, values) => LIP_ROLL.jumpsNear(n, values),
+}
+
 /** "No breaks", "1 break near G3", "2 breaks near G3". */
 export function breaksText(summary: LipSummary): string {
-  if (summary.breaks === 0) return 'No breaks'
-  return countNear(summary.breaks, 'break', summary.breakNote)
+  if (summary.breaks === 0) return LIP_ROLL.noBreaks
+  return countNearText(BREAKS, summary.breaks, summary.breakNote)
 }
 
 /** "1 jump near E4", "3 jumps near E4"; null with none. */
 export function jumpsText(summary: LipSummary): string | null {
   if (summary.jumps === 0) return null
-  return countNear(summary.jumps, 'jump', summary.jumpNote)
+  return countNearText(JUMPS, summary.jumps, summary.jumpNote)
 }
 
 /** "Tops 2 of 3" at Pro; null at a level that does not judge the top. */
 export function topsText(summary: LipSummary): string | null {
   return summary.tops === null
     ? null
-    : `Tops ${summary.tops} of ${summary.waveCount}`
+    : LIP_ROLL.topsOf(summary.waveCount, { tops: summary.tops })
 }
 
 /**

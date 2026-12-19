@@ -12,10 +12,16 @@
 // what the voice did and what to do about it. The app follows the pitch,
 // not the lips, so no line claims to hear the buzz. Merc speaks between
 // waves only, never while the singer rides one.
+//
+// The words are in merc-lines.messages.ts, read in the app's language each
+// time a line is picked. Merc speaks English only: a line he says aloud is
+// found by its id, which no language changes, so his English recording
+// plays while his bubble shows the line translated, like a subtitle.
 
 import type { GlideLines } from '@/components/room-kit/glide/glide-room-contract'
-import type { LineTable } from '@/components/room-kit/room-lines'
+import type { LineTable, MercLine } from '@/components/room-kit/room-lines'
 import { createRoomLines } from '@/components/room-kit/room-lines'
+import { LIP_ROLL_MERC } from './merc-lines.messages'
 
 export type LipMoment =
   | 'intro'
@@ -44,111 +50,70 @@ export type LipMoment =
   | 'rest'
   | 'left'
 
+/**
+ * A line whose words are read from its message each time it is picked, so
+ * its bubble shows it in the app's language; its id, which names its
+ * recording, is the same in every language.
+ */
+function line(id: string, text: () => string): MercLine {
+  return {
+    id,
+    get text() {
+      return text()
+    },
+  }
+}
+
+/**
+ * The lines with fields are read with each field left as written, for the
+ * room kit to fill as the line is said (room-lines.ts fillLine).
+ */
+const NOTE = { note: '{note}' } as const
+const TOP = { top: '{top}' } as const
+const PCT = { pct: '{pct}' } as const
+
 export const LIP_LINES: LineTable<LipMoment> = {
   // The scene names each wave's top, so the opening lines leave it out
   // and Merc can say them aloud (merc-spoken.ts).
   intro: [
-    {
-      id: 'intro-roll',
-      text: 'Roll your lips, brrr, and ride the wave up and back.',
-    },
-    {
-      id: 'intro-follow',
-      text: 'Buzz your lips, then follow the wave up and down.',
-    },
+    line('intro-roll', () => LIP_ROLL_MERC.introRoll),
+    line('intro-follow', () => LIP_ROLL_MERC.introFollow),
   ],
   // In the Warm-up: the storyboard's cue, the intro in fewer words.
-  routine: [
-    { id: 'routine-roll', text: 'Roll your lips, brrr, and ride the wave.' },
-  ],
+  routine: [line('routine-roll', () => LIP_ROLL_MERC.routineRoll)],
   // No voiceprint and no note kept: the singer's own note sets the waves.
-  introAny: [
-    {
-      id: 'any-set',
-      text: "Sing any easy note first. I'll set the waves from there.",
-    },
-  ],
-  found: [
-    { id: 'found-start', text: 'Got it. The first wave starts on {note}.' },
-  ],
+  introAny: [line('any-set', () => LIP_ROLL_MERC.anySet)],
+  found: [line('found-start', () => LIP_ROLL_MERC.foundStart(NOTE))],
   // The count-in: the root's tone, then the first wave rolls in.
   listen: [
-    {
-      id: 'listen-reach',
-      text: "Here's {note}. Start the buzz as the wave reaches me.",
-    },
-    {
-      id: 'listen-ride',
-      text: "That's {note}. Buzz it, then ride up with the wave.",
-    },
+    line('listen-reach', () => LIP_ROLL_MERC.listenReach(NOTE)),
+    line('listen-ride', () => LIP_ROLL_MERC.listenRide(NOTE)),
   ],
-  onPath: [{ id: 'on-air', text: 'On the wave. Keep the air going.' }],
+  onPath: [line('on-air', () => LIP_ROLL_MERC.onAir)],
   waveClean: [
-    { id: 'clean-lit', text: 'The whole wave lit.' },
-    { id: 'clean-breaks', text: 'Up and back with no breaks.' },
+    line('clean-lit', () => LIP_ROLL_MERC.cleanLit),
+    line('clean-breaks', () => LIP_ROLL_MERC.cleanBreaks),
   ],
-  behind: [{ id: 'behind', text: 'Behind the wave. Go up sooner.' }],
-  ahead: [{ id: 'ahead', text: 'Ahead of the wave. Slow down.' }],
-  shortTop: [{ id: 'short-top', text: 'Short of {top}. Ride all the way up.' }],
-  pastTop: [{ id: 'past-top', text: 'Past {top}. Turn around sooner.' }],
-  jump: [{ id: 'jump', text: 'A jump near {note}. Go through it slowly.' }],
-  break: [
-    {
-      id: 'break',
-      text: 'The sound stopped near {note}. Keep the air going through it.',
-    },
-  ],
-  breath: [{ id: 'breath', text: 'Breathe. The next wave starts on {note}.' }],
+  behind: [line('behind', () => LIP_ROLL_MERC.behind)],
+  ahead: [line('ahead', () => LIP_ROLL_MERC.ahead)],
+  shortTop: [line('short-top', () => LIP_ROLL_MERC.shortTop(TOP))],
+  pastTop: [line('past-top', () => LIP_ROLL_MERC.pastTop(TOP))],
+  jump: [line('jump', () => LIP_ROLL_MERC.jump(NOTE))],
+  break: [line('break', () => LIP_ROLL_MERC.break(NOTE))],
+  breath: [line('breath', () => LIP_ROLL_MERC.breath(NOTE))],
   // A wave with no voice on it.
-  tip: [
-    {
-      id: 'tip-cheeks',
-      text: "I heard nothing on that one. Lips loose, and if they won't buzz, press a finger lightly on each cheek.",
-    },
-  ],
-  resultClean: [{ id: 'result-clean', text: 'Three waves, no breaks.' }],
-  resultFlip: [
-    {
-      id: 'result-flip',
-      text: 'It jumps near {note} every time. Slow down through that spot.',
-    },
-  ],
-  resultBreaks: [
-    {
-      id: 'result-breaks',
-      text: 'The sound stops near {note}. Take a bigger breath and keep the air going.',
-    },
-  ],
+  tip: [line('tip-cheeks', () => LIP_ROLL_MERC.tipCheeks)],
+  resultClean: [line('result-clean', () => LIP_ROLL_MERC.resultClean)],
+  resultFlip: [line('result-flip', () => LIP_ROLL_MERC.resultFlip(NOTE))],
+  resultBreaks: [line('result-breaks', () => LIP_ROLL_MERC.resultBreaks(NOTE))],
   // A take whose voice kept stopping: three breaks or more.
-  tipOo: [
-    {
-      id: 'tip-oo',
-      text: "If your lips won't buzz, an oo works too. I follow the pitch.",
-    },
-  ],
-  resultShort: [
-    {
-      id: 'result-short',
-      text: 'The tops fell short. Ride each wave all the way up.',
-    },
-  ],
-  result: [{ id: 'result', text: 'On the wave {pct} of the time.' }],
-  newBest: [
-    { id: 'new-best', text: 'New best: on the wave {pct} of the time.' },
-  ],
-  again: [{ id: 'again', text: 'Same waves, fresh breath.' }],
-  rest: [
-    {
-      id: 'rest-off',
-      text: 'No sound for a minute, so the mic is off. Tap it to start again.',
-    },
-  ],
-  left: [
-    {
-      id: 'left-stopped',
-      text: 'That run stopped when you left. Tap the mic to start again.',
-    },
-  ],
+  tipOo: [line('tip-oo', () => LIP_ROLL_MERC.tipOo)],
+  resultShort: [line('result-short', () => LIP_ROLL_MERC.resultShort)],
+  result: [line('result', () => LIP_ROLL_MERC.result(PCT))],
+  newBest: [line('new-best', () => LIP_ROLL_MERC.newBest(PCT))],
+  again: [line('again', () => LIP_ROLL_MERC.again)],
+  rest: [line('rest-off', () => LIP_ROLL_MERC.restOff)],
+  left: [line('left-stopped', () => LIP_ROLL_MERC.leftStopped)],
 }
 
 export type LipLines = GlideLines<LipMoment>

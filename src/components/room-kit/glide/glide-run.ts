@@ -9,8 +9,7 @@
 // the room's records (keepGlideRun). The room keeps its own words: its
 // moments, its summary's names and the lines it picks. A chip's count is
 // the room's own message, one sentence with the count and the note in it
-// (countNearText); countNear, which adds the count and an "s" to the
-// room's noun, stays until each room has its messages.
+// (countNearText).
 
 import type { ExerciseType } from '@/lib/domain/exercise-contracts'
 import type { GlideState } from '@/lib/glide/glide-engine'
@@ -78,16 +77,6 @@ export function timingVerdict(
 export function missedTop(heard: GlideArchHeard): 'under' | 'over' | null {
   if (heard.topReached !== false || heard.topCents === null) return null
   return heard.topCents < 0 ? 'under' : 'over'
-}
-
-/** "1 jump", "3 breaks near G3": a count of `noun`, near its note if any. */
-export function countNear(
-  count: number,
-  noun: string,
-  note: number | null,
-): string {
-  const counted = count === 1 ? `1 ${noun}` : `${count} ${noun}s`
-  return note === null ? counted : `${counted} near ${noteName(note)}`
 }
 
 /**

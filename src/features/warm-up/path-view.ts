@@ -25,16 +25,22 @@
 //
 // The stops are the plan's, any number of them in any order (owner,
 // pw-stops): a room's name and glyph come from its id, and the song stop
-// says "Your song".
+// says "Your song". A room is named as its room's bar names it
+// (exerciseName), and every other word is in warm-up.messages.ts, read in
+// the app's language each time the view is made; the padlock's words are
+// in warm-up.cloud.messages.ts, read only in a build with the gate.
 
 import { EXERCISE_ECHO_STARS, EXERCISE_FIRST_NOTE_STAGE, EXERCISE_LIP_ROLL_BAY, EXERCISE_LONG_NOTE_LANTERN, EXERCISE_NG_SLIDES_BRIDGE, } from '@/lib/domain/exercise-contracts'
 import { IS_NATIVE_BUILD, PREMIUM_GATE } from '@/lib/native-build'
 import type { WarmUpDays, WeekDot } from '@/lib/warm-up-days'
 import { weekDots, withDay } from '@/lib/warm-up-days'
 import type { ExerciseLevel } from '@/stores/exercise-level'
+import { exerciseName } from '@/stores/exercise-names'
 import type { MercSpot } from './path-layout'
 import type { StopMark, WarmUpDay } from './routine'
 import { atEnd, nextStop, tally } from './routine'
+import { WARM_UP_CLOUD } from './warm-up.cloud.messages'
+import { WARM_UP } from './warm-up.messages'
 import type { WarmUpPlan, WarmUpRoomId, WarmUpStop } from './warm-up-plan'
 import { isRoomStop } from './warm-up-plan'
 import type { LastMove } from './warm-up-store'
@@ -59,15 +65,6 @@ export type StopGlyph =
   | 'spotlight'
   | 'notes'
 
-/** A room's name on the path, as its card in the picker names it. */
-const ROOM_NAMES: Record<WarmUpRoomId, string> = {
-  [EXERCISE_LIP_ROLL_BAY]: 'Lip roll',
-  [EXERCISE_NG_SLIDES_BRIDGE]: 'Ng slides',
-  [EXERCISE_LONG_NOTE_LANTERN]: 'Long note',
-  [EXERCISE_ECHO_STARS]: 'Echo',
-  [EXERCISE_FIRST_NOTE_STAGE]: 'First note',
-}
-
 const ROOM_GLYPHS: Record<WarmUpRoomId, StopGlyph> = {
   [EXERCISE_LIP_ROLL_BAY]: 'wave',
   [EXERCISE_NG_SLIDES_BRIDGE]: 'arch',
@@ -76,31 +73,56 @@ const ROOM_GLYPHS: Record<WarmUpRoomId, StopGlyph> = {
   [EXERCISE_FIRST_NOTE_STAGE]: 'spotlight',
 }
 
-/** The words the path says, outside the stops' names. */
+/**
+ * The words the path says, outside the stops' names: each read where it is
+ * drawn, in the app's language.
+ */
 export const PATH_WORDS = {
-  song: 'Your song',
-  start: 'Start warm-up',
-  skipped: 'Skipped',
-  skip: 'Skip',
-  again: 'Again',
-  done: 'Done',
-  sing: 'Sing a song',
-  warmUpAgain: 'Warm up again',
-  warmedUp: 'Warmed up',
-  warmedUpToday: 'Warmed up today',
+  get song(): string {
+    return WARM_UP.song
+  },
+  get start(): string {
+    return WARM_UP.start
+  },
+  get skipped(): string {
+    return WARM_UP.skipped
+  },
+  get skip(): string {
+    return WARM_UP.skip
+  },
+  get again(): string {
+    return WARM_UP.again
+  },
+  get done(): string {
+    return WARM_UP.done
+  },
+  get sing(): string {
+    return WARM_UP.sing
+  },
+  get warmUpAgain(): string {
+    return WARM_UP.warmUpAgain
+  },
+  get warmedUp(): string {
+    return WARM_UP.warmedUp
+  },
+  get warmedUpToday(): string {
+    return WARM_UP.warmedUpToday
+  },
   // The padlock's: read as they are drawn, so a native build without the
   // gate, which never locks the path, folds them away (PREMIUM_GATE).
   get premium(): string {
-    return IS_NATIVE_BUILD && !PREMIUM_GATE ? '' : 'Warm up with Premium'
+    return IS_NATIVE_BUILD && !PREMIUM_GATE ? '' : WARM_UP_CLOUD.premium
   },
   get freeUsed(): string {
-    return IS_NATIVE_BUILD && !PREMIUM_GATE
-      ? ''
-      : "You've used your free warm-up."
+    return IS_NATIVE_BUILD && !PREMIUM_GATE ? '' : WARM_UP_CLOUD.freeUsed
   },
-  stay: 'Stay here',
-  stops: 'Warm-up stops',
-} as const
+  get stay(): string {
+    return WARM_UP.stay
+  },
+  get stops(): string {
+    return WARM_UP.stops
+  },
+}
 
 /**
  * The level pill's lines on the path (pw-level: the path carries the
@@ -108,23 +130,29 @@ export const PATH_WORDS = {
  * the stops, from the rooms' own lines.
  */
 export const WARM_UP_LEVEL_LINES: Readonly<Record<ExerciseLevel, string>> = {
-  learning:
-    "Slow waves and slides with plenty of room, more room around the long note, three slow notes a phrase in Echo, and the first note's line from the start.",
-  singer:
-    'Steady waves and slides, a light vibrato on the long note, four notes a phrase in Echo, and the first note by ear.',
-  professional:
-    'Quick waves and slides with no notes in the breaths, a near-straight long note, five quick notes a phrase in Echo, and no line for the first note until you land.',
+  get learning() {
+    return WARM_UP.levelLearning
+  },
+  get singer() {
+    return WARM_UP.levelSinger
+  },
+  get professional() {
+    return WARM_UP.levelProfessional
+  },
 }
 
 /** The same lines for a plan without First note: the web's (WEB_ROUTINE). */
 const LEVEL_LINES_WITHOUT_FIRST_NOTE: Readonly<Record<ExerciseLevel, string>> =
   {
-    learning:
-      'Slow waves and slides with plenty of room, more room around the long note, and three slow notes a phrase in Echo.',
-    singer:
-      'Steady waves and slides, a light vibrato on the long note, and four notes a phrase in Echo.',
-    professional:
-      'Quick waves and slides with no notes in the breaths, a near-straight long note, and five quick notes a phrase in Echo.',
+    get learning() {
+      return WARM_UP.levelLearningNoFirstNote
+    },
+    get singer() {
+      return WARM_UP.levelSingerNoFirstNote
+    },
+    get professional() {
+      return WARM_UP.levelProfessionalNoFirstNote
+    },
   }
 
 /** The level pill's lines for a plan: none speaks of a stop it does not have. */
@@ -139,26 +167,30 @@ export function warmUpLevelLines(
 
 /** "Next: Ng slides" */
 export function nextLabel(name: string): string {
-  return `Next: ${name}`
+  return WARM_UP.next({ name })
 }
 
 /** "1 of 4 today" */
 export function todayLabel(done: number, rooms: number): string {
-  return `${done} of ${rooms} today`
+  return WARM_UP.today(rooms, { done })
 }
 
 /** "3 min" */
 export function minutesLabel(minutes: number): string {
-  return `${minutes} min`
+  return WARM_UP.minutes(minutes)
 }
 
-/** What a screen reader hears of the countdown, once. */
+/**
+ * What a screen reader hears of the countdown, once: the pause named as
+ * its button says it.
+ */
 export function countdownSaid(name: string, seconds: number): string {
-  return `${nextLabel(name)} in ${seconds} seconds. Choose ${PATH_WORDS.stay} to wait.`
+  return WARM_UP.countdown(seconds, { name, stay: WARM_UP.stay })
 }
 
+/** A stop's name: its room's, as the room's bar says it, or "Your song". */
 export function stopName(stop: WarmUpStop): string {
-  return isRoomStop(stop) ? ROOM_NAMES[stop.id] : PATH_WORDS.song
+  return isRoomStop(stop) ? exerciseName(stop.id) : PATH_WORDS.song
 }
 
 function stopGlyph(stop: WarmUpStop): StopGlyph {
@@ -197,6 +229,8 @@ export interface PathView {
   readonly week: readonly WeekDot[] | null
   /** The end's second title: "4 of 4 today". */
   readonly today: string
+  /** What a screen reader hears at the end: "Warmed up, 4 of 4 today". */
+  readonly endSaid: string
   readonly card: PathCard | null
   /** Where Merc stands once the view has settled. */
   readonly merc: MercSpot
@@ -245,7 +279,8 @@ function lineOf(mark: StopMark | undefined): string | null {
   return null
 }
 
-const SAID_STATE: Record<OrbState, string> = {
+/** Where a stop stands, as a screen reader hears it: its orb, by its case. */
+const SAID_STATE: Record<OrbState, 'waiting' | 'next' | 'done'> = {
   waiting: 'waiting',
   next: 'next',
   done: 'done',
@@ -264,7 +299,7 @@ function stopView(
   const ended = state === 'end' || state === 'done'
   const orb = song && ended ? 'lit' : orbOf(mark, state, index === next)
   const line = song ? null : lineOf(mark)
-  const word = mark?.state === 'skipped' ? 'skipped' : SAID_STATE[orb]
+  const skipped = mark?.state === 'skipped'
   const name = stopName(stop)
   return {
     index,
@@ -272,11 +307,10 @@ function stopView(
     glyph: stopGlyph(stop),
     orb,
     line,
-    said: [
-      name,
-      word,
-      ...(line === null || line === PATH_WORDS.skipped ? [] : [line]),
-    ].join(', '),
+    said:
+      line === null || skipped
+        ? WARM_UP.stopSaid(skipped ? 'skipped' : SAID_STATE[orb], { name })
+        : WARM_UP.stopSaidLine({ name, line }),
     song,
   }
 }
@@ -288,9 +322,9 @@ function cardOf(day: WarmUpDay, last: LastMove | null): PathCard | null {
   if (stop === undefined || mark === undefined) return null
   const name = stopName(stop)
   if (mark.state === 'done') {
-    return { line: `${name}: ${mark.line}`, again: last.index }
+    return { line: WARM_UP.card({ name, line: mark.line }), again: last.index }
   }
-  return { line: `${name} skipped`, again: null }
+  return { line: WARM_UP.cardSkipped({ name }), again: null }
 }
 
 function chipOf(input: PathInput, state: PathState): string | null {
@@ -352,6 +386,7 @@ export function pathView(input: PathInput): PathView {
     chip: chipOf(input, state),
     week: weekShown(input, state),
     today: todayLabel(done, rooms),
+    endSaid: WARM_UP.endSaid(rooms, { done }),
     card: state === 'between' ? cardOf(day, liveMove(day, input.last)) : null,
     merc: mercOf(day, state, next),
   }

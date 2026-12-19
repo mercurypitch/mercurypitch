@@ -108,7 +108,7 @@ function saidNow(
     return countdownSaid(view.stops[view.next]?.name ?? '', counting)
   }
   if (card && view.card !== null) return view.card.line
-  if (view.state === 'end') return `${PATH_WORDS.warmedUp}, ${view.today}`
+  if (view.state === 'end') return view.endSaid
   return ''
 }
 

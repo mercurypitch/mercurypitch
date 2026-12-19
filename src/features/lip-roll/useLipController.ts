@@ -24,6 +24,7 @@ import { pitchY } from './bay-layout'
 import { BUZZ_RIDE_TAU_SEC, RIDE_STATES, rideTarget, rideXOn } from './bay-ride'
 import { createBayScroll, holdCamera, INTRO_CAMERA } from './bay-scroll'
 import type { LipController, LipTypes } from './lip-controller-contract'
+import { LIP_ROLL } from './lip-roll.messages'
 import { introLine, keepLipRun, planLipRun, resultLine, summarize, waveHeard, waveLine, } from './lip-run'
 import { mercAheadOf } from './merc-ahead'
 import { createLipLines } from './merc-lines'
@@ -51,7 +52,7 @@ export function useLipController(
       intro: introLine,
       afterArch: waveLine,
       result: resultLine,
-      chip: (wave, waves) => `Wave ${wave + 1} of ${waves}`,
+      chip: (wave, waves) => LIP_ROLL.chip(waves, { index: wave + 1 }),
     },
     merc: {
       states: {

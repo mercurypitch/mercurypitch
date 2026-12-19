@@ -637,6 +637,7 @@ export const KARAOKE_STAGE_2 = [
     'i18n:ear-rooms-cloud',
     "the Ear rooms' Premium tag, in the build's languages",
   ],
+  ['i18n:warm-up-cloud', "the Warm-up's padlock, in the build's languages"],
   // The native onboarding (NATIVE_ONBOARDING, src/lib/native-build.ts): its
   // flag, which the shell imports statically (vite.config.ts lists it), and
   // its layer, a lazy chunk behind the switch.
@@ -889,7 +890,7 @@ export const CLOUD_OFF_PIECES = [
   carriedWith('PREMIUM_EXERCISES', 'KARAOKE_IMPORT'),
   ['Free runs used', "a room card's free taste (free-taste.ts)"],
   ['Your free warm-up', "the Warm-up card's free taste (free-taste.ts)"],
-  ['Warm up with Premium', "the Warm-up's padlock (path-view.ts)"],
+  ['Warm up with Premium', "the Warm-up's padlock (warm-up.cloud.messages.ts)"],
   [
     'No songs of your own yet',
     "First note's steps to the import (FirstNoteSongs.tsx)",

@@ -404,10 +404,12 @@ build opens.**
   words cross the same seam.
 - A kit's words that rooms read keep working while each room moves in a
   pull request of its own. Add the whole-message form beside the helper
-  that glues words together (`countNearText` beside `countNear` in
-  `glide-run.ts`), keep the old export as it was, and put a word several
-  rooms write in the kit once (`ROOM_KIT.yourTurn`): each room switches,
-  and drops its own copy, when it moves.
+  that glues words together, keep the old export as it was until the last
+  room that reads it moves, then remove it (`countNearText` in
+  `glide-run.ts` took over from `countNear` once Lip roll and Ng slides
+  moved), and put a word several rooms write in the kit once
+  (`ROOM_KIT.yourTurn`): each room switches, and drops its own copy, when
+  it moves.
 
 **Slots that share a row, placeholders longer than their values, and words
 kept for later.**
@@ -482,6 +484,25 @@ value beside words.**
   other side holds whole, among its words, and lists it with that string
   ("Up" in "Up a {size}"; "a third below" in a level's line). A phrase
   beside a slot is a line that took a value, and still fails.
+
+**A name joined to a value, labels that grow from where they hang, and
+another surface's word in a placeholder.**
+
+- A line that joins a name and a value with punctuation in code ("Lip
+  roll: 86% lit") is one message with both as placeholders
+  (`card: '{name}: {line}'` in `warm-up.messages.ts`), so a language orders
+  the two and chooses its own punctuation. A name read with its state
+  ("Lip roll, next") is a `select` on the state with `{name}` in every case
+  (`stopSaid`).
+- A label that never wraps and grows away from where it hangs (a stop's
+  name and line on the Warm-up's path) is measured from that edge to the
+  screen's 16 px margin at every place the message is drawn, and gets the
+  narrowest. Words centered on a zone as wide as the screen are held to the
+  same margins ([MISTAKES.md](MISTAKES.md)).
+- A message that holds another surface's word in a placeholder (a room's
+  title in `next: 'Next: {name}'`) counts it at the longest English it
+  holds there, and the comment over `BUDGETS` says what a longer one does
+  (the button cuts it short with "…").
 
 ---
 

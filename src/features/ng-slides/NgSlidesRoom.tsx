@@ -51,6 +51,7 @@ import { useNgDemo } from './demo/useNgDemo'
 import type { NgController } from './ng-controller-contract'
 import type { NgSummary } from './ng-run'
 import { bestText, jumpsText, topsText } from './ng-run'
+import { NG_SLIDES } from './ng-slides.messages'
 import styles from './NgSlidesRoom.module.css'
 import { useNgController } from './useNgController'
 
@@ -94,22 +95,31 @@ export function resultChips(summary: NgSummary): string[] {
 }
 
 /**
- * Ng slides' words on the page. The level reads as the slides' rules
- * (NG_SLIDES_LEVELS, DESIGN-ng-slides.md 3): how fast each slide goes, how
- * close to the line the voice must stay, whether the next note plays in
- * the breath, and whether the top must land in tune.
+ * Ng slides' words on the page, in the app's language
+ * (ng-slides.messages.ts), each read where it is drawn. The level reads as
+ * the slides' rules (NG_SLIDES_LEVELS, DESIGN-ng-slides.md 3): how fast
+ * each slide goes, how close to the line the voice must stay, whether the
+ * next note plays in the breath, and whether the top must land in tune.
  */
 const NG_WORDS: GlideScreenWords<NgSummary> = {
-  start: 'Start: hum the slides over the bridge',
-  levels: {
-    learning:
-      'Slow slides with plenty of room around the line. The next note plays in every breath.',
-    singer:
-      'Steady slides, closer to the line. The next note still plays in every breath.',
-    professional:
-      'Quick slides, close to the line, and no notes in the breaths. Each top must land in tune.',
+  get start() {
+    return NG_SLIDES.start
   },
-  lit: 'of the bridge lit',
+  levels: {
+    get learning() {
+      return NG_SLIDES.levelLearning
+    },
+    get singer() {
+      return NG_SLIDES.levelSinger
+    },
+    get professional() {
+      return NG_SLIDES.levelProfessional
+    },
+  },
+  get lit() {
+    return NG_SLIDES.lit
+  },
+  litSaid: (pct) => NG_SLIDES.litSaid({ pct }),
   chips: resultChips,
   best: bestText,
 }
