@@ -77,6 +77,32 @@ function declaredCustomPropertyNames(anchor: Element): Set<string> {
   return names
 }
 
+/** Copy the custom properties a computed style enumerates, unless a nearer
+ * element already set them. */
+function addEnumeratedCustomProperties(
+  computed: CSSStyleDeclaration,
+  resolved: PortalSkin,
+): void {
+  for (let index = 0; index < computed.length; index += 1) {
+    const name = computed.item(index)
+    if (!name.startsWith('--') || name in resolved) continue
+    const value = computed.getPropertyValue(name).trim()
+    if (value !== '') resolved[name] = value
+  }
+}
+
+/** The nearest non-empty value of one custom property along the chain. */
+function nearestValue(
+  chain: readonly CSSStyleDeclaration[],
+  name: string,
+): string {
+  for (const computed of chain) {
+    const value = computed.getPropertyValue(name).trim()
+    if (value !== '') return value
+  }
+  return ''
+}
+
 /** Resolve the caller's complete custom-property cascade. The nearest
  * declaration wins, matching CSS inheritance. Walking outward also keeps the
  * bridge useful in DOM implementations that enumerate only locally declared
@@ -90,23 +116,14 @@ function resolvePortalSkin(anchor: HTMLElement): PortalSkin {
     const computed = window.getComputedStyle(node)
     chain.push(computed)
     if (colorScheme === '') colorScheme = computed.colorScheme.trim()
-    for (let index = 0; index < computed.length; index += 1) {
-      const name = computed.item(index)
-      if (!name.startsWith('--') || name in resolved) continue
-      const value = computed.getPropertyValue(name).trim()
-      if (value !== '') resolved[name] = value
-    }
+    addEnumeratedCustomProperties(computed, resolved)
   }
 
   // The names enumeration did not reach, asked for one by one.
   for (const name of declaredCustomPropertyNames(anchor)) {
     if (name in resolved) continue
-    for (const computed of chain) {
-      const value = computed.getPropertyValue(name).trim()
-      if (value === '') continue
-      resolved[name] = value
-      break
-    }
+    const value = nearestValue(chain, name)
+    if (value !== '') resolved[name] = value
   }
 
   if (colorScheme !== '') resolved['color-scheme'] = colorScheme
