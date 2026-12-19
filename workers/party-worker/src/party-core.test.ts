@@ -221,11 +221,22 @@ describe('public state', () => {
     const ana = join(party, 'Ana')
     add(party, ana)
     const wire = JSON.stringify(
-      toPublicState(party, { tvOnline: true, guestsOnline: 1 }),
+      toPublicState(party, { tvOnline: true, tvReady: true, guestsOnline: 1 }),
     )
     expect(wire).not.toContain(HOST_TOKEN)
     expect(wire).not.toContain(TV_TOKEN)
     expect(wire).not.toContain('secret-of-Ana')
     expect(wire).toContain('"guestName":"Ana"')
+  })
+
+  it('says whether the TV has had its OK press', () => {
+    const party = newParty()
+    const presence = { tvOnline: true, guestsOnline: 0 }
+    expect(toPublicState(party, { ...presence, tvReady: false }).tvReady).toBe(
+      false,
+    )
+    expect(toPublicState(party, { ...presence, tvReady: true }).tvReady).toBe(
+      true,
+    )
   })
 })

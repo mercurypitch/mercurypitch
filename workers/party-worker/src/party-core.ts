@@ -330,6 +330,8 @@ export function endParty(state: PartyState, actor: Actor): Outcome {
 
 export interface Presence {
   tvOnline: boolean
+  /** A TV has had its OK press, so songs really play. */
+  tvReady: boolean
   guestsOnline: number
 }
 
@@ -351,6 +353,7 @@ export function toPublicState(
     code: state.code,
     status: state.status,
     tvOnline: presence.tvOnline,
+    tvReady: presence.tvReady,
     guestsOnline: presence.guestsOnline,
     current: state.current === null ? null : toPublic(state.current),
     paused: state.paused,
