@@ -23,6 +23,7 @@ import { CHART_BANK, LEAP_BANK, STACK_BANK } from './banks'
 import type { DegreeSet } from './item-bank'
 import { GRAVITY_SET } from './item-bank'
 import { METRE_BANK } from './metre'
+import { EAR_SUBSETS } from './subsets.messages'
 
 /** A drill narrowed to some of its items. */
 export interface EarSubset {
@@ -134,6 +135,10 @@ export function narrowDegreeSet(set: DegreeSet, subset: EarSubset): DegreeSet {
 }
 
 // ── The words the bench says about a set ────────────────────────
+//
+// Each line is a whole sentence in subsets.messages.ts, its numbers
+// written in words inside it: a number agrees with what it counts in many
+// languages, so there is no list of number words to share.
 
 const COUNT_WORDS = [
   'no',
@@ -154,30 +159,94 @@ const COUNT_WORDS = [
   'fifteen',
 ]
 
-/** A count as a word: "four". Digits past fifteen. */
+/**
+ * A count as an English word: "four". Digits past fifteen. English only:
+ * GravityDrill ("Which of the two was that?") and ChartDrill (its set's
+ * line) glue it into their own sentences until each writes its count
+ * inside a sentence of its own (docs/agent/CONVENTIONS.md, section 9).
+ */
 export function countWord(count: number): string {
   return COUNT_WORDS[count] ?? String(count)
 }
 
-/** "P4, TT, P5 and P8"; "triplets or sixteenths". */
-export function listWords(words: readonly string[], joiner = 'and'): string {
+/** "P4, TT, P5 and P8"; "triplets or sixteenths". The list is joined with
+ *  ", ", and its last two words by a whole message for the conjunction. */
+export function listWords(
+  words: readonly string[],
+  joiner: 'and' | 'or' = 'and',
+): string {
   if (words.length <= 1) return words.join('')
-  return `${words.slice(0, -1).join(', ')} ${joiner} ${words[words.length - 1]}`
+  const values = {
+    list: words.slice(0, -1).join(', '),
+    last: words.at(-1) ?? '',
+  }
+  return joiner === 'or'
+    ? EAR_SUBSETS.listOr(values)
+    : EAR_SUBSETS.listAnd(values)
+}
+
+type SetLineCase = Parameters<typeof EAR_SUBSETS.setLine>[0]
+type SetLineMetresCase = Parameters<typeof EAR_SUBSETS.setLineMetres>[0]
+
+/** The counts `setLine` says in words, as its cases name them: what a set
+ *  can ask of Stack's six and of Leap's and Gravity's twelve. */
+const SET_LINE_IN_WORDS: readonly SetLineCase[] = [
+  '2/6',
+  '3/6',
+  '4/6',
+  '5/6',
+  '2/12',
+  '3/12',
+  '4/12',
+  '5/12',
+  '6/12',
+  '7/12',
+  '8/12',
+  '9/12',
+  '10/12',
+  '11/12',
+]
+
+/** And `setLineMetres`, of Subdivide's five meters. */
+const SET_LINE_METRES_IN_WORDS: readonly SetLineMetresCase[] = [
+  '2/5',
+  '3/5',
+  '4/5',
+  '5/5',
+]
+
+/** A case of a set's line, or null for counts it writes in digits. */
+function caseOf<Case extends string>(
+  cases: readonly Case[],
+  asked: number,
+  of: number,
+): Case | null {
+  const key = `${asked}/${of}`
+  return (cases as readonly string[]).includes(key) ? (key as Case) : null
 }
 
 /** What a set asks, at idle: "Only P4, TT, P5 and P8 this time, four of
- *  the twelve." `noun` follows the whole's count ("of the five metres"). */
+ *  the twelve." `noun` names what the whole counts where the drill says
+ *  it ("of the five metres"): each such noun has its own sentences. */
 export function subsetLine(
   asked: readonly string[],
   of: number,
-  noun?: string,
+  noun?: 'metres',
 ): string {
-  return `Only ${listWords(asked)} this time, ${countWord(asked.length)} of the ${countWord(of)}${
-    noun === undefined ? '' : ` ${noun}`
-  }.`
+  const list = listWords(asked)
+  if (noun === 'metres') {
+    const key = caseOf(SET_LINE_METRES_IN_WORDS, asked.length, of)
+    return key === null
+      ? EAR_SUBSETS.setLineMetresMany(asked.length, { list, whole: of })
+      : EAR_SUBSETS.setLineMetres(key, { list })
+  }
+  const key = caseOf(SET_LINE_IN_WORDS, asked.length, of)
+  return key === null
+    ? EAR_SUBSETS.setLineMany(asked.length, { list, whole: of })
+    : EAR_SUBSETS.setLine(key, { list })
 }
 
 /** And what it leaves alone. */
 export function subsetRatingLine(drillName: string): string {
-  return `Rated on their own: your ${drillName} rating stays as it is.`
+  return EAR_SUBSETS.ratingApart({ drill: drillName })
 }
