@@ -8226,3 +8226,12 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
 - NEXT (waiting on the owner): Sing part 3 (Long note + Echo) can start now that part 1 merged; part 5 (Home note, Leap, Harmony) now that part 2 merged; part 4 after 3; phase 4b (Ear Lab) now unblocked (parts 1 + 2 merged). HELD: seven_day warning, owner not answered. #1542 glossary still held for the owner's 8 answers.
 - 15:50 check-in: no agents, no open PR of this session but #1542 (held; no owner comment on GitHub; mergeability recomputing). rate allowed_warning (seven_day, resets Thu 24 Dec 01:00 UTC). Disk 47G. worker_epoch 565. Lead context 325k.
 - **HOURLY TRIGGER trig_01JGQdH9F56vCzkd9UvFFRJv PAUSED (enabled=false) at 15:5x**: nothing runs and every next step waits on the owner (weekly-limit answer, glossary answers); saves usage under the seven_day warning. RE-ENABLE it (update_trigger enabled=true) as soon as an agent starts or a PR waits on CI.
+
+## 13:5x UTC 19 Dec
+- OWNER (19 Dec, verbatim): "It's fine to continue, will check the glosarry soon". => continue despite the seven_day warning (resets Thu 24 Dec 01:00 UTC); glossary answers on #1542 still pending.
+- Hourly trigger RE-ENABLED (next 13:50).
+- Sing brief $S/briefs/i18n-move-sing.md: added section "Added after parts 1 and 2 merged" (their hand-backs; ROOM_KIT.yourTurn/mic messages; exerciseName(); 2 MISTAKES entries; index fix; commit identity on rebase; usage: no repeated gates).
+- **Sing part 3 builder a0d4cd10fb2e59ac2** ((model) max) STARTED: Long note + Echo. wt /home/user/wt/i18n-sing-3, feat/native-v1-i18n-sing-3, folder $S/i18n-sing-3/, ports 5455-5459.
+- **Sing part 5 builder aef12608302f2bf28** ((model) max) STARTED: Home note, Leap, Harmony. wt /home/user/wt/i18n-sing-5, feat/native-v1-i18n-sing-5, folder $S/i18n-sing-5/, ports 5460-5464.
+- Agents: 2 of 3 (third slot kept for the Spanish translation once the owner answers the glossary). After part 3 merges: part 4 (warm-ups). Phase 4b (Ear Lab) after that, or in the third slot if the glossary stays unanswered.
+- On each hand-back: review (identity incl. COMMITTER, scan, English diff re-run, screenshot claims, edited tests), PR body, push, PR, subscribe, merge on green; second PR rebases (lead, identity -c on the rebase command), cleanup.
