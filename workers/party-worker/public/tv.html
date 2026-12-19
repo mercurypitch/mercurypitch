@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- YouTube refuses embeds that arrive without a referrer (player error 153). -->
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>Karaoke party: TV</title>
+    <link rel="stylesheet" href="/tv.css" />
+  </head>
+  <body class="screen-loading">
+    <div id="app">
+      <header class="top">
+        <div class="brand">
+          Mercury Pitch <span class="brand-sub">Karaoke party</span>
+        </div>
+        <div class="status">
+          <span id="people" class="people"></span
+          ><span id="conn" class="conn">Connecting</span>
+        </div>
+      </header>
+      <div class="body">
+        <main class="stage">
+          <section id="loading" class="message">
+            <p>Starting the party</p>
+          </section>
+          <section id="join" class="join">
+            <div id="qr-guest" class="qr qr-big"></div>
+            <div class="join-text">
+              <h1 id="join-title">Scan to add songs</h1>
+              <p class="join-alt">
+                or open <strong id="join-host"></strong> on a phone<br />and
+                enter <span id="code-big" class="code code-big"></span>
+              </p>
+              <button id="start" class="start" type="button">
+                Press OK to start
+              </button>
+              <div class="host-join">
+                <div id="qr-host" class="qr qr-small"></div>
+                <p>
+                  <strong>Running the party?</strong><br />Scan this one on your
+                  phone to skip, pause and pick what plays next.
+                </p>
+              </div>
+            </div>
+          </section>
+          <section id="intro" class="intro">
+            <div class="label">Get ready</div>
+            <div id="intro-title" class="intro-title"></div>
+            <div class="intro-singer">
+              sung by <span id="intro-singer"></span>
+            </div>
+            <div id="intro-count" class="intro-count"></div>
+          </section>
+          <div id="player-box" class="player-box">
+            <div class="player-ratio"><div id="player"></div></div>
+          </div>
+          <section id="ended" class="message">
+            <h1>This party is over</h1>
+            <p>Press OK to start a new one.</p>
+            <button id="new-party" class="start" type="button">
+              New party
+            </button>
+          </section>
+          <section id="fatal" class="message">
+            <h1>The party server didn't answer</h1>
+            <p>Check that it is running on the PC, then reload this page.</p>
+          </section>
+        </main>
+        <aside class="side">
+          <div id="now" class="now"></div>
+          <div id="next" class="next"></div>
+          <div class="side-join">
+            <div id="qr-side" class="qr qr-side"></div>
+            <div>
+              <div class="label">Add a song</div>
+              <div id="code-side" class="code code-side"></div>
+              <div id="side-host" class="side-host"></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+      <div id="hint" class="hint"></div>
+    </div>
+    <video id="keepawake" class="keepawake" muted loop playsinline></video>
+    <script src="/build/tv.js"></script>
+  </body>
+</html>

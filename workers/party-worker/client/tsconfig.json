@@ -1,0 +1,16 @@
+{
+  // The TV and phone pages. ES2016 library on purpose: newer built-ins
+  // (padStart, Object.fromEntries, Array.prototype.at) are missing on the
+  // older TV engines this bundle targets (Chromium 53 and up).
+  "compilerOptions": {
+    "target": "ES2017",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "lib": ["ES2016", "DOM", "DOM.Iterable"],
+    "types": [],
+    "skipLibCheck": true
+  },
+  "include": ["./**/*.ts", "../src/protocol.ts", "../src/youtube-id.ts"]
+}

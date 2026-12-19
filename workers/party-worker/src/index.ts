@@ -1,0 +1,104 @@
+// ============================================================
+// Party worker — routes for the karaoke party spike
+// ============================================================
+//
+// Serves the TV page (/tv), the phone page (/P/<code>, and /H/<code>/<token>
+// for the host) and the party API. Local spike: start it with
+// `pnpm dev:party` and open http://<this PC's LAN address>:8791/tv on the TV.
+
+import type { PartyEnv } from './env'
+import { PartyRoom } from './party-room'
+
+export { PartyRoom }
+
+// The Jam room-id alphabet (workers/jam-worker/src/index.ts): no 0/O/1/I,
+// so a code read off a TV across the room survives being typed.
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+const CODE_LENGTH = 8
+const TOKEN_LENGTH = 20
+const PARTY_PATH = /^\/api\/party\/([A-Za-z0-9-]{8,12})(\/ws)?$/
+
+function randomCode(length: number): string {
+  const bytes = new Uint8Array(length)
+  // eslint-disable-next-line no-restricted-globals -- the Workers runtime's Web Crypto global
+  crypto.getRandomValues(bytes)
+  let out = ''
+  // 256 is a multiple of 32, so the modulo has no bias.
+  for (const byte of bytes) out += CODE_ALPHABET[byte % CODE_ALPHABET.length]
+  return out
+}
+
+function normalizeCode(raw: string): string | null {
+  const code = raw.toUpperCase().replace(/-/g, '')
+  if (code.length !== CODE_LENGTH) return null
+  for (const ch of code) if (!CODE_ALPHABET.includes(ch)) return null
+  return code
+}
+
+/**
+ * Jam's origin rule: a browser call must come from this worker's own
+ * origin. A missing Origin passes for party creation only, which is
+ * harmless and which some TV browsers may send without the header.
+ */
+function originMismatch(request: Request): boolean {
+  const origin = request.headers.get('Origin')
+  if (origin === null) return false
+  try {
+    return new URL(origin).host !== new URL(request.url).host
+  } catch {
+    return true
+  }
+}
+
+function json(body: unknown, status = 200): Response {
+  return Response.json(body, {
+    status,
+    headers: { 'Cache-Control': 'no-store' },
+  })
+}
+
+export default {
+  async fetch(request, env): Promise<Response> {
+    const url = new URL(request.url)
+    const path = url.pathname
+
+    if (path === '/api/party') {
+      if (request.method !== 'POST') return json({ error: 'method' }, 405)
+      if (originMismatch(request)) return json({ error: 'origin' }, 403)
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const code = randomCode(CODE_LENGTH)
+        const hostToken = randomCode(TOKEN_LENGTH)
+        const tvToken = randomCode(TOKEN_LENGTH)
+        const room = env.PARTY_ROOM.get(env.PARTY_ROOM.idFromName(code))
+        const created = await room.fetch('https://party/create', {
+          method: 'POST',
+          body: JSON.stringify({ code, hostToken, tvToken }),
+        })
+        if (created.status === 201)
+          return json({ code, hostToken, tvToken }, 201)
+      }
+      return json({ error: 'busy' }, 503)
+    }
+
+    const match = PARTY_PATH.exec(path)
+    if (match !== null) {
+      const code = normalizeCode(match[1] ?? '')
+      if (code === null) return json({ error: 'no_party' }, 404)
+      const room = env.PARTY_ROOM.get(env.PARTY_ROOM.idFromName(code))
+      if (match[2] === '/ws') {
+        // Browsers always send Origin on a WebSocket upgrade.
+        if (request.headers.get('Origin') === null || originMismatch(request)) {
+          return new Response('Origin not allowed', { status: 403 })
+        }
+        return room.fetch(new Request('https://party/ws', request))
+      }
+      return room.fetch('https://party/info')
+    }
+
+    if (path.startsWith('/P/') || path.startsWith('/H/')) {
+      // One phone page; it reads the code (and a host token) from its path.
+      return env.ASSETS.fetch(new Request(new URL('/', url), request))
+    }
+    return env.ASSETS.fetch(request)
+  },
+} satisfies ExportedHandler<PartyEnv>

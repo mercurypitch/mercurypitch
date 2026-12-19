@@ -1,0 +1,119 @@
+// ============================================================
+// Karaoke party protocol — the messages between the party worker, the TV and the phones
+// ============================================================
+//
+// Spike (feat/karaoke-party-mwe). JSON text frames, and the whole public
+// state on every change: a party queue is a few dozen rows at most.
+
+export const PARTY_LIMITS = {
+  /** People in one party; the TV does not count. */
+  maxGuests: 30,
+  /** Songs one person can have waiting at once. */
+  maxWaitingPerGuest: 3,
+  /** Songs waiting in the whole party. */
+  maxQueue: 40,
+  maxNameLength: 24,
+} as const
+
+export type ErrorCode =
+  | 'bad_message'
+  | 'not_joined'
+  | 'party_full'
+  | 'queue_full'
+  | 'guest_limit'
+  | 'duplicate'
+  | 'bad_link'
+  | 'not_embeddable'
+  | 'not_found'
+  | 'not_allowed'
+  | 'ended'
+  | 'rate_limited'
+  | 'bad_token'
+
+export interface PublicItem {
+  id: string
+  videoId: string
+  title: string
+  channel: string
+  guestId: string
+  guestName: string
+}
+
+export interface PublicNotice {
+  id: number
+  text: string
+}
+
+export interface PublicState {
+  code: string
+  status: 'open' | 'ended'
+  tvOnline: boolean
+  guestsOnline: number
+  current: PublicItem | null
+  paused: boolean
+  /** Waiting songs in play order. */
+  queue: PublicItem[]
+  played: number
+  notice: PublicNotice | null
+}
+
+/** Spike probe: one line of the TV's player log. */
+export interface LogLine {
+  at: number
+  text: string
+}
+
+export type ClientMessage =
+  | { t: 'hello'; role: 'tv'; tvToken: string }
+  | {
+      t: 'hello'
+      role: 'guest'
+      secret: string
+      name: string
+      hostToken?: string
+    }
+  | { t: 'add'; text: string; req: number }
+  | { t: 'remove'; itemId: string }
+  | { t: 'playNext'; itemId: string }
+  /** Carries the song id so a late tap cannot skip the next song. */
+  | { t: 'skip'; itemId: string }
+  | { t: 'pause' }
+  | { t: 'resume' }
+  | { t: 'ended'; itemId: string }
+  | { t: 'failed'; itemId: string; code: number }
+  | { t: 'rename'; name: string }
+  | { t: 'end' }
+  /** Spike probe, TV only: one line of its player log. */
+  | { t: 'log'; text: string }
+
+export type ServerMessage =
+  | {
+      t: 'welcome'
+      role: 'tv' | 'guest'
+      guestId: string | null
+      isHost: boolean
+    }
+  | { t: 'state'; s: PublicState }
+  | { t: 'result'; req: number; ok: true; title: string }
+  | { t: 'result'; req: number; ok: false; error: ErrorCode }
+  | { t: 'error'; error: ErrorCode }
+  /** Spike probe: TV player log lines, sent to host phones only. */
+  | { t: 'log'; lines: LogLine[] }
+
+/** Plain words for each error, shown on the phone. */
+export const ERROR_TEXT: Record<ErrorCode, string> = {
+  bad_message: 'Something went wrong. Reload the page.',
+  not_joined: 'Still joining. Try again in a second.',
+  party_full: 'This party is full.',
+  queue_full: 'The queue is full. Add your song after a few have played.',
+  guest_limit: `You have ${PARTY_LIMITS.maxWaitingPerGuest} songs waiting. Add another once one has played.`,
+  duplicate: 'That song is already in the queue.',
+  bad_link: "That isn't a YouTube link.",
+  not_embeddable:
+    'YouTube refused this video for other sites. Try another karaoke version.',
+  not_found: "Can't find that video. It may be private or deleted.",
+  not_allowed: 'Only the host can do that.',
+  ended: 'This party has ended.',
+  rate_limited: 'Too fast. Wait a moment and try again.',
+  bad_token: 'This link no longer works. Scan the code on the TV again.',
+}
