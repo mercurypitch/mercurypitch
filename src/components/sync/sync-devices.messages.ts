@@ -104,7 +104,7 @@ const EN = {
   noAudio: ', its audio is not on this device, so it cannot be sent',
   // In place of the song list when this device has no songs of its own.
   nothingToSend:
-    'No songs to send yet. A song you separate shows up here once it is ready.',
+    'No songs to send yet. New songs show up here once they are ready.',
   // Each song's own button, after an icon.
   send: 'Send',
   // The button under the list, after an icon: the songs ticked and their

@@ -155,7 +155,7 @@ describe('SyncDevicesModal send list', () => {
   it('REQ-SYNC-018: says so when there is nothing to send', () => {
     openSendList()
     expect(screen.getByTestId('sync-send-empty')).toHaveTextContent(
-      'No songs to send yet. A song you separate shows up here once it is ready.',
+      'No songs to send yet. New songs show up here once they are ready.',
     )
   })
 

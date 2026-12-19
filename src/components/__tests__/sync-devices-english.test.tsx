@@ -281,7 +281,7 @@ describe('each song’s row, word for word', () => {
   it('says there is nothing to send, in place of an empty list', () => {
     open()
     expect(screen.getByTestId('sync-send-empty').textContent).toBe(
-      'No songs to send yet. A song you separate shows up here once it is ready.',
+      'No songs to send yet. New songs show up here once they are ready.',
     )
   })
 })
