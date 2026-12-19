@@ -2515,6 +2515,13 @@ before it is saved.
 **Rule:** before moving a surface, grep the tests that read its source as text for its English, and point each at the messages module its words move to, with the words as they were. Where the source held a template that the messages write out by case, assert one case whole, and say in the pull request why that line changed.
 **See:** `src/features/sing-room/sing-room-copy.test.ts`
 
+### Measure a slot that sizes itself to its text at its layout's limit
+
+**Symptom:** measuring Long note's demo tooltips for budgets, the breath tooltip ("A breath ends the note.", one line under the timer) read as 153.5 px of room, a budget of 21 characters for an English of 23 that fits.
+**Cause:** `DemoLayer.tsx` sizes a tooltip from a hidden copy of its text (`width: max-content`, at most 240 px) and sets the card's width inline to that copy's width. Lengthening the card's own text wrapped it at the English's width, not at the tooltip's.
+**Rule:** for a slot whose width comes from its own text, lengthen what it is sized from (the hidden copy and the card together) and lay it out again (the layer's `resize` listener), or take the cap from the code; the room is the cap less the padding and the edge (214 px for a tooltip at 390 px).
+**See:** `src/components/demo-kit/DemoLayer.tsx` (`MAX_TIP_WIDTH`), `src/features/long-note/demo/demo-cues.messages.ts`
+
 ## Process
 
 ### Validate native notation, not just the exporter importing its own bytes
