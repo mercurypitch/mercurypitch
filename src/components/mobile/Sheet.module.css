@@ -39,7 +39,10 @@
     var(--sheet-gutter-left);
   border-radius: var(--sheet-radius, 20px) var(--sheet-radius, 20px) 0 0;
   border-top: 1px solid var(--sheet-border, var(--glass-border));
-  background: var(--sheet-bg, var(--bg-secondary));
+  /* The literal is the last resort: a portal on <body> sits outside the
+     stage that declares these tokens, and a var() chain with nothing at its
+     end paints the panel transparent, stage showing straight through. */
+  background: var(--sheet-bg, var(--bg-secondary, #161b22));
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
   transition: transform 0.22s ease;
@@ -127,6 +130,21 @@
     --sheet-handle,
     color-mix(in srgb, currentColor 30%, transparent)
   );
+}
+
+/* Chromium before 108 (TV browsers: LG webOS 22 is Chromium 87) has no dvh.
+   There `68dvh`, or a host's dvh `--sheet-max-h`, makes the declaration
+   invalid at computed time and the panel loses its cap, so a long song list
+   grows off the top of the screen instead of scrolling. A plain fallback
+   declaration cannot help, because the var() one still wins the cascade. */
+@supports not (height: 1dvh) {
+  .panel {
+    max-height: 68vh;
+  }
+
+  .tall {
+    height: 68vh;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

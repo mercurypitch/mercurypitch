@@ -4551,6 +4551,46 @@ export const StemMixerStyles: string = `
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
 
+/* The deck on an engine that ignores writing-mode on a range (Chromium
+   before 124: every TV browser). There the "vertical" fader stays a
+   horizontal one inside its 44 x 100 box, its 4px track and thumb parked
+   in the top-left corner, off the strip's centre line and impossible to
+   drag. Lying flat across the strip it is centred and works.
+   StemMixerStemControls adds the class from a measured probe
+   (src/lib/vertical-range.ts). */
+.sm-strips-flat-faders .sm-volume-slider {
+  writing-mode: horizontal-tb;
+  direction: ltr;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+}
+
+.sm-strips-flat-faders .sm-volume-slider::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 4px;
+  background: linear-gradient(
+    to right,
+    var(--stem-color) 0 var(--stem-volume),
+    var(--bg-tertiary, #21262d) var(--stem-volume) 100%
+  );
+}
+
+.sm-strips-flat-faders .sm-volume-slider::-webkit-slider-thumb {
+  margin-left: 0;
+  margin-top: -5px;
+}
+
+.sm-strips-flat-faders .sm-volume-slider::-moz-range-track {
+  width: 100%;
+  height: 4px;
+  background: linear-gradient(
+    to right,
+    var(--stem-color) 0 var(--stem-volume),
+    var(--bg-tertiary, #21262d) var(--stem-volume) 100%
+  );
+}
+
 
   /* MIDI sub-stem */
   .sm-midi-substem {
