@@ -1175,6 +1175,13 @@ import handler, issue #813.
 **Rule:** a container is queried by name only from the module that names it. From another module, query the nearest container unnamed, and say in a comment which one it is and what width it holds; or have the owning module pass a class down.
 **See:** `src/features/premium-exercises/ear-rooms-row.module.css` (its last rule), `src/features/ear-lab/merc/bench.module.css` ("A wide window")
 
+### Never find custom properties by enumerating a computed style
+
+**Symptom:** on an LG TV every Karaoke sheet (the zen song list with its playlists, the More options) was see-through, stage showing through the panel; Full quality changed nothing. Current desktop browsers drew it solid.
+**Cause:** Chromium before 141 leaves custom properties out of `getComputedStyle()`'s `length` and `item()` (`getPropertyValue('--x')` still answers), and webOS 22 is Chromium 87. The portal skin bridge found no tokens to copy, so the body portal resolved `var(--sheet-bg, var(--bg-secondary))` with neither defined: transparent.
+**Rule:** take the names from `document.styleSheets` and inline styles, then ask the computed style for each. Give a portalled surface's ground a literal at the end of its var() chain.
+**See:** `src/components/portal-skin.ts`, `src/components/portal-skin.test.tsx`, `src/components/mobile/Sheet.module.css`
+
 ## Performance
 
 ### Preserve physical material units when baking decoded geometry

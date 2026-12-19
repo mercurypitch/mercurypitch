@@ -116,9 +116,22 @@
 }
 
 /* TV browsers report `hover: none` but still fire :hover from the focus proxy,
-   so hover lifts and scales fire on every D-pad move and read as jitter. */
+   so hover lifts and scales fire on every D-pad move and read as jitter.
+
+   Controls only, never every element. `:hover` also matches each ancestor of
+   whatever is under the Magic Remote pointer, and `*:hover` took the
+   transform off all of them: a panel placed with translate(-50%), such as
+   the focus-mode transport pill, the zen playlist card or a sheet's grabber,
+   jumped by half its size while the pointer sat on it. The lifts this is for
+   are all on buttons and links. */
 @media (hover: none) {
-  :root[data-device-class='tv'] *:hover {
+  :root[data-device-class='tv'] button:hover,
+  :root[data-device-class='tv'] a:hover,
+  :root[data-device-class='tv'] summary:hover,
+  :root[data-device-class='tv'] [role='button']:hover,
+  :root[data-device-class='tv'] [role='tab']:hover,
+  :root[data-device-class='tv'] [role='menuitem']:hover,
+  :root[data-device-class='tv'] [role='option']:hover {
     transform: none !important;
   }
 }

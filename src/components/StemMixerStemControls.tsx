@@ -12,6 +12,7 @@ import type { Component } from 'solid-js'
 import type { Accessor } from 'solid-js'
 import { createSignal, For, Index, Show } from 'solid-js'
 import { stemTrackIsAudible } from '@/features/stem-mixer/stem-mix-state'
+import { supportsVerticalRange } from '@/lib/vertical-range'
 import { Download, Ear, ListRows, SlidersVertical, Volume2, VolumeX, } from './icons'
 
 interface StemTrack {
@@ -243,6 +244,10 @@ export const StemMixerStemControls: Component<StemMixerStemControlsProps> = (
       classList={{
         'sm-strips-compact': stripView() === 'compact',
         'sm-strips-expanded': stripView() === 'expanded',
+        // An engine that cannot stand a range on its end (Chromium < 124,
+        // so every TV browser) gets the deck with level faders lying flat.
+        'sm-strips-flat-faders':
+          stripView() === 'expanded' && !supportsVerticalRange(),
         'sm-strips-many': strips().length >= 5,
       }}
       data-stem-count={strips().length}
