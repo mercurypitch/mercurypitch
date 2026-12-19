@@ -474,11 +474,12 @@ button.link {
   font-weight: 600;
   color: var(--warm);
 }
+/* One line on a phone; a large font size wraps it instead of overflowing. */
 .item .actions {
   flex: 0 0 100%;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   box-sizing: border-box;
-  margin: 0.5rem 0 0;
+  margin: 0.5rem 0 -0.5rem;
   padding-left: 2.5rem;
 }
 .item .actions:empty {
@@ -487,9 +488,35 @@ button.link {
 .item .actions button {
   flex: none;
   min-height: 2.75rem;
-  margin: 0 0.5rem 0 0;
+  margin: 0 0.5rem 0.5rem 0;
   padding: 0 0.9rem;
   font-size: 0.875rem;
+}
+.item .actions button:last-child {
+  margin-right: 0;
+}
+/* Move up and down: square, beside the worded buttons. */
+.item .actions button.icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  margin-right: 0.25rem;
+  padding: 0;
+}
+.icon-btn svg {
+  display: block;
+}
+/* Played rows carry no place number: the song takes the first line on its
+   own, and the button starts at the edge below it. */
+.played .item .meta {
+  flex: 1 1 100%;
+}
+.played .item .actions {
+  padding-left: 0;
+}
+.played .item .title {
+  color: var(--ink-2);
 }
 .empty {
   padding: 0.9rem 0;

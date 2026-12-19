@@ -10,17 +10,13 @@
 // Nothing is ever drawn over the YouTube player: the queue sits beside it
 // and messages use the line below it.
 
-import { renderSVG } from 'uqr'
-import type { PublicItem, PublicState, ServerMessage } from '../src/protocol'
+import type { PublicItem, PublicPlayed, PublicState, ServerMessage, } from '../src/protocol'
 import { displayTitle } from '../src/title-text'
 import type { PartyConnection } from './common'
-import { byId, connectParty, escapeHtml, formatCode, setText, store, } from './common'
-
-interface TvSession {
-  code: string
-  tvToken: string
-  hostToken: string
-}
+import { byId, connectParty, escapeHtml, setText } from './common'
+import { describePlayer, ENDED, KEY, PAUSED, PLAYING, setKeepAwakeVideo, stateName, } from './tv-device'
+import type { TvSession } from './tv-session'
+import { forgetSession, renderJoinCodes, resumeOrCreate } from './tv-session'
 
 type Screen =
   | 'loading'
@@ -31,7 +27,6 @@ type Screen =
   | 'ended'
   | 'error'
 
-const SESSION_KEY = 'mp-party-tv'
 const INTRO_MS = 6000
 const SKIP_CONFIRM_MS = 3000
 const STALL_MS = 12000
@@ -43,27 +38,6 @@ const QUEUE_ROWS = 6
 const POINTER_REST_MS = 4000
 /** A click this soon after OK is the same press: some TV pointers send both. */
 const CLICK_AFTER_OK_MS = 600
-
-// keyCode values: browsers on both TV platforms still report them.
-const KEY = {
-  ok: 13,
-  escape: 27,
-  left: 37,
-  up: 38,
-  right: 39,
-  down: 40,
-  play: 415,
-  pause: 19,
-  playPause: 179,
-  playPauseTizen: 10252,
-  fastForward: 417,
-  nextTrack: 176,
-}
-
-// YouTube player states.
-const ENDED = 0
-const PLAYING = 1
-const PAUSED = 2
 
 let session: TvSession | null = null
 let connection: PartyConnection | null = null
@@ -124,52 +98,8 @@ function screen(): Screen {
 
 // ── Party session ────────────────────────────────────────────
 
-function readSession(): TvSession | null {
-  const raw = store.get(SESSION_KEY)
-  if (raw === null) return null
-  try {
-    const parsed = JSON.parse(raw) as Partial<TvSession>
-    if (
-      typeof parsed.code === 'string' &&
-      typeof parsed.tvToken === 'string' &&
-      typeof parsed.hostToken === 'string'
-    ) {
-      return {
-        code: parsed.code,
-        tvToken: parsed.tvToken,
-        hostToken: parsed.hostToken,
-      }
-    }
-  } catch {
-    // Unreadable: start a new party.
-  }
-  return null
-}
-
-/** A reload keeps the party: the TV rejoins it instead of starting another. */
-async function resumeOrCreate(): Promise<TvSession | null> {
-  const saved = readSession()
-  if (saved !== null) {
-    try {
-      const response = await fetch(`/api/party/${saved.code}`)
-      if (response.ok) return saved
-    } catch {
-      return saved
-    }
-  }
-  try {
-    const response = await fetch('/api/party', { method: 'POST' })
-    if (!response.ok) return null
-    const created = (await response.json()) as TvSession
-    store.set(SESSION_KEY, JSON.stringify(created))
-    return created
-  } catch {
-    return null
-  }
-}
-
 function newParty(): void {
-  store.remove(SESSION_KEY)
+  forgetSession()
   window.location.reload()
 }
 
@@ -207,7 +137,7 @@ function onStatus(isOnline: boolean): void {
 
 function onGone(): void {
   gone = true
-  store.remove(SESSION_KEY)
+  forgetSession()
   unloadPlayer()
   render()
 }
@@ -277,27 +207,30 @@ function sync(): void {
     introId = null
     stopIntroTimer()
     unloadPlayer()
-    return
+  } else if (loadedId === current.id) {
+    followPause()
+  } else {
+    if (loadedId !== null) unloadPlayer()
+    if (introId !== current.id) startIntro(current.id)
   }
-  if (loadedId === current.id) {
-    const paused = party !== null && party.paused
-    if (paused !== lastPaused) {
-      lastPaused = paused
-      if (player !== null && playerReady) {
-        commanded = paused ? 'pause' : 'play'
-        if (paused) player.pauseVideo()
-        else player.playVideo()
-      }
-    }
-    return
-  }
-  if (loadedId !== null) unloadPlayer()
-  if (introId !== current.id) {
-    introId = current.id
-    introEndsAt = Date.now() + INTRO_MS
-    stopIntroTimer()
-    introTimer = window.setInterval(tickIntro, 250)
-  }
+}
+
+/** The loaded song follows the party's pause. */
+function followPause(): void {
+  const paused = party !== null && party.paused
+  if (paused === lastPaused) return
+  lastPaused = paused
+  if (player === null || !playerReady) return
+  commanded = paused ? 'pause' : 'play'
+  if (paused) player.pauseVideo()
+  else player.playVideo()
+}
+
+function startIntro(itemId: string): void {
+  introId = itemId
+  introEndsAt = Date.now() + INTRO_MS
+  stopIntroTimer()
+  introTimer = window.setInterval(tickIntro, 250)
 }
 
 function tickIntro(): void {
@@ -372,42 +305,12 @@ function onPlayerError(code: number): void {
 // player log to the room, which prints it in the dev server log and shows it
 // in the host phone's TV log panel.
 
-function stateName(state: number): string {
-  switch (state) {
-    case -1:
-      return 'unstarted'
-    case 0:
-      return 'ended'
-    case 1:
-      return 'playing'
-    case 2:
-      return 'paused'
-    case 3:
-      return 'buffering'
-    case 5:
-      return 'cued'
-    default:
-      return `state ${state}`
-  }
+function playerLine(): string {
+  return describePlayer(playerReady ? player : null)
 }
 
 function probe(line: string): void {
   connection?.send({ t: 'log', text: line })
-}
-
-function playerLine(): string {
-  if (player === null || !playerReady) return 'player not ready'
-  const loaded = (player.getVideoLoadedFraction() * 100).toFixed(1)
-  const memory = (
-    performance as Performance & {
-      memory?: { usedJSHeapSize: number; jsHeapSizeLimit: number }
-    }
-  ).memory
-  const heap =
-    memory === undefined
-      ? ''
-      : ` heap=${Math.round(memory.usedJSHeapSize / 1048576)}/${Math.round(memory.jsHeapSizeLimit / 1048576)}MB`
-  return `t=${player.getCurrentTime().toFixed(1)}/${Math.round(player.getDuration())}s ${stateName(player.getPlayerState())} loaded=${loaded}% q=${player.getPlaybackQuality()}${heap}`
 }
 
 function startProbe(): void {
@@ -426,8 +329,21 @@ window.addEventListener('error', (event) => {
 window.addEventListener('unhandledrejection', (event) => {
   probe(`unhandled rejection: ${String(event.reason)}`)
 })
+// Spike: what a TV remote's OK turns into when the browser shows a pointer.
+document.addEventListener('click', (event) => {
+  const target = event.target
+  const what =
+    actionAt(target) ?? (target instanceof Element ? target.tagName : '?')
+  probe(
+    `click ${Math.round(event.clientX)},${Math.round(event.clientY)} ${what}`,
+  )
+})
 document.addEventListener('visibilitychange', () => {
   probe(`page ${document.visibilityState}`)
+  // YouTube's terms allow no play nobody can see: a hidden TV page pauses
+  // the party, and the host resumes it.
+  if (document.visibilityState === 'hidden' && party !== null && !party.paused)
+    askPaused(true)
 })
 
 // ── Remote ───────────────────────────────────────────────────
@@ -460,6 +376,10 @@ function onOk(): void {
   }
   if (now === 'ended') {
     newParty()
+    return
+  }
+  if (now === 'idle') {
+    sendAgain()
     return
   }
   const current = currentItem()
@@ -535,6 +455,22 @@ function runAction(action: string | null): void {
   if (action === 'ok') onOk()
   else if (action === 'skip') onSkipKey()
   else if (action === 'wide') toggleWide()
+  else if (action === 'again') sendAgain()
+}
+
+/** The newest song that left the stage and can play again. */
+function againItem(): PublicPlayed | null {
+  if (party === null || party.status !== 'open') return null
+  for (const item of party.history) {
+    if (item.ended !== 'failed') return item
+  }
+  return null
+}
+
+/** OK on an empty stage brings back the last song, so a skip is never a dead end. */
+function sendAgain(): void {
+  const again = againItem()
+  if (again !== null) connection?.send({ t: 'again', itemId: again.id })
 }
 
 function onActionClick(event: Event): void {
@@ -556,6 +492,7 @@ function onPointerMove(event: MouseEvent): void {
   if (!pointerShown) {
     pointerShown = true
     byId('controls').className = 'controls has-pointer'
+    probe('pointer moved')
   }
   window.clearTimeout(pointerTimer)
   pointerTimer = window.setTimeout(forgetPointer, POINTER_REST_MS)
@@ -641,24 +578,6 @@ function takeNotice(): void {
   }, NOTICE_MS)
 }
 
-function qrSvg(text: string): string {
-  return renderSVG(text, { ecc: 'M', border: 2 })
-}
-
-function renderJoinCodes(ready: TvSession): void {
-  const origin = `${window.location.protocol}//${window.location.host}`
-  const guestUrl = `${origin}/P/${ready.code}`
-  byId('qr-guest').innerHTML = qrSvg(guestUrl)
-  byId('qr-side').innerHTML = qrSvg(guestUrl)
-  byId('qr-host').innerHTML = qrSvg(
-    `${origin}/H/${ready.code}/${ready.hostToken}`,
-  )
-  setText('code-big', formatCode(ready.code))
-  setText('code-side', formatCode(ready.code))
-  setText('join-host', window.location.host)
-  setText('side-host', window.location.host)
-}
-
 function renderIntroCount(): void {
   const element = byId('intro-count')
   const left = Math.ceil((introEndsAt - Date.now()) / 1000)
@@ -714,7 +633,10 @@ function renderSide(now: Screen): void {
 function renderHint(now: Screen): void {
   let text = ''
   let alert = false
-  const controls = now === 'intro' || now === 'playing'
+  const controls =
+    now === 'intro' ||
+    now === 'playing' ||
+    (now === 'idle' && againItem() !== null)
   if (noticeText !== '') {
     text = noticeText
     alert = true
@@ -727,23 +649,39 @@ function renderHint(now: Screen): void {
   setText('hint-text', text)
   // A notice takes the row; the pills come back when it clears.
   const pills = controls && !alert
-  byId('hint').className = `hint${alert ? ' is-alert' : ''}${pills ? ' has-controls' : ''}`
+  byId('hint').className =
+    `hint${alert ? ' is-alert' : ''}${pills ? ' has-controls' : ''}`
   if (pills) renderPills(now)
 }
 
 function renderPills(now: Screen): void {
+  const idle = now === 'idle'
+  renderAgainPill(idle)
+  const hide = idle ? ' is-hidden' : ''
   const playing = now === 'playing'
   const paused = party !== null && party.paused
   const plays = !playing || paused || stalled
-  setText('pill-ok-label', playing ? (plays ? 'Play' : 'Pause') : 'Start now')
+  setText('pill-ok-label', okLabel(playing, plays))
   byId('pill-ok').className =
-    `pill${plays ? ' shows-play' : ''}${playing && stalled ? ' is-primary' : ''}`
+    `pill${plays ? ' shows-play' : ''}${playing && stalled ? ' is-primary' : ''}${hide}`
   const armed = Date.now() < skipArmedUntil
   setText('pill-skip-label', armed ? 'Press again to skip' : 'Skip')
-  byId('pill-skip').className = armed ? 'pill is-armed' : 'pill'
+  byId('pill-skip').className = `pill${armed ? ' is-armed' : ''}${hide}`
   setText('pill-wide-label', wide ? 'Show queue' : 'Full screen')
   byId('pill-wide').className =
     `pill${wide ? ' is-on' : ''}${playing ? '' : ' is-hidden'}`
+}
+
+function okLabel(playing: boolean, plays: boolean): string {
+  if (!playing) return 'Start now'
+  return plays ? 'Play' : 'Pause'
+}
+
+/** On an empty stage the row offers the last song again, with OK. */
+function renderAgainPill(idle: boolean): void {
+  const again = idle ? againItem() : null
+  byId('pill-again').className = again === null ? 'pill is-hidden' : 'pill'
+  setText('pill-again-title', again === null ? '' : displayTitle(again.title))
 }
 
 function setKeepAwake(on: boolean): void {
@@ -752,20 +690,7 @@ function setKeepAwake(on: boolean): void {
     probeKeepAwake = on
     probe(`keep-awake ${on ? 'on' : 'off'}`)
   }
-  const video = byId<HTMLVideoElement>('keepawake')
-  if (on) {
-    if (video.getAttribute('src') === null)
-      video.setAttribute('src', '/keepawake.mp4')
-    const playing = video.play() as Promise<void> | undefined
-    if (playing !== undefined && typeof playing.catch === 'function') {
-      playing.catch(() => undefined)
-    }
-  } else if (video.getAttribute('src') !== null) {
-    // TVs have few video decoders; give YouTube all of them.
-    video.pause()
-    video.removeAttribute('src')
-    video.load()
-  }
+  setKeepAwakeVideo(on)
 }
 
 /** Songs already waiting for the first OK. */

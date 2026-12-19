@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Actor, PartyState } from './party-core'
-import { addItem, createParty, endParty, joinGuest, playNext, removeItem, setPaused, skip, songEnded, songFailed, toPublicState, } from './party-core'
+import { addItem, createParty, endParty, joinGuest, moveItem, normalizeParty, playNext, removeItem, setPaused, singAgain, skip, songEnded, songFailed, toPublicState, } from './party-core'
 import { PARTY_LIMITS } from './protocol'
 
 const TV: Actor = { kind: 'tv' }
@@ -238,5 +238,134 @@ describe('public state', () => {
     expect(toPublicState(party, { ...presence, tvReady: true }).tvReady).toBe(
       true,
     )
+  })
+})
+
+describe('played list', () => {
+  const PRESENCE = { tvOnline: true, tvReady: true, guestsOnline: 2 }
+
+  it('keeps the only song after a skip, so the host can bring it back', () => {
+    const party = newParty()
+    const host = join(party, 'Host', true)
+    const ana = join(party, 'Ana')
+    add(party, ana)
+    const only = party.current
+    expect(skip(party, host, only?.id ?? '')).toEqual({ ok: true })
+    expect(party.current).toBeNull()
+    expect(toPublicState(party, PRESENCE).history.map((i) => i.ended)).toEqual([
+      'skipped',
+    ])
+    expect(singAgain(party, host, party.history[0]?.id ?? '', 100)).toEqual({
+      ok: true,
+    })
+    expect(party.current?.videoId).toBe(only?.videoId)
+    expect(party.current?.id).not.toBe(only?.id)
+    expect(party.current?.guestId).toBe(ana.guestId)
+  })
+
+  it('says how each song left the stage, newest first, once per video', () => {
+    const party = newParty()
+    const ana = join(party, 'Ana')
+    add(party, ana, 'vidA')
+    add(party, ana, 'vidB')
+    add(party, ana, 'vidC')
+    songEnded(party, TV, party.current?.id ?? '')
+    songFailed(party, TV, party.current?.id ?? '', 150)
+    skip(party, TV, party.current?.id ?? '')
+    const lines = () => party.history.map((i) => `${i.videoId}:${i.ended}`)
+    expect(lines()).toEqual(['vidC:skipped', 'vidB:failed', 'vidA:sung'])
+    singAgain(party, TV, party.history[2]?.id ?? '', 50)
+    songEnded(party, TV, party.current?.id ?? '')
+    expect(lines()).toEqual(['vidA:sung', 'vidC:skipped', 'vidB:failed'])
+  })
+
+  it('keeps the newest songs only', () => {
+    const party = newParty()
+    const ana = join(party, 'Ana')
+    for (let n = 0; n < PARTY_LIMITS.maxHistory + 3; n += 1) {
+      add(party, ana, `many${n}`)
+      songEnded(party, TV, party.current?.id ?? '')
+    }
+    expect(party.history).toHaveLength(PARTY_LIMITS.maxHistory)
+    expect(party.history[0]?.videoId).toBe(`many${PARTY_LIMITS.maxHistory + 2}`)
+  })
+
+  it('lets a guest bring back only their own song, and the host past the limit', () => {
+    const party = newParty()
+    const host = join(party, 'Host', true)
+    const ana = join(party, 'Ana')
+    const ben = join(party, 'Ben')
+    add(party, ana, 'anaSong')
+    skip(party, host, party.current?.id ?? '')
+    const played = party.history[0]?.id ?? ''
+    expect(singAgain(party, ben, played, 10)).toEqual({
+      ok: false,
+      error: 'not_allowed',
+    })
+    for (let n = 0; n <= PARTY_LIMITS.maxWaitingPerGuest; n += 1)
+      add(party, ana)
+    expect(singAgain(party, ana, played, 11)).toEqual({
+      ok: false,
+      error: 'guest_limit',
+    })
+    expect(singAgain(party, host, played, 12)).toEqual({ ok: true })
+    expect(singAgain(party, host, played, 13)).toEqual({
+      ok: false,
+      error: 'duplicate',
+    })
+  })
+
+  it('gives a party saved before the Played list an empty one', () => {
+    const old: Partial<PartyState> & Omit<PartyState, 'history'> = newParty()
+    delete old.history
+    expect(normalizeParty(old).history).toEqual([])
+  })
+})
+
+describe('host reorder', () => {
+  it('moves a waiting song one place and keeps that order when songs arrive', () => {
+    const party = newParty()
+    const host = join(party, 'Host', true)
+    const ana = join(party, 'Ana')
+    const ben = join(party, 'Ben')
+    const cy = join(party, 'Cy')
+    add(party, ana, 'a1')
+    add(party, ana, 'a2')
+    add(party, ben, 'b1')
+    add(party, cy, 'c1')
+    const ids = () => party.queue.map((i) => i.videoId)
+    expect(ids()).toEqual(['b1', 'c1', 'a2'])
+    expect(moveItem(party, ana, party.queue[2]?.id ?? '', -1)).toEqual({
+      ok: false,
+      error: 'not_allowed',
+    })
+    expect(moveItem(party, host, party.queue[2]?.id ?? '', -1)).toEqual({
+      ok: true,
+    })
+    expect(ids()).toEqual(['b1', 'a2', 'c1'])
+    // A newcomer would go before a2 by the fair order; the host's order holds.
+    add(party, join(party, 'Dee'), 'd1')
+    expect(ids()).toEqual(['b1', 'a2', 'c1', 'd1'])
+  })
+
+  it('ignores a move past either end, and Play next still goes first', () => {
+    const party = newParty()
+    const host = join(party, 'Host', true)
+    const ana = join(party, 'Ana')
+    const ben = join(party, 'Ben')
+    add(party, ana, 'a1')
+    add(party, ana, 'a2')
+    add(party, ben, 'b1')
+    const ids = () => party.queue.map((i) => i.videoId)
+    expect(ids()).toEqual(['b1', 'a2'])
+    moveItem(party, host, party.queue[0]?.id ?? '', -1)
+    moveItem(party, host, party.queue[1]?.id ?? '', 1)
+    moveItem(party, host, party.queue[1]?.id ?? '', Number.NaN)
+    expect(ids()).toEqual(['b1', 'a2'])
+    moveItem(party, host, party.queue[0]?.id ?? '', 1)
+    expect(ids()).toEqual(['a2', 'b1'])
+    add(party, join(party, 'Cy'), 'c1')
+    playNext(party, host, party.queue[2]?.id ?? '')
+    expect(ids()).toEqual(['c1', 'a2', 'b1'])
   })
 })
