@@ -1,0 +1,121 @@
+// ============================================================
+// Leap, the messages: the room, the leap's names, its lamp and its result
+// ============================================================
+//
+// TRANSLATOR NOTE. Leap is a room where Merc sings a note and names a
+// leap, and the singer sings his note, then leaps to the target: a note
+// that far above or below it. Merc stands on a ledge at his note's height;
+// the target is a far ledge with a lantern, lit when the voice lands on
+// it. "Leap" is the room's name: keep it as the app names its rooms.
+//
+//   a leap      the jump from one note to the next, named by its size
+//               and its way ("Up a fifth", "Down an octave")
+//   a size      the interval between the two notes, as a musician names
+//               it: minor third, major third, fourth, fifth, minor
+//               sixth, sixth (major sixth at the level that also asks
+//               for the minor one), octave
+//   landed      the voice held on the target long enough
+//
+// A leap's name has two forms: `leap` stands alone, on its lamp, on the
+// result's rows and at the start of a sentence ("Up a fifth"); `leapInLine`
+// sits inside a sentence, where `{leap}` is ("then leap up a fifth"). Each
+// is a `select` by the leap's way and the English article its size takes:
+// `up-a`, `up-an`, `down-a`, `down-an` ("an" for the octave only). Write
+// each case as your language says it with any size.
+//
+// `{size}` is a size's name, from `size`. `{note}` is always a note's name
+// ("D4", "C#4"), never translated. `{level}` is the level's name as the
+// level control shows it: Learning, Singer or Professional. `{song}` is a
+// song's title, kept in English: the songs that open on a leap are named
+// as the singer knows them.
+
+import { defineCopy, plural, select } from '@/lib/i18n/copy'
+
+const EN = {
+  // ── The mic, by its name to a screen reader ──
+  // At rest: what a tap starts.
+  start: "Start: hear Merc's note, then leap",
+  // While Merc sings his note (and at Learning, the target too).
+  listen: 'Listen to Merc. Tap to stop',
+  // After a leap, before the next.
+  nextLeap: 'The next leap is coming. Tap to stop',
+
+  // ── The chip over the stage ──
+  // Which leap of the run: `{index}` of `{n}`, the run's leaps.
+  leapOf: plural({ other: 'Leap {index} of {n}' }),
+  // A leap that landed, on the target.
+  landedOn: 'Landed: {note}',
+  // A leap missed: the target it was.
+  itWas: 'It was {note}',
+
+  // ── A leap's name ──
+  size: select({
+    'minor-third': 'minor third',
+    'major-third': 'major third',
+    fourth: 'fourth',
+    fifth: 'fifth',
+    'minor-sixth': 'minor sixth',
+    sixth: 'sixth',
+    'major-sixth': 'major sixth',
+    octave: 'octave',
+  }),
+  leap: select({
+    'up-a': 'Up a {size}',
+    'up-an': 'Up an {size}',
+    'down-a': 'Down a {size}',
+    'down-an': 'Down an {size}',
+  }),
+  leapInLine: select({
+    'up-a': 'up a {size}',
+    'up-an': 'up an {size}',
+    'down-a': 'down a {size}',
+    'down-an': 'down an {size}',
+  }),
+
+  // ── The leap's lamp, under the chip ──
+  // To a screen reader: `{leap}` in line, then how it stands.
+  lampSaid: 'The leap: {leap}, {state}',
+  lampState: select({ toCome: 'to sing', landed: 'landed', missed: 'missed' }),
+
+  // ── What a screen reader hears, from the room's one live region ──
+  // The singer's turn: `{leap}` in line.
+  singSaid: "Your turn. Sing Merc's note, then leap {leap}.",
+  // At the result: leaps landed, of the run's `{n}`.
+  landedLine: plural({ other: '{landed} of {n} landed' }),
+
+  // Over the mic, in the singer's turn: his note again.
+  hearAgain: 'Hear Merc again',
+
+  // ── The result ──
+  // Leaps landed, of the run's `{n}`: the result's count.
+  landedOf: plural({ other: '{landed} of {n}' }),
+  // Under it: the landed leaps' time from Merc's note to the target, on
+  // average, in seconds: `{seconds}` is the time as the app writes it,
+  // "0.6", and stays as given.
+  detail: 'Landed in {seconds} s on average',
+  landedAt: 'Leaps landed at {level}',
+  // The list of the run's leaps, and what a tap on one does.
+  byLeap: 'By leap',
+  tapToHear: 'Tap one to hear it',
+  // A leap's row: its tries landed, of its `{n}`.
+  rowCount: plural({ other: '{landed} of {n}' }),
+  // The row to a screen reader: the leap, then its tries landed, of its
+  // `{n}`, then what a tap does. With a song that opens on the leap, its
+  // title after the leap.
+  rowSaid: plural({ other: '{leap}, {landed} of {n} landed. Hear it again' }),
+  rowSaidSong: plural({
+    other: '{leap}, {song}, {landed} of {n} landed. Hear it again',
+  }),
+
+  // ── The level, as the level control's sheet says each ──
+  levelLearning:
+    'Fourths and fifths up. Merc sings both notes and names the song, then you match him.',
+  levelSinger:
+    'Fourths, fifths and sixths up. Merc sings his note and names the song; you find the leap.',
+  levelProfessional:
+    'Thirds to the octave, up and down, named by the interval alone, and less room around the note.',
+} as const
+
+export type LeapMessages = typeof EN
+
+export const LEAP = /* @__PURE__ */ defineCopy('i18n:leap', EN)
