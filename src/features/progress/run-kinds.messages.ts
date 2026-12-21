@@ -67,4 +67,22 @@ const EN = {
 
 export type RunKindMessages = typeof EN
 
-export const RUN_KIND_WORDS = /* @__PURE__ */ defineCopy('i18n:run-kinds', EN)
+/**
+ * The longest name each tight slot holds at 390 px, measured on the phone's
+ * Progress page in a store-contents build: the slot's width over the wider
+ * of an English and a Spanish sample's average advance in its font. `pill`
+ * stands beside "Not ranked" in the guide What counts where, 170.4 px of
+ * Inter 700 at 16 px (8.20). `run` is a row of a week's sheet, 283.5 px of
+ * Inter 600 at 15 px (7.53). `group` is the figure of the tile "Practice
+ * kind", two lines of 125 px of Inter 700 at 17 px (8.61), as "Legend
+ * Attempt" takes in English; its other places have more room, wrap or
+ * scroll.
+ */
+const BUDGETS = { pill: 20, run: 37, group: 23 } as const
+
+export const RUN_KIND_WORDS = /* @__PURE__ */ defineCopy(
+  'i18n:run-kinds',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

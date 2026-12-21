@@ -433,7 +433,105 @@ const EN = {
 
 export type ProgressRecordMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured on the phone's
+ * Progress page in a store-contents build: the slot's width over the wider
+ * of an English and a Spanish sample's average advance in its font. What is
+ * not listed wraps.
+ *
+ *   momentKind, periodLabel
+ *                 the two ends of one row, the moment's chip and the weeks
+ *                 it is from. They have 266 px for their words between
+ *                 them, Inter 600 and 500 at 13 px, about 7 px a character
+ *                 of these words, and both wrap if together they need more.
+ *                 So the two budgets are a split of the row, not each the
+ *                 row less the other's English
+ *   open, startExercise, exploreConstellation
+ *                 the moment's one button, beside Share: 195.5 px of Inter
+ *                 600 at 15 px (7.53). A row of the page has 208 px
+ *   markKind, days, semitones, scorePoints
+ *                 a tile's figure on one line: 125 px of Inter 700 at 17 px,
+ *                 which figures and their words fill at 9.4 px a character
+ *   earnedMark to steadiness, earned
+ *                 the words under a tile's figure: two lines of 125 px of
+ *                 Inter 500 at 13 px (6.48), less one character a line
+ *   weekRange     the title of a week's sheet, beside Close: 289.5 px of
+ *                 Inter 700 at 22 px (11.14)
+ *   weekDays, weekAttempts
+ *                 on that sheet's tiles, the words under the number: 141.3
+ *                 px of Inter 500 at 13 px (6.48)
+ *   threadScore   under the latest score, no wider than "100%" is: 78.3 px
+ *                 of the same. A longer word takes its room from the
+ *                 exercise's name beside it
+ *   voiceMapped, voiceMappedUndated, voiceNone
+ *                 beside "Your voice": 222.2 px of the same
+ *   pathAct       a path's name: 283.3 px of Inter 900 at 15 px (7.76)
+ *   tier          under a badge's name in the cabinet: 141.3 px of Inter 500
+ *                 at 13 px (6.48)
+ *   goalPoints    beside the widest of the achievements' names, "Ten
+ *                 Thousand Notes": 117.2 px of the same
+ *   shelf         a shelf's name, beside its count at the widest ("24 / 24"):
+ *                 313.6 px of Inter 600 at 16 px (8.04)
+ *   keepWithAccount
+ *                 a link on a line of its own: 324 px of Inter 600 at 15 px
+ *                 (7.53)
+ *
+ * Each budget counts a placeholder as written and gives back, or takes, what
+ * it draws beside that. `{n}` draws two digits in semitones, three in days
+ * and in goalPoints, and four characters in scorePoints ("62.5"). `{date}`
+ * draws twelve at most ("Sep 28, 2026"), `{start}` and `{end}` twelve
+ * between them. On the week's tiles the app draws `{n}` apart, over the
+ * words, so the four characters of "{n} " are given back.
+ */
+const BUDGETS = {
+  momentKind: 20,
+  periodLabel: 18,
+  open: 25,
+  startExercise: 25,
+  exploreConstellation: 25,
+  markKind: 13,
+  days: 13,
+  semitones: 14,
+  scorePoints: 12,
+  earnedMark: 36,
+  currentScore: 36,
+  previousBest: 36,
+  difference: 36,
+  latestRange: 36,
+  latestAccuracy: 36,
+  latestSteadiness: 36,
+  currentStreak: 36,
+  activeWeeks: 36,
+  recordedAttempts: 36,
+  recordedScore: 36,
+  practiceKind: 36,
+  timeAway: 36,
+  recordedOn: 36,
+  activeDays: 36,
+  scoredAttempts: 36,
+  practiceKinds: 36,
+  measuredRange: 36,
+  measuredSpan: 36,
+  accuracy: 36,
+  steadiness: 36,
+  earned: 36,
+  weekRange: 25,
+  weekDays: 25,
+  weekAttempts: 25,
+  threadScore: 12,
+  voiceMapped: 28,
+  voiceMappedUndated: 34,
+  voiceNone: 34,
+  pathAct: 36,
+  tier: 21,
+  goalPoints: 18,
+  shelf: 39,
+  keepWithAccount: 43,
+} as const
+
 export const PROGRESS_RECORD = /* @__PURE__ */ defineCopy(
   'i18n:progress-record',
   EN,
+  {},
+  { budgets: BUDGETS },
 )
