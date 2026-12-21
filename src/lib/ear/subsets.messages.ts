@@ -4,8 +4,9 @@
 //
 // TRANSLATOR NOTE. A lesson can open an Ear Lab drill on only what the
 // lesson taught: Leap on the perfect intervals and the tritone, Gravity on
-// Te and Ti. Before the run, the console says what the set asks and that
-// the drill's own rating is left alone:
+// Te and Ti. Before the run, under the pad that begins it, the console says
+// what the set asks and that the drill's own rating is left alone (a
+// phone's width leaves the two sentences out):
 //
 //   "Only P4, TT, P5 and P8 this time, four of the twelve. Rated on their
 //   own: your Leap rating stays as it is."

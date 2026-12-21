@@ -82,12 +82,12 @@ export type ThresholdDrillMessages = typeof EN
  * store-contents build: the slot's width over the wider of an English and
  * a Spanish sample's average character, in the slot's font.
  *
- * A lead pad's name and its line share one row: the pad is 358 px, as the
- * calibration's Begin is drawn, its row 322 px inside its padding, less 6
- * between the two and 8 for the line's "· ". The pads at rest are drawn
- * only where a drill's room opens without starting its run (the web's
- * Path), so they are measured on that Begin pad, in the same column; the
- * outlined pad has a 1.5 px border and its own fonts.
+ * A lead pad's name and its line share one row: the pad is 358 px, its row
+ * 322 px inside its padding, less 6 between the two and 8 for the line's
+ * "· ". The calibration's Begin is that pad, and so is the one a room shows
+ * at rest: the Desk's drills and the Path's open so, and a sung run waits
+ * there for the microphone. The outlined pad has a 1.5 px border and its
+ * own fonts.
  *
  *   practice, practiceSub
  *                 the practice run's pad: 17 of Inter 600 at 16 px (8.04 px

@@ -27,6 +27,8 @@ const EN = {
   wrong: 'That was {answer}. Listen again.',
   // In a practice of two items, under a wrong verdict: what the singer
   // gave, by how it was given (named on the pads, tapped or sung back).
+  // No screen draws the last two today: a drill whose answer is tapped or
+  // sung back offers no such practice.
   answered: select({
     named: 'You named {pick}',
     tapped: 'You tapped {pick}',
@@ -60,11 +62,10 @@ export type IdentificationDrillMessages = typeof EN
  *   rounds, roundsAsking
  *                 the line beside Begin on its pad at rest, on one row with
  *                 it: 36 of Inter 500 at 14 px (6.97 px a character) beside
- *                 Begin's 7 (ear-stage.messages.ts). Measured on Leap at
- *                 rest on a lesson's set in the web build, the one way into
- *                 a naming drill's room that does not start its run; the pad
- *                 is 358 px there, as the calibration's Begin is in a
- *                 store-contents build
+ *                 Begin's 7 (ear-stage.messages.ts). The pad is 358 px on
+ *                 the Desk's Critique in a store-contents build and on
+ *                 Leap's lesson set in the web build, as the calibration's
+ *                 Begin is
  *
  * `{n}` is 2 characters as drawn ("12"), and `{asks}` 22, the longest set a
  * lesson asks ("major and dominant 7th", Stack's). Each budget gets back
