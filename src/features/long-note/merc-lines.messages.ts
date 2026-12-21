@@ -152,6 +152,6 @@ const BUDGETS = {
 export const LONG_NOTE_MERC = /* @__PURE__ */ defineCopy(
   'i18n:long-note-merc',
   EN,
-  {},
+  { es: () => import('./merc-lines.messages.es') },
   { budgets: BUDGETS },
 )

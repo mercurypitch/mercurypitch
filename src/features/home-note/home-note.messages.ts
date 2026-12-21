@@ -135,6 +135,6 @@ const BUDGETS = {
 export const HOME_NOTE = /* @__PURE__ */ defineCopy(
   'i18n:home-note',
   EN,
-  {},
+  { es: () => import('./home-note.messages.es') },
   { budgets: BUDGETS },
 )

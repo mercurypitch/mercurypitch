@@ -86,4 +86,6 @@ const EN = {
 
 export type LeapMercMessages = typeof EN
 
-export const LEAP_MERC = /* @__PURE__ */ defineCopy('i18n:leap-merc', EN)
+export const LEAP_MERC = /* @__PURE__ */ defineCopy('i18n:leap-merc', EN, {
+  es: () => import('./merc-lines.messages.es'),
+})

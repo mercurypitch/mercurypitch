@@ -191,6 +191,6 @@ const BUDGETS = {
 export const LEAP = /* @__PURE__ */ defineCopy(
   'i18n:leap',
   EN,
-  {},
+  { es: () => import('./leap.messages.es') },
   { budgets: BUDGETS },
 )

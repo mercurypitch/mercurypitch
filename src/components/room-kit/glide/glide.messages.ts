@@ -45,6 +45,6 @@ const BUDGETS = {
 export const GLIDE = /* @__PURE__ */ defineCopy(
   'i18n:glide',
   EN,
-  {},
+  { es: () => import('./glide.messages.es') },
   { budgets: BUDGETS },
 )

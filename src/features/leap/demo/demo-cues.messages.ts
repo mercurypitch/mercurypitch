@@ -25,4 +25,6 @@ const EN = {
 
 export type LeapDemoMessages = typeof EN
 
-export const LEAP_DEMO = /* @__PURE__ */ defineCopy('i18n:leap-demo', EN)
+export const LEAP_DEMO = /* @__PURE__ */ defineCopy('i18n:leap-demo', EN, {
+  es: () => import('./demo-cues.messages.es'),
+})

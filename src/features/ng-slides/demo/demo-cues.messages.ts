@@ -35,4 +35,5 @@ export type NgSlidesDemoMessages = typeof EN
 export const NG_SLIDES_DEMO = /* @__PURE__ */ defineCopy(
   'i18n:ng-slides-demo',
   EN,
+  { es: () => import('./demo-cues.messages.es') },
 )

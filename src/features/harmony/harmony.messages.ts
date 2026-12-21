@@ -199,6 +199,6 @@ const BUDGETS = {
 export const HARMONY = /* @__PURE__ */ defineCopy(
   'i18n:harmony',
   EN,
-  {},
+  { es: () => import('./harmony.messages.es') },
   { budgets: BUDGETS },
 )
