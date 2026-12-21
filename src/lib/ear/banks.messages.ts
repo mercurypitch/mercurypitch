@@ -136,4 +136,65 @@ const EN = {
 
 export type EarBanksMessages = typeof EN
 
-export const EAR_BANKS = /* @__PURE__ */ defineCopy('i18n:ear-banks', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   an interval   the line under its short form on Leap's pads, four to a
+ *                 row: 77.5 px of Inter 500 at 13 px (6.48 px a character).
+ *                 One line: a second pushes the short form out of the pad's
+ *                 52 px
+ *   its Short     the head of a column in the Ear Report's map of Leap,
+ *                 twelve to the map: 26 px of Inter 500 at 13 px
+ *   a chord       the same line on Stack's pads, three to a row: 104 px.
+ *                 These pads are 64 px tall and hold two lines
+ *   its Short     the head of a column in the report's map of Stack, six to
+ *                 the map: 41.7 px. On its pad it has 104 px of Inter 600
+ *                 at 20 px (9.85)
+ */
+const BUDGETS = {
+  minorSecond: 11,
+  minorSecondShort: 4,
+  majorSecond: 11,
+  majorSecondShort: 4,
+  minorThird: 11,
+  minorThirdShort: 4,
+  majorThird: 11,
+  majorThirdShort: 4,
+  perfectFourth: 11,
+  perfectFourthShort: 4,
+  tritone: 11,
+  tritoneShort: 4,
+  perfectFifth: 11,
+  perfectFifthShort: 4,
+  minorSixth: 11,
+  minorSixthShort: 4,
+  majorSixth: 11,
+  majorSixthShort: 4,
+  minorSeventh: 11,
+  minorSeventhShort: 4,
+  majorSeventh: 11,
+  majorSeventhShort: 4,
+  octave: 11,
+  octaveShort: 4,
+  major: 16,
+  majorShort: 6,
+  minor: 16,
+  minorShort: 6,
+  diminished: 16,
+  diminishedShort: 6,
+  augmented: 16,
+  augmentedShort: 6,
+  suspendedFourth: 16,
+  suspendedFourthShort: 6,
+  dominantSeventh: 16,
+  dominantSeventhShort: 6,
+} as const
+
+export const EAR_BANKS = /* @__PURE__ */ defineCopy(
+  'i18n:ear-banks',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

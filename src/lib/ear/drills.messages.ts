@@ -105,4 +105,62 @@ const EN = {
 
 export type EarDrillsMessages = typeof EN
 
-export const EAR_DRILLS = /* @__PURE__ */ defineCopy('i18n:ear-drills', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   faculty names a station card's title, beside its icon: 98 px of Inter
+ *                 600 at 15 px (7.53 px a character)
+ *   hairline, leap, stack, theGrid
+ *                 each leads its station, whose card says how many drills
+ *                 stand behind it under the title, "Leap + 3": 98 px of
+ *                 Inter 500 at 13 px (6.48), 15 drawn, 4 of them " + 3"
+ *   home, gravity, echo
+ *                 a row of the station's sheet, where a drill's name and its
+ *                 number share 220 px: 77.7 px of Inter 600 at 16 px (8.04)
+ *                 beside the widest pair of ratings, "2000 · voice 2000".
+ *                 Home leads its station too, and the row is the tighter
+ *   pulse, theChart
+ *                 the same row beside "2000 · sixteenths": 84.4 px
+ *   the other drills
+ *                 a row of Today, before the task beside the name wraps:
+ *                 111.8 px of Inter 600 at 15 px (7.53)
+ *   shortNotes    after the number on Span's row, "12 notes": 86.6 px of
+ *                 Inter 600 at 16 px beside a name as long as it may be
+ *
+ * The other units are signs a language keeps, so they have no budget.
+ */
+const BUDGETS = {
+  facultyResolution: 13,
+  facultyFunction: 13,
+  facultyShape: 13,
+  facultyColor: 13,
+  facultyTime: 13,
+  hairline: 11,
+  beatHunt: 14,
+  theGrid: 11,
+  drift: 14,
+  color: 14,
+  span: 14,
+  home: 9,
+  gravity: 9,
+  thePull: 14,
+  echo: 9,
+  contour: 14,
+  leap: 11,
+  stack: 11,
+  cadence: 14,
+  bassline: 14,
+  pulse: 10,
+  theChart: 10,
+  subdivide: 14,
+  shortNotes: 10,
+} as const
+
+export const EAR_DRILLS = /* @__PURE__ */ defineCopy(
+  'i18n:ear-drills',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

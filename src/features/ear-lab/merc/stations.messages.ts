@@ -72,4 +72,54 @@ const EN = {
 
 export type EarStationsMessages = typeof EN
 
-export const EAR_STATIONS = /* @__PURE__ */ defineCopy('i18n:ear-stations', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font. A card is
+ * 174 px wide and holds 144 px inside its padding and border.
+ *
+ *   wild          the card's title, beside its icon: 98 px of Inter 600 at
+ *                 15 px (7.53 px a character)
+ *   cast, fieldBook
+ *                 the line under it, which is cut with "…": 98 px of Inter
+ *                 500 at 13 px (6.48), 15 drawn
+ *   sealed, practice, settling
+ *                 beside the widest reading, "200.0 ¢": 62.9 px of Inter
+ *                 500 at 13 px
+ *   fromDrill, fromDrills, fromFieldBook
+ *                 beside a rating, or on a line of its own under it when it
+ *                 is too long to stand there: 144 px of the same, 22 drawn
+ *   lowerIsFiner, higherIsStronger, ratedPerSong
+ *                 the card's last line: 144 px of the same
+ *   noSongs, songsRead
+ *                 in the number's place: 144 px of Inter 500 at 14 px (6.97)
+ *
+ * `{lead}` draws up to 11 characters and `{drill}` up to 14, the drills' own
+ * budgets (src/lib/ear/drills.messages.ts), and a station has five drills at
+ * the most, so `{n}` draws 1 of them; of songs it draws up to 3. Each budget
+ * gets back what its placeholders count over that as written, or gives up
+ * what they draw over it: cast 12, fromDrill 15, fromDrills 24.
+ */
+const BUDGETS = {
+  wild: 13,
+  cast: 12,
+  fieldBook: 15,
+  sealed: 9,
+  practice: 9,
+  settling: 9,
+  fromDrill: 15,
+  fromDrills: 24,
+  fromFieldBook: 22,
+  lowerIsFiner: 22,
+  higherIsStronger: 22,
+  ratedPerSong: 22,
+  noSongs: 20,
+  songsRead: 20,
+} as const
+
+export const EAR_STATIONS = /* @__PURE__ */ defineCopy(
+  'i18n:ear-stations',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

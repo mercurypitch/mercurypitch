@@ -72,7 +72,31 @@ const EN = {
 
 export type EarInstrumentsMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font. All four stand
+ * on a row of a station's sheet, where a drill's name and its number share
+ * 220 px of Inter 600 at 16 px (8.04 px a character).
+ *
+ *   deskOnRow     beside "Unmeasured", 79.4 px in its own smaller font:
+ *                 140.6 px
+ *   voice         after a name of 9 characters and the widest two ratings,
+ *                 "2000" twice: 60.3 px, of which the English draws 55.0.
+ *                 Its own length
+ *   cleared, clearedValue
+ *                 after a name of 10 characters and "2000 · ": 84.8 px
+ */
+const BUDGETS = {
+  deskOnRow: 17,
+  voice: 16,
+  cleared: 9,
+  clearedValue: 10,
+} as const
+
 export const EAR_INSTRUMENTS = /* @__PURE__ */ defineCopy(
   'i18n:ear-instruments',
   EN,
+  {},
+  { budgets: BUDGETS },
 )
