@@ -57,3 +57,8 @@ is the truth where they differ.
   telling the lead. Main's diff tool already passes a static phrase of one or two words that a string
   on the other side holds whole, as words, not beside a slot; name the pin behind each phrase it lists
   that way.
+- **A file a Node harness loads** (the store screenshots' `apps/mercurypitch/shots/fixtures.ts`, a script under
+  `scripts/`) runs without Vite, where `import.meta.env` does not exist. Ear Lab part 2 guards the layer for that
+  and lists the shots suite in `scripts/playwright-list.test.mjs`. If a file of yours is loaded that way, run that
+  test before and after your move. Never write `import.meta.env?.VITE_...`: with the key undefined, as on the
+  web, it does not fold, and the branch it guards ships.

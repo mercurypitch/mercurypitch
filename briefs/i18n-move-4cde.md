@@ -31,7 +31,14 @@ differ, the code is the truth.
 8. **What is stored or sent to the server stays English**: a record's `melodyName`, an id, an enum's
    value. Translate at the place that draws it, never where it is written.
 9. **`SheetMusicView`, `SheetViewToggle`, `PracticeViewToolbar` and `guitar/chord-utils.ts`** belong to
-   4d now, not to phase 6. `KaraokeMoreSheet.tsx` belongs to 4c.
+   4d now, not to phase 6. `KaraokeMoreSheet.tsx` does not move in these phases: only the web draws it.
+10. **What only the web draws waits for the web's own phase** (phase 8): the web's mixer above all, about 800
+    strings. Nobody moves it on the way past.
+11. **The six voice names** (soprano, mezzo-soprano, alto, tenor, baritone, bass) are one small module of their
+    own, `src/lib/voice-names.messages.ts`, id `i18n:voice-names`, with a function that takes the preset's id
+    and gives the name. 4e part 2 and 4c part 1 both draw them: whichever is built first writes the module,
+    the other reads it. It imports nothing but the layer, so the mixer never pulls the constellation in.
+    `VOCAL_RANGES[...].label` in the settings store stays: the web's range test matches it in English.
 
 ## Rules every part shares
 
@@ -58,6 +65,11 @@ differ, the code is the truth.
 - **A gated messages module that does not fold** may go on the native side-effect-free list
   (`KARAOKE_STAGE_2` in `apps/mercurypitch/vite.config.ts`) only after a build with the switch off shows the
   module still carried, in a commit of its own, with the STAGE 2 marker check proving the words gone.
+- **A file a Node harness loads** (the store screenshots' `apps/mercurypitch/shots/fixtures.ts`, a script under
+  `scripts/`) runs without Vite, where `import.meta.env` does not exist. Ear Lab part 2 guards the layer for that
+  and lists the shots suite in `scripts/playwright-list.test.mjs`. If a file of yours is loaded that way, run that
+  test before and after your move. Never write `import.meta.env?.VITE_...`: with the key undefined, as on the
+  web, it does not fold, and the branch it guards ships.
 
 ## Time
 
