@@ -10,8 +10,14 @@
 // Item payloads are plain numbers (semitones, chord intervals,
 // gap cents) so the banks stay data — the drill specs turn them
 // into sound.
+//
+// An item's words are messages (banks.messages.ts), each a getter read
+// where a screen draws it. Never spread an item at module scope: a spread
+// reads its words once, in English, and keeps them. Echo's names are
+// solfège, which is data like a note's name, and stay here.
 // ============================================================
 
+import { EAR_BANKS } from './banks.messages'
 import type { Rating } from './elo'
 import { targetDifficulty } from './elo'
 
@@ -36,76 +42,136 @@ export interface EarBankItem {
 export const LEAP_BANK: readonly EarBankItem[] = [
   {
     itemId: 'leap:m2',
-    label: 'm2',
-    name: 'Minor 2nd',
+    get label(): string {
+      return EAR_BANKS.minorSecondShort
+    },
+    get name(): string {
+      return EAR_BANKS.minorSecond
+    },
     seed: 1150,
     payload: [1],
   },
   {
     itemId: 'leap:M2',
-    label: 'M2',
-    name: 'Major 2nd',
+    get label(): string {
+      return EAR_BANKS.majorSecondShort
+    },
+    get name(): string {
+      return EAR_BANKS.majorSecond
+    },
     seed: 1100,
     payload: [2],
   },
   {
     itemId: 'leap:m3',
-    label: 'm3',
-    name: 'Minor 3rd',
+    get label(): string {
+      return EAR_BANKS.minorThirdShort
+    },
+    get name(): string {
+      return EAR_BANKS.minorThird
+    },
     seed: 1150,
     payload: [3],
   },
   {
     itemId: 'leap:M3',
-    label: 'M3',
-    name: 'Major 3rd',
+    get label(): string {
+      return EAR_BANKS.majorThirdShort
+    },
+    get name(): string {
+      return EAR_BANKS.majorThird
+    },
     seed: 1100,
     payload: [4],
   },
   {
     itemId: 'leap:P4',
-    label: 'P4',
-    name: 'Perfect 4th',
+    get label(): string {
+      return EAR_BANKS.perfectFourthShort
+    },
+    get name(): string {
+      return EAR_BANKS.perfectFourth
+    },
     seed: 1050,
     payload: [5],
   },
-  { itemId: 'leap:TT', label: 'TT', name: 'Tritone', seed: 1400, payload: [6] },
+  {
+    itemId: 'leap:TT',
+    get label(): string {
+      return EAR_BANKS.tritoneShort
+    },
+    get name(): string {
+      return EAR_BANKS.tritone
+    },
+    seed: 1400,
+    payload: [6],
+  },
   {
     itemId: 'leap:P5',
-    label: 'P5',
-    name: 'Perfect 5th',
+    get label(): string {
+      return EAR_BANKS.perfectFifthShort
+    },
+    get name(): string {
+      return EAR_BANKS.perfectFifth
+    },
     seed: 1000,
     payload: [7],
   },
   {
     itemId: 'leap:m6',
-    label: 'm6',
-    name: 'Minor 6th',
+    get label(): string {
+      return EAR_BANKS.minorSixthShort
+    },
+    get name(): string {
+      return EAR_BANKS.minorSixth
+    },
     seed: 1350,
     payload: [8],
   },
   {
     itemId: 'leap:M6',
-    label: 'M6',
-    name: 'Major 6th',
+    get label(): string {
+      return EAR_BANKS.majorSixthShort
+    },
+    get name(): string {
+      return EAR_BANKS.majorSixth
+    },
     seed: 1250,
     payload: [9],
   },
   {
     itemId: 'leap:m7',
-    label: 'm7',
-    name: 'Minor 7th',
+    get label(): string {
+      return EAR_BANKS.minorSeventhShort
+    },
+    get name(): string {
+      return EAR_BANKS.minorSeventh
+    },
     seed: 1300,
     payload: [10],
   },
   {
     itemId: 'leap:M7',
-    label: 'M7',
-    name: 'Major 7th',
+    get label(): string {
+      return EAR_BANKS.majorSeventhShort
+    },
+    get name(): string {
+      return EAR_BANKS.majorSeventh
+    },
     seed: 1350,
     payload: [11],
   },
-  { itemId: 'leap:P8', label: 'P8', name: 'Octave', seed: 950, payload: [12] },
+  {
+    itemId: 'leap:P8',
+    get label(): string {
+      return EAR_BANKS.octaveShort
+    },
+    get name(): string {
+      return EAR_BANKS.octave
+    },
+    seed: 950,
+    payload: [12],
+  },
 ]
 
 // ── Stack: chord quality ────────────────────────────────────────
@@ -115,43 +181,67 @@ export const LEAP_BANK: readonly EarBankItem[] = [
 export const STACK_BANK: readonly EarBankItem[] = [
   {
     itemId: 'stack:maj',
-    label: 'Maj',
-    name: 'Major',
+    get label(): string {
+      return EAR_BANKS.majorShort
+    },
+    get name(): string {
+      return EAR_BANKS.major
+    },
     seed: 950,
     payload: [4, 7],
   },
   {
     itemId: 'stack:min',
-    label: 'Min',
-    name: 'Minor',
+    get label(): string {
+      return EAR_BANKS.minorShort
+    },
+    get name(): string {
+      return EAR_BANKS.minor
+    },
     seed: 1000,
     payload: [3, 7],
   },
   {
     itemId: 'stack:dim',
-    label: 'Dim',
-    name: 'Diminished',
+    get label(): string {
+      return EAR_BANKS.diminishedShort
+    },
+    get name(): string {
+      return EAR_BANKS.diminished
+    },
     seed: 1300,
     payload: [3, 6],
   },
   {
     itemId: 'stack:aug',
-    label: 'Aug',
-    name: 'Augmented',
+    get label(): string {
+      return EAR_BANKS.augmentedShort
+    },
+    get name(): string {
+      return EAR_BANKS.augmented
+    },
     seed: 1400,
     payload: [4, 8],
   },
   {
     itemId: 'stack:sus4',
-    label: 'Sus4',
-    name: 'Suspended 4th',
+    get label(): string {
+      return EAR_BANKS.suspendedFourthShort
+    },
+    get name(): string {
+      return EAR_BANKS.suspendedFourth
+    },
     seed: 1200,
     payload: [5, 7],
   },
   {
     itemId: 'stack:dom7',
-    label: '7',
-    name: 'Dominant 7th',
+    get label(): string {
+      return EAR_BANKS.dominantSeventhShort
+    },
+    get name(): string {
+      return EAR_BANKS.dominantSeventh
+    },
     seed: 1150,
     payload: [4, 7, 10],
   },
@@ -163,40 +253,51 @@ export const STACK_BANK: readonly EarBankItem[] = [
  *  fresh (up, down or same at equal odds) and the tier only sets how
  *  far apart the two tones sit. The 25-cent tier deliberately dips
  *  toward Hairline territory — the drills meet where discrimination
- *  becomes contour. Payload = [gap in cents]. */
+ *  becomes contour. Payload = [gap in cents]. A label is the gap itself,
+ *  a number and its sign, so it is no message. */
 export const CONTOUR_BANK: readonly EarBankItem[] = [
   {
     itemId: 'contour:400',
     label: '400¢',
-    name: 'Wide leaps',
+    get name(): string {
+      return EAR_BANKS.wideLeaps
+    },
     seed: 900,
     payload: [400],
   },
   {
     itemId: 'contour:200',
     label: '200¢',
-    name: 'Whole steps',
+    get name(): string {
+      return EAR_BANKS.wholeSteps
+    },
     seed: 1050,
     payload: [200],
   },
   {
     itemId: 'contour:100',
     label: '100¢',
-    name: 'Half steps',
+    get name(): string {
+      return EAR_BANKS.halfSteps
+    },
     seed: 1200,
     payload: [100],
   },
   {
     itemId: 'contour:50',
     label: '50¢',
-    name: 'Quarter tones',
+    get name(): string {
+      return EAR_BANKS.quarterTones
+    },
     seed: 1350,
     payload: [50],
   },
   {
     itemId: 'contour:25',
     label: '25¢',
-    name: 'Hairline gaps',
+    get name(): string {
+      return EAR_BANKS.hairlineGaps
+    },
     seed: 1500,
     payload: [25],
   },
@@ -215,106 +316,166 @@ export const CONTOUR_BANK: readonly EarBankItem[] = [
 export const PULSE_BANK: readonly EarBankItem[] = [
   {
     itemId: 'p-q3',
-    label: '3 quarters',
-    name: 'Three quarters',
+    get label(): string {
+      return EAR_BANKS.threeQuartersShort
+    },
+    get name(): string {
+      return EAR_BANKS.threeQuarters
+    },
     seed: 900,
     payload: [0, 1, 2],
   },
   {
     itemId: 'p-q4',
-    label: '4 quarters',
-    name: 'Four quarters',
+    get label(): string {
+      return EAR_BANKS.fourQuartersShort
+    },
+    get name(): string {
+      return EAR_BANKS.fourQuarters
+    },
     seed: 950,
     payload: [0, 1, 2, 3],
   },
   {
     itemId: 'p-q-rest',
-    label: 'rest on 2',
-    name: 'A rest on two',
+    get label(): string {
+      return EAR_BANKS.restOnTwoShort
+    },
+    get name(): string {
+      return EAR_BANKS.restOnTwo
+    },
     seed: 1000,
     payload: [0, 2, 3],
   },
   {
     itemId: 'p-e-and',
-    label: 'and of 2',
-    name: 'The and of two',
+    get label(): string {
+      return EAR_BANKS.andOfTwoShort
+    },
+    get name(): string {
+      return EAR_BANKS.andOfTwo
+    },
     seed: 1100,
     payload: [0, 1, 1.5, 2],
   },
   {
     itemId: 'p-e-one',
-    label: 'eighths on 1',
-    name: 'Eighths on one',
+    get label(): string {
+      return EAR_BANKS.eighthsOnOneShort
+    },
+    get name(): string {
+      return EAR_BANKS.eighthsOnOne
+    },
     seed: 1150,
     payload: [0, 0.5, 1, 2, 3],
   },
   {
     itemId: 'p-e-off',
-    label: 'off the beat',
-    name: 'Off the beat',
+    get label(): string {
+      return EAR_BANKS.offTheBeatShort
+    },
+    get name(): string {
+      return EAR_BANKS.offTheBeat
+    },
     seed: 1250,
     payload: [0.5, 1, 2.5, 3],
   },
   {
     itemId: 'p-e-run',
-    label: 'eighth run',
-    name: 'An eighth run',
+    get label(): string {
+      return EAR_BANKS.eighthRunShort
+    },
+    get name(): string {
+      return EAR_BANKS.eighthRun
+    },
     seed: 1300,
     payload: [0, 0.5, 1, 1.5, 2, 3],
   },
   {
     itemId: 'p-t-one',
-    label: 'triplet on 1',
-    name: 'A triplet on one',
+    get label(): string {
+      return EAR_BANKS.tripletOnOneShort
+    },
+    get name(): string {
+      return EAR_BANKS.tripletOnOne
+    },
     seed: 1400,
     payload: [0, 1 / 3, 2 / 3, 1],
   },
   {
     itemId: 'p-t-two',
-    label: 'triplet on 2',
-    name: 'A triplet on two',
+    get label(): string {
+      return EAR_BANKS.tripletOnTwoShort
+    },
+    get name(): string {
+      return EAR_BANKS.tripletOnTwo
+    },
     seed: 1500,
     payload: [0, 1, 4 / 3, 5 / 3, 2],
   },
   {
     itemId: 'p-s-one',
-    label: '16ths on 1',
-    name: 'Sixteenths on one',
+    get label(): string {
+      return EAR_BANKS.sixteenthsOnOneShort
+    },
+    get name(): string {
+      return EAR_BANKS.sixteenthsOnOne
+    },
     seed: 1550,
     payload: [0, 0.25, 0.5, 1],
   },
   {
     itemId: 'p-s-gallop',
-    label: 'gallop',
-    name: 'A gallop',
+    get label(): string {
+      return EAR_BANKS.gallopShort
+    },
+    get name(): string {
+      return EAR_BANKS.gallop
+    },
     seed: 1600,
     payload: [0, 0.75, 1, 2],
   },
   {
     itemId: 'p-s-mixed',
-    label: 'mixed',
-    name: 'Mixed subdivisions',
+    get label(): string {
+      return EAR_BANKS.mixedSubdivisionsShort
+    },
+    get name(): string {
+      return EAR_BANKS.mixedSubdivisions
+    },
     seed: 1700,
     payload: [0, 0.5, 0.75, 1, 2.5],
   },
   {
     itemId: 'p-e-across',
-    label: '2 bars · and',
-    name: 'Over the barline',
+    get label(): string {
+      return EAR_BANKS.overTheBarlineShort
+    },
+    get name(): string {
+      return EAR_BANKS.overTheBarline
+    },
     seed: 1350,
     payload: [0, 1.5, 2, 3, 4, 5.5, 6],
   },
   {
     itemId: 'p-t-air',
-    label: '2 bars · triplet',
-    name: 'A triplet with air',
+    get label(): string {
+      return EAR_BANKS.tripletWithAirShort
+    },
+    get name(): string {
+      return EAR_BANKS.tripletWithAir
+    },
     seed: 1520,
     payload: [0, 1, 4 / 3, 5 / 3, 2, 4, 5],
   },
   {
     itemId: 'p-s-air',
-    label: '2 bars · 16ths',
-    name: 'Sixteenths with air',
+    get label(): string {
+      return EAR_BANKS.sixteenthsWithAirShort
+    },
+    get name(): string {
+      return EAR_BANKS.sixteenthsWithAir
+    },
     seed: 1650,
     payload: [0, 0.25, 0.5, 1, 4, 4.25, 4.5, 5],
   },
@@ -324,114 +485,148 @@ export const PULSE_BANK: readonly EarBankItem[] = [
  *  drum instead of sounded — so the two drills stay comparable. The
  *  ids differ because item difficulties are stored per item: a
  *  pattern hard to hold in the ear is not the same item as a pattern
- *  hard to read off the paper. */
-export const CHART_BANK: readonly EarBankItem[] = PULSE_BANK.map((item) => ({
-  ...item,
-  itemId: `c-${item.itemId.slice(2)}`,
-}))
+ *  hard to read off the paper. The copy keeps Pulse's getters, so a
+ *  rhythm's name is read as it is drawn. */
+export const CHART_BANK: readonly EarBankItem[] = PULSE_BANK.map((item) => {
+  const chart = Object.defineProperties(
+    {},
+    Object.getOwnPropertyDescriptors(item),
+  ) as EarBankItem
+  chart.itemId = `c-${item.itemId.slice(2)}`
+  return chart
+})
 
 // ── Echo: phrases as scale degrees, 8 the tonic above ─────────────
 //
 // Fourteen phrases of three to six notes. The seed rises with length
 // and with the widest leap: steps and triads first, then turns and
 // scales, then the phrases that leap a sixth or fall from the octave.
-// The name is the phrase in solfège, which is what the reveal says.
+// The name is the phrase in solfège, which is what the reveal says. It is
+// data and not a message; `payload` holds the same phrase as degrees.
 
 export const ECHO_BANK: readonly EarBankItem[] = [
   {
     itemId: 'e-steps-up',
-    label: '3 · steps',
+    get label(): string {
+      return EAR_BANKS.echoSteps
+    },
     name: 'Do Re Mi',
     seed: 900,
     payload: [1, 2, 3],
   },
   {
     itemId: 'e-triad-up',
-    label: '3 · triad',
+    get label(): string {
+      return EAR_BANKS.echoTriad
+    },
     name: 'Do Mi Sol',
     seed: 950,
     payload: [1, 3, 5],
   },
   {
     itemId: 'e-steps-down',
-    label: '3 · steps down',
+    get label(): string {
+      return EAR_BANKS.echoStepsDown
+    },
     name: 'Mi Re Do',
     seed: 950,
     payload: [3, 2, 1],
   },
   {
     itemId: 'e-turn',
-    label: '4 · turn',
+    get label(): string {
+      return EAR_BANKS.echoTurn
+    },
     name: 'Do Re Mi Do',
     seed: 1050,
     payload: [1, 2, 3, 1],
   },
   {
     itemId: 'e-scale-down',
-    label: '5 · scale down',
+    get label(): string {
+      return EAR_BANKS.echoScaleDown
+    },
     name: 'Sol Fa Mi Re Do',
     seed: 1100,
     payload: [5, 4, 3, 2, 1],
   },
   {
     itemId: 'e-walk-up',
-    label: '4 · walk up',
+    get label(): string {
+      return EAR_BANKS.echoWalkUp
+    },
     name: 'Mi Fa Sol La',
     seed: 1150,
     payload: [3, 4, 5, 6],
   },
   {
     itemId: 'e-fifth-turn',
-    label: '4 · fifth',
+    get label(): string {
+      return EAR_BANKS.echoFifth
+    },
     name: 'Do Sol La Sol',
     seed: 1200,
     payload: [1, 5, 6, 5],
   },
   {
     itemId: 'e-arch',
-    label: '5 · arch',
+    get label(): string {
+      return EAR_BANKS.echoArch
+    },
     name: 'Do Mi Sol Mi Do',
     seed: 1250,
     payload: [1, 3, 5, 3, 1],
   },
   {
     itemId: 'e-lead-home',
-    label: '4 · to home',
+    get label(): string {
+      return EAR_BANKS.echoToHome
+    },
     name: 'Sol La Ti Do′',
     seed: 1300,
     payload: [5, 6, 7, 8],
   },
   {
     itemId: 'e-leap-seven',
-    label: '4 · leaps',
+    get label(): string {
+      return EAR_BANKS.echoLeaps
+    },
     name: 'Do Fa Ti Do′',
     seed: 1400,
     payload: [1, 4, 7, 8],
   },
   {
     itemId: 'e-fall',
-    label: '5 · fall',
+    get label(): string {
+      return EAR_BANKS.echoFall
+    },
     name: 'La Fa Re Mi Do',
     seed: 1500,
     payload: [6, 4, 2, 3, 1],
   },
   {
     itemId: 'e-sixth',
-    label: '6 · sixth',
+    get label(): string {
+      return EAR_BANKS.echoSixth
+    },
     name: 'Do Mi La Do′ Sol Mi',
     seed: 1600,
     payload: [1, 3, 6, 8, 5, 3],
   },
   {
     itemId: 'e-cascade',
-    label: '6 · cascade',
+    get label(): string {
+      return EAR_BANKS.echoCascade
+    },
     name: 'Do′ Sol Re Sol Mi Do',
     seed: 1650,
     payload: [8, 5, 2, 5, 3, 1],
   },
   {
     itemId: 'e-wide',
-    label: '6 · wide',
+    get label(): string {
+      return EAR_BANKS.echoWide
+    },
     name: 'Do La Re Do′ Fa Do',
     seed: 1750,
     payload: [1, 6, 2, 8, 4, 1],
