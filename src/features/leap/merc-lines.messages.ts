@@ -20,9 +20,9 @@
 // `{leap}` is the leap's name as its lamp shows it, at the start of a
 // sentence ("Up a fifth"); `{size}` its size alone ("fifth"). `{song}` is
 // the short title of a song that opens on that leap ("Twinkle, Twinkle"),
-// kept in English. `{from}` is Merc's note and `{note}` the target ("G3",
-// "D4"): note names, never translated. A missed line has a case for each
-// way the leap goes: `up` and `down`.
+// `songShort` in leap.messages.ts. `{from}` is Merc's note and `{note}` the
+// target ("G3", "D4"): note names, never translated. A missed line has a
+// case for each way the leap goes: `up` and `down`.
 
 import { defineCopy, select } from '@/lib/i18n/copy'
 

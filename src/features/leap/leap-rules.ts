@@ -177,19 +177,22 @@ export interface LeapSong {
 }
 
 /**
- * The songs that open on the leaps Learning and Singer ask for, all up:
+ * The leaps a song opens on, by the song's case in the messages
+ * (`songTitle`, `songShort`): those Learning and Singer ask for, all up.
  * Wagner's Bridal Chorus (a fourth), the nursery tune (a fifth) and the
  * Scottish song (a sixth). Public domain, every one.
  */
-const SONGS: Partial<Record<LeapSize, LeapSong>> = {
-  5: { title: 'Here Comes the Bride', short: 'Here Comes the Bride' },
-  7: { title: 'Twinkle, Twinkle, Little Star', short: 'Twinkle, Twinkle' },
-  9: { title: 'My Bonnie Lies over the Ocean', short: 'My Bonnie' },
+const SONG_CASE: Partial<Record<LeapSize, 'fourth' | 'fifth' | 'sixth'>> = {
+  5: 'fourth',
+  7: 'fifth',
+  9: 'sixth',
 }
 
 /** The song that opens on this leap, or null: only these three, upward. */
 export function leapSong(kind: LeapKind): LeapSong | null {
-  return kind.up ? (SONGS[kind.size] ?? null) : null
+  const song = kind.up ? SONG_CASE[kind.size] : undefined
+  if (song === undefined) return null
+  return { title: LEAP.songTitle(song), short: LEAP.songShort(song) }
 }
 
 /** Two kinds are the same leap. */
