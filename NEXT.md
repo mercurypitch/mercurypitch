@@ -8277,3 +8277,19 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
 - Told Ear Lab part 1 (adce6de0af5379198) and part 2 (af5289a1581b31441) by SendMessage: rebase onto 76c7ceab0 before final gates (identity -c on the rebase; docs conflicts keep both, main first; INDEX regenerate; heavy gates once after).
 - OPEN PRs of this session: #1542 only (held for the owner, D5). Agents: Ear Lab parts 1 + 2 = 2 of 3.
 - NEXT after Ear Lab 1 + 2 merge: Ear Lab parts 3 + 6 (pair), then 4 + 5, then 7 + 8 (plan $S/i18n/ear-parts.md, addendum $S/briefs/i18n-move-ear.md; prompt pattern = Ear Lab part 1/2 prompts in the transcript: description "Move Ear Lab part N: ...", opus, max, background).
+
+## 21 Dec 22:0x UTC: work resumed after the weekly limit
+- The weekly limit stopped everything 19 Dec about 20:00 (both Ear Lab builders and the lead, 429). On 21 Dec 22:0x the owner wrote: "Continue working on i18n and stuff and summarize next steps first for a plan that should work all night, as weeed to max out usage until next weekly reset and make sure we have that periodic check to continue when we hit 5h limit so we can work all night". The session now runs on (model) max (the owner switched it); agents inherit it. Never (model).
+- rate_limit: allowed, five_hour window resets 22 Dec 03:00 UTC; weekly reset Thu 24 Dec 01:00 UTC. The owner's word: use the week's allowance until then; keep all three agent slots full.
+- Hourly check-in trig_01JGQdH9F56vCzkd9UvFFRJv: moved to minute :03 (just after the window's reset), prompt rewritten (full pace on allowed_warning, slots full from the queue, one-shot at resetsAt + 3 min when the window does not reset near the hour).
+- RESUMED by SendMessage 22:05: Ear Lab part 1 adce6de0af5379198 (5 commits, base b0c80a476, told to rebase onto 76c7ceab0+) and part 2 af5289a1581b31441 (0 commits, at 76c7ceab0).
+- STARTED 22:07: **planner a09255aa274b39196** (xhigh, read-only) for phases 4e, 4d, 4c: brief $S/briefs/i18n-plan-4cde.md; writes $S/i18n/progress-parts.md, then instruments-parts.md, then karaoke-parts.md; messages main after each file.
+- Agents: 3 of 3 (Ear Lab 1, Ear Lab 2, planner). Main 76c7ceab0. Open PRs: #1542 only (held for the owner). Disk 42G.
+- QUEUE (fill each slot as it frees):
+  1. Ear Lab 3 + 6 once parts 1 and 2 are on main; then 4 + 5; then 7 + 8.
+  2. Progress, Leagues and Legend (4e) parts as soon as progress-parts.md is there: independent of the Ear Lab, so a part can start before Ear Lab 1 and 2 merge.
+  3. Piano and Guitar (4d) parts, then Karaoke (4c) parts.
+  4. Phase 5 (paywall and Cloud, ~200 strings), then phase 6 (errors, notices, shared; formatting in its own PR): plan them when 4c is half done.
+  5. Spanish translation (onboarding + First note first): only after the owner answers #1542.
+- LEAD'S OWN WORK between hand-backs: put the width findings into the Spanish glossary on #1542 (choose the fitting wording, no new small questions to the owner), and the three real questions (Ear Lab coined names, solfege syllables, support-bound text) beside its 8; prompts for Ear Lab 3 and 6.
+- Prompts of the Ear Lab planner and builders 1, 2 saved as $S/briefs/sent-*.md (reuse the builder's shape).
