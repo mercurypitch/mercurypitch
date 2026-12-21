@@ -2571,6 +2571,13 @@ before it is saved.
 **Rule:** read the row's component for what it draws later (a `<Show>` on a run's length, a count, chips as wide as their words) and measure beside the widest of it. Where the row wraps in English too, the word that wraps has the row to itself.
 **See:** `src/features/ear-lab/merc/RunLine.tsx`, `src/features/ear-lab/threshold-drill.messages.ts` and `src/features/ear-lab/ear-stage.messages.ts` (`BUDGETS`)
 
+### Look at a room wide, and at rest, before calling a word undrawn
+
+**Symptom:** the notes for the Ear Lab's move said that Merc's room never shows a console's note, that no screenshot could hold the calibration's pendulums, and that only the web draws a drill's pads at rest. A room wider than 860 px draws the first two, and every build draws the third.
+**Cause:** every check ran at 390 px, on drills that start as their room opens. At that width a container query hides the notes and a tap pad's keycap (`display: none`) and `useCompactStage` leaves the pendulums out. The Desk's and the Field Book's drills open at rest, and a sung run waits at rest for the microphone.
+**Rule:** before a word stays in English because nothing draws it, open its state at 1440 x 900 too, read what the width queries hide (`@container`, `useCompactStage`), and follow every way into the room: one opened without `requestRoomStart` stands at rest.
+**See:** `src/features/ear-lab/EarStage.module.css` (`.consoleNote`), `src/features/ear-lab/ThresholdDrillView.tsx` (`compact`), `src/features/ear-lab/DeskView.tsx`
+
 ## Process
 
 ### Validate native notation, not just the exporter importing its own bytes

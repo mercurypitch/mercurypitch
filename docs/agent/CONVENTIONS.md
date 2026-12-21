@@ -560,9 +560,13 @@ words.**
 - The older bench stays in English. `EAR_LAB_WITH_MERC` is on in every build
   that ships and off under vitest, so a word that only the older bench or a
   folded branch draws stays where it is and the pull request lists it, and
-  a walk mocks the switch on, as the `.room.test.tsx` files do. A shell's
-  walk is given the station's words through `pseudoLocalize`, so what it
-  finds is the shell's own (`drill-shells-pseudo.test.tsx`).
+  a walk mocks the switch on, as the `.room.test.tsx` files do. Before
+  calling a word undrawn, look at 1440 x 900 as well as at 390 px (a
+  phone's width hides the console's notes and a tap pad's keycap) and at
+  the room at rest, as the Desk's and the Field Book's drills open in every
+  build. A shell's walk is given the station's words through
+  `pseudoLocalize`, so what it finds is the shell's own
+  (`drill-shells-pseudo.test.tsx`).
 
 ---
 
