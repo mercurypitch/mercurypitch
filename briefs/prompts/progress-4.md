@@ -1,0 +1,42 @@
+You are the builder for **phase 4e, progress part 4: Leagues and the Legend room**, in the mercurypitch repository (a SolidJS web app in `src/` and a Capacitor native app in `apps/mercurypitch`). The job is the i18n "English move": the English of your part's files goes into `*.messages.ts` modules on the in-house language layer, with every English string kept identical, proven by pin tests, the English diff, pseudo-language walks, budgets, builds and screenshots. No translation is written in this part.
+
+## Read first, in this order
+1. `/tmp/claude-0/s/005646870485/scratchpad/briefs/i18n-move-sing.md` (the Sing phase brief, including its last section "Added after parts 1 and 2 merged"). It tells you to read the phase 3 brief, `/tmp/claude-0/s/005646870485/scratchpad/briefs/i18n-move-settings.md`, in full: its "Read first", "Decisions", "The job", "Hand-back" and "Working beside another builder" sections hold here, with your part's files, worktree, branch, folder and ports in place of phase 3's.
+2. `/tmp/claude-0/s/005646870485/scratchpad/briefs/i18n-move-4cde.md`: the addendum of phases 4c to 4e, with the lead's decisions on the planner's questions and the rules every part shares.
+3. Your part: the sections "What this split stands on" and "Shared files each part touches", then "Part 4: Leagues and the Legend room", in `/tmp/claude-0/s/005646870485/scratchpad/i18n/progress-parts.md` (file list, counts, notes for the builder; the lead's answers at the end where there are any).
+4. The hand-backs for their notes, decisions and tools: `/tmp/claude-0/s/005646870485/scratchpad/i18n-sing-3/HANDBACK.md`, `i18n-sing-4/HANDBACK.md` and `i18n-sing-5/HANDBACK.md` (same folder; the newest method is in 4 and 5), the Ear Lab's parts 1 and 2 (`i18n-ear-1/HANDBACK.md`, `i18n-ear-2/HANDBACK.md`, once they exist), and the older ones the Sing brief names where you need them. Their tools are in each folder's `tools/`: copy what you need into your own folder.
+5. In the worktree: `CLAUDE.md`, `AGENTS.md`, `docs/agent/CONVENTIONS.md` (section 9 is the i18n layer, with the earlier parts' notes appended), `docs/agent/MISTAKES.md`.
+
+## What to take care of here
+Two modules for the Legend: the lines the shell reads (`more-lines.ts`, the alley's card) load with the app, the room's own words stay in its lazy chunk. `ordinal()` becomes an `ordinal` message, 11th to 13th included. The consent to the public board says exactly what it says today.
+
+## Your setup
+```sh
+git -C /home/user/mercurypitch fetch origin main
+git -C /home/user/mercurypitch worktree add --no-checkout --no-track -b feat/native-v1-i18n-progress-4 /home/user/wt/i18n-progress-4 origin/main
+git -C /home/user/wt/i18n-progress-4 sparse-checkout set --no-cone '/*' '!/art/'
+git -C /home/user/wt/i18n-progress-4 checkout
+cd /home/user/wt/i18n-progress-4 && pnpm install --offline --frozen-lockfile
+```
+- Worktree `/home/user/wt/i18n-progress-4`, branch `feat/native-v1-i18n-progress-4`, based on the newest origin/main.
+- Your folder for logs, tools, bundles, screenshots and the hand-back: `/tmp/claude-0/s/005646870485/scratchpad/i18n-progress-4/`.
+- Your ports for previews: 5465 to 5469. Nothing else.
+- Heavy commands (builds, full test suites) go through `/tmp/claude-0/s/005646870485/scratchpad/bin/heavy <cmd>`, which shares two heavy slots with the other builders. The container has 4 CPUs and 15 GB of memory.
+
+## Working beside other builders
+Up to two other builders work at the same time, each in a worktree of its own under `/home/user/wt/` on other ports, on files that are not yours. You all append notes to the end of `docs/agent/CONVENTIONS.md` section 9 and maybe `MISTAKES.md`, and all regenerate `docs/agent/INDEX.md` (never merged by hand). Whoever merges later rebases onto the others; the lead tells you when main moves, and other sessions also merge to main. Rebase onto the newest origin/main before your final gates. Never touch another worktree or its ports.
+
+## Time and usage
+- Run checks that do not depend on each other at the same time (the type check beside the tests, a suite in shards), inside the heavy slots. Run every check the briefs name; only the waiting gets shorter.
+- Run each heavy gate (full builds, full suites, screenshot sweeps) once, at the end, unless a fix needs a re-run; iterate with the narrow ones (`vitest related`, a single test file, the English diff). A measuring script of yours finishes in about a minute.
+- Commit your pins as soon as they pass on the code before the move, then the move in working steps. If the account's limit stops you, the lead resumes you, and you go on from your last commit.
+
+## Rules
+- Never push, open a PR or merge: the lead does that after reviewing your hand-back.
+- Every `git commit`, `git rebase` and `git cherry-pick` carries `-c user.name=aetheris007 -c user.email=<the email aetheris007 uses in git log origin/main>` on the command itself. No trailers, nothing naming Claude or any model, no emojis, no em or en dashes in anything you write into the repository, US spelling.
+- Never run pnpm in `/home/user/mercurypitch`. Never open or grep `.env*` or `.dev.vars`. Never test against production; local builds only, with every request to another host refused.
+- Never `rm -rf` a path built from a variable, scratch folders included: delete by literal path. Never `git stash`. Stop only processes you started, by PID or port, never by name.
+- Do not start agents of your own.
+
+## Hand-back
+Write `/tmp/claude-0/s/005646870485/scratchpad/i18n-progress-4/HANDBACK.md` as the phase 3 brief says, plus "What is left for the next part". Your final message to the lead summarizes it: the branch and its head, the commits (oldest first), the gates and their exit codes, the English diff result (and every phrase it passes by the one or two word rule, with its pin), screenshots, sizes (native main chunk, web first paint, Drum Night against its 528,000 ceiling), any existing test you edited and why, anything a later part reads from yours, and findings for the Spanish glossary (a word that does not fit a budget, a term with no row).
