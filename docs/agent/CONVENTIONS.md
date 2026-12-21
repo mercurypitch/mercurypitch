@@ -295,7 +295,7 @@ requests: the English move, then the translation.
   `line('intro-stop', () => MERC.introStop)` (First note's merc-lines.ts),
   and keeps its id, which names his English recording in every language.
 - No em or en dash in any language, English included, and none of a
-  language's banned words (`src/lib/i18n/catalog-rules.ts`).
+  language's banned words (`src/lib/i18n/banned-words.ts`).
 
 **The gates.**
 
