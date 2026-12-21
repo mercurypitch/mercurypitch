@@ -279,6 +279,7 @@ These are the rules that break things when ignored.
 | [background-store.ts](../../src/stores/background-store.ts) | 50 | Premium background store compatibility facade The account-safe catalog store is route-neutral so standalone surfaces can use it without i... |
 | [billing-store.ts](../../src/stores/billing-store.ts) | 50 | Billing store — credit-balance refresh signal The balance is displayed by PricingPanel (Settings → Account) via /api/billing/me. |
 | [developer-console-store.ts](../../src/stores/developer-console-store.ts) | 50 | Developer console store — whether the floating console is switched on The switch, kept apart from the log it shows (console-store.ts). |
+| [exercise-level.messages.ts](../../src/stores/exercise-level.messages.ts) | 50 | The exercise levels' names, the messages: Learning, Singer, Professional TRANSLATOR NOTE. |
 | [exercise-level.ts](../../src/stores/exercise-level.ts) | 50 | Exercise level — how strictly the premium exercises hear a voice The level is the accuracy tier Settings already has: Learning, Singer or... |
 | [exercise-names.ts](../../src/stores/exercise-names.ts) | 50 | Merc's nine exercises by name, as the shell titles their rooms An exercise opens as a room the shell pushes, and the room's name is that... |
 | [karaoke-key-store.ts](../../src/stores/karaoke-key-store.ts) | 50 | Karaoke key store — the key each song was last sung in A per-song key shift (semitones, −6..+6), remembered on this device so a song come... |

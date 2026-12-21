@@ -8,13 +8,11 @@
 // so a path in the pseudo-language shows none of it in plain English: the
 // chip, the stops and what a screen reader hears of each, the card back
 // from a stop, Again, Skip and Next, the countdown and its pause, the end,
-// the padlock and the level's lines. Here the shell's titles are a copy
-// object of the test's, as the app's are (screen-titles.messages.ts), and a
-// stop's result is the line its room wrote, in the language it was sung in.
-// What it still shows, each named where it is asserted: the level's name
-// on its pill and the levels' names on its sheet, which are Settings'
-// words, and the week's dots, which warm-up-days.ts names for a screen
-// reader.
+// the padlock and the levels with their lines. Here the shell's titles are
+// a copy object of the test's, as the app's are (screen-titles.messages.ts),
+// and a stop's result is the line its room wrote, in the language it was
+// sung in. What it still shows is named where it is asserted: the week's
+// dots, which warm-up-days.ts names for a screen reader.
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -45,12 +43,6 @@ vi.mock('@/components/room-kit/MercView', () => ({
 
 /** A message as the pseudo-language serves it: bracketed whole. */
 const PSEUDO = /^⟦.*⟧$/su
-
-/** The levels' names: Settings' words, which move with Settings' tiers. */
-const LEVEL_NAMES = ['Learning', 'Singer', 'Professional']
-
-/** The level's name on its pill in the bar, at the singer's level. */
-const LEVEL_PILL = ['Singer']
 
 /** The week's dots, named for a screen reader by warm-up-days.ts. */
 const WEEK_SAID = 'Warmed up this week: today'
@@ -146,7 +138,7 @@ describe('the Warm-up path in the pseudo-language', () => {
     expect(screen.getByRole('list').getAttribute('aria-label')).toMatch(PSEUDO)
     // Each stop, its name the shell's or the song's, in its own message.
     for (const said of stopsHeard()) expect(said).toMatch(/^⟦⟦.+⟧, .+⟧$/su)
-    expect(plainEnglish(document.body)).toEqual(LEVEL_PILL)
+    expect(plainEnglish(document.body)).toEqual([])
   })
 
   it('says the card back from a stop, Again, Skip and Next', () => {
@@ -160,7 +152,7 @@ describe('the Warm-up path in the pseudo-language', () => {
     expect(label('warm-up-skip')).toMatch(/^⟦.+ ⟦.+⟧.*⟧$/su)
     expect(text('warm-up-next')).toMatch(/^⟦.+ ⟦.+⟧.*⟧$/su)
     expect(stopsHeard()[0]).toMatch(/^⟦⟦.+⟧, .+, ⟦86% .+⟧.*⟧$/su)
-    expect(plainEnglish(document.body)).toEqual(LEVEL_PILL)
+    expect(plainEnglish(document.body)).toEqual([])
   })
 
   it('says the countdown once, its pause named as its button says it', () => {
@@ -172,7 +164,7 @@ describe('the Warm-up path in the pseudo-language', () => {
     expect(heard()).toMatch(PSEUDO)
     expect(heard()).toContain(PATH_WORDS.stay)
     expect(heard()).toContain(TITLES['ng-slides-bridge'])
-    expect(plainEnglish(document.body)).toEqual(LEVEL_PILL)
+    expect(plainEnglish(document.body)).toEqual([])
   })
 
   it('says each stop skipped, and the rooms sung so far', () => {
@@ -181,7 +173,7 @@ describe('the Warm-up path in the pseudo-language', () => {
     expect(text('warm-up-chip')).toMatch(/^⟦1 .+ 5.*⟧$/su)
     expect(stopsHeard()[1]).toMatch(/^⟦⟦.+⟧, .+⟧$/su)
     expect(text('warm-up-next')).toMatch(PSEUDO)
-    expect(plainEnglish(document.body)).toEqual(LEVEL_PILL)
+    expect(plainEnglish(document.body)).toEqual([])
   })
 
   it('says the end, Done and Sing a song, and what a screen reader hears of it', () => {
@@ -201,7 +193,7 @@ describe('the Warm-up path in the pseudo-language', () => {
     mount(dayWith([lit(86), lit(92), SKIPPED, SKIPPED, SKIPPED]), null)
 
     expect(text('warm-up-chip')).toMatch(PSEUDO)
-    expect(plainEnglish(document.body)).toEqual([WEEK_SAID, ...LEVEL_PILL])
+    expect(plainEnglish(document.body)).toEqual([WEEK_SAID])
   })
 
   it("says the padlock's words once the free run is used", () => {
@@ -213,7 +205,7 @@ describe('the Warm-up path in the pseudo-language', () => {
     expect(plainEnglish(document.body)).toEqual([])
   })
 
-  it("says each level's line on either plan, but the levels' names", () => {
+  it('says each level and its line on either plan', () => {
     for (const plan of [OWNER_ROUTINE, WEB_ROUTINE]) {
       mount(dayWith([], plan), null)
       fireEvent.click(screen.getByTestId('warm-up-level'))
@@ -224,7 +216,7 @@ describe('the Warm-up path in the pseudo-language', () => {
       for (const option of options) {
         expect(option.textContent).toMatch(/⟦.+⟧/su)
       }
-      expect(plainEnglish(sheet, { names: LEVEL_NAMES })).toEqual([])
+      expect(plainEnglish(sheet)).toEqual([])
       cleanup()
     }
   })

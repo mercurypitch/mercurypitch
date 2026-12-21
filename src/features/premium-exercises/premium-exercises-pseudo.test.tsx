@@ -9,10 +9,10 @@
 // (exercise-names.ts), so a page in the pseudo-language shows none of it in
 // plain English. Here the shell's titles are a copy object of the test's,
 // as the app's are (screen-titles.messages.ts; the app's own test reads
-// those). What it still shows, each named where it is asserted: the
-// levels' names, which Settings words, the days of the week the Warm-up's
-// dots are named by (warm-up-days.ts), and the free taste's line
-// (free-taste.ts), none of them these files' words.
+// those), and a card's level is named by exercise-level.messages.ts. What
+// it still shows, each named where it is asserted: the days of the week the
+// Warm-up's dots are named by (warm-up-days.ts), and the free taste's line
+// (free-taste.ts), neither of them these files' words.
 //
 // What the cards print comes from stored signals read once per module
 // graph, so each case seeds storage and loads everything fresh, the
@@ -26,9 +26,6 @@ import { plainEnglish } from '@/tests/helpers/pseudo-sweep'
 
 /** A message as the pseudo-language serves it: bracketed whole. */
 const PSEUDO = /^⟦.*⟧$/su
-
-/** The levels' names: Settings' words, which move with Settings' tiers. */
-const LEVEL_NAMES = ['Learning', 'Singer', 'Professional']
 
 /** The Warm-up's dots, named for a screen reader by warm-up-days.ts. */
 const WEEK_SAID = /^Warmed up this week: .+$/u
@@ -135,9 +132,7 @@ describe('the exercise picker in the pseudo-language', () => {
     expect(meta('echo-stars')).toMatch(/^⟦\D*18\D+20[·\s]*⟧$/su)
     expect(meta('ng-slides-bridge')).toMatch(/^⟦\D*94\D*⟧$/su)
     expect(meta('harmony-lake')).toMatch(PSEUDO)
-    expect(plainEnglish(sheet, { names: LEVEL_NAMES })).toEqual([
-      expect.stringMatching(WEEK_SAID),
-    ])
+    expect(plainEnglish(sheet)).toEqual([expect.stringMatching(WEEK_SAID)])
   })
 
   it("leaves the free taste's line on each card to its own words", async () => {
@@ -153,7 +148,7 @@ describe('the exercise picker in the pseudo-language', () => {
     ))
     const sheet = screen.getByRole('dialog')
 
-    const left = plainEnglish(sheet, { names: LEVEL_NAMES })
+    const left = plainEnglish(sheet)
     expect(left.filter((text) => TASTE.test(text))).toHaveLength(9)
     expect(left.filter((text) => !TASTE.test(text))).toEqual([
       expect.stringMatching(WEEK_SAID),
@@ -272,7 +267,7 @@ describe("the Ear Lab's rows in the pseudo-language", () => {
     expect(plainEnglish(view.container)).toEqual([])
   })
 
-  it('heads the With Merc row in the layer, each card at the level Settings names', async () => {
+  it('heads the With Merc row in the layer, each card at its level', async () => {
     reset = await load()
     const { EarMercRow } = await import('./EarMercRow')
     const view = render(() => <EarMercRow onOpen={() => undefined} />)
@@ -280,6 +275,6 @@ describe("the Ear Lab's rows in the pseudo-language", () => {
     expect(
       screen.getByTestId('ear-merc-row').querySelector('h2')?.textContent,
     ).toMatch(PSEUDO)
-    expect(plainEnglish(view.container, { names: LEVEL_NAMES })).toEqual([])
+    expect(plainEnglish(view.container)).toEqual([])
   })
 })

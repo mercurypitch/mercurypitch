@@ -18,8 +18,9 @@
 // It lives in stores, not lib, because it reads a store, and lib may not
 // (scripts/code-metrics.mjs, lib-no-stores).
 
+import { EXERCISE_LEVEL } from './exercise-level.messages'
 import type { AccuracyTier } from './settings-store'
-import { accuracyTier, applyAccuracyTier, getAccuracyTierInfo, } from './settings-store'
+import { accuracyTier, applyAccuracyTier } from './settings-store'
 
 export type ExerciseLevel = AccuracyTier
 
@@ -40,9 +41,13 @@ function isExerciseLevel(value: unknown): value is ExerciseLevel {
   return EXERCISE_LEVELS.includes(value as ExerciseLevel)
 }
 
-/** The level's name, as Settings names the tier. */
+/**
+ * The level's name in the app's language. In English it is the tier's own
+ * label from Settings (a test holds the two together); the web's Settings
+ * keeps its labels until its own pages move to the language layer.
+ */
 export function exerciseLevelName(level: ExerciseLevel): string {
-  return getAccuracyTierInfo(level).label
+  return EXERCISE_LEVEL[level]
 }
 
 /** The singer's level: their accuracy tier, Singer until they pick another. */
