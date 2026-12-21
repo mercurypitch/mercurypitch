@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { HINT_SEC, QUIET_SEC } from './first-note'
 import { glide, heldWindow, hold, noiseWindow, room, slideWindow, } from './range-frames.test-fixtures'
-import { readRange, readSlide, SLIDE_MAX_SEC, SLIDE_MIN_SEC, slideTaken, } from './range-take'
+import { DEEP_MIDI, goesDeep, readRange, readSlide, SLIDE_MAX_SEC, SLIDE_MIN_SEC, slideTaken, } from './range-take'
 
 /** The frames of a slide that is over. */
 function slideOf(frames: ReturnType<typeof room>) {
@@ -139,5 +139,18 @@ describe('readRange', () => {
 
     expect(readSlide(loud)).toEqual({ kind: 'waiting', nudge: false })
     expect(readRange([loud, loud])).toEqual({ kind: 'unheard' })
+  })
+})
+
+describe('goesDeep', () => {
+  it('is a slide down that gets to C3, and no slide that stops above it', () => {
+    expect(goesDeep(slideWindow(57, DEEP_MIDI))).toBe(true)
+    expect(goesDeep(slideWindow(57, 40))).toBe(true)
+    expect(goesDeep(slideWindow(64, DEEP_MIDI + 2))).toBe(false)
+  })
+
+  it('is not said of a slide nothing was heard in', () => {
+    expect(goesDeep([])).toBe(false)
+    expect(goesDeep(noiseWindow(3))).toBe(false)
   })
 })

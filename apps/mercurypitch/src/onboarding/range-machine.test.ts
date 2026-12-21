@@ -148,6 +148,21 @@ describe('rangeReducer', () => {
     expect(rangeReducer(down, { type: 'demo-done' })).toBe(down)
   })
 
+  it("plays Merc's slide up between the singer's two, when there is a clock", () => {
+    const demo = run(...listening, { type: 'slid', demo: true })
+
+    expect(demo.phase).toBe('demo-up')
+    expect(rangeReducer(demo, { type: 'slid' })).toBe(demo)
+    expect(
+      rangeReducer(demo, {
+        type: 'measured',
+        outcome: { kind: 'range', range: E2_G4 },
+      }),
+    ).toBe(demo)
+    expect(rangeReducer(demo, { type: 'demo-done' }).phase).toBe('up')
+    expect(rangeReducer(demo, { type: 'stop' }).phase).toBe('ready')
+  })
+
   it("stops back to ready from Merc's slide, the mic to open again", () => {
     const demo = run(
       { type: 'start' },
@@ -174,6 +189,19 @@ describe('rangeLine', () => {
     expect(rangeLine(down, waiting(true))).toBe('slide-down-nudge')
     expect(rangeLine(up, waiting(true))).toBe('slide-up-nudge')
     expect(rangeLine(up, { kind: 'sliding', onset: 1 })).toBe('slide-up')
+  })
+
+  it('asks a deep voice for its own slide up, from the demo on, and forgets it on a new start', () => {
+    const demo = run(...listening, { type: 'slid', deep: true, demo: true })
+    const up = rangeReducer(demo, { type: 'demo-done' })
+
+    expect(rangeLine(demo, null)).toBe('slide-up-deep')
+    expect(rangeLine(up, waiting(false))).toBe('slide-up-deep')
+    expect(rangeLine(up, waiting(true))).toBe('slide-up-nudge')
+    const again = rangeReducer(rangeReducer(up, { type: 'stop' }), {
+      type: 'start',
+    })
+    expect(again.deep).toBe(false)
   })
 
   it('names the range once measured, the miss after one, and why the mic did not open', () => {

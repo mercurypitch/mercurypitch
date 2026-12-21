@@ -186,10 +186,12 @@
   text-wrap: balance;
 }
 
-/* Above the spotlight's beam, which reaches up behind it. */
+/* Above the spotlight's beam, which reaches up behind it. As tall as Merc's
+   line is: squeezed, it let a line of three rows up over the title. */
 .bubbleRow {
   position: relative;
   z-index: 2;
+  flex: 0 0 auto;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -1070,6 +1072,10 @@
     min-height: 52px;
   }
 
+  .title {
+    font-size: 18px;
+  }
+
   .bubble {
     padding: 7px 14px;
   }
@@ -1114,6 +1120,18 @@
 
   .bubble {
     font-size: 16px;
+  }
+
+  /* The ladder gives way to Merc's line, not the line to it: a smaller Merc
+     and finer rungs, so they stay apart in what is left. */
+  .climb {
+    --m: 54px;
+    min-height: 132px;
+  }
+
+  .rung {
+    height: 4px;
+    margin-bottom: -2px;
   }
 
   .merc {

@@ -37,6 +37,8 @@ export const SLIDE_MIN_SEC = 1.5
 export const SLIDE_REST_SEC = 0.9
 /** The narrowest range that counts as one: a fourth. Under it, a held note. */
 export const MIN_RANGE_SEMITONES = 5
+/** A voice whose slide down gets to C3 is a deep one, MIDI (goesDeep). */
+export const DEEP_MIDI = 48
 
 export type SlideReading =
   | { readonly kind: 'waiting'; readonly nudge: boolean }
@@ -121,4 +123,17 @@ export function readRange(
   if (range === null) return { kind: 'unheard' }
   if (range.semitones < MIN_RANGE_SEMITONES) return { kind: 'narrow', range }
   return { kind: 'range', range }
+}
+
+/**
+ * Whether the slide down says this is a deep voice, which is told on the way
+ * up to stop before it turns thin. Head voice adds an octave to it that none
+ * of the deep voice types have (legend-catalog.ts: bass, baritone, tenor),
+ * so a slide on through it names a voice the singer does not have. A higher
+ * voice is not told: its types reach into head voice, and an alto who
+ * stopped where hers begins would be called a tenor.
+ */
+export function goesDeep(slideDown: readonly PitchFrame[]): boolean {
+  const range = computeRange([[...slideDown]])
+  return range !== null && range.lowMidi <= DEEP_MIDI
 }

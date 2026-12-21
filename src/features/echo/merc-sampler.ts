@@ -59,8 +59,8 @@ import { MERC_SAMPLES, SAMPLE_ONSET, SAMPLE_SUSTAIN_END, SAMPLE_SUSTAIN_START, s
  */
 export const SAMPLED_GAIN = 0.8
 /** The house envelope (demo-voice.ts): release and the slack after it, s. */
-const RELEASE = 0.18
-const STOP_SLACK = 0.06
+export const RELEASE = 0.18
+export const STOP_SLACK = 0.06
 /** A note opens from the floor over this long, under the sample's attack. */
 const OPEN = 0.01
 /** After silence, the attack starts this far ahead of the onset, s of sample. */
@@ -69,7 +69,8 @@ const LEAD_FROM_SILENCE = 0.005
 const CROSSFADE_BEFORE = 0.01
 /** ...and is gone in this long (five time constants), s. */
 const CROSSFADE = 0.04
-const FLOOR = 0.0001
+/** Silence, as far as an exponential ramp can start from it. */
+export const FLOOR = 0.0001
 /** Notes this close are sung straight on (phrase-voice.ts). */
 const EPS = 1e-6
 
@@ -411,6 +412,11 @@ const MERC_VOICE = createVoiceLoader(MERC_SAMPLES, {
  */
 export function preloadMercVoice(): Promise<LoadedVoice | null> {
   return MERC_VOICE.load()
+}
+
+/** Merc's voice set, if it has loaded. */
+export function loadedMercVoice(): LoadedVoice | null {
+  return MERC_VOICE.loaded()
 }
 
 /** Merc's calls in his own voice, the synth until it has loaded. */

@@ -94,8 +94,12 @@ export function createMercSinger(deps: MercSingerDeps): MercSinger {
   return {
     faceFor,
     sing: (ctx, notes, current, onNote) => {
-      const start = ctx.currentTime + deps.lead
-      const sung = deps.voice.sing(ctx, notes, start)
+      const asked = ctx.currentTime + deps.lead
+      const sung = deps.voice.sing(ctx, notes, asked)
+      // As it was scheduled: a voice drawn before it plays starts once it is
+      // drawn, later than asked on a slow phone (merc-glide.ts).
+      const first = notes.at(0)?.at ?? 0
+      const start = (sung.onsets.at(0) ?? asked + first) - first
       const latency = outputLatency(ctx)
       faceFor(
         notes,

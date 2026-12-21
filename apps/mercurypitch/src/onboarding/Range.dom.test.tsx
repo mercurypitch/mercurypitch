@@ -19,7 +19,7 @@ import type { RenderedShell } from '../shell/render-for-test'
 import { renderShell } from '../shell/render-for-test'
 import { keepableVoiceprint } from '../shell/settings/keep-voiceprint'
 import { HINT_SEC, QUIET_SEC } from './first-note'
-import { SLIDE_QUIET_MS, slideNotes } from './merc-demos'
+import { HUM_STOPPED_QUIET_MS, SLIDE_QUIET_MS, slideNotes } from './merc-demos'
 import type { Stand } from './onboarding-capture.test-fixtures'
 import { flushFrame, heardVoice, settle, stand, stillClock, stubFrames, } from './onboarding-capture.test-fixtures'
 import { ONBOARDING_COPY } from './onboarding-copy'
@@ -182,12 +182,18 @@ describe('the range', () => {
     expect(controller?.state().phase).toBe('demo')
     expect(merc.calls).toHaveLength(1)
     const sung = merc.calls[0].notes.map((note) => note.midi)
-    expect(sung).toEqual(slideNotes(57).map((note) => note.midi))
+    expect(sung).toEqual(slideNotes(57, 'down').map((note) => note.midi))
     expect(sung[0]).toBe(57)
     expect(sung[sung.length - 1]).toBeLessThan(57)
     expect(micState()).toBe('wait')
     expect(q('onboarding-mic')?.getAttribute('aria-label')).toBe(
-      ONBOARDING_COPY.mercsTurnStop,
+      ONBOARDING_COPY.mercsTurnSing,
+    )
+    expect(q('onboarding-mic-caption')?.textContent).toBe(
+      ONBOARDING_COPY.mercsTurn,
+    )
+    expect(q('onboarding-priming')?.textContent).toBe(
+      ONBOARDING_COPY.listenFirst,
     )
     expect(line()).toBe(ONBOARDING_COPY.slideDown)
     expect(s.calls.startWindow).toBe(0)
@@ -207,7 +213,7 @@ describe('the range', () => {
     expect(merc.calls[0].stopped).toBe(false)
   })
 
-  it("stops Merc's slide on a tap during it: back to ready, the mic shut, no window", async () => {
+  it("takes a tap while Merc slides as the singer's turn: he stops, and it listens", async () => {
     const s = stand()
     s.clock = stillClock()
     const merc = heardVoice()
@@ -217,12 +223,88 @@ describe('the range', () => {
     expect(controller?.state().phase).toBe('demo')
 
     q('onboarding-mic')?.click()
+
+    expect(merc.calls[0].stopped).toBe(true)
+    // Not before the last of his voice has left the speaker.
+    expect(s.calls.startWindow).toBe(0)
+    vi.advanceTimersByTime(HUM_STOPPED_QUIET_MS)
+    expect(controller?.state().phase).toBe('down')
+    expect(s.calls.startWindow).toBe(1)
+    expect(s.calls.release).toBe(0)
+    // Once: his whole slide's own timer opens no second window.
+    vi.advanceTimersByTime(SLIDE_QUIET_MS)
+    expect(s.calls.startWindow).toBe(1)
+  })
+
+  it('has Merc show the slide up as well, from the same note, and reads it once he is quiet', async () => {
+    const s = stand()
+    s.clock = stillClock()
+    const merc = heardVoice()
+    show(s, { anchor: () => 57, voice: merc.voice })
+    q('onboarding-mic')?.click()
+    await settle()
     vi.advanceTimersByTime(SLIDE_QUIET_MS)
 
-    expect(controller?.state().phase).toBe('ready')
-    expect(merc.calls[0].stopped).toBe(true)
-    expect(s.calls.release).toBeGreaterThan(0)
-    expect(s.calls.startWindow).toBe(0)
+    s.frames = slideWindow(57, 45)
+    flushFrame()
+
+    expect(controller?.state().phase).toBe('demo-up')
+    expect(merc.calls).toHaveLength(2)
+    expect(merc.calls[1].notes).toEqual(slideNotes(57, 'up'))
+    expect(line()).toBe(ONBOARDING_COPY.slideUpDeep)
+    expect(micState()).toBe('wait')
+    // What the first slide found stays up; the high pin is still to come.
+    expect(q('onboarding-pin-low')?.textContent).toBe('A2')
+    expect(q('onboarding-pin-high')).toBeNull()
+    // His own slide up is never read as the singer's.
+    s.frames = slideWindow(57, 70)
+    flushFrame()
+    expect(controller?.state().phase).toBe('demo-up')
+    expect(s.calls.startWindow).toBe(1)
+
+    vi.advanceTimersByTime(SLIDE_QUIET_MS)
+
+    expect(controller?.state().phase).toBe('up')
+    expect(s.calls.startWindow).toBe(2)
+    expect(micState()).toBe('sing')
+  })
+
+  it('has Merc ride the ladder as he slides, then wait at the note to start on', async () => {
+    const s = stand()
+    s.clock = stillClock()
+    show(s, { anchor: () => 57, voice: heardVoice().voice })
+    const height = (): number =>
+      Number(
+        q('onboarding-merc')?.parentElement?.style.getPropertyValue('--at'),
+      )
+    // Two octaves round the note sung: it is half way up.
+    expect(height()).toBeCloseTo(0.5, 3)
+    q('onboarding-mic')?.click()
+    await settle()
+
+    // To the end of his last note, and no further.
+    vi.advanceTimersByTime(SLIDE_QUIET_MS - 420)
+    expect(height()).toBeCloseTo((57 - 9 - 45) / 24, 3)
+    expect(controller?.mercVoice().cents).toBeLessThan(-200)
+    vi.advanceTimersByTime(420)
+
+    expect(controller?.state().phase).toBe('down')
+    expect(height()).toBeCloseTo(0.5, 3)
+  })
+
+  it.each([
+    ['a deep voice to stop before it turns thin', 57, 45, 'slideUpDeep'],
+    ['a higher one only to keep it easy', 67, 53, 'slideUp'],
+  ] as const)('tells %s, on the way up', async (_who, from, low, said) => {
+    const s = stand()
+    show(s)
+    await listen()
+
+    s.frames = slideWindow(from, low)
+    flushFrame()
+
+    expect(controller?.state().phase).toBe('up')
+    expect(line()).toBe(ONBOARDING_COPY[said])
   })
 
   it('has Merc climb with the voice: his reach, high on the ladder for a high note, low for a low one', async () => {
@@ -255,7 +337,7 @@ describe('the range', () => {
     // The second slide in a window of its own, the low pin already down.
     expect(controller?.state().phase).toBe('up')
     expect(s.calls.startWindow).toBe(2)
-    expect(line()).toBe(ONBOARDING_COPY.slideUp)
+    expect(line()).toBe(ONBOARDING_COPY.slideUpDeep)
     expect(q('onboarding-pin-low')?.textContent).toBe('E2')
     s.frames = slideWindow(45, 67)
     flushFrame()
@@ -431,7 +513,7 @@ describe('the range', () => {
     q('onboarding-mic')?.click()
 
     expect(controller?.state().phase).toBe('up')
-    expect(line()).toBe(ONBOARDING_COPY.slideUp)
+    expect(line()).toBe(ONBOARDING_COPY.slideUpDeep)
     expect(s.calls.startWindow).toBe(2)
     s.frames = [...room(0, 1), ...glide(1, 45, 67, SLIDE_MIN_SEC + 0.6)]
     flushFrame()

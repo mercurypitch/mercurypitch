@@ -63,12 +63,17 @@ export const MESSAGES = registerCatalog('i18n:onboarding.es', {
   // ── The range ──
   rangeTitle: 'Tu rango',
   rangeOffer: 'Encuentra tu rango y consigue tu huella vocal',
-  slideDown: 'Canta «uuu» y desliza la voz hacia abajo hasta que te cueste.',
-  slideUp: 'Ahora desliza la voz hacia arriba con «uuu» hasta que te cueste.',
+  slideDown:
+    'Empieza cerca de tu voz hablada. Desliza un «uuu» hacia abajo mientras sea cómodo.',
+  slideUp:
+    'La misma nota otra vez. Desliza un «uuu» hacia arriba mientras sea cómodo.',
+  slideUpDeep:
+    'La misma nota otra vez. Desliza la voz hacia arriba sin que suene fina ni se quiebre.',
   slideDownNudge:
-    'Cualquier nota con «uuu» y luego desliza la voz hacia abajo.',
-  slideUpNudge:
-    'Empieza en lo grave con «uuu» y luego desliza la voz hacia arriba.',
+    'Cualquier nota cómoda con «uuu» y luego desliza la voz hacia abajo.',
+  slideUpNudge: 'La misma nota con «uuu» y luego desliza la voz hacia arriba.',
+  listenFirst: 'Primero escucha y luego prueba tú.',
+  mercsTurnSing: 'Turno de Merc. Toca para cantar ya',
   unheard:
     'No he podido seguir tu voz. Toca el micrófono y deslízala con «uuu».',
   narrow:

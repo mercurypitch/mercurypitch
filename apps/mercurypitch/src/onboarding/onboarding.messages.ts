@@ -111,13 +111,23 @@ const EN = {
   // Over the range: what it is for. A voiceprint is the picture of a voice
   // the next step shows.
   rangeOffer: 'Find your range and get your voiceprint',
-  // The first glide, and the ask before a tap starts it.
-  slideDown: "Sing 'ooo' and glide down until it gets hard.",
-  // The second glide.
-  slideUp: "Now glide up on 'ooo' until it gets hard.",
+  // The first glide, and the ask before a tap starts it. It starts about
+  // where the singer talks, and goes only as far as feels easy.
+  slideDown:
+    "Start near your speaking voice. Glide down on 'ooo' while it's easy.",
+  // The second glide, from the note the first one started on.
+  slideUp: "Same note again. Glide up on 'ooo' while it's easy.",
+  // The same, for a deep voice: it stops before head voice (the light, thin
+  // sound at the top, falsetto), or before the voice cracks.
+  slideUpDeep:
+    'Same note again. Glide up, and stop before it turns thin or cracks.',
   // Five seconds and no voice, on each glide.
-  slideDownNudge: "Any note on 'ooo', then glide down.",
-  slideUpNudge: "Start low on 'ooo', then glide up.",
+  slideDownNudge: "Any easy note on 'ooo', then glide down.",
+  slideUpNudge: "The same note on 'ooo', then glide up.",
+  // Under the mic while Merc shows a glide, before the singer's.
+  listenFirst: 'Listen first, then you try.',
+  // The mic's name to a screen reader while he does: what a tap does.
+  mercsTurnSing: "Merc's turn. Tap to sing now",
   // No range in what was heard: the mic is shut, a tap tries again.
   unheard: "I couldn't follow that one. Tap the mic and glide on 'ooo'.",
   // A range of one note, more or less.

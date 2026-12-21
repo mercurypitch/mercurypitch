@@ -10,7 +10,8 @@
 // foot: the mic, the mic's ways back when it would not open, or, once the
 // range is measured, a check in the mic's place and how wide the range is in
 // words a non-singer can picture. The reveal then comes by itself. While
-// Merc slides first, the mic says it is his turn, and a tap stops him. The
+// Merc shows a slide, he rides the ladder to his own voice and the mic says
+// it is his turn; a tap then is a singer who would rather go now. The
 // controller (useRange.ts) decides; this draws.
 //
 // Merc's line is read out by the layer's one live region (rangeSays); the
@@ -29,6 +30,7 @@ import { micBlockedLine, ONBOARDING_COPY, rangeLine, rangeMeaning, } from './onb
 import type { LadderView } from './range-ladder'
 import { heightOf, pinName, rungColour, rungLit, rungsOf } from './range-ladder'
 import type { RangeLine } from './range-machine'
+import { showing } from './range-machine'
 import type { RangeController } from './useRange'
 import { WithoutMic } from './WithoutMic'
 
@@ -59,6 +61,8 @@ function lineText(
       return ONBOARDING_COPY.slideDown
     case 'slide-up':
       return ONBOARDING_COPY.slideUp
+    case 'slide-up-deep':
+      return ONBOARDING_COPY.slideUpDeep
     case 'slide-down-nudge':
       return ONBOARDING_COPY.slideDownNudge
     case 'slide-up-nudge':
@@ -102,14 +106,18 @@ export function RangeView(props: RangeViewProps): JSX.Element {
       case 'starting':
         return ONBOARDING_COPY.opening
       case 'demo':
-        return ONBOARDING_COPY.mercsTurnStop
+      case 'demo-up':
+        return ONBOARDING_COPY.mercsTurnSing
       default:
         return ONBOARDING_COPY.findRange
     }
   }
   /** Under the mic: Merc's turn while he slides, else what a tap does. */
   const caption = (): string =>
-    phase() === 'demo' ? ONBOARDING_COPY.mercsTurn : micLabel()
+    showing(phase()) ? ONBOARDING_COPY.mercsTurn : micLabel()
+  /** And under that: to listen while he does, else what the mic is for. */
+  const under = (): string =>
+    showing(phase()) ? ONBOARDING_COPY.listenFirst : ONBOARDING_COPY.listens
 
   /** Merc's height: the voice's, or the foot's while he keeps still. */
   const riding = (): number => {
@@ -120,7 +128,8 @@ export function RangeView(props: RangeViewProps): JSX.Element {
 
   /** The pins: the low one from the first slide, the high one after it. */
   const lowPin = () => ladder().low
-  const highPin = () => (phase() === 'down' ? null : ladder().high)
+  const highPin = () =>
+    phase() === 'up' || phase() === 'done' ? ladder().high : null
 
   return (
     <div
@@ -253,10 +262,12 @@ export function RangeView(props: RangeViewProps): JSX.Element {
                   fallback={
                     <p
                       class={styles.fine}
-                      classList={{ [styles.away]: phase() !== 'ready' }}
+                      classList={{
+                        [styles.away]: phase() !== 'ready' && !showing(phase()),
+                      }}
                       data-testid="onboarding-priming"
                     >
-                      {ONBOARDING_COPY.listens}
+                      {under()}
                     </p>
                   }
                 >
