@@ -2557,6 +2557,20 @@ before it is saved.
 **Rule:** for a slot with padding or a border of its own (a pill, a chip, a button), take the box it must stay inside, less that padding and border (the head's 262 px less 22: 240 px). Hold words centered on a zone as wide as the screen to its 16 px margins, as a label that grows from where it hangs is held (`stopLine` in `echo.messages.ts`).
 **See:** `src/features/lip-roll/lip-roll.messages.ts`, `src/features/warm-up/warm-up.messages.ts` (`BUDGETS`)
 
+### Read a slider's `aria-valuetext` by hand in a pseudo-language walk
+
+**Symptom:** with the Ear Lab's room visibility slider speaking plain English again ("Clear · 55% room visibility"), neither sweep of the panel listed it.
+**Cause:** `untranslatedText` and `plainEnglish` read an element's text and its `aria-label`, `title`, `placeholder` and `alt`. A slider's spoken value is its `aria-valuetext`, which neither reads.
+**Rule:** where a surface has a range input or a meter, take its `aria-valuetext` in the walk and check it on its own.
+**See:** `src/features/ear-lab/ear-kit-pseudo.test.tsx`, `src/lib/i18n/testing.ts` (`untranslatedText`)
+
+### Measure a slot beside everything that joins its row later in the run
+
+**Symptom:** the Ear Lab run line's level measured 245.7 px of room, a budget of 37 characters. After the second answer the same pill leaves it 163.4 px, 25 characters. The phrase strip's "Take one back" measured 11 px over its English beside four narrow syllables; beside four wide ones the English already stands on a row of its own.
+**Cause:** the slot was measured in the state the screen opens in. The staircase's trace joins the pill once it has two points, the count beside it can take a second digit, and the strip's chips are as wide as the syllables tapped.
+**Rule:** read the row's component for what it draws later (a `<Show>` on a run's length, a count, chips as wide as their words) and measure beside the widest of it. Where the row wraps in English too, the word that wraps has the row to itself.
+**See:** `src/features/ear-lab/merc/RunLine.tsx`, `src/features/ear-lab/threshold-drill.messages.ts` and `src/features/ear-lab/ear-stage.messages.ts` (`BUDGETS`)
+
 ## Process
 
 ### Validate native notation, not just the exporter importing its own bytes

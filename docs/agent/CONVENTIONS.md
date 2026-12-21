@@ -504,6 +504,66 @@ another surface's word in a placeholder.**
   holds there, and the comment over `BUDGETS` says what a longer one does
   (the button cuts it short with "…").
 
+**The Ear Lab: what a station hands the two drill shells, and a count in
+words.**
+
+- A messages module of the Ear Lab has an id that starts `i18n:ear-`:
+  `i18n:leap`, `i18n:echo` and `i18n:home-note` belong to Sing's rooms. The
+  Ear Lab's Leap and Echo are drills of its own, so `exerciseName(id)` never
+  names them.
+- A station hands a drill shell (`ThresholdDrillView` for a staircase,
+  `IdentificationDrillView` for naming) its words as props, and reads each
+  from its own messages where it draws the shell (`prompt={GRID.prompt}`),
+  so the shell reads it again each time it draws it. A prop that is a
+  function (`revealName`, `revealLine`, `slipNote`) reads its message when
+  it is called. A list the station builds for the shell (`choices`,
+  `lessonSet`) is built in a function or a memo: a constant in the
+  component keeps the language it opened in.
+- A verdict is one whole sentence of the shell's, with the station's answer
+  in its placeholder: `right` is "Yes. {answer}." and `wrong` is "That was
+  {answer}. Listen again." (`identification-drill.messages.ts`). The
+  station gives the answer in two forms: `revealName` as it reads inside a
+  sentence ("the first, Ti leaning to Do′"), and `revealTitle` as it stands
+  alone, after "Yes." and on a round's mark ("The first, Ti leaning to
+  Do′"). They are two `select`s with the same cases, as Harmony's `task`
+  and `taskInLine` are (above), even where the English writes both alike:
+  another language may want an article or a small letter in the sentence.
+  Without `revealTitle` the shell writes the first letter of `revealName`
+  in upper case, which is a rule of English, so only names that are data
+  (solfege, Roman numerals, meters) leave it out.
+- How the singer answered is a case the station names
+  (`answerVerb="tapped"`), and the shell's `answered` holds a sentence for
+  each: a station never hands over the verb. A new way to answer is one
+  more case there.
+- A staircase's lines (`levelMoves` in `threshold-drill.messages.ts`: "Gap
+  12.0¢ → 9.5¢") take the station's `levelCaption` as a heading names a
+  quantity, and each level with its unit as code writes it. The caption has
+  16 characters at 390 px, beside a level of 8 in the run line.
+- A count the English writes in words is written inside the sentence that
+  says it, never read from a list of number words: in many languages a
+  number changes with what it counts. A sentence with two counts names each
+  case by both, `'4/12'` for "Only {list} this time, four of the twelve.",
+  and a `plural` beside it writes any other pair in digits (`setLine` and
+  `setLineMany` in `src/lib/ear/subsets.messages.ts`). Only the counts that
+  can happen get a case, and code lists them under the messages' own type,
+  so a case they lack does not compile (`SET_LINE_IN_WORDS` in
+  `subsets.ts`).
+- A sentence that names what it counts ("four of the five metres") is a
+  message with cases of its own (`setLineMetres`), picked by a typed
+  argument (`subsetLine(asked, of, 'metres')`), never a noun in a
+  placeholder. `countWord` and its English words stay for the two drills
+  that still glue a count into a sentence (Gravity and The Chart), and go
+  when the second of them writes its own.
+- A list in a sentence is joined by code with ", " up to its last word, and
+  the last by a whole message for each conjunction (`listAnd` is "{list}
+  and {last}"; `listOr`), read through `listWords`.
+- The older bench stays in English. `EAR_LAB_WITH_MERC` is on in every build
+  that ships and off under vitest, so a word that only the older bench or a
+  folded branch draws stays where it is and the pull request lists it, and
+  a walk mocks the switch on, as the `.room.test.tsx` files do. A shell's
+  walk is given the station's words through `pseudoLocalize`, so what it
+  finds is the shell's own (`drill-shells-pseudo.test.tsx`).
+
 ---
 
 ## Private paths in public docs
