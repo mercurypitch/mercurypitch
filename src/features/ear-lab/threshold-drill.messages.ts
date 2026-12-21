@@ -100,14 +100,18 @@ export type ThresholdDrillMessages = typeof EN
  *                 (8.54), 28, so the pad is the tighter
  *   ritualSub     the line beside Begin (7, ear-stage.messages.ts): 36 of
  *                 Inter 500 at 14 px
- *   runLevel      the run line's pill over the stage, beside "about 6
- *                 left": 245.7 px of Inter 600 at 13 px (6.53), 37 drawn
+ *   runLevel      the run line's pill over the stage. The pill has 330 px
+ *                 inside its padding and border, and after the second
+ *                 answer it also holds the staircase's trace, 72 px: with
+ *                 that, "about 88 left" (78.6 px) and the 8 px gaps, 163.4
+ *                 px of Inter 600 at 13 px (6.53) are left, 25 drawn: a
+ *                 caption has 16 of them beside a level of 8
  *   playing       the row under the pads: 167.8 px of Inter 500 at 13 px
  *                 (6.48), 25 drawn
  *
  * `{caption}` is 6 characters as drawn ("Offset", "Length"), `{level}` 8
  * ("12 notes"), and `{step}` and `{n}` 1. Each budget gets back what its
- * placeholders count over that as written: runLevel 39, playing 32.
+ * placeholders count over that as written: runLevel 27, playing 32.
  */
 const BUDGETS = {
   practice: 17,
@@ -115,7 +119,7 @@ const BUDGETS = {
   calibration: 14,
   calibrationSub: 30,
   ritualSub: 36,
-  runLevel: 39,
+  runLevel: 27,
   playing: 32,
 } as const
 

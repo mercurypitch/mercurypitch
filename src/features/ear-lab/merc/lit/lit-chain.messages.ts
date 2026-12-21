@@ -54,16 +54,17 @@ export type LitChainMessages = typeof EN
  *   heldUnder     under the ladder, set at its right end (362 px): the
  *                 ladder's lines start at 70, so 292 px of Inter 500 at
  *                 11 px (5.48 px a character), 53
- *   firstSlip     centred under the bead that slipped, in Inter 500 at
- *                 12 px (5.98): under the fourth of five beads it has twice
- *                 its 101 px to the screen's edge, 33 drawn, 38 as written
- *                 with `{note}` (1 drawn). Under the first or the last bead
- *                 there is less than the English takes: a slip at the last
- *                 note already runs past the screen's edge.
+ *   firstSlip     centered under the bead that slipped, in Inter 500 at
+ *                 12 px (5.98), and held to the screen's 16 px margin: under
+ *                 the fifth of six beads, Echo's longest phrase, it has
+ *                 twice the 73.2 px to that margin, 24 drawn, 29 as written
+ *                 with `{note}` (1 drawn). Under the last bead there is less
+ *                 than the English takes: a slip at the last note already
+ *                 runs past the screen's edge.
  */
 const BUDGETS = {
   heldUnder: 53,
-  firstSlip: 38,
+  firstSlip: 29,
 } as const
 
 export const LIT_CHAIN = /* @__PURE__ */ defineCopy(

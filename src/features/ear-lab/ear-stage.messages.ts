@@ -59,11 +59,14 @@ export type EarStageMessages = typeof EN
  *                 Inter 500 at 14 px (6.97), which the drills' lines are
  *                 held to (threshold-drill.messages.ts and
  *                 identification-drill.messages.ts)
- *   takeOneBack   in the phrase strip, after the notes tapped so far and
- *                 their count: with four of Echo's five notes in, 11 px are
- *                 left over its 90.7 px of Inter 600 at 13 px (6.53), 14
- *   phraseCount   the count beside it, "4 of 5": nothing is left over the
- *                 English, so the English as written, 14
+ *   phraseCount   the count at the end of the phrase strip's first row,
+ *                 after six of the widest syllables, Echo's longest phrase:
+ *                 49.6 px of Inter 500 at 13 px (6.48), 7 drawn, 15 as
+ *                 written with its two values (1 each). In a longer phrase
+ *                 it goes on to the next row, as in English
+ *   takeOneBack   the link after it. The strip wraps, and with four wide
+ *                 syllables in, the English already stands on a row of its
+ *                 own: 310 px of Inter 600 at 13 px (6.53)
  *   answerTap, answerSing
  *                 a station's "Answer by", two buttons side by side, each
  *                 its icon and its name: 120.9 and 111.8 px of Inter 600 at
@@ -71,8 +74,8 @@ export type EarStageMessages = typeof EN
  */
 const BUDGETS = {
   begin: 7,
-  takeOneBack: 14,
-  phraseCount: 14,
+  phraseCount: 15,
+  takeOneBack: 47,
   answerTap: 16,
   answerSing: 14,
 } as const
