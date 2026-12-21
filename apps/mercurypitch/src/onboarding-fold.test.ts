@@ -144,7 +144,7 @@ describe('the onboarding, in the sources', () => {
     const assert = read('../scripts/assert-bundle.mjs')
     for (const marker of [
       'mp:native-onboarding',
-      'onboarding-not-now',
+      'onboarding-skip',
       'native_onboarding_',
     ]) {
       expect(assert).toContain(`['${marker}',`)

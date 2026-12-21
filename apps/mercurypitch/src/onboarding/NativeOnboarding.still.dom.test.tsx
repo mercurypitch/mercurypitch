@@ -25,9 +25,10 @@ import { forgetAccountOffer } from '../shell/settings/account-offer'
 import { AccountOfferSheet } from '../shell/settings/AccountOffer'
 import { resetSignIn } from '../shell/settings/sign-in-state'
 import { resetVoiceprintAsk } from '../shell/settings/voiceprint-ask'
+import { MOMENT_MS } from './moment'
 import { NativeOnboarding, SKIP_BEAT_MS } from './NativeOnboarding'
 import type { Stand } from './onboarding-capture.test-fixtures'
-import { flushFrame, noteTake, settle, stand, stubFrames, } from './onboarding-capture.test-fixtures'
+import { flushFrame, noteTake, settle, stand, stubFrames, tapSkip, } from './onboarding-capture.test-fixtures'
 import { ONBOARDING_COPY } from './onboarding-copy'
 import { resetOnboardingFlagForTests, settleOnboarding, } from './onboarding-flag'
 import { installNativeOnboarding, LEAVE_MS, openOnboarding, } from './onboarding-layer'
@@ -178,10 +179,10 @@ describe('the onboarding where Merc cannot be drawn', () => {
     await settle()
     s.frames = noteTake(220)
     flushFrame()
-    expect(q('onboarding-find-range')).not.toBeNull()
+    expect(q('onboarding-note')).not.toBeNull()
     stillWithLine(q('onboarding-said')?.textContent ?? '')
 
-    q('onboarding-find-range')?.click()
+    vi.advanceTimersByTime(MOMENT_MS)
     await settle()
     expect(beat()).toBe('range')
     stillWithLine(ONBOARDING_COPY.slideDown)
@@ -190,7 +191,7 @@ describe('the onboarding where Merc cannot be drawn', () => {
     flushFrame()
     s.frames = slideWindow(45, 67)
     flushFrame()
-    q('onboarding-see-voice')?.click()
+    vi.advanceTimersByTime(MOMENT_MS)
     await settle()
     expect(beat()).toBe('reveal')
     stillWithLine(ONBOARDING_COPY.voiceprint)
@@ -203,7 +204,9 @@ describe('the onboarding where Merc cannot be drawn', () => {
     await settle()
     s.frames = noteTake(220)
     flushFrame()
-    q('onboarding-skip')?.click()
+    vi.advanceTimersByTime(MOMENT_MS)
+    await settle()
+    tapSkip()
     vi.advanceTimersByTime(SKIP_BEAT_MS)
     await settle()
 

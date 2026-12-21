@@ -56,10 +56,7 @@ function show(s: Stand, onWithoutMic: () => void): void {
       <FirstNoteView
         controller={note}
         line={noteSays(note)}
-        onRange={() => undefined}
-        onSkip={() => undefined}
         onWithoutMic={onWithoutMic}
-        skipped={false}
         merc={
           <MercView
             state={note.mercState}

@@ -10,11 +10,12 @@
 // height: his `reach`, squashed low and stretched tall with the pitch, his
 // colour going teal to violet with it (S7b §3.3).
 //
-// From the first note, Find my range opens the mic inside its own tap, so
-// the slides start at once (`start`). Opened on its own (Keep's "Find your
-// range first"), the range waits in `ready` for the mic's tap, with the
-// house priming copy under it, since this may be the first time the app
-// asks for the microphone.
+// After the first note it starts by itself, on the mic the note left open
+// (`start`, NativeOnboarding.tsx); a mic lost on the way has it wait in
+// `ready` for a tap. So does the range opened on its own (Keep's "Find your
+// range first"), with the house priming copy under it, since this may be the
+// first time the app asks for the microphone. Find my range again, on the
+// reveal, opens the mic inside its own tap.
 //
 // Once the mic is open, Merc slides one "ooo" down from the held note
 // before the first slide is read (merc-demos.ts), so the singer hears what
@@ -26,9 +27,11 @@
 // account is mentioned, and before the singer can back out of the reveal.
 // It names the twin too (singerForRange), the one the reveal will find.
 //
-// A tap while it listens stops, and so does the page hiding, the app going,
-// the mic dying under it or half a minute of quiet: back to ready, the mic
-// shut, the slides to do again from the first (REQ-NFL-037, REQ-NFL-046).
+// A tap while it listens finishes a slide there is enough of to read, so
+// nobody who taps as they get there loses it; before that it stops. So does
+// the page hiding, the app going, the mic dying under it or half a minute of
+// quiet: back to ready, the mic shut, the slides to do again from the first
+// (REQ-NFL-037, REQ-NFL-046).
 
 import type { Accessor } from 'solid-js'
 import { batch, createMemo, createSignal, onCleanup, untrack } from 'solid-js'
@@ -62,7 +65,7 @@ import { emptyLadder, growLadder, reachCents } from './range-ladder'
 import type { RangeEvent, RangeLine, RangeState } from './range-machine'
 import { RANGE_START, rangeLine, rangeReducer } from './range-machine'
 import type { SlideReading } from './range-take'
-import { readRange, readSlide, slideSoFar } from './range-take'
+import { readRange, readSlide, slideSoFar, slideTaken } from './range-take'
 import { LANDED_MS, ONBOARDING_AUDIO_OWNER } from './useFirstNote'
 
 /**
@@ -88,9 +91,19 @@ export interface RangeController {
   readonly mercVoice: () => MercVoice
   /** Nothing moves: Merc keeps to the ladder's foot. */
   readonly still: () => boolean
-  /** The slides start: call it inside the tap that asked for them. */
+  /** The note sung on the first beat, MIDI: where the ladder starts. */
+  readonly anchor: () => number | null
+  /** The beat comes up: the ladder round the note just sung. */
+  readonly arrive: () => void
+  /**
+   * The slides start, or start over once measured: call it with the mic
+   * open already, or inside the tap that asked for them.
+   */
   readonly start: () => void
-  /** The mic: start in ready or after a miss, stop while it listens. */
+  /**
+   * The mic: start in ready or after a miss; while it listens, finish a
+   * slide there is enough of, else stop.
+   */
   readonly tapMic: () => void
   /** The mic's notice's Try again. */
   readonly retry: () => void
@@ -268,6 +281,20 @@ export function useRange(options: RangeOptions = {}): RangeController {
     merc.set('idle')
   }
 
+  /** A slide is over: on to the second, or to what the two measured. */
+  const slid = (taken: readonly PitchFrame[], heard: number | null): void => {
+    slides = [...slides, [...taken]]
+    if (untrack(state).phase !== 'down') {
+      measure()
+      return
+    }
+    dispatch({ type: 'slid' })
+    // The second slide: a window of its own.
+    capture.startWindow()
+    setReading(null)
+    readLadder([], { kind: 'waiting', nudge: false }, heard)
+  }
+
   function screenFrame(): void {
     const { phase } = untrack(state)
     if (phase !== 'down' && phase !== 'up') return
@@ -291,16 +318,7 @@ export function useRange(options: RangeOptions = {}): RangeController {
     setReading(now)
 
     if (now.kind === 'done') {
-      slides = [...slides, [...now.frames]]
-      if (phase === 'down') {
-        dispatch({ type: 'slid' })
-        // The second slide: a new window, a new floor.
-        capture.startWindow()
-        setReading(null)
-        readLadder([], { kind: 'waiting', nudge: false }, heard)
-        return
-      }
-      measure()
+      slid(now.frames, heard)
       return
     }
 
@@ -322,8 +340,7 @@ export function useRange(options: RangeOptions = {}): RangeController {
   }
 
   const start = (): void => {
-    const { phase } = untrack(state)
-    if (phase !== 'ready' && phase !== 'missed' && phase !== 'blocked') return
+    if (listening(untrack(state).phase)) return
     slides = []
     batch(() => {
       dispatch({ type: 'start' })
@@ -368,7 +385,7 @@ export function useRange(options: RangeOptions = {}): RangeController {
     demo: { on: () => false, playing: () => false },
     mic: {
       exercise: RANGE_MIC_ID,
-      on: () => running(),
+      on: () => running() || untrack(state).phase === 'demo',
       died: stopListening,
     },
   })
@@ -424,9 +441,18 @@ export function useRange(options: RangeOptions = {}): RangeController {
     mercState: merc.state,
     mercVoice: () => voice,
     still,
+    anchor,
+    arrive: () => {
+      if (!litOnce) clearLadder()
+    },
     start,
     tapMic: () => {
-      if (listening(untrack(state).phase)) stopListening()
+      const { phase } = untrack(state)
+      // Measured: the moment before the reveal, not a start.
+      if (phase === 'done') return
+      const taken = running() ? slideTaken(capture.peekFrames()) : null
+      if (taken !== null) slid(taken, null)
+      else if (listening(phase)) stopListening()
       else start()
     },
     retry: start,

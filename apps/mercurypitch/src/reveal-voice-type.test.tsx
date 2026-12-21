@@ -46,7 +46,10 @@ function show(range: RangeResult): void {
       <RevealView
         controller={reveal}
         range={range}
+        keeps
         onContinue={() => undefined}
+        onFindAgain={() => undefined}
+        morphed={false}
         merc={
           <MercView
             state={reveal.mercState}

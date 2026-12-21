@@ -60,8 +60,11 @@ export interface RevealController {
   readonly mercState: Accessor<MercState>
   readonly mercVoice: () => MercVoice
   readonly still: () => boolean
-  /** The card is up. */
-  readonly arrive: () => void
+  /**
+   * The card is up. `seen`: gone back to, as it was left, so nothing comes in
+   * a second time and Merc is not proud of it twice.
+   */
+  readonly arrive: (seen?: boolean) => void
   /** Share this range: the share sheet, with the twin the cards show. */
   readonly share: (range: RangeResult) => void
   /**
@@ -148,8 +151,14 @@ export function useReveal(options: RevealOptions = {}): RevealController {
     mercState: merc.state,
     mercVoice: () => SILENT_VOICE,
     still,
-    arrive: () => {
+    arrive: (seen = false) => {
       callOffTwin()
+      setShareNote(null)
+      setTwinShown(seen)
+      if (seen) {
+        merc.set('idle')
+        return
+      }
       if (untrack(still)) {
         twinBeat()
         return

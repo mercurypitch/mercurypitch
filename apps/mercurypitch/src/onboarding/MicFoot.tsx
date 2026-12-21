@@ -10,6 +10,10 @@
 // take away (the owner's walk, December 2026). What a tap does is still the
 // button's name to a screen reader, where a button has to say it.
 //
+// Once what it listened for is in, the mic's place is a check and "Got it",
+// with what was found under it. Nothing there to tap: the next beat comes by
+// itself (moment.ts).
+//
 // Kept a slot high under the caption whatever it holds, so the mic stays
 // put as the words under it change.
 
@@ -17,6 +21,8 @@ import type { JSX } from 'solid-js'
 import { Show } from 'solid-js'
 import type { MicState } from '@/components/room-kit/mic-state'
 import { MicButton } from '@/components/room-kit/RoomControls'
+import { CheckIcon } from '../shell/icons'
+import { MIC_CLASS } from './beat-swap'
 import styles from './NativeOnboarding.module.css'
 import { ONBOARDING_COPY } from './onboarding-copy'
 
@@ -39,29 +45,51 @@ export interface MicFootProps {
 
 export function MicFoot(props: MicFootProps): JSX.Element {
   const singing = (): boolean => props.state === 'sing'
+  const caption = (): string => {
+    switch (props.state) {
+      case 'sing':
+        return ONBOARDING_COPY.micListening
+      case 'done':
+        return ONBOARDING_COPY.gotIt
+      default:
+        return props.caption ?? props.label
+    }
+  }
   return (
     <>
-      <div class={styles.micWell}>
-        <MicButton
-          state={props.state}
-          level={props.level}
-          progress={props.progress}
-          pulse={false}
-          still={props.still}
-          disabled={false}
-          label={singing() ? ONBOARDING_COPY.listening : props.label}
-          onClick={() => props.onTap()}
-          testId="onboarding-mic"
-        />
+      <div class={`${styles.micWell} ${MIC_CLASS}`}>
+        <Show
+          when={props.state !== 'done'}
+          fallback={
+            <span
+              class={styles.gotIt}
+              classList={{ [styles.still]: props.still }}
+              aria-hidden="true"
+              data-testid="onboarding-got-it"
+            >
+              <CheckIcon size={36} />
+            </span>
+          }
+        >
+          <MicButton
+            state={props.state}
+            level={props.level}
+            progress={props.progress}
+            pulse={false}
+            still={props.still}
+            disabled={false}
+            label={singing() ? ONBOARDING_COPY.listening : props.label}
+            onClick={() => props.onTap()}
+            testId="onboarding-mic"
+          />
+        </Show>
       </div>
       <p
         class={styles.caption}
         aria-hidden="true"
         data-testid="onboarding-mic-caption"
       >
-        {singing()
-          ? ONBOARDING_COPY.micListening
-          : (props.caption ?? props.label)}
+        {caption()}
       </p>
       <div class={styles.slot}>
         <Show when={singing()} fallback={props.children}>

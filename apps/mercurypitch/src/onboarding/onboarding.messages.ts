@@ -28,8 +28,10 @@ import { defineCopy, plural, select } from '@/lib/i18n/copy'
 const EN = {
   // The onboarding layer's name, to a screen reader.
   title: 'Your first note',
-  // The one way out, top right, on every step.
-  notNow: 'Not now',
+  // Top right on every step, small: past this step, to the next.
+  skip: 'Skip',
+  // The bars at the top, to a screen reader: how far along the singer is.
+  stepOf: 'Step {step} of {steps}',
 
   // ── The first note ──
   // Merc's first line, as he lands.
@@ -65,12 +67,12 @@ const EN = {
   anyNote: "Any note at all. Just say 'ahh' and hold it.",
   // Half a minute of it: the mic is shut, and a tap tries again.
   missed: "I didn't hear a note. Tap the mic to try again.",
-  // The two ways on from a named note.
+  // Under a check mark, where the mic was: the note, or the range, is in.
+  gotIt: 'Got it',
+  // The mic's name on the range, before a tap starts it.
   findRange: 'Find my range',
-  // Under Find my range: what follows, and how long.
-  findRangeHow: 'Down low, then up high. About 20 seconds.',
-  skip: 'Skip for now',
-  // With a range already kept on this device.
+  // With a range already kept on this device, and on the reveal, small: the
+  // two glides once more.
   findRangeAgain: 'Find my range again',
   // Merc, as a skipped range lets the singer go on to the sung line.
   skipped: "No problem. Let's sing a line instead.",
@@ -106,6 +108,9 @@ const EN = {
   // ── The range ──
   // The layer's name on the range.
   rangeTitle: 'Your range',
+  // Over the range: what it is for. A voiceprint is the picture of a voice
+  // the next step shows.
+  rangeOffer: 'Find your range and get your voiceprint',
   // The first glide, and the ask before a tap starts it.
   slideDown: "Sing 'ooo' and glide down until it gets hard.",
   // The second glide.
@@ -117,7 +122,7 @@ const EN = {
   unheard: "I couldn't follow that one. Tap the mic and glide on 'ooo'.",
   // A range of one note, more or less.
   narrow: 'That stayed close to one note. Tap the mic and glide further.',
-  // From the range to the reveal.
+  // With a range already kept on this device: to the reveal of it.
   seeVoice: 'See my voice',
   // The range just found, lowest note to highest. Ranges move, hence
   // "today".
@@ -181,6 +186,11 @@ const EN = {
   // singer here. The no-break space keeps "a range" on one line.
   twinMeaning: 'A legend with a\u00a0range like yours.',
   voiceprint: "That's your voiceprint. It changes as you practice.",
+  // The reveal's button with no account yet: to the step that keeps it.
+  keepVoiceprint: 'Keep my voiceprint',
+  // And with one: on to the sung line.
+  singWithMerc: 'Sing a line with Merc',
+  // From the sung line to what follows it.
   continue: 'Continue',
   share: 'Share',
   // The share sheet's title.

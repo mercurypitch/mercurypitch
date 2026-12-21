@@ -69,14 +69,15 @@ describe('account copy', () => {
     )
   })
 
-  // One task, one number: the named note under Find my range says about 20
-  // seconds, so Keep's row says the same, never a second figure for it.
-  it('says the range takes about 20 seconds, the number the named note gives', () => {
+  // One task, one number: the onboarding's own question before its range is
+  // skipped says 20 seconds, so Keep's row says the same, never a second
+  // figure for it.
+  it("says the range takes about 20 seconds, the number the onboarding's question gives", () => {
     const time = (line: string): string | undefined =>
-      /About \d+ seconds\.$/u.exec(line)?.[0]
+      /\d+ seconds/u.exec(line)?.[0]
 
     expect(KEEP.findRange).toBe('Find your range first. About 20 seconds.')
-    expect(time(KEEP.findRange)).toBe(time(ONBOARDING_COPY.findRangeHow))
+    expect(time(KEEP.findRange)).toBe(time(ONBOARDING_COPY.skipAsk.body))
     expect(SLIDE_MAX_SEC * 2).toBeLessThan(20)
   })
 

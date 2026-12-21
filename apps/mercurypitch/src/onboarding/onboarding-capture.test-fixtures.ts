@@ -12,6 +12,7 @@ import type { ExerciseCapture } from '@/components/room-kit/useExerciseCapture'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import type { PhraseNote } from '@/lib/sequence/sequence-engine'
 import { HOLD_SEC, QUIET_SEC } from './first-note'
+import { SKIP_SETTLE_MS } from './moment'
 
 export interface Stand {
   capture: ExerciseCapture
@@ -24,22 +25,37 @@ export interface Stand {
   clock: AudioContext | null
 }
 
-/** A stand-in capture: a new window empties its frames. */
+/**
+ * A stand-in capture: a new window empties its frames, and it is held from
+ * the acquire that opened it to the next release, as the room kit's is.
+ */
 export function stand(): Stand {
+  let held = false
+  let generation = 0
   const s: Stand = {
     calls: { acquire: 0, release: 0, startWindow: 0 },
     frames: [],
     answer: async () => Promise.resolve(),
     clock: null,
     capture: {
-      acquire: async () => {
+      acquire: () => {
         s.calls.acquire += 1
-        return s.answer()
+        const mine = generation
+        const opening = s.answer()
+        opening.then(
+          () => {
+            if (mine === generation) held = true
+          },
+          () => undefined,
+        )
+        return opening
       },
       release: () => {
         s.calls.release += 1
+        generation += 1
+        held = false
       },
-      held: () => false,
+      held: () => held,
       startWindow: () => {
         s.calls.startWindow += 1
         s.frames = []
@@ -120,6 +136,14 @@ export function flushFrame(): void {
 /** Lets the mic's answer land. */
 export async function settle(): Promise<void> {
   for (let i = 0; i < 5; i++) await Promise.resolve()
+}
+
+/** Skip, tapped by somebody who has seen the step it is on. */
+export function tapSkip(): void {
+  vi.advanceTimersByTime(SKIP_SETTLE_MS)
+  document
+    .querySelector<HTMLElement>('[data-testid="onboarding-skip"]')
+    ?.click()
 }
 
 const RATE = 100

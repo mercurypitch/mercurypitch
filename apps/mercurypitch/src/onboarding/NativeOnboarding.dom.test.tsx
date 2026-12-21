@@ -32,10 +32,11 @@ import { AccountOfferSheet } from '../shell/settings/AccountOffer'
 import { resetSignIn } from '../shell/settings/sign-in-state'
 import { ASK_BEAT_MS, askAfterSignIn, resetVoiceprintAsk, voiceprintAskOpen, voiceprintAskUp, } from '../shell/settings/voiceprint-ask'
 import { performBack } from '../shell/shell-navigation'
+import { MOMENT_MS, SKIP_SETTLE_MS } from './moment'
 import { NativeOnboarding, SKIP_BEAT_MS } from './NativeOnboarding'
 import styles from './NativeOnboarding.module.css'
 import type { Stand } from './onboarding-capture.test-fixtures'
-import { flushFrame, noteTake, settle, stand, stubFrames, } from './onboarding-capture.test-fixtures'
+import { flushFrame, noteTake, settle, stand, stubFrames, tapSkip, } from './onboarding-capture.test-fixtures'
 import { ONBOARDING_COPY } from './onboarding-copy'
 import { ONBOARDING_KEY, resetOnboardingFlagForTests, settleOnboarding, } from './onboarding-flag'
 import { abandonOnboarding, installNativeOnboarding, LEAVE_MS, onboardingExit, onboardingMounted, openOnboarding, openRangeFinder, } from './onboarding-layer'
@@ -209,55 +210,73 @@ function outOfReach(element: HTMLElement | null): boolean {
   return false
 }
 
-/** The question Not now and Back ask first, portalled as a dialog's are. */
+/** The question Skip on the first note and Back ask first, portalled as a
+ *  dialog's are. */
 const asked = (): HTMLElement | null =>
   document.querySelector<HTMLElement>('[role="alertdialog"]')
 
-/** Not now, then Yes, skip: the first run let go. */
-function notNowAndSkip(): void {
-  q('onboarding-not-now')?.click()
+/** Back, as the phone's own button and swipe send it. */
+const back = (): string =>
+  performBack({ canGoBack: true, back: vi.fn(), minimize: vi.fn() })
+
+/** The first note's mic tapped and answered: Skip is in reach. */
+async function openMic(): Promise<void> {
+  q('onboarding-mic')?.click()
+  await settle()
+}
+
+/** Skip, then Yes, skip: the first run let go from the first note. */
+function skipAndLeave(): void {
+  tapSkip()
   expect(asked()).not.toBeNull()
   k('confirm-delete')?.click()
 }
 
-/** One note sung and named: the first beat's two ways on are up. */
+/** One note sung and named, its moment still to pass. */
 async function nameNote(s: Stand): Promise<void> {
-  q('onboarding-mic')?.click()
-  await settle()
+  await openMic()
   s.frames = noteTake(220)
   flushFrame()
-  expect(q('onboarding-find-range')).not.toBeNull()
+  expect(q('onboarding-note')).not.toBeNull()
 }
 
-/** Both slides, with the mic open: the range is measured, E2 to G4. */
-async function slideBoth(s: Stand): Promise<void> {
-  await settle()
-  s.frames = slideWindow(52, 40)
-  flushFrame()
-  s.frames = slideWindow(45, 67)
-  flushFrame()
-  expect(q('onboarding-see-voice')).not.toBeNull()
-}
-
-/** Find my range, then both slides: the range is measured. */
-async function measureRange(s: Stand): Promise<void> {
-  q('onboarding-find-range')?.click()
-  await slideBoth(s)
-}
-
-/** One note, the range, the reveal, and Continue. */
-async function continueFromReveal(s: Stand): Promise<void> {
+/** One note, and its moment: the range, listening. */
+async function toRange(s: Stand): Promise<void> {
   await nameNote(s)
-  await measureRange(s)
-  q('onboarding-see-voice')?.click()
+  vi.advanceTimersByTime(MOMENT_MS)
+  await settle()
+  expect(beat()).toBe('range')
+}
+
+/** Both slides, with the mic open: a range is measured, E2 to G4. */
+async function slideBoth(s: Stand, low = 40, high = 67): Promise<void> {
+  await settle()
+  s.frames = slideWindow(52, low)
+  flushFrame()
+  s.frames = slideWindow(45, high)
+  flushFrame()
+  expect(q('onboarding-got-it')).not.toBeNull()
+}
+
+/** One note, the range and its moment: the reveal. */
+async function toReveal(s: Stand): Promise<void> {
+  await toRange(s)
+  await slideBoth(s)
+  vi.advanceTimersByTime(MOMENT_MS)
+  expect(beat()).toBe('reveal')
+}
+
+/** One note, the range, the reveal, and its button. */
+async function continueFromReveal(s: Stand): Promise<void> {
+  await toReveal(s)
   q('onboarding-continue')?.click()
   await settle()
 }
 
-/** One note, then Skip for now, and Merc's word: the line comes after it. */
+/** One note, the range skipped, and Merc's word: the line comes after it. */
 async function skipToLine(s: Stand): Promise<void> {
-  await nameNote(s)
-  q('onboarding-skip')?.click()
+  await toRange(s)
+  tapSkip()
   vi.advanceTimersByTime(SKIP_BEAT_MS)
   await settle()
 }
@@ -305,7 +324,7 @@ function token(provider: string): string {
 }
 
 describe('NativeOnboarding', () => {
-  it('is a modal dialog on a dark stage, with Not now at its top', () => {
+  it('is a modal dialog on a dark stage, with its steps and Skip at its top', () => {
     mount('onboarding')
 
     const root = layer()
@@ -315,8 +334,10 @@ describe('NativeOnboarding', () => {
     expect(root?.classList.contains('mp-dark-stage')).toBe(true)
     expect(root?.getAttribute('data-leaving')).toBe('off')
     expect(root?.inert).not.toBe(true)
-    const notNow = root?.querySelector('[data-testid="onboarding-not-now"]')
-    expect(notNow?.textContent).toBe(ONBOARDING_COPY.notNow)
+    expect(q('onboarding-skip')?.textContent).toBe(ONBOARDING_COPY.skip)
+    expect(q('onboarding-steps')?.getAttribute('aria-label')).toBe(
+      'Step 1 of 4',
+    )
     // The first beat, Merc and all.
     expect(root?.getAttribute('data-beat')).toBe('first-note')
     expect(q('onboarding-merc')).not.toBeNull()
@@ -332,11 +353,11 @@ describe('NativeOnboarding', () => {
     expect(q('onboarding-line')?.getAttribute('aria-hidden')).toBe('true')
   })
 
-  it('leaves on Not now: done for good, out of reach while it fades', async () => {
-    const s = mount('onboarding')
-    await nameNote(s)
+  it('leaves on Skip before a note is sung: done for good, out of reach while it fades', async () => {
+    mount('onboarding')
+    await openMic()
 
-    notNowAndSkip()
+    skipAndLeave()
 
     expect(onboardingShown()).toBe(false)
     expect(onboardingExit()).toBe('not-now')
@@ -351,20 +372,49 @@ describe('NativeOnboarding', () => {
     expect(onboardingMounted()).toBe(false)
   })
 
-  it('opens the range on Find my range, its mic opened in that tap, Merc and all', async () => {
+  it('goes on to the range by itself after the note, on the mic the note opened, Merc and all', async () => {
     const s = mount('onboarding')
     await nameNote(s)
     const merc = q('onboarding-merc')
 
-    q('onboarding-find-range')?.click()
+    vi.advanceTimersByTime(MOMENT_MS - 1)
+    expect(beat()).toBe('first-note')
+    vi.advanceTimersByTime(1)
 
-    expect(layer()?.getAttribute('data-beat')).toBe('range')
+    expect(beat()).toBe('range')
     expect(layer()?.getAttribute('aria-label')).toBe(ONBOARDING_COPY.rangeTitle)
-    // The first note's mic, then the range's, inside the tap.
-    expect(s.calls.acquire).toBe(2)
+    expect(q('onboarding-steps')?.dataset.step).toBe('2')
     expect(said()).toBe(ONBOARDING_COPY.slideDown)
+    // The note sung is where the ladder starts from.
+    expect(q('onboarding-pin-sung')?.textContent).toBe('A3')
     // One Merc, moved from beat to beat rather than made again.
     expect(q('onboarding-merc')).toBe(merc)
+    await settle()
+    // Listening with no second tap: iOS opens a mic only from one, so the
+    // note's was never shut.
+    expect(q('onboarding-mic')?.dataset.state).toBe('sing')
+    expect(s.calls.release).toBe(0)
+  })
+
+  it('waits for a tap on the range when the mic was lost in the moment before it', async () => {
+    const s = mount('onboarding')
+    await nameNote(s)
+    const visibility = vi
+      .spyOn(document, 'visibilityState', 'get')
+      .mockReturnValue('hidden')
+    document.dispatchEvent(new Event('visibilitychange'))
+    visibility.mockRestore()
+    expect(s.capture.held()).toBe(false)
+
+    vi.advanceTimersByTime(MOMENT_MS)
+    await settle()
+
+    expect(beat()).toBe('range')
+    expect(q('onboarding-mic')?.dataset.state).toBe('ready')
+    expect(s.calls.acquire).toBe(1)
+    q('onboarding-mic')?.click()
+    await settle()
+    expect(q('onboarding-mic')?.dataset.state).toBe('sing')
   })
 
   it('lets the app go when the layer fails: done, the alley, and no Not now counted', () => {
@@ -382,33 +432,13 @@ describe('NativeOnboarding', () => {
   it('keeps focus in the dialog as a beat gives way to the next', async () => {
     const s = mount('onboarding')
     await nameNote(s)
-    const findRange = q('onboarding-find-range')
-    findRange?.focus()
-    expect(document.activeElement).toBe(findRange)
+    q('onboarding-skip')?.focus()
 
-    findRange?.click()
+    vi.advanceTimersByTime(MOMENT_MS)
     await settle()
 
     expect(beat()).toBe('range')
     expect(layer()?.contains(document.activeElement)).toBe(true)
-  })
-
-  it('skips the range: Merc says the line comes instead, and it does, Keep held for after it', async () => {
-    const s = mount('onboarding')
-    await nameNote(s)
-
-    q('onboarding-skip')?.click()
-
-    expect(said()).toBe(ONBOARDING_COPY.skipped)
-    expect(outOfReach(q('onboarding-skip'))).toBe(true)
-    expect(offerOpen()).toBe(false)
-    vi.advanceTimersByTime(SKIP_BEAT_MS)
-    // An account asked for after one note was asked for too early.
-    expect(beat()).toBe('line')
-    expect(offerOpen()).toBe(false)
-    expect(said()).toBe(ONBOARDING_COPY.lineAsk)
-    expect(onboardingShown()).toBe(true)
-    expect(localStorage.getItem(ONBOARDING_KEY)).toBe('due')
   })
 
   it("calls off the twin's beat when Continue comes before it: no cheer and no tap under Keep", async () => {
@@ -421,14 +451,17 @@ describe('NativeOnboarding', () => {
     expect(hand.taps).toBe(0)
   })
 
-  it('reveals the voice a range measures, and Continue brings Keep', async () => {
+  it('reveals the voice a range measures by itself, and its button brings Keep', async () => {
     const s = mount('onboarding')
-    await nameNote(s)
-    await measureRange(s)
+    await toRange(s)
+    await slideBoth(s)
+    vi.advanceTimersByTime(MOMENT_MS - 1)
+    expect(beat()).toBe('range')
 
-    q('onboarding-see-voice')?.click()
+    vi.advanceTimersByTime(1)
 
-    expect(layer()?.getAttribute('data-beat')).toBe('reveal')
+    expect(beat()).toBe('reveal')
+    expect(q('onboarding-steps')?.dataset.step).toBe('3')
     expect(layer()?.getAttribute('aria-label')).toBe(
       ONBOARDING_COPY.revealTitle,
     )
@@ -436,22 +469,24 @@ describe('NativeOnboarding', () => {
       'E2 to G4 \u00b7 about two octaves',
     )
     expect(said()).toBe(ONBOARDING_COPY.voiceprint)
+    expect(q('onboarding-continue')?.textContent).toBe(
+      ONBOARDING_COPY.keepVoiceprint,
+    )
     q('onboarding-continue')?.click()
     expect(beat()).toBe('keep')
     expect(offerOpen()).toBe(true)
     expect(localStorage.getItem(ONBOARDING_KEY)).toBe('due')
   })
 
-  it('shuts the range mic at once when Yes, skip is tapped mid-slide', async () => {
+  it('shuts the range mic at once when Yes, skip answers Back mid-slide', async () => {
     const s = mount('onboarding')
-    await nameNote(s)
-    q('onboarding-find-range')?.click()
-    await settle()
-    const released = s.calls.release
+    await toRange(s)
+    expect(s.capture.held()).toBe(true)
 
-    notNowAndSkip()
+    back()
+    k('confirm-delete')?.click()
 
-    expect(s.calls.release).toBeGreaterThan(released)
+    expect(s.capture.held()).toBe(false)
   })
 
   it('starts on the range, waiting for a tap, when Keep opens it on its own', () => {
@@ -465,10 +500,187 @@ describe('NativeOnboarding', () => {
     expect(layer()?.getAttribute('data-entry')).toBe('range')
     expect(q('onboarding-mic')?.getAttribute('data-state')).toBe('ready')
     expect(q('onboarding-priming')?.textContent).toBe(ONBOARDING_COPY.listens)
-    expect(q('onboarding-skip')).toBeNull()
+    // One step of nothing: no bars for it.
+    expect(q('onboarding-steps')).toBeNull()
     expect(s.calls.acquire).toBe(0)
-    q('onboarding-not-now')?.click()
+    tapSkip()
     expect(then).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Skip, top right: past this step, to the next', () => {
+  it('cuts a named note short: the range at once, still on its mic', async () => {
+    const s = mount('onboarding')
+    await nameNote(s)
+
+    tapSkip()
+    await settle()
+
+    expect(asked()).toBeNull()
+    expect(beat()).toBe('range')
+    expect(q('onboarding-mic')?.dataset.state).toBe('sing')
+    expect(s.calls.release).toBe(0)
+    // Its moment does not come round a second time.
+    vi.advanceTimersByTime(MOMENT_MS)
+    expect(beat()).toBe('range')
+  })
+
+  it('passes over a tap meant for the step before: the range had just come up by itself', async () => {
+    const s = mount('onboarding')
+    await nameNote(s)
+    vi.advanceTimersByTime(MOMENT_MS)
+    await settle()
+    expect(beat()).toBe('range')
+
+    vi.advanceTimersByTime(SKIP_SETTLE_MS - 1)
+    q('onboarding-skip')?.click()
+
+    expect(s.capture.held()).toBe(true)
+    expect(said()).toBe(ONBOARDING_COPY.slideDown)
+    vi.advanceTimersByTime(1)
+    q('onboarding-skip')?.click()
+    expect(said()).toBe(ONBOARDING_COPY.skipped)
+  })
+
+  it('skips one step for two quick taps', async () => {
+    const s = mount('onboarding')
+    await nameNote(s)
+
+    q('onboarding-skip')?.click()
+    q('onboarding-skip')?.click()
+    await settle()
+
+    expect(beat()).toBe('range')
+    expect(s.capture.held()).toBe(true)
+    expect(counted()).not.toContain('native_onboarding_range_skipped')
+  })
+
+  it('leaves the range for later: the mic shut, Merc says the line comes instead, and it does, Keep held for after it', async () => {
+    const s = mount('onboarding')
+    await toRange(s)
+
+    tapSkip()
+
+    // One tap, and no question: only the way out asks one.
+    expect(asked()).toBeNull()
+    expect(s.capture.held()).toBe(false)
+    expect(said()).toBe(ONBOARDING_COPY.skipped)
+    expect(outOfReach(q('onboarding-mic'))).toBe(true)
+    expect(offerOpen()).toBe(false)
+    vi.advanceTimersByTime(SKIP_BEAT_MS)
+    // An account asked for after one note was asked for too early.
+    expect(beat()).toBe('line')
+    expect(offerOpen()).toBe(false)
+    expect(said()).toBe(ONBOARDING_COPY.lineAsk)
+    expect(onboardingShown()).toBe(true)
+    expect(localStorage.getItem(ONBOARDING_KEY)).toBe('due')
+  })
+
+  it("goes on at once on a second one during Merc's word, and once only", async () => {
+    const s = mount('onboarding')
+    await toRange(s)
+    tapSkip()
+
+    tapSkip()
+
+    expect(beat()).toBe('line')
+    expect(onboardingShown()).toBe(true)
+    vi.advanceTimersByTime(SKIP_BEAT_MS)
+    expect(beat()).toBe('line')
+    expect(asked()).toBeNull()
+  })
+
+  it('cuts a measured range short: the reveal at once', async () => {
+    const s = mount('onboarding')
+    await toRange(s)
+    await slideBoth(s)
+
+    tapSkip()
+
+    expect(beat()).toBe('reveal')
+    expect(counted()).not.toContain('native_onboarding_range_skipped')
+  })
+
+  it('goes past the reveal to the line, Keep held for after it', async () => {
+    const s = mount('onboarding')
+    await toReveal(s)
+
+    tapSkip()
+    await settle()
+
+    expect(asked()).toBeNull()
+    expect(beat()).toBe('line')
+    expect(offerOpen()).toBe(false)
+    expect(counted()).not.toContain('native_onboarding_reveal_complete')
+  })
+})
+
+describe('Find my range again, on the reveal', () => {
+  it('runs the range over, the mic opened in that tap, and reveals the new one', async () => {
+    const s = mount('onboarding')
+    await toReveal(s)
+    const acquired = s.calls.acquire
+
+    q('onboarding-find-range')?.click()
+
+    expect(beat()).toBe('range')
+    expect(s.calls.acquire).toBe(acquired + 1)
+    // Three steps in, wherever they go back to.
+    expect(q('onboarding-steps')?.dataset.step).toBe('3')
+    await slideBoth(s, 38, 69)
+    vi.advanceTimersByTime(MOMENT_MS)
+    expect(beat()).toBe('reveal')
+    expect(q('onboarding-card-range')?.textContent).toContain('D2 to A4')
+  })
+
+  it.each([
+    ['Skip', tapSkip],
+    ['Back', () => back()],
+  ])('keeps the last range on %s, the mic shut', async (_way, leave) => {
+    const s = mount('onboarding')
+    await toReveal(s)
+    q('onboarding-find-range')?.click()
+    await settle()
+    expect(s.capture.held()).toBe(true)
+
+    leave()
+
+    expect(s.capture.held()).toBe(false)
+    expect(asked()).toBeNull()
+    expect(beat()).toBe('reveal')
+    expect(q('onboarding-card-range')?.textContent).toContain('E2 to G4')
+    expect(counted()).not.toContain('native_onboarding_range_skipped')
+  })
+
+  it('takes a new range over the last one when Skip cuts its moment short', async () => {
+    const s = mount('onboarding')
+    await toReveal(s)
+    q('onboarding-find-range')?.click()
+    await slideBoth(s, 38, 69)
+
+    tapSkip()
+
+    expect(beat()).toBe('reveal')
+    expect(q('onboarding-card-range')?.textContent).toContain('D2 to A4')
+  })
+
+  it('keeps the last range from a mic refused the second time, and still goes on to the line', async () => {
+    const s = mount('onboarding')
+    await toReveal(s)
+    s.answer = async () => Promise.reject(new CaptureError('denied'))
+    q('onboarding-find-range')?.click()
+    await settle()
+    expect(q('onboarding-retry')).not.toBeNull()
+    // The way on is back to the voice they have, not out of the run.
+    expect(q('onboarding-without-mic')).toBeNull()
+
+    tapSkip()
+    expect(beat()).toBe('reveal')
+    tapSkip()
+    await settle()
+
+    expect(beat()).toBe('line')
+    expect(onboardingShown()).toBe(true)
   })
 })
 
@@ -485,7 +697,7 @@ describe('Keep, beat 7', () => {
     expect(k('keep-voiceprint')?.textContent).toContain('E2-G4')
     expect(onboardingShown()).toBe(true)
     // Nothing of the layer is in reach under Keep, and Merc says nothing.
-    expect(outOfReach(q('onboarding-not-now'))).toBe(true)
+    expect(outOfReach(q('onboarding-skip'))).toBe(true)
     expect(outOfReach(q('onboarding-keep'))).toBe(true)
     expect(said()).toBe('')
     expect(localStorage.getItem(ONBOARDING_KEY)).toBe('due')
@@ -503,7 +715,7 @@ describe('Keep, beat 7', () => {
     expect(beat()).toBe('line')
     expect(q('onboarding-sung-line')).not.toBeNull()
     expect(said()).toBe(ONBOARDING_COPY.lineAsk)
-    expect(outOfReach(q('onboarding-not-now'))).toBe(false)
+    expect(outOfReach(q('onboarding-skip'))).toBe(false)
     expect(onboardingShown()).toBe(true)
     expect(localStorage.getItem(ONBOARDING_KEY)).toBe('due')
   })
@@ -573,11 +785,16 @@ describe('Keep, beat 7', () => {
     expect(beat()).toBe('line')
   })
 
-  it('is skipped on a phone signed in to an account: Continue goes on to the sung line', async () => {
+  it("is skipped on a phone signed in to an account: the reveal's button is the sung line", async () => {
     setAuthToken(token('google'))
     const s = mount('onboarding')
+    await toReveal(s)
+    expect(q('onboarding-continue')?.textContent).toBe(
+      ONBOARDING_COPY.singWithMerc,
+    )
 
-    await continueFromReveal(s)
+    q('onboarding-continue')?.click()
+    await settle()
 
     expect(offerOpen()).toBe(false)
     expect(beat()).toBe('line')
@@ -595,12 +812,12 @@ describe('Keep, beat 7', () => {
     expect(beat()).toBe('line')
   })
 
-  it("does not come over a layer left by Not now during Merc's word on a skip", async () => {
+  it("does not come over a layer left by Back during Merc's word on a skip", async () => {
     const s = mount('onboarding')
-    await nameNote(s)
-    q('onboarding-skip')?.click()
+    await toRange(s)
+    tapSkip()
 
-    q('onboarding-not-now')?.click()
+    back()
     vi.advanceTimersByTime(SKIP_BEAT_MS)
     await settle()
 
@@ -608,14 +825,14 @@ describe('Keep, beat 7', () => {
     expect(onboardingExit()).toBe('not-now')
   })
 
-  it('never comes after a refused mic: Not now leaves with no offer (S7b E5)', async () => {
+  it('never comes after a refused mic: Skip leaves with no offer (S7b E5)', async () => {
     const s = mount('onboarding')
     s.answer = async () => Promise.reject(new CaptureError('denied'))
     q('onboarding-mic')?.click()
     await settle()
     expect(q('onboarding-retry')).not.toBeNull()
 
-    q('onboarding-not-now')?.click()
+    tapSkip()
     await settle()
 
     expect(offerOpen()).toBe(false)
@@ -685,7 +902,7 @@ describe('a refused mic (REQ-NFL-043, S7b E5)', () => {
     expect(window.location.hash).toBe(ALLEY)
   })
 
-  it('has no way on without the mic for the range on its own: its Not now goes back to Keep', async () => {
+  it('has no way on without the mic for the range on its own: its Skip goes back to Keep', async () => {
     const s = mount('range')
     s.answer = async () => Promise.reject(new CaptureError('denied'))
     q('onboarding-mic')?.click()
@@ -695,11 +912,11 @@ describe('a refused mic (REQ-NFL-043, S7b E5)', () => {
     expect(q('onboarding-without-mic')).toBeNull()
   })
 
-  it('lands Not now on the alley, with nothing pushed (owner, 20 Oct)', async () => {
+  it('lands Skip on the alley, with nothing pushed (owner, 20 Oct)', async () => {
     const s = mount('onboarding')
     await refuse(s, 'denied')
 
-    q('onboarding-not-now')?.click()
+    tapSkip()
     await settle()
 
     expect(pushed()).toBeNull()
@@ -708,7 +925,7 @@ describe('a refused mic (REQ-NFL-043, S7b E5)', () => {
 })
 
 describe('a range this phone already keeps', () => {
-  it('ends the first note on See my voice and Find my range again, with no Skip for now', async () => {
+  it('ends the first note on See my voice and Find my range again, and waits for one', async () => {
     keepRangeBefore()
     const s = mount('onboarding')
 
@@ -720,7 +937,10 @@ describe('a range this phone already keeps', () => {
     expect(q('onboarding-find-range')?.textContent).toBe(
       ONBOARDING_COPY.findRangeAgain,
     )
-    expect(q('onboarding-skip')).toBeNull()
+    // Its mic is shut: nothing here goes on by itself.
+    expect(s.capture.held()).toBe(false)
+    vi.advanceTimersByTime(MOMENT_MS * 2)
+    expect(beat()).toBe('first-note')
   })
 
   it('reveals the range kept, its twin the one it was kept with, then Keep', async () => {
@@ -752,6 +972,37 @@ describe('a range this phone already keeps', () => {
     expect(beat()).toBe('range')
     expect(s.calls.acquire).toBe(2)
     expect(said()).toBe(ONBOARDING_COPY.slideDown)
+    // Skipped, the one it keeps is still the singer's: its reveal.
+    tapSkip()
+    expect(beat()).toBe('reveal')
+    expect(q('onboarding-card-range')?.textContent).toContain('E2 to G4')
+  })
+
+  it('goes on to the line on Skip, and sings it in the key of the range kept', async () => {
+    keepRangeBefore()
+    const s = mount('onboarding')
+    await nameNote(s)
+
+    tapSkip()
+    await settle()
+
+    expect(asked()).toBeNull()
+    expect(beat()).toBe('line')
+    expect(onboardingShown()).toBe(true)
+  })
+
+  it('goes on to the line from a first note not sung: this phone has its voiceprint already', async () => {
+    keepRangeBefore()
+    const s = mount('onboarding')
+    await openMic()
+
+    tapSkip()
+    await settle()
+
+    expect(asked()).toBeNull()
+    expect(beat()).toBe('line')
+    expect(s.capture.held()).toBe(false)
+    expect(onboardingShown()).toBe(true)
   })
 
   it('is not offered by the range on its own, which measures one', () => {
@@ -793,12 +1044,13 @@ describe('counted (S7b §7)', () => {
       'native_onboarding_first_note_view',
       'native_onboarding_mic_granted',
       'native_onboarding_first_note_complete',
+      'native_onboarding_range_view',
       'native_onboarding_range_skipped',
       'native_onboarding_line_view',
     ])
   })
 
-  it('counts a refused mic once, however often it is asked again, and Not now', async () => {
+  it('counts a refused mic once, however often it is asked again, and the way out', async () => {
     const s = mount('onboarding')
     s.answer = async () => Promise.reject(new CaptureError('denied'))
     q('onboarding-mic')?.click()
@@ -806,7 +1058,7 @@ describe('counted (S7b §7)', () => {
     q('onboarding-retry')?.click()
     await settle()
 
-    q('onboarding-not-now')?.click()
+    tapSkip()
     await settle()
 
     expect(counted()).toEqual([
@@ -820,7 +1072,8 @@ describe('counted (S7b §7)', () => {
     const s = mount('range')
     q('onboarding-mic')?.click()
     await slideBoth(s)
-    q('onboarding-see-voice')?.click()
+    vi.advanceTimersByTime(MOMENT_MS)
+    expect(beat()).toBe('reveal')
     q('onboarding-continue')?.click()
     await settle()
 
@@ -828,12 +1081,12 @@ describe('counted (S7b §7)', () => {
   })
 })
 
-describe('Not now and Back ask first (OB-01)', () => {
+describe('the way out asks first (OB-01)', () => {
   it('asks before the first run is let go: Skip your voiceprint?, Keep going first, Yes, skip after it', async () => {
-    const s = mount('onboarding')
-    await nameNote(s)
+    mount('onboarding')
+    await openMic()
 
-    q('onboarding-not-now')?.click()
+    tapSkip()
     await settle()
 
     expect(asked()?.textContent).toContain(ONBOARDING_COPY.skipAsk.title)
@@ -865,9 +1118,9 @@ describe('Not now and Back ask first (OB-01)', () => {
   })
 
   it('stays on the beat on Keep going, counted kept, the first run still due', async () => {
-    const s = mount('onboarding')
-    await nameNote(s)
-    q('onboarding-not-now')?.click()
+    mount('onboarding')
+    await openMic()
+    tapSkip()
 
     k('confirm-cancel')?.click()
     await settle()
@@ -875,10 +1128,25 @@ describe('Not now and Back ask first (OB-01)', () => {
     expect(asked()).toBeNull()
     expect(onboardingShown()).toBe(true)
     expect(beat()).toBe('first-note')
-    expect(q('onboarding-find-range')).not.toBeNull()
     expect(localStorage.getItem(ONBOARDING_KEY)).toBe('due')
     expect(counted()).toContain('native_onboarding_skip_kept_voiceprint')
     expect(counted()).not.toContain('native_onboarding_not_now')
+  })
+
+  it("holds a named note's moment while it is up, and starts it over on Keep going", async () => {
+    const s = mount('onboarding')
+    await nameNote(s)
+    back()
+    expect(asked()).not.toBeNull()
+
+    vi.advanceTimersByTime(MOMENT_MS * 2)
+    expect(beat()).toBe('first-note')
+    k('confirm-cancel')?.click()
+    vi.advanceTimersByTime(MOMENT_MS)
+    await settle()
+
+    expect(beat()).toBe('range')
+    expect(q('onboarding-mic')?.dataset.state).toBe('sing')
   })
 
   it('asks on Back too, and Back over the question keeps going', async () => {
@@ -902,15 +1170,13 @@ describe('Not now and Back ask first (OB-01)', () => {
 
   it('asks on the range until it is measured, and lets go without asking once it is', async () => {
     const s = mount('onboarding')
-    await nameNote(s)
-    q('onboarding-find-range')?.click()
-    await settle()
+    await toRange(s)
 
-    q('onboarding-not-now')?.click()
+    back()
     expect(asked()).not.toBeNull()
     k('confirm-cancel')?.click()
     await slideBoth(s)
-    q('onboarding-not-now')?.click()
+    back()
     await settle()
 
     // The voiceprint is kept already: nothing is thrown away.
@@ -921,10 +1187,8 @@ describe('Not now and Back ask first (OB-01)', () => {
 
   it('closes the question by itself once the range is measured under it, counted neither way', async () => {
     const s = mount('onboarding')
-    await nameNote(s)
-    q('onboarding-find-range')?.click()
-    await settle()
-    q('onboarding-not-now')?.click()
+    await toRange(s)
+    back()
     expect(asked()).not.toBeNull()
 
     await slideBoth(s)
@@ -937,34 +1201,35 @@ describe('Not now and Back ask first (OB-01)', () => {
     expect(counted()).not.toContain('native_onboarding_not_now')
   })
 
-  it("takes Not now away on the screen before the mic's system alert, and brings it back once the mic answers", async () => {
+  it("takes Skip away on the screen before the mic's system alert, and brings it back once the mic answers", async () => {
     const s = mount('onboarding')
-    const top = (): HTMLElement | null =>
-      q('onboarding-not-now')?.parentElement ?? null
 
-    expect(outOfReach(q('onboarding-not-now'))).toBe(true)
-    expect(top()?.classList.contains(styles.away)).toBe(true)
+    expect(outOfReach(q('onboarding-skip'))).toBe(true)
+    expect(q('onboarding-skip')?.classList.contains(styles.away)).toBe(true)
+    // How short the run is shows from its first frame all the same.
+    const top = q('onboarding-steps')?.parentElement
+    expect(top?.classList.contains(styles.away)).toBe(false)
     // Still away while the system alert is up.
     q('onboarding-mic')?.click()
-    expect(outOfReach(q('onboarding-not-now'))).toBe(true)
+    expect(outOfReach(q('onboarding-skip'))).toBe(true)
     await settle()
 
     expect(s.calls.acquire).toBe(1)
-    expect(outOfReach(q('onboarding-not-now'))).toBe(false)
-    expect(top()?.classList.contains(styles.away)).toBe(false)
+    expect(outOfReach(q('onboarding-skip'))).toBe(false)
+    expect(q('onboarding-skip')?.classList.contains(styles.away)).toBe(false)
   })
 
-  it('keeps Not now in reach from the first frame on a phone that granted the mic before', () => {
+  it('keeps Skip in reach from the first frame on a phone that granted the mic before', () => {
     setSingMicGranted(true)
     mount('onboarding')
 
-    expect(outOfReach(q('onboarding-not-now'))).toBe(false)
+    expect(outOfReach(q('onboarding-skip'))).toBe(false)
   })
 
-  it('takes Not now away on the range on its own before its first system alert', () => {
+  it('takes Skip away on the range on its own before its first system alert', () => {
     mount('range')
 
-    expect(outOfReach(q('onboarding-not-now'))).toBe(true)
+    expect(outOfReach(q('onboarding-skip'))).toBe(true)
   })
 
   it('lets go at once after a refused mic: there is no voiceprint to keep', async () => {
@@ -973,8 +1238,8 @@ describe('Not now and Back ask first (OB-01)', () => {
     q('onboarding-mic')?.click()
     await settle()
 
-    expect(outOfReach(q('onboarding-not-now'))).toBe(false)
-    q('onboarding-not-now')?.click()
+    expect(outOfReach(q('onboarding-skip'))).toBe(false)
+    tapSkip()
     await settle()
 
     expect(asked()).toBeNull()
@@ -1015,37 +1280,33 @@ describe('focus and the app behind (OB-08)', () => {
     }
   })
 
-  it("moves focus to each step's main button: the mic, Find my range, then the range's mic", async () => {
+  it("moves focus to each step's main button, and to the layer where a result has none", async () => {
     const s = mount('onboarding')
     await settle()
     expect(document.activeElement).toBe(q('onboarding-mic'))
 
-    q('onboarding-mic')?.click()
+    await nameNote(s)
     await settle()
-    s.frames = noteTake(220)
-    flushFrame()
-    await settle()
-    expect(document.activeElement).toBe(q('onboarding-find-range'))
+    // Named: the mic has gone, and there is nothing to tap.
+    expect(document.activeElement).toBe(layer())
 
-    q('onboarding-find-range')?.click()
+    vi.advanceTimersByTime(MOMENT_MS)
     await settle()
 
     expect(beat()).toBe('range')
     expect(document.activeElement).toBe(q('onboarding-mic'))
   })
-})
 
-describe('Skip for now (OB-13)', () => {
-  it("clears the named note at once, while Merc's word still plays", async () => {
+  it('leaves the focus on Skip as a step comes up by itself: a key meant for it presses nothing else', async () => {
     const s = mount('onboarding')
     await nameNote(s)
-    expect(q('onboarding-note')?.textContent).toBe('A3')
+    q('onboarding-skip')?.focus()
 
-    q('onboarding-skip')?.click()
+    vi.advanceTimersByTime(MOMENT_MS)
+    await settle()
 
-    expect(q('onboarding-note')).toBeNull()
-    expect(said()).toBe(ONBOARDING_COPY.skipped)
-    expect(beat()).toBe('first-note')
+    expect(beat()).toBe('range')
+    expect(document.activeElement).toBe(q('onboarding-skip'))
   })
 })
 
@@ -1077,11 +1338,12 @@ describe('in the pseudo-language', () => {
     expect(q('onboarding-note')?.textContent).toBe('A3')
     expect(plainEnglish()).toEqual([])
 
-    await measureRange(s)
+    vi.advanceTimersByTime(MOMENT_MS)
     expect(beat()).toBe('range')
+    await slideBoth(s)
     expect(plainEnglish()).toEqual([])
 
-    q('onboarding-see-voice')?.click()
+    vi.advanceTimersByTime(MOMENT_MS)
     expect(beat()).toBe('reveal')
     expect(q('onboarding-card-range')?.textContent).toMatch(
       /^⟦E2 \S+ G4 · ⟦[^⟦⟧]+⟧[· ]*⟧$/su,
@@ -1100,9 +1362,9 @@ describe('in the pseudo-language', () => {
     expect(plainEnglish()).toEqual(LINE_TEXT.split(' '))
   })
 
-  it("asks Not now's question in the layer's words", () => {
+  it("asks the way out's question in the layer's words", () => {
     mount('onboarding')
-    q('onboarding-not-now')?.click()
+    tapSkip()
     const question = asked()
     expect(question).not.toBeNull()
     expect(question?.textContent).toMatch(/^⟦.*⟧$/su)

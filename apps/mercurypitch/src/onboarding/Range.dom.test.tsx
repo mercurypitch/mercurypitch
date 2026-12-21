@@ -24,7 +24,7 @@ import type { Stand } from './onboarding-capture.test-fixtures'
 import { flushFrame, heardVoice, settle, stand, stillClock, stubFrames, } from './onboarding-capture.test-fixtures'
 import { ONBOARDING_COPY } from './onboarding-copy'
 import { glide, heldWindow, noiseWindow, room, slideWindow, } from './range-frames.test-fixtures'
-import { SLIDE_MAX_SEC } from './range-take'
+import { SLIDE_MAX_SEC, SLIDE_MIN_SEC } from './range-take'
 import { rangeSays, RangeView } from './RangeView'
 import type { RangeController, RangeOptions } from './useRange'
 import { useRange } from './useRange'
@@ -56,8 +56,6 @@ interface Show {
   /** The note the first beat held, MIDI, as it stands when read. */
   anchor?: () => number | null
   onMeasured?: RangeOptions['onMeasured']
-  onSkip?: () => void
-  onSee?: () => void
   /** Merc's voice: a stand-in that keeps what he was asked to sing. */
   voice?: RangeOptions['voice']
 }
@@ -76,8 +74,6 @@ function show(s: Stand, opts: Show = {}): void {
       <RangeView
         controller={range}
         line={rangeSays(range)}
-        onSee={() => opts.onSee?.()}
-        onSkip={opts.onSkip}
         skipped={false}
         merc={
           <MercView
@@ -151,7 +147,8 @@ describe('the range', () => {
       ONBOARDING_COPY.findRange,
     )
     expect(q('onboarding-priming')?.textContent).toBe(ONBOARDING_COPY.listens)
-    expect(q('onboarding-skip')).toBeNull()
+    // What it is for, over it.
+    expect(q('onboarding-title')?.textContent).toBe(ONBOARDING_COPY.rangeOffer)
     expect(s.calls.acquire).toBe(0)
     expect(localStorage.getItem(GRANT)).toBeNull()
   })
@@ -161,7 +158,8 @@ describe('the range', () => {
     show(s)
 
     controller?.start()
-    // Inside the call itself, as Find my range's tap makes it (REQ-NFL-028).
+    // Inside the call itself, as Find my range again's tap makes it
+    // (REQ-NFL-028).
     expect(s.calls.acquire).toBe(1)
     expect(micState()).toBe('wait')
     await settle()
@@ -247,10 +245,9 @@ describe('the range', () => {
     expect(low?.cents ?? 0).toBeLessThan(-200)
   })
 
-  it('measures the two slides: E2 to G4, the pins locked and See my voice', async () => {
+  it('measures the two slides: E2 to G4, the pins locked, and nothing to tap', async () => {
     const s = stand()
-    const onSee = vi.fn()
-    show(s, { onMeasured: () => undefined, onSee })
+    show(s, { onMeasured: () => undefined })
     await listen()
 
     s.frames = slideWindow(52, 40)
@@ -271,13 +268,58 @@ describe('the range', () => {
     // Every rung from the low pin's to the high pin's, and no other.
     expect(lit()).toEqual(rungs().filter((midi) => midi >= 39 && midi <= 67))
     expect(q('onboarding-mic')).toBeNull()
+    expect(q('onboarding-got-it')).not.toBeNull()
     expect(s.calls.release).toBeGreaterThan(0)
-    // What the two pins mean, over the way on.
+    // What the two pins mean, where the mic's own line was. The reveal comes
+    // by itself.
     expect(q('onboarding-range-meaning')?.textContent).toBe(
       'Your lowest note to your highest: about two octaves.',
     )
-    q('onboarding-see-voice')?.click()
-    expect(onSee).toHaveBeenCalledTimes(1)
+    expect(view?.container.querySelectorAll('button')).toHaveLength(0)
+    controller?.tapMic()
+    expect(controller?.state().phase).toBe('done')
+  })
+
+  it('measures over again from a measured range: a clean ladder, and the mic opened in that call', async () => {
+    const s = stand()
+    show(s, { onMeasured: () => undefined })
+    await listen()
+    slideBoth(s)
+    expect(controller?.state().phase).toBe('done')
+
+    controller?.start()
+
+    expect(s.calls.acquire).toBe(2)
+    expect(controller?.state()).toMatchObject({
+      phase: 'starting',
+      range: null,
+    })
+    expect(q('onboarding-ladder')?.getAttribute('data-locked')).toBe('off')
+    expect(q('onboarding-pin-low')).toBeNull()
+    expect(lit()).toEqual([])
+    await settle()
+    s.frames = slideWindow(52, 38)
+    flushFrame()
+    s.frames = slideWindow(45, 69)
+    flushFrame()
+    expect(controller?.state().range).toMatchObject({
+      lowMidi: 38,
+      highMidi: 69,
+    })
+  })
+
+  it('has the note sung on the first beat on its rung, to start from', () => {
+    const s = stand()
+    const [held, setHeld] = createSignal<number | null>(null)
+    show(s, { anchor: held })
+    expect(q('onboarding-pin-sung')).toBeNull()
+
+    setHeld(54)
+    controller?.arrive()
+
+    expect(q('onboarding-pin-sung')?.textContent).toBe('F\u266f3')
+    expect(rungs()[0]).toBe(42)
+    expect(rungs().at(-1)).toBe(66)
   })
 
   it('keeps a measured range as the voiceprint Keep shows, twin and all', async () => {
@@ -376,11 +418,32 @@ describe('the range', () => {
     expect(rungs().at(-1)).toBe(52)
   })
 
-  it('stops on a second tap: back to ready, the mic shut, nothing lit', async () => {
+  it('finishes a slide on a tap, once there is enough of it to read', async () => {
+    // Tapped as they got there, as somebody does who takes the mic for a
+    // button to finish with: it used to throw the slide away.
+    const s = stand()
+    show(s, { onMeasured: () => undefined })
+    await listen()
+    s.frames = [...room(0, 1), ...glide(1, 52, 40, SLIDE_MIN_SEC + 0.6)]
+    flushFrame()
+    expect(controller?.state().phase).toBe('down')
+
+    q('onboarding-mic')?.click()
+
+    expect(controller?.state().phase).toBe('up')
+    expect(line()).toBe(ONBOARDING_COPY.slideUp)
+    expect(s.calls.startWindow).toBe(2)
+    s.frames = [...room(0, 1), ...glide(1, 45, 67, SLIDE_MIN_SEC + 0.6)]
+    flushFrame()
+    q('onboarding-mic')?.click()
+    expect(controller?.state().phase).toBe('done')
+  })
+
+  it('stops on a tap before that: back to ready, the mic shut, nothing lit', async () => {
     const s = stand()
     show(s)
     await listen()
-    s.frames = [...room(0, 1), ...glide(1, 52, 44, 1.5)]
+    s.frames = [...room(0, 1), ...glide(1, 52, 47, SLIDE_MIN_SEC - 0.4)]
     flushFrame()
     // On the way down, only the low pin: the high one waits for the slide up.
     expect(q('onboarding-pin-low')).not.toBeNull()
@@ -430,18 +493,6 @@ describe('the range', () => {
     s.answer = async () => Promise.resolve()
     q('onboarding-retry')?.click()
     expect(s.calls.acquire).toBe(2)
-  })
-
-  it('offers Skip for now while the mic is down, and not while it listens', async () => {
-    const s = stand()
-    const onSkip = vi.fn()
-    show(s, { onSkip })
-
-    q('onboarding-skip')?.click()
-    await listen()
-
-    expect(onSkip).toHaveBeenCalledTimes(1)
-    expect(q('onboarding-skip')).toBeNull()
   })
 
   it('shuts the mic at once when the onboarding leaves', async () => {

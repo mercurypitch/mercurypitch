@@ -15,15 +15,18 @@
 //             read at once
 //   down      the first slide is read (range-take.ts)
 //   up        the second slide, in a window of its own
-//   done      the range is measured: the two pins lock
+//   done      the range is measured: the two pins lock. A start from here is
+//             the reveal's Find my range again: the slides over from the
+//             first, and the old range the layer's to keep until there is a
+//             new one
 //   missed    no range in the two slides (`unheard`), or one note held
 //             (`narrow`): the mic is shut, a tap slides again
 //   blocked   the mic would not open: Merc says why, and the way back;
 //             still off after a retry, he says so (`blocks`)
 //
-// A stop (the mic tapped while it listens, the page or the app going, the
-// mic dying, half a minute of quiet) goes back to ready, and the slides start
-// again from the first (REQ-NFL-046).
+// A stop (the mic tapped before there is a slide to finish, the page or the
+// app going, the mic dying, half a minute of quiet) goes back to ready, and
+// the slides start again from the first (REQ-NFL-046).
 
 import type { CaptureFailure } from '@/components/room-kit/useExerciseCapture'
 import type { RangeResult } from '@/lib/mirror/metrics'
@@ -91,13 +94,7 @@ const listening = (phase: RangePhase): boolean =>
 export function rangeReducer(state: RangeState, event: RangeEvent): RangeState {
   switch (event.type) {
     case 'start':
-      if (
-        state.phase !== 'ready' &&
-        state.phase !== 'missed' &&
-        state.phase !== 'blocked'
-      ) {
-        return state
-      }
+      if (listening(state.phase)) return state
       return {
         phase: 'starting',
         run: state.run + 1,

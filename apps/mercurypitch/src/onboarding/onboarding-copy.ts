@@ -18,18 +18,21 @@
 // the lowest, which ends on a statement under a big Once more rather than
 // on "Once more?" over a big Continue. The rest are this build's own, in the same voice: the slides'
 // nudges and the two ways a range can come up short, See my voice (concept
-// 03's button), Find my range again for a range this phone already keeps,
-// what Share says when there is no share sheet, the sung line's turn, its
+// 03's button), Find my range again for a range this phone already keeps
+// and for one just revealed, what Share says when there is no share sheet, the sung line's turn, its
 // no-voice line, and the words Merc's band lines take where the data says
 // something other than the deck's example (lineVerdict). Keep, beat 7, says
 // its own words (account-copy.ts); the Cloud offer, beat 9, its own
 // (CloudOffer.tsx).
 //
 // NOTHING IS ASKED BEFORE IT IS EXPLAINED (the owner's walk, November 2026):
-// a named note says what the name means, Find my range says what follows
-// and how long it takes, and the slides say how to slide and when to stop
-// before the first try, not only after one that missed. Note names are
-// written with the sharp sign, "G♯4", never the hash (noteOnScreen).
+// a named note says what the name means, the range says over it what it is
+// for, and the slides say how to slide and when to stop before the first
+// try, not only after one that missed. The explaining is on the step itself:
+// a line under the button that led there, "Down low, then up high. About 20
+// seconds.", read as an afterthought (the owner's walk, December 2026). Note
+// names are written with the sharp sign, "G♯4", never the hash
+// (noteOnScreen).
 
 import type { CaptureFailure } from '@/components/room-kit/useExerciseCapture'
 import { deviceNoun } from '@/lib/device-noun'
@@ -54,6 +57,11 @@ export const ONBOARDING_COPY = /* @__PURE__ */ Object.defineProperties(
     skipAsk: { enumerable: true, value: SKIP_ASK },
   },
 ) as Copy<OnboardingMessages> & { readonly skipAsk: Copy<SkipAskMessages> }
+
+/** "Step 2 of 4": the bars over the beats, to a screen reader. */
+export function stepLine(step: number, steps: number): string {
+  return ONBOARDING.stepOf({ step, steps })
+}
 
 /** "8 of 10 notes on pitch": the sung line's chip (S7b §6.1). */
 export function lineScoreText(hit: number, total: number): string {

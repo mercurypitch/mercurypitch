@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { HINT_SEC, QUIET_SEC } from './first-note'
 import { glide, heldWindow, hold, noiseWindow, room, slideWindow, } from './range-frames.test-fixtures'
-import { readRange, readSlide, SLIDE_MAX_SEC } from './range-take'
+import { readRange, readSlide, SLIDE_MAX_SEC, SLIDE_MIN_SEC, slideTaken, } from './range-take'
 
 /** The frames of a slide that is over. */
 function slideOf(frames: ReturnType<typeof room>) {
@@ -79,6 +79,26 @@ describe('readSlide', () => {
     expect(slide[0].t).toBe(1)
     expect(slide.at(-1)?.t).toBeLessThanOrEqual(1 + SLIDE_MAX_SEC)
     expect(slide.at(-1)?.t).toBeGreaterThan(1 + SLIDE_MAX_SEC - 0.02)
+  })
+})
+
+describe('slideTaken', () => {
+  it('is a slide in progress, once there is enough of it to read', () => {
+    const enough = [...room(0, 1), ...glide(1, 52, 42, SLIDE_MIN_SEC + 0.2)]
+
+    const taken = slideTaken(enough)
+
+    expect(taken).not.toBeNull()
+    expect(taken?.[0].t).toBeLessThanOrEqual(1)
+    expect(taken?.at(-1)?.t).toBe(enough.at(-1)?.t)
+  })
+
+  it('is nothing before that, nor with no voice at all', () => {
+    expect(slideTaken([])).toBeNull()
+    expect(slideTaken(room(0, 3))).toBeNull()
+    expect(
+      slideTaken([...room(0, 1), ...glide(1, 52, 47, SLIDE_MIN_SEC - 0.4)]),
+    ).toBeNull()
   })
 })
 

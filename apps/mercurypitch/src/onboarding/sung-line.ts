@@ -15,7 +15,7 @@
 // this phone), as the exercises use it (practiceRange: two octaves at
 // most), places the line a little under the middle of it, where a first
 // try sits easy; a range too narrow for the line centres it. With no
-// range (Skip for now) it is sung from C4, the middle of the keyboard. The
+// range (Skip) it is sung from C4, the middle of the keyboard. The
 // score is the Karaoke engine's, which is octave-agnostic, so any voice can
 // answer in its own octave; the key decides where Merc sings it.
 //

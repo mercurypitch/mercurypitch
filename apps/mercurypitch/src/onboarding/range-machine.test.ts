@@ -63,7 +63,20 @@ describe('rangeReducer', () => {
 
     expect(done).toMatchObject({ phase: 'done', range: E2_G4, miss: null })
     expect(rangeReducer(done, { type: 'stop' })).toBe(done)
-    expect(rangeReducer(done, { type: 'start' })).toBe(done)
+  })
+
+  it('measures over again from a measured range, the old one gone from it', () => {
+    const done = run(
+      ...listening,
+      { type: 'slid' },
+      { type: 'measured', outcome: { kind: 'range', range: E2_G4 } },
+    )
+
+    expect(rangeReducer(done, { type: 'start' })).toMatchObject({
+      phase: 'starting',
+      run: 2,
+      range: null,
+    })
   })
 
   it('takes a measurement only after the second slide', () => {

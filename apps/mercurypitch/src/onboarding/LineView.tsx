@@ -280,7 +280,7 @@ export function LineView(props: LineViewProps): JSX.Element {
         </p>
       </div>
 
-      <div class={styles.foot}>
+      <div class={`${styles.foot} ${styles.footMic}`}>
         <Switch>
           <Match when={phase() === 'done'}>
             {/* The score over the ways on, where the foot held only empty

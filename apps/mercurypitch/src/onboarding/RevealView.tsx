@@ -12,23 +12,27 @@
 // a card of its own: the legend's portrait, "Your voice twin", the name,
 // and what a twin is ("A legend with a range like yours.", not the name a
 // second time), with Merc's cheer and a light haptic on that beat. Its place is kept from the start, so nothing moves
-// when it enters. Under it, Merc in his guide slot with his line, then
-// Continue, full width, and Share as a plain button under it (concept 04).
-// No glass game: that is V1.1 (S7b E7).
+// when it enters. Under it, Merc in his guide slot with his line, then the
+// way on, full width and named for what it does (Keep my voiceprint, or, with
+// an account already, Sing a line with Merc), and two small ones under it:
+// Find my range again, for a singer who knows they have more in them, and
+// Share (concept 04). No glass game: that is V1.1 (S7b E7).
 //
 // The body scrolls on a phone too short for it, and its edges fade where
-// there is more to see (scroll-edge.ts); Continue and Share stay put.
+// there is more to see (scroll-edge.ts); the buttons stay put.
 //
 // Merc's line is read out by the layer's one live region; the bubble is
 // hidden from a screen reader. The print and the twin's face are pictures
 // of what the cards say in words, and the twin's name is text.
 
 import type { JSX } from 'solid-js'
-import { createMemo, For, onCleanup, onMount, Show } from 'solid-js'
+import { createMemo, For, onCleanup, onMount, Show, untrack } from 'solid-js'
 import { LegendCaricature } from '@/features/mirror/LegendCaricature'
 import type { RangeResult } from '@/lib/mirror/metrics'
 import { singerForRange } from '@/lib/mirror/singer-match'
+import { RefreshIcon, ShareIcon } from '../shell/icons'
 import { watchScrollEdges } from '../shell/scroll-edge'
+import { RANGE_CLASS } from './beat-swap'
 import styles from './NativeOnboarding.module.css'
 import { ONBOARDING_COPY, rangeSubline, voiceHeadline } from './onboarding-copy'
 import type { RevealController } from './useReveal'
@@ -39,8 +43,17 @@ export interface RevealViewProps {
   controller: RevealController
   /** The range just measured. */
   range: RangeResult
-  /** Continue: the reveal is over. */
+  /** The way on is to Keep; else to the sung line. */
+  keeps: boolean
+  /** The way on: the reveal is over. */
   onContinue: () => void
+  /** Find my range again: the two slides once more, the mic opened in this tap. */
+  onFindAgain: () => void
+  /**
+   * The beat came in by its own transition, the ladder becoming the card
+   * (beat-swap.ts): the card does not come in a second time. Read once.
+   */
+  morphed: boolean
   /** Merc: the layer's own view of him. */
   merc: JSX.Element
 }
@@ -51,6 +64,7 @@ export function RevealView(props: RevealViewProps): JSX.Element {
     voiceprintArt(props.range.lowMidi, props.range.highMidi),
   )
   const centre = PRINT_SIZE / 2
+  const morphed = untrack(() => props.morphed)
 
   let body: HTMLDivElement | undefined
   onMount(() => {
@@ -64,7 +78,11 @@ export function RevealView(props: RevealViewProps): JSX.Element {
         class={`${styles.revealBody} ${styles.edgeFade}`}
         data-testid="onboarding-reveal-body"
       >
-        <div class={styles.card} data-testid="onboarding-card">
+        <div
+          class={`${styles.card} ${RANGE_CLASS}`}
+          data-morphed={morphed ? 'on' : 'off'}
+          data-testid="onboarding-card"
+        >
           <svg
             class={styles.print}
             viewBox={`0 0 ${PRINT_SIZE} ${PRINT_SIZE}`}
@@ -155,16 +173,30 @@ export function RevealView(props: RevealViewProps): JSX.Element {
           onClick={() => props.onContinue()}
           data-testid="onboarding-continue"
         >
-          {ONBOARDING_COPY.continue}
+          {props.keeps
+            ? ONBOARDING_COPY.keepVoiceprint
+            : ONBOARDING_COPY.singWithMerc}
         </button>
-        <button
-          type="button"
-          class={styles.secondary}
-          onClick={() => props.controller.share(props.range)}
-          data-testid="onboarding-share"
-        >
-          {ONBOARDING_COPY.share}
-        </button>
+        <div class={styles.smallWays}>
+          <button
+            type="button"
+            class={`${styles.secondary} ${styles.small}`}
+            onClick={() => props.onFindAgain()}
+            data-testid="onboarding-find-range"
+          >
+            <RefreshIcon size={18} />
+            {ONBOARDING_COPY.findRangeAgain}
+          </button>
+          <button
+            type="button"
+            class={`${styles.secondary} ${styles.small}`}
+            onClick={() => props.controller.share(props.range)}
+            data-testid="onboarding-share"
+          >
+            <ShareIcon size={18} />
+            {ONBOARDING_COPY.share}
+          </button>
+        </div>
         {/* In the tree before there is anything to say, or the line is
             never announced. */}
         <p

@@ -87,6 +87,19 @@ export function readSlide(frames: readonly PitchFrame[]): SlideReading {
   return { kind: 'waiting', nudge: slide !== null || quiet >= HINT_SEC }
 }
 
+/**
+ * A slide the singer ends with a tap: its frames, once there is enough of it
+ * to read, else null. Somebody who taps as they get there has finished, not
+ * given up.
+ */
+export function slideTaken(
+  frames: readonly PitchFrame[],
+): readonly PitchFrame[] | null {
+  const slide = lastSlide(frames)
+  if (slide === null || slide.to - slide.from < SLIDE_MIN_SEC) return null
+  return slideSoFar(frames, slide.from)
+}
+
 /** The frames a slide in progress has given so far, from its start. */
 export function slideSoFar(
   frames: readonly PitchFrame[],

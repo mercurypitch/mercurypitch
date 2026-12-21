@@ -2,13 +2,15 @@
 // RangeView: the range on screen (S7b beat 4)
 // ============================================================
 //
-// Top to bottom: Merc's line in a bubble; the climb, which is Merc riding
-// beside a ladder of rungs at the voice's height, the rungs the voice dwelt
-// on lit, and the two pins (the lowest note, then the highest) that lock
-// when the range is measured; and the foot: the mic, the mic's ways back
-// when it would not open, or, once the range is measured, how wide it is
-// in words a non-singer can picture, and See my voice. While Merc slides
-// first, the mic says it is his turn, and a tap stops him. The
+// Top to bottom: what this step is for ("Find your range and get your
+// voiceprint"); Merc's line in a bubble; the climb, which is Merc riding
+// beside a ladder of rungs at the voice's height, the note just sung on its
+// own rung, the rungs the voice dwelt on lit, and the two pins (the lowest
+// note, then the highest) that lock when the range is measured; and the
+// foot: the mic, the mic's ways back when it would not open, or, once the
+// range is measured, a check in the mic's place and how wide the range is in
+// words a non-singer can picture. The reveal then comes by itself. While
+// Merc slides first, the mic says it is his turn, and a tap stops him. The
 // controller (useRange.ts) decides; this draws.
 //
 // Merc's line is read out by the layer's one live region (rangeSays); the
@@ -20,6 +22,7 @@ import type { JSX } from 'solid-js'
 import { createMemo, For, Match, Show, Switch } from 'solid-js'
 import { MicBlocked } from '@/components/room-kit/RoomControls'
 import type { CaptureFailure } from '@/components/room-kit/useExerciseCapture'
+import { NOTE_CLASS, RANGE_CLASS } from './beat-swap'
 import { MicFoot } from './MicFoot'
 import styles from './NativeOnboarding.module.css'
 import { micBlockedLine, ONBOARDING_COPY, rangeLine, rangeMeaning, } from './onboarding-copy'
@@ -36,13 +39,6 @@ export interface RangeViewProps {
   onWithoutMic?: () => void
   /** Merc's line in the bubble (rangeSays), or null for none. */
   line: string | null
-  /** See my voice: on to the reveal. */
-  onSee: () => void
-  /**
-   * Skip for now, offered while the mic is down. Only in the onboarding:
-   * opened from Keep, Not now is the way back to it.
-   */
-  onSkip?: () => void
   /** The range was skipped: the foot goes still while Merc has his word. */
   skipped: boolean
   /** Merc: the layer's own view of him. */
@@ -100,7 +96,6 @@ export function RangeView(props: RangeViewProps): JSX.Element {
   const said = () => props.line
   const ladder = (): LadderView => props.controller.ladder()
   const rungs = createMemo(() => rungsOf(ladder().span))
-  const idle = () => phase() === 'ready' || phase() === 'missed'
 
   const micLabel = (): string => {
     switch (phase()) {
@@ -134,6 +129,9 @@ export function RangeView(props: RangeViewProps): JSX.Element {
       data-testid="onboarding-range"
     >
       <div class={styles.stage}>
+        <h2 class={styles.title} data-testid="onboarding-title">
+          {ONBOARDING_COPY.rangeOffer}
+        </h2>
         <div class={styles.bubbleRow}>
           <Show when={said()}>
             {(text) => (
@@ -149,7 +147,7 @@ export function RangeView(props: RangeViewProps): JSX.Element {
         </div>
 
         <div
-          class={styles.climb}
+          class={`${styles.climb} ${RANGE_CLASS}`}
           classList={{ [styles.still]: props.controller.still() }}
           data-locked={ladder().locked ? 'on' : 'off'}
           data-testid="onboarding-ladder"
@@ -177,6 +175,23 @@ export function RangeView(props: RangeViewProps): JSX.Element {
               }}
             </For>
           </ol>
+          {/* The note sung on the first beat, on its rung: where to start. */}
+          <Show when={props.controller.anchor()}>
+            {(sung) => (
+              <div
+                class={styles.sung}
+                style={at(heightOf(sung(), ladder().span))}
+                aria-hidden="true"
+              >
+                <span
+                  class={`${styles.sungNote} ${NOTE_CLASS}`}
+                  data-testid="onboarding-pin-sung"
+                >
+                  {pinName(sung())}
+                </span>
+              </div>
+            )}
+          </Show>
           <div class={styles.pins} aria-hidden="true">
             <Show when={lowPin()}>
               {(low) => (
@@ -204,37 +219,15 @@ export function RangeView(props: RangeViewProps): JSX.Element {
         </div>
       </div>
 
-      <div class={styles.foot}>
+      <div class={`${styles.foot} ${styles.footMic}`}>
         {/* Kept in the flow once skipped, so nothing moves while Merc has
-            his word; out of reach until the layer goes. */}
+            his word; out of reach until the layer goes on. */}
         <div
           class={styles.footBody}
           classList={{ [styles.away]: props.skipped }}
           inert={props.skipped}
         >
           <Switch>
-            <Match when={phase() === 'done'}>
-              {/* What the two pins mean, over the way on, where the foot
-                  held only empty room above See my voice. */}
-              <Show when={props.controller.state().range}>
-                {(measured) => (
-                  <p
-                    class={`${styles.fine} ${styles.meaning}`}
-                    data-testid="onboarding-range-meaning"
-                  >
-                    {rangeMeaning(measured())}
-                  </p>
-                )}
-              </Show>
-              <button
-                type="button"
-                class={styles.primary}
-                onClick={() => props.onSee()}
-                data-testid="onboarding-see-voice"
-              >
-                {ONBOARDING_COPY.seeVoice}
-              </button>
-            </Match>
             <Match when={phase() === 'blocked'}>
               <MicBlocked
                 block={props.controller.state().block}
@@ -245,9 +238,8 @@ export function RangeView(props: RangeViewProps): JSX.Element {
               <WithoutMic onWithoutMic={props.onWithoutMic} />
             </Match>
             <Match when={true}>
-              {/* Under the caption while the mic is down: Skip for now in the
-                  onboarding; else, before the first slide, what the mic is
-                  for; else nothing. */}
+              {/* Under the caption: before the first slide, what the mic is
+                  for; once measured, what the two pins mean. */}
               <MicFoot
                 state={props.controller.micState()}
                 level={props.controller.level}
@@ -257,7 +249,7 @@ export function RangeView(props: RangeViewProps): JSX.Element {
                 onTap={() => props.controller.tapMic()}
               >
                 <Show
-                  when={idle() && props.onSkip !== undefined}
+                  when={props.controller.state().range}
                   fallback={
                     <p
                       class={styles.fine}
@@ -268,14 +260,14 @@ export function RangeView(props: RangeViewProps): JSX.Element {
                     </p>
                   }
                 >
-                  <button
-                    type="button"
-                    class={styles.secondary}
-                    onClick={() => props.onSkip?.()}
-                    data-testid="onboarding-skip"
-                  >
-                    {ONBOARDING_COPY.skip}
-                  </button>
+                  {(measured) => (
+                    <p
+                      class={`${styles.fine} ${styles.meaning}`}
+                      data-testid="onboarding-range-meaning"
+                    >
+                      {rangeMeaning(measured())}
+                    </p>
+                  )}
                 </Show>
               </MicFoot>
             </Match>

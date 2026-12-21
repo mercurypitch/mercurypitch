@@ -1,5 +1,5 @@
 // ============================================================
-// The reveal, on screen: the card, the twin on its beat, Share and Continue
+// The reveal, on screen: the card, the twin on its beat, and the ways on
 // ============================================================
 
 import type { JSX } from 'solid-js'
@@ -13,6 +13,7 @@ import { settle } from './onboarding-capture.test-fixtures'
 import { ONBOARDING_COPY } from './onboarding-copy'
 import type { ShareWays } from './reveal-share'
 import { revealPayload } from './reveal-share'
+import type { RevealViewProps } from './RevealView'
 import { RevealView } from './RevealView'
 import type { RevealController } from './useReveal'
 import { preloadTwin, PROUD_MS, TWIN_MS, useReveal } from './useReveal'
@@ -67,8 +68,10 @@ let controller: RevealController | null = null
 function show(
   range: RangeResult,
   ways: ShareWays,
-  onContinue: () => void = () => undefined,
   still = false,
+  on: Partial<
+    Pick<RevealViewProps, 'keeps' | 'onContinue' | 'onFindAgain' | 'morphed'>
+  > = {},
 ): void {
   const Harness = (): JSX.Element => {
     const reveal = useReveal({ still: () => still, ways })
@@ -78,7 +81,10 @@ function show(
       <RevealView
         controller={reveal}
         range={range}
-        onContinue={onContinue}
+        keeps={on.keeps ?? true}
+        onContinue={() => on.onContinue?.()}
+        onFindAgain={() => on.onFindAgain?.()}
+        morphed={on.morphed ?? false}
         merc={
           <MercView
             state={reveal.mercState}
@@ -175,8 +181,40 @@ describe('the reveal', () => {
     expect(hand.taps).toBe(0)
   })
 
+  it('comes in afresh for a range found again: the twin after the print, its cheer, and no old word of a share', async () => {
+    show(E2_G4, ways(false, true))
+    vi.advanceTimersByTime(TWIN_MS)
+    q('onboarding-share')?.click()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(note()).toBe(ONBOARDING_COPY.linkCopied)
+    controller?.leave()
+
+    controller?.arrive()
+
+    expect(note()).toBe('')
+    expect(twinCard()).toBe('off')
+    expect(controller?.mercState()).toBe('listen')
+    vi.advanceTimersByTime(TWIN_MS)
+    expect(twinCard()).toBe('on')
+    expect(controller?.mercState()).toBe('celebrate')
+    expect(hand.taps).toBe(2)
+  })
+
+  it('is there whole for a card gone back to: nothing comes in twice', () => {
+    show(E2_G4, ways(true, true))
+    vi.advanceTimersByTime(TWIN_MS)
+    controller?.leave()
+
+    controller?.arrive(true)
+
+    expect(twinCard()).toBe('on')
+    expect(controller?.mercState()).toBe('idle')
+    vi.advanceTimersByTime(TWIN_MS)
+    expect(hand.taps).toBe(1)
+  })
+
   it('shows it all at once under reduced motion', () => {
-    show(E2_G4, ways(true, true), () => undefined, true)
+    show(E2_G4, ways(true, true), true)
 
     expect(twinCard()).toBe('on')
     // His cheer without the jumping: the lock's smile (merc-moves.ts).
@@ -264,13 +302,38 @@ describe('the reveal', () => {
     expect(w.sheet).toHaveBeenCalledTimes(1)
   })
 
-  it('ends the reveal on Continue', () => {
+  it('names its way on for what it does: to keep it, or, with an account, the line', () => {
     const onContinue = vi.fn()
-    show(E2_G4, ways(true, true), onContinue)
-
+    show(E2_G4, ways(true, true), false, { onContinue })
+    expect(q('onboarding-continue')?.textContent).toBe(
+      ONBOARDING_COPY.keepVoiceprint,
+    )
     q('onboarding-continue')?.click()
-
     expect(onContinue).toHaveBeenCalledTimes(1)
+    view?.unmount()
+
+    show(E2_G4, ways(true, true), false, { keeps: false })
+    expect(q('onboarding-continue')?.textContent).toBe(
+      ONBOARDING_COPY.singWithMerc,
+    )
+  })
+
+  it('has a small Find my range again under it, beside Share', () => {
+    const onFindAgain = vi.fn()
+    show(E2_G4, ways(true, true), false, { onFindAgain })
+
+    const again = q('onboarding-find-range')
+    expect(again?.textContent).toBe(ONBOARDING_COPY.findRangeAgain)
+    expect(again?.parentElement).toBe(q('onboarding-share')?.parentElement)
+    again?.click()
+
+    expect(onFindAgain).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not bring the card in a second time when the ladder became it', () => {
+    show(E2_G4, ways(true, true), false, { morphed: true })
+
+    expect(q('onboarding-card')?.dataset.morphed).toBe('on')
   })
 })
 

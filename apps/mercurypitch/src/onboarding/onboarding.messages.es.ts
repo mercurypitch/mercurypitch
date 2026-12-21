@@ -16,7 +16,8 @@ import type { OnboardingMessages } from './onboarding.messages'
 
 export const MESSAGES = registerCatalog('i18n:onboarding.es', {
   title: 'Tu primera nota',
-  notNow: 'Ahora no',
+  skip: 'Omitir',
+  stepOf: 'Paso {step} de {steps}',
 
   // ── The first note ──
   hello: 'Hola, soy Merc.',
@@ -37,9 +38,9 @@ export const MESSAGES = registerCatalog('i18n:onboarding.es', {
   anyNote: 'Cualquier nota vale. Di «aaa» y mantenla.',
   missed:
     'No he oído ninguna nota. Toca el micrófono para intentarlo otra vez.',
+  // Of a note and of a range, so it agrees with neither.
+  gotIt: 'Ya está',
   findRange: 'Encontrar mi rango',
-  findRangeHow: 'Primero a lo grave, luego a lo agudo. Unos 20 segundos.',
-  skip: 'Omitir por ahora',
   findRangeAgain: 'Encontrar mi rango otra vez',
   skipped: 'No pasa nada. Mejor cantamos una frase.',
   skippedToKeep: 'Aquí lo tienes para cuando quieras.',
@@ -61,6 +62,7 @@ export const MESSAGES = registerCatalog('i18n:onboarding.es', {
 
   // ── The range ──
   rangeTitle: 'Tu rango',
+  rangeOffer: 'Encuentra tu rango y consigue tu huella vocal',
   slideDown: 'Canta «uuu» y desliza la voz hacia abajo hasta que te cueste.',
   slideUp: 'Ahora desliza la voz hacia arriba con «uuu» hasta que te cueste.',
   slideDownNudge:
@@ -127,6 +129,8 @@ export const MESSAGES = registerCatalog('i18n:onboarding.es', {
   // The no-break space keeps "el tuyo" on one line.
   twinMeaning: 'Una gran voz con un rango como el\u00a0tuyo.',
   voiceprint: 'Esa es tu huella vocal. Cambia a medida que practicas.',
+  keepVoiceprint: 'Guardar mi huella vocal',
+  singWithMerc: 'Cantar una frase con Merc',
   continue: 'Continuar',
   share: 'Compartir',
   shareTitle: 'Mi huella vocal',

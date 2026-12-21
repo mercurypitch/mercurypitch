@@ -15,13 +15,18 @@
 // Then the take is read once a screen frame (first-note.ts): the voice is
 // drawn as it comes, the ring round the mic fills as the note is held, and
 // the note is named the moment there is enough of it. The mic closes by
-// itself.
+// itself, unless the range follows by itself (`goesOn`): then it stays open
+// for the range, which takes it over (`handOn`) once the note has had its
+// moment. Closed and opened again it would need a second tap (iOS opens a
+// mic only from one), and that tap was a step with nothing in it.
 //
 // A tap while it listens finishes a note there is enough of to name, so
 // nobody who taps when they have sung loses it; before that it stops. So
 // does the page hiding, the app going or the mic dying under it: back to
-// hello, the mic shut (REQ-NFL-037, REQ-NFL-046). Half a minute with no
-// voice shuts it too, and Merc says he heard none.
+// hello, the mic shut (REQ-NFL-037, REQ-NFL-046). A mic kept for the range
+// is shut by the same three, or by KEPT_MS with nothing to take it over, and
+// the range then waits for a tap. Half a minute with no voice shuts it too,
+// and Merc says he heard none.
 //
 // A grant here is the Sing room's grant too (sing-room-settings.ts): the
 // room under the onboarding then skips its own priming screen and arrives
@@ -67,6 +72,12 @@ export const ONBOARDING_AUDIO_OWNER = 'native-onboarding'
 export const LANDED_MS = 1300
 /** His hello has its moment, then the ask takes its place, ms. */
 export const GREET_MS = 2200
+/**
+ * The mic kept past a named note is given back after this long, ms. The beat
+ * after it takes it in a third of that, but for a question over the layer,
+ * which stays up for as long as the singer likes.
+ */
+export const KEPT_MS = 10_000
 
 /** What the lane is for the controller: its box, and the ribbon on it. */
 export interface LaneHost {
@@ -106,6 +117,11 @@ export interface FirstNoteController {
   readonly hearExample: () => void
   /** The lane changed size: draw what it shows again. */
   readonly redraw: () => void
+  /**
+   * The beat after this one takes the mic over. True while it is still open
+   * from the named note: it is that beat's to close from here.
+   */
+  readonly handOn: () => boolean
   /** The onboarding is leaving: the mic shut and nothing more drawn. */
   readonly leave: () => void
 }
@@ -120,6 +136,11 @@ export interface FirstNoteOptions {
    * ask at once. Defaults to alley-greeting.ts.
    */
   readonly greeted?: boolean
+  /**
+   * The range follows the named note by itself, on the mic this beat
+   * opened: the mic stays open for it (`handOn`).
+   */
+  readonly goesOn?: boolean
   /** Merc's voice for the Example; his recorded one (MERC_CALL) by default. */
   readonly voice?: CallVoice
   /** Loads Merc's voice; preloadMercVoice by default. */
@@ -229,20 +250,32 @@ export function useFirstNote(
   // ── The take ───────────────────────────────────────────────
   const running = (): boolean => untrack(state).phase === 'listen'
   const loop = createFrameLoop(screenFrame, { alive: life.alive, running })
+  /** The mic is open past the named note, for the beat after it. */
+  let keeping = false
 
-  /** The mic shut and the loop stopped; Merc and the lane at rest. */
-  const shut = (): void => {
+  /** The take over: the loop stopped, Merc and the lane at rest. */
+  const quieten = (): void => {
     hum.cancel()
     loop.stop()
-    capture.release()
     level = 0
     voice = SILENT_VOICE
     setReading(null)
   }
 
-  /** Back to hello: the mic shut, the example on the lane again. */
+  /** The same, and the mic shut. */
+  const shut = (): void => {
+    quieten()
+    keeping = false
+    capture.release()
+  }
+
+  /**
+   * Back to hello: the mic shut, the example on the lane again. A named
+   * note stays named, and only the mic kept past it goes.
+   */
   const stopListening = (): void => {
     const { phase } = untrack(state)
+    if (keeping) shut()
     if (phase !== 'starting' && phase !== 'listen') return
     shut()
     dispatch({ type: 'stop' })
@@ -250,9 +283,15 @@ export function useFirstNote(
     startExample()
   }
 
-  /** The note is named: the mic shuts, and Merc cheers. */
+  /** The note is named: Merc cheers, and the mic shuts or is kept. */
   const named = (note: SettledNote): void => {
-    shut()
+    if (options.goesOn === true) {
+      quieten()
+      keeping = true
+      life.later(KEPT_MS, () => {
+        if (keeping) shut()
+      })
+    } else shut()
     dispatch({ type: 'heard', note })
     merc.cheer()
   }
@@ -334,7 +373,7 @@ export function useFirstNote(
     demo: { on: () => false, playing: () => false },
     mic: {
       exercise: ONBOARDING_AUDIO_OWNER,
-      on: () => untrack(state).phase === 'listen',
+      on: () => keeping || untrack(state).phase === 'listen',
       died: stopListening,
     },
   })
@@ -417,6 +456,11 @@ export function useFirstNote(
     redraw: () => {
       if (!untrack(demo)) return
       if (untrack(still)) drawExample(DEMO_SEC)
+    },
+    handOn: () => {
+      const open = keeping && capture.held()
+      keeping = false
+      return open
     },
     leave: () => {
       // Back to hello as well as quiet: a start still opening the mic then
