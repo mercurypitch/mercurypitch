@@ -18,8 +18,9 @@
 
 import type { JSX } from 'solid-js'
 import { createMemo, For, Match, Show, Switch } from 'solid-js'
-import { MicBlocked, MicButton } from '@/components/room-kit/RoomControls'
+import { MicBlocked } from '@/components/room-kit/RoomControls'
 import type { CaptureFailure } from '@/components/room-kit/useExerciseCapture'
+import { MicFoot } from './MicFoot'
 import styles from './NativeOnboarding.module.css'
 import { micBlockedLine, ONBOARDING_COPY, rangeLine, rangeMeaning, } from './onboarding-copy'
 import type { LadderView } from './range-ladder'
@@ -107,9 +108,6 @@ export function RangeView(props: RangeViewProps): JSX.Element {
         return ONBOARDING_COPY.opening
       case 'demo':
         return ONBOARDING_COPY.mercsTurnStop
-      case 'down':
-      case 'up':
-        return ONBOARDING_COPY.listening
       default:
         return ONBOARDING_COPY.findRange
     }
@@ -247,26 +245,17 @@ export function RangeView(props: RangeViewProps): JSX.Element {
               <WithoutMic onWithoutMic={props.onWithoutMic} />
             </Match>
             <Match when={true}>
-              <div class={styles.micWell}>
-                <MicButton
-                  state={props.controller.micState()}
-                  level={props.controller.level}
-                  pulse={false}
-                  still={props.controller.still()}
-                  disabled={false}
-                  label={micLabel()}
-                  onClick={() => props.controller.tapMic()}
-                  testId="onboarding-mic"
-                />
-              </div>
-              <p class={styles.caption} aria-hidden="true">
-                {caption()}
-              </p>
-              {/* One slot under the caption, a button high whatever it
-                  holds, so the mic stays put: Skip for now while the mic is
-                  down in the onboarding; else, before the first slide, what
-                  the mic is for; else nothing. */}
-              <div class={styles.slot}>
+              {/* Under the caption while the mic is down: Skip for now in the
+                  onboarding; else, before the first slide, what the mic is
+                  for; else nothing. */}
+              <MicFoot
+                state={props.controller.micState()}
+                level={props.controller.level}
+                still={props.controller.still()}
+                label={micLabel()}
+                caption={caption()}
+                onTap={() => props.controller.tapMic()}
+              >
                 <Show
                   when={idle() && props.onSkip !== undefined}
                   fallback={
@@ -288,7 +277,7 @@ export function RangeView(props: RangeViewProps): JSX.Element {
                     {ONBOARDING_COPY.skip}
                   </button>
                 </Show>
-              </div>
+              </MicFoot>
             </Match>
           </Switch>
         </div>

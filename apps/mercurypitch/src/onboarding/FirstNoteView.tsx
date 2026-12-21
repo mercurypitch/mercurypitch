@@ -20,11 +20,12 @@
 import type { JSX } from 'solid-js'
 import { createSignal, Match, onCleanup, onMount, Show, Switch } from 'solid-js'
 import { GlideRibbon } from '@/components/room-kit/GlideRibbon'
-import { MicBlocked, MicButton } from '@/components/room-kit/RoomControls'
+import { MicBlocked } from '@/components/room-kit/RoomControls'
 import type { CaptureFailure } from '@/components/room-kit/useExerciseCapture'
 import { noteOnScreen } from '@/lib/note-utils'
 import { LockIcon, SpeakerIcon } from '../shell/icons'
 import type { NoteLine } from './first-note-machine'
+import { MicFoot } from './MicFoot'
 import styles from './NativeOnboarding.module.css'
 import type { LaneBox } from './note-lane'
 import { laneFor } from './note-lane'
@@ -70,10 +71,12 @@ function lineText(
       return ONBOARDING_COPY.ask
     case 'hold':
       return ONBOARDING_COPY.hold
-    case 'nudge':
-      return ONBOARDING_COPY.nudge
-    case 'wandered':
-      return ONBOARDING_COPY.wandered
+    case 'longer':
+      return ONBOARDING_COPY.holdLonger
+    case 'closer':
+      return ONBOARDING_COPY.comeCloser
+    case 'easier':
+      return ONBOARDING_COPY.anyNote
     case 'missed':
       return ONBOARDING_COPY.missed
     case 'heard':
@@ -96,16 +99,8 @@ export function FirstNoteView(props: FirstNoteViewProps): JSX.Element {
   const said = () => props.line
   const before = () => phase() === 'hello' || phase() === 'missed'
 
-  const micLabel = (): string => {
-    switch (phase()) {
-      case 'starting':
-        return ONBOARDING_COPY.opening
-      case 'listen':
-        return ONBOARDING_COPY.listening
-      default:
-        return ONBOARDING_COPY.sing
-    }
-  }
+  const micLabel = (): string =>
+    phase() === 'starting' ? ONBOARDING_COPY.opening : ONBOARDING_COPY.sing
 
   // The lane's box, measured: the ribbon's canvases are sized to it.
   let laneEl: HTMLDivElement | undefined
@@ -290,28 +285,19 @@ export function FirstNoteView(props: FirstNoteViewProps): JSX.Element {
             <WithoutMic onWithoutMic={props.onWithoutMic} />
           </Match>
           <Match when={true}>
-            <div class={styles.micWell}>
-              <MicButton
-                state={props.controller.micState()}
-                level={props.controller.level}
-                pulse={false}
-                still={props.controller.still()}
-                disabled={false}
-                label={micLabel()}
-                onClick={() => props.controller.tapMic()}
-                testId="onboarding-mic"
-              />
-            </div>
-            <p class={styles.caption} aria-hidden="true">
-              {micLabel()}
-            </p>
-            {/* One slot under the caption, a button high whatever it holds,
-                so the mic stays put: what the mic is for before the first
-                take; once two takes have missed, Continue without the mic,
-                as a refused mic has, so a mic that opens and cannot hear
-                the singer is never a dead end. Shown only while the mic is
-                down: a tap on the mic takes it away. */}
-            <div class={styles.slot}>
+            {/* Under the caption while the mic is down: what it is for
+                before the first take; after a long quiet, Continue without
+                the mic, as a refused mic has, so a mic that opens and
+                cannot hear the singer is never a dead end. A tap on the mic
+                takes it away. */}
+            <MicFoot
+              state={props.controller.micState()}
+              level={props.controller.level}
+              progress={props.controller.progress()}
+              still={props.controller.still()}
+              label={micLabel()}
+              onTap={() => props.controller.tapMic()}
+            >
               <Show
                 when={phase() === 'missed' && props.onWithoutMic !== undefined}
                 fallback={
@@ -326,7 +312,7 @@ export function FirstNoteView(props: FirstNoteViewProps): JSX.Element {
               >
                 <WithoutMic onWithoutMic={props.onWithoutMic} />
               </Show>
-            </div>
+            </MicFoot>
             {/* The mic's promise, once, by the first ask for it; kept in
                 the flow while the mic listens, so the mic stays put. */}
             <p

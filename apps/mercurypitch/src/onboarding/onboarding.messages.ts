@@ -49,16 +49,22 @@ const EN = {
   listens: 'Merc listens while you sing and draws your pitch on screen.',
   // The mic's name while it opens.
   opening: 'Opening the microphone',
-  // The mic's name while it listens.
+  // The mic's name to a screen reader while it listens: what a tap does.
+  // Not on screen, where it read as something the singer had to do.
   listening: 'Listening. Tap to stop',
-  // A voice is in, and the take runs.
+  // Under the mic while it listens, and the line under that.
+  micListening: 'Listening',
+  stopsItself: 'It stops by itself. No need to tap.',
+  // A voice is in, and the ring round the mic fills.
   hold: 'Hold it there.',
-  // Nine seconds and no voice yet.
-  nudge: 'Any note at all. Hold it for a few seconds.',
-  // A take with no steady note; Merc listens again by himself.
-  wandered: "That one wandered. Hold one steady 'ahh'.",
-  // Two of those: the mic is shut, and a tap tries again.
-  missed: "I didn't catch that. Tap the mic and hold one 'ahh'.",
+  // The note was let go of too soon; Merc is still listening.
+  holdLonger: 'Hold it a little longer.',
+  // Five seconds of sound with no note in it: too far away, or a noisy room.
+  comeCloser: "I can't quite hear a note. Come a little closer.",
+  // Five seconds of silence.
+  anyNote: "Any note at all. Just say 'ahh' and hold it.",
+  // Half a minute of it: the mic is shut, and a tap tries again.
+  missed: "I didn't hear a note. Tap the mic to try again.",
   // The two ways on from a named note.
   findRange: 'Find my range',
   // Under Find my range: what follows, and how long.
@@ -104,7 +110,7 @@ const EN = {
   slideDown: "Sing 'ooo' and glide down until it gets hard.",
   // The second glide.
   slideUp: "Now glide up on 'ooo' until it gets hard.",
-  // Nine seconds and no voice, on each glide.
+  // Five seconds and no voice, on each glide.
   slideDownNudge: "Any note on 'ooo', then glide down.",
   slideUpNudge: "Start low on 'ooo', then glide up.",
   // No range in what was heard: the mic is shut, a tap tries again.

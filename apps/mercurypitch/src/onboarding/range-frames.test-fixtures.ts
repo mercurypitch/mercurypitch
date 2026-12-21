@@ -85,7 +85,7 @@ export function heldWindow(midi: number): PitchFrame[] {
   return [...room(0, 1), ...hold(1, midi, 3), ...room(4, 1.2)]
 }
 
-/** A window of loud noise with no pitch, to the longest a slide runs. */
+/** A window of loud noise with no pitch in it. */
 export function noiseWindow(seconds: number): PitchFrame[] {
   return [...room(0, 1), ...noise(1, seconds)]
 }

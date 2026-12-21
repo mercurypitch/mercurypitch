@@ -18,6 +18,7 @@ import { singerForRange } from '@/lib/mirror/singer-match'
 import type { RenderedShell } from '../shell/render-for-test'
 import { renderShell } from '../shell/render-for-test'
 import { keepableVoiceprint } from '../shell/settings/keep-voiceprint'
+import { HINT_SEC, QUIET_SEC } from './first-note'
 import { SLIDE_QUIET_MS, slideNotes } from './merc-demos'
 import type { Stand } from './onboarding-capture.test-fixtures'
 import { flushFrame, heardVoice, settle, stand, stillClock, stubFrames, } from './onboarding-capture.test-fixtures'
@@ -317,14 +318,17 @@ describe('the range', () => {
     expect(s.calls.acquire).toBe(2)
   })
 
-  it('finds no range in sound with no pitch in it, and says it could not follow', async () => {
+  it('finds no range in two sounds the voice never dwelt in, and says it could not follow', async () => {
     const s = stand()
     show(s)
     await listen()
 
-    s.frames = noiseWindow(SLIDE_MAX_SEC + 0.2)
+    // A siren: too quick through every note to have dwelt on one.
+    const siren = [...room(0, 0.5), ...glide(0.5, 40, 76, 1.6), ...room(2.1, 1)]
+    s.frames = siren
     flushFrame()
-    s.frames = noiseWindow(SLIDE_MAX_SEC + 0.2)
+    expect(controller?.state().phase).toBe('up')
+    s.frames = siren
     flushFrame()
 
     expect(controller?.state()).toMatchObject({
@@ -334,12 +338,27 @@ describe('the range', () => {
     expect(line()).toBe(ONBOARDING_COPY.unheard)
   })
 
-  it('nudges a slide that has waited nine seconds for a voice', async () => {
+  it('waits through noise with no pitch in it, and gives the mic back after a long quiet', async () => {
     const s = stand()
     show(s)
     await listen()
 
-    s.frames = room(0, 9.2)
+    s.frames = noiseWindow(SLIDE_MAX_SEC + 0.2)
+    flushFrame()
+    expect(controller?.state().phase).toBe('down')
+
+    s.frames = room(0, QUIET_SEC + 0.1)
+    flushFrame()
+    expect(controller?.state().phase).toBe('ready')
+    expect(s.calls.release).toBeGreaterThan(0)
+  })
+
+  it('nudges a slide that has waited a while for a voice', async () => {
+    const s = stand()
+    show(s)
+    await listen()
+
+    s.frames = room(0, HINT_SEC + 0.2)
     flushFrame()
 
     expect(line()).toBe(ONBOARDING_COPY.slideDownNudge)

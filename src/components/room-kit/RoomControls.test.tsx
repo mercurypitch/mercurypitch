@@ -197,6 +197,52 @@ describe('the ring on the singer turn', () => {
   })
 })
 
+describe('the ring that fills with a take', () => {
+  const show = (state: MicState, progress?: number) => {
+    const [current, setCurrent] = createSignal(progress)
+    render(() => (
+      <MicButton
+        state={state}
+        level={() => 0}
+        progress={current()}
+        pulse={false}
+        disabled={false}
+        label="Mic"
+        onClick={() => undefined}
+        testId="mic"
+      />
+    ))
+    const mic = screen.getByTestId('mic')
+    return {
+      setCurrent,
+      ring: () => mic.querySelector<SVGElement>('[data-filled]'),
+      offset: () =>
+        mic.querySelector<SVGElement>(`.${styles.filled}`)?.style
+          .strokeDashoffset,
+    }
+  }
+
+  it('fills as more of the note is in, and empties when it is let go of', () => {
+    const mic = show('sing', 0)
+    const seen = [mic.offset()]
+
+    mic.setCurrent(0.5)
+    seen.push(mic.offset())
+    mic.setCurrent(1.4)
+    seen.push(mic.offset())
+    mic.setCurrent(0)
+    seen.push(mic.offset())
+
+    expect(seen).toEqual(['1.000', '0.500', '0.000', '1.000'])
+  })
+
+  it('is there only on the singer turn, and only for a room that asks for it', () => {
+    expect(show('wait', 0.5).ring()).toBeNull()
+    cleanup()
+    expect(show('sing').ring()).toBeNull()
+  })
+})
+
 describe('reduced motion', () => {
   it('keeps the ring at its size and brightens it in steps with the voice', () => {
     reduceMotion(true)

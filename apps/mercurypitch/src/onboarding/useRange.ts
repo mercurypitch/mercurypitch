@@ -27,8 +27,8 @@
 // It names the twin too (singerForRange), the one the reveal will find.
 //
 // A tap while it listens stops, and so does the page hiding, the app going,
-// the mic dying under it or a minute of quiet: back to ready, the mic shut,
-// the slides to do again from the first (REQ-NFL-037, REQ-NFL-046).
+// the mic dying under it or half a minute of quiet: back to ready, the mic
+// shut, the slides to do again from the first (REQ-NFL-037, REQ-NFL-046).
 
 import type { Accessor } from 'solid-js'
 import { batch, createMemo, createSignal, onCleanup, untrack } from 'solid-js'
@@ -37,7 +37,7 @@ import type { MercMoves } from '@/components/room-kit/merc-moves'
 import { createMercMoves } from '@/components/room-kit/merc-moves'
 import type { MicState } from '@/components/room-kit/mic-state'
 import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
-import { QUIET_LIMIT_SECONDS, SILENT_VOICE, } from '@/components/room-kit/room-constants'
+import { SILENT_VOICE } from '@/components/room-kit/room-constants'
 import { createRoomLife } from '@/components/room-kit/room-life'
 import { openRoomMic } from '@/components/room-kit/room-mic'
 import type { CaptureFailure, ExerciseCapture, } from '@/components/room-kit/useExerciseCapture'
@@ -47,6 +47,7 @@ import { saveVoiceprint } from '@/db/services/voiceprint-service'
 import type { CallVoice } from '@/features/echo/merc-call'
 import { MERC_CALL, preloadMercVoice } from '@/features/echo/merc-sampler'
 import { setSingMicGranted } from '@/features/sing-room/sing-room-settings'
+import { heardFrame } from '@/lib/heard-voice'
 import type { MercState } from '@/lib/merc/constants'
 import type { MercVoice } from '@/lib/merc/sim'
 import type { RangeResult } from '@/lib/mirror/metrics'
@@ -61,7 +62,7 @@ import { emptyLadder, growLadder, reachCents } from './range-ladder'
 import type { RangeEvent, RangeLine, RangeState } from './range-machine'
 import { RANGE_START, rangeLine, rangeReducer } from './range-machine'
 import type { SlideReading } from './range-take'
-import { heardFrame, readRange, readSlide, slideSoFar } from './range-take'
+import { readRange, readSlide, slideSoFar } from './range-take'
 import { LANDED_MS, ONBOARDING_AUDIO_OWNER } from './useFirstNote'
 
 /**
@@ -296,7 +297,7 @@ export function useRange(options: RangeOptions = {}): RangeController {
         // The second slide: a new window, a new floor.
         capture.startWindow()
         setReading(null)
-        readLadder([], { kind: 'floor' }, heard)
+        readLadder([], { kind: 'waiting', nudge: false }, heard)
         return
       }
       measure()
@@ -308,14 +309,8 @@ export function useRange(options: RangeOptions = {}): RangeController {
       ladderAt = at
       readLadder(frames, now, heard)
     }
-    // A minute and no voice: the mic goes back, as in every room.
-    if (
-      now.kind === 'waiting' &&
-      newest !== null &&
-      newest.t >= QUIET_LIMIT_SECONDS
-    ) {
-      stopListening()
-    }
+    // Half a minute and no voice: the mic goes back.
+    if (now.kind === 'quiet') stopListening()
   }
 
   /** The slide down is read from now: a window of its own. */

@@ -4,8 +4,9 @@
 
 import { describe, expect, it } from 'vitest'
 import type { SettledNote } from '@/features/onboarding/settled-note'
+import type { TakeHint, TakeReading } from './first-note'
 import type { NoteEvent, NoteState } from './first-note-machine'
-import { FIRST_NOTE_START, firstNoteLine, firstNoteReducer, MAX_AUTO_TAKES, } from './first-note-machine'
+import { FIRST_NOTE_START, firstNoteLine, firstNoteReducer, } from './first-note-machine'
 
 const A3: SettledNote = { midi: 57, note: 'A3', hz: 220, voicedSeconds: 2.6 }
 
@@ -50,22 +51,17 @@ describe('firstNoteReducer', () => {
     ).toMatchObject({ phase: 'heard', note: A3 })
   })
 
-  it('listens again by itself after a miss, then waits for a tap', () => {
+  it('gives the mic back after a long quiet, and a tap tries again', () => {
     const open: NoteEvent[] = [{ type: 'start' }, { type: 'mic-ready', run: 1 }]
-    const once = run(...open, { type: 'missed' })
-    expect(once).toMatchObject({ phase: 'listen', misses: 1 })
-    const misses = Array.from(
-      { length: MAX_AUTO_TAKES },
-      (): NoteEvent => ({ type: 'missed' }),
-    )
-    const out = run(...open, ...misses)
-    expect(out).toMatchObject({ phase: 'missed', misses: MAX_AUTO_TAKES })
-    // A tap tries again, with its allowance back.
+    const out = run(...open, { type: 'missed' })
+
+    expect(out.phase).toBe('missed')
     expect(firstNoteReducer(out, { type: 'start' })).toMatchObject({
       phase: 'starting',
-      misses: 0,
       run: 2,
     })
+    // Only from a take: nothing else has a voice to miss.
+    expect(run({ type: 'missed' }).phase).toBe('hello')
   })
 
   it('says why the mic did not open, and a tap tries again', () => {
@@ -104,25 +100,20 @@ describe('firstNoteLine', () => {
     expect(firstNoteLine(FIRST_NOTE_START, null, true)).toBe('ask')
   })
 
-  it('follows the take', () => {
-    expect(firstNoteLine(listening, { kind: 'floor' }, true)).toBe('ask')
+  it('follows the take: the ask, the hold, and what would help', () => {
+    const waiting = (hint: TakeHint | null): TakeReading => ({
+      kind: 'waiting',
+      hint,
+    })
+
+    expect(firstNoteLine(listening, null, true)).toBe('ask')
+    expect(firstNoteLine(listening, waiting(null), true)).toBe('ask')
     expect(
-      firstNoteLine(listening, { kind: 'waiting', nudge: true }, true),
-    ).toBe('nudge')
-    expect(
-      firstNoteLine(
-        listening,
-        { kind: 'taking', onset: 1, progress: 0.4 },
-        true,
-      ),
+      firstNoteLine(listening, { kind: 'taking', progress: 0.4 }, true),
     ).toBe('hold')
-    expect(
-      firstNoteLine(
-        firstNoteReducer(listening, { type: 'missed' }),
-        { kind: 'waiting', nudge: false },
-        true,
-      ),
-    ).toBe('wandered')
+    expect(firstNoteLine(listening, waiting('longer'), true)).toBe('longer')
+    expect(firstNoteLine(listening, waiting('closer'), true)).toBe('closer')
+    expect(firstNoteLine(listening, waiting('easier'), true)).toBe('easier')
   })
 
   it('names the note, says a miss, and says why the mic did not open', () => {
@@ -138,7 +129,6 @@ describe('firstNoteLine', () => {
         run(
           { type: 'start' },
           { type: 'mic-ready', run: 1 },
-          { type: 'missed' },
           { type: 'missed' },
         ),
         null,

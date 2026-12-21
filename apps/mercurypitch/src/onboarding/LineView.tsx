@@ -26,9 +26,10 @@
 
 import type { JSX } from 'solid-js'
 import { createMemo, For, Match, Show, Switch } from 'solid-js'
-import { MicBlocked, MicButton } from '@/components/room-kit/RoomControls'
+import { MicBlocked } from '@/components/room-kit/RoomControls'
 import { lineFacts } from './line-score'
 import line from './LineView.module.css'
+import { MicFoot } from './MicFoot'
 import styles from './NativeOnboarding.module.css'
 import { lineScoreText, lineVerdict, lineWarmingUp, micBlockedLine, ONBOARDING_COPY, } from './onboarding-copy'
 import { LINE, LINE_SEC, LINE_SPAN, LINE_WORDS } from './sung-line'
@@ -152,8 +153,6 @@ export function LineView(props: LineViewProps): JSX.Element {
         return ONBOARDING_COPY.opening
       case 'call':
         return ONBOARDING_COPY.mercsTurn
-      case 'turn':
-        return ONBOARDING_COPY.listening
       default:
         return ONBOARDING_COPY.singLine
     }
@@ -323,29 +322,21 @@ export function LineView(props: LineViewProps): JSX.Element {
             <WithoutMic onWithoutMic={props.onWithoutMic} />
           </Match>
           <Match when={true}>
-            <div class={styles.micWell}>
-              <MicButton
-                state={props.controller.micState()}
-                level={props.controller.level}
-                pulse={false}
-                still={props.controller.still()}
-                disabled={false}
-                label={micLabel()}
-                onClick={() => props.controller.tapMic()}
-                testId="onboarding-mic"
-              />
-            </div>
-            <p class={styles.caption} aria-hidden="true">
-              {caption()}
-            </p>
-            <div class={styles.slot}>
+            <MicFoot
+              state={props.controller.micState()}
+              level={props.controller.level}
+              still={props.controller.still()}
+              label={micLabel()}
+              caption={caption()}
+              onTap={() => props.controller.tapMic()}
+            >
               <p
                 class={styles.fine}
                 classList={{ [styles.away]: phase() !== 'ready' }}
               >
                 {ONBOARDING_COPY.lineHow}
               </p>
-            </div>
+            </MicFoot>
           </Match>
         </Switch>
       </div>

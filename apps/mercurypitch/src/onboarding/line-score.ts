@@ -26,10 +26,10 @@
 // notes missed (lineFacts): sung flat, sung sharp, a mix, or not sung, and
 // whether by a hair (within a semitone).
 
+import { heardFrame } from '@/lib/heard-voice'
 import { createPitchCompareEngine } from '@/lib/pitch-compare-engine'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import { midiFloatToFreq } from '@/lib/pitch-pipeline/log-pitch'
-import { heardFrame } from './range-take'
 import type { TimedNote } from './sung-line'
 import { highNote } from './sung-line'
 

@@ -6,26 +6,30 @@
 // as feels easy, and the two slides together are the range. Each slide is
 // one window of the room kit's capture, read here once a screen frame:
 //
-//   floor    the first FLOOR_SEC: the room's own noise (first-note.ts)
-//   waiting  no voice yet; `nudge` once NUDGE_SEC have gone by
-//   sliding  a voiced onset was found (first-note.ts voiceOnset)
+//   waiting  no voice yet; `nudge` once HINT_SEC have gone by, or after a
+//            slide let go of before it got anywhere
+//   sliding  a voice is in (heard-voice.ts: what the screen draws, counts)
 //   done     the slide is over: SLIDE_REST_SEC of quiet after at least
 //            SLIDE_MIN_SEC of voice (the singer got there and stopped), or
-//            SLIDE_MAX_SEC from the onset, whichever comes first
+//            SLIDE_MAX_SEC from its start, whichever comes first
+//   quiet    QUIET_SEC with no voice: the mic goes back
+//
+// A breath shorter than SLIDE_REST_SEC is part of the slide. A sound let go
+// of before SLIDE_MIN_SEC is not one: the next voice starts afresh, so a
+// cough does not start the clock on a slide that has not begun.
 //
 // The range itself is the Voice Mirror's (computeRange): every semitone the
 // voice dwelt on for 150 ms across both slides, with the octave guard. The
 // web's onboarding and the range test read it the same way. A range under
 // MIN_RANGE_SEMITONES is a held note, not a slide, and is asked for again.
 
+import { voiceRuns } from '@/lib/heard-voice'
 import type { RangeResult } from '@/lib/mirror/metrics'
 import { computeRange } from '@/lib/mirror/metrics'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
-import { CONF_MIN } from '@/lib/pitch-measurements/f0'
-import { FLOOR_SEC, NUDGE_SEC, voiceOnset } from './first-note'
-import { AUDIBLE_RMS } from './note-lane'
+import { HINT_SEC, QUIET_SEC } from './first-note'
 
-/** The longest a slide runs from its onset, s (the web's glide is 8). */
+/** The longest a slide runs from its start, s (the web's glide is 8). */
 export const SLIDE_MAX_SEC = 8
 /** Voice a slide needs before quiet can end it, s. */
 export const SLIDE_MIN_SEC = 1.5
@@ -35,48 +39,55 @@ export const SLIDE_REST_SEC = 0.9
 export const MIN_RANGE_SEMITONES = 5
 
 export type SlideReading =
-  | { readonly kind: 'floor' }
   | { readonly kind: 'waiting'; readonly nudge: boolean }
   | { readonly kind: 'sliding'; readonly onset: number }
   | {
       readonly kind: 'done'
-      /** The slide: its frames from the onset to its end. */
+      /** The slide: its frames from its start to its end. */
       readonly frames: readonly PitchFrame[]
     }
+  | { readonly kind: 'quiet' }
 
-/** A frame with a voice in it: pitched, sure of it, and loud enough. */
-export function heardFrame(frame: PitchFrame): boolean {
-  return frame.f0 > 0 && frame.conf >= CONF_MIN && frame.rms >= AUDIBLE_RMS
+/** The last slide in a window, breaths and all: when it started and stopped. */
+function lastSlide(
+  frames: readonly PitchFrame[],
+): { readonly from: number; readonly to: number } | null {
+  const runs = voiceRuns(frames)
+  const last = runs.at(-1)
+  if (last === undefined) return null
+  let { from } = last
+  for (let i = runs.length - 2; i >= 0; i--) {
+    if (from - runs[i].to >= SLIDE_REST_SEC) break
+    from = runs[i].from
+  }
+  return { from, to: last.to }
 }
 
 /** Where a slide stands, from every frame since its window opened (oldest first). */
 export function readSlide(frames: readonly PitchFrame[]): SlideReading {
   const newest = frames.length === 0 ? 0 : frames[frames.length - 1].t
-  if (newest < FLOOR_SEC) return { kind: 'floor' }
-
-  const onset = voiceOnset(frames)
-  if (onset === null) return { kind: 'waiting', nudge: newest >= NUDGE_SEC }
-
-  let lastHeard = onset
-  for (let i = frames.length - 1; i >= 0 && frames[i].t >= onset; i--) {
-    if (heardFrame(frames[i])) {
-      lastHeard = frames[i].t
-      break
+  const slide = lastSlide(frames)
+  const quiet = newest - (slide?.to ?? 0)
+  if (slide !== null) {
+    const { from, to } = slide
+    const rested = quiet >= SLIDE_REST_SEC
+    const over = rested
+      ? to - from >= SLIDE_MIN_SEC
+      : newest - from >= SLIDE_MAX_SEC
+    if (over) {
+      const end = Math.min(newest, from + SLIDE_MAX_SEC)
+      return {
+        kind: 'done',
+        frames: frames.filter((frame) => frame.t >= from && frame.t <= end),
+      }
     }
+    if (!rested) return { kind: 'sliding', onset: from }
   }
-  const atMost = newest - onset >= SLIDE_MAX_SEC
-  const stopped =
-    lastHeard - onset >= SLIDE_MIN_SEC && newest - lastHeard >= SLIDE_REST_SEC
-  if (!atMost && !stopped) return { kind: 'sliding', onset }
-
-  const end = Math.min(newest, onset + SLIDE_MAX_SEC)
-  return {
-    kind: 'done',
-    frames: frames.filter((frame) => frame.t >= onset && frame.t <= end),
-  }
+  if (quiet >= QUIET_SEC) return { kind: 'quiet' }
+  return { kind: 'waiting', nudge: slide !== null || quiet >= HINT_SEC }
 }
 
-/** The frames a slide in progress has given so far, from its onset. */
+/** The frames a slide in progress has given so far, from its start. */
 export function slideSoFar(
   frames: readonly PitchFrame[],
   onset: number,

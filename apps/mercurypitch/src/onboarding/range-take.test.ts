@@ -3,7 +3,7 @@
 // ============================================================
 
 import { describe, expect, it } from 'vitest'
-import { FLOOR_SEC, NUDGE_SEC } from './first-note'
+import { HINT_SEC, QUIET_SEC } from './first-note'
 import { glide, heldWindow, hold, noiseWindow, room, slideWindow, } from './range-frames.test-fixtures'
 import { readRange, readSlide, SLIDE_MAX_SEC } from './range-take'
 
@@ -15,34 +15,53 @@ function slideOf(frames: ReturnType<typeof room>) {
 }
 
 describe('readSlide', () => {
-  it('listens to the room before it judges anything', () => {
-    expect(readSlide([])).toEqual({ kind: 'floor' })
-    expect(readSlide(room(0, FLOOR_SEC - 0.05))).toEqual({ kind: 'floor' })
-  })
-
-  it('waits for a voice, and nudges once NUDGE_SEC have gone without one', () => {
+  it('waits for a voice, nudges after HINT_SEC, and gives the mic back after QUIET_SEC', () => {
+    expect(readSlide([])).toEqual({ kind: 'waiting', nudge: false })
     expect(readSlide(room(0, 3))).toEqual({ kind: 'waiting', nudge: false })
-    expect(readSlide(room(0, NUDGE_SEC + 0.1))).toEqual({
+    expect(readSlide(room(0, HINT_SEC + 0.1))).toEqual({
       kind: 'waiting',
       nudge: true,
     })
+    expect(readSlide(room(0, QUIET_SEC + 0.1))).toEqual({ kind: 'quiet' })
   })
 
-  it('slides from the onset of the voice while the voice goes on', () => {
+  it('slides from the start of the voice while the voice goes on', () => {
     const frames = [...room(0, 1), ...glide(1, 52, 46, 1)]
 
     expect(readSlide(frames)).toEqual({ kind: 'sliding', onset: 1 })
   })
 
-  it('takes a breath before SLIDE_MIN_SEC of voice as part of the slide', () => {
-    // Under a second of voice, then a second of quiet: not over yet, as
-    // SLIDE_MIN_SEC (1.5) of voice has not come.
-    const frames = [...room(0, 1), ...glide(1, 52, 49, 0.8), ...room(1.8, 1.2)]
+  it('hears a soft slide that was going as the window opened', () => {
+    // The voice the screen draws: under the old bar it was never read.
+    const soft = glide(0, 52, 46, 1).map((frame) => ({ ...frame, rms: 0.008 }))
 
-    expect(readSlide(frames).kind).toBe('sliding')
+    expect(readSlide(soft)).toEqual({ kind: 'sliding', onset: 0 })
   })
 
-  it('ends a slide at the quiet after it, keeping its frames from the onset on', () => {
+  it('takes a breath mid-slide as part of it', () => {
+    const frames = [
+      ...room(0, 1),
+      ...glide(1, 52, 49, 0.8),
+      ...room(1.8, 0.7),
+      ...glide(2.5, 49, 45, 0.5),
+    ]
+
+    expect(readSlide(frames)).toEqual({ kind: 'sliding', onset: 1 })
+  })
+
+  it('starts afresh after a sound let go of before it got anywhere', () => {
+    // Under a second of voice, then a good second of quiet: a cough, or a
+    // start thought better of. It asks again, and the next voice is the slide.
+    const stub = [...room(0, 1), ...glide(1, 52, 49, 0.8), ...room(1.8, 1.2)]
+
+    expect(readSlide(stub)).toEqual({ kind: 'waiting', nudge: true })
+    expect(readSlide([...stub, ...glide(3, 52, 46, 1)])).toEqual({
+      kind: 'sliding',
+      onset: 3,
+    })
+  })
+
+  it('ends a slide at the quiet after it, keeping its frames from its start on', () => {
     const frames = slideWindow(52, 40)
 
     const slide = slideOf(frames)
@@ -52,7 +71,7 @@ describe('readSlide', () => {
     expect(slide.some((frame) => frame.f0 > 0)).toBe(true)
   })
 
-  it('ends a slide that never stops SLIDE_MAX_SEC after its onset', () => {
+  it('ends a slide that never stops SLIDE_MAX_SEC after its start', () => {
     const frames = [...room(0, 1), ...hold(1, 52, SLIDE_MAX_SEC + 0.5)]
 
     const slide = slideOf(frames)
@@ -95,9 +114,10 @@ describe('readRange', () => {
     expect(readRange(at(56)).kind).toBe('narrow')
   })
 
-  it('finds no range in sound with no pitch in it', () => {
-    const loud = slideOf(noiseWindow(SLIDE_MAX_SEC + 0.2))
+  it('finds no slide, and no range, in sound with no pitch in it', () => {
+    const loud = noiseWindow(3)
 
+    expect(readSlide(loud)).toEqual({ kind: 'waiting', nudge: false })
     expect(readRange([loud, loud])).toEqual({ kind: 'unheard' })
   })
 })

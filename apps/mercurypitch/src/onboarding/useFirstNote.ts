@@ -12,14 +12,16 @@
 // the speaker, so the mic never hears it as the singer. The tap opens the mic inside
 // itself (room-kit room-mic.ts, REQ-NFL-028), through the room kit's
 // capture, so the mic manager and the mic's watchdog own it (REQ-NFL-036).
-// Then the take is read once a screen frame (first-note.ts): the room's
-// floor, a voiced onset, three seconds (up to six on a screen too slow to
-// have heard enough), a settled note. The voice is drawn as it comes, and
-// the note is named only from a settled reading.
+// Then the take is read once a screen frame (first-note.ts): the voice is
+// drawn as it comes, the ring round the mic fills as the note is held, and
+// the note is named the moment there is enough of it. The mic closes by
+// itself.
 //
-// A tap while it listens stops, and so does the page hiding, the app going
-// or the mic dying under it: back to hello, the mic shut (REQ-NFL-037,
-// REQ-NFL-046). A minute with no voice shuts it as well, as in the rooms.
+// A tap while it listens finishes a note there is enough of to name, so
+// nobody who taps when they have sung loses it; before that it stops. So
+// does the page hiding, the app going or the mic dying under it: back to
+// hello, the mic shut (REQ-NFL-037, REQ-NFL-046). Half a minute with no
+// voice shuts it too, and Merc says he heard none.
 //
 // A grant here is the Sing room's grant too (sing-room-settings.ts): the
 // room under the onboarding then skips its own priming screen and arrives
@@ -34,7 +36,7 @@ import type { MercMoves } from '@/components/room-kit/merc-moves'
 import { createMercMoves } from '@/components/room-kit/merc-moves'
 import type { MicState } from '@/components/room-kit/mic-state'
 import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
-import { QUIET_LIMIT_SECONDS, SILENT_VOICE, } from '@/components/room-kit/room-constants'
+import { SILENT_VOICE } from '@/components/room-kit/room-constants'
 import { createRoomLife } from '@/components/room-kit/room-life'
 import { openRoomMic } from '@/components/room-kit/room-mic'
 import type { CaptureFailure, ExerciseCapture, } from '@/components/room-kit/useExerciseCapture'
@@ -44,14 +46,14 @@ import type { CallVoice } from '@/features/echo/merc-call'
 import { MERC_CALL, preloadMercVoice } from '@/features/echo/merc-sampler'
 import type { SettledNote } from '@/features/onboarding/settled-note'
 import { setSingMicGranted } from '@/features/sing-room/sing-room-settings'
+import { heardFrame } from '@/lib/heard-voice'
 import type { MercState } from '@/lib/merc/constants'
 import type { MercVoice } from '@/lib/merc/sim'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
-import { CONF_MIN } from '@/lib/pitch-measurements/f0'
 import { exposeForE2E } from '@/lib/test-utils'
 import { alleyGreeted } from './alley-greeting'
 import type { TakeReading } from './first-note'
-import { readTake } from './first-note'
+import { noteSoFar, readTake } from './first-note'
 import type { NoteEvent, NoteLine, NoteState } from './first-note-machine'
 import { FIRST_NOTE_START, firstNoteLine, firstNoteReducer, } from './first-note-machine'
 import { createMercDemo, humNotes } from './merc-demos'
@@ -83,6 +85,8 @@ export interface FirstNoteController {
   readonly micState: Accessor<MicState>
   /** The singer's loudness, 0..1: read once a frame by the mic's ring. */
   readonly level: () => number
+  /** How much of the note is in, 0..1: the ring round the mic. */
+  readonly progress: Accessor<number>
   /** The example line is on the lane, and labelled. */
   readonly demo: Accessor<boolean>
   readonly mercState: Accessor<MercState>
@@ -91,7 +95,10 @@ export interface FirstNoteController {
   /** Nothing moves: the example drawn whole, Merc without his drop. */
   readonly still: () => boolean
   readonly attachLane: (lane: LaneHost) => void
-  /** The mic: start in hello or after a miss, stop while it listens. */
+  /**
+   * The mic: start in hello or after a miss; while it listens, finish a
+   * note there is enough of, else stop.
+   */
   readonly tapMic: () => void
   /** The mic's notice's Try again. */
   readonly retry: () => void
@@ -243,22 +250,17 @@ export function useFirstNote(
     startExample()
   }
 
-  /** The take is over: a note named, or a miss. */
-  const settle = (note: SettledNote | null): void => {
-    if (note !== null) {
-      shut()
-      dispatch({ type: 'heard', note })
-      merc.cheer()
-      return
-    }
-    dispatch({ type: 'missed' })
-    if (untrack(state).phase === 'listen') {
-      // Listening again by itself: a new window, a new floor.
-      capture.startWindow()
-      setReading(null)
-      return
-    }
+  /** The note is named: the mic shuts, and Merc cheers. */
+  const named = (note: SettledNote): void => {
     shut()
+    dispatch({ type: 'heard', note })
+    merc.cheer()
+  }
+
+  /** A long quiet: the mic goes back, and Merc says he heard no note. */
+  const missed = (): void => {
+    shut()
+    dispatch({ type: 'missed' })
     merc.set('idle')
     startExample()
   }
@@ -270,7 +272,7 @@ export function useFirstNote(
     level = newestLevel(frames)
     const ref = laneReference(frames)
     voice =
-      newest !== null && newest.f0 > 0
+      newest !== null && heardFrame(newest)
         ? {
             voiced: true,
             cents: 0,
@@ -282,18 +284,8 @@ export function useFirstNote(
     drawFrames(frames, newest?.t ?? 0, ref)
     const now = readTake(frames)
     setReading(now)
-    if (now.kind === 'done') {
-      settle(now.note)
-      return
-    }
-    // A minute and no voice: the mic goes back, as in every room.
-    if (
-      now.kind === 'waiting' &&
-      newest !== null &&
-      newest.t >= QUIET_LIMIT_SECONDS
-    ) {
-      stopListening()
-    }
+    if (now.kind === 'done') named(now.note)
+    else if (now.kind === 'quiet') missed()
   }
 
   const start = (): void => {
@@ -358,23 +350,25 @@ export function useFirstNote(
 
   // What the take stands on, for the bundle probe's walk (E2E only): a
   // walk that hears no note can then say whether the window had any voice.
-
   exposeForE2E('mpOnboarding', () => {
     const frames = capture.peekFrames()
     const now = untrack(state)
     return {
       phase: now.phase,
-      misses: now.misses,
       reading: untrack(reading)?.kind ?? null,
       frames: frames.length,
       voiced: frames.filter((frame) => frame.f0 > 0).length,
-      sure: frames.filter((frame) => frame.f0 > 0 && frame.conf >= CONF_MIN)
-        .length,
+      heard: frames.filter(heardFrame).length,
       newest: frames.length === 0 ? 0 : frames[frames.length - 1].t,
     }
   })
 
   const line = createMemo(() => firstNoteLine(state(), reading(), greeted()))
+
+  const progress = createMemo(() => {
+    const now = reading()
+    return now?.kind === 'taking' ? now.progress : 0
+  })
 
   const micState = createMemo<MicState>(() => {
     switch (state().phase) {
@@ -394,6 +388,7 @@ export function useFirstNote(
     line,
     micState,
     level: () => level,
+    progress,
     demo,
     mercState: merc.state,
     mercVoice: () => voice,
@@ -404,7 +399,9 @@ export function useFirstNote(
     },
     tapMic: () => {
       const { phase } = untrack(state)
-      if (phase === 'starting' || phase === 'listen') stopListening()
+      const note = phase === 'listen' ? noteSoFar(capture.peekFrames()) : null
+      if (note !== null) named(note)
+      else if (phase === 'starting' || phase === 'listen') stopListening()
       else start()
     },
     retry: start,

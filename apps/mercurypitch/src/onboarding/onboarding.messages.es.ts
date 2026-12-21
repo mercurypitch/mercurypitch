@@ -28,10 +28,15 @@ export const MESSAGES = registerCatalog('i18n:onboarding.es', {
   listens: 'Merc escucha mientras cantas y dibuja tu tono en pantalla.',
   opening: 'Abriendo el micrófono',
   listening: 'Escuchando. Toca para parar',
+  micListening: 'Escuchando',
+  // The mic is what closes: «se para» also means "stands up" in Latin America.
+  stopsItself: 'Se cierra solo. No hace falta tocar nada.',
   hold: 'Mantenla ahí.',
-  nudge: 'Cualquier nota vale. Mantenla unos segundos.',
-  wandered: 'Esa se ha movido. Mantén un «aaa» estable.',
-  missed: 'No he captado la nota. Toca el micrófono y mantén un «aaa».',
+  holdLonger: 'Mantenla un poco más.',
+  comeCloser: 'No llego a oír ninguna nota. Acércate un poco.',
+  anyNote: 'Cualquier nota vale. Di «aaa» y mantenla.',
+  missed:
+    'No he oído ninguna nota. Toca el micrófono para intentarlo otra vez.',
   findRange: 'Encontrar mi rango',
   findRangeHow: 'Primero a lo grave, luego a lo agudo. Unos 20 segundos.',
   skip: 'Omitir por ahora',
@@ -69,7 +74,6 @@ export const MESSAGES = registerCatalog('i18n:onboarding.es', {
   seeVoice: 'Ver mi voz',
   rangeLine: 'De {low} a {high}. Ese es tu rango hoy.',
   rangeMeaning: 'De tu nota más grave a la más aguda: {span}.',
-
   spanUnder: 'menos de una octava',
   spanWhole: select({
     '1': 'alrededor de una octava',

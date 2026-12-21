@@ -6,7 +6,8 @@
 // is the note being held (the median of the last REF_SEC of voice), and
 // SPAN_CENTS either side of it fill the lane. The newest voice is at the
 // head (HEAD_AT across), and older voice flows away to the left, broken
-// where the voice stopped, as in every room (room-kit GlideRibbon.tsx).
+// where the voice stopped, as in every room (room-kit GlideRibbon.tsx). What
+// is drawn is what counts: the take asks the same rule (heard-voice.ts).
 //
 // The demonstration line (S7b beat 2, REQ-NFL-019) is drawn the same way
 // from frames made up here: a short scoop up to A3 and a held note with a
@@ -15,8 +16,8 @@
 // hum its note (merc-demos.ts), and nothing is captured while he does.
 
 import type { StrokePoint } from '@/components/room-kit/GlideRibbon'
+import { heardFrame } from '@/lib/heard-voice'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
-import { CONF_MIN } from '@/lib/pitch-measurements/f0'
 
 /** The head of the line, as a share of the lane's width. */
 export const HEAD_AT = 0.66
@@ -30,8 +31,6 @@ export const SPAN_CENTS = 600
  * headless iPad-sized page at six drew no line at all.
  */
 export const GAP_SEC = 0.25
-/** Quieter than this is the room, not the singer (the web's AUDIBLE_RMS). */
-export const AUDIBLE_RMS = 0.006
 /** The voice the lane's middle follows, s back from the newest frame. */
 export const REF_SEC = 1.5
 /** The demo's held note: A3. */
@@ -71,10 +70,6 @@ export function midiOf(hz: number): number {
   return 69 + 12 * Math.log2(hz / 440)
 }
 
-function heard(frame: PitchFrame): boolean {
-  return frame.f0 > 0 && frame.conf >= CONF_MIN && frame.rms >= AUDIBLE_RMS
-}
-
 /**
  * The note the lane is centred on: the median of the voice in the last
  * REF_SEC, fractional MIDI. Null before any voice.
@@ -84,7 +79,7 @@ export function laneReference(frames: readonly PitchFrame[]): number | null {
   const from = frames[frames.length - 1].t - REF_SEC
   const notes: number[] = []
   for (let i = frames.length - 1; i >= 0 && frames[i].t >= from; i--) {
-    if (heard(frames[i])) notes.push(midiOf(frames[i].f0))
+    if (heardFrame(frames[i])) notes.push(midiOf(frames[i].f0))
   }
   if (notes.length === 0) return null
   notes.sort((a, b) => a - b)
@@ -111,7 +106,7 @@ export function voiceStrokes(
   }
   for (const frame of frames) {
     const x = lane.headX - (now - frame.t) * lane.pxPerSec
-    if (x < -8 || !heard(frame)) {
+    if (x < -8 || !heardFrame(frame)) {
       close()
       continue
     }

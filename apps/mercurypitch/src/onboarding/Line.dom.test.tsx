@@ -111,8 +111,7 @@ const micState = (): string | null =>
   q('onboarding-mic')?.getAttribute('data-state') ?? null
 /** The words under the mic: drawn, and hidden from a screen reader. */
 const caption = (): string | null =>
-  view?.container.querySelector('p[aria-hidden="true"]:not([data-testid])')
-    ?.textContent ?? null
+  q('onboarding-mic-caption')?.textContent ?? null
 const bars = (attribute: string): (string | null)[] =>
   [...(view?.container.querySelectorAll('[data-note]') ?? [])].map((bar) =>
     bar.getAttribute(attribute),

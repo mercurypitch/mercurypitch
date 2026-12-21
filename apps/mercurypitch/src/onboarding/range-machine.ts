@@ -22,7 +22,7 @@
 //             still off after a retry, he says so (`blocks`)
 //
 // A stop (the mic tapped while it listens, the page or the app going, the
-// mic dying, a minute of quiet) goes back to ready, and the slides start
+// mic dying, half a minute of quiet) goes back to ready, and the slides start
 // again from the first (REQ-NFL-046).
 
 import type { CaptureFailure } from '@/components/room-kit/useExerciseCapture'
