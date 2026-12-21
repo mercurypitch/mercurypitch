@@ -248,11 +248,15 @@ requests: the English move, then the translation.
 3. Run `node scripts/i18n-english-diff.mjs origin/main` and quote what it
    prints in the pull request. It must say the static English held; name the
    pin test behind each string built with values that it lists, and behind
-   each static string it lists as built on the other side (a `select` case
-   or a `plural` form the other side built from a template). It reads only
-   the files the change touches: a static string it lists as only on one
-   side may come from a template in a file the change left alone, which
-   then belongs in the change ([MISTAKES.md](MISTAKES.md)).
+   each static string it lists as built on the other side: a `select` case
+   or a `plural` form the other side built from a template, a sentence made
+   of a template and a fallback phrase of the same files, or a one-word
+   `select` case that is its own key (`gold: 'gold'`), which the old code
+   may have drawn from an id. The pin behind that last one reads the word on
+   the screen that draws it, since no string of the old code holds it. The
+   script reads only the files the change touches: a static string it lists
+   as only on one side may come from a template in a file the change left
+   alone, which then belongs in the change ([MISTAKES.md](MISTAKES.md)).
 4. Walk the surface in the pseudo-language in its component tests
    (`setAppLocale('en-XA')`, then `untranslatedText`): assert that nothing
    is left in plain English but names and other surfaces' words, each named.

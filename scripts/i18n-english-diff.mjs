@@ -41,7 +41,25 @@
 //     ("a third below", from "A third below" lowercased, held in "Every
 //     note a third below."). A phrase beside a slot is a line that took a
 //     value ("Your turn" in "Your turn: {n}"), and still fails. Name the
-//     pin behind each one too.
+//     pin behind each one too;
+//   - a whole sentence that a template of the other side's changed files
+//     makes with a static string of those same files in one slot, to the
+//     letter, is listed with that template, and passes ("You completed your
+//     latest practice." from "You completed {}." and the fallback "your
+//     latest practice"). The template may be too short to read as copy
+//     ("Mapped {}"); the string must. Any other slot of the template stays
+//     at two words, and the string that filled the slot passes on its own
+//     side only with such a sentence, which it is listed with;
+//   - a select's case new at the head that is one word and exactly its own
+//     key (`gold: 'gold'`) is listed and passes: the old code may have drawn
+//     the id itself, which no string of it shows. Name the pin that reads
+//     it as drawn.
+//
+// A noun handed to a helper named `plural` after its count reads as what is
+// drawn: `plural(count, 'active week')` is "{} active week", and "{} active
+// weeks" too from a helper that adds the s, or the other form the call
+// gives. The language layer's own `plural({ one, other })` is a message, and
+// reads as one.
 //
 // Placeholders and slots compare as `{}`, so `${count} songs` and `{n} songs`
 // are the same string, and white space compares as one space, as JSX shows
@@ -258,6 +276,44 @@ function isSilent(node) {
 }
 
 // ------------------------------------------------------------
+// A noun beside its count
+// ------------------------------------------------------------
+
+/** Whether the helper named `plural` that a file declares adds an s to its noun. */
+function pluralAddsS(sf) {
+  /** An s of its own: `'s'`, or right after a slot, `${noun}s`. */
+  const s = (node) =>
+    (ts.isStringLiteralLike(node) && node.text === 's') ||
+    (ts.isTemplateSpan(node) && /^s(?!\p{L})/u.test(node.literal.text)) ||
+    ts.forEachChild(node, s) === true
+  const declares = (node) =>
+    ((ts.isFunctionDeclaration(node) || ts.isVariableDeclaration(node)) &&
+      node.name?.getText(sf) === 'plural' &&
+      s(node)) ||
+    ts.forEachChild(node, declares) === true
+  return declares(sf)
+}
+
+/**
+ * The forms a helper named `plural` draws beside its count, for a call that
+ * hands it a value and then a string: the noun, and its other form where
+ * the call gives one or the helper adds an s. Null for any other call.
+ */
+function countedNoun(call, addsS) {
+  const [count, noun, other] = call.arguments
+  if (
+    !/(?:^|\.)plural$/u.test(calleeName(call.expression)) ||
+    noun === undefined ||
+    !ts.isStringLiteralLike(noun) ||
+    ts.isObjectLiteralExpression(unwrap(count))
+  )
+    return null
+  if (other === undefined)
+    return addsS ? [noun.text, `${noun.text}s`] : [noun.text]
+  return ts.isStringLiteralLike(other) ? [noun.text, other.text] : [noun.text]
+}
+
+// ------------------------------------------------------------
 // The English of one file
 // ------------------------------------------------------------
 
@@ -384,12 +440,13 @@ function copyObjects(sf) {
 /**
  * The English of one file: each string a person may be shown, as it
  * compares, with where it is; and every string the file holds, which is
- * what the other side is checked against.
+ * what the other side is checked against. `id` marks a select's case that
+ * is one word and its own key.
  *
  * @param {string} file the path, for the report and the JSX question
  * @param {string} source the file's text
  * @returns {{ strings: { text: string, dynamic: boolean, file: string,
- *   line: number }[], pool: Set<string> }}
+ *   line: number, id?: true }[], pool: Set<string> }}
  */
 export function englishOf(file, source) {
   const sf = ts.createSourceFile(
@@ -402,6 +459,7 @@ export function englishOf(file, source) {
   const strings = []
   const pool = new Set()
   const english = new Set(copyObjects(sf))
+  const addsS = pluralAddsS(sf)
 
   /** Into the pool, as it compares. */
   const keep = (raw) => {
@@ -410,7 +468,11 @@ export function englishOf(file, source) {
     return text
   }
   /** Into the pool, and into the English when it reads as copy. */
-  const say = (raw, node, { message = false, counted = false } = {}) => {
+  const say = (
+    raw,
+    node,
+    { message = false, counted = false, id = false } = {},
+  ) => {
     const text = keep(raw)
     if (!hasLetters(text)) return
     if (!message && (isSilent(node) || !readsAsCopy(text))) return
@@ -420,6 +482,7 @@ export function englishOf(file, source) {
       dynamic: counted || text.includes('{}'),
       file,
       line: line + 1,
+      ...(id && { id: true }),
     })
   }
 
@@ -511,7 +574,14 @@ export function englishOf(file, source) {
             (ts.isStringLiteral(text) ||
               ts.isNoSubstitutionTemplateLiteral(text))
           )
-            say(text.text, text, { message: true, counted })
+            say(text.text, text, {
+              message: true,
+              counted,
+              id:
+                !counted &&
+                form.name.text === text.text &&
+                /^\p{L}+$/u.test(text.text),
+            })
         }
       } else {
         // A function leaf, or anything else: its strings as code.
@@ -535,6 +605,14 @@ export function englishOf(file, source) {
       return jsxRuns(node.children)
     }
     if (ts.isJsxFragment(node)) return jsxRuns(node.children)
+    const forms = ts.isCallExpression(node) ? countedNoun(node, addsS) : null
+    if (forms !== null) {
+      const [count, noun, ...rest] = node.arguments
+      keep(noun.text)
+      for (const form of forms) say(`{} ${form}`, noun)
+      visit(count)
+      return rest.filter((arg) => !ts.isStringLiteralLike(arg)).forEach(visit)
+    }
     if (
       ts.isBinaryExpression(node) &&
       node.operatorToken.kind === ts.SyntaxKind.PlusToken &&
@@ -703,13 +781,52 @@ function heldWhole(text, strings) {
   )
 }
 
+/** A template with `phrase` in one of its slots: a text for each slot it has. */
+function withPhrase(template, phrase) {
+  const parts = template.split('{}')
+  return parts
+    .slice(1)
+    .map((_, slot) =>
+      parts.reduce(
+        (text, part, at) => `${text}${at === slot + 1 ? phrase : '{}'}${part}`,
+      ),
+    )
+}
+
+/**
+ * The template that makes `sentence` whole with one of `phrases` in a slot
+ * and a few words in any other, or null.
+ */
+function madeWith(sentence, templates, phrases) {
+  for (const phrase of phrases) {
+    if (!sentence.includes(phrase)) continue
+    for (const { text } of templates)
+      if (
+        withPhrase(text, phrase).some((filled) =>
+          fills(patternOf(filled), sentence),
+        )
+      )
+        return text
+  }
+  return null
+}
+
+/**
+ * The static strings a person is shown from a side's changed files, and
+ * every template those files hold.
+ */
+const partsOf = ({ strings, held }) => ({
+  phrases: strings.filter(({ dynamic }) => !dynamic).map(({ text }) => text),
+  templates: templatesOf(held),
+})
+
 /**
  * The two sides compared. Each side is the English of its changed files
- * (`strings`) and every string it holds, the English of every `defineCopy`
- * object in its tree included (`pool`).
+ * (`strings`), every string those files hold (`held`), and that with the
+ * English of every `defineCopy` object in its tree (`pool`).
  *
- * @param {{ strings: { text: string, dynamic: boolean, file: string,
- *   line: number }[], pool: Set<string> }} base
+ * @param {{ strings: ReturnType<typeof englishOf>['strings'],
+ *   held: Set<string>, pool: Set<string> }} base
  * @param {typeof base} head
  */
 export function compareEnglish(base, head) {
@@ -723,22 +840,33 @@ export function compareEnglish(base, head) {
     .filter(([text, n]) => after.has(text) && after.get(text) !== n)
     .map(([text, n]) => ({ text, base: n, head: after.get(text) }))
   /**
-   * A side's static strings, each with the other side's template that
-   * builds it, or the other side's string that holds it whole, or null.
+   * A side's static strings, each with what the other side says it with, or
+   * null: the template that builds it, the string that holds it whole, the
+   * template that makes it with a phrase of its own, or the sentence it
+   * fills a slot of. For a select's case at the head that is its own key,
+   * `{}`: a value drawn as it was.
    */
-  const builtOn = (strings, other) => {
+  const builtOn = (strings, own, other) => {
     const templates = templatesOf(other.pool)
+    const mine = partsOf(own)
+    const theirs = partsOf(other)
+    const saidWith = (text, id) =>
+      builtBy(text, templates) ??
+      heldWhole(text, other.strings) ??
+      madeWith(text, theirs.templates, theirs.phrases) ??
+      theirs.phrases.find(
+        (sentence) => madeWith(sentence, mine.templates, [text]) !== null,
+      ) ??
+      (id === true && own === head ? '{}' : null)
     return strings
       .filter(({ dynamic }) => !dynamic)
-      .map((string) => ({
+      .map(({ id, ...string }) => ({
         ...string,
-        template:
-          builtBy(string.text, templates) ??
-          heldWhole(string.text, other.strings),
+        template: saidWith(string.text, id),
       }))
   }
-  const removedStatic = builtOn(removed, head)
-  const addedStatic = builtOn(added, base)
+  const removedStatic = builtOn(removed, base, head)
+  const addedStatic = builtOn(added, head, base)
   const plain = ({ template: _template, ...string }) => string
   return {
     static: {
@@ -809,14 +937,15 @@ function changedFiles(from, to, cwd) {
 /** One side: the English of its changed files, and its whole pool. */
 function sideAt(commit, paths, cwd) {
   const strings = []
-  const pool = new Set()
+  const held = new Set()
   for (const path of paths) {
     const english = englishOf(path, git(['show', `${commit}:${path}`], cwd))
     strings.push(...english.strings)
-    for (const text of english.pool) pool.add(text)
+    for (const text of english.pool) held.add(text)
   }
   // Every defineCopy object in the tree, changed or not: a move may read a
   // message another surface already has.
+  const pool = new Set(held)
   const changed = new Set(paths)
   const modules = git(['ls-tree', '-r', '-z', '--name-only', commit], cwd)
     .split('\0')
@@ -825,7 +954,7 @@ function sideAt(commit, paths, cwd) {
     const english = englishOf(path, git(['show', `${commit}:${path}`], cwd))
     for (const { text } of english.strings) pool.add(text)
   }
-  return { strings, pool, files: paths.length, modules: modules.length }
+  return { strings, held, pool, files: paths.length, modules: modules.length }
 }
 
 /**
@@ -920,7 +1049,11 @@ export function reportLines(diff) {
       )
     for (const string of diff.built.added)
       lines.push(
-        `  only at the head: ${JSON.stringify(string.text)}  ${where(string)}  (the fork built it: ${JSON.stringify(string.template)})`,
+        `  only at the head: ${JSON.stringify(string.text)}  ${where(string)}  ${
+          string.template === '{}'
+            ? '(its own key: the fork may have drawn the id itself. Name the pin that reads it as drawn)'
+            : `(the fork built it: ${JSON.stringify(string.template)})`
+        }`,
       )
   }
   if (diff.recounted.length > 0) {
