@@ -6,8 +6,14 @@
 // identification drills produce an Elo rating against the item bank.
 // Everything the Mercury Index needs to turn either into a 0–1000
 // sub-score lives here, so the scales are auditable in one place.
+//
+// The words are messages (drills.messages.ts), and each is a getter, read
+// where a screen draws it, so it is said in the app's language. Never
+// spread a drill at module scope: a spread reads its words once, in
+// English, and keeps them.
 // ============================================================
 
+import { EAR_DRILLS } from './drills.messages'
 import type { StaircaseConfig } from './staircase'
 import { DEFAULT_STAIRCASE } from './staircase'
 
@@ -19,12 +25,24 @@ export type FacultyId =
   | 'time'
   | 'wild'
 
+/** A faculty's name. The sixth is drawn by the older bench alone and stays
+ *  in English with it: the store's bench says Wild (stations.messages.ts). */
 export const FACULTY_LABEL: Record<FacultyId, string> = {
-  resolution: 'Resolution',
-  function: 'Function',
-  shape: 'Shape',
-  colour: 'Color',
-  time: 'Time',
+  get resolution(): string {
+    return EAR_DRILLS.facultyResolution
+  },
+  get function(): string {
+    return EAR_DRILLS.facultyFunction
+  },
+  get shape(): string {
+    return EAR_DRILLS.facultyShape
+  },
+  get colour(): string {
+    return EAR_DRILLS.facultyColor
+  },
+  get time(): string {
+    return EAR_DRILLS.facultyTime
+  },
   wild: 'In The Wild',
 }
 
@@ -47,6 +65,11 @@ export interface ThresholdDrill {
   unit: string
   /** Short unit for tight spaces — the column, the certificate. */
   unitShort: string
+  /** How a reading is rounded (formatThresholdReading): to a whole number,
+   *  or to one that keeps a tenth only under 3. Left out, it always keeps a
+   *  tenth. It is said here and never read off the unit, which is copy and
+   *  differs from one language to the next. */
+  rounding?: 'whole' | 'tenthUnder3'
   staircase: StaircaseConfig
   scale: ReadingScale
 }
@@ -73,54 +96,93 @@ export const THRESHOLD_DRILLS: ThresholdDrill[] = [
   {
     id: 'hairline',
     faculty: 'resolution',
-    name: 'Hairline',
-    unit: 'cents',
-    unitShort: '¢',
+    get name(): string {
+      return EAR_DRILLS.hairline
+    },
+    get unit(): string {
+      return EAR_DRILLS.unitCents
+    },
+    get unitShort(): string {
+      return EAR_DRILLS.shortCents
+    },
     staircase: staircase({ start: 50, min: 0.5, max: 200 }),
     scale: { novice: 40, expert: 3, curve: 'log' },
   },
   {
     id: 'beat-hunt',
     faculty: 'resolution',
-    name: 'Beat Hunt',
-    unit: 'cents detune',
-    unitShort: '¢',
+    get name(): string {
+      return EAR_DRILLS.beatHunt
+    },
+    get unit(): string {
+      return EAR_DRILLS.unitCentsDetune
+    },
+    get unitShort(): string {
+      return EAR_DRILLS.shortCents
+    },
     staircase: staircase({ start: 40, min: 0.5, max: 100 }),
     scale: { novice: 30, expert: 4, curve: 'log' },
   },
   {
     id: 'the-grid',
     faculty: 'time',
-    name: 'The Grid',
-    unit: 'milliseconds',
-    unitShort: 'ms',
+    get name(): string {
+      return EAR_DRILLS.theGrid
+    },
+    get unit(): string {
+      return EAR_DRILLS.unitMilliseconds
+    },
+    get unitShort(): string {
+      return EAR_DRILLS.shortMilliseconds
+    },
+    rounding: 'whole',
     staircase: staircase({ start: 80, min: 2, max: 300 }),
     scale: { novice: 55, expert: 10, curve: 'log' },
   },
   {
     id: 'drift',
     faculty: 'time',
-    name: 'Drift',
-    unit: '% tempo',
-    unitShort: '%',
+    get name(): string {
+      return EAR_DRILLS.drift
+    },
+    get unit(): string {
+      return EAR_DRILLS.unitTempo
+    },
+    get unitShort(): string {
+      return EAR_DRILLS.shortTempo
+    },
+    rounding: 'tenthUnder3',
     staircase: staircase({ start: 10, min: 0.3, max: 40 }),
     scale: { novice: 7, expert: 1.2, curve: 'log' },
   },
   {
     id: 'colour',
     faculty: 'colour',
-    name: 'Color',
-    unit: 'dB boost',
-    unitShort: 'dB',
+    get name(): string {
+      return EAR_DRILLS.color
+    },
+    get unit(): string {
+      return EAR_DRILLS.unitBoost
+    },
+    get unitShort(): string {
+      return EAR_DRILLS.shortDecibels
+    },
     staircase: staircase({ start: 12, min: 0.5, max: 24 }),
     scale: { novice: 10, expert: 2, curve: 'log' },
   },
   {
     id: 'span',
     faculty: 'shape',
-    name: 'Span',
-    unit: 'notes held',
-    unitShort: 'notes',
+    get name(): string {
+      return EAR_DRILLS.span
+    },
+    get unit(): string {
+      return EAR_DRILLS.unitNotesHeld
+    },
+    get unitShort(): string {
+      return EAR_DRILLS.shortNotes
+    },
+    rounding: 'whole',
     staircase: staircase({
       start: 3,
       min: 2,
@@ -142,21 +204,27 @@ export const IDENTIFICATION_DRILLS: IdentificationDrill[] = [
   {
     id: 'home',
     faculty: 'function',
-    name: 'Home',
+    get name(): string {
+      return EAR_DRILLS.home
+    },
     choices: 7,
     scale: ELO_SCALE,
   },
   {
     id: 'gravity',
     faculty: 'function',
-    name: 'Gravity',
+    get name(): string {
+      return EAR_DRILLS.gravity
+    },
     choices: 12,
     scale: ELO_SCALE,
   },
   {
     id: 'the-pull',
     faculty: 'function',
-    name: 'The Pull',
+    get name(): string {
+      return EAR_DRILLS.thePull
+    },
     choices: 2,
     scale: ELO_SCALE,
   },
@@ -164,7 +232,9 @@ export const IDENTIFICATION_DRILLS: IdentificationDrill[] = [
   {
     id: 'echo',
     faculty: 'shape',
-    name: 'Echo',
+    get name(): string {
+      return EAR_DRILLS.echo
+    },
     // Answered by playing the phrase back, not by picking — there is
     // no menu to guess from.
     choices: 0,
@@ -173,14 +243,18 @@ export const IDENTIFICATION_DRILLS: IdentificationDrill[] = [
   {
     id: 'contour',
     faculty: 'shape',
-    name: 'Contour',
+    get name(): string {
+      return EAR_DRILLS.contour
+    },
     choices: 3,
     scale: ELO_SCALE,
   },
   {
     id: 'leap',
     faculty: 'shape',
-    name: 'Leap',
+    get name(): string {
+      return EAR_DRILLS.leap
+    },
     choices: 12,
     scale: ELO_SCALE,
   },
@@ -188,21 +262,27 @@ export const IDENTIFICATION_DRILLS: IdentificationDrill[] = [
   {
     id: 'stack',
     faculty: 'colour',
-    name: 'Stack',
+    get name(): string {
+      return EAR_DRILLS.stack
+    },
     choices: 6,
     scale: ELO_SCALE,
   },
   {
     id: 'cadence',
     faculty: 'colour',
-    name: 'Cadence',
+    get name(): string {
+      return EAR_DRILLS.cadence
+    },
     choices: 4,
     scale: ELO_SCALE,
   },
   {
     id: 'bassline',
     faculty: 'colour',
-    name: 'Bassline',
+    get name(): string {
+      return EAR_DRILLS.bassline
+    },
     choices: 7,
     scale: ELO_SCALE,
   },
@@ -210,21 +290,27 @@ export const IDENTIFICATION_DRILLS: IdentificationDrill[] = [
   {
     id: 'pulse',
     faculty: 'time',
-    name: 'Pulse',
+    get name(): string {
+      return EAR_DRILLS.pulse
+    },
     choices: 0,
     scale: ELO_SCALE,
   },
   {
     id: 'chart',
     faculty: 'time',
-    name: 'The Chart',
+    get name(): string {
+      return EAR_DRILLS.theChart
+    },
     choices: 0,
     scale: ELO_SCALE,
   },
   {
     id: 'subdivide',
     faculty: 'time',
-    name: 'Subdivide',
+    get name(): string {
+      return EAR_DRILLS.subdivide
+    },
     choices: 4,
     scale: ELO_SCALE,
   },
@@ -251,11 +337,10 @@ export function findThresholdDrill(id: string): ThresholdDrill | undefined {
  * and so does a drill not in the catalogue (the desk's).
  */
 export function formatThresholdReading(drillId: string, value: number): string {
-  switch (findThresholdDrill(drillId)?.unitShort) {
-    case 'ms':
-    case 'notes':
+  switch (findThresholdDrill(drillId)?.rounding) {
+    case 'whole':
       return value.toFixed(0)
-    case '%':
+    case 'tenthUnder3':
       return value < 3 ? value.toFixed(1) : value.toFixed(0)
     default:
       return value.toFixed(1)
