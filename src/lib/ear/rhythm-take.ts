@@ -16,6 +16,9 @@
 
 import type { EarBankItem } from './banks'
 
+/** A note value, as an id and not as a word to draw: the bench's words for
+ *  the four are messages (`clearedValue` in
+ *  features/ear-lab/instruments.messages.ts). */
 export type Subdivision = 'quarters' | 'eighths' | 'triplets' | 'sixteenths'
 
 const SUBDIVISIONS: readonly Subdivision[] = [
