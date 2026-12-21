@@ -575,13 +575,12 @@ describe('Home note', () => {
     // Every word Home note writes itself comes through the language layer
     // (home-note.messages.ts, merc-lines.messages.ts, demo-cues.messages.ts),
     // and so does every word of the room kit it shows. What a
-    // pseudo-language page still shows in plain English is the level's
-    // name on the kit's pill, which is Settings' word and moves with
-    // Settings, and the chords' numerals on the band's lamps ("I", "IV",
-    // "V"), which are notation, as note names are. Note names never
-    // change, and the sweep lets them through. The level's note under
-    // the count draws the level as text of its own, as the screen always
-    // has, so it is read as the one line it is.
+    // pseudo-language page still shows in plain English is the chords'
+    // numerals on the band's lamps ("I", "IV", "V"), which are notation, as
+    // note names are. Note names never change, and the sweep lets them
+    // through. The level's note under the count draws the level as text of
+    // its own, as the screen always has, so it is read as the one line it
+    // is.
     const PSEUDO = /^⟦.*⟧$/su
     const left = (): string[] =>
       plainEnglishAcross(
@@ -595,8 +594,7 @@ describe('Home note', () => {
 
     it("shows the room, the band's chords, a run key by key and its result in the layer's words", async () => {
       render(() => <HomeNoteRoom onDone={() => undefined} />)
-      const atRest = ['Singer']
-      expect(left()).toEqual(atRest)
+      expect(left()).toEqual([])
 
       await startRun()
       expect(
@@ -620,14 +618,14 @@ describe('Home note', () => {
       expect(during).toEqual([])
       expect(phase()).toBe('result')
       expect(screen.getByTestId('home-note-detail').textContent).toMatch(PSEUDO)
-      expect(left()).toEqual(atRest)
+      expect(left()).toEqual([])
 
       fireEvent.click(screen.getAllByTestId('home-note-key')[1])
       await settle()
       expect(
         screen.getAllByTestId('home-note-key')[1].getAttribute('aria-label'),
       ).toMatch(PSEUDO)
-      expect(left()).toEqual(atRest)
+      expect(left()).toEqual([])
     })
 
     it("reads the demo's tooltips in the language shown", () => {

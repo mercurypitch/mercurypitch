@@ -440,13 +440,12 @@ describe('Leap', () => {
     // Every word Leap writes itself comes through the language layer
     // (leap.messages.ts, merc-lines.messages.ts, demo-cues.messages.ts),
     // and so does every word of the room kit it shows. What a
-    // pseudo-language page still shows in plain English is the level's
-    // name on the kit's pill, which is Settings' word and moves with
-    // Settings, and the titles of the songs that open on a leap, which are
-    // names and stay as they are. Note names never change, and the sweep
-    // lets them through. The level's note under the count and a row's
-    // count draw their values as text of their own, as the screen always
-    // has, so each is read as the one line it is.
+    // pseudo-language page still shows in plain English is the titles of
+    // the songs that open on a leap, which are names and stay as they are.
+    // Note names never change, and the sweep lets them through. The level's
+    // note under the count and a row's count draw their values as text of
+    // their own, as the screen always has, so each is read as the one line
+    // it is.
     const PSEUDO = /^⟦.*⟧$/su
     const SONGS = [
       'Here Comes the Bride',
@@ -464,8 +463,7 @@ describe('Leap', () => {
 
     it("shows the room, a run leap by leap and its result in the layer's words", async () => {
       render(() => <LeapRoom onDone={() => undefined} />)
-      const atRest = ['Learning']
-      expect(left()).toEqual(atRest)
+      expect(left()).toEqual([])
 
       await startRun()
       const during: string[] = []
@@ -492,14 +490,14 @@ describe('Leap', () => {
       expect(during).toEqual([])
       expect(phase()).toBe('result')
       expect(screen.getByTestId('leap-detail').textContent).toMatch(PSEUDO)
-      expect(left()).toEqual(atRest)
+      expect(left()).toEqual([])
 
       fireEvent.click(screen.getAllByTestId('leap-row')[0])
       await settle()
       expect(
         screen.getAllByTestId('leap-row')[0].getAttribute('aria-label'),
       ).toMatch(PSEUDO)
-      expect(left()).toEqual(atRest)
+      expect(left()).toEqual([])
     })
 
     it("reads the demo's tooltips in the language shown", () => {

@@ -7,11 +7,10 @@
 // demo/demo-cues.messages.ts), so a room in the pseudo-language shows none
 // of it in plain English: the picker and the note's tag, the mic's names,
 // a held note's chip, the result and what a screen reader hears of it,
-// Merc's lines, the level's lines and the demo's tooltips, pill and words.
-// What it still shows is named where it is asserted: the seconds held,
-// written in code with their unit ("9.4 s", formatHoldSeconds: a unit's
-// formatting is the next phase's), and the levels' names on the level
-// sheet, which are Settings' words.
+// Merc's lines, the levels and their lines, and the demo's tooltips, pill
+// and words. What it still shows is named where it is asserted: the seconds
+// held, written in code with their unit ("9.4 s", formatHoldSeconds: a
+// unit's formatting is the next phase's).
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -43,9 +42,6 @@ vi.mock('@/lib/merc/stage', () => ({
 
 /** A message as the pseudo-language serves it: bracketed whole. */
 const PSEUDO = /^⟦.*⟧$/su
-
-/** The levels' names: Settings' words, which move with Settings' tiers. */
-const LEVEL_NAMES = ['Learning', 'Singer', 'Professional']
 
 /** The seconds held as the timer and the result write them, in code. */
 const SECONDS = '9.4 s'
@@ -177,7 +173,7 @@ describe('Long note in the pseudo-language', () => {
     }
   })
 
-  it("says each level's line, but the levels' names", () => {
+  it('says each level and its line', () => {
     render(() => <LongNoteLevel />)
     fireEvent.click(screen.getByTestId('long-note-level'))
     const sheet = screen.getByRole('dialog')
@@ -185,7 +181,7 @@ describe('Long note in the pseudo-language', () => {
     for (const option of screen.getAllByTestId('long-note-level-option')) {
       expect(option.textContent).toMatch(/⟦.+⟧/su)
     }
-    expect(plainEnglish(sheet, { names: LEVEL_NAMES })).toEqual([])
+    expect(plainEnglish(sheet)).toEqual([])
   })
 
   it("says the demo's tooltips, its pill and its words", () => {

@@ -519,13 +519,11 @@ describe('Harmony', () => {
   describe('in the pseudo-language', () => {
     // Every word Harmony writes itself comes through the language layer
     // (harmony.messages.ts, merc-lines.messages.ts, demo-cues.messages.ts),
-    // and so does every word of the room kit it shows. What a
-    // pseudo-language page still shows in plain English is the level's
-    // name on the kit's pill, which is Settings' word and moves with
-    // Settings. Note names never change, and the sweep lets them through.
-    // The level's note under the count and a row's count draw their
-    // values as text of their own, as the screen always has, so each is
-    // read as the one line it is.
+    // and so does every word of the room kit it shows, so a
+    // pseudo-language page shows none of it in plain English. Note names
+    // never change, and the sweep lets them through. The level's note under
+    // the count and a row's count draw their values as text of their own,
+    // as the screen always has, so each is read as the one line it is.
     const PSEUDO = /^⟦.*⟧$/su
     const LINES =
       '[data-testid="harmony-result-level"], [data-testid="harmony-row"] [class*="count"]'
@@ -537,8 +535,7 @@ describe('Harmony', () => {
 
     it("shows the room, its ways sheet, a run in turns and its result in the layer's words", async () => {
       render(() => <HarmonyRoom onDone={() => undefined} />)
-      const atRest = ['Learning']
-      expect(left()).toEqual(atRest)
+      expect(left()).toEqual([])
       expect(
         screen.getByTestId('harmony-ways').getAttribute('aria-label'),
       ).toMatch(PSEUDO)
@@ -551,7 +548,7 @@ describe('Harmony', () => {
         expect.stringMatching(/^⟦.*⟧⟦.*⟧$/su),
         expect.stringMatching(/^⟦.*⟧⟦.*⟧$/su),
       ])
-      expect(left()).toEqual(atRest)
+      expect(left()).toEqual([])
       fireEvent.click(screen.getAllByTestId('harmony-ways-option')[0])
 
       await startRun()
@@ -575,14 +572,14 @@ describe('Harmony', () => {
       expect(during).toEqual([])
       expect(phase()).toBe('result')
       expect(screen.getByTestId('harmony-detail').textContent).toMatch(PSEUDO)
-      expect(left()).toEqual(atRest)
+      expect(left()).toEqual([])
 
       fireEvent.click(screen.getAllByTestId('harmony-row')[1])
       await settle()
       expect(
         screen.getAllByTestId('harmony-row')[1].getAttribute('aria-label'),
       ).toMatch(PSEUDO)
-      expect(left()).toEqual(atRest)
+      expect(left()).toEqual([])
     })
 
     it("shows a line sung together in the layer's words", async () => {

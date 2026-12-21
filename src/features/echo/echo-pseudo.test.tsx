@@ -7,11 +7,9 @@
 // demo/demo-cues.messages.ts), so a room in the pseudo-language shows none
 // of it in plain English: the mic's names and the replay's, Merc's lines
 // with every field they name, the result and what a screen reader hears of
-// it, the line the room hands the Warm-up, the level's lines and the
-// demo's tooltips and words. What it still shows is named where it is
-// asserted: the levels' names on the level pill and its sheet, which are
-// Settings' words. The turn's chip is the room kit's "Your turn", walked
-// in a live run in EchoRoom.test.tsx.
+// it, the line the room hands the Warm-up, the levels and their lines, and
+// the demo's tooltips and words. The turn's chip is the room kit's "Your
+// turn", walked in a live run in EchoRoom.test.tsx.
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -43,12 +41,6 @@ vi.mock('@/lib/merc/stage', () => ({
 
 /** A message as the pseudo-language serves it: bracketed whole. */
 const PSEUDO = /^⟦.*⟧$/su
-
-/** The levels' names: Settings' words, which move with Settings' tiers. */
-const LEVEL_NAMES = ['Learning', 'Singer', 'Professional']
-
-/** The room's level pill names the level in use. */
-const NAMED = { names: LEVEL_NAMES }
 
 /** Every field a line can name. */
 const FIELDS: LineFields = {
@@ -165,13 +157,13 @@ describe('Echo in the pseudo-language', () => {
     })
     expect(micName()).toMatch(PSEUDO)
     expect(screen.getByTestId('echo-bubble').textContent).toMatch(PSEUDO)
-    expect(plainEnglish(view.container, NAMED)).toEqual([])
+    expect(plainEnglish(view.container)).toEqual([])
     view.unmount()
 
     for (const phase of ['starting', 'settle'] as const) {
       const opening = renderAt({ phase })
       expect(micName(), phase).toMatch(PSEUDO)
-      expect(plainEnglish(opening.container, NAMED), phase).toEqual([])
+      expect(plainEnglish(opening.container), phase).toEqual([])
       opening.unmount()
     }
   })
@@ -182,7 +174,7 @@ describe('Echo in the pseudo-language', () => {
     expect(
       screen.getByTestId('echo-replay').getAttribute('aria-label'),
     ).toMatch(PSEUDO)
-    expect(plainEnglish(view.container, NAMED)).toEqual([])
+    expect(plainEnglish(view.container)).toEqual([])
   })
 
   it('says the result, its accuracy and its timing, and what a screen reader hears', () => {
@@ -206,7 +198,7 @@ describe('Echo in the pseudo-language', () => {
       expect(screen.getByTestId('echo-said').textContent, label).toMatch(
         /^⟦.+⟧( ⟦.+⟧)? ⟦.+⟧$/su,
       )
-      expect(plainEnglish(view.container, NAMED), label).toEqual([])
+      expect(plainEnglish(view.container), label).toEqual([])
       view.unmount()
     }
   })
@@ -255,7 +247,7 @@ describe('Echo in the pseudo-language', () => {
     }
   })
 
-  it("says each level's line, but the levels' names", () => {
+  it('says each level and its line', () => {
     render(() => <EchoLevel />)
     fireEvent.click(screen.getByTestId('echo-level'))
     const sheet = screen.getByRole('dialog')
@@ -263,7 +255,7 @@ describe('Echo in the pseudo-language', () => {
     for (const option of screen.getAllByTestId('echo-level-option')) {
       expect(option.textContent).toMatch(/⟦.+⟧/su)
     }
-    expect(plainEnglish(sheet, { names: LEVEL_NAMES })).toEqual([])
+    expect(plainEnglish(sheet)).toEqual([])
   })
 
   it("says the demo's tooltips and its words", () => {

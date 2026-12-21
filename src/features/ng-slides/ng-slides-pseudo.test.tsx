@@ -8,10 +8,8 @@
 // rooms' (glide.messages.ts and the room kit's), so a room in the
 // pseudo-language shows none of it in plain English: the mic's name, the
 // chip during a run, the result, its chips and the best, what a screen
-// reader hears of them, Merc's lines, the level's lines and the demo's
-// tooltips. What it still shows is named where it is asserted: the level's
-// name on its pill and the levels' names on the level sheet, which are
-// Settings' words.
+// reader hears of them, Merc's lines, the levels and their lines, and the
+// demo's tooltips.
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -42,12 +40,6 @@ vi.mock('@/lib/merc/stage', () => ({
 
 /** A message as the pseudo-language serves it: bracketed whole. */
 const PSEUDO = /^⟦.*⟧$/su
-
-/** The levels' names: Settings' words, which move with Settings' tiers. */
-const LEVEL_NAMES = ['Learning', 'Singer', 'Professional']
-
-/** The level's name on its pill in the bar, at the singer's level. */
-const LEVEL_PILL = ['Singer']
 
 /** Any text inside one message, the pseudo-language's padding included. */
 const IN = '[^⟦⟧]*'
@@ -124,7 +116,7 @@ describe('Ng slides in the pseudo-language', () => {
     )
     expect(text('ng-bubble')).toMatch(PSEUDO)
     expect(text('ng-said')).toMatch(PSEUDO)
-    expect(plainEnglish(view.container)).toEqual(LEVEL_PILL)
+    expect(plainEnglish(view.container)).toEqual([])
   })
 
   it('says the chip during a run, and what a screen reader hears of it', () => {
@@ -166,7 +158,7 @@ describe('Ng slides in the pseudo-language', () => {
         `⟦${IN}84%${IN}⟧`,
       ),
     )
-    expect(plainEnglish(view.container)).toEqual(LEVEL_PILL)
+    expect(plainEnglish(view.container)).toEqual([])
   })
 
   it('counts the jumps and the tops in the layer, in every form', () => {
@@ -202,7 +194,7 @@ describe('Ng slides in the pseudo-language', () => {
     }
   })
 
-  it("says each level's line, but the levels' names", () => {
+  it('says each level and its line', () => {
     renderAt({})
     fireEvent.click(screen.getByTestId('ng-level'))
     const sheet = screen.getByRole('dialog')
@@ -210,7 +202,7 @@ describe('Ng slides in the pseudo-language', () => {
     for (const option of screen.getAllByTestId('ng-level-option')) {
       expect(option.textContent).toMatch(/⟦.+⟧/su)
     }
-    expect(plainEnglish(sheet, { names: LEVEL_NAMES })).toEqual([])
+    expect(plainEnglish(sheet)).toEqual([])
   })
 
   it("says the demo's tooltips", () => {
