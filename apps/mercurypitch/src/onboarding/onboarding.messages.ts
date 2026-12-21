@@ -255,4 +255,6 @@ const EN = {
 
 export type OnboardingMessages = typeof EN
 
-export const ONBOARDING = /* @__PURE__ */ defineCopy('i18n:onboarding', EN)
+export const ONBOARDING = /* @__PURE__ */ defineCopy('i18n:onboarding', EN, {
+  es: () => import('./onboarding.messages.es'),
+})

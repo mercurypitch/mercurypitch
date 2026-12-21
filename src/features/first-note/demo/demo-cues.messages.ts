@@ -30,4 +30,5 @@ export type FirstNoteDemoMessages = typeof EN
 export const FIRST_NOTE_DEMO = /* @__PURE__ */ defineCopy(
   'i18n:first-note-demo',
   EN,
+  { es: () => import('./demo-cues.messages.es') },
 )

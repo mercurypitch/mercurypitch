@@ -122,6 +122,6 @@ const BUDGETS = {
 export const ROOM_KIT = /* @__PURE__ */ defineCopy(
   'i18n:room-kit',
   EN,
-  {},
+  { es: () => import('./room-kit.messages.es') },
   { budgets: BUDGETS },
 )

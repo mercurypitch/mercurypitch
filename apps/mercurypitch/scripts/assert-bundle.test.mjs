@@ -642,6 +642,15 @@ describe("the scan for Cloud's words", () => {
     for (const literal of [
       'Tu suscripción se renueva cada mes',
       'Importa tu canción y cántala',
+      '1 canción de karaoke gratis al mes',
+      'Ya has usado tu calentamiento gratis.',
+      'Regalo de lanzamiento para cuentas nuevas',
+      'Primero separa una canción en la sala Karaoke',
+      'Toca una canción que has separado en su voz y su banda',
+      'Aún no tienes canciones propias',
+      'Cantar tus propias canciones',
+      'Elige una canción de Archivos',
+      'Nuestros servidores separan la voz',
       'Dein Abo verlängert sich jeden Monat',
       'Songs importieren',
       'Ton abonnement se renouvelle',
@@ -660,6 +669,8 @@ describe("the scan for Cloud's words", () => {
     // Words of a shared surface in the same languages pass.
     for (const literal of [
       'Escucha tu canción',
+      'Los ejemplos y tus canciones, juntos',
+      'Primera nota toca una canción y para donde entra la voz',
       'Am Abend singen',
       'Une chanson pour toi',
       'Canta una canzone',

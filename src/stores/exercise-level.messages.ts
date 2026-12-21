@@ -40,6 +40,6 @@ const BUDGETS = {
 export const EXERCISE_LEVEL = /* @__PURE__ */ defineCopy(
   'i18n:exercise-level',
   EN,
-  {},
+  { es: () => import('./exercise-level.messages.es') },
   { budgets: BUDGETS },
 )
