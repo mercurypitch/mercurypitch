@@ -13,7 +13,7 @@ export const MESSAGES = registerCatalog('i18n:ear-gravity-drill.es', {
   // ── On its "?" sheet ──
   measures: '{faculty} · escala cromática',
   description:
-    'Una cadencia fija la tonalidad y suena una nota (cualquiera de las doce, no solo las de la escala). Di cuál es: las siete de la escala, por su número; las demás, por hacia dónde tiran (♭2, ♭3, ♯4, ♭6, ♭7). Las respuestas en pantalla cuentan para el índice de Gravedad, y al azar se acierta una de cada doce; las cantadas o tocadas llevan un índice aparte y nunca cambian la dificultad de las preguntas.',
+    'Una cadencia fija la tonalidad y suena una nota (cualquiera de las doce, no solo las de la escala). Di cuál es: las siete de la escala, por su número; las demás, según hacia dónde tiran (♭2, ♭3, ♯4, ♭6, ♭7). Las respuestas en pantalla cuentan para el índice de Gravedad, y al azar se acierta una de cada doce; las cantadas o tocadas llevan un índice aparte y nunca cambian la dificultad de las preguntas.',
 
   // ── Before a run ──
   prompt: 'Una cadencia y después una nota (cualquiera de las doce). ¿Cuál?',

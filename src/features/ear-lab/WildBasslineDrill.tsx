@@ -121,7 +121,7 @@ export function WildBasslineDrill(props: WildDrillProps): JSX.Element {
       }))}
       columns={7}
       controller={controller}
-      revealName={nameOf}
+      revealName={(id) => IN_THE_WILD.inLine({ degree: nameOf(id) })}
       revealTitle={nameOf}
       instrument={() => (
         <ProgressionTrain count={2} sounding={sounding()} reveal={told()} />

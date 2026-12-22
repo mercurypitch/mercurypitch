@@ -14,7 +14,7 @@ export const MESSAGES = registerCatalog('i18n:ear-pulse-drill.es', {
   // ── On its "?" sheet ──
   measures: '{faculty} · dictado',
   description:
-    'Cuatro clics marcan la entrada y suena un compás de golpes. Después espera: no suena nada hasta tu primer toque (en la pantalla o con la tecla Espacio), que es el primer golpe, llegue cuando llegue. Desde ahí el pulso te acompaña y el compás se llena de izquierda a derecha. Toca el resto del ritmo al mismo tempo, cada golpe en orden y ninguno de más. La lectura es la subdivisión más fina a la que llegas: negras, corcheas, tresillos o semicorcheas.',
+    'Cuatro clics marcan la entrada y suena un compás de golpes. Después la app te espera: no suena nada hasta tu primer toque (en la pantalla o con la tecla Espacio), que es el primer golpe, llegue cuando llegue. Desde ahí el pulso te acompaña y el compás se llena de izquierda a derecha. Toca el resto del ritmo al mismo tempo, cada golpe en orden y ninguno de más. La lectura es la subdivisión más fina a la que llegas: negras, corcheas, tresillos o semicorcheas.',
 
   // ── Before the first call ──
   prompt: 'Un compás de golpes y, después, uno tuyo. Repite el ritmo.',

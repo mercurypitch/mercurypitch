@@ -14,12 +14,11 @@ export const MESSAGES = registerCatalog('i18n:ear-lab-cloud.es', {
   // ── Merc's line on a station's sheet ──
   colorLine:
     'En Acordes suena uno; en Cadencia, varios seguidos. La mesa pide una canción tuya.',
-  wildLine:
-    'Tus propias canciones, leídas por las notas en las que cae tu voz.',
+  wildLine: 'Tus propias canciones, analizadas: en qué notas cae tu voz.',
 
   // ── The Field Book with no song yet ──
   noSongs:
-    'Aún no hay canciones. Importa una en la sala de Karaoke y su página aparecerá aquí.',
+    'Aún no hay canciones. Importa una en la sala Karaoke y su página aparecerá aquí.',
 
   // ── The Ear Path ──
   firstWildNote: 'Una prueba con una de tus propias canciones.',

@@ -41,15 +41,15 @@ export const MESSAGES = registerCatalog('i18n:ear-desk-drills.es', {
   weightCaption: 'Realce',
   weightRight: select({
     first:
-      'Sí. La primera pesaba más: {level} por debajo de 120\u00a0Hz. El realce se reduce.',
+      'Sí. La primera pesaba más: +{level} por debajo de 120\u00a0Hz. El realce se reduce.',
     second:
-      'Sí. La segunda pesaba más: {level} por debajo de 120\u00a0Hz. El realce se reduce.',
+      'Sí. La segunda pesaba más: +{level} por debajo de 120\u00a0Hz. El realce se reduce.',
   }),
   weightWrong: select({
     first:
-      'Era la primera: {level} más por debajo de 120\u00a0Hz. El realce aumenta.',
+      'Era la primera: +{level} por debajo de 120\u00a0Hz. El realce aumenta.',
     second:
-      'Era la segunda: {level} más por debajo de 120\u00a0Hz. El realce aumenta.',
+      'Era la segunda: +{level} por debajo de 120\u00a0Hz. El realce aumenta.',
   }),
   weightTold: select({
     first: 'La primera (con realce)',
@@ -58,7 +58,7 @@ export const MESSAGES = registerCatalog('i18n:ear-desk-drills.es', {
 
   // ── Critique: what is wrong with the mix? ──
   critiqueDescription:
-    'Un fragmento de la mezcla con un defecto: barro en torno a 250\u00a0Hz, sonido a caja en torno a 500, aspereza en 3\u00a0kHz, sibilancia desde 8\u00a0kHz, un compresor que bombea o el estéreo estrechado. Di cuál es. Tras un fallo vuelve a sonar. Lleva un índice aparte, el de la mesa, y nunca mueve la marca del cristal.',
+    'Un fragmento de la mezcla con un defecto: barro en torno a 250\u00a0Hz, sonido a caja en torno a 500, aspereza en 3\u00a0kHz, sibilancia desde 8\u00a0kHz, un compresor que bombea o el estéreo estrechado. Di cuál es. Tras un fallo vuelve a sonar. Esta prueba lleva un índice aparte, el de la mesa, y nunca mueve la marca del cristal.',
   critiquePrompt: 'A esta mezcla le pasa algo. ¿Qué?',
   critiqueQuestion: '¿Qué le pasa a la mezcla?',
 } satisfies Translation<DeskDrillsMessages>)

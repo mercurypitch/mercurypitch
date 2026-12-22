@@ -41,7 +41,7 @@ export const MESSAGES = registerCatalog('i18n:ear-plate.es', {
   roundByRound: 'Pregunta a pregunta',
   dot: select({
     right: '{round}: acierto',
-    skipped: '{round}: sin responder',
+    skipped: '{round}: sin contar',
     missed: '{round}: sin acertar',
   }),
 

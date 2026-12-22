@@ -12,7 +12,7 @@
 import type { JSX } from 'solid-js'
 import { For, Show } from 'solid-js'
 import type { MicState } from '@/components/room-kit/mic-state'
-import { scaleDegreeWord } from '@/lib/ear/degree-words'
+import { ladderNumber, scaleDegreeWord } from '@/lib/ear/degree-words'
 import { PHRASE_DEGREES } from '@/lib/ear/phrase'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { micLevelFraction } from '@/lib/mic-level'
@@ -79,7 +79,7 @@ export function PhraseConsole(props: PhraseConsoleProps): JSX.Element {
           {(degree) => (
             <StagePad
               keycap={String(degree)}
-              label={degree === 8 ? '1′' : String(degree)}
+              label={ladderNumber(degree)}
               sub={under(degree)}
               disabled={!props.armed}
               onClick={() => props.onTap(degree)}

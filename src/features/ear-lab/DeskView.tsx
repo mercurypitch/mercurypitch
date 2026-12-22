@@ -126,7 +126,7 @@ export function DeskView(props: DeskViewProps): JSX.Element {
               pct: current.progress.pct,
             })
       case 'error':
-        return current.said ?? DESK_VIEW.failed
+        return DESK_VIEW.failed
       case 'ready':
         return DESK_VIEW.ready({ source: current.source.label })
     }

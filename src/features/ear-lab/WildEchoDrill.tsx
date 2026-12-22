@@ -19,7 +19,7 @@ import { createSignal, Show } from 'solid-js'
 import { levelFromRms } from '@/components/room-kit/voice-level'
 import { useEngines } from '@/contexts/EngineContext'
 import type { EarBankItem } from '@/lib/ear/banks'
-import { songDegreeWord, songPhraseWords } from '@/lib/ear/degree-words'
+import { degreeWord, songDegreeWord, songPhraseWords, } from '@/lib/ear/degree-words'
 import { guessRate } from '@/lib/ear/drills'
 import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import type { PhraseVerdict } from '@/lib/ear/phrase'
@@ -71,8 +71,13 @@ export function WildEchoDrill(props: WildDrillProps): JSX.Element {
   const [answered, setAnswered] = createSignal<number[]>([])
   const [verdict, setVerdict] = createSignal<PhraseVerdict | null>(null)
   const [sounding, setSounding] = createSignal(0)
+  /** A song's degrees are named within the octave: its tonic above is home
+   *  again, "Do" as below. Where a degree is its number alone the rung keeps
+   *  the number its pad has, "8". */
   const word = (degree: number) =>
-    songDegreeWord(degree === 8 ? 1 : degree, mode)
+    degree === 8
+      ? degreeWord(songDegreeWord(1, mode), '8')
+      : songDegreeWord(degree, mode)
 
   function makeTrial(item: EarBankItem): IdentificationTrial {
     const wild = items.get(item.itemId)

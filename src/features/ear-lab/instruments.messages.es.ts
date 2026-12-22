@@ -39,7 +39,8 @@ export const MESSAGES = registerCatalog('i18n:ear-instruments.es', {
   answerLeap: 'Dos notas: di el intervalo',
   answerStack:
     'Un acorde, con una fundamental distinta cada vez: di de qué tipo es',
-  answerDesk: 'Una banda realzada, la mezcla más pesada, un defecto con nombre',
+  answerDesk:
+    'Una mezcla: qué banda está realzada, qué versión pesa más o qué defecto tiene',
   answerContour: 'Dos sonidos rápidos: si sube, baja o sigue igual',
   answerEcho: 'Una frase en una tonalidad fijada: repítela en orden',
   answerSpan: 'La frase crece nota a nota: ¿cuántas recuerdas?',

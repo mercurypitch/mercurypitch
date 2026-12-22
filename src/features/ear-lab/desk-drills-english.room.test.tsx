@@ -309,19 +309,20 @@ describe("the Desk's page", () => {
     )
   })
 
-  it('says why it has no source, in its own words where none came', async () => {
-    loop.fails = Object.create(null)
-    open(desk)
-    await vi.advanceTimersByTimeAsync(0)
-    expect(stage().status).toBe('The desk could not render its source.')
-    expect(under()).toEqual(['The desk could not render its source.', NOTE])
-
-    startOver()
-    loop.fails = new Error('Unable to decode audio data')
-    open(desk)
-    await vi.advanceTimersByTimeAsync(0)
-    expect(stage().status).toBe('Unable to decode audio data')
-    expect(under()).toEqual(['Unable to decode audio data', NOTE])
+  it("says in its own words that it has no source, never in the browser's", async () => {
+    const logged = vi.spyOn(console, 'warn').mockReturnValue()
+    for (const thrown of [
+      Object.create(null),
+      new Error('Unable to decode audio data'),
+    ]) {
+      startOver()
+      loop.fails = thrown
+      open(desk)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(stage().status).toBe('The desk could not render its source.')
+      expect(under()).toEqual(['The desk could not render its source.', NOTE])
+      expect(logged).toHaveBeenLastCalledWith(expect.any(String), thrown)
+    }
   })
 })
 

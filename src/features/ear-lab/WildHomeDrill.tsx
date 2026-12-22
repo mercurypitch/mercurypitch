@@ -119,7 +119,8 @@ export function WildHomeDrill(props: WildDrillProps): JSX.Element {
       }))}
       columns={7}
       controller={controller}
-      revealName={nameOf}
+      revealName={(id) => IN_THE_WILD.inLine({ degree: nameOf(id) })}
+      revealTitle={nameOf}
       instrument={() => (
         <TuningFork
           cadenceStep={planted() ? 4 : 0}

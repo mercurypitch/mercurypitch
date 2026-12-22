@@ -16,11 +16,11 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.es', {
   // ── Merc over the bench ──
   newHere: '¿Primera vez aquí? Empieza por las tres de hoy.',
   drillsLeft: select({
-    '1': 'Queda una. {drill}.',
+    '1': 'Queda una: {drill}.',
     '2': 'Quedan dos. ¿Ahora {drill}?',
     '3': 'Hoy, tres cortas. ¿Primero {drill}?',
   }),
-  doneForToday: 'Hecho por hoy. Las estaciones siguen abiertas.',
+  doneForToday: 'Ya está por hoy. Las estaciones siguen abiertas.',
 
   // ── The bench's headline before anything is measured ──
   noReadings: 'Aún no hay lecturas.',
@@ -42,7 +42,8 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.es', {
 
   // ── The Ear Report, where it is offered ──
   earReport: 'Informe del oído',
-  reportLine: 'Qué sonidos confunde tu oído y cómo ha cambiado cada facultad.',
+  reportLine:
+    'Qué sonidos confunde tu oído y cómo ha cambiado cada una de sus facultades.',
 
   // ── The kind of run, under the drill's name ──
   mode: select({
@@ -57,7 +58,7 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.es', {
     rated: 'Con índice, suena una vez.',
     sealed: 'Al calibrar, suena una vez.',
   }),
-  replaysAfter: 'Para repetir, responde.',
+  replaysAfter: 'Para repetir, responde primero.',
 
   // ── Compare, after a miss ──
   compare: 'Comparar: {answer} y, después, tu respuesta: {pick}',
@@ -171,7 +172,7 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.es', {
   runPaused: 'la ronda está en pausa',
   waiting: select({
     pair: 'Te espero. Este par suena otra vez desde el principio.',
-    one: 'Te espero. Esta suena otra vez desde el principio.',
+    one: 'Te espero. Esta pregunta suena otra vez desde el principio.',
     kept: 'Te espero. No se ha perdido nada.',
   }),
   answersKept: 'Tus respuestas hasta ahora se conservan.',
@@ -193,8 +194,8 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.es', {
   }),
   headphonesHead: 'Los auriculares ayudan',
   headphonesLine: 'Un altavoz pequeño emborrona las diferencias más finas.',
-  marksHead: 'Marca el cristal',
-  marksLine: 'Sella el punto en el que estás ahora.',
+  marksHead: 'La calibración marca el cristal',
+  marksLine: 'Esto sella el punto en el que estás ahora.',
   marksLineFrom:
     'La práctica estima {estimate}. Esto sella el punto en el que estás ahora.',
   stopHead: 'Puedes parar cuando quieras',
@@ -213,7 +214,7 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.es', {
     cadence: 'Con qué seguridad reconoces de oído una progresión.',
     bassline: 'Con qué seguridad sigues las fundamentales de una canción.',
     leap: 'Con qué seguridad dices la distancia entre dos notas.',
-    contour: 'Con qué seguridad oyes hacia dónde va una línea.',
+    contour: 'Con qué seguridad oyes hacia dónde va una melodía.',
     echo: 'Con qué seguridad recuerdas una frase y la repites.',
     stack: 'Con qué seguridad oyes de qué tipo es un acorde.',
     pulse: 'Con qué limpieza repites un ritmo.',
@@ -265,9 +266,9 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.es', {
     other: '{n} bien cantadas',
   }),
   tappedBackClean: plural({
-    one: '{n} repetida sin fallos',
-    many: '{n} repetidas sin fallos',
-    other: '{n} repetidas sin fallos',
+    one: '{n} tocada sin fallos',
+    many: '{n} tocadas sin fallos',
+    other: '{n} tocadas sin fallos',
   }),
   tappedClean: plural({
     one: '{n} tocada sin fallos',
@@ -293,16 +294,16 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.es', {
   trackNoReading: 'sin lectura',
 
   // ── Where it slipped ──
-  missedOnce: '1 fallo, en {level}',
+  missedOnce: '1 sin acertar, en {level}',
   missesAbove: plural({
-    one: '{n} fallo, ninguno por encima de {level}',
-    many: '{n} de fallos, ninguno por encima de {level}',
-    other: '{n} fallos, ninguno por encima de {level}',
+    one: '{n} sin acertar, ninguna por encima de {level}',
+    many: '{n} sin acertar, ninguna por encima de {level}',
+    other: '{n} sin acertar, ninguna por encima de {level}',
   }),
   missesBelow: plural({
-    one: '{n} fallo, ninguno por debajo de {level}',
-    many: '{n} de fallos, ninguno por debajo de {level}',
-    other: '{n} fallos, ninguno por debajo de {level}',
+    one: '{n} sin acertar, ninguna por debajo de {level}',
+    many: '{n} sin acertar, ninguna por debajo de {level}',
+    other: '{n} sin acertar, ninguna por debajo de {level}',
   }),
   times: select({
     '1': 'una vez',
@@ -344,7 +345,7 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.es', {
   }),
 
   // ── Merc, beside a plate ──
-  nothingToRead: 'Aún no hay nada que leer. Empieza otra vez cuando quieras.',
+  nothingToRead: 'Aún no hay lectura. Empieza otra vez cuando quieras.',
   read: select({
     first: '{reading}. Una primera lectura.',
     steady: '{reading}. Se mantiene.',
@@ -363,7 +364,7 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.es', {
 
   // ── A practice on one slip ──
   practise: 'Practicar {expected} frente a {answered}',
-  onlyThese: 'Esta vez solo {first} y {second}. Di cuál es.',
+  onlyThese: 'Esta vez solo {first} frente a {second}. Di cuál es.',
   tally: plural({
     one: '{right} de {n}.',
     many: '{right} de {n}.',

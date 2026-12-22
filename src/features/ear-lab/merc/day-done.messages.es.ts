@@ -14,7 +14,7 @@ export const MESSAGES = registerCatalog(
   {
     // ── The head ──
     headline: 'Las tres, hechas.',
-    merc: 'Tres lecturas más. ¿Mañana a la misma hora?',
+    merc: 'Ya tienes tres lecturas más. ¿Mañana a la misma hora?',
     close: 'Cerrar y volver a la sala Ear Lab',
 
     // ── What each drill moved, a row for each ──
@@ -46,7 +46,7 @@ export const MESSAGES = registerCatalog(
     orbLitMany: 'Luz {place} encendida: {orb}.',
 
     // ── The morning reminder, on a phone ──
-    remind: 'Recuérdamelo mañana a las 8:30',
+    remind: 'Recordármelo mañana a las 8:30',
     reminderTitle: 'Merc',
     reminder: 'Las tres de hoy te esperan en la sala Ear Lab.',
     refused:

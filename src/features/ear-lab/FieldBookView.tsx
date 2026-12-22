@@ -10,7 +10,7 @@
 // ============================================================
 
 import type { JSX } from 'solid-js'
-import { createEffect, createMemo, createSignal, For, Show } from 'solid-js'
+import { createEffect, createMemo, createSignal, For, Show, untrack, } from 'solid-js'
 import { useEngines } from '@/contexts/EngineContext'
 import type { WildKind, WildTrack } from '@/lib/ear/wild'
 import { keyLabel, WILD_DRILLS } from '@/lib/ear/wild'
@@ -24,7 +24,7 @@ import { FieldBookPage } from './FieldBookPage'
 import { SONG_READING } from './song-reading.messages'
 import { EarStage } from './stage-switch'
 import { defaultDeps } from './wild-analysis'
-import { ensureWildReading, fieldBookSessionId, readingErrorWords, readingStep, songName, UNREAD_STATE, wildReadingState, } from './wild-store'
+import { ensureWildReading, fieldBookSessionId, forgetFailedReading, readingErrorWords, readingStep, songName, UNREAD_STATE, wildReadingState, } from './wild-store'
 import { WildBasslineDrill } from './WildBasslineDrill'
 import { WildEchoDrill } from './WildEchoDrill'
 import { WildHomeDrill } from './WildHomeDrill'
@@ -87,6 +87,10 @@ export function FieldBookView(props: FieldBookViewProps): JSX.Element {
     const key = state().reading?.book.key
     return key ? keyLabel(key) : null
   }
+  /** The key, or that the song is still being read for it. A song that could
+   *  not be read has neither. */
+  const keyLine = () =>
+    keyWord() ?? (state().status === 'error' ? null : FIELD_BOOK.keyReading)
   const counts = () => {
     const book = state().reading?.book
     return book
@@ -109,6 +113,10 @@ export function FieldBookView(props: FieldBookViewProps): JSX.Element {
     const longest = Math.max(0, ...measured)
     return longest > 0 ? longest : null
   }
+
+  // A song that failed at an earlier visit is tried again at this one.
+  const opened = untrack(fieldBookSessionId)
+  if (opened !== null) forgetFailedReading(opened)
 
   // Read the song when the page opens; the store shares one reading.
   createEffect(() => {
@@ -206,11 +214,11 @@ export function FieldBookView(props: FieldBookViewProps): JSX.Element {
         drillId="field-book"
         name={title()}
         mode={FIELD_BOOK.underTitle}
-        progress={keyWord() ?? FIELD_BOOK.keyReading}
-        chip={() => ({
-          label: FIELD_BOOK.key,
-          value: keyWord() ?? FIELD_BOOK.keyReading,
-        })}
+        progress={keyLine() ?? ''}
+        chip={() => {
+          const value = keyLine()
+          return value === null ? null : { label: FIELD_BOOK.key, value }
+        }}
         status={status()}
         instrument={() => (
           <FieldBookPage

@@ -15,15 +15,15 @@ export const MESSAGES = registerCatalog('i18n:ear-field-book.es', {
   name: 'El cuaderno de campo',
   underTitle: 'el cuaderno de campo',
   key: 'Tonalidad',
-  keyReading: 'leyendo',
+  keyReading: 'analizando',
 
   // ── What Merc says of the song ──
   noSong:
     'No hay ninguna canción abierta. Elige una en el cuaderno de campo, desde el banco de trabajo.',
   opening: 'Abriendo la canción…',
-  reading: 'Leyendo la canción: {step} · {pct}\u00a0%',
+  reading: 'Analizando la canción: {step} · {pct}\u00a0%',
   found: '{key}: {landings}, {phrases} y {rootMotions}.',
-  read: 'Leída.',
+  read: 'Analizada.',
 
   // ── The three drills' tiles ──
   // The third says `cambios` alone: it has no room for `de fundamental`, which
@@ -44,7 +44,7 @@ export const MESSAGES = registerCatalog('i18n:ear-field-book.es', {
     other: '{n} cambios · {rating}',
   }),
   noneTile: 'sin resultados · {rating}',
-  unreadTile: 'cuando se lea la canción',
+  unreadTile: 'cuando se analice la canción',
   rated: 'índice {rating}',
   unrated: 'sin índice',
 } satisfies Translation<FieldBookMessages>)
