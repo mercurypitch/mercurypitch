@@ -1455,9 +1455,19 @@
     padding-inline: 1px;
   }
 
-  /* The Grid's four: "Fourth" at 20 px is wider than its pad. */
+  /* The Grid's four: "Fourth" at 20 px is wider than its pad, and so is
+     "The answer" under a name. The name is smaller, the label takes two
+     lines, and both stand low, clear of the mark in the corner. */
   .pads[data-shape='row4'] .padLabel {
     font-size: 17px;
+  }
+
+  .pads[data-shape='row4'] .padCaption {
+    white-space: normal;
+  }
+
+  .pads[data-shape='row4'] .pad:has(.padCaption:not(:empty)) {
+    justify-content: flex-end;
   }
 }
 

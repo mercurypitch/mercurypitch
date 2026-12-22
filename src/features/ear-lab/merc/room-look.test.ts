@@ -311,20 +311,39 @@ describe('a width asked by a container query', () => {
     },
   )
 
-  it.each([320, 360, 375, 390])(
-    "The Grid's widest pad, Fourth, keeps its word whole on a phone of %i px",
+  describe.each([320, 360, 375, 390])(
+    "The Grid's four pads in one row, on a phone of %i px",
     (width) => {
-      const size = given(
-        width,
-        ['.padLabel', ".pads[data-shape='row4'] .padLabel"],
-        'font-size',
+      const gap = parseInt(
+        given(width, [".pads[data-shape='row4']"], 'gap') ?? '',
+        10,
       )
-      const gap = given(width, [".pads[data-shape='row4']"], 'gap')
-      // Four pads and three gaps; a pad's own edges and its 4 px each side.
-      const room = (width - 32 - 3 * parseInt(gap ?? '', 10)) / 4 - 10
-      // 63.2 px in Inter 600 at 20 px, the size a pad's name has.
-      const word = (63.2 / 20) * parseInt(size ?? '20', 10)
-      expect(word).toBeLessThanOrEqual(room)
+      // Four pads and three gaps, and inside each pad's own edges.
+      const inside = (width - 32 - 3 * gap) / 4 - 2
+
+      it('keeps the longest name, Fourth, in one word', () => {
+        const size = given(
+          width,
+          ['.padLabel', ".pads[data-shape='row4'] .padLabel"],
+          'font-size',
+        )
+        // 63.2 px in Inter 600 at 20 px, the size a pad's name has. A pad
+        // keeps 4 px free on each side.
+        const word = (63.2 / 20) * parseInt(size ?? '20', 10)
+        expect(word).toBeLessThanOrEqual(inside - 8)
+      })
+
+      it('keeps what it says under a name inside the pad', () => {
+        const twoLines =
+          given(
+            width,
+            [".pads[data-shape='row4'] .padCaption"],
+            'white-space',
+          ) === 'normal'
+        // In Inter 600 at 13 px: "The answer" on one line, or the longest
+        // word a language has there on two ("correcta").
+        expect(twoLines ? 53 : 73.6).toBeLessThanOrEqual(inside)
+      })
     },
   )
 
