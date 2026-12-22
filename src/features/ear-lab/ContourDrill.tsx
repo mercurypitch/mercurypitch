@@ -19,8 +19,11 @@ import { createSignal } from 'solid-js'
 import { useEngines } from '@/contexts/EngineContext'
 import { CONTOUR_BANK } from '@/lib/ear/banks'
 import { findIdentificationDrill } from '@/lib/ear/drills'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { compareSequence, CONTOUR_TIMING, sleep } from '@/lib/ear/timing'
 import { EAR_LAB_WITH_MERC } from '@/lib/native-build'
+import { CONTOUR_DIRECTIONS } from './contour-directions.messages'
+import { CONTOUR_DRILL } from './contour-drill.messages'
 import { IconDown, IconSame, IconUp } from './ear-icons'
 import { playToneFor } from './ear-sound'
 import type { IdentificationCompare } from './IdentificationDrillView'
@@ -30,32 +33,23 @@ import { StylusTrace } from './StylusTrace'
 import type { IdentificationTrial } from './use-identification-controller'
 import { useIdentificationController } from './use-identification-controller'
 
-// A name follows "That was" (IdentificationDrillView) and stands in Merc's
-// line over the plate ("Up slipped to the same twice."), so it is written
-// lower case: "That was the same."
+/** The three pads, in order. */
 const DIRECTIONS = [
-  { id: 'up', label: 'Up', name: 'up', icon: () => <IconUp /> },
-  { id: 'down', label: 'Down', name: 'down', icon: () => <IconDown /> },
-  { id: 'same', label: 'Same', name: 'the same', icon: () => <IconSame /> },
+  { id: 'up', icon: () => <IconUp /> },
+  { id: 'down', icon: () => <IconDown /> },
+  { id: 'same', icon: () => <IconSame /> },
 ] as const
 
 function asDirection(id: string | null): ContourDirection | null {
   return id === 'up' || id === 'down' || id === 'same' ? id : null
 }
 
-/** A pair by the way it went, as it is said. */
-const SPOKEN: Readonly<Record<ContourDirection, string>> = {
-  up: 'rise',
-  down: 'fall',
-  same: 'repeated note',
-}
-
 /** Compare's words, for the native room alone. */
 const CONTOUR_COMPARE: IdentificationCompare | undefined = EAR_LAB_WITH_MERC
   ? {
       names: (answerId, pickId) => ({
-        answer: `the ${SPOKEN[asDirection(answerId) ?? 'same']}`,
-        pick: SPOKEN[asDirection(pickId) ?? 'same'],
+        answer: CONTOUR_DRILL.compareAnswer(asDirection(answerId) ?? 'same'),
+        pick: CONTOUR_DRILL.comparePick(asDirection(pickId) ?? 'same'),
       }),
     }
   : undefined
@@ -151,22 +145,23 @@ export function ContourDrill(props: { onBack: () => void }): JSX.Element {
 
   return (
     <IdentificationDrillView
-      title="Contour"
+      title={EAR_DRILLS.contour}
       drillId="contour"
-      measures="Shape · direction"
-      description="Two quick tones: up, down or the same? Easy until the gaps shrink: the top tier plays quarter-tone and finer moves, where contour hearing meets raw discrimination."
-      prompt="Two quick tones. Which way did the second one go?"
+      measures={CONTOUR_DRILL.measures({ faculty: EAR_DRILLS.facultyShape })}
+      description={CONTOUR_DRILL.description}
+      prompt={CONTOUR_DRILL.prompt}
       listenHint="Listen…"
-      answerHint="Which way did it move?"
+      answerHint={CONTOUR_DRILL.question}
       choices={DIRECTIONS.map((d) => ({
         id: d.id,
-        label: d.label,
-        inLine: d.name,
+        label: CONTOUR_DIRECTIONS.name(d.id),
+        inLine: CONTOUR_DRILL.inLine(d.id),
         icon: d.icon,
       }))}
       columns={3}
       controller={controller}
-      revealName={(id) => DIRECTIONS.find((d) => d.id === id)?.name ?? id}
+      revealName={(id) => CONTOUR_DRILL.inLine(asDirection(id) ?? 'same')}
+      revealTitle={(id) => CONTOUR_DRILL.alone(asDirection(id) ?? 'same')}
       compare={CONTOUR_COMPARE}
       instrument={() => (
         <StylusTrace

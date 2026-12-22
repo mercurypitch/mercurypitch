@@ -17,6 +17,7 @@ import { arrivalAge, useArrivals, useStageClock } from './clock'
 import { clamp, easeInOut, hundredth, lerp, lineD, progress, tenth, } from './draw'
 import { Glow, LitDefs, litIds, Orb, paint, RED, Ring, TEAL, TEAL_PALE, WHITE, } from './kit'
 import styles from './lit.module.css'
+import { LIT_DIAL } from './lit-dial.messages'
 
 /** The instrument's height: the stage over the twelve pads. */
 const HEIGHT = 333
@@ -97,11 +98,11 @@ export function LitDial(props: IndexArcProps): JSX.Element {
   const label = (): string => {
     const reveal = props.reveal
     if (reveal !== null)
-      return `An arc of twelve semitones: ${reveal.name}, ${reveal.semitones} semitones`
-    if (props.hunting) return 'An arc of twelve semitones, the needle hunting'
+      return LIT_DIAL.told(reveal.semitones, { name: reveal.name })
+    if (props.hunting) return LIT_DIAL.hunting
     return props.sounding > 0
-      ? `An arc of twelve semitones, note ${props.sounding} sounding`
-      : 'An arc of twelve semitones at rest'
+      ? LIT_DIAL.sounding({ note: props.sounding })
+      : LIT_DIAL.atRest
   }
 
   return (
@@ -143,10 +144,10 @@ export function LitDial(props: IndexArcProps): JSX.Element {
         }}
       </For>
       <text x={CX - R} y={CY + 18} class={styles.small} text-anchor="middle">
-        root
+        {LIT_DIAL.root}
       </text>
       <text x={CX + R} y={CY + 18} class={styles.small} text-anchor="middle">
-        octave
+        {LIT_DIAL.octave}
       </text>
       <Show when={props.reveal !== null && needle().at > 0.05}>
         <g data-part="band">
@@ -223,7 +224,7 @@ export function LitDial(props: IndexArcProps): JSX.Element {
               class={styles.caption}
               text-anchor="middle"
             >
-              {reveal().semitones} semitone{reveal().semitones === 1 ? '' : 's'}
+              {LIT_DIAL.semitones(reveal().semitones)}
             </text>
           </g>
         )}
