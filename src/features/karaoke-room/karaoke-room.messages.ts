@@ -113,7 +113,8 @@ const EN = {
     iPad: 'Remove from this iPad',
     tablet: 'Remove from this tablet',
   }),
-  // The title of a song whose file has no name.
+  // The title of a song whose file has no name. What the finder learns of a
+  // song keeps the title it had that day, in the language of that day.
   untitledSong: 'Untitled song',
 
   // ── The room's pictures: the sheet the room's name opens ──
