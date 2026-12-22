@@ -384,6 +384,10 @@ from the file size ratchets ([METRICS.md](METRICS.md)).
   of whatever wraps, is cut or leaves its box. Seven of the Karaoke studio's
   budgets were too long by a character or two (`karaoke-studio.messages.ts`,
   `karaoke-playlists.messages.ts`, `karaoke-song-card.messages.ts`).
+- Budgets cost a phone nothing: the tests read them and a build leaves them
+  out (`withoutLimits` in `scripts/vite-i18n-languages.mjs`). It knows
+  `{ budgets: BUDGETS }` and a table written in its place, and fails the
+  build on any other form.
 
 **Words another part still reads, a lazy component's words, and slots no local
 build opens.**
