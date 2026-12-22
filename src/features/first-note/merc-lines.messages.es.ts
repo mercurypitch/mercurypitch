@@ -33,10 +33,10 @@ export const MESSAGES = registerCatalog('i18n:first-note-merc.es', {
   // ── At the result (said aloud) ──
   allOn: 'Todas las entradas en la nota. Oyes dónde te espera una canción.',
   mostBar:
-    'Buena ronda. El último compás de la banda suele llevar la nota de la voz.',
-  someHum: 'Tararea con la banda y entra donde para.',
+    'Una buena ronda. El último compás de la banda suele llevar la nota de la voz.',
+  someHum: 'Tararea con la banda y entra cuando pare.',
   noneLearning:
-    'Entrar en una nota pide práctica. En Aprendiz, la línea aparece desde el principio.',
+    'Entrar en una nota pide práctica. En el nivel Aprendiz, la línea aparece desde el principio.',
   bestNew: 'Nueva mejor marca en este nivel.',
   silentRun:
     'En esa ronda no he oído ninguna voz. Toca el micrófono cuando quieras.',

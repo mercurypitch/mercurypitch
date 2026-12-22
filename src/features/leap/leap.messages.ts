@@ -26,8 +26,11 @@
 // `{size}` is a size's name, from `size`. `{note}` is always a note's name
 // ("D4", "C#4"), never translated. `{level}` is the level's name as the
 // level control shows it: Learning, Singer or Professional. `{song}` is a
-// song's title, kept in English: the songs that open on a leap are named
-// as the singer knows them.
+// song's title in full, from `songTitle`.
+//
+// Three songs open on a leap, each a melody the room was built from: name
+// each as your country knows that melody, or leave it in English where it
+// has no name of its own there. A song cannot be swapped for another.
 
 import { defineCopy, plural, select } from '@/lib/i18n/copy'
 
@@ -70,6 +73,21 @@ const EN = {
     'up-an': 'up an {size}',
     'down-a': 'down a {size}',
     'down-an': 'down an {size}',
+  }),
+
+  // ── The songs that open on a leap, by its size ──
+  // In full, on the result's rows: Wagner's Bridal Chorus on a fourth, the
+  // nursery tune on a fifth and the Scottish song on a sixth.
+  songTitle: select({
+    fourth: 'Here Comes the Bride',
+    fifth: 'Twinkle, Twinkle, Little Star',
+    sixth: 'My Bonnie Lies over the Ocean',
+  }),
+  // The same, as Merc says it inside a line (merc-lines.messages.ts).
+  songShort: select({
+    fourth: 'Here Comes the Bride',
+    fifth: 'Twinkle, Twinkle',
+    sixth: 'My Bonnie',
   }),
 
   // ── The leap's lamp, under the chip ──
@@ -127,11 +145,14 @@ export type LeapMessages = typeof EN
  *                 the chip over the stage: 224.5 px of Inter 600 at 14 px
  *                 (7.03 px a character), 31 drawn, as the kit's stopOf
  *   leap, size    a leap's name: on the lamp under the chip, 210.3 px of
- *                 Inter 700 at 13 px (6.58), and on a result's row, where it
- *                 is tighter: 164.4 px of Inter 600 at 15 px (7.53) beside
- *                 three tries' marks and the count, 21 drawn. A size takes
- *                 13 ("minor sixth" is 11), and a leap the rest, `{size}`
- *                 counting 6 as written: 14
+ *                 Inter 700 at 13 px (6.58), 31 drawn, and on a result's
+ *                 row, in Inter 600 at 15 px (7.53) beside its tries' marks
+ *                 and the count. Learning and Singer ask for a fourth, a
+ *                 fifth or a sixth up to three times: 164.4 px, 21 drawn.
+ *                 Professional asks for each leap once, a third, a sixth
+ *                 with its kind and an octave among them: 204.4 px, 27
+ *                 drawn. A size takes 13 ("minor sixth" is 11), and a leap
+ *                 the rest of the 27, `{size}` counting 6 as written: 20
  *   hearAgain     over the mic: 292.3 px of Inter 600 at 15 px (7.53)
  *   landedOf      the result's count: 261.3 px of Inter 700 at 56 px with
  *                 -1.12 px between letters (27.57), 9 drawn
@@ -157,7 +178,7 @@ const BUDGETS = {
   landedOn: 34,
   itWas: 34,
   size: 13,
-  leap: 14,
+  leap: 20,
   hearAgain: 38,
   landedOf: 18,
   detail: 33,
@@ -170,6 +191,6 @@ const BUDGETS = {
 export const LEAP = /* @__PURE__ */ defineCopy(
   'i18n:leap',
   EN,
-  {},
+  { es: () => import('./leap.messages.es') },
   { budgets: BUDGETS },
 )

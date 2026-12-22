@@ -83,4 +83,8 @@ const EN = {
 
 export type HarmonyMercMessages = typeof EN
 
-export const HARMONY_MERC = /* @__PURE__ */ defineCopy('i18n:harmony-merc', EN)
+export const HARMONY_MERC = /* @__PURE__ */ defineCopy(
+  'i18n:harmony-merc',
+  EN,
+  { es: () => import('./merc-lines.messages.es') },
+)

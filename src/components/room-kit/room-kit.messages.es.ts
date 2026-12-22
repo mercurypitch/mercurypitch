@@ -14,7 +14,7 @@ export const MESSAGES = registerCatalog('i18n:room-kit.es', {
   micListening: 'Escuchando. Toca para parar',
   micOff: 'Micrófono desactivado',
   micOpening: 'Abriendo el micrófono',
-  micSettle: 'Escuchando tu nota. Toca para parar',
+  micSettle: 'Esperando tu nota. Toca para parar',
 
   // ── The chip over the stage ──
   yourTurn: 'Tu turno',

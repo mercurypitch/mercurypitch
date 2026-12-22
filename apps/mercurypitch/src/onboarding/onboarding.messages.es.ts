@@ -36,7 +36,7 @@ export const MESSAGES = registerCatalog('i18n:onboarding.es', {
   findRangeHow: 'Primero a lo grave, luego a lo agudo. Unos 20 segundos.',
   skip: 'Omitir por ahora',
   findRangeAgain: 'Encontrar mi rango otra vez',
-  skipped: 'No pasa nada. Cantemos una frase.',
+  skipped: 'No pasa nada. Mejor cantamos una frase.',
   skippedToKeep: 'Aquí lo tienes para cuando quieras.',
   withoutMic: 'Continuar sin micrófono',
   micOff: 'No te oigo. El micrófono está desactivado en Ajustes.',
@@ -184,6 +184,6 @@ export const MESSAGES = registerCatalog('i18n:onboarding.es', {
   startUnsung:
     'Buen comienzo. Algunas notas se han quedado sin cantar. Cántalas todas.',
   startMixed:
-    'Buen comienzo. Escucha otra vez y luego sigue a Merc nota a nota.',
+    'Buen comienzo. Escucha otra vez y luego repite la frase nota a nota.',
   warmingUp: 'Tu voz aún está calentando. Inténtalo otra vez.',
 } satisfies Translation<OnboardingMessages>)

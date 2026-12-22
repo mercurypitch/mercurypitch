@@ -88,6 +88,6 @@ const BUDGETS = {
 export const LONG_NOTE = /* @__PURE__ */ defineCopy(
   'i18n:long-note',
   EN,
-  {},
+  { es: () => import('./long-note.messages.es') },
   { budgets: BUDGETS },
 )

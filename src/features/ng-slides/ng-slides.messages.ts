@@ -94,6 +94,6 @@ const BUDGETS = {
 export const NG_SLIDES = /* @__PURE__ */ defineCopy(
   'i18n:ng-slides',
   EN,
-  {},
+  { es: () => import('./ng-slides.messages.es') },
   { budgets: BUDGETS },
 )

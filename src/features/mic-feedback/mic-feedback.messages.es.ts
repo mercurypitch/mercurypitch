@@ -15,7 +15,7 @@ export const MESSAGES = registerCatalog('i18n:mic-feedback.es', {
   micOff:
     'Tu micrófono está desactivado. Actívalo para que la app te oiga y te puntúe mientras sigues la melodía.',
   noInput:
-    'Tu micrófono está activado, pero a Mercury Pitch no le llega ningún sonido útil. Comprueba la entrada elegida y cierra otras pestañas o apps que lo usen.',
+    'Tu micrófono está activado, pero a Mercury Pitch no le llega ningún sonido útil. Comprueba la entrada elegida y cierra otras pestañas o apps que usen el micrófono.',
   tooQuiet:
     'El sonido llega demasiado bajo para seguir tu tono. Acércate, comprueba la ganancia de entrada y cierra otras pestañas o apps que usen este micrófono.',
   nudge:
@@ -25,9 +25,9 @@ export const MESSAGES = registerCatalog('i18n:mic-feedback.es', {
   // ── Noise in the room sets off notes nobody sang ──
   microphone: 'Micrófono',
   noisy:
-    'El ruido de fondo provoca notas falsas. Prueba el ajuste de ruido ambiente «Ruidoso» o ve a un sitio más silencioso.',
+    'El ruido ambiente provoca notas falsas. Prueba el ajuste «Ruidoso» o ve a un sitio más silencioso.',
   noisyStill:
-    'El ruido de fondo sigue provocando notas falsas. En un sitio más silencioso, la puntuación será más fiel.',
+    'El ruido ambiente sigue provocando notas falsas. En un sitio más silencioso, la puntuación será más fiel.',
   openMicSettings: 'Abrir ajustes',
 
   // ── The check, from a Run button ──

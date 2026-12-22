@@ -13,7 +13,7 @@ export const MESSAGES = registerCatalog('i18n:first-note-songs-cloud.es', {
   splitFirst: 'Primero separa una canción en la sala Karaoke',
   noSongs: 'Aún no tienes canciones propias',
   noSongsLine:
-    'Primera nota toca una canción que has separado en su voz y su banda, y para donde entra la voz.',
+    'Primera nota toca una canción que has separado en voz y banda, y la para donde entra la voz.',
   stepPick: 'Elige una canción de Archivos',
   stepSplit: 'Nuestros servidores separan la voz',
   stepSing: 'Entra en su primera nota, aquí',

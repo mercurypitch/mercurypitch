@@ -41,7 +41,7 @@ export const MESSAGES = registerCatalog('i18n:first-note-songs.es', {
 
   // ── The sheet ──
   title: 'Canciones',
-  lead: 'Las canciones que toca la banda antes de cada entrada. Cada ronda tiene hasta seis.',
+  lead: 'Las canciones que toca la banda antes de cada entrada. Cada ronda tiene hasta seis entradas.',
   close: 'Cerrar',
   sources: 'Cantar con',
   yourSongs: 'Tus canciones',
@@ -81,7 +81,7 @@ export const MESSAGES = registerCatalog('i18n:first-note-songs.es', {
 
   // ── Why a song sits out, under its row ──
   whyTip:
-    'Las que mejor funcionan tienen una pausa antes de cada frase y una nota clara al empezarla.',
+    'Las canciones que mejor funcionan tienen una pausa antes de cada frase y una nota clara al empezarla.',
   whyNoNotes: 'No hemos encontrado notas en su voz.',
   lines: plural({
     one: '{n} frase',
