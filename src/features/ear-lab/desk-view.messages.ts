@@ -83,6 +83,6 @@ const BUDGETS = {
 export const DESK_VIEW = /* @__PURE__ */ defineCopy(
   'i18n:ear-desk-view',
   EN,
-  {},
+  { es: () => import('./desk-view.messages.es') },
   { budgets: BUDGETS },
 )
