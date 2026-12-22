@@ -108,8 +108,9 @@ const ES: readonly (string | BannedWord)[] = [
   'desconectado',
   'desconectada',
 
-  // Rejected words, each with another the app uses for the same thing.
-  'afinación',
+  // Rejected words, each with another the app uses for the same thing. How a
+  // guitar's strings are tuned is the one `afinación` that passes, in its tuner.
+  { entry: 'afinación', except: ['i18n:guitar-tools.es'] },
   'clave',
   'tesitura',
   'puntaje',

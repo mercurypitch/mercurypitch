@@ -97,6 +97,14 @@ describe("the Spanish banned words, held to the glossary's section 9", () => {
     ]).toEqual([[], [], ['Desbloquear']])
   })
 
+  it("let a guitar's tuning be named in its tuner, and nowhere else", () => {
+    expect([
+      bannedWordsIn('Afinación', 'es', 'i18n:guitar-tools.es'),
+      bannedWordsIn('Afinación', 'es', 'i18n:guitar-modes.es'),
+      bannedWordsIn('Afinación', 'es', 'i18n:home-note.es'),
+    ]).toEqual([[], ['Afinación'], ['Afinación']])
+  })
+
   it('ban a recording for a take, and let a real one through', () => {
     expect([
       bannedWordsIn('Guarda la grabación', 'es', 'i18n:sing-take.es'),
