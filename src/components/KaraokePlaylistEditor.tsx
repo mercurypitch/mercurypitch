@@ -18,6 +18,7 @@ import type { Component } from 'solid-js'
 import { createEffect, createSignal, For, Index, Show } from 'solid-js'
 import { EntryKeyStepper } from '@/components/key-shift/EntryKeyStepper'
 import type { KaraokePlaylistItem, KaraokePlaylistRecord } from '@/db'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { createPersistedSignal } from '@/lib/storage'
 import { addItem, getPlaylistsReactive, removeItem, reorderItems, setItemKeyShift, setItemShuffleWithinGroup, setItemSinger, setItemVocalVolume, setPlaylistPlayMode, setPlaylistShuffleOrder, startPlaylist, } from '@/stores/karaoke-playlist-store'
@@ -192,7 +193,9 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
                 {KARAOKE_PLAYLISTS.autoSave}
               </span>
               <span class={styles.itemsHeaderLabel}>
-                {KARAOKE_PLAYLISTS.inPlaylist({ n: pl().items.length })}
+                {withSlots(KARAOKE_PLAYLISTS.inPlaylist(slots('n')), {
+                  n: () => pl().items.length,
+                })}
               </span>
               <button
                 class={styles.viewToggle}
@@ -571,10 +574,13 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
                         }
                       >
                         <span class={styles.targetHintActive}>
-                          {KARAOKE_PLAYLISTS.addingInto({
-                            group:
-                              groupInfo(effectiveTarget(pl())!)?.name ?? '',
-                          })}
+                          {withSlots(
+                            KARAOKE_PLAYLISTS.addingInto(slots('group')),
+                            {
+                              group: () =>
+                                groupInfo(effectiveTarget(pl())!)?.name,
+                            },
+                          )}
                         </span>
                       </Show>
                     </div>

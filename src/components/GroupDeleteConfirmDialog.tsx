@@ -32,7 +32,12 @@ export const GroupDeleteConfirmDialog: Component<
         // Closed, with no group to ask about, the dialog draws no title.
         group: props.target?.name ?? 'group',
       })}
-      message={`${songSummary()} ${KARAOKE_STUDIO.cannotUndo}`}
+      message={
+        <>
+          {songSummary()}
+          {` ${KARAOKE_STUDIO.cannotUndo}`}
+        </>
+      }
       confirmLabel={
         props.busy ? KARAOKE_STUDIO.deletingGroup : KARAOKE_STUDIO.deleteGroup
       }

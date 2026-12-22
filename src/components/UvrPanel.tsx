@@ -19,7 +19,6 @@ import { offerTourOnce } from '@/features/tours/offerTourOnce'
 import { formatFileSize } from '@/lib/audio-accept'
 import { stripAudioExtension } from '@/lib/audio-file-name'
 import { IS_DIAGNOSTIC_BUILD } from '@/lib/defaults'
-import { deviceNoun } from '@/lib/device-noun'
 import { isTvDevice } from '@/lib/device-tier'
 import { fuzzyScore } from '@/lib/fuzzy-match'
 import { KARAOKE_NIGHT_PATH, karaokeNightSessionUrl, } from '@/lib/karaoke-night-link'
@@ -59,6 +58,7 @@ import type { LaunchOfferProgressProps } from './billing/LaunchOfferProgress'
 import type { LaunchOfferRewardSheetProps } from './billing/LaunchOfferRewardSheet'
 import { CheckCircle, ChevronDown, ChevronLeft, ChevronUp, Cpu, DeviceSync, ExportFile, ExportGroup, FilePlus, ImportFile, Loader2, Music, Plus, Search, Settings, SingMic, StageCurtains, Trash2, X, XCircle, Zap, } from './icons'
 import { KARAOKE_STUDIO } from './karaoke-studio.messages'
+import { deleteAllLine, foundLine } from './karaoke-studio-lines'
 import type { SessionExportPreset } from './SessionExportDialog'
 import { SessionExportDialog } from './SessionExportDialog'
 import type { ExtraStemInput } from './StemMixer'
@@ -2793,7 +2793,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                   />
                   <Show when={sessionSearch().trim() !== ''}>
                     <span class="uvr-session-search-count">
-                      {KARAOKE_STUDIO.found(filteredSessions().length)}
+                      {foundLine(filteredSessions().length)}
                     </span>
                     <button
                       class="uvr-session-search-clear"
@@ -3579,7 +3579,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
               {IS_NATIVE_BUILD ? (
                 <>
                   <h4>{KARAOKE_STUDIO.deleteAllTitle}</h4>
-                  <p>{KARAOKE_STUDIO.deleteAllText(deviceNoun())}</p>
+                  <p>{deleteAllLine()}</p>
                 </>
               ) : (
                 <>

@@ -164,7 +164,12 @@ export const KaraokePlaylistGallery: Component = () => {
                         />
                       </Show>
                       <div class={styles.cardMeta}>
-                        <span>{KARAOKE_PLAYLISTS.songs(songCount(pl))}</span>
+                        <span>
+                          {withSlots(
+                            KARAOKE_PLAYLISTS.songs(songCount(pl), slots('n')),
+                            { n: () => songCount(pl) },
+                          )}
+                        </span>
                         <Show when={singerNames(pl).length > 0}>
                           <span class={styles.metaDot}>·</span>
                           <span
