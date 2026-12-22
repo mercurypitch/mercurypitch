@@ -49,7 +49,7 @@
 import { createSignal } from 'solid-js'
 import type { Locale, TranslationLocale } from './locale'
 import { appLocale, intlTag, PSEUDO_LOCALE } from './locale'
-import { PSEUDO_LANGUAGE } from './pseudo'
+import { PSEUDO_AVAILABLE, PSEUDO_LANGUAGE } from './pseudo'
 
 // ------------------------------------------------------------
 // What a message can be
@@ -307,23 +307,6 @@ const catalogLists = new Map<string, CatalogLists>()
 
 /** Changes whenever a catalog registers, so that a read made early re-runs. */
 const [catalogVersion, setCatalogVersion] = createSignal(0)
-
-/**
- * Whether this build can show the pseudo-language: a test build, or a unit
- * test. Both sides are build constants, so a store build folds this to
- * false and drops pseudo.ts with the branch that reaches it.
- *
- * Plain Node has no `import.meta.env`, and Playwright loads tables that
- * carry messages there (the store shots' fixtures read the Ear Lab's
- * drills), so the first line asks for it before the others read it. The
- * `?.` belongs on that line alone: Vite drops a key that a build leaves
- * undefined only where a plain dot reads it, and the web build leaves
- * VITE_PORTABLE_CONSOLE undefined.
- */
-const PSEUDO_AVAILABLE =
-  import.meta.env?.MODE !== undefined &&
-  (import.meta.env.VITE_PORTABLE_CONSOLE === 'true' ||
-    import.meta.env.MODE === 'test')
 
 const PLACEHOLDER = /\{(\w+)\}/gu
 const HAS_PLACEHOLDER = /\{\w+\}/u

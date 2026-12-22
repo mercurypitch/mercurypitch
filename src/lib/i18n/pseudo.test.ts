@@ -3,7 +3,7 @@
 // ============================================================
 
 import { describe, expect, it } from 'vitest'
-import { PSEUDO_LANGUAGE, pseudoLocalize } from './pseudo'
+import { PSEUDO_LANGUAGE, pseudoLocalize, pseudoNumber } from './pseudo'
 
 const SAMPLES = [
   'OK',
@@ -68,6 +68,16 @@ describe('pseudoLocalize', () => {
 
   it('shows nothing for an empty string', () => {
     expect(pseudoLocalize('')).toBe('')
+  })
+})
+
+describe('pseudoNumber', () => {
+  it('puts a number together again with the same marks', () => {
+    const percent = new Intl.NumberFormat('en', {
+      style: 'percent',
+      minimumFractionDigits: 1,
+    })
+    expect(pseudoNumber(percent.formatToParts(-12.345))).toBe('-1٬234٫5٪')
   })
 })
 
