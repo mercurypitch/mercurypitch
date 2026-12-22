@@ -22,6 +22,7 @@ import { arrivalAge, useArrivals, useStageClock } from './clock'
 import { easeOut, hundredth, lerp, lineD, progress, tenth } from './draw'
 import { Glow, LitDefs, litIds, Orb, paint, Ring, TEAL_PALE } from './kit'
 import styles from './lit.module.css'
+import { LIT_LANES } from './lit-lanes.messages'
 
 /** The instrument's height: the stage over two rows of two pads. */
 const HEIGHT = 369
@@ -101,8 +102,8 @@ export function LitLanes(props: MetreLatticeProps): JSX.Element {
     props.pattern ? metreGroups(props.pattern) : [beats()]
   const groupWords = (): string =>
     props.pattern?.metre.unit === 8
-      ? `two bars of ${groups().join(' + ')}`
-      : `two bars of ${beats()} beats`
+      ? LIT_LANES.barsOfGroups({ groups: groups().join(' + ') })
+      : LIT_LANES.barsOfBeats(beats())
   /** Each bracket under the kick lane: its first and last step. */
   const brackets = (): Array<{ from: number; to: number; size: number }> => {
     const out: Array<{ from: number; to: number; size: number }> = []
@@ -123,10 +124,8 @@ export function LitLanes(props: MetreLatticeProps): JSX.Element {
 
   const label = (): string => {
     if (props.reveal !== null)
-      return `The kit on three lanes: ${props.reveal.name}, ${groupWords()}`
-    return listening()
-      ? 'The kit on three lanes, playing'
-      : 'The kit on three lanes, hats, snare and kick'
+      return LIT_LANES.told({ metre: props.reveal.name, bars: groupWords() })
+    return listening() ? LIT_LANES.playing : LIT_LANES.atRest
   }
 
   return (
@@ -151,7 +150,7 @@ export function LitLanes(props: MetreLatticeProps): JSX.Element {
         {(lane) => (
           <>
             <text x="30" y={LANE_Y[lane] + 4} class={styles.small}>
-              {lane}
+              {LIT_LANES.lane(lane)}
             </text>
             <line
               x1="64"

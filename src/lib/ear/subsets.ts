@@ -23,7 +23,7 @@ import { CHART_BANK, LEAP_BANK, STACK_BANK } from './banks'
 import type { DegreeSet } from './item-bank'
 import { GRAVITY_SET } from './item-bank'
 import { METRE_BANK } from './metre'
-import { EAR_SUBSETS } from './subsets.messages'
+import { EAR_SUBSETS, EAR_SUBSETS_ENGLISH } from './subsets.messages'
 
 /** A drill narrowed to some of its items. */
 export interface EarSubset {
@@ -140,35 +140,6 @@ export function narrowDegreeSet(set: DegreeSet, subset: EarSubset): DegreeSet {
 // written in words inside it: a number agrees with what it counts in many
 // languages, so there is no list of number words to share.
 
-const COUNT_WORDS = [
-  'no',
-  'one',
-  'two',
-  'three',
-  'four',
-  'five',
-  'six',
-  'seven',
-  'eight',
-  'nine',
-  'ten',
-  'eleven',
-  'twelve',
-  'thirteen',
-  'fourteen',
-  'fifteen',
-]
-
-/**
- * A count as an English word: "four". Digits past fifteen. English only:
- * ChartDrill glues it into its set's line until it writes its counts inside
- * a sentence of its own (docs/agent/CONVENTIONS.md, section 9), and it goes
- * with that.
- */
-export function countWord(count: number): string {
-  return COUNT_WORDS[count] ?? String(count)
-}
-
 /** "P4, TT, P5 and P8"; "triplets or sixteenths". The list is joined with
  *  ", ", and its last two words by a whole message for the conjunction. */
 export function listWords(
@@ -185,44 +156,15 @@ export function listWords(
     : EAR_SUBSETS.listAnd(values)
 }
 
-type SetLineCase = Parameters<typeof EAR_SUBSETS.setLine>[0]
-type SetLineMetresCase = Parameters<typeof EAR_SUBSETS.setLineMetres>[0]
-
-/** The counts `setLine` says in words, as its cases name them: what a set
- *  can ask of Stack's six and of Leap's and Gravity's twelve. */
-const SET_LINE_IN_WORDS: readonly SetLineCase[] = [
-  '2/6',
-  '3/6',
-  '4/6',
-  '5/6',
-  '2/12',
-  '3/12',
-  '4/12',
-  '5/12',
-  '6/12',
-  '7/12',
-  '8/12',
-  '9/12',
-  '10/12',
-  '11/12',
-]
-
-/** And `setLineMetres`, of Subdivide's five meters. */
-const SET_LINE_METRES_IN_WORDS: readonly SetLineMetresCase[] = [
-  '2/5',
-  '3/5',
-  '4/5',
-  '5/5',
-]
-
-/** A case of a set's line, or null for counts it writes in digits. */
-function caseOf<Case extends string>(
-  cases: readonly Case[],
+/** The case of a set's line that has these two counts in words, read off
+ *  its English, or null for the counts it writes in digits. */
+export function caseOf<Case extends string>(
+  line: { readonly cases: Readonly<Record<Case, string>> },
   asked: number,
   of: number,
 ): Case | null {
   const key = `${asked}/${of}`
-  return (cases as readonly string[]).includes(key) ? (key as Case) : null
+  return Object.hasOwn(line.cases, key) ? (key as Case) : null
 }
 
 /** What a set asks, at idle: "Only P4, TT, P5 and P8 this time, four of
@@ -235,12 +177,12 @@ export function subsetLine(
 ): string {
   const list = listWords(asked)
   if (noun === 'metres') {
-    const key = caseOf(SET_LINE_METRES_IN_WORDS, asked.length, of)
+    const key = caseOf(EAR_SUBSETS_ENGLISH.setLineMetres, asked.length, of)
     return key === null
       ? EAR_SUBSETS.setLineMetresMany(asked.length, { list, whole: of })
       : EAR_SUBSETS.setLineMetres(key, { list })
   }
-  const key = caseOf(SET_LINE_IN_WORDS, asked.length, of)
+  const key = caseOf(EAR_SUBSETS_ENGLISH.setLine, asked.length, of)
   return key === null
     ? EAR_SUBSETS.setLineMany(asked.length, { list, whole: of })
     : EAR_SUBSETS.setLine(key, { list })

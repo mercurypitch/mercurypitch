@@ -3,7 +3,7 @@
 // ============================================================
 
 import { describe, expect, it } from 'vitest'
-import { generateGridPattern, GRID_ANSWER_POSITIONS, GRID_CLICKS, GRID_IOI_S, gridPatternDuration, } from './grid-pattern'
+import { generateGridPattern, GRID_ANSWER_POSITIONS, GRID_CLICKS, GRID_IOI_S, gridPatternDuration, gridPlace, } from './grid-pattern'
 import { rng } from './test-rng'
 
 describe('generateGridPattern', () => {
@@ -65,5 +65,17 @@ describe('generateGridPattern', () => {
     const duration = gridPatternDuration(pattern)
     expect(duration).toBeGreaterThanOrEqual(last - 0.2)
     expect(duration).toBeLessThanOrEqual(last + 0.2)
+  })
+})
+
+describe('gridPlace', () => {
+  it('names each click asked about by its place, up to the last', () => {
+    expect(GRID_ANSWER_POSITIONS.map(gridPlace)).toEqual([
+      'third',
+      'fourth',
+      'fifth',
+      'sixth',
+    ])
+    expect(gridPlace(GRID_CLICKS - 1)).toBe('sixth')
   })
 })

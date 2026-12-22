@@ -20,6 +20,7 @@ import { triggerDrumVoice } from '@/lib/drum-voices'
 import type { EarBankItem } from '@/lib/ear/banks'
 import { drawOptions } from '@/lib/ear/draw-options'
 import { findIdentificationDrill } from '@/lib/ear/drills'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import type { MetreId, MetrePattern } from '@/lib/ear/metre'
 import { METRE_BANK, metreName, METRES, patternOf, stepMs, } from '@/lib/ear/metre'
 import type { EarSubset } from '@/lib/ear/subsets'
@@ -30,6 +31,7 @@ import type { PadState } from './EarStage'
 import { Pads, StagePad } from './EarStage'
 import { IdentificationDrillView } from './IdentificationDrillView'
 import { MetreLattice } from './MetreLattice'
+import { SUBDIVIDE_DRILL } from './subdivide-drill.messages'
 import type { IdentificationTrial } from './use-identification-controller'
 import { useIdentificationController } from './use-identification-controller'
 
@@ -168,27 +170,27 @@ export function SubdivideDrill(props: {
 
   return (
     <IdentificationDrillView
-      title="Subdivide"
+      title={EAR_DRILLS.subdivide}
       drillId="subdivide"
-      measures="Time · metre"
-      description="The kit plays two bars with the kick on one: three, four, five, six or seven to the bar. Name the metre from four pads; the other three are drawn fresh each round. Count from the kick and feel where it lands again: 6/8 swings in two threes, 7/8 limps, 5/4 leans. A miss plays the bars again, slower."
-      prompt="Two bars on the kit. What is the metre?"
+      measures={SUBDIVIDE_DRILL.measures({ faculty: EAR_DRILLS.facultyTime })}
+      description={SUBDIVIDE_DRILL.description}
+      prompt={SUBDIVIDE_DRILL.prompt}
       listenHint="Listen to the bars…"
-      answerHint="What is the metre?"
+      answerHint={SUBDIVIDE_DRILL.question}
       choices={[]}
       columns={2}
       lessonSet={
         setMetres
           ? {
               asks: listWords(setMetres.map(metreName)),
-              note: `${subsetLine(setMetres.map(metreName), METRES.length, 'metres')} ${subsetRatingLine('Subdivide')}`,
+              note: `${subsetLine(setMetres.map(metreName), METRES.length, 'metres')} ${subsetRatingLine(EAR_DRILLS.subdivide)}`,
             }
           : undefined
       }
       controller={controller}
       revealName={(id) => id}
       answerConsole={() => (
-        <Pads columns={2} label="What is the metre?">
+        <Pads columns={2} label={SUBDIVIDE_DRILL.question}>
           <For each={options()}>
             {(metre, i) => (
               <StagePad
