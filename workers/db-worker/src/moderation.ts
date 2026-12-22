@@ -39,9 +39,7 @@ export class AccountSuspendedError extends Error {
   }
 }
 
-export function assertAccountActive(row: {
-  suspendedAt: string | null
-}): void {
+export function assertAccountActive(row: { suspendedAt: string | null }): void {
   if (row.suspendedAt !== null) throw new AccountSuspendedError()
 }
 
