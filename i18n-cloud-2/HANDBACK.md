@@ -23,10 +23,10 @@ Every path below that is not in the repository is under
 7. **No key of a module on main was added, changed or removed.** The three modules are new and have no Spanish yet: 74 messages, 94 strings. The
    owner reads 13 of them before their Spanish ships.
 
-**For your rebase.** I tried the merge in a scratch copy, my head before its last commit (comments alone) with main at f8d2431ce (#1606). Two files conflict: `bundle-languages.test.mjs`, where
-only the count differs (**16 surfaces**), and the generated `docs/agent/INDEX.md`. With both settled, the tests of the Karaoke room, the studio's, the language layer's
-and the bundle scripts' pass there: 79 files and 1,236 tests in the root, 36 and 386 in the app (`logs/merged-tests.log`). With 196355a23 (#1607) the
-same two conflict, and its rule for the budgets takes my three modules as they are (`tools/limits.mjs`).
+**For your rebase.** I merged my head with main as it is now, 7361b204c (#1608), in a scratch copy. Two files conflict: `bundle-languages.test.mjs`, where only the
+count differs (**16 surfaces**), and the generated `docs/agent/INDEX.md`. With both settled, the tests of the Karaoke room, the studio's, the language layer's and the
+bundle scripts' pass there: 79 files and 1,236 tests in the root, 36 and 386 in the app (`logs/merged-tests-2.log`). Both typechecks end 0 there too (`logs/merged-typecheck.log`, `logs/merged-app-typecheck.log`). #1607's rule, which leaves the
+budgets out of a build, takes my three modules as they are (`tools/limits.mjs`).
 
 ## Commits, oldest first
 
@@ -197,7 +197,7 @@ Four native builds on fdfa41a03, each with `assert-bundle.mjs` on it (`tools/bui
   own chunk, `KaraokeImport`, 10,630 to 11,694 (+1,064). `KaraokeRoomStage` is 32 bytes smaller: the words of the rows' buttons, about 200 bytes, moved from
   it to the main chunk, where the queue has to be. One small shared chunk loses 5.
 - **What the growth is** (`tools/growth.mjs`): about 990 bytes are the device's, since eight sentences are written out three times. 320 are the budgets, which
-  #1607 leaves out. The rest is mainly the messages' names, in the tables and where they are read.
+  #1607 leaves out. The rest is the tables' keys and the code that reads them.
 - **Without Cloud** no file has another size, and with the hashes out one file of 634 differs, by the commit's own id
   (`tools/same-but-names.py`). Of my 78 strings of three words or more, the store build and the one with all contents hold 78. The one without
   Cloud holds 4 ("This file is empty", "This song is too big", "This song is too long", "Waiting to be sent"), which other modules say; main's own holds
@@ -228,12 +228,13 @@ same script, clock and data for each side.
   it is one, so some letters stand a fraction of a pixel aside. With my line cut into main's three pieces in the page, both pictures are main's to the
   pixel (`tools/three-nodes.mjs`, `shots/after-three-nodes/`). On the three phone pictures of that sheet no pixel moves.
 - **Words** (`tools/compare-said.py`, `logs/compare-said.log`): the same in all 94. The tool lists six steps, since it compares pieces: the five of the
-  sheet above, and the mark on a new song, whose space is a piece of its own now. The browser reads that row to a screen reader as "Evening bell New 3:05" on both sides (`tools/new-mark-name.mjs`).
+  sheet above, and the mark on a new song, whose space is a piece of its own now. The browser reads that row to a screen reader as "Evening bell New 3:05"
+  on both sides (`tools/new-mark-name.mjs`).
 - **The four of the front door were taken again on both sides** with the developer console's handle hidden: its number counts the console's lines and
   changes from run to run.
 - **In the pseudo-language** no string of this part is left in plain English (`tools/pseudo-lines.py shots/pseudo`: 1,837 lines, 39 different ones with a plain letter,
-  none of them mine). What stays plain is the songs' titles, the room's own words (moved in #1606, after my base) and the Settings groups of
-  `KaraokeSongsGroups.tsx`. I looked at all 94: none of this part's words is cut off or pushed out.
+  none of them mine). What stays plain is the songs' titles and credits, the room's words and the lyrics' sizes (both moved in #1606, after my base), and the
+  Settings groups of `KaraokeSongsGroups.tsx`. I looked at all 94: none of this part's words is cut off or pushed out.
 
 ## One import, from end to end
 
@@ -246,7 +247,8 @@ know. Then it goes to its end on both bundles, at 393 by 852 and 390 by 844, and
 phone", and the new mark. It plays the song, closes the app and opens it, plays the song again, removes it, and opens the offer. It does not try the phone's
 picker, since the file is handed over.
 
-- @@RAW@@
+- One number in those steps differed: the offer's Subscribe button with the phone on its side, at 240 px on main and 239 on mine. The walk reads it while the
+  sheet still moves. Read on until it stands still, in two more runs a side, it ends at 237 on both, at both sizes (`logs/probe-in-hand-raw-*.log`). That sheet is part 1's.
 - Its one finding is main's too and not of this part: a switch in Settings takes a tap 4 px beyond what it draws, on purpose (`settings.css:682`), and the walk
   counts that as too wide. So it exits 1 on both.
 
@@ -374,9 +376,9 @@ The first five are in `CONVENTIONS.md` section 9, beside their topics.
 
 ## Housekeeping
 
-- My ports were 5525, 5526 and 5527. @@SERVERS@@ No agent was started, and no browser run reached another host.
+- My ports were 5525, 5526 and 5527. All three servers are stopped, and the five ports are closed. No agent was started, and no browser run reached another host.
 - I started the shared sampler `bin/heavy-usage` by mistake for a few minutes and stopped it. It added samples to the shared `locks/usage.log`.
 - One early `grep -rl` of mine ran over folders without leaving out `.env*` and `.dev.vars`. It prints names alone, and none of those files was among them. Every
   search since then leaves them out.
 - I made main's build without Cloud for 5895c1e64 through `base-build`, so it is there for others.
-- `tools/` has what this part used. `bundles/`, `shots/` and `tmp/` can go when the pull request is merged. @@COPIES@@
+- `tools/` has what this part used. `bundles/`, `shots/` and `tmp/` can go when the pull request is merged. The scratch copies of the repository in `tmp/` are deleted.

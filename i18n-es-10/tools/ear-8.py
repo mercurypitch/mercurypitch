@@ -146,7 +146,7 @@ W(E + 'desk-drills.messages.es.ts',
 
   // ── Critique: what is wrong with the mix? ──
   critiqueDescription:
-    'Un fragmento de la mezcla con un defecto: barro en torno a 250\\u00a0Hz, sonido a caja en torno a 500, aspereza en 3\\u00a0kHz, sibilancia desde 8\\u00a0kHz, un compresor que bombea o el estéreo estrechado. Di cuál es. Tras un fallo, vuelve a sonar. Lleva un índice aparte, el de la mesa, y nunca mueve la marca del cristal.',
+    'Un fragmento de la mezcla con un defecto: barro en torno a 250\\u00a0Hz, sonido a caja en torno a 500, aspereza en 3\\u00a0kHz, sibilancia desde 8\\u00a0kHz, un compresor que bombea o el estéreo estrechado. Di cuál es. Tras un fallo vuelve a sonar. Lleva un índice aparte, el de la mesa, y nunca mueve la marca del cristal.',
   critiquePrompt: 'A esta mezcla le pasa algo. ¿Qué?',
   critiqueQuestion: '¿Qué le pasa a la mezcla?',
 ''')
@@ -212,7 +212,7 @@ W(E + 'cadence-drill.messages.es.ts',
   // ── On its "?" sheet ──
   measures: '{faculty} · progresión',
   description:
-    'Una progresión rasgueada, cada vez en otra tonalidad: tres o cuatro acordes, de las ocho progresiones de la sala de guitarra. Di cuál es, en números romanos, en uno de los cuatro botones; los otros tres cambian en cada pregunta, así que nunca la delatan. Tras un fallo, vuelve a sonar más despacio. Se trata de oír la progresión, no los acordes: I-V-vi-IV es una forma antes que cuatro nombres.',
+    'Una progresión rasgueada, cada vez en otra tonalidad: tres o cuatro acordes, de las ocho progresiones de la sala de guitarra. Di cuál es, en números romanos, en uno de los cuatro botones; los otros tres cambian en cada pregunta, así que nunca la delatan. Tras un fallo vuelve a sonar, más despacio. Se trata de oír la progresión, no los acordes: I-V-vi-IV es una forma antes que cuatro nombres.',
 
   // ── Before a run ──
   prompt: 'Una progresión a la guitarra. ¿Cuál era?',
@@ -227,7 +227,7 @@ W(E + 'bassline-drill.messages.es.ts',
   // ── On its "?" sheet ──
   measures: '{faculty} · cambio de fundamental',
   description:
-    'El acorde de tónica suena en la guitarra y, debajo, el bajo pasa por cuatro fundamentales. Repítelas en la escalera, en orden y en números romanos: I siempre primero y, después, adonde haya ido la línea. Con la tecla Retroceso borras la última; la línea se valora entera. Tras un fallo, vuelve a sonar más despacio. Así oye quien toca el bajo: no los acordes, sino el suelo que pisan.',
+    'El acorde de tónica suena en la guitarra y, debajo, el bajo pasa por cuatro fundamentales. Repítelas en la escalera, en orden y en números romanos: I siempre primero y, después, adonde haya ido la línea. Con la tecla Retroceso quitas la última; la línea se evalúa entera. Tras un fallo vuelve a sonar, más despacio. Así oye quien toca el bajo: no los acordes, sino el suelo que pisan.',
 
   // ── Before a run ──
   prompt: 'La tónica se mantiene y el bajo toca cuatro fundamentales. Repítelas en orden.',

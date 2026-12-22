@@ -280,3 +280,21 @@ Purchase errors of `packages/mobile-runtime` are read by code and never drawn: `
   it as the built-in melodies' names are drawn: a message read where the stored name is exactly the seed's own, the stored
   name otherwise (a group the singer called "Examples" on purpose reads the same, which is right). "Unknown", the name of a
   song that came without one, is the same case.
+
+## Added on 22 December, for part 5 (numbers, percents, seconds): the places the later moves met
+
+Each hand-back named the numbers it left as the code writes them. By area, on main unless said otherwise:
+
+- **Progress 2**: joined lists and " · ". **Progress 3**: `number()`, `percentage()`, `signed()`, `scored`, `latestScored`, `#{rank}`, `toUpperCase()` in `spacedKicker`, joins ", ", ". ", "  ·  ", `dayOf`'s `Intl`; `88%` on the share card.
+- **Instruments 1 (Piano)**: `{zoomPercent}%`, `{pct}%` (the score's "55%"), speeds "0.5x" and "0.5×", cycles "2/4", times "0:05", `tempoChip`, `volume`, `zoom`, `combo`, `facts`, `hits` "37/40"; the loop rail's "1.00 beats".
+- **Instruments 2 (Guitar)**: `{pct}%`, `{combo}x`, `time` ("1.4s / 30.0s"), `speed` ("1.00x"), `density` ("2.7 n/s"), `timeLeft` ("12s"), `found`, `noteOf`, `echoed`, `loadedWithDrums`' "; ".
+- **Instruments 3 (Guitar's tools)**: `%` in the run's card and the riff's score, "4×", "1.00×", `¢`, " Hz", signs "+2" and "-7.9", "2.6s" (`GUITAR_TOOLS.seconds`), `noteTip` "220.0Hz", "+2 st", "1.5 st", "3.2" (bar and beat), "E4 (64)", the riff's count and time joined with " · ".
+- **Karaoke 1**: `findingNotes`' `{percent}`, "{n} percent", the score's number and "%", `formatBytes`, "128/140", "±23¢", `formatKeyShift`.
+- **Karaoke 2**: `{percent}` of the finder (`${notes.percent}%`) and of `notesRowSub`, the options' `{percent()}%`, the Sing view's `{autoThreshold()}%` and a match's percent, "Reset the music level to 100%", the finder's and the list's `m:ss`, "Separating 2", "1 / 4".
+- **Karaoke 3**: `{percent}` in `processing` and `finishing`, `formatFileSize` ("17 MB", "0 Bytes"), "13 MB" in `UvrLibraryElsewhere.tsx`, the size tip's " · ", a song's day and time (`toLocaleDateString`, `toLocaleTimeString`: "12/17/2026 12:00 PM"), "184s", durations "3:05", `${name} (${n})`.
+- **Cloud 1**: plain digits in every count, and the store's own price text ("€4.99", which stays the store's). **Cloud 2** (in #1613): `{mb}`, "50 MB", "20 MB", "14:05", counts. Its percentages go through `formatPercent` already.
+- **Ear Lab 2, 4, 7, 8**: Drift's "2.4%" (`toFixed`, `EAR_DRILLS.shortTempo`), "+31", "−4", a value and its unit ("9.4 ¢"), a unit that is a word (Span's "notes"), `formatEarVolume`, "ms", `--`; "12.5¢" (Hairline's gap, Beat Hunt's detune, the loupe's "+50¢"), beat rates "5.6" and "1.4 s", "100¢" on Contour's trace; "3.3 dB", "+6.0 dB", "24%", `run.level().toFixed(1)` on the desk.
+- **Exercises**: "0.9 s", "24.3 s", "21%", "13 sec". **Storage and sync**: "71.2 MB", "30.0 MB". **The cabinet**: "10000 / 10000", "19 / 19" (Spanish writes `10.000`).
+- **In Settings** the row of the imported songs has half a row at 320 px: "3 canciones · 71,2 MB" is cut there.
+
+Decide first, for the whole part: what `intlTag` gives (the app's language with the device's region where the device speaks that language), and that `formatNumber`, `formatPercent`, `formatUnit` take the bare language, so English reads the same on every device ("45%", never "45 %").
