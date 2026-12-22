@@ -12,9 +12,11 @@
 import type { JSX } from 'solid-js'
 import { createMemo, For, Show } from 'solid-js'
 import type { TracePoint } from '@/features/ear-lab/stage-room'
+import { MERC_LINES } from '../merc-lines.messages'
 import { easeInOut, lerp, lineD, partialD, progress, tenth } from './draw'
 import { Glow, LitDefs, litIds, paint, RED, TEAL_PALE } from './kit'
 import styles from './lit.module.css'
+import { LIT_STAIRCASE } from './lit-staircase.messages'
 import { logDomain, logPlace, logTicks } from './staircase'
 
 /** The drawings' width: the plate's. */
@@ -58,9 +60,11 @@ export function countedLevel(
 function stairsWords(points: readonly TracePoint[]): string {
   const turns = points.filter((point) => point.turn).length
   const misses = points.filter((point) => point.correct === false).length
-  return `The staircase: ${points.length} answers, ${turns} turn${
-    turns === 1 ? '' : 's'
-  }, ${misses} miss${misses === 1 ? '' : 'es'}`
+  return LIT_STAIRCASE.oneRun({
+    answers: LIT_STAIRCASE.answers(points.length),
+    turns: MERC_LINES.turns(turns),
+    misses: LIT_STAIRCASE.misses(misses),
+  })
 }
 
 export function LitStaircase(props: {
@@ -191,13 +195,13 @@ export function LitTracks(props: {
     )
     return partialD(places, drawn()).d
   }
-  const words = (): string =>
-    `The three tracks: ${props.readings
-      .map(
-        (reading, i) =>
-          `${String.fromCharCode(65 + i)} ${reading ?? 'no reading'}`,
-      )
-      .join(', ')}`
+  const words = (): string => {
+    const readings = props.readings.map(
+      (reading, i) =>
+        `${String.fromCharCode(65 + i)} ${reading ?? MERC_LINES.trackNoReading}`,
+    )
+    return LIT_STAIRCASE.threeTracks({ readings: readings.join(', ') })
+  }
 
   return (
     <svg
