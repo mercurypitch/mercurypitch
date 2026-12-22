@@ -388,6 +388,14 @@ export const KARAOKE_STAGE_2 = [
     'i18n:karaoke-songs-cloud',
     "the month's songs and the subscription, in the build's languages",
   ],
+  // The import's own words (karaoke-import.cloud.messages.ts), and those of
+  // its queue: why a file is refused, what each song waits for, and what can
+  // be done about it (karaoke-queue.cloud.messages.ts).
+  ['i18n:karaoke-import-cloud', "the import's words, in the build's languages"],
+  [
+    'i18n:karaoke-queue-cloud',
+    "the import queue's words, in the build's languages",
+  ],
   // The Karaoke door's line for a build with Cloud, in a messages module of
   // its own (alley.cloud.messages.ts): a build without Cloud says what its
   // room does with the example songs instead.
@@ -829,10 +837,17 @@ export const KARAOKE_STAGE_2 = [
  * Cloud's as well, but only in a build not made for iOS: an iOS build folds
  * it away on purpose (KaraokeReviewAccess.tsx, IN_A_PLAY_BUILD). So a build
  * without Cloud carries none of it, an iOS build with Cloud none either, and
- * any other build with Cloud all of it (review of PR 882, nit 10).
+ * any other build with Cloud all of it (review of PR 882, nit 10). Its words
+ * (review-access.cloud.messages.ts) go with it, so they are filed here: under
+ * the heading of the list above, every iOS build would be missing them.
  */
 export const KARAOKE_STAGE_2_ANDROID = [
+  carriedWith('KARAOKE_IMPORT'),
   ['api/billing/review-access', "Play's review access (Settings, Android)"],
+  [
+    'i18n:review-access-cloud',
+    "Play's review access's words, in the build's languages",
+  ],
 ]
 
 /**
@@ -1146,7 +1161,7 @@ export function switchChecks({
       ? `which an iOS build folds away (KaraokeReviewAccess.tsx, ${NATIVE_PLATFORM_ENV}=ios)`
       : `which ${value('KARAOKE_IMPORT')} holds back`,
     says: `${value('KARAOKE_IMPORT')} for ${platform === '' ? 'no named platform' : platform}`,
-    pieces: KARAOKE_STAGE_2_ANDROID.map(([needle, what]) => ({ needle, what })),
+    pieces: markersBySwitch(KARAOKE_STAGE_2_ANDROID),
   })
 
   return [...groups.values()].map(
@@ -1281,7 +1296,7 @@ export function main(argv) {
   // filed under KARAOKE_IMPORT, so STAGE 2 holds it to Cloud's switch.
   const cloudCopy = cloudCopyCheck({
     surfaces: cloudSurfaces(REPO_DIR),
-    pieces: markersBySwitch(KARAOKE_STAGE_2),
+    pieces: markersBySwitch([...KARAOKE_STAGE_2, ...KARAOKE_STAGE_2_ANDROID]),
   })
   record(cloudCopy.ok, cloudCopy.label, cloudCopy.fix)
 
