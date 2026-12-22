@@ -211,7 +211,7 @@ _Tests:_ `src/e2e/tv-dpad-walk.spec.ts` _(planned)_.
 
 ---
 
-## The TV stage — `REQ-TV-020..028`
+## The TV stage — `REQ-TV-020..029`
 
 ### REQ-TV-020 — Inside the safe area **[next; POC merged, PR #1179]**
 
@@ -354,6 +354,25 @@ turn"); the screen check `apps/mercurypitch/scripts/probe-tv-stage.mjs`
 (paused part way and ready at
 the start: inside the inset, opaque, every text at 32 px per 1080 lines or
 more, saying "Paused" or "Ready to sing").
+
+### REQ-TV-029: The stage speaks the phone's language **[built; device check pending]**
+
+**WHERE** the phone speaks another language than the stage's own English, or
+is an iPad or a tablet, the room shall send the lines the stage writes by
+itself (`words`) with the song and with idle, and again **WHEN** the app
+turns to another language; the stage shall draw them where its English
+stands. **WHERE** a line is missing, empty or no text, and **WHERE** a phone
+sends none, the stage shall draw its own English, and shall not drop the
+song. The field is optional and the protocol's version stays 1: an older
+stage leaves it aside, and an older phone sends none. A Cast receiver shall
+keep the last sender's lines on the idle screen of `REQ-TV-116`. Its
+diagnostics stay in English.
+_Tests:_ `src/lib/tv-stage/stage-words.test.ts` (what is drawn, and where,
+and what stands in for a line that did not come right);
+`src/features/karaoke-room/tv-stage-words.test.ts` (what the room sends, and
+when; a walk from the room to the page in the pseudo-language);
+`src/lib/cast-receiver/receiver.test.ts` ("leaves that idle screen in the
+last phone's language").
 
 ---
 

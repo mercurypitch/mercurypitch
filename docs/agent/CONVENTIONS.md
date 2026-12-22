@@ -573,6 +573,24 @@ kept for later.**
   (`tabRefusedLine` in `GuitarPage.tsx`), and the text the error carries
   stays in English for the others: Guitar Night, the Lab, and a worker, whose
   answer holds the text and not the class.
+- A sentence that one device tells another goes over in English, as it always
+  has, for an older app, and beside it go its code and its values (`why` on
+  the sync session's frames, `src/lib/sync/sync-protocol.ts`). The code is
+  the message's key, so a key of `sync-reason.messages.ts` keeps its name.
+  Keep that pair, not the line: `syncFailureLine` (`src/lib/sync/sync-words.ts`)
+  writes it where it is drawn, the English as it came in English, and in any
+  other language the code's sentence, or a general one for a code this app
+  does not know. Take nothing off the wire on trust: `BRINGS` there names the
+  values each code needs. Test it with two copies of the app, a language
+  each, over a wire of text, and again with the new fields taken off, as an
+  older app does (`src/stores/sync-two-devices.test.ts`).
+- Words that a page on another screen paints are sent by the app that knows
+  the language (`words` on the TV stage's messages,
+  `src/lib/tv-stage/stage-words.ts`). The page keeps its own English for an
+  app that sends none, so it loads nothing of the language layer, and a phone
+  in English sends none, so its messages stay as they were. Compare what is
+  sent by what it says before sending it again: each part of a language that
+  arrives has every message read once more.
 
 **Lines whose words turn on a value, and objects of getters.**
 
@@ -739,7 +757,10 @@ and a lazy room both say.**
   (`src/tests/helpers/messages-asked.ts`), which lists each message, and each
   case of a `select`, that the walk never came to. Open the state that draws
   it, or name it in the test with the reason
-  (`voice-constellation-pseudo.test.tsx`).
+  (`voice-constellation-pseudo.test.tsx`). It says that a message was asked
+  for once, not in every place that draws it: a notice asked for "Untitled
+  song" while the sync chip and the dialog's row still drew the stored one.
+  Put the English back in each place in turn, and see the walk fail.
 
 **The Ear Lab: what a station hands the two drill shells, and a count in
 words.**
