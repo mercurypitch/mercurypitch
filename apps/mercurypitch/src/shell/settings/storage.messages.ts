@@ -176,6 +176,6 @@ const BUDGETS = {
 export const STORAGE = /* @__PURE__ */ defineCopy(
   'i18n:storage',
   EN,
-  {},
+  { es: () => import('./storage.messages.es') },
   { budgets: BUDGETS },
 )

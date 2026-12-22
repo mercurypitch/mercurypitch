@@ -112,6 +112,6 @@ const BUDGETS = {
 export const THIS_PHONE = /* @__PURE__ */ defineCopy(
   'i18n:this-phone',
   EN,
-  {},
+  { es: () => import('./this-phone.messages.es') },
   { budgets: BUDGETS },
 )
