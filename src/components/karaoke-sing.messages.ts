@@ -87,4 +87,60 @@ const EN = {
 
 export type KaraokeSingMessages = typeof EN
 
-export const KARAOKE_SING = /* @__PURE__ */ defineCopy('i18n:karaoke-sing', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and a
+ * Spanish sample's average character, in the slot's font, and one less where
+ * a sample that long broke the slot. Two slots that share a row split it.
+ *
+ *   stopAndMatchLabel
+ *                 beside Cancel, which has 10 characters
+ *                 (karaoke-song-card.messages.ts): 151 px of Inter 500 at
+ *                 14 px (6.97 px a character)
+ *   openBest      the small box's label on one line: 337 px of Inter 400 at
+ *                 13 px (6.42)
+ *   melodies, stems
+ *                 two such boxes side by side: 300 px for the two labels, in
+ *                 the same font
+ *   liveMatches   a line of its own: 332 px of Inter 600 at 12 px in
+ *                 capitals, 0.6 px apart (7.94)
+ *   tryAgain      on the card, beside Cancel's 10: 149 px of Inter 400 at
+ *                 14 px (6.91) for the two. In a longer pair the second goes
+ *                 under the first. Under the songs it found it stands alone
+ *   results       291 px of Inter 600 at 18 px (9.04), beside a chip that
+ *                 only a test build draws
+ *   certain to weak, and library
+ *                 two marks in one row with the percentage and the song's
+ *                 name, which they cut short: with both full it keeps 76 px.
+ *                 Inter 700 at 9 px in capitals, 0.5 px apart (6.01), and
+ *                 Inter 600 at 10 px in capitals (6.61). The songs' own marks
+ *                 have 10 as well (`yourSong`, karaoke-song-card.messages.ts)
+ *   practice      a button alone in its card: 292 px of Inter 500 at 13 px
+ *                 (6.48)
+ *
+ * The line under the round button, the threshold and the card's sentence
+ * wrap. A button's name to a screen reader and a tip have no slot on a phone.
+ */
+const BUDGETS = {
+  stopAndMatchLabel: 21,
+  openBest: 52,
+  melodies: 22,
+  stems: 22,
+  liveMatches: 41,
+  tryAgain: 11,
+  results: 32,
+  certain: 11,
+  high: 11,
+  medium: 11,
+  low: 11,
+  weak: 11,
+  library: 10,
+  practice: 45,
+} as const
+
+export const KARAOKE_SING = /* @__PURE__ */ defineCopy(
+  'i18n:karaoke-sing',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

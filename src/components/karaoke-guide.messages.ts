@@ -105,7 +105,39 @@ const EN = {
 
 export type KaraokeGuideMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and a
+ * Spanish sample's average character, in the slot's font, and one less where
+ * a sample that long broke the slot.
+ *
+ *   whatItDoes, examplesStep, singIt
+ *                 a step's heading between the two arrows, cut short with
+ *                 "…": 238.5 px of Inter 600 at 13.12 px (6.58 px a
+ *                 character)
+ *   inTheRoom     the heading over a step's lines: 335 px of Inter 700 at
+ *                 16 px (8.1)
+ *   next          the button at the foot, less the arrow after it: 306 px of
+ *                 Inter 600 at 14.08 px (7.07)
+ *   close         the same without an arrow: 334 px
+ *
+ * The rest wraps. The three short lines of the first step stand in cards side
+ * by side, 79 px of Inter 400 at 13.6 px (6.71) each: a word of more than 11
+ * characters makes its card wider and the other two narrower. An arrow's name
+ * to a screen reader has no slot on a phone.
+ */
+const BUDGETS = {
+  next: 43,
+  close: 47,
+  whatItDoes: 36,
+  examplesStep: 36,
+  inTheRoom: 40,
+  singIt: 36,
+} as const
+
 export const KARAOKE_GUIDE = /* @__PURE__ */ defineCopy(
   'i18n:karaoke-guide',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

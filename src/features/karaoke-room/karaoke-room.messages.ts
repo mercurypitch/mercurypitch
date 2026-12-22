@@ -187,4 +187,52 @@ const EN = {
 
 export type KaraokeRoomMessages = typeof EN
 
-export const KARAOKE_ROOM = /* @__PURE__ */ defineCopy('i18n:karaoke-room', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and a
+ * Spanish sample's average character, in the slot's font, and one less where
+ * a sample that long broke the slot. In a row of the options the words wrap
+ * and the control keeps its size, so a control leaves its row's words half of
+ * the 350 px.
+ *
+ *   options, yourRoom
+ *                 a sheet's heading on one line: 348 px of Inter 600 at 20 px
+ *                 (9.85 px a character)
+ *   lyrics, playing
+ *                 a group's heading: 341 px of Inter 600 at 11.2 px in
+ *                 capitals, 1.57 px apart (8.41)
+ *   reset         beside "100%": 88 px of Inter 500 at 14 px (6.97)
+ *   pinned        a closed list, which cuts its choice short after 108 px of
+ *                 Inter 500 at 12 px (5.98), 18 characters. It cuts the
+ *                 longest English too, whose 23 are the budget
+ *   open          137 px of Inter 500 at 14 px (6.97)
+ *   examples      a group's heading: 350 px of Inter 600 at 13 px in
+ *                 capitals, 1.04 px apart (8.99)
+ *   removeFrom    a line of its own: 322 px of Inter 500 at 15 px (7.47)
+ *   remove        a notice's button beside its words: 120 px of Inter 650 at
+ *                 14 px (7.06). A longer one goes under them
+ *   playAgain     a card's button: 236 px of Inter 600 at 15 px (7.53)
+ *
+ * The rows, the notices and the two cards wrap. A button's name to a screen
+ * reader has no slot on a phone, and the lock screen is the device's own.
+ */
+const BUDGETS = {
+  options: 35,
+  lyrics: 40,
+  playing: 40,
+  reset: 12,
+  pinned: 23,
+  open: 19,
+  examples: 38,
+  removeFrom: 43,
+  yourRoom: 35,
+  remove: 16,
+  playAgain: 31,
+} as const
+
+export const KARAOKE_ROOM = /* @__PURE__ */ defineCopy(
+  'i18n:karaoke-room',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

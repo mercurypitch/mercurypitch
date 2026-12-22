@@ -16,4 +16,18 @@ const EN = {
 
 export type LyricsSizeMessages = typeof EN
 
-export const LYRICS_SIZE = /* @__PURE__ */ defineCopy('i18n:lyrics-size', EN)
+/**
+ * The longest name at 390 px, measured in a store-contents build. In the
+ * Karaoke room's options the three buttons keep their size and the words
+ * beside them, "Text size", wrap in what is left: with 8 characters on each
+ * button, of Inter 500 at 13 px (6.48 px a character), that is 118 px. In
+ * Settings each name has a row of its own.
+ */
+const BUDGETS = { name: 8 } as const
+
+export const LYRICS_SIZE = /* @__PURE__ */ defineCopy(
+  'i18n:lyrics-size',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

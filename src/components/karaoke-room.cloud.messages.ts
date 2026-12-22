@@ -91,7 +91,40 @@ const EN = {
 
 export type KaraokeRoomCloudMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and a
+ * Spanish sample's average character, in the slot's font, and one less where
+ * a sample that long broke the slot.
+ *
+ *   separating    a mark on the stage, in one row with the song's title,
+ *                 which it cuts short: half of the 320 px they share, less
+ *                 the mark's own 32 px, of Inter 600 at 12 px (6.03 px a
+ *                 character)
+ *   downloadAgain a notice's button beside its words: 120 px of Inter 650 at
+ *                 14 px (7.06). A longer one goes under them
+ *   importInstead a link on a line of its own: 336.5 px of Inter 400 at 12 px
+ *                 (5.93)
+ *   addSong       a step's heading in the guide, cut short with "…":
+ *                 238.5 px of Inter 600 at 13.12 px (6.58)
+ *   importSong    the heading over that step's lines: 335 px of Inter 700 at
+ *                 16 px (8.1)
+ *
+ * The rest wraps. `bringYourOwn` stands in a card of 79 px, of Inter 400 at
+ * 13.6 px (6.71): a word of more than 11 characters makes the card wider and
+ * the two beside it narrower.
+ */
+const BUDGETS = {
+  separating: 21,
+  downloadAgain: 16,
+  importInstead: 56,
+  addSong: 36,
+  importSong: 40,
+} as const
+
 export const KARAOKE_ROOM_CLOUD = /* @__PURE__ */ defineCopy(
   'i18n:karaoke-room-cloud',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

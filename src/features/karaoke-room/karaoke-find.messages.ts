@@ -77,4 +77,33 @@ const EN = {
 
 export type KaraokeFindMessages = typeof EN
 
-export const KARAOKE_FIND = /* @__PURE__ */ defineCopy('i18n:karaoke-find', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and a
+ * Spanish sample's average character, in the slot's font, and one less where
+ * a sample that long broke the slot.
+ *
+ *   listeningFor, closest
+ *                 the heading over the songs: 350 px of Inter 600 at 13 px in
+ *                 capitals, 1.04 px apart (8.99 px a character)
+ *   listenAgain   a button alone: 314.6 px of Inter 600 at 15 px (7.53)
+ *   thisOne       at the end of a song's row, where "Play" stands otherwise:
+ *                 half of the 272 px it shares with the song's title, of
+ *                 Inter 400 at 13 px (6.39)
+ *
+ * The line under the sheet's title, a song's own line and the notes under the
+ * two lists wrap.
+ */
+const BUDGETS = {
+  listenAgain: 41,
+  listeningFor: 38,
+  closest: 38,
+  thisOne: 21,
+} as const
+
+export const KARAOKE_FIND = /* @__PURE__ */ defineCopy(
+  'i18n:karaoke-find',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)
