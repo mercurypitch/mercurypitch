@@ -19,6 +19,7 @@ import type { EarBankItem } from './banks'
 import type { IdentificationDrill } from './drills'
 import { findIdentificationDrill } from './drills'
 import { HOME_DEGREES } from './item-bank'
+import { EAR_WILD } from './wild.messages'
 
 export type WildMode = 'major' | 'minor'
 
@@ -163,11 +164,16 @@ export function numeralOf(degree: number, mode: WildMode): string {
   return table[Math.min(7, Math.max(1, Math.round(degree))) - 1]
 }
 
+/** A degree's syllable in the song's key: data, the same in every language.
+ *  What a screen shows comes from `songDegreeWord` (degree-words.ts). */
 export function solfegeOfDegree(degree: number, mode: WildMode): string {
   const table = mode === 'major' ? MAJOR_SOLFEGE : MINOR_SOLFEGE
   return table[Math.min(7, Math.max(1, Math.round(degree))) - 1]
 }
 
+/** A phrase in syllables, as the player's record keeps a missed one: the
+ *  same text in every language, and never what a screen shows, which is
+ *  `songPhraseWords` (degree-words.ts). */
 export function solfegeOfPhrase(
   degrees: readonly number[],
   mode: WildMode,
@@ -175,8 +181,9 @@ export function solfegeOfPhrase(
   return degrees.map((degree) => solfegeOfDegree(degree, mode)).join(' ')
 }
 
+/** "C major", in the app's language. */
 export function keyLabel(key: WildKey): string {
-  return `${key.keyName} ${key.mode}`
+  return EAR_WILD.key(key.mode, { note: key.keyName })
 }
 
 /** Up to `limit` items, evenly spaced through the list, order kept —
@@ -332,7 +339,20 @@ function largestStep(degrees: readonly number[]): number {
   return largest
 }
 
-/** The picker orders by seed; nothing ever refines these. */
+/** "I to V", in the app's language: a root motion by its two chords. */
+export function rootMoveWords(
+  item: Pick<WildBasslineItem, 'fromDegree' | 'toDegree'>,
+  mode: WildMode,
+): string {
+  return EAR_WILD.rootMove({
+    from: numeralOf(item.fromDegree, mode),
+    to: numeralOf(item.toDegree, mode),
+  })
+}
+
+/** The picker orders by seed; nothing ever refines these. A landing and a
+ *  phrase are named in syllables, as the record keeps them; the drills write
+ *  what a screen shows from the item's degrees. */
 export function wildBankItem(item: WildItem, mode: WildMode): EarBankItem {
   switch (item.kind) {
     case 'home':
@@ -358,7 +378,9 @@ export function wildBankItem(item: WildItem, mode: WildMode): EarBankItem {
       return {
         itemId: item.itemId,
         label: `${numeralOf(item.fromDegree, mode)}-${numeralOf(item.toDegree, mode)}`,
-        name: `${numeralOf(item.fromDegree, mode)} to ${numeralOf(item.toDegree, mode)}`,
+        get name(): string {
+          return rootMoveWords(item, mode)
+        },
         seed: 950 + 50 * Math.abs(item.toDegree - item.fromDegree),
         payload: [item.fromDegree, item.toDegree],
       }
@@ -374,25 +396,36 @@ export const WILD_TRACKS: readonly WildTrack[] = [
   'wild-bassline',
 ]
 
+/** A drill of the Field Book's over a drill of the bench. Built field by
+ *  field and not by a spread: the bench drill's name is read in the app's
+ *  language, and a spread would read it here, once, as the app loads. */
 function wildDrill(
   baseId: string,
   id: WildTrack,
-  name: string,
+  name: () => string,
 ): IdentificationDrill {
   const base = findIdentificationDrill(baseId)
   if (base === undefined) throw new Error(`${baseId} missing from catalogue`)
-  return { ...base, id, name, faculty: 'wild' }
+  return {
+    id,
+    faculty: 'wild',
+    get name(): string {
+      return name()
+    },
+    choices: base.choices,
+    scale: base.scale,
+  }
 }
 
 /** The catalogue drills the three item kinds borrow their engine
  *  settings from, under the Field Book's own ids and faculty. Their
  *  ratings live on these ids and never reach the Column. */
 export const WILD_DRILLS: Record<WildTrack, IdentificationDrill> = {
-  'wild-home': wildDrill('home', 'wild-home', 'Home in the Wild'),
-  'wild-echo': wildDrill('echo', 'wild-echo', 'Echo in the Wild'),
+  'wild-home': wildDrill('home', 'wild-home', () => EAR_WILD.homeInTheWild),
+  'wild-echo': wildDrill('echo', 'wild-echo', () => EAR_WILD.echoInTheWild),
   'wild-bassline': wildDrill(
     'bassline',
     'wild-bassline',
-    'Bassline in the Wild',
+    () => EAR_WILD.basslineInTheWild,
   ),
 }
