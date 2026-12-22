@@ -1,6 +1,6 @@
 // Score replacement ends the old rehearsal lifetime without resetting same-song track choices.
 import { cleanup, fireEvent, render, screen, waitFor, within, } from '@solidjs/testing-library'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import type { GuitarRoomBand } from '@/features/guitar/backing/guitar-room-band'
 import { GuitarNightApp } from './GuitarNightApp'
 import type { GuitarNightReferencePort, GuitarNightReferenceSource, GuitarNightReferenceSummary, } from './reference-port'
@@ -36,6 +36,12 @@ const summary = (
   importedAt: 1,
   trackCount: song.tracks.length,
 })
+
+// The room imports its score view lazily, and on a loaded machine the first
+// import can outlast the 1,000 ms that `findByRole` waits. It is paid for here.
+beforeAll(async () => {
+  await import('./GuitarNightScoreRoom')
+}, 30_000)
 
 afterEach(() => {
   cleanup()
