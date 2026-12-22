@@ -10,7 +10,7 @@ Every gate, both builds and the screenshots below are of the head. The budgets' 
 Every path below that is not in the repository is under
 `/tmp/claude-0/s/005646870485/scratchpad/i18n-ear-8/`.
 
-**Five things to know first**
+**Six things to know first**
 
 1. **The English diff exits 1, on six strings**, Stack's chords inside a sentence ("diminished", "the suspended fourth chord" and
    four more). The old code built them when it ran. See "The English diff".
@@ -19,10 +19,12 @@ Every path below that is not in the repository is under
 3. **Two defects of main are kept as they are**, since a move changes no English: a screen reader hears "the The first playing" in
    Weight, and three of Critique's six answers, written over the strips, run off a phone's screen. Both have a small mend, under
    "Noticed and left alone".
-4. **In a build set to Spanish, Stack's name inside a sentence reads English until this part's Spanish is written**, where main
-   has the bank's Spanish name there. See "What it does to the Spanish of today".
+4. **In a build set to Spanish, a chord's name inside one of Stack's sentences reads English until this part's Spanish is in**, where
+   main has the bank's Spanish name there. See "What it does to the Spanish of today".
 5. **No web build was made.** This part's files are in the app's own main chunk on the web, which no page near its first-paint budget
    loads (checked in main's web build, "Builds, chunk lists, sizes").
+6. **One conflict waits for your rebase**: a paragraph each in `docs/agent/CONVENTIONS.md`, from #1613 and from this branch, in the same
+   place. Keep both ("Gates, on the final tree", at its end).
 
 ## Commits, oldest first
 
@@ -89,7 +91,8 @@ Messages of theirs that this part reads now, with no second one written: `EAR_DR
 Main says a chord inside a sentence with the bank's name, which has its Spanish. Now those places read this part's modules, which
 have none yet. So in a test build that is set to Spanish, until this part's Spanish is written, these read "Dominant 7th" where main
 reads the Spanish name: Stack after "That was" and "answered", the second chord in Merc's line over the plate and in the Ear
-Report's line, a set's list beside Begin, and Compare's name to a screen reader. No released build shows Spanish.
+Report's line, and a set's list beside Begin. (Compare's two names are English there on main as well, round a Spanish word.) A store
+build offers English alone.
 
 ### Left in English, on purpose
 
@@ -106,8 +109,8 @@ By your decision 1, words that only the older bench draws stay in place:
 
 ## Pin tests
 
-Four new files, 67 tests. They passed three times on the code before any English moved (`logs/pins-before-1.log` to `-3.log`),
-after each step of the move, and in the gates on the head. Nothing in them changed after commit f9fcce8d2.
+Four new files, 67 tests. All 67 pass on the commit that brings them, f9fcce8d2, where no English has moved yet
+(`logs/pins-on-f9fcce8d2.log`), and in the gates on the head. Nothing in them changed after that commit.
 
 - `src/lib/ear/desk-english.test.ts`: the bands, the faults, the bank and the three drills, each table whole.
 - `src/features/ear-lab/desk-drills-english.room.test.tsx`: the Desk's page in Merc's room, with no reading and with three, each
@@ -230,7 +233,7 @@ main's of 7361b204c from `base/`, which `base-build` made for everybody:
 - No file came or went, and no other chunk changed its size. The drills' modules sit in the main chunk and the instruments' three
   in the room's, as part 7's do.
 - `tools/literals-diff.mjs` lists each string the two chunks lost or gained (`logs/literals-store.log`): every one lost is a piece
-  of a sentence that is whole now, or a word the catalogue has.
+  of a sentence that is whole now, or a word the catalog has.
 - **The other four** (without Cloud, the two store binaries, the web's `build:e2e`) are the pull request's: this part adds no Cloud
   sentence, raises no ceiling, and changes none of `vite.config.ts`, `store-contents.mjs`, `assert-bundle.mjs` and `cloud-words.mjs`.
 - **The web's first paint, read off main's web build** (7361b204c, `tools/web-pages-with.mjs`, `logs/web-pages.log`): every word of
@@ -240,7 +243,38 @@ main's of 7361b204c from `base/`, which `base-build` made for everybody:
 
 ## Screenshots
 
-SHOTS-TBD
+Main's store build of 7361b204c against the head's, state by state: the same clock, draws and answers on both sides, every other host
+refused, and every word that a state shows or says to a screen reader logged beside its picture (`tools/shots-color.mjs`, both sides
+at once by `tools/shoot-both.sh`).
+
+| Set | Pictures | Identical | Steps of words |
+| --- | ---: | ---: | --- |
+| 390 by 844 (`shots/base-phone`, `shots/head-phone`) | 70 | **70** | 119, all the same |
+| 1440 by 900 (`shots/base-wide`, `shots/head-wide`) | 70 | **70** | 119, all the same |
+
+Pixel for pixel, all 140 (`logs/compare-phone.log`, `logs/compare-wide.log`), with no error on any page. One line is left out of the
+comparison of words: Merc's while a song renders, whose steps come as fast as the machine. The one step that is about it has every one
+of them, on both sides.
+
+The states: the station's sheet; the Desk's page with a song, on the house loop, with a render that failed, with a reading on each
+tile, and after a run of Color's and of Weight's; Color, Weight and Critique at rest; every drill asked, right and missed, with each of
+Color's six bands, Weight's two renders and the six faults as the answer, and five of Stack's six chords; the plate of all six; a pair
+practice of Critique, Stack and Cadence, and "End the run?" over Critique's; the "?" sheets of the six and of the Desk; the Ear Report
+with Stack's mix-up on top. The Desk's page while it renders is in the words alone, "opening the bass" to "rendering the mix".
+
+**Shown by component tests, not by a shot**: Stack, Cadence and Bassline at rest, and a lesson's set of Stack beside Begin (no store
+build opens them so); Augmented as Stack's answer; "the augmented chord", "the dominant seventh chord" and "suspended fourth chord"
+in Compare's name to a screen reader.
+
+**In the pseudo-language** (the all-contents build of the head at 390 by 844, 70 pictures in `shots/pseudo`):
+
+- No string of this part stands in plain English (`logs/pseudo-mine.log`). 116 of the 125 were drawn or said in brackets, where two
+  messages with the same English count as one another. The other nine are the six names of a lesson's set and the three of Compare
+  above: the walk and the pins have them.
+- Whatever is plain on these screens, whoever's it is (`tools/plain-left.mjs`, `logs/plain-left.log`): "Hz", "kHz" and the numerals of
+  a chord. Nothing else.
+- Weight's pill after a miss is too long for the room there and pushes its right edge out, as parts 5 and 7 found with theirs. In
+  English that edge stands where it did, and the caption's budget keeps it there.
 
 ## Gates, on the final tree
 
@@ -249,7 +283,7 @@ All on c38d800f7, on 7361b204c. Logs and `exit-codes.txt` in `logs/gates-head/`.
 | Gate | Result |
 | --- | --- |
 | Typecheck, the root's and the app's | exit 0, exit 0 |
-| ESLint over the LINT-TBD changed code files, `--max-warnings 0` | LINT-TBD |
+| ESLint over the 30 changed code files, `--max-warnings 0` | exit 0, in three parts (`logs/gates-head/lint-mine/`). An earlier run ended 1 on a file of main's that is not in this branch: see "Notes for the next move" |
 | prettier over every changed file but `docs/agent/INDEX.md` | exit 0. That file is its generator's own form and fails on main too |
 | `vitest related` over every changed source | exit 0: 132 files, 1,281 tests |
 | `src/features/ear-lab` and `src/lib/ear`, whole (the pins and the walks are in it) | exit 0: 175 files, 1,564 tests |
@@ -268,7 +302,14 @@ All on c38d800f7, on 7361b204c. Logs and `exit-codes.txt` in `logs/gates-head/`.
 Left to the pull request, as you said: the root's whole lint and format, `metrics:check`, `pr:validate`, both whole suites, and the
 no-Cloud, Android, iOS and web builds.
 
-MAIN-MOVED-TBD
+**main has moved since these ran**, to 061ee6749: #1609, #1610 and #1611 (the Guitar's tools, panels and riffs), #1612 and #1613 (the
+songs in Karaoke's settings, a song's import). None of them touches code of this part or reads a file of it. I did not rebase again and
+run everything a second time.
+
+**One conflict waits for that rebase**, in `docs/agent/CONVENTIONS.md`, section 9: #1613 and this branch each add a paragraph in the
+same place, after "give a message two slots share the smaller budget, naming both." **Keep both**, "Two slots with one English word…"
+and "Words that never wrap…". It is in the last commit, c38d800f7, alone; `git merge-tree` finds no other. `docs/agent/INDEX.md`
+merges, and wants its generator run after, as always.
 
 ## What became of each line earlier parts left for this part
 
@@ -280,7 +321,7 @@ MAIN-MOVED-TBD
 | Part 1: "part 8's faders have an `aria-valuetext`" | They have none: the desk's strips are a drawing with one name. The walk reads that name |
 | Part 2: `desk.ts:150` freezes "Color", "dB boost" and "dB", and spreads them once more for Weight | Field by field now, each word in a getter |
 | Part 2: `spokenChord` and the lower-cased names in `StackDrill.tsx` | Gone. Messages by the bank's id |
-| Parts 2 and 3: the drills' own `title` and `unitShort` literals | All six read the catalogue. The unit after a number is `` ` ${…unitShort}` ``, the space still the code's |
+| Parts 2 and 3: the drills' own `title` and `unitShort` literals | All six read the catalog. The unit after a number is `` ` ${…unitShort}` ``, the space still the code's |
 | Part 4: `inLine` for Critique's pads ("Mud", "Box", "Harsh"), "yours to judge" | `EAR_DESK.faultInLine`. English keeps the capital; a language can write an article or small letters |
 | Parts 4 and 6: `NOT_THEIRS` in `function-wild-languages.room.test.tsx` | Gone, and that walk holds `LIT_ORBS` |
 | Part 6: `DeskView.tsx` and `SONG_READING.step`, `FIELD_BOOK.rated`, `.unrated`; `readingErrorWords` | The first three are read. The desk never shows the fourth: a song it cannot read falls back to the house loop |
@@ -307,6 +348,10 @@ MAIN-MOVED-TBD
 Drawn in their real slots on the served page (the runs named `likely` in `logs/hold-2.log`, pictures in `measure/hold/`), with the
 words `docs/i18n/glossary-es.md` has, and likely ones where it has none.
 
+The tenth Spanish has written these nine modules already (`feat/native-v1-i18n-es-10`, 85dc0938c), over a staged copy of this part. I
+read it there: no word under "Do not fit" is in it, and its glossary has rows now for the bands, the faults, boost and shelf, a render
+and its source, and the house loop. I did not draw its own words in the slots.
+
 **Do not fit**
 
 - **"fundamental"** beside the lowest disc (`LIT_DISCS.root`, 9): 79.4 px, and the last letter runs off the screen's edge. "raíz",
@@ -324,7 +369,7 @@ words `docs/i18n/glossary-es.md` has, and likely ones where it has none.
 "presencia", "aire", "brillo"; "Refuerzo", "Realce" and "Estante" in the run's pill; "la mesa de mezclas"; "ecualizador"; "semitonos";
 "La segunda (con más graves)" over the strip.
 
-**No row in the glossary**
+**No row in main's glossary**
 
 - The six bands' words: **low, low-mid, mid, upper-mid, presence, air**.
 - The six faults, short and in full: **Mud, Box, Harsh, Sibilance, Pumping, Narrow**; "a build-up", "a hump", "a shelf of air", "a
@@ -361,12 +406,18 @@ For the part that moves numbers: `toFixed(1)` before `EAR_DRILLS.shortDecibels` 
   }
   ```
 
-  Color's and Weight's words stay where they are by it. `faultTold` can have a budget then, of about 47.
+  Worked out for English: all six stand inside the screen by it, "Box" moves by 11 px, and Color's and Weight's words stay where they
+  are. `faultTold` can have a budget then, of about 47.
+- **The tick of a verdict stands on the last letter** of "Sibilance" and "Pumping" on Critique's pads, on main as here
+  (`critique-4`, `critique-6`). Any word wider than about 70 px meets it.
+- **A level breaks over two lines** in Merc's bubble, "up 12.0" and "dB." (`color-1`). For the part that moves numbers.
 - Said to a screen reader and nowhere drawn: two of Color's pads are "upper-mid" and "presence" alone where the others have their
   frequency, because `spokenLabel` (`merc/room-context.ts`) reads "1 kHz" and "2 kHz" as it reads "M3".
 - The Desk's note says "in the browser" in the app as well, and Bassline's "?" sheet names the Backspace key on a phone.
-- Cadence and Bassline say "Function" on their "?" sheets, and the catalogue has them under Color, where the bench shows them.
+- Cadence and Bassline say "Function" on their "?" sheets, and the catalog has them under Color, where the bench shows them.
 - Two of the Desk's three tiles stand on two lines in English until they have a reading.
+- A render that failed says its line twice on the Desk's page, in Merc's bubble and under the tiles. Where the browser gave the error
+  words of its own, those are shown as they came, in the browser's language (`desk-store.ts:93`, `DeskView.tsx:129`).
 
 ## Notes for the next move
 
@@ -379,6 +430,8 @@ brackets off. Nothing for MISTAKES.
   takes the base commit. Do not fetch while gates run, or use `git diff origin/main...HEAD` there.
 - **`tools/shots-color.mjs`** opens the Desk's page while it renders, on the house loop, and with a render that fails (an
   `OfflineAudioContext` that throws nothing it can name), beside each drill's states and the runs to a plate.
+- **`tools/pseudo-mine.mjs` reads a message to its closing bracket now.** Before, "major" of a set counted as drawn wherever "major
+  chord" was. Take this copy, not an earlier part's.
 - **A render's percentages come as fast as the machine**, so `tools/compare-said.py` leaves them out of every step but the one that is
   about them.
 
@@ -386,8 +439,17 @@ brackets off. Nothing for MISTAKES.
 
 **This was the last part of the Ear Lab's English move.** Nothing of the Color station's words is left but those listed under "Left in
 English, on purpose". What is left of the Ear Lab as a whole: the older bench, which stays English by your decision, and the figures
-(above, and the list in part 4's hand-back). Then this part's Spanish: nine modules, 125 strings, with the findings above.
+(above, and the list in part 4's hand-back).
+
+**The tenth Spanish waits for this branch.** It stands on a copy of it, the commit c81264e70, "stage: the Color station (never push)".
+That copy is this head: its 32 files are the same but for `docs/agent/CONVENTIONS.md` and `docs/agent/INDEX.md`, which other work on that
+branch changed as well.
 
 ## Housekeeping
 
-HOUSE-TBD
+- Ports 5515 to 5518 were mine, and every preview and browser I started is stopped.
+- `builds/`, `shots/` and `measure/` can go when the pull request is merged. `shots/try`, `shots/tmp-a` and `shots/tmp-b` are trials.
+  Keep `tools/` while the tenth Spanish works: its shots of this station play `tools/a3.wav` from here.
+- Main's two builds, `base/7361b204c/store` and `base/7361b204c/all`, were made through the shared `base-build`, and stay for the others.
+- `apps/mercurypitch/dist` in the worktree holds the all-contents build of the head.
+- The working tree is clean, no stylesheet was touched, and no agent was started.
