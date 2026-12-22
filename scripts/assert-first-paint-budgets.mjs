@@ -74,10 +74,16 @@ export const FIRST_PAINT_BUDGETS_KB = {
   // 440,444 B on 2026-11-07, when the voice-type and singer-match doors and
   // the questions kept in the room (#1379) took it 124 B past 430: real
   // pages, so 440, still far under any swallowed feature.
-  'mirror.html': 440,
-  'vocal-range-test.html': 440,
-  'voice-type-test.html': 440,
-  'which-singer-has-my-vocal-range.html': 440,
+  // Raised to 444 on 2026-12-22: the famous singers' epithets are messages
+  // now (src/features/mirror/legend-epithets.messages.ts), so these pages
+  // carry the language layer, which they did not before (the i18n chunk,
+  // 2,155 bytes), and 1,908 bytes more beside the portraits: 452,794 B
+  // against 450,560, from 448,731 on main before the move. The ceiling moves
+  // by that cost, which leaves the pages the room they had.
+  'mirror.html': 444,
+  'vocal-range-test.html': 444,
+  'voice-type-test.html': 444,
+  'which-singer-has-my-vocal-range.html': 444,
 
   // Measured 331 (was 3050).
   'glass.html': 420,
