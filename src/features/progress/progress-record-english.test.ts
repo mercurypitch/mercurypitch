@@ -737,14 +737,14 @@ describe('the paths', () => {
       'melody_created',
       'Melodies created',
       '1 recorded melody',
-      '2 recorded melodys',
+      '2 recorded melodies',
       'Open Compose',
     ],
     [
       'ascent_week_completed',
       'Ascent weeks',
-      '1 recorded week completed',
-      '2 recorded week completeds',
+      '1 completed week',
+      '2 completed weeks',
       'Open Ascent',
     ],
     [
@@ -771,17 +771,15 @@ describe('the paths', () => {
     ])
     const { recommendation, recommendationReason } = pathsOf(kind, 1, true)
     expect(recommendation?.label).toBe(action)
-    expect(recommendationReason).toBe(
-      `${label} is your most recent recorded path act.`,
-    )
+    expect(recommendationReason).toBe(`Your most recent account act: ${label}.`)
   })
 
   it.each([
-    ['practice', 'Singing', 'Open Singing'],
-    ['exercise', 'Exercises', 'Open Exercises'],
-    ['challenge', 'Challenges', 'Open Challenges'],
-    ['weekly', 'Legend Attempt', 'Open Challenges'],
-  ] as const)('says the %s path', (source, label, action) => {
+    ['practice', 'Singing', 'Open Singing', 'Singing appears'],
+    ['exercise', 'Exercises', 'Open Exercises', 'Exercises appear'],
+    ['challenge', 'Challenges', 'Open Challenges', 'Challenges appear'],
+    ['weekly', 'Legend Attempt', 'Open Challenges', 'A Legend Attempt appears'],
+  ] as const)('says the %s path', (source, label, action, appears) => {
     const paths = (...on: string[]) =>
       snapshotOf({
         records: runsOn(...on).map((run) => ({ ...run, source })),
@@ -795,7 +793,7 @@ describe('the paths', () => {
     )
     expect(one.recommendation?.label).toBe(action)
     expect(one.recommendationReason).toBe(
-      `${label} appears in your most recent active day.`,
+      `${appears} in your most recent active day.`,
     )
   })
 
@@ -824,12 +822,12 @@ describe('the paths', () => {
 
 describe('the milestones', () => {
   it.each([
-    ['bronze', 'bronze badge'],
-    ['silver', 'silver badge'],
-    ['gold', 'gold badge'],
-    ['platinum', 'platinum badge'],
+    ['bronze', 'Bronze badge'],
+    ['silver', 'Silver badge'],
+    ['gold', 'Gold badge'],
+    ['platinum', 'Platinum badge'],
     // A badge row from before tiers.
-    [undefined, 'badge'],
+    [undefined, 'Badge'],
   ] as const)('names a %s badge', (tier, kindLabel) => {
     const definition = {
       ...badge('gold'),
@@ -880,11 +878,11 @@ describe('the milestones', () => {
       )
     expect(said(AT)).toEqual({
       Achievement: `Earned ${day('2026-08-09')}`,
-      'gold badge': `Earned ${day('2026-08-09')}`,
+      'Gold badge': `Earned ${day('2026-08-09')}`,
     })
     expect(said('never')).toEqual({
       Achievement: 'Earned date unavailable',
-      'gold badge': 'Earned date unavailable',
+      'Gold badge': 'Earned date unavailable',
     })
   })
 })
@@ -967,8 +965,8 @@ describe('the history', () => {
       .items[0]
 
   it.each([
-    [{ notesHit: 0, notesTotal: 1 }, '0 of 1 notes'],
-    [{ notesHit: 1, notesTotal: 1 }, '1 of 1 notes'],
+    [{ notesHit: 0, notesTotal: 1 }, '0 of 1 note'],
+    [{ notesHit: 1, notesTotal: 1 }, '1 of 1 note'],
     [{ notesHit: 1, notesTotal: 2 }, '1 of 2 notes'],
     [{ notesHit: 9, notesTotal: 10 }, '9 of 10 notes'],
   ])('says the notes of %j', (notes, said) => {
