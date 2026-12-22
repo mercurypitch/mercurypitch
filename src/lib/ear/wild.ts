@@ -181,6 +181,19 @@ export function solfegeOfPhrase(
   return degrees.map((degree) => solfegeOfDegree(degree, mode)).join(' ')
 }
 
+/** The degrees of a phrase kept that way ("Do Me Sol" is 1 3 5 of a minor
+ *  key), or null for text that is not one. */
+export function degreesOfSolfege(
+  saved: string,
+  mode: WildMode,
+): number[] | null {
+  const table = mode === 'major' ? MAJOR_SOLFEGE : MINOR_SOLFEGE
+  const degrees = saved
+    .split(' ')
+    .map((syllable) => table.indexOf(syllable) + 1)
+  return degrees.includes(0) ? null : degrees
+}
+
 /** "C major", in the app's language. */
 export function keyLabel(key: WildKey): string {
   return EAR_WILD.key(key.mode, { note: key.keyName })

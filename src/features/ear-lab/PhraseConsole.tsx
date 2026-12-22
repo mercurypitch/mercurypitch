@@ -29,8 +29,8 @@ interface PhraseConsoleProps {
   /** The rungs; eight, 1 to the tonic above, unless told otherwise. */
   degrees?: readonly number[]
   /** The word in the strip and under a rung; the scale's own unless
-   *  told. A word that is only the rung's number stands in the strip
-   *  alone: the rung says it already. */
+   *  told. A word that is only a number stands in the strip alone: the
+   *  rung is a number already. */
   words?: (degree: number) => string
   onTap: (degree: number) => void
   onUndo: () => void
@@ -49,7 +49,7 @@ export function PhraseConsole(props: PhraseConsoleProps): JSX.Element {
   const degrees = () => props.degrees ?? PHRASE_DEGREES
   const word = (degree: number) => (props.words ?? scaleDegreeWord)(degree)
   const under = (degree: number): string | undefined =>
-    word(degree) === String(degree) ? undefined : word(degree)
+    /^\d+$/u.test(word(degree)) ? undefined : word(degree)
   return (
     <>
       <div

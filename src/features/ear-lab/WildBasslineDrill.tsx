@@ -12,13 +12,16 @@
 import type { JSX } from 'solid-js'
 import { createSignal } from 'solid-js'
 import type { EarBankItem } from '@/lib/ear/banks'
+import { syllableUnder } from '@/lib/ear/degree-words'
 import { guessRate } from '@/lib/ear/drills'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import type { WildBasslineItem } from '@/lib/ear/wild'
-import { keyLabel, numeralOf, solfegeOfDegree, WILD_DRILLS, wildBankItem, } from '@/lib/ear/wild'
+import { keyLabel, numeralOf, rootMoveWords, solfegeOfDegree, WILD_DRILLS, wildBankItem, } from '@/lib/ear/wild'
 import { IdentificationDrillView } from './IdentificationDrillView'
 import { ProgressionTrain } from './ProgressionTrain'
 import type { IdentificationTrial } from './use-identification-controller'
 import { useIdentificationController } from './use-identification-controller'
+import { IN_THE_WILD } from './wild-drills.messages'
 import { useWildPlayback } from './wild-playback'
 import type { WildDrillProps } from './WildHomeDrill'
 
@@ -84,39 +87,39 @@ export function WildBasslineDrill(props: WildDrillProps): JSX.Element {
     return item ? numeralOf(item.fromDegree, mode) : '…'
   }
 
+  /** The move, once the question is told. */
+  const told = () => {
+    const item = current()
+    return controller.phase() === 'reveal' && item
+      ? {
+          degrees: [item.fromDegree, item.toDegree],
+          name: rootMoveWords(item, mode),
+        }
+      : null
+  }
+
   return (
     <IdentificationDrillView
-      title="Bassline in the Wild"
+      title={drill.name}
       drillId="wild-bassline"
-      measures={`Function · ${keyLabel(book.key)}`}
-      description="A chord plants the song's key, then two chords of the song play (the bass part when the song has a stem split). The first root is named; answer the degree the root moved to. A miss plays the pair again. Rated on the Field Book's own track; the Column never moves for it."
-      prompt="The root moves. To which degree?"
+      measures={IN_THE_WILD.measures({
+        faculty: EAR_DRILLS.facultyFunction,
+        key: keyLabel(book.key),
+      })}
+      description={IN_THE_WILD.basslineDescription}
+      prompt={IN_THE_WILD.basslinePrompt}
       listenHint={`A chord plants the key, then the song. The root starts on ${fromWord()}…`}
-      answerHint={`The root moved from ${fromWord()}. To which degree?`}
+      answerHint={IN_THE_WILD.basslineAnswer({ numeral: fromWord() })}
       choices={DEGREES.map((degree) => ({
         id: String(degree),
         label: numeralOf(degree, mode),
-        sub: solfegeOfDegree(degree, mode),
+        sub: syllableUnder(solfegeOfDegree(degree, mode)),
       }))}
       columns={7}
       controller={controller}
       revealName={nameOf}
       instrument={() => (
-        <ProgressionTrain
-          count={2}
-          sounding={sounding()}
-          reveal={
-            controller.phase() === 'reveal' && current()
-              ? {
-                  degrees: [
-                    current()?.fromDegree ?? 1,
-                    current()?.toDegree ?? 1,
-                  ],
-                  name: `${fromWord()} to ${numeralOf(current()?.toDegree ?? 1, mode)}`,
-                }
-              : null
-          }
-        />
+        <ProgressionTrain count={2} sounding={sounding()} reveal={told()} />
       )}
       onBack={props.onBack}
       backLabel="Back to the page"

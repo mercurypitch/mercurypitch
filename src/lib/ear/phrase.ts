@@ -46,6 +46,11 @@ export function solfegeOf(degrees: readonly number[]): string {
   return degrees.map(degreeSolfege).join(' ')
 }
 
+/** What the record keeps of an answer in which the microphone heard no
+ *  note, in the place of the phrase: this text in every language. A screen
+ *  says it with `PHRASE_ANSWER.nothingHeard` (phrase-answer.messages.ts). */
+export const NOTHING_HEARD = 'nothing the mic could hear'
+
 /** The degree (1..8) nearest to a pitch `semitones` above the tonic,
  *  octave-folded: what a sung note is heard as. A note right at the
  *  octave is Do′ (8); anything nearer the tonic below is Do (1). */
