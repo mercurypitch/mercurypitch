@@ -61,7 +61,36 @@ const EN = {
 
 export type AccountErrorsMessages = typeof EN
 
+/**
+ * The longest text its slots hold, measured as server-answers.messages.ts
+ * says, in the same slots: 72 characters are two lines in each. `noAnswer`
+ * is two lines under a field at 80, on a phone of 320 px as well. The notes
+ * that stand only at the top of the screen, 304 px of Inter 600 at 14 px, are
+ * two lines at 84 and three at 126.
+ */
+const BUDGETS = {
+  noAnswer: 80,
+  unreachable: 126,
+  suspended: 84,
+  sessionEnded: 84,
+  notSignedIn: 72,
+  signInFailed: 72,
+  codeNotSent: 72,
+  codeNotValid: 72,
+  codeNotMatched: 72,
+  resendFailed: 72,
+  resetNotSent: 72,
+  resetFailed: 72,
+  nameNotAllowed: 72,
+  deviceNotSignedOut: 72,
+  newsNotOn: 72,
+  newsNotOff: 72,
+  deleteFailed: 72,
+} as const
+
 export const ACCOUNT_ERRORS = /* @__PURE__ */ defineCopy(
   'i18n:account-errors',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

@@ -21,7 +21,21 @@ const EN = {
 
 export type PasswordRulesMessages = typeof EN
 
+/**
+ * The three stand in one row at 390 px. Its 308 px on the reset page, less
+ * the ticks and the gaps, hold 42 characters of Inter 400 at 11.5 px (5.68 px
+ * each), measured in a store-contents build. `length` has 18 of them, and
+ * four more for `{min}`, which counts as written and is one figure.
+ */
+const BUDGETS = {
+  length: 22,
+  letter: 12,
+  number: 12,
+} as const
+
 export const PASSWORD_RULES = /* @__PURE__ */ defineCopy(
   'i18n:password-rules',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

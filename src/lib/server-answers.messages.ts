@@ -82,7 +82,46 @@ const EN = {
 
 export type ServerAnswersMessages = typeof EN
 
+/**
+ * The longest text its slots hold, measured in a store-contents build in
+ * each slot's own font: its width over the wider of an English and a Spanish
+ * sample's average advance, less what a broken line leaves empty. Every slot
+ * wraps, so a budget is a number of lines at 390 px:
+ *
+ *   under a field   the sign-in sheet's 350 px, Inter 500 at 14 px (6.97 px a
+ *                   character); the reset page's 308 px, Inter 400 at 12 px
+ *                   (5.93)
+ *   on Settings     342 px of Inter 400 at 13 px (6.42)
+ *   in a note       304 px of Inter 600 at 14 px (7.03)
+ *
+ * 72 characters are two lines in each, on a phone of 320 px as well but for
+ * the note, and 120 are three lines on the page that deletes an account.
+ */
+const BUDGETS = {
+  too_many_requests: 72,
+  too_many_attempts: 72,
+  credentials_invalid: 72,
+  email_invalid: 72,
+  email_reserved: 72,
+  email_code_invalid: 72,
+  captcha_failed: 72,
+  two_factor_unavailable: 72,
+  two_factor_expired: 72,
+  two_factor_code_invalid: 72,
+  account_suspended: 72,
+  test_account_inactive: 72,
+  signed_out: 72,
+  account_missing: 72,
+  email_missing: 72,
+  email_unavailable: 72,
+  deletion_held_for_refund: 120,
+  deletion_held_for_mail: 120,
+  deletion_unavailable: 72,
+} as const
+
 export const SERVER_ANSWERS = /* @__PURE__ */ defineCopy(
   'i18n:server-answers',
   EN,
+  {},
+  { budgets: BUDGETS },
 )
