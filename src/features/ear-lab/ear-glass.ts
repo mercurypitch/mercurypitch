@@ -10,6 +10,7 @@
 // Regulator and the dials keep enough contrast to be read.
 
 import { createClampedPreference } from '@/lib/clamped-preference'
+import { EAR_ROOM } from './ear-room.messages'
 
 const preference = createClampedPreference({
   storageKey: 'pitchperfect_ear_room_glass',
@@ -28,24 +29,34 @@ export const persistEarGlass = preference.persist
 /** The custom property the whole stylesheet reads. */
 export const EAR_GLASS_VAR = '--ear-glass'
 
-export type EarGlassLabel = 'Focused' | 'Soft' | 'Clear' | 'Open'
+/** The room-clarity stops, from the most hidden to the most open. */
+type EarGlassStop = 'focused' | 'soft' | 'clear' | 'open'
 
 function clampEarGlass(value: number): number {
   if (!Number.isFinite(value)) return EAR_GLASS.defaultValue
   return Math.min(EAR_GLASS.max, Math.max(EAR_GLASS.min, value))
 }
 
-/** A short, useful description for the visual room-clarity stop. */
-export function earGlassLabel(value: number): EarGlassLabel {
+function earGlassStop(value: number): EarGlassStop {
   const clamped = clampEarGlass(value)
-  if (clamped <= 0.2) return 'Focused'
-  if (clamped <= 0.45) return 'Soft'
-  if (clamped <= 0.7) return 'Clear'
-  return 'Open'
+  if (clamped <= 0.2) return 'focused'
+  if (clamped <= 0.45) return 'soft'
+  if (clamped <= 0.7) return 'clear'
+  return 'open'
 }
 
-/** Keeps the otherwise visual slider understandable without seeing the room. */
+/** A short, useful description for the visual room-clarity stop. */
+export function earGlassLabel(value: number): string {
+  return EAR_ROOM.glass(earGlassStop(value))
+}
+
+/** Keeps the otherwise visual slider understandable without seeing the room.
+ *  The share is written by code, as a number is until the app formats them
+ *  for its language. */
 export function formatEarGlassValue(value: number): string {
   const clamped = clampEarGlass(value)
-  return `${earGlassLabel(clamped)} · ${Math.round(clamped * 100)}% room visibility`
+  return EAR_ROOM.glassValue({
+    stop: earGlassLabel(clamped),
+    percent: `${Math.round(clamped * 100)}%`,
+  })
 }

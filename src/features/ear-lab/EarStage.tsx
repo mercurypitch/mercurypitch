@@ -31,6 +31,7 @@ import { clickTap, isTapKey, keyTap, pointerTap, TAP_FLASH_MS, } from '@/lib/ear
 import { earAutoAdvance, setEarAutoAdvance } from '@/stores/ear-lab-store'
 import { removeNotificationsByChannel, TOUR_OFFER_CHANNEL, } from '@/stores/notifications-store'
 import { IconBack, IconCheck, IconClose, IconStop, IconTap } from './ear-icons'
+import { EAR_STAGE } from './ear-stage.messages'
 import styles from './EarStage.module.css'
 import { InstrumentCard } from './InstrumentCard'
 import { formatKeyHint, keyMatches } from './key-hint'
@@ -213,11 +214,9 @@ export function AutoAdvanceSwitch(props: AutoAdvanceSwitchProps): JSX.Element {
       role="switch"
       class={styles.auto}
       aria-checked={earAutoAdvance()}
-      aria-label="Auto-advance"
+      aria-label={EAR_STAGE.autoAdvance}
       title={
-        earAutoAdvance()
-          ? 'Auto-advance on: the next trial follows the verdict'
-          : 'Auto-advance off: each verdict waits for Next'
+        earAutoAdvance() ? EAR_STAGE.autoAdvanceOn : EAR_STAGE.autoAdvanceOff
       }
       data-testid="ear-auto-advance"
       onClick={() => setEarAutoAdvance(!earAutoAdvance())}

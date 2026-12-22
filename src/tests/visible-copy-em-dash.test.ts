@@ -11,9 +11,11 @@
 // and the profile's voice twin with the rest of Voice Mirror. This guard keeps
 // a dash from coming back to them. The plan (src/features/plan) joined as it
 // was written; its folder is read in full, so a screen added to it later is
-// swept without a change here. The feedback survey's modal joined when it was
-// cut down to one question: its Skip button's tooltip kept its words and gave
-// up the dash.
+// swept without a change here. The Ear Lab's own library (src/lib/ear) is
+// read in full too, since its words began to move into messages modules
+// there, so each one is swept as it lands. The feedback survey's modal
+// joined when it was cut down to one question: its Skip button's tooltip kept
+// its words and gave up the dash.
 //
 // It reads the source rather than a rendered screen, because most of these
 // lines appear only after a sung take or a finished session. The TypeScript
@@ -33,7 +35,7 @@ const EM_DASH = '—'
 /** The source of each swept feature: a file, or a directory read in full. */
 const SWEPT: readonly (readonly [string, string])[] = [
   ['the Ear Lab', 'src/features/ear-lab'],
-  ['the Ear Lab', 'src/lib/ear/desk.ts'],
+  ['the Ear Lab', 'src/lib/ear'],
   ['Home', 'src/pages/HomePage.tsx'],
   ['Home', 'src/features/home'],
   ['Voice Mirror', 'src/features/mirror'],

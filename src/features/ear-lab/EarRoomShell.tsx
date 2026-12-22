@@ -36,9 +36,11 @@ import type { ClickVoice } from './click-synth'
 import { scheduleClick } from './click-synth'
 import { EAR_GLASS, EAR_GLASS_VAR, earGlassLabel, formatEarGlassValue, loadEarGlass, persistEarGlass, } from './ear-glass'
 import { IconClose, IconInfo, IconRack, IconReport, IconSeal, IconToday, } from './ear-icons'
+import { EAR_ROOM } from './ear-room.messages'
 import type { EarRoomApi, RackPanel } from './ear-room-context'
 import { EarRoomContext } from './ear-room-context'
 import { CLICK_VOICES, EAR_VOLUME, earClickVoice, formatEarVolume, loadEarVolume, persistEarVolume, setEarClickVoice, } from './ear-sound'
+import { EAR_STAGE } from './ear-stage.messages'
 import type { EarLabView } from './EarLabDashboard'
 import styles from './EarRoomShell.module.css'
 import { AutoAdvanceSwitch } from './EarStage'
@@ -59,10 +61,20 @@ interface EarRoomShellProps {
   children: JSX.Element
 }
 
+// A drill opens the room's panel (The Grid's link to its click). The
+// others open only from the session bar and the bridge, which fold away
+// with Merc's room (EAR_LAB_WITH_MERC), so their words stay in English.
 const PANEL_TITLES: Record<RackPanel, { kicker: string; title: string }> = {
   today: { kicker: 'Today', title: 'The regulation' },
   instruments: { kicker: 'Rack', title: 'Instruments' },
-  room: { kicker: 'Room', title: 'Choose the room' },
+  room: {
+    get kicker() {
+      return EAR_ROOM.roomKicker
+    },
+    get title() {
+      return EAR_ROOM.roomTitle
+    },
+  },
   readiness: { kicker: 'Readiness', title: 'Round-trip latency' },
   rulers: { kicker: 'The rulers', title: 'Why there is no percent here' },
 }
@@ -399,7 +411,7 @@ export function EarRoomShell(props: EarRoomShellProps): JSX.Element {
               type="button"
               class={styles.rackClose}
               onClick={close}
-              aria-label="Close"
+              aria-label={EAR_ROOM.close}
               ref={closeButton}
             >
               <IconClose size={18} />
@@ -465,18 +477,15 @@ export function EarRoomShell(props: EarRoomShellProps): JSX.Element {
 
           <Show when={panel() === 'room'}>
             <div class={styles.rackPanel}>
-              <p class={styles.rackNote}>
-                The room is visual only. It never changes a sound or a reading,
-                and your choice stays on this device.
-              </p>
+              <p class={styles.rackNote}>{EAR_ROOM.roomNote}</p>
               <PremiumBackgroundPicker
                 class={styles.roomPicker}
                 controller={background}
                 embedded
                 onSelect={(option) => background.select(option.id)}
               />
-              <label class={styles.glass} title="How much of the room shows">
-                <span class={styles.glassLabel}>Room visibility</span>
+              <label class={styles.glass} title={EAR_ROOM.glassTitle}>
+                <span class={styles.glassLabel}>{EAR_ROOM.glassName}</span>
                 <input
                   type="range"
                   class={styles.glassSlider}
@@ -484,7 +493,7 @@ export function EarRoomShell(props: EarRoomShellProps): JSX.Element {
                   max={EAR_GLASS.max}
                   step={EAR_GLASS.step}
                   value={glass()}
-                  aria-label="Room visibility"
+                  aria-label={EAR_ROOM.glassName}
                   aria-valuetext={formatEarGlassValue(glass())}
                   data-testid="ear-room-glass"
                   onInput={(event) =>
@@ -495,11 +504,8 @@ export function EarRoomShell(props: EarRoomShellProps): JSX.Element {
                   {earGlassLabel(glass())}
                 </output>
               </label>
-              <label
-                class={styles.glass}
-                title="How loud the bench is, on top of the app's volume"
-              >
-                <span class={styles.glassLabel}>Stage volume</span>
+              <label class={styles.glass} title={EAR_ROOM.volumeTitle}>
+                <span class={styles.glassLabel}>{EAR_ROOM.volumeName}</span>
                 <input
                   type="range"
                   class={styles.glassSlider}
@@ -507,7 +513,7 @@ export function EarRoomShell(props: EarRoomShellProps): JSX.Element {
                   max={EAR_VOLUME.max}
                   step={EAR_VOLUME.step}
                   value={volume()}
-                  aria-label="Stage volume"
+                  aria-label={EAR_ROOM.volumeName}
                   aria-valuetext={formatEarVolume(volume())}
                   data-testid="ear-room-volume"
                   onInput={(event) =>
@@ -519,15 +525,12 @@ export function EarRoomShell(props: EarRoomShellProps): JSX.Element {
                 </output>
               </label>
               <div class={styles.pace}>
-                <span class={styles.glassLabel}>Between trials</span>
+                <span class={styles.glassLabel}>{EAR_ROOM.pace}</span>
                 <div class={styles.paceSwitch}>
-                  <AutoAdvanceSwitch label="Auto-advance" />
+                  <AutoAdvanceSwitch label={EAR_STAGE.autoAdvance} />
                 </div>
-                <label
-                  class={styles.paceHold}
-                  title="How long the verdict holds before the next trial sounds"
-                >
-                  <span class={styles.paceSub}>Hold after the verdict</span>
+                <label class={styles.paceHold} title={EAR_ROOM.holdTitle}>
+                  <span class={styles.paceSub}>{EAR_ROOM.holdName}</span>
                   <input
                     type="range"
                     class={styles.glassSlider}
@@ -535,7 +538,7 @@ export function EarRoomShell(props: EarRoomShellProps): JSX.Element {
                     max={REVEAL_HOLD.max}
                     step={REVEAL_HOLD.step}
                     value={earRevealHoldMs()}
-                    aria-label="Hold after the verdict"
+                    aria-label={EAR_ROOM.holdName}
                     aria-valuetext={formatRevealHold(earRevealHoldMs())}
                     data-testid="ear-room-hold"
                     onInput={(event) =>
@@ -546,15 +549,11 @@ export function EarRoomShell(props: EarRoomShellProps): JSX.Element {
                     {formatRevealHold(earRevealHoldMs())}
                   </output>
                 </label>
-                <p class={styles.paceNote}>
-                  On, the next trial follows the verdict after the hold; off,
-                  every drill parks on its verdict until Next. The switch in
-                  each stage bar is this one.
-                </p>
+                <p class={styles.paceNote}>{EAR_ROOM.paceNote}</p>
               </div>
               <div class={styles.voices}>
                 <span class={styles.glassLabel} id="ear-click-voice-label">
-                  The Grid's click
+                  {EAR_ROOM.gridClick}
                 </span>
                 <div
                   class={styles.voiceRow}
@@ -578,10 +577,7 @@ export function EarRoomShell(props: EarRoomShellProps): JSX.Element {
                   </For>
                 </div>
               </div>
-              <p class={styles.rackNote}>
-                Every tone on the bench and the Grid's clicks follow the stage
-                volume, on top of the app's own. Choosing a click plays it once.
-              </p>
+              <p class={styles.rackNote}>{EAR_ROOM.clicksNote}</p>
             </div>
           </Show>
 

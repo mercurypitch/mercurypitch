@@ -12,6 +12,7 @@
 import { createClampedPreference } from '@/lib/clamped-preference'
 import { createPersistedSignal } from '@/lib/storage'
 import type { ClickVoice } from './click-synth'
+import { EAR_ROOM } from './ear-room.messages'
 
 const volume = createClampedPreference({
   storageKey: 'pitchperfect_ear_volume',
@@ -31,11 +32,19 @@ export function formatEarVolume(value: number): string {
   return `${Math.round(value * 100)}%`
 }
 
-export const CLICK_VOICES: { id: ClickVoice; label: string; note: string }[] = [
-  { id: 'wood', label: 'Wood', note: 'a round woodblock, kind to earbuds' },
-  { id: 'tick', label: 'Tick', note: 'bright and sharp' },
-  { id: 'soft', label: 'Soft', note: 'low and gentle' },
-]
+/** The Grid's clicks, each with its name and what it sounds like, read in
+ *  the app's language where they are drawn. */
+export const CLICK_VOICES: { id: ClickVoice; label: string; note: string }[] = (
+  ['wood', 'tick', 'soft'] as const
+).map((id) => ({
+  id,
+  get label() {
+    return EAR_ROOM.click(id)
+  },
+  get note() {
+    return EAR_ROOM.clickNote(id)
+  },
+}))
 
 const isClickVoice = (value: unknown): value is ClickVoice =>
   value === 'tick' || value === 'wood' || value === 'soft'

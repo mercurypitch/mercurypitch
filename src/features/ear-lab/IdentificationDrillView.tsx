@@ -28,14 +28,16 @@ import { isProvisional, PROVISIONAL_ATTEMPTS } from '@/lib/ear/elo'
 import { EAR_LAB_WITH_MERC } from '@/lib/native-build'
 import { useArmingCue } from './arming-cue'
 import { IconPlay } from './ear-icons'
+import { EAR_STAGE } from './ear-stage.messages'
 import type { PadState, StageKey } from './EarStage'
 import { ConsoleNote, EndPlate, OutcomeDots, Pads, PlateBadge, PlateDelta, PlateLine, PlayPad, StagePad, } from './EarStage'
+import { IDENTIFICATION_DRILL } from './identification-drill.messages'
 import { useLastCall } from './reveal-pacing'
 import { slipsOf } from './slips'
 import type { PlateSlip, RoomCompare, RoomPlate, StageRoom } from './stage-room'
 import { identificationBeat, ratedRunPlate, takeRoomStart } from './stage-room'
 import { EarStage } from './stage-switch'
-import type { useIdentificationController } from './use-identification-controller'
+import type { IdentificationOutcome, useIdentificationController, } from './use-identification-controller'
 
 export interface IdentificationChoice {
   id: string
@@ -63,10 +65,17 @@ interface IdentificationDrillViewProps {
   /** Narrow rungs in one row rather than labelled pads. */
   compact?: boolean
   controller: ReturnType<typeof useIdentificationController>
-  /** Reveal copy for a choice, e.g. "Minor 6th". */
+  /** Reveal copy for a choice, e.g. "Minor 6th", written to follow "That
+   *  was": the name inside a sentence. */
   revealName: (choiceId: string) => string
-  /** "named" unless the answer was tapped or sung back. */
-  answerVerb?: string
+  /** The same name standing alone, after "Yes." and on a round's mark: the
+   *  drill's own form where its name opens lower case in a sentence ("the
+   *  first, Ti leaning to Do′"). Without it the stage upper-cases the first
+   *  letter of the name in line. */
+  revealTitle?: (choiceId: string) => string
+  /** "named" unless the answer was tapped or sung back: the case of the
+   *  sentence that says what the singer gave. */
+  answerVerb?: 'named' | 'tapped' | 'sang'
   /** After a miss, where it went wrong: "first slip at note 2". */
   slipNote?: () => string | undefined
   /** The drill's instrument, reactive to the controller. */
@@ -102,7 +111,8 @@ export interface IdentificationCompare {
   difference?: (answerId: string, pickId: string) => string | null
 }
 
-/** The same text with its first letter upper case. */
+/** The same text with its first letter upper case: a drill's name for a
+ *  choice standing alone, until the drill gives that form itself. */
 const sentenceCase = (text: string): string =>
   text.charAt(0).toUpperCase() + text.slice(1)
 
@@ -135,6 +145,10 @@ export function IdentificationDrillView(
         )} of ${props.controller.totalRounds} · ${ratingLine()}`
       : ratingLine()
 
+  /** A choice's name standing alone (revealTitle). */
+  const titleOf = (id: string): string =>
+    props.revealTitle?.(id) ?? sentenceCase(props.revealName(id))
+
   const status = () => {
     switch (phase()) {
       case 'playing':
@@ -146,10 +160,10 @@ export function IdentificationDrillView(
         if (expected === null) return ''
         // A reveal name is written to follow "That was", so Pull's starts
         // lower case ("the first, Ti leaning to Do′"). After "Yes." it opens
-        // a sentence of its own.
+        // a sentence of its own, standing alone.
         return correct()
-          ? `Yes. ${sentenceCase(props.revealName(expected))}.`
-          : `That was ${props.revealName(expected)}. Listen again.`
+          ? IDENTIFICATION_DRILL.right({ answer: titleOf(expected) })
+          : IDENTIFICATION_DRILL.wrong({ answer: props.revealName(expected) })
       }
       default:
         return props.prompt
@@ -166,8 +180,18 @@ export function IdentificationDrillView(
   /** Where the run's rating lives: a lesson's set rates apart. */
   const ratingSource = (): string =>
     props.lessonSet === undefined
-      ? `${props.title} rating`
-      : `${props.title} rating on this set`
+      ? IDENTIFICATION_DRILL.ratingSource({ drill: props.title })
+      : IDENTIFICATION_DRILL.ratingSourceSet({ drill: props.title })
+
+  /** A round's mark on the plate: what it was, and on a miss what the
+   *  singer answered. */
+  const outcomeTitle = (outcome: IdentificationOutcome): string =>
+    outcome.correct
+      ? titleOf(outcome.expectedId)
+      : IDENTIFICATION_DRILL.missed({
+          answer: titleOf(outcome.expectedId),
+          pick: props.revealName(outcome.answeredId),
+        })
 
   /** Keycaps only where a digit can name the choice. */
   const keycap = (index: number): string | undefined =>
@@ -289,11 +313,7 @@ export function IdentificationDrillView(
           if (result === null) return null
           const outcomes = result.outcomes.map((outcome) => ({
             correct: outcome.correct,
-            title: `${sentenceCase(props.revealName(outcome.expectedId))}${
-              outcome.correct
-                ? ''
-                : ` (answered ${props.revealName(outcome.answeredId)})`
-            }`,
+            title: outcomeTitle(outcome),
           }))
           // A slip between two of the drill's items offers practice on them.
           const slips = slipsOf(result.outcomes, plateName).map(
@@ -352,7 +372,9 @@ export function IdentificationDrillView(
         : undefined
     const named =
       !correct() && answered !== null && answered !== expected
-        ? `You ${props.answerVerb ?? 'named'} ${props.revealName(answered)}`
+        ? IDENTIFICATION_DRILL.answered(props.answerVerb ?? 'named', {
+            pick: props.revealName(answered),
+          })
         : undefined
     const slip = correct() ? undefined : props.slipNote?.()
     return {
@@ -395,12 +417,15 @@ export function IdentificationDrillView(
           fallback={
             <>
               <PlayPad
-                label="Begin"
-                sub={`${props.controller.totalRounds} rounds${
+                label={EAR_STAGE.begin}
+                sub={
                   props.lessonSet === undefined
-                    ? ''
-                    : ` · ${props.lessonSet.asks}`
-                }`}
+                    ? IDENTIFICATION_DRILL.rounds(props.controller.totalRounds)
+                    : IDENTIFICATION_DRILL.roundsAsking(
+                        props.controller.totalRounds,
+                        { asks: props.lessonSet.asks },
+                      )
+                }
                 keycap="Space"
                 icon={<IconPlay size={20} />}
                 onClick={() => start()}
@@ -491,11 +516,7 @@ export function IdentificationDrillView(
               <OutcomeDots
                 outcomes={result().outcomes.map((outcome) => ({
                   correct: outcome.correct,
-                  title: `${sentenceCase(props.revealName(outcome.expectedId))}${
-                    outcome.correct
-                      ? ''
-                      : ` (answered ${props.revealName(outcome.answeredId)})`
-                  }`,
+                  title: outcomeTitle(outcome),
                 }))}
               />
             </EndPlate>

@@ -17,11 +17,13 @@ import { For, Show } from 'solid-js'
 import type { BeadChainProps } from '@/features/ear-lab/BeadChain'
 import { degreeSolfege } from '@/lib/ear/phrase'
 import { romanOf } from '@/lib/ear/progressions'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { arrivalAge, useArrivals, useStageClock } from './clock'
 import type { Point } from './draw'
 import { easeOutBack, hundredth, lerp, partialD, progress, tenth } from './draw'
 import { Glow, LitDefs, litIds, Orb, paint, RED, Ring, TEAL, TEAL_PALE, } from './kit'
 import styles from './lit.module.css'
+import { LIT_CHAIN } from './lit-chain.messages'
 
 /** The instrument's height: the stage over the phrase strip and keys. */
 const HEIGHT = 381
@@ -87,12 +89,12 @@ export function LitChain(props: BeadChainProps): JSX.Element {
     if (reveal) {
       const missed = reveal.perNote.filter((ok) => !ok).length
       return missed === 0
-        ? `A chain of ${reveal.expected.length} beads on the ladder, all matched`
-        : `A chain of ${reveal.expected.length} beads on the ladder, ${missed} off`
+        ? LIT_CHAIN.allMatched(reveal.expected.length)
+        : LIT_CHAIN.someOff(reveal.expected.length, { missed })
     }
     return props.sounding > 0
-      ? `A chain of ${count()} beads, note ${props.sounding} sounding`
-      : `A chain of ${count()} beads, their heights not yet shown`
+      ? LIT_CHAIN.sounding(count(), { note: props.sounding })
+      : LIT_CHAIN.hidden(count())
   }
 
   return (
@@ -145,7 +147,7 @@ export function LitChain(props: BeadChainProps): JSX.Element {
           data-part="held"
         />
         <text x="362" y={rungY(1) + 26} class={styles.small} text-anchor="end">
-          I held under the line
+          {LIT_CHAIN.heldUnder}
         </text>
       </Show>
       <line
@@ -282,7 +284,9 @@ export function LitChain(props: BeadChainProps): JSX.Element {
           opacity={hundredth(progress(clock.t(), 700, 950))}
           data-part="slip"
         >
-          first slip at note {slip() + 1}
+          {withSlots(LIT_CHAIN.firstSlip(slots('note')), {
+            note: () => slip() + 1,
+          })}
         </text>
       </Show>
     </svg>
