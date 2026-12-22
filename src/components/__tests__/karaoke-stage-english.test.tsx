@@ -139,11 +139,9 @@ describe('finding the notes', () => {
       micActive: () => true,
       ribbonNotes: () => [{ startBeat: 0, endBeat: 1, midi: 60 }],
     })
-    expect(
-      screen.getByRole('img', {
-        name: 'Live pitch: green means you are on the note',
-      }),
-    ).toBeTruthy()
+    expect(screen.getByRole('img').getAttribute('aria-label')).toBe(
+      'Live pitch: green means you are on the note',
+    )
   })
 })
 
