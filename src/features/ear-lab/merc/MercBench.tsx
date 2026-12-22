@@ -270,8 +270,10 @@ export function MercBench(props: MercBenchProps): JSX.Element {
               testId="merc-bench-merc"
             />
           </div>
-          <div class={styles.heroBubble} data-testid="merc-bench-line">
-            <p>{merc()}</p>
+          <div class={styles.heroSay}>
+            <div class={styles.heroBubble} data-testid="merc-bench-line">
+              <p>{merc()}</p>
+            </div>
           </div>
         </div>
 

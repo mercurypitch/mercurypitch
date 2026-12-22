@@ -237,3 +237,28 @@ describe('a width asked by a container query', () => {
     expect(key?.body).toMatch(/\smin-height: var\(--pad-h\);/u)
   })
 })
+
+describe('the bench on a phone 320 px wide', () => {
+  const bench = rules(css(SHEETS.bench))
+  const bodyOf = (head: string): string =>
+    bench.find((rule) => rule.head === head)?.body ?? ''
+
+  it("a station's rows are as wide as the sheet, and no wider", () => {
+    expect(bodyOf('.rows')).toMatch(
+      /\sgrid-template-columns: minmax\(0, 1fr\);/u,
+    )
+    const narrow = bodyOf('@media (max-width: 359px)')
+    expect(rules(narrow).map((rule) => rule.head)).toContain('.rowPair')
+  })
+
+  it("Merc's line has the room above it when it needs more than its own", () => {
+    expect(bodyOf('.heroSay')).toMatch(/\sflex-direction: column;/u)
+    // What holds the bubble at its place gives way first.
+    expect(bodyOf('.heroSay::before')).toMatch(/\sflex: 0 1 [\d.]+cqw;/u)
+    expect(bodyOf('.heroBubble')).toMatch(/\sflex: none;/u)
+  })
+
+  it('a number of the day stays beside its unit', () => {
+    expect(bodyOf('.moveBefore, .moveAfter')).toMatch(/\swhite-space: nowrap;/u)
+  })
+})
