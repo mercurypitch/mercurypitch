@@ -2,9 +2,10 @@
 // The Language row: in a build that offers more than one language
 // ============================================================
 //
-// A test build offers the languages being translated (store-contents.mjs
-// LOCALES, the `all` column). The store column offers English alone, and
-// its Settings has no Language row at all (SettingsScreen.test.tsx).
+// A build offers the languages of its column of LOCALES
+// (store-contents.mjs), and marks those still being translated. One that
+// offers English alone has no Language row in its Settings at all
+// (SettingsScreen.test.tsx).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as VoiceTakeService from '@/db/services/voice-take-service'
