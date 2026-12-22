@@ -102,10 +102,10 @@ export const MESSAGES = registerCatalog(
     deleteTitle: '¿Eliminar esta canción?',
     deleteText: select({
       phone:
-        'Se elimina de este teléfono, con todo lo que se ha creado a partir de ella. No se puede deshacer.',
-      iPad: 'Se elimina de este iPad, con todo lo que se ha creado a partir de ella. No se puede deshacer.',
+        'Se elimina de este teléfono, con todo lo que se ha creado a partir de la canción. No se puede deshacer.',
+      iPad: 'Se elimina de este iPad, con todo lo que se ha creado a partir de la canción. No se puede deshacer.',
       tablet:
-        'Se elimina de esta tableta, con todo lo que se ha creado a partir de ella. No se puede deshacer.',
+        'Se elimina de esta tableta, con todo lo que se ha creado a partir de la canción. No se puede deshacer.',
     }),
     cancel: 'Cancelar',
     delete: 'Eliminar',

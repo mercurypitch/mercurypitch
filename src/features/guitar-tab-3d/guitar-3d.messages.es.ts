@@ -17,7 +17,7 @@ export const MESSAGES = registerCatalog(
     viewName: 'Controles de la vista 3D',
     viewKind: 'vista interactiva de la canción',
     viewKeys:
-      'Usa las flechas para girar la vista, Mayús y las flechas para desplazarla, más o menos para acercarla o alejarla, y R, cero o Inicio para restablecerla.',
+      'Usa las flechas para girar la vista, Mayús y las flechas para desplazarla, la tecla más para acercarla, la tecla menos para alejarla, y R, cero o Inicio para restablecerla.',
     canvasName: 'Mástil interactivo de la tablatura',
     canvasText:
       'Un mástil de guitarra interactivo, con notas que se acercan a la línea donde se tocan.',
@@ -95,7 +95,7 @@ export const MESSAGES = registerCatalog(
     target: 'Objetivo',
     match: 'Coincide',
     matches: select({ yes: 'sí', no: 'no' }),
-    last: 'Última',
+    last: 'Última nota',
     timing: select({
       perfect: 'perfecto',
       great: 'muy bien',

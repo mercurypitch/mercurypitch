@@ -25,7 +25,7 @@ export const MESSAGES = registerCatalog('i18n:karaoke-find.es', {
   joining: 'Se une a tu voz.',
 
   // ── The songs it listens for ──
-  listeningFor: 'Busca entre estas',
+  listeningFor: 'Merc busca entre estas',
   fromTheTop: 'Toca una canción y suena desde el principio.',
 
   // ── A song in that list it cannot find yet: a line under its title ──

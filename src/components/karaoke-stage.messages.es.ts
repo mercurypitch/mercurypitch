@@ -100,7 +100,7 @@ export const MESSAGES = registerCatalog('i18n:karaoke-stage.es', {
   }),
   micUnavailable: 'Micrófono no disponible',
   micLost: 'Se ha perdido la conexión con el micrófono.',
-  musicStopped: 'La música ha dejado de sonar. Toca Reproducir para seguir.',
+  musicStopped: 'La música ha dejado de sonar. Toca «Reproducir» para seguir.',
   keyUnavailable:
-    'Ahora mismo no se puede cambiar la tonalidad, así que la canción suena en la original.',
+    'Ahora mismo no se puede cambiar la tonalidad, así que la canción suena en su tonalidad original.',
 } satisfies Translation<KaraokeStageMessages>)

@@ -48,16 +48,16 @@ export const MESSAGES = registerCatalog('i18n:key-shift.es', {
   voiceHint:
     '«Buscar mi tonalidad» lleva la canción a tu rango. Elige la voz más parecida a la tuya.',
   voiceFitsOwn:
-    'La tonalidad de la canción ya encaja con tu voz. Elige otra voz para probar una distinta.',
+    'La tonalidad de la canción ya encaja con tu voz. Elige otra voz para probar una tonalidad distinta.',
   voiceFits:
-    'La tonalidad {key} ya encaja con tu voz. Elige otra voz para probar una distinta.',
-  backToOriginal: 'Volver a la original',
+    'La tonalidad {key} ya encaja con tu voz. Elige otra voz para probar una tonalidad distinta.',
+  backToOriginal: 'Restablecer tonalidad',
   cancel: 'Cancelar',
 
   // ── What Find my key says ──
-  finding: 'Primero busco la melodía. Es un momento.',
+  finding: 'Primero se busca la melodía. Es un momento.',
   noMelodyHere:
-    '«Buscar mi tonalidad» necesita la melodía de la canción, y no se puede encontrar en este dispositivo. Ajusta la tonalidad con − y +.',
+    'En este dispositivo no se puede encontrar la melodía de la canción, y «Buscar mi tonalidad» la necesita. Ajusta la tonalidad con − y +.',
   stillLoading:
     'La canción aún se está cargando. Cuando suene, vuelve a tocar «Buscar mi tonalidad».',
   noMelody:
@@ -66,6 +66,6 @@ export const MESSAGES = registerCatalog('i18n:key-shift.es', {
   alreadyOwn: 'La tonalidad de la canción ya encaja con tu voz.',
   already: 'La tonalidad {key} ya encaja con tu voz.',
   keptOwn:
-    'La tonalidad de la canción encaja con tu voz. Mientras tanto la has cambiado, así que se queda donde la has puesto.',
-  kept: 'La tonalidad {key} encaja con tu voz. Mientras tanto la has cambiado, así que se queda donde la has puesto.',
+    'La tonalidad de la canción encaja con tu voz. Mientras tanto has cambiado la tonalidad, así que se queda donde la has puesto.',
+  kept: 'La tonalidad {key} encaja con tu voz. Mientras tanto has cambiado la tonalidad, así que se queda donde la has puesto.',
 } satisfies Translation<KeyShiftMessages>)
