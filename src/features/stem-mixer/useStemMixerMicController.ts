@@ -4,6 +4,7 @@
 
 import type { Accessor, Setter } from 'solid-js'
 import { createEffect, createMemo, createSignal, onCleanup } from 'solid-js'
+import { KARAOKE_STAGE } from '@/components/karaoke-stage.messages'
 import { publishMicLevel, resetMicLevel, rmsOfAnalyser } from '@/lib/mic-level'
 import { micManager } from '@/lib/mic-manager'
 import type { ComparisonPoint, MicScore } from '@/lib/mic-scoring'
@@ -392,7 +393,7 @@ export const useStemMixerMicController = (
         // MicManager rejects with a classified { kind, message }.
         const msg =
           (err as { message?: string } | null | undefined)?.message ??
-          'Microphone unavailable'
+          KARAOKE_STAGE.micUnavailable
         setMicError(msg)
         setMicEnabled(false)
       }
@@ -424,7 +425,7 @@ export const useStemMixerMicController = (
       setMicActive(false)
       setMicEnabled(false)
       setMicPitch(null)
-      setMicError(intentionallyReleased ? '' : 'Microphone was disconnected.')
+      setMicError(intentionallyReleased ? '' : KARAOKE_STAGE.micLost)
       return
     }
 

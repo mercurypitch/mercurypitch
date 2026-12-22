@@ -18,10 +18,11 @@ import { Show } from 'solid-js'
 import { Crosshair, Minus, Plus } from '@/components/icons'
 import { clampKeyShift, formatKeyShift, isCleanKeyShift, KEY_SHIFT_MAX, KEY_SHIFT_MIN, } from '@/lib/key-shift/key-shift'
 import type { KeySuggestion } from '@/lib/key-shift/key-suggest'
+import { KEY_SHIFT, KEY_SHIFT_ENGLISH } from './key-shift.messages'
 import styles from './KeyShiftControl.module.css'
 
-export const KEY_SHIFT_STRETCH_NOTE =
-  'Beyond ±4 semitones the backing can sound processed'
+/** For the web's key chip, which is in English until the website's phase. */
+export const KEY_SHIFT_STRETCH_NOTE = KEY_SHIFT_ENGLISH.stretched
 
 /** A "find my key" notice, said inside a sheet instead of as a toast. */
 export interface KeyShiftNotice {
@@ -67,13 +68,12 @@ interface KeyShiftControlProps {
 }
 
 function suggestionTitle(suggestion: KeySuggestion | null | undefined) {
-  if (suggestion == null) return 'Fit the song to your voice'
-  const shift = `${formatKeyShift(suggestion.keyShift)} semitones fits your voice`
-  if (suggestion.octave < 0)
-    return `${shift}, sung an octave lower than written`
-  if (suggestion.octave > 0)
-    return `${shift}, sung an octave higher than written`
-  return shift
+  if (suggestion == null) return KEY_SHIFT.findMyKeyTip
+  const { keyShift, octave } = suggestion
+  const shift = { n: formatKeyShift(keyShift) }
+  if (octave < 0) return KEY_SHIFT.fitsLower(keyShift, shift)
+  if (octave > 0) return KEY_SHIFT.fitsHigher(keyShift, shift)
+  return KEY_SHIFT.fits(keyShift, shift)
 }
 
 export const KeyShiftControl: Component<KeyShiftControlProps> = (props) => {
@@ -89,21 +89,22 @@ export const KeyShiftControl: Component<KeyShiftControlProps> = (props) => {
       ? suggestion
       : null
   }
+  const offeredKey = () => formatKeyShift(offer()?.keyShift ?? 0)
   const readoutLabel = () =>
     props.value === 0
-      ? 'Key 0, the original key'
-      : `Key ${formatKeyShift(props.value)}, back to the original key`
+      ? KEY_SHIFT.atOriginal
+      : KEY_SHIFT.fromOriginal({ key: formatKeyShift(props.value) })
 
   return (
     <div
       class={styles.keyShift}
       role="group"
-      aria-label="Key"
+      aria-label={KEY_SHIFT.key}
       data-testid="key-shift-control"
       data-quality={stretch() ? 'stretch' : 'clean'}
       data-size={props.size ?? 'compact'}
       title={
-        props.disabledReason ?? (stretch() ? KEY_SHIFT_STRETCH_NOTE : undefined)
+        props.disabledReason ?? (stretch() ? KEY_SHIFT.stretched : undefined)
       }
     >
       <Show when={props.keyLabel}>
@@ -125,7 +126,7 @@ export const KeyShiftControl: Component<KeyShiftControlProps> = (props) => {
           <button
             type="button"
             class={styles.step}
-            aria-label="Lower the key"
+            aria-label={KEY_SHIFT.lower}
             title={props.disabledReason}
             disabled={disabled() || props.value <= KEY_SHIFT_MIN}
             onClick={() => change(clampKeyShift(props.value - 1))}
@@ -137,7 +138,7 @@ export const KeyShiftControl: Component<KeyShiftControlProps> = (props) => {
             class={styles.value}
             data-testid="key-shift-value"
             aria-label={readoutLabel()}
-            title={props.disabledReason ?? 'Back to the original key'}
+            title={props.disabledReason ?? KEY_SHIFT.toOriginal}
             disabled={disabled()}
             onClick={() => change(0)}
           >
@@ -146,7 +147,7 @@ export const KeyShiftControl: Component<KeyShiftControlProps> = (props) => {
           <button
             type="button"
             class={styles.step}
-            aria-label="Raise the key"
+            aria-label={KEY_SHIFT.raise}
             title={props.disabledReason}
             disabled={disabled() || props.value >= KEY_SHIFT_MAX}
             onClick={() => change(clampKeyShift(props.value + 1))}
@@ -162,8 +163,8 @@ export const KeyShiftControl: Component<KeyShiftControlProps> = (props) => {
             class={styles.find}
             aria-label={
               offer() === null
-                ? 'Find my key'
-                : `Find my key: try ${formatKeyShift(offer()?.keyShift ?? 0)}`
+                ? KEY_SHIFT.findMyKey
+                : KEY_SHIFT.tryKeyName({ key: offeredKey() })
             }
             title={props.disabledReason ?? suggestionTitle(props.suggestion)}
             disabled={disabled()}
@@ -174,8 +175,8 @@ export const KeyShiftControl: Component<KeyShiftControlProps> = (props) => {
             <Crosshair />
             <span>
               {offer() === null
-                ? 'Find my key'
-                : `Try ${formatKeyShift(offer()?.keyShift ?? 0)}`}
+                ? KEY_SHIFT.findMyKey
+                : KEY_SHIFT.tryKey({ key: offeredKey() })}
             </span>
           </button>
         )}

@@ -36,11 +36,12 @@ import { stripAudioExtension } from '@/lib/audio-file-name'
 import { useBackgroundSurfaceController } from '@/lib/backgrounds/background-surface'
 import { createBlobUrlOwner, revokeBlobUrl } from '@/lib/blob-url-owner'
 import { IS_DIAGNOSTIC_BUILD, PREMIUM_FEATURES } from '@/lib/defaults'
-import { yourDevicePossessive } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
 import { deviceClass } from '@/lib/device-tier'
 import { eventBus } from '@/lib/event-bus'
 import { formatBytes } from '@/lib/fetch-progress'
 import { mixerKaraokeNightUrl } from '@/lib/karaoke-night-link'
+import { KARAOKE_SCORE } from '@/lib/karaoke-score.messages'
 import { transposeKeyName, transposePitchReadings, } from '@/lib/key-shift/key-shift'
 import { isLocalSaveNavigationLocked, useLocalSaveNavigationLock, } from '@/lib/local-save-navigation-lock'
 import { hasPlayableLoop } from '@/lib/loop-gap'
@@ -76,6 +77,7 @@ import { recordActivity } from '@/stores/usage-store'
 import { getAllUvrSessionsReactive } from '@/stores/uvr-store'
 import { ConfirmDialog } from './ConfirmDialog'
 import { AlertTriangle, SkipBack, SkipForward, X } from './icons'
+import { KARAOKE_STAGE } from './karaoke-stage.messages'
 import { KaraokeMobileStage } from './KaraokeMobileStage'
 import { KaraokePlaylistOverlay } from './KaraokePlaylistOverlay'
 import type { KaraokeLibrarySong } from './KaraokePlaylistSidebar'
@@ -831,10 +833,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     on(mic.micActive, (micOn) => {
       if (!micOn || !zenStage() || musicLevelHintSeen()) return
       setMusicLevelHintSeen(true)
-      showNotification(
-        `${yourDevicePossessive()} noise cancelling turns the backing track down while the mic is on. The music button next to the mic turns it back up.`,
-        'info',
-      )
+      showNotification(KARAOKE_STAGE.micQuietens(deviceNoun()), 'info')
     }),
   )
 
@@ -2777,10 +2776,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
   const handleKeepKaraokeVoiceTake = (): void => {
     void karaokeVoiceCapture.keep().then((kept) => {
       if (kept) {
-        showNotification(
-          'Voice take kept in Hear Yourself on this device.',
-          'success',
-        )
+        showNotification(KARAOKE_SCORE.takeKept, 'success')
       }
     })
   }

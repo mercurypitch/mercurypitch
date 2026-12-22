@@ -35,6 +35,7 @@
 
 import type { Accessor } from 'solid-js'
 import { createMemo, createSignal, onCleanup, untrack } from 'solid-js'
+import { KEY_SHIFT } from '@/components/key-shift/key-shift.messages'
 import type { KeyShiftBinding, KeyShiftNotice, } from '@/components/key-shift/KeyShiftControl'
 import { clampKeyShift, formatKeyShift, transposeKeyName, transposeNamedNotes, transposeNotes, transposePitchReadings, } from '@/lib/key-shift/key-shift'
 import type { KeySuggestion, TimedNote } from '@/lib/key-shift/key-suggest'
@@ -119,19 +120,17 @@ export function createFindMyKeyNotices(toast: {
 
 /** What "find my key" says once it has fitted the key. */
 function fitMessage(result: 'applied' | 'unchanged', keyShift: number): string {
-  if (result === 'applied')
-    return `Key ${formatKeyShift(keyShift)} fits your voice.`
-  return keyShift === 0
-    ? "The song's own key already fits your voice."
-    : `Key ${formatKeyShift(keyShift)} already fits your voice.`
+  const key = formatKeyShift(keyShift)
+  if (result === 'applied') return KEY_SHIFT.moved({ key })
+  return keyShift === 0 ? KEY_SHIFT.alreadyOwn : KEY_SHIFT.already({ key })
 }
 
 /** What "find my key" says when the singer moved the key while it worked. */
 function keptMessage(fit: number, keyShift: number): string {
   if (fit === keyShift) return fitMessage('unchanged', keyShift)
-  const fits =
-    fit === 0 ? "The song's own key fits" : `Key ${formatKeyShift(fit)} fits`
-  return `${fits} your voice. You moved the key meanwhile, so it stays where you put it.`
+  return fit === 0
+    ? KEY_SHIFT.keptOwn
+    : KEY_SHIFT.kept({ key: formatKeyShift(fit) })
 }
 
 /**
@@ -139,12 +138,9 @@ function keptMessage(fit: number, keyShift: number): string {
  * applied fit moves the stepper, and the picker asks for a range itself.
  */
 function findNotice(result: FindMyKeyResult, keyShift: number): string | null {
-  if (result === 'detecting')
-    return 'Finding the melody first. This takes a moment.'
-  if (result === 'no-melody')
-    return "Find my key needs the song's melody, and it cannot be found on this device. Set the key with − and + instead."
-  if (result === 'loading')
-    return 'The song is still loading. Press Find my key again once it plays.'
+  if (result === 'detecting') return KEY_SHIFT.finding
+  if (result === 'no-melody') return KEY_SHIFT.noMelodyHere
+  if (result === 'loading') return KEY_SHIFT.stillLoading
   if (result === 'unchanged') return fitMessage('unchanged', keyShift)
   return null
 }
@@ -296,10 +292,7 @@ export function useStemMixerKeyController(
     if (keptTheirKey()) return
     const result = applyFit()
     if (result === null) {
-      notify(
-        'No melody was found in the vocal, so the song keeps its key.',
-        'warning',
-      )
+      notify(KEY_SHIFT.noMelody, 'warning')
       return
     }
     notify(
@@ -513,14 +506,15 @@ export function useStemMixerKeyView(
         const detected = deps.detectedKey()
         if (detected === null) return undefined
         const scale = detected.scaleType === 'major' ? 'major' : 'minor'
-        return `${transposeKeyName(detected.keyName, deps.heardShift(), scale)} ${scale}`
+        const shift = deps.heardShift()
+        const note = transposeKeyName(detected.keyName, shift, scale)
+        return KEY_SHIFT.keyName(scale, { note })
       },
       suggestion: deps.key.suggestion,
       onFindKey: () => announce(deps.key.findMyKey()),
       finding: deps.key.finding,
       disabledReason: () => {
-        if (!deps.engineAvailable())
-          return 'Changing the key is not available right now'
+        if (!deps.engineAvailable()) return KEY_SHIFT.unavailable
         if (deps.editMode()) return 'Pitch Studio plays the song in its own key'
         return undefined
       },

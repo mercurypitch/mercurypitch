@@ -2406,7 +2406,7 @@ before it is saved.
 
 **Symptom:** `sync-for-account.test.ts` ("is the only place in the app that asks for plan-sync") failed with a second asker, `src/features/plan/plan-sync.harness.ts`, a helper the sync's two test files shared. No production code had changed.
 **Cause:** source-scan guards walk `src` and skip only `.test`, `.spec` and `.fixture` files, so a helper under any other name is production code to them. This one loaded `./plan-sync` with `import()`, the pattern that guard looks for.
-**Rule:** a test helper that imports a production module, or loads one with `import()`, is named `*.fixture.ts` (`plan-sync.harness.fixture.ts`), never `.harness.ts` or `.helpers.ts`, so a guard that scans sources can rely on the skip.
+**Rule:** a test helper that imports a production module, or loads one with `import()`, is named `*.fixture.ts` (`plan-sync.harness.fixture.ts`), never `.harness.ts` or `.helpers.ts`, so a guard that scans sources can rely on the skip. The layering check does not skip it (`.dependency-cruiser.cjs` leaves out `.test` and `.spec` files, `src/tests` and `src/e2e`), so keep a fixture in the feature it mounts.
 **See:** `src/features/plan/sync-for-account.test.ts:138`, `src/features/plan/plan-sync.harness.fixture.ts`
 
 ### Keep borrowed dependency directories read-only
@@ -2626,6 +2626,13 @@ before it is saved.
 **Cause:** the walk waited for a status line that was not empty, and the line of the state before it already was one. In the pseudo-language that line is as clean as the one under test, so nothing failed.
 **Rule:** open each state in English, wait for its whole English line, then change the language and sweep. Start each row of the walk's table with that line, and `neverAsked` (CONVENTIONS section 9) lists a message no state came to.
 **See:** `src/lib/use-midi-song-picker-pseudo.test.ts` (`LINES`, `changed`)
+
+### Keep a measuring probe from widening a phone's page
+
+**Symptom:** the verdict on Karaoke's score card, a card 300.6 px wide inside, measured 429 px of room: 40 characters for a slot that holds 27.
+**Cause:** in a context with `isMobile` the page's layout grows to fit whatever is wider than the screen, a hidden element too. The budget script draws a sample sentence in the slot's font to learn its average character, that span was wider than 390 px, and the card grew with the page while the script read it.
+**Rule:** draw the sample inside a box of no size (`position: fixed; width: 0; height: 0; overflow: hidden`), and check that `window.innerWidth` is still 390 where a slot is read. Then draw every budget at its full length in its own slot, two that share a row together: an average is a guess until a line that long stands.
+**See:** `src/lib/karaoke-score.messages.ts` and `src/components/add-lyrics.messages.ts` (`BUDGETS`)
 
 ### End the name of a file of sample words in `.fixture.ts(x)`
 

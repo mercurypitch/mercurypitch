@@ -8,6 +8,7 @@
 import type { Component } from 'solid-js'
 import { createSignal, Show } from 'solid-js'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { ADD_LYRICS } from './add-lyrics.messages'
 import { FileText, FileUpload, MagnifyingGlass } from './icons'
 
 export interface LyricsUploadResult {
@@ -33,22 +34,38 @@ const safeBase = (suggestion: string | undefined, fallback: string): string =>
     ? suggestion.replace(/[^a-zA-Z0-9_-]/g, '_')
     : fallback
 
+/** Why a file or a paste could not be used, by the message that says it. */
+type UploadError =
+  | 'badType'
+  | 'emptyFile'
+  | 'unreadableFile'
+  | 'emptyBox'
+  | 'noClipboard'
+
+/**
+ * The line itself, read where it is drawn, so it follows the language while
+ * it stands. The web's two name its own ways in: a drop, and a key.
+ */
+function errorLine(error: UploadError): string {
+  if (!IS_NATIVE_BUILD && error === 'badType')
+    return 'That file type is not supported. Drop a .txt or .lrc.'
+  if (!IS_NATIVE_BUILD && error === 'noClipboard')
+    return 'Your browser blocked clipboard access. Paste with Ctrl+V.'
+  return ADD_LYRICS[error]
+}
+
 export const LyricsUploader: Component<LyricsUploaderProps> = (props) => {
   const [dragOver, setDragOver] = createSignal(false)
-  const [error, setError] = createSignal('')
+  const [error, setError] = createSignal<UploadError | null>(null)
   const [loading, setLoading] = createSignal(false)
   const [showPasteArea, setShowPasteArea] = createSignal(false)
   const [pastedText, setPastedText] = createSignal('')
 
   const readFile = (file: File): void => {
-    setError('')
+    setError(null)
     const ext = file.name.split('.').pop()?.toLowerCase()
     if (ext !== 'txt' && ext !== 'lrc') {
-      setError(
-        IS_NATIVE_BUILD
-          ? 'That file type is not supported. Choose a .txt or .lrc.'
-          : 'That file type is not supported. Drop a .txt or .lrc.',
-      )
+      setError('badType')
       return
     }
     setLoading(true)
@@ -56,7 +73,7 @@ export const LyricsUploader: Component<LyricsUploaderProps> = (props) => {
     reader.onload = () => {
       const text = reader.result as string
       if (!text.trim()) {
-        setError('That file looks empty.')
+        setError('emptyFile')
         setLoading(false)
         return
       }
@@ -64,7 +81,7 @@ export const LyricsUploader: Component<LyricsUploaderProps> = (props) => {
       props.onUpload({ text, format: ext, filename: file.name })
     }
     reader.onerror = () => {
-      setError("Couldn't read that file. Try another.")
+      setError('unreadableFile')
       setLoading(false)
     }
     reader.readAsText(file)
@@ -80,10 +97,10 @@ export const LyricsUploader: Component<LyricsUploaderProps> = (props) => {
   }
 
   const handlePasteSubmit = (): void => {
-    setError('')
+    setError(null)
     const text = pastedText().trim()
     if (!text) {
-      setError('Paste or type some lyrics first.')
+      setError('emptyBox')
       return
     }
     submitText(text)
@@ -118,11 +135,7 @@ export const LyricsUploader: Component<LyricsUploaderProps> = (props) => {
     try {
       setPastedText(await navigator.clipboard.readText())
     } catch {
-      setError(
-        IS_NATIVE_BUILD
-          ? 'The clipboard could not be read. Touch and hold the box to paste.'
-          : 'Your browser blocked clipboard access. Paste with Ctrl+V.',
-      )
+      setError('noClipboard')
     }
   }
 
@@ -169,19 +182,17 @@ export const LyricsUploader: Component<LyricsUploaderProps> = (props) => {
         <input type="file" accept=".txt,.lrc" onChange={handleChange} hidden />
         <Show
           when={!loading()}
-          fallback={<span class="lu-loading">Reading file…</span>}
+          fallback={<span class="lu-loading">{ADD_LYRICS.readingFile}</span>}
         >
           <span class="lu-drop-icon">
             <FileUpload />
           </span>
           <span class="lu-drop-label">
             {IS_NATIVE_BUILD
-              ? 'Choose a .lrc or .txt file'
+              ? ADD_LYRICS.chooseFile
               : 'Drop a .lrc or .txt, or browse'}
           </span>
-          <span class="lu-drop-hint">
-            Timed .lrc syncs to the beat · .txt shows the words
-          </span>
+          <span class="lu-drop-hint">{ADD_LYRICS.chooseFileHint}</span>
         </Show>
       </label>
 
@@ -190,18 +201,18 @@ export const LyricsUploader: Component<LyricsUploaderProps> = (props) => {
         fallback={
           <div class="lu-paste-area">
             <div class="lu-paste-toolbar">
-              <span class="lu-paste-title">Paste your lyrics</span>
+              <span class="lu-paste-title">{ADD_LYRICS.pasteTitle}</span>
               <button
                 class="lu-paste-read"
                 onClick={() => void handlePasteFromClipboard()}
-                title="Read from clipboard"
+                title={ADD_LYRICS.readClipboardTip}
               >
-                Read clipboard
+                {ADD_LYRICS.readClipboard}
               </button>
             </div>
             <textarea
               class="lu-paste-textarea"
-              placeholder="Paste or type the lyrics here…"
+              placeholder={ADD_LYRICS.pasteHint}
               value={pastedText()}
               onInput={(e) => setPastedText(e.currentTarget.value)}
               rows="6"
@@ -211,13 +222,13 @@ export const LyricsUploader: Component<LyricsUploaderProps> = (props) => {
                 class="lu-btn lu-btn--ghost"
                 onClick={() => setShowPasteArea(false)}
               >
-                Cancel
+                {ADD_LYRICS.cancel}
               </button>
               <button
                 class="lu-btn lu-btn--primary"
                 onClick={handlePasteSubmit}
               >
-                Use these lyrics
+                {ADD_LYRICS.useLyrics}
               </button>
             </div>
           </div>
@@ -227,7 +238,7 @@ export const LyricsUploader: Component<LyricsUploaderProps> = (props) => {
           <button
             class="lu-chip"
             onClick={handlePasteChip}
-            title="Paste lyrics"
+            title={ADD_LYRICS.paste}
           >
             <svg
               viewBox="0 0 24 24"
@@ -240,7 +251,7 @@ export const LyricsUploader: Component<LyricsUploaderProps> = (props) => {
               <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
               <path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2" />
             </svg>
-            Paste lyrics
+            {ADD_LYRICS.paste}
           </button>
           <Show when={props.searchUrl}>
             <a
@@ -250,14 +261,14 @@ export const LyricsUploader: Component<LyricsUploaderProps> = (props) => {
               rel="noopener noreferrer"
             >
               <MagnifyingGlass />
-              Open LRCLIB
+              {ADD_LYRICS.openLrclib}
             </a>
           </Show>
         </div>
       </Show>
 
       <Show when={error()}>
-        <span class="lu-error">{error()}</span>
+        {(why) => <span class="lu-error">{errorLine(why())}</span>}
       </Show>
 
       <Show when={props.onDismiss}>

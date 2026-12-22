@@ -8,9 +8,10 @@
 
 import type { Accessor } from 'solid-js'
 import { createSignal, onCleanup } from 'solid-js'
-import { thisDeviceLower } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
 import type { KaraokeVoiceTakeCapture } from '@/lib/domain/karaoke-voice-take'
 import { keepKaraokeVoiceTake } from '@/lib/domain/karaoke-voice-take'
+import { KARAOKE_SCORE } from '@/lib/karaoke-score.messages'
 import type { MicScore } from '@/lib/mic-scoring'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import type { TakeRecorder } from '@/lib/voice-capture'
@@ -28,6 +29,34 @@ export type KaraokeVoiceCaptureState =
   | 'saved'
   | 'unsupported'
   | 'error'
+
+/** What became of the replay, by the message that says it. */
+type ReplayNote =
+  | 'replayPreparing'
+  | 'replayReady'
+  | 'replayKeeping'
+  | 'replayKept'
+  | 'replayNotKept'
+  | 'replayNoSpace'
+  | 'replayUnsupported'
+  | 'replayNotStarted'
+  | 'replayEmpty'
+  | 'replayUnreadable'
+
+/** The line itself, read where the card draws it, so it follows the language. */
+function replayLine(note: ReplayNote): string {
+  if (note === 'replayUnsupported') {
+    return IS_NATIVE_BUILD
+      ? KARAOKE_SCORE.replayUnsupported(deviceNoun())
+      : 'Pitch scoring worked, but this browser cannot prepare an audio replay.'
+  }
+  if (note === 'replayUnreadable') {
+    return IS_NATIVE_BUILD
+      ? KARAOKE_SCORE.replayUnreadable(deviceNoun())
+      : 'Your score is safe, but the replay could not be prepared in this browser.'
+  }
+  return KARAOKE_SCORE[note]
+}
 
 interface KaraokeVoiceCaptureDependencies {
   sessionId: string
@@ -73,7 +102,11 @@ export function useKaraokeVoiceCaptureController(
   deps: KaraokeVoiceCaptureDependencies,
 ): KaraokeVoiceCaptureController {
   const [state, setState] = createSignal<KaraokeVoiceCaptureState>('idle')
-  const [message, setMessage] = createSignal('')
+  const [note, setNote] = createSignal<ReplayNote | null>(null)
+  const message = (): string => {
+    const current = note()
+    return current === null ? '' : replayLine(current)
+  }
   const recorderFactory = deps.createRecorder ?? createTakeRecorder
   const inspectTake = deps.inspectTake ?? inspectVoiceTake
   const saveTake = deps.saveTake ?? keepKaraokeVoiceTake
@@ -114,7 +147,7 @@ export function useKaraokeVoiceCaptureController(
     capturedAt = ''
     activeDurationMs = 0
     activeSegmentStartedAt = null
-    setMessage('')
+    setNote(null)
   }
 
   const discardRecorder = (): void => {
@@ -175,19 +208,13 @@ export function useKaraokeVoiceCaptureController(
     const next = recorderFactory(stream)
     if (next === null) {
       setState('unsupported')
-      setMessage(
-        IS_NATIVE_BUILD
-          ? `Pitch scoring worked, but ${thisDeviceLower()} cannot prepare an audio replay.`
-          : 'Pitch scoring worked, but this browser cannot prepare an audio replay.',
-      )
+      setNote('replayUnsupported')
       return
     }
     if (!next.start()) {
       next.dispose()
       setState('error')
-      setMessage(
-        'The microphone replay could not start. Your score still works.',
-      )
+      setNote('replayNotStarted')
       return
     }
     invalidateTransportTransition()
@@ -232,7 +259,7 @@ export function useKaraokeVoiceCaptureController(
     const takeFrames = frames
     const takeCapturedAt = capturedAt
     setState('processing')
-    setMessage('Preparing your private microphone replay on this device.')
+    setNote('replayPreparing')
 
     void (async () => {
       const blob = await current.stop()
@@ -241,9 +268,7 @@ export function useKaraokeVoiceCaptureController(
       if (blob === null || blob.size === 0) {
         resetPreparedTake()
         setState('error')
-        setMessage(
-          'Your score is safe, but no replay audio was captured. Check the selected microphone and try again.',
-        )
+        setNote('replayEmpty')
         return
       }
       const inspection = await inspectTake(
@@ -255,11 +280,7 @@ export function useKaraokeVoiceCaptureController(
       if (inspection.durationMs <= 0) {
         resetPreparedTake()
         setState('error')
-        setMessage(
-          IS_NATIVE_BUILD
-            ? `Your score is safe, but the replay could not be prepared on ${thisDeviceLower()}.`
-            : 'Your score is safe, but the replay could not be prepared in this browser.',
-        )
+        setNote('replayUnreadable')
         return
       }
       capture = {
@@ -273,9 +294,7 @@ export function useKaraokeVoiceCaptureController(
         score,
       }
       setState('ready')
-      setMessage(
-        'Dry microphone audio is ready. Nothing is saved until you keep it.',
-      )
+      setNote('replayReady')
     })()
   }
 
@@ -283,7 +302,7 @@ export function useKaraokeVoiceCaptureController(
     const take = capture
     if (take === null || state() !== 'ready') return false
     setState('saving')
-    setMessage('Keeping this take in Hear Yourself on this device.')
+    setNote('replayKeeping')
     let result: Awaited<ReturnType<typeof saveTake>>
     try {
       result = await saveTake({
@@ -294,23 +313,17 @@ export function useKaraokeVoiceCaptureController(
     } catch {
       if (disposed) return false
       setState('ready')
-      setMessage(
-        'The take could not be kept. Your temporary replay is still ready.',
-      )
+      setNote('replayNotKept')
       return false
     }
     if (disposed) return false
     if (result.ok) {
       setState('saved')
-      setMessage('Kept in Hear Yourself. The song audio was not stored.')
+      setNote('replayKept')
       return true
     }
     setState('ready')
-    setMessage(
-      result.quotaExceeded
-        ? 'This device does not have enough local space for the take.'
-        : 'The take could not be kept. Your temporary replay is still ready.',
-    )
+    setNote(result.quotaExceeded ? 'replayNoSpace' : 'replayNotKept')
     return false
   }
 

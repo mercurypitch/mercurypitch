@@ -404,6 +404,22 @@ build opens.**
   so the module's own is there before the module is. The error keeps the
   language it was built in, and the line drawn around it follows a change.
 
+**A screen the website draws too.**
+
+- The app and the website draw the same Karaoke stage, score card and
+  lyrics uploader. The app's phase moves the words the app draws and leaves
+  the rest: where a line is `IS_NATIVE_BUILD ? app : web`, the app's side is
+  a message and the web's stays a string beside it, until the website's own
+  phase (`errorLine` in `LyricsUploader.tsx`, `replayLine` in
+  `use-karaoke-voice-capture-controller.ts`). A line both draw is one
+  message, and the website reads it in English.
+- Pin and walk such a screen with `IS_NATIVE_BUILD` mocked on and the props
+  the native room gives it, so a web line the app would draw is listed as
+  left in English. Read the caller before calling a word drawn: the stage
+  says "No synced lyrics for this song yet." only without a prop that the
+  mixer always passes. The pull request lists the words only the website
+  draws, and the words no screen draws.
+
 **Names another package owns, and a kit the rooms read.**
 
 - A word that already moved is read where it lives, never made a second
@@ -454,7 +470,11 @@ kept for later.**
 - Words a component shows later, such as an error after a run fails, are
   kept as a kind and read where they are drawn (`RunError` and
   `errorCopy()` in `MicLatencyWizard.tsx`). A string kept in a signal stays
-  in the language it was read in.
+  in the language it was read in. Where one of the reasons is the text of a
+  thrown error, no list of kinds holds them all: keep a reader in an object,
+  `{ read: () => string }` (`loadErrorLine` in
+  `useStemMixerAudioController.ts`), since a Solid setter handed a bare
+  function calls it.
 - A status line that many places write, each with values of its own, is kept
   as a function: `say(() => MIDI_PICKER_STATUS.loaded(notes, { song, track }))`
   in `src/lib/use-midi-song-picker.ts`, whose `importStatus()` still gives

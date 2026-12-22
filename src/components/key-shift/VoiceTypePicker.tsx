@@ -28,8 +28,10 @@ import { isolateKeys } from '@/lib/keyboard-isolation'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { useFocusTrap } from '@/lib/use-focus-trap'
+import { VOICE_NAMES } from '@/lib/voice-names.messages'
 import type { VocalRangePreset } from '@/stores/settings-store'
 import { VOCAL_RANGES } from '@/stores/settings-store'
+import { KEY_SHIFT } from './key-shift.messages'
 import styles from './VoiceTypePicker.module.css'
 
 // Declaration order is highest voice first.
@@ -52,8 +54,9 @@ interface VoiceTypePickerProps {
 
 /** What the picker says when the song already sits at the fit. */
 function fitsLine(fits: number): string {
-  const key = fits === 0 ? "The song's own key" : `Key ${formatKeyShift(fits)}`
-  return `${key} already fits your voice. Pick another voice to try a different key.`
+  return fits === 0
+    ? KEY_SHIFT.voiceFitsOwn
+    : KEY_SHIFT.voiceFits({ key: formatKeyShift(fits) })
 }
 
 export const VoiceTypePicker: Component<VoiceTypePickerProps> = (props) => {
@@ -93,12 +96,12 @@ export const VoiceTypePicker: Component<VoiceTypePickerProps> = (props) => {
               aria-describedby={bodyId}
               onClick={(e) => e.stopPropagation()}
             >
-              <h4 id={titleId}>Which is your voice?</h4>
+              <h4 id={titleId}>{KEY_SHIFT.voiceTitle}</h4>
               <p id={bodyId}>
                 {props.fits != null
                   ? fitsLine(props.fits)
                   : IS_NATIVE_BUILD
-                    ? 'Find my key moves the song into your range. Pick the voice closest to yours.'
+                    ? KEY_SHIFT.voiceHint
                     : 'Find my key moves the song into your range. Pick the voice closest to yours, or measure your range with Voice Mirror.'}
               </p>
               <div class={styles.voices}>
@@ -114,7 +117,7 @@ export const VoiceTypePicker: Component<VoiceTypePickerProps> = (props) => {
                       onClick={() => props.onPick(preset)}
                     >
                       <span class={styles.voiceName}>
-                        {VOCAL_RANGES[preset].label}
+                        {VOICE_NAMES.name(preset)}
                       </span>
                       <span class={styles.voiceRange}>
                         {midiToNoteNameOctave(VOCAL_RANGES[preset].lowMidi)}-
@@ -148,7 +151,7 @@ export const VoiceTypePicker: Component<VoiceTypePickerProps> = (props) => {
                       class={confirmStyles.secondary}
                       onClick={() => onOriginalKey()()}
                     >
-                      Back to original key
+                      {KEY_SHIFT.backToOriginal}
                     </button>
                   )}
                 </Show>
@@ -157,7 +160,7 @@ export const VoiceTypePicker: Component<VoiceTypePickerProps> = (props) => {
                   class={confirmStyles.cancel}
                   onClick={() => props.onCancel()}
                 >
-                  Cancel
+                  {KEY_SHIFT.cancel}
                 </button>
               </div>
             </div>

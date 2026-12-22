@@ -12,7 +12,9 @@
 
 import type { Component } from 'solid-js'
 import { For, onCleanup, onMount, Show } from 'solid-js'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { LyricsSearchMatch } from '@/lib/lyrics-service'
+import { ADD_LYRICS } from './add-lyrics.messages'
 import { MagnifyingGlass } from './icons'
 
 export interface LyricsSongPickerProps {
@@ -88,16 +90,16 @@ export const LyricsSongPicker: Component<LyricsSongPickerProps> = (props) => {
           onKeyDown={(e) => {
             if (e.key === 'Enter') props.onRefine()
           }}
-          placeholder="Artist - Title"
-          aria-label="Search lyrics by artist and title"
+          placeholder={ADD_LYRICS.searchHint}
+          aria-label={ADD_LYRICS.searchName}
         />
         <button
           class="sm-song-picker-search-btn"
           onClick={() => props.onRefine()}
-          title="Search LRCLIB"
+          title={ADD_LYRICS.searchTip}
         >
           <MagnifyingGlass />
-          <span>Search</span>
+          <span>{ADD_LYRICS.search}</span>
         </button>
         <Show when={props.onPasteText}>
           <button
@@ -153,7 +155,9 @@ export const LyricsSongPicker: Component<LyricsSongPickerProps> = (props) => {
         }
       >
         <div class="sm-song-picker-count">
-          {props.matches.length} match{props.matches.length === 1 ? '' : 'es'}
+          {withSlots(ADD_LYRICS.matches(props.matches.length, slots('n')), {
+            n: () => props.matches.length,
+          })}
         </div>
         <div class="sm-song-picker-list">
           <For each={props.matches}>
@@ -166,7 +170,7 @@ export const LyricsSongPicker: Component<LyricsSongPickerProps> = (props) => {
                 <span class="sm-song-picker-sep">·</span>
                 <span class="sm-song-picker-title">{m.title}</span>
                 <Show when={m.syncedLyrics !== undefined}>
-                  <span class="sm-song-picker-badge">LRC</span>
+                  <span class="sm-song-picker-badge">{ADD_LYRICS.timed}</span>
                 </Show>
               </button>
             )}
