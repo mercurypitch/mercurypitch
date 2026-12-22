@@ -20,7 +20,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
 import { SWITCHES } from '../store-contents.mjs'
-import { CLOUD_OFF_MUST_CARRY, CLOUD_OFF_PIECES, cloudOffChecks, KARAOKE_STAGE_2, markersBySwitch, SONG_PAGES, songPagesCheck, switchChecks, } from './assert-bundle.mjs'
+import { CLOUD_OFF_MUST_CARRY, CLOUD_OFF_PIECES, cloudOffChecks, KARAOKE_STAGE_2, KARAOKE_STAGE_2_ANDROID, markersBySwitch, SONG_PAGES, songPagesCheck, switchChecks, } from './assert-bundle.mjs'
 import { ALL_CLOUD_WORDS, bundleLiterals, CLOUD_WORDS, CLOUD_WORDS_ALLOWED, CLOUD_WORDS_BY_LANGUAGE, } from './cloud-words.mjs'
 
 const SCRIPT = fileURLToPath(new URL('./assert-bundle.mjs', import.meta.url))
@@ -54,18 +54,17 @@ const carrying =
   (needle) =>
     left(needle) ? [] : ['assets/index-abcdefgh.js']
 
-/** Whether a build with `switches` carries a piece of `list`. */
+/**
+ * Whether a build with `switches`, for no named platform or for Android,
+ * carries a piece of `list` or of Play's review access.
+ */
 const onFor = (switches, list = KARAOKE_STAGE_2) => {
   const headings = new Map(
-    markersBySwitch(list).map(({ needle, carriedWith }) => [
-      needle,
-      carriedWith,
-    ]),
+    markersBySwitch([...list, ...KARAOKE_STAGE_2_ANDROID]).map(
+      ({ needle, carriedWith }) => [needle, carriedWith],
+    ),
   )
   return (needle) => {
-    if (needle === 'api/billing/review-access') {
-      return switches.KARAOKE_IMPORT === true
-    }
     const { all, any } = headings.get(needle)
     return all === undefined
       ? any.some((name) => switches[name] === true)
@@ -93,6 +92,11 @@ const cloudBundle = (switches, left = () => false) => {
 }
 
 const isCommunity = (needle) => COMMUNITY.includes(needle)
+
+/** A piece of Play's review access: the request, and the words around it. */
+const isReview = (needle) =>
+  needle === 'api/billing/review-access' ||
+  needle === 'i18n:review-access-cloud'
 
 const failed = (checks) => checks.filter((check) => !check.ok)
 
@@ -164,21 +168,20 @@ describe('the switch checks on a bundle', () => {
         'store',
         carrying(
           (needle) =>
-            isCommunity(needle) ||
-            (platform === 'ios' && needle === 'api/billing/review-access'),
+            isCommunity(needle) || (platform === 'ios' && isReview(needle)),
         ),
         platform,
         ALL_BUT_COMMUNITY,
       ).map(({ label }) => label)
 
     expect(passed('android')).toContain(
-      "dist: the store build carries Play's review access (1 piece, KARAOKE_IMPORT=on for android)",
+      "dist: the store build carries Play's review access (2 pieces, KARAOKE_IMPORT=on for android)",
     )
     expect(passed('ios')).toContain(
       "dist: the store build carries no Play's review access, as KARAOKE_IMPORT=on for ios says",
     )
     expect(passed('')).toContain(
-      "dist: the store build carries Play's review access (1 piece, KARAOKE_IMPORT=on for no named platform)",
+      "dist: the store build carries Play's review access (2 pieces, KARAOKE_IMPORT=on for no named platform)",
     )
     expect(passed('')).toContain(
       'dist: the store build carries the native onboarding with the Karaoke import and Mercury Pitch Cloud (2 pieces, NATIVE_ONBOARDING=on and KARAOKE_IMPORT=on)',
@@ -228,8 +231,6 @@ describe('the switch checks on a bundle', () => {
   })
 
   it("hold an iOS build to none of Play's review access, and any other to all of it", () => {
-    const review = (needle) => needle === 'api/billing/review-access'
-
     expect(
       failed(check('store', carrying(isCommunity), 'ios', ALL_BUT_COMMUNITY)),
     ).toEqual([
@@ -241,7 +242,7 @@ describe('the switch checks on a bundle', () => {
       failed(
         check(
           'store',
-          carrying((needle) => isCommunity(needle) || review(needle)),
+          carrying((needle) => isCommunity(needle) || isReview(needle)),
           'ios',
           ALL_BUT_COMMUNITY,
         ),
@@ -251,7 +252,7 @@ describe('the switch checks on a bundle', () => {
       failed(
         check(
           'store',
-          carrying((needle) => isCommunity(needle) || review(needle)),
+          carrying((needle) => isCommunity(needle) || isReview(needle)),
           'android',
           ALL_BUT_COMMUNITY,
         ),
@@ -259,6 +260,24 @@ describe('the switch checks on a bundle', () => {
     ).toEqual([
       expect.objectContaining({
         label: expect.stringContaining("Play's review access"),
+      }),
+    ])
+    // Its words count by themselves, without its request.
+    expect(
+      failed(
+        check(
+          'store',
+          carrying(
+            (needle) =>
+              isCommunity(needle) || needle === 'api/billing/review-access',
+          ),
+          'ios',
+          ALL_BUT_COMMUNITY,
+        ),
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        fix: expect.stringMatching(/^Found i18n:review-access-cloud \(/u),
       }),
     ])
   })
