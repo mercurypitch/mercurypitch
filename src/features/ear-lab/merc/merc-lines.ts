@@ -20,7 +20,7 @@
 
 import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import { IDENTIFICATION_DRILL } from '@/features/ear-lab/identification-drill.messages'
-import type { RatingOwner, RoomPlate } from '@/features/ear-lab/stage-room'
+import type { PlateSlip, RatingOwner, RoomPlate, } from '@/features/ear-lab/stage-room'
 import { THRESHOLD_DRILL } from '@/features/ear-lab/threshold-drill.messages'
 import type { FacultyId } from '@/lib/ear/drills'
 import { EAR_LAB_CLOUD } from '@/lib/ear/ear-lab.cloud.messages'
@@ -615,13 +615,21 @@ export function practicePlateLine(args: {
     : MERC_LINES.tally(rounds, { right })
 }
 
+/** The slip made most often, the name given last in it as a sentence has it:
+ *  "The second slipped to the first twice." */
+function slipToName(slips: readonly PlateSlip[]): PlateSlip | null {
+  if (slips.length === 0) return null
+  const [slip] = slips
+  return { ...slip, answered: slip.answeredInLine ?? slip.answered }
+}
+
 /** Over the plate a run ended on, whichever it is. */
 export function plateLine(plate: RoomPlate): string {
   if (plate.kind === 'practice') {
     return practicePlateLine({
       right: plate.right,
       rounds: plate.rounds,
-      slip: plate.slips[0] ?? null,
+      slip: slipToName(plate.slips),
     })
   }
   if (plate.kind === 'rating') {
@@ -629,7 +637,7 @@ export function plateLine(plate: RoomPlate): string {
       rating: plate.rating,
       before: plate.before,
       rounds: plate.rounds,
-      slip: plate.slips[0] ?? null,
+      slip: slipToName(plate.slips),
     })
   }
   if (plate.markedIndex !== undefined) return sealedPlateLine(plate.markedIndex)

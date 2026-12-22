@@ -635,6 +635,11 @@ words.**
   Without `revealTitle` the shell writes the first letter of `revealName`
   in upper case, which is a rule of English, so only names that are data
   (solfege, Roman numerals, meters) leave it out.
+- A pad's label stands alone, on the pad and in the rows of the plate. Where
+  a sentence writes the name otherwise, the choice gives that form too, as
+  `inLine`, and Merc's line over the plate reads it: "The second slipped to
+  the first twice." (`PULL_DRILL.inLine`, held by
+  `slip-names.room.test.tsx`).
 - How the singer answered is a case the station names
   (`answerVerb="tapped"`), and the shell's `answered` holds a sentence for
   each: a station never hands over the verb. A new way to answer is one

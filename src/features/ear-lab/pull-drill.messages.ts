@@ -35,8 +35,9 @@ const EN = {
   // Standing alone, for "the first note" and "the second note": on the two
   // pads, and where the plate names a mistake.
   alone: select({ first: 'The first', second: 'The second' }),
-  // The same inside a sentence, after "That was" or "answered"
-  // (identification-drill.messages.ts).
+  // The same inside a sentence: after "That was" or "answered"
+  // (identification-drill.messages.ts), and in Merc's line over the plate,
+  // "The second slipped to the first twice." (merc/merc-lines.messages.ts).
   inLine: select({ first: 'the first', second: 'the second' }),
   // The one that leans harder, with where it leans: standing alone, after
   // "Yes." and on a round's mark ("The first, Ti leaning to Do′"), and inside

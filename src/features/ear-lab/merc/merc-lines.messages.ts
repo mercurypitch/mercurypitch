@@ -356,7 +356,9 @@ const EN = {
     '12': 'twelve times',
   }),
   timesMany: plural({ other: '{n} times' }),
-  // The same, said by Merc after a rating or a tally (below).
+  // The same, said by Merc after a rating or a tally (below). `{expected}`
+  // comes as it opens a sentence and `{answered}` as it stands inside one:
+  // "The second slipped to the first twice."
   slipped: select({
     '1': '{expected} slipped to {answered} once.',
     '2': '{expected} slipped to {answered} twice.',

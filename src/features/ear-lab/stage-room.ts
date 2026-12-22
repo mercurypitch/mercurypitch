@@ -118,6 +118,10 @@ export interface ThresholdPlate {
 export interface PlateSlip {
   expected: string
   answered: string
+  /** `answered` as a sentence has it in its middle, where the drill's pad
+   *  writes it otherwise: "the first" of a pad that says "The first". The
+   *  plate's rows keep the pad's; Merc's line over the plate reads this. */
+  answeredInLine?: string
   count: number
   /** Start a pair practice on the two (pair-practice.ts). Absent where
    *  the answer was not an item of the drill: a tapped-back line, a
