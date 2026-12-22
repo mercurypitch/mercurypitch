@@ -69,8 +69,9 @@ export type RoomRunLine =
     }
   | {
       kind: 'rounds'
-      /** "Round", "Call". */
-      noun?: string
+      /** What the run counts, rounds unless the drill says otherwise. An id:
+       *  each has a line of its own, and none is drawn. */
+      noun?: 'Round' | 'Call' | 'Chart'
       /** 1-based: the round sounding or answered. */
       round: number
       total: number
@@ -142,8 +143,9 @@ export interface RatingPlate {
   source: string
   /** Answers still settling the rating, or null once settled. */
   settling: number | null
-  /** What the settling counts: "answers" unless the drill says "calls". */
-  settlingNoun?: string
+  /** What the settling counts, answers unless the drill says otherwise. An
+   *  id: each has a line of its own on the plate, and none is drawn. */
+  settlingNoun?: 'answers' | 'calls' | 'charts'
   rounds: number
   /** Named, met, tapped clean: the rounds got right. */
   right: number
