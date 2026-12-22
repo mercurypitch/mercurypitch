@@ -19,6 +19,31 @@ import type { StemMixerAudioDeps } from './useStemMixerAudioController'
 import { useStemMixerLyricsController } from './useStemMixerLyricsController'
 import { useStemMixerMicController } from './useStemMixerMicController'
 
+/**
+ * The stage's messages (karaoke-stage.messages.ts) that only the mixer reads,
+ * by name: no state of the stage itself comes to one, so the stage's walk in
+ * the pseudo-language leaves them to the notices'.
+ */
+export const SONG_NOTICES = [
+  'stemsLost',
+  'loadFailed',
+  'loadFailedWhy',
+  'tooBig.phone',
+  'tooBig.iPad',
+  'tooBig.tablet',
+  'updateSystem',
+  'updateWebView',
+  'chooseOther',
+  'linesTimed',
+  'tooLong.phone',
+  'tooLong.iPad',
+  'tooLong.tablet',
+  'micUnavailable',
+  'micLost',
+  'musicStopped',
+  'keyUnavailable',
+]
+
 function actAsIphone(): () => void {
   const agent = vi
     .spyOn(navigator, 'userAgent', 'get')
