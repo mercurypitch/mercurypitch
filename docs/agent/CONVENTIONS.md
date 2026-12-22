@@ -638,22 +638,29 @@ words.**
   case by both, `'4/12'` for "Only {list} this time, four of the twelve.",
   and a `plural` beside it writes any other pair in digits (`setLine` and
   `setLineMany` in `src/lib/ear/subsets.messages.ts`). Only the counts that
-  can happen get a case, and code lists them under the messages' own type,
-  so a case they lack does not compile (`SET_LINE_IN_WORDS` in
-  `subsets.ts`).
+  can happen get a case, and `caseOf` in `subsets.ts` reads which those are
+  off the English, as the guide's lines do (below).
 - A sentence that names what it counts ("four of the five metres") is a
   message with cases of its own (`setLineMetres`), picked by a typed
   argument (`subsetLine(asked, of, 'metres')`), never a noun in a
-  placeholder. `countWord` and its English words stay for the one drill
-  that still glues a count into a sentence (The Chart), and go when it
-  writes its own.
+  placeholder. A drill whose set is told by something else than its items
+  (The Chart's, by the notes it leaves out) has the sentences in its own
+  messages and picks them with the same `caseOf` (`setLineWithout` in
+  `chart-drill.messages.ts`).
+- A number the code fixes (Drift's train of eleven clicks, the first five of
+  them steady) stands in a plain sentence as the English writes it, with no
+  placeholder and no case. A test holds the sentence to the constant
+  (`DRIFT_TIMING` in `lit-time-english.test.tsx`), so changing one fails
+  until the other follows.
 - A list in a sentence is joined by code with ", " up to its last word, and
   the last by a whole message for each conjunction (`listAnd` is "{list}
   and {last}"; `listOr`), read through `listWords`.
 - The older bench stays in English. `EAR_LAB_WITH_MERC` is on in every build
   that ships and off under vitest, so a word that only the older bench or a
   folded branch draws stays where it is and the pull request lists it, and
-  a walk mocks the switch on, as the `.room.test.tsx` files do. Before
+  a walk mocks the switch on, as the `.room.test.tsx` files do. What such
+  files share stands inside `merc/` (`time-drills.fixture.tsx`): only a test
+  may import from there (`fold.test.ts`). Before
   calling a word undrawn, look at 1440 x 900 as well as at 390 px (a
   phone's width hides the console's notes and a tap pad's keycap) and at
   the room at rest, as the Desk's and the Field Book's drills open in every
@@ -690,6 +697,14 @@ and a number between two values.**
   message drawn with `withSlots`: its values keep their elements, and its
   words go to the reader's (`TodayDone.tsx`). The arrow points from the
   first, so the translator note says which value stands first.
+- A word drawn inside an instrument (an SVG `text`) neither wraps nor moves
+  what stands beside it. At 390 px the drawing stands at its own size, so its
+  slot runs to the next thing drawn, or to the screen's edge, at the
+  narrowest place the word can stand: "80 ms late" over the sixth of The
+  Grid's rods ends at the edge itself. Draw a long word there and look at it,
+  and say over `BUDGETS` what it does past the slot: it is cut off
+  (`lit-rods.messages.ts`), or it crosses a faint line
+  (`lit-rhythm.messages.ts`).
 
 **A table a whole room reads, an id drawn as a word, and files Playwright
 loads.**
