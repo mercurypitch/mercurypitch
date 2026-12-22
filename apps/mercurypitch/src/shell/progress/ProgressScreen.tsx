@@ -34,6 +34,7 @@ import { ProgressShareStudio } from '@/features/progress/ProgressShareStudio'
 import { useProgressRecord } from '@/features/progress/useProgressRecord'
 import { pushScreen } from '../run-shell-store'
 import { pushedScreenFor } from './progress-lines'
+import { PROGRESS_PAGE } from './progress-page.messages'
 import { useSheetBack } from './progress-parts'
 import { ProgressView } from './ProgressView'
 
@@ -78,7 +79,7 @@ export function ProgressScreen(): JSX.Element {
           <Sheet
             isOpen={record.shareOpen()}
             close={record.closeShare}
-            ariaLabel="Share this moment"
+            ariaLabel={PROGRESS_PAGE.shareMoment}
             snap="tall"
             class="mp-prog-share-sheet"
           >

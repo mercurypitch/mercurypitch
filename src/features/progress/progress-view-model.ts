@@ -511,6 +511,7 @@ export function progressMomentToView(
 
   return {
     id: progressMomentId(moment),
+    kindId: moment.kind,
     kindLabel: momentKindLabel(moment),
     title: momentTitle(model, moment),
     context:
@@ -542,8 +543,11 @@ function momentOptions(
     .filter((moment) => progressMomentId(moment) !== selectedId)
     .slice(0, 3)
     .map((moment) => {
-      const view = progressMomentToView(model, moment)
-      return { id: view.id, title: view.title, kindLabel: view.kindLabel }
+      const { id, title, kindId, kindLabel } = progressMomentToView(
+        model,
+        moment,
+      )
+      return { id, title, kindId, kindLabel }
     })
 }
 
@@ -584,6 +588,8 @@ function buildWeeks(model: ProgressModel): ProgressWeekView[] {
       shortLabel: formatShortDate(week.startDate),
       rangeLabel: formatWeekRange(week, model.activity.throughDate),
       activityLevel: maximum === 0 ? 0 : week.sessionCount / maximum,
+      activeDays: week.practiceDays,
+      attempts: week.sessionCount,
       activeDaysLabel: PROGRESS_RECORD.weekDays(week.practiceDays),
       attemptsLabel: PROGRESS_RECORD.weekAttempts(week.sessionCount),
       summary:
@@ -857,6 +863,7 @@ function buildPaths(model: ProgressModel): ProgressPathsView {
     label: sourceName(entry.source),
     detail: PROGRESS_RECORD.pathDays(entry.days),
     source: entry.source,
+    namedByKind: true,
     status: latestSource === entry.source ? 'current' : 'visited',
   }))
   const accountSegments = Object.entries(ACCOUNT_PATHS).flatMap(
@@ -1027,6 +1034,7 @@ function historyItemView(
         ? PROGRESS_RECORD.runScored
         : PROGRESS_RECORD.runComparable,
     facts: historyFacts(item),
+    onThisDevice: !accountHeld,
     storageLabel: accountHeld
       ? PROGRESS_RECORD.accountHistory
       : PROGRESS_RECORD.onThisDevice,

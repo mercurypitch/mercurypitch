@@ -19,6 +19,7 @@ export function snapshot(): ProgressPageSnapshot {
     selectedWeekId: 'week-one',
     moment: {
       id: 'moment-returned',
+      kindId: 'consistency',
       kindLabel: 'Consistency',
       title: 'You returned four weeks in a row.',
       context: 'Last 13 weeks · all recorded voice practice',
@@ -38,6 +39,7 @@ export function snapshot(): ProgressPageSnapshot {
     alternateMoments: [
       {
         id: 'moment-challenge',
+        kindId: 'challenge',
         kindLabel: 'Challenge',
         title: 'You finished this week’s Legend.',
       },
@@ -48,6 +50,8 @@ export function snapshot(): ProgressPageSnapshot {
         shortLabel: 'May 18',
         rangeLabel: 'May 18–24',
         activityLevel: 0.4,
+        activeDays: 2,
+        attempts: 3,
         activeDaysLabel: '2 active days',
         attemptsLabel: '3 attempts',
         summary: 'Two active days across practice and exercise.',
@@ -59,6 +63,8 @@ export function snapshot(): ProgressPageSnapshot {
         shortLabel: 'May 25',
         rangeLabel: 'May 25–31',
         activityLevel: 0.7,
+        activeDays: 3,
+        attempts: 5,
         activeDaysLabel: '3 active days',
         attemptsLabel: '5 attempts',
         summary: 'Three active days including a Legend Attempt.',
@@ -130,6 +136,7 @@ export function snapshot(): ProgressPageSnapshot {
           label: 'Legend Attempt',
           detail: 'Completed this week',
           source: 'weekly',
+          namedByKind: true,
           status: 'current',
         },
       ],
@@ -225,6 +232,7 @@ export function snapshot(): ProgressPageSnapshot {
           title: 'Long Note completed',
           context: 'Version 2',
           facts: ['78% steadiness'],
+          onThisDevice: true,
           storageLabel: 'On this device',
           source: 'exercise',
           action: {

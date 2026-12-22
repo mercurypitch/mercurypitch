@@ -15,6 +15,7 @@ import { For, Show } from 'solid-js'
 import type { ProgressActionView, ProgressCoverageView, ProgressHistoryItemView, ProgressHistoryView, } from '@/features/progress/ProgressPage'
 import { ChevronIcon, CloudIcon, InfoIcon, PhoneIcon } from '../icons'
 import { historyDays, historyLine, historyWhere, inAppAction, sourceWord, } from './progress-lines'
+import { PROGRESS_PAGE } from './progress-page.messages'
 import { SourceIcon } from './progress-parts'
 
 function HistoryRow(props: {
@@ -34,11 +35,15 @@ function HistoryRow(props: {
       <span class="mp-prog-item__text">
         <span class="mp-prog-item__title">{props.item.title}</span>
         <span class="mp-prog-meta">
-          <span class="mp-prog-sr">{sourceWord(props.item.source)}: </span>
+          <span class="mp-prog-sr">
+            {PROGRESS_PAGE.runKind({
+              kind: sourceWord(props.item.source),
+            })}{' '}
+          </span>
           {historyLine(props.item)}
         </span>
         <span class="mp-prog-meta mp-prog-item__where">
-          {props.item.storageLabel === 'On this device' ? (
+          {props.item.onThisDevice ? (
             <PhoneIcon size={14} />
           ) : (
             <CloudIcon size={14} />
@@ -94,10 +99,14 @@ export function HistorySection(props: {
       data-testid="progress-history"
     >
       <h2 class="mp-prog-history__title" id="mp-prog-history">
-        History
+        {PROGRESS_PAGE.history}
       </h2>
       <p class="mp-prog-meta">{props.history.summary}</p>
-      <div class="mp-prog-filters" role="group" aria-label="Filter history">
+      <div
+        class="mp-prog-filters"
+        role="group"
+        aria-label={PROGRESS_PAGE.filterHistory}
+      >
         <For each={props.history.filters}>
           {(filter) => (
             <button
@@ -116,7 +125,7 @@ export function HistorySection(props: {
         when={props.history.items.length > 0}
         fallback={
           <p class="mp-prog-history__none" role="status">
-            No recorded practice matches this filter.
+            {PROGRESS_PAGE.historyNone}
           </p>
         }
       >

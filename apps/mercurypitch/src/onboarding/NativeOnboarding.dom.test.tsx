@@ -1087,9 +1087,7 @@ describe('in the pseudo-language', () => {
       /^⟦E2 \S+ G4 · ⟦[^⟦⟧]+⟧[· ]*⟧$/su,
     )
     // The twin is a legend, by name.
-    expect(plainEnglish(['Paul Robeson'])).toEqual([
-      'Constellation portrait of Paul Robeson',
-    ])
+    expect(plainEnglish(['Paul Robeson'])).toEqual([])
 
     q('onboarding-continue')?.click()
     await settle()

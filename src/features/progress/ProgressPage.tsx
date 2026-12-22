@@ -19,6 +19,7 @@ import { createEffect, createMemo, createSignal, For, Show } from 'solid-js'
 import { iconByName, renderIcon } from '@/components/hidden-features-icons'
 import { AlertTriangle, History, Repeat, RotateCcw, Share, Trophy, Voice, } from '@/components/icons'
 import { InfoPopover } from '@/components/InfoPopover'
+import type { ProgressOneMomentKind } from './model'
 import { ProgressCabinet } from './ProgressCabinet'
 import styles from './ProgressPage.module.css'
 
@@ -46,6 +47,8 @@ export interface ProgressEvidenceView {
 
 export interface ProgressMomentView {
   id: string
+  /** What a page picks its picture by; `kindLabel` is only drawn. */
+  kindId: ProgressOneMomentKind
   kindLabel: string
   title: string
   context: string
@@ -59,6 +62,7 @@ export interface ProgressMomentView {
 export interface ProgressMomentOptionView {
   id: string
   title: string
+  kindId: ProgressOneMomentKind
   kindLabel: string
 }
 
@@ -67,6 +71,9 @@ export interface ProgressWeekView {
   shortLabel: string
   rangeLabel: string
   activityLevel: number
+  /** The two figures, for a page that sets each apart from its words. */
+  activeDays: number
+  attempts: number
   activeDaysLabel: string
   attemptsLabel: string
   summary: string
@@ -126,6 +133,8 @@ export interface ProgressPathSegmentView {
   label: string
   detail: string
   source?: ProgressSourceKind
+  /** `label` is the kind's own name, so the kind needs no second word. */
+  namedByKind?: boolean
   status: 'visited' | 'current' | 'quiet'
 }
 
@@ -219,6 +228,8 @@ export interface ProgressHistoryItemView {
   title: string
   context: string
   facts: readonly string[]
+  /** Whether the run is kept on this device alone, as `storageLabel` says. */
+  onThisDevice: boolean
   storageLabel: string
   source: ProgressSourceKind
   coverageLabel?: string

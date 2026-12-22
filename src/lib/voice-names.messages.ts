@@ -8,10 +8,14 @@
 // says which notes suit them. Write the names musicians use in your language
 // ("contralto" for alto in Spanish).
 //
-// Read as `VOICE_NAMES.nameInLine(preset)`, by the id the setting keeps
-// (`vocalRangePreset()` in src/stores/settings-store.ts). A picker writes the
-// names on their own, with a capital: those are a `select` of their own with
-// the same cases, added here when a picker's words move.
+// The names are here three times, by where they are read: on their own,
+// inside a sentence, and in a list inside a sentence. Your language may say
+// the same word in two of them; write each for its own place.
+//
+// Read by the id the setting keeps (`vocalRangePreset()` in
+// src/stores/settings-store.ts): `VOICE_NAMES.nameInLine(preset)`. The ids
+// of Voice Mirror's six bands (src/lib/mirror/legend-catalog.ts) are the
+// same six with a capital.
 //
 // A module by itself, importing nothing but the language layer, so that any
 // screen can name a voice without the screens that pick one.
@@ -19,8 +23,20 @@
 import { defineCopy, select } from '@/lib/i18n/copy'
 
 const EN = {
-  // Inside a sentence, after "your": "This Legend is written above your
-  // baritone range" (legend-room.messages.ts).
+  // On its own, with a capital: the heading over the famous singers of that
+  // voice, the small label over one's name, and the value beside "Voice
+  // neighborhood" (voice-constellation.messages.ts).
+  name: select({
+    soprano: 'Soprano',
+    'mezzo-soprano': 'Mezzo-soprano',
+    alto: 'Alto',
+    tenor: 'Tenor',
+    baritone: 'Baritone',
+    bass: 'Bass',
+  }),
+  // Inside a sentence, before what it describes: "This Legend is written
+  // above your baritone range" (legend-room.messages.ts), "in a broad
+  // baritone neighborhood" (voice-constellation.messages.ts).
   nameInLine: select({
     soprano: 'soprano',
     'mezzo-soprano': 'mezzo-soprano',
@@ -29,10 +45,33 @@ const EN = {
     baritone: 'baritone',
     bass: 'bass',
   }),
+  // Inside a sentence, one or several in a list: "overlaps the broad Bass,
+  // Baritone, and Tenor voice types" (voice-constellation.messages.ts). The
+  // English has capitals there; write them as your language does inside a
+  // sentence.
+  nameInList: select({
+    soprano: 'Soprano',
+    'mezzo-soprano': 'Mezzo-soprano',
+    alto: 'Alto',
+    tenor: 'Tenor',
+    baritone: 'Baritone',
+    bass: 'Bass',
+  }),
 } as const
 
 export type VoiceNamesMessages = typeof EN
 
-export const VOICE_NAMES = /* @__PURE__ */ defineCopy('i18n:voice-names', EN, {
-  es: () => import('./voice-names.messages.es'),
-})
+/**
+ * The longest name that stands alone at 390 px: over a famous singer's name
+ * on a card of Voice Constellation, 146.5 px of Inter 700 at 9.76 px in
+ * capitals (7.05 px a character), measured in a store-contents build. Inside
+ * a sentence a name wraps with it.
+ */
+const BUDGETS = { name: 20 } as const
+
+export const VOICE_NAMES = /* @__PURE__ */ defineCopy(
+  'i18n:voice-names',
+  EN,
+  { es: () => import('./voice-names.messages.es') },
+  { budgets: BUDGETS },
+)

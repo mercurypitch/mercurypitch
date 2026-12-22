@@ -1,64 +1,59 @@
 // ============================================================
-// "What counts where" — the words, written once
+// "What counts where", in the shape its renderers read
 // ============================================================
 //
 // Three surfaces say this: the modal behind every pill row, the Learn
-// chapter, and — for anyone reading the source — the run-kind taxonomy
+// chapter, and, for anyone reading the source, the run-kind taxonomy
 // itself. Prose that lives in two places drifts, and drifting prose is how
 // the app came to call three different things "sessions" in the first
-// place, so the sentences live here and the renderers are dumb.
+// place, so the sentences live in one place (what-counts.messages.ts) and
+// the renderers are dumb.
 //
 // Deliberately plain text, with no inline markup. The guide renders it as
 // JSX and the Learn chapter renders it as markdown, and a bold word is not
 // worth having two copies of a paragraph.
 
 import { RUN_KINDS } from './run-kinds'
-
-export const WHAT_COUNTS_TITLE = 'What counts where'
-
-export const WHAT_COUNTS_LEDE =
-  'Everything you sing that gets scored is a run. There are four kinds, ' +
-  'they are counted together, and the color tells you which is which ' +
-  'wherever you see it.'
+import { WHAT_COUNTS } from './what-counts.messages'
 
 export interface WhatCountsSection {
   heading: string
   body: string
 }
 
+/** The guide's chapters, each word read in the app's language as it is asked for. */
 export const WHAT_COUNTS_SECTIONS: readonly WhatCountsSection[] = [
   {
-    heading: 'Why some runs are not ranked',
-    body:
-      'A leaderboard only means something when everybody sang the same ' +
-      'thing. Practice is a melody you chose yourself and an exercise is one ' +
-      'you repeated as often as you liked, so neither is comparable between ' +
-      'people. They are scored for you, and they still count toward your ' +
-      'streak, your badges and your totals.',
+    get heading(): string {
+      return WHAT_COUNTS.compared
+    },
+    get body(): string {
+      return WHAT_COUNTS.comparedText
+    },
   },
   {
-    heading: 'Where your runs are counted',
-    body:
-      'Signed in, your runs are counted across your whole account, on every ' +
-      'device you sign in on. Signed out, they are counted on the device you ' +
-      'did them on, and that is per site address, so runs done on the dev ' +
-      'site are not the same pile as runs done on the main one. Signing in ' +
-      'is what joins them up.',
+    get heading(): string {
+      return WHAT_COUNTS.counted
+    },
+    get body(): string {
+      return WHAT_COUNTS.countedText
+    },
   },
   {
-    heading: 'Publishing does not add a run',
-    body:
-      'Community results are copies of completed runs, and melodies are tunes ' +
-      'you shared. Publishing or viewing a result does not add a run to ' +
-      'anyone’s practice history. Published results and melodies are counted ' +
-      'separately from your run totals.',
+    get heading(): string {
+      return WHAT_COUNTS.published
+    },
+    get body(): string {
+      return WHAT_COUNTS.publishedText
+    },
   },
   {
-    heading: 'When the score trend stays empty',
-    body:
-      'The trend line is drawn only from runs that kept note-by-note pitch ' +
-      'detail, so it can need a few more runs than the count does. The count ' +
-      'is never held back by that: if a run happened, it is in the number.',
+    get heading(): string {
+      return WHAT_COUNTS.trend
+    },
+    get body(): string {
+      return WHAT_COUNTS.trendText
+    },
   },
 ]
 
@@ -67,6 +62,12 @@ export const WHAT_COUNTS_SECTIONS: readonly WhatCountsSection[] = [
  *
  * Built rather than written out, so adding a run kind updates the chapter
  * without anybody remembering to.
+ *
+ * The heading over the kinds and "ranked" in brackets are the chapter's
+ * own, written here in English: only the web draws it, and it reads this
+ * once, as its table of chapters is built
+ * (src/types/walkthrough-content-extended.ts). They become messages when
+ * the web's Learn does.
  */
 export function whatCountsMarkdown(): string {
   const kinds = RUN_KINDS.map(
@@ -78,5 +79,5 @@ export function whatCountsMarkdown(): string {
     (section) => `## ${section.heading}\n\n${section.body}`,
   ).join('\n\n')
 
-  return `\n${WHAT_COUNTS_LEDE}\n\n## The four kinds of run\n\n${kinds}\n\n${sections}\n`
+  return `\n${WHAT_COUNTS.lede}\n\n## The four kinds of run\n\n${kinds}\n\n${sections}\n`
 }

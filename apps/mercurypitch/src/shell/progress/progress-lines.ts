@@ -4,50 +4,24 @@
 //
 // Pure: everything here reads the snapshot the web page reads
 // (buildProgressPageSnapshot) and decides only how the phone lays it out.
-// No number is made here: a tile splits a label the view model already
-// wrote ("3 active days" is a 3 over "active days"), the keyboard draws the
-// measured range the voice card already states, and the moments keep the
-// order they were first shown in.
+// No number is made here: the keyboard draws the measured range the voice
+// card already states, and the moments keep the order they were first shown
+// in. What the page picks (a picture, a tag) it picks by an id or a flag the
+// snapshot gives, never by what a label says, which is another word in
+// another language. The words are messages (progress-page.messages.ts), read
+// each time a line is asked for.
 
-import type { ProgressActionView, ProgressHistoryItemView, ProgressSourceKind, ProgressWeekView, } from '@/features/progress/ProgressPage'
+import type { ProgressOneMomentKind } from '@/features/progress/model'
+import type { ProgressActionView, ProgressHistoryItemView, ProgressPathSegmentView, ProgressSourceKind, ProgressWeekView, } from '@/features/progress/ProgressPage'
+import { runKindOf } from '@/features/progress/run-kinds'
+import { RUN_KIND_WORDS } from '@/features/progress/run-kinds.messages'
 import { noteToMidi } from '@/lib/frequency-to-note'
 import type { PushedScreen } from '../pushed-screen-ids'
+import { PROGRESS_PAGE } from './progress-page.messages'
 
-/** A tile's figure and its words, from one label: "3 active days". */
-export interface TileParts {
-  value: string
-  words: string
-}
-
-/**
- * The figure a label leads with, and the words after it. A label that
- * leads with no figure is all value, so a tile never loses a word.
- */
-export function leadNumber(label: string): TileParts {
-  const match = /^(\d[\d,.]*%?)\s+(.+)$/u.exec(label.trim())
-  return match === null
-    ? { value: label.trim(), words: '' }
-    : { value: match[1], words: match[2] }
-}
-
-/** The kinds of run, in the words the web page's marks use. */
+/** What one run was, by the name every page gives its kind. */
 export function sourceWord(source: ProgressSourceKind): string {
-  if (source === 'weekly') return 'Legend Attempt'
-  if (source === 'exercise') return 'Exercise'
-  if (source === 'challenge') return 'Challenge'
-  return 'Practice'
-}
-
-/**
- * Every name the record gives a kind of run: the marks' word (sourceWord)
- * and the view model's (progress-view-model.ts sourceName), which names a
- * path's stop by its kind.
- */
-const KIND_NAMES: Readonly<Record<ProgressSourceKind, readonly string[]>> = {
-  practice: ['practice', 'singing'],
-  exercise: ['exercise', 'exercises'],
-  challenge: ['challenge', 'challenges'],
-  weekly: ['legend attempt', 'weekly'],
+  return RUN_KIND_WORDS.run(runKindOf(source))
 }
 
 /**
@@ -55,37 +29,40 @@ const KIND_NAMES: Readonly<Record<ProgressSourceKind, readonly string[]>> = {
  * is the kind already ("Exercises" needs no "Exercise" beside it).
  */
 export function pathTag(
-  label: string,
-  source: ProgressSourceKind | undefined,
+  stop: Pick<ProgressPathSegmentView, 'source' | 'namedByKind'>,
 ): string | undefined {
-  if (source === undefined) return undefined
-  return KIND_NAMES[source].includes(label.trim().toLowerCase())
+  return stop.source === undefined || stop.namedByKind === true
     ? undefined
-    : sourceWord(source)
+    : sourceWord(stop.source)
 }
 
 /** "Week 12 of 13". */
 export function weekOrdinal(index: number, count: number): string {
-  return `Week ${index + 1} of ${count}`
+  return PROGRESS_PAGE.week(count, { index: index + 1 })
 }
 
-/** Everything a week's bar says to a screen reader, as its name. */
+/**
+ * Everything a week's bar says to a screen reader, as its name: sentences,
+ * one after another.
+ */
 export function weekLabel(
   week: ProgressWeekView,
   index: number,
   count: number,
 ): string {
-  const sources =
-    week.sources.length === 0
-      ? 'No recorded kind of run.'
-      : `${week.sources.map(sourceWord).join(', ')}.`
-  const partial =
-    week.coverage === 'partial' ? ' From the loaded history only.' : ''
-  const milestone =
-    week.milestoneLabel === undefined
-      ? ''
-      : ` Milestone: ${week.milestoneLabel}.`
-  return `${weekOrdinal(index, count)}, ${week.rangeLabel}. ${week.summary} ${sources}${partial}${milestone}`
+  const kinds = week.sources.map(sourceWord)
+  const sentences = [
+    PROGRESS_PAGE.weekBar(count, { index: index + 1, dates: week.rangeLabel }),
+    week.summary,
+    kinds.length === 0
+      ? PROGRESS_PAGE.weekNoKinds
+      : PROGRESS_PAGE.weekKinds({ kinds: kinds.join(', ') }),
+  ]
+  if (week.coverage === 'partial') sentences.push(PROGRESS_PAGE.weekLoaded)
+  if (week.milestoneLabel !== undefined) {
+    sentences.push(PROGRESS_PAGE.weekMilestone({ name: week.milestoneLabel }))
+  }
+  return sentences.join(' ')
 }
 
 /**
@@ -191,19 +168,19 @@ export interface MeasuredRange {
   high: number
 }
 
+/** A note's name as the record writes it: "C3", "F#2". */
+const NOTE_NAME = /[A-G][#♯b♭]?-?\d+/gu
+
 /**
- * "C3-A4" as two notes. Anything else (no range measured, a note the
- * parser does not read) is null, and the keyboard is not drawn.
+ * The two notes of "C3-A4", whatever stands between them: a note's name is
+ * the same in every language, and the dash is not. Anything but two notes,
+ * the low one first, is null, and the keyboard is not drawn.
  */
 export function measuredRange(value: string): MeasuredRange | null {
-  const parts = value.split(/\s*[–-]\s*/u)
-  if (parts.length !== 2) return null
-  const low = noteToMidi(parts[0])
-  const high = noteToMidi(parts[1])
-  if (!Number.isFinite(low) || !Number.isFinite(high) || high < low) {
-    return null
-  }
-  return { low, high }
+  const notes = (value.match(NOTE_NAME) ?? []).map(noteToMidi)
+  if (notes.length !== 2) return null
+  const [low, high] = notes
+  return high < low ? null : { low, high }
 }
 
 const C2 = 36
@@ -222,7 +199,7 @@ export function isBlackKey(midi: number): boolean {
   return [1, 3, 6, 8, 10].includes(((midi % 12) + 12) % 12)
 }
 
-/** Which of the shell's glyphs a moment's chip carries, by its kind's name. */
+/** Which of the shell's glyphs a moment's chip carries, by its kind. */
 export type MomentGlyph =
   | 'calendar'
   | 'pulse'
@@ -233,18 +210,22 @@ export type MomentGlyph =
   | 'return'
   | 'sparkle'
 
-const MOMENT_GLYPHS: Readonly<Record<string, MomentGlyph>> = {
-  Consistency: 'calendar',
-  'Comparable best': 'pulse',
-  Voiceprint: 'print',
-  'Latest practice': 'mic',
-  Milestone: 'trophy',
-  League: 'trophy',
-  Challenge: 'target',
-  Return: 'return',
+const MOMENT_GLYPHS: Readonly<Record<ProgressOneMomentKind, MomentGlyph>> = {
+  consistency: 'calendar',
+  'personal-best': 'pulse',
+  'voiceprint-growth': 'print',
+  'voiceprint-reading': 'print',
+  'latest-attempt': 'mic',
+  milestone: 'trophy',
+  league: 'trophy',
+  challenge: 'target',
+  return: 'return',
+  empty: 'sparkle',
 }
 
-/** The chip's glyph; a kind the page has no glyph for gets the sparkle. */
-export function momentGlyph(kindLabel: string): MomentGlyph {
-  return MOMENT_GLYPHS[kindLabel] ?? 'sparkle'
+/** The chip's glyph; a moment with no kind to go by gets the sparkle. */
+export function momentGlyph(
+  kind: ProgressOneMomentKind | undefined,
+): MomentGlyph {
+  return kind === undefined ? 'sparkle' : MOMENT_GLYPHS[kind]
 }
