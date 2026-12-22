@@ -667,7 +667,8 @@
 
 /* ── The pinned row: Hear it again, Compare, the run's words ─ */
 
-/* Hear it again, Compare and Next stand in one row on a 390 phone. */
+/* Hear it again, Compare and Next stand in one row on every phone: what gives
+   way for it is under .next. */
 .bottomRow {
   display: flex;
   flex-wrap: wrap;
@@ -728,6 +729,45 @@
   color: #fff;
   font: 600 15px/1 var(--room-sans);
   cursor: pointer;
+}
+
+/* With Compare the row has three buttons, 351 px of them: on a phone 375 px
+   wide Next went to a second row, and the stage paid for it with 52 px of its
+   instrument. The narrower the console, the less they carry: first a little
+   air, then the two outlined ones their symbols, last Next its own. */
+@container merc-console (max-width: 23rem) {
+  .bottomRow:has(.compare) {
+    gap: 6px;
+  }
+
+  .bottomRow:has(.compare) .again {
+    padding: 0 11px 0 9px;
+  }
+}
+
+@container merc-console (max-width: 22rem) {
+  .bottomRow:has(.compare) .again {
+    padding: 0 13px;
+  }
+
+  .bottomRow:has(.compare) .again > :global(svg) {
+    display: none;
+  }
+}
+
+@container merc-console (max-width: 20rem) {
+  .bottomRow:has(.compare) .again {
+    padding: 0 11px;
+  }
+
+  .bottomRow:has(.compare) .next {
+    min-width: 72px;
+    padding: 0 14px;
+  }
+
+  .bottomRow:has(.compare) .next > :global(svg) {
+    display: none;
+  }
 }
 
 /* ── Lead pads (the run not yet on) ────────────────────────── */
@@ -1413,6 +1453,11 @@
 
   .pads[data-shape='grid34'] .pad {
     padding-inline: 1px;
+  }
+
+  /* The Grid's four: "Fourth" at 20 px is wider than its pad. */
+  .pads[data-shape='row4'] .padLabel {
+    font-size: 17px;
   }
 }
 
