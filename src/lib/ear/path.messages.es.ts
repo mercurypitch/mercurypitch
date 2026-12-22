@@ -48,5 +48,5 @@ export const MESSAGES = registerCatalog('i18n:ear-path.es', {
   firstDesk: 'Primera lectura en la mesa',
   firstDeskNote: 'Color, Peso o Crítica, en la mesa.',
   regulation: 'Treinta días de puesta a punto',
-  regulationNote: 'Las tres pruebas del día, hechas en treinta días.',
+  regulationNote: 'Treinta días con las tres pruebas del día hechas.',
 } satisfies Translation<EarPathMessages>)

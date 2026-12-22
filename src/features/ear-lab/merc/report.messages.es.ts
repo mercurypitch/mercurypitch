@@ -18,7 +18,7 @@ export const MESSAGES = registerCatalog('i18n:ear-report.es', {
 
   // ── Merc's line ──
   start:
-    'Aún no hay nada sellado. Con una calibración, esta página empieza a dibujar.',
+    'Aún no hay nada sellado. Con una calibración, esta página empieza a dibujarse.',
   nothingSealed: 'Aún no hay nada sellado.',
   sealedAt: 'Sellado en {index}.',
   indexMoved: select({
@@ -134,12 +134,12 @@ export const MESSAGES = registerCatalog('i18n:ear-report.es', {
   map: '{drill}: en cada fila, lo que ha sonado; en cada columna, lo que has respondido',
   whatPlayed: 'Lo que ha sonado',
   cellRight: '{expected}: la respuesta correcta',
-  cellNever: '{expected} te ha sonado a {answered}: nunca',
-  cell: '{expected} te ha sonado a {answered}: {times}',
+  cellNever: '«{expected}» te ha sonado a {answered}: nunca',
+  cell: '«{expected}» te ha sonado a {answered}: {times}',
   slips: '{drill}: lo que más se escapa',
 
   // ── The page's foot ──
-  foot: 'Las marcas brillantes son calibraciones selladas; la línea discontinua es la práctica. El periodo cambia las gráficas. Las confusiones cuentan desde siempre.',
+  foot: 'Las marcas brillantes son calibraciones selladas; la línea discontinua es la práctica. El periodo cambia las gráficas. Las confusiones se cuentan desde el principio.',
 
   // ── A chart, to a screen reader ──
   chartOne: select({

@@ -17,7 +17,7 @@ export const MESSAGES = registerCatalog('i18n:ear-lit-trace.es', {
   // ── The instrument's name, to a screen reader ──
   atRest: 'El trazo de una pluma, en reposo',
   sounding: select({
-    first: 'El trazo de una pluma: dibuja el primer sonido',
+    first: 'El trazo de una pluma: se dibuja el primer sonido',
     second: 'El trazo de una pluma: suena el segundo sonido',
   }),
   waiting: 'El trazo de una pluma, a la espera del segundo sonido',

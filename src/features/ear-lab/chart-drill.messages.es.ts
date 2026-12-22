@@ -14,7 +14,7 @@ export const MESSAGES = registerCatalog('i18n:ear-chart-drill.es', {
   // ── On its "?" sheet ──
   measures: '{faculty} · lectura a primera vista',
   description:
-    'El ritmo está escrito encima de donde tocas, y no suena nada más que el pulso. Cuatro clics marcan el tempo y después espera: no suena nada hasta tu primer toque (en la pantalla o con la tecla Espacio), que es el primer golpe escrito, llegue cuando llegue. Desde ahí el pulso te acompaña y el compás se llena de izquierda a derecha. Toca el resto de la partitura al mismo tempo, cada golpe en orden y ninguno de más. Aquí lees; en Pulso, es un dictado.',
+    'El ritmo está escrito encima de donde tocas, y no suena nada más que el pulso. Cuatro clics marcan el tempo y después la app te espera: no suena nada hasta tu primer toque (en la pantalla o con la tecla Espacio), que es el primer golpe escrito, llegue cuando llegue. Desde ahí el pulso te acompaña y el compás se llena de izquierda a derecha. Toca el resto de la partitura al mismo tempo, cada golpe en orden y ninguno de más. Aquí lees; en Pulso, es un dictado.',
 
   // ── Before the first chart ──
   prompt: 'Un compás escrito sobre el clic. Tócalo a primera vista.',

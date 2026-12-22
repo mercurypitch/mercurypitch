@@ -14,7 +14,7 @@ export const MESSAGES = registerCatalog('i18n:ear-grid-drill.es', {
   // ── On its "?" sheet ──
   measures: '{faculty} · milisegundos',
   description:
-    'Seis clics sobre una cuadrícula perfectamente regular. Uno de los cuatro últimos llega un poco antes o un poco después. Di cuál. El desfase se reduce hasta el fallo más fino que tu oído aún nota, en milisegundos. Aquí solo escuchas y no tocas nunca, así que la latencia de tu dispositivo no entra en este número.',
+    'Seis clics sobre una cuadrícula perfectamente regular. Uno de los cuatro últimos llega un poco antes o un poco después. Di cuál. El desfase se reduce hasta el más pequeño que tu oído aún nota, en milisegundos. Aquí solo escuchas y no tocas nunca, así que la latencia de tu dispositivo no entra en este número.',
 
   // ── Before the first question ──
   prompt:

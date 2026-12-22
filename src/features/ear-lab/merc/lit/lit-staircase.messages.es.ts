@@ -17,9 +17,9 @@ export const MESSAGES = registerCatalog('i18n:ear-lit-staircase.es', {
     other: '{n} respuestas',
   }),
   misses: plural({
-    one: '{n} fallo',
-    many: '{n} de fallos',
-    other: '{n} fallos',
+    one: '{n} sin acertar',
+    many: '{n} sin acertar',
+    other: '{n} sin acertar',
   }),
 
   threeTracks: 'Las tres pistas: {readings}',

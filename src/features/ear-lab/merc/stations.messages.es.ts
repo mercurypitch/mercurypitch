@@ -45,9 +45,9 @@ export const MESSAGES = registerCatalog('i18n:ear-stations.es', {
   noSongs: 'Aún no hay canciones',
   // The card has 20 characters, so the form for a million leaves its `de` out.
   songsRead: plural({
-    one: '{n} canción leída',
-    many: '{n} canciones leídas',
-    other: '{n} canciones leídas',
+    one: '{n} analizada',
+    many: '{n} analizadas',
+    other: '{n} analizadas',
   }),
 
   // ── Where the number comes from, on its own ──

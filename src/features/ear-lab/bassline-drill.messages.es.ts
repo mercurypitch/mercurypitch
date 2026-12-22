@@ -23,6 +23,6 @@ export const MESSAGES = registerCatalog('i18n:ear-bassline-drill.es', {
   ladder: plural({
     one: 'Repite {n} fundamental',
     many: 'Repite {n} de fundamentales',
-    other: 'Repite {n} fundamentales',
+    other: 'Repite las {n} fundamentales',
   }),
 } satisfies Translation<BasslineDrillMessages>)

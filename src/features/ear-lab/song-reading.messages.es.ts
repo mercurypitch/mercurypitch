@@ -17,7 +17,7 @@ export const MESSAGES = registerCatalog('i18n:ear-song-reading.es', {
     bass: 'abriendo el bajo',
     stems: 'abriendo las pistas',
     notes: 'escuchando la voz',
-    chords: 'leyendo los acordes',
+    chords: 'sacando los acordes',
   }),
 
   // ── What it found, counted ──
@@ -39,7 +39,7 @@ export const MESSAGES = registerCatalog('i18n:ear-song-reading.es', {
 
   // ── Why it could not be read ──
   noStems: 'Esta canción aún no tiene separadas la voz y la instrumental.',
-  unreadable: 'No se ha podido leer la canción.',
+  unreadable: 'No se ha podido analizar la canción.',
 
   // ── The song ──
   unnamed: 'Canción {id}',

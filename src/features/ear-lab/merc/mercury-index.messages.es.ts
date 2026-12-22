@@ -29,7 +29,7 @@ export const MESSAGES = registerCatalog(
     sealedAt: 'sellado en {index}',
     notYetSealed: 'aún sin sellar',
     oldMark: 'la marca anterior, en {index}, sigue tenue',
-    estimate: 'estimación de la práctica {index}',
+    estimate: 'la práctica estima {index}',
   } satisfies Translation<MercuryIndexMessages>,
   { sameAsEnglish: ['name'] },
 )

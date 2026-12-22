@@ -24,13 +24,13 @@ export const MESSAGES = registerCatalog('i18n:ear-station-sheet.es', {
   // ── Merc's line ──
   line: select({
     resolution:
-      'Por un pelo es la regla más fina del banco de trabajo. Empieza por ahí.',
+      'La regla más fina del banco de trabajo: Por un pelo. Empieza por ahí.',
     function: 'Casa te sirve en canciones de verdad. Empieza por ahí.',
     shape: 'Salto pregunta la distancia. Contorno, solo la dirección.',
     colour:
       'En Acordes suena uno; en Cadencia, varios seguidos. La mesa usa una de las canciones de ejemplo.',
     time: 'En Cuadrícula solo escuchas. Las demás piden tus toques.',
-    wild: 'Las canciones de ejemplo, leídas por las notas en las que cae tu voz.',
+    wild: 'Las canciones de ejemplo, analizadas: en qué notas cae tu voz.',
   }),
 
   // ── Tap, or sing or play ──
@@ -50,12 +50,12 @@ export const MESSAGES = registerCatalog('i18n:ear-station-sheet.es', {
     hairline: 'Qué sonido es más agudo',
     'beat-hunt': 'En qué par hay batimientos',
     home: 'Di el grado',
-    gravity: 'Cualquiera de las doce sobre una tonalidad',
+    gravity: 'Cualquiera de las doce notas, sobre una tonalidad',
     'the-pull': 'Qué nota tira con más fuerza',
     cadence: 'Di la progresión',
     bassline: 'Repite las fundamentales en orden',
     'the-grid': 'Qué clic va a destiempo',
-    drift: 'Si el tempo se mantuvo, subió o bajó',
+    drift: 'Si el tempo se mantiene, sube o baja',
     pulse: 'Repite el ritmo',
     chart: 'Toca a primera vista un compás escrito',
     subdivide: 'Di qué compás es',
@@ -81,6 +81,6 @@ export const MESSAGES = registerCatalog('i18n:ear-station-sheet.es', {
 
   // ── The Field Book, on Wild's sheet ──
   noSongs: 'Aún no hay canciones.',
-  openKaraoke: 'Abrir la sala de Karaoke',
+  openKaraoke: 'Abrir la sala Karaoke',
   yourSongs: 'Tus canciones',
 } satisfies Translation<StationSheetMessages>)

@@ -20,14 +20,14 @@ export const MESSAGES = registerCatalog('i18n:ear-home-drill.es', {
   prompt:
     'Una cadencia fija la tonalidad y después suena una nota. Di su grado.',
   singNote:
-    'Con el micrófono respondes solo de oído (no hay botones que acertar por suerte), y se mide a qué distancia queda cada nota. La octava no importa: canta o toca el grado donde te resulte cómodo.',
+    'Con el micrófono respondes solo de oído (no hay botones que acertar por suerte), y se mide lo afinada que queda cada nota. La octava no importa: canta o toca el grado donde te resulte cómodo.',
   micWaiting: 'Esperando el micrófono…',
   useTap: 'Responder en pantalla',
 
   // ── The answer is due, said over the stage ──
   question: '¿Qué grado era?',
   sing: 'Canta o toca el grado que has oído…',
-  unclear: 'No lo he oído bien. Otra vez, más fuerte y más firme.',
+  unclear: 'No lo he oído bien. Otra vez, más fuerte y más estable.',
   listening: 'Esperando tu nota',
   mic: select({
     key: 'La tonalidad',
