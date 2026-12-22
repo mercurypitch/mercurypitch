@@ -54,4 +54,16 @@ const EN = {
 
 export type ShareCardMessages = typeof EN
 
-export const SHARE_CARD = /* @__PURE__ */ defineCopy('i18n:progress-card', EN)
+/**
+ * One line across the card, 904 px of its 1080 where that is least (the
+ * story), in Inter 650 at 24 px, each letter a capital with a space after
+ * it. Measured as the budgets of progress-moment.messages.ts were.
+ */
+const BUDGETS = { kicker: 42 } as const
+
+export const SHARE_CARD = /* @__PURE__ */ defineCopy(
+  'i18n:progress-card',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

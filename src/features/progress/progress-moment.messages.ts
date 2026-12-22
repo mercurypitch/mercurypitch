@@ -84,7 +84,52 @@ const EN = {
 
 export type ProgressMomentMessages = typeof EN
 
+/**
+ * The card is 1080 px wide on every phone, and wraps its lines itself: what
+ * is past the last one is cut, with "…". So its room was measured by drawing.
+ * The app's own renderer drew 1000 runs of the app's Spanish words in each
+ * of the three shapes, in the fonts the app loads, and a length holds when
+ * every one of them stood whole.
+ *
+ *   a claim    54 characters: three lines of Outfit 650 at 76 px, 916 px
+ *              wide on the feed's card. The other two shapes hold more
+ *   its line   115 characters: two lines of Inter 500 at 28 px, 904 px wide
+ *              on the story's. A voice that moved may say three things
+ *              there, so each has a third of it
+ *
+ * Each budget counts a placeholder as written and leaves room for what the
+ * app itself may put there: 18 characters for a mark ("Ten Thousand
+ * Notes"), 30 for a run ("Challenge: Perfect Pitch Pilot"), 21 for a singer
+ * ("Nusrat Fateh Ali Khan"), five for a score or a change ("82.5%"). A song
+ * may be called anything, and a drill sung in several forms names the one
+ * it was ("Exercise: Chord Stacker · Triads, with inversions"): a claim that
+ * ends in a longer name is cut where its room ends.
+ * The league's words have no slot yet, and so no budget.
+ */
+const BUDGETS = {
+  unlocked: 42,
+  best: 30,
+  bestBy: 114,
+  voiceMoved: 54,
+  rangeBy: 35,
+  accuracyBy: 35,
+  steadinessBy: 35,
+  streak: 54,
+  streakLine: 115,
+  scored: 34,
+  challengeLine: 115,
+  cameBack: 54,
+  cameBackLine: 115,
+  latest: 54,
+  latestScored: 58,
+  voiceSaved: 54,
+  voiceTwin: 41,
+  voiceRange: 115,
+} as const
+
 export const PROGRESS_MOMENT = /* @__PURE__ */ defineCopy(
   'i18n:progress-moment',
   EN,
+  {},
+  { budgets: BUDGETS },
 )
