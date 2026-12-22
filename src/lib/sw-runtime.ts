@@ -252,6 +252,9 @@ export const STANDALONE_DOCUMENT_PATHS: ReadonlySet<string> = new Set([
   '/which-singer-has-my-vocal-range.html',
   '/karaoke-app',
   '/karaoke-app.html',
+  // The Ear Quiz: a room of its own, opened from friends' links.
+  '/ear-quiz',
+  '/ear-quiz.html',
   // The account deletion page. No script and no app, so the shell in its
   // place would be the studio where somebody came to delete their account.
   '/delete-account',

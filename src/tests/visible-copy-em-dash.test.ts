@@ -1,6 +1,6 @@
 // ============================================================
-// No em dash in the copy of the Ear Lab, Home, Voice Mirror, the karaoke
-// playlist overlay, the plan and the feedback survey
+// No em dash in the copy of the Ear Lab, the Ear Quiz, Home, Voice Mirror, the
+// karaoke playlist overlay, the plan and the feedback survey
 // ============================================================
 //
 // The owner's product voice keeps the em dash out of visible English: a full
@@ -13,7 +13,8 @@
 // was written; its folder is read in full, so a screen added to it later is
 // swept without a change here. The Ear Lab's own library (src/lib/ear) is
 // read in full too, since its words began to move into messages modules
-// there, so each one is swept as it lands. The feedback survey's modal
+// there, so each one is swept as it lands. The Ear Quiz was written without a
+// dash, and its folder is read in full. The feedback survey's modal
 // joined when it was cut down to one question: its Skip button's tooltip kept
 // its words and gave up the dash.
 //
@@ -36,6 +37,7 @@ const EM_DASH = '—'
 const SWEPT: readonly (readonly [string, string])[] = [
   ['the Ear Lab', 'src/features/ear-lab'],
   ['the Ear Lab', 'src/lib/ear'],
+  ['the Ear Quiz', 'src/features/ear-quiz'],
   ['Home', 'src/pages/HomePage.tsx'],
   ['Home', 'src/features/home'],
   ['Voice Mirror', 'src/features/mirror'],

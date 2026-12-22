@@ -134,7 +134,9 @@ describe('entry page model', () => {
           ? '#17181b'
           : mirror.includes(slug)
             ? '#0d1117'
-            : '#0b1026'
+            : slug === 'ear-quiz'
+              ? '#050816'
+              : '#0b1026'
       expect(color, slug).toBe(expected)
     }
   })

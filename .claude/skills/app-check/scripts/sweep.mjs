@@ -51,6 +51,7 @@ export const SCREENS = {
   'drum-night': '/drum-night',
   'piano-night': '/piano-night',
   mirror: '/mirror',
+  'ear-quiz': '/ear-quiz',
 }
 
 const args = parseArgs()

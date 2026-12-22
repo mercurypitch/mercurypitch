@@ -80,10 +80,20 @@ export const FIRST_PAINT_BUDGETS_KB = {
   // 2,155 bytes), and 1,908 bytes more beside the portraits: 452,794 B
   // against 450,560, from 448,731 on main before the move. The ceiling moves
   // by that cost, which leaves the pages the room they had.
-  'mirror.html': 444,
-  'vocal-range-test.html': 444,
-  'voice-type-test.html': 444,
-  'which-singer-has-my-vocal-range.html': 444,
+  // Raised to 445 on 2026-12-23: the Ear Quiz shares the card helpers and the
+  // guide tone with these pages, which puts both in chunks of their own. That
+  // is some 330 bytes of import lines and no new code: 454,784 B against
+  // 454,656.
+  'mirror.html': 445,
+  'vocal-range-test.html': 445,
+  'voice-type-test.html': 445,
+  'which-singer-has-my-vocal-range.html': 445,
+
+  // The Ear Quiz, opened from friends' links on phones. Measured 243 on
+  // 2026-12-24. The Ear Lab's instruments and the share card come after the
+  // first paint (src/features/ear-quiz/quiz-stage.ts, QuizResults.tsx). The
+  // instruments weigh 27, so a static import of them is over this.
+  'ear-quiz.html': 255,
 
   // Measured 331 (was 3050).
   'glass.html': 420,
@@ -797,6 +807,10 @@ export const FIRST_PAINT_CSS_BUDGETS_KB = {
   'voice-type-test.html': 40,
   'which-singer-has-my-vocal-range.html': 40,
   'glass.html': 40,
+
+  // The Ear Quiz. Measured 34: its own sheet, the document's questions and
+  // the shared Inter and Outfit @font-face rules.
+  'ear-quiz.html': 40,
 
   // The separate 3D museum campaign. Measured 46 across its page-scoped
   // sheet, the entry prelude and vendor CSS.

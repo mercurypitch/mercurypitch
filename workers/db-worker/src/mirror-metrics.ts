@@ -35,6 +35,23 @@ export const MIRROR_METRIC_KEYS: ReadonlySet<string> = new Set([
 ])
 
 /**
+ * The Ear Quiz's result (src/features/ear-quiz/funnel.ts): the smallest gap
+ * in cents and slip in milliseconds the ear caught, and the longest tune in
+ * notes. Derived numbers, as the Voice Mirror's are. They are what an honest
+ * "sharper than most" would be worked out from one day.
+ *
+ * Two of them end in a value that is no measurement, so count these apart:
+ * 200 cents and 200 ms are an ear that missed even the widest one asked, "200
+ * or more", and 2 notes are an ear that caught no tune, since the shortest has
+ * three.
+ */
+export const EAR_QUIZ_METRIC_KEYS: ReadonlySet<string> = new Set([
+  'cents',
+  'ms',
+  'notes',
+])
+
+/**
  * Which tour, which step of it, and how many steps that run showed. Tour ids
  * never change and are integers.
  */
@@ -169,6 +186,7 @@ export function lessonEventInBounds(event: unknown, metrics: unknown): boolean {
 // construction.
 const METRIC_KEYS_BY_EVENT = new Map<FunnelEventName, ReadonlySet<string>>([
   ['results_view', MIRROR_METRIC_KEYS],
+  ['ear_quiz_result', EAR_QUIZ_METRIC_KEYS],
   ['lesson_answer', LESSON_ANSWER_METRIC_KEYS],
   ['lesson_view', LESSON_VIEW_METRIC_KEYS],
   ...TOUR_FUNNEL_EVENTS.map((event): [FunnelEventName, ReadonlySet<string>] => [

@@ -34,6 +34,10 @@ https://llmstxt.org.
 - [Ear Lab](https://mercurypitch.com/ear-lab): Ear training that measures in
   real units instead of percentages. Thresholds in cents, milliseconds and
   decibels, and a report that names which confusion you actually make.
+- [Ear Quiz](https://mercurypitch.com/ear-quiz): Three rounds of listening in
+  about three minutes, with no microphone. Gives the smallest pitch gap you
+  hear in cents and the smallest timing slip in milliseconds, each with the
+  range it is good to, and the longest tune you can hold in notes.
 - [Piano Night](https://mercurypitch.com/piano-night): Piano practice a phrase
   at a time, with the passage in front of you and every note checked.
 - [Guitar Night](https://mercurypitch.com/guitar-night): A room that reads your

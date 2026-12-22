@@ -93,6 +93,9 @@ export type AppCategory = 'MultimediaApplication' | 'GameApplication'
 export const DEFAULT_THEME_COLOR = '#0b1026'
 /** The onboarding's ground (--ob-ground in src/features/mirror/mirror.css). */
 const MIRROR_THEME_COLOR = '#0d1117'
+/** The Ear Lab rooms' ground, which the Ear Quiz stands on (--ink in
+ *  src/features/ear-quiz/ear-quiz.module.css). */
+const EAR_QUIZ_THEME_COLOR = '#050816'
 
 export const SITE_ORIGIN = 'https://mercurypitch.com'
 
@@ -539,6 +542,57 @@ export const ENTRY_PAGES: readonly EntryPage[] = [
     },
     noscript:
       'Ear Lab needs JavaScript — the instruments, the readings and the audio all run right here in your browser.',
+  },
+  {
+    slug: 'ear-quiz',
+    paths: ['/ear-quiz'],
+    navLabel: 'Ear Quiz',
+    boot: '/src/features/ear-quiz/main.tsx',
+    themeColor: EAR_QUIZ_THEME_COLOR,
+    title: 'Ear Quiz: How Sharp Is Your Ear? | MercuryPitch',
+    description:
+      'Two tones, six clicks and a tune: find the smallest pitch gap and timing slip you can hear, in about 3 minutes. Free, in your browser.',
+    og: {
+      title: 'Ear Quiz: how sharp is your ear?',
+      description:
+        'Two tones, six clicks and a tune. Three minutes later you have your ear in cents, milliseconds and notes, and a link to challenge a friend.',
+      image: ogImage('ear-quiz-og.png'),
+      imageAlt:
+        'MercuryPitch Ear Quiz: Merc listening beside the three rounds. Two tones, which is higher? Six clicks, which is off the beat? A tune, twice, which note moved?',
+    },
+    twitter: {
+      title: 'Ear Quiz: how sharp is your ear?',
+      description:
+        'Your ear in cents, milliseconds and notes, in about 3 minutes. Free, in your browser.',
+    },
+    h1: 'Ear quiz: how sharp is your ear?',
+    lede: 'Listen to 26 short sounds and answer one question about each: which of two tones is higher, which of six clicks is off the beat, and which note of a tune moved. The result is your ear in cents, milliseconds and notes. It takes about 3 minutes, and you need no microphone and no account.',
+    app: {
+      name: 'Ear Quiz',
+      category: 'GameApplication',
+      description:
+        'A browser listening quiz in three rounds. It finds the smallest pitch gap you hear in cents, the smallest timing slip in milliseconds and the longest tune you can hold in notes.',
+    },
+    faq: [
+      {
+        q: 'What does the ear quiz measure?',
+        a: 'Three things. The smallest gap between two tones you can hear, in cents: two neighboring piano keys are 100 cents apart. The smallest slip of a click off a steady beat, in milliseconds. And the longest tune in which you still notice that one note has moved.',
+      },
+      {
+        q: 'How accurate is it?',
+        a: 'It is a quick reading. For pitch and timing, your ear most likely sits between about half the number and double it. The tune is the longest one you caught. For a closer reading, a Calibration in the Ear Lab asks fifty questions or more.',
+      },
+      {
+        q: 'Is this a hearing test?',
+        a: 'Not a medical one. A hearing test at a clinic finds the quietest sounds you can hear. This quiz is a game about small differences between sounds, and it says nothing about your health. A noisy room, a phone speaker or a kind of question you have never tried can all make your result worse, so play again with headphones before you read much into it.',
+      },
+      {
+        q: 'Do I need headphones?',
+        a: 'You can play on a phone or laptop speaker, but headphones help. Small speakers are weak on low tones, and a room adds echo to the clicks.',
+      },
+    ],
+    noscript:
+      'The ear quiz needs JavaScript: its sounds are made here in your browser.',
   },
   {
     slug: 'jam',

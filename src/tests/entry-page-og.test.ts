@@ -166,6 +166,7 @@ describe('the card generators', () => {
       'piano-night',
       'drum-night',
       'ear-lab',
+      'ear-quiz',
     ]) {
       expect(
         existsSync(resolve(repo, `scripts/generate-${room}-og.mjs`)),

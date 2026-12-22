@@ -209,22 +209,25 @@ separates card-driven virality from both paid and direct.
 
 **`utm_medium=share` is the bucket.** It means a human handed this card to
 another human, on any surface. `utm_source` then says which card did it, so
-the two card surfaces stay tellable apart inside that one bucket:
+the card surfaces stay tellable apart inside that one bucket:
 
-| Card       | Printed                   | Share link                               |
-| ---------- | ------------------------- | ---------------------------------------- |
-| Voiceprint | `mercurypitch.com/mirror` | `utm_source=voiceprint&utm_medium=share` |
-| Glass      | `mercurypitch.com/glass`  | `utm_source=glasscard&utm_medium=share`  |
+| Card       | Printed                     | Share link                               |
+| ---------- | --------------------------- | ---------------------------------------- |
+| Voiceprint | `mercurypitch.com/mirror`   | `utm_source=voiceprint&utm_medium=share` |
+| Glass      | `mercurypitch.com/glass`    | `utm_source=glasscard&utm_medium=share`  |
+| Ear Quiz   | `mercurypitch.com/ear-quiz` | `utm_source=ear-quiz&utm_medium=share`   |
 
-Each card's two constants live in its own `card-renderer.ts`, and
-`src/tests/share-link-tagging.test.ts` pins the rule across both — including
+The first two cards' constants live in their own `card-renderer.ts`, the Ear
+Quiz's in its `share-card.ts` and `quiz-link.ts`, and
+`src/tests/share-link-tagging.test.ts` pins the rule across all of them — including
 that no paid-acquisition source may ever appear on a share link. The pair
 looks like a duplication begging to be tidied into one; the test exists
 because tidying it breaks attribution silently rather than loudly. It is
 table-driven, so a new card surface registers itself by adding one row.
 
-Three Mirror call sites (`MirrorApp` ×2, `CosmicMode`) pass no share meta and
-pick up the tagged default automatically.
+Every caller of `shareCard` (`src/lib/card-share.ts`) passes its card's own title
+and text, tagged link included; the types ask for both. Where a voiceprint has no
+link of its own, `MirrorApp` and `CosmicMode` pass the tagged `DEFAULT_SHARE_TEXT`.
 
 > **NOTE:** the share text currently carries the full UTM URL, which is long
 > in a message body. When the short link ships it should replace `SHARE_URL` —

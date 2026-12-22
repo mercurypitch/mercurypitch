@@ -4,6 +4,7 @@
 //
 // Several documents open the Voice Mirror and Karaoke Night, and once the room
 // is up their questions are what tells them apart (SEO audit, 6 Nov 2026). The
+// Ear Quiz keeps its own the same way, since they say what it cannot tell. The
 // questions are in the document's prelude (render-entry-page.ts marks it
 // `data-keeps="faq"`), which is a sibling after #root, so kept there they
 // drew after the room's legal row and footer: the page ended on an answer,

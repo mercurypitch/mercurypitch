@@ -7,6 +7,7 @@
 export const OG_IMAGE_VERSIONS: Readonly<Record<string, string>> = {
   'drum-night-og.png': '6adf029e',
   'ear-lab-og.png': 'f29419ce',
+  'ear-quiz-og.png': 'c8ec1731',
   'guitar-night-og.png': '636eed8d',
   'jam-og.png': '8e2ed02f',
   'karaoke-og.png': '2c8fcb6a',

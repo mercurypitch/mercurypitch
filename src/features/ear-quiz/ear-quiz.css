@@ -1,0 +1,45 @@
+/* The Ear Quiz's document: its ground, and nothing else. This page does not
+   load the app's stylesheets; its own are in ear-quiz.module.css. */
+
+:root {
+  /* Always dark, and so is what the browser paints itself. */
+  color-scheme: dark;
+  /* What the document's questions stand on (styles/entry-prelude.css). */
+  --entry-faq-ground: #050816;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: #050816;
+  /* For what stands outside the quiz and takes the page's own face, such as
+     the cookie bar. */
+  font-family: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  /* The page never scrolls sideways. */
+  overflow-x: clip;
+}
+
+/* The cookie bar takes the app's ground for a panel, and this page has none of
+   the app's tokens: over its see-through fallback the page's text showed. */
+#mp-consent-root {
+  --bg-secondary: #0c1430;
+}
+
+/* On a short screen the cookie bar would stand over the pads, and between
+   rounds over the way on: a round needs 555 px and the bar takes 155 on a
+   phone. So it steps aside from Start to the result. Unanswered is a no, so
+   nothing it asks about runs meanwhile. (components/ConsentBanner.tsx mounts
+   it in its own root.) */
+@media (max-height: 710px) {
+  body:has([data-screen='round'], [data-screen='between'])
+    #mp-consent-root
+    > section {
+    display: none;
+  }
+}
