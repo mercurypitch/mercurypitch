@@ -395,6 +395,14 @@ build opens.**
   `singer-sheet.messages.ts`) and name its reader in its doc comment: that
   screen keeps its English, unedited, until its own move reads the
   messages.
+- A function that says a figure in words, read by a surface that stays in
+  English as well (`beatWord` in `src/lib/ear/beat.ts`, "a beat every 1.4 s",
+  which the website's lessons say too), is cut at the figure. The arithmetic
+  and which way of saying it stay in the library (`beatFigure`), with the
+  English beside them for that reader. The moved screen says the same figure
+  from messages in a file of its own (`beat-rate.ts`), so a lesson's page
+  still loads no language layer. A test holds the two to one English
+  (`beat-rate.test.ts`).
 - A messages module that a lazy component and a file in the main chunk
   both read is bundled whole into the main chunk. The singer sheet's own
   words load with the app since its move, as `singer-sheet-copy.ts`, which
@@ -710,7 +718,19 @@ words.**
   a sentence writes the name otherwise, the choice gives that form too, as
   `inLine`, and Merc's line over the plate reads it: "The second slipped to
   the first twice." (`PULL_DRILL.inLine`, held by
-  `slip-names.room.test.tsx`).
+  `slip-names.room.test.tsx`). The Ear Report's line has the same two places
+  and reads the drill's `inLine` too (`report-data.ts`): "Same slips to up
+  the most."
+- A move writes no translation, so it adds no message to a module that has
+  one already: typecheck fails until somebody writes the words. A form such a
+  module lacks (Contour's "The same" and "the same", beside the pad's "Same"
+  in `contour-directions.messages.ts`) goes into the drill's own messages
+  (`alone` and `inLine` in `contour-drill.messages.ts`), and the notes of the
+  two name each other.
+- A name that code cut out of another ("the fifth" and "fifth" out of
+  "Perfect 5th", for the button that compares two) is a `select` by the
+  item's id for each place it stands in (`compareAnswer` and `comparePick` in
+  `leap-drill.messages.ts`).
 - How the singer answered is a case the station names
   (`answerVerb="tapped"`), and the shell's `answered` holds a sentence for
   each: a station never hands over the verb. A new way to answer is one
@@ -747,12 +767,14 @@ words.**
   folded branch draws stays where it is and the pull request lists it, and
   a walk mocks the switch on, as the `.room.test.tsx` files do. What such
   files share stands inside `merc/` (`time-drills.fixture.tsx`): only a test
-  may import from there (`fold.test.ts`). Before
-  calling a word undrawn, look at 1440 x 900 as well as at 390 px (a
-  phone's width hides the console's notes and a tap pad's keycap) and at
-  the room at rest, as the Desk's and the Field Book's drills open in every
-  build. A shell's walk is given the station's words through
-  `pseudoLocalize`, so what it finds is the shell's own
+  may import from there (`fold.test.ts`). Its `walksThrough` takes a list of
+  scenes through the languages, and its `linesNow` reads every line a station
+  gives the shells, those included that no element holds yet (the plate's
+  names, Compare's). Before calling a word undrawn, look at 1440 x 900 as
+  well as at 390 px (a phone's width hides the console's notes and a tap
+  pad's keycap) and at the room at rest, as the Desk's and the Field Book's
+  drills open in every build. A shell's walk is given the station's words
+  through `pseudoLocalize`, so what it finds is the shell's own
   (`drill-shells-pseudo.test.tsx`).
 
 **The Ear Lab's guide: counts read off the English, a word kept in storage,
@@ -788,7 +810,9 @@ and a number between two values.**
   what stands beside it. At 390 px the drawing stands at its own size, so its
   slot runs to the next thing drawn, or to the screen's edge, at the
   narrowest place the word can stand: "80 ms late" over the sixth of The
-  Grid's rods ends at the edge itself. Draw a long word there and look at it,
+  Grid's rods ends at the edge itself, and "The second, higher" in the round
+  glass of Hairline's loupe has the least room at the widest gap, near the
+  glass's top (`room-loupe.messages.ts`). Draw a long word there and look at it,
   and say over `BUDGETS` what it does past the slot: it is cut off
   (`lit-rods.messages.ts`), or it crosses a faint line
   (`lit-rhythm.messages.ts`).
@@ -882,7 +906,8 @@ switch.**
   wrong is saved in syllables, and "nothing the mic could hear" in English,
   in every language. The drill's `nameOf` makes the screen's words from the
   saved ones as it draws them: it reads the degrees back out of the
-  syllables (`degreesOfSolfege` in `src/lib/ear/wild.ts`) and compares the
+  syllables (`degreesOfSolfege` in `src/lib/ear/wild.ts`, `degreesOfSaved`
+  in `src/lib/ear/phrase.ts`) and compares the
   English with its constant (`NOTHING_HEARD`), whose message it returns. Pin
   the saved key before the move, and read it in another language after it.
 - A name the app gives a thing of the singer's ("New playlist") is a message,

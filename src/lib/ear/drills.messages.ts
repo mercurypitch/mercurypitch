@@ -91,8 +91,10 @@ const EN = {
   shortNotes: 'notes',
 
   // ── The same units in full ──
-  // Drift's plate draws its own, "% tempo · lower is finer". No screen draws
-  // the others today.
+  // On the plate that ends a run of Hairline, Beat Hunt, Span or Drift: under
+  // the number, "cents · lower is finer" (stations.messages.ts), and after it
+  // in Merc's line, "9.4 cents. A first reading." No screen draws the
+  // milliseconds or the boost in full today.
   unitCents: 'cents',
   // Cents out of tune.
   unitCentsDetune: 'cents detune',

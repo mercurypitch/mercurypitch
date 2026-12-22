@@ -4,9 +4,11 @@
 //
 // TRANSLATOR NOTE. Contour is a drill of the Ear Lab: two notes sound, one
 // after the other, and the singer says whether the second went up, went down
-// or stayed the same. The Ear Report maps which answer was given for which,
-// with these words down the map's side and across its top, and says the
-// mix-up that happens most in a sentence: "Same slips to Up the most."
+// or stayed the same, on three pads with these words. The Ear Report maps
+// which answer was given for which, with them down the map's side and across
+// its top, and says the mix-up that happens most in a sentence that opens with
+// one of them: "Same slips to up the most." The word inside the sentence is in
+// contour-drill.messages.ts.
 
 import { defineCopy, select } from '@/lib/i18n/copy'
 
@@ -23,7 +25,8 @@ export type ContourDirectionsMessages = typeof EN
  * a Spanish sample's average character, in the slot's font.
  *
  *   name          at the start of a row of the Ear Report's map: 40 px of
- *                 Inter 500 at 13 px (6.48 px a character)
+ *                 Inter 500 at 13 px (6.48 px a character). On one of the
+ *                 drill's three pads it has 9 characters.
  */
 const BUDGETS = {
   name: 6,

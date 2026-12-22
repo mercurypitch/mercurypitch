@@ -22,10 +22,12 @@ import type { JSX } from 'solid-js'
 import { createSignal, Show } from 'solid-js'
 import { levelFromRms } from '@/components/room-kit/voice-level'
 import { useEngines } from '@/contexts/EngineContext'
+import { phraseWords } from '@/lib/ear/degree-words'
 import { findThresholdDrill } from '@/lib/ear/drills'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { cadenceChordMidis, roveRootMidi } from '@/lib/ear/item-bank'
 import type { PhraseVerdict } from '@/lib/ear/phrase'
-import { judgePhrase, phraseMidis, randomPhrase, solfegeOf, } from '@/lib/ear/phrase'
+import { judgePhrase, phraseMidis, randomPhrase } from '@/lib/ear/phrase'
 import { scorePhraseFree, sungDegrees } from '@/lib/ear/sung-notes'
 import { SPAN_TIMING } from '@/lib/ear/timing'
 import { midiToFreq } from '@/lib/scale-data'
@@ -36,7 +38,9 @@ import { BeadChain } from './BeadChain'
 import { IconMic } from './ear-icons'
 import { ConsoleNote, ConsoleStack, ConsoleWarning, MicPad, ModeToggle, } from './EarStage'
 import { soundRung } from './ladder-voice'
+import { PHRASE_ANSWER } from './phrase-answer.messages'
 import { PhraseConsole, sungMicState, SungStrip } from './PhraseConsole'
+import { SPAN_DRILL } from './span-drill.messages'
 import { ThresholdDrillView } from './ThresholdDrillView'
 import { useSingCapture } from './use-sing-capture'
 import { useSungAnswer } from './use-sung-answer'
@@ -68,7 +72,7 @@ export function SpanDrill(props: SpanDrillProps): JSX.Element {
   const setAnswerMode = (mode: AnswerMode): void =>
     setEarAnswerMode('span', mode)
   const answerBy = answerToggle('Answer by', answerMode, setAnswerMode)
-  const [micError, setMicError] = createSignal('')
+  const [micRefused, setMicRefused] = createSignal(false)
   const capture = useSingCapture(audioEngine, 'ear-span-drill')
   let rootMidi = 48
 
@@ -124,6 +128,8 @@ export function SpanDrill(props: SpanDrillProps): JSX.Element {
   })
   /** The run in progress reads under the voice track. */
   const sungRun = () => run.trackId() === SPAN_SING_ID
+  const answerHint = (): string =>
+    sungRun() ? PHRASE_ANSWER.sing : PHRASE_ANSWER.tap
   /** A sung answer's phrase sounding again before it is given: Hear it
    *  again in the answer window. The phase is read first: the track is
    *  no signal, and read alone it would leave a memo of this tracking
@@ -188,7 +194,7 @@ export function SpanDrill(props: SpanDrillProps): JSX.Element {
   }
 
   async function startRun(mode: ThresholdRunMode): Promise<void> {
-    setMicError('')
+    setMicRefused(false)
     let sung = mode === 'practice' && answerMode() === 'mic'
     if (sung) {
       try {
@@ -196,9 +202,7 @@ export function SpanDrill(props: SpanDrillProps): JSX.Element {
       } catch {
         capture.release()
         setAnswerMode('tap')
-        setMicError(
-          'No microphone could be opened. This run takes tapped answers.',
-        )
+        setMicRefused(true)
         sung = false
       }
     } else {
@@ -207,7 +211,23 @@ export function SpanDrill(props: SpanDrillProps): JSX.Element {
     run.start(mode, sung ? { drillId: SPAN_SING_ID } : undefined)
   }
 
-  const length = () => `${Math.round(run.level())} notes`
+  const length = () => `${Math.round(run.level())} ${EAR_DRILLS.shortNotes}`
+
+  /** The phrase held, or where it slipped, what it was, and what came back
+   *  where anything did. */
+  const revealLine = (): string => {
+    const notes = phrase().length
+    const words = phraseWords(phrase())
+    if (run.lastCorrect() === true) {
+      return SPAN_DRILL.held(notes, { phrase: words })
+    }
+    const slip = { note: (verdict()?.firstMiss ?? 0) + 1, phrase: words }
+    if (answered().length === 0) return SPAN_DRILL.slippedSilent(notes, slip)
+    const back = { ...slip, answer: phraseWords(answered()) }
+    return sungRun()
+      ? SPAN_DRILL.slippedSang(notes, back)
+      : SPAN_DRILL.slippedTapped(notes, back)
+  }
 
   /** The sung run's console pad: busy while the phrase sounds, a live
    *  "done" button while the window is open, settled at the reveal. A
@@ -220,21 +240,21 @@ export function SpanDrill(props: SpanDrillProps): JSX.Element {
     const current = run.phase()
     if (current === 'answer') {
       return {
-        label: 'Done',
-        sub: 'or wait for silence to close it',
+        label: PHRASE_ANSWER.close,
+        sub: PHRASE_ANSWER.closeNote,
         state: undefined,
       }
     }
     if (current === 'reveal') {
       return {
-        label: 'Judged',
-        sub: 'the chain shows each note',
+        label: PHRASE_ANSWER.judged,
+        sub: PHRASE_ANSWER.judgedNote,
         state: 'armed',
       }
     }
     return {
-      label: 'Sing or play it back',
-      sub: 'the mic opens after the phrase',
+      label: PHRASE_ANSWER.waiting,
+      sub: PHRASE_ANSWER.waitingNote,
       state: 'sounding',
     }
   }
@@ -249,38 +269,28 @@ export function SpanDrill(props: SpanDrillProps): JSX.Element {
 
   return (
     <ThresholdDrillView
-      title="Span"
+      title={EAR_DRILLS.span}
       drillId="span"
-      measures="Shape · span"
-      description="A cadence plants the key, then a phrase sounds: as many notes as the staircase says. Tap it back in order on the ladder; Backspace takes one back. Hold the whole phrase and it grows by a note, slip and it shortens. The reading is notes held: the longest phrase your ear carries whole."
+      measures={SPAN_DRILL.measures({ faculty: EAR_DRILLS.facultyShape })}
+      description={SPAN_DRILL.description}
       idleAside={
         <ConsoleStack>
           <ModeToggle {...answerBy} />
           <Show when={answerMode() === 'mic'}>
-            <ConsoleNote>
-              Sing or play the phrase back at your own pace once it has sounded:
-              the strip shows each note the mic hears, and the answer closes
-              itself after a moment's silence, or on Done. A sung run is
-              practice only and reads on its own voice track; Calibration always
-              taps.
-            </ConsoleNote>
+            <ConsoleNote>{SPAN_DRILL.singNote}</ConsoleNote>
           </Show>
-          <Show when={micError() !== ''}>
-            <ConsoleWarning>{micError()}</ConsoleWarning>
+          <Show when={micRefused()}>
+            <ConsoleWarning>{PHRASE_ANSWER.micRefused}</ConsoleWarning>
           </Show>
         </ConsoleStack>
       }
-      prompt={`A phrase of ${run.level()} notes to start. Give it all back, and it grows while you keep up.`}
+      prompt={SPAN_DRILL.prompt(run.level())}
       listenHint="Listen to the phrase…"
-      answerHint={
-        sungRun()
-          ? 'Sing or play it back at your own pace, then take a breath.'
-          : 'Tap it back on the ladder, note by note.'
-      }
-      levelCaption="Length"
+      answerHint={answerHint()}
+      levelCaption={SPAN_DRILL.caption}
       levelLabel={length}
-      unitLabel="notes held"
-      unitShort=" notes"
+      unitLabel={EAR_DRILLS.unitNotesHeld}
+      unitShort={` ${EAR_DRILLS.shortNotes}`}
       latestValue={() => latestThresholdReading('span')?.value ?? null}
       run={run}
       onStart={(mode) => void handleStart(mode)}
@@ -308,7 +318,7 @@ export function SpanDrill(props: SpanDrillProps): JSX.Element {
               expectedLength={phrase().length}
               answered={answered()}
               armed={run.phase() === 'answer'}
-              label={`Tap the ${phrase().length} notes back`}
+              label={PHRASE_ANSWER.ladder(phrase().length)}
               onTap={tap}
               onUndo={undo}
             />
@@ -341,19 +351,7 @@ export function SpanDrill(props: SpanDrillProps): JSX.Element {
             : []
           : ladderKeys()
       }
-      revealLine={() => {
-        const result = verdict()
-        const count = phrase().length
-        if (run.lastCorrect() === true) {
-          return `Held. All ${count} notes, ${solfegeOf(phrase())}. The phrase grows.`
-        }
-        const slip = result?.firstMiss ?? 0
-        const back =
-          answered().length > 0
-            ? `, you ${sungRun() ? 'sang' : 'tapped'} ${solfegeOf(answered())}`
-            : ''
-        return `Slipped at note ${slip + 1} of ${count}. It was ${solfegeOf(phrase())}${back}. The phrase shortens.`
-      }}
+      revealLine={revealLine}
       onBack={props.onBack}
     />
   )

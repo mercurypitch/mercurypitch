@@ -46,6 +46,16 @@ export function solfegeOf(degrees: readonly number[]): string {
   return degrees.map(degreeSolfege).join(' ')
 }
 
+/** The degrees of a phrase the record keeps in syllables, `solfegeOf` read
+ *  back, or null for anything else it keeps. */
+export function degreesOfSaved(saved: string): number[] | null {
+  const syllables: readonly string[] = SOLFEGE
+  const degrees = saved
+    .split(' ')
+    .map((syllable) => syllables.indexOf(syllable) + 1)
+  return degrees.includes(0) ? null : degrees
+}
+
 /** What the record keeps of an answer in which the microphone heard no
  *  note, in the place of the phrase: this text in every language. A screen
  *  says it with `PHRASE_ANSWER.nothingHeard` (phrase-answer.messages.ts). */

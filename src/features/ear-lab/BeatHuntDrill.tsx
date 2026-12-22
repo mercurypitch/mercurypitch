@@ -16,10 +16,13 @@
 import type { JSX } from 'solid-js'
 import { createSignal } from 'solid-js'
 import { useEngines } from '@/contexts/EngineContext'
-import { beatRateHz, beatWord, detuneHz } from '@/lib/ear/beat'
+import { beatRateHz, detuneHz } from '@/lib/ear/beat'
 import { findThresholdDrill } from '@/lib/ear/drills'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { BEAT_TIMING } from '@/lib/ear/timing'
 import { latestThresholdReading } from '@/stores/ear-lab-store'
+import { BEAT_HUNT_DRILL } from './beat-hunt-drill.messages'
+import { beatRateWord } from './beat-rate'
 import { BeatPendulums } from './BeatPendulums'
 import type { ScheduledDyad } from './dyad-synth'
 import { randomPhaseS, scheduleDyad } from './dyad-synth'
@@ -136,7 +139,8 @@ export function BeatHuntDrill(props: BeatHuntDrillProps): JSX.Element {
   })
 
   const detunedPair = (): 1 | 2 => (detunedFirst() ? 1 : 2)
-  const pairWord = () => (detunedFirst() ? 'first' : 'second')
+  /** The pair that was beating, as the verdict's messages name it. */
+  const beatingPair = () => (detunedFirst() ? 'first' : 'second')
 
   const answer = (pair: 1 | 2) => {
     if (run.phase() !== 'answer') return
@@ -151,22 +155,32 @@ export function BeatHuntDrill(props: BeatHuntDrillProps): JSX.Element {
     return null
   }
 
-  const detune = () => `${run.level().toFixed(1)}¢`
+  const detune = () => `${run.level().toFixed(1)}${EAR_DRILLS.shortCents}`
+
+  /** Which pair it was, how fast it was beating, and at what detune. */
+  const revealLine = (): string => {
+    const heard = { rate: beatRateWord(rateHz()), detune: detune() }
+    return run.lastCorrect() === true
+      ? BEAT_HUNT_DRILL.right(beatingPair(), heard)
+      : BEAT_HUNT_DRILL.wrong(beatingPair(), heard)
+  }
 
   return (
     <ThresholdDrillView
-      title="Beat Hunt"
+      title={EAR_DRILLS.beatHunt}
       drillId="beat-hunt"
       parts={2}
-      measures="Resolution · beats"
-      description="Two pairs of tones. One pair is in tune with itself; in the other, one tone is pulled a few cents off, and the pair beats: a slow swell and fade where the two waves fall in and out of step. Find the beating pair. The detune shrinks toward the finest beat your ear still catches; that number, in cents, is your reading."
-      prompt="Two pairs of tones. Which pair was beating?"
+      measures={BEAT_HUNT_DRILL.measures({
+        faculty: EAR_DRILLS.facultyResolution,
+      })}
+      description={BEAT_HUNT_DRILL.description}
+      prompt={BEAT_HUNT_DRILL.prompt}
       listenHint="Listen…"
-      answerHint="Which pair was beating: the first, or the second?"
-      levelCaption="Detune"
+      answerHint={BEAT_HUNT_DRILL.question}
+      levelCaption={BEAT_HUNT_DRILL.caption}
       levelLabel={detune}
-      unitLabel="cents detune"
-      unitShort="¢"
+      unitLabel={EAR_DRILLS.unitCentsDetune}
+      unitShort={EAR_DRILLS.shortCents}
       latestValue={() => latestThresholdReading('beat-hunt')?.value ?? null}
       run={run}
       instrument={() => (
@@ -180,10 +194,10 @@ export function BeatHuntDrill(props: BeatHuntDrillProps): JSX.Element {
         />
       )}
       pads={() => (
-        <Pads columns={2} label="Which pair was beating?">
+        <Pads columns={2} label={BEAT_HUNT_DRILL.padsName}>
           <StagePad
             keycap="1"
-            label="The first"
+            label={BEAT_HUNT_DRILL.pad('first')}
             state={padState(1)}
             lamp={run.phase() === 'stimulus' && sounding() === 1}
             disabled={run.phase() !== 'answer'}
@@ -191,7 +205,7 @@ export function BeatHuntDrill(props: BeatHuntDrillProps): JSX.Element {
           />
           <StagePad
             keycap="2"
-            label="The second"
+            label={BEAT_HUNT_DRILL.pad('second')}
             state={padState(2)}
             lamp={run.phase() === 'stimulus' && sounding() === 2}
             disabled={run.phase() !== 'answer'}
@@ -203,11 +217,7 @@ export function BeatHuntDrill(props: BeatHuntDrillProps): JSX.Element {
         { key: '1', action: () => answer(1) },
         { key: '2', action: () => answer(2) },
       ]}
-      revealLine={() =>
-        run.lastCorrect() === true
-          ? `Right. The ${pairWord()} pair was beating, ${beatWord(rateHz())} at ${detune()}.`
-          : `The ${pairWord()} pair was beating, ${beatWord(rateHz())} at ${detune()}. The detune widens.`
-      }
+      revealLine={revealLine}
       onBack={props.onBack}
     />
   )

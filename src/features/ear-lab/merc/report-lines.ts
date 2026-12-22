@@ -113,14 +113,17 @@ export function reportLine(
 ): string {
   const [latest, previous] = seals
   if (latest === undefined && worst === null) return EAR_REPORT.start
-  const slips =
-    worst === null
-      ? EAR_REPORT.noSlips
-      : EAR_REPORT.slipsMost({
-          expected: worst.section.spoken(worst.confusion.expected),
-          answered: worst.section.spoken(worst.confusion.answered),
-        })
+  const slips = worst === null ? EAR_REPORT.noSlips : slipsMost(worst)
   return `${indexLine(latest, previous)} ${slips}`
+}
+
+/** "Same slips to up the most.": the answer that played opens the sentence,
+ *  and the one given stands inside it. */
+function slipsMost({ section, confusion }: WorstMixUp): string {
+  return EAR_REPORT.slipsMost({
+    expected: section.spoken(confusion.expected),
+    answered: (section.inLine ?? section.spoken)(confusion.answered),
+  })
 }
 
 /** Where the Index stands since the seal before. */
