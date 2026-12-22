@@ -499,3 +499,40 @@ describe('a room that asks while the seed is running', () => {
     ).toBeGreaterThan(100)
   })
 })
+
+describe('every song deleted in the studio', () => {
+  it('takes the examples as well, and puts them back with their words and notes', async () => {
+    const { seed, store, lyrics, examples } = await freshApp()
+    const { loadPitchAnalysisFromDb } =
+      await import('@/db/services/session-pitch-analysis-service')
+    await seed.seedExamplesLibrary()
+    const notes = await loadPitchAnalysisFromDb(IDS[0])
+    expect(notes?.mergedNotes.length).toBeGreaterThan(50)
+    await store.importUvrSessionDurable({
+      sessionId: 'my-own-song',
+      status: 'completed',
+      progress: 100,
+      outputs: { vocal: 'blob:mine-vocal', instrumental: 'blob:mine-inst' },
+      createdAt: Date.now(),
+    })
+
+    store.deleteAllUvrSessions()
+    await store.uvrSessionsWipeSettled()
+    // The wipe empties whole tables, so nothing of an example outlives it.
+    expect(store.getAllUvrSessions()).toEqual([])
+    expect(await lyrics.loadLyricsFromDb(IDS[0])).toBeNull()
+    expect(await loadPitchAnalysisFromDb(IDS[0])).toBeNull()
+
+    await seed.reseedBundledExamples()
+
+    expect(examples().map((row) => row.sessionId)).toEqual(IDS)
+    expect(store.getUvrSession('my-own-song')).toBeUndefined()
+    for (const [index, id] of IDS.entries()) {
+      const words = await lyrics.loadLyricsFromDb(id)
+      expect(words?.text, id).toBe(bundle.songs[index].lyricsText)
+    }
+    expect(await loadPitchAnalysisFromDb(IDS[0])).toEqual(notes)
+    const group = store.getGroups().find((g) => g.name === 'Examples')
+    expect([...(group?.sessionIds ?? [])].sort()).toEqual([...IDS].sort())
+  })
+})

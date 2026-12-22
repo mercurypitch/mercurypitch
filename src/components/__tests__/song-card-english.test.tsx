@@ -104,8 +104,8 @@ describe('the line that says how far a song is', () => {
       line({ status: 'completed' }),
     ]).toEqual([
       'Waiting to be sent',
-      'Processing... 40%',
-      'Processing... 89%',
+      'Processing… 40%',
+      'Processing… 89%',
       'Finishing up… 90%, still working',
       'Finishing up… 95%, still working',
       'Saving stems…',
@@ -121,7 +121,7 @@ describe('the line that says how far a song is', () => {
       line({ status: 'interrupted', error: 'Cut off.' }),
       line({ status: 'interrupted' }),
     ]).toEqual([
-      'Cancelled before completion',
+      'Canceled before completion',
       'Processing failed',
       'No answer from the server.',
       'Cut off.',
@@ -151,7 +151,7 @@ describe('a finished song', () => {
       'On this device',
       'tip: Stems 13 MB · original 4 MB',
       '17 MB',
-      'Available Stems',
+      'Available stems',
       'tip: Select Vocal for Mix',
       'Vocal',
       '3:05',

@@ -10,7 +10,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OfflinePitchAnalysisRecord } from '@/db/entities'
 import type { MergedNote } from '@/lib/midi-generator'
 import { InMemoryAdapter } from '@/tests/utils/in-memory-db'
+import { getOfflineAnalysis, saveOfflineAnalysis, } from './pitch-analysis-service'
 import { loadPitchAnalysisFromDbStrict, savePitchAnalysisToDbStrict, } from './session-pitch-analysis-service'
+import { deleteAllUvrSessionsFromDb } from './uvr-service'
 
 const store = vi.hoisted(() => ({ adapter: null as unknown }))
 vi.mock('@/db', () => ({ getDb: async () => store.adapter }))
@@ -63,5 +65,21 @@ describe('the tempo stored with a pitch analysis', () => {
     const loaded = await loadPitchAnalysisFromDbStrict('song')
     expect(loaded?.segmentedNotes).toEqual(NOTES)
     expect(loaded?.tempo).toBeUndefined()
+  })
+})
+
+describe('the notes of a song, once every song is deleted', () => {
+  it('go with it, and a file analyzed on its own keeps its own', async () => {
+    await savePitchAnalysisToDbStrict('song', {
+      mergedNotes: NOTES,
+      segmentedNotes: NOTES,
+      pitchHistory: [],
+    })
+    await saveOfflineAnalysis('4f1c', NOTES)
+
+    await deleteAllUvrSessionsFromDb()
+
+    expect(await loadPitchAnalysisFromDbStrict('song')).toBeNull()
+    expect((await getOfflineAnalysis('4f1c'))?.analysisResults).toEqual(NOTES)
   })
 })

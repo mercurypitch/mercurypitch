@@ -57,6 +57,12 @@ const EN = {
   expand: 'Expand',
   // Under it with no song on the device.
   noSongs: 'No songs yet',
+  // Under it with one group chosen that has no song: a heading, and how a song
+  // gets into it. "Show more" is the button at the foot of a song's card
+  // (karaoke-song-card.messages.ts).
+  noSongsInGroup: 'No songs in this group yet',
+  noSongsInGroupText:
+    "To put a song in it, open Show more on the song's card and choose this group.",
   // The search over the list: in its empty field, then after what was typed
   // how many songs have it in their name, and the button that empties it.
   searchHint: 'Search songs by name…',
@@ -87,16 +93,21 @@ const EN = {
   // ── The groups ──
   // The list's first row: the songs of every group and of none.
   all: 'All',
-  // The button that makes a group, on its tip, and in the empty field that
-  // names it.
+  // The button that makes a group, which is the list's last row, and in the
+  // empty field that names it.
   newGroup: 'Create new group',
   groupName: 'Group name',
-  // A held press on a group opens two choices. "Sessions" are its songs.
+  // The two buttons beside that field: this one keeps the name, and `cancel`
+  // leaves it.
+  saveGroup: 'Save',
+  // The pencil on a group's row, to a screen reader. A held press on a group
+  // opens it too, with a second choice. "Sessions" are its songs.
   rename: 'Rename',
-  deleteGroupAndSongs: 'Delete group & sessions',
+  deleteGroupAndSongs: 'Delete group and its songs',
 
   // ── Deleting a group ──
-  // The small cross on a group, on its tip, and the answer that deletes it.
+  // The trash can on a group's row, to a screen reader, and the answer that
+  // deletes it.
   deleteGroup: 'Delete group',
   // The question it asks. A group with no songs goes alone; with songs, they
   // go with it, and `cannotUndo` follows either line.
@@ -161,7 +172,8 @@ export type KaraokeStudioMessages = typeof EN
  *   settings      its row
  *   yourSongs     the list's heading, beside the arrow and the trash can:
  *                 284.6 px of Inter 700 at 17.6 px (8.91)
- *   noSongs       320 px of Inter 700 at 16.8 px (8.5)
+ *   noSongs, noSongsInGroup
+ *                 320 px of Inter 700 at 16.8 px (8.5)
  *   searchHint    the empty field, which cuts it short: 320.8 px of Inter 400
  *                 at 13.6 px (6.71)
  *   found         after what is typed: every character takes 5.69 px from
@@ -172,8 +184,8 @@ export type KaraokeStudioMessages = typeof EN
  *   cancel, deleteAll
  *                 the question's two answers, 8 px apart: 207 px of Inter 400
  *                 and 500 at 13.6 px (6.77) for the two
- *   all           a row of the groups' list: 335 px of Inter 500 at 15 px
- *                 (7.47)
+ *   all, newGroup rows of the groups' list: 335 px of Inter 500 at 15 px
+ *                 (7.47), and 307 px after the sign of the second
  *   groupName     in the empty field, which is 87 px wide and cuts it short:
  *                 Inter 500 at 12 px (5.98)
  *   rename, deleteGroupAndSongs
@@ -204,12 +216,14 @@ const BUDGETS = {
   settings: 46,
   yourSongs: 31,
   noSongs: 37,
+  noSongsInGroup: 37,
   searchHint: 47,
   found: 17,
   deleteAllTitle: 36,
   cancel: 10,
   deleteAll: 20,
   all: 44,
+  newGroup: 41,
   groupName: 13,
   rename: 54,
   deleteGroupAndSongs: 54,

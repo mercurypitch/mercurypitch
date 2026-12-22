@@ -41,7 +41,7 @@ import { showNotification } from '@/stores/notifications-store'
 import { openSettingsSection, setActiveTab } from '@/stores/ui-store'
 import { retryImport } from './karaoke-import-queue'
 import styles from './karaoke-room.module.css'
-import { roomLibrary } from './karaoke-room-library'
+import { keepExamples, roomLibrary } from './karaoke-room-library'
 import { requestKaraokeSong } from './karaoke-room-store'
 import { karaokeSongs, songsOptionRow } from './karaoke-songs'
 import { KaraokeImport } from './KaraokeImport'
@@ -128,6 +128,7 @@ export const KaraokeStudio: Component<KaraokeStudioProps> = (props) => {
     // A song sent again goes in the room's own line. A plain conditional on
     // the constant, as StudioImport's: a build without Import has no queue.
     onRetry: KARAOKE_IMPORT ? retryImport : undefined,
+    onAllDeleted: () => void keepExamples(),
     attach: setControls,
   }
 
@@ -180,15 +181,14 @@ export const KaraokeStudio: Component<KaraokeStudioProps> = (props) => {
           <div class={styles.sheetHead}>
             <h2 class={styles.sheetTitle}>{KARAOKE_STUDIO.group}</h2>
           </div>
-          <div class={styles.groupList}>
-            <SessionGroupTabs
-              activeGroupId={karaokeActiveGroupId()}
-              onSelectGroup={(id) => {
-                setKaraokeActiveGroupId(id)
-                setGroupsOpen(false)
-              }}
-            />
-          </div>
+          <SessionGroupTabs
+            rows
+            activeGroupId={karaokeActiveGroupId()}
+            onSelectGroup={(id) => {
+              setKaraokeActiveGroupId(id)
+              setGroupsOpen(false)
+            }}
+          />
         </div>
       </Sheet>
 

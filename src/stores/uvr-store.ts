@@ -1700,8 +1700,8 @@ export function deleteUvrSession(sessionId: string): Promise<boolean> {
 /**
  * Delete all UVR sessions and their dependent data (cache + DB).
  *
- * Removes the session records AND everything keyed off them — stem audio
- * blobs, stem fingerprints, lyrics, and whisper transcriptions — so no
+ * Removes the session records AND everything keyed off them (stem audio
+ * blobs, stem fingerprints, notes, lyrics, and whisper transcriptions), so no
  * orphaned rows are left behind in IndexedDB. Session *groups* are kept but
  * emptied (use deleteAllSessionGroups to remove the groups themselves).
  */

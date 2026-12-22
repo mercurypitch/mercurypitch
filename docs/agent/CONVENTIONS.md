@@ -885,7 +885,7 @@ switch.**
   syllables (`degreesOfSolfege` in `src/lib/ear/wild.ts`) and compares the
   English with its constant (`NOTHING_HEARD`), whose message it returns. Pin
   the saved key before the move, and read it in another language after it.
-- A name the app gives a thing of the singer's ("New Playlist") is a message,
+- A name the app gives a thing of the singer's ("New playlist") is a message,
   read as the thing is made. The record keeps it as text in the language of
   that day, as it keeps a name the singer types, and the translator note says
   so (`newName` in `src/components/karaoke-playlists.messages.ts`). A name the

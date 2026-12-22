@@ -21,7 +21,7 @@ import type { KaraokePlaylistItem, KaraokePlaylistRecord } from '@/db'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { createPersistedSignal } from '@/lib/storage'
-import { addItem, getPlaylistsReactive, removeItem, reorderItems, setItemKeyShift, setItemShuffleWithinGroup, setItemSinger, setItemVocalVolume, setPlaylistPlayMode, setPlaylistShuffleOrder, startPlaylist, } from '@/stores/karaoke-playlist-store'
+import { addItem, getPlaylistsReactive, playlistSongCount, removeItem, reorderItems, setItemKeyShift, setItemShuffleWithinGroup, setItemSinger, setItemVocalVolume, setPlaylistPlayMode, setPlaylistShuffleOrder, startPlaylist, } from '@/stores/karaoke-playlist-store'
 import { showNotification } from '@/stores/notifications-store'
 import { addSessionToGroup, getAllUvrSessionsReactive, getGroupsReactive, removeSessionFromGroup, } from '@/stores/uvr-store'
 import { CheckSmall, ChevronDown, ChevronUp, Play, X } from './icons'
@@ -57,8 +57,10 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
   // (a group already in the playlist) instead of adding it as a standalone item.
   const [targetGroupId, setTargetGroupId] = createSignal<string | null>(null)
 
+  // An entry outlives its song: a deleted one leaves the entry behind.
   const sessionTitle = (sid: string) =>
-    sessions().find((s) => s.sessionId === sid)?.originalFile?.name ?? 'Unknown'
+    sessions().find((s) => s.sessionId === sid)?.originalFile?.name ??
+    KARAOKE_PLAYLISTS.unknownSong
   const groupInfo = (gid: string) => groups().find((g) => g.id === gid)
 
   const itemLabel = (item: KaraokePlaylistItem): string => {
@@ -614,7 +616,7 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
 
           <button
             class={styles.startBtn}
-            disabled={pl().items.length === 0}
+            disabled={playlistSongCount(pl()) === 0}
             onClick={() => startPlaylist(pl().id)}
           >
             <Play /> {startPlaylistLabel()}

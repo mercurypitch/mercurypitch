@@ -189,6 +189,18 @@ export async function whenBundledExamplesSeeded(): Promise<void> {
   await nativeBundleSeed
 }
 
+/**
+ * Puts the bundle's examples back once every song has been deleted. That wipe
+ * empties whole tables, the examples' rows, words and notes with them, and the
+ * phone says that they stay. Call it when the wipe is done
+ * (`uvrSessionsWipeSettled`): it would take what is written before. Resolves
+ * as `whenBundledExamplesSeeded` does. Native only.
+ */
+export async function reseedBundledExamples(): Promise<void> {
+  nativeBundleSeed = null
+  await whenBundledExamplesSeeded()
+}
+
 async function seedBundledExamples(): Promise<BundledExample[]> {
   try {
     const bundled = await loadBundledExamples()

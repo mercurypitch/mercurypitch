@@ -808,6 +808,18 @@ export async function deleteAllUvrSessionsFromDb(): Promise<void> {
       await fpRepo.delete(entry.id)
     }
 
+    // Delete each song's notes, with the edits made to them. A file analyzed
+    // on its own keeps its rows in the same table (pitch-analysis-service.ts).
+    const pitchRepo = db.getRepository<OfflinePitchAnalysisRecord>(
+      'offlinePitchAnalysis',
+    )
+    const analyses = await pitchRepo.findAll({})
+    for (const entry of analyses) {
+      if (entry.fileHash.startsWith('session:')) {
+        await pitchRepo.delete(entry.id)
+      }
+    }
+
     // Delete all session records
     const repo = db.getRepository<UvrSessionRecord>('uvrSessions')
     const existing = await repo.findAll({})

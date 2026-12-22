@@ -41,6 +41,12 @@ export interface UvrStudioHosting {
    * no second try.
    */
   readonly onRetry?: (sessionId: string) => void
+  /**
+   * Every song has been deleted. The question before it says that the example
+   * songs stay in the room, and they are the room's to put back: the wipe
+   * takes their rows, their words and their notes with the rest.
+   */
+  readonly onAllDeleted?: () => void
   /** Receive the panel's controls, once, when it is set up. */
   readonly attach: (controls: UvrStudioControls) => void
 }

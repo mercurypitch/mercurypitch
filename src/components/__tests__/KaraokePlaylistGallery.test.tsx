@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   deletePlaylist: vi.fn(),
   getPlaylists: vi.fn(),
   renamePlaylist: vi.fn(),
+  songCount: vi.fn(() => 1),
   startPlaylist: vi.fn(),
 }))
 
@@ -54,11 +55,8 @@ vi.mock('@/stores/karaoke-playlist-store', () => ({
   deletePlaylist: mocks.deletePlaylist,
   getPlaylistsReactive: mocks.getPlaylists,
   renamePlaylist: mocks.renamePlaylist,
+  playlistSongCount: mocks.songCount,
   startPlaylist: mocks.startPlaylist,
-}))
-
-vi.mock('@/stores/uvr-store', () => ({
-  getGroupsReactive: () => [],
 }))
 
 vi.mock('../KaraokePlaylistEditor', () => ({
@@ -72,7 +70,7 @@ describe('KaraokePlaylistGallery', () => {
     mocks.createPlaylist.mockResolvedValue({
       ...playlist,
       id: 'playlist-2',
-      name: 'New Playlist',
+      name: 'New playlist',
       items: [],
     })
     localStorage.clear()
@@ -111,7 +109,7 @@ describe('KaraokePlaylistGallery', () => {
       screen.getByRole('button', { name: 'Create another playlist' }),
     )
 
-    expect(mocks.createPlaylist).toHaveBeenCalledWith('New Playlist')
+    expect(mocks.createPlaylist).toHaveBeenCalledWith('New playlist')
   })
 
   it('uses the existing empty-state action without duplicating the header action', () => {
@@ -124,6 +122,21 @@ describe('KaraokePlaylistGallery', () => {
     expect(
       screen.queryByRole('button', { name: 'Create another playlist' }),
     ).toBeNull()
+  })
+
+  it('starts, and exports, nothing once every song in the playlist is deleted', () => {
+    mocks.songCount.mockReturnValue(0)
+    try {
+      render(() => <KaraokePlaylistGallery />)
+      const off = actionButtons().filter((button) => button.disabled)
+      expect(off.map((button) => button.title)).toEqual([
+        'Start this playlist here in the studio',
+        'Sing this playlist on Karaoke Night, the theatre stage',
+        'Export this playlist + its songs (singers, groups) to a ZIP',
+      ])
+    } finally {
+      mocks.songCount.mockReturnValue(1)
+    }
   })
 
   it("keeps a playlist's two ways to start on the web: in the studio, or on Karaoke Night", () => {
