@@ -2445,6 +2445,13 @@ before it is saved.
 **Rule:** when a test stubs `requestAnimationFrame`, or fakes the clock around something that draws, pass `toFake` with the timers it drives (`['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date']`, and `'performance'` where the code reads `performance.now()`). Take a guard out once to see its test go red.
 **See:** `playingIn` in `src/features/stem-mixer/clock-stall.fixture.ts`.
 
+### Hold the draw in a test that presses a fixed answer
+
+**Symptom:** a pin of the Ear Lab's pair practice passed as it was written, then failed about one run in three with nothing changed: no slip was offered, so no practice ran.
+**Cause:** the test held `pickBankItem`, which the whole drill asks with, so the octave came every round and the fourth's pad was always wrong. A lesson's set asks its items in a shuffled order of its own (`balancedOrder`), which reads `Math.random`: when the fourth came first, the pad was right.
+**Rule:** where a test presses a fixed answer, hold `Math.random` too (`vi.spyOn(Math, 'random').mockReturnValue(0.3)`), say what that draw asks first, and give it back after. Run a new pin several times on the code it pins before trusting it.
+**See:** `src/features/ear-lab/merc/practice-plate-english.room.test.tsx`, `src/features/ear-lab/pair-practice.ts`
+
 ### Give a fake canvas a `measureText` that follows the font size
 
 **Symptom:** the TV stage shrank a long lyric line under `REQ-TV-022`'s 32 px floor, and its renderer tests passed.

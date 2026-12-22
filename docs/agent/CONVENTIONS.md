@@ -612,6 +612,36 @@ words.**
   `pseudoLocalize`, so what it finds is the shell's own
   (`drill-shells-pseudo.test.tsx`).
 
+**The Ear Lab's guide: counts read off the English, a word kept in storage,
+and a number between two values.**
+
+- Which counts a sentence has in words is read off its English, never
+  listed a second time: `countedLine` (`src/features/ear-lab/merc/merc-lines.ts`)
+  takes the `select`'s case where the English object has one for the count,
+  and the `plural` beside it, in digits, for any other.
+- A table by id whose readers index it (`TASK[drillId] ?? answer`) stays an
+  object over one `select`, with a getter for each case of the English
+  (`wordsByCase` in the same file). An id without a case then reads
+  `undefined` and the fallback holds, where a `select` read with a case it
+  lacks gives an empty string.
+- An English word the app keeps in storage is a key from then on
+  (`'rating, settling'`, what kind of number a drill's run left on the day).
+  A type lists what can be there (`MoveCaption` in
+  `src/features/ear-lab/merc/session.ts`), a `select` with the same cases
+  draws it, and a comment on both says the stored word stays as it is: a
+  phone that changes its language keeps the day it began.
+- Whose number a sentence names comes in parts: a plate carries
+  `owner: { drill, set }` beside its `source`, a phrase glued in English
+  ("Leap rating on this set"), and the sentence is one message for a drill
+  and another for a lesson's set (`untouched`, `untouchedSet`). A drill that
+  has not moved gives the phrase alone, and a third message takes it whole
+  until the last one has.
+- Two values a screen draws with a sign between them and a screen reader
+  hears as a sentence ("11.2 ¢ to 9.4 ¢", drawn with an arrow) are one
+  message drawn with `withSlots`: its values keep their elements, and its
+  words go to the reader's (`TodayDone.tsx`). The arrow points from the
+  first, so the translator note says which value stands first.
+
 **A table a whole room reads, an id drawn as a word, and files Playwright
 loads.**
 
