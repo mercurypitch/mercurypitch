@@ -154,6 +154,7 @@ let gate: ((songs: KaraokeSongs) => void) | null = null
 const timers = new Set<ReturnType<typeof setTimeout>>()
 
 function track(id: string): void {
+  if (untrack(tracked).includes(id)) return
   const next = [...untrack(tracked), id]
   setTracked(next)
   writeIds(KARAOKE_IMPORTS_KEY, next)
@@ -462,6 +463,9 @@ export async function enqueueImports(
 /**
  * Try a song again, failed or no longer on this phone. One the server still
  * keeps is collected again for free; the rest queue to be separated again.
+ * Either way it is a row of the queue's: only a listed song is sent, and one
+ * asked for again in Manage songs may never have been. It is listed after its
+ * state changes: a listed song that still reads as finished is announced.
  */
 export function retryImport(id: string): void {
   const session = getUvrSession(id)
@@ -469,7 +473,7 @@ export function retryImport(id: string): void {
   if (hasJob(session)) {
     const job = session.apiSessionId ?? ''
     setUvrSessionResuming(id)
-    if (!untrack(tracked).includes(id)) track(id)
+    track(id)
     void resumeServerSession(id, job, callbacksFor(id)).catch(() => {
       afterTaken(id, null)
     })
@@ -481,6 +485,7 @@ export function retryImport(id: string): void {
     indeterminate: false,
     error: undefined,
   })
+  track(id)
   setBlocked(false)
   pump()
 }
@@ -712,14 +717,17 @@ export function startKaraokeImportQueue(): () => void {
   started = true
   const disposeRoot = createRoot((dispose) => {
     // A ready song leaves the queue; a row whose session is gone (removed
-    // in the studio) goes with it.
+    // in the studio) goes with it, and a send of it stops: once the server
+    // has a song, it is one of the singer's.
     createEffect(() => {
       if (!ready()) return
       const sessions = getAllUvrSessionsReactive()
       for (const id of tracked()) {
         const session = sessions.find((candidate) => candidate.sessionId === id)
-        if (session === undefined) untrack(() => forget(id))
-        else if (session.status === 'completed') {
+        if (session === undefined) {
+          if (current?.id === id) current.abort.abort()
+          untrack(() => forget(id))
+        } else if (session.status === 'completed') {
           untrack(() => announceReady(session))
         }
       }

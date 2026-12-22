@@ -32,6 +32,15 @@ export interface UvrStudioHosting {
    * song found by singing says where the singer began.
    */
   readonly onSing: (sessionId: string, seekSec?: number) => void
+  /**
+   * A song asked for again from its card: "Retry" on a failed one, "Process
+   * again" on one that was cut off. The Karaoke room's queue takes it, as it
+   * takes every other: one song sent at a time, one the server still keeps
+   * collected without being paid for again, and the plans when no songs are
+   * left. Absent where the build imports no song, and the card then offers
+   * no second try.
+   */
+  readonly onRetry?: (sessionId: string) => void
   /** Receive the panel's controls, once, when it is set up. */
   readonly attach: (controls: UvrStudioControls) => void
 }

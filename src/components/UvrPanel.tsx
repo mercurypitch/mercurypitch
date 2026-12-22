@@ -2115,8 +2115,33 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
   const handleClearStorage = () => {
     deleteAllUvrSessions()
     setShowClearStorageConfirm(false)
-    setDeleteAllToast('Storage cleared (all sessions and stems deleted)')
+    setDeleteAllToast(
+      IS_NATIVE_BUILD
+        ? 'All songs deleted'
+        : 'Storage cleared (all sessions and stems deleted)',
+    )
     setTimeout(() => setDeleteAllToast(''), 2500)
+  }
+
+  /** A song's card asks for it again: the web's way. The app's goes through
+   *  the Karaoke room's queue (uvr-studio-hosting.ts, onRetry). */
+  const handleRetry = (sessionId: string): void => {
+    const s = getUvrSession(sessionId)
+    // Still in flight (e.g. mid auto-resume) → re-attach for
+    // free rather than spawning a duplicate paid job. A
+    // failed/interrupted job means "start over" → fresh run.
+    if (
+      s?.processingMode === 'server' &&
+      s.apiSessionId !== undefined &&
+      s.apiSessionId !== '' &&
+      (s.status === 'processing' || s.status === 'finalizing')
+    ) {
+      void handleResumeServer(sessionId, { focus: true })
+      return
+    }
+    retryUvrSession(sessionId)
+    setCurrentView('processing')
+    void handleProcessStart(sessionId, s?.processingMode)
   }
 
   // Refresh session outputs from API
@@ -2796,9 +2821,17 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                     {(s) => (
                       <UvrSessionResult
                         sessionId={s.sessionId}
-                        disabled={allSessions().some(
-                          (s) => s.status === 'processing',
-                        )}
+                        // The web separates one song at a time, so every
+                        // card waits for it. The app's songs wait in the
+                        // Karaoke room's queue instead, and only the song
+                        // being separated is busy.
+                        disabled={
+                          IS_NATIVE_BUILD
+                            ? s.status === 'processing'
+                            : allSessions().some(
+                                (s) => s.status === 'processing',
+                              )
+                        }
                         onView={() => {
                           void handleSessionView(s.sessionId)
                         }}
@@ -2808,25 +2841,9 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                         onPlayAlong={(sessionId, preset) => {
                           void handlePlayAlongStart(sessionId, preset)
                         }}
-                        onRetry={(sessionId) => {
-                          const s = getUvrSession(sessionId)
-                          // Still in flight (e.g. mid auto-resume) → re-attach for
-                          // free rather than spawning a duplicate paid job. A
-                          // failed/interrupted job means "start over" → fresh run.
-                          if (
-                            s?.processingMode === 'server' &&
-                            s.apiSessionId !== undefined &&
-                            s.apiSessionId !== '' &&
-                            (s.status === 'processing' ||
-                              s.status === 'finalizing')
-                          ) {
-                            void handleResumeServer(sessionId, { focus: true })
-                            return
-                          }
-                          retryUvrSession(sessionId)
-                          setCurrentView('processing')
-                          void handleProcessStart(sessionId, s?.processingMode)
-                        }}
+                        onRetry={
+                          IS_NATIVE_BUILD ? props.studio?.onRetry : handleRetry
+                        }
                         onReindexStem={(sessionId) => {
                           const session = getUvrSession(sessionId)
                           const fileName =
