@@ -352,6 +352,19 @@ describe('a width asked by a container query', () => {
     expect(row?.body).toMatch(/\sflex: none;/u)
   })
 
+  it("a long line in the run's pill never makes the room wider than the phone", () => {
+    const room = rules(css(SHEETS.room))
+    const bodyOf = (head: string): string =>
+      room.find((rule) => rule.head === head)?.body ?? ''
+    expect(bodyOf('.room')).toMatch(
+      /\sgrid-template-columns: minmax\(0, 1fr\);/u,
+    )
+    // The words cannot break, so the trace is what gives way.
+    expect(bodyOf('.level')).toMatch(/\swhite-space: nowrap;/u)
+    expect(bodyOf('.trace')).toMatch(/\sflex: 0 1 auto;/u)
+    expect(bodyOf('.trace')).toMatch(/\smin-width: 0;/u)
+  })
+
   it("an interval's name in two lines makes its key taller", () => {
     const key = rules(css(SHEETS.room)).find(
       (rule) => rule.head === ".pads[data-shape='grid34'] .pad",
