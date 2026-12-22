@@ -24,7 +24,8 @@
 //   loaded        what the page has read of the history so far. A long
 //                 history is read in part, and the page says so
 //
-// `{name}` is what a badge or an achievement is called, `{singer}` a famous
+// `{name}` is what a badge or an achievement is called in your language
+// (src/lib/badges.messages.ts, achievements.messages.ts), `{singer}` a famous
 // singer's name, `{dates}` a week's first and last days as the record writes
 // them ("Aug 3 to Aug 9"), and `{low}`, `{high}`, `{from}` and `{to}` are
 // notes' names ("C3"). All of them stay as given. The dates are a line of

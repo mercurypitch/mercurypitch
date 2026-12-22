@@ -48,9 +48,10 @@ const DAYS = [
 ]
 
 /**
- * What reads the same in every language here: what a run, a mark, a league
- * and a singer are called, notes, the name a singer adds, the app's own
- * name and address on the card, and the days.
+ * What reads the same in every language here: what a run, a league and a
+ * singer are called, two marks that no message names (the others are walked
+ * in seed-marks-pseudo.test.ts), notes, the name a singer adds, the app's
+ * own name and address on the card, and the days.
  */
 const NAMES = [
   'Long Note',

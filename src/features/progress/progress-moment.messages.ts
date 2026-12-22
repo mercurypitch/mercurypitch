@@ -12,7 +12,8 @@
 //
 // `{name}` is what a run or a mark is called: an exercise, a song, a
 // challenge, a badge. `{singer}` is a famous singer. `{percent}` is a score
-// with its sign, "82%". All of them stay as given.
+// with its sign, "82%". All of them stay as given. A mark comes by its name
+// in your language (src/lib/badges.messages.ts, achievements.messages.ts).
 //
 //   voiceprint, mark, Legend Attempt
 //               as in progress-record.messages.ts, which has the same

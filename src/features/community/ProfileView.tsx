@@ -24,6 +24,7 @@ import type { ProgressRun } from '@/features/progress/run-kinds'
 import { bestScore, recentAverageScore } from '@/features/progress/run-kinds'
 import { RunKindPills } from '@/features/progress/RunKindPills'
 import { badgeArtSrc } from '@/lib/badge-art'
+import { markName } from '@/lib/mark-words'
 import styles from './ProfileView.module.css'
 
 export interface ProfileViewProps {
@@ -200,7 +201,7 @@ export const ProfileView: Component<ProfileViewProps> = (props) => {
               {(badge) => (
                 <li
                   class={styles.badge}
-                  title={`${badge.name} · ${badge.tier}`}
+                  title={`${markName(badge.name)} · ${badge.tier}`}
                 >
                   {/* The medal, then its name under it — the Progress tab's
                       shape, not a chip with a picture stuck on the left. */}
@@ -228,7 +229,7 @@ export const ProfileView: Component<ProfileViewProps> = (props) => {
                       )}
                     </Show>
                   </div>
-                  <span class={styles.badgeName}>{badge.name}</span>
+                  <span class={styles.badgeName}>{markName(badge.name)}</span>
                 </li>
               )}
             </For>

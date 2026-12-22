@@ -8,8 +8,9 @@
 // it comes through the language layer: the page's own
 // (progress-page.messages.ts), the record's, what of it could be read, the
 // guide's and the kinds of run. What still reads the same is named below:
-// what a run, a mark and a league are called, and the dates the machine
-// writes.
+// what a run and a league are called, two marks that no message names (the
+// others are walked in src/features/progress/seed-marks-pseudo.test.ts), and
+// the dates the machine writes.
 //
 // The walk is held to every message of the page's own module. Then what the
 // page picks by what the record holds, a picture, a tag, a figure and a
@@ -18,7 +19,7 @@
 
 import type { JSX } from 'solid-js'
 import { createMemo } from 'solid-js'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('./progress-page.messages', async (importOriginal) => {
   const { noteAsked } = await import('@/tests/helpers/messages-asked')
@@ -33,9 +34,12 @@ import type { ProgressModelInput } from '@/features/progress/model'
 import { buildProgressModel } from '@/features/progress/model'
 import { buildProgressPageSnapshot } from '@/features/progress/progress-view-model'
 import type { ProgressPageSnapshot } from '@/features/progress/ProgressPage'
+import { havingEarned } from '@/features/progress/seed-marks.fixture'
 import { PROGRESS_EMPTY_ACTION } from '@/features/progress/useProgressRecord'
 import { setAppLocale } from '@/lib/i18n/locale'
+import { loadMarkWords } from '@/lib/mark-words'
 import { forgetAsked, neverAsked } from '@/tests/helpers/messages-asked'
+import { plainIn } from '@/tests/helpers/plain-letters'
 import { plainEnglishAcross } from '@/tests/helpers/pseudo-rich'
 import { renderShell } from '../render-for-test'
 import type { ProgressViewProps } from './ProgressView'
@@ -194,6 +198,9 @@ const FULL: Partial<ProgressModelInput> = {
 /** The week of the record's runs, and of its badge. */
 const WEEK = '2026-08-03'
 
+/** Every mark of the seed, a badge and an achievement earned in that week. */
+const SEED = havingEarned(['First Victory', 'Night Owl'])
+
 // ------------------------------------------------------------
 // What stays as it is
 // ------------------------------------------------------------
@@ -208,7 +215,7 @@ const DATES = Array.from({ length: 100 }, (_, back) => {
 }).flat()
 
 const NAMES = [
-  // What a run, a mark and a league are called.
+  // What a run, an unknown mark and a league are called.
   'Long Note',
   'First Light',
   'Finish one run.',
@@ -224,6 +231,9 @@ const NAMES = [
 // ------------------------------------------------------------
 
 let close: (() => void) | null = null
+
+// The table a mark is read from in another language, as the app loads it.
+beforeAll(loadMarkWords)
 
 afterEach(() => {
   close?.()
@@ -272,6 +282,10 @@ const PAGES: Readonly<Record<string, () => void>> = {
     open(() => <Page build={() => pageOf(FULL)} />, `[data-week="${WEEK}"]`),
   'the badges and achievements': () =>
     open(() => <Page build={() => pageOf(FULL)} />, tap('cabinet')),
+  'every mark of the seed': () =>
+    open(() => <Page build={() => pageOf(SEED)} />, tap('cabinet')),
+  'the week a mark of the seed was earned': () =>
+    open(() => <Page build={() => pageOf(SEED)} />, `[data-week="${WEEK}"]`),
   'the guide What counts where': () =>
     open(() => <Page build={() => pageOf(FULL)} />, tap('what-counts')),
   'a record with nothing on any card': () =>
@@ -347,6 +361,18 @@ describe('the Progress page in the pseudo-language', () => {
       expect(plain()).toEqual([])
     },
   )
+
+  // A mark's name stands inside a message there ("Milestone: First Victory"),
+  // where the sweep above lets it pass: read letter by letter.
+  it.each([
+    'every mark of the seed',
+    'the week a mark of the seed was earned',
+  ] as const)('writes no letter in plain English of %s', (page) => {
+    PAGES[page]()
+    expect(plainIn(document.body, NAMES).length).toBeGreaterThan(3)
+    setAppLocale('en-XA')
+    expect(plainIn(document.body, NAMES)).toEqual([])
+  })
 
   it('draws every message of the page', () => {
     forgetAsked()

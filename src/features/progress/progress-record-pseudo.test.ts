@@ -6,8 +6,10 @@
 // language layer (progress-record.messages.ts, run-kinds.messages.ts, and
 // progress-coverage.messages.ts for how much of the record was read), so a
 // record shown in the pseudo-language has nothing in plain English but what
-// is named here: what a run, a mark, a league and a singer are called, and
-// the dates the machine writes.
+// is named here: what a run, a league and a singer are called, the dates the
+// machine writes, and two marks that no message names, as one the server has
+// and this build does not. The marks that have one, all 78 of the seed, are
+// walked in seed-marks-pseudo.test.ts.
 //
 // The words the pages set around these are the pages' own, and no part of
 // this sweep. Here a record is read as a page is handed it: every string but
@@ -78,7 +80,7 @@ const DATES = Array.from({ length: 120 }, (_, back) => {
   ].map((options) => new Intl.DateTimeFormat(undefined, options).format(day))
 }).flat()
 
-/** What a run, a mark, a league and a singer are called: data. */
+/** What a run, an unknown mark, a league and a singer are called: data. */
 const CALLED = [
   'Long Note',
   'First Light',
