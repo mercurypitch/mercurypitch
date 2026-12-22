@@ -19,6 +19,7 @@ import type { Point } from './draw'
 import { clamp, easeInOut, hundredth, polyD, progress, tenth } from './draw'
 import { Glow, LitDefs, litIds, paint, RED, TEAL, TEAL_PALE } from './kit'
 import styles from './lit.module.css'
+import { LIT_DESK } from './lit-desk.messages'
 
 /** The instrument's height: the stage over two rows of three pads. */
 const HEIGHT = 369
@@ -78,15 +79,15 @@ export function LitDesk(props: MixingDeskProps): JSX.Element {
   const label = (): string => {
     const reveal = props.reveal
     if (reveal !== null) {
-      return `The desk's ${count()} strips: ${reveal.name}${
-        reveal.lift === undefined ? '' : `, ${reveal.lift}`
-      }`
+      const { name: answer, lift } = reveal
+      return lift === undefined
+        ? LIT_DESK.told(count(), { answer })
+        : LIT_DESK.toldWithLift(count(), { answer, lift })
     }
+    // Weight alone plays its strips one after the other, and it has two.
     if (props.highlight > 0)
-      return `The desk's ${count()} strips, the ${props.labels[props.highlight - 1] ?? ''} playing`
-    return props.playing
-      ? `The desk's ${count()} strips, the mix playing`
-      : `The desk's ${count()} strips at rest`
+      return LIT_DESK.renderPlaying(props.highlight === 1 ? 'first' : 'second')
+    return props.playing ? LIT_DESK.playing(count()) : LIT_DESK.atRest(count())
   }
 
   return (
@@ -100,7 +101,7 @@ export function LitDesk(props: MixingDeskProps): JSX.Element {
       <LitDefs ids={ids} height={STAGE_H} />
       {/* Under the line, where no bell can cross it. */}
       <text x="18" y={CURVE_Y + 15} class={styles.small}>
-        EQ
+        {LIT_DESK.equalizer}
       </text>
       <line
         x1="18"
