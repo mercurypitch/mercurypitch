@@ -105,6 +105,6 @@ const BUDGETS = {
 export const EAR_ROOM = /* @__PURE__ */ defineCopy(
   'i18n:ear-room',
   EN,
-  {},
+  { es: () => import('./ear-room.messages.es') },
   { budgets: BUDGETS },
 )

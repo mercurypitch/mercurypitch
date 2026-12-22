@@ -73,4 +73,6 @@ const EN = {
 
 export type EarSubsetsMessages = typeof EN
 
-export const EAR_SUBSETS = /* @__PURE__ */ defineCopy('i18n:ear-subsets', EN)
+export const EAR_SUBSETS = /* @__PURE__ */ defineCopy('i18n:ear-subsets', EN, {
+  es: () => import('./subsets.messages.es'),
+})

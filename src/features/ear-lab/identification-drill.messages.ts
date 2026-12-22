@@ -80,6 +80,6 @@ const BUDGETS = {
 export const IDENTIFICATION_DRILL = /* @__PURE__ */ defineCopy(
   'i18n:ear-identification-drill',
   EN,
-  {},
+  { es: () => import('./identification-drill.messages.es') },
   { budgets: BUDGETS },
 )
