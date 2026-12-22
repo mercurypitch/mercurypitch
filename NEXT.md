@@ -8494,3 +8494,12 @@ the room's options. So the pill waits for the website's own phase.
 - **Task 11, the Progress page's buttons** (`feat/native-v1-progress-places`, worktree progress-places, one commit 894c1d779 on 7f4171f59, NOT pushed): written with its tests; app check, `progress-places/gates.sh root-tests app-tests` and build `all-1` run. Then tsc, lint, metrics, validate; pictures with `tools/places.mjs`-like walks (empty page, history rows, Progress to Sing with the list open); PR text, push, PR.
 - **Spanish 5**: rooms, plates, calibration, stopped, the day are walked and read well at 390; the Function rooms are being walked (`shots-fn.mjs`), then Progress and the constellation, 320, and the English side. `ear-6.py` changed since draft1: `wrong` is now "Escucha cómo vuelve a casa."
 - **Agents 3 of 3**: instruments-1, karaoke-1, ear-5.
+
+## 22 Dec, 08:15 UTC
+
+- **Main is `11938e10e`** (#1576, Ear Lab 3 merged and cleaned up). The five-hour limit was hit at 07:45 and reset at 08:00; the container restarted at 07:58 (servers, walks and queued jobs gone, files kept). The three builders were resumed with SendMessage: instruments-1 `(builder)`, karaoke-1 `(builder)`, ear-5 `(builder)`.
+- **#1577** (Progress' buttons on the phone, `feat/native-v1-progress-places`, head 3d9aa2c2d): open, checks running; merge on green, then remove `/home/user/wt/progress-places` and its bundles.
+- **Dates** (`feat/native-v1-i18n-dates`, `/home/user/wt/i18n-dates`): committed and rebased as b145ffc62; tests pass, the rest of the gates in the queue (`$S/i18n-dates/gates.sh`, results in `logs/gates/exits.txt`); PR text in `$S/i18n-dates/PR-BODY.md` (fill GATES, ROOT, APP, APPCHECK, METRICS).
+- **Chord case** (task 14, `feat/native-v1-chord-case`, `/home/user/wt/chord-case`): committed as 7dde44b6d; 41 tests and lint pass, types and validate in the queue; PR text in `$S/chord-case/PR-BODY.md`.
+- **Spanish part 5** (`feat/native-v1-i18n-es-5`, `/home/user/wt/i18n-es-5`): the real branch now, on 11938e10e, uncommitted: 33 glossary rows, 23 catalogs, the loaders, and the index generator's rule (a translated messages file is never a folder's entry point). Catalog tests pass; types in the queue; then a bundle and the walks at 390 and 320 in both languages. A copy of the old scratch state is in `$S/i18n-es-5/keep-scratch/`.
+- Agents next, as slots free: progress-3, instruments-3, karaoke-3, cloud-1, cloud-2, shared-2, shared-1, ear-4, ear-7, ear-8.
