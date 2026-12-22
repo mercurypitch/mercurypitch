@@ -2,7 +2,10 @@
 
 import { MAX_FRET, OPEN_MIDI } from './constants'
 
-/** Semitone intervals from root for each chord type */
+/**
+ * Semitone intervals from root for each chord type. No screen draws `label`:
+ * a player reads a chord's name as `chordChoice` in guitar-modes.messages.ts.
+ */
 export const CHORD_TYPES: Record<string, { label: string; degrees: number[] }> =
   {
     maj: { label: 'Major', degrees: [0, 4, 7] },

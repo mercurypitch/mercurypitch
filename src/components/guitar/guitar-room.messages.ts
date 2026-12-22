@@ -21,9 +21,8 @@ import { defineCopy, plural, select } from '@/lib/i18n/copy'
 
 const EN = {
   // ── The song bar's own controls ──
-  // A phone held upright has one button for all of them: its word, then its
-  // name, which is also the name of the sheet it opens, and its tip.
-  options: 'Options',
+  // A phone held upright has one button for all of them, a symbol: its name,
+  // which is also the name of the sheet it opens, and its tip.
   optionsName: 'Guitar options',
   optionsTip: 'Sound, view, import & devices',
   // Which guitar plays the song. The label before the choice, which is the

@@ -86,7 +86,7 @@ describe('the dock', () => {
     expect(page).toContain('GUITAR_MODE_HUD_LABELS')
     expect(page).toContain('<span>{modeHudLabel()}</span>')
     for (const mode of ['noteQuiz', 'earTraining', 'transcriptionTrainer']) {
-      expect(page).toContain(`${mode}: '`)
+      expect(page).toContain(`GUITAR_MODES.hud('${mode}')`)
     }
   })
 
