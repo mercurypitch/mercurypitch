@@ -158,7 +158,7 @@ const EN = {
   // screen draws these three today: the app makes no such moment yet.
   league: 'league',
   leagueRank: 'weekly rank',
-  leaguePoints: plural({ other: 'league points' }),
+  leaguePoints: plural({ one: 'league point', other: 'league points' }),
 
   // ── The caption and the date ──
   // Over the line the voice drew, on the card: the best take the device has

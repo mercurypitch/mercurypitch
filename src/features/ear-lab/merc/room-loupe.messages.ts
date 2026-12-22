@@ -26,13 +26,14 @@ const EN = {
   // While the tones sound and the answer is due:
   apart: 'An upright scale under a loupe: two hairlines {gap} apart',
   // At the verdict: how many times the glass magnifies the gap, 1 to 12, and
-  // which tone was higher, the first or the second. English says "1 times" at
-  // a wide gap today. A language that has a form for one gives it.
+  // which tone was higher, the first or the second.
   firstHigher: plural({
+    one: 'An upright scale under a loupe: two hairlines {gap} apart, magnified {n} time, the first tone higher',
     other:
       'An upright scale under a loupe: two hairlines {gap} apart, magnified {n} times, the first tone higher',
   }),
   secondHigher: plural({
+    one: 'An upright scale under a loupe: two hairlines {gap} apart, magnified {n} time, the second tone higher',
     other:
       'An upright scale under a loupe: two hairlines {gap} apart, magnified {n} times, the second tone higher',
   }),

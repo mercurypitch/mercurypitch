@@ -28,9 +28,9 @@ const EN = {
   // While the answer is due:
   hunting: 'An arc of twelve semitones, the needle hunting',
   // At the verdict: the interval by its name, "Perfect 5th", and how wide it
-  // is. English says "1 semitones" of a minor second here today. A language
-  // that has a form for one gives it.
+  // is.
   told: plural({
+    one: 'An arc of twelve semitones: {name}, {n} semitone',
     other: 'An arc of twelve semitones: {name}, {n} semitones',
   }),
 } as const

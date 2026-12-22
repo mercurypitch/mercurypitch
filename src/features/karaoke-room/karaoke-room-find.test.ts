@@ -315,7 +315,7 @@ describe('the words under a song it cannot find yet', () => {
 
   it('say what keeps a song out', () => {
     expect(said({ kind: 'failed', why: 'too-long' }, now())).toBe(
-      'Too long for this phone to find',
+      'Too long to find by singing',
     )
     expect(said({ kind: 'failed', why: 'no-notes' }, looking)).toBe(
       'No singing found in it to find it by',

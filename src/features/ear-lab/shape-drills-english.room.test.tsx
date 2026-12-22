@@ -223,7 +223,7 @@ describe("Leap's words", () => {
     pick('M2')
     expect(stage().status).toBe('That was Minor 2nd. Listen again.')
     expect(instrumentName()).toBe(
-      'An arc of twelve semitones: Minor 2nd, 1 semitones',
+      'An arc of twelve semitones: Minor 2nd, 1 semitone',
     )
     expect(captions()).toEqual(['root', 'octave', 'Minor 2nd', '1 semitone'])
   })

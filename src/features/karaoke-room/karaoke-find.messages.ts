@@ -57,7 +57,7 @@ const EN = {
   // notes out; nobody sings in it; its sound file did not open; and nothing
   // works its notes out until the singer turns them on: "Show notes over the
   // lyrics", in the room's options.
-  tooLong: 'Too long for this phone to find',
+  tooLong: 'Too long to find by singing',
   noSinging: 'No singing found in it to find it by',
   unreadable: 'Could not be read',
   turnNotesOn: 'Turn its notes on once to find it by singing',

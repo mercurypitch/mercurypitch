@@ -128,7 +128,7 @@ describe("Leap's dial", () => {
     expect(captions()).toEqual(['root', 'octave', 'Perfect 5th', '7 semitones'])
     // Drawn as one, and heard by a screen reader as "1 semitones" today.
     expect(nameOf(told(1, 'Minor 2nd'))).toBe(
-      'An arc of twelve semitones: Minor 2nd, 1 semitones',
+      'An arc of twelve semitones: Minor 2nd, 1 semitone',
     )
     expect(captions()).toEqual(['root', 'octave', 'Minor 2nd', '1 semitone'])
     expect(nameOf(told(12, 'Octave'))).toBe(
@@ -216,18 +216,18 @@ describe("Hairline's loupe", () => {
   })
 
   it.each([
-    [200, 1],
-    [50, 1],
-    [12.5, 4],
-    [4.96, 10],
-    [0.5, 12],
+    [200, 1, '1 time'],
+    [50, 1, '1 time'],
+    [12.5, 4, '4 times'],
+    [4.96, 10, '10 times'],
+    [0.5, 12, '12 times'],
   ])(
     'names the higher tone at a gap of %d cents, and how far the glass magnifies',
-    (gap, times) => {
+    (gap, times, magnified) => {
       const written = `${gap.toFixed(1)}¢`
 
       expect(nameOf(loupe(gap, 'first'))).toBe(
-        `An upright scale under a loupe: two hairlines ${written} apart, magnified ${times} times, the first tone higher`,
+        `An upright scale under a loupe: two hairlines ${written} apart, magnified ${magnified}, the first tone higher`,
       )
       expect(captions()).toEqual([
         ...scale,
@@ -238,7 +238,7 @@ describe("Hairline's loupe", () => {
         '2',
       ])
       expect(nameOf(loupe(gap, 'second'))).toBe(
-        `An upright scale under a loupe: two hairlines ${written} apart, magnified ${times} times, the second tone higher`,
+        `An upright scale under a loupe: two hairlines ${written} apart, magnified ${magnified}, the second tone higher`,
       )
       expect(captions()[4]).toBe('The second, higher')
     },

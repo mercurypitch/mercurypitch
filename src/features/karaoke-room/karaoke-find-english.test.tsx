@@ -188,7 +188,7 @@ describe('a song it cannot find yet', () => {
         { notes: { kind: 'idle' }, miss: 'no-notes' },
       ]),
     ).toEqual([
-      'Too long for this phone to find',
+      'Too long to find by singing',
       'No singing found in it to find it by',
       'Could not be read',
       'Turn its notes on once to find it by singing',
