@@ -106,12 +106,12 @@ W(f'{R}/src/features/ear-lab/merc/merc-lines.messages.es.ts',"Merc's lines in th
   // ── A calibration, before it starts ──
   calibrationSub: 'Sellada. La única lectura que marca el cristal.',
   quietSpot: select({
-    pair: 'Busca un sitio sin ruido. Cada par suena una vez.',
-    question: 'Busca un sitio sin ruido. Cada pregunta suena una vez.',
+    pair: 'Busca un sitio silencioso. Cada par suena una vez.',
+    question: 'Busca un sitio silencioso. Cada pregunta suena una vez.',
   }),
   staircasesHead: 'Tres escaleras, mezcladas',
   staircasesLine: 'Unas 50 preguntas, cerca de tres minutos',
-  onceHead: 'Sin ayudas ni repeticiones previas',
+  onceHead: 'Primero, sin ayudas ni repeticiones',
   onceLine: select({
     pair: 'Después de responder, puedes volver a oír el par.',
     question: 'Después de responder, puedes volver a oír la pregunta.',
@@ -123,7 +123,7 @@ W(f'{R}/src/features/ear-lab/merc/merc-lines.messages.es.ts',"Merc's lines in th
   marksLine: 'Sella el punto en el que estás ahora.',
   marksLineFrom:
     'La práctica estima {estimate}. Esto sella el punto en el que estás ahora.',
-  stopHead: 'Para cuando quieras',
+  stopHead: 'Puedes parar cuando quieras',
   stopLine: 'No se guarda nada hasta el final. El cristal sigue sin marcar.',
   stopLineAt: 'No se guarda nada hasta el final. El cristal sigue en {index}.',
   // The sheet's title is `Calibración`, so the button need not name it: the
@@ -199,12 +199,12 @@ W(f'{R}/src/features/ear-lab/merc/merc-lines.messages.es.ts',"Merc's lines in th
     finer: '{reading}. Más fina que la última vez.',
     more: '{reading}. Más que la última vez.',
     worse:
-      '{reading}. Una ronda es el tiempo de un día; lo que cuenta es la tendencia.',
+      '{reading}. Una ronda depende del día; lo que cuenta es la tendencia.',
   }),
   nothingKeptYet: 'No se ha guardado nada. Empieza otra vez cuando quieras.',
   rated: select({
     up: '{rating}, sube {by}.',
-    down: '{rating}, baja {by}. Los índices respiran.',
+    down: '{rating}, baja {by}. Los índices suben y bajan.',
     same: '{rating}, se mantiene.',
   }),
   glassMarked: 'El cristal está marcado: {index}.',
@@ -217,7 +217,9 @@ W(f'{R}/src/features/ear-lab/merc/merc-lines.messages.es.ts',"Merc's lines in th
   untouched: 'No cuenta para el índice: el de {drill} sigue en {rating}',
   untouchedSet:
     'No cuenta para el índice: el de {drill} en este conjunto sigue en {rating}',
-  untouchedSource: 'No cuenta para el índice: {source} sigue en {rating}',
+  untouchedVoice: 'No cuenta para el índice: el de la voz sigue en {rating}',
+  untouchedVoiceSet:
+    'No cuenta para el índice: el de la voz en este conjunto sigue en {rating}',
 ''')
 
 W(f'{R}/src/features/ear-lab/merc/station-sheet.messages.es.ts',"A station's sheet",[
@@ -267,7 +269,7 @@ W(f'{R}/src/features/ear-lab/merc/station-sheet.messages.es.ts',"A station's she
     'the-pull': 'Qué nota tira con más fuerza',
     cadence: 'Di la progresión',
     bassline: 'Repite las fundamentales en orden',
-    'the-grid': 'Qué clic se ha salido',
+    'the-grid': 'Qué clic va a destiempo',
     drift: 'Si el tempo se mantuvo, subió o bajó',
     pulse: 'Repite el ritmo',
     chart: 'Toca a primera vista un compás escrito',

@@ -424,7 +424,7 @@ first run, on a7ecb9cdf). Every code is in `exit-codes.txt` there.
 | Gate | Exit | |
 | --- | ---: | --- |
 | root `pnpm check` (in parts) | 0 | nothing rewritten: the tree was clean after. 13 warnings, none in a file of this branch |
-| `pnpm run metrics:check` | @METRICS@ | @METRICSNOTE@ |
+| `pnpm run metrics:check` | 0 | "No regressions against docs/agent/code-metrics.baseline.json." |
 | `npx vitest run src/features/ear-lab src/lib/ear` | 0 | 142 files, 1,051 tests, the 60 pins and the 65 walks among them |
 | `npx vitest run src/lib/i18n` | 0 | 9 files, 145 tests: every module held to its budgets |
 | 17 suites that read source as text | 0 | 283 tests |
@@ -674,8 +674,11 @@ there: `EAR_DRILLS` has the names and `unitCents` and its fellows.
   ids, before the rebase. I stopped nothing else.
 - Twice I rewrote commits of this branch after the gates' first run (the
   five blocks, the title). Both times the trees were built with an index of
-  their own (`tools/fold-tests.sh`, `tools/fold-title.py`), because builds
-  were reading the worktree, so nothing was checked out under them.
+  their own (`tools/fold-tests.sh`, `tools/fold-title.py`), so no older
+  commit was checked out while a build read the worktree. The title's three
+  files were edited while the iOS build ran: its bundle holds them as they
+  were before the edit (`title:"Merc"` in `reminder.js`, no
+  `reminderTitle`).
 - One edit of mine was refused and I left it at that: the change to
   `scripts/i18n-english-diff.mjs` ("The English diff").
 - The other worktrees and their ports: untouched. No `pnpm` was run in the

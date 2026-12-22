@@ -8477,3 +8477,12 @@ the room's options. So the pill waits for the website's own phase.
 **Task 11, after Progress 2**: the record's buttons open six of the website's pages inside the app (`#/exercises`, `#/leaderboard`, `#/challenges`, `#/compose`, `#/path`, `#/analysis`). Design: exercises opens the Sing room's picker, leaderboard the app's Leagues, the other four are left out as `/mirror` is.
 
 **Next in the queue** (make each prompt again): karaoke-1, then ear-5, progress-3, instruments-3, karaoke-3, cloud-1, cloud-2, shared-2, shared-1; ear-4 after 3 and 6; ear-7 + 8 after 6; instruments-2 after 1; karaoke-2 after 1 and 3; shared-4 after progress-2 and 3; a second reader for part 4's twelve newest catalogs.
+
+## 22 Dec, 07:04 UTC
+
+- **main is 71629cc9b**: #1573 (the website's result card and key list out of the app) and **#1574 (Ear Lab 6)** are merged and cleaned up.
+- **Progress 2** (`i18n-progress-2`): reviewed, rebased onto c19aaccaa, two commits of mine on top; types, tests, pr:validate and metrics pass; the app's check runs. Next: rebase once more (INDEX.md), push, PR (text ready), merge, tell karaoke-1.
+- **Ear Lab 3** (`i18n-ear-3`): reviewed; rebased onto 71629cc9b (264f8de16; the handed-back head is `keep/ear-3-handed-back`); on top, not committed yet: Home and Gravity say whose rating a practice left alone (`tools/owner-in-home.py`), `Sin medir`. Its tests and types run. PR text drafted (`i18n-ear-3/PR-BODY.md`; "REBASED" stands for a sentence to write).
+- **Spanish 5**: the draft (`i18n-es-5/bundles/draft1`, port 5471) is being walked at 390 in Spanish: the bench and the sheets are fine.
+- **Agents**: instruments-1, karaoke-1, ear-5 (told of 71629cc9b).
+- `rebase-main` has `--continue`.

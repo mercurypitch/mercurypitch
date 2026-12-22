@@ -15,8 +15,9 @@ strings, in five new modules and one that was on main. Every string is the
 same to the letter. The English diff holds, with a pin behind each of the 13
 strings it lists. Of 79 pictures of the phone, 75 are pixel-identical, and four
 differ in the shade of one word's letters (Screenshots). The four places that
-chose by an English label choose by an id, a flag or a figure now.
-@@GATES_LINE@@
+chose by an English label choose by an id, a flag or a figure now. Every gate is
+green but one run of `vitest related`: eight tests of two rooms' demos ran out of
+time on the loaded machine, and both files pass alone (Gates).
 
 **Three things to know before you merge:**
 
@@ -308,7 +309,59 @@ may be longer than 13 letters, and its note says so: "constelación" is 309 px o
 
 ## Gates
 
-@@GATES@@
+Logs and codes are in `logs/gates/`. On the head, `41e6349dc`:
+
+| Gate | Exit | |
+| --- | ---: | --- |
+| `pnpm run typecheck` | 0 | |
+| Prettier on my changed files | 0 | but the generated INDEX.md, which fails the same way on main and is outside `pnpm fmt` |
+| `pnpm run metrics:check` | 0 | 1 two commits earlier (below) |
+| `pnpm pr:validate` | 0 | ESLint on my 45 changed source files and nothing rewritten, prettier, the index, whitespace |
+| The English diff | 0 | 13 listed, each with a pin |
+| `gen-agent-index.mjs --check` | 0 | |
+| The store build and `assert-bundle` | 0 | the same bundle as before (Builds) |
+| Tree clean after them | 0 | |
+
+(`last-eslint` in that folder ends 1. That command of mine also took in
+`scripts/assert-first-paint-budgets.mjs`, which no lint of the repository covers,
+on main either, and could not parse it. It lists nothing else.)
+
+On `8dcf71795`. Since then a line of imports moved in two files, and two
+assertions of my pins changed:
+
+| Gate | Exit | |
+| --- | ---: | --- |
+| `pnpm check` in the root: typecheck, ESLint on all of `src`, prettier | 0 | in parts, by the wrapper. One lint part filled its 5 GB and ran again with 8. The tree is clean after it, with `29a992fe5` |
+| App: `pnpm check` | 0 | |
+| App: every test | 0 | 3,379 tests in 325 files |
+| App: the tests I added or edited, `i18n-catalogs` and `progress-fold` | 0 | 132 tests in 7 files |
+| Root: the tests I added or edited | 0 | 47 tests in 9 files |
+| `npx vitest run src/lib/i18n` | 0 | 145 tests in 9 files |
+| The 13 tests that read source text | 0 | 104 tests in 13 files |
+| `pnpm run test:scripts` | 0 | 410 tests |
+
+On `ed01ccde0`, three commits before that (the guide's budgets, a test and the
+ceilings changed in them):
+
+| Gate | Exit | |
+| --- | ---: | --- |
+| `npx vitest related` on my changed files | **1** | 6,458 of 6,466 tests in 490 files; eight ran out of time |
+
+**The run that was not green.** The eight are in `LongNoteDemo.test.tsx` (5) and
+`LipDemo.test.tsx` (3), which play a room's demo in real time. Seven hit their
+5,000 ms limit, and one measures the clock (21.2 s against 22 s). Other builders'
+jobs shared the CPUs, and neither room draws a word of this part. Alone they
+passed right after, 20 of 20 and 18 of 18 (`long-note-demo-alone.log`,
+`lip-demo-alone.log`). I did not run the other 6,428 a second time.
+
+**What two gates found, both fixed:**
+
+- `metrics:check` counted two of my pins as presence alone, 334 against the
+  baseline's 332. They compare whole words now (`41e6349dc`); the baseline
+  stays as it is.
+- `pnpm check` runs ESLint with `--fix`. It moved one line of imports in
+  `WhatCountsGuide.tsx` and `what-counts-copy.test.ts`, which would have left
+  your tree changed (`29a992fe5`).
 
 ## Builds and sizes
 
@@ -325,8 +378,12 @@ are in `logs/mine/`, my bundles in `bundles/`.
 **The pull request's**: without Cloud, and the Android and iOS store binaries. I
 add no Cloud sentence and touch none of the build's own files.
 
-All four were built with the code as it stands. The head has two commits more, a
-test and the ceilings' own script, and I ran the seven web asserts again with it.
+All four were built before the last two commits. The one production file those
+touch is `WhatCountsGuide.tsx`, where a line of imports moved, so I built the
+store contents once more on the head: all 282 scripts, styles, pages and JSON
+files are the same but for the commit's own hash (`bundles/mine-last`), and the
+pictures stand for it. The web's seven asserts ran with the ceilings as they are
+now.
 
 **The native bundle**, store contents: 276 files before, 277 after. The new one
 is `voice-names.messages`, a chunk of its own now that the Legend room and the
@@ -574,7 +631,7 @@ now.
 The pill's five were measured in its own font and capitals, in the 137 px it
 gives its words (`work/pill-es.txt`).
 
-**Terms this part repeats that have no row**, in main's glossary at 1c241e1b7:
+**Terms this part repeats that have no row**, in main's glossary at 049a029a4:
 thread (a skill thread), voice neighborhood, mystery (a portrait), reveal and
 revealed, match (a saved match with a singer; the only row for "match" is
 `repetir`), gallery, portrait, caricature, starfield, broad guide, shelf,
