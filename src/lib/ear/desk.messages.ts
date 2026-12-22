@@ -100,4 +100,40 @@ const EN = {
 
 export type EarDeskMessages = typeof EN
 
-export const EAR_DESK = /* @__PURE__ */ defineCopy('i18n:ear-desk', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   bandWord      over the band's strip, after how far it was up ("+24.0 dB ·
+ *                 upper-mid", `colorLift` in desk-drills.messages.ts):
+ *                 centered there in Inter 600 at 15 px (7.53 px a character).
+ *                 The first strip and the last have 160 px between the
+ *                 screen's 16 px margins, a word of 10; one of 12 reaches 7 px
+ *                 into the margin and is drawn whole. The four between have
+ *                 room for 12 and more. Color's pads have 16 for it
+ *   fault         one of Critique's six pads, 104 px of Inter 600 at 20 px
+ *                 (9.85), where a wider word breaks in two; and under its
+ *                 strip, 60 px from the middle of one to the next, Inter 500
+ *                 at 12 px (5.98), where two wide words side by side run
+ *                 together. 10 in both
+ *   weight, critique
+ *                 as long as a drill's name may be (drills.messages.ts): the
+ *                 lines they stand in count on that
+ *
+ * faultTold has none: over its strip the English of Mud, Pumping and Narrow
+ * already runs off the screen's edge. Merc says it whole.
+ */
+const BUDGETS = {
+  bandWord: 12,
+  fault: 10,
+  weight: 14,
+  critique: 14,
+} as const
+
+export const EAR_DESK = /* @__PURE__ */ defineCopy(
+  'i18n:ear-desk',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

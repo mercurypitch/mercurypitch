@@ -43,4 +43,23 @@ const EN = {
 
 export type LitDeskMessages = typeof EN
 
-export const LIT_DESK = /* @__PURE__ */ defineCopy('i18n:ear-lit-desk', EN)
+/**
+ * The longest text each tight slot holds at 390 px, where the drawing stands
+ * at its own size, measured in a store-contents build: the slot's width over
+ * the wider of an English and a Spanish sample's average character, in the
+ * slot's font. Nothing in a drawing wraps or moves aside.
+ *
+ *   equalizer     from the line's left end to its right one: 354 px of Inter
+ *                 500 at 11 px (5.48 px a character). It is a sign, so keep it
+ *                 short
+ */
+const BUDGETS = {
+  equalizer: 64,
+} as const
+
+export const LIT_DESK = /* @__PURE__ */ defineCopy(
+  'i18n:ear-lit-desk',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

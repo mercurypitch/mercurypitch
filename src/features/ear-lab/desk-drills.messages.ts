@@ -98,7 +98,38 @@ const EN = {
 
 export type DeskDrillsMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   colorCaption, weightCaption
+ *                 in the run's pill, before the level: 16 beside a level of 7,
+ *                 "24.0 dB" (`runLevel` in threshold-drill.messages.ts)
+ *   colorLift     over the band's strip, centered on it in Inter 600 at 15 px
+ *                 (7.53 px a character). With the level and a band's word as
+ *                 long as it may be (`bandWord` in src/lib/ear/desk.messages.ts)
+ *                 there is no room for more than the English has around them
+ *   weightPad     one line of a pad, two of them side by side: 136.1 px of
+ *                 Inter 600 at 23 px (11.32)
+ *   weightStrip   under its strip, 60 px from the middle of one to the other's,
+ *                 in Inter 500 at 12 px (5.98). The English pair takes 58 of
+ *                 the 60; a longer pair runs together
+ *   weightTold    over the strip, centered on it: 298 px of Inter 600 at 15 px
+ *                 between the screen's 16 px margins
+ */
+const BUDGETS = {
+  colorCaption: 16,
+  colorLift: 17,
+  weightPad: 12,
+  weightStrip: 10,
+  weightCaption: 16,
+  weightTold: 39,
+} as const
+
 export const AT_THE_DESK = /* @__PURE__ */ defineCopy(
   'i18n:ear-desk-drills',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

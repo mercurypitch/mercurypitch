@@ -83,7 +83,26 @@ const EN = {
 
 export type StackDrillMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   inList        a set's names beside Begin on its pad, after the rounds: the
+ *                 line has 36 of Inter 500 at 14 px (6.97 px a character), as
+ *                 every drill's (`roundsAsking` in
+ *                 identification-drill.messages.ts), and "12 rounds · " takes
+ *                 12. The one set a lesson asks is major and dominant 7th: the
+ *                 two names and the word between them have 24. A longer list
+ *                 goes under Begin
+ */
+const BUDGETS = {
+  inList: 16,
+} as const
+
 export const STACK_DRILL = /* @__PURE__ */ defineCopy(
   'i18n:ear-stack-drill',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

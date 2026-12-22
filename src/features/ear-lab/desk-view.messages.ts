@@ -56,4 +56,33 @@ const EN = {
 
 export type DeskViewMessages = typeof EN
 
-export const DESK_VIEW = /* @__PURE__ */ defineCopy('i18n:ear-desk-view', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   underTitle    between the back button and the "?": 248 px of Inter 500 at
+ *                 13 px (6.48 px a character)
+ *   colorTile, weightTile, critiqueTile
+ *                 under a drill's name, on one line of its tile: 244 px of
+ *                 Inter 500 at 14 px (6.97), 34 drawn. `{reading}` takes 7 of
+ *                 them ("24.0 dB") and `{rating}` 11 ("rating 1012"). A longer
+ *                 line takes a second row and the tile grows with it, as the
+ *                 first two do in English until they have a reading
+ *
+ * As written `{reading}` counts 9 and `{rating}` 8, so the first two are 36 and
+ * the third 31.
+ */
+const BUDGETS = {
+  underTitle: 38,
+  colorTile: 36,
+  weightTile: 36,
+  critiqueTile: 31,
+} as const
+
+export const DESK_VIEW = /* @__PURE__ */ defineCopy(
+  'i18n:ear-desk-view',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

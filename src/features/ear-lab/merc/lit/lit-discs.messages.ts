@@ -32,4 +32,27 @@ const EN = {
 
 export type LitDiscsMessages = typeof EN
 
-export const LIT_DISCS = /* @__PURE__ */ defineCopy('i18n:ear-lit-discs', EN)
+/**
+ * The longest text each tight slot holds at 390 px, where the drawing stands
+ * at its own size, measured in a store-contents build: the slot's width over
+ * the wider of an English and a Spanish sample's average character, in the
+ * slot's font. Nothing in a drawing wraps or moves aside.
+ *
+ *   root          from beside the lowest disc to the screen's 16 px margin:
+ *                 62 px of Inter 600 at 13 px (6.53 px a character). Another
+ *                 16 px on, the screen ends: "fundamental" loses its last
+ *                 letter's edge there
+ *   semitones     centered under the rule, 58 px from the screen's edge: 84 px
+ *                 of Inter 500 at 11 px (5.48) between its margin and the discs
+ */
+const BUDGETS = {
+  root: 9,
+  semitones: 14,
+} as const
+
+export const LIT_DISCS = /* @__PURE__ */ defineCopy(
+  'i18n:ear-lit-discs',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)
