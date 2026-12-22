@@ -54,6 +54,7 @@ vi.mock('@/db/services/auth-service', () => ({
 }))
 
 import { setAppLocale } from '@/lib/i18n/locale'
+import { withLocale } from '@/lib/i18n/testing'
 import { notifications, setNotifications } from '@/stores/notifications-store'
 import type { UvrSession } from '@/stores/uvr-store'
 import { completeUvrSession, getUvrSession, initSessionStore, } from '@/stores/uvr-store'
@@ -450,6 +451,25 @@ describe('what stays in English, with the app in another language', () => {
     expect(new URL(href).searchParams.get('message')).toBe(
       'A Karaoke song expired on the server before it reached my phone.',
     )
+  })
+})
+
+describe("how much of a song is there, in the app's language", () => {
+  it('is written as Spanish writes a percentage', () => {
+    // No Spanish catalog is loaded here, so the shares alone are Spanish.
+    const lines = withLocale('es', () => [
+      importRowLine({ kind: 'sending', share: 0.45, again: null }),
+      importRowLine({ kind: 'sending', share: 0.05, again: 'network' }),
+      importRowLine({ kind: 'sending', share: 0, again: 'closed' }),
+      importRowLine({ kind: 'separating', percent: 62 }),
+    ])
+
+    expect(lines.map((line) => line.match(/\d+.?%/u)?.[0])).toEqual([
+      '45\u00a0%',
+      '5\u00a0%',
+      '0\u00a0%',
+      '62\u00a0%',
+    ])
   })
 })
 
