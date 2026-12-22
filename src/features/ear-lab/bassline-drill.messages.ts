@@ -38,4 +38,5 @@ export type BasslineDrillMessages = typeof EN
 export const BASSLINE_DRILL = /* @__PURE__ */ defineCopy(
   'i18n:ear-bassline-drill',
   EN,
+  { es: () => import('./bassline-drill.messages.es') },
 )

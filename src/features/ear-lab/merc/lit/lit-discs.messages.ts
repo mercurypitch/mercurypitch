@@ -53,6 +53,6 @@ const BUDGETS = {
 export const LIT_DISCS = /* @__PURE__ */ defineCopy(
   'i18n:ear-lit-discs',
   EN,
-  {},
+  { es: () => import('./lit-discs.messages.es') },
   { budgets: BUDGETS },
 )
