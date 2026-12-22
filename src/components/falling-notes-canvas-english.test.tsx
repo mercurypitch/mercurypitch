@@ -159,7 +159,7 @@ describe("the falling-notes canvas's English", () => {
 
     expect([held(0), held(1), held(3)]).toEqual([
       [name, '0 active piano keys'],
-      [name, '1 active piano keys'],
+      [name, '1 active piano key'],
       [name, '3 active piano keys'],
     ])
   })

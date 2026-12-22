@@ -664,16 +664,21 @@ const SCENES: Readonly<Record<string, Scene>> = {
   "the Field Book's page, read": (look) => {
     setFieldBookSessionId('s1')
     rate('wild-home', 1)
-    primeWildReading('s1', readingIn('minor'))
-    open(page)
-    look()
-    cleanup()
-    primeWildReading(
-      's1',
-      readingIn('major', { home: [], echo: [], bassline: [] }),
-    )
-    open(page)
-    look()
+    const one = bookIn('minor')
+    for (const book of [
+      one,
+      {
+        home: [...one.home, ...one.home],
+        echo: [...one.echo, ...one.echo],
+        bassline: [...one.bassline, ...one.bassline],
+      },
+      { home: [], echo: [], bassline: [] },
+    ]) {
+      primeWildReading('s1', readingIn('minor', book))
+      open(page)
+      look()
+      cleanup()
+    }
   },
   'Home in the Wild': async (look) => {
     for (const mode of ['major', 'minor'] as const) {

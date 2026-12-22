@@ -55,8 +55,12 @@ const EN = {
   peak: 'Peak {db} dB',
   peakBelow: 'Peak below {db} dB',
   // The meter's name for a screen reader.
-  peakLabel: plural({ other: 'Input level, peaking at {n} decibels' }),
+  peakLabel: plural({
+    one: 'Input level, peaking at {n} decibel',
+    other: 'Input level, peaking at {n} decibels',
+  }),
   peakLabelMinus: plural({
+    one: 'Input level, peaking at minus {n} decibel',
     other: 'Input level, peaking at minus {n} decibels',
   }),
   peakLabelBelow: plural({ other: 'Input level, below minus {n} decibels' }),

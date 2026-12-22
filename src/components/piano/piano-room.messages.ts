@@ -103,7 +103,10 @@ const EN = {
   canvas:
     'Falling-notes piano. Play the falling notes with a connected MIDI keyboard or the on-screen piano keys.',
   // How many keys are held down.
-  activeKeys: plural({ other: '{n} active piano keys' }),
+  activeKeys: plural({
+    one: '{n} active piano key',
+    other: '{n} active piano keys',
+  }),
 
   // ── A notice ──
   // The choice of the tracks that play along could not be kept.

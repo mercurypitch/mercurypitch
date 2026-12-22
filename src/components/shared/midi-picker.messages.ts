@@ -18,9 +18,6 @@
 //   a hit        one stroke on a drum, as a note is to a pitched track
 //   BPM          beats per minute, the song's tempo, kept as it is
 //
-// "1 notes" is the English as it stands, with no form of its own for one;
-// a language with one gives it its own form.
-//
 // The two chips on the song bar show their words on a wide screen only; a
 // phone shows their symbols, so keep the words short.
 
@@ -62,7 +59,7 @@ const EN = {
   // Under an imported song: its tracks, its notes and its tempo, as
   // `songFacts` puts them together.
   songTracks: plural({ one: '{n} track', other: '{n} tracks' }),
-  notes: plural({ other: '{n} notes' }),
+  notes: plural({ one: '{n} note', other: '{n} notes' }),
   tempo: '{bpm} BPM',
   songFacts: '{tracks} · {notes} · {tempo}',
   // Under a melody of the library: its notes, its tempo and its key, a
@@ -87,8 +84,14 @@ const EN = {
   preserved: 'Preserved',
   // Under a track's name: `{instrument}` is its instrument's name and `{n}`
   // its notes, or a drum track's hits.
-  trackNotes: plural({ other: '{instrument} · {n} notes' }),
-  trackHits: plural({ other: '{instrument} · {n} hits' }),
+  trackNotes: plural({
+    one: '{instrument} · {n} note',
+    other: '{instrument} · {n} notes',
+  }),
+  trackHits: plural({
+    one: '{instrument} · {n} hit',
+    other: '{instrument} · {n} hits',
+  }),
   loadSong: 'Load Song',
 } as const
 

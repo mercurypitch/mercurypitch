@@ -44,9 +44,18 @@ const EN = {
 
   // ── The three drills' tiles ──
   // Under a drill's name: what there is to ask, and the drill's rating.
-  landingsTile: plural({ other: '{n} landings · {rating}' }),
-  phrasesTile: plural({ other: '{n} phrases · {rating}' }),
-  rootMotionsTile: plural({ other: '{n} root motions · {rating}' }),
+  landingsTile: plural({
+    one: '{n} landing · {rating}',
+    other: '{n} landings · {rating}',
+  }),
+  phrasesTile: plural({
+    one: '{n} phrase · {rating}',
+    other: '{n} phrases · {rating}',
+  }),
+  rootMotionsTile: plural({
+    one: '{n} root motion · {rating}',
+    other: '{n} root motions · {rating}',
+  }),
   // The song has none of what this drill asks about: its tile is off.
   noneTile: 'none found · {rating}',
   // The song is still being read, or could not be.

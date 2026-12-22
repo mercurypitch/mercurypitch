@@ -185,7 +185,7 @@ describe("a finished run's score in English", () => {
 
   it('writes one note and none as it writes any number of them', () => {
     expect([scored(80, 1, 1).slice(2), scored(0, 0, 0).slice(2)]).toEqual([
-      ['80%', 'Excellent!', '1 notes · Max Combo: 1x'],
+      ['80%', 'Excellent!', '1 note · Max Combo: 1x'],
       ['0%', 'Keep Practicing!', '0 notes · Max Combo: 0x'],
     ])
   })

@@ -37,9 +37,12 @@ const EN = {
   // The three together, inside a sentence: "E minor: 12 landings, 6 phrases,
   // 9 root motions." A count can be 0 or 1. A tile that counts one of them
   // alone has its own words, in field-book.messages.ts.
-  landings: plural({ other: '{n} landings' }),
-  phrases: plural({ other: '{n} phrases' }),
-  rootMotions: plural({ other: '{n} root motions' }),
+  landings: plural({ one: '{n} landing', other: '{n} landings' }),
+  phrases: plural({ one: '{n} phrase', other: '{n} phrases' }),
+  rootMotions: plural({
+    one: '{n} root motion',
+    other: '{n} root motions',
+  }),
 
   // ── Why it could not be read ──
   noStems: 'This song has no vocal and instrumental stems yet.',
