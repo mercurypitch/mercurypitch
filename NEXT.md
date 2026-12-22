@@ -8713,3 +8713,14 @@ the room's options. So the pill waits for the website's own phase.
 - Still running: Guitar 3 ((builder), last gates), Cloud 2 ((builder)).
 - New small branch, task #28: `/home/user/wt/limits`, `feat/i18n-limits-out-of-builds`, commit 4704a5e28: the languages plugin (scripts/vite-i18n-languages.mjs) leaves `{ budgets: BUDGETS }` out of builds (137 modules, 15 kB). Tests 15 of 15 (`node --test scripts/vite-i18n-languages.test.mjs`). Builds to compare: limits/bundles/store-1 against base/e038fa49e/store. Main's web figures from #1605's own log: Drum Night 527,759 of 528,000 bytes, 52 documents 38,690 KB of JavaScript. Next: PR text, push, PR.
 - The next slots: shared-2, then shared-1 or shared-3 (not both at once); fill @@WHO@@.
+
+## 22 Dec 18:52 UTC
+
+- **Merged**: #1606 (Karaoke 2, f8d2431ce) and #1607 (the messages' limits out of the builds, 196355a23 = origin/main). Task #28 done. Both cleaned up. Shared builds of the newest main: `$S/base/196355a23/{all,nocloud}`. Nine old shared builds deleted.
+- **Task #29, Piano's imported songs**: written, `/home/user/wt/piano-songs`, branch `feat/piano-imported-songs`, one commit on f8d2431ce; tests pass (7 + 6 + 3 new; the page's six fail on the old code); main's build shows the fault with `$S/piano-songs/tools/list.mjs <url> <outDir>`; its own build `store-1` in the queue, lint and typecheck too; text drafted `$S/piano-songs/PR-BODY.md` (markers @@WALK@@, @@GATES@@).
+- **Task #30 (new)**: the Guitar's riff tracker and tuner (from Guitar 3's HANDBACK.md, "Noticed and left alone"); after Guitar 3 and the 3D view's layout are on main. Plan: in the listening loop set the pitch before the articulation counter (one `batch`), `resetHistory()` after three silent frames; a ticking time while recording; colors read from the score; the string buttons read their state where drawn; the reading cleared as the tuning changes.
+- **The ninth Spanish**: walks at 390 and 320 px done and looked at; four words shortened (`Nota`, `Puntos`, `Regrabar`, `x{n} combo`, `Listo`) as a fixup commit 286423244; `nocloud-2` passed. Left: gates with BASE=es9-stage-2, rebase after the merges, PR.
+- **The tenth Spanish**: `$S/i18n-es-10/tools/cloud-2.py` and `ear-8.py` drafted (ear-8 from the builder's modules before its hand-back: check against the final English and its budgets).
+- **Start messages** for shared-1, -2, -3 are up to date (each has one marker @@WHO@@). Next in line when a slot is free: shared-2, then shared-1, then shared-3.
+- **To tell the owner (new)**: on a phone held upright the Piano and Sing rooms have no "Import MIDI" (only sideways, on a tablet and on the web); a door in the song list would be a small addition, theirs to decide.
+- **For the later copy PR (new)**: "The desk's 2 strips, the The first playing" (a doubled article, a screen reader's line in the Ear Lab's Weight); the desk's note says "in the browser" on an iPad.
