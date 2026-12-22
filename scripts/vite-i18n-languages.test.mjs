@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { build } from 'vite'
-import { CATALOG_LANGUAGES, catalogLanguage, definedLocales, EMPTY_CATALOG, i18nChunk, i18nLanguages, offersLanguageChoice, PSEUDO_TAG, WEB_LOCALES, } from './vite-i18n-languages.mjs'
+import { CATALOG_LANGUAGES, catalogLanguage, definedLocales, EMPTY_CATALOG, i18nChunk, i18nLanguages, offersLanguageChoice, PSEUDO_TAG, WEB_LOCALES, withoutLimits, } from './vite-i18n-languages.mjs'
 
 test('reads the language of a catalog from its module id', () => {
   assert.deepEqual(
@@ -211,5 +211,115 @@ test('keeps what a catalog imports out of its language chunk, which the entry re
       mainImports: false,
       mainLoads: true,
     },
+  )
+})
+
+/** A surface's module, with its options for `defineCopy` as given. */
+const surface = (options) =>
+  [
+    "import { defineCopy } from './copy'",
+    '/** The budgets were measured at 390 by 844. */',
+    'const BUDGETS = { holding: 4321 } as const',
+    "const EN = { holding: 'Holding your rung' } as const",
+    `export const LEAGUE = /* @__PURE__ */ defineCopy('i18n:league', EN, {}, ${options})`,
+    "export const AFTER = 'after'",
+  ].join('\n')
+
+test('takes a surface’s length limits out, and moves nothing after them', () => {
+  for (const options of [
+    '{ budgets: BUDGETS }',
+    '{ budgets: { holding: 4321 } }',
+    '{\n  budgets: BUDGETS,\n}',
+  ]) {
+    const written = surface(options)
+    const without = withoutLimits(written)
+
+    assert.match(
+      without,
+      /defineCopy\('i18n:league', EN, \{\}, \{\s*\}\)/u,
+      options,
+    )
+    assert.equal(without.length, written.length, options)
+    assert.equal(
+      without.split('\n').indexOf("export const AFTER = 'after'"),
+      written.split('\n').indexOf("export const AFTER = 'after'"),
+      options,
+    )
+  }
+})
+
+test('leaves a surface without limits as it is', () => {
+  const written = surface('{}')
+
+  assert.equal(withoutLimits(written), written)
+})
+
+test('knows when limits would stay in the build unseen', () => {
+  assert.deepEqual(
+    ['{ budgets }', '{ budgets: limitsOf(EN) }', '{ budgets: TABLE }'].map(
+      (options) => withoutLimits(surface(options)),
+    ),
+    [undefined, undefined, undefined],
+  )
+})
+
+test('keeps the limits for the dev server and the tests', () => {
+  const plugin = i18nLanguages()
+  const transformed = (command) => {
+    plugin.configResolved({
+      command,
+      define: { __SHIPPED_LOCALES__: '["en"]' },
+    })
+    return plugin.transform(
+      surface('{ budgets: BUDGETS }'),
+      '/repo/src/league.messages.ts',
+    )
+  }
+
+  assert.equal(transformed('serve'), null)
+  assert.match(transformed('build').code, /EN, \{\}, \{\s+\}\)/u)
+})
+
+/** What a real build makes of one surface with `options`. */
+async function builtSurface(t, options) {
+  const dir = mkdtempSync(join(tmpdir(), 'i18n-languages-test-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  writeFileSync(
+    join(dir, 'copy.ts'),
+    'export const defineCopy = (id: string, english: object, loaders: object, options: object) => ({ id, english, loaders, options })\n',
+  )
+  writeFileSync(join(dir, 'league.messages.ts'), surface(options))
+  const output = await build({
+    root: dir,
+    configFile: false,
+    logLevel: 'silent',
+    plugins: [i18nLanguages()],
+    define: { __SHIPPED_LOCALES__: JSON.stringify(['en']) },
+    build: {
+      write: false,
+      minify: false,
+      lib: {
+        entry: join(dir, 'league.messages.ts'),
+        formats: ['es'],
+        fileName: 'main',
+      },
+    },
+  })
+  return (Array.isArray(output) ? output[0] : output).output
+    .map((file) => file.code ?? '')
+    .join('\n')
+}
+
+test('builds a surface with its words and without its limits', async (t) => {
+  const code = await builtSurface(t, '{ budgets: BUDGETS }')
+
+  assert.match(code, /Holding your rung/u)
+  assert.doesNotMatch(code, /4321/u)
+})
+
+test('fails a build that would carry limits', async (t) => {
+  await assert.rejects(
+    builtSurface(t, '{ budgets: TABLE }'),
+    /league\.messages\.ts hands defineCopy its budgets in a way the build cannot leave out/u,
   )
 })

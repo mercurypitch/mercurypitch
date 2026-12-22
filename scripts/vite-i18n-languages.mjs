@@ -33,6 +33,11 @@
 // web config, whose other rules rely on Rollup's default, names the layer
 // into a chunk of its own. assert-first-paint-budgets.mjs fails a page that
 // loads a catalog before its first frame.
+//
+// The plugin leaves one more thing out of a build: a surface's length limits
+// (`{ budgets: BUDGETS }`), which `checkCatalogs` reads in the tests and
+// nothing reads in the app. Without a reader the table goes too. All of them
+// together were 15 kB, and some of it stood in a page's first paint.
 
 /** The web build's languages: English alone until the web is translated. */
 export const WEB_LOCALES = Object.freeze(['en'])
@@ -51,6 +56,15 @@ const CATALOG = new RegExp(
 
 /** What a catalog in a language the build does not offer loads as. */
 export const EMPTY_CATALOG = 'export const MESSAGES = undefined\n'
+
+/** A surface's own messages, in English: `<surface>.messages.ts`. */
+const ENGLISH = /\.messages\.ts$/u
+
+/** How a surface hands `defineCopy` its length limits: its table, or one written there. */
+const LIMITS = /\{\s*budgets:\s*(?:BUDGETS|\{[^{}]*\}),?\s*\}/gu
+
+/** A line of code that still names the limits, comments left out. */
+const LIMITS_LEFT = /^(?!\s*(?:\*|\/[/*])).*\bbudgets\b/mu
 
 /**
  * The pseudo-language's tag (PSEUDO_LOCALE in src/lib/i18n/locale.ts, which
@@ -101,6 +115,24 @@ export function i18nChunk(id) {
 }
 
 /**
+ * A surface's messages without their length limits: the options `defineCopy`
+ * takes are an empty object, as long as the one it replaces, so everything
+ * after it keeps its place in the source map. The bundler then drops the
+ * table, which nothing names any more.
+ *
+ * @param {string} code the text of a `<surface>.messages.ts`
+ * @returns {string | undefined} undefined where the limits are handed over
+ *   in a way this does not know, and would stay in the build unseen
+ */
+export function withoutLimits(code) {
+  const without = code.replace(
+    LIMITS,
+    (options) => `{${options.slice(1, -1).replace(/\S/gu, ' ')}}`,
+  )
+  return LIMITS_LEFT.test(without) ? undefined : without
+}
+
+/**
  * The languages a config's define names in `__SHIPPED_LOCALES__`. A config
  * without it is refused: a build that does not say its languages would
  * leave every translation out, or none.
@@ -125,22 +157,36 @@ export function definedLocales(define) {
 /**
  * Leave out of the build every catalog in a language it does not offer:
  * such a catalog loads as `export const MESSAGES = undefined`, so its
- * surface reads English there, and its words are in no chunk.
+ * surface reads English there, and its words are in no chunk. And leave out
+ * every surface's length limits, which only the tests read: a dev server and
+ * the tests get the module as it is written.
  *
  * @returns {import('vite').Plugin}
  */
 export function i18nLanguages() {
   let shipped = []
+  let building = false
   return {
     name: 'mercurypitch:i18n-languages',
     enforce: 'pre',
     configResolved(config) {
       shipped = definedLocales(config.define)
+      building = config.command === 'build'
     },
     load(id) {
       const language = catalogLanguage(id)
       if (language === undefined || shipped.includes(language)) return null
       return EMPTY_CATALOG
+    },
+    transform(code, id) {
+      if (!building || !ENGLISH.test(id.replace(/\?.*$/u, ''))) return null
+      const without = withoutLimits(code)
+      if (without === undefined) {
+        this.error(
+          `${id} hands defineCopy its budgets in a way the build cannot leave out. Write them as { budgets: BUDGETS }, with the table above the call (scripts/vite-i18n-languages.mjs).`,
+        )
+      }
+      return without === code ? null : { code: without, map: null }
     },
   }
 }
