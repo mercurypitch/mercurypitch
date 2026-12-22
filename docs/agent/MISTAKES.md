@@ -329,6 +329,13 @@ final mic mix. Missing baseline voices do not make a sampled engine a synth kit.
 **Rule:** decode/resample delivery audio to common AudioContext rates (44.1/48 kHz), run the production detector and judge with every unvoiced frame, and test wrong-note controls. Keep source-rate analysis separately labelled; never add hidden tones to force a reference through the judge.
 **See:** `packages/pitch-engine/src/pitch-f0-stream.ts`, `packages/glass-game/src/browser/voice-session.ts`.
 
+### Give `PitchDetector` the device's sample rate, and read its `frequency`
+
+**Symptom:** the Guitar's Sing mode heard nobody, and no test listened to it.
+**Cause:** it read `midi` from the detector's result, a field the type allows and `detect()` never fills. It also built the detector without a sample rate. That means 44,100, so on a device that runs at 48,000 each note would have been named a semitone and a half too low.
+**Rule:** `new PitchDetector({ sampleRate: audioEngine.getSampleRate() })`, and `frequencyToMidi(frequency, false)` for the note. Test a listener with a tone the test builds itself, at 48,000, through the real detector.
+**See:** `src/features/guitar-practice/SingToFretboardState.ts`, `src/tests/sing-to-fretboard.test.ts`
+
 ### Keep the game asset inventory loadable by plain Node
 
 **Symptom:** Browser play works, but native packaging and root Vite startup fail
@@ -614,6 +621,20 @@ in `src/e2e/night-music-import.spec.ts`.
 **Symptom:** "computations created outside a `createRoot`" warning; stale values.
 **Cause:** calling an accessor inside an async callback runs it detached from the owner.
 **Rule:** capture the value first, then start the async work.
+
+### Let what a screen starts follow the screen alone, or Stop will not hold
+
+**Symptom:** Stop in the Guitar's Progressions started the progression over.
+**Cause:** one effect said "this mode is open and nothing is playing, so start". It read `playing()`, so the player's own Stop ran it again.
+**Rule:** give what starts and ends with a screen an effect of its own, `on(openMode, ...)`, that never reads whether it is playing.
+**See:** `src/contexts/GuitarContext.tsx`, `src/tests/guitar-context-modes.test.tsx`
+
+### Hear a tap on a canvas through `pointerdown` alone
+
+**Symptom:** on a phone one tap on the Guitar's neck counted as two notes. With a mouse, and in jsdom, it was one.
+**Cause:** the canvas listened to `touchstart` and to `click`, and a finger sends both.
+**Rule:** one `pointerdown` listener, which a mouse, a finger and a pen all send. Check it with a real touch (Playwright's `page.touchscreen.tap`): a test that sends one event sees one note either way.
+**See:** `src/components/guitar/InteractiveGuitarFretboardCanvas.tsx`
 
 ### Choose between two messages in a function, not in the prop
 
