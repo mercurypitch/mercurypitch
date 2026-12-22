@@ -8,7 +8,7 @@
 // and key, a track's instrument and count (a drum track's hits), the track
 // picker's heading and legend, and a track's name in the dock's tooltip.
 // Written before the English moved into messages, and left as it was by the
-// move. "1 notes" is the English as it stands; a move keeps it.
+// move.
 
 import { render } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
@@ -97,9 +97,9 @@ describe('the song list, word for word', () => {
       ),
     ).toEqual([
       '3 tracks · 450 notes · 96 BPM',
-      '1 track · 1 notes · 120 BPM',
+      '1 track · 1 note · 120 BPM',
       '12 notes · 100 BPM · C',
-      '1 notes · 72 BPM · F#',
+      '1 note · 72 BPM · F#',
     ])
     expect(view.container.querySelector('h3')?.textContent).toBe(
       'Select a Song',
@@ -160,11 +160,7 @@ describe('the track picker, word for word', () => {
           radio.parentElement?.parentElement?.lastElementChild?.lastElementChild
             ?.textContent,
       ),
-    ).toEqual([
-      'Flute · 1 notes',
-      'Flute · 240 notes',
-      'Standard Kit · 64 hits',
-    ])
+    ).toEqual(['Flute · 1 note', 'Flute · 240 notes', 'Standard Kit · 64 hits'])
   })
 
   it('explains Score for a room that sings, or in the words a room hands it', () => {

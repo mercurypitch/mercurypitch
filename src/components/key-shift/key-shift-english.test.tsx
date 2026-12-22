@@ -90,20 +90,20 @@ describe('the stepper', () => {
     expect(offer(-3, 0)).toEqual([
       'Try −3',
       'Find my key: try −3',
-      '−3 semitones fits your voice',
+      '−3 semitones fit your voice',
     ])
     expect(offer(1, 0)).toEqual([
       'Try +1',
       'Find my key: try +1',
-      '+1 semitones fits your voice',
+      '+1 semitone fits your voice',
     ])
     expect([offer(1, -12)[2], offer(2, -12)[2]]).toEqual([
-      '+1 semitones fits your voice, sung an octave lower than written',
-      '+2 semitones fits your voice, sung an octave lower than written',
+      '+1 semitone fits your voice, sung an octave lower than written',
+      '+2 semitones fit your voice, sung an octave lower than written',
     ])
     expect([offer(-1, 12)[2], offer(-4, 12)[2]]).toEqual([
-      '−1 semitones fits your voice, sung an octave higher than written',
-      '−4 semitones fits your voice, sung an octave higher than written',
+      '−1 semitone fits your voice, sung an octave higher than written',
+      '−4 semitones fit your voice, sung an octave higher than written',
     ])
   })
 })

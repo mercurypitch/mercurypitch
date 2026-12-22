@@ -39,18 +39,22 @@ const EN = {
   findMyKey: 'Find my key',
   findMyKeyTip: 'Fit the song to your voice',
   // The same button once the app knows a key that suits the singer: what it
-  // offers, then its name to a screen reader, then its tip. The English says
-  // "semitones" at one as well; your language need not.
+  // offers, then its name to a screen reader, then its tip.
   tryKey: 'Try {key}',
   tryKeyName: 'Find my key: try {key}',
-  fits: plural({ other: '{n} semitones fits your voice' }),
+  fits: plural({
+    one: '{n} semitone fits your voice',
+    other: '{n} semitones fit your voice',
+  }),
   // The same, where the song suits a voice that sings every note an octave
   // away from the one written.
   fitsLower: plural({
-    other: '{n} semitones fits your voice, sung an octave lower than written',
+    one: '{n} semitone fits your voice, sung an octave lower than written',
+    other: '{n} semitones fit your voice, sung an octave lower than written',
   }),
   fitsHigher: plural({
-    other: '{n} semitones fits your voice, sung an octave higher than written',
+    one: '{n} semitone fits your voice, sung an octave higher than written',
+    other: '{n} semitones fit your voice, sung an octave higher than written',
   }),
   // The key the song is played in now, beside the stepper.
   keyName: select({ major: '{note} major', minor: '{note} minor' }),

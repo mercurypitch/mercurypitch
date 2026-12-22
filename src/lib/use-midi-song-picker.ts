@@ -95,6 +95,11 @@ export interface MidiSongPicker {
   importMidiFile: (file: File) => Promise<void>
 }
 
+/** Why it failed, in the error's own words, without the name of its class
+ *  ("TypeError: "), which tells a player nothing. */
+const reasonOf = (error: unknown): string =>
+  error instanceof Error && error.message !== '' ? error.message : String(error)
+
 export function useMidiSongPicker<T>(
   opts: MidiSongPickerOptions<T>,
 ): MidiSongPicker {
@@ -220,7 +225,7 @@ export function useMidiSongPicker<T>(
       return
     }
     const notSaved = (error: unknown): void => {
-      say(() => MIDI_PICKER_STATUS.trackNotSaved({ reason: String(error) }))
+      say(() => MIDI_PICKER_STATUS.trackNotSaved({ reason: reasonOf(error) }))
     }
     try {
       void Promise.resolve(hostPersistence(song)).catch(notSaved)
@@ -340,7 +345,7 @@ export function useMidiSongPicker<T>(
       }
     } catch (err) {
       if (!isCurrentInjectedImport()) return
-      say(() => MIDI_PICKER_STATUS.importFailed({ reason: String(err) }))
+      say(() => MIDI_PICKER_STATUS.importFailed({ reason: reasonOf(err) }))
     } finally {
       if (
         injectedImport !== undefined &&

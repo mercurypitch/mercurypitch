@@ -244,15 +244,13 @@ const EN = {
     one: '{n} recorded stem separation',
     other: '{n} recorded stem separations',
   }),
-  // The English slips here and in the next: "melodies" is meant.
   countMelodies: plural({
     one: '{n} recorded melody',
-    other: '{n} recorded melodys',
+    other: '{n} recorded melodies',
   }),
-  // "Completed weeks" is meant.
   countAscentWeeks: plural({
-    one: '{n} recorded week completed',
-    other: '{n} recorded week completeds',
+    one: '{n} completed week',
+    other: '{n} completed weeks',
   }),
   countKaraokeRuns: plural({
     one: '{n} scored run',
@@ -272,25 +270,21 @@ const EN = {
   // Under the way on: why it is this one. The act done last, by the name it
   // has in `pathAct`.
   pathLastAct: select({
-    song_completed:
-      'Karaoke performances is your most recent recorded path act.',
-    playlist_created: 'Playlists made is your most recent recorded path act.',
-    playlist_completed:
-      'Playlists completed is your most recent recorded path act.',
-    stems_separated: 'Stems separated is your most recent recorded path act.',
-    melody_created: 'Melodies created is your most recent recorded path act.',
-    ascent_week_completed:
-      'Ascent weeks is your most recent recorded path act.',
-    karaoke_scored:
-      'Karaoke runs scored is your most recent recorded path act.',
+    song_completed: 'Your most recent account act: Karaoke performances.',
+    playlist_created: 'Your most recent account act: Playlists made.',
+    playlist_completed: 'Your most recent account act: Playlists completed.',
+    stems_separated: 'Your most recent account act: Stems separated.',
+    melody_created: 'Your most recent account act: Melodies created.',
+    ascent_week_completed: 'Your most recent account act: Ascent weeks.',
+    karaoke_scored: 'Your most recent account act: Karaoke runs scored.',
   }),
   // The kind of run sung on the last day of practice, by the name of its
   // group.
   pathLastDay: select({
     practice: 'Singing appears in your most recent active day.',
-    exercise: 'Exercises appears in your most recent active day.',
-    challenge: 'Challenges appears in your most recent active day.',
-    weekly: 'Legend Attempt appears in your most recent active day.',
+    exercise: 'Exercises appear in your most recent active day.',
+    challenge: 'Challenges appear in your most recent active day.',
+    weekly: 'A Legend Attempt appears in your most recent active day.',
   }),
 
   // ── The marks: badges and achievements ──
@@ -304,11 +298,11 @@ const EN = {
   // What a mark on the shelf is, in small print under its name: a badge by
   // its tier (`badge` where it has none), or an achievement.
   mark: select({
-    badge: 'badge',
-    bronze: 'bronze badge',
-    silver: 'silver badge',
-    gold: 'gold badge',
-    platinum: 'platinum badge',
+    badge: 'Badge',
+    bronze: 'Bronze badge',
+    silver: 'Silver badge',
+    gold: 'Gold badge',
+    platinum: 'Platinum badge',
     achievement: 'Achievement',
   }),
   // That it is earned: over its date on a tile, or alone where the date is
@@ -375,7 +369,10 @@ const EN = {
   runScore: '{percent} score',
   runAccuracy: '{percent} accuracy',
   // The notes hit, of the `{n}` there were.
-  runNotes: plural({ other: '{hit} of {n} notes' }),
+  runNotes: plural({
+    one: '{hit} of {n} note',
+    other: '{hit} of {n} notes',
+  }),
   // How long was sung: "59s measured", "3m measured", "1m 15s measured".
   // `{n}` counts the seconds in the first and the minutes in the others.
   runSeconds: plural({ other: '{n}s measured' }),

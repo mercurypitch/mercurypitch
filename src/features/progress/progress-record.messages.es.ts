@@ -263,12 +263,12 @@ export const MESSAGES = registerCatalog('i18n:progress-record.es', {
     platinum: 'platino',
   }),
   mark: select({
-    badge: 'insignia',
-    bronze: 'insignia de bronce',
-    silver: 'insignia de plata',
-    gold: 'insignia de oro',
-    platinum: 'insignia de platino',
-    achievement: 'logro',
+    badge: 'Insignia',
+    bronze: 'Insignia de bronce',
+    silver: 'Insignia de plata',
+    gold: 'Insignia de oro',
+    platinum: 'Insignia de platino',
+    achievement: 'Logro',
   }),
   earned: select({ badge: 'Conseguida', achievement: 'Conseguido' }),
   earnedOn: select({

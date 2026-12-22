@@ -8,8 +8,7 @@
 // drums, a file with no notes in it, a file that could not be read and a
 // choice that could not be saved, each with the reason as it arrives. And
 // the song's name while no song is chosen. Written before the English moved
-// into messages, and left as it was by the move. "1 notes" is the English
-// as it stands; a move keeps it.
+// into messages, and left as it was by the move.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MidiSongPicker, MidiSongPickerOptions, } from './use-midi-song-picker'
@@ -75,7 +74,7 @@ describe("the song picker's status line", () => {
     })
 
     expect(said).toEqual([
-      'Loaded: Canon in D, scoring "Melody" (1 notes)',
+      'Loaded: Canon in D, scoring "Melody" (1 note)',
       'Loaded: Canon in D, scoring "Melody" (240 notes)',
     ])
   })
@@ -94,7 +93,7 @@ describe("the song picker's status line", () => {
     })
 
     expect(said).toEqual([
-      'Loaded: Canon in D, scoring "Melody" (240 notes) + 1 backing notes',
+      'Loaded: Canon in D, scoring "Melody" (240 notes) + 1 backing note',
       'Loaded: Canon in D, scoring "Melody" (240 notes) + 64 backing notes',
     ])
   })
@@ -143,8 +142,8 @@ describe("the song picker's status line", () => {
     }
 
     expect(said).toEqual([
-      'Import failed: Error: The Piano project could not be saved on this device.',
-      'Import failed: TypeError: MIDI PPQ must be greater than zero.',
+      'Import failed: The Piano project could not be saved on this device.',
+      'Import failed: MIDI PPQ must be greater than zero.',
     ])
   })
 
@@ -180,8 +179,8 @@ describe("the song picker's status line", () => {
     })
 
     expect([...said, later.importStatus()]).toEqual([
-      'Track choice not saved: Error: The Piano project could not be saved on this device.',
-      'Track choice not saved: Error: The Piano project could not be saved on this device.',
+      'Track choice not saved: The Piano project could not be saved on this device.',
+      'Track choice not saved: The Piano project could not be saved on this device.',
     ])
   })
 

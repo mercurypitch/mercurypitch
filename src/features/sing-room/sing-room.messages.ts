@@ -49,7 +49,7 @@ const EN = {
   primingContinue: 'Continue',
   // The picture on it, for a screen reader.
   primingArt:
-    'Illustration: a dotted grey line wakes into a colored pitch line that rises to the right',
+    'Illustration: a dotted gray line wakes into a colored pitch line that rises to the right',
 
   // ── The microphone refused ──
   deniedTitle: 'The microphone is off, so this is a demo line, not yours.',

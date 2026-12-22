@@ -189,9 +189,7 @@ describe("the song's timeline", () => {
           book={BOOK}
         />
       )),
-    ).toBe(
-      "The song's timeline: E minor; 1 landings, 6 phrases, 0 root motions",
-    )
+    ).toBe("The song's timeline: E minor; 1 landing, 6 phrases, 0 root motions")
     expect(captions()).toEqual([
       'Read: E minor · 4:12',
       'Landings',
@@ -223,7 +221,7 @@ describe("the song's timeline", () => {
           duration={252}
         />
       )),
-    ).toBe("The song's timeline: read; 1 landings, 6 phrases, 0 root motions")
+    ).toBe("The song's timeline: read; 1 landing, 6 phrases, 0 root motions")
     expect(captions()[0]).toBe('Read: the song · 4:12')
   })
 })

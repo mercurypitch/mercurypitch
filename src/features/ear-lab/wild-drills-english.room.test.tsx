@@ -473,7 +473,7 @@ describe("The Field Book's page", () => {
       'Reading the song: opening the bass · 13%',
       'Reading the song: opening the stems · 20%',
       'Reading the song: listening to the vocal · 45%',
-      'C major: 1 landings, 0 phrases, 0 root motions.',
+      'C major: 1 landing, 0 phrases, 0 root motions.',
     ])
     expect(headed).toEqual([
       'Reading: opening the vocal',
@@ -555,17 +555,15 @@ describe("The Field Book's page", () => {
     open(page)
 
     expect(stage().chip?.()).toEqual({ label: 'Key', value: 'E minor' })
-    expect(stage().status).toBe(
-      'E minor: 1 landings, 1 phrases, 1 root motions.',
-    )
+    expect(stage().status).toBe('E minor: 1 landing, 1 phrase, 1 root motion.')
     expect(instrumentName()).toBe(
-      "The song's timeline: E minor; 1 landings, 1 phrases, 1 root motions",
+      "The song's timeline: E minor; 1 landing, 1 phrase, 1 root motion",
     )
     expect(heading()).toBe('Read: E minor · 4:12')
     expect(tiles()).toEqual([
-      expect.stringMatching(/^Home in the Wild1 landings · rating \d{3,4}$/),
-      'Echo in the Wild1 phrases · unrated',
-      'Bassline in the Wild1 root motions · unrated',
+      expect.stringMatching(/^Home in the Wild1 landing · rating \d{3,4}$/),
+      'Echo in the Wild1 phrase · unrated',
+      'Bassline in the Wild1 root motion · unrated',
     ])
   })
 

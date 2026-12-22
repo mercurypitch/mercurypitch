@@ -31,7 +31,10 @@ const EN = {
     practice: 'Keep Practicing!',
   }),
   // `{n}` counts the notes the song asked for, and `{combo}` is a number.
-  facts: plural({ other: '{n} notes · Max Combo: {combo}x' }),
+  facts: plural({
+    one: '{n} note · Max Combo: {combo}x',
+    other: '{n} notes · Max Combo: {combo}x',
+  }),
 } as const
 
 export type RunScoreMessages = typeof EN

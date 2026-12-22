@@ -30,7 +30,7 @@
 // song's title, `{loaded}` and `{total}` are file sizes ("3.2 MB"),
 // `{percent}` a percentage with its sign ("43%") and `{n}` a whole number.
 // `{system}` is "iOS" or "iPadOS", and `{reason}` what went wrong, in
-// English, or `loadFailed`.
+// English.
 
 import { defineCopy, plural, select } from '@/lib/i18n/copy'
 
