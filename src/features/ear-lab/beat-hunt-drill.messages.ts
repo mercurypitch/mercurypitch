@@ -75,6 +75,6 @@ const BUDGETS = {
 export const BEAT_HUNT_DRILL = /* @__PURE__ */ defineCopy(
   'i18n:ear-beat-hunt-drill',
   EN,
-  {},
+  { es: () => import('./beat-hunt-drill.messages.es') },
   { budgets: BUDGETS },
 )

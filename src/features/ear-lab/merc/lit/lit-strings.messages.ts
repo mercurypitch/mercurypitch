@@ -64,6 +64,6 @@ const BUDGETS = {
 export const LIT_STRINGS = /* @__PURE__ */ defineCopy(
   'i18n:ear-lit-strings',
   EN,
-  {},
+  { es: () => import('./lit-strings.messages.es') },
   { budgets: BUDGETS },
 )

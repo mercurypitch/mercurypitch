@@ -72,6 +72,6 @@ const BUDGETS = {
 export const HAIRLINE_DRILL = /* @__PURE__ */ defineCopy(
   'i18n:ear-hairline-drill',
   EN,
-  {},
+  { es: () => import('./hairline-drill.messages.es') },
   { budgets: BUDGETS },
 )
