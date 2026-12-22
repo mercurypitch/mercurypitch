@@ -347,6 +347,58 @@ describe('a width asked by a container query', () => {
     },
   )
 
+  describe.each([320, 360, 375, 390])(
+    "Critique's six pads, a name alone on each, on a phone of %i px",
+    (width) => {
+      const six = ".pads[data-shape='three']:has(> :nth-child(4))"
+      const gap = parseInt(given(width, ['.pads'], 'gap') ?? '', 10)
+      // Three pads and two gaps, and inside each pad its own edges, 2 px
+      // once the answer is out, and the 4 px it keeps free on each side.
+      const inside = (width - 32 - 2 * gap) / 3 - 4 - 8
+      const size = parseInt(
+        given(
+          width,
+          ['.padLabel', `${six}:not(:has(.padSub)) .padLabel`],
+          'font-size',
+        ) ?? '20',
+        10,
+      )
+
+      // The widths in Inter 600 at 20 px, less the 0.2 px a letter gives up.
+      it.each([
+        ['Sibilance', 86.6],
+        ['Pumping', 84.2],
+        ['Aspereza', 89.8],
+        ['Sibilancia', 91.3],
+        ['Estrechez', 94.4],
+      ])('keeps %s in one word', (_, wide) => {
+        expect((wide / 20) * size).toBeLessThanOrEqual(inside)
+      })
+
+      it('keeps the words clear of the mark once the answer is out', () => {
+        const answered = `${six} .pad:has(.padCaption:not(:empty))`
+        expect(given(width, [answered], 'justify-content')).toBe('flex-end')
+        const low = parseInt(
+          given(width, [answered], 'padding-bottom') ?? '',
+          10,
+        )
+        const top = parseInt(
+          given(
+            width,
+            ['.pads[data-centred] .padMark', `${six} .padMark`],
+            'top',
+          ) ?? '',
+          10,
+        )
+        // From the pad's top edge: 64 px of pad, 2 of edge, "Your pick" at
+        // 13 px, 3 of gap, and a name's line of 1.08, whose small letters
+        // begin a third down. The mark is drawn in the middle 11 px of 16.
+        const letters = 64 - 2 - low - 13 - 3 - size * 1.08 * (2 / 3)
+        expect(2 + top + 13.5).toBeLessThanOrEqual(letters)
+      })
+    },
+  )
+
   it("Merc's row is as tall as his words where the console scrolls", () => {
     const row = rules(css(SHEETS.room)).find((rule) => rule.head === '.mercRow')
     expect(row?.body).toMatch(/\sflex: none;/u)
