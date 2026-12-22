@@ -40,4 +40,24 @@ const EN = {
 
 export type RoomLoupeMessages = typeof EN
 
-export const ROOM_LOUPE = /* @__PURE__ */ defineCopy('i18n:ear-room-loupe', EN)
+/**
+ * The longest text each tight slot holds at 390 px, where the drawing stands
+ * at its own size, measured in a store-contents build: the slot's width over
+ * the wider of an English and a Spanish sample's average character, in the
+ * slot's font. Nothing in a drawing wraps or moves aside.
+ *
+ *   higher        in the glass, under the higher line: 142 px of Inter 600 at
+ *                 14 px (7.03 px a character) where the gap is at its widest
+ *                 and the line stands near the glass's top. One more and it
+ *                 is drawn over the rim there
+ */
+const BUDGETS = {
+  higher: 20,
+} as const
+
+export const ROOM_LOUPE = /* @__PURE__ */ defineCopy(
+  'i18n:ear-room-loupe',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

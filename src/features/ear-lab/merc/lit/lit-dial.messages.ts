@@ -37,4 +37,29 @@ const EN = {
 
 export type LitDialMessages = typeof EN
 
-export const LIT_DIAL = /* @__PURE__ */ defineCopy('i18n:ear-lit-dial', EN)
+/**
+ * The longest text each tight slot holds at 390 px, where the drawing stands
+ * at its own size, measured in a store-contents build: the slot's width over
+ * the wider of an English and a Spanish sample's average character, in the
+ * slot's font. Nothing in a drawing wraps or moves aside.
+ *
+ *   root, octave  centered under the arc's two ends, 45 px from the screen's
+ *                 edges: 58 px of Inter 500 at 11 px (5.48 px a character)
+ *                 between the screen's 16 px margins, 10 of them. An eleventh
+ *                 reaches 2 to 4 px into the margin and is drawn whole there,
+ *                 as "fundamental" is
+ *   semitones     under the interval's name: 358 px of Inter 500 at 12 px
+ *                 (5.98)
+ */
+const BUDGETS = {
+  root: 11,
+  octave: 11,
+  semitones: 59,
+} as const
+
+export const LIT_DIAL = /* @__PURE__ */ defineCopy(
+  'i18n:ear-lit-dial',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

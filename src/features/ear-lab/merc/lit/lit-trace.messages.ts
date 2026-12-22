@@ -50,4 +50,34 @@ const EN = {
 
 export type LitTraceMessages = typeof EN
 
-export const LIT_TRACE = /* @__PURE__ */ defineCopy('i18n:ear-lit-trace', EN)
+/**
+ * The longest text each tight slot holds at 390 px, where the drawing stands
+ * at its own size, measured in a store-contents build: the slot's width over
+ * the wider of an English and a Spanish sample's average character, in the
+ * slot's font. Nothing in a drawing wraps or moves aside.
+ *
+ *   firstTone     over the first line, before the dashes that climb from its
+ *                 end to a second tone that went up: 128 px of Inter 500 at
+ *                 11 px (5.48 px a character), 22 as drawn. Longer, it stands
+ *                 across them
+ *   secondTone    under the dashed box and centered on it: 184 px of the same,
+ *                 to the padding of the glass
+ *   went          over the second line, whose right end it ends at: 128 px of
+ *                 Inter 600 at 13 px (6.53), 19 drawn. The way has 12 of them
+ *                 (`alone` in contour-drill.messages.ts) and " · 400¢" 7
+ *
+ * `{way}` and `{cents}` count 12 together as written, so went has 3 for what
+ * stands between the two.
+ */
+const BUDGETS = {
+  firstTone: 22,
+  secondTone: 33,
+  went: 15,
+} as const
+
+export const LIT_TRACE = /* @__PURE__ */ defineCopy(
+  'i18n:ear-lit-trace',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

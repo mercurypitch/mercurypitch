@@ -27,4 +27,27 @@ const EN = {
 
 export type BeatRateMessages = typeof EN
 
-export const BEAT_RATE = /* @__PURE__ */ defineCopy('i18n:ear-beat-rate', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   second, every beside the string that was beating, after the words around
+ *                 it ("Beating · ", 18 at most): of 322 px of Inter 600 at 13
+ *                 px (6.53 px a character), 48 drawn, 30 are the rate's. The
+ *                 verdict, which says it too, wraps
+ *
+ * `{seconds}` is 4 characters as drawn at the most ("31.5") and counts 9 as
+ * written: every gets back the difference.
+ */
+const BUDGETS = {
+  second: 30,
+  every: 35,
+} as const
+
+export const BEAT_RATE = /* @__PURE__ */ defineCopy(
+  'i18n:ear-beat-rate',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

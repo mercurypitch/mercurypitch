@@ -54,7 +54,24 @@ const EN = {
 
 export type HairlineDrillMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   pad           one line of a pad, two of them side by side: 136.1 px of
+ *                 Inter 600 at 23 px (11.32 px a character)
+ *   caption       in the run's pill, before the level: 16 beside a level of 8
+ *                 (`runLevel` in threshold-drill.messages.ts)
+ */
+const BUDGETS = {
+  pad: 12,
+  caption: 16,
+} as const
+
 export const HAIRLINE_DRILL = /* @__PURE__ */ defineCopy(
   'i18n:ear-hairline-drill',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

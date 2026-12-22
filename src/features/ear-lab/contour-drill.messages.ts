@@ -57,7 +57,22 @@ const EN = {
 
 export type ContourDrillMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   alone         over the second line that the pen draws, with the gap after
+ *                 it: 128 px of Inter 600 at 13 px (6.53 px a character), 19
+ *                 drawn, of which " · 400¢" takes 7
+ */
+const BUDGETS = {
+  alone: 12,
+} as const
+
 export const CONTOUR_DRILL = /* @__PURE__ */ defineCopy(
   'i18n:ear-contour-drill',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

@@ -74,4 +74,21 @@ const EN = {
 
 export type SpanDrillMessages = typeof EN
 
-export const SPAN_DRILL = /* @__PURE__ */ defineCopy('i18n:ear-span-drill', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   caption       in the run's pill, before the level: 16 beside a level of
+ *                 8, "16 notes" (`runLevel` in threshold-drill.messages.ts)
+ */
+const BUDGETS = {
+  caption: 16,
+} as const
+
+export const SPAN_DRILL = /* @__PURE__ */ defineCopy(
+  'i18n:ear-span-drill',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)
