@@ -48,13 +48,13 @@
 // before a badge, and Progress lists the badge anyway.
 
 import { createEffect, createRoot, createSignal, on, untrack } from 'solid-js'
-import type { UnlockItem } from '@/lib/unlock-copy'
-import { unlockSummary } from '@/lib/unlock-copy'
+import type { UnlockItem } from '@/lib/unlock-summary'
+import { unlockSummary } from '@/lib/unlock-summary'
 import { isPhoneStage } from '@/lib/use-viewport'
 import type { ClaimedUnlock } from './unlock-claims'
 import { currentClaim, resetUnlockClaims } from './unlock-claims'
 
-export type { UnlockItem } from '@/lib/unlock-copy'
+export type { UnlockItem } from '@/lib/unlock-summary'
 export type { ClaimedUnlock } from './unlock-claims'
 export { claimUnlocks, onUnlockShown, unlockShown } from './unlock-claims'
 
@@ -625,34 +625,47 @@ export function showNotification(
   if (unlock !== undefined && routedUnlock(message, type, unlock)) return
   if (group !== undefined && foldedIntoGroup(message, group)) return
 
-  const id = ++_notifId
+  const notif: Notification = {
+    id: ++_notifId,
+    message: group === undefined ? message : group.summarise([message]),
+    type,
+    channel: opts?.channel,
+    // Spread-guarded so an absent option stays absent rather than becoming
+    // an explicit `undefined`, which `title in notif` checks would then see.
+    ...(opts !== undefined && 'title' in opts ? { title: opts.title } : {}),
+    ...(group === undefined
+      ? {}
+      : {
+          groupKey: group.key,
+          groupParts: [message],
+          groupSummarise: group.summarise,
+        }),
+    ...(unlock === undefined
+      ? {}
+      : { unlocks: [unlock], unlockAt: Date.now() }),
+  }
   // The pill and the stage word an unlock themselves (one waiting for the
-  // bubble too), the same way they
-  // word a merged set.
-  const text =
-    unlock !== undefined && unlocksMerge() ? unlockSummary([unlock]) : message
-  pushNotification(
-    {
-      id,
-      message: group === undefined ? text : group.summarise([text]),
-      type,
-      channel: opts?.channel,
-      // Spread-guarded so an absent option stays absent rather than becoming
-      // an explicit `undefined`, which `title in notif` checks would then see.
-      ...(opts !== undefined && 'title' in opts ? { title: opts.title } : {}),
-      ...(group === undefined
-        ? {}
-        : {
-            groupKey: group.key,
-            groupParts: [message],
-            groupSummarise: group.summarise,
-          }),
-      ...(unlock === undefined
-        ? {}
-        : { unlocks: [unlock], unlockAt: Date.now() }),
+  // bubble too), the same way they word a merged set.
+  const worded = unlock !== undefined && unlocksMerge()
+  pushNotification(worded ? sayingUnlocks(notif, [unlock]) : notif, duration)
+}
+
+/**
+ * `notif`, announcing `unlocks` in their own words (unlock-summary.ts). The
+ * words are read where the notice is drawn, not here, so that they follow
+ * the app's language.
+ */
+function sayingUnlocks(
+  notif: Notification,
+  unlocks: readonly UnlockItem[],
+): Notification {
+  return {
+    ...notif,
+    unlocks,
+    get message() {
+      return unlockSummary(unlocks)
     },
-    duration,
-  )
+  }
 }
 
 /**
@@ -665,10 +678,8 @@ function mergeUnlock(unlock: UnlockItem): boolean {
   const sameMoment = (notif: Notification): boolean =>
     notif.unlocks !== undefined &&
     now - (notif.unlockAt ?? 0) < UNLOCK_MOMENT_MS
-  const merged = (notif: Notification): Notification => {
-    const unlocks = [...(notif.unlocks ?? []), unlock]
-    return { ...notif, unlocks, message: unlockSummary(unlocks) }
-  }
+  const merged = (notif: Notification): Notification =>
+    sayingUnlocks(notif, [...(notif.unlocks ?? []), unlock])
 
   const queued = waiting.find((w) => sameMoment(w.notif))
   if (queued !== undefined) {
