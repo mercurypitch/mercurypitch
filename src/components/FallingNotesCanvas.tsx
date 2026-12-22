@@ -1280,17 +1280,24 @@ export const FallingNotesCanvas: Component<FallingNotesCanvasProps> = (
     // Set consistent text baseline for the entire HUD
     ctx.textBaseline = 'middle'
 
-    // Score — left
-    ctx.fillStyle = '#f0f6fc'
+    // Score at the left, combo in the middle, in one size: 20 px, or as much
+    // of it as keeps a combo of two digits 8 px clear of this score, which is
+    // less on a narrow phone and beside a long score. It counts with a combo
+    // when there is none too, so the score holds still as combos come and go.
+    const scoreText = PIANO_ROOM.score({ score: s })
     ctx.font = 'bold 20px sans-serif'
+    const across =
+      ctx.measureText(scoreText).width +
+      ctx.measureText(PIANO_ROOM.combo({ combo: 88 })).width / 2
+    const size = Math.min(20, Math.floor((20 * (w / 2 - 14 - 8)) / across))
+    ctx.font = `bold ${size}px sans-serif`
+    ctx.fillStyle = '#f0f6fc'
     ctx.textAlign = 'left'
-    ctx.fillText(PIANO_ROOM.score({ score: s }), 14, 24)
+    ctx.fillText(scoreText, 14, 24)
 
-    // Combo — center
     ctx.textAlign = 'center'
     if (c > 1) {
       ctx.fillStyle = '#3fb950'
-      ctx.font = 'bold 20px sans-serif'
       ctx.fillText(PIANO_ROOM.combo({ combo: c }), w / 2, 24)
     }
 
