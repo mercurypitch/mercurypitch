@@ -154,7 +154,9 @@ const EN = {
 
   // ── What can be done about it ──
   // MONEY. A second line on the row of a song that expired: to have it after
-  // all takes one more of the month's songs.
+  // all takes one more of the month's songs. The room says so too, of a song
+  // that is gone from the device (`importAgain`,
+  // src/components/karaoke-room.cloud.messages.ts): write the two alike.
   againUses: 'Separating it again uses a song.',
   // The buttons under the line, small and side by side: these two and
   // `remove` on that row. The first does it over, and the second opens the
@@ -184,7 +186,9 @@ const EN = {
   newSong: 'New',
 
   // ── A song whose file has no name ──
-  // It stands for `{title}` in every line here.
+  // It stands for `{title}` in every line here. Once the song is ready the
+  // room's list names it (`untitledSong`, karaoke-room.messages.ts): give the
+  // two the same words.
   untitled: 'Untitled song',
 } as const
 

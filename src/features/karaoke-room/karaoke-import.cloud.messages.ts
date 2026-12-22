@@ -20,7 +20,8 @@
 //   Mercury Pitch is the app's name and stays as it is
 //
 // The studio's guide names two of these buttons in its steps, `importSong`
-// and `separate`: it has to say them as they stand here.
+// and `separate` (src/components/karaoke-room.cloud.messages.ts): it has to
+// say them as they stand here.
 //
 // `{n}` is how many songs are about to be sent, or how many minutes it takes,
 // and `{title}` a song by its file's name.
