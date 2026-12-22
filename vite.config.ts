@@ -325,9 +325,8 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     plugins: [
-      // A translation in a language the web does not ship loads as an empty
-      // module, so no word of it is in the bundle
-      // (scripts/vite-i18n-languages.mjs).
+      // A translation in a language the web does not ship is left out, its
+      // words and the way to them (scripts/vite-i18n-languages.mjs).
       i18nLanguages(),
       // Ahead of Vite's CSS pipeline: emits legacy fallbacks for color-mix()
       // so TV browsers (Chrome 79-83) render accents instead of dropping the

@@ -13,11 +13,14 @@
 // `<surface>.messages.<lang>.ts`, which the surface loads through a dynamic
 // import. Both Vite configs use the two pieces here:
 //
-//   i18nLanguages()  a catalog in a language the build does not offer loads
-//                    as an empty module, so the bundle carries not one word
-//                    of it. It reads the build's own `__SHIPPED_LOCALES__`,
-//                    so a config that overrides the define (the store shots)
-//                    leaves out what it names.
+//   i18nLanguages()  a surface asks a build for no catalog in a language the
+//                    build does not offer: the loader is taken out, so the
+//                    bundle carries not one word of it, nor the way to it. A
+//                    catalog reached any other way, and every one under the
+//                    dev server, loads as an empty module. It reads the
+//                    build's own `__SHIPPED_LOCALES__`, so a config that
+//                    overrides the define (the store shots) leaves out what
+//                    it names.
 //   i18nChunk(id)    for `manualChunks`: every catalog of one language in one
 //                    chunk, `i18n-<lang>`, so loading the language once
 //                    registers every catalog it has, those of rooms not
@@ -33,6 +36,10 @@
 // web config, whose other rules rely on Rollup's default, names the layer
 // into a chunk of its own. assert-first-paint-budgets.mjs fails a page that
 // loads a catalog before its first frame.
+//
+// A loader stands beside its surface's English, in the first paint of every
+// page that draws the surface: sixty bytes a surface for each language, which
+// a page in English alone paid with nothing to load.
 //
 // The plugin leaves one more thing out of a build: a surface's length limits
 // (`{ budgets: BUDGETS }`), which `checkCatalogs` reads in the tests and
@@ -62,6 +69,21 @@ const ENGLISH = /\.messages\.ts$/u
 
 /** How a surface hands `defineCopy` its length limits: its table, or one written there. */
 const LIMITS = /\{\s*budgets:\s*(?:BUDGETS|\{[^{}]*\}),?\s*\}/gu
+
+/** How a surface names a language's loader: `es: () => import('./league.messages.es'),`. */
+const LOADERS = new RegExp(
+  `\\b(${CATALOG_LANGUAGES.join('|')}):\\s*\\(\\)\\s*=>\\s*import\\(\\s*'[^'\\n]+\\.messages\\.\\1',?\\s*\\)(?:,|(?=\\s*\\}))`,
+  'gu',
+)
+
+/** A catalog's file, by its language, however a line names it. */
+const CATALOG_NAMED = new RegExp(
+  `\\.messages\\.(${CATALOG_LANGUAGES.join('|')})\\b`,
+  'gu',
+)
+
+/** A line that is a comment, or inside one. */
+const COMMENT = /^\s*(?:\*|\/[/*])/u
 
 /** A line of code that still names the limits, comments left out. */
 const LIMITS_LEFT = /^(?!\s*(?:\*|\/[/*])).*\bbudgets\b/mu
@@ -133,6 +155,28 @@ export function withoutLimits(code) {
 }
 
 /**
+ * A surface's messages without the loaders of the languages a build does not
+ * offer, everything after them in its place, as `withoutLimits` leaves it.
+ *
+ * @param {string} code the text of a `<surface>.messages.ts`
+ * @param {readonly string[]} shipped the languages the build offers
+ * @returns {string | undefined} undefined where a loader is written in a way
+ *   this does not know, and would stay in the build unseen
+ */
+export function withoutLoaders(code, shipped) {
+  const without = code.replace(LOADERS, (loader, language) =>
+    shipped.includes(language) ? loader : loader.replace(/\S/gu, ' '),
+  )
+  const named = without
+    .split('\n')
+    .filter((line) => !COMMENT.test(line))
+    .flatMap((line) => [...line.matchAll(CATALOG_NAMED)])
+  return named.every(([, language]) => shipped.includes(language))
+    ? without
+    : undefined
+}
+
+/**
  * The languages a config's define names in `__SHIPPED_LOCALES__`. A config
  * without it is refused: a build that does not say its languages would
  * leave every translation out, or none.
@@ -155,11 +199,12 @@ export function definedLocales(define) {
 }
 
 /**
- * Leave out of the build every catalog in a language it does not offer:
- * such a catalog loads as `export const MESSAGES = undefined`, so its
- * surface reads English there, and its words are in no chunk. And leave out
- * every surface's length limits, which only the tests read: a dev server and
- * the tests get the module as it is written.
+ * Leave out of the build every catalog in a language it does not offer: its
+ * surface names no loader for it, and a catalog reached another way loads as
+ * `export const MESSAGES = undefined`, so the surface reads English there,
+ * and its words are in no chunk. And leave out every surface's length
+ * limits, which only the tests read: a dev server and the tests get the
+ * module as it is written.
  *
  * @returns {import('vite').Plugin}
  */
@@ -180,10 +225,16 @@ export function i18nLanguages() {
     },
     transform(code, id) {
       if (!building || !ENGLISH.test(id.replace(/\?.*$/u, ''))) return null
-      const without = withoutLimits(code)
-      if (without === undefined) {
+      const unlimited = withoutLimits(code)
+      if (unlimited === undefined) {
         this.error(
           `${id} hands defineCopy its budgets in a way the build cannot leave out. Write them as { budgets: BUDGETS }, with the table above the call (scripts/vite-i18n-languages.mjs).`,
+        )
+      }
+      const without = withoutLoaders(unlimited, shipped)
+      if (without === undefined) {
+        this.error(
+          `${id} loads a catalog in a way the build cannot leave out. Write the loader as { es: () => import('./<surface>.messages.es') }, in the call to defineCopy (scripts/vite-i18n-languages.mjs).`,
         )
       }
       return without === code ? null : { code: without, map: null }

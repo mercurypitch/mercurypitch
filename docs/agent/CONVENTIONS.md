@@ -402,6 +402,10 @@ from the file size ratchets ([METRICS.md](METRICS.md)).
   out (`withoutLimits` in `scripts/vite-i18n-languages.mjs`). It knows
   `{ budgets: BUDGETS }` and a table written in its place, and fails the
   build on any other form.
+- A translation costs a page in English alone nothing either: a build leaves
+  out the loaders of the languages it does not offer (`withoutLoaders`, in the
+  same file). Write one as `{ es: () => import('./x.messages.es') }`, in the
+  call to `defineCopy`. The build fails on any other form.
 
 **Words another part still reads, a lazy component's words, and slots no local
 build opens.**
