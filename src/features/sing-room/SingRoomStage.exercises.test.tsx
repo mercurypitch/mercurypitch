@@ -18,7 +18,7 @@ import { resetLastExerciseForTests } from '@/features/premium-exercises/last-exe
 import type * as NativeBuild from '@/lib/native-build'
 import type { MidiSongPicker } from '@/lib/use-midi-song-picker'
 import type { NativeShellApi } from '@/stores/native-shell-store'
-import { holdRoomArrival, nativeRunControls, registerShellApi, requestSongList, resetRoomArrivalHolds, songListRequested, takeSongListRequest, } from '@/stores/native-shell-store'
+import { holdRoomArrival, nativeRunControls, registerShellApi, requestSingRoomList, resetRoomArrivalHolds, singRoomListRequested, takeSingRoomListRequest, } from '@/stores/native-shell-store'
 import { clearSingTakes, lastSingTake, singTakes, } from '@/stores/sing-takes-store'
 import { dispatchSingRoom, resetSingRoom, singRoomContext, } from './sing-room-store'
 import { SingRoomStage } from './SingRoomStage'
@@ -465,7 +465,7 @@ describe('closing the picker', () => {
 // for its song list (DESIGN-warm-up.md N15, native-shell-store.ts).
 describe('the song list, asked for by the Warm-up', () => {
   afterEach(() => {
-    takeSongListRequest()
+    takeSingRoomListRequest()
     vi.restoreAllMocks()
   })
 
@@ -474,19 +474,70 @@ describe('the song list, asked for by the Warm-up', () => {
     mountRoom()
     expect(open).not.toHaveBeenCalled()
 
-    requestSongList()
+    requestSingRoomList('songs')
 
     expect(open.mock.calls).toEqual([[true]])
-    expect(songListRequested()).toBe(false)
+    expect(singRoomListRequested()).toBeNull()
   })
 
   it('asked before the room is on screen, opens as it arrives', () => {
     const open = vi.spyOn(picker, 'setIsModalOpen')
-    requestSongList()
+    requestSingRoomList('songs')
 
     mountRoom()
 
     expect(open.mock.calls).toEqual([[true]])
-    expect(songListRequested()).toBe(false)
+    expect(singRoomListRequested()).toBeNull()
+  })
+})
+
+// "Start an exercise" on the phone's Progress page goes to this room and
+// asks for its list of exercises (ProgressScreen.tsx).
+describe('the list of exercises, asked for by the Progress page', () => {
+  afterEach(() => {
+    takeSingRoomListRequest()
+  })
+
+  it('opens as the room arrives, once, and a pick opens the exercise', async () => {
+    requestSingRoomList('exercises')
+    const room = mountRoom()
+
+    fireEvent.click((await screen.findAllByTestId('sing-exercise-card'))[1])
+    expect(room.openExercise.mock.calls).toEqual([['echo-stars']])
+    expect(singRoomListRequested()).toBeNull()
+
+    cleanup()
+    mountRoom()
+    await settled()
+    expect(pickerOpen()).toBe(false)
+  })
+
+  it('opens the exercises alone, and closing it leaves the room at rest', async () => {
+    const songs = vi.spyOn(picker, 'setIsModalOpen')
+    requestSingRoomList('exercises')
+    mountRoom()
+    await screen.findByRole('dialog', { name: 'Exercises' })
+    expect(songs).not.toHaveBeenCalled()
+    songs.mockRestore()
+
+    expect(controls().closeRoomOverlay?.()).toBe(true)
+    expect(pickerOpen()).toBe(false)
+    expect(singRoomContext().state).toBe('resting')
+  })
+
+  it('opens over a song left paused, and a pick ends the song first', async () => {
+    const room = mountRoom()
+    room.startMelodyRun()
+    controls().park()
+    expect(singRoomContext()).toMatchObject({ state: 'paused', melody: true })
+
+    requestSingRoomList('exercises')
+    fireEvent.click((await screen.findAllByTestId('sing-exercise-card'))[0])
+
+    expect(room.log).toEqual([
+      'mic off: state paused, takes +0',
+      'transport stop: state paused, takes +0',
+      'open long-note-lantern: state resting, takes +0, mic off, sheets 0',
+    ])
   })
 })

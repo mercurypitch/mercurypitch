@@ -84,43 +84,58 @@ export function pagerOrder(
   return same ? [...previous] : offered
 }
 
+/** How the phone opens a place of its own. */
+export type PhonePlace =
+  /** By its address: a tab, or Settings at one of its screens. */
+  | { readonly opens: 'address' }
+  /** A screen of the shell's, pushed over the page. */
+  | { readonly opens: 'screen'; readonly screen: PushedScreen }
+  /** The Sing room, with its list of exercises open. */
+  | { readonly opens: 'exercises' }
+
 /**
- * The actions the phone can follow: an in-app place (a hash route) or a
- * step with no place at all. A page of the web app the native bundle does
- * not carry (`/mirror`) would open nothing in the app, so it is left out
- * rather than offered.
+ * The phone's own places, by the address the record gives them.
+ *
+ * The record names a place by its address on the website, whose page reads
+ * the same snapshot, and most of those addresses are pages drawn for the
+ * website: in the app they open with no header of the shell's over them and
+ * in English in every language. So an action leads only to a place the phone
+ * has itself. Challenges, Compose, the Ascent, the voice analysis and Voice
+ * Mirror are the website's alone, and any address not named here is taken
+ * to be too. (Leagues has no step here: its card is a button of its own.)
+ */
+const PHONE_PLACES: Readonly<Partial<Record<string, PhonePlace>>> = {
+  '#/singing': { opens: 'address' },
+  '#/karaoke': { opens: 'address' },
+  '#/settings/account': { opens: 'address' },
+  '#/exercises': { opens: 'exercises' },
+  // The website's is a dialog that would cover the shell and its Back.
+  '#/voice-constellation': { opens: 'screen', screen: 'voice-constellation' },
+}
+
+/** The phone's place for an action, where it has one. */
+export function phonePlace(action: ProgressActionView): PhonePlace | undefined {
+  return action.href === undefined ? undefined : PHONE_PLACES[action.href]
+}
+
+/**
+ * The actions the phone offers: a step with no place at all, or one that
+ * leads to a place of the phone's own. One that leads to a page of the
+ * website's is left out.
  */
 export function inAppAction(
   action: ProgressActionView | undefined,
 ): ProgressActionView | undefined {
-  if (action === undefined) return undefined
-  return action.href === undefined || action.href.startsWith('#')
-    ? action
-    : undefined
-}
-
-/**
- * The web routes the phone draws as a screen of its own, pushed over the
- * page rather than opened in the web app: Voice Constellation, whose web
- * route is a full-screen dialog that covers the shell and its Back.
- */
-const PUSHED_PLACES: Readonly<Record<string, PushedScreen>> = {
-  '#/voice-constellation': 'voice-constellation',
-}
-
-/** The screen an action pushes, when the phone has its own for its place. */
-export function pushedScreenFor(
-  action: ProgressActionView,
-): PushedScreen | undefined {
-  return action.href === undefined ? undefined : PUSHED_PLACES[action.href]
+  if (action?.href === undefined) return action
+  return phonePlace(action) === undefined ? undefined : action
 }
 
 /**
  * Where an action's link goes, or nothing where it is a button: a step
- * with no place, or a place the phone pushes as its own screen.
+ * with no place, or a place the phone opens itself.
  */
 export function linkHref(action: ProgressActionView): string | undefined {
-  return pushedScreenFor(action) === undefined ? action.href : undefined
+  return phonePlace(action)?.opens === 'address' ? action.href : undefined
 }
 
 /** One day of the history list, under its date. */

@@ -50,7 +50,7 @@ import { createVoiceWindowFollower, voiceWindowFor } from '@/lib/voice-window'
 import { keyName, scaleType, setActiveTab, setKeyName, setScaleType, } from '@/stores'
 import { melodyStore } from '@/stores/melody-store'
 import type { LegendCardWords } from '@/stores/native-shell-store'
-import { nativeShellApi, registerRunControls, roomArrivalHeld, songListRequested, takeSongListRequest, } from '@/stores/native-shell-store'
+import { nativeShellApi, registerRunControls, roomArrivalHeld, singRoomListRequested, takeSingRoomListRequest, } from '@/stores/native-shell-store'
 import { roomWordsHeld } from '@/stores/room-words-store'
 import { savedMidiSongs } from '@/stores/saved-midi-songs-store'
 import { VOCAL_RANGES, vocalRangePreset } from '@/stores/settings-store'
@@ -791,12 +791,17 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
     props.picker.setIsModalOpen(true)
   }
 
-  // "Sing a song" at the end of the Warm-up comes back here for the song
-  // list (DESIGN-warm-up.md N15): taken once, as the room shows again.
+  // A list another screen asked for on its way here: the songs, by "Sing a
+  // song" at the end of the Warm-up (DESIGN-warm-up.md N15), or the
+  // exercises, by "Start an exercise" on the Progress page. Taken once, as
+  // the room shows.
   if (PREMIUM_EXERCISES) {
     createEffect(
-      on(songListRequested, (asked) => {
-        if (asked && takeSongListRequest()) openSongPicker()
+      on(singRoomListRequested, (asked) => {
+        if (asked === null) return
+        const list = takeSingRoomListRequest()
+        if (list === 'songs') openSongPicker()
+        if (list === 'exercises') setExercisesOpen(true)
       }),
     )
   }

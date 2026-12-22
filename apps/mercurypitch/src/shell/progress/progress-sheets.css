@@ -98,7 +98,15 @@
   color: var(--prog-text);
 }
 
-a.mp-prog-item:active {
+/* A row that leads somewhere: a link, or a button where the phone opens the
+   place itself (progress-parts.tsx ActionLink). */
+:is(a, button).mp-prog-item {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+:is(a, button).mp-prog-item:active {
   background: var(--prog-press);
 }
 

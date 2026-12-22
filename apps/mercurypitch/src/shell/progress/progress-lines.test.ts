@@ -3,8 +3,8 @@
 // ============================================================
 
 import { describe, expect, it } from 'vitest'
-import type { ProgressHistoryItemView, ProgressWeekView, } from '@/features/progress/ProgressPage'
-import { historyDays, historyLine, historyWhere, inAppAction, keyboardSpan, linkHref, measuredRange, momentGlyph, pagerOrder, pathTag, pushedScreenFor, sourceWord, weekLabel, } from './progress-lines'
+import type { ProgressActionView, ProgressHistoryItemView, ProgressWeekView, } from '@/features/progress/ProgressPage'
+import { historyDays, historyLine, historyWhere, inAppAction, keyboardSpan, linkHref, measuredRange, momentGlyph, pagerOrder, pathTag, phonePlace, sourceWord, weekLabel, } from './progress-lines'
 
 function week(over: Partial<ProgressWeekView> = {}): ProgressWeekView {
   return {
@@ -78,42 +78,55 @@ describe("the moments' order in the pager", () => {
 })
 
 describe('the steps the phone can follow', () => {
-  it('keeps an in-app place and a step with none', () => {
-    const hash = { id: 'x', label: 'Open Exercises', href: '#/exercises' }
-    const step = { id: 'y', label: 'Retry' }
-    expect(inAppAction(hash)).toBe(hash)
+  const to = (href?: string): ProgressActionView => ({
+    id: 'step',
+    label: 'Go there',
+    href,
+  })
+
+  it.each(['#/singing', '#/karaoke', '#/settings/account'])(
+    'follows %s as a link: the address opens a place of its own',
+    (href) => {
+      const step = to(href)
+      expect(inAppAction(step)).toBe(step)
+      expect(phonePlace(step)).toEqual({ opens: 'address' })
+      expect(linkHref(step)).toBe(href)
+    },
+  )
+
+  it.each([
+    // The website's page of exercises: the phone has Merc's, in Sing.
+    ['#/exercises', { opens: 'exercises' }],
+    // The website's is a dialog that would cover the whole shell.
+    [
+      '#/voice-constellation',
+      { opens: 'screen', screen: 'voice-constellation' },
+    ],
+  ])('opens its own place for %s, by a button', (href, place) => {
+    const step = to(href)
     expect(inAppAction(step)).toBe(step)
+    expect(phonePlace(step)).toEqual(place)
+    expect(linkHref(step)).toBeUndefined()
   })
 
-  it('leaves out a page of the web app the bundle does not carry', () => {
-    expect(
-      inAppAction({ id: 'voice-map', label: 'Map my voice', href: '/mirror' }),
-    ).toBeUndefined()
+  it.each([
+    '#/challenges',
+    '#/compose',
+    '#/path',
+    '#/analysis',
+    '#/leaderboard',
+    '/mirror',
+    '#/a-page-the-website-gets-later',
+  ])("leaves out %s, a page of the website's", (href) => {
+    expect(inAppAction(to(href))).toBeUndefined()
+  })
+
+  it('keeps a step with no place, as a button, and none where there is none', () => {
+    const retry = to()
+    expect(inAppAction(retry)).toBe(retry)
+    expect(phonePlace(retry)).toBeUndefined()
+    expect(linkHref(retry)).toBeUndefined()
     expect(inAppAction(undefined)).toBeUndefined()
-  })
-})
-
-describe('a place the phone draws as its own screen', () => {
-  const constellation = {
-    id: 'voice-constellation',
-    label: 'Explore constellation',
-    href: '#/voice-constellation',
-  }
-
-  it('pushes Voice Constellation, from the voice card and from a moment', () => {
-    expect(pushedScreenFor(constellation)).toBe('voice-constellation')
-    expect(
-      pushedScreenFor({ ...constellation, id: 'continue:voiceprint-growth' }),
-    ).toBe('voice-constellation')
-    // A button, not a link: the web route would open over the whole shell.
-    expect(linkHref(constellation)).toBeUndefined()
-  })
-
-  it('leaves every other place a link, and a step with none a button', () => {
-    const hash = { id: 'x', label: 'Open Exercises', href: '#/exercises' }
-    expect(pushedScreenFor(hash)).toBeUndefined()
-    expect(linkHref(hash)).toBe('#/exercises')
-    expect(linkHref({ id: 'y', label: 'Retry' })).toBeUndefined()
   })
 })
 

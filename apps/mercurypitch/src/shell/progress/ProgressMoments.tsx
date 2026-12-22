@@ -16,9 +16,9 @@ import type { JSX } from 'solid-js'
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show, } from 'solid-js'
 import type { ProgressActionView, ProgressMomentOptionView, ProgressMomentView, } from '@/features/progress/ProgressPage'
 import { PlayIcon, ShareIcon } from '../icons'
-import { inAppAction, linkHref, momentGlyph, pagerOrder, } from './progress-lines'
+import { inAppAction, momentGlyph, pagerOrder } from './progress-lines'
 import { PROGRESS_PAGE } from './progress-page.messages'
-import { MomentIcon, Tiles } from './progress-parts'
+import { ActionLink, MomentIcon, Tiles } from './progress-parts'
 
 /** How long a pager must be still before the page it shows is chosen. */
 const SETTLE_MS = 140
@@ -45,43 +45,6 @@ interface MomentPageProps {
   onAction?: (action: ProgressActionView) => void
 }
 
-/** The moment's next step, as the card's one filled button. */
-function MomentAction(props: {
-  action: ProgressActionView
-  onAction?: (action: ProgressActionView) => void
-}): JSX.Element {
-  const body = (): JSX.Element => (
-    <>
-      <PlayIcon size={20} />
-      {props.action.label}
-    </>
-  )
-  return (
-    <Show
-      when={linkHref(props.action)}
-      fallback={
-        <button
-          type="button"
-          class="mp-prog-button mp-prog-moment__go"
-          onClick={() => props.onAction?.(props.action)}
-        >
-          {body()}
-        </button>
-      }
-    >
-      {(href) => (
-        <a
-          class="mp-prog-button mp-prog-moment__go"
-          href={href()}
-          onClick={() => props.onAction?.(props.action)}
-        >
-          {body()}
-        </a>
-      )}
-    </Show>
-  )
-}
-
 /** One moment: its kind, what happened, the evidence and the next step. */
 function MomentPage(props: MomentPageProps): JSX.Element {
   const moment = (): ProgressMomentOptionView | undefined =>
@@ -106,9 +69,17 @@ function MomentPage(props: MomentPageProps): JSX.Element {
             <Tiles facts={view().evidence.slice(0, 3)} />
             <p class="mp-prog-moment__basis">{view().confidenceLabel}</p>
             <div class="mp-prog-moment__actions">
+              {/* The moment's next step, as the card's one filled button. */}
               <Show when={inAppAction(view().primaryAction)}>
                 {(action) => (
-                  <MomentAction action={action()} onAction={props.onAction} />
+                  <ActionLink
+                    class="mp-prog-button mp-prog-moment__go"
+                    action={action()}
+                    onAction={props.onAction}
+                  >
+                    <PlayIcon size={20} />
+                    {action().label}
+                  </ActionLink>
                 )}
               </Show>
               <Show when={view().shareable && props.onShare !== undefined}>

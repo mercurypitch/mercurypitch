@@ -322,18 +322,52 @@ describe('the keyboard of a measured range', () => {
   })
 })
 
-describe('where a finished Ascent week leads', () => {
-  it("offers Open Ascent, a link to the web's own page", () => {
-    // The phone has no Ascent of its own yet: this holds the offer as it is.
-    const page = open(pageOf(did('ascent_week_completed')))
-    const row = at(page, '[data-action="path:ascent"]')
-    expect(row.tagName).toBe('A')
-    expect(row.getAttribute('href')).toBe('#/path')
-    expect(row.querySelector('.mp-prog-row__name')?.textContent).toBe(
-      'Open Ascent',
-    )
-    expect(row.querySelector('.mp-prog-row__line')?.textContent).toBe(
-      'Ascent weeks is your most recent recorded path act.',
-    )
+describe('where the page leads', () => {
+  /** Every step the record offers: its name, and the address it links to. */
+  const steps = (page: HTMLElement): (string | null)[][] =>
+    [
+      ...page.querySelectorAll(
+        '.mp-prog-moment__go, [data-action], .mp-prog-coverage .mp-prog-link',
+      ),
+    ].map((step) => [
+      (step.querySelector('.mp-prog-row__name') ?? step).textContent,
+      step.getAttribute('href'),
+    ])
+
+  it('to a place of its own from every kind of run, or nowhere', () => {
+    // Challenges and the Legend's attempts have pages on the website alone.
+    const rows = (source: SessionSource): (string | null)[] => {
+      const page = open(pageOf({ records: [run(9, 10, source)] }))
+      const row = at(page, '.mp-prog-item')
+      return [
+        row.tagName,
+        row.getAttribute('href'),
+        row.querySelector('.mp-prog-row__chev') === null ? null : 'chevron',
+      ]
+    }
+    expect(rows('practice')).toEqual(['A', '#/singing', 'chevron'])
+    expect(rows('exercise')).toEqual(['BUTTON', null, 'chevron'])
+    expect(rows('challenge')).toEqual(['DIV', null, null])
+    expect(rows('weekly')).toEqual(['DIV', null, null])
+  })
+
+  it("never to a page of the website's, from what an account did", () => {
+    const from = (kind: UserActivityKind): (string | null)[][] => {
+      const page = open(pageOf(did(kind)))
+      // The act is on the page, whether or not it leads anywhere.
+      expect(at(page, '.mp-prog-route__stop').textContent).not.toBe('')
+      return steps(page)
+    }
+    expect(from('melody_created')).toEqual([])
+    expect(from('ascent_week_completed')).toEqual([])
+    expect(from('song_completed')).toEqual([['Open Karaoke', '#/karaoke']])
+  })
+
+  it('from a voiceprint, to nothing the phone does not have', () => {
+    const page = open(pageOf({ voiceprints: [voiceprint(48, 69)] }, false))
+    expect(steps(page)).toEqual([
+      ['Start an exercise', null],
+      ['Keep progress with an account', '#/settings/account'],
+    ])
   })
 })

@@ -8,7 +8,8 @@
 //     the rail and the parked run's pill, to the kit;
 //   - every colour the night draws, the day draws too, so the light theme
 //     never shows a night ink on a white card;
-//   - nothing is set under 13 px.
+//   - nothing is set under 13 px;
+//   - a row of the history reads the same as a link or a button.
 
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
@@ -101,5 +102,15 @@ describe("the Progress page's type", () => {
     ].map((match) => Number(match[1]))
     expect(sizes.length).toBeGreaterThan(30)
     expect(sizes.filter((size) => size < 13)).toEqual([])
+  })
+})
+
+describe('a row of the history that leads somewhere', () => {
+  // A link where its address opens the place, a button where the phone
+  // opens the place itself: a button sets its own font, centred.
+  it('reads the same as a button as it does as a link', () => {
+    const either = ':is(a, button).mp-prog-item'
+    expect(value(ALL, either, 'font')).toBe('inherit')
+    expect(value(ALL, either, 'text-align')).toBe('left')
   })
 })
