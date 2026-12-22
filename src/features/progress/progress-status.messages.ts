@@ -5,7 +5,7 @@
 // TRANSLATOR NOTE. The Progress page reads a singer's record from the phone
 // and from their account. These are the lines it shows when that read failed,
 // whole or in part, under a heading that says so. The tone is plain and
-// calm: nothing the singer did is lost.
+// says what still stands: nothing the singer did is lost.
 
 import { defineCopy } from '@/lib/i18n/copy'
 
