@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The languages the app is offered in, for the App languages screen of
+     Android 13 and later: the store column of LOCALES
+     (apps/mercurypitch/store-contents.mjs), and no other. "Match this
+     phone" follows what a singer picks there. -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
+    <locale android:name="es" />
+</locale-config>
