@@ -2501,6 +2501,13 @@ before it is saved.
 **Rule:** when a test stubs `requestAnimationFrame`, or fakes the clock around something that draws, pass `toFake` with the timers it drives (`['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date']`, and `'performance'` where the code reads `performance.now()`). Take a guard out once to see its test go red.
 **See:** `playingIn` in `src/features/stem-mixer/clock-stall.fixture.ts`.
 
+### Look for a notice at each second of a fake clock's wait
+
+**Symptom:** a pin of a call that gets no answer moved the clock past the call's deadline and found no notice, though the screen had raised one.
+**Cause:** a notice takes itself away after a few seconds, on the same clock. One step past the deadline raised it and took it away before the test looked.
+**Rule:** move the clock a second at a time and look after each, inside `vi.waitFor` (`await vi.advanceTimersByTimeAsync(1000)`, then the assertion).
+**See:** `apps/mercurypitch/src/shell/settings/account-answers-english.test.tsx` (`says so once its time is up`)
+
 ### Hold the draw in a test that presses a fixed answer
 
 **Symptom:** a pin of the Ear Lab's pair practice passed as it was written, then failed about one run in three with nothing changed: no slip was offered, so no practice ran.
