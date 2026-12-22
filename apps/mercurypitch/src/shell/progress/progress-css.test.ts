@@ -105,6 +105,16 @@ describe("the Progress page's type", () => {
   })
 })
 
+describe('the top line of a moment', () => {
+  it('keeps its kind on one line, and the period beside it wraps', () => {
+    expect(value(ALL, '.mp-prog-chip', 'white-space')).toBe('nowrap')
+    expect(value(ALL, '.mp-prog-chip', 'flex')).toBe('none')
+    expect(value(ALL, '.mp-prog-moment__top .mp-prog-meta', 'text-align')).toBe(
+      'right',
+    )
+  })
+})
+
 describe('a row of the history that leads somewhere', () => {
   // A link where its address opens the place, a button where the phone
   // opens the place itself: a button sets its own font, centred.

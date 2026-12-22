@@ -189,8 +189,9 @@ export type VoiceConstellationMessages = typeof EN
  * English and a Spanish sample's average advance in its font. What is not
  * listed wraps.
  *
- *   state         on a card's pill, which cuts what is longer: 128.9 px of
- *                 Inter 700 at 9.76 px in capitals (6.66). The details have
+ *   state         on one line of a card's pill: 128.9 px of Inter 700 at
+ *                 9.76 px in capitals (6.66). What is longer takes a second
+ *                 line, as it does on a phone 320 px wide. The details have
  *                 more than twice that
  *   neighborhood, referenceRange, broadGuide, revealed
  *                 a fact's name and its value on one line, 318 px for the

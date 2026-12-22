@@ -645,18 +645,18 @@
   bottom: 10px;
   z-index: 1;
   max-width: calc(100% - 20px);
-  overflow: hidden;
   padding: 5px 8px;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
+  /* Round at the ends on one line; on a narrow phone it takes two. */
+  border-radius: 14px;
   color: #e7e3f0;
   background: rgba(6, 6, 12, 0.72);
   font-size: 0.61rem;
   font-weight: 700;
   letter-spacing: 0.07em;
-  text-overflow: ellipsis;
+  text-align: center;
   text-transform: uppercase;
-  white-space: nowrap;
+  text-wrap: balance;
   backdrop-filter: blur(8px);
 }
 
