@@ -22,7 +22,7 @@ export const MESSAGES = registerCatalog('i18n:what-counts.es', {
     'Una clasificación solo significa algo cuando todo el mundo ha cantado lo mismo. La melodía de una práctica la eliges tú, y un ejercicio lo repites tantas veces como quieras, así que ninguno de los dos sirve para comparar a unas personas con otras. Se puntúan para ti, y cuentan igualmente para tu racha, tus insignias y tus totales.',
   counted: 'Dónde se cuentan tus rondas',
   countedText:
-    'Con la sesión iniciada, tus rondas se cuentan en toda tu cuenta, en cada dispositivo en el que inicies sesión. Sin sesión, se cuentan en el dispositivo en el que las hiciste, y por cada dirección del sitio web, así que las rondas del sitio de desarrollo no se suman a las del principal. Al iniciar sesión, se juntan.',
+    'Con la sesión iniciada, tus rondas se cuentan en toda tu cuenta, en cada dispositivo en el que inicies sesión. Sin sesión, la app y cada navegador las cuentan por separado. Al iniciar sesión, se juntan.',
   published: 'Publicar no añade una ronda',
   publishedText:
     'Los resultados de Comunidad son copias de rondas completadas, y las melodías son las que has compartido. Publicar o ver un resultado no añade una ronda al historial de práctica de nadie. Los resultados y las melodías publicados se cuentan aparte de tus totales de rondas.',

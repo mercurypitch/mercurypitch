@@ -263,7 +263,7 @@ describe('the drill room', () => {
 
   // An iPhone whose own session says its speaker while the sound is on
   // AirPlay (airplay-suspicion.ts): the page's newest context at 44.1 kHz.
-  it('says Resume plays through the phone speaker only where the sound is there, never on AirPlay alone', () => {
+  it('says Resume plays through the speaker only where the sound is there, never on AirPlay alone', () => {
     vi.spyOn(console, 'info').mockImplementation(() => undefined)
     setAudioRouteForTests('speaker', 'Speaker', 48000)
     notePageAudioContext({ sampleRate: 44100 })
@@ -280,13 +280,13 @@ describe('the drill room', () => {
     })
     const stopped = screen.getByTestId('merc-sound-stopped')
     expect(stopped).toHaveTextContent('Your answers so far are kept.')
-    expect(stopped).not.toHaveTextContent('phone speaker')
+    expect(stopped).not.toHaveTextContent('Resume plays')
 
     // A check finds the sound back on the speaker.
     notePageAudioContext({ sampleRate: 48000 })
 
     expect(stopped).toHaveTextContent(
-      'Your answers so far are kept. Resume plays through the phone speaker; headphones give a truer reading.',
+      'Your answers so far are kept. Resume plays through the speaker; headphones give a truer reading.',
     )
   })
 

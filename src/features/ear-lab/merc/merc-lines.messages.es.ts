@@ -176,7 +176,7 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.es', {
   }),
   answersKept: 'Tus respuestas hasta ahora se conservan.',
   onSpeaker:
-    '«Reanudar» usa el altavoz del teléfono; con auriculares, la lectura es más fiel.',
+    '«Reanudar» usa el altavoz; con auriculares, la lectura es más fiel.',
 
   // ── A calibration, before it starts ──
   calibrationSub: 'Sellada. La única lectura que marca el cristal.',
@@ -192,8 +192,7 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.es', {
     question: 'Después de responder, puedes volver a oír la pregunta.',
   }),
   headphonesHead: 'Los auriculares ayudan',
-  headphonesLine:
-    'El altavoz de un teléfono emborrona las diferencias más finas.',
+  headphonesLine: 'Un altavoz pequeño emborrona las diferencias más finas.',
   marksHead: 'Marca el cristal',
   marksLine: 'Sella el punto en el que estás ahora.',
   marksLineFrom:

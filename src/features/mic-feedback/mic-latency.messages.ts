@@ -43,7 +43,7 @@ const EN = {
     'Use speakers, not headphones: the microphone has to hear the clicks. Moderate volume, and stay quiet for the few seconds it runs.',
   // Also before a run, when the sound goes to a TV.
   tvNote:
-    "On a TV, hold the phone near the TV's speaker, and turn off the TV's automatic volume if it has one: it can hide the clicks.",
+    "On a TV, hold this device near the TV's speaker, and turn off the TV's automatic volume if it has one: it can hide the clicks.",
   // The number in use. With the sound on a TV or a Bluetooth speaker, the
   // number is kept for that route alone; until a run there keeps one, the
   // number in use is the phone's own.
@@ -91,13 +91,13 @@ const EN = {
   noNumber: 'The run did not produce a usable number.',
   // The same, with the sound on a TV or a Bluetooth speaker.
   notHeardTv:
-    "The clicks never came back. Check that the sound plays from the TV with its volume up, hold the phone near the TV's speaker, and try again.",
+    "The clicks never came back. Check that the sound plays from the TV with its volume up, hold this device near the TV's speaker, and try again.",
   notHeardSpeaker:
     'The clicks never came back. Check that the sound plays from the speaker with its volume up, and try again.',
   tooFewHitsTv:
-    "Only a few clicks came back clearly from the TV. Hold the phone near the TV's speaker, turn off the TV's automatic volume (often called Auto Volume or AI Sound), and try again.",
+    "Only a few clicks came back clearly from the TV. Hold this device near the TV's speaker, turn off the TV's automatic volume (often called Auto Volume or AI Sound), and try again.",
   tooFewHitsSpeaker:
-    'Only a few clicks came back clearly from the speaker. Hold the phone near it, turn it up a little, and try again.',
+    'Only a few clicks came back clearly from the speaker. Hold this device near it, turn the volume up a little, and try again.',
   // The clicks came back, but later than anyone can sing along with, so no
   // number was kept. `{from}` is `theTv` on AirPlay and HDMI, and
   // `theSpeaker` on Bluetooth. Then what to try, by route.
@@ -105,10 +105,10 @@ const EN = {
   theSpeaker: 'The speaker',
   tooLate: select({
     airplay:
-      '{from} plays the sound about {seconds} s after the phone sends it, too late to sing along with, so no number was kept. If only the sound goes to the TV, use Screen Mirroring instead: it sends the picture with the sound, and much sooner.',
-    hdmi: "{from} plays the sound about {seconds} s after the phone sends it, too late to sing along with, so no number was kept. Turn on the TV's game mode, if it has one, and try again.",
+      '{from} plays the sound about {seconds} s behind, too late to sing along with, so no number was kept. If only the sound goes to the TV, use Screen Mirroring instead: it sends the picture with the sound, and much sooner.',
+    hdmi: "{from} plays the sound about {seconds} s behind, too late to sing along with, so no number was kept. Turn on the TV's game mode, if it has one, and try again.",
     bluetooth:
-      "{from} plays the sound about {seconds} s after the phone sends it, too late to sing along with, so no number was kept. Use the phone's own speaker, or a wired one, instead.",
+      '{from} plays the sound about {seconds} s behind, too late to sing along with, so no number was kept. Use the built-in speaker, or a wired one, instead.',
   }),
 
   // ── Notices, once the panel closes ──

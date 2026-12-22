@@ -29,10 +29,10 @@ describe('WhatCountsGuide', () => {
     )
   })
 
-  it('explains that signed-out counts are per device and per site', () => {
+  it('explains that signed-out counts are kept apart until you sign in', () => {
     render(() => <WhatCountsGuide />)
     expect(
-      screen.getByText(/runs done on the dev site are not the same pile/i),
+      screen.getByText(/the app and each browser keep a count of their own/i),
     ).toBeInTheDocument()
   })
 

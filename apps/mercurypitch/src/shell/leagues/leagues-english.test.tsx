@@ -153,7 +153,7 @@ describe('the Leagues screen, word for word', () => {
       ...THIS_WEEK,
       '[Standings]',
       'Standings',
-      'The standings show once this phone can reach them.',
+      'The standings show here once they load.',
       ...THE_LADDER,
     ])
   })

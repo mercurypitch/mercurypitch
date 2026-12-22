@@ -25,7 +25,7 @@ export const MESSAGES = registerCatalog('i18n:mic-latency.es', {
   speakers:
     'Usa altavoces, no auriculares: el micrófono tiene que oír los clics. Pon un volumen moderado y guarda silencio los pocos segundos que dura.',
   tvNote:
-    'En un televisor, acerca el teléfono al altavoz del televisor y desactiva su volumen automático, si lo tiene: puede tapar los clics.',
+    'En un televisor, acerca este dispositivo a su altavoz y desactiva su volumen automático, si lo tiene: puede tapar los clics.',
   current: 'Ahora está en {latency} para esta entrada.',
   currentOnRoute: 'Ahora está en {latency} para esta entrada por {route}.',
   currentNotOnRoute:
@@ -69,21 +69,21 @@ export const MESSAGES = registerCatalog('i18n:mic-latency.es', {
     'Los valores no coinciden entre sí: seguramente se ha tomado otro ruido por un clic. Vale la pena repetir la medición.',
   noNumber: 'La medición no ha dado un valor que se pueda usar.',
   notHeardTv:
-    'Los clics no han vuelto. Comprueba que el sonido sale por el televisor con el volumen alto, acerca el teléfono a su altavoz y vuelve a intentarlo.',
+    'Los clics no han vuelto. Comprueba que el sonido sale por el televisor con el volumen alto, acerca este dispositivo a su altavoz y vuelve a intentarlo.',
   notHeardSpeaker:
     'Los clics no han vuelto. Comprueba que el sonido sale por el altavoz con el volumen alto y vuelve a intentarlo.',
   tooFewHitsTv:
-    'Solo han vuelto con claridad unos pocos clics del televisor. Acerca el teléfono a su altavoz, desactiva su volumen automático (suele llamarse Auto Volume o AI Sound) y vuelve a intentarlo.',
+    'Solo han vuelto con claridad unos pocos clics del televisor. Acerca este dispositivo a su altavoz, desactiva su volumen automático (suele llamarse Auto Volume o AI Sound) y vuelve a intentarlo.',
   tooFewHitsSpeaker:
-    'Solo han vuelto con claridad unos pocos clics del altavoz. Acércale el teléfono, sube un poco el volumen y vuelve a intentarlo.',
+    'Solo han vuelto con claridad unos pocos clics del altavoz. Acércale este dispositivo, sube un poco el volumen y vuelve a intentarlo.',
   theTv: 'El televisor',
   theSpeaker: 'El altavoz',
   tooLate: select({
     airplay:
-      '{from} reproduce el sonido unos {seconds}\u00a0s después de que el teléfono lo envíe, demasiado tarde para cantar a la vez, así que no se ha guardado ningún valor. Si al televisor solo va el sonido, usa mejor Duplicar Pantalla, que envía la imagen con el sonido, y mucho antes.',
-    hdmi: '{from} reproduce el sonido unos {seconds}\u00a0s después de que el teléfono lo envíe, demasiado tarde para cantar a la vez, así que no se ha guardado ningún valor. Activa el modo de juego del televisor, si lo tiene, y vuelve a intentarlo.',
+      '{from} reproduce el sonido con unos {seconds}\u00a0s de retraso, demasiado para cantar a la vez, así que no se ha guardado ningún valor. Si al televisor solo va el sonido, usa mejor Duplicar Pantalla, que envía la imagen con el sonido, y mucho antes.',
+    hdmi: '{from} reproduce el sonido con unos {seconds}\u00a0s de retraso, demasiado para cantar a la vez, así que no se ha guardado ningún valor. Activa el modo de juego del televisor, si lo tiene, y vuelve a intentarlo.',
     bluetooth:
-      '{from} reproduce el sonido unos {seconds}\u00a0s después de que el teléfono lo envíe, demasiado tarde para cantar a la vez, así que no se ha guardado ningún valor. Usa mejor el altavoz del teléfono, o uno con cable.',
+      '{from} reproduce el sonido con unos {seconds}\u00a0s de retraso, demasiado para cantar a la vez, así que no se ha guardado ningún valor. Usa mejor el altavoz integrado, o uno con cable.',
   }),
 
   // ── Notices, once the panel closes ──

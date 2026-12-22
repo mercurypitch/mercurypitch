@@ -88,7 +88,7 @@ const WHAT_COUNTS = [
   'Why some runs are not ranked',
   'A leaderboard only means something when everybody sang the same thing. Practice is a melody you chose yourself and an exercise is one you repeated as often as you liked, so neither is comparable between people. They are scored for you, and they still count toward your streak, your badges and your totals.',
   'Where your runs are counted',
-  'Signed in, your runs are counted across your whole account, on every device you sign in on. Signed out, they are counted on the device you did them on, and that is per site address, so runs done on the dev site are not the same pile as runs done on the main one. Signing in is what joins them up.',
+  'Signed in, your runs are counted across your whole account, on every device you sign in on. Signed out, the app and each browser keep a count of their own. Signing in is what joins them up.',
   'Publishing does not add a run',
   'Community results are copies of completed runs, and melodies are tunes you shared. Publishing or viewing a result does not add a run to anyone’s practice history. Published results and melodies are counted separately from your run totals.',
   'When the score trend stays empty',

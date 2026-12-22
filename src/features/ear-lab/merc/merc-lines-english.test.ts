@@ -295,7 +295,7 @@ describe('in the drill room', () => {
       title: 'The sound stopped',
       cause: 'Mercury Pitch went to the background · the run is paused',
       merc: "I'll wait. This one plays again from the start.",
-      body: 'Your answers so far are kept. Resume plays through the phone speaker; headphones give a truer reading.',
+      body: 'Your answers so far are kept. Resume plays through the speaker; headphones give a truer reading.',
     })
     for (const pair of [true, false]) {
       expect(soundStoppedWords({ ...away, voided: false, pair }).merc).toBe(
@@ -322,7 +322,7 @@ describe('in the drill room', () => {
         },
         {
           head: 'Headphones help',
-          line: 'A phone speaker blurs the finest gaps.',
+          line: 'A small speaker blurs the finest gaps.',
         },
         {
           head: 'It marks the glass',
@@ -345,7 +345,7 @@ describe('in the drill room', () => {
     expect(first.terms.map((term) => term.line)).toEqual([
       'About 50 questions, about three minutes',
       'After you answer, you can hear the question again.',
-      'A phone speaker blurs the finest gaps.',
+      'A small speaker blurs the finest gaps.',
       'This seals where you are now.',
       'Nothing is kept until the end. The glass stays unmarked.',
     ])
@@ -591,7 +591,7 @@ describe("at the day's close", () => {
       title: 'Merc',
       body: "Today's three are waiting in the Ear Lab.",
       refused: 'Notifications are off for Mercury Pitch in Settings.',
-      unavailable: "This phone can't show reminders from Mercury Pitch.",
+      unavailable: "This device can't show reminders from Mercury Pitch.",
       failed: "The reminders couldn't be set. Try again.",
       settings: 'Open Settings',
     })
