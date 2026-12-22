@@ -461,6 +461,31 @@ describe('the button shell in the pseudo-language', () => {
     expect(swept(apart)).toEqual([])
   })
 
+  it("says whose rating a pair practice left alone, the drill's or a set's", () => {
+    for (const set of [false, true]) {
+      const frame = buttons()
+      drawButtons(
+        frame.controller,
+        set ? { lessonSet: { asks: listWords(['P4', 'P5']), note: '' } } : {},
+      )
+      frame.setPractice(['first', 'second'])
+      frame.setResult({
+        correct: 0,
+        total: 0,
+        rating: RATING,
+        ratingDelta: 0,
+        outcomes: [],
+      })
+
+      // For a sentence that names the drill (merc-lines.messages.ts).
+      expect(room().plate?.()).toMatchObject({
+        kind: 'practice',
+        owner: { drill: said('The Pull'), set },
+      })
+      cleanup()
+    }
+  })
+
   it("says what a pair practice's player answered, in each of the stations' verbs", () => {
     for (const verb of [undefined, 'tapped', 'sang'] as const) {
       const frame = buttons()

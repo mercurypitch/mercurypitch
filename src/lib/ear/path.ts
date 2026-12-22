@@ -9,12 +9,17 @@
 // does not gate it. The order is the order a listener tends to meet
 // them in, not a syllabus — a desk reading before a seal lights the
 // desk's orb and leaves the seal's dark.
+//
+// The words are messages (path.messages.ts). `earPath` reads each as it
+// lays the path out, so call it where the path is drawn: in a memo or in
+// JSX, which lays it out again in a new language.
 // ============================================================
 
 import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
 import { DESK_TRACKS } from './desk'
-import { FACULTY_LABEL } from './drills'
+import { EAR_LAB_CLOUD } from './ear-lab.cloud.messages'
 import type { ColumnFaculty } from './mercury-index'
+import { EAR_PATH } from './path.messages'
 import { WILD_TRACKS } from './wild'
 
 /** Where an orb points. `regulation` is the bench's own Today plate. */
@@ -92,57 +97,57 @@ export function earPath(snapshot: PathSnapshot): PathMilestone[] {
   return [
     {
       id: 'first-reading',
-      label: 'First reading',
-      note: 'Any instrument, any run.',
+      label: EAR_PATH.firstReading,
+      note: EAR_PATH.firstReadingNote,
       view: 'hairline',
       lit: attempted.size > 0,
     },
     {
       id: 'first-seal',
-      label: 'First seal',
-      note: 'A Calibration run marks the Column.',
+      label: EAR_PATH.firstSeal,
+      note: EAR_PATH.firstSealNote,
       view: 'calibration',
       lit: seals.length > 0,
     },
     ...PATH_FACULTIES.map(
       (faculty): PathMilestone => ({
         id: `sealed-${faculty}`,
-        label: `${FACULTY_LABEL[faculty]} sealed`,
-        note: `A seal carrying a ${FACULTY_LABEL[faculty]} reading.`,
+        label: EAR_PATH.sealed(faculty),
+        note: EAR_PATH.sealedNote(faculty),
         view: FACULTY_VIEW[faculty],
         lit: seals.some((parts) => parts.includes(faculty)),
       }),
     ),
     {
       id: 'first-rhythm',
-      label: 'First rhythm take',
-      note: 'Pulse, The Chart, Subdivide, Drift or the Grid.',
+      label: EAR_PATH.firstRhythm,
+      note: EAR_PATH.firstRhythmNote,
       view: 'pulse',
       lit: any(attempted, RHYTHM_DRILLS),
     },
     {
       id: 'first-wild',
-      label: 'First page of the Field Book',
+      label: EAR_PATH.firstWild,
       // A native build without Cloud cannot import a song of one's own, so
       // its Field Book reads the examples: a conditional that build folds.
       note:
         IS_NATIVE_BUILD && !KARAOKE_IMPORT
-          ? 'A drill on one of the example songs.'
-          : 'A drill on one of your own songs.',
+          ? EAR_PATH.firstWildNote
+          : EAR_LAB_CLOUD.firstWildNote,
       view: 'field-book',
       lit: any(attempted, WILD_TRACKS),
     },
     {
       id: 'first-desk',
-      label: 'First desk reading',
-      note: 'Color, Weight or Critique at the desk.',
+      label: EAR_PATH.firstDesk,
+      note: EAR_PATH.firstDeskNote,
       view: 'desk',
       lit: any(attempted, DESK_TRACKS),
     },
     {
       id: 'regulation',
-      label: 'Thirty days of regulation',
-      note: 'A finished sprint on thirty days.',
+      label: EAR_PATH.regulation,
+      note: EAR_PATH.regulationNote,
       view: 'regulation',
       lit: days >= REGULATION_DAYS,
       progress: { done: Math.min(days, REGULATION_DAYS), of: REGULATION_DAYS },

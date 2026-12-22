@@ -5,21 +5,30 @@
 // and the Ear Report as the one filled button, Done under it. No medal,
 // no seal: the headline says it. In the drill room's light, as the
 // bench mock-ups draw it.
+//
+// The words are messages: the day's own in day-done.messages.ts, the
+// path's in lib/ear/path.messages.ts.
 // ============================================================
 
 import type { JSX } from 'solid-js'
 import { createUniqueId, For, onMount, Show } from 'solid-js'
 import { MercPresence } from '@/components/room-kit/MercPresence'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import { IconCheck, IconChevron, IconClose } from '@/features/ear-lab/ear-icons'
 import { FACULTY_LABEL, findIdentificationDrill, findThresholdDrill, } from '@/lib/ear/drills'
 import type { PathMilestone } from '@/lib/ear/path'
 import { pathCount } from '@/lib/ear/path'
+import { EAR_PATH } from '@/lib/ear/path.messages'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { earToday, sprintHistory, todaysSprint } from '@/stores/ear-lab-store'
 import styles from './bench.module.css'
-import { benchDays, orbLine, REPORT_LINE, TODAY_DONE } from './merc-lines'
+import { DAY_DONE } from './day-done.messages'
+import { benchDays, orbLine, TODAY_DONE } from './merc-lines'
+import { MERC_LINES } from './merc-lines.messages'
 import { PathOrbs } from './PathOrbs'
 import { remindersOffered } from './reminder'
 import { ReminderRow } from './ReminderRow'
+import type { TodayMove } from './session'
 import { todayMoves } from './session'
 import { mercStill } from './stills'
 
@@ -36,6 +45,15 @@ function nameOf(drillId: string): string {
     findIdentificationDrill(drillId)?.name ??
     drillId
   )
+}
+
+/** After a row's faculty: what kind of number the drill's run left it, or
+ *  nothing where it left none. */
+function moveKind(move: TodayMove | undefined): string {
+  if (move === undefined) return ''
+  return move.before === null
+    ? ` ${DAY_DONE.firstReading}`
+    : ` · ${DAY_DONE.moveKind(move.caption)}`
 }
 
 export function TodayDone(props: {
@@ -69,8 +87,8 @@ export function TodayDone(props: {
     }
     const next = props.milestones.find((milestone) => !milestone.lit)
     return next === undefined
-      ? 'Every orb on the path is lit.'
-      : `Next on the path: ${next.label}.`
+      ? EAR_PATH.allLit
+      : EAR_PATH.next({ orb: next.label })
   }
   return (
     <section
@@ -84,7 +102,7 @@ export function TodayDone(props: {
       <button
         type="button"
         class={styles.sheetClose}
-        aria-label="Close, back to the Ear Lab"
+        aria-label={DAY_DONE.close}
         onClick={() => props.onClose()}
       >
         <IconClose size={18} />
@@ -111,12 +129,17 @@ export function TodayDone(props: {
 
       <section
         class={`${styles.card} ${styles.moves}`}
-        aria-label="What moved today"
+        aria-label={DAY_DONE.moves}
       >
         <For each={plan()}>
           {(segment) => {
             const move = () =>
               moves().find((entry) => entry.drillId === segment.drillId)
+            const after = () => (
+              <span class={styles.moveAfter}>
+                {move()?.after ?? DAY_DONE.done}
+              </span>
+            )
             return (
               <div class={styles.move}>
                 <span class={styles.moveCheck} aria-hidden="true">
@@ -126,22 +149,33 @@ export function TodayDone(props: {
                   <b>{nameOf(segment.drillId)}</b>
                   <small>
                     {facultyOf(segment.drillId)}
-                    {move() === undefined
-                      ? ''
-                      : move()?.before === null
-                        ? ' · first reading'
-                        : ` · ${move()?.caption ?? ''}`}
+                    {moveKind(move())}
                   </small>
                 </span>
-                <Show when={move()?.before}>
+                <Show when={move()?.before} fallback={after()}>
                   {(before) => (
-                    <span class={styles.moveBefore}>
-                      {before()}
-                      <span class={styles.srOnly}> to </span>
-                    </span>
+                    <For
+                      each={withSlots(
+                        DAY_DONE.moved(slots('before', 'after')),
+                        {
+                          before: () => (
+                            <span class={styles.moveBefore}>{before()}</span>
+                          ),
+                          after,
+                        },
+                      )}
+                    >
+                      {(part) =>
+                        // The words between the two are for a screen reader.
+                        typeof part === 'string' ? (
+                          <span class={styles.srOnly}>{part}</span>
+                        ) : (
+                          part
+                        )
+                      }
+                    </For>
                   )}
                 </Show>
-                <span class={styles.moveAfter}>{move()?.after ?? 'done'}</span>
               </div>
             )
           }}
@@ -151,12 +185,15 @@ export function TodayDone(props: {
       <section
         class={styles.card}
         style={{ 'margin-top': '14px' }}
-        aria-label="The Ear Path"
+        aria-label={EAR_PATH.title}
       >
         <div class={styles.cardHead}>
-          <h2 class={styles.h2}>The Ear Path</h2>
+          <h2 class={styles.h2}>{EAR_PATH.title}</h2>
           <span class={styles.count}>
-            {count().lit} of {count().of} lit
+            {withSlots(EAR_PATH.count(count().of, slots('lit', 'n')), {
+              lit: () => count().lit,
+              n: () => count().of,
+            })}
           </span>
         </div>
         <PathOrbs
@@ -177,10 +214,10 @@ export function TodayDone(props: {
         data-testid="merc-day-report"
         onClick={() => props.onReport()}
       >
-        Ear Report
+        {MERC_LINES.earReport}
         <IconChevron size={18} class={styles.onward} />
       </button>
-      <p class={styles.reportLine}>{REPORT_LINE}</p>
+      <p class={styles.reportLine}>{MERC_LINES.reportLine}</p>
 
       <button
         type="button"
@@ -188,7 +225,7 @@ export function TodayDone(props: {
         data-testid="merc-day-done"
         onClick={() => props.onClose()}
       >
-        Done
+        {ROOM_KIT.done}
       </button>
     </section>
   )

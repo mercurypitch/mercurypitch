@@ -36,12 +36,14 @@ const EN = {
   // The drill a station leads with, by its name, and how many more it has.
   cast: plural({ other: '{lead} + {n}' }),
   // Wild's cast: the page its drills open on. The card has little room: a
-  // short name for it will do here.
+  // short name for it will do here. Each song on Wild's sheet has it too,
+  // under its name.
   fieldBook: 'The Field Book',
 
   // ── Beside the number ──
   sealed: 'sealed',
   practice: 'practice',
+  // Also under the number on a row of a station's sheet.
   settling: 'settling',
   // Where a rating comes from: the one drill played, by its name, or how
   // many of the station's drills its mean is of (two or more).
@@ -49,6 +51,10 @@ const EN = {
   fromDrills: plural({ other: 'from {n} drills' }),
   // Wild's: it comes from the Field Book.
   fromFieldBook: 'Field Book',
+
+  // ── In the number's place, before there is one ──
+  // On a row of a station's sheet.
+  unmeasured: 'Unmeasured',
 
   // ── Under the number: which way is better ──
   // A difference the ear still hears, in cents or milliseconds: a smaller
@@ -91,6 +97,10 @@ export type EarStationsMessages = typeof EN
  *                 is too long to stand there: 144 px of the same, 22 drawn
  *   lowerIsFiner, higherIsStronger, ratedPerSong
  *                 the card's last line: 144 px of the same
+ *   unmeasured    a row of the station's sheet, beside a drill's name as
+ *                 long as it may be (14 characters of Inter 600 at 16 px):
+ *                 107 px of Inter 500 at 13 px. The card has 144 px of Inter
+ *                 500 at 14 px for it
  *   noSongs, songsRead
  *                 in the number's place: 144 px of Inter 500 at 14 px (6.97)
  *
@@ -113,6 +123,7 @@ const BUDGETS = {
   lowerIsFiner: 22,
   higherIsStronger: 22,
   ratedPerSong: 22,
+  unmeasured: 16,
   noSongs: 20,
   songsRead: 20,
 } as const

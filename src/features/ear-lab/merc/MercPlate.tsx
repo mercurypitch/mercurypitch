@@ -399,7 +399,7 @@ export function PracticePlateView(props: {
           }
         >
           <p class={styles.strong}>
-            {untouchedLine(props.plate.source, props.plate.rating)}
+            {untouchedLine(props.plate.owner, props.plate.rating)}
           </p>
           <p class={styles.stats}>
             {roundsLine(

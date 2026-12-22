@@ -397,6 +397,13 @@ export const KARAOKE_STAGE_2 = [
     'i18n:keep-cloud',
     "Keep's free song and launch gift, in the build's languages",
   ],
+  // The Ear Lab's lines that name a singer's own songs, in a messages module
+  // of their own (src/lib/ear/ear-lab.cloud.messages.ts): a build without
+  // Cloud names the example songs instead.
+  [
+    'i18n:ear-lab-cloud',
+    "the Ear Lab's lines on a singer's own songs, in the build's languages",
+  ],
   [
     'Sign up and confirm your email for 1 free song a month',
     "the Cloud offer's free account",

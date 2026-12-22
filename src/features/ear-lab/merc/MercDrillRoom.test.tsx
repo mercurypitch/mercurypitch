@@ -388,6 +388,7 @@ describe('a pair practice', () => {
         against: PAIR,
         rating: 1210,
         source: 'Leap rating',
+        owner: { drill: 'Leap', set: false },
         rounds: 8,
         right: 6,
         outcomes: [],
