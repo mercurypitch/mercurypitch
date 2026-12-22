@@ -8,9 +8,11 @@
 
 import type { Accessor } from 'solid-js'
 import { createSignal, onCleanup } from 'solid-js'
+import { thisDeviceLower } from '@/lib/device-noun'
 import type { KaraokeVoiceTakeCapture } from '@/lib/domain/karaoke-voice-take'
 import { keepKaraokeVoiceTake } from '@/lib/domain/karaoke-voice-take'
 import type { MicScore } from '@/lib/mic-scoring'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import type { TakeRecorder } from '@/lib/voice-capture'
 import { createTakeRecorder, inspectVoiceTake } from '@/lib/voice-capture'
 import type { VoiceAtlasRawFrame } from '@/lib/voice-contour'
@@ -174,7 +176,9 @@ export function useKaraokeVoiceCaptureController(
     if (next === null) {
       setState('unsupported')
       setMessage(
-        'Pitch scoring worked, but this browser cannot prepare an audio replay.',
+        IS_NATIVE_BUILD
+          ? `Pitch scoring worked, but ${thisDeviceLower()} cannot prepare an audio replay.`
+          : 'Pitch scoring worked, but this browser cannot prepare an audio replay.',
       )
       return
     }
@@ -252,7 +256,9 @@ export function useKaraokeVoiceCaptureController(
         resetPreparedTake()
         setState('error')
         setMessage(
-          'Your score is safe, but the replay could not be prepared in this browser.',
+          IS_NATIVE_BUILD
+            ? `Your score is safe, but the replay could not be prepared on ${thisDeviceLower()}.`
+            : 'Your score is safe, but the replay could not be prepared in this browser.',
         )
         return
       }

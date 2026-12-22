@@ -36,6 +36,11 @@ vi.mock('@/lib/native-build', async (importOriginal) => {
 vi.mock('./KaraokeImport', () => ({
   KaraokeImport: () => <div data-testid="karaoke-import" />,
 }))
+const queue = vi.hoisted(() => ({ retry: vi.fn() }))
+vi.mock('./karaoke-import-queue', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  retryImport: queue.retry,
+}))
 
 const panel = vi.hoisted(() => ({
   props: null as null | {
@@ -106,6 +111,7 @@ beforeEach(() => {
   panel.showView.mockClear()
   panel.openGuide.mockClear()
   melodies.load.mockClear()
+  queue.retry.mockClear()
   resetKaraokeRoomForTests()
   setNotifications([])
   setActiveTab(TAB_KARAOKE)
@@ -321,6 +327,23 @@ describe('songs of your own (Stage 2)', () => {
         .getAllByRole('button')
         .map((button) => button.textContent?.trim()),
     ).toEqual(['Guide', 'Settings'])
+  })
+
+  it("send a song asked for again through the room's queue, and the studio stays", () => {
+    build.importing = true
+    const { studio, onDone } = mount()
+
+    studio.onRetry?.('mine')
+
+    expect(queue.retry).toHaveBeenCalledTimes(1)
+    expect(queue.retry).toHaveBeenCalledWith('mine')
+    expect(onDone).not.toHaveBeenCalled()
+  })
+
+  it('send no song again in a build that imports none', () => {
+    const { studio } = mount()
+
+    expect(studio.onRetry).toBeUndefined()
   })
 
   it('say the songs left in the options, which open Settings, where Cloud keeps them', () => {

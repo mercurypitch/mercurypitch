@@ -19,6 +19,7 @@ import { offerTourOnce } from '@/features/tours/offerTourOnce'
 import { formatFileSize } from '@/lib/audio-accept'
 import { stripAudioExtension } from '@/lib/audio-file-name'
 import { IS_DIAGNOSTIC_BUILD } from '@/lib/defaults'
+import { thisDeviceLower } from '@/lib/device-noun'
 import { isTvDevice } from '@/lib/device-tier'
 import { fuzzyScore } from '@/lib/fuzzy-match'
 import { KARAOKE_NIGHT_PATH, karaokeNightSessionUrl, } from '@/lib/karaoke-night-link'
@@ -2115,8 +2116,33 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
   const handleClearStorage = () => {
     deleteAllUvrSessions()
     setShowClearStorageConfirm(false)
-    setDeleteAllToast('Storage cleared (all sessions and stems deleted)')
+    setDeleteAllToast(
+      IS_NATIVE_BUILD
+        ? 'All songs deleted'
+        : 'Storage cleared (all sessions and stems deleted)',
+    )
     setTimeout(() => setDeleteAllToast(''), 2500)
+  }
+
+  /** A song's card asks for it again: the web's way. The app's goes through
+   *  the Karaoke room's queue (uvr-studio-hosting.ts, onRetry). */
+  const handleRetry = (sessionId: string): void => {
+    const s = getUvrSession(sessionId)
+    // Still in flight (e.g. mid auto-resume) → re-attach for
+    // free rather than spawning a duplicate paid job. A
+    // failed/interrupted job means "start over" → fresh run.
+    if (
+      s?.processingMode === 'server' &&
+      s.apiSessionId !== undefined &&
+      s.apiSessionId !== '' &&
+      (s.status === 'processing' || s.status === 'finalizing')
+    ) {
+      void handleResumeServer(sessionId, { focus: true })
+      return
+    }
+    retryUvrSession(sessionId)
+    setCurrentView('processing')
+    void handleProcessStart(sessionId, s?.processingMode)
   }
 
   // Refresh session outputs from API
@@ -2639,12 +2665,18 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                   onClick={() => setSessionGalleryOpen((v) => !v)}
                   title={sessionGalleryOpen() ? 'Collapse' : 'Expand'}
                 >
-                  <Show
-                    when={allSessions().length > 0}
-                    fallback={<h4>Session Library</h4>}
-                  >
-                    <h4>Recent Sessions</h4>
-                  </Show>
+                  {/* The app calls them songs, as the Karaoke room's list
+                      does. The web's own words are the web's. */}
+                  {IS_NATIVE_BUILD ? (
+                    <h4>Your songs</h4>
+                  ) : (
+                    <Show
+                      when={allSessions().length > 0}
+                      fallback={<h4>Session Library</h4>}
+                    >
+                      <h4>Recent Sessions</h4>
+                    </Show>
+                  )}
                   <Show
                     when={sessionGalleryOpen()}
                     fallback={<ChevronDown size={18} />}
@@ -2718,7 +2750,11 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                     <button
                       class="section-action-btn section-action-btn-danger icon-only"
                       onClick={() => setShowClearStorageConfirm(true)}
-                      title="Clear All Sessions & Cache"
+                      title={
+                        IS_NATIVE_BUILD
+                          ? 'Delete all songs'
+                          : 'Clear All Sessions & Cache'
+                      }
                     >
                       <Trash2 />
                     </button>
@@ -2796,9 +2832,17 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                     {(s) => (
                       <UvrSessionResult
                         sessionId={s.sessionId}
-                        disabled={allSessions().some(
-                          (s) => s.status === 'processing',
-                        )}
+                        // The web separates one song at a time, so every
+                        // card waits for it. The app's songs wait in the
+                        // Karaoke room's queue instead, and only the song
+                        // being separated is busy.
+                        disabled={
+                          IS_NATIVE_BUILD
+                            ? s.status === 'processing'
+                            : allSessions().some(
+                                (s) => s.status === 'processing',
+                              )
+                        }
                         onView={() => {
                           void handleSessionView(s.sessionId)
                         }}
@@ -2808,25 +2852,9 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                         onPlayAlong={(sessionId, preset) => {
                           void handlePlayAlongStart(sessionId, preset)
                         }}
-                        onRetry={(sessionId) => {
-                          const s = getUvrSession(sessionId)
-                          // Still in flight (e.g. mid auto-resume) → re-attach for
-                          // free rather than spawning a duplicate paid job. A
-                          // failed/interrupted job means "start over" → fresh run.
-                          if (
-                            s?.processingMode === 'server' &&
-                            s.apiSessionId !== undefined &&
-                            s.apiSessionId !== '' &&
-                            (s.status === 'processing' ||
-                              s.status === 'finalizing')
-                          ) {
-                            void handleResumeServer(sessionId, { focus: true })
-                            return
-                          }
-                          retryUvrSession(sessionId)
-                          setCurrentView('processing')
-                          void handleProcessStart(sessionId, s?.processingMode)
-                        }}
+                        onRetry={
+                          IS_NATIVE_BUILD ? props.studio?.onRetry : handleRetry
+                        }
                         onReindexStem={(sessionId) => {
                           const session = getUvrSession(sessionId)
                           const fileName =
@@ -3547,13 +3575,26 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
             onClick={() => setShowClearStorageConfirm(false)}
           >
             <div class="delete-all-dialog" onClick={(e) => e.stopPropagation()}>
-              <h4>Clear All Data</h4>
-              <p>
-                This will permanently remove all {allSessions().length} session
-                {allSessions().length !== 1 ? 's' : ''}, generated stems, and
-                original audio files from your local database. This action
-                cannot be undone.
-              </p>
+              {IS_NATIVE_BUILD ? (
+                <>
+                  <h4>Delete all songs?</h4>
+                  <p>
+                    Everything you imported leaves {thisDeviceLower()}. The
+                    example songs stay in the Karaoke room. This cannot be
+                    undone.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h4>Clear All Data</h4>
+                  <p>
+                    This will permanently remove all {allSessions().length}{' '}
+                    session{allSessions().length !== 1 ? 's' : ''}, generated
+                    stems, and original audio files from your local database.
+                    This action cannot be undone.
+                  </p>
+                </>
+              )}
               <div class="delete-all-actions">
                 <button
                   class="delete-all-cancel"
@@ -3562,7 +3603,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                   Cancel
                 </button>
                 <button class="delete-all-confirm" onClick={handleClearStorage}>
-                  <Trash2 /> Clear All
+                  <Trash2 /> {IS_NATIVE_BUILD ? 'Delete all' : 'Clear All'}
                 </button>
               </div>
             </div>

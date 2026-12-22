@@ -856,6 +856,97 @@ describe('a song that fails on the server', () => {
   })
 })
 
+// "Retry" and "Process again" on a song's card in Manage songs. That list
+// holds every song on the phone, so the queue may never have had this one.
+describe('a song asked for again that the queue never listed', () => {
+  function unlisted(id: string, next: Partial<UvrSession> = {}): string {
+    fake.originals.set(id, song(`${id}.mp3`))
+    fake.setSessions?.([
+      ...(fake.sessions?.() ?? []),
+      {
+        sessionId: id,
+        status: 'error',
+        error: 'The separation failed.',
+        progress: 0,
+        processingMode: 'server',
+        originalFile: { name: `${id}.mp3`, size: 3, mimeType: 'audio/mpeg' },
+        createdAt: 1,
+        ...next,
+      } as UvrSession,
+    ])
+    return id
+  }
+
+  it('is listed, and sent from its kept copy', async () => {
+    await started()
+    const id = unlisted('Old Harbour')
+    expect(importRows()).toEqual([])
+
+    retryImport(id)
+    await settle()
+
+    expect(fake.runs.map((run) => run.sessionId)).toEqual([id])
+    expect(lines()).toEqual(['Old Harbour: Sending · 0%'])
+    // Listed for the next launch too, so a send cut off is picked up.
+    expect(
+      JSON.parse(localStorage.getItem(KARAOKE_IMPORTS_KEY) ?? '[]'),
+    ).toEqual([id])
+  })
+
+  it('waits its turn behind the song being sent', async () => {
+    await started()
+    await enqueueImports([song('Long Road North.m4a')])
+    await settle()
+
+    retryImport(unlisted('Old Harbour'))
+    await settle()
+
+    expect(fake.runs).toHaveLength(1)
+    expect(lines()).toEqual([
+      'Old Harbour: Waiting to be sent',
+      'Long Road North: Sending · 0%',
+    ])
+
+    // The server has the first: the second is sent.
+    accept(fake.runs[0] as FakeRun)
+    await settle()
+    expect(fake.runs.map((run) => run.sessionId)[1]).toBe('Old Harbour')
+  })
+
+  it('is collected, not sent again, where the server still has it', async () => {
+    await started()
+    const id = unlisted('Old Harbour', {
+      status: 'interrupted',
+      error: undefined,
+      apiSessionId: 'rp_old',
+    })
+
+    retryImport(id)
+    await settle()
+
+    expect(fake.resumed).toEqual([id])
+    expect(fake.runs).toEqual([])
+    expect(lines()).toEqual(['Old Harbour: Waiting for a studio slot'])
+  })
+
+  it('opens the plans when no songs are left, and stays in line', async () => {
+    await started()
+    const opened = vi.fn()
+    const letGo = setImportGateHandler(opened)
+
+    retryImport(unlisted('Old Harbour'))
+    await settle()
+    ;(fake.runs[0] as FakeRun).reject(refusal(402))
+    await settle()
+
+    expect(opened).toHaveBeenCalledTimes(1)
+    expect(lines()).toEqual([
+      'Old Harbour: Waiting for your songs to come back',
+    ])
+    letGo()
+  })
+})
+
 describe('a ready song no longer on the phone', () => {
   /** A song separated, saved and announced: its row gone, as a launch
    *  finds it. */
@@ -920,6 +1011,31 @@ describe('removing a row', () => {
       JSON.parse(localStorage.getItem(KARAOKE_IMPORTS_KEY) ?? '[]'),
     ).toEqual([])
     expect(queued).toHaveLength(1)
+  })
+
+  it('stops the send of a song removed in the studio, and sends the next', async () => {
+    await started()
+    await enqueueImports([
+      song('Harbour Lights.mp3'),
+      song('Salt and Honey.flac'),
+    ])
+    await settle()
+    const sending = fake.runs[0] as FakeRun
+
+    // The studio removes the session alone: the queue hears of it here.
+    fake.setSessions?.(
+      (fake.sessions?.() ?? []).filter(
+        (s) => s.sessionId !== sending.sessionId,
+      ),
+    )
+    await settle()
+
+    expect(sending.signal?.aborted).toBe(true)
+    expect(fake.runs.map((run) => run.file.name)).toEqual([
+      'Harbour Lights.mp3',
+      'Salt and Honey.flac',
+    ])
+    expect(lines()).toEqual(['Salt and Honey: Sending · 0%'])
   })
 
   it('removes a ready song from the phone, and its New mark with it', async () => {

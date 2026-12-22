@@ -20,7 +20,8 @@
 //
 // Where songs can be imported (Stage 2, KARAOKE_IMPORT), the songs view
 // starts with Import a song, the room's own, and the options say how many
-// songs are left, a tap from Settings, Karaoke (plan §11, mock 10c).
+// songs are left, a tap from Settings, Karaoke (plan §11, mock 10c). A song
+// sent again from its card goes through the room's queue as well.
 
 import type { Component } from 'solid-js'
 import { createSignal, For, Show } from 'solid-js'
@@ -37,6 +38,7 @@ import { melodyStore } from '@/stores/melody-store'
 import { nativeShellApi } from '@/stores/native-shell-store'
 import { showNotification } from '@/stores/notifications-store'
 import { openSettingsSection, setActiveTab } from '@/stores/ui-store'
+import { retryImport } from './karaoke-import-queue'
 import styles from './karaoke-room.module.css'
 import { roomLibrary } from './karaoke-room-library'
 import { requestKaraokeSong } from './karaoke-room-store'
@@ -114,6 +116,9 @@ export const KaraokeStudio: Component<KaraokeStudioProps> = (props) => {
 
   const hosting: UvrStudioHosting = {
     onSing: sing,
+    // A song sent again goes in the room's own line. A plain conditional on
+    // the constant, as StudioImport's: a build without Import has no queue.
+    onRetry: KARAOKE_IMPORT ? retryImport : undefined,
     attach: setControls,
   }
 

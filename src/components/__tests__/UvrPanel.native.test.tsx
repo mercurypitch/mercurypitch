@@ -37,10 +37,11 @@ vi.mock('@/lib/native-build', async (importOriginal) => ({
 }))
 
 /**
- * A separation, stood in for: it finishes at once, as a song's run on the
- * server does when its stems come back, and notes the song it finished.
+ * A separation, stood in for: it notes the song it was started for, and
+ * finishes at once, as a song's run on the server does when its stems come
+ * back.
  */
-const pipeline = vi.hoisted(() => ({ finished: [] as string[] }))
+const pipeline = vi.hoisted(() => ({ started: [] as string[] }))
 vi.mock('@/lib/uvr-processing-pipeline', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   runUvrPipeline: async (
@@ -49,6 +50,7 @@ vi.mock('@/lib/uvr-processing-pipeline', async (importOriginal) => ({
     _mode: string,
     callbacks: ProcessingCallbacks,
   ) => {
+    pipeline.started.push(sessionId)
     await callbacks.onComplete({
       outputs: {
         vocal: `blob:${sessionId}-vocal`,
@@ -56,7 +58,6 @@ vi.mock('@/lib/uvr-processing-pipeline', async (importOriginal) => ({
       },
       stemMeta: {},
     })
-    pipeline.finished.push(sessionId)
   },
 }))
 vi.mock('@/db/services/uvr-service', async (importOriginal) => ({
@@ -208,7 +209,7 @@ function failed(sessionId: string): UvrSession {
 
 beforeEach(() => {
   build.cloud = false
-  pipeline.finished = []
+  pipeline.started = []
   viewport.narrow = false
   runner.onSong = null
   playlists.stop.mockClear()
@@ -226,9 +227,17 @@ afterEach(() => {
   cleanup()
 })
 
+/** Long enough for a run the panel started to reach the pipeline. */
+async function settle(): Promise<void> {
+  for (let i = 0; i < 10; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  }
+}
+
 function openStudio(
   onSing = vi.fn(),
   onViewChange = vi.fn(),
+  onRetry?: UvrStudioHosting['onRetry'],
 ): {
   container: HTMLElement
   onSing: typeof onSing
@@ -238,6 +247,7 @@ function openStudio(
   let attached: UvrStudioControls | null = null
   const studio: UvrStudioHosting = {
     onSing,
+    onRetry,
     attach: (controls) => {
       attached = controls
     },
@@ -356,6 +366,47 @@ describe('the studio library', () => {
     ).toEqual(['Delete this song', 'Delete this song'])
   })
 
+  // The Karaoke room's queue sends the songs one after another, and their
+  // separations overlap on the server. A phone has no reason to wait here.
+  it('leaves the other songs usable while one is separated', () => {
+    build.cloud = true
+    store.sessions.set('song-p', {
+      ...song('song-p'),
+      status: 'processing',
+      progress: 40,
+      outputs: undefined,
+    } as unknown as UvrSession)
+    store.sessions.set('song-c', failed('song-c'))
+    openStudio(undefined, undefined, vi.fn())
+
+    const sing = screen.getAllByRole('button', {
+      name: 'Sing in the Karaoke room',
+    })
+    expect(sing).toHaveLength(2)
+    for (const button of sing) expect(button).toBeEnabled()
+    expect(screen.getByRole('button', { name: /Retry/u })).toBeEnabled()
+  })
+
+  it('calls a song a song, and asks before all of them are deleted', () => {
+    const { container } = openStudio()
+
+    expect(screen.getByRole('heading', { name: 'Your songs' })).toBeTruthy()
+    fireEvent.click(screen.getByTitle('Delete all songs'))
+
+    const dialog = container.querySelector('.delete-all-dialog')
+    expect(
+      [...(dialog?.querySelectorAll('h4, p, button') ?? [])].map((part) =>
+        part.textContent?.trim(),
+      ),
+    ).toEqual([
+      'Delete all songs?',
+      'Everything you imported leaves this phone. The example songs stay in the Karaoke room. This cannot be undone.',
+      'Cancel',
+      'Delete all',
+    ])
+    expect(container.textContent).not.toMatch(/session/iu)
+  })
+
   it('leaves the groups to the studio: no row of tabs', () => {
     const { container } = openStudio()
 
@@ -437,18 +488,32 @@ describe("the web's song pages", () => {
     ).toContain('Processing... 40%')
   })
 
-  it("are not opened by a song's Retry, while it runs again or when it finishes", async () => {
+  // The room's queue sends every song (karaoke-import-queue.ts). The web's
+  // own run went round it: a second send beside the queue's, no plans when
+  // no songs were left, and a song the server still kept paid for again.
+  it("are not opened by a song's Retry, which goes to the studio and starts no run here", async () => {
+    build.cloud = true
+    store.sessions.set('song-c', failed('song-c'))
+    const onRetry = vi.fn()
+    const { container } = openStudio(undefined, undefined, onRetry)
+
+    fireEvent.click(screen.getByRole('button', { name: /Retry/u }))
+    await settle()
+
+    expect(onRetry).toHaveBeenCalledTimes(1)
+    expect(onRetry).toHaveBeenCalledWith('song-c')
+    expect(pipeline.started).toEqual([])
+    expect(store.current).toBeNull()
+    expect(songPage(container)).toEqual([])
+    expect(cards(container)).toHaveLength(3)
+  })
+
+  it('leave a failed song with no Retry where the studio sends none again', () => {
     build.cloud = true
     store.sessions.set('song-c', failed('song-c'))
     const { container } = openStudio()
 
-    fireEvent.click(screen.getByRole('button', { name: /Retry/u }))
-
-    await waitFor(() => expect(pipeline.finished).toEqual(['song-c']))
-    // The run made it the song on screen, as the web's does, and its
-    // finishing is where the web turns to the results page.
-    expect(store.current).toMatchObject({ sessionId: 'song-c' })
-    expect(songPage(container)).toEqual([])
+    expect(screen.queryByRole('button', { name: /Retry/u })).toBeNull()
     expect(cards(container)).toHaveLength(3)
   })
 })

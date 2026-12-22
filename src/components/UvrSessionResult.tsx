@@ -6,6 +6,7 @@ import type { Component } from 'solid-js'
 import { createMemo, createResource, createSignal, For, Show } from 'solid-js'
 import { setSessionStem } from '@/db/services/manual-stem-service'
 import type { PlayAlongPreset, PlayAlongStemKey, } from '@/features/stem-mixer/play-along'
+import { thisDeviceLower } from '@/lib/device-noun'
 import type { ExampleCandidate } from '@/lib/example-session'
 import { isExampleSession } from '@/lib/example-session'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
@@ -133,7 +134,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
     try {
       await addSessionToGroup(props.sessionId, groupId)
     } catch {
-      showNotification('Could not change the session group.', 'error')
+      showNotification('Could not change the group.', 'error')
     }
   }
 
@@ -155,7 +156,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
     try {
       await removeSessionFromGroup(props.sessionId)
     } catch {
-      showNotification('Could not remove the session from its group.', 'error')
+      showNotification('Could not remove the song from its group.', 'error')
     }
   }
 
@@ -239,7 +240,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
     void deleteUvrSessionWithWarning(props.sessionId)
     setShowDeleteConfirm(false)
     if (props.onClose) props.onClose()
-    setToastMessage('Session deleted')
+    setToastMessage(IS_NATIVE_BUILD ? 'Song deleted' : 'Session deleted')
     setTimeout(() => setToastMessage(''), 2500)
   }
 
@@ -1025,11 +1026,23 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
             class="delete-confirm-dialog"
             onClick={(e) => e.stopPropagation()}
           >
-            <h4>Delete Session</h4>
-            <p>
-              This action cannot be undone. The session and all generated files
-              will be permanently removed.
-            </p>
+            {IS_NATIVE_BUILD ? (
+              <>
+                <h4>Delete this song?</h4>
+                <p>
+                  It leaves {thisDeviceLower()}, with everything made from it.
+                  This cannot be undone.
+                </p>
+              </>
+            ) : (
+              <>
+                <h4>Delete Session</h4>
+                <p>
+                  This action cannot be undone. The session and all generated
+                  files will be permanently removed.
+                </p>
+              </>
+            )}
             <div class="delete-confirm-actions">
               <button
                 class="delete-confirm-cancel"

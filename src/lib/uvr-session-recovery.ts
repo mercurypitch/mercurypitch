@@ -14,12 +14,19 @@ const CHECKING_COPY: RecoveryCopy = {
   description: 'Confirming this song is still available on this device.',
 }
 
+/** The app imports a song and sends it from there; it uploads nothing. */
+const CHECKING_COPY_IN_APP: RecoveryCopy = {
+  title: 'Looking for the original',
+  description: 'It is kept until the song is ready.',
+}
+
 /**
  * True in a build with no way to finish a song left unfinished: a native
- * build without Cloud. A retry runs the song's own processing mode
- * (UvrPanel.tsx onRetry), which on a phone is the server's separation, and
- * that is Cloud's. A phone separates nothing itself. Read at call time, as
- * a plain conditional on the constants, which that build folds.
+ * build without Cloud. A retry there goes through the Karaoke room's queue
+ * (karaoke-import-queue.ts, retryImport), which sends the song to the
+ * server, and that is Cloud's. A phone separates nothing itself. Read at
+ * call time, as a plain conditional on the constants, which that build
+ * folds.
  */
 function finishesNoSong(): boolean {
   return IS_NATIVE_BUILD && !KARAOKE_IMPORT
@@ -61,11 +68,19 @@ export function getRecoveryCopy(
   if (finishesNoSong()) {
     return { title: 'Not finished', description: 'Delete this card.' }
   }
-  if (availability === 'checking') return CHECKING_COPY
-  return availability === 'available'
+  if (availability === 'checking') {
+    return IS_NATIVE_BUILD ? CHECKING_COPY_IN_APP : CHECKING_COPY
+  }
+  if (availability === 'available') {
+    return {
+      title: 'Original song kept',
+      description: 'Process it again to finish creating karaoke stems.',
+    }
+  }
+  return IS_NATIVE_BUILD
     ? {
-        title: 'Original song kept',
-        description: 'Process it again to finish creating karaoke stems.',
+        title: 'The original is gone',
+        description: 'Delete this card, or import the song again.',
       }
     : {
         title: 'Original upload unavailable',

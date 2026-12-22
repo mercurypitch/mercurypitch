@@ -6,6 +6,7 @@ import { fireEvent, render, screen, waitFor } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { exampleSessionFrom } from '@/features/karaoke-night/examples-library'
 import { saveAllUvrSessions } from '@/stores/app-store'
+import { actAsIpad } from '@/tests/helpers/ipad-navigator'
 import type { UvrSession } from '@/types/uvr'
 import { UvrSessionResult } from '../UvrSessionResult'
 
@@ -281,6 +282,39 @@ describe('UvrSessionResult Component', () => {
           'Waiting to be sent',
         )
       })
+
+      for (const [device, noun] of [
+        ['a phone', 'phone'],
+        ['an iPad', 'iPad'],
+      ] as const) {
+        it(`asks about the song, not a session, before it is deleted on ${device}`, () => {
+          const restore = noun === 'iPad' ? actAsIpad() : () => undefined
+          try {
+            seedSession({
+              sessionId: 'session-123',
+              status: 'completed',
+              progress: 100,
+              createdAt: Date.now() - 3600000,
+            })
+            render(() => <UvrSessionResult {...defaultProps} />)
+
+            // The app's card has the one action left, so no menu holds it.
+            fireEvent.click(
+              screen.getByRole('button', { name: 'Delete this song' }),
+            )
+
+            const dialog = document.querySelector('.delete-confirm-dialog')
+            expect(dialog?.querySelector('h4')?.textContent).toBe(
+              'Delete this song?',
+            )
+            expect(dialog?.querySelector('p')?.textContent).toBe(
+              `It leaves this ${noun}, with everything made from it. This cannot be undone.`,
+            )
+          } finally {
+            restore()
+          }
+        })
+      }
     })
   })
 
