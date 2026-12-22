@@ -12,6 +12,7 @@ import type { CastReceiverDeps } from '@/lib/cast-receiver/receiver'
 import { DEMO_FRAME_MS, runCastReceiver } from '@/lib/cast-receiver/receiver'
 import type { TvStageFrame, TvStageMessage, TvStageSong, } from '@/lib/tv-stage/protocol'
 import { TV_STAGE_IDLE, TV_STAGE_PROTOCOL } from '@/lib/tv-stage/protocol'
+import { STAGE_ENGLISH } from '@/lib/tv-stage/stage-words'
 
 const SONG: TvStageSong = {
   v: TV_STAGE_PROTOCOL,
@@ -197,6 +198,19 @@ describe('the Cast receiver', () => {
     expect(received.at(-1)?.kind).not.toBe('idle')
     controls.leave('phone')
     expect(receiver.demoing()).toBe(false)
+    expect(received.at(-1)).toEqual(TV_STAGE_IDLE)
+  })
+
+  it('leaves that idle screen in the last phone’s language, and English after one that sent no lines', () => {
+    const { controls, received } = setup()
+    const words = { ...STAGE_ENGLISH, choose: 'CHOOSE?' }
+    controls.message({ ...SONG, words }, 'phone')
+    controls.message(frame(50_000), 'phone')
+    controls.leave('phone')
+    expect(received.at(-1)).toEqual({ ...TV_STAGE_IDLE, words })
+
+    controls.message(SONG, 'older')
+    controls.leave('older')
     expect(received.at(-1)).toEqual(TV_STAGE_IDLE)
   })
 
