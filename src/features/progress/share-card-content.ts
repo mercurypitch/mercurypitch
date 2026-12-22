@@ -6,6 +6,9 @@
 // description, for a screen reader, and how an export ended, for the live
 // region under the sheet. share-card.ts draws the card and hands it on, and
 // passes these types on to whoever imports it. Nothing here imports it back.
+// The words are share-card.messages.ts's.
+
+import { SHARE_CARD } from './share-card.messages'
 
 export interface ProgressShareFact {
   /** Short measured value, for example `4 weeks` or `91%`. */
@@ -44,7 +47,7 @@ export interface ProgressShareMoment {
   handle?: string | null
   /** Omit when there is no real saved trace; no placeholder graph is drawn. */
   trace?: ProgressPitchTrace | null
-  /** The line over the claim, drawn spaced out; "One moment" when absent. */
+  /** The line over the claim, drawn spaced out; the card's own when absent. */
   kicker?: string | null
   /** The bare address at the foot (card-renderer.ts says why bare). */
   site?: string | null
@@ -88,7 +91,12 @@ export function describeCard(
       (fact) => cleanText(fact.value) !== '' && cleanText(fact.label) !== '',
     )
     .slice(0, 3)
-    .map((fact) => `${cleanText(fact.value)} ${cleanText(fact.label)}`)
+    .map((fact) =>
+      SHARE_CARD.figure({
+        value: cleanText(fact.value),
+        label: cleanText(fact.label),
+      }),
+    )
   if (facts.length > 0) sections.push(facts.join(', '))
   if (traceIsDrawn) {
     const traceDescription = cleanText(moment.trace?.description)
@@ -97,49 +105,22 @@ export function describeCard(
   const period = cleanText(moment.period)
   if (period !== '') sections.push(period)
   const handle = cleanText(moment.handle)
-  if (handle !== '') sections.push(`Shared as ${handle}`)
-  sections.push('Mercury Pitch Progress')
+  if (handle !== '') sections.push(SHARE_CARD.sharedAs({ handle }))
+  sections.push(SHARE_CARD.picture)
   return sections.join('. ')
 }
 
+/** How an export ended, in the language the app has as it ends. */
 export function statusFor(
-  outcome: Exclude<ProgressShareOutcome, 'failed'>,
+  outcome: ProgressShareOutcome,
 ): ProgressShareExportStatus {
-  if (outcome === 'shared') {
-    return {
-      outcome,
-      delivered: true,
-      isError: false,
-      role: 'status',
-      live: 'polite',
-      message: 'Progress card shared.',
-    }
-  }
-  if (outcome === 'downloaded') {
-    return {
-      outcome,
-      delivered: true,
-      isError: false,
-      role: 'status',
-      live: 'polite',
-      message: 'Progress card downloaded.',
-    }
-  }
+  const failed = outcome === 'failed'
   return {
     outcome,
-    delivered: false,
-    isError: false,
-    role: 'status',
-    live: 'polite',
-    message: 'Share sheet closed. Nothing was shared or downloaded.',
+    delivered: outcome === 'shared' || outcome === 'downloaded',
+    isError: failed,
+    role: failed ? 'alert' : 'status',
+    live: failed ? 'assertive' : 'polite',
+    message: SHARE_CARD.ended(outcome),
   }
-}
-
-export const FAILED_STATUS: ProgressShareExportStatus = {
-  outcome: 'failed',
-  delivered: false,
-  isError: true,
-  role: 'alert',
-  live: 'assertive',
-  message: 'The progress card could not be exported. Please try again.',
 }

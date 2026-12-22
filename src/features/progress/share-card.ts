@@ -1,6 +1,7 @@
 import { cardToPngBlob, datedFilename, shareCard, } from '@/features/mirror/card-renderer'
+import { SHARE_CARD } from './share-card.messages'
 import type { ProgressPitchPoint, ProgressPitchTrace, ProgressShareExportStatus, ProgressShareFact, ProgressShareMoment, } from './share-card-content'
-import { cleanText, describeCard, FAILED_STATUS, statusFor, } from './share-card-content'
+import { cleanText, describeCard, statusFor } from './share-card-content'
 
 /** The card's payload, for whoever draws a card with it. */
 export type {
@@ -339,7 +340,7 @@ function drawClaim(
   ctx.font = '650 24px Inter, system-ui, sans-serif'
   const kicker = cleanText(moment.kicker)
   ctx.fillText(
-    spacedKicker(kicker === '' ? 'One moment' : kicker),
+    spacedKicker(kicker === '' ? SHARE_CARD.kicker : kicker),
     layout.side,
     layout.kickerY,
   )
@@ -658,15 +659,13 @@ export async function shareProgressCardBlob(
       blob,
       options.filename ?? datedFilename('mercurypitch-progress'),
       {
-        title: options.title ?? 'My Mercury Pitch progress',
-        text:
-          options.text ??
-          'One moment from my practice (mercurypitch.com/progress)',
+        title: options.title ?? SHARE_CARD.shareTitle,
+        text: options.text ?? SHARE_CARD.shareText,
       },
     )
     return statusFor(outcome)
   } catch {
-    return { ...FAILED_STATUS }
+    return statusFor('failed')
   }
 }
 
@@ -679,6 +678,6 @@ export async function exportProgressShareCard(
     const blob = await cardToPngBlob(canvas)
     return await shareProgressCardBlob(blob, options)
   } catch {
-    return { ...FAILED_STATUS }
+    return statusFor('failed')
   }
 }
