@@ -64,6 +64,6 @@ const BUDGETS = {
 export const LIT_RODS = /* @__PURE__ */ defineCopy(
   'i18n:ear-lit-rods',
   EN,
-  {},
+  { es: () => import('./lit-rods.messages.es') },
   { budgets: BUDGETS },
 )

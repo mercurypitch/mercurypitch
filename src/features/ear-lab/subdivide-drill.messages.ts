@@ -34,4 +34,5 @@ export type SubdivideDrillMessages = typeof EN
 export const SUBDIVIDE_DRILL = /* @__PURE__ */ defineCopy(
   'i18n:ear-subdivide-drill',
   EN,
+  { es: () => import('./subdivide-drill.messages.es') },
 )

@@ -83,6 +83,6 @@ const BUDGETS = {
 export const LIT_RHYTHM = /* @__PURE__ */ defineCopy(
   'i18n:ear-lit-rhythm',
   EN,
-  {},
+  { es: () => import('./lit-rhythm.messages.es') },
   { budgets: BUDGETS },
 )

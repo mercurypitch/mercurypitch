@@ -88,6 +88,6 @@ const BUDGETS = {
 export const INSTRUMENT_BAR = /* @__PURE__ */ defineCopy(
   'i18n:instrument-bar',
   EN,
-  {},
+  { es: () => import('./instrument-bar.messages.es') },
   { budgets: BUDGETS },
 )
