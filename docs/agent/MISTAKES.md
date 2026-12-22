@@ -2599,6 +2599,13 @@ before it is saved.
 **Rule:** measure a screen that scrolls in a context with `isMobile` and `hasTouch`. Measure a slot whose words can leave the page (a sheet's title, an answer pad) in a plain 390 px context: a phone widens its layout for text that overflows, and the sheet's title read 390 px of room there and 241 px in truth. A fixed sheet or a room has no scrollbar, so its boxes are the same in both.
 **See:** `src/features/ear-lab/EarRoomShell.module.css` (`scrollbar-gutter`), `src/features/ear-lab/merc/stations.messages.ts` (`BUDGETS`)
 
+### End the name of a file of sample words in `.fixture.ts(x)`
+
+**Symptom:** `i18n-english-diff` failed a move whose English held, with "Ana", "Harbor Song" and other names from the tests as only at the head.
+**Cause:** the pins and the walks shared their sample board and standings through files named `legend-for-test.tsx` and `leagues-for-test.ts`. The diff leaves out test files by their names, and those two did not say they were any: it knows `.test.`, `.spec.`, `.fixture.`, the test folders and a few helpers by name.
+**Rule:** put data that tests share in `<name>.fixture.ts(x)`. Do not add a helper's name to the script for it.
+**See:** `scripts/i18n-english-diff.mjs` (`TEST_FILE`), `apps/mercurypitch/src/shell/legend/legend.fixture.tsx`
+
 ## Process
 
 ### Validate native notation, not just the exporter importing its own bytes

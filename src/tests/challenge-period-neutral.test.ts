@@ -54,6 +54,9 @@ const SURFACES = [
   'src/features/challenges/ChallengeResultCard.tsx',
   'src/features/challenges/PastWeeklyChallenges.tsx',
   'src/features/challenges/LegendsShowcase.tsx',
+  'src/features/challenges/challenge-result.messages.ts',
+  'apps/mercurypitch/src/shell/legend/legend-room.messages.ts',
+  'apps/mercurypitch/src/shell/legend/legend-card.messages.ts',
 ]
 
 // "This week", "weekly", "monthly", "this month" — a period in the name.

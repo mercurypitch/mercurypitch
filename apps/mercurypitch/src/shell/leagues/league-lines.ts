@@ -5,16 +5,21 @@
 // Pure, so the wording is tested without drawing the screen. A place is
 // words ("4th of 23"), the next cut is days or hours in words (never the
 // web's "3d 4h"), and nothing is a percentage. Who moves where is not
-// decided here: that is the shared cut (src/lib/league-board.ts).
+// decided here: that is the shared cut (src/lib/league-board.ts). The words
+// are the screen's messages (leagues.messages.ts), and which one a league
+// gets is decided here: a rung's name goes in a sentence written for one,
+// and before the ladder is read the sentence without it is said.
 
 import type { LeagueMe, LeagueRung } from '@/db/services/league-service'
 import type { LeagueNeighbours, LeagueZone } from '@/lib/league-board'
-import { MYSTERY_RUNG_NAME, ordinal } from '@/lib/league-board'
+import { ordinal } from '@/lib/league-board'
+import { LEAGUE_BOARD } from '@/lib/league-board.messages'
 import { durationInWords } from '../duration-words'
+import { LEAGUES } from './leagues.messages'
 
 /** "1 point", "120 points". */
 export function pointsWord(points: number): string {
-  return points === 1 ? '1 point' : `${points} points`
+  return LEAGUES.points(points)
 }
 
 /** Under the rung's name: the singer's place and points this week. */
@@ -24,9 +29,13 @@ export function placeLine(me: LeagueMe): string {
     me.rank === undefined ||
     me.cohortSize === undefined
   ) {
-    return 'No points yet this week'
+    return LEAGUES.noPoints
   }
-  return `${ordinal(me.rank)} of ${me.cohortSize} this week, ${pointsWord(me.points ?? 0)}`
+  return LEAGUES.place({
+    place: ordinal(me.rank),
+    size: me.cohortSize,
+    points: pointsWord(me.points ?? 0),
+  })
 }
 
 /** Where the singer is headed if the week ended now. */
@@ -37,14 +46,14 @@ export function zoneLine(
   switch (zone) {
     case 'promote':
       return near.up === undefined
-        ? 'On course to move up a rung'
-        : `On course to move up to ${near.up.name}`
+        ? LEAGUES.movingUp
+        : LEAGUES.movingUpTo({ rung: near.up.name })
     case 'demote':
       return near.down === undefined
-        ? 'On course to drop a rung'
-        : `On course to drop to ${near.down.name}`
+        ? LEAGUES.dropping
+        : LEAGUES.droppingTo({ rung: near.down.name })
     case 'hold':
-      return 'Holding your rung'
+      return LEAGUES.holding
     case null:
       return null
   }
@@ -54,22 +63,22 @@ export function zoneLine(
 export function rulesLines(rung: LeagueRung, near: LeagueNeighbours): string[] {
   const up =
     rung.promoteCount <= 0
-      ? 'The highest rung there is: hold it.'
+      ? LEAGUES.highest
       : near.up === undefined
-        ? `The top ${rung.promoteCount} with points move up a rung.`
-        : `The top ${rung.promoteCount} with points move up to ${near.up.name}.`
+        ? LEAGUES.topMove(rung.promoteCount)
+        : LEAGUES.topMoveTo(rung.promoteCount, { rung: near.up.name })
   const down =
     rung.relegateCount <= 0
-      ? 'Nobody drops from this rung.'
+      ? LEAGUES.nobodyDrops
       : near.down === undefined
-        ? `The bottom ${rung.relegateCount} drop a rung.`
-        : `The bottom ${rung.relegateCount} drop to ${near.down.name}.`
+        ? LEAGUES.bottomDrop(rung.relegateCount)
+        : LEAGUES.bottomDropTo(rung.relegateCount, { rung: near.down.name })
   return [up, down]
 }
 
 /** When the week's cut comes: Monday at midnight UTC. */
 export function nextCutLine(ms: number): string {
-  return `The next cut is in ${durationInWords(ms)}`
+  return LEAGUES.nextCut({ time: durationInWords(ms) })
 }
 
 /** The line across the standings where a zone ends. */
@@ -79,12 +88,12 @@ export function boardLine(
 ): string {
   if (zone === 'promote') {
     return to === undefined
-      ? 'Above this line, up a rung'
-      : `Above this line, up to ${to}`
+      ? LEAGUES.aboveLine
+      : LEAGUES.aboveLineTo({ rung: to })
   }
   return to === undefined
-    ? 'Below this line, down a rung'
-    : `Below this line, down to ${to}`
+    ? LEAGUES.belowLine
+    : LEAGUES.belowLineTo({ rung: to })
 }
 
 /**
@@ -92,7 +101,7 @@ export function boardLine(
  * the words the Leaderboard's trophy rail uses (league-board.ts).
  */
 export function rungName(rung: LeagueRung): string {
-  return rung.isMystery ? MYSTERY_RUNG_NAME : rung.name
+  return rung.isMystery ? LEAGUE_BOARD.mysteryRung : rung.name
 }
 
 /** The line under a rung of the ladder, if it has one. */
@@ -103,8 +112,8 @@ export function rungLine(
 ): string | null {
   // What is true of it today, in the rules' own words ("Nobody drops from
   // this rung."), and no word on what it may become.
-  if (rung.isMystery) return 'Nobody moves up to this rung'
-  if (myRank !== undefined && rung.rank === myRank) return 'Your league'
-  if (!revealed) return `Reach ${rung.name} to unveil its trophy`
+  if (rung.isMystery) return LEAGUES.nobodyMovesUp
+  if (myRank !== undefined && rung.rank === myRank) return LEAGUES.yours
+  if (!revealed) return LEAGUES.reach({ rung: rung.name })
   return null
 }

@@ -34,6 +34,7 @@ import { vocalRangePreset } from '@/stores/settings-store'
 import { CalendarIcon, ExternalIcon, MoreIcon, PlayIcon, StopIcon, WarnIcon, } from '../icons'
 import { posterView } from './legend-lane'
 import { closesLine, countsLine, endedLine, notesLine, rangeLine, rangeSide, standingLine, } from './legend-lines'
+import { LEGEND_ROOM } from './legend-room.messages'
 import type { LegendTake } from './legend-take'
 import { LegendPoster } from './LegendPoster'
 
@@ -98,7 +99,7 @@ export function LegendDoor(props: DoorProps): JSX.Element {
         }
       >
         <p class="mp-legend-note mp-legend-empty" role="status">
-          Loading the Legend
+          {LEGEND_ROOM.loading}
         </p>
       </Show>
 
@@ -109,8 +110,7 @@ export function LegendDoor(props: DoorProps): JSX.Element {
           <div class="mp-set-note mp-set-note--warn" role="status">
             <WarnIcon size={20} />
             <p>
-              <strong>Could not load the Legend.</strong> Check the connection
-              and try again.
+              <strong>{LEGEND_ROOM.failedLead}</strong> {LEGEND_ROOM.failedRest}
             </p>
           </div>
           {/* Not `disabled` while its read is out: a disabled button drops
@@ -125,7 +125,7 @@ export function LegendDoor(props: DoorProps): JSX.Element {
               props.onRetry()
             }}
           >
-            Try again
+            {LEGEND_ROOM.tryAgain}
           </button>
         </div>
       </Show>
@@ -136,7 +136,7 @@ export function LegendDoor(props: DoorProps): JSX.Element {
         }
       >
         <p class="mp-legend-note mp-legend-empty" data-testid="legend-none">
-          No Legend is open right now.
+          {LEGEND_ROOM.none}
         </p>
       </Show>
 
@@ -155,7 +155,9 @@ export function LegendDoor(props: DoorProps): JSX.Element {
                 view={posterView(poster(), POSTER_BOX)}
                 box={POSTER_BOX}
                 sounding={props.take.lineNote}
-                summary={`The line: ${notesLine(poster()) ?? ''}`}
+                summary={LEGEND_ROOM.poster({
+                  notes: notesLine(poster()) ?? '',
+                })}
               />
             </Show>
             <div class="mp-legend-door__text">
@@ -182,7 +184,9 @@ export function LegendDoor(props: DoorProps): JSX.Element {
                 >
                   <StopIcon size={18} />
                 </Show>
-                {props.take.linePlaying() ? 'Stop the line' : 'Hear the line'}
+                {props.take.linePlaying()
+                  ? LEGEND_ROOM.stopLine
+                  : LEGEND_ROOM.hearLine}
               </button>
               <Show when={picked().hearItUrl}>
                 {(url) => (
@@ -192,7 +196,7 @@ export function LegendDoor(props: DoorProps): JSX.Element {
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Hear the original
+                    {LEGEND_ROOM.hearOriginal}
                     <ExternalIcon size={17} />
                   </a>
                 )}
@@ -229,7 +233,7 @@ export function LegendDoor(props: DoorProps): JSX.Element {
               tabindex="-1"
               data-singer-board-heading="legend-board"
             >
-              The board
+              {LEGEND_ROOM.board}
             </h3>
             <ol class="mp-legend-card mp-legend-podium">
               <For each={podium()}>
@@ -240,8 +244,13 @@ export function LegendDoor(props: DoorProps): JSX.Element {
                     data-founder={entry.isFounder ? 'on' : undefined}
                   >
                     <span class="mp-legend-podium__rank">{entry.rank}</span>
+                    {/* The Founder is a word of the app's, not the name the
+                        server sends for the row: the language may write it
+                        its own way. */}
                     <span class="mp-legend-podium__name">
-                      {entry.displayName}
+                      {entry.isFounder
+                        ? LEGEND_ROOM.founder
+                        : entry.displayName}
                     </span>
                     <span class="mp-legend-podium__score">
                       {Math.round(entry.best)}%
@@ -270,7 +279,7 @@ export function LegendDoor(props: DoorProps): JSX.Element {
                   data-testid="legend-you"
                 >
                   <span class="mp-legend-tag" aria-hidden="true">
-                    You
+                    {LEGEND_ROOM.you}
                   </span>
                   <span class="mp-legend-you__words">{line()}</span>
                 </p>
@@ -291,7 +300,7 @@ export function LegendDoor(props: DoorProps): JSX.Element {
             tabindex="-1"
             data-singer-board-heading="legend-past"
           >
-            Past Legends
+            {LEGEND_ROOM.past}
           </h3>
           <ul class="mp-legend-card mp-legend-past">
             <For each={props.archive()}>
@@ -308,7 +317,7 @@ export function LegendDoor(props: DoorProps): JSX.Element {
                       data-testid="legend-past-practice"
                       onClick={() => props.take.start(past, 'practice')}
                     >
-                      Practice
+                      {LEGEND_ROOM.practice}
                     </button>
                   </div>
                   <PastPodium past={past} onBlocked={props.onBlocked} />
@@ -337,7 +346,7 @@ function PastPodium(props: {
     <Show when={places().length > 0}>
       <ol
         class="mp-legend-past__podium"
-        aria-label={`How ${props.past.title} finished`}
+        aria-label={LEGEND_ROOM.podium({ title: props.past.title })}
       >
         <For each={places()}>
           {(place) => (
@@ -347,7 +356,7 @@ function PastPodium(props: {
                 class="mp-legend-past__name"
                 data-withheld={place.displayName === null ? 'on' : undefined}
               >
-                {place.displayName ?? 'Name withheld'}
+                {place.displayName ?? LEGEND_ROOM.nameWithheld}
               </span>
               <span class="mp-legend-past__score">{place.best}%</span>
               <Show
@@ -397,19 +406,19 @@ function Tiles(props: {
     >
       <div class="mp-legend-tile">
         <b>{Math.round(props.picked.targetScore)}%</b>
-        <span>it asks for</span>
+        <span>{LEGEND_ROOM.asksFor}</span>
       </div>
       {/* A 0% is a score: drawn, as the count above counts it. */}
       <Show when={props.picked.founderScore !== null}>
         <div class="mp-legend-tile">
           <b>{Math.round(props.picked.founderScore ?? 0)}%</b>
-          <span>the Founder</span>
+          <span>{LEGEND_ROOM.founderScore}</span>
         </div>
       </Show>
       <Show when={best() !== null}>
         <div class="mp-legend-tile" data-you="true">
           <b>{best()}%</b>
-          <span>your best</span>
+          <span>{LEGEND_ROOM.yourBest}</span>
         </div>
       </Show>
     </div>

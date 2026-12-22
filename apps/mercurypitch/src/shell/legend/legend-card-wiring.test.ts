@@ -20,6 +20,8 @@ vi.mock('./legend-store', () => ({
 
 vi.mock('../run-shell-store', () => ({ pushScreen: vi.fn() }))
 
+import { setAppLocale } from '@/lib/i18n/locale'
+import { outsideMessages } from '@/tests/helpers/pseudo-sweep'
 import { pushScreen } from '../run-shell-store'
 import { installLegendCard, legendCardWords } from './legend-card-wiring'
 import { legendCard, legendStanding } from './legend-store'
@@ -86,6 +88,24 @@ describe('the card’s words', () => {
     expect(legendCardWords(NOW)).toBeNull()
     card.mockReturnValue(null)
     expect(legendCardWords(NOW)).toBeNull()
+  })
+
+  it('says all but the title through the language layer', () => {
+    standing.mockReturnValue({
+      accountId: 'acc-1',
+      challengeId: 'legend-1',
+      best: 74,
+      completed: true,
+    })
+    setAppLocale('en-XA')
+    const { title, when, line, best } = legendCardWords(NOW) ?? {}
+    setAppLocale('en')
+
+    expect(title).toBe('The Evening Bell')
+    for (const said of [when, line, best]) {
+      expect(said).toMatch(/^⟦.*⟧$/su)
+      expect(outsideMessages(said ?? 'none').trim()).toBe('')
+    }
   })
 
   it('never names a period', () => {
