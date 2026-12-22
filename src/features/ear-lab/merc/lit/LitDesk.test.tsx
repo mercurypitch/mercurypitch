@@ -4,6 +4,9 @@
 
 import { cleanup, render, screen } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it } from 'vitest'
+import { DESK_FAULTS } from '@/lib/ear/desk'
+import { loadLocale } from '@/lib/i18n/copy'
+import { withLocale } from '@/lib/i18n/testing'
 import { LitDesk } from './LitDesk'
 
 afterEach(cleanup)
@@ -58,6 +61,57 @@ describe("The desk's strips", () => {
     ))
     expect(strips('data-answer')).toEqual(['1'])
     expect(lift()).toBe('Mud')
+  })
+
+  it.each(['en', 'es'] as const)(
+    'keeps the whole of each of Critique’s answers on the screen: %s',
+    async (language) => {
+      await loadLocale(language)
+      withLocale(language, () => {
+        const faults = DESK_FAULTS.map((fault) => fault.name)
+        const middles = faults.map((name, index) => {
+          cleanup()
+          render(() => (
+            <LitDesk
+              labels={DESK_FAULTS.map((fault) => fault.label)}
+              playing={false}
+              highlight={0}
+              reveal={{ index, name }}
+            />
+          ))
+          return Number(
+            document.querySelector('[data-part="lift"]')?.getAttribute('x'),
+          )
+        })
+
+        // The widest of the twelve lines, in the drawing's font, is 7.8 px a
+        // character. The drawing is 390 wide, and the screen's margin is 16.
+        faults.forEach((name, index) => {
+          const half = (name.length * 7.8) / 2
+          expect([name, middles[index]! - half >= 16]).toEqual([name, true])
+          expect([name, middles[index]! + half <= 374]).toEqual([name, true])
+        })
+      })
+    },
+  )
+
+  it('leaves a boost’s short words over its band', () => {
+    render(() => (
+      <LitDesk
+        labels={BANDS}
+        playing={false}
+        highlight={0}
+        reveal={{
+          index: 1,
+          name: '250 Hz (low-mid)',
+          lift: '+6.0 dB · low-mid',
+        }}
+      />
+    ))
+    // The second of six strips, 60 px apart around the drawing's middle.
+    expect(
+      document.querySelector('[data-part="lift"]')?.getAttribute('x'),
+    ).toBe('105')
   })
 
   it('edges the render sounding when two are compared', () => {

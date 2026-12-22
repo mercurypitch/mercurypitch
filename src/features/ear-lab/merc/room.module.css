@@ -956,7 +956,7 @@
   --pad-h: 84px;
 }
 
-/* Two rows of three (Color, Stack) are a grid, not a row. */
+/* Two rows of three (Color, Critique, Stack) are a grid, not a row. */
 .pads[data-shape='three']:has(> :nth-child(4)) {
   --pad-h: 64px;
 }
@@ -1220,6 +1220,27 @@
   height: 16px;
 }
 
+/* On the pads of a grid, 64 px high, a name as long as "Sibilance" reaches
+   under the mark in the corner, and so does "I-iii-vi-IV" on a phone 320 px
+   wide. Once the answer is out the words stand low, and the mark a little
+   higher, clear of them. */
+.pads[data-centred]:is(
+    [data-shape='two'],
+    [data-shape='three']:has(> :nth-child(4))
+  )
+  .pad:has(.padCaption:not(:empty)) {
+  justify-content: flex-end;
+  padding-bottom: 8px;
+}
+
+.pads[data-centred]:is(
+    [data-shape='two'],
+    [data-shape='three']:has(> :nth-child(4))
+  )
+  .padMark {
+  top: 4px;
+}
+
 .padIcon {
   display: grid;
   margin-bottom: 3px;
@@ -1412,6 +1433,12 @@
   .pads[data-shape='octave'] {
     column-gap: 3px;
   }
+
+  /* Critique's six, a name alone on each: the longest a language has
+     there broke in two, and pushed "Your pick" out of the pad. */
+  .pads[data-shape='three']:has(> :nth-child(4)):not(:has(.padSub)) .padLabel {
+    font-size: 18px;
+  }
 }
 
 /* A console with no room for a row of keys: a phone 320 px wide, a
@@ -1469,6 +1496,10 @@
 
   .pads[data-shape='row4'] .pad:has(.padCaption:not(:empty)) {
     justify-content: flex-end;
+  }
+
+  .pads[data-shape='three']:has(> :nth-child(4)):not(:has(.padSub)) .padLabel {
+    font-size: 16px;
   }
 }
 
