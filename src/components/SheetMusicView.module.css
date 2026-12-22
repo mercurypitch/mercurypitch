@@ -74,8 +74,14 @@
   font-weight: 700;
   line-height: 1.2;
   text-overflow: ellipsis;
-  text-transform: capitalize;
   white-space: nowrap;
+}
+
+/* English capitalizes a key that stands as a title ("B♭ Natural Minor"); each
+   other language writes its own ("B♭ menor natural"). A melody's name is a
+   proper noun and stays as it is saved. */
+.scoreTitle:lang(en):not(.scoreTitleName) {
+  text-transform: capitalize;
 }
 
 .modeHint {
@@ -310,10 +316,4 @@
 
 .clickLayerScrub:active {
   cursor: grabbing;
-}
-
-/* A melody name is a proper noun, not a key signature — don't capitalize it
-   the way the key/scale fallback is. */
-.scoreTitleName {
-  text-transform: none;
 }
