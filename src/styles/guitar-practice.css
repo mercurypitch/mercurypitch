@@ -1114,11 +1114,11 @@
   gap: 12px;
 }
 
+/* As it is written: the small numerals are its minor chords. */
 .gp-chordprog-progression {
   font-size: 0.85rem;
   font-weight: 700;
   color: var(--accent);
-  text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 

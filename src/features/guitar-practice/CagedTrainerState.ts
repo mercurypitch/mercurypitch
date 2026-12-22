@@ -16,12 +16,13 @@ export interface CagedTrainerState {
   setShape: (name: CagedShapeName) => void
   nextShape: () => void
   prevShape: () => void
-  setChord: (chordName: string) => void
 }
 
-export function createCagedTrainer(): CagedTrainerState {
+/** The five shapes of the chord on the key's own note. */
+export function createCagedTrainer(
+  activeChord: Accessor<string>,
+): CagedTrainerState {
   const [activeShape, setActiveShape] = createSignal<CagedShapeName>('E')
-  const [activeChord, setActiveChord] = createSignal('C')
 
   const highlightedFrets = (): FretNote[] => {
     const shape = CAGED_SHAPES[activeShape()]
@@ -55,6 +56,5 @@ export function createCagedTrainer(): CagedTrainerState {
     setShape,
     nextShape,
     prevShape,
-    setChord: setActiveChord,
   }
 }

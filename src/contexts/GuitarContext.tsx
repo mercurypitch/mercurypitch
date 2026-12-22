@@ -10,7 +10,7 @@
 // effect, and the tab-change cleanup.
 
 import type { Accessor, JSX, Setter } from 'solid-js'
-import { createContext, createEffect, createMemo, createSignal, onCleanup, useContext, } from 'solid-js'
+import { createContext, createEffect, createMemo, createSignal, on, onCleanup, useContext, } from 'solid-js'
 import type { FretboardMode } from '@/components/guitar/GuitarFretboardModeTabs'
 import { useEngines } from '@/contexts/EngineContext'
 import { createAdaptiveJam } from '@/features/guitar-practice/AdaptiveJamState'
@@ -26,8 +26,10 @@ import { createTranscriptionTrainer } from '@/features/guitar-practice/Transcrip
 import type { GuitarMicOwner } from '@/features/guitar-practice/useGuitarPracticeController'
 import { useGuitarPracticeController } from '@/features/guitar-practice/useGuitarPracticeController'
 import { TAB_GUITAR } from '@/features/tabs/constants'
+import type { NeckChord } from '@/lib/guitar/chord-utils'
 import { buildChordToneMidis } from '@/lib/guitar/chord-utils'
 import { DrumMachine } from '@/lib/guitar/drum-machine'
+import { keyChords } from '@/lib/guitar/key-chords'
 import { midiToFreq } from '@/lib/scale-data'
 import { KEY_OFFSETS, SCALE_DEFINITIONS } from '@/lib/scale-data'
 import { setMicActive } from '@/stores/mic-store'
@@ -44,8 +46,11 @@ export interface GuitarFretboardState {
   setFretboardScale: Setter<string>
   fretboardMode: Accessor<FretboardMode>
   setFretboardMode: Setter<FretboardMode>
-  selectedChord: Accessor<string | null>
-  setSelectedChord: Setter<string | null>
+  /** What the chord list has picked: a degree of the key, "IV". */
+  chordDegree: Accessor<string | null>
+  setChordDegree: Setter<string | null>
+  /** The chord marked on the neck: the list's, or the one a mode plays. */
+  selectedChord: Accessor<NeckChord | null>
   lastPlayedNote: Accessor<{
     midi: number
     stringIndex: number
@@ -124,14 +129,27 @@ export function GuitarProvider(props: { children: JSX.Element }) {
 
   const [fretboardMode, setFretboardMode] =
     createSignal<FretboardMode>('explore')
-  const [selectedChord, setSelectedChord] = createSignal<string | null>(null)
+  const [chordDegree, setChordDegree] = createSignal<string | null>(null)
+  const [chordInPlay, setChordInPlay] = createSignal<NeckChord | null>(null)
+
+  // Explore and Jam have the list of the key's chords over the neck. What it
+  // has picked is a degree, so it follows the key and the scale; the other
+  // modes mark the chord they play themselves, if they play one.
+  const selectedChord = createMemo<NeckChord | null>(() => {
+    const mode = fretboardMode()
+    if (mode !== 'explore' && mode !== 'jam') return chordInPlay()
+    const degree = chordDegree()
+    return (
+      keyChords(fretboardKey(), fretboardScale()).find(
+        (chord) => chord.degree === degree,
+      ) ?? null
+    )
+  })
 
   const chordToneMidis = createMemo(() => {
     const chord = selectedChord()
-    const key = fretboardKey()
     if (chord === null) return new Set<number>()
-    const rootMidi = (KEY_OFFSETS[key] ?? 0) + 60
-    return buildChordToneMidis(rootMidi, chord)
+    return buildChordToneMidis(chord.rootMidi, chord.quality)
   })
 
   const noteQuiz = createNoteLocatorQuiz()
@@ -147,18 +165,15 @@ export function GuitarProvider(props: { children: JSX.Element }) {
     fretboardScale,
   )
 
-  const cagedTrainer = createCagedTrainer()
-  const chordProgression = createChordProgression(
-    fretboardKey,
-    setSelectedChord,
-  )
+  const cagedTrainer = createCagedTrainer(fretboardKey)
+  const chordProgression = createChordProgression(fretboardKey, setChordInPlay)
 
   const singToFretboard = createSingToFretboard(audioEngine)
   const transcriptionTrainer = createTranscriptionTrainer(audioEngine)
   const adaptiveJam = createAdaptiveJam(
     fretboardKey,
     drumMachine,
-    setSelectedChord,
+    setChordInPlay,
   )
   const riffTracker = createRiffTracker()
 
@@ -189,8 +204,8 @@ export function GuitarProvider(props: { children: JSX.Element }) {
   }
 
   // ── Guitar mode lifecycle ────────────────────────────────────
-  // Single createEffect dispatches on the active mode, starting the correct
-  // sub-mode on enter and stopping/disabling it on leave.
+  // Two effects follow the mode that is open, starting its sub-mode on enter
+  // and stopping it on leave.
 
   // Tuner, Riff Tracker and Sing share one logical auto claim on the Guitar
   // controller. A separate manual claim can coexist, so leaving an automatic
@@ -222,10 +237,28 @@ export function GuitarProvider(props: { children: JSX.Element }) {
     }
   }
 
+  /** The practice mode on screen, or null while the neck is not. */
+  const openMode = createMemo((): FretboardMode | null =>
+    activeTab() === TAB_GUITAR && guitarView() === 'interactive'
+      ? fretboardMode()
+      : null,
+  )
+
+  // The progression and the jam play from the moment their mode opens until it
+  // closes. This follows the mode alone, never whether they play: the player's
+  // own Stop has to hold.
+  createEffect(
+    on(openMode, (mode) => {
+      if (mode === 'chordProgression') chordProgression.start()
+      else chordProgression.stop()
+      if (mode === 'adaptiveJam') adaptiveJam.start()
+      else adaptiveJam.stop()
+    }),
+  )
+
   createEffect(() => {
     const guitarMicActive = guitar.isMicActive()
-    const active = activeTab() === TAB_GUITAR && guitarView() === 'interactive'
-    const mode = active ? fretboardMode() : null
+    const mode = openMode()
 
     stopInactivePracticeActivities(mode)
 
@@ -244,19 +277,6 @@ export function GuitarProvider(props: { children: JSX.Element }) {
     }
     if (mode === 'callResponse' && callResponse.phase() === 'idle') {
       callResponse.startRound()
-    }
-
-    // Modes that auto-start on enter AND auto-stop on leave
-    if (mode === 'chordProgression') {
-      if (!chordProgression.playing()) chordProgression.start()
-    } else if (chordProgression.playing()) {
-      chordProgression.stop()
-    }
-
-    if (mode === 'adaptiveJam') {
-      if (!adaptiveJam.playing()) adaptiveJam.start()
-    } else if (adaptiveJam.playing()) {
-      adaptiveJam.stop()
     }
 
     // Sing-to-Fretboard owns only its detection loop here. Its microphone is
@@ -326,8 +346,9 @@ export function GuitarProvider(props: { children: JSX.Element }) {
       setFretboardScale,
       fretboardMode,
       setFretboardMode,
+      chordDegree,
+      setChordDegree,
       selectedChord,
-      setSelectedChord,
       lastPlayedNote,
       highlightedNotes,
       chordToneMidis,

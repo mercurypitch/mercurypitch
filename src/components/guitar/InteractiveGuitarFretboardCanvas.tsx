@@ -6,9 +6,10 @@ import type { Component } from 'solid-js'
 import { createEffect, onCleanup, onMount } from 'solid-js'
 import { renderScale } from '@/lib/device-tier'
 import type { FretNote } from '@/lib/guitar/caged-shapes'
+import type { NeckChord } from '@/lib/guitar/chord-utils'
 import { getChordToneRole } from '@/lib/guitar/chord-utils'
 import { DOUBLE_FRET_MARKER, FRET_MARKERS, MAX_FRET, OPEN_MIDI, STRING_LABELS, } from '@/lib/guitar/constants'
-import { midiToNoteName, NOTE_COLORS, NOTE_NAMES } from '@/lib/note-utils'
+import { midiToNoteName, midiToNoteNameOctave, NOTE_COLORS, NOTE_NAMES, } from '@/lib/note-utils'
 import type { FretboardMode } from './GuitarFretboardModeTabs'
 
 export interface InteractiveGuitarFretboardCanvasProps {
@@ -23,7 +24,7 @@ export interface InteractiveGuitarFretboardCanvasProps {
   } | null
   onNotePlayed: (midi: number, stringIndex: number, fret: number) => void
   // Chord tone highlighting
-  selectedChord: () => string | null
+  selectedChord: () => NeckChord | null
   chordToneMidis: () => Set<number>
   // Mode context for quiz / ear training overlays
   mode: () => FretboardMode
@@ -73,18 +74,17 @@ export const InteractiveGuitarFretboardCanvas: Component<
 
     startLoop()
 
-    const onClick = (e: MouseEvent) => handleInteraction(e.clientX, e.clientY)
-    const onTouch = (e: TouchEvent) => {
-      if (e.touches.length > 0)
-        handleInteraction(e.touches[0].clientX, e.touches[0].clientY)
+    // One event for a finger and for a mouse. A phone makes a click of a tap
+    // as well, so a listener for each of the two played every note twice.
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return
+      handleInteraction(e.clientX, e.clientY)
     }
-    canvasRef.addEventListener('click', onClick)
-    canvasRef.addEventListener('touchstart', onTouch, { passive: true })
+    canvasRef.addEventListener('pointerdown', onPointerDown)
 
     onCleanup(() => {
       ro.disconnect()
-      canvasRef?.removeEventListener('click', onClick)
-      canvasRef?.removeEventListener('touchstart', onTouch)
+      canvasRef?.removeEventListener('pointerdown', onPointerDown)
       if (animFrameId !== null) cancelAnimationFrame(animFrameId)
     })
   })
@@ -267,9 +267,9 @@ export const InteractiveGuitarFretboardCanvas: Component<
       const laneH = stringYs[1] - stringYs[0]
       ctx.fillRect(nutX, stringYs[s] - laneH / 2, fretW, laneH)
 
-      // String line
-      ctx.strokeStyle = `rgba(200,180,160,${s < 3 ? 0.3 : 0.2})`
-      ctx.lineWidth = s < 3 ? 1.8 : 1.2
+      // String line: the low strings, below, are the heavy ones.
+      ctx.strokeStyle = `rgba(200,180,160,${s < 3 ? 0.2 : 0.3})`
+      ctx.lineWidth = s < 3 ? 1.2 : 1.8
       ctx.beginPath()
       ctx.moveTo(nutX, stringYs[s])
       ctx.lineTo(nutX + fretW, stringYs[s])
@@ -304,10 +304,8 @@ export const InteractiveGuitarFretboardCanvas: Component<
     }
 
     // ── Open string notes (left of nut) ─────────────────────────
-    const openNotes = [40, 45, 50, 55, 59, 64]
-    const openNames = ['E2', 'A2', 'D3', 'G3', 'B3', 'E4']
     for (let s = 0; s < 6; s++) {
-      const midi = openNotes[s]
+      const midi = OPEN_MIDI[s]
       const noteName = midiToNoteName(midi)
       const color = NOTE_COLORS[noteName] ?? '#8b949e'
       const cx = nutX - 28
@@ -322,19 +320,22 @@ export const InteractiveGuitarFretboardCanvas: Component<
       ctx.font = 'bold 8px monospace'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.fillText(openNames[s], cx, cy)
+      ctx.fillText(midiToNoteNameOctave(midi), cx, cy)
     }
 
-    // ── Scale note markers ──────────────────────────────────────
+    // ── Note markers: the scale's, and those of a chord ──────────
     const highlighted = props.highlightedNotes()
-    const key = props.selectedKey()
-    const keyOffset = NOTE_NAMES.indexOf(key)
-    const rootMidiClass = keyOffset >= 0 ? keyOffset : 0
+    const chord = props.selectedChord()
+    const chordTones = props.chordToneMidis()
+    // The ring stands on the key's own note, or on the root of a chord.
+    const keyOffset = Math.max(0, NOTE_NAMES.indexOf(props.selectedKey()))
+    const rootMidiClass = (chord?.rootMidi ?? keyOffset) % 12
 
     for (let s = 0; s < 6; s++) {
       for (let f = 0; f <= MAX_FRET; f++) {
         const midi = OPEN_MIDI[s] + f
-        if (!highlighted.has(midi)) continue
+        // A chord can have a note that the scale has not.
+        if (!highlighted.has(midi) && !chordTones.has(midi)) continue
 
         const noteName = midiToNoteName(midi)
         const color = NOTE_COLORS[noteName] ?? '#8b949e'
@@ -367,22 +368,18 @@ export const InteractiveGuitarFretboardCanvas: Component<
     }
 
     // ── Chord tone role markers ──────────────────────────────────
-    const chordTones = props.chordToneMidis()
-    const chord = props.selectedChord()
     if (chord !== null && chordTones.size > 0) {
-      const keyOff = NOTE_NAMES.indexOf(key)
-      const rootMidi = keyOff >= 0 ? keyOff + 60 : 60
       for (let s = 0; s < 6; s++) {
         for (let f = 0; f <= MAX_FRET; f++) {
           const midi = OPEN_MIDI[s] + f
           if (!chordTones.has(midi)) continue
-          const role = getChordToneRole(midi, rootMidi, chord)
+          const role = getChordToneRole(midi, chord.rootMidi, chord.quality)
           if (role === null) continue
           const cx = fretX(f)
           const cy = stringYs[s]
 
           if (role === 'root') {
-            // White ring (already handled by scale root rendering, so add no extra)
+            // White ring (drawn with the note markers above, so add no extra)
           } else if (
             role === 'third' ||
             role === 'second' ||

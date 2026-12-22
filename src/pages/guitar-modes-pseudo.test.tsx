@@ -200,7 +200,7 @@ describe('the practice modes in the pseudo-language', () => {
       fretboardKey: () => 'A',
       fretboardScale: () => 'harmonic-minor',
       fretboardMode: () => 'jam',
-      selectedChord: () => 'aug',
+      chordDegree: () => 'III',
     })
     const pickedIn = (): string[] =>
       [...root.querySelectorAll('select')].map((list) => list.value)
@@ -208,8 +208,8 @@ describe('the practice modes in the pseudo-language', () => {
     setAppLocale('en-XA')
 
     expect([before, pickedIn()]).toEqual([
-      ['A', 'harmonic-minor', 'jam', 'aug'],
-      ['A', 'harmonic-minor', 'jam', 'aug'],
+      ['A', 'harmonic-minor', 'jam', 'III'],
+      ['A', 'harmonic-minor', 'jam', 'III'],
     ])
   })
 

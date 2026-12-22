@@ -1,5 +1,5 @@
 import type { Accessor, JSX, Setter } from 'solid-js'
-import { createEffect, createMemo, createSignal, For, on, Show, untrack, } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, For, on, Show, untrack, } from 'solid-js'
 import { AudioDeviceSettings } from '@/components/guitar/AudioDeviceSettings'
 import { ChordSelector } from '@/components/guitar/ChordSelector'
 import { DrumMachinePanel } from '@/components/guitar/DrumMachinePanel'
@@ -33,6 +33,7 @@ import { useMicInsights } from '@/features/mic-feedback/useMicInsights'
 import { useLibraryMelodySelection } from '@/features/practice/useLibraryMelodySelection'
 import { TAB_GUITAR } from '@/features/tabs/constants'
 import type { InstrumentType } from '@/lib/audio-engine'
+import { neckPlaces } from '@/lib/guitar/neck-places'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { defaultScoreTrack, isPitchedMidiSongTrack } from '@/lib/midi-song'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
@@ -296,8 +297,9 @@ export function GuitarPage(props: GuitarPageProps) {
     setFretboardScale,
     fretboardMode,
     setFretboardMode,
+    chordDegree,
+    setChordDegree,
     selectedChord,
-    setSelectedChord,
     lastPlayedNote,
     highlightedNotes,
     chordToneMidis,
@@ -314,6 +316,20 @@ export function GuitarPage(props: GuitarPageProps) {
     adaptiveJam,
     riffTracker,
   } = ctx.modes
+
+  // The quiz lights every place a pitch stands on as one of them is played,
+  // so its row counts places on both sides.
+  const placesFound = createMemo(() =>
+    neckPlaces((midi) => noteQuiz.foundMidis().has(midi)),
+  )
+  const placesToFind = createMemo(() =>
+    neckPlaces((midi) => midi % 12 === noteQuiz.targetMidiClass()),
+  )
+
+  // Each label over the neck names the list or the slider beside it.
+  const difficultyId = createUniqueId()
+  const lengthId = createUniqueId()
+  const speedId = createUniqueId()
 
   // The mode HUDs collapse on a phone. Closed by default: the fretboard is
   // what somebody opened this page for, and eight rows of practice controls
@@ -637,8 +653,8 @@ export function GuitarPage(props: GuitarPageProps) {
             <ChordSelector
               selectedKey={fretboardKey}
               selectedScale={fretboardScale}
-              selectedChord={selectedChord}
-              onChordChange={setSelectedChord}
+              chordDegree={chordDegree}
+              onDegreeChange={setChordDegree}
             />
           </Show>
         </KeyScaleSelector>
@@ -691,23 +707,8 @@ export function GuitarPage(props: GuitarPageProps) {
                   </span>
                   <span class="gp-quiz-progress">
                     {withSlots(
-                      GUITAR_MODES.found(
-                        noteQuiz.foundMidis().size,
-                        slots('n', 'all'),
-                      ),
-                      {
-                        n: () => noteQuiz.foundMidis().size,
-                        all: () => {
-                          const target = noteQuiz.targetMidiClass()
-                          const openMidi = [40, 45, 50, 55, 59, 64]
-                          let count = 0
-                          for (let s = 0; s < 6; s++)
-                            for (let f = 0; f <= 15; f++) {
-                              if ((openMidi[s] + f) % 12 === target) count++
-                            }
-                          return count
-                        },
-                      },
+                      GUITAR_MODES.found(placesFound(), slots('n', 'all')),
+                      { n: placesFound, all: placesToFind },
                     )}
                   </span>
                   <span class="gp-quiz-score">
@@ -719,10 +720,11 @@ export function GuitarPage(props: GuitarPageProps) {
             <Show when={fretboardMode() === 'earTraining'}>
               <div class="gp-ear-panel">
                 <div class="gp-ear-difficulty">
-                  <span class="gp-key-scale-label">
+                  <label class="gp-key-scale-label" for={difficultyId}>
                     {GUITAR_MODES.difficulty}
-                  </span>
+                  </label>
                   <select
+                    id={difficultyId}
                     class="gp-key-scale-select"
                     value={earTraining.difficulty()}
                     onChange={(e) =>
@@ -784,10 +786,11 @@ export function GuitarPage(props: GuitarPageProps) {
                     {scoreLine(melodyTranscription.score())}
                   </span>
                   <div class="gp-transcription-length">
-                    <span class="gp-key-scale-label">
+                    <label class="gp-key-scale-label" for={lengthId}>
                       {GUITAR_MODES.length}
-                    </span>
+                    </label>
                     <select
+                      id={lengthId}
                       class="gp-key-scale-select"
                       value={melodyTranscription.phraseLength()}
                       onChange={(e) =>
@@ -1026,13 +1029,14 @@ export function GuitarPage(props: GuitarPageProps) {
               </div>
               <Show when={transcriptionTrainer.phase() !== 'idle'}>
                 <div class="gp-tt-controls">
-                  <span class="gp-tt-speed-label">
+                  <label class="gp-tt-speed-label" for={speedId}>
                     {withSlots(GUITAR_MODES.speed(slots('rate')), {
                       rate: () =>
                         transcriptionTrainer.playbackRate().toFixed(2),
                     })}
-                  </span>
+                  </label>
                   <input
+                    id={speedId}
                     type="range"
                     class="gp-tt-speed-slider"
                     min="0.25"

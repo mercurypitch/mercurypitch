@@ -44,12 +44,11 @@ export function createNoteLocatorQuiz(): NoteLocatorQuizState {
     setRoundActive(false)
   }
 
+  // The bonus comes before the stop: the Guitar starts the next round as soon
+  // as this one is no longer active, and the notes found are that round's then.
   const endRound = () => {
+    if (foundMidis().size === totalPositions()) setScore((s) => s + 100)
     stopRound()
-    const found = foundMidis().size
-    const total = totalPositions()
-    const s = found === total ? score() + 100 : score()
-    setScore(s)
   }
 
   const startRound = () => {
@@ -61,13 +60,8 @@ export function createNoteLocatorQuiz(): NoteLocatorQuizState {
 
     if (timerInterval !== null) clearInterval(timerInterval)
     timerInterval = setInterval(() => {
-      setTimeLeft((t) => {
-        if (t <= 1) {
-          endRound()
-          return 0
-        }
-        return t - 1
-      })
+      // The time is written before the round ends: the next round sets its own.
+      if (setTimeLeft((t) => t - 1) <= 0) endRound()
     }, 1000)
   }
 

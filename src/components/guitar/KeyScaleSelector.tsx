@@ -1,5 +1,5 @@
 import type { Component, JSXElement } from 'solid-js'
-import { For } from 'solid-js'
+import { createUniqueId, For } from 'solid-js'
 import { GUITAR_MODES } from './guitar-modes.messages'
 
 const KEYS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
@@ -29,11 +29,17 @@ export interface KeyScaleSelectorProps {
 }
 
 export const KeyScaleSelector: Component<KeyScaleSelectorProps> = (props) => {
+  const keyId = createUniqueId()
+  const scaleId = createUniqueId()
+
   return (
     <div class="gp-key-scale-row">
       <div class="gp-key-scale-group">
-        <label class="gp-key-scale-label">{GUITAR_MODES.key}</label>
+        <label class="gp-key-scale-label" for={keyId}>
+          {GUITAR_MODES.key}
+        </label>
         <select
+          id={keyId}
           class="gp-key-scale-select"
           value={props.selectedKey()}
           onChange={(e) => props.onKeyChange(e.currentTarget.value)}
@@ -42,8 +48,11 @@ export const KeyScaleSelector: Component<KeyScaleSelectorProps> = (props) => {
         </select>
       </div>
       <div class="gp-key-scale-group">
-        <label class="gp-key-scale-label">{GUITAR_MODES.scale}</label>
+        <label class="gp-key-scale-label" for={scaleId}>
+          {GUITAR_MODES.scale}
+        </label>
         <select
+          id={scaleId}
           class="gp-key-scale-select"
           value={props.selectedScale()}
           onChange={(e) => props.onScaleChange(e.currentTarget.value)}

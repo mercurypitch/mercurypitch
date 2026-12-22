@@ -1,5 +1,5 @@
 import type { Component } from 'solid-js'
-import { For } from 'solid-js'
+import { createUniqueId, For } from 'solid-js'
 import { GUITAR_MODES } from './guitar-modes.messages'
 
 export type FretboardMode =
@@ -41,10 +41,15 @@ export interface GuitarFretboardModeTabsProps {
 export const GuitarFretboardModeTabs: Component<
   GuitarFretboardModeTabsProps
 > = (props) => {
+  const modeId = createUniqueId()
+
   return (
     <div class="gp-key-scale-group" data-tour="guitar.mode-select">
-      <label class="gp-key-scale-label">{GUITAR_MODES.mode}</label>
+      <label class="gp-key-scale-label" for={modeId}>
+        {GUITAR_MODES.mode}
+      </label>
       <select
+        id={modeId}
         class="gp-key-scale-select"
         value={props.activeMode()}
         onChange={(e) =>

@@ -148,6 +148,40 @@ describe('the lists over the neck in English', () => {
     ])
   })
 
+  it('gives each list and slider the label beside it for a name', () => {
+    const named = (over: GuitarOver): string[] => {
+      const names = [
+        ...page(over).querySelectorAll<HTMLSelectElement | HTMLInputElement>(
+          '.gp-key-scale-row select, #gp-mode-hud-body :is(select, [type="range"])',
+        ),
+      ].map((control) => control.labels?.[0]?.textContent ?? 'no name')
+      cleanup()
+      return names
+    }
+
+    expect([
+      named({
+        fretboard: {
+          guitarView: () => 'interactive',
+          fretboardMode: () => 'jam',
+        },
+      }),
+      named(practicing('earTraining')),
+      named(practicing('melodyTranscription')),
+      named(
+        practicing('transcriptionTrainer', {
+          phase: () => 'loaded',
+          playbackRate: () => 0.75,
+        }),
+      ),
+    ]).toEqual([
+      ['Key', 'Scale', 'Mode', 'Chord'],
+      ['Key', 'Scale', 'Mode', 'Difficulty'],
+      ['Key', 'Scale', 'Mode', 'Length'],
+      ['Key', 'Scale', 'Mode', 'Speed: 0.75x'],
+    ])
+  })
+
   it('names a chord of the key by its degree, its root and what it is', () => {
     const chords = (key: string, scale: string): string[] =>
       lists(
@@ -209,7 +243,7 @@ describe('what each mode says over the neck, in English', () => {
       ),
     ]).toEqual([
       ['Find all C on the neck', '--', '0/8 found', 'Score: 0'],
-      ['Find all F# on the neck', '12s', '3/8 found', 'Score: 340'],
+      ['Find all F# on the neck', '12s', '7/8 found', 'Score: 340'],
     ])
   })
 
