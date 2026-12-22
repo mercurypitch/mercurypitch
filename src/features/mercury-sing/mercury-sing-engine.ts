@@ -288,7 +288,7 @@ export function createMercurySingEngine(
         .map((c) => ({
           sessionId: c.sessionId,
           // A fingerprint saved without a file name must still read as
-          // something in the list — a blank row is unpickable. Read where it
+          // something in the list: a blank row is unpickable. Read where it
           // is shown, in the language the app is in then.
           get name() {
             return stripAudioExtension(c.name).trim() || KARAOKE_STAGE.untitled

@@ -14,7 +14,7 @@
 //   - prevSessionId / nextSessionId — the neighbour of the current song.
 //   - autoAdvanceTarget — the next song to auto-play when the current one ends.
 //
-// Keep this module free of DOM imports — it is plain data in / data out, shared
+// Keep this module free of DOM imports: it is plain data in / data out, shared
 // by KaraokeMobileStage (controls) and StemMixer (end-of-song). The names of
 // the lyrics' sizes are the one thing here that is read as it is shown: they
 // are messages, in the language the app is in.

@@ -10,9 +10,8 @@
 
 import { render, screen } from '@solidjs/testing-library'
 import { batch, createSignal } from 'solid-js'
-import type { MercurySingCandidateView, MercurySingLibraryEntry, MercurySingStatus, } from '@/features/mercury-sing/mercury-sing-engine'
 import type { KaraokeNotesState, NotesHold } from './karaoke-notes-reader'
-import type { FingerprintMiss, MercurySingHost } from './karaoke-room-find'
+import type { FingerprintMiss, MercurySingCandidateView, MercurySingHost, MercurySingLibraryEntry, MercurySingStatus, } from './karaoke-room-find'
 import type { KaraokeFindSheet } from './KaraokeFindSheet'
 
 const [status, setStatus] = createSignal<MercurySingStatus>('starting')
