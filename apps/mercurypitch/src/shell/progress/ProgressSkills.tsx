@@ -129,7 +129,10 @@ function Thread(props: {
       />
       <ol
         class="mp-prog-sr"
-        aria-label={`${props.thread.label}, ${props.thread.metricLabel}`}
+        aria-label={PROGRESS_PAGE.threadPoints({
+          name: props.thread.label,
+          measure: props.thread.metricLabel,
+        })}
       >
         <For each={props.thread.points}>
           {(point) => (

@@ -27,7 +27,10 @@
 // `{name}` is what a badge or an achievement is called, `{singer}` a famous
 // singer's name, `{dates}` a week's first and last days as the record writes
 // them ("Aug 3 to Aug 9"), and `{low}`, `{high}`, `{from}` and `{to}` are
-// notes' names ("C3"). All of them stay as given.
+// notes' names ("C3"). All of them stay as given. The dates are a line of
+// their own on the page (`weekRange` in progress-record.messages.ts), so if
+// your language starts that line with a capital, write the two messages that
+// hold `{dates}` so that it can stand there: after a period, or first.
 //
 // Read where they live: the page's title, "Progress", is its tab's
 // (shell.messages.ts), and the title of the guide its "?" opens is the
@@ -108,6 +111,9 @@ const EN = {
   threadsNone: 'No comparable thread yet.',
   threadsNoneText:
     'Repeat the same exercise to begin an earlier and later view.',
+  // The points of a thread, a list, by its name to a screen reader: what was
+  // sung and what its figures are, "Long Note, Score".
+  threadPoints: '{name}, {measure}',
   // One point of a thread, to a screen reader: when it is from and its
   // score, "Aug 9: 82%".
   threadPoint: '{label}: {value}',
