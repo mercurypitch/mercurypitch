@@ -39,9 +39,9 @@ const EN = {
   // The button at the top right, there from the first moment. It closes the
   // sheet, and no offer opens by itself for a week.
   notNow: 'Not now',
-  // The title, in large type, and the sheet's name to a screen reader. What
-  // the singer gets: songs of their own to sing over. Settings says it under
-  // "See the plan" too.
+  // The title, in large type on one line, and the sheet's name to a screen
+  // reader. What the singer gets: songs of their own to sing over. Settings
+  // says it under "See the plan" too.
   title: 'Sing your own songs',
   // The title when one of Merc's rooms opened the sheet, its free runs used.
   roomTitle: 'Keep training with Merc',
@@ -209,8 +209,73 @@ const EN = {
 
 export type CloudOfferMessages = typeof EN
 
+/**
+ * The longest text each tight slot of the sheet holds at 390 px, measured in
+ * a store-contents build: a slot's width over the wider of an English and a
+ * Spanish sample's average character, in the slot's font. Each was drawn at
+ * its full length there, and one that did not stand has a character or two
+ * less.
+ *
+ *   notNow        129 px of Inter 600 at 15 px (7.53 px a character): from
+ *                 the sheet's grabber, in the middle, to the button's right
+ *   title,        one line of 358 px of Outfit 700 at 30 px (13.74). A
+ *   roomTitle     second takes 34 px, and an iPhone with a notch has 30 px
+ *                 to spare over the plan
+ *   a step        one line of 318 px beside its number: Inter 600 at 16 px
+ *                 (8.04) for its title, Inter 400 at 13.5 px (6.67) for the
+ *                 line under it
+ *   staysFree,    two lines of 358 px, less one character a line: Inter 400
+ *   terms         at 13 px (6.42)
+ *   freeAccount   the same of Inter 600 at 15 px (7.53)
+ *   perMonth      the price's own 84 px, of Inter 400 at 13 px (6.42)
+ *   retry         the same less 4 px at each side, of Inter 600 at 15 px
+ *                 (7.53). Either one longer takes from the plan beside it
+ *   subscribe,    the button less 16 px at each side: 326 px of Inter 600 at
+ *   signIn        17 px (8.54). subscribing has 28 px less, for its spinner
+ *   later, done   the same 326 px of Inter 600 at 15 px (7.53)
+ *   the foot      one line, whose two dots and spaces leave 294 px of
+ *                 Inter 400 at 13 px (6.42) to three: restorePurchase, or
+ *                 restoring in its place, termsLink and privacyLink split
+ *                 it. In Settings restorePurchase has more, 34 characters
+ *   subscribed    302 px of Outfit 700 at 22 px (10.3) beside the cross
+ *
+ * A room's paragraph, the line over Subscribe and the paragraph once it is
+ * bought wrap, so they have none. What they take past their English comes
+ * out of the empty room over the plan: 111 px on a screen of 390 by 844, the
+ * 30 px on an iPhone of that size, none there in a room's offer. Past that
+ * the sheet scrolls.
+ */
+const BUDGETS = {
+  notNow: 17,
+  title: 24,
+  roomTitle: 24,
+  pickFromFiles: 39,
+  pickFromDevice: 39,
+  pickDetail: 47,
+  split: 39,
+  splitDetail: 47,
+  sing: 39,
+  singDetail: 47,
+  staysFree: 108,
+  perMonth: 12,
+  retry: 10,
+  subscribe: 38,
+  subscribing: 34,
+  freeAccount: 92,
+  terms: 108,
+  restorePurchase: 22,
+  restoring: 22,
+  termsLink: 10,
+  privacyLink: 11,
+  subscribed: 28,
+  signIn: 38,
+  later: 43,
+  done: 43,
+} as const
+
 export const CLOUD_OFFER = /* @__PURE__ */ defineCopy(
   'i18n:cloud-offer',
   EN,
   {},
+  { budgets: BUDGETS },
 )

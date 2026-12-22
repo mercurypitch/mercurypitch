@@ -37,8 +37,29 @@ const EN = {
 
 export type FreeTasteMessages = typeof EN
 
+/**
+ * The longest text each line holds at 390 px, measured in a store-contents
+ * build: its width over the wider of an English and a Spanish sample's
+ * average character, in its font. A longer one wraps, and its card grows.
+ *
+ *   runs, runsLeft,  144 px of Inter 600 at 13 px (6.53 px a character) on
+ *   runsUsed         the Ear Lab tab's cards, the narrower of the two, less
+ *                    one character: 22 ordinary ones can still wrap. `{n}`
+ *                    is one digit, so what holds it has 2 back
+ *   warmUp,          272 px of Inter 400 at 12 px (5.9) on the Sing room's
+ *   warmUpUsed       card. The Ear Lab tab has no Warm-up
+ */
+const BUDGETS = {
+  runs: 23,
+  runsLeft: 23,
+  runsUsed: 21,
+  warmUp: 46,
+  warmUpUsed: 46,
+} as const
+
 export const FREE_TASTE = /* @__PURE__ */ defineCopy(
   'i18n:free-taste-cloud',
   EN,
   {},
+  { budgets: BUDGETS },
 )

@@ -138,8 +138,46 @@ const EN = {
 
 export type KaraokeSongsMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: a slot's width over the wider of an English and a
+ * Spanish sample's average character, in the slot's font. Each was drawn at
+ * its full length there, and one that wrapped has a character less.
+ *
+ *   perMonth       228 px of Inter 600 at 16 px (8.04 px a character): the
+ *                  plan's title on the offer, beside a price of 84 px or
+ *                  less ("€4.99" takes 78). It wraps beside a wider one
+ *   a chip         268 px of Inter 600 at 12 px (6.03). One too long to
+ *                  stand beside "Import a song" goes to a line of its own
+ *   a row of       276 px of a row in Settings, split between its name,
+ *   songs left     18 characters of Inter 400 at 15 px (7.41), and its
+ *                  value, 19 of Inter 400 at 14 px (6.88). The Karaoke
+ *                  room's options have more. `{n}` and `{total}` are two
+ *                  digits each at most, so rowOfMonthLeft has 6 back
+ *   how it stands  288 px of Inter 400 at 15 px (7.41), with nothing beside
+ *                  it. A day is longer than `{day}`, by 11 characters for
+ *                  "27 de septiembre", which renews gives up
+ *
+ * The other lines are sentences that wrap, so they have none.
+ */
+const BUDGETS = {
+  perMonth: 27,
+  chipOfMonth: 44,
+  chip: 44,
+  chipFree: 44,
+  rowOfMonth: 18,
+  rowOfMonthLeft: 25,
+  row: 18,
+  rowLeft: 19,
+  rowNone: 19,
+  notSubscribed: 38,
+  subscribed: 38,
+  renews: 27,
+} as const
+
 export const KARAOKE_SONGS = /* @__PURE__ */ defineCopy(
   'i18n:karaoke-songs-cloud',
   EN,
   {},
+  { budgets: BUDGETS },
 )

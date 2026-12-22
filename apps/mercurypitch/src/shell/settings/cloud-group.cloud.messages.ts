@@ -47,8 +47,28 @@ const EN = {
 
 export type CloudGroupMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: a slot's width over the wider of an English and a
+ * Spanish sample's average character, in the slot's font.
+ *
+ *   seePlan, manage  a row's name beside its chevron, 258 px of Inter 400 at
+ *                    15 px (7.41 px a character)
+ *   deleteTitle      a group's title, 322 px of Inter 500 at 11 px in
+ *                    capitals, 0.04 em apart (7.15)
+ *
+ * deleteLabel wraps, as do the lines under it and under the rows: its
+ * English fills its 288 px.
+ */
+const BUDGETS = {
+  seePlan: 34,
+  manage: 34,
+  deleteTitle: 45,
+} as const
+
 export const CLOUD_GROUP = /* @__PURE__ */ defineCopy(
   'i18n:cloud-group',
   EN,
   {},
+  { budgets: BUDGETS },
 )
