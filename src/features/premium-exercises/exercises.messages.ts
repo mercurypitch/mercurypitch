@@ -118,6 +118,6 @@ const BUDGETS = {
 export const EXERCISES = /* @__PURE__ */ defineCopy(
   'i18n:exercises',
   EN,
-  {},
+  { es: () => import('./exercises.messages.es') },
   { budgets: BUDGETS },
 )

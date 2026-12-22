@@ -34,4 +34,6 @@ const EN = {
 
 export type KeepCloudMessages = typeof EN
 
-export const KEEP_CLOUD = /* @__PURE__ */ defineCopy('i18n:keep-cloud', EN)
+export const KEEP_CLOUD = /* @__PURE__ */ defineCopy('i18n:keep-cloud', EN, {
+  es: () => import('./keep.cloud.messages.es'),
+})

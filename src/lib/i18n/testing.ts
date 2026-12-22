@@ -17,7 +17,7 @@
 // each test stops one that does from reaching the next.
 
 import { untrack } from 'solid-js'
-import { budgetProblems, englishProblems, messageProblems, readsAsEnglish, } from './catalog-rules'
+import { bannedProblems, budgetProblems, englishProblems, messageProblems, readsAsEnglish, } from './catalog-rules'
 import type { CatalogLists, DefinedCopy, Messages } from './copy'
 import { definedCopies, forgetCatalogs, loadLocale, registeredCatalog, registeredCatalogLists, } from './copy'
 import type { Locale, TranslationLocale } from './locale'
@@ -153,6 +153,7 @@ function catalogProblems(
     if (!(name in catalog)) continue
     const problems = [
       ...messageProblems(name, catalog[name], message, language),
+      ...bannedProblems(name, catalog[name], language, key),
       ...budgetProblems(name, catalog[name], budgets[name] ?? Infinity),
     ]
     found.push(...problems.map((problem) => `${key} ${problem}`))
@@ -214,7 +215,7 @@ function staleKeys(
  * in every string, form and case; exactly the plural and ordinal forms the
  * language has; the same select cases; text that is not empty, has no space
  * at an edge, is NFC, and has no em dash, no en dash and no word the
- * language's copy rules ban (catalog-rules.ts); within the surface's
+ * language's copy rules ban (banned-words.ts); within the surface's
  * character budgets; and not its English word for word unless the catalog's
  * `sameAsEnglish` list names the key. A key the catalog marks `stale` is
  * listed, and is a problem in a language that must be complete.

@@ -64,6 +64,17 @@ export const CLOUD_WORDS_BY_LANGUAGE = {
   es: [
     /\bsuscri(?:pci[oó]n|bir)/iu,
     /\bimporta(?:r)? (?:una|tu|tus) canci[oó]n/iu,
+    // The free song, the free warm-up and free runs, and the launch gift.
+    /\bcanci(?:[oó]n|ones) (?:de karaoke )?gratis\b/iu,
+    /\bcalentamiento gratis\b|\brondas? gratis\b/iu,
+    /\bregalo de lanzamiento\b/iu,
+    // A song the singer separates, or has, and one of their own.
+    /\bsepara(?:r)? (?:una|otra|la|tu|tus) canci[oó]n/iu,
+    /\bcanci(?:[oó]n|ones) que has separado\b/iu,
+    /\bcanciones propias\b|\bpropias canciones\b/iu,
+    // Files, by the name an iPhone set to Spanish gives it.
+    /\bde Archivos\b/u,
+    /\bnuestros servidores\b/iu,
   ],
   de: [/\bAbo(?:nnement)?s?\b/u, /\bSongs? importieren\b/iu],
   fr: [/\babonnement/iu, /\bimporter (?:une|ta|tes) chanson/iu],

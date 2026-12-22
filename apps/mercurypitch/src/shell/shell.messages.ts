@@ -117,6 +117,6 @@ const BUDGETS = {
 export const SHELL = /* @__PURE__ */ defineCopy(
   'i18n:shell',
   EN,
-  {},
+  { es: () => import('./shell.messages.es') },
   { budgets: BUDGETS },
 )

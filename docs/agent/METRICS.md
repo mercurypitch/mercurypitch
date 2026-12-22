@@ -67,6 +67,13 @@ bundling — the worst place to find one.
 Good: 0. Any other number is a worklist. The right gate is "no new cycles",
 which is exactly what the ratchet gives.
 
+One pair is not a cycle here: a surface's English (`x.messages.ts`), which loads
+its translations on demand, and a translation (`x.messages.es.ts`), which names
+the English module's type. The type is gone from the build and the load waits
+for its language, so neither module's start depends on the other's. The rule in
+`.dependency-cruiser.cjs` leaves out a cycle that runs through a translation;
+without that, every language would add one for each surface it covers.
+
 **Layer-boundary violations**
 
 The only metric here that measures the _architecture_ rather than the code. Its

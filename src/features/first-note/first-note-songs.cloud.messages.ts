@@ -34,4 +34,5 @@ export type FirstNoteSongsCloudMessages = typeof EN
 export const FIRST_NOTE_SONGS_CLOUD = /* @__PURE__ */ defineCopy(
   'i18n:first-note-songs-cloud',
   EN,
+  { es: () => import('./first-note-songs.cloud.messages.es') },
 )
