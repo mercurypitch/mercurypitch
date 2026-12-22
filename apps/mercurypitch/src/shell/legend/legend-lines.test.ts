@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { ArchivedWeeklyChallenge, WeeklyBoard, } from '@/features/challenges/weekly-service'
+import { withLocale } from '@/lib/i18n/testing'
 import type { MelodyItem } from '@/types'
 import { askLine, closesLine, closesShortLine, countsLine, endedLine, LEGEND_GRACE_MS, litLine, mercLine, missLine, notesLine, rangeLine, rangeSide, standingLine, } from './legend-lines'
 
@@ -55,6 +56,8 @@ describe('the close', () => {
       results: { closedAt: '2026-10-21T08:00:00Z' },
     } as unknown as ArchivedWeeklyChallenge
     expect(endedLine(past)).toMatch(/^Closed .*21/u)
+    // No Spanish catalog is loaded here, so the day alone is Spanish.
+    expect(withLocale('es', () => endedLine(past))).toBe('Closed 21 oct')
   })
 })
 

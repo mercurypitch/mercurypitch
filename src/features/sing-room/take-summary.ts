@@ -45,6 +45,7 @@
 //                   drags a mean and cannot move the 80th.
 //   under 3 seconds nothing. No sheet, nothing to keep (brief §5).
 
+import { formatDay } from '@/lib/i18n/format'
 import { midiToNote } from '@/lib/scale-data'
 import { SING_TAKE } from './sing-take.messages'
 
@@ -427,20 +428,5 @@ export function takeSentence(summary: TakeSummary): string {
 export function formatTakeDate(epochMs: number): string {
   const date = new Date(epochMs)
   if (Number.isNaN(date.getTime())) return ''
-  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`
+  return formatDay(date)
 }
-
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-]

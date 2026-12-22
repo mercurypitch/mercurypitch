@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { withLocale } from '@/lib/i18n/testing'
 import { midiToFreq } from '@/lib/scale-data'
 import type { TakeFrame } from './take-summary'
 import { createTakeAccumulator, formatRange, formatTakeDate, formatTakeDuration, MIN_VOICED_MS, percentile, rangeTouched, runMs, summarizeTake, takeSentence, voicedMs, } from './take-summary'
@@ -272,5 +273,13 @@ describe('the end card’s words', () => {
     expect(formatTakeDate(new Date(2026, 7, 25, 9, 38).getTime())).toBe(
       '25 August 2026',
     )
+  })
+
+  it('dates a take in the language the app shows', () => {
+    const at = new Date(2026, 7, 25, 9, 38).getTime()
+    expect(withLocale('es', () => formatTakeDate(at))).toBe(
+      '25 de agosto de 2026',
+    )
+    expect(withLocale('es', () => formatTakeDate(Number.NaN))).toBe('')
   })
 })

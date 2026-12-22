@@ -26,6 +26,7 @@ vi.mock('@/db/services/voiceprint-service', () => ({
 }))
 
 import type { VoiceprintRecord } from '@/db/services/voiceprint-service'
+import { withLocale } from '@/lib/i18n/testing'
 import { VOICE_LEGENDS } from '@/lib/mirror/legend-catalog'
 import { wordsIn } from '@/tests/helpers/words-in'
 import { useVoiceConstellation } from './useVoiceConstellation'
@@ -393,5 +394,19 @@ describe("a portrait's details, word for word", () => {
     expect(wordsIn(await within(link).findByRole('status'))).toEqual([
       'Opening the Voice Mirror…',
     ])
+  })
+})
+
+describe('its dates and its list of voices', () => {
+  it('are written in the language the app shows', async () => {
+    // No Spanish catalog is loaded here, so they alone are Spanish.
+    const page = await withLocale('es', () =>
+      opened([print('Freddie Mercury', NOW, [43, 47])]),
+    )
+    await withLocale('es', async () => {
+      const words = wordsIn(page).join('\n')
+      expect(words).toContain('5 ago 2026')
+      expect(words).toContain('Bass y Baritone')
+    })
   })
 })

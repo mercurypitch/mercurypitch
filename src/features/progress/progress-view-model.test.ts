@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BadgeDefinition, SessionRecord, UserActivity, UserBadge, } from '@/db/entities'
 import type { VoiceprintRecord } from '@/db/services/voiceprint-service'
+import { withLocale } from '@/lib/i18n/testing'
 import type { ProgressMilestone, ProgressModel, ProgressModelInput, } from './model'
 import { buildProgressModel } from './model'
 import { buildProgressPageSnapshot, findProgressMoment, progressMomentId, } from './progress-view-model'
@@ -209,6 +210,22 @@ describe('progress page view model', () => {
     expect(bounded.milestones.map((milestone) => milestone.id)).toEqual(
       milestones.slice(0, 8).map((milestone) => milestone.id),
     )
+  })
+
+  it('writes its days in the language the app shows', () => {
+    // No Spanish catalog is loaded here, so the days alone are Spanish.
+    const snapshot = withLocale('es', () =>
+      buildProgressPageSnapshot(fixture(), { accountHeld: true }),
+    )
+    for (const week of snapshot.weeks) {
+      expect(week.rangeLabel).toMatch(
+        /^\d{1,2} [a-z]{3,4} to \d{1,2} [a-z]{3,4}$/u,
+      )
+    }
+    expect(snapshot.weeks.at(-1)?.shortLabel).toBe('10 ago')
+    expect(
+      snapshot.history?.items.map((item) => item.occurredAtLabel),
+    ).toContain('9 ago 2026')
   })
 
   it('connects only explicit comparable scores and uses only the latest voiceprint metrics', () => {

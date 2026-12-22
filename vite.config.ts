@@ -565,6 +565,9 @@ export default defineConfig(({ command, mode }) => {
             // module it reaches, into the first language chunk to import
             // it, and every page that reads a message would then load that
             // language before its first paint.
+            // Its formatting of dates and numbers goes in a chunk of its own:
+            // Drum Night loads `i18n` before its first paint and writes none.
+            if (id.includes('/src/lib/i18n/format.')) return 'language-format'
             if (id.includes('/src/lib/i18n/')) return 'i18n'
             // Keep the dependency-free picker contract in a tiny shared chunk.
             // Otherwise Rollup can co-locate it with UvrPanel's `advanced`
