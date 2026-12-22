@@ -335,6 +335,10 @@ describe("Cloud's messages", () => {
         id: 'i18n:ear-lab-cloud',
       },
       {
+        file: 'src/lib/karaoke-studio.cloud.messages.ts',
+        id: 'i18n:karaoke-studio-cloud',
+      },
+      {
         file: 'apps/mercurypitch/src/alley/alley.cloud.messages.ts',
         id: 'i18n:alley-cloud',
       },
@@ -352,7 +356,7 @@ describe("Cloud's messages", () => {
     ).toEqual({
       ok: true,
       label:
-        "Cloud's messages are filed under KARAOKE_IMPORT in KARAOKE_STAGE_2 (7 surfaces in *.cloud.messages.ts)",
+        "Cloud's messages are filed under KARAOKE_IMPORT in KARAOKE_STAGE_2 (8 surfaces in *.cloud.messages.ts)",
       fix: '',
     })
   })

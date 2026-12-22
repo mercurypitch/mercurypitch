@@ -2,6 +2,7 @@
 // so the warning REQ-DRV-021 requires lives here — in one place, not
 // copy-pasted into every component with a delete button.
 
+import { KARAOKE_SONG_CARD } from '@/lib/karaoke-song-card.messages'
 import { showNotification } from '@/stores/notifications-store'
 import { deleteUvrSession } from '@/stores/uvr-store'
 
@@ -15,10 +16,7 @@ export function deleteUvrSessionWithWarning(
 ): Promise<boolean> {
   return deleteUvrSession(sessionId).then((gone) => {
     if (!gone) {
-      showNotification(
-        'This song did not fully delete: it can come back after a reload. Delete it again.',
-        'error',
-      )
+      showNotification(KARAOKE_SONG_CARD.notFullyDeleted, 'error')
     }
     return gone
   })

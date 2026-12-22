@@ -6,9 +6,10 @@ import type { Component } from 'solid-js'
 import { createMemo, createResource, createSignal, For, Show } from 'solid-js'
 import { setSessionStem } from '@/db/services/manual-stem-service'
 import type { PlayAlongPreset, PlayAlongStemKey, } from '@/features/stem-mixer/play-along'
-import { thisDeviceLower } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
 import type { ExampleCandidate } from '@/lib/example-session'
 import { isExampleSession } from '@/lib/example-session'
+import { KARAOKE_SONG_CARD } from '@/lib/karaoke-song-card.messages'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { sessionSize, sessionSizeLabel } from '@/lib/session-size'
 import { hasStemFingerprint } from '@/lib/shazam/melody-fingerprints'
@@ -36,7 +37,9 @@ import { UvrSessionActions } from './UvrSessionActions'
  * ever went to, and words a build without Cloud may not say at all.
  */
 function originLabel(session: ExampleCandidate | undefined): string {
-  return isExampleSession(session) ? 'Example' : 'Your song'
+  return isExampleSession(session)
+    ? KARAOKE_SONG_CARD.example
+    : KARAOKE_SONG_CARD.yourSong
 }
 
 interface SessionResultProps {
@@ -121,11 +124,15 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
     void setSessionStem(props.sessionId, stemType, file)
       .then(() =>
         showNotification(
-          `${stemType === 'vocal' ? 'Vocal' : 'Instrumental'} ${had ? 'replaced' : 'added'}`,
+          had
+            ? KARAOKE_SONG_CARD.stemReplaced(stemType)
+            : KARAOKE_SONG_CARD.stemAdded(stemType),
           'success',
         ),
       )
-      .catch(() => showNotification(`Failed to update ${stemType}`, 'error'))
+      .catch(() =>
+        showNotification(KARAOKE_SONG_CARD.stemFailed(stemType), 'error'),
+      )
       .finally(() => setStemBusy(null))
   }
 
@@ -134,7 +141,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
     try {
       await addSessionToGroup(props.sessionId, groupId)
     } catch {
-      showNotification('Could not change the group.', 'error')
+      showNotification(KARAOKE_SONG_CARD.groupNotChanged, 'error')
     }
   }
 
@@ -147,7 +154,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
       setNewGroupName('')
       setShowGroupSelect(false)
     } catch {
-      showNotification('Could not create and assign the group.', 'error')
+      showNotification(KARAOKE_SONG_CARD.groupNotMade, 'error')
     }
   }
 
@@ -156,7 +163,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
     try {
       await removeSessionFromGroup(props.sessionId)
     } catch {
-      showNotification('Could not remove the song from its group.', 'error')
+      showNotification(KARAOKE_SONG_CARD.groupNotLeft, 'error')
     }
   }
 
@@ -195,11 +202,13 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
     if (s === undefined) return null
     const size = sessionSize(s)
     if (size.bytes <= 0) return null
-    const parts = [`Stems ${formatFileSize(size.stemBytes)}`]
+    const stems = formatFileSize(size.stemBytes)
+    const parts = [KARAOKE_SONG_CARD.stemsSize({ size: stems })]
     if (size.originalBytes > 0) {
-      parts.push(`original ${formatFileSize(size.originalBytes)}`)
+      const original = formatFileSize(size.originalBytes)
+      parts.push(KARAOKE_SONG_CARD.originalSize({ size: original }))
     }
-    if (!size.complete) parts.push('some parts unmeasured')
+    if (!size.complete) parts.push(KARAOKE_SONG_CARD.sizeUnknown)
     return parts.join(' · ')
   }
 
@@ -254,6 +263,12 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
     })
   }
 
+  /** What a tap on a stem's pill does: picks it for the mix, or drops it. */
+  const pillTip = (stem: 'vocal' | 'instrumental' | 'vocal-midi'): string =>
+    selectedStems().has(stem)
+      ? KARAOKE_SONG_CARD.dropStem(stem)
+      : KARAOKE_SONG_CARD.pickStem(stem)
+
   const handleMixSelected = () => {
     const sel = selectedStems()
     if (sel.size === 0) return
@@ -296,7 +311,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
         ]),
     {
       key: 'delete',
-      label: 'Delete this song',
+      label: KARAOKE_SONG_CARD.deleteSong,
       note: 'Removes its stems from this device',
       icon: () => <Trash2 />,
       destructive: true,
@@ -480,26 +495,30 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
         <span class="status-text">
           {(() => {
             const st = session()?.status
-            if (st === 'error') return session()?.error ?? 'Processing failed'
+            if (st === 'error')
+              return session()?.error ?? KARAOKE_SONG_CARD.failed
             if (st === 'interrupted')
               return session()?.error ?? interruptedLine()
-            if (st === 'cancelled') return 'Cancelled before completion'
-            if (st === 'finalizing') return 'Saving stems…'
-            if (st === 'completed') return 'Completed'
+            if (st === 'cancelled') return KARAOKE_SONG_CARD.cancelled
+            if (st === 'finalizing') return KARAOKE_SONG_CARD.saving
+            if (st === 'completed') return KARAOKE_SONG_CARD.completed
             // Not started yet. In the app the song waits in the Karaoke
             // room's import list, whose row says it in these words
             // (karaoke-import-queue.ts); the web says what its processing
             // page says (UvrProcessControl.tsx).
             if (st === 'idle') {
-              return IS_NATIVE_BUILD ? 'Waiting to be sent' : 'Waiting to start'
+              return IS_NATIVE_BUILD
+                ? KARAOKE_SONG_CARD.waiting
+                : 'Waiting to start'
             }
             if (st === 'processing') {
               const pct = Math.round(session()?.progress ?? 0)
+              const percent = `${pct}%`
               // ≥90% = the server is writing/uploading stems with no finer
               // progress to report — say so instead of parking on a number.
               return pct >= 90
-                ? `Finishing up… ${pct}%, still working`
-                : `Processing... ${pct}%`
+                ? KARAOKE_SONG_CARD.finishing({ percent })
+                : KARAOKE_SONG_CARD.processing({ percent })
             }
             return st ?? 'Idle'
           })()}
@@ -579,7 +598,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
                 <Calendar />
               </span>
               <div class="info-content">
-                <span class="info-label">Created</span>
+                <span class="info-label">{KARAOKE_SONG_CARD.created}</span>
                 <span class="info-value">
                   {formatDate(session()?.createdAt ?? 0)}
                 </span>
@@ -592,7 +611,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
                 <Box />
               </span>
               <div class="info-content">
-                <span class="info-label">On this device</span>
+                <span class="info-label">{KARAOKE_SONG_CARD.onDevice}</span>
                 <span class="info-value" title={sizeDetail() ?? undefined}>
                   {sizeLabel()}
                 </span>
@@ -606,15 +625,17 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
           then read off the chip in the header. */}
       <Show when={showMore()}>
         <div class="session-group-assign">
-          <span class="session-group-assign-label">Group</span>
+          <span class="session-group-assign-label">
+            {KARAOKE_SONG_CARD.group}
+          </span>
           <div class="session-group-assign-dropdown">
             <button
               class="session-group-assign-btn"
               onClick={() => setShowGroupSelect(!showGroupSelect())}
-              title="Assign to group"
+              title={KARAOKE_SONG_CARD.chooseGroup}
             >
               <span class="session-group-assign-current">
-                {currentGroup()?.name ?? 'No group'}
+                {currentGroup()?.name ?? KARAOKE_SONG_CARD.noGroup}
               </span>
               <span
                 class="session-group-assign-chevron"
@@ -647,7 +668,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
                     class="session-group-assign-item session-group-assign-item--remove"
                     onClick={() => void handleRemoveFromGroup()}
                   >
-                    Remove from group
+                    {KARAOKE_SONG_CARD.leaveGroup}
                   </button>
                 </Show>
                 <div class="session-group-assign-divider" />
@@ -655,7 +676,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
                   <input
                     type="text"
                     class="session-group-assign-new-input"
-                    placeholder="New group name"
+                    placeholder={KARAOKE_SONG_CARD.newGroup}
                     value={newGroupName()}
                     onInput={(e) => setNewGroupName(e.currentTarget.value)}
                     onKeyDown={(e) => {
@@ -668,7 +689,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
                     class="session-group-assign-new-btn"
                     onClick={() => void handleCreateAndAssign()}
                   >
-                    Create & assign
+                    {KARAOKE_SONG_CARD.makeGroup}
                   </button>
                 </div>
               </div>
@@ -684,29 +705,20 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
       {/* Outputs — compact multi-select stem pills */}
       <Show when={session()?.outputs || session()?.stemMeta}>
         <div class="outputs-section">
-          <h4>Available Stems</h4>
+          <h4>{KARAOKE_SONG_CARD.stems}</h4>
           <div class="stem-pills">
-            <Show
-              when={
-                session()?.outputs?.vocal != null ||
-                session()?.stemMeta?.vocal != null
-              }
-            >
+            <Show when={hasVocal()}>
               <button
                 class={`stem-pill stem-pill-vocal ${selectedStems().has('vocal') ? 'stem-pill-selected' : ''}`}
                 onClick={() => toggleStemSelection('vocal')}
-                title={
-                  selectedStems().has('vocal')
-                    ? 'Deselect Vocal'
-                    : 'Select Vocal for Mix'
-                }
+                title={pillTip('vocal')}
               >
                 <Voice />
-                <span>Vocal</span>
+                <span>{KARAOKE_SONG_CARD.vocal}</span>
                 <Show when={vocalFingerprinted()}>
                   <span
                     class="stem-pill-shazam"
-                    title="Mercury Sing can find this song"
+                    title={KARAOKE_SONG_CARD.indexed}
                   >
                     <svg
                       width="10"
@@ -720,7 +732,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
                     >
                       <polyline points="20 6 9 17 4 12" />
                     </svg>
-                    Mercury Sing
+                    {KARAOKE_SONG_CARD.mercurySing}
                   </span>
                 </Show>
                 <Show when={showMore()}>
@@ -735,8 +747,8 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
                     aria-disabled={reindexing() || props.disabled === true}
                     title={
                       vocalFingerprinted()
-                        ? 'Re-index for Mercury Sing'
-                        : 'Index for Mercury Sing'
+                        ? KARAOKE_SONG_CARD.indexAgain
+                        : KARAOKE_SONG_CARD.index
                     }
                   >
                     <RotateCcw />
@@ -751,23 +763,14 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
                 </Show>
               </button>
             </Show>
-            <Show
-              when={
-                session()?.outputs?.instrumental != null ||
-                session()?.stemMeta?.instrumental != null
-              }
-            >
+            <Show when={hasInstrumental()}>
               <button
                 class={`stem-pill stem-pill-instrumental ${selectedStems().has('instrumental') ? 'stem-pill-selected' : ''}`}
                 onClick={() => toggleStemSelection('instrumental')}
-                title={
-                  selectedStems().has('instrumental')
-                    ? 'Deselect Instrumental'
-                    : 'Select Instrumental for Mix'
-                }
+                title={pillTip('instrumental')}
               >
                 <Headphones />
-                <span>Inst</span>
+                <span>{KARAOKE_SONG_CARD.instrumental}</span>
                 <Show
                   when={formatDuration(
                     session()?.stemMeta?.instrumental?.duration,
@@ -781,23 +784,14 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
                 </Show>
               </button>
             </Show>
-            <Show
-              when={
-                session()?.outputs?.vocal != null ||
-                session()?.stemMeta?.vocal != null
-              }
-            >
+            <Show when={hasVocal()}>
               <button
                 class={`stem-pill stem-pill-midi ${selectedStems().has('vocal-midi') ? 'stem-pill-selected' : ''}`}
                 onClick={() => toggleStemSelection('vocal-midi')}
-                title={
-                  selectedStems().has('vocal-midi')
-                    ? 'Deselect MIDI'
-                    : 'Select MIDI for Mix'
-                }
+                title={pillTip('vocal-midi')}
               >
                 <Midi />
-                <span>MIDI</span>
+                <span>{KARAOKE_SONG_CARD.midi}</span>
               </button>
             </Show>
           </div>
@@ -809,7 +803,11 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
               <label
                 class="stem-manage-btn"
                 classList={{ 'stem-manage-btn--busy': stemBusy() === 'vocal' }}
-                title={hasVocal() ? 'Replace vocal stem' : 'Add a vocal stem'}
+                title={
+                  hasVocal()
+                    ? KARAOKE_SONG_CARD.replaceStem('vocal')
+                    : KARAOKE_SONG_CARD.addStem('vocal')
+                }
               >
                 <Voice />
                 <Show when={hasVocal()} fallback={<Plus size={13} />}>
@@ -830,8 +828,8 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
                 }}
                 title={
                   hasInstrumental()
-                    ? 'Replace instrumental stem'
-                    : 'Add an instrumental stem'
+                    ? KARAOKE_SONG_CARD.replaceStem('instrumental')
+                    : KARAOKE_SONG_CARD.addStem('instrumental')
                 }
               >
                 <Headphones />
@@ -953,7 +951,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
                         props.onPlayAlong?.(props.sessionId, preset())
                       }
                     >
-                      <Voice /> Sing in the Karaoke room
+                      <Voice /> {KARAOKE_SONG_CARD.singInRoom}
                     </button>
                   )}
                 </Show>
@@ -977,7 +975,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
                 disabled={props.disabled}
                 onClick={handleMixSelected}
               >
-                <SlidersHorizontal /> Mix
+                <SlidersHorizontal /> {KARAOKE_SONG_CARD.mix}
               </button>
             </Show>
           </Show>
@@ -992,7 +990,9 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
               }}
             >
               <RotateCcw />{' '}
-              {session()?.status === 'error' ? 'Retry' : 'Process again'}
+              {session()?.status === 'error'
+                ? KARAOKE_SONG_CARD.retry
+                : KARAOKE_SONG_CARD.processAgain}
             </button>
           </Show>
         </div>
@@ -1010,7 +1010,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
           setShowMore((v) => !v)
         }}
       >
-        {showMore() ? 'Show less' : 'Show more'}
+        {showMore() ? KARAOKE_SONG_CARD.showLess : KARAOKE_SONG_CARD.showMore}
         <span class="session-more-chevron" classList={{ open: showMore() }}>
           <ChevronDown size={12} />
         </span>
@@ -1028,11 +1028,8 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
           >
             {IS_NATIVE_BUILD ? (
               <>
-                <h4>Delete this song?</h4>
-                <p>
-                  It leaves {thisDeviceLower()}, with everything made from it.
-                  This cannot be undone.
-                </p>
+                <h4>{KARAOKE_SONG_CARD.deleteTitle}</h4>
+                <p>{KARAOKE_SONG_CARD.deleteText(deviceNoun())}</p>
               </>
             ) : (
               <>
@@ -1048,10 +1045,10 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
                 class="delete-confirm-cancel"
                 onClick={() => setShowDeleteConfirm(false)}
               >
-                Cancel
+                {KARAOKE_SONG_CARD.cancel}
               </button>
               <button class="delete-confirm-delete" onClick={confirmDelete}>
-                <Trash2 /> Delete
+                <Trash2 /> {KARAOKE_SONG_CARD.delete}
               </button>
             </div>
           </div>

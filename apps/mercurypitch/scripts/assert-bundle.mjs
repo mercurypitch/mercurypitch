@@ -404,6 +404,14 @@ export const KARAOKE_STAGE_2 = [
     'i18n:ear-lab-cloud',
     "the Ear Lab's lines on a singer's own songs, in the build's languages",
   ],
+  // What a song's card says while its original is looked for or can be sent
+  // again, in a messages module of its own
+  // (src/lib/karaoke-studio.cloud.messages.ts): a build without Cloud can
+  // finish no song left half way, and its card offers the delete alone.
+  [
+    'i18n:karaoke-studio-cloud',
+    "a song card's words for sending a song again, in the build's languages",
+  ],
   [
     'Sign up and confirm your email for 1 free song a month',
     "the Cloud offer's free account",
