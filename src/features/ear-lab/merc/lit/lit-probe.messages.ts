@@ -32,4 +32,23 @@ const EN = {
 
 export type LitProbeMessages = typeof EN
 
-export const LIT_PROBE = /* @__PURE__ */ defineCopy('i18n:ear-lit-probe', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   home          centered under the foot of the column, 36 px from the
+ *                 screen's edge, and never on two lines: 40 px between that
+ *                 edge's 16 px margin and as far the other way, in Inter 500
+ *                 at 11 px (5.48 px a character)
+ */
+const BUDGETS = {
+  home: 7,
+} as const
+
+export const LIT_PROBE = /* @__PURE__ */ defineCopy(
+  'i18n:ear-lit-probe',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

@@ -39,4 +39,33 @@ const EN = {
 
 export type EarWildMessages = typeof EN
 
-export const EAR_WILD = /* @__PURE__ */ defineCopy('i18n:ear-wild', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   homeInTheWild, echoInTheWild, basslineInTheWild
+ *                 a tile's name on the song's page, between its icon and its
+ *                 arrow: 236.2 px of Inter 600 at 17 px (8.54 px a
+ *                 character). The room's title has the same font and 245.9
+ *                 px
+ *   key           in the heading of the song's timeline, one line shared
+ *                 with the heading's own words and the song's length
+ *                 (lit-field-book.messages.ts): 20 drawn of its 54
+ *
+ * `{note}` draws 2 characters at the most, "C#": key gets back the 4 it
+ * counts over that as written.
+ */
+const BUDGETS = {
+  homeInTheWild: 27,
+  echoInTheWild: 27,
+  basslineInTheWild: 27,
+  key: 24,
+} as const
+
+export const EAR_WILD = /* @__PURE__ */ defineCopy(
+  'i18n:ear-wild',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

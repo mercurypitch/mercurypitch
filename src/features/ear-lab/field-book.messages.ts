@@ -58,4 +58,46 @@ const EN = {
 
 export type FieldBookMessages = typeof EN
 
-export const FIELD_BOOK = /* @__PURE__ */ defineCopy('i18n:ear-field-book', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   name          the page's title, before it wraps as a song's name does:
+ *                 245.9 px of Inter 600 at 17 px (8.54 px a character)
+ *   underTitle    the line under it: 248 px of Inter 500 at 13 px (6.48)
+ *   key, keyReading
+ *                 the chip's two words side by side, or the first beside a
+ *                 key (20, src/lib/ear/wild.messages.ts): 322 px of Inter 500
+ *                 and 600 at 13 px (6.53), 49 drawn for the two
+ *   landingsTile, phrasesTile, rootMotionsTile, noneTile, unreadTile
+ *                 under a tile's name: 239.3 px of Inter 500 at 14 px (6.97),
+ *                 34 drawn, the drill's rating in it
+ *   rated, unrated
+ *                 the end of that line: 12 of the 34
+ *
+ * `{n}` draws 2 characters at the most, as a song gives a drill 24 questions
+ * and no more. `{rating}` draws 4 in `rated` ("1012") and the 12 of `rated`
+ * in a tile's line. Each budget gets back what its placeholders count over
+ * that as written, or gives up what they draw over it.
+ */
+const BUDGETS = {
+  name: 28,
+  underTitle: 38,
+  key: 24,
+  keyReading: 24,
+  landingsTile: 31,
+  phrasesTile: 31,
+  rootMotionsTile: 31,
+  noneTile: 30,
+  unreadTile: 34,
+  rated: 16,
+  unrated: 12,
+} as const
+
+export const FIELD_BOOK = /* @__PURE__ */ defineCopy(
+  'i18n:ear-field-book',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

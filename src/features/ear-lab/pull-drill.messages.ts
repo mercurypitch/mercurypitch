@@ -53,4 +53,24 @@ const EN = {
 
 export type PullDrillMessages = typeof EN
 
-export const PULL_DRILL = /* @__PURE__ */ defineCopy('i18n:ear-pull-drill', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   alone         one line of a pad, two of them side by side: 136.1 px of
+ *                 Inter 600 at 23 px (11.32 px a character)
+ *
+ * The rest are Merc's bubble, the "?" sheet and the plate's lines, which
+ * wrap.
+ */
+const BUDGETS = {
+  alone: 12,
+} as const
+
+export const PULL_DRILL = /* @__PURE__ */ defineCopy(
+  'i18n:ear-pull-drill',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

@@ -42,4 +42,23 @@ const EN = {
 
 export type LitBeamMessages = typeof EN
 
-export const LIT_BEAM = /* @__PURE__ */ defineCopy('i18n:ear-lit-beam', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   pan           centered under its pan, 63 px from the screen's edge while
+ *                 the beam is level, and never on two lines: 94 px between
+ *                 that edge's 16 px margin and as far the other way, in Inter
+ *                 600 at 13 px (6.53 px a character)
+ */
+const BUDGETS = {
+  pan: 14,
+} as const
+
+export const LIT_BEAM = /* @__PURE__ */ defineCopy(
+  'i18n:ear-lit-beam',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

@@ -35,4 +35,31 @@ const EN = {
 
 export type EarTendencyMessages = typeof EN
 
-export const EAR_TENDENCY = /* @__PURE__ */ defineCopy('i18n:ear-tendency', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   leaning, atRest
+ *                 a caption centered under a pan of the beam, 86 px from
+ *                 the screen's edge and never on two lines: 140 px between
+ *                 that edge's 16 px margin and as far the other way. It is
+ *                 Inter 600 at 13 px (6.53 px a character) under the note
+ *                 that leans harder, and Inter 500 (6.48) under the other:
+ *                 21 drawn for each
+ *
+ * A degree that leans draws 2 characters and the one it leans to 3 at the
+ * most ("Ti", "Do′"), and a degree at rest 3 ("Sol"). Each budget gets back
+ * what its placeholders count over that as written.
+ */
+const BUDGETS = {
+  leaning: 30,
+  atRest: 26,
+} as const
+
+export const EAR_TENDENCY = /* @__PURE__ */ defineCopy(
+  'i18n:ear-tendency',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

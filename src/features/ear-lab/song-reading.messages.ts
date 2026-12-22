@@ -52,7 +52,26 @@ const EN = {
 
 export type SongReadingMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   step          in the heading over the song's timeline, one line that
+ *                 ends before "100%": 282 px of Inter 500 at 12 px (5.98 px a
+ *                 character), 47 drawn. The heading's own words have 12 of
+ *                 them (`reading` in merc/lit/lit-field-book.messages.ts)
+ *
+ * The rest stand in Merc's bubble, which wraps, or are a title, which wraps
+ * as a long song's name does.
+ */
+const BUDGETS = {
+  step: 35,
+} as const
+
 export const SONG_READING = /* @__PURE__ */ defineCopy(
   'i18n:ear-song-reading',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

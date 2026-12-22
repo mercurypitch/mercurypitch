@@ -107,4 +107,32 @@ const EN = {
 
 export type HomeDrillMessages = typeof EN
 
-export const HOME_DRILL = /* @__PURE__ */ defineCopy('i18n:ear-home-drill', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   answersBy     under the drill's name, after the kind of run and a dot:
+ *                 248 px of Inter 500 at 13 px (6.48 px a character), 38
+ *                 drawn for the two. The kind of run has 21 of them and
+ *                 " · " has 3
+ *   listening     one line of the row under the microphone, beside "Hear it
+ *                 again": 214.5 px of the same
+ *   useTap        a row of its own under the refused microphone's line: 348
+ *                 px of Inter 400 at 15 px (7.37)
+ *
+ * The rest are Merc's bubble, the "?" sheet, a note and the plate's lines,
+ * which wrap, or names a screen reader says.
+ */
+const BUDGETS = {
+  answersBy: 14,
+  listening: 33,
+  useTap: 47,
+} as const
+
+export const HOME_DRILL = /* @__PURE__ */ defineCopy(
+  'i18n:ear-home-drill',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)
