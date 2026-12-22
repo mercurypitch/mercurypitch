@@ -60,6 +60,6 @@ const BUDGETS = {
 export const LIT_DIAL = /* @__PURE__ */ defineCopy(
   'i18n:ear-lit-dial',
   EN,
-  {},
+  { es: () => import('./lit-dial.messages.es') },
   { budgets: BUDGETS },
 )

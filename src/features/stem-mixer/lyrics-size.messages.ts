@@ -30,6 +30,6 @@ const BUDGETS = { name: 8 } as const
 export const LYRICS_SIZE = /* @__PURE__ */ defineCopy(
   'i18n:lyrics-size',
   EN,
-  {},
+  { es: () => import('./lyrics-size.messages.es') },
   { budgets: BUDGETS },
 )

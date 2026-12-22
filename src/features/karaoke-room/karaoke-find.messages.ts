@@ -104,6 +104,6 @@ const BUDGETS = {
 export const KARAOKE_FIND = /* @__PURE__ */ defineCopy(
   'i18n:karaoke-find',
   EN,
-  {},
+  { es: () => import('./karaoke-find.messages.es') },
   { budgets: BUDGETS },
 )
