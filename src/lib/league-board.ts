@@ -16,6 +16,7 @@
 // the same cut inline (CommunityLeaderboard.tsx, `leagueBoard`).
 
 import type { LeagueMe, LeagueRung, LeagueStanding, } from '@/db/services/league-service'
+import { LEAGUE_BOARD, LEAGUE_BOARD_ENGLISH } from './league-board.messages'
 
 /** Where a member stands at this week's cut. */
 export type LeagueZone = 'promote' | 'hold' | 'demote'
@@ -134,8 +135,11 @@ export function leagueZoneOf(me: LeagueMe): LeagueZone | null {
  * on and nobody is promoted to (workers/db-worker/src/league.ts). The
  * server's own name for it is "???". Named for what it is, with no word on
  * what it may become: a store build promises nothing that is not there.
+ *
+ * In English, for the web's Leaderboard (CommunityLeaderboard.tsx) until its
+ * words move. The phone's ladder reads `LEAGUE_BOARD.mysteryRung`.
  */
-export const MYSTERY_RUNG_NAME = 'Mystery league'
+export const MYSTERY_RUNG_NAME = LEAGUE_BOARD_ENGLISH.mysteryRung
 
 /**
  * A rung above the singer's shows a veiled trophy: the name stays, the
@@ -149,20 +153,9 @@ export function rungRevealed(
   return rung.isMystery || rung.rank <= (myRank ?? 1)
 }
 
-/** 1st, 2nd, 3rd, 4th, 11th, 21st. */
+/** A place in the app language: 1st, 2nd, 3rd, 4th, 11th, 21st. */
 export function ordinal(n: number): string {
-  const tens = n % 100
-  if (tens >= 11 && tens <= 13) return `${n}th`
-  switch (n % 10) {
-    case 1:
-      return `${n}st`
-    case 2:
-      return `${n}nd`
-    case 3:
-      return `${n}rd`
-    default:
-      return `${n}th`
-  }
+  return LEAGUE_BOARD.place(n)
 }
 
 /**

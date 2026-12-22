@@ -11,8 +11,9 @@
 // So translate each in the form your language uses after its word for
 // "in". German takes the dative there ("in 3 Tagen", so `days` is
 // "{n} Tagen"); a language whose "in" changes the noun's case does the same.
-// The sentence around it is translated elsewhere and will hold a slot for
-// these words.
+// The sentence round them is a message of each screen's own, with a slot for
+// these words: `nextCut` in leagues/leagues.messages.ts, and `endsIn` in
+// legend/legend-card.messages.ts.
 //
 // What each count can be (duration-words.ts rounds to the nearest unit):
 //
