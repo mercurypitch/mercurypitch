@@ -154,6 +154,7 @@ the phone's language.
 | `src/lib/backgrounds/background-surface.ts`, `background-catalog.ts` | 9 | the eight rooms' one line each, and "Included stage" |
 | `src/features/karaoke-room/KaraokeRoomPicker.tsx` | 4 | unless Karaoke part 1 or 2 has moved it |
 | `src/components/RestCountdownDots.tsx`, `PrecCountButton.tsx`, `QrCode.tsx` | 6 | "Rest countdown", "Seek to {n} seconds"; "Precount" on, off; "QR code" |
+| `src/components/MicButton.tsx` | 2 | "Enable microphone", "Disable microphone": the control bars of Piano and Guitar draw it on a phone (seen in Spanish in the walk of part seven). The room kit has a button of its own by the same name |
 | `src/db/services/voice-take-service.ts` | 1 | "Untitled take" is saved with the take: see below |
 
 **Notes for the builder**
@@ -255,7 +256,7 @@ The header, `AppSidebar`, `LibraryTab`, `HomePage` with `ReturningSignIn` and `l
 `SessionLibraryModal`, `LibraryModal`, `FocusMode`, the compose tools, billing and its returns, the Google redirect, shared links and
 their notices, the App Mode notice, `KeyboardShortcutOverlay` (an iPad with a keyboard can open it with "?": the lead's small
 fix keeps it off), `CHARACTER_INFO`, `PITCH_BUFFER_DESCRIPTIONS`, the survey, routines, `MicTroubleshooting`, `MicInsightHint`,
-`PitchCanvasToolbar`, `SessionMiniTimeline`, `MicButton`, `MicLevelMeter`, `useWhisperTranscription`, the jam files, `SessionExportDialog` and
+`PitchCanvasToolbar`, `SessionMiniTimeline`, `MicLevelMeter`, `useWhisperTranscription`, the jam files, `SessionExportDialog` and
 `PlaylistExportDialog` (mounted in `UvrPanel` with no way to open them on a phone), `UvrStemUploadControl`, `FingerprintInspector`,
 `piano-roll`, the zen exercises, `path-content.ts`, `seed.ts`, consent, `og-tags.ts`, practice sessions
 (`usePlaybackController`, `useSessionSequencer`, `practice-session-store`: a phone never starts one), `showCelebration` (never
