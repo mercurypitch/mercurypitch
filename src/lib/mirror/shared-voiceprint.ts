@@ -17,41 +17,25 @@ import { fetchWithDeadline } from '@/db/api-fetch'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import type { VoiceprintShareData } from '@/lib/share-codec'
 import { decodeSharePayload, encodeVoiceprintForShare } from '@/lib/share-codec'
-
-/** Where a shared voiceprint opens. */
-const SHARE_BASE = 'https://mercurypitch.com/mirror'
+import { PUBLIC_ORIGIN, shareOrigin } from '@/lib/share-origin'
 
 /** The card an unfurl shows is square, this many pixels a side. One number
  *  for the three places that have to agree on it: the app draws it, the
  *  store refuses anything else, and the tags declare it to the crawler. */
 export const OG_CARD_SIZE = 1080
 
-/** The dev deploy and the PR previews: sites that are not the public one. */
-function isStagingHost(hostname: string): boolean {
-  return (
-    hostname === 'dev.mercurypitch.com' || hostname.endsWith('.workers.dev')
-  )
-}
-
 /**
  * Where a link carrying a voiceprint should point.
  *
- * The public Mirror, from anywhere people actually are. A staging site keeps
- * its links at home instead, for two reasons that are really one: the card
- * is stored beside the page that uploaded it, so a link sent off to the
- * public site would unfurl without it; and until a release ships, the
- * public site does not read the payload at all. Without this the feature
- * could only ever be tried on production.
+ * The Mirror on the public site, or on the staging site it was made on
+ * (share-origin.ts). Here a staging link has a second reason to stay at home:
+ * the card is stored beside the page that uploaded it, so a link sent off to
+ * the public site would unfurl without it.
  */
 export function voiceprintShareBase(
-  here: Pick<Location, 'hostname' | 'origin'> | undefined = (
-    globalThis as { location?: Location }
-  ).location,
+  here?: Pick<Location, 'hostname' | 'origin'>,
 ): string {
-  if (here !== undefined && isStagingHost(here.hostname)) {
-    return `${here.origin}/mirror`
-  }
-  return SHARE_BASE
+  return `${shareOrigin(here)}/mirror`
 }
 
 /** Kept fixed so card-driven traffic stays one series in GA4, continuous
@@ -69,7 +53,7 @@ export const OG_CARD_PARAM = 'og'
 /** The tagged Mirror URL with no voiceprint attached — what a card shares
  *  when there is nothing to carry. The single definition of this string;
  *  `card-renderer` re-exports it rather than keeping its own copy. */
-export const MIRROR_SHARE_URL = `${SHARE_BASE}?${SHARE_TAG}`
+export const MIRROR_SHARE_URL = `${PUBLIC_ORIGIN}/mirror?${SHARE_TAG}`
 
 const BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
 

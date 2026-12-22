@@ -10,6 +10,7 @@
 
 import type { Component } from 'solid-js'
 import { createSignal, For, onCleanup, Show } from 'solid-js'
+import { cardToPngBlob, copyCardToClipboard, copyOutcomeMessage, datedFilename, shareCard, supportsImageClipboard, } from '@/lib/card-share'
 import { micManager } from '@/lib/mic-manager'
 import type { CosmicMelody } from '@/lib/mirror/cosmic-melodies'
 import { COSMIC_MELODIES, fitMelodyToRange } from '@/lib/mirror/cosmic-melodies'
@@ -18,7 +19,7 @@ import { computeAccuracy, scoreMatchTake } from '@/lib/mirror/metrics'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import type { F0Stream } from '@/lib/pitch-f0-stream'
 import { createF0Stream } from '@/lib/pitch-f0-stream'
-import { cardToPngBlob, copyCardToClipboard, copyOutcomeMessage, datedFilename, renderCard, shareCard, supportsImageClipboard, } from './card-renderer'
+import { DEFAULT_SHARE_TEXT, renderCard } from './card-renderer'
 import { trackFunnel } from './funnel'
 import { IconCopy, IconShare } from './icons'
 import { LiveViz, MicLevelBar } from './LiveViz'
@@ -199,6 +200,7 @@ export const CosmicMode: Component<CosmicModeProps> = (props) => {
     const outcome = await shareCard(
       await cardToPngBlob(card),
       datedFilename('sing-the-universe'),
+      { title: 'My voiceprint', text: DEFAULT_SHARE_TEXT },
     )
     // Closing the sheet without sending is neither a share nor a save —
     // don't count it (card_shared feeds a live Ads conversion) and don't

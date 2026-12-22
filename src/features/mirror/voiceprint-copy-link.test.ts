@@ -9,17 +9,17 @@
 // the link is really copied — "it all happens on your device" is a promise.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as CardShareModule from '@/lib/card-share'
 import type * as SharedVoiceprintModule from '@/lib/mirror/shared-voiceprint'
 import { MIRROR_SHARE_URL, parseVoiceprintLink, } from '@/lib/mirror/shared-voiceprint'
-import type * as CardRendererModule from './card-renderer'
 
 const mocks = vi.hoisted(() => ({
   cardToUnfurlBlob: vi.fn(),
   uploadOgCard: vi.fn(),
 }))
 
-vi.mock('./card-renderer', async (original) => ({
-  ...(await original<typeof CardRendererModule>()),
+vi.mock('@/lib/card-share', async (original) => ({
+  ...(await original<typeof CardShareModule>()),
   cardToUnfurlBlob: mocks.cardToUnfurlBlob,
 }))
 

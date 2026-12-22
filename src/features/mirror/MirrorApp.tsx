@@ -16,6 +16,8 @@ import { LegalLinks } from '@/components/LegalLinks'
 import { StoreChips } from '@/components/shared/StoreChips'
 import type { VoiceprintRecord } from '@/db/services/voiceprint-service'
 import { saveVoiceprint } from '@/db/services/voiceprint-service'
+import type { ShareStatus } from '@/lib/card-share'
+import { cardToPngBlob, cardToUnfurlBlob, copyCardToClipboard, copyOutcomeStatus, datedFilename, shareCard, shareOutcomeStatus, statusBad, statusOk, supportsImageClipboard, } from '@/lib/card-share'
 import type { MicError } from '@/lib/mic-manager'
 import { listAudioInputs, micManager } from '@/lib/mic-manager'
 import { attemptByTake, parseTakeHash, saveAttempt, takeHash, } from '@/lib/mirror/attempts'
@@ -36,8 +38,7 @@ import type { F0Stream } from '@/lib/pitch-f0-stream'
 import { createF0Stream } from '@/lib/pitch-f0-stream'
 import type { VoiceprintShareData } from '@/lib/share-codec'
 import type { CardFormat } from './card-renderer'
-import type { ShareStatus } from './card-renderer'
-import { cardToPngBlob, cardToUnfurlBlob, copyCardToClipboard, copyOutcomeStatus, datedFilename, defaultShareText, formatDeltaLine, renderCard, renderTwinFaceCard, shareCard, shareOutcomeStatus, statusBad, statusOk, supportsImageClipboard, twinShareText, } from './card-renderer'
+import { DEFAULT_SHARE_TEXT, defaultShareText, formatDeltaLine, renderCard, renderTwinFaceCard, twinShareText, } from './card-renderer'
 import { CardOptionsSheet } from './CardOptionsSheet'
 import { CosmicMode } from './CosmicMode'
 import type { MirrorEntryIntent } from './entry-intent'
@@ -755,6 +756,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     const outcome = await shareCard(
       await cardToPngBlob(card),
       datedFilename('free-sing'),
+      { title: 'My voiceprint', text: DEFAULT_SHARE_TEXT },
     )
     // Closing the sheet without sending is neither a share nor a save —
     // don't count it (card_shared feeds a live Ads conversion) and don't

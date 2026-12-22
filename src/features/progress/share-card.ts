@@ -1,4 +1,4 @@
-import { cardToPngBlob, datedFilename, shareCard, } from '@/features/mirror/card-renderer'
+import { cardToPngBlob, datedFilename, shareCard } from '@/lib/card-share'
 import { SHARE_CARD } from './share-card.messages'
 import type { ProgressPitchPoint, ProgressPitchTrace, ProgressShareExportStatus, ProgressShareFact, ProgressShareMoment, } from './share-card-content'
 import { cleanText, describeCard, statusFor } from './share-card-content'

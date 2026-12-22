@@ -8,7 +8,7 @@
 // the outcome contract the call sites now gate on.
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cardToUnfurlBlob, copyOutcomeStatus, shareCard, shareOutcomeMessage, shareOutcomeStatus, } from './card-renderer'
+import { cardToUnfurlBlob, copyOutcomeStatus, shareCard, shareOutcomeMessage, shareOutcomeStatus, } from './card-share'
 
 const blob = new Blob(['x'], { type: 'image/png' })
 
@@ -28,11 +28,24 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+/** What a card with no link of its own goes out with. */
+const WORDS = { title: 'My card', text: 'Look at this.' }
+
 describe('shareCard', () => {
+  it("hands the sheet the picture under its name, with the card's own words", async () => {
+    const share = vi.fn((_data?: ShareData) => Promise.resolve())
+    mockShare(share)
+    await shareCard(blob, 'my-card.png', WORDS)
+    expect(share).toHaveBeenCalledTimes(1)
+    const sent = share.mock.calls[0][0]
+    expect(sent).toMatchObject(WORDS)
+    expect(sent?.files?.map((file) => file.name)).toEqual(['my-card.png'])
+  })
+
   it('reports a completed native share', async () => {
     mockShare(() => Promise.resolve())
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click')
-    expect(await shareCard(blob)).toBe('shared')
+    expect(await shareCard(blob, 'card.png', WORDS)).toBe('shared')
     expect(click).not.toHaveBeenCalled()
   })
 
@@ -41,21 +54,21 @@ describe('shareCard', () => {
       Promise.reject(new DOMException('user cancelled', 'AbortError')),
     )
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click')
-    expect(await shareCard(blob)).toBe('dismissed')
+    expect(await shareCard(blob, 'card.png', WORDS)).toBe('dismissed')
     expect(click).not.toHaveBeenCalled()
   })
 
   it('falls back to a download when the share API rejects the data', async () => {
     mockShare(() => Promise.reject(new DOMException('nope', 'NotAllowedError')))
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click')
-    expect(await shareCard(blob)).toBe('downloaded')
+    expect(await shareCard(blob, 'card.png', WORDS)).toBe('downloaded')
     expect(click).toHaveBeenCalledTimes(1)
   })
 
   it('downloads directly where the share API does not exist', async () => {
     mockShare(undefined)
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click')
-    expect(await shareCard(blob)).toBe('downloaded')
+    expect(await shareCard(blob, 'card.png', WORDS)).toBe('downloaded')
     expect(click).toHaveBeenCalledTimes(1)
   })
 })
@@ -71,6 +84,7 @@ describe('shareCard — onLinkLeaving', () => {
       return Promise.resolve()
     })
     await shareCard(blob, 'card.png', {
+      ...WORDS,
       onLinkLeaving: () => order.push('leaving'),
     })
     expect(order).toEqual(['leaving', 'share'])
@@ -83,7 +97,7 @@ describe('shareCard — onLinkLeaving', () => {
     mockShare(undefined)
     vi.spyOn(HTMLAnchorElement.prototype, 'click')
     const onLinkLeaving = vi.fn()
-    expect(await shareCard(blob, 'card.png', { onLinkLeaving })).toBe(
+    expect(await shareCard(blob, 'card.png', { ...WORDS, onLinkLeaving })).toBe(
       'downloaded',
     )
     expect(onLinkLeaving).not.toHaveBeenCalled()
@@ -103,6 +117,7 @@ describe('shareCard — onLinkLeaving', () => {
     })
     const onLinkLeaving = vi.fn()
     const outcome = await shareCard(blob, 'card.png', {
+      ...WORDS,
       link: 'https://mercurypitch.com/mirror?v=abc',
       onLinkLeaving,
     })
@@ -122,6 +137,7 @@ describe('shareCard — onLinkLeaving', () => {
       configurable: true,
     })
     const outcome = await shareCard(blob, 'card.png', {
+      ...WORDS,
       link: 'https://mercurypitch.com/mirror?v=abc',
       onLinkLeaving: () => {},
     })
@@ -153,6 +169,7 @@ describe('shareCard — where there is no share sheet', () => {
     const onLinkLeaving = vi.fn()
 
     const outcome = await shareCard(blob, 'card.png', {
+      title: 'My voiceprint',
       text: `My voice, mapped: ${LINK}`,
       link: LINK,
       onLinkLeaving,
@@ -171,7 +188,11 @@ describe('shareCard — where there is no share sheet', () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click')
     const onLinkLeaving = vi.fn()
     expect(
-      await shareCard(blob, 'card.png', { link: LINK, onLinkLeaving }),
+      await shareCard(blob, 'card.png', {
+        ...WORDS,
+        link: LINK,
+        onLinkLeaving,
+      }),
     ).toBe('downloaded')
     expect(onLinkLeaving).not.toHaveBeenCalled()
   })
@@ -183,7 +204,11 @@ describe('shareCard — where there is no share sheet', () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click')
     const onLinkLeaving = vi.fn()
     expect(
-      await shareCard(blob, 'card.png', { link: LINK, onLinkLeaving }),
+      await shareCard(blob, 'card.png', {
+        ...WORDS,
+        link: LINK,
+        onLinkLeaving,
+      }),
     ).toBe('downloaded')
     expect(onLinkLeaving).not.toHaveBeenCalled()
   })
@@ -194,7 +219,7 @@ describe('shareCard — where there is no share sheet', () => {
     const writeText = vi.fn(() => Promise.resolve())
     mockClipboard(writeText)
     vi.spyOn(HTMLAnchorElement.prototype, 'click')
-    expect(await shareCard(blob, 'card.png')).toBe('downloaded')
+    expect(await shareCard(blob, 'card.png', WORDS)).toBe('downloaded')
     expect(writeText).not.toHaveBeenCalled()
   })
 
