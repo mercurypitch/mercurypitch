@@ -48,4 +48,25 @@ const EN = {
 
 export type WhatCountsMessages = typeof EN
 
-export const WHAT_COUNTS = /* @__PURE__ */ defineCopy('i18n:what-counts', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in the phone's
+ * sheet in a store-contents build: the slot's width over the wider of an
+ * English and a Spanish sample's average advance in its font. What is not
+ * listed wraps.
+ *
+ *   title         beside Close: 302 px of Inter 700 at 22 px (11.27)
+ *   ranked, notRanked
+ *                 across from a kind's name (`pill` in
+ *                 run-kinds.messages.ts), Inter 400 at 13 px (6.39). The
+ *                 row has 238 px for the two, and the two budgets are a
+ *                 split of it: a longer pair puts the label on a line of
+ *                 its own
+ */
+const BUDGETS = { title: 26, ranked: 19, notRanked: 19 } as const
+
+export const WHAT_COUNTS = /* @__PURE__ */ defineCopy(
+  'i18n:what-counts',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

@@ -146,8 +146,7 @@ const EN = {
   // ── The weeks ──
   // A week by its first and last days: "Aug 3 to Aug 9".
   weekRange: '{start} to {end}',
-  // What the week held. The app draws the number large over the words, so
-  // keep the number first.
+  // What the week held.
   weekDays: plural({ one: '{n} active day', other: '{n} active days' }),
   weekAttempts: plural({ one: '{n} attempt', other: '{n} attempts' }),
   weekNotLoaded:
@@ -457,9 +456,6 @@ export type ProgressRecordMessages = typeof EN
  *                 Inter 500 at 13 px (6.48), less one character a line
  *   weekRange     the title of a week's sheet, beside Close: 289.5 px of
  *                 Inter 700 at 22 px (11.14)
- *   weekDays, weekAttempts
- *                 on that sheet's tiles, the words under the number: 141.3
- *                 px of Inter 500 at 13 px (6.48)
  *   threadScore   under the latest score, no wider than "100%" is: 78.3 px
  *                 of the same. A longer word takes its room from the
  *                 exercise's name beside it
@@ -480,8 +476,7 @@ export type ProgressRecordMessages = typeof EN
  * it draws beside that. `{n}` draws two digits in semitones, three in days
  * and in goalPoints, and four characters in scorePoints ("62.5"). `{date}`
  * draws twelve at most ("Sep 28, 2026"), `{start}` and `{end}` twelve
- * between them. On the week's tiles the app draws `{n}` apart, over the
- * words, so the four characters of "{n} " are given back.
+ * between them.
  */
 const BUDGETS = {
   momentKind: 20,
@@ -516,8 +511,6 @@ const BUDGETS = {
   steadiness: 36,
   earned: 36,
   weekRange: 25,
-  weekDays: 25,
-  weekAttempts: 25,
   threadScore: 12,
   voiceMapped: 28,
   voiceMappedUndated: 34,

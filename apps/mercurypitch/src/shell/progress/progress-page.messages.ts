@@ -192,7 +192,55 @@ const EN = {
 
 export type ProgressPageMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured on the phone's
+ * Progress page in a store-contents build: the slot's width over the wider
+ * of an English and a Spanish sample's average advance in its font. What is
+ * not listed wraps.
+ *
+ *   rhythm and tapAWeek, threads and likeWithLike, voice and notMapped,
+ *   milestones and earnedNotEstimated
+ *                 a card's heading and the line across from it, on one row:
+ *                 312 px for the two of them. The heading is Inter 600 at
+ *                 13 px in capitals (8.73 px a character), the line Inter
+ *                 500 at 13 px (6.48). Each pair is a split of its row, not
+ *                 each the row less the other's English. `voice` has what
+ *                 the record's `voiceMapped` leaves it, which stands across
+ *                 from it once there is a voiceprint
+ *   weekDays, weekAttempts
+ *                 the words under a number on a week's tiles: 141.3 px of
+ *                 the same as the lines
+ *   cabinet       the title of a sheet, beside Close: 289.5 px of Inter 700
+ *                 at 22 px (11.14). On its row in the card it wraps past 27
+ *   whatCountsAsProgress
+ *                 a button on one line: 293.3 px of Inter 600 at 16 px
+ *                 (8.04)
+ *   tryAgain      a button beside its picture: 266.4 px of Inter 600 at
+ *                 15 px (7.53)
+ *   retry         a button that takes its room from the note beside it,
+ *                 Inter 600 at 14 px (7.03). Twelve characters leave the
+ *                 note 174 px of the 288 they share
+ */
+const BUDGETS = {
+  rhythm: 14,
+  tapAWeek: 29,
+  weekDays: 21,
+  weekAttempts: 21,
+  threads: 17,
+  likeWithLike: 25,
+  voice: 10,
+  notMapped: 34,
+  milestones: 14,
+  earnedNotEstimated: 29,
+  cabinet: 25,
+  whatCountsAsProgress: 36,
+  tryAgain: 35,
+  retry: 12,
+} as const
+
 export const PROGRESS_PAGE = /* @__PURE__ */ defineCopy(
   'i18n:progress-page',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

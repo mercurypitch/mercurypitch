@@ -61,6 +61,17 @@ const EN = {
 
 export type VoiceNamesMessages = typeof EN
 
-export const VOICE_NAMES = /* @__PURE__ */ defineCopy('i18n:voice-names', EN, {
-  es: () => import('./voice-names.messages.es'),
-})
+/**
+ * The longest name that stands alone at 390 px: over a famous singer's name
+ * on a card of Voice Constellation, 146.5 px of Inter 700 at 9.76 px in
+ * capitals (7.05 px a character), measured in a store-contents build. Inside
+ * a sentence a name wraps with it.
+ */
+const BUDGETS = { name: 20 } as const
+
+export const VOICE_NAMES = /* @__PURE__ */ defineCopy(
+  'i18n:voice-names',
+  EN,
+  { es: () => import('./voice-names.messages.es') },
+  { budgets: BUDGETS },
+)

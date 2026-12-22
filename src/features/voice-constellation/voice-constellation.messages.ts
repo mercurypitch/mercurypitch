@@ -33,6 +33,8 @@ import { defineCopy, plural, select } from '@/lib/i18n/copy'
 const EN = {
   // ── The top of the page ──
   // Small capitals beside a sparkle, then the page's title and its opening.
+  // The title is set very large, one or two words to a line: no word in it
+  // longer than thirteen letters.
   journey: 'Your saved voice journey',
   title: 'See where your voice has landed',
   lede: 'Every voiceprint can reveal a personal legend. Your newest saved match glows now; earlier matches stay in your path. Everyone else remains a mystery here.',
@@ -181,7 +183,39 @@ const EN = {
 
 export type VoiceConstellationMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured on the phone's
+ * screen in a store-contents build: the slot's width over the wider of an
+ * English and a Spanish sample's average advance in its font. What is not
+ * listed wraps.
+ *
+ *   state         on a card's pill, which cuts what is longer: 128.9 px of
+ *                 Inter 700 at 9.76 px in capitals (6.66). The details have
+ *                 more than twice that
+ *   neighborhood, referenceRange, broadGuide, revealed
+ *                 a fact's name and its value on one line, 318 px for the
+ *                 two: Inter 650 at 10.72 px in capitals (7.42) and Inter
+ *                 620 at 12.48 px (6.27). The value takes what it needs
+ *                 first: a voice type (20 characters at most,
+ *                 voice-names.messages.ts), `broadGuide`, or a date of
+ *                 twelve
+ *   previous, next
+ *                 the two buttons at the foot: 133 px of Inter 650 at
+ *                 11.84 px (5.97)
+ */
+const BUDGETS = {
+  state: 19,
+  neighborhood: 25,
+  referenceRange: 25,
+  broadGuide: 20,
+  revealed: 32,
+  previous: 22,
+  next: 22,
+} as const
+
 export const CONSTELLATION = /* @__PURE__ */ defineCopy(
   'i18n:constellation',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

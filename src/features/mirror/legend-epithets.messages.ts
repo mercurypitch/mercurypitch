@@ -65,7 +65,18 @@ const EN = {
 
 export type LegendEpithetsMessages = typeof EN
 
+/**
+ * The longest epithet the card a singer shares has room for. It is drawn
+ * there on one line that nothing wraps (card-renderer.ts), italic 500 at
+ * 33 px on a card of 1080 px: 960 px, with 60 left at each side, over the
+ * 16.47 px a character takes in the wider of an English and a Spanish
+ * sample. On a screen the line wraps.
+ */
+const BUDGETS = { epithet: 58, none: 58 } as const
+
 export const LEGEND_EPITHETS = /* @__PURE__ */ defineCopy(
   'i18n:legend-epithets',
   EN,
+  {},
+  { budgets: BUDGETS },
 )
