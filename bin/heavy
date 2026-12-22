@@ -13,13 +13,48 @@ CG=/sys/fs/cgroup/memory$(awk -F: '$2 ~ /(^|,)memory(,|$)/ {print $3; exit}' /pr
 # the kernel can drop. The cgroup is read from /proc/self/cgroup, because its
 # path changes when the worker restarts (a fixed path read nothing, so the
 # gate was off and a heavy job was OOM-killed on 24 October).
-free_gib() {
-  [ -r "$CG/memory.limit_in_bytes" ] || { echo 99; return; }
+free_mib() {
+  [ -r "$CG/memory.limit_in_bytes" ] || { echo 99000; return; }
   local lim use inact
   lim=$(cat "$CG/memory.limit_in_bytes")
   use=$(cat "$CG/memory.usage_in_bytes")
   inact=$(awk '$1 == "total_inactive_file" {print $2}' "$CG/memory.stat")
-  echo $(( (lim - use + ${inact:-0}) / 1073741824 ))
+  echo $(( (lim - use + ${inact:-0}) / 1048576 ))
+}
+# A full typecheck holds 5,260 MiB at its peak (measured).
+NEED=${HEAVY_MIN_MIB:-5400}
+# What the job in the other slot may still take: a job's full size less what
+# its processes hold now. Two jobs started close together each saw room for
+# themselves before either had grown, and one was OOM-killed (21 December).
+pending_mib() {
+  local pid held
+  pid=$(cat "$L/heavy-$1.pid" 2>/dev/null)
+  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null || { echo 0; return; }
+  held=$(ps -eo pid=,ppid=,rss= | awk -v root="$pid" '
+    { up[$1] = $2; kib[$1] = $3 }
+    END {
+      for (p in kib) {
+        q = p
+        while (q in up && q != root && q > 1) q = up[q]
+        if (q == root) sum += kib[p]
+      }
+      print int(sum / 1024)
+    }')
+  held=${held:-0}
+  [ "$held" -ge "$NEED" ] && echo 0 || echo $(( NEED - held ))
+}
+# Takes the room for this job, or fails: one waiter looks at a time.
+take_room() {
+  local rfd ok=1
+  exec {rfd}>"$L/heavy-room.lock"
+  flock "$rfd"
+  if [ $(( $(free_mib) - $(pending_mib $(( 3 - $1 ))) )) -ge "$NEED" ]; then
+    echo $$ >"$L/heavy-$1.pid"
+    ok=0
+  fi
+  flock -u "$rfd"
+  exec {rfd}>&-
+  return $ok
 }
 PRI=${HEAVY_PRI:-0}
 # a ticket sorts by class (0 first), then by arrival: q-<class>-<ns>-<pid>
@@ -61,13 +96,18 @@ while true; do
         # A heavy job takes up to about 5 GB (a vite build), and every shell
         # shares one cap, so wait for room; after 10 minutes, run anyway.
         w=0
-        while [ "$(free_gib)" -lt "${HEAVY_MIN_GIB:-5}" ] && [ "$w" -lt 600 ]; do
-          [ "$w" = 0 ] && echo "[heavy] waiting for ${HEAVY_MIN_GIB:-5} GiB free" >&2
+        until take_room "$slot"; do
+          if [ "$w" -ge 600 ]; then
+            echo $$ >"$L/heavy-$slot.pid"
+            break
+          fi
+          [ "$w" = 0 ] && echo "[heavy] waiting for $NEED MiB free beside the other slot's job" >&2
           sleep 5
           w=$((w + 5))
         done
         "$@"
         rc=$?
+        rm -f "$L/heavy-$slot.pid"
         flock -u "$fd"
         exit $rc
       fi

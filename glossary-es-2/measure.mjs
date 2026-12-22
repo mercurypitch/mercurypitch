@@ -1,10 +1,15 @@
+import { existsSync, readdirSync } from 'node:fs'
 // measure.mjs: widths of Spanish candidates in each slot's font, in the
 // Inter Variable the native app bundles.
 import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
-const require = createRequire('/home/user/wt/i18n-ear-1/')
+// The font comes from whichever worktree is there: worktrees go when their part is merged.
+const FONT = 'apps/mercurypitch/node_modules/@fontsource-variable/inter/files/'
+const tree = readdirSync('/home/user/wt').map((name) => `/home/user/wt/${name}/`).find((root) => existsSync(root + FONT))
+if (tree === undefined) throw new Error('no worktree has the Inter font')
+const require = createRequire(tree)
 const { chromium } = require('playwright')
-const dir = '/home/user/wt/i18n-ear-1/apps/mercurypitch/node_modules/@fontsource-variable/inter/files/'
+const dir = tree + FONT
 const b64 = (f) => readFileSync(dir + f).toString('base64')
 const slots = JSON.parse(readFileSync(process.argv[2], 'utf8'))
 const browser = await chromium.launch()

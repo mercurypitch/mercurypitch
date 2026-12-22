@@ -8319,3 +8319,15 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
 - progress-4's brief needs the Founder row first: the phone writes the row's name itself when entry.isFounder (LegendDoor.tsx ~240), a message whose English is exactly "The Founder" (Spanish: Founder).
 - ear-6's brief (or the Ear Lab's Spanish PR) needs a way for a language to leave the syllables out (answer 9).
 - Agents: 3 of 3 (Ear Lab 1 (builder), Ear Lab 2 (builder), Progress 1 (builder)).
+
+## 22 Dec 00:35 UTC: the night's state (written after a context summary)
+- **MERGED**: #1558 -> 526022e91. **#1559 (Ear Lab part 1) -> f5a0b577f** (main now). Ear Lab 1's agent retired, worktree and branches removed; its HANDBACK.md, tools and shots stay in $S/i18n-ear-1/.
+- **AGENTS 3 of 3**: Ear Lab 2 (builder) (wt i18n-ear-2, ports 5455-5459), Progress 1 (builder) (wt i18n-progress-1, 5465-5469; its base-tree worktree goes with it), Progress 4 (builder) (wt i18n-progress-4, 5460-5464, started 21 Dec 23:4x). All three told at 00:20 that main moved.
+- **SPANISH PART 1** feat/native-v1-i18n-es-1 (wt i18n-es-1): 23 catalogs, head 5db4663fc local (remote f01154046). 390 px walk done. To do: rebase on main, push, 320 px walk, gates, second reader, PR ($S/i18n-es-1/PR-BODY.md), merge.
+- **SPANISH PART 2** feat/native-v1-i18n-es-2 (wt i18n-es-2): 25 catalogs, head 1c7b8b7ac local (remote 2c4a70060, so --force-with-lease). es2-all built and asserted (48 of 84 surfaces). To do: walk 390 and 320, reader, builds without Cloud and store, PR after part 1 merges (rebase --onto).
+- **SECOND READER** brief $S/briefs/es-reader-1.md, first free slot; regenerate its list first: `cd $S/i18n-es-2; node tools/side-by-side.mjs /home/user/wt/i18n-es-2 $S/i18n-es-2/side-by-side.md`.
+- **KARAOKE RETRY FIX** feat/native-v1-studio-retry (wt studio-retry): written and tested, one wip commit on f5a0b577f; gates running from $S/studio-retry/gates.sh (logs/, exits.txt). Then split the commit (fix, wording), push, PR, merge.
+- **HARMONY'S TITLE** beside two pills is cut ("Ar...") in Spanish: measured with $S/i18n-es-1/tools/bar-try.mjs. Tighter pills + the title's right padding under the gap fit Spanish at 390 px for Aprendiz and Cantante, English for Turns; not Profesional. Without the chevrons everything fits at 390 in Spanish and at 375.
+- `$S/bin/heavy` now counts what the other slot's job may still take (NEED 5400 MiB, 10-minute cap), after an OOM kill on 21 Dec.
+- QUEUE: reader first; instruments-1, instruments-3; after Ear Lab 2: ear-3 + ear-6 (add Ear Lab 1's and 2's findings to their briefs), 4 + 5, 7 + 8; after progress-1: progress-2 (settle the "Open Ascent" question in its brief) and 3; after the Karaoke fix and the key pill: karaoke-1 + 3, then 2.
+- Usage: five-hour window resets 03:00 UTC; weekly reset Thu 24 Dec 01:00 UTC.

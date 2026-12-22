@@ -1,17 +1,23 @@
 # Hand-back: phase 4b, part 1, the Ear Lab's shell and drill kit (the English move)
 
-STATE (21 Dec, 22:50 UTC): the code, the docs and every gate are done. IN PROGRESS: the final
-builds (`logs/final`), the screenshots of the branch, and the sections marked TODO below. This line
-goes once they are in.
+Branch `feat/native-v1-i18n-ear-1` in `/home/user/wt/i18n-ear-1`, rebased onto origin/main 526022e91
+(the exercise levels' names, #1558). Head: 44ef8d165. Nothing pushed, no pull request.
 
-Branch `feat/native-v1-i18n-ear-1` in `/home/user/wt/i18n-ear-1`, rebased onto origin/main 76c7ceab0
-(Sing part 4) as asked; main had not moved past it when the gates ran. Head: c831f36b6. Nothing
-pushed, no pull request. `git log --format='%an|%cn' origin/main..HEAD` shows
-`aetheris007|aetheris007` on every commit (seven), each with aetheris007's address on both sides. No
-trailers. Of the 2,640 lines the branch adds, none has an em or en dash of its own (one regenerated
-row of `docs/agent/INDEX.md` quotes the first line of `banks.ts`, which had its dash before), an
-emoji, a British spelling outside the English copy it quotes ("metres"), "calm", a scratch path or a
-name for Claude or a model (`logs/branch.diff`, scanned by script).
+**The heavy gates, the builds and the screenshots were made from c831f36b6 over 76c7ceab0** (Sing part 4),
+the gates and builds once. Main then took the Spanish glossary (docs) and #1558. Each rebase went through
+without a conflict, and the heavy gates were not repeated. The tree differs from the one they ran on
+(`git diff c831f36b6 44ef8d165`) by three things: the glossary, #1558's own files, and this branch's last
+two commits, which change comments in three messages modules (the same code with its comments removed,
+`tools/same-code.mjs`) and two docs. After #1558 the checks it touches ran again: both typechecks, the
+related tests, the catalogs, `pr:validate`, the index and the English diff (see "Gates"). No walk of
+this part lists a level's name, so there was no entry to drop.
+
+`git log --format='%an|%cn' origin/main..HEAD` shows `aetheris007|aetheris007` on every commit (nine),
+each with aetheris007's address on both sides. No trailers. Of the 2,653 lines the branch adds, none
+has an em or en dash of its own (one regenerated row of `docs/agent/INDEX.md` quotes the first line of
+`banks.ts`, which had its dash before), an emoji, "calm", a scratch path or a name for Claude or a
+model. The only British spellings are the English copy's own "metres" and the controllers' function
+`practise`, named in two test stand-ins (`logs/branch.diff`, scanned by script).
 
 Everything named below as `logs/`, `tools/`, `bundles/` or `shots/` is under
 `/tmp/claude-0/s/005646870485/scratchpad/i18n-ear-1/`.
@@ -20,13 +26,15 @@ Everything named below as `logs/`, `tools/`, `bundles/` or `shots/` is under
 
 | Commit | What |
 | --- | --- |
-| 4dba666ea | test(ear-lab): Sweep the whole Ear Lab library for em dashes |
-| f34c32134 | test(ear-lab): Pin the English of the drill shells, the kit and a lesson's set |
-| 2baa05cbb | feat(i18n): Move a lesson's set's lines into messages, its counts in words inside them |
-| b5cf01a10 | feat(i18n): Move the Ear Lab drill shells' and kit's English into messages |
-| 0d9c84822 | test(ear-lab): Walk the drill shells, the kit and a lesson's set in the pseudo-language |
-| dd42734cd | feat(i18n): Measure the Ear Lab's run line, phrase strip and slip caption at their fullest |
-| c831f36b6 | docs(i18n): Settle what an Ear Lab station hands the drill shells, and how a count is said in words |
+| 1c89f38da | test(ear-lab): Sweep the whole Ear Lab library for em dashes |
+| 96730ec55 | test(ear-lab): Pin the English of the drill shells, the kit and a lesson's set |
+| 054e7a57e | feat(i18n): Move a lesson's set's lines into messages, its counts in words inside them |
+| 8084f2935 | feat(i18n): Move the Ear Lab drill shells' and kit's English into messages |
+| f42603c9f | test(ear-lab): Walk the drill shells, the kit and a lesson's set in the pseudo-language |
+| d7bea01c9 | feat(i18n): Measure the Ear Lab's run line, phrase strip and slip caption at their fullest |
+| 4b7a6e8b2 | docs(i18n): Settle what an Ear Lab station hands the drill shells, and how a count is said in words |
+| 7921ff19c | docs(i18n): Say where the Ear Lab's set lines are drawn, and which verbs no screen draws |
+| 44ef8d165 | docs(i18n): Look at the Ear Lab's room wide and at rest before calling a word undrawn |
 
 No commit touches `scripts/i18n-english-diff.mjs`, its test, `src/lib/i18n/*`,
 `apps/mercurypitch/scripts/*` or `vite.config.ts`: this part has no Cloud words, and no module of its
@@ -100,13 +108,22 @@ formatting the code gave them.
 - `src/tests/visible-copy-em-dash.test.ts`: the sweep widened (see "Existing tests edited").
 - `docs/agent/CONVENTIONS.md`, the end of section 9: "The Ear Lab: what a station hands the two drill
   shells, and a count in words." `docs/agent/MISTAKES.md`, before "Process": "Read a slider's
-  `aria-valuetext` by hand in a pseudo-language walk" and "Measure a slot beside everything that joins
-  its row later in the run". `docs/agent/INDEX.md` regenerated by its script (`--check` exit 0).
+  `aria-valuetext` by hand in a pseudo-language walk", "Measure a slot beside everything that joins its
+  row later in the run" and "Look at a room wide, and at rest, before calling a word undrawn".
+  `docs/agent/INDEX.md` regenerated by its script (`--check` exit 0).
 
 ### Left in English, on purpose
 
 Only the older bench or a folded branch draws these (the lead's decision 1); `EAR_LAB_WITH_MERC` is on
-in every build that ships:
+in every build that ships. Each was checked by following the word in the code: the session bar and the
+bridge are compiled out (`EarRoomShell.tsx:232` and `338`), a lead pad draws nothing once a run is on
+(`merc/skin.tsx`, `RoomPlayPad`), and the room draws its own plate from the drill's numbers. Then
+`tools/left-in-files.mjs` looked for every English string still in this part's files among all the words
+the shots logged, at a phone's width and at 1440 x 900 (`logs/final/left-in-files.txt`). It finds only
+short ones that another file writes too, and that file is the one drawing them, mostly part 4's: "Your
+call" and "Next" (`PinnedRow.tsx`), "Round by round", "Run again", "Stopped" and "Provisional · short run"
+(`MercPlate.tsx`), "Unmeasured", "Instruments", "Today" and "Calibrate" (`StationSheet.tsx`,
+`MercBench.tsx`).
 
 - `EarRoomShell.tsx`: the session bar and the bridge; the Today, Rack ("Instruments"), Readiness and
   Rulers panels' kickers and titles; the "Instruments" name; "Unsealed", "Unmeasured"; the Today and
@@ -123,6 +140,10 @@ in every build that ships:
 - `key-hint.ts`'s `formatKeyHint`, and the lead pads' keycap "Space": the room draws no keycap on a
   lead pad (`merc/skin.tsx`).
 
+**Drawn, and still in English until parts 5 and 6:** `countWord`'s words in `src/lib/ear/subsets.ts` ("one"
+to "fifteen"). The Chart's set line ("Only eight of the fifteen charts this time") and Gravity's question
+read them, and they go when those sentences move.
+
 Not copy, or not this part's:
 
 - Solfege and Roman numerals (the lead's decision 2), the tracks' letters A, B and C, units, and every
@@ -132,10 +153,10 @@ Not copy, or not this part's:
 - `rightWord` in the plate's numbers (`props.answerVerb ?? 'named'`): the word reaches the reading's
   line in `merc/MercPlate.tsx`, part 4's. It is data here until then.
 
-## Pin tests (commit f34c32134)
+## Pin tests (commit 96730ec55)
 
 Written first and passing on the code before the move (`logs/pins-1.log`); no later commit touches
-them (`git diff f34c32134 HEAD` on the three files is empty). 44 tests:
+them (`git diff 96730ec55 HEAD` on the three files is empty). 44 tests:
 
 - `src/features/ear-lab/drill-shells-english.test.tsx`, 12 tests, both shells drawn with Merc's room
   switched on and a stand-in stage that keeps what the shell hands it: the pads at rest; the sealed
@@ -154,7 +175,7 @@ them (`git diff f34c32134 HEAD` on the three files is empty). 44 tests:
 
 ## Existing tests edited
 
-One: `src/tests/visible-copy-em-dash.test.ts` (commit 4dba666ea), as the lead asked (decision 7). Its
+One: `src/tests/visible-copy-em-dash.test.ts` (commit 1c89f38da), as the lead asked (decision 7). Its
 entry for the file `src/lib/ear/desk.ts` is now the folder `src/lib/ear`, so each messages module that
 lands there is swept, and the comment over the list says so. The wider sweep found no em dash in any
 string. No other test changed: `git diff --name-only origin/main...HEAD -- '*.test.*'` lists this
@@ -162,9 +183,9 @@ file, the three pins and the three walks.
 
 ## English diff
 
-`node scripts/i18n-english-diff.mjs origin/main HEAD` on the final tree
-(`logs/gates/english-diff.log`): **exit 0, "the static English held". Static English: the same on both
-sides, 95 strings.**
+`node scripts/i18n-english-diff.mjs origin/main HEAD` on the rebased head
+(`logs/final-head/english-diff.log`): **exit 0, "the static English held". Static English: the same on
+both sides, 95 strings.**
 
 **No phrase passes by the rule of one or two words**: a phrase that passes that way is listed under
 "Static strings the other side builds with values", and the report has no such section for this
@@ -177,16 +198,16 @@ branch.
 | "{}{} holds at {}{}" (only at the fork) | `ThresholdDrillView.tsx:200` | the next two rows, which take it apart |
 | "{} holds at {}" | `threshold-drill.messages.ts:51` | shells, "says where a practice run's level goes next, or that it holds" |
 | "Track {} · {} holds at {}", "Track {} · {} {} → {}" | `threshold-drill.messages.ts:55`, `56` | shells, "names a calibration's track before its level's move" |
-| "You named {}", "You tapped {}", "You sang {}" | `identification-drill.messages.ts:31` to `33` | shells, "says what a pair practice's player answered, in the station's verb" |
-| "{} rounds", "{} rounds · {}" | `identification-drill.messages.ts:38`, `41` | shells, "offers Begin at rest, with the rounds and a set's answers" |
-| "{} (answered {})" | `identification-drill.messages.ts:50` | shells, "names where the rating lives, and a lesson's set's apart" |
+| "You named {}", "You tapped {}", "You sang {}" | `identification-drill.messages.ts:33` to `35` | shells, "says what a pair practice's player answered, in the station's verb" |
+| "{} rounds", "{} rounds · {}" | `identification-drill.messages.ts:40`, `43` | shells, "offers Begin at rest, with the rounds and a set's answers" |
+| "{} (answered {})" | `identification-drill.messages.ts:52` | shells, "names where the rating lives, and a lesson's set's apart" |
 | "{} · {} room visibility" | `ear-room.messages.ts:50` | kit, "names the glass's four stops, and says each with its share", and "names the panel and every control in it" |
 | "Only {} this time, {} of the {}{}." (only at the fork) | `subsets.ts:175` | the next four rows |
-| "Only {} this time, two of the twelve." to "eleven of the twelve." | `subsets.messages.ts:46` to `55` | set, "says %i of the twelve in words" (2 to 11) |
-| "Only {} this time, two of the six." to "five of the six." | `subsets.messages.ts:42` to `45` | set, "says %i of the six in words" (2 to 5) |
-| "Only {} this time, two of the five metres." to "five of the five metres." | `subsets.messages.ts:60` to `63` | set, "says %i of the five metres in words" (2 to 5) |
-| "Only {} this time, {} of the {}.", "... of the {} metres." | `subsets.messages.ts:57`, `66` | set, "writes a count past fifteen in digits, with or without its noun" |
-| "{} or {}" | `subsets.messages.ts:37` | set, 'lists with "and", or with "or" where it is asked for' |
+| "Only {} this time, two of the twelve." to "eleven of the twelve." | `subsets.messages.ts:47` to `56` | set, "says %i of the twelve in words" (2 to 11) |
+| "Only {} this time, two of the six." to "five of the six." | `subsets.messages.ts:43` to `46` | set, "says %i of the six in words" (2 to 5) |
+| "Only {} this time, two of the five metres." to "five of the five metres." | `subsets.messages.ts:61` to `64` | set, "says %i of the five metres in words" (2 to 5) |
+| "Only {} this time, {} of the {}.", "... of the {} metres." | `subsets.messages.ts:58`, `67` | set, "writes a count past fifteen in digits, with or without its noun" |
+| "{} or {}" | `subsets.messages.ts:38` | set, 'lists with "and", or with "or" where it is asked for' |
 
 "shells" is `drill-shells-english.test.tsx`, "kit" `ear-kit-english.test.tsx`, "set"
 `subsets-english.test.ts`.
@@ -195,7 +216,7 @@ branch.
 "Hold after the verdict", "Begin", "Calibration" and the two stopped notes, each 2 at the fork and 1 at
 the head: one message read in both places.
 
-## Pseudo-language walks (commit 0d9c84822)
+## Pseudo-language walks (commit f42603c9f)
 
 21 tests, all passing on the final tree, and all 21 failing with the base's sources put back under
 them, so none is vacuous.
@@ -213,15 +234,14 @@ them, so none is vacuous.
 - `src/lib/ear/subsets-pseudo.test.ts`, 2 tests: every count's sentence, and the lists and the
   rating's line.
 
-## Budgets, and how they were measured (commits b5cf01a10 and dd42734cd)
+## Budgets, and how they were measured (commits 8084f2935 and d7bea01c9)
 
 Each budget is the room a slot gives its words at 390 x 844 in a store-contents build (this part's
-first base, b0c80a476, served on 127.0.0.1:5460 with every other host refused; the slots only the web
-draws, in its web build), over the wider of the English and the Spanish pangrams' average advance in
-the slot's own font (the English is the wider every time). `tools/measure-lab.mjs` and
-`tools/measure-lab2.mjs` read the slots (`logs/measure-lab-base.json`, `measure-lab-echo.json`,
-`measure-lab2.json`); how each was reached is written over each `BUDGETS`. `catalogs.test.ts` holds
-every budget to its English.
+first base, b0c80a476, served on 127.0.0.1:5460 with every other host refused), over the wider of the
+English and the Spanish pangrams' average advance in the slot's own font (the English is the wider every
+time). `tools/measure-lab.mjs` and `tools/measure-lab2.mjs` read the slots (`logs/measure-lab-base.json`,
+`measure-lab-echo.json`, `measure-lab2.json`); how each was reached is written over each `BUDGETS`.
+`catalogs.test.ts` holds every budget to its English.
 
 | Key | Slot | Font (advance) | Room | Budget |
 | --- | --- | --- | --- | --- |
@@ -244,10 +264,12 @@ How the less plain ones were reached:
   answer the staircase's trace (72 px and its gap) joins the pill, and the count beside the level can
   take a second digit ("about 88 left", 78.6 px): 163.4 px are left. The screenshots show the trace in
   the pill from the second miss on (`shots/base2/hairline-miss-2.png`).
-- **The pads at rest** are drawn only where a drill's room opens without starting its run: on the web,
-  from the Path or a lesson's link. The ritual's Begin, which a store build draws, has the same pad,
-  row and fonts, so it stood in for them; the web's Leap on a lesson's set was measured and is the
-  same 358 px.
+- **The pads at rest** were first measured on the ritual's Begin, which has the same pad, row and fonts,
+  because I took it that only the web draws them. That was wrong: the Desk's drills open at rest in every
+  build. Measured where they stand, the pad is the same 358 px with 18 px of padding: on the Desk's Color
+  and Critique in the store build (`logs/probe-desk-rest.txt`), on Leap on a lesson's set in the web
+  build, and with the outlined pad under it on Hairline from the Path, in the web build
+  (`logs/probe-path-pads.txt`) and in the store build (`logs/probe-path-native.txt`). No budget changed.
 - **`firstSlip`** is centered under its bead. Echo's longest phrase has six beads; under the fifth
   there are 73.2 px to the 16 px margin on the near side. Under the last bead the English itself does
   not fit (see "Noticed and left alone").
@@ -257,21 +279,97 @@ How the less plain ones were reached:
   over that as written: `{caption}` 6, `{level}` 8, `{n}` in rounds 2, `{asks}` 22 ("major and
   dominant 7th", Stack's).
 - **No budget**: what only a screen reader hears; the tooltips; the paragraphs; the verdicts and the
-  level's move (Merc's bubble wraps); the plate's source line (a paragraph); the set's sentences. The
-  rack's Room panel has none because no build can open it (see "Noticed"), so it could not be
+  level's move (Merc's bubble wraps); the plate's source line (a paragraph); the set's sentences and the
+  ritual's terms (the console's note, a paragraph that only a room wider than 860 px draws). The rack's
+  Room panel has none because no build can open it (see "Noticed"), so it could not be
   measured: its slots take a budget once one does.
 
 ## Builds
 
-TODO
+All from c831f36b6 (what the head has beyond it is at the top), each once, logs in `logs/final/`. Main's
+own builds to compare with are from 76c7ceab0 (`logs/base2/`): the store build and the web build.
+
+| Build | Build | Asserts | Files (JS, CSS, HTML) |
+| --- | --- | --- | --- |
+| Native, store contents | 0 | `assert-bundle` 0 | 275 |
+| Native, all contents | 0 | `assert-bundle` 0 | 279 |
+| Native, without Cloud | 0 (`cap sync` 0) | `assert-bundle` 0 for the build and for the Android assets ("this build says none of Cloud's words"), native plugins 0 | 271 |
+| Android, as a store binary | 0 (`cap sync` 0) | `assert-bundle` 0, no portable console in the assets 0 | 248 |
+| iOS, as a store binary | 0 | `assert-bundle` 0, no portable console 0 | 248 |
+| Web, `build:e2e` | 1, the known Glassworks LFS step, as main's own | all seven asserts 0 (Piano Night, Drum Night, first paint, portable console, Glassworks listing, draft lessons, experimental features) | 719 |
+
+Sizes, main to branch:
+
+| What | Main | Branch | Change |
+| --- | --- | --- | --- |
+| Native main chunk (`index.js`) | 4,561,936 | 4,566,720 | +4,784 bytes (+1,782 gzipped) |
+| Native `entry.js` (the lit chain is in it) | 200,315 | 200,680 | +365 bytes |
+| Native, every JS, CSS and HTML file | 15,750,827 | 15,755,976 | +5,149 bytes |
+| Web first paint, the app's pages (`index.html`, `ear-lab.html` and four more) | 4,601,668 | 4,606,441 | +4,773 bytes; 923,159 under its ceiling |
+| Web first paint, every other page | | | unchanged, byte for byte |
+| **Drum Night** | 527,424 | **527,424** | **0; 576 bytes under its 528,000 ceiling** |
+
+These are this part's own changes. #1558 came to main after them and is in neither column, so the totals
+on the new main are its own, and were not measured again.
+
+No other file changed size in either build, and none appeared or went. The two chunks lost and gained
+only this part's words, keys and ids, and the build's stamp (`logs/final/literals-store.txt`). The five
+modules in the main chunk weigh 4,684 bytes there, 1,250 of them the sets' sentences, written whole for
+each count. No budget in `assert-first-paint-budgets.mjs` was raised. The chunk lists are
+`logs/final/final-<build>-chunks.txt` and `web-chunks.txt`, the comparisons `compare-chunks-store.txt` and
+`compare-chunks-web.txt`, each page's first paint `first-paint-bytes.txt`.
 
 ## Screenshots
 
-TODO
+From `bundles/base2-store` and `final-store`, `base2-web` and `final-web`, served on 127.0.0.1 with every
+other host refused (asked for and refused: the dev API's host natively, the web's media bucket). One
+script (`tools/shots-lab.mjs`) with the same clock, random numbers and microphone for each build, so the
+same questions come up and each answer is right or wrong on purpose. **Two comparisons a state: the
+pixels, and every word** (the text, the names and titles, the spoken values and the words drawn in the
+pictures, kept in each folder's `log*.txt`). No page logged a script error.
+
+- **Native at 390 x 844, 26 states: all pixel-identical, and every word the same**
+  (`logs/final/compare-shots-native.txt`).
+- **Web at 390 x 844, 7 states: all pixel-identical, and every word the same** (`compare-shots-web.txt`).
+- **Web at 1440 x 900, 9 states: all pixel-identical, and every word the same**
+  (`compare-shots-wide.txt`). A room wider than 860 px draws what a phone's width hides: the console's
+  note under Begin (a set's sentences) and the pendulums of a running calibration.
+
+| Shot | What of this part it holds |
+| --- | --- |
+| `station-shape`, `station-shape-sung` | "Answer by", both ways picked |
+| `calibration-before`, `calibration-verdict` | the sealed protocol's room behind its sheet; a verdict with its track's move |
+| `hairline-answer`, `hairline-miss-1` to `3`, `hairline-ceiling`, `hairline-stopped` | "Playing 1 of 2" (its words logged as it sounds), the run line's level with and without the trace, the level's move and hold, and the plate of a run that never turned |
+| `leap-right`, `leap-miss`, `leap-plate`, `leap-practice-miss` | both verdicts, the rating's source and the rounds' marks, "You named Minor 2nd" |
+| `echo-answer`, `echo-strip`, `echo-right`, `echo-slip`, `echo-sung` | the ladder's four names (the sounding one logged as it plays), the strip empty, filling, full and filled by the mic, "Take one back", the top rung's note, the slip |
+| `bassline-answer`, `grid-help`, `bench` | "I held under the line"; the three clicks and "Why no percent"; the bench, unchanged |
+| `desk-color-rest`, `desk-critique-rest`, `echo-mic-prompt`, `span-mic-prompt` | the pads of a room at rest: the Desk's drills open so, and a sung Echo or Span stands so while the microphone's prompt is up |
+| web, both widths: `perfect-or-tritone` and its plate, `major-or-dominant-seventh`, `three-four-or-six-eight`, `quarters-halves-and-eighths`, `te-or-ti` | a lesson's set: Begin's rounds and answers, "Leap rating on this set", and at 1440 px the two sentences about it |
+| web, both widths: `path-hairline` | a staircase at rest, opened from the Path: "Practice run" and "Calibration" with their lines |
+| web at 1440 px: `calibration-before`, `calibration-verdict` | the pendulums at rest behind the sheet and beside a running trial, with their name for a screen reader |
+
+**In the pseudo-language** (the all-contents build, `en-XA` picked on its Developer screen): 22 of the
+26 native states (`shots/pseudo`; all but the four rooms at rest), the calibration at 1024 x 1366, a
+tablet's room (`shots/pseudo-wide`), and two of those four, Echo and Span at the microphone's prompt
+(`shots/probe-mic-wait-*-pseudo.png`).
+Every message of this part that a state draws stands in its brackets, and no closing bracket is cut off.
+"Sing or play" takes two lines in its button and, at 390 px, a track's move two in the bubble, as the
+padding asks. `tools/pseudo-mine.mjs` finds eleven of this part's phrases outside brackets, each written by
+another part's file (`logs/final/pseudo-mine.txt`): "Tap" and "Sing or play" in a station's prompt, "Close",
+"Stage volume", "Begin calibration", "Calibration", "about a minute", "8 rounds" and "about 50 questions"
+in Merc's sheets, bench and plate. What else is in English there is parts 2 to 8's, data (solfege, Roman
+numerals, units), or the strip's "Your phrase" (see "Noticed").
+
+**No shot holds these, and the pins and walks do** (`logs/final/shot-coverage.txt`): the rack's
+Room panel and the pacing switch in it, which no build opens; "You tapped" and "You sang", which only the
+older bench draws (see "Decisions"); a calibration's stopped note, which takes 120 trials without a turn
+(the practice run's is shot in the same slot), and a track's level that holds; and the counts in words but
+four of the twelve, two of the twelve, two of the six and two of the five metres, which the lessons' sets
+ask.
 
 ## Gates, on the final tree
 
-Run once, on c831f36b6 on origin/main 76c7ceab0, by `tools/gates-final.sh`, each gate's log in
+Run once, on c831f36b6 over origin/main 76c7ceab0, by `tools/gates-final.sh`, each gate's log in
 `logs/gates/` and its exit code in `logs/gates/exit-codes.txt`:
 
 | Gate | Exit | What it said |
@@ -291,6 +389,23 @@ Run once, on c831f36b6 on origin/main 76c7ceab0, by `tools/gates-final.sh`, each
 | `pnpm pr:validate` | 0 | formatting of 27 changed files, lint of 25, no whitespace errors |
 | The tree after the gates | 0 | clean |
 
+**After the rebase onto #1558**, by `tools/checks-after-1558.sh` (`logs/after-1558/`), on fe5dcf9b6, which
+is the head but for the wording of comments in two modules and of two docs; and on the head itself
+(`logs/final-head/`):
+
+| Check | Where | Exit | What it said |
+| --- | --- | --- | --- |
+| `pnpm run typecheck` (root) | rebased | 0 | no error |
+| `npx vitest related --run` on the branch's files | rebased | 0 | 51 files, 394 tests |
+| `npx vitest run src/lib/i18n` | rebased | 0 | 8 files, 139 tests |
+| `npx tsc --noEmit` in `apps/mercurypitch` | rebased | 0 | no error |
+| `npx vitest run src/i18n-catalogs.test.ts` in `apps/mercurypitch` | rebased | 0 | 4 tests |
+| `pnpm pr:validate` | rebased | 0 | formatting, lint and whitespace of the changed files |
+| `node scripts/i18n-english-diff.mjs origin/main HEAD` | the head | 0 | the static English held |
+| `node scripts/gen-agent-index.mjs --check` | the head | 0 | up to date; running the generator changed nothing |
+| the catalogs, the shells' pins and their walk | the head | 0 | 3 files, 25 tests |
+| ESLint on the three modules, Prettier on the changed files, `git diff --check`, the tree | the head | 0 | clean |
+
 `src/features/ear-lab/merc/fold.test.ts` passes unchanged: no line it reads was touched. No Node
 harness (a Playwright spec, the store shots, a script) reaches any file of this part through its
 value imports (`tools/node-graph.mjs`: 564 entry files, 762 files reached, none of the 25 this part
@@ -307,6 +422,13 @@ adds or changes), so nothing here is loaded without Vite.
 - **How the singer answered is a case, not a word** (`answered`): a language that conjugates the verb
   differently, or writes the sentence another way round, writes each whole. The same word also goes to
   the plate as `rightWord`, which is part 4's to settle, so it stays data there.
+- **"You tapped" and "You sang" moved, though only the older bench draws them today: this part's one
+  departure from the lead's decision 1.** Merc's room writes what the singer gave only in a pair
+  practice (`MercDrillRoom.tsx:198`, `aside()`), and Echo, Bassline and Echo in the Wild, the drills
+  answered that way, offer none (`practicePair` in `use-identification-controller.ts`: a phrase tapped
+  back is no item of the bank). The three are cases of one sentence that the station picks, so leaving
+  two in English would have split it. The translator note says that no screen draws them, and a
+  translation may leave them for last.
 - **A count in words is a case of the sentence that holds it** (the second shape). `setLine`'s cases
   are named by both counts (`'4/12'`), since both words sit in one sentence and either may agree with
   something. A `plural` beside it writes any other pair in digits, which keeps a new bank from
@@ -320,34 +442,51 @@ adds or changes), so nothing here is loaded without Vite.
   lead's decision 3).
 - **`withSlots` for "2 of 4" and "first slip at note 2"**: the page keeps the text nodes it had, and a
   language can put the two numbers in either order.
-- **The line under a verdict keeps `' · '` in code** (`You tapped the second · first slip at note 2`):
-  it joins two whole phrases, the shell's and the station's.
+- **The line under a verdict keeps `' · '` in code**: it joins whole phrases (what was given, the
+  station's `slipNote`, the rating's move). In Merc's room only the first ever stands there, so the
+  join itself is the older bench's.
 - **The Room panel moved though no build opens it today**: the parts plan has it here, and it opens
   again the day a drill's console is drawn at rest. It has no budgets for the same reason.
 
 ## For the Spanish glossary
 
-The glossary's words (pull request 1542) and the widest natural Spanish for each slot, drawn in the
-slot's font. **Three do not fit:**
+Checked against the glossary as it is on main now (`docs/i18n/glossary-es.md`, 2c4024167), each word
+at the widest natural Spanish for its slot, drawn in the slot's font. **Five findings, two of them words
+that do not fit:**
 
-- **`roundsAsking`**: "{n} preguntas · {asks}" is 22 characters as written, over its 21. *Pregunta*
-  for a round is 3 characters longer than "round". It holds only beside the longest set ("major and
-  dominant 7th"); the way out is a shorter `{asks}` in Stack's own words (part 8), or *pregs.*
-- **`firstSlip`**: "primer fallo en la nota {note}" is 30, over its 29. "fallo en la nota {note}" (23)
-  and "primer fallo: nota {note}" (25) fit.
-- **`listAnd`**: "{list} y {last}" cannot follow the rule that *y* becomes *e* before a word that
-  opens with an i sound. The lists are of interval names, degrees, chords and meters; none of the
-  English ones opens so, but the Spanish names decide. If one does, the join wants the platform's own
-  list formatting, in the layer.
+- **`roundsAsking` does not fit**: "{n} preguntas · {asks}" is 22 characters as written, over its 21.
+  *Pregunta* for a round is three characters longer than "round". It is only the longest set that
+  runs over ("major and dominant 7th", Stack's), so the way out is a shorter `{asks}` in Stack's own
+  words (part 8).
+- **`firstSlip` has no glossary word, and the natural one does not fit**: "primer fallo en la nota
+  {note}" is 30, over its 29. *Fallo* is also a word section 8 keeps out of Merc's mouth; this is a
+  caption on the ladder and not his line, so the glossary has to say whether the rule reaches it. "se
+  desvía en la nota {note}" is 27 and avoids both. "Slip" wants a row of its own in section 4.2: the
+  plates and Merc's lines use it too.
+- **"Answer by Tap / Sing or play" would read "Tocar / Cantar o tocar"** (`answerTap`, `answerSing`):
+  *tocar* is the glossary's word for "tap" and the everyday one for playing an instrument, and here the
+  two sit side by side as opposites. It fits (5 of 16, and 14 of 14), but it does not tell them apart.
+  "En pantalla" (11 of 16) for the first would. "You tapped {pick}" (`answered`) has the same word beside
+  "You sang {pick}", but no build draws either today.
+- **`listAnd` and `listOr` cannot follow the *e* and *u* rule** (section 5, Lists): a message is one
+  conjunction whatever word comes after it. `formatList` follows it, but in English it puts a comma
+  before "and" ("P4, TT, P5, and P8"), which these lines do not have, so they cannot read it as it is.
+  No list needs the rule today: none ends in a name with an i sound after "and" (intervals, chords,
+  degrees, meters) or an o sound after "or" (Gravity's degrees, The Chart's note values).
+- **A degree is its number alone in Spanish** (section 11, answer 9). Nothing of this part's words
+  holds a syllable: the ladder's rungs, the strip's chips and the pads read `degreeSolfege`, which is
+  data. `LitChain.tsx` and `PhraseConsole.tsx` will need the language's own names there when Spanish
+  comes.
 
 Those that fit, as written against their budget: "Ronda de práctica" 17 of 17, "Empezar" 7 of 7,
 "Cantar o tocar" 14 of 14, "unas 50 preguntas · marca el cristal" 36 of 36, "Calibración" 11 of 14,
 "Quitar la última" 16 of 47, "{count} de {n}" 14 of 15, "Suena {step} de {n}" 19 of 32. "Empezar"
-and "unas 50 preguntas · marca el cristal" share a row and take all of it.
+and "unas 50 preguntas · marca el cristal" share a row and take all of it. The glossary has no word
+for the drill's glass either (*cristal* here).
 
 The run line's level counts "about 88 left" beside it, as the English writes it (78.6 px). The natural
 "quedan unas 28" is 99.9 px, 21 px more: `RunLine.tsx`'s own message (part 4) should be held to 12
-characters, or it takes 3 of the level's.
+characters, or it takes three of the level's.
 
 ## Noticed and left alone
 
@@ -364,10 +503,19 @@ characters, or it takes 3 of the level's.
   attribute the stylesheet reads).
 - The rack's Room panel opens only from The Grid's idle line, and every way into The Grid's room
   starts its run, so no build draws the line or the panel. The pins and the walk hold its words.
-- In Merc's room `ConsoleNote` is not displayed, so a set's sentences and the ritual's terms are in the
-  page but unseen.
+- A phone's width hides the console's notes (`ConsoleNote`), so a singer who opens a lesson's set on a
+  phone is not told before the run that it is rated apart. The plate says it after ("Leap rating on this
+  set"). That is as main has it.
 - `formatRevealHold` ("1.5 s", `reveal-pacing.ts`) is in no part's list. It is a number with its unit,
   so phase 6's.
+- **The phone draws the web's Path page, in English.** `#/path` is a tab of the shared app, and the native
+  build mounts it: in the store build I opened that address and its week guide opened Hairline
+  (`shots/sheet-path-native.png`, `logs/probe-path-native.txt`). No dock item or sheet leads there. From the
+  code (not clicked), one button does: the phone's Progress offers "Open Ascent" when an account's newest
+  recorded act is a finished Ascent week, later than its last day of scored practice
+  (`progress-view-model.ts`, `buildPaths`; `progress-lines.ts`, `inAppAction` keeps every `#` address). The
+  page is the web's layout, without the shell's header. Either the phone should leave that action out, as
+  it does "Map my voice again", or the Path's English belongs in a later part.
 
 ## Notes for the next move
 
@@ -378,12 +526,17 @@ characters, or it takes 3 of the level's.
   them.
 - **Walk a shell with a station whose words come through `pseudoLocalize`**: what the sweep then finds
   is the shell's own. A station's walk is the other way round, with the real shell.
-- **`tools/shots-lab.mjs`** is deterministic: two runs of one build are pixel-identical in every state
-  (its random numbers restart with each burst of calls, so each trial asks the same question). Rows on
-  a station's sheet are picked by their English names, which part 2 moves: in the pseudo-language the
-  names will be bracketed, and still hold the English letters only if the sweep's marks are stripped,
-  so pick them by place there.
-- **Room rules worth knowing before writing a shot:** a right answer moves on by itself after 1.5 s; a
+- **Before calling a word undrawn, look at the room wide and at rest** (MISTAKES). Three of my claims were
+  wrong until I did: see "What a build draws" below.
+- **`tools/shots-lab.mjs`** (`native`, `pseudo`, `web` at 390 px, `wide` at 1440 x 900; `VIEW=1024x1366` for a
+  tablet, `ONLY=a,b` for some steps) is deterministic: two runs of one build are pixel-identical in every state
+  (its random numbers restart with each burst of calls, so each trial asks the same question). It finds
+  a drill's row on a station's sheet by its English name. Once part 2 is in, the pseudo-language writes
+  those names in brackets, so pick the rows by place there. `tools/pseudo-mine.mjs` and
+  `shot-coverage.mjs` read a messages module's keys and say which of them the shots drew, and which
+  still stand in plain English.
+- **Room rules worth knowing before writing a shot:** a right answer moves on by itself after 1.5 s (store
+  `mercurypitch_ear_reveal_hold_ms` at `10000` first and it holds for ten, long enough to photograph); a
   miss parks on `merc-next`, sometimes only after the room has played the two again, so wait for
   that button and not for the reveal. In a rated run the line under the verdict is not drawn; in a
   practice it is. A pair practice is offered on a rated plate (`merc-slip-practise`).
@@ -404,11 +557,42 @@ parts after it need:
    where there are two) beside a `plural` in digits, the cases listed in code under the messages' own
    type. A noun after a count gets sentences of its own. No shared list of number words.
 
+**What a build draws**, for what stays in English by the lead's decision 1. `EAR_LAB_WITH_MERC` settles most
+of it; these three do not show at 390 px on a drill that starts at once:
+
+- **A room at rest** (its lead pad, `idleAside`, its console note) stands:
+  - for the Desk's three drills and the Field Book's three, whose landings open them without starting a run;
+  - for Hairline, Home and Leap from the Path. The phone draws that page too (see "Noticed");
+  - for a sung Home, Gravity, Echo, Span or Echo in the Wild while the microphone's prompt is up, and for
+    Home and Gravity after a refused microphone;
+  - on the web only, for The Chart, Subdivide, Leap, Gravity and Stack from a lesson's link.
+
+  Every other room starts its run as it opens.
+- **A room wider than 860 px** (the web, a tablet) draws the console's notes (`ConsoleNote`: besides the
+  shells, The Chart, the Desk, Echo, Home, Pulse, Span and Echo in the Wild have their own) and a tap pad's
+  keycap, which a phone's width hides, and the calibration's pendulums. Pulse's notes are for a room at
+  rest, which no build shows.
+- **The line under a naming drill's verdict** is drawn only in a pair practice, and three drills never
+  offer one: what they record is the phrase given back, which is no item of their bank (`practicePair`).
+  They are the three with a `slipNote`: Echo's and Echo in the Wild's "first slip at note {n}", Bassline's
+  "first slip at root {n}". So those lines show only on the older bench and stay in English.
+
+**A wrong answer's words are saved** (parts 6, 7 and 8): `recordIdentificationAnswer` keeps each miss under
+`drill|expected>answered` (`src/stores/ear-lab-store.ts:258`), and a phrase drill's `answered` is text, not an
+id: `solfegeOf(...)` in Echo, `solfegeOfPhrase(...)` in Echo in the Wild, `progressionName(...)` in Bassline,
+and the English "nothing the mic could hear" where the mic heard nothing (`EchoDrill.tsx:202`,
+`WildEchoDrill.tsx:161`). The plate shows it as it was saved. What is saved has to stay as it is, or one
+singer's misses split by language: give the drill's `nameOf` a message for the last of them, and the
+language's own degrees for the rest when Spanish comes, never the call to `controller.answer`.
+
 **Part 3 (Merc's lines and the day's close)**
 - `merc-lines.ts:220` (`counted()`) is a count in words: the second shape.
 - `untouchedLine(source, rating)` ("Nothing rated: Leap rating stays 1180") puts the shell's
   `ratingSource`, a message written to stand alone, inside a sentence. It wants the drill's name and
   whether it was a set, and a sentence for each.
+- `calibrationBefore`'s title "Calibration" (`merc-lines.ts:308`) is the coined name this part made one
+  message: read `THRESHOLD_DRILL.calibration`. (Part 2 leaves the name in `instruments.ts` in English,
+  since only the older bench draws that row.)
 - `compareLabel` and `compareHint` read what LeapDrill's `compare.names` and `difference` give them
   (part 7), in line.
 
@@ -418,6 +602,8 @@ parts after it need:
   ("answers", "calls") is the same kind.
 - `MercPlate.tsx:316` writes "{source} · higher is surer", two phrases joined.
 - The live region's join (above), and the two `content:` words.
+- "Stage volume" (`Sheets.tsx:149`) is `EAR_ROOM.volumeName`, and "Close" (`Sheets.tsx:121`, `371`,
+  `StationSheet.tsx:104`, `MercDrillRoom.tsx:585`) is `EAR_ROOM.close`.
 - `report-lines.ts:24`: `countWord`, `timesWord` and `sealsCaption`, the second shape.
 - `RunLine.tsx`'s "about 28 left" has 12 characters (above).
 - A unit that is a word: Span's `unitShort` is " notes", glued to a number by this shell, `merc-lines`,
@@ -429,22 +615,30 @@ parts after it need:
 - `LitPendulum.tsx:43` writes a count in words: the second shape.
 - The Chart glues `listWords(gridsOf(bank))` to " only", `listWords(none, 'or')` to ", none with ", and
   `chartSetLine` writes "Only two of the six charts this time" with `countWord` twice.
-- The tap pad's keycap "Space" (Pulse, The Chart) is drawn by the kit's `TapPad`, which the room draws
-  too: TODO-KEYCAP
+- The tap pad's keycap "Space" (Pulse and The Chart hand it to the kit's `TapPad`) is drawn: in Merc's
+  room on the web at 1440 px it is on the pad (44.7 by 22 px), and at 390 px it is `display: none`
+  (`tools/probe-web-tapkey.mjs`). By the lead's decision 4 it is a message: one `keySpace` in
+  `ear-stage.messages.ts` for the two of them. The lead pads' keycaps are never drawn in the room.
 
 **Part 6 (Function and the Wild)**
 - Gravity glues `listWords(labels, 'or')` into its prompt and `countWord(labels.length)` into "Which of
   the two was that?". With The Chart's gone, `countWord` and `COUNT_WORDS` go too.
 - The Pull's names open lower case: it must give `revealTitle`.
-- Echo in the Wild repeats "first slip at note {n}" in its `slipNote`: read `LIT_CHAIN.firstSlip`.
+- Echo in the Wild's `slipNote` stays in English, and its missed phrase is saved text (both above).
 
 **Part 7 (Resolution and Shape)**
-- Echo's `slipNote`, the same. `LeapDrill`'s `COUNTS` and `ORDINALS` are counts in words, and its
+- Echo's `slipNote` and saved text, the same. `LeapDrill`'s `COUNTS` and `ORDINALS` are counts in words, and its
   `names` give "the fifth" and "fifth", two in-line forms.
 
 **Part 8 (Color)**
-- Bassline's `slipNote`, the same. Stack lower-cases its chords' names in code for a set
+- Bassline's `slipNote` and saved text, the same. Stack lower-cases its chords' names in code for a set
   (`item.name.toLowerCase()`): it needs an in-line form of its own, and a short one (above).
 
 **Every station that asks a set** joins `subsetLine` and `subsetRatingLine` with a space: two whole
 sentences, which may stay as it is.
+
+**With part 2.** This branch and `feat/native-v1-i18n-ear-2` (2d47e8023, read through git only) conflict in
+three files, all docs: keep both sides in `docs/agent/CONVENTIONS.md` and `docs/agent/MISTAKES.md`, and
+regenerate `docs/agent/INDEX.md`. No code conflicts (`git merge-tree`).
+
+**Left running: nothing.** My previews on 5460 to 5464 are stopped, by PID.

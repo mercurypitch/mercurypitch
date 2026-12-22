@@ -278,8 +278,20 @@ Read only, not moved: `src/lib/mirror/legend-catalog.ts` (question the survey ra
 - `challengeResultCopy` is re-exported by the web's `ChallengeResultCard.tsx`: keep the export.
 - **Stored words stay English**: `melodyName: "Legend: {title}"` in `weekly-attempt.ts` is written to the
   singer's record and to the server.
-- The Legend's title, its singers' names and "the Founder" beside a name: titles and names are data. "The
-  Founder" is copy, and whether it is translated is the glossary's open question 7.
+- The Legend's title and its singers' names are data. "The Founder" is copy, and the owner has decided it
+  (glossary, answer 7): Spanish says the bare name `Founder`, with no article and no gender. So every place
+  that names the Founder must be a whole message:
+  - **The board's row.** Today `LegendDoor.tsx` (about line 243) draws `entry.displayName`, and the server
+    sends "The Founder" for that row (`workers/db-worker/src/index.ts`, about line 1864). The phone writes
+    the name itself where `entry.isFounder` is true: a message whose English is exactly "The Founder", so
+    nothing on the English screen changes. `onBlocked`'s subject keeps `entry.displayName` (the Founder has
+    no "..." anyway: `singerOfEntry` gives none). Pin the row before the move; `LegendRoom.test.tsx:249`
+    ("1The Founder88%") and `LegendDoor.singers.test.tsx` already read it and stay as they are.
+  - "the Founder" under the founder's score (`LegendDoor.tsx`, about 406; `legend.css`, about 443, notes how
+    wide that tile is: give it a budget from there).
+  - "You beat the Founder: your best is {best}%" (`legend-lines.ts`, about 101), "The Founder's mark is
+    yours now." (about 163) and "You beat the Founder" (`challenge-result-copy.ts`, about 18).
+  Never build one of these from another: each is a sentence or a label of its own.
 - A local build has no server: the door with a Legend open, the board, the podium and the take's result are
   shown by component tests (`LegendRoom.test.tsx`, `LeaguesScreen.test.tsx`), the loading and failed states
   by screenshot.

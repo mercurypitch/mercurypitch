@@ -20,7 +20,7 @@ cd /home/user/wt/i18n-progress-4 && pnpm install --offline --frozen-lockfile
 ```
 - Worktree `/home/user/wt/i18n-progress-4`, branch `feat/native-v1-i18n-progress-4`, based on the newest origin/main.
 - Your folder for logs, tools, bundles, screenshots and the hand-back: `/tmp/claude-0/s/005646870485/scratchpad/i18n-progress-4/`.
-- Your ports for previews: 5465 to 5469. Nothing else.
+- Your ports for previews: 5460 to 5464. Nothing else.
 - Heavy commands (builds, full test suites) go through `/tmp/claude-0/s/005646870485/scratchpad/bin/heavy <cmd>`, which shares two heavy slots with the other builders. The container has 4 CPUs and 15 GB of memory.
 
 ## Working beside other builders
