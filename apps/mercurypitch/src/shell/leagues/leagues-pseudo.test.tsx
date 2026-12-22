@@ -145,7 +145,7 @@ describe('the Leagues screen in the pseudo-language', () => {
 describe("the Leagues screen's lines in the pseudo-language", () => {
   it('says every line a league can be told in through the layer', () => {
     const near = { up: LADDER[2], down: LADDER[0] }
-    const alone = {}
+    const alone = { up: undefined, down: undefined }
     setAppLocale('en-XA')
     const lines = [
       pointsWord(1),
