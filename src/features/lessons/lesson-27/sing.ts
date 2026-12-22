@@ -209,6 +209,12 @@ export function initSing(): Sing {
     still.alt = s.alt
   }
 
+  /** Drops every light still to come: a play that has ended, heard or cut short, lights nothing more. */
+  function clearTimers(): void {
+    timers.forEach((id) => window.clearTimeout(id))
+    timers = []
+  }
+
   /**
    * Stops Merc's notes or the sweep where they stand: the staff rests, a
    * sweep cut short asks nothing, and the card goes back to what the flow
@@ -221,8 +227,7 @@ export function initSing(): Sing {
     playing = null
     counting?.stop()
     counting = null
-    timers.forEach((id) => window.clearTimeout(id))
-    timers = []
+    clearTimers()
     cancelAnimationFrame(frame)
     staff.light(null)
     staff.sweep(null)
@@ -255,7 +260,7 @@ export function initSing(): Sing {
       return
     }
     playing = null
-    timers = []
+    clearTimers()
     staff.light(null)
     notesBtn.classList.remove('is-on')
     NowPlaying.release(stopRun)

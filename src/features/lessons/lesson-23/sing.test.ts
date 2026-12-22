@@ -216,6 +216,23 @@ describe('Sing it on the page', () => {
     expect(el('[data-guide-start]').getAttribute('aria-disabled')).toBe('false')
   })
 
+  it('lights no more notes once their sound has ended', async () => {
+    // Arrange
+    vi.useFakeTimers()
+    initSing()
+    choose('lower')
+    click('[data-notes-play]')
+    vi.advanceTimersByTime(100)
+
+    // Act: the sound ends with notes still to be lit
+    runs[0].end(true)
+    await settle()
+    vi.advanceTimersByTime(60_000)
+
+    // Assert
+    expect(count(staffSvg(), '.st-head.is-amber')).toBe(0)
+  })
+
   it("waits to start the guide until Merc's notes have been heard, and says why", () => {
     // Arrange
     initSing()

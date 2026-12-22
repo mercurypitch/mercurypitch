@@ -2620,6 +2620,13 @@ before it is saved.
 **Rule:** ask for `import.meta.env?.MODE !== undefined` first, which every build answers as it is built, and leave the reads after it their plain dots. Prove both halves: the suite lists in Node, and a build with the key undefined holds nothing of the branch.
 **See:** `src/lib/i18n/copy.ts` (`PSEUDO_AVAILABLE`), `scripts/playwright-list.test.mjs`
 
+### Clear a play's timers when it ends, not only when it is cut short
+
+**Symptom:** a test job failed with every test passed: `document is not defined`, from a `setTimeout`.
+**Cause:** a lesson's notes light from one timer each. The path that stops a play cleared them; the path of a play heard to its end only forgot the list. In a test the sound ends at once, the file's document goes, and a light fires after it. On a page that has fallen behind, the note lights after the sound and stays lit.
+**Rule:** one function that clears them, called on both paths. Test it with a sound that ends early: nothing may light after it.
+**See:** `clearTimers` in `src/features/lessons/lesson-23/sing.ts`, `src/features/lessons/lesson-16/sing.test.ts`
+
 ### Find the code that switches on a word before the word becomes copy
 
 **Symptom:** with the units of the Ear Lab's readings in messages, The Grid's "34 ms" read 34.2 in the pseudo-language, and would have in any language that writes the unit its own way.
