@@ -76,8 +76,7 @@ export const MESSAGES = registerCatalog('i18n:leagues.es', {
   belowLine: 'Por debajo de esta línea, se baja un peldaño',
   belowLineTo: 'Por debajo de esta línea, se baja a {rung}',
   loadingStandings: 'Cargando la clasificación',
-  standingsLater:
-    'La clasificación aparecerá en cuanto este teléfono pueda cargarla.',
+  standingsLater: 'La clasificación aparecerá aquí en cuanto se cargue.',
   nobodyYet:
     'Nadie ha puntuado aún esta semana. Termina un ejercicio o un reto para estrenar la clasificación.',
 

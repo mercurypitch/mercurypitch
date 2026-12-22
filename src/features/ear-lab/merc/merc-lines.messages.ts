@@ -227,7 +227,7 @@ const EN = {
   // After it, when the headphones are gone. "Resume" is the button under
   // it.
   onSpeaker:
-    'Resume plays through the phone speaker; headphones give a truer reading.',
+    'Resume plays through the speaker; headphones give a truer reading.',
 
   // ── A calibration, before it starts ──
   // Under the sheet's title, "Calibration" (threshold-drill.messages.ts).
@@ -247,7 +247,7 @@ const EN = {
     question: 'After you answer, you can hear the question again.',
   }),
   headphonesHead: 'Headphones help',
-  headphonesLine: 'A phone speaker blurs the finest gaps.',
+  headphonesLine: 'A small speaker blurs the finest gaps.',
   marksHead: 'It marks the glass',
   // What it does, and first what practice estimates, where there has been
   // any: a number on the Mercury Index.

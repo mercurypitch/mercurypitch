@@ -135,7 +135,7 @@ another speaker on Bluetooth.
 ### REQ-ML-025 — Words for a TV
 
 **WHERE** the sound goes to a TV (AirPlay or HDMI), the wizard **shall** say
-before a run to hold the phone near the TV's speaker and to turn off the TV's
+before a run to hold the device near the TV's speaker and to turn off the TV's
 automatic volume. **IF** too few clicks agree there, **THEN** it **shall** say
 so again rather than ask for more volume.
 

@@ -399,7 +399,7 @@ describe('a run on a TV (REQ-TV-096)', () => {
     await runWizard()
 
     expect(paragraphs().join(' ')).toContain(
-      'The TV plays the sound about 1.6 s after the phone sends it, too late to sing along with, so no number was kept. If only the sound goes to the TV, use Screen Mirroring instead',
+      'The TV plays the sound about 1.6 s behind, too late to sing along with, so no number was kept. If only the sound goes to the TV, use Screen Mirroring instead',
     )
     expect(screen.queryByText('Use this')).toBeNull()
     expect(screen.queryByText('Try again')).not.toBeNull()
@@ -420,7 +420,7 @@ describe('a run on a TV (REQ-TV-096)', () => {
     )
   })
 
-  it('says to hold the phone near the TV and turn off its automatic volume when few clicks come back', async () => {
+  it('says to hold the device near the TV and turn off its automatic volume when few clicks come back', async () => {
     setAudioRouteForTests('airplay')
     fake.routeResult = {
       latencyMs: null,
@@ -432,7 +432,7 @@ describe('a run on a TV (REQ-TV-096)', () => {
     await runWizard()
 
     expect(paragraphs().join(' ')).toContain(
-      "Hold the phone near the TV's speaker, turn off the TV's automatic volume",
+      "Hold this device near the TV's speaker, turn off the TV's automatic volume",
     )
   })
 })

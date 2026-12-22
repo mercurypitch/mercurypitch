@@ -72,7 +72,7 @@ export const MESSAGES = registerCatalog('i18n:harmony.es', {
   turnsChip: 'Turnos',
   turnsName: 'Por turnos',
   turnsLine:
-    'Merc canta su frase y luego cantas la tuya. Por el altavoz del teléfono.',
+    'Merc canta su frase y luego cantas la tuya. No hacen falta auriculares.',
   togetherChip: 'Juntos',
   togetherName: 'Juntos',
   togetherLine:

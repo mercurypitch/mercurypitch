@@ -89,7 +89,7 @@ const EN = {
   loadingStandings: 'Loading the standings',
   // The phone keeps the league and not the list, so with no connection the
   // league shows and this stands for the list.
-  standingsLater: 'The standings show once this phone can reach them.',
+  standingsLater: 'The standings show here once they load.',
   // A challenge is a Legend, or a melody another singer shared to sing.
   nobodyYet:
     'Nobody has scored this week yet. Finish an exercise or a challenge to open the board.',

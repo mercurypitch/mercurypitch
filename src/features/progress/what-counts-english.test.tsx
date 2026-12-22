@@ -25,7 +25,7 @@ const SECTIONS: ReadonlyArray<readonly [string, string]> = [
   ],
   [
     'Where your runs are counted',
-    'Signed in, your runs are counted across your whole account, on every device you sign in on. Signed out, they are counted on the device you did them on, and that is per site address, so runs done on the dev site are not the same pile as runs done on the main one. Signing in is what joins them up.',
+    'Signed in, your runs are counted across your whole account, on every device you sign in on. Signed out, the app and each browser keep a count of their own. Signing in is what joins them up.',
   ],
   [
     'Publishing does not add a run',

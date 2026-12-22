@@ -83,7 +83,7 @@ const EN = {
   // off for the app in the phone's Settings; this phone has none to show;
   // or it would not take them.
   refused: 'Notifications are off for Mercury Pitch in Settings.',
-  unavailable: "This phone can't show reminders from Mercury Pitch.",
+  unavailable: "This device can't show reminders from Mercury Pitch.",
   failed: "The reminders couldn't be set. Try again.",
 } as const
 

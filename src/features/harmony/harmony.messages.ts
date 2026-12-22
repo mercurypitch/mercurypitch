@@ -88,8 +88,7 @@ const EN = {
   // Taking turns: the chip's word, its name in the sheet, and its line.
   turnsChip: 'Turns',
   turnsName: 'Take turns',
-  turnsLine:
-    "Merc sings his line, then you sing yours. On the phone's speaker.",
+  turnsLine: 'Merc sings his line, then you sing yours. No headphones needed.',
   // Together: the same.
   togetherChip: 'Together',
   togetherName: 'Together',

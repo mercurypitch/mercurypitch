@@ -52,7 +52,7 @@ export const MESSAGES = registerCatalog(
     refused:
       'Las notificaciones de Mercury Pitch están desactivadas en Ajustes.',
     unavailable:
-      'Este teléfono no puede mostrar recordatorios de Mercury Pitch.',
+      'Este dispositivo no puede mostrar recordatorios de Mercury Pitch.',
     failed:
       'No se han podido programar los recordatorios. Vuelve a intentarlo.',
   } satisfies Translation<DayDoneMessages>,
