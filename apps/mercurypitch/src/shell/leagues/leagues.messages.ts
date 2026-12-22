@@ -104,4 +104,38 @@ const EN = {
 
 export type LeaguesMessages = typeof EN
 
-export const LEAGUES = /* @__PURE__ */ defineCopy('i18n:leagues', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the room its box leaves the words (its row, less its
+ * padding) over the wider of an English and a Spanish sample's average
+ * character, in the slot's font (Inter). What is not here wraps, the line
+ * across the standings included.
+ *
+ *   signIn        the card's button: 272 px of 600 at 17 px (8.54 px a
+ *                 character)
+ *   tryAgain      across the screen: 306 px of the same
+ *   thisWeek, standings, ladder
+ *                 a group's title: 322 px of 500 at 13 px in capitals, 0.04 em
+ *                 apart (8.45)
+ *   points        a row of the standings: 14 drawn of 400 at 14 px (6.88)
+ *                 leave the name beside it 124 px, and a longer name ends in
+ *                 "…". `{n}` draws 5 digits at most and counts 3, so 12
+ *   you           the chip beside the singer's own name in that row: 36 px of
+ *                 600 at 13 px (6.53), as the Legend's tag
+ */
+const BUDGETS = {
+  signIn: 31,
+  tryAgain: 35,
+  thisWeek: 38,
+  standings: 38,
+  ladder: 38,
+  points: 12,
+  you: 5,
+} as const
+
+export const LEAGUES = /* @__PURE__ */ defineCopy(
+  'i18n:leagues',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

@@ -39,4 +39,21 @@ const EN = {
 
 export type LegendCardMessages = typeof EN
 
-export const LEGEND_CARD = /* @__PURE__ */ defineCopy('i18n:legend-card', EN)
+/**
+ * The longest text the two lines on the More sheet's row hold at 390 px,
+ * measured in a store-contents build: 240 px of Inter 400 at 13 px, over the
+ * wider of an English and a Spanish sample's average character (6.42 px), 37
+ * drawn. Longer ends in "…" there; over the room's title it wraps, and on the
+ * card the title beside it does. `{time}` is 17 characters at its longest
+ * ("less than an hour") and counts 6 as written, so endsIn takes 26.
+ *
+ * The card's line and the best score wrap wherever they stand.
+ */
+const BUDGETS = { endsIn: 26, closing: 37 } as const
+
+export const LEGEND_CARD = /* @__PURE__ */ defineCopy(
+  'i18n:legend-card',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

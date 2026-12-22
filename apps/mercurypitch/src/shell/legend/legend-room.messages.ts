@@ -259,4 +259,82 @@ const EN = {
 
 export type LegendRoomMessages = typeof EN
 
-export const LEGEND_ROOM = /* @__PURE__ */ defineCopy('i18n:legend-room', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the room its box leaves the words (its row, less its
+ * padding, edge and icon) over the wider of an English and a Spanish sample's
+ * average character, in the slot's font (Inter). What is not here wraps.
+ *
+ *   notesOn, notesFromTo
+ *                 the chip over the melody: 330 px of 600 at 13 px (6.53 px a
+ *                 character), 50 drawn
+ *   hearLine, stopLine
+ *                 their button: 285 px of 600 at 14 px (7.03). The link to
+ *                 the original goes under it unless the two have 244 px
+ *                 between them
+ *   asksFor, founderScore, yourBest
+ *                 a tile's label, 77 px of 500 at 13 px (6.48): one line
+ *                 keeps the three numbers over them level
+ *   founder       a row of the board, 229 px of 500 at 15 px (7.47), and
+ *   nameWithheld  a line of a past podium, 193 px of 500 at 14 px (6.97):
+ *                 longer ends in "…"
+ *   you           the tag before the singer's standing: 36 px of 600 at 13 px
+ *                 (6.53). The standing wraps beside a longer one
+ *   singIt, practice
+ *                 two buttons side by side: 106 px of 600 at 16 px (8.04),
+ *                 beside an icon, and 132 px without one. Practice has no less
+ *                 beside a past Legend
+ *   signInToSing  alone in its row, beside an icon: 282 px of the same
+ *   tryAgain, consentYes, consentNo
+ *                 across the screen or the sheet: 308 px of the same
+ *   consentLater  the same, 310 px of 600 at 15 px (7.53)
+ *   getReady, rankedLit, practiceLit
+ *                 the chip over the stage, beside the dots of a melody with
+ *                 twelve notes, the most it draws: 216 px of 600 at 13 px
+ *                 (6.53), 33 drawn. A longer melody has no dots, and more room
+ *   back          half the row, 142 px of 600 at 16 px (8.04): 17, and the
+ *                 English at 18 goes 3 px into the button's padding on each
+ *                 side. No longer than that
+ *   practiceTake, state
+ *                 share a row of 308 px: 14 of 600 at 13 px in capitals with
+ *                 1.56 px between letters (9.51), and 26 of 600 at 13 px
+ *                 (6.53). Beside the room's name a state has 34, with a mark
+ *   signIn        across the screen: 326 px of 600 at 16 px (8.04)
+ *
+ * A count is 2 characters at most where dots are drawn, and a note's name 3
+ * ("A#3"). Each budget gets back what its placeholders count over that as
+ * written: notesOn 54, notesFromTo 56, rankedLit and practiceLit 37.
+ */
+const BUDGETS = {
+  notesOn: 54,
+  notesFromTo: 56,
+  hearLine: 40,
+  stopLine: 40,
+  asksFor: 11,
+  founderScore: 11,
+  yourBest: 11,
+  founder: 30,
+  nameWithheld: 27,
+  you: 5,
+  singIt: 13,
+  practice: 16,
+  signInToSing: 35,
+  tryAgain: 38,
+  consentYes: 38,
+  consentNo: 38,
+  consentLater: 41,
+  getReady: 33,
+  rankedLit: 37,
+  practiceLit: 37,
+  back: 18,
+  practiceTake: 14,
+  state: 26,
+  signIn: 40,
+} as const
+
+export const LEGEND_ROOM = /* @__PURE__ */ defineCopy(
+  'i18n:legend-room',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)
