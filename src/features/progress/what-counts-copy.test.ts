@@ -4,8 +4,8 @@
 
 import { describe, expect, it } from 'vitest'
 import { RUN_KINDS } from './run-kinds'
-import { WHAT_COUNTS_SECTIONS, whatCountsMarkdown } from './what-counts-copy'
 import { WHAT_COUNTS } from './what-counts.messages'
+import { WHAT_COUNTS_SECTIONS, whatCountsMarkdown } from './what-counts-copy'
 
 describe('whatCountsMarkdown', () => {
   const markdown = whatCountsMarkdown()

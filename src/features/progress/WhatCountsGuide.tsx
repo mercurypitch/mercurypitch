@@ -15,8 +15,8 @@
 import type { Component } from 'solid-js'
 import { For } from 'solid-js'
 import { RUN_KINDS } from './run-kinds'
-import { WHAT_COUNTS_SECTIONS } from './what-counts-copy'
 import { WHAT_COUNTS } from './what-counts.messages'
+import { WHAT_COUNTS_SECTIONS } from './what-counts-copy'
 import styles from './WhatCountsGuide.module.css'
 
 const TONE_CLASS: Record<string, string> = {
