@@ -316,9 +316,13 @@ const ENTRIES: readonly Lesson[] = [
     title: 'Beat, tempo and the backbeat',
     short: 'Beat and tempo',
     topics: ['T05', 'T06'],
-    // A draft until its sign-off (drafts.ts), as Lesson 5 is.
+    // A draft until its sign-off (drafts.ts), as Lesson 5 is, with its film.
+    // Its card keeps the metronome, which every lesson's map draws; a poster
+    // shows only where the page hands it over.
     minutes: 16,
+    len: '9:42',
     page: '/learn/08',
+    film: filmState(8),
     hook: 'Why does the same song feel different when you clap on 2 and 4 instead of 1 and 3?',
     pr: {
       needs: 'Ear Lab Time (an ear-drill link)',

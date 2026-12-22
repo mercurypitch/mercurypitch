@@ -245,9 +245,17 @@ describe.each(WATCHED)('watch page %i', (n) => {
     expect(meta(doc, 'description') ?? '').not.toContain('—')
   })
 
-  it('is listed in the sitemap and llms.txt, and left to the network by the service worker', () => {
-    expect(repoFile('public/sitemap.xml')).toContain(`<loc>${url}</loc>`)
-    expect(repoFile('public/llms.txt')).toContain(`](${url}):`)
+  it('is listed in the sitemap and llms.txt once its lesson is released, and left to the network by the service worker', () => {
+    // a draft's film waits with its lesson (kit/drafts.ts): the site worker
+    // lists the two wherever the lesson is published (src/lesson-listings.ts)
+    const released = DRAFT_LESSONS[n] === undefined
+    expect(
+      repoFile('public/sitemap.xml').includes(`<loc>${url}</loc>`),
+      'sitemap.xml',
+    ).toBe(released)
+    expect(repoFile('public/llms.txt').includes(`](${url}):`), 'llms.txt').toBe(
+      released,
+    )
     const sw = repoFile('src/lib/sw-runtime.ts')
     expect(sw).toContain(`'${watchPath(n)}'`)
     expect(sw).toContain(`'${watchPath(n)}.html'`)

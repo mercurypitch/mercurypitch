@@ -4,9 +4,10 @@ The Lesson 8 page is the web lesson for "Beat, tempo and the backbeat": written 
 in five step states with a compact state and free play, two predicts, an ear game, a tap pad, a
 checkpoint in two parts (a tap take that times the viewer's taps, then one sung line that nothing
 listens to or scores), two quizzes (the recall and the quick check) and the lesson explorer. Copy is
-in [LESSON.md](LESSON.md); every claim is in [FACTS.md](FACTS.md). It is a text-only package: no
-film exists for Lesson 8, so the page has no Watch section and the masthead's anchors are Lesson,
-Sing and Explorer. It is built on the kit (`src/features/lessons/kit/`) as it stands on main at
+in [LESSON.md](LESSON.md); every claim is in [FACTS.md](FACTS.md). It was written as a text-only
+page, with no film; its film came later, on 22 December 2026, so the page now has a Watch section
+and the masthead's anchors are Lesson, Sing, Watch and Explorer ("The film", below).
+It is built on the kit (`src/features/lessons/kit/`) as it stands on main at
 `d59c00ad6`, and like Lessons 2 to 7 it reuses and never copies: a part that still lives in an
 earlier lesson's module, or that Lessons 2 to 7 plan to promote, moves into the kit first. Where
 this page shares a behaviour with Lesson 3's checkpoint (the comfort check, the voice choice, "How
@@ -122,7 +123,8 @@ same things (WCAG 2.2.2).
 
 The page anatomy (MASTER-PLAN § 4.2) with Lessons 2 to 7's departures kept: the step toys double as
 the Playground, unlocked in the Wrap; the mix-up card sits in the step whose toy refutes it; the
-practice card sits in the Wrap. No Watch section (§ 4.2 item 10). The page opens in Lesson 2's
+practice card sits in the Wrap. The page was built without a Watch section (§ 4.2 item 10), while
+it had no film; it gained one with the film ("The film", below). The page opens in Lesson 2's
 order: the hook, the stage, the sound gate and the cold open's predict, then the recall (§ 4.2
 items 3 and 4, and § 12 item 13; CURIOSITY-MOMENTS § 3.1, "the order to copy"). Items 2 to 5 are
 the hero, one `section.hero` laid out as Lesson 2's (`learn/02.html:333-506`). Above 1080 px it
@@ -132,7 +134,8 @@ the promise after the predict (`lesson-stage.css:373-416`). So on a phone the ti
 Play come before anything asks for an answer (CURIOSITY-MOMENTS § 3.1, "Above the fold"). Each
 section's heading, and the line above it, are in LESSON.md ("Section headings").
 
-1. **Masthead**: Lesson 3's (wordmark, "Season 1 · Lesson 08", anchors Lesson, Sing and Explorer,
+1. **Masthead**: Lesson 3's (wordmark, "Season 1 · Lesson 08", anchors Lesson, Sing, Watch and
+   Explorer, Watch hidden until kit/episode.ts shows it,
    the Sound toggle off by default, Pause animations with its reduced-motion lock), through
    `initMasthead` (`kit/page-chrome.ts:127-159`) with Lesson 3's map of sections and
    `{ lesson: 8, deck }` (`lesson-03/main.ts:104-112`), which draws the lesson menu, remembers the
@@ -195,13 +198,16 @@ section's heading, and the line above it, are in LESSON.md ("Section headings").
     Lesson 8 as the current node. Under its heading is Lesson 1's line, which names no lesson's
     state: the legend and the cards say it, from the season data. Its cards show only learner
     information: "Ready", "Coming later" or "Done", no signature, no backlog and no topic codes
-    (FACTS 7, 58; Explorer and season data).
+    (FACTS 7, 58; Explorer and season data). Since the film, Lesson 8's card reads "Ready · watch
+    and read" and offers "Watch the episode" beside "Start lesson" ("The film", below).
 13. **Footer**: Lesson 1's, with "Season 1 · Lesson 08 · Beat, tempo and the backbeat"; the two
     practice links, printed `mercurypitch.com/drum-night?drawer=learn` and
     `mercurypitch.com/ear-lab`, with "Drum Night and Subdivide are free." and no first-visit line
     (FACTS 46, 47, 54, 57); Lesson 1's fonts line and "Every sound on this page is synthesised in
     your browser" (FACTS, Labels); no dateline; the legal links, as every lesson document closes
-    (`src/tests/lesson-pages.test.ts:265-276`). With no film there are no voices to credit.
+    (`src/tests/lesson-pages.test.ts:265-276`). With the film the sound line reads "The episode:
+    made by MercuryPitch, with Merc and Tavi voiced with ElevenLabs. Outside the episode, every
+    sound on this page is synthesised in your browser."
 
 ## Length
 
@@ -1199,6 +1205,35 @@ on the map']`, while Lesson 9 has no page; a test as the spec's Lesson 1 test is
     pattern changes land in their end states, and nothing moves on its own.
 15. A visitor with the studio installed still gets the lesson, not the shell (the service worker's
     document list), as Lesson 3's spec checks.
+
+## The film
+
+"Beat, tempo and the backbeat", 9:42 (582.10 s, master `film-final-60`, its version 2), added to the
+page on 22 December 2026 while the lesson is still a draft. It is wired as Lessons 3 and 4's are:
+
+- `kit/films.ts`: Lesson 8's sources, `learn/08/v1/` on media.mercurypitch.com, the 1080p and the
+  720p MP4. `season.ts` gives the lesson `len: '9:42'` and `film: filmState(8)`. Its card keeps the
+  metronome (`fig: 'metronome'`), which every lesson's map draws: a poster shows only on a page that
+  hands it to the explorer.
+- `lesson-08/film.ts` hands the sources, the chapters and the captions to `kit/episode.ts`, which
+  shows the Watch section, between the Wrap and the explorer, and its masthead link (both `hidden`
+  in the markup, as on Lessons 3 and 4) and numbers the anchors I to IV. The hero links the watch
+  page: "Watch the film 9:42", under the chips as on the other lessons, and on a phone under the two
+  plays: under the chips it would push the first play 58 px down, off the first screen at 390 x 844.
+- `lesson-08/assets/`: `poster.jpg`, the title card (59.06 s, 1.6 s into its scene);
+  `lesson-08.en.vtt` and `chapters.json`, the film's own (133 captions, and twelve chapters from
+  00:00 Move the claps to 09:24 Next time), equal to the copies in `captions/` here
+  (`lesson-08/film-sync.test.ts`).
+- The footer credits the episode and its ElevenLabs voices; every other sound on the page is still
+  made in the browser.
+- `learn/08/watch.html`, served at `/learn/08/watch`: the film as the page's main content, with its
+  VideoObject (`kit/watch-pages.ts`: `PT9M42S` measured, and the day its MP4s went up).
+- **While the lesson is a draft**, the watch page waits with it: mercurypitch.com answers its address
+  with the 404 page until the console publishes Lesson 8, and the dev site and previews serve it
+  (`src/lesson-gate.ts`). `public/sitemap.xml` and `public/llms.txt` name neither page; the site
+  worker adds both once the lesson is published (`src/lesson-listings.ts`). The release that takes
+  Lesson 8 out of the drafts lists the two there and sets `uploadDate`, in `kit/watch-pages.ts` and in
+  the document, to the day the film goes live (`kit/drafts.ts`).
 
 ## Contract
 
