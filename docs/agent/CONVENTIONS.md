@@ -568,6 +568,45 @@ words.**
   `pseudoLocalize`, so what it finds is the shell's own
   (`drill-shells-pseudo.test.tsx`).
 
+**A table a whole room reads, an id drawn as a word, and files Playwright
+loads.**
+
+- A table many screens read (the Ear Lab's catalogue, its banks, its
+  instruments and its stations) moves in one pull request with its shape,
+  its ids and its order kept, each word a getter over a messages module
+  beside it (`src/lib/ear/drills.ts` over `drills.messages.ts`), so no
+  reader changes. Its pin reads every word by the id it stands under: the
+  English diff compares words, and passes two names that changed places.
+  Then find the readers that spread an entry or read a word at module scope
+  or once as they mount. Each keeps the language it read in, so the pull
+  request lists them for the parts that own them.
+- Where two tables hold one name, the second reads it from the first's
+  messages (an instrument's name is its drill's, `EAR_DRILLS.hairline`), so
+  a translator meets it once. A name the screen spells two ways ("The desk",
+  "The Desk") is two messages, and the note says a language may give both
+  the same words.
+- An id that code drew as a word (`quarters`, after Pulse's rating) stays an
+  id where it is declared, with a comment that says so, and a `select` with
+  the ids for its cases gives the words (`clearedValue` in
+  `src/features/ear-lab/instruments.messages.ts`). What stood around it is
+  a message that takes the word as a value (`cleared: '· {value}'`).
+- A sweep passes whatever stands inside a message's brackets, a plain word
+  handed in as a value too: Pulse's row stayed green with the raw id
+  `eighths` in it. The pseudo-language accents every letter of a message, so
+  a walk over a line that takes a word as a value also asserts that no plain
+  letter is left in it (`not.toMatch(/[a-z]/iu)`, as in
+  `src/features/ear-lab/instruments-pseudo.test.ts`).
+- A word a table carries that no screen draws moves with the table, and its
+  translator note says so ("No screen draws these today"). It has no slot,
+  so it has no budget.
+- A file Playwright loads into Node may read messages: the store shots'
+  `apps/mercurypitch/shots/fixtures.ts` reads the Ear Lab's drills, and
+  `copy.ts` asks for the build's env before it reads it
+  ([MISTAKES.md](MISTAKES.md)). No pull request runs the shots, so
+  `scripts/playwright-list.test.mjs` lists them, and it is what catches a
+  break. A script that plain `node` runs still cannot load a messages
+  module: Node finds neither `@/` nor an import without its extension.
+
 ---
 
 ## Private paths in public docs

@@ -11,7 +11,10 @@
 // a full build each.
 //
 // This lists the suite without a browser or a build, in about five seconds,
-// so the same mistake fails the script tests instead.
+// so the same mistake fails the script tests instead. The store shots
+// (apps/mercurypitch/shots) are a suite of their own that no pull request
+// runs, and their fixtures read the Ear Lab's drills from src/, so they are
+// listed here too.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
@@ -27,11 +30,15 @@ const PLAYWRIGHT_CLI = createRequire(import.meta.url).resolve(
 /** The browser suite counts well over a thousand tests; far fewer means whole files went missing. */
 const FEWEST_TESTS = 1000
 
-function listSuite() {
+/** The store shots: nine screens on each of six devices. */
+const SHOTS_CONFIG = 'apps/mercurypitch/playwright.shots.config.ts'
+const FEWEST_SHOTS = 40
+
+function listSuite(options = []) {
   try {
     const stdout = execFileSync(
       process.execPath,
-      [PLAYWRIGHT_CLI, 'test', '--list', '--reporter=json'],
+      [PLAYWRIGHT_CLI, 'test', ...options, '--list', '--reporter=json'],
       {
         cwd: ROOT,
         encoding: 'utf8',
@@ -56,8 +63,7 @@ function countTests(suites) {
   return count
 }
 
-test('every browser spec loads in plain Node, so the whole suite lists', () => {
-  const { report, exitCode } = listSuite()
+function assertLists({ report, exitCode }, fewest) {
   const errors = (report.errors ?? []).map(
     (error) => (error.message ?? String(error)).split('\n')[0],
   )
@@ -66,7 +72,15 @@ test('every browser spec loads in plain Node, so the whole suite lists', () => {
   assert.equal(exitCode, 0)
   const total = countTests(report.suites)
   assert.ok(
-    total >= FEWEST_TESTS,
-    `listed ${total} tests, expected at least ${FEWEST_TESTS}`,
+    total >= fewest,
+    `listed ${total} tests, expected at least ${fewest}`,
   )
+}
+
+test('every browser spec loads in plain Node, so the whole suite lists', () => {
+  assertLists(listSuite(), FEWEST_TESTS)
+})
+
+test('the store shots load in plain Node, so their suite lists', () => {
+  assertLists(listSuite(['-c', SHOTS_CONFIG]), FEWEST_SHOTS)
 })

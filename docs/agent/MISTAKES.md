@@ -2578,6 +2578,27 @@ before it is saved.
 **Rule:** before a word stays in English because nothing draws it, open its state at 1440 x 900 too, read what the width queries hide (`@container`, `useCompactStage`), and follow every way into the room: one opened without `requestRoomStart` stands at rest.
 **See:** `src/features/ear-lab/EarStage.module.css` (`.consoleNote`), `src/features/ear-lab/ThresholdDrillView.tsx` (`compact`), `src/features/ear-lab/DeskView.tsx`
 
+### Ask for the build's env by MODE before a module Node loads reads it
+
+**Symptom:** once the Ear Lab's drill names were messages, the store shots' suite listed no tests: "Cannot read properties of undefined (reading 'VITE_PORTABLE_CONSOLE')".
+**Cause:** `apps/mercurypitch/shots/fixtures.ts` loads `src/lib/ear/drills.ts` into Playwright's Node process, which has no `import.meta.env`, and `copy.ts` read a key of it as the module loaded. The obvious cure, `import.meta.env?.VITE_PORTABLE_CONSOLE`, ships the branch it guards: a build folds a key it does not define only where a plain dot reads it, and the web build does not define that one, so with the `?.` it kept the pseudo-language.
+**Rule:** ask for `import.meta.env?.MODE !== undefined` first, which every build answers as it is built, and leave the reads after it their plain dots. Prove both halves: the suite lists in Node, and a build with the key undefined holds nothing of the branch.
+**See:** `src/lib/i18n/copy.ts` (`PSEUDO_AVAILABLE`), `scripts/playwright-list.test.mjs`
+
+### Find the code that switches on a word before the word becomes copy
+
+**Symptom:** with the units of the Ear Lab's readings in messages, The Grid's "34 ms" read 34.2 in the pseudo-language, and would have in any language that writes the unit its own way.
+**Cause:** `formatThresholdReading` chose how to round a reading by its unit's word (`case 'ms'`, `case 'notes'`). In another language that word is another string, so every reading fell through to the last case. English, the pins and the English diff all held.
+**Rule:** before a table's word becomes a message, grep for what compares it, switches on it or looks something up by it, and give the entry a field that says what that code wanted to know (`rounding: 'whole'`). Pin the result in English and in the pseudo-language.
+**See:** `src/lib/ear/drills.ts` (`formatThresholdReading`), `src/lib/ear/catalogue-pseudo.test.ts`
+
+### Measure a scrolling screen with a phone's scrollbar
+
+**Symptom:** the Ear Lab's station cards measured 169 px wide in the budget script and are 174 px on a phone, so a title's 98 px read as 93.
+**Cause:** the bench reserves its scrollbar's room (`scrollbar-gutter: stable`). Desktop Chromium's scrollbar takes 10 px of the layout at any window size; a phone's lies over the page and takes none.
+**Rule:** measure a screen that scrolls in a context with `isMobile` and `hasTouch`. Measure a slot whose words can leave the page (a sheet's title, an answer pad) in a plain 390 px context: a phone widens its layout for text that overflows, and the sheet's title read 390 px of room there and 241 px in truth. A fixed sheet or a room has no scrollbar, so its boxes are the same in both.
+**See:** `src/features/ear-lab/EarRoomShell.module.css` (`scrollbar-gutter`), `src/features/ear-lab/merc/stations.messages.ts` (`BUDGETS`)
+
 ## Process
 
 ### Validate native notation, not just the exporter importing its own bytes
