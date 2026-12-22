@@ -111,6 +111,6 @@ const BUDGETS = {
 export const BLOCKED_LIST = /* @__PURE__ */ defineCopy(
   'i18n:blocked-list',
   EN,
-  {},
+  { es: () => import('./blocked-list.messages.es') },
   { budgets: BUDGETS },
 )

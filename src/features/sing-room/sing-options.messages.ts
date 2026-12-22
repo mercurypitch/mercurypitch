@@ -162,6 +162,6 @@ const BUDGETS = {
 export const SING_OPTIONS = /* @__PURE__ */ defineCopy(
   'i18n:sing-options',
   EN,
-  {},
+  { es: () => import('./sing-options.messages.es') },
   { budgets: BUDGETS },
 )

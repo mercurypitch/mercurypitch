@@ -314,6 +314,6 @@ const BUDGETS = {
 export const ACCOUNT = /* @__PURE__ */ defineCopy(
   'i18n:account',
   EN,
-  {},
+  { es: () => import('./account.messages.es') },
   { budgets: BUDGETS },
 )

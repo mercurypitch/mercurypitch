@@ -43,6 +43,6 @@ const BUDGETS = {
 export const APPEARANCE = /* @__PURE__ */ defineCopy(
   'i18n:appearance',
   EN,
-  {},
+  { es: () => import('./appearance.messages.es') },
   { budgets: BUDGETS },
 )

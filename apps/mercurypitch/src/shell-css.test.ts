@@ -238,3 +238,44 @@ describe("a premium room's name in its bar", () => {
     expect(declaration(TWO, 'padding', PILLS)).toBe('0 7px 0 9px')
   })
 })
+
+// Under a row's name, More says how things stand there. 190 px are left for
+// it at 320 px wide, and "La melodía que canta todo el mundo" takes 223.
+describe("the line under a row's name in More", () => {
+  const LINE = '.mp-more-row__state'
+
+  it('takes a second line on the narrowest phones, and is never cut', () => {
+    expect(declaration(`.mp-more-row__name, ${LINE}`, 'white-space')).toBe(
+      'nowrap',
+    )
+    expect(declaration(LINE, 'white-space', media('max-width: 359px'))).toBe(
+      'normal',
+    )
+  })
+})
+
+// A notice's words share their line with its action only while they keep
+// 150 px, about twenty characters. "Activar micrófono" is 152 px wide and at
+// 320 px left them 76, a column of words broken in the middle; so did "Open
+// mic settings", in English.
+describe("a notice's words beside its action", () => {
+  const PILL = rules('../../../src/components/notice-pill/notice-pill.css')
+  const BODY = '.mp-notice-pill__body'
+  const px = (selector: string, property: string): number[] =>
+    values(declaration(selector, property, PILL) ?? '').map(parseFloat)
+
+  it('keep 150 px, or the action takes the line below', () => {
+    const [, , basis] = px(BODY, 'flex')
+    const [icon] = px('.mp-notice-pill__icon', 'width')
+    const [gap] = px(BODY, 'gap')
+    const [, right, , left] = px(BODY, 'padding')
+    expect(basis! - icon! - gap! - right! - left!).toBe(150)
+    expect(declaration('.mp-notice-pill', 'flex-wrap', PILL)).toBe('wrap')
+  })
+
+  it("and the action stands at the pill's end there, inside it", () => {
+    const actions = '.mp-notice-pill__actions'
+    expect(declaration(actions, 'margin-left', PILL)).toBe('auto')
+    expect(declaration(actions, 'max-width', PILL)).toBe('100%')
+  })
+})

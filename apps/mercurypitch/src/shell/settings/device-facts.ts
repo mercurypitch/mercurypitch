@@ -21,6 +21,7 @@ import { createSignal } from 'solid-js'
 import type { DeviceTier } from '@/lib/device-tier'
 import { deviceTier } from '@/lib/device-tier'
 import { ambient } from '../../alley/RoomsAlley'
+import type { ThisPhoneWords } from './this-phone.messages'
 import { THIS_PHONE } from './this-phone.messages'
 
 export interface DeviceFacts {
@@ -76,34 +77,40 @@ export function versionLine(version: string, build: string): string {
   return build === '' ? version : `${version} (${build})`
 }
 
-export function tierLabel(tier: DeviceTier): string {
+export function tierLabel(
+  tier: DeviceTier,
+  words: ThisPhoneWords = THIS_PHONE,
+): string {
   switch (tier) {
     case 'high':
-      return THIS_PHONE.graphicsHigh
+      return words.graphicsHigh
     case 'balanced':
-      return THIS_PHONE.graphicsBalanced
+      return words.graphicsBalanced
     case 'low':
-      return THIS_PHONE.graphicsLow
+      return words.graphicsLow
   }
 }
 
 /** The audio session in words: "Play and record". */
-export function audioSessionLine(type: string | undefined): string {
+export function audioSessionLine(
+  type: string | undefined,
+  words: ThisPhoneWords = THIS_PHONE,
+): string {
   switch (type) {
     case undefined:
-      return THIS_PHONE.notAvailable
+      return words.notAvailable
     case 'auto':
-      return THIS_PHONE.sessionAuto
+      return words.sessionAuto
     case 'playback':
-      return THIS_PHONE.sessionPlayback
+      return words.sessionPlayback
     case 'play-and-record':
-      return THIS_PHONE.sessionPlayAndRecord
+      return words.sessionPlayAndRecord
     case 'ambient':
-      return THIS_PHONE.sessionAmbient
+      return words.sessionAmbient
     case 'transient':
-      return THIS_PHONE.sessionTransient
+      return words.sessionTransient
     case 'transient-solo':
-      return THIS_PHONE.sessionTransientSolo
+      return words.sessionTransientSolo
     default:
       return type
   }
@@ -125,15 +132,16 @@ export function audioSession(): string | undefined {
     .audioSession?.type
 }
 
-/** The block Copy details writes: the app's name, then a row a line. */
+/**
+ * The block Copy details writes: the app's name, then a row a line. Its rows
+ * come in English (THIS_PHONE_ENGLISH), since it is for whoever answers.
+ */
 export function detailsText(
   rows: readonly { label: string; value: string }[],
 ): string {
   return [
-    THIS_PHONE.appName,
-    ...rows.map((row) =>
-      THIS_PHONE.detailsRow({ label: row.label, value: row.value }),
-    ),
+    'Mercury Pitch',
+    ...rows.map((row) => `${row.label}: ${row.value}`),
   ].join('\n')
 }
 

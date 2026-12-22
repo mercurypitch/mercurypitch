@@ -1369,6 +1369,14 @@
   color: var(--text-secondary);
 }
 
+/* A 320 px phone leaves this line 190 px, which the English fits and a
+   translation may not: there it takes a second line, never a cut. */
+@media (max-width: 359px) {
+  .mp-more-row__state {
+    white-space: normal;
+  }
+}
+
 /* Something new on the other side of the row, and nothing to count. */
 .mp-more-row__dot {
   flex: 0 0 auto;

@@ -143,7 +143,7 @@ export function StorageScreen(): JSX.Element {
     askSettings({
       title: STORAGE.startFreshTitle(deviceNoun()),
       text: STORAGE.startFreshText(deviceNoun()),
-      confirmLabel: STORAGE.startFresh,
+      confirmLabel: STORAGE.startFreshYes,
       destructive: true,
       onConfirm: startFresh,
     })

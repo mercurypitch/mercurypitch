@@ -11,7 +11,7 @@ import type { KeepMessages } from './keep.messages'
 export const MESSAGES = registerCatalog('i18n:keep.es', {
   notNow: 'Ahora no',
   titleVoiceprint: 'Guarda tu huella vocal',
-  titleProgress: 'Guarda tu progreso',
+  titleProgress: 'Guardar tu progreso',
   voiceprintLabel: 'Tu huella vocal',
   twin: 'Tu rango es como el de {twin}.',
   everywhere: 'Tu progreso en todos tus teléfonos y en la web',

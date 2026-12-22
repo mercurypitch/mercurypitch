@@ -121,7 +121,7 @@ const EN = {
   remove: 'Remove',
 
   // ── Start fresh ──
-  // A row, and the answer to its question.
+  // A row, the question it asks, and the question's answer.
   startFresh: 'Start fresh',
   startFreshLine: select({
     phone: 'A new identity for this phone',
@@ -140,6 +140,7 @@ const EN = {
     tablet:
       'This tablet gets a new identity. The history made under the old one cannot be reached from this tablet again.',
   }),
+  startFreshYes: 'Start fresh',
 } as const
 
 export type StorageMessages = typeof EN
@@ -155,9 +156,9 @@ export type StorageMessages = typeof EN
  *   Clear, Remove Inter 600 at 15 px (7.53): the button's min-width of
  *                 6.2 em less its padding, 61 px; the alert's answer
  *                 allows 16
- *   Start fresh   the alert's answer, half of the 280 px alert less the
- *                 padding, 138 px of Inter 600 at 17 px (8.54); the row
- *                 allows 34
+ *   Start fresh   the row, 34; its question's answer has half of the
+ *                 280 px alert, 139 px of Inter 600 at 17 px (8.54), and
+ *                 no padding of its own: 14 leaves 10 px on each side
  *
  * The caption under the total wraps, and the lines under the rows and the
  * questions are prose: none has a budget.
@@ -170,12 +171,13 @@ const BUDGETS = {
   cachedRooms: 17,
   clear: 8,
   remove: 8,
-  startFresh: 16,
+  startFresh: 34,
+  startFreshYes: 14,
 } as const
 
 export const STORAGE = /* @__PURE__ */ defineCopy(
   'i18n:storage',
   EN,
-  {},
+  { es: () => import('./storage.messages.es') },
   { budgets: BUDGETS },
 )

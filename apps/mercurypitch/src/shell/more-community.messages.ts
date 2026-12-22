@@ -48,6 +48,6 @@ const BUDGETS = {
 export const MORE_COMMUNITY = /* @__PURE__ */ defineCopy(
   'i18n:more-community',
   EN,
-  {},
+  { es: () => import('./more-community.messages.es') },
   { budgets: BUDGETS },
 )
