@@ -204,6 +204,12 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* Alone in the row a button takes all of it: "Back to the Legend" ran out
+   of half a row on a phone 320 px wide. */
+.mp-legend-pair > :only-child {
+  grid-column: 1 / -1;
+}
+
 .mp-legend-note {
   margin: 0;
   text-align: center;
@@ -1038,6 +1044,10 @@
   align-items: flex-end;
   gap: 6px;
   margin-top: 14px;
+}
+
+.mp-legend-result__sign-in {
+  margin-top: 16px;
 }
 
 .mp-legend-result__actions {

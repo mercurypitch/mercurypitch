@@ -290,6 +290,13 @@ describe("the Legend's room on a small phone", () => {
     expect(declaration('.mp-legend-result > *', 'flex', LEGEND)).toBe('none')
   })
 
+  it('gives a button alone in its row the whole row', () => {
+    // "Back to the Legend" is 131 px wide, and half the row was 123.
+    expect(
+      declaration('.mp-legend-pair > :only-child', 'grid-column', LEGEND),
+    ).toBe('1 / -1')
+  })
+
   it('keeps the calendar its size beside a line that wraps', () => {
     expect(declaration('.mp-legend-door__when svg', 'flex', LEGEND)).toBe(
       'none',
