@@ -30,7 +30,11 @@ export const MESSAGES = registerCatalog('i18n:leagues.es', {
   place: '{place} de {size} esta semana, {points}',
   // A row of the standings has 12 characters, so the form for a million
   // leaves its `de` out.
-  points: plural({ one: '{n} punto', many: '{n} puntos', other: '{n} puntos' }),
+  points: plural({
+    one: '{n}\u00a0punto',
+    many: '{n}\u00a0puntos',
+    other: '{n}\u00a0puntos',
+  }),
   noPoints: 'Aún sin puntos esta semana',
 
   // ── This week ──

@@ -31,7 +31,7 @@ export const MESSAGES = registerCatalog('i18n:progress-record.es', {
   momentVoiceSaved: 'Tu huella vocal está guardada.',
   momentVoiceTwin: 'Compartes rango con {singer}.',
   momentStreak: plural({
-    one: 'Has practicado {n} día seguido.',
+    one: 'Has practicado {n} día.',
     many: 'Has practicado {n} de días seguidos.',
     other: 'Has practicado {n} días seguidos.',
   }),
@@ -337,9 +337,9 @@ export const MESSAGES = registerCatalog('i18n:progress-record.es', {
   runScore: 'Puntuación: {percent}',
   runAccuracy: 'Precisión: {percent}',
   runNotes: plural({
-    one: '{hit} de {n} nota',
-    many: '{hit} de {n} de notas',
-    other: '{hit} de {n} notas',
+    one: '{hit}\u00a0de\u00a0{n}\u00a0nota',
+    many: '{hit}\u00a0de\u00a0{n}\u00a0de\u00a0notas',
+    other: '{hit}\u00a0de\u00a0{n}\u00a0notas',
   }),
   runSeconds: plural({
     one: '{n}\u00a0s medido',
@@ -360,8 +360,8 @@ export const MESSAGES = registerCatalog('i18n:progress-record.es', {
   runUndated: 'Fecha no disponible',
   runScored: 'Ronda puntuada',
   runComparable: 'Con datos para comparar',
-  runNotComparable: 'Esta ronda antigua no se puede comparar de igual a igual',
-  runReady: 'Lista para comparar de igual a igual',
+  runNotComparable: 'Esta ronda antigua no permite una comparación justa',
+  runReady: 'Lista para una comparación justa',
 
   // ── Where the record is kept ──
   accountHistory: 'Historial de la cuenta',

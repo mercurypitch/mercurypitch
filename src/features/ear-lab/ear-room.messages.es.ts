@@ -46,7 +46,7 @@ export const MESSAGES = registerCatalog('i18n:ear-room.es', {
   gridClick: 'El clic de Cuadrícula',
   click: select({ wood: 'Madera', tick: 'Tic', soft: 'Suave' }),
   clickNote: select({
-    wood: 'un golpe de madera redondo, cómodo con auriculares',
+    wood: 'un golpe redondo, cómodo con auriculares',
     tick: 'brillante y seco',
     soft: 'grave y delicado',
   }),
