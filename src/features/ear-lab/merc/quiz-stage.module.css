@@ -1,0 +1,32 @@
+/* The part of an instrument the Ear Quiz shows (QuizStage.tsx): `--from` is
+   where it starts and `--tall` its height, in the drawing's own units, 390
+   of them across. A box of its own (flow-root), or the drawing's margin
+   would move the frame up and not the drawing in it. */
+.frame {
+  container-type: inline-size;
+  display: flow-root;
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: 390 / var(--tall);
+  /* Cut above and below only: a word at the edge may stand out sideways. */
+  overflow-y: clip;
+}
+
+.frame > svg {
+  max-height: none;
+  margin-top: calc(var(--from) / -390 * 100%);
+}
+
+/* The quiz draws the room's words smaller than the room does: a dark edge as
+   wide as the room's would fill their counters. */
+.frame text {
+  stroke-width: 3.5px;
+}
+
+/* A short screen's drawing is 300 to 340 px across, where the drawing's own
+   13 px would come out at 10. */
+@container (max-width: 345px) {
+  .frame text {
+    font-size: 16.5px;
+  }
+}

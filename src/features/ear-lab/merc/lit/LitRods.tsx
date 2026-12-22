@@ -29,14 +29,21 @@ const TOP = 104
 const BOTTOM = 272
 const RAIL_Y = BOTTOM + 24
 const BRACKET_Y = RAIL_Y + 28
-/** How far the off rod slides at the reveal. */
+/** How far the off rod slides at the reveal, unless its host says. */
 const SLIDE = 26
 
 const rodX = (i: number): number => 46 + i * 59.6
 /** Where the label over a late last rod ends, clear of the screen's edge. */
 const LABEL_END = 378
 
-export function LitRods(props: EscapementLatticeProps): JSX.Element {
+export interface LitRodsProps extends EscapementLatticeProps {
+  /** How far the off rod slides at the reveal, in the drawing's px. The Ear
+   *  Quiz slides it less as its slips get smaller, too short a way for the
+   *  arrow the Grid's own slide draws. */
+  slide?: number
+}
+
+export function LitRods(props: LitRodsProps): JSX.Element {
   const ids = litIds()
   const clock = useStageClock()
   const arrivals = useArrivals(() => (props.running ? props.lit : 0), clock)
@@ -46,7 +53,7 @@ export function LitRods(props: EscapementLatticeProps): JSX.Element {
   const slide = (): number =>
     props.reveal === null
       ? 0
-      : (props.reveal.early ? -1 : 1) * SLIDE * revealed()
+      : (props.reveal.early ? -1 : 1) * (props.slide ?? SLIDE) * revealed()
   const off = (): number => props.reveal?.index ?? -1
   /** A late last rod slides toward the screen's edge. Centered over it, a
    *  label longer than the English one would run off the screen. */
@@ -58,20 +65,20 @@ export function LitRods(props: EscapementLatticeProps): JSX.Element {
 
   /** Ms since rod `i`'s click sounded, while the clicks play. */
   const age = (i: number): number | null =>
-    props.running && props.reveal === null
-      ? arrivalAge(arrivals(), i, clock)
-      : null
+    props.running ? arrivalAge(arrivals(), i, clock) : null
 
   /** A rod's light and its halo, by where the question is. */
   const light = (i: number): { body: number; halo: number } => {
+    const since = age(i)
+    const p = since === null ? 1 : progress(since, 0, 700)
     if (props.reveal !== null) {
-      if (i === off()) return { body: 1, halo: 0.32 * revealed() }
-      return { body: i >= 2 ? 0.42 : 0.28, halo: 0 }
+      const body = i === off() ? 1 : i >= 2 ? 0.42 : 0.28
+      const halo = i === off() ? 0.32 * revealed() : 0
+      // Heard again with the answer up (the Ear Quiz, after a miss).
+      return { body: lerp(1, body, p), halo: Math.max(halo, (1 - p) * 0.5) }
     }
     if (props.running) {
-      const since = age(i)
       if (since === null) return { body: 0.16, halo: 0 }
-      const p = progress(since, 0, 700)
       return { body: lerp(1, 0.42, p), halo: (1 - p) * 0.5 }
     }
     return { body: i >= 2 ? 0.55 : 0.3, halo: 0 }
@@ -219,7 +226,7 @@ export function LitRods(props: EscapementLatticeProps): JSX.Element {
       <For each={RODS}>
         {(i) => (
           <Ring
-            x={rodX(i)}
+            x={rodX(i) + (i === off() ? slide() : 0)}
             y={TOP - 4}
             t={age(i) ?? -1}
             ms={520}
@@ -241,12 +248,16 @@ export function LitRods(props: EscapementLatticeProps): JSX.Element {
             offset: offset(),
           })}
         </text>
-        <Glow
-          d={revealed() > 0.05 ? arrowD() : ''}
-          width={1.8}
-          stroke={TEAL_PALE}
-          opacity={revealed()}
-        />
+        <Show when={props.slide === undefined}>
+          <g data-part="arrow">
+            <Glow
+              d={revealed() > 0.05 ? arrowD() : ''}
+              width={1.8}
+              stroke={TEAL_PALE}
+              opacity={revealed()}
+            />
+          </g>
+        </Show>
       </Show>
     </svg>
   )

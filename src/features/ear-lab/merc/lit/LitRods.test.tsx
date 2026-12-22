@@ -68,4 +68,21 @@ describe("The Grid's rods", () => {
     expect(label?.getAttribute('text-anchor')).toBe('end')
     expect(label?.getAttribute('x')).toBe('378')
   })
+
+  it('draws the way it slid, but for a host whose slide is too short for an arrow', () => {
+    const arrow = (slide?: number): Element | null => {
+      cleanup()
+      render(() => (
+        <LitRods
+          lit={0}
+          running={false}
+          reveal={{ index: 4, early: false, ms: 18 }}
+          slide={slide}
+        />
+      ))
+      return document.querySelector('[data-part="arrow"]')
+    }
+    expect(arrow()).not.toBeNull()
+    expect(arrow(9)).toBeNull()
+  })
 })
