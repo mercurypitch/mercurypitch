@@ -33,6 +33,9 @@ export const MESSAGES = registerCatalog('i18n:ear-stations.es', {
   }),
   fromFieldBook: 'Cuaderno',
 
+  // ── In the number's place, before there is one ──
+  unmeasured: 'Sin medir',
+
   // ── Under the number: which way is better ──
   lowerIsFiner: 'más bajo, más fino',
   higherIsStronger: 'más alto, mejor oído',
