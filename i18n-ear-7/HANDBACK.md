@@ -4,8 +4,8 @@ Branch `feat/native-v1-i18n-ear-7`, worktree `/home/user/wt/i18n-ear-7`, on orig
 Head **b9ff83bb7**, 9 commits, aetheris007 author and committer of each, no trailers, nothing pushed.
 
 Written on d4b8b3f17 (#1597) and rebased once, at 16:11 today, after #1598: it touches none of this part's files, and
-`git range-diff` finds the nine commits the same (the old head was d14938888). Every gate and both builds below ran again on
-the new head. The screenshots, the budgets and the mutation runs are of the old one.
+`git range-diff` finds the nine commits the same (the old head was d14938888). Every gate, both builds and the screenshots
+below are of the new head. The budgets' pictures and the two mutation runs are of the old one.
 
 Every path below that is not in the repository is under
 `/tmp/claude-0/s/005646870485/scratchpad/i18n-ear-7/`.
@@ -76,8 +76,8 @@ by one, `tools/count-keys.mjs`):
   new, with its test) and writes it in the language.
 - **`merc/lit/LitTrace.tsx`, `LitDial.tsx`, `LitStrings.tsx`, `merc/RoomLoupe.tsx`**: their names to a screen reader and
   the words they draw. The loupe's `upright-loupe` mark is as it was.
-- **All six** read their name, their faculty and their units from `EAR_DRILLS`, so Merc's plate line ("⟦39.7 ⟦cents⟧. …⟧")
-  and "Leap rating" hold no plain English any more (part 3's note).
+- **All six** read their name, their faculty and their units from `EAR_DRILLS`, so Merc's line over a plate ("56.1 cents. A
+  first reading.") and "Leap rating" hold no plain English any more (part 3's note).
 
 ### The report's line (commit 432a9255a)
 
@@ -86,8 +86,8 @@ their own messages. "Same slips to up the most.", "Up slips to the same the most
 read as they did.
 
 - **What it does to the Spanish of today**: the second word of that line comes from this part's modules, which have no
-  Spanish yet. In a test build that is set to Spanish, "Sube" there reads "up" and "Quinta justa" reads "Perfect 5th"
-  until this part's Spanish is written. Main says both in Spanish.
+  Spanish yet. In a test build that is set to Spanish, "Sube" there reads "up" and "5.ª justa" reads "Perfect 5th" until
+  this part's Spanish is written ("Lo que más se escapa: Igual te suena a up."). Main says both in Spanish.
 - **To leave it out**, revert that commit: the code comes out cleanly, and `CONVENTIONS.md` conflicts in one place.
 
 ### Modules that were on main
@@ -265,7 +265,34 @@ everybody):
 
 ## Gates, on the final tree
 
-@@GATES@@
+All on b9ff83bb7, on 87f9052f3. Logs and `exit-codes.txt` in `logs/gates-head/` (those of the head before the rebase, the same
+results, in `logs/gates-d14938888/`).
+
+| Gate | Result |
+| --- | --- |
+| Typecheck, the root's and the app's | exit 0, exit 0 |
+| ESLint over the 41 changed code files, `--max-warnings 0` | exit 0 |
+| prettier over every changed file but `docs/agent/INDEX.md` | exit 0. That file is its generator's own form and fails on main too; the repository's format gate reads `src` |
+| `vitest related` over every changed source | exit 0: 143 files, 1,365 tests |
+| `src/features/ear-lab` and `src/lib/ear`, whole (the pins and the walks are in it) | exit 0: 170 files, 1,483 tests |
+| `src/lib/i18n` | exit 0: 9 files, 151 tests |
+| The app's `i18n-catalogs.test.ts` | exit 0: 4 tests |
+| The bundle script's tests, `assert-bundle`, `bundle-languages` and `room-names-source` | exit 0: 3 files, 64 tests |
+| `pnpm run test:scripts` | exit 0: 410 tests |
+| The tests that read source as text (`src/styles`, the coach's imports, the room kit's surface and more) | exit 0: 12 files, 143 tests |
+| `gen-agent-index.mjs --check`, `git diff --check` | exit 0, exit 0 |
+| `layers.mjs` | exit 0: 0 new, 0 gone, over 43 changed files |
+| `metrics-cheap.mjs --check` | exit 1, for the four counts it does not measure alone. By hand: no function of the 41 files is more complex than on the fork, none is over 15 (`tools/cognitive.mjs`, exit 0), and none of the 103 new imports leads back (`tools/new-cycles.mjs`, exit 0) |
+| `scan-added.py` | exit 0. Its four hits here are the code names `practise` and `practising`, which main has |
+| Two native builds, each with its assert | exit 0, four times (above) |
+| **`i18n-english-diff.mjs`** | **exit 1**, five strings (above) |
+
+Left to the pull request, as you said: the root's whole lint and format, `metrics:check`, `pr:validate`, both whole suites, and
+the Android, iOS and web builds.
+
+**main has moved since these ran**, to 81c182267 (#1599, the badges, and #1600, the Karaoke studio on a phone). Neither
+touches a file of this part, and the two trees merge without a conflict (`git merge-tree`). `docs/agent/INDEX.md` wants its
+generator run again, as always.
 
 ## What became of each line earlier parts left for this part
 
@@ -336,7 +363,8 @@ batimientos · 5.6 batimientos por segundo" (293 of 322 px), "Par 1", "Afinado" 
   **upright scale under a loupe** with two **hairlines** (the drill Hairline is `Por un pelo`, which is no line). The glossary
   has such rows for the rod, the orb and the beam.
 
-**For the translator of `leap-drill`**: `inLine` stands after "That was" and as the second name in two of Merc's lines,
+**For the translator of `leap-drill`**: `inLine` stands after "That was" and as the second name in two of Merc's lines (the
+glossary's row for a slip has the pad's short form there, "6.ª menor te ha sonado a 5.ª justa", and now it can be another),
 `compareAnswer` with its article ("la quinta justa"), and `comparePick` after "your" ("tu cuarta justa").
 
 ## Noticed and left alone
@@ -344,7 +372,7 @@ batimientos · 5.6 batimientos por segundo" (293 of 322 px), "Par 1", "Afinado" 
 - **English wording kept to the letter**: a screen reader hears "An arc of twelve semitones: Minor 2nd, 1 semitones" (the
   words drawn say "1 semitone") and "magnified 1 times" at a gap of 50¢ and more. Each is a `plural` with `other` alone
   (`LIT_DIAL.told`, `ROOM_LOUPE.firstHigher`, `.secondHigher`): a `one` mends it when the English may change, with the pins
-  that hold it (`lit-shape-english` 132, 230, 241; `resolution-drills` 147; `shape-drills` 226).
+  that hold it (`lit-shape-english` 131, 230, 241; `resolution-drills` 147; `shape-drills` 226).
 - **The refused microphone of Echo and Span is said to nobody** (`PHRASE_ANSWER.micRefused`), as part 6 found in Echo in the
   Wild: the run starts at once on the pads.
 - `drills.messages.ts` has no message for the unit "dB shelf" (`WeightDrill.tsx:130`), only "dB boost". Part 8's.

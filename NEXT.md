@@ -8666,3 +8666,10 @@ the room's options. So the pill waits for the website's own phase.
 - **Builders:** Ear Lab 7 at its last gates; Guitar 3 writing its pseudo walks and budgets; Karaoke 2 has five commits on 81c182267 (its sources are final), measuring now.
 - **Ninth Spanish** (task #24): `$S/i18n-es-9/tools/{ear-7,guitar-3,karaoke-2}.py` are all written (Karaoke 2's compiled and written once into `try/`), not yet run against `checkCatalogs`.
 - **Next agents:** cloud-2 (5525) as soon as a slot is free, then ear-8 (5515) after Ear Lab 7 is merged, shared-2 (5535), shared-1 (5530).
+
+### 22 Dec, 16:55 UTC
+- #1601 (first file, 0f6509a71) open, checks running. **#1602 opened** (eighth Spanish, head eb3ee3204): merge on green; then clean up its worktree, branch, bundles ($S/i18n-es-8/bundles), tags es8-base, es8-old-head, es8-stage. Its server is stopped.
+- Ninth Spanish: worktree /home/user/wt/i18n-es-9 on local tag es9-stage (never push it), build `$S/i18n-es-9/bundles/all-1` served on 5473 (pid 16974). Kit `$S/i18n-es-9/walk9/` (one.sh, ear-all.sh, harness.mjs, shape-lib.mjs, shots-shape.mjs). Ear walks running: output `$S/i18n-es-9/walk/ear/<lang>-<width>/`, logs `$S/i18n-es-9/logs/walk/`. Then the Karaoke room's states from `$S/i18n-karaoke-2/tools/` (room-states.mjs), copied into the kit.
+- Karaoke 2's builder has my message with two findings (fixture's cross-feature import, two em dashes in rewrapped comments).
+- GitHub's push note now says 51 alerts on the default branch (2 critical, 26 high, 18 moderate, 5 low).
+- A small copy PR to make after Ear Lab 7 and Karaoke 2 are merged: "magnified 1 times", "1 semitones", the studio's "browser settings", the lines that say phone on an iPad (day-done `unavailable`, merc-lines `onSpeaker` and `headphonesLine`, harmony `turnsLine`, leagues `standingsLater`, karaoke-find `tooLong`, mic-latency's TV lines), "the dev site" in what-counts, "Back to original key" beside "Back to the original key".

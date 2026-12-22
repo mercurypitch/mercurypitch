@@ -51,10 +51,9 @@ language; the ones that differ only by a count or by the device are written once
 
 - The catalog tests hold every translation to its English: the same messages, the same placeholders in every form, all
   the plural forms Spanish has, no text over its budget, none left in English, and no word the glossary bans.
-- Every screen was walked in the app at 390 px and at 320 px, the narrowest phone, in Spanish beside the English: 42 states of the
-  studio (44 at 320 px), 57 pictures of Cloud's offer, song counts and free runs over the two sizes, and 65 of the badges and
-  achievements (83 at 320 px).
-  All of them were looked at.
+- Every screen was walked in the app at 390 px and at 320 px, the narrowest phone, in Spanish beside the English:
+  42 states of the studio (44 at 320 px), 57 pictures of Cloud's offer, song counts and free runs over the two sizes, and
+  65 of the badges and achievements (83 at 320 px). All of them were looked at.
 - At 320 px the offer's price and its renewal terms stand on the first screen, as in English.
 - At 320 px one label is cut: `Todas las canciones` in the studio's Group row, which the list under it says whole. Some take
   a second line where the English has one, and are left so: `Canciones este mes`, `Rondas gratis usadas`, `Eliminar grupo`,
@@ -62,7 +61,14 @@ language; the ones that differ only by a count or by the device are written once
 
 | Gate | Result |
 | --- | --- |
-@@GATES@@
+| The module map, `gen-agent-index.mjs --check` | up to date |
+| `pnpm typecheck` | pass |
+| ESLint on every changed file, no warning allowed | pass |
+| `vitest run src/lib/i18n` | 199 files, 2,832 tests pass |
+| The app's catalog tests and its bundle scripts' tests | 14 files, 219 tests pass |
+| `vitest related` over every changed file | 1,126 files, 14,048 tests pass |
+| Native build with all contents, and its asserts | pass |
+| The same without Cloud | pass |
 
 The whole lint, the metrics, both test suites and the other native builds run on this pull request.
 
