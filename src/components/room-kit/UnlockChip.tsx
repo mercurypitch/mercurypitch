@@ -23,6 +23,7 @@ import type { Accessor, JSX } from 'solid-js'
 import { createEffect, createSignal, For, on, Show } from 'solid-js'
 import { ChevronDown } from '@/components/icons'
 import { badgeArtSrc } from '@/lib/badge-art'
+import { markName } from '@/lib/mark-words'
 import type { UnlockItem } from '@/lib/unlock-copy'
 import { unlockSummary } from '@/lib/unlock-copy'
 import { createRoomUnlocks } from './room-unlocks'
@@ -128,7 +129,7 @@ export function UnlockList(props: UnlockListProps): JSX.Element {
                 {(item) => (
                   <li class={styles.row}>
                     <Medal item={item} />
-                    <span class={styles.text}>{item.name}</span>
+                    <span class={styles.text}>{markName(item.name)}</span>
                   </li>
                 )}
               </For>

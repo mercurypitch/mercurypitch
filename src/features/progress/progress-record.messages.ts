@@ -28,7 +28,8 @@
 // challenge, a badge. `{singer}` is a famous singer, never the Legend room.
 // `{date}`, `{start}` and `{end}` are dates the app writes ("Aug 9, 2026",
 // "Aug 3"), and `{percent}` a score with its sign ("82%"). All of them stay
-// as given.
+// as given. A mark comes by its name in your language, and its lines are
+// there too (src/lib/badges.messages.ts, achievements.messages.ts).
 //
 // The page joins some of these itself, with " · " between separate labels
 // ("Rank 2 of 20 · Promotion zone · Week of Aug 10, 2026"). Write each as a

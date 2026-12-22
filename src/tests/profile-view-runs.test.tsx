@@ -11,6 +11,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ProfileSession } from '@/features/community/profile-model'
 import { ProfileView } from '@/features/community/ProfileView'
 import type { ProgressRun } from '@/features/progress/run-kinds'
+import { setAppLocale } from '@/lib/i18n/locale'
+import { PSEUDO_LANGUAGE } from '@/lib/i18n/pseudo'
+import { loadMarkWords } from '@/lib/mark-words'
 
 afterEach(cleanup)
 
@@ -312,6 +315,26 @@ describe('ProfileView badges', () => {
     ))
 
     expect(screen.getByTitle('First Light · gold')).toBeInTheDocument()
+  })
+
+  it('names a badge in the language the app shows', async () => {
+    await loadMarkWords()
+    render(() => (
+      <ProfileView
+        {...base()}
+        badges={[{ iconName: 'rocket', name: 'First Victory', tier: 'gold' }]}
+      />
+    ))
+    const [medal] = document.querySelectorAll('li')
+    expect([medal.textContent, medal.title]).toEqual([
+      'First Victory',
+      'First Victory · gold',
+    ])
+
+    setAppLocale('en-XA')
+
+    const name = PSEUDO_LANGUAGE.localize('First Victory')
+    expect([medal.textContent, medal.title]).toEqual([name, `${name} · gold`])
   })
 
   it('hides the section entirely when no badges are earned', () => {

@@ -107,9 +107,11 @@ describe('the Language preview', () => {
     view = renderShell(() => <LanguagePreview />)
 
     view.container.querySelector<HTMLElement>('[data-choice="en-XA"]')?.click()
-    await settle()
+    // The names of the badges load with it, which takes more than a turn.
+    await vi.waitFor(() => {
+      expect(appLocale()).toBe('en-XA')
+    })
 
-    expect(appLocale()).toBe('en-XA')
     expect(document.documentElement.lang).toBe('en-XA')
     expect(checked()).toEqual(['en-XA'])
   })

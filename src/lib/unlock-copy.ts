@@ -12,45 +12,19 @@
 // A single unlock names itself. Two or more say how many, and the names go
 // on a second line (the pill, the stage) or in a list behind a tap (the
 // chip), because three names in one sentence do not fit a phone's header.
+//
+// An item keeps the name it was granted under, the server's, and each
+// function here reads its words as it is called: in a memo or in JSX they
+// follow the app's language, and the name with them (mark-words.ts).
 
-/** One badge or achievement, as it was granted. */
-export interface UnlockItem {
-  readonly kind: 'badge' | 'achievement'
-  readonly name: string
-  /** The seed's icon key, which names its medallion (badge-art.ts). */
-  readonly icon?: string
-}
+import { formatList } from '@/lib/i18n/format'
+import { markName } from './mark-words'
+import type { UnlockItem } from './unlock-summary'
+import { unlockSummary } from './unlock-summary'
+import { UNLOCKS } from './unlocks.messages'
 
-function count(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`
-}
-
-/**
- * The line an unlock, or a set of them earned together, is announced with.
- *
- *   one badge                 New badge: Steady Hold
- *   one achievement           New achievement: First Week
- *   two badges                2 new badges
- *   three achievements        3 new achievements
- *   a badge and two goals     1 new badge and 2 achievements
- */
-export function unlockSummary(items: readonly UnlockItem[]): string {
-  const badges = items.filter((item) => item.kind === 'badge').length
-  const goals = items.length - badges
-  if (items.length === 1) {
-    const only = items[0]!
-    return only.kind === 'badge'
-      ? `New badge: ${only.name}`
-      : `New achievement: ${only.name}`
-  }
-  if (goals === 0) return `${badges} new badges`
-  if (badges === 0) return `${goals} new achievements`
-  return `${count(badges, 'new badge', 'new badges')} and ${count(
-    goals,
-    'achievement',
-    'achievements',
-  )}`
-}
+export type { UnlockItem } from './unlock-summary'
+export { unlockSummary } from './unlock-summary'
 
 /**
  * The first line of a notice whose second line is the names
@@ -63,10 +37,15 @@ export function unlockSummary(items: readonly UnlockItem[]): string {
  */
 export function unlockHeading(items: readonly UnlockItem[]): string {
   if (items.length !== 1) return unlockSummary(items)
-  return items[0]!.kind === 'badge' ? 'New badge' : 'New achievement'
+  return UNLOCKS.heading(items[0]!.kind)
 }
 
 /** The names of a set, in the order they were earned, for a second line. */
 export function unlockNames(items: readonly UnlockItem[]): string {
-  return items.map((item) => item.name).join(', ')
+  // `unit` writes a list with a comma between and no word before the last:
+  // "Night Owl, On Fire, Solid Start".
+  return formatList(
+    items.map((item) => markName(item.name)),
+    { type: 'unit' },
+  )
 }

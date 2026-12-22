@@ -9,10 +9,9 @@
 // name each room as the shell titles it (exercise-names.ts), so a page in
 // the pseudo-language shows none of it in plain English. Here the shell's
 // titles are a copy object of the test's, as the app's are
-// (screen-titles.messages.ts; the app's own test reads those), and a card's
-// level is named by exercise-level.messages.ts. What it still shows, named
-// where it is asserted: the days of the week the Warm-up's dots are named by
-// (warm-up-days.ts), which are not these files' words.
+// (screen-titles.messages.ts; the app's own test reads those), a card's
+// level is named by exercise-level.messages.ts, and the Warm-up's dots by
+// warm-up-days.messages.ts.
 //
 // What the cards print comes from stored signals read once per module
 // graph, so each case seeds storage and loads everything fresh, the
@@ -26,9 +25,6 @@ import { plainEnglish } from '@/tests/helpers/pseudo-sweep'
 
 /** A message as the pseudo-language serves it: bracketed whole. */
 const PSEUDO = /^⟦.*⟧$/su
-
-/** The Warm-up's dots, named for a screen reader by warm-up-days.ts. */
-const WEEK_SAID = /^Warmed up this week: .+$/u
 
 /** Each room's title, as the shell's messages serve it. */
 const ROOM_TITLES = {
@@ -129,7 +125,7 @@ describe('the exercise picker in the pseudo-language', () => {
     expect(meta('echo-stars')).toMatch(/^⟦\D*18\D+20[·\s]*⟧$/su)
     expect(meta('ng-slides-bridge')).toMatch(/^⟦\D*94\D*⟧$/su)
     expect(meta('harmony-lake')).toMatch(PSEUDO)
-    expect(plainEnglish(sheet)).toEqual([expect.stringMatching(WEEK_SAID)])
+    expect(plainEnglish(sheet)).toEqual([])
   })
 
   it("says the free taste's line on each card in the layer", async () => {
@@ -150,7 +146,7 @@ describe('the exercise picker in the pseudo-language', () => {
     expect(
       tastes.filter((line) => !PSEUDO.test(line.textContent ?? '')),
     ).toEqual([])
-    expect(plainEnglish(sheet)).toEqual([expect.stringMatching(WEEK_SAID)])
+    expect(plainEnglish(sheet)).toEqual([])
   })
 
   it("titles the running Legend's heading in the layer, over the shell's own words for its card", async () => {
@@ -224,7 +220,7 @@ describe("the Sing screen's row in the pseudo-language", () => {
     expect(plainEnglish(view.container)).toEqual([])
   })
 
-  it("says the Warm-up's today in the layer, its dots named by the days", async () => {
+  it("says the Warm-up's today and its week in the layer", async () => {
     localStorage.setItem('mp_last_exercise', 'warm-up-path')
     reset = await load()
     const { ExerciseRow } = await import('./ExerciseRow')
@@ -237,11 +233,11 @@ describe("the Sing screen's row in the pseudo-language", () => {
     ))
 
     expect(screen.getByTestId('sing-exercise-best').textContent).toMatch(PSEUDO)
-    // The pill's name holds the dots' words too, after the layer's own.
-    expect(plainEnglish(view.container)).toEqual([
-      expect.stringMatching(/^⟦.+⟧\. ⟦.+⟧\. Warmed up this week: .+\. ⟦.+⟧$/su),
-      expect.stringMatching(WEEK_SAID),
-    ])
+    // The room, its line, the week with today in it, and what a tap does.
+    expect(
+      screen.getByTestId('sing-exercise-pill').getAttribute('aria-label'),
+    ).toMatch(/^⟦.+⟧\. ⟦.+⟧\. ⟦.+: ⟦.+⟧·+ ·+⟧\. ⟦.+⟧$/su)
+    expect(plainEnglish(view.container)).toEqual([])
   })
 })
 

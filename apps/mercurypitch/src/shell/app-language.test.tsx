@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TAB_PROGRESS, TAB_SINGING } from '@/features/tabs/constants'
 import { defineCopy, registerCatalog } from '@/lib/i18n/copy'
 import { appLocale } from '@/lib/i18n/locale'
+import type { LanguageChoice } from '@/stores/locale-store'
 import { LANGUAGE_CHOICE_KEY, setLanguageChoice } from '@/stores/locale-store'
 import type { NativeRunControls } from '@/stores/native-shell-store'
 import { consumeRunParked, registerRunControls, } from '@/stores/native-shell-store'
@@ -360,6 +361,73 @@ describe('before the first frame, in a build that offers more', () => {
     await expect(started).resolves.toBe('en')
     expect(SURFACE.hello).toBe('Hello')
     expect(warn).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("the names of the singer's badges, before the first frame", () => {
+  /** A launch, with nothing loaded before it: a badge's name in the first
+   *  frame, and whether the table of the names was asked for. */
+  async function launch(
+    choice: LanguageChoice,
+    tag: string,
+    table?: () => Promise<object>,
+  ) {
+    vi.resetModules()
+    let asked = false
+    vi.doMock('@/lib/mark-table', async (importOriginal) => {
+      asked = true
+      return table === undefined ? importOriginal() : table()
+    })
+    const store = await import('@/stores/locale-store')
+    const { markName } = await import('@/lib/mark-words')
+    const app = await import('./app-language')
+    store.setLanguageChoice(choice)
+    await app.prepareLocale({ deviceTags: phone(tag) })
+    return { name: markName('First Victory'), asked }
+  }
+
+  afterEach(() => {
+    vi.doUnmock('@/lib/mark-table')
+  })
+
+  it('come with a language that is not English', async () => {
+    build.shipped = ['en', 'es', 'en-XA']
+
+    const frame = await launch('en-XA', 'en-GB')
+
+    expect(frame.asked).toBe(true)
+    expect(frame.name).toMatch(/^⟦Ƒîŕšţ Ṽîçţöŕý·+⟧$/u)
+  })
+
+  it('come with their translation, which is loaded once the table is in', async () => {
+    build.shipped = ['en', 'es']
+
+    const frame = await launch('es', 'en-GB', async () => {
+      const copy = await import('@/lib/i18n/copy')
+      const MARKS = copy.defineCopy(
+        'i18n:test-marks',
+        { victory: 'First Victory' },
+        {
+          es: async () => ({
+            MESSAGES: copy.registerCatalog('i18n:test-marks.es', {
+              victory: 'NAME',
+            }),
+          }),
+        },
+      )
+      return { markText: () => MARKS.victory }
+    })
+
+    expect(frame).toEqual({ name: 'NAME', asked: true })
+  })
+
+  it('are the ones the server sent on a phone in English, and nothing is loaded for them', async () => {
+    build.shipped = ['en', 'es']
+    build.complete = ['en', 'es']
+
+    const frame = await launch('device', 'en-GB')
+
+    expect(frame).toEqual({ name: 'First Victory', asked: false })
   })
 })
 

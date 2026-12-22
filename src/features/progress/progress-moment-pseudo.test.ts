@@ -40,7 +40,9 @@ import type { ProgressModel, ProgressModelInput } from './model'
 import { leagueMoment, modelOf, MOMENT_NAMES, momentIn, run, } from './progress-moments.fixture'
 import { progressMomentToView } from './progress-view-model'
 
-/** What a run, a mark, a league and a singer are called, and two notes. */
+/** What a run, a league and a singer are called, two notes, and two marks
+ *  that no message names (seed-marks-pseudo.test.ts walks those that have
+ *  one). */
 const NAMES = [
   'Long Note',
   'Octave Leap',

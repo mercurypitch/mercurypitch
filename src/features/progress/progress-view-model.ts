@@ -8,6 +8,7 @@ import { legendTierSrc } from '@/features/mirror/LegendCaricature'
 import { badgeArtSrc } from '@/lib/badge-art'
 import { formatDate as writeDate } from '@/lib/i18n/format'
 import { leagueZoneOf } from '@/lib/league-board'
+import { markLine, markName } from '@/lib/mark-words'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { buildCabinet } from './cabinet-view'
 import type { ProgressActivityWeek, ProgressCoverageLabel, ProgressHistoryItem, ProgressModel, ProgressOneMoment, ProgressScorePoint, } from './model'
@@ -262,7 +263,8 @@ function momentTitle(model: ProgressModel, moment: ProgressOneMoment): string {
   const history = historyForMoment(model, moment)
   const scorePoint = momentScorePoint(model, moment)
   if (moment.kind === 'milestone' && moment.milestone !== undefined) {
-    return PROGRESS_RECORD.momentMilestone({ name: moment.milestone.name })
+    const name = markName(moment.milestone.name)
+    return PROGRESS_RECORD.momentMilestone({ name })
   }
   if (moment.kind === 'league') {
     const league = moment.league ?? model.league
@@ -565,10 +567,11 @@ function weekMilestone(
   model: ProgressModel,
   week: ProgressActivityWeek,
 ): string | undefined {
-  return model.recognition.milestones.find((milestone) => {
+  const mark = model.recognition.milestones.find((milestone) => {
     const key = localDateKey(milestone.occurredAt)
     return key !== null && key >= week.startDate && key <= week.endDate
-  })?.name
+  })
+  return mark === undefined ? undefined : markName(mark.name)
 }
 
 /** How much practice, over how many days. */
@@ -940,7 +943,7 @@ function buildMilestones(model: ProgressModel): ProgressMilestoneView[] {
       const date = formatDate(milestone.occurredAt)
       return {
         id: milestone.id,
-        title: milestone.name,
+        title: markName(milestone.name),
         kindLabel: PROGRESS_RECORD.mark(
           milestone.kind === 'badge'
             ? (milestone.tier ?? 'badge')
@@ -950,7 +953,7 @@ function buildMilestones(model: ProgressModel): ProgressMilestoneView[] {
           date === null
             ? PROGRESS_RECORD.earnedUndated
             : PROGRESS_RECORD.earnedOn(milestone.kind, { date }),
-        detail: milestone.description,
+        detail: markLine(milestone.name, milestone.description),
         artUrl: badgeArtSrc(milestone.icon),
         // Carried even when `artUrl` resolves: the view picks one or the
         // other, and a badge whose .webp 404s still has a glyph to fall to.

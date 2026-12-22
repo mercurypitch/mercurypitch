@@ -11,6 +11,7 @@
 
 import type { AchievementCategory } from '@/db/entities'
 import { badgeArtSrc } from '@/lib/badge-art'
+import { markHow, markLine, markName } from '@/lib/mark-words'
 import type { ProgressAchievementStanding, ProgressBadgeStanding, ProgressModel, ProgressRecognitionSummary, } from './model'
 import { PROGRESS_RECORD } from './progress-record.messages'
 import type { ProgressAchievementRowView, ProgressAchievementShelfView, ProgressBadgeTileView, ProgressCabinetView, } from './ProgressPage'
@@ -92,15 +93,15 @@ function badgeTile(
 ): ProgressBadgeTileView {
   const tile: ProgressBadgeTileView = {
     id: standing.id,
-    title: standing.name,
+    title: markName(standing.name),
     tier: PROGRESS_RECORD.tier(standing.tier),
     earned: standing.earned,
     // The seed's unlock condition is the instruction; the description is
     // the fallback for a seed that never wrote one.
     howToEarn:
       standing.unlockCondition.trim() === ''
-        ? standing.description
-        : standing.unlockCondition,
+        ? markLine(standing.name, standing.description)
+        : markHow(standing.name, standing.unlockCondition),
     icon: standing.icon,
   }
   const artUrl = badgeArtSrc(standing.icon)
@@ -125,8 +126,8 @@ function achievementRow(
     : achievementCount(standing.progress, standing.required)
   return {
     id: standing.id,
-    title: standing.name,
-    detail: standing.description,
+    title: markName(standing.name),
+    detail: markLine(standing.name, standing.description),
     icon: standing.icon,
     pointsLabel: PROGRESS_RECORD.goalPoints(standing.points),
     unlocked: standing.unlocked,

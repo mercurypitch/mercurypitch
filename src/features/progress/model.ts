@@ -10,6 +10,7 @@ import { countActivity } from '@/db/services/user-activity-service'
 import type { VoiceprintRecord } from '@/db/services/voiceprint-service'
 import type { StoredChallengeTrace } from '@/features/challenges/challenge-trace'
 import { activityByDay, localDayKey, } from '@/features/practice-intelligence/practice-activity'
+import { markLine, markName } from '@/lib/mark-words'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { PROGRESS_COVERAGE } from './progress-coverage.messages'
 import { PROGRESS_MOMENT } from './progress-moment.messages'
@@ -881,9 +882,12 @@ function buildMomentCandidates(input: {
       priority: 1,
       stableKey: latestMilestone.id,
       get headline() {
-        return PROGRESS_MOMENT.unlocked({ name: latestMilestone.name })
+        const name = markName(latestMilestone.name)
+        return PROGRESS_MOMENT.unlocked({ name })
       },
-      detail: latestMilestone.description,
+      get detail() {
+        return markLine(latestMilestone.name, latestMilestone.description)
+      },
       occurredAt: latestMilestone.occurredAt,
       milestone: latestMilestone,
     })

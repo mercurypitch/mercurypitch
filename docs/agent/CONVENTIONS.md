@@ -541,7 +541,9 @@ kept for later.**
   builds each moment with its `headline` in a getter, and the ranking that
   takes a key off it copies the rest by its descriptors (`momentOf` in
   `src/features/progress/model.ts`): the spread it used before would have
-  read every word there and then.
+  read every word there and then. A notice that waits its turn is the same:
+  an unlock's `message` is a getter over what was earned (`sayingUnlocks` in
+  `src/stores/notifications-store.ts`).
 - A list that a function builds for `<For>` keeps its words in getters as
   well (`cloudSteps` in `src/features/karaoke-room/CloudOffer.tsx`). Words
   read as the list is built follow the language too, but in a new list, and
@@ -589,7 +591,10 @@ value beside words.**
   in the other languages (`dayOf` in
   `src/features/progress/progress-share-model.ts`): `formatDate` alone writes
   "9 Aug 2026" on a phone set to British English, where the card said "Aug 9,
-  2026". Run a pin that holds a day with `LC_ALL=en_GB.UTF-8` as well.
+  2026". Run a pin that holds a day with `LC_ALL=en_GB.UTF-8` as well. A
+  list whose English never had a comma before "and" does the same with
+  `Intl.ListFormat('en-GB')` (`listed` in `src/lib/warm-up-days.ts`):
+  `formatList` writes one on a phone set to American English.
 - Where the base drew a value beside JSX text
   (`Keys found at {props.level}`, `{row.landed} of {row.notes.length}`),
   read the message with its slots left as written and draw the value
@@ -631,6 +636,20 @@ and a lazy room both say.**
   picks the message, never the name it came with, and the pin draws the row
   with the name the server sends today. A singer's name, a Legend's title
   and the six rungs' names stay as they are sent.
+- A badge and an achievement come with their English name and lines, seeded
+  from `src/db/seed-data.json`, and are drawn through `markName`, `markLine`
+  and `markHow` (`src/lib/mark-words.ts`), which find the message by that
+  name. The grant engine, the records and a notice keep the server's, so
+  only what draws a mark reads these. In English each hands the server's
+  text back. The table of the 78 for the other languages is a chunk of its
+  own, and a read never asks for it: whoever loads a language awaits
+  `loadMarkWords()` first (`loadLanguage` in
+  `apps/mercurypitch/src/shell/app-language.ts`), and so does a test that
+  reads a mark in one. A message stands in only for the English it was
+  translated from, so a line reworded on the server alone is drawn as it
+  was sent. Reword the seed and the message together: `mark-table.test.ts`
+  holds one to the other, and is the pin of the strings the English diff
+  lists for these two modules, since the script reads no JSON.
 - A room that loads on demand, and what speaks of it outside the room (the
   More sheet's row, a card in the Sing room), take a messages module each:
   `legend-card.messages.ts` loads with the app, and
