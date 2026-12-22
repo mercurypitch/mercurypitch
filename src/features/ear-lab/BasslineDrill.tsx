@@ -18,12 +18,14 @@ import { createSignal } from 'solid-js'
 import { useEngines } from '@/contexts/EngineContext'
 import type { EarBankItem } from '@/lib/ear/banks'
 import { findIdentificationDrill } from '@/lib/ear/drills'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { roveRootMidi } from '@/lib/ear/item-bank'
 import type { PhraseVerdict } from '@/lib/ear/phrase'
 import { judgePhrase } from '@/lib/ear/phrase'
 import { BASSLINE_BANK, bassRootMidi, degreeChordMidis, progressionName, romanOf, } from '@/lib/ear/progressions'
 import { BASSLINE_TIMING, compareSequence, LADDER_TIMING, } from '@/lib/ear/timing'
 import { EAR_LAB_WITH_MERC } from '@/lib/native-build'
+import { BASSLINE_DRILL } from './bassline-drill.messages'
 import { BeadChain } from './BeadChain'
 import { useEarRoom } from './ear-room-context'
 import type { Strummer } from './guitar-chords'
@@ -219,13 +221,15 @@ export function BasslineDrill(props: { onBack: () => void }): JSX.Element {
 
   return (
     <IdentificationDrillView
-      title="Bassline"
+      title={EAR_DRILLS.bassline}
       drillId="bassline"
-      measures="Function · root motion"
-      description="The tonic chord rings on the guitar while four bass roots walk under it. Tap the roots back in order on the ladder, in numerals: I first, always, then wherever the line went. Backspace takes one back; the whole line is judged at once. A miss plays it again, slower. This is the bass player's hearing: not the chords, the floor under them."
-      prompt="Four bass roots under a held tonic. Tap them back in order."
+      measures={BASSLINE_DRILL.measures({
+        faculty: EAR_DRILLS.facultyFunction,
+      })}
+      description={BASSLINE_DRILL.description}
+      prompt={BASSLINE_DRILL.prompt}
       listenHint="Listen to the line…"
-      answerHint="Tap the roots back on the ladder, in order."
+      answerHint={BASSLINE_DRILL.question}
       choices={[]}
       columns={7}
       controller={controller}
@@ -243,7 +247,7 @@ export function BasslineDrill(props: { onBack: () => void }): JSX.Element {
           expectedLength={line().length}
           answered={answered()}
           armed={phase() === 'answer'}
-          label={`Tap the ${line().length} roots back`}
+          label={BASSLINE_DRILL.ladder(line().length)}
           degrees={BASS_DEGREES}
           words={romanOf}
           onTap={tap}

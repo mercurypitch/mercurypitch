@@ -13,8 +13,11 @@ import { useEngines } from '@/contexts/EngineContext'
 import type { EarBankItem } from '@/lib/ear/banks'
 import type { DeskFault } from '@/lib/ear/desk'
 import { CRITIQUE_BANK, DESK_DRILLS, DESK_FAULTS, faultOf, } from '@/lib/ear/desk'
+import { EAR_DESK } from '@/lib/ear/desk.messages'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { DESK_TIMING } from '@/lib/ear/timing'
 import type { DeskDrillProps } from './ColourDrill'
+import { AT_THE_DESK } from './desk-drills.messages'
 import { randomSliceStart, renderFault } from './desk-render'
 import { useEarRoom } from './ear-room-context'
 import { IdentificationDrillView } from './IdentificationDrillView'
@@ -102,7 +105,14 @@ export function CritiqueDrill(props: DeskDrillProps): JSX.Element {
     makeTrial,
     { cancelAudio },
   )
-  const nameOf = (choiceId: string) => faultOf(choiceId)?.name ?? choiceId
+  /** A fault with what it is, inside a sentence. */
+  const nameOf = (choiceId: string): string => {
+    const told = faultOf(choiceId)
+    return told ? EAR_DESK.faultToldInLine(told.id) : choiceId
+  }
+  /** The same standing alone. */
+  const titleOf = (choiceId: string): string =>
+    faultOf(choiceId)?.name ?? choiceId
   /** The strip of a wrong pick, for the desk to edge at the reveal. */
   const wrongPick = (): number | undefined => {
     const pick = controller.answeredId()
@@ -113,20 +123,22 @@ export function CritiqueDrill(props: DeskDrillProps): JSX.Element {
 
   return (
     <IdentificationDrillView
-      title="Critique"
+      title={DESK_DRILLS.critique.name}
       drillId="desk-critique"
-      measures="Color · the desk"
-      description="A slice of the mix with one thing wrong: mud around 250 Hz, box around 500, harshness at 3 kHz, sibilance from 8 kHz, a compressor pumping, or the stereo folded narrow. Name the fault. A miss plays it again. Rated on the desk's own track; the Column never moves for it."
-      prompt="One thing is wrong with this mix. What?"
+      measures={AT_THE_DESK.measures({ faculty: EAR_DRILLS.facultyColor })}
+      description={AT_THE_DESK.critiqueDescription}
+      prompt={AT_THE_DESK.critiquePrompt}
       listenHint="Listen to the mix…"
-      answerHint="Name the fault."
+      answerHint={AT_THE_DESK.critiqueQuestion}
       choices={DESK_FAULTS.map((entry) => ({
         id: `critique:${entry.id}`,
         label: entry.label,
+        inLine: EAR_DESK.faultInLine(entry.id),
       }))}
       columns={3}
       controller={controller}
       revealName={nameOf}
+      revealTitle={titleOf}
       instrument={() => (
         <MixingDesk
           labels={DESK_FAULTS.map((entry) => entry.label)}

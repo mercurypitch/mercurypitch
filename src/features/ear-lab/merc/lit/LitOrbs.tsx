@@ -18,6 +18,7 @@ import type { Point } from './draw'
 import { easeOut, easeOutBack, hundredth, lerp, polyD, progress, smoothD, tenth, } from './draw'
 import { Glow, LitDefs, litIds, Orb, paint, Ring, TEAL_PALE } from './kit'
 import styles from './lit.module.css'
+import { LIT_ORBS } from './lit-orbs.messages'
 
 /** The instrument's height: the stage over two rows of two pads. */
 const HEIGHT = 369
@@ -64,10 +65,10 @@ export function LitOrbs(props: ProgressionTrainProps): JSX.Element {
 
   const label = (): string =>
     props.reveal
-      ? `${count()} chord orbs lifted to their roots: ${props.reveal.name}`
+      ? LIT_ORBS.told(count(), { progression: props.reveal.name })
       : props.sounding > 0
-        ? `${count()} chord orbs, chord ${props.sounding} sounding`
-        : `${count()} chord orbs at rest`
+        ? LIT_ORBS.sounding(count(), { chord: props.sounding })
+        : LIT_ORBS.atRest(count())
 
   return (
     <svg

@@ -10,9 +10,9 @@
 // the rest of what the drill hands on, to drive and read back. It stands in
 // this folder because it reads the room's skins, which nothing outside may
 // import (fold.test.ts). The stage, what drives it and what a walk reads of it
-// (`linesNow`, `walksThrough`) are any drill's: the tests of the Resolution and
-// Shape stations open theirs on them, and ../slip-names.room.test.tsx two of
-// other stations.
+// (`linesNow`, `walksThrough`) are any drill's: the tests of the Resolution,
+// Shape and Color stations open theirs on them, and
+// ../slip-names.room.test.tsx two of other stations.
 //
 // A fixture cannot register a file's mocks for it (vi.mock is hoisted within
 // the file that writes it), so each file keeps its own, the same in both: the
@@ -358,17 +358,14 @@ function plateWords(plate: RoomPlate | null): (string | undefined)[] {
   ]
 }
 
-/** Each line the room has from the drill now, drawn or spoken. */
-export function linesNow(): string[] {
-  const at = stage()
-  const own = room()
+/** What the room draws of a drill beside its instrument and its console. */
+function roomLines(
+  at: EarStageProps,
+  own: StageRoom,
+): (string | null | undefined)[] {
   const run = own.line()
   const compared = own.compare?.names() ?? null
-  const lines = [
-    at.name,
-    at.cardName,
-    at.measures,
-    at.description,
+  return [
     // While the sound plays the room says the task, or nothing.
     own.beat() === 'listen' ? null : at.status,
     own.prompt,
@@ -382,6 +379,21 @@ export function linesNow(): string[] {
     // A rated run keeps what a verdict did to the rating for its plate.
     own.run() === 'rated' ? null : at.lastCall?.()?.consequence,
     ...plateWords(own.plate?.() ?? null),
+  ]
+}
+
+/** Each line the room has from the stage now, drawn or spoken. A page that
+ *  opens drills hands on no room: Merc's stage writes the page's mode under
+ *  its title, and its status is his line. */
+export function linesNow(): string[] {
+  const at = stage()
+  const own = at.room
+  const lines = [
+    at.name,
+    at.cardName,
+    at.measures,
+    at.description,
+    ...(own === undefined ? [at.mode, at.status] : roomLines(at, own)),
     ...drawnNow(),
   ]
   return lines.filter((line): line is string => (line ?? '').trim() !== '')

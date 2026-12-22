@@ -19,10 +19,12 @@ import { useEngines } from '@/contexts/EngineContext'
 import type { EarBankItem } from '@/lib/ear/banks'
 import { drawOptions } from '@/lib/ear/draw-options'
 import { findIdentificationDrill } from '@/lib/ear/drills'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { roveRootMidi } from '@/lib/ear/item-bank'
 import { CADENCE_BANK, degreeChordMidis } from '@/lib/ear/progressions'
 import { CADENCE_TIMING, compareSequence } from '@/lib/ear/timing'
 import { EAR_LAB_WITH_MERC } from '@/lib/native-build'
+import { CADENCE_DRILL } from './cadence-drill.messages'
 import { useEarRoom } from './ear-room-context'
 import type { PadState } from './EarStage'
 import { Pads, StagePad } from './EarStage'
@@ -211,13 +213,13 @@ export function CadenceDrill(props: { onBack: () => void }): JSX.Element {
 
   return (
     <IdentificationDrillView
-      title="Cadence"
+      title={EAR_DRILLS.cadence}
       drillId="cadence"
-      measures="Function · progression"
-      description="A progression strummed in a roved key: three or four chords from the eight the guitar room knows. Name it in numerals from four pads; the other three are drawn fresh every round, so the menu never gives it away. A miss strums it again, slower. Hearing the progression, not the chords, is the point: I-V-vi-IV is a shape before it is four names."
-      prompt="A progression on the guitar. Which one was it?"
+      measures={CADENCE_DRILL.measures({ faculty: EAR_DRILLS.facultyFunction })}
+      description={CADENCE_DRILL.description}
+      prompt={CADENCE_DRILL.prompt}
       listenHint="Listen to the progression…"
-      answerHint="Which progression was that?"
+      answerHint={CADENCE_DRILL.question}
       choices={[]}
       columns={2}
       controller={controller}
@@ -225,7 +227,7 @@ export function CadenceDrill(props: { onBack: () => void }): JSX.Element {
       revealTitle={nameOf}
       compare={CADENCE_COMPARE}
       answerConsole={() => (
-        <Pads columns={2} label="Which progression was that?">
+        <Pads columns={2} label={CADENCE_DRILL.question}>
           <For each={options()}>
             {(item, i) => (
               <StagePad
