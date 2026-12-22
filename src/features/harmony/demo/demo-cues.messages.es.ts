@@ -16,5 +16,5 @@ export const MESSAGES = registerCatalog('i18n:harmony-demo.es', {
   unison:
     'Esa era mi nota, no la tuya. Escucha: mi nota y luego la tercera por encima.',
   harmony:
-    'Una tercera por encima de principio a fin: todas las luces doradas se encienden.',
+    'Una tercera por encima, de principio a fin: todas las luces doradas se encienden.',
 } satisfies Translation<HarmonyDemoMessages>)

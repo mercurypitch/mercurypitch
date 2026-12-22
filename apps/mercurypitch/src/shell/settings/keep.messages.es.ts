@@ -13,7 +13,7 @@ export const MESSAGES = registerCatalog('i18n:keep.es', {
   titleVoiceprint: 'Guarda tu huella vocal',
   titleProgress: 'Guarda tu progreso',
   voiceprintLabel: 'Tu huella vocal',
-  twin: 'Compartes rango con {twin}.',
+  twin: 'Tu rango es como el de {twin}.',
   everywhere: 'Tu progreso en todos tus teléfonos y en la web',
   findRange: 'Encuentra primero tu rango. Unos 20 segundos.',
   fact: select({

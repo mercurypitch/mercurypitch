@@ -101,7 +101,7 @@ export const MESSAGES = registerCatalog('i18n:echo-merc.es', {
   leapsFlat:
     'Tus saltos hacia arriba se han quedado por debajo. Cántalos más agudos.',
   stepsSharp:
-    'Los pasos hacia abajo se han quedado por encima. Déjalos caer un poco más.',
+    'Al bajar, las notas se han quedado por encima. Déjalas caer un poco más.',
   endsSlipped:
     'Las últimas notas se han escapado. Mantén un momento el final de cada frase.',
   resultOn: plural({
@@ -124,7 +124,7 @@ export const MESSAGES = registerCatalog('i18n:echo-merc.es', {
 
   // ── At rest ──
   restOff:
-    'Un minuto sin voz, así que el micrófono está desactivado. Tócalo para cantar.',
+    'Un minuto sin oír tu voz, así que el micrófono está desactivado. Tócalo para cantar.',
   leftStopped:
     'Esa ronda se ha parado al salir de la app. Toca el micrófono para empezar otra vez.',
 } satisfies Translation<EchoMercMessages>)

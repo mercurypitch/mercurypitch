@@ -12,6 +12,7 @@ import type { SkipAskMessages } from './skip-ask.messages'
 export const MESSAGES = registerCatalog('i18n:onboarding-skip-ask.es', {
   title: '¿Omitir tu huella vocal?',
   body: 'Canta unos 20 segundos y tendrás tu rango, tu huella vocal y tu voz gemela.',
-  keep: 'Seguir',
+  // With its "No": alone, the word can also mean "go ahead".
+  keep: 'No, seguir',
   skip: 'Sí, omitir',
 } satisfies Translation<SkipAskMessages>)

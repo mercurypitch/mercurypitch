@@ -53,9 +53,10 @@ export const MESSAGES = registerCatalog('i18n:long-note-merc.es', {
   resultTwelve: 'Bien mantenida. 12 segundos en la nota llenan medio farol.',
   resultLonger:
     'Más de 12 segundos en {note}. Mantenla más tiempo para llegar arriba.',
-  resultHoldLonger: 'Mantén el {note} más tiempo y se llenará hasta arriba.',
+  resultHoldLonger:
+    'Mantén el {note} más tiempo y el farol se llenará hasta arriba.',
   resultSteadier:
-    'Más de 12 segundos en {note}. Una nota más estable lo llena hasta arriba.',
+    'Más de 12 segundos en {note}. Una nota más estable llena el farol hasta arriba.',
   resultStiller: 'Con un {note} más estable, la luz sube más.',
   resultBrimOn: 'Lleno hasta el borde en {note}.',
   resultTop: 'Has llenado el farol hasta arriba en {note}.',
@@ -69,7 +70,7 @@ export const MESSAGES = registerCatalog('i18n:long-note-merc.es', {
   sleepWake: 'Canta un {note} para despertarme.',
   sleepAny: 'Canta cualquier nota para despertarme.',
   restQuiet:
-    'Un minuto sin voz, así que el micrófono está desactivado. Tócalo para cantar.',
+    'Un minuto sin oír tu voz, así que el micrófono está desactivado. Tócalo para cantar.',
   restAgain:
     'Micrófono desactivado tras un minuto de silencio. Tócalo para volver a empezar.',
   leftStopped:

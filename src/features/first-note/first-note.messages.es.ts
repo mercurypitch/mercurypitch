@@ -17,7 +17,7 @@ export const MESSAGES = registerCatalog('i18n:first-note.es', {
   start: 'Empezar: escucha a la banda y entra en la primera nota de la voz',
   opening: 'Abriendo el micrófono',
   band: 'Escucha a la banda. Toca para parar',
-  next: 'Viene la siguiente entrada. Toca para parar',
+  next: 'Ya viene la siguiente entrada. Toca para parar',
 
   // ── The chip over the stage ──
   entryOf: plural({
@@ -67,13 +67,13 @@ export const MESSAGES = registerCatalog('i18n:first-note.es', {
   // The notes found (`halladas`, a feminine noun's).
   allFound: plural({
     one: '{n} hallada',
-    many: 'Las {n} halladas',
-    other: 'Las {n} halladas',
+    many: 'Las {n}, halladas',
+    other: 'Las {n}, halladas',
   }),
   allFoundAt: plural({
     one: '{n} hallada, en {level}',
-    many: 'Las {n} halladas, en {level}',
-    other: 'Las {n} halladas, en {level}',
+    many: 'Las {n}, halladas en {level}',
+    other: 'Las {n}, halladas en {level}',
   }),
   someFound: plural({
     one: '{found} de {n} hallada',
@@ -92,7 +92,7 @@ export const MESSAGES = registerCatalog('i18n:first-note.es', {
 
   // ── The level, as the level control's sheet says each ──
   levelLearning:
-    'La línea muestra dónde está la nota desde el principio. Entra y desliza la voz hasta ella, con margen alrededor de la nota.',
+    'La línea muestra desde el principio dónde está la nota. Entra y desliza la voz hasta ella, con margen alrededor de la nota.',
   levelSinger:
     'Entra de oído. La línea aparece cuando has entrado, para que encuentres la nota.',
   levelProfessional:

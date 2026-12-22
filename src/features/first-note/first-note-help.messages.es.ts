@@ -13,7 +13,7 @@ export const MESSAGES = registerCatalog('i18n:first-note-help.es', {
   lead: 'Entra en la primera nota de la voz, solo con la banda.',
   close: 'Cerrar',
   roundBand: 'La banda toca una canción, sin la voz.',
-  roundStop: 'Marca la cuenta de entrada y para donde entra la voz.',
+  roundStop: 'Marca la cuenta de entrada y deja de tocar donde entra la voz.',
   roundSing: 'Canta la primera nota de la voz. Vale cualquier octava.',
   roundHold: 'Mantenla hasta que entre en la luz, y la canción sigue.',
   needsTitle: 'Dónde puede parar una canción',
@@ -25,7 +25,7 @@ export const MESSAGES = registerCatalog('i18n:first-note-help.es', {
   clearName: 'Una primera nota clara',
   clearLine:
     'La voz llega a ella directamente, sin deslizarse, raspar ni gruñir al entrar.',
-  sureName: 'Una nota sin dudas',
+  sureName: 'Una nota que no deja dudas',
   sureLine:
     'Dos maneras de oír la voz coinciden en ella, está afinada y queda cerca del resto de la canción.',
   few: plural({

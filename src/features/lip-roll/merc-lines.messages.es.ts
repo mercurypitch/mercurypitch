@@ -41,7 +41,8 @@ export const MESSAGES = registerCatalog('i18n:lip-roll-merc.es', {
 
   // ── At the result: about the whole run ──
   resultClean: 'Tres olas, sin cortes.',
-  resultFlip: 'Siempre salta cerca de {note}. Pasa más despacio por ese punto.',
+  resultFlip:
+    'La voz salta siempre cerca de {note}. Pasa más despacio por ese punto.',
   resultBreaks:
     'El sonido se corta cerca de {note}. Respira más hondo y que no pare el aire.',
   tipOo: 'Si los labios no vibran, también vale «uuu». Yo sigo el tono.',

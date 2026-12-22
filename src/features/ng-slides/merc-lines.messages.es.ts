@@ -39,7 +39,8 @@ export const MESSAGES = registerCatalog('i18n:ng-slides-merc.es', {
 
   // ── At the result: about the whole run ──
   resultClean: 'Cinco sirenas, sin saltos.',
-  resultFlip: 'Siempre salta cerca de {note}. Pasa más despacio por ese punto.',
+  resultFlip:
+    'La voz salta siempre cerca de {note}. Pasa más despacio por ese punto.',
   resultTops:
     'Las cimas se han quedado por debajo. Llega del todo a la nota más aguda.',
   resultLate:

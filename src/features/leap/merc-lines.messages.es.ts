@@ -51,7 +51,7 @@ export const MESSAGES = registerCatalog('i18n:leap-merc.es', {
   // ── At the result (said aloud) ──
   allLanded:
     'Todos los saltos, logrados. Cuando te resulte fácil, prueba el siguiente nivel.',
-  mostLanded: 'Una buena ronda. Toca abajo un salto para volver a escucharlo.',
+  mostLanded: 'Una buena ronda. Toca un salto para volver a escucharlo.',
   someLanded: 'Escucha en tu cabeza la canción de cada salto antes de saltar.',
   noneLearning:
     'Los saltos llevan unas cuantas rondas. En el nivel Aprendiz, yo canto primero las dos notas y tú las repites.',

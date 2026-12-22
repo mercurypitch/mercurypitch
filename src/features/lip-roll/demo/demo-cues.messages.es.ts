@@ -11,7 +11,7 @@ import type { LipRollDemoMessages } from './demo-cues.messages'
 export const MESSAGES = registerCatalog('i18n:lip-roll-demo.es', {
   short: 'Si no llegas, la cima se queda a oscuras.',
   break: 'Cuando el sonido se corta, la luz también.',
-  ride: 'Sigue la ola hasta arriba y de vuelta.',
+  ride: 'Sigue la ola hasta arriba y vuelve a bajar.',
   turn: 'Da la vuelta en la cima.',
   score: 'Tu puntuación es la parte de la bahía que iluminas.',
 } satisfies Translation<LipRollDemoMessages>)

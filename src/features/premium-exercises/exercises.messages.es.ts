@@ -26,7 +26,7 @@ export const MESSAGES = registerCatalog(
     warmUpLine: 'Cinco paradas, unos cuatro minutos y luego una canción.',
     lipRollLine: 'Haz vibrar los labios sobre tres olas e ilumina la bahía.',
     ngSlidesLine:
-      'Tararea cinco sirenas que suben una quinta y vuelven, e ilumina el puente.',
+      'Canta cinco sirenas con ng que suben una quinta y vuelven, e ilumina el puente.',
     homeNoteLine:
       'La banda toca una introducción. Canta la nota que suena a casa.',
     firstNoteLine:
