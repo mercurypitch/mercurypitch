@@ -477,16 +477,26 @@ async function continueLine(): Promise<void> {
 const doneCount = (): number =>
   funnel.sent.filter((event) => event === 'native_onboarding_done').length
 
+/** And how often as a Not now. */
+const notNowCount = (): number =>
+  funnel.sent.filter((event) => event === 'native_onboarding_not_now').length
+
+/** The end counted once: done with the line sung, a Not now with it skipped. */
+function expectCounted(line: 'sung' | 'unsung'): void {
+  expect({ done: doneCount(), notNow: notNowCount() }).toEqual(
+    line === 'sung' ? { done: 1, notNow: 0 } : { done: 0, notNow: 1 },
+  )
+}
+
 /**
- * The last beat is up: the onboarding finished and counted once, never as a
- * Not now, the layer still here, and nothing over it.
+ * The last beat is up: the onboarding over for good and counted once, by
+ * whether the line was sung, the layer still here, and nothing over it.
  */
-function expectNext(): void {
+function expectNext(line: 'sung' | 'unsung' = 'sung'): void {
   expect(beat()).toBe('next')
   expect(onboardingShown()).toBe(true)
   expect(localStorage.getItem(ONBOARDING_KEY)).toBe('done')
-  expect(doneCount()).toBe(1)
-  expect(funnel.sent).not.toContain('native_onboarding_not_now')
+  expectCounted(line)
   expect(offerOpen()).toBe(false)
   expect(cloudOfferOpen()).toBe(false)
   expect(pushed()).toBeNull()
@@ -555,9 +565,28 @@ describe('beat 8, the sung line', () => {
     expect(shut).toBeGreaterThan(released)
     expect(offerOpen()).toBe(false)
     expect(cloudOffer()?.source).toBe('onboarding')
+    // Counted in the tap: an app closed on the offer never comes back to it.
+    expectCounted('unsung')
     closeCloudOffer('not-now')
     await settle()
-    expectNext()
+    expectNext('unsung')
+  })
+
+  it('counts a line sung once as finished, though Skip cuts the next go short', async () => {
+    localStorage.setItem(OFFER_GROUP_KEY, 'holdout')
+    setAuthToken(token('google'))
+    const s = mount()
+    await skipRange(s)
+    await singLine(s)
+    q('onboarding-sung-again')?.click()
+    await settle()
+    await settle()
+    expect(q('onboarding-sung-score')).toBeNull()
+
+    tapSkip()
+    await settleAll()
+
+    expectNext('sung')
   })
 
   it('goes straight on to the last beat from Skip where there is no offer to make', async () => {
@@ -569,9 +598,9 @@ describe('beat 8, the sung line', () => {
 
     // In the tap: no word of "are you sure", no wait on a server.
     expect(document.querySelector('[role="alertdialog"]')).toBeNull()
-    expectNext()
+    expectNext('unsung')
     await settleAll()
-    expectNext()
+    expectNext('unsung')
     expect(identity.made).toBe(0)
   })
 
@@ -600,7 +629,7 @@ describe('beat 8, the sung line', () => {
 
     expect(cloudOfferOpen()).toBe(false)
     expect(identity.made).toBe(0)
-    expectNext()
+    expectNext('unsung')
   })
 })
 
@@ -1074,13 +1103,22 @@ describe("after the line's Continue: the onboarding finished, whatever comes aft
 })
 
 describe('the last beat: past pitch, and where to go next', () => {
-  /** Skip on the range and the line, with no offer to make: the doors. */
-  async function toNext(s: Stand): Promise<void> {
+  /** Skip on the range, then on the line or its Continue: the doors, no offer. */
+  async function toNext(
+    s: Stand,
+    line: 'sung' | 'unsung' = 'unsung',
+  ): Promise<void> {
     localStorage.setItem(OFFER_GROUP_KEY, 'holdout')
     await skipRange(s)
-    tapSkip()
-    await settle()
-    expectNext()
+    if (line === 'sung') {
+      setAuthToken(token('google'))
+      await singLine(s)
+      await continueLine()
+    } else {
+      tapSkip()
+      await settle()
+    }
+    expectNext(line)
   }
 
   it('is named, says that pitch is one part, and has no Skip: there is nothing after it', async () => {
@@ -1100,18 +1138,29 @@ describe('the last beat: past pitch, and where to go next', () => {
 
   it('goes where the door says: the Warm-up over the Sing room', async () => {
     const s = mount()
-    await toNext(s)
+    await toNext(s, 'sung')
 
     q('onboarding-door-warm-up')?.click()
 
     expect(onboardingShown()).toBe(false)
     expect(onboardingExit()).toBe('finished')
     expect(pushed()).toBe('warm-up')
-    expect(doneCount()).toBe(1)
+    expectCounted('sung')
     expect(funnel.sent.slice(-2)).toEqual([
       'native_onboarding_done',
       'native_onboarding_path_view',
     ])
+  })
+
+  it('goes there after a skipped line too, which was never a finish', async () => {
+    const s = mount()
+    await toNext(s, 'unsung')
+
+    q('onboarding-door-warm-up')?.click()
+
+    expect(onboardingShown()).toBe(false)
+    expect(pushed()).toBe('warm-up')
+    expectCounted('unsung')
   })
 
   it.each([
@@ -1128,12 +1177,12 @@ describe('the last beat: past pitch, and where to go next', () => {
     expect(onboardingExit()).toBe('finished')
     expect(window.location.hash).toBe(address)
     expect(pushed()).toBeNull()
-    expect(doneCount()).toBe(1)
+    expectCounted('unsung')
   })
 
   it('takes Back to the alley, finished: no question, and never a Not now', async () => {
     const s = mount()
-    await toNext(s)
+    await toNext(s, 'sung')
 
     expect(back()).toBe('onboarding')
     await settle()

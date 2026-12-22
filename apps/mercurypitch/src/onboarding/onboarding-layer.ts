@@ -103,8 +103,8 @@ let letInNow: (() => void) | null = null
 let layerNotNow: (() => void) | null = null
 /** Not now has been said on this layer: it leaves as Not now. */
 let notNowSaid = false
-/** The finish counted for this layer (countFinished). */
-let finishCounted = false
+/** This layer's end has been counted: done, or skipped (markLineSkipped). */
+let endCounted = false
 
 function leaveMs(): number {
   return prefersReducedMotion() ? LEAVE_REDUCED_MS : LEAVE_MS
@@ -153,7 +153,7 @@ function show(next: OnboardingEntry): void {
   }
   setEntry(next)
   notNowSaid = false
-  finishCounted = false
+  endCounted = false
   releaseArrival ??= holdRoom()
   setMounted(true)
   setOnboardingShown(true)
@@ -234,15 +234,28 @@ export function markFinished(): void {
 }
 
 /**
+ * The line skipped with none of it sung: over for good at once, and what
+ * comes after the line still does. A singer who never sang has not finished
+ * (owner, 22 Dec 2026), so it is counted as a Not now, never as done.
+ */
+export function markLineSkipped(): void {
+  if (!untrack(onboardingShown) || untrack(entry) !== 'onboarding') return
+  markOnboardingDone()
+  if (endCounted) return
+  endCounted = true
+  trackNativeOnboarding('native_onboarding_not_now')
+}
+
+/**
  * A finished onboarding counted, once a layer: as the Cloud offer opens over
  * the line, or the last beat shows (an app closed on either never comes back
- * to count it), else as the layer leaves. Not now is counted on its own
- * (markNotNow).
+ * to count it), else as the layer leaves. Not now and a skipped line are
+ * counted on their own (markNotNow, markLineSkipped).
  */
 export function countFinished(): void {
   if (!untrack(onboardingShown) || untrack(entry) !== 'onboarding') return
-  if (finishCounted) return
-  finishCounted = true
+  if (endCounted) return
+  endCounted = true
   trackNativeOnboarding('native_onboarding_done')
 }
 

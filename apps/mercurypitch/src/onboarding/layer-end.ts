@@ -15,13 +15,19 @@
 //                  offer, its Skip busy and the beat out of reach, and a
 //                  second way out while they are out leaves at once. The
 //                  range on its own goes back to Keep
-//   past the line  its Continue, or Skip on it. The onboarding is done for
+//   past the line  its Continue, or Skip on it. The onboarding is over for
 //                  good at once. Then Keep, where a skipped range or reveal
 //                  left it for after the line, but not after a skipped line:
 //                  nothing has been sung since that is worth an account; then
 //                  the offer when it is due, never after a refused mic; then
 //                  the last beat, pitch is one part of singing and three
-//                  doors (NextView.tsx), where it is counted done
+//                  doors (NextView.tsx)
+//
+// WHAT COUNTS AS FINISHED is a line sung: counted done as the last beat, or
+// the offer before it, comes up. A line skipped with none of it sung is not
+// (owner, 22 Dec 2026): it is counted as a Not now, in the tap, though it goes
+// on to the same last beat. Skip on a second go at a line already sung is a
+// finish: that singer sang.
 //
 // Once the line is done, the way out finishes the onboarding too, wherever
 // Keep's "Find your range first" has taken the layer since: the end's offer,
@@ -32,7 +38,7 @@ import type { Accessor } from 'solid-js'
 import { createEffect, createSignal, on, onCleanup, untrack } from 'solid-js'
 import { offerBeat } from './offer-beat'
 import type { OnboardingEntry } from './onboarding-layer'
-import { countFinished, leaveOnboarding, markFinished, markNotNow, } from './onboarding-layer'
+import { countFinished, leaveOnboarding, markFinished, markLineSkipped, markNotNow, } from './onboarding-layer'
 import type { OfferSkip } from './onboarding-offer'
 import type { OnboardingBeat } from './onboarding-words'
 
@@ -101,6 +107,8 @@ export function createLayerEnd(deps: LayerEndDeps): LayerEnd {
 
   let exiting = false
   let lineDone = false
+  /** The line has been sung and scored, whatever is made of it since. */
+  let sung = false
   let offered = false
   /** The last beat has been asked for: nothing comes after it. */
   let last = false
@@ -113,7 +121,9 @@ export function createLayerEnd(deps: LayerEndDeps): LayerEnd {
     on(
       deps.scored,
       (scored) => {
-        if (scored) offerAsks ??= beat9.prepare(price)
+        if (!scored) return
+        sung = true
+        offerAsks ??= beat9.prepare(price)
       },
       { defer: true },
     ),
@@ -195,7 +205,8 @@ export function createLayerEnd(deps: LayerEndDeps): LayerEnd {
     if (untrack(deps.leaving) || exiting || last) return
     const refused = untrack(deps.micRefused)
     lineDone = true
-    markFinished()
+    if (sung) markFinished()
+    else markLineSkipped()
     if (refused) {
       deps.shut()
       showNext()

@@ -1730,20 +1730,36 @@ async function singLine(page, kit, how, shots = null) {
   }
 }
 
+/** The end counted once: done with the line sung, a Not now with it skipped. */
+function expectEndCounted(events, sung, how) {
+  const { done, notNow } = exitCounts(events)
+  if (done !== (sung ? 1 : 0) || notNow !== (sung ? 0 : 1)) {
+    throw new Error(
+      `${how}: the line ${sung ? 'sung' : 'skipped'}, and counted done ${done} times and Not now ${notNow}`,
+    )
+  }
+}
+
 /**
- * The last beat: the onboarding done for good and counted once, though the
- * layer is still up; pitch is one part of singing, in the title, and Merc
- * names the others; the doors, none bigger than another, and the way out;
- * every bar lit, and no Skip, which would have nothing to skip to.
+ * The last beat: the onboarding over for good and counted once, by whether
+ * the line was sung, though the layer is still up; pitch is one part of
+ * singing, in the title, and Merc names the others; the doors, none bigger
+ * than another, and the way out; every bar lit, and no Skip, which would have
+ * nothing to skip to.
  */
-async function expectNext(page, kit, events, how, swap = 'view') {
+async function expectNext(
+  page,
+  kit,
+  events,
+  how,
+  { swap = 'view', sung = true } = {},
+) {
   await expectBeat(page, kit, 'next', how)
   await expectSwap(page, kit, swap, how)
   await settleAnimations(page, LAYER)
   const flag = await flagNow(page)
   if (flag !== 'done') throw new Error(`${how}: the flag is ${flag}, not done`)
-  const { done } = exitCounts(events)
-  if (done !== 1) throw new Error(`${how}: counted done ${done} times`)
+  expectEndCounted(events, sung, how)
   await expectStep(page, 4, how)
   if (await skipInReach(page)) throw new Error(`${how}: Skip on the last beat`)
   const parts = await expectLayout(page, how)
@@ -2063,7 +2079,7 @@ async function walkSkip(browser, args, frame, kit) {
       kit,
       events,
       "Keep's Not now, held out",
-      'fade',
+      { swap: 'fade' },
     )
     await expectHeldOut(page, "Keep's Not now, held out")
     const room = await expectRoom(page, kit, 'ear-lab', 'Train your ear')
@@ -2082,8 +2098,9 @@ async function walkSkip(browser, args, frame, kit) {
 
 /**
  * Skip on every step after the note: each is one tap, the range's own word
- * cut short by a second; no Keep and no question on the way, the onboarding
- * done rather than left, and the last beat's Karaoke door.
+ * cut short by a second; no Keep and no question on the way, the last beat
+ * all the same, and its Karaoke door. A line nobody sang is no finish: it is
+ * counted as a Not now.
  */
 async function walkSkipAll(browser, args, frame, kit) {
   const { context, page, errors, mints, events } = await boot(
@@ -2102,7 +2119,9 @@ async function walkSkipAll(browser, args, frame, kit) {
     await tapSkip(page)
     await expectLine(page, kit, 'Skip twice on the range')
     await tapSkip(page)
-    const next = await expectNext(page, kit, events, 'Skip on the line')
+    const next = await expectNext(page, kit, events, 'Skip on the line', {
+      sung: false,
+    })
     const offer = await expectNoOffer(page, kit, 'Skip on the line')
     expectNoMint(mints, 'Skip all the way')
     const back = await page.evaluate(() => window.mpOnboardingLine?.() ?? null)
@@ -2110,13 +2129,14 @@ async function walkSkipAll(browser, args, frame, kit) {
       throw new Error(`Skip on the line: Merc is still in ${back.phase}`)
     }
     const room = await expectRoom(page, kit, 'karaoke', 'Sing a song')
+    expectEndCounted(events, false, 'Skip all the way')
     const counts = exitCounts(events)
-    if (counts.notNow !== 0 || counts.asked !== 0 || counts.done !== 1) {
+    if (counts.asked !== 0) {
       throw new Error(`Skip all the way: counted ${JSON.stringify(counts)}`)
     }
     if (errors.length > 0) throw new Error(`page error: ${errors.join(' | ')}`)
     return [
-      `${note} named, Skip: the range at once; Skip twice: the line; Skip while Merc sings it: ${offer}, no Keep, nothing asked, the last beat, ${next}; Sing a song: ${room}, counted done once and never as Not now`,
+      `${note} named, Skip: the range at once; Skip twice: the line; Skip while Merc sings it: ${offer}, no Keep, nothing asked, the last beat, ${next}; Sing a song: ${room}, counted as a Not now once and never done`,
     ]
   } finally {
     await context.close()
@@ -2234,17 +2254,15 @@ async function walkKeepRange(browser, args, frame, kit) {
     // ── The line, Skip on it, and the last beat's way out ─────
     await expectLine(page, kit, "Keep's Not now")
     await tapSkip(page)
-    const next = await expectNext(page, kit, events, 'Skip on the line')
+    const next = await expectNext(page, kit, events, 'Skip on the line', {
+      sung: false,
+    })
     const offer = await expectNoOffer(page, kit, 'Skip on the line')
     await page.locator(ALL_ROOMS).tap()
     const alley = await expectAlley(page, kit, 'See all the rooms')
+    expectEndCounted(events, false, 'See all the rooms')
     const counts = exitCounts(events)
-    if (
-      counts.notNow !== 0 ||
-      counts.exit !== 0 ||
-      counts.end !== 0 ||
-      counts.done !== 1
-    ) {
+    if (counts.exit !== 0 || counts.end !== 0) {
       throw new Error(`Skip on the line: counted ${JSON.stringify(counts)}`)
     }
     if (errors.length > 0) throw new Error(`page error: ${errors.join(' | ')}`)
