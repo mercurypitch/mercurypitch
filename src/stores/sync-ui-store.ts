@@ -10,6 +10,7 @@
 // the other way round — and speaks through the setters below.
 
 import { createSignal } from 'solid-js'
+import { SYNC_SUMMARY } from './sync-summary.messages'
 
 const [syncModalOpen, setSyncModalOpen] = createSignal(false)
 /** Mirrored by sync-store: true while a session exists (any state but idle). */
@@ -55,13 +56,6 @@ export interface SyncSessionSummary {
   queued: number
 }
 
-const ACTIVITY_VERB: Record<SyncSummaryActivity, string> = {
-  packing: 'Packing',
-  preparing: 'Preparing',
-  sending: 'Sending',
-  receiving: 'Receiving',
-}
-
 function sameSummary(
   a: SyncSessionSummary | null,
   b: SyncSessionSummary | null,
@@ -92,18 +86,27 @@ const [syncSummary, setSyncSummary] = createSignal<SyncSessionSummary | null>(
   { equals: sameSummary },
 )
 
+/** What the session is doing, whatever waits behind it. */
+function activityLine(summary: SyncSessionSummary): string {
+  const { connected, peerLabel: device, transfer } = summary
+  if (transfer !== null) {
+    const { activity, title, pct } = transfer
+    return activity === 'preparing' || pct === null
+      ? SYNC_SUMMARY.preparing({ title })
+      : SYNC_SUMMARY.moving(activity, { title, pct })
+  }
+  if (!connected) return SYNC_SUMMARY.waiting
+  return device === null
+    ? SYNC_SUMMARY.readyUnnamed
+    : SYNC_SUMMARY.ready({ device })
+}
+
 /** The one sentence a live session gets, wherever it is shown. */
 export function syncSummaryLabel(summary: SyncSessionSummary): string {
-  const queue = summary.queued > 0 ? ` · ${summary.queued} more queued` : ''
-  const t = summary.transfer
-  if (t !== null) {
-    const pct = t.pct === null ? '' : `: ${t.pct}%`
-    return `${ACTIVITY_VERB[t.activity]} “${t.title}”${pct}${queue}`
-  }
-  if (summary.connected) {
-    return `Sync ready: ${summary.peerLabel ?? 'another device'}${queue}`
-  }
-  return `Sync open, waiting for the other device${queue}`
+  const line = activityLine(summary)
+  return summary.queued > 0
+    ? SYNC_SUMMARY.queued(summary.queued, { line })
+    : line
 }
 
 /** A song id handed to openSyncModal, waiting for the modal to mount. */
