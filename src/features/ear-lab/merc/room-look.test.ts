@@ -161,7 +161,9 @@ describe('a width asked by a container query', () => {
     (_, path) => {
       const sheet = rules(css(path))
       const owners = new Map<string, string>()
-      for (const { head, body } of sheet) {
+      for (const { head, body } of sheet.flatMap((rule) =>
+        rule.head.startsWith('@container') ? rules(rule.body) : [rule],
+      )) {
         const name = /container:\s*([\w-]+)\s*\//u.exec(body)?.[1]
         if (name !== undefined && !head.startsWith('@')) {
           owners.set(name, subject(head))
@@ -182,6 +184,23 @@ describe('a width asked by a container query', () => {
       }
     },
   )
+
+  // The stage's compact rules ask the nearest container, and mean the shell.
+  // The console is 600 px wide at most: a container on every screen, it
+  // answered for the shell, and a tablet and a desk lost every note under
+  // the pads.
+  it("the console answers for the shell only where the shell is as narrow as the stage's compact rules ask", () => {
+    const compact = '@container (max-width: 860px)'
+    const asked = rules(css('src/features/ear-lab/EarStage.module.css'))
+      .map(({ head }) => head)
+      .filter((head) => head.startsWith('@container'))
+    const holding = rules(css(SHEETS.room))
+      .filter(({ body }) => /\bcontainer(?:-name|-type)?:/u.test(body))
+      .map(({ head }) => head)
+
+    expect(asked).toEqual([compact, compact])
+    expect(holding).toEqual([compact])
+  })
 
   /** The rules for a console no wider than so many pixels, in the sheet's
    *  order, that hold on a phone `width` px wide: its console has 16 px on

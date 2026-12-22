@@ -322,6 +322,14 @@ test("/exercises/quarters-halves-and-eighths opens The Chart on Lesson 17's quar
   await expect(begin(page)).toContainText(
     '12 charts · quarters and eighths only',
   )
+  // The console says so in a sentence under Begin at a desk, and leaves it
+  // out on a phone, where the pads have the room.
+  const sentence = earStage(page).getByText(
+    'Only eight of the fifteen charts this time, none with triplets or sixteenths.',
+  )
+  await expect(sentence).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(sentence).toBeHidden()
   await expect(page).toHaveURL(/\/#\/ear-lab$/)
 })
 
