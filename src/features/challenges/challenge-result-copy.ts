@@ -3,9 +3,11 @@
 // ============================================================
 //
 // The app's result card and the native Legend room say the same thing about
-// the same take. Kept out of ChallengeResultCard.tsx so the room can read it
-// without the card, its portal and its stores.
+// the same take, in the words of challenge-result.messages.ts. Kept out of
+// ChallengeResultCard.tsx so the room can read it without the card, its
+// portal and its stores.
 
+import { CHALLENGE_RESULT } from './challenge-result.messages'
 import type { ChallengeResult } from './challenge-result-store'
 
 /** Headline + line per tier, pure for tests. */
@@ -13,20 +15,9 @@ export function challengeResultCopy(result: ChallengeResult): {
   headline: string
   line: string
 } {
-  if (result.tier === 'beat-founder') {
-    return {
-      headline: 'You beat the Founder',
-      line: `${result.score}% on "${result.title}". The top of the mountain just changed hands.`,
-    }
-  }
-  if (result.tier === 'completed') {
-    return {
-      headline: 'Legend complete',
-      line: `${result.score}% on "${result.title}" (target was ${result.targetScore}%). That run is on the board.`,
-    }
-  }
+  const { tier, score, title, targetScore: target } = result
   return {
-    headline: 'Not this time',
-    line: `You reached ${result.score}%. The Legend asks for ${result.targetScore}%. Every run trains the climb.`,
+    headline: CHALLENGE_RESULT.headline(tier),
+    line: CHALLENGE_RESULT.line(tier, { score, title, target }),
   }
 }
