@@ -51,7 +51,7 @@ vi.mock('@/stores/notifications-store', async (importOriginal) => ({
 import { setMicActive } from '@/stores/mic-store'
 import type { KaraokeCarryOutcome } from '@/stores/native-shell-store'
 import { registerRunControls, registerShellApi, } from '@/stores/native-shell-store'
-import { askBeforeOffering, BEFORE_OFFER_MS, CARRIED_LINE, closeCloudOffer, cloudOffer, forgetUnaskedOffers, NOT_NOW_QUIET_MS, openCloudOffer, resetCloudOfferForTests, settleCloudAfterSignIn, showCloudSubscribed, unaskedRefusal, } from './cloud-offer-store'
+import { askBeforeOffering, BEFORE_OFFER_MS, closeCloudOffer, cloudOffer, forgetUnaskedOffers, NOT_NOW_QUIET_MS, openCloudOffer, resetCloudOfferForTests, settleCloudAfterSignIn, showCloudSubscribed, unaskedRefusal, } from './cloud-offer-store'
 import { awaitSubscription, resetKaraokeSongsForTests } from './karaoke-songs'
 
 const NOW = Date.UTC(2026, 9, 16, 12)
@@ -334,10 +334,9 @@ describe('after a sign-in', () => {
       unregister()
     }
 
-    expect(said.lines).toEqual([CARRIED_LINE])
-    expect(CARRIED_LINE).toBe(
+    expect(said.lines).toEqual([
       'Your Mercury Pitch Cloud subscription is on this account now.',
-    )
+    ])
     expect(awaitSubscription).toHaveBeenCalledTimes(1)
   })
 

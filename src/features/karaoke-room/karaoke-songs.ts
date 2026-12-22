@@ -13,12 +13,18 @@
 //
 // Nothing here buys anything. The paywall is KaraokeImport's, and its
 // Subscribe goes through the shell (nativeShellApi().karaokeSubscription).
+//
+// The words are messages (karaoke-songs.cloud.messages.ts): each line below
+// reads its own as it is called, so it follows the app's language where it
+// is drawn. The days are written by the language layer too (formatDay).
 
 import { createSignal } from 'solid-js'
 import { fetchBillingMe } from '@/db/services/billing-service'
 import { ensureSingerIdentity } from '@/db/services/singer-identity'
-import { thisDeviceLower } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
+import { formatDay } from '@/lib/i18n/format'
 import type { KaraokeRestoreOutcome } from '@/stores/native-shell-store'
+import { KARAOKE_SONGS } from './karaoke-songs.cloud.messages'
 
 /**
  * The songs a month the subscription grants, until the server says (owner,
@@ -31,7 +37,8 @@ export const KARAOKE_PLAN = Object.freeze({
   carryOverCap: 50,
 })
 
-/** The subscription's name, in the stores and in the app (owner, S7 D2). */
+/** The subscription's name, in the stores and in the app, in every language
+ *  (owner, S7 D2). */
 export const CLOUD_NAME = 'Mercury Pitch Cloud'
 
 /**
@@ -39,15 +46,17 @@ export const CLOUD_NAME = 'Mercury Pitch Cloud'
  * it. The stems' R2 bucket expires them one day after they are written
  * (docs/claude/RUNPOD.md, "Stem storage lifecycle": `--expire-days 1` on the
  * `runpod/` and `runpod-dev/` prefixes), so the confirm sheet asks for about
- * a day and promises no more (owner, 28 Sep).
+ * a day and promises no more (owner, 28 Sep). The sentence says the day in
+ * words (`collectOne`, `collectMore`): another number here needs another
+ * sentence there, in every language.
  */
 export const STEMS_KEPT_DAYS = 1
 
 /** When to open the app again for a song, within what the stems are kept. */
 export function collectLine(count: number): string {
-  const within =
-    STEMS_KEPT_DAYS === 1 ? 'about a day' : `about ${STEMS_KEPT_DAYS} days`
-  return `Open Mercury Pitch within ${within} to save ${count === 1 ? 'it' : 'them'} to ${thisDeviceLower()}.`
+  return count === 1
+    ? KARAOKE_SONGS.collectOne(deviceNoun())
+    : KARAOKE_SONGS.collectMore(deviceNoun())
 }
 
 export interface KaraokeSongs {
@@ -161,9 +170,6 @@ export function resetKaraokeSongsForTests(next: KaraokeSongs = UNKNOWN): void {
   setSongs(next)
 }
 
-const plural = (count: number, one: string, many: string): string =>
-  count === 1 ? one : many
-
 /** Within this month's grant, where "18 of 20" reads true. */
 function withinMonth(state: KaraokeSongs): state is KaraokeSongs & {
   left: number
@@ -183,19 +189,20 @@ function withinMonth(state: KaraokeSongs): state is KaraokeSongs & {
 export function importChip(state: KaraokeSongs): string | null {
   const left = state.left
   if (left === null || left === 0) return null
-  if (withinMonth(state)) return `${left} of ${state.perPeriod} songs left`
-  if (!state.subscribed && state.free === 1 && left === 1) {
-    return 'Your free song this month'
+  if (withinMonth(state)) {
+    return KARAOKE_SONGS.chipOfMonth(left, { total: state.perPeriod })
   }
-  return `${left} ${plural(left, 'song', 'songs')} left`
+  if (!state.subscribed && state.free === 1 && left === 1) {
+    return KARAOKE_SONGS.chipFree
+  }
+  return KARAOKE_SONGS.chip(left)
 }
 
 /** The line under Import a song (mock 4b, 4c); the songs left are its chip. */
 export function importLine(state: KaraokeSongs): string {
-  if (state.left === 0 && !state.subscribed) {
-    return `Any song from Files. Our server separates the voice from the music, and the song then lives on ${thisDeviceLower()}. Part of the subscription.`
-  }
-  return 'Songs from Files: MP3, M4A, WAV or FLAC, up to 12 minutes.'
+  return state.left === 0 && !state.subscribed
+    ? KARAOKE_SONGS.importWithCloud(deviceNoun())
+    : KARAOKE_SONGS.importFiles
 }
 
 /** The Options row: its label and its value, or null while nothing is known. */
@@ -205,32 +212,36 @@ export function songsOptionRow(
   if (state.left === null) return null
   if (withinMonth(state)) {
     return {
-      label: 'Songs this month',
-      value: `${state.left} of ${state.perPeriod} left`,
+      label: KARAOKE_SONGS.rowOfMonth,
+      value: KARAOKE_SONGS.rowOfMonthLeft(state.left, {
+        total: state.perPeriod,
+      }),
     }
   }
   return {
-    label: 'Songs',
-    value: state.left === 0 ? 'None left' : `${state.left} left`,
+    label: KARAOKE_SONGS.row,
+    value:
+      state.left === 0
+        ? KARAOKE_SONGS.rowNone
+        : KARAOKE_SONGS.rowLeft(state.left),
   }
 }
 
 /** The confirm sheet's cost line for `count` songs (plan §6.2). */
 export function confirmCostLine(state: KaraokeSongs, count: number): string {
   const after = state.left === null ? null : Math.max(0, state.left - count)
-  if (withinMonth(state) && after !== null) {
-    return `Uses ${count} of your ${state.perPeriod} songs this month. ${after} left after this.`
-  }
-  const uses = `Uses ${count} of your songs.`
-  return after === null ? uses : `${uses} ${after} left after this.`
+  const uses = withinMonth(state)
+    ? KARAOKE_SONGS.usesOfMonth(count, { total: state.perPeriod })
+    : KARAOKE_SONGS.uses(count)
+  return after === null ? uses : `${uses} ${KARAOKE_SONGS.leftAfter(after)}`
 }
 
-/** "27 October", in the words the sheets use. */
+/** "27 October", in the app's language: the day in the device's own time. */
 export function formatRenewal(iso: string | null): string | null {
   if (iso === null) return null
   const when = new Date(iso)
   if (Number.isNaN(when.getTime())) return null
-  return when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
+  return formatDay(when, { day: 'numeric', month: 'long' })
 }
 
 /**
@@ -240,9 +251,10 @@ export function formatRenewal(iso: string | null): string | null {
  * was sung, and songs carried over make the month more than 20.
  */
 export function noSongsLeftLine(state: KaraokeSongs): string {
-  const on = formatRenewal(state.renewsAt)
-  const more = `${state.perPeriod} more`
-  return `You've used all your songs this month. ${on === null ? `${more} next month.` : `${more} on ${on}.`}`
+  const day = formatRenewal(state.renewsAt)
+  return day === null
+    ? KARAOKE_SONGS.usedUp(state.perPeriod)
+    : KARAOKE_SONGS.usedUpUntil(state.perPeriod, { day })
 }
 
 /**
@@ -255,16 +267,12 @@ export function nextFreeSongOn(now: Date = new Date()): string {
   const next = new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1),
   )
-  return next.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
-  })
+  return formatDay(next, { day: 'numeric', month: 'long', timeZone: 'UTC' })
 }
 
 /** The offer's line above the plan, once the month's free song is used. */
 export function nextFreeSongLine(now: Date = new Date()): string {
-  return `Your next free song comes on ${nextFreeSongOn(now)}.`
+  return KARAOKE_SONGS.nextFree({ day: nextFreeSongOn(now) })
 }
 
 /**
@@ -315,16 +323,11 @@ export function confirmEmailForFreeSong(user: FreeSongAccount): boolean {
   )
 }
 
-/** The offer's line above the plan, for an account whose email is not
- *  confirmed yet (confirmEmailForFreeSong). */
-export const CONFIRM_FOR_FREE_SONG_LINE =
-  'Confirm your email for 1 free song a month.'
-
 /** Settings, Karaoke: the subscription's status line (plan §9). */
 export function subscriptionStatusLine(state: KaraokeSongs): string {
-  if (!state.subscribed) return 'Not subscribed'
-  const on = formatRenewal(state.renewsAt)
-  return on === null ? 'Subscribed' : `Subscribed, renews on ${on}`
+  if (!state.subscribed) return KARAOKE_SONGS.notSubscribed
+  const day = formatRenewal(state.renewsAt)
+  return day === null ? KARAOKE_SONGS.subscribed : KARAOKE_SONGS.renews({ day })
 }
 
 /**
@@ -334,12 +337,12 @@ export function subscriptionStatusLine(state: KaraokeSongs): string {
 export function restoreNote(outcome: KaraokeRestoreOutcome): string {
   switch (outcome) {
     case 'restored':
-      return `Your ${CLOUD_NAME} subscription is restored.`
+      return KARAOKE_SONGS.restored
     case 'nothing':
-      return `No ${CLOUD_NAME} subscription was found to restore.`
+      return KARAOKE_SONGS.nothingToRestore
     case 'unavailable':
-      return 'Purchases are not available yet.'
+      return KARAOKE_SONGS.purchasesUnavailable
     case 'failed':
-      return 'The store could not restore purchases. Try again in a moment.'
+      return KARAOKE_SONGS.restoreFailed
   }
 }

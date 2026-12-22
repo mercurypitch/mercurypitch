@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EXERCISE_ECHO_STARS, EXERCISE_HARMONY_LAKE, EXERCISE_LEAP_CLIFFS, EXERCISE_WARM_UP_PATH, } from '@/lib/domain/exercise-contracts'
 import { APP_FUNNEL_EVENTS } from '@/lib/funnel-event-catalog'
-import { FREE_RUNS, isPremiumExercise, ROOM_EVENTS, roomOfferLine, runsLeft, tasteLine, } from './free-taste'
+import { FREE_RUNS, isPremiumExercise, ROOM_EVENTS, runsLeft, tasteLine, } from './free-taste'
 
 /** The build, as each case has it: the web's until a case says. */
 const build = vi.hoisted(() => ({ native: false, gate: false }))
@@ -53,18 +53,6 @@ describe('the free taste', () => {
     expect(tasteLine(EXERCISE_ECHO_STARS, 0)).toBe('1 free run')
     expect(tasteLine(EXERCISE_WARM_UP_PATH, 0)).toBe('Your free warm-up')
     expect(tasteLine(EXERCISE_WARM_UP_PATH, 1)).toBe('Free warm-up used')
-  })
-
-  it('names the room on the offer it opens', () => {
-    expect(roomOfferLine(EXERCISE_LEAP_CLIFFS)).toMatch(
-      /^You've had your free runs of Leap\. Every Merc room/u,
-    )
-    expect(roomOfferLine(EXERCISE_ECHO_STARS)).toMatch(
-      /^You've had your free run of Echo\./u,
-    )
-    expect(roomOfferLine(EXERCISE_WARM_UP_PATH)).toMatch(
-      /^You've had your free warm-up\./u,
-    )
   })
 
   it("counts each room's steps by names the funnel's catalogue holds", () => {

@@ -46,7 +46,8 @@ import { nativeRunControls, nativeShellApi } from '@/stores/native-shell-store'
 import { showNotification } from '@/stores/notifications-store'
 import { CLOUD_VIEW_EVENT } from './cloud-measure'
 import type { KaraokeSongs } from './karaoke-songs'
-import { awaitSubscription, CLOUD_NAME, karaokeSongs, refreshKaraokeSongs, songsOnTheWay, } from './karaoke-songs'
+import { awaitSubscription, karaokeSongs, refreshKaraokeSongs, songsOnTheWay, } from './karaoke-songs'
+import { KARAOKE_SONGS } from './karaoke-songs.cloud.messages'
 
 /**
  * Where an offer was opened from. The onboarding opens it at its end (beat
@@ -310,9 +311,6 @@ export async function askBeforeOffering(
   }
 }
 
-/** Said once a sign-in has brought this phone's purchase to the account. */
-export const CARRIED_LINE = `Your ${CLOUD_NAME} subscription is on this account now.`
-
 /**
  * After a sign-in: a subscription this phone bought signed out goes to the
  * account, and the server is asked again, until it has heard of the move.
@@ -326,7 +324,7 @@ export async function settleCloudAfterSignIn(): Promise<KaraokeCarryOutcome> {
       ? 'nothing'
       : await carry().catch(() => 'failed' as const)
   if (carried === 'moved') {
-    showNotification(CARRIED_LINE, 'success')
+    showNotification(KARAOKE_SONGS.carried, 'success')
     await waitForSongs()
   } else {
     await refreshKaraokeSongs()

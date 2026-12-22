@@ -41,7 +41,8 @@ vi.mock('@/db/services/auth-service', () => ({
 
 import { actAsIpad } from '@/tests/helpers/ipad-navigator'
 import type { KaraokeSongs } from './karaoke-songs'
-import { awaitSubscription, collectLine, CONFIRM_FOR_FREE_SONG_LINE, confirmCostLine, confirmEmailForFreeSong, freeSongUsed, freeSongWithheld, importChip, importLine, karaokeSongs, nextFreeSongLine, nextFreeSongOn, noSongsLeftLine, refreshKaraokeSongs, resetKaraokeSongsForTests, restoreNote, songsOnTheWay, songsOptionRow, STEMS_KEPT_DAYS, subscriptionStatusLine, } from './karaoke-songs'
+import { awaitSubscription, collectLine, confirmCostLine, confirmEmailForFreeSong, freeSongUsed, freeSongWithheld, importChip, importLine, karaokeSongs, nextFreeSongLine, nextFreeSongOn, noSongsLeftLine, refreshKaraokeSongs, resetKaraokeSongsForTests, restoreNote, songsOnTheWay, songsOptionRow, STEMS_KEPT_DAYS, subscriptionStatusLine, } from './karaoke-songs'
+import { KARAOKE_SONGS } from './karaoke-songs.cloud.messages'
 
 const subscriber: KaraokeSongs = {
   left: 18,
@@ -362,7 +363,7 @@ describe('a free song a month the account does not get yet', () => {
     expect(
       confirmEmailForFreeSong({ ...unconfirmed, authProvider: 'anonymous' }),
     ).toBe(false)
-    expect(CONFIRM_FOR_FREE_SONG_LINE).toBe(
+    expect(KARAOKE_SONGS.confirmEmail).toBe(
       'Confirm your email for 1 free song a month.',
     )
   })

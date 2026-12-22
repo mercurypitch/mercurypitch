@@ -12,9 +12,14 @@
 // so the numbers stay), the plan row with the store's own price in the
 // largest price type, one full-width Subscribe, the renewal terms, and
 // Restore purchase, Terms and Privacy. Above the plan, one sentence says
-// what is free without the subscription (STAYS_FREE_LINE): the owner put it
+// what is free without the subscription (`staysFree`): the owner put it
 // back for 1.0, so the offer itself says the app is there to use without
 // subscribing. The art gives up the two lines it takes.
+//
+// THE WORDS are messages (cloud-offer.cloud.messages.ts), and what each line
+// promises is in its note there: read it before changing one, and the
+// stores' rules with it. A line that waits to be read (the status line's) is
+// kept as what reads it, so it follows the app's language while it is up.
 //
 // THE PRICE'S OWN SLOT (§4.3). The price, a placeholder while the store is
 // asked, or Retry when it could not say. The store's other answers (none to
@@ -29,7 +34,11 @@
 //
 // WHO IS ASKED WHAT (§4.3). Without an account, a text button under
 // Subscribe offers the free song an account brings; it hands over to the
-// account sheet the shell names (`onAccount`). A signed-in singer whose free
+// account sheet the shell names (`onAccount`). It names the confirmed email
+// because the server does (getsFreeSong, db-worker songs-allowance.ts;
+// owner, 16 Oct): Apple, Google and an emailed code confirm it as the
+// account is made, and a password account made on the web waits for its
+// confirm link. A signed-in singer whose free
 // song is used is told when the next one comes, above the plan; one the
 // server gives none a month (`monthly` false) is never told that, and is
 // asked to confirm their email only when /api/auth/me says it is not
@@ -63,65 +72,44 @@ import { Spinner } from '@/components/shared/Spinner'
 import { readMe } from '@/db/services/auth-me-service'
 import { accountHeld } from '@/db/services/auth-service'
 import { trackEvent } from '@/lib/analytics'
-import { deviceNoun, thisDeviceLower, yourDevice } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
 import { isAppleTouchDevice } from '@/lib/device-tier'
-import { ROOM_EVENTS, ROOM_OFFER_TITLE, roomOfferLine } from '@/lib/free-taste'
+import type { PremiumExerciseId } from '@/lib/domain/exercise-contracts'
+import { EXERCISE_WARM_UP_PATH } from '@/lib/domain/exercise-contracts'
+import { FREE_RUNS, ROOM_EVENTS } from '@/lib/free-taste'
 import { PRIVACY_URL, TERMS_URL } from '@/lib/legal-links'
+import { exerciseName } from '@/stores/exercise-names'
 import type { KaraokeOffer } from '@/stores/native-shell-store'
 import { nativeShellApi } from '@/stores/native-shell-store'
 import heroArt from './assets/paywall-two-lights.webp'
 import { PURCHASE_EVENT } from './cloud-measure'
+import { CLOUD_OFFER } from './cloud-offer.cloud.messages'
 import styles from './cloud-offer.module.css'
 import { askCloudPlan, closeCloudOffer, cloudOffer, cloudOfferGuest, cloudPlan, cloudPriceAskable, showCloudSubscribed, } from './cloud-offer-store'
-import { awaitSubscription, CLOUD_NAME, CONFIRM_FOR_FREE_SONG_LINE, confirmEmailForFreeSong, freeSongUsed, freeSongWithheld, KARAOKE_PLAN, karaokeSongs, nextFreeSongLine, refreshKaraokeSongs, restoreNote, songsOnTheWay, } from './karaoke-songs'
-
-/** The sheet's name, and its title: what the singer gets (E3). */
-export const CLOUD_OFFER_TITLE = 'Sing your own songs'
+import { awaitSubscription, CLOUD_NAME, confirmEmailForFreeSong, freeSongUsed, freeSongWithheld, KARAOKE_PLAN, karaokeSongs, nextFreeSongLine, refreshKaraokeSongs, restoreNote, songsOnTheWay, } from './karaoke-songs'
+import { KARAOKE_SONGS } from './karaoke-songs.cloud.messages'
 
 /**
- * The line under Subscribe for a singer without an account (§4.3). It names
- * the confirmed email because the server does: the month's free song goes
- * only to an account with its email confirmed (getsFreeSong, db-worker
- * songs-allowance.ts; owner, 16 Oct). Apple, Google and an emailed code
- * confirm it as the account is made; a password account made on the web
- * waits for its confirm link.
+ * The line under the title when a room opened the offer: the taste just
+ * used, and what the subscription opens. The room is named as its bar names
+ * it (exercise-names.ts).
  */
-export const FREE_ACCOUNT_LINE =
-  'Sign up and confirm your email for 1 free song a month'
+function roomOfferLine(id: PremiumExerciseId): string {
+  const had =
+    id === EXERCISE_WARM_UP_PATH
+      ? CLOUD_OFFER.roomWarmUp
+      : CLOUD_OFFER.roomRuns(FREE_RUNS[id] === 1 ? 'one' : 'more', {
+          room: exerciseName(id),
+        })
+  return `${had} ${CLOUD_OFFER.roomOpens}`
+}
 
-/** The renewal terms, as both stores ask (§4.2). */
-export const CLOUD_TERMS =
-  'Renews every month until you cancel. Cancel any time in Settings.'
-
-/**
- * What a singer has without the subscription, in one sentence above the
- * plan: an offer has to make clear whether the app can be used without
- * subscribing (Google Play's subscription policy). It names only what no
- * build with this sheet counts or holds back: the Sing room, the Ear Lab's
- * drills and the Karaoke room's example songs. The premium rooms' free runs
- * (free-taste.ts) and an account's free song of the month are counted, and
- * the server can switch the song off, so nothing here promises them, a
- * number or how long. Two lines on a phone: the sheet is laid out for that
- * (cloud-offer.module.css, .staysFree).
- */
-export const STAYS_FREE_LINE =
-  'The Sing room, the Ear Lab drills and the example songs are free without a subscription.'
-
-/**
- * Subscribe found the store account already paying for the subscription,
- * filed under another account. It never moves by itself, since a phone can
- * be shared (owner rule D2): Restore purchase, in this sheet's footer, is
- * the way to move it.
- */
-export const HELD_ELSEWHERE_LINE =
-  "You're already subscribed, on another account. Tap Restore purchase to move it here."
-
-/** The store a purchase waits on, by its name where the phone says which. */
-function storeName(): string {
-  if (typeof navigator === 'undefined') return 'the store'
-  if (isAppleTouchDevice(navigator)) return 'the App Store'
-  if (/\bAndroid\b/u.test(navigator.userAgent)) return 'Google Play'
-  return 'the store'
+/** The store a purchase waits on, where the phone says which. */
+function storeHere(): 'store' | 'appStore' | 'googlePlay' {
+  if (typeof navigator === 'undefined') return 'store'
+  if (isAppleTouchDevice(navigator)) return 'appStore'
+  if (/\bAndroid\b/u.test(navigator.userAgent)) return 'googlePlay'
+  return 'store'
 }
 
 /**
@@ -132,17 +120,21 @@ function storeName(): string {
  */
 export const SLOW_PURCHASE_MS = 8000
 
-/** Offline, Subscribe and Restore say so before they ask anything. */
-export const OFFLINE_LINE =
-  "You're offline. Connect to the internet, then try again."
-
-/** What the price's slot says while a Subscribe waits on the store. */
+/** What the status line says while a Subscribe waits on the store. */
 export function purchaseWaitLine(slow: boolean): string {
-  const store = storeName()
   return slow
-    ? `Still waiting for ${store}. A slow connection makes this take longer; your songs arrive as soon as it confirms.`
-    : `Waiting for ${store} to confirm…`
+    ? CLOUD_OFFER.stillWaiting(storeHere())
+    : CLOUD_OFFER.waiting(storeHere())
 }
+
+/** What the status line says, kept as what reads it: a Solid setter handed
+ *  a bare function would call it. */
+interface Note {
+  readonly read: () => string
+}
+
+/** Offline, Subscribe and Restore say so before they ask anything. */
+const OFFLINE: Note = { read: () => CLOUD_OFFER.offline }
 
 /** No connection at all, as the browser knows it. */
 function isOffline(): boolean {
@@ -158,23 +150,36 @@ export interface CloudStep {
 /**
  * The three steps (§4.2), naming the device in hand. Android has no Files
  * app to name, so its first step says where the song comes from instead.
+ * Each word is read as it is drawn, so the list stands as the language
+ * changes.
  */
 export function cloudSteps(platform?: string): readonly CloudStep[] {
   return [
     {
-      title:
-        platform === 'android'
-          ? `Pick a song from ${yourDevice()}`
-          : 'Pick a song from Files',
-      detail: 'MP3, M4A, WAV or FLAC, up to 12 minutes',
+      get title() {
+        return platform === 'android'
+          ? CLOUD_OFFER.pickFromDevice(deviceNoun())
+          : CLOUD_OFFER.pickFromFiles
+      },
+      get detail() {
+        return CLOUD_OFFER.pickDetail
+      },
     },
     {
-      title: 'Our servers take the voice out',
-      detail: 'Keep it as a quiet guide, or switch it off',
+      get title() {
+        return CLOUD_OFFER.split
+      },
+      get detail() {
+        return CLOUD_OFFER.splitDetail
+      },
     },
     {
-      title: `Sing it on ${thisDeviceLower()}`,
-      detail: 'Saved here. Plays offline.',
+      get title() {
+        return CLOUD_OFFER.sing(deviceNoun())
+      },
+      get detail() {
+        return CLOUD_OFFER.singDetail
+      },
     },
   ]
 }
@@ -291,7 +296,7 @@ export interface CloudOfferProps {
 
 export function CloudOffer(props: CloudOfferProps): JSX.Element {
   const [price, setPrice] = createSignal<Price>({ kind: 'asking' })
-  const [note, setNote] = createSignal<string | null>(null)
+  const [note, setNote] = createSignal<Note | null>(null)
   const [buying, setBuying] = createSignal(false)
   /** The store has taken longer than SLOW_PURCHASE_MS to answer. */
   const [slow, setSlow] = createSignal(false)
@@ -302,7 +307,7 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
   /** The premium room that opened it, its free taste used, or undefined. */
   const room = () => cloudOffer()?.room
   const title = (): string =>
-    room() === undefined ? CLOUD_OFFER_TITLE : ROOM_OFFER_TITLE
+    room() === undefined ? CLOUD_OFFER.title : CLOUD_OFFER.roomTitle
   const offering = (): boolean => view() === 'offer'
 
   // A signed-in singer the server gives no free song a month is asked to
@@ -370,17 +375,18 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
     return now.kind === 'priced' ? now.offer : null
   }
 
-  /** What the price's slot says beside it: today's sentences, unchanged. */
+  /** What the status line says: the store at work, its last answer, or why
+   *  there is no price. */
   const said = (): string => {
     // While the store works, the line says so (purchaseWaitLine).
     if (buying()) return purchaseWaitLine(slow())
     const told = note()
-    if (told !== null) return told
+    if (told !== null) return told.read()
     switch (price().kind) {
       case 'unavailable':
-        return 'Subscriptions are not available yet.'
+        return CLOUD_OFFER.notAvailable
       case 'failed':
-        return 'The price could not be loaded. Check the connection and try again.'
+        return CLOUD_OFFER.priceFailed
       default:
         return ''
     }
@@ -391,7 +397,7 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
     setNote(null)
     // Offline, the store cannot answer: say so now, not after a wait.
     if (isOffline()) {
-      setNote(OFFLINE_LINE)
+      setNote(OFFLINE)
       return
     }
     setBuying(true)
@@ -416,23 +422,21 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
         showCloudSubscribed()
         return
       case 'held-elsewhere':
-        setNote(HELD_ELSEWHERE_LINE)
+        // It never moves by itself, since a phone can be shared (owner rule
+        // D2): Restore purchase, in this sheet's footer, moves it.
+        setNote({ read: () => CLOUD_OFFER.heldElsewhere })
         return
       case 'pending':
-        setNote(
-          'The purchase is waiting for approval. The songs arrive once it is approved.',
-        )
+        setNote({ read: () => CLOUD_OFFER.pending })
         return
       case 'cancelled':
         return
       case 'unavailable':
-        setNote('Subscriptions are not available yet.')
+        setNote({ read: () => CLOUD_OFFER.notAvailable })
         return
       case 'failed':
         setNote(
-          isOffline()
-            ? OFFLINE_LINE
-            : 'The store could not complete the purchase. Try again in a moment.',
+          isOffline() ? OFFLINE : { read: () => CLOUD_OFFER.purchaseFailed },
         )
     }
   }
@@ -441,7 +445,7 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
     const api = nativeShellApi()?.karaokeSubscription
     setNote(null)
     if (isOffline()) {
-      setNote(OFFLINE_LINE)
+      setNote(OFFLINE)
       return
     }
     setRestoring(true)
@@ -450,7 +454,7 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
         ? 'unavailable'
         : await api.restore().catch(() => 'failed' as const)
     setRestoring(false)
-    setNote(restoreNote(outcome))
+    setNote({ read: () => restoreNote(outcome) })
     if (outcome !== 'restored') return
     const songs = await awaitSubscription(async () =>
       refreshKaraokeSongs({ identify: true }),
@@ -464,12 +468,16 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
   /** What the subscribed sheet says of the songs: here, or coming. */
   const songsArrival = (): string => {
     if (karaokeSongs().subscribed) {
-      return `${karaokeSongs().perPeriod} songs a month are yours.`
+      return CLOUD_OFFER.songsHere(karaokeSongs().perPeriod)
     }
-    return songsOnTheWay()
-      ? 'Your songs are on their way. They arrive in a moment.'
-      : 'Your songs arrive within a few minutes.'
+    return songsOnTheWay() ? CLOUD_OFFER.songsComing : CLOUD_OFFER.songsLate
   }
+
+  /** The same, and the account that keeps them, where there is none. */
+  const doneLine = (): string =>
+    accountHeld()
+      ? songsArrival()
+      : `${songsArrival()} ${CLOUD_OFFER.keepWithAccount(deviceNoun())}`
 
   const panelClass = (): string =>
     offering()
@@ -482,7 +490,7 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
       close={() => {
         closeCloudOffer(offering() ? 'not-now' : 'done')
       }}
-      ariaLabel={offering() ? title() : "You're subscribed"}
+      ariaLabel={offering() ? title() : CLOUD_OFFER.subscribed}
       snap={offering() ? 'tall' : 'content'}
       class={panelClass()}
       backdropClass={styles.scrim}
@@ -497,7 +505,7 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
                 closeCloudOffer('not-now')
               }}
             >
-              Not now
+              {CLOUD_OFFER.notNow}
             </button>
             <div class={styles.hero} aria-hidden="true">
               <div class={styles.heroBloom}>
@@ -540,7 +548,7 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
               </For>
             </ol>
             <div class={styles.deal}>
-              <p class={styles.staysFree}>{STAYS_FREE_LINE}</p>
+              <p class={styles.staysFree}>{CLOUD_OFFER.staysFree}</p>
               <Show when={freeSongUsed(karaokeSongs(), accountHeld())}>
                 <p class={styles.freeLine}>{nextFreeSongLine()}</p>
               </Show>
@@ -550,16 +558,17 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
                   askToConfirm() === true
                 }
               >
-                <p class={styles.freeLine}>{CONFIRM_FOR_FREE_SONG_LINE}</p>
+                <p class={styles.freeLine}>{KARAOKE_SONGS.confirmEmail}</p>
               </Show>
               <div class={styles.plan}>
                 <p class={styles.planText}>
                   <span class={styles.planTitle}>
-                    {`${karaokeSongs().perPeriod} songs a month`}
+                    {KARAOKE_SONGS.perMonth(karaokeSongs().perPeriod)}
                   </span>{' '}
                   <span class={styles.planDetail}>
-                    {/* The cap held to its "up to": never alone on a line. */}
-                    {`Unused songs carry over, up to\u00a0${karaokeSongs().cap ?? KARAOKE_PLAN.carryOverCap}`}
+                    {CLOUD_OFFER.carryOver(
+                      karaokeSongs().cap ?? KARAOKE_PLAN.carryOverCap,
+                    )}
                   </span>
                 </p>
                 <div class={styles.priceSlot} data-testid="cloud-price">
@@ -568,14 +577,14 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
                       {(offer) => (
                         <>
                           <span class={styles.amount}>{offer().priceText}</span>{' '}
-                          <span class={styles.per}>a month</span>
+                          <span class={styles.per}>{CLOUD_OFFER.perMonth}</span>
                         </>
                       )}
                     </Match>
                     <Match when={price().kind === 'asking'}>
                       <span class={styles.asking}>
                         <span class={styles.srOnly}>
-                          Asking the store for the price
+                          {CLOUD_OFFER.askingPrice}
                         </span>
                       </span>
                     </Match>
@@ -585,7 +594,7 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
                         class={styles.retry}
                         onClick={askPrice}
                       >
-                        Retry
+                        {CLOUD_OFFER.retry}
                       </button>
                     </Match>
                   </Switch>
@@ -601,10 +610,10 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
                 aria-busy={buying() ? 'true' : undefined}
                 onClick={() => void subscribe()}
               >
-                <Show when={buying()} fallback="Subscribe">
+                <Show when={buying()} fallback={CLOUD_OFFER.subscribe}>
                   <span class={styles.subscribeBusy}>
                     <Spinner size={18} />
-                    Subscribing…
+                    {CLOUD_OFFER.subscribing}
                   </span>
                 </Show>
               </button>
@@ -614,7 +623,7 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
                   class={styles.freeAccount}
                   onClick={openAccount}
                 >
-                  {FREE_ACCOUNT_LINE}
+                  {CLOUD_OFFER.freeAccount}
                 </button>
               </Show>
             </div>
@@ -622,7 +631,7 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
               {/* Terms for a renewal only with the price it renews at. */}
               <Show when={priced()}>
                 <p class={styles.terms} data-testid="cloud-terms">
-                  {CLOUD_TERMS}
+                  {CLOUD_OFFER.terms}
                 </p>
               </Show>
               <p class={styles.footer}>
@@ -632,15 +641,17 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
                   aria-busy={restoring() ? 'true' : undefined}
                   onClick={() => void restore()}
                 >
-                  {restoring() ? 'Restoring…' : 'Restore purchase'}
+                  {restoring()
+                    ? CLOUD_OFFER.restoring
+                    : CLOUD_OFFER.restorePurchase}
                 </button>
                 <span aria-hidden="true">·</span>
                 <a href={TERMS_URL} target="_blank" rel="noopener noreferrer">
-                  Terms
+                  {CLOUD_OFFER.termsLink}
                 </a>
                 <span aria-hidden="true">·</span>
                 <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer">
-                  Privacy
+                  {CLOUD_OFFER.privacyLink}
                 </a>
               </p>
             </div>
@@ -649,11 +660,11 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
         <Match when={view() === 'subscribed'}>
           <div class={styles.done} data-testid="cloud-subscribed">
             <div class={styles.doneHead}>
-              <h2 class={styles.doneTitle}>You're subscribed</h2>
+              <h2 class={styles.doneTitle}>{CLOUD_OFFER.subscribed}</h2>
               <button
                 type="button"
                 class={styles.doneClose}
-                aria-label="Close"
+                aria-label={CLOUD_OFFER.close}
                 onClick={() => {
                   closeCloudOffer('done')
                 }}
@@ -661,9 +672,7 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
                 <CloseGlyph />
               </button>
             </div>
-            <p class={styles.doneText}>
-              {`${songsArrival()}${accountHeld() ? '' : ` Keep them with an account, so your subscription and your songs follow you to a new ${deviceNoun()}.`}`}
-            </p>
+            <p class={styles.doneText}>{doneLine()}</p>
             <div class={styles.doneActions}>
               <Show when={!accountHeld()}>
                 <button
@@ -671,7 +680,7 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
                   class={styles.subscribe}
                   onClick={signInAfterPurchase}
                 >
-                  Sign in
+                  {CLOUD_OFFER.signIn}
                 </button>
               </Show>
               <button
@@ -681,7 +690,7 @@ export function CloudOffer(props: CloudOfferProps): JSX.Element {
                   closeCloudOffer('done')
                 }}
               >
-                {accountHeld() ? 'Done' : 'Later'}
+                {accountHeld() ? CLOUD_OFFER.done : CLOUD_OFFER.later}
               </button>
             </div>
           </div>
