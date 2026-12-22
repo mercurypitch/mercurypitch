@@ -19,7 +19,7 @@
 //   the pill          a button at the side of the stage that is dragged to
 //                     set a level
 //   the studio        where the songs are kept in groups and playlists; the
-//                     button that opens it says "Manage songs"
+//                     row that opens it says "Manage songs"
 //   example songs     the songs that come with the app
 //
 // Karaoke is the room's name and stays as it is. AirPlay, Control Center and
