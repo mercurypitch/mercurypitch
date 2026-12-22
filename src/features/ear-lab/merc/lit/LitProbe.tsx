@@ -9,17 +9,21 @@
 // lit, because where the note sits is the question. At the reveal the
 // orb takes the degree's name, its place on the scale lights teal with a
 // thread from the orb to it, and after a wrong pick the pick is marked
-// red and the note falls home to Do.
+// red and the note falls home to Do. Where Do Re Mi are the names of the
+// notes themselves (degree-words.ts) the scale is written in numbers, and
+// the orb takes the degree's number alone.
 // ============================================================
 
 import type { JSX } from 'solid-js'
 import { createMemo, For, Show } from 'solid-js'
 import type { TuningForkProps } from '@/features/ear-lab/TuningFork'
-import { HOME_DEGREES } from '@/lib/ear/item-bank'
+import { degreeInFull, degreesBySyllable, degreeWord, } from '@/lib/ear/degree-words'
+import { degreeLabel, HOME_DEGREES } from '@/lib/ear/item-bank'
 import { arrivalAge, useArrivals, useStageClock } from './clock'
 import { circleD, easeInOut, easeOut, hundredth, lerp, lineD, progress, tenth, } from './draw'
 import { Glow, LitDefs, litIds, Orb, paint, RED, Ring, TEAL_PALE } from './kit'
 import styles from './lit.module.css'
+import { LIT_PROBE } from './lit-probe.messages'
 
 const CADENCE = ['I', 'IV', 'V', 'I']
 const LAMP_W = 50
@@ -30,6 +34,9 @@ const ORB_X = 168
 const R = 62
 const COLUMN_X = 340
 const COLUMN_TOP = 74
+/** How far under the orb's center the degree stands when its number is all
+ *  it says: half the height of a 28 px figure. */
+const ALONE_Y = 10
 /** How long a cadence lamp stays full after its chord lands. */
 const LAMP_MS = 460
 
@@ -101,12 +108,15 @@ export function LitProbe(props: TuningForkProps): JSX.Element {
 
   const label = (): string => {
     const reveal = props.reveal
-    if (reveal !== null)
-      return `A glass orb over the scale: ${reveal.solfege} (${reveal.degree})`
-    if (props.ringing) return 'A glass orb, the note ringing'
+    if (reveal !== null) {
+      return LIT_PROBE.told({
+        degree: degreeInFull(reveal.solfege, String(reveal.degree)),
+      })
+    }
+    if (props.ringing) return LIT_PROBE.ringing
     return props.cadenceStep > 0 && props.cadenceStep < 4
-      ? `A glass orb, the cadence's chord ${props.cadenceStep} of 4`
-      : 'A glass orb over the scale'
+      ? LIT_PROBE.cadence({ chord: props.cadenceStep })
+      : LIT_PROBE.atRest
   }
 
   return (
@@ -192,22 +202,24 @@ export function LitProbe(props: TuningForkProps): JSX.Element {
           <g opacity={hundredth(revealed())}>
             <text
               x={ORB_X}
-              y={orbY() + 4}
+              y={orbY() + (degreesBySyllable() ? 4 : ALONE_Y)}
               class={`${styles.title} ${styles.edged}`}
               text-anchor="middle"
               data-part="solfege"
             >
-              {reveal().solfege}
+              {degreeWord(reveal().solfege, String(reveal().degree))}
             </text>
-            <text
-              x={ORB_X}
-              y={orbY() + 28}
-              class={styles.number}
-              text-anchor="middle"
-              data-part="degree"
-            >
-              {reveal().degree}
-            </text>
+            <Show when={degreesBySyllable()}>
+              <text
+                x={ORB_X}
+                y={orbY() + 28}
+                class={styles.number}
+                text-anchor="middle"
+                data-part="degree"
+              >
+                {reveal().degree}
+              </text>
+            </Show>
           </g>
         )}
       </Show>
@@ -241,7 +253,7 @@ export function LitProbe(props: TuningForkProps): JSX.Element {
                 class={diatonic ? styles.caption : styles.small}
                 text-anchor="end"
               >
-                {row.solfege}
+                {degreeWord(row.solfege, degreeLabel(row))}
               </text>
             </>
           )
@@ -253,7 +265,7 @@ export function LitProbe(props: TuningForkProps): JSX.Element {
         class={styles.small}
         text-anchor="middle"
       >
-        home
+        {LIT_PROBE.home}
       </text>
 
       <Show when={answerRow() >= 0}>
