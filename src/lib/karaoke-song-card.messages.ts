@@ -29,8 +29,8 @@ import { defineCopy, select } from '@/lib/i18n/copy'
 
 const EN = {
   // ── Where the song is from ──
-  // A small mark on the card: a song that came with the app, or one of the
-  // singer's own.
+  // A small mark on the card, and on a song Mercury Sing found: a song that
+  // came with the app, or one of the singer's own.
   example: 'Example',
   yourSong: 'Your song',
 
@@ -98,7 +98,8 @@ const EN = {
     'vocal-midi': 'Deselect MIDI',
   }),
   // A mark on the vocal's button once the song is indexed, and its tip. Then
-  // the tip of the arrow that indexes it, again and for the first time.
+  // the tip of the arrow that indexes it, again and for the first time. The
+  // mark is the feature's name, which heads the views it finds a song in.
   mercurySing: 'Mercury Sing',
   indexed: 'Mercury Sing can find this song',
   indexAgain: 'Re-index for Mercury Sing',

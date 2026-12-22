@@ -74,7 +74,8 @@ const EN = {
   chooseOther: 'Choose another song.',
 
   // ── The song's line, at the top ──
-  // Its title when the song has none.
+  // Its title when the song has none, and the name of one Mercury Sing finds
+  // that has none.
   untitled: 'Your song',
   // The whole line, to a screen reader: what a tap does.
   openSongs: '{title}. Open the songs',

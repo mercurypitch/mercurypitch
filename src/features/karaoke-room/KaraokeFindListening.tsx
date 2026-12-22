@@ -24,7 +24,9 @@
 
 import type { Accessor, JSX } from 'solid-js'
 import { createEffect, createMemo, For, Index, onCleanup, Show } from 'solid-js'
+import { KARAOKE_STAGE } from '@/components/karaoke-stage.messages'
 import { createMercurySingEngine } from '@/features/mercury-sing/mercury-sing-engine'
+import { KARAOKE_FIND } from './karaoke-find.messages'
 import { karaokeNotesHold, karaokeNotesState } from './karaoke-notes-reader'
 import styles from './karaoke-room.module.css'
 import type { FingerprintMiss, MercurySingCandidateView, MercurySingHost, MercurySingLibraryEntry, } from './karaoke-room-find'
@@ -128,7 +130,9 @@ function MatchRow(props: MatchRowProps): JSX.Element {
           </span>
         </span>
         <span class={styles.songLength}>
-          {props.leading && props.arming ? 'This one?' : 'Play'}
+          {props.leading && props.arming
+            ? KARAOKE_FIND.thisOne
+            : KARAOKE_STAGE.play}
         </span>
       </button>
     </li>
@@ -203,7 +207,7 @@ export function KaraokeFindListening(props: ListeningProps): JSX.Element {
           onClick={() => props.again()}
           data-testid="karaoke-find-again"
         >
-          Listen again
+          {KARAOKE_FIND.listenAgain}
         </button>
       </Show>
 
@@ -212,7 +216,7 @@ export function KaraokeFindListening(props: ListeningProps): JSX.Element {
         fallback={
           <Show when={roster().length > 0 && engine.status() !== 'launching'}>
             <section class={styles.group}>
-              <h3 class={styles.groupTitle}>Listening for</h3>
+              <h3 class={styles.groupTitle}>{KARAOKE_FIND.listeningFor}</h3>
               <ul class={styles.songList}>
                 <For each={roster()}>
                   {(song) => (
@@ -239,13 +243,13 @@ export function KaraokeFindListening(props: ListeningProps): JSX.Element {
                   )}
                 </For>
               </ul>
-              <p class={styles.groupNote}>A tap plays a song from the top.</p>
+              <p class={styles.groupNote}>{KARAOKE_FIND.fromTheTop}</p>
             </section>
           </Show>
         }
       >
         <section class={styles.group}>
-          <h3 class={styles.groupTitle}>Closest</h3>
+          <h3 class={styles.groupTitle}>{KARAOKE_FIND.closest}</h3>
           <ul class={styles.songList}>
             <Index each={engine.candidates()}>
               {(candidate) => (
@@ -258,9 +262,7 @@ export function KaraokeFindListening(props: ListeningProps): JSX.Element {
               )}
             </Index>
           </ul>
-          <p class={styles.groupNote}>
-            Tap your song, and it plays from where you are.
-          </p>
+          <p class={styles.groupNote}>{KARAOKE_FIND.fromWhereYouAre}</p>
         </section>
       </Show>
     </>
