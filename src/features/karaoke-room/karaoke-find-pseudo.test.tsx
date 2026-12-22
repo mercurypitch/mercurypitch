@@ -73,8 +73,18 @@ const STATES: Readonly<Record<string, Listening>> = {
   },
   'songs it looks through': {
     status: 'listening',
-    songs: [{ notes: { kind: 'idle' }, miss: null }],
+    songs: [
+      { notes: { kind: 'idle' }, miss: null },
+      { notes: { kind: 'read' }, miss: null },
+    ],
     looking: true,
+  },
+  'songs it has looked through': {
+    status: 'listening',
+    songs: [
+      { notes: { kind: 'idle' }, miss: 'no-notes' },
+      { notes: { kind: 'read' }, miss: 'too-few' },
+    ],
   },
   'a song that waits for the singing': {
     status: 'listening',

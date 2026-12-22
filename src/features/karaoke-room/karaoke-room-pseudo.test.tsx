@@ -256,6 +256,16 @@ describe('the Karaoke room in the pseudo-language', () => {
     },
   )
 
+  it('puts a row and its value together through a message', () => {
+    openOptions(notesOf('has them'), LEFT)
+    setAppLocale('en-XA')
+    // The message has no letter of its own for the sweep to read, only the
+    // two names it is given: its brackets say that it came through the layer.
+    expect(screen.getByText(LEFT.value).getAttribute('aria-label')).toMatch(
+      /^⟦Songs this month: 18 of 20 left.*⟧$/u,
+    )
+  })
+
   it('says what a tap did, and names the option beside the gear, in the language of the app', async () => {
     const said = async (): Promise<string[]> => [
       ...(await everyNotice()),
