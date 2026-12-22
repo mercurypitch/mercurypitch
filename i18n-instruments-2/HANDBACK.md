@@ -1,41 +1,47 @@
 # Phase 4d, instruments part 2: Guitar, the page and its practice modes: hand-back
 
-Branch `feat/native-v1-i18n-instruments-2`, worktree `/home/user/wt/i18n-instruments-2`, on origin/main
-**db01a7400** (#1584). Head **bb31248b3**, 6 commits, aetheris007 author and committer of each, no trailers,
-nothing pushed.
+Branch `feat/native-v1-i18n-instruments-2`, worktree `/home/user/wt/i18n-instruments-2`, rebased onto origin/main
+**f93256501** (#1589). Head **9e81ec74e**, 6 commits, aetheris007 author and committer of each, no trailers,
+nothing pushed. The working tree is clean.
 
 Every path below that is not in the repository is under
 `/tmp/claude-0/s/005646870485/scratchpad/i18n-instruments-2/`. In the logs, `before` is main at db01a7400 (the shared
-builds) and `after` is this branch.
+builds) and `after` is this branch at bb31248b3, its head before the rebase.
 
-**Where it stands.** PENDING
+**Where it stands.** The part is done: every gate the brief leaves to me exits 0, the English diff among them, and all 110
+pictures are main's to the pixel. (The metrics' cheap script alone ends 1, for four counts it never collects: see Gates.)
+
+**The rebase came last.** Main moved by three commits while the pictures were taken (#1587 to #1589), none of them on a
+file of mine but the two shared docs. In `CONVENTIONS.md` a note of #1589 and one of mine met at the same place, and both
+stay. What this branch changes outside `docs/agent` is the same to the byte as before, by one sha256 of the whole diff
+(`tmp/patch-before.sha`). So I ran again what the rest of the tree can change (the typecheck, lint, the tests, layers, the
+English diff), and did not make the builds and the pictures a second time: they are bb31248b3's, beside db01a7400's. The
+copy of this branch squashed into `feat/native-v1-i18n-es-7` (af89704c8) has the same code and tests.
 
 **Things to know first**
 
 1. **The Spanish has nothing to follow.** No key was added to, changed in or removed from a module that was on
    main. The two modules are new: `GUITAR_ROOM` (34 keys, 44 English strings) and `GUITAR_MODES` (52 keys, 98).
-2. **Two rows of the practice modes have no room for Spanish at 390 px**: Melody's, and Transcribe's once a
-   recording is loaded. The English fills both already (Melody's wraps, Transcribe's runs 12 px past its end), so
-   their words have the English's length as their budget, and the glossary's own words do not fit ("Reproducir" has
-   4 characters, "Omitir" 4, "Parar" 4, "Sin bucle" 7). I would let those two rows wrap before the Spanish is
-   written, and then measure their budgets again. I changed no CSS, but I tried it in the built app
-   (`tools/wrap-rows.mjs`, `logs/wrap-rows.log`, `shots/explore/wrap-*.png`): `flex-wrap: wrap` on
-   `.gp-transcription-hud`, `.gp-transcription-right`, `.gp-tt-hud` and `.gp-tt-right`, and `white-space: nowrap` on
-   the texts in them. In English both rows then draw every word whole, at 79 px of height where they have 78 and 60
-   now. The glossary's own Spanish words fit whole too, with the last button alone on a third line (116 px).
-3. **I found four defects on main while I drove the room**, and left them alone. The first is worth a fix of its
+2. **Your es-7 has the Spanish of both modules already, and its fix for the two full rows has to come with it.** On this
+   branch Melody's row, and Transcribe's once a recording is loaded, keep main's layout. The English overfills both, so
+   their words have the English's length as their budget, and "Omitir", "Pausar", "Parar" or "En bucle" would fail the
+   catalogs test. 86a483622 lets the two rows wrap and measures those budgets again. Before I saw it I had tried the same
+   CSS in the built app (`tools/wrap-rows.mjs`, `logs/wrap-rows.log`, `shots/explore/wrap-*.png`), and it holds: every
+   word whole, in English and in Spanish.
+3. **I found five defects on main while I drove the room**, and left them alone. The first is worth a fix of its
    own: **the Sing mode never hears a note** (under "Noticed and left alone", each with its line).
+4. **Five strings moved that the app never shows today** (decision 6): the code draws them, but no screen gets there.
 
 ## Commits, oldest first
 
 | Commit | What |
 | --- | --- |
-| a4eada393 | test(i18n): Pin the English of the Guitar page, its practice modes and its canvas |
-| 4466bada3 | feat(i18n): Move the falling-tab canvas's words into the Guitar room's messages |
-| 7948fdaab | feat(i18n): Move the Guitar page's words and its practice modes' into messages |
-| 1d07facf7 | test(i18n): Walk the Guitar page, its practice modes and its canvas in the pseudo-language |
-| c6ee7e4a7 | feat(i18n): Measure the tight slots of the Guitar room |
-| bb31248b3 | docs(agent): Note a text button's own words, a typed refusal and a word no width draws |
+| 5a24eb654 | test(i18n): Pin the English of the Guitar page, its practice modes and its canvas |
+| d2b37b0cd | feat(i18n): Move the falling-tab canvas's words into the Guitar room's messages |
+| 971ff88f0 | feat(i18n): Move the Guitar page's words and its practice modes' into messages |
+| f5db93433 | test(i18n): Walk the Guitar page, its practice modes and its canvas in the pseudo-language |
+| 1a0cea8e1 | feat(i18n): Measure the tight slots of the Guitar room |
+| 9e81ec74e | docs(agent): Note a text button's own words, a typed refusal and a word no width draws |
 
 ## What moved, file by file
 
@@ -85,11 +91,11 @@ builds) and `after` is this branch.
   in `gp-import.ts:29`, for its other readers.
 - Names and signs: the keys, "Cmaj", "I-V-vi-IV", the strings and the keys on them, "--", `{combo}x` on the canvas.
 
-## Pin tests (commit a4eada393, untouched since)
+## Pin tests (commit 5a24eb654, untouched since)
 
-Four files, 63 tests. Run in a copy of the commit itself, before any English moved, and in a copy of the head:
-4 files and 63 tests passed on both, exit 0 (`logs/final/pins-both.log`; the script first compares each copy's
-`src` with its commit, blob for blob).
+Four files, 63 tests. Run in a copy of the commit itself, before any English moved (a4eada393, as it was called before
+the rebase), and in a copy of the head: 4 files and 63 tests passed on both, exit 0 (`logs/final/pins-both.log`; the
+script first compares each copy's `src` with its commit, blob for blob). They pass on the rebased head too.
 
 | File | Tests | Holds |
 | --- | ---: | --- |
@@ -100,8 +106,8 @@ Four files, 63 tests. Run in a copy of the commit itself, before any English mov
 
 ## The English diff
 
-`node scripts/i18n-english-diff.mjs origin/main HEAD` on the head: **exit 0, "the static English held"**, 126 static
-strings the same on both sides (`logs/final/english-diff.log`). **It passed no phrase by the one or two word rule.**
+`node scripts/i18n-english-diff.mjs origin/main HEAD` on the rebased head: **exit 0, "the static English held"**, 126
+static strings the same on both sides (`logs/rebased/english-diff.log`). **It passed no phrase by the one or two word rule.**
 It lists strings built with values, all of which read the same once drawn:
 
 | Only at the fork (`GuitarPage.tsx`) | Only at the head | Pin |
@@ -116,7 +122,7 @@ It lists strings built with values, all of which read the same once drawn:
 It also lists eight strings written another number of times, such as "Skip" (2 and 1). "No playable tracks found in
 this tab." is there once more at the head, because the importer keeps its own.
 
-## Pseudo-language walks (commit 1d07facf7)
+## Pseudo-language walks (commit f5db93433)
 
 Three files, 53 tests: the page (13), the modes (36) and the canvas (4). Each opens a state in English, changes to
 the pseudo-language with the screen open, and reads it again for a plain letter.
@@ -129,7 +135,7 @@ draws, which the canvas's walk names one by one.
 each of the 110 places that read one, in a copy of the tree, and runs that file's walk. All 110 fail a walk
 (`logs/walk-mutants.log`); the places I changed after that run fail too (`logs/walk-mutants-2.log`).
 
-## Budgets, and how they were measured (commit c6ee7e4a7)
+## Budgets, and how they were measured (commit 1a0cea8e1)
 
 Characters as written, placeholders included, measured in a store-contents build at 390 by 844, and at 844 by 390
 for what a phone held upright does not draw. A slot's width over the wider of an English and a Spanish sample's
@@ -155,7 +161,7 @@ To know about:
 
 ## Builds, chunk lists, sizes
 
-I made the store contents and all contents, once each, on the head, and `assert-bundle.mjs` passed on both
+I made the store contents and all contents, once each, on bb31248b3, and `assert-bundle.mjs` passed on both
 (`logs/final/builds.log`, `bundles/store`, `bundles/all`). Main's side is `base/db01a7400/{store,all}`. **The other
 four are the pull request's**: without Cloud, the two store binaries and the web's `build:e2e` with its seven asserts.
 No Cloud word moved, no page of Drum Night's or Piano Night's loads a file of mine at first paint, and `vite.config.ts`,
@@ -178,28 +184,47 @@ build and raised no ceiling.
 
 ## Screenshots
 
-PENDING
+`tools/shots-guitar.mjs` drives the built app through 110 states, at 390 by 844 and at 844 by 390: the bar and the sheet
+of options, the neck with its lists, every practice mode in the states the app comes to, five Guitar Pro files (a
+tune, a band with drums, drums alone, one without a track, a broken one), a file dragged over the canvas, a run from its
+count-in to its score, and no microphone. It writes the words of each beside the picture, the canvas's too. The page's
+clock, its chance and its microphone are fixed, so two runs give the same pictures.
+
+- **Main's store build against mine**: 110 of 110 pictures identical, pixel for pixel (`logs/compare-shots.log`), and 110
+  of 110 the same in every word, name, tip and canvas text (`logs/compare-said.log`). Nothing in the console in any run,
+  and the only other host asked for, `api-dev.mercurypitch.com`, was refused.
+- **In the pseudo-language**, in my build with all contents (`shots/pseudo`): no word of this part stands in plain
+  English (`logs/pseudo-mine.log`). The 14 places it lists are other parts': a song's and its tracks' names, the
+  shell's skip link, and part 3's tuner, riffs, drums and devices.
+- **11 of the 142 strings are in no picture**, counted by whole messages (`logs/pseudo-reached.log`, which takes "Find
+  {note}" for drawn because the quiz's "Find all..." begins like it). Five are those of decision 6. The other six are
+  "Loading {file}…", "{n} drum part preserved" (one part beside pitched ones), the line for a tab of several drum parts
+  alone, "Failed to load tab", "PERFECT" and "GREAT". The pins and the walks hold them all.
+
+To look at: `shots/after/up-options.png`, `up-quiz-found.png`, `up-melody-turn.png`, `up-transcribe-loaded.png`,
+`up-gp-canon-band.png`, `side-run-finished.png`, and the same names in `shots/pseudo`.
 
 ## Gates
 
-On the final tree, bb31248b3, each with its log in `logs/final/`:
+Each ran on bb31248b3 (logs in `logs/final/`), and what the rest of the tree can change ran again on the rebased head,
+9e81ec74e (`logs/rebased/`, codes in `exit-codes.txt`):
 
-| Gate | Exit | |
-| --- | ---: | --- |
-| root typecheck | 0 | `typecheck.log` |
-| ESLint and prettier over the changed files | 0, 0 | |
-| `vitest related` over the changed files | 0 | 29 files, 371 tests |
-| my pins, on the commit before the move and on the head | 0, 0 | 4 files, 63 tests each |
-| `src/lib/i18n` (the budgets of the root's modules) | 0 | 9 files, 151 tests |
-| the tests that read sources as text | 0 | 63 files, 1,233 tests |
-| `test:scripts` | 0 | 410 tests |
-| the app's catalogs test | 0 | 4 tests |
-| English diff | 0 | above |
-| `gen-agent-index --check`, `git diff --check` | 0, 0 | |
-| layers, over the 21 changed files; `scan-added` | 0, 0 | 0 new, 0 gone; nothing found |
-| store contents and all contents, each with `assert-bundle.mjs` | 0, 0 | above |
-| the metrics' cheap counts (`metrics-cheap.mjs`) | | the 11 counts it collects equal the baseline; it does not collect complexity and cycles |
-| complexity and import cycles, over my files alone, on main and on the head (`tools/complexity-both.sh`) | 0, 0 | the same two functions over 15 on both sides (the canvas's 135 and 135, the page's 45 and 21); no cycle more, none less |
+| Gate | bb31248b3 | 9e81ec74e | |
+| --- | ---: | ---: | --- |
+| root typecheck | 0 | 0 | |
+| ESLint, prettier, over the changed files | 0, 0 | 0, 0 | |
+| `vitest related` over the changed files | 0 | 0 | 29 files, 371 tests |
+| my pins, on the commit before the move and on the head | 0, 0 | 0 | 4 files, 63 tests |
+| `src/lib/i18n` (the budgets of the root's modules) | 0 | 0 | 9 files, 151 tests |
+| the tests that read sources as text | 0 | 0 | 63 files, 1,233 tests |
+| `test:scripts` | 0 | 0 | 410 tests |
+| the app's catalogs test | 0 | 0 | 4 tests |
+| English diff | 0 | 0 | above |
+| `gen-agent-index --check`, `git diff --check` | 0, 0 | 0, 0 | |
+| layers, over the 21 changed files; `scan-added` | 0, 0 | 0, 0 | 0 new, 0 gone; nothing found |
+| store contents and all contents, each with `assert-bundle.mjs` | 0, 0 | not again | above |
+| the metrics' cheap counts (`metrics-cheap.mjs --check`) | 1 | 1 | all 11 counts it collects equal the baseline; it exits 1 because it does not collect the other four, complexity and cycles (next row) |
+| complexity and import cycles of my files, on main and on the head (`tools/complexity-both.sh`) | 0, 0 | not again | the same two functions over 15 on both sides (the canvas's 135 and 135, the page's 45 and 21); no cycle more, none less |
 
 **Left to the pull request's own checks**: the root's whole lint and format, `metrics:check` as a whole, the app's
 whole `pnpm check`, `pr:validate`, and the four other builds.
@@ -224,8 +249,15 @@ test changed.
    Night, the Lab and the worker keep the text they pass on.
 5. **The scales' names are written here again**, though Sing has four of them: `src/components` may not read a
    feature's module. The translator note says a scale has one name in both rooms.
-6. **"Find {note}" and "Found!" moved**, though the app does not come to them today. The code draws them, and only the
-   defect below keeps the mode from getting there.
+6. **Five strings moved that the app never shows today.** The addendum leaves a string no screen draws where it is. These
+   have a line of code that draws each, and only the room's state never comes to it:
+   - "Start" in Progressions, whose "Stop" starts it over, and "Find {note}" and "Found!" in Sing, which never hears a
+     note. Both defects are below.
+   - "Ready" in Melody and in Call and response, for a mode at rest. The room starts either as it opens
+     (`GuitarContext.tsx:240` and 245).
+
+   Left in the code they would be English on a Spanish screen from the day someone mends the mode, and "Ready" is one
+   case of a message that has one for each phase. The pins and the walks hold all five. No picture can.
 
 ## For part 3, and what else a later part reads from mine
 
@@ -242,40 +274,27 @@ test changed.
 
 ## Findings for the Spanish glossary
 
-`tools/glossary-check.mjs` holds 150 likely words against the budgets: the glossary's words where it has a row, Sing's
-where that room says the same, and the sixth Spanish's own (`feat/native-v1-i18n-es-6`: Piano, the shared bar, the song
-picker, a run's score). 129 fit (`logs/glossary-check.log`).
+I held 150 likely words against this branch's budgets (`tools/glossary-check.mjs`, `logs/glossary-check.log`): the
+glossary's where it has a row, Sing's, the sixth Spanish's, and guesses of mine. 129 fit. Then I found that es-7 has
+written both modules (3ed34f262) and given the glossary its rows (147978ad9), so here is only what the two say together.
 
-**The glossary's word, or the sixth Spanish's, does not fit:**
+**The glossary's words that do not fit this branch's budgets, and what es-7 did:**
 
-| Slot | Budget | Too long | What fits |
+| Slot | Budget here | Too long | In es-7 |
 | --- | ---: | --- | --- |
-| `GUITAR_MODES.score`, four modes | 14 | "Puntuación: {score}", 19 | "Puntos {score}", 14, as Piano's canvas has it |
-| `skip`, one word for Melody's row and Call and response's, held to Melody's | 4 | "Omitir", 6 | nothing |
-| `playAudio` | 4 | "Reproducir", 10 | "Oír", as the song picker has it |
-| `pauseAudio` | 5 | "Pausar", 6 | "Pausa" |
-| `stopAudio` | 4 | "Parar", 5 | "Fin" (my guess) |
-| `loop` | 7 | "En bucle", 8 | "Bucle" |
-| `noLoop` | 7 | "Sin bucle", 9 | "Una vez", as Piano's play mode has it |
-| `found` | 17 | "{n}/{all} halladas", 18 | "{n} de {all}" |
-| `newPhrase` | 10 | "Nueva frase", 11 | "Otra frase" |
-| `echoDone` | 12 | "Eco terminado", 13 | "Eco hecho" |
+| `GUITAR_MODES.score`, four modes | 14 | "Puntuación: {score}", 19 | "Puntos {score}", 14 |
+| `playAudio` | 4 | "Reproducir", 10 | "Oír" |
+| `skip` | 4 | "Omitir", 6 | the row wraps, budget 6 |
+| `pauseAudio`, `stopAudio` | 5, 4 | "Pausar", 6; "Parar", 5 | the row wraps, budgets 7 and 6 |
+| `loop`, `noLoop` | 7, 7 | "En bucle", 8; "Sin bucle", 9 | the row wraps, budget 8, and "Una vez" |
+| `newPhrase` | 10 | "Nueva frase", 11 | the row wraps, budget 11 |
+| `transcribe` | 10 | "Transcribir", 11 | the row wraps, budget 24 |
+| `found` | 17 | "{n}/{all} halladas", 18 | "Llevas {n}/{all}" |
+| `echoDone` | 12 | "Eco terminado", 13 | "Hecho" |
 | `GUITAR_ROOM.finished` | 9 | "COMPLETADA", 10 | "TERMINADA" |
 
-`skip`, `playAudio`, `pauseAudio`, `stopAudio`, `loop`, `noLoop` and `newPhrase` stand in the two rows that wrapping
-would free (the second thing to know, above): with it "Omitir", "Reproducir", "Pausar", "Parar", "Sin bucle", "Nueva
-frase" and "Longitud" all fit whole.
-
-**Guesses of mine that do not fit**, where there is no row: "Llamada y respuesta" in the list of modes (19 of 18),
-"¡Tu turno! Repite la llamada" (28 of 25), "Posición de {shape}" (19 of 18), "Transcribir" as Transcribe's label (11 of
-10), "Longitud" (8 of 6), "Encuentra cada {note} en el mástil" (34 of 30; "Busca cada {note} en el mástil" is 30).
-`drumsOnly` has 75: "Importada: {song}. {n} partes de batería, que esta vista de tono no reproduce", in the song
-picker's words, is 77.
-
-**Terms with no row**: fret, neck, fretboard, tab (a song written down), a pitched part and a drum part (the song picker
-says "pista melódica" and "batería"), jam, riff, tuner, call and response, to improvise, a CAGED shape and its position,
-difficulty, to transcribe, notes per second, and the four judgments PERFECT, GREAT, GOOD, MISS (the glossary keeps
-`fallo` from Merc and from a drill's answers, and the sixth Spanish has "Fallos: {missed}" on Piano's canvas).
+**Terms my files repeat that still have no row**: fretboard (es-7 writes "mástil", the neck's word), difficulty, to
+transcribe, to improvise, notes per second, and "Prev" beside "Next".
 
 ## For phase 6: numbers, dates and lists
 
@@ -298,7 +317,11 @@ Worth knowing beyond them:
   app's.** A budget too small for its English passes the second.
 - **Drive every mode to every state in the built app, not only in a test.** The fixtures of a component test reach
   states the app cannot, which is how the first defect below came to light.
-- PENDING-NOTES
+- **Press every button in the pictures' script, "Stop" too, and read what the picture says after.** That is how the
+  fourth defect came to light: the test's fixture had stopped where the app starts over.
+- **In the pseudo-language a message stands whole between its bracket and its dots**, so
+  `tools/pseudo-reached.mjs` can count exactly which messages the app came to. Matching the English takes "Ready" for
+  drawn in "Ready. Press Play".
 
 ## What is left for the next part
 
@@ -320,12 +343,16 @@ Nothing of this part's seven files. Part 3 has the rest of the room: `Tab3DHud`,
   `GuitarPage.tsx:702`), the round counts different pitches (`NoteLocatorQuiz.tsx:36`) and ends at three or four of
   them. The next round starts inside the end of the last one (`GuitarContext.tsx:233`), so the bonus of 100 for a
   whole round is never given.
+- **"Stop" in Progressions starts the progression over.** The effect that starts a mode as it opens reads
+  `chordProgression.playing()` (`GuitarContext.tsx:251`), so it runs again when that turns false and starts the
+  progression at its first chord. Only leaving the mode stops it. In `up-progressions-stopped.png` the button still
+  says "Stop" after the tap, and the chord went from G back to C.
 - **The neck marks its open strings upside down** (`InteractiveGuitarFretboardCanvas.tsx:307`, `up-neck.png`). The top
   string, the high e, is marked "E2", the B string "A2", and the lowest "E4". The names on the frets are right.
 
 **The layout at 390 px, in English, the same on main:**
 
-- **Melody's row is over-full** (`shots/after/up-melody-turn.png`). "Your turn! Play the melody" stands on three
+- **Melody's row is over-full** (`shots/after/up-melody-turn.png`; 86a483622 in es-7 mends this and the next). "Your turn! Play the melody" stands on three
   lines, "Score: 0" on two, and the list of lengths is squeezed to a sliver with no word in it. While the app plays it
   reads "3 note".
 - **Transcribe's row with a recording loaded** runs 12 px past its end: "No Loop" is cut by the edge, and "Notes: 0"
@@ -337,6 +364,8 @@ Nothing of this part's seven files. Part 3 has the rest of the room: `Tab3DHud`,
 - **In Explore and Jam four lists share the row**, so the scale's list cuts "Harmonic Minor" to "Harmonic Mi"
   (`up-neck-minor.png`), and the other long names with it.
 - **A judgment on the first string flies up behind the control bar** (`up-run-missed.png`).
+- **Held sideways, the line for a Guitar Pro file is cut** by the lower edge of the song bar (`side-gp-canon.png`), and
+  is not to be seen at all once the tab's tracks are open (`side-gp-canon-band.png`).
 - **The hint that the microphone is off** runs past its own pill and the right edge as a run starts, as part 1 saw in
   Piano.
 
@@ -355,4 +384,10 @@ Nothing of this part's seven files. Part 3 has the rest of the room: `Tab3DHud`,
 
 ## Housekeeping
 
-PENDING
+- My three preview servers (5480 to 5482) are stopped, by their PIDs, and nothing of mine listens on 5480 to 5484. The
+  scratch copies of the tree are deleted. The bundles, pictures and logs are in this folder.
+- `vite preview` ran the repository's own staging, which fetched the six stems of the Karaoke examples from the project's
+  public bucket into the worktree's ignored folders. Nothing else left the machine: every other request the built app
+  made was refused.
+- I opened no `.env` file, pushed nothing, used no other port and changed no file of another worktree. I read es-7 with
+  `git show`, and ran one `git status` in its worktree.

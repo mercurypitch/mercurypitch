@@ -1,9 +1,9 @@
 # Phase 4b, part 4: Merc's bench, the drill room, the plates and the report: hand-back
 
-Branch `feat/native-v1-i18n-ear-4`, worktree `/home/user/wt/i18n-ear-4`. Head **75db2c816**, 10 commits, aetheris007 author and
-committer of each, no trailers, nothing pushed. The working tree is clean. It stands on main's db01a7400 (#1584), so it has
-Ear Lab part 5 (#1585), the copy fixes (#1586) and the small-phone fixes in it. No conflict but the generated
-`docs/agent/INDEX.md`, which `bin/rebase-main` settles and I wrote again last.
+Branch `feat/native-v1-i18n-ear-4`, worktree `/home/user/wt/i18n-ear-4`. Head **535fe78f4**, 10 commits, aetheris007 author and
+committer of each, no trailers, nothing pushed. The working tree is clean. It stands on main's f93256501 (#1589), rebased for the
+last time on 22 December, so #1585 to #1589 are in it. The rebase met two things: the generated `docs/agent/INDEX.md`, and a note
+that #1589 and this branch had put at the same place in `docs/agent/MISTAKES.md`. Both notes stay.
 
 Every path below that is not in the repository is under
 `/tmp/claude-0/s/005646870485/scratchpad/i18n-ear-4/`.
@@ -13,32 +13,32 @@ Every path below that is not in the repository is under
 1. **The English diff exits 1, and no word on screen changed in the move.** It names 41 strings: the 39 captions that count the
    Ear Report's seals ("Three seals in twelve weeks."), which the old code built from a list of number words; "Your roots",
    which a stylesheet drew; and "· about 3 min", which is inside a whole message now. Each is pinned. See "The English diff".
-2. **One commit changes drawn English, on purpose: 429a32f84**, the small fix the plan asked for after the move. Merc's line
+2. **One commit changes drawn English, on purpose: 038cb437c**, the small fix the plan asked for after the move. Merc's line
    over a plate says "The second slipped to the first twice." and "Up slipped to down" where it had "to The first", "to Down".
 3. **No message of a module that was on main was added, changed or removed**, so no Spanish has to follow. Four of those
    modules have a comment changed (`merc-lines`, `pull-drill`, `lit/lit-staircase`, `rhythm-drills`).
 4. **All of what part 5 left for this part is wired** (your five items), and every line the other parts left: see "What became
    of each line".
-5. **One row just misses the glossary's Spanish on main today**: after a miss, "Hear it again", "Compare" and "Next" share 188 px,
-   and "Otra vez", "Comparar", "Siguiente" need 192.3. Next then drops to a second row and the pads jump up by 52 px. The branch
-   `feat/native-v1-ear-row` (8194afc22, not on main yet) gives the row enough. See "For the Spanish glossary".
+5. **Two places are tight for the glossary's Spanish.** After a miss, "Otra vez", "Comparar" and "Siguiente" fit their row since #1588,
+   and "Oír otra vez" does not; the budgets alone do not hold that row, and "Budgets" says why. Over a pad of The Grid, `tu respuesta`
+   for "Your pick" does not fit. See "For the Spanish glossary".
 
 ## Commits, oldest first
 
 | Commit | What |
 | --- | --- |
-| 4e2184c29 | test(i18n): Pin the English of Merc's bench, drill room, plates and report |
-| 6a527a18a | feat(i18n): Move the Ear Lab's headline and the report's names to messages |
-| 698f0cffa | feat(i18n): Move Merc's bench and its glass to messages |
-| bcd8ea686 | feat(i18n): Move the Ear Lab's plates to messages |
-| d2a922cb2 | feat(i18n): Move the Ear Report to messages |
-| 664e9c144 | feat(i18n): Move the Ear Lab's drill room to messages |
-| f5314904c | test(i18n): Hold the earlier Ear Lab walks to the words that have moved |
-| d7f4a77c0 | test(i18n): Walk Merc's bench, room, plates and report in the pseudo-language |
-| 429a32f84 | fix(ear-lab): Say the answer given as a sentence has it in Merc's line |
-| 75db2c816 | docs(i18n): Say what the Ear Lab's bench and room taught the move |
+| 390044e65 | test(i18n): Pin the English of Merc's bench, drill room, plates and report |
+| 6be66facf | feat(i18n): Move the Ear Lab's headline and the report's names to messages |
+| 0aad724a3 | feat(i18n): Move Merc's bench and its glass to messages |
+| af0b39ccf | feat(i18n): Move the Ear Lab's plates to messages |
+| 70213c99d | feat(i18n): Move the Ear Report to messages |
+| dd2c67f8a | feat(i18n): Move the Ear Lab's drill room to messages |
+| b4e40c77b | test(i18n): Hold the earlier Ear Lab walks to the words that have moved |
+| 22866cc71 | test(i18n): Walk Merc's bench, room, plates and report in the pseudo-language |
+| 038cb437c | fix(ear-lab): Say the answer given as a sentence has it in Merc's line |
+| 535fe78f4 | docs(i18n): Say what the Ear Lab's bench and room taught the move |
 
-56 files, 5,092 lines added and 533 removed; 3,439 of the lines added are tests and their fixtures.
+56 files, 5,093 lines added and 533 removed; 3,439 of the lines added are tests and their fixtures.
 
 ## What moved, file by file
 
@@ -105,8 +105,8 @@ words). READING, THE INSTRUMENT, SOUND and WHY NO PERCENT are the stylesheet's c
 
 ## Pin tests
 
-Six files, 78 tests, written first. They pass on 4e2184c29, the commit before the move, on db01a7400 (`logs/pins-before.log`,
-exit 0), and on the head.
+Six files, 78 tests, written first. They pass on 390044e65, the commit before the move, on main's f93256501
+(`logs/pins-before-f93256501.log`, exit 0), and on the head.
 
 | File | Tests | What it holds |
 | --- | ---: | --- |
@@ -131,13 +131,13 @@ exit 0), and on the head.
 
 ## The English diff
 
-`node scripts/i18n-english-diff.mjs origin/main`: **exit 1**. The whole output is `logs/english-diff-head.log`; its verdict:
+`node scripts/i18n-english-diff.mjs origin/main`: **exit 1**. The whole output is `logs/gates-head/english-diff.log`; its verdict:
 
 ```
 i18n-english-diff: the static English changed (1 string only at the fork, 40 only at the head).
 ```
 
-| The script's line | Built on the fork (db01a7400) from | Pin, which passes before the move |
+| The script's line | Built on the fork (f93256501) from | Pin, which passes before the move |
 | --- | --- | --- |
 | only at the head: "No seals in the last four weeks.", "One seal in four weeks.", ... "Twelve seals so far.": 39 lines, `report.messages.ts:79` to `123` | `merc/report-lines.ts`: `NUMBER_WORDS` (24 to 38), `countWord` (41), `RANGE_SAID` (46), and the template of `sealsCaption` (57 to 68), which made the capital, the plural and the range | `report-english.test.tsx:268` to 301, every count from 0 to 14 over each of the three ranges, whole; on the page itself 115, 133, 438 to 444 |
 | only at the head: "Your roots", `drill-room.messages.ts:81` | the stylesheet `merc/room.module.css:631`, `content: 'Your roots'`. The script reads no stylesheet | `room-english.test.tsx:359` to 363, which reads the rule the element gets, before and after |
@@ -180,7 +180,7 @@ stand once more at the head: "Up", "Down" and "Same", which the report reads as 
 part 7; "Next", which is also the name of Home's microphone after a verdict (the script reads every messages module at the head, and
 only the changed files at the fork); and "Provisional: settling for {} more answers", which the older bench writes for itself.
 
-## The pseudo-language walks (commit d7f4a77c0)
+## The pseudo-language walks (commit 22866cc71)
 
 Four files, 84 tests: `merc/bench-pseudo` (16), `merc/plates-pseudo` (19), `merc/room-pseudo` (30), `merc/report-pseudo` (19). Each
 state is opened in English and turned to the pseudo-language as it stands, and every text, name, title, spoken value and drawn
@@ -204,7 +204,8 @@ day of a seal is always known).
 ## Budgets, and how they were measured
 
 At 390 by 844 in main's store build, each slot in its own font, with the widest thing that stands beside it in place
-(`tools/mine/measure-ear4.mjs`; `measure/one.json` to `four.json`; pictures in `measure/shots/`). Over each table stands what
+(`tools/mine/measure-ear4.mjs`; `measure/one.json` to `four.json`; pictures in `measure/shots/`). The row after a miss was measured again
+once #1588 had changed it, on twelve phones from 320 to 430 px (`measure/rows.json`). Over each table stands what
 its slot is and what its placeholders draw.
 
 | Messages | Budget | The room |
@@ -224,17 +225,17 @@ its slot is and what its placeholders draw.
 | `DRILL_ROOM.left` / `.track` / `.round`, `.call`, `.chart` | 14 / 45 / 29 | the run's pill, 330 px: beside the level, 78.7 px (the English's own length); 243.3 px; 151 px beside the dots and the tempo |
 | `DRILL_ROOM.pick`, `.truth` | 11 | over a pad: 81 px at 390, 73.5 on a phone 360 px wide |
 | `DRILL_ROOM.yourPhrase`, `.yourRoots` / `.mic` | 42 / 55 | the strip before its count, 278.4 px; a line of its own, 358 px |
-| `DRILL_ROOM.again`, `.compare`, `.next` | 13, 8, 9 | the row under the pads after a miss: 188 px for the three together. **Here the test does not hold the row**, see under the table |
+| `DRILL_ROOM.again`, `.compare`, `.next` | 13, 8, 9 | the row under the pads after a miss: 200 px for the three together, 195 on the tightest phone. **Here the test does not hold the row**, see under the table |
 | `DRILL_ROOM.againLeft` / `.listening`, `.yourCall` / `.nextSoon` | 33 / 12 / 32 | the same row before the answer: 222.2 px and 77.8; beside Hear it again, 208.6 |
 | `DRILL_ROOM.resume` | 17 | one of two buttons side by side, 137 px |
 
 The headline has none: every line of it wraps. `src/lib/i18n/catalogs.test.ts` holds the English to them.
 
 **One exception to CONVENTIONS, on purpose.** Its rule is that messages which share a row split the row between their budgets. "Hear it
-again" alone needs 13 characters, so the split would be 13, 8 and 5, and 5 refuses «Siguiente», which the Spanish on main already calls
-this button. I gave `next` 9, so three words can each pass their budget and still wrap together, as "Otra vez", "Comparar", "Siguiente"
-do on main today. The comment over `BUDGETS` says what the three may take in all. If you would rather have the test refuse it, the split
-is one number: `next: 5`.
+again" alone needs 13 characters, so the split would be 13, 8 and 6, and 6 refuses «Siguiente», which the Spanish on main already calls
+this button. I gave `next` 9, so three words can each pass their budget and still wrap together, as "Oír otra vez", "Comparar",
+"Siguiente" do. The comment over `BUDGETS` says what the three may take in all, and that no test adds them up. If you would rather have
+the test refuse it, the split is one number: `next: 6`.
 
 **The three slots the brief names**, measured in Spanish with the drills' Spanish names, in main's all-contents build (`measure/es.json`):
 
@@ -246,7 +247,7 @@ is one number: `next: 5`.
 
 ## Builds, chunk lists, sizes
 
-Two builds of the head, each with `assert-bundle.mjs` on it (`tools/mine/build-head.sh`, `logs/builds-head.log`; `builds/head-store/`,
+Two builds of the head, each with `assert-bundle.mjs` on it (`tools/mine/build-head.sh`, `logs/builds-final.log`; `builds/head-store/`,
 `builds/head-all/`):
 
 | Build | Build | Assert |
@@ -260,16 +261,16 @@ asserts). This part can change the outcome of none: it moves no Cloud sentence, 
 main (`base/dfe33512e/web`) the chunks with this part's words are loaded by the app's own pages alone, and not by Drum Night's or Piano
 Night's (`tools/pages-with.mjs`).
 
-**Chunks, against `base/db01a7400`** (`tools/mine/compare-chunks.py`):
+**Chunks, against `base/f93256501`** (`tools/mine/compare-chunks.py`):
 
 | Chunk | Store: main | mine | | All contents: main | mine | |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `index.js`, the native main chunk | 4,593,343 | 4,593,968 | +625 | 4,600,322 | 4,600,953 | +631 |
-| `entry.js`, Merc's room | 205,212 | 213,673 | +8,461 | 205,514 | 213,975 | +8,461 |
-| `reminder.js`, where Merc's lines are | 21,087 | 21,437 | +350 | 21,389 | 21,739 | +350 |
-| `entry.css` | 72,465 | 72,340 | -125 | 72,465 | 72,340 | -125 |
-| the rest (six and four files, 1 to 6 bytes each) | | | -3 | | | -4 |
-| all files | 15,834,179 | 15,843,487 | +9,308 | 16,044,022 | 16,053,335 | +9,313 |
+| `index.js`, the native main chunk | 4,596,582 | 4,597,213 | +631 | 4,603,575 | 4,604,200 | +625 |
+| `entry.js`, Merc's room | 205,641 | 214,096 | +8,455 | 206,063 | 214,518 | +8,455 |
+| `reminder.js`, where Merc's lines are | 21,092 | 21,437 | +345 | 21,389 | 21,739 | +350 |
+| `entry.css` | 73,419 | 73,294 | -125 | 73,419 | 73,294 | -125 |
+| the rest (five and seven files, 1 to 6 bytes each) | | | +1 | | | 0 |
+| all files | 15,844,205 | 15,853,512 | +9,307 | 16,080,531 | 16,089,836 | +9,305 |
 
 The same 275 and 279 files are on both sides. Merc's room, where most of these words are, loads when the Ear Lab opens. The report's module is
 4.3 KB of it: the 39 captions that were built from a list of words are written out. The reminder's chunk has `plateLine` now. The main chunk
@@ -284,12 +285,22 @@ microphone for both sides.
 | Side | Bundle | Folder |
 | --- | --- | --- |
 | Before | main's store build, `base/db01a7400/store` | `shots/base/` |
-| After | my store build | `shots/mine/` |
-| Pseudo-language | my all-contents build | `shots/pseudo/` |
+| After | my store build on that main, `builds/store/` | `shots/mine/` |
+| Pseudo-language | my all-contents build on that main, `builds/all/` | `shots/pseudo/` |
+| Before, second round | `base/f93256501/store` | `shots/base-2/` |
+| After, second round | the head's store build, `builds/head-store/` | `shots/mine-2/` |
 
-My two bundles here are `builds/store/` and `builds/all/`, made of fd8dc055a. With the chunks' hashes taken out they differ from the
-head's builds in two places, the digit of `next`'s budget and the commit the build is stamped with (`tools/mine/same-but-names.py`),
-so the pictures hold for the head.
+**Why there is a second round.** The first was taken before the last rebase. Since then the branch itself has changed by one comment and
+the digit of `next`'s budget, but #1588 changed the room's stylesheet. So I shot the room, its sheets and the plates again on both
+sides, 41 of the 105 pictures and the four of the small fix:
+
+- **Words**, 46 steps: the two lines of the small fix differ, and nothing else.
+- **Pixels**, 45 pictures: 40 are identical. Two are the small fix's. `next-today` and `next-last` differ by the rounding and `wide-report`
+  by the clock, both explained below.
+- **My side, first round against second**: only `room-compare` changed, which is the row #1588 reworked, and `wide-report` by the clock.
+  So the rest of the first round holds for the head.
+
+What follows is the first round.
 
 **The words**: 106 steps compared, 0 different (`tools/mine/compare-said.py shots/base shots/mine`): text, names, titles, spoken values,
 drawn captions and the strip's word from the stylesheet.
@@ -316,26 +327,24 @@ syllables, numerals, songs), or another part's:
 
 ## Gates
 
-On the head, 75db2c816, but where a line says fd8dc055a. The head is that commit with a comment and one budget changed (`next: 5` to
-`next: 9` in `merc/drill-room.messages.ts`), and what reads that file ran again. Logs are in `logs/` and `logs/gates/`.
+All on the head, 535fe78f4 (`tools/mine/final-gates.sh`; the logs are in `logs/gates-head/`).
 
 | Gate | Result | Exit |
 | --- | --- | ---: |
 | `pnpm run typecheck` | | 0 |
-| The pins on 4e2184c29, before the move | 6 files, 78 tests | 0 |
+| The pins on 390044e65, before the move | 6 files, 78 tests | 0 |
 | `vitest run src/lib/i18n` | 9 files, 151 tests | 0 |
-| `vitest run src/features/ear-lab/merc` with the pins and walks outside it | 65 files, 632 tests | 0 |
-| `vitest run src/features/ear-lab src/lib/ear` | 163 files, 1,384 tests (fd8dc055a) | 0 |
-| `vitest related` over every source file I changed | 93 files, 868 tests (fd8dc055a) | 0 |
+| `vitest run src/features/ear-lab src/lib/ear`, with every pin and walk | 163 files, 1,395 tests | 0 |
+| `vitest related` over every source file I changed | 93 files, 869 tests | 0 |
 | The tests that read these files as text (stylesheets, imports, rooms) | 12 files, 143 tests | 0 |
-| The app's `src/i18n-catalogs.test.ts` | 4 tests (fd8dc055a) | 0 |
-| `pnpm run test:scripts` | (fd8dc055a) | 0 |
+| The app's `src/i18n-catalogs.test.ts` | 4 tests | 0 |
+| `pnpm run test:scripts` | 410 tests | 0 |
 | ESLint, `--max-warnings=0`, on the 52 code files I changed | no warning | 0 |
-| `prettier --check` on 55 of the 56 files | the 56th is the generated `INDEX.md`, which main's own fails too and `pnpm run fmt` does not read | 0 |
+| `prettier --check` on the 56 files | 55 pass. The 56th is the generated `INDEX.md`, which main's own fails too and `pnpm run fmt` does not read | **1** |
 | `gen-agent-index.mjs --check` | up to date | 0 |
 | `git diff --check` | | 0 |
 | `bin/layers.mjs` | 0 new, 0 gone, over 56 files | 0 |
-| `bin/metrics-cheap.mjs --check` | nothing got worse. It ends 1 for the four metrics it never measures (cognitive complexity and cycles) | 1 |
+| `bin/metrics-cheap.mjs --check` | nothing got worse. It ends 1 for the four metrics it never measures (cognitive complexity and cycles) | **1** |
 | `scripts/i18n-english-diff.mjs origin/main` | see its section | **1** |
 | The two builds and their asserts | see their section | 0 |
 
@@ -376,9 +385,9 @@ not measured here), the root's whole test suite, the app's `pnpm check` and its 
 | **Part 6:** the drills' names in `report-data.ts`; `NOT_THEIRS` in `function-wild-languages.room.test.tsx` | Done; the list keeps the chord orbs' three words (part 8) |
 | `HomeDrill.tsx`' plate | Checked: nothing left |
 | "Wild: the Field Book. {songs}." | `EAR_BENCH.stationWild` |
-| **The plan, added 22 Dec:** a pad's label in the middle of Merc's sentence | 429a32f84, below |
+| **The plan, added 22 Dec:** a pad's label in the middle of Merc's sentence | 038cb437c, below |
 
-**The small fix (429a32f84).** A drill's choice may give its name as a sentence has it (`inLine`), and Merc's line over the plate
+**The small fix (038cb437c).** A drill's choice may give its name as a sentence has it (`inLine`), and Merc's line over the plate
 reads that; the plate's rows keep the pad's. The Pull gives `PULL_DRILL.inLine`, Contour the lower-case names it had for "That was
 ...". In Spanish the line is "La primera te ha sonado a la segunda una vez." now. `ContourDrill.tsx` is part 7's file; I changed one
 line and a comment there. In the running app, twelve wrong answers each (`shots/slip-before/`, `shots/slip-after/`): The Pull's plate goes
@@ -403,36 +412,49 @@ to "Down slipped to up". Nothing else on the two plates changes, and with no mis
 
 ## For the Spanish glossary (`docs/i18n/glossary-es.md`)
 
-**After a miss, three buttons share one row, and the glossary's words just miss it on main today.** The row has 188 px for the three
-words at 390 px (measured in the running room with these words in it, `measure/four.json`):
+Widths were measured in main's running room with these words put in their places.
 
-| Hear it again, Compare, Next | px | On main |
+**After a miss, three buttons share one row.** Since #1588 it gives the three words 200 px at 390 and no less than 195 on any of the twelve
+phones I tried, 320 to 430 px wide (`measure/rows.json`):
+
+| Hear it again, Compare, Next | px | |
 | --- | ---: | --- |
-| "Hear it again", "Compare", "Next" | 181.1 | one row |
-| "Otra vez" 56.6, "Comparar" 67.4, "Siguiente" 68.3 | 192.3 | Next drops to a second row: the console grows from 349.4 to 401.4 px, and the pads move up as the verdict comes |
-| "Oír otra vez" 77.9, "Comparar", "Siguiente" | 213.6 | the same |
-| "Repetir", "Comparar", "Siguiente" | 184.1 | one row |
+| "Hear it again" 85.2, "Compare" 61.9, "Next" 34.0 | 181.1 | one row on all twelve |
+| "Otra vez" 56.6, "Comparar" 67.4, "Siguiente" 68.3 | 192.3 | one row on all twelve |
+| "Repetir" 48.4, "Comparar", "Siguiente" | 184.1 | one row on all twelve |
+| "Oír otra vez" 77.9, "Comparar", "Siguiente" | 213.6 | Next drops to a second row on eight of them, 390 px among them, and the pads move up as the verdict comes |
 
-Two of the three words are settled: catalogs on main name the buttons («Siguiente» in `ear-room.messages.es.ts:43` and
-`ear-stage.messages.es.ts:20`, «Comparar» in `merc/merc-lines.messages.es.ts:64`). So the first button has to be short: "Otra vez"
-fits once `feat/native-v1-ear-row` is in. By its rules the row then has 200 px at 390 and no less than 195 on any phone (worked out
-from its stylesheet, not measured). The budgets need no change then; the "188" in the comment over `BUDGETS` in
-`merc/drill-room.messages.ts` may become 200.
+Catalogs on main already name two of the buttons («Siguiente» in `ear-room.messages.es.ts:43` and `ear-stage.messages.es.ts:20`,
+«Comparar» in `merc/merc-lines.messages.es.ts:64`), so the first has to be short: "Otra vez".
+
+**"Your pick" and "The answer" over a pad** (`DRILL_ROOM.pick`, `.truth`) have the least room on The Grid's four pads: 81 px on one line at
+390, and 73.5 at 360. The glossary's word for what the singer tapped is `tu respuesta`: "Tu respuesta" is 81.6 px and "La respuesta"
+80.8. Both have 12 characters, and the budget of 11 refuses them. These fit on both phones: "La correcta" 71.1, "Tu opción" 61.7,
+"Correcta" 55.0, "La tuya" 45.7 (`measure/captions.json`).
 
 | Slot | Spanish tried | |
 | --- | --- | --- |
+| A slip on a plate, 304 px (`EAR_PLATE.heardAs`) | "6.ª menor te ha sonado a 5.ª justa dos veces" | one line. After "La segunda te ha sonado a La primera" and "Semidisminuido te ha sonado a Disminuido" the count goes to a second line, and nothing runs over (`measure/slips.json`, `measure/shots-rows/slips-es.png`) |
 | The glass's tag, 84 px | "Sin marcar" 77.9 | fits |
-| Over a pad, 81 px (73.5 at 360) | "La correcta" 71.1; "La respuesta" 80.8 | the second just at 390, and not at 360 |
 | Beside a level, 78.7 px | "unas 88 más" 79.3; "quedan unas 88" 100.1 | the second takes its room from the level |
 | A map's row, 40 px | up to 6 characters: "Sube", "Baja", "Igual" | |
 | The plate's badge, 29 characters | "Provisional · ronda corta" 25 | fits |
 | `EAR_INSTRUMENTS.clearedValue` (part 2's) | "semicorcheas" | the budget says 12 characters and its own comment gives 84.8 px, about 10 |
 
-**Terms with no row** that I met: a slip and a mix-up, "heard as", the glass's mark, a seal as a thing one can count, a trace, a track
-in words, "settling", "surer", the pick.
+**Rows that already serve this part**: `Con sello` and `Sin sellar` for the badges, `en ajuste`, `te ha sonado a`, `ronda con índice` and its
+two neighbors for the plate's badge, `pregunta` for "Round 1 of 12", `ritmo` and `partitura` for "Call 2 of 12" and "Chart 2 of 12",
+`pista`, `estimación de la práctica`, `Reanudar`, `hito`, `ida y vuelta`.
 
-**Two directions of a number** the English says three ways: "higher is stronger" (a station's card), "higher is surer" (a rating's
-plate), "higher is better" (a chart, to a screen reader). Three messages, as they were.
+**Terms with no row** that I met:
+
+- A mix-up as a noun, and "What your ear mixes up", the report's second half. The row on a slip has the verb alone, and avoids `has confundido`.
+- "Where it slipped", the heading over a plate's slips. Where it starts a pill it has 16 characters.
+- A seal as a noun, which one can count (39 captions of it). The Ear Path already says `Primer sello`.
+- The mark on the glass as a noun, and "Unmarked". Merc's lines already say `La primera marca del cristal`.
+- A trace (a line of the report's charts), and a map (which sound was taken for which).
+- "higher is surer", beside a rating. A station's card says `más alto, mejor oído` for "higher is stronger", and a chart `más alto, mejor`.
+- "Provisional" on a badge. The day's sheet says `provisional`, and the row on settling avoids it, for its width alone.
+- "Level with Oct 21", of an Index that has not moved, and "Why no percent".
 
 ## Noticed and left alone
 
@@ -480,9 +502,9 @@ plate), "higher is better" (a chart, to a screen reader). Three messages, as the
 
 ## Housekeeping
 
-- My ports were 5505, 5506 and 5507. The three preview servers are stopped.
+- My ports were 5505, 5506 and 5507. The preview servers are stopped.
 - `tools/mine/` has what this part used: `shots-mine.mjs` (with `STILL=1` for a still clock and `SPLIT=1` for the old text nodes), the two
   comparers, `same-but-names.py` (two builds compared with the chunks' hashes out), `measure-ear4.mjs` and `measure-es.mjs`,
-  `diff-pins.mjs`, `pseudo-mine.mjs`, `build-head.sh`.
+  `diff-pins.mjs`, `pseudo-mine.mjs`, `build-head.sh`, and `final-gates.sh light|heavy`, which runs every gate above but the builds.
 - `builds/`, `shots/` and `walks/` can go when the pull request is merged.
 - Nothing is running, and no agent was started.

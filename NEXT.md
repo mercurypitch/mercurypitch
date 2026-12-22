@@ -8578,9 +8578,9 @@ the room's options. So the pill waits for the website's own phase.
 - The seventh Spanish: scripts `i18n-es-7/tools/progress-3.py` and `ear-4.py` written, `instruments-2.py` being written from `bb31248b3`.
 - With #1588 the row after a miss has room for "Otra vez, Comparar, Siguiente" on every phone, so `next`'s budget is 9 on Ear Lab 4's branch already. Over a pad: "La tuya" and "La correcta" (two lines at 320 px).
 
-## 22 Dec, 12:14 UTC
+## 22 Dec, 12:10 UTC
 
-- **main is `f93256501`** (#1589, Progress part 3, merged 12:11). Before it #1588 (the row after a miss), #1587 (the
+- **main is `f93256501`** (#1589, Progress part 3, merged 12:09). Before it #1588 (the row after a miss), #1587 (the
   sixth Spanish). Worktrees, branches and bundles of all three are gone. Progress is complete in English.
 - **Seventh Spanish (task 17)**: worktree i18n-es-7, my work on top of the local tag `es7-base` (af89704c8, never to be
   pushed): commit 16e4cd379 plus uncommitted changes: Melody's and Transcribe's rows on the Guitar take a second line
@@ -8592,3 +8592,11 @@ the room's options. So the pill waits for the website's own phase.
   Instruments 2 `(builder)` (bb31248b3, last gates; conflicts in CONVENTIONS.md; its HANDBACK names four defects
   on main: Sing mode hears no note, Load Audio before any sound, the Note quiz's round, the open strings' names),
   Karaoke 3 `(builder)` (started 11:53, nothing committed yet).
+
+## 22 Dec, 13:00 UTC
+
+- **#1590 merged** (Instruments 2, the Guitar page): main is `8b2f862a4`. Its worktree, branch and bundles are gone.
+- **#1591 open** (Ear Lab 4: bench, glass, drill room, plates, report), head `535fe78f4`, subscribed. Merge on green pinned to that sha (13 success, 5 skipped, 0 threads); no conflict with main at 12:56. Clean up `/home/user/wt/i18n-ear-4` after.
+- **Builders, 3 of 3 slots:** Karaoke 3 (`(builder)`, `/home/user/wt/i18n-karaoke-3`, ports 5495 to 5499, five moves and the pseudo walk committed), Shared 4 (`(builder)`, `/home/user/wt/i18n-shared-4`, 5545 to 5549), **Cloud 1** (`(builder)`, started 12:47, `/home/user/wt/i18n-cloud-1`, 5520 to 5524, brief `briefs/prompts/cloud-1.md`; told to give `offerDay` and the two dates of `karaoke-songs.ts` to `formatDay`).
+- **Seventh Spanish** (`/home/user/wt/i18n-es-7`, head `3e0fcb397`, three commits on the tag `es7-base`, never pushed as it is): all 320 px pictures of the Ear Lab and the Guitar looked at; every practice row may take a second line now (tried by injected rules at 320 and 390 in both languages); the caption beside the waiting "Otra vez" is two lines ("Con índice, suena una vez." / "Para repetir, responde."). Left: check against Ear Lab 4's final budgets, tests, types, lint, PR text; then `git rebase --onto origin/main es7-base` once #1591 is on main.
+- **Guitar fixes** (`/home/user/wt/guitar-fixes`, `feat/native-v1-guitar-fixes`, on `bb31248b3`): written and tested, first commits next: chords by degree of the key (`src/lib/guitar/key-chords.ts`), one touch one note, the open strings' names and the heavier low strings, the quiz's rounds, bonus and count of places (`neck-places.ts`), Sing's detector, Load Audio, Stop in Progressions (`openMode` and `on()` in `GuitarContext.tsx`), names on the lists and the slider, numerals in their own case. Then gates, a native build and a walk with real touches, then `git rebase --onto origin/main bb31248b3`, PR.
