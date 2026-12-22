@@ -12,6 +12,8 @@ import { computeCentsDeviation, frequencyToMidi } from '@/lib/frequency-to-note'
 import type { TunerResult, TuningPreset } from '@/lib/guitar/tuner'
 import { classifyPitch, getTuningFrequencies, getTuningStringNames, STRING_LABELS, TUNER_CLOSE_CENTS, TUNER_IN_TUNE_CENTS, } from '@/lib/guitar/tuner'
 import { PitchDetector } from '@/lib/pitch-detector'
+import { GUITAR_MODES } from './guitar-modes.messages'
+import { GUITAR_TOOLS } from './guitar-tools.messages'
 import styles from './GuitarTuner.module.css'
 
 // ── Tuner-specific constants ──────────────────────────────────
@@ -131,20 +133,31 @@ function pickNeedleColor(r: TunerResult): string {
   return COLOR_SHARP_FLAT
 }
 
+/**
+ * A string's label: its note, and for the two E strings of the standard
+ * tuning which of them it is. The tuning table names those two in English
+ * (`STRING_LABELS`), so they are known by the string and named here.
+ */
+function stringLabel(r: TunerResult): string {
+  if (r.stringName === 'E2') return GUITAR_TOOLS.ofTwo('low', { string: 'E' })
+  if (r.stringName === 'E4') return GUITAR_TOOLS.ofTwo('high', { string: 'e' })
+  return r.stringLabel
+}
+
 /** Icon + label for the current tuning state (no text glyphs). */
 const TuneStatus: Component<{ result: TunerResult }> = (props) => (
   <Switch>
     <Match when={props.result.inTune}>
-      <CheckIcon /> In Tune
+      <CheckIcon /> {GUITAR_TOOLS.tuned('inTune')}
     </Match>
     <Match when={props.result.close}>
-      <CloseTuneIcon /> Close
+      <CloseTuneIcon /> {GUITAR_TOOLS.tuned('close')}
     </Match>
     <Match when={props.result.centsDeviation > 0}>
-      <SharpIcon /> Sharp
+      <SharpIcon /> {GUITAR_TOOLS.tuned('sharp')}
     </Match>
     <Match when={props.result.centsDeviation <= 0}>
-      <FlatIcon /> Flat
+      <FlatIcon /> {GUITAR_TOOLS.tuned('flat')}
     </Match>
   </Switch>
 )
@@ -318,18 +331,18 @@ export const GuitarTuner: Component<GuitarTunerProps> = (props) => {
     <div class={styles.panel} data-testid="guitar-tuner">
       {/* Header with preset selector */}
       <div class={styles.header}>
-        <span class={styles.title}>Tuner</span>
+        <span class={styles.title}>{GUITAR_MODES.modeName('tuner')}</span>
         <select
           class={styles.presetSelect}
           value={selectedPreset()}
           onChange={(e) =>
             setSelectedPreset(e.currentTarget.value as TuningPreset)
           }
-          aria-label="Tuning preset"
+          aria-label={GUITAR_TOOLS.tuning}
         >
-          <option value="Standard">Standard</option>
+          <option value="Standard">{GUITAR_TOOLS.standardTuning}</option>
           <option value="Drop D">Drop D</option>
-          <option value="Half Step Down">½ Step Down</option>
+          <option value="Half Step Down">{GUITAR_TOOLS.halfStepDown}</option>
           <option value="Open G">Open G</option>
           <option value="DADGAD">DADGAD</option>
         </select>
@@ -368,7 +381,9 @@ export const GuitarTuner: Component<GuitarTunerProps> = (props) => {
       <div class={styles.readout}>
         <Show
           when={result()}
-          fallback={<span class={styles.placeholder}>Play a string...</span>}
+          fallback={
+            <span class={styles.placeholder}>{GUITAR_TOOLS.playString}</span>
+          }
         >
           {(r) => (
             <>
@@ -376,7 +391,7 @@ export const GuitarTuner: Component<GuitarTunerProps> = (props) => {
                 {r().centsDeviation > 0 ? '+' : ''}
                 {r().centsDeviation.toFixed(1)}¢
               </span>
-              <span class={styles.stringName}>{r().stringLabel}</span>
+              <span class={styles.stringName}>{stringLabel(r())}</span>
               <span class={styles.targetLabel}>
                 {r().targetHz.toFixed(1)} Hz
               </span>
@@ -384,7 +399,7 @@ export const GuitarTuner: Component<GuitarTunerProps> = (props) => {
                 <TuneStatus result={r()} />
               </span>
               <Show when={stable() && r().inTune}>
-                <span class={styles.stableBadge}>Locked</span>
+                <span class={styles.stableBadge}>{GUITAR_TOOLS.locked}</span>
               </Show>
             </>
           )}
@@ -408,8 +423,10 @@ export const GuitarTuner: Component<GuitarTunerProps> = (props) => {
                   // release back to auto-detect).
                   setManualString(manualString() === name ? null : name)
                 }}
-                aria-label={`Play and tune ${name}`}
-                title={`Play ${name.replace(/\d/, '')} reference tone`}
+                aria-label={GUITAR_TOOLS.tuneString({ string: name })}
+                title={GUITAR_TOOLS.toneOf({
+                  string: name.replace(/\d/, ''),
+                })}
                 aria-pressed={active}
               >
                 <span class={styles.stringBtnLabel}>

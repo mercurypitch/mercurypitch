@@ -10,6 +10,7 @@
 import type { Accessor, JSX } from 'solid-js'
 import { For } from 'solid-js'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
+import { GUITAR_TOOLS } from './guitar-tools.messages'
 
 export interface GuitarSignalFlowProps {
   inputMode: Accessor<'keyboard' | 'mic' | 'midi'>
@@ -19,9 +20,15 @@ export interface GuitarSignalFlowProps {
 }
 
 const MODE_LABEL: Record<string, string> = {
-  mic: 'Audio in',
-  midi: 'MIDI',
-  keyboard: 'Keys',
+  get mic() {
+    return GUITAR_TOOLS.sourceName('mic')
+  },
+  get midi() {
+    return GUITAR_TOOLS.sourceName('midi')
+  },
+  get keyboard() {
+    return GUITAR_TOOLS.sourceName('keyboard')
+  },
 }
 
 const MIC = [
@@ -57,17 +64,17 @@ export function GuitarSignalFlow(props: GuitarSignalFlowProps) {
   }
 
   return (
-    <div class="gp-flow" aria-label="Signal flow">
+    <div class="gp-flow" aria-label={GUITAR_TOOLS.flow}>
       <FlowNode
         icon={inputIcon()}
-        eyebrow="Source"
+        eyebrow={GUITAR_TOOLS.source}
         value={MODE_LABEL[props.inputMode()] ?? 'Input'}
         active={detecting()}
       />
       <FlowLink active={detecting()} />
       <FlowNode
         icon={WAVE}
-        eyebrow="Detected"
+        eyebrow={GUITAR_TOOLS.detected}
         value={detectedName()}
         active={detecting()}
         accent
@@ -75,8 +82,12 @@ export function GuitarSignalFlow(props: GuitarSignalFlowProps) {
       <FlowLink active={detecting()} />
       <FlowNode
         icon={TARGET}
-        eyebrow="Scoring"
-        value={props.combo() > 0 ? `${props.combo()}× combo` : 'Ready'}
+        eyebrow={GUITAR_TOOLS.scoring}
+        value={
+          props.combo() > 0
+            ? GUITAR_TOOLS.combo(props.combo())
+            : GUITAR_TOOLS.ready
+        }
         active={props.isPlaying()}
       />
     </div>

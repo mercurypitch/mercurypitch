@@ -1,0 +1,177 @@
+// ============================================================
+// The Guitar room's tools, the messages: riffs, drums, tuner, devices
+// ============================================================
+//
+// TRANSLATOR NOTE. Five panels of the Guitar room. Two of them are practice
+// modes that take the place of the neck, and carry the mode's name as their
+// heading (guitar-modes.messages.ts): the riff tracker records a short
+// phrase and scores it, and the tuner listens to one string at a time. The
+// drum machine stands under the neck in the modes that play along with
+// drums. The other two open from the button "Devices", over the view: the
+// microphone and the speaker in use, and a map of where the guitar's sound
+// goes.
+//
+//   a riff           a short phrase the player records and practices
+//   a target melody  the notes a riff is meant to have, typed by the player
+//   a preset         settings to start from: a rhythm of the drum machine,
+//                    a tuning of the guitar
+//   a step           one of the sixteen squares a drum can sound on, side by
+//                    side
+//   a combo          notes hit one after another without a miss
+//
+// A note's name ("E4"), the tunings named by it ("Drop D", "Open G",
+// "DADGAD"), "MIDI" and the name a microphone or a speaker gives itself are
+// written as they are in every language.
+
+import { defineCopy, plural, select } from '@/lib/i18n/copy'
+
+const EN = {
+  // ── The riff tracker ──
+  // Beside its heading, how far the riff is: nothing recorded yet, recording
+  // now, recorded and there to look over, or scored.
+  riffPhase: select({
+    idle: 'Ready',
+    recording: 'Recording...',
+    reviewing: 'Review',
+    scoring: 'Score',
+  }),
+  // Its buttons, each with the longer name a screen reader says: record,
+  // stop, record again in place of what is there, and score what is
+  // recorded ("Score" is something to do here).
+  record: 'Record',
+  recordName: 'Start recording riff',
+  stopRecording: 'Stop',
+  stopRecordingName: 'Stop recording',
+  recordAgain: 'Re-record',
+  recordAgainName: 'Record new riff',
+  scoreRiff: 'Score',
+  scoreRiffName: 'Score riff',
+  // Throws away what was made: the riff and its score here, and the drums'
+  // pattern in the drum machine.
+  clear: 'Clear',
+  // A time in seconds, with one decimal: "2.6s".
+  seconds: '{n}s',
+  // The field for the target melody: its label, its name for a screen
+  // reader, and what stands in it before anything is typed. Only "e.g." and
+  // "or" are words there. The notes are typed as names or as MIDI numbers,
+  // and the app reads them only as the letters A to G.
+  target: 'Target melody (notes or MIDI):',
+  targetName: 'Target melody notes',
+  targetHint: 'e.g. E4, G4, A4 or 64, 67, 69',
+  // The button beside the field takes what is typed.
+  set: 'Set',
+  setName: 'Set target melody',
+  // Over the riff's notes, how many there are. Once the riff is recorded,
+  // its time follows: "Recorded (12 notes) · 2.6s".
+  recorded: plural({ other: 'Recorded ({n} notes)' }),
+  // The tip of one of them: its note, its pitch, and when it was played.
+  noteTip: '{note} · {hz}Hz · {time}',
+  // The result: a label, the points, and the share of the target beside.
+  score: 'Score',
+  points: plural({ other: '{n} pts' }),
+  // What the tracker is for, before the first riff.
+  riffIntro:
+    'Record a riff: play your guitar into the mic, then score it against a target melody.',
+
+  // ── The drum machine ──
+  drumMachine: 'Drum Machine',
+  // Its button, and beside it whether the drums play now.
+  play: 'Play',
+  stop: 'Stop',
+  drumsAre: select({ playing: 'Playing', stopped: 'Stopped' }),
+  // The list of rhythms to start from, each named by its style, and one with
+  // no drums on it.
+  preset: 'Preset',
+  presetName: select({
+    'basic-rock': 'Basic Rock',
+    funk: 'Funk',
+    'hip-hop': 'Hip Hop',
+    jazz: 'Jazz',
+    latin: 'Latin',
+    empty: 'Empty',
+  }),
+  // The eight drums, in a column too narrow for their whole names: the bass
+  // drum, the snare drum, the hi-hat closed and open, the three toms from
+  // the high one down, and the crash cymbal. Each stands on its line of
+  // steps, and again beside its volume.
+  drumName: select({
+    kick: 'Kick',
+    snare: 'Snare',
+    'hh-closed': 'HH C',
+    'hh-open': 'HH O',
+    'tom-high': 'Tom H',
+    'tom-mid': 'Tom M',
+    'tom-low': 'Tom L',
+    crash: 'Crash',
+  }),
+  // Two tips: the button that plays the drum once, and one of its steps, by
+  // its number from 1 to 16. `{drum}` is one of the names above. It stands
+  // alone, as a label does, so no article and no ending should lean on it.
+  testDrum: 'Test {drum}',
+  drumStep: '{drum} step {n}',
+
+  // ── The tuner ──
+  // The list of tunings, by its name for a screen reader, and the two that
+  // are not named after their notes: the usual tuning, and every string a
+  // semitone lower.
+  tuning: 'Tuning preset',
+  standardTuning: 'Standard',
+  halfStepDown: '½ Step Down',
+  // In place of the reading, until a string is heard.
+  playString: 'Play a string...',
+  // How the string stands, after a sign. "Close" is nearly in tune, not the
+  // button that closes something. "Sharp" and "Flat" are too high and too
+  // low.
+  tuned: select({
+    inTune: 'In Tune',
+    close: 'Close',
+    sharp: 'Sharp',
+    flat: 'Flat',
+  }),
+  // A string that has stood in tune for a moment.
+  locked: 'Locked',
+  // The two strings of the usual tuning that share a letter: the lowest and
+  // the highest. `{string}` is "E" for the one and "e" for the other.
+  ofTwo: select({ low: '{string} (low)', high: '{string} (high)' }),
+  // A string's button plays the note it should have, and the tuner then
+  // listens for that string alone: its name, with the octave ("E2"), and its
+  // tip, without ("E").
+  tuneString: 'Play and tune {string}',
+  toneOf: 'Play {string} reference tone',
+
+  // ── The audio devices ──
+  // A label before each list, and the first entry in both: whichever device
+  // the phone or the computer uses by itself.
+  input: 'Input',
+  output: 'Output',
+  systemDefault: 'System default',
+  // A device the system lists without its name, by its number in the list.
+  inputNumber: 'Input {n}',
+  outputNumber: 'Output {n}',
+  // The label before a meter of how loud the input is, and the meter's tip.
+  signal: 'Signal',
+  levelTip: 'Live input level',
+  // Until the app may use the microphone, the system tells it no names.
+  turnOnInput: 'Turn the input on to see device names and signal.',
+  enableInput: 'Enable input',
+
+  // ── Where the guitar's sound goes: a map of three stops ──
+  // The map's name, for a screen reader.
+  flow: 'Signal flow',
+  // Each stop's name, in small capitals over what it has now: where the
+  // sound comes from, the note the app hears in it, and the score it counts
+  // for.
+  source: 'Source',
+  detected: 'Detected',
+  scoring: 'Scoring',
+  // The sound comes from a microphone or a cable, from a MIDI instrument, or
+  // from the computer's keyboard.
+  sourceName: select({ mic: 'Audio in', midi: 'MIDI', keyboard: 'Keys' }),
+  // Under `scoring`: the combo, or that there is none yet.
+  combo: plural({ other: '{n}× combo' }),
+  ready: 'Ready',
+} as const
+
+export type GuitarToolsMessages = typeof EN
+
+export const GUITAR_TOOLS = /* @__PURE__ */ defineCopy('i18n:guitar-tools', EN)
