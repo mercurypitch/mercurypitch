@@ -279,3 +279,45 @@ describe("a notice's words beside its action", () => {
     expect(declaration(actions, 'max-width', PILL)).toBe('100%')
   })
 })
+
+describe("the Legend's room on a small phone", () => {
+  const LEGEND = rules('./shell/legend/legend.css')
+
+  it('scrolls a result too long for it, and no part gives up its height', () => {
+    // "Sign in" was 14 px high on a 320 px phone: a button of 52 px shrinks
+    // to its word before a column scrolls.
+    expect(declaration('.mp-legend-result', 'overflow-y', LEGEND)).toBe('auto')
+    expect(declaration('.mp-legend-result > *', 'flex', LEGEND)).toBe('none')
+  })
+
+  it('gives a button alone in its row the whole row', () => {
+    // "Back to the Legend" is 131 px wide, and half the row was 123.
+    expect(
+      declaration('.mp-legend-pair > :only-child', 'grid-column', LEGEND),
+    ).toBe('1 / -1')
+  })
+
+  it('keeps the calendar its size beside a line that wraps', () => {
+    expect(declaration('.mp-legend-door__when svg', 'flex', LEGEND)).toBe(
+      'none',
+    )
+  })
+
+  it('starts a note over the buttons where the ground is solid', () => {
+    const dock = '.mp-legend-dock'
+    const top = Number.parseFloat(
+      declaration(
+        `${dock}:has(> .mp-legend-note:first-child)`,
+        'padding-top',
+        LEGEND,
+      ) ?? '',
+    )
+    const stop = /92%\) (\d+)%/u.exec(
+      declaration(dock, 'background', LEGEND) ?? '',
+    )
+    // Under the note's top: its line, the buttons, the line under them, the
+    // gaps between and the dock's foot, as on a phone.
+    const below = 17 + 12 + 52 + 12 + 36 + 16
+    expect(((top + below) * Number(stop?.[1])) / 100).toBeLessThanOrEqual(top)
+  })
+})
