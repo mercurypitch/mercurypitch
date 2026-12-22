@@ -19,6 +19,10 @@ export type VoiceTypeBandId =
 /** One approximate classical voice band used for category-level positioning. */
 export interface VoiceTypeBand {
   readonly id: VoiceTypeBandId
+  /**
+   * The name in English. A screen that speaks the app's language draws the
+   * one in src/lib/voice-names.messages.ts, by the id.
+   */
   readonly label: string
   readonly lowMidi: number
   readonly highMidi: number

@@ -14,11 +14,13 @@ import { createEffect, createMemo, createResource, createSignal, } from 'solid-j
 import { authVersion } from '@/db/services/user-service'
 import type { VoiceprintRecord } from '@/db/services/voiceprint-service'
 import { listVoiceprints } from '@/db/services/voiceprint-service'
-import type { VoiceTypeBand } from '@/lib/mirror/legend-catalog'
+import type { VoiceTypeBand, VoiceTypeBandId, } from '@/lib/mirror/legend-catalog'
 import { VOICE_TYPE_BANDS } from '@/lib/mirror/legend-catalog'
 import type { VoiceConstellation, VoiceConstellationLegend, } from '@/lib/mirror/voice-constellation'
 import { buildVoiceConstellation } from '@/lib/mirror/voice-constellation'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
+import { VOICE_NAMES } from '@/lib/voice-names.messages'
+import { CONSTELLATION } from './voice-constellation.messages'
 
 export type HistoryMode = 'ready' | 'loading' | 'error'
 
@@ -44,6 +46,14 @@ export interface VoiceConstellationController {
   openLegend: (legend: VoiceConstellationLegend) => void
   closeLegend: () => void
   stepSelectedLegend: (offset: -1 | 1) => void
+}
+
+/**
+ * The case a band's name has in the messages (voice-names.messages.ts): the
+ * band's id, in small letters. An id is never drawn.
+ */
+export function voiceCase(band: VoiceTypeBandId): Lowercase<VoiceTypeBandId> {
+  return band.toLowerCase() as Lowercase<VoiceTypeBandId>
 }
 
 export function joinLabels(labels: readonly string[]): string {
@@ -138,12 +148,13 @@ export function useVoiceConstellation(): VoiceConstellationController {
   const rangeStory = (): string => {
     const range = measuredRange()
     const bands = overlappingBands()
-    if (range === null || bands.length === 0) {
-      return 'The voice types below are broad discovery guides, not a diagnosis or a ranking.'
-    }
-    return `Your latest measured range, ${range}, overlaps the broad ${joinLabels(
-      bands.map((band) => band.label),
-    )} voice types. They are discovery guides, not a diagnosis or a ranking.`
+    if (range === null || bands.length === 0) return CONSTELLATION.rangeNone
+    return CONSTELLATION.rangeStory(bands.length, {
+      range,
+      voices: joinLabels(
+        bands.map((band) => VOICE_NAMES.nameInList(voiceCase(band.id))),
+      ),
+    })
   }
 
   return {
