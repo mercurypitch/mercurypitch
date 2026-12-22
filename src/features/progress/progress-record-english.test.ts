@@ -1025,7 +1025,7 @@ describe('where the record is kept', () => {
     expect(held.scopeLabel).toBe('Account progress')
     // The labels and their detail are the model's, joined here.
     expect(held.detail).toBe(
-      'All scored sessions currently available · 13 calendar weeks. Session, exercise, challenge and weekly results share this record source.',
+      'All scored sessions currently available · 13 calendar weeks. Session, exercise, challenge and Legend results share this record source.',
     )
     expect(held.boundaryLabel).toBeUndefined()
     expect(held.continuityAction).toBeUndefined()

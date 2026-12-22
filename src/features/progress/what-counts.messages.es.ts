@@ -28,5 +28,5 @@ export const MESSAGES = registerCatalog('i18n:what-counts.es', {
     'Los resultados de Comunidad son copias de rondas completadas, y las melodías son las que has compartido. Publicar o ver un resultado no añade una ronda al historial de práctica de nadie. Los resultados y las melodías publicados se cuentan aparte de tus totales de rondas.',
   trend: 'Cuando la tendencia de la puntuación sigue vacía',
   trendText:
-    'La línea de tendencia se dibuja solo con las rondas que guardan el detalle del tono nota a nota, así que puede necesitar algunas rondas más que el recuento. El recuento nunca espera por eso: si la ronda se ha hecho, está en el número.',
+    'La línea de tendencia solo se dibuja con las rondas que guardan el detalle del tono nota a nota, así que puede necesitar algunas rondas más que el recuento. El recuento no depende de eso: si has hecho la ronda, está contada.',
 } satisfies Translation<WhatCountsMessages>)

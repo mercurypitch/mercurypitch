@@ -44,7 +44,7 @@ export const MESSAGES = registerCatalog('i18n:legend-epithets.es', {
     'mariah-carey': 'La reina del registro de silbido',
     'luciano-pavarotti': 'El tenor de los tenores',
     'ariana-grande': 'La coleta y el registro de silbido',
-    'paul-robeson': 'La voz que llevó la libertad',
+    'paul-robeson': 'La voz que cantó a la libertad',
     'pj-harvey': 'La voz camaleónica del rock',
     'lady-gaga': 'La voz camaleónica del pop',
 

@@ -11,7 +11,7 @@ import { registerCatalog } from '@/lib/i18n/copy'
 import type { LegendCardMessages } from './legend-card.messages'
 
 export const MESSAGES = registerCatalog('i18n:legend-card.es', {
-  endsIn: 'Termina en {time}',
+  endsIn: 'Acaba dentro de {time}',
   closing: 'Se está cerrando',
   line: 'Todo el mundo canta las mismas notas, tal como están escritas.',
   best: 'Tu mejor marca: {best}\u00a0%',

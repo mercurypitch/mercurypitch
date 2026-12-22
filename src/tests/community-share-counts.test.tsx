@@ -505,7 +505,7 @@ describe('Community > share picker', () => {
     // The map this replaced called a practice run a "session" — the exact
     // word the tab beneath it used for a published result.
     expect(await screen.findByText('Practice')).toBeInTheDocument()
-    expect(screen.getByText('Weekly')).toBeInTheDocument()
+    expect(screen.getByText('Legend')).toBeInTheDocument()
     expect(screen.queryByText('session')).toBeNull()
   })
 })

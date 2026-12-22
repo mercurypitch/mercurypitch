@@ -52,9 +52,9 @@ describe('What counts where, word for word', () => {
       'Challenge',
       'Ranked',
       'A set task with a fixed target. Everyone sings the same thing, so these are ranked.',
-      'Weekly',
+      'Legend',
       'Ranked',
-      'Sing the Legend, the week’s shared take. Ranked, and the board resets when the week does.',
+      'Sing the Legend, one melody that everyone shares. Ranked, and the board starts over with each new Legend.',
       ...SECTIONS.flat(),
     ])
   })
@@ -70,7 +70,7 @@ describe('What counts where, word for word', () => {
         '- **Practice** (not ranked): Free singing over a melody you picked yourself. Scored for you, never ranked against anyone: the difficulty was your choice.',
         '- **Exercise** (not ranked): A drill from the exercise library. Fixed material, so your own runs are comparable with each other over time.',
         '- **Challenge** (ranked): A set task with a fixed target. Everyone sings the same thing, so these are ranked.',
-        '- **Weekly** (ranked): Sing the Legend, the week’s shared take. Ranked, and the board resets when the week does.',
+        '- **Legend** (ranked): Sing the Legend, one melody that everyone shares. Ranked, and the board starts over with each new Legend.',
         '',
         SECTIONS.map(([heading, body]) => `## ${heading}\n\n${body}`).join(
           '\n\n',

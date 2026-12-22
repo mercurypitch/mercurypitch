@@ -32,7 +32,8 @@ export const MESSAGES = registerCatalog('i18n:legend-room.es', {
     other: '{n} notas · de {low} a {high}',
   }),
   poster: 'La melodía: {notes}',
-  takesStillCount: 'Se está cerrando: los intentos aún cuentan un poco más',
+  takesStillCount:
+    'Se está cerrando: los intentos aún cuentan, pero por poco tiempo',
   hearLine: 'Escuchar la melodía',
   stopLine: 'Parar la melodía',
   hearOriginal: 'Escuchar el original',
@@ -66,7 +67,7 @@ export const MESSAGES = registerCatalog('i18n:legend-room.es', {
   // The switch by its own words, as the Account screen has it.
   notRanked:
     'Tu mejor marca: {best}\u00a0%. No estás en la clasificación: para entrar, activa «Mostrar mi nombre en público» en Cuenta.',
-  beatFounder: 'Has superado a Founder: tu mejor marca es {best}\u00a0%',
+  beatFounder: 'Has superado a Founder: tu mejor marca es un {best}\u00a0%',
   bestInTop: plural({
     one: 'Tu mejor marca: {best}\u00a0%, entre el {top}\u00a0% mejor de {n} cantante',
     many: 'Tu mejor marca: {best}\u00a0%, entre el {top}\u00a0% mejor de {n} de cantantes',
@@ -94,7 +95,7 @@ export const MESSAGES = registerCatalog('i18n:legend-room.es', {
   // ── The question before a first take for the board ──
   consentTitle: '¿La cantas para la clasificación?',
   consentBody:
-    'Un intento para la clasificación pone el nombre de tu cuenta y tu puntuación en la clasificación pública de esta Legend, y los conserva en su podio cuando se cierra. Puedes volver a desactivar las clasificaciones públicas en la pantalla Cuenta cuando quieras y, si lo haces, los podios anteriores ocultan tu nombre.',
+    'Un intento para la clasificación pone el nombre de tu cuenta y tu puntuación en la clasificación pública de esta Legend, y los conserva en su podio una vez cerrada. Puedes desactivar «Mostrar mi nombre en público» en la pantalla Cuenta cuando quieras y, si lo haces, los podios anteriores ocultan tu nombre.',
   consentPractice:
     '¿Prefieres que no? Cántala como práctica: no se registra nada en la clasificación.',
   consentFailed: 'No se ha podido guardar. Vuelve a intentarlo.',
@@ -153,7 +154,7 @@ export const MESSAGES = registerCatalog('i18n:legend-room.es', {
   notPosted:
     'Tu puntuación no se ha publicado. Vuelve a cantar la melodía cuando quieras.',
   signIn: 'Iniciar sesión',
-  practiceStays: 'Las prácticas no entran en la clasificación.',
+  practiceStays: 'La práctica no entra en la clasificación.',
 
   take: 'Tu intento: {lit}',
   takeMissed: 'Tu intento: {lit}, {misses}',

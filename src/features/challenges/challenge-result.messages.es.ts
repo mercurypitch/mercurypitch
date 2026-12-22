@@ -19,7 +19,7 @@ export const MESSAGES = registerCatalog('i18n:legend-result.es', {
     'beat-founder':
       '{score}\u00a0% en «{title}». La cima acaba de cambiar de manos.',
     completed:
-      '{score}\u00a0% en «{title}» (el objetivo era {target}\u00a0%). Ese intento ya está en la clasificación.',
+      '{score}\u00a0% en «{title}» (Legend te pedía un {target}\u00a0%). Ese intento ya está en la clasificación.',
     attempted:
       'Has llegado al {score}\u00a0%. Legend te pide un {target}\u00a0%. Cada intento te prepara para subir.',
   }),

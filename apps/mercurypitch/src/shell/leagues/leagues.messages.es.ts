@@ -14,7 +14,7 @@ export const MESSAGES = registerCatalog('i18n:leagues.es', {
   // ── With no account ──
   invite: 'Sube un peldaño cada semana',
   inviteBody:
-    'Las ligas son para cantantes con cuenta. Practicar da puntos durante la semana y, cada lunes, sube la parte alta de cada liga.',
+    'Las ligas son para cantantes con cuenta. Practicar da puntos durante la semana y, cada lunes, los primeros puestos de cada liga suben un peldaño.',
   signIn: 'Iniciar sesión',
 
   // ── No league to show, and why ──
@@ -45,23 +45,23 @@ export const MESSAGES = registerCatalog('i18n:leagues.es', {
   droppingTo: 'Vas camino de bajar a {rung}',
   holding: 'Conservas tu peldaño',
   topMove: plural({
-    one: 'Sube un peldaño {n} puesto, el primero con puntos.',
+    one: '{n} puesto sube un peldaño: el primero con puntos.',
     many: 'Suben un peldaño los {n} de primeros puestos con puntos.',
     other: 'Suben un peldaño los {n} primeros puestos con puntos.',
   }),
   topMoveTo: plural({
-    one: 'Sube a {rung} {n} puesto, el primero con puntos.',
+    one: '{n} puesto sube a {rung}: el primero con puntos.',
     many: 'Suben a {rung} los {n} de primeros puestos con puntos.',
     other: 'Suben a {rung} los {n} primeros puestos con puntos.',
   }),
   highest: 'Es el peldaño más alto que hay: consérvalo.',
   bottomDrop: plural({
-    one: 'Baja un peldaño {n} puesto, el último.',
+    one: '{n} puesto baja un peldaño: el último.',
     many: 'Bajan un peldaño los {n} de últimos puestos.',
     other: 'Bajan un peldaño los {n} últimos puestos.',
   }),
   bottomDropTo: plural({
-    one: 'Baja a {rung} {n} puesto, el último.',
+    one: '{n} puesto baja a {rung}: el último.',
     many: 'Bajan a {rung} los {n} de últimos puestos.',
     other: 'Bajan a {rung} los {n} últimos puestos.',
   }),

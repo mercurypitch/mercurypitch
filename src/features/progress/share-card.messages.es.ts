@@ -17,7 +17,7 @@ export const MESSAGES = registerCatalog(
     kicker: 'Un momento de práctica',
 
     // ── The picture in words ──
-    figure: '{value} {label}',
+    figure: '{label}: {value}',
     sharedAs: 'Compartida como {handle}',
     picture: 'Progreso en Mercury Pitch',
 

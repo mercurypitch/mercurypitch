@@ -15,7 +15,7 @@ export const MESSAGES = registerCatalog('i18n:constellation.es', {
   // ── The top of the page ──
   journey: 'El recorrido de tu voz',
   title: 'Mira adónde ha llegado tu voz',
-  lede: 'Cada huella vocal puede descubrirte una gran voz. Tu última voz gemela guardada brilla ahora, y las anteriores siguen en tu camino. Las demás son aquí un misterio.',
+  lede: 'Cada huella vocal puede descubrirte una gran voz. Tu última voz gemela guardada brilla ahora, y las anteriores se quedan en tu recorrido. Aquí, las demás siguen siendo un misterio.',
 
   // ── The panel under it: where the voice is now ──
   status: 'Tu constelación hoy',
@@ -28,7 +28,7 @@ export const MESSAGES = registerCatalog('i18n:constellation.es', {
       'Tu último rango medido, {range}, coincide en parte con los tipos de voz {voices}. Son guías orientativas, no un diagnóstico ni una clasificación.',
   }),
   rangeNone:
-    'Los tipos de voz de abajo son guías orientativas, no un diagnóstico ni una clasificación.',
+    'Los tipos de voz del mapa son guías orientativas, no un diagnóstico ni una clasificación.',
   savedMatches: plural({
     one: 'voz gemela guardada',
     many: 'de voces gemelas guardadas',
@@ -69,7 +69,7 @@ export const MESSAGES = registerCatalog('i18n:constellation.es', {
     past: 'Voz gemela anterior',
     unmatched: 'Retrato misterioso',
     loading: 'Comprobando',
-    error: 'Sin historial',
+    error: 'No disponible',
   }),
   portrait: select({
     current: '{name}, tu voz gemela actual',

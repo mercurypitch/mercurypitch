@@ -25,11 +25,12 @@
 //                        a kind (basics, high notes, speed), and most of
 //                        the badges are for the first one of a kind
 //   Legend, a Legend challenge
-//                        the melody every singer can take on, a new one
-//                        each week. "Legend" stays in English, as
+//                        the melody every singer can take on, open for some
+//                        weeks until the next one. Never name a period
+//                        ("weekly"). "Legend" stays in English, as
 //                        "Karaoke" does
 //   board                the list of a Legend's best takes, by place. The
-//                        three places are given as the Legend's week closes
+//                        three places are given as the Legend closes
 //   practice streak      days in a row with some practice in each
 //
 // THE ENGLISH IS THE SERVER'S. The app draws the names and lines the server
