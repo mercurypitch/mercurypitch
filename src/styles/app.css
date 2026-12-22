@@ -1146,9 +1146,12 @@ input:checked + .settings-slider:before {
   position: relative;
 }
 
+/* A size container, so the score can tell how much height it has here
+   (SheetMusicView.module.css). */
 .practice-sheet-surface {
   position: absolute;
   inset: 0;
+  container-type: size;
   display: flex;
   min-width: 0;
   min-height: 0;
@@ -1169,6 +1172,11 @@ input:checked + .settings-slider:before {
   font-size: 0.66rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+/* It fills the surface, however low that is. */
+.practice-sheet-surface > .sheet-loading {
+  min-height: 0;
 }
 
 .leaderboard-header-content h2,

@@ -5,8 +5,8 @@
 // jsdom has no layout, so what is checked here is the stylesheet's contract;
 // the native probe measures the result in a real browser at 852 x 393 (two
 // columns, nothing wider than the screen). Zen had no orientation rule at
-// all: a phone on its side got the portrait column, with lyrics padded by
-// 24vh and 32vh, which at 393 px tall leaves almost nothing to read.
+// all: a phone on its side got the portrait column, with 24vh over the lyrics
+// and 32vh under them, which at 393 px tall leaves almost nothing to read.
 
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -69,11 +69,11 @@ describe('the hosted stage on its side', () => {
     expect(rule(block, '.hosted .bottomBar')).toMatch(/grid-area:\s*bar/u)
   })
 
-  it('pads the lyrics for a short screen, not with the portrait 24vh and 32vh', () => {
-    const lyrics = rule(block, '.hosted .lyrics')
-    const padding = /padding:\s*([^;]+);/u.exec(lyrics)?.[1] ?? ''
-    expect(padding).not.toBe('')
-    expect(padding).not.toMatch(/24vh|32vh/u)
+  it("gives the lines a short screen's room, not the portrait 24vh and 32vh", () => {
+    const over = rule(block, '.hosted .lyrics::before')
+    const under = rule(block, '.hosted .lyrics::after')
+    expect(over).toMatch(/height:\s*14vh;/u)
+    expect(under).toMatch(/height:\s*22vh;/u)
   })
 
   it('undoes the wide-screen centring a landscape phone would inherit', () => {

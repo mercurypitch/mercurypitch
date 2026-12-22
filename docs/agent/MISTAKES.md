@@ -883,6 +883,13 @@ is what made this invisible.
 **See:** `src/components/sync/SyncDevicesModal.tsx`,
 `src/components/__tests__/SyncDevicesModal.test.tsx`
 
+### Give a scroller its room as content, not as a padding in `vh`
+
+**Symptom:** in the app's Karaoke room Play stood under the tab bar before a song started: by 2 px at 390x844 and 42 of its 62 px at 320x568, and all of it at 390x844 once the microphone was on. Zen, which draws the same stage, was right.
+**Cause:** the lyrics are `flex: 1; min-height: 0`, but a flex item never gets smaller than its own padding, here 24vh and 32vh. A cap on that padding only moves the fault: it has to know everything that shares the column, and the pitch ribbon was the next to join.
+**Rule:** room that scales with the screen, over a scroller's first line and under its last, is a pseudo-element with a height, which scrolls and gives way. A percentage there is a share of what the column really has left. Measure the column's last child at 320x568, 375x667 and a phone with safe areas, in every state that adds a row: such a screen does not scroll, so nothing else shows it.
+**See:** `.lyrics::before` in `src/components/KaraokeMobileStage.module.css`, `src/tests/foot-stack-css.test.ts`.
+
 ### Cap viewport-sized overlays to their positioned container
 
 **Symptom:** a drawer looked open, but its tabs could not be clicked because a
