@@ -19,7 +19,8 @@ const EN = {
   // One run's: "The staircase: 14 answers, 4 turns, 1 miss". The three counts
   // come each with its noun, the turns' from ../merc-lines.messages.ts
   // (`turns`). A run that is drawn has two answers or more; the turns and the
-  // misses can be 0.
+  // misses can be 0. The answers' count is said of the run as it goes too, in
+  // ../drill-room.messages.ts (`staircase`).
   oneRun: 'The staircase: {answers}, {turns}, {misses}',
   answers: plural({ other: '{n} answers' }),
   misses: plural({ one: '{n} miss', other: '{n} misses' }),

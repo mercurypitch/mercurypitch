@@ -789,14 +789,11 @@ const SYLLABLE = word(SYLLABLES)
 /** A degree's syllable, a chord's numeral, a key's letter, and what the player
  *  called a song: data, the same in every language. */
 const DATA = word(`${SYLLABLES}|${NUMERALS}|C|E|Blue Moon|8f3a9c`)
-/** English that is not these screens' own, each still in the file that writes
- *  it: what the room puts on a pad or says over the microphone (merc/skin.tsx,
- *  merc/room-context.ts), and what the chord orbs of Bassline in the Wild say
- *  of themselves (merc/lit/LitOrbs.tsx). */
+/** English that is not these screens' own, still in the file that writes it:
+ *  what the chord orbs of Bassline in the Wild say of themselves
+ *  (merc/lit/LitOrbs.tsx). */
 const NOT_THEIRS = word(
-  'Your pick, and the answer|Your pick, not the answer|Your pick|The answer|' +
-    'Listen first|Your turn|Closed|Ready|flat|sharp|' +
-    'chord orbs at rest|chord orbs, chord \\d sounding|' +
+  'chord orbs at rest|chord orbs, chord \\d sounding|' +
     'chord orbs lifted to their roots',
 )
 

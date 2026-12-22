@@ -30,7 +30,8 @@ import { StylusTrace } from './StylusTrace'
 import type { IdentificationTrial } from './use-identification-controller'
 import { useIdentificationController } from './use-identification-controller'
 
-// A name follows "That was" (IdentificationDrillView), so it is written
+// A name follows "That was" (IdentificationDrillView) and stands in Merc's
+// line over the plate ("Up slipped to the same twice."), so it is written
 // lower case: "That was the same."
 const DIRECTIONS = [
   { id: 'up', label: 'Up', name: 'up', icon: () => <IconUp /> },
@@ -160,6 +161,7 @@ export function ContourDrill(props: { onBack: () => void }): JSX.Element {
       choices={DIRECTIONS.map((d) => ({
         id: d.id,
         label: d.label,
+        inLine: d.name,
         icon: d.icon,
       }))}
       columns={3}

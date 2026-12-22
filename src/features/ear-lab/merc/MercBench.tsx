@@ -26,26 +26,33 @@ import { IconCheck, IconChevron, IconEar, IconPlay, } from '@/features/ear-lab/e
 import type { EarLabView } from '@/features/ear-lab/EarLabDashboard'
 import { headline } from '@/features/ear-lab/EarLabDashboard'
 import { attemptedIds, currentEarPath } from '@/features/ear-lab/EarPath'
+import { IDENTIFICATION_DRILL } from '@/features/ear-lab/identification-drill.messages'
 import { INSTRUMENT_ICON } from '@/features/ear-lab/instrument-icons'
 import type { Instrument } from '@/features/ear-lab/instruments'
 import { dateLabel, instrumentReading, INSTRUMENTS, } from '@/features/ear-lab/instruments'
 import { requestRoomStart } from '@/features/ear-lab/stage-room'
 import type { FacultyId } from '@/lib/ear/drills'
 import { nextOnPath, pathCount } from '@/lib/ear/path'
+import { EAR_PATH } from '@/lib/ear/path.messages'
 import type { SprintSegment } from '@/lib/ear/sprint'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { armSprintSegment, calibrationHistory, completeSprint, earToday, isSprintComplete, latestCalibration, sprintHistory, sprintProgress, todaysSprint, } from '@/stores/ear-lab-store'
 import { registerRoomBack } from '@/stores/native-shell-store'
 import { useWakeAudio } from './audio-wake'
+import { EAR_BENCH } from './bench.messages'
 import styles from './bench.module.css'
 import { Glass, practiceEstimate } from './Glass'
 import { IconQuestion } from './merc-icons'
-import { benchDays, benchLine, FIRST_RUN_HEADLINE, glassCaption, REPORT_LINE, startLabel, TASK, } from './merc-lines'
+import { benchDays, benchLine, FIRST_RUN_HEADLINE, glassCaption, startLabel, TASK, } from './merc-lines'
+import { MERC_LINES } from './merc-lines.messages'
+import { MERCURY_INDEX } from './mercury-index.messages'
 import { PathOrbs } from './PathOrbs'
 import { renewReminders } from './reminder'
 import roomStyles from './room.module.css'
 import { litAtOpen, setRoomOrigin, takeReturn } from './session'
 import { HelpSheet } from './Sheets'
 import { drillName, STATION_ORDER, stationCast, stationInstruments, stationReading, stationTitle, wildSongs, } from './stations'
+import { EAR_STATIONS } from './stations.messages'
 import { StationSheet } from './StationSheet'
 import { mercStill } from './stills'
 import { leaveBench, returnToBench } from './tab-scroll'
@@ -53,8 +60,8 @@ import { TodayDone } from './TodayDone'
 
 function segmentLength(segment: SprintSegment): string {
   return segment.kind === 'identification'
-    ? `${segment.rounds} rounds`
-    : `${segment.reversals} turns`
+    ? IDENTIFICATION_DRILL.rounds(segment.rounds)
+    : MERC_LINES.turns(segment.reversals)
 }
 
 export interface MercBenchProps {
@@ -116,6 +123,7 @@ export function MercBench(props: MercBenchProps): JSX.Element {
     () => attemptedIds().size === 0 && latestCalibration() === null,
   )
   const milestones = createMemo(() => currentEarPath())
+  const orbs = () => pathCount(milestones())
   // The orbs lit as the day opened, for the day's close: read once.
   const openedLit = untrack(() =>
     litAtOpen(
@@ -155,6 +163,17 @@ export function MercBench(props: MercBenchProps): JSX.Element {
   /** Today's place in the days at the bench: finished days, and today
    *  until it is finished too. */
   const day = () => sprintHistory().length + (isSprintComplete() ? 0 : 1)
+  /** Beside "Today": how many of the three are done, the two numbers texts of
+   *  their own, as the row always drew them. */
+  const dayCount = (): JSX.Element[] => {
+    const total = plan().length
+    const finished = total - remaining().length
+    const at = slots('n', 'total')
+    return withSlots(
+      finished === 0 ? EAR_BENCH.ahead(at) : EAR_BENCH.doneOf(finished, at),
+      { n: () => finished, total: () => total },
+    )
+  }
 
   const merc = () => {
     const next = nextSegment()
@@ -212,12 +231,15 @@ export function MercBench(props: MercBenchProps): JSX.Element {
       .map((instrument) => instrument.name)
       .join(', ')
     const reading = stationReading(faculty)
-    if (faculty === 'wild') return `Wild: the Field Book. ${wildSongs()}.`
-    if (reading === null)
-      return `${stationTitle(faculty)}: ${cast}. Unmeasured.`
-    return `${stationTitle(faculty)}: ${cast}. ${reading.value}${
-      reading.unit === '' ? '' : ` ${reading.unit}`
-    }, ${reading.status}. ${reading.direction}.`
+    if (faculty === 'wild') return EAR_BENCH.stationWild({ songs: wildSongs() })
+    const card = { title: stationTitle(faculty), drills: cast }
+    if (reading === null) return EAR_BENCH.stationUnmeasured(card)
+    return EAR_BENCH.station({
+      ...card,
+      reading: `${reading.value} ${reading.unit}`.trim(),
+      source: reading.status,
+      direction: reading.direction,
+    })
   }
 
   const litFaculty = () => {
@@ -237,11 +259,11 @@ export function MercBench(props: MercBenchProps): JSX.Element {
         {/* Over the hero on a phone; a row of its own over the desk on a
             wide window (bench.module.css). */}
         <div class={styles.topBar}>
-          <h1 class={styles.tabTitle}>Ear Lab</h1>
+          <h1 class={styles.tabTitle}>{EAR_BENCH.title}</h1>
           <button
             type="button"
             class={styles.round}
-            aria-label="About the bench, and why there is no percent"
+            aria-label={EAR_BENCH.help}
             data-testid="merc-bench-help"
             data-tour="ear.rulers"
             onClick={() => setHelp(true)}
@@ -265,7 +287,7 @@ export function MercBench(props: MercBenchProps): JSX.Element {
             <MercPresence
               state={() => 'point'}
               stillSrc={mercStill('point')}
-              alt="Merc on the desk, pointing down at Today"
+              alt={EAR_BENCH.merc}
               size={104}
               testId="merc-bench-merc"
             />
@@ -283,9 +305,11 @@ export function MercBench(props: MercBenchProps): JSX.Element {
           <div class={styles.deskSide}>
             <div data-tour="ear.index">
               <div class={styles.indexHead}>
-                <p class={styles.kicker}>Mercury Index</p>
+                <p class={styles.kicker}>{MERCURY_INDEX.name}</p>
                 <span class={styles.badge} data-testid="merc-index-badge">
-                  {sealed() === null ? 'Not sealed' : 'Sealed'}
+                  {sealed() === null
+                    ? MERCURY_INDEX.notSealed
+                    : MERCURY_INDEX.sealed}
                 </span>
               </div>
               <h2 class={styles.headline} data-testid="ear-bench-title">
@@ -325,7 +349,7 @@ export function MercBench(props: MercBenchProps): JSX.Element {
                   data-tour="ear.actions"
                   onClick={calibrate}
                 >
-                  Calibrate
+                  {MERCURY_INDEX.calibrate}
                 </button>
               </div>
               <p class={styles.caption}>
@@ -350,14 +374,9 @@ export function MercBench(props: MercBenchProps): JSX.Element {
             >
               <div class={styles.cardHead}>
                 <h2 id="merc-today" class={styles.h2}>
-                  Today
+                  {EAR_BENCH.today}
                 </h2>
-                <span class={styles.count}>
-                  {plan().length - remaining().length} of {plan().length}
-                  {remaining().length === plan().length
-                    ? ' · about 3 min'
-                    : ' done'}
-                </span>
+                <span class={styles.count}>{dayCount()}</span>
                 <span class={styles.days}>{benchDays(Math.max(1, day()))}</span>
               </div>
               <ul class={styles.todayList}>
@@ -396,7 +415,7 @@ export function MercBench(props: MercBenchProps): JSX.Element {
                         >
                           <span class={styles.todayCheck}>
                             <IconCheck size={12} />
-                            <span class={styles.srOnly}>Done:</span>
+                            <span class={styles.srOnly}>{EAR_BENCH.done}</span>
                           </span>
                         </Show>
                         <span class={styles.todayName}>
@@ -407,11 +426,17 @@ export function MercBench(props: MercBenchProps): JSX.Element {
                             when={finished() && reading()}
                             fallback={`${TASK[segment.drillId] ?? ''} · ${segmentLength(segment)}`}
                           >
-                            {(now) =>
-                              `${now().value}${now().unit === '' ? '' : ` ${now().unit}`}${
-                                now().settling ? ' · settling' : ''
-                              }`
-                            }
+                            {/* In a fragment, which reads its words again:
+                                a string returned from here is read once. */}
+                            {(now) => (
+                              <>
+                                {`${now().value}${now().unit === '' ? '' : ` ${now().unit}`}${
+                                  now().settling
+                                    ? ` · ${EAR_STATIONS.settling}`
+                                    : ''
+                                }`}
+                              </>
+                            )}
                           </Show>
                         </span>
                       </li>
@@ -428,7 +453,7 @@ export function MercBench(props: MercBenchProps): JSX.Element {
                     data-testid="merc-today-close"
                     onClick={() => setDayDone(true)}
                   >
-                    All three done. See the day
+                    {EAR_BENCH.seeTheDay}
                   </button>
                 }
               >
@@ -453,9 +478,14 @@ export function MercBench(props: MercBenchProps): JSX.Element {
           <section aria-labelledby="merc-stations" data-tour="ear.faculties">
             <div class={styles.sectionHead}>
               <h2 id="merc-stations" class={styles.h2}>
-                Stations
+                {EAR_BENCH.stations}
               </h2>
-              <span class={styles.count}>{INSTRUMENTS.length} instruments</span>
+              <span class={styles.count}>
+                {withSlots(
+                  EAR_BENCH.instruments(INSTRUMENTS.length, slots('n')),
+                  { n: () => INSTRUMENTS.length },
+                )}
+              </span>
             </div>
             <div class={styles.stations}>
               <For each={STATION_ORDER}>
@@ -503,7 +533,7 @@ export function MercBench(props: MercBenchProps): JSX.Element {
                               class={styles.stationDirection}
                               aria-hidden="true"
                             >
-                              rated per song
+                              {EAR_STATIONS.ratedPerSong}
                             </span>
                           </>
                         }
@@ -516,15 +546,15 @@ export function MercBench(props: MercBenchProps): JSX.Element {
                                 class={styles.stationEmpty}
                                 aria-hidden="true"
                               >
-                                Unmeasured
+                                {EAR_STATIONS.unmeasured}
                               </span>
                               <span
                                 class={styles.stationDirection}
                                 aria-hidden="true"
                               >
                                 {faculty === 'resolution' || faculty === 'time'
-                                  ? 'lower is finer'
-                                  : 'higher is stronger'}
+                                  ? EAR_STATIONS.lowerIsFiner
+                                  : EAR_STATIONS.higherIsStronger}
                               </span>
                             </>
                           }
@@ -573,20 +603,26 @@ export function MercBench(props: MercBenchProps): JSX.Element {
           >
             <div class={styles.cardHead}>
               <h2 id="merc-path" class={styles.h2}>
-                The Ear Path
+                {EAR_PATH.title}
               </h2>
               <span class={styles.count}>
-                {pathCount(milestones()).lit} of {pathCount(milestones()).of}{' '}
-                lit
+                {withSlots(EAR_PATH.count(orbs().of, slots('lit', 'n')), {
+                  lit: () => orbs().lit,
+                  n: () => orbs().of,
+                })}
               </span>
             </div>
             <PathOrbs milestones={milestones()} litToday={null} />
             <p class={styles.pathLine}>
-              <Show
-                when={nextOnPath(milestones())}
-                fallback="Every orb on the path is lit."
-              >
-                {(next) => `Next milestone: ${next().label}. ${next().note}`}
+              <Show when={nextOnPath(milestones())} fallback={EAR_PATH.allLit}>
+                {(next) => (
+                  <>
+                    {EAR_BENCH.nextMilestone({
+                      orb: next().label,
+                      note: next().note,
+                    })}
+                  </>
+                )}
               </Show>
             </p>
           </section>
@@ -602,8 +638,8 @@ export function MercBench(props: MercBenchProps): JSX.Element {
               onClick={openReport}
             >
               <span>
-                <b>Ear Report</b>
-                <small>{REPORT_LINE}</small>
+                <b>{MERC_LINES.earReport}</b>
+                <small>{MERC_LINES.reportLine}</small>
               </span>
               <IconChevron size={18} class={styles.onward} />
             </button>
@@ -654,9 +690,9 @@ export function MercBench(props: MercBenchProps): JSX.Element {
           <div class={`${roomStyles.room} ${roomStyles.sheetHost}`}>
             <div class={roomStyles.sheetHostInner}>
               <HelpSheet
-                name="Ear Lab"
+                name={EAR_BENCH.title}
                 drillId=""
-                description="Your ear, in units that cannot flatter you. The mercury moves only when a sealed calibration says so."
+                description={EAR_BENCH.about}
                 onClose={() => setHelp(false)}
               />
             </div>

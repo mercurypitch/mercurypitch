@@ -7,7 +7,8 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SoundStop } from './merc-lines'
-import { benchDays, benchLine, calibrationBefore, comparedLine, compareHint, compareLabel, directionWord, exitWords, fieldBookEmpty, FIRST_RUN_HEADLINE, glassCaption, INDEX_MEANING, MEANING, modeWords, onceLines, orbLine, practiceLine, practicePlateLine, practiseLabel, ratingMoveLine, ratingPlateLine, REMINDER, REPORT_LINE, roundsLine, SEALED_SMALL_PRINT, sealedMoveLine, sealedPlateLine, soundStoppedWords, staircaseSlipLine, staircaseStats, startLabel, STATION_LINE, STATION_MEASURES, SUNG_TASK, TASK, thresholdPlateLine, timesWord, TODAY_DONE, tracksLine, untouchedLine, } from './merc-lines'
+import { benchDays, benchLine, calibrationBefore, comparedLine, compareHint, compareLabel, directionWord, exitWords, fieldBookEmpty, FIRST_RUN_HEADLINE, glassCaption, MEANING, modeWords, onceLines, orbLine, practiceLine, practicePlateLine, practiseLabel, ratingMoveLine, ratingPlateLine, REMINDER, roundsLine, sealedMoveLine, sealedPlateLine, soundStoppedWords, staircaseSlipLine, staircaseStats, startLabel, STATION_LINE, STATION_MEASURES, SUNG_TASK, TASK, thresholdPlateLine, timesWord, TODAY_DONE, tracksLine, untouchedLine, } from './merc-lines'
+import { MERC_LINES } from './merc-lines.messages'
 
 /** The build: the web's, until a case makes it a native one, with Cloud or without. */
 const build = vi.hoisted(() => ({ native: false, cloud: false }))
@@ -63,7 +64,7 @@ describe('on the bench', () => {
       lead: 'No readings yet.',
       rest: "Today's three make the first.",
     })
-    expect(REPORT_LINE).toBe(
+    expect(MERC_LINES.reportLine).toBe(
       'Which sounds your ear mixes up, and how each faculty has moved.',
     )
   })
@@ -369,8 +370,10 @@ describe('on a plate', () => {
     })
     // A drill whose plate has a unit of its own says none.
     expect(MEANING['hairline']).toBeUndefined()
-    expect(INDEX_MEANING).toBe('Your ear, in a number that cannot flatter you.')
-    expect(SEALED_SMALL_PRINT).toBe(
+    expect(MERC_LINES.indexMeaning).toBe(
+      'Your ear, in a number that cannot flatter you.',
+    )
+    expect(MERC_LINES.sealedSmallPrint).toBe(
       'Practice moves the faint line. This mark stays until you calibrate again.',
     )
   })

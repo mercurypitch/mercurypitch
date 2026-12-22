@@ -9,7 +9,8 @@
 // console and the instrument in the room's skins (StandInStage), and keeps
 // the rest of what the drill hands on, to drive and read back. It stands in
 // this folder because it reads the room's skins, which nothing outside may
-// import (fold.test.ts).
+// import (fold.test.ts). The stage and what drives it are any drill's:
+// ../slip-names.room.test.tsx opens two of other stations on them.
 //
 // A fixture cannot register a file's mocks for it (vi.mock is hoisted within
 // the file that writes it), so each file keeps its own, the same in both: the
@@ -124,6 +125,8 @@ const engine = {
   getAudioContext: () => ctx,
   getVolume: () => 0.8,
   setToneTrim: vi.fn(),
+  playTone: vi.fn(async () => undefined),
+  playChord: vi.fn(async () => undefined),
   stopTone: vi.fn(),
 }
 

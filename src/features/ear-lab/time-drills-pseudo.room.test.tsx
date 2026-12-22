@@ -8,15 +8,14 @@
 // lesson's set, through a question, at each verdict and on the plate. The
 // pseudo-language accents every letter that comes through the language layer,
 // so a plain letter left is English in the code, or a word handed to a
-// message as a value. None is, but what the room's own pads say of
-// themselves (NOT_THEIRS), which moves with merc/skin.tsx.
+// message as a value. None is.
 //
 // The walk is held to every message of the ten modules it draws.
 //
 // What only the older bench draws (a drill's mode and progress words, its
 // own plate, the line it says while its bars play) stays in English and is
-// not walked, nor are the nouns the run line still draws from their ids
-// ("Call", "Chart").
+// not walked. The run line over the stage is the room's, and
+// merc/room-pseudo.test.tsx walks it.
 
 import { cleanup } from '@solidjs/testing-library'
 import type { JSX } from 'solid-js'
@@ -358,13 +357,9 @@ function linesNow(): string[] {
   return lines.filter((line): line is string => (line ?? '').trim() !== '')
 }
 
-/** What the room's own pads say of their state to a screen reader: English
- *  that moves with merc/skin.tsx. */
-const NOT_THEIRS = /\b(?:Your pick(?:, (?:and|not) the answer)?|The answer)\b/gu
-
 /** The lines that still have a plain letter. */
 const inEnglish = (lines: Iterable<string>): string[] =>
-  [...lines].filter((line) => /[a-z]/iu.test(line.replaceAll(NOT_THEIRS, '')))
+  [...lines].filter((line) => /[a-z]/iu.test(line))
 
 /** The lines a scene had, in the two languages. */
 interface Walked {

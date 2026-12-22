@@ -20,7 +20,7 @@
 
 import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import { IDENTIFICATION_DRILL } from '@/features/ear-lab/identification-drill.messages'
-import type { RatingOwner } from '@/features/ear-lab/stage-room'
+import type { PlateSlip, RatingOwner, RoomPlate, } from '@/features/ear-lab/stage-room'
 import { THRESHOLD_DRILL } from '@/features/ear-lab/threshold-drill.messages'
 import type { FacultyId } from '@/lib/ear/drills'
 import { EAR_LAB_CLOUD } from '@/lib/ear/ear-lab.cloud.messages'
@@ -52,7 +52,7 @@ function wordsByCase<Case extends string>(
 
 /** A count's line: in words where its message has a case for that count,
  *  and in digits, by the message beside it, for any other. */
-function countedLine<Case extends string>(
+export function countedLine<Case extends string>(
   english: Cased<Case>,
   count: number,
   inWords: (count: Case) => string,
@@ -196,11 +196,6 @@ export function fieldBookEmpty(): string {
     ? STATION_SHEET.noSongs
     : EAR_LAB_CLOUD.noSongs
 }
-
-/** The Ear Report's line wherever it is offered. The day's close reads the
- *  message; the bench (MercBench.tsx) reads this, in English, until its own
- *  words move. */
-export const REPORT_LINE: string = MERC_LINES_ENGLISH.reportLine
 
 // ── The drill room ──────────────────────────────────────────────
 
@@ -397,10 +392,6 @@ export const MEANING: Readonly<Record<string, string>> = wordsByCase(
   MERC_LINES_ENGLISH.meaning,
   (drillId) => MERC_LINES.meaning(drillId),
 )
-
-/** What the Mercury Index is, on a seal's plate (MercPlate.tsx), which
- *  reads it in English until its own words move. */
-export const INDEX_MEANING: string = MERC_LINES_ENGLISH.indexMeaning
 
 /** "Finer than last time (11.2 ¢)": a reading against the one before. */
 export function comparedLine(args: {
@@ -624,6 +615,41 @@ export function practicePlateLine(args: {
     : MERC_LINES.tally(rounds, { right })
 }
 
+/** The slip made most often, the name given last in it as a sentence has it:
+ *  "The second slipped to the first twice." */
+function slipToName(slips: readonly PlateSlip[]): PlateSlip | null {
+  if (slips.length === 0) return null
+  const [slip] = slips
+  return { ...slip, answered: slip.answeredInLine ?? slip.answered }
+}
+
+/** Over the plate a run ended on, whichever it is. */
+export function plateLine(plate: RoomPlate): string {
+  if (plate.kind === 'practice') {
+    return practicePlateLine({
+      right: plate.right,
+      rounds: plate.rounds,
+      slip: slipToName(plate.slips),
+    })
+  }
+  if (plate.kind === 'rating') {
+    return ratingPlateLine({
+      rating: plate.rating,
+      before: plate.before,
+      rounds: plate.rounds,
+      slip: slipToName(plate.slips),
+    })
+  }
+  if (plate.markedIndex !== undefined) return sealedPlateLine(plate.markedIndex)
+  return thresholdPlateLine({
+    value: plate.value,
+    shown: plate.value === null ? '' : plate.format(plate.value),
+    unit: plate.unit,
+    previous: plate.previous,
+    lowerIsBetter: plate.lowerIsBetter,
+  })
+}
+
 /** "Up 8 from 243, sealed 21 Oct", or a first mark. */
 export function sealedMoveLine(
   index: number,
@@ -636,10 +662,6 @@ export function sealedMoveLine(
     date: previous.on,
   })
 }
-
-/** Under the glass on a seal's plate (MercPlate.tsx), which reads it in
- *  English until its own words move. */
-export const SEALED_SMALL_PRINT: string = MERC_LINES_ENGLISH.sealedSmallPrint
 
 // ── The day's three, done ──────────────────────────────────────
 

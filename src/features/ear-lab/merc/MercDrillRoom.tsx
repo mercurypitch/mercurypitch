@@ -38,6 +38,7 @@ import { MercPresence } from '@/components/room-kit/MercPresence'
 import { EngineContext } from '@/contexts/EngineContext'
 import { VIEW_FOR_DRILL } from '@/features/ear-lab/drill-views'
 import { IconClose } from '@/features/ear-lab/ear-icons'
+import { EAR_ROOM } from '@/features/ear-lab/ear-room.messages'
 import type { EarStageProps } from '@/features/ear-lab/EarStage'
 import { StageSkinContext, useStageKeys } from '@/features/ear-lab/EarStage'
 import { InstrumentSkinContext } from '@/features/ear-lab/instrument-skin'
@@ -53,12 +54,14 @@ import { registerRoomBack, setExerciseFocus } from '@/stores/native-shell-store'
 import { removeNotificationsByChannel, TOUR_OFFER_CHANNEL, } from '@/stores/notifications-store'
 import { setPendingEarDrill } from '@/stores/ui-store'
 import { useWakeAudio } from './audio-wake'
+import { DRILL_ROOM } from './drill-room.messages'
 import { dock, noticesUnder } from './foot-dock'
 import { practiceEstimate } from './Glass'
 import { LIT_INSTRUMENTS } from './lit'
 import { IconQuestion } from './merc-icons'
 import type { SoundStop } from './merc-lines'
-import { calibrationBefore, compareHint, exitWords, modeWords, practiceLine, practicePlateLine, ratingPlateLine, sealedPlateLine, soundStoppedWords, thresholdPlateLine, } from './merc-lines'
+import { calibrationBefore, compareHint, exitWords, modeWords, plateLine, practiceLine, soundStoppedWords, } from './merc-lines'
+import { MERC_LINES } from './merc-lines.messages'
 import { PlateNext, PlateOnDesk } from './MercPlate'
 import { markMoreBelow } from './more-below'
 import { PinnedRow } from './PinnedRow'
@@ -237,32 +240,10 @@ export function MercDrillRoom(props: EarStageProps): JSX.Element {
     }
   }
 
-  const plateLine = (): string => {
+  /** Over the plate; the drill's own line where a run ends without one. */
+  const overPlate = (): string => {
     const now = plate()
-    if (now === null) return props.status
-    if (now.kind === 'practice') {
-      return practicePlateLine({
-        right: now.right,
-        rounds: now.rounds,
-        slip: now.slips[0] ?? null,
-      })
-    }
-    if (now.kind === 'rating') {
-      return ratingPlateLine({
-        rating: now.rating,
-        before: now.before,
-        rounds: now.rounds,
-        slip: now.slips[0] ?? null,
-      })
-    }
-    if (now.markedIndex !== undefined) return sealedPlateLine(now.markedIndex)
-    return thresholdPlateLine({
-      value: now.value,
-      shown: now.value === null ? '' : now.format(now.value),
-      unit: now.unit,
-      previous: now.previous,
-      lowerIsBetter: now.lowerIsBetter,
-    })
+    return now === null ? props.status : plateLine(now)
   }
 
   // What a screen reader hears: the line after the sound, never over it.
@@ -282,7 +263,7 @@ export function MercDrillRoom(props: EarStageProps): JSX.Element {
         setHeard(prompt())
         return
       case 'done':
-        setHeard(plateLine())
+        setHeard(overPlate())
     }
   })
 
@@ -455,10 +436,8 @@ export function MercDrillRoom(props: EarStageProps): JSX.Element {
     setCalibrating(() => begin)
   }
 
-  const facultyOf = (): string => {
-    const faculty = findThresholdDrill(props.drillId)?.faculty
-    return faculty === undefined ? 'Resolution' : FACULTY_LABEL[faculty]
-  }
+  const facultyOf = (): string =>
+    FACULTY_LABEL[findThresholdDrill(props.drillId)?.faculty ?? 'resolution']
 
   // ── The skin's view of the room ───────────────────────────────
 
@@ -474,6 +453,7 @@ export function MercDrillRoom(props: EarStageProps): JSX.Element {
 
   const exitText = () => {
     const line = room?.line() ?? null
+    // The nouns are ids (stage-room.ts): each picks a sentence of its own.
     const progress =
       line === null
         ? null
@@ -510,12 +490,19 @@ export function MercDrillRoom(props: EarStageProps): JSX.Element {
   const modeLine = (): string => {
     if (beat() === 'done' && plate()?.kind === 'threshold') {
       const sealed = (plate() as ThresholdPlate).markedIndex
-      if (sealed !== undefined) return 'Sealed'
+      if (sealed !== undefined) return DRILL_ROOM.sealed
     }
     const note = room?.modeNote?.() ?? null
     const words = room === undefined ? props.mode : modeWords(run(), short())
     return note === null ? words : `${words} · ${note}`
   }
+
+  /** The word in the strip over a ladder of pads while it is empty. The strip
+   *  is the drill's, so the stylesheet draws it (room.module.css). */
+  const stripWord = (): string =>
+    props.drillId.endsWith('bassline')
+      ? DRILL_ROOM.yourRoots
+      : DRILL_ROOM.yourPhrase
 
   const header = noticesUnder()
 
@@ -581,8 +568,8 @@ export function MercDrillRoom(props: EarStageProps): JSX.Element {
                   done()
                     ? doneLabel(roomOrigin())
                     : running()
-                      ? 'End the run'
-                      : 'Close'
+                      ? MERC_LINES.endRun
+                      : EAR_ROOM.close
                 }
                 data-testid="merc-close"
                 onClick={close}
@@ -598,7 +585,9 @@ export function MercDrillRoom(props: EarStageProps): JSX.Element {
               <button
                 type="button"
                 class={styles.round}
-                aria-label={`About ${props.cardName ?? props.name}, and its settings`}
+                aria-label={DRILL_ROOM.help({
+                  drill: props.cardName ?? props.name,
+                })}
                 data-testid="merc-help-open"
                 onClick={() => setHelpOpen('help')}
               >
@@ -638,7 +627,10 @@ export function MercDrillRoom(props: EarStageProps): JSX.Element {
             <Show
               when={!done()}
               fallback={
-                <section class={styles.console} aria-label="What next">
+                <section
+                  class={styles.console}
+                  aria-label={DRILL_ROOM.whatNext}
+                >
                   <div class={styles.mercRow}>
                     <div class={styles.mercBox}>
                       <MercPresence
@@ -649,7 +641,7 @@ export function MercDrillRoom(props: EarStageProps): JSX.Element {
                       />
                     </div>
                     <div class={styles.bubble}>
-                      <p class={styles.say}>{plateLine()}</p>
+                      <p class={styles.say}>{overPlate()}</p>
                     </div>
                   </div>
                   <PlateNext
@@ -680,7 +672,7 @@ export function MercDrillRoom(props: EarStageProps): JSX.Element {
             >
               <section
                 class={styles.console}
-                aria-label="Answer"
+                aria-label={DRILL_ROOM.answer}
                 data-testid="ear-stage-console"
               >
                 <div class={styles.mercRow}>
@@ -722,7 +714,11 @@ export function MercDrillRoom(props: EarStageProps): JSX.Element {
                   </div>
                 </div>
 
-                <div class={styles.controls} ref={controls}>
+                <div
+                  class={styles.controls}
+                  style={{ '--strip-empty': JSON.stringify(stripWord()) }}
+                  ref={controls}
+                >
                   {props.console()}
                 </div>
 

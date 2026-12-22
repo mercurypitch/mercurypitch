@@ -79,7 +79,8 @@ const EN = {
   // from the first tap.
   anchorNote:
     'Your first tap anchors the bar, so a steady delay cancels itself out.',
-  // In its place, where Pulse knows the round trip.
+  // In its place, where Pulse knows the round trip. Also on the "?" sheet of
+  // both drills, under the heading "Round trip".
   roundTrip: 'Round trip {ms} ms comes off every tap.',
 
   // ── The plate's small print ──

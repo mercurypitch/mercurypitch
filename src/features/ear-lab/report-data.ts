@@ -12,9 +12,12 @@
 
 import type { EarBankItem } from '@/lib/ear/banks'
 import { bankItemState, LEAP_BANK, STACK_BANK } from '@/lib/ear/banks'
+import { degreeInFull, degreeWord } from '@/lib/ear/degree-words'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import type { HomeDegree } from '@/lib/ear/item-bank'
 import { HOME_DEGREES, homeItemState } from '@/lib/ear/item-bank'
 import { calibrationHistory, earItemStates, thresholdHistory, } from '@/stores/ear-lab-store'
+import { CONTOUR_DIRECTIONS } from './contour-directions.messages'
 
 export type ReportRange = '4w' | '12w' | 'all'
 
@@ -44,7 +47,7 @@ export interface ConfusionSection {
   /** Display name per label: the older report's ticks and sentences. */
   display: (label: string) => string
   /** The name the native report says in a sentence: "Fa", "Minor 3rd",
-   *  "Major", "Up". */
+   *  "Major", "Up". In the app's language, as are the two beside it. */
   spoken: (label: string) => string
   /** The name on the native map's axis, a few letters: "Fa", "m3",
    *  "Maj", "Up". */
@@ -67,23 +70,37 @@ function bankItem(
   return bank.find((item) => item.itemId === label)
 }
 
-/** "up" as "Up". */
-function capitalised(label: string): string {
-  return label.charAt(0).toUpperCase() + label.slice(1)
+/** One of Home's answers in a word: "Fa", or its number where a degree has
+ *  no syllable (degree-words.ts). */
+function homeWord(label: string): string {
+  const degree = homeDegree(label)
+  return degree ? degreeWord(degree.solfege, String(degree.degree)) : label
 }
 
-/** The identification drills the report maps, each with its mix-ups. */
+/** One of Contour's answers, a direction: 'up' as "Up". */
+function directionWord(label: string): string {
+  return label === 'up' || label === 'down' || label === 'same'
+    ? CONTOUR_DIRECTIONS.name(label)
+    : label
+}
+
+/** The identification drills the report maps, each with its mix-ups. Their
+ *  names and their answers' are read as a screen draws them. */
 export const CONFUSION_SECTIONS: readonly ConfusionSection[] = [
   {
     drillId: 'home',
-    title: 'Home',
+    get title(): string {
+      return EAR_DRILLS.home
+    },
     labels: HOME_DEGREES.map((d) => `deg-${d.degree}`),
     display: (label) => {
       const degree = homeDegree(label)
-      return degree ? `${degree.solfege} (${degree.degree})` : label
+      return degree
+        ? degreeInFull(degree.solfege, String(degree.degree))
+        : label
     },
-    spoken: (label) => homeDegree(label)?.solfege ?? label,
-    short: (label) => homeDegree(label)?.solfege ?? label,
+    spoken: homeWord,
+    short: homeWord,
     attemptsFor: (label) => {
       const degree = Number(label.replace('deg-', ''))
       return homeItemState(earItemStates(), degree).attempts
@@ -92,7 +109,9 @@ export const CONFUSION_SECTIONS: readonly ConfusionSection[] = [
   },
   {
     drillId: 'leap',
-    title: 'Leap',
+    get title(): string {
+      return EAR_DRILLS.leap
+    },
     labels: LEAP_BANK.map((item) => item.itemId),
     display: (label) => bankItem(LEAP_BANK, label)?.label ?? label,
     spoken: (label) => bankItem(LEAP_BANK, label)?.name ?? label,
@@ -105,7 +124,9 @@ export const CONFUSION_SECTIONS: readonly ConfusionSection[] = [
   },
   {
     drillId: 'stack',
-    title: 'Stack',
+    get title(): string {
+      return EAR_DRILLS.stack
+    },
     labels: STACK_BANK.map((item) => item.itemId),
     display: (label) => bankItem(STACK_BANK, label)?.name ?? label,
     spoken: (label) => bankItem(STACK_BANK, label)?.name ?? label,
@@ -118,11 +139,14 @@ export const CONFUSION_SECTIONS: readonly ConfusionSection[] = [
   },
   {
     drillId: 'contour',
-    title: 'Contour',
+    get title(): string {
+      return EAR_DRILLS.contour
+    },
     labels: ['up', 'down', 'same'],
+    // The older report writes the direction as it is kept, in English.
     display: (label) => label,
-    spoken: capitalised,
-    short: capitalised,
+    spoken: directionWord,
+    short: directionWord,
     attemptsFor: () => 0,
     items: false,
   },

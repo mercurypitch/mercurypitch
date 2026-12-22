@@ -1,6 +1,6 @@
-// The native Ear Report's words (report-lines.ts): Merc's line from the
-// numbers, counts in words, the Index's caption, and which items a wide
-// bank's map draws.
+// The native Ear Report's lines (report-lines.ts): Merc's line from the
+// numbers, how often a slip happened, the Index's caption, and which items a
+// wide bank's map draws.
 
 import { describe, expect, it } from 'vitest'
 import type { ConfusionMatrix, TopConfusion } from '@/lib/ear/confusion-report'
@@ -9,7 +9,7 @@ import type { CalibrationRunEntry } from '@/stores/ear-lab-store'
 import { dateLabel } from '../instruments'
 import type { ConfusionSection } from '../report-data'
 import { CONFUSION_SECTIONS, roundDomain } from '../report-data'
-import { countWord, MAP_MAX_ITEMS, mapLabels, reportLine, sealsCaption, timesWord, worstMixUp, } from './report-lines'
+import { MAP_MAX_ITEMS, mapLabels, reportLine, sealsCaption, timesWord, worstMixUp, } from './report-lines'
 
 function section(drillId: string): ConfusionSection {
   const found = CONFUSION_SECTIONS.find((s) => s.drillId === drillId)
@@ -41,13 +41,6 @@ describe('counts in words', () => {
     expect(timesWord(1)).toBe('once')
     expect(timesWord(2)).toBe('twice')
     expect(timesWord(7)).toBe('7 times')
-  })
-
-  it('writes a count in words to twelve, in digits after', () => {
-    expect(countWord(0)).toBe('no')
-    expect(countWord(3)).toBe('three')
-    expect(countWord(12)).toBe('twelve')
-    expect(countWord(14)).toBe('14')
   })
 })
 

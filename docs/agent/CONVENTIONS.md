@@ -282,7 +282,10 @@ requests: the English move, then the translation.
   forms.
 - Never read copy at module scope (`const ITEMS = [{ label: LIBRARY.title }]`).
   That runs once, before a translation loads, and stays in English. Read it
-  in JSX, a memo or a function.
+  in JSX, a memo or a function. The function child of a `<Show>` or a
+  `<Match>` runs once too, as it mounts, so a string it returns stays in the
+  language it opened in: give it JSX, or a fragment around its words
+  ([MISTAKES.md](MISTAKES.md)).
 - Copy that only a build with Cloud shows goes in
   `<surface>.cloud.messages.ts`, read only inside the `KARAOKE_IMPORT`
   branch, and its id goes under `carriedWith('KARAOKE_IMPORT')` in
@@ -610,7 +613,9 @@ and a lazy room both say.**
   `legend-pseudo.test.tsx`). A word read once, as the screen mounted, stays
   in English and is listed; a walk that mounts the screen in the
   pseudo-language passes it. It counts the lines it swept too, so a state
-  that drew nothing fails.
+  that drew nothing fails. A sheet drawn through a `Portal` stands beside
+  the test's container, so a walk of a screen that has one sweeps
+  `document.body` (`src/features/ear-lab/merc/bench-pseudo.test.tsx`).
 - A walk shows that what it opened is moved, and says nothing of a message
   no state of it drew. Hold it to its module: mock the module with
   `noteAsked` and end with `neverAsked(id)`
@@ -646,6 +651,11 @@ words.**
   Without `revealTitle` the shell writes the first letter of `revealName`
   in upper case, which is a rule of English, so only names that are data
   (solfege, Roman numerals, meters) leave it out.
+- A pad's label stands alone, on the pad and in the rows of the plate. Where
+  a sentence writes the name otherwise, the choice gives that form too, as
+  `inLine`, and Merc's line over the plate reads it: "The second slipped to
+  the first twice." (`PULL_DRILL.inLine`, held by
+  `slip-names.room.test.tsx`).
 - How the singer answered is a case the station names
   (`answerVerb="tapped"`), and the shell's `answered` holds a sentence for
   each: a station never hands over the verb. A new way to answer is one
@@ -758,7 +768,19 @@ loads.**
   `src/features/ear-lab/instruments-pseudo.test.ts`). `plainIn(root, names)`
   (`src/tests/helpers/plain-letters.ts`) asserts it of a whole screen, names,
   tips, descriptions and spoken values included, which are all a bar of
-  symbols says.
+  symbols says. A message that is only marks around its values (`station` in
+  `src/features/ear-lab/merc/bench.messages.ts`, a card's whole name) has no
+  letter of its own to find plain: left in English, the line looks moved.
+  Hold it by its brackets, with nothing but space in `outsideMessages(name)`
+  (`src/tests/helpers/pseudo-sweep.ts`).
+- A word a stylesheet draws (`content: 'Your phrase'`) is a message like any
+  other. The component that has the element, or one around it, hands the word
+  over as a custom property, in the quotes CSS wants
+  (`'--strip-empty': JSON.stringify(word)` in `MercDrillRoom.tsx`), and the
+  rule draws `content: var(--strip-empty)`. The English diff reads no
+  stylesheet, so it lists the word as only at the head: say so in the pull
+  request, with the pin that reads the property. No sweep reads it either, so
+  the walk takes the property on its own.
 - Words drawn on a canvas are in no element, so a pin and a walk read what
   the canvas was asked to draw: `readableCanvas()`
   (`src/components/falling-notes-canvas.fixture.ts`) gives jsdom's canvases a

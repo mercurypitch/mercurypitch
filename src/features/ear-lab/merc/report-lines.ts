@@ -1,8 +1,8 @@
 // ============================================================
-// The native Ear Report's words and its maps' axes (MercReport.tsx,
+// The native Ear Report's lines and its maps' axes (MercReport.tsx,
 // docs/plans/ear-lab-native-look.md, "The Ear Report"): Merc's line from
-// the numbers, a count said in words, the Index's caption, and which of
-// a wide bank's items a map draws.
+// the numbers, how often a slip happened, the Index's caption, and which
+// of a wide bank's items a map draws. The words are in report.messages.ts.
 //
 // A mix-up is said as a count, never as a share of tries: the tries are
 // counted from tapped answers only, so a mix-up sung into the mic would
@@ -13,40 +13,44 @@ import type { ConfusionMatrix, TopConfusion } from '@/lib/ear/confusion-report'
 import type { CalibrationRunEntry } from '@/stores/ear-lab-store'
 import { dateLabel } from '../instruments'
 import type { ConfusionSection, ReportRange } from '../report-data'
+import { countedLine } from './merc-lines'
+import { MERC_LINES } from './merc-lines.messages'
+import { EAR_REPORT, EAR_REPORT_ENGLISH } from './report.messages'
 
-/** "once", "twice", "7 times". */
+/** "once", "twice", "7 times": a map counts in digits from three on, where
+ *  Merc's own lines have words to twelve. */
 export function timesWord(count: number): string {
-  if (count === 1) return 'once'
-  if (count === 2) return 'twice'
-  return `${count} times`
+  if (count === 1) return MERC_LINES.times('1')
+  if (count === 2) return MERC_LINES.times('2')
+  return MERC_LINES.timesMany(count)
 }
 
-const NUMBER_WORDS = [
-  'no',
-  'one',
-  'two',
-  'three',
-  'four',
-  'five',
-  'six',
-  'seven',
-  'eight',
-  'nine',
-  'ten',
-  'eleven',
-  'twelve',
-] as const
-
-/** A count as a sentence says it: words to twelve, digits after. */
-export function countWord(count: number): string {
-  return NUMBER_WORDS[count] ?? String(count)
-}
-
-/** A range as the Index's caption says it. */
-const RANGE_SAID: Record<ReportRange, string> = {
-  '4w': 'four weeks',
-  '12w': 'twelve weeks',
-  all: 'all',
+/** How many seals a range holds: in words to twelve, then in digits. */
+function sealsHeld(count: number, range: ReportRange): string {
+  const { sealsFourWeeks, sealsTwelveWeeks, sealsAllTime } = EAR_REPORT_ENGLISH
+  switch (range) {
+    case '4w':
+      return countedLine(
+        sealsFourWeeks,
+        count,
+        EAR_REPORT.sealsFourWeeks,
+        EAR_REPORT.sealsFourWeeksMany,
+      )
+    case '12w':
+      return countedLine(
+        sealsTwelveWeeks,
+        count,
+        EAR_REPORT.sealsTwelveWeeks,
+        EAR_REPORT.sealsTwelveWeeksMany,
+      )
+    case 'all':
+      return countedLine(
+        sealsAllTime,
+        count,
+        EAR_REPORT.sealsAllTime,
+        EAR_REPORT.sealsAllTimeMany,
+      )
+  }
 }
 
 /**
@@ -54,18 +58,7 @@ const RANGE_SAID: Record<ReportRange, string> = {
  * calibration moves it." `count` is the seals inside the range.
  */
 export function sealsCaption(count: number, range: ReportRange): string {
-  const seals = count === 1 ? 'seal' : 'seals'
-  const counted = countWord(count)
-  const said = `${counted.charAt(0).toUpperCase()}${counted.slice(1)} ${seals}`
-  const where =
-    range === 'all'
-      ? count === 0
-        ? 'yet'
-        : 'so far'
-      : count === 0
-        ? `in the last ${RANGE_SAID[range]}`
-        : `in ${RANGE_SAID[range]}`
-  return `${said} ${where}. Only a calibration moves it.`
+  return `${sealsHeld(count, range)} ${EAR_REPORT.onlyCalibration}`
 }
 
 /** Beyond this many items a phone's map would be too fine to read. */
@@ -119,29 +112,28 @@ export function reportLine(
   worst: WorstMixUp | null,
 ): string {
   const [latest, previous] = seals
+  if (latest === undefined && worst === null) return EAR_REPORT.start
   const slips =
     worst === null
-      ? null
-      : `${worst.section.spoken(worst.confusion.expected)} slips to ${worst.section.spoken(
-          worst.confusion.answered,
-        )} the most.`
-  if (latest === undefined) {
-    return slips === null
-      ? 'Nothing sealed yet. One calibration and this page starts to draw.'
-      : `Nothing sealed yet. ${slips}`
-  }
-  let moved: string
-  if (previous === undefined) {
-    moved = `Sealed at ${latest.index}.`
-  } else {
-    const delta = latest.index - previous.index
-    const since = dateLabel(previous.at)
-    moved =
-      delta > 0
-        ? `Up ${delta} since ${since}.`
-        : delta < 0
-          ? `Down ${-delta} since ${since}.`
-          : `Level with ${since}.`
-  }
-  return slips === null ? `${moved} No mix-ups so far.` : `${moved} ${slips}`
+      ? EAR_REPORT.noSlips
+      : EAR_REPORT.slipsMost({
+          expected: worst.section.spoken(worst.confusion.expected),
+          answered: worst.section.spoken(worst.confusion.answered),
+        })
+  return `${indexLine(latest, previous)} ${slips}`
+}
+
+/** Where the Index stands since the seal before. */
+function indexLine(
+  latest: CalibrationRunEntry | undefined,
+  previous: CalibrationRunEntry | undefined,
+): string {
+  if (latest === undefined) return EAR_REPORT.nothingSealed
+  if (previous === undefined)
+    return EAR_REPORT.sealedAt({ index: latest.index })
+  const by = latest.index - previous.index
+  return EAR_REPORT.indexMoved(by > 0 ? 'up' : by < 0 ? 'down' : 'level', {
+    by: Math.abs(by),
+    date: dateLabel(previous.at),
+  })
 }

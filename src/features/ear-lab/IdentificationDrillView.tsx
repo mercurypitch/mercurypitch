@@ -42,6 +42,9 @@ import type { IdentificationOutcome, useIdentificationController, } from './use-
 export interface IdentificationChoice {
   id: string
   label: string
+  /** The label inside a sentence, where the pad writes it otherwise: "the
+   *  first" of "The first" (PlateSlip's answeredInLine). */
+  inLine?: string
   sub?: string
   /** Drawn over the name in the native room (StagePad's icon). */
   icon?: () => JSX.Element
@@ -238,6 +241,9 @@ export function IdentificationDrillView(
     const choice = props.choices.find((entry) => entry.id === id)
     return choice?.sub ?? choice?.label ?? props.revealName(id)
   }
+  /** The same inside a sentence, where the drill has it otherwise there. */
+  const inLine = (id: string): string | undefined =>
+    props.choices.find((entry) => entry.id === id)?.inLine
 
   /** Compare, for a drill that offers it: the miss on the stage, named. */
   function roomCompare(words: IdentificationCompare): RoomCompare {
@@ -323,9 +329,10 @@ export function IdentificationDrillView(
                 slip.expectedId,
                 slip.answeredId,
               )
+              const named = { ...slip, answeredInLine: inLine(slip.answeredId) }
               return pair === null
-                ? slip
-                : { ...slip, practise: () => props.controller.practise(pair) }
+                ? named
+                : { ...named, practise: () => props.controller.practise(pair) }
             },
           )
           const practice = props.controller.practice()

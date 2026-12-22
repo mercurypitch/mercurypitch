@@ -12,6 +12,7 @@ import { createSignal, For, onMount, Show, untrack } from 'solid-js'
 import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
 import { practiceIndexEstimate } from '@/stores/ear-lab-store'
 import styles from './bench.module.css'
+import { MERCURY_INDEX } from './mercury-index.messages'
 
 export interface GlassProps {
   /** The sealed Index, or null before the first calibration. */
@@ -89,30 +90,27 @@ export function Glass(props: GlassProps): JSX.Element {
     requestAnimationFrame(() => setRising(false))
   })
 
+  /** The sealed number and its day, or that there is none. */
+  const sealedWords = (): string => {
+    if (props.sealed === null) return MERCURY_INDEX.notYetSealed
+    const date = props.sealedOn ?? null
+    return date === null
+      ? MERCURY_INDEX.sealedAt({ index: props.sealed })
+      : MERCURY_INDEX.sealedOn({ index: props.sealed, date })
+  }
   const label = (): string => {
     const { lo, hi } = scale()
     if (props.sealed === null && props.estimate === null) {
-      return 'The glass, unmarked: no Mercury Index yet'
+      return MERCURY_INDEX.glassUnmarked
     }
-    const parts: string[] = []
-    if (props.sealed !== null) {
-      parts.push(
-        `sealed index ${props.sealed}${
-          props.sealedOn === undefined || props.sealedOn === null
-            ? ''
-            : ` on ${props.sealedOn}`
-        }`,
-      )
-    } else {
-      parts.push('not yet sealed')
-    }
+    const parts = [sealedWords()]
     if (props.previous !== undefined && props.previous !== null) {
-      parts.push(`the old mark at ${props.previous} left faint`)
+      parts.push(MERCURY_INDEX.oldMark({ index: props.previous }))
     }
     if (props.estimate !== null) {
-      parts.push(`practice estimate ${props.estimate}`)
+      parts.push(MERCURY_INDEX.estimate({ index: props.estimate }))
     }
-    return `The glass: ${parts.join(', ')}, on a scale from ${lo} to ${hi}`
+    return MERCURY_INDEX.glass({ marks: parts.join(', '), lo, hi })
   }
 
   return (
@@ -153,7 +151,7 @@ export function Glass(props: GlassProps): JSX.Element {
               text-anchor="middle"
               class={styles.glassEmpty}
             >
-              Unmarked
+              {MERCURY_INDEX.unmarked}
             </text>
           </>
         }

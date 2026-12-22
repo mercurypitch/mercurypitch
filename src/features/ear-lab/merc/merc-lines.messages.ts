@@ -356,7 +356,9 @@ const EN = {
     '12': 'twelve times',
   }),
   timesMany: plural({ other: '{n} times' }),
-  // The same, said by Merc after a rating or a tally (below).
+  // The same, said by Merc after a rating or a tally (below). `{expected}`
+  // comes as it opens a sentence and `{answered}` as it stands inside one:
+  // "The second slipped to the first twice."
   slipped: select({
     '1': '{expected} slipped to {answered} once.',
     '2': '{expected} slipped to {answered} twice.',
@@ -490,7 +492,6 @@ export const MERC_LINES = /* @__PURE__ */ defineCopy(
   { budgets: BUDGETS },
 )
 
-/** The English itself, for merc-lines.ts: the counts a line has in words,
- *  the ids its table stands under, and the plain constants that the bench
- *  (MercBench.tsx) and the plates (MercPlate.tsx) still read. */
+/** The English itself, for merc-lines.ts: the counts a line has in words, and
+ *  the ids its table stands under. */
 export const MERC_LINES_ENGLISH: MercLinesMessages = EN

@@ -10,6 +10,7 @@ import { For, Show } from 'solid-js'
 import { IconPlay } from '@/features/ear-lab/ear-icons'
 import type { ReplayRun } from '@/features/ear-lab/replay-policy'
 import type { RoomBeat, RoomCompare, StageRoom, } from '@/features/ear-lab/stage-room'
+import { DRILL_ROOM } from './drill-room.messages'
 import { IconCompare, IconReplay } from './merc-icons'
 import { compareLabel, onceLines } from './merc-lines'
 import styles from './room.module.css'
@@ -25,28 +26,29 @@ export interface PinnedRowProps {
 export function PinnedRow(props: PinnedRowProps): JSX.Element {
   const replayLabel = (): string => {
     const left = props.room?.replay?.left?.() ?? null
-    if (left === null || props.beat === 'reveal') return 'Hear it again'
-    return `Hear it again · ${left} left`
+    return left === null || props.beat === 'reveal'
+      ? DRILL_ROOM.again
+      : DRILL_ROOM.againLeft(left)
   }
 
   /** "Compare: the fifth, then your fourth". */
   const compareName = (offered: RoomCompare): string => {
     const names = offered.names()
-    return names === null ? 'Compare' : compareLabel(names)
+    return names === null ? DRILL_ROOM.compare : compareLabel(names)
   }
 
   const pinnedWords = (): readonly string[] => {
     const own = props.room?.pinned?.() ?? null
     if (own !== null) return [own]
-    if (props.beat === 'reveal') return ['Next in a moment']
+    if (props.beat === 'reveal') return [DRILL_ROOM.nextSoon]
     if (
       props.run !== 'practice' &&
       (props.beat === 'listen' || props.beat === 'answer')
     ) {
       return onceLines(props.run === 'sealed' ? 'sealed' : 'rated')
     }
-    if (props.beat === 'listen') return ['Listening']
-    return ['Your call']
+    if (props.beat === 'listen') return [DRILL_ROOM.listening]
+    return [DRILL_ROOM.yourCall]
   }
 
   return (
@@ -76,7 +78,7 @@ export function PinnedRow(props: PinnedRowProps): JSX.Element {
             onClick={() => offered().play()}
           >
             <IconCompare size={18} />
-            Compare
+            {DRILL_ROOM.compare}
           </button>
         )}
       </Show>
@@ -101,7 +103,7 @@ export function PinnedRow(props: PinnedRowProps): JSX.Element {
           data-testid="merc-next"
           onClick={() => props.room?.next()}
         >
-          Next
+          {DRILL_ROOM.next}
           <IconPlay size={16} />
         </button>
       </Show>
