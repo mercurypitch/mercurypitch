@@ -54,7 +54,7 @@ export const MESSAGES = registerCatalog('i18n:progress-share.es', {
 
   // ── The foot of the sheet ──
   delivery:
-    'Abre el menú para compartir si está disponible; si no, guarda un PNG.',
+    'Se abre el menú para compartir si está disponible; si no, se guarda un PNG.',
   generating: 'Creando la tarjeta a resolución completa…',
   notNow: 'Ahora no',
   send: select({
@@ -98,7 +98,7 @@ export const MESSAGES = registerCatalog('i18n:progress-share.es', {
     other: '{n}\u00a0st',
   }),
   points: plural({
-    one: '{n}\u00a0pts',
+    one: '{n}\u00a0pt',
     many: '{n}\u00a0pts',
     other: '{n}\u00a0pts',
   }),

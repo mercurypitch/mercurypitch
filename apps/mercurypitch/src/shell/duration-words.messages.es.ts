@@ -2,8 +2,8 @@
 // Duration words, in Spanish (es-ES): the time left until something
 // ============================================================
 //
-// Each is read after `en` or `dentro de`, which change none of them:
-// "Termina en 3 días", "El corte es dentro de una hora".
+// Each is read after `dentro de`, which changes none of them:
+// "Acaba dentro de 3 días", "El corte es dentro de una hora".
 
 import type { Translation } from '@/lib/i18n/copy'
 import { plural, registerCatalog } from '@/lib/i18n/copy'

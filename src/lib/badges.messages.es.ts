@@ -66,18 +66,21 @@ export const MESSAGES = registerCatalog('i18n:badges.es', {
   'Streak Master: how': 'Llega a una racha de 14 días de práctica',
   // `Pleno`: every one of them, as in a draw.
   'All Star': 'Pleno de bronce',
-  'All Star: line': 'Todas las insignias de práctica de bronce, conseguidas',
-  'All Star: how': 'Consigue todas las insignias de práctica de bronce',
+  'All Star: line': 'Todas las insignias de bronce de práctica, conseguidas',
+  'All Star: how': 'Consigue todas las insignias de bronce de práctica',
 
   // ── A place on a Legend's board ──
   // By their metals: a `segunda voz` is the harmony in a duet, not second place.
   'First Voice': 'Voz de oro',
-  'First Voice: line': 'Primer puesto en la clasificación de una Legend',
-  'First Voice: how': 'Queda en el primer puesto cuando se cierre una Legend',
+  'First Voice: line': 'Primer puesto en la clasificación de Legend',
+  'First Voice: how':
+    'Queda en el primer puesto cuando se cierre la clasificación de Legend',
   'Second Voice': 'Voz de plata',
-  'Second Voice: line': 'Segundo puesto en la clasificación de una Legend',
-  'Second Voice: how': 'Queda en el segundo puesto cuando se cierre una Legend',
+  'Second Voice: line': 'Segundo puesto en la clasificación de Legend',
+  'Second Voice: how':
+    'Queda en el segundo puesto cuando se cierre la clasificación de Legend',
   'Third Voice': 'Voz de bronce',
-  'Third Voice: line': 'Tercer puesto en la clasificación de una Legend',
-  'Third Voice: how': 'Queda en el tercer puesto cuando se cierre una Legend',
+  'Third Voice: line': 'Tercer puesto en la clasificación de Legend',
+  'Third Voice: how':
+    'Queda en el tercer puesto cuando se cierre la clasificación de Legend',
 } satisfies Translation<BadgesMessages>)

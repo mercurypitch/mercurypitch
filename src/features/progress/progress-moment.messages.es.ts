@@ -12,7 +12,7 @@ import { plural, registerCatalog, select } from '@/lib/i18n/copy'
 import type { ProgressMomentMessages } from './progress-moment.messages'
 
 export const MESSAGES = registerCatalog('i18n:progress-moment.es', {
-  unlocked: 'Has conseguido {name}',
+  unlocked: 'Has conseguido «{name}»',
 
   best: 'Nueva mejor marca en {name}',
   bestBy: plural({

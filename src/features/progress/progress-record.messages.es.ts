@@ -24,7 +24,7 @@ export const MESSAGES = registerCatalog('i18n:progress-record.es', {
     return: 'Regreso',
     empty: 'Primera lectura',
   }),
-  momentMilestone: '{name} ya forma parte de tu registro.',
+  momentMilestone: '«{name}» ya forma parte de tu registro.',
   momentBest: 'Nueva mejor marca comparable en {name}.',
   momentBestUnnamed: 'Nueva mejor marca comparable en esta práctica.',
   momentVoiceMoved: 'Tu huella vocal tiene una nueva lectura.',
@@ -47,13 +47,13 @@ export const MESSAGES = registerCatalog('i18n:progress-record.es', {
     'personal-best':
       'Esta puntuación supera la de una ronda anterior del mismo ejercicio o la misma canción.',
     'voiceprint-growth':
-      'La primera huella vocal guardada y la última comparten campos medidos, y al menos un cambio supera el umbral para mostrarse.',
+      'La primera huella vocal guardada y la última se pueden comparar, y al menos una medida ha cambiado lo suficiente para mostrarse.',
     'voiceprint-reading':
       'Tu huella vocal guardada es la única lectura hasta ahora, y aún no hay ninguna práctica registrada.',
     consistency: 'Tu racha actual es la señal de constancia más clara.',
     challenge: 'Es el último reto o intento en Legend registrado.',
     'challenge-traced':
-      'Es el último reto o intento en Legend registrado que guarda la línea de tono de esa toma.',
+      'Es el último reto o intento en Legend registrado, con su línea de tono guardada.',
     return:
       'Es la primera práctica registrada tras una pausa de al menos siete días.',
     'latest-attempt':
@@ -73,8 +73,8 @@ export const MESSAGES = registerCatalog('i18n:progress-record.es', {
   previousBest: 'Mejor marca comparable anterior',
   difference: 'Diferencia',
   latestRange: 'Último rango medido',
-  latestAccuracy: 'Última precisión',
-  latestSteadiness: 'Última estabilidad',
+  latestAccuracy: 'Última precisión medida',
+  latestSteadiness: 'Última estabilidad medida',
   currentStreak: 'Racha actual',
   activeWeeks: 'Semanas activas',
   recordedAttempts: 'Rondas registradas',
@@ -118,8 +118,8 @@ export const MESSAGES = registerCatalog('i18n:progress-record.es', {
     other: '{n} rondas',
   }),
   weekNotLoaded:
-    'No aparece ninguna ronda puntuada de esta semana en el historial cargado.',
-  weekQuiet: 'No hay ninguna práctica puntuada registrada esta semana.',
+    'No aparece ninguna ronda puntuada de esa semana en el historial cargado.',
+  weekQuiet: 'No hay ninguna práctica puntuada registrada en esa semana.',
   attemptsAcross: '{attempts} en {days}.',
   attemptsCounted: plural({
     one: '{n} ronda puntuada',
@@ -135,16 +135,16 @@ export const MESSAGES = registerCatalog('i18n:progress-record.es', {
   // ── The rhythm: all thirteen weeks together ──
   rhythmQuiet: 'Las últimas 13 semanas siguen en silencio.',
   rhythmWeeks: plural({
-    one: '{n} semana activa a la vista.',
-    many: '{n} de semanas activas a la vista.',
-    other: '{n} semanas activas a la vista.',
+    one: '{n} semana activa de las últimas 13.',
+    many: '{n} de semanas activas de las últimas 13.',
+    other: '{n} semanas activas de las últimas 13.',
   }),
   rhythmBegin:
     'Termina una práctica puntuada para dejar la primera marca de este periodo.',
   rhythmTrace: 'Actividad puntuada por semana',
 
   // ── A skill thread: one exercise's or one song's scores over time ──
-  threadEarlier: '{name} (puntuación antigua)',
+  threadEarlier: '{name} (sistema de puntuación anterior)',
   threadSetup: '{kind} · mismos ajustes',
   threadScore: 'Puntuación',
   threadAbove: plural({
@@ -164,10 +164,10 @@ export const MESSAGES = registerCatalog('i18n:progress-record.es', {
   voiceNoneTitle: 'Mide tu voz para empezar este capítulo.',
   voiceNone: 'Sin huella vocal guardada',
   voiceNoneText:
-    'Una lectura guardada de Voice Mirror puede poner el rango, la precisión y la estabilidad que ha medido junto a tu historial de práctica.',
+    'Una lectura guardada de Voice Mirror puede poner, junto a tu historial de práctica, el rango, la precisión y la estabilidad que ha medido.',
   voiceTitle: 'Tu última huella vocal medida.',
   voiceTwinTitle:
-    'Tu última huella vocal coincide en parte con la de {singer}.',
+    'Tu última huella vocal coincide en parte con la voz de {singer}.',
   voiceMapped: 'Medida el {date}',
   voiceMappedUndated: 'Medida en una fecha desconocida',
   voiceText:
@@ -175,20 +175,20 @@ export const MESSAGES = registerCatalog('i18n:progress-record.es', {
 
   // ── The practice paths: the kinds of practice there have been ──
   pathAct: select({
-    song_completed: 'Interpretaciones de Karaoke',
+    song_completed: 'Interpretaciones de karaoke',
     playlist_created: 'Listas creadas',
     playlist_completed: 'Listas completadas',
     stems_separated: 'Pistas separadas',
     melody_created: 'Melodías creadas',
     ascent_week_completed: 'Semanas de El ascenso',
-    karaoke_scored: 'Rondas de Karaoke puntuadas',
+    karaoke_scored: 'Rondas de karaoke puntuadas',
   }),
   pathDays: plural({
-    one: '{n} día activo en esta vista',
-    many: '{n} de días activos en esta vista',
-    other: '{n} días activos en esta vista',
+    one: '{n} día activo en estas 13 semanas',
+    many: '{n} de días activos en estas 13 semanas',
+    other: '{n} días activos en estas 13 semanas',
   }),
-  pathOverall: '{count} · total registrado',
+  pathOverall: '{count} · en total',
   pathAtLeast: 'Al menos {count} en el historial cargado de la cuenta',
   countPerformances: plural({
     one: '{n} interpretación registrada',
@@ -226,18 +226,18 @@ export const MESSAGES = registerCatalog('i18n:progress-record.es', {
     other: '{n} rondas puntuadas',
   }),
   pathsCover: select({
-    none: 'En estas 13 semanas no aparece ninguna práctica puntuada, y la cuenta no tiene ninguna acción registrada.',
+    none: 'En estas 13 semanas no aparece ninguna práctica puntuada, y no hay disponible ninguna acción registrada de la cuenta.',
     runs: 'Los caminos de práctica puntuada abarcan las últimas 13 semanas.',
-    acts: 'Las acciones de la cuenta son totales registrados; en estas 13 semanas no aparece ningún camino puntuado.',
+    acts: 'De las acciones de la cuenta se muestra el total registrado; en estas 13 semanas no aparece ningún camino puntuado.',
     'acts-loaded':
-      'Las acciones de la cuenta muestran el mínimo hallado en el historial cargado; en estas 13 semanas no aparece ningún camino puntuado.',
-    both: 'Los caminos de práctica puntuada abarcan 13 semanas; las acciones de la cuenta son totales registrados.',
+      'De las acciones de la cuenta se muestra el mínimo hallado en el historial cargado; en estas 13 semanas no aparece ningún camino puntuado.',
+    both: 'Los caminos de práctica puntuada abarcan 13 semanas; de las acciones de la cuenta se muestra el total registrado.',
     'both-loaded':
-      'Los caminos de práctica puntuada abarcan 13 semanas; las acciones de la cuenta muestran el mínimo hallado en el historial cargado.',
+      'Los caminos de práctica puntuada abarcan 13 semanas; de las acciones de la cuenta se muestra el mínimo hallado en el historial cargado.',
   }),
   pathLastAct: select({
     song_completed:
-      'Lo último que consta en tu cuenta: interpretaciones de Karaoke.',
+      'Lo último que consta en tu cuenta: interpretaciones de karaoke.',
     playlist_created: 'Lo último que consta en tu cuenta: listas creadas.',
     playlist_completed:
       'Lo último que consta en tu cuenta: listas completadas.',
@@ -246,7 +246,7 @@ export const MESSAGES = registerCatalog('i18n:progress-record.es', {
     ascent_week_completed:
       'Lo último que consta en tu cuenta: semanas de El ascenso.',
     karaoke_scored:
-      'Lo último que consta en tu cuenta: rondas de Karaoke puntuadas.',
+      'Lo último que consta en tu cuenta: rondas de karaoke puntuadas.',
   }),
   pathLastDay: select({
     practice: 'En tu último día activo hubo canto.',
@@ -361,7 +361,7 @@ export const MESSAGES = registerCatalog('i18n:progress-record.es', {
   runScored: 'Ronda puntuada',
   runComparable: 'Con datos para comparar',
   runNotComparable: 'Esta ronda antigua no permite una comparación justa',
-  runReady: 'Lista para una comparación justa',
+  runReady: 'Permite una comparación justa',
 
   // ── Where the record is kept ──
   accountHistory: 'Historial de la cuenta',

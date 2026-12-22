@@ -33,7 +33,7 @@ export const MESSAGES = registerCatalog('i18n:achievements.es', {
   // Said of wine and of ideas: grown at home.
   Composer: 'De cosecha propia',
   'Composer: line': 'Escribe tu primera melodía',
-  'Set List': 'Lista de temas',
+  'Set List': 'Lista de canciones',
   'Set List: line': 'Crea tu primera lista de karaoke',
   'Stage Debut': 'Debut en escena',
   'Stage Debut: line': 'Canta tu primera canción de karaoke',

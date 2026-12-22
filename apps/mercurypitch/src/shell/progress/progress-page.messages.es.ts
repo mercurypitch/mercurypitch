@@ -58,9 +58,9 @@ export const MESSAGES = registerCatalog('i18n:progress-page.es', {
     other: 'días activos',
   }),
   weekAttempts: plural({ one: 'ronda', many: 'de rondas', other: 'rondas' }),
-  weekKindsList: 'Tipos de ronda de esta semana',
+  weekKindsList: 'Tipos de ronda de esa semana',
   weekMark: 'Hito: {name}',
-  weekRead: 'Los datos de esta semana salen solo del historial cargado.',
+  weekRead: 'Los datos de esa semana solo salen del historial cargado.',
 
   // ── The skill threads ──
   threads: 'Evolución',
