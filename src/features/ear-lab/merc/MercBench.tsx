@@ -249,7 +249,7 @@ export function MercBench(props: MercBenchProps): JSX.Element {
             <IconQuestion size={20} />
           </button>
         </div>
-        <div class={styles.hero}>
+        <div class={styles.hero} data-testid="merc-bench-hero">
           <img
             class={styles.painting}
             src="/ear-lab/regulator-room-portrait.webp"
