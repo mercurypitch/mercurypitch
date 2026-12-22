@@ -13,7 +13,10 @@
 //               milestones; it lights as the milestone is reached
 //   settling    a rating still too new to trust
 //
-// "Merc", "Ear Lab" and "Mercury Pitch" stay in English and take no ending.
+// Kept in English in every language (sameAsEnglish): `reminderTitle`, Merc's
+// name. "Merc", "Ear Lab" and "Mercury Pitch" inside a line stay in English
+// too, and take no ending.
+//
 // The milestones and "Next on the path" are in src/lib/ear/path.messages.ts,
 // and the days counted, the Ear Report's name and its line in
 // merc-lines.messages.ts.
@@ -31,12 +34,12 @@ const EN = {
   // ── What each drill moved, a row for each ──
   // The list's name, to a screen reader.
   moves: 'What moved today',
-  // Under a drill's name, after its faculty and " · " by code: "Function ·
-  // first reading". The drill had no number before today.
-  firstReading: 'first reading',
-  // In the same place where it had one: what kind of number today's is. A
-  // practice reading, or a provisional one, from a run too short to be
-  // sure of it; a rating, or one still settling.
+  // Under a drill's name, after its faculty: "Function · first reading". The
+  // drill had no number before today.
+  firstReading: '· first reading',
+  // In the same place where it had one, after a " · " that code writes: what
+  // kind of number today's is. A practice reading, or a provisional one, from
+  // a run too short to be sure of it; a rating, or one still settling.
   moveKind: select({
     practice: 'practice',
     provisional: 'provisional',
@@ -73,7 +76,8 @@ const EN = {
   // ── The morning reminder, on a phone ──
   // The switch. Half past eight in the morning, each day from tomorrow.
   remind: 'Remind me tomorrow at 8:30',
-  // What the phone shows then, under Merc's name.
+  // What the phone shows then: its title, and Merc's line under it.
+  reminderTitle: 'Merc',
   reminder: "Today's three are waiting in the Ear Lab.",
   // Under the switch, when the phone would not: notifications are turned
   // off for the app in the phone's Settings; this phone has none to show;

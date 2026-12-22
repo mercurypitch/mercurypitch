@@ -42,14 +42,22 @@ export function takeReturn(): ReturnNote | null {
   return note
 }
 
+/** What kind of number a move left. The day keeps it in storage as written
+ *  here, and its word on the day's close is chosen by it
+ *  (day-done.messages.ts), so these stay as they are in every language. */
+export type MoveCaption =
+  | 'practice'
+  | 'provisional'
+  | 'rating'
+  | 'rating, settling'
+
 /** One of today's moves: where a drill's number stood before its run
  *  today, and where the run left it. */
 export interface TodayMove {
   drillId: string
   before: string | null
   after: string
-  /** "finer is better", "rating". */
-  caption: string
+  caption: MoveCaption
 }
 
 /** What a finished run moved, from its plate: a rating from and to, or

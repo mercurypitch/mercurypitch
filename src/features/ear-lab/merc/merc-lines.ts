@@ -655,13 +655,14 @@ export const TODAY_DONE = {
 }
 
 /** The day's close's reminder switch, and what the phone shows each
- *  morning from tomorrow (reminder.ts), under Merc's name, which no
- *  language translates. */
+ *  morning from tomorrow (reminder.ts). */
 export const REMINDER = {
   get label(): string {
     return DAY_DONE.remind
   },
-  title: 'Merc',
+  get title(): string {
+    return DAY_DONE.reminderTitle
+  },
   get body(): string {
     return DAY_DONE.reminder
   },
