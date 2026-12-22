@@ -5,7 +5,8 @@
 // Driven through the stand-in capture and a hand-cranked screen frame
 // (onboarding-capture.test-fixtures.ts), with a clock that stands still at
 // zero and a voice for Merc that only says when his notes fall: the line
-// moves on by the frames each case hands the mic.
+// moves on by the frames each case hands the mic. Where Merc sings with the
+// mic shut there are no frames, and a case moves the clock itself.
 
 import type { JSX } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -18,14 +19,16 @@ import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import { RESPONSE_GATE_SECONDS } from '@/lib/sequence/sequence-engine'
 import type { RenderedShell } from '../shell/render-for-test'
 import { renderShell } from '../shell/render-for-test'
+import { COUNT_IN_SEC, COUNT_LEAD_SEC } from './line-count'
+import { EARLY_SEC } from './line-trace'
 import { lineSaysText, LineView } from './LineView'
 import type { Stand } from './onboarding-capture.test-fixtures'
 import { flushFrame, settle, stand, stubFrames, } from './onboarding-capture.test-fixtures'
 import { ONBOARDING_COPY } from './onboarding-copy'
 import type { TimedNote } from './sung-line'
-import { LINE_SEC, lineNotes } from './sung-line'
+import { LINE, lineNotes, THREE } from './sung-line'
 import type { LineController } from './useLine'
-import { COUNT_IN_SEC, LATE_FRAMES_SEC, TURN_TAIL_SEC, useLine, } from './useLine'
+import { ARRIVE_MS, LATE_FRAMES_SEC, TURN_TAIL_SEC, useLine, VOICE_WAIT_MS, } from './useLine'
 
 vi.mock('@/lib/merc/stage', () => ({
   mountMercStage: () => ({
@@ -43,6 +46,23 @@ vi.mock('@/lib/merc/stage', () => ({
 vi.mock('@/lib/mic-sentinel', async (importOriginal) => ({
   ...(await importOriginal<typeof MicSentinel>()),
   registerMicIndicator: () => () => undefined,
+}))
+
+/** The count-in's tones, minus the sound: each one's note and time. */
+const count = vi.hoisted(() => ({
+  tones: [] as { midi: number; at: number }[],
+  stopped: 0,
+}))
+
+vi.mock('@/components/room-kit/room-tones', () => ({
+  createRoomTones: () => ({
+    play: (_ctx: unknown, midi: number, _seconds: number, at: number) => {
+      count.tones.push({ midi, at })
+    },
+    stop: () => {
+      count.stopped += 1
+    },
+  }),
 }))
 
 const GRANT = 'pitchperfect_sing_mic_granted'
@@ -74,15 +94,19 @@ const VOICE: CallVoice = {
 let view: RenderedShell | null = null
 let controller: LineController | null = null
 
-function show(s: Stand, tonic: () => number = () => 60): void {
-  s.capture.audio = async () => Promise.resolve(CLOCK)
+function show(
+  s: Stand,
+  tonic: () => number = () => 60,
+  preload: () => Promise<unknown> = async () => Promise.resolve(null),
+): void {
+  s.capture.audio = async () => Promise.resolve(s.clock ?? CLOCK)
   const Harness = (): JSX.Element => {
     const line = useLine({
       capture: s.capture,
       tonic,
       still: () => false,
       voice: VOICE,
-      preload: async () => Promise.resolve(null),
+      preload,
     })
     controller = line
     return (
@@ -118,8 +142,10 @@ const bars = (attribute: string): (string | null)[] =>
   )
 
 /** When the call ends and the turn's notes fall, from C4. */
-const CALL_END = LEAD + LINE_SEC
-const TURN = lineNotes(60, CALL_END + RESPONSE_GATE_SECONDS + COUNT_IN_SEC)
+const CALL_END = LEAD + LINE.seconds
+/** From the start of a turn to its first note: the count, and its lead. */
+const COUNTED = COUNT_LEAD_SEC + COUNT_IN_SEC
+const TURN = lineNotes(60, CALL_END + RESPONSE_GATE_SECONDS + COUNTED)
 const TURN_END = TURN[TURN.length - 1].to + TURN_TAIL_SEC
 
 const hz = (midi: number): number => 440 * 2 ** ((midi - 69) / 12)
@@ -159,6 +185,35 @@ async function tap(): Promise<void> {
   await opened()
 }
 
+/** The words in the slot under that. */
+const slot = (): string | null =>
+  q('onboarding-mic-caption')?.nextElementSibling?.textContent ?? null
+const counted = (): string | null => q('onboarding-count')?.textContent ?? null
+
+/** An audio clock running at zero, moved on by hand (`clockTo`). */
+function runningClock(s: Stand): { currentTime: number } {
+  const clock = { currentTime: 0, outputLatency: 0, baseLatency: 0 }
+  s.clock = clock as unknown as AudioContext
+  return clock
+}
+
+/** The singer comes to the line: Merc is asked, and his first note is due. */
+async function arrive(): Promise<void> {
+  controller?.arrive()
+  await vi.advanceTimersByTimeAsync(ARRIVE_MS)
+  await settle()
+}
+
+/** Merc has sung it with the mic shut, from the clock's zero to his end. */
+async function hearIt(
+  clock: { currentTime: number },
+  seconds = LINE.seconds,
+): Promise<void> {
+  await arrive()
+  clock.currentTime += LEAD + seconds
+  flushFrame()
+}
+
 /** The frames to `until` handed to the mic, and a screen frame drawn. */
 function to(s: Stand, until: number, frames = take(until)): void {
   s.frames = frames.filter((frame) => frame.t <= until)
@@ -173,6 +228,8 @@ beforeEach(() => {
   localStorage.clear()
   sung.length = 0
   stopped = 0
+  count.tones.length = 0
+  count.stopped = 0
 })
 
 afterEach(() => {
@@ -212,10 +269,11 @@ describe('the sung line', () => {
     expect(controller?.state().phase).toBe('call')
     expect(sung).toEqual([[60, 62, 64, 67, 65, 64, 62, 64, 62, 60]])
     expect(micState()).toBe('wait')
-    // Whose turn it is, in a word, under the mic; a tap still stops.
+    // Whose turn it is, in a word, under the mic, and what comes next.
     expect(caption()).toBe(ONBOARDING_COPY.mercsTurn)
+    expect(slot()).toBe(ONBOARDING_COPY.turnNext)
     expect(q('onboarding-mic')?.getAttribute('aria-label')).toBe(
-      ONBOARDING_COPY.mercsTurnStop,
+      ONBOARDING_COPY.mercsTurnSing,
     )
     expect(localStorage.getItem(GRANT)).toBe('true')
     // Two seconds in: his first four notes lit, in his colour.
@@ -245,10 +303,34 @@ describe('the sung line', () => {
     to(s, CALL_END + RESPONSE_GATE_SECONDS)
 
     expect(controller?.state().phase).toBe('turn')
-    expect(line()).toBe('Your turn.')
-    expect(micState()).toBe('sing')
-    // The count-in: the cursor is still on its way to the first note.
+    expect(line()).toBe('Your turn. Sing after the count.')
+    // The count is not the singer's yet: nothing says it is listening.
+    expect(micState()).toBe('wait')
+    expect(caption()).toBe(ONBOARDING_COPY.getReady)
     expect(bars('data-pass').every((pass) => pass === null)).toBe(true)
+  })
+
+  it('counts three beats in, seen and heard, then listens', async () => {
+    const s = stand()
+    show(s)
+    await tap()
+    const turnAt = CALL_END + RESPONSE_GATE_SECONDS
+
+    to(s, turnAt)
+    // Not yet: the first beat sounds a moment on.
+    expect(counted()).toBeNull()
+    expect(count.tones.map((tone) => tone.midi)).toEqual([60, 60, 60])
+    const beats = [0.1, 1.1, 2.1].map((into) => {
+      to(s, turnAt + COUNT_LEAD_SEC + into)
+      return counted()
+    })
+    expect(beats).toEqual(['3', '2', '1'])
+
+    to(s, TURN[0].from + 0.02)
+    expect(counted()).toBeNull()
+    expect(micState()).toBe('sing')
+    expect(caption()).toBe(ONBOARDING_COPY.micListening)
+    expect(slot()).toBe(ONBOARDING_COPY.stopsItself)
   })
 
   it('scores a line sung on pitch: all ten, the mic shut', async () => {
@@ -282,9 +364,12 @@ describe('the sung line', () => {
     const ways = q('onboarding-continue')?.parentElement
     expect(ways?.getAttribute('data-lead')).toBe('continue')
     expect(ways?.firstElementChild).toBe(q('onboarding-continue'))
+    // A line this good is not sent back to three notes.
+    expect(q('onboarding-try-three')).toBeNull()
+    expect(q('onboarding-other-tune')).toBeNull()
   })
 
-  it('leads with Once more under four in ten, and ends on a statement', async () => {
+  it('leads with three notes under four in ten, and ends on a statement', async () => {
     const s = stand()
     show(s)
     await tap()
@@ -296,13 +381,18 @@ describe('the sung line', () => {
 
     expect(controller?.state().phase).toBe('done')
     expect(controller?.state().score?.hit ?? 0).toBeLessThan(4)
-    expect(line()).toBe('Your voice is still warming up. Try it once more.')
-    const ways = q('onboarding-sung-again')?.parentElement
-    expect(ways?.getAttribute('data-lead')).toBe('again')
-    expect(ways?.firstElementChild).toBe(q('onboarding-sung-again'))
+    expect(line()).toBe(
+      'Your voice is still warming up. Try three notes first.',
+    )
+    const ways = q('onboarding-try-three')?.parentElement
+    expect(ways?.getAttribute('data-lead')).toBe('three')
+    expect(ways?.firstElementChild).toBe(q('onboarding-try-three'))
+    // Once more and Continue are there too, small.
+    expect(q('onboarding-sung-again')?.textContent).toBe(ONBOARDING_COPY.again)
+    expect(q('onboarding-continue')?.textContent).toBe(ONBOARDING_COPY.continue)
   })
 
-  it('draws the voice on the lane only: its count-in and tail kept inside', async () => {
+  it('draws the voice on the lane only: none of the count, its tail kept inside', async () => {
     const s = stand()
     show(s)
     await tap()
@@ -339,9 +429,11 @@ describe('the sung line', () => {
     expect(Math.min(...xs)).toBeGreaterThanOrEqual(minX)
     expect(Math.max(...xs)).toBeLessThanOrEqual(minX + width)
     expect(points.every(([, y]) => y >= minY && y <= minY + height)).toBe(true)
-    // The lead-in still shows the count-in's last second, and the tail its end.
-    expect(Math.min(...xs)).toBeLessThan(minX + 0.1)
-    expect(Math.max(...xs)).toBeGreaterThan(LINE_SEC)
+    // A moment before the first note, for a singer who comes in early, and
+    // nothing before that, where the mic hears the count; the tail its end.
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(-EARLY_SEC)
+    expect(Math.min(...xs)).toBeLessThan(0)
+    expect(Math.max(...xs)).toBeGreaterThan(LINE.seconds)
   })
 
   it('says how the notes missed went, from what was sung', async () => {
@@ -423,18 +515,40 @@ describe('the sung line', () => {
     expect(bars('data-hit').every((hit) => hit === null)).toBe(true)
   })
 
-  it('stops on a tap while it listens: back to ready, his call cut', async () => {
+  it('takes a tap while he sings as the singer going ahead', async () => {
     const s = stand()
     show(s)
     await tap()
     to(s, 2)
 
     q('onboarding-mic')?.click()
+    expect(stopped).toBe(1)
+    expect(controller?.state().phase).toBe('call')
+    // The last of him has to leave the speaker before the count.
+    to(s, 2.1)
+    expect(controller?.state().phase).toBe('call')
+    to(s, 2 + RESPONSE_GATE_SECONDS + 0.01)
+
+    expect(controller?.state().phase).toBe('turn')
+    expect(count.tones).toHaveLength(3)
+    expect(s.calls.acquire).toBe(1)
+  })
+
+  it("stops on a tap in the singer's turn: back to ready, the mic shut", async () => {
+    const s = stand()
+    show(s)
+    await tap()
+    to(s, CALL_END + RESPONSE_GATE_SECONDS)
+    to(s, CALL_END + RESPONSE_GATE_SECONDS + 1)
+    const stops = count.stopped
+
+    q('onboarding-mic')?.click()
 
     expect(controller?.state().phase).toBe('ready')
-    expect(stopped).toBe(1)
     expect(s.calls.release).toBeGreaterThan(0)
-    expect(line()).toBe(ONBOARDING_COPY.lineAsk)
+    // The count put down ahead goes with it.
+    expect(count.stopped).toBeGreaterThan(stops)
+    expect(line()).toBe(ONBOARDING_COPY.lineGo)
   })
 
   it('drops a mic still opening when the onboarding leaves: no call plays', async () => {
@@ -494,6 +608,20 @@ describe('the sung line', () => {
     expect(s.calls.acquire).toBe(2)
   })
 
+  it('gives the mic back when it opened and there is no clock to sing on', async () => {
+    const s = stand()
+    show(s)
+    s.capture.audio = async () => Promise.resolve(null)
+
+    await tap()
+
+    expect(controller?.state()).toMatchObject({
+      phase: 'blocked',
+      block: 'unavailable',
+    })
+    expect(s.capture.held()).toBe(false)
+  })
+
   it('sings from the tonic it is given, read as each start begins', async () => {
     const s = stand()
     let tonic = 60
@@ -503,10 +631,286 @@ describe('the sung line', () => {
 
     expect(controller?.tonic()).toBe(52)
     expect(sung[0][0]).toBe(52)
-    const notes = lineNotes(52, CALL_END + RESPONSE_GATE_SECONDS + COUNT_IN_SEC)
+    const notes = lineNotes(52, CALL_END + RESPONSE_GATE_SECONDS + COUNTED)
     const frames = take(TURN_END, notes)
     to(s, CALL_END + RESPONSE_GATE_SECONDS, frames)
     to(s, TURN_END, frames)
     expect(controller?.state().score?.hit).toBe(10)
+  })
+})
+
+describe('hearing it first, with the mic shut', () => {
+  it('sings it as the singer comes to it, and opens no mic', async () => {
+    const s = stand()
+    const clock = runningClock(s)
+    show(s)
+    controller?.arrive()
+    expect(controller?.state().phase).toBe('listen')
+    // The screen settles first.
+    await vi.advanceTimersByTimeAsync(ARRIVE_MS - 50)
+    expect(sung).toHaveLength(0)
+    await vi.advanceTimersByTimeAsync(50)
+    await settle()
+
+    expect(sung).toEqual([[60, 62, 64, 67, 65, 64, 62, 64, 62, 60]])
+    expect(s.calls.acquire).toBe(0)
+    expect(line()).toBe(ONBOARDING_COPY.lineAsk)
+    expect(micState()).toBe('wait')
+    expect(caption()).toBe(ONBOARDING_COPY.mercsTurn)
+    expect(slot()).toBe(ONBOARDING_COPY.humAlong)
+    // The words and the bars light with him, by the clock.
+    clock.currentTime = LEAD + 1.6
+    flushFrame()
+    expect(bars('data-pass').filter((pass) => pass === 'call')).toHaveLength(4)
+  })
+
+  it('then hands over: sing it back, hear it again, or three notes', async () => {
+    const s = stand()
+    const clock = runningClock(s)
+    show(s)
+    await hearIt(clock)
+
+    expect(controller?.state()).toMatchObject({ phase: 'ready', heard: true })
+    expect(line()).toBe(
+      'New to singing? Hear it a few times, or start with three notes.',
+    )
+    expect(micState()).toBe('ready')
+    expect(caption()).toBe('Sing it back')
+    expect(q('onboarding-hear-again')?.textContent).toBe('Hear it again')
+    expect(q('onboarding-other-tune')?.textContent).toBe('Three notes')
+    // His last note is left to ring out, and nothing of him comes after it.
+    expect(stopped).toBe(0)
+  })
+
+  it("then the mic is the singer's: the count at once, and no second call", async () => {
+    const s = stand()
+    const clock = runningClock(s)
+    show(s)
+    await hearIt(clock)
+    await tap()
+
+    expect(controller?.state().phase).toBe('turn')
+    expect(sung).toHaveLength(1)
+    // The count is on the clock as it stands, from the lead on.
+    expect(count.tones[0].at).toBeCloseTo(clock.currentTime + COUNT_LEAD_SEC)
+    const notes = lineNotes(60, COUNTED)
+    const end = notes[notes.length - 1].to + TURN_TAIL_SEC + 0.02
+    to(s, end, take(end, notes))
+    expect(line()).toBe('All ten. Clean.')
+  })
+
+  it('sings it again as often as it is asked to', async () => {
+    const s = stand()
+    const clock = runningClock(s)
+    show(s)
+    await hearIt(clock)
+
+    for (const times of [2, 3]) {
+      q('onboarding-hear-again')?.click()
+      expect(controller?.state().phase).toBe('listen')
+      expect(line()).toBe(ONBOARDING_COPY.lineAskAgain)
+      expect(sung).toHaveLength(times)
+      clock.currentTime += LEAD + LINE.seconds
+      flushFrame()
+      expect(controller?.state().phase).toBe('ready')
+    }
+    expect(s.calls.acquire).toBe(0)
+  })
+
+  it('gives way to a tap while he sings, and counts the singer in', async () => {
+    const s = stand()
+    const clock = runningClock(s)
+    show(s)
+    await arrive()
+    clock.currentTime = LEAD + 2
+    flushFrame()
+
+    await tap()
+
+    expect(stopped).toBe(1)
+    expect(sung).toHaveLength(1)
+    expect(controller?.state().phase).toBe('turn')
+  })
+
+  it('still sings it first for a tap before his first note', async () => {
+    const s = stand()
+    runningClock(s)
+    show(s)
+    controller?.arrive()
+    await tap()
+    // The arrival the tap overtook sings nothing.
+    await vi.advanceTimersByTimeAsync(VOICE_WAIT_MS)
+    await settle()
+
+    expect(controller?.state().phase).toBe('call')
+    expect(sung).toHaveLength(1)
+  })
+
+  it('waits for a tap where no clock runs, and has him sing it then', async () => {
+    const s = stand()
+    show(s)
+    await arrive()
+
+    expect(controller?.state().phase).toBe('ready')
+    expect(sung).toHaveLength(0)
+    expect(slot()).toBe(ONBOARDING_COPY.lineHow)
+    await tap()
+    expect(controller?.state().phase).toBe('call')
+    expect(sung).toHaveLength(1)
+  })
+
+  it('waits for his voice to load, but not for ever', async () => {
+    const s = stand()
+    runningClock(s)
+    show(
+      s,
+      () => 60,
+      async () => new Promise(() => undefined),
+    )
+    await arrive()
+    expect(sung).toHaveLength(0)
+
+    await vi.advanceTimersByTimeAsync(VOICE_WAIT_MS - ARRIVE_MS)
+    await settle()
+    expect(sung).toHaveLength(1)
+  })
+
+  it('stops him when the onboarding goes on, or has not begun yet', async () => {
+    const s = stand()
+    const clock = runningClock(s)
+    show(s)
+    await arrive()
+    clock.currentTime = LEAD + 1
+    flushFrame()
+    controller?.leave()
+    expect(stopped).toBe(1)
+    expect(controller?.state().phase).toBe('ready')
+
+    controller?.arrive()
+    controller?.leave()
+    await vi.advanceTimersByTimeAsync(VOICE_WAIT_MS)
+    await settle()
+    expect(sung).toHaveLength(1)
+  })
+})
+
+describe('three notes', () => {
+  /** The line heard, then the three notes picked and heard. */
+  async function pickThree(s: Stand): Promise<{ currentTime: number }> {
+    const clock = runningClock(s)
+    show(s)
+    await hearIt(clock)
+    q('onboarding-other-tune')?.click()
+    clock.currentTime += LEAD + THREE.seconds
+    flushFrame()
+    return clock
+  }
+
+  /** Sung back, cents off by note, to the result. */
+  async function singThree(
+    s: Stand,
+    off: Readonly<Record<number, number | null>> = {},
+  ): Promise<void> {
+    await tap()
+    const notes = lineNotes(60, COUNTED, THREE)
+    const end = notes[2].to + TURN_TAIL_SEC + 0.02
+    to(s, end, take(end, notes, off))
+  }
+
+  it('are sung to the singer as soon as they are picked', async () => {
+    const s = stand()
+    const clock = runningClock(s)
+    show(s)
+    await hearIt(clock)
+    q('onboarding-other-tune')?.click()
+
+    expect(controller?.state()).toMatchObject({ phase: 'listen', heard: false })
+    expect(sung.at(-1)).toEqual([64, 62, 60])
+    expect(q('onboarding-sung-words')?.textContent?.trim()).toBe('Come on in')
+    expect(bars('data-note')).toHaveLength(3)
+    expect(line()).toBe(ONBOARDING_COPY.lineAsk)
+
+    clock.currentTime += LEAD + THREE.seconds
+    flushFrame()
+    expect(line()).toBe(
+      'Three notes, each a step lower. Hear them as often as you like.',
+    )
+    // And the way back to the whole line.
+    expect(q('onboarding-other-tune')?.textContent).toBe('The whole line')
+  })
+
+  it('are counted in on their own first note, and scored out of three', async () => {
+    const s = stand()
+    await pickThree(s)
+    await singThree(s)
+
+    expect(count.tones.map((tone) => tone.midi)).toEqual([64, 64, 64])
+    expect(q('onboarding-sung-score')?.textContent).toBe(
+      '3 of 3 notes on pitch',
+    )
+    expect(line()).toBe('All three. Clean.')
+    const ways = q('onboarding-continue')?.parentElement
+    expect(ways?.getAttribute('data-lead')).toBe('continue')
+    // Sung, the whole line is the next thing to try.
+    q('onboarding-other-tune')?.click()
+    expect(controller?.tune()).toBe(LINE)
+    expect(sung.at(-1)).toHaveLength(10)
+  })
+
+  it('come straight from a line that few notes of landed', async () => {
+    const s = stand()
+    const clock = runningClock(s)
+    show(s)
+    await hearIt(clock)
+    await tap()
+    const notes = lineNotes(60, COUNTED)
+    const end = notes[notes.length - 1].to + TURN_TAIL_SEC + 0.02
+    const off = Object.fromEntries(notes.map((note) => [note.index, 300]))
+    to(s, end, take(end, notes, off))
+    expect(controller?.state().phase).toBe('done')
+
+    q('onboarding-try-three')?.click()
+
+    expect(controller?.state()).toMatchObject({
+      phase: 'listen',
+      tune: 'three',
+      score: null,
+    })
+    expect(sung.at(-1)).toEqual([64, 62, 60])
+    expect(line()).toBe(ONBOARDING_COPY.lineAsk)
+    expect(bars('data-hit')).toEqual([null, null, null])
+    clock.currentTime += LEAD + THREE.seconds
+    flushFrame()
+    expect(controller?.state().phase).toBe('ready')
+  })
+
+  it('say one note was missed as one', async () => {
+    const s = stand()
+    await pickThree(s)
+    await singThree(s, { 1: -80 })
+
+    expect(q('onboarding-sung-score')?.textContent).toBe(
+      '2 of 3 notes on pitch',
+    )
+    expect(line()).toBe(
+      'Good start. One note sat flat. Sing it a little higher.',
+    )
+  })
+
+  it('lead with Once more when few of them landed', async () => {
+    const s = stand()
+    await pickThree(s)
+    await singThree(s, { 0: 300, 1: 300, 2: 300 })
+
+    expect(line()).toBe('Your voice is still warming up. Try it once more.')
+    const ways = q('onboarding-sung-again')?.parentElement
+    expect(ways?.getAttribute('data-lead')).toBe('again')
+    expect(ways?.firstElementChild).toBe(q('onboarding-sung-again'))
+    // Once more is a whole round: Merc, the count, the singer.
+    q('onboarding-sung-again')?.click()
+    await opened()
+    expect(controller?.state().phase).toBe('call')
+    expect(line()).toBe(ONBOARDING_COPY.lineAskAgain)
+    expect(sung.at(-1)).toEqual([64, 62, 60])
   })
 })

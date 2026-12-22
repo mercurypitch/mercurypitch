@@ -36,6 +36,7 @@ import { AccountOfferSheet } from '../shell/settings/AccountOffer'
 import { resetSignIn, signInOpen } from '../shell/settings/sign-in-state'
 import { resetVoiceprintAsk } from '../shell/settings/voiceprint-ask'
 import { performBack } from '../shell/shell-navigation'
+import { COUNT_IN_SEC, COUNT_LEAD_SEC } from './line-count'
 import { MOMENT_MS } from './moment'
 import { NativeOnboarding, SKIP_BEAT_MS } from './NativeOnboarding'
 import type { Stand } from './onboarding-capture.test-fixtures'
@@ -46,8 +47,8 @@ import { installNativeOnboarding, LEAVE_MS, onboardingExit, openOnboarding, } fr
 import { OFFER_GROUP_KEY, OFFER_SHOWN_KEY, resetOnboardingOfferForTests, } from './onboarding-offer'
 import { slideWindow } from './range-frames.test-fixtures'
 import type { TimedNote } from './sung-line'
-import { LINE_SEC, lineNotes } from './sung-line'
-import { COUNT_IN_SEC, TURN_TAIL_SEC } from './useLine'
+import { LINE, lineNotes } from './sung-line'
+import { TURN_TAIL_SEC } from './useLine'
 
 vi.mock('@/lib/merc/stage', () => ({
   mountMercStage: () => ({
@@ -179,7 +180,9 @@ const ALLEY = '#/home'
 /** Merc's call starts this far in: Echo's lead. */
 const LEAD = 0.35
 /** Merc's call is over, and the gate after it. */
-const TURN_AT = LEAD + LINE_SEC + RESPONSE_GATE_SECONDS
+const TURN_AT = LEAD + LINE.seconds + RESPONSE_GATE_SECONDS
+/** And the singer counted in. */
+const FIRST_NOTE = TURN_AT + COUNT_LEAD_SEC + COUNT_IN_SEC
 
 let view: RenderedShell | null = null
 let shell: (() => void) | null = null
@@ -442,7 +445,7 @@ async function singLine(
   // The mic's answer, then the clock's.
   await settle()
   await settle()
-  const turn = lineNotes(tonic, TURN_AT + COUNT_IN_SEC)
+  const turn = lineNotes(tonic, FIRST_NOTE)
   const end = turn[turn.length - 1].to + TURN_TAIL_SEC
   const frames = take(end, turn)
   s.frames = frames.filter((frame) => frame.t <= TURN_AT)
@@ -454,7 +457,7 @@ async function singLine(
 
 /** The rest of the singer's turn, to its end, after singLine stopped short. */
 async function finishLine(s: Stand, tonic = 60): Promise<void> {
-  const turn = lineNotes(tonic, TURN_AT + COUNT_IN_SEC)
+  const turn = lineNotes(tonic, FIRST_NOTE)
   s.frames = take(turn[turn.length - 1].to + TURN_TAIL_SEC, turn)
   flushFrame()
   await settle()
@@ -502,7 +505,7 @@ describe('beat 8, the sung line', () => {
     await skipRange(s)
 
     // Merc's call, and the singer half way through the line.
-    await singLine(s, 60, TURN_AT + COUNT_IN_SEC + 3)
+    await singLine(s, 60, FIRST_NOTE + 3)
     const duringTheLine = identity.made
     await finishLine(s)
     await settleAll()
@@ -516,7 +519,7 @@ describe('beat 8, the sung line', () => {
     setAuthToken(token('google'))
     const s = mount()
     await skipRange(s)
-    await singLine(s, 60, TURN_AT + COUNT_IN_SEC + 2)
+    await singLine(s, 60, FIRST_NOTE + 2)
     const singing = q('onboarding-mic')?.getAttribute('data-state')
     const released = s.calls.release
 
@@ -1488,7 +1491,7 @@ describe('beats 8 and 9, counted (S7b §7)', () => {
     await settle()
     await settle()
     // The first five notes on pitch, then nothing to the turn's end.
-    const turn = lineNotes(60, TURN_AT + COUNT_IN_SEC)
+    const turn = lineNotes(60, FIRST_NOTE)
     const frames = take(
       turn[turn.length - 1].to + TURN_TAIL_SEC,
       turn.slice(0, 5),

@@ -93,6 +93,11 @@ export interface ReferenceToneOptions {
    * as). The premium rooms ask for it.
    */
   readonly lowNoteOctave?: boolean
+  /**
+   * When it starts, on the context's clock, s: now unless it is later. A
+   * count-in puts its beats down ahead, so a busy page cannot bend them.
+   */
+  readonly startAt?: number
 }
 
 /**
@@ -124,7 +129,8 @@ export function startReferenceTone(
   const oscillator = audioContext.createOscillator()
   const filter = audioContext.createBiquadFilter()
   const gain = audioContext.createGain()
-  const now = audioContext.currentTime
+  const asked = audioContext.currentTime
+  const now = Math.max(asked, options.startAt ?? asked)
   const peak = 0.32
 
   const frequency = midiToFrequency(midi)
@@ -192,10 +198,10 @@ export function startReferenceTone(
       const at = audioContext.currentTime
       gain.gain.cancelScheduledValues(at)
       if (at <= now) {
-        // The clock has not moved since the note was scheduled, so none of
-        // it has sounded. Silence it and stop it at its own start: it never
-        // plays. Its unrendered gain would read the default level, louder
-        // than the note's peak, so there is nothing honest to anchor on.
+        // The clock has not reached the note's start, so none of it has
+        // sounded. Silence it and stop it before it: it never plays. Its
+        // unrendered gain would read the default level, louder than the
+        // note's peak, so there is nothing honest to anchor on.
         gain.gain.setValueAtTime(0, at)
         for (const voice of voices) voice.stop(at)
       } else {
@@ -216,7 +222,7 @@ export function startReferenceTone(
 
   // The fallback for a clock that never ends the note: stop it, so it
   // cannot wait armed for a resume, and report the end.
-  const fallback = setTimeout(stop, (durationSec + 0.5) * 1000)
+  const fallback = setTimeout(stop, (now - asked + durationSec + 0.5) * 1000)
 
   return { stop, done }
 }

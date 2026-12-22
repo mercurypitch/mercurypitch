@@ -147,13 +147,25 @@ export const MESSAGES = registerCatalog('i18n:onboarding.es', {
   // ── The sung line ──
   lineTitle: 'Canta una frase',
   lineAsk: 'Primero escucha y luego cántala tú.',
+  lineAskAgain: 'Aquí va otra vez. Escucha y luego cántala tú.',
+  lineGo:
+    '¿Llevas poco cantando? Escúchala varias veces o prueba con tres notas.',
+  threeGo: 'Tres notas, cada una más grave. Escúchalas las veces que quieras.',
   lineHow: 'Merc la canta primero y luego es tu turno.',
   singLine: 'Cantar la frase',
+  singBack: 'Cantarla yo',
+  hearAgain: 'Escuchar otra vez',
+  threeNotes: 'Tres notas',
+  wholeLine: 'La frase entera',
   mercsTurn: 'Turno de Merc',
-  mercsTurnStop: 'Turno de Merc. Toca para parar',
-  yourTurn: 'Tu turno.',
+  humAlong: 'Tararea con Merc si quieres. Esta parte no puntúa.',
+  turnNext: 'Justo después es tu turno.',
+  yourTurn: 'Tu turno. Canta al acabar la cuenta.',
+  getReady: 'Prepárate',
+  getReadyStop: 'Prepárate. Toca para parar',
   lineUnheard: 'No te he oído. Toca el micrófono y canta la frase.',
   again: 'Otra vez',
+  tryThree: 'Probar con tres notas',
   lineScore: plural({
     one: '{hit} de {n} nota afinada',
     many: '{hit} de {n} de notas afinadas',
@@ -186,17 +198,38 @@ export const MESSAGES = registerCatalog('i18n:onboarding.es', {
   nearlyUnsung: 'Casi todas. El resto se ha quedado sin cantar.',
   nearlyMixed: 'Casi todas. Para el resto, escucha otra vez.',
   startHighFlat: 'Buen comienzo. Las notas agudas piden subir un poco más.',
-  startFlatLittle:
-    'Buen comienzo. Algunas notas han quedado por debajo. Cántalas un poco más agudas.',
-  startFlat:
-    'Buen comienzo. Algunas notas han quedado por debajo. Cántalas más agudas.',
-  startSharpLittle:
-    'Buen comienzo. Algunas notas han quedado por encima. Cántalas un poco más graves.',
-  startSharp:
-    'Buen comienzo. Algunas notas han quedado por encima. Cántalas más graves.',
-  startUnsung:
-    'Buen comienzo. Algunas notas se han quedado sin cantar. Cántalas todas.',
+  startFlatLittle: plural({
+    one: 'Buen comienzo. Una nota ha quedado por debajo. Cántala un poco más aguda.',
+    many: 'Buen comienzo. Algunas notas han quedado por debajo. Cántalas un poco más agudas.',
+    other:
+      'Buen comienzo. Algunas notas han quedado por debajo. Cántalas un poco más agudas.',
+  }),
+  startFlat: plural({
+    one: 'Buen comienzo. Una nota ha quedado por debajo. Cántala más aguda.',
+    many: 'Buen comienzo. Algunas notas han quedado por debajo. Cántalas más agudas.',
+    other:
+      'Buen comienzo. Algunas notas han quedado por debajo. Cántalas más agudas.',
+  }),
+  startSharpLittle: plural({
+    one: 'Buen comienzo. Una nota ha quedado por encima. Cántala un poco más grave.',
+    many: 'Buen comienzo. Algunas notas han quedado por encima. Cántalas un poco más graves.',
+    other:
+      'Buen comienzo. Algunas notas han quedado por encima. Cántalas un poco más graves.',
+  }),
+  startSharp: plural({
+    one: 'Buen comienzo. Una nota ha quedado por encima. Cántala más grave.',
+    many: 'Buen comienzo. Algunas notas han quedado por encima. Cántalas más graves.',
+    other:
+      'Buen comienzo. Algunas notas han quedado por encima. Cántalas más graves.',
+  }),
+  startUnsung: plural({
+    one: 'Buen comienzo. Una nota se ha quedado sin cantar. Cántalas todas.',
+    many: 'Buen comienzo. Algunas notas se han quedado sin cantar. Cántalas todas.',
+    other:
+      'Buen comienzo. Algunas notas se han quedado sin cantar. Cántalas todas.',
+  }),
   startMixed:
     'Buen comienzo. Escucha otra vez y luego repite la frase nota a nota.',
   warmingUp: 'Tu voz aún está calentando. Inténtalo otra vez.',
+  warmingUpLine: 'Tu voz aún está calentando. Prueba primero con tres notas.',
 } satisfies Translation<OnboardingMessages>)

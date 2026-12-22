@@ -44,6 +44,7 @@ import type { OnboardingMessages } from './onboarding.messages'
 import { ONBOARDING } from './onboarding.messages'
 import type { SkipAskMessages } from './skip-ask.messages'
 import { SKIP_ASK } from './skip-ask.messages'
+import type { TuneId } from './sung-line'
 
 /**
  * The onboarding's words as its screens read them: every message of
@@ -91,7 +92,7 @@ function inWords(count: number): InWords | null {
   return (IN_WORDS as readonly string[]).includes(key) ? (key as InWords) : null
 }
 
-/** Every note of the line on pitch: "All ten. Clean." */
+/** Every note of a tune on pitch: "All ten. Clean." */
 function allClean(total: number): string {
   const key = inWords(total)
   return key === null
@@ -100,13 +101,14 @@ function allClean(total: number): string {
 }
 
 /**
- * Merc's word on a sung line, by S7b's bands (§3.6): all ten, 7 to 9, 4 to
+ * Merc's word on what was sung, by S7b's bands (§3.6): all ten, 7 to 9, 4 to
  * 6, 0 to 3. The deck's lines are its examples, kept where the data says
  * the same; where it says otherwise, the same line with the data's word:
  * sharp for flat, no "hair" past a semitone, and no pitch at all for notes
- * nobody sang or for a mix.
+ * nobody sang or for a mix. The three notes take the same bands, a note
+ * missed said as one; under the lowest, the whole line points to them.
  */
-export function lineVerdict(facts: LineFacts): string {
+export function lineVerdict(facts: LineFacts, tune: TuneId = 'line'): string {
   const { hit, total, trend, slight } = facts
   if (trend === null || hit >= total) return allClean(total)
   const share = hit / total
@@ -124,27 +126,36 @@ export function lineVerdict(facts: LineFacts): string {
   }
   if (share >= 0.4) {
     if (facts.highFlat) return ONBOARDING.startHighFlat
+    const missed = total - hit
     switch (trend) {
       case 'flat':
-        return slight ? ONBOARDING.startFlatLittle : ONBOARDING.startFlat
+        return slight
+          ? ONBOARDING.startFlatLittle(missed)
+          : ONBOARDING.startFlat(missed)
       case 'sharp':
-        return slight ? ONBOARDING.startSharpLittle : ONBOARDING.startSharp
+        return slight
+          ? ONBOARDING.startSharpLittle(missed)
+          : ONBOARDING.startSharp(missed)
       case 'unsung':
-        return ONBOARDING.startUnsung
+        return ONBOARDING.startUnsung(missed)
       case 'mixed':
         return ONBOARDING.startMixed
     }
   }
-  return ONBOARDING.warmingUp
+  return tune === 'line' ? ONBOARDING.warmingUpLine : ONBOARDING.warmingUp
 }
 
+/** The way on a result's big button takes. */
+export type LineLead = 'continue' | 'again' | 'three'
+
 /**
- * Under four notes in ten (lineVerdict's lowest band): Once more is the
- * way on Merc points to, so it is the big button and Continue the plain
- * one under it.
+ * The way on Merc points to, so the big button, and the rest small under
+ * it: Continue; but under four notes in ten (lineVerdict's lowest band) the
+ * three notes after the whole line, and Once more after the three.
  */
-export function lineWarmingUp(hit: number, total: number): boolean {
-  return total > 0 && hit / total < 0.4
+export function lineLead(hit: number, total: number, tune: TuneId): LineLead {
+  if (total === 0 || hit / total >= 0.4) return 'continue'
+  return tune === 'line' ? 'three' : 'again'
 }
 
 /**

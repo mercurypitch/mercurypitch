@@ -1,5 +1,5 @@
 // ============================================================
-// The sung line: its words, its melody and its key (S7b beat 8)
+// The sung line: its words, its melody and its key, and a shorter one
 // ============================================================
 //
 // One line, ten notes, one a syllable, carried in the bundle: nothing is
@@ -10,6 +10,13 @@
 // used: their notes are the vocal analysis's, never checked by ear, and
 // their first lines read as one E3 with blips (Josephine) or jump octaves
 // inside a word (Goodbye to Spring), nothing to score a first try against.
+//
+// THREE NOTES, TO START WITH. Ten notes once heard is a lot for somebody who
+// has never sung one back (the owner's walk, December 2026), so there is a
+// shorter tune beside it: "Come on in", three notes walking down to the
+// tonic, a second and more each. They are the notes the line itself comes
+// home on ("morning in"), in the same key, so whoever has them has the end
+// of the line.
 //
 // IN THE SINGER'S KEY. The range the reveal showed (measured, or kept on
 // this phone), as the exercises use it (practiceRange: two octaves at
@@ -27,28 +34,51 @@ import type { PhraseNote } from '@/lib/sequence/sequence-engine'
 
 /** The words, as the screen shows them. */
 export const LINE_TEXT = 'Open the window, let the morning in'
+export const THREE_TEXT = 'Come on in'
 
-/** One note of the line: its syllable, its word, its pitch and its time. */
+/** One note of a tune: its syllable, its word, its pitch and its time. */
 export interface LineSyllable {
   readonly syllable: string
-  /** Which word of LINE_WORDS it belongs to. */
+  /** Which of the tune's words it belongs to. */
   readonly word: number
   /** Semitones above the tonic. */
   readonly degree: number
-  /** Its onset, seconds from the line's first note. */
+  /** Its onset, seconds from the tune's first note. */
   readonly at: number
   readonly seconds: number
 }
 
-/** The words, in order, as the screen lights them. */
-export const LINE_WORDS: readonly string[] = LINE_TEXT.split(' ')
+/** The whole line, or the three notes a new singer can start with. */
+export type TuneId = 'line' | 'three'
+
+/** What the singer sings back. */
+export interface Tune {
+  readonly id: TuneId
+  /** Its words, in order, as the screen lights them. */
+  readonly words: readonly string[]
+  readonly notes: readonly LineSyllable[]
+  /** From its first onset to its last note's end, s. */
+  readonly seconds: number
+  /** From the tonic to its highest note, semitones. */
+  readonly span: number
+}
+
+function tune(id: TuneId, text: string, notes: readonly LineSyllable[]): Tune {
+  return {
+    id,
+    words: text.split(' '),
+    notes,
+    seconds: Math.max(...notes.map((note) => note.at + note.seconds)),
+    span: Math.max(...notes.map((note) => note.degree)),
+  }
+}
 
 /**
  * At 60 beats a minute: a beat a second, the short syllables half a beat,
  * a breath before "let", and "in" held, but within the 1.3 s Merc's
  * recorded notes hold (merc-voice-set.ts).
  */
-export const LINE: readonly LineSyllable[] = [
+export const LINE: Tune = tune('line', LINE_TEXT, [
   { syllable: 'O', word: 0, degree: 0, at: 0, seconds: 0.5 },
   { syllable: 'pen', word: 0, degree: 2, at: 0.5, seconds: 0.5 },
   { syllable: 'the', word: 1, degree: 4, at: 1, seconds: 0.5 },
@@ -59,19 +89,22 @@ export const LINE: readonly LineSyllable[] = [
   { syllable: 'mor', word: 5, degree: 4, at: 5, seconds: 1 },
   { syllable: 'ning', word: 5, degree: 2, at: 6, seconds: 0.5 },
   { syllable: 'in', word: 6, degree: 0, at: 6.5, seconds: 1.2 },
-]
+])
 
-/** A beat, s: the count-in counts two of them. */
+/** Three notes, a beat each and the last one held, down to the tonic. */
+export const THREE: Tune = tune('three', THREE_TEXT, [
+  { syllable: 'Come', word: 0, degree: 4, at: 0, seconds: 1 },
+  { syllable: 'on', word: 1, degree: 2, at: 1, seconds: 1 },
+  { syllable: 'in', word: 2, degree: 0, at: 2, seconds: 1.2 },
+])
+
+export const TUNES: Readonly<Record<TuneId, Tune>> = {
+  line: LINE,
+  three: THREE,
+}
+
+/** A beat, s: the count-in counts three of them. */
 export const LINE_BEAT_SEC = 1
-
-/** The line's length, from its first onset to its last note's end, s. */
-export const LINE_SEC = LINE.reduce(
-  (end, note) => Math.max(end, note.at + note.seconds),
-  0,
-)
-
-/** From the tonic to the line's highest note, semitones: a fifth. */
-export const LINE_SPAN = Math.max(...LINE.map((note) => note.degree))
 
 /** The tonic with no range to fit the line to: C4. */
 export const MIDDLE_TONIC = 60
@@ -85,7 +118,7 @@ const UNDER_MIDDLE = 1
  * numbers here, so this file does not pull his recordings in.
  */
 const LOWEST_TONIC = 39
-const HIGHEST_TONIC = 79 - LINE_SPAN
+const HIGHEST_TONIC = 79 - LINE.span
 
 /** The ends of a range, MIDI. */
 export interface LineRange {
@@ -94,8 +127,9 @@ export interface LineRange {
 }
 
 /**
- * The tonic the line is sung from, MIDI: a little under the middle of the
- * range, inside it where it is wide enough; from C4 with no range.
+ * The tonic both tunes are sung from, MIDI: the line a little under the
+ * middle of the range, inside it where it is wide enough; from C4 with no
+ * range.
  */
 export function lineTonic(range: LineRange | null): number {
   if (range === null) return MIDDLE_TONIC
@@ -106,36 +140,40 @@ export function lineTonic(range: LineRange | null): number {
     high: range.highMidi,
   })
   const middle = (low + high) / 2
-  const centred = Math.round(middle - LINE_SPAN / 2)
+  const centred = Math.round(middle - LINE.span / 2)
   const tonic =
-    high - low >= LINE_SPAN
-      ? Math.min(high - LINE_SPAN, Math.max(low, centred - UNDER_MIDDLE))
+    high - low >= LINE.span
+      ? Math.min(high - LINE.span, Math.max(low, centred - UNDER_MIDDLE))
       : centred
   return Math.min(HIGHEST_TONIC, Math.max(LOWEST_TONIC, tonic))
 }
 
-/** The line as Merc's call sings it, from `tonic`. */
-export function linePhrase(tonic: number): PhraseNote[] {
-  return LINE.map((note) => ({
+/** A tune as Merc's call sings it, from `tonic`. */
+export function linePhrase(tonic: number, sung: Tune = LINE): PhraseNote[] {
+  return sung.notes.map((note) => ({
     midi: tonic + note.degree,
     at: note.at,
     seconds: note.seconds,
   }))
 }
 
-/** One note of the line on the frames' clock, as it is sung or scored. */
+/** One note of a tune on the frames' clock, as it is sung or scored. */
 export interface TimedNote {
   readonly midi: number
   /** Its onset and end, seconds on the frames' clock. */
   readonly from: number
   readonly to: number
-  /** Its index in LINE. */
+  /** Its index in the tune. */
   readonly index: number
 }
 
-/** The line from `tonic`, its first note at `start` on the frames' clock. */
-export function lineNotes(tonic: number, start: number): TimedNote[] {
-  return LINE.map((note, index) => ({
+/** A tune from `tonic`, its first note at `start` on the frames' clock. */
+export function lineNotes(
+  tonic: number,
+  start: number,
+  sung: Tune = LINE,
+): TimedNote[] {
+  return sung.notes.map((note, index) => ({
     midi: tonic + note.degree,
     from: start + note.at,
     to: start + note.at + note.seconds,
@@ -143,7 +181,7 @@ export function lineNotes(tonic: number, start: number): TimedNote[] {
   }))
 }
 
-/** Whether the line's note `index` is one of its two high ones ("win-dow"). */
-export function highNote(index: number): boolean {
-  return LINE[index].degree >= 5
+/** Whether note `index` is a high one: the line's two, "win-dow". */
+export function highNote(index: number, sung: Tune = LINE): boolean {
+  return sung.notes[index].degree >= 5
 }

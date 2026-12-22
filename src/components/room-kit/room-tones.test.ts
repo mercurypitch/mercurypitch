@@ -48,6 +48,17 @@ describe('createRoomTones', () => {
     expect(tones.started[0].stopped).toBe(true)
   })
 
+  it('puts a note down ahead on the clock, and takes it back unplayed', () => {
+    const ctx = { state: 'running' } as AudioContext
+    const room = createRoomTones()
+    room.play(ctx, 60, 0.35, 12.5)
+    expect(tones.started.map((tone) => tone.args)).toEqual([
+      [ctx, 60, 0.35, ROOM_OUTPUT, { lowNoteOctave: true, startAt: 12.5 }],
+    ])
+    room.stop()
+    expect(tones.started[0].stopped).toBe(true)
+  })
+
   it.each(['suspended', 'interrupted', 'closed'])(
     'plays nothing while the clock is %s, and leaves it so',
     (state) => {

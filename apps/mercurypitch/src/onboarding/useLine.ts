@@ -2,32 +2,42 @@
 // useLine: the sung line's controller (S7b beat 8)
 // ============================================================
 //
-// Merc asks: "Listen first, then sing it back." The tap opens the mic
-// inside it, as every beat's does, and the audio clock with it: Merc sings
-// the line once, in his recorded voice (merc-call.ts, as Echo's calls), the
-// words lighting as he goes. Then the singer's turn: two beats counted in
-// by the cursor, then the line, the words lighting under the cursor and the
-// voice drawn over the notes. Once the line is over the mic shuts and the
-// Karaoke engine scores it (line-score.ts): "8 of 10 notes on pitch", and
-// Merc says how it went (onboarding-copy.ts lineVerdict). Once more sings
-// it again from Merc's call; a turn with no voice in it asks for one.
+// Merc goes first. The earlier beats left the audio clock running, so he
+// sings the line as the singer comes to it, the mic shut, in his recorded
+// voice (merc-call.ts, as Echo's calls), the words lighting as he goes. Then
+// the mic is the singer's, and so is hearing it again, as often as they
+// like, or three notes instead of ten (sung-line.ts): a new singer is told
+// so. A tap on the mic opens it inside that tap, counts three beats in, seen
+// and heard (line-count.ts), and it is their line, the words lighting under
+// the cursor and the voice drawn over the notes (line-trace.ts). Once it is
+// over the mic shuts and the Karaoke engine scores it (line-score.ts): "8 of
+// 10 notes on pitch", and Merc says how it went (onboarding-copy.ts
+// lineVerdict).
+//
+// With no clock running as they come (the app was left, and the clock
+// parked), nothing plays until a tap, and the first tap on the mic has him
+// sing first, on the clock it unlocked. Once more has him sing first too, so
+// one tap is a whole round. A tap while he sings is a singer who would
+// rather go now: he stops, and it is their turn.
 //
 // CALL AND RESPONSE, NOT A SING-ALONG. The mic is raw (echo cancellation
 // would bend the pitch), so whatever the phone plays while the singer
 // sings reaches the mic, and a line sung over Merc's voice would be scored
 // on his. So the singer hears the line first and sings it alone: the turn
-// plays nothing. Singing along with his call is fine; it is not scored.
+// plays nothing, and the last count is over before the first note is due.
+// Singing along with his call is fine; it is not scored.
 //
-// ONE WINDOW, ONE CLOCK. The capture window opens as the call is
-// scheduled, so the frames' clock and the audio clock meet there
+// ONE WINDOW, ONE CLOCK. The capture window opens as the call, or the
+// count, is scheduled, so the frames' clock and the audio clock meet there
 // (scheduleCall). The call's notes, its end, the count-in and the line are
 // all times on that clock, and each screen frame moves on by the newest
-// frame's time. The turn starts RESPONSE_GATE_SECONDS after the call ends
-// (Merc's voice reaching the mic, as in Echo).
+// frame's time. The count starts RESPONSE_GATE_SECONDS after the call ends
+// (Merc's voice reaching the mic, as in Echo). With the mic shut there are
+// no frames, and the audio clock itself moves his singing on.
 //
-// A tap while it listens stops, and so does the page hiding, the app
-// going, or the mic dying: back to ready, the mic shut, the call to come
-// again (REQ-NFL-037, REQ-NFL-046).
+// A tap in the singer's turn stops, and so does the page hiding, the app
+// going, or the mic dying: back to ready, the mic shut (REQ-NFL-037,
+// REQ-NFL-046).
 
 import type { Accessor } from 'solid-js'
 import { createMemo, createSignal, onCleanup, untrack } from 'solid-js'
@@ -39,6 +49,8 @@ import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
 import { SILENT_VOICE } from '@/components/room-kit/room-constants'
 import { createRoomLife } from '@/components/room-kit/room-life'
 import { openRoomMic } from '@/components/room-kit/room-mic'
+import { createRoomTones } from '@/components/room-kit/room-tones'
+import { outputLatency } from '@/components/room-kit/round-voice'
 import type { CaptureFailure, ExerciseCapture, } from '@/components/room-kit/useExerciseCapture'
 import { useExerciseCapture } from '@/components/room-kit/useExerciseCapture'
 import { newestLevel } from '@/components/room-kit/voice-level'
@@ -50,22 +62,30 @@ import { setSingMicGranted } from '@/features/sing-room/sing-room-settings'
 import { heardFrame } from '@/lib/heard-voice'
 import type { MercState } from '@/lib/merc/constants'
 import type { MercVoice } from '@/lib/merc/sim'
-import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import { RESPONSE_GATE_SECONDS } from '@/lib/sequence/sequence-engine'
 import { exposeForE2E } from '@/lib/test-utils'
+import type { LineCursor } from './line-count'
+import { COUNT_IN_SEC, COUNT_LEAD_SEC, countNow, soundCount, } from './line-count'
 import type { LineEvent, LineSays, LineState } from './line-machine'
-import { LINE_START, lineListening, lineReducer, lineSays, } from './line-machine'
+import { LINE_START, lineListening, lineReducer, lineSays, lineUnderWay, } from './line-machine'
 import { heardInLine, MAX_LAG_SEC, scoreLine } from './line-score'
-import { midiOf } from './note-lane'
-import type { TimedNote } from './sung-line'
-import { LINE, LINE_BEAT_SEC, lineNotes, linePhrase } from './sung-line'
+import type { TracePoint } from './line-trace'
+import { createLineTrace } from './line-trace'
+import type { TimedNote, Tune, TuneId } from './sung-line'
+import { lineNotes, linePhrase, TUNES } from './sung-line'
 import { ONBOARDING_AUDIO_OWNER } from './useFirstNote'
 
 /** The line's id to the app's mic watchdog (mic-sentinel.ts). */
 export const LINE_MIC_ID = 'native-onboarding-line'
 
-/** The count-in before the singer's line: two beats, s. */
-export const COUNT_IN_SEC = 2 * LINE_BEAT_SEC
+/**
+ * Merc is asked to sing this long after the singer comes to the line, ms:
+ * the screen has settled by then (beat-swap.ts), and they have seen where he
+ * is. No sooner than his voice has loaded, and no later than VOICE_WAIT_MS:
+ * the synth sings what his recordings cannot.
+ */
+export const ARRIVE_MS = 600
+export const VOICE_WAIT_MS = 2500
 
 /**
  * After the line's last note, the mic listens on while a late answer can
@@ -80,22 +100,6 @@ export const TURN_TAIL_SEC = MAX_LAG_SEC + 0.1
  */
 export const LATE_FRAMES_SEC = 3
 
-/** A point of the voice drawn: its time on the line's own clock and its note. */
-export interface TracePoint {
-  /** Seconds from the line's first note. */
-  readonly at: number
-  /** The note, folded to the octave of the note it is sung against. */
-  readonly midi: number
-  /** The voice was gone before it: a new stroke starts here. */
-  readonly fresh: boolean
-}
-
-/** Where the line is: whose pass, and how far, s from its first note. */
-export interface LineCursor {
-  readonly pass: 'call' | 'turn'
-  readonly at: number
-}
-
 export interface LineController {
   readonly state: Accessor<LineState>
   /** Which of Merc's lines, or null (the mic's notice speaks in `blocked`). */
@@ -103,20 +107,31 @@ export interface LineController {
   readonly micState: Accessor<MicState>
   /** The singer's loudness, 0..1: read once a frame by the mic's ring. */
   readonly level: () => number
-  /** The tonic the line is sung from, MIDI. */
+  /** What is sung: the whole line, or three notes. */
+  readonly tune: Accessor<Tune>
+  /** The tonic it is sung from, MIDI. */
   readonly tonic: Accessor<number>
   readonly cursor: Accessor<LineCursor | null>
+  /** The count-in's beat now, three to one, or null outside it. */
+  readonly count: Accessor<number | null>
   /** The singer's voice over the line, in the turn and after it. */
   readonly trace: Accessor<readonly TracePoint[]>
   readonly mercState: Accessor<MercState>
   /** Read every frame by Merc's view. */
   readonly mercVoice: () => MercVoice
   readonly still: () => boolean
-  /** The beat has come: Merc's voice starts loading. */
+  /** The beat has come: Merc sings it, if the clock is running. */
   readonly arrive: () => void
-  /** The mic: start when it is down, stop while it listens. */
+  /**
+   * The mic: the singer's turn when it is down or while Merc sings; stop in
+   * their turn. One who has not heard it yet hears it first.
+   */
   readonly tapMic: () => void
-  /** Once more, and the mic's notice's Try again: from Merc's call. */
+  /** Hear it: Merc sings it, the mic shut. */
+  readonly hear: () => void
+  /** The other tune: Merc sings it. */
+  readonly choose: (id: TuneId) => void
+  /** Once more, and the mic's notice's Try again: Merc first. */
   readonly again: () => void
   /** The onboarding is leaving: the mic shut and nothing more read. */
   readonly leave: () => void
@@ -135,35 +150,18 @@ export interface LineOptions {
   readonly preload?: () => Promise<unknown>
 }
 
-/** Merc's call under way, on the frames' clock. */
+/** Merc's call under way, on the frames' clock, or the listen's own. */
 interface LiveCall {
   readonly notes: readonly TimedNote[]
   readonly endsAt: number
   readonly stop: () => void
 }
 
-/** A voice folded to the octave of `target`. */
-const foldNear = (midi: number, target: number): number =>
-  midi + 12 * Math.round((target - midi) / 12)
-
-/** The note sounding at `t`, or the nearest in time. */
-function noteNear(notes: readonly TimedNote[], t: number): TimedNote {
-  let best = notes[0]
-  let gap = Number.POSITIVE_INFINITY
-  for (const note of notes) {
-    const away = t < note.from ? note.from - t : t >= note.to ? t - note.to : 0
-    if (away < gap) {
-      best = note
-      gap = away
-    }
-  }
-  return best
+/** Merc singing with the mic shut: the audio clock, and its time as he was asked. */
+interface Listen {
+  readonly clock: AudioContext
+  readonly from: number
 }
-
-/** The voice comes back after this long without it as a new stroke, s. */
-const STROKE_GAP_SEC = 0.15
-/** A point is drawn at most this often, s. */
-const POINT_EVERY_SEC = 0.03
 
 export function useLine(options: LineOptions): LineController {
   const life = createRoomLife()
@@ -174,9 +172,13 @@ export function useLine(options: LineOptions): LineController {
   const preload = options.preload ?? preloadMercVoice
 
   const [state, setState] = createSignal<LineState>(LINE_START)
+  const tune = (): Tune => TUNES[state().tune]
   const [tonic, setTonic] = createSignal(untrack(options.tonic))
   const [cursor, setCursor] = createSignal<LineCursor | null>(null)
-  const [trace, setTrace] = createSignal<readonly TracePoint[]>([])
+  const trace = createLineTrace()
+  const count = createMemo(() => countNow(cursor()))
+  /** The count is over, and the first note due. */
+  const due = createMemo(() => (cursor()?.at ?? -1) >= 0)
   const dispatch = (event: LineEvent): void => {
     setState((now) => lineReducer(now, event))
   }
@@ -190,40 +192,56 @@ export function useLine(options: LineOptions): LineController {
   let level = 0
   let voice: MercVoice = SILENT_VOICE
   let call: LiveCall | null = null
+  /** Merc singing with the mic shut. */
+  let listen: Listen | null = null
+  /** The start under way's audio clock, and its time as the window opened. */
+  let audio: AudioContext | null = null
+  let audioFrom = 0
+  /** The count-in's tones. */
+  const tones = createRoomTones()
   /** The singer's line on the frames' clock, once the turn is set. */
   let turn: readonly TimedNote[] | null = null
   /** The wall clock as the window opened, performance.now() ms. */
   let windowAt = 0
-  /** The frames read into the trace so far. */
-  let traced = 0
-  let lastPoint: TracePoint | null = null
-  let lastHeardAt = Number.NEGATIVE_INFINITY
+  /** The frames' clock as the last screen frame read it, s. */
+  let clockAt = 0
 
-  const running = (): boolean => {
+  /** The mic hears: Merc's call, or the singer's turn. */
+  const hearing = (): boolean => {
     const { phase } = untrack(state)
     return phase === 'call' || phase === 'turn'
   }
-  const loop = createFrameLoop(screenFrame, { alive: life.alive, running })
+  const loop = createFrameLoop(screenFrame, {
+    alive: life.alive,
+    running: () => hearing() || untrack(state).phase === 'listen',
+  })
 
-  /** The mic shut, the call stopped and the loop with it. */
-  const shut = (): void => {
+  /** Merc and the count off the speaker, and nothing of either to come. */
+  const quiet = (): void => {
     loop.stop()
     call?.stop()
     call = null
-    capture.release()
+    listen = null
+    tones.stop()
     level = 0
     voice = SILENT_VOICE
   }
 
-  /** Back to ready: the mic shut, the call to come again. */
-  const stopListening = (): void => {
-    if (!lineListening(untrack(state).phase)) return
+  /** The mic shut, Merc and the count stopped, and the loop with them. */
+  const shut = (): void => {
+    quiet()
+    capture.release()
+  }
+
+  /** Back to ready: Merc quiet and the mic shut. */
+  const stopAll = (): void => {
+    if (!lineUnderWay(untrack(state).phase)) return
     shut()
     turn = null
     dispatch({ type: 'stop' })
     merc.set('idle')
     setCursor(null)
-    setTrace([])
+    trace.clear()
   }
 
   /** The singer's turn is over: a score, or no voice heard in it. */
@@ -244,119 +262,139 @@ export function useLine(options: LineOptions): LineController {
     else merc.set('idle')
   }
 
-  /** New heard frames into the trace, against the singer's line. */
-  const traceFrames = (
-    frames: readonly PitchFrame[],
-    notes: readonly TimedNote[],
-  ): void => {
-    const added: TracePoint[] = []
-    for (; traced < frames.length; traced++) {
-      const frame = frames[traced]
-      if (frame.t < notes[0].from - COUNT_IN_SEC || !heardFrame(frame)) {
-        continue
-      }
-      const fresh = frame.t - lastHeardAt > STROKE_GAP_SEC
-      lastHeardAt = frame.t
-      const at = frame.t - notes[0].from
-      if (!fresh && lastPoint !== null && at - lastPoint.at < POINT_EVERY_SEC) {
-        continue
-      }
-      const point = {
-        at,
-        midi: foldNear(midiOf(frame.f0), noteNear(notes, frame.t).midi),
-        fresh,
-      }
-      added.push(point)
-      lastPoint = point
-    }
-    if (added.length > 0) setTrace((now) => [...now, ...added])
+  /** Merc's face on the note sounding at `now`, and the cursor with him. */
+  const followMerc = (live: LiveCall, now: number): void => {
+    const sounding = live.notes.find(
+      (note) => now >= note.from && now < note.to,
+    )
+    voice =
+      sounding === undefined
+        ? SILENT_VOICE
+        : { voiced: true, cents: 0, level: 0.6, steady: 1, midi: sounding.midi }
+    const first = live.notes[0]
+    setCursor(
+      first === undefined ? null : { pass: 'call', at: now - first.from },
+    )
+  }
+
+  /** Merc has sung it, the mic shut: it is the singer's to start. */
+  const listened = (): void => {
+    // Not stopped: his last note is on its release.
+    call = null
+    quiet()
+    setCursor(null)
+    dispatch({ type: 'listened' })
+    merc.set('idle')
+  }
+
+  /** The singer's turn from `now`, frames' clock: the count, then the tune. */
+  const beginTurn = (now: number): void => {
+    // The count is put down on the audio clock, and the speaker plays it a
+    // little behind that; the newest frame may be behind both.
+    const heard =
+      audio === null ? 0 : audio.currentTime - audioFrom + outputLatency(audio)
+    const start = Math.max(now, heard) + COUNT_LEAD_SEC + COUNT_IN_SEC
+    const notes = lineNotes(untrack(tonic), start, untrack(tune))
+    if (audio !== null) soundCount(tones, audio, notes[0].midi)
+    turn = notes
+    voice = SILENT_VOICE
+    setCursor({ pass: 'turn', at: now - notes[0].from })
+    merc.set('listen')
   }
 
   function screenFrame(): void {
     const { phase } = untrack(state)
-    const live = call
-    if ((phase !== 'call' && phase !== 'turn') || live === null) return
+    // The clock's time; the wall clock, LATE_FRAMES_SEC behind, only when
+    // the clock has stopped (a mic gone quiet under the page).
+    const late = (performance.now() - windowAt) / 1000 - LATE_FRAMES_SEC
+    if (phase === 'listen') {
+      if (call === null || listen === null) return
+      const now = Math.max(listen.clock.currentTime - listen.from, late)
+      if (now >= call.endsAt) listened()
+      else followMerc(call, now)
+      return
+    }
+    if (phase !== 'call' && phase !== 'turn') return
     const frames = capture.peekFrames()
     const newest = frames.length === 0 ? 0 : frames[frames.length - 1].t
-    // The frames' clock; the wall clock, LATE_FRAMES_SEC behind, only when
-    // the frames have stopped coming (a mic gone quiet under the page).
-    const wall = (performance.now() - windowAt) / 1000
-    const now = Math.max(newest, wall - LATE_FRAMES_SEC)
+    const now = Math.max(newest, late)
+    clockAt = now
     level = newestLevel(frames)
 
     if (phase === 'call') {
-      const sounding = live.notes.find(
-        (note) => now >= note.from && now < note.to,
-      )
-      voice =
-        sounding === undefined
-          ? SILENT_VOICE
-          : {
-              voiced: true,
-              cents: 0,
-              level: 0.6,
-              steady: 1,
-              midi: sounding.midi,
-            }
-      setCursor({ pass: 'call', at: now - live.notes[0].from })
-      const turnAt = live.endsAt + RESPONSE_GATE_SECONDS
-      if (now < turnAt) return
-      turn = lineNotes(untrack(tonic), turnAt + COUNT_IN_SEC)
-      voice = SILENT_VOICE
+      if (call === null) return
+      followMerc(call, now)
+      if (now < call.endsAt + RESPONSE_GATE_SECONDS) return
       dispatch({ type: 'turn' })
-      setCursor({ pass: 'turn', at: now - turn[0].from })
-      merc.set('listen')
+      beginTurn(now)
       return
     }
 
     const notes = turn
     if (notes === null) return
     voice = { ...SILENT_VOICE, level }
-    traceFrames(frames, notes)
+    trace.follow(frames, notes)
     setCursor({ pass: 'turn', at: now - notes[0].from })
     if (now >= notes[notes.length - 1].to + TURN_TAIL_SEC) finish()
   }
 
-  /** Merc's call: on the clock when there is one, else drawn unheard. */
-  const beginCall = (clock: AudioContext | null): void => {
-    capture.startWindow()
-    windowAt = performance.now()
-    traced = 0
-    lastPoint = null
-    lastHeardAt = Number.NEGATIVE_INFINITY
-    turn = null
-    setTrace([])
-    const phrase = linePhrase(untrack(tonic))
+  /** The key and the lane, read afresh for a pass to come. */
+  const clear = (): void => {
+    setTonic(untrack(options.tonic))
+    setCursor(null)
+    trace.clear()
+  }
+
+  /** Merc's call on `clock`, `lead` from now; drawn unheard without one. */
+  const callOn = (clock: AudioContext | null, lead: number): LiveCall => {
+    const key = untrack(tonic)
+    const sung = untrack(tune)
     if (clock === null) {
-      const notes = lineNotes(untrack(tonic), CALL_LEAD_SECONDS)
-      call = {
+      const notes = lineNotes(key, lead, sung)
+      return {
         notes,
         endsAt: notes[notes.length - 1].to,
         stop: () => undefined,
       }
-    } else {
-      const scheduled = scheduleCall(
-        voiceOfMerc,
-        clock,
-        phrase,
-        CALL_LEAD_SECONDS,
-      )
-      call = {
-        notes: scheduled.notes.map((note, index) => ({ ...note, index })),
-        endsAt: scheduled.endsAt,
-        stop: () => scheduled.sound.stop(),
-      }
     }
-    merc.set('sing')
+    const scheduled = scheduleCall(
+      voiceOfMerc,
+      clock,
+      linePhrase(key, sung),
+      lead,
+    )
+    return {
+      notes: scheduled.notes.map((note, index) => ({ ...note, index })),
+      endsAt: scheduled.endsAt,
+      stop: () => scheduled.sound.stop(),
+    }
+  }
+
+  /** The mic's window opens: Merc's call, or the singer's turn at once. */
+  const openWindow = (clock: AudioContext | null, first: boolean): void => {
+    capture.startWindow()
+    windowAt = performance.now()
+    clockAt = 0
+    audio = clock
+    audioFrom = clock?.currentTime ?? 0
+    trace.clear()
+    turn = null
+    if (first) {
+      call = callOn(clock, CALL_LEAD_SECONDS)
+      merc.set('sing')
+    } else {
+      beginTurn(0)
+    }
     loop.start()
   }
 
-  const start = (): void => {
+  /** The mic, opened inside this tap; `first`: Merc sings it before them. */
+  const start = (first: boolean): void => {
     if (lineListening(untrack(state).phase)) return
-    setTonic(untrack(options.tonic))
-    setCursor(null)
-    setTrace([])
-    dispatch({ type: 'start' })
+    // Merc, singing with the mic shut, gives way.
+    quiet()
+    clear()
+    dispatch({ type: 'start', first })
     merc.set('listen')
     openRoomMic({
       capture,
@@ -366,28 +404,113 @@ export function useLine(options: LineOptions): LineController {
       onOpen: (run, clock) => {
         dispatch({ type: 'mic-ready', run })
         setSingMicGranted(true)
-        beginCall(clock)
+        openWindow(clock, first)
       },
       onFail: (run, block: CaptureFailure) => {
+        // It may be open, with no clock to sing on.
+        capture.release()
         dispatch({ type: 'mic-failed', run, block })
         if (block === 'denied') setSingMicGranted(false)
         merc.set('idle')
       },
       // The page went while the mic opened.
-      onHidden: stopListening,
+      onHidden: stopAll,
     })
   }
 
+  /** Merc sings on `clock`, the mic shut. */
+  const singOn = (clock: AudioContext): void => {
+    listen = { clock, from: clock.currentTime }
+    windowAt = performance.now()
+    call = callOn(clock, CALL_LEAD_SECONDS)
+    merc.set('sing')
+    loop.start()
+  }
+
+  /** The same once `clock` answers, for the listen under way as it was asked. */
+  const singOnce = (clock: Promise<AudioContext | null>): void => {
+    const { run } = untrack(state)
+    void clock
+      .catch(() => null)
+      .then((found) => {
+        const now = untrack(state)
+        if (!life.alive() || now.phase !== 'listen' || now.run !== run) return
+        if (found === null) stopAll()
+        else singOn(found)
+      })
+  }
+
+  /**
+   * Hear it, or the tune picked, inside a tap: on the clock if it runs, else
+   * on the one the tap unlocks.
+   */
+  const hear = (picked?: TuneId): void => {
+    if (lineListening(untrack(state).phase)) return
+    quiet()
+    clear()
+    dispatch({ type: 'listen', tune: picked })
+    const clock = capture.runningAudio()
+    if (clock === null) singOnce(capture.audio())
+    else singOn(clock)
+  }
+
+  const pause = async (ms: number): Promise<void> =>
+    new Promise((resolve) => {
+      life.later(ms, resolve)
+    })
+
+  /** The singer has come to the line: Merc sings it, where he can by himself. */
+  const arrive = (): void => {
+    const loaded = preload().catch(() => null)
+    merc.set('idle')
+    const { phase, heard } = untrack(state)
+    if (phase !== 'ready' || heard || capture.runningAudio() === null) return
+    clear()
+    dispatch({ type: 'listen' })
+    const settled = Promise.all([loaded, pause(ARRIVE_MS)])
+    singOnce(
+      Promise.race([settled, pause(VOICE_WAIT_MS)]).then(() =>
+        capture.runningAudio(),
+      ),
+    )
+  }
+
+  /** The mic, tapped. */
+  const tapMic = (): void => {
+    const { phase, heard } = untrack(state)
+    switch (phase) {
+      case 'starting':
+      case 'turn':
+        stopAll()
+        return
+      // Merc sings with the mic open: he stops, and the count comes once the
+      // last of him has left the speaker.
+      case 'call':
+        if (call === null || call.notes.length === 0) return
+        call.stop()
+        call = { ...call, notes: [], endsAt: clockAt }
+        merc.set('listen')
+        return
+      // Or with it shut: the singer's turn, but for one who has not heard a
+      // note of it yet.
+      case 'listen':
+        start(!heard && (untrack(cursor)?.at ?? -1) < 0)
+        return
+      default:
+        start(!heard)
+    }
+  }
+
   // Leaving the page, or the app, or the mic dying: back to ready. The
-  // screen stays on while it listens.
+  // screen stays on while Merc sings or it listens.
   life.watch({
-    leave: stopListening,
-    listening: () => lineListening(state().phase),
+    leave: stopAll,
+    listening: () => lineUnderWay(state().phase),
     demo: { on: () => false, playing: () => false },
     mic: {
       exercise: LINE_MIC_ID,
-      on: () => running(),
-      died: stopListening,
+      on: hearing,
+      died: stopAll,
     },
   })
 
@@ -402,6 +525,8 @@ export function useLine(options: LineOptions): LineController {
     const now = untrack(state)
     return {
       phase: now.phase,
+      tune: untrack(tune).id,
+      count: untrack(count),
       tonic: untrack(tonic),
       frames: frames.length,
       heard: frames.filter(heardFrame).length,
@@ -414,11 +539,13 @@ export function useLine(options: LineOptions): LineController {
 
   const micState = createMemo<MicState>(() => {
     switch (state().phase) {
+      case 'listen':
       case 'starting':
       case 'call':
         return 'wait'
+      // Open through the count, and lit on the first note: now.
       case 'turn':
-        return 'sing'
+        return due() ? 'sing' : 'wait'
       case 'done':
         return 'done'
       default:
@@ -433,33 +560,25 @@ export function useLine(options: LineOptions): LineController {
     says,
     micState,
     level: () => level,
+    tune,
     tonic,
     cursor,
-    trace,
+    count,
+    trace: trace.points,
     mercState: merc.state,
     mercVoice: () => voice,
     still,
-    arrive: () => {
-      void preload().catch(() => null)
-      merc.set('idle')
-    },
-    tapMic: () => {
-      if (lineListening(untrack(state).phase)) stopListening()
-      else start()
-    },
-    again: start,
+    arrive,
+    tapMic,
+    hear: () => hear(),
+    choose: (id) => hear(id),
+    again: () => start(true),
     // Back to ready as well as quiet, so a start still opening the mic no
     // longer stands: its answer neither opens the mic nor plays Merc's call
     // under whatever came next (openRoomMic).
     leave: () => {
-      if (lineListening(untrack(state).phase)) stopListening()
+      if (lineUnderWay(untrack(state).phase)) stopAll()
       else shut()
     },
   }
-}
-
-/** How many of the line's notes the cursor has passed on this pass. */
-export function notesPassed(cursor: LineCursor | null): number {
-  if (cursor === null) return 0
-  return LINE.filter((note) => cursor.at >= note.at).length
 }

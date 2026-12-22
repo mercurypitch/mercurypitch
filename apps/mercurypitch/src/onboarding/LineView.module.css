@@ -17,11 +17,11 @@
   width: clamp(72px, 12dvh, 96px);
 }
 
-/* Held at two lines of the bubble, so the lane stays put as he speaks. */
+/* Held at three lines of the bubble, so the lane stays put as he speaks. */
 .says {
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 72px;
+  min-height: 92px;
   display: flex;
   align-items: center;
 }
@@ -41,7 +41,25 @@
   }
 }
 
-/* The lane: the ten notes as bars at their pitches and times. */
+/* The lane over the words, as one: the other tune comes in as a whole. */
+.tune {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  animation: tune-in 260ms ease both;
+}
+
+@keyframes tune-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* The lane: the tune's notes as bars at their pitches and times. */
 .lane {
   position: relative;
   flex: 0 0 auto;
@@ -64,6 +82,16 @@
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
   transition: stroke 160ms ease;
+}
+
+/* The first note, through the count: where to come in. */
+.barNext {
+  stroke: #5eead4;
+}
+
+/* The rest stand back while the count is over them. */
+.lane[data-counting] .bar:not(.barNext) {
+  stroke: rgba(230, 237, 243, 0.12);
 }
 
 /* Merc sings it. */
@@ -110,9 +138,45 @@
   background: #bc8cff;
 }
 
-/* The words, lit as the cursor reaches them. */
+/* Three, two, one: the beats before the first note, one number a beat. */
+.count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-primary);
+  font: 800 clamp(64px, 10vh, 88px) / 1
+    var(--font-display, var(--font-body, sans-serif));
+  text-shadow: 0 2px 18px rgba(7, 10, 28, 0.85);
+  pointer-events: none;
+  animation: count-in 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes count-in {
+  from {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+
+  22% {
+    opacity: 1;
+    transform: none;
+  }
+
+  70% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.25;
+  }
+}
+
+/* The words, lit as the cursor reaches them. Held at two lines, so Merc and
+   the lane stay put as three notes take the place of the whole line. */
 .words {
   max-width: 640px;
+  min-height: 2.5em;
   margin: 0;
   color: rgba(230, 237, 243, 0.38);
   font: 600 clamp(22px, 3.2vh, 30px) / 1.25 var(--font-body, sans-serif);
@@ -142,8 +206,13 @@
 }
 
 .still .bar,
-.still ~ .words span {
+.still .words span {
   transition: none;
+}
+
+.still.tune,
+.still .count {
+  animation: none;
 }
 
 /* A short phone: Merc and the lane smaller, so the line, its words and
@@ -173,7 +242,7 @@
   }
 
   .says {
-    min-height: 56px;
+    min-height: 72px;
   }
 
   .lane {
@@ -182,6 +251,7 @@
   }
 
   .words {
+    min-height: 0;
     font-size: 20px;
   }
 }
@@ -190,5 +260,10 @@
   .bar,
   .words span {
     transition: none;
+  }
+
+  .tune,
+  .count {
+    animation: none;
   }
 }

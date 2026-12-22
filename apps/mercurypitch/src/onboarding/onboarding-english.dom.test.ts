@@ -116,7 +116,7 @@ describe("Merc's word on the sung line", () => {
       'Good start. Some notes sat sharp. Sing them lower.',
       'Good start. Some notes went by unsung. Sing every one.',
       'Good start. Listen once more, then match Merc note for note.',
-      'Your voice is still warming up. Try it once more.',
+      'Your voice is still warming up. Try three notes first.',
     ])
   })
 })

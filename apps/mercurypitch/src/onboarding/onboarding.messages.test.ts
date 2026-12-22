@@ -38,7 +38,7 @@ describe("the onboarding's lines, through their messages", () => {
       ONBOARDING_COPY.skipAsk.skip,
     ])
 
-    expect(plain).toHaveLength(75)
+    expect(plain).toHaveLength(82)
     expect(shown.filter((text) => !MARKED.test(text))).toEqual([])
   })
 
@@ -58,11 +58,12 @@ describe("the onboarding's lines, through their messages", () => {
       lineVerdict(facts(5, 'unsung')),
       lineVerdict(facts(5, 'mixed')),
       lineVerdict(facts(2, 'flat')),
+      lineVerdict(facts(2, 'flat'), 'three'),
     ])
 
-    expect(lines).toHaveLength(16)
+    expect(lines).toHaveLength(17)
     expect(lines.filter((text) => !MARKED.test(text))).toEqual([])
-    expect(new Set(lines).size).toBe(16)
+    expect(new Set(lines).size).toBe(17)
   })
 
   it('passes the values it is handed through as they are', () => {

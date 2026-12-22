@@ -20,34 +20,47 @@ import { startReferenceTone } from '@/lib/reference-tone'
 import { roomOutput } from './room-output'
 
 export interface RoomTones {
-  /** Play `midi` for `seconds`, now. */
-  play: (ctx: AudioContext, midi: number, seconds: number) => void
-  /** Stop every tone still sounding. */
+  /** Play `midi` for `seconds`, now, or at `startAt` on `ctx`'s clock. */
+  play: (
+    ctx: AudioContext,
+    midi: number,
+    seconds: number,
+    startAt?: number,
+  ) => void
+  /** Stop every tone still sounding, or still to. */
   stop: () => void
 }
 
 /**
  * A room's note, low-note octave included, into `destination` (the room
- * output unless a demo has a bus of its own). Null, and nothing started,
- * while the clock is not running.
+ * output unless a demo has a bus of its own), now or at `startAt`. Null, and
+ * nothing started, while the clock is not running.
  */
 export function startRoomTone(
   ctx: AudioContext,
   midi: number,
   seconds: number,
-  destination: AudioNode = roomOutput(ctx),
+  destination?: AudioNode,
+  startAt?: number,
 ): ReferenceTone | null {
   if (ctx.state !== 'running') return null
-  return startReferenceTone(ctx, midi, seconds, destination, {
-    lowNoteOctave: true,
-  })
+  return startReferenceTone(
+    ctx,
+    midi,
+    seconds,
+    destination ?? roomOutput(ctx),
+    {
+      lowNoteOctave: true,
+      ...(startAt === undefined ? {} : { startAt }),
+    },
+  )
 }
 
 export function createRoomTones(): RoomTones {
   const sounding = new Set<ReferenceTone>()
   return {
-    play: (ctx, midi, seconds) => {
-      const tone = startRoomTone(ctx, midi, seconds)
+    play: (ctx, midi, seconds, startAt) => {
+      const tone = startRoomTone(ctx, midi, seconds, undefined, startAt)
       if (tone === null) return
       sounding.add(tone)
       void tone.done.then(() => sounding.delete(tone))

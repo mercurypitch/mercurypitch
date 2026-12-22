@@ -563,6 +563,23 @@ export const NoteGlyphIcon: Component<ShellIconProps> = (props) => (
   </svg>
 )
 
+/** The onboarding's short tune: three notes, stepping down. */
+export const ThreeNotesIcon: Component<ShellIconProps> = (props) => (
+  <svg {...base(props)}>
+    <path d="M3.5 6.5h4.5M9.8 12h4.5M16 17.5h4.5" stroke-width="2.6" />
+  </svg>
+)
+
+/** Its whole line: up to the high note, and home again. */
+export const MelodyIcon: Component<ShellIconProps> = (props) => (
+  <svg {...base(props)}>
+    <path
+      d="M2.5 17.5h2.8M7 11.5h2.6M11.2 6h2.8M15.6 11.5h2.4M19.6 17.5h2"
+      stroke-width="2.6"
+    />
+  </svg>
+)
+
 /** The next song by itself: an endless loop. */
 export const AutoplayIcon: Component<ShellIconProps> = (props) => (
   <svg {...base(props)}>

@@ -219,29 +219,55 @@ const EN = {
   lineTitle: 'Sing one line',
   // Merc's ask: he sings first, then the singer.
   lineAsk: 'Listen first, then sing it back.',
+  // The same, for a singer who has heard it and asked for it again.
+  lineAskAgain: 'Here it is again. Listen, then sing it back.',
+  // He has sung it, and the singer can start whenever they like. For
+  // somebody who has never sung a melody back: how to go about it. "Three
+  // notes" is the button under the mic.
+  lineGo: 'New to singing? Hear it a few times, or start with three notes.',
+  // The same, with the three notes picked: each is lower than the one
+  // before it.
+  threeGo: 'Three notes, each a step lower. Hear them as often as you like.',
   // Under the mic before the first tap: what the tap starts.
   lineHow: "Merc sings it first, then it's your turn.",
-  // The mic's name: what a tap does.
+  // The mic's name before Merc has sung it: what a tap does.
   singLine: 'Sing the line',
+  // And once he has: the singer sings it back to him.
+  singBack: 'Sing it back',
+  // Small, under the mic: Merc sings it once more, as often as it is tapped.
+  hearAgain: 'Hear it again',
+  // Beside it: the short tune in place of the line, and the line in place of
+  // the short tune.
+  threeNotes: 'Three notes',
+  wholeLine: 'The whole line',
   // Under the mic while Merc sings: whose turn it is.
   mercsTurn: "Merc's turn",
-  // The mic's name for a screen reader while Merc sings.
-  mercsTurnStop: "Merc's turn. Tap to stop",
-  // Merc is done: the singer's turn, counted in.
-  yourTurn: 'Your turn.',
+  // Under that, while he sings it for them to learn: humming along helps, and
+  // nothing they hum is scored.
+  humAlong: "Hum along if you like. This part isn't scored.",
+  // Under that, with the mic open: nothing more to tap.
+  turnNext: 'Your turn comes right after.',
+  // Merc is done: the singer's turn, and three beats are counted first.
+  yourTurn: 'Your turn. Sing after the count.',
+  // Under the mic while the beats are counted.
+  getReady: 'Get ready',
+  // Its name to a screen reader then: what a tap does.
+  getReadyStop: 'Get ready. Tap to stop',
   // No voice at all in the turn: the mic is shut, a tap tries again.
   lineUnheard: "I couldn't hear that one. Tap the mic and sing it back.",
   // Sing it again, from Merc's part.
   again: 'Once more',
-  // The line's score: notes sung on pitch, of the line's notes. `{n}` is
-  // the line's notes, ten.
+  // Under four in ten on the line, the big button: the short tune first.
+  tryThree: 'Try three notes',
+  // The score: notes sung on pitch, of the notes there are. `{n}` is ten on
+  // the line and three on the short tune.
   lineScore: plural({ other: '{hit} of {n} notes on pitch' }),
 
   // Merc's word on the sung line, by how much of it was on pitch. Every
-  // note on pitch: the count of the line's notes, as English writes it.
-  // The line has ten notes, so "All ten. Clean." is the one a singer sees;
-  // the other cases keep the English the app has for a line of another
-  // length.
+  // note on pitch: the count of the notes, as English writes it. The line
+  // has ten notes and the short tune three, so "All ten. Clean." and "All
+  // three. Clean." are the ones a singer sees; the other cases keep the
+  // English the app has for a tune of another length.
   allClean: select({
     '0': 'All none. Clean.',
     '1': 'All one. Clean.',
@@ -265,18 +291,34 @@ const EN = {
   nearlySharp: 'Nearly all. The rest sat sharp. Sing them lower.',
   nearlyUnsung: 'Nearly all. The rest went by unsung.',
   nearlyMixed: 'Nearly all. Listen once more for the rest.',
-  // Four in ten or more: the same, and the high notes sung under.
+  // Four in ten or more: the same, and the high notes sung under. The count
+  // is of the notes that were not on pitch: one, only on the short tune.
   startHighFlat: 'Good start. The high notes want a little more lift.',
-  startFlatLittle:
-    'Good start. Some notes sat flat. Sing them a little higher.',
-  startFlat: 'Good start. Some notes sat flat. Sing them higher.',
-  startSharpLittle:
-    'Good start. Some notes sat sharp. Sing them a little lower.',
-  startSharp: 'Good start. Some notes sat sharp. Sing them lower.',
-  startUnsung: 'Good start. Some notes went by unsung. Sing every one.',
+  startFlatLittle: plural({
+    one: 'Good start. One note sat flat. Sing it a little higher.',
+    other: 'Good start. Some notes sat flat. Sing them a little higher.',
+  }),
+  startFlat: plural({
+    one: 'Good start. One note sat flat. Sing it higher.',
+    other: 'Good start. Some notes sat flat. Sing them higher.',
+  }),
+  startSharpLittle: plural({
+    one: 'Good start. One note sat sharp. Sing it a little lower.',
+    other: 'Good start. Some notes sat sharp. Sing them a little lower.',
+  }),
+  startSharp: plural({
+    one: 'Good start. One note sat sharp. Sing it lower.',
+    other: 'Good start. Some notes sat sharp. Sing them lower.',
+  }),
+  startUnsung: plural({
+    one: 'Good start. One note went by unsung. Sing every one.',
+    other: 'Good start. Some notes went by unsung. Sing every one.',
+  }),
   startMixed: 'Good start. Listen once more, then match Merc note for note.',
-  // Under four in ten.
+  // Under four in ten, on the short tune.
   warmingUp: 'Your voice is still warming up. Try it once more.',
+  // The same on the whole line: the big button under it is Try three notes.
+  warmingUpLine: 'Your voice is still warming up. Try three notes first.',
 } as const
 
 export type OnboardingMessages = typeof EN
