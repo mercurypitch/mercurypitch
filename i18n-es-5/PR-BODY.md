@@ -24,13 +24,20 @@ Nothing in the English files changes but the line that loads the Spanish.
 
 - The catalog tests hold every translation to its English: the same messages, the same placeholders in every form, all
   the plural forms Spanish has, no text over its budget, none left in English, and no word the glossary bans.
-WALKED
+- Every screen was walked in a native build with every content, in Spanish and in English, at 390 px: 192 pictures in
+  Spanish, looked at one by one, and every text on them measured for anything cut off or covered. Nothing is cut that
+  the English does not cut too.
 
 | Gate | Result |
 | --- | --- |
-GATES
+| `npx vitest run src/lib/i18n`, with the catalog tests | 0 |
+| The app's catalog test | 0 |
+| `pnpm run test:scripts` | 0 |
+| ESLint and Prettier over the changed files | 0 |
+| The native build with every content, and its assert | 0 |
+| `gen-agent-index.mjs --check` | 0 |
 
-The native builds, each with its assert, run on this pull request.
+The typecheck, the whole lint, the metrics, both test suites and the other native builds run on this pull request.
 
 ## Left for later
 

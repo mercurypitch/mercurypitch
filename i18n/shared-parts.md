@@ -178,6 +178,11 @@ the phone's language.
 - `DatabaseLifecycleNotice`, `MicHandoffPrompt` and `StaleBuildRecovery` speak of other tabs and newer builds of a page:
   a phone never shows them. Leave them.
 - App.tsx is at its size limit by a rule of its own in the metrics: the moved words must not add lines.
+- **App.tsx has one notice more than the table says**: `Loaded "{name}" ({n} notes)` (line 2630), drawn over the app's
+  Sing room when a song is picked there (seen in Spanish in the walk of part six). Its neighbors stay English: the
+  drop zone (2652), Compose on a small screen (2385) and "Enable your mic to auto-calibrate." (2800) are the
+  website's, and "That page is hidden by your App Mode settings" cannot come up in the app, whose tabs are never
+  hidden (check).
 - Budgets: a notice's pill holds two lines (`notice-pill.css`); the timer's pill, the picker's cards at 320 px, Settings' rows.
 
 ## Part 4: Badges, achievements and the week's days
@@ -206,9 +211,15 @@ The names and the lines of 19 badges and 59 achievements come from the server's 
 
 ## Part 5: How numbers, dates and lists are written
 
-Alone, last, and with no new words: it changes what English singers on a phone set to another region read, so its
-pull request says so. `src/lib/i18n/format.ts` has every function needed (`formatNumber`, `formatPercent`,
-`formatUnit`, `formatDate`, `formatList`) and no reader yet.
+**Its dates and lists are merged (#1579, 22 Dec).** What is left is numbers, percents and seconds: alone, last, and
+with no new words. It changes what English singers on a phone set to another region read, so its pull request says
+so. `src/lib/i18n/format.ts` has every function needed (`formatNumber`, `formatPercent`, `formatUnit`; `formatDate`,
+`formatDay` and `formatList` have readers now).
+
+Left out of #1579 on purpose, each with the part that owns the file: `offerDay` in `launch-gift-copy.ts` and
+`karaoke-songs.ts` 233 and 258 (cloud-1), `progress-share-model.ts:45` (progress-3), `UvrSessionResult.tsx:165`
+(karaoke-3), the weekdays of `warm-up-days.ts` (shared-4), `community-lines.ts` (off in the store),
+`EarLabDashboard.tsx:73` and every place only the website draws.
 
 - **Decimals and seconds** written with `toFixed` and drawn: `long-note-entry.ts`, `LongNoteRoom.tsx`, `leap-run.ts`,
   `home-note-run.ts`, `lip-run.ts`, `ng-run.ts`, `glide/GlideRoomScreen.tsx`; `storage-facts.ts`, `level-check.ts`,
@@ -220,11 +231,11 @@ pull request says so. `src/lib/i18n/format.ts` has every function needed (`forma
 - **Percents**: `GlideRoomScreen.tsx:169`, `ear-sound.ts:32`, `ear-glass.ts:60`, `merc/lit/LitFieldBook.tsx`, `LitPendulum.tsx`,
   the Legend's tiles and rows (`LegendDoor.tsx` 256, 361, 408 to 420), Progress' `percentage()`, the leagues. Where the sign is drawn
   in a span of its own (`mp-legend-result__unit`), the number and the sign come from `formatToParts`.
-- **Dates**: `latency-measured.ts`, `progress-view-model.ts` 113 to 123, `progress-share-model.ts:45` (a shared card is read by
+- **Dates** (done but for the files named above): `latency-measured.ts`, `progress-view-model.ts` 113 to 123, `progress-share-model.ts:45` (a shared card is read by
   others: keep the language of the singer who shares), `instruments.ts:315`, `EarLabDashboard.tsx:73`,
   `VoiceConstellationMap.tsx:34`, the Legend's closing day, a take's card, `launch-gift-copy.ts:56`, `karaoke-songs.ts` 233
   and 258, `mirror/card-renderer.ts`, "Sealed Dec 17".
-- **Lists**: `useVoiceConstellation.ts:50`, `warm-up-days.ts:186`, `unlockNames`, chords. No list in Spanish needs `e` for `y`
+- **Lists** (done but for `warm-up-days.ts` and `unlockNames`): `useVoiceConstellation.ts:50`, `warm-up-days.ts:186`, `unlockNames`, chords. No list in Spanish needs `e` for `y`
   today; if one does, it is a message.
 - **Capitals made by code** (`toUpperCase()` on a translated word): `share-card.ts:376`, `Regulator.tsx:279`,
   `mirror/card-renderer.ts` take the language's own rule (`toLocaleUpperCase`). A first letter raised by code

@@ -198,6 +198,7 @@ Up to two other builders work at the same time, each in a worktree of its own un
 
 ## Time and usage
 - Run checks that do not depend on each other at the same time (the type check beside the tests, a suite in shards), inside the heavy slots. Run every check the briefs name; only the waiting gets shorter.
+- Before the hand-back, run `node /tmp/claude-0/s/005646870485/scratchpad/bin/layers.mjs <your worktree>`: in a second it lists every new import that the metrics' layering count forbids. A `.fixture.ts` counts as code there, and so does `import type`: a fixture under `src/lib` that names a store's type failed a pull request.
 - Run each heavy gate (full builds, full suites, screenshot sweeps) once, at the end, unless a fix needs a re-run; iterate with the narrow ones (`vitest related`, a single test file, the English diff). A measuring script of yours finishes in about a minute.
 - Commit your pins as soon as they pass on the code before the move, then the move in working steps. If the account's limit stops you, the lead resumes you, and you go on from your last commit.
 
