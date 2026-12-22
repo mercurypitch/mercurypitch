@@ -73,10 +73,12 @@ export const UvrLibraryElsewhere: Component = () => {
   return (
     <Show when={missing().length > 0}>
       <section class="uvr-elsewhere">
-        <header class="uvr-elsewhere-head">
+        {/* Not a <header>: on a phone every one of those is laid out as the
+            app's own bar (app.css), its two ends pushed apart. */}
+        <div class="uvr-elsewhere-head">
           <Cloud size={18} />
           <h4>{elsewhereHeading(missing().length)}</h4>
-        </header>
+        </div>
         <p class="uvr-elsewhere-sub">
           {IS_NATIVE_BUILD
             ? elsewhereLine()

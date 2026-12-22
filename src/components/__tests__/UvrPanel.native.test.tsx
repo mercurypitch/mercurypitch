@@ -126,6 +126,7 @@ vi.mock('@/stores/app-store', async (importOriginal) => {
     currentUvrSession: () => store.current,
     retryUvrSession: () => undefined,
     completeUvrSession: async () => Promise.resolve(true),
+    deleteAllUvrSessions: () => store.sessions.clear(),
   }
 })
 
@@ -193,6 +194,7 @@ function song(sessionId: string, groupId?: string): UvrSession {
   } as unknown as UvrSession
 }
 
+import { setKaraokeActiveGroupId } from '@/stores/app-store'
 import { UvrPanel } from '../UvrPanel'
 
 /** A song whose separation failed, with its original kept: its card offers Retry. */
@@ -220,6 +222,7 @@ beforeEach(() => {
   store.sessions.set('song-a', song('song-a', 'g1'))
   store.sessions.set('song-b', song('song-b'))
   store.current = null
+  setKaraokeActiveGroupId(null)
   localStorage.clear()
 })
 
@@ -238,6 +241,7 @@ function openStudio(
   onSing = vi.fn(),
   onViewChange = vi.fn(),
   onRetry?: UvrStudioHosting['onRetry'],
+  onAllDeleted?: UvrStudioHosting['onAllDeleted'],
 ): {
   container: HTMLElement
   onSing: typeof onSing
@@ -248,6 +252,7 @@ function openStudio(
   const studio: UvrStudioHosting = {
     onSing,
     onRetry,
+    onAllDeleted,
     attach: (controls) => {
       attached = controls
     },
@@ -405,6 +410,47 @@ describe('the studio library', () => {
       'Delete all',
     ])
     expect(container.textContent).not.toMatch(/session/iu)
+  })
+
+  it('tells the studio once every song is deleted, and not before', () => {
+    // What was left when the studio heard: the panel deletes first.
+    const left: number[] = []
+    const { container } = openStudio(undefined, undefined, undefined, () => {
+      left.push(store.sessions.size)
+    })
+    fireEvent.click(screen.getByTitle('Delete all songs'))
+    expect(left).toEqual([])
+
+    const yes = container.querySelector('.delete-all-confirm')
+    if (yes === null) throw new Error('the question has no answer')
+    fireEvent.click(yes)
+
+    expect(left).toEqual([0])
+  })
+
+  it('says of a group with no songs that it has none, and how one gets in', () => {
+    store.groups.push({ id: 'g2', name: 'Warm-ups', sessionIds: [] })
+    openStudio()
+    const none = (): HTMLElement | null =>
+      screen.queryByRole('heading', { name: 'No songs in this group yet' })
+    expect(none()).toBeNull()
+
+    setKaraokeActiveGroupId('g2')
+    expect(none()?.nextElementSibling?.textContent).toBe(
+      "To put a song in it, open Show more on the song's card and choose this group.",
+    )
+
+    setKaraokeActiveGroupId('g1')
+    expect(none()).toBeNull()
+  })
+
+  it('shows every song once the chosen group is deleted, as the bar says', () => {
+    setKaraokeActiveGroupId('gone')
+    const { container } = openStudio()
+
+    expect(
+      container.querySelectorAll('.history-list-inline .uvr-session-result'),
+    ).toHaveLength(2)
   })
 
   it('leaves the groups to the studio: no row of tabs', () => {

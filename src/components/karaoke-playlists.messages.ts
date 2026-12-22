@@ -69,10 +69,11 @@ const EN = {
   compactTip: 'Compact list (hide reorder)',
   // With nothing in it.
   empty: 'Add groups or songs below to build this playlist.',
-  // What an entry is, a small tag in capitals before its name, and the name of
-  // a group that is no longer there.
+  // What an entry is, a small tag in capitals before its name, and in the
+  // name's place for a song or a group that has been deleted.
   songTag: 'SONG',
   groupTag: 'GROUP',
+  unknownSong: 'Unknown song',
   unknownGroup: 'Unknown group',
   // The tips of an entry's buttons.
   moveUp: 'Move up',

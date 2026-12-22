@@ -10,8 +10,7 @@ import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { karaokeNightPlaylistUrl } from '@/lib/karaoke-night-link'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { createPersistedSignal } from '@/lib/storage'
-import { createPlaylist, deletePlaylist, getPlaylistsReactive, renamePlaylist, startPlaylist, } from '@/stores/karaoke-playlist-store'
-import { getGroupsReactive } from '@/stores/uvr-store'
+import { createPlaylist, deletePlaylist, getPlaylistsReactive, playlistSongCount, renamePlaylist, startPlaylist, } from '@/stores/karaoke-playlist-store'
 import { ConfirmDialog } from './ConfirmDialog'
 import { CheckSmall, ChevronDown, ChevronUp, Download, Loader2, Pencil, Play, Playlist, Plus, SlidersHorizontal, StageCurtains, Trash2, X, } from './icons'
 import { KARAOKE_NIGHT_PLAYLIST_TITLE, startPlaylistTitle, } from './karaoke-playlist-titles'
@@ -43,21 +42,11 @@ export const KaraokePlaylistGallery: Component = () => {
     setPendingDelete(null)
   }
 
-  const groupSize = (gid: string) =>
-    getGroupsReactive().find((g) => g.id === gid)?.sessionIds.length ?? 0
-
-  // Total playable songs (groups expand to their members).
-  const songCount = (pl: KaraokePlaylistRecord) =>
-    pl.items.reduce(
-      (n, it) => n + (it.kind === 'group' ? groupSize(it.refId) : 1),
-      0,
-    )
-
   const handleExport = (playlist: KaraokePlaylistRecord) => {
     void playlistExport.start({
       playlistId: playlist.id,
       playlistName: playlist.name,
-      songCount: songCount(playlist),
+      songCount: playlistSongCount(playlist),
     })
   }
 
@@ -166,8 +155,11 @@ export const KaraokePlaylistGallery: Component = () => {
                       <div class={styles.cardMeta}>
                         <span>
                           {withSlots(
-                            KARAOKE_PLAYLISTS.songs(songCount(pl), slots('n')),
-                            { n: () => songCount(pl) },
+                            KARAOKE_PLAYLISTS.songs(
+                              playlistSongCount(pl),
+                              slots('n'),
+                            ),
+                            { n: () => playlistSongCount(pl) },
                           )}
                         </span>
                         <Show when={singerNames(pl).length > 0}>
@@ -190,7 +182,7 @@ export const KaraokePlaylistGallery: Component = () => {
                             <button
                               class={`${styles.iconBtn} ${styles.playBtn}`}
                               title={startPlaylistTitle()}
-                              disabled={pl.items.length === 0}
+                              disabled={playlistSongCount(pl) === 0}
                               onClick={() => startPlaylist(pl.id)}
                             >
                               <Play />
@@ -203,7 +195,7 @@ export const KaraokePlaylistGallery: Component = () => {
                               <button
                                 class={`${styles.iconBtn} ${styles.playBtn}`}
                                 title={KARAOKE_NIGHT_PLAYLIST_TITLE}
-                                disabled={pl.items.length === 0}
+                                disabled={playlistSongCount(pl) === 0}
                                 onClick={() =>
                                   window.location.assign(
                                     karaokeNightPlaylistUrl(pl.id),
@@ -240,7 +232,8 @@ export const KaraokePlaylistGallery: Component = () => {
                                     : undefined
                                 }
                                 disabled={
-                                  pl.items.length === 0 || exportTask() !== null
+                                  playlistSongCount(pl) === 0 ||
+                                  exportTask() !== null
                                 }
                                 onClick={() => handleExport(pl)}
                               >

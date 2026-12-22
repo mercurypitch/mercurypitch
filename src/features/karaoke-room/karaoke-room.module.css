@@ -612,40 +612,6 @@
   min-width: 0;
 }
 
-/* The group tabs, stood on end: one group a line, and a long name wraps.
-   They are SessionGroupTabs, whose classes are its own module's, so the list
-   reaches them by position: its root, each tab or tab wrapper, and the pill
-   inside a wrapper. */
-.groupList > div {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  margin: 0;
-  overflow-x: visible;
-}
-
-.groupList > div > * {
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.groupList > div > button,
-.groupList > div > div > div:first-child {
-  display: flex;
-  width: 100%;
-  min-height: var(--touch-target, 44px);
-  box-sizing: border-box;
-  font-size: 15px;
-  white-space: normal;
-}
-
-.groupList > div > div > div:first-child > button:first-child {
-  flex: 1 1 auto;
-  min-width: 0;
-  white-space: normal;
-  text-align: start;
-}
-
 /* ── Import a song (Stage 2, §6.1) ────────────────────────────
    The button heads the library and the studio; the line under it says what
    can be imported and what is left. Its sheets are the kit's Sheet, with

@@ -50,3 +50,14 @@ it('tells the web how to bring one here', async () => {
     'Separated somewhere else and listed here, but the audio has not moved yet. Export and import them, or share one from a jam room.',
   )
 })
+
+it('heads the list with no header element', async () => {
+  // styles/app.css lays out every header on a phone as the bar over the page:
+  // its title at one edge, and the line under it at the other.
+  const { container } = render(() => <UvrLibraryElsewhere />)
+  await waitFor(() =>
+    expect(container.querySelector('.uvr-elsewhere-title')).not.toBeNull(),
+  )
+
+  expect(container.querySelector('header')).toBeNull()
+})

@@ -96,6 +96,14 @@ describe('the playlists over the songs', () => {
     expect(saidIn(gallery())).toContain('1 song')
   })
 
+  it('counts only the songs that are still here', () => {
+    store.songs = SONGS.slice(1, 2)
+    expect(saidIn(gallery())).toContain('1 song')
+    cleanup()
+    store.songs = []
+    expect(saidIn(gallery())).toContain('0 songs')
+  })
+
   it('offers a first one where there is none', () => {
     store.playlists = []
     expect(saidIn(gallery())).toEqual([
@@ -210,7 +218,7 @@ describe('a playlist open to edit', () => {
     ])
   })
 
-  it('has a word for a list, a library and a group that are not there', () => {
+  it('has a word for a list, a library, a song and a group that are not there', () => {
     store.playlists = [playlist([])]
     store.groups = []
     store.songs = []
@@ -223,8 +231,10 @@ describe('a playlist open to edit', () => {
       ' Sing the first song in the Karaoke room',
     ])
     cleanup()
-    store.playlists = [playlist(ITEMS.slice(1))]
-    expect(saidIn(editor())).toContain('GROUPUnknown group')
+    store.playlists = [playlist()]
+    const lines = saidIn(editor())
+    expect(lines).toContain('SONGUnknown song')
+    expect(lines).toContain('GROUPUnknown group')
   })
 })
 

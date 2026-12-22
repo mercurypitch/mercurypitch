@@ -750,6 +750,13 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
     onCleanup(() => window.removeEventListener('keydown', handleKeyDown))
   })
 
+  /** The group the list is narrowed to. One deleted since names nothing, and
+   *  the list shows every song, as the studio's bar says. */
+  const shownGroupId = (): string | null => {
+    const id = activeGroupId()
+    return getGroupsReactive().some((group) => group.id === id) ? id : null
+  }
+
   // Computed session state
   const session = () => currentUvrSession()
   const allSessions = () => getAllUvrSessionsReactive()
@@ -768,10 +775,16 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
         .sort((a, b) => b.score - a.score)
         .map((x) => x.s)
     }
-    const groupId = activeGroupId()
-    if (groupId == null) return sessions
+    const groupId = shownGroupId()
+    if (groupId === null) return sessions
     return sessions.filter((s) => s.groupId === groupId)
   }
+  /** One group is shown, there are songs, and it has none of them. */
+  const emptyGroupShown = (): boolean =>
+    shownGroupId() !== null &&
+    sessionSearch().trim() === '' &&
+    allSessions().length > 0 &&
+    filteredSessions().length === 0
 
   const handleForceWebGpuToggle = (force: boolean) => {
     setUvrForceWebGpu(force)
@@ -2119,6 +2132,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
     setShowClearStorageConfirm(false)
     setDeleteAllToast(true)
     setTimeout(() => setDeleteAllToast(false), 2500)
+    if (IS_NATIVE_BUILD) props.studio?.onAllDeleted?.()
   }
 
   /** A song's card asks for it again: the web's way. The app's goes through
@@ -2822,6 +2836,14 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                       activeGroupId={activeGroupId()}
                       onSelectGroup={setActiveGroupId}
                     />
+                  </div>
+                </Show>
+                {/* A group is chosen by name, so an empty one says so: a
+                    bare list under it read as a page still loading. */}
+                <Show when={emptyGroupShown()}>
+                  <div class="empty-state empty-state-compact">
+                    <h3>{KARAOKE_STUDIO.noSongsInGroup}</h3>
+                    <p>{KARAOKE_STUDIO.noSongsInGroupText}</p>
                   </div>
                 </Show>
                 <div class="history-list history-list-inline">

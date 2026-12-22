@@ -116,11 +116,7 @@ const STATES: Readonly<Record<string, State>> = {
     playlists: [playlist([])],
     bare: true,
   },
-  'a playlist whose group is gone': {
-    draw: editor,
-    playlists: [playlist(ITEMS.slice(1))],
-    bare: true,
-  },
+  'a playlist whose song and group are gone': { draw: editor, bare: true },
 }
 
 /** The playlists, in English and in that state. */

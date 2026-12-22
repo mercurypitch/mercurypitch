@@ -485,8 +485,9 @@
    inside a 90vh container, which on a phone means the step header, the
    dots and the Next button get whatever is left — often nothing, and the
    Next button ended up below the fold. Here the content box is the part
-   that gives, so the chrome around it is always reachable. */
-@media (max-width: 768px) {
+   that gives, so the chrome around it is always reachable. The same on a
+   phone on its side, where .guide-container is that sheet too (uvr.css). */
+@media (max-width: 768px), (max-height: 500px) {
   .uvrGuideContainer {
     /* A flex item of .guide-container, which is now a full-height sheet.
        Without min-height:0 this refuses to shrink past its content and

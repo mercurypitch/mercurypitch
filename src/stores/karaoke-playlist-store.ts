@@ -14,7 +14,8 @@ import { recordActivity } from '@/db/services/user-activity-service'
 import { IS_DEV } from '@/lib/defaults'
 import { clampKeyShift } from '@/lib/key-shift/key-shift'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
-import { getAllUvrSessions, getGroupsReactive, getUvrSession, } from '@/stores/uvr-store'
+import type { UvrSession } from '@/stores/uvr-store'
+import { getAllUvrSessions, getAllUvrSessionsReactive, getGroupsReactive, getUvrSession, } from '@/stores/uvr-store'
 
 // ── Types ──────────────────────────────────────────────────────
 
@@ -430,24 +431,52 @@ export function nextSong(): QueueEntry | null {
   return queue()[currentIndex() + 1] ?? null
 }
 
+// Resolve a group's songs to *existing* sessions only, merging the group's
+// ordered `sessionIds` with any session assigned via `session.groupId` (the
+// two can drift). This keeps stale/deleted ids out of the queue so playback
+// doesn't silently skip straight to the summary.
+function groupSongs(gid: string, all: readonly UvrSession[]): string[] {
+  const exists = (sid: string) => all.some((s) => s.sessionId === sid)
+  const ordered =
+    getGroupsReactive().find((g) => g.id === gid)?.sessionIds ?? []
+  const fromGroup = ordered.filter(exists)
+  const extra = all
+    .filter((s) => s.groupId === gid && !ordered.includes(s.sessionId))
+    .map((s) => s.sessionId)
+  return [...fromGroup, ...extra]
+}
+
 const runtimeDeps: BuildQueueDeps = {
-  // Resolve a group's songs to *existing* sessions only, merging the group's
-  // ordered `sessionIds` with any session assigned via `session.groupId` (the
-  // two can drift). This keeps stale/deleted ids out of the queue so playback
-  // doesn't silently skip straight to the summary.
-  groupSessionIds: (gid) => {
-    const all = getAllUvrSessions()
-    const exists = (sid: string) => all.some((s) => s.sessionId === sid)
-    const ordered =
-      getGroupsReactive().find((g) => g.id === gid)?.sessionIds ?? []
-    const fromGroup = ordered.filter(exists)
-    const extra = all
-      .filter((s) => s.groupId === gid && !ordered.includes(s.sessionId))
-      .map((s) => s.sessionId)
-    return [...fromGroup, ...extra]
-  },
+  groupSessionIds: (gid) => groupSongs(gid, getAllUvrSessions()),
   groupName: (gid) => getGroupsReactive().find((g) => g.id === gid)?.name,
   sessionTitle: (sid) => getUvrSession(sid)?.originalFile?.name,
+}
+
+/**
+ * How many songs of a playlist are here to sing: its groups' songs, and the
+ * ones added alone, less those deleted since. Reactive.
+ */
+export function playlistSongCount(playlist: KaraokePlaylistRecord): number {
+  const all = getAllUvrSessionsReactive()
+  const here = new Set(all.map((s) => s.sessionId))
+  return playlist.items.reduce(
+    (count, { kind, refId }) =>
+      count +
+      (kind === 'group'
+        ? groupSongs(refId, all).length
+        : Number(here.has(refId))),
+    0,
+  )
+}
+
+/**
+ * A queue without the songs deleted since they were added, as a group's are
+ * left out already: a playlist starts with a song that can be sung. With none
+ * left it stays whole, and the runner says that they are gone.
+ */
+function songsHere(entries: QueueEntry[]): QueueEntry[] {
+  const here = entries.filter((e) => getUvrSession(e.sessionId) !== undefined)
+  return here.length > 0 ? here : entries
 }
 
 /**
@@ -472,7 +501,9 @@ function asListed(playlist: KaraokePlaylistRecord): KaraokePlaylistRecord {
 export function startPlaylist(id: string): void {
   const pl = getPlaylist(id)
   if (!pl) return
-  const q = buildQueue(IS_NATIVE_BUILD ? asListed(pl) : pl, runtimeDeps)
+  const q = songsHere(
+    buildQueue(IS_NATIVE_BUILD ? asListed(pl) : pl, runtimeDeps),
+  )
   if (q.length === 0) return
   setActivePlaylistId(id)
   setQueue(q)

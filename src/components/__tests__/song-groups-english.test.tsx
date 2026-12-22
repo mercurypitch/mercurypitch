@@ -47,6 +47,12 @@ const row = (): HTMLElement =>
     <SessionGroupTabs activeGroupId={null} onSelectGroup={vi.fn()} />
   )).container
 
+/** The same groups, as the app's studio lists them. */
+const rows = (): HTMLElement =>
+  render(() => (
+    <SessionGroupTabs rows activeGroupId={null} onSelectGroup={vi.fn()} />
+  )).container
+
 describe('the row of groups', () => {
   it('names every song, each group, and the way to a new one', () => {
     expect(saidIn(row())).toEqual([
@@ -78,6 +84,29 @@ describe('the row of groups', () => {
       'Duets2',
       'tip: Delete group',
       'hint: Group name',
+      'tip: Save',
+      'tip: Cancel',
+    ])
+  })
+
+  // The app's studio lists them in a sheet, for a finger: no mouse comes over
+  // a cross to show it, and an iPhone opens no menu for a held press.
+  it('stands one a line in the app, its buttons in sight and in words', () => {
+    const listed = rows()
+    expect(saidIn(listed)).toEqual([
+      'All',
+      'Duets2',
+      'tip: Rename',
+      'tip: Delete group',
+      'Create new group',
+    ])
+    fireEvent.click(screen.getByTestId('group-tab-rename-duets'))
+    expect(listed.querySelector('input')?.value).toBe('Duets')
+    expect(saidIn(listed)).toEqual([
+      'All',
+      'tip: Save',
+      'tip: Cancel',
+      'Create new group',
     ])
   })
 

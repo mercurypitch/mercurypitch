@@ -124,10 +124,58 @@ describe('everything else pinned to the foot stands on the banner', () => {
     expect(rule(css(path), selector)).toMatch(/--consent-banner-space/)
   })
 
+  it.each(['.history-toast', '.session-toast', '.rv-toast'])(
+    'keeps %s off the tab bar, and on one line where there is room',
+    (selector) => {
+      const toast = rule(css('styles/uvr.css'), selector)
+      expect(toast).toMatch(
+        /bottom\s*:\s*max\([\s\S]*?calc\(var\(--tabbar-space, 0px\) \+ 0\.5rem\)/,
+      )
+      // `left: 50%` leaves a box half the screen to fill.
+      expect(toast).toMatch(/\n\s*width\s*:\s*max-content;/)
+      expect(toast).toMatch(/\n\s*max-width\s*:\s*calc\(100% - 2rem\);/)
+    },
+  )
+
   it('keeps the jam guide dock in one row with the chat bubble', () => {
     const offset =
       'max(var(--tabbar-total, 62px), var(--consent-banner-space, 0px)) + 16px'
     expect(css('components/jam/JamPanel.module.css')).toContain(offset)
     expect(css('components/jam/JamChatWidget.module.css')).toContain(offset)
+  })
+})
+
+describe("in the app, what stands on the app's own dock", () => {
+  // Nobody publishes --tabbar-space there: the dock is as tall at every width
+  // (--tabbar-total, mobile-kit.css) and lies over whatever a screen draws.
+  const uvr = css('styles/uvr.css')
+
+  it("is a notice of the studio's", () => {
+    const later = uvr.indexOf('\n.session-toast {')
+    const app = uvr.indexOf(':root[data-native-shell] .session-toast {')
+    expect(later).toBeGreaterThan(0)
+    expect(app).toBeGreaterThan(later)
+    expect(uvr.slice(app - 60, app)).toContain(
+      ':root[data-native-shell] .history-toast,',
+    )
+    expect(rule(uvr, ':root[data-native-shell] .session-toast')).toMatch(
+      /bottom\s*:\s*calc\(var\(--tabbar-total\) \+ 0\.75rem\)/,
+    )
+  })
+
+  it("is the studio's guide, beside the dock and as a sheet", () => {
+    expect(rule(uvr, ':root[data-native-shell] .guide-modal')).toMatch(
+      /padding-bottom\s*:\s*calc\(var\(--tabbar-total\) \+ 0\.5rem\)/,
+    )
+    const sheet = uvr.slice(
+      uvr.indexOf('@media (max-width: 768px), (max-height: 500px) {'),
+    )
+    expect(rule(sheet, ':root[data-native-shell] .guide-container')).toMatch(
+      /padding-bottom\s*:\s*calc\(var\(--tabbar-total\) \+ 0\.5rem\)/,
+    )
+    // The steps inside give way at the same sizes as the sheet around them.
+    expect(css('components/UvrGuide.module.css')).toContain(
+      '@media (max-width: 768px), (max-height: 500px) {',
+    )
   })
 })

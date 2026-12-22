@@ -58,7 +58,10 @@ vi.mock('@/db/services/song-manifest-service', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   syncLibraryList: async () => Promise.resolve(library.elsewhere),
 }))
-vi.mock('./karaoke-room-library', () => ({ roomLibrary: () => [] }))
+vi.mock('./karaoke-room-library', () => ({
+  keepExamples: async () => Promise.resolve(),
+  roomLibrary: () => [],
+}))
 
 import { ELSEWHERE, song, stubPanelBrowser, } from '@/components/__tests__/studio-songs.fixture'
 import { setAppLocale } from '@/lib/i18n/locale'
@@ -89,7 +92,7 @@ const pressOn = (selector: string): void =>
   press(document.querySelector(selector), selector)
 const pressId = (id: string): void => pressOn(`[data-testid="${id}"]`)
 
-/** The question before a group goes, asked from its cross in the list. */
+/** The question before a group goes, asked from its bin in the list. */
 const askAbout = (group: string): void => {
   pressId('karaoke-studio-group')
   pressId(`group-tab-delete-${group}`)
@@ -105,6 +108,7 @@ const search = (typed: string): void => {
 const STATES: Readonly<Record<string, State>> = {
   'the songs': {},
   'the songs of one group': { group: 'duets' },
+  'the songs of a group that has none': { group: 'empty' },
   'the songs of a group that is gone': { group: 'deleted-elsewhere' },
   'the songs that a name finds': { press: () => search('mp3') },
   'the list closed': { press: () => pressOn('.uvr-collapse-toggle') },

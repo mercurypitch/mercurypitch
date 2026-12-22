@@ -93,7 +93,9 @@ vi.mock('@/stores/melody-store', () => ({
   melodyStore: { loadMelody: melodies.load },
 }))
 
+const examples = vi.hoisted(() => ({ keep: vi.fn(async () => undefined) }))
 vi.mock('./karaoke-room-library', () => ({
+  keepExamples: examples.keep,
   roomLibrary: () => [
     { sessionId: 'karaoke-night-demo' },
     { sessionId: 'mine' },
@@ -112,6 +114,7 @@ beforeEach(() => {
   panel.openGuide.mockClear()
   melodies.load.mockClear()
   queue.retry.mockClear()
+  examples.keep.mockClear()
   resetKaraokeRoomForTests()
   setNotifications([])
   setActiveTab(TAB_KARAOKE)
@@ -229,6 +232,12 @@ describe('the Group row', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Group: All songs' }))
     const list = screen.getByRole('dialog', { name: 'Group' })
     expect(within(list).getByTestId('group-tab-all')).toBeTruthy()
+    // Each group's own buttons are in sight, for a finger.
+    expect(
+      within(list)
+        .getAllByRole('button', { name: /Rename|Delete group/u })
+        .map((button) => button.title),
+    ).toEqual(['Rename', 'Delete group', 'Rename', 'Delete group'])
     fireEvent.click(within(list).getByTestId('group-tab-g1'))
 
     expect(karaokeActiveGroupId()).toBe('g1')
@@ -253,6 +262,17 @@ describe('the Group row', () => {
     expect(
       screen.getByTestId('karaoke-studio-group').getAttribute('aria-label'),
     ).toBe('Group: All songs')
+  })
+})
+
+describe('every song deleted', () => {
+  it('leaves the examples, which the room puts back', () => {
+    const { studio } = mount()
+    expect(examples.keep).not.toHaveBeenCalled()
+
+    studio.onAllDeleted?.()
+
+    expect(examples.keep).toHaveBeenCalledTimes(1)
   })
 })
 

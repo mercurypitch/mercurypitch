@@ -27,6 +27,7 @@ const store = vi.hoisted(() => ({
   setItemVocalVolume: vi.fn(),
   setPlaylistPlayMode: vi.fn(),
   setPlaylistShuffleOrder: vi.fn(),
+  songCount: vi.fn(() => 3),
   startPlaylist: vi.fn(),
 }))
 
@@ -50,6 +51,7 @@ vi.mock('@/stores/karaoke-playlist-store', () => ({
   setItemVocalVolume: store.setItemVocalVolume,
   setPlaylistPlayMode: store.setPlaylistPlayMode,
   setPlaylistShuffleOrder: store.setPlaylistShuffleOrder,
+  playlistSongCount: store.songCount,
   startPlaylist: store.startPlaylist,
 }))
 
@@ -201,6 +203,15 @@ describe('KaraokePlaylistEditor', () => {
       expect(store.addItem.mock.calls).toEqual([
         ['playlist-1', { kind: 'session', refId: 'session-2' }],
       ])
+    })
+
+    it('starts nothing once every song in it is deleted', () => {
+      store.songCount.mockReturnValueOnce(0)
+      renderEditor()
+      const start = screen.getByRole<HTMLButtonElement>('button', {
+        name: /Sing the first song/u,
+      })
+      expect(start.disabled).toBe(true)
     })
 
     it('says what its start button does, and does it', () => {
