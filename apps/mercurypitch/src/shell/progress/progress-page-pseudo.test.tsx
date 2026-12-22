@@ -6,10 +6,10 @@
 // (buildProgressModel, progress-view-model.ts), opened in English and then
 // turned to the pseudo-language with a sheet open or without. Every word on
 // it comes through the language layer: the page's own
-// (progress-page.messages.ts), the record's, the guide's and the kinds of
-// run. What still reads the same is named below: what a run, a mark and a
-// league are called, the dates the machine writes, and the labels of what
-// the record read, which are the model's own (model.ts).
+// (progress-page.messages.ts), the record's, what of it could be read, the
+// guide's and the kinds of run. What still reads the same is named below:
+// what a run, a mark and a league are called, and the dates the machine
+// writes.
 //
 // The walk is held to every message of the page's own module. Then what the
 // page picks by what the record holds, a picture, a tag, a figure and a
@@ -216,11 +216,6 @@ const NAMES = [
   'Ten runs',
   'Finish ten runs.',
   'Silver League',
-  // What the record read, in the model's own words.
-  'All scored sessions currently available',
-  'Latest 6 of 42 scored sessions',
-  '13 calendar weeks',
-  'Session, exercise, challenge and weekly results share this record source.',
   ...DATES,
 ]
 

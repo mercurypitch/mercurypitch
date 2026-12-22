@@ -3,20 +3,20 @@
 // ============================================================
 //
 // Every word the view model and the cabinet write comes through the
-// language layer (progress-record.messages.ts, run-kinds.messages.ts), so a
+// language layer (progress-record.messages.ts, run-kinds.messages.ts, and
+// progress-coverage.messages.ts for how much of the record was read), so a
 // record shown in the pseudo-language has nothing in plain English but what
-// is named here: what a run, a mark, a league and a singer are called, the
-// dates the machine writes, and the labels of what the page read, which are
-// the model's own (model.ts).
+// is named here: what a run, a mark, a league and a singer are called, and
+// the dates the machine writes.
 //
 // The words the pages set around these are the pages' own, and no part of
 // this sweep. Here a record is read as a page is handed it: every string but
 // the ids, the links, the art and the states a page branches on. The last
-// case holds the walk to every message of the two modules, each case of a
-// select included, but the few it names.
+// case holds the walk to every message of the first two modules, each case
+// of a select included, but the few it names.
 //
-// The league moment is not walked. The model builds none, and its words stay
-// in the code (momentKindLabel in progress-view-model.ts).
+// The league moment is not walked here. The model builds none, and its words
+// are in progress-moment.messages.ts.
 
 import { describe, expect, it, vi } from 'vitest'
 import type { Achievement, BadgeDefinition, SessionRecord, SessionSource, UserActivityKind, UserBadge, } from '@/db/entities'
@@ -90,14 +90,6 @@ const CALLED = [
   'Frank Sinatra',
 ]
 
-/** What the page read, in the model's own words (buildCoverage, model.ts). */
-const READ = [
-  'All scored sessions currently available',
-  'Latest 0 of 42 scored sessions',
-  '13 calendar weeks',
-  'Session, exercise, challenge and weekly results share this record source.',
-]
-
 /** What a page is handed and does not draw: ids, links, art and states. */
 const UNDRAWN =
   /^(?:id|\w+Id|href|artUrl|portraitUrl|icon|sources?|status|coverage)$/u
@@ -119,7 +111,7 @@ function plainIn(view: () => unknown, locale: Locale): string[] {
       line.textContent = text
       page.append(line)
     }
-    return plainEnglish(page, { names: [...CALLED, ...READ, ...DATES] })
+    return plainEnglish(page, { names: [...CALLED, ...DATES] })
   })
 }
 
