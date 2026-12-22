@@ -2,7 +2,8 @@
 
 Branch `feat/native-v1-i18n-karaoke-1`, worktree `/home/user/wt/i18n-karaoke-1`, eleven commits on
 origin/main dfe33512e (#1577). Head **eead4fbbe**, tree clean. Not pushed. aetheris007 is author and committer
-of all eleven; no trailers. Main has moved to 0ffdc6496 (#1579) since; I stayed on my base, as you wrote.
+of all eleven; no trailers. Main has moved to 0ffdc6496 (#1579) since; I stayed on my base, as you wrote. A merge
+with it, tried in memory (`git merge-tree`), is clean; `gen-agent-index --check` is still to run after your rebase.
 
 Every path below that is not in the repository is under
 `/tmp/claude-0/s/005646870485/scratchpad/i18n-karaoke-1/`.

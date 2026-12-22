@@ -24,9 +24,13 @@ Nothing in the English files changes but the line that loads the Spanish.
 
 - The catalog tests hold every translation to its English: the same messages, the same placeholders in every form, all
   the plural forms Spanish has, no text over its budget, none left in English, and no word the glossary bans.
-- Every screen was walked in a native build with every content, in Spanish and in English, at 390 px: 192 pictures in
-  Spanish, looked at one by one, and every text on them measured for anything cut off or covered. Nothing is cut that
-  the English does not cut too.
+- Every screen was walked in a native build with every content, in Spanish and in English, at 390 px and at 320 px: 192
+  and 216 pictures in Spanish, looked at one by one, and every text on them measured for anything cut off or covered.
+  At 390 px nothing is cut that the English does not cut too.
+- At 320 px, the narrowest phone, five things run out of room: Merc's line on the bench ends under the Index, a
+  station's row with two ratings passes the sheet's edge, a day's number parts from its unit, the label on a portrait is
+  cut, and the kind of a moment takes two lines in its pill. Three of them happen in English too. They are fixed for
+  every language in a small pull request beside this one.
 
 | Gate | Result |
 | --- | --- |
