@@ -18,6 +18,7 @@ import { useStageClock } from './clock'
 import { easeInOut, hundredth, lerp, lineD, progress, tenth } from './draw'
 import { Glow, LitDefs, litIds, paint, TEAL_PALE } from './kit'
 import styles from './lit.module.css'
+import { LIT_DISCS } from './lit-discs.messages'
 
 /** The instrument's height: the stage over two rows of three pads. */
 const HEIGHT = 369
@@ -33,9 +34,8 @@ const RY = 12.5
 /** Where the four ghosts stand while the chord sounds, in semitones. */
 const GHOSTS = [2, 5, 8, 11]
 
-/** A chord tone's name by its semitones above the root. */
+/** A chord tone's figure by its semitones above the root. */
 const TONE: Readonly<Record<number, string>> = {
-  0: 'root',
   2: '2',
   3: '♭3',
   4: '3',
@@ -46,6 +46,12 @@ const TONE: Readonly<Record<number, string>> = {
   9: '6',
   10: '♭7',
   11: '7',
+}
+
+/** A chord tone's name by its semitones above the root. */
+function toneName(semitones: number): string {
+  if (semitones === 0) return LIT_DISCS.root
+  return TONE[semitones] ?? String(semitones)
 }
 
 /** An interval's short name (m3, M3, P4) by its semitones. */
@@ -87,10 +93,10 @@ export function LitDiscs(props: GearTrainProps): JSX.Element {
 
   const label = (): string =>
     props.reveal
-      ? `A stack of ${tones().length} discs: ${props.reveal.name}`
+      ? LIT_DISCS.told(tones().length, { chord: props.reveal.name })
       : props.sounding
-        ? 'A stack of discs, the chord sounding'
-        : 'A stack of discs at rest'
+        ? LIT_DISCS.sounding
+        : LIT_DISCS.atRest
 
   return (
     <svg
@@ -129,7 +135,7 @@ export function LitDiscs(props: GearTrainProps): JSX.Element {
         12
       </text>
       <text x={RULE_X} y={BASE + 22} class={styles.small} text-anchor="middle">
-        semitones
+        {LIT_DISCS.semitones}
       </text>
 
       <For each={[0, 1, 2, 3]}>
@@ -208,7 +214,7 @@ export function LitDiscs(props: GearTrainProps): JSX.Element {
                   class={`${styles.name} ${styles.teal} ${styles.edged}`}
                   data-part="tone"
                 >
-                  {TONE[tone] ?? String(tone)}
+                  {toneName(tone)}
                 </text>
               )}
             </For>

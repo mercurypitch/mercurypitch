@@ -21,6 +21,8 @@ import { CONTOUR_DIRECTIONS } from './contour-directions.messages'
 import { CONTOUR_DRILL } from './contour-drill.messages'
 import type { LeapDrillMessages } from './leap-drill.messages'
 import { LEAP_DRILL } from './leap-drill.messages'
+import type { StackDrillMessages } from './stack-drill.messages'
+import { STACK_DRILL } from './stack-drill.messages'
 
 export type ReportRange = '4w' | '12w' | 'all'
 
@@ -142,6 +144,12 @@ export const CONFUSION_SECTIONS: readonly ConfusionSection[] = [
     labels: STACK_BANK.map((item) => item.itemId),
     display: (label) => bankItem(STACK_BANK, label)?.name ?? label,
     spoken: (label) => bankItem(STACK_BANK, label)?.name ?? label,
+    inLine: (label) =>
+      bankItem(STACK_BANK, label)
+        ? STACK_DRILL.inLine(
+            label as keyof StackDrillMessages['inLine']['cases'],
+          )
+        : label,
     short: (label) => bankItem(STACK_BANK, label)?.label ?? label,
     attemptsFor: (label) => {
       const item = bankItem(STACK_BANK, label)

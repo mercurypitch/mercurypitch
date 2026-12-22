@@ -11,9 +11,11 @@ import type { JSX } from 'solid-js'
 import { createSignal, For } from 'solid-js'
 import { useEngines } from '@/contexts/EngineContext'
 import { DESK_DRILLS, lowShelf } from '@/lib/ear/desk'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { DESK_TIMING } from '@/lib/ear/timing'
 import { latestThresholdReading } from '@/stores/ear-lab-store'
 import type { DeskDrillProps } from './ColourDrill'
+import { AT_THE_DESK } from './desk-drills.messages'
 import { matchLoudness, randomSliceStart, renderFault } from './desk-render'
 import { useEarRoom } from './ear-room-context'
 import type { PadState } from './EarStage'
@@ -25,10 +27,9 @@ import { useThresholdRun } from './use-threshold-run'
 import type { ExcerptHandle } from './wild-player'
 import { playExcerpt } from './wild-player'
 
-const ORDER = [
-  { id: 'first', label: 'The first' },
-  { id: 'second', label: 'The second' },
-] as const
+/** The two renders, by the order they sound in. */
+const ORDER = ['first', 'second'] as const
+type Render = (typeof ORDER)[number]
 
 const wait = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms))
@@ -41,9 +42,9 @@ export function heavierFirst(random: () => number = Math.random): boolean {
 export function WeightDrill(props: DeskDrillProps): JSX.Element {
   const { audioEngine } = useEngines()
   const room = useEarRoom()
-  const [heavier, setHeavier] = createSignal<'first' | 'second' | null>(null)
+  const [heavier, setHeavier] = createSignal<Render | null>(null)
   const [sounding, setSounding] = createSignal(0)
-  const [picked, setPicked] = createSignal<'first' | 'second' | null>(null)
+  const [picked, setPicked] = createSignal<Render | null>(null)
   let handle: ExcerptHandle | null = null
   /** Where in the song the trial's slice starts, for a replay. */
   let sliceStart: number | null = null
@@ -103,45 +104,49 @@ export function WeightDrill(props: DeskDrillProps): JSX.Element {
     replayable: true,
   })
 
-  const answer = (which: 'first' | 'second') => {
+  const answer = (which: Render) => {
     if (run.phase() !== 'answer') return
     setPicked(which)
     run.answerCorrect(which === heavier())
   }
-  const padState = (which: 'first' | 'second'): PadState => {
+  const padState = (which: Render): PadState => {
     if (run.phase() !== 'reveal') return null
     if (which === heavier()) return 'right'
     if (which === picked()) return 'wrong'
     return null
   }
 
+  const shelf = () => `${run.level().toFixed(1)} ${EAR_DRILLS.shortDecibels}`
+
   return (
     <ThresholdDrillView
-      title="Weight"
+      title={DESK_DRILLS.weight.name}
       drillId="desk-weight"
       parts={2}
-      measures="Color · the desk"
-      description="The same slice of the mix twice; one carries a low shelf under 120 Hz, the two matched for loudness. Say which is heavier. The shelf thins while you are right and thickens when you slip; the reading is the thinnest shelf you still hear. Practice only: the desk reads on its own plate and the Column never moves for it."
-      prompt="Two renders. Which has the weight?"
+      measures={AT_THE_DESK.measures({ faculty: EAR_DRILLS.facultyColor })}
+      description={AT_THE_DESK.weightDescription}
+      prompt={AT_THE_DESK.weightPrompt}
       listenHint="The first… then the second…"
-      answerHint="Which carried the heavier low end?"
-      levelCaption="Shelf"
-      levelLabel={() => `${run.level().toFixed(1)} dB`}
-      unitLabel="dB shelf"
-      unitShort=" dB"
+      answerHint={AT_THE_DESK.weightQuestion}
+      levelCaption={AT_THE_DESK.weightCaption}
+      levelLabel={shelf}
+      unitLabel={DESK_DRILLS.weight.unit}
+      unitShort={` ${DESK_DRILLS.weight.unitShort}`}
       latestValue={() => latestThresholdReading('desk-weight')?.value ?? null}
       run={run}
       practiceOnly={() => true}
       instrument={() => (
         <MixingDesk
-          labels={ORDER.map((entry) => entry.label)}
+          labels={ORDER.map((which) => AT_THE_DESK.weightStrip(which))}
           playing={sounding() > 0}
           highlight={sounding()}
           reveal={
             run.phase() === 'reveal' && heavier()
               ? {
                   index: heavier() === 'first' ? 0 : 1,
-                  name: `${heavier() === 'first' ? 'The first' : 'The second'} (the shelf)`,
+                  name: AT_THE_DESK.weightTold(
+                    heavier() === 'first' ? 'first' : 'second',
+                  ),
                   picked:
                     picked() !== null && picked() !== heavier()
                       ? picked() === 'first'
@@ -154,34 +159,33 @@ export function WeightDrill(props: DeskDrillProps): JSX.Element {
         />
       )}
       pads={() => (
-        <Pads columns={2} label="Which was heavier?">
+        <Pads columns={2} label={AT_THE_DESK.weightPadsName}>
           <For each={ORDER}>
-            {(entry, i) => (
+            {(which, i) => (
               <StagePad
                 keycap={String(i() + 1)}
-                label={entry.label}
-                state={padState(entry.id)}
+                label={AT_THE_DESK.weightPad(which)}
+                state={padState(which)}
                 lamp={run.phase() === 'stimulus' && sounding() === i() + 1}
                 disabled={run.phase() !== 'answer'}
-                onClick={() => answer(entry.id)}
+                onClick={() => answer(which)}
               />
             )}
           </For>
         </Pads>
       )}
       keys={() =>
-        ORDER.map((entry, i) => ({
+        ORDER.map((which, i) => ({
           key: String(i + 1),
-          action: () => answer(entry.id),
+          action: () => answer(which),
         }))
       }
       revealLine={() => {
         const which = heavier()
-        const db = run.level().toFixed(1)
         if (!which) return ''
         return run.lastCorrect() === true
-          ? `Right. The ${which} had the weight, a ${db} dB shelf under 120 Hz. The shelf thins.`
-          : `It was the ${which}, a ${db} dB shelf under 120 Hz. The shelf thickens.`
+          ? AT_THE_DESK.weightRight(which, { level: shelf() })
+          : AT_THE_DESK.weightWrong(which, { level: shelf() })
       }}
       backLabel="Back to the desk"
       onBack={props.onBack}

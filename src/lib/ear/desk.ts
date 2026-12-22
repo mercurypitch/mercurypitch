@@ -14,25 +14,43 @@
 // ============================================================
 
 import type { EarBankItem } from './banks'
+import type { EarDeskMessages } from './desk.messages'
+import { EAR_DESK } from './desk.messages'
 import type { IdentificationDrill, ThresholdDrill } from './drills'
 import { findIdentificationDrill, findThresholdDrill } from './drills'
 
+/** A band and a fault are known by the ids their messages have. */
+type BandId = keyof EarDeskMessages['bandWord']['cases']
+type FaultId = keyof EarDeskMessages['fault']['cases']
+
 export interface DeskBand {
-  id: string
+  id: BandId
   hz: number
+  /** Its frequency, a figure with its unit: the same in every language. */
   label: string
   /** The word a mixer would use. */
-  word: string
+  readonly word: string
+}
+
+function band(id: BandId, hz: number, label: string): DeskBand {
+  return {
+    id,
+    hz,
+    label,
+    get word(): string {
+      return EAR_DESK.bandWord(id)
+    },
+  }
 }
 
 /** Six octave bands, low to air. */
 export const DESK_BANDS: readonly DeskBand[] = [
-  { id: 'b125', hz: 125, label: '125 Hz', word: 'low' },
-  { id: 'b250', hz: 250, label: '250 Hz', word: 'low-mid' },
-  { id: 'b500', hz: 500, label: '500 Hz', word: 'mid' },
-  { id: 'b1k', hz: 1000, label: '1 kHz', word: 'upper-mid' },
-  { id: 'b2k', hz: 2000, label: '2 kHz', word: 'presence' },
-  { id: 'b4k', hz: 4000, label: '4 kHz', word: 'air' },
+  band('b125', 125, '125 Hz'),
+  band('b250', 250, '250 Hz'),
+  band('b500', 500, '500 Hz'),
+  band('b1k', 1000, '1 kHz'),
+  band('b2k', 2000, '2 kHz'),
+  band('b4k', 4000, '4 kHz'),
 ]
 
 export type FaultSpec =
@@ -58,70 +76,52 @@ export function pickBand(random: () => number = Math.random): DeskBand {
 }
 
 export interface DeskFault {
-  id: string
-  label: string
+  id: FaultId
+  readonly label: string
   /** Reveal copy. */
-  name: string
+  readonly name: string
   spec: FaultSpec
   seed: number
 }
 
+function fault(id: FaultId, spec: FaultSpec, seed: number): DeskFault {
+  return {
+    id,
+    get label(): string {
+      return EAR_DESK.fault(id)
+    },
+    get name(): string {
+      return EAR_DESK.faultTold(id)
+    },
+    spec,
+    seed,
+  }
+}
+
 /** The faults Critique names, at frozen strengths. */
 export const DESK_FAULTS: readonly DeskFault[] = [
-  {
-    id: 'mud',
-    label: 'Mud',
-    name: 'Mud: a build-up around 250 Hz',
-    spec: { kind: 'peak', hz: 250, q: 1, db: 7 },
-    seed: 1000,
-  },
-  {
-    id: 'box',
-    label: 'Box',
-    name: 'Box: a hump around 500 Hz',
-    spec: { kind: 'peak', hz: 500, q: 1.2, db: 7 },
-    seed: 1150,
-  },
-  {
-    id: 'harsh',
-    label: 'Harsh',
-    name: 'Harsh: a peak around 3 kHz',
-    spec: { kind: 'peak', hz: 3000, q: 1.2, db: 7 },
-    seed: 1050,
-  },
-  {
-    id: 'sibilance',
-    label: 'Sibilance',
-    name: 'Sibilance: a shelf of air from 8 kHz',
-    spec: { kind: 'peak', hz: 8000, q: 0.9, db: 8 },
-    seed: 1100,
-  },
-  {
-    id: 'pumping',
-    label: 'Pumping',
-    name: 'Pumping: a compressor breathing on the beat',
-    spec: { kind: 'pump' },
-    seed: 1250,
-  },
-  {
-    id: 'narrow',
-    label: 'Narrow',
-    name: 'Narrow: the stereo folded to the middle',
-    spec: { kind: 'narrow' },
-    seed: 1300,
-  },
+  fault('mud', { kind: 'peak', hz: 250, q: 1, db: 7 }, 1000),
+  fault('box', { kind: 'peak', hz: 500, q: 1.2, db: 7 }, 1150),
+  fault('harsh', { kind: 'peak', hz: 3000, q: 1.2, db: 7 }, 1050),
+  fault('sibilance', { kind: 'peak', hz: 8000, q: 0.9, db: 8 }, 1100),
+  fault('pumping', { kind: 'pump' }, 1250),
+  fault('narrow', { kind: 'narrow' }, 1300),
 ]
 
-export const CRITIQUE_BANK: EarBankItem[] = DESK_FAULTS.map((fault, i) => ({
-  itemId: `critique:${fault.id}`,
-  label: fault.label,
-  name: fault.name,
-  seed: fault.seed,
+export const CRITIQUE_BANK: EarBankItem[] = DESK_FAULTS.map((entry, i) => ({
+  itemId: `critique:${entry.id}`,
+  get label(): string {
+    return entry.label
+  },
+  get name(): string {
+    return entry.name
+  },
+  seed: entry.seed,
   payload: [i],
 }))
 
 export function faultOf(itemId: string): DeskFault | undefined {
-  return DESK_FAULTS.find((fault) => `critique:${fault.id}` === itemId)
+  return DESK_FAULTS.find((entry) => `critique:${entry.id}` === itemId)
 }
 
 // ── The desk's drills ─────────────────────────────────────────
@@ -140,27 +140,54 @@ function eloScale(): IdentificationDrill['scale'] {
   return base.scale
 }
 
+const COLOUR = colourBase()
+
 /** Colour is the catalogue's drill under the desk's id; Weight and
- *  Critique are the desk's own, on the same faculty. */
+ *  Critique are the desk's own, on the same faculty. Each is built field by
+ *  field and not by a spread of the catalogue's, whose name and units are read
+ *  in the app's language: a spread would read them here, once, as the app
+ *  loads. */
 export const DESK_DRILLS: {
   colour: ThresholdDrill
   weight: ThresholdDrill
   critique: IdentificationDrill
 } = {
-  colour: { ...colourBase(), id: 'desk-colour' },
+  colour: {
+    id: 'desk-colour',
+    faculty: COLOUR.faculty,
+    get name(): string {
+      return COLOUR.name
+    },
+    get unit(): string {
+      return COLOUR.unit
+    },
+    get unitShort(): string {
+      return COLOUR.unitShort
+    },
+    staircase: COLOUR.staircase,
+    scale: COLOUR.scale,
+  },
   weight: {
-    ...colourBase(),
     id: 'desk-weight',
-    name: 'Weight',
-    unit: 'dB shelf',
-    unitShort: 'dB',
-    staircase: { ...colourBase().staircase, start: 6, min: 0.25, max: 12 },
+    faculty: COLOUR.faculty,
+    get name(): string {
+      return EAR_DESK.weight
+    },
+    get unit(): string {
+      return EAR_DESK.unitShelf
+    },
+    get unitShort(): string {
+      return COLOUR.unitShort
+    },
+    staircase: { ...COLOUR.staircase, start: 6, min: 0.25, max: 12 },
     scale: { novice: 6, expert: 1, curve: 'log' },
   },
   critique: {
     id: 'desk-critique',
     faculty: 'colour',
-    name: 'Critique',
+    get name(): string {
+      return EAR_DESK.critique
+    },
     choices: DESK_FAULTS.length,
     scale: eloScale(),
   },

@@ -384,6 +384,11 @@ from the file size ratchets ([METRICS.md](METRICS.md)).
 - Words that never wrap (the import's button, `white-space: nowrap`) leave
   their box on the narrowest phone first, so their budget is the slot's width
   at 320 px (`importSong` in `karaoke-import.cloud.messages.ts`).
+- Two slots with one English word are two messages where the wide one wants a
+  longer word than the narrow one can take, each with its own budget. Weight's
+  answers stand on two pads and, small, under the desk's two strips
+  (`weightPad` and `weightStrip` in `desk-drills.messages.ts`): "The first" and
+  "The second" fit both, and Spanish has room for its article on a pad alone.
 - An average is a guess until it is drawn. Put a text of the budget's length
   in the slot, in the built app, once in English and once in Spanish, with
   the other texts of its row at the length of theirs, and shorten the budget
@@ -819,7 +824,10 @@ words.**
   may import from there (`fold.test.ts`). Its `walksThrough` takes a list of
   scenes through the languages, and its `linesNow` reads every line a station
   gives the shells, those included that no element holds yet (the plate's
-  names, Compare's). Before calling a word undrawn, look at 1440 x 900 as
+  names, Compare's). A stage that opens other drills (the Desk's page) hands
+  over no `room`: of that one it reads the `mode` and the `status`, which
+  Merc's room draws under the title and as Merc's words. Before calling a
+  word undrawn, look at 1440 x 900 as
   well as at 390 px (a phone's width hides the console's notes and a tap
   pad's keycap) and at the room at rest, as the Desk's and the Field Book's
   drills open in every build. A shell's walk is given the station's words
@@ -900,7 +908,10 @@ loads.**
   `src/features/ear-lab/merc/bench.messages.ts`, a card's whole name) has no
   letter of its own to find plain: left in English, the line looks moved.
   Hold it by its brackets, with nothing but space in `outsideMessages(name)`
-  (`src/tests/helpers/pseudo-sweep.ts`).
+  (`src/tests/helpers/pseudo-sweep.ts`). Inside another message, that one's
+  brackets stand round it and hide it: read it where it stands alone as well,
+  or take the outer pair off first (Color's "+24.0 dB · low-mid", in the
+  drawing's name, in `color-station-pseudo.room.test.tsx`).
 - A word a stylesheet draws (`content: 'Your phrase'`) is a message like any
   other. The component that has the element, or one around it, hands the word
   over as a custom property, in the quotes CSS wants

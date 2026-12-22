@@ -10,9 +10,8 @@
 //   - The pseudo-language accents and brackets what comes through the language
 //     layer. A plain letter on its page is English left in the code, or a word
 //     handed to a message as a value. None is left but a degree's syllable, a
-//     chord's numeral and a key's letter, which are data in every language, a
-//     song's own name, and what other files put on these screens (NOT_THEIRS),
-//     whose words move with those files.
+//     chord's numeral and a key's letter, which are data in every language, and
+//     a song's own name.
 //   - Spanish calls the notes themselves Do, Re, Mi, so there a degree is its
 //     number (src/lib/ear/degree-words.ts), and no syllable is left on a
 //     screen. No catalog is loaded here, so the sentences around it are read
@@ -789,19 +788,10 @@ const SYLLABLE = word(SYLLABLES)
 /** A degree's syllable, a chord's numeral, a key's letter, and what the player
  *  called a song: data, the same in every language. */
 const DATA = word(`${SYLLABLES}|${NUMERALS}|C|E|Blue Moon|8f3a9c`)
-/** English that is not these screens' own, still in the file that writes it:
- *  what the chord orbs of Bassline in the Wild say of themselves
- *  (merc/lit/LitOrbs.tsx). */
-const NOT_THEIRS = word(
-  'chord orbs at rest|chord orbs, chord \\d sounding|' +
-    'chord orbs lifted to their roots',
-)
 
 /** The lines in which a plain letter is left once the data is taken out. */
 const inEnglish = (lines: Iterable<string>): string[] =>
-  [...lines].filter((line) =>
-    /[a-z]/iu.test(line.replaceAll(NOT_THEIRS, '').replaceAll(DATA, '')),
-  )
+  [...lines].filter((line) => /[a-z]/iu.test(line.replaceAll(DATA, '')))
 
 // ── What the walk met ───────────────────────────────────────────
 
@@ -819,6 +809,7 @@ const WALKED = [
   'i18n:ear-wild-drills',
   'i18n:ear-lit-probe',
   'i18n:ear-lit-beam',
+  'i18n:ear-lit-orbs',
   'i18n:ear-lit-field-book',
 ]
 
