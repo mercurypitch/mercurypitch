@@ -205,4 +205,119 @@ const EN = {
 
 export type GuitarModesMessages = typeof EN
 
-export const GUITAR_MODES = /* @__PURE__ */ defineCopy('i18n:guitar-modes', EN)
+/**
+ * The longest text each tight slot holds, measured in a store-contents build
+ * at 390 by 844: a slot's width over the wider of an English and a Spanish
+ * sample's average advance in its font. What is not listed wraps.
+ *
+ *   the lists     `key`, `scale` and `mode` are labels of Inter 500 at
+ *                 10.4 px in capitals, half a pixel between letters (6.84 px
+ *                 a character). Explore and Jam have four in a row, 80.7 px
+ *                 each and 120 px for `chord`. What a list has picked is
+ *                 Inter 500 at 11.2 px (5.57), cut off at its end: 108 px for
+ *                 a scale and a mode, and 106 px for a chord. In Explore and
+ *                 Jam a scale and a mode have 67 px, 11 characters, and the
+ *                 English is cut off there too ("Pentatonic Minor"), so what
+ *                 matters most comes first
+ *   hud, hudOther
+ *                 324 px of Inter 600 at 13.6 px (6.88), beside the arrow
+ *
+ * Then what a mode says, in one row of 348 to 352 px. The words in a row
+ * split it, less the gaps and what stands round them (22 px round a button,
+ * 20 round `correct`), and all of them fit at these lengths at once:
+ *
+ *   Note quiz     findAll 500 at 12.8 px (6.37), timeLeft 700 at 13.12
+ *                 (6.72), found 400 at 11.52 (5.66), score 600 at 11.52
+ *                 (5.78)
+ *   Ear training  whatNote 600 at 13.12 px (6.58), streak 600 at 11.52
+ *                 (5.78), the share of right answers, `correct` and
+ *                 `tryAgain` 700 at 12.48 (6.31). Over them `difficulty`, in
+ *                 the labels' font: the list beside it takes the row, so a
+ *                 label of two words goes on two lines
+ *   Call and response
+ *                 callPhase 600 at 13.12 px (6.58), over `echoed` or `notes`
+ *                 400 at 11.52 (5.66), then score 600 at 12.48 (6.3) and a
+ *                 button 400 at 12 (5.93)
+ *   CAGED         shape 700 at 13.6 px in capitals (8.87), shapeChord 500 at
+ *                 12.48 (6.21), and two buttons
+ *   Progressions  three buttons beside the longest progression, "I-iii-vi-IV"
+ *                 at G#m, 112.7 px
+ *   Sing          singPhase 700 at 13.6 px (6.88), streak, and totalFound 400
+ *                 at 11.52 (5.69)
+ *   Transcribe    before a recording is chosen: loadToStart 400 at 11.52 px
+ *                 (5.66), notes 600 at 12.48 (6.3) and loadAudio 500 at 11.52
+ *                 (5.74) with 26 px round it. Under the row, speed 600 at
+ *                 11.52 px (5.82) and clearNotes on a button, round a slider
+ *                 that takes 129 px at least
+ *
+ * Two rows have no room to spare, and their words have the English's length,
+ * no more: Melody's, where the English wraps already (melodyPhase, noteOf,
+ * score, length, lengthNotes, newPhrase, skip), and Transcribe's once a
+ * recording is loaded, which runs 12 px past its end (transcribe, notes,
+ * playAudio, pauseAudio, stopAudio, loop, noLoop). So has `density`, beside
+ * the chords the jam has played.
+ *
+ * Each budget gets back what its placeholders count as written over what
+ * they draw: `{note}`, `{root}`, `{seconds}` and a count two characters,
+ * `{n}/{all}` three, `{degree}` three, `{shape}` and `{chord}` one, and
+ * `{score}` and `{rate}` four.
+ */
+const BUDGETS = {
+  key: 11,
+  scale: 11,
+  scaleName: 18,
+  mode: 11,
+  modeName: 18,
+  chord: 17,
+  noChord: 18,
+  chordChoice: 28,
+  hud: 47,
+  hudOther: 47,
+  score: 14,
+  streak: 12,
+  notes: 10,
+  skip: 4,
+  prev: 8,
+  next: 9,
+  findAll: 30,
+  timeLeft: 11,
+  found: 17,
+  difficulty: 20,
+  difficultyName: 32,
+  whatNote: 22,
+  correct: 12,
+  tryAgain: 12,
+  melodyPhase: 26,
+  noteOf: 14,
+  length: 6,
+  lengthNotes: 9,
+  newPhrase: 10,
+  callPhase: 25,
+  echoed: 35,
+  echoDone: 12,
+  improvDone: 12,
+  shape: 18,
+  shapeChord: 16,
+  start: 7,
+  stop: 7,
+  singPhase: 22,
+  totalFound: 17,
+  transcribe: 10,
+  loadToStart: 28,
+  loadAudio: 16,
+  playAudio: 4,
+  pauseAudio: 5,
+  stopAudio: 4,
+  loop: 7,
+  noLoop: 7,
+  speed: 18,
+  clearNotes: 14,
+  density: 13,
+} as const
+
+export const GUITAR_MODES = /* @__PURE__ */ defineCopy(
+  'i18n:guitar-modes',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

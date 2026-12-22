@@ -113,4 +113,84 @@ const EN = {
 
 export type GuitarRoomMessages = typeof EN
 
-export const GUITAR_ROOM = /* @__PURE__ */ defineCopy('i18n:guitar-room', EN)
+/**
+ * The longest text each tight slot holds, measured in a store-contents build
+ * at 390 by 844, and at 844 by 390 for what a phone held upright does not
+ * draw: a slot's width over the wider of an English and a Spanish sample's
+ * average advance in its font. What is not listed wraps, or is a name for a
+ * screen reader.
+ *
+ *   the sheet     a row is 350 px. Headings (`sound`, `view`, `more`) take it
+ *                 whole, Inter 600 at 11.2 px in capitals, 1.57 px between
+ *                 letters (8.41 px a character). The three sounds and the
+ *                 three views have a third each, 108 px of Inter 600 at
+ *                 11.84 px (5.94), and the three together can stand at 17. A
+ *                 row's label, Inter 400 at 14.72 px (7.27), and its button,
+ *                 Inter 600 at 11.84 px with 18 px of padding, split what a
+ *                 12 px gap leaves
+ *   the line      under the song bar, Inter 400 at 10.88 px (5.37), cut off
+ *                 at its end: 336 px upright, 62 drawn, and 728 px sideways
+ *                 between the insets of a phone with a notch, 135 drawn. The
+ *                 name of a file or a song takes 30 of them. `loaded` and
+ *                 `pitchedParts` end upright together. The drums end the line
+ *                 where the cut falls first and have what still ends
+ *                 sideways, and `drumsOnly`, which upright cuts off in English
+ *                 too, has that English's length, no more
+ *   dropToLoad    318 px of Inter 700 at 13.76 px (6.96), on one line. Past
+ *                 that it goes on two
+ *   playAgain, close
+ *                 226 px, two thirds of the screen as the score over them
+ *                 has (run-score.messages.ts): less a gap and 26 px round
+ *                 each word, 166 px of Inter 400 at 12 px (5.93) for the two
+ *
+ * And drawn on the canvas in the system's monospace, where nothing wraps:
+ *
+ *   timing        bold 16 px, up to 1.15 times that as it appears (11.08):
+ *                 116 px on the first string, from beside the upright line to
+ *                 the box with the score. Past that it runs under the box
+ *   getReady, paused
+ *                 348 px at bold 32 px (19.27) on a canvas of 372 px, whose
+ *                 edges cut off the rest
+ *   finished      held sideways, at bold 48 px (28.9), 9 end where the box
+ *                 with the run's score starts at its widest, and it covers
+ *                 the rest
+ *   score         under that, in the same 260 px at 18 px (10.84): 24 drawn
+ *
+ * Each budget gets back what its placeholders count as written over what
+ * they draw: `{n}` two digits, `{score}` four, `{file}` and `{song}` thirty
+ * letters, and `{pitched}` and `{drums}` the longest their own budgets give.
+ */
+const BUDGETS = {
+  sound: 41,
+  sounds: 17,
+  view: 41,
+  views: 17,
+  more: 41,
+  gpTab: 26,
+  import: 22,
+  audioDevices: 26,
+  open: 22,
+  loading: 38,
+  loaded: 28,
+  loadedWithDrums: 37,
+  pitchedParts: 20,
+  drumParts: 72,
+  drumsOnly: 75,
+  noTracks: 62,
+  failed: 62,
+  dropToLoad: 45,
+  playAgain: 19,
+  close: 9,
+  timing: 10,
+  getReady: 18,
+  paused: 18,
+  finished: 9,
+  score: 27,
+} as const
+
+export const GUITAR_ROOM = /* @__PURE__ */ defineCopy(
+  'i18n:guitar-room',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)
