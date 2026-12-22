@@ -8,11 +8,12 @@
 
 import type { JSX } from 'solid-js'
 import { createEffect, For, onCleanup, Show } from 'solid-js'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import type { ProgressActionView, ProgressEvidenceView, ProgressSourceKind, } from '@/features/progress/ProgressPage'
 import { registerRoomBack } from '@/stores/native-shell-store'
 import { CalendarIcon, ChevronIcon, CloseIcon, MicIcon, PrintIcon, PulseIcon, RefreshIcon, SparkleIcon, TargetIcon, TrophyIcon, } from '../icons'
 import type { MomentGlyph } from './progress-lines'
-import { leadNumber, linkHref } from './progress-lines'
+import { linkHref } from './progress-lines'
 
 /** The glyph a kind of run wears, beside its word: never its tint alone. */
 export function SourceIcon(props: {
@@ -80,20 +81,16 @@ export function Tiles(props: {
   )
 }
 
-/** A label written with its figure first ("3 active days"), as a tile. */
-export function LabelTile(props: { label: string; id: string }): JSX.Element {
-  const parts = () => leadNumber(props.label)
+/** A count and what it counts, as a tile: "3" over "active days". */
+export function CountTile(props: {
+  id: string
+  count: number
+  words: string
+}): JSX.Element {
   return (
     <div class="mp-prog-tile" data-fact={props.id}>
-      <span
-        class="mp-prog-tile__value"
-        data-long={parts().value.length > LONG_FIGURE ? 'on' : undefined}
-      >
-        {parts().value}
-      </span>
-      <Show when={parts().words !== ''}>
-        <span class="mp-prog-tile__words">{parts().words}</span>
-      </Show>
+      <span class="mp-prog-tile__value">{props.count}</span>
+      <span class="mp-prog-tile__words">{props.words}</span>
     </div>
   )
 }
@@ -179,7 +176,7 @@ export function SheetTop(props: {
       <button
         type="button"
         class="mp-prog-round"
-        aria-label="Close"
+        aria-label={ROOM_KIT.close}
         data-testid="progress-sheet-close"
         onClick={() => props.onClose()}
       >

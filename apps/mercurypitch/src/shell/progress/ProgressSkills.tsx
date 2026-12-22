@@ -12,10 +12,12 @@
 import type { JSX } from 'solid-js'
 import { For, Show } from 'solid-js'
 import type { ProgressActionView, ProgressSkillThreadView, ProgressThreadPointView, ProgressTraceView, ProgressVoiceAtlasView, } from '@/features/progress/ProgressPage'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { PulseIcon, SparkleIcon, WaveIcon } from '../icons'
 import type { MeasuredRange } from './progress-lines'
 import { inAppAction, isBlackKey, keyboardSpan, measuredRange, } from './progress-lines'
+import { PROGRESS_PAGE } from './progress-page.messages'
 import { ActionRow, Tiles } from './progress-parts'
 
 const CHART_W = 300
@@ -132,7 +134,10 @@ function Thread(props: {
         <For each={props.thread.points}>
           {(point) => (
             <li>
-              {point.label}: {point.value}
+              {PROGRESS_PAGE.threadPoint({
+                label: point.label,
+                value: point.value,
+              })}
             </li>
           )}
         </For>
@@ -172,18 +177,16 @@ export function ThreadsCard(props: {
     >
       <div class="mp-prog-card__head">
         <h2 class="mp-prog-eyebrow" id="mp-prog-threads">
-          Skill threads
+          {PROGRESS_PAGE.threads}
         </h2>
-        <span class="mp-prog-meta">Like compared with like</span>
+        <span class="mp-prog-meta">{PROGRESS_PAGE.likeWithLike}</span>
       </div>
       <Show
         when={props.threads.length > 0}
         fallback={
           <>
-            <p class="mp-prog-card__lead">No comparable thread yet.</p>
-            <p class="mp-prog-card__text">
-              Repeat the same exercise to begin an earlier and later view.
-            </p>
+            <p class="mp-prog-card__lead">{PROGRESS_PAGE.threadsNone}</p>
+            <p class="mp-prog-card__text">{PROGRESS_PAGE.threadsNoneText}</p>
           </>
         }
       >
@@ -218,14 +221,21 @@ function RangeKeys(props: { range: MeasuredRange }): JSX.Element {
   /** A black key sits over the gap after the white key below it. */
   const blackX = (midi: number): number =>
     layout().white.indexOf(midi - 1) * 11 + 7.5
-  const label = () =>
-    `Measured range ${midiToNoteNameOctave(props.range.low)} to ${midiToNoteNameOctave(props.range.high)}, on a keyboard from ${midiToNoteNameOctave(span().low)} to ${midiToNoteNameOctave(span().high)}.`
+  const low = () => midiToNoteNameOctave(props.range.low)
+  const high = () => midiToNoteNameOctave(props.range.high)
+  const from = () => midiToNoteNameOctave(span().low)
+  const to = () => midiToNoteNameOctave(span().high)
   return (
     <figure class="mp-prog-keys">
       <svg
         viewBox={`0 0 ${width()} 40`}
         role="img"
-        aria-label={label()}
+        aria-label={PROGRESS_PAGE.rangeKeys({
+          low: low(),
+          high: high(),
+          from: from(),
+          to: to(),
+        })}
         preserveAspectRatio="none"
       >
         <For each={layout().white}>
@@ -256,12 +266,14 @@ function RangeKeys(props: { range: MeasuredRange }): JSX.Element {
         </For>
       </svg>
       <figcaption class="mp-prog-keys__ends" aria-hidden="true">
-        <span>{midiToNoteNameOctave(span().low)}</span>
+        <span>{from()}</span>
         <span class="mp-prog-keys__lit">
-          {midiToNoteNameOctave(props.range.low)} to{' '}
-          {midiToNoteNameOctave(props.range.high)}
+          {withSlots(PROGRESS_PAGE.range(slots('low', 'high')), {
+            low: () => low(),
+            high: () => high(),
+          })}
         </span>
-        <span>{midiToNoteNameOctave(span().high)}</span>
+        <span>{to()}</span>
       </figcaption>
     </figure>
   )
@@ -292,7 +304,7 @@ function VoiceAction(props: {
       action={props.action}
       line={
         constellation() && props.voice.twinName !== undefined
-          ? `Closest voice: ${props.voice.twinName}`
+          ? PROGRESS_PAGE.closestVoice({ singer: props.voice.twinName })
           : undefined
       }
       lead={
@@ -338,14 +350,14 @@ export function VoiceCard(props: {
     >
       <div class="mp-prog-card__head">
         <h2 class="mp-prog-eyebrow" id="mp-prog-voice">
-          Your voice
+          {PROGRESS_PAGE.voice}
         </h2>
         <span class="mp-prog-meta">
-          {props.voice?.measuredAtLabel ?? 'Not mapped yet'}
+          {props.voice?.measuredAtLabel ?? PROGRESS_PAGE.notMapped}
         </span>
       </div>
       <p class="mp-prog-card__lead">
-        {props.voice?.title ?? 'Your voice begins with a voiceprint.'}
+        {props.voice?.title ?? PROGRESS_PAGE.voiceNone}
       </p>
       <Show when={range()}>
         {(measured) => <RangeKeys range={measured()} />}
@@ -355,8 +367,7 @@ export function VoiceCard(props: {
       </Show>
       <Tiles facts={props.voice?.metrics ?? []} />
       <p class="mp-prog-card__text">
-        {props.voice?.description ??
-          'Map your range once to place your voice beside your practice record.'}
+        {props.voice?.description ?? PROGRESS_PAGE.voiceNoneText}
       </p>
       <Show when={props.voice}>
         {(voice) => (

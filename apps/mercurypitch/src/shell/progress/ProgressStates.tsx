@@ -12,6 +12,7 @@ import type { JSX } from 'solid-js'
 import { Show } from 'solid-js'
 import type { ProgressActionView } from '@/features/progress/ProgressPage'
 import { PulseIcon, RefreshIcon, WarnIcon } from '../icons'
+import { PROGRESS_PAGE } from './progress-page.messages'
 
 /** The record being read: the cards' shapes, and one line for a screen reader. */
 export function ProgressLoading(): JSX.Element {
@@ -25,7 +26,7 @@ export function ProgressLoading(): JSX.Element {
       <span class="mp-prog-skel mp-prog-skel--card" aria-hidden="true" />
       <span class="mp-prog-skel mp-prog-skel--card" aria-hidden="true" />
       <p class="mp-prog-sr" role="status">
-        Opening your progress record.
+        {PROGRESS_PAGE.opening}
       </p>
     </div>
   )
@@ -47,10 +48,8 @@ export function ProgressEmpty(props: ProgressEmptyProps): JSX.Element {
         <i />
         <b />
       </div>
-      <h2 class="mp-prog-empty__title">Your progress starts with one run.</h2>
-      <p class="mp-prog-empty__text">
-        Finish a scored run and it lands here, week by week.
-      </p>
+      <h2 class="mp-prog-empty__title">{PROGRESS_PAGE.emptyTitle}</h2>
+      <p class="mp-prog-empty__text">{PROGRESS_PAGE.emptyText}</p>
       <div class="mp-prog-empty__actions">
         <Show when={props.action}>
           {(action) => (
@@ -71,7 +70,7 @@ export function ProgressEmpty(props: ProgressEmptyProps): JSX.Element {
           aria-haspopup="dialog"
           onClick={() => props.onWhatCounts()}
         >
-          What counts as progress
+          {PROGRESS_PAGE.whatCountsAsProgress}
         </button>
       </div>
     </div>
@@ -90,11 +89,9 @@ export function ProgressFailure(props: ProgressFailureProps): JSX.Element {
       <span class="mp-prog-failure__icon" aria-hidden="true">
         <WarnIcon size={28} />
       </span>
-      <h2 class="mp-prog-failure__title">
-        Your saved record is still where you left it.
-      </h2>
+      <h2 class="mp-prog-failure__title">{PROGRESS_PAGE.failedTitle}</h2>
       <p class="mp-prog-failure__text">
-        {props.message ?? 'Try opening Progress again.'}
+        {props.message ?? PROGRESS_PAGE.failedText}
       </p>
       <Show when={props.onRetry !== undefined}>
         <button
@@ -104,7 +101,7 @@ export function ProgressFailure(props: ProgressFailureProps): JSX.Element {
           onClick={() => props.onRetry?.()}
         >
           <RefreshIcon size={20} />
-          Try again
+          {PROGRESS_PAGE.tryAgain}
         </button>
       </Show>
     </div>
@@ -124,8 +121,8 @@ export function ProgressPartialFailure(
     <div class="mp-prog-note mp-prog-note--warn" role="alert">
       <WarnIcon size={20} />
       <div class="mp-prog-note__text">
-        <strong>Some updates could not be loaded.</strong>
-        <p>{props.message ?? 'The last available record is shown.'}</p>
+        <strong>{PROGRESS_PAGE.partTitle}</strong>
+        <p>{props.message ?? PROGRESS_PAGE.partText}</p>
       </div>
       <Show when={props.onRetry !== undefined}>
         <button
@@ -133,7 +130,7 @@ export function ProgressPartialFailure(
           class="mp-prog-note__action"
           onClick={() => props.onRetry?.()}
         >
-          Retry
+          {PROGRESS_PAGE.retry}
         </button>
       </Show>
     </div>

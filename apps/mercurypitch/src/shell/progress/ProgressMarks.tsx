@@ -15,9 +15,11 @@
 import type { JSX } from 'solid-js'
 import { createSignal, For, Show } from 'solid-js'
 import { Sheet } from '@/components/mobile/Sheet'
+import { PROGRESS_RECORD } from '@/features/progress/progress-record.messages'
 import type { ProgressAchievementRowView, ProgressActionView, ProgressBadgeTileView, ProgressCabinetView, ProgressLeagueView, ProgressMilestoneView, ProgressPathsView, } from '@/features/progress/ProgressPage'
 import { CheckIcon, ChevronIcon, LockIcon, PulseIcon, TrophyIcon, } from '../icons'
 import { inAppAction, pathTag } from './progress-lines'
+import { PROGRESS_PAGE } from './progress-page.messages'
 import { ActionRow, SheetTop, useSheetBack } from './progress-parts'
 
 export function PathsCard(props: {
@@ -31,7 +33,7 @@ export function PathsCard(props: {
       data-testid="progress-paths"
     >
       <h2 class="mp-prog-eyebrow" id="mp-prog-paths">
-        Practice paths
+        {PROGRESS_PAGE.paths}
       </h2>
       <p class="mp-prog-card__lead">{props.paths.summary}</p>
       <Show when={props.paths.segments.length > 0}>
@@ -43,7 +45,7 @@ export function PathsCard(props: {
                 <div class="mp-prog-route__text">
                   <span class="mp-prog-route__name">
                     <b>{segment.label}</b>
-                    <Show when={pathTag(segment.label, segment.source)}>
+                    <Show when={pathTag(segment)}>
                       {(tag) => (
                         <span class="mp-prog-tag" data-source={segment.source}>
                           {tag()}
@@ -51,7 +53,7 @@ export function PathsCard(props: {
                       )}
                     </Show>
                     <Show when={segment.status === 'current'}>
-                      <span class="mp-prog-sr">Most recent.</span>
+                      <span class="mp-prog-sr">{PROGRESS_PAGE.mostRecent}</span>
                     </Show>
                   </span>
                   <span class="mp-prog-meta">{segment.detail}</span>
@@ -116,7 +118,7 @@ function BadgeTile(props: { badge: ProgressBadgeTileView }): JSX.Element {
       >
         <span class="mp-prog-cabinet-badge__how" data-earned="on">
           <CheckIcon size={14} />
-          {props.badge.earnedAtLabel ?? 'Earned'}
+          {props.badge.earnedAtLabel ?? PROGRESS_RECORD.earned('badge')}
         </span>
       </Show>
     </li>
@@ -151,7 +153,10 @@ function AchievementRow(props: {
           <span
             class="mp-prog-goal__track"
             role="progressbar"
-            aria-label={`${props.row.title}: ${props.row.countLabel}`}
+            aria-label={PROGRESS_PAGE.goalCount({
+              name: props.row.title,
+              count: props.row.countLabel,
+            })}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={props.row.percent}
@@ -179,28 +184,25 @@ function CabinetSheet(props: {
     <Sheet
       isOpen={props.open}
       close={() => props.onClose()}
-      ariaLabel="Badges and achievements"
+      ariaLabel={PROGRESS_PAGE.cabinet}
       snap="tall"
       class="mp-prog-sheet"
     >
       <div class="mp-prog-cabinet" data-testid="progress-cabinet-sheet">
         <SheetTop
           eyebrow={props.cabinet.summary}
-          title="Badges and achievements"
+          title={PROGRESS_PAGE.cabinet}
           titleId="mp-prog-cabinet-title"
           onClose={() => props.onClose()}
         />
         <Show
           when={props.cabinet.available}
           fallback={
-            <p class="mp-prog-sheet__lead">
-              Reconnect to load your badges and achievements. Nothing has been
-              removed.
-            </p>
+            <p class="mp-prog-sheet__lead">{PROGRESS_PAGE.cabinetUnread}</p>
           }
         >
           <h3 class="mp-prog-cabinet__group">
-            Badges <span>{props.cabinet.badgesLabel}</span>
+            {PROGRESS_PAGE.badges} <span>{props.cabinet.badgesLabel}</span>
           </h3>
           <ul class="mp-prog-cabinet__badges">
             <For each={props.cabinet.badges}>
@@ -208,7 +210,8 @@ function CabinetSheet(props: {
             </For>
           </ul>
           <h3 class="mp-prog-cabinet__group">
-            Achievements <span>{props.cabinet.achievementsLabel}</span>
+            {PROGRESS_PAGE.achievements}{' '}
+            <span>{props.cabinet.achievementsLabel}</span>
           </h3>
           <For each={props.cabinet.shelves}>
             {(shelf) => (
@@ -253,29 +256,23 @@ export function MilestonesCard(props: MilestonesCardProps): JSX.Element {
     >
       <div class="mp-prog-card__head">
         <h2 class="mp-prog-eyebrow" id="mp-prog-marks">
-          Milestones
+          {PROGRESS_PAGE.milestones}
         </h2>
-        <span class="mp-prog-meta">Earned, not estimated</span>
+        <span class="mp-prog-meta">{PROGRESS_PAGE.earnedNotEstimated}</span>
       </div>
       <Show
         when={props.available !== false}
-        fallback={
-          <p class="mp-prog-card__text">
-            Earned marks are unavailable. Reconnect to load your saved badges
-            and achievements. Nothing has been removed.
-          </p>
-        }
+        fallback={<p class="mp-prog-card__text">{PROGRESS_PAGE.marksUnread}</p>}
       >
         <Show
           when={props.milestones.length > 0}
-          fallback={
-            <p class="mp-prog-card__text">
-              Your first earned mark will rest here. Milestones appear only
-              after their real requirement is met.
-            </p>
-          }
+          fallback={<p class="mp-prog-card__text">{PROGRESS_PAGE.marksNone}</p>}
         >
-          <ul class="mp-prog-shelf" aria-label="Earned milestones" tabindex="0">
+          <ul
+            class="mp-prog-shelf"
+            aria-label={PROGRESS_PAGE.marksShelf}
+            tabindex="0"
+          >
             <For each={props.milestones}>
               {(milestone) => (
                 <li class="mp-prog-shelf__mark" data-milestone={milestone.id}>
@@ -304,7 +301,7 @@ export function MilestonesCard(props: MilestonesCardProps): JSX.Element {
                 <TrophyIcon size={20} />
               </span>
               <span class="mp-prog-row__text">
-                <span class="mp-prog-row__name">Badges and achievements</span>
+                <span class="mp-prog-row__name">{PROGRESS_PAGE.cabinet}</span>
                 <span class="mp-prog-row__line">{cabinet().summary}</span>
               </span>
               <ChevronIcon class="mp-prog-row__chev" size={20} />
