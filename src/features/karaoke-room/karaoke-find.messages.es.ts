@@ -16,7 +16,7 @@ export const MESSAGES = registerCatalog('i18n:karaoke-find.es', {
   starting: 'Preparando el micrófono.',
   listening:
     'Canta un trozo de cualquier canción de la lista, la parte que quieras.',
-  quiet: 'Has dejado de cantar, así que ya no se escucha.',
+  quiet: 'Has dejado de cantar y Merc ya no escucha.',
   // The button asks the app to listen: "Volver a escuchar" would be the singer's
   // own listening.
   listenAgain: 'Volver a cantar',
