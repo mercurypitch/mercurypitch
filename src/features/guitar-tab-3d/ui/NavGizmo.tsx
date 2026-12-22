@@ -8,6 +8,8 @@
 
 import type { Accessor, JSX } from 'solid-js'
 import { createMemo, createSignal, For } from 'solid-js'
+import { INSTRUMENT_BAR } from '@/components/shared/control-bar/instrument-bar.messages'
+import { GUITAR_3D } from '../guitar-3d.messages'
 import type { CameraState } from '../renderer/camera'
 import { cameraBasis } from '../renderer/camera'
 
@@ -159,7 +161,7 @@ export function NavGizmo(props: NavGizmoProps) {
         onPointerUp={onUp}
         onPointerCancel={onUp}
       >
-        <title>{panMode() ? 'Drag to pan' : 'Drag to rotate'}</title>
+        <title>{GUITAR_3D.drag(panMode() ? 'pan' : 'rotate')}</title>
         <circle
           cx="0"
           cy="0"
@@ -205,7 +207,7 @@ export function NavGizmo(props: NavGizmoProps) {
                   fill="transparent"
                   style={{ cursor: 'pointer' }}
                 >
-                  <title>{`View along the ${a.key} axis`}</title>
+                  <title>{GUITAR_3D.alongAxis({ axis: a.key })}</title>
                 </circle>
               </g>
             )
@@ -216,7 +218,7 @@ export function NavGizmo(props: NavGizmoProps) {
 
       <div style={{ display: 'flex', gap: '4px' }}>
         <GizmoBtn
-          label="Pan (drag the dial to move)"
+          label={GUITAR_3D.pan}
           active={panMode()}
           onClick={() => setPanMode((v) => !v)}
         >
@@ -230,13 +232,19 @@ export function NavGizmo(props: NavGizmoProps) {
             ]}
           />
         </GizmoBtn>
-        <GizmoBtn label="Zoom out" onClick={() => props.onZoom(150)}>
+        <GizmoBtn
+          label={INSTRUMENT_BAR.zoomOut}
+          onClick={() => props.onZoom(150)}
+        >
           <Icon d="M5 12h14" />
         </GizmoBtn>
-        <GizmoBtn label="Zoom in" onClick={() => props.onZoom(-150)}>
+        <GizmoBtn
+          label={INSTRUMENT_BAR.zoomIn}
+          onClick={() => props.onZoom(-150)}
+        >
           <Icon d={['M12 5v14', 'M5 12h14']} />
         </GizmoBtn>
-        <GizmoBtn label="Reset view" onClick={() => props.onReset()}>
+        <GizmoBtn label={GUITAR_3D.resetView} onClick={() => props.onReset()}>
           <Icon d={['M21 12a9 9 0 1 1-2.64-6.36', 'M21 3v5h-5']} />
         </GizmoBtn>
       </div>
