@@ -42,4 +42,37 @@ const EN = {
 
 export type TvStageMessages = typeof EN
 
-export const TV_STAGE = /* @__PURE__ */ defineCopy('i18n:tv-stage', EN)
+/**
+ * The longest text each line holds on a TV, measured by drawing: the page's
+ * own renderer drew a thousand runs of words of each length, English and
+ * Spanish, and the last length of which all stood whole is the limit. A
+ * canvas neither wraps these lines nor cuts them, so a longer one leaves the
+ * picture or runs into what stands beside it. The page is 1,920 px wide in
+ * its own measure, 1,728 px inside the margin a TV may crop (layout.ts), and
+ * its text is measured in Inter, in the place of the TV's own font.
+ *
+ *   paused, ready   Inter 700 at 36 px: the line to itself, 1,728 px
+ *   press           Inter 600 at 36 px: the same
+ *   choose          Inter 500 at 40 px: the same, from the middle out
+ *   next            Inter 600 at 36 px: what the lyrics' next line leaves
+ *                   of the 1,728 px, when it is 59 letters long
+ *   sing            Inter 500 at 32 px: what the song's title leaves beside
+ *                   it, 659 px. The title takes up to 60 % of the line
+ *
+ * A projector of 4:3 has three quarters of that.
+ */
+const BUDGETS = {
+  paused: 89,
+  ready: 89,
+  press: 89,
+  choose: 81,
+  next: 34,
+  sing: 37,
+} as const
+
+export const TV_STAGE = /* @__PURE__ */ defineCopy(
+  'i18n:tv-stage',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

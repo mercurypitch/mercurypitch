@@ -33,4 +33,15 @@ export type SyncDeviceMessages = typeof EN
 /** The names in English: what a device sends, and what an older app sent. */
 export const SYNC_DEVICE_ENGLISH: SyncDeviceMessages = EN
 
-export const SYNC_DEVICE = /* @__PURE__ */ defineCopy('i18n:sync-device', EN)
+/**
+ * A name's tightest place is the sync chip, after "Sync ready: ", in a line
+ * that is cut at 40 characters on a phone (sync-summary.messages.ts).
+ */
+const BUDGETS = { device: 16 } as const
+
+export const SYNC_DEVICE = /* @__PURE__ */ defineCopy(
+  'i18n:sync-device',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)
