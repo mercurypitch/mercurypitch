@@ -19,14 +19,16 @@
 //   and Remove would delete stems that are still there, so it says only to
 //   try again.
 
+import { KARAOKE_ROOM_CLOUD } from '@/components/karaoke-room.cloud.messages'
 import type { StemPresence } from '@/db/services/uvr-service'
 import { sessionStemPresence } from '@/db/services/uvr-service'
-import { thisDeviceLower } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
 import { KARAOKE_IMPORT } from '@/lib/native-build'
 import { showActionNotification, showNotification, } from '@/stores/notifications-store'
 import type { UvrSession } from '@/stores/uvr-store'
 import { deleteUvrSession, getUvrSession } from '@/stores/uvr-store'
 import { removeImportedSong, retryImport } from './karaoke-import-queue'
+import { KARAOKE_ROOM } from './karaoke-room.messages'
 import type { RoomSong, RoomStems } from './karaoke-room-library'
 import { STEMS_KEPT_DAYS } from './karaoke-songs'
 
@@ -79,32 +81,33 @@ export async function sayMissingSong(song: RoomSong): Promise<void> {
   const session = getUvrSession(song.sessionId)
   if (session === undefined) return
   const presence = await sessionStemPresence(song.sessionId)
-  const where = thisDeviceLower()
-  const gone = `${song.title} is no longer on ${where}.`
+  const title = song.title
   const way = missingSongWay(session, presence, Date.now())
   if (way === 'retry') {
     showNotification(
-      `${song.title} could not be read from ${where}. Try it again in a moment.`,
+      KARAOKE_ROOM.unreadable(deviceNoun(), { title }),
       'warning',
     )
     return
   }
+  const gone = KARAOKE_ROOM.gone(deviceNoun(), { title })
   // missingSongWay answers 'download' only where songs are imported. Saying
-  // so here as well folds the offer and the queue out of a build without
-  // Import (assert-bundle.mjs STAGE 2).
+  // so here as well folds the offer, its words and the queue out of a build
+  // without Import (assert-bundle.mjs STAGE 2).
   if (KARAOKE_IMPORT && way === 'download') {
     showActionNotification(
-      `${gone} The server still has it, and downloading it again uses no song.`,
+      `${gone} ${KARAOKE_ROOM_CLOUD.onServer}`,
       'warning',
-      { label: 'Download again', onClick: () => retryImport(song.sessionId) },
+      {
+        label: KARAOKE_ROOM_CLOUD.downloadAgain,
+        onClick: () => retryImport(song.sessionId),
+      },
     )
     return
   }
   showActionNotification(
-    KARAOKE_IMPORT
-      ? `${gone} Remove it, then import it again from Files. Separating it again uses a song.`
-      : gone,
+    KARAOKE_IMPORT ? `${gone} ${KARAOKE_ROOM_CLOUD.importAgain}` : gone,
     'warning',
-    { label: 'Remove', onClick: () => removeSong(song.sessionId) },
+    { label: KARAOKE_ROOM.remove, onClick: () => removeSong(song.sessionId) },
   )
 }

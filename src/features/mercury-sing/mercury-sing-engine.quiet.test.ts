@@ -13,8 +13,10 @@
 import { createRoot } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { acquireWakeWordHold, wakeWordHoldActive, } from '@/features/voice-control/voice-command-registry'
-import type { MatchCandidate, MatcherOptions } from '@/lib/shazam/types'
+import { setAppLocale } from '@/lib/i18n/locale'
+import type { MatchCandidate, MatcherOptions, MelodyFingerprint, } from '@/lib/shazam/types'
 import { notifications, resetNotifications } from '@/stores/notifications-store'
+import { holdsPlain } from '@/tests/helpers/plain-letters'
 
 const mic = vi.hoisted(() => ({
   /** The pitch loop's callbacks, as the engine handed them over. */
@@ -70,9 +72,12 @@ vi.mock('@/lib/shazam/melody-matcher', () => ({
   },
 }))
 
+/** The songs whose fingerprint is still to be made. */
+const unready = vi.hoisted(() => ({ songs: [] as string[] }))
+
 vi.mock('@/lib/shazam/melody-fingerprints', () => ({
   addStemFingerprint: () => undefined,
-  hasStemFingerprint: () => true,
+  hasStemFingerprint: (id: string) => !unready.songs.includes(id),
   loadStemFingerprints: async () => Promise.resolve(0),
 }))
 
@@ -161,6 +166,7 @@ beforeEach(() => {
   mic.frames = sungThenSilent()
   matcher.answer = [found('a', 90), found('b', 60), found('c', 50)]
   matcher.asked = []
+  unready.songs = []
   resetNotifications()
 })
 
@@ -270,6 +276,58 @@ describe('what it listens for', () => {
       'd',
     ])
     expect(matcher.asked[0].maxResults).toBe(4)
+    dispose()
+    engine.dispose()
+  })
+
+  it("lists a song by its host's name for it, which may change with the language", async () => {
+    let nameless = 'Untitled song'
+    const songs = ['a', 'b'].map((sessionId) => ({
+      sessionId,
+      get name() {
+        return nameless
+      },
+    }))
+    // One is ready from the start, the other once it has been read.
+    unready.songs = ['b']
+    const { engine, dispose } = await listening(
+      {
+        songs: async () => Promise.resolve(songs),
+        fingerprint: async () =>
+          Promise.resolve({ melodyId: 'stem:b' } as MelodyFingerprint),
+        launch: () => undefined,
+      },
+      () => undefined,
+    )
+    const listed = () =>
+      engine.library().map(({ name, ready }) => [name, ready])
+    expect(listed()).toEqual([
+      ['Untitled song', true],
+      ['Untitled song', true],
+    ])
+
+    nameless = 'A song without a name'
+
+    expect(listed()).toEqual([
+      ['A song without a name', true],
+      ['A song without a name', true],
+    ])
+    dispose()
+    engine.dispose()
+  })
+
+  it('names a song it found that has no name in the language of the app', async () => {
+    matcher.answer = [{ ...found('a', 90), name: '.mp3' }, found('b', 60)]
+    const { host } = roomHost()
+    const { engine, dispose } = await listening(host, () => undefined)
+    const names = () => engine.candidates().map((song) => song.name)
+    expect(names()).toEqual(['Your song', 'b'])
+
+    setAppLocale('en-XA')
+
+    const [nameless, named] = names()
+    expect(holdsPlain(nameless)).toBe(false)
+    expect(named).toBe('b')
     dispose()
     engine.dispose()
   })

@@ -33,10 +33,14 @@
 
 import type { Component } from 'solid-js'
 import { createSignal, For, Show } from 'solid-js'
+import { KARAOKE_ROOM_CLOUD } from '@/components/karaoke-room.cloud.messages'
+import { KARAOKE_STUDIO } from '@/components/karaoke-studio.messages'
 import { Sheet } from '@/components/mobile/Sheet'
-import { theDevice } from '@/lib/device-noun'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
+import { deviceNoun } from '@/lib/device-noun'
 import { KARAOKE_IMPORT } from '@/lib/native-build'
 import { removeOwnSong } from './karaoke-imported-songs'
+import { KARAOKE_ROOM } from './karaoke-room.messages'
 import styles from './karaoke-room.module.css'
 import { CloseGlyph, NoteGlyph, SingFindGlyph } from './karaoke-room-glyphs'
 import type { RoomSong } from './karaoke-room-library'
@@ -79,7 +83,7 @@ const NewMark: Component<{ sessionId: string }> = (props) =>
 /** Where imported songs go, while there are none. */
 const ImportNote: Component = () =>
   KARAOKE_IMPORT ? (
-    <p class={styles.groupNote}>Songs you import appear here.</p>
+    <p class={styles.groupNote}>{KARAOKE_ROOM_CLOUD.importsAppear}</p>
   ) : null
 
 interface KaraokeLibrarySheetProps {
@@ -152,14 +156,18 @@ export const KaraokeLibrarySheet: Component<KaraokeLibrarySheetProps> = (
   }
 
   return (
-    <Sheet isOpen={props.isOpen} close={() => props.close()} ariaLabel="Songs">
+    <Sheet
+      isOpen={props.isOpen}
+      close={() => props.close()}
+      ariaLabel={KARAOKE_STUDIO.viewSongs}
+    >
       <div class={styles.library} data-testid="karaoke-library">
         <div class={styles.sheetHead}>
-          <h2 class={styles.sheetTitle}>Songs</h2>
+          <h2 class={styles.sheetTitle}>{KARAOKE_STUDIO.viewSongs}</h2>
           <button
             type="button"
             class={styles.sheetClose}
-            aria-label="Close"
+            aria-label={ROOM_KIT.close}
             onClick={() => props.close()}
           >
             <CloseGlyph />
@@ -178,9 +186,11 @@ export const KaraokeLibrarySheet: Component<KaraokeLibrarySheetProps> = (
                 <SingFindGlyph />
               </span>
               <span class={styles.songText}>
-                <span class={styles.songTitle}>Find by singing</span>
+                <span class={styles.songTitle}>
+                  {KARAOKE_ROOM.findBySinging}
+                </span>
                 <span class={styles.songSub}>
-                  Sing a bit of a song, and it plays from there
+                  {KARAOKE_ROOM.findBySingingHint}
                 </span>
               </span>
             </button>
@@ -191,7 +201,7 @@ export const KaraokeLibrarySheet: Component<KaraokeLibrarySheetProps> = (
 
         <Show when={KARAOKE_IMPORT || yours().length > 0}>
           <section class={styles.group}>
-            <h3 class={styles.groupTitle}>Your songs</h3>
+            <h3 class={styles.groupTitle}>{KARAOKE_STUDIO.yourSongs}</h3>
             <ul class={styles.songList}>
               <QueueRows />
               <For each={yours()}>{(song) => <Row song={song} />}</For>
@@ -204,12 +214,12 @@ export const KaraokeLibrarySheet: Component<KaraokeLibrarySheetProps> = (
 
         <Show when={examples().length > 0}>
           <section class={styles.group}>
-            <h3 class={styles.groupTitle}>Examples</h3>
+            <h3 class={styles.groupTitle}>{KARAOKE_ROOM.examples}</h3>
             <ul class={styles.songList}>
               <For each={examples()}>{(song) => <Row song={song} />}</For>
             </ul>
             <p class={styles.groupNote}>
-              Part of the app: they play with {theDevice()} offline.
+              {KARAOKE_ROOM.examplesNote(deviceNoun())}
             </p>
           </section>
         </Show>

@@ -421,6 +421,14 @@ build opens.**
   (`MercuryPitchDB`: songs, their files, groups, playlists) and load it again.
   The app marks a song still being split as interrupted when it starts, so
   only a component test draws that one's lines.
+- A screen that listens (the Karaoke room's finder, the studio's Sing view)
+  opens in a local build too. Chromium plays a WAV into the microphone
+  (`--use-fake-device-for-media-stream` with
+  `--use-file-for-fake-audio-capture=<file>`): write a song into the database
+  whose fingerprint holds the WAV's own tune, and the screen finds it. A
+  silent WAV brings up what it says when it hears nothing. How sure it is
+  follows the moment of the picture, so compare two builds there by their
+  words, not by their pixels.
 - A lazy module may read its messages once, as an error is built
   (`piano-project-import.messages.ts`): a language's catalogs are one chunk,
   so the module's own is there before the module is. The error keeps the
@@ -552,6 +560,11 @@ kept for later.**
   read every word there and then. A notice that waits its turn is the same:
   an unlock's `message` is a getter over what was earned (`sayingUnlocks` in
   `src/stores/notifications-store.ts`).
+- A row kept in a signal, one field of which changes later, is built again by
+  the function that built it (`libraryEntry` in
+  `src/features/mercury-sing/mercury-sing-engine.ts`). `{ ...row, ready: true }`
+  is a spread like any other, and keeps the name in the language of that
+  moment.
 - A list that a function builds for `<For>` keeps its words in getters as
   well (`cloudSteps` in `src/features/karaoke-room/CloudOffer.tsx`). Words
   read as the list is built follow the language too, but in a new list, and

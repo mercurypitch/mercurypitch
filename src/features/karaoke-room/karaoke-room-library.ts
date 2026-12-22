@@ -19,6 +19,7 @@ import { exampleManifests, reseedBundledExamples, } from '@/features/karaoke-nig
 import { ensureSessionHydrated } from '@/features/stem-mixer/karaoke-playlist-runner'
 import type { UvrSession } from '@/stores/uvr-store'
 import { getAllUvrSessionsReactive, uvrSessionsWipeSettled, } from '@/stores/uvr-store'
+import { KARAOKE_ROOM } from './karaoke-room.messages'
 
 /** Both stems, as URLs the mixer can open. */
 export interface RoomStems {
@@ -90,7 +91,11 @@ function ownSong(session: UvrSession): RoomSong | null {
   const title = withoutExtension(session.originalFile?.name ?? '')
   return {
     sessionId: session.sessionId,
-    title: title === '' ? 'Untitled song' : title,
+    // Read where it is shown: a song without a name is called one in the
+    // language the app is in.
+    get title() {
+      return title === '' ? KARAOKE_ROOM.untitledSong : title
+    },
     artist: null,
     durationSec: stemDuration(session),
     credit: null,

@@ -319,6 +319,10 @@ describe("Cloud's messages", () => {
 
     expect(surfaces).toEqual([
       {
+        file: 'src/components/karaoke-room.cloud.messages.ts',
+        id: 'i18n:karaoke-room-cloud',
+      },
+      {
         file: 'src/features/first-note/first-note-songs.cloud.messages.ts',
         id: 'i18n:first-note-songs-cloud',
       },
@@ -372,7 +376,7 @@ describe("Cloud's messages", () => {
     ).toEqual({
       ok: true,
       label:
-        "Cloud's messages are filed under KARAOKE_IMPORT in KARAOKE_STAGE_2 (12 surfaces in *.cloud.messages.ts)",
+        "Cloud's messages are filed under KARAOKE_IMPORT in KARAOKE_STAGE_2 (13 surfaces in *.cloud.messages.ts)",
       fix: '',
     })
   })

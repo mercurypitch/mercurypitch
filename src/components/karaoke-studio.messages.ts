@@ -38,12 +38,12 @@ const EN = {
   options: 'Studio options',
   // Over a pair of buttons side by side, and their name to a screen reader:
   // what the studio shows. "Sing" finds a song from a bit the singer sings or
-  // hums; "Songs" is the list.
+  // hums; "Songs" is the list, and the heading of the room's own.
   view: 'View',
   show: 'Show',
   viewSing: 'Sing',
   viewSongs: 'Songs',
-  // Over the rows under them.
+  // Over the rows under them, and over the last rows of the room's options.
   more: 'More',
   // A short guide to the studio: the row that opens it, and its heading.
   guide: 'Guide',
@@ -51,7 +51,7 @@ const EN = {
 
   // ── The songs ──
   // The heading over the list. It closes the list and opens it again: what a
-  // tap does is on its tip.
+  // tap does is on its tip. It is over the singer's songs in the room too.
   yourSongs: 'Your songs',
   collapse: 'Collapse',
   expand: 'Expand',

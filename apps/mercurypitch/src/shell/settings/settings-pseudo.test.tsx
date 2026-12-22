@@ -215,9 +215,9 @@ describe('Karaoke settings in the pseudo-language', () => {
   it("says its groups and switches in the layer's words", () => {
     const container = mount(() => <KaraokeSettingsScreen platform="ios" />)
 
-    // The lyrics' sizes are the Karaoke room's words, which its own screen
-    // shows too.
-    expect(plainEnglish(container)).toEqual(['Small', 'Medium', 'Large'])
+    // The lyrics' three sizes too, which the Karaoke room says as well
+    // (src/features/stem-mixer/lyrics-size.messages.ts).
+    expect(plainEnglish(container)).toEqual([])
   })
 })
 

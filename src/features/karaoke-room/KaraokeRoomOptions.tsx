@@ -23,24 +23,28 @@
 
 import type { Component, JSX } from 'solid-js'
 import { createEffect, For, onCleanup, Show, untrack } from 'solid-js'
+import { KARAOKE_STAGE } from '@/components/karaoke-stage.messages'
+import { KARAOKE_STUDIO } from '@/components/karaoke-studio.messages'
+import { KEY_SHIFT } from '@/components/key-shift/key-shift.messages'
 import type { KeyShiftBinding } from '@/components/key-shift/KeyShiftControl'
 import { KeyShiftControl } from '@/components/key-shift/KeyShiftControl'
 import { OptionSection, OptionsSheet } from '@/components/mobile/OptionsSheet'
 import { ZEN_LYRICS_SIZES } from '@/features/stem-mixer/zen-navigation'
+import { KARAOKE_ROOM } from './karaoke-room.messages'
 import styles from './karaoke-room.module.css'
 import type { KaraokePinned } from './karaoke-room-store'
 import { KARAOKE_LYRICS_SIZE_LABELS, karaokeLyricsSize, karaokePinned, karaokePlayNext, setKaraokeLyricsSize, setKaraokePinned, setKaraokePlayNext, } from './karaoke-room-store'
 
-/** What each choice is called in the "Beside the gear" list. */
-const PINNED_CHOICES: ReadonlyArray<{ value: KaraokePinned; label: string }> = [
-  { value: 'none', label: 'Nothing' },
-  { value: 'lyrics-size', label: 'Text size' },
-  { value: 'notes', label: 'Notes over the lyrics' },
-  { value: 'play-next', label: 'The next song by itself' },
+/** The choices in the "Beside the gear" list, in its order. */
+const PINNED_CHOICES: readonly KaraokePinned[] = [
+  'none',
+  'lyrics-size',
+  'notes',
+  'play-next',
 ]
 
 const isPinnedChoice = (value: string): value is KaraokePinned =>
-  PINNED_CHOICES.some((choice) => choice.value === value)
+  PINNED_CHOICES.some((choice) => choice === value)
 
 const Switch: Component<{
   on: boolean
@@ -93,10 +97,11 @@ export interface KaraokeNotesOption {
 /** What the notes row says under its name. */
 export function notesRowSub(notes: KaraokeNotesOption): string {
   if (notes.finding()) {
-    return `Reading the vocal to find the notes: ${Math.round(notes.progress())}%`
+    return KARAOKE_STAGE.findingNotes({
+      percent: `${Math.round(notes.progress())}%`,
+    })
   }
-  if (notes.has()) return 'This song has its notes'
-  return 'Turning this on reads them from the vocal'
+  return notes.has() ? KARAOKE_ROOM.hasNotes : KARAOKE_ROOM.readsNotes
 }
 
 interface KaraokeRoomOptionsProps {
@@ -137,16 +142,20 @@ export const KaraokeRoomOptions: Component<KaraokeRoomOptionsProps> = (
     <OptionsSheet
       isOpen={props.isOpen}
       close={() => props.close()}
-      ariaLabel="Karaoke options"
+      ariaLabel={KARAOKE_ROOM.options}
     >
       <div class={styles.options} data-testid="karaoke-options">
         <div class={styles.sheetHead}>
-          <h2 class={styles.sheetTitle}>Karaoke options</h2>
+          <h2 class={styles.sheetTitle}>{KARAOKE_ROOM.options}</h2>
         </div>
 
-        <OptionSection label="Lyrics">
-          <Row label="Text size">
-            <span class={styles.segments} role="group" aria-label="Text size">
+        <OptionSection label={KARAOKE_ROOM.lyrics}>
+          <Row label={KARAOKE_ROOM.textSize}>
+            <span
+              class={styles.segments}
+              role="group"
+              aria-label={KARAOKE_ROOM.textSize}
+            >
               <For each={ZEN_LYRICS_SIZES}>
                 {(size) => (
                   <button
@@ -165,24 +174,21 @@ export const KaraokeRoomOptions: Component<KaraokeRoomOptionsProps> = (
             </span>
           </Row>
           <Show when={props.notes.offered()}>
-            <Row
-              label="Show notes over the lyrics"
-              sub={notesRowSub(props.notes)}
-            >
+            <Row label={KARAOKE_ROOM.showNotes} sub={notesRowSub(props.notes)}>
               <Switch
                 on={props.notes.on()}
-                label="Show notes over the lyrics"
+                label={KARAOKE_ROOM.showNotes}
                 onToggle={() => props.notes.toggle()}
               />
             </Row>
           </Show>
         </OptionSection>
 
-        <OptionSection label="Playing">
-          <Row label="Play the next song automatically">
+        <OptionSection label={KARAOKE_ROOM.playing}>
+          <Row label={KARAOKE_ROOM.playNext}>
             <Switch
               on={karaokePlayNext()}
-              label="Play the next song automatically"
+              label={KARAOKE_ROOM.playNext}
               onToggle={() => setKaraokePlayNext(!karaokePlayNext())}
             />
           </Row>
@@ -190,11 +196,8 @@ export const KaraokeRoomOptions: Component<KaraokeRoomOptionsProps> = (
             {(key) => (
               <div class={styles.keyRow}>
                 <span class={styles.optionText}>
-                  <span class={styles.optionLabel}>Key</span>
-                  <span class={styles.optionSub}>
-                    Moves the song to suit your voice. Tap the number for the
-                    song's own key.
-                  </span>
+                  <span class={styles.optionLabel}>{KEY_SHIFT.key}</span>
+                  <span class={styles.optionSub}>{KARAOKE_ROOM.keyHint}</span>
                 </span>
                 <KeyShiftControl
                   value={key().value()}
@@ -218,29 +221,32 @@ export const KaraokeRoomOptions: Component<KaraokeRoomOptionsProps> = (
           <Show when={props.musicPercent()}>
             {(percent) => (
               <Row
-                label="Music level"
-                sub="The pill on the stage sets it while you sing"
+                label={KARAOKE_STAGE.musicLevel}
+                sub={KARAOKE_ROOM.musicLevelHint}
               >
                 <span class={styles.optionValue}>{`${percent()}%`}</span>
                 <button
                   type="button"
                   class={styles.optionButton}
-                  aria-label="Reset the music level to 100%"
+                  aria-label={KARAOKE_ROOM.resetMusic}
                   disabled={percent() === 100}
                   onClick={() => props.onResetMusicLevel()}
                 >
-                  Reset
+                  {KARAOKE_ROOM.reset}
                 </button>
               </Row>
             )}
           </Show>
         </OptionSection>
 
-        <OptionSection label="More">
-          <Row label="Beside the gear" sub="One option, a tap away">
+        <OptionSection label={KARAOKE_STUDIO.more}>
+          <Row
+            label={KARAOKE_ROOM.besideGear}
+            sub={KARAOKE_ROOM.besideGearHint}
+          >
             <select
               class={`dropdown-select-style ${styles.optionSelect}`}
-              aria-label="Beside the gear"
+              aria-label={KARAOKE_ROOM.besideGear}
               value={karaokePinned()}
               onChange={(event) => {
                 const value = event.currentTarget.value
@@ -249,7 +255,7 @@ export const KaraokeRoomOptions: Component<KaraokeRoomOptionsProps> = (
             >
               <For each={PINNED_CHOICES}>
                 {(choice) => (
-                  <option value={choice.value}>{choice.label}</option>
+                  <option value={choice}>{KARAOKE_ROOM.pinned(choice)}</option>
                 )}
               </For>
             </select>
@@ -260,7 +266,7 @@ export const KaraokeRoomOptions: Component<KaraokeRoomOptionsProps> = (
                 <button
                   type="button"
                   class={styles.optionButton}
-                  aria-label={`${songs().label}: ${songs().value}`}
+                  aria-label={KARAOKE_ROOM.songsLeft(songs())}
                   onClick={() => {
                     props.close()
                     props.onSongs?.()
@@ -273,33 +279,33 @@ export const KaraokeRoomOptions: Component<KaraokeRoomOptionsProps> = (
           </Show>
           <Show when={props.onManageSongs !== undefined}>
             <Row
-              label="Manage songs"
-              sub="The studio: your groups, playlists and lyrics"
+              label={KARAOKE_ROOM.manageSongs}
+              sub={KARAOKE_ROOM.manageSongsHint}
             >
               <button
                 type="button"
                 class={styles.optionButton}
-                aria-label="Manage songs"
+                aria-label={KARAOKE_ROOM.manageSongs}
                 onClick={() => {
                   props.close()
                   props.onManageSongs?.()
                 }}
               >
-                Open
+                {KARAOKE_ROOM.open}
               </button>
             </Row>
           </Show>
-          <Row label="All settings">
+          <Row label={KARAOKE_ROOM.allSettings}>
             <button
               type="button"
               class={styles.optionButton}
-              aria-label="Open all settings"
+              aria-label={KARAOKE_ROOM.openAllSettings}
               onClick={() => {
                 props.close()
                 props.onAllSettings()
               }}
             >
-              Open
+              {KARAOKE_ROOM.open}
             </button>
           </Row>
         </OptionSection>

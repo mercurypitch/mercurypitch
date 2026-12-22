@@ -45,27 +45,24 @@
 import type { Accessor } from 'solid-js'
 import { createSignal, For, Show } from 'solid-js'
 import { Tv, X } from '@/components/icons'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import type { HostedMixerControls } from '@/components/stem-mixer-hosting'
-import { thisDeviceLower } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
 import { airPlayAlone, airPlayConnection, airPlayReceiver, } from '@/stores/airplay-suspicion'
+import { KARAOKE_ROOM } from './karaoke-room.messages'
 import styles from './KaraokeAirPlayHint.module.css'
-import { CLOSE_NOTICE } from './sound-stopped'
-
-/** Where the stage goes, and how: Screen Mirroring, from Control Center. */
-export const MIRRORING_STAGE =
-  'Screen Mirroring puts the stage on the TV: open Control Center, tap Screen Mirroring, then choose your TV.'
 
 /**
  * What the hint says, a line each: where the song plays, by the name the
  * route gives the receiver (null where AirPlay is only suspected), where
- * the lyrics are, and what Screen Mirroring adds.
+ * the lyrics are, and what Screen Mirroring adds and how to start it.
  */
 export function airPlayHintLines(receiver: string | null): readonly string[] {
   const where =
     receiver === null || receiver.trim() === ''
-      ? 'The song is playing over AirPlay.'
-      : `The song is playing on ${receiver} over AirPlay.`
-  return [where, `The lyrics stay on ${thisDeviceLower()}.`, MIRRORING_STAGE]
+      ? KARAOKE_ROOM.playingOnAirPlay
+      : KARAOKE_ROOM.playingOn({ receiver })
+  return [where, KARAOKE_ROOM.lyricsStay(deviceNoun()), KARAOKE_ROOM.mirroring]
 }
 
 /**
@@ -98,7 +95,7 @@ export function KaraokeAirPlayHint(props: KaraokeAirPlayHintProps) {
           <button
             type="button"
             class={styles.close}
-            aria-label={CLOSE_NOTICE}
+            aria-label={ROOM_KIT.close}
             onClick={() => setClosedIn(airPlayConnection())}
           >
             <X />
