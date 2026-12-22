@@ -238,3 +238,18 @@ describe("a premium room's name in its bar", () => {
     expect(declaration(TWO, 'padding', PILLS)).toBe('0 7px 0 9px')
   })
 })
+
+// Under a row's name, More says how things stand there. 190 px are left for
+// it at 320 px wide, and "La melodía que canta todo el mundo" takes 223.
+describe("the line under a row's name in More", () => {
+  const LINE = '.mp-more-row__state'
+
+  it('takes a second line on the narrowest phones, and is never cut', () => {
+    expect(declaration(`.mp-more-row__name, ${LINE}`, 'white-space')).toBe(
+      'nowrap',
+    )
+    expect(declaration(LINE, 'white-space', media('max-width: 359px'))).toBe(
+      'normal',
+    )
+  })
+})
