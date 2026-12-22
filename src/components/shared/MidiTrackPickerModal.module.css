@@ -203,11 +203,13 @@
   color: var(--text-secondary);
 }
 
+/* In line with the legend's text and the rows', and off the card's corner. */
 .trackActions {
   display: flex;
   gap: 4px;
   justify-content: flex-end;
   flex-wrap: wrap;
+  padding: 4px 12px 12px;
 }
 
 .trackLegend {

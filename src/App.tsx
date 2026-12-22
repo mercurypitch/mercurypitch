@@ -307,6 +307,7 @@ import { PIANO_NIGHT_PATH } from '@/features/piano-night/route'
 import { usePlaybackController } from '@/features/playback/usePlaybackController'
 import type { BackingNote } from '@/features/playback/useSingingBacking'
 import { useSingingBacking } from '@/features/playback/useSingingBacking'
+import { shownOnCard } from '@/features/practice/result-card'
 import { provideSingDemoHost, singDemo, } from '@/features/practice/sing-demo-host'
 import { usePracticeController } from '@/features/practice/usePracticeController'
 import { SparklineChart } from '@/features/practice-intelligence/components/SparklineChart'
@@ -401,7 +402,7 @@ import { exerciseEntered } from '@/stores/room-return-store'
 import type { SavedMidiSong } from '@/stores/saved-midi-songs-store'
 import { savedMidiSongs } from '@/stores/saved-midi-songs-store'
 import { getSession, setSelectedMelodyIds, templateToSession, userSession, } from '@/stores/session-store'
-import { CHARACTER_INFO, fontFamily, practiceScope, selectedCharacter, showHistoryPanel, showPracticeResultPopup, swipeNavEnabled, uiMode, VOCAL_RANGES, vocalRangePreset, } from '@/stores/settings-store'
+import { CHARACTER_INFO, fontFamily, practiceScope, selectedCharacter, showHistoryPanel, swipeNavEnabled, uiMode, VOCAL_RANGES, vocalRangePreset, } from '@/stores/settings-store'
 import { takeAddressedSheetKey } from '@/stores/singing-sheet-store'
 import { authModalMode, challengeStageLaunch, closeChallengeStage, closeSingingZen, openAuthModal, openSettingsSection, openSingingZen, setSingingSheetView, settingsSection, singingSheetView, singingZenLaunch, startEarDrill, triggerTargetFocus, } from '@/stores/ui-store'
 import { completionCount, recordActivity, startUsageTracking, usageMs, } from '@/stores/usage-store'
@@ -1869,6 +1870,10 @@ const AppShell: Component<AppProps> = (props) => {
     sessionCurrentMelodyIndex,
   } = sessionSequencer
 
+  // Each result while its card is up, for what draws, closes or waits on it.
+  const resultCard = shownOnCard(practiceResult)
+  const summaryCard = shownOnCard(sessionSummary)
+
   // ── Auto-select melody for vocal range ──────────────────────
   // If the user is on the default session, auto-select the major scale
   // corresponding to their chosen vocal range preset (Soprano, Tenor, etc.)
@@ -1998,9 +2003,9 @@ const AppShell: Component<AppProps> = (props) => {
       resetGame: pianoPerformance.transport.stop,
     },
     modals: {
-      practiceResult,
+      practiceResult: resultCard,
       closePracticeResult: () => setPracticeResult(null),
-      sessionSummary,
+      sessionSummary: summaryCard,
       closeSessionSummary: () => setSessionSummary(null),
       showScaleBuilder,
       closeScaleBuilder: () => setShowScaleBuilder(false),
@@ -3342,8 +3347,8 @@ const AppShell: Component<AppProps> = (props) => {
   // Result, summary and celebration modals own the screen after a run — which
   // is exactly when the usage gate tends to open. Queue behind them too.
   const resultSurfaceOpen = () =>
-    (showPracticeResultPopup() && practiceResult() !== null) ||
-    (showPracticeResultPopup() && sessionSummary() !== null) ||
+    resultCard() !== null ||
+    summaryCard() !== null ||
     celebrationData() !== null ||
     showSessionBrowser() ||
     showShortcutHelp() ||
@@ -4789,7 +4794,7 @@ const AppShell: Component<AppProps> = (props) => {
             phone with the account, and the Sing room says how a take went in
             a sheet of its own. */}
         {IS_NATIVE_BUILD ? null : (
-          <Show when={showPracticeResultPopup() && practiceResult() !== null}>
+          <Show when={resultCard() !== null}>
             <div class={styles.overlay} onClick={closeScoreOverlay}>
               <div
                 id="score-card"
@@ -4989,7 +4994,7 @@ const AppShell: Component<AppProps> = (props) => {
         />
 
         {IS_NATIVE_BUILD ? null : (
-          <Show when={showPracticeResultPopup() && sessionSummary() !== null}>
+          <Show when={summaryCard() !== null}>
             <div class={styles.overlay} onClick={() => setSessionSummary(null)}>
               <div
                 id="session-summary-card"

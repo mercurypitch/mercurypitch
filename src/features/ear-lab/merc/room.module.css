@@ -357,9 +357,21 @@
   gap: 10px;
   /* The home bar's own inset is margin enough under the pinned row. */
   padding: 4px 16px max(12px, env(safe-area-inset-bottom, 0px));
-  /* The pads ask this width (the end of "Answer pads"). They cannot ask
-     their own: a container query never styles the container itself. */
-  container: merc-console / inline-size;
+}
+
+/* The pads ask the console's width (the end of "Answer pads"). They cannot
+   ask their own: a container query never styles the container itself.
+   It is a container only where the shell is compact, the one place where a
+   row of keys can run out of room. The stage's compact rules
+   (EarStage.module.css) ask the nearest container for the same 860px. On a
+   wide screen that would be the console, 600px at most, in the shell's
+   place, and every note under the pads would go. Naming the shell in those
+   rules is no way out: the website's build scopes a container's name to its
+   own stylesheet. */
+@container (max-width: 860px) {
+  .console {
+    container: merc-console / inline-size;
+  }
 }
 
 /* It never shrinks: on a phone on its side the console may scroll, and a

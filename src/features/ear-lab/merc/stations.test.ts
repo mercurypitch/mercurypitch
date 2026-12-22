@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { INSTRUMENTS } from '@/features/ear-lab/instruments'
 import { recordIdentificationAnswer, resetEarLabStore, } from '@/stores/ear-lab-store'
-import { STATION_ORDER, stationCast, stationInstruments, stationOf, stationReading, } from './stations'
+import { readingDrawn, STATION_ORDER, stationCast, stationInstruments, stationOf, stationReading, } from './stations'
 
 const names = (faculty: Parameters<typeof stationInstruments>[0]) =>
   stationInstruments(faculty).map((instrument) => instrument.name)
@@ -71,5 +71,25 @@ describe('the stations', () => {
   it("seat the Field Book's page with its drills, in the Wild", () => {
     expect(stationOf('field-book')).toBe('wild')
     expect(stationOf('wild-echo')).toBe('wild')
+  })
+})
+
+describe("a row's reading, drawn", () => {
+  const drawn = (value: string, unit: string) => readingDrawn({ value, unit })
+
+  it('breaks two facts after their dot and nowhere else', () => {
+    expect(drawn('1310', '· voice 1240')).toEqual({
+      text: '1310\u00a0· voice\u00a01240',
+      pair: true,
+    })
+    expect(drawn('1420', '· eighths')).toEqual({
+      text: '1420\u00a0· eighths',
+      pair: true,
+    })
+  })
+
+  it('keeps one number and its unit as they are', () => {
+    expect(drawn('9.4', '¢')).toEqual({ text: '9.4 ¢', pair: false })
+    expect(drawn('1050', '')).toEqual({ text: '1050', pair: false })
   })
 })

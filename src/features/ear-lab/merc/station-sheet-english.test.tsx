@@ -305,7 +305,7 @@ describe('a row, to a screen reader', () => {
       'Beat HuntWhich pair is beating12.0 ¢settling',
     ])
     expect(drawn('function')[0]).toBe(
-      'HomeName the degree1310 · voice 1240settling',
+      'HomeName the degree1310\u00a0· voice\u00a01240settling',
     )
   })
 })

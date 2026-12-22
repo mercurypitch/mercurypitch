@@ -224,3 +224,18 @@ export function rowReading(
 ): { value: string; unit: string; settling: boolean } | null {
   return instrumentReading(instrument)
 }
+
+/** A row's reading as it is drawn. Two facts ("1310 · voice 1240") stand
+ *  over each other on a narrow phone, so they break after their dot and
+ *  nowhere else. */
+export function readingDrawn(reading: { value: string; unit: string }): {
+  text: string
+  pair: boolean
+} {
+  const { value, unit } = reading
+  if (!unit.startsWith('· ')) {
+    return { text: unit === '' ? value : `${value} ${unit}`, pair: false }
+  }
+  const second = unit.slice(2).replaceAll(' ', '\u00a0')
+  return { text: `${value}\u00a0· ${second}`, pair: true }
+}

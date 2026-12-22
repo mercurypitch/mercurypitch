@@ -28,7 +28,7 @@ import { answerModeOf, setStationAnswerMode, stationAnswerMode, sungDrills, voic
 import styles from './bench.module.css'
 import { fieldBookEmpty, STATION_LINE, STATION_MEASURES, SUNG_TASK, TASK, } from './merc-lines'
 import { STATION_SHEET } from './station-sheet.messages'
-import { instrumentName, rowReading, stationInstruments, stationTitle, } from './stations'
+import { instrumentName, readingDrawn, rowReading, stationInstruments, stationTitle, } from './stations'
 import { EAR_STATIONS } from './stations.messages'
 import { mercStill } from './stills'
 
@@ -240,9 +240,13 @@ export function StationSheet(props: {
                           >
                             {(now) => (
                               <>
-                                <span class={styles.rowValue}>
-                                  {now().value}
-                                  {now().unit === '' ? '' : ` ${now().unit}`}
+                                <span
+                                  class={styles.rowValue}
+                                  classList={{
+                                    [styles.rowPair]: readingDrawn(now()).pair,
+                                  }}
+                                >
+                                  {readingDrawn(now()).text}
                                 </span>
                                 <Show when={now().settling}>
                                   <span class={styles.rowNote}>
