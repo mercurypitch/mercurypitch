@@ -58,7 +58,8 @@ export const LoopSeekRail: Component<LoopSeekRailProps> = (props) => {
 
   const progressPct = () =>
     props.totalBeats() > 0
-      ? (Math.max(0, props.playheadBeat()) / props.totalBeats()) * 100
+      ? Math.min(1, Math.max(0, props.playheadBeat()) / props.totalBeats()) *
+        100
       : 0
 
   const region = () =>
