@@ -24,8 +24,9 @@ import { defineCopy, select } from '@/lib/i18n/copy'
 
 const EN = {
   // On its own, with a capital: the heading over the famous singers of that
-  // voice, the small label over one's name, and the value beside "Voice
-  // neighborhood" (voice-constellation.messages.ts).
+  // voice, the small label over one's name, the value beside "Voice
+  // neighborhood" (voice-constellation.messages.ts), and the six voices to
+  // pick from under "Which is your voice?" (key-shift.messages.ts).
   name: select({
     soprano: 'Soprano',
     'mezzo-soprano': 'Mezzo-soprano',
@@ -62,12 +63,14 @@ const EN = {
 export type VoiceNamesMessages = typeof EN
 
 /**
- * The longest name that stands alone at 390 px: over a famous singer's name
- * on a card of Voice Constellation, 146.5 px of Inter 700 at 9.76 px in
- * capitals (7.05 px a character), measured in a store-contents build. Inside
- * a sentence a name wraps with it.
+ * The longest name that stands alone at 390 px, measured in a store-contents
+ * build, in the narrower of its two slots: the buttons of "Which is your
+ * voice?", two to a row, 120.5 px of Inter 500 at 13.6 px (6.77 px a
+ * character). Over a famous singer's name on a card of Voice Constellation it
+ * has 146.5 px of Inter 700 at 9.76 px in capitals (7.05), 20 characters.
+ * Inside a sentence a name wraps with it.
  */
-const BUDGETS = { name: 20 } as const
+const BUDGETS = { name: 17 } as const
 
 export const VOICE_NAMES = /* @__PURE__ */ defineCopy(
   'i18n:voice-names',

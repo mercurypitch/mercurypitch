@@ -12,8 +12,8 @@
 //                        as a recording studio says it
 //   take                 one go at singing the song, as in a studio
 //   Keep                 save the take on this device, in Hear Yourself
-//   Hear Yourself        the app's room where kept takes are listened to:
-//                        write it as that room's own name is written
+//   Hear Yourself        the name of the place that holds the kept takes, to
+//                        listen to again: write it the same way in every line
 //   samples              the moments the app listened at, many a second: not
 //                        a piece of music
 //   private              the recording never leaves the device
@@ -91,8 +91,48 @@ const EN = {
 
 export type KaraokeScoreMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and a
+ * Spanish sample's average character, in the slot's font, and one less where
+ * a sample that long broke the slot. The card is 300.6 px wide inside.
+ *
+ *   verdict       under the letter, on one line: Inter 600 at 16.8 px in
+ *                 capitals, 0.34 px apart (10.59 px a character)
+ *   accuracy      under the percentage, on one line: Inter 400 at 14.4 px
+ *                 (7.11)
+ *   notesHit, inTune, deviation
+ *                 a pill never wraps, and holds its icon and its number:
+ *                 238.2 px of Inter 400 at 14.4 px (7.11) less the number at
+ *                 its widest, 61.4 px ("128/140"), 80 px ("1240/2600") and
+ *                 55 px ("±1200¢")
+ *   preparing, keep, keeping, kept
+ *                 the first button: 255.8 px of Inter 700 at 14.72 px (7.75).
+ *                 Within 22 characters it keeps its width as its words change
+ *   notNow, close the other button, under it: 253.8 px in the same font
+ *   replayHeading over the replay's line: 266.6 px of Inter 750 at 10.88 px
+ *                 in capitals, 1.31 px apart (7.98)
+ *
+ * The lines about the replay wrap.
+ */
+const BUDGETS = {
+  verdict: 27,
+  accuracy: 42,
+  notesHit: 24,
+  inTune: 22,
+  deviation: 24,
+  preparing: 32,
+  keep: 32,
+  keeping: 32,
+  kept: 32,
+  notNow: 32,
+  close: 32,
+  replayHeading: 33,
+} as const
+
 export const KARAOKE_SCORE = /* @__PURE__ */ defineCopy(
   'i18n:karaoke-score',
   EN,
   {},
+  { budgets: BUDGETS },
 )

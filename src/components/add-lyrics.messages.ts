@@ -66,4 +66,56 @@ const EN = {
 
 export type AddLyricsMessages = typeof EN
 
-export const ADD_LYRICS = /* @__PURE__ */ defineCopy('i18n:add-lyrics', EN, {})
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and a
+ * Spanish sample's average character, in the slot's font, and one less where
+ * a sample that long broke the slot. Two slots that share a row split it.
+ *
+ *   searchHint, search
+ *                 the field and the button beside it: 224 px for the two, of
+ *                 Inter 400 at 16 px (7.9 px a character) and Inter 600 at
+ *                 14.4 px (7.23). The button takes what it needs, and the
+ *                 field cuts its hint short
+ *   timed         the mark at the end of a match, Inter 700 at 9.6 px: each
+ *                 character takes 5.34 px from the artist and the title,
+ *                 which are cut short with "…"
+ *   chooseFile    in the field on one line: 283 px of Inter 500 at 14.4 px
+ *                 (7.17)
+ *   chooseFileHint
+ *                 the line under it: 283 px of Inter 400 at 11.52 px (5.69),
+ *                 49 characters. The English is 51 and fits, so it is the
+ *                 budget
+ *   paste, openLrclib
+ *                 two buttons as wide as each other: 130.6 px of Inter 500 at
+ *                 13.6 px (6.77) after the icon, up to the button's edge
+ *   pasteTitle, readClipboard
+ *                 the box's heading and the button beside it, 8 px apart:
+ *                 297.2 px for the two, of Inter 500 at 13.12 px (6.53) and
+ *                 Inter 400 at 12.48 px (6.16)
+ *   cancel, useLyrics
+ *                 the box's two buttons: 242 px of Inter 500 at 13.6 px
+ *                 (6.77) for the two, 35 characters
+ *
+ * The hint in the empty box and what went wrong wrap.
+ */
+const BUDGETS = {
+  searchHint: 19,
+  search: 10,
+  timed: 6,
+  chooseFile: 39,
+  chooseFileHint: 51,
+  paste: 18,
+  openLrclib: 18,
+  pasteTitle: 23,
+  readClipboard: 23,
+  cancel: 13,
+  useLyrics: 22,
+} as const
+
+export const ADD_LYRICS = /* @__PURE__ */ defineCopy(
+  'i18n:add-lyrics',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

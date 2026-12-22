@@ -150,8 +150,54 @@ const EN = {
 
 export type KaraokeStageMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and a
+ * Spanish sample's average character, in the slot's font.
+ *
+ *   curtain, almostReady
+ *                 the card's headline on one line: 320 px of Inter 600 at
+ *                 16 px (8.04 px a character)
+ *   reaching, downloading, downloaded, decoding
+ *                 the line under the bar: 320 px of Inter 500 at 13.12 px
+ *                 (6.53)
+ *   tryAgain, chooseSong
+ *                 the card's two buttons side by side: 237.6 px of Inter 600
+ *                 at 13.76 px (6.91) for the two, 34 characters. In a longer
+ *                 pair the second goes under the first
+ *   untitled      the song's title, cut short with "…" after 328.5 px of
+ *                 Inter 700 at 16 px (8.1)
+ *   noLyrics      the finder's heading on one line: 318 px of Inter 600 at
+ *                 16.8 px (8.43)
+ *   orAdd         between two rules, 24 px of each left: 250.8 px of Inter
+ *                 400 at 12 px in capitals, 0.96 px apart (8.26)
+ *   findingNotes  one line over the lyrics: 342 px of Inter 400 at 10.88 px
+ *                 (5.59); and under the notes' switch in the room's options,
+ *                 294 px at 12 px (5.93), the smaller of the two. `{percent}`
+ *                 draws 4 characters at the most ("100%"), so the budget
+ *                 gives 5 back
+ *
+ * The song's lines and the notices wrap. A button's name to a screen reader
+ * and a tip have no slot on a phone.
+ */
+const BUDGETS = {
+  curtain: 39,
+  almostReady: 39,
+  reaching: 49,
+  downloading: 49,
+  downloaded: 49,
+  decoding: 49,
+  tryAgain: 13,
+  chooseSong: 21,
+  untitled: 40,
+  noLyrics: 37,
+  orAdd: 30,
+  findingNotes: 54,
+} as const
+
 export const KARAOKE_STAGE = /* @__PURE__ */ defineCopy(
   'i18n:karaoke-stage',
   EN,
   {},
+  { budgets: BUDGETS },
 )

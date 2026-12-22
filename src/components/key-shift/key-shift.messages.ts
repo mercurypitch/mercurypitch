@@ -105,4 +105,42 @@ export type KeyShiftMessages = typeof EN
  */
 export const KEY_SHIFT_ENGLISH: KeyShiftMessages = EN
 
-export const KEY_SHIFT = /* @__PURE__ */ defineCopy('i18n:key-shift', EN, {})
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and a
+ * Spanish sample's average character, in the slot's font.
+ *
+ *   findMyKey, tryKey
+ *                 one button, beside the stepper in the room's options:
+ *                 154.8 px of Inter 400 at 15.2 px (7.5 px a character), 20
+ *                 characters. A longer one goes under the stepper. `{key}`
+ *                 draws 2 characters ("−3") and counts 5 as written, so
+ *                 `tryKey` gets 3 back
+ *   keyName       a line of its own over the stepper, which never wraps:
+ *                 350 px in the same font, 46 characters. `{note}` draws 2
+ *                 ("B♭") and counts 6, so 4 come back
+ *   voiceTitle    the question on one line: 301 px of Inter 700 at 16 px
+ *                 (8.1)
+ *   backToOriginal, cancel
+ *                 the picker's two buttons side by side: 225 px of Inter 400
+ *                 at 13.6 px (6.71) for the two, 33 characters. In a longer
+ *                 pair the second goes under the first
+ *
+ * The voices' names have their own budget (src/lib/voice-names.messages.ts).
+ * What Find my key says wraps.
+ */
+const BUDGETS = {
+  findMyKey: 20,
+  tryKey: 23,
+  keyName: 50,
+  voiceTitle: 37,
+  backToOriginal: 23,
+  cancel: 10,
+} as const
+
+export const KEY_SHIFT = /* @__PURE__ */ defineCopy(
+  'i18n:key-shift',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)
