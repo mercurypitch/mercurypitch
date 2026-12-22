@@ -16,6 +16,7 @@ import { useArrivals, useStageClock } from './clock'
 import { clamp, easeInOut, hundredth, lineD, progress, tenth } from './draw'
 import { Glow, LitDefs, litIds, Orb, paint, Ring, TEAL_PALE } from './kit'
 import styles from './lit.module.css'
+import { LIT_BEAM } from './lit-beam.messages'
 
 /** The instrument's height: the stage over the big pair of pads. */
 const HEIGHT = 409
@@ -30,6 +31,10 @@ const HALF = 132
 /** The tip at the reveal, in degrees. */
 const TIP = 10
 const LAMP_MS = 460
+
+/** Which of the two notes a side is, as its messages name them. */
+const noteOf = (side: 1 | 2): 'first' | 'second' =>
+  side === 1 ? 'first' : 'second'
 
 export function LitBeam(props: PullBeamProps): JSX.Element {
   const ids = litIds()
@@ -91,11 +96,16 @@ export function LitBeam(props: PullBeamProps): JSX.Element {
 
   const label = (): string => {
     const reveal = props.reveal
-    if (reveal !== null)
-      return `A beam tipped toward the ${reveal.side === 1 ? 'first' : 'second'} note: ${reveal.word}${reveal.rest === undefined || reveal.rest === '' ? '' : `; ${reveal.rest}`}`
-    if (props.sounding > 0)
-      return `A beam with two pans, the ${props.sounding === 1 ? 'first' : 'second'} note sounding`
-    return 'A beam with two pans, level'
+    if (reveal !== null) {
+      const side = noteOf(reveal.side)
+      const leaning = reveal.word
+      return reveal.rest === undefined || reveal.rest === ''
+        ? LIT_BEAM.tippedAlone(side, { leaning })
+        : LIT_BEAM.tipped(side, { leaning, other: reveal.rest })
+    }
+    return props.sounding === 0
+      ? LIT_BEAM.level
+      : LIT_BEAM.sounding(noteOf(props.sounding))
   }
 
   return (
@@ -211,7 +221,7 @@ export function LitBeam(props: PullBeamProps): JSX.Element {
                 class={styles.name}
                 text-anchor="middle"
               >
-                {pan === 0 ? 'First' : 'Second'}
+                {LIT_BEAM.pan(pan === 0 ? 'first' : 'second')}
               </text>
               <Show when={props.reveal}>
                 {(reveal) => (
