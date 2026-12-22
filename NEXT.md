@@ -8774,3 +8774,26 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **Reader 4** (Progress, Leagues, Legend, badges) is at work; reader 5 after it.
 - `$S/bin/backup-branches` pushes every working branch without an open PR to the remote; run it at each milestone.
 - **German**: the brief for a draft glossary is `$S/briefs/glossary-de.md` (a light job).
+
+## 22 December, 22:00 UTC
+
+**main is e2f64a1ff.** Merged since the last entry: #1616 (the tenth Spanish), #1617 (small phones), #1618 (reader 3: the Ear Lab's Spanish, a failed load in the app's words), #1619 (the fourth small copy fix).
+
+**Up, waiting for their checks (subscribed; merge on green, pinned to the sha):**
+- **#1621** (fce06ab5e): reader 4's corrections of Progress, Leagues and Legend; worktree `/home/user/wt/progress-words`, `feat/progress-spanish-second-read`.
+- **#1622** (6d589778b): the scale beside Home in the Wild's orb in a minor song (`songScale`); worktree `/home/user/wt/minor-scale`, `feat/minor-scale-names`; text in `$S/minor-scale/PR-BODY.md`.
+
+#1620 is somebody else's (lesson 8's film): leave alone, like #1582, #1568, #1204, #1202, #1174.
+
+**Agents:** shared-2's builder ((builder)), head 730bd9a4b, in its last gates; its HANDBACK.md stands but for the `@@…@@` places. I have read all its code: right. Shared-1's builder ((builder)), head 07715fd35, the same: read whole (worker, services, screens): right. Reader 5 ((builder): Karaoke, Piano, Guitar, Cloud) at work, reads `/home/user/wt/copy-4`.
+
+**To do after shared-1 is merged, a small PR of mine ("fix(account): …"):**
+1. A refused name on the phone reads as a line of transport in English ("ServerAdapter: 400 … uses a word that is not allowed"): `AccountNameScreen.tsx` `notSaved()` returns the good sentence (`ACCOUNT_ERRORS.nameNotAllowed`) only as a fallback, which English never uses. Return it before `failureLine` when `refusedPublicTextField(error) !== null`. Pins in `account-answers-english.test.tsx` change with it.
+2. The comment in `handleEmailCodeVerify` (`workers/db-worker/src/auth.ts`, "TOTP/recovery are deliberately KEPT") is out of date: the batch deletes both on purpose while the address is unproven, and `pre-account-takeover-integration.test.ts` ("wipes any pre-existing unverified TOTP and recovery codes on inbox reclaim") holds it. Only the comment is wrong; no hole.
+
+**The Spanish release (#38):**
+- `$S/drafts/listing-es.md` is the listing for the day the app is in Spanish, written by `$S/spanish-release/tools/listing.py` from December's text (kept in `$S/spanish-release/listing-es.december.md`): the glossary's section 10, plus Merc's "Habla en inglés, con subtítulos en español." and "(en inglés)" on the two links. The counts after the glossary's steps match the glossary's own.
+- `$S/drafts/listing-piano-guitar.md` (made by `tools/rooms.py`): the question whether Piano and Guitar go into the listing, with the English and the Spanish paragraph, promotional text and keywords, all counted. For the owner.
+- Next: the branch (LOCALES, `CFBundleLocalizations`, `es.lproj/InfoPlist.strings`, `locales_config.xml`), to stand unmerged until the owner has read the Spanish and the shared parts' Spanish is in.
+
+**Next agents:** numbers-1 when shared-2 is done (`sent-numbers-1.txt`: fill `@@WHO@@`; #1618 and #1619 are merged, #1622 touches `LitProbe.tsx`, `wild.ts`, `item-bank.ts`); the German glossary draft when reader 5 is done; shared-3 when shared-1 is done.

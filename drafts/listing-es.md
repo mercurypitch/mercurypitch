@@ -1,17 +1,32 @@
-# Mercury Pitch 1.0: the store listing in Spanish (Spain, es-ES)
+# Mercury Pitch: the store listing in Spanish (Spain, es-ES), for the release in Spanish
 
 Each field is a block to paste as it is. Every count is made by a script from the block: characters are Python `len()`, bytes are UTF-8, and a line break counts as one.
 
 ## Notes for the owner
+
+This is the text for the day the app itself is in Spanish. Until then December's text stands, with `La app está en inglés.`
+on top. What changed from it, as the glossary asks (`docs/i18n/glossary-es.md`, section 10):
+
+- The language line is gone.
+- Rooms, exercises and stations have the names the app shows: `La sala de canto`, `Nota larga`, `Eco`, `Calentamiento`,
+  `Trino labial`, `Sirenas ng`, `Nota casa`, `Primera nota`, `Salto`, `Armonía`; `Resolución`, `Función`, `Forma`, `Color`,
+  `Ritmo`, `Canciones`.
+- The voice twin is `voz gemela: una gran voz con un rango como el tuyo`.
+
+Two additions of mine that the glossary does not ask for. Say so if you do not want them:
+
+- **`Habla en inglés, con subtítulos en español.`** after the sentence that introduces Merc. He speaks English in every
+  language, and a buyer should read that before the download rather than hear it after.
+- **`(en inglés)`** on the two links, as in the app's own About screen: both pages are in English.
+
+Piano and Guitar are still left out, as in English: `listing-piano-guitar.md` has the paragraph and the question.
+The numbers are the app's own on main: 20 songs a month, up to 50, 12 minutes a file, nine exercises, three examples.
 
 Decisions of 15 December, applied:
 
 - **Subtitle B** is the one in the blocks, with the keyword field that goes with it. Subtitle A and its
   keyword fields are at the end of these notes, as the alternative.
 - **Repository sentence** kept, marker deleted.
-- **Language line** `La app está en inglés.` is the first line of every description, with an empty line
-  under it (in this text a line that sits directly on a paragraph is a heading). When the app is
-  translated, delete the line and the empty line.
 - **Legend** has no "The" and is never called weekly. Its "line" is `una sola melodía corta`.
 - The with-Cloud blocks are the ones that ship. Section 3 is the fallback, with the same changes.
 
@@ -21,20 +36,19 @@ Address form and words chosen with care:
 - pitch is `tono`, the word music software uses for pitch in Spanish. key is `tonalidad`, so the two
   never meet. "Which tone is higher?" says `sonido`. The alternative for pitch is `afinación`, which
   reads as "how in tune you are".
-- room is `sala`: `La sala Sing`, `La sala Ear Lab`, `La sala Karaoke`, `Las salas de Merc`. The
-  English names stay.
+- room is `sala`: `La sala de canto`, `La sala Ear Lab`, `La sala Karaoke`, `Las salas de Merc`.
 - take is `toma`, take card `tarjeta de la toma`, score `puntuación`.
 - Merc's nine exercises are `ejercicios`, the Ear Lab drills are `pruebas`, so they stay apart as in
   English.
 - range is `rango`. Trained singers in Spain also say `tesitura`; `rango` is understood everywhere and
   is what people type (`rango vocal`).
-- voiceprint `huella vocal`, voice twin `gemelo vocal`, badges `insignias`, league `liga`, ladder and
+- voiceprint `huella vocal`, voice twin `voz gemela`, badges `insignias`, league `liga`, ladder and
   rung `escalera` and `peldaño`, the board `la clasificación`.
 - the bench is `el banco de trabajo`. `El banco` alone reads as "the bank".
 - `cents` stays `cents`, as Spanish musicians write it.
 - Cancel sentence: `en los ajustes de tu cuenta del App Store` and `en Google Play`, with `cancelar`,
   the verb both stores use.
-- Link labels: `Aviso de privacidad`, `Términos de uso`. The license keeps its official English name.
+- Link labels: `Aviso de privacidad (en inglés)`, `Términos de uso (en inglés)`. The license keeps its official English name.
 
 What does not translate cleanly:
 
@@ -47,9 +61,8 @@ What does not translate cleanly:
 
 Tightened to fit:
 
-- Two passes, rephrasing only. The App Store description went from 3998 characters to 3962, then to
-  3883, so that it still fits if a console counts each line break as two
-  (3923). Examples: `Al parar` for `Cuando paras`, `Ajusta la tonalidad a tu voz` for
+- Two passes in December, rephrasing only, so that the App Store description still fits if a console
+  counts each line break as two. Examples: `Al parar` for `Cuando paras`, `Ajusta la tonalidad a tu voz` for
   `Cambia la tonalidad para adaptarla a tu voz`, `tus canciones` for `tus propias canciones`. No
   fact, number, name or link went.
 - The same wording is in the Play description and in both fallbacks.
@@ -102,41 +115,39 @@ Count: 28 of 30 characters (29 bytes). Option B. The same with or without Cloud.
 ### Promotional text (limit 170)
 
 ```
-Tres salas: Sing, Ear Lab y Karaoke. Mira tu tono mientras cantas. Merc canta una frase y te escucha mientras la repites. Tu voz se queda en tu iPhone.
+Tres salas: Canto, Ear Lab y Karaoke. Mira tu tono mientras cantas. Merc canta una frase y te escucha mientras la repites. Tu voz se queda en tu iPhone.
 ```
 
-Count: 151 of 170 characters (151 bytes). The same with or without Cloud.
+Count: 152 of 170 characters (152 bytes). The same with or without Cloud.
 
 ### Description (limit 4000)
 
 ```
-La app está en inglés.
-
-Mercury Pitch es un lugar para practicar canto. Elige una sala, haz un sonido y mira lo que hace tu voz. Merc, el guía, canta una frase y te escucha mientras la repites.
+Mercury Pitch es un lugar para practicar canto. Elige una sala, haz un sonido y mira lo que hace tu voz. Merc, el guía, canta una frase y te escucha mientras la repites. Habla en inglés, con subtítulos en español.
 
 Tu voz se queda en tu iPhone, donde la app la escucha y la mide.
 
-La sala Sing
+La sala de canto
 Tu tono se dibuja como una línea mientras cantas. Canta libremente o carga una melodía y sigue sus notas. Al parar, una tarjeta de la toma muestra cuánto has cantado, el rango que has abarcado y lo cerca que has estado de las notas, en cents. Es una toma, no una puntuación. Guárdala y la siguiente se comparará con ella.
 
 Las salas de Merc
 Nueve ejercicios, cada uno en su propia sala.
-Long note: mantén una nota y llena de luz el farol.
-Echo: Merc canta una frase. Repítela cantando y enciende las estrellas.
-Warm-up: cinco paradas, unos cuatro minutos y luego una canción.
-Lip roll: haz vibrar los labios sobre tres olas e ilumina la bahía.
-Ng slides: tararea deslizando la voz, una quinta arriba y de vuelta, e ilumina el puente.
-Home note, First note, Leap y Harmony: entrenamiento auditivo que haces cantando. Encuentra la nota que suena a casa. Entra en la primera nota de una canción. Canta el salto que nombra Merc. Canta una tercera por encima de él.
+Nota larga: mantén una nota y llena de luz el farol.
+Eco: Merc canta una frase. Repítela cantando y enciende las estrellas.
+Calentamiento: cinco paradas, unos cuatro minutos y luego una canción.
+Trino labial: haz vibrar los labios sobre tres olas e ilumina la bahía.
+Sirenas ng: tararea deslizando la voz, una quinta arriba y de vuelta, e ilumina el puente.
+Nota casa, Primera nota, Salto y Armonía: entrenamiento auditivo que haces cantando. Encuentra la nota que suena a casa. Entra en la primera nota de una canción. Canta el salto que nombra Merc. Canta una tercera por encima de él.
 
 La sala Ear Lab
-Pruebas que miden tu oído. ¿Qué sonido es más agudo? ¿Qué clic iba a destiempo? Nombra el intervalo, el acorde, la progresión. Repite un ritmo tocando la pantalla. Las pruebas ocupan seis estaciones: Resolution, Function, Shape, Color, Time y Wild. El tono se mide en cents y el tiempo en milisegundos. El banco de trabajo te propone tres pruebas cortas al día. Termina una calibración y tu oído recibe un solo número de 0 a 1000: tu Mercury Index.
+Pruebas que miden tu oído. ¿Qué sonido es más agudo? ¿Qué clic iba a destiempo? Nombra el intervalo, el acorde, la progresión. Repite un ritmo tocando la pantalla. Las pruebas ocupan seis estaciones: Resolución, Función, Forma, Color, Ritmo y Canciones. El tono se mide en cents y el tiempo en milisegundos. El banco de trabajo te propone tres pruebas cortas al día. Termina una calibración y tu oído recibe un solo número de 0 a 1000: tu Mercury Index.
 
 La sala Karaoke
 La app incluye tres canciones de ejemplo que suenan sin conexión. La letra avanza al compás de la canción. Activa el micrófono y tu tono se mueve sobre las notas. Ajusta la tonalidad a tu voz. Deja la voz original como guía, a bajo volumen, o apágala. Sal de la app y la canción sigue, con la letra en una ventana pequeña. Duplica la pantalla de tu iPhone en un televisor y elige qué muestra: el escenario, la letra o tu iPhone.
 Mercury Sing encuentra una canción en la lista de la sala. Canta o tararea un fragmento y suena desde ahí.
 
 Tu primera nota
-Con la app recién instalada, Merc te pide una nota. Unos 20 segundos cantando te dan tu rango, tu huella vocal y tu gemelo vocal, un cantante con un rango como el tuyo.
+Con la app recién instalada, Merc te pide una nota. Unos 20 segundos cantando te dan tu rango, tu huella vocal y tu voz gemela: una gran voz con un rango como el tuyo.
 
 Progreso
 La página de progreso muestra tu práctica semana a semana, tu rango y las insignias que ganas. Inicia sesión y tu progreso te sigue a tu próximo teléfono y a la web. Las tomas guardadas se quedan en el teléfono que las guardó.
@@ -145,15 +156,15 @@ Juntos
 Inicia sesión para unirte a una liga: una escalera semanal donde los mejores cantantes de cada peldaño suben. Legend es una sola melodía corta que todo el mundo canta en el tono en que está escrita. Cántala para la clasificación o practícala sin entrar en ella.
 
 Mercury Pitch Cloud
-Cloud es una suscripción mensual opcional. Lleva tus canciones a la sala Karaoke: elige un archivo (MP3, M4A, WAV o FLAC, hasta 12 minutos), nuestros servidores le quitan la voz y la canción se guarda en tu iPhone y suena sin conexión. Tienes 20 canciones al mes y las que no uses se acumulan, hasta 50. Cloud también abre todas las salas de Merc las veces que quieras. Sin Cloud, puedes probar primero cada sala de Merc. La sala Sing, las pruebas de la sala Ear Lab y las canciones de ejemplo son gratis, sin suscripción. La suscripción se renueva cada mes hasta que la canceles. Puedes cancelarla en cualquier momento en los ajustes de tu cuenta del App Store.
+Cloud es una suscripción mensual opcional. Lleva tus canciones a la sala Karaoke: elige un archivo (MP3, M4A, WAV o FLAC, hasta 12 minutos), nuestros servidores le quitan la voz y la canción se guarda en tu iPhone y suena sin conexión. Tienes 20 canciones al mes y las que no uses se acumulan, hasta 50. Cloud también abre todas las salas de Merc las veces que quieras. Sin Cloud, puedes probar primero cada sala de Merc. La sala de canto, las pruebas de la sala Ear Lab y las canciones de ejemplo son gratis, sin suscripción. La suscripción se renueva cada mes hasta que la canceles. Puedes cancelarla en cualquier momento en los ajustes de tu cuenta del App Store.
 
 Mercury Pitch es de código abierto y su código está en github.com/mercurypitch/mercurypitch bajo la GNU Affero General Public License.
 
-Aviso de privacidad: https://about.mercurypitch.com/privacy/
-Términos de uso: https://about.mercurypitch.com/terms/
+Aviso de privacidad (en inglés): https://about.mercurypitch.com/privacy/
+Términos de uso (en inglés): https://about.mercurypitch.com/terms/
 ```
 
-Count: 3883 of 4000 characters (3945 bytes). With each line break counted as two: 3923. Language line and repository sentence kept, no markers.
+Count: 3953 of 4000 characters (4021 bytes). With each line break counted as two: 3991.
 
 ### Keywords (limit 100 bytes)
 
@@ -184,33 +195,31 @@ Count: 74 of 80 characters (75 bytes). The same with or without Cloud.
 ### Full description (limit 4000)
 
 ```
-La app está en inglés.
-
-Mercury Pitch es un lugar para practicar canto. Elige una sala, haz un sonido y mira lo que hace tu voz. Merc, el guía, canta una frase y te escucha mientras la repites.
+Mercury Pitch es un lugar para practicar canto. Elige una sala, haz un sonido y mira lo que hace tu voz. Merc, el guía, canta una frase y te escucha mientras la repites. Habla en inglés, con subtítulos en español.
 
 Tu voz se queda en tu dispositivo, donde la app la escucha y la mide.
 
-La sala Sing
+La sala de canto
 Tu tono se dibuja como una línea mientras cantas. Canta libremente o carga una melodía y sigue sus notas. Al parar, una tarjeta de la toma muestra cuánto has cantado, el rango que has abarcado y lo cerca que has estado de las notas, en cents. Es una toma, no una puntuación. Guárdala y la siguiente se comparará con ella.
 
 Las salas de Merc
 Nueve ejercicios, cada uno en su propia sala.
-Long note: mantén una nota y llena de luz el farol.
-Echo: Merc canta una frase. Repítela cantando y enciende las estrellas.
-Warm-up: cinco paradas, unos cuatro minutos y luego una canción.
-Lip roll: haz vibrar los labios sobre tres olas e ilumina la bahía.
-Ng slides: tararea deslizando la voz, una quinta arriba y de vuelta, e ilumina el puente.
-Home note, First note, Leap y Harmony: entrenamiento auditivo que haces cantando. Encuentra la nota que suena a casa. Entra en la primera nota de una canción. Canta el salto que nombra Merc. Canta una tercera por encima de él.
+Nota larga: mantén una nota y llena de luz el farol.
+Eco: Merc canta una frase. Repítela cantando y enciende las estrellas.
+Calentamiento: cinco paradas, unos cuatro minutos y luego una canción.
+Trino labial: haz vibrar los labios sobre tres olas e ilumina la bahía.
+Sirenas ng: tararea deslizando la voz, una quinta arriba y de vuelta, e ilumina el puente.
+Nota casa, Primera nota, Salto y Armonía: entrenamiento auditivo que haces cantando. Encuentra la nota que suena a casa. Entra en la primera nota de una canción. Canta el salto que nombra Merc. Canta una tercera por encima de él.
 
 La sala Ear Lab
-Pruebas que miden tu oído. ¿Qué sonido es más agudo? ¿Qué clic iba a destiempo? Nombra el intervalo, el acorde, la progresión. Repite un ritmo tocando la pantalla. Las pruebas ocupan seis estaciones: Resolution, Function, Shape, Color, Time y Wild. El tono se mide en cents y el tiempo en milisegundos. El banco de trabajo te propone tres pruebas cortas al día. Termina una calibración y tu oído recibe un solo número de 0 a 1000: tu Mercury Index.
+Pruebas que miden tu oído. ¿Qué sonido es más agudo? ¿Qué clic iba a destiempo? Nombra el intervalo, el acorde, la progresión. Repite un ritmo tocando la pantalla. Las pruebas ocupan seis estaciones: Resolución, Función, Forma, Color, Ritmo y Canciones. El tono se mide en cents y el tiempo en milisegundos. El banco de trabajo te propone tres pruebas cortas al día. Termina una calibración y tu oído recibe un solo número de 0 a 1000: tu Mercury Index.
 
 La sala Karaoke
 La app incluye tres canciones de ejemplo que suenan sin conexión. La letra avanza al compás de la canción. Activa el micrófono y tu tono se mueve sobre las notas. Ajusta la tonalidad a tu voz. Deja la voz original como guía, a bajo volumen, o apágala. Sal de la app y la canción sigue, con la letra en una ventana pequeña.
 Mercury Sing encuentra una canción en la lista de la sala. Canta o tararea un fragmento y suena desde ahí.
 
 Tu primera nota
-Con la app recién instalada, Merc te pide una nota. Unos 20 segundos cantando te dan tu rango, tu huella vocal y tu gemelo vocal, un cantante con un rango como el tuyo.
+Con la app recién instalada, Merc te pide una nota. Unos 20 segundos cantando te dan tu rango, tu huella vocal y tu voz gemela: una gran voz con un rango como el tuyo.
 
 Progreso
 La página de progreso muestra tu práctica semana a semana, tu rango y las insignias que ganas. Inicia sesión y tu progreso te sigue a tu próximo dispositivo y a la web. Las tomas guardadas se quedan en el dispositivo que las guardó.
@@ -219,15 +228,15 @@ Juntos
 Inicia sesión para unirte a una liga: una escalera semanal donde los mejores cantantes de cada peldaño suben. Legend es una sola melodía corta que todo el mundo canta en el tono en que está escrita. Cántala para la clasificación o practícala sin entrar en ella.
 
 Mercury Pitch Cloud
-Cloud es una suscripción mensual opcional. Lleva tus canciones a la sala Karaoke: elige un archivo (MP3, M4A, WAV o FLAC, hasta 12 minutos), nuestros servidores le quitan la voz y la canción se guarda en tu dispositivo y suena sin conexión. Tienes 20 canciones al mes y las que no uses se acumulan, hasta 50. Cloud también abre todas las salas de Merc las veces que quieras. Sin Cloud, puedes probar primero cada sala de Merc. La sala Sing, las pruebas de la sala Ear Lab y las canciones de ejemplo son gratis, sin suscripción. La suscripción se renueva cada mes hasta que la canceles. Puedes cancelarla en cualquier momento en Google Play.
+Cloud es una suscripción mensual opcional. Lleva tus canciones a la sala Karaoke: elige un archivo (MP3, M4A, WAV o FLAC, hasta 12 minutos), nuestros servidores le quitan la voz y la canción se guarda en tu dispositivo y suena sin conexión. Tienes 20 canciones al mes y las que no uses se acumulan, hasta 50. Cloud también abre todas las salas de Merc las veces que quieras. Sin Cloud, puedes probar primero cada sala de Merc. La sala de canto, las pruebas de la sala Ear Lab y las canciones de ejemplo son gratis, sin suscripción. La suscripción se renueva cada mes hasta que la canceles. Puedes cancelarla en cualquier momento en Google Play.
 
 Mercury Pitch es de código abierto y su código está en github.com/mercurypitch/mercurypitch bajo la GNU Affero General Public License.
 
-Aviso de privacidad: https://about.mercurypitch.com/privacy/
-Términos de uso: https://about.mercurypitch.com/terms/
+Aviso de privacidad (en inglés): https://about.mercurypitch.com/privacy/
+Términos de uso (en inglés): https://about.mercurypitch.com/terms/
 ```
 
-Count: 3766 of 4000 characters (3825 bytes). With each line break counted as two: 3806. Language line and repository sentence kept, no markers.
+Count: 3836 of 4000 characters (3901 bytes). With each line break counted as two: 3874.
 
 ## 3. Without Cloud: the fields that change
 
@@ -236,33 +245,31 @@ The fallback. Each description is the text above with the "Mercury Pitch Cloud" 
 ### App Store description, without Cloud (limit 4000)
 
 ```
-La app está en inglés.
-
-Mercury Pitch es un lugar para practicar canto. Elige una sala, haz un sonido y mira lo que hace tu voz. Merc, el guía, canta una frase y te escucha mientras la repites.
+Mercury Pitch es un lugar para practicar canto. Elige una sala, haz un sonido y mira lo que hace tu voz. Merc, el guía, canta una frase y te escucha mientras la repites. Habla en inglés, con subtítulos en español.
 
 Tu voz se queda en tu iPhone, donde la app la escucha y la mide.
 
-La sala Sing
+La sala de canto
 Tu tono se dibuja como una línea mientras cantas. Canta libremente o carga una melodía y sigue sus notas. Al parar, una tarjeta de la toma muestra cuánto has cantado, el rango que has abarcado y lo cerca que has estado de las notas, en cents. Es una toma, no una puntuación. Guárdala y la siguiente se comparará con ella.
 
 Las salas de Merc
 Nueve ejercicios, cada uno en su propia sala.
-Long note: mantén una nota y llena de luz el farol.
-Echo: Merc canta una frase. Repítela cantando y enciende las estrellas.
-Warm-up: cinco paradas, unos cuatro minutos y luego una canción.
-Lip roll: haz vibrar los labios sobre tres olas e ilumina la bahía.
-Ng slides: tararea deslizando la voz, una quinta arriba y de vuelta, e ilumina el puente.
-Home note, First note, Leap y Harmony: entrenamiento auditivo que haces cantando. Encuentra la nota que suena a casa. Entra en la primera nota de una canción. Canta el salto que nombra Merc. Canta una tercera por encima de él.
+Nota larga: mantén una nota y llena de luz el farol.
+Eco: Merc canta una frase. Repítela cantando y enciende las estrellas.
+Calentamiento: cinco paradas, unos cuatro minutos y luego una canción.
+Trino labial: haz vibrar los labios sobre tres olas e ilumina la bahía.
+Sirenas ng: tararea deslizando la voz, una quinta arriba y de vuelta, e ilumina el puente.
+Nota casa, Primera nota, Salto y Armonía: entrenamiento auditivo que haces cantando. Encuentra la nota que suena a casa. Entra en la primera nota de una canción. Canta el salto que nombra Merc. Canta una tercera por encima de él.
 
 La sala Ear Lab
-Pruebas que miden tu oído. ¿Qué sonido es más agudo? ¿Qué clic iba a destiempo? Nombra el intervalo, el acorde, la progresión. Repite un ritmo tocando la pantalla. Las pruebas ocupan seis estaciones: Resolution, Function, Shape, Color, Time y Wild. El tono se mide en cents y el tiempo en milisegundos. El banco de trabajo te propone tres pruebas cortas al día. Termina una calibración y tu oído recibe un solo número de 0 a 1000: tu Mercury Index.
+Pruebas que miden tu oído. ¿Qué sonido es más agudo? ¿Qué clic iba a destiempo? Nombra el intervalo, el acorde, la progresión. Repite un ritmo tocando la pantalla. Las pruebas ocupan seis estaciones: Resolución, Función, Forma, Color, Ritmo y Canciones. El tono se mide en cents y el tiempo en milisegundos. El banco de trabajo te propone tres pruebas cortas al día. Termina una calibración y tu oído recibe un solo número de 0 a 1000: tu Mercury Index.
 
 La sala Karaoke
 La app incluye tres canciones de ejemplo que suenan sin conexión. La letra avanza al compás de la canción. Activa el micrófono y tu tono se mueve sobre las notas. Ajusta la tonalidad a tu voz. Deja la voz original como guía, a bajo volumen, o apágala. Sal de la app y la canción sigue, con la letra en una ventana pequeña. Duplica la pantalla de tu iPhone en un televisor y elige qué muestra: el escenario, la letra o tu iPhone.
 Mercury Sing encuentra una canción en la lista de la sala. Canta o tararea un fragmento y suena desde ahí.
 
 Tu primera nota
-Con la app recién instalada, Merc te pide una nota. Unos 20 segundos cantando te dan tu rango, tu huella vocal y tu gemelo vocal, un cantante con un rango como el tuyo.
+Con la app recién instalada, Merc te pide una nota. Unos 20 segundos cantando te dan tu rango, tu huella vocal y tu voz gemela: una gran voz con un rango como el tuyo.
 
 Progreso
 La página de progreso muestra tu práctica semana a semana, tu rango y las insignias que ganas. Inicia sesión y tu progreso te sigue a tu próximo teléfono y a la web. Las tomas guardadas se quedan en el teléfono que las guardó.
@@ -272,11 +279,11 @@ Inicia sesión para unirte a una liga: una escalera semanal donde los mejores ca
 
 Mercury Pitch es de código abierto y su código está en github.com/mercurypitch/mercurypitch bajo la GNU Affero General Public License.
 
-Aviso de privacidad: https://about.mercurypitch.com/privacy/
-Términos de uso: https://about.mercurypitch.com/terms/
+Aviso de privacidad (en inglés): https://about.mercurypitch.com/privacy/
+Términos de uso (en inglés): https://about.mercurypitch.com/terms/
 ```
 
-Count: 3199 of 4000 characters (3255 bytes). With each line break counted as two: 3236. Language line and repository sentence kept, no markers.
+Count: 3265 of 4000 characters (3327 bytes). With each line break counted as two: 3300.
 
 ### App Store keywords, without Cloud (limit 100 bytes)
 
@@ -289,33 +296,31 @@ Count: 98 of 100 bytes (98 characters). `quitar` and `eliminar` are out; `interv
 ### Play full description, without Cloud (limit 4000)
 
 ```
-La app está en inglés.
-
-Mercury Pitch es un lugar para practicar canto. Elige una sala, haz un sonido y mira lo que hace tu voz. Merc, el guía, canta una frase y te escucha mientras la repites.
+Mercury Pitch es un lugar para practicar canto. Elige una sala, haz un sonido y mira lo que hace tu voz. Merc, el guía, canta una frase y te escucha mientras la repites. Habla en inglés, con subtítulos en español.
 
 Tu voz se queda en tu dispositivo, donde la app la escucha y la mide.
 
-La sala Sing
+La sala de canto
 Tu tono se dibuja como una línea mientras cantas. Canta libremente o carga una melodía y sigue sus notas. Al parar, una tarjeta de la toma muestra cuánto has cantado, el rango que has abarcado y lo cerca que has estado de las notas, en cents. Es una toma, no una puntuación. Guárdala y la siguiente se comparará con ella.
 
 Las salas de Merc
 Nueve ejercicios, cada uno en su propia sala.
-Long note: mantén una nota y llena de luz el farol.
-Echo: Merc canta una frase. Repítela cantando y enciende las estrellas.
-Warm-up: cinco paradas, unos cuatro minutos y luego una canción.
-Lip roll: haz vibrar los labios sobre tres olas e ilumina la bahía.
-Ng slides: tararea deslizando la voz, una quinta arriba y de vuelta, e ilumina el puente.
-Home note, First note, Leap y Harmony: entrenamiento auditivo que haces cantando. Encuentra la nota que suena a casa. Entra en la primera nota de una canción. Canta el salto que nombra Merc. Canta una tercera por encima de él.
+Nota larga: mantén una nota y llena de luz el farol.
+Eco: Merc canta una frase. Repítela cantando y enciende las estrellas.
+Calentamiento: cinco paradas, unos cuatro minutos y luego una canción.
+Trino labial: haz vibrar los labios sobre tres olas e ilumina la bahía.
+Sirenas ng: tararea deslizando la voz, una quinta arriba y de vuelta, e ilumina el puente.
+Nota casa, Primera nota, Salto y Armonía: entrenamiento auditivo que haces cantando. Encuentra la nota que suena a casa. Entra en la primera nota de una canción. Canta el salto que nombra Merc. Canta una tercera por encima de él.
 
 La sala Ear Lab
-Pruebas que miden tu oído. ¿Qué sonido es más agudo? ¿Qué clic iba a destiempo? Nombra el intervalo, el acorde, la progresión. Repite un ritmo tocando la pantalla. Las pruebas ocupan seis estaciones: Resolution, Function, Shape, Color, Time y Wild. El tono se mide en cents y el tiempo en milisegundos. El banco de trabajo te propone tres pruebas cortas al día. Termina una calibración y tu oído recibe un solo número de 0 a 1000: tu Mercury Index.
+Pruebas que miden tu oído. ¿Qué sonido es más agudo? ¿Qué clic iba a destiempo? Nombra el intervalo, el acorde, la progresión. Repite un ritmo tocando la pantalla. Las pruebas ocupan seis estaciones: Resolución, Función, Forma, Color, Ritmo y Canciones. El tono se mide en cents y el tiempo en milisegundos. El banco de trabajo te propone tres pruebas cortas al día. Termina una calibración y tu oído recibe un solo número de 0 a 1000: tu Mercury Index.
 
 La sala Karaoke
 La app incluye tres canciones de ejemplo que suenan sin conexión. La letra avanza al compás de la canción. Activa el micrófono y tu tono se mueve sobre las notas. Ajusta la tonalidad a tu voz. Deja la voz original como guía, a bajo volumen, o apágala. Sal de la app y la canción sigue, con la letra en una ventana pequeña.
 Mercury Sing encuentra una canción en la lista de la sala. Canta o tararea un fragmento y suena desde ahí.
 
 Tu primera nota
-Con la app recién instalada, Merc te pide una nota. Unos 20 segundos cantando te dan tu rango, tu huella vocal y tu gemelo vocal, un cantante con un rango como el tuyo.
+Con la app recién instalada, Merc te pide una nota. Unos 20 segundos cantando te dan tu rango, tu huella vocal y tu voz gemela: una gran voz con un rango como el tuyo.
 
 Progreso
 La página de progreso muestra tu práctica semana a semana, tu rango y las insignias que ganas. Inicia sesión y tu progreso te sigue a tu próximo dispositivo y a la web. Las tomas guardadas se quedan en el dispositivo que las guardó.
@@ -325,8 +330,8 @@ Inicia sesión para unirte a una liga: una escalera semanal donde los mejores ca
 
 Mercury Pitch es de código abierto y su código está en github.com/mercurypitch/mercurypitch bajo la GNU Affero General Public License.
 
-Aviso de privacidad: https://about.mercurypitch.com/privacy/
-Términos de uso: https://about.mercurypitch.com/terms/
+Aviso de privacidad (en inglés): https://about.mercurypitch.com/privacy/
+Términos de uso (en inglés): https://about.mercurypitch.com/terms/
 ```
 
-Count: 3104 of 4000 characters (3157 bytes). With each line break counted as two: 3141. Language line and repository sentence kept, no markers.
+Count: 3170 of 4000 characters (3229 bytes). With each line break counted as two: 3205.
