@@ -36,7 +36,7 @@ W(L + 'sync-reason.messages.es.ts',
   stoppedAnswering:
     'El otro dispositivo ha dejado de responder. Comprueba que no está en reposo y que sigue en la misma red wifi, y vuelve a intentarlo.',
   stoppedSending:
-    'El envío se ha parado. Comprueba que los dos dispositivos no están en reposo y siguen en la misma red.',
+    'El envío se ha parado. Comprueba que ninguno de los dos dispositivos está en reposo y que siguen en la misma red.',
   connectionClosed: 'Se ha cerrado la conexión con el otro dispositivo.',
   closedBeforeOffer:
     'La conexión con el otro dispositivo se ha cerrado antes de poder ofrecer la canción.',
@@ -95,15 +95,15 @@ W(L + 'sync-reason.messages.es.ts',
     'En el dispositivo que recibe quedan unos {free} libres para la app (de {quota}), y la canción necesita {needs}.',
   noRoomForPart: select({
     'stem:vocal':
-      'En el dispositivo que recibe no cabe la pista de voz. Permite {quota} para la app, y {used} ya están en uso. Libera espacio o quita una canción que ya no necesites, y vuelve a intentarlo.',
+      'En el dispositivo que recibe no cabe la pista de voz. Permite {quota} para la app, y {used} ya están en uso. Libera espacio o elimina una canción que ya no necesites, y vuelve a intentarlo.',
     'stem:instrumental':
-      'En el dispositivo que recibe no cabe la pista instrumental. Permite {quota} para la app, y {used} ya están en uso. Libera espacio o quita una canción que ya no necesites, y vuelve a intentarlo.',
+      'En el dispositivo que recibe no cabe la pista instrumental. Permite {quota} para la app, y {used} ya están en uso. Libera espacio o elimina una canción que ya no necesites, y vuelve a intentarlo.',
   }),
   noRoomForPartUnsized: select({
     'stem:vocal':
-      'En el dispositivo que recibe no cabe la pista de voz. Libera espacio o quita una canción que ya no necesites, y vuelve a intentarlo.',
+      'En el dispositivo que recibe no cabe la pista de voz. Libera espacio o elimina una canción que ya no necesites, y vuelve a intentarlo.',
     'stem:instrumental':
-      'En el dispositivo que recibe no cabe la pista instrumental. Libera espacio o quita una canción que ya no necesites, y vuelve a intentarlo.',
+      'En el dispositivo que recibe no cabe la pista instrumental. Libera espacio o elimina una canción que ya no necesites, y vuelve a intentarlo.',
   }),
   partNotSaved: select({
     'stem:vocal':
@@ -123,7 +123,7 @@ W(L + 'sync-reason.messages.es.ts',
   notRecorded:
     'No se han podido guardar los datos de la canción recibida.',
   notRolledBack:
-    'La importación ha fallado, y parte de lo que se guardó no se ha podido quitar.',
+    'La importación no se ha completado, y parte de lo que se guardó no se ha podido borrar.',
 
   // ── The two devices, whatever the song ──
   left: 'El otro dispositivo ha salido de la sesión.',
@@ -134,7 +134,7 @@ W(L + 'sync-reason.messages.es.ts',
     'No se ha podido abrir una sesión de sincronización. Comprueba la conexión y vuelve a intentarlo.',
   notACode: 'Eso no parece un código de sincronización.',
   noAnswer:
-    'Ese código no responde. Compruébalo en el otro dispositivo y vuelve a intentarlo.',
+    'No hay respuesta para ese código. Compruébalo en el otro dispositivo y vuelve a intentarlo.',
   nobodyJoined:
     'Ningún dispositivo se ha conectado con ese código. Comprueba el código en el otro dispositivo y que los dos están en la misma red wifi, y vuelve a intentarlo.',
   notBack:

@@ -8806,3 +8806,23 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **The release branch**: `/home/user/wt/spanish-release`, `feat/spanish-release`, two commits on 2ee1358a7 (2eda94a14 the store column with Spanish; c2019a268 what iOS and Android read). `store-languages.test.ts` fails for each of seven lists with Spanish taken out (`$S/spanish-release/tools/mutants.sh`). App check, store build and app tests are queued (`tools/gates.sh`). It opens as a DRAFT only when every surface has its Spanish, and is merged only after the owner has read the Spanish.
 - **Agents**: shared-2's builder ((builder), last gates, head 76de8fdf9), shared-1's ((builder), last gates, d04950a2c), the German glossary draft ((builder), `/home/user/wt/glossary-de`, notes in `$S/glossary-de/`).
 - A remote branch cannot be deleted from here (403): `feat/english-copy-4` stays on the remote; its content is on main (#1617, #1619).
+
+## 22 December, 23:55 UTC
+
+- **Merged since the last entry: #1623** (shared part 2, the sync and the TV) and **#1624** (reader 5's corrections). Main is
+  6acd2237d; its tree is exactly the staged one (ab26b1169). Their worktrees, branches and builds are gone.
+- **#1625** (shared part 1, the server's answers): one check had failed for the format of one worker file
+  (`workers/db-worker/src/moderation.ts`, wrong on main too). Fixed in 91001f680; `pr:validate` ends 0 here. Checks running.
+- **The eleventh Spanish, first half, is written, walked and committed** (`feat/native-v1-i18n-es-11`, two commits on the
+  staged main 4c6899936: 5fd2c23d3 the support note in English, 8fa09c62e ten catalogs with their glossary rows). Text in
+  `i18n-es-11/PR-BODY.md`. Its PR opens once #1625 is merged: `git rebase --onto origin/main 4c6899936` first.
+- **A new small PR is being weighed**: `feat/lean-language-loaders` (`/home/user/wt/lean-loaders`, c7a367d8d on 6acd2237d) leaves
+  the loaders of languages a build does not offer out of it. On the website 150 loaders were 9.5 kB of code and an empty
+  18.6 kB chunk in the offline cache; every further language would have added as much again to the first paint of the
+  pages that have the least room. Builds of main and of the branch are queued (`lean-loaders/logs`).
+- Running: shared-3's builder ((builder), on the staged 4c6899936: tell it to rebase when #1625 is merged), numbers-1
+  ((builder)), the German glossary draft ((builder)).
+- `local-progress` is shown by the phone (proved) and has its Spanish now. The release branch's store build misses nothing
+  else on main.
+- After that: the small account PR (refused name in English, a comment in `auth.ts`, the class name in the Piano's failed
+  import), a question before "Remove from this phone" in the Karaoke room's list, shared-3's hand-back, numbers-2.

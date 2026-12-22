@@ -49,23 +49,24 @@ Neither protocol's number changes.
 
 ## Proof
 
+On this head:
+
 | Gate | Result |
 | --- | --- |
 | `scripts/i18n-english-diff.mjs` | ends 1, see above |
-| `src/lib/sync`, the two-device walk and the pins | 258 tests in 12 files pass |
-| Typecheck, root | clean |
+| The sync's, the stage's and the Cast page's tests, the pins, the walks, `src/lib/i18n` | 711 tests in 46 files pass |
 | Layers, index | no new import that the metrics forbid, up to date |
 
-Those ran on this head. One commit before it, which differs by one test:
+On the same code before it came onto the newest `main`, which had changed none of these files:
 
 | Gate | Result |
 | --- | --- |
+| Typecheck, root and app | clean |
 | `vitest related` over the changed sources | 2,754 tests in 211 files pass |
-| `src/lib/i18n`, the app's catalogs, its TV and infrastructure tests | 321 tests in 31 files pass |
+| The app's catalogs, its TV and infrastructure tests | 169 tests in 22 files pass |
 | `test:scripts` | 416 pass |
-| Typecheck, app; prettier on the changed files | clean |
-| Of the same code before the last rebase: ESLint on the changed files | clean |
-| Of the same code before the last rebase: builds and their asserts | the store's contents and all contents pass; the website's seven asserts pass |
+| ESLint and prettier on the changed files | clean |
+| Builds and their asserts | the store's contents and all contents pass; the website's seven asserts pass |
 
 **Screenshots.** Two real browsers, linked to each other as two devices, and the pages a TV and a Chromecast load, each against `main`'s own build. In English all are the same to the pixel: 11 of the two devices, 6 of the TV's page, 6 of the Cast page, and the 24 of the repository's own `probe-tv-stage.mjs`. `main`'s pages, sent the new words, draw what they drew without them. In the pseudo-language each of two linked devices writes the same reason in its own language, with the same sizes.
 

@@ -1,39 +1,46 @@
 # Phase 6, shared part 1: what the servers answer, and the account's own errors: hand-back
 
 Branch `feat/native-v1-i18n-shared-1`, worktree `/home/user/wt/i18n-shared-1`,
-on origin/main **59c90466a** (#1621). Head **fb752b633**, six commits. Not pushed.
-aetheris007 is author and committer of every commit; no trailers. The tree is clean.
+on origin/main **59c90466a** (#1621). Head **fb752b633**, six commits. The tree is clean.
+aetheris007 is author and committer of every commit; no trailers.
+
+**I pushed nothing, but the branch is on the remote**, at this head: its ref there was moved by a push at
+20:51, 21:07 and 23:21 UTC today. None of my commands is a push and no hook makes one, so I take it for
+your safety copy. If it is not yours, look into it before you merge.
 
 Paths that are not in the repository are under
 `/tmp/claude-0/s/005646870485/scratchpad/i18n-shared-1/`.
 
-**Done.** Every refusal a phone's calls can meet now says a `code` beside its `error`,
-29 new ones, and nothing else of any answer changed. The app has its own line for each reason
-a phone draws and for each call that can fail: 40 keys, 41 strings, in four new modules.
-In English a singer reads what they read before, from either server, by either app: 35 pictures of a phone
-are the same to the pixel in all three pairs.
+**Done.** The refusals that a phone's account, block and report calls can meet now say a `code`
+beside their `error`: 29 new ones, and nothing else of any answer changed. The few that say none are
+listed below, with why. The app has its own line for each reason a phone draws and for each call that
+can fail: 40 keys, 41 strings, in four new modules. In English a singer reads what they read before,
+from either server, by either app: 35 pictures of a phone are the same to the pixel in all three pairs.
 In the pseudo-language no line of a server or a browser is left on any of those screens.
 
 **Look at these first:**
 
-1. **The head moved after you read the code, by a comment and a paragraph of docs.**
-   `git diff d04950a2c fb752b633` is all of it: my note in `CONVENTIONS.md` said that the
-   website's pages "load no messages", which is not so, and a comment in `account-error.ts` said
-   "most of" its pages where it is 17 of 52. The builds and the wide test run are of `d04950a2c`; what
-   the two lines can reach ran again on the head (Gates).
+1. **The head moved after you read the code, by one word of a comment and two bullets of docs.**
+   `git diff d04950a2c fb752b633` is all of it. My note in `CONVENTIONS.md` said that the website's
+   pages "load no messages", which is not so, and left out that the app in English draws the server's
+   sentence too. A comment in `account-error.ts` said "most of" the website's pages where it is 17 of
+   52. The builds and the wide test run are of `d04950a2c`; what these lines can reach ran again on
+   the head (Gates).
 2. **The English diff ends 1**, for three strings (The English diff). One is the constant part
    of a template. The other two are the server's sentences with a long dash, which no message
    may hold. No singer reads those two in English: there the server's own sentence is drawn.
 3. **The worker and the app can be released in either order.** Today's app against the new
    answers, and the new app against today's, are both tested and both photographed. Until the
    worker ships, a singer in Spanish reads the line of the call and not the reason: an expired
-   second factor says "That code did not match", a wait "Sign-in failed (429)". Once it
-   ships, the same app says the reason.
+   second factor says "That code did not match", a wait "Sign-in failed (429)", and a deletion held
+   for a refund "Could not delete account (409)", which loses the most. Once it ships, the same
+   app says the reason. So the worker is best out before the first store build in Spanish; the
+   release is the owner's call.
 4. **No key of a module on main was added, changed or removed.** The Spanish to write is the
    four new modules (What is left). Until then those lines read English in Spanish, as they do
    today.
 5. **First paint of the website: +366 bytes on Voice Mirror's four pages, which leaves 718 of
-   their 454,656.** It was 1,084. The next part that touches `auth-service.ts`, `api-fetch.ts` or
+   their 454,656.** They had 1,084. The next part that touches `auth-service.ts`, `api-fetch.ts` or
    anything else in `pitch-core` has that much and no more. Drum Night (527,760 of 528,000), Piano
    Night and every lesson: +0.
 6. The two you take yourself are untouched: the refused public name in English
@@ -52,7 +59,7 @@ Main has moved by #1622 since; it has no file in common with this branch.
 | `db7e7ca9d` | feat(i18n): Hold the account's lines to the slots they stand in | 3 | +82 |
 | `fb752b633` | docs(agent): Note how a server's refusal and a failed call are worded | 3 | +41 |
 
-60 files, @@SHORT@@; of that, tests and their stages are 21 files.
+60 files, +4,530 -402; the tests and their stages are 21 of them, +3,557 -48.
 
 ## What moved, file by file
 
@@ -203,15 +210,16 @@ that stood once stands twice, beside its call or in the worker's table, and in t
 - `singer-more-pseudo.test.tsx` (1): the button.
 
 **40 faults put into the code one at a time, 40 caught** (`tools/mutants.py`, `logs/mutants-1.log`,
-`mutants-2.log`): a code lost, swapped or renamed on the way, a wait without its seconds, a sentence
+`mutants-2.log`), in a copy that differs from the head in comments alone: a code lost, swapped or renamed on the way, a wait without its seconds, a sentence
 reworded in the worker, the service or the module alone, a line read once instead of where it is drawn, a
 seam never handed in or left behind, a dash or a line too long in a message. One got through at first: I had
 aimed it at the wrong test file, and the right one catches it.
 
 ## Budgets, and how they were measured
 
-In a store build at 390 and 320 px, each slot in its own font (`tools/measure-s1.mjs`). Then every budget
-was drawn at its full length in its slot (`tools/budgets-hold.mjs`, `logs/budgets-hold-1.log`): all hold.
+In my store build from just before the budgets were written, at 390 and 320 px, each slot in its own font
+(`tools/measure-s1.mjs`, `logs/measure-1.log`). Then every budget was drawn at its full length in its slot
+(`tools/budgets-hold.mjs`, `logs/budgets-hold-1.log`): all hold.
 
 | Slot | Font | Room at 390 / 320 px | A character, English / Spanish |
 | --- | --- | ---: | ---: |
@@ -298,7 +306,23 @@ Chunk lists: `logs/native/{store,all}-d04950a2c-chunks.txt`, `web/d04950a2c/chun
 
 ## Screenshots
 
-@@SHOTS@@
+In `shots/head/`, 35 pictures a set, each with `said.txt`, the lines as the page has them. Store builds of
+`d04950a2c` and of main at 59c90466a, against a stand-in server in the browser that answers with the worker's own
+sentences (`tools/shots-vs-server.mjs` holds them to `answer-codes.ts`: 15 checked, 0 differ). No request left
+the browser.
+
+| Set | App | Server | Width | Against main's app and today's server |
+| --- | --- | --- | ---: | --- |
+| `before-sentences` | main's | today's | 390 | |
+| `before-codes` | main's | with codes | 390 | 35 compared, 0 different |
+| `after-sentences` | mine | today's | 390 | 35 compared, 0 different |
+| `after-codes` | mine | with codes | 390 | 35 compared, 0 different |
+| `before-codes-320`, `after-codes-320` | both | with codes | 320 | one against the other: 35, 0 different |
+| `pseudo-sentences` | mine, `en-XA` | today's | 390 | 35 lines of 35 are the layer's |
+| `pseudo-codes`, `pseudo-codes-320` | mine, `en-XA` | with codes | 390, 320 | 35 of 35, both |
+
+Three sheets to look at: `sheet-english.png`, `sheet-pseudo.png` (a server with codes) and `sheet-today.png` (the same
+app against today's server).
 
 ## Decisions
 
@@ -339,10 +363,11 @@ instead of nothing.
 ## Noticed and left alone
 
 1. **You take these two.** The refused name on the Account name screen: in English a line of transport with an
-   address in it, which also runs off the right edge at 390 px. The good sentence is `nameNotAllowed`;
-   `AccountNameScreen.tsx` hands it over already, and only another language than English draws it. And the comment in `handleEmailCodeVerify`, which says that the second factor and the
-   recovery codes are kept while the batch below it deletes both. The batch is the side that is meant: a test holds
-   it ("wipes any pre-existing unverified TOTP and recovery codes on inbox reclaim",
+   address in it, which also runs off the right edge at 390 px. The good sentence is `nameNotAllowed`:
+   `AccountNameScreen.tsx` hands it over already, and only another language than English draws it. And the
+   comment in `handleEmailCodeVerify`, which says that the second factor and the recovery codes are kept,
+   while the batch below it deletes both. The batch is the side that is meant: a test holds it ("wipes any
+   pre-existing unverified TOTP and recovery codes on inbox reclaim",
    `node-tests/pre-account-takeover-integration.test.ts`).
 2. A suspended account, a rate limit or a missing key during Apple or Google sign-in all read "could not reach your
    account" on a phone: the native sign-in keeps the kind of failure and drops the reason.
