@@ -67,7 +67,7 @@ async function renderCreditsTab(isNative: boolean): Promise<void> {
  * module evaluation. That is seconds of work, and under a loaded full-suite
  * run it went past vitest's 5s default: the timeout left a panel mounted and
  * the NEXT case then found two of every test id. The budget is for the
- * import, not for anything the assertions wait on.
+ * imports, the lazy panel's too, not for anything else the assertions wait on.
  */
 const IMPORT_BUDGET_MS = 30_000
 
@@ -116,9 +116,15 @@ describe('SettingsPanel billing surfaces in a native build', () => {
     async () => {
       await renderCreditsTab(false)
 
-      // PricingPanel is lazy on the web now, so the panel arrives a microtask
-      // after the tab is clicked rather than with it.
-      expect(await screen.findByTestId('donate-panel')).toBeInTheDocument()
+      // PricingPanel is lazy on the web, so the panel comes after an import of
+      // its own, and the wait for it has the import's budget.
+      expect(
+        await screen.findByTestId(
+          'donate-panel',
+          {},
+          { timeout: IMPORT_BUDGET_MS },
+        ),
+      ).toBeInTheDocument()
       expect(screen.getByTestId('donate-kofi')).toBeInTheDocument()
       expect(hrefs().some((href) => href.includes('ko-fi.com'))).toBe(true)
       expect(
