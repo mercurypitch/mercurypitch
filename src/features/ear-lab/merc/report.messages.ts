@@ -248,7 +248,7 @@ const BUDGETS = {
 export const EAR_REPORT = /* @__PURE__ */ defineCopy(
   'i18n:ear-report',
   EN,
-  {},
+  { es: () => import('./report.messages.es') },
   { budgets: BUDGETS },
 )
 

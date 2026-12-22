@@ -54,10 +54,10 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.es', {
 
   // ── The row under the answers ──
   playsOnce: select({
-    rated: 'Con índice, suena una sola vez.',
-    sealed: 'Al calibrar, suena una sola vez.',
+    rated: 'Con índice, suena una vez.',
+    sealed: 'Al calibrar, suena una vez.',
   }),
-  replaysAfter: 'Podrás repetir tras responder.',
+  replaysAfter: 'Para repetir, responde.',
 
   // ── Compare, after a miss ──
   compare: 'Comparar: {answer} y, después, tu respuesta: {pick}',

@@ -210,6 +210,6 @@ const BUDGETS = {
 export const DRILL_ROOM = /* @__PURE__ */ defineCopy(
   'i18n:ear-drill-room',
   EN,
-  {},
+  { es: () => import('./drill-room.messages.es') },
   { budgets: BUDGETS },
 )

@@ -49,4 +49,8 @@ const EN = {
 
 export type EarHeadlineMessages = typeof EN
 
-export const EAR_HEADLINE = /* @__PURE__ */ defineCopy('i18n:ear-headline', EN)
+export const EAR_HEADLINE = /* @__PURE__ */ defineCopy(
+  'i18n:ear-headline',
+  EN,
+  { es: () => import('./ear-headline.messages.es') },
+)

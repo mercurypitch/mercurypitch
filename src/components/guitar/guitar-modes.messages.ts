@@ -331,6 +331,6 @@ const BUDGETS = {
 export const GUITAR_MODES = /* @__PURE__ */ defineCopy(
   'i18n:guitar-modes',
   EN,
-  {},
+  { es: () => import('./guitar-modes.messages.es') },
   { budgets: BUDGETS },
 )

@@ -32,6 +32,6 @@ const BUDGETS = {
 export const CONTOUR_DIRECTIONS = /* @__PURE__ */ defineCopy(
   'i18n:ear-contour-directions',
   EN,
-  {},
+  { es: () => import('./contour-directions.messages.es') },
   { budgets: BUDGETS },
 )
