@@ -120,13 +120,14 @@ export type EarDeskMessages = typeof EN
  *   weight, critique
  *                 as long as a drill's name may be (drills.messages.ts): the
  *                 lines they stand in count on that
- *
- * faultTold has none: over its strip the English of Mud, Pumping and Narrow
- * already runs off the screen's edge. Merc says it whole.
+ *   faultTold     over its strip, moved in as far as the screen asks: 358 px
+ *                 of Inter 600 at 15 px (7.77) between the screen's 16 px
+ *                 margins
  */
 const BUDGETS = {
   bandWord: 12,
   fault: 10,
+  faultTold: 46,
   weight: 14,
   critique: 14,
 } as const
