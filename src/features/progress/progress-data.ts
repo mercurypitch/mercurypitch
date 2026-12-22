@@ -18,7 +18,8 @@ import { loadProgressVoiceprints } from '@/db/services/voiceprint-service'
 import type { StoredChallengeTrace } from '@/features/challenges/challenge-trace'
 import { loadChallengeTrace } from '@/features/challenges/challenge-trace'
 import type { BuildProgressModelOptions, ProgressDataAvailability, ProgressModel, } from './model'
-import { buildProgressModel, challengeIdForRecord, PROGRESS_SESSION_LIMIT, } from './model'
+import { buildProgressModel, challengeIdForRecord } from './model'
+import { PROGRESS_SESSION_LIMIT } from './session-limit'
 
 export interface ProgressDataDependencies {
   loadProgressGrantContext: (options: {

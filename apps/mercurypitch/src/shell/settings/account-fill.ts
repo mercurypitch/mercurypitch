@@ -16,8 +16,8 @@
 import { currentAccountId } from '@/db/services/auth-service'
 import { loadProgressSessionRecords } from '@/db/services/session-service'
 import { loadProgressVoiceprints } from '@/db/services/voiceprint-service'
-import { PROGRESS_SESSION_LIMIT } from '@/features/progress/model'
 import { isProgressRun, runFromRecord } from '@/features/progress/run-kinds'
+import { PROGRESS_SESSION_LIMIT } from '@/features/progress/session-limit'
 
 const DUE_KEY = 'mp:account-fill-due'
 
