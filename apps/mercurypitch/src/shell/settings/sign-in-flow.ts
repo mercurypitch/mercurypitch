@@ -29,7 +29,7 @@ import { isTwofaChallenge, loginWithPassword, takeNativeTwofaChallenge, } from '
 import type { SignupContext } from '@/db/services/signup-context'
 import { NativeSignInError, signInWithApple, signInWithGoogle, } from '@/features/account/native-sign-in'
 import { deviceNoun } from '@/lib/device-noun'
-import { failureText } from '@/lib/no-answer-copy'
+import { failureLine } from '@/lib/no-answer-copy'
 import { SIGN_IN } from './sign-in.messages'
 
 export type SignInPane = 'methods' | 'email' | 'code' | 'password' | 'twofa'
@@ -40,8 +40,18 @@ export type SignInProvider = 'apple' | 'google'
 export type SignInFailure =
   /** Nothing reached the account: the named no-connection note. */
   | { kind: 'network' }
-  /** A sentence to show as it is. */
-  | { kind: 'message'; text: string }
+  /** A sentence to show as it is, written where it is drawn. */
+  | { kind: 'message'; readonly text: string }
+
+/** A failure that says `read()`, in the language the sheet shows then. */
+function saying(read: () => string): SignInFailure {
+  return {
+    kind: 'message',
+    get text() {
+      return read()
+    },
+  }
+}
 
 /** A provider's name, as the failures say it. */
 function providerName(provider: SignInProvider): string {
@@ -115,8 +125,7 @@ function failureOf(error: unknown): SignInFailure {
   if (error instanceof NativeSignInError && error.kind === 'network') {
     return { kind: 'network' }
   }
-  const text = failureText(error, String(error))
-  return { kind: 'message', text }
+  return saying(() => failureLine(error))
 }
 
 export function createSignInFlow(options: SignInFlowOptions): SignInFlow {
@@ -209,21 +218,23 @@ export function createSignInFlow(options: SignInFlowOptions): SignInFlow {
           setUnavailable((list) =>
             list.includes(provider) ? list : [...list, provider],
           )
-          setFailure({
-            kind: 'message',
-            text: SIGN_IN.unavailable(deviceNoun(), {
-              provider: providerName(provider),
-            }),
-          })
+          setFailure(
+            saying(() =>
+              SIGN_IN.unavailable(deviceNoun(), {
+                provider: providerName(provider),
+              }),
+            ),
+          )
           return
         }
         if (error.kind === 'invalid_token') {
           // The ceremony worked and the server refused it: configuration,
           // not anything the singer did.
-          setFailure({
-            kind: 'message',
-            text: SIGN_IN.invalidToken({ provider: providerName(provider) }),
-          })
+          setFailure(
+            saying(() =>
+              SIGN_IN.invalidToken({ provider: providerName(provider) }),
+            ),
+          )
           return
         }
         throw error

@@ -20,7 +20,7 @@ import { createSignal, For, Show, untrack } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import { AppleMark } from '@/components/account/AppleMark'
 import { KARAOKE_IMPORT } from '@/lib/native-build'
-import { failureText } from '@/lib/no-answer-copy'
+import { failureLine } from '@/lib/no-answer-copy'
 import { HistoryIcon, PersonIcon, TrashIcon, TrophyIcon, WaveIcon, } from '../icons'
 import { DELETE_ACCOUNT, DELETE_QUESTION } from './account-copy'
 import { deleteAccountHere } from './account-deletion'
@@ -51,7 +51,8 @@ function losses(signedIn: boolean): Loss[] {
 
 export function DeleteAccountScreen(): JSX.Element {
   const [busy, setBusy] = createSignal(false)
-  const [error, setError] = createSignal('')
+  /** What stopped the last try, kept as it was thrown. */
+  const [failure, setFailure] = createSignal<{ error: unknown } | null>(null)
   // Read once, as the screen opens: a deletion clears the token before the
   // app restarts, and a signed-in singer's lines must not turn into a
   // guest's in that moment.
@@ -61,11 +62,11 @@ export function DeleteAccountScreen(): JSX.Element {
 
   async function erase(): Promise<void> {
     setBusy(true)
-    setError('')
+    setFailure(null)
     try {
       await deleteAccountHere()
-    } catch (err) {
-      setError(failureText(err, DELETE_ACCOUNT_COPY.failed))
+    } catch (error) {
+      setFailure({ error })
       setBusy(false)
     }
   }
@@ -107,14 +108,16 @@ export function DeleteAccountScreen(): JSX.Element {
       <Show when={signedIn}>
         <p class="mp-set__caption">{DELETE_ACCOUNT.elsewhere}</p>
       </Show>
-      <Show when={error() !== ''}>
-        <p
-          class="mp-set__error"
-          role="alert"
-          data-testid="delete-account-error"
-        >
-          {error()}
-        </p>
+      <Show when={failure()}>
+        {(failed) => (
+          <p
+            class="mp-set__error"
+            role="alert"
+            data-testid="delete-account-error"
+          >
+            {failureLine(failed().error, DELETE_ACCOUNT_COPY.failed)}
+          </p>
+        )}
       </Show>
       <button
         type="button"

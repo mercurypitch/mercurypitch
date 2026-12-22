@@ -298,6 +298,8 @@ let unreachableWords: (() => string | null) | undefined
  * moment, until the returned release is called. Null keeps the notice's own.
  * The native app's first launch with no network has no streak or recording
  * yet for API_UNREACHABLE_MESSAGE to be about, so it says what still works.
+ * In another language than English the app gives that message's own line
+ * (`unreachable`, src/lib/account-errors.messages.ts).
  */
 export function sayApiUnreachable(words: () => string | null): () => void {
   unreachableWords = words

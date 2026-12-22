@@ -17,6 +17,8 @@
 
 import { createSignal, untrack } from 'solid-js'
 import { fetchWithDeadline } from '@/db/api-fetch'
+import type { AccountLine } from '@/lib/account-error'
+import { AccountError, accountError, accountNotice, notSignedIn, } from '@/lib/account-error'
 import { trackEvent } from '@/lib/analytics'
 import { API_BASE_URL } from '@/lib/defaults'
 import { beginGoogleReturn, EXPIRED_STATE_CODE, readGoogleReturn, UNSTARTED_RETURN_CODE, } from '@/lib/google-return-nonce'
@@ -208,17 +210,13 @@ export function requireBaseUrl(): string {
   return API_BASE_URL
 }
 
-class AuthHttpError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-    readonly code?: string,
-    /** The worker's response body, verbatim, for a screen that shows it. */
-    readonly detail?: string,
-  ) {
-    super(message)
-    this.name = 'AuthHttpError'
-  }
+/** The worker's refusal: its own sentence, or `english` and the status. */
+function refusal(
+  res: Response,
+  english: string,
+  own?: AccountLine,
+): Promise<AccountError> {
+  return accountError(res, `${english} (${res.status})`, own)
 }
 
 /**
@@ -236,8 +234,9 @@ class AuthHttpError extends Error {
 export function authErrorDetails(
   error: unknown,
 ): Record<string, unknown> | null {
-  if (!(error instanceof AuthHttpError)) return null
+  if (!(error instanceof AccountError)) return null
   const { detail, status, code } = error
+  if (status === undefined) return null
   let parsed: Record<string, unknown> = {}
   if (detail !== undefined && detail !== '') {
     try {
@@ -294,7 +293,8 @@ export function handleAuthErrorResponse(
   serverVerifiedToken = null
   authChanged()
   if (notifyUser) {
-    showNotification(ACCOUNT_SUSPENDED_MESSAGE, 'error', {
+    const line = accountNotice('suspended', ACCOUNT_SUSPENDED_MESSAGE)
+    showNotification(line, 'error', {
       channel: ACCOUNT_SUSPENDED_NOTIFICATION_CHANNEL,
       durationMs: 15000,
     })
@@ -333,7 +333,8 @@ export function handleCloudSessionRejected(notifyUser = true): boolean {
   serverVerifiedToken = null
   authChanged()
   if (notifyUser) {
-    showNotification(SESSION_REJECTED_MESSAGE, 'warning', {
+    const line = accountNotice('sessionEnded', SESSION_REJECTED_MESSAGE)
+    showNotification(line, 'warning', {
       channel: SESSION_REJECTED_NOTIFICATION_CHANNEL,
       durationMs: 15000,
     })
@@ -366,9 +367,9 @@ async function postAuth(
 ): Promise<AuthResponse> {
   const outcome = await postSignIn(route, body, userAction)
   if (isTwofaChallenge(outcome)) {
-    throw new AuthHttpError(
+    throw new AccountError(
       'This account needs a second factor. Sign in from the sign-in screen',
-      409,
+      { status: 409 },
     )
   }
   return outcome
@@ -395,30 +396,14 @@ async function postSignIn(
     { userAction },
   )
   if (!res.ok) {
-    // Surface the server's human-readable message ({"error": "…"}),
-    // not the raw JSON — this string is shown directly in the UI.
-    const detail = await res.text().catch(() => '')
-    let message = ''
-    let code = ''
-    try {
-      const parsed = JSON.parse(detail) as { error?: string; code?: string }
-      message = parsed.error ?? ''
-      code = parsed.code ?? ''
-    } catch {
-      /* not JSON */
-    }
+    const refused = await refusal(res, 'Sign-in failed', 'signInFailed')
     handleAuthErrorResponse(
       res.status,
-      detail,
+      refused.detail ?? '',
       route === 'anonymous' ? 'anonymous' : undefined,
       false,
     )
-    throw new AuthHttpError(
-      message !== '' ? message : `Sign-in failed (${res.status})`,
-      res.status,
-      code !== '' ? code : undefined,
-      detail,
-    )
+    throw refused
   }
   const outcome = (await res.json()) as SignInOutcome
   // How this device gets in, for the returning-visitor affordance. Recorded on
@@ -653,7 +638,7 @@ export async function requireAuth(
       return true
     } catch (err) {
       if (
-        err instanceof AuthHttpError &&
+        err instanceof AccountError &&
         err.status === 403 &&
         err.code !== ACCOUNT_SUSPENDED_CODE
       ) {
@@ -661,7 +646,7 @@ export async function requireAuth(
         setRequiresLogin(true)
         console.info('[auth] signed out — log in to sync personal data')
       } else if (
-        err instanceof AuthHttpError &&
+        err instanceof AccountError &&
         err.code === ACCOUNT_SUSPENDED_CODE
       ) {
         console.info('[auth] suspended account cannot sync personal data')
@@ -1279,7 +1264,7 @@ export function takeEmailVerifyResult(): EmailVerifyResult | null {
 /** Ask the server to re-send the confirm-your-email link. */
 export async function resendVerificationEmail(): Promise<void> {
   const token = getAuthToken()
-  if (token == null || token === '') throw new Error('Not signed in')
+  if (token == null || token === '') throw notSignedIn()
   const res = await fetchWithDeadline(
     `${requireBaseUrl()}/api/auth/resend-verification`,
     { method: 'POST', headers: { Authorization: `Bearer ${token}` } },
@@ -1287,7 +1272,7 @@ export async function resendVerificationEmail(): Promise<void> {
   )
   await handleAuthResponse(res)
   if (!res.ok) {
-    throw new Error(await extractError(res, 'Resend failed'))
+    throw await refusal(res, 'Resend failed', 'resendFailed')
   }
 }
 
@@ -1296,18 +1281,6 @@ export async function resendVerificationEmail(): Promise<void> {
 // Forgot-password emails a single-use link to the app's #/reset-password
 // form; completing it revokes every existing session server-side, so the
 // user signs in fresh with the password they just chose (no auto-login).
-
-/** Pull the server's {"error": …} message out of a failed response. */
-async function extractError(res: Response, fallback: string): Promise<string> {
-  const detail = await res.text().catch(() => '')
-  try {
-    const message = (JSON.parse(detail) as { error?: string }).error ?? ''
-    if (message !== '') return message
-  } catch {
-    /* not JSON */
-  }
-  return `${fallback} (${res.status})`
-}
 
 /** Ask the server to email a password-reset link. The response never
  *  reveals whether the address has an account. */
@@ -1325,7 +1298,7 @@ export async function requestPasswordReset(
     { userAction: true },
   )
   if (!res.ok) {
-    throw new Error(await extractError(res, 'Could not send the reset email'))
+    throw await refusal(res, 'Could not send the reset email', 'resetNotSent')
   }
 }
 
@@ -1337,7 +1310,7 @@ export async function checkResetToken(token: string): Promise<boolean> {
     `${requireBaseUrl()}/api/auth/reset-password?token=${encodeURIComponent(token)}`,
   )
   if (!res.ok) {
-    throw new Error(await extractError(res, 'Could not check the reset link'))
+    throw await refusal(res, 'Could not check the reset link')
   }
   const data = (await res.json()) as { valid?: boolean }
   return data.valid === true
@@ -1358,7 +1331,7 @@ export async function resetPassword(
     { userAction: true },
   )
   if (!res.ok) {
-    throw new Error(await extractError(res, 'Could not reset the password'))
+    throw await refusal(res, 'Could not reset the password', 'resetFailed')
   }
 }
 
@@ -1437,7 +1410,7 @@ const ACCOUNT_ERASURE_DEADLINE_MS = 60_000
  */
 export async function deleteAccount(): Promise<void> {
   const token = getAuthToken()
-  if (token == null || token === '') throw new Error('Not signed in')
+  if (token == null || token === '') throw notSignedIn()
   const res = await fetchWithDeadline(
     `${requireBaseUrl()}/api/auth/me`,
     { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } },
@@ -1450,7 +1423,7 @@ export async function deleteAccount(): Promise<void> {
   )
   await handleAuthResponse(res)
   if (!res.ok) {
-    throw new Error(await extractError(res, 'Could not delete account'))
+    throw await refusal(res, 'Could not delete account', 'deleteFailed')
   }
   // The account is gone, so there is nothing to sign back into and no
   // upgraded identity to remember — clear the signed-out flag too, letting

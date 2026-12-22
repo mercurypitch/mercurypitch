@@ -1,0 +1,27 @@
+// ============================================================
+// Password rules, the messages: what a new password has to have
+// ============================================================
+//
+// TRANSLATOR NOTE. Three short notes with a tick each, side by side under
+// the field a singer types a new password into: "8+ characters", "a letter",
+// "a number". Each turns green once what is typed has it. They read as one
+// list, so write them as its parts and not as sentences.
+//
+// The page's own hint in the empty field says the same three in one line
+// (`passwordHint`, reset-password.messages.ts): use its words.
+
+import { defineCopy } from '@/lib/i18n/copy'
+
+const EN = {
+  // {min} is how many characters at least, always 8. "+" is "or more".
+  length: '{min}+ characters',
+  letter: 'a letter',
+  number: 'a number',
+} as const
+
+export type PasswordRulesMessages = typeof EN
+
+export const PASSWORD_RULES = /* @__PURE__ */ defineCopy(
+  'i18n:password-rules',
+  EN,
+)
