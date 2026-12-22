@@ -37,9 +37,9 @@ Nothing else in the English files changes but the lines that load the Spanish an
 | The catalog tests and the practice rows', 165 tests | 0 |
 | Every test related to the changed files, 137 files, 1,545 tests | 0 |
 | The app's catalog test | 0 |
-| `pnpm run typecheck` | TSC |
-| ESLint and Prettier over the changed files | LINT |
-| The native build with every content, and the store build, each with its assert | BUILDS |
+| `pnpm run typecheck` | 0 |
+| ESLint and Prettier over the changed files | 0 |
+| The native build with every content, and the store build, each with its assert | 0 |
 | `gen-agent-index.mjs --check` | 0 |
 
 The whole lint, the metrics, both test suites and the other native builds run on this pull request.
