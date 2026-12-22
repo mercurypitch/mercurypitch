@@ -185,9 +185,9 @@ const EN = {
   time: '{time}s / {duration}s',
   // The button that chooses the recording.
   loadAudio: 'Load Audio',
-  // Four buttons in one row, which has no room to spare: play it, hold it,
-  // stop it, and one that says how the loop stands. The recording starts over
-  // at its end ("Loop"), or it does not.
+  // Four buttons in one row: play it, hold it, stop it, and one that says how
+  // the loop stands. The recording starts over at its end ("Loop"), or it does
+  // not.
   playAudio: 'Play',
   pauseAudio: 'Pause',
   stopAudio: 'Stop',
@@ -248,14 +248,25 @@ export type GuitarModesMessages = typeof EN
  *                 (5.66), notes 600 at 12.48 (6.3) and loadAudio 500 at 11.52
  *                 (5.74) with 26 px round it. Under the row, speed 600 at
  *                 11.52 px (5.82) and clearNotes on a button, round a slider
- *                 that takes 129 px at least
+ *                 left with 129 px here, and with less on a narrower phone
  *
- * Two rows have no room to spare, and their words have the English's length,
- * no more: Melody's, where the English wraps already (melodyPhase, noteOf,
- * score, length, lengthNotes, newPhrase, skip), and Transcribe's once a
- * recording is loaded, which runs 12 px past its end (transcribe, notes,
- * playAudio, pauseAudio, stopAudio, loop, noLoop). So has `density`, beside
- * the chords the jam has played.
+ * Two rows take a second line there (`.gp-transcription-hud` and `.gp-tt-hud`
+ * in guitar-practice.css). What the mode says has the first to itself, on
+ * one line, 282 px of it on the narrowest phone. The words on the second
+ * share it, and hold at these lengths all at once:
+ *
+ *   Melody        melodyPhase 600 at 13.12 px (6.58) over noteOf 400 at 11.52
+ *                 (5.66). Under them score 600 at 12.48 (6.3), length in the
+ *                 labels' font, lengthNotes in its list, 500 at 11.2 (5.57),
+ *                 and two buttons, newPhrase and skip, 400 at 12 (5.93):
+ *                 266 px for the five
+ *   Transcribe    with a recording loaded: transcribe over time or pressPlay,
+ *                 400 at 11.52 px (5.66). Under them notes and four buttons,
+ *                 playAudio, pauseAudio, stopAudio and loop or noLoop, 400 at
+ *                 12 (5.93): 173 px for the four
+ *
+ * `density` has the English's length, no more, beside the chords the jam has
+ * played.
  *
  * Each budget gets back what its placeholders count as written over what
  * they draw: `{note}`, `{root}`, `{seconds}` and a count two characters,
@@ -276,7 +287,7 @@ const BUDGETS = {
   score: 14,
   streak: 12,
   notes: 10,
-  skip: 4,
+  skip: 6,
   prev: 8,
   next: 9,
   findAll: 30,
@@ -287,11 +298,11 @@ const BUDGETS = {
   whatNote: 22,
   correct: 12,
   tryAgain: 12,
-  melodyPhase: 26,
+  melodyPhase: 42,
   noteOf: 14,
   length: 6,
   lengthNotes: 9,
-  newPhrase: 10,
+  newPhrase: 11,
   callPhase: 25,
   echoed: 35,
   echoDone: 12,
@@ -302,14 +313,16 @@ const BUDGETS = {
   stop: 7,
   singPhase: 22,
   totalFound: 17,
-  transcribe: 10,
+  transcribe: 24,
   loadToStart: 28,
+  pressPlay: 49,
+  time: 49,
   loadAudio: 16,
-  playAudio: 4,
-  pauseAudio: 5,
-  stopAudio: 4,
-  loop: 7,
-  noLoop: 7,
+  playAudio: 8,
+  pauseAudio: 7,
+  stopAudio: 6,
+  loop: 8,
+  noLoop: 8,
   speed: 18,
   clearNotes: 14,
   density: 13,

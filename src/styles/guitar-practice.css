@@ -711,8 +711,12 @@
 
 /* ── Note Locator Quiz HUD ──────────────────────────────────── */
 
+/* A practice row is two halves: what to do, and the counts or the buttons.
+   On a phone too narrow for both, the second takes a line of its own, so no
+   label breaks and none stands against a button. */
 .gp-quiz-hud {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: var(--spacing-sm);
@@ -817,6 +821,7 @@
 
 .gp-transcription-hud {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: var(--spacing-sm);
@@ -834,6 +839,7 @@
 
 .gp-transcription-right {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -842,6 +848,7 @@
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--text-primary);
+  white-space: nowrap;
 }
 
 .gp-transcription-progress {
@@ -855,6 +862,7 @@
   font-weight: 600;
   color: var(--green);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .gp-transcription-length {
@@ -867,6 +875,7 @@
 
 .gp-tt-hud {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: var(--spacing-sm);
@@ -884,6 +893,7 @@
 
 .gp-tt-right {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -892,12 +902,14 @@
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--text-primary);
+  white-space: nowrap;
 }
 
 .gp-tt-progress {
   font-size: 0.72rem;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .gp-tt-score {
@@ -905,6 +917,7 @@
   font-weight: 600;
   color: var(--green);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .gp-tt-load-btn {
@@ -937,10 +950,14 @@
   color: var(--accent);
   font-variant-numeric: tabular-nums;
   min-width: 70px;
+  white-space: nowrap;
 }
 
+/* `min-width: 0` lets the slider give way: a browser draws a range 129 px
+   wide at least, which pushed the button beside it off a 320 px phone. */
 .gp-tt-speed-slider {
   flex: 1;
+  min-width: 0;
   max-width: 160px;
   -webkit-appearance: none;
   appearance: none;
@@ -974,6 +991,7 @@
 
 .gp-callresponse-hud {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: var(--spacing-sm);
@@ -1018,8 +1036,10 @@
 
 .gp-caged-hud {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: var(--spacing-sm);
   padding: 8px 12px;
   margin: -4px 0 4px 0;
   background: var(--bg-secondary);
@@ -1057,8 +1077,10 @@
 
 .gp-singtofret-hud {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: var(--spacing-sm);
   padding: 8px 12px;
   margin: -4px 0 4px 0;
   background: var(--bg-secondary);
@@ -1099,8 +1121,10 @@
 
 .gp-chordprog-hud {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: var(--spacing-sm);
   padding: 8px 12px;
   margin: -4px 0 4px 0;
   background: var(--bg-secondary);
