@@ -28,7 +28,8 @@ import { LIT_PROBE } from './lit-probe.messages'
 const CADENCE = ['I', 'IV', 'V', 'I']
 const LAMP_W = 50
 const LAMP_GAP = 10
-/** The degrees of the major scale, by semitone: the long ticks. */
+/** The degrees of the major scale, by semitone: the long ticks among
+ *  Gravity's twelve. Seven degrees are all the scale's own. */
 const DIATONIC = new Set([0, 2, 4, 5, 7, 9, 11])
 const ORB_X = 168
 const R = 62
@@ -66,10 +67,8 @@ export function LitProbe(props: TuningForkProps): JSX.Element {
     const reveal = props.reveal
     if (reveal === null) return -1
     if (reveal.semitone !== undefined) return rowOf(reveal.semitone)
-    const degree = HOME_DEGREES.find(
-      (d) => String(d.degree) === String(reveal.degree),
-    )
-    return rowOf(degree?.semitone)
+    // On the scale in hand: a song's sixth stands on La or on Le.
+    return rows().findIndex((row) => degreeLabel(row) === String(reveal.degree))
   }
   const pickRow = (): number =>
     props.reveal?.correct === false ? rowOf(props.reveal.picked) : -1
@@ -236,7 +235,7 @@ export function LitProbe(props: TuningForkProps): JSX.Element {
       />
       <For each={rows()}>
         {(row, i) => {
-          const diatonic = DIATONIC.has(row.semitone)
+          const diatonic = rows().length === 7 || DIATONIC.has(row.semitone)
           return (
             <>
               <line

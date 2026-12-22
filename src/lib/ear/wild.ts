@@ -18,6 +18,7 @@
 import type { EarBankItem } from './banks'
 import type { IdentificationDrill } from './drills'
 import { findIdentificationDrill } from './drills'
+import type { ScaleDegree } from './item-bank'
 import { HOME_DEGREES } from './item-bank'
 import { EAR_WILD } from './wild.messages'
 
@@ -169,6 +170,16 @@ export function numeralOf(degree: number, mode: WildMode): string {
 export function solfegeOfDegree(degree: number, mode: WildMode): string {
   const table = mode === 'major' ? MAJOR_SOLFEGE : MINOR_SOLFEGE
   return table[Math.min(7, Math.max(1, Math.round(degree))) - 1]
+}
+
+/** The song's seven degrees as a scale draws them: a minor key's third is
+ *  Me, three semitones up, and not the major scale's Mi. */
+export function songScale(mode: WildMode): ScaleDegree[] {
+  return scaleSteps(mode).map((semitone, i) => ({
+    degree: i + 1,
+    semitone,
+    solfege: solfegeOfDegree(i + 1, mode),
+  }))
 }
 
 /** A phrase in syllables, as the player's record keeps a missed one: the

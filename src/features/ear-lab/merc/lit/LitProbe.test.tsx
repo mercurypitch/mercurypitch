@@ -1,10 +1,11 @@
 // Home's and Gravity's orb: nothing on the scale until the reveal; then
-// the degree in the orb and its place lit, a wrong pick marked red, and
-// Gravity's scale the twelve.
+// the degree in the orb and its place lit, a wrong pick marked red,
+// Gravity's scale the twelve, and a song's scale its own mode's.
 
 import { cleanup, render } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it } from 'vitest'
 import { GRAVITY_DEGREES } from '@/lib/ear/item-bank'
+import { songScale } from '@/lib/ear/wild'
 import { LitProbe } from './LitProbe'
 
 afterEach(cleanup)
@@ -36,6 +37,36 @@ describe("Home's glass orb", () => {
     expect(part('degree')?.textContent).toBe('6')
     expect(part('answer')).not.toBeNull()
     expect(part('pick')).toBeNull()
+  })
+
+  it("names a minor song's degrees, and lights the one that sounded", () => {
+    render(() => (
+      <LitProbe
+        cadenceStep={4}
+        ringing={false}
+        listening={false}
+        scale={songScale('minor')}
+        reveal={{ degree: '6', solfege: 'Le', correct: false }}
+      />
+    ))
+    const names = [...document.querySelectorAll('[data-instrument] > text')]
+    expect(names.slice(-8).map((name) => name.textContent)).toEqual([
+      'Do',
+      'Re',
+      'Me',
+      'Fa',
+      'Sol',
+      'Le',
+      'Te',
+      'home',
+    ])
+    // The thread ends level with the name of what sounded.
+    const le = names.find((name) => name.textContent === 'Le')
+    const thread = part('answer')?.querySelector('path')?.getAttribute('d')
+    expect(Number(thread?.split(' ').at(-1))).toBeCloseTo(
+      Number(le?.getAttribute('y')) - 4,
+      1,
+    )
   })
 
   it("marks a wrong pick on Gravity's twelve", () => {
