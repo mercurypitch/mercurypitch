@@ -28,8 +28,8 @@ const SAID = [
   ],
   [
     'weekly',
-    'Weekly',
-    'Sing the Legend, the week’s shared take. Ranked, and the board resets when the week does.',
+    'Legend',
+    'Sing the Legend, one melody that everyone shares. Ranked, and the board starts over with each new Legend.',
   ],
 ] as const
 
@@ -53,7 +53,7 @@ describe('the four kinds of run', () => {
       'Practice',
       'Exercise',
       'Challenge',
-      'Weekly',
+      'Legend',
     ])
   })
 })

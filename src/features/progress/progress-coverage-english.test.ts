@@ -72,7 +72,7 @@ describe('the foot of the page, word for word', () => {
     'says %s',
     (_, input, read) => {
       expect(foot(input)).toBe(
-        `${read} · 13 calendar weeks. Session, exercise, challenge and weekly results share this record source.`,
+        `${read} · 13 calendar weeks. Session, exercise, challenge and Legend results share this record source.`,
       )
     },
   )
@@ -140,7 +140,7 @@ describe('every label and its line, by its own id', () => {
     expect(read({ ...MEASURED, currentStreak: 3 })).toEqual({
       sessions: [
         'All scored sessions currently available',
-        'Session, exercise, challenge and weekly results share this record source.',
+        'Session, exercise, challenge and Legend results share this record source.',
       ],
       rhythm: [
         '13 calendar weeks',

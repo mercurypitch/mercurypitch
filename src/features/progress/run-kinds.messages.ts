@@ -10,9 +10,10 @@
 //              Scored for the singer alone
 //   exercise   a drill from the exercise library
 //   challenge  a set task, the same for everyone, so its runs are ranked
-//   weekly     a go at Sing the Legend: the take the app sets each week,
-//              which everybody sings. "Legend" is the room's name and
-//              stays in English
+//   weekly     a go at Sing the Legend: one melody that everybody sings,
+//              open for some weeks until the next one opens, so never name
+//              a period ("weekly", "this week"). "Legend" is the room's
+//              name and stays in English
 //
 // A kind has three names, by where it is read. `pill` stands beside a count
 // of runs or over the kind's explanation. `run` says what one run was.
@@ -28,7 +29,7 @@ const EN = {
     practice: 'Practice',
     exercise: 'Exercise',
     challenge: 'Challenge',
-    weekly: 'Weekly',
+    weekly: 'Legend',
   }),
 
   // What one run was: a tag beside its name, a row of a week's list, or the
@@ -59,9 +60,10 @@ const EN = {
       'A drill from the exercise library. Fixed material, so your own runs are comparable with each other over time.',
     challenge:
       'A set task with a fixed target. Everyone sings the same thing, so these are ranked.',
-    // The board is the week's ranking, which starts empty each week.
+    // The board is the ranking of one Legend. The next one opens with an
+    // empty board.
     weekly:
-      'Sing the Legend, the week’s shared take. Ranked, and the board resets when the week does.',
+      'Sing the Legend, one melody that everyone shares. Ranked, and the board starts over with each new Legend.',
   }),
 } as const
 

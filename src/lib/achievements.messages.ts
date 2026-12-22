@@ -31,8 +31,9 @@
 //   exercise drill, drill
 //                        a run of an exercise, such as Long Note
 //   challenge            a short exercise with a goal to reach
-//   Legend               the melody every singer can take on, a new one
-//                        each week. "Legend" stays in English, as
+//   Legend               the melody every singer can take on, open for some
+//                        weeks until the next one. Never name a period
+//                        ("weekly"). "Legend" stays in English, as
 //                        "Karaoke" does
 //   the Ascent           the website's course of practice week by week, a
 //                        climb: write the name it has in your language
@@ -69,7 +70,7 @@ const EN = {
   // One challenge.
   Challenger: 'Challenger',
   'Challenger: line': 'Finish your first challenge',
-  // One go at a week's Legend. The app calls every such go a Legend Attempt
+  // One go at a Legend. The app calls every such go a Legend Attempt
   // (run-kinds.messages.ts): write it as it is there.
   'Legend Attempt': 'Legend Attempt',
   'Legend Attempt: line': 'Take on a Legend once',

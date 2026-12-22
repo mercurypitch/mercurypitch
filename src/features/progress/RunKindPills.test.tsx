@@ -21,7 +21,7 @@ describe('RunKindPills', () => {
     expect(
       screen.getByText('Exercise').previousElementSibling,
     ).toHaveTextContent('2')
-    expect(screen.getByText('Weekly').previousElementSibling).toHaveTextContent(
+    expect(screen.getByText('Legend').previousElementSibling).toHaveTextContent(
       '1',
     )
   })
@@ -39,7 +39,7 @@ describe('RunKindPills', () => {
 
   it('shows every kind at zero when nothing has been run at all', () => {
     render(() => <RunKindPills runs={[]} />)
-    for (const label of ['Practice', 'Exercise', 'Challenge', 'Weekly']) {
+    for (const label of ['Practice', 'Exercise', 'Challenge', 'Legend']) {
       expect(screen.getByText(label).previousElementSibling).toHaveTextContent(
         '0',
       )

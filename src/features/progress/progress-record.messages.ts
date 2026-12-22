@@ -21,7 +21,8 @@
 //   loaded      what the page has read of the history so far. A long
 //               history is read in part, and the page says so
 //   Legend Attempt
-//               a go at Sing the Legend, the take everybody sings each week.
+//               a go at Sing the Legend, one melody that everybody sings
+//               until the next one opens. Never name a period ("weekly").
 //               "Legend" stays in English, as "Karaoke" does
 //
 // `{name}` is what a run or a mark is called: an exercise, a song, a

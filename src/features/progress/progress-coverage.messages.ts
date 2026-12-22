@@ -34,7 +34,7 @@ const EN = {
   // A whole sentence, the last at the foot of the page: runs of every kind
   // are counted together.
   sessionsSource:
-    'Session, exercise, challenge and weekly results share this record source.',
+    'Session, exercise, challenge and Legend results share this record source.',
 
   // The weeks the page draws, Monday to Sunday.
   weeks: '13 calendar weeks',

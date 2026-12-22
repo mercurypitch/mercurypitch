@@ -14,7 +14,7 @@ export const MESSAGES = registerCatalog('i18n:run-kinds.es', {
     practice: 'Práctica',
     exercise: 'Ejercicio',
     challenge: 'Reto',
-    weekly: 'Semanal',
+    weekly: 'Legend',
   }),
 
   run: select({
@@ -35,10 +35,10 @@ export const MESSAGES = registerCatalog('i18n:run-kinds.es', {
     practice:
       'Canto libre sobre una melodía que eliges tú. Se puntúa para ti y nunca entra en una clasificación: la dificultad la pones tú.',
     exercise:
-      'Un ejercicio de la biblioteca. El material es fijo, así que tus rondas se pueden comparar entre sí con el tiempo.',
+      'Un ejercicio de la biblioteca. El material es fijo, así que tus rondas se pueden comparar entre sí a lo largo del tiempo.',
     challenge:
       'Una tarea con un objetivo fijo. Todo el mundo canta lo mismo, así que hay clasificación.',
     weekly:
-      'Canta en Legend la melodía de la semana, la misma para todo el mundo. Hay clasificación, y empieza de cero cada semana.',
+      'Canta en Legend la misma melodía que todo el mundo. Hay clasificación, y empieza de cero con cada melodía nueva.',
   }),
 } satisfies Translation<RunKindMessages>)
