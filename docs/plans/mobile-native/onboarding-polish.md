@@ -1,7 +1,9 @@
 # The native onboarding, from one TestFlight run to a first run worth keeping
 
-**Status**: phases 1 to 5 built on one branch, a commit a phase. Phase 6 is
-the wider app and is not started. The device checks at the end are open.
+**Status**: phases 1 to 5 built on one branch, a commit a phase, and Merc's
+spoken lines with them. Phase 6 is the wider app and is not started. The owner
+answered what was open on 22 December 2026 (at the end). The device checks are
+open.
 
 One run of TestFlight 0.8.61 on an iPhone said the first run is too long, does
 not hear the first note, and asks for too many taps. This plan takes every
@@ -57,8 +59,8 @@ He can sing words, by the way that did work for
 [that game's songbook](../../../art/glass-adventure/voice/v7-songbook/README.md):
 a singer's take turned into his voice, its pitch put back afterwards. Three takes
 meant to be copied were turned down there, for unclear words, so the melody sung
-that way would need the owner's ear. It costs credits, as spoken lines would.
-Both are in phase 6 for the owner to say yes to.
+that way would need the owner's ear: it is in phase 6. What he says is in the app
+now ([below](#merc-says-his-lines)).
 
 ## The first run, before and after
 
@@ -70,7 +72,7 @@ Both are in phase 6 for the owner to say yes to.
 | To the reveal | See my voice                                               | By itself                                                                                                                      |
 | Reveal        | Continue. No way back                                      | Keep my voiceprint. A small button to find it again, and Share                                                                 |
 | Melody        | One tap plays Merc and then counts the singer in, silently | Merc sings it on arrival. Three notes or the whole line. Hear it as often as wanted. A tap means "I sing now", counted 3, 2, 1 |
-| The end       | Lands on the warm-up                                       | "Pitch is one part of singing", with three doors: warm up, train your ear, sing a song                                         |
+| The end       | Lands on the warm-up                                       | "Pitch is one part of singing", with three doors: warm up, train your ear, sing karaoke                                        |
 
 Both builds walked by the same script, with the same synthetic singer:
 
@@ -81,14 +83,18 @@ Both builds walked by the same script, with the same synthetic singer:
 | Singing at a phone's usual level (0.05 RMS)              | Caught in 3.3 to 3.8 s                 | Caught in 1.3 s                    |
 | Taps from the first screen to the end, without the offer | 7                                      | 5                                  |
 | Time to the end, 2 s of reading before each tap          | About 50 s, then a four minute warm-up | About 52 s, then three doors       |
+| The same, every line of Merc's heard to its end          | He said nothing                        | About 62 s, then three doors       |
 | Merc's slide, on its way: time the pitch stands still    | 35 to 56%                              | None, an even 9 semitones a second |
 | Merc's slide, on its way: how far the loudness swings    | 4.6 to 8.0 dB                          | 1.0 to 1.8 dB                      |
 
 So the run is no shorter by the clock. It is two taps lighter, and nothing
 follows it unless the singer picks it. The time the first note gave back went to
 Merc: he now shows the second slide too, and sings the melody once before the mic
-opens. If the run still feels long on a phone, cut the two pauses of three
-seconds (`MOMENT_MS` in `moment.ts`) first, then the account step.
+opens. What he says adds ten seconds for a singer who hears him out, most of it
+before the two slides; a tap on the mic cuts him off and starts the singer's
+turn. If the run still feels long on a phone, shorten those two lines first, then
+the three seconds the note stays up (`MOMENT_MS` in `moment.ts`), then the
+account step.
 
 ## Phases
 
@@ -109,9 +115,9 @@ One rule: **if the chart draws it, it counts.**
 - A short note gets "Hold it a little longer", not a new take. Sound with no
   note in it gets "Come a little closer" after 5 s, and silence gets an easier
   ask. After 30 s of neither, the mic shuts and Continue without the mic shows.
-- The web's First Light had the same bar. It now measures the room before it
-  asks for a note, so talk in the room starts nothing, and a note held for a
-  second starts the take however loud the room was.
+- The web's First Light has the same bar, with a button beside it that starts the
+  take by hand. It is left as it is: this work changes nothing in the website's
+  first run, and a fix there wants a pull request of its own.
 
 Left out on purpose: telling a loud, steady hum from a voice. A hum over the
 chart's level with a clear pitch would be drawn, and so counted.
@@ -173,6 +179,42 @@ chart's level with a clear pitch would be drawn, and so counted.
   owns, or, in a build without Cloud, with its own songs. See all the rooms goes to
   the alley. The run no longer ends inside a warm-up nobody asked for.
 
+### Merc says his lines
+
+Asked for by the owner on 22 December 2026 and built with the phases above. His
+bubble showed every line and he said none of them. Now 36 are recorded, in the
+voice of the premium rooms, and a singer hears about eight in a run. The words
+are in `onboarding.messages.ts`, the recordings in `src/onboarding/voice/`, and a
+test holds one to the other.
+
+| When                           | What he says                                                                                                                  | The run waits |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| The first note's screen        | "Sing me one note, any note."                                                                                                 | No            |
+| The same, not met in the alley | "Hi, I'm Merc." first                                                                                                         | No            |
+| No note heard, the mic shut    | "I didn't hear a note. Tap the mic to try again."                                                                             | No            |
+| Before his slide down          | "Start near your speaking voice. Glide down while it's easy."                                                                 | 4 s           |
+| Before his slide up            | "Now glide up while it's easy."                                                                                               | 2 s           |
+| The same, to a deep voice      | "Now glide up, and stop before it turns thin or cracks."                                                                      | 4 s           |
+| No slide heard                 | "I couldn't follow that one. Tap the mic and glide on 'ooo'."                                                                 | No            |
+| The slides stayed on one note  | "That stayed close to one note. Tap the mic and glide further."                                                               | No            |
+| The voiceprint card            | "That's your voiceprint. It changes as you practice."                                                                         | No            |
+| The melody comes up            | "Listen first, then sing it back."                                                                                            | 3 s           |
+| He has sung it                 | "New to singing? Hear it a few times, or start with three notes."                                                             | No            |
+| He has sung the three notes    | "Three notes, each a step lower. Hear them as often as you like."                                                             | No            |
+| No melody heard                | "I couldn't hear that one. Tap the mic and sing it back."                                                                     | No            |
+| The melody scored              | One of 22, from "All ten. Clean." to "Your voice is still warming up. Try three notes first."                                 | No            |
+| The last screen                | "Pitch is one part of singing. Breath, tone, timing and feeling shape how you sound too. Exercises and songs build them all." | No            |
+
+- He never talks while the singer sings. The mic hears whatever the phone plays,
+  so a take waits until the speaker has been clear of him.
+- What he asks and explains he says once. What he answers he says every time.
+- A tap cuts him off and goes on. So does leaving the app.
+- A line with a note's name in it ("That's an E3.") is not recorded, and stays
+  silent.
+- His recordings are English. In Spanish the bubble is their subtitle, as in the
+  premium rooms.
+- They add 1.2 MB to the app, and a build without the onboarding carries none.
+
 ### 6. The wider app (not started)
 
 Found while walking the app around the onboarding, in the order they matter to
@@ -190,26 +232,28 @@ a new singer:
    can start from the note just sung.
 6. No link to the video lessons was found in the native app.
 7. Progress prints the text of an error when it cannot load.
-8. Merc's ElevenLabs voice for the onboarding: about ten spoken lines, and the
-   melody sung with its words. Costs credits, so it waits for a yes.
+8. The melody sung by Merc with its words, by the way that worked for the
+   songbook (above). It costs credits and wants the owner's ear.
 
-## For the owner to decide
+## What the owner decided
 
-1. **Where the account ask goes.** It stays on the reveal, as its main button,
-   named for what it does. Somebody who skips it is asked once more after the
-   melody, as somebody who skipped the range already was. The other choice is
-   after the melody only.
-2. **The Cloud offer** keeps its rules and its place: after the melody, once an
+Asked with the first version of this work, answered on 22 December 2026:
+
+1. **The account ask stays on the reveal**, behind Keep my voiceprint. Somebody
+   who skips it is asked once more after the melody, as somebody who skipped the
+   range already was.
+2. **The Cloud offer keeps its rules and its place**: after the melody, once an
    install, with one install in ten held out. A singer who skipped the range or
-   the card meets two sheets in a row there: Save your progress, then the offer.
-   The other choice is to leave the offer out for them.
-3. **The warm-up is a door now, not the landing.** The run used to end on its
-   path by design. If too few take the door, the path can come back for singers
-   who did well on the melody.
-4. **What "done" counts.** Skipping the melody now finishes the run, so it counts
-   as done; it used to count as not now. Which door was taken is not counted yet:
-   the server refuses names it does not know, so that waits for it.
-5. **Merc's voice** in phase 6: the spoken lines, and the melody with its words.
+   the card may meet two sheets in a row there, Save your progress and then the
+   offer. That is fine.
+3. **The warm-up is a door, not the landing.** Three doors on what to do next:
+   warm up, train your ear, sing karaoke.
+4. **A run whose melody was skipped is not finished.** It counts as "not now", as
+   it did before this work, and only a singer who sang the melody counts as done.
+   The onboarding does not come back either way. Which door was taken is not
+   counted yet: the server refuses names it does not know, so that waits for it.
+5. **Merc speaks.** His lines are above. The melody sung with its words is still
+   open, in phase 6.
 
 ## To check on a phone
 
@@ -220,3 +264,6 @@ Nothing here can be checked from a browser:
    softly at arm's length, and in a noisy room.
 3. How Merc's glide and the count's tones sound through the phone's speaker,
    and that the mic does not hear them as the singer.
+4. His spoken lines: that the first is heard on the first run, straight from the
+   Sing door; that they are as loud as his singing, with the mic open and with it
+   shut; and that a take after one of them does not start on the end of it.

@@ -11,9 +11,9 @@
 // THE RUN GOES ON BY ITSELF where there is nothing to choose. The probe's
 // fake voice (its tone file) sings one note, on one tap of the mic, which
 // says it listens and stops by itself; the note is named, and the range
-// comes up on the mic already open. Merc shows each slide before the
-// singer's, two slides over the tone file's three notes, and a range is
-// measured between two of them, the pins and the voiceprint kept; the card
+// comes up on the mic already open. Merc says what to do and shows each slide
+// before the singer's, two slides over the tone file's three notes, and a range
+// is measured between two of them, the pins and the voiceprint kept; the card
 // comes by itself, its twin found. Find my range again and Skip on it bring
 // the same card back. Keep my voiceprint brings Keep (beat 7) over the
 // layer, the voiceprint on it, and the anonymous identity is asked for as it
@@ -25,6 +25,11 @@
 // to give one. Pitch is one part of singing, and three doors: the Warm-up's
 // lands on its path, which draws in, Merc hopping beside its first stop, and
 // the Sing room waits under it until Back brings it up, live.
+//
+// What Merc says aloud is followed from each recording's file to its start on
+// the page's clock: his ask, each slide, the card, the melody, how it went and
+// the last step, once each and in that order, and never while it is the
+// singer's turn, on any walk.
 //
 // Skip, top right, goes past one step to the next, and is away until the mic
 // is answered, as the screen before the system's alert has no way past it.
@@ -256,6 +261,80 @@ function watch() {
   })
 }
 
+/**
+ * What Merc says aloud, as the page plays it: a recording is followed from its
+ * file to its decode to its start, so this is what went to the speaker and
+ * when, not what the app meant to say. And any time he was still on well into
+ * the singer's turn: the mic hears whatever the phone plays. The moment let by
+ * is a tap's, which takes him off as it opens the mic, and the take waits for.
+ */
+function listenToMerc() {
+  window.__mpSpoken = []
+  window.__mpSpokeOver = []
+  const lineOf = new WeakMap()
+  const read = window.fetch
+  window.fetch = async (...asked) => {
+    const response = await read.apply(window, asked)
+    const url = String(asked[0]?.url ?? asked[0])
+    const line = /merc-onboarding-([a-z-]+)-[\w-]{8}\.mp3$/u.exec(url)?.[1]
+    if (line !== undefined) {
+      const bytes = response.arrayBuffer.bind(response)
+      response.arrayBuffer = async () => {
+        const file = await bytes()
+        lineOf.set(file, line)
+        return file
+      }
+    }
+    return response
+  }
+  const decode = BaseAudioContext.prototype.decodeAudioData
+  BaseAudioContext.prototype.decodeAudioData = async function (file, ...rest) {
+    const line = lineOf.get(file)
+    const buffer = await decode.call(this, file, ...rest)
+    if (line !== undefined) lineOf.set(buffer, line)
+    return buffer
+  }
+  const onPage = (ctx, at) =>
+    performance.now() + Math.max(0, at - ctx.currentTime) * 1000
+  const takeOf = new WeakMap()
+  const { start, stop } = AudioBufferSourceNode.prototype
+  AudioBufferSourceNode.prototype.start = function (when = 0, ...rest) {
+    const line = this.buffer === null ? undefined : lineOf.get(this.buffer)
+    if (line !== undefined) {
+      const from = onPage(this.context, when)
+      const take = { line, from, to: from + this.buffer.duration * 1000 }
+      takeOf.set(this, take)
+      window.__mpSpoken.push(take)
+    }
+    return start.call(this, when, ...rest)
+  }
+  AudioBufferSourceNode.prototype.stop = function (when = 0) {
+    const take = takeOf.get(this)
+    if (take !== undefined) {
+      take.to = Math.min(take.to, onPage(this.context, when))
+    }
+    return stop.call(this, when)
+  }
+  const theirs = () =>
+    window.mpOnboarding?.().phase === 'listen' ||
+    ['down', 'up'].includes(window.mpOnboardingRange?.().phase) ||
+    window.mpOnboardingLine?.().phase === 'turn'
+  let since = null
+  setInterval(() => {
+    if (!theirs()) {
+      since = null
+      return
+    }
+    const now = performance.now()
+    since ??= now
+    const on = window.__mpSpoken.find(({ from, to }) => now > from && now < to)
+    if (on === undefined || now - since < 150) return
+    if (!window.__mpSpokeOver.includes(on.line)) {
+      window.__mpSpokeOver.push(on.line)
+    }
+  }, 50)
+}
+
 async function boot(
   browser,
   args,
@@ -311,6 +390,7 @@ async function boot(
   })
   await page.addInitScript(kit.seed, args.theme)
   await page.addInitScript(watch)
+  await page.addInitScript(listenToMerc)
   await page.addInitScript(fresh, {
     flag: FLAG,
     group,
@@ -1089,6 +1169,61 @@ async function openAtSingDoor(page, frame, kit) {
   if (await skipInReach(page)) {
     throw new Error('hello: Skip in reach before the mic')
   }
+}
+
+/** Merc has begun to say `line` aloud, within a step. */
+async function expectAloud(page, kit, line, how) {
+  await page
+    .waitForFunction(
+      (want) =>
+        window.__mpSpoken.some(
+          (take) => take.line === want && performance.now() >= take.from,
+        ),
+      line,
+      { timeout: kit.stepTimeoutMs },
+    )
+    .catch(async () => {
+      const said = await page.evaluate(() =>
+        window.__mpSpoken.map((take) => take.line),
+      )
+      throw new Error(
+        `${how}: Merc never says ${line} aloud, only [${said.join(', ')}]`,
+      )
+    })
+}
+
+/** All Merc has said aloud, in order, none of it over the singer's turn. */
+async function spokenSoFar(page, how) {
+  const { said, over } = await page.evaluate(() => ({
+    said: window.__mpSpoken.map((take) => take.line),
+    over: window.__mpSpokeOver,
+  }))
+  if (over.length > 0) {
+    throw new Error(`${how}: Merc talks over the singer: ${over.join(', ')}`)
+  }
+  return said
+}
+
+/**
+ * What he says in a run with nothing skipped: what he asks and explains once,
+ * though the range came up a second time, and one word on how the melody went.
+ * No hello: he has said it in the alley, in his bubble (alley-greeting.ts).
+ */
+function expectAllAloud(said) {
+  const told = [
+    'ask',
+    'slide-down',
+    'slide-up',
+    'voiceprint',
+    'line-ask',
+    'line-go',
+  ]
+  const verdict = said[told.length]
+  const want = [...told, verdict, 'next']
+  if (verdict === 'next' || said.join() !== want.join()) {
+    throw new Error(`the whole run: Merc says [${said.join(', ')}] aloud`)
+  }
+  return said.join(', ')
 }
 
 /**
@@ -1888,6 +2023,7 @@ async function walkRange(browser, args, frame, kit) {
     // ── Beat 1: Merc's welcome in the alley ───────────────────
     const welcome = await expectWelcome(page, args, frame, kit)
     await openAtSingDoor(page, frame, kit)
+    await expectAloud(page, kit, 'ask', 'the Sing door')
     const { note, said, took } = await nameOneNote(page, kit)
 
     // ── The range, then the card, each by itself ──────────────
@@ -1898,6 +2034,7 @@ async function walkRange(browser, args, frame, kit) {
     await expectSwap(page, kit, 'view', 'the card')
     await expectStep(page, 3, 'the card')
     expectNoMint(mints, 'the card')
+    await expectAloud(page, kit, 'voiceprint', 'the card')
     await shoot('onboarding-reveal')
 
     // ── Find my range again, and Skip on it: the card there was ──
@@ -1925,12 +2062,19 @@ async function walkRange(browser, args, frame, kit) {
     await expectLine(page, kit, "Keep's Not now")
     await expectSwap(page, kit, 'fade', "Keep's Not now")
     const sung = await singLine(page, kit, 'the line', shoot)
+    await page.waitForFunction(
+      () => window.__mpSpoken.at(-1)?.line !== 'line-go',
+      undefined,
+      { timeout: kit.stepTimeoutMs },
+    )
     await shoot('onboarding-line-result')
 
     // ── Continue: no price here, so no beat 9; the last beat ──
     await page.locator(CONTINUE).tap()
     const next = await expectNext(page, kit, events, 'Continue on the line')
     const offer = await expectNoOffer(page, kit, 'Continue on the line')
+    await expectAloud(page, kit, 'next', 'Continue on the line')
+    const aloud = expectAllAloud(await spokenSoFar(page, 'the whole run'))
     await shoot('onboarding-next')
 
     // ── Its first door: the Warm-up's path ────────────────────
@@ -1988,7 +2132,7 @@ async function walkRange(browser, args, frame, kit) {
         ? ''
         : ` (on his way, mid-move: ${range.crossed}; clear once he arrived)`
     return [
-      `beat 1: ${welcome}; the Sing door: up over the held room, rail aside; hello and the example; one tap of the mic, which says it listens and stops by itself: ${note} named in ${took} ("${said}"); the range by itself, by a View Transition: ${range.low} to ${range.high} from two slides${crossed}, kept as a voiceprint; the card by itself, by a View Transition: ${card}, no identity asked for yet; Find my range again, and Skip on it: the same card; Keep my voiceprint: Keep by a cross-fade, ${keep}; the anonymous identity asked for as it opened; Keep's Not now: the sung line, Merc's own first with the mic shut, then a tap and a count from three, from MIDI ${sung.tonic}, "${sung.score}" (Merc: "${sung.said}"), the lane agreeing, the mic shut; Continue: ${offer}; the last beat, ${next}; Warm up: ${landing}, the room live under the transport, flag done; ${counts}, the line's band ${band.replace('native_onboarding_line_sung_', '')}; parked and back, not again`,
+      `beat 1: ${welcome}; the Sing door: up over the held room, rail aside; hello and the example; one tap of the mic, which says it listens and stops by itself: ${note} named in ${took} ("${said}"); the range by itself, by a View Transition: ${range.low} to ${range.high} from two slides${crossed}, kept as a voiceprint; the card by itself, by a View Transition: ${card}, no identity asked for yet; Find my range again, and Skip on it: the same card; Keep my voiceprint: Keep by a cross-fade, ${keep}; the anonymous identity asked for as it opened; Keep's Not now: the sung line, Merc's own first with the mic shut, then a tap and a count from three, from MIDI ${sung.tonic}, "${sung.score}" (Merc: "${sung.said}"), the lane agreeing, the mic shut; Continue: ${offer}; the last beat, ${next}; Merc aloud, once each and never over the singer: ${aloud}; Warm up: ${landing}, the room live under the transport, flag done; ${counts}, the line's band ${band.replace('native_onboarding_line_sung_', '')}; parked and back, not again`,
     ]
   } finally {
     await context.close()
@@ -2082,6 +2226,7 @@ async function walkSkip(browser, args, frame, kit) {
       { swap: 'fade' },
     )
     await expectHeldOut(page, "Keep's Not now, held out")
+    await spokenSoFar(page, 'Skip on the range')
     const room = await expectRoom(page, kit, 'ear-lab', 'Train your ear')
     if (errors.length > 0) throw new Error(`page error: ${errors.join(' | ')}`)
     const crossed =
@@ -2128,6 +2273,8 @@ async function walkSkipAll(browser, args, frame, kit) {
     if (back !== null && back.phase !== 'ready') {
       throw new Error(`Skip on the line: Merc is still in ${back.phase}`)
     }
+    await expectAloud(page, kit, 'next', 'Skip all the way')
+    await spokenSoFar(page, 'Skip all the way')
     const room = await expectRoom(page, kit, 'karaoke', 'Sing karaoke')
     expectEndCounted(events, false, 'Skip all the way')
     const counts = exitCounts(events)
@@ -2235,6 +2382,8 @@ async function walkKeepRange(browser, args, frame, kit) {
       .waitFor({ state: 'hidden', timeout: kit.stepTimeoutMs })
     await page.locator('[data-rail-item="stage"]').click()
     await expectUp(page, kit, "the rail's Sing, a range kept")
+    // His first line needs the clock that tap starts, as the Sing door's does.
+    await expectAloud(page, kit, 'ask', "the rail's Sing")
     const { note } = await nameOneNote(page, kit, { saved: true })
     await kit.shoot(page, shotsFor(args, frame), 'onboarding-saved-note')
 
@@ -2258,6 +2407,7 @@ async function walkKeepRange(browser, args, frame, kit) {
       sung: false,
     })
     const offer = await expectNoOffer(page, kit, 'Skip on the line')
+    await spokenSoFar(page, 'from Keep')
     await page.locator(ALL_ROOMS).tap()
     const alley = await expectAlley(page, kit, 'See all the rooms')
     expectEndCounted(events, false, 'See all the rooms')
