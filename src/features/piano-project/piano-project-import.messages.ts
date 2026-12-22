@@ -25,7 +25,20 @@ const EN = {
 
 export type PianoProjectImportMessages = typeof EN
 
+/**
+ * The longest sentence that still ends on the status line, which holds 135
+ * characters on a phone held sideways (midi-picker-status.messages.ts): 40
+ * for what was being done, 7 for "Error: ", and the rest.
+ */
+const BUDGETS = {
+  invalid: 88,
+  noRoom: 88,
+  notSaved: 88,
+} as const
+
 export const PIANO_PROJECT_IMPORT = /* @__PURE__ */ defineCopy(
   'i18n:piano-project-import',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

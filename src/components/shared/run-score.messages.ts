@@ -36,4 +36,29 @@ const EN = {
 
 export type RunScoreMessages = typeof EN
 
-export const RUN_SCORE = /* @__PURE__ */ defineCopy('i18n:run-score', EN)
+/**
+ * The longest text each line of the box takes at 390 px, measured in a
+ * store-contents build at 390 by 844. The box grows with its longest line
+ * over the keys of the piano. At two thirds of the screen a line has 230 px
+ * there and 226 px in the Guitar room, whose box has more padding: the 226,
+ * over the wider of an English and a Spanish sample's average advance in its
+ * font.
+ *
+ *   complete   Inter 700 at 9 px in capitals, 0.72 px between letters (6.23
+ *              px a character)
+ *   grade      Inter 600 at 13 px (6.53)
+ *   facts      Inter 400 at 11 px (5.43), 41 drawn. `{n}` and `{combo}` are
+ *              four digits at most, two fewer than they count as written
+ */
+const BUDGETS = {
+  complete: 36,
+  grade: 34,
+  facts: 43,
+} as const
+
+export const RUN_SCORE = /* @__PURE__ */ defineCopy(
+  'i18n:run-score',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

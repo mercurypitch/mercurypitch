@@ -113,4 +113,89 @@ const EN = {
 
 export type PianoRoomMessages = typeof EN
 
-export const PIANO_ROOM = /* @__PURE__ */ defineCopy('i18n:piano-room', EN)
+/**
+ * The longest text each tight slot holds, measured in a store-contents build
+ * at 390 by 844, and at 844 by 390 for what a phone held upright does not
+ * draw: a slot's width over the wider of an English and a Spanish sample's
+ * average advance in its font. What is not listed wraps, or is a name for a
+ * screen reader.
+ *
+ *   the chips      Inter 600 at 11.84 px (5.94 px a character). They share
+ *                  366 px, the song's at most 179.4 of them, so the tempo's
+ *                  has 154.6 px less its padding, 26 drawn, and Pick a song
+ *                  144.5 px after its mark
+ *   labels         96 px of Inter 700 at 11.84 px (5.99) while a song plays:
+ *                  the row less its four round buttons, the gaps and the
+ *                  button's padding
+ *   the options    a row is 350 px: its label, a 12 px gap and its control.
+ *                  Headings take it whole, Inter 600 at 11.2 px in capitals,
+ *                  1.57 px between letters (8.41). Labels are Inter 400 at
+ *                  14.72 px (7.27): Tempo and Volume 198 px beside a slider,
+ *                  27 drawn, Speed 262 px, Play mode and MIDI input 168 px
+ *                  beside a select at its 170 px at most, Cycles 222 px
+ *                  beside its stepper, 30 drawn, a switch's row 294 px, and
+ *                  Zoom 258 px beside its two buttons, 35 drawn. Once and
+ *                  Repeat stand in such a select: 128 px of Inter 500 at
+ *                  12 px (5.98)
+ *   guide          384 px of the system's monospace at 10.4 px in capitals,
+ *                  0.94 px between letters (7.19): the bar over the notes
+ *                  between a phone's insets, 750 px, less what its two
+ *                  buttons take (practice-view.messages.ts)
+ *   dropMidi       712 px of Inter 700 at 13.76 px (6.96) between the same
+ *                  insets
+ *
+ * And drawn on the canvas in the system's sans serif, at 390 px:
+ *
+ *   selectSong     362 px at 18 px (8.28)
+ *   score, combo   bold 20 px (9.95), on one line. The score of four digits
+ *                  comes within 12 px of a combo of two already, so it has
+ *                  the English's own length. The combo stands in the middle:
+ *                  121 px from such a score to as far on the other side, 12
+ *                  drawn
+ *   hits           116 px at the right of a combo of two digits, at 13 px
+ *                  (5.98): 19 drawn
+ *   getReady, paused
+ *                  the same 116 px, bold 14 px (6.97)
+ *   bar            81 px at 10 px (4.6), the width of the two lowest keys,
+ *                  whose notes pass over it: 17 drawn
+ *
+ * Each budget gets back what its placeholders count as written over what
+ * they draw: `{bpm}`, `{zoom}`, `{volume}`, `{hit}`, `{total}` and `{bar}`
+ * three digits, `{cycle}`, `{cycles}`, `{combo}` and `{missed}` two, and
+ * `{score}` four.
+ */
+const BUDGETS = {
+  tempoChip: 31,
+  pickSong: 24,
+  labels: 16,
+  playback: 41,
+  tempo: 29,
+  speed: 36,
+  playMode: 23,
+  once: 21,
+  repeat: 21,
+  cycles: 41,
+  volume: 32,
+  display: 41,
+  noteLabels: 40,
+  zoom: 38,
+  input: 41,
+  midiKeyboard: 40,
+  midiInput: 23,
+  guide: 53,
+  dropMidi: 102,
+  selectSong: 43,
+  score: 14,
+  combo: 17,
+  hits: 31,
+  getReady: 16,
+  paused: 16,
+  bar: 19,
+} as const
+
+export const PIANO_ROOM = /* @__PURE__ */ defineCopy(
+  'i18n:piano-room',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

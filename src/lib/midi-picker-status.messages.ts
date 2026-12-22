@@ -20,7 +20,8 @@
 //
 // "1 notes" is the English as it stands, with no form of its own for one; a
 // language with one gives it its own form. The line never wraps: what does
-// not fit is cut off at its end.
+// not fit is cut off at its end, on a phone held upright after some sixty
+// letters, so what matters most comes first.
 
 import { defineCopy, plural } from '@/lib/i18n/copy'
 
@@ -56,7 +57,44 @@ const EN = {
 
 export type MidiPickerStatusMessages = typeof EN
 
+/**
+ * The longest text the song bar holds, measured in a store-contents build:
+ * in the Guitar room, which draws the bar on a phone held upright too, at 390
+ * by 844, and in both rooms on one held sideways, at 844 by 390.
+ *
+ *   selectSong   the song's button is 240 px at most: 202 px of Inter 700 at
+ *                13.12 px (6.64 px a character)
+ *   the line     Inter 400 at 10.88 px (5.37), cut off at its end: 336 px
+ *                upright, 62 drawn, and 728 px sideways between the insets
+ *                of a phone with a notch, 135 drawn
+ *
+ * Upright, a song's name of thirty letters already cuts the English off, so
+ * `loaded`, `loadedWithBacking` and `drumsOnly` have its own length, no more.
+ * The two counts end the line, where the cut falls first, and have what still
+ * ends sideways: 12 drawn and 32, beside a song's name of 30, a track's of 20
+ * and numbers of four digits. A reason is cut off in any language, so the
+ * words before it have half of the line upright (`importFailed`). Only the
+ * Piano room says `trackNotSaved`, sideways, before 95 of a reason: "Error: "
+ * and a sentence of piano-project-import.messages.ts.
+ */
+const BUDGETS = {
+  selectSong: 30,
+  parsing: 62,
+  noNotes: 62,
+  importFailed: 39,
+  drumsOnly: 80,
+  loaded: 45,
+  loadedWithBacking: 55,
+  scoredNotes: 11,
+  backingNotes: 31,
+  choosePitched: 62,
+  drumsNotScored: 62,
+  trackNotSaved: 48,
+} as const
+
 export const MIDI_PICKER_STATUS = /* @__PURE__ */ defineCopy(
   'i18n:midi-picker-status',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

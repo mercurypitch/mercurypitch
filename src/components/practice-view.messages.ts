@@ -30,7 +30,29 @@ const EN = {
 
 export type PracticeViewMessages = typeof EN
 
+/**
+ * The longest text each slot of the bar holds on a phone held sideways,
+ * measured in a store-contents build at 844 by 390, over the wider of an
+ * English and a Spanish sample's average advance in its font. Between the
+ * insets of a phone with a notch the bar has 750 px, and without its icons
+ * and its padding 604 px for words.
+ *
+ *   melody, notation   110 px each, Inter 650 at 11.52 px (5.92 px a
+ *                      character)
+ *   lanes, score       the 384 px that leaves, one line of Inter 400 at
+ *                      11.04 px (5.45). The room's name stands over it
+ *                      (`guide` in piano-room.messages.ts)
+ */
+const BUDGETS = {
+  lanes: 70,
+  score: 70,
+  melody: 18,
+  notation: 18,
+} as const
+
 export const PRACTICE_VIEW = /* @__PURE__ */ defineCopy(
   'i18n:practice-view',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

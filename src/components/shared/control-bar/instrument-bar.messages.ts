@@ -73,7 +73,21 @@ const EN = {
 
 export type InstrumentBarMessages = typeof EN
 
+/**
+ * The longest text for the one word that is drawn, measured in a
+ * store-contents build at 390 by 844: `noMidiInput` is the first entry of
+ * the list of keyboards. In the phone's options a select is 170 px at most,
+ * which leaves an entry 128 px of Inter 500 at 12 px (5.98 px a character).
+ * The bar's own list is as wide as its words. The rest are names and tips,
+ * and a notice that wraps.
+ */
+const BUDGETS = {
+  noMidiInput: 21,
+} as const
+
 export const INSTRUMENT_BAR = /* @__PURE__ */ defineCopy(
   'i18n:instrument-bar',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

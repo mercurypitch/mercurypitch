@@ -80,4 +80,40 @@ const EN = {
 
 export type SheetMusicMessages = typeof EN
 
-export const SHEET_MUSIC = /* @__PURE__ */ defineCopy('i18n:sheet-music', EN)
+/**
+ * The longest text each side of the heading holds on a phone held sideways,
+ * measured in a store-contents build at 844 by 390, over the wider of an
+ * English and a Spanish sample's average advance in its font. Between its
+ * icon and the inset of a phone with a notch the heading has 725 px for the
+ * two.
+ *
+ *   following, clickToSeek
+ *              290 px at the right, one line of Inter 400 at 10.56 px (5.21
+ *              px a character)
+ *   kicker     the 435 px that leaves, the system's monospace at 9.28 px in
+ *              capitals, 1.02 px between letters (6.6): 65 drawn, of which
+ *              the key takes 27
+ *   keyName, ownScale
+ *              the same 27 drawn, as the Sing room's chip has for the same
+ *              words. `{key}` draws two of the five it counts as written
+ *
+ * Compose, a page of the website, draws the rest of the heading:
+ * `clickToAdd`, `clickToScrub`, `edit` and `scrub` are measured with it. The
+ * lines in the place of the staff wrap. The Karaoke studio's panel, which no
+ * phone draws, can be narrower: the right side ends in "…" there, and the
+ * kicker wraps.
+ */
+const BUDGETS = {
+  kicker: 43,
+  keyName: 30,
+  ownScale: 30,
+  following: 55,
+  clickToSeek: 55,
+} as const
+
+export const SHEET_MUSIC = /* @__PURE__ */ defineCopy(
+  'i18n:sheet-music',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)
