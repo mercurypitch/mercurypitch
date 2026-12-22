@@ -33,4 +33,6 @@ const EN = {
 
 export type VoiceNamesMessages = typeof EN
 
-export const VOICE_NAMES = /* @__PURE__ */ defineCopy('i18n:voice-names', EN)
+export const VOICE_NAMES = /* @__PURE__ */ defineCopy('i18n:voice-names', EN, {
+  es: () => import('./voice-names.messages.es'),
+})
