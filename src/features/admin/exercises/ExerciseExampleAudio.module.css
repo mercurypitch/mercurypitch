@@ -547,7 +547,10 @@
   }
 }
 
-@container exercise-editor (max-width: 760px) {
+/* The editor's own width (ExerciseEditor.module.css), as the nearest
+   container: the website's build keeps a container's name to its own
+   stylesheet, so asking for it by name here matches nothing. */
+@container (max-width: 760px) {
   .recorderActions {
     grid-template-columns: 1fr;
   }
@@ -571,7 +574,7 @@
   }
 }
 
-@container exercise-editor (max-width: 460px) {
+@container (max-width: 460px) {
   .recorder,
   .review {
     padding: 12px;
