@@ -1,5 +1,5 @@
 // ============================================================
-// The V keys in the native app
+// The V keys and "?" in the native app
 // ============================================================
 //
 // Voice control has no place in the native app yet: its shell draws no web
@@ -8,6 +8,10 @@
 // that nothing on screen showed or could stop, and Shift+V opened the list of
 // what it answers to. In the native build neither key does anything, and
 // both are left to the page. useKeyboardShortcuts.test.ts keeps the web's.
+//
+// "?" is the same: the sheet it opens is the website's list of keys, voice
+// control's two among them, and it came up over the app on a tablet with a
+// keyboard.
 
 import { createRoot, createSignal } from 'solid-js'
 import { describe, expect, it, vi } from 'vitest'
@@ -24,6 +28,7 @@ function mountShortcuts(handlers: {
   onVoiceToggle?: () => void
   onShowVoiceCommands?: () => void
   onMicToggle?: () => void
+  onToggleShortcutHelp?: () => void
 }) {
   const [playMode, setPlayMode] = createSignal<PlaybackMode>(PLAYBACK_MODE_ONCE)
   return createRoot((disposeRoot) => {
@@ -86,6 +91,20 @@ describe('the V keys in the native app', () => {
 
     expect(mic).toHaveBeenCalledTimes(1)
     expect(m.defaultPrevented).toBe(true)
+    dispose()
+  })
+})
+
+describe('"?" in the native app', () => {
+  it("opens no list of the website's keys", async () => {
+    const help = vi.fn()
+    const dispose = mountShortcuts({ onToggleShortcutHelp: help })
+    await Promise.resolve()
+
+    const question = keydown({ code: 'Slash', key: '?', shiftKey: true })
+
+    expect(help).not.toHaveBeenCalled()
+    expect(question.defaultPrevented).toBe(false)
     dispose()
   })
 })

@@ -253,6 +253,20 @@ const WEB_SIGN_IN = [
 ]
 
 /**
+ * Three cards of the website's that the app draws none of. The first two open
+ * by a setting that comes to a phone with its account; the third lists keys,
+ * voice control's among them, and an iPad's keyboard has a "?".
+ */
+const WEB_CARDS = [
+  ['Run Complete!', "the website's card for a finished run"],
+  ['Session Complete!', "the website's card for a finished session"],
+  [
+    'Voice commands panel',
+    "the website's list of keys (KeyboardShortcutOverlay)",
+  ],
+]
+
+/**
  * The launch offer, in no native build at all. Each is the piece it is, when
  * it shows up.
  */
@@ -1522,6 +1536,19 @@ export function main(argv) {
       webSignIn.length === 0,
       `${label}: the web sign-in dialog is not in the bundle`,
       `Found ${webSignIn.join('; ')}. Something renders the web AuthModal without the IS_NATIVE_BUILD fold (src/App.tsx) or reaches it from the shell${synced ? ', or this is a stale bundle cap sync did not overwrite' : ''}. The native way in is the shell's sign-in sheet; openAuthModal routes to it.`,
+    )
+
+    const webCards = []
+    for (const file of assets) {
+      for (const [needle, what] of WEB_CARDS) {
+        if (contains(file, needle))
+          webCards.push(`${needle} (${what}) in ${file}`)
+      }
+    }
+    record(
+      webCards.length === 0,
+      `${label}: the website's result cards and list of keys are not in the bundle`,
+      `Found ${webCards.join('; ')}. Something draws them without the IS_NATIVE_BUILD fold (src/App.tsx)${synced ? ', or this is a stale bundle cap sync did not overwrite' : ''}. A take has its own sheet in the Sing room.`,
     )
 
     // OFFER

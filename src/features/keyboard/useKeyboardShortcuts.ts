@@ -173,7 +173,10 @@ export function useKeyboardShortcuts(handlers: KeyboardShortcutHandlers): void {
     }
 
     // ── ? — toggle shortcut help overlay ──────────────────
+    // The website's own sheet: it lists voice control, which the native app
+    // has no place for, so the app draws none and leaves the key to the page.
     if (
+      !IS_NATIVE_BUILD &&
       e.code === 'Slash' &&
       e.shiftKey &&
       !isTyping &&
