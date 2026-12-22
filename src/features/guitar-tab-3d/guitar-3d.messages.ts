@@ -241,6 +241,6 @@ const BUDGETS = {
 export const GUITAR_3D = /* @__PURE__ */ defineCopy(
   'i18n:guitar-3d',
   EN,
-  {},
+  { es: () => import('./guitar-3d.messages.es') },
   { budgets: BUDGETS },
 )

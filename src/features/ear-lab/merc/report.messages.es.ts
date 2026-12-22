@@ -27,7 +27,7 @@ export const MESSAGES = registerCatalog('i18n:ear-report.es', {
     level: 'Igual que el {date}.',
   }),
   noSlips: 'Ninguna confusión hasta ahora.',
-  slipsMost: 'Lo que más se escapa: {expected} te suena a {answered}.',
+  slipsMost: 'Lo que más se escapa: «{expected}» te suena a {answered}.',
 
   // ── The switch: how far back the charts go ──
   range: 'Periodo de las gráficas',
