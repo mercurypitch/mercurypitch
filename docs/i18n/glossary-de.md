@@ -629,3 +629,282 @@ A noun is given with its article, because everything around it follows from that
 | unblock (a singer)                              | on a button, `Entblocken`, `Wird entblockt …`; in a sentence, `die Blockierung von {name} aufheben` | Both are what German social apps say, and neither is the verb banned in section 9.                                             | `entsperren` (a phone), `freigeben` (to share)               |
 | Blocked today; Blocked {n} days ago; Blocked    | `Heute blockiert`; `Vor {n} Tagen blockiert`; `Blockiert`                                           | After `vor` the plural ends in `n`: `vor 1 Tag`, `vor 3 Tagen`. In a sentence, `diese Person`.                                 | `Blockierter Sänger`                                         |
 | Contact us (a row; a button; a link in a line)  | `Kontakt`; `An Mercury Pitch schreiben`; `Schreib uns`                                              |                                                                                                                                | `Kontaktiere uns`                                            |
+
+### 4.5 Buttons and actions
+
+A button is an infinitive (`Speichern`), and so is a switch that names what it does (`Morgen um 8:30
+Uhr erinnern`). The same act said to the singer in a sentence is the `du` imperative (`Behalte den
+Durchgang`), so the table gives the two in pairs. The object stands before an infinitive and after an
+imperative: `Songs verwalten`, but `Verwalte deine Songs`.
+
+- **The ending of the imperative.** Short where German says it short: `sing`, `hör`, `lass`, `setz`,
+  `mach`, `geh`, `bleib`, `schreib`, `pass`. With an `e` where the word needs one to be said:
+  `halte`, `tippe`, `warte`, `atme`, `öffne`, `starte`, and as the store listing has them, `fülle`,
+  `summe`, `finde`, `schalte`, `behalte`. A few change their vowel and never take the `e`: `nimm`,
+  `sieh`, `gib`, `lies`, `sprich`.
+- **A verb in two parts** comes apart in a sentence: `Melde dich an`, `Hör gut zu`. So a button named
+  in a sentence is quoted whole, as it stands on the screen: `Tippe auf „Song importieren“.` A place
+  in the settings goes the same way: `in den Einstellungen unter „Blockierte Personen“`.
+- **What the app does on its own** has a subject (`Die App hört eine Sekunde zu`, `Unser Server trennt
+den Song`) or stands in the passive (`Wird gespeichert …`), so it never reads as an order.
+
+| English                         | On the button                                                                                    | Said to the singer                                | Avoid                                                                             |
+| ------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Start                           | `Starten`; with a name, `Zuhause starten`                                                        | `Starte`                                          | `Beginnen`, `Los`                                                                 |
+| Stop                            | `Stopp`                                                                                          | `Zum Stoppen tippen`                              | `Anhalten` (a car), `Beenden` (End: the run is over for good)                     |
+| Pause; Resume                   | `Pause`; `Fortsetzen`                                                                            | `Setz die Übung fort`                             | `Pausieren`                                                                       |
+| Play (a sound)                  | `Abspielen`; where it is short, `Hören`                                                          | `Spiel es ab`                                     | `Wiedergeben`                                                                     |
+| Listen                          | `Anhören`                                                                                        | to a voice, `Hör zu`; to a take, `Hör ihn dir an` |                                                                                   |
+| Listen again (to the singer)    | `Noch mal singen`                                                                                | `Sing noch mal`                                   | `Noch mal anhören` (the singer would do it)                                       |
+| Continue                        | `Weiter`                                                                                         |                                                   | `Fortfahren` (an office)                                                          |
+| Keep going                      | `Weitermachen`                                                                                   | `Mach weiter`; on a held note, `Halte weiter`     |                                                                                   |
+| Sing on (First note)            | `In Karaoke weitersingen` over the mic; `Singen` on a song's row, where the title needs the room | `Sing weiter`                                     | `Weiter in Karaoke` (it reads as "next")                                          |
+| Keep (a take, a song)           | `Behalten`                                                                                       | `Behalte ihn`                                     | `Halten` (a note)                                                                 |
+| Save                            | `Speichern`                                                                                      | `Speichere`                                       | `Sichern` (a backup)                                                              |
+| Discard                         | `Verwerfen`                                                                                      | `Verwirf ihn`                                     | `Wegwerfen`                                                                       |
+| Delete                          | `Löschen`                                                                                        | `Lösche`                                          | `Entfernen` (section 4.4)                                                         |
+| Reset (a level, to 100%)        | `Zurücksetzen`                                                                                   | `Setz ihn zurück`                                 | `Reset`                                                                           |
+| Manage (songs, a subscription)  | `Verwalten`: `Songs verwalten`                                                                   | `Verwalte`                                        | `Managen`                                                                         |
+| Share                           | `Teilen`                                                                                         | `Teile`                                           | `Sharen`, and `teilen` for a split song (section 4.4)                             |
+| Try again; Again                | `Noch mal versuchen`; `Noch mal`                                                                 | `Versuch es noch mal`                             | `Nochmal` in one word, `Erneut` (an office)                                       |
+| Ask support                     | `Hilfe anfragen`                                                                                 | `Schreib uns`                                     | `Support kontaktieren`                                                            |
+| Compare (two answers)           | `Vergleichen`                                                                                    | `Vergleiche`                                      |                                                                                   |
+| Skip; Skip for now              | `Auslassen`; `Vorerst auslassen`                                                                 | `Lass den Stopp aus`                              | `Überspringen` (12 characters of 10 in the Warm-up, and it has Leap's verb in it) |
+| Not now                         | `Nicht jetzt`                                                                                    |                                                   | `Später` (a promise)                                                              |
+| Watch; Watch again (a demo)     | `Ansehen`; `Noch mal ansehen`                                                                    | `Sieh es dir an`                                  | `Anschauen`                                                                       |
+| Try it (after a demo)           | `Ausprobieren`                                                                                   | `Probier es aus`                                  | `Versuchen`                                                                       |
+| Done                            | `Fertig`                                                                                         |                                                   | `Erledigt` (a chore)                                                              |
+| Next; Back                      | `Weiter`; `Zurück`                                                                               |                                                   | `Nächster`, `Nächste` (each needs to know its noun)                               |
+| Close; Cancel                   | `Schließen`; `Abbrechen`                                                                         | `Schließ`; `Brich ab`                             | `Kündigen`, `Stornieren`                                                          |
+| Got it                          | `Verstanden`                                                                                     |                                                   | `Alles klar`                                                                      |
+| Clear finished (sent songs)     | `Fertige entfernen`                                                                              |                                                   | `Fertige löschen` (the songs stay in the library)                                 |
+| Remove (a melody from the room) | `Entfernen`: the melody stays in the library                                                     | `Nimm sie aus dem Raum`                           | `Löschen` (it deletes)                                                            |
+| Rename                          | `Umbenennen`                                                                                     | `Benenne sie um`                                  |                                                                                   |
+| Backspace (the key)             | `die Rücktaste`                                                                                  | `Die Rücktaste nimmt einen Ton zurück.`           | `die Löschtaste`                                                                  |
+| Collapse; Expand                | `Einklappen`; `Ausklappen`                                                                       |                                                   | `Reduzieren`, `Erweitern`                                                         |
+| Show more; Show less            | `Mehr anzeigen`; `Weniger anzeigen`                                                              |                                                   |                                                                                   |
+| Move up; Move down (in a list)  | `Nach oben`; `Nach unten`                                                                        |                                                   | `Hoch`, `Runter`                                                                  |
+| Enter (a room)                  | `Eintreten`                                                                                      | `Tritt ein`                                       | `Betreten` (it needs the thing one enters), `Beitreten` (a club)                  |
+| Allow                           | `Erlauben`                                                                                       | `Erlaube es in den Einstellungen`                 | `Zulassen`                                                                        |
+| tap                             | `tippen`                                                                                         | `Tippe auf das Mikrofon`; `Zum Stoppen tippen`    | `klicken` (a `Klick` is a sound in the Ear Lab), `drücken`, `antippen`            |
+| Lock controls                   | `Bedienung sperren` (one switch, on or off)                                                      |                                                   | `Entsperren` (section 9)                                                          |
+
+### 4.6 Lines that need a shorter form
+
+In these places the first choice does not fit, measured as in 3.1. The number after "of" is the width
+the slot leaves the text on a screen 390 px wide, or the characters its message allows.
+
+| Where                                      | English                            | Too wide                                                                  | Write                                           | Width             |
+| ------------------------------------------ | ---------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------- | ----------------- |
+| Warm-up, the button beside Skip            | Next: {name}                       | `Weiter: Lippentriller`, 162.1 of 157.9 px                                | `Jetzt: Lippentriller`                          | 150.0 px          |
+| Warm-up, the end                           | Warm up again                      | `Noch mal einsingen`, 161.8 of 137.1 px                                   | `Noch mal`                                      | 77.4 px           |
+| Warm-up, the end                           | Sing a song                        | `Einen Song singen`, 151.9 of 137.1 px                                    | `Song wählen` (the button opens the song list)  | 106.0 px          |
+| Exercises, the pill beside the week's dots | Warmed up today                    | `Heute eingesungen`, 110.5 of 109.1 px                                    | `Eingesungen`                                   | 73.5 px           |
+| The Warm-up path, under First note         | 5 of 5 found                       | `5 von 5 gefunden`, 107.9 of 105.5 px                                     | `5 von 5 sauber`                                | 91.2 px           |
+| Harmony, the pill beside the level         | Take turns; Together               | `Abwechselnd`, 85.6 of 61.9 px; `Zusammen`, 70.1 px                       | `Wechsel`; `Duett`                              | 54.1 px; 34.1 px  |
+| Harmony, under the count                   | 18 of 18 notes a third above       | `18 von 18 Tönen eine Terz höher`, 278.5 of 260.4 px                      | `18 von 18 Tönen in der Terz`                   | 235.5 px          |
+| The Sing room, Practice options            | Melody volume 100%                 | `Lautstärke der Melodie 100 %`, 211.1 of 198 px                           | `Melodielautstärke 100 %`                       | 174.2 px          |
+| The take card, its count                   | 3 takes, over This session         | `3 Durchgänge`, 163.7 of 143 px                                           | the number alone, over `Durchgänge der Sitzung` | 137.9 px          |
+| The Grid, its four pads                    | Sixth                              | `Sechster`, 86.4 of 71.3 px on a phone 375 px wide                        | `6.`, the number over its rod                   | 18.5 px           |
+| Stack, its pads                            | Suspended 4th; Dominant 7th        | `Quartvorhalt`, 141.6 of 136 px; `Dominantsept`, 155.3 px                 | `Sus4`; `Septakkord`                            | 57.0 px; 127.0 px |
+| The Guitar, a recording's four buttons     | Play; No Loop                      | `Abspielen`, 56.2 of 55.2 px beside the other three; `Ohne Loop`, 62.3 px | `Hören`; `Loop aus`                             | 34.5 px; 52.1 px  |
+| The microphone notice                      | Open mic settings                  | `Mikrofoneinstellungen öffnen`, 199.6 of 148 px                           | `Mikrofon einstellen`                           | 129.5 px          |
+| Settings, Microphone                       | Set the sensitivity by itself      | `Empfindlichkeit automatisch einstellen`, 270.9 of 257 px                 | `Empfindlichkeit automatisch`                   | 199.2 px          |
+| Settings, This phone                       | Starts with the first sound        | `Startet mit dem ersten Ton`, 175.5 of 160 px                             | `Ab dem ersten Ton`                             | 125.4 px          |
+| Settings, This phone                       | Play and record                    | `Wiedergabe + Aufnahme`, 165.4 of 160 px                                  | `Hören + Aufnehmen`                             | 145.0 px          |
+| Settings, Storage                          | Downloaded rooms                   | `Heruntergeladene Räume`, 180.7 of 128.2 px                               | `Geladene Räume`                                | 120.5 px          |
+| Settings, Karaoke                          | Play the next song automatically   | `Den nächsten Song automatisch abspielen`, 301.8 of 257 px                | `Automatisch weiterspielen`                     | 186.9 px          |
+| Settings, Karaoke                          | Get songs ready to find by singing | `Songs zum Finden durch Singen vorbereiten`, 315.0 of 257 px              | `Songs durch Singen finden`                     | 191.9 px          |
+| Settings, Devices                          | Signing out…                       | `Wird abgemeldet …`, 142.2 of 128 px                                      | `Abmelden …`                                    | 92.1 px           |
+| Settings, Blocked singers                  | Unblock                            | `Blockierung aufheben`, 159.6 of 128 px                                   | `Entblocken`                                    | 81.0 px           |
+| Settings, Mercury Pitch Cloud              | Subscribed, renews on {day}        | `Abo aktiv, verlängert sich am {day}`, 35 characters of 27                | `Verlängert sich am {day}`                      | 24 characters     |
+| Mercury Pitch Cloud, its last line         | Terms                              | `Nutzungsbedingungen`, 19 characters of 10                                | `AGB`                                           | 3 characters      |
+| Karaoke options, a pinned switch           | The next song by itself            | `Nächster Song von selbst`, 24 characters of 23                           | `Automatisch weiter`                            | 18 characters     |
+| Karaoke options, under `Songtext`          | Text size                          | `Textgröße`, 71.8 of 64.6 px on a phone 320 px wide                       | `Größe`                                         | 43.6 px           |
+| Karaoke studio, other devices' songs       | synced copy, standard quality      | `synchronisierte Kopie, Standardqualität`, 39 characters of 29            | `Kopie in Standardqualität`                     | 25 characters     |
+| Hairline, inside the loupe                 | The second, higher                 | `Der zweite war höher`, 143.9 of 142 px                                   | `Der zweite ist höher`                          | 134.8 px          |
+| Voice constellation, a sheet's status      | Checking history                   | `Verlauf wird gelesen`, 20 characters of 19                               | `Verlauf lädt …`                                | 14 characters     |
+| The Ear Lab, its first line                | 3rd day at the bench               | `Tag {n} an der Werkbank`, 23 characters of 22                            | `Werkbank, Tag {n}`                             | 17 characters     |
+| The Ear Lab, a run's kind                  | sealed calibration                 | `versiegelte Kalibrierung`, 24 characters of 21                           | `Kalibrierung`                                  | 12 characters     |
+| Legend, a tile's label                     | your best                          | `dein Bestwert`, 79.3 of 77 px                                            | `Bestwert`                                      | 51.4 px           |
+| More, the Leagues row                      | Sparkwing, no points yet this week | `Sparkwing, diese Woche noch ohne Punkte`, 267.0 of 240 px                | `Sparkwing, noch ohne Punkte`                   | 184.0 px          |
+
+Measured, and good as they are: `12 Sekunden, halb voll. Halte bis ganz oben.` (296.0 of 323.7 px),
+`Eine Quarte hinauf` (134.2 of 164.4 px), `Eine große Sexte hinauf` (172.1 of 204.4 px),
+`Tonarten gefunden im Level Einstieg` (246.2 of 256.7 px), `Bestwert 18 von 20` (120.2 of 134.5 px),
+`Importierte Songs` (126.7 of 128.2 px). `Angemeldet als {name}` leaves the name 141 of its row's 240
+px. The passive of `entblocken`, `Wird entblockt …`, takes 124.5 of its button's 128 px.
+
+## 5. Note names and numbers
+
+| Thing                | Write                                                                                                                                                             | Why                                                                                                                                                                                                        |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Note names           | `C4`, `A3`, `G♯4`, `E♭3`, exactly as the app shows them                                                                                                           | Letters in every language, with the octave numbers the app shows (C4 is middle C). Merc says them in English, so the bubble matches.                                                                       |
+| `B` and `B♭`         | As they are, and never `H`                                                                                                                                        | A German musician calls the note `B` an H and the note `B♭` a B. Two systems in one app would be worse than either, so the app keeps its own. How it tells a German singer is question 1 in section 11.    |
+| A note in a sentence | Bare: `Es war D4`, `von C4 hinauf zu F4`. With an article, neuter like `das hohe C`: `das C4`, `ein A3`, `vom G4`, `zum E3`.                                      | The pronoun belongs to `der Ton`, so it is `ihn`: `Halte ihn.` Where that is not clear, say the noun: `Tippe auf A3 und hör dir den Ton an.`                                                               |
+| A range              | `von E2 bis G4` in a sentence; `E2-E4` with a hyphen in a compact label                                                                                           |                                                                                                                                                                                                            |
+| Keys                 | `C-Dur`, `A-Moll`, `in C-Dur`: a hyphen, and the letter always a capital                                                                                          | A music book writes a minor key small (`a-Moll`). The app does not: its letters are capitals everywhere, and a small `b-Moll` would be read as another key.                                                |
+| Scale degrees        | Numbers, with the syllables under them where the English has them: `3` over `Mi`. In a sentence feminine, for `die Stufe`: `die 3`, `die ♭7`, `die dritte Stufe`. | In German, Do Re Mi names a place in the key and not a fixed note, as it does in English, so the Ear Lab keeps the syllables (`src/lib/ear/degree-words.ts` drops them only where they name notes).        |
+| Key shift            | `+2`, `−2` with the minus sign (U+2212), as the app writes it                                                                                                     |                                                                                                                                                                                                            |
+| Decimals             | A comma: `9,4`                                                                                                                                                    | `formatNumber` in `src/lib/i18n/format.ts`, which uses `Intl` for `de`.                                                                                                                                    |
+| Thousands            | None in four digits (`1000`, `1240`); a full stop from five (`10.000`, `1.234.567`)                                                                               | A count goes into a message as plain digits. `formatNumber` writes a full stop from four digits up in German (`1.240`), so only a value that can reach five digits goes through it. Never written by hand. |
+| Percent              | `86 %`, with a no-break space (U+00A0)                                                                                                                            | German sets a space before `%`, and `formatPercent` writes it so. A message with its own sign does the same: `{pct} %`.                                                                                    |
+| Cents                | `12 Cent`, `1 Cent`; the sign only where the English has it: `+12 ¢`                                                                                              |                                                                                                                                                                                                            |
+| Hz, BPM, ms, dB      | `440 Hz`, `120 BPM`, `18 ms`, `−12 dB`                                                                                                                            | `BPM` is what German musicians write.                                                                                                                                                                      |
+| Times                | 24 hours: `9:38`, `21:05`. In a sentence with `Uhr`: `um 21:05 Uhr`, `von 9:38 bis 9:41 Uhr`; without it on a label.                                              | `formatDate`, which leaves `Uhr` out.                                                                                                                                                                      |
+| Durations            | `3 min`, `12 s`, `1 h`; in words, `etwa vier Minuten`; ahead, `in 3 Tagen`; ago, `vor 2 Tagen`; at the latest, `innerhalb von 3 Tagen`                            | The three prepositions take the dative, so the plural ends in `n`. `3 Tage lang` is how long something lasts.                                                                                              |
+| Dates                | `3. März 2025`; short, `15. Dez.`; months and weekdays with a capital                                                                                             | `formatDate`. A short date ends in a full stop, so no sentence ends with one: `Am 15. Dez. versiegelt.`, never `Versiegelt am 15. Dez..`                                                                   |
+| Ordinals             | `4.`; better still, no ordinal: `Platz 4 von 23`, `Tag 3`, `Woche 2 von 12`                                                                                       | The full stop is the ending. So a digit before a full stop reads as an ordinal (`Das war die 3.` is also "that was the third"), and a word goes after it: `Die 3 war es.`, `8 von 12 richtig.`             |
+| Lists                | `formatList`: `Feingehör, Funktion und Form`; `2, 3 oder 4`                                                                                                       | No comma before `und` or `oder`.                                                                                                                                                                           |
+
+`formatUnit` writes German short forms with a full stop and a plain space (`12 Sek.`, `3 Min.`,
+`1 Std.`). A message writes its unit itself, with the international sign, which has no full stop
+(`12 s`, `3 min`, `1 h`), and a no-break space (U+00A0) before it, so a number never ends one line
+and its unit starts the next.
+
+## 6. Plurals
+
+`Intl.PluralRules('de')` in Node 22 (ICU 78.3, CLDR 48) reports these categories:
+
+- cardinal: `["one", "other"]`
+- ordinal: `["other"]`
+
+| Category | Takes                                                             | Example                                       |
+| -------- | ----------------------------------------------------------------- | --------------------------------------------- |
+| `one`    | exactly 1                                                         | `1 Song`, `1 Cent`, `1 neues Abzeichen`       |
+| `other`  | everything else: 0, 2 and up, every number written with a decimal | `0 Songs`, `2 neue Abzeichen`, `1,5 Sekunden` |
+
+- Every plural message writes both forms, `plural({ one, other })` in `src/lib/i18n/copy.ts`, and the
+  catalog check (`checkCatalogs`) asks for exactly the forms the language has. In words a whole
+  number drops its zero (`1 Sekunde`, `3 Sekunden`); a number that keeps its comma is always `other`.
+- **The whole sentence goes in the message, not only the noun.** The verb changes with the count
+  (`1 von 9 leuchtet`, `3 von 9 leuchten`; `1 Schlag fehlt`, `2 Schläge fehlen`), and so does the
+  adjective (`1 aktiver Tag`, `2 aktive Tage`). No ending is ever added in code.
+- **A count at one.** The digit where the English has it, on labels and in running text: `1 Song`,
+  `1 Runde`. It hides the ending that a word would need. Where the English has a word, German needs
+  the right case: `mit einem Song`, `in einer Stunde`, `für einen Ton`.
+- **After `von`, `in`, `vor`, `seit`, `nach` and `mit`** the noun is in the dative, and most plurals
+  take an `n`: `Töne` but `von 9 Tönen`, `Tage` but `in 3 Tagen`, `Schläge` but `mit 2 Schlägen`. A
+  plural in `s` stays: `von 20 Songs`. So `{n} Töne` from one message is never put into another
+  after a preposition.
+- **What is left.** `Noch 1 Song` means that one is left; `noch ein Song` is one more. A line about
+  what is left always has the digit.
+- Some nouns look the same in both forms, so the number or the verb has to say it: `Abzeichen`,
+  `Level`, `Cent`, `Viertel`, `Achtel`.
+- Ordinals have one category, and the digit with its full stop serves every gender: `der 4. Platz`,
+  `die 3. Frage`.
+- A kept name never takes a plural: `zwei Legend-Melodien`, never `zwei Legends`.
+
+## 7. Typography and punctuation
+
+| Rule                | Write                                                                                                                                                                                                                    | Not                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| Quotation marks     | `„ “`, low at the start and high at the end: `Sing „uuu“ und gleite mit der Stimme nach unten.` Inside those, `‚ ‘`.                                                                                                     | `"uuu"`, `“uuu”`, `»uuu«`                                           |
+| Exclamations        | Only where the English has one. Merc almost never exclaims (one line in Long note does).                                                                                                                                 | an exclamation added for warmth                                     |
+| Capitals            | Nouns, everywhere: `Langer Ton`, `Konto löschen`, `beim Singen`, `zum Stoppen`. Other words only at the start. `du`, `dein` and `dir` are lowercase inside a sentence. Kept names keep theirs (`Ear Lab`).               | `Konto Löschen`, `Deine Stimme und Du`                              |
+| `ß`                 | As the dictionary has it: `Größe`, `groß`, `schließen`. Where CSS sets capitals it becomes `SS` by itself (`GRÖSSE`), which is right.                                                                                    | `Groesse`, `schliessen`                                             |
+| Compounds           | One word when both parts are German: `Klavierraum`, `Gratisrunde`, `Notenspur`. A hyphen when one part is a kept name, an English word or a short form: `Karaoke-Raum`, `Legend-Versuch`, `Cloud-Songs`, `MIDI-Eingang`. | two words with a gap: `Karaoke Raum`, `Legend Versuch`              |
+| A name of two words | Never inside a compound: German would put hyphens through the name (`Mercury-Pitch-Konto`). Write `dein Konto bei Mercury Pitch`, `eine Übung im Ear Lab`.                                                               | `Ear Lab-Übung`, `Ear-Lab-Übung`                                    |
+| Dashes              | None. A range: `von 9:38 bis 9:41 Uhr`, `von E2 bis G4`. An aside: commas or parentheses. A break between two thoughts: a colon or a full stop.                                                                          | an em dash or an en dash, though German print is fond of the second |
+| Minus               | The minus sign (U+2212): `−2`. It is not a dash.                                                                                                                                                                         |                                                                     |
+| Caption separator   | The app's middle dot, with a space each side: `Singen · Retro Analog Studio`                                                                                                                                             |                                                                     |
+| Ellipsis            | One character, `…` (U+2026), with a no-break space (U+00A0) before it, since it stands for words left out: `Wird gespeichert …`                                                                                          | `Wird gespeichert…`, three full stops                               |
+| How a label ends    | No full stop on buttons, tabs, titles, headings, row names, chips and badges. A full stop ends every sentence in body text and in Merc's bubble. A title that is a question keeps its mark: `Konto löschen?`             | `Speichern.`                                                        |
+| After a colon       | A capital when a whole sentence follows, as the store listing has it (`Echo: Merc singt eine Phrase vor.`); lowercase for less (`Warm-up: fünf Stopps`).                                                                 |                                                                     |
+| Commas              | One before `um … zu` and before every clause with its own verb: `Tippe auf A3, um den Ton zu hören.` None between two orders joined by `und`: `Halte einen Ton und fülle die Laterne mit Licht.`                         | the English comma after a short opening (`Diese Woche, …`)          |
+| Spaces              | None before `?`, `!`, `:` or `;`. A no-break space before `%`, a unit and `…`.                                                                                                                                           | `Bereit ?`                                                          |
+| Short forms         | Written out: `zum Beispiel`, `und so weiter`. On a label only the ones in this file (`kl. Terz`, `Verm.`, `HT`, `Pkt.`).                                                                                                 | `z. B.`, `bzw.`, `ggf.`                                             |
+| Numbers in words    | As the English has them: a word stays a word (`drei Übungen`, `fünf Stopps`), a digit stays a digit.                                                                                                                     |                                                                     |
+| Apostrophes         | None: `Mercs Räume`, `So geht es`, `Hast du es?`                                                                                                                                                                         | `Merc's`, `geht's`, `hast du's`                                     |
+
+**The soft hyphen (U+00AD).** German compounds are long, and one that finds no room runs out of its
+box. In this order:
+
+1. Take a shorter word, or a break the word has anyway: `Umgebung` for `Umgebungsgeräusche`,
+   `Zuhause-Ton` with its hyphen.
+2. In text that wraps (a card's body, a sheet, a notice), a compound of 16 letters or more may carry
+   one soft hyphen, at the seam between its two parts, written as the escape so that a reviewer sees
+   it: `Bildschirm\u00adsynchronisierung`. It shows only when the line breaks there.
+3. Never in a name from section 3, on a tab, a pad, a chip, a button or any slot of one line, where it
+   does nothing; never in a label read out by a screen reader, which can break the word in two;
+   never in a text that a test, a search or another message matches, because the word is then no
+   longer the same word. It also counts as a character of the message's budget.
+
+A surface whose CSS says `hyphens: auto` needs none: the app sets the page's language, so the phone
+breaks German words by its own dictionary there.
+
+The quotation marks cost no width (one character each), and Inter draws them.
+
+## 8. Voice and tone
+
+- **Short, warm, direct.** The present tense, `du`, the verb first: `Halte einen Ton.` German needs
+  more letters than English, so it needs fewer words: `Tippe auf das Mikrofon`, with no `Bitte` and
+  no `einfach`.
+- **Merc is a guide who sings beside you, not a teacher grading.** He says what happened and what to
+  try next, in a line or two. He never says wrong, bad or failed (`falsch`, `schlecht`, `Fehler`,
+  `durchgefallen`), and he does not pile on praise. His `Not quite` is `Nicht ganz`.
+- **No gender for the singer.** German has a man's word and a woman's for everybody who does
+  something. `du` needs neither, and nor do a verb (`Beim Singen hörst du dich selbst`), a participle
+  on its own (`Angemeldet`, `Eingesungen`), a noun with one form (`Person`, `Profi`, `Mitglied`), or
+  the voice as the subject (`deine Stimme`).
+- **No invented endings.** Never `Sänger*innen`, `Sänger:innen` or `SängerInnen`: a screen reader
+  stumbles over the sign, and there is always a plain sentence that needs none. Never `man` for the
+  singer: it is `du`.
+- **Say where the voice stays**, never what does not happen to it:
+  `Deine Stimme bleibt auf diesem Handy.`
+- **Say who acts.** What the server does and what the phone does are two things to a singer:
+  `Unser Server trennt den Song`, `Die App hört eine Sekunde zu`, `Dein Handy speichert ihn`.
+- **Money and deletion say each thing by its name.** `Wenn du dein Konto löschst, läuft dein Abo
+weiter.` Never `Das Löschen beendet es nicht`: after `Konto` and `Abo`, both neuter, `es` could be
+  either.
+- **Ready** is three words. A thing one can use now is `bereit` (`3 Songs bereit`); work that is
+  finished is `fertig` (`2 von 3 fertig`); a person is `bereit` (`Bist du bereit?`, `sobald du so weit
+bist`), and never `fertig`, which asks if they are done or worn out.
+
+What a line does that names other singers:
+
+| English                                 | German                                                                                                                | Avoid                           |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| a count of singers                      | `Personen`: `4 Personen haben das gesungen`                                                                           | `4 Stimmen` (votes), `4 Sänger` |
+| everyone, on a board or in a room       | `alle`: `Alle singen dieselben Töne.`                                                                                 | `jeder`, `alle Sänger`          |
+| other singers, somebody else            | `andere`: `Was andere geteilt haben`; `jemand anderes`                                                                | `andere Nutzer`                 |
+| a singer one blocks, reports or follows | `die Person`, `diese Person`. The pronoun is `sie` by grammar, so where it would tell of a woman, say the noun again. | `der Sänger`, `er oder sie`     |
+| singers with an account                 | `alle mit Konto`: `Ligen sind für alle mit Konto.`                                                                    | `registrierte Nutzer`           |
+| the singer on a recording               | `der Gesang`: `Jetzt setzt der Gesang ein, mit dir.`                                                                  | `der Sänger`                    |
+| a famous singer                         | `eine berühmte Stimme`, or the name                                                                                   | `ein Star`                      |
+
+**Words that read two ways.** Read each line once as somebody who does not know the English.
+
+- **`Sie` and `Ihr` at the start of a sentence** are the polite "you" as well as she, they and her.
+  No sentence opens with one: say the noun again (`Die Aufnahme bleibt auf diesem Handy.`, not `Sie
+bleibt …`).
+- **The noun a short line leaves out** shows in the article: `der erste` is a tone, `das erste` a
+  pair, `die erste` a version or a round. The noun has to be in sight; where two could be meant, it is
+  said.
+- **Neuter words pile up**: `Konto`, `Abo`, `Handy`, `Gerät`, `Tablet`, `Level`, `Ergebnis`. After two
+  of them `es` is nobody. Say the noun again.
+- **`Note`** is a school mark, and **`Stimme`** a vote: `Deine Note` grades the singer, and `3 Stimmen`
+  counts an election.
+- **`einstellen`** sets something, and also puts an end to it: `Die App stellt das selbst ein` is
+  right, `Synchronisierung einstellen` is not.
+- **`tippen`** is to tap, to type and to place a bet; `der Tipp` is a hint. A tap has no noun: `beim
+Tippen`.
+- **`gleich`** alone is "in a moment" as well as "the same": in a sentence, `gleich hoch`.
+- **`im Einklang`** is in unison, the opposite of two parts in harmony.
+- **`laden`** also charges a phone, and **`Bank`** alone is where the money is.
+
+| Not this                                               | This                                                 | Why                                        |
+| ------------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------ |
+| `Bist du fertig?`                                      | `Bist du bereit?`                                    | the first asks if one is done, or worn out |
+| `Als Sänger brauchst du Pausen.`                       | `Deine Stimme braucht Pausen.`                       | no gender                                  |
+| `Alle Sänger auf dieser Sprosse`                       | `Alle auf dieser Sprosse`                            | no gender                                  |
+| `Du bist Abonnent.`                                    | `Du hast Cloud.`                                     | no gender                                  |
+| `Bist du sicher, dass du dein Konto löschen möchtest?` | `Konto löschen?`                                     | short, and the words of the button         |
+| `Du bist ein Bariton.`                                 | `Deine Stimme ist ein Bariton.`                      | about the voice, not the person            |
+| `Wenn du müde bist, hör auf.`                          | `Wird deine Stimme müde, mach eine Pause.`           | the voice is the subject                   |
+| `Falsch. Das war nicht der richtige Ton.`              | `Nicht ganz. Hör zu: Es war D4.`                     | Merc does not grade                        |
+| `Wahnsinn, unglaublich gut!`                           | `Genau auf dem Ton.`                                 | no filler, no added exclamation            |
+| `Deine Stimme verlässt niemals dein Handy.`            | `Deine Stimme bleibt auf diesem Handy.`              | say where it stays                         |
+| `Schalte alle Räume frei.`                             | `Cloud öffnet alle Räume von Merc.`                  | a banned word; the store listing's verb    |
+| `Dein Konto zu löschen kündigt es nicht.`              | `Wenn du dein Konto löschst, läuft dein Abo weiter.` | each thing by its name                     |
+| `Klicken Sie hier, um fortzufahren.`                   | `Tippe hier, um weiterzumachen.`                     | `du`, and `tippen`                         |
