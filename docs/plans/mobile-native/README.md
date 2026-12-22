@@ -30,6 +30,7 @@ studio users graduate to.
 | [rooms-off-fallback.md](rooms-off-fallback.md)         | The store build without the Piano and Guitar rooms: how to try it, and the pull request that turns it on                 |
 | [ios-lyrics-window.md](ios-lyrics-window.md)           | The Karaoke room's lyrics in iOS's picture-in-picture window: the App Review rules, the native window, the device checks |
 | [ios-audio-handoff.md](ios-audio-handoff.md)           | Handing the sound to another app and taking it back on iOS: why WebKit fought the page, the rules, the device checks     |
+| [onboarding-polish.md](onboarding-polish.md)           | The first run after one TestFlight walk: what was behind each point, the phases, what is left, the device checks         |
 | [mockups.html](mockups.html)                           | Phone-frame mockups of the redesigned screens                                                                            |
 
 ## Decisions (2026-07-18, interview)
