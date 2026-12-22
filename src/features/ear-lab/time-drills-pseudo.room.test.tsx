@@ -33,9 +33,9 @@ import { ChartDrill } from './ChartDrill'
 import { DriftDrill } from './DriftDrill'
 import type { EarStageProps } from './EarStage'
 import { GridDrill } from './GridDrill'
-import { ask, asked, askNext, open, pads, plateNow, press, rateAt, room, setOf, setUp, stage, StandInStage, tearDown, until, verdictOn, } from './merc/time-drills.fixture'
+import type { Scene } from './merc/time-drills.fixture'
+import { ask, asked, askNext, inEnglish, open, pads, plateNow, press, rateAt, setOf, setUp, StandInStage, tearDown, until, verdictOn, walksThrough, } from './merc/time-drills.fixture'
 import { PulseDrill } from './PulseDrill'
-import type { RoomPlate } from './stage-room'
 import { SubdivideDrill } from './SubdivideDrill'
 
 /** A messages module whose copy notes each message it is asked for. */
@@ -139,7 +139,6 @@ const chartOn = (charts: readonly string[]) => (): JSX.Element => (
 // ── Every state of the five ─────────────────────────────────────
 
 type Look = () => void
-type Scene = (look: Look) => void | Promise<void>
 
 /** A bar tapped back every way it can come back: clean, short of an onset and
  *  of two, over by a tap and by two, both, and not tapped at all. */
@@ -299,97 +298,8 @@ const SCENES: Readonly<Record<string, Scene>> = {
   },
 }
 
-// ── What a drill says ───────────────────────────────────────────
-
-const SPOKEN = ['aria-label', 'aria-valuetext', 'aria-roledescription', 'title']
-
-/** Every text the instrument and the console draw, and every name they have
- *  for a screen reader. */
-function drawnNow(): (string | null)[] {
-  const texts: (string | null)[] = []
-  for (const part of document.querySelectorAll(
-    '[data-testid="instrument"], [data-testid="console"]',
-  )) {
-    const walker = document.createTreeWalker(part, NodeFilter.SHOW_TEXT)
-    while (walker.nextNode()) texts.push(walker.currentNode.textContent)
-    for (const element of part.querySelectorAll('*')) {
-      texts.push(...SPOKEN.map((name) => element.getAttribute(name)))
-    }
-  }
-  return texts
-}
-
-/** The words of a plate that a drill gives it. */
-function plateWords(plate: RoomPlate | null): string[] {
-  if (plate === null) return []
-  if (plate.kind === 'threshold') return [plate.unit, plate.unitShort]
-  return [
-    plate.source,
-    ...plate.outcomes.map((outcome) => outcome.title),
-    ...plate.slips.flatMap((slip) => [slip.expected, slip.answered]),
-    ...(plate.lines ?? []),
-  ]
-}
-
-/** Each line the room has from the drill now, drawn or spoken. */
-function linesNow(): string[] {
-  const at = stage()
-  const own = room()
-  const run = own.line()
-  const compared = own.compare?.names() ?? null
-  const lines = [
-    at.name,
-    at.measures,
-    at.description,
-    // While the bars play the room says the task, or nothing.
-    own.beat() === 'listen' ? null : at.status,
-    own.prompt,
-    own.pinned?.(),
-    run?.kind === 'threshold' ? run.level : null,
-    run?.kind === 'rounds' ? run.extra : null,
-    compared?.answer,
-    compared?.pick,
-    // A rated run keeps what a verdict did to the rating for its plate.
-    own.run() === 'rated' ? null : at.lastCall?.()?.consequence,
-    ...plateWords(own.plate?.() ?? null),
-    ...drawnNow(),
-  ]
-  return lines.filter((line): line is string => (line ?? '').trim() !== '')
-}
-
-/** The lines that still have a plain letter. */
-const inEnglish = (lines: Iterable<string>): string[] =>
-  [...lines].filter((line) => /[a-z]/iu.test(line))
-
-/** The lines a scene had, in the two languages. */
-interface Walked {
-  english: Set<string>
-  pseudo: Set<string>
-}
-
-async function play(scene: Scene): Promise<Walked> {
-  const english = new Set<string>()
-  const pseudo = new Set<string>()
-  await scene(() => {
-    for (const line of linesNow()) english.add(line)
-    for (const line of withLocale(PSEUDO_LOCALE, linesNow)) pseudo.add(line)
-  })
-  return { english, pseudo }
-}
-
-const walked = new Map<string, Promise<Walked>>()
-
-/** Play a scene by its name, once in this file. The last test asks for them
- *  all and plays only those that no test before it has. Run alone it plays
- *  every one, which on a loaded machine takes longer than Vitest's 5 s, so it
- *  has 20 s of its own. */
-function walk(name: string): Promise<Walked> {
-  const before = walked.get(name)
-  if (before !== undefined) return before
-  const now = play(SCENES[name])
-  walked.set(name, now)
-  return now
-}
+/** Each scene's lines, in the two languages. */
+const walk = walksThrough(SCENES, { english: 'en', pseudo: PSEUDO_LOCALE })
 
 beforeEach(setUp)
 afterEach(tearDown)

@@ -9,8 +9,10 @@
 // console and the instrument in the room's skins (StandInStage), and keeps
 // the rest of what the drill hands on, to drive and read back. It stands in
 // this folder because it reads the room's skins, which nothing outside may
-// import (fold.test.ts). The stage and what drives it are any drill's:
-// ../slip-names.room.test.tsx opens two of other stations on them.
+// import (fold.test.ts). The stage, what drives it and what a walk reads of it
+// (`linesNow`, `walksThrough`) are any drill's: the tests of the Resolution and
+// Shape stations open theirs on them, and ../slip-names.room.test.tsx two of
+// other stations.
 //
 // A fixture cannot register a file's mocks for it (vi.mock is hoisted within
 // the file that writes it), so each file keeps its own, the same in both: the
@@ -26,6 +28,8 @@ import type { AudioEngine } from '@/lib/audio-engine'
 import type { DriftWay } from '@/lib/ear/beat'
 import { resolveEarSubset } from '@/lib/ear/subsets'
 import { PULSE_TIMING } from '@/lib/ear/timing'
+import type { Locale } from '@/lib/i18n/locale'
+import { withLocale } from '@/lib/i18n/testing'
 import type { PlaybackRuntime } from '@/lib/playback-runtime'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { earPlayerRating, recordIdentificationAnswer, resetEarLabStore, } from '@/stores/ear-lab-store'
@@ -34,7 +38,7 @@ import type { EarStageProps } from '../EarStage'
 import { StageSkinContext } from '../EarStage'
 import { InstrumentSkinContext } from '../instrument-skin'
 import { setRevealRule } from '../reveal-pacing'
-import type { RatingPlate, RoomBeat, StageRoom, ThresholdPlate, } from '../stage-room'
+import type { RatingPlate, RoomBeat, RoomPlate, StageRoom, ThresholdPlate, } from '../stage-room'
 import { LIT_INSTRUMENTS } from './lit'
 import type { RoomState } from './room-context'
 import { RoomContext } from './room-context'
@@ -316,3 +320,118 @@ export const pads = (): (string | null)[] =>
   within(screen.getByTestId('ear-stage-pads'))
     .getAllByRole('button')
     .map((pad) => pad.getAttribute('aria-label'))
+
+// ── What a walk reads of it ─────────────────────────────────────
+
+const SPOKEN = ['aria-label', 'aria-valuetext', 'aria-roledescription', 'title']
+
+/** Every text the instrument and the console draw, and every name they have
+ *  for a screen reader. */
+function drawnNow(): (string | null)[] {
+  const texts: (string | null)[] = []
+  for (const part of document.querySelectorAll(
+    '[data-testid="instrument"], [data-testid="console"]',
+  )) {
+    const walker = document.createTreeWalker(part, NodeFilter.SHOW_TEXT)
+    while (walker.nextNode()) texts.push(walker.currentNode.textContent)
+    for (const element of part.querySelectorAll('*')) {
+      texts.push(...SPOKEN.map((name) => element.getAttribute(name)))
+    }
+  }
+  return texts
+}
+
+/** The words of a plate that a drill gives it. */
+function plateWords(plate: RoomPlate | null): (string | undefined)[] {
+  if (plate === null) return []
+  if (plate.kind === 'threshold') return [plate.unit, plate.unitShort]
+  return [
+    plate.source,
+    ...plate.outcomes.map((outcome) => outcome.title),
+    ...plate.slips.flatMap((slip) => [
+      slip.expected,
+      slip.answered,
+      slip.answeredInLine,
+    ]),
+    ...(plate.lines ?? []),
+    ...(plate.kind === 'practice' ? plate.against : []),
+  ]
+}
+
+/** Each line the room has from the drill now, drawn or spoken. */
+export function linesNow(): string[] {
+  const at = stage()
+  const own = room()
+  const run = own.line()
+  const compared = own.compare?.names() ?? null
+  const lines = [
+    at.name,
+    at.cardName,
+    at.measures,
+    at.description,
+    // While the sound plays the room says the task, or nothing.
+    own.beat() === 'listen' ? null : at.status,
+    own.prompt,
+    own.pinned?.(),
+    run?.kind === 'threshold' ? run.level : null,
+    run?.kind === 'rounds' ? run.extra : null,
+    ...(own.practising?.() ?? []),
+    compared?.answer,
+    compared?.pick,
+    own.compare?.difference?.(),
+    // A rated run keeps what a verdict did to the rating for its plate.
+    own.run() === 'rated' ? null : at.lastCall?.()?.consequence,
+    ...plateWords(own.plate?.() ?? null),
+    ...drawnNow(),
+  ]
+  return lines.filter((line): line is string => (line ?? '').trim() !== '')
+}
+
+/** The lines that still have a plain letter. */
+export const inEnglish = (lines: Iterable<string>): string[] =>
+  [...lines].filter((line) => /[a-z]/iu.test(line))
+
+/** The lines with a word in them, in whichever language: a number alone, and
+ *  a bracket the pseudo-language left beside an element, are none. */
+export const withWords = (lines: Iterable<string>): string[] =>
+  [...lines].filter((line) => /\p{L}/u.test(line))
+
+/** A drill opened and taken through its states, with a look at each. */
+export type Scene = (look: () => void) => void | Promise<void>
+
+/**
+ * Plays `scenes` by name, each once in a file, and gives every line that its
+ * looks read in each of `languages`. A test that asks for them all plays only
+ * those that no test before it has. Run alone it plays every one, which on a
+ * loaded machine takes longer than Vitest's 5 s, so it needs time of its own.
+ */
+export function walksThrough<Language extends string>(
+  scenes: Readonly<Record<string, Scene>>,
+  languages: Readonly<Record<Language, Locale>>,
+): (name: string) => Promise<Record<Language, Set<string>>> {
+  type Walked = Record<Language, Set<string>>
+  const names = Object.keys(languages) as Language[]
+  const walked = new Map<string, Promise<Walked>>()
+
+  async function play(scene: Scene): Promise<Walked> {
+    const lines = Object.fromEntries(
+      names.map((name) => [name, new Set<string>()]),
+    ) as Walked
+    await scene(() => {
+      for (const name of names) {
+        for (const line of withLocale(languages[name], linesNow)) {
+          lines[name].add(line)
+        }
+      }
+    })
+    return lines
+  }
+
+  return (name) => {
+    const before = walked.get(name)
+    if (before !== undefined) return before
+    const now = play(scenes[name])
+    walked.set(name, now)
+    return now
+  }
+}
