@@ -17,6 +17,7 @@ import type * as VoiceprintService from '@/db/services/voiceprint-service'
 import type * as NativeSignIn from '@/features/account/native-sign-in'
 import { NativeSignInError } from '@/features/account/native-sign-in'
 import { resetKaraokeSongsForTests } from '@/features/karaoke-room/karaoke-songs'
+import { setAppLocale } from '@/lib/i18n/locale'
 import type * as NativeBuild from '@/lib/native-build'
 import type * as Notifications from '@/stores/notifications-store'
 import { actAsIpad } from '@/tests/helpers/ipad-navigator'
@@ -293,6 +294,19 @@ describe('what Keep says', () => {
       FREE_SONG_ROW,
       'Launch gift for new accounts: 5 more songs, until 1 January',
     ])
+  })
+
+  it("writes the gift's last day in the app's language", async () => {
+    stand.importing = true
+    stand.gift = GIFT
+
+    await open()
+    // No Spanish catalog is loaded here, so the day alone is Spanish.
+    setAppLocale('es')
+
+    expect(rows()).toContain(
+      'Launch gift for new accounts: 5 more songs, until 1 de enero',
+    )
   })
 
   it('says in the small print, in one sentence, that the free song needs a confirmed email', async () => {

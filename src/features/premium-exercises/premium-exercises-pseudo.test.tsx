@@ -4,15 +4,15 @@
 //
 // The picker, the Sing screen's row and the Ear Lab's two rows say their
 // words through the language layer (exercises.messages.ts, Long note's
-// long-note-entry.messages.ts, and ear-rooms.cloud.messages.ts for the
-// Premium tag), and name each room as the shell titles it
-// (exercise-names.ts), so a page in the pseudo-language shows none of it in
-// plain English. Here the shell's titles are a copy object of the test's,
-// as the app's are (screen-titles.messages.ts; the app's own test reads
-// those), and a card's level is named by exercise-level.messages.ts. What
-// it still shows, each named where it is asserted: the days of the week the
-// Warm-up's dots are named by (warm-up-days.ts), and the free taste's line
-// (free-taste.ts), neither of them these files' words.
+// long-note-entry.messages.ts, ear-rooms.cloud.messages.ts for the Premium
+// tag, and free-taste.cloud.messages.ts for the free taste's line), and
+// name each room as the shell titles it (exercise-names.ts), so a page in
+// the pseudo-language shows none of it in plain English. Here the shell's
+// titles are a copy object of the test's, as the app's are
+// (screen-titles.messages.ts; the app's own test reads those), and a card's
+// level is named by exercise-level.messages.ts. What it still shows, named
+// where it is asserted: the days of the week the Warm-up's dots are named by
+// (warm-up-days.ts), which are not these files' words.
 //
 // What the cards print comes from stored signals read once per module
 // graph, so each case seeds storage and loads everything fresh, the
@@ -29,9 +29,6 @@ const PSEUDO = /^⟦.*⟧$/su
 
 /** The Warm-up's dots, named for a screen reader by warm-up-days.ts. */
 const WEEK_SAID = /^Warmed up this week: .+$/u
-
-/** The free taste's lines on the cards (free-taste.ts). */
-const TASTE = /^(?:\d+ free runs?|Your free warm-up)$/u
 
 /** Each room's title, as the shell's messages serve it. */
 const ROOM_TITLES = {
@@ -135,7 +132,7 @@ describe('the exercise picker in the pseudo-language', () => {
     expect(plainEnglish(sheet)).toEqual([expect.stringMatching(WEEK_SAID)])
   })
 
-  it("leaves the free taste's line on each card to its own words", async () => {
+  it("says the free taste's line on each card in the layer", async () => {
     // The gate on and no subscription, as a store build before a purchase.
     vi.doMock('@/stores/free-taste-store', async (original) => ({
       ...(await original<typeof FreeTaste>()),
@@ -148,11 +145,12 @@ describe('the exercise picker in the pseudo-language', () => {
     ))
     const sheet = screen.getByRole('dialog')
 
-    const left = plainEnglish(sheet)
-    expect(left.filter((text) => TASTE.test(text))).toHaveLength(9)
-    expect(left.filter((text) => !TASTE.test(text))).toEqual([
-      expect.stringMatching(WEEK_SAID),
-    ])
+    const tastes = within(sheet).getAllByTestId('sing-exercise-taste')
+    expect(tastes).toHaveLength(9)
+    expect(
+      tastes.filter((line) => !PSEUDO.test(line.textContent ?? '')),
+    ).toEqual([])
+    expect(plainEnglish(sheet)).toEqual([expect.stringMatching(WEEK_SAID)])
   })
 
   it("titles the running Legend's heading in the layer, over the shell's own words for its card", async () => {

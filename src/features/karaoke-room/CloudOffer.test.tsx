@@ -97,9 +97,13 @@ import { EXERCISE_LEAP_CLIFFS } from '@/lib/domain/exercise-contracts'
 import type { KaraokeSubscriptionApi } from '@/stores/native-shell-store'
 import { registerShellApi } from '@/stores/native-shell-store'
 import { actAsIpad } from '@/tests/helpers/ipad-navigator'
+import { CLOUD_OFFER } from './cloud-offer.cloud.messages'
 import { askCloudPlan, closeCloudOffer, cloudOffer, cloudOfferGuest, openCloudOffer, openRoomOffer, resetCloudOfferForTests, setCloudOfferGuest, unaskedRefusal, } from './cloud-offer-store'
-import { CloudOffer, OFFLINE_LINE, SLOW_PURCHASE_MS, STAYS_FREE_LINE, } from './CloudOffer'
+import { CloudOffer, SLOW_PURCHASE_MS } from './CloudOffer'
 import { karaokeSongs, resetKaraokeSongsForTests, songsOnTheWay, } from './karaoke-songs'
+
+/** Two of the sheet's lines, in English: no test here turns the language. */
+const { offline: OFFLINE_LINE, staysFree: STAYS_FREE_LINE } = CLOUD_OFFER
 
 /** The store's price for the month's plan, as the offer states it. */
 const OFFER = { priceText: '€4.99', title: 'Mercury Pitch Cloud' }

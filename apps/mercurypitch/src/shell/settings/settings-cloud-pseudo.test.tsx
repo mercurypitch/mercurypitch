@@ -5,11 +5,11 @@
 // What a build with Import adds to Settings' own words comes through the
 // language layer (settings.cloud.messages.ts): the Karaoke row's line and
 // how many songs the device holds, as the Karaoke screen's songs group
-// says it. Mercury Pitch Cloud's group is Cloud's own surface, moved with
-// Cloud's words, so it is drawn here as a marker; with it out of the way,
-// the list shows in plain English only the account's row and offer (the
-// account's words, which move with it, named at the top) and a theme's
-// name (the theme store's).
+// says it. Mercury Pitch Cloud's group is Cloud's own surface, with a walk
+// of its own (cloud-group-pseudo.test.tsx), so it is drawn here as a marker;
+// with it out of the way, the list shows in plain English only the account's
+// row and offer (the account's words, which move with it, named at the top)
+// and a theme's name (the theme store's).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as AuthMeService from '@/db/services/auth-me-service'

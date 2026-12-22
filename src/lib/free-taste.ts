@@ -9,13 +9,15 @@
 // one that reached its end and kept a result; a room run as a Warm-up stop
 // is the Warm-up's, not the room's. Pure: the counts and the switch are in
 // src/stores/free-taste-store.ts. A native build without the gate (Cloud
-// off, PREMIUM_GATE false) counts no run, so it carries none of the words.
+// off, PREMIUM_GATE false) counts no run, so it carries none of the words,
+// which are messages (free-taste.cloud.messages.ts).
 // ============================================================
 
 import type { PremiumExerciseId } from '@/lib/domain/exercise-contracts'
 import { EXERCISE_ECHO_STARS, EXERCISE_FIRST_NOTE_STAGE, EXERCISE_HARMONY_LAKE, EXERCISE_HOME_NOTE_LIGHTHOUSE, EXERCISE_LEAP_CLIFFS, EXERCISE_LIP_ROLL_BAY, EXERCISE_LONG_NOTE_LANTERN, EXERCISE_NG_SLIDES_BRIDGE, EXERCISE_WARM_UP_PATH, } from '@/lib/domain/exercise-contracts'
 import type { AppFunnelEventName } from '@/lib/funnel-event-catalog'
 import { IS_NATIVE_BUILD, PREMIUM_GATE } from '@/lib/native-build'
+import { FREE_TASTE } from './free-taste.cloud.messages'
 
 /** Free runs a room gives before the offer. */
 export const FREE_RUNS: Readonly<Record<PremiumExerciseId, number>> = {
@@ -52,11 +54,10 @@ export function tasteLine(id: PremiumExerciseId, used: number): string {
   if (IS_NATIVE_BUILD && !PREMIUM_GATE) return ''
   const left = runsLeft(id, used)
   if (id === EXERCISE_WARM_UP_PATH) {
-    return left > 0 ? 'Your free warm-up' : 'Free warm-up used'
+    return left > 0 ? FREE_TASTE.warmUp : FREE_TASTE.warmUpUsed
   }
-  if (left === 0) return 'Free runs used'
-  const runs = left === 1 ? 'free run' : 'free runs'
-  return used === 0 ? `${left} ${runs}` : `${left} ${runs} left`
+  if (left === 0) return FREE_TASTE.runsUsed
+  return used === 0 ? FREE_TASTE.runs(left) : FREE_TASTE.runsLeft(left)
 }
 
 /** One room's funnel names, in the order a singer meets them. */
@@ -129,7 +130,11 @@ export const ROOM_EVENTS: Readonly<Record<PremiumExerciseId, RoomEvents>> = {
   },
 }
 
-/** A room's name as the offer says it: "Leap", "the Warm-up". */
+/**
+ * A room's name on the Developer screen's table of runs, which stays in
+ * English: "Leap", "the Warm-up". What a singer reads names a room as its
+ * bar does (src/stores/exercise-names.ts).
+ */
 export const ROOM_NAMES: Readonly<Record<PremiumExerciseId, string>> = {
   [EXERCISE_LONG_NOTE_LANTERN]: 'Long note',
   [EXERCISE_ECHO_STARS]: 'Echo',
@@ -140,19 +145,4 @@ export const ROOM_NAMES: Readonly<Record<PremiumExerciseId, string>> = {
   [EXERCISE_FIRST_NOTE_STAGE]: 'First note',
   [EXERCISE_LEAP_CLIFFS]: 'Leap',
   [EXERCISE_HARMONY_LAKE]: 'Harmony',
-}
-
-/** The offer's title when a room opened it. */
-export const ROOM_OFFER_TITLE = 'Keep training with Merc'
-
-/**
- * The offer's line under that title: the taste just used, and what the
- * subscription opens.
- */
-export function roomOfferLine(id: PremiumExerciseId): string {
-  const had =
-    id === EXERCISE_WARM_UP_PATH
-      ? "You've had your free warm-up."
-      : `You've had your free ${FREE_RUNS[id] === 1 ? 'run' : 'runs'} of ${ROOM_NAMES[id]}.`
-  return `${had} Every Merc room, as often as you like, and your own songs to sing.`
 }

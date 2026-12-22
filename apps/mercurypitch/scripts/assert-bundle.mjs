@@ -380,6 +380,14 @@ export const KARAOKE_STAGE_2 = [
   carriedWith('KARAOKE_IMPORT'),
   ['Import a song', "the Karaoke room's Import button"],
   ['Sing your own songs', 'the Cloud offer'],
+  // The offer's words (cloud-offer.cloud.messages.ts), and those of the
+  // month's songs and how the subscription stands, which the import, the
+  // offer and Settings share (karaoke-songs.cloud.messages.ts).
+  ['i18n:cloud-offer', "the Cloud offer's words, in the build's languages"],
+  [
+    'i18n:karaoke-songs-cloud',
+    "the month's songs and the subscription, in the build's languages",
+  ],
   // The Karaoke door's line for a build with Cloud, in a messages module of
   // its own (alley.cloud.messages.ts): a build without Cloud says what its
   // room does with the example songs instead.
@@ -432,6 +440,11 @@ export const KARAOKE_STAGE_2 = [
   [
     'Deleting your account does not cancel it',
     "the Delete account screen's line on the subscription",
+  ],
+  // The words of those two groups (cloud-group.cloud.messages.ts).
+  [
+    'i18n:cloud-group',
+    "Settings' words on the subscription, in the build's languages",
   ],
   ['RevenueCatUI', "the store's paywall and subscription pages (RevenueCat)"],
   // A purchase made signed out goes to the account signed in to after it,
@@ -667,6 +680,11 @@ export const KARAOKE_STAGE_2 = [
     "the Ear rooms' Premium tag, in the build's languages",
   ],
   ['i18n:warm-up-cloud', "the Warm-up's padlock, in the build's languages"],
+  // A room's free runs on its card (src/lib/free-taste.cloud.messages.ts).
+  [
+    'i18n:free-taste-cloud',
+    "the free taste on a room's card, in the build's languages",
+  ],
   // The native onboarding (NATIVE_ONBOARDING, src/lib/native-build.ts): its
   // flag, which the shell imports statically (vite.config.ts lists it), and
   // its layer, a lazy chunk behind the switch.
@@ -912,13 +930,16 @@ export const CLOUD_OFF_PIECES = [
   ['songsPerMonth', "the plan's songs a month (karaoke-songs.ts)"],
   [
     'Our servers take the voice out',
-    "the import's steps (CloudOffer.tsx, FirstNoteSongs.tsx)",
+    "the import's steps (cloud-offer.cloud.messages.ts, first-note-songs.cloud.messages.ts)",
   ],
   // The free taste is the gate, the rooms with Cloud (PREMIUM_GATE in
   // src/lib/native-build.ts), and First note, a room, points at the import.
   carriedWith('PREMIUM_EXERCISES', 'KARAOKE_IMPORT'),
-  ['Free runs used', "a room card's free taste (free-taste.ts)"],
-  ['Your free warm-up', "the Warm-up card's free taste (free-taste.ts)"],
+  ['Free runs used', "a room card's free taste (free-taste.cloud.messages.ts)"],
+  [
+    'Your free warm-up',
+    "the Warm-up card's free taste (free-taste.cloud.messages.ts)",
+  ],
   ['Warm up with Premium', "the Warm-up's padlock (warm-up.cloud.messages.ts)"],
   [
     'No songs of your own yet',

@@ -323,6 +323,14 @@ describe("Cloud's messages", () => {
         id: 'i18n:first-note-songs-cloud',
       },
       {
+        file: 'src/features/karaoke-room/cloud-offer.cloud.messages.ts',
+        id: 'i18n:cloud-offer',
+      },
+      {
+        file: 'src/features/karaoke-room/karaoke-songs.cloud.messages.ts',
+        id: 'i18n:karaoke-songs-cloud',
+      },
+      {
         file: 'src/features/premium-exercises/ear-rooms.cloud.messages.ts',
         id: 'i18n:ear-rooms-cloud',
       },
@@ -335,12 +343,20 @@ describe("Cloud's messages", () => {
         id: 'i18n:ear-lab-cloud',
       },
       {
+        file: 'src/lib/free-taste.cloud.messages.ts',
+        id: 'i18n:free-taste-cloud',
+      },
+      {
         file: 'src/lib/karaoke-studio.cloud.messages.ts',
         id: 'i18n:karaoke-studio-cloud',
       },
       {
         file: 'apps/mercurypitch/src/alley/alley.cloud.messages.ts',
         id: 'i18n:alley-cloud',
+      },
+      {
+        file: 'apps/mercurypitch/src/shell/settings/cloud-group.cloud.messages.ts',
+        id: 'i18n:cloud-group',
       },
       {
         file: 'apps/mercurypitch/src/shell/settings/keep.cloud.messages.ts',
@@ -356,7 +372,7 @@ describe("Cloud's messages", () => {
     ).toEqual({
       ok: true,
       label:
-        "Cloud's messages are filed under KARAOKE_IMPORT in KARAOKE_STAGE_2 (8 surfaces in *.cloud.messages.ts)",
+        "Cloud's messages are filed under KARAOKE_IMPORT in KARAOKE_STAGE_2 (12 surfaces in *.cloud.messages.ts)",
       fix: '',
     })
   })
