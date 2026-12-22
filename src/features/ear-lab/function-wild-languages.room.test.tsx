@@ -938,6 +938,8 @@ describe('A degree in Spanish', () => {
   })
 
   const NUMBERS = ['1', '2', '3', '4', '5', '6', '7']
+  /** A phrase of numbers as a screen writes it: on one line. */
+  const inARow = (numbers: string): string => numbers.replaceAll(' ', '\u00a0')
   /** The cadence's lamps, over the orb and over the beam. */
   const LAMPS = ['I', 'IV', 'V', 'I']
 
@@ -1076,7 +1078,7 @@ describe('A degree in Spanish', () => {
       expect(strip()).toEqual(['1', '3'])
       press('2')
       expect(stage().status).toBe(
-        IDENTIFICATION_DRILL.wrong({ answer: '1 2 3' }),
+        IDENTIFICATION_DRILL.wrong({ answer: inARow('1 2 3') }),
       )
       expect(earConfusions('wild-echo')).toEqual({
         [`wild:s1:echo:0>${saved}`]: 1,
@@ -1088,12 +1090,12 @@ describe('A degree in Spanish', () => {
         outcomes: [
           {
             title: IDENTIFICATION_DRILL.missed({
-              answer: '1 2 3',
-              pick: '1 3 2',
+              answer: inARow('1 2 3'),
+              pick: inARow('1 3 2'),
             }),
           },
         ],
-        slips: [{ expected: '1 2 3', answered: '1 3 2' }],
+        slips: [{ expected: inARow('1 2 3'), answered: inARow('1 3 2') }],
       })
     },
   )
@@ -1104,8 +1106,8 @@ describe('A degree in Spanish', () => {
     await singThrough([phrase(48, 59, 50), nothing])
 
     expect(plateNow().slips).toMatchObject([
-      { expected: '1 2 3', answered: '1 7 2' },
-      { expected: '1 2 3', answered: PHRASE_ANSWER.nothingHeard },
+      { expected: inARow('1 2 3'), answered: inARow('1 7 2') },
+      { expected: inARow('1 2 3'), answered: PHRASE_ANSWER.nothingHeard },
     ])
     expect(earConfusions('wild-echo-sing')).toEqual({
       'wild:s1:echo:0>Do Ti Re': 1,

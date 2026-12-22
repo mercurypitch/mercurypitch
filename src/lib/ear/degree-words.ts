@@ -65,6 +65,13 @@ export function numberAndSyllable(syllable: string, label: string): string {
   return degreesBySyllable() ? `${label} ${syllable}` : label
 }
 
+/** The notes of a phrase, side by side. Numbers keep to one line, since a
+ *  "1 3 / 5" across two of them reads as two phrases; syllables wrap as
+ *  words do. */
+function inARow(words: readonly string[]): string {
+  return words.join(degreesBySyllable() ? ' ' : '\u00a0')
+}
+
 // ── The major scale, 1 to the tonic above (8) ──────────────────
 
 /** "Mi", or "3"; the tonic above is "Do′", or "8". */
@@ -74,7 +81,7 @@ export function scaleDegreeWord(degree: number): string {
 
 /** A phrase: "Do Mi Sol", or "1 3 5". */
 export function phraseWords(degrees: readonly number[]): string {
-  return degrees.map(scaleDegreeWord).join(' ')
+  return inARow(degrees.map(scaleDegreeWord))
 }
 
 // ── The key of a song in the Field Book, 1 to 7 ────────────────
@@ -90,5 +97,5 @@ export function songPhraseWords(
   degrees: readonly number[],
   mode: WildMode,
 ): string {
-  return degrees.map((degree) => songDegreeWord(degree, mode)).join(' ')
+  return inARow(degrees.map((degree) => songDegreeWord(degree, mode)))
 }

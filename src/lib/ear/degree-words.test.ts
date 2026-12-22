@@ -42,9 +42,10 @@ const BY_NUMBER = {
   numberFirst: '♭7',
   sideBySide: '♭7',
   scale: '1 · 2 · 3 · 4 · 5 · 6 · 7 · 8',
-  phrase: '1 3 5 8',
-  majorSong: '1 3 6 7',
-  minorSong: '1 3 6 7',
+  // No-break spaces: a phrase of numbers is never cut in two by a line.
+  phrase: '1\u00a03\u00a05\u00a08',
+  majorSong: '1\u00a03\u00a06\u00a07',
+  minorSong: '1\u00a03\u00a06\u00a07',
   minorThird: '3',
 }
 

@@ -15,4 +15,6 @@ const EN = {
 
 export type ScrubberMessages = typeof EN
 
-export const SCRUBBER = /* @__PURE__ */ defineCopy('i18n:scrubber', EN)
+export const SCRUBBER = /* @__PURE__ */ defineCopy('i18n:scrubber', EN, {
+  es: () => import('./scrubber.messages.es'),
+})

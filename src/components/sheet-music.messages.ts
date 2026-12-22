@@ -114,6 +114,6 @@ const BUDGETS = {
 export const SHEET_MUSIC = /* @__PURE__ */ defineCopy(
   'i18n:sheet-music',
   EN,
-  {},
+  { es: () => import('./sheet-music.messages.es') },
   { budgets: BUDGETS },
 )

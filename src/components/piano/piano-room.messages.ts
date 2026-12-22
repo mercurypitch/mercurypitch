@@ -154,7 +154,8 @@ export type PianoRoomMessages = typeof EN
  *                  comes within 12 px of a combo of two already, so it has
  *                  the English's own length. The combo stands in the middle:
  *                  121 px from such a score to as far on the other side, 12
- *                  drawn
+ *                  drawn. Longer words, a longer score or a narrower phone
+ *                  bring both down in size together, so they never meet
  *   hits           116 px at the right of a combo of two digits, at 13 px
  *                  (5.98): 19 drawn
  *   getReady, paused
@@ -199,6 +200,6 @@ const BUDGETS = {
 export const PIANO_ROOM = /* @__PURE__ */ defineCopy(
   'i18n:piano-room',
   EN,
-  {},
+  { es: () => import('./piano-room.messages.es') },
   { budgets: BUDGETS },
 )

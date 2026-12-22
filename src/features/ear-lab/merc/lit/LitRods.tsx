@@ -33,6 +33,8 @@ const BRACKET_Y = RAIL_Y + 28
 const SLIDE = 26
 
 const rodX = (i: number): number => 46 + i * 59.6
+/** Where the label over a late last rod ends, clear of the screen's edge. */
+const LABEL_END = 378
 
 export function LitRods(props: EscapementLatticeProps): JSX.Element {
   const ids = litIds()
@@ -46,6 +48,10 @@ export function LitRods(props: EscapementLatticeProps): JSX.Element {
       ? 0
       : (props.reveal.early ? -1 : 1) * SLIDE * revealed()
   const off = (): number => props.reveal?.index ?? -1
+  /** A late last rod slides toward the screen's edge. Centered over it, a
+   *  label longer than the English one would run off the screen. */
+  const atEdge = (): boolean =>
+    off() === RODS.length - 1 && props.reveal?.early === false
   /** How far off that click was, with its unit: The Grid always says. */
   const offset = (): string =>
     `${Math.round(props.reveal?.ms ?? 0)} ${EAR_DRILLS.shortMilliseconds}`
@@ -224,10 +230,10 @@ export function LitRods(props: EscapementLatticeProps): JSX.Element {
       </For>
       <Show when={props.reveal}>
         <text
-          x={tenth(rodX(off()) + slide() / 2)}
+          x={atEdge() ? LABEL_END : tenth(rodX(off()) + slide() / 2)}
           y={TOP - 46}
           class={`${styles.name} ${styles.teal} ${styles.edged}`}
-          text-anchor="middle"
+          text-anchor={atEdge() ? 'end' : 'middle'}
           opacity={hundredth(revealed())}
           data-part="offset"
         >

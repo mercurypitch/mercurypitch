@@ -35,4 +35,5 @@ export type LitStaircaseMessages = typeof EN
 export const LIT_STAIRCASE = /* @__PURE__ */ defineCopy(
   'i18n:ear-lit-staircase',
   EN,
+  { es: () => import('./lit-staircase.messages.es') },
 )

@@ -124,12 +124,13 @@ export type ChartDrillMessages = typeof EN
  *
  * `{n}` is 2 characters as drawn ("12"), `{values}` 20 ("quarters and
  * eighths") and `{asks}` 25. charts gets back what `{n}` counts over that as
- * written, 37. The other two give up what theirs draw over it, and are held
- * to the English: chartsAsking 19, asks 13.
+ * written, 37. The other two give up what theirs draw over it. asks is held
+ * to the English, 13, and chartsAsking to the Spanish, 22: "12 partituras:
+ * solo negras y corcheas" is 246 px. Measure a set drawn whole.
  */
 const BUDGETS = {
   charts: 37,
-  chartsAsking: 19,
+  chartsAsking: 22,
   asks: 13,
   ratingName: 14,
   padRead: 23,
@@ -139,7 +140,7 @@ const BUDGETS = {
 export const CHART_DRILL = /* @__PURE__ */ defineCopy(
   'i18n:ear-chart-drill',
   EN,
-  {},
+  { es: () => import('./chart-drill.messages.es') },
   { budgets: BUDGETS },
 )
 

@@ -39,6 +39,6 @@ const BUDGETS = {
 export const PIANO_PROJECT_IMPORT = /* @__PURE__ */ defineCopy(
   'i18n:piano-project-import',
   EN,
-  {},
+  { es: () => import('./piano-project-import.messages.es') },
   { budgets: BUDGETS },
 )

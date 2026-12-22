@@ -97,6 +97,6 @@ const BUDGETS = {
 export const GRID_DRILL = /* @__PURE__ */ defineCopy(
   'i18n:ear-grid-drill',
   EN,
-  {},
+  { es: () => import('./grid-drill.messages.es') },
   { budgets: BUDGETS },
 )
