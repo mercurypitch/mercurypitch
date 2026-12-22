@@ -8548,3 +8548,24 @@ the room's options. So the pill waits for the website's own phase.
 - **Sixth Spanish** (`feat/native-v1-i18n-es-6`): moved onto Ear Lab 5's head (95d2ddbd1) as **54ea03f69**, 5 commits (tag `es6-before-rebase` is the old head); its tests pass there (957 root, 4 app). After #1585 merges: `git rebase --onto origin/main 95d2ddbd1`. Left: a new test build, the English walk at 390 and both languages at 320 for Time, Piano, Karaoke, the PR text.
 - New tools: `$S/bin/web-spec <worktree> <logDir> <spec>...` (the website's e2e build and named browser specs in this container's Chromium; `NOBUILD=1`), `$S/bin/metrics-cheap.mjs` (the metrics' counts without lint; `METRICS_ROOT=`).
 - **Agents**: Ear Lab 4 `(builder)` (told what Ear Lab 5 left for it), Progress 3 `(builder)`, **Instruments 2 (Guitar) `(builder)`** (started 10:17, ports 5480 to 5484).
+
+## 22 Dec, 11:05 UTC
+
+- **main is 7a46285a9**: #1585 (Ear Lab 5, the Time station) and #1586 (English copy) are merged. The english-copy and
+  ear-wide worktrees and branches are gone. **The i18n-ear-5 worktree stays until Ear Lab 4 hands back**: that
+  builder's copied tools load its harness, its serve script and its TypeScript.
+- **#1584 (small fixes) is pushed at c5dc0b701** with its final text; merge on green, then remove its worktree, branch
+  and `small-fixes/bundles`, stop the preview server on 5471 (pid 853), complete task 9. The wide-screen fix is a
+  container of the console inside `@container (max-width: 860px)` in `merc/room.module.css`. Naming the shell's
+  container from another stylesheet was wrong: the website scopes names per CSS module.
+- **Sixth Spanish** is rebased on 7a46285a9, five commits; The Grid's pads say `3.º` to `6.º` (the words broke at 375 and
+  360 px). Its tests run on the rebased tree; the walks of Piano and Karaoke at 390 (en) and 320 (es, en) go on.
+- **Seventh Spanish** (task 17): scripts `i18n-es-7/tools/progress-3.py` (four catalogs) and `ear-4.py` (seven), not
+  applied; widths measured in `i18n-es-7/slots-ear.json`, `slots-progress.json`, `slots-pads.json`. Budget to raise
+  with it: `next` in drill-room.messages.ts, 5 to 9.
+- **To fix with it, in English too:** the three buttons after a miss (Hear it again, Compare, Next) need 351 px in
+  English, and a 375 px phone gives the row 343: Next drops to a second row and pushes the pads up. In Spanish they need
+  362 of 358 at 390 px. Idea: under 22rem of console no icons on the two outlined buttons while Compare is there, 2 px
+  less padding each side, under 20rem no icon on Next either. "Fourth" breaks in its pad at 320 px (63 of 57 px): the
+  four-pad row wants 17 px type there.
+
