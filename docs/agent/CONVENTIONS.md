@@ -294,8 +294,11 @@ requests: the English move, then the translation.
   surface by file, so a new one is one more entry there.
 - Note names (C D E F G A B, with octave numbers) are never translated. The
   names stay in English in every language: Mercury Pitch, Merc, Cloud, Ear
-  Lab, Legend, Karaoke. Merc speaks English only; his bubble shows the
-  translated line, as a subtitle. A room's line reads its words in a getter,
+  Lab, Legend, Karaoke. A famous singer's nickname ("The King of Rock and
+  Roll") is a message, and its note asks for the one a language already has,
+  or the English where it has none (`legend-epithets.messages.ts`). Merc
+  speaks English only; his bubble shows the translated line, as a subtitle.
+  A room's line reads its words in a getter,
   `line('intro-stop', () => MERC.introStop)` (First note's merc-lines.ts),
   and keeps its id, which names his English recording in every language.
 - No em or en dash in any language, English included, and none of a
@@ -459,7 +462,10 @@ value beside words.**
   `select`s with the same cases (`task` and `taskInLine` in
   `harmony.messages.ts`; `leap` and `leapInLine` in `leap.messages.ts`,
   whose cases carry the English article, `up-a` and `up-an`), never a word
-  lowercased or glued on in code. State keeps the case, not the words:
+  lowercased or glued on in code. The six voice types have three, for a name
+  on its own, in a list and inside a sentence (`name`, `nameInList` and
+  `nameInLine` in `src/lib/voice-names.messages.ts`), read by the type's id,
+  which nothing draws. State keeps the case, not the words:
   Leap's lamp keeps the leap's kind and reads its name as it draws it.
 - What a room's live region says is whole messages, each a sentence,
   joined by code with ". " in the order they are said (`HarmonyRoom.tsx`).
@@ -534,6 +540,13 @@ and a lazy room both say.**
   in English and is listed; a walk that mounts the screen in the
   pseudo-language passes it. It counts the lines it swept too, so a state
   that drew nothing fails.
+- A walk shows that what it opened is moved, and says nothing of a message
+  no state of it drew. Hold it to its module: mock the module with
+  `noteAsked` and end with `neverAsked(id)`
+  (`src/tests/helpers/messages-asked.ts`), which lists each message, and each
+  case of a `select`, that the walk never came to. Open the state that draws
+  it, or name it in the test with the reason
+  (`voice-constellation-pseudo.test.tsx`).
 
 **The Ear Lab: what a station hands the two drill shells, and a count in
 words.**
@@ -677,13 +690,14 @@ share.**
   goes through `runKindOf(source)` first, as the oldest rows have none. A
   place that none of the four suits gets a message of its own in that
   module, never a name lowercased or joined to a noun in code.
-- Code that chooses by what a label says (a moment's picture by its kind, a
-  phone or a cloud by where a run is kept) compares the value behind the
-  label. Where a view hands on only the label, compare it with the message,
-  read as the comparison is made
-  (`PROGRESS_RECORD.momentKind('return') === label`), never with its
-  English: that choice goes wrong in every other language, and no English
-  test shows it.
+- Code that chooses by what a label says goes wrong in every other language,
+  and no English test shows it. The view hands on what the choice is about
+  beside the label: an id (a moment's `kindId`, for its picture), a flag (a
+  run's `onThisDevice`, for a phone or a cloud; a path stop's `namedByKind`,
+  for the tag its name makes needless), or the figure itself (a week's
+  `activeDays`, never read back out of "3 active days"). A test holds it by
+  drawing the page in English and in the pseudo-language and comparing what
+  it picked (`picked` in `progress-page-pseudo.test.tsx`).
 - A stored value drawn as its own word (a badge's `tier`, "gold") is English
   that no string in the code holds, so a search for strings misses it, and
   the English diff can only list the message that takes its place. Look for

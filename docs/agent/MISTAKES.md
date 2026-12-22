@@ -2571,12 +2571,12 @@ before it is saved.
 **Rule:** for a slot with padding or a border of its own (a pill, a chip, a button), take the box it must stay inside, less that padding and border (the head's 262 px less 22: 240 px). Hold words centered on a zone as wide as the screen to its 16 px margins, as a label that grows from where it hangs is held (`stopLine` in `echo.messages.ts`).
 **See:** `src/features/lip-roll/lip-roll.messages.ts`, `src/features/warm-up/warm-up.messages.ts` (`BUDGETS`)
 
-### Read a slider's `aria-valuetext` by hand in a pseudo-language walk
+### Read a slider's `aria-valuetext` and a part's `aria-roledescription` by hand in a pseudo-language walk
 
 **Symptom:** with the Ear Lab's room visibility slider speaking plain English again ("Clear · 55% room visibility"), neither sweep of the panel listed it.
-**Cause:** `untranslatedText` and `plainEnglish` read an element's text and its `aria-label`, `title`, `placeholder` and `alt`. A slider's spoken value is its `aria-valuetext`, which neither reads.
-**Rule:** where a surface has a range input or a meter, take its `aria-valuetext` in the walk and check it on its own.
-**See:** `src/features/ear-lab/ear-kit-pseudo.test.tsx`, `src/lib/i18n/testing.ts` (`untranslatedText`)
+**Cause:** `untranslatedText` and `plainEnglish` read an element's text and its `aria-label`, `title`, `placeholder` and `alt`. A slider's spoken value is its `aria-valuetext`, and what a screen reader calls a part of the page ("carousel", "slide") its `aria-roledescription`: neither is read.
+**Rule:** where a surface has a range input or a meter, take its `aria-valuetext` in the walk and check it on its own, and grep it for `aria-roledescription`.
+**See:** `src/features/ear-lab/ear-kit-pseudo.test.tsx`, `apps/mercurypitch/src/shell/progress/progress-page-pseudo.test.tsx` (`plain`), `src/lib/i18n/testing.ts` (`untranslatedText`)
 
 ### Measure a slot beside everything that joins its row later in the run
 
