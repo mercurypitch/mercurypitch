@@ -105,6 +105,7 @@ const search = (typed: string): void => {
 const STATES: Readonly<Record<string, State>> = {
   'the songs': {},
   'the songs of one group': { group: 'duets' },
+  'the songs of a group that is gone': { group: 'deleted-elsewhere' },
   'the songs that a name finds': { press: () => search('mp3') },
   'the list closed': { press: () => pressOn('.uvr-collapse-toggle') },
   'a device with no songs': { songs: [] },
