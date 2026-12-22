@@ -8443,3 +8443,17 @@ the room's options. So the pill waits for the website's own phase.
 **Phase 6's plan** is being written (`i18n/shared-work/`: reach-native.tsv, show.py, notices-raw.txt).
 
 **Agents 3 of 3**: Ear Lab 3 (builder) (its HANDBACK.md nearly done), Ear Lab 6 (builder), Progress 2 (builder) (ports as before).
+
+## 22 Dec, 05:53 UTC
+
+**MERGED**: #1571 (Spanish part 4), cleaned up. **main is 1c241e1b7.** Kept: `i18n-es-4/walk4/` (imported by other tools), its tools, and the bundle `i18n-es-4/bundles/es4-b` (served on 5471 as main's layout, delete by its literal path when the small-phones PR is merged). Shared bases are still 49638d6d6's: run `bin/base-build store` and `all` before the next builder starts.
+
+**Small phones** (`feat/native-v1-small-phones`, worktree small-phones, on 1c241e1b7, FOUR commits, head 5aedd69a7, NOT pushed): keys, station cards, Legend's room, Merc's row on a phone on its side, a lone button takes its row. Measured on build all2/all3 in both languages: no key off the screen, no word cut, Gravity 44 px at 360; 58 of 60 pictures at 360, 375, 390, 844x390, 768x1024 are main's to the pixel, the two others are Gravity. Left: build all4 (last two commits), its walk, gates (`small-phones/gates.sh tsc|lint|app-check|tests|shell|index|fmt`, results in `small-phones/logs/gates/exits.txt`), the new tests failing on main's sheets, `small-phones/PR-BODY.md` (drafted), push, PR, merge on green. Then stop servers 5470 and 5471 by PID and delete the bundles.
+
+**Told all three builders that main moved to 1c241e1b7** and to finish on the base they have. When I rebase them: INDEX.md regenerated (ear-3, ear-6); ear-3 needs `unmeasured: 'Sin medir'` in `merc/stations.messages.es.ts`; progress-2 conflicts in `src/lib/voice-names.messages.ts` (keep both sides) and lists the keys it changed in modules that now have Spanish.
+
+**Phase 6's plan** (task 10): who draws each notice on a phone is nearly settled; the plan file `i18n/shared-parts.md` is still to be written. Badges: 19 and achievements 59, keyed by name in the engine (names 78, descriptions 78, about 560 words): a client table by name with the server's English as the fallback. Rooms' pictures a phone lists: 8 (karaoke 3, ear 2, sing 3), names kept, one-line descriptions translated.
+
+**Agents 3 of 3**: Ear Lab 3 (builder), Ear Lab 6 (builder) (both at their last gates), Progress 2 (builder) (walks and docs).
+
+**Next in the queue** (make each prompt again with make.py): instruments-1 and karaoke-1 first, then ear-5, progress-3, instruments-3, karaoke-3, cloud-1, cloud-2; ear-4 after 3 and 6; ear-7 + 8 after 6; instruments-2 after 1; karaoke-2 after 1 and 3; a second reader for part 4's twelve newest catalogs.

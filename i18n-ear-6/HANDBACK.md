@@ -1,7 +1,7 @@
 # Phase 4b, part 6: Function and the Wild: hand-back
 
 Branch `feat/native-v1-i18n-ear-6`, worktree `/home/user/wt/i18n-ear-6`, rebased once onto
-origin/main 6083f038b. Head **@@HEAD@@**, 14 commits, aetheris007 author and committer of each, no
+origin/main 6083f038b. Head **5d1ee0df9**, 14 commits, aetheris007 author and committer of each, no
 trailers, nothing pushed.
 
 Every path below that is not in the repository is under
@@ -19,18 +19,31 @@ Every path below that is not in the repository is under
 
 | Commit | What |
 | --- | --- |
-@@COMMITS@@
+| e8cc7aebb | test(ear-lab): Pin Home's, Gravity's and The Pull's English |
+| 18ee44323 | test(ear-lab): Pin the Field Book's English, its three drills' and the lit Function instruments' |
+| 25d07ad74 | feat(ear-lab): Name a degree by its number where Do Re Mi are the notes themselves |
+| 46881779a | test(ear-lab): Pin the word under the Field Book's title |
+| d80eae319 | feat(ear-lab): Write a phrase in numbers where Do Re Mi are the notes themselves |
+| 46a0c8654 | feat(i18n): Move the leanings, a song's key and the Field Book's drill names into messages |
+| de5e44df6 | feat(i18n): Move Home's and Gravity's words into messages |
+| 7d74d893f | feat(i18n): Move The Pull's words into messages |
+| d54f70cef | feat(i18n): Move the Field Book page's words into messages |
+| ebdc8686d | feat(i18n): Move the Field Book's three drills into messages |
+| 03d78011a | test(ear-lab): Walk the Function drills and the Field Book in the pseudo-language and in Spanish |
+| 81883f227 | feat(i18n): Measure the tight slots of the Function drills and the Field Book |
+| 622e37f58 | docs(ear-lab): Say who still counts in English words, and whose rating Home's is |
+| 5d1ee0df9 | docs(i18n): Say how a screen writes a degree, and what the record keeps |
 
 ## What moved, file by file
 
-Thirteen new messages modules, 117 keys and 157 English strings (a plural's forms and a select's cases
+Thirteen new messages modules, 117 keys and 147 English strings (a plural's forms and a select's cases
 counted one by one, `tools/count-keys.mjs`):
 
 | Module | Keys | Strings |
 | --- | ---: | ---: |
 | `src/features/ear-lab/home-drill.messages.ts` (`HOME_DRILL`, `i18n:ear-home-drill`) | 26 | 31 |
 | `src/features/ear-lab/mic-refused.messages.ts` (`EAR_MIC_REFUSED`, `i18n:ear-mic-refused`) | 1 | 1 |
-| `src/features/ear-lab/gravity-drill.messages.ts` (`GRAVITY_DRILL`, `i18n:ear-gravity-drill`) | 7 | 26 |
+| `src/features/ear-lab/gravity-drill.messages.ts` (`GRAVITY_DRILL`, `i18n:ear-gravity-drill`) | 7 | 16 |
 | `src/features/ear-lab/pull-drill.messages.ts` (`PULL_DRILL`, `i18n:ear-pull-drill`) | 8 | 12 |
 | `src/lib/ear/tendency.messages.ts` (`EAR_TENDENCY`, `i18n:ear-tendency`) | 4 | 4 |
 | `src/lib/ear/wild.messages.ts` (`EAR_WILD`, `i18n:ear-wild`) | 5 | 6 |
@@ -130,7 +143,10 @@ it matters (`logs/pins-before-after.log`, run by `tools/pins-before-after.sh`):
 | --- | --- |
 | 46881779a, the last commit before any copy moved | 71 of 71, exit 0 |
 | 7d74d893f, the commit before the Field Book page's move | `wild-drills-english.room.test.tsx`, 20 of 20, exit 0 |
-| cdc569a85, the head | 71 of 71, exit 0 |
+| cdc569a85 | 71 of 71, exit 0 |
+
+The head, 5d1ee0df9, differs from cdc569a85 in one comment (`WildEchoDrill.tsx`: the same code, by
+`tools/same-code.cjs`) and in one test of the languages walk, both folded into the commits they belong to.
 
 - `src/features/ear-lab/degree-drills-english.room.test.tsx` (37): Home, Gravity and The Pull, each
   through a whole run in the room: at rest, each step, right, missed, sung in tune and off it, not caught,
@@ -196,7 +212,7 @@ i18n-english-diff: the static English changed (1 string only at the fork, 0 only
 | "Not read yet{}", "Read: {}", "The song's timeline: {}; …" | `wild-drills-english` 418, 517, 562, 564; `lit-function-english` 150, 160, 193, 196 |
 | "Reading: the song", "Read: the song", "The song's timeline: read; …" | `lit-function-english` 214, 227, 226 |
 
-## Pseudo-language and Spanish walks (commit 92745f7b1)
+## Pseudo-language and Spanish walks (commit 03d78011a)
 
 `src/features/ear-lab/function-wild-languages.room.test.tsx`, 15 tests. One walk takes every screen of this
 part through the room in the pseudo-language and again in Spanish: the three Function drills at rest, asked,
@@ -216,11 +232,23 @@ drills on a song in a major and a minor key, tapped and sung.
   the strip's defaults, the record staying in syllables, and the syllable coming back with English.
 
 **They can fail**: `tools/walk-can-fail.py` puts one English word or one syllable at a time back into the
-code, 31 ways, and runs the test each time. @@PROOF@@
+code, 33 ways, and runs the test each time. **All 33 are caught, and each of the 15 tests has been seen to
+fail** (`logs/walk-can-fail.log`, cases 1 to 15; `-2.log`, 16 to 31; `-3.log`, 32 and 33). Case 33, a column
+whose words are read once and never again, passed the last test at first ("has its syllable again where the app
+is back in English" looked for one "Fa", and the orb says it too). That test asks for the pads and the whole
+column now.
 
-On screen, in my all-contents build with the pseudo-language picked on the Developer screen: @@PSEUDO@@
+On screen, in my all-contents build with the pseudo-language picked on the Developer screen (`shots/mine-pseudo`,
+48 shots; `shots/mine-pseudo-wide`, the three states with console notes): 96 of this part's 147 strings are drawn
+or said there, each in its brackets, and none in plain English (`tools/pseudo-mine.mjs`; the room tests above have
+the rest). Nothing is cut off. The Pull's pads and one tile go to a second line, only because the pseudo-language
+makes each word longer than its budget allows, a word inside a message twice. Plain English still
+there, each another part's: the kind of run, the round, the plate, "Hear it again" and "Next" (parts 3 and 4), "Your
+phrase" in the empty strip (a CSS `content:`, part 1's note to part 4), the orbs' name (part 8), and **"The Field Book"
+under each song on Wild's sheet: a literal at `merc/StationSheet.tsx:282`, for part 4, which can read
+`EAR_STATIONS.fieldBook`**.
 
-## Budgets, and how they were measured (commit 33ed02454)
+## Budgets, and how they were measured (commit 81883f227)
 
 At 390 by 844 in a store-contents build, each slot in its own font, the widest thing that joins it included
 (`tools/measure-fn.mjs`, `tools/measure-fn-2.mjs`; `measure/fn-1.json`, `measure/fn-2.json`,
@@ -250,11 +278,59 @@ at the most, since a song gives a drill 24 questions and no more.
 
 ## Builds, chunk lists, sizes
 
-@@BUILDS@@
+Three builds of the branch, each with `assert-bundle.mjs` on it (`logs/final/`, copies in `bundles/`). They
+were made on cdc569a85; the head's code is the same (see "Pin tests").
+
+| Build | Build | Assert |
+| --- | --- | --- |
+| store contents | exit 0 | exit 0 |
+| all contents (`MERCURYPITCH_CONTENTS=all`) | exit 0 | exit 0 |
+| store contents with `MERCURYPITCH_OFF=EAR_LAB_WITH_MERC` | exit 0 | exit 1, on a selector of main's (below) |
+
+The other four (without Cloud, the two store binaries, the web's `build:e2e`) are the pull request's: this part
+adds no Cloud sentence, raises no ceiling, and changes none of `vite.config.ts`, `store-contents.mjs`,
+`assert-bundle.mjs` and `cloud-words.mjs`. On the web its files are in the app's main chunk (4,507 KB of 5,400 on
+the pages that load it), and no page reaches one of them without that chunk: checked in main's web build, page
+by page, so the small pages that stand 1 KB under their budget cannot grow by it.
+
+**The room switched off.** The microphone's sentence rides the switch with no help: neither 'The microphone is
+off for Mercury Pitch, so nothing started.' nor `i18n:ear-mic-refused` is in that build, the browser's line is, and
+the three lit modules are gone with the room. So `KARAOKE_STAGE_2` in `vite.config.ts` needed no entry (your
+decision 6). Its assert still ends 1, on one mark: `data-merc-room` in the main stylesheet, from
+`src/features/ear-lab/EarRoomShell.module.css:55` (`.shell:has([data-merc-room])`), which is on main and which
+this branch does not touch. I looked for the other ten marks filed under the switch one by one: none is there.
+No build that ships or that the pull request makes has the room off.
+
+**Chunks, against `base/49638d6d6`** (`tools/compare-chunks.py`):
+
+| | store contents | all contents |
+| --- | ---: | ---: |
+| native main chunk (`index.js`) | 4,572,870 to 4,582,116 (+9,246) | 4,579,794 to 4,589,102 (+9,308) |
+| Merc's room (`entry.js`) | 201,370 to 202,999 (+1,629) | the same |
+| files | 276 to 275 | 280 to 279 |
+
+- Of the main chunk's 9,246 bytes, 1,969 are #1569's Spanish loaders and 1,084 are the room kit's words
+  (`room-kit.messages.js`), a chunk of their own before: `HomeDrill` reads `ROOM_KIT.openSettings`, and the Ear Lab
+  is in the main chunk on a phone. That is the one file that is gone, and the package is no larger for it. The
+  rest, about 6 KB, is this part's (`tools/own-bytes.cjs`, file by file).
+- The other files that changed size (rooms by 40 to 44 bytes, `i18n-es.js`, the account's) follow from that chunk
+  and from #1569 and #1570. `tools/literals-diff.mjs` lists each string the main chunk and the room lost or gained:
+  every one lost is a piece of a sentence that is now whole.
 
 ## Screenshots
 
-@@SHOTS@@
+`tools/shots-fn.mjs` walks 49 states of the seven screens in a served bundle, at 390 by 844, with one clock, one
+microphone and one run of random numbers; it logs every word drawn, said, titled and valued beside each shot.
+Requests to another host were refused (`api-dev.mercurypitch.com`, nothing else asked for).
+
+| Shots | Result |
+| --- | --- |
+| Phone, main's store build (`shots/base-store`) against this branch's (`shots/mine-store`) | 48 of 48 identical, pixel for pixel |
+| The same, the words of 49 states | 49 of 49 the same |
+| 1024 by 1366, where the console draws its notes (`shots/base-wide`, `shots/mine-wide`) | 10 of 10 identical, and their words |
+
+One shot needed a second look: `home-skipped` drew another question (Sol where main's run had Mi). The draw is not
+steady under load: main's own build gave Mi once and Sol once more, and its Sol is this branch's to the pixel.
 
 ## Gates, on the final tree
 
@@ -380,7 +456,8 @@ Nothing of this part's words is left but those listed under "Left in English, on
 run); whichever of us rebases second does it. Its budget of 21 for the kind of run and my 14 for the words after it
 share one line of 38: neither may grow alone.
 
-**Part 4 (Merc's bench, drill room, plates and report)**: `report-data.ts:83, 85, 86` write "Mi (3)" and "Mi": read
+**Part 4 (Merc's bench, drill room, plates and report)**: `merc/StationSheet.tsx:282` writes "The Field Book" under each
+song: `EAR_STATIONS.fieldBook` has the word. `report-data.ts:83, 85, 86` write "Mi (3)" and "Mi": read
 `degreeInFull` and `degreeWord`. `HomeDrill` hands its plate no `rightWord`, so the plate's own default
 stands for Home and Gravity, sung runs included.
 

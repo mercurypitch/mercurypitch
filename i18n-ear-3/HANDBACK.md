@@ -1,8 +1,10 @@
 # Phase 4b, part 3: Merc's lines and the day's close: hand-back
 
 Branch `feat/native-v1-i18n-ear-3`, worktree `/home/user/wt/i18n-ear-3`,
-eight commits on origin/main 6083f038b (#1570). Head **a7ecb9cdf**. Not
-pushed. aetheris007 is author and committer of all eight; no trailers.
+eight commits on origin/main 6083f038b (#1570). Head **730e4f649**. Not
+pushed. aetheris007 is author and committer of all eight; no trailers. Main
+has moved on to 1c241e1b7 (#1571) since; I stayed on my base, as you wrote.
+`git merge-tree` of the two finds one conflict, `docs/agent/INDEX.md`.
 
 Every path below that is not in the repository is under
 `/tmp/claude-0/s/005646870485/scratchpad/i18n-ear-3/`.
@@ -12,6 +14,13 @@ when #1570 landed a minute after my gates had started. I stopped those
 gates and ran every one on the final head. `git range-diff` shows all
 eight commits unchanged by the second rebase, and nothing conflicted in
 either.
+
+Two things changed after the gates' first run on a7ecb9cdf, each folded into
+the commit it belongs to: the metrics gate counted five of my walks as tests
+without an assertion, because they asserted inside a helper, and each block
+asserts now; and the notification's title, "Merc", is a message, as the plan
+for this part asks and I had missed. "Gates" and "Builds" say which head
+each result is from.
 
 **One gate stays red, as agreed: the English diff, exit 1 with ten
 lines.** The section "The English diff" has what the pull request's text
@@ -26,10 +35,10 @@ result on the fork.
 | 1d59f6b1f | feat(i18n): Move the Ear Path's milestones into messages |
 | 49da5c062 | feat(i18n): Move Merc's lines into messages |
 | 0707dc157 | feat(i18n): Move the station's sheet into messages |
-| 63becdd2b | feat(i18n): Move the day's close into messages |
-| e9380fd69 | test(i18n): Walk Merc's lines and the day's close in the pseudo-language |
-| 474f8f1a3 | feat(i18n): Measure the tight slots of Merc's lines and the day's close |
-| a7ecb9cdf | docs(i18n): Note how Merc's lines count, and what a stored word becomes |
+| 3cfcdb3ea | feat(i18n): Move the day's close into messages |
+| c5126d088 | test(i18n): Walk Merc's lines and the day's close in the pseudo-language |
+| 6294c6b41 | feat(i18n): Measure the tight slots of Merc's lines and the day's close |
+| 730e4f649 | docs(i18n): Note how Merc's lines count, and what a stored word becomes |
 
 ## Messages of other parts that I changed (their Spanish waits for main)
 
@@ -38,22 +47,22 @@ result on the fork.
 | `IDENTIFICATION_DRILL.rounds`, in `src/features/ear-lab/identification-drill.messages.ts` (`i18n:ear-identification-drill`) | `plural({ other: '{n} rounds' })` | `plural({ one: '{n} round', other: '{n} rounds' })`: **a `one` form added** | 37, unchanged |
 | `EAR_STATIONS.unmeasured`, in `src/features/ear-lab/merc/stations.messages.ts` (`i18n:ear-stations`) | not there | **new:** `'Unmeasured'` | 16, new |
 
-Nothing was removed from a module that was on main, no other message in
-one changed, and no other budget. In `stations.messages.ts` two translator
+**No other key was added, renamed or removed** in a module that was on main,
+no other message in one changed, and no other budget. In `stations.messages.ts` two translator
 notes say more, because their words are now also drawn on a station's
 sheet: `fieldBook` (under each song's name) and `settling` (under a row's
 number).
 
 ## What moved, file by file
 
-Five new messages modules, 145 keys and 315 English strings (a plural's
+Five new messages modules, 146 keys and 316 English strings (a plural's
 forms and a select's cases counted one by one):
 
 | Module | Keys | Strings |
 | --- | ---: | ---: |
 | `src/features/ear-lab/merc/merc-lines.messages.ts` (`MERC_LINES`, `i18n:ear-merc-lines`) | 94 | 211 |
 | `src/features/ear-lab/merc/station-sheet.messages.ts` (`STATION_SHEET`, `i18n:ear-station-sheet`) | 14 | 46 |
-| `src/features/ear-lab/merc/day-done.messages.ts` (`DAY_DONE`, `i18n:ear-day-done`) | 15 | 28 |
+| `src/features/ear-lab/merc/day-done.messages.ts` (`DAY_DONE`, `i18n:ear-day-done`) | 16 | 29 |
 | `src/lib/ear/path.messages.ts` (`EAR_PATH`, `i18n:ear-path`) | 18 | 26 |
 | `src/lib/ear/ear-lab.cloud.messages.ts` (`EAR_LAB_CLOUD`, `i18n:ear-lab-cloud`) | 4 | 4 |
 
@@ -79,6 +88,10 @@ forms and a select's cases counted one by one):
   for a tapped row and one for a sung one; its reading is a `select`
   (`rowSays`) by what the number is. 'Close' reads `EAR_ROOM.close`,
   'settling' and 'The Field Book' read `EAR_STATIONS`.
+- **`REMINDER`** in `merc-lines.ts` keeps its shape, `title` and `body` both
+  getters. The title is "Merc": a kept name, so a message
+  (`DAY_DONE.reminderTitle`) that its module's note names for the catalog's
+  `sameAsEnglish` list. It is the only one in my modules.
 - **`TodayDone.tsx`**: "11.2 ¢ to 9.4 ¢" is one message drawn with
   `withSlots`; its words go to a screen reader's span, as before. 'Done'
   reads `ROOM_KIT.done`, the Ear Report's button and line `MERC_LINES`.
@@ -117,7 +130,6 @@ message: "New here? Start with today's three." (`MERC_LINES.newHere`),
   part 4's and read them at module scope or as constants. They read the
   English of the messages that will take their place, so no word is
   written twice.
-- 'Merc' as the notification's title: a name.
 - The letters A, B and C of a calibration's tracks; numbers, units and
   " · ", which code writes.
 
@@ -158,7 +170,7 @@ the head:
 and I agreed it would stay (whole output: `logs/english-diff-final.txt`):
 
 ```
-i18n-english-diff: origin/main (forked at 6083f038b) to HEAD (a7ecb9cdf)
+i18n-english-diff: origin/main (forked at 6083f038b) to HEAD (730e4f649)
 Read 11 changed files at the fork and 16 at the head, and the English of 100 messages modules besides at the head.
 
 Static English that changed. A move keeps each static string exactly as it was:
@@ -242,11 +254,60 @@ In `merc-lines-english.test.ts` unless another file is named.
   "practice" are twice at the head (the stored word's type and the
   message).
 
-## Pseudo-language walks (commit e9380fd69)
+## Pseudo-language walks (commit c5126d088)
 
-@@WALKS@@
+65 tests in four new files, and part 2's walk of the sheet's rows made
+stricter:
 
-## Budgets, and how they were measured (commit 474f8f1a3)
+- `merc-lines-pseudo.test.tsx` (42): every export of `merc-lines.ts`, each
+  way it can come out, holds nothing outside its messages but numbers,
+  signs and " · ", and no plain letter anywhere; the three plain constants
+  are named, and a new export that is in neither list fails. Then the three
+  sheets over the drill room and the pair practice's plate. What is left
+  there is named: 'End the run' and 'Resume' under the sound's sheet, and
+  the names 'Close' and 'How calibration works' on the calibration's, all
+  part 4's.
+- `station-sheet-pseudo.test.tsx` (13): all six sheets with no number, with
+  each number they can have, settling, and answered by singing; the Cloud
+  lines in each of the three builds.
+- `day-done-pseudo.test.tsx` (7): the close with no move, with each caption
+  and a first reading, at each of the twelve states of the path, and the
+  reminder in its four outcomes.
+- `src/lib/ear/path-pseudo.test.ts` (3): each orb and what lights it, in
+  each build. The bench draws those lines inside its own English, so this
+  is the walk they have.
+
+**Each screen opens in English and is turned to the pseudo-language while
+it is open**, and the walk counts its pieces of text before and after, so a
+word read once at the mount fails, and so does a screen that drew nothing.
+Every block asserts by itself (`expect(leftInEnglish(...)).toEqual([])`),
+which the metrics gate counts.
+
+@@PROOFS@@
+
+**On screen** (all contents, the pseudo-language picked on the Developer
+screen, `shots/pseudo`, 64 pictures, no failed step): 165 of my strings are
+drawn in brackets. On the 27 steps I also ran on main's bundle
+(`shots/pseudo-base`: the sheets and the day's close), 64 of these strings
+read in plain English on main and none does now. What is still English:
+
+- on the stations' sheets only the songs' names; on the day's close only
+  the word "notes" inside a stored reading ("Noticed and left alone");
+- on the calibration's sheet and the sound's sheet, the four words of
+  part 4's named above;
+- on the bench, the seal's plate and the room's close button, fifteen of my
+  strings that part 4's files still write out themselves or read as
+  constants ("The Ear Path", "{lit} of {n} lit", the Ear Report's line, the
+  Index's meaning, "practice estimate" and so on). The messages for them
+  are ready;
+- "Leap" and "cents" inside a plate's line: the drills hand them over
+  ("What is left for the next part").
+
+Nothing moves out of place, except that Function's and Time's sheet rows
+are wider than the screen in the pseudo-language, on main too
+(`shots/pseudo-base-and-mine.png`).
+
+## Budgets, and how they were measured (commit 6294c6b41)
 
 At 390 by 844 on main's store-contents build, each slot in its own font
 with an English and a Spanish sample (`tools/measure-mine*.mjs`,
@@ -274,7 +335,8 @@ width.
 
 A placeholder counts as written, so a budget gets back what its
 placeholders count over what they draw. **Without a budget:** paragraphs;
-a station row's `task` (it wraps, and the row grows); a slip's `times`
+a station row's `task` (it wraps, and the row grows, but see "Findings"
+for its longest word); a slip's `times`
 (it goes to the next line where two names fill the row); the slip pill's
 count (its English wraps too, at "30 misses, none above 200.0 ¢"); the
 Cloud module (four paragraphs).
@@ -292,7 +354,25 @@ the Spanish.
 
 ## Screenshots
 
-@@SHOTS@@
+`tools/shots-mine.mjs` drives a store-contents bundle at 390 by 844 from a
+local preview, with the same seed, clock, random numbers and stored
+readings for both bundles: the bench in seven states and its path in six of
+them, the six sheets with nothing measured and with every kind of number,
+tapped and sung, a drill room's header and pinned row in each kind of run,
+Close's question for each noun, the sound stopping, the calibration's
+sheet, Compare after a miss, every plate a run ends on, a pair practice's,
+and the day's close with each kind of move and the reminder.
+
+- `shots/final` against `shots/base` (main 49638d6d6): **64 of 64
+  identical, pixel for pixel** (`logs/compare-shots-final.txt`), and **65
+  of 65 steps say the same words**, every text and accessible name
+  (`tools/compare-said.py`).
+- They were made from the store build of a7ecb9cdf. @@SHOTSHEAD@@
+- What the phone's own notification says cannot be drawn there. Two tests
+  hold it: `merc-lines-english.test.ts`, "the reminder: its switch, what the
+  phone shows, and what went wrong", and `reminder.test.ts`, what is handed
+  to the phone.
+- The only host asked for was the dev API, and every request was refused.
 
 ## Decisions
 
@@ -363,8 +443,8 @@ For the change after both are merged:
 - **`earPath()`** has one caller, `currentEarPath()` in
   `src/features/ear-lab/EarPath.tsx`, which the bench (and through it the
   day's close) and the older bench's card call in a memo.
-- **`reminder.ts`** reads `REMINDER.body` as it lays the notifications out,
-  and `main.tsx` has it lay them out again after a change of language
+- **`reminder.ts`** reads `REMINDER.title` and `body` as it lays the
+  notifications out, and `main.tsx` has it lay them out again after a change of language
   (`relayReminders`), so what the phone shows follows from this part on.
 - `apps/mercurypitch/src/main.tsx` imports `merc/reminder` lazily, which
   has always brought `merc-lines.ts` with it; its messages come too now
@@ -372,10 +452,10 @@ For the change after both are merged:
 
 ## Findings for the Spanish glossary
 
-- **No row, and worth one** (checked on 6083f038b): the Ear Path; an orb;
-  "regulation" and a "finished sprint" (the day's three); the Column and
-  the glass; a staircase's turn; a reading; a rating; settling;
-  unmeasured; a replay; practice estimate; "lower is finer"; a slip; the
+- **No row, and worth one** (checked on 1c241e1b7, whose rows for the
+  glass, a reading, a rating and settling fit my lines): the Ear Path; an
+  orb; "regulation" and a "finished sprint" (the day's three); the Column;
+  a staircase's turn; unmeasured; a replay; practice estimate; a slip; the
   three kinds of run as they stand under a drill's name (practice run,
   rated run, today's short run).
 - **A round and a question are the same word.** The glossary has `ronda`
@@ -386,6 +466,13 @@ For the change after both are merged:
   of `beginCalibration`; "Las rondas puntuadas suenan una vez." 242 px and
   "Después de responder, puedes repetir." 241 px in the 214.8 of
   `playsOnce` and `replaysAfter`.
+- **One word of a row's `task` may have eleven characters.** The task wraps,
+  but a word does not, and beside a tapped and a sung rating ("2000 · voice
+  2000", 142.3 px) it has 77 px: "inclinación" stands, "instrumentos" and
+  "reconocimiento" make every row of the sheet wider than the screen and cut
+  its play button (measured on Home's, Echo's and Pulse's rows,
+  `tools/measure-task-word.mjs`). In the pseudo-language, whose words are
+  longer, Function's and Time's sheets show it; on main too.
 - **Fit:** "Terminar la ronda" (126.9 of 149), "Recuérdamelo mañana a las
   8:30" (240.3 of 261).
 - "Otra vez" for 'Hear it again' fits the 135 px that the pinned row
@@ -401,9 +488,11 @@ Neither is at the end of its file or section, as you asked.
 
 Worth knowing beyond them: the walks first mounted each screen in the
 pseudo-language. Main's rule since the Legend's part (open in English, turn
-with the screen open) finds more: `tools/read-once.py` freezes one word at
+with the screen open) finds more: `tools/once/run.sh` freezes one word at
 its mount in `StationSheet`, `TodayDone`, `ReminderRow` and `Sheets`, six
-ways, and all six make a walk fail now (`logs/read-once.txt`).
+ways, and all six make a walk fail now (`logs/read-once-2.txt`). It changes
+the modules only as vitest loads them, so it can run while a build reads
+the worktree.
 
 ## What is left for the next part
 
@@ -421,8 +510,9 @@ ways, and all six make a walk fail now (`logs/read-once.txt`).
 - "47 questions" on a seal's plate and "8 rounds" on Today's rows:
   `MERC_LINES.questions`, `IDENTIFICATION_DRILL.rounds`.
 - `Sheets.tsx`: 'End the run', 'Resume', 'Close' and 'How calibration
-  works' are its own literals. `MERC_LINES.endRun` and `EAR_ROOM.close` are
-  there.
+  works' are its own literals, and `MercDrillRoom.tsx:584` names the room's
+  close button 'End the run' or 'Close'. `MERC_LINES.endRun` and
+  `EAR_ROOM.close` are there.
 - **Rows it shares with my budgets:** "Today" and its count keep to 50 px
   and 120 px beside `benchDays`; `PinnedRow.tsx:28`'s 'Hear it again' keeps
   to 135 px (its English's 13 characters) beside `playsOnce`.
@@ -447,8 +537,12 @@ characters. `WILD_DRILLS['wild-echo'].name` is still English inside
 "… takes your voice." on Wild's sheet; `withoutWildName` in
 `station-sheet-pseudo.test.tsx` goes when it moves.
 
-**The parts that move each drill** hand `title="Leap"` and its like in
-English into `owner.drill` and the plate's name.
+**The parts that move each drill** hand two words in English into my
+messages until they move: `title="Leap"` and its like, into `owner.drill`
+and the plate's name ("⟦Leap rating⟧" with a plain "Leap"), and a
+staircase's `unitLabel` ("cents", "cents detune", "% tempo", "notes held",
+"ms"), into Merc's line on its plate ("⟦39.7 cents. …⟧"). The words are
+there: `EAR_DRILLS` has the names and `unitCents` and its fellows.
 
 ## Noticed and left alone
 
@@ -463,4 +557,19 @@ English into `owner.drill` and the plate's name.
 
 ## Housekeeping
 
-@@HOUSE@@
+- The tree is clean at 730e4f649, nothing is stashed, and nothing is
+  pushed.
+- My previews (5455, 5456, 5457) are stopped, each by its PID; 5458 and
+  5459 were never used. All five ports are closed.
+- When #1570 landed I stopped three background tasks of my own by their
+  ids, before the rebase. I stopped nothing else.
+- Twice I rewrote commits of this branch after the gates' first run (the
+  five blocks, the title). Both times the trees were built with an index of
+  their own (`tools/fold-tests.sh`, `tools/fold-title.py`), because builds
+  were reading the worktree, so nothing was checked out under them.
+- One edit of mine was refused and I left it at that: the change to
+  `scripts/i18n-english-diff.mjs` ("The English diff").
+- The other worktrees and their ports: untouched. No `pnpm` was run in the
+  main checkout, and no `.env*` or `.dev.vars` was opened.
+- Left in the scratch folder for your review: `bundles/`, `shots/`,
+  `logs/`, `tools/`. Nothing in the repository refers to them.
