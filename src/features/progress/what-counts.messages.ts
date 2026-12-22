@@ -69,6 +69,6 @@ const BUDGETS = { title: 26, ranked: 25, notRanked: 25 } as const
 export const WHAT_COUNTS = /* @__PURE__ */ defineCopy(
   'i18n:what-counts',
   EN,
-  {},
+  { es: () => import('./what-counts.messages.es') },
   { budgets: BUDGETS },
 )

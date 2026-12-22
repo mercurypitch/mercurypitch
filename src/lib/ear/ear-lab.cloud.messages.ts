@@ -45,4 +45,5 @@ export type EarLabCloudMessages = typeof EN
 export const EAR_LAB_CLOUD = /* @__PURE__ */ defineCopy(
   'i18n:ear-lab-cloud',
   EN,
+  { es: () => import('./ear-lab.cloud.messages.es') },
 )

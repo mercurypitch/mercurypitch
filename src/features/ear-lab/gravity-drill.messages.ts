@@ -59,4 +59,5 @@ export type GravityDrillMessages = typeof EN
 export const GRAVITY_DRILL = /* @__PURE__ */ defineCopy(
   'i18n:ear-gravity-drill',
   EN,
+  { es: () => import('./gravity-drill.messages.es') },
 )

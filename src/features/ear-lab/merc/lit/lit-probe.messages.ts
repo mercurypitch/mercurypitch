@@ -49,6 +49,6 @@ const BUDGETS = {
 export const LIT_PROBE = /* @__PURE__ */ defineCopy(
   'i18n:ear-lit-probe',
   EN,
-  {},
+  { es: () => import('./lit-probe.messages.es') },
   { budgets: BUDGETS },
 )

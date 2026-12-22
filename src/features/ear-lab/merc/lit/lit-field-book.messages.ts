@@ -85,6 +85,6 @@ const BUDGETS = {
 export const LIT_FIELD_BOOK = /* @__PURE__ */ defineCopy(
   'i18n:ear-lit-field-book',
   EN,
-  {},
+  { es: () => import('./lit-field-book.messages.es') },
   { budgets: BUDGETS },
 )

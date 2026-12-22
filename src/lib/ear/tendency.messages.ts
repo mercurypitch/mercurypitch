@@ -60,6 +60,6 @@ const BUDGETS = {
 export const EAR_TENDENCY = /* @__PURE__ */ defineCopy(
   'i18n:ear-tendency',
   EN,
-  {},
+  { es: () => import('./tendency.messages.es') },
   { budgets: BUDGETS },
 )

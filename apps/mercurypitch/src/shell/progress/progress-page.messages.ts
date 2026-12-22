@@ -247,6 +247,6 @@ const BUDGETS = {
 export const PROGRESS_PAGE = /* @__PURE__ */ defineCopy(
   'i18n:progress-page',
   EN,
-  {},
+  { es: () => import('./progress-page.messages.es') },
   { budgets: BUDGETS },
 )
