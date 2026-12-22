@@ -16,11 +16,12 @@ import type { Component } from 'solid-js'
 import { createSignal, For, onMount, Show } from 'solid-js'
 import type { SongManifest } from '@/db/entities'
 import { manifestBytes, syncLibraryList, } from '@/db/services/song-manifest-service'
-import { thisDeviceLower } from '@/lib/device-noun'
 import { roundedMinutesSeconds } from '@/lib/format-time'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { getAllUvrSessions } from '@/stores/uvr-store'
 import { Cloud } from './icons'
+import { KARAOKE_STUDIO } from './karaoke-studio.messages'
+import { elsewhereHeading, elsewhereLine } from './karaoke-studio-lines'
 
 /** "8.4 MB", or nothing when the manifest did not say. */
 function sizeLabel(manifest: SongManifest): string | null {
@@ -51,9 +52,9 @@ export function durationLabel(manifest: SongManifest): string | null {
 function qualityNote(manifest: SongManifest): string | null {
   switch (manifest.quality) {
     case 'portable-128':
-      return 'synced copy, standard quality'
+      return KARAOKE_STUDIO.standardCopy
     case 'portable-192':
-      return 'synced copy, high quality'
+      return KARAOKE_STUDIO.highCopy
     default:
       return null
   }
@@ -74,14 +75,11 @@ export const UvrLibraryElsewhere: Component = () => {
       <section class="uvr-elsewhere">
         <header class="uvr-elsewhere-head">
           <Cloud size={18} />
-          <h4>
-            {missing().length} {missing().length === 1 ? 'song' : 'songs'} on
-            your other devices
-          </h4>
+          <h4>{elsewhereHeading(missing().length)}</h4>
         </header>
         <p class="uvr-elsewhere-sub">
           {IS_NATIVE_BUILD
-            ? `Their audio is not on ${thisDeviceLower()}, so they play only where they were separated.`
+            ? elsewhereLine()
             : 'Separated somewhere else and listed here, but the audio has not moved yet. Export and import them, or share one from a jam room.'}
         </p>
         <ul class="uvr-elsewhere-list">
@@ -99,7 +97,7 @@ export const UvrLibraryElsewhere: Component = () => {
                     {(label) => <span>{label()}</span>}
                   </Show>
                   <Show when={manifest.hasLyrics === true}>
-                    <span>lyrics</span>
+                    <span>{KARAOKE_STUDIO.hasLyrics}</span>
                   </Show>
                   <Show when={qualityNote(manifest)}>
                     {(note) => (

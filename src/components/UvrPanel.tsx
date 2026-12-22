@@ -19,7 +19,6 @@ import { offerTourOnce } from '@/features/tours/offerTourOnce'
 import { formatFileSize } from '@/lib/audio-accept'
 import { stripAudioExtension } from '@/lib/audio-file-name'
 import { IS_DIAGNOSTIC_BUILD } from '@/lib/defaults'
-import { thisDeviceLower } from '@/lib/device-noun'
 import { isTvDevice } from '@/lib/device-tier'
 import { fuzzyScore } from '@/lib/fuzzy-match'
 import { KARAOKE_NIGHT_PATH, karaokeNightSessionUrl, } from '@/lib/karaoke-night-link'
@@ -58,6 +57,8 @@ import { KaraokePlaylistGallery, SessionGroupTabs, StemMixer, UvrGuide, UvrLibra
 import type { LaunchOfferProgressProps } from './billing/LaunchOfferProgress'
 import type { LaunchOfferRewardSheetProps } from './billing/LaunchOfferRewardSheet'
 import { CheckCircle, ChevronDown, ChevronLeft, ChevronUp, Cpu, DeviceSync, ExportFile, ExportGroup, FilePlus, ImportFile, Loader2, Music, Plus, Search, Settings, SingMic, StageCurtains, Trash2, X, XCircle, Zap, } from './icons'
+import { KARAOKE_STUDIO } from './karaoke-studio.messages'
+import { deleteAllLine, foundLine } from './karaoke-studio-lines'
 import type { SessionExportPreset } from './SessionExportDialog'
 import { SessionExportDialog } from './SessionExportDialog'
 import type { ExtraStemInput } from './StemMixer'
@@ -299,7 +300,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
     }
   })
 
-  const [deleteAllToast, setDeleteAllToast] = createSignal('')
+  const [deleteAllToast, setDeleteAllToast] = createSignal(false)
   const [fingerprintingSession, setFingerprintingSession] = createSignal('')
   const [midiExporting, setMidiExporting] = createSignal(false)
   const [midiExportProgress, setMidiExportProgress] = createSignal(0)
@@ -2116,12 +2117,8 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
   const handleClearStorage = () => {
     deleteAllUvrSessions()
     setShowClearStorageConfirm(false)
-    setDeleteAllToast(
-      IS_NATIVE_BUILD
-        ? 'All songs deleted'
-        : 'Storage cleared (all sessions and stems deleted)',
-    )
-    setTimeout(() => setDeleteAllToast(''), 2500)
+    setDeleteAllToast(true)
+    setTimeout(() => setDeleteAllToast(false), 2500)
   }
 
   /** A song's card asks for it again: the web's way. The app's goes through
@@ -2508,7 +2505,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                       the studio options' Guide in the native app. It names
                       no separation, which a native build without Cloud
                       does not do. */}
-                  <h3>Guide</h3>
+                  <h3>{KARAOKE_STUDIO.guide}</h3>
                   <button
                     class="guide-close"
                     onClick={() => setShowGuide(false)}
@@ -2663,12 +2660,16 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                 <button
                   class="uvr-collapse-toggle"
                   onClick={() => setSessionGalleryOpen((v) => !v)}
-                  title={sessionGalleryOpen() ? 'Collapse' : 'Expand'}
+                  title={
+                    sessionGalleryOpen()
+                      ? KARAOKE_STUDIO.collapse
+                      : KARAOKE_STUDIO.expand
+                  }
                 >
                   {/* The app calls them songs, as the Karaoke room's list
                       does. The web's own words are the web's. */}
                   {IS_NATIVE_BUILD ? (
-                    <h4>Your songs</h4>
+                    <h4>{KARAOKE_STUDIO.yourSongs}</h4>
                   ) : (
                     <Show
                       when={allSessions().length > 0}
@@ -2752,7 +2753,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                       onClick={() => setShowClearStorageConfirm(true)}
                       title={
                         IS_NATIVE_BUILD
-                          ? 'Delete all songs'
+                          ? KARAOKE_STUDIO.deleteAllTip
                           : 'Clear All Sessions & Cache'
                       }
                     >
@@ -2767,7 +2768,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                   <span class="empty-icon">
                     <Music />
                   </span>
-                  <h3>No songs yet</h3>
+                  <h3>{KARAOKE_STUDIO.noSongs}</h3>
                   {/* The upload box this points at is the web's. */}
                   <Show when={!IS_NATIVE_BUILD}>
                     <p>
@@ -2786,17 +2787,17 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                   <input
                     class="uvr-session-search-input"
                     type="text"
-                    placeholder="Search songs by name…"
+                    placeholder={KARAOKE_STUDIO.searchHint}
                     value={sessionSearch()}
                     onInput={(e) => setSessionSearch(e.currentTarget.value)}
                   />
                   <Show when={sessionSearch().trim() !== ''}>
                     <span class="uvr-session-search-count">
-                      {filteredSessions().length} found
+                      {foundLine(filteredSessions().length)}
                     </span>
                     <button
                       class="uvr-session-search-clear"
-                      title="Clear search"
+                      title={KARAOKE_STUDIO.clearSearch}
                       onClick={() => setSessionSearch('')}
                     >
                       <X />
@@ -3577,12 +3578,8 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
             <div class="delete-all-dialog" onClick={(e) => e.stopPropagation()}>
               {IS_NATIVE_BUILD ? (
                 <>
-                  <h4>Delete all songs?</h4>
-                  <p>
-                    Everything you imported leaves {thisDeviceLower()}. The
-                    example songs stay in the Karaoke room. This cannot be
-                    undone.
-                  </p>
+                  <h4>{KARAOKE_STUDIO.deleteAllTitle}</h4>
+                  <p>{deleteAllLine()}</p>
                 </>
               ) : (
                 <>
@@ -3600,10 +3597,11 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                   class="delete-all-cancel"
                   onClick={() => setShowClearStorageConfirm(false)}
                 >
-                  Cancel
+                  {KARAOKE_STUDIO.cancel}
                 </button>
                 <button class="delete-all-confirm" onClick={handleClearStorage}>
-                  <Trash2 /> {IS_NATIVE_BUILD ? 'Delete all' : 'Clear All'}
+                  <Trash2 />{' '}
+                  {IS_NATIVE_BUILD ? KARAOKE_STUDIO.deleteAll : 'Clear All'}
                 </button>
               </div>
             </div>
@@ -3616,7 +3614,9 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
             <span class="history-toast-icon">
               <CheckCircle />
             </span>
-            {deleteAllToast()}
+            {IS_NATIVE_BUILD
+              ? KARAOKE_STUDIO.allDeleted
+              : 'Storage cleared (all sessions and stems deleted)'}
           </div>
         </Show>
 

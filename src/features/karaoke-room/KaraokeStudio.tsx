@@ -26,6 +26,7 @@
 import type { Component } from 'solid-js'
 import { createSignal, For, Show } from 'solid-js'
 import { ChevronDown, Settings } from '@/components/icons'
+import { KARAOKE_STUDIO } from '@/components/karaoke-studio.messages'
 import { OptionSection, OptionsSheet } from '@/components/mobile/OptionsSheet'
 import { Sheet } from '@/components/mobile/Sheet'
 import { SessionGroupTabs } from '@/components/SessionGroupTabs'
@@ -45,14 +46,21 @@ import { requestKaraokeSong } from './karaoke-room-store'
 import { karaokeSongs, songsOptionRow } from './karaoke-songs'
 import { KaraokeImport } from './KaraokeImport'
 
-/** Said when a song chosen to sing is not one the room can play. */
-export const STUDIO_CANNOT_SING =
-  'This song is missing its vocal or its music, so the room cannot play it.'
-
-/** The views the options offer, in their order. */
-const VIEWS: ReadonlyArray<{ view: UvrStudioView; label: string }> = [
-  { view: 'shazam-listen', label: 'Sing' },
-  { view: 'upload', label: 'Songs' },
+/** The views the options offer, in their order. A label is a getter: the
+ *  list is built once, before any translation has loaded. */
+const VIEWS: ReadonlyArray<{ view: UvrStudioView; readonly label: string }> = [
+  {
+    view: 'shazam-listen',
+    get label() {
+      return KARAOKE_STUDIO.viewSing
+    },
+  },
+  {
+    view: 'upload',
+    get label() {
+      return KARAOKE_STUDIO.viewSongs
+    },
+  },
 ]
 
 /** Which of the offered views a panel view belongs to. */
@@ -90,15 +98,16 @@ export const KaraokeStudio: Component<KaraokeStudioProps> = (props) => {
   // A group that has been deleted names nothing: the list shows every song.
   const groupName = (): string => {
     const id = karaokeActiveGroupId()
-    if (id === null) return 'All songs'
+    if (id === null) return KARAOKE_STUDIO.allSongs
     return (
-      getGroupsReactive().find((group) => group.id === id)?.name ?? 'All songs'
+      getGroupsReactive().find((group) => group.id === id)?.name ??
+      KARAOKE_STUDIO.allSongs
     )
   }
 
   const sing = (sessionId: string, seekSec?: number): void => {
     if (!roomLibrary().some((song) => song.sessionId === sessionId)) {
-      showNotification(STUDIO_CANNOT_SING, 'info')
+      showNotification(KARAOKE_STUDIO.cannotSing, 'info')
       return
     }
     // A song found by singing plays from where the singing began.
@@ -135,12 +144,12 @@ export const KaraokeStudio: Component<KaraokeStudioProps> = (props) => {
           <button
             type="button"
             class={styles.groupRow}
-            aria-label={`Group: ${groupName()}`}
+            aria-label={KARAOKE_STUDIO.groupShown({ group: groupName() })}
             aria-haspopup="dialog"
             data-testid="karaoke-studio-group"
             onClick={() => setGroupsOpen(true)}
           >
-            <span class={styles.groupLabel}>Group</span>
+            <span class={styles.groupLabel}>{KARAOKE_STUDIO.group}</span>
             <span class={styles.groupValue}>{groupName()}</span>
             <ChevronDown size={18} />
           </button>
@@ -148,7 +157,7 @@ export const KaraokeStudio: Component<KaraokeStudioProps> = (props) => {
         <button
           type="button"
           class={styles.studioOptionsButton}
-          aria-label="Studio options"
+          aria-label={KARAOKE_STUDIO.options}
           data-testid="karaoke-studio-options-button"
           onClick={() => setOptionsOpen(true)}
         >
@@ -165,11 +174,11 @@ export const KaraokeStudio: Component<KaraokeStudioProps> = (props) => {
       <Sheet
         isOpen={groupsOpen()}
         close={() => setGroupsOpen(false)}
-        ariaLabel="Group"
+        ariaLabel={KARAOKE_STUDIO.group}
       >
         <div class={styles.groupSheet}>
           <div class={styles.sheetHead}>
-            <h2 class={styles.sheetTitle}>Group</h2>
+            <h2 class={styles.sheetTitle}>{KARAOKE_STUDIO.group}</h2>
           </div>
           <div class={styles.groupList}>
             <SessionGroupTabs
@@ -186,14 +195,18 @@ export const KaraokeStudio: Component<KaraokeStudioProps> = (props) => {
       <OptionsSheet
         isOpen={optionsOpen()}
         close={() => setOptionsOpen(false)}
-        ariaLabel="Studio options"
+        ariaLabel={KARAOKE_STUDIO.options}
       >
         <div class={styles.options} data-testid="karaoke-studio-options">
           <div class={styles.sheetHead}>
-            <h2 class={styles.sheetTitle}>Studio options</h2>
+            <h2 class={styles.sheetTitle}>{KARAOKE_STUDIO.options}</h2>
           </div>
-          <OptionSection label="View">
-            <span class={styles.segments} role="radiogroup" aria-label="Show">
+          <OptionSection label={KARAOKE_STUDIO.view}>
+            <span
+              class={styles.segments}
+              role="radiogroup"
+              aria-label={KARAOKE_STUDIO.show}
+            >
               <For each={VIEWS}>
                 {(choice) => (
                   <button
@@ -212,7 +225,7 @@ export const KaraokeStudio: Component<KaraokeStudioProps> = (props) => {
               </For>
             </span>
           </OptionSection>
-          <OptionSection label="More">
+          <OptionSection label={KARAOKE_STUDIO.more}>
             <Show when={KARAOKE_IMPORT ? songsOptionRow(karaokeSongs()) : null}>
               {(songs) => (
                 <button
@@ -239,7 +252,7 @@ export const KaraokeStudio: Component<KaraokeStudioProps> = (props) => {
                 controls()?.openGuide()
               }}
             >
-              Guide
+              {KARAOKE_STUDIO.guide}
             </button>
             <button
               type="button"
@@ -249,7 +262,7 @@ export const KaraokeStudio: Component<KaraokeStudioProps> = (props) => {
                 openSettingsSection('karaoke')
               }}
             >
-              Settings
+              {KARAOKE_STUDIO.settings}
             </button>
           </OptionSection>
         </div>

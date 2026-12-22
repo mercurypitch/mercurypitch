@@ -6,6 +6,7 @@
 import type { Component } from 'solid-js'
 import { createMemo, createSignal, For, Show } from 'solid-js'
 import type { KaraokePlaylistRecord } from '@/db'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { karaokeNightPlaylistUrl } from '@/lib/karaoke-night-link'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { createPersistedSignal } from '@/lib/storage'
@@ -14,6 +15,7 @@ import { getGroupsReactive } from '@/stores/uvr-store'
 import { ConfirmDialog } from './ConfirmDialog'
 import { CheckSmall, ChevronDown, ChevronUp, Download, Loader2, Pencil, Play, Playlist, Plus, SlidersHorizontal, StageCurtains, Trash2, X, } from './icons'
 import { KARAOKE_NIGHT_PLAYLIST_TITLE, startPlaylistTitle, } from './karaoke-playlist-titles'
+import { KARAOKE_PLAYLISTS } from './karaoke-playlists.messages'
 import { KaraokePlaylistEditor } from './KaraokePlaylistEditor'
 import styles from './KaraokePlaylistGallery.module.css'
 import { createPlaylistExportController } from './playlist-export-controller'
@@ -75,7 +77,7 @@ export const KaraokePlaylistGallery: Component = () => {
   }
 
   const handleCreate = () => {
-    void createPlaylist('New Playlist').then((pl) => {
+    void createPlaylist(KARAOKE_PLAYLISTS.newName).then((pl) => {
       // Drop straight into inline rename so the user names it immediately.
       setEditingId(pl.id)
       setEditName(pl.name)
@@ -94,7 +96,7 @@ export const KaraokePlaylistGallery: Component = () => {
           onClick={() => setOpen(!open())}
         >
           <span class={styles.sectionTitle}>
-            Karaoke Playlists
+            {KARAOKE_PLAYLISTS.title}
             <span class={styles.badge}>{playlists().length}</span>
           </span>
           <Show when={open()} fallback={<ChevronDown size={18} />}>
@@ -105,12 +107,12 @@ export const KaraokePlaylistGallery: Component = () => {
           <button
             type="button"
             class={styles.createPlaylistBtn}
-            aria-label="Create another playlist"
-            title="Create another playlist"
+            aria-label={KARAOKE_PLAYLISTS.addTip}
+            title={KARAOKE_PLAYLISTS.addTip}
             onClick={handleCreate}
           >
             <Plus size={14} />
-            <span>New</span>
+            <span>{KARAOKE_PLAYLISTS.add}</span>
           </button>
         </Show>
       </div>
@@ -123,10 +125,10 @@ export const KaraokePlaylistGallery: Component = () => {
               <span class="empty-icon">
                 <Playlist />
               </span>
-              <h3>No playlists yet</h3>
-              <p>Create a playlist to line up songs for a karaoke set.</p>
+              <h3>{KARAOKE_PLAYLISTS.none}</h3>
+              <p>{KARAOKE_PLAYLISTS.noneText}</p>
               <button class="primary-btn" onClick={handleCreate}>
-                <Plus /> Create playlist
+                <Plus /> {KARAOKE_PLAYLISTS.create}
               </button>
             </div>
           }
@@ -163,8 +165,10 @@ export const KaraokePlaylistGallery: Component = () => {
                       </Show>
                       <div class={styles.cardMeta}>
                         <span>
-                          {songCount(pl)}{' '}
-                          {songCount(pl) === 1 ? 'song' : 'songs'}
+                          {withSlots(
+                            KARAOKE_PLAYLISTS.songs(songCount(pl), slots('n')),
+                            { n: () => songCount(pl) },
+                          )}
                         </span>
                         <Show when={singerNames(pl).length > 0}>
                           <span class={styles.metaDot}>·</span>
@@ -253,7 +257,7 @@ export const KaraokePlaylistGallery: Component = () => {
                               classList={{
                                 [styles.iconBtnActive]: expandedId() === pl.id,
                               }}
-                              title="Edit songs & groups"
+                              title={KARAOKE_PLAYLISTS.edit}
                               onClick={() =>
                                 setExpandedId(
                                   expandedId() === pl.id ? null : pl.id,
@@ -264,7 +268,7 @@ export const KaraokePlaylistGallery: Component = () => {
                             </button>
                             <button
                               class={styles.iconBtn}
-                              title="Rename"
+                              title={KARAOKE_PLAYLISTS.rename}
                               onClick={() => {
                                 setEditingId(pl.id)
                                 setEditName(pl.name)
@@ -274,7 +278,7 @@ export const KaraokePlaylistGallery: Component = () => {
                             </button>
                             <button
                               class={styles.iconBtn}
-                              title="Delete playlist"
+                              title={KARAOKE_PLAYLISTS.delete}
                               onClick={() => setPendingDelete(pl)}
                             >
                               <Trash2 />
@@ -284,14 +288,14 @@ export const KaraokePlaylistGallery: Component = () => {
                       >
                         <button
                           class={styles.iconBtn}
-                          title="Save"
+                          title={KARAOKE_PLAYLISTS.save}
                           onClick={() => handleRename(pl.id)}
                         >
                           <CheckSmall size={16} />
                         </button>
                         <button
                           class={styles.iconBtn}
-                          title="Cancel"
+                          title={KARAOKE_PLAYLISTS.cancel}
                           onClick={() => setEditingId(null)}
                         >
                           <X />
@@ -314,13 +318,10 @@ export const KaraokePlaylistGallery: Component = () => {
 
       <ConfirmDialog
         open={pendingDelete() !== null}
-        title="Delete Playlist"
-        message={
-          <>
-            Delete <strong>{pendingDelete()?.name}</strong>? This only removes
-            the playlist. Your songs and recordings stay in the library.
-          </>
-        }
+        title={KARAOKE_PLAYLISTS.deleteTitle}
+        message={withSlots(KARAOKE_PLAYLISTS.deleteText(slots('playlist')), {
+          playlist: () => <strong>{pendingDelete()?.name}</strong>,
+        })}
         onConfirm={confirmDelete}
         onCancel={() => setPendingDelete(null)}
       />
