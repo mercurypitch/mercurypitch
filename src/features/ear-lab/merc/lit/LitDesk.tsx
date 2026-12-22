@@ -73,8 +73,16 @@ export function LitDesk(props: MixingDeskProps): JSX.Element {
     }
     return polyD(points)
   }
-  const wordsX = (): number =>
-    props.reveal === null ? 195 : clamp(stripX(props.reveal.index), 96, 294)
+  /** The answer's words stand over their strip, moved in where they would run
+   *  off the screen: by half their width, at 8 px a character, and the
+   *  screen's margin. Critique's are a whole line, "Pumping: a compressor
+   *  breathing on the beat". */
+  const wordsX = (): number => {
+    const reveal = props.reveal
+    if (reveal === null) return 195
+    const half = Math.max(96, 16 + (reveal.lift ?? reveal.name).length * 4)
+    return clamp(stripX(reveal.index), half, 390 - half)
+  }
 
   const label = (): string => {
     const reveal = props.reveal
