@@ -324,9 +324,9 @@ describe("a moment's words", () => {
   })
 
   it.each([
-    [0, 'You kept a 0 days practice streak.', '0 days'],
-    [1, 'You kept a 1 day practice streak.', '1 day'],
-    [2, 'You kept a 2 days practice streak.', '2 days'],
+    [0, 'You kept a practice streak of 0 days.', '0 days'],
+    [1, 'You kept a practice streak of 1 day.', '1 day'],
+    [2, 'You kept a practice streak of 2 days.', '2 days'],
   ])('says a streak of %i', (currentStreak, title, value) => {
     const view = progressMomentToView(
       modelOf({ currentStreak, records: runsOn('2026-08-09') }),

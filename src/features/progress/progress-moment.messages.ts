@@ -36,7 +36,10 @@ const EN = {
   // semitones of range, -2 steadiness". Each number has its sign; the last
   // two are points out of 100. "Range" is from the lowest note to the
   // highest.
-  rangeBy: plural({ other: '{n} semitones of range' }),
+  rangeBy: plural({
+    one: '{n} semitone of range',
+    other: '{n} semitones of range',
+  }),
   accuracyBy: plural({ other: '{n} accuracy' }),
   steadinessBy: plural({ other: '{n} steadiness' }),
 

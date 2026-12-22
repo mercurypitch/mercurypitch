@@ -275,7 +275,7 @@ const EN = {
     stack: "How surely you hear a chord's quality.",
     pulse: 'How cleanly you give a rhythm back.',
     chart: 'How cleanly you tap a written rhythm.',
-    subdivide: 'How surely you hear the metre.',
+    subdivide: 'How surely you hear the meter.',
   }),
   // The Mercury Index, on a calibration's plate.
   indexMeaning: 'Your ear, in a number that cannot flatter you.',
@@ -403,7 +403,7 @@ const EN = {
 
   // ── A practice on one slip ──
   // The button beside a slip: a short run on the two sounds it mixed up.
-  practise: 'Practise {expected} against {answered}',
+  practise: 'Practice {expected} against {answered}',
   // Merc's first line in that run, with the two again.
   onlyThese: 'Only {first} and {second} this time. Name each one.',
   // How it went: the right answers of the `{n}` rounds, and every one right.

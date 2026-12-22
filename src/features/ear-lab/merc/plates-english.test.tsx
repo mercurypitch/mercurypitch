@@ -174,7 +174,7 @@ describe("a rated run's plate", () => {
       '4 rounds · 2 named · no replays',
       'Round trip 120 ms',
       'Where it slipped',
-      'Minor 6thheard asPerfect 5thtwicePractise Minor 6th against Perfect 5th',
+      'Minor 6thheard asPerfect 5thtwicePractice Minor 6th against Perfect 5th',
       'Octaveheard asMajor 7thonce',
       'Tritoneheard asPerfect 5ththree times',
     ])
@@ -194,15 +194,13 @@ describe("a rated run's plate", () => {
     ): string =>
       words(ratingPlate({ settling: left, settlingNoun })).at(-1) ?? ''
     expect(settling(7)).toBe('Provisional: settling for 7 more answers')
-    expect(settling(1)).toBe('Provisional: settling for 1 more answers')
+    expect(settling(1)).toBe('Provisional: settling for 1 more answer')
     expect(settling(7, 'calls')).toBe('Provisional: settling for 7 more calls')
-    expect(settling(1, 'calls')).toBe('Provisional: settling for 1 more calls')
+    expect(settling(1, 'calls')).toBe('Provisional: settling for 1 more call')
     expect(settling(7, 'charts')).toBe(
       'Provisional: settling for 7 more charts',
     )
-    expect(settling(1, 'charts')).toBe(
-      'Provisional: settling for 1 more charts',
-    )
+    expect(settling(1, 'charts')).toBe('Provisional: settling for 1 more chart')
   })
 
   it('says that it stopped before its first answer', () => {
@@ -238,7 +236,7 @@ describe("a pair practice's plate", () => {
       'Nothing rated: Leap rating stays 1203',
       '4 rounds · 2 named · no replays',
       'Where it slipped',
-      'Minor 6thheard asPerfect 5thtwicePractise Minor 6th against Perfect 5th',
+      'Minor 6thheard asPerfect 5thtwicePractice Minor 6th against Perfect 5th',
     ])
   })
 

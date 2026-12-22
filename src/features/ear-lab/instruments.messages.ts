@@ -67,7 +67,7 @@ const EN = {
   answerSpan: 'The phrase grows a note at a time: how many hold?',
   answerPulse: 'A bar of onsets: your first tap starts yours',
   answerTheChart: 'A written bar over the click: tap it at sight',
-  answerSubdivide: 'Two bars on the kit: name the metre',
+  answerSubdivide: 'Two bars on the kit: name the meter',
 } as const
 
 export type EarInstrumentsMessages = typeof EN

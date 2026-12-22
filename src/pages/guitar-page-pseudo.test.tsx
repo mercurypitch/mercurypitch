@@ -204,7 +204,7 @@ describe('the Guitar page in the pseudo-language', () => {
       () => tabOf(3, 2),
     ],
     [
-      'Imported Canon in D: 1 drum part preserved; this pitch view cannot play them',
+      'Imported Canon in D: 1 drum part preserved; this pitch view cannot play it',
       () => tabOf(0, 1),
     ],
     ['No playable tracks found in this tab.', () => tabOf(0, 0)],

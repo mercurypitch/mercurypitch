@@ -120,7 +120,7 @@ async function beginAndListen(): Promise<void> {
   expect(lattice()?.querySelectorAll('[data-accent="true"]').length).toBe(0)
   expect(lattice()?.querySelector('[data-part="bar-line"]')).toBeNull()
   await vi.advanceTimersByTimeAsync(2 * BAR + SUBDIVIDE_TIMING.tailMs)
-  expect(status()).toBe('What is the metre?')
+  expect(status()).toBe('What is the meter?')
   expect(pads()).toHaveLength(4)
 }
 

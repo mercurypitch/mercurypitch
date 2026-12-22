@@ -76,7 +76,7 @@ const EN = {
   }),
   // The tab has no part this room can play, only drums. `{n}` counts them.
   drumsOnly: plural({
-    one: 'Imported {song}: {n} drum part preserved; this pitch view cannot play them',
+    one: 'Imported {song}: {n} drum part preserved; this pitch view cannot play it',
     other:
       'Imported {song}: {n} drum parts preserved; this pitch view cannot play them',
   }),

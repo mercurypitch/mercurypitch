@@ -55,7 +55,7 @@ describe('the words a set says', () => {
 
   it.each([2, 3, 4, 5])('says %i of the five metres in words', (count) => {
     expect(subsetLine(answers(count), 5, 'metres')).toBe(
-      `Only ${listed(count)} this time, ${WORDS[count]} of the five metres.`,
+      `Only ${listed(count)} this time, ${WORDS[count]} of the five meters.`,
     )
   })
 
@@ -64,7 +64,7 @@ describe('the words a set says', () => {
       `Only ${listed(16)} this time, 16 of the 20.`,
     )
     expect(subsetLine(answers(16), 20, 'metres')).toBe(
-      `Only ${listed(16)} this time, 16 of the 20 metres.`,
+      `Only ${listed(16)} this time, 16 of the 20 meters.`,
     )
   })
 
@@ -79,7 +79,7 @@ describe('the words a set says', () => {
       'Only major and minor this time, two of the six.',
     )
     expect(subsetLine(['3/4', '6/8'], 5, 'metres')).toBe(
-      'Only 3/4 and 6/8 this time, two of the five metres.',
+      'Only 3/4 and 6/8 this time, two of the five meters.',
     )
   })
 

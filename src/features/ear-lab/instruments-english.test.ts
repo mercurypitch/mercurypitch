@@ -159,8 +159,8 @@ describe("the bench's instruments, in English", () => {
       [
         'subdivide',
         'Subdivide',
-        'Time · metre',
-        'Two bars on the kit: name the metre',
+        'Time · meter',
+        'Two bars on the kit: name the meter',
       ],
       [
         'calibration',

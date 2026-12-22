@@ -120,7 +120,7 @@ describe("the bench's words for a set", () => {
       'Only P4, TT, P5 and P8 this time, four of the twelve.',
     )
     expect(subsetLine(['3/4', '6/8'], 5, 'metres')).toBe(
-      'Only 3/4 and 6/8 this time, two of the five metres.',
+      'Only 3/4 and 6/8 this time, two of the five meters.',
     )
     expect(subsetRatingLine('Leap')).toBe(
       'Rated on their own: your Leap rating stays as it is.',

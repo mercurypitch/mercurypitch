@@ -178,7 +178,7 @@ describe("Merc's lines", () => {
 
   it('offer a slip as practice, and tally it without a rating', () => {
     expect(lines.practiseLabel('4 Fa', '5 Sol')).toBe(
-      'Practise 4 Fa against 5 Sol',
+      'Practice 4 Fa against 5 Sol',
     )
     expect(lines.untouchedLine({ drill: 'Function', set: false }, 1252)).toBe(
       'Nothing rated: Function rating stays 1252',

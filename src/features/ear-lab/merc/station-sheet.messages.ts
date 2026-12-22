@@ -82,7 +82,7 @@ const EN = {
     // A call is a bar of rhythm, sounded once.
     pulse: 'Tap the call back',
     chart: 'Tap a written bar at sight',
-    subdivide: 'Name the metre',
+    subdivide: 'Name the meter',
     leap: 'Name the interval',
     contour: 'Up, down or level',
     echo: 'Tap the phrase back',

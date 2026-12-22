@@ -63,8 +63,8 @@ const EN = {
   momentVoiceSaved: 'Your voiceprint is saved.',
   momentVoiceTwin: 'You share a range with {singer}.',
   momentStreak: plural({
-    one: 'You kept a {n} day practice streak.',
-    other: 'You kept a {n} days practice streak.',
+    one: 'You kept a practice streak of {n} day.',
+    other: 'You kept a practice streak of {n} days.',
   }),
   momentStreakUncounted: 'Your practice rhythm is still active.',
   // An exercise, a song or a challenge sung to its end.

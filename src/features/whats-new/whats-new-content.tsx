@@ -75,7 +75,7 @@ export const RELEASE_0_9: Release = {
       id: 'ear-lab',
       title: 'Ear Lab',
       icon: () => <Ear />,
-      body: 'A room for training your ear, built around measuring what you actually hear instead of asking you to grade yourself. Thirteen drills across melody, rhythm, metre and harmony, each on its own stage. The Ear Path lays them out as a route rather than a menu, and the Daily Sprint picks a short run for you when you do not want to choose.',
+      body: 'A room for training your ear, built around measuring what you actually hear instead of asking you to grade yourself. Thirteen drills across melody, rhythm, meter and harmony, each on its own stage. The Ear Path lays them out as a route rather than a menu, and the Daily Sprint picks a short run for you when you do not want to choose.',
       tryIt:
         'Start with the Daily Sprint — it is three or four minutes and it picks the drills. The Ear Path shows what comes next.',
       go: {
