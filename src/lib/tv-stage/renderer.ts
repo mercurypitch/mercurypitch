@@ -35,9 +35,10 @@ import type { TvStageState } from './model'
 import { tvStagePosition } from './model'
 import { drawPauseScreen } from './pause-paint'
 import { pauseScreenOf } from './pause-screen'
-import type { TvStageScore } from './protocol'
 import type { SpriteCache, SpriteCanvasFactory } from './sprites'
 import { createSpriteCache } from './sprites'
+import type { TvStageWords } from './stage-words'
+import { stageLine } from './stage-words'
 
 /** The stage's colours: the lyrics' gold is the notes' yellow glass. */
 export const TV_STAGE_COLORS = {
@@ -97,7 +98,11 @@ export function wordFill(
   return (time - start) / (lit - start)
 }
 
-function drawIdle(ctx: CanvasRenderingContext2D, layout: TvStageLayout): void {
+function drawIdle(
+  ctx: CanvasRenderingContext2D,
+  layout: TvStageLayout,
+  words: TvStageWords | undefined,
+): void {
   const middle = layout.height / 2
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
@@ -107,7 +112,7 @@ function drawIdle(ctx: CanvasRenderingContext2D, layout: TvStageLayout): void {
   ctx.fillStyle = TV_STAGE_COLORS.quiet
   ctx.font = font(500, 40 * layout.unit)
   ctx.fillText(
-    'Choose a song on your phone',
+    stageLine(words, 'choose'),
     layout.width / 2,
     middle + 60 * layout.unit,
   )
@@ -122,7 +127,7 @@ function drawHeader(
   ctx: CanvasRenderingContext2D,
   layout: TvStageLayout,
   title: string,
-  score: TvStageScore | null,
+  { score, words }: TvStageState,
   titleShown: number,
 ): void {
   const middle = layout.header.y + layout.header.h / 2
@@ -145,7 +150,7 @@ function drawHeader(
   if (score === null) {
     ctx.fillStyle = TV_STAGE_COLORS.quiet
     ctx.font = font(500, 32 * layout.unit)
-    ctx.fillText('Sing along to score', right, middle)
+    ctx.fillText(stageLine(words, 'sing'), right, middle)
     return
   }
   ctx.fillStyle = TV_STAGE_COLORS.sung
@@ -401,12 +406,12 @@ export function drawTvStage(
     ctx.fillRect(0, 0, size.width, size.height)
   }
   if (song === null) {
-    drawIdle(ctx, layout)
+    drawIdle(ctx, layout, state.words)
     return
   }
   const position = tvStagePosition(state, nowMs)
   const paused = pauseScreenOf(state, nowMs)?.shown ?? 0
-  drawHeader(ctx, layout, song.title, state.score, 1 - paused)
+  drawHeader(ctx, layout, song.title, state, 1 - paused)
   drawLane(ctx, layout, state, position, view.sprites)
   drawLyrics(ctx, layout, song.lyrics, position)
   drawPauseScreen(ctx, layout, state, { nowMs, sprites: view.sprites })
