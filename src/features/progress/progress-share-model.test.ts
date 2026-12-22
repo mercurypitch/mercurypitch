@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SessionRecord } from '@/db/entities'
 import type { StoredChallengeTrace } from '@/features/challenges/challenge-trace'
+import { withLocale } from '@/lib/i18n/testing'
 import type { ProgressModel, ProgressModelInput, ProgressOneMoment, ProgressVoiceprintGrowth, } from './model'
 import { buildProgressModel } from './model'
+import { momentIn } from './progress-moments.fixture'
 import { buildProgressShareMoment } from './progress-share-model'
 
 const NOW = new Date('2026-08-11T12:00:00.000Z')
@@ -54,6 +56,10 @@ function input(
 function model(overrides: Partial<ProgressModelInput> = {}): ProgressModel {
   return buildProgressModel(input(overrides), { now: NOW })
 }
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 describe('buildProgressShareMoment', () => {
   it('preserves the selected claim and context without exposing identity', () => {
@@ -178,6 +184,33 @@ describe('buildProgressShareMoment', () => {
       { value: '2', label: 'measured voiceprints' },
     ])
     expect(shared.period).toBe('Jun 1, 2026 to Aug 11, 2026')
+  })
+
+  it('writes its days in the language the app shows', () => {
+    const { model: progress, moment } = momentIn('a wider range')
+    // No Spanish catalog is loaded here, so the days alone are Spanish.
+    expect(
+      withLocale('es', () => buildProgressShareMoment(moment, progress)).period,
+    ).toBe('1 jun 2026 to 8 ago 2026')
+  })
+
+  it('writes one English day on every phone, a British one too', async () => {
+    vi.resetModules()
+    const options = new Intl.DateTimeFormat().resolvedOptions()
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
+      ...options,
+      locale: 'en-GB',
+    })
+    const { formatDate } = await import('@/lib/i18n/format')
+    const card = await import('./progress-share-model')
+    const { model: progress, moment } = momentIn('a wider range')
+
+    // The phone writes a day its own way, and the card does not.
+    const day = { day: 'numeric', month: 'short', timeZone: 'UTC' } as const
+    expect(formatDate(new Date('2026-06-01'), day)).toBe('1 Jun')
+    expect(card.buildProgressShareMoment(moment, progress).period).toBe(
+      'Jun 1, 2026 to Aug 8, 2026',
+    )
   })
 
   it('shares a lone reading with what was measured, not a change', () => {

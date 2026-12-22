@@ -5,9 +5,10 @@
 // Each line useProgressRecord.ts says of a record that could not be read, or
 // only in part, read in English and then again once the app has turned to
 // the pseudo-language: a message (progress-status.messages.ts) each time.
-// The names inside two of them, of what could not be read, are the model's
-// own and still in English. The way in from an empty record is read the
-// same way, though the object it is on is made once.
+// The names inside two of them, of what could not be read, are messages too
+// (progress-coverage.messages.ts), so no letter of a line stays plain. The
+// way in from an empty record is read the same way, though the object it is
+// on is made once.
 
 import { cleanup, renderHook, waitFor } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -81,6 +82,9 @@ const modelOf = (
 /** A message as the pseudo-language serves it: bracketed whole. */
 const PSEUDO = /^⟦.*⟧$/su
 
+/** A letter it did not write: it accents every one of a message's. */
+const PLAIN = /[a-z]/iu
+
 /** The line under the record, in English and then in the pseudo-language. */
 async function said(): Promise<[english: string, pseudo: string]> {
   const { result } = renderHook(() => useProgressRecord())
@@ -115,6 +119,7 @@ describe('what the record says of its own reading, in the pseudo-language', () =
     for (const [english, pseudo] of lines) {
       expect(english).not.toMatch(PSEUDO)
       expect(pseudo).toMatch(PSEUDO)
+      expect(pseudo).not.toMatch(PLAIN)
     }
     expect(neverAsked('i18n:progress-status')).toEqual([])
   })

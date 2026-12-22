@@ -7,22 +7,40 @@ import type { JSX } from 'solid-js'
 import { createEffect, createSignal, createUniqueId, For, onCleanup, Show, } from 'solid-js'
 import { Portal } from 'solid-js/web'
 import { Share, X } from '@/components/icons'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { useFocusTrap } from '@/lib/use-focus-trap'
+import { PROGRESS_SHARE } from './progress-share.messages'
 import styles from './ProgressShareStudio.module.css'
 import type { ProgressShareAppearance, ProgressShareExportStatus, ProgressShareFormat, ProgressShareMoment, } from './share-card'
 import { DEFAULT_PROGRESS_SHARE_APPEARANCE, exportProgressShareCard, PROGRESS_SHARE_SIZES, renderProgressShareCard, } from './share-card'
+import { SHARE_CARD } from './share-card.messages'
+import { statusFor } from './share-card-content'
 
 interface FormatOption {
-  id: ProgressShareFormat
-  label: string
-  ratio: string
-  use: string
+  readonly id: ProgressShareFormat
+  readonly label: string
+  readonly ratio: string
+  readonly use: string
+}
+
+/** A frame, its words read as they are drawn. */
+function frame(id: ProgressShareFormat, ratio: string): FormatOption {
+  return {
+    id,
+    get label() {
+      return PROGRESS_SHARE.frame(id)
+    },
+    ratio,
+    get use() {
+      return PROGRESS_SHARE.frameUse(id)
+    },
+  }
 }
 
 export const PROGRESS_SHARE_STUDIO_FORMATS: readonly FormatOption[] = [
-  { id: 'feed', label: 'Feed', ratio: '4:5', use: 'Recommended' },
-  { id: 'story', label: 'Story', ratio: '9:16', use: 'Full screen' },
-  { id: 'square', label: 'Square', ratio: '1:1', use: 'Universal' },
+  frame('feed', '4:5'),
+  frame('story', '9:16'),
+  frame('square', '1:1'),
 ]
 
 /**
@@ -54,18 +72,6 @@ export interface ProgressShareStudioProps {
 }
 
 type PreviewStatus = 'loading' | 'ready' | 'failed'
-
-const PREVIEW_FAILURE =
-  'The card preview could not be prepared. Your practice data is unchanged.'
-
-const EXPORT_FAILURE: ProgressShareExportStatus = {
-  outcome: 'failed',
-  delivered: false,
-  isError: true,
-  role: 'alert',
-  live: 'assertive',
-  message: 'The progress card could not be exported. Please try again.',
-}
 
 function clean(value: string | null | undefined): string {
   return value?.trim() ?? ''
@@ -215,15 +221,15 @@ export function ProgressShareStudio(
       let status: ProgressShareExportStatus
       try {
         status = await exportProgressShareCard(canvas, {
-          title: 'My Mercury Pitch progress',
+          title: SHARE_CARD.shareTitle,
           text:
             claim === ''
-              ? 'One moment from my practice (mercurypitch.com/progress)'
-              : `${claim} (mercurypitch.com/progress)`,
+              ? SHARE_CARD.shareText
+              : SHARE_CARD.shareClaim({ claim }),
           shouldDeliver: () => !disposed && generation === exportGeneration,
         })
       } catch {
-        status = { ...EXPORT_FAILURE }
+        status = statusFor('failed')
       }
       if (generation !== exportGeneration) return
       setExporting(false)
@@ -236,14 +242,10 @@ export function ProgressShareStudio(
     setPreviewRevision((value) => value + 1)
   }
 
-  const exportLabel = (): string => {
-    if (exporting()) return 'Generating card…'
-    const outcome = deliveryStatus()?.outcome
-    if (outcome === 'failed' || outcome === 'dismissed') return 'Try again'
-    if (outcome === 'shared') return 'Share again'
-    if (outcome === 'downloaded') return 'Download again'
-    return 'Generate & share'
-  }
+  const exportLabel = (): string =>
+    PROGRESS_SHARE.send(
+      exporting() ? 'generating' : (deliveryStatus()?.outcome ?? 'ready'),
+    )
 
   const visibleFacts = (): readonly { value: string; label: string }[] =>
     props.moment.facts
@@ -272,14 +274,14 @@ export function ProgressShareStudio(
             MP
           </span>
           <div>
-            <p>Progress share studio</p>
-            <h2 id={titleId}>Give one moment a lasting shape.</h2>
+            <p>{PROGRESS_SHARE.studio}</p>
+            <h2 id={titleId}>{PROGRESS_SHARE.title}</h2>
           </div>
         </div>
         <button
           type="button"
           class={styles.close}
-          aria-label="Close share studio"
+          aria-label={PROGRESS_SHARE.close}
           disabled={exporting()}
           onClick={close}
         >
@@ -288,12 +290,14 @@ export function ProgressShareStudio(
       </div>
 
       <p id={descriptionId} class={styles.description}>
-        Your real practice evidence is pressed into a Mercury Pitch card. Review
-        every included detail before anything leaves this device.
+        {PROGRESS_SHARE.intro}
       </p>
 
       <div class={styles.workspace}>
-        <section class={styles.previewSection} aria-label="Card preview">
+        <section
+          class={styles.previewSection}
+          aria-label={PROGRESS_SHARE.preview}
+        >
           <div
             classList={{
               [styles.previewFrame]: true,
@@ -315,28 +319,30 @@ export function ProgressShareStudio(
                     <>
                       <span class={styles.developingLine} />
                       <p role="status" aria-live="polite">
-                        Developing your Pressing…
+                        {PROGRESS_SHARE.previewDrawing}
                       </p>
                     </>
                   }
                 >
-                  <p role="alert">{PREVIEW_FAILURE}</p>
+                  <p role="alert">{PROGRESS_SHARE.previewFailed}</p>
                   <button type="button" onClick={retryPreview}>
-                    Try preview again
+                    {PROGRESS_SHARE.previewAgain}
                   </button>
                 </Show>
               </div>
             </Show>
           </div>
           <p class={styles.previewCaption}>
-            Exact PNG preview · {PROGRESS_SHARE_SIZES[format()].width} ×{' '}
-            {PROGRESS_SHARE_SIZES[format()].height}
+            {withSlots(PROGRESS_SHARE.previewSize(slots('width', 'height')), {
+              width: () => PROGRESS_SHARE_SIZES[format()].width,
+              height: () => PROGRESS_SHARE_SIZES[format()].height,
+            })}
           </p>
         </section>
 
         <div class={styles.controls}>
           <fieldset class={styles.formatFieldset} disabled={exporting()}>
-            <legend>Choose a frame</legend>
+            <legend>{PROGRESS_SHARE.frames}</legend>
             <div class={styles.formatOptions}>
               <For each={PROGRESS_SHARE_STUDIO_FORMATS}>
                 {(option) => (
@@ -367,10 +373,10 @@ export function ProgressShareStudio(
           <section class={styles.evidence} aria-labelledby={evidenceTitleId}>
             <div class={styles.sectionHeading}>
               <div>
-                <p>Immutable evidence</p>
-                <h3 id={evidenceTitleId}>What the card includes</h3>
+                <p>{PROGRESS_SHARE.evidence}</p>
+                <h3 id={evidenceTitleId}>{PROGRESS_SHARE.includes}</h3>
               </div>
-              <span>Review</span>
+              <span>{PROGRESS_SHARE.review}</span>
             </div>
             <blockquote>{props.moment.claim}</blockquote>
             <Show when={clean(props.moment.context) !== ''}>
@@ -387,13 +393,13 @@ export function ProgressShareStudio(
               </For>
               <Show when={clean(props.moment.period) !== ''}>
                 <div>
-                  <dt>Period</dt>
+                  <dt>{PROGRESS_SHARE.period}</dt>
                   <dd>{props.moment.period}</dd>
                 </div>
               </Show>
               <Show when={clean(props.moment.trace?.description) !== ''}>
                 <div class={styles.traceFact}>
-                  <dt>Voice trace</dt>
+                  <dt>{PROGRESS_SHARE.trace}</dt>
                   <dd>{props.moment.trace?.description}</dd>
                 </div>
               </Show>
@@ -403,8 +409,8 @@ export function ProgressShareStudio(
           <section class={styles.identity} aria-labelledby={handleId}>
             <label class={styles.identityToggle}>
               <span>
-                <strong id={handleId}>Add my handle</strong>
-                <small>Off by default. Your name stays private.</small>
+                <strong id={handleId}>{PROGRESS_SHARE.handle}</strong>
+                <small>{PROGRESS_SHARE.handleOff}</small>
               </span>
               <input
                 type="checkbox"
@@ -419,7 +425,7 @@ export function ProgressShareStudio(
             </label>
             <Show when={includeIdentity()}>
               <label class={styles.handleField} for={`${handleId}-input`}>
-                Handle shown on card
+                {PROGRESS_SHARE.handleField}
                 <input
                   id={`${handleId}-input`}
                   type="text"
@@ -428,7 +434,7 @@ export function ProgressShareStudio(
                   autocomplete="off"
                   autocapitalize="none"
                   spellcheck={false}
-                  placeholder="@yourhandle"
+                  placeholder={PROGRESS_SHARE.handleExample}
                   disabled={exporting()}
                   onInput={(event) => setHandle(event.currentTarget.value)}
                 />
@@ -442,11 +448,7 @@ export function ProgressShareStudio(
         <div class={styles.delivery}>
           <Show
             when={deliveryStatus()}
-            fallback={
-              <p>
-                Opens your share sheet when available; otherwise saves a PNG.
-              </p>
-            }
+            fallback={<p>{PROGRESS_SHARE.delivery}</p>}
           >
             {(status) => (
               <p
@@ -461,7 +463,7 @@ export function ProgressShareStudio(
           </Show>
           <Show when={exporting()}>
             <p role="status" aria-live="polite" aria-atomic="true">
-              Generating the full-resolution card…
+              {PROGRESS_SHARE.generating}
             </p>
           </Show>
         </div>
@@ -472,7 +474,7 @@ export function ProgressShareStudio(
             disabled={exporting()}
             onClick={close}
           >
-            Not now
+            {PROGRESS_SHARE.notNow}
           </button>
           <button
             type="button"

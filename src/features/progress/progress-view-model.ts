@@ -11,6 +11,7 @@ import { leagueZoneOf } from '@/lib/league-board'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { buildCabinet } from './cabinet-view'
 import type { ProgressActivityWeek, ProgressCoverageLabel, ProgressHistoryItem, ProgressModel, ProgressOneMoment, ProgressScorePoint, } from './model'
+import { PROGRESS_MOMENT } from './progress-moment.messages'
 import { PROGRESS_RECORD } from './progress-record.messages'
 import type { ProgressActionView, ProgressCoverageView, ProgressEvidenceView, ProgressHistoryItemView, ProgressHistoryView, ProgressLeagueView, ProgressMilestoneView, ProgressMomentOptionView, ProgressMomentView, ProgressPageSnapshot, ProgressPathSegmentView, ProgressPathsView, ProgressRhythmView, ProgressSkillThreadView, ProgressSourceKind, ProgressTraceView, ProgressVoiceAtlasView, ProgressWeekView, } from './ProgressPage'
 import { runKindOf } from './run-kinds'
@@ -184,11 +185,11 @@ function formatDuration(durationMs: number): string {
 /**
  * No model builds a league moment (buildMomentCandidates in model.ts), so no
  * screen draws its words, here or in the title, the evidence and the reason
- * below: they stay in English, out of the messages, until one does.
+ * below, until one does. progress-moment.messages.ts has them.
  */
 function momentKindLabel(moment: ProgressOneMoment): string {
   return moment.kind === 'league'
-    ? 'League'
+    ? PROGRESS_MOMENT.league
     : PROGRESS_RECORD.momentKind(moment.kind)
 }
 
@@ -266,8 +267,8 @@ function momentTitle(model: ProgressModel, moment: ProgressOneMoment): string {
   if (moment.kind === 'league') {
     const league = moment.league ?? model.league
     return league?.league === undefined
-      ? 'Your current league week is recorded.'
-      : `You are in ${league.league.name} this week.`
+      ? PROGRESS_MOMENT.leagueUnnamed
+      : PROGRESS_MOMENT.leagueTitle({ league: league.league.name })
   }
   if (moment.kind === 'personal-best') {
     const name = scorePoint?.melodyName ?? history?.melodyName
@@ -329,21 +330,29 @@ function momentEvidence(
     add(
       league?.rank === null || league?.rank === undefined
         ? undefined
-        : { id: 'rank', label: 'Current rank', value: String(league.rank) },
+        : {
+            id: 'rank',
+            label: PROGRESS_MOMENT.leagueRank,
+            value: String(league.rank),
+          },
     )
     add(
       league?.points === undefined
         ? undefined
         : {
             id: 'points',
-            label: 'League points',
+            label: PROGRESS_MOMENT.leaguePoints,
             value: String(league.points),
           },
     )
     add(
       league?.league === undefined
         ? undefined
-        : { id: 'rung', label: 'League', value: league.league.name },
+        : {
+            id: 'rung',
+            label: PROGRESS_MOMENT.league,
+            value: league.league.name,
+          },
     )
   } else if (moment.kind === 'personal-best') {
     add(
@@ -467,7 +476,7 @@ function momentEvidence(
 
 function momentReason(moment: ProgressOneMoment): string {
   if (moment.kind === 'league') {
-    return 'Your current league position is the clearest recent result.'
+    return PROGRESS_MOMENT.leagueReason
   }
   return PROGRESS_RECORD.momentReason(
     moment.kind === 'challenge' && moment.trace !== undefined
