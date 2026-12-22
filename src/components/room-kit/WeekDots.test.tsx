@@ -4,6 +4,7 @@
 
 import { cleanup, render, screen } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it } from 'vitest'
+import { setAppLocale } from '@/lib/i18n/locale'
 import { weekDots } from '@/lib/warm-up-days'
 import { WeekDots } from './WeekDots'
 
@@ -30,5 +31,19 @@ describe('WeekDots', () => {
       'Warmed up this week: Monday and today',
     )
     expect(week.dataset.size).toBe('path')
+  })
+
+  it('is named again in the language the app turns to', () => {
+    const dots = weekDots(['2026-09-28', '2026-10-01'], '2026-10-01')!
+    render(() => <WeekDots dots={dots} />)
+    const week = screen.getByRole('img')
+    expect(week.getAttribute('aria-label')).toMatch(/^Warmed up/u)
+
+    setAppLocale('en-XA')
+
+    // The sentence and "today" are messages; the days are the formatter's.
+    expect(week.getAttribute('aria-label')).toMatch(
+      /^⟦[^a-z]+: Monday and ⟦[^a-z]+⟧[· ]+⟧$/u,
+    )
   })
 })

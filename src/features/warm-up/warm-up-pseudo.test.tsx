@@ -7,12 +7,11 @@
 // and each stop is named as the shell titles its room (exercise-names.ts),
 // so a path in the pseudo-language shows none of it in plain English: the
 // chip, the stops and what a screen reader hears of each, the card back
-// from a stop, Again, Skip and Next, the countdown and its pause, the end,
-// the padlock and the levels with their lines. Here the shell's titles are
-// a copy object of the test's, as the app's are (screen-titles.messages.ts),
-// and a stop's result is the line its room wrote, in the language it was
-// sung in. What it still shows is named where it is asserted: the week's
-// dots, which warm-up-days.ts names for a screen reader.
+// from a stop, Again, Skip and Next, the countdown and its pause, the end
+// with the week's dots (warm-up-days.messages.ts), the padlock and the
+// levels with their lines. Here the shell's titles are a copy object of the
+// test's, as the app's are (screen-titles.messages.ts), and a stop's result
+// is the line its room wrote, in the language it was sung in.
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -43,9 +42,6 @@ vi.mock('@/components/room-kit/MercView', () => ({
 
 /** A message as the pseudo-language serves it: bracketed whole. */
 const PSEUDO = /^⟦.*⟧$/su
-
-/** The week's dots, named for a screen reader by warm-up-days.ts. */
-const WEEK_SAID = 'Warmed up this week: today'
 
 /** Each room's title, as the shell's messages serve it. */
 const TITLES = defineCopy('i18n:test-warm-up-titles', {
@@ -189,11 +185,12 @@ describe('the Warm-up path in the pseudo-language', () => {
     expect(plainEnglish(document.body)).toEqual([])
   })
 
-  it("says the day warmed up and Warm up again, but the week's dots", () => {
+  it("says the day warmed up, the week's dots and Warm up again", () => {
     mount(dayWith([lit(86), lit(92), SKIPPED, SKIPPED, SKIPPED]), null)
 
     expect(text('warm-up-chip')).toMatch(PSEUDO)
-    expect(plainEnglish(document.body)).toEqual([WEEK_SAID])
+    expect(label('warm-up-week')).toMatch(/^⟦.+: ⟦.+⟧·+ ·+⟧$/su)
+    expect(plainEnglish(document.body)).toEqual([])
   })
 
   it("says the padlock's words once the free run is used", () => {
