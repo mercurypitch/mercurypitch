@@ -26,7 +26,27 @@ const EN = {
 
 export type ConfirmDialogMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and a
+ * Spanish sample's average character, in the slot's font.
+ *
+ *   cancel, delete
+ *                 the two answers on one row, 8 px apart: 207 px of Inter 400
+ *                 and 500 at 13.6 px (6.77 px a character) for the two, 30
+ *                 characters. A screen that brings its own second answer has
+ *                 the 20 beside `cancel`
+ *
+ * `typePhrase` is a line over the box, and wraps.
+ */
+const BUDGETS = {
+  cancel: 10,
+  delete: 20,
+} as const
+
 export const CONFIRM_DIALOG = /* @__PURE__ */ defineCopy(
   'i18n:confirm-dialog',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

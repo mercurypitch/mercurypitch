@@ -160,7 +160,92 @@ const EN = {
 
 export type KaraokeSongCardMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and a
+ * Spanish sample's average character, in the slot's font, and one less where
+ * a sample that long broke the slot. Two slots that share a row split it.
+ *
+ *   example, yourSong, and the lines from `waiting` to `interrupted`
+ *                 the card's bar: 260 px for the line, of Inter 500 at
+ *                 12.48 px (6.21 px a character), and the mark after it, of
+ *                 Inter 600 at 11 px (5.53). `{percent}` draws 4 characters
+ *                 at the most ("100%") and counts 9 as written, so
+ *                 `processing` and `finishing` get 5 back. After `completed`
+ *                 stand the seconds it took ("184s"), so it has 5 fewer
+ *   notFinished   the box's heading on one line: 275 px of Inter 700 at
+ *                 11.52 px (5.83)
+ *   created, onDevice
+ *                 the two labels side by side, each 133 px of Inter 400 at
+ *                 10.4 px (5.13)
+ *   group, noGroup
+ *                 the label, and the button that takes what it leaves and cuts
+ *                 its words short: 287.6 px for the two, of Inter 400 at
+ *                 10.4 px (5.13) and at 11.52 px (5.69)
+ *   leaveGroup, newGroup, makeGroup
+ *                 the list it opens, each on a line of its own: 262 px, and
+ *                 255 px in the field, of Inter 400 at 11.52 px (5.69), and
+ *                 256.6 px of Inter 500 at 11.2 px (5.57)
+ *   stems         the heading over the pills: 327 px of Inter 700 at 12.48 px
+ *                 (6.31)
+ *   vocal, instrumental, midi
+ *                 three pills in a row, two of them with a time after the
+ *                 word: 119.4 px of Inter 500 at 11.52 px (5.74) for the
+ *                 three words. Longer ones send the last pill to a second row
+ *   singInRoom, mix
+ *                 two buttons side by side: 243 px of Inter 500 at 13.6 px
+ *                 (6.77) for the two. In a longer pair the second goes under
+ *                 the first
+ *   retry, processAgain
+ *                 a button as wide as the card: 303.7 px in the same font
+ *   showMore, showLess
+ *                 301.6 px of Inter 400 at 11.52 px (5.69)
+ *   deleteTitle   the question on one line: 295.8 px of Inter 700 at 16 px
+ *                 (8.1)
+ *   cancel, delete
+ *                 its two answers, 8 px apart: 207 px of Inter 400 and 500 at
+ *                 13.6 px (6.77) for the two
+ *
+ * The question, the notices and the box's line wrap. `mercurySing` is a name.
+ * A button's name to a screen reader and a tip have no slot on a phone.
+ */
+const BUDGETS = {
+  example: 10,
+  yourSong: 10,
+  waiting: 33,
+  processing: 38,
+  finishing: 38,
+  saving: 33,
+  completed: 28,
+  failed: 33,
+  cancelled: 33,
+  interrupted: 33,
+  notFinished: 47,
+  created: 25,
+  onDevice: 25,
+  group: 12,
+  noGroup: 39,
+  leaveGroup: 46,
+  newGroup: 44,
+  makeGroup: 46,
+  stems: 51,
+  vocal: 8,
+  instrumental: 8,
+  midi: 4,
+  singInRoom: 26,
+  mix: 8,
+  retry: 44,
+  processAgain: 44,
+  showMore: 53,
+  showLess: 53,
+  deleteTitle: 36,
+  cancel: 10,
+  delete: 20,
+} as const
+
 export const KARAOKE_SONG_CARD = /* @__PURE__ */ defineCopy(
   'i18n:karaoke-song-card',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

@@ -136,7 +136,93 @@ const EN = {
 
 export type KaraokeStudioMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and a
+ * Spanish sample's average character, in the slot's font, and one less where
+ * a sample that long broke the slot. Two slots that share a row split it.
+ *
+ *   group, allSongs
+ *                 the bar's label and what follows it: 238 px for the two, of
+ *                 Inter 400 at 13 px (6.42 px a character) and Inter 600 at
+ *                 15 px (7.53). The label takes what it needs, and the
+ *                 second is cut short with "…". `group` is the sheet's
+ *                 heading too, which has more room
+ *   options       the sheet's heading on one line: 348 px of Inter 600 at
+ *                 20 px (9.85)
+ *   view, more    the headings over its rows: 341 px of Inter 600 at 11.2 px
+ *                 in capitals, 1.57 px apart (8.41)
+ *   viewSing, viewSongs
+ *                 the pair of buttons side by side: 314 px of Inter 500 at
+ *                 13 px (6.48) for the two
+ *   guide         its row, 341 px of Inter 400 at 15 px (7.41), and its
+ *                 heading beside a cross, 314.6 px of Inter 700 at 16 px
+ *                 (8.1), the smaller of the two
+ *   settings      its row
+ *   yourSongs     the list's heading, beside the arrow and the trash can:
+ *                 284.6 px of Inter 700 at 17.6 px (8.91)
+ *   noSongs       320 px of Inter 700 at 16.8 px (8.5)
+ *   searchHint    the empty field, which cuts it short: 320.8 px of Inter 400
+ *                 at 13.6 px (6.71)
+ *   found         after what is typed: every character takes 5.69 px from
+ *                 the field, and at 17 the field keeps half of the row
+ *   deleteAllTitle
+ *                 the question on one line: 295.8 px of Inter 700 at 16 px
+ *                 (8.1)
+ *   cancel, deleteAll
+ *                 the question's two answers, 8 px apart: 207 px of Inter 400
+ *                 and 500 at 13.6 px (6.77) for the two
+ *   all           a row of the groups' list: 335 px of Inter 500 at 15 px
+ *                 (7.47)
+ *   groupName     in the empty field, which is 87 px wide and cuts it short:
+ *                 Inter 500 at 12 px (5.98)
+ *   rename, deleteGroupAndSongs
+ *                 the held group's two choices, which never wrap: 338 px of
+ *                 Inter 400 at 12.48 px (6.16)
+ *   deleteGroup, deletingGroup
+ *                 the second answer on a group's question: 207 px of Inter
+ *                 400 and 500 at 13.6 px for the two, and the dialog's own
+ *                 `cancel` has 10 characters of them
+ *                 (confirm-dialog.messages.ts)
+ *   hasLyrics, standardCopy, highCopy
+ *                 the marks beside a song of another device, after its time
+ *                 and its size: 217 px of Inter 400 at 12 px (5.9) for the
+ *                 lyrics' mark and the copy's
+ *
+ * The questions, the notices and the heading over the other devices' songs
+ * wrap. A button's name to a screen reader and a tip have no slot on a phone.
+ */
+const BUDGETS = {
+  group: 8,
+  allSongs: 23,
+  options: 35,
+  view: 40,
+  viewSing: 22,
+  viewSongs: 22,
+  more: 40,
+  guide: 38,
+  settings: 46,
+  yourSongs: 31,
+  noSongs: 37,
+  searchHint: 47,
+  found: 17,
+  deleteAllTitle: 36,
+  cancel: 10,
+  deleteAll: 20,
+  all: 44,
+  groupName: 13,
+  rename: 54,
+  deleteGroupAndSongs: 54,
+  deleteGroup: 20,
+  deletingGroup: 20,
+  hasLyrics: 6,
+  standardCopy: 29,
+  highCopy: 29,
+} as const
+
 export const KARAOKE_STUDIO = /* @__PURE__ */ defineCopy(
   'i18n:karaoke-studio',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

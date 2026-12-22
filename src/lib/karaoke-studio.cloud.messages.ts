@@ -40,7 +40,30 @@ const EN = {
 
 export type KaraokeStudioCloudMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and a
+ * Spanish sample's average character, in the slot's font.
+ *
+ *   interrupted   the card's bar, beside the mark that says where the song is
+ *                 from: 205.8 px of Inter 500 at 12.48 px (6.21 px a
+ *                 character), as for the lines of karaoke-song-card.messages
+ *   looking, kept, gone
+ *                 the box's heading on one line: 275 px of Inter 700 at
+ *                 11.52 px (5.83)
+ *
+ * The lines under the headings wrap.
+ */
+const BUDGETS = {
+  interrupted: 33,
+  looking: 47,
+  kept: 47,
+  gone: 47,
+} as const
+
 export const KARAOKE_STUDIO_CLOUD = /* @__PURE__ */ defineCopy(
   'i18n:karaoke-studio-cloud',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

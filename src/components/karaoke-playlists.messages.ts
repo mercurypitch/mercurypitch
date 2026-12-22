@@ -118,7 +118,84 @@ const EN = {
 
 export type KaraokePlaylistsMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and a
+ * Spanish sample's average character, in the slot's font, and one less where
+ * a sample that long broke the slot. Two slots that share a row split it.
+ *
+ *   title, add    the heading with its count and its arrow, and the button
+ *                 beside it: 269 px for the two, of Inter 600 at 15.2 px
+ *                 (7.63 px a character) and Inter 700 at 10.88 px (5.62)
+ *   none          320 px of Inter 700 at 16.8 px (8.5)
+ *   create        a button of its own: 264.6 px of Inter 600 at 14 px (7.03)
+ *   newName       a playlist's name on its card, cut short with "…" after
+ *                 203 px of Inter 600 at 14.08 px (7.07)
+ *   songs         under it, before the singers' names, which are cut short:
+ *                 at 16 characters of Inter 400 at 11.52 px (5.69) they keep
+ *                 half of the line
+ *   deleteTitle   the question on one line: 295.8 px of Inter 700 at 16 px
+ *                 (8.1)
+ *   autoSave      a line of its own: 340.6 px of Inter 400 at 10.56 px (5.21)
+ *   inPlaylist, and `detailed` or `compact`
+ *                 the label and the button on one line: 317 px for the two,
+ *                 of Inter 600 at 11.52 px in capitals, 0.46 px apart (7.5),
+ *                 and Inter 400 at 11.2 px (5.53). In a longer pair the
+ *                 button goes under the label
+ *   songTag, groupTag
+ *                 each character takes 5.34 px from the name after it, which
+ *                 wraps: Inter 700 at 9.6 px
+ *   groupSinger, singer
+ *                 the empty field, which cuts it short: 228 px of Inter 400
+ *                 at 12.8 px (6.32)
+ *   addTitle, and `dropdowns` or `pills`
+ *                 the heading and the button beside it: 298 px for the two,
+ *                 in the fonts of `inPlaylist` and its button
+ *   groupsHeading
+ *                 a line of its own: 339 px of Inter 400 at 10.88 px (5.37)
+ *   songsHeading, and `pickHint` or `addingInto`
+ *                 on one line: 336.8 px for the two, in the same font and,
+ *                 for `addingInto`, Inter 600 at 11.2 px (5.62). Its budget
+ *                 leaves a group's name 25 characters
+ *   addGroup, addSong
+ *                 a closed list: 325 px of Inter 500 at 13.12 px (6.53)
+ *   start         286.8 px of Inter 600 at 14.72 px (7.39), 38 characters.
+ *                 The English is 39 and fits, so it is the budget
+ *
+ * The question, the notices and the lines that say there is nothing yet wrap.
+ * A button's name to a screen reader and a tip have no slot on a phone.
+ */
+const BUDGETS = {
+  title: 27,
+  add: 9,
+  none: 37,
+  create: 37,
+  newName: 28,
+  songs: 16,
+  deleteTitle: 36,
+  autoSave: 65,
+  inPlaylist: 30,
+  detailed: 16,
+  compact: 16,
+  songTag: 8,
+  groupTag: 8,
+  groupSinger: 36,
+  singer: 36,
+  addTitle: 27,
+  dropdowns: 15,
+  pills: 15,
+  groupsHeading: 63,
+  songsHeading: 12,
+  pickHint: 50,
+  addingInto: 30,
+  addGroup: 49,
+  addSong: 49,
+  start: 39,
+} as const
+
 export const KARAOKE_PLAYLISTS = /* @__PURE__ */ defineCopy(
   'i18n:karaoke-playlists',
   EN,
+  {},
+  { budgets: BUDGETS },
 )
