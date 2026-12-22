@@ -8486,3 +8486,11 @@ the room's options. So the pill waits for the website's own phase.
 - **Spanish 5**: the draft (`i18n-es-5/bundles/draft1`, port 5471) is being walked at 390 in Spanish: the bench and the sheets are fine.
 - **Agents**: instruments-1, karaoke-1, ear-5 (told of 71629cc9b).
 - `rebase-main` has `--continue`.
+
+## 22 Dec, 07:30 UTC
+
+- **main is 7f4171f59**: **#1575 (Progress 2)** is merged and cleaned up. All three builders told (karaoke-1: the voice names are there).
+- **#1576 OPEN** (Ear Lab 3, `feat/native-v1-i18n-ear-3`, head f20d16f62360c10cb52141a1cfc0fa2ac52f28b1): subscribed, checks running, merge on green (13 success, 5 skipped, clean, 0 threads). Then: tell ear-5's builder (builder), clean up (`keep/ear-3-handed-back`, `i18n-ear-3/bundles/`, `base/49638d6d6`), `base-build store` and `all` of the new main, start the branch of Spanish part 5.
+- **Task 11, the Progress page's buttons** (`feat/native-v1-progress-places`, worktree progress-places, one commit 894c1d779 on 7f4171f59, NOT pushed): written with its tests; app check, `progress-places/gates.sh root-tests app-tests` and build `all-1` run. Then tsc, lint, metrics, validate; pictures with `tools/places.mjs`-like walks (empty page, history rows, Progress to Sing with the list open); PR text, push, PR.
+- **Spanish 5**: rooms, plates, calibration, stopped, the day are walked and read well at 390; the Function rooms are being walked (`shots-fn.mjs`), then Progress and the constellation, 320, and the English side. `ear-6.py` changed since draft1: `wrong` is now "Escucha cómo vuelve a casa."
+- **Agents 3 of 3**: instruments-1, karaoke-1, ear-5.

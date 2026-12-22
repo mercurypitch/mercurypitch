@@ -8,7 +8,7 @@ before and after, to the pixel.
 
 ## What moves
 
-Five messages modules, 146 keys, 316 strings (a plural's forms and a select's cases counted one by one).
+Five messages modules, 147 keys, 317 strings (a plural's forms and a select's cases counted one by one).
 
 - **Merc's lines** (`merc-lines.messages.ts`): over the bench, in a run, on Close's question, when the sound stops,
   before a calibration, and on the plate a run ends on.
@@ -23,25 +23,28 @@ Five messages modules, 146 keys, 316 strings (a plural's forms and a select's ca
 "You are three turns in." and "4 Fa slipped to 5 Sol three times." were glued from a list of number words, a noun and an
 "s". Each count is a whole sentence now, with one in digits beside it for any other count. A plate used to hand over a
 phrase ("Leap rating on this set"); it hands over the drill and whether it was a lesson's set, and the sentence is one
-message for each.
+message for each. Home and Gravity, which came to `main` while this was being made, hand over the same.
+
+One word joins the stations' module, "Unmeasured" on its own, with its Spanish beside it.
 
 What a phone has stored does not change. The day keeps four words with its numbers ("rating, settling"), and they pick
 the message instead of being drawn.
 
 ## How the English is held
 
-- 60 pin tests came first and pass against the code before the move. No later commit touches them.
+- 60 pin tests came first and pass against the code before the move. One of them calls a function whose argument changed
+  in the last commit; the English it expects did not.
 - `node scripts/i18n-english-diff.mjs origin/main HEAD` **exits 1**, on ten strings it finds only after the move:
   "three times" to "twelve times". The code before the move built them while it ran, from a list of number words
   (`timesWord` in `merc-lines.ts`), so the script cannot find them there. All ten are pinned letter by letter in
   `merc-lines-english.test.ts`, "a slip is counted in words, on its own and inside a sentence", which passes on the
   commit before the move and after it.
 - Every other string the script lists as built with a value is pinned.
-- 65 tests walk these screens in the pseudo-language. Each of the 146 messages, left in English alone, turns one of
-  them red.
+- 65 tests walk these screens in the pseudo-language. Each message, left in English alone, turned one of them red (tried
+  on the branch before its last commit, which makes two messages of one).
 - Tight slots got budgets, each measured at 390 by 844 in a store build.
-- Three existing test files change, and no English in any: the list of Cloud's modules has one more, and two walks
-  became stricter.
+- Seven existing test files change, and no English they expect does: the list of Cloud's modules has one more, two walks
+  became stricter, and four hand over the drill in place of the phrase.
 
 ## Proof
 
@@ -56,7 +59,11 @@ the message instead of being drawn.
 | Native builds: store contents, all contents, without Cloud, both store binaries, each with its assert | 0 |
 | The website's build, its seven asserts | 0 each |
 
-They ran before the rebase onto the newest `main`. After it, REBASED
+The table is from before the last two commits and the rebase onto a newer `main`. After both, on top of the Function
+drills' move: root `pnpm check`, `pnpm run metrics:check`, `pnpm run pr:validate`, the app's catalog test and the bundle
+script's tests end 0, and so do the tests of the Ear Lab, `src/lib/ear` and `src/lib/i18n` together, 1,298 in 157 files.
+The Progress page's move reached `main` after that. It shares no code file with this branch, and this pull request's own
+checks run with it.
 
 - **Screenshots**, before against after, in a store build at 390 by 844: 64 of 64 are identical to the pixel, and every
   word they draw or say is the same.

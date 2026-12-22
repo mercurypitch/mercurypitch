@@ -89,7 +89,7 @@ W(f'{E}/home-drill.messages.es.ts',"Home's words, and what Gravity shares of the
     sharp: 'Sí. El {degree}, {cents}\\u00a0¢ por encima.',
     flat: 'Sí. El {degree}, {cents}\\u00a0¢ por debajo.',
   }),
-  wrong: 'Era el {degree}. Escucha cómo cae a casa.',
+  wrong: 'Era el {degree}. Escucha cómo vuelve a casa.',
   skipped:
     'No se ha oído bien. Era el {degree}. Esta pregunta no cuenta, y tu índice no cambia.',
 
