@@ -100,7 +100,38 @@ const EN = {
 
 export type SongImportMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: a slot's width over the wider of an English and a
+ * Spanish sample's average character, in the slot's font. Each was drawn at
+ * its full length there.
+ *
+ *   importSong     the button's one line, which never wraps: held to a phone
+ *                  of 320 px, where it has 218 px of Inter 600 at 15 px
+ *                  (7.53 px a character). At 390 px it has 288. Where the
+ *                  songs left do not stand beside it they go under it
+ *   separateOne,   the sheet's title on one line beside its cross, 302 px of
+ *   separateMore   Inter 600 at 20 px (9.85)
+ *   separate,      a button as wide as the sheet, less 16 px at each side:
+ *   cancel, ok     326 px of Inter 600 at 15 px (7.53)
+ *
+ * The rest wraps. What the sheet that asks takes past its English comes out
+ * of the room it has to spare, for one song 72 px on an iPhone of 390 by 844:
+ * three lines of 21 px. Past that it scrolls, with its buttons at the foot.
+ * `usedUp` stands over a short sheet, and may take a second line.
+ */
+const BUDGETS = {
+  importSong: 28,
+  separateOne: 29,
+  separateMore: 29,
+  separate: 43,
+  cancel: 43,
+  ok: 43,
+} as const
+
 export const SONG_IMPORT = /* @__PURE__ */ defineCopy(
   'i18n:karaoke-import-cloud',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

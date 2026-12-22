@@ -190,7 +190,51 @@ const EN = {
 
 export type KaraokeQueueMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: a slot's width over the wider of an English and a
+ * Spanish sample's average character, in the slot's font, and shorter where
+ * a sample that long broke the slot. Each was drawn at its full length there.
+ *
+ *   the line of a song on its way, from waitingTurn to saving
+ *                  284 px of Inter 400 at 13 px (6.42 px a character). It
+ *                  changes as the singer looks on, so on one line the rows
+ *                  under it stay where they are. `{percent}` draws 5
+ *                  characters at most ("100 %") and counts 9 as written, so
+ *                  the three that have it get 4 back
+ *   the buttons    side by side in a row of 284 px, each with 13 px at each
+ *                  side and 8 px between them: 224 px of Inter 500 at 14 px
+ *                  (6.97) for the words of two. tryAgain and subscribe share
+ *                  it with remove, and separateAgain with askSupport, with
+ *                  remove under them. Of a longer pair the second goes under
+ *                  the first
+ *   open           120 px of Inter 650 at 14 px (7.06) beside the notice's
+ *                  words
+ *
+ * The other lines are sentences that wrap. So does a sheet's title, beside
+ * its cross: one line is 29 characters of Inter 600 at 20 px, and `noRoom`
+ * takes two on a phone in English.
+ */
+const BUDGETS = {
+  waitingTurn: 43,
+  waitingSongs: 43,
+  waitingSubscribe: 43,
+  sending: 47,
+  sendingAgain: 47,
+  queued: 43,
+  separating: 47,
+  saving: 43,
+  separateAgain: 16,
+  askSupport: 14,
+  tryAgain: 15,
+  subscribe: 15,
+  remove: 15,
+  open: 16,
+} as const
+
 export const KARAOKE_QUEUE = /* @__PURE__ */ defineCopy(
   'i18n:karaoke-queue-cloud',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

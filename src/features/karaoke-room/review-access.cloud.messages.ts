@@ -58,7 +58,33 @@ const EN = {
 
 export type ReviewAccessMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: a slot's width over the wider of an English and a
+ * Spanish sample's average character, in the slot's font. Each was drawn at
+ * its full length there, and the button's has a character less for it.
+ *
+ *   group             322 px of Inter 500 at 11 px in capitals, 0.04 em
+ *                     apart (7.15 px a character)
+ *   row               258 px of Inter 400 at 15 px (7.41), between the lock
+ *                     and the chevron
+ *   code              310 px of Inter 500 at 13 px (6.48)
+ *   redeem, checking  the button less its padding, 266 px of Inter 600 at
+ *                     17 px (8.54)
+ *
+ * The line under the row and the server's answers wrap.
+ */
+const BUDGETS = {
+  group: 45,
+  row: 34,
+  code: 47,
+  redeem: 30,
+  checking: 30,
+} as const
+
 export const REVIEW_ACCESS = /* @__PURE__ */ defineCopy(
   'i18n:review-access-cloud',
   EN,
+  {},
+  { budgets: BUDGETS },
 )
