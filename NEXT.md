@@ -8678,3 +8678,10 @@ the room's options. So the pill waits for the website's own phase.
 - **#1601 merged** as 5df460980 (main now), its worktree and branch removed. #1602 (eighth Spanish) merges into it without a conflict and the index stays right.
 - Guitar 3's sources and two modules read by me on a661ad421: right. Its budgets are written but not committed; the Spanish draft (`$S/i18n-es-9/tools/guitar-3.py`) is fitted to them (tuned: Afinada, Casi, Alta, Baja; ready and locked: Lista; bend marks as in English; shift: Tono).
 - Idea for the ninth Spanish's own CSS commit: `.gp-hud-stats` (src/styles/guitar-practice.css:1303) gets `flex-wrap: wrap` and its stats `white-space: nowrap`: on a phone the 3D view's status rows overfill their box in English too ("+2 st" breaks in two, SCORE COMBO YOU run over the edge). Then the budgets of bar, shift, score, combo, you can grow (Compás, Puntos).
+
+## 22 Dec 17:09 UTC
+- #1602 (eighth Spanish) merged as 5895c1e64; worktree, branch, bundles and the es8 tags are gone. Task 22 done.
+- Ear Lab 7 handed back (HANDBACK.md whole), rebased onto 5df460980 (head 9b8ebec5d), PR text filled but for `@@REBASED@@` (the tests of the Ear Lab, src/lib/ear and src/lib/i18n run on the rebased tree: logs/rebased-tests.log). Next: put it on the newest main, index, push, open the PR.
+- Cloud part 2's builder is at work: (builder), worktree i18n-cloud-2, ports 5525 to 5529.
+- Task 25: the Guitar's 3D view overlays (score card, loop panel, dial and monitor behind the control bar, on the web too). Measured by `guitar-3d/tools/boxes.mjs <base> <outDir> <native|web>`; before: logs in `guitar-3d/logs/`. Its own small PR after Guitar 3.
+- Ear Lab's Spanish pictures at 390 px all looked at: right. One line shortened ("hacia dónde va una línea").

@@ -33,7 +33,8 @@ sentence has it: "Same slips to up the most.", where it said "to Up the most."
 - **Pins first.** Four files, 62 tests. They pass on the commit before the move and are the same after it.
 - **Walks.** All six drills are opened in English and turned to the pseudo-language in each of their scenes, with every line
   a screen reader gets; Echo and Span also in Spanish, where a degree of the scale is its number. Each of the 78 messages was
-  put back into English, one at a time, and each time a test failed.
+  put back into English, one at a time, and a test failed for 77 of them; no screen draws the last one, and its English is
+  pinned.
 - **`scripts/i18n-english-diff.mjs` ends 1**, on five strings the old code built as it ran: "minor second", "major second",
   "tritone", "minor seventh" and "major seventh", which `spokenInterval` in `LeapDrill.tsx` cut out of the pads' names.
   `shape-drills-english.room.test.tsx` reads all twelve intervals in both places and passes on the commit before the move.
@@ -42,11 +43,23 @@ sentence has it: "Same slips to up the most.", where it said "to Up the most."
 
 | Gate | Result |
 | --- | --- |
-@@GATES@@
+| Typecheck, the root's and the app's | exit 0, exit 0 |
+| ESLint over the 41 changed code files, prettier over every changed file but the generated index | exit 0, exit 0 |
+| `vitest related` over every changed source | exit 0: 143 files, 1,365 tests |
+| The Ear Lab, `src/lib/ear` and the i18n layer again, on today's main | @@REBASED@@ |
+| The app's catalog test, the bundle scripts' tests, `test:scripts` | exit 0: 4, 64 and 410 tests |
+| The module map, the layering count | up to date; no new import it forbids |
+| Two native builds, store contents and all contents, each with its assert | exit 0, four times |
+| `i18n-english-diff.mjs` | exit 1, the five strings above |
 
-**Screenshots.** @@SHOTS@@
+**Screenshots.** Main's store build against this one, state by state, with the same clock, draws, answers and microphone on both sides, and
+every word a state shows or says to a screen reader logged beside its picture. Of 62 pictures at 390 by 844, 59 are identical;
+of 50 at 1440 by 900, 44. One of the nine that differ is the report's line. The other eight are captions such as "1 semitone"
+and "Up · 200¢", whose letters stand a fraction of a pixel over, because the old code drew them from several text nodes: with
+main's nodes put back and no letter changed, all 26 pictures of Leap and Contour match. The words are the same in every state
+but the report's. In the pseudo-language's build, 62 pictures show none of these strings in plain English.
 
-**Sizes.** The native main chunk grows by 4,598 bytes with the store's contents, and the chunk of Merc's room by 1,671. On the
+**Sizes.** The native main chunk grows by 4,599 bytes with the store's contents, and the chunk of Merc's room by 1,671. On the
 website one chunk that six app pages and one lesson load grows by 130 bytes, far inside their ceilings.
 
 ## Tests changed

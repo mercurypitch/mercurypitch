@@ -5,7 +5,7 @@ Head **b9ff83bb7**, 9 commits, aetheris007 author and committer of each, no trai
 
 Written on d4b8b3f17 (#1597) and rebased once, at 16:11 today, after #1598: it touches none of this part's files, and
 `git range-diff` finds the nine commits the same (the old head was d14938888). Every gate, both builds and the screenshots
-below are of the new head. The budgets' pictures and the two mutation runs are of the old one.
+below are of the new head. The budgets' pictures and the mutation runs `can-fail-1` and `once-1` are of the old one.
 
 Every path below that is not in the repository is under
 `/tmp/claude-0/s/005646870485/scratchpad/i18n-ear-7/`.
@@ -200,16 +200,15 @@ Each other string the output lists, with its pin:
   reaches.
 - `beat-rate.test.ts`, 2 tests: a rate in English as the lessons say it, and in the app's language, in tune as well.
 
-**They can fail.** `tools/walks/` puts each of the 78 messages back into English, one at a time (`logs/can-fail-1.log`):
-76 turn a walk red, by an assertion each time. The two that did not are the two that no screen draws: `BEAT_RATE.none`, which
-`beat-rate.test.ts` holds since, and `LIT_TRACE.toldWay`, whose English is pinned and which no test sees left in English in
-another language. `tools/once/` reads a word once and keeps it, in 20 places
-(`logs/once-1.log`): each turns its walk red. `tools/once-children.mjs` finds no function child that returns a string in
-the ten files.
+**They can fail.** `tools/walks/` puts each of the 78 messages back into English, one at a time: 76 turn a walk red
+(`logs/can-fail-1.log`) and `BEAT_RATE.none` turns `beat-rate.test.ts` red (`logs/can-fail-2.log`), by an assertion each time.
+The last, `LIT_TRACE.toldWay`, is read by no walk, as no screen draws it: its English is pinned, and no test would see it left
+in English. `tools/once/` reads a word once and keeps it, in 20 places (`logs/once-1.log`): each turns its walk red.
+`tools/once-children.mjs` finds no function child that returns a string in the ten component files.
 
 ## Budgets, and how they were measured (commit d4095242e)
 
-At 390 by 844 in the store-contents build of the head, each slot in its own font: a text of exactly the budget's length,
+At 390 by 844 in the store-contents build of the old head (the same source), each slot in its own font: a text of exactly the budget's length,
 in English letters and in Spanish ones, put into the slot on the served page and looked at with what stands beside it
 (`tools/budgets-hold.mjs`, which reads the budgets off the modules; pictures in `measure/hold/`). None breaks its slot.
 
@@ -261,7 +260,44 @@ everybody):
 
 ## Screenshots
 
-@@SHOTS@@
+Main's store build of 87f9052f3 against the head's, state by state: the same clock, draws, answers and microphone on both sides,
+every other host refused, and every word that a state shows or says to a screen reader logged beside its picture
+(`tools/shots-shape.mjs`).
+
+| Set | Pictures | Identical | Lines of words |
+| --- | ---: | ---: | --- |
+| 390 by 844 (`shots/base-final`, `shots/head-final`) | 62 | 59 | 115, of which the report's differs, on purpose |
+| 1440 by 900 (`shots/base-wide`, `shots/head-wide`) | 50 | 44 | 87, all the same |
+
+**The nine that differ, each looked at:**
+
+- `report-contour`, on the phone: the report's line, "to up the most." This is the change made on purpose.
+- Eight verdicts of Leap and Contour, two on the phone and six wide: letters of "1 semitone", "7 semitones", "12 semitones",
+  "Up · 200¢" and "Down · 200¢" stand a fraction of a pixel over (43 to 328 pixels a picture). Main drew each of these captions
+  from two or three text nodes, and a message is one. With the captions cut into main's nodes again and no letter changed
+  (`SPLIT=1`), **all 26 pictures of the two drills are identical** (`shots/split-phone-final`, `shots/split-wide`).
+
+The states: the two stations' sheets, by tap and by voice; every drill asked, right, and missed each way; the plate of all six,
+and Leap's pair practice after it; Echo and Span tapped, sung, with nothing heard, with the microphone refused, and with the
+phone's question up; the six "?" sheets; Hairline and Leap at rest, as the Path's fourth week opens them; the Ear Report with
+Contour's mix-up on top and with Leap's.
+
+Echo and Span at rest by voice are the pictures with the phone's question up. Their notes on singing a phrase back are drawn
+in the wide ones alone: a phone draws no note under the pads (`EarStage.module.css`), on main as here.
+
+**Shown by component tests, not by a shot**: Beat Hunt and Contour at rest, and Echo and Span at rest by tap (no store build
+opens them so), a lesson's set of Leap, "1 beat a second" and "a beat every 1.4 s", and the intervals and counts of Compare
+that the shots do not ask.
+
+**In the pseudo-language** (the all-contents build of the head, 62 pictures in `shots/pseudo-final`):
+
+- No string of this part stands in plain English (`logs/pseudo-mine-final.log`). 114 of its 153 were drawn or said in brackets.
+  The other 39 are Leap's other intervals and counts, Contour's "repeated note" as the pick, "1 beat a second", "a beat every
+  … s" and "no beating": the walks and the pins have them.
+- Whatever is plain on these screens, whoever's it is (`tools/plain-left.mjs`): the syllables Do to Ti, the cadence's numerals,
+  and "Ear Lab" on the Path, which has not moved yet. Nothing else.
+- After a miss the run's pill is too long for the room there, as part 5 found with The Grid: Hairline's, Beat Hunt's and Span's
+  push the room's right edge out. In English that edge stands where it did, and a caption inside its 16 keeps it there.
 
 ## Gates, on the final tree
 
@@ -290,9 +326,10 @@ results, in `logs/gates-d14938888/`).
 Left to the pull request, as you said: the root's whole lint and format, `metrics:check`, `pr:validate`, both whole suites, and
 the Android, iOS and web builds.
 
-**main has moved since these ran**, to 81c182267 (#1599, the badges, and #1600, the Karaoke studio on a phone). Neither
-touches a file of this part, and the two trees merge without a conflict (`git merge-tree`). `docs/agent/INDEX.md` wants its
-generator run again, as always.
+**main has moved since these ran**, to 5df460980: #1599 (the badges), #1600 (the Karaoke studio on a phone) and #1601 (the
+Progress model out of the main chunk, so the sizes above shift by what it saves). None touches a file of this part, and the two
+trees merge without a conflict (`git merge-tree`). I did not rebase again and run everything a third time.
+`docs/agent/INDEX.md` wants its generator run after that rebase, as always.
 
 ## What became of each line earlier parts left for this part
 
@@ -409,7 +446,11 @@ Nothing of this part's words is left but those listed under "Left in English, on
 
 ## Housekeeping
 
-- Ports 5510 to 5513 were mine. @@HOUSE@@
-- `builds/`, `shots/`, `measure/` and `walks/` can go when the pull request is merged.
+- Ports 5510 to 5513 were mine, and every preview and browser I started is stopped.
+- `builds/`, `shots/` and `measure/` can go when the pull request is merged. The current ones are `builds/head2-*` and the shot
+  folders named above; `builds/head-*` and the others in `shots/` are of the head before the rebase.
+- `PR-BODY.md` in the folder is not mine: it came at 16:11 today, while I worked, and I left it as it is. Three things in it to
+  look at: 77 of the 78 messages make a test fail when they are left in English (the other is `LIT_TRACE.toldWay`, above); the
+  store build's main chunk grows by 4,599 bytes on the new base; and the English diff's base is 87f9052f3.
 - `apps/mercurypitch/dist` in the worktree holds the all-contents build of the head.
 - The working tree is clean, no stylesheet was touched, and no agent was started.
