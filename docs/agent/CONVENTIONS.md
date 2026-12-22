@@ -710,7 +710,9 @@ words.**
   a sentence writes the name otherwise, the choice gives that form too, as
   `inLine`, and Merc's line over the plate reads it: "The second slipped to
   the first twice." (`PULL_DRILL.inLine`, held by
-  `slip-names.room.test.tsx`).
+  `slip-names.room.test.tsx`). The Ear Report's line has the same two places
+  and reads the drill's `inLine` too (`report-data.ts`): "Same slips to up
+  the most."
 - How the singer answered is a case the station names
   (`answerVerb="tapped"`), and the shell's `answered` holds a sentence for
   each: a station never hands over the verb. A new way to answer is one

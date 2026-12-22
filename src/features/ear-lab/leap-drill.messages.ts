@@ -34,10 +34,13 @@ const EN = {
   question: 'Which interval was that?',
 
   // ── An interval in a sentence ──
-  // After "That was" and "answered" (identification-drill.messages.ts), and
-  // in Merc's line over the plate, "Perfect 5th slipped to Perfect 4th
-  // twice." (merc/merc-lines.messages.ts). English keeps the pad's own name
-  // there. A language may want an article, small letters or whole words.
+  // After "That was" and "answered" (identification-drill.messages.ts), in
+  // Merc's line over the plate, "Perfect 5th slipped to Perfect 4th twice."
+  // (merc/merc-lines.messages.ts), and in the Ear Report's, "Minor 3rd slips
+  // to Major 3rd the most." (merc/report.messages.ts). In those two lines it
+  // is the second name of the pair: the first opens the line, and is the
+  // pad's own. English keeps the pad's name everywhere. A language may want
+  // an article, small letters or whole words here.
   inLine: select({
     'leap:m2': 'Minor 2nd',
     'leap:M2': 'Major 2nd',

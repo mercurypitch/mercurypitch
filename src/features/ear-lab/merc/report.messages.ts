@@ -54,7 +54,9 @@ const EN = {
     level: 'Level with {date}.',
   }),
   noSlips: 'No mix-ups so far.',
-  // The mix-up counted the most often of them all.
+  // The mix-up counted the most often of them all. `{answered}` comes as it
+  // stands inside a sentence, where the drill has a form of its own for that:
+  // "Same slips to up the most."
   slipsMost: '{expected} slips to {answered} the most.',
 
   // ── The switch: how far back the charts go ──

@@ -35,9 +35,10 @@ const EN = {
   // for the second tone, before the gap: "Up · 100¢"
   // (merc/lit/lit-trace.messages.ts).
   alone: select({ up: 'Up', down: 'Down', same: 'The same' }),
-  // Inside a sentence: after "That was" and "answered", and in Merc's line
-  // over the plate, "Up slipped to the same twice."
-  // (merc/merc-lines.messages.ts).
+  // Inside a sentence: after "That was" and "answered", in Merc's line over
+  // the plate, "Up slipped to the same twice." (merc/merc-lines.messages.ts),
+  // and in the Ear Report's, "Same slips to up the most."
+  // (merc/report.messages.ts).
   inLine: select({ up: 'up', down: 'down', same: 'the same' }),
 
   // ── After a miss ──

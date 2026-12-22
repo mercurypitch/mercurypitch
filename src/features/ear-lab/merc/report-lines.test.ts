@@ -133,13 +133,19 @@ describe("Merc's line", () => {
     ).toBe(`Level with ${since}. Minor 3rd slips to Major 3rd the most.`)
   })
 
-  it('names a direction as a word, capitalised', () => {
+  it('names a direction as it opens the sentence, and as it stands in it', () => {
     expect(
       reportLine([seal(212, SEP_1)], {
         section: CONTOUR,
         confusion: mixUp('same', 'up', 4),
       }),
-    ).toBe('Sealed at 212. Same slips to Up the most.')
+    ).toBe('Sealed at 212. Same slips to up the most.')
+    expect(
+      reportLine([seal(212, SEP_1)], {
+        section: CONTOUR,
+        confusion: mixUp('up', 'same', 4),
+      }),
+    ).toBe('Sealed at 212. Up slips to the same the most.')
   })
 })
 
