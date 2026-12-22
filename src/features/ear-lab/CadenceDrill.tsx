@@ -222,6 +222,7 @@ export function CadenceDrill(props: { onBack: () => void }): JSX.Element {
       columns={2}
       controller={controller}
       revealName={nameOf}
+      revealTitle={nameOf}
       compare={CADENCE_COMPARE}
       answerConsole={() => (
         <Pads columns={2} label="Which progression was that?">

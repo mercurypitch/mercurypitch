@@ -94,6 +94,10 @@ export function WildBasslineDrill(props: WildDrillProps): JSX.Element {
       ? {
           degrees: [item.fromDegree, item.toDegree],
           name: rootMoveWords(item, mode),
+          numerals: [
+            numeralOf(item.fromDegree, mode),
+            numeralOf(item.toDegree, mode),
+          ],
         }
       : null
   }
@@ -118,6 +122,7 @@ export function WildBasslineDrill(props: WildDrillProps): JSX.Element {
       columns={7}
       controller={controller}
       revealName={nameOf}
+      revealTitle={nameOf}
       instrument={() => (
         <ProgressionTrain count={2} sounding={sounding()} reveal={told()} />
       )}

@@ -39,4 +39,15 @@ describe("Cadence's orbs", () => {
     expect(texts('numeral')).toEqual(['I', 'V', 'vi', 'IV'])
     expect(texts('progression')).toEqual(['I–V–vi–IV'])
   })
+
+  it("writes a minor key's numerals as the drill gives them", () => {
+    render(() => (
+      <LitOrbs
+        count={2}
+        sounding={0}
+        reveal={{ degrees: [2, 1], name: 'ii° to i', numerals: ['ii°', 'i'] }}
+      />
+    ))
+    expect(texts('numeral')).toEqual(['ii°', 'i'])
+  })
 })

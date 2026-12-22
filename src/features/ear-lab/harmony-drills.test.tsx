@@ -29,12 +29,14 @@ vi.mock('@/lib/audio-unlock', () => ({
   installAudioUnlock: vi.fn(),
   activateAudioPlayback: vi.fn(async () => undefined),
 }))
-// Always the first item: I–IV–V, and the line I IV V I.
+// The first item unless a test asks for another: I-IV-V, and the line
+// I IV V I.
+const asked = vi.hoisted(() => ({ index: 0 }))
 vi.mock('@/lib/ear/banks', async (importOriginal) => {
   const original = await importOriginal<typeof Banks>()
   return {
     ...original,
-    pickBankItem: (bank: readonly EarBankItem[]) => bank[0],
+    pickBankItem: (bank: readonly EarBankItem[]) => bank[asked.index],
   }
 })
 const struck: Array<{ kind: 'guitar' | 'bass'; freq: number; at: number }> = []
@@ -115,6 +117,7 @@ beforeEach(() => {
   resetEarLabStore()
   vi.clearAllMocks()
   struck.length = 0
+  asked.index = 0
   vi.useFakeTimers()
 })
 
@@ -221,6 +224,16 @@ describe('CadenceDrill', () => {
       ) ?? []),
     ].map((n) => n.textContent)
     expect(numerals).toEqual(['I', 'IV', 'V'])
+  })
+
+  it('keeps a numeral in its own case when it opens the verdict', async () => {
+    asked.index = CADENCE_BANK.findIndex((item) => item.name === 'ii-V-I')
+    await beginAndListen()
+    const right = pads().find((pad) =>
+      (pad.textContent ?? '').includes('ii-V-I'),
+    )
+    fireEvent.click(right as HTMLElement)
+    expect(status()).toBe('Yes. ii-V-I.')
   })
 
   it('a miss strums the progression again, slower', async () => {

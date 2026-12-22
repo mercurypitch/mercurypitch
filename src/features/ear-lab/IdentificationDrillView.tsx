@@ -70,8 +70,9 @@ interface IdentificationDrillViewProps {
   revealName: (choiceId: string) => string
   /** The same name standing alone, after "Yes." and on a round's mark: the
    *  drill's own form where its name opens lower case in a sentence ("the
-   *  first, Ti leaning to Do′"). Without it the stage upper-cases the first
-   *  letter of the name in line. */
+   *  first, Ti leaning to Do′"), or the same name where its case says
+   *  something: a chord's numeral is lower case for minor ("ii-V-I").
+   *  Without it the stage upper-cases the first letter of the name in line. */
   revealTitle?: (choiceId: string) => string
   /** "named" unless the answer was tapped or sung back: the case of the
    *  sentence that says what the singer gave. */
