@@ -399,6 +399,10 @@ build opens.**
   screen that hosts it, a CSS module's from the names its chunk holds
   (`_name_hash_line`) with the chunk's stylesheet added, in a box as wide
   as its container at 390 px.
+- A lazy module may read its messages once, as an error is built
+  (`piano-project-import.messages.ts`): a language's catalogs are one chunk,
+  so the module's own is there before the module is. The error keeps the
+  language it was built in, and the line drawn around it follows a change.
 
 **Names another package owns, and a kit the rooms read.**
 
@@ -417,6 +421,21 @@ build opens.**
   moved), and put a word several rooms write in the kit once
   (`ROOM_KIT.yourTurn`): each room switches, and drops its own copy, when
   it moves.
+- Piano and Guitar name the same control from one module, `INSTRUMENT_BAR`
+  (`src/components/shared/control-bar/instrument-bar.messages.ts`): both
+  bars read it, and so does a phone's stage, which has no bar. The notice
+  both rooms give when the microphone does not open stands there too
+  (`micUnavailable`). A finished run is `RUN_SCORE.name`, its first line
+  `RUN_SCORE.complete`, `runGrade(percent)` and `runFacts(notes, maxCombo)`
+  (`src/components/shared/run-score-copy.ts`): a page hands them its numbers
+  and keeps no grades of its own. What one room alone says goes in that
+  room's module (`PIANO_ROOM`). Measure a word they share in both: the
+  Guitar room draws the song bar and its status line on a phone held upright
+  too, where Piano has two chips of its own.
+- A module lives where its reader may import it. Nothing under `src/lib` may
+  read one under `src/components`, so the song picker's status lines, which
+  a hook in `src/lib` writes, are in `src/lib/midi-picker-status.messages.ts`
+  beside the hook, and not in the picker's own `midi-picker.messages.ts`.
 
 **Slots that share a row, placeholders longer than their values, and words
 kept for later.**
@@ -436,6 +455,11 @@ kept for later.**
   kept as a kind and read where they are drawn (`RunError` and
   `errorCopy()` in `MicLatencyWizard.tsx`). A string kept in a signal stays
   in the language it was read in.
+- A status line that many places write, each with values of its own, is kept
+  as a function: `say(() => MIDI_PICKER_STATUS.loaded(notes, { song, track }))`
+  in `src/lib/use-midi-song-picker.ts`, whose `importStatus()` still gives
+  its readers a string. The values stay as they were when it was said, and
+  the sentence follows the language.
 
 **Lines whose words turn on a value, and objects of getters.**
 
@@ -674,7 +698,16 @@ loads.**
   `eighths` in it. The pseudo-language accents every letter of a message, so
   a walk over a line that takes a word as a value also asserts that no plain
   letter is left in it (`not.toMatch(/[a-z]/iu)`, as in
-  `src/features/ear-lab/instruments-pseudo.test.ts`).
+  `src/features/ear-lab/instruments-pseudo.test.ts`). `plainIn(root, names)`
+  (`src/tests/helpers/plain-letters.ts`) asserts it of a whole screen, names,
+  tips, descriptions and spoken values included, which are all a bar of
+  symbols says.
+- Words drawn on a canvas are in no element, so a pin and a walk read what
+  the canvas was asked to draw: `readableCanvas()`
+  (`src/components/falling-notes-canvas.fixture.ts`) gives jsdom's canvases a
+  context that keeps each `fillText`. Read the message in the frame, so the
+  next one follows the language, and measure its budget with `measureText`
+  in the canvas's own font.
 - A word a table carries that no screen draws moves with the table, and its
   translator note says so ("No screen draws these today"). It has no slot,
   so it has no budget.
