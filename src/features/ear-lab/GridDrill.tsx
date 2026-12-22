@@ -20,38 +20,27 @@ import type { JSX } from 'solid-js'
 import { createSignal, For } from 'solid-js'
 import { useEngines } from '@/contexts/EngineContext'
 import { findThresholdDrill } from '@/lib/ear/drills'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import type { GridPattern } from '@/lib/ear/grid-pattern'
-import { generateGridPattern, GRID_ANSWER_POSITIONS, gridPatternDuration, } from '@/lib/ear/grid-pattern'
+import { generateGridPattern, GRID_ANSWER_POSITIONS, gridPatternDuration, gridPlace, } from '@/lib/ear/grid-pattern'
 import { GRID_TIMING } from '@/lib/ear/timing'
 import { EAR_LAB_WITH_MERC } from '@/lib/native-build'
 import { latestThresholdReading } from '@/stores/ear-lab-store'
 import type { ScheduledClick } from './click-synth'
 import { scheduleClick } from './click-synth'
+import { EAR_ROOM } from './ear-room.messages'
 import { useEarRoom } from './ear-room-context'
-import { CLICK_VOICES, formatEarVolume } from './ear-sound'
+import { formatEarVolume } from './ear-sound'
 import type { PadState } from './EarStage'
 import { ConsoleLink, Pads, StagePad } from './EarStage'
 import { EscapementLattice } from './EscapementLattice'
+import { GRID_DRILL } from './grid-drill.messages'
 import { ThresholdDrillView } from './ThresholdDrillView'
 import type { StimulusApi } from './use-threshold-run'
 import { useThresholdRun } from './use-threshold-run'
 
 interface GridDrillProps {
   onBack: () => void
-}
-
-const POSITION_LABELS: Record<number, string> = {
-  2: 'Third',
-  3: 'Fourth',
-  4: 'Fifth',
-  5: 'Sixth',
-}
-
-const ORDINALS: Record<number, string> = {
-  2: 'third',
-  3: 'fourth',
-  4: 'fifth',
-  5: 'sixth',
 }
 
 export function GridDrill(props: GridDrillProps): JSX.Element {
@@ -149,29 +138,29 @@ export function GridDrill(props: GridDrillProps): JSX.Element {
   }
 
   const early = () => (pattern()?.shiftMs ?? 0) < 0
-  const offset = () => `${run.level().toFixed(0)} ms`
-  const voiceLabel = () =>
-    CLICK_VOICES.find((voice) => voice.id === room.clickVoice())?.label ??
-    'Wood'
+  const offset = () =>
+    `${run.level().toFixed(0)} ${EAR_DRILLS.shortMilliseconds}`
 
   return (
     <ThresholdDrillView
-      title="The Grid"
+      title={EAR_DRILLS.theGrid}
       drillId="the-grid"
-      measures="Time · milliseconds"
-      description="Six clicks on a perfectly steady grid. One of the last four is nudged early or late. Say which. The nudge keeps shrinking toward the finest timing flaw your ear still catches, in milliseconds. Perception only: you never tap, so your device's round trip is not in this number."
-      prompt="Six clicks on a steady grid. One of the last four is early or late."
+      measures={GRID_DRILL.measures({ faculty: EAR_DRILLS.facultyTime })}
+      description={GRID_DRILL.description}
+      prompt={GRID_DRILL.prompt}
       listenHint="Listen to the lattice…"
-      answerHint="Which click was off: third, fourth, fifth, or sixth?"
-      levelCaption="Offset"
+      answerHint={GRID_DRILL.question}
+      levelCaption={GRID_DRILL.caption}
       levelLabel={offset}
-      unitLabel="ms"
-      unitShort=" ms"
+      unitLabel={EAR_DRILLS.shortMilliseconds}
+      unitShort={` ${EAR_DRILLS.shortMilliseconds}`}
       latestValue={() => latestThresholdReading('the-grid')?.value ?? null}
       idleAside={
         <ConsoleLink onClick={() => room.openPanel('room')}>
-          Click: {voiceLabel()} at {formatEarVolume(room.volume())} (change it
-          in the room)
+          {GRID_DRILL.clickNow({
+            voice: EAR_ROOM.click(room.clickVoice()),
+            volume: formatEarVolume(room.volume()),
+          })}
         </ConsoleLink>
       }
       run={run}
@@ -191,12 +180,12 @@ export function GridDrill(props: GridDrillProps): JSX.Element {
         />
       )}
       pads={() => (
-        <Pads columns={4} label="Which click was off?">
+        <Pads columns={4} label={GRID_DRILL.padsName}>
           <For each={[...GRID_ANSWER_POSITIONS]}>
             {(position) => (
               <StagePad
                 keycap={String(position + 1)}
-                label={POSITION_LABELS[position]}
+                label={GRID_DRILL.pad(gridPlace(position))}
                 state={padState(position)}
                 disabled={run.phase() !== 'answer'}
                 onClick={() => answer(position)}
@@ -212,11 +201,11 @@ export function GridDrill(props: GridDrillProps): JSX.Element {
         }))
       }
       revealLine={() => {
-        const ordinal = ORDINALS[pattern()?.displacedIndex ?? 2]
-        const way = early() ? 'early' : 'late'
+        const place = gridPlace(pattern()?.displacedIndex ?? 2)
+        const off = `${place}-${early() ? 'early' : 'late'}` as const
         return run.lastCorrect() === true
-          ? `Right. The ${ordinal} click was ${way} by ${offset()}.`
-          : `It was the ${ordinal}, ${way} by ${offset()}. The offset widens.`
+          ? GRID_DRILL.right(off, { offset: offset() })
+          : GRID_DRILL.wrong(off, { offset: offset() })
       }}
       onBack={props.onBack}
     />
