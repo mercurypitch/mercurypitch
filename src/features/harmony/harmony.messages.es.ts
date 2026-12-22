@@ -30,9 +30,11 @@ export const MESSAGES = registerCatalog('i18n:harmony.es', {
   itWas: 'Era un {note}',
 
   // ── The task, under the chip ──
+  // The pill's words, without their article: with it they need two lines at
+  // 320 px.
   task: select({
-    above: 'Una tercera por encima',
-    below: 'Una tercera por debajo',
+    above: 'Tercera por encima',
+    below: 'Tercera por debajo',
   }),
   taskInLine: select({
     above: 'una tercera por encima',

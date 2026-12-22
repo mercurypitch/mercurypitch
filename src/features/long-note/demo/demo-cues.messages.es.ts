@@ -17,7 +17,9 @@ export const MESSAGES = registerCatalog('i18n:long-note-demo.es', {
   fills: 'Quédate en la línea y seguirá llenándose.',
   twelve: '12 segundos en la línea lo llenan hasta la mitad.',
   steady: 'Después se llena hasta arriba según lo estable que cantes.',
-  score: 'Las notas más estables puntúan más.',
+  // Short: a longer line is squeezed between the lantern's handle and
+  // `Omitir`, which is wider than "Skip".
+  score: 'Más estable, más puntos.',
 
   // ── The room's own words beside the demo kit's ──
   fast: 'x4',
