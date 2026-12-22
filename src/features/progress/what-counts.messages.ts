@@ -59,10 +59,12 @@ export type WhatCountsMessages = typeof EN
  *                 across from a kind's name (`pill` in
  *                 run-kinds.messages.ts), Inter 400 at 13 px (6.39). The
  *                 row has 238 px for the two, and the two budgets are a
- *                 split of it: a longer pair puts the label on a line of
- *                 its own
+ *                 split of it: nine characters for the name, and what is
+ *                 left for the label. A longer pair puts the label on a
+ *                 line of its own, so a language with longer names splits
+ *                 the row anew, both budgets together
  */
-const BUDGETS = { title: 26, ranked: 19, notRanked: 19 } as const
+const BUDGETS = { title: 26, ranked: 25, notRanked: 25 } as const
 
 export const WHAT_COUNTS = /* @__PURE__ */ defineCopy(
   'i18n:what-counts',
