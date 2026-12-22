@@ -82,7 +82,15 @@ RECORD = """
 **A word the record keeps is not copy.** A wrong answer's words are saved in the player's record under the key `drill|expected>answered` (`recordIdentificationAnswer`, `src/stores/ear-lab-store.ts`): Echo, Echo in the Wild and Bassline save syllables, "nothing the mic could hear" among them. The saved text stays exactly as it is, in English and syllables (`solfegeOf`), in every language; what a screen shows is made from it when it is drawn, through the drill's `nameOf`. Pin the saved key before the move."""
 WRITES = "You write the functions that say so, in `src/lib/ear/degree-words.ts`, in a commit of its own right after your pins, with tests in English and in Spanish, and use them in all your files, in the defaults of `PhraseConsole.tsx` and `merc/lit/LitChain.tsx`, and in `phrase.ts` and `tendency.ts` where the words are shown. Parts 4 and 7 read them after you:"
 READS = "Part 6 wrote the functions that say so, in `src/lib/ear/degree-words.ts`; read them for every syllable your files show, and give the Echo bank's names through them:"
+SONGS_WORDS = """
+
+**The app and the web already say some of these lines differently.** The Karaoke fix of 22 December (`fix(karaoke): Say song, not session or browser, in the app's Manage songs`) gave the app its own words beside the web's, as `IS_NATIVE_BUILD ? '...' : '...'`. Several of the app's hold the device's name (`thisDeviceLower()`). Move only the app's side: a line with the device in it becomes a `select` by device (phone, iPad, tablet), as in `sing-take.messages.ts`; the web's side stays in the code as it is until the web's own phase. {files}"""
+KEY_BUTTON = """
+
+**The stage's key button is the website's alone.** `StemMixer.tsx` passes `keyControl={hosted ? undefined : keyBinding}`, so the phone never draws the round key button of `KaraokeMobileStage.tsx` or its sheet: the app has the key as a row in the room's options (`KaraokeRoomOptions.tsx`, part 2). By decision 10 their words wait for the web's phase, and so does the owner's answer about them (the word beside the number, in a pill). Check which key words the room's options do read (`KeyShiftControl`, the notices of Find my key) and move those."""
 MORE = {
+ 'karaoke-1': KEY_BUTTON + SONGS_WORDS.replace('{files}', 'In your files: `LyricsUploader.tsx` (its test, `LyricsUploader.test.tsx`, holds both sides word for word) and `use-karaoke-voice-capture-controller.ts` if it is in your list.'),
+ 'karaoke-3': SONGS_WORDS.replace('{files}', 'In your files: `UvrPanel.tsx`, `UvrSessionResult.tsx`, `UvrLibraryElsewhere.tsx` and `src/lib/uvr-session-recovery.ts`; their tests hold both sides word for word (`UvrPanel.native.test.tsx`, `UvrLibraryElsewhere.native.test.tsx`).'),
  'ear-3': LEFT,
  'ear-4': LEFT + DEGREES.replace('{who}', READS.replace(', and give the Echo bank\'s names through them', '')),
  'ear-5': LEFT,
@@ -125,7 +133,14 @@ cd /home/user/wt/{name} && pnpm install --offline --frozen-lockfile
 - Worktree `/home/user/wt/{name}`, branch `{branch}`, based on the newest origin/main.
 - Your folder for logs, tools, bundles, screenshots and the hand-back: `{S}/{name}/`.
 - Your ports for previews: {port} to {port + 4}. Nothing else.
-- Heavy commands (builds, full test suites) go through `{S}/bin/heavy <cmd>`, which shares two heavy slots with the other builders. The container has 4 CPUs and 15 GB of memory.
+- Every typecheck, ESLint run, build and test run over more than a few files goes through `{S}/bin/heavy <cmd>`, which shares the container (4 CPUs, 15 GB) with the other builders. It knows each kind of job's size, runs two heavy jobs and one light one at a time (a light one is a test run with `--maxWorkers=1` or `2` or with named test files, the script tests, prettier), and lets a small job go ahead of one that has no room yet. `heavy pnpm check` in the worktree's root runs in parts (the typecheck, ESLint over all of `src` in three, prettier) and prints one exit code at the end: that is the root's `pnpm check`, and you report it as such. Start long gates in the background, never as a foreground wait, and give each background command `timeout: 7200000`: without it a command is stopped after thirty minutes, the wait in the queue included.
+
+## Builds
+The container's processors are what every builder waits for, so no build is made twice.
+- **Main's side is shared.** `{S}/bin/base-build <store|all|nocloud|android|ios|web> [commit]` prints the folder that holds that build of a commit of main (`dist/`, `build.log`, `assert.log`, `chunks.txt`, and for the web `first-paint-report.txt`), and makes it only when nobody has yet. Run it in the background like any build. Never build main yourself, whatever an older brief says; take its screenshots from that `dist/`, on your own ports.
+- **Your side**, once, on the final tree: the store contents and all contents (`MERCURYPITCH_CONTENTS=all`), each with `assert-bundle.mjs` on it. They are what the screenshots and the pseudo-language are shot in.
+- **The other four** (without Cloud, the two store binaries, and the web's `build:e2e` with its seven asserts) run on the pull request's own checks, which make each of them on every push; the lead reads them there before the merge. Make one of them yourself only where your part can change its outcome: without Cloud when you add or move a Cloud sentence; the web's when you touch a module that Drum Night's or Piano Night's page loads (576 bytes of headroom) or raise a ceiling; all of them when you change `apps/mercurypitch/vite.config.ts`, `store-contents.mjs`, `assert-bundle.mjs` or `cloud-words.mjs`.
+- In the hand-back, say which builds you made, and name the others as the pull request's.
 
 ## Working beside other builders
 Up to two other builders work at the same time, each in a worktree of its own under `/home/user/wt/` on other ports, on files that are not yours. You all append notes to the end of `docs/agent/CONVENTIONS.md` section 9 and maybe `MISTAKES.md`, and all regenerate `docs/agent/INDEX.md` (never merged by hand). Whoever merges later rebases onto the others; the lead tells you when main moves, and other sessions also merge to main. Rebase onto the newest origin/main before your final gates. Never touch another worktree or its ports.
@@ -143,7 +158,7 @@ Up to two other builders work at the same time, each in a worktree of its own un
 - Do not start agents of your own.
 
 ## Hand-back
-Write `{S}/{name}/HANDBACK.md` as the phase 3 brief says, plus "What is left for the next part". Your final message to the lead summarizes it: the branch and its head, the commits (oldest first), the gates and their exit codes, the English diff result (and every phrase it passes by the one or two word rule, with its pin), screenshots, sizes (native main chunk, web first paint, Drum Night against its 528,000 ceiling), any existing test you edited and why, anything a later part reads from yours, and findings for the Spanish glossary (a word that does not fit a budget, a term with no row).
+Write `{S}/{name}/HANDBACK.md` as the phase 3 brief says, plus "What is left for the next part". Your final message to the lead summarizes it: the branch and its head, the commits (oldest first), the gates and their exit codes, the English diff result (and every phrase it passes by the one or two word rule, with its pin), screenshots, sizes (the native main chunk; the web's first paint and Drum Night against its 528,000 ceiling only where you made that build), any existing test you edited and why, anything a later part reads from yours, and findings for the Spanish glossary (a word that does not fit a budget, a term with no row).
 """
 out = f'{S}/briefs/prompts/{key}.md'
 open(out, 'w', encoding='utf-8').write(text)

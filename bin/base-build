@@ -1,0 +1,80 @@
+#!/bin/bash
+# base-build <store|all|nocloud|android|ios|web> [commit]: one build of a commit
+# of main, made once for everyone. Prints the folder that holds it:
+#   dist/  build.log  assert.log  chunks.txt      (every kind)
+#   first-paint-report.txt                        (web)
+#   cap-sync.log  console.log  native-plugins.log (where the PR Gate has them)
+# The commit is origin/main's head unless one is named. A build that exists is
+# printed at once; the first caller makes it, in a tree of its own
+# (/home/user/wt/base), and the others wait for that one. Start it in the
+# background: it queues like any other build.
+set -u
+S=/tmp/claude-0/s/005646870485/scratchpad
+MAIN=/home/user/mercurypitch
+WT=/home/user/wt/base
+KIND=${1:-}
+case "$KIND" in store|all|nocloud|android|ios|web) ;; *) echo "base-build: store, all, nocloud, android, ios or web" >&2; exit 2 ;; esac
+SHA=$(git -C "$MAIN" rev-parse --verify --short=9 "${2:-origin/main}^{commit}") || exit 2
+git -C "$MAIN" merge-base --is-ancestor "$SHA" origin/main || { echo "base-build: $SHA is not a commit of main" >&2; exit 2; }
+OUT=$S/base/$SHA/$KIND
+[ -f "$OUT/done" ] && { echo "$OUT"; exit 0; }
+mkdir -p "$S/base/$SHA"
+exec 9>"$S/base/.lock"
+flock 9
+[ -f "$OUT/done" ] && { echo "$OUT"; exit 0; }
+mkdir -p "$OUT"
+
+# ── The tree, at that commit ──
+{
+  if [ ! -e "$WT/.git" ]; then
+    git -C "$MAIN" worktree add --no-checkout --detach "$WT" "$SHA" &&
+      git -C "$WT" sparse-checkout set --no-cone '/*' '!/art/' && git -C "$WT" checkout
+  fi
+  [ -z "$(git -C "$WT" status --porcelain --untracked-files=no)" ] || { echo "the base tree is not clean"; exit 9; }
+  [ "$(git -C "$WT" rev-parse --short=9 HEAD)" = "$SHA" ] || git -C "$WT" checkout --detach "$SHA"
+  lock=$(git -C "$WT" rev-parse HEAD:pnpm-lock.yaml)
+  if [ "$(cat "$S/base/.installed" 2>/dev/null)" != "$lock" ] || [ ! -d "$WT/node_modules" ]; then
+    (cd "$WT" && pnpm install --offline --frozen-lockfile) && echo "$lock" >"$S/base/.installed"
+  fi
+} >"$OUT/tree.log" 2>&1 9>&- || { echo "base-build: the tree failed, see $OUT/tree.log" >&2; exit 9; }
+
+cd "$WT" || exit 9
+APP=apps/mercurypitch
+case "$KIND" in
+  all) export MERCURYPITCH_CONTENTS=all ;;
+  nocloud) export MERCURYPITCH_OFF=KARAOKE_IMPORT ;;
+  android|ios) export MERCURYPITCH_API_TARGET=production VITE_MERCURYPITCH_NATIVE_PLATFORM=$KIND VITE_MOCK_PURCHASES=0 VITE_REVENUECAT_ALLOW_TEST_STORE=0 ;;
+esac
+# The lock's descriptor stays with this script: a build's children never hold it.
+if [ "$KIND" = web ]; then
+  "$S/bin/heavy" pnpm run build:e2e >"$OUT/build.log" 2>&1 9>&-
+  echo "build:e2e exit $? (Glassworks' staging step needs Git LFS files this container does not have)" >>"$OUT/build.log"
+  [ -f dist/index.html ] || { echo "base-build: no web bundle, see $OUT/build.log" >&2; exit 1; }
+  for cmd in "assert-piano-night-bundle.mjs dist" "assert-drum-night-bundle.mjs dist" "assert-first-paint-budgets.mjs dist" "assert-no-portable-console.mjs dist" "assert-glassworks-listing.mjs dist --listed" "assert-draft-lessons.mjs dist --shown" "assert-experimental-features.mjs dist --on"; do
+    echo "### $cmd"; node scripts/$cmd; echo "exit $? ($cmd)"
+  done >"$OUT/assert.log" 2>&1 9>&-
+  node scripts/assert-first-paint-budgets.mjs dist --report >"$OUT/first-paint-report.txt" 2>&1
+  find dist -type f \( -name '*.js' -o -name '*.css' \) -printf '%s %p\n' | sort -k2 >"$OUT/chunks.txt"
+  cp -r dist "$OUT/dist"
+else
+  "$S/bin/heavy" pnpm --filter @irchiinnuss/mercury-pitch-app exec vite build >"$OUT/build.log" 2>&1 9>&-
+  rc=$?
+  echo "build exit $rc" >>"$OUT/build.log"
+  [ $rc = 0 ] || { echo "base-build: the build failed, see $OUT/build.log" >&2; exit 1; }
+  args=()
+  if [ "$KIND" = nocloud ] || [ "$KIND" = android ]; then
+    (cd $APP && npx cap sync android) >"$OUT/cap-sync.log" 2>&1 9>&-
+    echo "cap sync exit $?" >>"$OUT/cap-sync.log"
+    args=(--android-assets $APP/android/app/src/main/assets/public)
+  fi
+  node $APP/scripts/assert-bundle.mjs $APP/dist "${args[@]}" >"$OUT/assert.log" 2>&1
+  echo "assert exit $?" >>"$OUT/assert.log"
+  case "$KIND" in
+    nocloud) node $APP/scripts/assert-native-plugins.mjs $APP/android/app/src/main/assets/capacitor.plugins.json >"$OUT/native-plugins.log" 2>&1; echo "exit $?" >>"$OUT/native-plugins.log" ;;
+    android|ios) node scripts/assert-no-portable-console.mjs $APP/dist --store-binary >"$OUT/console.log" 2>&1; echo "exit $?" >>"$OUT/console.log" ;;
+  esac
+  (cd $APP && find dist -type f \( -name '*.js' -o -name '*.css' -o -name '*.html' \) -printf '%s %p\n' | sort -k2) >"$OUT/chunks.txt"
+  cp -r $APP/dist "$OUT/dist"
+fi
+echo "$SHA $KIND, $(date -u +%H:%M)" >"$OUT/done"
+echo "$OUT"

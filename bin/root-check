@@ -1,0 +1,45 @@
+#!/bin/bash
+# root-check: the root's `pnpm check` in parts, each through heavy, so that
+# they run beside each other: the typecheck, `eslint src --fix` over three
+# parts that are all of src between them, then `prettier src --write`.
+# Prints every part's output and exits 0 only if every part did.
+# Run in a worktree's root; `heavy pnpm check` comes here by itself.
+BIN=$(dirname "$(readlink -f "$0")")
+t=$(mktemp -d /tmp/claude-0/s/005646870485/scratchpad/locks/root-check.XXXXXX)
+trap 'rm -rf "$t"' EXIT
+echo "[heavy] pnpm check in parts: typecheck, eslint src --fix in 3 parts, prettier src --write" >&2
+part() { local n=$1; shift; "$@" >"$t/$n.log" 2>&1; echo $? >"$t/$n.rc"; }
+lint() { HEAVY_MIN_MIB=${LINT_MIB:-5000} "$BIN/heavy" node --max-old-space-size=8192 node_modules/eslint/bin/eslint.js --no-warn-ignored --no-error-on-unmatched-pattern --fix $(cat "$t/$1.files"); }
+# Every entry of src and of src/features is in one of three lists of about
+# the same number of lines, so between them they are all of src.
+python3 - "$t" <<'PY'
+import os, sys
+out = sys.argv[1]
+CODE = ('.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs')
+items = [f'src/{e}' for e in os.listdir('src') if e != 'features']
+items += [f'src/features/{e}' for e in os.listdir('src/features')]
+def lines(path):
+    if os.path.isfile(path):
+        return sum(1 for _ in open(path, 'rb')) if path.endswith(CODE) else None
+    return sum(sum(1 for _ in open(os.path.join(d, f), 'rb'))
+               for d, _, fs in os.walk(path) for f in fs if f.endswith(CODE))
+sized = [(n, i) for i in sorted(items) if (n := lines(i)) and i != 'src/e2e']  # the config ignores every e2e folder
+bins = [[0, []] for _ in range(3)]
+for n, i in sorted(sized, reverse=True):
+    b = min(bins, key=lambda b: b[0]); b[0] += n; b[1].append(i)
+for k, (n, files) in enumerate(bins, 1):
+    open(f'{out}/lint-{k}.files', 'w').write('\n'.join(sorted(files)) + '\n')
+    print(f'[heavy] lint-{k}: {len(files)} entries of src, {n} lines', file=sys.stderr)
+PY
+part typecheck "$BIN/heavy" pnpm run typecheck &
+for k in 1 2 3; do part "lint-$k" lint "lint-$k" & done
+wait
+part format "$BIN/heavy" pnpm run fmt:write
+rc=0
+for n in typecheck lint-1 lint-2 lint-3 format; do
+  echo "── $n: exit $(cat "$t/$n.rc")"
+  cat "$t/$n.log"
+  [ "$(cat "$t/$n.rc")" = 0 ] || rc=1
+done
+echo "── pnpm check, in parts: exit $rc"
+exit $rc

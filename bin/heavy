@@ -8,8 +8,8 @@
 # may use a heavy one that stands free. Each kind of job has its measured size
 # (`need` below, 22 December), and starts only when that much is free beside
 # what the running jobs may still take. The queue is in order of arrival, but
-# a job that has no room yet lets a smaller one go first, for ten minutes; a
-# light one may always go first. A command started through heavy-pri is ahead
+# a job that has no room yet lets a smaller one go first, for fifteen minutes;
+# a light one may always go first. A command started through heavy-pri is ahead
 # of every ordinary one.
 #
 # The root's `pnpm check` runs in parts (root-check), because its ESLint alone
@@ -92,7 +92,7 @@ FD= SLOT=
 # Takes a slot for this job if its turn has come, or fails. One waiter looks
 # at a time, under heavy-room.lock.
 try_start() {
-  local rfd s fd avail t k need since now slot ok=1 open=" "
+  local rfd s fd avail t k need since now slot ok=1 open=" " starved=
   exec {rfd}>"$L/heavy-room.lock"
   flock "$rfd"
   now=$(date +%s)
@@ -127,11 +127,13 @@ try_start() {
       break
     fi
     [ -n "$slot" ] || continue # its slots are taken: that is no reason to wait
+    [ -n "$starved" ] && [ "$k" = heavy ] && continue # held back below: it takes nothing
     if [ "$avail" -ge "$need" ]; then
       open=${open/ $slot / }
       avail=$(( avail - need ))
-    elif [ "${since:-0}" -gt 0 ] && [ $(( now - since )) -ge 600 ] && [ "$kind" = heavy ]; then
-      break # it has waited ten minutes for room: no heavy job goes ahead of it
+    elif [ "${since:-0}" -gt 0 ] && [ $(( now - since )) -ge 900 ]; then
+      [ "$kind" = heavy ] && break
+      starved=1 # it has waited fifteen minutes for room: no heavy job goes ahead of it
     fi
   done
   for s in "${!held[@]}"; do fd=${held[$s]}; flock -u "$fd"; exec {fd}>&-; done

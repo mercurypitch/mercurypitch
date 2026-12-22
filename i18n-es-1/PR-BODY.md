@@ -23,11 +23,23 @@ Merc speaks English; his bubble shows the line in Spanish, like a subtitle. Name
 (Mercury Pitch, Merc, Ear Lab, Karaoke), note names stay letters, and buttons are infinitives.
 
 Every screen was walked at 390 and 320 px wide in both languages, and each text compared with its English:
-WALK
+
+- At 390 px (80 screens and states, a sung run of First note among them) no Spanish text is cut. Nine
+  lines and the rooms' "Tap the mic" tip take a line more than the English, and each has the room.
+- At 320 px (69 of them) the same, but for the room's name in the bar, cut in five rooms. The bar gives
+  its name more room in #1561.
 
 ## Proof
 
-PROOF
+- The catalog checks, on the website's surfaces and on the app's: the same keys, slots, plural forms and
+  cases as the English, no text over the room its slot has, none left in English by mistake, no banned
+  word.
+- The app's whole suite and the root's language layer, First note, Settings and shared components' suites
+  pass with these catalogs in. One existing test changed: the Language screen's now waits for Spanish to
+  load.
+- The five native builds and the website carry what they should: the build with every feature has the
+  Spanish chunk, the store build and the website have none of it, and the build without Cloud has none of
+  Cloud's words in either language.
 
 ## Left for later
 

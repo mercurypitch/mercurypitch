@@ -8363,3 +8363,39 @@ proved on longer-words against the whole run's 13 warnings (harmony-bar/logs/lin
 **The Karaoke key button (answer 5)**: only the website's phone stage draws it (StemMixer passes no keyControl
 when hosted; the app has the key as a row in the room's options). Leave the pill to phase 8; karaoke-1's brief
 needs a line that says so. Not told to the owner yet.
+
+## 22 Dec, 02:15 UTC
+
+**MERGED: #1560** (Karaoke: Retry in Manage songs through the room's queue) -> c05ace241, main now. Cleaned up.
+It touches no builder's file and no Spanish branch (checked with merge-tree).
+
+**#1561 OPEN** (Harmony's bar, `feat/native-v1-harmony-bar`, head 1c22f26f5, worktree longer-words): checks running,
+subscribed. Merge on green (squash, pinned), then clean up. Must be on main before Spanish part 2's PR.
+
+**Spanish, all pushed, each on the one before (never stacked as PRs):**
+- part 1 `feat/native-v1-i18n-es-1` d7da5d582 (4 commits over f5a0b577f): PR text in i18n-es-1/PR-BODY.md. Being
+  walked again at 390 px on es3-all (final words; First note's row button is `Cantar` now). Open its PR as soon as
+  pr:validate is 0 and part 3's typecheck is 0. It does NOT wait for the second reader: nobody sees the Spanish
+  before the owner's review, so the reader's corrections go in a commit or a small PR of their own.
+- part 2 `-es-2` 00572af14 (7), part 3 `-es-3` 10b30d209 (13), part 4 `-es-4` bb1f3fcf1 (16).
+- part 3: app tests 0 (312 files, 3,248), root tests 0 (663), es3-all build and assert 0, served on 5470.
+- part 4 holds Ear Lab 1's six catalogs and the glossary rows for Ear Lab 2, Progress 1, Leagues and Legend. The
+  catalogs for those three are WRITTEN and pass the catalog tests against their real English, in
+  i18n-es-4/{ear-2,progress-1,progress-4}/ (sources tools/ear-2.py, progress-1.py, progress-4.py). Put each in when
+  its English is on main, run tools/wire-loaders.py of part 1, prettier, INDEX.md. Raise `clearedValue` 10 -> 12 in
+  instruments.messages.ts with it.
+
+**Agents 3 of 3**: Ear Lab 2 (builder) (head 590d4c837; metrics:check left), Progress 1 (builder)
+(head 70da99724; its own web build and pictures left), Progress 4 (builder) (head 034b52bb0; gates left).
+Hand-backs of Ear Lab 2 and Progress 1 read; Progress 4's whole branch read and good. Then: PR, merge, clean up.
+
+**The queue**: `bin/heavy` version 5 (v4 is heavy.v4.bak): heavy jobs held back no longer count as taken for a light
+one; a job may be passed for 15 minutes, not 10. Start every queued job in the background with timeout 7200000.
+`bin/base-build <kind>`: main's builds, made once for everyone under base/<sha9>/<kind>/ (refusals tested only).
+
+**Next in the queue**: the second reader (regenerate i18n-es-2/side-by-side.md from the es-3 or es-4 worktree
+first), instruments-1, instruments-3; ear-3 + ear-6 (prompts ready) once Ear Lab 2 is on main; progress-2 + 3 once
+Progress 1 is; karaoke-1 + 3 may start now (the fix is in).
+
+**To tell the owner**: the Karaoke key button (answer 5) is drawn by the website only; the app has the key as a row in
+the room's options. So the pill waits for the website's own phase.

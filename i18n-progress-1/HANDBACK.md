@@ -18,7 +18,11 @@ seven of the eight commits identical. The eighth met Ear Lab's note at the end
 of CONVENTIONS section 9: both stand, main's first. MISTAKES.md had no
 conflict (I add nothing there), and INDEX.md is regenerated.
 
-@@STATUS@@
+**Done.** The English of the Progress record's three files is messages now:
+132 keys, 228 strings, in two modules. Every string is the same to the letter.
+The English diff holds, with a pin behind each of the 59 strings it lists, and
+42 of 42 pictures of the phone's page are pixel-identical. Every gate passes
+but for one test that timed out under load and passes on its own (Gates).
 
 ## Commits, oldest first
 
@@ -214,9 +218,50 @@ measure them, but the same can happen there.
 The budgets bite: with `momentKind` at 14 and `weekRange` at 13 the catalog
 test fails and names the three strings over; as committed it passes.
 
-@@GATES@@
+## Gates
 
-@@BUILDS@@
+On the head as it stands (`logs/gates2/`):
+
+@@GATETABLE@@
+**The one run that was not green.** `vitest related` ended with 1,947 passed and
+1 failed. "tour selectors > names only hooks that exist in the app"
+(`src/tests/tour-selectors-exist.test.ts`) hit its 5,000 ms limit at 7,321 ms.
+It reads the whole source tree, and other builders' jobs shared the CPUs. It
+passed twice right after: among the 12 text readers, and alone in 2,543 ms
+(`tour-selectors-alone.log`). I did not run the other 1,947 a second time.
+
+Before the rebase, on 233deacbf (`logs/gates/`), and not repeated: `pnpm check`
+0 with the tree clean after it, and `pnpm run metrics:check` 0.
+
+## Builds and sizes
+
+| Build | On | Build | `assert-bundle` | Besides |
+| --- | --- | ---: | ---: | --- |
+| All contents | the head | 0 | 0 | |
+| Android store binary | the head | 0 | 0 | synced; console check 0 on `dist` and on the Android assets |
+| iOS store binary | the head | @@IOS@@ | console check @@IOSC@@ |
+| Store contents | 233deacbf | 0 | 0 | |
+| Without Cloud | 233deacbf | 0 | 0 | synced; plugin list check 0 |
+| Web, `build:e2e` | the head | @@WEBBUILD@@ |
+
+Logs are in `logs/head2` and `logs/final`.
+
+**The native bundle**, store contents, both sides on 526022e91
+(`logs/base2/base2-store-chunks.txt`, `logs/final/final-store-chunks.txt`): 275
+files on each side, none new and none gone.
+
+| | Before | After | |
+| --- | ---: | ---: | ---: |
+| Main chunk (`index`) | 4,561,920 | 4,562,592 | **+672 bytes** |
+| `ProgressScreen` | 95,362 | 102,433 | +7,071 |
+| Every other chunk, and the CSS | | | 0 |
+
+The kinds' words were in the main chunk before, and are messages there now.
+Everything else this part moved stays in the page's own chunk. At the head
+`ProgressScreen` is the same 102,433 bytes. Its main chunk also carries what
+Ear Lab part 1 put on main, which that hand-back counts.
+
+@@WEBSIZES@@
 
 ## Screenshots
 

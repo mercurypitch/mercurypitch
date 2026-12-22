@@ -10,6 +10,8 @@ You are the builder for **phase 4c, karaoke part 3: the studio, with its songs, 
 ## What to take care of here
 In `UvrPanel.tsx` move only the lines a phone draws, and leave the web's separation sentences exactly as written: `assert-bundle.mjs` and `cloud-words.mjs` find them by their text. The Cloud sentences go in `karaoke-studio.cloud.messages.ts` alone. Two components have no test of their own (`SessionGroupTabs`, `GroupDeleteConfirmDialog`): pin their words in a new test on the code before the move. The phrase a person types in `ConfirmDialog` is data. Keep the Cloud file out of the tree until the base's asserts have run.
 
+**The app and the web already say some of these lines differently.** The Karaoke fix of 22 December (`fix(karaoke): Say song, not session or browser, in the app's Manage songs`) gave the app its own words beside the web's, as `IS_NATIVE_BUILD ? '...' : '...'`. Several of the app's hold the device's name (`thisDeviceLower()`). Move only the app's side: a line with the device in it becomes a `select` by device (phone, iPad, tablet), as in `sing-take.messages.ts`; the web's side stays in the code as it is until the web's own phase. In your files: `UvrPanel.tsx`, `UvrSessionResult.tsx`, `UvrLibraryElsewhere.tsx` and `src/lib/uvr-session-recovery.ts`; their tests hold both sides word for word (`UvrPanel.native.test.tsx`, `UvrLibraryElsewhere.native.test.tsx`).
+
 ## Your setup
 ```sh
 git -C /home/user/mercurypitch fetch origin main
@@ -20,8 +22,8 @@ cd /home/user/wt/i18n-karaoke-3 && pnpm install --offline --frozen-lockfile
 ```
 - Worktree `/home/user/wt/i18n-karaoke-3`, branch `feat/native-v1-i18n-karaoke-3`, based on the newest origin/main.
 - Your folder for logs, tools, bundles, screenshots and the hand-back: `/tmp/claude-0/s/005646870485/scratchpad/i18n-karaoke-3/`.
-- Your ports for previews: 5455 to 5459. Nothing else.
-- Heavy commands (builds, full test suites) go through `/tmp/claude-0/s/005646870485/scratchpad/bin/heavy <cmd>`, which shares two heavy slots with the other builders. The container has 4 CPUs and 15 GB of memory.
+- Your ports for previews: 5475 to 5479. Nothing else.
+- Every typecheck, ESLint run, build and test run over more than a few files goes through `/tmp/claude-0/s/005646870485/scratchpad/bin/heavy <cmd>`, which shares the container (4 CPUs, 15 GB) with the other builders. It knows each kind of job's size, runs two heavy jobs and one light one at a time (a light one is a test run with `--maxWorkers=1` or `2` or with named test files, the script tests, prettier), and lets a small job go ahead of one that has no room yet. `heavy pnpm check` in the worktree's root runs in parts (the typecheck, ESLint over all of `src` in three, prettier) and prints one exit code at the end: that is the root's `pnpm check`, and you report it as such. Start long gates in the background, never as a foreground wait.
 
 ## Working beside other builders
 Up to two other builders work at the same time, each in a worktree of its own under `/home/user/wt/` on other ports, on files that are not yours. You all append notes to the end of `docs/agent/CONVENTIONS.md` section 9 and maybe `MISTAKES.md`, and all regenerate `docs/agent/INDEX.md` (never merged by hand). Whoever merges later rebases onto the others; the lead tells you when main moves, and other sessions also merge to main. Rebase onto the newest origin/main before your final gates. Never touch another worktree or its ports.

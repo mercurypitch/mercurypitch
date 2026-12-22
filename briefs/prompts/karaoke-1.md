@@ -10,6 +10,10 @@ You are the builder for **phase 4c, karaoke part 1: the stage, the score, adding
 ## What to take care of here
 Move only what the stage draws when the native room hosts it: `StemMixer.tsx`, `KaraokeMobileStage.tsx` and the controllers hold many more words that only the web draws, and those stay where they are. Pin with the hosted and loading tests first, which mount the stage as a phone does. The voice names follow decision 11 of the addendum. Karaoke Night's and the web's first paints must not grow by the language layer: measure them before and after.
 
+**The stage's key button is the website's alone.** `StemMixer.tsx` passes `keyControl={hosted ? undefined : keyBinding}`, so the phone never draws the round key button of `KaraokeMobileStage.tsx` or its sheet: the app has the key as a row in the room's options (`KaraokeRoomOptions.tsx`, part 2). By decision 10 their words wait for the web's phase, and so does the owner's answer about them (the word beside the number, in a pill). Check which key words the room's options do read (`KeyShiftControl`, the notices of Find my key) and move those.
+
+**The app and the web already say some of these lines differently.** The Karaoke fix of 22 December (`fix(karaoke): Say song, not session or browser, in the app's Manage songs`) gave the app its own words beside the web's, as `IS_NATIVE_BUILD ? '...' : '...'`. Several of the app's hold the device's name (`thisDeviceLower()`). Move only the app's side: a line with the device in it becomes a `select` by device (phone, iPad, tablet), as in `sing-take.messages.ts`; the web's side stays in the code as it is until the web's own phase. In your files: `LyricsUploader.tsx` (its test, `LyricsUploader.test.tsx`, holds both sides word for word) and `use-karaoke-voice-capture-controller.ts` if it is in your list.
+
 ## Your setup
 ```sh
 git -C /home/user/mercurypitch fetch origin main
@@ -20,8 +24,8 @@ cd /home/user/wt/i18n-karaoke-1 && pnpm install --offline --frozen-lockfile
 ```
 - Worktree `/home/user/wt/i18n-karaoke-1`, branch `feat/native-v1-i18n-karaoke-1`, based on the newest origin/main.
 - Your folder for logs, tools, bundles, screenshots and the hand-back: `/tmp/claude-0/s/005646870485/scratchpad/i18n-karaoke-1/`.
-- Your ports for previews: 5455 to 5459. Nothing else.
-- Heavy commands (builds, full test suites) go through `/tmp/claude-0/s/005646870485/scratchpad/bin/heavy <cmd>`, which shares two heavy slots with the other builders. The container has 4 CPUs and 15 GB of memory.
+- Your ports for previews: 5470 to 5474. Nothing else.
+- Every typecheck, ESLint run, build and test run over more than a few files goes through `/tmp/claude-0/s/005646870485/scratchpad/bin/heavy <cmd>`, which shares the container (4 CPUs, 15 GB) with the other builders. It knows each kind of job's size, runs two heavy jobs and one light one at a time (a light one is a test run with `--maxWorkers=1` or `2` or with named test files, the script tests, prettier), and lets a small job go ahead of one that has no room yet. `heavy pnpm check` in the worktree's root runs in parts (the typecheck, ESLint over all of `src` in three, prettier) and prints one exit code at the end: that is the root's `pnpm check`, and you report it as such. Start long gates in the background, never as a foreground wait.
 
 ## Working beside other builders
 Up to two other builders work at the same time, each in a worktree of its own under `/home/user/wt/` on other ports, on files that are not yours. You all append notes to the end of `docs/agent/CONVENTIONS.md` section 9 and maybe `MISTAKES.md`, and all regenerate `docs/agent/INDEX.md` (never merged by hand). Whoever merges later rebases onto the others; the lead tells you when main moves, and other sessions also merge to main. Rebase onto the newest origin/main before your final gates. Never touch another worktree or its ports.

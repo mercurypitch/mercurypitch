@@ -1,10 +1,14 @@
 # Hand-back: phase 4e, progress part 4, Leagues and the Legend room (the English move)
 
 Branch `feat/native-v1-i18n-progress-4` in `/home/user/wt/i18n-progress-4`, on origin/main f5a0b577f
-(Ear Lab part 1, #1559). Head: @@HEAD@@. Nothing pushed, no pull request.
+(Ear Lab part 1, #1559). Head: **034b52bb0**, the tree clean. Nothing pushed, no pull request.
+Main has moved since to c05ace241 (#1560, the Karaoke studio's retry). As the lead asked, I did not rebase for it: it
+shares no file with this branch, and the two merge without a conflict (`git merge-tree`).
 
 `git log --format='%an|%cn' origin/main..HEAD` shows `aetheris007|aetheris007` on every commit (ten),
-each with aetheris007's address on both sides. No trailers. @@SCAN@@
+each with aetheris007's address on both sides. No trailers. A scan of the 3,210 lines the branch adds and
+of its commit messages (`logs/branch.diff`) finds one em dash, in a row of the generated `INDEX.md` that quotes the
+first line of `ChallengeStage.tsx`, and no emoji, British spelling, path outside the repository or model's name.
 
 Everything named below as `logs/`, `tools/`, `bundles/` or `shots/` is under
 `/tmp/claude-0/s/005646870485/scratchpad/i18n-progress-4/`.
@@ -31,18 +35,18 @@ this part is a Cloud word, and `NATIVE_LEAGUES` has no markers to add (`legend-f
 
 ## What moved, file by file
 
-Six messages modules, 120 keys, 152 English strings (a plural's forms and a select's cases counted one by
+Six messages modules, 120 keys, 148 English strings (a plural's forms and a select's cases counted one by
 one, `tools/count-keys.mjs`). Every string is identical to the English it replaced. Percents, dates and
 numbers keep the formatting the code gave them.
 
 | Module | Object, id | Keys, strings | Loads with |
 | --- | --- | --- | --- |
 | `apps/mercurypitch/src/shell/legend/legend-card.messages.ts` | `LEGEND_CARD`, `i18n:legend-card` | 4, 4 | the app |
-| `apps/mercurypitch/src/shell/legend/legend-room.messages.ts` | `LEGEND_ROOM`, `i18n:legend-room` | 73, 89 | the Legend room's chunk |
+| `apps/mercurypitch/src/shell/legend/legend-room.messages.ts` | `LEGEND_ROOM`, `i18n:legend-room` | 73, 88 | the Legend room's chunk |
 | `apps/mercurypitch/src/shell/leagues/leagues.messages.ts` | `LEAGUES`, `i18n:leagues` | 38, 39 | the Leagues screen's chunk |
 | `src/lib/league-board.messages.ts` | `LEAGUE_BOARD`, `i18n:league-board` | 2, 5 | the app (`league-store.ts` reads `league-board.ts`) |
-| `src/lib/voice-names.messages.ts` | `VOICE_NAMES`, `i18n:voice-names` | 1, 7 | whoever reads it: here the Legend room |
-| `src/features/challenges/challenge-result.messages.ts` | `CHALLENGE_RESULT`, `i18n:legend-result` | 2, 8 | the Legend room; on the web, the result card |
+| `src/lib/voice-names.messages.ts` | `VOICE_NAMES`, `i18n:voice-names` | 1, 6 | whoever reads it: here the Legend room |
+| `src/features/challenges/challenge-result.messages.ts` | `CHALLENGE_RESULT`, `i18n:legend-result` | 2, 6 | the Legend room; on the web, the result card |
 
 ### The Legend
 
@@ -308,7 +312,6 @@ font (the English every time). The comment over each `BUDGETS` says it slot by s
 - **`endedLine`'s date**: `toLocaleDateString(undefined, { day, month: 'short' })` follows the phone's language, not
   the app's.
 - **Numbers** drawn as they are: ranks on both boards, points, counts of singers and of notes.
-- **Notes' names** ("C4") go through `midiToNoteNameOctave`, English letters.
 
 ## What is left for the next part
 
@@ -330,8 +333,51 @@ font (the English every time). The comment over each `BUDGETS` says it slot by s
 - "The top 1 with points move up" and "The bottom 1 drop" would be wrong at a count of one. No rung has one today.
 - "Back to the Legend" stands alone in the left half of its row (174 px), with its words 3 px into the padding on each
   side.
+- On a result, "Sign in" (a take made signed out) stands flush under the trace's card, with no gap.
+- The notes the dock says ("You are on the board now. ...", "Saving your last take") draw over the board's first row when
+  the door is scrolled to the top.
+- `more.messages.ts` says a place in the league with an `ordinal` of its own (`leaguesPlace`), as phase 3 wrote it.
+  `LEAGUE_BOARD.place` says the same four endings now; joining the two is a change to phase 3's file.
 - `docs/agent/INDEX.md` fails `prettier --check` on main as well; it is generated.
 
 ## Findings for the Spanish glossary
 
-@@SPANISH@@
+Tried in the slots themselves, in the store build at 390 x 844 (`logs/measure-1.json`, `logs/boxes-p4.txt`). No Spanish is written in the branch.
+
+**Glossary words against the slots**
+
+| Slot | Room | Spanish, and its width | |
+| --- | --- | --- | --- |
+| The consent's yes (`consentYes`), one line that never wraps | 310 px | "Mostrar mi nombre en las clasificaciones públicas" 386, "Mostrar mi nombre en clasificaciones públicas" 360 | **do not fit** |
+| | | "Mostrar mi nombre en la clasificación" 289, "Mostrar mi nombre en público" 231 | fit |
+| The chip beside twelve dots (`rankedLit`) | 216 px | "Toma clasificada · 12 de 12 iluminadas" 238 | **does not fit** |
+| | | "Clasificada · 12 de 12 iluminadas" 202; for a practice "Práctica · 12 de 12 iluminadas" 183 | fit |
+| A tile's label (`yourBest`) | 77 px, one line | "tu mejor marca" 93 | **does not fit** |
+| | | "tu mejor" 51, "tu marca" 54; the others "Founder" 51, "te pide" 42 | fit |
+| The melody's button and the link beside it (`hearLine`, `hearOriginal`) | 244 px between them | "Escuchar la melodía" and "Escuchar el original" 276 | the link goes on a second row, which the row allows |
+| `back` | 142 px | "Volver a Legend" 125 | fits |
+| `state` | 26 characters | "Fuera de la clasificación" 151, "No publicada" 83, "Sin clasificar" 81, "Publicada" 62 | fit |
+| The dock (`singIt`, `practice`, `signInToSing`) | 106, 132, 282 px | "Cantarla" 66, "Practicar" 70, "Inicia sesión para cantarla" 202 | fit |
+
+- **For the lead to decide: the consent's yes.** The Account screen's switch says the same English and its label wraps, so there the
+  long form fits. The button does not wrap. Either both take a shorter wording, or the button may take two lines (`legend.css`),
+  or the two say it differently. The sentence is a consent, so the wording is not the translator's alone.
+
+**Terms my files repeat that have no row**
+
+- **"ranked"** ("Ranked take", "Not ranked", "to be ranked", "Practice without ranking"): the word for a take that goes on the board.
+- **"take" for a Legend.** The glossary has `take`, `toma`, and `attempt (Legend)`, `intento`. The phone's room says "take" all
+  through ("Your take", "Every take trains the climb.", "takes still count"); "attempt" is the web's word. One of the two rows has to win here.
+- **"public board(s)"** and **"display name"**, both in the consent and on the Account screen.
+- **"podium"** (a closed Legend's top three), **"Name withheld"**, **"Mystery league"**, **"complete(d)"** a Legend, a score that is **"posted"**,
+  what a Legend **"asks for"**, takes that **"count"**, **"Get ready"**, to **"unveil"** a trophy, to **"hold"** a rung (the glossary's `mantener` is for a note).
+
+**Grammar worth knowing before the catalog**
+
+- "Past Legends" is a heading over several, and Legend takes no plural: "Legend anteriores" breaks no rule and reads oddly; a heading without the
+  name ("Las anteriores") may be the better one.
+- "The line" is two things in this room, and the module's note says which is which: the melody (`melodía`, `frase`) in "Hear the line", and the upright line on the
+  stage (`línea`) in "Sing each note as the line reaches it."
+- `place` is an ordinal that stands for `puesto`: "4.º de 23". Spanish has the one form `other`, "{n}.º".
+- The counts need Spanish's own forms: "1 cantante la ha cantado", "23 cantantes la han cantado"; `completed` has `other` alone in English and needs
+  `one` in Spanish ("1 la ha completado", "8 la han completado").

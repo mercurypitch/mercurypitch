@@ -254,7 +254,46 @@ confirm first paint with part 1 in it.
 
 ## Gates
 
-PENDING
+Logs and codes: `logs/gates/` (the head), `logs/gates-526022e91/` (the
+same commits, one rebase earlier), `logs/final/` (two rebases earlier).
+
+**On the head, 590d4c837:**
+
+| Gate | Exit | |
+| --- | ---: | --- |
+| root `pnpm run typecheck` | 0 | |
+| ESLint, then Prettier, on the changed files | 0, 0 | |
+| `npx vitest run src/lib/i18n src/features/ear-lab src/lib/ear` | 0 | 141 files, 1,065 tests |
+| the app's `npx vitest run src/i18n-catalogs.test.ts` | 0 | 4 tests |
+| `node scripts/gen-agent-index.mjs --check` | 0 | |
+| the English diff | 0 | above |
+| the all-contents native build, and `assert-bundle.mjs` | 0, 0 | above |
+| `node --test scripts/playwright-list.test.mjs` | 0 | 2 tests |
+| six root suites that read source as text | 0 | 197 tests |
+| the app's `pnpm check` | 0 | |
+| the app's whole `npx vitest run` | 0 | 312 files, 3,247 tests |
+| `git diff --check origin/main...HEAD` | 0 | |
+| `pnpm pr:validate` | PR-VALIDATE | |
+| `pnpm run metrics:check` | METRICS | |
+| `npx vitest related --run` on the 18 changed root files | RELATED | |
+
+**On 2d47e8023** (on 526022e91), not run again:
+
+| Gate | Exit | |
+| --- | ---: | --- |
+| root `pnpm check` | 0 | nothing rewritten: the tree was clean after |
+| `pnpm run test:scripts` | 0 | 399 tests |
+| `pnpm run metrics:check` | 0 | |
+| `npx vitest related --run` | **1** | 4,306 of 4,307 tests; see below |
+
+**On 2d7b93025** (on 2c4024167): the other four native builds and their
+asserts, cap sync, the plugin list and the console checks, 0 each; the web
+build as told above.
+
+The one failure: `SettingsNativeBilling.test.tsx`, "mounts both on the
+web, so only the native build loses them", did not find `donate-panel`
+within `findByTestId`'s one second, on a loaded machine. The file passed
+4 of 4 alone.
 
 ## Screenshots
 
@@ -428,4 +467,13 @@ a phone's scrollbar").
 
 ## Housekeeping
 
-PENDING
+- The tree is clean at 590d4c837. Nothing pushed, no pull request opened.
+- My three previews (5455, 5456, 5457) are stopped, each by its PID.
+  5458 and 5459 were never used. No server of mine is running.
+- I stopped one queued gate script of my own by PID before the last
+  rebase; its finished logs are in `logs/gates-526022e91/`.
+- The other worktrees and their ports: untouched. No `pnpm` was run in
+  the main checkout, and no `.env*` or `.dev.vars` was opened.
+- Every request a screenshot run made to another host was refused.
+- Left in the scratch folder for your review: `bundles/`, `shots/`,
+  `logs/`, `tools/`. Nothing in the repository refers to them.
