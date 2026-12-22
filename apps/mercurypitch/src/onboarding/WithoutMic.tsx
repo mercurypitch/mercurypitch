@@ -3,8 +3,8 @@
 // ============================================================
 //
 // Under the mic's notice and its Try again, on any beat that listens: a
-// refused mic, or one that would not open, goes on in one tap to the
-// onboarding's landing (REQ-NFL-043), with no offer of either kind (S7b
+// refused mic, or one that would not open, goes on in one tap to the alley
+// (REQ-NFL-043, onboarding-landing.ts), with no offer of either kind (S7b
 // E5). The web's words for the same way on (BeatFirstLight.tsx). Nothing
 // for the range on its own, whose Not now goes back to Keep.
 

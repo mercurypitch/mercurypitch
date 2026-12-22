@@ -197,7 +197,7 @@ describe('the onboarding where Merc cannot be drawn', () => {
     stillWithLine(ONBOARDING_COPY.voiceprint)
   })
 
-  it('shows his still with his line on the sung line', async () => {
+  it('shows his still with his line on the sung line and the last beat', async () => {
     const s = mount()
     await vi.dynamicImportSettled()
     q('onboarding-mic')?.click()
@@ -214,5 +214,10 @@ describe('the onboarding where Merc cannot be drawn', () => {
     const line = q('onboarding-line')?.textContent ?? ''
     expect(line).not.toBe('')
     stillWithLine(line)
+
+    tapSkip()
+    await settle()
+    expect(beat()).toBe('next')
+    stillWithLine(ONBOARDING_COPY.nextSays)
   })
 })

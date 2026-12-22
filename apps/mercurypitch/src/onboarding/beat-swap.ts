@@ -7,13 +7,12 @@
 // otherwise. The old beat slides out as the new one slides in behind it, the
 // other way when it is one already seen (`back`); the stage under them, the
 // row over them and the mic stay where they are. Merc is one element for
-// every beat (NativeOnboarding.tsx), so
-// he is not cross-faded with the rest: he moves, from where he stood to
-// where the next beat puts him. Measured before the swap and after, he is
-// drawn from the old box to the new one by a transform (a FLIP), the same
-// way in either kind of swap. In a View Transition he is named on his own
-// (beat-swap.css), so the old picture of him is not drawn: one Merc on
-// screen, not two.
+// every beat (NativeOnboarding.tsx), so he is not cross-faded with the rest:
+// he moves, from where he stood to where the next beat puts him. Measured
+// before the swap and after, he is drawn from the old box to the new one by
+// a transform (a FLIP), the same way in either kind of swap. In a View
+// Transition he is named on his own (beat-swap.css), so the old picture of
+// him is not drawn: one Merc on screen, not two.
 //
 // Not across a card. Into the reveal, and out of it, Merc would fly over the
 // voiceprint card on his way (from the ladder's side to the guide slot under

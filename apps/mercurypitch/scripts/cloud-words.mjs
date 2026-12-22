@@ -46,6 +46,8 @@ export const CLOUD_WORDS = [
   // The server's GPU by either of its names: Cloud's own word catches it
   // only with a capital.
   /\b(?:studio|cloud) GPU\b/iu,
+  // The onboarding's song door, where Cloud is in the build.
+  /\bthe voice taken out\b/iu,
   // A song the singer separates, or has separated.
   /\bsongs? you(?:['\u2019]ve| have)? separated?\b/iu,
 ]
@@ -83,6 +85,8 @@ export const CLOUD_WORDS_BY_LANGUAGE = {
     /\bseparar(?:la|las)? otra vez\b/iu,
     /\bcanci(?:[oó]n|ones) que has separado\b/iu,
     /\bcanciones propias\b|\bpropias canciones\b/iu,
+    // The onboarding's song door, where Cloud is in the build.
+    /\bsin la voz original\b/iu,
     // Files, by the name an iPhone set to Spanish gives it.
     /\bde Archivos\b/u,
     /\bnuestros? servidor(?:es)?\b/iu,

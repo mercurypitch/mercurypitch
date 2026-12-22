@@ -7,8 +7,13 @@
 // 320 by 568 one Keep's Use email was under the screen's edge, with
 // nothing to show there was more. This marks the scroller with
 // `data-more-above` and `data-more-below` while there is content past that
-// edge, so a stylesheet can fade it there. Measured at once, on scroll, and
-// whenever the scroller or what is in it changes size.
+// edge, so a stylesheet can fade it there. Measured at once, on scroll,
+// whenever the scroller or what is in it changes size, and when something in
+// it has finished moving: cards that rise into place make the body taller
+// until they are there, and no size changes as they land.
+
+/** Both bubble, so the scroller hears whatever moves inside it. */
+const AT_REST = ['animationend', 'transitionend'] as const
 
 /** Mark `scroller`'s edges until the returned stop is called. */
 export function watchScrollEdges(scroller: HTMLElement): () => void {
@@ -21,6 +26,7 @@ export function watchScrollEdges(scroller: HTMLElement): () => void {
   }
   mark()
   scroller.addEventListener('scroll', mark, { passive: true })
+  for (const rest of AT_REST) scroller.addEventListener(rest, mark)
   let observer: ResizeObserver | null = null
   if (typeof ResizeObserver !== 'undefined') {
     observer = new ResizeObserver(mark)
@@ -29,6 +35,7 @@ export function watchScrollEdges(scroller: HTMLElement): () => void {
   }
   return () => {
     scroller.removeEventListener('scroll', mark)
+    for (const rest of AT_REST) scroller.removeEventListener(rest, mark)
     observer?.disconnect()
   }
 }

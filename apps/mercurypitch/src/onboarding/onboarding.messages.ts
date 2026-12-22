@@ -4,8 +4,10 @@
 //
 // TRANSLATOR NOTE. The onboarding is a new singer's first minute: Merc says
 // hello, asks for one note, names it, finds the singer's range, shows their
-// voice, and sings one line with them. Merc's lines are plain and specific,
-// one sentence at a time, and never say "wrong", "failed" or "bad".
+// voice, sings one line with them, and shows them where to go next. Merc's
+// lines are plain and specific, one sentence at a time, and never say
+// "wrong", "failed" or "bad". What the last step says of a singer's own
+// songs is in onboarding.cloud.messages.ts.
 //
 // Merc speaks English only. His bubble shows his line in the app's
 // language, like a subtitle.
@@ -319,6 +321,30 @@ const EN = {
   warmingUp: 'Your voice is still warming up. Try it once more.',
   // The same on the whole line: the big button under it is Try three notes.
   warmingUpLine: 'Your voice is still warming up. Try three notes first.',
+
+  // ── What to do next ──
+  // The last step, its headline and its name: everything until now was about
+  // pitch, and good singing is more than that.
+  nextTitle: 'Pitch is one part of singing',
+  // Merc, under it: what else a voice is, and that all of it can be trained.
+  // "Tone" is the color of a voice, bright or warm, not a note.
+  nextSays:
+    'Breath, tone, timing and feeling shape how you sound too. Exercises and songs build them all.',
+  // Three ways on, each a button: its name, and under it what is behind it.
+  // The Warm-up's exercises, and about how long all of them take. The space
+  // before "min" is one that no line breaks at.
+  doorWarmUp: 'Warm up',
+  doorWarmUpLine: plural({
+    other: 'Breath, tone and a steady note, in about {n}\u00a0min.',
+  }),
+  // The Ear Lab: listening drills.
+  doorEar: 'Train your ear',
+  doorEarLine: 'Hear pitch and timing better, and sing them better.',
+  // The Karaoke room, with the songs that come with the app.
+  doorSong: 'Sing a song',
+  doorSongLine: 'Follow the words, and see your pitch as you sing.',
+  // Under the three, plain: to the screen with every room's door.
+  allRooms: 'See all the rooms',
 } as const
 
 export type OnboardingMessages = typeof EN

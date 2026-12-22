@@ -10,7 +10,7 @@
 import { describe, expect, it } from 'vitest'
 import { withLocale } from '@/lib/i18n/testing'
 import type { LineFacts } from './line-score'
-import { heardLine, lineScoreText, lineVerdict, micBlockedLine, noteMeaning, ONBOARDING_COPY, rangeLine, rangeMeaning, rangeSubline, shareLine, spanWords, voiceHeadline, voicePromise, } from './onboarding-copy'
+import { heardLine, lineScoreText, lineVerdict, micBlockedLine, noteMeaning, ONBOARDING_COPY, rangeLine, rangeMeaning, rangeSubline, shareLine, songLine, spanWords, voiceHeadline, voicePromise, } from './onboarding-copy'
 
 /** A string the pseudo-language marked: bracketed, so it came from a message. */
 const MARKED = /^⟦.*⟧$/su
@@ -38,7 +38,7 @@ describe("the onboarding's lines, through their messages", () => {
       ONBOARDING_COPY.skipAsk.skip,
     ])
 
-    expect(plain).toHaveLength(82)
+    expect(plain).toHaveLength(90)
     expect(shown.filter((text) => !MARKED.test(text))).toEqual([])
   })
 
@@ -108,6 +108,15 @@ describe("the onboarding's lines, through their messages", () => {
     ])
 
     expect(shown.filter((text) => !MARKED.test(text))).toEqual([])
+  })
+
+  it("reads the last step's doors from their messages, the minutes and Cloud's line too", () => {
+    const warmUp = withLocale('en-XA', () => ONBOARDING_COPY.doorWarmUpLine(4))
+
+    expect(warmUp).toMatch(MARKED)
+    expect(warmUp).toContain('4')
+    // Cloud's line is a surface of its own (onboarding.cloud.messages.ts).
+    expect(withLocale('en-XA', songLine)).toMatch(MARKED)
   })
 
   it('reads every span of a range, under an octave to past ten, from its message', () => {

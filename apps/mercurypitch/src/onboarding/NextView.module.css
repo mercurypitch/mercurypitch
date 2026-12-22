@@ -1,0 +1,190 @@
+/* The last beat (NextView.tsx), on the onboarding's dark stage: the body,
+   the guide slot, the bubble and the foot are NativeOnboarding.module.css's,
+   as the reveal's are. */
+
+/* What the beat says, over everything else on it. */
+.title {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+/* In with the beat, which slides: only the doors come in after it. */
+.guide {
+  animation: none;
+}
+
+.doors {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100%, 400px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One after the other, so the three read as three. */
+.item {
+  margin: 0;
+  animation: door-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(160ms + var(--i, 0) * 80ms);
+}
+
+@keyframes door-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.door {
+  --door: #2dd4bf;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 76px;
+  padding: 12px 10px 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
+  background-origin: border-box;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms ease;
+}
+
+/* A color each, the house gradient's three stops. */
+.door[data-door='ear-lab'] {
+  --door: #58a6ff;
+}
+
+.door[data-door='karaoke'] {
+  --door: #bc8cff;
+}
+
+.door:active {
+  transform: scale(0.98);
+}
+
+.door:focus-visible {
+  outline: 2px solid #58a6ff;
+  outline-offset: 2px;
+}
+
+.chip {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--door) 20%, transparent);
+  color: var(--door);
+}
+
+.text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.name {
+  font: 700 18px/1.2 var(--font-body, sans-serif);
+}
+
+.line {
+  color: var(--text-secondary);
+  font: 400 14px/1.35 var(--font-body, sans-serif);
+}
+
+@supports (text-wrap: pretty) {
+  .line {
+    text-wrap: pretty;
+  }
+}
+
+.chevron {
+  flex: 0 0 auto;
+  display: grid;
+  color: var(--text-secondary);
+}
+
+@media (max-height: 779.98px) {
+  .title {
+    font-size: 24px;
+  }
+}
+
+/* A small phone (320 x 568): the three doors and Merc's line, no scroll. */
+@media (max-height: 600px) {
+  .title {
+    font-size: 20px;
+  }
+
+  .doors {
+    gap: 8px;
+  }
+
+  .door {
+    gap: 10px;
+    min-height: 64px;
+    padding: 8px 6px 8px 10px;
+  }
+
+  .chip {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+  }
+
+  .name {
+    font-size: 17px;
+  }
+
+  .line {
+    font-size: 13px;
+  }
+}
+
+/* A phone on its side: the way out has the column beside, so the doors take
+   the width, and the three fit the height. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .doors {
+    gap: 6px;
+    width: min(100%, 460px);
+  }
+
+  .door {
+    min-height: 56px;
+    padding-block: 6px;
+  }
+}
+
+/* Reduced motion: there at once, and nothing gives under a finger. */
+@media (prefers-reduced-motion: reduce) {
+  .item {
+    animation: none;
+  }
+
+  .door {
+    transition: none;
+  }
+
+  .door:active {
+    transform: none;
+  }
+}

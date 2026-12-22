@@ -11,9 +11,17 @@ import { watchScrollEdges } from './scroll-edge'
 function scroller(client: number, content: number): HTMLElement {
   const element = document.createElement('div')
   Object.defineProperty(element, 'clientHeight', { value: client })
-  Object.defineProperty(element, 'scrollHeight', { value: content })
+  fill(element, content)
   document.body.append(element)
   return element
+}
+
+/** Its content is `content` px tall from now on. */
+function fill(element: HTMLElement, content: number): void {
+  Object.defineProperty(element, 'scrollHeight', {
+    configurable: true,
+    value: content,
+  })
 }
 
 afterEach(() => {
@@ -50,4 +58,30 @@ describe('the edges of a scroller', () => {
     element.dispatchEvent(new Event('scroll'))
     expect(element.hasAttribute('data-more-above')).toBe(true)
   })
+
+  it.each(['animationend', 'transitionend'])(
+    'measures again when something in it has come to rest (%s)',
+    (rest) => {
+      // Arrange: a card that starts 14 px low, and makes the body that much
+      // taller until it is in place.
+      const element = scroller(528, 535)
+      const card = document.createElement('div')
+      element.append(card)
+      const stop = watchScrollEdges(element)
+      const onTheWay = element.hasAttribute('data-more-below')
+
+      // Act
+      fill(element, 528)
+      card.dispatchEvent(new Event(rest, { bubbles: true }))
+      const inPlace = element.hasAttribute('data-more-below')
+      stop()
+      fill(element, 535)
+      card.dispatchEvent(new Event(rest, { bubbles: true }))
+
+      // Assert
+      expect(onTheWay).toBe(true)
+      expect(inPlace).toBe(false)
+      expect(element.hasAttribute('data-more-below')).toBe(false)
+    },
+  )
 })

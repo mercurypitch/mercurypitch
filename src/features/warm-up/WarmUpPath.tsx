@@ -32,8 +32,9 @@
 // success as Merc lands on the song. Through `@/lib/haptics`, as the rooms'
 // own: the device's haptics in the app, which installs them at boot.
 //
-// The native onboarding ends here (S7b beat 10, path-landing.ts): that open
-// draws in as the day's first does, and Merc hops beside the first stop.
+// The native onboarding's Warm up door lands here (S7b beat 10,
+// path-landing.ts): that open draws in as the day's first does, and Merc
+// hops beside the first stop.
 
 import type { JSX } from 'solid-js'
 import { createEffect, createMemo, createSignal, on, onCleanup, onMount, Show, untrack, } from 'solid-js'

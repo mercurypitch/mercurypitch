@@ -9,9 +9,10 @@
 // to the next step, not out. As First Light asks on the web
 // (skip-confirm.tsx): Keep going full width and first, Yes, skip small under
 // it. Keep going, Escape and Back over it keep the beat; Yes, skip lets the
-// first run go as Not now does. The beat stays live under it, so a range can still be measured, and
-// once what it asks about is no longer true (the range measured, the beat
-// moved on) it closes by itself, counted neither way.
+// first run go as Not now does. The beat stays live under it, so a range can
+// still be measured, and once what it asks about is no longer true (the
+// range measured, the beat moved on) it closes by itself, counted neither
+// way.
 //
 // The web's own confirm is not imported: it reads the web's onboarding
 // store. Its words are, and a test holds the two to the same title and

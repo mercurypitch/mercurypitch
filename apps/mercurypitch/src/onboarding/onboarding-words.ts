@@ -15,6 +15,7 @@ export type OnboardingBeat =
   | 'keep'
   | 'line'
   | 'offer'
+  | 'next'
 
 /** The layer's state that what it says depends on. */
 export interface LayerWords {
@@ -48,6 +49,8 @@ export function layerSays(words: LayerWords): string | null {
       return null
     case 'line':
       return words.lineSays()
+    case 'next':
+      return ONBOARDING_COPY.nextSays
     default:
       break
   }
@@ -82,6 +85,8 @@ export function layerTitle(words: LayerWords): string {
     case 'line':
     case 'offer':
       return ONBOARDING_COPY.lineTitle
+    case 'next':
+      return ONBOARDING_COPY.nextTitle
     default:
       return ONBOARDING_COPY.title
   }

@@ -8,7 +8,7 @@
 
 import { createEffect, createRoot, on } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { TAB_HOME, TAB_SINGING } from '@/features/tabs/constants'
+import { TAB_EAR_LAB, TAB_HOME, TAB_KARAOKE, TAB_SINGING, } from '@/features/tabs/constants'
 import { resetPathLandingForTests, takePathLanding, } from '@/features/warm-up/path-landing'
 import { resetRoomArrivalHolds, roomArrivalHeld, } from '@/stores/native-shell-store'
 import { resetRoomWordsHolds, roomWordsHeld } from '@/stores/room-words-store'
@@ -152,7 +152,7 @@ describe('the onboarding layer', () => {
     setActiveTab(TAB_SINGING)
     expect(roomWordsHeld()).toBe(true)
 
-    leaveOnboarding('finished')
+    leaveOnboarding('finished', 'warm-up')
     // Under the path the room waits, words and all; Back lets it in.
     expect(pushed()).toBe('warm-up')
     expect(roomWordsHeld()).toBe(true)
@@ -258,8 +258,8 @@ describe('the onboarding layer', () => {
   })
 })
 
-describe('the landing (S7b beat 10)', () => {
-  it("ends on the Warm-up's path: pushed over the Sing room while the layer is still up, its open the landing", () => {
+describe('the landing: the door picked on the last beat, or the alley', () => {
+  it("opens the Warm-up's path from its door: pushed over the Sing room while the layer is still up, its open the landing", () => {
     install()
     setActiveTab(TAB_SINGING)
     let underTheLayer: boolean | null = null
@@ -277,7 +277,7 @@ describe('the landing (S7b beat 10)', () => {
       )
     })
 
-    leaveOnboarding('finished')
+    leaveOnboarding('finished', 'warm-up')
 
     expect(pushed()).toBe('warm-up')
     expect(underTheLayer).toBe(true)
@@ -299,7 +299,7 @@ describe('the landing (S7b beat 10)', () => {
   it('waits to let the Sing room in until the path and the rooms over it are gone', () => {
     install()
     setActiveTab(TAB_SINGING)
-    leaveOnboarding('finished')
+    leaveOnboarding('finished', 'warm-up')
 
     // A stop's room over the path, and back to the path: still waiting.
     pushScreen('lip-roll')
@@ -312,12 +312,62 @@ describe('the landing (S7b beat 10)', () => {
   it('lets the Sing room go with the shell, the path still up', () => {
     install()
     setActiveTab(TAB_SINGING)
-    leaveOnboarding('finished')
+    leaveOnboarding('finished', 'warm-up')
 
     dispose?.()
     dispose = null
 
     expect(roomArrivalHeld()).toBe(false)
+  })
+
+  it.each([
+    ['ear-lab', '#/ear-lab', TAB_EAR_LAB],
+    ['karaoke', '#/karaoke', TAB_KARAOKE],
+    ['alley', ALLEY, TAB_HOME],
+  ] as const)(
+    'goes to the %s by its tab, nothing pushed, the Sing room never let in on the way',
+    (door, address, tab) => {
+      install()
+      setActiveTab(TAB_SINGING)
+
+      leaveOnboarding('finished', door)
+
+      expect(window.location.hash).toBe(address)
+      expect(pushed()).toBeNull()
+      expect(takePathLanding()).toBe(false)
+      expect(railVisible()).toBe(true)
+      expect(onboardingDue()).toBe(false)
+      // The router changes the tab a task after the address: until then the
+      // Sing room would arrive, and open its mic on a remembered grant.
+      expect(roomArrivalHeld()).toBe(true)
+      setActiveTab(tab)
+      expect(roomArrivalHeld()).toBe(false)
+      expect(funnel.sent).toEqual([
+        'native_onboarding_install',
+        'native_onboarding_done',
+      ])
+    },
+  )
+
+  it('lets the Sing room in when a tab it left for never comes', () => {
+    install()
+    setActiveTab(TAB_SINGING)
+    leaveOnboarding('finished', 'ear-lab')
+    expect(roomArrivalHeld()).toBe(true)
+
+    vi.advanceTimersByTime(LEAVE_MS)
+
+    expect(roomArrivalHeld()).toBe(false)
+  })
+
+  it('takes no door on a Not now: the alley, whatever was asked', () => {
+    install()
+    setActiveTab(TAB_SINGING)
+
+    leaveOnboarding('not-now', 'warm-up')
+
+    expect(pushed()).toBeNull()
+    expect(window.location.hash).toBe(ALLEY)
   })
 
   it('lands Not now in the alley, with nothing pushed (owner, 20 Oct)', () => {
@@ -349,7 +399,7 @@ describe('counted (S7b §7)', () => {
     dispose?.()
     install()
     setActiveTab(TAB_SINGING)
-    leaveOnboarding('finished')
+    leaveOnboarding('finished', 'warm-up')
 
     expect(funnel.sent).toEqual([
       'native_onboarding_install',

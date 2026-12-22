@@ -9,16 +9,16 @@
 // (REQ-NFL-019, REQ-NFL-020). Guided demos are audible, by the owner's rule:
 // a tap on the Example has Merc hum its note (merc-demos.ts), on the clock
 // that tap unlocks, and the take's window opens only once his hum has left
-// the speaker, so the mic never hears it as the singer. The tap opens the mic inside
-// itself (room-kit room-mic.ts, REQ-NFL-028), through the room kit's
-// capture, so the mic manager and the mic's watchdog own it (REQ-NFL-036).
-// Then the take is read once a screen frame (first-note.ts): the voice is
-// drawn as it comes, the ring round the mic fills as the note is held, and
-// the note is named the moment there is enough of it. The mic closes by
-// itself, unless the range follows by itself (`goesOn`): then it stays open
-// for the range, which takes it over (`handOn`) once the note has had its
-// moment. Closed and opened again it would need a second tap (iOS opens a
-// mic only from one), and that tap was a step with nothing in it.
+// the speaker, so the mic never hears it as the singer. The tap opens the
+// mic inside itself (room-kit room-mic.ts, REQ-NFL-028), through the room
+// kit's capture, so the mic manager and the mic's watchdog own it
+// (REQ-NFL-036). Then the take is read once a screen frame (first-note.ts):
+// the voice is drawn as it comes, the ring round the mic fills as the note
+// is held, and the note is named the moment there is enough of it. The mic
+// closes by itself, unless the range follows by itself (`goesOn`): then it
+// stays open for the range, which takes it over (`handOn`) once the note has
+// had its moment. Closed and opened again it would need a second tap (iOS
+// opens a mic only from one), and that tap was a step with nothing in it.
 //
 // A tap while it listens finishes a note there is enough of to name, so
 // nobody who taps when they have sung loses it; before that it stops. So

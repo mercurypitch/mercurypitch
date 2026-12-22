@@ -11,12 +11,13 @@
 // Then, as the print finishes (useReveal.ts TWIN_MS), the twin enters as
 // a card of its own: the legend's portrait, "Your voice twin", the name,
 // and what a twin is ("A legend with a range like yours.", not the name a
-// second time), with Merc's cheer and a light haptic on that beat. Its place is kept from the start, so nothing moves
-// when it enters. Under it, Merc in his guide slot with his line, then the
-// way on, full width and named for what it does (Keep my voiceprint, or, with
-// an account already, Sing a line with Merc), and two small ones under it:
-// Find my range again, for a singer who knows they have more in them, and
-// Share (concept 04). No glass game: that is V1.1 (S7b E7).
+// second time), with Merc's cheer and a light haptic on that beat. Its place
+// is kept from the start, so nothing moves when it enters. Under it, Merc in
+// his guide slot with his line, then the way on, full width and named for
+// what it does (Keep my voiceprint, or, with an account already, Sing a line
+// with Merc), and two small ones under it: Find my range again, for a singer
+// who knows they have more in them, and Share (concept 04). No glass game:
+// that is V1.1 (S7b E7).
 //
 // The body scrolls on a phone too short for it, and its edges fade where
 // there is more to see (scroll-edge.ts); the buttons stay put.

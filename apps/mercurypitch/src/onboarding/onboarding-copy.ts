@@ -16,14 +16,16 @@
 // The deck's lines are kept as written: the first note, the range's result,
 // Merc's line on the reveal, the sung line's chip and Merc's band lines but
 // the lowest, which ends on a statement under a big Once more rather than
-// on "Once more?" over a big Continue. The rest are this build's own, in the same voice: the slides'
-// nudges and the two ways a range can come up short, See my voice (concept
-// 03's button), Find my range again for a range this phone already keeps
-// and for one just revealed, what Share says when there is no share sheet, the sung line's turn, its
-// no-voice line, and the words Merc's band lines take where the data says
-// something other than the deck's example (lineVerdict). Keep, beat 7, says
-// its own words (account-copy.ts); the Cloud offer, beat 9, its own
-// (CloudOffer.tsx).
+// on "Once more?" over a big Continue. The rest are this build's own, in the
+// same voice: the slides' nudges and the two ways a range can come up short,
+// See my voice (concept 03's button), Find my range again for a range this
+// phone already keeps and for one just revealed, what Share says when there
+// is no share sheet, the sung line's turn, its no-voice line, the words
+// Merc's band lines take where the data says something other than the deck's
+// example (lineVerdict), and the last beat's, whose line on a singer's own
+// songs is a build with Cloud's alone (onboarding.cloud.messages.ts,
+// songLine). Keep, beat 7, says its own words (account-copy.ts); the Cloud
+// offer, beat 9, its own (CloudOffer.tsx).
 //
 // NOTHING IS ASKED BEFORE IT IS EXPLAINED (the owner's walk, November 2026):
 // a named note says what the name means, the range says over it what it is
@@ -38,8 +40,10 @@ import type { CaptureFailure } from '@/components/room-kit/useExerciseCapture'
 import { deviceNoun } from '@/lib/device-noun'
 import type { Copy } from '@/lib/i18n/copy'
 import type { VoiceTypeName } from '@/lib/mirror/legend-catalog'
+import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
 import { noteArticle, noteOnScreen } from '@/lib/note-utils'
 import type { LineFacts } from './line-score'
+import { ONBOARDING_CLOUD } from './onboarding.cloud.messages'
 import type { OnboardingMessages } from './onboarding.messages'
 import { ONBOARDING } from './onboarding.messages'
 import type { SkipAskMessages } from './skip-ask.messages'
@@ -286,4 +290,16 @@ export function shareLine(
         high: noteOnScreen(high),
       })
     : ONBOARDING.shareTwin({ twin })
+}
+
+/**
+ * What the last step's Sing a song opens: with Cloud, a song the singer owns;
+ * without it, the songs that come with the app, all its Karaoke room has. A
+ * plain conditional on the constants, as the Karaoke door's line is
+ * (alley-copy.ts), so a build without Cloud leaves Cloud's line out.
+ */
+export function songLine(): string {
+  return IS_NATIVE_BUILD && !KARAOKE_IMPORT
+    ? ONBOARDING.doorSongLine
+    : ONBOARDING_CLOUD.doorSongLine
 }

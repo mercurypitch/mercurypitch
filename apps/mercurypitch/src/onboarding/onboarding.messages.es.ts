@@ -232,4 +232,20 @@ export const MESSAGES = registerCatalog('i18n:onboarding.es', {
     'Buen comienzo. Escucha otra vez y luego repite la frase nota a nota.',
   warmingUp: 'Tu voz aún está calentando. Inténtalo otra vez.',
   warmingUpLine: 'Tu voz aún está calentando. Prueba primero con tres notas.',
+
+  // ── What to do next ──
+  nextTitle: 'El tono es una parte del canto',
+  nextSays:
+    'La respiración, el timbre, el ritmo y la emoción también marcan cómo suenas. Con ejercicios y canciones se trabaja todo.',
+  doorWarmUp: 'Calentar la voz',
+  doorWarmUpLine: plural({
+    one: 'Respiración, timbre y una nota estable, en {n}\u00a0min más o menos.',
+    many: 'Respiración, timbre y una nota estable, en unos {n}\u00a0min.',
+    other: 'Respiración, timbre y una nota estable, en unos {n}\u00a0min.',
+  }),
+  doorEar: 'Entrenar el oído',
+  doorEarLine: 'Oye mejor el tono y el ritmo, y cántalos mejor.',
+  doorSong: 'Cantar una canción',
+  doorSongLine: 'Sigue la letra y mira tu tono mientras cantas.',
+  allRooms: 'Ver todas las salas',
 } satisfies Translation<OnboardingMessages>)

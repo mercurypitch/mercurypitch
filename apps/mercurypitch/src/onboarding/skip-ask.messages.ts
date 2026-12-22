@@ -3,11 +3,11 @@
 // ============================================================
 //
 // TRANSLATOR NOTE. Asked when a new singer taps Skip on the first note, or
-// goes Back, before their range is measured. The question and its two answers are the web
-// intro's own ("Skip your voiceprint?", "Keep going", "Yes, skip"), so a
-// singer meets the same words in the app and on the web: translate them
-// the same way in both. "Keep going" means stay and carry on with the
-// onboarding; "Yes, skip" leaves it.
+// goes Back, before their range is measured. The question and its two
+// answers are the web intro's own ("Skip your voiceprint?", "Keep going",
+// "Yes, skip"), so a singer meets the same words in the app and on the web:
+// translate them the same way in both. "Keep going" means stay and carry on
+// with the onboarding; "Yes, skip" leaves it.
 
 import { defineCopy } from '@/lib/i18n/copy'
 

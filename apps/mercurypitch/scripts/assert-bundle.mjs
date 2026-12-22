@@ -743,6 +743,8 @@ export const KARAOKE_STAGE_2 = [
   // chunk.
   ['Listen first, then sing it back.', "the native onboarding's sung line"],
   ['onboarding-sung-line', "the native onboarding's sung line beat"],
+  // The last beat (NextView.tsx): past pitch, and where to go next.
+  ['onboarding-next', "the native onboarding's last beat, three doors"],
   // Part 5: beat 1, Merc's welcome in the alley (AlleyGuide.tsx, a lazy
   // chunk of its own behind the switch), the beats giving way by a View
   // Transition (beat-swap.ts), the one way on from a refused mic, and the
@@ -765,6 +767,13 @@ export const KARAOKE_STAGE_2 = [
   [
     'mp:onboarding-cloud-offer',
     "the native onboarding's Cloud offer, once an install",
+  ],
+  // Its last beat's line for a build with Cloud, in a messages module of its
+  // own (onboarding.cloud.messages.ts): a build without Cloud says what the
+  // Karaoke room does with the example songs instead.
+  [
+    'i18n:onboarding-cloud',
+    "the native onboarding's Sing a song, in the build's languages",
   ],
   // The Ear Lab with Merc (EAR_LAB_WITH_MERC, src/lib/native-build.ts): the
   // tab and the drill room are one lazy chunk behind it (EarStage.tsx,

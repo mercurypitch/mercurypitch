@@ -15,15 +15,18 @@
 //                  offer, its Skip busy and the beat out of reach, and a
 //                  second way out while they are out leaves at once. The
 //                  range on its own goes back to Keep
-//   past the line  its Continue. The onboarding is done for good at once.
-//                  Then Keep, where a skipped range or reveal left it for
-//                  after the line; then the offer when it is due; then the
-//                  landing
+//   past the line  its Continue, or Skip on it. The onboarding is done for
+//                  good at once. Then Keep, where a skipped range or reveal
+//                  left it for after the line, but not after a skipped line:
+//                  nothing has been sung since that is worth an account; then
+//                  the offer when it is due, never after a refused mic; then
+//                  the last beat, pitch is one part of singing and three
+//                  doors (NextView.tsx), where it is counted done
 //
 // Once the line is done, the way out finishes the onboarding too, wherever
-// Keep's "Find your range first" has taken the layer since: counted done,
-// the end's offer, the end's landing. A sung line never ends as a Not now,
-// nor in the alley.
+// Keep's "Find your range first" has taken the layer since: the end's offer,
+// then the last beat. A sung line never ends as a Not now. On the last beat
+// itself there is nothing left to go to, and the way out is the alley.
 
 import type { Accessor } from 'solid-js'
 import { createEffect, createSignal, on, onCleanup, untrack } from 'solid-js'
@@ -40,6 +43,8 @@ export interface LayerEndDeps {
   readonly beat: Accessor<OnboardingBeat>
   /** On to the offer's own beat, under its sheet. */
   readonly toOffer: () => void
+  /** On to the last beat: where to go next. */
+  readonly toNext: () => void
   /** Keep, where it was left for after the line; false when none is to come. */
   readonly keepLeft: () => boolean
   /** Every beat's mic shut, and nothing left to come by itself. */
@@ -61,7 +66,7 @@ export interface LayerEnd {
   readonly leftFrom: Accessor<OnboardingBeat | null>
   /** The line's Continue was tapped, and the offer is being decided. */
   readonly continuing: Accessor<boolean>
-  /** The line's Continue was tapped: what follows the line comes next. */
+  /** The line is past, sung or skipped: what follows it comes next. */
   readonly lineDone: () => boolean
   /**
    * The offer has opened. Its free account opens Keep, whose "Find your
@@ -73,8 +78,16 @@ export interface LayerEnd {
   readonly notNow: () => void
   /** The line's Continue. */
   readonly continueLine: () => void
-  /** Past the line, with Keep behind it: the offer when due, else the end. */
+  /** Skip on the line: past it, unsung. */
+  readonly skipLine: () => void
+  /**
+   * Past the line, with Keep behind it: the offer when it is due, else the
+   * last beat, at once where nothing has to be asked first (`continuing` is
+   * false then).
+   */
   readonly finishLine: () => void
+  /** The last beat, once the offer and what it handed over to have closed. */
+  readonly showNext: () => void
 }
 
 export function createLayerEnd(deps: LayerEndDeps): LayerEnd {
@@ -89,6 +102,8 @@ export function createLayerEnd(deps: LayerEndDeps): LayerEnd {
   let exiting = false
   let lineDone = false
   let offered = false
+  /** The last beat has been asked for: nothing comes after it. */
+  let last = false
   const [deciding, setDeciding] = createSignal(false)
   const [leftFrom, setLeftFrom] = createSignal<OnboardingBeat | null>(null)
   const [continuing, setContinuing] = createSignal(false)
@@ -116,18 +131,32 @@ export function createLayerEnd(deps: LayerEndDeps): LayerEnd {
     if (guest !== null && guest === deps.merc()) beat9.setGuest(null)
   })
 
+  const showNext = (): void => {
+    if (last || untrack(deps.leaving)) return
+    last = true
+    setContinuing(false)
+    setDeciding(false)
+    countFinished()
+    deps.toNext()
+  }
+
   const finishLine = (): void => {
-    if (untrack(continuing) || untrack(deps.leaving) || exiting) return
+    if (untrack(continuing) || untrack(deps.leaving) || exiting || last) return
+    // Nothing to ask: on at once, not by way of a button shown working.
+    if (beat9.skipNow() !== null) {
+      showNext()
+      return
+    }
     setContinuing(true)
     const asks = offerAsks ?? beat9.prepare(price)
-    // The way out while the asks are out takes over: its offer, not this one.
-    const stands = (): boolean => !untrack(deps.leaving) && !exiting
+    // The way on while the asks are out takes over: no offer over it.
+    const stands = (): boolean => !untrack(deps.leaving) && !exiting && !last
     void beat9.open(asks, stands).then((opened) => {
+      if (!stands()) return
       setContinuing(false)
       setDeciding(false)
-      if (!stands()) return
       if (!opened) {
-        leaveOnboarding('finished')
+        showNext()
         return
       }
       countFinished()
@@ -145,16 +174,34 @@ export function createLayerEnd(deps: LayerEndDeps): LayerEnd {
   /**
    * The way out once the line is done: it finishes the onboarding.
    * Continue's own asks, when they are out already, decide for both; a second
-   * tap while they are out goes on at once.
+   * tap while they are out goes on to the last beat at once, and from the
+   * last beat to the alley.
    */
   const finishOnNotNow = (): void => {
-    if (untrack(deciding)) {
+    if (last) {
       leaveOnboarding('finished')
+      return
+    }
+    if (untrack(deciding)) {
+      showNext()
       return
     }
     deps.shut()
     setDeciding(true)
     if (!untrack(continuing)) finishLine()
+  }
+
+  const skipLine = (): void => {
+    if (untrack(deps.leaving) || exiting || last) return
+    const refused = untrack(deps.micRefused)
+    lineDone = true
+    markFinished()
+    if (refused) {
+      deps.shut()
+      showNext()
+      return
+    }
+    finishOnNotNow()
   }
 
   const notNow = (): void => {
@@ -195,6 +242,8 @@ export function createLayerEnd(deps: LayerEndDeps): LayerEnd {
     offered: () => offered,
     notNow,
     continueLine,
+    skipLine,
     finishLine,
+    showNext,
   }
 }

@@ -34,6 +34,10 @@
 //               store's price in hand (onboarding-offer.ts).
 //               Merc goes with it, small by its art (cloudOfferGuest). The
 //               layer's way out brings it too, from any beat
+//   next        the last beat (NextView.tsx): pitch is one part of singing,
+//               and three doors to the rest of it, the Warm-up, the Ear Lab
+//               and the Karaoke room. The door picked is where the onboarding
+//               lands (onboarding-landing.ts, beat 10)
 //
 // NO BUTTON ASKS FOR WHAT COMES ANYWAY. The note and the range each ended on
 // a button, Find my range and See my voice, with Skip for now under one of
@@ -46,12 +50,12 @@
 // (LayerTop.tsx). On a result it cuts its moment short. On the range it
 // leaves the range for later: Merc says what comes instead, and it does. On
 // the reveal it goes to the line, Keep left for after it. On a range being
-// found again it goes back to the one there was. On the first note, with no
-// voice yet for anything after it, and on the line, the last step, it is the
-// way out, as Back is from any beat: asked first until the range is measured
-// (skip-ask.tsx), and then the layer's end (layer-end.ts, which has the
-// Cloud offer both ways to the end may bring). A phone that keeps a range has
-// its voice: it goes to the line.
+// found again it goes back to the one there was. On the line it goes to the
+// last beat, which has no Skip of its own. On the first note, with no voice
+// yet for anything after it, it is the way out, as Back is from any beat:
+// asked first until the range is measured (skip-ask.tsx), and then the
+// layer's end (layer-end.ts, which has the Cloud offer both ways to the end
+// may bring). A phone that keeps a range has its voice: it goes to the line.
 //
 // Keep comes only to a phone with no account yet (signed in, or signed out
 // of one, the layer goes straight on), and only after a range measured, or
@@ -61,12 +65,10 @@
 // Once Keep has closed, and the sign-in sheet or the voiceprint ask it
 // handed over to has closed too, the layer goes on: to the line, or past it
 // once it has been sung. The line's Continue opens the Keep left for later,
-// else the Cloud offer when beat 9's rules allow it, and the onboarding lands
-// on the Warm-up's path (beat 10, onboarding-landing.ts) once the offer and
-// whatever it handed over to have closed; else it lands there straight away.
-// A refused mic, or one that would not open, goes on in one tap (Continue
-// without the mic, REQ-NFL-043) to the alley, with no offer: the path's one
-// button needs the mic.
+// else the Cloud offer when beat 9's rules allow it, and the last beat comes
+// once the offer and whatever it handed over to have closed; else straight
+// away. A refused mic, or one that would not open, goes on in one tap
+// (Continue without the mic, REQ-NFL-043) to the alley, with no offer.
 //
 // Opened on its own from Keep's "Find your range first" over anything
 // else, the layer starts on the range and goes back to Keep.
@@ -93,6 +95,7 @@ import type { JSX } from 'solid-js'
 import { createEffect, createMemo, createSignal, Match, on, onCleanup, Switch, untrack, } from 'solid-js'
 import './beat-swap.css'
 import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
+import { SILENT_VOICE } from '@/components/room-kit/room-constants'
 import surface from '@/components/room-kit/RoomSurface.module.css'
 import { useExerciseCapture } from '@/components/room-kit/useExerciseCapture'
 import type { RangeResult } from '@/lib/mirror/metrics'
@@ -113,6 +116,7 @@ import { lineSaysText, LineView } from './LineView'
 import { MercOrStill } from './MercOrStill'
 import { createMoment, createSkipGuard } from './moment'
 import styles from './NativeOnboarding.module.css'
+import { NextView } from './NextView'
 import { offerBeat } from './offer-beat'
 import { ONBOARDING_COPY } from './onboarding-copy'
 import { leaveOnboarding, onboardingEntry, registerLayerNotNow, registerLayerRange, } from './onboarding-layer'
@@ -140,6 +144,13 @@ const MORPHS: Partial<
   'first-note>range': 'note',
   'range>reveal': 'range',
   'reveal>range': 'range',
+}
+
+/** Merc on the last beat: he points the way, and sings nothing. */
+const POINTING = {
+  mercState: () => 'point' as const,
+  mercVoice: () => SILENT_VOICE,
+  still: prefersReducedMotion,
 }
 
 /**
@@ -312,7 +323,8 @@ export function NativeOnboarding(): JSX.Element {
    * the line as it was left, its Continue shown working while what comes
    * after it is decided: under Keep the stage is empty and its Not now
    * stands aside, and that blank, out-of-reach screen stayed up for as long
-   * as beat 9's asks were out. A layer on its way out brings none.
+   * as beat 9's asks were out. With nothing to ask, straight on past it. A
+   * layer on its way out brings none.
    */
   const toLine = (): void => {
     if (untrack(leaving)) return
@@ -320,9 +332,13 @@ export function NativeOnboarding(): JSX.Element {
       leaveOnboarding('not-now')
       return
     }
+    if (end.lineDone()) {
+      end.finishLine()
+      if (untrack(end.continuing)) go('line')
+      return
+    }
     go('line')
-    if (end.lineDone()) end.finishLine()
-    else line.arrive()
+    line.arrive()
   }
 
   /**
@@ -414,7 +430,7 @@ export function NativeOnboarding(): JSX.Element {
 
   // Keep has closed, and so has what it handed over to: on to the line, or
   // past it once it has been sung (toLine). The Cloud offer has closed, and
-  // so has what it handed over to: on to the landing. Checked once the tap
+  // so has what it handed over to: on to the last beat. Checked once the tap
   // that closed the sheet is over, because a sheet's ways close it and open
   // what comes next in the one tap (Use email, a sign-in and its voiceprint
   // ask, Find your range first, the offer's free account).
@@ -427,9 +443,7 @@ export function NativeOnboarding(): JSX.Element {
           if (untrack(sheetUp)) return
           if (end.exiting()) leaveOnboarding('not-now')
           else if (headed === 'keep' && !end.offered()) toLine()
-          else if (headed === 'keep' || headed === 'offer') {
-            leaveOnboarding('finished')
-          }
+          else if (headed === 'keep' || headed === 'offer') end.showNext()
         })
       },
       { defer: true },
@@ -447,6 +461,7 @@ export function NativeOnboarding(): JSX.Element {
     leaving,
     beat,
     toOffer: () => go('offer'),
+    toNext: () => go('next'),
     keepLeft: () => {
       if (keepShown || !noAccountYet()) return false
       toKeep('skip')
@@ -491,6 +506,13 @@ export function NativeOnboarding(): JSX.Element {
     }),
   )
 
+  /** Skip on the line: a line sung goes on as its Continue does. */
+  const skipLine = (): void => {
+    const sung = line.state().phase === 'done'
+    if (sung && !end.continuing()) end.continueLine()
+    else end.skipLine()
+  }
+
   /** Skip on the first note: named, or not needed, on; else the way out. */
   const skipNote = (): void => {
     const named = note.state().phase === 'heard'
@@ -517,6 +539,7 @@ export function NativeOnboarding(): JSX.Element {
     else if (entry === 'range') skipAsk.notNow()
     else if (headed === 'reveal') toLine()
     else if (headed === 'range' && !micRefused()) skipRange()
+    else if (headed === 'line') skipLine()
     else skipAsk.notNow()
   }
 
@@ -559,6 +582,8 @@ export function NativeOnboarding(): JSX.Element {
       case 'line':
       case 'offer':
         return line
+      case 'next':
+        return POINTING
       default:
         return note
     }
@@ -633,7 +658,7 @@ export function NativeOnboarding(): JSX.Element {
       <LayerTop
         step={entry === 'onboarding' ? step() : null}
         away={underSheet()}
-        skipAway={!micAnswered()}
+        skipAway={!micAnswered() || beat() === 'next'}
         busy={end.deciding()}
         label={ONBOARDING_COPY.skip}
         onSkip={skipStep}
@@ -700,6 +725,13 @@ export function NativeOnboarding(): JSX.Element {
           </Match>
           <Match when={beat() === 'offer'}>
             <KeepView testId="onboarding-offer" />
+          </Match>
+          <Match when={beat() === 'next'}>
+            <NextView
+              line={said()}
+              onGo={(to) => leaveOnboarding('finished', to)}
+              merc={merc}
+            />
           </Match>
         </Switch>
       </div>

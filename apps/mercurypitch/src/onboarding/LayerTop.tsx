@@ -8,9 +8,10 @@
 // says what it skips on each).
 //
 // Skip is away, in place, on the screen before the mic's system alert, which
-// may offer no way round that alert (skip-ask.tsx), and the whole row is
-// under Keep and the Cloud offer, whose sheets have a way out of their own.
-// The range run on its own, from Keep, has no steps to show.
+// may offer no way round that alert (skip-ask.tsx), and on the last beat,
+// which has nothing after it to skip to. The whole row is under Keep and the
+// Cloud offer, whose sheets have a way out of their own. The range run on its
+// own, from Keep, has no steps to show.
 
 import type { JSX } from 'solid-js'
 import { For, Show } from 'solid-js'
@@ -21,7 +22,7 @@ import type { OnboardingBeat } from './onboarding-words'
 /** The run's steps: the note, the range, the voiceprint, the melody. */
 export const STEPS = 4
 
-/** Which step a beat belongs to. The last two beats are past the melody. */
+/** Which step a beat belongs to. The last beats are past the melody. */
 export function stepOf(beat: OnboardingBeat): number {
   switch (beat) {
     case 'first-note':
@@ -33,6 +34,7 @@ export function stepOf(beat: OnboardingBeat): number {
       return 3
     case 'line':
     case 'offer':
+    case 'next':
       return STEPS
   }
 }
@@ -42,7 +44,10 @@ export interface LayerTopProps {
   step: number | null
   /** The whole row stands aside: a sheet is up over the layer. */
   away: boolean
-  /** Skip stands aside: the mic's system alert has not been answered. */
+  /**
+   * Skip stands aside: the mic's system alert has not been answered, or
+   * there is no next step.
+   */
   skipAway: boolean
   /** Skip was tapped, and what follows it is being decided. */
   busy: boolean
