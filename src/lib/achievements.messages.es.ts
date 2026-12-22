@@ -1,0 +1,146 @@
+// ============================================================
+// The achievements: each one's name and its line, in Spanish (es-ES)
+// ============================================================
+//
+// The words and the rules are the glossary's (docs/i18n/glossary-es.md).
+//
+// The names say what was done, never who did it, so nobody is given a gender.
+// A run is a `ronda`, a drill an `ejercicio`, a day of practice that need not
+// follow another a `día distinto`. A name that counts days or notes writes the
+// number out; its line has the figure, `1000` and `10.000` as Spain writes them.
+
+import type { Translation } from '@/lib/i18n/copy'
+import { registerCatalog } from '@/lib/i18n/copy'
+import type { AchievementsMessages } from './achievements.messages'
+
+export const MESSAGES = registerCatalog('i18n:achievements.es', {
+  // ── Beginnings: the first of each thing ──
+  'First Note': 'Primera nota',
+  'First Note: line': 'Termina tu primera ronda de práctica',
+  'Warmed Up': 'Voz a punto',
+  'Warmed Up: line': 'Termina 3 rondas de práctica',
+  'Two Days Running': 'Ya van dos días',
+  'Two Days Running: line': 'Practica 2 días distintos',
+  // Both what soldiers stand in and what a pupil is in: training.
+  'Drill Sergeant': 'En formación',
+  'Drill Sergeant: line': 'Termina tu primer ejercicio',
+  Challenger: 'Reto aceptado',
+  'Challenger: line': 'Termina tu primer reto',
+  'Legend Attempt': 'Intento en Legend',
+  'Legend Attempt: line': 'Haz tu primer intento en Legend',
+  'Voice Print': 'Huella vocal',
+  'Voice Print: line': 'Mide tu voz una vez',
+  // Said of wine and of ideas: grown at home.
+  Composer: 'De cosecha propia',
+  'Composer: line': 'Escribe tu primera melodía',
+  'Set List': 'Lista de temas',
+  'Set List: line': 'Crea tu primera lista de karaoke',
+  'Stage Debut': 'Debut en escena',
+  'Stage Debut: line': 'Canta tu primera canción de karaoke',
+  'Sound Engineer': 'Mesa de mezclas',
+  'Sound Engineer: line': 'Separa en pistas tu primera canción',
+  'On the Path': 'Camino arriba',
+  'On the Path: line': 'Termina tu primera semana de El ascenso',
+  'Sharing Voice': 'Voz compartida',
+  'Sharing Voice: line': 'Publica una melodía o una ronda en Comunidad',
+  'First Friend': 'Primera amistad',
+  'First Friend: line': 'Añade a alguien a tus amistades',
+  'Hundred Notes': 'Cien notas',
+  'Hundred Notes: line': 'Canta 100 notas afinadas',
+  'Solid Start': 'Buen comienzo',
+  'Solid Start: line': 'Consigue un 70\u00a0% o más en una ronda',
+
+  // ── Building: a habit, and more of everything ──
+  'Ten Days In': 'Ya van diez días',
+  'Ten Days In: line': 'Practica 10 días distintos',
+  Regular: 'Cara conocida',
+  'Regular: line': 'Practica 25 días distintos',
+  'Week Runner': 'Semana redonda',
+  'Week Runner: line': 'Practica 7 días seguidos',
+  Fortnight: 'Quincena redonda',
+  'Fortnight: line': 'Mantén una racha de 14 días',
+  // It is runs that count, so the name says so.
+  '10 Notes': '10 rondas',
+  '10 Notes: line': 'Completa 10 rondas de práctica',
+  '50 Sessions': '50 rondas',
+  '50 Sessions: line': 'Completa 50 rondas de práctica',
+  Dependable: 'Voz de fiar',
+  'Dependable: line': 'Consigue un 80\u00a0% o más en 10 rondas',
+  'Thousand Notes': 'Mil notas',
+  'Thousand Notes: line': 'Canta 1000 notas afinadas',
+  'Wide Repertoire': 'Repertorio amplio',
+  'Wide Repertoire: line': 'Practica 15 melodías o ejercicios distintos',
+  'Well Rounded': 'De todo un poco',
+  'Well Rounded: line':
+    'Practica de las cuatro formas: canto, ejercicio, reto y Legend',
+  'Perfect Run': 'Ronda perfecta',
+  'Perfect Run: line': 'Consigue un 100\u00a0% de precisión en una ronda',
+  'Drill Habit': 'Buen hábito',
+  'Drill Habit: line': 'Termina 25 ejercicios',
+  'Challenge Streak': 'Reto tras reto',
+  'Challenge Streak: line': 'Completa 10 retos',
+  'Legend Regular': 'Habitual en Legend',
+  'Legend Regular: line': 'Haz 5 intentos en Legend',
+  'Two Weeks Up': 'Cada vez más alto',
+  'Two Weeks Up: line': 'Termina 2 semanas de El ascenso',
+  'Playlist Night': 'Noche de concierto',
+  'Playlist Night: line': 'Canta una lista de karaoke de principio a fin',
+  'Ten Songs Sung': 'Diez canciones',
+  'Ten Songs Sung: line': 'Canta 10 canciones de karaoke',
+  'Backing Band': 'Con banda propia',
+  'Backing Band: line': 'Separa en pistas 5 canciones',
+  Songwriter: 'Cancionero propio',
+  'Songwriter: line': 'Escribe 5 melodías propias',
+  // The proverb goes on by itself: the early riser gets help from above.
+  'Early Bird': 'A quien madruga',
+  'Early Bird: line': 'Practica antes de las 8:00 en 5 días distintos',
+  'Night Owl': 'Ave nocturna',
+  'Night Owl: line': 'Practica después de las 22:00 en 5 días distintos',
+  'Weekend Voice': 'Voz de finde',
+  'Weekend Voice: line': 'Practica 5 días de fin de semana',
+  // As a cinema shows its films, one after another, all day.
+  'Double Session': 'Sesión continua',
+  'Double Session: line': 'Termina 3 rondas en un solo día',
+  'Voice Diary': 'Diario de voz',
+  'Voice Diary: line': 'Mide tu voz 5 veces',
+  'Small Circle': 'Círculo íntimo',
+  'Small Circle: line': 'Sigue a 5 cantantes',
+
+  // ── Mastery: the long haul ──
+  Century: 'Cien y sumando',
+  'Century: line': 'Completa 100 rondas de práctica',
+  'Fifty Days': 'Cincuenta días',
+  'Fifty Days: line': 'Practica 50 días distintos',
+  'Hundred Days': 'Cien días',
+  'Hundred Days: line': 'Practica 100 días distintos',
+  'Month Unbroken': 'Mes redondo',
+  'Month Unbroken: line': 'Mantén una racha de 30 días',
+  'Season Unbroken': 'Temporada redonda',
+  'Season Unbroken: line': 'Mantén una racha de 90 días',
+  'Ten Thousand Notes': 'Diez mil notas',
+  'Ten Thousand Notes: line': 'Canta 10.000 notas afinadas',
+  Consistent: 'A la altura',
+  'Consistent: line': 'Consigue un 80\u00a0% o más en 50 rondas',
+  Immaculate: 'Impecable',
+  'Immaculate: line': 'Consigue un 95\u00a0% o más en 10 rondas',
+  'Deep Repertoire': 'Gran repertorio',
+  'Deep Repertoire: line': 'Practica 50 melodías o ejercicios distintos',
+  'Drill Master': 'Ganado a pulso',
+  'Drill Master: line': 'Termina 100 ejercicios',
+  'Challenge Master': 'A prueba de retos',
+  'Challenge Master: line': 'Completa 30 retos',
+  'Legend Keeper': 'Alma de Legend',
+  'Legend Keeper: line': 'Haz 20 intentos en Legend',
+  Summit: 'En la cima',
+  'Summit: line': 'Termina todas las semanas de El ascenso',
+  Headliner: 'Cabeza de cartel',
+  'Headliner: line': 'Canta 50 canciones de karaoke',
+  'Full Production': 'Superproducción',
+  'Full Production: line': 'Separa en pistas 25 canciones',
+  Prolific: 'Fuente inagotable',
+  'Prolific: line': 'Escribe 20 melodías propias',
+  Collector: 'Coleccionista',
+  'Collector: line': 'Consigue 10 insignias',
+  'Full Set': 'Colección completa',
+  'Full Set: line': 'Consigue 20 insignias',
+} satisfies Translation<AchievementsMessages>)

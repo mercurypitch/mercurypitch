@@ -167,6 +167,6 @@ const BUDGETS = Object.fromEntries(
 export const BADGES = /* @__PURE__ */ defineCopy(
   'i18n:badges',
   EN,
-  {},
+  { es: () => import('./badges.messages.es') },
   { budgets: BUDGETS },
 )

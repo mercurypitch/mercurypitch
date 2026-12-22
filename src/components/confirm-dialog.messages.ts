@@ -47,6 +47,6 @@ const BUDGETS = {
 export const CONFIRM_DIALOG = /* @__PURE__ */ defineCopy(
   'i18n:confirm-dialog',
   EN,
-  {},
+  { es: () => import('./confirm-dialog.messages.es') },
   { budgets: BUDGETS },
 )

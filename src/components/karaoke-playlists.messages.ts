@@ -197,6 +197,6 @@ const BUDGETS = {
 export const KARAOKE_PLAYLISTS = /* @__PURE__ */ defineCopy(
   'i18n:karaoke-playlists',
   EN,
-  {},
+  { es: () => import('./karaoke-playlists.messages.es') },
   { budgets: BUDGETS },
 )
