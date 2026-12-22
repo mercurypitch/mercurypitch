@@ -1160,7 +1160,7 @@ export function ShazamListen(props: ShazamListenProps) {
           aria-label={KARAOKE_SING.stopAndMatch}
           title={KARAOKE_SING.stopAndMatch}
         >
-          <MagnifyingGlass /> {KARAOKE_SING.stopAndMatchLabel}
+          <MagnifyingGlass /> {KARAOKE_SING.stopAndMatch}
         </button>
         <button
           class={styles.cancelBtn}
@@ -1205,7 +1205,7 @@ export function ShazamListen(props: ShazamListenProps) {
                   aria-label={KARAOKE_STAGE.tryAgain}
                   title={KARAOKE_STAGE.tryAgain}
                 >
-                  <RotateCcw /> {KARAOKE_SING.tryAgain}
+                  <RotateCcw /> {KARAOKE_STAGE.tryAgain}
                 </button>
                 <button
                   class={styles.resultDismiss}

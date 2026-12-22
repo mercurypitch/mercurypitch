@@ -31,5 +31,5 @@ export const MESSAGES = registerCatalog('i18n:ear-desk-view.es', {
   unmeasured: 'sin medir',
 
   // ── Under the tiles, on a wide screen ──
-  note: 'Cada pregunta es un fragmento de la mezcla con el cambio que se pone a prueba, hecho al momento en el navegador, sin nada grabado de antemano. La mesa lleva sus propias lecturas.',
+  note: 'Cada pregunta es un fragmento de la mezcla con el cambio que se pone a prueba, hecho al momento en este dispositivo, sin nada grabado de antemano. La mesa lleva sus propias lecturas.',
 } satisfies Translation<DeskViewMessages>)

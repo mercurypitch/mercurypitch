@@ -58,10 +58,10 @@ describe("the desk's strips", () => {
   it('says which of two renders plays', () => {
     // A pad's name opens upper case and has its own article.
     expect(nameOf(desk(TWO, { playing: true, highlight: 1 }))).toBe(
-      "The desk's 2 strips, the The first playing",
+      "The desk's 2 strips, the first playing",
     )
     expect(nameOf(desk(TWO, { playing: true, highlight: 2 }))).toBe(
-      "The desk's 2 strips, the The second playing",
+      "The desk's 2 strips, the second playing",
     )
   })
 

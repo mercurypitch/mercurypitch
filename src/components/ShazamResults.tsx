@@ -16,6 +16,7 @@ import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { getFingerprintIndex } from '@/lib/shazam/melody-fingerprints'
 import type { LivePitchContour, MatchCandidate } from '@/lib/shazam/types'
 import { KARAOKE_SING } from './karaoke-sing.messages'
+import { KARAOKE_STAGE } from './karaoke-stage.messages'
 import styles from './ShazamResults.module.css'
 
 // The match diagnostics, in a build that draws the debug tools
@@ -189,7 +190,7 @@ export function ShazamResults(props: ShazamResultsProps) {
         onClick={() => props.onTryAgain()}
         data-testid="shazam-try-again"
       >
-        {KARAOKE_SING.tryAgain}
+        {KARAOKE_STAGE.tryAgain}
       </button>
 
       {/* Shut in a store build whatever the phone remembers: a test build

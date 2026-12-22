@@ -196,7 +196,7 @@ afterEach(() => {
 
 const RENDERING = 'Rendering the desk’s source'
 const NOTE =
-  'Every trial is a slice of the source rendered through the fault under test, in the browser, with nothing bundled. The desk reads on its own plate.'
+  'Every trial is a slice of the source rendered through the fault under test, on this device, with nothing prerecorded. The desk reads on its own plate.'
 
 const BANDS = [
   { label: '125 Hz', word: 'low', spoken: '125 Hz, low' },
@@ -435,8 +435,8 @@ describe("Weight's words", () => {
 
     expect(await namesAsked()).toEqual([
       "The desk's 2 strips at rest",
-      "The desk's 2 strips, the The first playing",
-      "The desk's 2 strips, the The second playing",
+      "The desk's 2 strips, the first playing",
+      "The desk's 2 strips, the second playing",
       "The desk's 2 strips at rest",
     ])
     expect(room().line()).toMatchObject({ level: 'Shelf 6.0 dB' })

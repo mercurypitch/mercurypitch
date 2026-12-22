@@ -307,7 +307,7 @@ describe('the find sheet', () => {
           .getAllByTestId('karaoke-find-song')
           .map((row) => row.textContent),
       ).toEqual([
-        'BravoToo long for this phone to find',
+        'BravoToo long to find by singing',
         'CharlieReady to find when you listen again',
         'DeltaCould not be read',
         'EchoNo singing found in it to find it by',
