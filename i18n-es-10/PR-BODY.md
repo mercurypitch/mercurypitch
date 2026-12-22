@@ -44,9 +44,23 @@ every language; the ones that differ only by the device are written once here.
 
 - The catalog tests hold every translation to its English: the same messages, the same placeholders in every form, all
   the plural forms Spanish has, no text over its budget, none left in English, and no word the glossary bans.
-@@WALKS@@
+- Every screen was walked in the app in Spanish and every picture was looked at: 89 states of the import (at 390 and 320 px,
+  on an iPad, an Android phone and a tablet), and 69 of the Color station at 390 px and the same 69 at 320 px, the narrowest
+  phone, with the English beside them.
+- Three things do not fit there, in English today as well: the line Critique writes over its desk runs off a phone's screen
+  for four of the six faults (three in English), at 320 px three of its names break in two on their pads (two in English), and
+  the sheet that asks before a song is separated ends under the fold of a small phone. The next pull request mends all three.
 
-@@GATES@@
+| Gate | Result |
+| --- | --- |
+| The module map, `gen-agent-index.mjs --check` | up to date |
+| `pnpm typecheck` | pass |
+| ESLint on every changed file of the root, no warning allowed | pass |
+| The app's `pnpm check` | pass |
+| The tests of the messages, the Ear Lab and the Karaoke room | 231 files, 2,579 tests pass |
+| The app's catalog tests and its bundle scripts' tests | 3 files, 61 tests pass |
+| Native build with all contents, and its asserts | pass |
+| The same without Cloud | pass |
 
 The whole lint, the metrics, both test suites and the other native builds run on this pull request.
 

@@ -13,8 +13,8 @@ for es in sorted(glob.glob(es_root + '/**/*.messages.es.ts', recursive=True)):
     ek, sk = top(ebody), top(sbody)
     missing, extra = [k for k in ek if k not in sk], [k for k in sk if k not in ek]
     if missing or extra: print(rel, 'missing', missing, 'extra', extra); bad += 1
-    m = re.search(r'const BUDGETS = \{(.*?)\n\} as const', e, re.S)
-    budgets = dict((k, int(v)) for k, v in re.findall(r'^  (\w+): (\d+)', m.group(1), re.M)) if m else {}
+    m = re.search(r'const BUDGETS = \{(.*?)\} as const', e, re.S)
+    budgets = dict((k, int(v)) for k, v in re.findall(r'(?:^|[\s,{])(\w+): (\d+)', m.group(1))) if m else {}
     chunks = re.split(r'^  (?=\w+:)', sbody, flags=re.M)[1:]
     for c in chunks:
         k = c[:c.index(':')]
