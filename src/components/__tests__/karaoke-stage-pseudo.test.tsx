@@ -84,9 +84,6 @@ const NAMES = [
   SONG,
   BYLINE,
   ...[...ONE_LINE.values()].flatMap(({ words }) => words),
-  // The seek bar's name: Scrubber.tsx draws it for the Sing room and the
-  // piano too, and it moves with the instruments.
-  'Playback position',
 ]
 
 /** What a bar or a slider says of its value: the sweep reads names and tips. */

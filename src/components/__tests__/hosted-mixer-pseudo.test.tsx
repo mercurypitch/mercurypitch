@@ -56,8 +56,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** The song's own words, a grade, and the seek bar's name (Scrubber.tsx). */
-const NAMES = [SONG, BYLINE, 'Playback position']
+/** The song's own words. */
+const NAMES = [SONG, BYLINE]
 
 const plain = (): string[] =>
   plainEnglishAcross(document.body, 'p', { names: NAMES })
