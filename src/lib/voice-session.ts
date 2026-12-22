@@ -86,11 +86,6 @@ export interface VoiceSession {
    */
   probe: () => Promise<ProbeResult>
   /**
-   * The loudest the input was in the last probe, RMS: the room, on a screen
-   * that has not asked for a note yet. 0 before any probe.
-   */
-  roomLevel: () => number
-  /**
    * Start the analyser without keeping any of it. Levels only flow
    * while the stream believes it is recording, so a live meter shown
    * BEFORE a take — the one that tells someone the app can hear them —
@@ -126,7 +121,6 @@ export function createVoiceSession(consumerId: string): VoiceSession {
   let opening = false
   /** Set by close(): an await that lands after it builds nothing. */
   let closed = false
-  let room = 0
 
   function teardownAudio(): void {
     f0?.dispose()
@@ -172,8 +166,7 @@ export function createVoiceSession(consumerId: string): VoiceSession {
     // Drain the probe frames so they can't leak into the next take. f0 is
     // gone if the session closed while we waited (Stop, or leaving the page).
     f0?.takeFrames()
-    room = f0?.maxLevel() ?? 0
-    return room
+    return f0?.maxLevel() ?? 0
   }
 
   return {
@@ -218,8 +211,6 @@ export function createVoiceSession(consumerId: string): VoiceSession {
       if (second > QUIET_RMS) return 'ok'
       return second > SILENCE_RMS ? 'quiet' : 'silent'
     },
-
-    roomLevel: () => room,
 
     arm(): void {
       f0?.startTask()

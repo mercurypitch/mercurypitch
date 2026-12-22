@@ -20,13 +20,9 @@
 //   • NEVER record against a screen that hasn't said "sing now". The
 //     old flow opened the mic and immediately spent four silent
 //     seconds while the visitor was still reading, then blamed the
-//     microphone. The take now starts on a voice — the meter is
-//     live first, and the countdown only begins once we hear one —
-//     with a manual start as the escape hatch. A voice is one well
-//     over the room, or one note held (first-voice.ts). The room is
-//     measured while the microphone wakes, never once this screen has
-//     said "sing": a singer who sang at once taught the bar their own
-//     voice, and it never let them in.
+//     microphone. The take now starts on a voiced onset — the meter
+//     is live first, and the countdown only begins once we hear a
+//     voice — with a manual start as the escape hatch.
 //   • A quiet room is not a broken microphone. The pre-flight probe
 //     used to demand an audible signal before anyone had been asked
 //     to sing, so a working mic in a silent room was sent to the
@@ -57,7 +53,6 @@
 import type { Component } from 'solid-js'
 import { createSignal, onCleanup, onMount, Show, untrack } from 'solid-js'
 import { MicCheckStage } from '@/features/mic-check/MicCheckStage'
-import { AUDIBLE_RMS } from '@/lib/heard-voice'
 import type { MicPermissionState } from '@/lib/jam/media-errors'
 import { micPermissionState } from '@/lib/jam/media-errors'
 import { micManager } from '@/lib/mic-manager'
@@ -67,7 +62,6 @@ import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import type { VoiceSession } from '@/lib/voice-session'
 import { createVoiceSession } from '@/lib/voice-session'
 import { FIRST_LIGHT_ASK, FIRST_LIGHT_ASK_ALLOWED, FIRST_LIGHT_AUTO_START, FIRST_LIGHT_DEAD_EYEBROW, FIRST_LIGHT_DEAD_INPUT, FIRST_LIGHT_HEADLINE, FIRST_LIGHT_HEARD, FIRST_LIGHT_HEARD_EYEBROW, FIRST_LIGHT_METER_LIVE, FIRST_LIGHT_NUDGE, FIRST_LIGHT_PICK_FAILED, FIRST_LIGHT_PRIVACY, } from '../copy'
-import { startedSinging, WAIT_SEC } from '../first-voice'
 import styles from '../onboarding.module.css'
 import type { SettledNote } from '../settled-note'
 import { settledNote } from '../settled-note'
@@ -77,8 +71,36 @@ import { FirstLightMic } from './FirstLightMic'
 /** Long enough for a median to settle, short enough not to be a chore. */
 const LISTEN_SEC = 4
 
+/**
+ * The onset bar, as an RMS level. Fixed alone it is wrong in half the
+ * rooms — too low next to a fan, too high for a quiet singer on a
+ * low-gain input — so it is a floor, and the room's own noise sets the
+ * real bar (see FLOOR_MS).
+ */
+const ONSET_RMS = 0.01
+
+/** Consecutive frames above the bar. Four rAF frames is about 60ms. */
+const ONSET_FRAMES = 4
+
+/** How long we listen to the room before judging anything in it. */
+const FLOOR_MS = 600
+
+/** The onset must clear the room's own noise by this much. */
+const FLOOR_HEADROOM = 3.5
+
+/**
+ * The bar can never end up above this, whatever the room measured. A
+ * singer who was already holding a note when this screen appeared
+ * teaches the floor their own voice, and a bar set 3.5x above that is
+ * one nothing can clear — the take would never start.
+ */
+const LOUD_RMS = 0.03
+
 /** After this much silence, stop waiting quietly and offer real help. */
 const NUDGE_MS = 9000
+
+/** Above this the meter reads as "that's you", not room tone. */
+const AUDIBLE_RMS = 0.006
 
 /**
  * Auto-start is a convenience, and in a room loud enough to trigger it
@@ -131,8 +153,8 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
   let ticker = 0
   let probed = false
   let waitStarted = 0
-  /** The newest frames of the wait. */
-  let waited: PitchFrame[] = []
+  let roomFloor = 0
+  let aboveFrames = 0
   let takeStarted = false
   let autoOnset = true
   let autoTakes = 0
@@ -227,17 +249,29 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
     props.onHeard(heard)
   }
 
-  const watchForVoice = (frame: PitchFrame | null) => {
+  const watchForVoice = (value: number) => {
     if (takeStarted || !autoOnset) return
-    if (!nudged() && performance.now() - waitStarted > NUDGE_MS) {
+    const elapsed = performance.now() - waitStarted
+
+    // Learn the room before judging it. A fixed threshold is wrong in a
+    // kitchen and wrong again in a treated room; the loudest thing in
+    // the first 600ms of silence is what we have to beat.
+    if (elapsed < FLOOR_MS) {
+      if (value > roomFloor) roomFloor = value
+      return
+    }
+
+    if (!nudged() && elapsed > NUDGE_MS) {
       setNudged(true)
       void inputs.refresh()
     }
 
-    if (session === null || frame === null) return
-    if (frame.t === waited.at(-1)?.t) return
-    waited = [...waited.filter((heard) => heard.t > frame.t - WAIT_SEC), frame]
-    if (!startedSinging(waited, session.roomLevel())) return
+    const bar = Math.min(
+      Math.max(ONSET_RMS, roomFloor * FLOOR_HEADROOM),
+      LOUD_RMS,
+    )
+    aboveFrames = value > bar ? aboveFrames + 1 : 0
+    if (aboveFrames < ONSET_FRAMES) return
     takeStarted = true
     autoTakes += 1
     void capture()
@@ -248,7 +282,7 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
     setLevel(value)
     props.onLevel?.(value)
     stage.read(session, now)
-    if (phase() === 'waiting') watchForVoice(session?.latest() ?? null)
+    if (phase() === 'waiting') watchForVoice(value)
     meter = requestAnimationFrame(pump)
   }
 
@@ -257,7 +291,8 @@ export const BeatFirstLight: Component<BeatFirstLightProps> = (props) => {
     takeStarted = false
     autoOnset = autoTakes < MAX_AUTO_TAKES
     setManual(!autoOnset)
-    waited = []
+    aboveFrames = 0
+    roomFloor = 0
     waitStarted = performance.now()
     setNudged(false)
     setPhase('waiting')

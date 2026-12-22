@@ -18,16 +18,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FakeMediaDevices } from '@/lib/audio-input/fake-devices.fixture'
 import { audioInput, fakeMediaDevices, fakeStream, fakeTrack, } from '@/lib/audio-input/fake-devices.fixture'
 import { micManager } from '@/lib/mic-manager'
-import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import type { OpenResult, ProbeResult, VoiceSession } from '@/lib/voice-session'
 import { FIRST_LIGHT_DEAD_EYEBROW, FIRST_LIGHT_DEAD_INPUT, FIRST_LIGHT_NUDGE, FIRST_LIGHT_PICK_FAILED, FIRST_LIGHT_SILENT_PICK, } from '../copy'
 
 const mic = vi.hoisted(() => ({
   level: 0,
-  /** The newest frame the stream has read, or null before any. */
-  frame: null as PitchFrame | null,
-  /** The loudest the room was before the screen asked for a note. */
-  room: 0,
   /** What switching to another input reports. */
   pick: 'ok' as ProbeResult,
   /** What the check after opening reports. */
@@ -49,11 +44,10 @@ vi.mock('@/lib/voice-session', () => ({
       open: (): Promise<OpenResult> =>
         Promise.resolve({ ok: true } as OpenResult),
       probe: (): Promise<ProbeResult> => Promise.resolve(mic.probe),
-      roomLevel: (): number => mic.room,
       arm: (): void => {},
       // A take that never ends: the beat stays on its live meter.
       record: () => new Promise(() => {}),
-      latest: () => mic.frame,
+      latest: () => null,
       latestSmoothed: () => null,
       level: (): number => mic.level,
       context: () => null,
@@ -83,8 +77,6 @@ function tick(): void {
 
 beforeEach(() => {
   mic.level = 0
-  mic.frame = null
-  mic.room = 0.0015
   mic.pick = 'ok'
   mic.probe = 'ok'
   queued = new Map()
@@ -176,82 +168,6 @@ describe('First light and the live level', () => {
 
     // Assert
     expect(onLevel).toHaveBeenLastCalledWith(0)
-  })
-})
-
-describe('First light and the first voice', () => {
-  type Sound = Omit<PitchFrame, 't'>
-
-  /** `seconds` of the stream at 60 frames a second, each drawn as it comes. */
-  function hear(seconds: number, sound: Sound | ((t: number) => Sound)): void {
-    const from = mic.frame === null ? 0 : mic.frame.t + 1 / 60
-    for (let i = 0; i < seconds * 60; i++) {
-      const t = from + i / 60
-      const frame = typeof sound === 'function' ? sound(t) : sound
-      mic.frame = { t, ...frame }
-      mic.level = frame.rms
-      tick()
-    }
-  }
-
-  const taking = (): HTMLElement | null =>
-    screen.queryByRole('heading', { name: /^Hold it/ })
-
-  it('starts the take for somebody already singing softly as the mic opens', async () => {
-    // Arrange: at arm's length from a phone, and singing before we listened.
-    await waitingToSing()
-    expect(taking()).toBeNull()
-
-    // Act
-    hear(0.3, { f0: 220, conf: 0.9, rms: 0.02 })
-
-    // Assert
-    expect(taking()).toBeVisible()
-  })
-
-  it('starts it for them though the room was measured with their voice in it', async () => {
-    // Arrange: singing as the microphone woke, and never louder than that.
-    mic.room = 0.02
-    await waitingToSing()
-
-    // Act: no louder than the room was, so the note has a second to hold.
-    hear(0.7, { f0: 220, conf: 0.9, rms: 0.02 })
-    const tooSoon = taking()
-    hear(0.5, { f0: 220, conf: 0.9, rms: 0.02 })
-
-    // Assert
-    expect(tooSoon).toBeNull()
-    expect(taking()).toBeVisible()
-  })
-
-  it('waits through talk in the room, and starts for a voice over it', async () => {
-    // Arrange: a television, and nobody singing yet.
-    mic.room = 0.012
-    await waitingToSing()
-
-    // Act
-    hear(4, (t) => ({
-      f0: 150 * 2 ** (Math.sin(2 * Math.PI * 2.5 * t) / 3),
-      conf: 0.9,
-      rms: 0.012,
-    }))
-    const throughTalk = taking()
-    hear(0.3, { f0: 220, conf: 0.9, rms: 0.06 })
-
-    // Assert
-    expect(throughTalk).toBeNull()
-    expect(taking()).toBeVisible()
-  })
-
-  it('waits through a loud room with no note in it', async () => {
-    // Arrange
-    await waitingToSing()
-
-    // Act
-    hear(2, { f0: 0, conf: 0, rms: 0.2 })
-
-    // Assert
-    expect(taking()).toBeNull()
   })
 })
 

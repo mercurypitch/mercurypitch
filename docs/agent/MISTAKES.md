@@ -594,9 +594,9 @@ must import the inventory in a child Node process as well as through Vitest.
 ### Start a take on what the screen draws, never on a bar learned from the room
 
 **Symptom:** on a phone the onboarding's first note drew the singer's line and caught no note, however long they sang. Stopped, and started again after a breath, it caught the note in three seconds (TestFlight 0.8.61, reproduced at 0.02 RMS for 14 s).
-**Cause:** the take began once the level passed 3.5 times the loudest sound of the mic's first 0.6 s, up to a cap of 0.03. Somebody already singing as the mic opened set that bar with their own voice, and a phone at arm's length never reaches the cap. The line was drawn by another rule, anything over 0.006, so the screen said it heard them. The web's First Light had the same bar.
+**Cause:** the take began once the level passed 3.5 times the loudest sound of the mic's first 0.6 s, up to a cap of 0.03. Somebody already singing as the mic opened set that bar with their own voice, and a phone at arm's length never reaches the cap. The line was drawn by another rule, anything over 0.006, so the screen said it heard them. The web's First Light still has that bar, with a button to start by hand under it.
 **Rule:** one function says whether a frame is a voice, and whatever draws it, begins a take on it or scores it asks that function. Learn nothing from a sound that may already be the singer: measure a room before the screen asks for a note, and let a note held for a second in whatever it measured. Test with a soft voice that is sounding before the mic opens, and with talk in the room.
-**See:** `src/lib/heard-voice.ts`, `apps/mercurypitch/src/onboarding/first-note.ts`, `src/features/onboarding/first-voice.ts`
+**See:** `src/lib/heard-voice.ts`, `apps/mercurypitch/src/onboarding/first-note.ts`
 
 ## Framework
 
