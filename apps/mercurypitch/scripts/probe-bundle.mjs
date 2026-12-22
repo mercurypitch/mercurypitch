@@ -156,6 +156,8 @@ function parseArgs(argv) {
     exercisesOnly: false,
     noticesOnly: false,
     onboardingOnly: false,
+    onboardingFrame: null,
+    onboardingWalk: null,
     noticeLog: null,
     noticeFrame: null,
     safeFrame: null,
@@ -180,6 +182,9 @@ function parseArgs(argv) {
     else if (flag === '--exercises-only') args.exercisesOnly = true
     else if (flag === '--notices-only') args.noticesOnly = true
     else if (flag === '--onboarding-only') args.onboardingOnly = true
+    else if (flag === '--onboarding-frame')
+      args.onboardingFrame = argv[(i += 1)]
+    else if (flag === '--onboarding-walk') args.onboardingWalk = argv[(i += 1)]
     else if (flag === '--notice-log') args.noticeLog = argv[(i += 1)]
     else if (flag === '--notice-frame') args.noticeFrame = argv[(i += 1)]
     else if (flag === '--safe-frame') args.safeFrame = argv[(i += 1)]
@@ -5349,6 +5354,13 @@ async function main() {
       : `karaoke import: off, a ${imports.target} build; the library must not offer it`,
   ]
   const failures = []
+  // `--onboarding-frame 390x844` walks one of them, so the four can run side
+  // by side: one takes about five minutes.
+  const onboardingFrames = ONBOARDING_FRAMES.filter(
+    ({ width, height }) =>
+      args.onboardingFrame === null ||
+      args.onboardingFrame === `${width}x${height}`,
+  )
   if (args.dist !== null) {
     try {
       steps.push(checkNativeCopy(args.dist))
@@ -5395,7 +5407,7 @@ async function main() {
     for (const frame of args.noticesOnly ? noticeFrames : []) {
       await walkNoticesFrame(frame)
     }
-    for (const frame of args.onboardingOnly ? ONBOARDING_FRAMES : []) {
+    for (const frame of args.onboardingOnly ? onboardingFrames : []) {
       await walkOnboardingFrame(frame)
     }
     for (const frame of args.landscapeOnly ||
@@ -5537,7 +5549,7 @@ async function main() {
               : args.noticesOnly
                 ? `notices only, ${NOTICE_FRAMES.map((f) => f.name).join(', ')}`
                 : args.onboardingOnly
-                  ? `the onboarding only, ${ONBOARDING_FRAMES.length} frames${imports.importing ? '' : ' (not in this build)'}`
+                  ? `the onboarding only, ${onboardingFrames.map(({ width, height }) => `${width}x${height}`).join(', ')}${args.onboardingWalk === null ? '' : `, "${args.onboardingWalk}"`}${imports.importing ? '' : ' (not in this build)'}`
                   : `${FRAMES.length} frames`
   console.log(`\nprobe-bundle: every step passed (${args.theme}, ${scope}).`)
 }
