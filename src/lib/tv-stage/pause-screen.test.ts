@@ -18,10 +18,11 @@ import type { LyricWindowSegment } from '@/lib/lyric-window-script'
 import { tvStageLayout } from '@/lib/tv-stage/layout'
 import type { TvStageState, TvStageTurn } from '@/lib/tv-stage/model'
 import { LONG_AGO } from '@/lib/tv-stage/model'
-import { drawPauseScreen, PAUSE_WORDS, playMarkPoints, } from '@/lib/tv-stage/pause-paint'
+import { drawPauseScreen, playMarkPoints } from '@/lib/tv-stage/pause-paint'
 import { formatClock, knobX, lineToSing, PAUSE_FADE_MS, pauseLayout, pauseScreenOf, pauseTimes, } from '@/lib/tv-stage/pause-screen'
 import { recordingContext, recordingSprites, } from '@/lib/tv-stage/recording-context.fixture'
 import { createSpriteCache } from '@/lib/tv-stage/sprites'
+import { STAGE_ENGLISH } from '@/lib/tv-stage/stage-words'
 
 const LYRICS: LyricWindowSegment[] = [
   { at: 0, current: [], next: 'Hold the light', words: [] },
@@ -239,9 +240,9 @@ describe('what it says', () => {
     const { texts } = drawn(state({ position: 4.7, playing: false }))
 
     expect(texts.map((t) => t.text)).toEqual([
-      PAUSE_WORDS.paused,
+      STAGE_ENGLISH.paused,
       'River Road',
-      PAUSE_WORDS.next,
+      STAGE_ENGLISH.next,
       'Hold the light',
       '0:04',
       '−4:01',
@@ -252,7 +253,7 @@ describe('what it says', () => {
     const { texts } = drawn(state({ position: 0, playing: false }))
 
     expect(texts.map((t) => t.text)).toEqual([
-      PAUSE_WORDS.ready,
+      STAGE_ENGLISH.ready,
       'River Road',
       'Press play on your phone to start',
       '0:00',

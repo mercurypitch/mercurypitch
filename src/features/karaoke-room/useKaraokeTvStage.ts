@@ -27,6 +27,10 @@
 //   frame is built on the one before it, whose clock it carries again if
 //   its own reading is not a number (feed.ts).
 //
+// The page does not know the phone's language, so the song and the idle bring
+// the lines it writes by itself, and go again when the app turns to another
+// language (phone-words.ts).
+//
 // Nothing is sent while the TV shows anything else, but for the idle as the
 // room closes, and nothing at all on a phone that cannot give a TV the stage.
 
@@ -34,7 +38,8 @@ import type { Accessor } from 'solid-js'
 import { createEffect, createMemo, createSignal, on, onCleanup } from 'solid-js'
 import type { HostedMixerControls } from '@/components/stem-mixer-hosting'
 import { singerSince, tvStageFrame, tvStageScore, tvStageSong, } from '@/lib/tv-stage/feed'
-import type { TvStageFrame, TvStageReading, TvStageScore, TvStageSong, } from '@/lib/tv-stage/protocol'
+import { createPhoneWords, withWords } from '@/lib/tv-stage/phone-words'
+import type { TvStageFrame, TvStageIdle, TvStageReading, TvStageScore, TvStageSong, } from '@/lib/tv-stage/protocol'
 import { TV_STAGE_IDLE } from '@/lib/tv-stage/protocol'
 import { liveMicFeed } from '@/stores/live-mic-store'
 import type { NativeDeviceApi, NativeTvStage, } from '@/stores/native-shell-store'
@@ -149,11 +154,16 @@ export function useKaraokeTvStage(options: KaraokeTvStageOptions): void {
     showing() ? songOf(options.mixer(), options.title()) : null,
   )
 
-  // The song, or idle, whenever the TV starts showing the stage or the song
-  // changes while it does.
+  const words = createPhoneWords()
+  const say = (message: TvStageSong | TvStageIdle): void => {
+    stage.send(withWords(message, words()))
+  }
+
+  // The song, or idle, whenever the TV starts showing the stage, or the song
+  // or the phone's language changes while it does.
   createEffect(
-    on([showing, song], ([shown, current]) => {
-      if (shown) stage.send(current ?? TV_STAGE_IDLE)
+    on([showing, song, words], ([shown, current]) => {
+      if (shown) say(current ?? TV_STAGE_IDLE)
     }),
   )
 
@@ -175,6 +185,6 @@ export function useKaraokeTvStage(options: KaraokeTvStageOptions): void {
   // comes back to the stage after the room closed gets idle, not the old
   // song.
   onCleanup(() => {
-    stage.send(TV_STAGE_IDLE)
+    say(TV_STAGE_IDLE)
   })
 }

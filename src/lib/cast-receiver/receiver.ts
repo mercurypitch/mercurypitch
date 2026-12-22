@@ -19,7 +19,8 @@
 //   closes, so a TV is not left on the idle screen; a sender that comes back
 //   in time keeps it. A receiver that starts with no sender waits the same.
 //   A user who stops casting closes it at once: the SDK does that itself
-//   (caf-host.ts), so this is for a sender that dropped off.
+//   (caf-host.ts), so this is for a sender that dropped off. The idle screen
+//   stays in that phone's language, for nobody else has chosen one.
 // - REQ-TV-111: a reply that would not fit in one Cast message is not sent.
 //
 // Anything else is dropped, as the stage drops what it does not know.
@@ -28,6 +29,7 @@
 
 import type { TvStageMessage } from '@/lib/tv-stage/protocol'
 import { readTvStageValue, TV_STAGE_IDLE, TV_STAGE_PROTOCOL, } from '@/lib/tv-stage/protocol'
+import type { TvStageWords } from '@/lib/tv-stage/stage-words'
 import type { CastCapabilities } from './capabilities'
 import { CAST_IDLE_CLOSE_MS, CAST_MESSAGE_LIMIT_BYTES } from './cast-config'
 import { readCastControl } from './control'
@@ -90,6 +92,8 @@ export function runCastReceiver(
   const clock = deps.clock ?? createSenderClock()
   let stopDemo: (() => void) | null = null
   let cancelClose: (() => void) | null = null
+  /** The stage's lines as the last phone sent them. */
+  let words: TvStageWords | undefined
 
   const reply = (senderId: string, data: unknown): void => {
     if (castMessageBytes(data) > CAST_MESSAGE_LIMIT_BYTES) return
@@ -130,6 +134,7 @@ export function runCastReceiver(
     const message = readTvStageValue(data)
     if (message !== null) {
       endDemo()
+      if (message.kind !== 'frame') words = message.words
       deps.stage.receive(
         message.kind === 'frame'
           ? { ...message, at: clock.toLocal(message.at, deps.now()) }
@@ -171,7 +176,7 @@ export function runCastReceiver(
     if (host.senderCount() > 0) return
     endDemo()
     clock.reset()
-    deps.stage.receive(TV_STAGE_IDLE)
+    deps.stage.receive({ ...TV_STAGE_IDLE, words })
     closeLater()
   })
 

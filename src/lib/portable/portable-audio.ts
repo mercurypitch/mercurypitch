@@ -163,7 +163,13 @@ function sliceBuffer(
   return slice
 }
 
+// The errors of a song that will not pack carry a `why`, the code a device
+// sends to another one that speaks another language (lib/sync/sync-words.ts).
+// Their English is written out here as well, so that the jam room and the
+// other places that share a song need nothing of the sync's to throw them.
+
 export class StemEncodeUnsupportedError extends Error {
+  readonly why = { code: 'cannotEncode' } as const
   constructor() {
     super('This browser cannot encode audio, so the song cannot be shared.')
     this.name = 'StemEncodeUnsupportedError'
@@ -178,6 +184,7 @@ export class StemEncodeUnsupportedError extends Error {
  * of them can mistake it for a failure worth reporting.
  */
 export class StemEncodeAbortedError extends Error {
+  readonly why = { code: 'packingStopped' } as const
   constructor() {
     super('Packing was stopped.')
     this.name = 'StemEncodeAbortedError'
@@ -284,6 +291,10 @@ export async function encodeStemToAac(
   await output.finalize()
 
   const buffer = output.target.buffer
-  if (buffer === null) throw new Error('Encoding produced no output.')
+  if (buffer === null) {
+    throw Object.assign(new Error('Encoding produced no output.'), {
+      why: { code: 'nothingEncoded' } as const,
+    })
+  }
   return new Uint8Array(buffer)
 }

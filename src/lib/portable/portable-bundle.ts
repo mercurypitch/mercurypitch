@@ -109,9 +109,15 @@ export function decodePrep(bytes: Uint8Array): PortablePrep | null {
 }
 
 export class PortablePartCorruptError extends Error {
+  /** Its code between two devices (lib/sync/sync-words.ts). */
+  readonly why: {
+    readonly code: 'partNotIntact'
+    readonly part: PortablePartId
+  }
   constructor(part: PortablePartId) {
     super(`The ${part} part did not arrive intact.`)
     this.name = 'PortablePartCorruptError'
+    this.why = { code: 'partNotIntact', part }
   }
 }
 

@@ -11,8 +11,8 @@
 // "Karaoke" is the room's name and stays as it is. "Send songs" and
 // "Receive songs" in the hints name the two big buttons the dialog opens
 // with ("Send songs from this device", "Receive songs on this device"):
-// translate them as those buttons begin. A device's name ({device}) is the
-// one it reports ("Chrome on Mac", "Living room TV"), or `anotherDevice` or
+// translate them as those buttons begin. A device's name ({device}) is one
+// of device-label.messages.ts ("iPhone", "Computer"), or `anotherDevice` or
 // `thatDevice` when it reports none. Sizes ({free}, {quota}, {size}) come
 // written with their unit ("500.0 MB"), as do a time ({time}, "4.8 s") and a
 // speed ({speed}, "2.3 MB/s"); {pct} is a whole number of percent.

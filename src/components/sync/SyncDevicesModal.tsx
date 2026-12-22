@@ -17,6 +17,7 @@ import { needsSongIdentity, repairMissingSongIdentities, songIdentityUnavailable
 import { formatBytes } from '@/lib/fetch-progress'
 import { jamSignalingIsMocked } from '@/lib/jam/signaling'
 import { isCompleteRoomCode, normalizeRoomCode, ROOM_CODE_LENGTH, } from '@/lib/room-code'
+import { syncFailureLine, syncTitle } from '@/lib/sync/sync-words'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 // From uvr-store, NOT app-store, although app-store re-exports it: this
 // modal is lazy-loaded by the standalone Karaoke Night page, and its
@@ -834,8 +835,8 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                       data-direction={t.direction}
                     >
                       <div class={styles.transferHead}>
-                        <span class={styles.transferTitle} title={t.title}>
-                          {t.title}
+                        <span class={styles.transferTitle} title={syncTitle(t)}>
+                          {syncTitle(t)}
                         </span>
                         <span
                           class={`${styles.transferState} ${
@@ -870,10 +871,8 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                           <p class={styles.transferNote}>{numbers()}</p>
                         )}
                       </Show>
-                      <Show when={t.status === 'failed' && t.message}>
-                        {(message) => (
-                          <p class={styles.transferNote}>{message()}</p>
-                        )}
+                      <Show when={t.status === 'failed' && syncFailureLine(t)}>
+                        {(line) => <p class={styles.transferNote}>{line()}</p>}
                       </Show>
                     </div>
                   )}

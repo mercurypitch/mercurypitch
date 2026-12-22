@@ -20,41 +20,25 @@ import { storageEstimate } from '@/db/durable-write'
 import { requestPersistentStorage } from '@/db/persistent-storage'
 import { buildPortableBundle, importPortableBundle, } from '@/db/services/portable-bundle-service'
 import { repairMissingSongIdentities } from '@/db/services/song-identity-service'
-import { formatBytes } from '@/lib/fetch-progress'
 import { awaitDirectRoute } from '@/lib/jam/jam-song-transfer'
 import { platform } from '@/lib/platform'
 import type { PortableBundleManifest } from '@/lib/portable/portable-bundle'
 import { isReadableManifest } from '@/lib/portable/portable-bundle'
 import { normalizeRoomCode } from '@/lib/room-code'
-import { syncDeviceLabel } from '@/lib/sync/device-label'
+import type { SyncDevice } from '@/lib/sync/device-label'
+import { syncDevice, syncDeviceLabel, syncDeviceName, } from '@/lib/sync/device-label'
 import type { SyncPeer } from '@/lib/sync/sync-peer'
 import { createSyncPeer } from '@/lib/sync/sync-peer'
 import type { BundleReceiver, BundleSender, SyncWireMessage, } from '@/lib/sync/sync-protocol'
 import { isSyncWireMessage, receiveBundleOverWire, sendBundleOverWire, } from '@/lib/sync/sync-protocol'
+import { SYNC_SESSION, SYNC_SESSION_ENGLISH, } from '@/lib/sync/sync-session.messages'
+import type { SyncFailure, SyncReason } from '@/lib/sync/sync-words'
+import { failureFrom, failureOnWire, syncFailure, syncFailureLine, syncTitle, } from '@/lib/sync/sync-words'
 import { showNotification } from '@/stores/notifications-store'
 import type { SyncSummaryActivity } from '@/stores/sync-ui-store'
 import { registerSyncUiLifecycle, setSyncSessionLive, setSyncSummary, syncModalOpen, } from '@/stores/sync-ui-store'
 import type { UvrSession } from '@/stores/uvr-store'
 import { getAllUvrSessions, getUvrSession, initSessionStore, } from '@/stores/uvr-store'
-
-/**
- * Song audio must never cross a TURN relay — it is the same bandwidth
- * rule the jam room enforces, for the same reason: the relay is a shared,
- * metered resource and a library is gigabytes.
- */
-const RELAY_REFUSAL =
-  'These devices could only reach each other through a relay, and songs are too big to send that way. Put both on the same Wi-Fi and try again.'
-
-/**
- * Different problem, different sentence.
- *
- * "We could not work out how you are connected" is not "you are on
- * different networks", and telling somebody to change their Wi-Fi when
- * their Wi-Fi was never the problem sends them off to check a VPN,
- * restart a router, and come back to find it working anyway.
- */
-const ROUTE_UNKNOWN_REFUSAL =
-  'Could not confirm a direct connection between these devices, so the song was not sent. Wait a moment and press Send again.'
 
 export type SyncSessionState = 'idle' | 'starting' | 'waiting' | 'connected'
 
@@ -81,7 +65,9 @@ export interface SyncTransfer {
   bytes: number
   elapsedMs?: number
   mbps?: number
+  /** Why it failed: English, and what it is written from in any language. */
   message?: string
+  why?: SyncReason
 }
 
 /**
@@ -112,9 +98,20 @@ function summaryActivity(t: SyncTransfer): SyncSummaryActivity {
 
 const [syncState, setSyncState] = createSignal<SyncSessionState>('idle')
 const [syncRoomId, setSyncRoomId] = createSignal<string | null>(null)
-const [syncError, setSyncError] = createSignal<string | null>(null)
-/** The far device's self-given name, once its channel is open. */
-const [syncPeerLabel, setSyncPeerLabel] = createSignal<string | null>(null)
+const [syncFailed, setSyncFailed] = createSignal<SyncFailure | null>(null)
+
+/** What went wrong with the session, in the language the app speaks now. */
+function syncError(): string | null {
+  const failure = syncFailed()
+  return failure === null ? null : syncFailureLine(failure)
+}
+/** The far device as it names itself, once its channel is open. */
+const [peerDevice, setPeerDevice] = createSignal<SyncDevice | null>(null)
+
+function syncPeerLabel(): string | null {
+  const device = peerDevice()
+  return device === null ? null : syncDeviceName(device)
+}
 /** What the far device says it can still hold, once it has said. */
 const [syncPeerRoom, setSyncPeerRoom] = createSignal<{
   freeBytes: number
@@ -221,13 +218,24 @@ export async function ownRoom(): Promise<{
  */
 export async function roomFor(
   bytes: number,
-): Promise<{ ok: true } | { ok: false; message: string }> {
+): Promise<{ ok: true } | ({ ok: false } & SyncFailure)> {
   const room = await ownRoom()
   if (room === null || room.freeBytes >= bytes) return { ok: true }
+  const { freeBytes: free, quota } = room
   return {
     ok: false,
-    message: `This device has about ${formatBytes(room.freeBytes)} free for the app (out of ${formatBytes(room.quota)}), and the song needs ${formatBytes(bytes)}.`,
+    ...syncFailure({ code: 'noRoomHere', free, quota, needs: bytes }),
   }
+}
+
+/** What to say of a song the far device cannot hold. */
+function noRoomThere(
+  code: 'noRoomThere' | 'noRoomThereRoughly',
+  free: number,
+  needs: number,
+): SyncFailure {
+  const device = peerDevice() ?? undefined
+  return syncFailure({ code, device, free, needs })
 }
 
 /**
@@ -300,7 +308,7 @@ async function announceSelf(peerId: string): Promise<void> {
   // exists to prevent.
   peer?.sendControl(peerId, {
     type: 'sync-hello',
-    label: syncDeviceLabel(),
+    ...syncDevice(),
     ...(room === null ? {} : { freeBytes: room.freeBytes, quota: room.quota }),
   })
   // The library must actually be loaded before its hashes are read: a
@@ -327,7 +335,7 @@ async function announceSelf(peerId: string): Promise<void> {
   // self-contained shape.
   peer?.sendControl(peerId, {
     type: 'sync-hello',
-    label: syncDeviceLabel(),
+    ...syncDevice(),
     ...(room === null ? {} : { freeBytes: room.freeBytes, quota: room.quota }),
     songHashes,
   })
@@ -375,11 +383,11 @@ function upsertTransfer(
  * receiver, no promise to reject — so whatever kills the conversation has
  * to close them by hand or they wait for ever.
  */
-function failPreparingRows(message: string): void {
+function failPreparingRows(failure: SyncFailure): void {
   setSyncTransfers((list) =>
     list.map((t) =>
       t.status === 'preparing'
-        ? { ...t, status: 'failed' as const, message }
+        ? { ...t, status: 'failed' as const, ...failure }
         : t,
     ),
   )
@@ -399,7 +407,8 @@ function ensurePeer(): SyncPeer {
       // the same code is left connected but never spoken to.
       if (activePeerId === null) {
         activePeerId = peerId
-        setSyncPeerLabel(displayName)
+        const device = { label: displayName }
+        setPeerDevice(device)
         setSyncState('connected')
         // The arrival deadline may have already fired and left "nobody
         // joined with that code" on screen. A device just joined with
@@ -411,7 +420,10 @@ function ensurePeer(): SyncPeer {
         // a comeback (REQ-SYNC-035) is otherwise a silent text change on
         // the corner chip.
         if (peerDropped && !syncModalOpen()) {
-          showNotification(`Reconnected to ${displayName}.`, 'success')
+          showNotification(
+            SYNC_SESSION.reconnected({ device: syncDeviceName(device) }),
+            'success',
+          )
         }
         peerDropped = false
         void announceSelf(peerId)
@@ -421,14 +433,14 @@ function ensurePeer(): SyncPeer {
       if (peerId !== activePeerId) return
       activePeerId = null
       peerDropped = true
-      setSyncPeerLabel(null)
+      setPeerDevice(null)
       setSyncPeerRoom(null)
       // The library announcement dies with the device that made it; the
       // next hello (same device back, or a different one) speaks anew.
       setSyncPeerSongs(null)
-      const gone = 'The other device left.'
-      activeSender?.abort(gone)
-      activeReceiver?.abort(gone)
+      const gone = syncFailure('left')
+      activeSender?.abort(gone.message, gone.why)
+      activeReceiver?.abort(gone.message, gone.why)
       // A song announced but never offered has no transfer object to
       // abort — only a row saying it is being packed. The device doing
       // the packing has gone, so that row would sit there for ever.
@@ -437,7 +449,7 @@ function ensurePeer(): SyncPeer {
       // Behind a closed dialog the only sign would be the corner chip
       // quietly changing its text; say it where notifications land.
       if (!closing && !syncModalOpen()) {
-        showNotification('The other device left the sync session.', 'warning')
+        showNotification(SYNC_SESSION.peerLeft, 'warning')
       }
       // The room is still open; the same code still works for a retry.
       if (syncState() === 'connected') {
@@ -452,7 +464,8 @@ function ensurePeer(): SyncPeer {
       if (peerId !== activePeerId || !isSyncWireMessage(raw)) return
       const msg = raw as SyncWireMessage
       if (msg.type === 'sync-hello') {
-        setSyncPeerLabel(msg.label)
+        const { label, kind } = msg
+        setPeerDevice(typeof label === 'string' ? { label, kind } : null)
         setSyncPeerRoom(
           msg.freeBytes === undefined
             ? null
@@ -508,8 +521,7 @@ function ensurePeer(): SyncPeer {
         if (pending !== undefined) {
           upsertTransfer(msg.fileHash, {
             status: 'failed',
-            message:
-              msg.message ?? 'The other device stopped preparing that song.',
+            ...failureFrom(msg, 'stoppedPreparing'),
           })
         }
         return
@@ -527,16 +539,19 @@ function ensurePeer(): SyncPeer {
       if (peerId !== activePeerId) return
       activeReceiver?.handleChunk(bytes)
     },
-    onError: (message) => {
-      setSyncError(message)
+    onError: (message, why) => {
+      // Signaling's own errors come without a code.
+      const general = syncState() === 'starting' ? 'couldNotOpen' : 'linkLost'
+      setSyncFailed(failureFrom({ message, why }, general))
     },
     onRoomClosed: () => {
       // Same courtesy as a leaving peer: with the dialog closed, the
       // chip vanishing is the only other sign the session is gone.
+      const ended = syncFailure('sessionEnded')
       if (!closing && !syncModalOpen()) {
-        showNotification('The sync session ended.', 'warning')
+        showNotification(syncFailureLine(ended), 'warning')
       }
-      resetSync('The sync session ended.')
+      resetSync(ended)
     },
   })
   return peer
@@ -559,26 +574,16 @@ function ensurePeer(): SyncPeer {
  */
 const PEER_ARRIVAL_MS = 30_000
 
-/** The exact text the deadline leaves behind, so it can be taken back. */
-const NOBODY_JOINED =
-  'No device joined with that code. Check the code on the other device, and that both are on the same Wi-Fi, then try again.'
-
-/** After a device has already been here, the code is not the suspect. */
-const PEER_NOT_BACK =
-  'The other device has not come back. It is still welcome on the same code.'
-
 /**
  * Retract the waiting warning, and nothing else.
  *
- * Scoped to those two messages on purpose: a transfer that failed for its
- * own reasons is still worth reading after a device reconnects, and
+ * Scoped to the deadline's two reasons on purpose: a transfer that failed
+ * for its own is still worth reading after a device reconnects, and
  * clearing the whole error slot would swallow it.
  */
 function clearWaitingError(): void {
-  const current = syncError()
-  if (current === NOBODY_JOINED || current === PEER_NOT_BACK) {
-    setSyncError(null)
-  }
+  const code = syncFailed()?.why.code
+  if (code === 'nobodyJoined' || code === 'notBack') setSyncFailed(null)
 }
 
 /** Poll until signaling has answered with an id, or give up. */
@@ -613,7 +618,7 @@ function armPeerArrivalDeadline(since: 'never-joined' | 'left'): void {
     console.info(
       `[sync] no peer in room ${syncRoomId() ?? '(none)'} after ${PEER_ARRIVAL_MS / 1000}s (${since})`,
     )
-    setSyncError(since === 'left' ? PEER_NOT_BACK : NOBODY_JOINED)
+    setSyncFailed(syncFailure(since === 'left' ? 'notBack' : 'nobodyJoined'))
   }, PEER_ARRIVAL_MS)
 }
 
@@ -623,7 +628,7 @@ function armPeerArrivalDeadline(since: 'never-joined' | 'left'): void {
  */
 export async function startSyncReceive(): Promise<string | null> {
   const p = ensurePeer()
-  setSyncError(null)
+  setSyncFailed(null)
   setSyncState('starting')
   // Ask before anything arrives, not after. Persistence is what stops the
   // browser reclaiming a library it just accepted, and on some platforms
@@ -638,10 +643,7 @@ export async function startSyncReceive(): Promise<string | null> {
     // Torn down rather than left half-open: the room may yet arrive on a
     // slow link, and a code the UI never showed is a room nobody can
     // join. Ending it cleanly is what makes "Try again" work.
-    const message =
-      syncError() ??
-      'Could not open a sync session. Check your connection and try again.'
-    resetSync(message)
+    resetSync(syncFailed() ?? syncFailure('couldNotOpen'))
     return null
   }
   setSyncRoomId(roomId)
@@ -664,11 +666,11 @@ export async function startSyncSend(roomId: string): Promise<boolean> {
   // different empty room rather than failing.
   const code = normalizeRoomCode(roomId)
   if (code === '') {
-    setSyncError('That does not look like a sync code.')
+    setSyncFailed(syncFailure('notACode'))
     setSyncState('idle')
     return false
   }
-  setSyncError(null)
+  setSyncFailed(null)
   setSyncState('starting')
   // Start naming unhashed songs while the devices find each other: the
   // send list shows once they have, and it lists only named songs as ready.
@@ -676,11 +678,7 @@ export async function startSyncSend(roomId: string): Promise<boolean> {
   await p.joinRoom(code, syncDeviceLabel())
   const peerId = await waitFor(() => p.getPeerId())
   if (peerId === null) {
-    if (syncError() === null) {
-      setSyncError(
-        'No answer for that code. Check it on the other device, then try again.',
-      )
-    }
+    if (syncFailed() === null) setSyncFailed(syncFailure('noAnswer'))
     setSyncState('idle')
     return false
   }
@@ -719,11 +717,11 @@ export async function sendSongToPeer(sessionId: string): Promise<SendResult> {
   if (session === undefined) {
     // Deleted between opening the modal and pressing Send. Saying so
     // beats a Send button that does nothing and explains nothing.
-    setSyncError('That song is no longer on this device.')
+    setSyncFailed(syncFailure('songGone'))
     return 'song-failed'
   }
   const fileHash = session.fileHash ?? sessionId
-  const title = session.originalFile?.name ?? 'Untitled song'
+  const title = session.originalFile?.name ?? SYNC_SESSION_ENGLISH.untitled
   const mine = generation
   const signal = packAbort
   /**
@@ -733,8 +731,17 @@ export async function sendSongToPeer(sessionId: string): Promise<SendResult> {
    * a cancellation for a row it is still showing as preparing, so a stray
    * one is a no-op rather than a way to kill a live transfer.
    */
-  const cancel = (message: string): void => {
-    p.sendControl(target, { type: 'sync-cancelled', fileHash, message })
+  const cancel = (failure: SyncFailure): void => {
+    p.sendControl(target, {
+      type: 'sync-cancelled',
+      fileHash,
+      ...failureOnWire(failure),
+    })
+  }
+  /** Turn the song down here: its row says why, and so does a notice. */
+  const refuse = (failure: SyncFailure): void => {
+    upsertTransfer(fileHash, { status: 'failed', ...failure })
+    showNotification(syncFailureLine(failure), 'warning')
   }
 
   setSyncBusy(true)
@@ -754,10 +761,8 @@ export async function sendSongToPeer(sessionId: string): Promise<SendResult> {
     // to say no.
     const connection = p.connectionTo(target)
     if (connection === null) {
-      const message = 'The connection to the other device is no longer open.'
       console.warn('[sync] refusing to send: no peer connection')
-      upsertTransfer(fileHash, { status: 'failed', message })
-      showNotification(message, 'warning')
+      refuse(syncFailure('notConnected'))
       return 'link-failed'
     }
     // Waits for ICE to settle rather than reading one sample. Pressing
@@ -768,10 +773,12 @@ export async function sendSongToPeer(sessionId: string): Promise<SendResult> {
     const route = await awaitDirectRoute(connection)
     console.info(`[sync] route to peer: ${route}`)
     if (route !== 'direct') {
-      const message =
-        route === 'relayed' ? RELAY_REFUSAL : ROUTE_UNKNOWN_REFUSAL
-      upsertTransfer(fileHash, { status: 'failed', message })
-      showNotification(message, 'warning')
+      // Song audio must never cross a TURN relay, the same rule the jam room
+      // enforces: the relay is a shared, metered resource and a library is
+      // gigabytes. "We could not work out how you are connected" is another
+      // problem and another sentence: telling somebody to change their Wi-Fi
+      // when it was never the problem sends them off to restart a router.
+      refuse(syncFailure(route === 'relayed' ? 'relayed' : 'routeUnknown'))
       return 'link-failed'
     }
 
@@ -783,9 +790,7 @@ export async function sendSongToPeer(sessionId: string): Promise<SendResult> {
     const far = syncPeerRoom()
     const estimate = estimatePackedBytes(session)
     if (far !== null && estimate > 0 && far.freeBytes < estimate) {
-      const message = `${syncPeerLabel() ?? 'That device'} has about ${formatBytes(far.freeBytes)} free and this song needs roughly ${formatBytes(estimate)}. Free some space over there and try again.`
-      upsertTransfer(fileHash, { status: 'failed', message })
-      showNotification(message, 'warning')
+      refuse(noRoomThere('noRoomThereRoughly', far.freeBytes, estimate))
       return 'song-failed'
     }
 
@@ -818,7 +823,7 @@ export async function sendSongToPeer(sessionId: string): Promise<SendResult> {
       // The peer is usually gone with the session, in which case this
       // goes nowhere and the far side's own peer-left handler closes the
       // row. It costs one frame to also cover the case where it is not.
-      cancel('The other device stopped before the song was ready.')
+      cancel(syncFailure('stoppedBeforeReady'))
       return 'link-failed'
     }
     const bytes = bundle.manifest.parts.reduce((n, part) => n + part.bytes, 0)
@@ -829,13 +834,12 @@ export async function sendSongToPeer(sessionId: string): Promise<SendResult> {
     // certain -- but refusing here means nothing moves at all.
     const room = syncPeerRoom()
     if (room !== null && room.freeBytes < bytes) {
-      const message = `${syncPeerLabel() ?? 'That device'} has about ${formatBytes(room.freeBytes)} free and this song needs ${formatBytes(bytes)}.`
-      upsertTransfer(fileHash, { status: 'failed', message })
+      const failure = noRoomThere('noRoomThere', room.freeBytes, bytes)
+      refuse(failure)
       // The one refusal after the promise that the far side can still
       // hear: its channel is fine, we simply packed something too big for
       // it. Telling it why beats leaving "preparing" on screen for ever.
-      cancel(message)
-      showNotification(message, 'warning')
+      cancel(failure)
       return 'song-failed'
     }
 
@@ -845,15 +849,14 @@ export async function sendSongToPeer(sessionId: string): Promise<SendResult> {
     if (channel !== null && channel.readyState !== 'open') {
       upsertTransfer(fileHash, {
         status: 'failed',
-        message:
-          'The connection to the other device dropped while the song was being packed.',
+        ...syncFailure('droppedWhilePacking'),
       })
       return 'link-failed'
     }
     if (channel === null) {
       upsertTransfer(fileHash, {
         status: 'failed',
-        message: 'The connection closed before the song could be sent.',
+        ...syncFailure('closedBeforeSent'),
       })
       return 'link-failed'
     }
@@ -889,17 +892,24 @@ export async function sendSongToPeer(sessionId: string): Promise<SendResult> {
       console.info(
         `[sync] sent "${title}": ${(bytes / (1024 * 1024)).toFixed(1)} MB in ${(elapsedMs / 1000).toFixed(1)}s (${mbps.toFixed(1)} MB/s) at ${bundle.manifest.song.quality}`,
       )
-      showNotification(`“${title}” is now on the other device.`, 'success')
+      showNotification(
+        SYNC_SESSION.sent({ title: syncTitle({ title }) }),
+        'success',
+      )
       return 'sent'
     } else if (outcome.outcome === 'already-there') {
       notePeerHasSong(fileHash)
       upsertTransfer(fileHash, { status: 'already', ratio: 1 })
       return 'already'
     } else {
-      upsertTransfer(fileHash, { status: 'failed', message: outcome.message })
+      const { message, why } = outcome
+      upsertTransfer(fileHash, { status: 'failed', message, why })
       if (!closing) {
         showNotification(
-          `“${title}” did not make it across: ${outcome.message}`,
+          SYNC_SESSION.notSent({
+            title: syncTitle({ title }),
+            why: syncFailureLine(outcome),
+          }),
           'error',
         )
       }
@@ -908,13 +918,12 @@ export async function sendSongToPeer(sessionId: string): Promise<SendResult> {
       return 'song-failed'
     }
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : 'The song could not be packed.'
-    upsertTransfer(fileHash, { status: 'failed', message })
+    const failure = failureFrom(err, 'notPacked')
+    upsertTransfer(fileHash, { status: 'failed', ...failure })
     // Packing threw. Whatever the far side is showing, it is no longer
     // true — and it is the one thing it cannot work out for itself.
-    cancel(message)
-    if (!closing) showNotification(message, 'error')
+    cancel(failure)
+    if (!closing) showNotification(syncFailureLine(failure), 'error')
     return 'song-failed'
   } finally {
     // Only if this job still owns the session — see `generation`.
@@ -924,14 +933,6 @@ export async function sendSongToPeer(sessionId: string): Promise<SendResult> {
     }
   }
 }
-
-/** A device that has gone will not take song five. */
-const QUEUE_PEER_GONE =
-  'The other device left, so the songs still waiting were not sent.'
-
-/** A link that refused this song refuses the next one identically. */
-const QUEUE_LINK_DEAD =
-  'The connection to the other device is not working, so the songs still waiting were not sent.'
 
 /** Only one drain runs; a second `enqueueSongs` joins the one in flight. */
 let draining = false
@@ -963,8 +964,9 @@ async function drainQueue(): Promise<void> {
       const next = queue[0]
       if (next === undefined) break
       if (activePeerId === null) {
+        // A device that has gone will not take song five.
         setSyncQueue([])
-        setSyncError(QUEUE_PEER_GONE)
+        setSyncFailed(syncFailure('restPeerGone'))
         break
       }
       // A song arriving from the other direction owns the channel. Wait
@@ -978,9 +980,7 @@ async function drainQueue(): Promise<void> {
       if (mine !== generation) break
       if (syncBusy()) {
         setSyncQueue([])
-        setSyncError(
-          'The other device is still busy with an earlier song, so the rest were not sent.',
-        )
+        setSyncFailed(syncFailure('restPeerBusy'))
         break
       }
       // Popped BEFORE the attempt, so the loop always advances. Filtering
@@ -993,7 +993,7 @@ async function drainQueue(): Promise<void> {
       // A dead link fails every remaining song the same way — four VPN
       // refusals in a row taught us nobody needs the last three of them.
       if (result === 'link-failed' && mine === generation) {
-        if (syncQueue().length > 0) setSyncError(QUEUE_LINK_DEAD)
+        if (syncQueue().length > 0) setSyncFailed(syncFailure('restLinkDead'))
         setSyncQueue([])
         break
       }
@@ -1057,8 +1057,7 @@ function handleIncomingOffer(manifest: unknown): void {
         typeof manifest === 'object' && manifest !== null
           ? String((manifest as PortableBundleManifest).song?.fileHash ?? '')
           : '',
-      message:
-        'This device could not read the song. It may need an app update.',
+      ...syncFailure('unreadable'),
     })
     return
   }
@@ -1066,7 +1065,7 @@ function handleIncomingOffer(manifest: unknown): void {
     p.sendControl(from, {
       type: 'sync-failed',
       fileHash: manifest.song.fileHash,
-      message: 'The other device is still busy with the previous song.',
+      ...syncFailure('busy'),
     })
     return
   }
@@ -1112,16 +1111,20 @@ function handleIncomingOffer(manifest: unknown): void {
           `[sync] received "${title}": ${(bytes / (1024 * 1024)).toFixed(1)} MB in ${(elapsedMs / 1000).toFixed(1)}s (${mbps.toFixed(1)} MB/s) at ${manifest.song.quality}`,
         )
         showNotification(
-          `“${title}” arrived. It is in your library.`,
+          SYNC_SESSION.received({ title: syncTitle({ title }) }),
           'success',
         )
       } else if (outcome.outcome === 'already-here') {
         upsertTransfer(fileHash, { status: 'already', ratio: 1 })
       } else {
-        upsertTransfer(fileHash, { status: 'failed', message: outcome.message })
+        const { message, why } = outcome
+        upsertTransfer(fileHash, { status: 'failed', message, why })
         if (!closing) {
           showNotification(
-            `“${title}” did not arrive intact: ${outcome.message}`,
+            SYNC_SESSION.notReceived({
+              title: syncTitle({ title }),
+              why: syncFailureLine(outcome),
+            }),
             'error',
           )
         }
@@ -1135,8 +1138,8 @@ function handleIncomingOffer(manifest: unknown): void {
     })
 }
 
-function resetSync(notice: string | null): void {
-  const stopped = 'The sync session was closed.'
+function resetSync(notice: SyncFailure | null): void {
+  const stopped = syncFailure('sessionClosed')
   generation += 1
   closing = true
   cancelIdleStop()
@@ -1144,8 +1147,8 @@ function resetSync(notice: string | null): void {
   // encoding a whole song for a screen that is already gone.
   packAbort.aborted = true
   packAbort = { aborted: false }
-  activeSender?.abort(stopped)
-  activeReceiver?.abort(stopped)
+  activeSender?.abort(stopped.message, stopped.why)
+  activeReceiver?.abort(stopped.message, stopped.why)
   activeSender = null
   activeReceiver = null
   activePeerId = null
@@ -1155,7 +1158,7 @@ function resetSync(notice: string | null): void {
   setSyncState('idle')
   setSyncRoomId(null)
   setSyncRole(null)
-  setSyncPeerLabel(null)
+  setPeerDevice(null)
   // Both readings describe a pairing that no longer exists. `onPeerLeft`
   // already clears them; ending the whole session did not, so the numbers
   // from the LAST device survived into the next one and were believed
@@ -1172,7 +1175,7 @@ function resetSync(notice: string | null): void {
   setSyncBusy(false)
   peerDropped = false
   if (notice !== null) {
-    setSyncError(notice)
+    setSyncFailed(notice)
   }
   // The aborted transfers resolve a microtask later; by then their
   // "it failed" notifications would be about a thing the user chose.
@@ -1184,7 +1187,7 @@ function resetSync(notice: string | null): void {
 /** Close the session and forget everything about it. */
 export function stopSync(): void {
   resetSync(null)
-  setSyncError(null)
+  setSyncFailed(null)
 }
 
 /**
@@ -1213,12 +1216,6 @@ export const transferMoving = createRoot(() => {
  */
 const SYNC_IDLE_STOP_MS = 10 * 60 * 1000
 
-// One string, two audiences: the toast that says it happened, and the
-// error slot of the reopened dialog — so no "open sync" tail, which
-// would read absurdly inside the very dialog it points at.
-const IDLE_STOPPED =
-  'The sync session closed after 10 minutes with nothing moving.'
-
 let idleStopTimer: ReturnType<typeof setTimeout> | null = null
 
 function cancelIdleStop(): void {
@@ -1235,8 +1232,9 @@ function armIdleStop(): void {
     idleStopTimer = null
     // Never cuts a moving transfer — its own completion re-arms this.
     if (syncModalOpen() || syncState() === 'idle' || transferMoving()) return
-    resetSync(IDLE_STOPPED)
-    showNotification(IDLE_STOPPED, 'info')
+    const stopped = syncFailure('idleStopped')
+    resetSync(stopped)
+    showNotification(syncFailureLine(stopped), 'info')
   }, SYNC_IDLE_STOP_MS)
 }
 
@@ -1333,7 +1331,7 @@ createRoot(() => {
         moving === undefined
           ? null
           : {
-              title: moving.title,
+              title: syncTitle(moving),
               activity: summaryActivity(moving),
               pct:
                 moving.status === 'preparing'

@@ -2,7 +2,8 @@
 
 Requirements for what the sync follow-ups added on top of the base
 transfer protocol: the packing notice, a received song arriving playable,
-the multi-send queue, session-state hygiene, and the send list. The base
+the multi-send queue, session-state hygiene, the send list, and what two
+devices that speak two languages tell each other. The base
 protocol (manifest + hashed parts, pull, retry, timeouts) is specified by
 its tests in `sync-protocol.test.ts`; this file covers the behaviours
 layered onto it by `docs/plans/device-sync-followups.md`.
@@ -470,3 +471,29 @@ because it has no number"; `SyncTransferChip` — "narrates the transfer
 in flight, with the queue behind it", "follows the session without
 being remounted", "still draws a bar for a transfer that has moved
 nothing yet".
+
+### REQ-SYNC-037: Each device says why in its own language
+
+**WHEN** one device tells the other why a song did not cross, the frame
+shall carry the sentence in English, as it always has, and beside it `why`:
+the code of that very sentence with its values, sizes in bytes and a device
+by its kind. A device that knows the code shall write the sentence of its
+own language. **IF** it does not know the code, or gets none, or a value
+that cannot be right, **THEN** it shall draw the English as it came where it
+speaks English, and otherwise a general sentence of its own. A device's name
+goes the same way in `sync-hello`: the English `label`, and its `kind`
+beside it.
+
+Both fields are optional, and the frames keep their types: an older build
+draws the sentence and leaves the rest aside, and what it sends is drawn as
+above. A code is a message's key (`sync-reason.messages.ts`), and an app
+that is out knows it already, so a key there keeps its name. What a session
+keeps is the reason and not the line, so a row, the error over the dialog's
+buttons and the chip follow a change of language.
+_Tests:_ `src/stores/sync-two-devices.test.ts` (two sessions, one language
+each, over frames as text: every way a song fails, between two new apps and
+beside an older one, either way round); `src/lib/sync/sync-words.test.ts`
+(each code across the wire, and what is not taken on trust);
+`src/lib/sync/device-label.test.ts`; the English of every sentence in
+`src/stores/sync-store-english.test.ts` and
+`src/lib/sync/sync-protocol-english.test.ts`.
