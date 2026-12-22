@@ -82,7 +82,7 @@ describe('a song in the mixer', () => {
     ],
     'its loader stopped and said nothing': [
       'Failed to load stems',
-      'Stem loading failed: Failed to load stems',
+      'Failed to load stems',
     ],
     'its sound stopped by itself': [
       'The music stopped playing. Press play to carry on.',

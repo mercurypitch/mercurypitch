@@ -1499,8 +1499,11 @@ export const useStemMixerAudioController = (
       if (!disposed) {
         const told = e instanceof Error ? e.message : null
         setLoadErrorLocal(() => told ?? KARAOKE_STAGE.loadFailed)
-        const reason = loadError()
-        deps.showNotification(KARAOKE_STAGE.loadFailedWhy({ reason }), 'error')
+        const said =
+          told === null
+            ? KARAOKE_STAGE.loadFailed
+            : KARAOKE_STAGE.loadFailedWhy({ reason: told })
+        deps.showNotification(said, 'error')
       }
     } finally {
       setLoading(false)
