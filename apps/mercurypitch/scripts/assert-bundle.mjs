@@ -420,6 +420,14 @@ export const KARAOKE_STAGE_2 = [
     'i18n:karaoke-studio-cloud',
     "a song card's words for sending a song again, in the build's languages",
   ],
+  // The Karaoke room's lines on a song of the singer's own, and the studio's
+  // guide on adding one, in a messages module of their own
+  // (src/components/karaoke-room.cloud.messages.ts): a build without Cloud
+  // draws none of the first, and its guide names the example songs instead.
+  [
+    'i18n:karaoke-room-cloud',
+    "the Karaoke room's and its guide's words for a singer's own songs, in the build's languages",
+  ],
   [
     'Sign up and confirm your email for 1 free song a month',
     "the Cloud offer's free account",

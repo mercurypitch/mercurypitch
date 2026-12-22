@@ -13,7 +13,8 @@ import { createSignal, onCleanup } from 'solid-js'
 import { Sheet } from '@/components/mobile/Sheet'
 import { PremiumBackgroundPicker } from '@/features/backgrounds/PremiumBackgroundPicker'
 import type { BackgroundSurfaceController } from '@/lib/backgrounds/background-surface'
-import { thisDeviceLower } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
+import { KARAOKE_ROOM } from './karaoke-room.messages'
 import styles from './karaoke-room.module.css'
 
 interface KaraokeRoomPickerProps {
@@ -46,16 +47,15 @@ export const KaraokeRoomPicker: Component<KaraokeRoomPickerProps> = (props) => {
     <Sheet
       isOpen={props.isOpen}
       close={() => props.close()}
-      ariaLabel="Choose your Karaoke room"
+      ariaLabel={KARAOKE_ROOM.pickerSheet}
       snap="tall"
     >
       <div class={styles.library} data-testid="karaoke-room-picker">
         <div class={styles.sheetHead}>
-          <h2 class={styles.sheetTitle}>Your room</h2>
+          <h2 class={styles.sheetTitle}>{KARAOKE_ROOM.yourRoom}</h2>
         </div>
         <p class={styles.groupNote}>
-          The room is the picture behind your songs. Your choice stays on{' '}
-          {thisDeviceLower()}.
+          {KARAOKE_ROOM.pickerCaption(deviceNoun())}
         </p>
 
         <PremiumBackgroundPicker
@@ -63,7 +63,7 @@ export const KaraokeRoomPicker: Component<KaraokeRoomPickerProps> = (props) => {
           embedded
           onSelect={(option) => {
             const accepted = props.background.select(option.id)
-            if (accepted) announce(`${option.label} selected.`)
+            if (accepted) announce(KARAOKE_ROOM.picked({ room: option.label }))
             return accepted
           }}
         />

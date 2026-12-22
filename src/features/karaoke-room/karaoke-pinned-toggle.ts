@@ -11,6 +11,7 @@
 
 import { cycleLyricsSize } from '@/features/stem-mixer/zen-navigation'
 import type { PinnedRoomToggle } from '@/stores/native-shell-store'
+import { KARAOKE_ROOM } from './karaoke-room.messages'
 import { KARAOKE_LYRICS_SIZE_LABELS, karaokeLyricsSize, karaokePinned, karaokePlayNext, setKaraokeLyricsSize, setKaraokePlayNext, } from './karaoke-room-store'
 import type { KaraokeNotesOption } from './KaraokeRoomOptions'
 
@@ -21,7 +22,9 @@ export function pinnedRoomToggle(
     case 'lyrics-size':
       return {
         icon: 'lyrics-size',
-        label: `Text size: ${KARAOKE_LYRICS_SIZE_LABELS[karaokeLyricsSize()]}`,
+        label: KARAOKE_ROOM.textSizeShown({
+          size: KARAOKE_LYRICS_SIZE_LABELS[karaokeLyricsSize()],
+        }),
         onToggle: () => {
           setKaraokeLyricsSize(cycleLyricsSize(karaokeLyricsSize()))
         },
@@ -30,7 +33,7 @@ export function pinnedRoomToggle(
       return notes.offered()
         ? {
             icon: 'notes',
-            label: 'Show notes over the lyrics',
+            label: KARAOKE_ROOM.showNotes,
             pressed: notes.on(),
             progress: notes.finding() ? notes.progress() : undefined,
             onToggle: notes.toggle,
@@ -39,7 +42,7 @@ export function pinnedRoomToggle(
     case 'play-next':
       return {
         icon: 'play-next',
-        label: 'Play the next song automatically',
+        label: KARAOKE_ROOM.playNext,
         pressed: karaokePlayNext(),
         onToggle: () => {
           setKaraokePlayNext(!karaokePlayNext())

@@ -14,8 +14,12 @@
 //   - prevSessionId / nextSessionId — the neighbour of the current song.
 //   - autoAdvanceTarget — the next song to auto-play when the current one ends.
 //
-// Keep this module free of SolidJS and DOM imports — it is plain data in / data
-// out, shared by KaraokeMobileStage (controls) and StemMixer (end-of-song).
+// Keep this module free of DOM imports — it is plain data in / data out, shared
+// by KaraokeMobileStage (controls) and StemMixer (end-of-song). The names of
+// the lyrics' sizes are the one thing here that is read as it is shown: they
+// are messages, in the language the app is in.
+
+import { LYRICS_SIZE } from './lyrics-size.messages'
 
 /** How close to the start (seconds) still counts as "at the beginning", so a
  *  back press jumps to the previous song instead of re-seeking to zero. A few
@@ -156,9 +160,15 @@ export type ZenLyricsSize = (typeof ZEN_LYRICS_SIZES)[number]
 /** What each preset is called wherever a singer picks one: the Karaoke
     room's options and the phone stage's More. */
 export const ZEN_LYRICS_SIZE_LABELS: Record<ZenLyricsSize, string> = {
-  smaller: 'Small',
-  current: 'Medium',
-  bigger: 'Large',
+  get smaller() {
+    return LYRICS_SIZE.name('smaller')
+  },
+  get current() {
+    return LYRICS_SIZE.name('current')
+  },
+  get bigger() {
+    return LYRICS_SIZE.name('bigger')
+  },
 }
 
 /** Font multiplier applied to the zen lyrics lines for each preset. */

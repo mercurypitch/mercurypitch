@@ -11,7 +11,8 @@
 
 import type { Component } from 'solid-js'
 import { Show } from 'solid-js'
-import { thisDeviceLower } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
+import { KARAOKE_ROOM } from './karaoke-room.messages'
 import styles from './karaoke-room.module.css'
 import type { RoomSong } from './karaoke-room-library'
 
@@ -39,7 +40,7 @@ export const OwnSongMenu: Component<OwnSongMenuProps> = (props) => (
     <button
       type="button"
       class={styles.songMore}
-      aria-label={`More for ${props.song.title}`}
+      aria-label={KARAOKE_ROOM.moreFor({ title: props.song.title })}
       aria-haspopup="menu"
       aria-expanded={props.open}
       onClick={() => props.onToggle()}
@@ -57,7 +58,7 @@ export const OwnSongMenu: Component<OwnSongMenuProps> = (props) => (
             props.onRemove()
           }}
         >
-          Remove from {thisDeviceLower()}
+          {KARAOKE_ROOM.removeFrom(deviceNoun())}
         </button>
       </div>
     </Show>

@@ -34,11 +34,8 @@
 // (apps/mercurypitch/src/shell/volume-hint.ts and RoomVolumeHint.tsx), and
 // the device is named as everywhere else in the app (device-noun.ts).
 
-import { thisDeviceLower } from '@/lib/device-noun'
-
-export const STOPPED_HERE = 'The sound stopped.'
-export const PLAY_AGAIN = 'Play again'
-export const CLOSE_NOTICE = 'Close'
+import { deviceNoun } from '@/lib/device-noun'
+import { KARAOKE_ROOM } from './karaoke-room.messages'
 
 export interface SoundStoppedNotice {
   /** What the notice says, a line each. Play again follows them. */
@@ -48,13 +45,13 @@ export interface SoundStoppedNotice {
 /** The first line on AirPlay: where the sound went, by the receiver's name. */
 export function stoppedOnAirPlay(receiver: string | null): string {
   return receiver === null || receiver.trim() === ''
-    ? 'The sound went over AirPlay and stopped.'
-    : `The sound went to ${receiver} over AirPlay and stopped.`
+    ? KARAOKE_ROOM.stoppedOnAirPlay
+    : KARAOKE_ROOM.stoppedOn({ receiver })
 }
 
 /** The last: how to have it here instead, on the device in hand. */
 export function airPlayWayBack(): string {
-  return `To hear it here, choose ${thisDeviceLower()} under AirPlay in Control Center.`
+  return KARAOKE_ROOM.hearItHere(deviceNoun())
 }
 
 /**
@@ -66,6 +63,6 @@ export function soundStoppedNotice(
   onAirPlay: boolean,
   receiver: string | null = null,
 ): SoundStoppedNotice {
-  if (!onAirPlay) return { lines: [STOPPED_HERE] }
+  if (!onAirPlay) return { lines: [KARAOKE_ROOM.stopped] }
   return { lines: [stoppedOnAirPlay(receiver), airPlayWayBack()] }
 }
