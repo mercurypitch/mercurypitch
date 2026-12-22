@@ -538,6 +538,11 @@
   color: var(--prog-text-2);
 }
 
+/* The day it was earned: two even lines, so that the date is not cut in two. */
+.mp-prog-shelf__mark > .mp-prog-meta:last-child {
+  text-wrap: balance;
+}
+
 .mp-prog-mark-art {
   display: grid;
   flex: 0 0 auto;
