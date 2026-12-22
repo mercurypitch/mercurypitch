@@ -11,9 +11,10 @@
 // through, then each drill's card, task, question, verdict and plate, and what
 // the lit instruments say of themselves. The stage is a stand-in that draws
 // the console and the instrument as the room does, in its skins, and keeps
-// the rest to read back. What only the older bench draws (the stage's mode and
-// progress words, its own plate, its paragraph under the three drills) is not
-// among them.
+// the rest to read back. The room writes a stage's mode word under its title
+// only where the stage hands it no run, which here is the page's alone. What
+// only the older bench draws (the drills' mode words, every progress word, its
+// own plate, its paragraph under the three drills) is not among them.
 //
 // A wrong answer is saved in the player's record in words. Those words are
 // what a later screen counts and reads back, so they are pinned here too.
@@ -407,6 +408,8 @@ describe("The Field Book's page", () => {
     open(page)
 
     expect(stage().name).toBe('The Field Book')
+    expect(stage().room).toBeUndefined()
+    expect(stage().mode).toBe('the Field Book')
     expect(stage().chip?.()).toEqual({ label: 'Key', value: 'reading' })
     expect(stage().status).toBe(
       'No song is open. Choose one from the Field Book on the bench.',
