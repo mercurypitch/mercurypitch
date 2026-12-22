@@ -8503,3 +8503,13 @@ the room's options. So the pill waits for the website's own phase.
 - **Chord case** (task 14, `feat/native-v1-chord-case`, `/home/user/wt/chord-case`): committed as 7dde44b6d; 41 tests and lint pass, types and validate in the queue; PR text in `$S/chord-case/PR-BODY.md`.
 - **Spanish part 5** (`feat/native-v1-i18n-es-5`, `/home/user/wt/i18n-es-5`): the real branch now, on 11938e10e, uncommitted: 33 glossary rows, 23 catalogs, the loaders, and the index generator's rule (a translated messages file is never a folder's entry point). Catalog tests pass; types in the queue; then a bundle and the walks at 390 and 320 in both languages. A copy of the old scratch state is in `$S/i18n-es-5/keep-scratch/`.
 - Agents next, as slots free: progress-3, instruments-3, karaoke-3, cloud-1, cloud-2, shared-2, shared-1, ear-4, ear-7, ear-8.
+
+## 22 Dec, 08:35 UTC
+
+- Merged: #1577 (Progress' buttons on the phone, dfe33512e) and #1578 (a chord's numeral keeps its case, 313973664). Worktrees, branches and bundles gone. Main is **313973664**. No open branch of mine or a builder's conflicts with it.
+- Dates (`feat/native-v1-i18n-dates`, b145ffc62): lint, types, index, formatting, root tests (211 files, 1,971 tests), the app's check 0; metrics and app tests running. Then fill `i18n-dates/PR-BODY.md`, rebase, push, PR, merge on green.
+- Fifth Spanish (`feat/native-v1-i18n-es-5`, 9bf699fc5): build `all-2` (with the dates, the chord fix, the Progress places) passes its asserts and is served on 5471; walks run into `i18n-es-5/walk2/{es,en}-{390,320}` (`walk5/all.sh <lang> <width> <out>`). `PR-BODY.md` drafted with WALKED and GATES to fill.
+- Sixth Spanish, written before its parts are merged: `i18n-es-6/tools/{ear-5,instruments-1,karaoke-1}.py` and `glossary-rows.py` (each takes a worktree; run once on a branch that has all three moves). Every tight line measured (`slots.json`).
+- Found, for the owner to decide: **the Karaoke score card offers "Keep in Hear Yourself", and the phone app has no way to open Hear Yourself**, so a kept take cannot be heard on the phone. Its Spanish name here is my choice: `Escúchate`.
+- Not a bug: the strip at the right of the bench and under it in the walk's pictures is the desktop browser's (scrollbar gutter, scrollIntoView). `bench-end/end.mjs` measures it on a phone's screen: the bench runs down to the dock.
+- Instruments 1's code and docs notes are read (clean); its tests at the hand-back.
