@@ -410,6 +410,25 @@ describe('MelodyTranscriptionState', () => {
     vi.useRealTimers()
   })
 
+  it('counts the notes as they are played back', () =>
+    createRoot((dispose) => {
+      const melody = createMelodyTranscription(
+        mockAudioEngine(),
+        () => 'C',
+        () => 'major',
+      )
+      melody.startNewPhrase()
+      vi.advanceTimersByTime(3 * 500 + 200)
+      const counted = [melody.currentNoteIndex()]
+      for (const midi of melody.targetNotes()) {
+        melody.handleNotePlayed(midi)
+        counted.push(melody.currentNoteIndex())
+      }
+
+      expect([melody.phase(), counted]).toEqual(['feedback', [0, 1, 2, 2]])
+      dispose()
+    }))
+
   it('stops a phrase and cancels its scheduled playback', () =>
     createRoot((dispose) => {
       const audio = mockAudioEngine()
