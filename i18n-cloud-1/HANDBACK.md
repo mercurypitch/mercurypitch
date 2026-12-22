@@ -1,8 +1,8 @@
 # Phase 5, Cloud part 1: the offer, the subscription, the month's songs and the free runs: hand-back
 
-Branch `feat/native-v1-i18n-cloud-1`, worktree `/home/user/wt/i18n-cloud-1`. Head **09336c8ac**, 5 commits, aetheris007 author and
-committer of each, no trailers, nothing pushed. The working tree is clean. It stands on main's 536d45881 (#1595), rebased for the last
-time on 22 December.
+Branch `feat/native-v1-i18n-cloud-1`, worktree `/home/user/wt/i18n-cloud-1`. Head **1d401d3e7**, 5 commits, aetheris007 author and
+committer of each, no trailers, nothing pushed. The working tree is clean. It stands on main's d4b8b3f17 (#1597, the Karaoke studio), rebased
+for the last time on 22 December.
 
 Every path below that is not in the repository is under
 `/tmp/claude-0/s/005646870485/scratchpad/i18n-cloud-1/`.
@@ -11,8 +11,8 @@ Every path below that is not in the repository is under
 
 1. **No English changed.** The English diff exits 0. The 92 pins pass on the commit before the move and on the head. The old functions and
    the new ones give the same answer, byte for byte, for every count, plan, day and device: 352,063 answers a side. All 76 screenshots are
-   the same to the pixel, and so is every word they show or say.
-2. **The build without Cloud is main's.** Its files add up to the same number of bytes, and none of these words is in it.
+   the same to the pixel, and show and say the same words.
+2. **The build without Cloud is main's.** On the final head and on its base every file has the same size, and none of these words is in it.
 3. **No key of a module that was on main was added, changed or removed**, so no Spanish has to follow. The four modules are new and have no
    Spanish yet: 82 messages, 102 strings.
 4. **One thing drawn does change, in Spanish only, and you asked for it:** the launch gift's last day on the Save your progress sheet reads
@@ -26,18 +26,19 @@ Every path below that is not in the repository is under
 
 | Commit | What |
 | --- | --- |
-| 08fd9d1fb | test(karaoke): Pin Mercury Pitch Cloud's words in English |
-| e226a3ffc | feat(i18n): Move Mercury Pitch Cloud's offer, songs and free runs to messages |
-| 758f7300c | test(i18n): Walk Mercury Pitch Cloud in the pseudo-language |
-| cc0d03882 | feat(i18n): Give Mercury Pitch Cloud's tight slots their budgets |
-| 09336c8ac | docs(i18n): Say what Mercury Pitch Cloud's offer taught the move |
+| 7939b6230 | test(karaoke): Pin Mercury Pitch Cloud's words in English |
+| d34cdd383 | feat(i18n): Move Mercury Pitch Cloud's offer, songs and free runs to messages |
+| b8ed8731b | test(i18n): Walk Mercury Pitch Cloud in the pseudo-language |
+| 5f15d60dd | feat(i18n): Give Mercury Pitch Cloud's tight slots their budgets |
+| 1d401d3e7 | docs(i18n): Say what Mercury Pitch Cloud's offer taught the move |
 
 36 files, 3,072 lines added and 275 removed; 2,176 of the lines added are tests.
 
-**The last rebase.** Main moved to #1595 after I had made the builds and the screenshots, on 896ff9261. `git range-diff` shows all five commits
-unchanged by it, and #1595 touches none of my files but one line of `CONVENTIONS.md` (it mends copy in the Ear Lab and Progress). So the
-builds, the screenshots and the measurements are those of 896ff9261 against main's a91577d0f (#1594), one base on both sides, and every
-gate was run again on 09336c8ac.
+**The last rebases.** I made the builds, the screenshots and the measurements on 896ff9261, against main's a91577d0f (#1594), one base on both
+sides. Main took #1595 to #1597 after that, and I rebased twice. `git range-diff` shows the five commits unchanged but for the generated index
+and one list: #1597 added its own Cloud module to `assert-bundle.mjs` and `bundle-languages.test.mjs`, as you said it would. Both rows are
+in, and the test counts 12 Cloud surfaces. #1595 and #1597 also change `CONVENTIONS.md`, away from my notes, and no other file of mine is
+touched. On the final head I ran every gate again, the pins on both sides, and two of the builds.
 
 ## What moved, file by file
 
@@ -75,9 +76,9 @@ These exported constants are gone, and each reader takes the message: `CLOUD_OFF
 
 ## Pin tests
 
-Six files, 92 tests, written first. They pass on 08fd9d1fb, the commit before the move, and on the head, the same files on both.
-I ran both sides on machines set to five regions and time zones: en-US in Los Angeles, en-GB in London, de-DE in Berlin, es-ES in
-Kiritimati (UTC+14) and en-US in Pago Pago (UTC-11) (`logs/pins-regions.txt`; two of them again on the last base, `logs/pins-base.txt`).
+Six files, 92 tests, written first. They pass on 7939b6230, the commit before the move, and on the head, the same files on both.
+I ran both sides with the region and the time zone set five ways: en-US in Los Angeles, en-GB in London, de-DE in Berlin, es-ES in
+Kiritimati (UTC+14) and en-US in Pago Pago (UTC-11) (`logs/pins-regions.txt`), and the first and the fourth again on the final commits (`logs/pins-1597.txt`).
 
 | File | Tests | What it holds |
 | --- | ---: | --- |
@@ -89,9 +90,9 @@ Kiritimati (UTC+14) and en-US in Pago Pago (UTC-11) (`logs/pins-regions.txt`; tw
 | `shell/settings/keep-gift-day-english.test.tsx` | 4 | the launch gift's last day |
 
 **Beyond the pins** (`tools/every-state.test.ts`, run on copies of both commits, `logs/every-state.txt`): every function of
-`karaoke-songs.ts` for 0 to 61 songs left or none known, with and without the subscription, for three sizes of a month, three answers on the
-free song and six renewal days, on an iPhone, an iPad, an Android phone and tablet and neither; both days every three hours for two years;
-the steps, the waits, and each room at each count. 352,063 answers a side, in two regions: the same, byte for byte.
+`karaoke-songs.ts` that says a line, for 0 to 61 songs left and for a number not known yet, with and without the subscription, for three sizes of
+a month, three answers on the free song and six renewal days (one missing, one unreadable), on an iPhone, an iPad, an Android phone, an
+Android tablet and none of these; both days every three hours for two years; the offer's steps and waits; and each room at each count. 352,063 answers a side, in two regions: the same, byte for byte.
 
 **Existing tests I edited, and why**
 
@@ -102,7 +103,7 @@ the steps, the waits, and each room at each count. 352,063 answers a side, in tw
 - `premium-exercises-pseudo.test.tsx`: it let the free runs' line pass in English. It asks for the layer's now.
 - `AccountOffer.pseudo.test.tsx`: the day is named as the language writes it. `AccountOffer.test.tsx`: a new case, the day in Spanish.
 - `settings-cloud-pseudo.test.tsx`: a comment.
-- `bundle-languages.test.mjs`: the four rows, and 11 Cloud surfaces where there were 7.
+- `bundle-languages.test.mjs`: the four rows, and 12 Cloud surfaces where there were 8.
 
 ## The English diff
 
@@ -155,7 +156,7 @@ turns, and no sweep of words can see that. `keeps the rows of its three steps` w
 
 No function child in these files returns a string, which would be read once (`tools/once-children.mjs`).
 
-**Three strings hardly any screen draws**, and their notes say so: `pickFromDevice.iPad` (no Android device is one), `waiting.store` and
+**Three strings hardly any screen draws**, as on main: `pickFromDevice.iPad` (no Android device is one), and `waiting.store` and
 `stillWaiting.store` (a device that is neither an Apple one nor Android).
 
 ## Budgets, and how they were measured
@@ -163,7 +164,7 @@ No function child in these files returns a string, which would be read once (`to
 Each slot was measured at 390 by 844 in a store build, in its own font, with the widest thing that stands beside it in place
 (`tools/measure-cloud.mjs`, `measure/cloud-390.json`), and then **drawn with a text of its full length**, 62 of them, English, Spanish and a
 likely translation (`tools/hold-cloud.mjs`, `logs/hold-390.txt`: none breaks). The same slots at 320 by 568 are in `measure/cloud-320.json`.
-Over each table stands what its slot is.
+The comment over each module's `BUDGETS` says what each slot is.
 
 | Messages | Budget | The room at 390 px, and at 320 |
 | --- | ---: | --- |
@@ -221,6 +222,13 @@ through `exercise-names.ts`, so that module joined the main chunk.
 order of the two modules in it (`tools/same-but-names.py`). None of my 82 strings of three words or more is in the build; the store build has
 all 82 (`tools/words-in.mjs`).
 
+**On the final head** I made two of them again, since #1597 had added a Cloud module of its own to the same bundle rows (`logs/builds-final.txt`,
+`bundles/final-*/`). Each build and each assert exits 0.
+
+- Without Cloud, against main's at d4b8b3f17: 271 files and 15,755,400 bytes on both, no file of another size, the same one name different, and 0
+  of the 82 strings.
+- The store's contents: 275 files, main chunk 4,614,366 bytes, all 82 strings. I did not build main's side of this one at d4b8b3f17.
+
 **The other three are the pull request's**: the two store binaries and the web's `build:e2e`. This part cannot change the web's first paint
 or Drum Night's: neither the offer nor `karaoke-songs.ts` is in any of the web's JavaScript, and `free-taste.ts` is only in the Ear Lab's chunk,
 which no page loads statically (main's web build, `base/a91577d0f/web`).
@@ -247,9 +255,29 @@ Every request to another host is refused, and the store is a stand-in. The same 
 
 ## Gates
 
-All on the head, 09336c8ac (`tools/final-gates.sh light|heavy|related`; the logs are in `logs/gates-head/`).
+All on the head, 1d401d3e7 (`tools/final-gates.sh light|heavy|related`; the logs are in `logs/gates-head/`). They had all ended 0 on
+09336c8ac too, the same commits before #1596 and #1597 (`logs/gates-1595/`).
 
-@@GATES@@
+| Gate | Exit | What it says |
+| --- | ---: | --- |
+| `node scripts/i18n-english-diff.mjs origin/main` | 0 | the static English held |
+| `node scripts/gen-agent-index.mjs --check` | 0 | up to date |
+| `git diff --check` | 0 | |
+| `layers.mjs` | 0 | 0 new, 0 gone, over 36 changed files |
+| `metrics-cheap.mjs` | 0 | 133 files over 800 lines, 227 layering imports, 332 presence-only tests: main's counts |
+| `vitest run src/lib/i18n` | 0 | 9 files, 151 tests |
+| The app's catalogs test | 0 | 4 tests |
+| The bundle scripts' tests | 0 | 2 files, 57 tests |
+| `pnpm run test:scripts` | 0 | 410 tests |
+| Prettier on what I changed | 0 | 35 files. The generated `docs/agent/INDEX.md` is left out: main's own copy fails prettier too |
+| The tests that read sources as text (`tools/readers.sh`) | 0 | 37 files and 632 tests in the root, 19 and 174 in the app |
+| Root typecheck | 0 | |
+| App typecheck | 0 | |
+| ESLint on the `.ts` and `.tsx` I changed | 0 | 32 files, no warning. No script of the repository lints the two `.mjs` |
+| `vitest related`, the root | 0 | 560 files, 6,594 tests |
+| `vitest related`, the app | 0 | 157 files, 1,673 tests |
+
+`scan-added.py` names two things, both meant: `'cancelled'`, which is the store API's own outcome, and `singer@example.com`, made up for a test.
 
 **Not run, and left to the pull request**, as you said: the root's whole lint and format, `metrics:check` as a whole, the app's whole
 `pnpm check`, `pr:validate`, the two store binaries and the website's build.
@@ -263,8 +291,8 @@ All on the head, 09336c8ac (`tools/final-gates.sh light|heavy|related`; the logs
 - **Three names the plan asked to keep are gone**: `CLOUD_TERMS`, `STAYS_FREE_LINE`, `HELD_ELSEWHERE_LINE`. On main only `CloudOffer.tsx` and its
   own test read them, not `probe-onboarding.mjs`. They are `CLOUD_OFFER.terms`, `.staysFree`, `.heldElsewhere`.
 - **The common words are the offer's own**: "Not now", "Retry", "Close", "Sign in", "Done", "Terms", "Privacy". Each stands in modules on main too,
-  but a budget belongs to a slot, these leave with Cloud, and no module on main that a build without Cloud drops has them. "Later", "Restore
-  purchase", "Subscribe" and "a month" stood nowhere.
+  but a budget belongs to a slot, these leave with Cloud, and none of main's Cloud modules has one of them. "Later", "Restore purchase",
+  "Subscribe" and "a month" stood nowhere.
 - **`roomRuns` is a `select` of `one` and `more`**, not a `plural`: the sentence agrees with a count it does not show.
 - **A count said the same at every number has `other` alone** ("{n} songs a month"); a Spanish catalog still writes all three forms.
 - **"About a day" is written into the sentence.** `STEMS_KEPT_DAYS` says beside it that another number needs another sentence.
@@ -323,12 +351,12 @@ It has `suscripción`, `ronda gratis`, `calentamiento gratis`, `canciones propia
 
 ## Noticed and left alone
 
-- `KaraokeStudio.tsx:221` and `KaraokeRoomOptions.tsx:263` join `${label}: ${value}` for a screen reader's name. A language may want another mark
+- `KaraokeStudio.tsx:234` and `KaraokeRoomOptions.tsx:263` join `${label}: ${value}` for a screen reader's name. A language may want another mark
   or order. Both files are the Karaoke parts'.
 - `yourDevice` in `src/lib/device-noun.ts` has one reader left, `karaoke-import-queue.ts:673`: the line for support, which stays in English.
 - The Warm-up says "You've **used** your free warm-up.", and the offer "You've **had** your free warm-up.". Both are pinned as they are.
-- On an iPhone with a notch a status of two lines already makes the English sheet scroll a little (30 px of room, 36 for the line). It scrolls;
-  nothing is lost.
+- On an iPhone with a notch a status of two lines already makes the English sheet scroll a little (30 px of room, 36 for the two lines).
+  Nothing is lost: the sheet scrolls.
 - First note has a title and two steps of its own with the same English as the offer's. It is another surface with other slots.
 
 ## Notes for the next move
@@ -350,6 +378,8 @@ The first three are in `CONVENTIONS.md` section 9, beside their topics.
 - Plain digits in every count, and the price's text, which is the store's.
 - The server's error texts. None is drawn by this part.
 - The two joined names under "Noticed".
+- This part's three days are done: the renewal, the free song's and the gift's go through `formatDay`. The other days written with a fixed
+  language or the device's own are the plan's list for phase 6 already, and I moved none of them.
 - RevenueCat's own paywall is worded in its dashboard, for each language (phase 7, the owner's).
 
 ## What is left for the next part
@@ -361,7 +391,6 @@ The first three are in `CONVENTIONS.md` section 9, beside their topics.
 - The confirm sheet draws four paragraphs: two are this part's (`confirmCostLine`, `collectLine`) and two are yours. In the pseudo-language's
   pictures `confirm-*` they stand side by side.
 - `{total}` is the month's songs and `{n}` the count a line turns on, in `KARAOKE_SONGS`. Keep them if a line of yours stands beside one.
-- A song that waits "about a day" is said again in the library and the queue. If you say it, say it as `collectOne` does.
 - `shots-cloud.mjs`, `offer-lib.mjs` and `harness.mjs` in my `tools/` open the import, its confirm sheet and the note on no songs left.
 - `CONVENTIONS.md` and the plan have the rest.
 
@@ -369,4 +398,5 @@ The first three are in `CONVENTIONS.md` section 9, beside their topics.
 
 - My ports were 5520, 5521 and 5522. The preview servers are stopped, no browser of mine is open, and no agent was started.
 - `tools/` has what this part used, named above. `bundles/`, `shots/` and `measure/` can go when the pull request is merged. The copies of the
-  commits in `tmp/` are deleted.
+  commits in `tmp/` are deleted. `tools/pins-base.sh` makes its own again; `every-state.sh`
+  wants one of each commit, in `tmp/tree-pins-2` and `tmp/tree-head`.

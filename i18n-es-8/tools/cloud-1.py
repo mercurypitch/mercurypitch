@@ -34,8 +34,8 @@ W(R + 'src/features/karaoke-room/cloud-offer.cloud.messages.es.ts',
     tablet: 'Elige una canción de tu tableta',
   }),
   pickDetail: 'MP3, M4A, WAV o FLAC, de hasta 12 minutos',
-  split: 'Nuestros servidores separan la voz',
-  splitDetail: 'Déjala como guía, a bajo volumen, o apágala',
+  split: 'Nuestro servidor separa la voz',
+  splitDetail: 'Déjala de fondo como guía, o apágala',
   sing: select({
     phone: 'Cántala en este teléfono',
     iPad: 'Cántala en este iPad',
@@ -48,7 +48,7 @@ W(R + 'src/features/karaoke-room/cloud-offer.cloud.messages.es.ts',
   staysFree:
     'La sala de canto, las pruebas de la sala Ear Lab y las canciones de ejemplo son gratis sin suscripción.',
   // MONEY.
-  carryOver: @@Las canciones que no uses se acumulan, hasta\\u00a0{n}|Las canciones que no uses se acumulan, hasta\\u00a0{n}|Las canciones que no uses se acumulan, hasta\\u00a0{n}@@,
+  carryOver: @@Las que no uses se acumulan, hasta\\u00a0{n}|Las que no uses se acumulan, hasta\\u00a0{n}|Las que no uses se acumulan, hasta\\u00a0{n}@@,
   // MONEY.
   perMonth: 'al mes',
   askingPrice: 'Consultando el precio en la tienda',

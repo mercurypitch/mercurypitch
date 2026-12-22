@@ -39,7 +39,7 @@ badges = rows([
          'Completa cualquier reto de llamada y respuesta'),
     ]),
     ('Challenges and streaks', [
-        ('First Steps', None, 'Primeros pasos', 'Primer reto completado', 'Completa 1 reto'),
+        ('First Steps', None, 'El primer paso', 'Primer reto completado', 'Completa 1 reto'),
         ('On Fire', None, 'En racha', 'Racha de 7 días de práctica', 'Mantén una racha de 7 días de práctica'),
         ('Streak Master', None, 'Racha imparable', 'Racha de 14 días de práctica',
          'Llega a una racha de 14 días de práctica'),

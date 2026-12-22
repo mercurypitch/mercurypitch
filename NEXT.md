@@ -8637,3 +8637,14 @@ the room's options. So the pill waits for the website's own phase.
   `cloud-1.py` and `shared-4.py` (to be applied once those moves are in). Safe to run again: they write whole files.
 - **Agents, 3 of 3:** Shared 4 (`(builder)`), Cloud 1 (`(builder)`), Ear Lab 7 (`(builder)`,
   `/home/user/wt/i18n-ear-7`, ports 5510 to 5514).
+
+## 22 Dec, 15:52 UTC
+
+**main is d4b8b3f17 (#1597).** Both moves have handed back and are reviewed.
+
+- **#1598, Cloud part 1**: open, on its checks (head 1d401d3e7). Merge on green, then: clean up, retire its builder ((builder)), start cloud-2 (ports 5525).
+- **Shared part 4** (head 36c58aedc, `/home/user/wt/i18n-shared-4`): reviewed, `PR-BODY.md` written in `i18n-shared-4/`. It waits for #1598 to merge, since both change `premium-exercises-pseudo.test.tsx` and CONVENTIONS.md: then `rebase-main`, `settle-picker.py`, `settle-conventions.py`, its tests, push, PR. Builder (builder) is retired.
+- **The studio on a phone** (`/home/user/wt/studio-phone`): committed (7dd425b36 the fix, adc1d356b the copy), 25 cases fail on the old code; browser proof before and after at 390, 320 and on its side in `studio-phone/shots` and `logs/proof-*.log`; `PR-BODY.md` has two markers to fill (@@SAFE@@, @@GATES@@). `vitest related`, typecheck, ESLint and the website's build are running.
+- **The eighth Spanish** (`/home/user/wt/i18n-es-8`): committed (ed6746047, 59cca0933) on `es8-base`; built (`bundles/all-2`, port 5472) and walked again at 320 px: the renewal terms are on the first screen. `tools/studio-fix.py` adds the Spanish of the studio fix's lines: run it once, after the rebase onto a main that has that fix. Order of merges: #1598, shared 4, the studio fix, then es-8.
+- **Builders at work**: Ear Lab 7 ((builder), ports 5510 to 5514), Guitar 3 ((builder), ports 5490 to 5494), Karaoke 2 ((builder), ports 5495 to 5499).
+- Found by shared 4, for the owner: nobody can earn Full Set (it asks for 20 badges, there are 19), and Summit comes a week early (6 of the Ascent's 7 weeks).
