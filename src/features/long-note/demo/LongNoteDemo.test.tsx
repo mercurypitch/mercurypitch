@@ -6,6 +6,7 @@ import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import { setExerciseLevel } from '@/stores/exercise-level'
 import type { NativeDeviceApi } from '@/stores/native-shell-store'
 import { registerNativeDevice } from '@/stores/native-shell-store'
+import { part, partThere, readFrame } from '@/tests/helpers/frame-parts'
 import type * as BestModule from '../long-note-best'
 import type * as CaptureModule from '../useLongNoteCapture'
 import { DEMO_COPY } from './demo-cues'
@@ -214,8 +215,8 @@ function watched(): Seen {
 /** Merc's words on screen now: his bubble, then his chip. */
 function mercSays(): string[] {
   return [
-    screen.queryByTestId('long-note-line')?.textContent,
-    screen.queryByTestId('long-note-chip')?.textContent,
+    part('long-note-line')?.textContent,
+    part('long-note-chip')?.textContent,
   ].filter((text): text is string => text !== undefined && text !== null)
 }
 
@@ -224,41 +225,43 @@ const push = (list: string[], value: string | null | undefined): void => {
   if (list[list.length - 1] !== value) list.push(value)
 }
 
+/** Note what the room shows this frame. */
+function note(log: Seen): void {
+  const tip = part('long-note-demo-tip')?.dataset.tip
+  if (tip !== undefined && !(tip in log.at)) {
+    log.at[tip] = {
+      chip: part('long-note-chip')?.textContent ?? null,
+      phase: room().dataset.phase,
+      fast: part('long-note-demo-fast') !== null,
+      take: part('long-note-demo-take')?.textContent ?? null,
+      merc: partThere('long-note-merc').getAttribute('data-merc-state'),
+      halo: Number(partThere('lantern-halo').style.opacity),
+      band: parseFloat(partThere('long-note-band').style.height) / 2,
+    }
+  }
+  push(log.tips, tip)
+  const take = part('long-note-demo-take')?.textContent
+  for (const words of demoMode() === 'playing' ? mercSays() : []) {
+    push(take === undefined ? log.mercAlone : log.mercInTakes, words)
+  }
+  push(log.takes, take)
+  push(log.phases, room().dataset.phase)
+  push(log.said, partThere('long-note-demo-said').textContent)
+  if (part('long-note-demo-fast') !== null) log.fast = true
+}
+
 /** Advance the fake clock a frame at a time, noting what showed. */
 async function run(ms: number, log: Seen = watched()): Promise<Seen> {
   const step = 16
   for (let t = 0; t < ms; t += step) {
     await vi.advanceTimersByTimeAsync(step)
     flushFrames()
-    const tip = screen.queryByTestId('long-note-demo-tip')?.dataset.tip
-    if (tip !== undefined && !(tip in log.at)) {
-      log.at[tip] = {
-        chip: screen.queryByTestId('long-note-chip')?.textContent ?? null,
-        phase: room().dataset.phase,
-        fast: screen.queryByTestId('long-note-demo-fast') !== null,
-        take: screen.queryByTestId('long-note-demo-take')?.textContent ?? null,
-        merc:
-          screen
-            .getByTestId('long-note-merc')
-            .getAttribute('data-merc-state') ?? null,
-        halo: Number(screen.getByTestId('lantern-halo').style.opacity),
-        band: parseFloat(screen.getByTestId('long-note-band').style.height) / 2,
-      }
-    }
-    push(log.tips, tip)
-    const take = screen.queryByTestId('long-note-demo-take')?.textContent
-    for (const words of demoMode() === 'playing' ? mercSays() : []) {
-      push(take === undefined ? log.mercAlone : log.mercInTakes, words)
-    }
-    push(log.takes, take)
-    push(log.phases, room().dataset.phase)
-    push(log.said, screen.getByTestId('long-note-demo-said').textContent)
-    if (screen.queryByTestId('long-note-demo-fast') !== null) log.fast = true
+    readFrame(() => note(log))
   }
   return log
 }
 
-const room = (): HTMLElement => screen.getByTestId('long-note-room')
+const room = (): HTMLElement => partThere('long-note-room')
 const demoMode = (): string | undefined => room().dataset.demo
 
 /** A phone's keep-awake switch, and each flip of it in order. */

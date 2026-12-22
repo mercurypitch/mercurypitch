@@ -14,6 +14,7 @@ import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as PlanModule from '@/components/demo-kit/demo-plan'
 import type { LitStrip } from '@/components/room-kit/glide-reveal'
+import { part, partThere, readFrame } from '@/tests/helpers/frame-parts'
 import type * as GlassModule from '../bridge-glass'
 import type * as CaptureModule from '../useNgCapture'
 import { DEMO_COPY, planNgDemo } from './demo-cues'
@@ -207,7 +208,7 @@ function flushFrames(): void {
   for (const callback of due) callback(performance.now())
 }
 
-const room = (): HTMLElement => screen.getByTestId('ng-slides-room')
+const room = (): HTMLElement => partThere('ng-slides-room')
 const demoMode = (): string | undefined => room().dataset.demo
 
 /** The arch's lit share, from the strips the glass was asked to light. */
@@ -266,8 +267,8 @@ const push = (list: string[], value: string | null | undefined): void => {
 
 /** What one frame showed: the tooltip, the take, the bubble and the chip. */
 function note(log: Seen, lastTake: string | null): string | null {
-  const tip = screen.queryByTestId('ng-demo-tip')?.dataset.tip
-  const take = screen.queryByTestId('ng-demo-take')?.dataset.take ?? null
+  const tip = part('ng-demo-tip')?.dataset.tip
+  const take = part('ng-demo-take')?.dataset.take ?? null
   const now = performance.now()
   if (tip !== undefined) {
     if (!(tip in log.at)) {
@@ -277,18 +278,15 @@ function note(log: Seen, lastTake: string | null): string | null {
     log.shown[tip][1] = now
   }
   push(log.tips, tip)
-  push(
-    log.takes,
-    screen.queryByTestId('ng-demo-take')?.textContent ?? undefined,
-  )
+  push(log.takes, part('ng-demo-take')?.textContent ?? undefined)
   if (lastTake !== null && marks.at.has(`${lastTake}:end`)) {
     log.litAtEnd[lastTake] ??= litShare()
   }
   if (demoMode() === 'playing') {
-    const bubble = screen.queryByTestId('ng-bubble')?.textContent
+    const bubble = part('ng-bubble')?.textContent
     push(take === null ? log.bubbleAlone : log.bubbleInTakes, bubble)
     if (take !== null) {
-      push(log.chipInTakes, screen.queryByTestId('ng-chip')?.textContent)
+      push(log.chipInTakes, part('ng-chip')?.textContent)
     }
   }
   return take ?? lastTake
@@ -301,7 +299,7 @@ async function run(ms: number, log: Seen = watched()): Promise<Seen> {
   for (let t = 0; t < ms; t += step) {
     await vi.advanceTimersByTimeAsync(step)
     flushFrames()
-    lastTake = note(log, lastTake)
+    lastTake = readFrame(() => note(log, lastTake))
   }
   return log
 }
