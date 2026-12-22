@@ -10,10 +10,11 @@
 // through the same renderer and the same Web Share / download fallback.
 
 import type { VoiceprintRecord } from '@/db/services/voiceprint-service'
+import type { ShareOutcome } from '@/lib/card-share'
+import { cardToPngBlob, cardToUnfurlBlob, copyText, datedFilename, shareCard, } from '@/lib/card-share'
 import type { ShareableVoiceprint } from '@/lib/mirror/shared-voiceprint'
 import { linkNamesCard, newOgCardId, uploadOgCard, voiceprintShareUrl, } from '@/lib/mirror/shared-voiceprint'
-import type { ShareOutcome } from './card-renderer'
-import { cardToPngBlob, cardToUnfurlBlob, copyText, datedFilename, shareCard, twinShareText, } from './card-renderer'
+import { twinShareText } from './card-renderer'
 import { renderSummaryCard } from './shared-voiceprint-card'
 
 /**
