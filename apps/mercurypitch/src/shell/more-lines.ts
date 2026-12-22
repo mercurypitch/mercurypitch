@@ -18,7 +18,7 @@
 // build without Community carries none of them.
 
 import type { LeagueMe } from '@/db/services/league-service'
-import { closesShortLine } from './legend/legend-lines'
+import { closesShortLine } from './legend/legend-close'
 import { MORE } from './more.messages'
 import { MORE_COMMUNITY } from './more-community.messages'
 import { ACCOUNT } from './settings/account.messages'
@@ -134,7 +134,7 @@ export function legendLine(facts: LegendRowFacts): string {
   if (challenge === undefined) return MORE.legendIdle
   if (challenge === null) return MORE.legendClosed
   if (facts.best !== null) return MORE.legendBest({ best: facts.best })
-  // The Sing room's card says the close by the same rule (legend-lines.ts).
+  // The Sing room's card says the close by the same rule (legend-close.ts).
   return closesShortLine(challenge.endsAt, facts.nowMs) ?? MORE.legendIdle
 }
 

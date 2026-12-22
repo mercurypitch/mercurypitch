@@ -15,7 +15,8 @@
 import { NATIVE_LEAGUES } from '@/lib/native-build'
 import type { LegendCardWords, NativeShellApi, } from '@/stores/native-shell-store'
 import { pushScreen } from '../run-shell-store'
-import { closesShortLine } from './legend-lines'
+import { LEGEND_CARD } from './legend-card.messages'
+import { closesShortLine } from './legend-close'
 import { legendCard, legendStanding } from './legend-store'
 
 /** What the shell adds to the API it registers for the rooms. */
@@ -36,8 +37,11 @@ export function legendCardWords(nowMs: number): LegendCardWords | null {
   return {
     title: card.title,
     when,
-    line: 'Everyone sings the same notes, as written.',
-    best: standing === null ? null : `Your best ${Math.round(standing.best)}%`,
+    line: LEGEND_CARD.line,
+    best:
+      standing === null
+        ? null
+        : LEGEND_CARD.best({ best: Math.round(standing.best) }),
   }
 }
 

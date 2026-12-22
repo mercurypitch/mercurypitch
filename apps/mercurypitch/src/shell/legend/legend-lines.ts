@@ -13,7 +13,10 @@ import type { ArchivedWeeklyChallenge, WeeklyBoard, } from '@/features/challenge
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import type { MelodyItem } from '@/types'
 import { durationInWords } from '../duration-words'
+import { LEGEND_CARD } from './legend-card.messages'
 import type { Miss, MissSide } from './legend-lane'
+
+export { closesShortLine, LEGEND_GRACE_MS } from './legend-close'
 
 /** Under the title: how long the Legend has left. */
 export function closesLine(endsAt: string, nowMs: number): string {
@@ -21,21 +24,7 @@ export function closesLine(endsAt: string, nowMs: number): string {
   if (!Number.isFinite(left)) return ''
   // The worker counts takes for two days past the close.
   if (left <= 0) return 'Closing: takes still count for a little longer'
-  return `Ends in ${durationInWords(left)}`
-}
-
-/** How long a Legend still counts takes past its close (the worker's). */
-export const LEGEND_GRACE_MS = 2 * 86_400_000
-
-/**
- * The close in a row's or a card's few words: "Ends in 3 days", "Closing"
- * in the two days' grace, or null once even the grace has gone (a Legend
- * the phone kept while it could not read the next) or the close is unread.
- */
-export function closesShortLine(endsAt: string, nowMs: number): string | null {
-  const left = Date.parse(endsAt) - nowMs
-  if (!Number.isFinite(left) || left <= -LEGEND_GRACE_MS) return null
-  return left <= 0 ? 'Closing' : `Ends in ${durationInWords(left)}`
+  return LEGEND_CARD.endsIn({ time: durationInWords(left) })
 }
 
 /** A past Legend's close, as a date. */
@@ -102,7 +91,7 @@ export function standingLine(board: WeeklyBoard): string | null {
   if (board.rankedCount > 0 && you.percentile > 0) {
     return `Your best ${best}%, in the top ${Math.max(1, Math.round(you.percentile))}% of ${board.rankedCount}`
   }
-  return `Your best ${best}%`
+  return LEGEND_CARD.best({ best })
 }
 
 /** The chip over the door's poster: how many notes, from where to where. */
