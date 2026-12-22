@@ -622,6 +622,13 @@ in `src/e2e/night-music-import.spec.ts`.
 **Rule:** give the choice a function in the component and call it in the prop (`answerHint={answerHint()}`). Between an element's tags, or on an element's attribute, a condition may stay in the JSX: the compiler makes that memo once, or none.
 **See:** `src/features/ear-lab/WildEchoDrill.tsx`
 
+### Build a test's value in a language before the JSX that takes it
+
+**Symptom:** the share sheet's pseudo-language walk stopped with "Potential Infinite Loop Detected" as it drew the sheet.
+**Cause:** the test made the moment in the prop, `moment={withLocale('en-XA', build)}`. A call in a prop is compiled to a getter, so an effect of the sheet's ran it on each read, and `withLocale` sets the language that the same effect reads.
+**Rule:** build the value first, and hand the JSX a constant.
+**See:** `open` in `src/features/progress/progress-share-pseudo.test.tsx`
+
 ### Use native key handlers inside propagation-stopping dialogs
 
 **Symptom:** a wheel accepted clicks but ignored real arrow-key presses in a modal.

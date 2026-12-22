@@ -495,6 +495,12 @@ kept for later.**
   English, and keeps it. Copy its property descriptors instead
   (`Object.defineProperties` over `Object.getOwnPropertyDescriptors`), as
   `DEMO_COPY` does in `src/features/long-note/demo/demo-cues.ts`.
+- What code builds once and a screen keeps reads its words in getters too,
+  or the screen keeps the language it was built in. The Progress model
+  builds each moment with its `headline` in a getter, and the ranking that
+  takes a key off it copies the rest by its descriptors (`momentOf` in
+  `src/features/progress/model.ts`): the spread it used before would have
+  read every word there and then.
 
 **A run's rounds, a phrase in a sentence, a line picked by a field, and a
 value beside words.**
@@ -531,7 +537,12 @@ value beside words.**
   `formatList` (`src/lib/i18n/format.ts`), never by `toLocaleDateString` or
   an `Intl` of your own: those write in the device's language, inside a
   sentence in the app's ("Sellado el Dec 17"). `formatDay` is the day a
-  sentence says, "21 September 2026" in English on every device.
+  sentence says, "21 September 2026" in English on every device. A day the
+  code wrote in a fixed `'en-US'` keeps that in English and takes `formatDate`
+  in the other languages (`dayOf` in
+  `src/features/progress/progress-share-model.ts`): `formatDate` alone writes
+  "9 Aug 2026" on a phone set to British English, where the card said "Aug 9,
+  2026". Run a pin that holds a day with `LC_ALL=en_GB.UTF-8` as well.
 - Where the base drew a value beside JSX text
   (`Keys found at {props.level}`, `{row.landed} of {row.notes.length}`),
   read the message with its slots left as written and draw the value
@@ -743,6 +754,16 @@ loads.**
   context that keeps each `fillText`. Read the message in the frame, so the
   next one follows the language, and measure its budget with `measureText`
   in the canvas's own font.
+- A canvas that lays its own words out needs more than one line's width. The
+  share card (`src/features/progress/share-card.ts`) wraps a claim, cuts its
+  last line with "…" and draws a long figure smaller. Its room was measured
+  by drawing: the real renderer, bundled for a page that has the app's fonts,
+  drew natural runs of words of each length until one was cut, and the
+  budget is the longest of which a thousand stood whole (`BUDGETS` in
+  `progress-moment.messages.ts`). `recordingContext()`
+  (`src/lib/tv-stage/recording-context.fixture.ts`) lets jsdom wrap and pin
+  the lines. The pixels prove the move: one record drawn by the build before
+  and the build after, in every shape.
 - A word a table carries that no screen draws moves with the table, and its
   translator note says so ("No screen draws these today"). It has no slot,
   so it has no budget.
