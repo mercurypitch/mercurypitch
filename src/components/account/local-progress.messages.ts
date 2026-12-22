@@ -2,26 +2,23 @@
 // The practice left on the device, the messages: a notice after signing in
 // ============================================================
 //
-// TRANSLATOR NOTE. On the website, once, after a singer signs in to an
-// account that was made on another device: the practice they did here
-// before signing in is not the account's, yet it is still on this device,
-// nothing was deleted, and the team can move it onto the account. One of
-// the notice's buttons opens the contact form with a note to the team
-// already written (`note…`), which the singer reads before sending.
+// TRANSLATOR NOTE. Once, after a singer signs in to an account that was made
+// on another device, on the website and in the app: the practice they did
+// here before signing in is not the account's, yet it is still on this
+// device, nothing was deleted, and the team can move it onto the account. One
+// of the notice's buttons opens the contact form with a note to the team
+// already written, which the singer reads before sending. That note stays
+// English in every language (local-progress-notice.ts).
 //
 //   a practice session   one session of practice in the app
 //   The Ascent           the app's path of daily practice, by name: write
 //                        the name the path has in your language
 //   the signed-out you   the singer as they were before signing in
 //
-// `{progress}` in `stayed` and in `noteHeld` is what was left on the
-// device: `sessions`, `days`, or both (`both`), as "3 practice sessions
-// and 4 days of The Ascent". In `stayed` it is in bold, and the sentence is
-// `one` when that is one session or one day, `more` otherwise.
-//
-// Kept as written in every language: "Mercury Pitch", the app's name, in
-// `noteLeave`. The lines after it in the note (`device:` and `account:`
-// with the two ids) are for the team and stay as they are.
+// `{progress}` in `stayed` is what was left on the device: `sessions`,
+// `days`, or both (`both`), as "3 practice sessions and 4 days of The
+// Ascent". It is in bold, and the sentence is `one` when that is one session
+// or one day, `more` otherwise.
 //
 // The title and the two buttons have room for so much (the budgets below);
 // the rest wraps.
@@ -56,14 +53,6 @@ const EN = {
   ok: 'Got it',
   // The link that opens the contact form with the note written.
   ask: 'Ask us to move it',
-  // The note to the team, line by line: what to do, why, what is on the
-  // device, the ask, and a line over the two ids the team needs.
-  noteAsk: 'Move my practice history to my account.',
-  noteWhy:
-    'I signed in and my earlier practice stayed on my old device identity.',
-  noteHeld: 'What is on the device: {progress}.',
-  notePlease: 'Please can you move it across?',
-  noteLeave: '--- for Mercury Pitch, please leave this in ---',
 } as const
 
 export type LocalProgressMessages = typeof EN
