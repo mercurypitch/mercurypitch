@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { PianoProject } from '@/features/piano-project/piano-project'
 import type { LegacyPianoProjectImportDependencies, LegacyPianoSelectionPersistenceDependencies, } from './import-piano-project-for-legacy'
-import { importPianoProjectForLegacy, persistPianoCompatibilitySelection, pianoProjectToLegacySavedMidiSong, } from './import-piano-project-for-legacy'
+import { deletePianoProjectForLegacy, importPianoProjectForLegacy, listPianoProjectsForLegacy, persistPianoCompatibilitySelection, pianoProjectToLegacySavedMidiSong, } from './import-piano-project-for-legacy'
 
 function projectFixture(options?: { percussionOnly?: boolean }): PianoProject {
   const createdAt = '2026-08-09T20:00:00.000Z'
@@ -247,5 +247,85 @@ describe('legacy Piano project import bridge', () => {
       ),
     ).rejects.toMatchObject({ name: 'AbortError' })
     expect(deps.saveProject).toHaveBeenCalledWith(project)
+  })
+})
+
+describe("the Piano room's own songs, for its list", () => {
+  const importedOn = (day: string, over: Partial<PianoProject> = {}) => ({
+    ...projectFixture(),
+    id: `piano-project-${day}`,
+    name: `Of ${day}`,
+    createdAt: `${day}T20:00:00.000Z`,
+    updatedAt: `${day}T20:00:00.000Z`,
+    ...over,
+  })
+
+  it('are the files that were imported, the newest first', async () => {
+    const songs = await listPianoProjectsForLegacy(async () => ({
+      ok: true,
+      value: [
+        importedOn('2026-08-01'),
+        importedOn('2026-08-03'),
+        // Piano Night's copy of a song of the shared list, and one it ships.
+        importedOn('2026-08-04', {
+          source: {
+            kind: 'legacy-midi',
+            storageKey: 'pitchperfect_guitar_songs',
+            sourceHash: 'b'.repeat(64),
+            ticksPerQuarter: 480,
+          },
+        }),
+        importedOn('2026-08-05', {
+          source: {
+            kind: 'bundled',
+            catalogId: 'nocturne',
+            revision: 1,
+            contentHash: 'c'.repeat(64),
+            ticksPerQuarter: 480,
+          },
+        }),
+      ],
+    }))
+
+    expect(songs.map((song) => song.name)).toEqual([
+      'Of 2026-08-03',
+      'Of 2026-08-01',
+    ])
+    expect(songs[0]).toMatchObject({
+      id: 'piano-project-2026-08-03',
+      persistenceAuthority: 'piano-project',
+      scoreTrackId: 'track-0-channel-0',
+    })
+  })
+
+  it('are not said to be none where they cannot be read', async () => {
+    await expect(
+      listPianoProjectsForLegacy(async () => ({
+        ok: false,
+        code: 'storage-unavailable',
+      })),
+    ).rejects.toThrow('could not be read')
+  })
+
+  it('are gone once deleted, or if they were gone before', async () => {
+    const deleteProject = vi.fn(async () => ({
+      ok: true as const,
+      value: undefined,
+    }))
+    expect(await deletePianoProjectForLegacy('piano-1', deleteProject)).toBe(
+      true,
+    )
+    expect(deleteProject).toHaveBeenCalledWith('piano-1')
+
+    const answers = await Promise.all(
+      (['not-found', 'storage-unavailable', 'quota-exceeded'] as const).map(
+        async (code) =>
+          deletePianoProjectForLegacy('piano-1', async () => ({
+            ok: false,
+            code,
+          })),
+      ),
+    )
+    expect(answers).toEqual([true, false, false])
   })
 })

@@ -15,6 +15,16 @@ import type { SavedMidiSong } from '@/stores/saved-midi-songs-store'
 import { deleteMidiSong, savedMidiSongs, saveMidiSong, updateMidiSongSelection, } from '@/stores/saved-midi-songs-store'
 import type { MelodyData, MelodyItem } from '@/types'
 
+/**
+ * A store of the host's own for the songs that were imported there, as
+ * Piano's projects are. The picker reads it each time its list opens.
+ */
+export interface HostSongs {
+  list: () => Promise<SavedMidiSong[]>
+  /** Delete one for good. The host says so itself where it could not. */
+  remove: (song: SavedMidiSong) => Promise<void>
+}
+
 export interface MidiSongPickerOptions<T> {
   /** Current loaded song (from the controller), for re-scoring a track. */
   currentSong: () => SavedMidiSong | null
@@ -68,6 +78,8 @@ export interface MidiSongPickerOptions<T> {
    * the shared legacy localStorage behaviour.
    */
   persistMidiSelection?: (song: SavedMidiSong) => void | Promise<void>
+  /** Songs the host keeps itself, for the list to offer beside the shared ones. */
+  hostSongs?: HostSongs
 }
 
 export interface MidiSongPicker {
@@ -83,6 +95,8 @@ export interface MidiSongPicker {
   pendingBackingIds: Accessor<Set<string>>
   setPendingBackingIds: (ids: Set<string>) => void
   melodies: Accessor<MelodyData[]>
+  /** Every song that was imported, the host's own and the shared ones. */
+  importedSongs: Accessor<SavedMidiSong[]>
   currentMelodyName: Accessor<string>
   loadMelody: (id: string) => void
   loadSavedSong: (song: SavedMidiSong) => void
@@ -138,12 +152,47 @@ export function useMidiSongPicker<T>(
     }
   })
 
+  const [hostSongs, setHostSongs] = createSignal<SavedMidiSong[]>([])
+  const importedSongs = createMemo(() =>
+    hostSongs().length === 0
+      ? savedMidiSongs()
+      : [...hostSongs(), ...savedMidiSongs()].sort(
+          (a, b) => b.importedAt - a.importedAt,
+        ),
+  )
+
+  // The songs change under a read that has begun: one is imported, or
+  // deleted. What such a read brings is older than the list, so it is dropped.
+  let hostRead = 0
+  const readHostSongs = async (): Promise<void> => {
+    if (opts.hostSongs === undefined) return
+    const read = ++hostRead
+    try {
+      const songs = await opts.hostSongs.list()
+      if (read === hostRead) setHostSongs(songs)
+    } catch {
+      // The list goes on with what it had, and with the shared songs.
+    }
+  }
+
+  const changeHostSongs = (
+    change: (songs: SavedMidiSong[]) => SavedMidiSong[],
+  ) => {
+    hostRead += 1
+    setHostSongs(change)
+  }
+
+  const openList = (open: boolean): void => {
+    setIsModalOpen(open)
+    if (open) void readHostSongs()
+  }
+
   const currentMelodyName = createMemo(() => {
     const id = selectedId()
     if (id === null || id === '') return MIDI_PICKER_STATUS.selectSong
     const m = melodies().find((x) => x.id === id)
     if (m) return m.name
-    const s = savedMidiSongs().find((x) => x.id === id)
+    const s = importedSongs().find((x) => x.id === id)
     return s ? s.name : MIDI_PICKER_STATUS.selectSong
   })
 
@@ -208,7 +257,13 @@ export function useMidiSongPicker<T>(
   }
 
   const deleteSong = (id: string) => {
-    deleteMidiSong(id)
+    const hosted = hostSongs().find((song) => song.id === id)
+    if (hosted === undefined) deleteMidiSong(id)
+    else {
+      changeHostSongs((songs) => songs.filter((song) => song.id !== id))
+      // Read again whatever came of it: a song that is still there is back.
+      void opts.hostSongs?.remove(hosted).then(readHostSongs, readHostSongs)
+    }
     if (selectedId() === id) setSelectedId(null)
   }
 
@@ -219,6 +274,11 @@ export function useMidiSongPicker<T>(
   }
 
   const persistSongSelection = (song: SavedMidiSong): void => {
+    if (hostSongs().some((kept) => kept.id === song.id)) {
+      changeHostSongs((songs) =>
+        songs.map((kept) => (kept.id === song.id ? song : kept)),
+      )
+    }
     const hostPersistence = opts.persistMidiSelection
     if (hostPersistence === undefined) {
       updateMidiSongSelection(song.id, song.scoreTrackId, song.backingTrackIds)
@@ -334,6 +394,13 @@ export function useMidiSongPicker<T>(
         say(() => MIDI_PICKER_STATUS.noNotes)
         return
       }
+      const imported = saved
+      if (opts.hostSongs !== undefined) {
+        changeHostSongs((songs) => [
+          imported,
+          ...songs.filter((song) => song.id !== imported.id),
+        ])
+      }
 
       if (saved.scoreTrackId === null) {
         loadSavedSong(saved)
@@ -388,7 +455,7 @@ export function useMidiSongPicker<T>(
     setSelectedId,
     importStatus,
     isModalOpen,
-    setIsModalOpen,
+    setIsModalOpen: openList,
     trackModalSong,
     setTrackModalSong,
     pendingScoreId,
@@ -396,6 +463,7 @@ export function useMidiSongPicker<T>(
     pendingBackingIds,
     setPendingBackingIds,
     melodies,
+    importedSongs,
     currentMelodyName,
     loadMelody,
     loadSavedSong,

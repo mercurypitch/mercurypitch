@@ -20,7 +20,7 @@
 //   a backing track  a track of the song that plays along and is not scored
 //   BPM              beats per minute, the tempo, kept as it is
 //
-// Every `{name}` in this file is a number.
+// Every `{name}` in this file is a number, but `{song}`, a song's name.
 
 import { defineCopy, plural } from '@/lib/i18n/copy'
 
@@ -108,10 +108,13 @@ const EN = {
     other: '{n} active piano keys',
   }),
 
-  // ── A notice ──
+  // ── Two notices ──
   // The choice of the tracks that play along could not be kept.
   backingNotSaved:
     'Backing-track choice changed for this session but could not be saved. Try again.',
+  // A song the player imported and tried to remove from the list is still
+  // there.
+  songNotRemoved: '{song} could not be removed. Try again.',
 } as const
 
 export type PianoRoomMessages = typeof EN
