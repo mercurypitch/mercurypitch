@@ -15,5 +15,6 @@ for step in "$@"; do
     nocloud) $S/bin/native-build $W $S/i18n-es-8 ${NOCLOUD:-nocloud-3} MERCURYPITCH_CONTENTS=all MERCURYPITCH_OFF=KARAOKE_IMPORT > $L/nocloud.log 2>&1 ;;
     index) node scripts/gen-agent-index.mjs --check > $L/index.log 2>&1 ;;
   esac
-  echo "$(date -u +%H:%M) $step exit $? at $(git rev-parse --short HEAD)" | tee -a $L/exits.txt
+  rc=$? # first: a $(...) in the line below would set $? to its own 0
+  echo "$(date -u +%H:%M) $step exit $rc at $(git rev-parse --short HEAD)" | tee -a $L/exits.txt
 done
