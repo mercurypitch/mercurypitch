@@ -126,4 +126,6 @@ export const MESSAGES = registerCatalog('i18n:storage.es', {
     tablet:
       'Esta tableta recibe una identidad nueva. Desde aquí ya no se podrá ver el historial de la anterior.',
   }),
+  // The question says the rest, and the button has half of a narrow alert.
+  startFreshYes: 'Empezar',
 } satisfies Translation<StorageMessages>)
