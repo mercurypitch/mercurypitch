@@ -4,6 +4,7 @@
 
 import { createEffect, createSignal, onCleanup } from 'solid-js'
 import type { GuitarHitResult } from '@/features/guitar/runtime/guitar-performance-contract'
+import { createPlayedNotes } from '@/features/guitar-practice/played-notes'
 import { clampRate, rampedRate } from '@/features/guitar-practice/practice-rate'
 import type { AudioEngine, InstrumentType } from '@/lib/audio-engine'
 import { trackFirstValue } from '@/lib/first-value'
@@ -161,11 +162,12 @@ export function useGuitarPracticeController(
     createSignal<InstrumentType>('guitar-acoustic')
   const [detectedMidi, setDetectedMidi] = createSignal<number | null>(null)
   const [detectedClarity, setDetectedClarity] = createSignal(0)
-  // Reactive mirror of the `articulationId` counter (below). The non-reactive
-  // `let` stays the hot-path source of truth for scoring; this signal lets
-  // reactive consumers (e.g. riff capture) fire on EVERY distinct pick attack,
-  // including a repeated same pitch that `detectedMidi` de-duplicates away.
-  const [articulationIdSig, setArticulationIdSig] = createSignal(0)
+  // Counts the notes the player has played, for whoever writes them down (the
+  // riff tracker). It goes up once per note, also for the same note picked
+  // again, which `detectedMidi` alone would not show, and only when
+  // `detectedMidi` has that note. Scoring has a counter of its own
+  // (`articulationId`, below), which goes up at the first sign of a pick.
+  const [notesPlayed, setNotesPlayed] = createSignal(0)
   const [showUserNotes, setShowUserNotes] = createSignal(true)
   const [inputMode, setInputMode] = createSignal<'keyboard' | 'mic' | 'midi'>(
     'keyboard',
@@ -241,9 +243,10 @@ export function useGuitarPracticeController(
   let micActivationInFlight: Promise<boolean> | null = null
 
   midiEngine.callbacks.onNoteOn = (e) => {
-    bumpArticulation()
+    articulationId++
     setDetectedMidi(e.midi)
     setDetectedClarity(1.0)
+    setNotesPlayed((n) => n + 1)
     void audioEngine.playTone(midiToFreq(e.midi), 500)
   }
 
@@ -259,6 +262,7 @@ export function useGuitarPracticeController(
     pitchDetector = new PitchDetector({
       sampleRate: audioEngine.audioCtx?.sampleRate ?? 44100,
     })
+    hearsNewNote = createPlayedNotes()
     if (midiConnected()) midiDisconnect()
     setMicOn(true)
     setMicActive(true)
@@ -428,13 +432,7 @@ export function useGuitarPracticeController(
   let heldMidi: number | null = null
   let silentFrames = 0
   let smoothedRms = 0
-
-  // Advance the articulation counter AND its reactive mirror in lockstep, so
-  // scoring (reads the `let`) and reactive consumers (read the signal) agree.
-  const bumpArticulation = () => {
-    articulationId++
-    setArticulationIdSig(articulationId)
-  }
+  let hearsNewNote = createPlayedNotes()
 
   const toggleTrackMute = (trackId: string) => {
     const song = currentSong()
@@ -908,11 +906,12 @@ export function useGuitarPracticeController(
           smoothedRms = smoothedRms * 0.9 + rms * 0.1
 
           const detected = pitchDetector.detect(timeData)
+          const m =
+            detected.clarity > 0.4 ? computeMidi(detected.frequency) : null
           if (detected.clarity > 0.4) {
-            const m = computeMidi(detected.frequency)
             // A new pitch or a re-pick of the same pitch is a new articulation
             if (m !== null && (m !== heldMidi || isOnset)) {
-              bumpArticulation()
+              articulationId++
               heldMidi = m
               if (import.meta.env.DEV && m !== detectedMidi()) {
                 const name = `${NOTE_NAMES[m % 12]}${Math.floor(m / 12) - 1}`
@@ -928,9 +927,18 @@ export function useGuitarPracticeController(
             // Tolerate brief detection dropouts before treating the note as
             // released — avoids clarity flicker counting as re-articulation.
             silentFrames++
-            if (silentFrames >= 3) heldMidi = null
+            if (silentFrames >= 3) {
+              heldMidi = null
+              // The next note is no outlier among the readings of this one.
+              pitchDetector.resetHistory()
+            }
             setDetectedMidi(null)
             setDetectedClarity(0)
+          }
+          if (
+            hearsNewNote({ midi: m, picked: isOnset, atMs: performance.now() })
+          ) {
+            setNotesPlayed((n) => n + 1)
           }
         }
         frameId = requestAnimationFrame(detectLoop)
@@ -1226,7 +1234,7 @@ export function useGuitarPracticeController(
     /** Reactive articulation counter — bumps once per distinct pick attack
      * (new pitch, re-pick of the same pitch, or MIDI note-on). Drive
      * per-attack capture off this and read detectedMidi() untracked. */
-    articulationId: articulationIdSig,
+    notesPlayed,
     startMic,
     stopMic,
     stopAllMic,

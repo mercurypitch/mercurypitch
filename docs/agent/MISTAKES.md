@@ -336,6 +336,13 @@ final mic mix. Missing baseline voices do not make a sampled engine a synth kit.
 **Rule:** `new PitchDetector({ sampleRate: audioEngine.getSampleRate() })`, and `frequencyToMidi(frequency, false)` for the note. Test a listener with a tone the test builds itself, at 48,000, through the real detector.
 **See:** `src/features/guitar-practice/SingToFretboardState.ts`, `src/tests/sing-to-fretboard.test.ts`
 
+### Write a note once its pitch stands, never at the pick
+
+**Symptom:** the Guitar's riff tracker wrote most notes twice, first as the note before, and lost the last one of a riff.
+**Cause:** at a pick the microphone's buffer still holds 43 ms of the string before, and the detector smooths each reading with its last few, so the pitch it gives is the old one. It keeps those readings through a rest as well.
+**Rule:** take a note from `createPlayedNotes()`, which waits until a pitch has stood, and call `PitchDetector.resetHistory()` after a silence. Judge a change of the rule on plucked strings that ring into one another: tones cut apart pass almost any rule.
+**See:** `src/features/guitar-practice/played-notes.ts` and `src/tests/guitar-riff-capture.test.tsx`.
+
 ### Keep the game asset inventory loadable by plain Node
 
 **Symptom:** Browser play works, but native packaging and root Vite startup fail

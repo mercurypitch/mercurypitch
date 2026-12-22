@@ -3,7 +3,7 @@
 // ============================================================
 
 import type { Component } from 'solid-js'
-import { createEffect, createSignal, For, onCleanup, untrack } from 'solid-js'
+import { createEffect, createSignal, createUniqueId, For, onCleanup, untrack, } from 'solid-js'
 import { INSTRUMENT_BAR } from '@/components/shared/control-bar/instrument-bar.messages'
 import type { DrumMachine } from '@/lib/guitar/drum-machine'
 import type { DrumPattern, DrumSound, PresetName, } from '@/lib/guitar/drum-machine'
@@ -26,12 +26,18 @@ const PRESETS: readonly PresetName[] = [
 
 export const DrumMachinePanel: Component<DrumMachinePanelProps> = (props) => {
   const dm = untrack(() => props.drumMachine)
+  const [preset, setPreset] = createSignal(dm.preset)
   const [pattern, setPattern] = createSignal<DrumPattern>(dm.pattern)
   const [bpm, setBpm] = createSignal(dm.bpm)
   const [playing, setPlaying] = createSignal(dm.playing)
   const [currentStep, setCurrentStep] = createSignal(dm.currentStep)
   const [volumes, setVolumes] = createSignal(dm.volumes)
   let unmounted = false
+
+  // Each label names the list or the slider beside it.
+  const presetId = createUniqueId()
+  const bpmId = createUniqueId()
+  const volumesId = createUniqueId()
 
   onCleanup(() => {
     unmounted = true
@@ -41,6 +47,7 @@ export const DrumMachinePanel: Component<DrumMachinePanelProps> = (props) => {
   createEffect(() => {
     const drumMachine = props.drumMachine
     const unsub = drumMachine.onChange(() => {
+      setPreset(drumMachine.preset)
       setPattern({ ...drumMachine.pattern })
       setPlaying(drumMachine.playing)
       setCurrentStep(drumMachine.currentStep)
@@ -123,9 +130,13 @@ export const DrumMachinePanel: Component<DrumMachinePanelProps> = (props) => {
 
       {/* Preset selector */}
       <div class="dm-control-row">
-        <label class="dm-label">{GUITAR_TOOLS.preset}</label>
+        <label class="dm-label" for={presetId}>
+          {GUITAR_TOOLS.preset}
+        </label>
         <select
+          id={presetId}
           class="dm-select"
+          value={preset()}
           onChange={(e) =>
             handlePresetChange(e.currentTarget.value as PresetName)
           }
@@ -143,8 +154,11 @@ export const DrumMachinePanel: Component<DrumMachinePanelProps> = (props) => {
 
       {/* BPM control */}
       <div class="dm-control-row">
-        <label class="dm-label">{INSTRUMENT_BAR.bpm}</label>
+        <label class="dm-label" for={bpmId}>
+          {INSTRUMENT_BAR.bpm}
+        </label>
         <input
+          id={bpmId}
           type="range"
           class="dm-slider"
           min="40"
@@ -198,6 +212,7 @@ export const DrumMachinePanel: Component<DrumMachinePanelProps> = (props) => {
                       'dm-step-current': step === currentStep(),
                     }}
                     onClick={() => handleToggleStep(sound, step)}
+                    aria-pressed={pattern()[sound]?.[step] ?? false}
                     title={GUITAR_TOOLS.drumStep({
                       drum: GUITAR_TOOLS.drumName(sound),
                       n: step + 1,
@@ -215,10 +230,11 @@ export const DrumMachinePanel: Component<DrumMachinePanelProps> = (props) => {
         <For each={DRUM_SOUNDS}>
           {(sound) => (
             <div class="dm-volume-row">
-              <label class="dm-volume-label">
+              <label class="dm-volume-label" for={`${volumesId}-${sound}`}>
                 {GUITAR_TOOLS.drumName(sound)}
               </label>
               <input
+                id={`${volumesId}-${sound}`}
                 type="range"
                 class="dm-volume-slider"
                 min="0"

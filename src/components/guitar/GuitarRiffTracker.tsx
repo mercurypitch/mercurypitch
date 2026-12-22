@@ -8,7 +8,7 @@
 import type { Component } from 'solid-js'
 import { createSignal, For, Show } from 'solid-js'
 import type { RiffTrackerState } from '@/features/guitar-practice/RiffTrackerState'
-import { octaveFoldedDistance, parseTargetMelody, } from '@/features/guitar-practice/RiffTrackerState'
+import { parseTargetMelody } from '@/features/guitar-practice/RiffTrackerState'
 import { midiToNoteName } from '@/lib/frequency-to-note'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { GUITAR_MODES } from './guitar-modes.messages'
@@ -57,32 +57,6 @@ const StopSquare: Component = () => (
 
 const formatTime = (ms: number) =>
   GUITAR_TOOLS.seconds({ n: (ms / 1000).toFixed(1) })
-
-/**
- * Octave-folded best-match index into target notes for a recorded note.
- * Returns the target index and distance (or -1 if none match within threshold).
- * Reuses `octaveFoldedDistance` from RiffTrackerState (single source of truth).
- */
-function findBestTargetMatch(
-  recordedMidi: number,
-  targets: number[],
-  used: Set<number>,
-  maxSemitones: number,
-): { index: number; dist: number } {
-  let bestIdx = -1
-  let bestDist = Infinity
-  for (let i = 0; i < targets.length; i++) {
-    if (used.has(i)) continue
-    const dist = octaveFoldedDistance(recordedMidi, targets[i])
-    if (dist < bestDist) {
-      bestDist = dist
-      bestIdx = i
-    }
-  }
-  return bestDist <= maxSemitones
-    ? { index: bestIdx, dist: bestDist }
-    : { index: -1, dist: bestDist }
-}
 
 // ── Component ──────────────────────────────────────────────────
 
@@ -227,38 +201,29 @@ export const GuitarRiffTracker: Component<GuitarRiffTrackerProps> = ({
               GUITAR_TOOLS.recorded(state.recordedNotes().length, slots('n')),
               { n: () => state.recordedNotes().length },
             )}
-            <Show when={state.recordingDuration() > 0}>
+            <Show when={state.phase() !== 'recording'}>
               {' · '}
               {formatTime(state.recordingDuration())}
             </Show>
           </span>
           <div class={styles.timeline}>
             <For each={state.recordedNotes()}>
-              {(note) => {
-                const isScored = state.phase() === 'scoring'
-                const dur = () => Math.max(state.recordingDuration(), 1)
-                let scoreClass = ''
-                if (isScored) {
-                  const result = findBestTargetMatch(
-                    note.midi,
-                    state.targetNotes(),
-                    new Set(),
-                    1,
-                  )
-                  if (result.index >= 0) {
-                    scoreClass =
-                      state.noteResults()[result.index] === 'correct'
-                        ? styles.timelineNoteCorrect
-                        : styles.timelineNoteWrong
-                  }
-                }
+              {(note, i) => {
+                // A note played since the clock was last read stands at the
+                // end until it is read again.
+                const place = () =>
+                  note.timeMs /
+                  Math.max(state.recordingDuration(), note.timeMs, 1)
+                const result = () => state.playedResults()[i()]
 
                 return (
                   <div
-                    class={`${styles.timelineNote} ${scoreClass}`}
-                    style={{
-                      left: `${(note.timeMs / dur()) * 100}%`,
+                    class={styles.timelineNote}
+                    classList={{
+                      [styles.timelineNoteCorrect]: result() === 'correct',
+                      [styles.timelineNoteWrong]: result() === 'wrong',
                     }}
+                    style={{ left: `${place() * 100}%` }}
                     title={GUITAR_TOOLS.noteTip({
                       note: note.noteName,
                       hz: note.frequency.toFixed(1),

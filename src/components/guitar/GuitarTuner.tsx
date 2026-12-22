@@ -316,6 +316,29 @@ export const GuitarTuner: Component<GuitarTunerProps> = (props) => {
   const tuningFreqs = () => getTuningFrequencies(selectedPreset())
   const tuningNames = () => getTuningStringNames(selectedPreset())
 
+  /** A reading of another string, or of another tuning, says nothing now. */
+  const forgetReading = () => {
+    setResult(null)
+    setStable(false)
+    stableCounter = 0
+    prevString = null
+  }
+
+  const changeTuning = (preset: TuningPreset) => {
+    setSelectedPreset(preset)
+    // The string picked by hand stays while the new tuning has it.
+    const picked = manualString()
+    if (picked !== null && !tuningNames().includes(picked))
+      setManualString(null)
+    forgetReading()
+  }
+
+  /** Tune this string alone, or, if it was that one, listen for any again. */
+  const pickString = (name: string) => {
+    setManualString(manualString() === name ? null : name)
+    if (result()?.stringName !== name) forgetReading()
+  }
+
   /** Derived: is a given string name currently active? */
   const isStringActive = (name: string) => {
     const ms = manualString()
@@ -335,9 +358,7 @@ export const GuitarTuner: Component<GuitarTunerProps> = (props) => {
         <select
           class={styles.presetSelect}
           value={selectedPreset()}
-          onChange={(e) =>
-            setSelectedPreset(e.currentTarget.value as TuningPreset)
-          }
+          onChange={(e) => changeTuning(e.currentTarget.value as TuningPreset)}
           aria-label={GUITAR_TOOLS.tuning}
         >
           <option value="Standard">{GUITAR_TOOLS.standardTuning}</option>
@@ -410,24 +431,24 @@ export const GuitarTuner: Component<GuitarTunerProps> = (props) => {
       <div class={styles.stringSelector}>
         <For each={tuningNames()}>
           {(name, idx) => {
-            const active = isStringActive(name)
+            const active = () => isStringActive(name)
             return (
               <button
                 type="button"
                 class={styles.stringBtn}
-                classList={{ [styles.stringBtnActive]: active }}
+                classList={{ [styles.stringBtnActive]: active() }}
                 onClick={() => {
                   // Sound the string's reference pitch (tune by ear)...
                   props.onPlayNote?.(tuningFreqs()[idx()])
                   // ...and focus the tuner on this string (click again to
                   // release back to auto-detect).
-                  setManualString(manualString() === name ? null : name)
+                  pickString(name)
                 }}
                 aria-label={GUITAR_TOOLS.tuneString({ string: name })}
                 title={GUITAR_TOOLS.toneOf({
                   string: name.replace(/\d/, ''),
                 })}
-                aria-pressed={active}
+                aria-pressed={active()}
               >
                 <span class={styles.stringBtnLabel}>
                   {name.replace(/\d/, '')}

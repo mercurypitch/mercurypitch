@@ -9,7 +9,7 @@
 // Device labels only appear after mic permission is granted.
 
 import type { Accessor } from 'solid-js'
-import { createSignal, For, onCleanup, onMount, Show } from 'solid-js'
+import { createSignal, createUniqueId, For, onCleanup, onMount, Show, } from 'solid-js'
 import { listAudioInputs, listAudioOutputs } from '@/lib/mic-manager'
 import { GUITAR_TOOLS } from './guitar-tools.messages'
 
@@ -81,34 +81,59 @@ export function AudioDeviceSettings(props: AudioDeviceSettingsProps) {
   const outputLabel = (d: MediaDeviceInfo, i: number) =>
     d.label !== '' ? d.label : GUITAR_TOOLS.outputNumber({ n: i + 1 })
 
+  const inputId = createUniqueId()
+  const outputId = createUniqueId()
+
   return (
     <div class="gp-devices">
       <div class="gp-devices-row">
-        <span class="gp-devices-label">{GUITAR_TOOLS.input}</span>
+        <label class="gp-devices-label" for={inputId}>
+          {GUITAR_TOOLS.input}
+        </label>
+        {/* The devices are listed after the list is drawn, and again as one
+            is plugged in: each says itself whether it is the one in use. */}
         <select
+          id={inputId}
           class="gp-devices-select"
-          value={props.inputDeviceId()}
           onChange={(e) => props.setInputDevice(e.currentTarget.value)}
         >
-          <option value="">{GUITAR_TOOLS.systemDefault}</option>
+          <option value="" selected={props.inputDeviceId() === ''}>
+            {GUITAR_TOOLS.systemDefault}
+          </option>
           <For each={inputs()}>
-            {(d, i) => <option value={d.deviceId}>{inputLabel(d, i())}</option>}
+            {(d, i) => (
+              <option
+                value={d.deviceId}
+                selected={d.deviceId === props.inputDeviceId()}
+              >
+                {inputLabel(d, i())}
+              </option>
+            )}
           </For>
         </select>
       </div>
 
       <Show when={props.outputSupported}>
         <div class="gp-devices-row">
-          <span class="gp-devices-label">{GUITAR_TOOLS.output}</span>
+          <label class="gp-devices-label" for={outputId}>
+            {GUITAR_TOOLS.output}
+          </label>
           <select
+            id={outputId}
             class="gp-devices-select"
-            value={props.outputDeviceId()}
             onChange={(e) => props.setOutputDevice(e.currentTarget.value)}
           >
-            <option value="">{GUITAR_TOOLS.systemDefault}</option>
+            <option value="" selected={props.outputDeviceId() === ''}>
+              {GUITAR_TOOLS.systemDefault}
+            </option>
             <For each={outputs()}>
               {(d, i) => (
-                <option value={d.deviceId}>{outputLabel(d, i())}</option>
+                <option
+                  value={d.deviceId}
+                  selected={d.deviceId === props.outputDeviceId()}
+                >
+                  {outputLabel(d, i())}
+                </option>
               )}
             </For>
           </select>
