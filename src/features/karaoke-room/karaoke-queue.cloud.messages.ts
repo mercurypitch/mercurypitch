@@ -239,6 +239,6 @@ const BUDGETS = {
 export const KARAOKE_QUEUE = /* @__PURE__ */ defineCopy(
   'i18n:karaoke-queue-cloud',
   EN,
-  {},
+  { es: () => import('./karaoke-queue.cloud.messages.es') },
   { budgets: BUDGETS },
 )

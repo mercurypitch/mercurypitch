@@ -63,17 +63,24 @@ export const CLOUD_WORDS = [
 export const CLOUD_WORDS_BY_LANGUAGE = {
   es: [
     /\bsuscri(?:pci[oó]n|bir)/iu,
+    /\bsuscr[ií]be/iu,
     /\brestaurar (?:las )?compras\b/iu,
     /\bimporta(?:r)? (?:una|la|tu|tus) canci[oó]n/iu,
+    /\bcanciones que (?:importas|has importado)\b/iu,
     // The month's songs, and what is left of them and of the free runs.
     /\bcanci(?:[oó]n|ones) al mes\b/iu,
+    /\bcanciones (?:de )?este mes\b/iu,
+    /\bquedan canciones\b/iu,
     /\bquedan? (?:\{n\}|\d+) (?:gratis|(?:de (?:\{total\} )?)?canci(?:[oó]n|ones))\b/iu,
+    // What an import uses, and that nothing was used.
+    /\bus(?:a|ar|ado) (?:una|ninguna) canci[oó]n\b/iu,
     // The free song, the free warm-up and free runs, and the launch gift.
     /\bcanci(?:[oó]n|ones) (?:de karaoke )?gratis\b/iu,
     /\bcalentamiento gratis\b|\brondas? gratis\b/iu,
     /\bregalo de lanzamiento\b/iu,
     // A song the singer separates, or has, and one of their own.
-    /\bsepara(?:r)? (?:una|otra|la|tu|tus) canci[oó]n/iu,
+    /\bsepara(?:r)? (?:una|otra|la|tu|tus|esta) canci[oó]n/iu,
+    /\bseparar(?:la|las)? otra vez\b/iu,
     /\bcanci(?:[oó]n|ones) que has separado\b/iu,
     /\bcanciones propias\b|\bpropias canciones\b/iu,
     // Files, by the name an iPhone set to Spanish gives it.
