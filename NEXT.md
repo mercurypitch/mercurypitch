@@ -8431,3 +8431,15 @@ the room's options. So the pill waits for the website's own phase.
 **Agents 3 of 3**: Ear Lab 3 (builder), Ear Lab 6 (builder), Progress 2 (builder) (ports as before).
 
 **Next in the queue** (prompts made with make.py, make each again at its start): instruments-1 and karaoke-1 first, then ear-5, progress-3, instruments-3, karaoke-3, cloud-1, cloud-2; ear-4 after 3 and 6; ear-7 + 8 after 6; instruments-2 after 1; karaoke-2 after 1 and 3.
+
+## 22 Dec, 05:12 UTC
+
+**MERGED**: #1570 (two lazy tests). **main is 6083f038b.** Shared bases still 49638d6d6's; make the newest main's before the next builder starts.
+
+**#1571 OPEN** (Spanish part 4, `feat/native-v1-i18n-es-4`, head ee7d17046, worktree i18n-es-4): 18 catalogs, 721 texts; every gate 0; walks done in both languages at 390 and 320 px. Checks running, subscribed. Merge on green (squash, pinned), then clean up; then a second reader for its twelve newest catalogs, and the keys Ear Lab 3 and 6 change in modules on main (`IDENTIFICATION_DRILL.rounds` is a plural now; `EAR_STATIONS.unmeasured` is new).
+
+**Small phones** (`feat/native-v1-small-phones`, worktree small-phones, from 6083f038b; NOT committed yet, 6 files): Gravity's twelve keys were 17 to 21 px wide in one row on every phone narrower than about 384 px (a container query styled its own container); Echo's keys ran off both edges at 320; a station's drills were cut on the bench; the Legend's squashed "Sign in", its calendar and the note over its dock. Tests written (fail on main's styles). Bundle `small-phones/bundles/all1` at port 5470; `small-phones/tools/sizes.mjs <url> <out> <tag>` measures every drill's keys at nine sizes. App check 0; app tests and the root's narrow lint and typecheck queued.
+
+**Phase 6's plan** is being written (`i18n/shared-work/`: reach-native.tsv, show.py, notices-raw.txt).
+
+**Agents 3 of 3**: Ear Lab 3 (builder) (its HANDBACK.md nearly done), Ear Lab 6 (builder), Progress 2 (builder) (ports as before).
