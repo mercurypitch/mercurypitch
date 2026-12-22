@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
-import { HINT_SEC, HOLD_SEC, noteSoFar, QUIET_SEC, readTake, RECENT_SEC, SHORT_HOLD_SEC, VOICE_ENOUGH_SEC, } from './first-note'
+import { HINT_SEC, HOLD_SEC, noteSoFar, QUIET_SEC, readTake, RECENT_SEC, SHORT_HOLD_SEC, VOICE_ANY_SEC, VOICE_ENOUGH_SEC, } from './first-note'
 import { DEMO_MIDI, laneFor, voiceStrokes } from './note-lane'
 
 const RATE = 60
@@ -138,12 +138,59 @@ describe('the hold', () => {
     expect(['G#3', 'A3', 'A#3']).toContain(noteIn(frames))
   })
 
+  it('names a voice that goes where it likes in the end, and not before', () => {
+    // A siren, a fourth either side: it is on no note, and it is singing.
+    const siren = (t: number): number => A3 + 5 * Math.sin(2 * t)
+
+    const at = namedAfter(span(0, 7, sung(siren)))
+
+    expect(at ?? 0).toBeGreaterThan(VOICE_ENOUGH_SEC + 0.5)
+    expect(at ?? 99).toBeLessThan(VOICE_ANY_SEC + 0.1)
+  })
+
   it('keeps a slow screen listening until it has heard enough to name', () => {
     // Four frames a second: a second of voice is four of them.
     const slow = (sec: number) => span(0, sec, sung(A3), 4)
 
     expect(readTake(slow(2))).toEqual({ kind: 'taking', progress: 1 })
     expect(noteIn(slow(3.5))).toBe('A3')
+  })
+})
+
+/**
+ * Talk, as a man reading aloud gives it: a syllable of about 0.14 s whose
+ * pitch falls through it, a gap with no pitch in it, and on to the next,
+ * higher or lower. `ends` is the MIDI number a phrase comes to rest on.
+ */
+function talk(from: number, to: number, ends: number | null = null) {
+  const steps = [3, -1, 1.5, 4.5, 0, -2.5, 2, 5, -0.5, -3, 1, -2]
+  const rests = ends === null ? to : to - 0.6
+  return span(from, to, (t) => {
+    const syllable = Math.floor(t / 0.22)
+    const into = t - syllable * 0.22
+    if (into > 0.14) return { f0: 0, conf: 0, rms: 0.01 }
+    const midi =
+      ends !== null && from + t >= rests
+        ? ends
+        : 46 + steps[syllable % steps.length] - 8 * (into - 0.07)
+    return { f0: hz(midi), conf: 0.9, rms: 0.02 }
+  })
+}
+
+describe('talk in the room', () => {
+  it('is no note, for as long as anybody goes on without a breath', () => {
+    const frames = talk(0, VOICE_ANY_SEC - 0.2)
+
+    expect(namedAfter(frames)).toBeNull()
+    // It is heard, and the ring shows it: there is no note in it.
+    expect(readTake(frames).kind).toBe('taking')
+  })
+
+  it('is no note where a phrase comes to rest on one either', () => {
+    const phrase = [...talk(0, 1.8, 44), ...span(1.8, 2.8, room())]
+
+    expect(namedAfter(phrase)).toBeNull()
+    expect(readTake(phrase)).toEqual({ kind: 'waiting', hint: 'longer' })
   })
 })
 
@@ -165,6 +212,17 @@ describe('while there is no voice', () => {
     const short = [...span(0, 0.3, sung(A3)), ...span(0.3, 1, room())]
 
     expect(readTake(short)).toEqual({ kind: 'waiting', hint: 'longer' })
+  })
+
+  it('asks for one longer note after a few short ones', () => {
+    const three = [0, 1, 2].flatMap((i) =>
+      span(0.6 * i, 0.6 * (i + 1), sung(A3 + 2 * i)),
+    )
+
+    expect(readTake([...three, ...span(1.8, 2.4, room())])).toEqual({
+      kind: 'waiting',
+      hint: 'longer',
+    })
   })
 
   it('asks for something easier after a while of silence', () => {

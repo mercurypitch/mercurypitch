@@ -384,10 +384,10 @@ export const ONBOARDING_FUNNEL_EVENTS = [
   /** Its answer was Keep going (or Escape, or Back over it). Yes, skip goes
    *  on as Not now. */
   'native_onboarding_skip_kept_voiceprint',
-  /** Left by Back before the line was over, or by Skip while the range had no
-   *  mic, or no note had been named (a phone that keeps a range goes on to
-   *  the line instead). Or gone on from the line with none of it sung, to the
-   *  last beat: a singer who never sang has not finished. */
+  /** Left by Back before the line had been sung, or by Skip while the range
+   *  had no mic, or no note had been named (a phone that keeps a range goes on
+   *  to the line instead). Or gone on from the line with none of it sung, to
+   *  the last beat: a singer who never sang has not finished. */
   'native_onboarding_not_now',
   /** Through to its end with the line sung: the Cloud offer opened after it,
    *  or the last beat shown. */

@@ -122,6 +122,7 @@ import { lineFacts } from './line-score'
 import { lineSaysText, LineView } from './LineView'
 import { createMercWords } from './merc-words'
 import { MercOrStill } from './MercOrStill'
+import { createMicRefused } from './mic-refused'
 import { createMoment, createSkipGuard, RANGE_MOMENT_MS } from './moment'
 import styles from './NativeOnboarding.module.css'
 import { NextView } from './NextView'
@@ -463,11 +464,8 @@ export function NativeOnboarding(): JSX.Element {
     ),
   )
 
-  /** The mic refused, or would not open, and not granted since (S7b E5). */
-  const micRefused = (): boolean =>
-    [note.state(), range.state(), line.state()].some(
-      (state) => state.phase === 'blocked',
-    )
+  /** The mic refused, or would not open, and has not opened since (S7b E5). */
+  const micRefused = createMicRefused([note.state, range.state, line.state])
 
   const end = createLayerEnd({
     entry,
@@ -519,13 +517,6 @@ export function NativeOnboarding(): JSX.Element {
     }),
   )
 
-  /** Skip on the line: a line sung goes on as its Continue does. */
-  const skipLine = (): void => {
-    const sung = line.state().phase === 'done'
-    if (sung && !end.continuing()) end.continueLine()
-    else end.skipLine()
-  }
-
   /** Skip on the first note: named, or not needed, on; else the way out. */
   const skipNote = (): void => {
     const named = note.state().phase === 'heard'
@@ -552,7 +543,7 @@ export function NativeOnboarding(): JSX.Element {
     else if (entry === 'range') skipAsk.notNow()
     else if (headed === 'reveal') toLine()
     else if (headed === 'range' && !micRefused()) skipRange()
-    else if (headed === 'line') skipLine()
+    else if (headed === 'line') end.skipLine()
     else skipAsk.notNow()
   }
 

@@ -14,16 +14,18 @@
 //            SLIDE_MAX_SEC from its start, whichever comes first
 //   quiet    QUIET_SEC with no voice: the mic goes back
 //
-// A breath shorter than SLIDE_REST_SEC is part of the slide. A sound let go
-// of before SLIDE_MIN_SEC is not one: the next voice starts afresh, so a
-// cough does not start the clock on a slide that has not begun.
+// A breath shorter than SLIDE_REST_SEC is part of the slide, and a voice back
+// inside it is waited for: it is not a voice until it has lasted
+// VOICE_MIN_SEC (heard-voice.ts), and the quiet ran out meanwhile. A sound let
+// go of before SLIDE_MIN_SEC is not a slide: the next voice starts afresh, so
+// a cough does not start the clock on a slide that has not begun.
 //
 // The range itself is the Voice Mirror's (computeRange): every semitone the
 // voice dwelt on for 150 ms across both slides, with the octave guard. The
 // web's onboarding and the range test read it the same way. A range under
 // MIN_RANGE_SEMITONES is a held note, not a slide, and is asked for again.
 
-import { voiceRuns } from '@/lib/heard-voice'
+import { heardFrame, VOICE_GAP_SEC, voiceRuns } from '@/lib/heard-voice'
 import type { RangeResult } from '@/lib/mirror/metrics'
 import { computeRange } from '@/lib/mirror/metrics'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
@@ -65,6 +67,22 @@ function lastSlide(
   return { from, to: last.to }
 }
 
+/**
+ * A sound since the slide's last voice (`to`), sounding just now and too new
+ * to say what it is: a voice, once it has lasted, or a click.
+ */
+function soundsAgain(
+  frames: readonly PitchFrame[],
+  to: number,
+  newest: number,
+): boolean {
+  for (let i = frames.length - 1; i >= 0 && frames[i].t > to; i--) {
+    if (newest - frames[i].t > VOICE_GAP_SEC) return false
+    if (heardFrame(frames[i])) return true
+  }
+  return false
+}
+
 /** Where a slide stands, from every frame since its window opened (oldest first). */
 export function readSlide(frames: readonly PitchFrame[]): SlideReading {
   const newest = frames.length === 0 ? 0 : frames[frames.length - 1].t
@@ -72,7 +90,7 @@ export function readSlide(frames: readonly PitchFrame[]): SlideReading {
   const quiet = newest - (slide?.to ?? 0)
   if (slide !== null) {
     const { from, to } = slide
-    const rested = quiet >= SLIDE_REST_SEC
+    const rested = quiet >= SLIDE_REST_SEC && !soundsAgain(frames, to, newest)
     const over = rested
       ? to - from >= SLIDE_MIN_SEC
       : newest - from >= SLIDE_MAX_SEC

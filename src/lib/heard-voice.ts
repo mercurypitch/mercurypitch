@@ -15,8 +15,11 @@
 // the singer does before it can turn it against them.
 //
 // Talk in the room is a voice too. What it is not is a note held: `lastVoice`
-// says how long a voice has stayed on the note it is on now, and whoever
-// waits for a singer waits for that.
+// says how long a voice has been on the note it is on now, and whoever waits
+// for a singer waits for that. ON the note is the point: talk is full of
+// gaps, and the flat end of a phrase, counted from its first frame to its
+// last, gaps and all, passes for a note. The time spent on it does not
+// (first-note.ts has the figures).
 //
 // What it does not do: tell a steady hum from a held note. A hum with a clear
 // pitch, louder than AUDIBLE_RMS, is drawn, and so it counts.
@@ -35,6 +38,8 @@ export const VOICE_MIN_SEC = 0.15
 export const HOLD_CENTS = 100
 /** Off the note for less than this is a slip, not a new note, s. */
 export const SLIP_SEC = 0.12
+/** A reading lost for less than this is the detector's, not the singer's, s. */
+export const FLICKER_SEC = 0.05
 
 /** Where the voice is now: the middle of its last quarter second. */
 const NOW_SEC = 0.25
@@ -95,17 +100,49 @@ export interface LastVoice {
   readonly frames: readonly PitchFrame[]
   /** The end of it that stayed on one note. */
   readonly held: readonly PitchFrame[]
+  /** How long of `held` was on that note, s: its gaps and slips are not. */
   readonly heldSec: number
+  /** From the voice's start to its end, s, short gaps and all. */
   readonly voiceSec: number
+  /** How long of that was voice, s: its gaps are not. */
+  readonly voicedSec: number
   /** Its last heard frame, s. */
   readonly to: number
 }
 
 /**
- * Where the note a voice ends on began: from there it stayed within
- * HOLD_CENTS of where it is now, but for slips.
+ * How long `frames` spent on what `on` asks for, s: from each such frame to
+ * the next. Not over a gap, which a consonant leaves and a reading lost for a
+ * frame or two does not; but frames with none between them are the screen,
+ * however slow, and count.
  */
-function heldFrom(voice: readonly PitchFrame[]): number {
+function timeOn(
+  frames: readonly PitchFrame[],
+  on: (frame: PitchFrame) => boolean,
+): number {
+  let seconds = 0
+  let last = -1
+  for (let i = 0; i < frames.length; i++) {
+    if (!on(frames[i])) continue
+    const since = last < 0 ? 0 : frames[i].t - frames[last].t
+    if (i - last === 1 || since <= FLICKER_SEC) seconds += since
+    last = i
+  }
+  return seconds
+}
+
+/** How far a frame is from `note` (a MIDI number), cents. */
+const centsFrom = (frame: PitchFrame, note: number): number =>
+  Math.abs(freqToMidiFloat(frame.f0) - note) * 100
+
+/**
+ * The note a voice ends on, and where in the voice it began: from there it
+ * stayed within HOLD_CENTS of where it is now, but for slips.
+ */
+function heldFrom(voice: readonly PitchFrame[]): {
+  readonly from: number
+  readonly note: number
+} {
   const end = voice.length - 1
   const now: number[] = []
   for (let i = end; i >= 0; i--) {
@@ -116,11 +153,10 @@ function heldFrom(voice: readonly PitchFrame[]): number {
   let from = end
   for (let i = end; i >= 0; i--) {
     if (!heardFrame(voice[i])) continue
-    const cents = Math.abs(freqToMidiFloat(voice[i].f0) - note) * 100
-    if (cents <= HOLD_CENTS) from = i
+    if (centsFrom(voice[i], note) <= HOLD_CENTS) from = i
     else if (voice[from].t - voice[i].t > SLIP_SEC) break
   }
-  return from
+  return { from, note }
 }
 
 /** The last voice in a window's frames (oldest first), or null with none. */
@@ -128,12 +164,16 @@ export function lastVoice(frames: readonly PitchFrame[]): LastVoice | null {
   const run = voiceRuns(frames).at(-1)
   if (run === undefined) return null
   const voice = frames.slice(run.first, run.last + 1)
-  const held = voice.slice(heldFrom(voice))
+  const { from, note } = heldFrom(voice)
+  const held = voice.slice(from)
+  const onNote = (frame: PitchFrame): boolean =>
+    heardFrame(frame) && centsFrom(frame, note) <= HOLD_CENTS
   return {
     frames: voice,
     held,
-    heldSec: run.to - held[0].t,
+    heldSec: timeOn(held, onNote),
     voiceSec: run.to - run.from,
+    voicedSec: timeOn(voice, heardFrame),
     to: run.to,
   }
 }

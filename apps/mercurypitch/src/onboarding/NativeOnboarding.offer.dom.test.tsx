@@ -634,6 +634,106 @@ describe('beat 8, the sung line', () => {
     expect(k('account-offer')?.dataset.variant).toBe('progress')
   })
 
+  it('goes on the same way from Skip in another go at it: its mic shut, Keep, then the offer', async () => {
+    const s = mount()
+    let answer = (): void => undefined
+    identity.hold = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    await skipRange(s)
+    await singLine(s)
+    q('onboarding-sung-again')?.click()
+    await settle()
+    await settle()
+    const released = s.calls.release
+
+    tapSkip()
+    const shut = s.calls.release
+    await settleAll()
+
+    expect(shut).toBeGreaterThan(released)
+    expect(beat()).toBe('keep')
+    expect(k('account-offer')?.dataset.variant).toBe('progress')
+    k('keep-not-now')?.click()
+    await settleAll()
+    // Left in that go, the line has a mic to tap and no Continue to show
+    // working: out of reach while the asks are out, and nothing read.
+    expect(beat()).toBe('line')
+    expect(outOfReach(q('onboarding-mic'))).toBe(true)
+    expect(said()).toBe('')
+    answer()
+    await settleAll()
+    expect(cloudOffer()?.source).toBe('onboarding')
+    closeCloudOffer('not-now')
+    await settle()
+    expectNext('sung')
+  })
+
+  it('still asks for the account after a go at it the mic was refused for, and makes no offer', async () => {
+    const s = mount()
+    await skipRange(s)
+    await singLine(s)
+    s.answer = async () => Promise.reject(new CaptureError('denied'))
+    q('onboarding-sung-again')?.click()
+    await settle()
+    expect(q('onboarding-retry')).not.toBeNull()
+
+    tapSkip()
+    await settleAll()
+    expect(beat()).toBe('keep')
+    k('keep-not-now')?.click()
+    await settleAll()
+
+    expectNext('sung')
+  })
+
+  it.each([
+    ['its offer once the mic has opened on the line', true],
+    ['none while it has not', false],
+  ])(
+    'makes %s, after a second range the mic was refused for',
+    async (_, opens) => {
+      const s = mount()
+      await toRange(s)
+      await slideBoth(s)
+      s.answer = async () => Promise.reject(new CaptureError('unavailable'))
+      q('onboarding-find-range')?.click()
+      await settle()
+      expect(q('onboarding-retry')).not.toBeNull()
+      // Back to the range they had, and on to the line.
+      tapSkip()
+      expect(beat()).toBe('reveal')
+      tapSkip()
+      await settle()
+      expect(beat()).toBe('line')
+      if (opens) {
+        s.answer = async () => Promise.resolve()
+        await singLine(s, 60, FIRST_NOTE + 2)
+      }
+
+      tapSkip()
+      await settleAll()
+
+      expect(cloudOffer()?.source ?? null).toBe(opens ? 'onboarding' : null)
+      expectCounted('unsung')
+    },
+  )
+
+  it('is a finish on Back from its score too, never a Not now', async () => {
+    const s = mount()
+    await skipRange(s)
+    await singLine(s)
+
+    back()
+    await settleAll()
+
+    // The way out asks for no account: the end's offer, then the last beat.
+    expect(cloudOffer()?.source).toBe('onboarding')
+    closeCloudOffer('not-now')
+    await settle()
+    expectNext('sung')
+  })
+
   it('makes no offer from Skip after the mic was refused on the line (S7b E5)', async () => {
     const s = mount()
     await skipRange(s)

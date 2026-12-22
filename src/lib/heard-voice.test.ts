@@ -123,6 +123,30 @@ describe('lastVoice', () => {
     expect(lastVoice(over(SLIP_SEC + 0.1))?.heldSec).toBeLessThan(0.55)
   })
 
+  it('counts the time on a note, not the gaps in it: a flat phrase is not a hold', () => {
+    // A syllable, a consonant with no pitch in it, a syllable: all on one note.
+    const flat = span(0, 1.5, at(46)).map((frame) =>
+      frame.t % 0.2 < 0.12 ? frame : { ...frame, ...ROOM },
+    )
+
+    const voice = lastVoice(flat)
+
+    expect(voice?.voiceSec).toBeGreaterThan(1.3)
+    expect(voice?.heldSec).toBeLessThan(0.9)
+    expect(voice?.voicedSec).toBeCloseTo(voice?.heldSec ?? 0, 6)
+  })
+
+  it('counts a note through readings lost for a frame, and on a slow screen', () => {
+    // A soft voice, one frame in four not sure enough.
+    const soft = span(0, 1.5, at(57)).map((frame, i) =>
+      i % 4 === 2 ? { ...frame, conf: 0.2 } : frame,
+    )
+    const slow = Array.from({ length: 6 }, (_, i) => ({ t: i / 3, ...at(57) }))
+
+    expect(lastVoice(soft)?.heldSec).toBeGreaterThan(1.4)
+    expect(lastVoice(slow)?.heldSec).toBeCloseTo(5 / 3, 6)
+  })
+
   it('never holds talk, whose pitch moves on with every syllable', () => {
     const talk = Array.from({ length: 180 }, (_, i) => ({
       t: i / RATE,

@@ -49,6 +49,29 @@ describe('readSlide', () => {
     expect(readSlide(frames)).toEqual({ kind: 'sliding', onset: 1 })
   })
 
+  it('waits for a voice that comes back just inside the breath', () => {
+    // Quiet for 0.8 s, and a tenth of a second of voice as the 0.9 runs out:
+    // too new to be a voice yet, and what comes after it is the low end.
+    const breath = [...room(0, 1), ...glide(1, 52, 46, 1.6), ...room(2.6, 0.8)]
+
+    expect(readSlide([...breath, ...glide(3.4, 45.8, 45.4, 0.12)])).toEqual({
+      kind: 'sliding',
+      onset: 1,
+    })
+    expect(readSlide([...breath, ...glide(3.4, 45.8, 42, 1)])).toEqual({
+      kind: 'sliding',
+      onset: 1,
+    })
+  })
+
+  it('is not kept open by a click as the quiet runs out', () => {
+    const rest = [...room(0, 1), ...glide(1, 52, 40, 1.6), ...room(2.6, 0.8)]
+    const click = [...rest, ...hold(3.4, 70, 0.05)]
+
+    expect(readSlide([...click, ...room(3.45, 0.1)]).kind).toBe('sliding')
+    expect(readSlide([...click, ...room(3.45, 0.3)]).kind).toBe('done')
+  })
+
   it('starts afresh after a sound let go of before it got anywhere', () => {
     // Under a second of voice, then a good second of quiet: a cough, or a
     // start thought better of. It asks again, and the next voice is the slide.

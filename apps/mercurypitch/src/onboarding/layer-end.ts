@@ -26,13 +26,14 @@
 // WHAT COUNTS AS FINISHED is a line sung: counted done as the last beat, or
 // the offer before it, comes up. A line skipped with none of it sung is not
 // (owner, 22 Dec 2026): it is counted as a Not now, in the tap, though it goes
-// on to the same last beat. Skip on a second go at a line already sung is a
-// finish: that singer sang.
+// on to the same last beat. Skip in another go at a line already sung is its
+// Continue, Keep and all: that singer sang.
 //
-// Once the line is done, the way out finishes the onboarding too, wherever
-// Keep's "Find your range first" has taken the layer since: the end's offer,
-// then the last beat. A sung line never ends as a Not now. On the last beat
-// itself there is nothing left to go to, and the way out is the alley.
+// Once the line has been sung, the way out finishes the onboarding too, from
+// its score or from wherever Keep's "Find your range first" has taken the
+// layer since: the end's offer, then the last beat. A sung line never ends as
+// a Not now. On the last beat itself there is nothing left to go to, and the
+// way out is the alley.
 
 import type { Accessor } from 'solid-js'
 import { createEffect, createSignal, on, onCleanup, untrack } from 'solid-js'
@@ -84,7 +85,7 @@ export interface LayerEnd {
   readonly notNow: () => void
   /** The line's Continue. */
   readonly continueLine: () => void
-  /** Skip on the line: past it, unsung. */
+  /** Skip on the line: past it, unsung, or on as Continue goes once sung. */
   readonly skipLine: () => void
   /**
    * Past the line, with Keep behind it: the offer when it is due, else the
@@ -153,11 +154,14 @@ export function createLayerEnd(deps: LayerEndDeps): LayerEnd {
   const finishLine = (): void => {
     if (untrack(continuing) || untrack(deps.leaving) || exiting || last) return
     // Nothing to ask: on at once, not by way of a button shown working.
-    if (beat9.skipNow() !== null) {
+    if (untrack(deps.micRefused) || beat9.skipNow() !== null) {
       showNext()
       return
     }
     setContinuing(true)
+    // At its score the line shows its Continue working. Left in another go at
+    // it, it has none, and a mic to tap: the layer waits out of reach.
+    if (!untrack(deps.scored)) setDeciding(true)
     const asks = offerAsks ?? beat9.prepare(price)
     // The way on while the asks are out takes over: no offer over it.
     const stands = (): boolean => !untrack(deps.leaving) && !exiting && !last
@@ -203,15 +207,13 @@ export function createLayerEnd(deps: LayerEndDeps): LayerEnd {
 
   const skipLine = (): void => {
     if (untrack(deps.leaving) || exiting || last) return
-    const refused = untrack(deps.micRefused)
-    lineDone = true
-    if (sung) markFinished()
-    else markLineSkipped()
-    if (refused) {
+    if (sung && !untrack(continuing)) {
       deps.shut()
-      showNext()
+      continueLine()
       return
     }
+    lineDone = true
+    if (!sung) markLineSkipped()
     finishOnNotNow()
   }
 
@@ -219,6 +221,10 @@ export function createLayerEnd(deps: LayerEndDeps): LayerEnd {
     if (deps.entry !== 'onboarding' || exiting) {
       leaveOnboarding('not-now')
       return
+    }
+    if (sung && !lineDone) {
+      lineDone = true
+      markFinished()
     }
     if (lineDone) {
       finishOnNotNow()

@@ -78,9 +78,10 @@ Both builds walked by the same script, with the same synthetic singer:
 
 | Measured                                                 | Before                                 | After                              |
 | -------------------------------------------------------- | -------------------------------------- | ---------------------------------- |
-| Singing softly (0.02 RMS) as the mic opens               | Missed for 14 s, then 3.3 s on a retry | Caught in 1.3 s                    |
-| Singing very softly (0.008 RMS)                          | Missed, and missed again on a retry    | Caught in 1.3 s                    |
-| Singing at a phone's usual level (0.05 RMS)              | Caught in 3.3 to 3.8 s                 | Caught in 1.3 s                    |
+| Singing softly (0.02 RMS) as the mic opens, from the tap | Missed for 14 s                        | Named in 1.4 s                     |
+| The same voice, starting once the mic is open            | Named in 3.1 s                         | Named in 1.1 s                     |
+| Singing very softly (0.008 RMS), the mic open            | Missed                                 | Named in 1.1 s                     |
+| Singing at a phone's usual level (0.05 RMS)              | Named in 3.1 to 3.7 s                  | Named in 1.1 to 1.4 s              |
 | Taps from the first screen to the end, without the offer | 7                                      | 5                                  |
 | Time to the end, 2 s of reading before each tap          | About 50 s, then a four minute warm-up | About 52 s, then three doors       |
 | The same, every line of Merc's heard to its end          | He said nothing                        | About 62 s, then three doors       |
@@ -107,8 +108,14 @@ One rule: **if the chart draws it, it counts.**
 - The chart, the first note and the range's slides ask one function whether a
   frame is a voice. The bar learned from the room goes.
 - The note is named once it has been held for a second, or let go of after half
-  a second held steady. A voice that will not settle is named after 2.5 s of
-  singing, so nobody who is drawn goes unanswered.
+  a second when that note was most of what was sung. A voice that will not
+  settle is named after 2.5 s when it stays near one note, and after 5 s
+  whatever it does, so nobody who is drawn goes unanswered.
+- Talk is not a note. The range starts by itself after this one, so a voice in
+  the room that is taken for the singer runs on into it. What counts is the time
+  spent on a note, not the gaps between syllables. On 73 clips of a man reading
+  aloud (LibriSpeech), at the level of a voice at arm's length, `main` names a
+  note in 57, the first version of this rule did in 38, and this one does in 2.
 - The ring round the mic fills while the note is held. The words under it say
   "Listening" and "Hold it", never "stop". A tap while a note is held long
   enough finishes it; it does not throw it away.

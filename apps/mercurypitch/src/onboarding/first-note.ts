@@ -19,24 +19,42 @@
 // A take is over when the note has been held for HOLD_SEC, wherever in the
 // singing that was: a scoop up to the note is not part of the hold, and a
 // voice that moved on is read from where it is now. A singer who lets go
-// sooner is named too, from SHORT_HOLD_SEC up. And a voice that never sits
-// still is named after VOICE_ENOUGH_SEC of singing, by its middle value
+// sooner is named too, from SHORT_HOLD_SEC up, when that note was most of
+// what they sang. And a voice that never sits still is named after
+// VOICE_ENOUGH_SEC of singing near one note, by its middle value
 // (settled-note.ts), because a beginner's first note wavers, and being asked
 // to sing it again is the worse answer.
+//
+// BUT TALK IS NOT A NOTE. The range starts by itself after this one, so
+// somebody talking, or a TV, that is named here runs on into it with nobody
+// singing. Talk wanders where a wavering singer stays near, and it is full of
+// gaps (heard-voice.ts). Of 73 clips of a man reading aloud, at the level of
+// a voice at arm's length, 57 were named by a take of three seconds from the
+// first sound, as this once was; 38 with any 2.5 s of voice enough and the
+// gaps part of a hold; 2 as it is now, and a held note is as quick. A voice
+// that wanders is named in the end, at VOICE_ANY_SEC: nobody sings on and on
+// with nothing happening.
 
 import type { SettledNote } from '@/features/onboarding/settled-note'
 import { settledNote } from '@/features/onboarding/settled-note'
 import type { LastVoice } from '@/lib/heard-voice'
-import { lastVoice, VOICE_GAP_SEC } from '@/lib/heard-voice'
+import { heardFrame, lastVoice, VOICE_GAP_SEC } from '@/lib/heard-voice'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import { median } from '@/lib/pitch-measurements/f0'
+import { freqToMidiFloat } from '@/lib/pitch-pipeline/log-pitch'
 
 /** A note held this long is named, s. */
 export const HOLD_SEC = 1
 /** A note let go of is named too, held this long, s. */
 export const SHORT_HOLD_SEC = 0.5
-/** A voice that will not settle is named after this much of it, s. */
+/** A voice that will not settle, but stays near, is named after this much, s. */
 export const VOICE_ENOUGH_SEC = 2.5
+/** And one that goes where it likes after this much, s. */
+export const VOICE_ANY_SEC = 5
+/** Near its middle: this far either side of it, semitones. */
+const NEAR_SEMITONES = 2
+/** Most of a voice: this share of it. */
+const MOST = 0.75
 /** Nothing to go on for this long, and Merc says something else, s. */
 export const HINT_SEC = 5
 /** No voice for this long, and the mic goes back, s. */
@@ -65,6 +83,28 @@ export type TakeReading =
   | { readonly kind: 'done'; readonly note: SettledNote }
   | { readonly kind: 'quiet' }
 
+/** Whether most of a voice stayed near one note: a singer's, wavering or not. */
+function staysNear(voice: LastVoice): boolean {
+  const notes = voice.frames
+    .filter(heardFrame)
+    .map((frame) => freqToMidiFloat(frame.f0))
+  const middle = median(notes)
+  const near = notes.filter((note) => Math.abs(note - middle) <= NEAR_SEMITONES)
+  return near.length >= MOST * notes.length
+}
+
+/** How much of the take a voice has given, 0..1. */
+function takenBy(voice: LastVoice): number {
+  const held = voice.heldSec / HOLD_SEC
+  if (held >= 1) return 1
+  const enough = staysNear(voice) ? VOICE_ENOUGH_SEC : VOICE_ANY_SEC
+  return Math.min(1, Math.max(held, voice.voiceSec / enough))
+}
+
+/** A voice that is over, and was one note let go of: short, but no more. */
+const wasShortNote = (voice: LastVoice): boolean =>
+  voice.heldSec >= SHORT_HOLD_SEC && voice.heldSec >= MOST * voice.voicedSec
+
 /** The note a voice held: from the hold itself, or from all of it. */
 function nameOf(voice: LastVoice): SettledNote | null {
   const held = voice.heldSec >= SHORT_HOLD_SEC ? settledNote(voice.held) : null
@@ -85,17 +125,14 @@ export function readTake(frames: readonly PitchFrame[]): TakeReading {
   const voice = lastVoice(frames)
   if (voice !== null) {
     const singing = newest - voice.to <= VOICE_GAP_SEC
-    const progress = Math.max(
-      voice.heldSec / HOLD_SEC,
-      voice.voiceSec / VOICE_ENOUGH_SEC,
-    )
-    if (progress >= 1 || (!singing && voice.heldSec >= SHORT_HOLD_SEC)) {
+    const progress = takenBy(voice)
+    if (progress >= 1 || (!singing && wasShortNote(voice))) {
       // Null only with too few frames to read: a slow screen, which gets
       // more of them while the singer goes on.
       const note = nameOf(voice)
       if (note !== null) return { kind: 'done', note }
     }
-    if (singing) return { kind: 'taking', progress: Math.min(1, progress) }
+    if (singing) return { kind: 'taking', progress }
   }
 
   const silence = newest - (voice?.to ?? 0)
