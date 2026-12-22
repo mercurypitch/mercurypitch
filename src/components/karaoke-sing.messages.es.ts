@@ -19,7 +19,6 @@ export const MESSAGES = registerCatalog('i18n:karaoke-sing.es', {
   singing: 'Cantando…',
   matching: 'Buscando tu melodía…',
   stopAndMatch: 'Parar y buscar',
-  stopAndMatchLabel: 'Parar y buscar',
 
   // ── What it may do, and where it looks ──
   openBest: 'Abrir la más parecida',
@@ -34,7 +33,7 @@ export const MESSAGES = registerCatalog('i18n:karaoke-sing.es', {
     many: 'Parecidas por ahora ({n} de notas)',
     other: 'Parecidas por ahora ({n} notas)',
   }),
-  openSong: 'Abrir {song} en el mezclador de pistas',
+  openSong: 'Abrir {song}',
 
   // ── Why it stopped: a card over the view ──
   trouble: select({
@@ -46,7 +45,6 @@ export const MESSAGES = registerCatalog('i18n:karaoke-sing.es', {
     match:
       'No se ha encontrado ninguna parecida. Prueba a cantar con más claridad o canta otra melodía.',
   }),
-  tryAgain: 'Reintentar',
 
   // ── The songs it found ──
   results: 'Se parecen a lo que has cantado',

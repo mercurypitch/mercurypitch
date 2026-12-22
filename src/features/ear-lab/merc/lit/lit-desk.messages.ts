@@ -28,11 +28,10 @@ const EN = {
   atRest: plural({ other: "The desk's {n} strips at rest" }),
   // While it plays, in Color and in Critique:
   playing: plural({ other: "The desk's {n} strips, the mix playing" }),
-  // While each of the two renders plays, in Weight, which has two strips. The
-  // English says "the" twice: leave the second out.
+  // While each of the two renders plays, in Weight, which has two strips:
   renderPlaying: select({
-    first: "The desk's 2 strips, the The first playing",
-    second: "The desk's 2 strips, the The second playing",
+    first: "The desk's 2 strips, the first playing",
+    second: "The desk's 2 strips, the second playing",
   }),
   // Once the answer is told. `{answer}` is what the drill calls it, "250 Hz
   // (low-mid)", "The first (the shelf)" or "Mud: a build-up around 250 Hz",

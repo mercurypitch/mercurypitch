@@ -63,7 +63,10 @@ const EN = {
   setName: 'Set target melody',
   // Over the riff's notes, how many there are. Once the riff is recorded,
   // its time follows: "Recorded (12 notes) · 2.6s".
-  recorded: plural({ other: 'Recorded ({n} notes)' }),
+  recorded: plural({
+    one: 'Recorded ({n} note)',
+    other: 'Recorded ({n} notes)',
+  }),
   // The tip of one of them: its note, its pitch, and when it was played.
   noteTip: '{note} · {hz}Hz · {time}',
   // The result: a label, the points, and the share of the target beside.

@@ -120,7 +120,10 @@ const EN = {
   }),
   // `{n}` counts the notes the song asked for, and `{combo}` is the longest
   // combo of the run.
-  facts: plural({ other: '{n} notes · {combo}× combo' }),
+  facts: plural({
+    one: '{n} note · {combo}× combo',
+    other: '{n} notes · {combo}× combo',
+  }),
   // Its two buttons: the song again from the start, and the card away.
   playAgain: 'Play again',
   dismiss: 'Dismiss',

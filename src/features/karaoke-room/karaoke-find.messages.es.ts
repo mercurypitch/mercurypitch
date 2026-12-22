@@ -36,8 +36,7 @@ export const MESSAGES = registerCatalog('i18n:karaoke-find.es', {
   readyAfterSong: 'Se prepara cuando pausas la canción',
   looking: 'Buscando sus notas',
   readyNext: 'Lista para la próxima vez que cantes',
-  // "Here", which fits an iPad too.
-  tooLong: 'Demasiado larga para encontrarla aquí',
+  tooLong: 'Demasiado larga para encontrarla cantando',
   noSinging: 'No tiene voz por la que encontrarla',
   unreadable: 'No se ha podido leer',
   turnNotesOn: 'Activa sus notas una vez para encontrarla cantando',

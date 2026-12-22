@@ -231,9 +231,6 @@ describe("the 3D tab's score card in English", () => {
     const one = facts(1)
     cleanup()
 
-    expect([one, facts(0)]).toEqual([
-      '1 notes · 1× combo',
-      '0 notes · 1× combo',
-    ])
+    expect([one, facts(0)]).toEqual(['1 note · 1× combo', '0 notes · 1× combo'])
   })
 })

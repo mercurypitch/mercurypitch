@@ -101,7 +101,7 @@ const view = (
   '0:00',
   'name: Stop and match',
   'tip: Stop and match',
-  ' Stop & Match',
+  ' Stop and match',
   'name: Cancel',
   'tip: Cancel',
   ' Cancel',
@@ -116,8 +116,8 @@ describe("the studio's Sing view", () => {
     )
     expect(await said('singing')).toEqual(
       view('Singing...', [
-        'Live Matches (5 notes)',
-        'tip: Open Paper Moon Waltz in stem mixer',
+        'Live matches (5 notes)',
+        'tip: Open Paper Moon Waltz',
         'Paper Moon Waltz',
         '88%',
       ]),
@@ -130,7 +130,7 @@ describe("the studio's Sing view", () => {
   it.each([
     [
       'no microphone',
-      'Microphone access required. Please allow mic access in your browser settings and try again.',
+      'Microphone access is needed. Allow it in your settings, then try again.',
     ],
     ['nothing sung', 'No melody detected. Try singing a few notes!'],
     [
@@ -150,7 +150,7 @@ describe("the studio's Sing view", () => {
           why,
           'name: Try again',
           'tip: Try again',
-          ' Try Again',
+          ' Try again',
           'name: Cancel',
           'tip: Cancel',
           ' Cancel',
@@ -210,14 +210,14 @@ describe('the songs it found', () => {
       'tip: Scale of C',
       'Scale of C',
       'Library',
-      'Load & Practice',
+      'Load and practice',
       '12%',
       'Weak',
       'tip: Boats',
       'Boats',
       'Your song',
       'Sing in the Karaoke room',
-      'Try Again',
+      'Try again',
     ])
   })
 
@@ -225,7 +225,7 @@ describe('the songs it found', () => {
     expect(saidIn(openResults(ShazamResults, false))).toEqual([
       'Matches for your singing',
       'No matches found. Try again!',
-      'Try Again',
+      'Try again',
     ])
   })
 })

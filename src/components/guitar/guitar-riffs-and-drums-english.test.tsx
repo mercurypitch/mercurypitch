@@ -69,8 +69,8 @@ describe('the riff tracker in English', () => {
     ])
   })
 
-  it('counts one note as it counts two', () => {
-    expect(said(riffAt('recording', [64]))[5]).toBe('Recorded (1 notes)')
+  it('counts one note as one', () => {
+    expect(said(riffAt('recording', [64]))[5]).toBe('Recorded (1 note)')
   })
 
   it('says how long a riff was, and what can be done with it', () => {

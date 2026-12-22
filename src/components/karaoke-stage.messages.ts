@@ -50,7 +50,8 @@ const EN = {
   loadingSong: 'Loading the song',
 
   // ── A song that cannot play ──
-  // The card's two buttons, under the reason.
+  // The card's two buttons, under the reason. The studio's Sing view has the
+  // first one too: on its card, beside Cancel, and under the songs it found.
   tryAgain: 'Try again',
   chooseSong: 'Choose another song',
   // The reasons. The song's sound files did not come; also a notice.
@@ -165,7 +166,9 @@ export type KaraokeStageMessages = typeof EN
  *   tryAgain, chooseSong
  *                 the card's two buttons side by side: 237.6 px of Inter 600
  *                 at 13.76 px (6.91) for the two, 34 characters. In a longer
- *                 pair the second goes under the first
+ *                 pair the second goes under the first. tryAgain stands on
+ *                 the Sing view's card too, beside Cancel's 10: 149 px of
+ *                 Inter 400 at 14 px (6.91) for the two
  *   untitled      the song's title, cut short with "…" after 328.5 px of
  *                 Inter 700 at 16 px (8.1)
  *   noLyrics      the finder's heading on one line: 318 px of Inter 600 at
@@ -188,7 +191,7 @@ const BUDGETS = {
   downloading: 49,
   downloaded: 49,
   decoding: 49,
-  tryAgain: 13,
+  tryAgain: 11,
   chooseSong: 21,
   untitled: 40,
   noLyrics: 37,

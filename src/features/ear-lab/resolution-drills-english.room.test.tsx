@@ -144,7 +144,7 @@ describe("Hairline's words", () => {
       expect(stage().status).toBe(`Right. The ${which} was higher by 50.0¢.`)
       expect(stage().lastCall?.()?.consequence).toBe('Gap holds at 50.0¢')
       expect(instrumentName()).toBe(
-        `An upright scale under a loupe: two hairlines 50.0¢ apart, magnified 1 times, the ${which} tone higher`,
+        `An upright scale under a loupe: two hairlines 50.0¢ apart, magnified 1 time, the ${which} tone higher`,
       )
       expect(captions()).toEqual([
         ...SCALE,

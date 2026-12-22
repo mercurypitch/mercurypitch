@@ -49,9 +49,9 @@ const EN = {
   unmeasured: 'unmeasured',
 
   // ── Under the tiles, on a wide screen ──
-  // "With nothing bundled" says that the app brings no recordings of faulty
-  // mixes with it: it makes each one as it is asked.
-  note: 'Every trial is a slice of the source rendered through the fault under test, in the browser, with nothing bundled. The desk reads on its own plate.',
+  // The app brings no recordings of faulty mixes with it: it makes each one as
+  // it is asked, on the device in hand.
+  note: 'Every trial is a slice of the source rendered through the fault under test, on this device, with nothing prerecorded. The desk reads on its own plate.',
 } as const
 
 export type DeskViewMessages = typeof EN
