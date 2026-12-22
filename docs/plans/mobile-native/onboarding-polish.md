@@ -48,11 +48,17 @@ the step between the note and the range can go.
 **Can Merc sing it with ElevenLabs, and was it planned?** His voice in the app
 already is ElevenLabs: ten recorded "ooh" notes, tuned. The lesson films use
 the same voice for what he says and these notes, or a synth, for what he sings.
-Asking ElevenLabs to sing a melody was tried for the films and failed the pitch
-check, so the house rule is not to. No sung glide was planned. What was missing
-was a way to bend his notes, which phase 3 adds from the recordings we have, at
-no cost. Spoken lines for the onboarding would be new ElevenLabs work, and are
-in phase 6 for the owner to say yes to.
+Having ElevenLabs sing a known melody was tried for the Glassworks game and
+failed the pitch check, so the house rule is not to, in the films either. No
+sung glide was planned. What was missing was a way to bend his notes, which
+phase 3 adds from the recordings we have, at no cost.
+
+He can sing words, by the way that did work for
+[that game's songbook](../../../art/glass-adventure/voice/v7-songbook/README.md):
+a singer's take turned into his voice, its pitch put back afterwards. Three takes
+meant to be copied were turned down there, for unclear words, so the melody sung
+that way would need the owner's ear. It costs credits, as spoken lines would.
+Both are in phase 6 for the owner to say yes to.
 
 ## The first run, before and after
 
@@ -184,8 +190,8 @@ a new singer:
    can start from the note just sung.
 6. No link to the video lessons was found in the native app.
 7. Progress prints the text of an error when it cannot load.
-8. Spoken lines for the onboarding in Merc's ElevenLabs voice: about ten lines.
-   Costs credits, so it waits for a yes.
+8. Merc's ElevenLabs voice for the onboarding: about ten spoken lines, and the
+   melody sung with its words. Costs credits, so it waits for a yes.
 
 ## For the owner to decide
 
@@ -203,7 +209,7 @@ a new singer:
 4. **What "done" counts.** Skipping the melody now finishes the run, so it counts
    as done; it used to count as not now. Which door was taken is not counted yet:
    the server refuses names it does not know, so that waits for it.
-5. **Spoken lines** in phase 6.
+5. **Merc's voice** in phase 6: the spoken lines, and the melody with its words.
 
 ## To check on a phone
 
