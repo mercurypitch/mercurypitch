@@ -124,8 +124,9 @@ function entryOf(files, dirName) {
   const score = (f) => {
     const b = basename(f)
     // A messages module holds a surface's words, not its code: never the
-    // way in, though it is named after its folder (`sing-room.messages.ts`).
-    if (/\.messages\.ts$/.test(b)) return 0
+    // way in, though it is named after its folder (`sing-room.messages.ts`),
+    // and no more so in a translation (`sing-room.messages.es.ts`).
+    if (/\.messages(\.[a-z]{2}(-[A-Z]{2})?)?\.ts$/.test(b)) return 0
     if (/^index\.tsx?$/.test(b)) return 6
     if (new RegExp(`^${dirName}`, 'i').test(b)) return 5
     if (new RegExp(`^use${pascal}[A-Za-z]*\\.tsx?$`).test(b)) return 4
