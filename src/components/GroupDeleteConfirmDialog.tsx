@@ -1,5 +1,6 @@
 import type { Component } from 'solid-js'
 import { ConfirmDialog } from './ConfirmDialog'
+import { KARAOKE_STUDIO } from './karaoke-studio.messages'
 
 export interface GroupDeleteTarget {
   id: string
@@ -18,21 +19,23 @@ export const GroupDeleteConfirmDialog: Component<
   GroupDeleteConfirmDialogProps
 > = (props) => {
   const songCount = (): number => props.target?.songCount ?? 0
-  const songSummary = (): string => {
-    if (songCount() === 0) return 'The empty group will be removed.'
-    if (songCount() === 1) {
-      return '1 song and its saved stems will be permanently deleted.'
-    }
-    return `${songCount()} songs and their saved stems will be permanently deleted.`
-  }
+  const songSummary = (): string =>
+    songCount() === 0
+      ? KARAOKE_STUDIO.emptyGroupGoes
+      : KARAOKE_STUDIO.groupSongsGo(songCount())
 
   return (
     <ConfirmDialog
       open={props.target !== null}
       busy={props.busy}
-      title={`Delete "${props.target?.name ?? 'group'}"?`}
-      message={<>{songSummary()} This cannot be undone.</>}
-      confirmLabel={props.busy ? 'Deleting…' : 'Delete group'}
+      title={KARAOKE_STUDIO.deleteGroupTitle({
+        // Closed, with no group to ask about, the dialog draws no title.
+        group: props.target?.name ?? 'group',
+      })}
+      message={`${songSummary()} ${KARAOKE_STUDIO.cannotUndo}`}
+      confirmLabel={
+        props.busy ? KARAOKE_STUDIO.deletingGroup : KARAOKE_STUDIO.deleteGroup
+      }
       onConfirm={props.onConfirm}
       onCancel={props.onCancel}
     />
