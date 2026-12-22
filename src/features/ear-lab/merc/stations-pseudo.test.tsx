@@ -6,10 +6,8 @@
 // come through the language layer (stations.messages.ts, with the names
 // from the catalogue's drills.messages.ts), and so do the names and units
 // on a station's sheet, on Today's rows and on the Ear Report's plates. A
-// sheet's own walk is station-sheet-pseudo.test.tsx. The rest of the bench
-// and the report move in pull requests of their own. The bench's words are
-// named where they are drawn: on a card with no number, and in front of
-// Wild's spoken line.
+// sheet's own walk is station-sheet-pseudo.test.tsx, and the bench's and the
+// report's are bench-pseudo.test.tsx and report-pseudo.test.tsx.
 
 import { cleanup, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -72,19 +70,6 @@ const PLAIN = /[a-z]/iu
 
 /** The stations with a number of their own; Wild's is the Field Book's. */
 const MEASURED = STATION_ORDER.filter((faculty) => faculty !== 'wild')
-
-/** What the bench writes itself in front of Wild's songs, for a screen
- *  reader (MercBench.tsx). */
-const WILD_SPOKEN = ['Wild: the Field Book.']
-
-/** What the bench writes itself on a card with no number. */
-const BENCH_WORDS = [
-  ...WILD_SPOKEN,
-  'Unmeasured',
-  'lower is finer',
-  'higher is stronger',
-  'rated per song',
-]
 
 const settled = (rating: number): Rating => ({ rating, attempts: 20 })
 const fresh = (rating: number): Rating => ({ rating, attempts: 3 })
@@ -160,19 +145,17 @@ describe("the bench's cards in the pseudo-language", () => {
       expect(plainEnglish(card(faculty)), faculty).toEqual([])
     }
     expect(card('wild').textContent).not.toMatch(PLAIN)
-    expect(plainEnglish(card('wild'), { names: WILD_SPOKEN })).toEqual([])
+    expect(plainEnglish(card('wild'))).toEqual([])
   })
 
-  it('with no number, leave only the words the bench writes itself', () => {
+  it('with no number, leave nothing in English', () => {
     render(() => <MercBench onNavigate={() => undefined} />)
     for (const faculty of STATION_ORDER) {
       const text = card(faculty).textContent ?? ''
       expect(text, faculty).toContain(stationTitle(faculty))
       expect(text, faculty).toContain(stationCast(faculty))
-      expect(
-        plainEnglish(card(faculty), { names: BENCH_WORDS }),
-        faculty,
-      ).toEqual([])
+      expect(text, faculty).not.toMatch(PLAIN)
+      expect(plainEnglish(card(faculty)), faculty).toEqual([])
     }
   })
 

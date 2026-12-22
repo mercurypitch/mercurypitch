@@ -197,11 +197,6 @@ export function fieldBookEmpty(): string {
     : EAR_LAB_CLOUD.noSongs
 }
 
-/** The Ear Report's line wherever it is offered. The day's close reads the
- *  message; the bench (MercBench.tsx) reads this, in English, until its own
- *  words move. */
-export const REPORT_LINE: string = MERC_LINES_ENGLISH.reportLine
-
 // ── The drill room ──────────────────────────────────────────────
 
 /** The mode line under the drill's name. */
@@ -397,10 +392,6 @@ export const MEANING: Readonly<Record<string, string>> = wordsByCase(
   MERC_LINES_ENGLISH.meaning,
   (drillId) => MERC_LINES.meaning(drillId),
 )
-
-/** What the Mercury Index is, on a seal's plate (MercPlate.tsx), which
- *  reads it in English until its own words move. */
-export const INDEX_MEANING: string = MERC_LINES_ENGLISH.indexMeaning
 
 /** "Finer than last time (11.2 ¢)": a reading against the one before. */
 export function comparedLine(args: {
@@ -663,10 +654,6 @@ export function sealedMoveLine(
     date: previous.on,
   })
 }
-
-/** Under the glass on a seal's plate (MercPlate.tsx), which reads it in
- *  English until its own words move. */
-export const SEALED_SMALL_PRINT: string = MERC_LINES_ENGLISH.sealedSmallPrint
 
 // ── The day's three, done ──────────────────────────────────────
 

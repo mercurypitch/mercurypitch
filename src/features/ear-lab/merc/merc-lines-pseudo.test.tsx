@@ -9,9 +9,7 @@
 // hands to one as a value, a drill's name or an answer's, came through the
 // layer too. Then the sheets that rise over the drill room, which draw his
 // lines whole, and the plate of a pair practice, each drawn in English and
-// turned to the pseudo-language while it is open. What is left there is
-// named where it is asserted: it is the room's own, and moves in a pull
-// request of its own.
+// turned to the pseudo-language while it is open.
 
 import { cleanup, render, screen } from '@solidjs/testing-library'
 import type { JSX } from 'solid-js'
@@ -23,7 +21,6 @@ import { setAppLocale } from '@/lib/i18n/locale'
 import type * as GpuGateModule from '@/lib/merc/gpu-gate'
 import { outsideMessages, plainEnglish } from '@/tests/helpers/pseudo-sweep'
 import * as lines from './merc-lines'
-import { MERC_LINES, MERC_LINES_ENGLISH } from './merc-lines.messages'
 import { PlateOnDesk } from './MercPlate'
 import { practicePlate, ratingPlate, readingPlate, sealPlate, slipOnItems, } from './plates.fixture'
 import { CalibrationBefore, ExitConfirm, SoundStopped } from './Sheets'
@@ -290,13 +287,8 @@ const SAID: Readonly<Record<string, () => readonly string[]>> = {
     ),
 }
 
-/** Lines that are plain constants, so in English until the screen that
- *  reads each one reads its message instead. */
-const CONSTANTS: Readonly<Record<string, keyof typeof MERC_LINES_ENGLISH>> = {
-  REPORT_LINE: 'reportLine',
-  INDEX_MEANING: 'indexMeaning',
-  SEALED_SMALL_PRINT: 'sealedSmallPrint',
-}
+/** What merc-lines.ts gives beside its lines: how a count picks its words. */
+const NO_LINES = ['countedLine']
 
 describe("Merc's lines in the pseudo-language", () => {
   it.each(Object.entries(SAID))(
@@ -312,16 +304,10 @@ describe("Merc's lines in the pseudo-language", () => {
     },
   )
 
-  it('leaves no line of the module out but the three plain constants', () => {
-    expect([...Object.keys(SAID), ...Object.keys(CONSTANTS)].sort()).toEqual(
+  it('leaves no line of the module out', () => {
+    expect([...Object.keys(SAID), ...NO_LINES].sort()).toEqual(
       Object.keys(lines).sort(),
     )
-    for (const [name, key] of Object.entries(CONSTANTS)) {
-      expect(lines[name as keyof typeof lines], name).toBe(
-        MERC_LINES_ENGLISH[key],
-      )
-      expect(MERC_LINES[key], name).toMatch(PSEUDO)
-    }
   })
 })
 
@@ -347,7 +333,7 @@ describe('the sheets over the drill room, in the pseudo-language', () => {
     expect(sheet.textContent).not.toMatch(PLAIN)
   })
 
-  it('say the sound stopped, but for the two buttons under it', () => {
+  it('say the sound stopped, and what the two buttons under it do', () => {
     openThenTurn(() => (
       <SoundStopped
         {...lines.soundStoppedWords({
@@ -360,13 +346,12 @@ describe('the sheets over the drill room, in the pseudo-language', () => {
         onLeave={() => undefined}
       />
     ))
-    expect(plainEnglish(screen.getByTestId('merc-sound-stopped'))).toEqual([
-      'End the run',
-      'Resume',
-    ])
+    const sheet = screen.getByTestId('merc-sound-stopped')
+    expect(plainEnglish(sheet)).toEqual([])
+    expect(sheet.textContent).not.toMatch(PLAIN)
   })
 
-  it('say what a calibration is, but for the names of its close and its list', () => {
+  it('say what a calibration is, its terms and its two buttons', () => {
     openThenTurn(() => (
       <CalibrationBefore
         {...lines.calibrationBefore({ pair: true, estimate: 251, sealed: 243 })}
@@ -375,7 +360,7 @@ describe('the sheets over the drill room, in the pseudo-language', () => {
       />
     ))
     const sheet = screen.getByTestId('merc-calibration-before')
-    expect(plainEnglish(sheet)).toEqual(['Close', 'How calibration works'])
+    expect(plainEnglish(sheet)).toEqual([])
     expect(sheet.textContent).not.toMatch(PLAIN)
   })
 })
