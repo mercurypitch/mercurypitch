@@ -14,10 +14,9 @@ import { markLine, markName } from '@/lib/mark-words'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { PROGRESS_COVERAGE } from './progress-coverage.messages'
 import { PROGRESS_MOMENT } from './progress-moment.messages'
+import { PROGRESS_SESSION_LIMIT } from './session-limit'
 
 export const PROGRESS_HISTORY_WEEKS = 13
-/** Safety ceiling for the paginated Progress history read. */
-export const PROGRESS_SESSION_LIMIT = 5_000
 export const PROGRESS_RECENT_HISTORY_LIMIT = 12
 export const PROGRESS_SCORE_TREND_LIMIT = 24
 const MAX_MEASURED_DURATION_MS = 86_400_000
