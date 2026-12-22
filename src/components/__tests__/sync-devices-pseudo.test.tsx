@@ -10,8 +10,8 @@
 // it connects, the song list with its notes, its count and its queue, and
 // each transfer. What it still shows is named where it is asserted: the
 // songs' and the groups' names, which are the singer's, the other device's
-// own name, the room code, and why a transfer did not finish, which the
-// sync session says (the chip's own label is the session's words too).
+// own name and the room code. Why a transfer did not finish and what the
+// chip says are the sync session's, in sync-session-pseudo.test.tsx.
 // A row's state while it moves is a message holding a message, so the
 // sweep is the one that reads a message within a message.
 
@@ -29,10 +29,9 @@ const MB = 1024 * 1024
 /** A message as the pseudo-language serves it: bracketed whole. */
 const PSEUDO = /^⟦.*⟧$/su
 
-/** The other device's own name, the room code and a failure, as given. */
+/** The other device's own name and the room code, as given. */
 const PEER = 'The other one'
 const CODE = 'ABCD1234'
-const WENT_AWAY = 'The other device went away.'
 
 const sync = vi.hoisted(() => ({
   clearFinishedTransfers: vi.fn(),
@@ -288,7 +287,7 @@ describe('the sync dialog in the pseudo-language', () => {
     expect(plainEnglish(root, { names: [PEER] })).toEqual([])
   })
 
-  it('says where each transfer is in the layer’s words, and leaves only names and a failure', () => {
+  it('says where each transfer is in the layer’s words, and leaves only names', () => {
     state.role = 'send'
     state.syncState = 'connected'
     state.transfers = [
@@ -300,13 +299,12 @@ describe('the sync dialog in the pseudo-language', () => {
       transfer({ status: 'done', direction: 'in', elapsedMs: 2000, mbps: 2.5 }),
       transfer({ status: 'already' }),
       transfer({ status: 'already', direction: 'in' }),
-      transfer({ status: 'failed', message: WENT_AWAY }),
+      // As an older app tells it: a sentence, and no code.
+      transfer({ status: 'failed', message: 'The other device went away.' }),
     ]
     const root = dialog()
 
-    expect(plainEnglish(root, { names: [PEER, 'A Song', WENT_AWAY] })).toEqual(
-      [],
-    )
+    expect(plainEnglish(root, { names: [PEER, 'A Song'] })).toEqual([])
   })
 })
 
