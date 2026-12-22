@@ -11,13 +11,9 @@
 // and whether the microphone is allowed. The values that come from the
 // device (a model, a version, "48 kHz") stay as they come.
 //
-// Copy details copies the block in the language shown: `appName` on the
-// first line, then each row as `detailsRow`, a line each. `{label}` is a
-// row's label and `{value}` its value; place the colon as the language
-// does.
-//
-// Kept in English in every language (sameAsEnglish): `appName`, the app's
-// name, Mercury Pitch.
+// Copy details copies every row in English whatever the app's language: we
+// are the ones who read it (docs/i18n/glossary-es.md, section 11). The
+// screen reads THIS_PHONE, and the block reads THIS_PHONE_ENGLISH.
 
 import { defineCopy } from '@/lib/i18n/copy'
 
@@ -57,12 +53,15 @@ const EN = {
   // The button's words for two seconds once the details are copied.
   copied: 'Copied',
   pasteLine: 'Paste them into a message to us when something goes wrong.',
-  // The block the button copies.
-  appName: 'Mercury Pitch',
-  detailsRow: '{label}: {value}',
 } as const
 
 export type ThisPhoneMessages = typeof EN
+
+/** The screen's words, in the app's language or as written in English. */
+export type ThisPhoneWords = Readonly<Record<keyof ThisPhoneMessages, string>>
+
+/** The English as written, for the block Copy details copies. */
+export const THIS_PHONE_ENGLISH: ThisPhoneWords = EN
 
 /**
  * The longest text each tight slot holds at 390 px, measured in a

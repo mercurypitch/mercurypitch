@@ -7,6 +7,8 @@
 // button copies it all; nothing on it is personal.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setAppLocale } from '@/lib/i18n/locale'
+import { resetLocaleForTests } from '@/lib/i18n/testing'
 import type { RenderedShell } from '../render-for-test'
 import { renderShell } from '../render-for-test'
 import { copyText } from './copy-text'
@@ -102,6 +104,35 @@ describe('This phone', () => {
     expect(
       document.querySelector('[data-testid="phone-copy"]')?.textContent,
     ).toContain('Copied')
+  })
+
+  it('copies in English while the screen is in another language', async () => {
+    setAppLocale('en-XA')
+    try {
+      view = renderShell(() => <ThisPhoneScreen />)
+      await settle()
+
+      document
+        .querySelector<HTMLButtonElement>('[data-testid="phone-copy"]')
+        ?.click()
+      await settle()
+
+      expect(row('phone-mic')).not.toContain('Allowed')
+      expect(vi.mocked(copyText).mock.calls[0]?.[0]).toBe(
+        [
+          'Mercury Pitch',
+          'Model: iPhone17,3',
+          'System: iOS 26.0',
+          'App: 0.6.0 (380)',
+          'Graphics: High',
+          'Audio: 48 kHz',
+          'Audio session: Play and record',
+          'Microphone: Allowed',
+        ].join('\n'),
+      )
+    } finally {
+      resetLocaleForTests()
+    }
   })
 
   it('says what cannot be read, rather than leaving a blank', async () => {

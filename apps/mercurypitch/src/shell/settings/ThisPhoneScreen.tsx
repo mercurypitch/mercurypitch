@@ -18,7 +18,8 @@ import type { DeviceFacts } from './device-facts'
 import { audioRate, audioSession, audioSessionLine, detailsText, graphicsTier, loadDeviceFacts, tierLabel, } from './device-facts'
 import { knownInput } from './level-check'
 import { SettingsGroup, SettingsRow } from './SettingsList'
-import { THIS_PHONE } from './this-phone.messages'
+import type { ThisPhoneWords } from './this-phone.messages'
+import { THIS_PHONE, THIS_PHONE_ENGLISH } from './this-phone.messages'
 
 interface Reading {
   id: string
@@ -28,17 +29,17 @@ interface Reading {
 }
 
 /** The microphone's state in a word: what the phone last said about it. */
-function microphoneLine(): string {
+function microphoneLine(words: ThisPhoneWords): string {
   const heard = knownInput()
-  if (heard === 'denied') return THIS_PHONE.microphoneOff
-  if (heard !== null || singMicGranted()) return THIS_PHONE.microphoneAllowed
-  return THIS_PHONE.microphoneNotAsked
+  if (heard === 'denied') return words.microphoneOff
+  if (heard !== null || singMicGranted()) return words.microphoneAllowed
+  return words.microphoneNotAsked
 }
 
-function audioLine(): string {
+function audioLine(words: ThisPhoneWords): string {
   const rate = audioRate()
   return rate === null
-    ? THIS_PHONE.audioFirstSound
+    ? words.audioFirstSound
     : `${Number((rate / 1000).toFixed(1))} kHz`
 }
 
@@ -58,56 +59,60 @@ export function ThisPhoneScreen(): JSX.Element {
     })
   })
 
-  const phone = (): Reading[] => [
+  const phone = (words: ThisPhoneWords): Reading[] => [
     {
       id: 'phone-model',
-      label: THIS_PHONE.model,
+      label: words.model,
       icon: () => <PhoneIcon />,
-      value: facts()?.model ?? THIS_PHONE.notAvailable,
+      value: facts()?.model ?? words.notAvailable,
     },
     {
       id: 'phone-system',
-      label: THIS_PHONE.system,
+      label: words.system,
       icon: () => <InfoIcon />,
-      value: facts()?.system ?? THIS_PHONE.notAvailable,
+      value: facts()?.system ?? words.notAvailable,
     },
     {
       id: 'phone-app',
-      label: THIS_PHONE.app,
+      label: words.app,
       icon: () => <AppIcon />,
-      value: facts()?.version ?? THIS_PHONE.notAvailable,
+      value: facts()?.version ?? words.notAvailable,
     },
     {
       id: 'phone-graphics',
-      label: THIS_PHONE.graphics,
+      label: words.graphics,
       icon: () => <GraphicsIcon />,
-      value: tierLabel(graphicsTier()),
+      value: tierLabel(graphicsTier(), words),
     },
   ]
 
-  const sound = (): Reading[] => [
+  const sound = (words: ThisPhoneWords): Reading[] => [
     {
       id: 'phone-audio',
-      label: THIS_PHONE.audio,
+      label: words.audio,
       icon: () => <SpeakerIcon />,
-      value: audioLine(),
+      value: audioLine(words),
     },
     {
       id: 'phone-session',
-      label: THIS_PHONE.audioSession,
+      label: words.audioSession,
       icon: () => <WaveIcon />,
-      value: audioSessionLine(audioSession()),
+      value: audioSessionLine(audioSession(), words),
     },
     {
       id: 'phone-mic',
-      label: THIS_PHONE.microphone,
+      label: words.microphone,
       icon: () => <MicIcon />,
-      value: microphoneLine(),
+      value: microphoneLine(words),
     },
   ]
 
   async function copy(): Promise<void> {
-    const text = detailsText([...phone(), ...sound()])
+    // In English whatever the app's language: we are the ones who read it.
+    const text = detailsText([
+      ...phone(THIS_PHONE_ENGLISH),
+      ...sound(THIS_PHONE_ENGLISH),
+    ])
     if (!(await copyText(text)) || !live) return
     setCopied(true)
     clearTimeout(copiedTimer)
@@ -119,7 +124,7 @@ export function ThisPhoneScreen(): JSX.Element {
       <div class="mp-set__cols">
         <div class="mp-set__col">
           <SettingsGroup>
-            <For each={phone()}>
+            <For each={phone(THIS_PHONE)}>
               {(reading) => (
                 <SettingsRow
                   id={reading.id}
@@ -133,7 +138,7 @@ export function ThisPhoneScreen(): JSX.Element {
         </div>
         <div class="mp-set__col">
           <SettingsGroup>
-            <For each={sound()}>
+            <For each={sound(THIS_PHONE)}>
               {(reading) => (
                 <SettingsRow
                   id={reading.id}
