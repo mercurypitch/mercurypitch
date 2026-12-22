@@ -161,9 +161,9 @@ const COUNT_WORDS = [
 
 /**
  * A count as an English word: "four". Digits past fifteen. English only:
- * GravityDrill ("Which of the two was that?") and ChartDrill (its set's
- * line) glue it into their own sentences until each writes its count
- * inside a sentence of its own (docs/agent/CONVENTIONS.md, section 9).
+ * ChartDrill glues it into its set's line until it writes its counts inside
+ * a sentence of its own (docs/agent/CONVENTIONS.md, section 9), and it goes
+ * with that.
  */
 export function countWord(count: number): string {
   return COUNT_WORDS[count] ?? String(count)

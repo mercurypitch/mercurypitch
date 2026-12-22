@@ -43,7 +43,9 @@ const EN = {
   roundsAsking: plural({ other: '{n} rounds · {asks}' }),
 
   // ── The plate after a run ──
-  // Where the rating lives, under its number.
+  // Where the rating lives, under its number: the drill's, by its name. Home
+  // leads its faculty, and its rating has the faculty's name: "Function
+  // rating".
   ratingSource: '{drill} rating',
   // A lesson's set rates apart from the drill's own rating.
   ratingSourceSet: '{drill} rating on this set',
