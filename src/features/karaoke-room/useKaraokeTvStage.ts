@@ -27,12 +27,9 @@
 //   frame is built on the one before it, whose clock it carries again if
 //   its own reading is not a number (feed.ts).
 //
-// The page does not know the phone's language, nor whether it is a phone, so
-// the song and the idle bring the lines it writes by itself
-// (tv-stage.messages.ts), and go again when the app turns to another
-// language. A phone that speaks the page's own English sends none, and its
-// messages are what they were before there were words. An iPad or a tablet
-// sends them in English too: the page's own say "your phone".
+// The page does not know the phone's language, so the song and the idle bring
+// the lines it writes by itself, and go again when the app turns to another
+// language (phone-words.ts).
 //
 // Nothing is sent while the TV shows anything else, but for the idle as the
 // room closes, and nothing at all on a phone that cannot give a TV the stage.
@@ -40,13 +37,10 @@
 import type { Accessor } from 'solid-js'
 import { createEffect, createMemo, createSignal, on, onCleanup } from 'solid-js'
 import type { HostedMixerControls } from '@/components/stem-mixer-hosting'
-import { deviceNoun } from '@/lib/device-noun'
 import { singerSince, tvStageFrame, tvStageScore, tvStageSong, } from '@/lib/tv-stage/feed'
+import { createPhoneWords, withWords } from '@/lib/tv-stage/phone-words'
 import type { TvStageFrame, TvStageIdle, TvStageReading, TvStageScore, TvStageSong, } from '@/lib/tv-stage/protocol'
 import { TV_STAGE_IDLE } from '@/lib/tv-stage/protocol'
-import type { TvStageWords } from '@/lib/tv-stage/stage-words'
-import { STAGE_ENGLISH } from '@/lib/tv-stage/stage-words'
-import { TV_STAGE } from '@/lib/tv-stage/tv-stage.messages'
 import { liveMicFeed } from '@/stores/live-mic-store'
 import type { NativeDeviceApi, NativeTvStage, } from '@/stores/native-shell-store'
 import { tvStageOffsetMs } from '@/stores/tv-stage-store'
@@ -84,19 +78,6 @@ function songOf(
     lyrics: controls.lyricWindowScript(title).segments,
   })
 }
-
-/** What the stage writes by itself, or nothing where its English will do. */
-function stageWords(): TvStageWords | undefined {
-  const { paused, ready, next, sing } = TV_STAGE
-  const device = deviceNoun()
-  const press = TV_STAGE.press(device)
-  const choose = TV_STAGE.choose(device)
-  const words = { paused, ready, next, press, choose, sing }
-  return sameWords(words, STAGE_ENGLISH) ? undefined : words
-}
-
-const sameWords = (a?: TvStageWords, b?: TvStageWords): boolean =>
-  JSON.stringify(a) === JSON.stringify(b)
 
 /**
  * Frames for one song while the TV shows it: started by the caller, which
@@ -173,12 +154,9 @@ export function useKaraokeTvStage(options: KaraokeTvStageOptions): void {
     showing() ? songOf(options.mixer(), options.title()) : null,
   )
 
-  // Compared by what they say: a language arrives in many parts, each of them
-  // reads every message again, and the whole song goes with these.
-  const words = createMemo(stageWords, undefined, { equals: sameWords })
+  const words = createPhoneWords()
   const say = (message: TvStageSong | TvStageIdle): void => {
-    const lines = words()
-    stage.send(lines === undefined ? message : { ...message, words: lines })
+    stage.send(withWords(message, words()))
   }
 
   // The song, or idle, whenever the TV starts showing the stage, or the song

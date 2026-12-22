@@ -361,7 +361,10 @@ more, saying "Paused" or "Ready to sing").
 is an iPad or a tablet, the room shall send the lines the stage writes by
 itself (`words`) with the song and with idle, and again **WHEN** the app
 turns to another language; the stage shall draw them where its English
-stands. **WHERE** a line is missing, empty or no text, and **WHERE** a phone
+stands. **WHILE** no Karaoke room is open, the app shall send idle with them
+itself, as it starts and as the language turns: a TV the singer gave the
+stage before shows it as soon as it connects, whatever screen the phone is
+on. **WHERE** a line is missing, empty or no text, and **WHERE** a phone
 sends none, the stage shall draw its own English, and shall not drop the
 song. The field is optional and the protocol's version stays 1: an older
 stage leaves it aside, and an older phone sends none. A Cast receiver shall
@@ -371,8 +374,9 @@ _Tests:_ `src/lib/tv-stage/stage-words.test.ts` (what is drawn, and where,
 and what stands in for a line that did not come right);
 `src/features/karaoke-room/tv-stage-words.test.ts` (what the room sends, and
 when; a walk from the room to the page in the pseudo-language);
-`src/lib/cast-receiver/receiver.test.ts` ("leaves that idle screen in the
-last phone's language").
+`apps/mercurypitch/src/infrastructure/native-tv-stage.test.ts` (between
+rooms); `src/lib/cast-receiver/receiver.test.ts` ("leaves that idle screen in
+the last phone's language").
 
 ---
 

@@ -590,7 +590,9 @@ kept for later.**
   app that sends none, so it loads nothing of the language layer, and a phone
   in English sends none, so its messages stay as they were. Compare what is
   sent by what it says before sending it again: each part of a language that
-  arrives has every message read once more.
+  arrives has every message read once more (`phone-words.ts` beside it). Look
+  for what the page shows before the first message, too: a TV shows the stage
+  before any room is open (`native-tv-stage.ts` in the native app).
 
 **Lines whose words turn on a value, and objects of getters.**
 
