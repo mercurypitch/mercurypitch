@@ -8673,3 +8673,8 @@ the room's options. So the pill waits for the website's own phase.
 - Karaoke 2's builder has my message with two findings (fixture's cross-feature import, two em dashes in rewrapped comments).
 - GitHub's push note now says 51 alerts on the default branch (2 critical, 26 high, 18 moderate, 5 low).
 - A small copy PR to make after Ear Lab 7 and Karaoke 2 are merged: "magnified 1 times", "1 semitones", the studio's "browser settings", the lines that say phone on an iPad (day-done `unavailable`, merc-lines `onSpeaker` and `headphonesLine`, harmony `turnsLine`, leagues `standingsLater`, karaoke-find `tooLong`, mic-latency's TV lines), "the dev site" in what-counts, "Back to original key" beside "Back to the original key".
+
+### 22 Dec, 16:57 UTC
+- **#1601 merged** as 5df460980 (main now), its worktree and branch removed. #1602 (eighth Spanish) merges into it without a conflict and the index stays right.
+- Guitar 3's sources and two modules read by me on a661ad421: right. Its budgets are written but not committed; the Spanish draft (`$S/i18n-es-9/tools/guitar-3.py`) is fitted to them (tuned: Afinada, Casi, Alta, Baja; ready and locked: Lista; bend marks as in English; shift: Tono).
+- Idea for the ninth Spanish's own CSS commit: `.gp-hud-stats` (src/styles/guitar-practice.css:1303) gets `flex-wrap: wrap` and its stats `white-space: nowrap`: on a phone the 3D view's status rows overfill their box in English too ("+2 st" breaks in two, SCORE COMBO YOU run over the edge). Then the budgets of bar, shift, score, combo, you can grow (Compás, Puntos).

@@ -7,8 +7,11 @@ write_catalog = import_module('write-catalog').write_catalog
 
 write_catalog('src/components/guitar/guitar-tools.messages.es.ts', "The Guitar's riffs, drums, tuner and devices", [
     '',
-    'A riff is `grabado`, a string `afinada`, the drum machine `parada`: each',
-    'status agrees with what it is said of. `Afinación` is right here alone.',
+    'A riff is `grabado`, a string `afinada`, the drum machine `parada`, the',
+    'score `lista`: each status agrees with what it is said of. A string that',
+    'sounds too high is `alta` and one too low `baja`, as guitarists say, since',
+    '`aguda` and `grave` tell the two E strings apart. `Afinación`, the way the',
+    'six strings are tuned, is said here alone: a singer never reads it.',
 ], 'GuitarToolsMessages', 'guitar-tools', 'i18n:guitar-tools', """  // ── The riff tracker ──
   riffPhase: select({
     idle: 'Sin grabar',
@@ -28,7 +31,7 @@ write_catalog('src/components/guitar/guitar-tools.messages.es.ts', "The Guitar's
   seconds: '{n}\\u00a0s',
   target: 'Melodía de referencia (notas o MIDI):',
   targetName: 'Notas de la melodía de referencia',
-  targetHint: 'p. ej., E4, G4, A4 o 64, 67, 69',
+  targetHint: 'Ej.: E4, G4, A4 o 64, 67, 69',
   set: 'Usar',
   setName: 'Usar esta melodía de referencia',
   recorded: @@Grabado ({n} nota)|Grabado ({n} de notas)|Grabado ({n} notas)@@,
@@ -74,8 +77,8 @@ write_catalog('src/components/guitar/guitar-tools.messages.es.ts', "The Guitar's
   tuned: select({
     inTune: 'Afinada',
     close: 'Casi',
-    sharp: 'Por encima',
-    flat: 'Por debajo',
+    sharp: 'Alta',
+    flat: 'Baja',
   }),
   locked: 'Lista',
   ofTwo: select({ low: '{string} (grave)', high: '{string} (aguda)' }),
@@ -101,7 +104,7 @@ write_catalog('src/components/guitar/guitar-tools.messages.es.ts', "The Guitar's
   scoring: 'Puntuación',
   sourceName: select({ mic: 'Audio', midi: 'MIDI', keyboard: 'Teclas' }),
   combo: @@Combo x{n}|Combo x{n}|Combo x{n}@@,
-  ready: 'Todo listo',
+  ready: 'Lista',
 """, same=('presetName','drumName','sourceName'))
 
 write_catalog('src/features/guitar-tab-3d/guitar-3d.messages.es.ts', "The Guitar's 3D view", [
@@ -130,7 +133,7 @@ write_catalog('src/features/guitar-tab-3d/guitar-3d.messages.es.ts', "The Guitar
     'Arrastra para moverla (arriba o abajo) · toca para cambiarla de lado',
   untitled: 'Tablatura sin título',
   bar: 'Compás',
-  shift: 'Transp.',
+  shift: 'Tono',
   score: 'Puntos',
   combo: 'Combo',
   you: 'Tú',
@@ -190,11 +193,12 @@ write_catalog('src/features/guitar-tab-3d/guitar-3d.messages.es.ts', "The Guitar
   }),
 
   // ── Beside a note on the canvas: how far its string is bent ──
-  // `full` is what a tablature prints in Spain too.
+  // These are signs of tablature, and a tablature prints the same ones in
+  // Spain.
   fullBend: 'full',
   bend: select({
     pre: 'pre {amount}',
-    release: 'suelta {amount}',
-    hold: 'mantén {amount}',
+    release: 'rel {amount}',
+    hold: 'hold {amount}',
   }),
 """, same=('combo','midi','inputMode','matches','fullBend','bend'))
