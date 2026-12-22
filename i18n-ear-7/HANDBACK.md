@@ -1,7 +1,11 @@
 # Phase 4b, part 7: Resolution and Shape: hand-back
 
-Branch `feat/native-v1-i18n-ear-7`, worktree `/home/user/wt/i18n-ear-7`, on origin/main d4b8b3f17 (#1597).
-Head **d14938888**, 9 commits, aetheris007 author and committer of each, no trailers, nothing pushed.
+Branch `feat/native-v1-i18n-ear-7`, worktree `/home/user/wt/i18n-ear-7`, on origin/main 87f9052f3 (#1598).
+Head **b9ff83bb7**, 9 commits, aetheris007 author and committer of each, no trailers, nothing pushed.
+
+Written on d4b8b3f17 (#1597) and rebased once, at 16:11 today, after #1598: it touches none of this part's files, and
+`git range-diff` finds the nine commits the same (the old head was d14938888). Every gate and both builds below ran again on
+the new head. The screenshots, the budgets and the mutation runs are of the old one.
 
 Every path below that is not in the repository is under
 `/tmp/claude-0/s/005646870485/scratchpad/i18n-ear-7/`.
@@ -10,7 +14,7 @@ Every path below that is not in the repository is under
 
 1. **The English diff exits 1, on five strings**, Leap's intervals as Compare names them ("minor second" and
    four more). The old code built them with string surgery when it ran. See "The English diff".
-2. **One line of English changes on purpose**, in a commit of its own (a7f8d968c): Merc's line over the Ear
+2. **One line of English changes on purpose**, in a commit of its own (432a9255a): Merc's line over the Ear
    Report, "Same slips to Up the most." is "Same slips to up the most.", as part 4 left it for this part and
    you asked. See "The report's line".
 3. **No message of a module that was on main before this part was added, changed or removed**, so the Spanish
@@ -22,15 +26,15 @@ Every path below that is not in the repository is under
 
 | Commit | What |
 | --- | --- |
-| 458047108 | test(i18n): Pin the English of the Resolution and Shape drills |
-| 2382aecaf | feat(i18n): Move Leap and Contour and their instruments to messages |
-| 417a4ff4d | feat(i18n): Move Hairline and its loupe to messages |
-| a9a6494fb | feat(i18n): Move Beat Hunt and its strings to messages |
-| 332f2b9a3 | feat(i18n): Move Echo and Span to messages |
-| 48e365ce5 | test(i18n): Walk the Resolution and Shape drills in other languages |
-| a7f8d968c | fix(ear-lab): Say the answer given as a sentence has it in the report's line |
-| 1b09592ff | feat(i18n): Hold the Resolution and Shape drills to their tight slots |
-| d14938888 | docs(i18n): Note what the Ear Lab's Resolution and Shape move settled |
+| b63382cdf | test(i18n): Pin the English of the Resolution and Shape drills |
+| 2e6a8fa26 | feat(i18n): Move Leap and Contour and their instruments to messages |
+| 5bf2a9791 | feat(i18n): Move Hairline and its loupe to messages |
+| 1e6380ab6 | feat(i18n): Move Beat Hunt and its strings to messages |
+| 6e5482753 | feat(i18n): Move Echo and Span to messages |
+| 0de63e644 | test(i18n): Walk the Resolution and Shape drills in other languages |
+| 432a9255a | fix(ear-lab): Say the answer given as a sentence has it in the report's line |
+| d4095242e | feat(i18n): Hold the Resolution and Shape drills to their tight slots |
+| b9ff83bb7 | docs(i18n): Note what the Ear Lab's Resolution and Shape move settled |
 
 ## What moved, file by file
 
@@ -75,7 +79,7 @@ by one, `tools/count-keys.mjs`):
 - **All six** read their name, their faculty and their units from `EAR_DRILLS`, so Merc's plate line ("⟦39.7 ⟦cents⟧. …⟧")
   and "Leap rating" hold no plain English any more (part 3's note).
 
-### The report's line (commit a7f8d968c)
+### The report's line (commit 432a9255a)
 
 A drill the report maps can give the word as a sentence has it (`ConfusionSection.inLine`). Contour and Leap do, from
 their own messages. "Same slips to up the most.", "Up slips to the same the most."; Leap's, Home's and Stack's lines
@@ -114,7 +118,7 @@ beating": the pair in the question is always a little out) and `LIT_TRACE.toldWa
 
 Four new files, 62 tests. They passed on the code of d4b8b3f17 before any English moved (`logs/pins-on-main.log`), and
 after the whole move (`logs/pins-move-1.log`), and in the gates on the head. Nothing in them changed after commit
-458047108.
+b63382cdf.
 
 - `src/features/ear-lab/shape-drills-english.room.test.tsx`: Leap and Contour in Merc's room: at rest, each step, right,
   missed, every one of the twelve both ways for Compare, the plate, a lesson's set, the pair practice.
@@ -184,7 +188,7 @@ Each other string the output lists, with its pin:
 | "nothing the mic could hear": 2 at the fork, 1 at the head | `phrase-drills` 282 to 292 |
 | "no beating", "a beat every {} s": 1 at the fork, 2 at the head | the lessons' `beatWord` keeps its own; `beat-rate.test.ts` holds the two to one English |
 
-## Pseudo-language and Spanish walks (commit 48e365ce5)
+## Pseudo-language and Spanish walks (commit 0de63e644)
 
 - `resolution-shape-pseudo.room.test.tsx`, 11 tests: Hairline, Beat Hunt, Leap and Contour through nine scenes in Merc's
   room, each opened in English and turned to the pseudo-language as it stands, with every line the station gives the
@@ -197,12 +201,13 @@ Each other string the output lists, with its pin:
 - `beat-rate.test.ts`, 2 tests: a rate in English as the lessons say it, and in the app's language, in tune as well.
 
 **They can fail.** `tools/walks/` puts each of the 78 messages back into English, one at a time (`logs/can-fail-1.log`):
-76 turn a walk red, by an assertion each time. The two that did not were `BEAT_RATE.none`, which `beat-rate.test.ts` holds
-since, and `LIT_TRACE.toldWay`, which the pins hold. `tools/once/` reads a word once and keeps it, in 20 places
+76 turn a walk red, by an assertion each time. The two that did not are the two that no screen draws: `BEAT_RATE.none`, which
+`beat-rate.test.ts` holds since, and `LIT_TRACE.toldWay`, whose English is pinned and which no test sees left in English in
+another language. `tools/once/` reads a word once and keeps it, in 20 places
 (`logs/once-1.log`): each turns its walk red. `tools/once-children.mjs` finds no function child that returns a string in
 the ten files.
 
-## Budgets, and how they were measured (commit 1b09592ff)
+## Budgets, and how they were measured (commit d4095242e)
 
 At 390 by 844 in the store-contents build of the head, each slot in its own font: a text of exactly the budget's length,
 in English letters and in Spanish ones, put into the slot on the served page and looked at with what stands beside it
@@ -227,8 +232,9 @@ instruments' names are said by a screen reader, and Contour's pads have the 6 of
 
 ## Builds, chunk lists, sizes
 
-Two builds of the head itself, each with `assert-bundle.mjs` on it (`builds/head-store`, `builds/head-all`;
-`logs/build-head-1.log`), against main's of d4b8b3f17 from `base/`:
+Two builds of the head itself, each with `assert-bundle.mjs` on it (`builds/head2-store`, `builds/head2-all`;
+`logs/build-head-2.log`), against main's of 87f9052f3 from `base/` (that commit had none yet, so `base-build` made them, for
+everybody):
 
 | Build | Build | Assert | Files |
 | --- | --- | --- | ---: |
@@ -237,13 +243,14 @@ Two builds of the head itself, each with `assert-bundle.mjs` on it (`builds/head
 
 | Chunk | store contents | all contents |
 | --- | ---: | ---: |
-| native main chunk (`index.js`) | 4,609,265 to 4,613,863 (+4,598) | 4,616,246 to 4,620,851 (+4,605) |
+| native main chunk (`index.js`) | 4,614,366 to 4,618,965 (+4,599) | 4,621,354 to 4,625,952 (+4,598) |
 | Merc's room (`entry.js`) | 214,546 to 216,217 (+1,671) | 215,088 to 216,759 (+1,671) |
+| everything | 15,873,836 to 15,880,101 (+6,265) | 16,131,093 to 16,137,362 (+6,269) |
 
-- No file came or went. Three or four other chunks changed by 5 bytes each. The language layer's chunk did not change.
+- No file came or went. The few other chunks that changed did so by 5 or 6 bytes. The language layer's chunk did not change.
 - The seven drills' modules sit in the main chunk, and the instruments' four in the room's, as The Grid's and its rods' do.
-- `tools/literals-diff.mjs` lists each string the two chunks lost or gained (`logs/literals-store.log`): every one lost is
-  a piece of a sentence that is whole now, or a word the catalogue has.
+- `tools/literals-diff.mjs` lists each string the two chunks lost or gained (`logs/literals-store.log`, on the builds before the
+  rebase): every one lost is a piece of a sentence that is whole now, or a word the catalogue has.
 - **The other four** (without Cloud, the two store binaries, the web's `build:e2e`) are the pull request's: this part adds
   no Cloud sentence, raises no ceiling, and changes none of `vite.config.ts`, `store-contents.mjs`, `assert-bundle.mjs` and
   `cloud-words.mjs`.
@@ -273,7 +280,7 @@ Two builds of the head itself, each with `assert-bundle.mjs` on it (`builds/head
 | Part 3: `title` and `unitLabel` go into Merc's lines in English | Both come from `EAR_DRILLS` |
 | Part 3: what Leap hands `compare` ("the fifth", "fourth", "Two semitones wider.") | Messages, above |
 | Part 4: Contour's pads read `CONTOUR_DIRECTIONS`, with the forms inside a sentence beside it | Done. The forms are in the drill's module, since the other one has its Spanish already |
-| Part 4: `EAR_REPORT.slipsMost` can read the form inside a sentence | Done, commit a7f8d968c |
+| Part 4: `EAR_REPORT.slipsMost` can read the form inside a sentence | Done, commit 432a9255a |
 | Part 4: `RoomLoupe.tsx` is this part's, and no walk opened it | Moved, pinned and walked |
 | Part 4: "Gap 50.0¢" in the run's pill comes from the drills | `caption` in the three staircases |
 | Part 5: `caseOf` for a line with two counts in words | Not needed: no line here has two |
@@ -297,26 +304,40 @@ Two builds of the head itself, each with `assert-bundle.mjs` on it (`builds/head
 
 ## For the Spanish glossary
 
-Drawn in their real slots (`measure/hold/`, the pictures named `likely`), with the words the glossary has and likely ones
-where it has none.
-
-**Fit**: "La primera", "La segunda", "El primero", "El segundo" on a pad; "Diferencia", "Separación", "Desafinación" and
-"Longitud" in the pill; "Hacia arriba · 400¢" and "La misma nota" over the pen; "primer tono" and "el segundo tono: tú
-decides"; "Con batimento · 5.6 batimentos por segundo" (42 of 48); "fundamental" under the dial's end, to the letter.
+Drawn in their real slots on the served page (`tools/budgets-hold.mjs`, the runs named `likely`; `logs/budgets-hold-2.log`,
+pictures in `measure/hold-2/`), with the words that `docs/i18n/glossary-es.md` and the Spanish on main have (`sonido` for a
+tone a drill plays, `más agudo`, `batimientos`, `Sube`, `fundamental`), and likely ones where they have none.
 
 **Do not fit**
 
-- **"El primer tono", "El segundo tono", "El segundo par"** take two lines of a pad (12 characters).
-- **"La segunda, más aguda" and "El segundo, más agudo"** (21) cross the rim of Hairline's glass at a gap of 200¢, the widest.
-  "La segunda, más alta" (20) fits.
+- **"El segundo, más agudo"** (21 characters, 157 px) crosses the rim of Hairline's glass by 2 px at a gap of 200¢, the widest,
+  where the line stands near the top (`ROOM_LOUPE.higher`, 20). "El primero, más agudo" just stands inside it. "Segundo: más
+  agudo" (18) and "El 2.º, más agudo" (17) fit.
+- **"El primer sonido" and "El segundo sonido"** take two lines of Hairline's pads, and **"El segundo par"** of Beat Hunt's
+  (`pad`, 12). "El primero" and "El segundo" fit, and so do "Primer par" and "Segundo par".
 
-**No row, and each needs one**: the detune ("Detune" in the pill, "The detune widens."), the gap of two tones ("Gap", "The gap
-widens."), "to beat" and "beating" of two tones and "beats a second" (the drill is `Batimientos` in the glossary: the verb
-and the count must go with it), "in tune" of a pair, Span's "Held." and "Slipped at note 2 of 3.", Contour's "the rise", "the
-fall" and "the repeated note" for Compare, "wider" and "narrower" of an interval, "a hairline" of the loupe's two lines.
+**Fit**: "Distancia", "Separación" and "Diferencia", "Desafinación", "Longitud" in the run's pill (16 beside a level of 8);
+"primer sonido" and "el segundo sonido: tú decides" (29 of 33) by the pen; "Sube · 400¢" and "Hacia arriba · 400¢" over it, with
+"Igual" or "Sigue igual"; "fundamental" under the dial's end, to the letter (11), with "octava" and "12 semitonos"; "Con
+batimientos · 5.6 batimientos por segundo" (293 of 322 px), "Par 1", "Afinado" and "Sin batimientos" on the strings.
 
-**For the translator of `leap-drill`**: `inLine` stands after "That was" and in two lines of Merc's as the second name of a
-pair, `compareAnswer` with its article ("la quinta justa") and `comparePick` after "your" ("tu cuarta justa").
+**No row in the glossary**
+
+- The **gap** of two tones, as a caption and in "The gap widens." The glossary's `desfase` is a gap in time.
+- The **detune** of a pair, the same two places. Main's Spanish has it only as a unit, `cents de desafinación`.
+- A pair **beating**, and how fast: "The first pair was beating", "Beating", "5.6 beats a second", "a beat every 1.4 s". The
+  glossary has the drill's name `Batimientos`; its two rows for "beat" (`pulso`, `tiempo`) are the music's and wrong here.
+- **In tune**, of a pair of tones. The row it has, `afinada`, is a note's.
+- Compare's three nouns, **the rise, the fall, the repeated note**. The pads have verbs (`Sube`, `Baja`, `Igual`).
+- **Wider and narrower**, of an interval ("Two semitones wider.").
+- Span's **"Held. All 3 notes"**. Main's Spanish says `recordar` for it (`notas recordadas`). Its slip is near the row "first
+  slip at note 6", `se desvía en la nota 6`.
+- The instruments, said by a screen reader: a **pen trace**, an **arc of twelve semitones**, **two strings of light**, an
+  **upright scale under a loupe** with two **hairlines** (the drill Hairline is `Por un pelo`, which is no line). The glossary
+  has such rows for the rod, the orb and the beam.
+
+**For the translator of `leap-drill`**: `inLine` stands after "That was" and as the second name in two of Merc's lines,
+`compareAnswer` with its article ("la quinta justa"), and `comparePick` after "your" ("tu cuarta justa").
 
 ## Noticed and left alone
 

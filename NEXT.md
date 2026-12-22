@@ -8657,3 +8657,12 @@ the room's options. So the pill waits for the website's own phase.
 - **The studio on a phone** (`/home/user/wt/studio-phone`, head 1e748f4d4): rebased on 87f9052f3, `PR-BODY.md` complete, its Karaoke tests running (`logs/after-rebase.log`). Then push and open its PR ("fix(karaoke): Put the studio's notice, guide and groups within reach on a phone"). It does not conflict with #1599.
 - **The eighth Spanish** (`/home/user/wt/i18n-es-8`): stands on the local tag `es8-stage` (87f9052f3 + shared 4 + studio fix, squashed; never push it), head cd09f3d0b, three commits, `studio-fix.py` applied. `tools/final-gates.sh <steps>` runs its last checks (results `logs/final/exits.txt`), `PR-BODY.md` has two markers (@@WALK@@, @@GATES@@). When both PRs are on main: `git rebase --onto origin/main es8-stage`, compare the tree, push, PR.
 - **cloud-2** can start as soon as an agent slot is free (port 5525); mind the overlap with karaoke-2.
+
+## 22 Dec, 16:40 UTC
+
+- **Merged:** #1599 (Shared part 4, 46c851953) and #1600 (the Karaoke studio on a phone, **81c182267**, main's head). Both cleaned up (worktree, branch, bundles, server 5471, tag `studio-before-rebase`). Task #23 done.
+- **Eighth Spanish** (task #22): the three commits rest on main now as **eb3ee3204** (made with commit-tree; the same tree as the checked cd09f3d0b; `$S/i18n-es-8/new-head.txt`). The branch itself still points at cd09f3d0b until `vitest related` (bssp6erg5) is done: then `git reset --hard eb3ee3204` in its worktree, push, PR with `$S/i18n-es-8/PR-BODY.md` (one marker left, `@@GATES@@`; the results are in `logs/final/exits.txt`). All walks done and looked at.
+- **progress-limit** (914b96941 on 46c851953): the phone's first file is 18,790 bytes smaller (6,602 gzipped), proof in `$S/progress-limit/PR-BODY.md`; its types and lint run as bez7j3drw. Then rebase, push, PR, merge on green.
+- **Builders:** Ear Lab 7 at its last gates; Guitar 3 writing its pseudo walks and budgets; Karaoke 2 has five commits on 81c182267 (its sources are final), measuring now.
+- **Ninth Spanish** (task #24): `$S/i18n-es-9/tools/{ear-7,guitar-3,karaoke-2}.py` are all written (Karaoke 2's compiled and written once into `try/`), not yet run against `checkCatalogs`.
+- **Next agents:** cloud-2 (5525) as soon as a slot is free, then ear-8 (5515) after Ear Lab 7 is merged, shared-2 (5535), shared-1 (5530).

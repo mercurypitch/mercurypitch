@@ -271,3 +271,12 @@ Purchase errors of `packages/mobile-runtime` are read by code and never drawn: `
    it out in the native build; the Sing room has its own take card.
 2. "Open Ascent" on a phone opens the website's Path page: leave the action out there.
 3. "?" on an iPad's keyboard opens the website's shortcut sheet.
+
+## Added on 22 December, for shared-3
+
+- **"Examples" is saved data that a singer reads.** `EXAMPLES_GROUP_NAME` (`src/features/karaoke-night/examples-library.ts:33`)
+  names the group the example songs are put in. The code finds the group by that name, so the stored word stays. The Karaoke
+  studio draws it: in the group list, over an example's card ("EXAMPLES"), in the playlist editor and in "Delete ...?". Draw
+  it as the built-in melodies' names are drawn: a message read where the stored name is exactly the seed's own, the stored
+  name otherwise (a group the singer called "Examples" on purpose reads the same, which is right). "Unknown", the name of a
+  song that came without one, is the same case.

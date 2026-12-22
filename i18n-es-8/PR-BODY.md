@@ -13,6 +13,8 @@ Spanish at all. It is on in the build that offers every content, for review.
   `Inst.`, a playlist is a `lista`, and a free run is a `ronda gratis`. A badge is named by its meaning, never word for
   word, and by what was done, never by who did it: `Alto y claro`, `Racha imparable`, `Voz de fiar`. A Legend's three
   badges are `Voz de oro`, `Voz de plata` and `Voz de bronce`, because a `segunda voz` is a duet's harmony.
+- **First note's line on where a song goes says one server now**, `Nuestro servidor separa la voz`, as Cloud's own lines and
+  the studio do. It said `Nuestros servidores separan la voz`.
 - **The guard that keeps Cloud's words out of a build without Cloud knows the new Spanish phrases**, such as
   `Restaurar compras`, `canciones al mes`, `Quedan 2 gratis` and `nuestro servidor`, with a case for each.
 - **A badge's date is no longer cut in two** ("Conseguida el 5 ago / 2026"), and its check mark or lock stands beside the
@@ -49,11 +51,14 @@ language; the ones that differ only by a count or by the device are written once
 
 - The catalog tests hold every translation to its English: the same messages, the same placeholders in every form, all
   the plural forms Spanish has, no text over its budget, none left in English, and no word the glossary bans.
-- Every screen was walked in the app at 390 px and at 320 px, the narrowest phone, in Spanish beside the English: @@WALK@@
+- Every screen was walked in the app at 390 px and at 320 px, the narrowest phone, in Spanish beside the English: 42 states of the
+  studio (44 at 320 px), 57 pictures of Cloud's offer, song counts and free runs over the two sizes, and 65 of the badges and
+  achievements (83 at 320 px).
   All of them were looked at.
 - At 320 px the offer's price and its renewal terms stand on the first screen, as in English.
-- At 320 px four labels take a second line or are cut, and are left so: `Todas las canciones` in the studio's Group row
-  is cut (the list under it says it whole), and `Canciones este mes`, `Rondas gratis usadas` and `Eliminar todas` wrap.
+- At 320 px one label is cut: `Todas las canciones` in the studio's Group row, which the list under it says whole. Some take
+  a second line where the English has one, and are left so: `Canciones este mes`, `Rondas gratis usadas`, `Eliminar grupo`,
+  `Eliminar todas`, `Añadir canciones y grupos`, `No se ha podido procesar`, and `Restaurar compras` at the offer's foot.
 
 | Gate | Result |
 | --- | --- |
@@ -64,5 +69,7 @@ The whole lint, the metrics, both test suites and the other native builds run on
 ## Left for later
 
 - These screens still mix the two languages: "Import a song", the sheet that asks before a song is used, and the import's
-  queue are Cloud's second part. The Karaoke room's options and its guide are Karaoke's second.
+  queue are Cloud's second part. The Karaoke room's options, its guide and finding a song by singing are Karaoke's second.
+- The group that holds the example songs is saved under its English name, "Examples". It will be drawn in the app's language
+  together with the built-in melodies' names.
 - A song's date and size, and the percents and seconds that code writes, still use the English form.
