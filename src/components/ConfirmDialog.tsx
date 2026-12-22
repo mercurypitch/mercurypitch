@@ -7,8 +7,10 @@
 import type { Component, JSX } from 'solid-js'
 import { children, createEffect, createSignal, createUniqueId, For, Show, } from 'solid-js'
 import { Portal } from 'solid-js/web'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { isolateKeys } from '@/lib/keyboard-isolation'
 import { useFocusTrap } from '@/lib/use-focus-trap'
+import { CONFIRM_DIALOG } from './confirm-dialog.messages'
 import styles from './ConfirmDialog.module.css'
 import { Trash2 } from './icons'
 import { createPortalSkinBridge } from './portal-skin'
@@ -18,7 +20,7 @@ interface ConfirmDialogProps {
   title: string
   /** Body copy — plain string or rich JSX (e.g. a bolded name). */
   message: JSX.Element
-  /** Confirm button label. Defaults to "Delete". */
+  /** Confirm button label. Defaults to "Delete", in the app's language. */
   confirmLabel?: string
   /** Prevent dismissal and duplicate submissions while work is in progress. */
   busy?: boolean
@@ -41,7 +43,8 @@ interface ConfirmDialogProps {
   /** A third, labelled way out beside Cancel (e.g. "Sing as practice"). */
   secondaryLabel?: string
   onSecondary?: () => void
-  /** Cancel's label. Defaults to "Cancel"; the layout is the variant's. */
+  /** Cancel's label. Defaults to "Cancel", in the app's language; the
+   *  layout is the variant's. */
   cancelLabel?: string
   /**
    * `stay` is for a confirm that talks someone out of leaving: Cancel takes
@@ -170,7 +173,9 @@ export const ConfirmDialog: Component<ConfirmDialogProps> = (props) => {
               </Show>
               <Show when={props.confirmPhrase != null}>
                 <label class={styles.phraseLabel} for={phraseId}>
-                  Type <strong>{props.confirmPhrase}</strong> to confirm
+                  {withSlots(CONFIRM_DIALOG.typePhrase(slots('phrase')), {
+                    phrase: () => <strong>{props.confirmPhrase}</strong>,
+                  })}
                 </label>
                 <input
                   id={phraseId}
@@ -203,7 +208,7 @@ export const ConfirmDialog: Component<ConfirmDialogProps> = (props) => {
                     disabled={props.busy}
                     onClick={cancel}
                   >
-                    {props.cancelLabel ?? 'Cancel'}
+                    {props.cancelLabel ?? CONFIRM_DIALOG.cancel}
                   </button>
                 </Show>
                 <Show when={props.secondaryLabel != null}>
@@ -227,7 +232,7 @@ export const ConfirmDialog: Component<ConfirmDialogProps> = (props) => {
                   <Show when={!stay() && !notice()}>
                     {props.confirmIcon ?? <Trash2 />}{' '}
                   </Show>
-                  {props.confirmLabel ?? 'Delete'}
+                  {props.confirmLabel ?? CONFIRM_DIALOG.delete}
                 </button>
               </div>
             </div>
