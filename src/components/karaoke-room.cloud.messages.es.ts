@@ -24,7 +24,7 @@ export const MESSAGES = registerCatalog('i18n:karaoke-room-cloud.es', {
   // ── A song that is no longer on the device ──
   onServer:
     'Nuestro servidor aún la tiene, y volver a descargarla no usa ninguna canción.',
-  downloadAgain: 'Descargar otra vez',
+  downloadAgain: 'Descargarla',
   importAgain:
     'Quítala y vuelve a importarla desde Archivos. Separarla otra vez usa una canción.',
 

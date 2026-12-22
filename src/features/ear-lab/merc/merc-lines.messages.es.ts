@@ -213,7 +213,7 @@ export const MESSAGES = registerCatalog('i18n:ear-merc-lines.es', {
     cadence: 'Con qué seguridad reconoces de oído una progresión.',
     bassline: 'Con qué seguridad sigues las fundamentales de una canción.',
     leap: 'Con qué seguridad dices la distancia entre dos notas.',
-    contour: 'Con qué seguridad oyes hacia dónde se mueve una línea.',
+    contour: 'Con qué seguridad oyes hacia dónde va una línea.',
     echo: 'Con qué seguridad recuerdas una frase y la repites.',
     stack: 'Con qué seguridad oyes de qué tipo es un acorde.',
     pulse: 'Con qué limpieza repites un ritmo.',

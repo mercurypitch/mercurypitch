@@ -48,7 +48,7 @@ export const MESSAGES = registerCatalog('i18n:karaoke-room.es', {
 
   // ── The songs: the sheet the song's title opens ──
   findBySinging: 'Buscar cantando',
-  findBySingingHint: 'Canta un trozo de una canción y suena desde ahí',
+  findBySingingHint: 'Canta un trozo y la canción suena desde ahí',
   examples: 'Ejemplos',
   examplesNote: select({
     phone: 'Vienen con la app: suenan aunque el teléfono esté sin conexión.',
