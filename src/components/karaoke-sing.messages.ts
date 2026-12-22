@@ -110,11 +110,12 @@ export type KaraokeSingMessages = typeof EN
  *   results       291 px of Inter 600 at 18 px (9.04), beside a chip that
  *                 only a test build draws
  *   certain to weak, and library
- *                 two marks in one row with the percentage and the song's
- *                 name, which they cut short: with both full it keeps 76 px.
- *                 Inter 700 at 9 px in capitals, 0.5 px apart (6.01), and
- *                 Inter 600 at 10 px in capitals (6.61). The songs' own marks
- *                 have 10 as well (`yourSong`, karaoke-song-card.messages.ts)
+ *                 two marks in one row beside the percentage: 209 px for the
+ *                 two, of Inter 700 at 9 px in capitals, 0.5 px apart (6.01),
+ *                 and Inter 600 at 10 px in capitals (6.61). On a tablet the
+ *                 song's name is in that row too and gives way, so the shorter
+ *                 the better: with both full it keeps 113 px. The songs' own
+ *                 marks have 10 (`yourSong`, karaoke-song-card.messages.ts)
  *   practice      a button alone in its card: 292 px of Inter 500 at 13 px
  *                 (6.48)
  *
@@ -129,12 +130,12 @@ const BUDGETS = {
   liveMatches: 41,
   tryAgain: 11,
   results: 32,
-  certain: 11,
-  high: 11,
-  medium: 11,
-  low: 11,
-  weak: 11,
-  library: 10,
+  certain: 18,
+  high: 18,
+  medium: 18,
+  low: 18,
+  weak: 18,
+  library: 14,
   practice: 45,
 } as const
 
