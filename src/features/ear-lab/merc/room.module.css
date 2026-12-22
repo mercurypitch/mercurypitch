@@ -357,6 +357,9 @@
   gap: 10px;
   /* The home bar's own inset is margin enough under the pinned row. */
   padding: 4px 16px max(12px, env(safe-area-inset-bottom, 0px));
+  /* The pads ask this width (the end of "Answer pads"). They cannot ask
+     their own: a container query never styles the container itself. */
+  container: merc-console / inline-size;
 }
 
 .mercRow {
@@ -882,7 +885,6 @@
   display: grid;
   grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
   gap: 8px;
-  container: merc-pads / inline-size;
 }
 
 .pads[data-shape='two'] {
@@ -1096,8 +1098,13 @@
   border-radius: 14px 14px 10px 10px;
 }
 
+/* A name that needs two lines, as "Perfect 4th" does on a phone 320 px
+   wide, makes its row taller. */
 .pads[data-shape='grid34'] .pad {
+  height: auto;
+  min-height: var(--pad-h);
   justify-content: center;
+  padding-block: 3px 8px;
   border-radius: 16px;
 }
 
@@ -1342,33 +1349,54 @@
   display: none;
 }
 
-/* Large text: the degree ladder's keys reflow four and three, the
-   twelve go three a row. The query is in rem, so it follows the
-   text size rather than the phone. */
-@container merc-pads (max-width: 22rem) {
+/* On a phone 360 px wide the octave's own gaps leave a key 43 px, one
+   under the least a finger needs: they give it that pixel. */
+@container merc-console (max-width: 21rem) {
+  .pads[data-shape='octave'] {
+    column-gap: 3px;
+  }
+}
+
+/* A console with no room for a row of keys: a phone 320 px wide, a
+   small one on its side, or large text, since the width is in rem. A key
+   of seven would be 39 px across there and one of twelve 38, so the
+   degree ladder goes four and three, or four and four, level, and the
+   octave gives up its shape for three rows of four. The intervals, four a
+   row already, stand a little closer. A 360 px phone keeps the rows as
+   drawn: its console is 328 px. */
+@container merc-console (max-width: 20rem) {
   .pads[data-shape='ladder'] {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
   }
 
-  .pads[data-shape='ladder'] > * {
+  .pads[data-shape='ladder']:has(> :nth-child(8)):not(:has(> :nth-child(9))) {
+    gap: 6px;
+    margin-inline: 0;
+  }
+
+  .pads[data-shape='ladder'] > :nth-child(n) {
     --pad-h: 62px;
   }
 
-  .pads[data-shape='grid34'] {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  /* The octave gives up its shape for words that fit: three a row. */
   .pads[data-shape='octave'] {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
   }
 
   .pads[data-shape='octave'] > :nth-child(n) {
-    --pad-h: 58px;
+    --pad-h: 52px;
 
     grid-row: auto;
     grid-column: auto;
+  }
+
+  .pads[data-shape='grid34'] {
+    gap: 6px 4px;
+  }
+
+  .pads[data-shape='grid34'] .pad {
+    padding-inline: 1px;
   }
 }
 

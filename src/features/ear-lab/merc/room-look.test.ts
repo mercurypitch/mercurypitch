@@ -107,3 +107,128 @@ describe("the drill room's stylesheets", () => {
     }
   })
 })
+
+/** Every rule of a sheet, outermost first: its selector or at-rule, and
+ *  what stands between its braces. */
+function rules(text: string): { head: string; body: string }[] {
+  const found: { head: string; body: string }[] = []
+  let from = 0
+  for (let open = text.indexOf('{'); open !== -1; ) {
+    let depth = 1
+    let end = open + 1
+    for (; depth > 0 && end < text.length; end += 1) {
+      if (text[end] === '{') depth += 1
+      if (text[end] === '}') depth -= 1
+    }
+    const head = text.slice(from, open).split(';').pop() ?? ''
+    const body = text.slice(open + 1, end - 1)
+    found.push({ head: head.replace(/\s+/gu, ' ').trim(), body })
+    from = end
+    open = text.indexOf('{', from)
+  }
+  return found
+}
+
+/** The space a rule leaves between columns, in px. */
+function columnGap(body: string): number {
+  const own = /\scolumn-gap: (\d+)px;/u.exec(body)?.[1]
+  const both = /\sgap: ([^;]+);/u.exec(body)?.[1].split(' ')
+  return parseInt(own ?? both?.at(-1) ?? '', 10)
+}
+
+/** The element a selector styles: its last compound, without what `:has()`
+ *  and `:not()` only ask about. */
+function subject(selector: string): string {
+  let plain = selector
+  for (let before = ''; before !== plain; ) {
+    before = plain
+    plain = plain.replace(/:(?:has|not|is)\([^()]*\)/gu, '')
+  }
+  return (
+    plain
+      .trim()
+      .split(/[\s>+~]+/u)
+      .pop() ?? ''
+  )
+}
+
+describe('a width asked by a container query', () => {
+  // The pads asked their own, so half of the rule applied and half did not:
+  // on a phone of 360 or 375 px Gravity's twelve keys lost their places and
+  // kept fourteen columns, each 20 px wide.
+  it.each(Object.entries(SHEETS))(
+    "%s: is an ancestor's, never the styled element's own",
+    (_, path) => {
+      const sheet = rules(css(path))
+      const owners = new Map<string, string>()
+      for (const { head, body } of sheet) {
+        const name = /container:\s*([\w-]+)\s*\//u.exec(body)?.[1]
+        if (name !== undefined && !head.startsWith('@')) {
+          owners.set(name, subject(head))
+        }
+      }
+      for (const { head, body } of sheet) {
+        const name = /^@container ([\w-]+) \(/u.exec(head)?.[1]
+        if (name === undefined) continue
+        const owner = owners.get(name)
+        expect(owner, `${name} is named in this sheet`).toMatch(/^\./u)
+        const styled = rules(body).flatMap((rule) =>
+          rule.head.split(/,(?![^(]*\))/u).map(subject),
+        )
+        expect(styled.length).toBeGreaterThan(0)
+        for (const compound of styled) {
+          expect(compound.match(/\.[\w-]+/gu) ?? []).not.toContain(owner)
+        }
+      }
+    },
+  )
+
+  /** The rules for a console no wider than so many pixels, in the sheet's
+   *  order, that hold on a phone `width` px wide: its console has 16 px on
+   *  each side. */
+  const onPhone = (width: number): Array<{ head: string; body: string }> =>
+    rules(css(SHEETS.room)).flatMap(({ head, body }) => {
+      const limit =
+        /^@container merc-console \(max-width: ([\d.]+)rem\)$/u.exec(head)?.[1]
+      return limit !== undefined && width - 32 <= Number(limit) * 16
+        ? rules(body)
+        : []
+    })
+
+  it("the pads ask the console's, and a 360 px phone keeps the rows as drawn", () => {
+    const columns = (width: number): Record<string, number> =>
+      Object.fromEntries(
+        onPhone(width).flatMap(({ head, body }) => {
+          const shape = /^\.pads\[data-shape='(\w+)'\]$/u.exec(head)?.[1]
+          const count = /grid-template-columns: repeat\((\d+),/u.exec(body)?.[1]
+          return shape !== undefined && count !== undefined
+            ? [[shape, Number(count)]]
+            : []
+        }),
+      )
+    // 68 px a key on a phone 320 px wide. The intervals' own four stay.
+    expect(columns(320)).toEqual({ ladder: 4, octave: 4 })
+    expect(columns(360)).toEqual({})
+  })
+
+  it.each([360, 375, 390])(
+    "the octave's keys are 44 px wide at least on a phone of %i px",
+    (width) => {
+      const octave = [...rules(css(SHEETS.room)), ...onPhone(width)].filter(
+        ({ head }) => head === ".pads[data-shape='octave']",
+      )
+      const gap = columnGap(octave.at(-1)?.body ?? '')
+      // Fourteen columns, and a key is two of them.
+      const column = (width - 32 - 13 * gap) / 14
+      expect(2 * column + gap).toBeGreaterThanOrEqual(44)
+    },
+  )
+
+  it("an interval's name in two lines makes its key taller", () => {
+    const key = rules(css(SHEETS.room)).find(
+      (rule) => rule.head === ".pads[data-shape='grid34'] .pad",
+    )
+    expect(key?.body).toMatch(/\sheight: auto;/u)
+    expect(key?.body).toMatch(/\smin-height: var\(--pad-h\);/u)
+  })
+})

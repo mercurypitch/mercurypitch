@@ -1175,6 +1175,13 @@ import handler, issue #813.
 **Rule:** a container is queried by name only from the module that names it. From another module, query the nearest container unnamed, and say in a comment which one it is and what width it holds; or have the owning module pass a class down.
 **See:** `src/features/premium-exercises/ear-rooms-row.module.css` (its last rule), `src/features/ear-lab/merc/bench.module.css` ("A wide window")
 
+### Name a container one element above everything its query styles
+
+**Symptom:** on phones of 360 and 375 px Gravity's twelve keys stood in one row, each 20 px wide, and at 320 px Echo's eight ran off both edges. From 384 px up all was well, so nobody saw it.
+**Cause:** `.pads` was the container, and `@container merc-pads (max-width: 22rem)` styled both `.pads` and its keys. A query only ever answers for an ancestor, so the keys' rules applied (they gave up their places in the octave) and the rule for `.pads` itself (three columns) did not. Half of a layout is worse than either.
+**Rule:** the container is an ancestor of every element the block styles; when the styled element needs its own width, name its parent. A layout behind a query is looked at on both sides of its limit.
+**See:** `src/features/ear-lab/merc/room.module.css` (the console, and the end of "Answer pads"), `src/features/ear-lab/merc/room-look.test.ts` ("a width asked by a container query")
+
 ### Never find custom properties by enumerating a computed style
 
 **Symptom:** on an LG TV every Karaoke sheet (the zen song list with its playlists, the More options) was see-through, stage showing through the panel; Full quality changed nothing. Current desktop browsers drew it solid.

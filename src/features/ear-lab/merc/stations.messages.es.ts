@@ -13,10 +13,11 @@ import type { EarStationsMessages } from './stations.messages'
 export const MESSAGES = registerCatalog('i18n:ear-stations.es', {
   // ── A card's title and its cast ──
   wild: 'Canciones',
+  // A narrow card breaks the line before the plus, so the count keeps it.
   cast: plural({
-    one: '{lead} + {n}',
-    many: '{lead} + {n}',
-    other: '{lead} + {n}',
+    one: '{lead} +\u00a0{n}',
+    many: '{lead} +\u00a0{n}',
+    other: '{lead} +\u00a0{n}',
   }),
   fieldBook: 'Cuaderno',
 

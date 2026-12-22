@@ -655,12 +655,21 @@
   font: 600 15px/1.2 var(--room-sans);
 }
 
+/* Two lines on a card too narrow for one ("The Field Book" at 375 px, and
+   more in other languages): cut short, it lost the count of the drills. */
 .stationCast {
   font: 500 13px/1.2 var(--room-sans);
   color: var(--room-text-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+/* On a phone 320 px wide the icon left a station's name 58 px, and
+   "Resolution" ran over its card's edge: the icon stands over it there. */
+@container merc-bench (max-width: 22rem) {
+  .stationTop {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
 }
 
 .stationReading {
