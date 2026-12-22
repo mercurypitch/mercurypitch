@@ -8457,3 +8457,23 @@ the room's options. So the pill waits for the website's own phase.
 **Agents 3 of 3**: Ear Lab 3 (builder), Ear Lab 6 (builder) (both at their last gates), Progress 2 (builder) (walks and docs).
 
 **Next in the queue** (make each prompt again with make.py): instruments-1 and karaoke-1 first, then ear-5, progress-3, instruments-3, karaoke-3, cloud-1, cloud-2; ear-4 after 3 and 6; ear-7 + 8 after 6; instruments-2 after 1; karaoke-2 after 1 and 3; a second reader for part 4's twelve newest catalogs.
+
+## 22 Dec, 06:42 UTC
+
+**MERGED**: #1572 (small phones). **main is 049a029a4.** Its worktree, bundles and servers are gone.
+
+**#1573 OPEN** (`feat/native-v1-website-screens`, head b3f557f02): the website's result card, its session card and its list of keys leave the app. Subscribed, checks running, merge on green. Notes in `phone-leaks/` (`tools/leaks.mjs <url> <out> <tag>` tries both; the card shows up right after a melody is picked, see `<tag>-picked.png`).
+
+**#1574 OPEN** (Ear Lab 6, `feat/native-v1-i18n-ear-6`, head 22f2cda49, rebased onto 049a029a4): reviewed, its tests 115 of 115 on the rebased tree. The English diff exits 1 on "root motions"; the PR text says so with its pin. Subscribed, merge on green.
+
+**Still at their last gates**: Ear Lab 3 (builder) (ports 5455-5459) and Progress 2 (builder) (5460-5464), both on older bases. `bin/rebase-main <worktree>` rebases a branch as aetheris007 and regenerates INDEX.md. Ear-3 needs `unmeasured: 'Sin medir'` in `merc/stations.messages.es.ts`; progress-2 conflicts in `src/lib/voice-names.messages.ts` (the settled file and its Spanish are in worktree i18n-es-5). When the second of ear-3 and ear-6 lands: `withoutWildName` in `station-sheet-pseudo.test.tsx` goes, and `MERC_LINES.untouchedSource` once `HomeDrill` gives its plates an `owner`.
+
+**Started**: instruments-1 (Piano, the control bars, the sheet view) (builder), ports 5480-5484, on 049a029a4.
+
+**Spanish part 5 is drafted** (task 12): `i18n-es-5/tools/{progress-2,ear-3,ear-6}.py <worktree>`, 23 catalogs; the scratch merge of the three parts is the detached worktree i18n-es-5 (never push it). After the three are on main: branch from main, glossary rows first, run the three, `wire-loaders.py`, prettier, INDEX.md, checks, walks in both languages at 390 and 320.
+
+**Phase 6's plan is written**: `i18n/shared-parts.md`, five parts; make.py knows shared-1 to shared-4.
+
+**Task 11, after Progress 2**: the record's buttons open six of the website's pages inside the app (`#/exercises`, `#/leaderboard`, `#/challenges`, `#/compose`, `#/path`, `#/analysis`). Design: exercises opens the Sing room's picker, leaderboard the app's Leagues, the other four are left out as `/mirror` is.
+
+**Next in the queue** (make each prompt again): karaoke-1, then ear-5, progress-3, instruments-3, karaoke-3, cloud-1, cloud-2, shared-2, shared-1; ear-4 after 3 and 6; ear-7 + 8 after 6; instruments-2 after 1; karaoke-2 after 1 and 3; shared-4 after progress-2 and 3; a second reader for part 4's twelve newest catalogs.

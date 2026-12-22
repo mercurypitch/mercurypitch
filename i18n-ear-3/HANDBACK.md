@@ -3,15 +3,16 @@
 Branch `feat/native-v1-i18n-ear-3`, worktree `/home/user/wt/i18n-ear-3`,
 eight commits on origin/main 6083f038b (#1570). Head **730e4f649**. Not
 pushed. aetheris007 is author and committer of all eight; no trailers. Main
-has moved on to 1c241e1b7 (#1571) since; I stayed on my base, as you wrote.
-`git merge-tree` of the two finds one conflict, `docs/agent/INDEX.md`.
+has moved on to 049a029a4 (#1572) since; I stayed on my base, as you wrote.
+`git merge-tree` of the two finds one conflict, `docs/agent/INDEX.md`, and
+nothing #1572 restyles is a slot my budgets were measured in.
 
 Every path below that is not in the repository is under
 `/tmp/claude-0/s/005646870485/scratchpad/i18n-ear-3/`.
 
 I rebased twice, not once: onto 29757bbe9 (#1569) as you wrote, and again
 when #1570 landed a minute after my gates had started. I stopped those
-gates and ran every one on the final head. `git range-diff` shows all
+gates and started them again on the new base. `git range-diff` showed all
 eight commits unchanged by the second rebase, and nothing conflicted in
 either.
 
@@ -283,7 +284,17 @@ word read once at the mount fails, and so does a screen that drew nothing.
 Every block asserts by itself (`expect(leftInEnglish(...)).toEqual([])`),
 which the metrics gate counts.
 
-@@PROOFS@@
+**Proof that they can fail**, on the final walks, neither run touching the
+worktree:
+
+- each of the 146 messages, left in English by itself, turns at least one
+  walk red, and always by an assertion; none stays green
+  (`tools/walks/can-fail-vitest.mjs`, `logs/walks-can-fail-3.txt` for 145,
+  `logs/walks-can-fail-title.txt` for the title). All 65 tests failed at
+  least once;
+- one word frozen at its mount turns a walk red in all six places tried,
+  and the same files as committed pass (`tools/once/run.sh`,
+  `logs/read-once-2.txt`).
 
 **On screen** (all contents, the pseudo-language picked on the Developer
 screen, `shots/pseudo`, 64 pictures, no failed step): 165 of my strings are
@@ -346,11 +357,107 @@ the Spanish.
 
 ## Builds, chunk lists, sizes
 
-@@BUILDS@@
+All six are mine, because this part changes `assert-bundle.mjs`. Each native
+one is built as the PR Gate builds it, then `assert-bundle.mjs`: every build
+and every assert exit 0 (`logs/final/`). Cap sync, the native plugin list
+and the store console checks: 0 too.
+
+| Build | Built from | Files | Main chunk on main 49638d6d6 | Now |
+| --- | --- | ---: | ---: | ---: |
+| Store contents | **730e4f649** | 276, as before | 4,572,870 | 4,576,139 |
+| All contents | a7ecb9cdf | 280, as before | 4,579,794 | 4,583,125 |
+| Without Cloud | a7ecb9cdf | 272 | not built | 4,506,015 |
+| Android store binary | a7ecb9cdf | 249 | not built | 4,560,180 |
+| iOS store binary | e4be979c1 | 249 | not built | 4,557,584 |
+| Web | **730e4f649** | 720, as before | 2,712,604 | 2,714,408 |
+
+**One bundle stands for the others.** The store contents were built twice,
+at a7ecb9cdf and at the head. With the minifier's short names taken out, the
+two differ in the commit they name and in `reminder.js`, by the title's
+message and its getter, 44 bytes, and in nothing else
+(`tools/same-code.py`). I expect the same 44 bytes in the four builds I did
+not make again (e4be979c1 has a7ecb9cdf's product code); the pull request's
+checks build all of them.
+
+- **The native main chunk grows by 3,269 bytes** in the store contents. Of
+  these, 1,968 are the loaders of #1569's Spanish catalogs, which came with
+  the rebase, and about 1,250 are this part's: the path's messages, and the
+  four Cloud lines. `path.ts` reads one of those and is in the main chunk,
+  so the module is too; the other three stood in `reminder.js` before.
+- **`reminder.js`** goes from 10,794 to 20,780 bytes. It has always held
+  `merc-lines.ts`, because `main.tsx` imports `merc/reminder` lazily; now it
+  holds the messages of Merc's lines, of the station's sheet, of the day's
+  close and of the stations (those moved over from the bench's own chunk,
+  which is 264 bytes smaller). It is still loaded lazily.
+- No chunk is new or gone in the store contents or in all contents.
+- Neither store binary carries the pseudo-language's words
+  (`assert-bundle.mjs` says so for both).
+
+**The web**, against main 49638d6d6 (`logs/first-paint-before-after.txt`):
+
+- **Drum Night: 527,589 bytes of its 528,000**, 527,476 before. The 113
+  bytes are the loader of one of #1569's Spanish catalogs in
+  `LoopRangeRail.js`; nothing of this part is on that page. Piano Night:
+  307,686 before and after.
+- **First paint:** `index.html`, `ear-lab.html`, `jam.html`,
+  `jam-rooms.html`, `pitch-training.html` and `studio-night.html` grow by
+  2,140 bytes, to 4,509 KB of their 5,400. 1,804 of them are the main
+  chunk's (455 are seven loaders of #1569, about 1,230 this part's), and
+  336 are three more of #1569's loaders. `guitar-night.html` grows by the
+  same 113 bytes as Drum Night. Every other page is byte for byte the size
+  it was, and no ceiling moved.
+- The bench's own chunk, loaded when the Ear Lab opens, goes from 215,236
+  to 224,987 bytes: the messages of Merc's lines, the sheet and the day's
+  close.
+- The pseudo-language is in no web chunk (no file holds `i18n:pseudo`).
+- `pnpm run build:e2e` stops with exit 1 at the Glassworks step (its files
+  are Git LFS pointers here), as it does on main. Its seven asserts, run
+  one by one on what Vite wrote: exit 0 each.
 
 ## Gates
 
-@@GATES@@
+Logs: `logs/gates/` (the last run of each), `logs/gates/before-fold/` (the
+first run, on a7ecb9cdf). Every code is in `exit-codes.txt` there.
+
+**On the head, 730e4f649:**
+
+| Gate | Exit | |
+| --- | ---: | --- |
+| root `pnpm check` (in parts) | 0 | nothing rewritten: the tree was clean after. 13 warnings, none in a file of this branch |
+| `pnpm run metrics:check` | @METRICS@ | @METRICSNOTE@ |
+| `npx vitest run src/features/ear-lab src/lib/ear` | 0 | 142 files, 1,051 tests, the 60 pins and the 65 walks among them |
+| `npx vitest run src/lib/i18n` | 0 | 9 files, 145 tests: every module held to its budgets |
+| 17 suites that read source as text | 0 | 283 tests |
+| `node scripts/gen-agent-index.mjs --check` | 0 | |
+| **the English diff** | **1** | the ten lines above and nothing else, as agreed |
+| `git diff --check origin/main...HEAD` | 0 | |
+| `pnpm pr:validate` | 0 | 31 changed files |
+
+**On a7ecb9cdf** (the app's `pnpm check` on e4be979c1), not run again. What
+changed after it is two test files and the notification's title (three
+files, 11 lines each way):
+
+| Gate | Exit | |
+| --- | ---: | --- |
+| `npx vitest related --run` on the changed root files | 0 | 58 files, 494 tests |
+| `pnpm run test:scripts` | 0 | 410 tests |
+| the app's whole `npx vitest run` | 0 | 322 files, 3,329 tests |
+| the app's `src/i18n-catalogs.test.ts` | 0 | 4 tests |
+| `bundle-languages.test.mjs` and `assert-bundle.test.mjs` | 0 | 57 tests |
+| `node --test scripts/playwright-list.test.mjs` | 0 | 2 tests |
+| the app's `pnpm check` | 0 | |
+
+**What failed on the way, and why it does not now:**
+
+- `metrics:check`, exit 1 on a7ecb9cdf: `tests.blocksWithoutAssertion: 50 ->
+  55 (+5)`. All five were walks of mine that asserted inside a helper. Each
+  block asserts now, the baseline is untouched, and the fix is inside the
+  walks' commit.
+- `bundle-languages.test.mjs` and `assert-bundle.test.mjs`, exit 1 the first
+  time: my own script had handed two vitest files to `node --test`. The
+  same files under vitest pass.
+- One lint part ran out of memory on the head's `pnpm check`; the script
+  ran it again by itself with a larger heap, and it passed.
 
 ## Screenshots
 
@@ -367,7 +474,9 @@ and the day's close with each kind of move and the reminder.
   identical, pixel for pixel** (`logs/compare-shots-final.txt`), and **65
   of 65 steps say the same words**, every text and accessible name
   (`tools/compare-said.py`).
-- They were made from the store build of a7ecb9cdf. @@SHOTSHEAD@@
+- They were made from the store build of a7ecb9cdf. The head's store
+  build differs from it only in the phone's notification ("Builds"), so I
+  did not take them again.
 - What the phone's own notification says cannot be drawn there. Two tests
   hold it: `merc-lines-english.test.ts`, "the reminder: its switch, what the
   phone shows, and what went wrong", and `reminder.test.ts`, what is handed

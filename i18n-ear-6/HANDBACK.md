@@ -2,7 +2,8 @@
 
 Branch `feat/native-v1-i18n-ear-6`, worktree `/home/user/wt/i18n-ear-6`, rebased once onto
 origin/main 6083f038b. Head **5d1ee0df9**, 14 commits, aetheris007 author and committer of each, no
-trailers, nothing pushed.
+trailers, nothing pushed. main has moved to 049a029a4 since (#1571 and #1572); as you asked, the branch was
+not rebased onto it. What the merge will meet is under "On today's main".
 
 Every path below that is not in the repository is under
 `/tmp/claude-0/s/005646870485/scratchpad/i18n-ear-6/`.
@@ -334,7 +335,46 @@ steady under load: main's own build gave Mi once and Sol once more, and its Sol 
 
 ## Gates, on the final tree
 
-@@GATES@@
+`logs/gates/`: a log for each, and `exit-codes.txt`. Those marked * ran on cdc569a85, which has the head's code (one
+comment and one test differ, see "Pin tests"); the changed test has run again since, in the related tests.
+
+| Gate | Exit | |
+| --- | ---: | --- |
+| root `pnpm check` (in parts) | 0 | and the tree was clean after its `--fix` |
+| root `pnpm run metrics:check` | 0 | no regressions, 38 cycles at the most (the baseline) |
+| `node scripts/gen-agent-index.mjs --check` | 0 | |
+| `node scripts/i18n-english-diff.mjs origin/main HEAD` | **1** | one string, "root motions", as decided |
+| `git diff --check origin/main...HEAD` | 0 | |
+| `pnpm pr:validate` | 0 | 42 files formatted, 40 linted, one warning that was there before |
+| `npx vitest related --run` over the changed files | 0 | 75 files, 615 tests |
+| `npx vitest run src/lib/i18n` * | 0 | 9 files, 145 tests |
+| the tests that read sources as text, and `catalogs.test.ts` * | 0 | 10 files, 221 tests |
+| `pnpm run test:scripts` * | 0 | 410 tests |
+| `apps/mercurypitch`: `pnpm check` | 0 | |
+| `apps/mercurypitch`: `npx vitest run` | 0 | 3,329 tests |
+| `apps/mercurypitch`: `src/i18n-catalogs.test.ts` alone * | 0 | 4 tests |
+
+The two long test runs were held to two workers (`--maxWorkers=2`), so that they could take the queue's light slot.
+
+## On today's main (049a029a4)
+
+I merged the two trees in memory, and ran the tests and the diff below on the merge with 1c241e1b7 in a scratch
+copy; nothing of it is on the branch. #1572 came after that run, and I did not run them again for it: it changes
+styles, their tests, two docs and one Spanish line of the stations, and this part's own tests check none of those
+(`catalogs.test.ts` does read that line).
+
+- **#1572 and this part's budgets**: its rules for this part's pads (the ladder and Gravity's octave) apply where the console
+  is 336 px wide or less. At 390 px it is 358, so the budgets, measured at 390, and the shots stand as they are.
+- **Conflicts** with 049a029a4: `docs/agent/INDEX.md` alone, to be regenerated. `MISTAKES.md`,
+  `identification-drill.messages.ts` and `lit-chain.messages.ts` merge by themselves.
+- **My tests there**: 7 files, 92 tests, all pass (`logs/merged-mine.log`: the pins, the languages walk,
+  `degree-words`, `catalogs`). The walk chooses Spanish and loads no catalog, so that only what the language's rules
+  change is new in it. **With main's Spanish loaded it passes as well** (`logs/merged-loaded.log`, 15 tests and
+  one that checks the Spanish is there): your two translated parts say no syllable on these screens.
+- **The English diff** of the merge against 1c241e1b7: exit 1, the same one string (`logs/merged-english-diff.log`).
+- **When this part's Spanish lands**: the walk loads no catalog, so the loaders in these thirteen modules change
+  nothing in it. Whoever loads that catalog in the walk on purpose must let the article "La" pass: it counts as a
+  syllable there.
 
 ## What became of each line parts 1 and 2 left for this part
 
@@ -380,8 +420,8 @@ steady under load: main's own build gave Mi once and Sol once more, and its Sol 
 
 ## For the Spanish glossary
 
-Measured in the real slots (`tools/glossary-check.mjs`, `logs/glossary-check.log`). The Ear Lab's Spanish of
-parts 1 and 2 was read from `feat/native-v1-i18n-es-4`, read only.
+Measured in the real slots (`tools/glossary-check.mjs`, `logs/glossary-check.log`), beside the Ear Lab's Spanish
+of parts 1 and 2, which I read before it was merged (#1571).
 
 **What the glossary has all fits**: "El cuaderno de campo" (182.8 of 245.9 px), "Tonalidad" beside "C# menor"
 (126.3 of 322), "índice 1012" (11 of 12 characters), "La primera" and "La segunda" on The Pull's pads (128.3 of
@@ -421,6 +461,8 @@ parts 1 and 2 was read from `feat/native-v1-i18n-es-4`, read only.
 - **`useLastCall` keeps a verdict's line as text** at the moment of the verdict. The language cannot be changed
   inside a room, so nothing shows it.
 - `wild-store.ts` has one `solid/reactivity` ESLint warning that was there before.
+- **`EarRoomShell.module.css:55` keeps `[data-merc-room]` in a build without the room** (see "Builds"), so that
+  build's assert ends 1 on main too. The rule belongs in the room's own stylesheet, if anyone ever ships such a build.
 - **The first `vitest related` on a loaded machine** is known to fail on two tests of other screens (part 2's
   hand-back); #1570 on main gives both the time they need.
 
@@ -482,4 +524,8 @@ stands for Home and Gravity, sung runs included.
 
 ## Housekeeping
 
-@@HOUSE@@
+- Nothing of mine is running: the preview servers on 5465, 5466 and 5467 were stopped by their PIDs, and no job is
+  in the queue. The two scratch copies of the sources are deleted.
+- `apps/mercurypitch/dist` in the worktree holds the build with the room switched off. Build again before you serve
+  it; the store's and the all-contents bundle are in `bundles/`.
+- The working tree is clean. `merc/room.module.css` and `bench.module.css` were not touched, nor any other stylesheet.

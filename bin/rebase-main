@@ -1,0 +1,23 @@
+#!/bin/bash
+# rebase-main <worktree>: rebase a branch onto origin/main as aetheris007, settling
+# docs/agent/INDEX.md by regenerating it. Stops on any other unmerged file.
+set -u
+cd "$1" || exit 2
+[ -z "$(git status --porcelain)" ] || { echo "not clean"; exit 3; }
+MAILTO="$(git log origin/main -200 --format='%an|%ae' | grep '^aetheris007|' | head -1 | cut -d'|' -f2)"
+G=(git -c user.name=aetheris007 -c user.email="$MAILTO")
+GIT_EDITOR=true "${G[@]}" rebase origin/main >/tmp/claude-0/s/005646870485/scratchpad/locks/rebase.log 2>&1
+for n in $(seq 1 80); do
+  [ -d "$(git rev-parse --git-path rebase-merge)" ] || break
+  other=$(git diff --name-only --diff-filter=U | grep -v '^docs/agent/INDEX.md$')
+  [ -z "$other" ] || { echo "stopped at $(git rev-parse --short REBASE_HEAD): $other"; exit 1; }
+  git checkout --theirs docs/agent/INDEX.md 2>/dev/null
+  node scripts/gen-agent-index.mjs >/dev/null
+  git add -A docs/agent/INDEX.md
+  if git diff --cached --quiet; then GIT_EDITOR=true "${G[@]}" rebase --skip >>/tmp/claude-0/s/005646870485/scratchpad/locks/rebase.log 2>&1
+  else GIT_EDITOR=true "${G[@]}" rebase --continue >>/tmp/claude-0/s/005646870485/scratchpad/locks/rebase.log 2>&1; fi
+done
+git status --short | head -5
+node scripts/gen-agent-index.mjs --check | tail -1
+git log --format='%an|%cn' origin/main..HEAD | sort | uniq -c
+git log --oneline -1

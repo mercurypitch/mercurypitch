@@ -136,6 +136,8 @@ for f in "$S"/i18n/*.md "$S"/briefs/i18n-*.md "$S"/briefs/sent-*.md "$S"/briefs/
   "$S"/i18n-es-*/walk4/*.mjs "$S"/i18n/shared-work/tools/*.mjs "$S"/lazy-waits/PR-BODY.md \
   "$S"/i18n-es-*/walk4/*.py "$S"/i18n/shared-work/tools/*.py "$S"/ear-320/*.mjs "$S"/small-phones/tools/*.mjs \
   "$S"/small-phones/PR-BODY.md "$S"/small-phones/build-native.sh \
+  "$S"/phone-leaks/PR-BODY.md "$S"/phone-leaks/gates.sh "$S"/phone-leaks/build-native.sh "$S"/phone-leaks/tools/*.mjs \
+  "$S"/bin/rebase-main "$S"/bin/scan-added.py "$S"/bin/glossary-merge.py \
   "$S"/bin/base-build "$S"/bin/root-check "$S"/i18n-es-reader-*/FINDINGS.md; do
   [ -f "$f" ] && FILES+=("${f#"$S"/}")
 done

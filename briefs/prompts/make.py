@@ -19,6 +19,11 @@ CLO = dict(plan='cloud-parts.md', add='i18n-move-4cde.md',
            sections='"What this split stands on" (every module here is a Cloud module: its three steps, and the markers that stay whole) and "Left out of both parts"',
            family='cloud')
 
+SHA = dict(plan='shared-parts.md', add='i18n-move-4cde.md',
+           addnote="the addendum of phases 4c to 4e, whose decisions and shared rules hold here too",
+           sections='"What this split stands on" and, at the end, "Looked at, and left for the website"',
+           family='shared')
+
 PARTS = {
  'progress-1': dict(PRO, n=1, phase='4e', title="the Progress record's words",
    heading="Part 1: The Progress record's words",
@@ -56,6 +61,18 @@ PARTS = {
  'cloud-2': dict(CLO, n=2, phase='5', title='the import of a song, its queue, and review access',
    heading='Part 2: The import and its queue, and review access',
    focus="Your part moves Cloud sentences, so make the build without Cloud yourself, before and after. `karaoke-import-queue.ts` stands one line under the 800-line ratchet. Pin every state of the queue and every refusal of a file first, at one song and at several, on a phone and on a tablet."),
+ 'shared-1': dict(SHA, n=1, phase='6', title="what the servers answer, and the account's own errors",
+   heading="Part 1: What the servers answer, and the account's own errors",
+   focus="Yours is the only part of the move that touches the worker (`workers/db-worker/src`): it adds a `code` beside the sentences a phone can meet, and changes no sentence, no status and no other field. The worker ships with the website's tag, so prove both orders: today's client against the new answers, and the new client against today's. In English a singer reads what they read today, code or no code. Run the worker's own typecheck and tests besides the usual gates. `no-answer-copy.ts` imports nothing, on purpose."),
+ 'shared-2': dict(SHA, n=2, phase='6', title="two devices: the sync session and the TV's stage",
+   heading="Part 2: Two devices: the sync session and the TV's stage",
+   focus="Two protocols get one optional field each (the kind of device beside its label; the stage's lines), which an older app or receiver ignores: prove both directions against today's shape, and change no protocol number. An error thrown in the sync gets a reason, and the sentence is written where it is drawn. The console keeps its English."),
+ 'shared-3': dict(SHA, n=3, phase='6', title='the notices, the crash screen, and small names many screens read',
+   heading='Part 3: The notices, the crash screen, and small names many screens read',
+   focus="Twenty small files that many pages load: read the first-paint report and Drum Night's assert before and after, and give both numbers. Only one English text changes, for the native app alone: the practice engine's microphone notice takes the room kit's words by kind. `App.tsx` must not grow by a line. The names of the rooms' pictures stay English; their one line is copy."),
+ 'shared-4': dict(SHA, n=4, phase='6', title="badges, achievements and the week's days",
+   heading="Part 4: Badges, achievements and the week's days",
+   focus="The server's text stays the English, always: the table in the client is keyed by the English name and is read only in another language, with the server's text where a name is unknown. A test holds it to `src/db/seed-data.json`. Each name's note says what earns it. The grant engine's keys never change."),
  'ear-3': dict(EAR, n=3, phase='4b', title="Merc's lines and the day's close",
    heading="Part 3: Merc's lines and the day's close",
    focus="You are the only Ear Lab part that edits `assert-bundle.mjs`: file the new Cloud module's id, and keep the four markers whole, character for character, each inside one message. The Cloud side of each choice goes in one `.cloud.messages.ts` outside `merc/`, the side without Cloud in the plain module, and `bundle-languages.test.mjs` counts one surface more. Keep the Cloud file out of the tree until the base's asserts have run. The number words follow the shape part 1 settled: read its notes in CONVENTIONS and its hand-back. In `merc-lines.ts`, `counted()` is such a count, `untouchedLine` needs one sentence for a drill and one for a set, and the title \"Calibration\" reads part 1's `THRESHOLD_DRILL.calibration`. In `path.ts` a faculty glued into a sentence becomes a `select` by faculty."),
@@ -128,14 +145,15 @@ FAMILY = {
  'instruments': "the newest: {ear}; {progress}",
  'karaoke': "the newest: {ear}; {progress}",
  'cloud': "the newest: {ear}; {progress}",
+ 'shared': "the newest: {ear}; {progress}",
 }
 import os
 def backs(family, last):
     found = [f'`i18n-{family}-{i}/HANDBACK.md`' for i in range(1, last + 1) if os.path.exists(f'{S}/i18n-{family}-{i}/HANDBACK.md') and f'{family}-{i}' != key]
     return ', '.join(found) or 'none yet'
 extra_hand = FAMILY[fam].format(ear=backs('ear', 8), progress=backs('progress', 4))
-if fam in ('instruments', 'karaoke', 'cloud') and backs(fam, 3) != 'none yet':
-    extra_hand = f"your own family's first: {backs(fam, 3)}; then " + extra_hand
+if fam in ('instruments', 'karaoke', 'cloud', 'shared') and backs(fam, 4) != 'none yet':
+    extra_hand = f"your own family's first: {backs(fam, 4)}; then " + extra_hand
 
 text = f"""You are the builder for **phase {p['phase']}, {fam} part {n}: {p['title']}**, in the mercurypitch repository (a SolidJS web app in `src/` and a Capacitor native app in `apps/mercurypitch`). The job is the i18n "English move": the English of your part's files goes into `*.messages.ts` modules on the in-house language layer, with every English string kept identical, proven by pin tests, the English diff, pseudo-language walks, budgets, builds and screenshots. No translation is written in this part.
 

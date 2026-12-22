@@ -31,3 +31,25 @@ On small phones some of the Ear Lab's answer keys could not be used, on the webs
 
 ## How it was checked
 
+A test build of the app with every room in it, in a browser at phone sizes.
+
+- **Every key, measured.** Twelve drills at nine sizes (320 x 568 to 768 x 1024, upright and on its side), in English
+  and in Spanish: no key is narrower or lower than 44 px, none is off the screen, none meets its neighbor, and no name
+  leaves its key.
+- **What was right did not move.** Sixty pictures of the same drills at 360, 375, 390, 844 and 768 px wide, taken on
+  main and on this branch: 58 are the same to the pixel. The other two are Gravity at 360 and 375 px.
+- **Merc's row.** In 24 cases his bubble stands at least 4 px inside the console's top. On main the first line of a
+  longer sentence was cut in Echo and Hairline at 568 x 320.
+- **Legend's room**, 21 screens at 320 px in both languages and 19 at 390 px. At 390 px three things differ from main,
+  all meant: the ground under a note, the lone button's width, and the gap over "Sign in".
+- **Nine new tests** hold the rules in the stylesheets. All nine fail on main's stylesheets and pass here.
+- `eslint`, `prettier`, the app's `pnpm check`, the Ear Lab's and Legend's tests, and the index check pass.
+
+`docs/agent/MISTAKES.md` has the container query's trap, and `docs/plans/ear-lab-native-look.md` says what the smallest
+phones look like now.
+
+## Left for later
+
+- Leap's row of answers to hear again is below the fold on a phone on its side; the console scrolls to it.
+- `PracticeLoomPanel.module.css` has the same kind of query on its own container, so its padding rule never applies.
+  It is the website's alone.
