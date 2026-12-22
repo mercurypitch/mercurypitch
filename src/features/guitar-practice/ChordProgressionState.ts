@@ -2,9 +2,10 @@
 // ChordProgressionState — chord progression sequencer
 // ============================================================
 
-import type { Accessor, Setter } from 'solid-js'
+import type { Accessor } from 'solid-js'
 import { createSignal, onCleanup } from 'solid-js'
 import { chordFromDegree, PROGRESSIONS } from '@/lib/guitar/chord-progression'
+import type { NeckChord } from '@/lib/guitar/chord-utils'
 
 export interface ChordProgressionState {
   progressionIndex: Accessor<number>
@@ -25,7 +26,7 @@ export interface ChordProgressionState {
 
 export function createChordProgression(
   key: () => string,
-  setSelectedChord: Setter<string | null>,
+  setChordInPlay: (chord: NeckChord | null) => void,
 ): ChordProgressionState {
   const [progressionIndex, setProgressionIndex] = createSignal(0)
   const [currentChordName, setCurrentChordName] = createSignal('')
@@ -40,25 +41,22 @@ export function createChordProgression(
 
   const progressionName = () => PROGRESSIONS[progressionIndex()].name
 
+  /** Another progression, from its first chord: played if this one was. */
   const setProgression = (index: number) => {
+    const wasPlaying = playing()
     stop()
     setProgressionIndex(index)
     setCurrentStep(0)
+    if (wasPlaying) start()
   }
 
-  const nextProgression = () => {
-    stop()
-    setProgressionIndex((i) => (i + 1) % PROGRESSIONS.length)
-    setCurrentStep(0)
-  }
+  const nextProgression = () =>
+    setProgression((progressionIndex() + 1) % PROGRESSIONS.length)
 
-  const prevProgression = () => {
-    stop()
-    setProgressionIndex(
-      (i) => (i - 1 + PROGRESSIONS.length) % PROGRESSIONS.length,
+  const prevProgression = () =>
+    setProgression(
+      (progressionIndex() - 1 + PROGRESSIONS.length) % PROGRESSIONS.length,
     )
-    setCurrentStep(0)
-  }
 
   const advanceStep = () => {
     const progression = PROGRESSIONS[progressionIndex()]
@@ -68,7 +66,7 @@ export function createChordProgression(
       const chord = chordFromDegree(key(), degree)
       setCurrentChordName(chord.chordName)
       setCurrentChordQuality(chord.quality)
-      setSelectedChord(chord.quality)
+      setChordInPlay(chord)
       return next
     })
   }
@@ -94,7 +92,7 @@ export function createChordProgression(
     setCurrentStep(0)
     setCurrentChordName(chord.chordName)
     setCurrentChordQuality(chord.quality)
-    setSelectedChord(chord.quality)
+    setChordInPlay(chord)
     setPlaying(true)
     // Schedule subsequent steps with drift-compensated setTimeout
     stepStartTime = performance.now()
@@ -108,7 +106,9 @@ export function createChordProgression(
       timer = null
     }
     setPlaying(false)
-    setSelectedChord(null)
+    // No chord is in play, neither named nor marked on the neck.
+    setCurrentChordName('')
+    setChordInPlay(null)
   }
 
   const toggle = () => {

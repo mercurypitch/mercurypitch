@@ -17,7 +17,25 @@ function createFakeSourceNode() {
   }
 }
 
-describe('createTranscriptionTrainer — loop handling', () => {
+/** An audio engine whose context exists already, or is made by `init`. */
+function engineWith(ctx: unknown, made = true): AudioEngine {
+  const engine = {
+    audioCtx: made ? ctx : null,
+    init: vi.fn(async () => {
+      engine.audioCtx = ctx
+      return Promise.resolve()
+    }),
+    resume: vi.fn(async () => Promise.resolve()),
+  }
+  return engine as unknown as AudioEngine
+}
+
+/** A file picked from the device. */
+const recording = {
+  arrayBuffer: async () => Promise.resolve(new ArrayBuffer(0)),
+} as unknown as File
+
+describe('createTranscriptionTrainer', () => {
   let rafCallback: (() => void) | null = null
   let fakeCtx: {
     currentTime: number
@@ -58,13 +76,8 @@ describe('createTranscriptionTrainer — loop handling', () => {
     // the JS polling loop at the same boundary caused an audible glitch by
     // stopping a perfectly-fine, already-looping source and replacing it.
     await createRoot(async (dispose) => {
-      const fakeAudioEngine = { audioCtx: fakeCtx } as unknown as AudioEngine
-      const trainer = createTranscriptionTrainer(fakeAudioEngine)
-
-      const fakeFile = {
-        arrayBuffer: async () => new ArrayBuffer(0),
-      } as unknown as File
-      await trainer.loadAudio(fakeFile)
+      const trainer = createTranscriptionTrainer(engineWith(fakeCtx))
+      await trainer.loadAudio(recording)
 
       trainer.setLoopEnd(5)
       trainer.setLoopStart(2)
@@ -83,6 +96,36 @@ describe('createTranscriptionTrainer — loop handling', () => {
       expect(sourceNodes[0].stop).not.toHaveBeenCalled() // original never stopped
       expect(trainer.currentTime()).toBe(2) // display re-synced to loopStart
 
+      dispose()
+    })
+  })
+
+  it('loads a recording before the app has made a sound, and wakes the audio to play it', async () => {
+    await createRoot(async (dispose) => {
+      const engine = engineWith(fakeCtx, false)
+      const trainer = createTranscriptionTrainer(engine)
+      await trainer.loadAudio(recording)
+      const loaded = [trainer.phase(), trainer.duration()]
+      trainer.play()
+
+      expect([loaded, trainer.phase()]).toEqual([['loaded', 10], 'playing'])
+      expect(engine.resume).toHaveBeenCalledTimes(1)
+      dispose()
+    })
+  })
+
+  it('is ready to play again once a recording has come to its end', async () => {
+    await createRoot(async (dispose) => {
+      const trainer = createTranscriptionTrainer(engineWith(fakeCtx))
+      await trainer.loadAudio(recording)
+      trainer.play()
+      fakeCtx.currentTime = 10.1
+      rafCallback?.()
+      const atTheEnd = [trainer.phase(), trainer.currentTime()]
+      trainer.play()
+
+      expect([atTheEnd, trainer.phase()]).toEqual([['loaded', 0], 'playing'])
+      expect(sourceNodes.at(-1)?.start).toHaveBeenCalledWith(0, 0)
       dispose()
     })
   })

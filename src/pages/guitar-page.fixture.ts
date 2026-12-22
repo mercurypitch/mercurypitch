@@ -55,8 +55,9 @@ const FRETBOARD = {
   setFretboardScale: still,
   fretboardMode: () => 'explore',
   setFretboardMode: still,
+  chordDegree: () => null,
+  setChordDegree: still,
   selectedChord: () => null,
-  setSelectedChord: still,
 }
 
 const MODES = {

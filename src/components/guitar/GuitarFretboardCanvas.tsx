@@ -120,29 +120,22 @@ export const GuitarFretboardCanvas: Component<GuitarFretboardCanvasProps> = (
 
     startLoop()
 
-    // String interaction handlers (click + touch)
-    const handleStrum = (clientX: number, clientY: number) => {
-      const idx = hitTestString(clientX, clientY)
+    // A finger or a mouse on a string. One event for both: a phone makes a
+    // click of a tap as well, and a tap is one strum.
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return
+      const idx = hitTestString(e.clientX, e.clientY)
       if (idx >= 0) {
         strumStringIndex = idx
         strumGlowAlpha = 1
         props.onStrum?.(idx)
       }
     }
-    const onClick = (e: MouseEvent) => handleStrum(e.clientX, e.clientY)
-    const onTouch = (e: TouchEvent) => {
-      if (e.touches.length > 0) {
-        const t = e.touches[0]
-        handleStrum(t.clientX, t.clientY)
-      }
-    }
-    canvasRef.addEventListener('click', onClick)
-    canvasRef.addEventListener('touchstart', onTouch, { passive: true })
+    canvasRef.addEventListener('pointerdown', onPointerDown)
 
     onCleanup(() => {
       ro.disconnect()
-      canvasRef?.removeEventListener('click', onClick)
-      canvasRef?.removeEventListener('touchstart', onTouch)
+      canvasRef?.removeEventListener('pointerdown', onPointerDown)
       if (animFrameId !== null) cancelAnimationFrame(animFrameId)
     })
   })
@@ -351,10 +344,10 @@ export const GuitarFretboardCanvas: Component<GuitarFretboardCanvasProps> = (
         ctx.fillRect(0, stringY, w, laneH) // Light up the whole lane
       }
 
-      // String line
+      // String line: the low strings, below, are the heavy ones.
       ctx.strokeStyle = STRING_COLORS[s]
       ctx.globalAlpha = 0.3
-      ctx.lineWidth = s < 3 ? 1.5 : 1
+      ctx.lineWidth = s < 3 ? 1 : 1.5
       ctx.setLineDash([8, 24])
       ctx.beginPath()
       ctx.moveTo(0, midY)

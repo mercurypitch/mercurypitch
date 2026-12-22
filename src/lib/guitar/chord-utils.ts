@@ -21,6 +21,13 @@ export const CHORD_TYPES: Record<string, { label: string; degrees: number[] }> =
     sus2: { label: 'Sus2', degrees: [0, 2, 7] },
   }
 
+/** A chord to mark on the neck: any MIDI note of its root's name, and what it
+ *  is, by its id in CHORD_TYPES. */
+export interface NeckChord {
+  readonly rootMidi: number
+  readonly quality: string
+}
+
 /**
  * Returns the chord tone role of a MIDI note relative to a root, or null if not a chord tone.
  */
