@@ -3,7 +3,7 @@
 // ============================================================
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { soundStoppedNotice, STOPPED_HERE } from './sound-stopped'
+import { soundStoppedNotice } from './sound-stopped'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -52,7 +52,7 @@ describe('soundStoppedNotice', () => {
   it('says the sound stopped anywhere else', () => {
     const notice = soundStoppedNotice(false, 'Speaker')
 
-    expect(notice).toEqual({ lines: [STOPPED_HERE] })
+    expect(notice).toEqual({ lines: ['The sound stopped.'] })
     expect(notice.lines).toEqual(['The sound stopped.'])
   })
 })

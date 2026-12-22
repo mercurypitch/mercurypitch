@@ -376,7 +376,7 @@ import { reloadNotesWantedForTests, wantNotesRead, } from './karaoke-notes-wante
 import type { MercurySingHost } from './karaoke-room-find'
 import { KARAOKE_LAST_SONG_KEY, KARAOKE_PINNED_KEY, karaokeLibraryRequest, karaokeLyricsSize, karaokeNoteGlyphs, karaokePlayNext, karaokeSongRequest, karaokeStagedSong, requestKaraokeLibrary, requestKaraokeSong, resetKaraokeRoomForTests, setKaraokeBackgroundPlay, setKaraokePictureInPicture, setKaraokePlayNext, } from './karaoke-room-store'
 import { resetKaraokeSongsForTests } from './karaoke-songs'
-import { KaraokeRoomStage, MIC_RESTORE_DELAY_MS, UNKNOWN_ARTIST, } from './KaraokeRoomStage'
+import { KaraokeRoomStage, MIC_RESTORE_DELAY_MS } from './KaraokeRoomStage'
 import { REST_DELAY_MS } from './useKaraokeNotesReading'
 
 const example = (slug: string, title: string, dir: string) => ({
@@ -876,7 +876,7 @@ describe('behind another app', () => {
     expect(device.nowPlaying).toHaveBeenLastCalledWith(
       expect.objectContaining({
         title: 'Goodbye to Spring',
-        artist: UNKNOWN_ARTIST,
+        artist: 'Unknown artist',
       }),
     )
   })
