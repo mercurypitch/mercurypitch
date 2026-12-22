@@ -28,6 +28,7 @@ import { isolateKeys } from '@/lib/keyboard-isolation'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { useFocusTrap } from '@/lib/use-focus-trap'
+import { VOICE_NAMES } from '@/lib/voice-names.messages'
 import type { VocalRangePreset } from '@/stores/settings-store'
 import { VOCAL_RANGES } from '@/stores/settings-store'
 import { KEY_SHIFT } from './key-shift.messages'
@@ -116,7 +117,7 @@ export const VoiceTypePicker: Component<VoiceTypePickerProps> = (props) => {
                       onClick={() => props.onPick(preset)}
                     >
                       <span class={styles.voiceName}>
-                        {VOCAL_RANGES[preset].label}
+                        {VOICE_NAMES.name(preset)}
                       </span>
                       <span class={styles.voiceRange}>
                         {midiToNoteNameOctave(VOCAL_RANGES[preset].lowMidi)}-

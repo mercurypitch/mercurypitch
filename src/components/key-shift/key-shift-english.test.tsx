@@ -9,7 +9,9 @@
 // semitone: the English says "semitones" for one as well.
 //
 // Written before the English moved into messages, and left as it was by the
-// move.
+// move but for one letter: the picker reads the six voices' names from the
+// module every screen reads them from (src/lib/voice-names.messages.ts), which
+// writes "Mezzo-soprano", where the picker had "Mezzo-Soprano".
 
 import { cleanup } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -115,7 +117,7 @@ describe('the voice picker', () => {
     ])
     expect(texts(dialog, '[data-voice]')).toEqual([
       'SopranoC4-C6',
-      'Mezzo-SopranoA3-A5',
+      'Mezzo-sopranoA3-A5',
       'AltoF3-F5',
       'TenorC3-C5',
       'BaritoneG2-G4',
