@@ -629,6 +629,13 @@ in `src/e2e/night-music-import.spec.ts`.
 **Rule:** build the value first, and hand the JSX a constant.
 **See:** `open` in `src/features/progress/progress-share-pseudo.test.tsx`
 
+### Give a `<Show>`'s function child JSX to return, not a string
+
+**Symptom:** with the Ear Lab's bench open and the app's language changed, every line followed but "Next milestone: ...", a reading that was still settling, and on the report "On Oct 21 it was 243.".
+**Cause:** `<Show when={next()}>{(next) => EAR_BENCH.nextMilestone({ ... })}</Show>`. Solid runs a function child untracked, once, as the condition turns true. JSX it returns has effects of its own that read again; a string is read there and then, and stays.
+**Rule:** return an element or a fragment (`{(next) => <>{EAR_BENCH.nextMilestone({ ... })}</>}`), in a `<Match>` as well. A walk that opens the screen in English and then changes the language lists a string that stayed; one that mounts it in the pseudo-language passes it.
+**See:** `src/features/ear-lab/merc/MercBench.tsx`, `src/features/ear-lab/merc/MercReport.tsx`
+
 ### Use native key handlers inside propagation-stopping dialogs
 
 **Symptom:** a wheel accepted clicks but ignored real arrow-key presses in a modal.
