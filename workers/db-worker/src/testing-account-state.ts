@@ -74,6 +74,8 @@ export async function managedStateForIdentity(
   return state
 }
 
+/** An app draws a line of its own for the code and each reason
+ *  (src/lib/server-answers.messages.ts). */
 export function managedTestAccountErrorResponse(
   respond: (body: object | null, init?: ResponseInit) => Response,
   error: ManagedTestAccountInactiveError,

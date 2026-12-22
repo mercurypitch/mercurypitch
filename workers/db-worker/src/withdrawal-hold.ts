@@ -18,18 +18,14 @@
 // refused like the check refuses it. Once nothing is owed, deletion is what
 // it always was.
 
+import type { AnswerCode } from './answer-codes'
 import type { Env } from './auth'
 import { OUTBOUND_DEADLINE_MS, withinDeadline } from './deadline'
 import type { StatementRow } from './withdrawal-row'
 import { alert, byHandUntold, refundOpen } from './withdrawal-row'
 
-/** What the buyer reads when deletion waits for a refund. */
-export const DELETION_HELD =
-  'Your refund for a cancelled credit pack is still in progress. You can delete your account once it has gone through.'
-
-/** What the buyer reads when deletion waits for the acknowledgement. */
-export const DELETION_HELD_FOR_MAIL =
-  "The confirmation email for your cancelled credit pack hasn't gone out yet. You can delete your account once it has."
+/** Which of the two a deletion waits for. */
+type DeletionHold = Extract<AnswerCode, `deletion_held_${string}`>
 
 /** A statement that still owes its buyer: a refund not through, one to
  *  make by hand the owner has not heard of, or an acknowledgement neither
@@ -111,17 +107,18 @@ function heldLines(userId: string, owed: StatementRow): string[] {
 }
 
 /**
- * What the buyer reads when the account has to wait for one of its
- * withdrawal statements, or null when it need not. Tells the owner when it
- * does, within the deadline every outside call of a deletion has
- * (deadline.ts): the buyer's answer never waits on the mail service. Throws
- * when the statements cannot be read, so deletion never goes ahead
- * unchecked.
+ * What the account has to wait for before it can go, as the code of the
+ * answer its buyer reads (answer-codes.ts): one of its withdrawal statements
+ * still owes a refund, or its acknowledgement. Null when it need not wait.
+ * Tells the owner when it does, within the deadline every outside call of a
+ * deletion has (deadline.ts): the buyer's answer never waits on the mail
+ * service. Throws when the statements cannot be read, so deletion never goes
+ * ahead unchecked.
  */
 export async function deletionHeld(
   env: Env,
   userId: string,
-): Promise<string | null> {
+): Promise<DeletionHold | null> {
   const owed = await env.DB.prepare(OWED_STATEMENT_SQL)
     .bind(userId)
     .first<StatementRow>()
@@ -133,7 +130,7 @@ export async function deletionHeld(
   await withinDeadline(OUTBOUND_DEADLINE_MS, false, () =>
     alert(env, heldSubject(owed), heldLines(userId, owed)),
   )
-  return refund ? DELETION_HELD : DELETION_HELD_FOR_MAIL
+  return refund ? 'deletion_held_for_refund' : 'deletion_held_for_mail'
 }
 
 function heldSubject(owed: StatementRow): string {

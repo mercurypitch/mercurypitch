@@ -20,6 +20,7 @@
 // the origin exemption in index.ts and the note on Turnstile below. What
 // stands in front of it instead is the signature on the payload itself.
 
+import { answer, tooMany } from './answer-codes'
 import type { Env } from './auth'
 import { signUpFrom } from './launch-offer'
 import { appleClientIds, appleSigninSecrets, exchangeAppleAuthorizationCode, parseAppleServerEvent, revokeAndForgetAppleGrant, storeAppleRefreshToken, verifyAppleIdentityToken, verifyAppleJwt, } from './apple-auth'
@@ -38,14 +39,6 @@ export const APPLE_NOTIFICATIONS_PATH = '/api/auth/apple/notifications'
 
 /** Apple's own name for "we could not verify that token". */
 const INVALID_TOKEN = { error: 'invalid_token' }
-
-function tooMany(respond: Respond, rl: { retryAfter?: number }): Response {
-  const after = rl.retryAfter ?? 60
-  return respond(
-    { error: `Too many requests. Retry after ${after} seconds.` },
-    { status: 429, headers: { 'Retry-After': String(after) } },
-  )
-}
 
 async function readBody(request: Request): Promise<Record<string, unknown>> {
   try {
@@ -119,7 +112,7 @@ async function handleAppleSignIn(
 ): Promise<Response> {
   const clientIds = appleClientIds(env)
   if (clientIds.length === 0) {
-    return respond({ error: 'Apple login not configured' }, { status: 501 })
+    return respond(answer('apple_unavailable'), { status: 501 })
   }
 
   const body = await readBody(request)

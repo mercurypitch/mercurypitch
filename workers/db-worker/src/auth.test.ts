@@ -2743,6 +2743,7 @@ describe('the Turnstile gate on the public auth routes', () => {
       expect(response.status).toBe(400)
       expect((await response.json()) as { error: string }).toEqual({
         error: 'CAPTCHA verification failed. Please try again.',
+        code: 'captcha_failed',
       })
     })
 

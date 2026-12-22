@@ -7,6 +7,7 @@
 
 import type { Env } from './auth'
 
+/** An app draws a line of its own for it (src/lib/server-answers.messages.ts). */
 export const ACCOUNT_SUSPENDED_CODE = 'account_suspended'
 export const ACCOUNT_SUSPENDED_MESSAGE = 'This account is suspended.'
 

@@ -2959,8 +2959,11 @@ describe('a price lookup Stripe does not answer', () => {
 })
 
 describe('deleting the account while a withdrawal refund is open', () => {
-  const HELD =
-    'Your refund for a cancelled credit pack is still in progress. You can delete your account once it has gone through.'
+  const HELD = {
+    error:
+      'Your refund for a cancelled credit pack is still in progress. You can delete your account once it has gone through.',
+    code: 'deletion_held_for_refund',
+  }
 
   it('is refused until the refund has gone through, and the owner hears of it', async () => {
     const sam = await buyer('sam@example.test')
@@ -2971,7 +2974,7 @@ describe('deleting the account while a withdrawal refund is open', () => {
 
     expect(await deleteAccount(sam)).toEqual({
       status: 409,
-      body: { error: HELD },
+      body: HELD,
     })
     expect(statementOf(plus)).toBeDefined()
     expect(subjects(alerts()).at(-1)).toBe(
@@ -2999,7 +3002,7 @@ describe('deleting the account while a withdrawal refund is open', () => {
 
     expect(await deleteAccount(sam)).toEqual({
       status: 409,
-      body: { error: HELD },
+      body: HELD,
     })
 
     const [refund] = refundsMade
@@ -3691,8 +3694,11 @@ describe('a mail Resend refuses for good', () => {
 })
 
 describe('deleting an account a withdrawal still owes something', () => {
-  const ACK_HELD =
-    "The confirmation email for your cancelled credit pack hasn't gone out yet. You can delete your account once it has."
+  const ACK_HELD = {
+    error:
+      "The confirmation email for your cancelled credit pack hasn't gone out yet. You can delete your account once it has.",
+    code: 'deletion_held_for_mail',
+  }
 
   it('waits while the acknowledgement has not gone, and goes ahead once it has', async () => {
     const sam = await buyer('sam@example.test')
@@ -3706,7 +3712,7 @@ describe('deleting an account a withdrawal still owes something', () => {
 
     expect(await deleteAccount(sam)).toEqual({
       status: 409,
-      body: { error: ACK_HELD },
+      body: ACK_HELD,
     })
     expect(subjects(alerts()).at(-1)).toBe(
       `${BILLING}Account deletion held: a withdrawal acknowledgement has not gone`,
@@ -3753,6 +3759,7 @@ describe('deleting an account a withdrawal still owes something', () => {
       body: {
         error:
           'Your refund for a cancelled credit pack is still in progress. You can delete your account once it has gone through.',
+        code: 'deletion_held_for_refund',
       },
     })
     expect(
@@ -4090,6 +4097,7 @@ describe('a refund the owner has to make by hand', () => {
       body: {
         error:
           'Your refund for a cancelled credit pack is still in progress. You can delete your account once it has gone through.',
+        code: 'deletion_held_for_refund',
       },
     })
     expect(statementOf(plus)).toBeDefined()
