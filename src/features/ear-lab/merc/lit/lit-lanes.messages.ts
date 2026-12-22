@@ -40,15 +40,16 @@ export type LitLanesMessages = typeof EN
  * slot's font. Nothing in a drawing wraps or moves aside.
  *
  *   lane          at the lane's left, before the bar's first line and the
- *                 kick's first hit on it: 31 px of Inter 500 at 11 px (5.48
- *                 px a character). Five wide letters are longer than that, so
- *                 look at the word drawn at a verdict
+ *                 kick's first hit on it: 43 px, 38 of them with air, of
+ *                 Inter 500 at 11 px (5.48 px a character). Six wide letters
+ *                 are longer than that, so look at the word drawn at a
+ *                 verdict
  *
  * The line under the meter's name has the glass's whole width, 326 px of Inter
  * 500 at 12 px: 54 drawn.
  */
 const BUDGETS = {
-  lane: 5,
+  lane: 6,
 } as const
 
 export const LIT_LANES = /* @__PURE__ */ defineCopy(

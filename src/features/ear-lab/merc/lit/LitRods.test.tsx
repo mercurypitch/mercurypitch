@@ -55,4 +55,17 @@ describe("The Grid's rods", () => {
       'Six rods on a lattice: the fifth click was 18 ms late',
     )
   })
+
+  it("ends a late last click's label before the screen's edge", () => {
+    render(() => (
+      <LitRods
+        lit={0}
+        running={false}
+        reveal={{ index: 5, early: false, ms: 80 }}
+      />
+    ))
+    const label = document.querySelector('[data-part="offset"]')
+    expect(label?.getAttribute('text-anchor')).toBe('end')
+    expect(label?.getAttribute('x')).toBe('378')
+  })
 })

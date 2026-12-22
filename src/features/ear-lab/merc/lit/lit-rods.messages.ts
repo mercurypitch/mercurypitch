@@ -49,18 +49,16 @@ export type LitRodsMessages = typeof EN
  *   oneIsOff      under its bracket: 215 px of Inter 500 at 12 px (5.98 px a
  *                 character)
  *   howFar        over the rod that slid out, centered between the rod and
- *                 where it stood. Over the sixth rod `late` has 66 px of Inter
- *                 600 at 13 px (6.53) before the screen's edge, 10 drawn, and
- *                 "80 ms late" takes them all: past that its end is cut off.
- *                 Every other case has 118 px or more
+ *                 where it stood, and over a late sixth rod drawn back from
+ *                 the screen's edge: 118 px of Inter 600 at 13 px (6.53), 18
+ *                 drawn, over an early sixth rod, and more over the others
  *
  * `{offset}` is 5 characters as drawn ("80 ms"), 6 from 100 ms up, and counts
- * 8 as written. One budget holds both cases, so howFar's is the English of
- * `early`; keep `late` to 13, five for its word and the space before it.
+ * 8 as written: howFar gets back the difference.
  */
 const BUDGETS = {
   oneIsOff: 35,
-  howFar: 14,
+  howFar: 20,
 } as const
 
 export const LIT_RODS = /* @__PURE__ */ defineCopy(
