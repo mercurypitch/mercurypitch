@@ -348,8 +348,9 @@ describe('a width asked by a container query', () => {
   )
 
   describe.each([320, 360, 375, 390])(
-    "Critique's six pads, a name alone on each, on a phone of %i px",
+    'the pads of a grid on a phone of %i px',
     (width) => {
+      // Critique's six, with a name alone on each.
       const six = ".pads[data-shape='three']:has(> :nth-child(4))"
       const gap = parseInt(given(width, ['.pads'], 'gap') ?? '', 10)
       // Three pads and two gaps, and inside each pad its own edges, 2 px
@@ -376,7 +377,10 @@ describe('a width asked by a container query', () => {
       })
 
       it('keeps the words clear of the mark once the answer is out', () => {
-        const answered = `${six} .pad:has(.padCaption:not(:empty))`
+        // Every pad 64 px high: two of them in a row, or two rows of three.
+        const grid =
+          ".pads[data-centred]:is( [data-shape='two'], [data-shape='three']:has(> :nth-child(4)) )"
+        const answered = `${grid} .pad:has(.padCaption:not(:empty))`
         expect(given(width, [answered], 'justify-content')).toBe('flex-end')
         const low = parseInt(
           given(width, [answered], 'padding-bottom') ?? '',
@@ -385,16 +389,16 @@ describe('a width asked by a container query', () => {
         const top = parseInt(
           given(
             width,
-            ['.pads[data-centred] .padMark', `${six} .padMark`],
+            ['.pads[data-centred] .padMark', `${grid} .padMark`],
             'top',
           ) ?? '',
           10,
         )
         // From the pad's top edge: 64 px of pad, 2 of edge, "Your pick" at
-        // 13 px, 3 of gap, and a name's line of 1.08, whose small letters
-        // begin a third down. The mark is drawn in the middle 11 px of 16.
-        const letters = 64 - 2 - low - 13 - 3 - size * 1.08 * (2 / 3)
-        expect(2 + top + 13.5).toBeLessThanOrEqual(letters)
+        // 13 px, 3 of gap, and a name's line of 1.08 at 20 px, whose capitals
+        // begin 3.5 px down. The mark is drawn in the middle 11 px of 16.
+        const capitals = 64 - 2 - low - 13 - 3 - 20 * 1.08 + 3.5
+        expect(2 + top + 13.5).toBeLessThanOrEqual(capitals)
       })
     },
   )
