@@ -134,7 +134,10 @@ export class DrumMachine {
   private _playing = false
   private _bpm = 120
   private _currentStep = 0
-  private _pattern: DrumPattern = PRESETS['basic-rock']
+  private _preset: PresetName = 'basic-rock'
+  // A copy, as loadPreset makes: the steps a player changes are the pattern's,
+  // never the preset's.
+  private _pattern: DrumPattern = structuredClone(PRESETS['basic-rock'])
   private _volumes: Record<DrumSound, number>
   private _timer: ReturnType<typeof setInterval> | null = null
   private _transportGeneration = 0
@@ -175,6 +178,11 @@ export class DrumMachine {
     return this._pattern
   }
 
+  /** The preset the pattern started from. */
+  get preset(): PresetName {
+    return this._preset
+  }
+
   get volumes(): Record<DrumSound, number> {
     return this._volumes
   }
@@ -206,13 +214,13 @@ export class DrumMachine {
   }
 
   loadPreset(name: PresetName): void {
+    this._preset = name
     this._pattern = structuredClone(PRESETS[name])
     this.notify()
   }
 
   clearPattern(): void {
-    this._pattern = emptyPattern()
-    this.notify()
+    this.loadPreset('empty')
   }
 
   /** Subscribe to state changes (step advance, play/stop) */
