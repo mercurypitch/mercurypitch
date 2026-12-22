@@ -14,11 +14,12 @@
 // useKaraokePlaylistRunner). So the play button says that there.
 
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { KARAOKE_PLAYLISTS } from './karaoke-playlists.messages'
 
 /** The play button's title: what starting a playlist does in this build. */
 export function startPlaylistTitle(): string {
   return IS_NATIVE_BUILD
-    ? "Sing this playlist's first song in the Karaoke room"
+    ? KARAOKE_PLAYLISTS.startTip
     : 'Start this playlist here in the studio'
 }
 
@@ -27,9 +28,7 @@ export function startPlaylistTitle(): string {
  * in its title: a native build sings the first song and no more.
  */
 export function startPlaylistLabel(): string {
-  return IS_NATIVE_BUILD
-    ? 'Sing the first song in the Karaoke room'
-    : 'Start playlist'
+  return IS_NATIVE_BUILD ? KARAOKE_PLAYLISTS.start : 'Start playlist'
 }
 
 /** The curtains button's title. The web's alone: see the header. */
