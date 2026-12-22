@@ -489,6 +489,14 @@ kept for later.**
   melody's chip, which wraps under them) takes nothing from either budget.
   A control that caps its own width (a `<select>` at `max-width: 170px` in
   the options sheet) is measured to its cap, not to the room beside it.
+- A line that may wrap is a tight slot where its second line pushes
+  something off. On a sheet with its buttons at the foot, the Cloud offer,
+  that line comes out of the empty room over them. Measure the room with a
+  phone's insets as well as without: the offer has 111 px at 390 by 844, and
+  30 px on an iPhone of that size, so its titles are held to one line. A
+  sheet takes the insets in with the theme as it opens
+  (`src/components/portal-skin.ts`): set `--safe-top` and `--safe-bottom` on
+  the root before that.
 - A budget counts a placeholder as written. Where every value a placeholder
   takes is shorter than its name (`{low}` and `{high}`, note names of at
   most three characters), the budget gives the difference back and says so
@@ -534,6 +542,12 @@ kept for later.**
   takes a key off it copies the rest by its descriptors (`momentOf` in
   `src/features/progress/model.ts`): the spread it used before would have
   read every word there and then.
+- A list that a function builds for `<For>` keeps its words in getters as
+  well (`cloudSteps` in `src/features/karaoke-room/CloudOffer.tsx`). Words
+  read as the list is built follow the language too, but in a new list, and
+  `<For>` draws every row of it again, its entrance with it. No sweep sees
+  that: hold the rows to the same elements while the language turns
+  (`cloud-offer-pseudo.test.tsx`).
 
 **A run's rounds, a phrase in a sentence, a line picked by a field, and a
 value beside words.**
@@ -906,6 +920,12 @@ share.**
   and refuses every other host. Give the tables made-up rows and the
   Progress page draws a full record to measure and compare. Draw markup by
   hand, as above, only for a state no row brings up.
+- A screen that waits on the store opens in a local build as well. That
+  build has no store key: give it one as the page loads its main chunk
+  (`VITE_REVENUECAT_IOS_KEY:void 0`), name the platform in
+  `window.CapacitorCustomPlatform`, and answer the `Purchases` plugin through
+  `window.Capacitor.nativePromise`. The bundle then draws the offer with a
+  price, and what follows each answer the store can give.
 
 ---
 
