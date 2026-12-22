@@ -1,7 +1,10 @@
+/* As wide as the screen, up to 500 px. With its margins `auto` and no width
+   it was as wide as its longest match, and ran off a phone at the right. */
 .container {
   display: flex;
   flex-direction: column;
   align-items: center;
+  width: 100%;
   padding: 24px 16px;
   max-width: 500px;
   margin: 0 auto;
@@ -118,9 +121,11 @@
   margin-bottom: 12px;
 }
 
+/* In the color of how sure the match is, which its second class sets. */
 .fill {
   height: 100%;
   border-radius: 4px;
+  background: currentColor;
   transition: width 500ms ease-out;
 }
 
@@ -188,4 +193,21 @@
 
 .tryAgain:hover {
   background: rgba(255, 255, 255, 0.06);
+}
+
+/* A phone: the name of the song under its marks, whole. Beside them it had
+   room for some twelve letters. */
+@media (max-width: 560px) {
+  .matchHeader {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+
+  .name {
+    order: 1;
+    flex: 1 0 100%;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
