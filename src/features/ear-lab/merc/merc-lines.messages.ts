@@ -490,7 +490,6 @@ export const MERC_LINES = /* @__PURE__ */ defineCopy(
   { budgets: BUDGETS },
 )
 
-/** The English itself, for merc-lines.ts: the counts a line has in words,
- *  the ids its table stands under, and the plain constants that the bench
- *  (MercBench.tsx) and the plates (MercPlate.tsx) still read. */
+/** The English itself, for merc-lines.ts: the counts a line has in words, and
+ *  the ids its table stands under. */
 export const MERC_LINES_ENGLISH: MercLinesMessages = EN

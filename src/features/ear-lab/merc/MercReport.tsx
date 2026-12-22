@@ -29,9 +29,12 @@ import { MercPresence } from '@/components/room-kit/MercPresence'
 import type { ConfusionMatrix, TopConfusion } from '@/lib/ear/confusion-report'
 import { buildConfusionMatrix, topConfusions } from '@/lib/ear/confusion-report'
 import { findThresholdDrill, formatThresholdReading } from '@/lib/ear/drills'
+import { EAR_SUBSETS } from '@/lib/ear/subsets.messages'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { CalibrationRunEntry } from '@/stores/ear-lab-store'
 import { calibrationHistory, earConfusions, thresholdHistory, } from '@/stores/ear-lab-store'
 import { registerRoomBack } from '@/stores/native-shell-store'
+import { EAR_HEADLINE } from '../ear-headline.messages'
 import { IconBack } from '../ear-icons'
 import type { EarLabView } from '../EarLabDashboard'
 import { iconForDrill } from '../instrument-icons'
@@ -40,6 +43,9 @@ import type { ConfusionSection, ReportRange, TracePoint } from '../report-data'
 import { CONFUSION_SECTIONS, DEFAULT_REPORT_RANGE, REPORT_RANGES, REPORT_THRESHOLDS, reportEarliest, reportFrom, } from '../report-data'
 import bench from './bench.module.css'
 import { HistoryChart } from './HistoryChart'
+import { MERC_LINES } from './merc-lines.messages'
+import { MERCURY_INDEX } from './mercury-index.messages'
+import { EAR_REPORT } from './report.messages'
 import styles from './report.module.css'
 import { mapLabels, reportLine, sealsCaption, timesWord, worstMixUp, } from './report-lines'
 import { setRoomOrigin } from './session'
@@ -53,13 +59,6 @@ export interface MercReportProps {
   onNavigate: (view: EarLabView) => void
   /** Injectable clock, so tests can pin the window. */
   now?: () => number
-}
-
-/** The range switch's words. */
-const RANGE_WORDS: Record<ReportRange, string> = {
-  '4w': '4 weeks',
-  '12w': '12 weeks',
-  all: 'All',
 }
 
 /** "+31", "−4"; nothing for no move, as the bench writes it. */
@@ -131,7 +130,7 @@ export function MercReport(props: MercReportProps): JSX.Element {
           <button
             type="button"
             class={styles.round}
-            aria-label="Back to the Ear Lab"
+            aria-label={EAR_REPORT.back}
             data-testid="merc-report-back"
             onClick={() => props.onBack()}
           >
@@ -139,11 +138,9 @@ export function MercReport(props: MercReportProps): JSX.Element {
           </button>
           <div class={styles.identity}>
             <h1 id="merc-report-title" class={styles.title}>
-              Ear Report
+              {MERC_LINES.earReport}
             </h1>
-            <p class={styles.subtitle}>
-              What moved, and what your ear mixes up
-            </p>
+            <p class={styles.subtitle}>{EAR_REPORT.subtitle}</p>
           </div>
         </div>
       </div>
@@ -165,7 +162,7 @@ export function MercReport(props: MercReportProps): JSX.Element {
           </div>
         </div>
 
-        <div class={styles.range} role="group" aria-label="Range of the traces">
+        <div class={styles.range} role="group" aria-label={EAR_REPORT.range}>
           <For each={REPORT_RANGES}>
             {(option) => (
               <button
@@ -175,7 +172,7 @@ export function MercReport(props: MercReportProps): JSX.Element {
                 data-range={option.id}
                 onClick={() => setRange(option.id)}
               >
-                {RANGE_WORDS[option.id]}
+                {EAR_REPORT.rangeOf(option.id)}
               </button>
             )}
           </For>
@@ -193,8 +190,8 @@ export function MercReport(props: MercReportProps): JSX.Element {
         <section class={styles.moved} aria-labelledby="merc-report-moved">
           <SectionHead
             id="merc-report-moved"
-            title="What moved"
-            caption="Each instrument's threshold over the range."
+            title={EAR_REPORT.moved}
+            caption={EAR_REPORT.movedLine}
           />
           <Moved from={from()} to={now()} inRange={inRange} />
         </section>
@@ -202,8 +199,8 @@ export function MercReport(props: MercReportProps): JSX.Element {
         <section class={styles.mixups} aria-labelledby="merc-report-mixups">
           <SectionHead
             id="merc-report-mixups"
-            title="What your ear mixes up"
-            caption="Down the side what played, across the top what you answered."
+            title={EAR_REPORT.mixUps}
+            caption={EAR_REPORT.mixUpsLine}
           />
           <For each={drawn()}>{(map) => <MixUpCard map={map} />}</For>
           <Show when={quiet().length > 0}>
@@ -213,21 +210,25 @@ export function MercReport(props: MercReportProps): JSX.Element {
             >
               <Show
                 when={drawn().length > 0}
-                fallback="No mix-ups yet. Play Home, Leap, Stack or Contour and their maps fill in."
+                fallback={EAR_REPORT.noMixUpsAtAll}
               >
-                <Names names={quiet().map((map) => map.section.title)} />{' '}
-                {quiet().length === 1
-                  ? 'has no mix-ups yet. Its map fills in at the first one.'
-                  : 'have no mix-ups yet. Their maps fill in at the first one.'}
+                {withSlots(
+                  EAR_REPORT.noMixUps(
+                    quiet().length === 1 ? 'one' : 'more',
+                    slots('names'),
+                  ),
+                  {
+                    names: () => (
+                      <Names names={quiet().map((map) => map.section.title)} />
+                    ),
+                  },
+                )}
               </Show>
             </QuietRow>
           </Show>
         </section>
 
-        <p class={styles.foot}>
-          Bright marks are sealed calibrations; the dashed line is practice. The
-          range moves the traces. Mix-ups count for all time.
-        </p>
+        <p class={styles.foot}>{EAR_REPORT.foot}</p>
       </div>
     </section>
   )
@@ -248,17 +249,26 @@ function SectionHead(props: {
   )
 }
 
-/** "Leap", "Leap and Stack", "Hairline, Leap and Stack", each in bold. */
+/** "Leap", "Leap and Stack", "Hairline, Leap and Stack", each in bold: the
+ *  last joined as the language joins a list, the rest by commas. */
 function Names(props: { names: readonly string[] }): JSX.Element {
-  return (
-    <For each={props.names}>
+  const all = (names: readonly string[]): JSX.Element => (
+    <For each={names}>
       {(name, i) => (
         <>
-          {i() === 0 ? '' : i() === props.names.length - 1 ? ' and ' : ', '}
+          {i() === 0 ? '' : ', '}
           <b>{name}</b>
         </>
       )}
     </For>
+  )
+  return (
+    <Show when={props.names.length > 1} fallback={all(props.names)}>
+      {withSlots(EAR_SUBSETS.listAnd(slots('list', 'last')), {
+        list: () => all(props.names.slice(0, -1)),
+        last: () => all(props.names.slice(-1)),
+      })}
+    </Show>
   )
 }
 
@@ -284,28 +294,27 @@ function IndexCard(props: {
     >
       <div class={styles.indexHead}>
         <h2 id="merc-report-index" class={styles.kicker}>
-          Mercury Index
+          {MERCURY_INDEX.name}
         </h2>
         <span class={styles.badge}>
-          {props.seals.length === 0 ? 'Not sealed' : 'Sealed'}
+          {props.seals.length === 0
+            ? MERCURY_INDEX.notSealed
+            : MERCURY_INDEX.sealed}
         </span>
       </div>
       <Show
         when={props.seals[0]}
         fallback={
           <>
-            <p class={styles.emptyTitle}>No seal yet</p>
-            <p class={styles.emptyLead}>
-              The mercury moves only when a calibration says so: about four
-              minutes, three instruments.
-            </p>
+            <p class={styles.emptyTitle}>{EAR_REPORT.noSeal}</p>
+            <p class={styles.emptyLead}>{EAR_REPORT.noSealLine}</p>
             <button
               type="button"
               class={styles.calibrate}
               data-testid="merc-report-calibrate"
               onClick={() => props.onCalibrate()}
             >
-              Calibrate
+              {MERCURY_INDEX.calibrate}
             </button>
           </>
         }
@@ -335,14 +344,21 @@ function IndexCard(props: {
                 </Show>
               </p>
               <p class={styles.lead}>
-                Sealed {dateLabel(seal().at)}.
+                {EAR_HEADLINE.sealed({ date: dateLabel(seal().at) })}
                 <Show when={before()}>
-                  {(b) => ` On ${dateLabel(b().at)} it was ${b().index}.`}
+                  {(b) => (
+                    <>
+                      {` ${EAR_REPORT.indexWas({
+                        date: dateLabel(b().at),
+                        index: b().index,
+                      })}`}
+                    </>
+                  )}
                 </Show>
               </p>
               <Show when={points().length > 0}>
                 <HistoryChart
-                  label="The Mercury Index"
+                  label={EAR_REPORT.indexTrace}
                   points={points()}
                   from={props.from}
                   to={props.to}
@@ -387,10 +403,13 @@ function Moved(props: {
       </For>
       <Show when={untraced().length > 0}>
         <QuietRow drillIds={untraced()} testId="merc-report-quiet-moved">
-          <Names names={untraced().map(name)} />{' '}
-          {untraced().length === 1
-            ? 'has no readings yet. Its first run draws the first mark.'
-            : 'have no readings yet. Their first run draws the first mark.'}
+          {withSlots(
+            EAR_REPORT.noReadings(
+              untraced().length === 1 ? 'one' : 'more',
+              slots('names'),
+            ),
+            { names: () => <Names names={untraced().map(name)} /> },
+          )}
         </QuietRow>
       </Show>
     </>
@@ -405,16 +424,15 @@ function TraceCard(props: {
 }): JSX.Element {
   // eslint-disable-next-line solid/reactivity -- a card is made for one drill
   const drillId = props.drillId
-  const drill = findThresholdDrill(drillId)
-  const unit = drill?.unitShort ?? ''
+  const unit = (): string => findThresholdDrill(drillId)?.unitShort ?? ''
   // A reading as the plate and the bench write it (formatThresholdReading).
   const reading = (value: number): string =>
     formatThresholdReading(drillId, value)
-  const format = (value: number): string => `${reading(value)} ${unit}`.trim()
+  const format = (value: number): string => `${reading(value)} ${unit()}`.trim()
   // The axis prints its round ends without a trailing nought: "10 ¢".
   const tick = (value: number): string =>
-    `${Number(reading(value))} ${unit}`.trim()
-  const name = drill?.name ?? drillId
+    `${Number(reading(value))} ${unit()}`.trim()
+  const name = (): string => findThresholdDrill(drillId)?.name ?? drillId
   const faculty = stationOf(drillId) ?? 'resolution'
   const history = () => thresholdHistory(drillId)
   const points = (): TracePoint[] =>
@@ -433,31 +451,35 @@ function TraceCard(props: {
       class={`${styles.card} ${styles.lit}`}
       data-faculty={faculty}
       data-plate={`trace-${drillId}`}
-      aria-label={name}
+      aria-label={name()}
     >
       <div class={styles.cardTop}>
         <span class={styles.disc} aria-hidden="true">
           <Dynamic component={iconForDrill(drillId)} size={20} />
         </span>
         <span class={styles.names}>
-          <span class={styles.name}>{name}</span>
+          <span class={styles.name}>{name()}</span>
           <span class={styles.small}>{stationTitle(faculty)}</span>
         </span>
         <span class={styles.reading}>
           <span class={styles.small}>
             <b class={styles.readingValue}>{reading(latest())}</b>{' '}
-            <b class={styles.readingUnit}>{unit}</b>
+            <b class={styles.readingUnit}>{unit()}</b>
           </span>
-          <span class={styles.small}>best {format(best())}</span>
+          <span class={styles.small}>
+            {withSlots(EAR_REPORT.best(slots('reading')), {
+              reading: () => format(best()),
+            })}
+          </span>
         </span>
       </div>
       <Show
         when={points().length > 0}
-        fallback={<p class={styles.note}>Nothing in this range.</p>}
+        fallback={<p class={styles.note}>{EAR_REPORT.emptyRange}</p>}
       >
         <div class={styles.trace}>
           <HistoryChart
-            label={name}
+            label={name()}
             points={points()}
             from={props.from}
             to={props.to}
@@ -467,9 +489,7 @@ function TraceCard(props: {
           />
         </div>
       </Show>
-      <p class={styles.note}>
-        Lower is finer, so the line climbs as you sharpen.
-      </p>
+      <p class={styles.note}>{EAR_REPORT.finerClimbs}</p>
     </section>
   )
 }
@@ -499,23 +519,23 @@ function MixUpCard(props: { map: MapSection }): JSX.Element {
           <span class={styles.name}>{section.title}</span>
           <span class={styles.small}>
             {stationTitle(faculty)} ·{' '}
-            {section.items ? 'what you answer as what' : 'which way it went'}
+            {EAR_REPORT.mapOf(section.items ? 'items' : 'ways')}
           </span>
         </span>
       </div>
       <Show when={shown().length < section.labels.length}>
-        <p class={styles.note}>Only the ones with a mix-up.</p>
+        <p class={styles.note}>{EAR_REPORT.onlyMixUps}</p>
       </Show>
       <div class={styles.mapScroll}>
         <div
           class={styles.map}
           role="table"
-          aria-label={`${section.title}: down the side what played, across the top what you answered`}
+          aria-label={EAR_REPORT.map({ drill: section.title })}
           style={{ '--cols': String(shown().length) }}
         >
           <div role="row" class={styles.mapRow}>
             <span role="columnheader">
-              <span class={bench.srOnly}>What played</span>
+              <span class={bench.srOnly}>{EAR_REPORT.whatPlayed}</span>
             </span>
             <For each={shown()}>
               {(label) => (
@@ -545,10 +565,18 @@ function MixUpCard(props: { map: MapSection }): JSX.Element {
                     const count = (): number => (right() ? 0 : cell(row, col))
                     const hot = (): boolean =>
                       count() > 0 && count() === matrix().maxCount
-                    const said = (): string =>
-                      right()
-                        ? `${section.spoken(row)}: the right answer`
-                        : `${section.spoken(row)} answered as ${section.spoken(col)}: ${count() === 0 ? 'never' : timesWord(count())}`
+                    const said = (): string => {
+                      const expected = section.spoken(row)
+                      if (right()) return EAR_REPORT.cellRight({ expected })
+                      const answered = section.spoken(col)
+                      return count() === 0
+                        ? EAR_REPORT.cellNever({ expected, answered })
+                        : EAR_REPORT.cell({
+                            expected,
+                            answered,
+                            times: timesWord(count()),
+                          })
+                    }
                     return (
                       <span
                         role="cell"
@@ -581,14 +609,22 @@ function MixUpCard(props: { map: MapSection }): JSX.Element {
           </For>
         </div>
       </div>
-      <ul class={styles.slips} aria-label={`${section.title}: what slips most`}>
+      <ul
+        class={styles.slips}
+        aria-label={EAR_REPORT.slips({ drill: section.title })}
+      >
         <For each={props.map.top}>
           {(confusion) => (
             <li class={styles.slip}>
               <span class={styles.slipDot} aria-hidden="true" />
               <span class={styles.slipWords}>
-                You answer <b>{section.spoken(confusion.expected)}</b> as{' '}
-                <b>{section.spoken(confusion.answered)}</b>
+                {withSlots(
+                  EAR_REPORT.youAnswer(slots('expected', 'answered')),
+                  {
+                    expected: () => <b>{section.spoken(confusion.expected)}</b>,
+                    answered: () => <b>{section.spoken(confusion.answered)}</b>,
+                  },
+                )}
               </span>
               <span class={styles.slipCount}>{timesWord(confusion.count)}</span>
             </li>

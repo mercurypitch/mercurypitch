@@ -52,7 +52,7 @@ function wordsByCase<Case extends string>(
 
 /** A count's line: in words where its message has a case for that count,
  *  and in digits, by the message beside it, for any other. */
-function countedLine<Case extends string>(
+export function countedLine<Case extends string>(
   english: Cased<Case>,
   count: number,
   inWords: (count: Case) => string,
