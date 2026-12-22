@@ -6,10 +6,12 @@
 // converting, and songs of a melody, strings and a drum kit to hand it.
 
 import { createRoot } from 'solid-js'
-import type { SavedMidiSong } from '@/stores/saved-midi-songs-store'
 import type { MidiSongPicker, MidiSongPickerOptions, } from './use-midi-song-picker'
 import { useMidiSongPicker } from './use-midi-song-picker'
 
+/** A song as the picker takes one. Its type is a store's, and nothing under
+ *  src/lib may read a store. */
+type SavedMidiSong = Parameters<MidiSongPicker['loadSavedSong']>[0]
 type Track = SavedMidiSong['tracks'][number]
 
 /** A pitched track of `count` notes, a note a beat. */
