@@ -779,7 +779,7 @@ export const KARAOKE_STAGE_2 = [
   // Karaoke room does with the example songs instead.
   [
     'i18n:onboarding-cloud',
-    "the native onboarding's Sing a song, in the build's languages",
+    "the native onboarding's Sing karaoke, in the build's languages",
   ],
   // The Ear Lab with Merc (EAR_LAB_WITH_MERC, src/lib/native-build.ts): the
   // tab and the drill room are one lazy chunk behind it (EarStage.tsx,

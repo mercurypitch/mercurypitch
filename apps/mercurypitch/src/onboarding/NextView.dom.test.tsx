@@ -70,8 +70,8 @@ describe('the last beat', () => {
       ],
       ['Train your ear', 'Hear pitch and timing better, and sing them better.'],
       [
-        'Sing a song',
-        'A song you own, the voice taken out, with the words and your pitch on screen.',
+        'Sing karaoke',
+        'Songs you own, the voice taken out, with the words and your pitch on screen.',
       ],
     ])
   })
@@ -81,7 +81,7 @@ describe('the last beat', () => {
     show()
 
     expect(doors().at(-1)).toEqual([
-      'Sing a song',
+      'Sing karaoke',
       'Follow the words, and see your pitch as you sing.',
     ])
   })
@@ -92,7 +92,7 @@ describe('the last beat', () => {
 
     expect(doors().map(([name]) => name)).toEqual([
       'Train your ear',
-      'Sing a song',
+      'Sing karaoke',
     ])
   })
 

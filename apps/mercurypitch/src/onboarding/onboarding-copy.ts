@@ -361,7 +361,7 @@ export function shareLine(
 }
 
 /**
- * What the last step's Sing a song opens: with Cloud, a song the singer owns;
+ * What the last step's Sing karaoke opens: with Cloud, songs the singer owns;
  * without it, the songs that come with the app, all its Karaoke room has. A
  * plain conditional on the constants, as the Karaoke door's line is
  * (alley-copy.ts), so a build without Cloud leaves Cloud's line out.

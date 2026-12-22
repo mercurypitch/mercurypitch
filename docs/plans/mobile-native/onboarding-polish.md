@@ -169,8 +169,8 @@ chart's level with a clear pitch would be drawn, and so counted.
   rest: "Breath, tone, timing and feeling shape how you sound too. Exercises and
   songs build them all."
 - Three doors, none bigger than another: Warm up, with its minutes on it; Train
-  your ear; Sing a song, which says what the app does with one the singer owns,
-  or, in a build without Cloud, with its own songs. See all the rooms goes to
+  your ear; Sing karaoke, which says what the app does with songs the singer
+  owns, or, in a build without Cloud, with its own songs. See all the rooms goes to
   the alley. The run no longer ends inside a warm-up nobody asked for.
 
 ### 6. The wider app (not started)

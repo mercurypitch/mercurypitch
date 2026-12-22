@@ -15,9 +15,9 @@
 // way out, to the alley, as Back is.
 //
 // A door is here only when the build has the room behind it: the Warm-up goes
-// with the premium exercises. The song's line says a song the singer owns
-// where Cloud can take one in, and the app's own songs where it cannot
-// (songLine).
+// with the premium exercises. The third says karaoke by name, and its line
+// says songs the singer owns where Cloud can take them in, and what the room
+// does with the app's own where it cannot (songLine).
 //
 // Merc's line is read out by the layer's one live region; the bubble is
 // hidden from a screen reader. The body scrolls on a phone too short for it,

@@ -342,8 +342,9 @@ const EN = {
   // The Ear Lab: listening drills.
   doorEar: 'Train your ear',
   doorEarLine: 'Hear pitch and timing better, and sing them better.',
-  // The Karaoke room, with the songs that come with the app.
-  doorSong: 'Sing a song',
+  // The Karaoke room, by what one does there; the line under it, with the
+  // songs that come with the app.
+  doorSong: 'Sing karaoke',
   doorSongLine: 'Follow the words, and see your pitch as you sing.',
   // Under the three, plain: to the screen with every room's door.
   allRooms: 'See all the rooms',

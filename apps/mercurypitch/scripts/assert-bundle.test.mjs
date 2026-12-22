@@ -510,7 +510,7 @@ describe("the scan for Cloud's words", () => {
       'Two songs of yours are ready.',
       // The onboarding's last door as a build with Cloud says it: without
       // Cloud the room has its examples (onboarding.messages.ts).
-      'A song you own, the voice taken out, with the words and your pitch on screen.',
+      'Songs you own, the voice taken out, with the words and your pitch on screen.',
       // The Guide's first two steps as the web and a build with Cloud say
       // them, and its Mercury Sing step: a build without Cloud has no way
       // to add a song and no server to separate one, so it names the
@@ -721,7 +721,7 @@ describe("the scan for Cloud's words", () => {
       'Toca una canción que has separado en su voz y su banda',
       'Aún no tienes canciones propias',
       'Cantar tus propias canciones',
-      'Una canción tuya sin la voz original, con la letra y tu tono en pantalla.',
+      'Tus canciones sin la voz original, con la letra y tu tono en pantalla.',
       'Elige una canción de Archivos',
       'Nuestro servidor separa la voz',
       'Nuestros servidores separan la voz',

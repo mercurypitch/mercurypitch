@@ -110,7 +110,7 @@ const doorTo = (room) => `[data-testid="onboarding-door-${room}"]`
 const DOORS = [
   ['warm-up', 'Warm up'],
   ['ear-lab', 'Train your ear'],
-  ['karaoke', 'Sing a song'],
+  ['karaoke', 'Sing karaoke'],
 ]
 /** Beat 9: the shell's Cloud offer, paywall B (CloudOffer.tsx). */
 const OFFER = '[role="dialog"][aria-label="Sing your own songs"]'
@@ -2128,7 +2128,7 @@ async function walkSkipAll(browser, args, frame, kit) {
     if (back !== null && back.phase !== 'ready') {
       throw new Error(`Skip on the line: Merc is still in ${back.phase}`)
     }
-    const room = await expectRoom(page, kit, 'karaoke', 'Sing a song')
+    const room = await expectRoom(page, kit, 'karaoke', 'Sing karaoke')
     expectEndCounted(events, false, 'Skip all the way')
     const counts = exitCounts(events)
     if (counts.asked !== 0) {
@@ -2136,7 +2136,7 @@ async function walkSkipAll(browser, args, frame, kit) {
     }
     if (errors.length > 0) throw new Error(`page error: ${errors.join(' | ')}`)
     return [
-      `${note} named, Skip: the range at once; Skip twice: the line; Skip while Merc sings it: ${offer}, no Keep, nothing asked, the last beat, ${next}; Sing a song: ${room}, counted as a Not now once and never done`,
+      `${note} named, Skip: the range at once; Skip twice: the line; Skip while Merc sings it: ${offer}, no Keep, nothing asked, the last beat, ${next}; Sing karaoke: ${room}, counted as a Not now once and never done`,
     ]
   } finally {
     await context.close()

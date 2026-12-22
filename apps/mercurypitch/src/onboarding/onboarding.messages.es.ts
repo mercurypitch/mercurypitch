@@ -244,7 +244,7 @@ export const MESSAGES = registerCatalog('i18n:onboarding.es', {
   }),
   doorEar: 'Entrenar el oído',
   doorEarLine: 'Oye mejor el tono y el ritmo, y cántalos mejor.',
-  doorSong: 'Cantar una canción',
+  doorSong: 'Cantar karaoke',
   doorSongLine: 'Sigue la letra y mira tu tono mientras cantas.',
   allRooms: 'Ver todas las salas',
 } satisfies Translation<OnboardingMessages>)

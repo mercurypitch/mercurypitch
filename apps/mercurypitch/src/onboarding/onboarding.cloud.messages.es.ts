@@ -10,5 +10,5 @@ import type { OnboardingCloudMessages } from './onboarding.cloud.messages'
 
 export const MESSAGES = registerCatalog('i18n:onboarding-cloud.es', {
   doorSongLine:
-    'Una canción tuya sin la voz original, con la letra y tu tono en pantalla.',
+    'Tus canciones sin la voz original, con la letra y tu tono en pantalla.',
 } satisfies Translation<OnboardingCloudMessages>)

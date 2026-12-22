@@ -3,7 +3,7 @@
 // ============================================================
 //
 // TRANSLATOR NOTE. Only a build with Mercury Pitch Cloud shows this: on the
-// onboarding's last step, the line under "Sing a song", where a singer can
+// onboarding's last step, the line under "Sing karaoke", where a singer can
 // bring songs they own. A build without Cloud says what its room does with
 // the songs that come with the app instead (`doorSongLine` in
 // onboarding.messages.ts).
@@ -17,7 +17,7 @@ const EN = {
   // The song's voice is taken out, so the singer sings over the music; the
   // words follow the song, and the singer's pitch is drawn as they sing.
   doorSongLine:
-    'A song you own, the voice taken out, with the words and your pitch on screen.',
+    'Songs you own, the voice taken out, with the words and your pitch on screen.',
 } as const
 
 export type OnboardingCloudMessages = typeof EN
