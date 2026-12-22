@@ -7,9 +7,7 @@
 // names and units from their own modules): what the station measures, Merc's
 // line, the choice between tapping and singing, each row and what a screen
 // reader calls it, and the Field Book with songs and without. The Cloud
-// lines are walked in each build. What is left is the songs' own names, and
-// the name of the one drill Wild's sheet takes from the Wild's catalogue
-// (lib/ear/wild.ts), which moves with the Wild.
+// lines are walked in each build. What is left is the songs' own names.
 //
 // Each sheet is opened in English, and the app turns to the pseudo-language
 // with it open: a word read once, as the sheet opened, would stay in English.
@@ -18,7 +16,6 @@ import { cleanup, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FacultyId } from '@/lib/ear/drills'
 import type { Rating } from '@/lib/ear/elo'
-import { WILD_DRILLS } from '@/lib/ear/wild'
 import { setAppLocale } from '@/lib/i18n/locale'
 import type * as GpuGateModule from '@/lib/merc/gpu-gate'
 import type { ThresholdReadingEntry } from '@/stores/ear-lab-store'
@@ -95,10 +92,6 @@ afterEach(() => {
   setAppLocale('en')
 })
 
-/** A sheet's text without the name its line takes from the Wild. */
-const withoutWildName = (text: string | null): string | undefined =>
-  text?.split(WILD_DRILLS['wild-echo'].name).join('')
-
 /** How many pieces of text a sheet shows. */
 function pieces(sheet: HTMLElement): number {
   const texts = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT)
@@ -139,7 +132,7 @@ function leftInEnglish(sheet: HTMLElement): string[] {
       ? []
       : [`${english} pieces of text, then ${turned}`]),
     ...plainEnglish(sheet),
-    ...[withoutWildName(sheet.textContent), ...names].flatMap(
+    ...[sheet.textContent, ...names].flatMap(
       (text) => text?.match(PLAIN) ?? [],
     ),
   ]

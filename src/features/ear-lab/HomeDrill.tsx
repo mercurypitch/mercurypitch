@@ -515,6 +515,10 @@ export function HomeDrill(props: HomeDrillProps): JSX.Element {
               rating: Math.round(result.rating.rating),
               before: Math.round(result.rating.rating - result.ratingDelta),
               source,
+              owner: {
+                drill: result.mode === 'mic' ? null : copy.rates,
+                set: set.whole !== undefined,
+              },
               settling: isProvisional(result.rating)
                 ? PROVISIONAL_ATTEMPTS - result.rating.attempts
                 : null,

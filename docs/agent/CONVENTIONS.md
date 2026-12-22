@@ -630,12 +630,12 @@ and a number between two values.**
   `src/features/ear-lab/merc/session.ts`), a `select` with the same cases
   draws it, and a comment on both says the stored word stays as it is: a
   phone that changes its language keeps the day it began.
-- Whose number a sentence names comes in parts: a plate carries
-  `owner: { drill, set }` beside its `source`, a phrase glued in English
-  ("Leap rating on this set"), and the sentence is one message for a drill
-  and another for a lesson's set (`untouched`, `untouchedSet`). A drill that
-  has not moved gives the phrase alone, and a third message takes it whole
-  until the last one has.
+- Whose number a sentence names comes in parts: a practice's plate carries
+  `owner: { drill, set }` beside its `source`, a line of its own ("Leap
+  rating on this set"), and the sentence is one message for a drill, another
+  for a lesson's set, and two more for the voice's own rating (`untouched`,
+  `untouchedSet`, `untouchedVoice`, `untouchedVoiceSet`). A sentence that
+  took the line whole would start a second one in its middle in Spanish.
 - Two values a screen draws with a sign between them and a screen reader
   hears as a sentence ("11.2 ¢ to 9.4 ¢", drawn with an arrow) are one
   message drawn with `withSlots`: its values keep their elements, and its

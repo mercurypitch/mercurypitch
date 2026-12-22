@@ -595,19 +595,17 @@ export function practiceLine(pair: readonly [string, string]): string {
   return MERC_LINES.onlyThese({ first: pair[0], second: pair[1] })
 }
 
-/** Under a practice's tally: the rating it left alone, by the drill it
- *  belongs to, or by the name a drill that does not say its drill gives
- *  it ("Function rating"). */
-export function untouchedLine(
-  source: RatingOwner | string,
-  rating: number,
-): string {
-  if (typeof source === 'string') {
-    return MERC_LINES.untouchedSource({ source, rating })
+/** Under a practice's tally: the rating it left alone, by whose it is. */
+export function untouchedLine(owner: RatingOwner, rating: number): string {
+  const { drill, set } = owner
+  if (drill === null) {
+    return set
+      ? MERC_LINES.untouchedVoiceSet({ rating })
+      : MERC_LINES.untouchedVoice({ rating })
   }
-  return source.set
-    ? MERC_LINES.untouchedSet({ drill: source.drill, rating })
-    : MERC_LINES.untouched({ drill: source.drill, rating })
+  return set
+    ? MERC_LINES.untouchedSet({ drill, rating })
+    : MERC_LINES.untouched({ drill, rating })
 }
 
 /** Over a practice's plate. */

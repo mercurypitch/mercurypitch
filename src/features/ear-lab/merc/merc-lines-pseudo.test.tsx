@@ -258,8 +258,8 @@ const SAID: Readonly<Record<string, () => readonly string[]>> = {
   untouchedLine: () => [
     lines.untouchedLine({ drill: EAR_DRILLS.leap, set: false }, 1210),
     lines.untouchedLine({ drill: EAR_DRILLS.leap, set: true }, 1210),
-    // A name handed over whole, which is that drill's to say.
-    lines.untouchedLine('1', 1210),
+    lines.untouchedLine({ drill: null, set: false }, 1210),
+    lines.untouchedLine({ drill: null, set: true }, 1210),
   ],
   practicePlateLine: () => [
     lines.practicePlateLine({ right: 0, rounds: 0, slip: null }),

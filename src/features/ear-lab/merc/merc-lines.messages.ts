@@ -411,9 +411,10 @@ const EN = {
   // lesson's set of the drill's items keeps apart.
   untouched: 'Nothing rated: {drill} rating stays {rating}',
   untouchedSet: 'Nothing rated: {drill} rating on this set stays {rating}',
-  // The same from a drill that still hands over its rating's name whole and
-  // in English ("Function rating"). It goes when that drill's words move.
-  untouchedSource: 'Nothing rated: {source} stays {rating}',
+  // The same after a run that was sung: the voice's own rating, which Home
+  // keeps apart from the one for tapped answers.
+  untouchedVoice: 'Nothing rated: Voice rating stays {rating}',
+  untouchedVoiceSet: 'Nothing rated: Voice rating on this set stays {rating}',
 } as const
 
 export type MercLinesMessages = typeof EN

@@ -124,10 +124,11 @@ export interface PlateSlip {
   practise?: () => void
 }
 
-/** Whose rating a plate shows: the drill's, by its name, or the one a
+/** Whose rating a run moved or left alone: the drill's, by its name, or
+ *  the voice's own (null) where Home is sung; and whether it is the one a
  *  lesson's set of the drill's items keeps apart. */
 export interface RatingOwner {
-  drill: string
+  drill: string | null
   set: boolean
 }
 
@@ -139,9 +140,6 @@ export interface RatingPlate {
   before: number
   /** "Home rating": where the number lives. */
   source: string
-  /** The same for a sentence, which names the drill in its own words. A
-   *  drill that leaves it out is named in that sentence by its source. */
-  owner?: RatingOwner
   /** Answers still settling the rating, or null once settled. */
   settling: number | null
   /** What the settling counts: "answers" unless the drill says "calls". */
@@ -175,7 +173,8 @@ export interface PracticePlate {
   /** The drill's rating, untouched by the run, and where it lives. */
   rating: number
   source: string
-  owner?: RatingOwner
+  /** The same for a sentence, which names the drill in its own words. */
+  owner: RatingOwner
   rounds: number
   right: number
   rightWord?: string
@@ -196,10 +195,11 @@ export type RoomPlate = ThresholdPlate | RatingPlate | PracticePlate
  * the rated plate's alone, since a practice leaves the rating where it was.
  */
 export function ratedRunPlate(
-  plate: Omit<RatingPlate, 'kind'>,
+  run: Omit<RatingPlate, 'kind'> & { owner: RatingOwner },
   against: readonly [string, string] | null,
   ratingLines: readonly string[] = [],
 ): RatingPlate | PracticePlate {
+  const { owner, ...plate } = run
   if (against === null) {
     const lines = [...(plate.lines ?? []), ...ratingLines]
     return { ...plate, kind: 'rating', lines }
@@ -207,7 +207,6 @@ export function ratedRunPlate(
   const {
     rating,
     source,
-    owner,
     rounds,
     right,
     rightWord,

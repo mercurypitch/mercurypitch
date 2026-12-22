@@ -54,7 +54,7 @@ function everything(): string[] {
   )
   out.push(lines.practiseLabel('4 Fa', '5 Sol'))
   out.push(lines.practiceLine(['4 Fa', '5 Sol']))
-  out.push(lines.untouchedLine('Function rating', 1252))
+  out.push(lines.untouchedLine({ drill: 'Function', set: false }, 1252))
   for (const right of [0, 6, 8]) {
     out.push(lines.practicePlateLine({ right, rounds: 8, slip: null }))
   }
@@ -180,7 +180,7 @@ describe("Merc's lines", () => {
     expect(lines.practiseLabel('4 Fa', '5 Sol')).toBe(
       'Practise 4 Fa against 5 Sol',
     )
-    expect(lines.untouchedLine('Function rating', 1252)).toBe(
+    expect(lines.untouchedLine({ drill: 'Function', set: false }, 1252)).toBe(
       'Nothing rated: Function rating stays 1252',
     )
     const slip = { expected: '4 Fa', answered: '5 Sol', count: 2 }

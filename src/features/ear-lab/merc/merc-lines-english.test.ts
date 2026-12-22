@@ -556,8 +556,14 @@ describe('on a plate', () => {
     expect(practiceLine(['4 Fa', '5 Sol'])).toBe(
       'Only 4 Fa and 5 Sol this time. Name each one.',
     )
-    expect(untouchedLine('Function rating', 1252)).toBe(
+    expect(untouchedLine({ drill: 'Function', set: false }, 1252)).toBe(
       'Nothing rated: Function rating stays 1252',
+    )
+    expect(untouchedLine({ drill: null, set: false }, 1240)).toBe(
+      'Nothing rated: Voice rating stays 1240',
+    )
+    expect(untouchedLine({ drill: null, set: true }, 1240)).toBe(
+      'Nothing rated: Voice rating on this set stays 1240',
     )
     const tally = (right: number, rounds: number): string =>
       practicePlateLine({ right, rounds, slip: null })
