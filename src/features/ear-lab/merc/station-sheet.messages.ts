@@ -96,23 +96,20 @@ const EN = {
     echo: 'Sing the phrase back',
     home: 'Sing the degree',
   }),
-  // A row's name to a screen reader: this first, then its number after a
-  // space. "Start Hairline: Which tone is higher. 9.4 ¢, settling."
-  // `{task}` is one of the tasks above. `Sung` is for a row that starts on
-  // the microphone.
-  rowStarts: 'Start {drill}: {task}.',
-  rowStartsSung: 'Start {drill}, sung: {task}.',
-  // Its number, before there is one. The row itself shows
-  // EAR_STATIONS.unmeasured.
-  rowUnmeasured: 'Unmeasured.',
-  // A rating, or a reading: a number with its unit, or a rating with what
-  // stands after it, written by code ("9.4 ¢", "1310 · voice 1240").
-  // Settling: still too new to trust.
+  // A row's name to a screen reader: what a tap on it starts and what the
+  // drill asks, then the singer's last number, each a short sentence. "Start
+  // Hairline: Which tone is higher. 9.4 ¢, settling." `{task}` is one of the
+  // tasks above. The second is for a row that starts on the microphone.
+  rowStarts: 'Start {drill}: {task}. {reading}.',
+  rowStartsSung: 'Start {drill}, sung: {task}. {reading}.',
+  // Its `{reading}`: a rating, or a reading that is still settling, too new
+  // to trust. The number and what stands after it are written by code ("9.4
+  // ¢", "1310 · voice 1240"). A reading that has settled is said as it is,
+  // and a drill with none yet as EAR_STATIONS.unmeasured.
   rowSays: select({
-    rating: 'Rating {reading}.',
-    ratingSettling: 'Rating {reading}, settling.',
-    reading: '{reading}.',
-    readingSettling: '{reading}, settling.',
+    rating: 'Rating {reading}',
+    ratingSettling: 'Rating {reading}, settling',
+    readingSettling: '{reading}, settling',
   }),
 
   // ── The Field Book, on Wild's sheet ──

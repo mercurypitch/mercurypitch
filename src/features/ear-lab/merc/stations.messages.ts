@@ -36,12 +36,14 @@ const EN = {
   // The drill a station leads with, by its name, and how many more it has.
   cast: plural({ other: '{lead} + {n}' }),
   // Wild's cast: the page its drills open on. The card has little room: a
-  // short name for it will do here.
+  // short name for it will do here. Each song on Wild's sheet has it too,
+  // under its name.
   fieldBook: 'The Field Book',
 
   // ── Beside the number ──
   sealed: 'sealed',
   practice: 'practice',
+  // Also under the number on a row of a station's sheet.
   settling: 'settling',
   // Where a rating comes from: the one drill played, by its name, or how
   // many of the station's drills its mean is of (two or more).
@@ -49,6 +51,10 @@ const EN = {
   fromDrills: plural({ other: 'from {n} drills' }),
   // Wild's: it comes from the Field Book.
   fromFieldBook: 'Field Book',
+
+  // ── In the number's place, before there is one ──
+  // On a row of a station's sheet.
+  unmeasured: 'Unmeasured',
 
   // ── Under the number: which way is better ──
   // A difference the ear still hears, in cents or milliseconds: a smaller

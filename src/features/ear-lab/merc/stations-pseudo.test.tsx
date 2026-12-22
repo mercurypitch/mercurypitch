@@ -5,11 +5,11 @@
 // A card's title, its cast, the words around its number and Wild's songs
 // come through the language layer (stations.messages.ts, with the names
 // from the catalogue's drills.messages.ts), and so do the names and units
-// on a station's sheet, on Today's rows and on the Ear Report's plates.
-// The rest of those screens moves in pull requests of its own. Its words
-// are named where they are drawn: the bench's on a card with no number and
-// in front of Wild's spoken line, and the sheet's around a row's name and
-// its reading.
+// on a station's sheet, on Today's rows and on the Ear Report's plates. A
+// sheet's own walk is station-sheet-pseudo.test.tsx. The rest of the bench
+// and the report move in pull requests of their own. The bench's words are
+// named where they are drawn: on a card with no number, and in front of
+// Wild's spoken line.
 
 import { cleanup, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -21,7 +21,6 @@ import type * as GpuGateModule from '@/lib/merc/gpu-gate'
 import type { CalibrationRunEntry, ReadingSource, ThresholdReadingEntry, } from '@/stores/ear-lab-store'
 import { recordIdentificationAnswer, recordThresholdReading, resetEarLabStore, } from '@/stores/ear-lab-store'
 import { plainEnglish } from '@/tests/helpers/pseudo-sweep'
-import { SUNG_TASK, TASK } from './merc-lines'
 import { MercBench } from './MercBench'
 import { MercReport } from './MercReport'
 import { drillName, instrumentName, STATION_ORDER, stationCast, stationInstruments, stationReading, stationTitle, wildSongs, } from './stations'
@@ -85,18 +84,6 @@ const BENCH_WORDS = [
   'lower is finer',
   'higher is stronger',
   'rated per song',
-]
-
-/** What a sheet's row says beside a name and a reading: its button, how
- *  the drill is answered, and a rating's words (StationSheet.tsx). */
-const ROW_WORDS = [
-  ...Object.values(SUNG_TASK),
-  ...Object.values(TASK),
-  'Unmeasured',
-  'settling',
-  'Rating',
-  'Start',
-  'sung',
 ]
 
 const settled = (rating: number): Rating => ({ rating, attempts: 20 })
@@ -231,10 +218,7 @@ describe('the names drawn elsewhere, in the pseudo-language', () => {
       rows.forEach((row, i) => {
         expect(names[i]).toMatch(PSEUDO)
         expect(row.textContent).toContain(names[i])
-        expect(
-          plainEnglish(row, { names: ROW_WORDS }),
-          `${faculty} ${row.dataset.drill}`,
-        ).toEqual([])
+        expect(plainEnglish(row), `${faculty} ${row.dataset.drill}`).toEqual([])
       })
       cleanup()
     }
