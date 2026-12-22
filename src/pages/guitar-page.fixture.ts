@@ -35,7 +35,6 @@ const CONTROLLER = {
   mutedTrackIds: () => new Set<string>(),
   visibleTrackIds: () => new Set<string>(),
   instrumentType: () => 'guitar-acoustic',
-  articulationId: () => 0,
   detectedMidi: () => null,
   detectedClarity: () => 0,
   isMicActive: () => false,

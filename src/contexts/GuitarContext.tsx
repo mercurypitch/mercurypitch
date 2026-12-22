@@ -177,6 +177,20 @@ export function GuitarProvider(props: { children: JSX.Element }) {
   )
   const riffTracker = createRiffTracker()
 
+  // A riff takes each note as it is played. Only while it is recorded: the
+  // tracker ignores the rest, and leaving its mode ends the recording.
+  createEffect(
+    on(
+      guitar.notesPlayed,
+      () => {
+        const midi = guitar.detectedMidi()
+        if (midi === null) return
+        riffTracker.addNote(midi, midiToFreq(midi), guitar.detectedClarity())
+      },
+      { defer: true },
+    ),
+  )
+
   const handleFretNotePlayed = (
     midi: number,
     stringIndex: number,
