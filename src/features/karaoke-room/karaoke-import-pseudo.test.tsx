@@ -376,6 +376,17 @@ describe('what is said once, with the app in another language', () => {
   })
 })
 
+/**
+ * The app closed, and opened again over the same disk. The two modules of
+ * messages are still the ones this walk listens to, in the language it set.
+ */
+async function relaunch() {
+  vi.resetModules()
+  const store = await import('@/stores/uvr-store')
+  await store.initSessionStore()
+  return import('./karaoke-import-queue')
+}
+
 describe('what stays in English, with the app in another language', () => {
   it('is saved with a song that was not sent, and told apart by it', async () => {
     setAppLocale('en-XA')
@@ -410,6 +421,25 @@ describe('what stays in English, with the app in another language', () => {
       expect(holdsPlain(importRowLine(state))).toBe(false)
     },
   )
+
+  it('is told apart by a launch in that language', async () => {
+    keep([
+      kept('Paper Moon', { status: 'error', error: NOT_SENT }),
+      kept('Setlist', { status: 'error', error: goneFrom('phone') }),
+    ])
+    await waitFor(async () =>
+      expect(await disk.getRepository('uvrSessions').findAll()).toHaveLength(2),
+    )
+    setAppLocale('en-XA')
+    const queue = await relaunch()
+
+    const states = queue.importRows().map((row) => row.state)
+    expect(states).toContainEqual({ kind: 'failed', reason: 'not-sent' })
+    expect(states).toContainEqual({ kind: 'failed', reason: 'missing' })
+    expect(states.filter((it) => holdsPlain(queue.importRowLine(it)))).toEqual(
+      [],
+    )
+  })
 
   it('is what a singer sends to support', () => {
     keep([kept('Paper Moon', { status: 'error', error: 'expired' })])
