@@ -102,7 +102,7 @@ vi.mock('./karaoke-room-library', () => ({
 
 import { karaokeSongRequest, resetKaraokeRoomForTests, } from './karaoke-room-store'
 import { resetKaraokeSongsForTests } from './karaoke-songs'
-import { KaraokeStudio, STUDIO_CANNOT_SING } from './KaraokeStudio'
+import { KaraokeStudio } from './KaraokeStudio'
 
 beforeEach(() => {
   build.importing = false
@@ -282,7 +282,7 @@ describe('a song chosen to sing', () => {
     expect(karaokeSongRequest()).toBeNull()
     expect(onDone).not.toHaveBeenCalled()
     expect(notifications().map((note) => note.message)).toContain(
-      STUDIO_CANNOT_SING,
+      'This song is missing its vocal or its music, so the room cannot play it.',
     )
   })
 })
