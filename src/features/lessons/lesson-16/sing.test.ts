@@ -565,4 +565,25 @@ describe('listening and no microphone', () => {
     expect(shown('[data-sing="start"]')).toBe(false)
     expect(VisitEnding.ending).toBe('rest')
   })
+
+  it('lights no more notes once their sound has ended', async () => {
+    // Arrange
+    initSing({ loadTake })
+    press('[data-comfort="listen"]')
+    press('[data-sing="merc"]')
+    vi.advanceTimersByTime(100)
+    const lit = litCols()
+
+    // Act: the sound ends with notes still to be lit, each for its length
+    runs[0].end(true)
+    await settle()
+    const later: number[] = []
+    for (let ms = 0; ms < 12_000; ms += 100) {
+      vi.advanceTimersByTime(100)
+      later.push(...litCols())
+    }
+
+    // Assert
+    expect([lit, later]).toEqual([[0, 4], []])
+  })
 })
