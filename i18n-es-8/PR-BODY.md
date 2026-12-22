@@ -1,0 +1,68 @@
+## Why
+
+The eighth part of the Spanish: the Karaoke studio with its groups and playlists, the offer of Mercury Pitch Cloud with
+its song counts and free runs, and the badges and achievements. The first seven parts are merged.
+
+Nobody sees it yet. The Language row stays hidden in the store build, and the store build and the website carry no
+Spanish at all. It is on in the build that offers every content, for review.
+
+## What changes
+
+- **13 catalogs, 423 messages**, each beside the English file it translates.
+- **29 rows in the glossary**, with the reason where a word could have gone two ways. A song's two stems are `Voz` and
+  `Inst.`, a playlist is a `lista`, and a free run is a `ronda gratis`. A badge is named by its meaning, never word for
+  word, and by what was done, never by who did it: `Alto y claro`, `Racha imparable`, `Voz de fiar`. A Legend's three
+  badges are `Voz de oro`, `Voz de plata` and `Voz de bronce`, because a `segunda voz` is a duet's harmony.
+- **The guard that keeps Cloud's words out of a build without Cloud knows the new Spanish phrases**, such as
+  `Restaurar compras`, `canciones al mes`, `Quedan 2 gratis` and `nuestro servidor`, with a case for each.
+- **A badge's date is no longer cut in two** ("Conseguida el 5 ago / 2026"), and its check mark or lock stands beside the
+  first word in both languages. In English the lock stood at the tile's edge, away from its two centered lines.
+
+Nothing else in the English files changes but the lines that load the Spanish.
+
+## The lines on money and on the account
+
+24 messages say what is paid for, what is free, and what happens to an account. They are the ones to read first in every
+language; the ones that differ only by a count or by the device are written once here.
+
+| English | Spanish |
+| --- | --- |
+| Every Merc room, as often as you like, and your own songs to sing. | Todas las salas de Merc, todas las veces que quieras, y tus propias canciones para cantar. |
+| The Sing room, the Ear Lab drills and the example songs are free without a subscription. | La sala de canto, las pruebas de la sala Ear Lab y las canciones de ejemplo son gratis sin suscripción. |
+| {n} songs a month | {n} canciones al mes |
+| Unused songs carry over, up to {n} | Las que no uses se acumulan, hasta {n} |
+| Renews every month until you cancel. Cancel any time in Settings. | Se renueva cada mes hasta que la canceles. Puedes cancelarla cuando quieras en Ajustes. |
+| Sign up and confirm your email for 1 free song a month | Crea una cuenta y confirma tu correo para tener 1 canción gratis al mes |
+| {n} songs a month are yours. | Tienes {n} canciones al mes. |
+| Your free song this month | Tu canción gratis de este mes |
+| Your next free song comes on {day}. | Tu próxima canción gratis llega el {day}. |
+| Uses {n} of your {total} songs this month. | Se usa {n} de tus {total} canciones de este mes. |
+| You've used all your songs this month. {n} more on {day}. | Ya has usado todas tus canciones de este mes. El {day}, {n} más. |
+| Open Mercury Pitch within about a day to save it to this phone. | Abre Mercury Pitch antes de que pase un día para guardarla en este teléfono. |
+| {n} free runs; {n} free runs left; Free runs used | {n} rondas gratis; Quedan {n} gratis; Rondas gratis usadas |
+| Your free warm-up; Free warm-up used | Tu calentamiento gratis; Calentamiento gratis usado |
+| If you subscribe to Mercury Pitch Cloud | Si tienes suscripción a Mercury Pitch Cloud |
+| Deleting your account does not cancel it | Eliminar tu cuenta no la cancela |
+| Apple or Google bills it and keeps billing until you cancel it with them, so cancel it before you delete your account. | La cobran Apple o Google, y seguirán cobrándola hasta que la canceles con ellos, así que cancélala antes de eliminar tu cuenta. |
+
+## How it was checked
+
+- The catalog tests hold every translation to its English: the same messages, the same placeholders in every form, all
+  the plural forms Spanish has, no text over its budget, none left in English, and no word the glossary bans.
+- Every screen was walked in the app at 390 px and at 320 px, the narrowest phone, in Spanish beside the English: @@WALK@@
+  All of them were looked at.
+- At 320 px the offer's price and its renewal terms stand on the first screen, as in English.
+- At 320 px four labels take a second line or are cut, and are left so: `Todas las canciones` in the studio's Group row
+  is cut (the list under it says it whole), and `Canciones este mes`, `Rondas gratis usadas` and `Eliminar todas` wrap.
+
+| Gate | Result |
+| --- | --- |
+@@GATES@@
+
+The whole lint, the metrics, both test suites and the other native builds run on this pull request.
+
+## Left for later
+
+- These screens still mix the two languages: "Import a song", the sheet that asks before a song is used, and the import's
+  queue are Cloud's second part. The Karaoke room's options and its guide are Karaoke's second.
+- A song's date and size, and the percents and seconds that code writes, still use the English form.

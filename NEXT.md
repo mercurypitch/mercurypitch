@@ -8648,3 +8648,12 @@ the room's options. So the pill waits for the website's own phase.
 - **The eighth Spanish** (`/home/user/wt/i18n-es-8`): committed (ed6746047, 59cca0933) on `es8-base`; built (`bundles/all-2`, port 5472) and walked again at 320 px: the renewal terms are on the first screen. `tools/studio-fix.py` adds the Spanish of the studio fix's lines: run it once, after the rebase onto a main that has that fix. Order of merges: #1598, shared 4, the studio fix, then es-8.
 - **Builders at work**: Ear Lab 7 ((builder), ports 5510 to 5514), Guitar 3 ((builder), ports 5490 to 5494), Karaoke 2 ((builder), ports 5495 to 5499).
 - Found by shared 4, for the owner: nobody can earn Full Set (it asks for 20 badges, there are 19), and Summit comes a week early (6 of the Ascent's 7 weeks).
+
+## 22 Dec, 16:10 UTC
+
+**main is 87f9052f3 (#1598, Cloud part 1).** Its worktree, branch and bundles are gone; its builder is retired.
+
+- **#1599, Shared part 4** (badges, achievements, the week): open, head 3fb66e5cb, on its checks. Merge on green, pinned. Then: remove `/home/user/wt/i18n-shared-4`, its branch, `i18n-shared-4/bundles`.
+- **The studio on a phone** (`/home/user/wt/studio-phone`, head 1e748f4d4): rebased on 87f9052f3, `PR-BODY.md` complete, its Karaoke tests running (`logs/after-rebase.log`). Then push and open its PR ("fix(karaoke): Put the studio's notice, guide and groups within reach on a phone"). It does not conflict with #1599.
+- **The eighth Spanish** (`/home/user/wt/i18n-es-8`): stands on the local tag `es8-stage` (87f9052f3 + shared 4 + studio fix, squashed; never push it), head cd09f3d0b, three commits, `studio-fix.py` applied. `tools/final-gates.sh <steps>` runs its last checks (results `logs/final/exits.txt`), `PR-BODY.md` has two markers (@@WALK@@, @@GATES@@). When both PRs are on main: `git rebase --onto origin/main es8-stage`, compare the tree, push, PR.
+- **cloud-2** can start as soon as an agent slot is free (port 5525); mind the overlap with karaoke-2.
