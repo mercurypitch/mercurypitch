@@ -46,7 +46,7 @@ sentence has it: "Same slips to up the most.", where it said "to Up the most."
 | Typecheck, the root's and the app's | exit 0, exit 0 |
 | ESLint over the 41 changed code files, prettier over every changed file but the generated index | exit 0, exit 0 |
 | `vitest related` over every changed source | exit 0: 143 files, 1,365 tests |
-| The Ear Lab, `src/lib/ear` and the i18n layer again, on today's main | @@REBASED@@ |
+| The Ear Lab, `src/lib/ear` and the i18n layer again, on today's main | exit 0: 179 files, 1,634 tests |
 | The app's catalog test, the bundle scripts' tests, `test:scripts` | exit 0: 4, 64 and 410 tests |
 | The module map, the layering count | up to date; no new import it forbids |
 | Two native builds, store contents and all contents, each with its assert | exit 0, four times |
