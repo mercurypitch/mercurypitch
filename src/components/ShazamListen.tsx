@@ -15,6 +15,8 @@ import { audioRegistry } from '@/lib/audio-registry'
 import { DEBUG_TOOLS } from '@/lib/debug-tools'
 import { IS_DEV } from '@/lib/defaults'
 import { renderScale } from '@/lib/device-tier'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
+import { KARAOKE_SONG_CARD } from '@/lib/karaoke-song-card.messages'
 import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
 import type { DetectedPitch } from '@/lib/pitch-detector'
 import { LivePitchBuffer } from '@/lib/shazam/live-pitch-buffer'
@@ -29,6 +31,9 @@ import type { WhisperSegment } from '@/lib/whisper-service'
 import { WhisperService } from '@/lib/whisper-service'
 import { showNotification } from '@/stores/notifications-store'
 import { FingerprintInspector } from './FingerprintInspector'
+import { KARAOKE_ROOM_CLOUD } from './karaoke-room.cloud.messages'
+import { KARAOKE_SING } from './karaoke-sing.messages'
+import { KARAOKE_STAGE } from './karaoke-stage.messages'
 import { LivePitchDebug } from './LivePitchDebug'
 import styles from './ShazamListen.module.css'
 
@@ -44,6 +49,8 @@ interface ShazamListenProps {
 }
 
 type ListenState = 'idle' | 'listening' | 'processing' | 'error'
+/** What an 'error' is about: the card over the view says which. */
+type ListenTrouble = Parameters<typeof KARAOKE_SING.trouble>[0]
 
 /**
  * How long Stop waits for a transcription that is already running before it
@@ -54,13 +61,11 @@ const WHISPER_FINAL_WAIT_MS = 5000
 
 /**
  * The words on the link to the songs view. A native build with Cloud imports
- * a song there and uploads nothing (KaraokeStudio.tsx); the web keeps its own
- * words. One plain conditional on the build constant, so each build carries
- * only its own, and a native build without Cloud drops this with its link.
+ * a song there and uploads nothing (KaraokeStudio.tsx). Each build carries
+ * only its own words, and a native one without Cloud drops this with its link.
  */
-const SONGS_LINK_LABEL = IS_NATIVE_BUILD
-  ? 'Import a song instead'
-  : 'Upload audio instead'
+const songsLinkLabel = (): string =>
+  IS_NATIVE_BUILD ? KARAOKE_ROOM_CLOUD.importInstead : 'Upload audio instead'
 
 export function ShazamListen(props: ShazamListenProps) {
   let audioEngine: AudioEngine | null = null
@@ -73,7 +78,7 @@ export function ShazamListen(props: ShazamListenProps) {
 
   const [listenState, setListenState] = createSignal<ListenState>('idle')
   const [elapsed, setElapsed] = createSignal(0)
-  const [errorMessage, setErrorMessage] = createSignal('')
+  const [trouble, setTrouble] = createSignal<ListenTrouble>('matching')
   const [autoMode, setAutoMode] = createSignal(
     localStorage.getItem('pitchperfect_shazam_auto') === 'true',
   )
@@ -395,6 +400,11 @@ export function ShazamListen(props: ShazamListenProps) {
     }
   }
 
+  function stopOn(why: ListenTrouble) {
+    setTrouble(why)
+    setListenState('error')
+  }
+
   async function handleStart() {
     if (!audioEngine || listenState() !== 'idle') return
 
@@ -411,10 +421,7 @@ export function ShazamListen(props: ShazamListenProps) {
     const ok = await buffer.start()
     if (!ok) {
       buffer = null
-      setErrorMessage(
-        'Microphone access required. Please allow mic access in your browser settings and try again.',
-      )
-      setListenState('error')
+      stopOn('microphone')
       return
     }
 
@@ -488,11 +495,9 @@ export function ShazamListen(props: ShazamListenProps) {
     buffer = null
     cancelAnimationLoop()
     setListenState('processing')
-    setErrorMessage('')
 
     if (contour.noteSequence.length === 0) {
-      setErrorMessage('No melody detected. Try singing a few notes!')
-      setListenState('error')
+      stopOn('melody')
       return
     }
 
@@ -520,17 +525,11 @@ export function ShazamListen(props: ShazamListenProps) {
       hummingNormalized = result.hummingNormalized
     } catch (err) {
       console.error('[ShazamListen] match error:', err)
-      setErrorMessage(
-        'An error occurred while matching. Try singing a shorter phrase.',
-      )
-      setListenState('error')
+      stopOn('matching')
       return
     }
     if (candidates.length === 0) {
-      setErrorMessage(
-        'No matches found. Try singing more clearly or a different melody.',
-      )
-      setListenState('error')
+      stopOn('match')
       return
     }
 
@@ -614,14 +613,12 @@ export function ShazamListen(props: ShazamListenProps) {
     stopWhisperRecording()
     stopAll()
     setListenState('idle')
-    setErrorMessage('')
     pitchHistory = []
     props.onCancel()
   }
 
   function handleRetry() {
     setListenState('idle')
-    setErrorMessage('')
     pitchHistory = []
     // Auto-start mic so the user can immediately sing again
     void handleStart()
@@ -896,7 +893,7 @@ export function ShazamListen(props: ShazamListenProps) {
   return (
     <div class={styles.container} data-testid="shazam-listen">
       <div class={styles.headerRow}>
-        <h3 class={styles.heading}>Mercury Sing</h3>
+        <h3 class={styles.heading}>{KARAOKE_SONG_CARD.mercurySing}</h3>
         <div class={styles.headerButtons}>
           {IS_NATIVE_BUILD ? null : (
             <div class={styles.speechControls}>
@@ -964,17 +961,17 @@ export function ShazamListen(props: ShazamListenProps) {
         }}
         disabled={listenState() !== 'idle'}
         data-testid="shazam-mic-btn"
-        aria-label="Start singing"
+        aria-label={KARAOKE_SING.start}
       >
         <MicIcon />
       </button>
 
       <p class={styles.hint}>
         {listenState() === 'listening'
-          ? 'Singing...'
+          ? KARAOKE_SING.singing
           : listenState() === 'processing'
-            ? 'Matching your melody...'
-            : 'Tap to start singing or humming'}
+            ? KARAOKE_SING.matching
+            : KARAOKE_SING.tapToStart}
       </p>
 
       {/* Auto-mode toggle */}
@@ -990,12 +987,14 @@ export function ShazamListen(props: ShazamListenProps) {
             }}
             data-testid="shazam-auto-toggle"
           />
-          <span class={styles.toggleLabel}>Auto-select best match</span>
+          <span class={styles.toggleLabel}>{KARAOKE_SING.openBest}</span>
         </label>
         <Show when={autoMode()}>
           <div class={styles.thresholdRow}>
             <label class={styles.thresholdLabel}>
-              Threshold: <strong>{autoThreshold()}%</strong>
+              {withSlots(KARAOKE_SING.threshold(slots('percent')), {
+                percent: () => <strong>{autoThreshold()}%</strong>,
+              })}
             </label>
             <input
               type="range"
@@ -1030,7 +1029,7 @@ export function ShazamListen(props: ShazamListenProps) {
             }}
             data-testid="shazam-include-melodies"
           />
-          <span class={styles.toggleLabel}>Melodies</span>
+          <span class={styles.toggleLabel}>{KARAOKE_SING.melodies}</span>
         </label>
         <label class={styles.toggle}>
           <input
@@ -1046,7 +1045,7 @@ export function ShazamListen(props: ShazamListenProps) {
             }}
             data-testid="shazam-include-stems"
           />
-          <span class={styles.toggleLabel}>Stems</span>
+          <span class={styles.toggleLabel}>{KARAOKE_SING.stems}</span>
         </label>
       </div>
 
@@ -1114,7 +1113,9 @@ export function ShazamListen(props: ShazamListenProps) {
       <Show when={liveMatches().length > 0 && listenState() === 'listening'}>
         <div class={styles.liveMatchPanel} data-testid="shazam-live-matches">
           <h4 class={styles.liveMatchHeading}>
-            Live Matches ({liveQueryNotes()} notes)
+            {withSlots(KARAOKE_SING.liveMatches(liveQueryNotes(), slots('n')), {
+              n: () => liveQueryNotes(),
+            })}
           </h4>
           <For each={liveMatches()}>
             {(match) => (
@@ -1125,7 +1126,7 @@ export function ShazamListen(props: ShazamListenProps) {
                   stopLiveMatching()
                   props.onAutoJump?.(match.candidate)
                 }}
-                title={`Open ${match.name} in stem mixer`}
+                title={KARAOKE_SING.openSong({ song: match.name })}
               >
                 <div class={styles.liveMatchRow}>
                   <span class={styles.liveMatchName}>{match.name}</span>
@@ -1156,20 +1157,20 @@ export function ShazamListen(props: ShazamListenProps) {
           onClick={() => void handleStop()}
           disabled={listenState() !== 'listening'}
           data-testid="shazam-stop-btn"
-          aria-label="Stop and match"
-          title="Stop and match"
+          aria-label={KARAOKE_SING.stopAndMatch}
+          title={KARAOKE_SING.stopAndMatch}
         >
-          <MagnifyingGlass /> Stop & Match
+          <MagnifyingGlass /> {KARAOKE_SING.stopAndMatchLabel}
         </button>
         <button
           class={styles.cancelBtn}
           onClick={handleCancel}
           disabled={listenState() === 'processing' || listenState() === 'error'}
           data-testid="shazam-cancel"
-          aria-label="Cancel"
-          title="Cancel"
+          aria-label={KARAOKE_SONG_CARD.cancel}
+          title={KARAOKE_SONG_CARD.cancel}
         >
-          <X /> Cancel
+          <X /> {KARAOKE_SONG_CARD.cancel}
         </button>
       </div>
 
@@ -1178,7 +1179,7 @@ export function ShazamListen(props: ShazamListenProps) {
           <div class={styles.resultCard}>
             <Show when={listenState() === 'processing'}>
               <div class={styles.spinner} />
-              <p class={styles.resultText}>Matching your melody...</p>
+              <p class={styles.resultText}>{KARAOKE_SING.matching}</p>
             </Show>
             <Show when={listenState() === 'error'}>
               <svg
@@ -1195,29 +1196,28 @@ export function ShazamListen(props: ShazamListenProps) {
                 <line x1="12" y1="8" x2="12" y2="12" />
                 <line x1="12" y1="16" x2="12.01" y2="16" />
               </svg>
-              <p class={styles.resultText}>{errorMessage()}</p>
+              <p class={styles.resultText}>{KARAOKE_SING.trouble(trouble())}</p>
               <div class={styles.resultActions}>
                 <button
                   class={styles.retryBtn}
                   onClick={handleRetry}
                   data-testid="shazam-retry-btn"
-                  aria-label="Try again"
-                  title="Try again"
+                  aria-label={KARAOKE_STAGE.tryAgain}
+                  title={KARAOKE_STAGE.tryAgain}
                 >
-                  <RotateCcw /> Try Again
+                  <RotateCcw /> {KARAOKE_SING.tryAgain}
                 </button>
                 <button
                   class={styles.resultDismiss}
                   onClick={() => {
                     setListenState('idle')
-                    setErrorMessage('')
                     pitchHistory = []
                   }}
                   data-testid="shazam-dismiss-btn"
-                  aria-label="Cancel"
-                  title="Cancel"
+                  aria-label={KARAOKE_SONG_CARD.cancel}
+                  title={KARAOKE_SONG_CARD.cancel}
                 >
-                  <X /> Cancel
+                  <X /> {KARAOKE_SONG_CARD.cancel}
                 </button>
               </div>
             </Show>
@@ -1233,10 +1233,10 @@ export function ShazamListen(props: ShazamListenProps) {
           class={styles.uploadLink}
           onClick={() => props.onSwitchToUpload()}
           data-testid="shazam-upload-link"
-          aria-label={SONGS_LINK_LABEL}
-          title={SONGS_LINK_LABEL}
+          aria-label={songsLinkLabel()}
+          title={songsLinkLabel()}
         >
-          <FileUpload /> {SONGS_LINK_LABEL}
+          <FileUpload /> {songsLinkLabel()}
         </button>
       )}
     </div>
