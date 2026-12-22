@@ -504,6 +504,33 @@ another surface's word in a placeholder.**
   holds there, and the comment over `BUDGETS` says what a longer one does
   (the button cuts it short with "…").
 
+**A name the server sends for one of the app's own, and words that a shell
+and a lazy room both say.**
+
+- The app writes the name of a thing of its own from a message, even where
+  the server sends one with the row: the Founder on a Legend's board
+  (`entry.isFounder` in `LegendDoor.tsx`) and the ladder's last rung, which
+  arrives as "???" (`rung.isMystery` in `league-lines.ts`). The row's flag
+  picks the message, never the name it came with, and the pin draws the row
+  with the name the server sends today. A singer's name, a Legend's title
+  and the six rungs' names stay as they are sent.
+- A room that loads on demand, and what speaks of it outside the room (the
+  More sheet's row, a card in the Sing room), take a messages module each:
+  `legend-card.messages.ts` loads with the app, and
+  `legend-room.messages.ts` stays in the room's chunk. The shell reads its
+  own through a file that reads nothing of the room's (`legend-close.ts`): a
+  lines file over both modules would bring the room's into the main chunk.
+  A build's chunks show it.
+- A button whose English already runs into its padding has that English's
+  length for its budget, no more, and the comment over `BUDGETS` says so
+  (`back` in `legend-room.messages.ts`).
+- A walk opens the screen in English, turns the app to the pseudo-language
+  with the screen open, and sweeps then (`leftInEnglish` in
+  `legend-pseudo.test.tsx`). A word read once, as the screen mounted, stays
+  in English and is listed; a walk that mounts the screen in the
+  pseudo-language passes it. It counts the lines it swept too, so a state
+  that drew nothing fails.
+
 **The Ear Lab: what a station hands the two drill shells, and a count in
 words.**
 
