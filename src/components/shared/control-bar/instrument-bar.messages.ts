@@ -8,7 +8,9 @@
 // speed and the zoom. Its buttons show symbols: these words are their names
 // to a screen reader, and on a computer the tip that shows when the pointer
 // rests on one. Both bars say the same words for the same control, and so
-// does the Piano room of a phone held upright, which has no bar.
+// does the Piano room of a phone held upright, which has no bar. So do the
+// Guitar room's 3D view, for play, pause, the tempo and the zoom, and its
+// drum machine, for the tempo.
 //
 //   a MIDI keyboard  a piano keyboard connected to the device, "MIDI" kept
 //                    as it is

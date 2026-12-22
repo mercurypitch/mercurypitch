@@ -19,7 +19,9 @@ import { defineCopy, plural, select } from '@/lib/i18n/copy'
 const EN = {
   // The box's name, for a screen reader.
   name: 'Run score',
-  // Its first line, in small capitals.
+  // Its first line, in small capitals. The Guitar room's 3D view has a card
+  // of its own with the same first line, and words of its own under it
+  // (guitar-3d.messages.ts).
   complete: 'Complete',
   // The grade, by the share of the score: from 90 in 100, from 80, from 65,
   // from 50, and under it.

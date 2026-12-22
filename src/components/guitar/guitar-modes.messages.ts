@@ -47,7 +47,8 @@ const EN = {
     chromatic: 'Chromatic',
   }),
   // A mode's name in the list. "Adaptive Jam" also stands over the neck,
-  // before what that mode says.
+  // before what that mode says, and "Tuner" and "Riff Tracker" are the
+  // headings of the panels those two put in the neck's place, in capitals.
   mode: 'Mode',
   modeName: select({
     explore: 'Explore',

@@ -11,6 +11,7 @@
 import type { Accessor } from 'solid-js'
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js'
 import { listAudioInputs, listAudioOutputs } from '@/lib/mic-manager'
+import { GUITAR_TOOLS } from './guitar-tools.messages'
 
 // TODO (after the next release): migrate onto @irchiinnuss/audio-io.
 //
@@ -75,39 +76,39 @@ export function AudioDeviceSettings(props: AudioDeviceSettingsProps) {
     })
   })
 
-  const label = (d: MediaDeviceInfo, i: number, kind: string) =>
-    d.label !== '' ? d.label : `${kind} ${i + 1}`
+  const inputLabel = (d: MediaDeviceInfo, i: number) =>
+    d.label !== '' ? d.label : GUITAR_TOOLS.inputNumber({ n: i + 1 })
+  const outputLabel = (d: MediaDeviceInfo, i: number) =>
+    d.label !== '' ? d.label : GUITAR_TOOLS.outputNumber({ n: i + 1 })
 
   return (
     <div class="gp-devices">
       <div class="gp-devices-row">
-        <span class="gp-devices-label">Input</span>
+        <span class="gp-devices-label">{GUITAR_TOOLS.input}</span>
         <select
           class="gp-devices-select"
           value={props.inputDeviceId()}
           onChange={(e) => props.setInputDevice(e.currentTarget.value)}
         >
-          <option value="">System default</option>
+          <option value="">{GUITAR_TOOLS.systemDefault}</option>
           <For each={inputs()}>
-            {(d, i) => (
-              <option value={d.deviceId}>{label(d, i(), 'Input')}</option>
-            )}
+            {(d, i) => <option value={d.deviceId}>{inputLabel(d, i())}</option>}
           </For>
         </select>
       </div>
 
       <Show when={props.outputSupported}>
         <div class="gp-devices-row">
-          <span class="gp-devices-label">Output</span>
+          <span class="gp-devices-label">{GUITAR_TOOLS.output}</span>
           <select
             class="gp-devices-select"
             value={props.outputDeviceId()}
             onChange={(e) => props.setOutputDevice(e.currentTarget.value)}
           >
-            <option value="">System default</option>
+            <option value="">{GUITAR_TOOLS.systemDefault}</option>
             <For each={outputs()}>
               {(d, i) => (
-                <option value={d.deviceId}>{label(d, i(), 'Output')}</option>
+                <option value={d.deviceId}>{outputLabel(d, i())}</option>
               )}
             </For>
           </select>
@@ -115,8 +116,8 @@ export function AudioDeviceSettings(props: AudioDeviceSettingsProps) {
       </Show>
 
       <div class="gp-devices-row">
-        <span class="gp-devices-label">Signal</span>
-        <div class="gp-devices-meter" title="Live input level">
+        <span class="gp-devices-label">{GUITAR_TOOLS.signal}</span>
+        <div class="gp-devices-meter" title={GUITAR_TOOLS.levelTip}>
           <div
             class="gp-devices-meter-fill"
             style={{ width: `${Math.min(100, Math.round(level() * 250))}%` }}
@@ -126,7 +127,7 @@ export function AudioDeviceSettings(props: AudioDeviceSettingsProps) {
 
       <Show when={!hasLabels()}>
         <div class="gp-devices-hint">
-          <span>Turn the input on to see device names and signal.</span>
+          <span>{GUITAR_TOOLS.turnOnInput}</span>
           <button
             class="gp-btn"
             onClick={() => {
@@ -134,7 +135,7 @@ export function AudioDeviceSettings(props: AudioDeviceSettingsProps) {
               window.setTimeout(() => void refresh(), 600)
             }}
           >
-            Enable input
+            {GUITAR_TOOLS.enableInput}
           </button>
         </div>
       </Show>

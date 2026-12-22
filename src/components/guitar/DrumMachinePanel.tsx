@@ -4,32 +4,24 @@
 
 import type { Component } from 'solid-js'
 import { createEffect, createSignal, For, onCleanup, untrack } from 'solid-js'
+import { INSTRUMENT_BAR } from '@/components/shared/control-bar/instrument-bar.messages'
 import type { DrumMachine } from '@/lib/guitar/drum-machine'
 import type { DrumPattern, DrumSound, PresetName, } from '@/lib/guitar/drum-machine'
 import { DRUM_SOUNDS } from '@/lib/guitar/drum-machine'
+import { GUITAR_TOOLS } from './guitar-tools.messages'
 
 interface DrumMachinePanelProps {
   drumMachine: DrumMachine
 }
 
-const SOUND_LABELS: Record<DrumSound, string> = {
-  kick: 'Kick',
-  snare: 'Snare',
-  'hh-closed': 'HH C',
-  'hh-open': 'HH O',
-  'tom-high': 'Tom H',
-  'tom-mid': 'Tom M',
-  'tom-low': 'Tom L',
-  crash: 'Crash',
-}
-
-const PRESET_LABELS: { value: PresetName; label: string }[] = [
-  { value: 'basic-rock', label: 'Basic Rock' },
-  { value: 'funk', label: 'Funk' },
-  { value: 'hip-hop', label: 'Hip Hop' },
-  { value: 'jazz', label: 'Jazz' },
-  { value: 'latin', label: 'Latin' },
-  { value: 'empty', label: 'Empty' },
+/** The presets, in the order the list offers them. */
+const PRESETS: readonly PresetName[] = [
+  'basic-rock',
+  'funk',
+  'hip-hop',
+  'jazz',
+  'latin',
+  'empty',
 ]
 
 export const DrumMachinePanel: Component<DrumMachinePanelProps> = (props) => {
@@ -120,34 +112,38 @@ export const DrumMachinePanel: Component<DrumMachinePanelProps> = (props) => {
   return (
     <div class="drum-machine-panel">
       <div class="dm-header">
-        <h3 class="dm-title">Drum Machine</h3>
+        <h3 class="dm-title">{GUITAR_TOOLS.drumMachine}</h3>
         <button class="dm-btn dm-btn-play" onClick={handleTogglePlay}>
-          {playing() ? 'Stop' : 'Play'}
+          {playing() ? GUITAR_TOOLS.stop : GUITAR_TOOLS.play}
         </button>
-        <div class="dm-status">{playing() ? 'Playing' : 'Stopped'}</div>
+        <div class="dm-status">
+          {GUITAR_TOOLS.drumsAre(playing() ? 'playing' : 'stopped')}
+        </div>
       </div>
 
       {/* Preset selector */}
       <div class="dm-control-row">
-        <label class="dm-label">Preset</label>
+        <label class="dm-label">{GUITAR_TOOLS.preset}</label>
         <select
           class="dm-select"
           onChange={(e) =>
             handlePresetChange(e.currentTarget.value as PresetName)
           }
         >
-          <For each={PRESET_LABELS}>
-            {(p) => <option value={p.value}>{p.label}</option>}
+          <For each={PRESETS}>
+            {(name) => (
+              <option value={name}>{GUITAR_TOOLS.presetName(name)}</option>
+            )}
           </For>
         </select>
         <button class="dm-btn dm-btn-clear" onClick={handleClear}>
-          Clear
+          {GUITAR_TOOLS.clear}
         </button>
       </div>
 
       {/* BPM control */}
       <div class="dm-control-row">
-        <label class="dm-label">BPM</label>
+        <label class="dm-label">{INSTRUMENT_BAR.bpm}</label>
         <input
           type="range"
           class="dm-slider"
@@ -185,9 +181,11 @@ export const DrumMachinePanel: Component<DrumMachinePanelProps> = (props) => {
                 <button
                   class="dm-sound-trigger"
                   onClick={() => handleTrigger(sound)}
-                  title={`Test ${SOUND_LABELS[sound]}`}
+                  title={GUITAR_TOOLS.testDrum({
+                    drum: GUITAR_TOOLS.drumName(sound),
+                  })}
                 >
-                  {SOUND_LABELS[sound]}
+                  {GUITAR_TOOLS.drumName(sound)}
                 </button>
               </div>
               <For each={Array.from({ length: 16 }, (_, i) => i)}>
@@ -200,7 +198,10 @@ export const DrumMachinePanel: Component<DrumMachinePanelProps> = (props) => {
                       'dm-step-current': step === currentStep(),
                     }}
                     onClick={() => handleToggleStep(sound, step)}
-                    title={`${SOUND_LABELS[sound]} step ${step + 1}`}
+                    title={GUITAR_TOOLS.drumStep({
+                      drum: GUITAR_TOOLS.drumName(sound),
+                      n: step + 1,
+                    })}
                   />
                 )}
               </For>
@@ -214,7 +215,9 @@ export const DrumMachinePanel: Component<DrumMachinePanelProps> = (props) => {
         <For each={DRUM_SOUNDS}>
           {(sound) => (
             <div class="dm-volume-row">
-              <label class="dm-volume-label">{SOUND_LABELS[sound]}</label>
+              <label class="dm-volume-label">
+                {GUITAR_TOOLS.drumName(sound)}
+              </label>
               <input
                 type="range"
                 class="dm-volume-slider"

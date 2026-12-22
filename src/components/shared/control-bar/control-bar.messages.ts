@@ -25,6 +25,8 @@ const EN = {
   clearLoop: 'Clear loop points',
 
   // ── The bar's grip, and its hide and show buttons ──
+  // The grip's name, also on the bar of the Guitar room's 3D view, which has
+  // a tip of its own (guitar-3d.messages.ts).
   moveBar: 'Move control bar',
   // The grip's tip: a drag moves the bar, a click docks it at the other
   // edge.

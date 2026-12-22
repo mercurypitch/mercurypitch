@@ -383,7 +383,10 @@ from the file size ratchets ([METRICS.md](METRICS.md)).
   the other texts of its row at the length of theirs, and shorten the budget
   of whatever wraps, is cut or leaves its box. Seven of the Karaoke studio's
   budgets were too long by a character or two (`karaoke-studio.messages.ts`,
-  `karaoke-playlists.messages.ts`, `karaoke-song-card.messages.ts`).
+  `karaoke-playlists.messages.ts`, `karaoke-song-card.messages.ts`). Fill a
+  slot that takes one word with letters alone, since a space is narrower than
+  any letter: with one in the text, a stop of the Guitar's signal flow, 62 px
+  wide, passed at 10, and a word of 10 is 64 px (`guitar-tools.messages.ts`).
 - Budgets cost a phone nothing: the tests read them and a build leaves them
   out (`withoutLimits` in `scripts/vite-i18n-languages.mjs`). It knows
   `{ budgets: BUDGETS }` and a table written in its place, and fails the
@@ -488,7 +491,10 @@ build opens.**
   (`micUnavailable`). A finished run is `RUN_SCORE.name`, its first line
   `RUN_SCORE.complete`, `runGrade(percent)` and `runFacts(notes, maxCombo)`
   (`src/components/shared/run-score-copy.ts`): a page hands them its numbers
-  and keeps no grades of its own. What one room alone says goes in that
+  and keeps no grades of its own. The Guitar's 3D view reads the bar's words
+  as well, but its card's English is another ("Keep practicing!", "12×
+  combo"), so past `RUN_SCORE.complete` that card has its own words
+  (`guitar-3d.messages.ts`). What one room alone says goes in that
   room's module (`PIANO_ROOM`, `GUITAR_ROOM`), and so do the words on a text
   button of its own that the bar has a symbol for: Play, Pause and Stop
   share a full row in Transcribe (`playAudio` in `guitar-modes.messages.ts`),
@@ -509,6 +515,11 @@ kept for later.**
   melody's chip, which wraps under them) takes nothing from either budget.
   A control that caps its own width (a `<select>` at `max-width: 170px` in
   the options sheet) is measured to its cap, not to the room beside it.
+- A row that scrolls sideways cuts no word off, however long: the bar over
+  the Guitar's 3D view is 1,272 px wide in a window of 338. Its limits keep
+  what a player reads together inside the window at once: three switches, the
+  speed beside its three choices, a step beside the button that starts the
+  loop (`BUDGETS` in `guitar-3d.messages.ts`).
 - A line that may wrap is a tight slot where its second line pushes
   something off. On a sheet with its buttons at the foot, the Cloud offer,
   that line comes out of the empty room over them. Measure the room with a
@@ -690,7 +701,12 @@ and a lazy room both say.**
   `legend-pseudo.test.tsx`). A word read once, as the screen mounted, stays
   in English and is listed; a walk that mounts the screen in the
   pseudo-language passes it. It counts the lines it swept too, so a state
-  that drew nothing fails. A sheet drawn through a `Portal` stands beside
+  that drew nothing fails. `turned(root, names)`
+  (`src/tests/helpers/language-turned.ts`) does the three for a bar of
+  symbols: the lines before the turn, the lines after it, and those that
+  still hold a plain letter. Name to it only what this screen writes plain:
+  "Hz", named out of habit, hid a tip left in English whose one word it was
+  (`guitar-tools-pseudo.test.tsx`). A sheet drawn through a `Portal` stands beside
   the test's container, so a walk of a screen that has one sweeps
   `document.body` (`src/features/ear-lab/merc/bench-pseudo.test.tsx`).
 - What a screen keeps in `localStorage` (a list closed, a view chosen) is
@@ -884,6 +900,14 @@ loads.**
   next one follows the language, and measure its budget with `measureText`
   in the canvas's own font. What stays for some frames (the judgment that
   flies up in `GuitarFretboardCanvas.tsx`) keeps its kind, never its word.
+- A canvas that paints only when something changes has no next frame, and at
+  rest it keeps the language it was painted in. The effect that asks for a
+  paint reads a message the canvas draws beside the rest of what it follows
+  (`void GUITAR_3D.fullBend` in `GuitarTab3DView.tsx`), and a test turns the
+  language with nothing else moving and waits for a paint. Of what stands
+  beside a note there, the signs of tablature (H, P, PM, ½) are data, as the
+  names of notes are, and what the app shortens for itself ("pre", "rel",
+  "hold") is a message.
 - A canvas that lays its own words out needs more than one line's width. The
   share card (`src/features/progress/share-card.ts`) wraps a claim, cuts its
   last line with "…" and draws a long figure smaller. Its room was measured

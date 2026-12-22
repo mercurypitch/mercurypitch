@@ -16,6 +16,7 @@
 import { mat4 } from 'wgpu-matrix'
 import type { GuitarBendType } from '@/lib/guitar/guitar-notation'
 import type { GuitarSlideType } from '@/lib/guitar/guitar-notation'
+import { GUITAR_3D } from '../../guitar-3d.messages'
 import type { CameraState } from '../camera'
 import { cameraEye, DEFAULT_CAMERA } from '../camera'
 import { nextTabEvent, visibleTabEvents, visibleTabNotes, } from '../compile-tab-notes'
@@ -47,8 +48,8 @@ export function bendAmountLabel(semitones: number): string {
   const amount = Math.abs(semitones)
   if (Math.abs(amount - 0.5) < 0.05) return '¼'
   if (Math.abs(amount - 1) < 0.05) return '½'
-  if (Math.abs(amount - 2) < 0.05) return 'full'
-  return `${amount.toFixed(1)} st`
+  if (Math.abs(amount - 2) < 0.05) return GUITAR_3D.fullBend
+  return GUITAR_3D.semitones(amount, { n: amount.toFixed(1) })
 }
 
 export type BendVisualMotion = 'up' | 'down' | 'up-down' | 'hold'
@@ -1303,18 +1304,15 @@ export class Canvas2dTabRenderer implements TabRenderer {
           ctx.stroke()
           ctx.fillStyle = ink
           ctx.textAlign = 'left'
-          const prefix = technique.bendType.startsWith('prebend')
-            ? 'pre '
+          const amount = bendAmountLabel(technique.semitones)
+          const label = technique.bendType.startsWith('prebend')
+            ? GUITAR_3D.bend('pre', { amount })
             : motion === 'down'
-              ? 'rel '
+              ? GUITAR_3D.bend('release', { amount })
               : motion === 'hold'
-                ? 'hold '
-                : ''
-          ctx.fillText(
-            `${prefix}${bendAmountLabel(technique.semitones)}`,
-            head.x + 15,
-            topY + 1,
-          )
+                ? GUITAR_3D.bend('hold', { amount })
+                : amount
+          ctx.fillText(label, head.x + 15, topY + 1)
           ctx.textAlign = 'center'
           continue
         }
