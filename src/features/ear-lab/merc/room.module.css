@@ -44,6 +44,10 @@
      EarRoomShell.module.css). */
   z-index: var(--room-layer, 40);
   display: grid;
+  /* As wide as the screen, whatever stands in it: an auto column took the
+     width of the longest line that cannot break, and on a 320 px phone the
+     run's pill pushed the pads and Next past the edge in Spanish. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   /* Clip, not hidden: a hidden box is still a scroll container, and a
      focus move scrolled the room sideways. */
@@ -316,8 +320,10 @@
   color: #efe9ff;
 }
 
+/* The words keep their room, and the trace gives way beside a long one. */
 .trace {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   display: block;
 }
 
