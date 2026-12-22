@@ -182,3 +182,19 @@ describe('the phone block', () => {
     expect(css).toContain('@media (prefers-reduced-motion: reduce)')
   })
 })
+
+describe('the box under the dock', () => {
+  it('is as tall as the tuner and the riff tracker, for the page to scroll', () => {
+    // The box hides what is taller than it is, and only the page scrolls. At
+    // a height of its own it cut off the tuner's reading on a phone held
+    // sideways, with no way to bring it up.
+    const holds = ruleBody(css, '#guitar-fretboard-container.gp-holds-panel')
+    expect(holds).toContain('flex: 1 0 auto')
+    expect(ruleBody(css, '#guitar-fretboard-container')).toContain(
+      'overflow: hidden',
+    )
+    expect(ruleBody(css, '#guitar-practice-panel')).toContain(
+      'overflow-y: auto',
+    )
+  })
+})

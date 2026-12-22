@@ -666,38 +666,46 @@ export function GuitarTab3DView(props: GuitarTab3DViewProps) {
       >
         {props.fallbackText?.() ?? GUITAR_3D.canvasText}
       </canvas>
-      <Show
-        when={
-          props.showGizmo?.() ??
-          (props.controls === undefined || props.controls.showGizmo())
-        }
-      >
-        <NavGizmo
-          camera={camera}
-          onOrbit={orbit}
-          onPan={pan}
-          onZoom={zoom}
-          onReset={resetCamera}
-          onSnapAxis={snapToAxis}
-        />
-      </Show>
-      <Show when={props.controls}>
-        {(controls) => <Tab3DHud controls={controls()} />}
-      </Show>
-      <Show
-        when={
-          props.controls?.showInputMonitor() === true ? props.controls : null
-        }
-      >
-        {(controls) => (
-          <Tab3DInputMonitor
-            controls={controls()}
-            fallingNotes={props.fallingNotes}
-            playheadBeat={props.playheadBeat}
-            songBpm={controls().songBpm}
-          />
-        )}
-      </Show>
+      {/* What stands over the canvas is laid out in one grid
+          (guitar-practice.css), so no panel can lie over another. */}
+      <div class="gp-tab3d-overlays">
+        <div class="gp-tab3d-grid">
+          <Show
+            when={
+              props.showGizmo?.() ??
+              (props.controls === undefined || props.controls.showGizmo())
+            }
+          >
+            <NavGizmo
+              camera={camera}
+              onOrbit={orbit}
+              onPan={pan}
+              onZoom={zoom}
+              onReset={resetCamera}
+              onSnapAxis={snapToAxis}
+            />
+          </Show>
+          <Show when={props.controls}>
+            {(controls) => <Tab3DHud controls={controls()} />}
+          </Show>
+          <Show
+            when={
+              props.controls?.showInputMonitor() === true
+                ? props.controls
+                : null
+            }
+          >
+            {(controls) => (
+              <Tab3DInputMonitor
+                controls={controls()}
+                fallingNotes={props.fallingNotes}
+                playheadBeat={props.playheadBeat}
+                songBpm={controls().songBpm}
+              />
+            )}
+          </Show>
+        </div>
+      </div>
     </div>
   )
 }

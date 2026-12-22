@@ -132,10 +132,6 @@ export function NavGizmo(props: NavGizmoProps) {
     <div
       class="gp-tab3d-gizmo"
       style={{
-        position: 'absolute',
-        right: '10px',
-        bottom: '10px',
-        'z-index': '5',
         display: 'flex',
         'flex-direction': 'column',
         'align-items': 'center',
