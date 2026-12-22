@@ -224,6 +224,11 @@ describe('a width asked by a container query', () => {
     },
   )
 
+  it("Merc's row is as tall as his words where the console scrolls", () => {
+    const row = rules(css(SHEETS.room)).find((rule) => rule.head === '.mercRow')
+    expect(row?.body).toMatch(/\sflex: none;/u)
+  })
+
   it("an interval's name in two lines makes its key taller", () => {
     const key = rules(css(SHEETS.room)).find(
       (rule) => rule.head === ".pads[data-shape='grid34'] .pad",

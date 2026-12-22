@@ -362,8 +362,12 @@
   container: merc-console / inline-size;
 }
 
+/* It never shrinks: on a phone on its side the console may scroll, and a
+   row pressed down to its least height let the first of his lines out
+   over the console's top, where no scroll reaches. */
 .mercRow {
   position: relative;
+  flex: none;
   display: flex;
   align-items: flex-end;
   gap: 6px;

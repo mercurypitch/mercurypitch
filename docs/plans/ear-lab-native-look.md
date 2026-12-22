@@ -262,6 +262,25 @@ taller than the room. Now:
   640 px column in the middle of a wide screen, as every sheet in the app now
   does (the shared mobile `Sheet`).
 
+On the smallest phones (22 Dec): 320 px is an iPhone with Display Zoom on,
+360 px most Android phones, 375 px the iPhone SE and mini. Gravity's twelve
+keys stood in one row there, 17 to 21 px wide: the query that breaks the row
+asked the pads' own box, and a container query never styles the container
+itself. At 320 px Echo's and Span's keys ran off the screen and Leap's names
+out of their keys. Now:
+
+- The pads ask the console's width. Gravity's twelve stand in two rows of
+  six from 360 px up, 44 px or more each.
+- At 320 px, and on such a phone on its side, seven or eight keys stand in
+  two rows of four and twelve in three, 59 px wide or more.
+- An interval's key grows where its name takes two lines ("Perfect 5th").
+- A station's card says its count of drills in full, on a second line where
+  one is too short. At 320 px its icon stands over its name.
+- Merc's row keeps its height where the console scrolls: on a phone on its
+  side the first of three lines went out over the console's top.
+- Still to do: on a phone on its side, Leap's "Hear it again" lies under the
+  fold.
+
 ## How each PR is checked
 
 - The repo's checks: `pnpm check`, the native app's `check`, `pnpm arch`,
