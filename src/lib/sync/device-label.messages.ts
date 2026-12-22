@@ -35,13 +35,15 @@ export const SYNC_DEVICE_ENGLISH: SyncDeviceMessages = EN
 
 /**
  * A name's tightest place is the sync chip, after "Sync ready: ", in a line
- * that is cut at 40 characters on a phone (sync-summary.messages.ts).
+ * that is cut at 40 characters on a phone (sync-summary.messages.ts). The
+ * name and the words around it share those 40: 19 for a name, "el teléfono
+ * Android" with its article, and 21 for the rest.
  */
-const BUDGETS = { device: 16 } as const
+const BUDGETS = { device: 19 } as const
 
 export const SYNC_DEVICE = /* @__PURE__ */ defineCopy(
   'i18n:sync-device',
   EN,
-  {},
+  { es: () => import('./device-label.messages.es') },
   { budgets: BUDGETS },
 )

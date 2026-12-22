@@ -122,6 +122,6 @@ const BUDGETS = {
 export const SERVER_ANSWERS = /* @__PURE__ */ defineCopy(
   'i18n:server-answers',
   EN,
-  {},
+  { es: () => import('./server-answers.messages.es') },
   { budgets: BUDGETS },
 )

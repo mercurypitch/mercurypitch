@@ -37,4 +37,8 @@ export type SyncSessionMessages = typeof EN
 /** The lines in English: a song without a name goes to the far side so. */
 export const SYNC_SESSION_ENGLISH: SyncSessionMessages = EN
 
-export const SYNC_SESSION = /* @__PURE__ */ defineCopy('i18n:sync-session', EN)
+export const SYNC_SESSION = /* @__PURE__ */ defineCopy(
+  'i18n:sync-session',
+  EN,
+  { es: () => import('./sync-session.messages.es') },
+)
