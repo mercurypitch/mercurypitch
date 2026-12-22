@@ -43,6 +43,7 @@
   width: min(420px, calc(100vw - 24px));
   z-index: var(--z-toast, 20000);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   min-height: 44px;
@@ -118,10 +119,13 @@
   }
 }
 
-/* The whole pill is the dismiss: a tap, or a swipe up. */
+/* The whole pill is the dismiss: a tap, or a swipe up. Its words keep 150 px,
+   about twenty characters a line: 202 px with the icon and the padding. Where
+   an action beside them would leave less, a wide word in a translation or a
+   narrow phone, the action takes the line below. */
 .mp-notice-pill__body {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 202px;
   align-items: center;
   gap: 8px;
   min-width: 0;
@@ -194,8 +198,12 @@
 .mp-notice-pill__actions {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 4px;
+  max-width: 100%;
+  margin-left: auto;
 }
 
 /* A notice that carries an action keeps it as a real control: 44 px. */
