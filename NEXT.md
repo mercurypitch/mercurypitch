@@ -8797,3 +8797,12 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - Next: the branch (LOCALES, `CFBundleLocalizations`, `es.lproj/InfoPlist.strings`, `locales_config.xml`), to stand unmerged until the owner has read the Spanish and the shared parts' Spanish is in.
 
 **Next agents:** numbers-1 when shared-2 is done (`sent-numbers-1.txt`: fill `@@WHO@@`; #1618 and #1619 are merged, #1622 touches `LitProbe.tsx`, `wild.ts`, `item-bank.ts`); the German glossary draft when reader 5 is done; shared-3 when shared-1 is done.
+
+## 22 December, 23:25 UTC
+
+**main is 2ee1358a7.** Merged since the last entry: #1621 (reader 4: Progress, Leagues, Legend) and #1622 (a minor song's own scale beside the orb in Home in the Wild). No pull request of mine is open. The container was restarted at 23:03; the five-hour limit reset at 23:00 (the next about 04:00); the weekly one resets Thu 24 Dec, 01:00.
+
+- **Reader 5's corrections** (Karaoke, Piano, Guitar, Cloud: 32 findings, 59 texts, all taken) are written: `/home/user/wt/karaoke-words`, `feat/karaoke-spanish-second-read`, d1e120130, with the glossary rows (`$S/karaoke-words/tools/glossary.py`, run, never again; `apply.py` with reader 5's findings is run too). Gates by `$S/karaoke-words/tools/gates.sh`, codes in `logs/exits.txt`. Then the pull request, its text listing the changed lines on money, the server and deletion.
+- **The release branch**: `/home/user/wt/spanish-release`, `feat/spanish-release`, two commits on 2ee1358a7 (2eda94a14 the store column with Spanish; c2019a268 what iOS and Android read). `store-languages.test.ts` fails for each of seven lists with Spanish taken out (`$S/spanish-release/tools/mutants.sh`). App check, store build and app tests are queued (`tools/gates.sh`). It opens as a DRAFT only when every surface has its Spanish, and is merged only after the owner has read the Spanish.
+- **Agents**: shared-2's builder ((builder), last gates, head 76de8fdf9), shared-1's ((builder), last gates, d04950a2c), the German glossary draft ((builder), `/home/user/wt/glossary-de`, notes in `$S/glossary-de/`).
+- A remote branch cannot be deleted from here (403): `feat/english-copy-4` stays on the remote; its content is on main (#1617, #1619).

@@ -2,7 +2,7 @@
 // { "i18n:x": { es: { key: text | { form: text } }, en: {...}, budgets: {...} } }
 import { readFileSync } from 'node:fs'
 
-const ROOT = '/home/user/wt/copy-4/'
+const ROOT = '/home/user/wt/base/'
 const MODULES = [
   'src/components/add-lyrics',
   'apps/mercurypitch/src/shell/settings/cloud-group.cloud',

@@ -38,7 +38,7 @@ Neither protocol's number changes.
 - **Pins first.** Seven files, 108 tests, hold every sentence to the letter, with the frames it goes in. They pass on the commit before the move and are the same after it.
 - **All four pairings**, with the real frames: new to new in two languages, new to old, old to new, and old to old as today. 41 tests run two whole sessions, a language each. The same pairings also ran against `main`'s own older code, and in two real browsers linked to each other.
 - **Walks.** The dialog, the chip and the stage are turned to the pseudo-language as they stand, and searched for a word left in English.
-- **They can fail.** @@CANFAIL@@
+- **They can fail.** 59 mistakes a move like this can make were put in one at a time, and each turned a test red. Then a letter was changed at each end of every English string, 204 runs. One change went unseen, in "Encoding produced no output.", whose English stands in two places; the last commit adds the test that holds the two equal.
 - **`scripts/i18n-english-diff.mjs` ends 1**, on "Preparing", which the old code wrote through a table inside a template (`sync-ui-store.ts:60`; held by `sync-summary-english.test.ts`), and on the four new lines for an iPad and a tablet (`tv-stage-words.test.ts`). It also asks for the pin of each line the old code built from values:
 
 | Lines | Held by |
@@ -49,7 +49,27 @@ Neither protocol's number changes.
 
 ## Proof
 
-@@PROOF@@
+| Gate | Result |
+| --- | --- |
+| `scripts/i18n-english-diff.mjs` | ends 1, see above |
+| `src/lib/sync`, the two-device walk and the pins | 258 tests in 12 files pass |
+| Typecheck, root | clean |
+| Layers, index | no new import that the metrics forbid, up to date |
+
+Those ran on this head. One commit before it, which differs by one test:
+
+| Gate | Result |
+| --- | --- |
+| `vitest related` over the changed sources | 2,754 tests in 211 files pass |
+| `src/lib/i18n`, the app's catalogs, its TV and infrastructure tests | 321 tests in 31 files pass |
+| `test:scripts` | 416 pass |
+| Typecheck, app; prettier on the changed files | clean |
+| Of the same code before the last rebase: ESLint on the changed files | clean |
+| Of the same code before the last rebase: builds and their asserts | the store's contents and all contents pass; the website's seven asserts pass |
+
+**Screenshots.** Two real browsers, linked to each other as two devices, and the pages a TV and a Chromecast load, each against `main`'s own build. In English all are the same to the pixel: 11 of the two devices, 6 of the TV's page, 6 of the Cast page, and the 24 of the repository's own `probe-tv-stage.mjs`. `main`'s pages, sent the new words, draw what they drew without them. In the pseudo-language each of two linked devices writes the same reason in its own language, with the same sizes.
+
+**Sizes.** The native main chunk grows by 7,525 bytes. On the website the main page's first paint grows by 6 KB of 5,400 and the Karaoke pages' by 1 KB of 440. Drum Night (527,760 bytes) and Piano Night do not change. The page on the TV loads nothing of the language layer.
 
 ## Tests changed
 
