@@ -11,6 +11,7 @@ import { createSignal, Show } from 'solid-js'
 import { MicButton } from '@/components'
 import styles from '@/components/shared/control-bar/control-bar.module.css'
 import { IconClock, IconLabels, IconMidi, IconNotes, IconPause, IconPlay, IconStop, IconVolume, } from '@/components/shared/control-bar/icons'
+import { INSTRUMENT_BAR } from '@/components/shared/control-bar/instrument-bar.messages'
 import { NumberStepper } from '@/components/shared/control-bar/NumberStepper'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { webMidiAvailable } from '@/lib/web-midi'
@@ -42,6 +43,9 @@ interface GuitarControlBarProps {
 export const GuitarControlBar: Component<GuitarControlBarProps> = (props) => {
   const [pinned, setPinned] = createSignal(false)
   const stopped = () => !props.isPlaying() && !props.isPaused()
+  /** What the extra controls' button does next. */
+  const moreName = (): string =>
+    pinned() ? INSTRUMENT_BAR.hideExtraControls : INSTRUMENT_BAR.moreControls
 
   return (
     <div class={styles.bar} data-testid="guitar-control-bar">
@@ -58,8 +62,8 @@ export const GuitarControlBar: Component<GuitarControlBarProps> = (props) => {
             type="button"
             class={`${styles.hero} ${styles.heroPlay}`}
             data-testid="play-btn"
-            title="Play"
-            aria-label="Play"
+            title={INSTRUMENT_BAR.play}
+            aria-label={INSTRUMENT_BAR.play}
             onClick={() => void props.onPlay()}
           >
             <IconPlay />
@@ -70,8 +74,8 @@ export const GuitarControlBar: Component<GuitarControlBarProps> = (props) => {
             type="button"
             class={styles.hero}
             data-testid="pause-btn"
-            title="Pause"
-            aria-label="Pause"
+            title={INSTRUMENT_BAR.pause}
+            aria-label={INSTRUMENT_BAR.pause}
             onClick={() => void props.onPause()}
           >
             <IconPause />
@@ -82,8 +86,8 @@ export const GuitarControlBar: Component<GuitarControlBarProps> = (props) => {
             type="button"
             class={`${styles.hero} ${styles.heroPlay}`}
             data-testid="resume-btn"
-            title="Resume"
-            aria-label="Resume"
+            title={INSTRUMENT_BAR.resume}
+            aria-label={INSTRUMENT_BAR.resume}
             onClick={() => void props.onResume()}
           >
             <IconPlay />
@@ -94,8 +98,8 @@ export const GuitarControlBar: Component<GuitarControlBarProps> = (props) => {
           class={`${styles.btn} ${styles.stop}`}
           classList={{ [styles.btnDisabled]: stopped() }}
           data-testid="stop-btn"
-          title="Stop"
-          aria-label="Stop"
+          title={INSTRUMENT_BAR.stop}
+          aria-label={INSTRUMENT_BAR.stop}
           disabled={stopped()}
           onClick={() => void props.onStop()}
         >
@@ -116,10 +120,10 @@ export const GuitarControlBar: Component<GuitarControlBarProps> = (props) => {
           aria-pressed={props.midiConnected()}
           title={
             props.midiConnected()
-              ? 'Disconnect MIDI keyboard'
-              : 'Connect MIDI keyboard'
+              ? INSTRUMENT_BAR.disconnectMidi
+              : INSTRUMENT_BAR.connectMidi
           }
-          aria-label="Toggle MIDI keyboard"
+          aria-label={INSTRUMENT_BAR.toggleMidi}
           onClick={() => props.onMidiToggle()}
         >
           <IconMidi />
@@ -130,8 +134,8 @@ export const GuitarControlBar: Component<GuitarControlBarProps> = (props) => {
         class={styles.btn}
         classList={{ [styles.active]: props.showNoteLabels() }}
         aria-pressed={props.showNoteLabels()}
-        title="Toggle note labels"
-        aria-label="Toggle note labels"
+        title={INSTRUMENT_BAR.toggleNoteLabels}
+        aria-label={INSTRUMENT_BAR.toggleNoteLabels}
         onClick={() => props.onToggleNoteLabels()}
       >
         <IconLabels />
@@ -141,8 +145,8 @@ export const GuitarControlBar: Component<GuitarControlBarProps> = (props) => {
         class={styles.btn}
         classList={{ [styles.active]: props.showUserNotes() }}
         aria-pressed={props.showUserNotes()}
-        title="Toggle your played notes"
-        aria-label="Toggle your played notes"
+        title={INSTRUMENT_BAR.togglePlayedNotes}
+        aria-label={INSTRUMENT_BAR.togglePlayedNotes}
         onClick={() => props.onToggleUserNotes()}
       >
         <IconNotes />
@@ -162,8 +166,8 @@ export const GuitarControlBar: Component<GuitarControlBarProps> = (props) => {
           class={styles.btn}
           classList={{ [styles.active]: pinned() }}
           data-testid="guitar-more-toggle"
-          title={pinned() ? 'Hide extra controls' : 'More controls'}
-          aria-label={pinned() ? 'Hide extra controls' : 'More controls'}
+          title={moreName()}
+          aria-label={moreName()}
           aria-expanded={pinned()}
           onClick={() => setPinned((v) => !v)}
         >
@@ -182,7 +186,7 @@ export const GuitarControlBar: Component<GuitarControlBarProps> = (props) => {
                 min="40"
                 max="280"
                 value={props.bpm()}
-                aria-label="BPM"
+                aria-label={INSTRUMENT_BAR.bpm}
                 onInput={(e) =>
                   props.onBpmChange(
                     Math.max(
@@ -206,7 +210,7 @@ export const GuitarControlBar: Component<GuitarControlBarProps> = (props) => {
               min="40"
               max="280"
               value={props.bpm()}
-              aria-label="BPM slider"
+              aria-label={INSTRUMENT_BAR.bpmSlider}
               onInput={(e) => props.onBpmChange(Number(e.currentTarget.value))}
             />
           </div>
@@ -221,7 +225,7 @@ export const GuitarControlBar: Component<GuitarControlBarProps> = (props) => {
               min="0"
               max="80"
               value={props.volume()}
-              aria-label="Volume"
+              aria-label={INSTRUMENT_BAR.volume}
               onInput={(e) =>
                 props.onVolumeChange(Number(e.currentTarget.value))
               }

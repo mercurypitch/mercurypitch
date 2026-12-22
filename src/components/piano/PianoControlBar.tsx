@@ -12,6 +12,7 @@ import { createSignal, For, Show } from 'solid-js'
 import { MicButton } from '@/components'
 import styles from '@/components/shared/control-bar/control-bar.module.css'
 import { IconClock, IconLabels, IconMidi, IconOnce, IconPause, IconPlay, IconRepeat, IconSpeed, IconStop, IconVolume, IconZoomIn, IconZoomOut, } from '@/components/shared/control-bar/icons'
+import { INSTRUMENT_BAR } from '@/components/shared/control-bar/instrument-bar.messages'
 import { LoopControls } from '@/components/shared/control-bar/LoopControls'
 import { NumberStepper } from '@/components/shared/control-bar/NumberStepper'
 import { SafeSelect } from '@/components/shared/SafeSelect'
@@ -69,6 +70,9 @@ const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2]
 export const PianoControlBar: Component<PianoControlBarProps> = (props) => {
   const [pinned, setPinned] = createSignal(false)
   const stopped = () => !props.isPlaying() && !props.isPaused()
+  /** What the extra controls' button does next. */
+  const moreName = (): string =>
+    pinned() ? INSTRUMENT_BAR.hideExtraControls : INSTRUMENT_BAR.moreControls
 
   return (
     <div class={styles.bar} data-testid="piano-control-bar">
@@ -85,8 +89,8 @@ export const PianoControlBar: Component<PianoControlBarProps> = (props) => {
             type="button"
             class={`${styles.hero} ${styles.heroPlay}`}
             data-testid="play-btn"
-            title="Play"
-            aria-label="Play"
+            title={INSTRUMENT_BAR.play}
+            aria-label={INSTRUMENT_BAR.play}
             onClick={() => void props.onPlay()}
           >
             <IconPlay />
@@ -97,8 +101,8 @@ export const PianoControlBar: Component<PianoControlBarProps> = (props) => {
             type="button"
             class={styles.hero}
             data-testid="pause-btn"
-            title="Pause"
-            aria-label="Pause"
+            title={INSTRUMENT_BAR.pause}
+            aria-label={INSTRUMENT_BAR.pause}
             onClick={() => void props.onPause()}
           >
             <IconPause />
@@ -109,8 +113,8 @@ export const PianoControlBar: Component<PianoControlBarProps> = (props) => {
             type="button"
             class={`${styles.hero} ${styles.heroPlay}`}
             data-testid="resume-btn"
-            title="Resume"
-            aria-label="Resume"
+            title={INSTRUMENT_BAR.resume}
+            aria-label={INSTRUMENT_BAR.resume}
             onClick={() => void props.onResume()}
           >
             <IconPlay />
@@ -121,8 +125,8 @@ export const PianoControlBar: Component<PianoControlBarProps> = (props) => {
           class={`${styles.btn} ${styles.stop}`}
           classList={{ [styles.btnDisabled]: stopped() }}
           data-testid="stop-btn"
-          title="Stop"
-          aria-label="Stop"
+          title={INSTRUMENT_BAR.stop}
+          aria-label={INSTRUMENT_BAR.stop}
           disabled={stopped()}
           onClick={() => void props.onStop()}
         >
@@ -134,7 +138,11 @@ export const PianoControlBar: Component<PianoControlBarProps> = (props) => {
       {/* A radiogroup rather than a group of plain buttons: which mode is
           armed was carried by a tint, so nothing announced it and nothing
           confirmed a change. */}
-      <div class={styles.segment} role="radiogroup" aria-label="Play mode">
+      <div
+        class={styles.segment}
+        role="radiogroup"
+        aria-label={INSTRUMENT_BAR.playMode}
+      >
         <button
           type="button"
           id="btn-once"
@@ -145,8 +153,8 @@ export const PianoControlBar: Component<PianoControlBarProps> = (props) => {
           classList={{
             [styles.active]: props.playMode() === PLAYBACK_MODE_ONCE,
           }}
-          title="Play once"
-          aria-label="Play once"
+          title={INSTRUMENT_BAR.playOnce}
+          aria-label={INSTRUMENT_BAR.playOnce}
           onClick={() => props.playModeChange(PLAYBACK_MODE_ONCE)}
         >
           <IconOnce />
@@ -161,8 +169,8 @@ export const PianoControlBar: Component<PianoControlBarProps> = (props) => {
           classList={{
             [styles.active]: props.playMode() === PLAYBACK_MODE_REPEAT,
           }}
-          title="Repeat loop"
-          aria-label="Repeat loop"
+          title={INSTRUMENT_BAR.repeatLoop}
+          aria-label={INSTRUMENT_BAR.repeatLoop}
           onClick={() => props.playModeChange(PLAYBACK_MODE_REPEAT)}
         >
           <IconRepeat />
@@ -180,7 +188,7 @@ export const PianoControlBar: Component<PianoControlBarProps> = (props) => {
               min="2"
               max="100"
               value={props.practiceCycles()}
-              aria-label="Repeat cycles"
+              aria-label={INSTRUMENT_BAR.repeatCycles}
               onInput={(e) =>
                 props.onCyclesChange(
                   Math.max(
@@ -219,10 +227,10 @@ export const PianoControlBar: Component<PianoControlBarProps> = (props) => {
           aria-pressed={props.midiConnected()}
           title={
             props.midiConnected()
-              ? 'Disconnect MIDI keyboard'
-              : 'Connect MIDI keyboard'
+              ? INSTRUMENT_BAR.disconnectMidi
+              : INSTRUMENT_BAR.connectMidi
           }
-          aria-label="Toggle MIDI keyboard"
+          aria-label={INSTRUMENT_BAR.toggleMidi}
           onClick={() => props.onMidiToggle()}
         >
           <IconMidi />
@@ -233,8 +241,8 @@ export const PianoControlBar: Component<PianoControlBarProps> = (props) => {
         class={styles.btn}
         classList={{ [styles.active]: props.showNoteLabels() }}
         aria-pressed={props.showNoteLabels()}
-        title="Toggle note labels"
-        aria-label="Toggle note labels"
+        title={INSTRUMENT_BAR.toggleNoteLabels}
+        aria-label={INSTRUMENT_BAR.toggleNoteLabels}
         onClick={() => props.onToggleNoteLabels()}
       >
         <IconLabels />
@@ -265,8 +273,8 @@ export const PianoControlBar: Component<PianoControlBarProps> = (props) => {
           class={styles.btn}
           classList={{ [styles.active]: pinned() }}
           data-testid="piano-more-toggle"
-          title={pinned() ? 'Hide extra controls' : 'More controls'}
-          aria-label={pinned() ? 'Hide extra controls' : 'More controls'}
+          title={moreName()}
+          aria-label={moreName()}
           aria-expanded={pinned()}
           onClick={() => setPinned((v) => !v)}
         >
@@ -281,12 +289,12 @@ export const PianoControlBar: Component<PianoControlBarProps> = (props) => {
                 id="piano-midi-input-select"
                 class={styles.select}
                 value={props.selectedMidiInputId() ?? ''}
-                aria-label="MIDI input device"
+                aria-label={INSTRUMENT_BAR.midiDevice}
                 onChange={(event) =>
                   props.onMidiDeviceChange(event.currentTarget.value || null)
                 }
               >
-                <option value="">No MIDI input</option>
+                <option value="">{INSTRUMENT_BAR.noMidiInput}</option>
                 <For each={props.midiDevices()}>
                   {(device) => <option value={device.id}>{device.name}</option>}
                 </For>
@@ -305,7 +313,7 @@ export const PianoControlBar: Component<PianoControlBarProps> = (props) => {
                 min="40"
                 max="280"
                 value={props.bpm()}
-                aria-label="BPM"
+                aria-label={INSTRUMENT_BAR.bpm}
                 onInput={(e) =>
                   props.onBpmChange(
                     Math.max(
@@ -329,7 +337,7 @@ export const PianoControlBar: Component<PianoControlBarProps> = (props) => {
               min="40"
               max="280"
               value={props.bpm()}
-              aria-label="BPM slider"
+              aria-label={INSTRUMENT_BAR.bpmSlider}
               onInput={(e) => props.onBpmChange(Number(e.currentTarget.value))}
             />
           </div>
@@ -344,7 +352,7 @@ export const PianoControlBar: Component<PianoControlBarProps> = (props) => {
               min="0"
               max="80"
               value={props.volume()}
-              aria-label="Volume"
+              aria-label={INSTRUMENT_BAR.volume}
               onInput={(e) =>
                 props.onVolumeChange(Number(e.currentTarget.value))
               }
@@ -358,7 +366,7 @@ export const PianoControlBar: Component<PianoControlBarProps> = (props) => {
               id="speed-select"
               class={styles.select}
               value={props.speed().toString()}
-              aria-label="Playback speed"
+              aria-label={INSTRUMENT_BAR.playbackSpeed}
               onChange={(e) =>
                 props.onSpeedChange(parseFloat(e.currentTarget.value))
               }
@@ -374,8 +382,8 @@ export const PianoControlBar: Component<PianoControlBarProps> = (props) => {
             <button
               type="button"
               class={styles.btn}
-              title="Zoom out"
-              aria-label="Zoom out"
+              title={INSTRUMENT_BAR.zoomOut}
+              aria-label={INSTRUMENT_BAR.zoomOut}
               onClick={() => props.onZoomOut()}
             >
               <IconZoomOut />
@@ -384,8 +392,8 @@ export const PianoControlBar: Component<PianoControlBarProps> = (props) => {
             <button
               type="button"
               class={styles.btn}
-              title="Zoom in"
-              aria-label="Zoom in"
+              title={INSTRUMENT_BAR.zoomIn}
+              aria-label={INSTRUMENT_BAR.zoomIn}
               onClick={() => props.onZoomIn()}
             >
               <IconZoomIn />
