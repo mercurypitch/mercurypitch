@@ -397,6 +397,12 @@ export function GuitarPage(props: GuitarPageProps) {
     onRejected: () => showNotification(GUITAR_ROOM.dropOther, 'info'),
   })
 
+  // The tuner and the riff tracker are rows of their own, where the necks are
+  // canvases that draw in whatever height they get. Their box grows with them.
+  const holdsPanel = (): boolean =>
+    guitarView() === 'interactive' &&
+    (fretboardMode() === 'tuner' || fretboardMode() === 'riffTracker')
+
   return (
     <div id="guitar-practice-panel">
       {/* In flow above everything, so the canvas HUD (3D status chip,
@@ -1088,6 +1094,7 @@ export function GuitarPage(props: GuitarPageProps) {
       </Show>
       <div
         id="guitar-fretboard-container"
+        classList={{ 'gp-holds-panel': holdsPanel() }}
         data-tour="guitar.fretboard"
         ref={dropZone.bind}
         style={{

@@ -36,6 +36,14 @@
   background: var(--bg-primary);
 }
 
+/* The tuner and the riff tracker are as tall as their rows. In a box that
+   keeps its own height they were cut off at its foot, where nothing scrolls:
+   on a phone held sideways no finger could bring up the tuner's reading or
+   the riff's score. The box is as tall as they are, and the page scrolls. */
+#guitar-fretboard-container.gp-holds-panel {
+  flex: 1 0 auto;
+}
+
 /* ── Drum Machine Panel ────────────────────────────────────── */
 
 .drum-machine-panel {
