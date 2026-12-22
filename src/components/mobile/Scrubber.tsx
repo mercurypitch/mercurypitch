@@ -18,6 +18,7 @@ import type { Component } from 'solid-js'
 import { createSignal, Show } from 'solid-js'
 import type { DragGestureOptions } from '@/components/shared/drag-gesture'
 import { dragGesture } from '@/components/shared/drag-gesture'
+import { SCRUBBER } from './scrubber.messages'
 import styles from './Scrubber.module.css'
 
 interface ScrubberProps {
@@ -72,7 +73,7 @@ export const Scrubber: Component<ScrubberProps> = (props) => {
       if (reason === 'pointerup' && t !== null) props.onSeek(t)
     },
     slider: {
-      getAriaLabel: () => 'Playback position',
+      getAriaLabel: () => SCRUBBER.position,
       getValue: () => scrub() ?? props.value,
       getMin: () => 0,
       getMax: () => Math.max(0, props.duration),

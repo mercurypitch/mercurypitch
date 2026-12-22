@@ -13,13 +13,20 @@
 // a radiogroup whose selected item reports aria-checked — so this is the
 // inconsistency being closed, not a new convention.
 
-import { cleanup, fireEvent, render } from '@solidjs/testing-library'
+import { cleanup, fireEvent, render, within } from '@solidjs/testing-library'
 import { readFileSync } from 'node:fs'
-import { afterEach, describe, expect, it } from 'vitest'
+import { createSignal } from 'solid-js'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { PianoControlBar } from '@/components/piano/PianoControlBar'
+import { pianoBar } from '@/components/shared/control-bar/instrument-bar.fixture'
 import { LoopControls } from '@/components/shared/control-bar/LoopControls'
 import { TierSelector } from '@/components/TierSelector'
 import { VocalRangeSelector } from '@/components/VocalRangeSelector'
 import { applyAccuracyTier, setVocalRangePreset } from '@/stores/settings-store'
+import type { PlaybackMode } from '@/types'
+
+// The bar's microphone button would load every component of the app.
+vi.mock('@/components', () => ({ MicButton: () => null }))
 
 afterEach(cleanup)
 
@@ -123,8 +130,29 @@ describe('LoopControls', () => {
   })
 })
 
+describe("the Piano bar's play mode", () => {
+  it('is a radiogroup whose checked state moves with the mode', () => {
+    const [mode, setMode] = createSignal<PlaybackMode>('once')
+    const { getByRole } = render(() => (
+      <PianoControlBar
+        {...pianoBar({ playMode: mode, playModeChange: setMode })}
+      />
+    ))
+    const modes = within(getByRole('radiogroup', { name: 'Play mode' }))
+    const checked = (): (string | null)[] =>
+      modes
+        .getAllByRole('radio')
+        .map((radio) => radio.getAttribute('aria-checked'))
+    expect(checked()).toEqual(['true', 'false'])
+
+    fireEvent.click(modes.getByRole('radio', { name: 'Repeat loop' }))
+
+    expect(checked()).toEqual(['false', 'true'])
+  })
+})
+
 // The remaining groups live inside components that need a whole app around
-// them (the settings panel, the two control bars, the karaoke workspace), so
+// them (the settings panel, the Sing control bar, the karaoke workspace), so
 // the contract is read off the source. What matters is that the group and its
 // state markers stay together — half of this pattern is worse than none.
 describe('the rest of the practice-engine selectors', () => {
@@ -136,20 +164,15 @@ describe('the rest of the practice-engine selectors', () => {
     expect(src).toMatch(/aria-checked=\{pitchBufferSize\(\) === size\}/)
   })
 
-  it('makes both play-mode segments radiogroups', () => {
-    for (const bar of [
-      'src/components/singing/SingingControlBar.tsx',
-      'src/components/piano/PianoControlBar.tsx',
-    ]) {
-      const src = read(bar)
-      expect(src).toContain('role="radiogroup" aria-label="Play mode"')
-      expect(src).toMatch(
-        /aria-checked=\{props\.playMode\(\) === PLAYBACK_MODE_ONCE\}/,
-      )
-      expect(src).toMatch(
-        /aria-checked=\{props\.playMode\(\) === PLAYBACK_MODE_REPEAT\}/,
-      )
-    }
+  it("makes the Sing bar's play-mode segment a radiogroup", () => {
+    const src = read('src/components/singing/SingingControlBar.tsx')
+    expect(src).toContain('role="radiogroup" aria-label="Play mode"')
+    expect(src).toMatch(
+      /aria-checked=\{props\.playMode\(\) === PLAYBACK_MODE_ONCE\}/,
+    )
+    expect(src).toMatch(
+      /aria-checked=\{props\.playMode\(\) === PLAYBACK_MODE_REPEAT\}/,
+    )
   })
 
   it('makes the karaoke processing, stem and device pills radiogroups', () => {

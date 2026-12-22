@@ -12,14 +12,16 @@
 import type { Component, JSX } from 'solid-js'
 import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js'
 import { Music } from '@/components/icons'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { keyDisplayName } from '@/lib/key-names'
-import { midiToFreq, midiToNote } from '@/lib/scale-data'
+import { midiToFreq, midiToNote, SCALE_DEFINITIONS } from '@/lib/scale-data'
 import { ensureSheetMusicFonts } from '@/lib/sheet-music-fonts'
 import type { CursorPos, SheetLayout, SheetSystemBox, } from '@/lib/sheet-music-renderer'
 import { beatToCursor, midiToStaffY, noteBoxAt, renderSheetMusic, staffYToMidi, systemAtY, xToBeat, } from '@/lib/sheet-music-renderer'
 import { setSheetInteractionMode, sheetInteractionMode, } from '@/stores/settings-store'
 import type { MelodyItem, NoteName, ScaleDegree } from '@/types'
 import { createSheetFollow } from './sheet-follow-controller'
+import { SHEET_MUSIC } from './sheet-music.messages'
 import styles from './SheetMusicView.module.css'
 
 interface SheetMusicViewProps {
@@ -65,6 +67,20 @@ interface SheetRenderSnapshot {
   beatsPerBar: number | undefined
 }
 
+/** A scale the heading has words for. */
+type NamedScale = Parameters<typeof SHEET_MUSIC.keyName>[0]
+
+/**
+ * Whether the heading has words for a scale: every scale of the app's own
+ * (SCALE_DEFINITIONS) and the two a library melody can carry besides have a
+ * case of `keyName`, which `sheet-music-view-english.test.tsx` holds. Any
+ * other goes by its own name.
+ */
+const isNamedScale = (scaleType: string): scaleType is NamedScale =>
+  scaleType === 'minor' ||
+  scaleType === 'pentatonic' ||
+  Object.hasOwn(SCALE_DEFINITIONS, scaleType)
+
 function snapToScale(midi: number, scale: ScaleDegree[]): ScaleDegree | null {
   if (!scale.length) return null
   let best = scale[0]
@@ -87,17 +103,41 @@ export const SheetMusicView: Component<SheetMusicViewProps> = (props) => {
   let latestRenderInput: SheetRenderSnapshot | undefined
 
   const [layout, setLayout] = createSignal<SheetLayout | null>(null)
-  const [renderError, setRenderError] = createSignal<string | null>(null)
+  // Why there is no score: its font did not load, or what the engraver
+  // threw, an error or anything else. The words are read where they show.
+  const [renderError, setRenderError] = createSignal<
+    'font' | 'score' | Error | null
+  >(null)
+  const errorWords = (): string => {
+    const error = renderError()
+    if (error === null) return ''
+    if (error === 'font') return SHEET_MUSIC.fontFailed
+    return error === 'score' ? SHEET_MUSIC.notDrawn : error.message
+  }
   const [fontsReady, setFontsReady] = createSignal(false)
   const editable = (): boolean => typeof props.onMelodyChange === 'function'
   /** The key in words, its sign a real one: "B♭ natural minor". */
-  const keyWords = (): string =>
-    `${keyDisplayName(props.musicKey())} ${props.scaleType().replaceAll('-', ' ')}`
+  const keyWords = (): string => {
+    const key = keyDisplayName(props.musicKey())
+    const scale = props.scaleType()
+    return isNamedScale(scale)
+      ? SHEET_MUSIC.keyName(scale, { key })
+      : SHEET_MUSIC.ownScale({ key, scale: scale.replaceAll('-', ' ') })
+  }
   // Scrub mode turns the editable score into a transport surface (click a
   // bar to jump, drag to scrub) without leaving the view. Only meaningful
   // when editing is available — read-only instances already seek.
   const scrubMode = (): boolean =>
     editable() && sheetInteractionMode() === 'scrub'
+  /** What a click on the staff does now, or that the staff follows a song. */
+  const hint = (): string => {
+    if (editable()) {
+      return scrubMode() ? SHEET_MUSIC.clickToScrub : SHEET_MUSIC.clickToAdd
+    }
+    return props.isPlaying?.() === true
+      ? SHEET_MUSIC.following
+      : SHEET_MUSIC.clickToSeek
+  }
 
   const measureWidth = (): number => {
     const w = scrollRef?.clientWidth ?? 960
@@ -120,11 +160,7 @@ export const SheetMusicView: Component<SheetMusicViewProps> = (props) => {
     } catch (error) {
       vexRef.replaceChildren()
       setLayout(null)
-      setRenderError(
-        error instanceof Error
-          ? error.message
-          : 'The score could not be drawn.',
-      )
+      setRenderError(error instanceof Error ? error : 'score')
     }
   }
 
@@ -152,9 +188,7 @@ export const SheetMusicView: Component<SheetMusicViewProps> = (props) => {
       })
       .catch(() => {
         if (disposed) return
-        setRenderError(
-          'The music notation font could not be loaded. Reopen this view to try again.',
-        )
+        setRenderError('font')
       })
 
     onCleanup(() => {
@@ -431,7 +465,9 @@ export const SheetMusicView: Component<SheetMusicViewProps> = (props) => {
             <Music />
           </span>
           <span>
-            <span class={styles.kicker}>Live score · {keyWords()}</span>
+            <span class={styles.kicker}>
+              {withSlots(SHEET_MUSIC.kicker(slots('key')), { key: keyWords })}
+            </span>
             <strong
               class={styles.scoreTitle}
               classList={{
@@ -445,20 +481,12 @@ export const SheetMusicView: Component<SheetMusicViewProps> = (props) => {
           </span>
         </div>
         <div class={styles.headerTools}>
-          <span class={styles.modeHint}>
-            {editable()
-              ? scrubMode()
-                ? 'Click a bar to jump · drag to scrub'
-                : 'Click to add · right-click to remove'
-              : props.isPlaying?.() === true
-                ? 'Following playback'
-                : 'Click the staff to seek'}
-          </span>
+          <span class={styles.modeHint}>{hint()}</span>
           <Show when={editable()}>
             <div
               class={styles.modeToggle}
               role="tablist"
-              aria-label="Score pointer mode"
+              aria-label={SHEET_MUSIC.pointerMode}
             >
               <button
                 type="button"
@@ -467,10 +495,10 @@ export const SheetMusicView: Component<SheetMusicViewProps> = (props) => {
                 classList={{ [styles.modeTabActive]: !scrubMode() }}
                 aria-selected={!scrubMode()}
                 data-testid="sheet-mode-edit"
-                title="Edit: click the staff to add notes"
+                title={SHEET_MUSIC.editTip}
                 onClick={() => setSheetInteractionMode('edit')}
               >
-                Edit
+                {SHEET_MUSIC.edit}
               </button>
               <button
                 type="button"
@@ -479,10 +507,10 @@ export const SheetMusicView: Component<SheetMusicViewProps> = (props) => {
                 classList={{ [styles.modeTabActive]: scrubMode() }}
                 aria-selected={scrubMode()}
                 data-testid="sheet-mode-scrub"
-                title="Scrub: click or drag on the staff to move playback"
+                title={SHEET_MUSIC.scrubTip}
                 onClick={() => setSheetInteractionMode('scrub')}
               >
-                Scrub
+                {SHEET_MUSIC.scrub}
               </button>
             </div>
           </Show>
@@ -499,10 +527,8 @@ export const SheetMusicView: Component<SheetMusicViewProps> = (props) => {
               <span class={styles.emptyMark} aria-hidden="true">
                 <Music />
               </span>
-              <strong>No melody to notate yet</strong>
-              <span>
-                Load a melody or add notes in Compose to build the score.
-              </span>
+              <strong>{SHEET_MUSIC.empty}</strong>
+              <span>{SHEET_MUSIC.emptyHow}</span>
             </div>
           }
         >
@@ -643,13 +669,11 @@ export const SheetMusicView: Component<SheetMusicViewProps> = (props) => {
                 <span class={styles.emptyMark} aria-hidden="true">
                   <Music />
                 </span>
-                <strong>Preparing notation</strong>
-                <span>
-                  Loading the engraving font before drawing the score.
-                </span>
+                <strong>{SHEET_MUSIC.preparing}</strong>
+                <span>{SHEET_MUSIC.preparingFont}</span>
               </div>
             </Show>
-            <Show when={renderError()}>
+            <Show when={errorWords()}>
               {(message) => (
                 <div
                   class={`${styles.emptyState} ${styles.errorState}`}
@@ -658,7 +682,7 @@ export const SheetMusicView: Component<SheetMusicViewProps> = (props) => {
                   <span class={styles.emptyMark} aria-hidden="true">
                     <Music />
                   </span>
-                  <strong>Notation unavailable</strong>
+                  <strong>{SHEET_MUSIC.unavailable}</strong>
                   <span>{message()}</span>
                 </div>
               )}

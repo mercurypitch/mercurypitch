@@ -2620,6 +2620,13 @@ before it is saved.
 **Rule:** measure a screen that scrolls in a context with `isMobile` and `hasTouch`. Measure a slot whose words can leave the page (a sheet's title, an answer pad) in a plain 390 px context: a phone widens its layout for text that overflows, and the sheet's title read 390 px of room there and 241 px in truth. A fixed sheet or a room has no scrollbar, so its boxes are the same in both.
 **See:** `src/features/ear-lab/EarRoomShell.module.css` (`scrollbar-gutter`), `src/features/ear-lab/merc/stations.messages.ts` (`BUDGETS`)
 
+### Wait for a state's whole English line before a walk changes the language
+
+**Symptom:** the song picker's pseudo-language walk passed its case for a file with no notes, though the line it swept said "Parsing...".
+**Cause:** the walk waited for a status line that was not empty, and the line of the state before it already was one. In the pseudo-language that line is as clean as the one under test, so nothing failed.
+**Rule:** open each state in English, wait for its whole English line, then change the language and sweep. Start each row of the walk's table with that line, and `neverAsked` (CONVENTIONS section 9) lists a message no state came to.
+**See:** `src/lib/use-midi-song-picker-pseudo.test.ts` (`LINES`, `changed`)
+
 ### End the name of a file of sample words in `.fixture.ts(x)`
 
 **Symptom:** `i18n-english-diff` failed a move whose English held, with "Ana", "Harbor Song" and other names from the tests as only at the head.

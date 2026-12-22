@@ -4,6 +4,7 @@
 // ============================================================
 
 import { createEffect, createSignal, onCleanup, untrack } from 'solid-js'
+import { PIANO_ROOM } from '@/components/piano/piano-room.messages'
 import type { PianoInputSnapshot } from '@/features/piano/input/piano-input-state'
 import { createPianoInputState } from '@/features/piano/input/piano-input-state'
 import { createTouchPianoInputPort } from '@/features/piano/input/touch-piano-input-port'
@@ -91,10 +92,7 @@ export function useFallingNotesController(audioEngine: AudioEngine) {
           '[FallingNotes] Failed to persist backing-track selection:',
           error,
         )
-        showNotification(
-          'Backing-track choice changed for this session but could not be saved. Try again.',
-          'error',
-        )
+        showNotification(PIANO_ROOM.backingNotSaved, 'error')
       })
   }
 

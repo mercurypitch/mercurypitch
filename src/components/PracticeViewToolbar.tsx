@@ -1,6 +1,7 @@
 import type { Accessor, Component } from 'solid-js'
 import { WaveformBars } from '@/components/icons'
 import { SheetViewToggle } from '@/components/SheetViewToggle'
+import { PRACTICE_VIEW } from './practice-view.messages'
 import styles from './PracticeViewToolbar.module.css'
 
 interface PracticeViewToolbarProps {
@@ -20,9 +21,7 @@ export const PracticeViewToolbar: Component<PracticeViewToolbarProps> = (
       <span class={styles.copy}>
         <span class={styles.eyebrow}>{props.context}</span>
         <span class={styles.description} aria-live="polite">
-          {props.sheetActive()
-            ? 'Readable score, synced to the playhead'
-            : 'Live pitch lanes and timing feedback'}
+          {props.sheetActive() ? PRACTICE_VIEW.score : PRACTICE_VIEW.lanes}
         </span>
       </span>
     </div>

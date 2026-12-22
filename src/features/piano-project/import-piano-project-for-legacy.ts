@@ -8,6 +8,7 @@
 
 import { savePianoProject, updatePianoProjectSelection, } from '@/db/services/piano-library-service'
 import type { PianoProject } from '@/features/piano-project/piano-project'
+import { PIANO_PROJECT_IMPORT } from '@/features/piano-project/piano-project-import.messages'
 import { importPianoProject } from '@/features/piano-project/piano-project-import-client'
 import { projectToMidiSong } from '@/features/piano-project/project-to-midi-song'
 import type { SavedMidiSong } from '@/stores/saved-midi-songs-store'
@@ -38,6 +39,7 @@ const DEFAULT_SELECTION_DEPENDENCIES: LegacyPianoSelectionPersistenceDependencie
     updateLegacySelection: updateMidiSongSelection,
   }
 
+/** Read as the error is built: the reason says what went wrong then. */
 function persistenceFailureMessage(
   code:
     | 'invalid-project'
@@ -46,12 +48,12 @@ function persistenceFailureMessage(
     | 'storage-unavailable',
 ): string {
   if (code === 'invalid-project') {
-    return 'The imported Piano project failed validation and was not saved.'
+    return PIANO_PROJECT_IMPORT.invalid
   }
   if (code === 'quota-exceeded') {
-    return 'The Piano project was not saved because device storage is full.'
+    return PIANO_PROJECT_IMPORT.noRoom
   }
-  return 'The Piano project could not be saved on this device.'
+  return PIANO_PROJECT_IMPORT.notSaved
 }
 
 function throwIfImportAborted(signal: AbortSignal | undefined): void {

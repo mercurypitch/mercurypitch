@@ -4,6 +4,7 @@
 
 import type { Component } from 'solid-js'
 import { createMemo, onCleanup, onMount } from 'solid-js'
+import { PIANO_ROOM } from '@/components/piano/piano-room.messages'
 import type { DragGestureOptions } from '@/components/shared/drag-gesture'
 import { dragGesture } from '@/components/shared/drag-gesture'
 import { drawAbLoopOverlay, hitTestAbLoopMarker } from '@/lib/ab-loop-canvas'
@@ -909,7 +910,7 @@ export const FallingNotesCanvas: Component<FallingNotesCanvasProps> = (
         ctx.fillStyle = 'rgba(139,148,158,0.4)'
         ctx.font = '10px sans-serif'
         ctx.textAlign = 'left'
-        ctx.fillText(`Bar ${barNum}`, 6, y - 4)
+        ctx.fillText(PIANO_ROOM.bar({ bar: barNum }), 6, y - 4)
       }
     }
     ctx.setLineDash([])
@@ -1283,14 +1284,14 @@ export const FallingNotesCanvas: Component<FallingNotesCanvasProps> = (
     ctx.fillStyle = '#f0f6fc'
     ctx.font = 'bold 20px sans-serif'
     ctx.textAlign = 'left'
-    ctx.fillText(`Score: ${s}`, 14, 24)
+    ctx.fillText(PIANO_ROOM.score({ score: s }), 14, 24)
 
     // Combo — center
     ctx.textAlign = 'center'
     if (c > 1) {
       ctx.fillStyle = '#3fb950'
       ctx.font = 'bold 20px sans-serif'
-      ctx.fillText(`${c}x Combo!`, w / 2, 24)
+      ctx.fillText(PIANO_ROOM.combo({ combo: c }), w / 2, 24)
     }
 
     // Hit/miss — right
@@ -1298,13 +1299,17 @@ export const FallingNotesCanvas: Component<FallingNotesCanvasProps> = (
     ctx.textAlign = 'right'
     ctx.font = '13px sans-serif'
     const hit = t - m
-    ctx.fillText(`${hit}/${t}  Miss: ${m}`, w - 14, 18)
+    ctx.fillText(PIANO_ROOM.hits({ hit, total: t, missed: m }), w - 14, 18)
 
     // State text
     if (gs === 'countdown' || gs === 'paused') {
       ctx.fillStyle = gs === 'countdown' ? '#f1c40f' : '#8b949e'
       ctx.font = 'bold 14px sans-serif'
-      ctx.fillText(gs === 'countdown' ? 'Get Ready...' : 'Paused', w - 14, 34)
+      ctx.fillText(
+        gs === 'countdown' ? PIANO_ROOM.getReady : PIANO_ROOM.paused,
+        w - 14,
+        34,
+      )
     }
   }
 
@@ -1316,7 +1321,7 @@ export const FallingNotesCanvas: Component<FallingNotesCanvasProps> = (
     ctx.font = '18px sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText('Select a song to start practicing', w / 2, h / 2)
+    ctx.fillText(PIANO_ROOM.selectSong, w / 2, h / 2)
   }
 
   // ── Helper: white index → MIDI ───────────────────────────────
@@ -1342,8 +1347,8 @@ export const FallingNotesCanvas: Component<FallingNotesCanvasProps> = (
       }}
       id="falling-notes-canvas"
       role="img"
-      aria-label="Falling-notes piano. Play the falling notes with a connected MIDI keyboard or the on-screen piano keys."
-      aria-description={`${activePianoNotes().length} active piano keys`}
+      aria-label={PIANO_ROOM.canvas}
+      aria-description={PIANO_ROOM.activeKeys(activePianoNotes().length)}
       data-active-key-count={activePianoNotes().length}
       data-active-pitches={activePianoPitches()}
       style={{
