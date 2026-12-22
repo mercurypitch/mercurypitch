@@ -8,8 +8,9 @@
 // plays an example line and nothing is captured: no mic, no prompt
 // (REQ-NFL-019, REQ-NFL-020). Guided demos are audible, by the owner's rule:
 // a tap on the Example has Merc hum its note (merc-demos.ts), on the clock
-// that tap unlocks, and the take's window opens only once his hum has left
-// the speaker, so the mic never hears it as the singer. The tap opens the
+// that tap unlocks, and the take's window opens only once his hum, and what he
+// was saying (merc-words.ts), have left the speaker, so the mic never hears
+// him as the singer. The tap opens the
 // mic inside itself (room-kit room-mic.ts, REQ-NFL-028), through the room
 // kit's capture, so the mic manager and the mic's watchdog own it
 // (REQ-NFL-036). Then the take is read once a screen frame (first-note.ts):
@@ -62,6 +63,7 @@ import { noteSoFar, readTake } from './first-note'
 import type { NoteEvent, NoteLine, NoteState } from './first-note-machine'
 import { FIRST_NOTE_START, firstNoteLine, firstNoteReducer, } from './first-note-machine'
 import { createMercDemo, humNotes } from './merc-demos'
+import type { MercWords } from './merc-words'
 import type { LaneBox } from './note-lane'
 import { DEMO_MIDI, DEMO_SEC, demoClock, demoFrames, laneReference, midiOf, voiceStrokes, } from './note-lane'
 
@@ -145,6 +147,8 @@ export interface FirstNoteOptions {
   readonly voice?: CallVoice
   /** Loads Merc's voice; preloadMercVoice by default. */
   readonly preload?: () => Promise<unknown>
+  /** What he says aloud; none by default. */
+  readonly words?: MercWords
 }
 
 export function useFirstNote(
@@ -178,7 +182,15 @@ export function useFirstNote(
     life.later(LANDED_MS, () => {
       if (untrack(merc.state) === 'drop') merc.set('idle')
     })
-    life.later(GREET_MS, () => setGreeted(true))
+    life.later(GREET_MS, () => {
+      const ask = (): void => {
+        setGreeted(true)
+      }
+      // A hello late to start, on a clock slow to run, is heard out.
+      const saying = options.words?.clearIn(0) ?? 0
+      if (saying > 0) life.later(saying * 1000, ask)
+      else ask()
+    })
   }
 
   let level = 0
@@ -192,6 +204,7 @@ export function useFirstNote(
     },
     merc,
     after: () => 'idle',
+    words: options.words,
   })
 
   // ── The lane ───────────────────────────────────────────────
@@ -343,7 +356,7 @@ export function useFirstNote(
       onOpen: (run) => {
         dispatch({ type: 'mic-ready', run })
         setSingMicGranted(true)
-        // The take's window once the hum has left the speaker.
+        // The take's window once he has left the speaker.
         hum.whenQuiet(() => {
           const now = untrack(state)
           if (now.phase !== 'listen' || now.run !== run) return
@@ -447,6 +460,10 @@ export function useFirstNote(
     hearExample: () => {
       if (!untrack(demo)) return
       startExample()
+      // He hums now, and says nothing over it: his ask takes the hello's
+      // place at once, in the bubble alone.
+      setGreeted(true)
+      hum.stop()
       void capture.audio().then((clock) => {
         if (clock !== null && life.alive() && untrack(demo)) {
           hum.play(clock, humNotes(DEMO_MIDI))

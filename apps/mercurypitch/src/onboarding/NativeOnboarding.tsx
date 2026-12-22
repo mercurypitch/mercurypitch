@@ -79,6 +79,11 @@
 // lines across the beats, so a beat's first line is read as it arrives. The
 // focus stays in the layer (layer-focus.ts).
 //
+// Merc says his lines aloud where nobody is singing, one voice for all the
+// beats (merc-words.ts): at rest whichever the beat shows (aloud.ts), and
+// ahead of each thing he shows. The Sing door's tap starts the clock he
+// speaks on (onboarding-layer.ts, expectOnboarding).
+//
 // A beat gives way to the next by a View Transition, or by a cross-fade
 // where the WebView has none or a sheet comes up with the next beat, Merc
 // moves across from his old place to his new one, and what two beats share
@@ -104,6 +109,7 @@ import { noAccountYet, offerOpen, openKeep, openKeepFromReveal, } from '../shell
 import { keepableVoiceprint } from '../shell/settings/keep-voiceprint'
 import { signInOpen } from '../shell/settings/sign-in-state'
 import { voiceprintAskAsking } from '../shell/settings/voiceprint-ask'
+import { aloud } from './aloud'
 import type { SwapDone, SwapMorph } from './beat-swap'
 import { BEATS_CLASS, createBeatSwap, GHOST_ATTR, MERC_CLASS, } from './beat-swap'
 import { FirstNoteView, noteSays } from './FirstNoteView'
@@ -112,9 +118,11 @@ import { createLayerCounts } from './layer-counts'
 import { createLayerEnd } from './layer-end'
 import { holdLayerFocus } from './layer-focus'
 import { LayerTop, stepOf } from './LayerTop'
+import { lineFacts } from './line-score'
 import { lineSaysText, LineView } from './LineView'
+import { createMercWords } from './merc-words'
 import { MercOrStill } from './MercOrStill'
-import { createMoment, createSkipGuard } from './moment'
+import { createMoment, createSkipGuard, RANGE_MOMENT_MS } from './moment'
 import styles from './NativeOnboarding.module.css'
 import { NextView } from './NextView'
 import { offerBeat } from './offer-beat'
@@ -127,7 +135,7 @@ import { RevealView } from './RevealView'
 import { savedRange } from './saved-range'
 import { createSkipAsk, micAnsweredSince } from './skip-ask'
 import { lineTonic } from './sung-line'
-import { ONBOARDING_AUDIO_OWNER, useFirstNote } from './useFirstNote'
+import { LANDED_MS, ONBOARDING_AUDIO_OWNER, useFirstNote } from './useFirstNote'
 import { useLine } from './useLine'
 import { useRange } from './useRange'
 import { preloadTwin, useReveal } from './useReveal'
@@ -177,10 +185,14 @@ export function NativeOnboarding(): JSX.Element {
    */
   const saved = savedRange()
   const firstRun = entry === 'onboarding' && saved === null
-  const note = useFirstNote({ capture, goesOn: firstRun })
+  /** What Merc says aloud, across the beats. */
+  const mercWords = createMercWords({ clock: capture.runningAudio })
+  onCleanup(() => mercWords.dispose())
+  const note = useFirstNote({ capture, goesOn: firstRun, words: mercWords })
   const range = useRange({
     capture,
     anchor: () => note.state().note?.midi ?? null,
+    words: mercWords,
   })
   const reveal = useReveal()
 
@@ -260,6 +272,7 @@ export function NativeOnboarding(): JSX.Element {
     // The range the reveal showed, or the one this phone keeps, read as each
     // take starts; from C4 when there is none.
     tonic: () => lineTonic(revealed() ?? saved),
+    words: mercWords,
   })
   const count = createLayerCounts({
     entry,
@@ -558,6 +571,7 @@ export function NativeOnboarding(): JSX.Element {
   createMoment(
     () => settled() && beat() === 'range' && range.state().phase === 'done',
     seeVoice,
+    RANGE_MOMENT_MS,
   )
 
   // The twin's portrait, fetched as the range locks (or for the range this
@@ -604,6 +618,29 @@ export function NativeOnboarding(): JSX.Element {
   })
   const said = (): string | null => layerSays(words())
   const title = (): string => layerTitle(words())
+
+  /** The line on screen that Merc says aloud, or null: he keeps quiet. */
+  const saidAloud = createMemo(() => {
+    const { score, phase, tune } = line.state()
+    return aloud({
+      beat: beat(),
+      covered: !settled(),
+      skipped: skipped(),
+      note: { phase: note.state().phase, line: note.line() },
+      rangeLine: range.line(),
+      melody: {
+        says: line.says(),
+        ready: phase === 'ready',
+        tune,
+        facts: score === null ? null : lineFacts(score, line.tune()),
+      },
+    })
+  })
+  createEffect(() => mercWords.rest(saidAloud()))
+  // The lines he is waited for, in before they are due: once he has landed,
+  // or at once where the range comes first.
+  const loading = setTimeout(mercWords.load, entry === 'range' ? 0 : LANDED_MS)
+  onCleanup(() => clearTimeout(loading))
 
   /** Keep or the Cloud offer is up over the layer: its own row stands aside. */
   const underSheet = (): boolean => beat() === 'keep' || beat() === 'offer'

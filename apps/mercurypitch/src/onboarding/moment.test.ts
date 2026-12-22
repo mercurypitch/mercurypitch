@@ -4,7 +4,7 @@
 
 import { createRoot, createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createMoment, createSkipGuard, MOMENT_MS, SKIP_SETTLE_MS, } from './moment'
+import { createMoment, createSkipGuard, MOMENT_MS, RANGE_MOMENT_MS, SKIP_SETTLE_MS, } from './moment'
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -15,11 +15,11 @@ afterEach(() => {
 })
 
 /** A moment on a signal, and how often it has come. */
-function moment(first: boolean) {
+function moment(first: boolean, ms?: number) {
   const [due, setDue] = createSignal(first)
   const then = vi.fn()
   const dispose = createRoot((end) => {
-    createMoment(due, then)
+    createMoment(due, then, ms)
     return end
   })
   return { setDue, then, dispose }
@@ -34,6 +34,18 @@ describe('createMoment', () => {
     vi.advanceTimersByTime(1)
     expect(then).toHaveBeenCalledTimes(1)
     vi.advanceTimersByTime(MOMENT_MS * 3)
+
+    expect(then).toHaveBeenCalledTimes(1)
+    dispose()
+  })
+
+  it('is shorter where there is less to read', () => {
+    expect(RANGE_MOMENT_MS).toBeLessThan(MOMENT_MS)
+    const { then, dispose } = moment(true, RANGE_MOMENT_MS)
+
+    vi.advanceTimersByTime(RANGE_MOMENT_MS - 1)
+    expect(then).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
 
     expect(then).toHaveBeenCalledTimes(1)
     dispose()

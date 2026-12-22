@@ -24,7 +24,7 @@
 // the room opens (room-kit merc-speech.ts), through the app's one
 // AudioContext, which iOS starts only inside a tap. The room opens a frame
 // or more after the tap that opened it, so the tap starts the clock
-// (startRoomClock). Echo's first visit opens on its demo instead, which
+// (room-clock.ts). Echo's first visit opens on its demo instead, which
 // finds the clock running.
 //
 // A build without the premium exercises (their row of
@@ -40,9 +40,9 @@ import { EXERCISE_ECHO_STARS, EXERCISE_FIRST_NOTE_STAGE, EXERCISE_HARMONY_LAKE, 
 import { PREMIUM_EXERCISES, PREMIUM_GATE } from '@/lib/native-build'
 import { provideTasteOffer, provideTasteSubscription, } from '@/stores/free-taste-store'
 import type { NativeShellApi } from '@/stores/native-shell-store'
-import { nativeDeviceApi } from '@/stores/native-shell-store'
 import { cloudSubscribed, offerForRoom, openRoomFromCard, } from './free-taste-gate'
 import type { PushedScreen } from './pushed-screen-ids'
+import { startRoomClock } from './room-clock'
 import { pushScreen } from './run-shell-store'
 import { SCREEN_TITLES } from './screen-titles.messages'
 
@@ -140,26 +140,6 @@ const SPEAKS_AS_IT_OPENS: ReadonlySet<PremiumExerciseId> = new Set([
   EXERCISE_LIP_ROLL_BAY,
   EXERCISE_NG_SLIDES_BRIDGE,
 ])
-
-/**
- * How long the opening tap holds the clock, ms. The room takes a lease of
- * its own as it mounts (useExerciseCapture), well inside it.
- */
-export const DOOR_HOLD_MS = 5000
-
-/**
- * Start the app's clock on the tap that opens a room Merc speaks in, so
- * his opening line finds it running. The tap holds it under a lease of its
- * own until the room has taken one, then lets go: a room that never opened
- * leaves it to park. Outside the native app there is no shared clock, and
- * a browser's room starts its own.
- */
-function startRoomClock(): void {
-  const lease = nativeDeviceApi()?.acquireAudio('room-door')
-  if (lease === undefined) return
-  void lease.unlock()
-  setTimeout(() => lease.release(), DOOR_HOLD_MS)
-}
 
 /** Open an exercise: its art starts loading and the shell pushes its screen. */
 export function openPremiumExercise(id: PremiumExerciseId): void {

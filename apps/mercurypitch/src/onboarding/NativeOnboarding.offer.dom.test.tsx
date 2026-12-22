@@ -14,6 +14,7 @@
 import type { JSX } from 'solid-js'
 import { createRoot } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as Speech from '@/components/room-kit/merc-speech'
 import type * as Capture from '@/components/room-kit/useExerciseCapture'
 import type { ExerciseCapture } from '@/components/room-kit/useExerciseCapture'
 import { CaptureError } from '@/components/room-kit/useExerciseCapture'
@@ -39,7 +40,9 @@ import { resetSignIn, signInOpen } from '../shell/settings/sign-in-state'
 import { resetVoiceprintAsk } from '../shell/settings/voiceprint-ask'
 import { performBack } from '../shell/shell-navigation'
 import { COUNT_IN_SEC, COUNT_LEAD_SEC } from './line-count'
-import { MOMENT_MS } from './moment'
+import type { HeardSpeech } from './merc-spoken.test-fixtures'
+import { RECORDED } from './merc-spoken.test-fixtures'
+import { MOMENT_MS, RANGE_MOMENT_MS } from './moment'
 import { NativeOnboarding, SKIP_BEAT_MS } from './NativeOnboarding'
 import type { Stand } from './onboarding-capture.test-fixtures'
 import { flushFrame, noteTake, settle, stand, stubFrames, tapSkip, } from './onboarding-capture.test-fixtures'
@@ -91,6 +94,21 @@ vi.mock('@/lib/mic-sentinel', async (importOriginal) => ({
   ...(await importOriginal<typeof MicSentinel>()),
   registerMicIndicator: () => () => undefined,
 }))
+
+/** What he was asked to say aloud, and what he is saying: nothing sounds. */
+const aloud = vi.hoisted(() => ({ heard: null as HeardSpeech | null }))
+
+vi.mock('@/components/room-kit/merc-speech', async (importOriginal) => {
+  const { heardSpeech } = await import('./merc-spoken.test-fixtures')
+  return {
+    ...(await importOriginal<typeof Speech>()),
+    createMercSpeech: () => {
+      const heard = heardSpeech()
+      aloud.heard = heard
+      return heard.speech
+    },
+  }
+})
 
 const bench = vi.hoisted(() => ({ capture: null as ExerciseCapture | null }))
 
@@ -392,7 +410,7 @@ async function slideBoth(s: Stand): Promise<void> {
   flushFrame()
   s.frames = slideWindow(45, 67)
   flushFrame()
-  vi.advanceTimersByTime(MOMENT_MS)
+  vi.advanceTimersByTime(RANGE_MOMENT_MS)
   await settle()
   expect(beat()).toBe('reveal')
 }
@@ -1223,7 +1241,7 @@ describe('Merc between the beats (beat-swap.ts)', () => {
     flushFrame()
     s.frames = slideWindow(45, 67)
     flushFrame()
-    vi.advanceTimersByTime(MOMENT_MS)
+    vi.advanceTimersByTime(RANGE_MOMENT_MS)
     draw()
     await settle()
     const toTheReveal = [beat(), swap()]
@@ -1578,6 +1596,67 @@ describe('beat 9, the Cloud offer', () => {
     expect(['offer', 'holdout']).toContain(
       localStorage.getItem(OFFER_GROUP_KEY),
     )
+  })
+})
+
+describe('what he says aloud from the line on', () => {
+  /** The line he is saying, in the words of its recording, or null. */
+  const saying = (): string | null => {
+    const now = aloud.heard?.now ?? null
+    return now === null ? null : RECORDED[now as keyof typeof RECORDED]
+  }
+
+  it('is how it went, then nothing under Keep, then the last step', async () => {
+    build.cloud = false
+    const s = mount()
+    await skipRange(s)
+    expect(beat()).toBe('line')
+    expect(saying()).toBeNull()
+
+    // The singer's turn is theirs: he is silent from the tap to its score.
+    await singLine(s, 60, FIRST_NOTE + 3)
+    expect(saying()).toBeNull()
+    await finishLine(s)
+    expect(said()).toBe('All ten. Clean.')
+    expect(saying()).toBe(said())
+
+    await continueLine()
+    expect(beat()).toBe('keep')
+    expect(saying()).toBeNull()
+    k('keep-not-now')?.click()
+    await settleAll()
+
+    // The headline is his first sentence there, and the bubble the rest.
+    expectNext()
+    expect(saying()).toBe(
+      `${ONBOARDING_COPY.nextTitle}. ${ONBOARDING_COPY.nextSays}`,
+    )
+    expect(saying()).toContain(said() ?? 'nothing')
+  })
+
+  it('is said on a line reached past a skipped range, whose own word he keeps to his bubble', async () => {
+    const s = mount()
+    await toRange(s)
+    tapSkip()
+    expect(said()).toBe(ONBOARDING_COPY.skipped)
+    expect(saying()).toBeNull()
+    vi.advanceTimersByTime(SKIP_BEAT_MS)
+    await settle()
+
+    // Nobody sang in the turn: he says so.
+    q('onboarding-mic')?.click()
+    await settle()
+    await settle()
+    const silent = lineNotes(60, FIRST_NOTE)
+    const end = silent[silent.length - 1].to + TURN_TAIL_SEC
+    s.frames = take(TURN_AT, [])
+    flushFrame()
+    s.frames = take(end, [])
+    flushFrame()
+    await settle()
+
+    expect(said()).toBe(ONBOARDING_COPY.lineUnheard)
+    expect(saying()).toBe(said())
   })
 })
 

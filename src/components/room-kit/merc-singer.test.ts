@@ -24,7 +24,7 @@ const voiceLate = (late: number): RoundVoice => ({
 })
 
 /** His face through `voice`'s call: what it did, and how many ms in. */
-function faceOver(voice: RoundVoice, notes = NOTES) {
+function faceOver(voice: RoundVoice, notes = NOTES, after?: number) {
   const face: { ms: number; voice: MercVoice }[] = []
   let now = 0
   const waiting: { ms: number; fn: () => void }[] = []
@@ -39,7 +39,7 @@ function faceOver(voice: RoundVoice, notes = NOTES) {
   })
   const ctx = { currentTime: 3, outputLatency: 0 } as unknown as AudioContext
 
-  const sung = singer.sing(ctx, notes, () => true)
+  const sung = singer.sing(ctx, notes, () => true, undefined, after)
 
   for (const { ms, fn } of waiting.sort((a, b) => a.ms - b.ms)) {
     now = Math.round(ms)
@@ -70,6 +70,13 @@ describe('createMercSinger', () => {
     })
 
     expect(face[0]).toEqual({ ms: 100, voice: singing(57) })
+  })
+
+  it('sings after what he has to say, and opens his mouth then', () => {
+    const { face, endAt } = faceOver(voiceLate(0), NOTES, 2.5)
+
+    expect(face.map(({ ms }) => ms)).toEqual([2600, 3100, 3700])
+    expect(endAt).toBeCloseTo(3 + 0.1 + 2.5 + 1 + 0.18, 9)
   })
 
   it('keeps his mouth shut over no notes', () => {

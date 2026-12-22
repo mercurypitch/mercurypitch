@@ -96,7 +96,7 @@ describe('lineVerdict', () => {
       'Good start. Some notes went by unsung. Sing every one.',
     )
     expect(lineVerdict(facts({ hit: 4, trend: 'mixed' }))).toBe(
-      'Good start. Listen once more, then match Merc note for note.',
+      'Good start. Listen once more, then match me note for note.',
     )
   })
 

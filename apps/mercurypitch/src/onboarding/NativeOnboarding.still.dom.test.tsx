@@ -10,6 +10,7 @@
 
 import { createRoot } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as Speech from '@/components/room-kit/merc-speech'
 import type * as Capture from '@/components/room-kit/useExerciseCapture'
 import type { ExerciseCapture } from '@/components/room-kit/useExerciseCapture'
 import type * as Funnel from '@/features/onboarding/funnel'
@@ -25,7 +26,7 @@ import { forgetAccountOffer } from '../shell/settings/account-offer'
 import { AccountOfferSheet } from '../shell/settings/AccountOffer'
 import { resetSignIn } from '../shell/settings/sign-in-state'
 import { resetVoiceprintAsk } from '../shell/settings/voiceprint-ask'
-import { MOMENT_MS } from './moment'
+import { MOMENT_MS, RANGE_MOMENT_MS } from './moment'
 import { NativeOnboarding, SKIP_BEAT_MS } from './NativeOnboarding'
 import type { Stand } from './onboarding-capture.test-fixtures'
 import { flushFrame, noteTake, settle, stand, stubFrames, tapSkip, } from './onboarding-capture.test-fixtures'
@@ -82,6 +83,15 @@ vi.mock('@/lib/mic-sentinel', async (importOriginal) => ({
   ...(await importOriginal<typeof MicSentinel>()),
   registerMicIndicator: () => () => undefined,
 }))
+
+// Nothing of his sounds here.
+vi.mock('@/components/room-kit/merc-speech', async (importOriginal) => {
+  const { heardSpeech } = await import('./merc-spoken.test-fixtures')
+  return {
+    ...(await importOriginal<typeof Speech>()),
+    createMercSpeech: () => heardSpeech().speech,
+  }
+})
 
 const bench = vi.hoisted(() => ({ capture: null as ExerciseCapture | null }))
 
@@ -191,7 +201,7 @@ describe('the onboarding where Merc cannot be drawn', () => {
     flushFrame()
     s.frames = slideWindow(45, 67)
     flushFrame()
-    vi.advanceTimersByTime(MOMENT_MS)
+    vi.advanceTimersByTime(RANGE_MOMENT_MS)
     await settle()
     expect(beat()).toBe('reveal')
     stillWithLine(ONBOARDING_COPY.voiceprint)

@@ -21,6 +21,11 @@
 // useLine.ts), and opening a window drops whatever the mic heard before it.
 // A demo stopped early dies away on its release, and the gate follows that.
 //
+// The same goes for his words (merc-words.ts). A demo can open with a line
+// that says what it is about to show: the notes are put down after it on the
+// same clock, a stop takes both, and the gate counts whichever of them was on
+// the speaker last, a line hushed by the tap that opened the mic too.
+//
 // A slide is given as its semitones, evenly spaced: his face and his height
 // on the ladder go by them, and the voice makes one slide of them.
 
@@ -35,6 +40,8 @@ import type { MercState } from '@/lib/merc/constants'
 import type { MercVoice } from '@/lib/merc/sim'
 import type { PhraseNote } from '@/lib/sequence/sequence-engine'
 import { RESPONSE_GATE_SECONDS } from '@/lib/sequence/sequence-engine'
+import type { SpokenId } from './merc-spoken'
+import type { MercWords } from './merc-words'
 
 /** A demo is scheduled this far ahead of the tap, s. */
 export const DEMO_LEAD_SEC = 0.1
@@ -118,12 +125,21 @@ export interface MercDemoDeps {
   readonly merc: Pick<MercMoves, 'set' | 'stopCheering'>
   /** Where he stands once he has sung it all. */
   after: () => MercState
+  /** What he says aloud, so that no demo and no take is over his words. */
+  readonly words?: Pick<MercWords, 'before' | 'hush' | 'clearIn'>
 }
 
 export interface MercDemo {
-  /** Merc sings `notes` on `ctx`, his face with them; one still sounding stops first. */
-  play: (ctx: AudioContext, notes: readonly PhraseNote[]) => void
-  /** Stops a demo still sounding, at once; his face goes quiet. */
+  /**
+   * Merc sings `notes` on `ctx`, his face with them, once he has said `line`,
+   * if it is his to say (merc-words.ts); what still sounds stops first.
+   */
+  play: (
+    ctx: AudioContext,
+    notes: readonly PhraseNote[],
+    line?: SpokenId,
+  ) => void
+  /** Stops his words and a demo still sounding, at once; his face goes quiet. */
   stop: () => void
   /**
    * `then` once the speaker is quiet and the gate after it is over: at once
@@ -154,6 +170,7 @@ export function createMercDemo(deps: MercDemoDeps): MercDemo {
   let waiting = 0
 
   const stop = (): void => {
+    deps.words?.hush()
     if (sung === null || clock === null) return
     sung.stop()
     sung = null
@@ -163,18 +180,32 @@ export function createMercDemo(deps: MercDemoDeps): MercDemo {
     quietAt = Math.min(quietAt, now + STOPPED_QUIET_SEC)
   }
 
+  /** He says what he is about to show, facing the singer: how long, s. */
+  const said = (line: SpokenId, ctx: AudioContext): number => {
+    const seconds = deps.words?.before(line, ctx) ?? 0
+    if (seconds > 0) {
+      deps.merc.stopCheering()
+      deps.merc.set('idle')
+    }
+    return seconds
+  }
+
   return {
-    play: (ctx, notes) => {
+    play: (ctx, notes, line) => {
       stop()
       clock = ctx
       const mine = ++demo
-      sung = singer.sing(ctx, notes, () => demo === mine)
+      const after = line === undefined ? 0 : said(line, ctx)
+      sung = singer.sing(ctx, notes, () => demo === mine, undefined, after)
       quietAt = sung.endAt + outputLatency(ctx) + RESPONSE_GATE_SECONDS
     },
     stop,
     whenQuiet: (then) => {
       const mine = ++waiting
-      const ms = clock === null ? 0 : msOf(quietAt - clock.currentTime)
+      const ms = Math.max(
+        clock === null ? 0 : msOf(quietAt - clock.currentTime),
+        msOf(deps.words?.clearIn(RESPONSE_GATE_SECONDS) ?? 0),
+      )
       if (ms === 0) {
         then()
         return

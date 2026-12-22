@@ -14,7 +14,8 @@ import type * as NativeBuild from '@/lib/native-build'
 import type { NativeDeviceApi } from '@/stores/native-shell-store'
 import { registerNativeDevice } from '@/stores/native-shell-store'
 import { setActiveTab } from '@/stores/ui-store'
-import { DOOR_HOLD_MS, installPremiumExercises, } from './premium-exercise-wiring'
+import { installPremiumExercises } from './premium-exercise-wiring'
+import { DOOR_HOLD_MS } from './room-clock'
 import { pushed, pushedStack, resetRunShell } from './run-shell-store'
 
 const build = vi.hoisted(() => ({ premium: false }))

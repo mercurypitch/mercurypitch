@@ -723,6 +723,12 @@ export const KARAOKE_STAGE_2 = [
   ['mp:native-onboarding', 'the native onboarding flag'],
   ['onboarding-skip', "the native onboarding's Skip"],
   ["Hi, I'm Merc.", "the native onboarding's first line"],
+  // What he says of it aloud, found by file name as his lines in the rooms
+  // are, and folded the same way (premium-asset-fold.ts).
+  [
+    /\/merc-onboarding-[a-z-]+-[\w-]{8}\.mp3$/u,
+    "Merc's spoken lines in the native onboarding",
+  ],
   // Its range and reveal, in the same lazy chunk. The range also opens from
   // Keep, but only once the layer registered it (onboarding-layer.ts).
   ['onboarding-got-it', "the native onboarding's check, a take that is in"],

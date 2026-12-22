@@ -3,16 +3,16 @@
 // ============================================================
 //
 // Merc goes first. The earlier beats left the audio clock running, so he
-// sings the line as the singer comes to it, the mic shut, in his recorded
-// voice (merc-call.ts, as Echo's calls), the words lighting as he goes. Then
-// the mic is the singer's, and so is hearing it again, as often as they
-// like, or three notes instead of ten (sung-line.ts): a new singer is told
-// so. A tap on the mic opens it inside that tap, counts three beats in, seen
-// and heard (line-count.ts), and it is their line, the words lighting under
-// the cursor and the voice drawn over the notes (line-trace.ts). Once it is
-// over the mic shuts and the Karaoke engine scores it (line-score.ts): "8 of
-// 10 notes on pitch", and Merc says how it went (onboarding-copy.ts
-// lineVerdict).
+// says what to do, the once (merc-words.ts), and sings the line as the singer
+// comes to it, the mic shut, in his recorded voice (merc-call.ts, as Echo's
+// calls), the words lighting as he goes. Then the mic is the singer's, and so
+// is hearing it again, as often as they like, or three notes instead of ten
+// (sung-line.ts): a new singer is told so. A tap on the mic opens it inside
+// that tap, counts three beats in, seen and heard (line-count.ts), and it is
+// their line, the words lighting under the cursor and the voice drawn over
+// the notes (line-trace.ts). Once it is over the mic shuts and the Karaoke
+// engine scores it (line-score.ts): "8 of 10 notes on pitch", and Merc says
+// how it went (onboarding-copy.ts lineVerdict).
 //
 // With no clock running as they come (the app was left, and the clock
 // parked), nothing plays until a tap, and the first tap on the mic has him
@@ -71,6 +71,7 @@ import { LINE_START, lineListening, lineReducer, lineSays, lineUnderWay, } from 
 import { heardInLine, MAX_LAG_SEC, scoreLine } from './line-score'
 import type { TracePoint } from './line-trace'
 import { createLineTrace } from './line-trace'
+import type { MercWords } from './merc-words'
 import type { TimedNote, Tune, TuneId } from './sung-line'
 import { lineNotes, linePhrase, TUNES } from './sung-line'
 import { ONBOARDING_AUDIO_OWNER } from './useFirstNote'
@@ -82,7 +83,8 @@ export const LINE_MIC_ID = 'native-onboarding-line'
  * Merc is asked to sing this long after the singer comes to the line, ms:
  * the screen has settled by then (beat-swap.ts), and they have seen where he
  * is. No sooner than his voice has loaded, and no later than VOICE_WAIT_MS:
- * the synth sings what his recordings cannot.
+ * the synth sings what his recordings cannot. The first time he says what to
+ * do meanwhile, and sings once he has said it.
  */
 export const ARRIVE_MS = 600
 export const VOICE_WAIT_MS = 2500
@@ -148,6 +150,8 @@ export interface LineOptions {
   readonly voice?: CallVoice
   /** Loads Merc's voice; preloadMercVoice by default. */
   readonly preload?: () => Promise<unknown>
+  /** What he says aloud; none by default. */
+  readonly words?: MercWords
 }
 
 /** Merc's call under way, on the frames' clock, or the listen's own. */
@@ -201,6 +205,8 @@ export function useLine(options: LineOptions): LineController {
   const tones = createRoomTones()
   /** The singer's line on the frames' clock, once the turn is set. */
   let turn: readonly TimedNote[] | null = null
+  /** He is saying what to do until then, audio clock s: he sings no sooner. */
+  let singsFrom = 0
   /** The wall clock as the window opened, performance.now() ms. */
   let windowAt = 0
   /** The frames' clock as the last screen frame read it, s. */
@@ -216,9 +222,16 @@ export function useLine(options: LineOptions): LineController {
     running: () => hearing() || untrack(state).phase === 'listen',
   })
 
+  /** His words off the speaker, and his singing no longer after them. */
+  const hushWords = (): void => {
+    options.words?.hush()
+    singsFrom = 0
+  }
+
   /** Merc and the count off the speaker, and nothing of either to come. */
   const quiet = (): void => {
     loop.stop()
+    hushWords()
     call?.stop()
     call = null
     listen = null
@@ -345,7 +358,16 @@ export function useLine(options: LineOptions): LineController {
     trace.clear()
   }
 
-  /** Merc's call on `clock`, `lead` from now; drawn unheard without one. */
+  /** He says what to do, the once, and sings after it. */
+  const tell = (clock: AudioContext): void => {
+    const said = options.words?.before('line-ask', clock) ?? 0
+    singsFrom = clock.currentTime + said
+  }
+
+  /**
+   * Merc's call on `clock`, `lead` from now and never over his own words;
+   * drawn unheard without a clock.
+   */
   const callOn = (clock: AudioContext | null, lead: number): LiveCall => {
     const key = untrack(tonic)
     const sung = untrack(tune)
@@ -361,7 +383,7 @@ export function useLine(options: LineOptions): LineController {
       voiceOfMerc,
       clock,
       linePhrase(key, sung),
-      lead,
+      Math.max(lead, singsFrom - clock.currentTime),
     )
     return {
       notes: scheduled.notes.map((note, index) => ({ ...note, index })),
@@ -380,6 +402,7 @@ export function useLine(options: LineOptions): LineController {
     trace.clear()
     turn = null
     if (first) {
+      if (clock !== null) tell(clock)
       call = callOn(clock, CALL_LEAD_SECONDS)
       merc.set('sing')
     } else {
@@ -464,9 +487,12 @@ export function useLine(options: LineOptions): LineController {
     const loaded = preload().catch(() => null)
     merc.set('idle')
     const { phase, heard } = untrack(state)
-    if (phase !== 'ready' || heard || capture.runningAudio() === null) return
+    const running = capture.runningAudio()
+    if (phase !== 'ready' || heard || running === null) return
     clear()
     dispatch({ type: 'listen' })
+    // At once: his voice loads, and the screen settles, while he talks.
+    tell(running)
     const settled = Promise.all([loaded, pause(ARRIVE_MS)])
     singOnce(
       Promise.race([settled, pause(VOICE_WAIT_MS)]).then(() =>
@@ -487,6 +513,7 @@ export function useLine(options: LineOptions): LineController {
       // last of him has left the speaker.
       case 'call':
         if (call === null || call.notes.length === 0) return
+        hushWords()
         call.stop()
         call = { ...call, notes: [], endsAt: clockAt }
         merc.set('listen')

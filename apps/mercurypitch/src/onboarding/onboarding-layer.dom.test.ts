@@ -10,11 +10,13 @@ import { createEffect, createRoot, on } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TAB_EAR_LAB, TAB_HOME, TAB_KARAOKE, TAB_SINGING, } from '@/features/tabs/constants'
 import { resetPathLandingForTests, takePathLanding, } from '@/features/warm-up/path-landing'
-import { resetRoomArrivalHolds, roomArrivalHeld, } from '@/stores/native-shell-store'
+import type { NativeDeviceApi } from '@/stores/native-shell-store'
+import { registerNativeDevice, resetRoomArrivalHolds, roomArrivalHeld, } from '@/stores/native-shell-store'
 import { resetRoomWordsHolds, roomWordsHeld } from '@/stores/room-words-store'
 import { setActiveTab } from '@/stores/ui-store'
 import { markWelcomeSeen, resetWelcome } from '../alley/alley-welcome'
 import type * as Wiring from '../shell/premium-exercise-wiring'
+import { DOOR_HOLD_MS } from '../shell/room-clock'
 import { moreOpen, onboardingShown, openMore, popScreen, pushed, pushScreen, railVisible, resetRunShell, } from '../shell/run-shell-store'
 import { keepArrival, offerOpen, rangeFinder, resetAccountOffer, } from '../shell/settings/account-offer'
 import { performBack, shellBackHost } from '../shell/shell-navigation'
@@ -158,6 +160,42 @@ describe('the onboarding layer', () => {
     expect(roomWordsHeld()).toBe(true)
     popScreen()
     expect(roomWordsHeld()).toBe(false)
+  })
+
+  it("starts the clock Merc's first words are said on in the tap that goes in, and not for a pick", () => {
+    install()
+    const clock = { taken: [] as string[], unlocked: 0, released: 0 }
+    cleanups.push(
+      registerNativeDevice({
+        acquireAudio: (owner: string) => {
+          clock.taken.push(owner)
+          return {
+            unlock: async () => {
+              clock.unlocked += 1
+              return Promise.resolve(null)
+            },
+            release: () => {
+              clock.released += 1
+            },
+          }
+        },
+      } as unknown as NativeDeviceApi),
+    )
+
+    // A door picked, to be looked at.
+    expectOnboarding()
+    expect(clock.taken).toEqual([])
+    // And gone into: once held, it lets go by itself (the layer has its own).
+    expectOnboarding({ entering: true })
+    expect(clock).toMatchObject({ unlocked: 1, released: 0 })
+    vi.advanceTimersByTime(DOOR_HOLD_MS)
+    expect(clock.released).toBe(1)
+
+    // Nothing to say it over once the onboarding is done.
+    setActiveTab(TAB_SINGING)
+    leaveOnboarding('not-now')
+    expectOnboarding({ entering: true })
+    expect(clock.unlocked).toBe(1)
   })
 
   it('lets the words go when the Sing door goes back into the alley', () => {

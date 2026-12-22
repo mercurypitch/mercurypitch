@@ -321,6 +321,130 @@ describe("Merc's speech", () => {
   })
 })
 
+describe('a line said ahead of what he sings', () => {
+  /** His voice with `intro-a` read and decoded already. */
+  const prepared = async (over: Partial<MercSpeechDeps> = {}) => {
+    const made = speechWith(over)
+    made.speech.prepare(['intro-a'])
+    await settle()
+    return made
+  }
+
+  it('is on its way at once, and says how long it takes him', async () => {
+    const { speech, ctx, sources, clock } = await prepared()
+
+    const seconds = speech.sayAhead('intro-a', ctx)
+
+    // No promise, no look at the room's clock: his singing is put down now.
+    expect(sources[0].starts).toEqual([2 + SPEECH_LEAD_SECONDS])
+    expect(seconds).toBeCloseTo(SPEECH_LEAD_SECONDS + 4.2, 9)
+    expect(clock).not.toHaveBeenCalled()
+  })
+
+  it('is not waited for while its recording is still coming in', async () => {
+    const { speech, ctx, sources } = speechWith()
+    speech.prepare(['intro-a'])
+
+    expect(speech.sayAhead('intro-a', ctx)).toBe(0)
+
+    // Nor said over what comes instead of it, once it is in.
+    await settle()
+    expect(sources).toEqual([])
+  })
+
+  it('takes no time where he has no recording of it', async () => {
+    const { speech, ctx, sources } = await prepared()
+
+    expect(speech.sayAhead('result-all', ctx)).toBe(0)
+    expect(sources).toEqual([])
+  })
+
+  it('takes over from the line he is saying', async () => {
+    const { speech, ctx, sources } = await prepared()
+    speech.say('intro-b')
+    await settle()
+
+    speech.sayAhead('intro-a', ctx)
+
+    expect(sources[0].stops).toEqual([2 + HUSH_SECONDS])
+    expect(sources[1].buffer).toMatchObject({ from: LINES['intro-a'] })
+  })
+
+  it('is read once, with nothing to read in a build without his voice', async () => {
+    const { speech, read } = await prepared()
+    speech.prepare(['intro-a', 'result-all'])
+    await settle()
+    expect(read).toHaveBeenCalledTimes(1)
+
+    const silent = vi.fn()
+    createMercSpeech({ 'intro-a': '' }, { clock: () => null, read: silent })
+      // The build without it hands in an empty address.
+      .prepare(['intro-a'])
+    expect(silent).not.toHaveBeenCalled()
+  })
+
+  it('says nothing once the room has gone', async () => {
+    const { speech, ctx, sources, read } = await prepared()
+    speech.dispose()
+
+    expect(speech.sayAhead('intro-a', ctx)).toBe(0)
+    speech.prepare(['intro-b'])
+
+    expect(sources).toEqual([])
+    expect(read).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('how long the speaker has him on it', () => {
+  const GATE = 0.2
+
+  /** Him saying `intro-a`, 4.2 s of it, from 2 s on the clock. */
+  const saying = async (latency = 0) => {
+    const made = speechWith()
+    const ctx = Object.assign(made.ctx, { outputLatency: latency })
+    made.speech.say('intro-a')
+    await settle()
+    const at = (t: number): void => {
+      Object.assign(ctx, { currentTime: t })
+    }
+    return { ...made, at }
+  }
+
+  it('is no time at all before he has said a word', () => {
+    expect(speechWith().speech.clearIn(GATE)).toBe(0)
+  })
+
+  it('is the rest of his line, then the gate', async () => {
+    const { speech, at } = await saying()
+    const end = 2 + SPEECH_LEAD_SECONDS + 4.2
+
+    expect(speech.clearIn(GATE)).toBeCloseTo(end - 2 + GATE, 9)
+    at(end)
+    expect(speech.clearIn(GATE)).toBeCloseTo(GATE, 9)
+    at(end + GATE)
+    expect(speech.clearIn(GATE)).toBeCloseTo(0, 9)
+    at(end + 60)
+    expect(speech.clearIn(GATE)).toBe(0)
+  })
+
+  it('is the fade of a hush, then the gate', async () => {
+    const { speech, at } = await saying()
+    at(3)
+
+    speech.hush()
+
+    expect(speech.clearIn(GATE)).toBeCloseTo(HUSH_SECONDS + GATE, 9)
+  })
+
+  it('counts how far the speaker is behind the clock', async () => {
+    const { speech, at } = await saying(0.18)
+    at(3)
+    speech.hush()
+
+    expect(speech.clearIn(GATE)).toBeCloseTo(HUSH_SECONDS + GATE + 0.18, 9)
+  })
+})
+
 describe("a room's say", () => {
   it('shows each line, and says aloud only a line it is asked to', () => {
     type Moment = 'intro' | 'run'

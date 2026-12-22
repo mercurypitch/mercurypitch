@@ -18,12 +18,15 @@
 // first time the app asks for the microphone. Find my range again, on the
 // reveal, opens the mic inside its own tap.
 //
-// Merc shows each slide before it is read (merc-demos.ts): one "ooo" from
-// the note held on the first beat, riding the ladder as he goes, so the
-// singer hears what to do, and where to start. A slide's window opens only
-// once his voice has left the speaker. A tap while he sings is a singer who
-// knows it already: he stops, and it is their turn. With no audio clock
-// running, nothing plays and the slide is read at once.
+// Merc says what each slide is, the once (merc-words.ts), and shows it before
+// it is read (merc-demos.ts): one "ooo" from the note held on the first beat,
+// riding the ladder as he goes, so the singer hears what to do, and where to
+// start. Where to start and where to stop are the two things a singer has to
+// know before the first try, and the line that said so went by under his
+// slide, unread. A slide's window opens only once his voice has left the
+// speaker. A tap while he talks or sings is a singer who knows it already: he
+// stops, and it is their turn. With no audio clock running, nothing plays and
+// the slide is read at once.
 //
 // A measured range is saved at once, as an onboarding voiceprint
 // (voiceprint-service.ts, as the web's First Light does): before any
@@ -64,6 +67,7 @@ import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import { exposeForE2E } from '@/lib/test-utils'
 import type { SlideWay } from './merc-demos'
 import { createMercDemo, slideNotes } from './merc-demos'
+import type { MercWords } from './merc-words'
 import { DEMO_MIDI, midiOf } from './note-lane'
 import type { LadderView } from './range-ladder'
 import { emptyLadder, growLadder, reachCents } from './range-ladder'
@@ -130,6 +134,8 @@ export interface RangeOptions {
   readonly voice?: CallVoice
   /** Loads Merc's voice; preloadMercVoice by default. */
   readonly preload?: () => Promise<unknown>
+  /** What he says aloud; none by default. */
+  readonly words?: MercWords
 }
 
 /** Keep a measured range as an onboarding voiceprint, twin and all. */
@@ -190,6 +196,7 @@ export function useRange(options: RangeOptions = {}): RangeController {
     },
     merc,
     after: () => 'listen',
+    words: options.words,
   })
   /** The first slide, once it is over. */
   let slides: PitchFrame[][] = []
@@ -315,7 +322,10 @@ export function useRange(options: RangeOptions = {}): RangeController {
       listen()
       return
     }
-    slide.play(clock, slideNotes(startNote(), way))
+    const deep = untrack(state).deep
+    const up = deep ? 'slide-up-deep' : 'slide-up'
+    const line = way === 'down' ? 'slide-down' : up
+    slide.play(clock, slideNotes(startNote(), way), line)
     thenListen()
   }
 

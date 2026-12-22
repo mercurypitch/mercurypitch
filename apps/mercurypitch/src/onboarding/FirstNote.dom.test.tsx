@@ -11,11 +11,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MercView } from '@/components/room-kit/MercView'
 import { CaptureError } from '@/components/room-kit/useExerciseCapture'
 import type * as MicSentinel from '@/lib/mic-sentinel'
+import { RESPONSE_GATE_SECONDS } from '@/lib/sequence/sequence-engine'
 import type { RenderedShell } from '../shell/render-for-test'
 import { renderShell } from '../shell/render-for-test'
 import type { FirstNoteViewProps } from './FirstNoteView'
 import { FirstNoteView, noteSays } from './FirstNoteView'
 import { HUM_QUIET_MS, HUM_STOPPED_QUIET_MS } from './merc-demos'
+import { heardWords } from './merc-spoken.test-fixtures'
 import styles from './NativeOnboarding.module.css'
 import { DEMO_MIDI } from './note-lane'
 import type { Stand } from './onboarding-capture.test-fixtures'
@@ -55,6 +57,7 @@ function show(
   greeted = false,
   voice: FirstNoteOptions['voice'] = undefined,
   goesOn = false,
+  words: FirstNoteOptions['words'] = undefined,
 ): void {
   const Harness = (): JSX.Element => {
     const note = useFirstNote({
@@ -63,6 +66,7 @@ function show(
       greeted,
       voice,
       goesOn,
+      words,
       preload: async () => Promise.resolve(null),
     })
     controller = note
@@ -201,6 +205,58 @@ describe('the first note', () => {
     expect(controller?.state().phase).toBe('listen')
 
     vi.advanceTimersByTime(HUM_STOPPED_QUIET_MS)
+
+    expect(s.calls.startWindow).toBe(1)
+    s.frames = noteTake(220)
+    flushFrame()
+    expect(controller?.state().phase).toBe('heard')
+  })
+
+  it('hears his hello out before it asks, when the sound was slow to start', () => {
+    const s = stand()
+    const merc = heardWords()
+    merc.speaking = 1.2
+    show(s, {}, false, undefined, false, merc.words)
+
+    vi.advanceTimersByTime(GREET_MS)
+    expect(line()).toBe(ONBOARDING_COPY.hello)
+    vi.advanceTimersByTime(1200)
+
+    expect(line()).toBe(ONBOARDING_COPY.ask)
+  })
+
+  it('is quiet for its own hum: a tap of the Example over his hello hushes him, and asks at once', async () => {
+    const s = stand()
+    s.clock = stillClock()
+    const merc = heardVoice()
+    const words = heardWords()
+    show(s, {}, false, merc.voice, false, words.words)
+    expect(line()).toBe(ONBOARDING_COPY.hello)
+
+    q('onboarding-example')?.click()
+
+    expect(words.hushed).toBeGreaterThan(0)
+    expect(line()).toBe(ONBOARDING_COPY.ask)
+    await settle()
+    // The hum's own start, and nothing said before it.
+    expect(merc.calls).toHaveLength(1)
+    expect(words.before).toEqual([])
+  })
+
+  it('opens the window only once his last word has left the speaker', async () => {
+    const s = stand()
+    const words = heardWords()
+    words.speaking = 0.1
+    show(s, {}, true, undefined, false, words.words)
+
+    q('onboarding-mic')?.click()
+    expect(words.hushed).toBeGreaterThan(0)
+    await settle()
+
+    // Open, and listening on the screen: what it hears of him is not read.
+    expect(controller?.state().phase).toBe('listen')
+    expect(s.calls.startWindow).toBe(0)
+    vi.advanceTimersByTime((0.1 + RESPONSE_GATE_SECONDS) * 1000)
 
     expect(s.calls.startWindow).toBe(1)
     s.frames = noteTake(220)

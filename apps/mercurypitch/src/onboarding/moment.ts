@@ -14,21 +14,30 @@
 
 import { createEffect, createMemo, onCleanup } from 'solid-js'
 
-/** How long a result stays up before the next beat, ms: two short lines read. */
+/** How long a named note stays up before the next beat, ms: two short lines read. */
 export const MOMENT_MS = 3000
+/**
+ * And a measured range, ms: the card that follows it says the range and how
+ * wide it is again, so this one is for seeing the pins lock.
+ */
+export const RANGE_MOMENT_MS = 2000
 /** A tap on Skip this soon after a change was meant for what it changed, ms. */
 export const SKIP_SETTLE_MS = 600
 
 /**
- * `then`, once `due` has held for a moment. What takes `due` away (Skip, a
- * question over the beat, the layer going) calls it off, and it starts over
- * when `due` comes back.
+ * `then`, once `due` has held for a moment of `ms`. What takes `due` away
+ * (Skip, a question over the beat, the layer going) calls it off, and it
+ * starts over when `due` comes back.
  */
-export function createMoment(due: () => boolean, then: () => void): void {
+export function createMoment(
+  due: () => boolean,
+  then: () => void,
+  ms = MOMENT_MS,
+): void {
   const waiting = createMemo(due)
   createEffect(() => {
     if (!waiting()) return
-    const timer = setTimeout(then, MOMENT_MS)
+    const timer = setTimeout(then, ms)
     onCleanup(() => clearTimeout(timer))
   })
 }

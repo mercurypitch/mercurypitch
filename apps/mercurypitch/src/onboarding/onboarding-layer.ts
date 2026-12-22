@@ -10,11 +10,12 @@
 //   - the Sing room under it waits (holdRoomArrival): no mic, no header, no
 //     words (holdRoomWords), until the onboarding goes. Then it arrives as
 //     it would have, live if the singer granted the mic here. Its words are
-//     held from the alley's Sing door already (`expectOnboarding`), which
-//     also loads the layer's code: the door's clone covers the screen as
-//     the room mounts, and the room's resting screen showed in full for the
-//     frames before a lazy layer had loaded and faded in over it. The layer
-//     is opaque from its first frame, and only its content fades in;
+//     held from the alley's Sing door or the rail's tap already
+//     (`expectOnboarding`), which also loads the layer's code: the door's
+//     clone covers the screen as the room mounts, and the room's resting
+//     screen showed in full for the frames before a lazy layer had loaded
+//     and faded in over it. The layer is opaque from its first frame, and
+//     only its content fades in;
 //   - the rail steps aside (run-shell-store.ts `onboardingShown`), and a
 //     phone stays upright (portrait-lock.ts);
 //   - Back is Not now (shell-navigation.ts `registerOnboardingBack`): the
@@ -55,6 +56,7 @@ import { TAB_SINGING } from '@/features/tabs/constants'
 import { holdRoomArrival } from '@/stores/native-shell-store'
 import { holdRoomWords } from '@/stores/room-words-store'
 import { welcomeSeen } from '../alley/alley-welcome'
+import { startRoomClock } from '../shell/room-clock'
 import { currentTab, onboardingShown, pushed, setOnboardingShown, } from '../shell/run-shell-store'
 import { openKeep, openKeepFromReveal, registerRangeFinder, } from '../shell/settings/account-offer'
 import { registerOnboardingBack } from '../shell/shell-navigation'
@@ -125,15 +127,20 @@ function holdRoom(): () => void {
 }
 
 /**
- * A Sing door picked in the alley while the onboarding is due, so it opens
- * over the room that door leads to: the layer's code loads now, ready by
- * the time the door has opened, and the room's words are held from now, so
- * nothing of its resting screen shows as the door opens into it.
+ * A Sing door picked in the alley while the onboarding is due, or the rail's
+ * Sing, so it opens over the room that leads to: the layer's code loads now,
+ * ready by the time the door has opened, and the room's words are held from
+ * now, so nothing of its resting screen shows as the door opens into it.
+ * `entering`: this is the tap that goes in, so the clock starts in it, and
+ * Merc can say his first line aloud (merc-words.ts).
  */
-export function expectOnboarding(): void {
+export function expectOnboarding(
+  { entering }: { readonly entering: boolean } = { entering: false },
+): void {
   if (!untrack(onboardingDue) || untrack(onboardingShown)) return
   preloadLayer?.()
   releaseWords ??= holdRoomWords()
+  if (entering) startRoomClock()
 }
 
 /** That door went back, or another was picked: the room's words go free. */

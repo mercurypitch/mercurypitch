@@ -58,12 +58,16 @@ export interface MercSinger {
     current: () => boolean,
     onNote?: (index: number) => void,
   ) => void
-  /** He sings `notes` from a moment from now; his face follows each one. */
+  /**
+   * He sings `notes` from a moment from now, `after` s later where he has
+   * something to say first; his face follows each one.
+   */
   sing: (
     ctx: AudioContext,
     notes: readonly PhraseNote[],
     current: () => boolean,
     onNote?: (index: number) => void,
+    after?: number,
   ) => Sung
 }
 
@@ -93,8 +97,8 @@ export function createMercSinger(deps: MercSingerDeps): MercSinger {
 
   return {
     faceFor,
-    sing: (ctx, notes, current, onNote) => {
-      const asked = ctx.currentTime + deps.lead
+    sing: (ctx, notes, current, onNote, after = 0) => {
+      const asked = ctx.currentTime + deps.lead + after
       const sung = deps.voice.sing(ctx, notes, asked)
       // As it was scheduled: a voice drawn before it plays starts once it is
       // drawn, later than asked on a slow phone (merc-glide.ts).

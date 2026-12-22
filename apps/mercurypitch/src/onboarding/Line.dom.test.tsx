@@ -22,12 +22,13 @@ import { renderShell } from '../shell/render-for-test'
 import { COUNT_IN_SEC, COUNT_LEAD_SEC } from './line-count'
 import { EARLY_SEC } from './line-trace'
 import { lineSaysText, LineView } from './LineView'
+import { heardWords } from './merc-spoken.test-fixtures'
 import type { Stand } from './onboarding-capture.test-fixtures'
 import { flushFrame, settle, stand, stubFrames, } from './onboarding-capture.test-fixtures'
 import { ONBOARDING_COPY } from './onboarding-copy'
 import type { TimedNote } from './sung-line'
 import { LINE, lineNotes, THREE } from './sung-line'
-import type { LineController } from './useLine'
+import type { LineController, LineOptions } from './useLine'
 import { ARRIVE_MS, LATE_FRAMES_SEC, TURN_TAIL_SEC, useLine, VOICE_WAIT_MS, } from './useLine'
 
 vi.mock('@/lib/merc/stage', () => ({
@@ -78,10 +79,13 @@ const CLOCK = {
 
 /** Merc's voice, minus the sound: what was sung, and when it falls. */
 const sung: number[][] = []
+/** When each of them starts, audio clock s. */
+const starts: number[] = []
 let stopped = 0
 const VOICE: CallVoice = {
   sing: (_ctx, notes, startAt) => {
     sung.push(notes.map((note) => note.midi))
+    starts.push(startAt)
     return {
       ...callTimes(notes, startAt),
       stop: () => {
@@ -98,6 +102,7 @@ function show(
   s: Stand,
   tonic: () => number = () => 60,
   preload: () => Promise<unknown> = async () => Promise.resolve(null),
+  words: LineOptions['words'] = undefined,
 ): void {
   s.capture.audio = async () => Promise.resolve(s.clock ?? CLOCK)
   const Harness = (): JSX.Element => {
@@ -107,6 +112,7 @@ function show(
       still: () => false,
       voice: VOICE,
       preload,
+      words,
     })
     controller = line
     return (
@@ -227,6 +233,7 @@ beforeEach(() => {
   stubFrames()
   localStorage.clear()
   sung.length = 0
+  starts.length = 0
   stopped = 0
   count.tones.length = 0
   count.stopped = 0
@@ -773,6 +780,128 @@ describe('hearing it first, with the mic shut', () => {
     await vi.advanceTimersByTimeAsync(VOICE_WAIT_MS - ARRIVE_MS)
     await settle()
     expect(sung).toHaveLength(1)
+  })
+
+  it('has him say what to do as the singer comes to it, and sing once he has said it', async () => {
+    const s = stand()
+    const clock = runningClock(s)
+    const words = heardWords()
+    words.takes = 2.75
+    show(
+      s,
+      () => 60,
+      async () => Promise.resolve(null),
+      words.words,
+    )
+    controller?.arrive()
+
+    // At once: the screen settles while he talks.
+    expect(words.before).toEqual(['line-ask'])
+    expect(line()).toBe(ONBOARDING_COPY.lineAsk)
+    await vi.advanceTimersByTimeAsync(ARRIVE_MS)
+    await settle()
+    expect(sung).toHaveLength(1)
+    expect(starts[0]).toBeCloseTo(2.75)
+    // Nothing lights while he talks: the line starts with his first note.
+    clock.currentTime = 2.7
+    flushFrame()
+    expect(bars('data-pass').every((pass) => pass === null)).toBe(true)
+    clock.currentTime = 2.75 + LINE.seconds
+    flushFrame()
+
+    expect(controller?.state()).toMatchObject({ phase: 'ready', heard: true })
+  })
+
+  it('sings no later for words he has said by the time his voice has loaded', async () => {
+    const s = stand()
+    const clock = runningClock(s)
+    const words = heardWords()
+    words.takes = 1
+    let loaded: (value: unknown) => void = () => undefined
+    show(
+      s,
+      () => 60,
+      async () =>
+        new Promise((resolve) => {
+          loaded = resolve
+        }),
+      words.words,
+    )
+    await arrive()
+    clock.currentTime = 1.4
+    loaded(null)
+    await opened()
+
+    expect(starts[0]).toBeCloseTo(1.4 + LEAD)
+  })
+
+  it('takes a tap over his words as having read them: he sings at once', async () => {
+    const s = stand()
+    const clock = runningClock(s)
+    const words = heardWords()
+    words.takes = 2.75
+    show(
+      s,
+      () => 60,
+      async () => Promise.resolve(null),
+      words.words,
+    )
+    controller?.arrive()
+    clock.currentTime = 0.5
+    const hushed = words.hushed
+    // Said once, so the tap has nothing more of it to wait for.
+    words.takes = 0
+    await tap()
+
+    expect(words.hushed).toBeGreaterThan(hushed)
+    expect(controller?.state().phase).toBe('call')
+    expect(sung).toHaveLength(1)
+    expect(starts[0]).toBeCloseTo(0.5 + LEAD)
+  })
+
+  it('has him say it before a first hearing asked for, with the mic open', async () => {
+    const s = stand()
+    const words = heardWords()
+    words.takes = 2.75
+    show(
+      s,
+      () => 60,
+      async () => Promise.resolve(null),
+      words.words,
+    )
+    await tap()
+
+    expect(words.before).toEqual(['line-ask'])
+    expect(controller?.state().phase).toBe('call')
+    expect(starts[0]).toBeCloseTo(2.75)
+    // The turn waits for the end of his singing, wherever that falls.
+    to(s, 2.75 + LINE.seconds - 0.01)
+    expect(controller?.state().phase).toBe('call')
+    to(s, 2.75 + LINE.seconds + RESPONSE_GATE_SECONDS + 0.01)
+    expect(controller?.state().phase).toBe('turn')
+  })
+
+  it('says nothing over a hearing asked for again, nor the three notes picked', async () => {
+    const s = stand()
+    const clock = runningClock(s)
+    const words = heardWords()
+    show(
+      s,
+      () => 60,
+      async () => Promise.resolve(null),
+      words.words,
+    )
+    await hearIt(clock)
+    words.before.length = 0
+
+    q('onboarding-hear-again')?.click()
+    expect(starts[1]).toBeCloseTo(clock.currentTime + LEAD)
+    clock.currentTime += LEAD + LINE.seconds
+    flushFrame()
+    q('onboarding-other-tune')?.click()
+
+    expect(starts[2]).toBeCloseTo(clock.currentTime + LEAD)
+    expect(words.before).toEqual([])
   })
 
   it('stops him when the onboarding goes on, or has not begun yet', async () => {

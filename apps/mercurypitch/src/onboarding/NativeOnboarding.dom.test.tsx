@@ -11,6 +11,7 @@
 
 import { createRoot } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as Speech from '@/components/room-kit/merc-speech'
 import type * as Capture from '@/components/room-kit/useExerciseCapture'
 import type { ExerciseCapture } from '@/components/room-kit/useExerciseCapture'
 import { CaptureError } from '@/components/room-kit/useExerciseCapture'
@@ -32,17 +33,19 @@ import { AccountOfferSheet } from '../shell/settings/AccountOffer'
 import { resetSignIn } from '../shell/settings/sign-in-state'
 import { ASK_BEAT_MS, askAfterSignIn, resetVoiceprintAsk, voiceprintAskOpen, voiceprintAskUp, } from '../shell/settings/voiceprint-ask'
 import { performBack } from '../shell/shell-navigation'
-import { MOMENT_MS, SKIP_SETTLE_MS } from './moment'
+import type { HeardSpeech } from './merc-spoken.test-fixtures'
+import { RECORDED } from './merc-spoken.test-fixtures'
+import { MOMENT_MS, RANGE_MOMENT_MS, SKIP_SETTLE_MS } from './moment'
 import { NativeOnboarding, SKIP_BEAT_MS } from './NativeOnboarding'
 import styles from './NativeOnboarding.module.css'
 import type { Stand } from './onboarding-capture.test-fixtures'
-import { flushFrame, noteTake, settle, stand, stubFrames, tapSkip, } from './onboarding-capture.test-fixtures'
+import { flushFrame, noteTake, quietTake, settle, stand, stubFrames, tapSkip, } from './onboarding-capture.test-fixtures'
 import { ONBOARDING_COPY } from './onboarding-copy'
 import { ONBOARDING_KEY, resetOnboardingFlagForTests, settleOnboarding, } from './onboarding-flag'
 import { abandonOnboarding, installNativeOnboarding, LEAVE_MS, onboardingExit, onboardingMounted, openOnboarding, openRangeFinder, } from './onboarding-layer'
 import { slideWindow } from './range-frames.test-fixtures'
 import { LINE_TEXT } from './sung-line'
-import { GREET_MS } from './useFirstNote'
+import { GREET_MS, LANDED_MS } from './useFirstNote'
 import { TWIN_MS } from './useReveal'
 
 /** The Rooms home, the alley, as the hash router names it. */
@@ -113,6 +116,21 @@ vi.mock('@/db/services/voiceprint-service', async (importOriginal) => ({
     adoption.declined = true
   },
 }))
+
+/** What he was asked to say aloud, and what he is saying: nothing sounds. */
+const aloud = vi.hoisted(() => ({ heard: null as HeardSpeech | null }))
+
+vi.mock('@/components/room-kit/merc-speech', async (importOriginal) => {
+  const { heardSpeech } = await import('./merc-spoken.test-fixtures')
+  return {
+    ...(await importOriginal<typeof Speech>()),
+    createMercSpeech: () => {
+      const heard = heardSpeech()
+      aloud.heard = heard
+      return heard.speech
+    },
+  }
+})
 
 const bench = vi.hoisted(() => ({ capture: null as ExerciseCapture | null }))
 
@@ -262,7 +280,7 @@ async function slideBoth(s: Stand, low = 40, high = 67): Promise<void> {
 async function toReveal(s: Stand): Promise<void> {
   await toRange(s)
   await slideBoth(s)
-  vi.advanceTimersByTime(MOMENT_MS)
+  vi.advanceTimersByTime(RANGE_MOMENT_MS)
   expect(beat()).toBe('reveal')
 }
 
@@ -455,7 +473,7 @@ describe('NativeOnboarding', () => {
     const s = mount('onboarding')
     await toRange(s)
     await slideBoth(s)
-    vi.advanceTimersByTime(MOMENT_MS - 1)
+    vi.advanceTimersByTime(RANGE_MOMENT_MS - 1)
     expect(beat()).toBe('range')
 
     vi.advanceTimersByTime(1)
@@ -628,7 +646,7 @@ describe('Find my range again, on the reveal', () => {
     // Three steps in, wherever they go back to.
     expect(q('onboarding-steps')?.dataset.step).toBe('3')
     await slideBoth(s, 38, 69)
-    vi.advanceTimersByTime(MOMENT_MS)
+    vi.advanceTimersByTime(RANGE_MOMENT_MS)
     expect(beat()).toBe('reveal')
     expect(q('onboarding-card-range')?.textContent).toContain('D2 to A4')
   })
@@ -1072,12 +1090,135 @@ describe('counted (S7b §7)', () => {
     const s = mount('range')
     q('onboarding-mic')?.click()
     await slideBoth(s)
-    vi.advanceTimersByTime(MOMENT_MS)
+    vi.advanceTimersByTime(RANGE_MOMENT_MS)
     expect(beat()).toBe('reveal')
     q('onboarding-continue')?.click()
     await settle()
 
     expect(funnel.sent).toEqual([])
+  })
+})
+
+describe('what he says aloud', () => {
+  /** The line he is saying, in the words of its recording, or null. */
+  const saying = (): string | null => {
+    const now = aloud.heard?.now ?? null
+    return now === null ? null : RECORDED[now as keyof typeof RECORDED]
+  }
+
+  it('is the line in his bubble at each step at rest, and nothing while the mic is open', async () => {
+    const s = mount('onboarding')
+    expect(saying()).toBe("Hi, I'm Merc.")
+    expect(saying()).toBe(said())
+    vi.advanceTimersByTime(GREET_MS)
+    expect(said()).toBe(ONBOARDING_COPY.ask)
+    expect(saying()).toBe(said())
+
+    q('onboarding-mic')?.click()
+    // Off the speaker inside the tap, before the mic is open.
+    expect(saying()).toBeNull()
+    await settle()
+    s.frames = noteTake(220)
+    flushFrame()
+    // A note's name is no recording of his.
+    expect(q('onboarding-note')).not.toBeNull()
+    expect(saying()).toBeNull()
+
+    vi.advanceTimersByTime(MOMENT_MS)
+    await settle()
+    expect(beat()).toBe('range')
+    expect(saying()).toBeNull()
+    await slideBoth(s)
+    expect(saying()).toBeNull()
+    vi.advanceTimersByTime(RANGE_MOMENT_MS)
+
+    expect(beat()).toBe('reveal')
+    expect(said()).toBe(ONBOARDING_COPY.voiceprint)
+    expect(saying()).toBe(said())
+  })
+
+  it('answers a note he did not hear, and asks for no other', async () => {
+    const s = mount('onboarding')
+    vi.advanceTimersByTime(GREET_MS * 2)
+    await openMic()
+    s.frames = quietTake()
+    flushFrame()
+
+    expect(said()).toBe(ONBOARDING_COPY.missed)
+    expect(saying()).toBe(said())
+    await openMic()
+    expect(saying()).toBeNull()
+    // Stopped by hand: the ask is back in the bubble, and not in the air.
+    q('onboarding-mic')?.click()
+    expect(said()).toBe(ONBOARDING_COPY.ask)
+    expect(saying()).toBeNull()
+  })
+
+  it('stops for the question on the way out, and is not said again after it', async () => {
+    mount('onboarding')
+    await settle()
+    expect(saying()).toBe("Hi, I'm Merc.")
+
+    back()
+
+    expect(asked()).not.toBeNull()
+    expect(saying()).toBeNull()
+    k('confirm-cancel')?.click()
+    await settle()
+    expect(said()).toBe(ONBOARDING_COPY.hello)
+    expect(saying()).toBeNull()
+  })
+
+  it('stops as Keep comes up over him, and says nothing under it', async () => {
+    const s = mount('onboarding')
+    await toReveal(s)
+    expect(saying()).toBe(ONBOARDING_COPY.voiceprint)
+
+    q('onboarding-continue')?.click()
+
+    expect(beat()).toBe('keep')
+    expect(saying()).toBeNull()
+  })
+
+  it('stops as the layer goes, while it still fades', async () => {
+    mount('onboarding')
+    expect(saying()).not.toBeNull()
+
+    back()
+    k('confirm-delete')?.click()
+
+    expect(onboardingShown()).toBe(false)
+    expect(layer()).not.toBeNull()
+    expect(saying()).toBeNull()
+  })
+
+  it('leaves a skipped range to his bubble: it goes on at once', async () => {
+    const s = mount('onboarding')
+    await toRange(s)
+
+    tapSkip()
+
+    expect(said()).toBe(ONBOARDING_COPY.skipped)
+    expect(saying()).toBeNull()
+  })
+
+  it('has the lines he is waited for read once he has landed, his drop left alone', () => {
+    mount('onboarding')
+
+    vi.advanceTimersByTime(LANDED_MS - 1)
+    expect(aloud.heard?.prepared).toEqual([])
+    vi.advanceTimersByTime(1)
+
+    expect(aloud.heard?.prepared).toContain('slide-down')
+    expect(aloud.heard?.prepared).toContain('line-ask')
+  })
+
+  it('has them read at once where the range comes first: its tap is the next thing', () => {
+    mount('range')
+
+    vi.advanceTimersByTime(0)
+
+    expect(aloud.heard?.prepared).toContain('slide-down')
   })
 })
 
@@ -1343,7 +1484,7 @@ describe('in the pseudo-language', () => {
     await slideBoth(s)
     expect(plainEnglish()).toEqual([])
 
-    vi.advanceTimersByTime(MOMENT_MS)
+    vi.advanceTimersByTime(RANGE_MOMENT_MS)
     expect(beat()).toBe('reveal')
     expect(q('onboarding-card-range')?.textContent).toMatch(
       /^⟦E2 \S+ G4 · ⟦[^⟦⟧]+⟧[· ]*⟧$/su,

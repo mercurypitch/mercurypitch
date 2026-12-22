@@ -10,7 +10,9 @@
 // songs is in onboarding.cloud.messages.ts.
 //
 // Merc speaks English only. His bubble shows his line in the app's
-// language, like a subtitle.
+// language, like a subtitle. He says some of these lines aloud, from English
+// recordings (merc-spoken.ts): an English line reworded here needs a new
+// recording, and aloud.test.ts says which.
 //
 // Words that would translate badly here:
 //
@@ -114,15 +116,15 @@ const EN = {
   // the next step shows.
   rangeOffer: 'Find your range and get your voiceprint',
   // The first glide, and the ask before a tap starts it. It starts about
-  // where the singer talks, and goes only as far as feels easy.
-  slideDown:
-    "Start near your speaking voice. Glide down on 'ooo' while it's easy.",
-  // The second glide, from the note the first one started on.
-  slideUp: "Same note again. Glide up on 'ooo' while it's easy.",
+  // where the singer talks, and goes only as far as feels easy. Merc says it
+  // and then shows it, on 'ooo', and the singer waits for both: keep these
+  // three short.
+  slideDown: "Start near your speaking voice. Glide down while it's easy.",
+  // The second glide. He shows it from the note the first one started on.
+  slideUp: "Now glide up while it's easy.",
   // The same, for a deep voice: it stops before head voice (the light, thin
   // sound at the top, falsetto), or before the voice cracks.
-  slideUpDeep:
-    'Same note again. Glide up, and stop before it turns thin or cracks.',
+  slideUpDeep: 'Now glide up, and stop before it turns thin or cracks.',
   // Five seconds and no voice, on each glide.
   slideDownNudge: "Any easy note on 'ooo', then glide down.",
   slideUpNudge: "The same note on 'ooo', then glide up.",
@@ -316,7 +318,7 @@ const EN = {
     one: 'Good start. One note went by unsung. Sing every one.',
     other: 'Good start. Some notes went by unsung. Sing every one.',
   }),
-  startMixed: 'Good start. Listen once more, then match Merc note for note.',
+  startMixed: 'Good start. Listen once more, then match me note for note.',
   // Under four in ten, on the short tune.
   warmingUp: 'Your voice is still warming up. Try it once more.',
   // The same on the whole line: the big button under it is Try three notes.

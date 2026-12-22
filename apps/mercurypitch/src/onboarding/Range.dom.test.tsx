@@ -19,7 +19,8 @@ import type { RenderedShell } from '../shell/render-for-test'
 import { renderShell } from '../shell/render-for-test'
 import { keepableVoiceprint } from '../shell/settings/keep-voiceprint'
 import { HINT_SEC, QUIET_SEC } from './first-note'
-import { HUM_STOPPED_QUIET_MS, SLIDE_QUIET_MS, slideNotes } from './merc-demos'
+import { DEMO_LEAD_SEC, HUM_STOPPED_QUIET_MS, SLIDE_QUIET_MS, slideNotes, } from './merc-demos'
+import { heardWords } from './merc-spoken.test-fixtures'
 import type { Stand } from './onboarding-capture.test-fixtures'
 import { flushFrame, heardVoice, settle, stand, stillClock, stubFrames, } from './onboarding-capture.test-fixtures'
 import { ONBOARDING_COPY } from './onboarding-copy'
@@ -58,6 +59,8 @@ interface Show {
   onMeasured?: RangeOptions['onMeasured']
   /** Merc's voice: a stand-in that keeps what he was asked to sing. */
   voice?: RangeOptions['voice']
+  /** What he says aloud: likewise. */
+  words?: RangeOptions['words']
 }
 
 function show(s: Stand, opts: Show = {}): void {
@@ -68,6 +71,7 @@ function show(s: Stand, opts: Show = {}): void {
       anchor: opts.anchor,
       onMeasured: opts.onMeasured,
       voice: opts.voice,
+      words: opts.words,
     })
     controller = range
     return (
@@ -211,6 +215,92 @@ describe('the range', () => {
     expect(micState()).toBe('sing')
     expect(controller?.mercState()).toBe('reach')
     expect(merc.calls[0].stopped).toBe(false)
+  })
+
+  it('has him say what to do before each slide, then do it, then it is the singer', async () => {
+    const s = stand()
+    s.clock = stillClock()
+    const merc = heardVoice()
+    const words = heardWords()
+    words.takes = 4
+    show(s, { anchor: () => 57, voice: merc.voice, words: words.words })
+
+    q('onboarding-mic')?.click()
+    await settle()
+
+    // The mic is open, the line is on screen, and he says it first.
+    expect(words.before).toEqual(['slide-down'])
+    expect(line()).toBe(ONBOARDING_COPY.slideDown)
+    expect(controller?.state().phase).toBe('demo')
+    expect(controller?.mercState()).toBe('idle')
+    expect(merc.calls[0].startAt).toBeCloseTo(4 + DEMO_LEAD_SEC)
+    // Not one frame of it is read as the singer's.
+    vi.advanceTimersByTime(4000 + SLIDE_QUIET_MS - 1)
+    expect(s.calls.startWindow).toBe(0)
+    vi.advanceTimersByTime(1)
+    expect(controller?.state().phase).toBe('down')
+    expect(s.calls.startWindow).toBe(1)
+
+    words.takes = 2
+    s.frames = slideWindow(67, 53)
+    flushFrame()
+
+    expect(words.before).toEqual(['slide-down', 'slide-up'])
+    expect(line()).toBe(ONBOARDING_COPY.slideUp)
+    vi.advanceTimersByTime(2000 + SLIDE_QUIET_MS)
+    expect(controller?.state().phase).toBe('up')
+    expect(s.calls.startWindow).toBe(2)
+  })
+
+  it('has him tell a deep voice, and only a deep one, where to stop', async () => {
+    const s = stand()
+    s.clock = stillClock()
+    const words = heardWords()
+    show(s, { voice: heardVoice().voice, words: words.words })
+    q('onboarding-mic')?.click()
+    await settle()
+    vi.advanceTimersByTime(SLIDE_QUIET_MS)
+
+    s.frames = slideWindow(57, 45)
+    flushFrame()
+
+    expect(words.before).toEqual(['slide-down', 'slide-up-deep'])
+  })
+
+  it("takes a tap over his words as the singer's turn, with neither words nor slide to come", async () => {
+    const s = stand()
+    s.clock = stillClock()
+    const merc = heardVoice()
+    const words = heardWords()
+    words.takes = 4
+    show(s, { voice: merc.voice, words: words.words })
+    q('onboarding-mic')?.click()
+    await settle()
+    vi.advanceTimersByTime(1000)
+    const hushed = words.hushed
+
+    q('onboarding-mic')?.click()
+
+    expect(words.hushed).toBe(hushed + 1)
+    expect(merc.calls[0].stopped).toBe(true)
+    vi.advanceTimersByTime(HUM_STOPPED_QUIET_MS)
+    expect(controller?.state().phase).toBe('down')
+    expect(s.calls.startWindow).toBe(1)
+    vi.advanceTimersByTime(4000 + SLIDE_QUIET_MS)
+    expect(s.calls.startWindow).toBe(1)
+    expect(merc.calls).toHaveLength(1)
+  })
+
+  it('says nothing where no clock runs: the words are on screen, and it is the singer at once', async () => {
+    const s = stand()
+    const words = heardWords()
+    words.takes = 4
+    show(s, { words: words.words })
+
+    await listen()
+
+    expect(words.before).toEqual([])
+    expect(line()).toBe(ONBOARDING_COPY.slideDown)
   })
 
   it("takes a tap while Merc slides as the singer's turn: he stops, and it listens", async () => {

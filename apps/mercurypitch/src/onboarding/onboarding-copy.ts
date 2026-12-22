@@ -104,6 +104,73 @@ function allClean(total: number): string {
     : ONBOARDING.allClean(key)
 }
 
+/** Merc's words on what was sung, one for each thing he can say of it. */
+export type VerdictLine =
+  | 'all-clean'
+  | 'nearly-hair-flat'
+  | 'nearly-flat'
+  | 'nearly-hair-sharp'
+  | 'nearly-sharp'
+  | 'nearly-unsung'
+  | 'nearly-mixed'
+  | 'start-high-flat'
+  | 'start-flat-little'
+  | 'start-flat'
+  | 'start-sharp-little'
+  | 'start-sharp'
+  | 'start-unsung'
+  | 'start-mixed'
+  | 'warming-up'
+  | 'warming-up-line'
+
+/** The one he says of a take, with the counts some of them are worded by. */
+export interface Verdict {
+  readonly line: VerdictLine
+  /** Notes not on pitch. */
+  readonly missed: number
+  /** Notes in the tune. */
+  readonly total: number
+}
+
+/** Which word it is, by S7b's bands; the words are lineVerdict's. */
+function bandOf(facts: LineFacts, tune: TuneId): VerdictLine {
+  const { hit, total, trend, slight } = facts
+  if (trend === null || hit >= total) return 'all-clean'
+  const share = hit / total
+  if (share >= 0.7) {
+    switch (trend) {
+      case 'flat':
+        return slight ? 'nearly-hair-flat' : 'nearly-flat'
+      case 'sharp':
+        return slight ? 'nearly-hair-sharp' : 'nearly-sharp'
+      case 'unsung':
+        return 'nearly-unsung'
+      case 'mixed':
+        return 'nearly-mixed'
+    }
+  }
+  if (share >= 0.4) {
+    if (facts.highFlat) return 'start-high-flat'
+    switch (trend) {
+      case 'flat':
+        return slight ? 'start-flat-little' : 'start-flat'
+      case 'sharp':
+        return slight ? 'start-sharp-little' : 'start-sharp'
+      case 'unsung':
+        return 'start-unsung'
+      case 'mixed':
+        return 'start-mixed'
+    }
+  }
+  return tune === 'line' ? 'warming-up-line' : 'warming-up'
+}
+
+/** What Merc says of a take: the bubble's words (lineVerdict) and his own. */
+export function verdictOf(facts: LineFacts, tune: TuneId = 'line'): Verdict {
+  const { hit, total } = facts
+  return { line: bandOf(facts, tune), missed: total - hit, total }
+}
+
 /**
  * Merc's word on what was sung, by S7b's bands (§3.6): all ten, 7 to 9, 4 to
  * 6, 0 to 3. The deck's lines are its examples, kept where the data says
@@ -113,40 +180,41 @@ function allClean(total: number): string {
  * missed said as one; under the lowest, the whole line points to them.
  */
 export function lineVerdict(facts: LineFacts, tune: TuneId = 'line'): string {
-  const { hit, total, trend, slight } = facts
-  if (trend === null || hit >= total) return allClean(total)
-  const share = hit / total
-  if (share >= 0.7) {
-    switch (trend) {
-      case 'flat':
-        return slight ? ONBOARDING.nearlyHairFlat : ONBOARDING.nearlyFlat
-      case 'sharp':
-        return slight ? ONBOARDING.nearlyHairSharp : ONBOARDING.nearlySharp
-      case 'unsung':
-        return ONBOARDING.nearlyUnsung
-      case 'mixed':
-        return ONBOARDING.nearlyMixed
-    }
+  const { line, missed, total } = verdictOf(facts, tune)
+  switch (line) {
+    case 'all-clean':
+      return allClean(total)
+    case 'nearly-hair-flat':
+      return ONBOARDING.nearlyHairFlat
+    case 'nearly-flat':
+      return ONBOARDING.nearlyFlat
+    case 'nearly-hair-sharp':
+      return ONBOARDING.nearlyHairSharp
+    case 'nearly-sharp':
+      return ONBOARDING.nearlySharp
+    case 'nearly-unsung':
+      return ONBOARDING.nearlyUnsung
+    case 'nearly-mixed':
+      return ONBOARDING.nearlyMixed
+    case 'start-high-flat':
+      return ONBOARDING.startHighFlat
+    case 'start-flat-little':
+      return ONBOARDING.startFlatLittle(missed)
+    case 'start-flat':
+      return ONBOARDING.startFlat(missed)
+    case 'start-sharp-little':
+      return ONBOARDING.startSharpLittle(missed)
+    case 'start-sharp':
+      return ONBOARDING.startSharp(missed)
+    case 'start-unsung':
+      return ONBOARDING.startUnsung(missed)
+    case 'start-mixed':
+      return ONBOARDING.startMixed
+    case 'warming-up':
+      return ONBOARDING.warmingUp
+    case 'warming-up-line':
+      return ONBOARDING.warmingUpLine
   }
-  if (share >= 0.4) {
-    if (facts.highFlat) return ONBOARDING.startHighFlat
-    const missed = total - hit
-    switch (trend) {
-      case 'flat':
-        return slight
-          ? ONBOARDING.startFlatLittle(missed)
-          : ONBOARDING.startFlat(missed)
-      case 'sharp':
-        return slight
-          ? ONBOARDING.startSharpLittle(missed)
-          : ONBOARDING.startSharp(missed)
-      case 'unsung':
-        return ONBOARDING.startUnsung(missed)
-      case 'mixed':
-        return ONBOARDING.startMixed
-    }
-  }
-  return tune === 'line' ? ONBOARDING.warmingUpLine : ONBOARDING.warmingUp
 }
 
 /** The way on a result's big button takes. */
