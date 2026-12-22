@@ -20,6 +20,9 @@
 // rooms (Guitar, Piano, Drum and Karaoke Night) are documents of their own
 // that never load First Light at all.
 //
+// The Ear Quiz's doors count as rooms too: each opens one Ear Lab drill for
+// somebody who has just listened for three minutes and asked for it.
+//
 // Decided by the address alone. Never by user agent: a crawler and a person
 // get the same page, or it is cloaking.
 
@@ -34,10 +37,33 @@ export const ROOM_ENTRY_PATHS: readonly string[] = [
   '/pitch-training',
 ]
 
+/** The drills the Ear Quiz's result opens (features/ear-quiz/lab-door.ts). The
+ *  exercises' other addresses are marketing links, and open on the welcome. */
+export const EAR_QUIZ_DOOR_PATHS: readonly string[] = [
+  '/exercises/which-tone-is-higher',
+  '/exercises/which-click-is-off',
+  '/exercises/tap-the-tune-back',
+]
+
+/**
+ * Whether `pathname` is a drill the Ear Quiz's result opens. Its player tapped
+ * a button with that drill's name on it, so on any visit nothing that takes
+ * the whole screen opens over it: not the welcome (below), and not the plan or
+ * What's New (App.tsx).
+ */
+export function isEarQuizDoor(pathname: string): boolean {
+  return EAR_QUIZ_DOOR_PATHS.includes(entryPath(pathname))
+}
+
+const STAYS_SHUT_ON: ReadonlySet<string> = new Set([
+  ...ROOM_ENTRY_PATHS,
+  ...EAR_QUIZ_DOOR_PATHS,
+])
+
 /**
  * Whether First Light may open by itself on the document at `pathname`. The
  * same path with `.html` or trailing slashes is the same document.
  */
 export function firstLightOpensOn(pathname: string): boolean {
-  return !ROOM_ENTRY_PATHS.includes(entryPath(pathname))
+  return !STAYS_SHUT_ON.has(entryPath(pathname))
 }

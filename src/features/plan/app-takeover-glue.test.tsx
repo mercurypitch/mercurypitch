@@ -30,6 +30,7 @@ import { createEffect, createRoot, createSignal } from 'solid-js'
 import ts from 'typescript'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { routeSuppressesAnnouncement } from '@/features/whats-new/whats-new-release'
+import { isEarQuizDoor } from '@/lib/first-light-landing'
 import { parseHash } from '@/lib/hash-router'
 import { lessonFromSearch } from '@/lib/lesson-marker'
 import { pickOpeningTakeover } from './opening-takeover'
@@ -171,13 +172,19 @@ async function staysAway(url: string, returning: boolean): Promise<boolean> {
   onboarding.stepAsideForLesson(window.location.search)
   // The seed took: a renamed welcome key would make every row a first visit.
   expect(onboarding.returningVisitor()).toBe(returning)
-  const lines = ['arrivalRoute', 'arrivalLesson', 'takeoverSuppressed']
+  const lines = [
+    'arrivalRoute',
+    'arrivalLesson',
+    'arrivalEarQuizDoor',
+    'takeoverSuppressed',
+  ]
     .map((name) => `const ${name} = ${initializerOf(name)}`)
     .join('\n')
   const run = asWritten(`() => {\n${lines}\nreturn takeoverSuppressed\n}`, {
     parseHash,
     routeSuppressesAnnouncement,
     lessonFromSearch,
+    isEarQuizDoor,
     lessonArrival: onboarding.lessonArrival,
     firstVisitThroughRoom: ui.firstVisitThroughRoom,
   }) as () => boolean
@@ -209,6 +216,18 @@ describe('the visits the takeover stays away from', () => {
       url: '/exercises/speed-scales?lesson=04',
       returning: true,
       away: true,
+    },
+    {
+      given: "a returning visitor on the drill the Ear Quiz's result opens",
+      url: '/exercises/which-tone-is-higher',
+      returning: true,
+      away: true,
+    },
+    {
+      given: "a returning visitor on another drill's marketing link",
+      url: '/exercises/speed-scales',
+      returning: true,
+      away: false,
     },
     {
       given: 'a returning visitor on #/plan',
@@ -290,6 +309,7 @@ async function arrive(url: string): Promise<Arrival> {
   const names = [
     'arrivalRoute',
     'arrivalLesson',
+    'arrivalEarQuizDoor',
     'takeoverSuppressed',
     'takeoverWelcomeDue',
   ]
@@ -302,6 +322,7 @@ async function arrive(url: string): Promise<Arrival> {
       parseHash,
       routeSuppressesAnnouncement,
       lessonFromSearch,
+      isEarQuizDoor,
       lessonArrival: onboarding.lessonArrival,
       firstVisitThroughRoom: ui.firstVisitThroughRoom,
       firstLightNeverOffered: ui.firstLightNeverOffered,
@@ -344,6 +365,16 @@ describe('the welcome a visit is due, by its document', () => {
       expect(next).toEqual({ opens: false, returning: true, pick: 'plan' })
     },
   )
+
+  // Somebody plays the Ear Quiz twice in an evening, and its button names one
+  // drill each time: no visit through it is the plan's.
+  it("leaves every visit through the Ear Quiz's result to its drill", async () => {
+    const first = await arrive('/exercises/which-click-is-off')
+    const next = await arrive('/exercises/tap-the-tune-back/')
+
+    expect(first).toEqual({ opens: false, returning: false, pick: null })
+    expect(next).toEqual({ opens: false, returning: true, pick: null })
+  })
 
   it('opens First Light by itself on a first visit to the home document', async () => {
     const home = await arrive('/')
