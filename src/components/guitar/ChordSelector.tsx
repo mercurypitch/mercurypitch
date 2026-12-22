@@ -1,10 +1,17 @@
 import type { Component } from 'solid-js'
 import { createMemo, For } from 'solid-js'
-import { CHORD_TYPES } from '@/lib/guitar/chord-utils'
 import { NOTE_NAMES } from '@/lib/note-utils'
 import { SCALE_DEFINITIONS } from '@/lib/scale-data'
+import { GUITAR_MODES } from './guitar-modes.messages'
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII']
+
+/** A chord of the key: what it is, by its id in CHORD_TYPES, and where. */
+interface DiatonicChord {
+  value: 'maj' | 'min' | 'dim' | 'aug'
+  degree: string
+  root: string
+}
 
 export interface ChordSelectorProps {
   selectedKey: () => string
@@ -21,7 +28,7 @@ export const ChordSelector: Component<ChordSelectorProps> = (props) => {
     if (scale === undefined) return []
 
     const degs = scale.degrees
-    const chords: Array<{ value: string; label: string }> = []
+    const chords: DiatonicChord[] = []
 
     // Build triads from the scale — use up to 7 degrees for diatonic harmony
     const n = Math.min(degs.length, 7)
@@ -37,15 +44,12 @@ export const ChordSelector: Component<ChordSelectorProps> = (props) => {
 
       const thirdInterval = (third - root + 12) % 12
       const fifthInterval = (fifth - root + 12) % 12
-      let quality = 'maj'
+      let quality: DiatonicChord['value'] = 'maj'
       if (fifthInterval === 6) quality = 'dim'
       else if (thirdInterval === 3) quality = 'min'
       else if (thirdInterval === 4 && fifthInterval === 8) quality = 'aug'
 
-      chords.push({
-        value: quality,
-        label: `${ROMAN[i]} (${rootName} ${CHORD_TYPES[quality].label})`,
-      })
+      chords.push({ value: quality, degree: ROMAN[i], root: rootName })
     }
 
     return chords
@@ -53,7 +57,7 @@ export const ChordSelector: Component<ChordSelectorProps> = (props) => {
 
   return (
     <div class="gp-key-scale-group">
-      <label class="gp-key-scale-label">Chord</label>
+      <label class="gp-key-scale-label">{GUITAR_MODES.chord}</label>
       <select
         class="gp-key-scale-select gp-chord-select"
         value={props.selectedChord() ?? ''}
@@ -62,9 +66,16 @@ export const ChordSelector: Component<ChordSelectorProps> = (props) => {
           props.onChordChange(v || null)
         }}
       >
-        <option value="">None</option>
+        <option value="">{GUITAR_MODES.noChord}</option>
         <For each={diatonicChords()}>
-          {(c) => <option value={c.value}>{c.label}</option>}
+          {(c) => (
+            <option value={c.value}>
+              {GUITAR_MODES.chordChoice(c.value, {
+                degree: c.degree,
+                root: c.root,
+              })}
+            </option>
+          )}
         </For>
       </select>
     </div>

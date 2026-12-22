@@ -417,8 +417,10 @@ build opens.**
   the native room gives it, so a web line the app would draw is listed as
   left in English. Read the caller before calling a word drawn: the stage
   says "No synced lyrics for this song yet." only without a prop that the
-  mixer always passes. The pull request lists the words only the website
-  draws, and the words no screen draws.
+  mixer always passes. Read the stylesheet too: "Options" stands in the
+  Guitar room's phone button, which is drawn only at the widths where a chip
+  hides its label. The pull request lists the words only the website draws,
+  and the words no screen draws.
 
 **Names another package owns, and a kit the rooms read.**
 
@@ -445,9 +447,12 @@ build opens.**
   `RUN_SCORE.complete`, `runGrade(percent)` and `runFacts(notes, maxCombo)`
   (`src/components/shared/run-score-copy.ts`): a page hands them its numbers
   and keeps no grades of its own. What one room alone says goes in that
-  room's module (`PIANO_ROOM`). Measure a word they share in both: the
-  Guitar room draws the song bar and its status line on a phone held upright
-  too, where Piano has two chips of its own.
+  room's module (`PIANO_ROOM`, `GUITAR_ROOM`), and so do the words on a text
+  button of its own that the bar has a symbol for: Play, Pause and Stop
+  share a full row in Transcribe (`playAudio` in `guitar-modes.messages.ts`),
+  which has no room for what a symbol's name may take. Measure a word they
+  share in both: the Guitar room draws the song bar and its status line on a
+  phone held upright too, where Piano has two chips of its own.
 - A module lives where its reader may import it. Nothing under `src/lib` may
   read one under `src/components`, so the song picker's status lines, which
   a hook in `src/lib` writes, are in `src/lib/midi-picker-status.messages.ts`
@@ -480,6 +485,12 @@ kept for later.**
   in `src/lib/use-midi-song-picker.ts`, whose `importStatus()` still gives
   its readers a string. The values stay as they were when it was said, and
   the sentence follows the language.
+- An error of the app's own whose English other screens still draw gets a
+  class (`NoPlayableTracksError` in `src/lib/tab/gp-import.ts`). A screen that
+  has moved knows the error by it and writes a message of its own
+  (`tabRefusedLine` in `GuitarPage.tsx`), and the text the error carries
+  stays in English for the others: Guitar Night, the Lab, and a worker, whose
+  answer holds the text and not the class.
 
 **Lines whose words turn on a value, and objects of getters.**
 
@@ -753,7 +764,8 @@ loads.**
   (`src/components/falling-notes-canvas.fixture.ts`) gives jsdom's canvases a
   context that keeps each `fillText`. Read the message in the frame, so the
   next one follows the language, and measure its budget with `measureText`
-  in the canvas's own font.
+  in the canvas's own font. What stays for some frames (the judgment that
+  flies up in `GuitarFretboardCanvas.tsx`) keeps its kind, never its word.
 - A canvas that lays its own words out needs more than one line's width. The
   share card (`src/features/progress/share-card.ts`) wraps a claim, cuts its
   last line with "…" and draws a long figure smaller. Its room was measured

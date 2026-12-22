@@ -9,6 +9,7 @@ import { renderScale } from '@/lib/device-tier'
 import { STRING_LABELS } from '@/lib/guitar/constants'
 import type { GuitarNote } from '@/lib/guitar/guitar-synth'
 import { midiToNoteName, NOTE_COLORS } from '@/lib/note-utils'
+import { GUITAR_ROOM } from './guitar-room.messages'
 
 export interface GuitarFretboardCanvasProps {
   fallingNotes: () => GuitarNote[]
@@ -50,13 +51,6 @@ const TIMING_COLORS: Record<GuitarHitResult['timing'], string> = {
   miss: '#f85149',
 }
 
-const TIMING_LABELS: Record<GuitarHitResult['timing'], string> = {
-  perfect: 'PERFECT',
-  great: 'GREAT',
-  good: 'GOOD',
-  miss: 'MISS',
-}
-
 function noteColor(midi: number): string {
   return NOTE_COLORS[midiToNoteName(midi)] ?? '#8b949e'
 }
@@ -84,7 +78,7 @@ interface Particle {
 interface JudgmentPopup {
   x: number
   y: number
-  text: string
+  timing: GuitarHitResult['timing']
   color: string
   age: number
   life: number
@@ -243,7 +237,7 @@ export const GuitarFretboardCanvas: Component<GuitarFretboardCanvasProps> = (
       popups.push({
         x: PLAYHEAD_X + 36,
         y: y - laneH * 0.45,
-        text: TIMING_LABELS[r.timing],
+        timing: r.timing,
         color,
         age: 0,
         life: 0.8,
@@ -620,7 +614,7 @@ export const GuitarFretboardCanvas: Component<GuitarFretboardCanvasProps> = (
       ctx.textBaseline = 'middle'
       ctx.shadowColor = 'rgba(0,0,0,0.8)'
       ctx.shadowBlur = 4
-      ctx.fillText(pop.text, 0, 0)
+      ctx.fillText(GUITAR_ROOM.timing(pop.timing), 0, 0)
       ctx.restore()
     }
 
@@ -767,12 +761,15 @@ export const GuitarFretboardCanvas: Component<GuitarFretboardCanvasProps> = (
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
 
-      if (state === 'countdown') ctx.fillText('GET READY', w / 2, h / 2)
-      else if (state === 'paused') ctx.fillText('PAUSED', w / 2, h / 2)
-      else if (state === 'finished') {
-        ctx.fillText('FINISHED', w / 2, h / 2)
+      if (state === 'countdown') {
+        ctx.fillText(GUITAR_ROOM.getReady, w / 2, h / 2)
+      } else if (state === 'paused') {
+        ctx.fillText(GUITAR_ROOM.paused, w / 2, h / 2)
+      } else if (state === 'finished') {
+        ctx.fillText(GUITAR_ROOM.finished, w / 2, h / 2)
         ctx.font = isNarrow ? '14px monospace' : '18px monospace'
-        ctx.fillText(`Score: ${Math.floor(props.score())}`, w / 2, h / 2 + 40)
+        const score = GUITAR_ROOM.score({ score: Math.floor(props.score()) })
+        ctx.fillText(score, w / 2, h / 2 + 40)
       }
     }
   }
