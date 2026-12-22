@@ -8706,3 +8706,10 @@ the room's options. So the pill waits for the website's own phase.
 - Guitar 3: rebased by its builder onto 99a537116 (7f15a96b0), hand-back due.
 - The 3D view's branch (guitar-3d) has a third commit, fe9f1ef8d: the tuner and the riff tracker could not be scrolled to on a phone held sideways (105 px and 50 px out of reach, on main and in English too). Tool guitar-side/tools/reach.mjs, pictures guitar-side/shots. To add to its PR text.
 - The ninth Spanish: build all-2 made and served on 5472 (pid in i18n-es-9/logs/server-5472.pid); Guitar's Spanish walk at 390 done and looked at (upright, sideways), Karaoke compared with English at 390 and 320, the reworded lines and the matches looked at in all-2; the four Ear Lab states at 320 right.
+
+## 22 Dec 2026, 18:26 UTC
+- #1606 is open: Karaoke 2, head 101f12411862e15c924c4c8188d32280139ad22a on e038fa49e, subscribed. Merge on green pinned to that sha. Its builder ((builder)) is done: never resume, no more to do.
+- **Ear Lab 8's builder runs: agent (builder)**, worktree /home/user/wt/i18n-ear-8, folder i18n-ear-8/, ports 5515 to 5519.
+- Still running: Guitar 3 ((builder), last gates), Cloud 2 ((builder)).
+- New small branch, task #28: `/home/user/wt/limits`, `feat/i18n-limits-out-of-builds`, commit 4704a5e28: the languages plugin (scripts/vite-i18n-languages.mjs) leaves `{ budgets: BUDGETS }` out of builds (137 modules, 15 kB). Tests 15 of 15 (`node --test scripts/vite-i18n-languages.test.mjs`). Builds to compare: limits/bundles/store-1 against base/e038fa49e/store. Main's web figures from #1605's own log: Drum Night 527,759 of 528,000 bytes, 52 documents 38,690 KB of JavaScript. Next: PR text, push, PR.
+- The next slots: shared-2, then shared-1 or shared-3 (not both at once); fill @@WHO@@.

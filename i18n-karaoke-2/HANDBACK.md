@@ -1,22 +1,32 @@
 # Phase 4c, karaoke part 2: the room, finding a song by singing, and the guide: hand-back
 
-Branch `feat/native-v1-i18n-karaoke-2`, worktree `/home/user/wt/i18n-karaoke-2`, rebased onto origin/main
-**99a537116** (#1603). Head **ad36dc15a**, eleven commits, aetheris007 author and committer of each, no trailers, nothing
-pushed. The working tree is clean.
+Branch `feat/native-v1-i18n-karaoke-2`, worktree `/home/user/wt/i18n-karaoke-2`. Head **101f12411** on origin/main
+**e038fa49e** (#1605), twelve commits, aetheris007 author and committer of each, no trailers, a clean tree. I pushed
+nothing.
+
+**The last rebase is not mine**: `bin/rebase-main` ran on the worktree at 18:17 UTC, as I was closing this file. I did
+not start it, and took it for the last one that you had said you would do. I had finished on **62cd30cc6**, over
+0d154afc3 (#1604, your fix of the results' width). What the branch changes outside `docs/agent` is the same to the byte
+on both, #1605 touches none of my 52 files, and the quick gates end 0 on 101f12411 as well (`git diff --check`, the INDEX
+check, the layers, `scan-added.py`, the English diff).
 
 Every path below that is not in the repository is under
-`/tmp/claude-0/s/005646870485/scratchpad/i18n-karaoke-2/`. **The builds and the pictures are those of a04cbb9d8**, which
-is the same change over the main before (81c182267, #1600) without the last commit, which mends a test. I rebased after
-them, since #1602 wrote a line each into two message files whose comments I had changed. What the branch changes outside
-`docs/agent` is the same to the byte before and after the rebase (`tmp/patch-before.sha`, `tmp/patch-after.sha`), nothing
-but `docs/agent/INDEX.md` had to be made again, and the gates ran again on the head ("Gates"). The logs of a04cbb9d8 name
-the commits by their old ids: c6951ad12 is 316ff3c3f (the pins).
+`/tmp/claude-0/s/005646870485/scratchpad/i18n-karaoke-2/`.
+
+**Which head each result is from.** The work was finished on 81c182267 (#1600), as a04cbb9d8: the three builds that I
+compare with main's, and the pictures, are of that one. I rebased twice after it: over #1602 and #1603 (ad36dc15a, with a
+test mended), and over #1604. What the branch changes outside `docs/agent` was the same to the byte before and after
+each rebase (`tmp/patch-before.sha`, `tmp/patch-after.sha`), and only `docs/agent/INDEX.md` had to be made again. Every
+gate ran on ad36dc15a. #1604 lays out the row that two of my budgets were measured in, so after it I built the store
+contents again (build and assert 0), measured and shot the results in the new layout, and gave the two marks the room
+that they have now: that is the last commit, six numbers and their note, and the gates that read them ran on it
+("Gates"). The logs name the commits by older ids: c6951ad12, 316ff3c3f and 190626315 are 9dff16c82, the pins.
 
 **Where it stands.** The English of this part's 18 files, and of `KaraokeSoundStopped.tsx` which reads one of them, is on
 the language layer: 151 messages, 173 strings, in six new modules, and a phone shows and says what it did before. The
-English diff ends 0. Every gate that I was to run is green on the head, but for the cheap metrics, which end 1 only for
-the four counts that they do not take, and the router's test that waits 20 ms, which failed beside 1,341 others and
-passes alone. The pull request can be opened from it.
+English diff ends 0. Every gate that I was to run is green, but for the cheap metrics, which end 1 only for the four
+counts that they do not take, and the router's test that waits 20 ms, which failed beside 1,341 others and passes alone.
+The pull request can be opened from it.
 
 **Things to know first**
 
@@ -26,33 +36,36 @@ passes alone. The pull request can be opened from it.
    new: `KARAOKE_ROOM`, `KARAOKE_FIND`, `KARAOKE_SING`, `KARAOKE_GUIDE`, `KARAOKE_ROOM_CLOUD` and `LYRICS_SIZE`.
 2. **A thirteenth Cloud surface.** `i18n:karaoke-room-cloud` is filed under `KARAOKE_IMPORT` in
    `apps/mercurypitch/scripts/assert-bundle.mjs`, and `bundle-languages.test.mjs` counts thirteen. Cloud part 2 is at work
-   and adds its own to the same two files: whoever merges second keeps every entry and counts them all.
+   and adds its own to the same two files. A trial merge with its branch as it stands (53138fa86) has one conflict, in
+   `bundle-languages.test.mjs`: whoever merges second keeps every entry and counts them all. Guitar part 3 (7f15a96b0)
+   merges without one.
 3. **28 of the 31 pictures are main's, pixel for pixel**: 24 as they are, and four once a line that names the device is cut
    into the runs of text that main had. The other three show what the finder made of a tune, which no two runs of one
    build show alike: those are compared by their words ("Screenshots").
 4. **The guide was measured and shot on the base with #1600**, so in the box that it has now.
 5. **The guide has two versions on a phone**, with Cloud and without: I shot both, on main and here, in English and in the
    pseudo-language.
-6. **The studio's results run past the right edge of a phone**, on main as here. Your fix of it (ad9cb8563, in
-   `/home/user/wt/matches`) touches none of my files; what it means for two budgets is under "Budgets".
+6. **#1604 is under this branch**: the studio's results stand on the screen here too, and the marks over a song that it
+   found may be longer than I had measured before it ("Budgets").
 
 ## Commits, oldest first
 
-| Commit | What |
-| --- | --- |
-| 316ff3c3f | test(i18n): Pin the English of the Karaoke room, finding a song and the guide |
-| ba1c1d1ff | feat(i18n): Move the Karaoke room's sheets and notices to messages |
-| 138ba46ab | feat(i18n): Move finding a song by singing in the Karaoke room to messages |
-| e7d1c2775 | feat(i18n): Move the karaoke studio's guide and its Sing view to messages |
-| 3964af01d | test(i18n): Walk the Karaoke room, the finder and the guide in the pseudo-language |
-| a342dd60b | test(i18n): Take the finder's types from the room's own file (your two mends) |
-| e78c16195 | test(i18n): Walk the lines of the Karaoke room no state came to |
-| 1645e5611 | feat(i18n): Give the Karaoke room, the finder and the guide their budgets |
-| f1a481f15 | docs(i18n): Say how a screen that listens is opened, and how a row is written again |
-| 5d3f7839d | docs(i18n): Say where the lyrics' three sizes stand (two translator notes) |
-| ad36dc15a | test(i18n): Expect the lyrics' sizes in Settings in the pseudo-language |
+| Commit | On my last head | What |
+| --- | --- | --- |
+| 9dff16c82 | 190626315 | test(i18n): Pin the English of the Karaoke room, finding a song and the guide |
+| 110da4fea | 15951485a | feat(i18n): Move the Karaoke room's sheets and notices to messages |
+| 6916a0152 | 6ca08840a | feat(i18n): Move finding a song by singing in the Karaoke room to messages |
+| 8e13a4735 | b6e1230d1 | feat(i18n): Move the karaoke studio's guide and its Sing view to messages |
+| 34083d736 | 53bca8b16 | test(i18n): Walk the Karaoke room, the finder and the guide in the pseudo-language |
+| 6de9f8e42 | a0d999361 | test(i18n): Take the finder's types from the room's own file (your two mends) |
+| 3d93df3c1 | e2f114917 | test(i18n): Walk the lines of the Karaoke room no state came to |
+| 264ce6926 | 65096d4d0 | feat(i18n): Give the Karaoke room, the finder and the guide their budgets |
+| 9bdc6e675 | 1284e664b | docs(i18n): Say how a screen that listens is opened, and how a row is written again |
+| a4c89a637 | 6b2a17067 | docs(i18n): Say where the lyrics' three sizes stand (two translator notes) |
+| 1561415b1 | e6c9e7023 | test(i18n): Expect the lyrics' sizes in Settings in the pseudo-language |
+| 101f12411 | 62cd30cc6 | feat(i18n): Give the marks over a found song the room they have now |
 
-52 files, 3,918 lines added and 357 removed, of which the pins, the walks and their fixtures are about 2,700.
+52 files, 3,919 lines added and 357 removed, of which the pins, the walks and their fixtures are about 2,700.
 
 ## What moved, file by file
 
@@ -126,13 +139,13 @@ left:
   the rest of `KaraokeImport.tsx` and `karaoke-import-queue.ts`, are Cloud part 2's.
 - **For phase 6**: percentages, clocks and lengths (below).
 
-## Pin tests (commit 316ff3c3f, untouched since)
+## Pin tests (commit 9dff16c82, untouched since)
 
 Six files of my own, 49 tests, with four fixtures; and three tests that were there and held a sentence by the constant
 they imported, which hold it themselves now (151 tests). Run in a copy of the pins' own commit, before any English
 moved, and on the head in the worktree: **9 files and 200 tests passed on both**, exit 0 (`logs/pins-before-after.log`).
 The pins are the same to the byte on both. One fixture lost an import since: it took the finder's types from the engine,
-and takes them from the room's own file now, which the layering count asks for (a342dd60b).
+and takes them from the room's own file now, which the layering count asks for (6de9f8e42).
 
 | File | Tests | Holds |
 | --- | ---: | --- |
@@ -175,7 +188,7 @@ or stands beside an icon, and the table has it):
 It also lists 30 strings written another number of times: a word that several places had and now read from one message
 ("Karaoke options", three times and once).
 
-## Pseudo-language walks (commits 3964af01d and e78c16195)
+## Pseudo-language walks (commits 34083d736 and 3d93df3c1)
 
 Five files and two tests of the engine's own file. Each opens a state in English, turns the app to the pseudo-language
 with the screen open, and reads it again for a plain letter: the options in five states, the songs, a song's menu and
@@ -189,10 +202,10 @@ message differs by device. What stays plain is named in the walk: song names, cr
 **The walks can fail.** `tools/walk-mutants.mjs` puts one message at a time back into the code as plain English, at each of
 the 202 places that read one, in a copy of the tree, and runs that file's walk (`logs/walk-mutants-1-*.log`). 198 were
 noticed at once. Four were not: the row that joins a label and its value (`KaraokeRoomOptions.tsx`), and three of the
-lines under a song that the finder says in more than one case (`karaoke-room-find.ts`). e78c16195 adds those states, and all
+lines under a song that the finder says in more than one case (`karaoke-room-find.ts`). 3d93df3c1 adds those states, and all
 202 are noticed (`logs/walk-mutants-2-*.log`).
 
-## Budgets, and how they were measured (commit 1645e5611)
+## Budgets, and how they were measured (commits 264ce6926 and 101f12411)
 
 41 of the 151 messages have one; the rest wrap, are said once in a notice, or stand only on a tip or in
 a screen reader. Characters as written, placeholders included, measured in a store-contents build at 390 by 844: a
@@ -207,11 +220,13 @@ row, and `KARAOKE_ROOM.playAgain`. To know about:
 
 - **`pinned` is 23**, the longest English, "The next song by itself"; the closed list cuts its choice after some 18 in
   any language, the English too.
-- **`certain` to `weak` (11) and `library` (10)** stand in one row with the percentage and the song's name, which gives
-  way: with both marks full it keeps 76 px. Your fix in `/home/user/wt/matches` puts the name on a line of its own on a
-  phone. The budgets stay safe with it, and there is then room for longer marks, should the Spanish want one ("Aceptada
-  sola"): measure them again first, and mend the note over `BUDGETS` in `karaoke-sing.messages.ts`, which says that they
-  cut the name short.
+- **`certain` to `weak` (18) and `library` (14)** were 11 and 10 until #1604, when the song's name still shared their row.
+  On a phone it has a line of its own now, and the two marks have 209 px beside "100%": with 14 characters in the second
+  the first holds 18, and with 10 it holds 24 (`tools/marks-row.mjs`, `logs/marks-row.log`). On a tablet, from 561 px up,
+  the name is still beside them and gives way: with both marks full it keeps 113 px of the 434, and "100%" stands 11 px
+  over its own box, into the gap (`logs/marks-tablet.log`). So short marks are still the better ones, and the note over
+  `BUDGETS` says so. "Your song" and "Example" (part 3's module) keep their 10. Every text of the results was drawn at
+  its full length again in the new layout, and stands (`logs/hold-found-1604.log`).
 - **`liveMatches` (41)** counts `{n}` as written.
 - **The guide's three small cards** have no budget, since they wrap; but a word of more than 11 characters widens its card
   and narrows the other two. The notes say so.
@@ -223,7 +238,10 @@ row, and `KARAOKE_ROOM.playAgain`. To know about:
 Store contents, all contents and without Cloud, each with `assert-bundle.mjs`: every build and every assert exit 0 on
 a04cbb9d8 (`logs/native/final-{store,all,nocloud}-{build,assert}.log`). #1602 gave the asserts more of Cloud's Spanish
 to look for: the head's `assert-bundle.mjs` passes over the three bundles too (`final-*-assert-99a5.log`, 46 words).
-Main's side is the shared `base/81c182267/{store,all,nocloud}`. **The Android, iOS and web builds are the pull request's.**
+Main's side is the shared `base/81c182267/{store,all,nocloud}`. On e6c9e7023, over #1604, the store contents build and
+assert with 0 as well (`last-store-{build,assert}.log`). The main chunk has 4,610,941 bytes there, with #1603 in it;
+main's own has been 4,599,358 since #1602, when some 18 KB of it went into the Progress screen's chunk. **The Android,
+iOS and web builds are the pull request's.**
 
 | Bytes | main | this branch | |
 | --- | ---: | ---: | ---: |
@@ -265,6 +283,9 @@ microphone hears a file: silence, or a tune that one of the songs holds.
   - Three hear the tune: `find-closest`, `sing-results` and `sing-results-end`. How sure the finder is of a song follows
     the moment, so two runs of one build differ there too (my own two builds do, by as many pixels). Their words are the
     same but for the percentages and which of the app's melodies came fourth and fifth.
+- **The results in #1604's layout**: `shots/last-store` and `shots/last-pseudo` (`sing-results`, `sing-results-end`). The
+  list is as wide as the screen, 390 of 390, the name stands under its marks, and the bars have their color. The
+  pictures named above are from before it.
 - **The guide without Cloud**, and the songs, a lost song and the Sing view of that build, main's beside mine
   (`shots/main-nocloud`, `shots/head-nocloud`, `logs/compare-shots-nocloud.log`): seven of ten are identical, the guide's
   four steps among them, and three differ by the same 42 pixels in "Part of the app: they play with the phone offline.".
@@ -275,56 +296,58 @@ microphone hears a file: silence, or a tune that one of the songs holds.
   173 strings stand in one of them, all in brackets (`logs/pseudo-mine-both.log`). The other 46 are the iPad's and the
   tablet's sentences, the cards for a song that stopped or went over AirPlay, a song's notes being read, two of the Sing
   view's troubles and two of its marks, what lasts a moment ("Joining you."), and what goes to the lock screen: the pins
-  and the walks hold them. What is plain on these
-  screens is listed in `logs/pseudo-plain-left.log`, and belongs to others: "Import a song" (Cloud part 2), "Debug", the
-  room picker's own words, "Rest countdown" and "Seek to 5 seconds" (shared part 3), and names.
+  and the walks hold them. What is plain on these screens is listed in `logs/pseudo-plain-left.log`, and belongs to
+  others: "Import a song" (Cloud part 2), "Debug", the room picker's own words, "Rest countdown" and "Seek to 5 seconds"
+  (shared part 3), and names.
 - 113 of the 173 strings are in one of the English pictures (`logs/shot-coverage.log`).
 
-**Worth a look**: `shots/head-store/options.png`, `songs-menu.png`, `find-closest.png`, `sing-results.png` (the edge),
-`guide-1.png` to `guide-4.png`; `shots/head-nocloud/guide-1.png` and `guide-2.png`; and the same names in `shots/pseudo`.
+**Worth a look**: `shots/head-store/options.png`, `songs-menu.png`, `find-closest.png`, `guide-1.png` to `guide-4.png`;
+`shots/head-nocloud/guide-1.png` and `guide-2.png`; the same names in `shots/pseudo`; and
+`shots/last-store/sing-results.png`.
 
 ## Gates
 
-Run with `tools/gates-mine.sh`; each gate's log is in `logs/gates/` (`logs/gates-a04c/` for a04cbb9d8), with the codes in
-`exit-codes.txt`.
+Run with `tools/gates-mine.sh`; the logs are in `logs/gates/` for 62cd30cc6 and in `logs/gates-ad36/` for ad36dc15a, with
+the codes in `exit-codes.txt`. Between the two stand #1604's two files and my last commit.
 
-| Gate | ad36dc15a | a04cbb9d8 |
+| Gate | 62cd30cc6 | ad36dc15a |
 | --- | ---: | ---: |
 | `git diff --check`; the INDEX check; `bin/layers.mjs` ("0 new, 0 gone, over 52 changed files"); `bin/scan-added.py` | 0, 0, 0, 0 | 0, 0, 0, 0 |
 | English diff | 0 | 0 |
 | Whole typecheck, root and app | 0, 0 | 0, 0 |
-| ESLint over the files I changed in `src`; the app's own over its one | 0, 0 | 0, not run |
+| ESLint over the files I changed in `src`; the app's own over its one | 0 over the one changed since | 0, 0 |
 | Prettier over every file I changed but `INDEX.md` | 0 | 0 |
 | Pins: 6 files, 49 tests | 0 | 0 |
-| Pins with the three existing tests that hold English, 9 files, 200 tests: on the pins' own commit, and on a04cbb9d8 | | 0, 0 |
 | Walks: 6 files, 67 tests | 0 | 0 |
 | Pins and walks with `LC_ALL=en_GB.UTF-8`: 12 files, 116 tests | 0 | 0 |
 | `src/lib/i18n`: 9 files, 151 tests; the app's catalog test: 4 tests | 0, 0 | 0, 0 |
 | The app's script tests over the bundle (`bundle-languages`, `assert-bundle`): 2 files, 57 tests | 0 | 0 |
 | The app shell's tests by name: 5 files, 76 tests | 0 | 0 |
-| The room, Mercury Sing, and the tests that read source as text or draw one of these files: 98 files, 1,342 tests | **1**, below | **1**, below |
-| `test:scripts`: 410 tests | 0 | 0 |
-| `vitest related` over the sources I changed, in the root: 141 files, 1,704 tests | 0 | 0 |
-| The same in the app: 39 files, 317 tests | 0 | **1**, mended since |
+| The room, Mercury Sing, and the tests that read source as text or draw one of these files: 98 files, 1,342 tests | not again | **1**, below |
+| `test:scripts`: 410 tests | not again | 0 |
+| `vitest related` in the root, over the 28 sources I changed: 141 files, 1,704 tests | 0 over the one changed since and #1604's two files: 29 files, 332 tests | 0 |
+| The same in the app: 39 files, 317 tests | not again | 0 |
 | `metrics-cheap.mjs --check` | **1**, below | 1, the same |
-| Builds and their asserts: store, all contents, without Cloud | asserts 0, 0, 0 | 0, 0, 0 |
+| Builds and their asserts | store contents 0 and 0 (e6c9e7023) | the asserts over the three bundles of a04cbb9d8: 0, 0, 0 |
 | `git status` after | clean | clean |
 
-- **The one test that failed on the head is main's, and passes alone**: `src/features/routing/useHashRouter.test.tsx`,
+On a04cbb9d8 the gates had run as well (`logs/gates-a04c/`; the typechecks, prettier, the pins and the walks one commit
+before it, since when two comments changed): the same codes, but for the related tests in the app, which ended 1
+(below). The pins with the three existing tests that hold English, 9 files and 200 tests, passed on the pins' own commit
+and on a04cbb9d8.
+
+- **The one test that failed on ad36dc15a is main's, and passes alone**: `src/features/routing/useHashRouter.test.tsx`,
   "recognises the return traversal by its stamp", which waits only 20 ms (alone: 38 tests, exit 0,
-  `logs/gates/use-hash-router-alone.log`). On a04cbb9d8 that one passed, and another ran out of its five seconds:
+  `logs/gates-ad36/use-hash-router-alone.log`). On a04cbb9d8 that one passed, and another ran out of its five seconds:
   `src/tests/tour-selectors-exist.test.ts`, "names only hooks that exist in the app" (alone: 3 tests, exit 0,
-  `logs/gates/tour-selectors-alone.log`). Both are matters of a loaded machine.
-- **What `vitest related` found in the app was mine**: the Settings walk named the three sizes as left in English. ad36dc15a
-  mends it.
+  `logs/gates-ad36/tour-selectors-alone.log`). Both are matters of a loaded machine.
+- **What `vitest related` found in the app on a04cbb9d8 was mine**: the Settings walk named the three sizes as left in
+  English. 1561415b1 mends it.
 - **`metrics-cheap.mjs`** ends 1 only for the four counts that it does not take (`functionsOverCognitive15`,
   `cognitiveOver50`, `cycles.errors`, `cycles.circular`). I took them by hand over my files, main against mine
   (`tools/complexity-both.sh`, `tools/complexity-compare.py`, `logs/final/`): the same three functions over 15 and none
   over 50, and no import cycle more or less. One more audit warning, which no count holds: `sonarjs/no-inconsistent-returns`
   for `failedWords` in `karaoke-room-find.ts`, a `switch` that has a case for every failure, as the typecheck sees.
-
-In the second column the typechecks, prettier, the pins and the walks ran on a61e60339, one commit before: a04cbb9d8
-changes two of its comments and no code.
 
 **Left to the pull request's own checks**: the root's whole lint and format, `metrics:check` as a whole, the app's whole
 `pnpm check`, `pr:validate`, the whole vitest suite, and the Android, iOS and web builds.
@@ -342,7 +365,7 @@ changes two of its comments and no code.
    expects (12 to 13).
 4. **`apps/mercurypitch/src/shell/settings/settings-pseudo.test.tsx`**: it named "Small", "Medium" and "Large" as the one
    thing left in English on the Karaoke settings, since they were the room's words. They are messages now, so nothing is
-   left (ad36dc15a). `vitest related` in the app found it; the list of tests that I had made by hand did not.
+   left (1561415b1). `vitest related` in the app found it; the list of tests that I had made by hand did not.
 
 ## Decisions where the brief left a choice
 
@@ -390,16 +413,15 @@ changes two of its comments and no code.
 ## Findings for the Spanish glossary
 
 I held 64 likely words against these budgets (`tools/glossary-check.mjs`, `logs/glossary-check.log`), in the words of the
-glossary where it has a row, or of a Spanish module on main. 59 fit. **The five that do not:**
+glossary where it has a row, or of a Spanish module on main. 60 fit. **The four that do not:**
 
 | Slot | Budget | Too long | Fits |
 | --- | ---: | --- | --- |
 | `KARAOKE_ROOM.pinned`, `play-next` | 23, of which 18 show | "La siguiente canción sola", 25 | "Reproducción seguida", 20; "Siguiente canción sola", 22 |
 | `KARAOKE_SING.results` | 32 | "Coincidencias con lo que has cantado", 36 | "Canciones que se parecen", 24 |
-| `KARAOKE_SING.certain` | 11 | "Aceptada sola", 13 | "Automática", 10; "Segura", 6 |
 | `KARAOKE_ROOM_CLOUD.downloadAgain` | 16 | "Descargar otra vez" and "Volver a descargar", 18 each | "Volver a bajarla", 16; "Descargar", 9 |
 
-To the letter or nearly: `KARAOKE_SING.library` "Biblioteca" (10 of 10), `KARAOKE_ROOM.reset` "Restablecer" (11 of 12),
+To the letter or nearly: `KARAOKE_ROOM.reset` "Restablecer" (11 of 12),
 `KARAOKE_SING.tryAgain` "Reintentar" (10 of 11), the three sizes "Pequeño", "Mediano", "Grande" (7 of 8). In the guide's
 three small cards "acompañamiento" (14) is too long a word; "Voz y música por separado" is not.
 
@@ -450,10 +472,6 @@ numbers above; phase 8 the web's guide, the speech, and "Open in Mixer". And the
 
 **On a phone, the same on main:**
 
-- **The studio's results run past the right edge of the screen** when a name is long (`shots/main-store/sing-results.png`):
-  394.6 to 426.6 px on 390, so "YOUR SONG" and the bars are cut, and the page moves sideways. `.container` in
-  `ShazamResults.module.css` has a `max-width` and no width, so it is as wide as its longest row. ad9cb8563, in
-  `/home/user/wt/matches`, mends it.
 - **The closed list "Beside the gear" cuts two of its own English choices** ("Notes over the lyrics", 118 px, and "The next
   song by itself", 130 px, in 108).
 - **With the threshold open, "Import a song instead" is out of sight** behind the tab bar until the view is scrolled
@@ -475,7 +493,7 @@ numbers above; phase 8 the web's guide, the speech, and "Open in Mixer". And the
 
 ## Housekeeping
 
-Ports 5495 to 5499 are free: my previews are stopped, by their PIDs. My folder holds 1.6 GB: five bundles (`bundles/look-*`
+Ports 5495 to 5499 are free: my previews are stopped, by their PIDs. My folder holds 1.7 GB: six bundles (`bundles/look-*`
 are an early head's), the pictures, and copies of the tree for the pins and the mutants (`tmp/pins`, `tmp/pins-src`,
 `tmp/tree`, `tmp/cx-main`, `tmp/cx-head`), which are plain copies, not git worktrees; all of it can go once the branch is
 merged. I touched no other worktree, installed nothing beyond the worktree's own `pnpm install`, started no agent, and

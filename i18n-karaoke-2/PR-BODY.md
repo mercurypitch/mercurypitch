@@ -47,8 +47,11 @@ English stays as it is.
 | `i18n-english-diff.mjs` | exit 0, "the static English held" |
 
 A wider run of 98 files failed on one test, `useHashRouter.test.tsx`'s "recognises the return traversal by its stamp", which
-waits 20 ms and lost that race on a busy machine; alone it passes. The builds and the pictures are from before the last rebase,
-over which the change stayed the same to the byte.
+waits 20 ms and lost that race on a busy machine; alone it passes.
+
+The three builds, the pictures and the widest test runs are from before the last rebases, over which the change stayed the same
+to the byte. #1604 has since given a found song's name a line of its own on a phone, so the limits of the two marks above it were
+measured again there, and the store build, the typecheck, the pins and the walks ran once more on the result.
 
 **Screenshots.** Main's store build against this one, 31 states at 390 by 844, with every word a state shows logged beside its
 picture. 24 are identical. Four differ in one line whose letters stand a fraction of a pixel over ("Your choice stays on this
