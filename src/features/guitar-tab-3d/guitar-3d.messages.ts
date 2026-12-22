@@ -161,4 +161,83 @@ const EN = {
 
 export type Guitar3DMessages = typeof EN
 
-export const GUITAR_3D = /* @__PURE__ */ defineCopy('i18n:guitar-3d', EN)
+/**
+ * The longest text each slot holds, measured in a store-contents build at 390
+ * by 844: a slot's width over the wider of an English and a Spanish sample's
+ * average advance in its font. What is not listed is a name or a tip.
+ *
+ *   the status    beside the bar, 150 px. `untitled` is Inter 650 at 12 px
+ *                 (6.05 px a character), cut off at its end. The stats under
+ *                 it are labels of Inter 700 at 8.5 px in capitals, 0.6 px
+ *                 between letters (5.8), with 12 px between two stats: "BAR
+ *                 3.2 BPM 120 SHIFT +2 st", and "SCORE 1200 COMBO 12x YOU E4"
+ *                 while the song plays. The English overfills both rows there
+ *                 ("+2 st" takes two lines), so each has its length, no more
+ *   the bar, the loop's panel
+ *                 a row each that scrolls sideways, so no word is cut off:
+ *                 the limits keep what belongs together in its 338 px at
+ *                 once. Three switches (`names` to `signal`, and `ramp`),
+ *                 Inter 600 at 11 px (5.53) with 41 px round the word;
+ *                 `speed` with the three speeds beside it, `transpose` with
+ *                 one switch, `from` with `step`, and `step` with the button
+ *                 that starts or ends the loop. The numbers' labels have the
+ *                 stats' font
+ *   the card      226 px, two thirds of the screen as the other views' score
+ *                 has (run-score.messages.ts): grade Inter 600 at 12 px
+ *                 (6.03), facts 400 at 10.5 (5.16), 43 drawn, and the two
+ *                 buttons 600 at 10.5 (5.31), 184 px for both
+ *   the monitor   174 px. `monitor` and `inputMode` share its first line,
+ *                 Inter 700 at 9 px in capitals (6.14). A label, the same at
+ *                 6.05, and its value, Inter 600 at 11 px (5.53), share a line
+ *   beside a note
+ *                 the system's sans serif, bold 9 px, where nothing wraps:
+ *                 the English "hold 1.5 st", 44 px, reaches the next fret's
+ *                 note already, so `bend` has its length, no more, and
+ *                 `fullBend` that of the longest `{amount}`
+ *
+ * `{n}` and `{combo}` on the card are four digits at most, two fewer than
+ * they count as written.
+ */
+const BUDGETS = {
+  untitled: 24,
+  bar: 3,
+  shift: 5,
+  score: 5,
+  combo: 5,
+  you: 3,
+  semitones: 6,
+  speed: 10,
+  transpose: 16,
+  names: 12,
+  neck: 12,
+  axes: 12,
+  loop: 12,
+  mic: 12,
+  midi: 12,
+  signal: 12,
+  ramp: 12,
+  from: 11,
+  step: 11,
+  startLoop: 24,
+  exitLoop: 24,
+  grade: 37,
+  facts: 45,
+  playAgain: 21,
+  dismiss: 13,
+  monitor: 18,
+  inputMode: 9,
+  target: 15,
+  match: 15,
+  matches: 10,
+  last: 15,
+  timing: 10,
+  fullBend: 6,
+  bend: 13,
+} as const
+
+export const GUITAR_3D = /* @__PURE__ */ defineCopy(
+  'i18n:guitar-3d',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

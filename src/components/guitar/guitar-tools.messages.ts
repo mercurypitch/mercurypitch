@@ -174,4 +174,92 @@ const EN = {
 
 export type GuitarToolsMessages = typeof EN
 
-export const GUITAR_TOOLS = /* @__PURE__ */ defineCopy('i18n:guitar-tools', EN)
+/**
+ * The longest text each tight slot holds, measured in a store-contents build
+ * at 390 by 844: a slot's width over the wider of an English and a Spanish
+ * sample's average advance in its font. What is not listed wraps, or is a
+ * name or a tip.
+ *
+ *   Riff tracker  354 px. `riffPhase`, Inter 600 at 12.8 px (6.43 px a
+ *                 character) with 39 px round it, beside a heading of 18. The
+ *                 buttons are the same font with 30 px round a word and 20
+ *                 for a sign: `record` alone, `stopRecording` before a time,
+ *                 and `recordAgain`, `scoreRiff` and `clear` in one row.
+ *                 `targetHint` is monospace at 13.12 px (7.89), cut off at
+ *                 its end, and shares its line with `set`. Of the score's
+ *                 line `score` has Inter 500 at 12 px (5.98) and `points` 800
+ *                 at 17.6 (9)
+ *   Drums         356 px. `drumMachine` 600 at 13.6 px (6.83), `play` or
+ *                 `stop` 500 at 11.52 (5.74) with 22 px round it, and
+ *                 `drumsAre` 400 at 12 (5.93) with 16, in one row. `preset`
+ *                 400 at 11.52 px (5.69) before its list, and `clear` after.
+ *                 What the list has picked is 126 px of Inter 500 at 12 px
+ *                 (5.98), cut off at its end. A drum's name has 32 px of Inter
+ *                 600 at 8 px (4.02): a longer one goes on two lines and makes
+ *                 its line of steps higher
+ *   Tuner         354 px. A tuning in the list is Inter 500 at 12.8 px (6.37)
+ *                 beside a heading of 18. The reading is one row: the cents,
+ *                 `ofTwo` 600 at 13.6 px (6.83) with 20 px round it, the
+ *                 pitch, `tuned` 600 at 12.8 (6.43) after a sign, and `locked`
+ *                 700 at 11.2 (5.67) with 18 px round it. Past that it goes on
+ *                 two, as it does in English when an E string is locked
+ *   Devices       348 px. `input`, `output` and `signal`, Inter 700 at 11 px
+ *                 in capitals, 0.55 px between letters (7.29), stand before a
+ *                 list of 240 px at most, or a meter of 120. A device in the
+ *                 list is 222 px of Inter 500 at 13 px (6.48), cut off at its
+ *                 end. `enableInput` 400 at 12 (5.93) leaves half its row to
+ *                 the sentence before it
+ *   The three stops
+ *                 62 px each: a name 700 at 8.5 px in capitals, 0.68 px
+ *                 between letters (6.5, for it is one word and has no space),
+ *                 and under it what the stop has now, 650 at 13 px (6.62),
+ *                 cut off at its end. The English's "1x combo" is cut there
+ *                 already, so `combo` has its length, no more
+ *
+ * `{n}` counts three as written and draws two digits, in `points` three, and
+ * `{string}` counts eight and draws one letter.
+ */
+const BUDGETS = {
+  riffPhase: 20,
+  record: 47,
+  stopRecording: 39,
+  recordAgain: 15,
+  scoreRiff: 9,
+  clear: 10,
+  targetHint: 29,
+  set: 8,
+  score: 14,
+  points: 18,
+  drumMachine: 20,
+  play: 12,
+  stop: 12,
+  drumsAre: 16,
+  preset: 20,
+  presetName: 21,
+  drumName: 7,
+  standardTuning: 24,
+  halfStepDown: 24,
+  tuned: 7,
+  locked: 11,
+  ofTwo: 16,
+  input: 13,
+  output: 13,
+  signal: 28,
+  systemDefault: 33,
+  inputNumber: 34,
+  outputNumber: 34,
+  enableInput: 24,
+  source: 9,
+  detected: 9,
+  scoring: 9,
+  sourceName: 8,
+  combo: 10,
+  ready: 8,
+} as const
+
+export const GUITAR_TOOLS = /* @__PURE__ */ defineCopy(
+  'i18n:guitar-tools',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)
