@@ -291,8 +291,11 @@ requests: the English move, then the translation.
   branch, and its id goes under `carriedWith('KARAOKE_IMPORT')` in
   `KARAOKE_STAGE_2` (`apps/mercurypitch/scripts/assert-bundle.mjs`), beside
   the surface's own switch where it has one (First note's:
-  `carriedWith('PREMIUM_EXERCISES', 'KARAOKE_IMPORT')`). A shared surface's
-  messages stay in every build, folded branch or not. The repository test in
+  `carriedWith('PREMIUM_EXERCISES', 'KARAOKE_IMPORT')`). Copy that an iOS
+  build folds away as well (Play's review access) goes under the same heading
+  in `KARAOKE_STAGE_2_ANDROID` there: in the first list, every iOS build
+  would fail for want of it. A shared surface's messages stay in every build,
+  folded branch or not. The repository test in
   `apps/mercurypitch/scripts/bundle-languages.test.mjs` lists every Cloud
   surface by file, so a new one is one more entry there.
 - Note names (C D E F G A B, with octave numbers) are never translated. The
@@ -378,6 +381,9 @@ from the file size ratchets ([METRICS.md](METRICS.md)).
   Spanish, in the slot's font. Write the font and the width over `BUDGETS`,
   so the next language can be held to it, and give a message two slots
   share the smaller budget, naming both.
+- Words that never wrap (the import's button, `white-space: nowrap`) leave
+  their box on the narrowest phone first, so their budget is the slot's width
+  at 320 px (`importSong` in `karaoke-import.cloud.messages.ts`).
 - An average is a guess until it is drawn. Put a text of the budget's length
   in the slot, in the built app, once in English and once in Spanish, with
   the other texts of its row at the length of theirs, and shorten the budget
@@ -426,7 +432,10 @@ build opens.**
 - A screen over what the phone keeps opens in a local build with rows of its
   own: write them into the app's database from a page of that build
   (`MercuryPitchDB`: songs, their files, groups, playlists) and load it again.
-  The app marks a song still being split as interrupted when it starts, so
+  A song of the import's queue goes on from where it was: name it in the
+  queue's own list too (`karaoke-room-imports` in the browser's storage) and
+  answer the song server in the page. The app marks any other song still
+  being split as interrupted when it starts, so
   only a component test draws that one's lines.
 - A screen that listens (the Karaoke room's finder, the studio's Sing view)
   opens in a local build too. Chromium plays a WAV into the microphone
@@ -541,6 +550,13 @@ kept for later.**
   `{ read: () => string }` (`loadErrorLine` in
   `useStemMixerAudioController.ts`), since a Solid setter handed a bare
   function calls it.
+- An object handed on with its words (an import's refusal, `{ title, body }`,
+  which a sheet keeps while it is open) keeps its shape and reads them in
+  getters, made by one helper over the messages (`refusing` in
+  `src/features/karaoke-room/karaoke-import-checks.ts`). Its readers stay as
+  they were, and its values (a file's size, a song's length) stay those of
+  the moment it was made. What keeps one word of it keeps a function,
+  `why: () => refusal.title`: the word itself stays in one language.
 - A status line that many places write, each with values of its own, is kept
   as a function: `say(() => MIDI_PICKER_STATUS.loaded(notes, { song, track }))`
   in `src/lib/use-midi-song-picker.ts`, whose `importStatus()` still gives
@@ -951,6 +967,15 @@ switch.**
   in `src/lib/ear/phrase.ts`) and compares the
   English with its constant (`NOTHING_HEARD`), whose message it returns. Pin
   the saved key before the move, and read it in another language after it.
+- An error the app saves with a song, and tells apart by its text at a later
+  launch, stays in English in every language, a constant whose comment says so
+  (`NOT_SENT` in `src/features/karaoke-room/karaoke-import-queue.ts`). The
+  screen draws a message chosen by the reason read out of it
+  (`importRowLine`), never the saved text. Test it in another language: what
+  is saved, the line drawn over it, and a launch in that language over what
+  was saved in English (`relaunch` in `karaoke-import-pseudo.test.tsx`). Only
+  that launch finds the constant taken from the messages, since a test loads
+  its modules in English.
 - A name the app gives a thing of the singer's ("New playlist") is a message,
   read as the thing is made. The record keeps it as text in the language of
   that day, as it keeps a name the singer types, and the translator note says
