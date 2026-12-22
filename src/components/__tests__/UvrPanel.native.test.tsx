@@ -387,6 +387,26 @@ describe('the studio library', () => {
     expect(screen.getByRole('button', { name: /Retry/u })).toBeEnabled()
   })
 
+  it('calls a song a song, and asks before all of them are deleted', () => {
+    const { container } = openStudio()
+
+    expect(screen.getByRole('heading', { name: 'Your songs' })).toBeTruthy()
+    fireEvent.click(screen.getByTitle('Delete all songs'))
+
+    const dialog = container.querySelector('.delete-all-dialog')
+    expect(
+      [...(dialog?.querySelectorAll('h4, p, button') ?? [])].map((part) =>
+        part.textContent?.trim(),
+      ),
+    ).toEqual([
+      'Delete all songs?',
+      'Everything you imported leaves this phone. The example songs stay in the Karaoke room. This cannot be undone.',
+      'Cancel',
+      'Delete all',
+    ])
+    expect(container.textContent).not.toMatch(/session/iu)
+  })
+
   it('leaves the groups to the studio: no row of tabs', () => {
     const { container } = openStudio()
 

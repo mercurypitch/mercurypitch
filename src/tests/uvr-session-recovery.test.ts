@@ -67,19 +67,20 @@ describe('UVR cancelled-session recovery', () => {
     expect(getRecoveryCopy('available')).toEqual(notFinished)
     expect(getRecoveryCopy('checking')).toEqual(notFinished)
 
-    // A native build with Cloud says every line as the web does.
+    // A native build with Cloud can send it again, in the app's words: a
+    // song is imported there, never uploaded.
     build.cloud = true
     expect(getRecoveryCopy('unavailable')).toEqual({
-      title: 'Original upload unavailable',
-      description: 'Delete this card or upload the song again.',
+      title: 'The original is gone',
+      description: 'Delete this card, or import the song again.',
     })
     expect(getRecoveryCopy('available')).toEqual({
       title: 'Original song kept',
       description: 'Process it again to finish creating karaoke stems.',
     })
     expect(getRecoveryCopy('checking')).toEqual({
-      title: 'Checking original upload',
-      description: 'Confirming this song is still available on this device.',
+      title: 'Looking for the original',
+      description: 'It is kept until the song is ready.',
     })
   })
 

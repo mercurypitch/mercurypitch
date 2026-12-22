@@ -114,7 +114,7 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
       ? removeSessionFromGroup(sid)
       : addSessionToGroup(sid, gid)
     void change.catch(() =>
-      showNotification('Could not update the session group.', 'error'),
+      showNotification('Could not update the group.', 'error'),
     )
   }
 

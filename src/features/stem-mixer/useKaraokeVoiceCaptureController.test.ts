@@ -1,8 +1,18 @@
 import { createRoot } from 'solid-js'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+const build = vi.hoisted(() => ({ native: false }))
+vi.mock('@/lib/native-build', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  get IS_NATIVE_BUILD() {
+    return build.native
+  },
+}))
+
 import type { KaraokeVoiceCaptureState } from '@/lib/use-karaoke-voice-capture-controller'
 import { syncKaraokeCaptureWithMic, useKaraokeVoiceCaptureController, } from '@/lib/use-karaoke-voice-capture-controller'
 import type { TakeRecorder } from '@/lib/voice-capture'
+import { actAsIpad } from '@/tests/helpers/ipad-navigator'
 
 const SCORE = {
   totalNotes: 100,
@@ -312,5 +322,89 @@ describe('karaoke voice capture controller', () => {
     expect(rooted.capture.message()).toMatch(/temporary replay is still ready/i)
     expect(recorder.discard).not.toHaveBeenCalled()
     rooted.dispose()
+  })
+})
+
+// The app is no browser, so its lines name the device in hand.
+describe('a replay that cannot be made', () => {
+  afterEach(() => {
+    build.native = false
+  })
+
+  type Controller = ReturnType<typeof useKaraokeVoiceCaptureController>
+
+  async function withController(
+    parts: { recorder: TakeRecorder | null },
+    run: (capture: Controller) => Promise<void> | void,
+  ): Promise<void> {
+    await createRoot(async (dispose) => {
+      const capture = useKaraokeVoiceCaptureController({
+        sessionId: 'song-session-42',
+        songTitle: 'Long Road North.m4a',
+        getStream: () => ({}) as MediaStream,
+        getAudioContext: () => ({}) as AudioContext,
+        createRecorder: () => parts.recorder,
+        // A recording nothing can be read from.
+        inspectTake: async () =>
+          Promise.resolve({ durationMs: 0, peaks: new Float32Array() }),
+      })
+      await run(capture)
+      dispose()
+    })
+  }
+
+  const recorder = (): TakeRecorder => ({
+    start: () => true,
+    pause: async () => Promise.resolve(true),
+    resume: async () => Promise.resolve(true),
+    stop: async () =>
+      Promise.resolve(new Blob(['voice'], { type: 'audio/webm' })),
+    discard: vi.fn(),
+    dispose: vi.fn(),
+  })
+
+  const unsupported = async (): Promise<string> => {
+    let said = ''
+    await withController({ recorder: null }, (capture) => {
+      capture.startPlayback()
+      expect(capture.state()).toBe('unsupported')
+      said = capture.message()
+    })
+    return said
+  }
+
+  const unreadable = async (): Promise<string> => {
+    let said = ''
+    await withController({ recorder: recorder() }, async (capture) => {
+      capture.startPlayback()
+      capture.finishScoredPlayback(SCORE)
+      await vi.waitFor(() => expect(capture.state()).toBe('error'))
+      said = capture.message()
+    })
+    return said
+  }
+
+  it('names the browser on the web', async () => {
+    expect([await unsupported(), await unreadable()]).toEqual([
+      'Pitch scoring worked, but this browser cannot prepare an audio replay.',
+      'Your score is safe, but the replay could not be prepared in this browser.',
+    ])
+  })
+
+  it('names the phone in the app, and the iPad on one', async () => {
+    build.native = true
+    expect([await unsupported(), await unreadable()]).toEqual([
+      'Pitch scoring worked, but this phone cannot prepare an audio replay.',
+      'Your score is safe, but the replay could not be prepared on this phone.',
+    ])
+
+    const restore = actAsIpad()
+    try {
+      expect(await unsupported()).toBe(
+        'Pitch scoring worked, but this iPad cannot prepare an audio replay.',
+      )
+    } finally {
+      restore()
+    }
   })
 })

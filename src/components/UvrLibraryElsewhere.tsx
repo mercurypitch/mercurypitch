@@ -16,7 +16,9 @@ import type { Component } from 'solid-js'
 import { createSignal, For, onMount, Show } from 'solid-js'
 import type { SongManifest } from '@/db/entities'
 import { manifestBytes, syncLibraryList, } from '@/db/services/song-manifest-service'
+import { thisDeviceLower } from '@/lib/device-noun'
 import { roundedMinutesSeconds } from '@/lib/format-time'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { getAllUvrSessions } from '@/stores/uvr-store'
 import { Cloud } from './icons'
 
@@ -78,8 +80,9 @@ export const UvrLibraryElsewhere: Component = () => {
           </h4>
         </header>
         <p class="uvr-elsewhere-sub">
-          Separated somewhere else and listed here, but the audio has not moved
-          yet. Export and import them, or share one from a jam room.
+          {IS_NATIVE_BUILD
+            ? `Their audio is not on ${thisDeviceLower()}, so they play only where they were separated.`
+            : 'Separated somewhere else and listed here, but the audio has not moved yet. Export and import them, or share one from a jam room.'}
         </p>
         <ul class="uvr-elsewhere-list">
           <For each={missing()}>

@@ -7,6 +7,7 @@
 
 import type { Component } from 'solid-js'
 import { createSignal, Show } from 'solid-js'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { FileText, FileUpload, MagnifyingGlass } from './icons'
 
 export interface LyricsUploadResult {
@@ -43,7 +44,11 @@ export const LyricsUploader: Component<LyricsUploaderProps> = (props) => {
     setError('')
     const ext = file.name.split('.').pop()?.toLowerCase()
     if (ext !== 'txt' && ext !== 'lrc') {
-      setError('That file type is not supported. Drop a .txt or .lrc.')
+      setError(
+        IS_NATIVE_BUILD
+          ? 'That file type is not supported. Choose a .txt or .lrc.'
+          : 'That file type is not supported. Drop a .txt or .lrc.',
+      )
       return
     }
     setLoading(true)
@@ -113,7 +118,11 @@ export const LyricsUploader: Component<LyricsUploaderProps> = (props) => {
     try {
       setPastedText(await navigator.clipboard.readText())
     } catch {
-      setError('Your browser blocked clipboard access. Paste with Ctrl+V.')
+      setError(
+        IS_NATIVE_BUILD
+          ? 'The clipboard could not be read. Touch and hold the box to paste.'
+          : 'Your browser blocked clipboard access. Paste with Ctrl+V.',
+      )
     }
   }
 
@@ -165,7 +174,11 @@ export const LyricsUploader: Component<LyricsUploaderProps> = (props) => {
           <span class="lu-drop-icon">
             <FileUpload />
           </span>
-          <span class="lu-drop-label">Drop a .lrc or .txt, or browse</span>
+          <span class="lu-drop-label">
+            {IS_NATIVE_BUILD
+              ? 'Choose a .lrc or .txt file'
+              : 'Drop a .lrc or .txt, or browse'}
+          </span>
           <span class="lu-drop-hint">
             Timed .lrc syncs to the beat · .txt shows the words
           </span>
