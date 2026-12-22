@@ -8,6 +8,7 @@
 
 import { render } from 'solid-js/web'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { registerCatalog } from '@/lib/i18n/copy'
 import { appLocale } from '@/lib/i18n/locale'
 import { expectFullyTranslated, withLocale } from '@/lib/i18n/testing'
 import { LANGUAGE_CHOICE_KEY, languageChoice, setLanguageChoice, } from '@/stores/locale-store'
@@ -17,6 +18,7 @@ import type { RenderedShell } from '../render-for-test'
 import { renderShell } from '../render-for-test'
 import { pushed, pushedStack, pushSettingsScreen, resetRunShell, } from '../run-shell-store'
 import { ShellScreens } from '../ShellScreens'
+import { MESSAGES as LANGUAGE_IN_SPANISH } from './language.messages.es'
 import { LanguageScreen } from './LanguageScreen'
 
 const build = vi.hoisted(() => ({
@@ -69,6 +71,21 @@ function checked(): string[] {
 /** Every promise already settled has run its callbacks. */
 async function settle(): Promise<void> {
   for (let turn = 0; turn < 20; turn += 1) await Promise.resolve()
+}
+
+/** How long Spanish may take: its words are files of their own, and the
+ *  first change to it reads them all. */
+const SPANISH_MS = 15_000
+
+/** Spanish is on screen, its words read. */
+async function spanishShown(): Promise<void> {
+  await vi.waitFor(
+    () => {
+      expect(appLocale()).toBe('es')
+    },
+    { timeout: SPANISH_MS },
+  )
+  await settle()
 }
 
 beforeEach(() => {
@@ -135,17 +152,21 @@ describe('Language', () => {
     expect(rows()).toEqual(['Match this phone (Español)', 'English', 'Español'])
   })
 
-  it('shows Spanish on Español, though it is not finished, and marks Español alone', async () => {
-    view = renderShell(() => <LanguageScreen />)
+  it(
+    'shows Spanish on Español, though it is not finished, and marks Español alone',
+    async () => {
+      view = renderShell(() => <LanguageScreen />)
 
-    choice('es')?.click()
-    await settle()
+      choice('es')?.click()
+      await spanishShown()
 
-    expect(languageChoice()).toBe('es')
-    expect(appLocale()).toBe('es')
-    expect(document.documentElement.lang).toBe('es')
-    expect(checked()).toEqual(['es'])
-  })
+      expect(languageChoice()).toBe('es')
+      expect(appLocale()).toBe('es')
+      expect(document.documentElement.lang).toBe('es')
+      expect(checked()).toEqual(['es'])
+    },
+    SPANISH_MS,
+  )
 
   it('hands back to the phone on "Match this phone"', async () => {
     setLanguageChoice('es')
@@ -190,39 +211,46 @@ describe('Language', () => {
 // Navigation lives in stores (run-shell-store.ts), so drawing the app again
 // puts the singer back where the change was made.
 describe('after a change of language', () => {
-  it('is on screen again, with the new choice marked and focused', async () => {
-    const container = document.createElement('div')
-    document.body.appendChild(container)
-    let dispose = render(() => <ShellScreens />, container)
-    unfollow = followLanguageChanges({
-      redraw: () => {
-        dispose()
-        dispose = render(() => <ShellScreens />, container)
-      },
-    })
-    pushSettingsScreen('language')
-    const before = container.querySelector('[data-testid="language-screen"]')
+  it(
+    'is on screen again, with the new choice marked and focused',
+    async () => {
+      // A catalog registers as its file loads, once, and the cleanup after
+      // each test forgets it.
+      registerCatalog('i18n:language.es', LANGUAGE_IN_SPANISH)
+      const container = document.createElement('div')
+      document.body.appendChild(container)
+      let dispose = render(() => <ShellScreens />, container)
+      unfollow = followLanguageChanges({
+        redraw: () => {
+          dispose()
+          dispose = render(() => <ShellScreens />, container)
+        },
+      })
+      pushSettingsScreen('language')
+      const before = container.querySelector('[data-testid="language-screen"]')
 
-    container.querySelector<HTMLElement>('[data-choice="es"]')?.click()
-    await settle()
-    const after = container.querySelector('[data-testid="language-screen"]')
-    const focused = document.activeElement as HTMLElement | null
-    const marked = [
-      ...container.querySelectorAll<HTMLElement>('[aria-checked="true"]'),
-    ].map((node) => node.dataset.choice)
-    const title = container
-      .querySelector('[data-testid="shell-pushed"]')
-      ?.getAttribute('aria-label')
-    dispose()
-    container.remove()
+      container.querySelector<HTMLElement>('[data-choice="es"]')?.click()
+      await spanishShown()
+      const after = container.querySelector('[data-testid="language-screen"]')
+      const focused = document.activeElement as HTMLElement | null
+      const marked = [
+        ...container.querySelectorAll<HTMLElement>('[aria-checked="true"]'),
+      ].map((node) => node.dataset.choice)
+      const title = container
+        .querySelector('[data-testid="shell-pushed"]')
+        ?.getAttribute('aria-label')
+      dispose()
+      container.remove()
 
-    expect(before).not.toBeNull()
-    expect(after).not.toBeNull()
-    expect(after).not.toBe(before)
-    expect(pushedStack()).toEqual(['settings', 'language'])
-    expect(pushed()).toBe('language')
-    expect(title).toBe('Language')
-    expect(marked).toEqual(['es'])
-    expect(focused?.dataset.choice).toBe('es')
-  })
+      expect(before).not.toBeNull()
+      expect(after).not.toBeNull()
+      expect(after).not.toBe(before)
+      expect(pushedStack()).toEqual(['settings', 'language'])
+      expect(pushed()).toBe('language')
+      expect(title).toBe('Idioma')
+      expect(marked).toEqual(['es'])
+      expect(focused?.dataset.choice).toBe('es')
+    },
+    SPANISH_MS,
+  )
 })
