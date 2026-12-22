@@ -17,17 +17,17 @@ import type { UvrSession } from '@/stores/uvr-store'
 import { getAllUvrSessionsReactive } from '@/stores/uvr-store'
 import { SONG_READING } from './song-reading.messages'
 import type { WildAnalysisDeps, WildProgress, WildReading, } from './wild-analysis'
-import { loadWildStems, NoStemsError, readWildSession, STEM_PHASE_PCT, } from './wild-analysis'
+import { loadWildStems, NoStemsError, readWildSession, STEM_PHASE_PCT, StemLoadError, } from './wild-analysis'
 
 export type WildReadingStatus = 'unread' | 'reading' | 'ready' | 'error'
 
 /** Why a song could not be read, kept as its kind and put into words where
- *  it is drawn (`readingErrorWords`): its stems are not there, no reason was
- *  given, or what the browser or the network said, as it came. */
-export type WildReadingError =
-  | { kind: 'no-stems' }
-  | { kind: 'unknown' }
-  | { kind: 'said'; words: string }
+ *  it is drawn (`readingErrorWords`): its stems are not there, they could not
+ *  be fetched, or anything else. What the browser said of it ("Failed to
+ *  fetch", "Unable to decode audio data") goes to the console and is never
+ *  drawn: it is English in every language, and tells a singer nothing to
+ *  do. */
+export type WildReadingError = 'no-stems' | 'unreachable' | 'unreadable'
 
 export interface WildReadingState {
   status: WildReadingStatus
@@ -66,10 +66,9 @@ const warm: string[] = []
 let epoch = 0
 
 function errorOf(thrown: unknown): WildReadingError {
-  if (thrown instanceof NoStemsError) return { kind: 'no-stems' }
-  return thrown instanceof Error
-    ? { kind: 'said', words: thrown.message }
-    : { kind: 'unknown' }
+  if (thrown instanceof NoStemsError) return 'no-stems'
+  if (thrown instanceof StemLoadError) return 'unreachable'
+  return 'unreadable'
 }
 
 export function wildReadingState(sessionId: string): WildReadingState {
@@ -111,6 +110,14 @@ function coolDown(sessionId: string): void {
 export function releaseWildStems(): void {
   epoch += 1
   for (const sessionId of warm.splice(0)) coolDown(sessionId)
+}
+
+/** Let a song whose reading failed be read again. The page asks as it opens:
+ *  the connection may be back, or the song separated by now. Never from the
+ *  effect that starts a reading, where a failure would start it over. */
+export function forgetFailedReading(sessionId: string): void {
+  if (states()[sessionId]?.status !== 'error') return
+  patch(sessionId, { status: 'unread', error: null })
 }
 
 /** Read the song unless it is read or being read. A song whose book
@@ -177,6 +184,7 @@ export function ensureWildReading(
       return reading
     })
     .catch((error: unknown) => {
+      console.warn('[field-book] The song was not read:', error)
       inFlight.delete(id)
       patch(id, {
         status: 'error',
@@ -250,14 +258,14 @@ export function readingStep(progress: WildProgress | null): string {
 
 /** Why the song could not be read, or nothing where it was. */
 export function readingErrorWords(error: WildReadingError | null): string {
-  switch (error?.kind) {
+  switch (error) {
     case 'no-stems':
       return SONG_READING.noStems
-    case 'unknown':
+    case 'unreachable':
+      return SONG_READING.unreachable
+    case 'unreadable':
       return SONG_READING.unreadable
-    case 'said':
-      return error.words
-    case undefined:
+    case null:
       return ''
   }
 }

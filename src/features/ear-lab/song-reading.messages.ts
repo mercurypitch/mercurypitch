@@ -46,6 +46,11 @@ const EN = {
 
   // ── Why it could not be read ──
   noStems: 'This song has no vocal and instrumental stems yet.',
+  // Its files are served, and did not come. The page tries again each time it
+  // opens.
+  unreachable:
+    'The song could not be loaded. Check your connection, then open this page again.',
+  // Anything else: a file that is damaged, or in a form the device cannot play.
   unreadable: 'The song could not be read.',
 
   // ── The song ──

@@ -45,6 +45,7 @@ import { setRevealRule } from './reveal-pacing'
 import type { RatingPlate, RoomBeat, StageRoom } from './stage-room'
 import type * as WildAnalysis from './wild-analysis'
 import type { WildAnalysisDeps, WildReading } from './wild-analysis'
+import { StemLoadError } from './wild-analysis'
 import { primeWildReading, resetWildStore, setFieldBookSessionId, } from './wild-store'
 import { WildBasslineDrill } from './WildBasslineDrill'
 import { WildEchoDrill } from './WildEchoDrill'
@@ -517,7 +518,8 @@ describe("The Field Book's page", () => {
     expect(heading()).toBe('Not read yet')
   })
 
-  it('says a song could not be read, or what the reading said of it', async () => {
+  it("says why a song could not be read in its own words, never in the browser's", async () => {
+    const logged = vi.spyOn(console, 'warn').mockReturnValue()
     const failing = async (thrown: unknown): Promise<string> => {
       resetWildStore()
       reading.steps = []
@@ -529,14 +531,43 @@ describe("The Field Book's page", () => {
       await vi.advanceTimersByTimeAsync(0)
       const said = stage().status
       expect(consoleNode().querySelector('p')?.textContent).toBe(said)
+      // No key, and nothing is being read for one.
+      expect(stage().chip?.()).toBeNull()
+      expect(logged).toHaveBeenLastCalledWith(expect.any(String), thrown)
       cleanup()
       return said
     }
 
-    expect(await failing('no reason given')).toBe('The song could not be read.')
-    expect(await failing(new Error('HTTP 404 for blob:v'))).toBe(
-      'HTTP 404 for blob:v',
+    const unreadable = 'The song could not be read.'
+    expect(await failing('no reason given')).toBe(unreadable)
+    expect(await failing(new Error('Unable to decode audio data'))).toBe(
+      unreadable,
     )
+    expect(
+      await failing(new StemLoadError(new TypeError('Failed to fetch'))),
+    ).toBe(
+      'The song could not be loaded. Check your connection, then open this page again.',
+    )
+  })
+
+  it('reads a song that failed again the next time its page opens', async () => {
+    vi.spyOn(console, 'warn').mockReturnValue()
+    reading.refuse = () => new StemLoadError(new TypeError('Failed to fetch'))
+    setFieldBookSessionId('s1')
+    open(page)
+    await vi.advanceTimersByTimeAsync(0)
+    reading.steps.shift()?.()
+    await vi.advanceTimersByTimeAsync(60_000)
+    // Once: a failure does not start itself over while the page is open.
+    expect(reading.steps).toEqual([])
+    expect(stage().status).toContain('could not be loaded')
+    cleanup()
+
+    reading.refuse = undefined
+    open(page)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(stage().status).toBe('Reading the song: opening the vocal · 0%')
+    expect(stage().chip?.()).toEqual({ label: 'Key', value: 'reading' })
   })
 
   it("counts what a song's reading found, and says each drill's rating", () => {

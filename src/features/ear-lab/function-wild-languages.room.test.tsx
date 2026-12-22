@@ -73,6 +73,7 @@ import { setRevealRule } from './reveal-pacing'
 import type { RoomBeat, RoomPlate, StageRoom } from './stage-room'
 import type * as WildAnalysis from './wild-analysis'
 import type { WildAnalysisDeps, WildReading } from './wild-analysis'
+import { StemLoadError } from './wild-analysis'
 import { primeWildReading, resetWildStore, setFieldBookSessionId, } from './wild-store'
 import { WildBasslineDrill } from './WildBasslineDrill'
 import { WildEchoDrill } from './WildEchoDrill'
@@ -97,7 +98,8 @@ const songs = vi.hoisted(() => ({ list: [] as UvrSession[] }))
 const reading = vi.hoisted(() => ({
   instrumental: 'blob:i' as string | null,
   steps: [] as (() => void)[],
-  refuse: false,
+  /** What the first file's download throws, or nothing. */
+  refuse: undefined as (() => unknown) | undefined,
 }))
 
 vi.mock('@/lib/native-build', async (importOriginal) => ({
@@ -178,8 +180,7 @@ vi.mock('./wild-analysis', async (importOriginal) => {
       stem === 'instrumental' ? reading.instrumental : `blob:${stem}`,
     fetchBytes: async () => {
       await step()
-      // What a download throws that says nothing of itself.
-      if (reading.refuse) throw Object.create(null)
+      if (reading.refuse) throw reading.refuse()
       return new ArrayBuffer(4)
     },
     decode: async () =>
@@ -521,7 +522,7 @@ function startOver(): void {
   songs.list = [song('s1', 'Blue Moon.mp3')]
   reading.instrumental = 'blob:i'
   reading.steps = []
-  reading.refuse = false
+  reading.refuse = undefined
   // The Pull sounds its pair in the bank's order.
   vi.mocked(Math.random).mockReturnValue(0.3)
 }
@@ -656,9 +657,14 @@ const SCENES: Readonly<Record<string, Scene>> = {
   "the Field Book's page, a song it could not read": async (look) => {
     reading.instrumental = null
     await readTheSong(look)
-    startOver()
-    reading.refuse = true
-    await readTheSong(look)
+    for (const thrown of [
+      new StemLoadError(new TypeError('Failed to fetch')),
+      new Error('Unable to decode audio data'),
+    ]) {
+      startOver()
+      reading.refuse = () => thrown
+      await readTheSong(look)
+    }
   },
   "the Field Book's page, read": (look) => {
     setFieldBookSessionId('s1')
@@ -1059,8 +1065,8 @@ describe('A degree in Spanish', () => {
       open(wildEcho(mode))
       room().again?.()
       await until('answer')
-      expect(pads()).toEqual([...NUMBERS, '1′'])
-      expect(drawn()).toEqual([...NUMBERS, '1'])
+      expect(pads()).toEqual([...NUMBERS, '8'])
+      expect(drawn()).toEqual([...NUMBERS, '8'])
 
       press('8', '3')
       expect(strip()).toEqual(['1', '3'])
@@ -1116,6 +1122,31 @@ describe('A degree in Spanish', () => {
     expect(earConfusions('wild-bassline')).toEqual({ '5>4': 1 })
   })
 
+  it('takes its article in a sentence, and stands bare after a right answer', async () => {
+    // Here alone: a catalog is there from its import on, and the walk above
+    // counts on English standing where there is none.
+    await import('./wild-drills.messages.es')
+    await import('./identification-drill.messages.es')
+
+    open(wildHome('minor'))
+    await play([['3'], ['5']])
+    expect(plateNow().outcomes.map(({ title }) => title)).toEqual([
+      '3',
+      '3 (tu respuesta: el 5)',
+    ])
+    room().again?.()
+    await until('answer')
+    press('5')
+    expect(stage().status).toBe('Era el 3. Escucha otra vez.')
+    cleanup()
+
+    open(wildBassline('minor'))
+    room().again?.()
+    await until('answer')
+    press('4')
+    expect(stage().status).toBe('Era el v. Escucha otra vez.')
+  })
+
   it('is a number by default on the ladder and the strip of any phrase drill', () => {
     const { unmount } = render(() => (
       <PhraseConsole
@@ -1128,9 +1159,9 @@ describe('A degree in Spanish', () => {
       />
     ))
     expect(strip()).toEqual(['1', '3', '8'])
-    expect(screen.getByTestId('ear-stage-pads').textContent).not.toMatch(
-      SYLLABLE,
-    )
+    // The key that taps it, then its number: what the strip, the drawing and
+    // the verdict call the tonic above, its pad calls it too.
+    expect(pads()).toEqual([...NUMBERS, '8'].map((name) => name + name))
     unmount()
 
     const sung = render(() => (

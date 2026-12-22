@@ -27,7 +27,7 @@ export const MESSAGES = registerCatalog('i18n:ear-stage.es', {
     other: '{count} de {n}',
   }),
   takeOneBack: 'Quitar la última nota',
-  topRung: '1′ vuelve a ser casa, una octava arriba: el peldaño más alto.',
+  topRung: '8 vuelve a ser casa, una octava arriba: el peldaño más alto.',
 
   answerTap: 'En pantalla',
   answerSing: 'Cantar o tocar',

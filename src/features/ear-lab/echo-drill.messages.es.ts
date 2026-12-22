@@ -12,7 +12,7 @@ export const MESSAGES = registerCatalog('i18n:ear-echo-drill.es', {
   // ── On its "?" sheet ──
   measures: '{faculty} · dictado',
   description:
-    'Una cadencia fija la tonalidad y después suena una frase corta, de tres a seis notas. Repítela en la escalera, nota a nota y en orden: 1 es casa, y 1′, la casa de arriba. Con la tecla Retroceso quitas una nota antes de dar la última; la frase se evalúa entera. Tras un fallo vuelve a sonar, más despacio. A medida que sube tu índice, las frases pasan de notas vecinas a saltos.',
+    'Una cadencia fija la tonalidad y después suena una frase corta, de tres a seis notas. Repítela en la escalera, nota a nota y en orden: 1 es casa, y 8, la casa de arriba. Con la tecla Retroceso quitas una nota antes de dar la última; la frase se evalúa entera. Tras un fallo vuelve a sonar, más despacio. A medida que sube tu índice, las frases pasan de notas vecinas a saltos.',
 
   // ── Before a run ──
   prompt: 'Una frase en una tonalidad ya fijada. Repítela en orden.',

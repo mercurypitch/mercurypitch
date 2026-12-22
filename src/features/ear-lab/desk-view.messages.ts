@@ -36,7 +36,7 @@ const EN = {
   // It is there. `{source}` is the song by its name, or the next message.
   ready: 'On {source}: three drills, each on its own plate.',
   houseLoop: 'the house loop',
-  // It could not be prepared, and the browser gave no reason.
+  // It could not be prepared.
   failed: 'The desk could not render its source.',
 
   // ── The three drills' tiles ──

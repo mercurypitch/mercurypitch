@@ -39,6 +39,8 @@ export const MESSAGES = registerCatalog('i18n:ear-song-reading.es', {
 
   // ── Why it could not be read ──
   noStems: 'Esta canción aún no tiene separadas la voz y la instrumental.',
+  unreachable:
+    'No se ha podido cargar la canción. Comprueba la conexión y vuelve a abrir esta página.',
   unreadable: 'No se ha podido analizar la canción.',
 
   // ── The song ──

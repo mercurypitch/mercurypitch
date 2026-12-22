@@ -28,6 +28,14 @@ const EN = {
   // drill trains, by its own name (Function, Shape), and the song's key.
   measures: '{faculty} · {key}',
 
+  // ── A degree inside a sentence of Home and Bassline ──
+  // {degree} is a number with its syllable, "3 (Mi)", or a chord's numeral,
+  // "ii". It stands in the verdict after a miss ("It was 3 (Mi). Listen
+  // again.") and where the singer's own answer is told ("You named 5 (Sol)").
+  // English writes it bare; a language whose nouns take an article there
+  // writes it here. Alone, after "Yes.", it is always bare.
+  inLine: '{degree}',
+
   // ── Home in the Wild: the degree the voice lands on ──
   homeDescription:
     "The song's own key, read from its vocal. A chord plants it, then the song plays up to a note the singer held: name the degree that note lands on, one to seven. A miss plays the end of the excerpt again. Rated on the Field Book's own track; the Column never moves for it.",

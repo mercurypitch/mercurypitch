@@ -32,9 +32,9 @@ export type DeskSourceState =
    */
   | { status: 'rendering'; source: null; progress: DeskProgress | null }
   | { status: 'ready'; source: DeskSource }
-  /** `said` is what the browser said, as it came; null where it gave no
-   *  reason. */
-  | { status: 'error'; source: null; said: string | null }
+  /** Neither a song nor the house loop could be rendered. What the browser
+   *  said of it goes to the console: the page has a line of its own. */
+  | { status: 'error'; source: null }
 
 const IDLE: DeskSourceState = { status: 'idle', source: null }
 const [state, setState] = createSignal<DeskSourceState>(IDLE)
@@ -86,12 +86,9 @@ export function ensureDeskSource(loaders: DeskLoaders): Promise<DeskSource> {
     })
     .catch((error: unknown) => {
       if (renderEpoch !== epoch) throw error
+      console.warn('[desk] No source could be rendered:', error)
       inFlight = null
-      setState({
-        status: 'error',
-        source: null,
-        said: error instanceof Error ? error.message : null,
-      })
+      setState({ status: 'error', source: null })
       throw error
     })
   return inFlight

@@ -79,6 +79,13 @@ export function scaleDegreeWord(degree: number): string {
   return degreeWord(degreeSolfege(degree), String(degree))
 }
 
+/** The number on a pad of the ladder. The tonic above is "1′" there, home
+ *  again, with its "Do′" under it; where a degree is its number alone it is
+ *  "8", as the strip, the drawing and the verdict beside it write it. */
+export function ladderNumber(degree: number): string {
+  return degree === 8 && degreesBySyllable() ? '1′' : String(degree)
+}
+
 /** A phrase: "Do Mi Sol", or "1 3 5". */
 export function phraseWords(degrees: readonly number[]): string {
   return inARow(degrees.map(scaleDegreeWord))
