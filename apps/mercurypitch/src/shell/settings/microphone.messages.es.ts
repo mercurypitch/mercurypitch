@@ -17,7 +17,7 @@ export const MESSAGES = registerCatalog(
     input: 'Entrada',
     microphone: 'Micrófono',
     inUse: 'En uso',
-    closedIdle: 'Se abre solo mientras compruebas el nivel',
+    closedIdle: 'Solo se abre mientras compruebas el nivel',
     closedOpening: 'Abriendo…',
     closedUnavailable: 'No se ha podido abrir ahora mismo',
     mono: 'mono',
@@ -26,7 +26,7 @@ export const MESSAGES = registerCatalog(
 
     // ── The level check ──
     levelCheck: 'Comprobación de nivel',
-    closedAsk: 'El micrófono se abre solo mientras lo compruebas.',
+    closedAsk: 'El micrófono solo se abre mientras lo compruebas.',
     closedAskUnavailable: 'No se ha podido abrir el micrófono ahora mismo.',
     checkLevel: 'Comprobar el nivel',
     tryAgain: 'Reintentar',
@@ -69,7 +69,7 @@ export const MESSAGES = registerCatalog(
     // ── The room ──
     roomNoise: 'Ruido',
     autoCalibrate: 'Autocalibrar la sensibilidad',
-    autoCalibrateLine: 'Escucha un segundo y ajusta el ruido ambiente',
+    autoCalibrateLine: 'La app escucha un segundo y elige el ajuste de ruido',
     run: 'Empezar',
 
     // ── Refused ──

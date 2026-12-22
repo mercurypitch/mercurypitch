@@ -27,8 +27,8 @@ export const MESSAGES = registerCatalog('i18n:loop-rail.es', {
   // ── The close-up of the loop ──
   lens: 'Editor ampliado del bucle A B',
   lensLabel: 'Detalle A-B',
-  focus: 'Ampliar el bucle A B',
-  focusTitle: 'Ampliar A-B',
+  focus: 'Ver el bucle A B en detalle',
+  focusTitle: 'Ver A-B en detalle',
   unfocus: 'Cerrar el editor ampliado del bucle',
   unfocusTitle: 'Canción entera',
 } satisfies Translation<LoopRailMessages>)

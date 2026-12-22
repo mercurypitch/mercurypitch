@@ -19,7 +19,7 @@ export const MESSAGES = registerCatalog(
     playback: 'Reproducción',
     playNext: 'Seguir con la siguiente canción',
     playNextLine: 'Cuando acaba una canción, empieza la siguiente de la lista',
-    background: 'Seguir en segundo plano',
+    background: 'Seguir sonando en segundo plano',
     backgroundLine:
       'La canción sigue cuando cambias de app o bloqueas la pantalla',
     lyricsWindow: 'Letra en una ventana pequeña',
@@ -32,7 +32,7 @@ export const MESSAGES = registerCatalog(
     mercurySing: 'Mercury Sing',
     findReady: 'Encontrar canciones cantando',
     findReadyLine:
-      'Analiza la voz de cada canción mientras la sala descansa. Si lo desactivas, una canción estará lista cuando actives sus notas.',
+      'La sala analiza la voz de cada canción mientras descansa. Si lo desactivas, una canción estará lista cuando actives sus notas.',
   } satisfies Translation<KaraokeSettingsMessages>,
   { sameAsEnglish: ['mercurySing'] },
 )

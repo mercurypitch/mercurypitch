@@ -68,7 +68,8 @@ export type ResetPasswordMessages = typeof EN
  * 390 by 844 from the classes the page draws. A title is 308 px of Inter
  * 700 at 20 px (10.13 px a character), a field's label 308 px of Inter 600
  * at 11 px in capitals (7.12), and a button 278 px of Inter 700 at 14 px
- * (7.09).
+ * (7.09). What the empty password field says has 255 px of Inter 400 at
+ * 14 px (6.82), beside the button that shows the password.
  */
 const BUDGETS = {
   backToApp: 39,
@@ -78,6 +79,7 @@ const BUDGETS = {
   titleInbox: 30,
   requestNew: 39,
   newPassword: 43,
+  passwordHint: 37,
   confirmLabel: 43,
   saving: 39,
   setPassword: 39,

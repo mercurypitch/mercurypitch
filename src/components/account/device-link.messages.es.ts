@@ -15,7 +15,7 @@ export const MESSAGES = registerCatalog('i18n:device-link.es', {
   asking:
     '{device} pide iniciar sesión en tu cuenta. Tendrá acceso a tu biblioteca, tu progreso y tus créditos.',
   aDevice: 'Un dispositivo',
-  warn: 'Autorízalo solo si el dispositivo es tuyo y lo has empezado tú, en una pantalla que puedes ver ahora mismo.',
+  warn: 'Autoriza la solicitud solo si el dispositivo es tuyo y la has hecho tú, en una pantalla que puedes ver ahora mismo.',
   cancel: 'Cancelar',
   approve: 'Autorizar',
   approving: 'Autorizando…',

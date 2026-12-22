@@ -29,7 +29,7 @@ export const MESSAGES = registerCatalog('i18n:mic-latency.es', {
   current: 'Ahora está en {latency} para esta entrada.',
   currentOnRoute: 'Ahora está en {latency} para esta entrada por {route}.',
   currentNotOnRoute:
-    'Ahora está en {latency} para esta entrada, sin medir aún por {route}. Si la mides ahora, ese valor se guarda solo para {route}.',
+    'Ahora está en {latency} para esta entrada, sin medir aún por {route}. Si la mides ahora, el valor nuevo solo se guarda para {route}.',
   start: 'Empezar',
   clear: 'Borrar compensación',
 
@@ -73,14 +73,14 @@ export const MESSAGES = registerCatalog('i18n:mic-latency.es', {
   notHeardSpeaker:
     'Los clics no han vuelto. Comprueba que el sonido sale por el altavoz con el volumen alto y vuelve a intentarlo.',
   tooFewHitsTv:
-    'Solo han vuelto con claridad unos pocos clics del televisor. Acerca el teléfono a su altavoz, desactiva su volumen automático (a veces se llama Auto Volume o AI Sound) y vuelve a intentarlo.',
+    'Solo han vuelto con claridad unos pocos clics del televisor. Acerca el teléfono a su altavoz, desactiva su volumen automático (suele llamarse Auto Volume o AI Sound) y vuelve a intentarlo.',
   tooFewHitsSpeaker:
     'Solo han vuelto con claridad unos pocos clics del altavoz. Acércale el teléfono, sube un poco el volumen y vuelve a intentarlo.',
   theTv: 'El televisor',
   theSpeaker: 'El altavoz',
   tooLate: select({
     airplay:
-      '{from} reproduce el sonido unos {seconds}\u00a0s después de que el teléfono lo envíe, demasiado tarde para cantar a la vez, así que no se ha guardado ningún valor. Si al televisor solo va el sonido, usa mejor Duplicar Pantalla: envía la imagen con el sonido, y mucho antes.',
+      '{from} reproduce el sonido unos {seconds}\u00a0s después de que el teléfono lo envíe, demasiado tarde para cantar a la vez, así que no se ha guardado ningún valor. Si al televisor solo va el sonido, usa mejor Duplicar Pantalla, que envía la imagen con el sonido, y mucho antes.',
     hdmi: '{from} reproduce el sonido unos {seconds}\u00a0s después de que el teléfono lo envíe, demasiado tarde para cantar a la vez, así que no se ha guardado ningún valor. Activa el modo de juego del televisor, si lo tiene, y vuelve a intentarlo.',
     bluetooth:
       '{from} reproduce el sonido unos {seconds}\u00a0s después de que el teléfono lo envíe, demasiado tarde para cantar a la vez, así que no se ha guardado ningún valor. Usa mejor el altavoz del teléfono, o uno con cable.',

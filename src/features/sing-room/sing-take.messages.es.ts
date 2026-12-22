@@ -21,7 +21,7 @@ export const MESSAGES = registerCatalog('i18n:sing-take.es', {
   rangeTouched: 'Rango alcanzado',
   heldWithin: 'Margen',
   takes: plural({ one: '{n} toma', many: '{n} tomas', other: '{n} tomas' }),
-  range: '{low} a {high}',
+  range: '{low}-{high}',
   sentence:
     '{duration} · {takes} · de {low} a {high} · a menos de {cents} de la nota',
   sentenceNoRange: '{duration} · {takes} · a menos de {cents} de la nota',

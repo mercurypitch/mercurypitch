@@ -64,7 +64,7 @@ export const MESSAGES = registerCatalog(
     accountSignedIn: 'Sesión de {name}',
 
     // ── Leagues' line ──
-    leaguesSignedOut: 'Inicia sesión para subir',
+    leaguesSignedOut: 'Inicia sesión para subir de peldaño',
     leaguesIdle: 'Un peldaño más cada semana',
     leaguesNoPoints: '{rung}, sin puntos esta semana',
     leaguesPlace: ordinal({ other: '{rung}, {n}.º de {size}' }),
@@ -72,7 +72,7 @@ export const MESSAGES = registerCatalog(
     // ── Legend's line ──
     legendIdle: 'La melodía que canta todo el mundo',
     legendClosed: 'Legend está cerrada ahora mismo',
-    legendBest: 'Cantada, mejor marca {best}\u00a0%',
+    legendBest: 'Cantada, mejor marca: {best}\u00a0%',
 
     // ── Settings' line ──
     settingsMicOff: 'El micrófono está desactivado',

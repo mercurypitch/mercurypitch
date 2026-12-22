@@ -20,7 +20,7 @@ export const MESSAGES = registerCatalog('i18n:sync-devices.es', {
   // ── The two big buttons ──
   receiveName: 'Recibir canciones en este dispositivo',
   receiveLine:
-    'Muestra un código para escribirlo en el dispositivo que tiene las canciones.',
+    'Verás un código para escribirlo en el dispositivo que tiene las canciones.',
   sendName: 'Enviar canciones desde este dispositivo',
   sendLine:
     'Escribe el código que muestra el dispositivo que las va a recibir.',
@@ -34,7 +34,7 @@ export const MESSAGES = registerCatalog('i18n:sync-devices.es', {
   scanName: 'Escanea para enviar canciones a este dispositivo',
   scanHint: 'o escanea esto con tu teléfono',
   receiveHint:
-    'En el dispositivo que tiene tus canciones, abre Karaoke, toca el botón de sincronizar, elige «Enviar canciones» y escribe este código.',
+    'En el dispositivo que tiene tus canciones, abre la sala Karaoke, toca el botón de sincronizar, elige «Enviar canciones» y escribe este código.',
   ownRoom: 'Este dispositivo tiene {free} libres para canciones.',
   ownRoomOf:
     'Este dispositivo tiene {free} libres para canciones (de los {quota} que permite el navegador).',
@@ -46,7 +46,7 @@ export const MESSAGES = registerCatalog('i18n:sync-devices.es', {
   connect: 'Conectar',
   connecting: 'Conectando…',
   sendHint:
-    'En el dispositivo que va a recibir las canciones, abre Karaoke, toca el botón de sincronizar y elige «Recibir canciones». Muestra el código que tienes que escribir aquí.',
+    'En el dispositivo que va a recibir las canciones, abre la sala Karaoke, toca el botón de sincronizar y elige «Recibir canciones». Ahí verás el código que tienes que escribir aquí.',
   connectingOther: 'Conectando con el otro dispositivo…',
 
   // ── Connected ──
@@ -78,7 +78,7 @@ export const MESSAGES = registerCatalog('i18n:sync-devices.es', {
     other: 'Enviar {n} canciones ({size})',
   }),
   tooMuch:
-    'Es más de lo que cabe en {device}. Quita algunas y vuelve a intentarlo.',
+    'Es más de lo que cabe en {device}. Desmarca algunas canciones y vuelve a intentarlo.',
   queued: plural({
     one: '{n} más en espera',
     many: '{n} más en espera',
@@ -100,5 +100,5 @@ export const MESSAGES = registerCatalog('i18n:sync-devices.es', {
   failed: 'Sin terminar',
   numbers: '{size} en {time}, {speed}',
   closing:
-    'Cerrar esta ventana no para nada: el envío sigue detrás de un pequeño indicador en la esquina, y los dispositivos siguen conectados.',
+    'Puedes cerrar esta ventana: el envío sigue, con un pequeño indicador en la esquina, y los dispositivos siguen conectados.',
 } satisfies Translation<SyncDevicesMessages>)

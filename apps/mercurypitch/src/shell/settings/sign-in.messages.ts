@@ -134,9 +134,9 @@ export type SignInMessages = typeof EN
  * average advance in its font. A title is the 246 px between the sheet's
  * two 44 px buttons, Inter 600 at 17 px (8.54 px a character); a way in is
  * the 282 px of its button less the mark and its gap, the same font; a
- * full-width button 306 px, the same font; a link the sheet's 350 px column,
- * Inter 500 at 15 px (7.47); a field's label the same column, Inter 500 at
- * 13 px (6.48). A `{name}` counts as written.
+ * full-width button 306 px, the same font; a link the sheet's 350 px column
+ * less its 12 px on each side, Inter 500 at 15 px (7.47); a field's label the
+ * whole column, Inter 500 at 13 px (6.48). A `{name}` counts as written.
  */
 const BUDGETS = {
   titleMethods: 28,
@@ -147,16 +147,16 @@ const BUDGETS = {
   apple: 33,
   google: 33,
   emailCode: 33,
-  usePassword: 46,
+  usePassword: 43,
   emailLabel: 54,
   sending: 35,
   sendCode: 35,
   checking: 35,
   signIn: 35,
-  sendAnother: 46,
+  sendAnother: 43,
   passwordLabel: 54,
   signingIn: 35,
-  forgot: 46,
+  forgot: 43,
   continue: 35,
 } as const
 

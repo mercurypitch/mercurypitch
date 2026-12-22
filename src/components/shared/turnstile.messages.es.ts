@@ -14,5 +14,5 @@ export const MESSAGES = registerCatalog('i18n:turnstile.es', {
   failed:
     'La comprobación de seguridad no se ha completado. Cierra esto y vuelve a intentarlo.',
   unavailable:
-    'No se ha podido cargar el cuadro de verificación. Puede deberse a un bloqueador de anuncios o a una red restringida. Hasta que se permita, iniciar sesión puede seguir fallando.',
+    'No se ha podido cargar el cuadro de verificación. Puede deberse a un bloqueador de anuncios o a una red restringida. Mientras siga bloqueado, es posible que no puedas iniciar sesión.',
 } satisfies Translation<TurnstileMessages>)

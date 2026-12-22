@@ -13,7 +13,7 @@ import type { SingRoomMessages } from './sing-room.messages'
 export const MESSAGES = registerCatalog('i18n:sing-room.es', {
   // ── The room at rest ──
   restTitle: 'Tararea. La línea eres tú.',
-  restBody: 'El micrófono sigue desactivado hasta que toques.',
+  restBody: 'El micrófono solo se activa si tocas el botón.',
   singNote: 'Cantar una nota',
   continueMelody: 'Continuar',
 
@@ -74,7 +74,7 @@ export const MESSAGES = registerCatalog('i18n:sing-room.es', {
   paused: 'En pausa',
   micOff: 'Micrófono apagado',
   micListening: 'Escuchando. Toca para silenciar el micrófono',
-  micOffListen: 'Micrófono apagado. Toca para volver a escuchar',
+  micOffListen: 'Micrófono apagado. Toca para volver a activarlo',
   micOffStart: 'Micrófono apagado. Toca para cantar una nota',
   songChip: 'Melodía: {song}. Toca para ver qué hacer con ella',
 

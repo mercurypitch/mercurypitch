@@ -14,6 +14,6 @@ export const MESSAGES = registerCatalog('i18n:room-noise.es', {
   group: 'Ruido ambiente',
   quietLine: 'Un sitio silencioso: pasan hasta las notas más suaves',
   homeLine: 'La mayoría de los sitios',
-  noisyLine: 'Un sitio ruidoso: ignora más ruido, y con él más de tu voz',
+  noisyLine: 'Un sitio ruidoso: se ignora más ruido, y con él más de tu voz',
   setByHand: 'Ajustado a mano',
 } satisfies Translation<RoomNoiseMessages>)

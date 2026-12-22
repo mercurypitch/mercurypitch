@@ -348,7 +348,7 @@ Each row: the English, the Spanish, a reason where the choice is not obvious, an
 | level                                       | `nivel`                                        | Inside a sentence, `en el nivel Aprendiz`; on a label, `en Aprendiz`.                 |                            |
 | accuracy                                    | `precisión`                                    |                                                                                       |                            |
 | the accuracy tier (Settings)                | `nivel de precisión`                           | The same three levels as the exercises.                                               | `grado`                    |
-| best; new best                              | `mejor marca`; `nueva mejor marca`             | The sports word for a personal best. Before a count, `Mejor:` alone: `Mejor: 5 de 6`. | `récord`                   |
+| best; new best                              | `mejor marca`; `nueva mejor marca`             | A personal best in sports. Before a count, `Mejor: 5 de 6`; else `mejor marca: 82 %`. | `récord`                   |
 | points; rank; cut                           | `puntos`; `puesto` (`4.º de 23`); `corte`      |                                                                                       | `posición`                 |
 | move up; move down                          | `subir`; `bajar`                               |                                                                                       | `ascender`, `descender`    |
 | trophy                                      | `trofeo`                                       |                                                                                       |                            |
@@ -378,7 +378,8 @@ Each row: the English, the Spanish, a reason where the choice is not obvious, an
 | start fresh                                     | `Empezar de cero`                                           |                                                                                             | `Comenzar de nuevo`                            |
 | password; link                                  | `contraseña`; `enlace`                                      |                                                                                             | `clave` (a clef), `link`                       |
 | delete, remove (an account, a song, a take)     | `eliminar`                                                  |                                                                                             | `suprimir`                                     |
-| erase, clear (data)                             | `borrar`                                                    |                                                                                             |                                                |
+| erase, clear (data)                             | `borrar`                                                    | In Storage, `Borrar`; a take on its own card is `Eliminar`, as in English.                  |                                                |
+| untick (a song in a list)                       | `desmarcar`                                                 |                                                                                             | `quitar` (it removes)                          |
 | subscribe; subscription                         | `suscribirse`; `suscripción`                                | `Ya tienes la suscripción.` has no gender.                                                  | `Estás suscrito`                               |
 | cancel (a subscription)                         | `cancelar`                                                  | The verb both stores use.                                                                   | `darse de baja`                                |
 | restore purchase                                | `Restaurar compras`                                         | The stores' own Spanish.                                                                    |                                                |
@@ -403,6 +404,7 @@ Each row: the English, the Spanish, a reason where the choice is not obvious, an
 | New (a badge); news by email                    | `Novedad`; `Novedades por correo`                           | `Novedad` has one form whatever is new.                                                     | `Nuevo`                                        |
 | system components (licenses)                    | `componentes del sistema`                                   |                                                                                             |                                                |
 | sync                                            | `sincronizar`; `sincronización`                             |                                                                                             |                                                |
+| transfer (songs, between devices)               | `envío`                                                     |                                                                                             |                                                |
 | block; report (a singer)                        | `bloquear`; `denunciar`                                     | What social apps say in Spain.                                                              | `reportar`                                     |
 | unblock (a singer)                              | `desbloquear`: `Desbloquear`, `Desbloqueando…`              | What social apps say in Spain. The one sense the ban in section 9 lets through.             | `quitar el bloqueo`                            |
 | Blocked today; Blocked {n} days ago; Blocked    | `Bloqueo de hoy`; `Bloqueo de hace {n} días`; `Con bloqueo` | No gender for the singer on the row. In a sentence, `esa persona`.                          | `Bloqueado hoy`, `Bloqueada`                   |
@@ -410,7 +412,11 @@ Each row: the English, the Spanish, a reason where the choice is not obvious, an
 
 ### 4.5 Buttons and actions
 
-A button is an infinitive (`Guardar`); an instruction is the `tú` imperative (`Guarda la toma`).
+A button is an infinitive (`Guardar`); an instruction is the `tú` imperative (`Guarda la toma`). A line
+about what the app does on its own names who does it, or starts with `se`, because the bare verb is
+the same word as the order: `La app escucha un segundo`, `Se cuentan las veces que abres la app`;
+never `Escucha un segundo`. A room that keeps its name goes bare on a button (`Seguir en Karaoke`)
+and takes its noun in a sentence (`abre la sala Karaoke`).
 
 | English                         | Spanish                                                    | Avoid                                                                  |
 | ------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -567,6 +573,15 @@ them, and straight quotes are only a habit of typing, which a string written onc
   Spanish, and screen readers spell them out.
 - **Say where the voice stays**, never what does not happen to it:
   `Tu voz se queda en este teléfono.`
+- **Words that read two ways.** Read each line once as somebody who does not know the English.
+  - `solo` goes before its verb: `El micrófono solo se abre mientras lo compruebas`. After it,
+    `se abre solo` says that it opens by itself.
+  - `para` is also "stops" and `salta` also "skips" or "jumps": a line that opens with one of them
+    needs another word (`Puedes cerrar esta ventana`, never `Cerrar esta ventana no para nada`).
+  - `tocar` is also "to play": on a chip `Toca para parar` is clear, in a sentence the button is
+    named (`si tocas el botón`).
+  - A pronoun or a verb with its noun left out takes the last noun before it. Where that is another
+    one, the noun is said again (`las huellas vocales que guarda la cuenta`).
 
 | Not this                                  | This                                      | Why                                     |
 | ----------------------------------------- | ----------------------------------------- | --------------------------------------- |

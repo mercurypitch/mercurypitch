@@ -16,11 +16,11 @@ export const MESSAGES = registerCatalog('i18n:reset-password.es', {
   titleInbox: 'Mira tu correo',
   checking: 'Comprobando tu enlace…',
   invalid:
-    'Este enlace no es válido o ha caducado. Los enlaces duran 2 horas y se pueden usar una vez.',
+    'Este enlace no es válido o ha caducado. Los enlaces duran 2 horas y solo se pueden usar una vez.',
   requestNew: 'Pedir otro enlace',
   almost: 'Ya casi está. Elige una contraseña nueva para tu cuenta.',
   newPassword: 'Contraseña nueva',
-  passwordHint: '8 caracteres o más, una letra y un número',
+  passwordHint: '8+ caracteres, una letra y un número',
   hide: 'Ocultar la contraseña',
   show: 'Mostrar la contraseña',
   confirmLabel: 'Confirma la contraseña nueva',

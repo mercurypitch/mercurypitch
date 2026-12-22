@@ -180,10 +180,10 @@ export const MESSAGES = registerCatalog('i18n:account.es', {
   // ── Storage: where each kind of record is kept ──
   clearTakes: select({
     phone:
-      'Solo están en este teléfono, así que no se pueden recuperar. Tu historial y tus huellas vocales se quedan.',
-    iPad: 'Solo están en este iPad, así que no se pueden recuperar. Tu historial y tus huellas vocales se quedan.',
+      'Lo que borres no se podrá recuperar: solo está en este teléfono. Tu historial y tus huellas vocales se quedan.',
+    iPad: 'Lo que borres no se podrá recuperar: solo está en este iPad. Tu historial y tus huellas vocales se quedan.',
     tablet:
-      'Solo están en esta tableta, así que no se pueden recuperar. Tu historial y tus huellas vocales se quedan.',
+      'Lo que borres no se podrá recuperar: solo está en esta tableta. Tu historial y tus huellas vocales se quedan.',
   }),
   clearPrintsAccount: select({
     phone:
@@ -201,10 +201,10 @@ export const MESSAGES = registerCatalog('i18n:account.es', {
   }),
   clearPrintsHere: select({
     phone:
-      'Solo están en este teléfono, así que no se pueden recuperar. Tu historial y tus tomas se quedan.',
-    iPad: 'Solo están en este iPad, así que no se pueden recuperar. Tu historial y tus tomas se quedan.',
+      'Lo que borres no se podrá recuperar: solo está en este teléfono. Tu historial y tus tomas se quedan.',
+    iPad: 'Lo que borres no se podrá recuperar: solo está en este iPad. Tu historial y tus tomas se quedan.',
     tablet:
-      'Solo están en esta tableta, así que no se pueden recuperar. Tu historial y tus tomas se quedan.',
+      'Lo que borres no se podrá recuperar: solo está en esta tableta. Tu historial y tus tomas se quedan.',
   }),
   takesPhone: plural({
     one: '{n} toma, solo en este teléfono',

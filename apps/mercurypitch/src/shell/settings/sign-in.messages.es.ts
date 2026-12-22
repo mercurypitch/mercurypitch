@@ -62,7 +62,7 @@ export const MESSAGES = registerCatalog(
     // ── A password ──
     passwordLabel: 'Contraseña',
     signingIn: 'Iniciando sesión…',
-    forgot: '¿La has olvidado? Recibe un código por correo',
+    forgot: '¿La has olvidado? Recibir código por correo',
 
     // ── Two-step sign-in ──
     twofaLead:

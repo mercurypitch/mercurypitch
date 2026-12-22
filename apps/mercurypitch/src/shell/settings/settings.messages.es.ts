@@ -34,7 +34,7 @@ export const MESSAGES = registerCatalog(
     privacy: 'Privacidad',
     usageCounts: 'Compartir recuentos anónimos',
     usageCountsLine:
-      'Cuenta las veces que abres la app, las altas, las sesiones y los pasos a los que llegas, con un identificador aleatorio. Nunca tu nombre ni tu voz.',
+      'Se cuentan las veces que abres la app, las altas, las sesiones y los pasos a los que llegas, con un identificador aleatorio. Nunca tu nombre ni tu voz.',
 
     // ── About ──
     about: 'Acerca de',

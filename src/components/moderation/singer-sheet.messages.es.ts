@@ -20,13 +20,14 @@ export const MESSAGES = registerCatalog('i18n:singer-sheet.es', {
   report: 'Denunciar',
   reportLine: 'Cuéntanos qué pasa. Leemos cada denuncia en menos de un día.',
   block: 'Bloquear',
-  blockLine: 'No verás su nombre ni lo que publica, ni esa persona lo tuyo.',
+  blockLine:
+    'No verás su nombre ni lo que publica, y esa persona tampoco verá lo tuyo.',
 
   // ── The report ──
   reportTitle: 'Denunciar a {name}',
   reasons: '¿Cuál es el motivo de la denuncia?',
   reason: select({
-    offensive: 'Nombre o palabras ofensivas',
+    offensive: 'Nombre o texto ofensivo',
     abuse: 'Acoso o intimidación',
     sexual: 'Contenido sexual',
     spam: 'Spam',
@@ -55,7 +56,7 @@ export const MESSAGES = registerCatalog('i18n:singer-sheet.es', {
   // ── The block ──
   blockTitle: '¿Bloquear a {name}?',
   blockWords:
-    'No verás su nombre ni lo que publica, ni esa persona lo tuyo. Puedes desbloquearla en Ajustes, Cantantes bloqueados.',
+    'No verás su nombre ni lo que publica, y esa persona tampoco verá lo tuyo. Puedes desbloquearla en Ajustes, Cantantes bloqueados.',
   blockName: 'Bloquear a {name}',
   blocking: 'Bloqueando…',
   cancel: 'Cancelar',
@@ -68,7 +69,7 @@ export const MESSAGES = registerCatalog('i18n:singer-sheet.es', {
   }),
   accountTitle: 'Inicia sesión para denunciar o bloquear',
   account:
-    'Para denunciar o bloquear hace falta una cuenta. Inicia sesión o créala, o cuéntanoslo en el formulario de contacto.',
+    'Para denunciar o bloquear hace falta una cuenta. Inicia sesión, crea una cuenta o cuéntanoslo en el formulario de contacto.',
   refusedTitle: 'Vuelve a iniciar sesión',
   refused:
     'La sesión de tu cuenta ya no está iniciada en este dispositivo. Vuelve a iniciarla para denunciar o bloquear.',
@@ -77,7 +78,7 @@ export const MESSAGES = registerCatalog('i18n:singer-sheet.es', {
     'Una cuenta suspendida no puede denunciar ni bloquear. Si crees que es un error, dínoslo en el formulario de contacto.',
   missing: select({
     report:
-      'Esto ya no está aquí para denunciarlo. Puede que ya se haya retirado.',
+      'Lo que quieres denunciar ya no está aquí. Puede que se haya retirado.',
     block: 'Esta persona ya no está en Mercury Pitch.',
   }),
   self: select({
