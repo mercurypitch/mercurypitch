@@ -15,15 +15,24 @@
 import { createSignal } from 'solid-js'
 import type { UvrSession } from '@/stores/uvr-store'
 import { getAllUvrSessionsReactive } from '@/stores/uvr-store'
+import { SONG_READING } from './song-reading.messages'
 import type { WildAnalysisDeps, WildProgress, WildReading, } from './wild-analysis'
-import { loadWildStems, readWildSession, STEM_PHASE_PCT } from './wild-analysis'
+import { loadWildStems, NoStemsError, readWildSession, STEM_PHASE_PCT, } from './wild-analysis'
 
 export type WildReadingStatus = 'unread' | 'reading' | 'ready' | 'error'
+
+/** Why a song could not be read, kept as its kind and put into words where
+ *  it is drawn (`readingErrorWords`): its stems are not there, no reason was
+ *  given, or what the browser or the network said, as it came. */
+export type WildReadingError =
+  | { kind: 'no-stems' }
+  | { kind: 'unknown' }
+  | { kind: 'said'; words: string }
 
 export interface WildReadingState {
   status: WildReadingStatus
   progress: WildProgress | null
-  error: string
+  error: WildReadingError | null
   /** The book, once read. It outlives the stems. */
   book: WildReading['book'] | null
   /** Book and stems together, only while the stems are warm. */
@@ -36,7 +45,7 @@ export const MAX_WARM_STEMS = 1
 export const UNREAD_STATE: WildReadingState = {
   status: 'unread',
   progress: null,
-  error: '',
+  error: null,
   book: null,
   reading: null,
 }
@@ -55,6 +64,13 @@ const warm: string[] = []
 /** Bumped when the lab is left, so a reading still running then lands
  *  as a book without stems instead of warming a song nobody is on. */
 let epoch = 0
+
+function errorOf(thrown: unknown): WildReadingError {
+  if (thrown instanceof NoStemsError) return { kind: 'no-stems' }
+  return thrown instanceof Error
+    ? { kind: 'said', words: thrown.message }
+    : { kind: 'unknown' }
+}
 
 export function wildReadingState(sessionId: string): WildReadingState {
   return states()[sessionId] ?? UNREAD_STATE
@@ -116,7 +132,7 @@ export function ensureWildReading(
   patch(id, {
     status: 'reading',
     progress: { phase: 'stems', pct: 0 },
-    error: '',
+    error: null,
   })
   const read = book
     ? loadWildStems(session, deps, (pct, detail) =>
@@ -131,9 +147,7 @@ export function ensureWildReading(
           },
         }),
       ).then((stems) => {
-        if (!stems) {
-          throw new Error('This song has no vocal and instrumental stems yet.')
-        }
+        if (!stems) throw new NoStemsError()
         return { book, stems }
       })
     : readWildSession(session, deps, (progress) =>
@@ -167,10 +181,7 @@ export function ensureWildReading(
       patch(id, {
         status: 'error',
         progress: null,
-        error:
-          error instanceof Error
-            ? error.message
-            : 'The song could not be read.',
+        error: errorOf(error),
       })
       throw error
     })
@@ -189,7 +200,7 @@ export function primeWildReading(
     book: reading.book,
     reading,
     progress: null,
-    error: '',
+    error: null,
   })
   keepWarm(sessionId)
 }
@@ -209,8 +220,44 @@ export function fieldBookSessions(): UvrSession[] {
     .sort((a, b) => b.createdAt - a.createdAt)
 }
 
+// ── What a screen says of a song ────────────────────────────────
+//
+// In the app's language, so read each where it is drawn.
+
 export function songName(session: UvrSession): string {
   const raw = session.originalFile?.name ?? ''
   const trimmed = raw.replace(/\.[a-z0-9]{2,5}$/i, '').trim()
-  return trimmed !== '' ? trimmed : `Song ${session.sessionId.slice(0, 6)}`
+  return trimmed !== ''
+    ? trimmed
+    : SONG_READING.unnamed({ id: session.sessionId.slice(0, 6) })
+}
+
+type ReadingStep = Parameters<typeof SONG_READING.step>[0]
+/** The stems a reading opens, each a file of its own. */
+const STEMS_READ: readonly ReadingStep[] = ['vocal', 'instrumental', 'bass']
+
+/** What the reading is doing: "opening the vocal". The stems phase is three
+ *  separate files; naming the one in hand is what tells a slow download
+ *  apart from a stall. */
+export function readingStep(progress: WildProgress | null): string {
+  if (progress?.phase === 'notes' || progress?.phase === 'chords') {
+    return SONG_READING.step(progress.phase)
+  }
+  return SONG_READING.step(
+    STEMS_READ.find((stem) => stem === progress?.detail) ?? 'stems',
+  )
+}
+
+/** Why the song could not be read, or nothing where it was. */
+export function readingErrorWords(error: WildReadingError | null): string {
+  switch (error?.kind) {
+    case 'no-stems':
+      return SONG_READING.noStems
+    case 'unknown':
+      return SONG_READING.unreadable
+    case 'said':
+      return error.words
+    case undefined:
+      return ''
+  }
 }

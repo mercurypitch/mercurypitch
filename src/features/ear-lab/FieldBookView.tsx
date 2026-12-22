@@ -13,17 +13,18 @@ import type { JSX } from 'solid-js'
 import { createEffect, createMemo, createSignal, For, Show } from 'solid-js'
 import { useEngines } from '@/contexts/EngineContext'
 import type { WildKind, WildTrack } from '@/lib/ear/wild'
-import { keyLabel } from '@/lib/ear/wild'
+import { keyLabel, WILD_DRILLS } from '@/lib/ear/wild'
 import { EAR_LAB_WITH_MERC } from '@/lib/native-build'
 import { earPlayerRating } from '@/stores/ear-lab-store'
 import { getUvrSession } from '@/stores/uvr-store'
 import { IconBassSteps, IconFork, IconPhrase } from './ear-icons'
 import { ConsoleNote, ConsoleStack, ConsoleWarning, PlayPad } from './EarStage'
+import { FIELD_BOOK } from './field-book.messages'
 import { FieldBookPage } from './FieldBookPage'
+import { SONG_READING } from './song-reading.messages'
 import { EarStage } from './stage-switch'
-import type { WildProgress } from './wild-analysis'
 import { defaultDeps } from './wild-analysis'
-import { ensureWildReading, fieldBookSessionId, songName, UNREAD_STATE, wildReadingState, } from './wild-store'
+import { ensureWildReading, fieldBookSessionId, readingErrorWords, readingStep, songName, UNREAD_STATE, wildReadingState, } from './wild-store'
 import { WildBasslineDrill } from './WildBasslineDrill'
 import { WildEchoDrill } from './WildEchoDrill'
 import { WildHomeDrill } from './WildHomeDrill'
@@ -35,64 +36,37 @@ interface FieldBookViewProps {
 const DRILLS: {
   kind: WildKind
   track: WildTrack
-  label: string
   keycap: string
   icon: (p: { size?: number }) => JSX.Element
   count: (counts: { home: number; echo: number; bassline: number }) => number
-  unit: string
+  /** Its tile's line: what the song has for it, and its rating. */
+  found: (count: number, rating: string) => string
 }[] = [
   {
     kind: 'home',
     track: 'wild-home',
-    label: 'Home in the Wild',
     keycap: '1',
     icon: IconFork,
     count: (counts) => counts.home,
-    unit: 'landings',
+    found: (count, rating) => FIELD_BOOK.landingsTile(count, { rating }),
   },
   {
     kind: 'echo',
     track: 'wild-echo',
-    label: 'Echo in the Wild',
     keycap: '2',
     icon: IconPhrase,
     count: (counts) => counts.echo,
-    unit: 'phrases',
+    found: (count, rating) => FIELD_BOOK.phrasesTile(count, { rating }),
   },
   {
     kind: 'bassline',
     track: 'wild-bassline',
-    label: 'Bassline in the Wild',
     keycap: '3',
     icon: IconBassSteps,
     count: (counts) => counts.bassline,
-    unit: 'root motions',
+    found: (count, rating) => FIELD_BOOK.rootMotionsTile(count, { rating }),
   },
 ]
-
-const STEM_WORD: Record<string, string> = {
-  vocal: 'opening the vocal',
-  instrumental: 'opening the instrumental',
-  bass: 'opening the bass',
-}
-
-function phaseWord(progress: WildProgress | null): string {
-  switch (progress?.phase) {
-    case 'notes':
-      return 'listening to the vocal'
-    case 'chords':
-      return 'reading the chords'
-    default:
-      // The stems phase is three separate files; naming the one in hand is
-      // what tells a slow download apart from a stall.
-      return (
-        STEM_WORD[progress?.detail ?? ''] ??
-        (progress?.detail !== undefined
-          ? `opening the ${progress.detail}`
-          : 'opening the stems')
-      )
-  }
-}
 
 export function FieldBookView(props: FieldBookViewProps): JSX.Element {
   const { audioEngine } = useEngines()
@@ -107,7 +81,7 @@ export function FieldBookView(props: FieldBookViewProps): JSX.Element {
   })
   const title = () => {
     const current = session()
-    return current ? songName(current) : 'The Field Book'
+    return current ? songName(current) : FIELD_BOOK.name
   }
   const keyWord = () => {
     const key = state().reading?.book.key
@@ -149,23 +123,29 @@ export function FieldBookView(props: FieldBookViewProps): JSX.Element {
   })
 
   const status = () => {
-    if (!session()) {
-      return 'No song is open. Choose one from the Field Book on the bench.'
-    }
+    if (!session()) return FIELD_BOOK.noSong
     const current = state()
     switch (current.status) {
       case 'unread':
-        return 'Opening the song…'
+        return FIELD_BOOK.opening
       case 'reading':
-        return `Reading the song: ${phaseWord(current.progress)} · ${current.progress?.pct ?? 0}%`
+        return FIELD_BOOK.reading({
+          step: readingStep(current.progress),
+          pct: current.progress?.pct ?? 0,
+        })
       case 'error':
-        return current.error
+        return readingErrorWords(current.error)
       case 'ready': {
         const book = current.reading?.book
         const tally = counts()
         return book && tally
-          ? `${keyLabel(book.key)}: ${tally.home} landings, ${tally.echo} phrases, ${tally.bassline} root motions.`
-          : 'Read.'
+          ? FIELD_BOOK.found({
+              key: keyLabel(book.key),
+              landings: SONG_READING.landings(tally.home),
+              phrases: SONG_READING.phrases(tally.echo),
+              rootMotions: SONG_READING.rootMotions(tally.bassline),
+            })
+          : FIELD_BOOK.read
       }
     }
   }
@@ -173,8 +153,8 @@ export function FieldBookView(props: FieldBookViewProps): JSX.Element {
   const ratingWord = (track: WildTrack) => {
     const rating = earPlayerRating(track)
     return rating.attempts > 0
-      ? `rating ${Math.round(rating.rating)}`
-      : 'unrated'
+      ? FIELD_BOOK.rated({ rating: Math.round(rating.rating) })
+      : FIELD_BOOK.unrated
   }
 
   const open = (kind: WildKind) => {
@@ -225,9 +205,12 @@ export function FieldBookView(props: FieldBookViewProps): JSX.Element {
       <EarStage
         drillId="field-book"
         name={title()}
-        mode="the Field Book"
-        progress={keyWord() ?? 'reading'}
-        chip={() => ({ label: 'Key', value: keyWord() ?? 'reading' })}
+        mode={FIELD_BOOK.underTitle}
+        progress={keyWord() ?? FIELD_BOOK.keyReading}
+        chip={() => ({
+          label: FIELD_BOOK.key,
+          value: keyWord() ?? FIELD_BOOK.keyReading,
+        })}
         status={status()}
         instrument={() => (
           <FieldBookPage
@@ -236,7 +219,7 @@ export function FieldBookView(props: FieldBookViewProps): JSX.Element {
             }
             keyName={keyWord()}
             counts={counts()}
-            phase={phaseWord(state().progress)}
+            phase={readingStep(state().progress)}
             duration={duration()}
             book={state().reading?.book ?? null}
           />
@@ -252,16 +235,18 @@ export function FieldBookView(props: FieldBookViewProps): JSX.Element {
                   const tally = counts()
                   return tally ? entry.count(tally) : null
                 }
+                const line = (): string => {
+                  const found = count()
+                  if (found === null) return FIELD_BOOK.unreadTile
+                  const rating = ratingWord(entry.track)
+                  return found === 0
+                    ? FIELD_BOOK.noneTile({ rating })
+                    : entry.found(found, rating)
+                }
                 return (
                   <PlayPad
-                    label={entry.label}
-                    sub={
-                      count() === null
-                        ? 'once the song is read'
-                        : count() === 0
-                          ? `none found · ${ratingWord(entry.track)}`
-                          : `${count()} ${entry.unit} · ${ratingWord(entry.track)}`
-                    }
+                    label={WILD_DRILLS[entry.track].name}
+                    sub={line()}
                     keycap={entry.keycap}
                     icon={<Icon size={20} />}
                     disabled={(count() ?? 0) === 0}
@@ -271,7 +256,9 @@ export function FieldBookView(props: FieldBookViewProps): JSX.Element {
               }}
             </For>
             <Show when={state().status === 'error'}>
-              <ConsoleWarning>{state().error}</ConsoleWarning>
+              <ConsoleWarning>
+                {readingErrorWords(state().error)}
+              </ConsoleWarning>
             </Show>
             {/* The room's tiles say each drill's count and rating. */}
             <Show when={!EAR_LAB_WITH_MERC}>
