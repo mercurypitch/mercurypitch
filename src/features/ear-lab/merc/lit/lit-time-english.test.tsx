@@ -12,6 +12,7 @@ import { cleanup, render, screen } from '@solidjs/testing-library'
 import type { JSX } from 'solid-js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { patternOf } from '@/lib/ear/metre'
+import { DRIFT_TIMING } from '@/lib/ear/timing'
 import { LitLanes } from './LitLanes'
 import { LitPendulum } from './LitPendulum'
 import { LitRhythm } from './LitRhythm'
@@ -162,6 +163,14 @@ describe('the pendulum', () => {
     expect(nameOf(pendulum(0, { way: 'slower', percent: '2.4' }))).toBe(
       'A pendulum over eleven beads: the tempo lost 2.4 percent',
     )
+  })
+
+  it("says the train's own length, which its words have written in", () => {
+    const { steadyClicks, driftClicks } = DRIFT_TIMING
+    expect({ steadyClicks, driftClicks }).toEqual({
+      steadyClicks: 5,
+      driftClicks: 6,
+    })
   })
 
   it('names the two runs of clicks, and how far the tempo went', () => {

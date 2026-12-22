@@ -13,11 +13,13 @@
 import type { JSX } from 'solid-js'
 import { For, Show } from 'solid-js'
 import type { MetronomeColumnProps } from '@/features/ear-lab/MetronomeColumn'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { DRIFT_TIMING } from '@/lib/ear/timing'
 import { arrivalAge, useArrivals, useStageClock } from './clock'
 import { clamp, easeInOut, easeOut, hundredth, lerp, lineD, progress, tenth, } from './draw'
 import { Glow, LitDefs, litIds, Orb, paint, Ring, TEAL_PALE } from './kit'
 import styles from './lit.module.css'
+import { LIT_PENDULUM } from './lit-pendulum.messages'
 
 /** The instrument's height: the stage over a row of three pads. */
 const HEIGHT = 421
@@ -39,23 +41,6 @@ const LEAN = 9
 const ARC = 0.28
 /** How far the tempo line bends at its far end. */
 const BEND = 32
-
-const NUMBER_WORDS = [
-  'no',
-  'one',
-  'two',
-  'three',
-  'four',
-  'five',
-  'six',
-  'seven',
-  'eight',
-  'nine',
-  'ten',
-  'eleven',
-  'twelve',
-]
-const say = (n: number): string => NUMBER_WORDS[n] ?? String(n)
 
 export function LitPendulum(props: MetronomeColumnProps): JSX.Element {
   const ids = litIds()
@@ -120,23 +105,21 @@ export function LitPendulum(props: MetronomeColumnProps): JSX.Element {
   }
   const tempoWord = (): string => {
     const reveal = props.reveal
-    if (reveal === null) return ''
-    if (reveal.way === 'steady') return 'Held steady'
-    return `${reveal.way === 'faster' ? 'Gained' : 'Lost'} ${reveal.percent}%`
+    return reveal === null
+      ? ''
+      : LIT_PENDULUM.went(reveal.way, {
+          percent: `${reveal.percent}${EAR_DRILLS.shortTempo}`,
+        })
   }
 
   const label = (): string => {
     const reveal = props.reveal
     if (reveal !== null) {
-      return `A pendulum over ${say(props.count)} beads: the tempo ${
-        reveal.way === 'steady'
-          ? 'held steady'
-          : `${reveal.way === 'faster' ? 'gained' : 'lost'} ${reveal.percent} percent`
-      }`
+      return LIT_PENDULUM.told(reveal.way, { number: reveal.percent })
     }
     return props.lit > 0
-      ? `A pendulum over ${say(props.count)} beads, click ${props.lit} of ${props.count}`
-      : `A pendulum over ${say(props.count)} beads at rest`
+      ? LIT_PENDULUM.click({ click: props.lit })
+      : LIT_PENDULUM.atRest
   }
 
   const arcX = Math.sin(ARC) * ARM
@@ -252,7 +235,7 @@ export function LitPendulum(props: MetronomeColumnProps): JSX.Element {
         class={styles.caption}
         text-anchor="middle"
       >
-        {say(props.steady)} steady
+        {LIT_PENDULUM.fiveSteady}
       </text>
       <Glow
         d={`M${tenth(beadX(props.steady) - 9)} ${BRACKET_Y - 7}V${BRACKET_Y}H${tenth(beadX(props.count - 1) + 9)}V${BRACKET_Y - 7}`}
@@ -265,11 +248,11 @@ export function LitPendulum(props: MetronomeColumnProps): JSX.Element {
         class={styles.caption}
         text-anchor="middle"
       >
-        then {say(props.count - props.steady)} more
+        {LIT_PENDULUM.thenSix}
       </text>
 
       <text x="24" y={TEMPO_Y - 12} class={styles.small}>
-        tempo
+        {LIT_PENDULUM.tempo}
       </text>
       <Glow
         d={tempoD()}

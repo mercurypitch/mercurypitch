@@ -91,7 +91,8 @@ const EN = {
   shortNotes: 'notes',
 
   // ── The same units in full ──
-  // No screen draws these today.
+  // Drift's plate draws its own, "% tempo · lower is finer". No screen draws
+  // the others today.
   unitCents: 'cents',
   // Cents out of tune.
   unitCentsDetune: 'cents detune',
