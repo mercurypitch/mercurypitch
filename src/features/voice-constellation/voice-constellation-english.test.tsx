@@ -388,9 +388,10 @@ describe("a portrait's details, word for word", () => {
       once: true,
     })
     const link = screen.getByRole('link', { name: 'Make another voiceprint' })
+    expect(within(link).queryByRole('status')).toBeNull()
     fireEvent.click(link)
-    expect(
-      await within(link).findByText('Opening the Voice Mirror…'),
-    ).toBeInTheDocument()
+    expect(wordsIn(await within(link).findByRole('status'))).toEqual([
+      'Opening the Voice Mirror…',
+    ])
   })
 })

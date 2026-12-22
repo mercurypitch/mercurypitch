@@ -69,16 +69,12 @@ describe("a legend's epithet, word for word", () => {
 describe("a portrait's name to a screen reader", () => {
   it('says whose portrait it is, drawn or not', () => {
     render(() => <LegendCaricature legend="Freddie Mercury" />)
-    expect(
-      screen.getByRole('img', {
-        name: 'Constellation portrait of Freddie Mercury',
-      }),
-    ).toBeInTheDocument()
     render(() => <LegendCaricature legend="Grace Hopper" />)
     expect(
-      screen.getByRole('img', {
-        name: 'Constellation portrait of Grace Hopper',
-      }),
-    ).toBeInTheDocument()
+      screen.getAllByRole('img').map((art) => art.getAttribute('aria-label')),
+    ).toEqual([
+      'Constellation portrait of Freddie Mercury',
+      'Constellation portrait of Grace Hopper',
+    ])
   })
 })
