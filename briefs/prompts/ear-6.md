@@ -34,7 +34,7 @@ cd /home/user/wt/i18n-ear-6 && pnpm install --offline --frozen-lockfile
 ```
 - Worktree `/home/user/wt/i18n-ear-6`, branch `feat/native-v1-i18n-ear-6`, based on the newest origin/main.
 - Your folder for logs, tools, bundles, screenshots and the hand-back: `/tmp/claude-0/s/005646870485/scratchpad/i18n-ear-6/`.
-- Your ports for previews: 5460 to 5464. Nothing else.
+- Your ports for previews: 5465 to 5469. Nothing else.
 - Every typecheck, ESLint run, build and test run over more than a few files goes through `/tmp/claude-0/s/005646870485/scratchpad/bin/heavy <cmd>`, which shares the container (4 CPUs, 15 GB) with the other builders. It knows each kind of job's size, runs two heavy jobs and one light one at a time (a light one is a test run with `--maxWorkers=1` or `2` or with named test files, the script tests, prettier), and lets a small job go ahead of one that has no room yet. `heavy pnpm check` in the worktree's root runs in parts (the typecheck, ESLint over all of `src` in three, prettier) and prints one exit code at the end: that is the root's `pnpm check`, and you report it as such. Start long gates in the background, never as a foreground wait, and give each background command `timeout: 7200000`: without it a command is stopped after thirty minutes, the wait in the queue included.
 
 ## Builds

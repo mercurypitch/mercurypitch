@@ -6,7 +6,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
-const require = createRequire('/home/user/wt/i18n-es-1/package.json')
+const require = createRequire('/home/user/wt/base/package.json')
 const { chromium } = require('@playwright/test')
 
 const [baseUrl, outDir] = process.argv.slice(2)

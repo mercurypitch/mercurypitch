@@ -1,17 +1,28 @@
 #!/bin/bash
 # root-check: the root's `pnpm check` in parts, each through heavy, so that
-# they run beside each other: the typecheck, `eslint src --fix` over three
+# they run beside each other: the typecheck, `eslint src --fix` over four
 # parts that are all of src between them, then `prettier src --write`.
 # Prints every part's output and exits 0 only if every part did.
 # Run in a worktree's root; `heavy pnpm check` comes here by itself.
 BIN=$(dirname "$(readlink -f "$0")")
 t=$(mktemp -d /tmp/claude-0/s/005646870485/scratchpad/locks/root-check.XXXXXX)
 trap 'rm -rf "$t"' EXIT
-echo "[heavy] pnpm check in parts: typecheck, eslint src --fix in 3 parts, prettier src --write" >&2
+echo "[heavy] pnpm check in parts: typecheck, eslint src --fix in 4 parts, prettier src --write" >&2
 part() { local n=$1; shift; "$@" >"$t/$n.log" 2>&1; echo $? >"$t/$n.rc"; }
-lint() { HEAVY_MIN_MIB=${LINT_MIB:-5000} "$BIN/heavy" node --max-old-space-size=8192 node_modules/eslint/bin/eslint.js --no-warn-ignored --no-error-on-unmatched-pattern --fix $(cat "$t/$1.files"); }
-# Every entry of src and of src/features is in one of three lists of about
-# the same number of lines, so between them they are all of src.
+# With an 8 GB heap a third of src grew to 6.4 GB, much of it garbage, and two
+# at once were killed. A heap of 5 GB makes the collector work in time; a part
+# whose own data does not fit (exit 134) runs once more with 8 GB, alone.
+eslint() { "$BIN/heavy" node --max-old-space-size=$1 node_modules/eslint/bin/eslint.js --no-warn-ignored --no-error-on-unmatched-pattern --fix $(cat "$t/$2.files"); }
+lint() {
+  HEAVY_MIN_MIB=${LINT_MIB:-5500} eslint ${LINT_HEAP:-5000} "$1" && return 0
+  local rc=$?
+  [ $rc = 134 ] || return $rc
+  echo "[heavy] $1 filled its heap; once more with 8 GB" >&2
+  HEAVY_MIN_MIB=6800 eslint 8192 "$1"
+}
+# Every entry of src and of src/features is in one of four lists of about the
+# same weight, so between them they are all of src. The components and the
+# tests weigh more than their lines: they pull in the types of everything.
 python3 - "$t" <<'PY'
 import os, sys
 out = sys.argv[1]
@@ -23,20 +34,21 @@ def lines(path):
         return sum(1 for _ in open(path, 'rb')) if path.endswith(CODE) else None
     return sum(sum(1 for _ in open(os.path.join(d, f), 'rb'))
                for d, _, fs in os.walk(path) for f in fs if f.endswith(CODE))
-sized = [(n, i) for i in sorted(items) if (n := lines(i)) and i != 'src/e2e']  # the config ignores every e2e folder
-bins = [[0, []] for _ in range(3)]
+heavier = {'src/components': 2.2, 'src/tests': 1.6}
+sized = [(int(n * heavier.get(i, 1)), i) for i in sorted(items) if (n := lines(i)) and i != 'src/e2e']  # the config ignores every e2e folder
+bins = [[0, []] for _ in range(4)]
 for n, i in sorted(sized, reverse=True):
     b = min(bins, key=lambda b: b[0]); b[0] += n; b[1].append(i)
 for k, (n, files) in enumerate(bins, 1):
     open(f'{out}/lint-{k}.files', 'w').write('\n'.join(sorted(files)) + '\n')
-    print(f'[heavy] lint-{k}: {len(files)} entries of src, {n} lines', file=sys.stderr)
+    print(f'[heavy] lint-{k}: {len(files)} entries of src, weight {n}', file=sys.stderr)
 PY
 part typecheck "$BIN/heavy" pnpm run typecheck &
-for k in 1 2 3; do part "lint-$k" lint "lint-$k" & done
+for k in 1 2 3 4; do part "lint-$k" lint "lint-$k" & done
 wait
 part format "$BIN/heavy" pnpm run fmt:write
 rc=0
-for n in typecheck lint-1 lint-2 lint-3 format; do
+for n in typecheck lint-1 lint-2 lint-3 lint-4 format; do
   echo "── $n: exit $(cat "$t/$n.rc")"
   cat "$t/$n.log"
   [ "$(cat "$t/$n.rc")" = 0 ] || rc=1

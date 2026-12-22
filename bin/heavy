@@ -23,15 +23,19 @@ fi
 
 # ── What this job is, and what it holds at its peak (MiB) ──
 kind=heavy
-NEED=5400 # a full typecheck holds 5,260; so does anything unknown, to be safe
+NEED=5800 # a full typecheck holds 5,720; so does anything unknown, to be safe
 case "$*" in
-  *vitest*) # 390 files of component tests held 950, the app's whole suite 880, a wide `related` 1,240
+  *"vitest related"*) # 2,920, whatever its workers: it reads the import graph
+    NEED=3000
+    case "$*" in *--maxWorkers=[12]*) kind=light ;; esac ;;
+  *vitest*) # 390 files of component tests held 950, the app's whole suite 880
     NEED=1700
     case "$*" in *--maxWorkers=[12]*|*.test.ts*|*.test.mjs*) kind=light ;; esac ;;
   *test:scripts*) NEED=1300; kind=light ;;                 # 900
   *fmt:write*|*prettier*) NEED=1300; kind=light ;;
-  *metrics:check*|*code-metrics*) NEED=2900 ;;             # 2,540
-  *pr:validate*|*pr-prepare*|*eslint*) NEED=3000 ;;        # 2,550 over a few files
+  *metrics:check*|*code-metrics*) NEED=3100 ;;             # 3,000
+  *pr:validate*|*pr-prepare*) NEED=4300 ;;                 # 4,210 over 30 files
+  *eslint*) NEED=3000 ;;                                   # 2,550 over a few files
   *"vite build"*) NEED=3500 ;;                             # 3,100, the app's
   "pnpm check"|"pnpm run check") NEED=3300 ;;              # 2,850, the app's
 esac

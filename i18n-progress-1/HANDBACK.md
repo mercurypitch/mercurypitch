@@ -2,8 +2,9 @@
 
 Branch `feat/native-v1-i18n-progress-1`, worktree
 `/home/user/wt/i18n-progress-1`, on origin/main **f5a0b577f** (#1559).
-Head **@@HEAD@@**. Not pushed. aetheris007 is author and committer of
-every commit; no trailers.
+Head **70da99724**. Not pushed. aetheris007 is author and committer of
+every commit; no trailers. Main has moved twice since, to dee11435f, on none of
+my files; I did not rebase for it, as you said.
 
 Paths that are not in the repository are under
 `/tmp/claude-0/s/005646870485/scratchpad/i18n-progress-1/`. In their names:
@@ -22,11 +23,21 @@ conflict (I add nothing there), and INDEX.md is regenerated.
 132 keys, 228 strings, in two modules. Every string is the same to the letter.
 The English diff holds, with a pin behind each of the 59 strings it lists, and
 42 of 42 pictures of the phone's page are pixel-identical. Every gate passes
-but for one test that timed out under load and passes on its own (Gates).
+but for one test that timed out under load and passes on its own (Gates). The
+web was not built with this change (Builds and sizes).
 
 ## Commits, oldest first
 
-@@COMMITS@@
+| Commit | Subject | Files | Lines |
+| --- | --- | ---: | ---: |
+| `4dc2f78e0` | test(i18n): Pin the Progress record's English before it moves | 3 | +1296 -0 |
+| `50b55a121` | test(i18n): Pin the badge tiers as both cabinets draw them | 3 | +114 -0 |
+| `ef3d895f9` | feat(i18n): Name the four kinds of run in messages | 2 | +98 -12 |
+| `9f01eab6d` | feat(i18n): Move the Progress record's words into messages | 4 | +731 -274 |
+| `f917e0e7c` | feat(i18n): Read a fallback phrase, a counted noun and a drawn id in the English diff | 3 | +433 -30 |
+| `c9010e9e3` | test(i18n): Walk the Progress record in the pseudo-language | 1 | +478 -0 |
+| `2767ec7a3` | feat(i18n): Budget the Progress record's tight slots | 2 | +117 -1 |
+| `70da99724` | docs(i18n): How a later part reads the four kinds of run | 2 | +42 -1 |
 
 ## What moved, file by file
 
@@ -103,7 +114,94 @@ commit (`git diff <pin commit> HEAD -- <pin files>` is empty).
 `node scripts/i18n-english-diff.mjs origin/main HEAD` exits 0:
 
 ```
-@@DIFF@@
+i18n-english-diff: origin/main (forked at f5a0b577f) to HEAD (70da99724)
+Read 3 changed files at the fork and 5 at the head, and the English of 90 messages modules besides at the head.
+
+Static English: the same on both sides (131 strings), but for the strings one side builds with values, listed below.
+
+Strings built with values that differ. Name the pin test that covers each one in the pull request:
+  only at the fork: ", {} under way"  src/features/progress/cabinet-view.ts:128
+  only at the fork: "{} of {} badges and {} of {} achievements earned{}."  src/features/progress/cabinet-view.ts:129
+  only at the fork: "You kept a {} practice streak."  src/features/progress/progress-view-model.ts:297
+  only at the fork: "{} active week"  src/features/progress/progress-view-model.ts:660
+  only at the fork: "{} active weeks"  src/features/progress/progress-view-model.ts:660
+  only at the fork: "{} in view."  src/features/progress/progress-view-model.ts:660
+  only at the fork: "The latest score is {} above the previous comparable best."  src/features/progress/progress-view-model.ts:732
+  only at the fork: "{} were recorded for the same exercise or song."  src/features/progress/progress-view-model.ts:733
+  only at the fork: "{} in this view"  src/features/progress/progress-view-model.ts:868
+  only at the fork: "{} is your most recent recorded path act."  src/features/progress/progress-view-model.ts:920
+  only at the fork: "{} appears in your most recent active day."  src/features/progress/progress-view-model.ts:923
+  only at the fork: "{} recent scored attempt"  src/features/progress/progress-view-model.ts:1061
+  only at the fork: "{} recent scored attempts"  src/features/progress/progress-view-model.ts:1061
+  only at the fork: "{} available in this 13-week view."  src/features/progress/progress-view-model.ts:1061
+  only at the head: "You kept a {} day practice streak."  src/features/progress/progress-record.messages.ts:66
+  only at the head: "You kept a {} days practice streak."  src/features/progress/progress-record.messages.ts:67
+  only at the head: "{} active week in view."  src/features/progress/progress-record.messages.ts:169
+  only at the head: "{} active weeks in view."  src/features/progress/progress-record.messages.ts:170
+  only at the head: "The latest score is {} point above the previous comparable best."  src/features/progress/progress-record.messages.ts:187
+  only at the head: "The latest score is {} points above the previous comparable best."  src/features/progress/progress-record.messages.ts:188
+  only at the head: "{} scored attempts were recorded for the same exercise or song."  src/features/progress/progress-record.messages.ts:192
+  only at the head: "{} active day in this view"  src/features/progress/progress-record.messages.ts:224
+  only at the head: "{} active days in this view"  src/features/progress/progress-record.messages.ts:225
+  only at the head: "{} playlist made"  src/features/progress/progress-record.messages.ts:237
+  only at the head: "{} playlists made"  src/features/progress/progress-record.messages.ts:238
+  only at the head: "{} and {} earned."  src/features/progress/progress-record.messages.ts:342
+  only at the head: "{} and {} earned, {} under way."  src/features/progress/progress-record.messages.ts:344
+  only at the head: "{} of {} badges"  src/features/progress/progress-record.messages.ts:347
+  only at the head: "{} of {} achievements"  src/features/progress/progress-record.messages.ts:348
+  only at the head: "Rank {} of {}"  src/features/progress/progress-record.messages.ts:353
+  only at the head: "Rank {}"  src/features/progress/progress-record.messages.ts:354
+  only at the head: "{} recent scored attempt available in this 13-week view."  src/features/progress/progress-record.messages.ts:370
+  only at the head: "{} recent scored attempts available in this 13-week view."  src/features/progress/progress-record.messages.ts:371
+
+Static strings the other side builds with values. Name the pin test that covers each one in the pull request:
+  only at the fork: "this practice"  src/features/progress/progress-view-model.ts:282  (the head builds it: "A new like-for-like best on this practice.")
+  only at the fork: "your latest practice"  src/features/progress/progress-view-model.ts:304  (the head builds it: "You completed your latest practice.")
+  only at the fork: "on an unknown date"  src/features/progress/progress-view-model.ts:822  (the head builds it: "Mapped on an unknown date")
+  only at the head: "A new like-for-like best on this practice."  src/features/progress/progress-record.messages.ts:61  (the fork built it: "A new like-for-like best on {}.")
+  only at the head: "You completed a challenge."  src/features/progress/progress-record.messages.ts:72  (the fork built it: "You completed {}.")
+  only at the head: "You completed your latest practice."  src/features/progress/progress-record.messages.ts:73  (the fork built it: "You completed {}.")
+  only at the head: "Mapped on an unknown date"  src/features/progress/progress-record.messages.ts:205  (the fork built it: "Mapped {}")
+  only at the head: "Karaoke performances is your most recent recorded path act."  src/features/progress/progress-record.messages.ts:277  (the fork built it: "{} is your most recent recorded path act.")
+  only at the head: "Playlists made is your most recent recorded path act."  src/features/progress/progress-record.messages.ts:278  (the fork built it: "{} is your most recent recorded path act.")
+  only at the head: "Playlists completed is your most recent recorded path act."  src/features/progress/progress-record.messages.ts:280  (the fork built it: "{} is your most recent recorded path act.")
+  only at the head: "Stems separated is your most recent recorded path act."  src/features/progress/progress-record.messages.ts:281  (the fork built it: "{} is your most recent recorded path act.")
+  only at the head: "Melodies created is your most recent recorded path act."  src/features/progress/progress-record.messages.ts:282  (the fork built it: "{} is your most recent recorded path act.")
+  only at the head: "Ascent weeks is your most recent recorded path act."  src/features/progress/progress-record.messages.ts:284  (the fork built it: "{} is your most recent recorded path act.")
+  only at the head: "Karaoke runs scored is your most recent recorded path act."  src/features/progress/progress-record.messages.ts:286  (the fork built it: "{} is your most recent recorded path act.")
+  only at the head: "Singing appears in your most recent active day."  src/features/progress/progress-record.messages.ts:291  (the fork built it: "{} appears in your most recent active day.")
+  only at the head: "Exercises appears in your most recent active day."  src/features/progress/progress-record.messages.ts:292  (the fork built it: "{} appears in your most recent active day.")
+  only at the head: "Challenges appears in your most recent active day."  src/features/progress/progress-record.messages.ts:293  (the fork built it: "{} appears in your most recent active day.")
+  only at the head: "Legend Attempt appears in your most recent active day."  src/features/progress/progress-record.messages.ts:294  (the fork built it: "{} appears in your most recent active day.")
+  only at the head: "bronze"  src/features/progress/progress-record.messages.ts:300  (its own key: the fork may have drawn the id itself. Name the pin that reads it as drawn)
+  only at the head: "silver"  src/features/progress/progress-record.messages.ts:301  (its own key: the fork may have drawn the id itself. Name the pin that reads it as drawn)
+  only at the head: "gold"  src/features/progress/progress-record.messages.ts:302  (its own key: the fork may have drawn the id itself. Name the pin that reads it as drawn)
+  only at the head: "platinum"  src/features/progress/progress-record.messages.ts:303  (its own key: the fork may have drawn the id itself. Name the pin that reads it as drawn)
+  only at the head: "bronze badge"  src/features/progress/progress-record.messages.ts:309  (the fork built it: "{}badge")
+  only at the head: "silver badge"  src/features/progress/progress-record.messages.ts:310  (the fork built it: "{}badge")
+  only at the head: "gold badge"  src/features/progress/progress-record.messages.ts:311  (the fork built it: "{}badge")
+  only at the head: "platinum badge"  src/features/progress/progress-record.messages.ts:312  (the fork built it: "{}badge")
+
+Strings written a different number of times (one message read in several places is one string):
+  "Open Karaoke": 5 at the fork, 1 at the head
+  "Exercises": 2 at the fork, 1 at the head
+  "Challenges": 2 at the fork, 1 at the head
+  "Singing": 2 at the fork, 1 at the head
+  "Challenge": 2 at the fork, 3 at the head
+  "Open Singing": 2 at the fork, 1 at the head
+  "You completed {}.": 2 at the fork, 1 at the head
+  "Current streak": 2 at the fork, 1 at the head
+  "Explore constellation": 2 at the fork, 1 at the head
+  "Open Leaderboard": 2 at the fork, 1 at the head
+  "{} active day": 4 at the fork, 2 at the head
+  "{} active days": 4 at the fork, 2 at the head
+  "{} scored attempt": 3 at the fork, 1 at the head
+  "{} scored attempts": 3 at the fork, 1 at the head
+  "On this device": 2 at the fork, 1 at the head
+  "Practice": 1 at the fork, 2 at the head
+  "Exercise": 1 at the fork, 2 at the head
+
+i18n-english-diff: the static English held.
 ```
 
 **The pin behind every string it lists** (59; `tools/pins-for-diff.mjs`
@@ -222,7 +320,23 @@ test fails and names the three strings over; as committed it passes.
 
 On the head as it stands (`logs/gates2/`):
 
-@@GATETABLE@@
+| Gate | Exit | |
+| --- | ---: | --- |
+| Typecheck | 0 | |
+| ESLint on my changed files | 0 | |
+| Prettier on my changed files | 0 | but the generated INDEX.md, which fails the same way on main and is outside `pnpm fmt` |
+| `npx vitest run src/lib/i18n` and my own tests | 0 | 304 tests in 14 files |
+| `pnpm run test:scripts` | 0 | 409 tests |
+| `npx vitest related` on my changed files | **1** | 1,947 of 1,948 tests in 211 files; one timed out (below) |
+| The 12 tests that read source text | 0 | 89 tests in 12 files |
+| `gen-agent-index.mjs --check` | 0 | |
+| The English diff | 0 | 59 listed, each with a pin |
+| `pnpm pr:validate` | 0 | |
+| App: `pnpm check` | 0 | |
+| App: every test | 0 | 3,248 tests in 313 files |
+| App: `src/i18n-catalogs.test.ts` | 0 | 4 tests |
+| Tree clean after them | 0 | |
+
 **The one run that was not green.** `vitest related` ended with 1,947 passed and
 1 failed. "tour selectors > names only hooks that exist in the app"
 (`src/tests/tour-selectors-exist.test.ts`) hit its 5,000 ms limit at 7,321 ms.
@@ -239,10 +353,9 @@ Before the rebase, on 233deacbf (`logs/gates/`), and not repeated: `pnpm check`
 | --- | --- | ---: | ---: | --- |
 | All contents | the head | 0 | 0 | |
 | Android store binary | the head | 0 | 0 | synced; console check 0 on `dist` and on the Android assets |
-| iOS store binary | the head | @@IOS@@ | console check @@IOSC@@ |
+| iOS store binary | the head | 0 | 0 | console check 0 on `dist` |
 | Store contents | 233deacbf | 0 | 0 | |
 | Without Cloud | 233deacbf | 0 | 0 | synced; plugin list check 0 |
-| Web, `build:e2e` | the head | @@WEBBUILD@@ |
 
 Logs are in `logs/head2` and `logs/final`.
 
@@ -261,17 +374,36 @@ Everything else this part moved stays in the page's own chunk. At the head
 `ProgressScreen` is the same 102,433 bytes. Its main chunk also carries what
 Ear Lab part 1 put on main, which that hand-back counts.
 
-@@WEBSIZES@@
+**What was not run, at your word: the web.** My change has not been built for
+the web on any head, so there is no web first paint, no Drum Night size and no
+picture of the web's page with it. I stopped the build a minute into its run.
+The pull request's checks build it and run its asserts. What I can say from
+main's own bundle (`bundles/base2-web`, 526022e91; `tools/web-pages-with.mjs`):
+
+- **Drum Night is 527,424 of 528,000 bytes** there, and Ear Lab part 1 left it
+  so. It loads no chunk with words of my three files. The language layer it
+  does load, I did not touch, so I expect no change.
+- The same holds for the pages at their first-paint ceilings: Mirror (439 of
+  440 KB), Glass (411 of 420) and the first six Learn pages.
+- At first paint only the app's own six pages (`index.html` and the five beside
+  it) load any of them, the kinds' names, with 4,494 of 5,400 KB used. The
+  record's words are in the Progress page's own chunk there too.
+- Not seen on a screen: "13 weeks", "Open Leaderboard" and "Map my voice
+  again", which only the web draws. The pins hold them.
+  `shots/web-base` has main's six pictures and their words, if you want the
+  comparison later (`tools/shots-web-progress.mjs <base> <out>`).
+
+Also not run: `src/e2e/progress.spec.ts`, which needs that build.
 
 ## Screenshots
 
 **The phone's page, before and after: 42 of 42 pictures pixel-identical, and
 24 of 24 word lists the same line for line.** `shots/base` is the store build
-at 526022e91 and `shots/final` the head's, at 390 x 844 (2x). They hold the
-page over five records and for a signed-out singer, every moment of the pager,
-four weeks' sheets, the five filters of the history, the cabinet to its end,
-What counts where, and the share sheet. A word list is every text and
-accessible name on the screen.
+of 526022e91 and `shots/final` my branch's on it, at 390 x 844 (2x). Nothing
+they draw changed in the rebase. They hold the page over five records and for a
+signed-out singer, every moment of the pager, four weeks' sheets, the five
+filters of the history, the cabinet to its end, What counts where, and the
+share sheet. A word list is every text and accessible name on the screen.
 
 **The page is filled with made-up rows.** It waits on an account, so
 `tools/progress-rows.mjs` answers the API inside the browser, as the store
@@ -297,9 +429,6 @@ shortened label, and a title squeezed by hand. What stays in English:
 
 One row wraps: "Comparable best" is 24 characters in the pseudo-language,
 against its budget of 20.
-
-**The web, which the brief did not ask for**, because three labels are drawn
-only there: @@WEB@@
 
 ## Decisions
 

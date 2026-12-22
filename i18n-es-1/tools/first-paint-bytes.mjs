@@ -5,7 +5,7 @@
 import {
   FIRST_PAINT_BUDGETS_KB,
   measureFirstPaint,
-} from '/home/user/wt/i18n-es-1/scripts/assert-first-paint-budgets.mjs'
+} from '/home/user/wt/base/scripts/assert-first-paint-budgets.mjs'
 
 const [before, after] = process.argv.slice(2)
 const a = await measureFirstPaint(before)

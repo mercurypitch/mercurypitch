@@ -2,7 +2,7 @@
 // WebSocket to a host other than 127.0.0.1 refused and counted, a seeded Math.random, a fake
 // microphone, and the console handle hidden. Shared by the shot scripts.
 import { createRequire } from 'node:module'
-const require = createRequire('/home/user/wt/i18n-es-1/package.json')
+const require = createRequire('/home/user/wt/base/package.json')
 const { chromium } = require('@playwright/test')
 export const EXE = '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome'
 const WAV = '/tmp/claude-0/s/005646870485/scratchpad/i18n-es-1/tools/a3.wav'

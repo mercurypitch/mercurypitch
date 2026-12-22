@@ -1,16 +1,26 @@
 # Hand-back: phase 4e, progress part 4, Leagues and the Legend room (the English move)
 
 Branch `feat/native-v1-i18n-progress-4` in `/home/user/wt/i18n-progress-4`, on origin/main f5a0b577f
-(Ear Lab part 1, #1559). Head: **034b52bb0**, the tree clean. Nothing pushed, no pull request.
-Main has moved since to c05ace241 (#1560, the Karaoke studio's retry). As the lead asked, I did not rebase for it: it
-shares no file with this branch, and the two merge without a conflict (`git merge-tree`).
+(Ear Lab part 1, #1559). Head: **c8d779eeb**, the tree clean. Nothing pushed, no pull request.
+**One commit is new since you read 034b52bb0**: `c8d779eeb` changes one line of one test
+(`leagues-pseudo.test.tsx`), which ran and did not type-check. The app's own `pnpm check` found it, at the end. No
+messages module, no code and no other test changed.
 
-`git log --format='%an|%cn' origin/main..HEAD` shows `aetheris007|aetheris007` on every commit (ten),
+**For your rebase onto 4b64ffd3c** (#1560, #1561 and Ear Lab part 2, #1562; I did not rebase, as you asked). No code is touched on
+both sides, and nothing this branch imports has changed but one line inside `copy.ts`. Three docs are, on this side by
+034b52bb0 alone:
+
+- `docs/agent/CONVENTIONS.md` (end of section 9) and `docs/agent/MISTAKES.md` (before "Process") **conflict**: each side
+  adds at the same place. Keep both, main's first. `merged/CONVENTIONS.md` and `merged/MISTAKES.md` are that:
+  every line of both sides, and prettier changes nothing in them.
+- `docs/agent/INDEX.md` merges by itself; run `node scripts/gen-agent-index.mjs` all the same.
+
+`git log --format='%an|%cn' origin/main..HEAD` shows `aetheris007|aetheris007` on every commit (eleven),
 each with aetheris007's address on both sides. No trailers. A scan of the 3,210 lines the branch adds and
 of its commit messages (`logs/branch.diff`) finds one em dash, in a row of the generated `INDEX.md` that quotes the
 first line of `ChallengeStage.tsx`, and no emoji, British spelling, path outside the repository or model's name.
 
-Everything named below as `logs/`, `tools/`, `bundles/` or `shots/` is under
+Everything named here as `logs/`, `tools/`, `bundles/`, `shots/` or `merged/` is under
 `/tmp/claude-0/s/005646870485/scratchpad/i18n-progress-4/`.
 
 ## Commits, oldest first
@@ -27,6 +37,7 @@ Everything named below as `logs/`, `tools/`, `bundles/` or `shots/` is under
 | 994271cb6 | feat(i18n): Give the Legend's and the Leagues' messages their budgets |
 | e03736d3d | test(i18n): Hold the Legend's messages to the rule that names no period |
 | 034b52bb0 | docs(i18n): Note names the app writes for itself, and a lazy room's two modules |
+| c8d779eeb | test(i18n): Name both neighbors of an unread ladder in the Leagues walk |
 
 No commit touches `scripts/i18n-english-diff.mjs`, its test, `src/lib/i18n/*`,
 `apps/mercurypitch/scripts/*`, `apps/mercurypitch/vite.config.ts` or `scripts/cloud-words.mjs`: no string of
@@ -259,15 +270,163 @@ font (the English every time). The comment over each `BUDGETS` says it slot by s
 
 ## Builds
 
-@@BUILDS@@
+**Nothing was built from c8d779eeb itself.** It differs from 034b52bb0 by one line of one test, which no bundle holds, so a
+build of 034b52bb0 is a build of the head's code.
+
+| Build | From | Exit |
+| --- | --- | --- |
+| Native, all contents (`final-all`) | 034b52bb0 | build 0, assert 0 |
+| Web, `build:e2e` (`final-web`) | 034b52bb0 | **1**, at the Glassworks Git LFS step, as on main. The seven asserts, run one by one: 0 each. The first-paint report: 0 |
+| Native, store contents (`head1-store`) | 5ba384fdb, the branch before its budgets (see "Screenshots") | build 0, assert 0 |
+| Main, native store contents (`base3-store`), and the same with `NATIVE_LEAGUES` off (`base3-off`) | f5a0b577f | build 0, assert 0, each |
+| Main, web (`base3-web`) | f5a0b577f | 1 at the same step; the seven asserts and the report 0 |
+
+**Where each module loads** (`final-all`, `final-web`)
+
+| Module | Native | Web |
+| --- | --- | --- |
+| `i18n:legend-card`, `i18n:league-board` | `index.js`, the main chunk | in no file |
+| `i18n:legend-room`, `i18n:voice-names` | `LegendScreen.js` | in no file |
+| `i18n:leagues` | `LeaguesScreen.js` | in no file |
+| `i18n:legend-result` | `challenge-result-copy.js`, which the room loads | `ChallengeResultCard.js` |
+
+**Sizes, in bytes** (`tools/compare-chunks.py`)
+
+| | Main, f5a0b577f | Branch | Difference |
+| --- | --- | --- | --- |
+| Native main chunk, `index.js` | 4,566,710 | 4,564,572 | **-2,138** |
+| Native, `LegendScreen.js` | 42,228 | 47,728 | +5,500 |
+| Native, `LeaguesScreen.js` | 8,601 | 10,060 | +1,459 |
+| Native, `challenge-result-copy.js` | 444 | 613 | +169 |
+| Native, all 275 files | 15,756,124 | 15,761,103 | +4,979 |
+| Web, first paint of `index.html` and the app's pages | 4,606,436 | 4,606,436 | **0**; 923,164 under the ceiling |
+| Web, Drum Night's static JavaScript | 527,424 | 527,424 | **0**; 576 under its 528,000 |
+| Web, `ChallengeResultCard.js` | 14,455 | 14,609 | +154 |
+| Web, `league-board.js` | 1,646 | 1,713 | +67 |
+| Web, all 719 files | 24,036,113 | 24,036,334 | +221 |
+
+- **The web's numbers are of the final code** (`logs/final/first-paint-bytes.txt`, `compare-chunks-web.txt`, `literals-web.txt`). No page's
+  first paint changed by a byte.
+- **The native numbers are of 5ba384fdb**, before the budgets. `final-all` shows what the budgets add: 44 bytes in the main chunk
+  (read in its text), and about 319 in `LegendScreen.js` and 94 in `LeaguesScreen.js`. So the main chunk of the head's store build should be about 4,564,616, 2,094
+  under main's. **That is worked out, not measured.**
+- The main chunk shrinks because the room's sentences left it. On main the More sheet and the card in the Sing room read
+  `legend-lines.ts`, which brought them all; they read `legend-close.ts` now (`logs/final/literals-store.txt`).
+
+**Not built here**
+
+- **The head's store contents, without Cloud, Android and iOS**: stopped in the queue, as you asked. The pull request builds and asserts all four.
+- **The native app with `NATIVE_LEAGUES` off, and the pull request does not build that one either** (`pr-gate.yml` turns off only
+  `KARAOKE_IMPORT`). So which of the six modules that shape keeps is **not shown**. Main's own build of it (`base3-off`) and the code say what
+  to expect:
+  - `legend-room`, `voice-names` and `leagues` go with `LegendScreen.js` and `LeaguesScreen.js`, which that shape does not have;
+  - `legend-card` and `league-board` should go: `i18n:duration-words` goes on main, and it is built as they are (not on the
+    side-effect-free list of `vite.config.ts`, and `plural` where `league-board` has `ordinal`). Were they to stay, they are about 300 bytes together;
+  - **`legend-result` should stay.** With the row off, main puts `challenge-result-copy.ts` into `ChallengeResultCard.js`, the web's result card, which
+    the app's bundle carries with the row on or off. The words are that card's too, so this is nothing to put on the list.
+
+  To see it: `MERCURYPITCH_OFF=NATIVE_LEAGUES pnpm --filter @irchiinnuss/mercury-pitch-app exec vite build`, then look for the six ids in `dist/assets`.
 
 ## Screenshots
 
-@@SHOTS@@
+From builds served on 127.0.0.1 with every other host refused. The app's API is answered inside the browser
+(`tools/api-p4.mjs`), so an open Legend, its board, its podiums, a take that posts, one that does not and a league with fourteen singers are all
+drawn; no request left the machine (`blocked: []` in every log). One script (`tools/shots-p4.mjs`), the same clock, answers and
+microphone for every build, so the same note is lit and the same three are missed. What moves is hidden before a shot: the notes on the stage, the
+dots beside the chip, the spinner. **Two comparisons a state: the pixels, and every
+word** (the text, the names, titles and spoken values, in each folder's `log.txt`).
+
+### English
+
+**77 shots of 64 states at 390 x 844, from store-contents builds.** The branch's side was built from **5ba384fdb**: the branch on
+f5a0b577f before its last four commits (it is the branch's 3693a6511 but for one comment, reworded since).
+**The commits after it changed no code that draws.** `git diff 5ba384fdb c8d779eeb` holds, whole:
+
+- the budgets in `legend-card`, `legend-room`, `leagues` and `room-kit.messages.ts`, with the comments over them: numbers that only the
+  catalogs' rules read (`catalog-rules.ts`);
+- that one comment, in `legend-close.ts`;
+- two tests (`challenge-period-neutral.test.ts`, `leagues-pseudo.test.tsx`) and three docs.
+
+**No English shot was taken of the head's own store build**: it was stopped in the queue, as you asked.
+
+| Main's side | Pixels | Words |
+| --- | --- | --- |
+| 526022e91 (`logs/compare-4-main-526022e91.txt`) | 77 compared, **0 different** | 72 logs, **0 different** |
+| f5a0b577f, the branch's base (`logs/compare-3-main-f5a0b577f.txt`) | 77 compared, 75 identical, 2 different | 72 logs, **0 different** |
+
+The two, `take-attempted-result` and `take-practice-result`, differ in a strip 5 pixels high over a result's trace: the sung line has a gap where
+the busy machine missed a frame of the voice. **The two builds of main differ from each other in the same two shots and the same
+boxes** (`logs/compare-5-main-against-main.txt`), so it is the run and not the branch. The words are in `logs/final/words-english.txt`. In each take
+they are logged once more as notes are lit; there the names of the notes in view on the moving stage are left out of the comparison.
+
+To shoot a later store build: `shots/final-base2` is main at f5a0b577f once more with that sung line hidden, as the script does now, and
+`tools/shots-p4.mjs <url> <folder> native` makes the other side.
+
+| Shots | What of this part they hold |
+| --- | --- |
+| `leagues-out` (2 screens), `-loading`, `-unavailable`, `-registered`, `-failed` | the invite, and each reason there is no league |
+| `leagues-in` (3), `-up`, `-down`, `-empty` | the place, points at 0, 1 and more, holding, moving up and dropping, the rules, the next cut, both lines across the standings, "You", the ladder and the mystery rung |
+| `leagues-first` (3), `-highest` (3) | the rules of the first rung and of the highest |
+| `leagues-no-ladder` (2), `-no-ladder-up`, `-no-ladder-down` | the same sentences before the ladder is read, without a rung's name |
+| `leagues-kept-loading`, `leagues-kept-failed` (2) | a league kept on the phone: both lines that stand for the standings |
+| `door-in` (2), `door-out` (2), `door-beat` (2), `door-unranked` (2) | the whole door: **the Founder's row**, the tiles, the counts, the singer's standing three ways, the past Legends, the dock signed in and out |
+| `door-loading`, `-failed`, `-none`, `-none-alone`, `-closing`, `-hour`, `-hours` | the door without a Legend, and the close in each of its lengths |
+| `door-range-<voice>`, six | the range's sentence, above and below, with each voice's name |
+| `door-one`, `door-same-note`, `door-playing` | "1 note", two on one pitch, "1 singer has sung this", "Stop the line" |
+| `consent`, `consent-failed`, `consent-given` | **the consent, every word**, its failure, and the note after a yes |
+| `take-practice`, `-attempted`, `-completed`, `-beat`, `-saving`, `-failed`, `-signed-out`, a count-in and a result each; `take-saving-door` | the chip, Merc's lines, the hint, the microphone's words; every state and tier of a result; "Saving your last take" |
+| `mic-refused`, `mic-failed`, `mic-opening` | the microphone's three lines and the way back |
+| `more-in`, `-out`, `-closing`, `-none`; `card-in`, `-out`, `-closing` | the Legend's row on the More sheet and its card in the Sing room |
+
+On the More sheet the Developer row is emptied before the shot: it names the build's commit, which differs.
+
+**No shot holds these, and the pins and walks do** (`tools/shot-coverage.mjs`): "The Legend" for a take with no title at hand (`stageNoTitle`); "Its badge is
+yours."; one note missed on its own, in its four ways, and a note missed sharp, not sung or unsteady inside a longer line (the microphone sings one steady A3, so it
+misses flat); and the result card's line, which only the web draws. The web has no screenshots: its end-to-end build has no API, so neither the trophy rail ("Mystery
+league") nor a result card opens there. `CommunityLeaderboard.ladder.test.tsx` and `challenge-result-copy.test.ts`, both as on main, hold them to the letter.
+
+### In the pseudo-language
+
+From `bundles/final-all`, the all-contents build of 034b52bb0, opened with `en-XA` chosen: **the same 64 states in 80 shots**
+(`shots/pseudo`; contact sheets in `shots/sheets/pseudo-*.png`), all looked at. Of the 148 strings, 136 are drawn or said in their brackets
+and **none stands in plain English** (`tools/pseudo-mine.mjs`, `logs/final/pseudo-mine.txt`); the other twelve are the ones named above. No bracket is cut
+off. The tiles' labels take two lines, as the padding asks. One slot is too small for it: `back` ("Back to the Legend") never wraps and has half a
+row, so its pseudo form, 27 characters, runs out of the button on both sides. Its budget is the 18 of the English for that reason.
 
 ## Gates, on the final tree
 
-@@GATES@@
+Each gate's log is in `logs/gates/` and its exit code in `logs/gates/exit-codes.txt`. Two commits are named: **034b52bb0**, which you
+read, and **c8d779eeb**, the head, one line of one app test later.
+
+| Gate | On | Exit | What it said |
+| --- | --- | --- | --- |
+| `pnpm check` (root: typecheck, `lint:fix`, `fmt:write`), run whole | 034b52bb0 | 0 | 0 errors; ESLint's 13 warnings are in six files this part does not touch |
+| The tree after it | 034b52bb0 | 0 | clean: nothing to fix or format |
+| `pnpm check` in `apps/mercurypitch` | 034b52bb0 | **2** | three type errors in `leagues-pseudo.test.tsx`, a walk of mine: `{}` for a ladder's two neighbors |
+| **`pnpm check` in `apps/mercurypitch`** | **c8d779eeb** | **0** | typecheck, ESLint and prettier, after the fix |
+| `pnpm run metrics:check` | started on 034b52bb0, ended on c8d779eeb | 0 | "No regressions against docs/agent/code-metrics.baseline.json." |
+| `pnpm run test:scripts` | 034b52bb0 | 0 | 398 tests |
+| `npx vitest related --run` at the root, on the files of code and tests the branch adds or changes | 034b52bb0 | 0 | 102 files, 1,369 tests |
+| The tests that read this part's files as text, by name (18, among them `challenge-period-neutral`, `legend-thumbs`, `room-surface`, `visible-copy-em-dash`, `catalogs`) | 034b52bb0 | 0 | 18 files, 276 tests |
+| `npx vitest run src/lib/i18n` (the catalogs and their budgets) | 034b52bb0 | 0 | 8 files, 139 tests |
+| `npx vitest run` in `apps/mercurypitch`, all of it | 034b52bb0 | 0 | 321 files, 3,320 tests |
+| The same, `src/shell/legend`, `src/shell/leagues`, the More sheet's walk and the catalogs | c8d779eeb | 0 | 23 files, 222 tests |
+| `node scripts/gen-agent-index.mjs --check` | both | 0 | "docs/agent/INDEX.md is up to date." |
+| `node scripts/i18n-english-diff.mjs origin/main HEAD` | both, the same text | **1** | 0 strings only at the fork, 7 only at the head, each pinned (see "English diff"). CI does not run it |
+| `pnpm pr:validate` | 034b52bb0 | 0 | the index, the formatting of 37 files, the lint of 35, no whitespace errors |
+| The tree after the gates | c8d779eeb | 0 | clean |
+
+**Not run on c8d779eeb**: `pr:validate`, the root's `pnpm check`, `test:scripts` and the two long test runs. `pr:validate` was queued and I stopped it, as you
+asked; the pull request runs it. **Not run at all**: the root's whole test suite (the related files, the text readers and the layer's tests ran), and nothing on a
+tree rebased onto 4b64ffd3c.
+
+**How the type error got through**: vitest runs a file without checking its types, and the root's typecheck covers `src`, not the app. I had run the app's own
+typecheck after writing the walk and it passed (`logs/tsc-native-1.log`), but it came out of the queue while I had older commits checked out in this
+worktree for the runs commit by commit, so the walk was not in the tree it read. No other run was caught that way: nothing was checked out after
+01:16, every gate above ran from 01:35 on, and each bundle carries the commit it is named for.
+
+No Node harness (a Playwright spec, the store shots, a script) reaches any file of this part through its value imports
+(`tools/node-graph.mjs`, `logs/node-graph.txt`: 564 entry files, 762 files reached, none of this part's), so nothing here is loaded without Vite.
 
 ## Decisions where the brief left a choice
 
@@ -300,6 +459,9 @@ font (the English every time). The comment over each `BUDGETS` says it slot by s
 - `tools/api-p4.mjs` answers the app's API inside the browser (`route.fulfill`), so a build served locally shows an
   open Legend, its board, its podiums, a posted take, a failed one and a league. Nothing leaves the machine. It is
   ready for whoever shoots Leagues or the Legend in Spanish: `tools/shots-p4.mjs <url> <folder> native|pseudo`.
+- **A queued job reads the tree as it is when its turn comes.** Do not check out another commit in a worktree that has one waiting: run the steps commit
+  by commit in a worktree of their own, or after the queue is empty. And run the app's own `pnpm check` early: it is the only one that reads the types
+  of the app's tests.
 - `pitchperfect_vocal_range` is kept bare in storage, not as JSON: a stored value with quotes stops the app at start.
 
 ## What phase 6 must change
@@ -338,6 +500,9 @@ font (the English every time). The comment over each `BUDGETS` says it slot by s
   the door is scrolled to the top.
 - `more.messages.ts` says a place in the league with an `ordinal` of its own (`leaguesPlace`), as phase 3 wrote it.
   `LEAGUE_BOARD.place` says the same four endings now; joining the two is a change to phase 3's file.
+- **A stored voice the app does not know stops it at start.** `src/stores/settings-store.ts:299` reads `pitchperfect_vocal_range` without
+  checking it, and `src/stores/melody-store.ts:744` reads `VOCAL_RANGES[...].defaultOctave` as the module loads. I met it only by writing the storage
+  by hand.
 - `docs/agent/INDEX.md` fails `prettier --check` on main as well; it is generated.
 
 ## Findings for the Spanish glossary

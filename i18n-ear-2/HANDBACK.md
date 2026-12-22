@@ -2,8 +2,10 @@
 
 Branch `feat/native-v1-i18n-ear-2`, worktree `/home/user/wt/i18n-ear-2`,
 rebased onto origin/main f5a0b577f (Ear Lab part 1, #1559). Head
-**590d4c837**. Not pushed. aetheris007 is author and committer of all nine
-commits. No trailers.
+**590d4c837**, which the lead pushed and merged as #1562 (main
+4b64ffd3c). aetheris007 is author and committer of all nine commits. No
+trailers. Not rebased onto c05ace241 (#1560), as told; this part's files
+on main are the head's, byte for byte.
 
 Every path below that is not in the repository is under
 `/tmp/claude-0/s/005646870485/scratchpad/i18n-ear-2/`. Three
@@ -249,8 +251,8 @@ contents, build exit 0 and `assert-bundle.mjs` exit 0 (`logs/rebased/`).
 bytes. The 4,775 bytes over `final`'s are #1558's and #1559's, not this
 part's. The store, no-Cloud, Android, iOS and web builds, the web first
 paint and Drum Night were not built again after the rebase: their numbers
-above are from 2d7b93025, so the pull request's own web build is what will
-confirm first paint with part 1 in it.
+above are from 2d7b93025, before part 1. You wrote that #1562's own checks
+build all of them; every check that ran there is green.
 
 ## Gates
 
@@ -273,9 +275,9 @@ same commits, one rebase earlier), `logs/final/` (two rebases earlier).
 | the app's `pnpm check` | 0 | |
 | the app's whole `npx vitest run` | 0 | 312 files, 3,247 tests |
 | `git diff --check origin/main...HEAD` | 0 | |
-| `pnpm pr:validate` | PR-VALIDATE | |
-| `pnpm run metrics:check` | METRICS | |
-| `npx vitest related --run` on the 18 changed root files | RELATED | |
+| `pnpm pr:validate` | 0 | |
+| `pnpm run metrics:check` | 0 | "No regressions against docs/agent/code-metrics.baseline.json." |
+| `npx vitest related --run --maxWorkers=2` on the 18 changed root files | **1** | 415 of 416 files, 4,378 of 4,379 tests; see below |
 
 **On 2d47e8023** (on 526022e91), not run again:
 
@@ -290,10 +292,40 @@ same commits, one rebase earlier), `logs/final/` (two rebases earlier).
 asserts, cap sync, the plugin list and the console checks, 0 each; the web
 build as told above.
 
-The one failure: `SettingsNativeBilling.test.tsx`, "mounts both on the
-web, so only the native build loses them", did not find `donate-panel`
-within `findByTestId`'s one second, on a loaded machine. The file passed
-4 of 4 alone.
+### `vitest related` failed twice, on one test each time, and it is not this part
+
+| Run | The one test that failed | Its line |
+| --- | --- | --- |
+| 2d47e8023 | `SettingsNativeBilling.test.tsx`, "mounts both on the web, so only the native build loses them" | `:121`, `findByTestId('donate-panel')` |
+| 590d4c837 | `GuitarNightScoreReplacement.test.tsx`, "replaces a paused score and its pinned playback with a new silent rehearsal" | `:128`, `findByRole('heading', 'Score A')` |
+
+Each passed in the other run. **The two files alone, three times on the
+head: the guitar one failed once more, the settings one never**
+(`logs/gates/two-files-alone.log`), so "a crowded run" was not the whole
+answer and I looked for the cause.
+
+- **The cause:** both lines wait for a component that is imported lazily
+  (`GuitarNightApp.tsx:97`, `SettingsPanel.tsx:73`) with testing-library's
+  default of 1,000 ms, so the first import has to finish inside it. On
+  this machine, with three other builders on it, it sometimes does not.
+- **Not this part:** by the import graph (`tools/reach.mjs`), the one file
+  of mine either screen reaches is `copy.ts`, and both have loaded it
+  before the wait begins (the guitar shell, and the settings panel; the
+  lazy `PricingPanel` reaches none of mine). No table of the Ear Lab is in
+  any of the four graphs, dynamic imports included.
+- **The proof** (`tools/lazy-waits-proof.sh`, `logs/lazy-waits-proof.log`):
+  with the two lazy modules made 1.5 s slower in the working copy, exactly
+  these two tests fail, at exactly these two lines. With the patch and the
+  same delay all nine pass, and with the patch and no delay they pass
+  three runs of three.
+- **The fix is ready and not applied:** `patches/lazy-waits.patch`, two
+  test files, applies to main at 4b64ffd3c. The guitar file imports the
+  room in a `beforeAll` with its own budget; the settings one gives that
+  wait the file's `IMPORT_BUDGET_MS`, as `SettingsPage.test.tsx` does. No
+  assertion changes. Prettier passes on both; ESLint and the typecheck
+  have not run on them. It belongs in a pull request of its own, I think:
+  it can turn any pull request red on a slow runner, and has nothing to
+  do with the Ear Lab.
 
 ## Screenshots
 
@@ -467,11 +499,16 @@ a phone's scrollbar").
 
 ## Housekeeping
 
-- The tree is clean at 590d4c837. Nothing pushed, no pull request opened.
+- The tree is clean at 590d4c837, and nothing is committed after it. I
+  pushed nothing: the lead pushed the branch, opened #1562 and merged it.
 - My three previews (5455, 5456, 5457) are stopped, each by its PID.
-  5458 and 5459 were never used. No server of mine is running.
-- I stopped one queued gate script of my own by PID before the last
-  rebase; its finished logs are in `logs/gates-526022e91/`.
+  5458 and 5459 were never used. All five answer nothing now, no process
+  runs in this worktree, and no job of mine is in the queue.
+- I stopped two gate scripts of my own by PID: one queued before the last
+  rebase (its finished logs are in `logs/gates-526022e91/`), and the last
+  one as it began a third `vitest related`, which had answered already.
+- For the proof above I slowed two modules in the working copy and put
+  them back with `git checkout`. Nothing of it was committed.
 - The other worktrees and their ports: untouched. No `pnpm` was run in
   the main checkout, and no `.env*` or `.dev.vars` was opened.
 - Every request a screenshot run made to another host was refused.

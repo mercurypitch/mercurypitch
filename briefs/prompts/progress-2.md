@@ -8,7 +8,20 @@ You are the builder for **phase 4e, progress part 2: the Progress page and Voice
 5. In the worktree: `CLAUDE.md`, `AGENTS.md`, `docs/agent/CONVENTIONS.md` (section 9 is the i18n layer, with the earlier parts' notes appended), `docs/agent/MISTAKES.md`.
 
 ## What to take care of here
-The two `NATIVE_PROGRESS` markers stay whole, and the page's messages module stays inside `apps/mercurypitch/src/shell/progress/`. Measure the first paint of `mirror.html` and its three doors before and after: the epithets bring the language layer there. If a ceiling breaches, raise the four in a commit of their own with a dated note, as Drum Night's was, and say by how much in the hand-back. The six voice names go in the module decision 11 of the addendum describes, which the Karaoke mixer reads after you.
+The two `NATIVE_PROGRESS` markers stay whole, and the page's messages module stays inside `apps/mercurypitch/src/shell/progress/`. Measure the first paint of `mirror.html` and its three doors before and after: the epithets bring the language layer there. If a ceiling breaches, raise the four in a commit of their own with a dated note, as Drum Night's was, and say by how much in the hand-back. The six voice names are on main already, in `src/lib/voice-names.messages.ts` (`i18n:voice-names`, with `nameInLine` for a name inside a sentence): read them from there, and write no second module.
+
+**Parts 1 and 4 are merged** (#1564 and #1565). Read `/tmp/claude-0/s/005646870485/scratchpad/i18n-progress-1/HANDBACK.md` ("What is left for the next part", "Notes for the next move") and `/tmp/claude-0/s/005646870485/scratchpad/i18n-progress-4/HANDBACK.md` first of the hand-backs: `PROGRESS_RECORD` and `RUN_KIND_WORDS` in `src/features/progress/` hold the record's words now (`RUN_KIND_WORDS.pill`, `.run`, `.group`, `.blurb`; use `runKindOf(source)` first), and part 1's tools open the page with a filled record (`tools/open-progress.mjs`, `progress-rows.mjs`, `shots-progress.mjs`).
+
+**Four places on the phone choose by an English label, and stop working in another language.** Each one has to choose by the thing itself, with the English drawn exactly as today:
+1. `apps/mercurypitch/src/shell/progress/progress-lines.ts`, `leadNumber`: it splits a finished label at its leading figure. Spanish keeps the figure first in most labels, but not a decimal comma with a no-break space before a percent, and not every plural: either the record gives the figure and the words apart, or the split has to hold for every label of the record in the pseudo-language and with a decimal comma. Say which you chose.
+2. The same file, `KIND_NAMES` in `pathTag`: it compares a stop's name with English words. Compare with what `RUN_KIND_WORDS` draws (`.group` and `.run` of that kind), or better, let the view model say that the stop is named by its kind.
+3. The same file, `MOMENT_GLYPHS`: keyed by the moment's drawn kind. Key it by the kind's id (`PROGRESS_RECORD.momentKind(kind)` is only what is drawn).
+4. `ProgressHistory.tsx`: `storageLabel === 'On this device'`. Compare with `PROGRESS_RECORD.onThisDevice`, or let the view model carry a flag.
+`sourceWord` becomes `RUN_KIND_WORDS.run`. `measuredRange` reads "C3-A4" back out of a label: note names stay as they are in every language, but the separator may not, so read the two notes, not the text between them.
+
+**"Open Ascent" stays as it is.** A finished Ascent week offers an action that opens `#/path`, the web's own page. The lead decides later whether the phone should offer it; this part changes no behavior, so move its words like the others and hold it with a pin.
+
+**Docs notes.** Every part so far appended its block at the end of `docs/agent/CONVENTIONS.md` section 9, and each merge then forced a rebase on the others. Put yours elsewhere in section 9, beside the notes on the topic it belongs to, and the same in `MISTAKES.md`.
 
 ## Your setup
 ```sh
@@ -20,11 +33,18 @@ cd /home/user/wt/i18n-progress-2 && pnpm install --offline --frozen-lockfile
 ```
 - Worktree `/home/user/wt/i18n-progress-2`, branch `feat/native-v1-i18n-progress-2`, based on the newest origin/main.
 - Your folder for logs, tools, bundles, screenshots and the hand-back: `/tmp/claude-0/s/005646870485/scratchpad/i18n-progress-2/`.
-- Your ports for previews: 5455 to 5459. Nothing else.
-- Heavy commands (builds, full test suites) go through `/tmp/claude-0/s/005646870485/scratchpad/bin/heavy <cmd>`, which shares two heavy slots with the other builders. The container has 4 CPUs and 15 GB of memory.
+- Your ports for previews: 5460 to 5464. Nothing else.
+- Every typecheck, ESLint run, build and test run over more than a few files goes through `/tmp/claude-0/s/005646870485/scratchpad/bin/heavy <cmd>`, which shares the container (4 CPUs, 15 GB) with the other builders. It knows each kind of job's size, runs two heavy jobs and one light one at a time (a light one is a test run with `--maxWorkers=1` or `2` or with named test files, the script tests, prettier), and lets a small job go ahead of one that has no room yet. `heavy pnpm check` in the worktree's root runs in parts (the typecheck, ESLint over all of `src` in four lists, prettier) and prints one exit code at the end: that is the root's `pnpm check`, and you report it as such. Start long gates in the background, never as a foreground wait, and give each background command `timeout: 7200000`: without it a command is stopped after thirty minutes, the wait in the queue included.
+
+## Builds
+The container's processors are what every builder waits for, so no build is made twice.
+- **Main's side is shared.** `/tmp/claude-0/s/005646870485/scratchpad/bin/base-build <store|all|nocloud|android|ios|web> [commit]` prints the folder that holds that build of a commit of main (`dist/`, `build.log`, `assert.log`, `chunks.txt`, and for the web `first-paint-report.txt`), and makes it only when nobody has yet. Run it in the background like any build. Never build main yourself, whatever an older brief says; take its screenshots from that `dist/`, on your own ports.
+- **Your side**, once, on the final tree: the store contents and all contents (`MERCURYPITCH_CONTENTS=all`), each with `assert-bundle.mjs` on it. They are what the screenshots and the pseudo-language are shot in.
+- **The other four** (without Cloud, the two store binaries, and the web's `build:e2e` with its seven asserts) run on the pull request's own checks, which make each of them on every push; the lead reads them there before the merge. Make one of them yourself only where your part can change its outcome: without Cloud when you add or move a Cloud sentence; the web's when you touch a module that Drum Night's or Piano Night's page loads (576 bytes of headroom) or raise a ceiling; all of them when you change `apps/mercurypitch/vite.config.ts`, `store-contents.mjs`, `assert-bundle.mjs` or `cloud-words.mjs`.
+- In the hand-back, say which builds you made, and name the others as the pull request's.
 
 ## Working beside other builders
-Up to two other builders work at the same time, each in a worktree of its own under `/home/user/wt/` on other ports, on files that are not yours. You all append notes to the end of `docs/agent/CONVENTIONS.md` section 9 and maybe `MISTAKES.md`, and all regenerate `docs/agent/INDEX.md` (never merged by hand). Whoever merges later rebases onto the others; the lead tells you when main moves, and other sessions also merge to main. Rebase onto the newest origin/main before your final gates. Never touch another worktree or its ports.
+Up to two other builders work at the same time, each in a worktree of its own under `/home/user/wt/` on other ports, on files that are not yours. You all add notes to `docs/agent/CONVENTIONS.md` section 9 and maybe `MISTAKES.md`, and all regenerate `docs/agent/INDEX.md` (never merged by hand). Whoever merges later rebases onto the others; the lead tells you when main moves, and other sessions also merge to main. Rebase onto the newest origin/main before your final gates. Never touch another worktree or its ports.
 
 ## Time and usage
 - Run checks that do not depend on each other at the same time (the type check beside the tests, a suite in shards), inside the heavy slots. Run every check the briefs name; only the waiting gets shorter.
@@ -39,4 +59,4 @@ Up to two other builders work at the same time, each in a worktree of its own un
 - Do not start agents of your own.
 
 ## Hand-back
-Write `/tmp/claude-0/s/005646870485/scratchpad/i18n-progress-2/HANDBACK.md` as the phase 3 brief says, plus "What is left for the next part". Your final message to the lead summarizes it: the branch and its head, the commits (oldest first), the gates and their exit codes, the English diff result (and every phrase it passes by the one or two word rule, with its pin), screenshots, sizes (native main chunk, web first paint, Drum Night against its 528,000 ceiling), any existing test you edited and why, anything a later part reads from yours, and findings for the Spanish glossary (a word that does not fit a budget, a term with no row).
+Write `/tmp/claude-0/s/005646870485/scratchpad/i18n-progress-2/HANDBACK.md` as the phase 3 brief says, plus "What is left for the next part". Your final message to the lead summarizes it: the branch and its head, the commits (oldest first), the gates and their exit codes, the English diff result (and every phrase it passes by the one or two word rule, with its pin), screenshots, sizes (the native main chunk; the web's first paint and Drum Night against its 528,000 ceiling only where you made that build), any existing test you edited and why, anything a later part reads from yours, and findings for the Spanish glossary (a word that does not fit a budget, a term with no row).

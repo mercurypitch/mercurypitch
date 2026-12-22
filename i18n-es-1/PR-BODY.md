@@ -16,6 +16,10 @@ words. A test build with every feature on offers Spanish in Settings, under Lang
   written beside its word. Another test keeps the list and the glossary's own table the same.
 - **The words of Mercury Pitch Cloud in Spanish** are on the list the build without Cloud is searched for.
 - **Rows the glossary lacked**, added before the strings that use them.
+- **The import-cycle count leaves translations out.** An English module loads its translations on demand
+  and each translation names the English module's type, so the ratchet counted a cycle for every pair,
+  twelve with these. The type is gone from the build and the load waits for its language, so there is no
+  start order to get wrong. The rule in `.dependency-cruiser.cjs` says so, and the count stays at 38.
 
 ## How it reads
 
@@ -24,10 +28,11 @@ Merc speaks English; his bubble shows the line in Spanish, like a subtitle. Name
 
 Every screen was walked at 390 and 320 px wide in both languages, and each text compared with its English:
 
-- At 390 px (80 screens and states, a sung run of First note among them) no Spanish text is cut. Nine
-  lines and the rooms' "Tap the mic" tip take a line more than the English, and each has the room.
-- At 320 px (69 of them) the same, but for the room's name in the bar, cut in five rooms. The bar gives
-  its name more room in #1561.
+- At 390 px (80 screens and states, a sung run of First note among them) no text of these catalogs is
+  cut. 14 of them take one line more than the English and the rooms' "Tap the mic" tip one or two, and
+  each has the room.
+- At 320 px (69 of them) the same, but for the room's name in the bar, cut in four rooms. #1561 has given
+  the name more room since: what is left is "Primera nota" beside the level "Profesional", 5 px short.
 
 ## Proof
 

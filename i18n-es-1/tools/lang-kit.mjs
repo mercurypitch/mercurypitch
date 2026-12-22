@@ -1,13 +1,13 @@
 // lang-kit.mjs: a phone on a served bundle in a chosen language, and a sweep of
 // what its text does on the screen. Every host but 127.0.0.1 is refused.
 import { createRequire } from 'node:module'
-import { mkdirSync } from 'node:fs'
-const require = createRequire('/home/user/wt/i18n-es-1/package.json')
+import { mkdirSync, readFileSync } from 'node:fs'
+const require = createRequire('/home/user/wt/base/package.json')
 const { chromium } = require('@playwright/test')
 const EXE = '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome'
 const TOOLS = '/tmp/claude-0/s/005646870485/scratchpad/i18n-es-1/tools'
 
-export async function phone({ base, outDir, lang = 'es', width = 390, height = 844, wav = `${TOOLS}/a3.wav`, scale = 2 }) {
+export async function phone({ base, outDir, lang = 'es', width = 390, height = 844, wav = `${TOOLS}/a3.wav`, scale = 2, swap = process.env.SWAP ? JSON.parse(readFileSync(process.env.SWAP, 'utf8')) : null, init = null }) {
   mkdirSync(outDir, { recursive: true })
   const browser = await chromium.launch({
     executablePath: EXE,
@@ -15,6 +15,15 @@ export async function phone({ base, outDir, lang = 'es', width = 390, height = 8
       `--use-file-for-fake-audio-capture=${wav}`, '--autoplay-policy=no-user-gesture-required', '--font-render-hinting=none'],
   })
   const blocked = new Map(); const log = []; const states = {}
+  const swapped = async (route) => {
+    const response = await route.fetch()
+    let body = await response.text()
+    for (const [from, to] of Object.entries(swap)) {
+      if (!body.includes(from)) log.push(`swap: not in the chunk: ${from}`)
+      body = body.replaceAll(from, to)
+    }
+    return route.fulfill({ response, body })
+  }
   const kit = {
     browser, blocked, log, states, lang, width,
     async open({ mic = true, storage = {}, scheme = 'dark', wait = 2500 } = {}) {
@@ -24,6 +33,8 @@ export async function phone({ base, outDir, lang = 'es', width = 390, height = 8
       })
       await ctx.route('**/*', (route) => {
         const url = new URL(route.request().url())
+        // `swap`: other words tried in the served language chunk, without a build.
+        if (url.hostname === '127.0.0.1' && swap && /\/i18n-[a-z]{2}-[^/]+\.js$/u.test(url.pathname)) return swapped(route)
         if (url.hostname === '127.0.0.1') return route.continue()
         blocked.set(url.host, (blocked.get(url.host) ?? 0) + 1)
         return route.abort()
@@ -34,6 +45,7 @@ export async function phone({ base, outDir, lang = 'es', width = 390, height = 8
         Math.random = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
       })
       await ctx.addInitScript((entries) => { for (const [k, v] of Object.entries(entries)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v) }, { mp_language: lang, ...storage })
+      if (init) await ctx.addInitScript(init)
       ctx.setDefaultTimeout(8000)
       const page = await ctx.newPage()
       page.on('pageerror', (error) => log.push(`pageerror: ${error.message.slice(0, 200)}`))
@@ -100,7 +112,9 @@ export function sweep() {
     const el = node.parentElement
     if (!el || ['SCRIPT', 'STYLE', 'NOSCRIPT'].includes(el.tagName) || !shown(el)) continue
     // A layer under a sheet or a pushed screen is inert: its text is behind.
-    if (el.closest('[inert]')) continue
+    // A room's own parts are inert while its demo plays, and they are drawn.
+    const still = el.closest('[inert]')
+    if (still && !still.parentElement?.closest('[data-phase]')) continue
     const range = document.createRange(); range.selectNodeContents(node)
     const rects = [...range.getClientRects()].filter((r) => r.width > 0.5 && r.height > 0.5)
     if (!rects.length) continue

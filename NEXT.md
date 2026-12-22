@@ -8399,3 +8399,19 @@ Progress 1 is; karaoke-1 + 3 may start now (the fix is in).
 
 **To tell the owner**: the Karaoke key button (answer 5) is drawn by the website only; the app has the key as a row in
 the room's options. So the pill waits for the website's own phase.
+
+## 22 Dec, 04:12 UTC
+
+**MERGED since the last entry**: #1561 (Harmony's bar), #1562 (Ear Lab 2), #1563 (Spanish 1), #1564 (Progress 1), #1565 (Leagues and Legend move), #1566 (demo tooltips' width), #1567 (Spanish 2). **main is 49638d6d6.** Shared bases of it: store and all.
+
+**#1569 OPEN** (Spanish part 3, `feat/native-v1-i18n-es-3`, head a98f429a1, 10 commits, worktree i18n-es-3): the second reader's 33 corrections are in, checks running, subscribed. Merge on green (squash, pinned), then clean up. It also holds four small native fixes found on the walk: Copy details in English, Start fresh's own answer, More's second line wraps under 360 px, a notice's action takes its own line when the words beside it keep less than 150 px.
+
+**Spanish part 4** (`feat/native-v1-i18n-es-4`, worktree i18n-es-4, head 220646271, 7 commits on a98f429a1, NOT pushed since the rebase): reader 2's six corrections in. `es4-b` (all contents) is building; walk part 3's corrected screens and part 4's on it (port 5471). Left: walks, a second reader for its 12 newest catalogs, gates, PR text, PR after #1569.
+
+**Reader 2 is done** (38 findings, all applied): `i18n-es-reader-2/FINDINGS.md`, `apply.py <worktree> <surfaces>` (already run on both, never again).
+
+**Agents 3 of 3**: Ear Lab 3 (builder) (ports 5455-5459), Ear Lab 6 (builder) (5465-5469), Progress 2 (builder) (5460-5464; its brief settles "Open Ascent": the move changes nothing; leaving the action out on the phone is a small fix of its own, lead's lean).
+
+**For the owner to decide, no hurry**: scripts/i18n-english-diff.mjs exits 1 for Ear Lab 3 on ten strings ("three times" to "twelve times") that the old code built when it ran (`counted(count, 'time')`). The builder was refused an edit that teaches the script to read a helper named `counted` ("Undermining Oversight"): the lead does not make it either. Goes in the PR text as exit 1 with the pin that holds the ten.
+
+**Next in the queue**: progress-3, instruments-1, instruments-3, karaoke-1, karaoke-3, ear-5 (free to start); ear-4 after 3 and 6; ear-7 + 8 after 6; instruments-2 after 1; karaoke-2 after 1 and 3. Small PRs: lazy-waits patch, English copy polish.
