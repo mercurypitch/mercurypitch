@@ -18,8 +18,12 @@
 // Its bundle marker, `i18n:pseudo` (PSEUDO_LANGUAGE below), is how
 // apps/mercurypitch/scripts/assert-bundle.mjs sees that it did.
 //
-// format.ts writes its numbers in marks no code types: `٫` before the
-// decimals, `٪` for percent, `٬` between thousands.
+// Its numbers have marks no code types: `٫` before the decimals, `٪` for
+// percent, `٬` between thousands. format.ts writes them for it, and a
+// message's own "%" and "0.5" take them here, as a translation writes its
+// own. So a plain "0.9" or "45%" on a page in this language was written by
+// code, past format.ts, and would read so in every language: the sweeps
+// report it (testing.ts).
 
 /**
  * Whether this build can show the pseudo-language: a test build, or a unit
@@ -65,9 +69,21 @@ export function pseudoNumber(parts: readonly Intl.NumberFormatPart[]): string {
     .join('')
 }
 
+/** The same marks in the numbers a message writes itself: "4.5", "100%", and
+ *  "10,000" with or without its comma. */
+function markNumbers(text: string): string {
+  return text
+    .replace(/(\d)\.(?=\d)/gu, `$1${MARKS.decimal}`)
+    .replace(/(\d),(?=\d{3})/gu, `$1${MARKS.group}`)
+    .replace(/\d{5,}/gu, (run) =>
+      run.replace(/\d(?=(?:\d{3})+$)/gu, `$&${MARKS.group}`),
+    )
+    .replaceAll('%', MARKS.percentSign)
+}
+
 function accent(text: string): string {
   let out = ''
-  for (const letter of text) {
+  for (const letter of markNumbers(text)) {
     const at = PLAIN.indexOf(letter)
     out += at === -1 ? letter : ACCENTED[at]
   }
@@ -85,7 +101,8 @@ function padding(length: number): string {
 
 /**
  * A message in the pseudo-language. `{name}` placeholders are kept as they
- * are written, so the text can still be filled afterwards.
+ * are written, so the text can still be filled afterwards, and what fills
+ * them stays as it came.
  */
 export function pseudoLocalize(text: string): string {
   if (text === '') return ''

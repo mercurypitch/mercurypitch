@@ -17,7 +17,9 @@ describe('holdsPlain', () => {
     ['⟦⟦3⟧ ñöţéš···⟧', []],
     ['C4', []],
     ['B♭ ⟦ɱàĵöŕ··⟧', []],
-    ['96 · 150%', []],
+    ['96 · 150٪', []],
+    ['4:05 · 2/4', []],
+    ['⟦Ṽéŕšîöñ 0.6.0··⟧', ['0.6.0']],
   ])('passes what the layer wrote and the given names: %s', (text, names) => {
     expect(holdsPlain(text, names)).toBe(false)
   })
@@ -29,6 +31,10 @@ describe('holdsPlain', () => {
     '⟦Ļöàďéď: piano··⟧',
     // Letters with marks, and no message around them.
     'Þļàý',
+    // Numbers in the marks code types, in a message's brackets or out.
+    '⟦Ɓéšţ··⟧ 9.4',
+    '⟦Ļîþ ŕöļļ: 86% ļîţ··⟧',
+    '10000 / 10000',
   ])('finds what something else wrote: %s', (text) => {
     expect(holdsPlain(text)).toBe(true)
   })

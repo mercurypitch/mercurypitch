@@ -10,7 +10,8 @@
 //   resetLocaleForTests()         after each test, from the setup files
 //   checkCatalogs()               hold every translation to its English
 //   untranslatedText(element)     what on a pseudo-language page is still
-//                                 plain English, so was never moved
+//                                 plain English, so was never moved, and
+//                                 every number code wrote by hand
 //
 // The existing suites assert English, and keep passing untouched: the app
 // language is English unless a test asks otherwise, and the reset after
@@ -263,6 +264,42 @@ const ELEMENT_NODE = 1
 const TEXT_NODE = 3
 
 const BRACKETED = /⟦[^⟧]*⟧/gu
+
+/**
+ * A number in the marks code types: "0.9", "45%", "10,000", "10000". The
+ * pseudo-language writes each another way (pseudo.ts), format.ts for a number
+ * that is handed to a message and the message for its own, so one that reads
+ * like this was written by code and would read so in every language.
+ */
+const NUMBER_BY_HAND = /\d\.\d|%|\d,\d{3}|\d{5}/u
+
+/** Why this test file's screens may show such numbers, if they may. */
+let leftByHand: string | undefined
+
+/**
+ * Leave the numbers code writes by hand on this test file's screens be, for
+ * the reason given, or with none hold them again. The setup files call it
+ * before a file's first test with what src/tests/helpers/numbers-by-hand.ts
+ * says of the file; nothing else does.
+ */
+export function leaveNumbersByHand(reason: string | undefined): void {
+  leftByHand = reason
+}
+
+/**
+ * Whether a string shown in the pseudo-language holds a number code wrote by
+ * hand, the given names aside. A message's brackets do not cover one: a value
+ * stays in them as it was handed in.
+ */
+export function holdsNumberByHand(
+  text: string,
+  names: readonly string[] = [],
+): boolean {
+  if (leftByHand !== undefined) return false
+  let rest = text
+  for (const name of names) rest = rest.split(name).join(' ')
+  return NUMBER_BY_HAND.test(rest)
+}
 const NOTE_NAME = /(?<![\p{L}\p{N}])[A-G][#♯b♭]?\d{0,2}(?![\p{L}\p{N}])/gu
 const LATIN = /\p{Script=Latin}/u
 
@@ -286,9 +323,11 @@ function spokenStrings(node: Node, into: string[]): void {
  * The strings under `root` that did not come through a copy object, on a
  * page rendered in the pseudo-language (`withLocale('en-XA', ...)`). Every
  * message the layer serves is wrapped in `⟦ ⟧` there, so Latin text outside
- * the brackets was written straight into a component. Text nodes and the
- * `aria-label`, `title`, `placeholder` and `alt` attributes are read.
- * Numbers, note names ("C4", "F#3") and the given names pass.
+ * the brackets was written straight into a component. So was a number in
+ * plain marks, in the brackets or out ("0.9", "45%": `holdsNumberByHand`).
+ * Text nodes and the `aria-label`, `title`, `placeholder` and `alt`
+ * attributes are read. A whole number, note names ("C4", "F#3") and the given
+ * names pass.
  */
 export function untranslatedText(
   root: Element,
@@ -298,6 +337,7 @@ export function untranslatedText(
   spokenStrings(root, all)
   return all
     .filter((text) => {
+      if (holdsNumberByHand(text, options.names)) return true
       let rest = text.replace(BRACKETED, ' ')
       for (const name of options.names ?? []) rest = rest.split(name).join(' ')
       return LATIN.test(rest.replace(NOTE_NAME, ' '))

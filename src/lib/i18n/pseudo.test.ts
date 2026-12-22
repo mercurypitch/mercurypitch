@@ -59,6 +59,20 @@ describe('pseudoLocalize', () => {
     expect(pseudoLocalize('Top 3: 120!')).toContain('3: 120!')
   })
 
+  it('writes the numbers of a message in marks no code types', () => {
+    expect(pseudoLocalize('4.5 of 1,200: 100%')).toContain('4٫5 öƒ 1٬200: 100٪')
+    // Four digits stay together, as Spanish keeps them.
+    expect(pseudoLocalize('9000 of 10000')).toContain('9000 öƒ 10٬000')
+  })
+
+  it('writes the sign after a placeholder, and leaves what fills it', () => {
+    expect(pseudoLocalize('{pct}% of {total}')).toContain('{pct}٪ öƒ {total}')
+  })
+
+  it('leaves a full stop and a comma between words', () => {
+    expect(pseudoLocalize('3. Go, 4')).toContain('3. Ĝö, 4')
+  })
+
   it('breaks long padding into groups a line can wrap at', () => {
     const shown = pseudoLocalize('The highest rung there is for now: hold it.')
 

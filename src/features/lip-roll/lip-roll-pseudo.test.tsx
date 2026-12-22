@@ -153,7 +153,7 @@ describe('Lip roll in the pseudo-language', () => {
     // The share lit, each chip, then Merc, joined as sentences.
     expect(text('lip-said')).toMatch(
       heard(
-        `⟦41%${IN}⟧`,
+        `⟦41٪${IN}⟧`,
         `⟦2 ${IN}G3${IN}⟧`,
         `⟦1 ${IN}E4${IN}⟧`,
         `⟦${IN}2${IN}3${IN}⟧`,

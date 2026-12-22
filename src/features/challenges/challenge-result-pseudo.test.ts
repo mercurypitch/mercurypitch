@@ -41,9 +41,10 @@ describe('the result’s words in the pseudo-language', () => {
     (tier) => {
       const { headline, line } = words(tier)
 
-      // One bracket round the whole of each, the score inside the line's.
+      // One bracket round the whole of each, the score inside the line's,
+      // before the line's own sign.
       expect(headline).toMatch(/^⟦[^⟦⟧]+⟧$/u)
-      expect(line).toMatch(/^⟦[^⟦⟧]*74%[^⟦⟧]*⟧$/u)
+      expect(line).toMatch(/^⟦[^⟦⟧]*74٪[^⟦⟧]*⟧$/u)
     },
   )
 })

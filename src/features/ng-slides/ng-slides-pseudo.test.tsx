@@ -152,7 +152,7 @@ describe('Ng slides in the pseudo-language', () => {
     // The share lit, each chip, then Merc, joined as sentences.
     expect(text('ng-said')).toMatch(
       heard(
-        `⟦64%${IN}⟧`,
+        `⟦64٪${IN}⟧`,
         `⟦2 ${IN}E3${IN}⟧`,
         `⟦${IN}3${IN}5${IN}⟧`,
         `⟦${IN}84%${IN}⟧`,
