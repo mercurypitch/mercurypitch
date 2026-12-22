@@ -395,6 +395,13 @@ must import the inventory in a child Node process as well as through Vitest.
 **Rule:** leave an interruption to the system and to the next press of play. On play, take the session first (unlock clip or Now Playing carrier), then resume the clock; check the clock moves, restart it once, then stop and say so. The trip to the background is the one exception (next entry).
 **See:** `packages/audio-io/src/shared-audio-context.ts`, `src/lib/audio-unlock.ts`, `docs/plans/mobile-native/ios-audio-handoff.md`.
 
+### Judge whether an audio clock moves over more than two of its buffers
+
+**Symptom:** the Ear Quiz looked every 200 ms whether its audio clock had moved. A healthy clock with a long buffer would have been taken for one that stands: each question started over, and then waited for a press. Caught in review, on a stand-in clock.
+**Cause:** `currentTime` goes in steps as long as the output's buffer, and `baseLatency` does not always say how long that is. Measured on 24 Dec 2026, Chromium with `--audio-buffer-size=16384` goes in steps of 341 ms and reports 171. By its sources, Chrome on an Android phone without low-latency audio can get past 200 ms over Bluetooth; nobody has tried that on a phone here.
+**Rule:** judge over twice `baseLatency` at least, and give a clock that was started over once 0.7 s for good, so that a false alarm costs one replay. To meet such a clock at a desk, launch Chromium with that switch.
+**See:** `src/features/ear-quiz/quiz-audio.ts` and its test; `src/features/stem-mixer/clock-watchdog.ts` judges over 1.5 s.
+
 ### The trip to the background interrupts Web Audio too (iOS)
 
 **Symptom:** with background play on, swiping home opened the lyrics window and paused the song half a second later. With it off, leaving the app made a loud buzz, and coming back sometimes played the end of the note.
@@ -1221,8 +1228,8 @@ import handler, issue #813.
 
 **Symptom:** on a phone held on its side the Singing tab drew its desktop panel, and at 844x390 the notes were 8 px tall under the sidebar, the top bar, the Vocal Guide header and the Performance monitor. Found on main on 17 Nov 2026; every check at 390x844 and 1440x900 passed.
 **Cause:** the tab chose its phone stage by `isNarrow()`, and the shell drew the sidebar beside the page by `max-width: 768px`. A phone on its side is 667 to 998 px wide, so the wider ones read as a desk. The narrower ones had the phone stage, but its portrait column left the notes 97 px of 360.
-**Rule:** a phone's layout asks `isPhoneStage()` (narrow, or a coarse pointer in landscape at most 500 px tall, one media query list), and a stylesheet that decides the same thing writes both conditions with a comma, with a test that reads the file and holds it to `SHORT_TOUCH_LANDSCAPE_QUERY`. Check a screen at 844x390 and 740x360 with touch and a phone's user agent; a mouse at the same size is a desk, and keeps the desk's layout.
-**See:** `src/lib/use-viewport.ts`, `src/lib/use-viewport.test.ts` (the sidebar drawer, in the stylesheets), `src/e2e/singing-phone-sideways.spec.ts`
+**Rule:** a phone's layout asks `isPhoneStage()` (narrow, or a coarse pointer in landscape at most 500 px tall, one media query list), and a stylesheet that decides the same thing writes both conditions with a comma, with a test that reads the file and holds it to `SHORT_TOUCH_LANDSCAPE_QUERY`. Check a screen at 844x390 and 740x360 with touch and a phone's user agent; a mouse at the same size is a desk, and keeps the desk's layout. Check past the page's own widest breakpoint too, and give a desk's block a `min-height` beside its `min-width`: at 915x412 the Ear Quiz's 860 px block and its phone-on-its-side block both held, and the readings lay over the share buttons.
+**See:** `src/lib/use-viewport.ts`, `src/lib/use-viewport.test.ts` (the sidebar drawer, in the stylesheets), `src/e2e/singing-phone-sideways.spec.ts`, `src/e2e/ear-quiz.spec.ts`
 
 ### Pick a phone's or a desk's version by the switch its target follows, not by one query for all
 
@@ -2725,6 +2732,13 @@ before it is saved.
 **Rule:** put data that tests share in `<name>.fixture.ts(x)`. Do not add a helper's name to the script for it.
 **See:** `scripts/i18n-english-diff.mjs` (`TEST_FILE`), `apps/mercurypitch/src/shell/legend/legend.fixture.tsx`
 
+### Wait for a lazy component before a test on fake timers looks for it
+
+**Symptom:** a test that plays the Ear Quiz whole and reads its drawing at every question passed alone and failed in a wide run, having met the drawing 0 times of 36.
+**Cause:** fake timers stand in for time, and the module behind `lazy(() => import(...))` is read from the disk in real time. On a busy machine the fake clock had run through the whole test first.
+**Rule:** after whatever starts the import, `await vi.dynamicImportSettled()`. Count what the test found, too: the sweep inside the loop passes when there is nothing to sweep.
+**See:** `src/features/ear-quiz/EarQuizApp.test.tsx`
+
 ## Process
 
 ### Validate native notation, not just the exporter importing its own bytes
@@ -3057,8 +3071,8 @@ that scoped formatting and lint both pass. Do not rerun every local gate.
 
 **Symptom:** on a phone, a Google sign-up from the onboarding Map showed no word of the launch gift. Both toasts it raised ("Signed in with Google", "5 credits added") were on screen, under the cookie banner.
 **Cause:** the banner opens only in a build with a Google tag and on a Europe clock. `pnpm dev`, `build:e2e` (tag ids emptied) and CI (UTC) never show it, so nothing anchored to the foot of a phone screen was ever seen beside it.
-**Rule:** the foot of the screen is a stack (tab bar, banner, confirm-email pill, toasts); each layer publishes its room on `<html>` with `publishFootSpace` and stands on the ones below. Anything else pinned to the bottom stands on `--consent-banner-space`, and on `--verify-banner-space` where the pill can be. To see the real banner, build with a tag id set and run the browser with `timezoneId: 'Europe/Zagreb'`. On a phone, use dev.mercurypitch.com or a PR preview: `build:dev` sets `VITE_CONSENT_PREVIEW=true`, so the bar shows with no Google tag (on a Europe clock, or from Settings › About › Cookie settings) and nothing is sent to Google. Clear `mp.consent.v1` in site storage to be asked again.
-**See:** `src/lib/foot-space.ts`, `src/e2e/toast-above-confirm-bar.spec.ts`, `src/tests/foot-stack-css.test.ts`, `src/components/ConsentBanner.preview.test.tsx`
+**Rule:** the foot of the screen is a stack (tab bar, banner, confirm-email pill, toasts); each layer publishes its room on `<html>` with `publishFootSpace` and stands on the ones below. Anything else pinned to the bottom stands on `--consent-banner-space`, and on `--verify-banner-space` where the pill can be. To see the real banner, build with a tag id set and run the browser with `timezoneId: 'Europe/Zagreb'`. On a phone, use dev.mercurypitch.com or a PR preview: `build:dev` sets `VITE_CONSENT_PREVIEW=true`, so the bar shows with no Google tag (on a Europe clock, or from Settings › About › Cookie settings) and nothing is sent to Google. Clear `mp.consent.v1` in site storage to be asked again. A page with an entry and a stylesheet of its own also sets its font on `body`: the banner mounts outside the page's root and takes its face from there, and on the Ear Quiz it stood in Times.
+**See:** `src/lib/foot-space.ts`, `src/features/ear-quiz/ear-quiz.css`, `src/e2e/toast-above-confirm-bar.spec.ts`, `src/tests/foot-stack-css.test.ts`, `src/components/ConsentBanner.preview.test.tsx`
 
 ### Measure the compressor lookahead before judging a chain offline
 
