@@ -15,8 +15,8 @@ describe('beat-rate: how fast two tones beat, in words', () => {
   it("follows the app's language, in tune as well", () => {
     for (const rate of [0, 0.72, 5.12]) {
       const said = withLocale(PSEUDO_LOCALE, () => beatRateWord(rate))
-      // Brackets, and between them no plain letter.
-      expect(said).toMatch(/^⟦[^a-z]+⟧$/iu)
+      // Brackets, and between them no plain letter and no plain mark.
+      expect(said).toMatch(/^⟦[^a-z.]+⟧$/iu)
     }
   })
 })

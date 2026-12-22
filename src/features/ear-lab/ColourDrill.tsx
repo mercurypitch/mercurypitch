@@ -14,6 +14,7 @@ import type { DeskBand } from '@/lib/ear/desk'
 import { bandBoost, DESK_BANDS, DESK_DRILLS, pickBand } from '@/lib/ear/desk'
 import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { DESK_TIMING } from '@/lib/ear/timing'
+import { formatFixed } from '@/lib/i18n/format'
 import { latestThresholdReading } from '@/stores/ear-lab-store'
 import { AT_THE_DESK } from './desk-drills.messages'
 import { randomSliceStart, renderFault } from './desk-render'
@@ -114,7 +115,8 @@ export function ColourDrill(props: DeskDrillProps): JSX.Element {
     return null
   }
 
-  const boost = () => `${run.level().toFixed(1)} ${EAR_DRILLS.shortDecibels}`
+  const boost = () =>
+    `${formatFixed(run.level(), 1)} ${EAR_DRILLS.shortDecibels}`
 
   return (
     <ThresholdDrillView

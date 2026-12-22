@@ -10,6 +10,7 @@
 // Regulator and the dials keep enough contrast to be read.
 
 import { createClampedPreference } from '@/lib/clamped-preference'
+import { formatHundredths } from '@/lib/i18n/format'
 import { EAR_ROOM } from './ear-room.messages'
 
 const preference = createClampedPreference({
@@ -50,13 +51,11 @@ export function earGlassLabel(value: number): string {
   return EAR_ROOM.glass(earGlassStop(value))
 }
 
-/** Keeps the otherwise visual slider understandable without seeing the room.
- *  The share is written by code, as a number is until the app formats them
- *  for its language. */
+/** Keeps the otherwise visual slider understandable without seeing the room. */
 export function formatEarGlassValue(value: number): string {
   const clamped = clampEarGlass(value)
   return EAR_ROOM.glassValue({
     stop: earGlassLabel(clamped),
-    percent: `${Math.round(clamped * 100)}%`,
+    percent: formatHundredths(Math.round(clamped * 100)),
   })
 }

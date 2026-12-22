@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PracticePlate, RatingOwner } from '@/features/ear-lab/stage-room'
 import { EAR_BANKS } from '@/lib/ear/banks.messages'
 import { EAR_DRILLS } from '@/lib/ear/drills.messages'
+import { formatFixed } from '@/lib/i18n/format'
 import { setAppLocale } from '@/lib/i18n/locale'
 import type * as GpuGateModule from '@/lib/merc/gpu-gate'
 import { outsideMessages, plainEnglish } from '@/tests/helpers/pseudo-sweep'
@@ -59,13 +60,14 @@ const PSEUDO = /^⟦.*⟧$/su
 
 /** A letter the pseudo-language did not write. It accents every letter of a
  *  message, so a plain one inside the brackets is a word handed over as a
- *  value without coming through the layer, which a sweep lets pass. */
-const PLAIN = /[a-z]/iu
+ *  value without coming through the layer, which a sweep lets pass. Or a
+ *  number in the marks code types, which it writes in others (format.ts). */
+const PLAIN = /[a-z]|\d\.\d|%/iu
 
 /** The counts a run can reach in words, and one past the last of them. */
 const COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 40]
 
-const cents = (value: number): string => value.toFixed(1)
+const cents = (value: number): string => formatFixed(value, 1)
 const slip = (count: number) => ({
   expected: EAR_BANKS.minorSixth,
   answered: EAR_BANKS.perfectFifth,
@@ -74,7 +76,7 @@ const slip = (count: number) => ({
 const plate = (value: number | null, previous: number | null, finer: boolean) =>
   lines.thresholdPlateLine({
     value,
-    shown: '9.4',
+    shown: cents(9.4),
     unit: EAR_DRILLS.shortCents,
     previous,
     lowerIsBetter: finer,

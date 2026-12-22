@@ -8,6 +8,7 @@
 // them, so that a walk in the pseudo-language finds the plate's words and not
 // the stand-in's.
 
+import { readingText } from '@/features/ear-lab/reading-text'
 import type { PlateSlip, PracticePlate, RatingPlate, ThresholdPlate, TracePoint, } from '@/features/ear-lab/stage-room'
 import { appLocale, PSEUDO_LOCALE } from '@/lib/i18n/locale'
 import { pseudoLocalize } from '@/lib/i18n/pseudo'
@@ -34,7 +35,7 @@ export function readingPlate(
   return {
     kind: 'threshold',
     value: 9.4,
-    format: (value) => value.toFixed(1),
+    format: (value) => readingText('hairline', value),
     unit: drillSays('cents'),
     unitShort: '¢',
     lowerIsBetter: true,

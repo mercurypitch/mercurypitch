@@ -334,7 +334,9 @@ export function findThresholdDrill(id: string): ThresholdDrill | undefined {
  * plate said "4 %" while its row on the station sheet said "4.0 %").
  * Milliseconds and notes are whole; a tempo keeps its tenth under 3 %,
  * where a whole number would say nothing; cents and decibels keep a tenth,
- * and so does a drill not in the catalogue (the desk's).
+ * and so does a drill not in the catalogue (the desk's). The marks are the
+ * ones code writes, as a day's moves keep them; a screen draws them in the
+ * app language's (`readingText` in src/features/ear-lab/reading-text.ts).
  */
 export function formatThresholdReading(drillId: string, value: number): string {
   switch (findThresholdDrill(drillId)?.rounding) {

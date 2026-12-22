@@ -7,6 +7,7 @@
 // on each route; where to hold the phone when few clicks came back.
 
 import { describe, expect, it } from 'vitest'
+import { withLocale } from '@/lib/i18n/testing'
 import type { RouteLatencyResult } from '@/lib/mic-latency-route'
 import { isTvRoute, routeFailureCopy } from './latency-route-copy'
 
@@ -40,6 +41,13 @@ describe('routeFailureCopy', () => {
     expect(routeFailureCopy(failed('too-late', 2050), 'bluetooth')).toBe(
       'The speaker plays the sound about 2.1 s behind, too late to sing along with, so no number was kept. Use the built-in speaker, or a wired one, instead.',
     )
+  })
+
+  it('writes the seconds with a comma in Spanish', () => {
+    const late = withLocale('es', () =>
+      routeFailureCopy(failed('too-late', 2050), 'airplay'),
+    )
+    expect(late).toContain(' 2,1 s ')
   })
 
   it('says where to hold the phone, and what to turn off, when few clicks come back', () => {

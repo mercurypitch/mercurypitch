@@ -12,6 +12,7 @@
 import type { JSX } from 'solid-js'
 import { createMemo, For, Show } from 'solid-js'
 import type { TracePoint } from '@/features/ear-lab/stage-room'
+import { formatPlain } from '@/lib/i18n/format'
 import { MERC_LINES } from '../merc-lines.messages'
 import { easeInOut, lerp, lineD, partialD, progress, tenth } from './draw'
 import { Glow, LitDefs, litIds, paint, RED, TEAL_PALE } from './kit'
@@ -123,7 +124,7 @@ export function LitStaircase(props: {
               class={styles.small}
               text-anchor="end"
             >
-              {value}
+              {formatPlain(value)}
               {props.unitShort}
             </text>
           </>
@@ -223,7 +224,7 @@ export function LitTracks(props: {
               stroke="rgb(255 255 255 / 7%)"
             />
             <text x={left} y={tenth(y(value) - 4)} class={styles.small}>
-              {value}
+              {formatPlain(value)}
               {props.unitShort}
             </text>
           </>

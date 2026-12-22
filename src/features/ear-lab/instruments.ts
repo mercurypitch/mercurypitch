@@ -12,8 +12,9 @@
 // ============================================================
 
 import { EAR_INSTRUMENTS } from '@/features/ear-lab/instruments.messages'
+import { readingText } from '@/features/ear-lab/reading-text'
 import type { FacultyId } from '@/lib/ear/drills'
-import { findThresholdDrill, formatThresholdReading } from '@/lib/ear/drills'
+import { findThresholdDrill } from '@/lib/ear/drills'
 import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { isProvisional } from '@/lib/ear/elo'
 import { scoreReading } from '@/lib/ear/mercury-index'
@@ -296,7 +297,7 @@ function thresholdReading(drillId: string): InstrumentReading | null {
   if (!reading) return null
   const unit = findThresholdDrill(drillId)?.unitShort ?? ''
   return {
-    value: formatThresholdReading(drillId, reading.value),
+    value: readingText(drillId, reading.value),
     unit,
     settling: reading.provisional === true,
   }

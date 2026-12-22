@@ -26,10 +26,12 @@ import type { JSX } from 'solid-js'
 import { createMemo, createSignal, For, onCleanup, onMount, Show, } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import { MercPresence } from '@/components/room-kit/MercPresence'
+import { readingText } from '@/features/ear-lab/reading-text'
 import type { ConfusionMatrix, TopConfusion } from '@/lib/ear/confusion-report'
 import { buildConfusionMatrix, topConfusions } from '@/lib/ear/confusion-report'
 import { findThresholdDrill, formatThresholdReading } from '@/lib/ear/drills'
 import { EAR_SUBSETS } from '@/lib/ear/subsets.messages'
+import { formatPlain } from '@/lib/i18n/format'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import type { CalibrationRunEntry } from '@/stores/ear-lab-store'
 import { calibrationHistory, earConfusions, thresholdHistory, } from '@/stores/ear-lab-store'
@@ -425,13 +427,14 @@ function TraceCard(props: {
   // eslint-disable-next-line solid/reactivity -- a card is made for one drill
   const drillId = props.drillId
   const unit = (): string => findThresholdDrill(drillId)?.unitShort ?? ''
-  // A reading as the plate and the bench write it (formatThresholdReading).
-  const reading = (value: number): string =>
-    formatThresholdReading(drillId, value)
+  // A reading as the plate and the bench write it.
+  const reading = (value: number): string => readingText(drillId, value)
   const format = (value: number): string => `${reading(value)} ${unit()}`.trim()
   // The axis prints its round ends without a trailing nought: "10 ¢".
-  const tick = (value: number): string =>
-    `${Number(reading(value))} ${unit()}`.trim()
+  const tick = (value: number): string => {
+    const round = Number(formatThresholdReading(drillId, value))
+    return `${formatPlain(round)} ${unit()}`.trim()
+  }
   const name = (): string => findThresholdDrill(drillId)?.name ?? drillId
   const faculty = stationOf(drillId) ?? 'resolution'
   const history = () => thresholdHistory(drillId)

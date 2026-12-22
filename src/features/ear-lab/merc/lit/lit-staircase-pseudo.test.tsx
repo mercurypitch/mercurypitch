@@ -10,6 +10,7 @@
 import { cleanup, render, screen } from '@solidjs/testing-library'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { TracePoint } from '@/features/ear-lab/stage-room'
+import { formatFixed } from '@/lib/i18n/format'
 import { PSEUDO_LOCALE, setAppLocale } from '@/lib/i18n/locale'
 import { neverAsked } from '@/tests/helpers/messages-asked'
 import { STILL_MS } from './clock'
@@ -42,7 +43,7 @@ it('names a run and a calibration through the language layer', () => {
       <LitStaircase points={RUN} reading={46} unitShort="" t={STILL_MS} />
       <LitTracks
         tracks={[RUN, [], RUN]}
-        readings={['9.4', null, '9.9']}
+        readings={[formatFixed(9.4, 1), null, formatFixed(9.9, 1)]}
         unitShort=""
         t={STILL_MS}
       />
@@ -56,7 +57,7 @@ it('names a run and a calibration through the language layer', () => {
   setAppLocale(PSEUDO_LOCALE)
   for (const name of names()) {
     expect(name).toMatch(/^⟦.*⟧$/u)
-    expect(name.replaceAll(/\b[ABC]\b/gu, '')).not.toMatch(/[a-z]/iu)
+    expect(name.replaceAll(/\b[ABC]\b/gu, '')).not.toMatch(/[a-z]|\d\.\d/iu)
   }
   expect(neverAsked('i18n:ear-lit-staircase')).toEqual([])
 })

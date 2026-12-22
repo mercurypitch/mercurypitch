@@ -65,8 +65,9 @@ const PSEUDO = /^⟦.*⟧$/su
 
 /** A letter the pseudo-language did not write. It accents every letter of a
  *  message, so a plain one inside the brackets is a word handed over as a
- *  value without coming through the layer, which a sweep lets pass. */
-const PLAIN = /[a-z]/iu
+ *  value without coming through the layer, which a sweep lets pass. Or a
+ *  number in the marks code types, which it writes in others (format.ts). */
+const PLAIN = /[a-z]|\d\.\d|%/iu
 
 /** The stations with a number of their own; Wild's is the Field Book's. */
 const MEASURED = STATION_ORDER.filter((faculty) => faculty !== 'wild')

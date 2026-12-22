@@ -29,7 +29,7 @@ import type { DriftWay } from '@/lib/ear/beat'
 import { resolveEarSubset } from '@/lib/ear/subsets'
 import { PULSE_TIMING } from '@/lib/ear/timing'
 import type { Locale } from '@/lib/i18n/locale'
-import { withLocale } from '@/lib/i18n/testing'
+import { holdsNumberByHand, withLocale } from '@/lib/i18n/testing'
 import type { PlaybackRuntime } from '@/lib/playback-runtime'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { earPlayerRating, recordIdentificationAnswer, resetEarLabStore, } from '@/stores/ear-lab-store'
@@ -399,9 +399,10 @@ export function linesNow(): string[] {
   return lines.filter((line): line is string => (line ?? '').trim() !== '')
 }
 
-/** The lines that still have a plain letter. */
+/** The lines that still have a plain letter, or a number in the marks code
+ *  types. */
 export const inEnglish = (lines: Iterable<string>): string[] =>
-  [...lines].filter((line) => /[a-z]/iu.test(line))
+  [...lines].filter((line) => /[a-z]/iu.test(line) || holdsNumberByHand(line))
 
 /** The lines with a word in them, in whichever language: a number alone, and
  *  a bracket the pseudo-language left beside an element, are none. */

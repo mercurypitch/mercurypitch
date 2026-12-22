@@ -41,7 +41,7 @@ import type { Message } from '@/lib/i18n/copy'
 import { definedCopies } from '@/lib/i18n/copy'
 import { PSEUDO_LOCALE, setAppLocale } from '@/lib/i18n/locale'
 import { pseudoLocalize } from '@/lib/i18n/pseudo'
-import { withLocale } from '@/lib/i18n/testing'
+import { holdsNumberByHand, withLocale } from '@/lib/i18n/testing'
 import type * as NativeBuild from '@/lib/native-build'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import type { PlaybackRuntime } from '@/lib/playback-runtime'
@@ -795,9 +795,13 @@ const SYLLABLE = word(SYLLABLES)
  *  called a song: data, the same in every language. */
 const DATA = word(`${SYLLABLES}|${NUMERALS}|C|E|Blue Moon|8f3a9c`)
 
-/** The lines in which a plain letter is left once the data is taken out. */
+/** The lines in which a plain letter is left once the data is taken out, or a
+ *  number in the marks code types. */
 const inEnglish = (lines: Iterable<string>): string[] =>
-  [...lines].filter((line) => /[a-z]/iu.test(line.replaceAll(DATA, '')))
+  [...lines].filter(
+    (line) =>
+      /[a-z]/iu.test(line.replaceAll(DATA, '')) || holdsNumberByHand(line),
+  )
 
 // ── What the walk met ───────────────────────────────────────────
 

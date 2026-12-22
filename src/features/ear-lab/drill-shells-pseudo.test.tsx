@@ -24,6 +24,7 @@ import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Rating } from '@/lib/ear/elo'
 import { listWords, subsetLine, subsetRatingLine } from '@/lib/ear/subsets'
+import { formatFixed } from '@/lib/i18n/format'
 import { setAppLocale } from '@/lib/i18n/locale'
 import { pseudoLocalize } from '@/lib/i18n/pseudo'
 import type * as NativeBuild from '@/lib/native-build'
@@ -170,7 +171,7 @@ function drawStairs(
       prompt={said('Two tones. Which one was higher?')}
       listenHint={said('Listen to the two tones…')}
       answerHint={said('Which one was higher?')}
-      levelLabel={() => '12.0¢'}
+      levelLabel={() => `${formatFixed(12, 1)}¢`}
       levelCaption={said('Gap')}
       unitLabel={said('cents')}
       unitShort="¢"

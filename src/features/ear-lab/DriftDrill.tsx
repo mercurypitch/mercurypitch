@@ -20,6 +20,7 @@ import { driftOnsetsMs, pickDriftWay } from '@/lib/ear/beat'
 import { findThresholdDrill } from '@/lib/ear/drills'
 import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { DRIFT_TIMING } from '@/lib/ear/timing'
+import { percentSign } from '@/lib/i18n/format'
 import { latestThresholdReading } from '@/stores/ear-lab-store'
 import type { ScheduledClick } from './click-synth'
 import { scheduleClick } from './click-synth'
@@ -29,6 +30,7 @@ import { useEarRoom } from './ear-room-context'
 import type { PadState } from './EarStage'
 import { Pads, StagePad } from './EarStage'
 import { MetronomeColumn } from './MetronomeColumn'
+import { readingText } from './reading-text'
 import { ThresholdDrillView } from './ThresholdDrillView'
 import type { StimulusApi } from './use-threshold-run'
 import { useThresholdRun } from './use-threshold-run'
@@ -134,11 +136,8 @@ export function DriftDrill(props: DriftDrillProps): JSX.Element {
   }
 
   /** How far the tempo drifts, in percent: its number, and with its sign. */
-  const drifts = () => {
-    const level = run.level()
-    return level < 3 ? level.toFixed(1) : level.toFixed(0)
-  }
-  const percent = () => `${drifts()}${EAR_DRILLS.shortTempo}`
+  const drifts = () => readingText('drift', run.level())
+  const percent = () => `${drifts()}${percentSign()}`
 
   return (
     <ThresholdDrillView
@@ -152,7 +151,7 @@ export function DriftDrill(props: DriftDrillProps): JSX.Element {
       levelCaption={DRIFT_DRILL.caption}
       levelLabel={percent}
       unitLabel={EAR_DRILLS.unitTempo}
-      unitShort={EAR_DRILLS.shortTempo}
+      unitShort={percentSign()}
       latestValue={() => latestThresholdReading('drift')?.value ?? null}
       run={run}
       instrument={() => (
