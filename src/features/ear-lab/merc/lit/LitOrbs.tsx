@@ -171,7 +171,8 @@ export function LitOrbs(props: ProgressionTrainProps): JSX.Element {
                     opacity={hundredth(revealed())}
                     data-part="numeral"
                   >
-                    {romanOf(reveal().degrees[k] ?? 1)}
+                    {reveal().numerals?.[k] ??
+                      romanOf(reveal().degrees[k] ?? 1)}
                   </text>
                 )}
               </Show>

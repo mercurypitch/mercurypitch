@@ -921,13 +921,14 @@ describe("Bassline in the Wild's words", () => {
     ])
 
     press('4')
-    expect(stage().status).toBe('Yes. Iv.')
+    expect(stage().status).toBe('Yes. iv.')
     expect(instrumentName()).toBe('2 chord orbs lifted to their roots: i to iv')
+    expect(drawn()).toEqual(['i', 'iv', 'i to iv'])
 
     await askNext()
     press('6')
     expect(await plateNow()).toMatchObject({
-      outcomes: [{ title: 'Iv' }, { title: 'Iv (answered VI)' }],
+      outcomes: [{ title: 'iv' }, { title: 'iv (answered VI)' }],
       slips: [{ expected: 'Fa', answered: 'Le' }],
     })
   })
