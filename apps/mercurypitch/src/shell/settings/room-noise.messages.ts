@@ -25,4 +25,6 @@ const EN = {
 
 export type RoomNoiseMessages = typeof EN
 
-export const ROOM_NOISE = /* @__PURE__ */ defineCopy('i18n:room-noise', EN)
+export const ROOM_NOISE = /* @__PURE__ */ defineCopy('i18n:room-noise', EN, {
+  es: () => import('./room-noise.messages.es'),
+})

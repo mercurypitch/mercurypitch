@@ -49,4 +49,6 @@ const EN = {
 
 export type LoopRailMessages = typeof EN
 
-export const LOOP_RAIL = /* @__PURE__ */ defineCopy('i18n:loop-rail', EN)
+export const LOOP_RAIL = /* @__PURE__ */ defineCopy('i18n:loop-rail', EN, {
+  es: () => import('./loop-rail.messages.es'),
+})

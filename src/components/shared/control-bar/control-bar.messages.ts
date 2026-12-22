@@ -39,4 +39,6 @@ const EN = {
 
 export type ControlBarMessages = typeof EN
 
-export const CONTROL_BAR = /* @__PURE__ */ defineCopy('i18n:control-bar', EN)
+export const CONTROL_BAR = /* @__PURE__ */ defineCopy('i18n:control-bar', EN, {
+  es: () => import('./control-bar.messages.es'),
+})

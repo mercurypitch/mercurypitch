@@ -149,6 +149,6 @@ const BUDGETS = {
 export const MIC_LATENCY = /* @__PURE__ */ defineCopy(
   'i18n:mic-latency',
   EN,
-  {},
+  { es: () => import('./mic-latency.messages.es') },
   { budgets: BUDGETS },
 )
