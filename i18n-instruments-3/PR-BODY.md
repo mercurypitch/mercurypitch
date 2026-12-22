@@ -50,28 +50,31 @@ in every language, and stay too.
 | Native builds with the store's contents and with all contents, each with its assert | 0 |
 | The web build's seven asserts | 0 |
 
-All but the builds ran again after the rebase onto the newest `main`, whose only overlap was two of the docs. The root's
-lint in full, `metrics:check`, the app's own check and tests, and the other builds are this pull request's own checks.
+All of these ran on these commits before a last rebase, which brought in #1608 (Piano's song list) and changed none of
+them; the web build ran two rebases earlier. The root's lint in full, `metrics:check`, the app's own check and tests, and
+the other builds are this pull request's own checks.
 
 - **Screenshots**, before against after, in a store build, upright, sideways and at a tablet's size: 228 of 228 are
-  identical to the pixel, and so is every word, those the canvas writes included. Guitar Night, which draws the same
-  view, in the web build: 6 of 6. 139 of the 141 strings are in a picture; pins and walks hold the other two.
-- **Sizes**: the native main chunk grows by 6.1 KB. Drum Night's and Piano Night's first paints do not change by a byte
+  identical to the pixel, and so is every word, those the canvas writes included. The 83 upright ones were taken again
+  just before the last rebase, with the same result. Guitar Night, which draws the same view, in the web build: 6 of 6. 139 of the 141
+  strings are in a picture; pins and walks hold the other two.
+- **Sizes**: the native main chunk grows by 5.3 KB. Drum Night's and Piano Night's first paints do not change by a byte
   (Drum Night 527,760 of 528,000). Guitar Night's grows by 2.1 KB, to 1,482 KB of its 1,800.
 
 ## Noticed, and left as it is
 
-All of these are on `main` today, in English.
+All of these are on `main` today, in English. Pull requests of their own follow for all but the "1 notes".
 
 - The riff tracker writes most notes twice, first as the note before, and a riff recorded after another can begin with the
-  last note of the one before, which the score counts.
+  last note of the one before, which the score counts. Seen with generated tones in place of the microphone's sound, and
+  not yet tried on a guitar.
 - While a riff is recorded its time stands at 0.0s and its notes are not to be seen, and once it is scored they do not take
   their green and red.
 - The tuner's string buttons never show which string is meant, and its last reading stays after a change of tuning.
 - "1 notes" in the riff tracker and on the 3D view's card.
 - The lists and sliders of the drum machine and the devices have no name for a screen reader.
 - The panels over the 3D view cover one another on a phone, and the tuner and the riff tracker cannot be scrolled to their
-  end with the phone held sideways. A pull request of its own follows for both.
+  end with the phone held sideways.
 
 ## Left for later
 

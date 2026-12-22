@@ -8724,3 +8724,11 @@ the room's options. So the pill waits for the website's own phase.
 - **Start messages** for shared-1, -2, -3 are up to date (each has one marker @@WHO@@). Next in line when a slot is free: shared-2, then shared-1, then shared-3.
 - **To tell the owner (new)**: on a phone held upright the Piano and Sing rooms have no "Import MIDI" (only sideways, on a tablet and on the web); a door in the song list would be a small addition, theirs to decide.
 - **For the later copy PR (new)**: "The desk's 2 strips, the The first playing" (a doubled article, a screen reader's line in the Ear Lab's Weight); the desk's note says "in the browser" on an iPad.
+
+## 22 Dec, 19:30 UTC
+
+- **#1608 merged** (7361b204c, Piano lists its imported songs), cleaned up. **#1609 open**: Guitar part 3 (3D view, tuner, riffs, drums, devices), head 247112559, subscribed. Merge on green pinned to that sha; then clean up `i18n-instruments-3`'s worktree, branch, `bundles`, `tmp`.
+- **The 3D view's layout and the tuner's reach (task 25)**: `feat/guitar-3d-overlays`, head 99b98f3a8 on f5a102437. After #1609: `git rebase --onto origin/main f5a102437 feat/guitar-3d-overlays`, tests, fill `@@GATES@@` in `guitar-3d/PR-BODY.md`, PR. A native build that has it was walked with `guitar-side/tools/reach.mjs`: every size reaches the end of the tuner and of the riff tracker.
+- **The riff tracker, tuner, devices, drums (task 30)**: `feat/guitar-riffs-and-tuner`, five commits on 99b98f3a8 (one is a fixup of the first: fold it with `--autosquash`). Typecheck 0, store build and assert 0, 35 new tests (24 fail on the old code), walked in the built app with a fake microphone that plays simulated strings (`guitar-riffs/tools/{wavs,walk,final,remaining}.mjs`, wavs in `guitar-riffs/wav`): main writes "E4 A3 A3 C4 E4 A3 A3 C4" for A3 C4 E4 twice, the branch the six notes. PR text `guitar-riffs/PR-BODY.md` with `@@GATES@@`. After the layout is on main: `git rebase --onto origin/main 99b98f3a8 feat/guitar-riffs-and-tuner`.
+- **Builders**: Cloud 2 (0b9a9342a, last gates), Ear Lab 8 (4b961772e and on, budgets done, gates next), **shared-2 started 19:22** (worktree i18n-shared-2, ports 5535 to 5539; its message is `briefs/prompts/sent-shared-2.txt`).
+- Preview servers of mine: 5472 (es-9 `all-2`), 5473 pid 10167 (guitar-riffs `store-1`), 5474 pid 10847 (main 196355a23 `all`).

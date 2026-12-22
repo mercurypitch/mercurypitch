@@ -87,7 +87,7 @@ W(E + 'desk-view.messages.es.ts',
   // ── The three drills' tiles ──
   colorTile: 'qué banda está realzada · {reading}',
   weightTile: 'qué versión pesa más · {reading}',
-  critiqueTile: 'qué le pasa a la mezcla · {rating}',
+  critiqueTile: 'qué defecto tiene · {rating}',
   unmeasured: 'sin medir',
 
   // ── Under the tiles, on a wide screen ──
@@ -124,6 +124,8 @@ W(E + 'desk-drills.messages.es.ts',
   weightQuestion: '¿Cuál tenía más peso en los graves?',
   weightPadsName: '¿Cuál pesaba más?',
   weightPad: select({ first: 'La primera', second: 'La segunda' }),
+  // 60 px from one to the other: without the article the two stay apart.
+  weightStrip: select({ first: 'Primera', second: 'Segunda' }),
   weightCaption: 'Realce',
   weightRight: select({
     first:
@@ -253,9 +255,10 @@ W(G + 'lit-desk.messages.es.ts',
 ''', same=('equalizer',))
 
 W(G + 'lit-discs.messages.es.ts',
-  "Stack's discs of light", [],
+  "Stack's discs of light",
+  ['', 'The lowest disc has room for nine letters: the root is `fund.`, for', '`fundamental`, beside figures such as `♭3` and `5`.'],
   'LitDiscsMessages', 'lit-discs', 'i18n:ear-lit-discs', '''\
-  root: 'fundamental',
+  root: 'fund.',
   semitones: 'semitonos',
 
   // ── The instrument's name, to a screen reader ──

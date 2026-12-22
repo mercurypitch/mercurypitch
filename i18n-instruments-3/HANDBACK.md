@@ -1,52 +1,46 @@
 # Phase 4d, instruments part 3: Guitar, the 3D view, the tuner, riffs, drums and devices: hand-back
 
-Branch `feat/native-v1-i18n-instruments-3`, worktree `/home/user/wt/i18n-instruments-3`, on origin/main **99a537116**
-(#1603). Head **7f15a96b0**, 6 commits, aetheris007 author and committer of each, no trailers, nothing pushed. The
-working tree is clean.
+Branch `feat/native-v1-i18n-instruments-3`, worktree `/home/user/wt/i18n-instruments-3`, on origin/main **196355a23**
+(#1607). Head **f5a102437**, 6 commits, aetheris007 author and committer of each, no trailers, nothing pushed. The
+working tree is clean. Your `feat/guitar-3d-overlays` stands on this head now, so I will not rewrite it.
 
 Every path below that is not in the repository is under
 `/tmp/claude-0/s/005646870485/scratchpad/i18n-instruments-3/`. In the logs, `before` is main at 5895c1e64 (the shared
-builds) and `after` is this branch at bada471f1, its head before the last rebase.
+builds) and `after` is this branch at bada471f1, its head before the rebases.
 
-**Where it stands.** The part is done. Nothing a person sees changes: the English diff ends 0, and all 234 pictures are
-main's to the pixel and to the word. Two gates need a word (see Gates). `vitest related` failed one test of 625 in each of
-its first three runs, another of Guitar Night's each time, and then passed whole three times out of three. The metrics'
-cheap script ends 1 for four counts it never collects. Everything else ends 0.
+**Where it stands.** The part is done. Nothing a person sees changes: the English diff ends 0, and every picture is main's
+to the pixel and to the word. Every gate ends 0 on the head but one, the metrics' cheap script, which ends 1 for four
+counts it never collects. `vitest related` needs a word all the same: it passes on the head, and it failed one test of
+625 in each of its first three runs, on the two heads before (see Gates).
 
-**The rebase came last.** Main moved by #1603 while the pictures were taken, with no file of mine but the two shared docs.
-Between bada471f1 and the head, my own changes differ by three budget numbers with their comment
-(`guitar-tools.messages.ts`) and one sentence in `CONVENTIONS.md`. So I ran the checks again on the head, and not the
-builds and the pictures. A budget ships as a plain number, so the head's bundle is three characters smaller than the one
-measured here, and otherwise the same.
-
-**Main is two commits further now** (#1604 and #1605, e038fa49e). They share no file with this branch, and
-`git merge-tree` merges the two without a conflict. I left the branch where its gates ran.
+**Two rebases came last**, over #1603 and then over #1604 to #1607. The only conflict was in `CONVENTIONS.md`, where
+#1607's note on budgets and one of mine met; both stand. My own changes since bada471f1 are three budget numbers with
+their comment (`guitar-tools.messages.ts`) and one sentence of that document. On the head I ran again every gate, both
+native builds, the pins on both commits, and the upright pictures. Not repeated: the web's build, the pictures held
+sideways and at a tablet's size, the mutants, and the count of complexity and cycles.
 
 **Things to know first**
 
 1. **The Spanish has nothing to follow.** No key was added to, changed in or removed from a module that was on main: four
    of those changed in their comments only. The two modules are new: `GUITAR_3D` (51 keys, 64 English strings) and
    `GUITAR_TOOLS` (55 keys, 77).
-2. **Your `feat/guitar-3d-overlays` stands on a copy of this branch from 17:08 UTC** (22baa90eb). It goes on top of this
-   head without a conflict: `git merge-tree --merge-base=22baa90eb HEAD feat/guitar-3d-overlays` ends 0. This branch has
-   four things the copy does not: the notes in `CONVENTIONS.md`; `source`, `detected` and `scoring` at 9 characters in
-   place of 10, with their comment; one line of the riffs' walk that now reads its plain words more strictly; and #1603.
-   So take this branch for the move, and only your three fixes from yours (b5a07e904, b75bab25e, fe9f1ef8d).
-3. **I found a defect worth a fix of its own: the riff tracker writes most notes twice, first as the note before**, and a
-   riff can score a hit for a note nobody played. Cause and two repairs, tried in a probe, are under "Noticed and left
-   alone". Three smaller ones in the tuner and the riffs stand beside it.
-4. **"NOW" stays in the code**, though the plan listed it: only the website's Guitar Night draws it (decision 1).
+2. **I found a defect worth a fix of its own: the riff tracker writes most notes twice, first as the note before**, and a
+   riff can score a hit for a note nobody played. I saw it with generated tones, not on a guitar. The causes and two
+   repairs, tried in a probe, are under "Noticed and left alone", with five smaller defects of the riffs and the tuner.
+3. **"NOW" stays in the code**, though the plan listed it: only the website's Guitar Night draws it (decision 1).
+4. **Your 662e4f5c7 raises six of my budgets** (`untitled`, `bar`, `shift`, `score`, `combo`, `you`). The glossary's table
+   below says what that lets in.
 
 ## Commits, oldest first
 
 | Commit | What |
 | --- | --- |
-| 68594554a | test(i18n): Pin the English of the 3D tab and the Guitar's tools |
-| b5fe98f36 | feat(i18n): Move the 3D tab's words to messages |
-| 8fb1ed96d | feat(i18n): Move the Guitar's riffs, drums, tuner and devices to messages |
-| 9e730450e | test(i18n): Walk the 3D tab and the Guitar's tools in the pseudo-language |
-| 95da66794 | feat(i18n): Measure the tight slots of the 3D tab and the Guitar's tools |
-| 7f15a96b0 | docs(agent): Note a row that scrolls, a canvas at rest and a turn in one call |
+| ad611b4a6 | test(i18n): Pin the English of the 3D tab and the Guitar's tools |
+| c6e0574bf | feat(i18n): Move the 3D tab's words to messages |
+| d387b13df | feat(i18n): Move the Guitar's riffs, drums, tuner and devices to messages |
+| 836a2749e | test(i18n): Walk the 3D tab and the Guitar's tools in the pseudo-language |
+| 7de1f5b97 | feat(i18n): Measure the tight slots of the 3D tab and the Guitar's tools |
+| f5a102437 | docs(agent): Note a row that scrolls, a canvas at rest and a turn in one call |
 
 ## What moved, file by file
 
@@ -96,11 +90,11 @@ is left:
   tuner names those two strings itself now, by their ids.
 - A line for the console (`DrumMachinePanel.tsx:96`), and names of keys.
 
-## Pin tests (commit 68594554a, untouched since)
+## Pin tests (commit ad611b4a6, untouched since)
 
 Four files, 78 tests. Run in a copy of the commit itself, before any English moved, and in a copy of the head: 4 files
-and 78 tests passed on both, exit 0 (`logs/final/pins-both.log`; the script first compares each copy's `src` with its
-commit, blob for blob). They pass on the rebased head too.
+and 78 tests passed on both, exit 0 (`logs/rebased-2/pins-both.log`; the script first compares each copy's `src` with its
+commit, blob for blob).
 
 | File | Tests | Holds |
 | --- | ---: | --- |
@@ -112,8 +106,8 @@ commit, blob for blob). They pass on the rebased head too.
 ## The English diff
 
 `node scripts/i18n-english-diff.mjs origin/main HEAD` on the head: **exit 0, "the static English held"**, 205 static
-strings the same on both sides (`logs/rebased/english-diff.log`; the same list as on bada471f1). What it lists reads the
-same once drawn:
+strings the same on both sides (`logs/rebased-2/english-diff.log`; the same list on all three heads). What it lists reads
+the same once drawn:
 
 | Only at the fork | Only at the head | Pin |
 | --- | --- | --- |
@@ -128,7 +122,7 @@ main's "Toggle MIDI keyboard". Main drew the id. Its pins are in `guitar-tab-3d-
 watches, with nothing heard or due", and the table after it. The other counts it lists are the same string written
 another number of times, such as "Clear" (3 and 1).
 
-## Pseudo-language walks (commit 9e730450e)
+## Pseudo-language walks (commit 836a2749e)
 
 Two files, 38 tests: the 3D view (19) and the tools (19). Each opens a state in English, changes to the pseudo-language
 with the screen open, and reads it again for a plain letter. Each file ends with `neverAsked` over its whole module, so
@@ -143,7 +137,7 @@ left; it names nothing now.
 and those that still hold a plain letter. Part 2's walks have the same function inside, as `changed`: a later part can
 let them share this one.
 
-## Budgets, and how they were measured (commit 95da66794)
+## Budgets, and how they were measured (commit 7de1f5b97)
 
 Characters as written, placeholders included, measured in a store-contents build at 390 by 844. A slot's width over the
 wider of an English and a Spanish sample's average advance in its own font. The comment over each `BUDGETS` has the
@@ -160,24 +154,30 @@ To know about:
 - **The bar scrolls sideways** (1,272 px in a window of 338), so it cuts no word off. Its limits keep together what a
   player reads together: three switches, the speed beside its three choices, a step beside the loop's button.
 - **`bar`, `shift`, `score`, `combo`, `you` have the English's length**, because the English overfills the status here.
-  Your b75bab25e gives them 8.
+  Your 662e4f5c7 gives them 8.
 - **`bend` has the English's length** (13): "hold 1.5 st" is 44 px and reaches the next fret's note already.
 - **The three stops of the signal flow are 62 px each**: 9 characters for a name, 8 for what stands under it.
 - **No budget**: what wraps (the riff tracker's first line, the devices' sentence), and names and tips.
 
 ## Builds, chunk lists, sizes
 
-I made three, once each, on bada471f1. Main's side is `$S/base/5895c1e64/{store,all,web}`.
+Both native builds are the head's, and main's side is `$S/base/196355a23/{store,all}`. The web's build is bada471f1's,
+against `$S/base/5895c1e64/web`.
 
-| | main 5895c1e64 | this branch | |
+| Scripts, styles and pages | main | this branch | |
 | --- | ---: | ---: | ---: |
-| native main chunk, store contents | 4,599,358 | 4,605,443 | +6,085 bytes |
-| the whole store bundle | 15,889,403 | 15,895,488 | +6,085 |
-| native main chunk, all contents | 4,606,345 | 4,612,430 | +6,085 |
-| the web's `dist`, all of it | 24,165,390 | 24,171,222 | +5,832 |
+| native main chunk, store contents | 4,599,113 | 4,604,441 | +5,328 bytes |
+| the whole store bundle | 15,887,072 | 15,892,400 | +5,328 |
+| native main chunk, all contents | 4,606,027 | 4,611,348 | +5,321 |
+| the web's `dist`, all of it, before the rebases | 24,165,390 | 24,171,222 | +5,832 |
 
-The same files on both sides (276, 280 and 720), none new, none gone (`logs/final/chunks-{store,all,web}.txt`). In the
-native bundles only the main chunk changed size. `assert-bundle.mjs` passed on both.
+The same files on both sides (277, 281 and 720), none new, none gone (`logs/rebased-2/chunks-{store,all}.txt`,
+`logs/final/chunks-web.txt`; main's shared list for all contents leaves out its two HTML files, which are there, at the
+same size). In the native bundles only the main chunk changed size. `assert-bundle.mjs` passed on both.
+
+**#1607 leaves the budgets out of a build**, and my two modules hand theirs over in the one form it knows. That took 757
+bytes off what this part costs the app. It edits each module's text as it is built, so I read the built chunk: every
+string of the two modules is in it, and no limit is (`tools/words-in-bundle.mjs`, `tools/budget-bytes.mjs`).
 
 **I made the web's build** because Guitar Night draws this view, and because the bar reads three shared modules, which
 could have moved into a chunk that Drum Night loads. They did not:
@@ -187,11 +187,11 @@ could have moved into a chunk that Drum Night loads. They did not:
   reads `GUITAR_3D` for the marks beside a bent string. `index.html` and its five doors go from 4,557 to 4,563 KB of 5,400.
 - `build:e2e` itself ended 1, at Glassworks' staging step, which needs files from Git LFS that this machine does not have
   (main's shared build ends the same way). Its seven asserts all ended 0 (`logs/final/web-assert.log`).
+- **The rebases leave that result standing.** From its entry, Drum Night's page reaches none of my files and none of the
+  64 that main changed since (`tools/reach.mjs`, `logs/rebased-2/drum-night-reach.log`), and nothing main changed reads
+  the three shared modules.
 
-**The other three are the pull request's**: without Cloud, and the two store binaries.
-
-**Budgets ship, though only a test reads them** (shared part 4 reported it first): 80 tables, 12 KB of the native main
-chunk; 51 tables, 6.8 KB, on `index.html`; none on Drum Night (`tools/budget-bytes.mjs`).
+**Left to the pull request**: the build without Cloud, the two store binaries, and the web's on the head.
 
 ## Screenshots
 
@@ -199,12 +199,14 @@ chunk; 51 tables, 6.8 KB, on `index.html`; none on Drum Night (`tools/budget-byt
 820: the bar a window at a time, the dial, the loop, a song played on a MIDI keyboard with each kind of hit, the card at
 each grade, the bent strings; riffs recorded, scored and missed; the drums with each preset and under the three modes that
 have them; the tuner in tune, close, sharp and flat, on both E strings, on a string chosen by hand and in its five
-tunings; the devices with names and without. It writes the words of each
-beside the picture, the canvas's too. The page's clock, its chance, its microphone and its keyboard are fixed.
+tunings; the devices with names and without. It writes the words of each beside the picture, the canvas's too. The page's
+clock, its chance, its microphone and its keyboard are fixed.
 
-- **Main's store build against mine**: 228 of 228 pictures identical, pixel for pixel (`logs/compare-shots.log`), and 228
-  of 228 the same in every word, name, tip and canvas text (`logs/compare-said.log`). Nothing in the console, and the only
-  other host asked for, `api-dev.mercurypitch.com`, was refused.
+- **Main's store build against mine**, at 5895c1e64 and bada471f1: 228 of 228 pictures identical, pixel for pixel
+  (`logs/compare-shots.log`), and 228 of 228 the same in every word, name, tip and canvas text (`logs/compare-said.log`).
+  Nothing in the console, and the only other host asked for, `api-dev.mercurypitch.com`, was refused.
+- **The same on the head**, f5a102437 against 196355a23: the 83 upright pictures, which cover every state, are identical in
+  pixels and in words (`shots/head-before`, `shots/head-after`, `logs/rebased-2/compare-{shots,said}.log`).
 - **Guitar Night** on the two web builds, at 1280 by 800 and 390 by 844, with a tab of bent strings: 6 of 6 identical, in
   pixels and in words (`logs/night-compare.log`).
 - **All 3D pictures show the 2D canvas renderer** (`Canvas2dTabRenderer`). It is the only one there is:
@@ -214,53 +216,63 @@ beside the picture, the canvas's too. The page's clock, its chance, its micropho
 - **139 of the 141 strings are in a picture** (`logs/pseudo-reached.log`). The two that are not are "Untitled tab" (the
   room opens with a melody loaded, and no file I opened left its song without a name) and the text inside the canvas,
   which only a screen reader meets. The pins and the walks hold both.
-- **One picture is mislabeled**: in `shots/before` and `shots/after`, `*-riff-cleared.png` shows the riff after a press on
-  "Set" with an empty field, not on "Clear" (my script took the panel's last button). I took the riff tracker's 37
+- **Two pictures of the first round are not what their names say.** In `shots/before`, `after` and `pseudo`,
+  `*-riff-cleared.png` shows the riff after a press on "Set" with an empty field, not on "Clear" (my script took the
+  panel's last button), so `*-riff-target.png`, the next, has the old riff in it still. I took the riff tracker's 37
   pictures again with "Clear" pressed, on both builds: 37 of 37 identical, in pixels and in words (`shots/riff-before`,
-  `shots/riff-after`, `logs/riff-again.log`). The script in `tools/` is right now.
+  `shots/riff-after`, `logs/riff-again.log`). The script is right now, and the head's pictures were taken with it.
 
 To look at: `shots/after/up-3d-card-perfect.png`, `up-3d-live-hit.png`, `up-riff-missed-scored.png`, `up-tuner-low-e.png`,
 `up-devices-midi.png`, `up-drums-playing.png`, and the same names in `shots/pseudo`.
 
 ## Gates
 
-Each ran on bada471f1 (logs in `logs/final/`) and all but the builds again on the head, 7f15a96b0 (`logs/rebased/`, codes
-in each `exit-codes.txt`):
+Each on the head, f5a102437 (logs and codes in `logs/rebased-2/`), unless its last column says otherwise:
 
-| Gate | bada471f1 | 7f15a96b0 | |
-| --- | ---: | ---: | --- |
-| root typecheck, app typecheck | 0, 0 | 0, 0 | |
-| ESLint, prettier, over the changed files | 0, 0 | 0, 0 | one warning, `solid/reactivity` at `GuitarTab3DView.tsx:445`, is main's |
-| `vitest related` over the changed files | **1** | **1, 1**, then 0, 0, 0 | 48 files, 625 tests; see below |
-| my pins, on the commit before the move and on the head | 0, 0 | 0 | 4 files, 78 tests |
-| `src/lib/i18n` (the budgets of the root's modules) | 0 | 0 | 9 files, 151 tests |
-| the tests that read sources as text | 0 | 0 | 63 files, 1,236 tests |
-| the app's catalogs test | 0 | 0 | 4 tests |
-| the app's tests related to the changed files | 0 | 0 | there are none (the same command finds 20 files for `voice-names.messages.ts`) |
-| English diff | 0 | 0 | above |
-| `gen-agent-index --check`, `git diff --check` | 0, 0 | 0, 0 | |
-| layers, over the 28 changed files; `scan-added` | 0, 0 | 0, 0 | 0 new, 0 gone; nothing found |
-| store contents and all contents, each with `assert-bundle.mjs` | 0, 0 | not again | above |
-| the web build's seven asserts | 0 | not again | `build:e2e` itself ends 1 at a step that needs Git LFS, as main's does |
-| the metrics' cheap counts (`metrics-cheap.mjs --check`) | 1 | 1 | no count it collects has grown; it exits 1 because it does not collect the other four, complexity and cycles (next row) |
-| complexity and import cycles of my files, on main and on the head (`tools/complexity-both.sh`) | 0, 0 | not again | the same ten functions over 15 with the same values, and the same 5 cycles |
+| Gate | Exit | |
+| --- | ---: | --- |
+| root typecheck, app typecheck | 0, 0 | |
+| ESLint, prettier, over the changed files | 0, 0 | one warning, `solid/reactivity` at `GuitarTab3DView.tsx:445`, is main's |
+| `vitest related` over the changed files | 0 | 48 files, 625 tests; see below |
+| my pins, on the commit before the move and on the head | 0, 0 | 4 files, 78 tests |
+| `src/lib/i18n` (the budgets of the root's modules) | 0 | 9 files, 151 tests |
+| the tests that read sources as text | 0 | 63 files, 1,236 tests |
+| the app's catalogs test | 0 | 4 tests |
+| the app's tests related to the changed files | 0 | there are none (the same command finds 20 files for `voice-names.messages.ts`) |
+| English diff | 0 | above |
+| `gen-agent-index --check`, `git diff --check` | 0, 0 | |
+| layers, over the 28 changed files; `scan-added` | 0, 0 | 0 new, 0 gone; nothing found |
+| store contents and all contents, each with `assert-bundle.mjs` | 0, 0 | `logs/final/{store-2,all-2}-{build,assert}.log` |
+| the metrics' cheap counts (`metrics-cheap.mjs --check`) | **1** | it names no count that has grown; it ends 1 because it does not collect the other four, complexity and cycles (last row) |
+| the web build's seven asserts | 0 | on bada471f1; `build:e2e` itself ends 1 at a step that needs Git LFS, as main's does |
+| complexity and import cycles of my files, on main and here (`tools/complexity-both.sh`) | 0, 0 | on bada471f1: the same ten functions over 15 with the same values, and the same 5 cycles |
 
-**`related`, in full.** Three runs, three failures, each a wait in one of Guitar Night's own app tests that ran out of time:
-"replaces a paused score and its pinned playback with a new silent rehearsal" (`GuitarNightScoreReplacement.test.tsx`, on
-bada471f1), "does not turn a topbar sign-in into a separation request" (`guitar-night-separation-auth.test.tsx`), and,
-with one worker, "queues audio until preparation is chosen..." (`guitar-night-song-library.test.tsx`). Each file passes
-alone. Ear part 2 had met the first one before.
+**`related`, in full.** It failed in each of its first three runs, on the two heads before this one, each time at another
+test of Guitar Night's own app: "replaces a paused score and its pinned playback with a new silent rehearsal"
+(`GuitarNightScoreReplacement.test.tsx`, on bada471f1), "does not turn a topbar sign-in into a separation request"
+(`guitar-night-separation-auth.test.tsx`) and, with one worker, "queues audio until preparation is chosen..."
+(`guitar-night-song-library.test.tsx`), both on 7f15a96b0. It has passed in all four runs since, the head's among them.
 
-Three in three is more than I wanted to put down to luck, since Guitar Night draws this view. So I ran the whole set on
-main's code and on mine, in turns, so that both met the same load (`tools/related-both.sh`, `logs/rebased/related-both.log`):
-three rounds, and every run passed, 42 files and 509 tests on main, 48 and 625 here. The three files by themselves passed
-six times of six on both sides (`logs/rebased/night-both.log`), and the three tests take as long here as on main (at most
-1.26 seconds here and 1.42 there: `tools/three-tests.mjs`). By then the machine's load had come down to between 7 and 11; it had
-stood at up to 25 while the third failing run went. So I take it for the machine and not for this branch, but **I have not
-seen main fail in the same way today**: if the pull request's own run fails one of the three, look at this first.
+Three in three is more than I wanted to put down to luck, so I looked for a way in which this branch could do it:
+
+- **By what loads.** The branch adds one module of messages to the 358 files that Guitar Night's app loads at the start,
+  and three (the bar's two and the score's) to what its 3D stage loads later (`logs/rebased-2/guitar-night-reach.log`).
+  The second test waits one second, testing-library's default, for the account button, and the third four seconds for a
+  file and two ports. Those come by other lazy imports, and none of them reaches a file of mine (`tools/reach.mjs`). The
+  first plays in the tab room, which has the stage. It ran past the five seconds a whole test has, and its log does not
+  say at which wait.
+- **By the clock**, which would show those modules if they mattered. The whole set on main's code and on mine, in turns, so
+  that both met the same load (`tools/related-both.sh`, `logs/rebased/related-both.log`): three rounds, every run passed,
+  42 files and 509 tests on main, 48 and 625 here. The three files alone passed six times of six on both sides
+  (`logs/rebased/night-both.log`), and the three tests take as long here as on main (at most 1.26 seconds here and 1.42
+  there: `tools/three-tests.mjs`).
+
+So I take it for the machine, whose load stood at up to 25 during the third failure, and not for this branch. **I have not
+seen main fail in the same way today.** Ear part 2 had met the first test on another branch, and #1570 gave its import
+more time. `guitar-night-separation-auth.test.tsx:223` still waits the one second and may want the same.
 
 **Left to the pull request's own checks**: the root's whole lint and format, `metrics:check` as a whole, the app's whole
-`pnpm check`, `test:scripts` (I touched no script), `pr:validate`, and the three other builds.
+`pnpm check`, `test:scripts` (I touched no script), `pr:validate`, and the builds named above.
 
 ## An existing test I edited
 
@@ -289,9 +301,9 @@ None.
 - **The same English on main in more than one module**, not shared because the slots or the meanings differ: Octave down
   and up, Speed, Mic (`sing-options`); Speed (`piano-room`); Loop, Stop, Play, Ready, `{seconds}s` (`guitar-modes`); MIDI
   (`karaoke-song-card`); Review, `{n} st`, `{n} pts` (`progress-share`); Score (`midi-picker`); You (`leagues`,
-  `legend-room`, `more`); Clear (`storage`, `ear-room`, `sing-room`); Play again (`sing-room`); Dismiss (`verify-email`);
-  Stopped (`plate`). A Spanish for one is a good first guess for the other. "Close" is not: in the tuner it means nearly
-  in tune.
+  `legend-room`, `more`); Clear (`storage`, `ear-room`, `sing-room`); Play again (`sing-room`, `karaoke-room`); Playing
+  (`karaoke-room`); Dismiss (`verify-email`); Stopped (`plate`). A Spanish for one is a good first guess for the other.
+  "Close" is not: in the tuner it means nearly in tune.
 - **Fixtures**: `tab-3d.fixture.ts` (`controlsAt`, `noteAt`, `judgedAs`, and `marksDrawn`, which gives back what the canvas
   was asked to write), `riff-tracker.fixture.ts` (`riffAt`), `guitar-tools.fixture.ts` (`drumsAt`, `deviceNamed`,
   `devicesAt`), and the helper `language-turned.ts`.
@@ -310,7 +322,7 @@ it has a row, what main's Spanish says already, and guesses of mine.
 | `GUITAR_TOOLS.drumName`, the crash cymbal | 7 | "Platillo", 8 | "Crash" |
 | `GUITAR_TOOLS.targetHint` | 29 | "p. ej. E4, G4, A4 o 64, 67, 69", 30 | "ej. E4, ..." |
 | `GUITAR_3D.bend` | 13 | "suelta {amount}", "sostén {amount}", 15 | four letters before the amount, as "hold" has |
-| `GUITAR_3D.bar`, `shift`, `score` | 3, 5, 5 | "Compás", 6; "Transp.", 7; "Puntos", 6 | all three, once your b75bab25e gives them 8 |
+| `GUITAR_3D.bar`, `shift`, `score` | 3, 5, 5 | "Compás", 6; "Transp.", 7; "Puntos", 6 | all three, once your 662e4f5c7 gives them 8 |
 
 "Combo x{n}" fits `combo` by its characters, but from ten on it is cut at the edge, as the English is.
 
@@ -342,6 +354,8 @@ Worth knowing beyond them:
   had excused.
 - A tool copied from another part can name its worktree in an import. `once-children.mjs` did, and that worktree is gone.
   `tools/once-children.mjs` is a copy that runs (it finds nothing in the ten files).
+- **This machine has no `ss` and no `lsof`.** A check of the ports made with one, its errors hidden, says "none" whatever
+  runs. `tools/listening.py <ports>` reads `/proc/net/tcp`.
 
 ## What is left for the next part
 
@@ -352,11 +366,12 @@ Nothing of this part's ten files but what is listed as left in English. With thi
 
 **Defects on main** (none is in `BUGS.md`):
 
-- **The riff tracker writes most notes twice, first as the note before.** In the built app three plucks, A3, C4 and E4, gave
+- **The riff tracker writes most notes twice, first as the note before.** In the built app three notes, A3, C4 and E4, gave
   "Recorded (5 notes)": A3 A3 C4 C4 E4 (`shots/after/up-riff-whole.png`). A riff of A3, F#4 and G#4 recorded after it began
   with an E4 nobody played (E4 A3 A3 F#4 G#4), and the score counted that E4 as a hit: 67 % where 33 % is right
-  (`up-riff-missed-scored.png`). Two causes, both seen in a probe that runs main's detector through the page's own steps
-  (`tools/riff-probe/first-note.mjs`; it gives the app's notes, one for one):
+  (`up-riff-missed-scored.png`). **The notes were pure tones that my script puts in place of the microphone's sound, not a
+  guitar, so try it on a real one before a repair.** Two causes, both seen in a probe that runs main's detector through
+  the page's own steps (`tools/riff-probe/first-note.mjs`; it gives the app's notes, one for one), the second there alone:
   - The detector answers a new note with the median of its last readings, and keeps them through a silence
     (`packages/pitch-engine/src/pitch-detector.ts:664`). It has a `resetHistory()`, which this loop never calls
     (`useGuitarPracticeController.ts:927` to 934). Calling it after three silent frames gave A3 C4 E4.
@@ -374,23 +389,22 @@ Nothing of this part's ten files but what is listed as left in English. With thi
 - **After a change of tuning the tuner keeps the last reading** until a string is heard: the result is set only by the loop
   (`GuitarTuner.tsx:265` on main).
 - **In the Riff Tracker the bar's MIDI button does nothing that lasts.** The mode takes the microphone back
-  (`GuitarContext.tsx:290`), which disconnects MIDI (`useGuitarPracticeController.ts:262`). I pressed it in the built app: the
-  microphone stayed on, the button unlit, and three keys wrote nothing (`shots/explore-midi`). That may be meant, but the
-  button does not say so.
-- **Mended on your branch already**: the panels that covered one another over the 3D view on a phone (b75bab25e), and the
-  tuner and the riff tracker held sideways, whose lower half could not be reached (fe9f1ef8d).
+  (`GuitarContext.tsx:290`), which disconnects MIDI (`useGuitarPracticeController.ts:262`). I pressed it in the built app:
+  the microphone stayed on, the button unlit, and three keys wrote nothing (`shots/explore-midi`). That may be meant, but
+  the button does not say so.
+- **Mended on your branch already**: the panels that covered one another over the 3D view on a phone (662e4f5c7), and the
+  tuner and the riff tracker held sideways, whose lower half could not be reached (99b98f3a8).
 
 **Others:**
 
 - English slips on main, kept word for word: "Recorded (1 notes)", "1 notes · 1× combo".
 - "Preset", "BPM", the drums' names beside their volumes, "Input" and "Output" are not tied to the controls they stand
   before, and those controls have no other name for a screen reader (`DrumMachinePanel.tsx`, `AudioDeviceSettings.tsx`).
-- **Budgets ship** (above).
 
 ## Housekeeping
 
-- My preview servers (5490 to 5494) are stopped, by their PIDs, and nothing of mine listens on those ports. The scratch
-  copies of the tree are deleted. The bundles, pictures, logs and tools are in this folder.
+- My preview servers are stopped, by their PIDs, and nothing listens on 5490 to 5494. The scratch copies of the tree are
+  deleted. The bundles, pictures, logs and tools are in this folder.
 - `vite preview` ran the repository's own staging, which fetched the stems of the Karaoke examples from the project's
   public bucket into the worktree's ignored folders. Nothing else left the machine: every other request the built app made
   was refused.
