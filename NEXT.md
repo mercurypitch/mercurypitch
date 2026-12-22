@@ -8415,3 +8415,19 @@ the room's options. So the pill waits for the website's own phase.
 **For the owner to decide, no hurry**: scripts/i18n-english-diff.mjs exits 1 for Ear Lab 3 on ten strings ("three times" to "twelve times") that the old code built when it ran (`counted(count, 'time')`). The builder was refused an edit that teaches the script to read a helper named `counted` ("Undermining Oversight"): the lead does not make it either. Goes in the PR text as exit 1 with the pin that holds the ten.
 
 **Next in the queue**: progress-3, instruments-1, instruments-3, karaoke-1, karaoke-3, ear-5 (free to start); ear-4 after 3 and 6; ear-7 + 8 after 6; instruments-2 after 1; karaoke-2 after 1 and 3. Small PRs: lazy-waits patch, English copy polish.
+
+## 22 Dec, 04:36 UTC
+
+**MERGED**: #1569 (Spanish part 3). **main is 29757bbe9.** Shared bases (`bin/base-build`) exist for 49638d6d6 only; make 29757bbe9's before the next builder starts.
+
+**#1570 OPEN** ("test: Give two lazy imports the time a loaded machine needs", `feat/native-v1-lazy-waits`, head cc8c66f4a, worktree lazy-waits): checks running, subscribed. Merge on green, then clean up.
+
+**Spanish part 4** (`feat/native-v1-i18n-es-4`, worktree i18n-es-4, head ee7d17046, 8 commits, rebased onto 29757bbe9 and PUSHED): gates 0 so far (root tests 1,425, app tests 3,329, typecheck, the app's check, test:scripts, pr:validate; metrics running). Walks with `i18n-es-4/walk4/` on the bundle es4-b at port 5471: Spanish 390 done; English 390 and Spanish 320 running; English 320 to start; then `compare-walk.mjs`, PR text, PR. A second reader for its twelve newest catalogs (Ear Lab 2, Progress 1, Progress 4) when an agent slot is free.
+
+**Seen at 320 px, in both languages** (so a small fix of its own, not the Spanish): on the Ear Lab's bench a station's title runs over its card ("Resolution", "Canciones") and its drills' line is cut; in Leap's twelve pads the names that wrap push the short name over the pad's edge. `@container merc-pads (max-width: 22rem)` in `merc/room.module.css` styles `.pads`, which IS that container, so those column rules never apply. 320 px is real: iOS 16 is the floor, and Display Zoom gives 320 points on ordinary iPhones.
+
+**Phase 5's plan is written**: `i18n/cloud-parts.md`, two parts (cloud-1 the offer, the subscription, the month's songs, the free runs; cloud-2 the import, its queue, review access), both free to start beside anything; `briefs/prompts/make.py` knows them (keys cloud-1, cloud-2). Phase 6's plan is next.
+
+**Agents 3 of 3**: Ear Lab 3 (builder), Ear Lab 6 (builder), Progress 2 (builder) (ports as before).
+
+**Next in the queue** (prompts made with make.py, make each again at its start): instruments-1 and karaoke-1 first, then ear-5, progress-3, instruments-3, karaoke-3, cloud-1, cloud-2; ear-4 after 3 and 6; ear-7 + 8 after 6; instruments-2 after 1; karaoke-2 after 1 and 3.

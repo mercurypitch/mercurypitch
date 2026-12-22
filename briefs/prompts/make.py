@@ -14,6 +14,10 @@ INS = dict(plan='instruments-parts.md', add='i18n-move-4cde.md', addnote=PRO['ad
            family='instruments')
 KAR = dict(plan='karaoke-parts.md', add='i18n-move-4cde.md', addnote=PRO['addnote'],
            sections='"What this split stands on" and "Shared files each part touches"', family='karaoke')
+CLO = dict(plan='cloud-parts.md', add='i18n-move-4cde.md',
+           addnote="the addendum of phases 4c to 4e, whose decisions and shared rules hold here too",
+           sections='"What this split stands on" (every module here is a Cloud module: its three steps, and the markers that stay whole) and "Left out of both parts"',
+           family='cloud')
 
 PARTS = {
  'progress-1': dict(PRO, n=1, phase='4e', title="the Progress record's words",
@@ -46,12 +50,18 @@ PARTS = {
  'instruments-3': dict(INS, n=3, phase='4d', title='Guitar, the 3D view, the tuner, riffs, drums and devices',
    heading='Part 3: Guitar: the 3D view, the tuner, riffs, drums and devices',
    focus="Four of your files have no test: pin their words in a new test on the code before the move. Measure the 3D view's bar of chips and the drum machine's name column at 390 px, and write each budget down. The web's Guitar Night draws the 3D view too: run its tests and look at it once."),
+ 'cloud-1': dict(CLO, n=1, phase='5', title="the offer, the subscription, the month's songs and the free runs",
+   heading="Part 1: The offer, the subscription, the month's songs and the free runs",
+   focus="These are the words a singer reads before paying, and the ones the stores' reviewers check: the English does not change by a character, and each message says in its note what it promises. Your part moves Cloud sentences, so make the build without Cloud yourself, before and after. `free-taste.ts` is read by shared code: its messages may only be read inside the branch that folds."),
+ 'cloud-2': dict(CLO, n=2, phase='5', title='the import of a song, its queue, and review access',
+   heading='Part 2: The import and its queue, and review access',
+   focus="Your part moves Cloud sentences, so make the build without Cloud yourself, before and after. `karaoke-import-queue.ts` stands one line under the 800-line ratchet. Pin every state of the queue and every refusal of a file first, at one song and at several, on a phone and on a tablet."),
  'ear-3': dict(EAR, n=3, phase='4b', title="Merc's lines and the day's close",
    heading="Part 3: Merc's lines and the day's close",
    focus="You are the only Ear Lab part that edits `assert-bundle.mjs`: file the new Cloud module's id, and keep the four markers whole, character for character, each inside one message. The Cloud side of each choice goes in one `.cloud.messages.ts` outside `merc/`, the side without Cloud in the plain module, and `bundle-languages.test.mjs` counts one surface more. Keep the Cloud file out of the tree until the base's asserts have run. The number words follow the shape part 1 settled: read its notes in CONVENTIONS and its hand-back. In `merc-lines.ts`, `counted()` is such a count, `untouchedLine` needs one sentence for a drill and one for a set, and the title \"Calibration\" reads part 1's `THRESHOLD_DRILL.calibration`. In `path.ts` a faculty glued into a sentence becomes a `select` by faculty."),
  'ear-4': dict(EAR, n=4, phase='4b', title="Merc's bench, the drill room, the plates and the report",
    heading="Part 4: Merc's bench, drill room, plates and report",
-   focus="Read the words parts 1 to 3 moved (the end plate, `ear-sound`, the catalogue's names, Merc's lines) and never write a second message for one of them."),
+   focus="Read the words parts 1 to 3 moved (the end plate, `ear-sound`, the catalogue's names, Merc's lines) and never write a second message for one of them. Three slots of the bench are tight in Spanish, whose drill names are longer (`Por un pelo` for Hairline, `Línea de bajo` for Bassline): the button that starts today's three (\"Start with Hairline · about a minute\" wraps under itself at 390 px once the name is longer), the row that says how far the day is, and a row of a station's sheet, where the reading takes the room of the line under the name. Measure them with those names and write the budgets for what is left."),
  'ear-5': dict(EAR, n=5, phase='4b', title='the Time station', heading='Part 5: Time',
    focus="Keep the `StageRoom` line of PulseDrill and ChartDrill exactly as it is (`fold.test.ts`)."),
  'ear-6': dict(EAR, n=6, phase='4b', title='Function and the Wild', heading='Part 6: Function and the Wild',
@@ -62,6 +72,11 @@ PARTS = {
    focus="The number words follow the shape part 1 settled (its notes in CONVENTIONS)."),
 }
 
+P3 = '''
+
+**Parts 1 and 4 are merged; part 2 (the page) is in work or merged when you start.** Read `{S}/i18n-progress-1/HANDBACK.md` ("What is left for the next part", "Notes for the next move") and `{S}/i18n-progress-4/HANDBACK.md` first: `PROGRESS_RECORD` and `RUN_KIND_WORDS` in `src/features/progress/` hold the record's words (`RUN_KIND_WORDS.pill`, `.run`, `.group`, `.blurb`; use `runKindOf(source)` first), and part 1's tools open the page with a filled record (`tools/open-progress.mjs`, `progress-rows.mjs`, `shots-progress.mjs`).
+
+**Known places in your files.** `SOURCE_LABELS` (`progress-share-model.ts`) becomes `RUN_KIND_WORDS.run`. A tier's name is capitalized in code there: it needs a `select` of its own, since another language may not write it with a capital. The coverage labels in `model.ts` leave the pseudo walk's `READ` list as they move. The card is drawn on a canvas, so a longer word has no layout to help it: measure every slot of the three shapes and write each budget down.'''
 # What parts 1 and 2 left for each later Ear Lab part, and what the owner's answers of 21 December changed.
 LEFT = """
 
@@ -91,6 +106,7 @@ KEY_BUTTON = """
 MORE = {
  'karaoke-1': KEY_BUTTON + SONGS_WORDS.replace('{files}', 'In your files: `LyricsUploader.tsx` (its test, `LyricsUploader.test.tsx`, holds both sides word for word) and `use-karaoke-voice-capture-controller.ts` if it is in your list.'),
  'karaoke-3': SONGS_WORDS.replace('{files}', 'In your files: `UvrPanel.tsx`, `UvrSessionResult.tsx`, `UvrLibraryElsewhere.tsx` and `src/lib/uvr-session-recovery.ts`; their tests hold both sides word for word (`UvrPanel.native.test.tsx`, `UvrLibraryElsewhere.native.test.tsx`).'),
+ 'progress-3': P3.replace('{S}', S),
  'ear-3': LEFT,
  'ear-4': LEFT + DEGREES.replace('{who}', READS.replace(', and give the Echo bank\'s names through them', '')),
  'ear-5': LEFT,
@@ -102,13 +118,24 @@ MORE = {
 key, port = sys.argv[1], int(sys.argv[2])
 p = PARTS[key]
 fam, n = p['family'], p['n']
+SPANISH = 'the welcome screens, all nine exercises and the Warm-up, the Sing room, Settings, the account, More, and what is moved of the Ear Lab, Progress, Leagues and Legend'
 name = f'i18n-{fam}-{n}'
 branch = f'feat/native-v1-i18n-{fam}-{n}'
-extra_hand = ''
-if fam == 'ear':
-    extra_hand = "the Ear Lab's parts 1 and 2 (`i18n-ear-1/HANDBACK.md`, `i18n-ear-2/HANDBACK.md`)"
-else:
-    extra_hand = "the Ear Lab's parts 1 and 2 (`i18n-ear-1/HANDBACK.md`, `i18n-ear-2/HANDBACK.md`, once they exist)"
+# Whose hand-backs a part reads first: its own family's, then the newest of the others.
+FAMILY = {
+ 'ear': "the Ear Lab's own first: {ear}",
+ 'progress': "the Progress family's own first: {progress}; then {ear}",
+ 'instruments': "the newest: {ear}; {progress}",
+ 'karaoke': "the newest: {ear}; {progress}",
+ 'cloud': "the newest: {ear}; {progress}",
+}
+import os
+def backs(family, last):
+    found = [f'`i18n-{family}-{i}/HANDBACK.md`' for i in range(1, last + 1) if os.path.exists(f'{S}/i18n-{family}-{i}/HANDBACK.md') and f'{family}-{i}' != key]
+    return ', '.join(found) or 'none yet'
+extra_hand = FAMILY[fam].format(ear=backs('ear', 8), progress=backs('progress', 4))
+if fam in ('instruments', 'karaoke', 'cloud') and backs(fam, 3) != 'none yet':
+    extra_hand = f"your own family's first: {backs(fam, 3)}; then " + extra_hand
 
 text = f"""You are the builder for **phase {p['phase']}, {fam} part {n}: {p['title']}**, in the mercurypitch repository (a SolidJS web app in `src/` and a Capacitor native app in `apps/mercurypitch`). The job is the i18n "English move": the English of your part's files goes into `*.messages.ts` modules on the in-house language layer, with every English string kept identical, proven by pin tests, the English diff, pseudo-language walks, budgets, builds and screenshots. No translation is written in this part.
 
@@ -133,17 +160,23 @@ cd /home/user/wt/{name} && pnpm install --offline --frozen-lockfile
 - Worktree `/home/user/wt/{name}`, branch `{branch}`, based on the newest origin/main.
 - Your folder for logs, tools, bundles, screenshots and the hand-back: `{S}/{name}/`.
 - Your ports for previews: {port} to {port + 4}. Nothing else.
-- Every typecheck, ESLint run, build and test run over more than a few files goes through `{S}/bin/heavy <cmd>`, which shares the container (4 CPUs, 15 GB) with the other builders. It knows each kind of job's size, runs two heavy jobs and one light one at a time (a light one is a test run with `--maxWorkers=1` or `2` or with named test files, the script tests, prettier), and lets a small job go ahead of one that has no room yet. `heavy pnpm check` in the worktree's root runs in parts (the typecheck, ESLint over all of `src` in three, prettier) and prints one exit code at the end: that is the root's `pnpm check`, and you report it as such. Start long gates in the background, never as a foreground wait, and give each background command `timeout: 7200000`: without it a command is stopped after thirty minutes, the wait in the queue included.
+- Every typecheck, ESLint run, build and test run over more than a few files goes through `{S}/bin/heavy <cmd>`, which shares the container (4 CPUs, 15 GB) with the other builders. It knows each kind of job's size, runs two heavy jobs and one light one at a time (a light one is a test run with `--maxWorkers=1` or `2` or with named test files, the script tests, prettier), and lets a small job go ahead of one that has no room yet. `heavy pnpm check` in the worktree's root runs in parts (the typecheck, ESLint over all of `src` in four lists, prettier) and prints one exit code at the end: that is the root's `pnpm check`, and you report it as such. Start long gates in the background, never as a foreground wait, and give each background command `timeout: 7200000`: without it a command is stopped after thirty minutes, the wait in the queue included.
 
 ## Builds
 The container's processors are what every builder waits for, so no build is made twice.
 - **Main's side is shared.** `{S}/bin/base-build <store|all|nocloud|android|ios|web> [commit]` prints the folder that holds that build of a commit of main (`dist/`, `build.log`, `assert.log`, `chunks.txt`, and for the web `first-paint-report.txt`), and makes it only when nobody has yet. Run it in the background like any build. Never build main yourself, whatever an older brief says; take its screenshots from that `dist/`, on your own ports.
 - **Your side**, once, on the final tree: the store contents and all contents (`MERCURYPITCH_CONTENTS=all`), each with `assert-bundle.mjs` on it. They are what the screenshots and the pseudo-language are shot in.
-- **The other four** (without Cloud, the two store binaries, and the web's `build:e2e` with its seven asserts) run on the pull request's own checks, which make each of them on every push; the lead reads them there before the merge. Make one of them yourself only where your part can change its outcome: without Cloud when you add or move a Cloud sentence; the web's when you touch a module that Drum Night's or Piano Night's page loads (576 bytes of headroom) or raise a ceiling; all of them when you change `apps/mercurypitch/vite.config.ts`, `store-contents.mjs`, `assert-bundle.mjs` or `cloud-words.mjs`.
+- **The other four** (without Cloud, the two store binaries, and the web's `build:e2e` with its seven asserts) run on the pull request's own checks, which make each of them on every push; the lead reads them there before the merge. Make one of them yourself only where your part can change its outcome: without Cloud when you add or move a Cloud sentence (`base-build nocloud` has main's side); the web's when you touch a module that Drum Night's or Piano Night's page loads (576 bytes of headroom) or raise a ceiling; all of them when you change `apps/mercurypitch/vite.config.ts`, `store-contents.mjs`, `assert-bundle.mjs` or `cloud-words.mjs`.
 - In the hand-back, say which builds you made, and name the others as the pull request's.
 
+**Docs notes.** Every early part appended its block at the end of `docs/agent/CONVENTIONS.md` section 9, and each merge then forced a rebase on the others. Put yours elsewhere in section 9, beside the notes on the topic it belongs to, and the same in `MISTAKES.md`.
+
+**The English diff may end 1, and then it is reported, not fixed.** `scripts/i18n-english-diff.mjs` compares string literals, so a word the old code built when it ran (a template, a table read inside a template) shows as new. Never change that script, in your branch or in a commit of its own: whether it should read such words is the owner's decision. Never reword or split a message only to make it quiet either: a message is what is best to translate. Report the gate as exit 1, with the script's own line, the fork's template or table it was built from (file and line, on the fork), and the pin that holds the finished line to the letter and passes on the commit before the move.
+
+**The Spanish follows you.** Spanish catalogs exist for {SPANISH}. When you add a key to a module that is already on main, change one or remove one, the Spanish has to follow: list every such key in the hand-back, with its module. You write no Spanish.
+
 ## Working beside other builders
-Up to two other builders work at the same time, each in a worktree of its own under `/home/user/wt/` on other ports, on files that are not yours. You all append notes to the end of `docs/agent/CONVENTIONS.md` section 9 and maybe `MISTAKES.md`, and all regenerate `docs/agent/INDEX.md` (never merged by hand). Whoever merges later rebases onto the others; the lead tells you when main moves, and other sessions also merge to main. Rebase onto the newest origin/main before your final gates. Never touch another worktree or its ports.
+Up to two other builders work at the same time, each in a worktree of its own under `/home/user/wt/` on other ports, on files that are not yours. You all add notes to `docs/agent/CONVENTIONS.md` section 9 and maybe `MISTAKES.md`, and all regenerate `docs/agent/INDEX.md` (never merged by hand). Whoever merges later rebases onto the others; the lead tells you when main moves, and other sessions also merge to main. Rebase onto the newest origin/main before your final gates. Never touch another worktree or its ports.
 
 ## Time and usage
 - Run checks that do not depend on each other at the same time (the type check beside the tests, a suite in shards), inside the heavy slots. Run every check the briefs name; only the waiting gets shorter.

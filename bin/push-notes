@@ -133,6 +133,7 @@ for f in "$S"/i18n/*.md "$S"/briefs/i18n-*.md "$S"/briefs/sent-*.md "$S"/briefs/
   "$S"/glossary-es-2/*.mjs "$S"/glossary-es-2/PR-BODY.md \
   "$S"/harmony-bar/PR-BODY.md "$S"/studio-retry/PR-BODY.md \
   "$S"/i18n-es-*/tools/*.mjs "$S"/i18n-es-*/tools/*.py "$S"/i18n-es-*/tools/*.sh "$S"/i18n-es-*/gates.sh \
+  "$S"/i18n-es-*/walk4/*.mjs "$S"/i18n/shared-work/tools/*.mjs "$S"/lazy-waits/PR-BODY.md \
   "$S"/bin/base-build "$S"/bin/root-check "$S"/i18n-es-reader-*/FINDINGS.md; do
   [ -f "$f" ] && FILES+=("${f#"$S"/}")
 done
