@@ -276,6 +276,6 @@ const BUDGETS = {
 export const CLOUD_OFFER = /* @__PURE__ */ defineCopy(
   'i18n:cloud-offer',
   EN,
-  {},
+  { es: () => import('./cloud-offer.cloud.messages.es') },
   { budgets: BUDGETS },
 )

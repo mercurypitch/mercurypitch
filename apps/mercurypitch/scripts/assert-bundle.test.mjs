@@ -641,7 +641,13 @@ describe("the scan for Cloud's words", () => {
 
     for (const literal of [
       'Tu suscripción se renueva cada mes',
+      'Restaurar compras',
       'Importa tu canción y cántala',
+      'Elimina esta tarjeta o vuelve a importar la canción.',
+      '{n} canciones al mes',
+      'Quedan {n} de {total} canciones',
+      'Queda {n} canción',
+      'Queda {n} gratis',
       '1 canción de karaoke gratis al mes',
       'Ya has usado tu calentamiento gratis.',
       'Regalo de lanzamiento para cuentas nuevas',
@@ -650,6 +656,7 @@ describe("the scan for Cloud's words", () => {
       'Aún no tienes canciones propias',
       'Cantar tus propias canciones',
       'Elige una canción de Archivos',
+      'Nuestro servidor separa la voz',
       'Nuestros servidores separan la voz',
       'Dein Abo verlängert sich jeden Monat',
       'Songs importieren',
@@ -670,6 +677,7 @@ describe("the scan for Cloud's words", () => {
     for (const literal of [
       'Escucha tu canción',
       'Los ejemplos y tus canciones, juntos',
+      '{n} canciones en tus otros dispositivos',
       'Primera nota toca una canción y para donde entra la voz',
       'Am Abend singen',
       'Une chanson pour toi',

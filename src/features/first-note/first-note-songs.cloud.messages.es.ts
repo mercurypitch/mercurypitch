@@ -15,7 +15,7 @@ export const MESSAGES = registerCatalog('i18n:first-note-songs-cloud.es', {
   noSongsLine:
     'Primera nota toca una canción que has separado en voz y banda, y la para donde entra la voz.',
   stepPick: 'Elige una canción de Archivos',
-  stepSplit: 'Nuestros servidores separan la voz',
+  stepSplit: 'Nuestro servidor separa la voz',
   stepSing: 'Entra en su primera nota, aquí',
   ownSongs: 'Cantar tus propias canciones',
 } satisfies Translation<FirstNoteSongsCloudMessages>)

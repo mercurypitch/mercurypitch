@@ -268,6 +268,6 @@ const BUDGETS = Object.fromEntries(
 export const ACHIEVEMENTS = /* @__PURE__ */ defineCopy(
   'i18n:achievements',
   EN,
-  {},
+  { es: () => import('./achievements.messages.es') },
   { budgets: BUDGETS },
 )
