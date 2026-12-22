@@ -8569,3 +8569,11 @@ the room's options. So the pill waits for the website's own phase.
   less padding each side, under 20rem no icon on Next either. "Fourth" breaks in its pad at 320 px (63 of 57 px): the
   four-pad row wants 17 px type there.
 
+
+## 22 Dec, 11:46 UTC
+
+- **main is `db01a7400`** (#1584 merged at 11:08, cleaned up).
+- **Open, both mine, both waiting for their checks:** #1587 the sixth Spanish (`feat/native-v1-i18n-es-6`, head 0bfe41519; worktree i18n-es-6; served on 5471 from `i18n-es-6/bundles/all-3`, 5470 from `all-2`), #1588 the row after a miss and The Grid's pads at 320 px (`feat/native-v1-ear-row`, head e99ccae52; worktree ear-row; served on 5472 from `ear-row/bundles/all-2`). Merge each on green, pinned to its head, with 0 review threads. They do not collide with each other nor with Ear Lab 4.
+- Ear Lab 4 (75db2c816), Progress 3 (b97280e94) and Instruments 2 (bb31248b3) are rebased on db01a7400 and are running their last gates; the drafts of the hand-backs of the first two are in their folders.
+- The seventh Spanish: scripts `i18n-es-7/tools/progress-3.py` and `ear-4.py` written, `instruments-2.py` being written from `bb31248b3`.
+- With #1588 the row after a miss has room for "Otra vez, Comparar, Siguiente" on every phone, so `next`'s budget is 9 on Ear Lab 4's branch already. Over a pad: "La tuya" and "La correcta" (two lines at 320 px).
