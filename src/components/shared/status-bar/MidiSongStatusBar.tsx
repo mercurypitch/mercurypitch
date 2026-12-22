@@ -15,7 +15,6 @@ import { MidiTrackPickerModal } from '@/components/shared/MidiTrackPickerModal'
 import { isPercussionMidiSongTrack } from '@/lib/midi-song'
 import type { MidiSongPicker } from '@/lib/use-midi-song-picker'
 import type { SavedMidiSong } from '@/stores/saved-midi-songs-store'
-import { savedMidiSongs } from '@/stores/saved-midi-songs-store'
 import styles from './SongStatusBar.module.css'
 
 interface MidiSongStatusBarProps {
@@ -281,7 +280,7 @@ export const MidiSongStatusBar: Component<MidiSongStatusBarProps> = (props) => {
         <MidiSongSelectModal
           prefix={props.prefix}
           melodies={props.picker.melodies}
-          savedSongs={savedMidiSongs}
+          savedSongs={props.picker.importedSongs}
           selectedId={props.picker.selectedId}
           onClose={() => props.picker.setIsModalOpen(false)}
           onPickMelody={(id) => {

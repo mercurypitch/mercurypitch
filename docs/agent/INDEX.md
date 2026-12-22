@@ -214,6 +214,7 @@ These are the rules that break things when ignored.
 | [portable-console.ts](../../src/lib/portable-console.ts) | 500 | Portable console — the browser console, on the device that has the bug Reaching Safari's inspector means a cable, a Mac, and a page that... |
 | [scale-data.ts](../../src/lib/scale-data.ts) | 500 | Scale Data — Music theory utilities for MercuryPitch |
 | [share-codec.ts](../../src/lib/share-codec.ts) | 500 | Share Codec — Base64url self-contained payload encoding Encodes melodies, exercises, and daily routines into compact base64url strings su... |
+| [use-midi-song-picker.ts](../../src/lib/use-midi-song-picker.ts) | 500 | useMidiSongPicker — shared song-picker state + MIDI import flow Used by the guitar + piano (falling-notes) song pickers. |
 | [uvr-stem-split.ts](../../src/lib/uvr-stem-split.ts) | 500 | Stem split — break a session's instrumental into its parts Second separation pass over the ALREADY-SEPARATED instrumental: the server (de... |
 | [lyricsfile.ts](../../src/lib/lyricsfile.ts) | 450 | lyricsfile 1.0 — serialising a mapping to the interchange format Enhanced LRC is what the app has always exported, and it is lossy in way... |
 | [mic-latency-route.ts](../../src/lib/mic-latency-route.ts) | 450 | mic-latency-route — the round trip on a route with a delay of its own Measures the round trip on a TV over AirPlay or HDMI, or on a Bluet... |
@@ -222,7 +223,6 @@ These are the rules that break things when ignored.
 | [transcription-alignment-utils.ts](../../src/lib/transcription-alignment-utils.ts) | 450 | Shared transcription + alignment utilities. |
 | [uvr-song-preparation.ts](../../src/lib/uvr-song-preparation.ts) | 450 | UVR song preparation — durable file-to-session orchestration shared by every upload surface UI remains outside this module. |
 | [pwa-service-worker.ts](../../src/lib/pwa-service-worker.ts) | 400 | pwa-service-worker — register src/sw.ts and route its updates to the user The worker (src/sw.ts) serves the app from a precache, one buil... |
-| [use-midi-song-picker.ts](../../src/lib/use-midi-song-picker.ts) | 400 | useMidiSongPicker — shared song-picker state + MIDI import flow Used by the guitar + piano (falling-notes) song pickers. |
 
 #### Stores (`src/stores/`) — global reactive state
 
@@ -309,7 +309,7 @@ These are the rules that break things when ignored.
 |---|---|---|
 | [GuitarPage.tsx](../../src/pages/GuitarPage.tsx) | 1.4k | Original tab fingering (Guitar Pro imports) is preserved through load. |
 | [HomePage.tsx](../../src/pages/HomePage.tsx) | 700 | HomePage — the "today" landing surface One obvious next step: your streak (with forgiveness), today's generated 5–15 min session, this we... |
-| [PianoPage.tsx](../../src/pages/PianoPage.tsx) | 400 | Route-neutral facade over the App-owned falling-notes runtime. |
+| [PianoPage.tsx](../../src/pages/PianoPage.tsx) | 450 | Route-neutral facade over the App-owned falling-notes runtime. |
 | [EarLabPage.tsx](../../src/pages/EarLabPage.tsx) | 350 | EarLabPage — the Ear Lab tab: the Regulator Room around the bench and every drill stage. |
 | [PathPage.tsx](../../src/pages/PathPage.tsx) | 350 | PathPage — The Ascent: the guided learning path A serpentine trail of celestial week-orbs climbing a night sky — week 1 at the foot, week... |
 | [ExercisesPage.tsx](../../src/pages/ExercisesPage.tsx) | 300 | The web's frame for an exercise room, in the web build alone. |

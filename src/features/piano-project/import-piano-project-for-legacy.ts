@@ -6,7 +6,7 @@
 // The Worker result remains the persisted authority; the SavedMidiSong shape
 // exists only long enough to feed the proven Falling Notes controller.
 
-import { savePianoProject, updatePianoProjectSelection, } from '@/db/services/piano-library-service'
+import { deletePianoProject, listPianoProjects, savePianoProject, updatePianoProjectSelection, } from '@/db/services/piano-library-service'
 import type { PianoProject } from '@/features/piano-project/piano-project'
 import { PIANO_PROJECT_IMPORT } from '@/features/piano-project/piano-project-import.messages'
 import { importPianoProject } from '@/features/piano-project/piano-project-import-client'
@@ -107,6 +107,34 @@ export async function importPianoProjectForLegacy(
   throwIfImportAborted(options.signal)
 
   return compatibilitySong
+}
+
+/**
+ * The songs imported from a MIDI file, newest first, for the room's list. A
+ * project Piano Night copied out of the shared songs is in that list already,
+ * from there, and one it ships with is not the player's.
+ */
+export async function listPianoProjectsForLegacy(
+  listProjects: typeof listPianoProjects = listPianoProjects,
+): Promise<SavedMidiSong[]> {
+  const listed = await listProjects()
+  if (!listed.ok) {
+    throw new Error('The Piano projects on this device could not be read.')
+  }
+  return listed.value
+    .filter((project) => project.source.kind === 'midi')
+    .map(pianoProjectToLegacySavedMidiSong)
+    .filter((song) => song !== null)
+    .sort((a, b) => b.importedAt - a.importedAt)
+}
+
+/** Delete an imported song for good. True once it is gone. */
+export async function deletePianoProjectForLegacy(
+  id: string,
+  deleteProject: typeof deletePianoProject = deletePianoProject,
+): Promise<boolean> {
+  const deleted = await deleteProject(id)
+  return deleted.ok || deleted.code === 'not-found'
 }
 
 /** Persist track choices to the authority declared by the compatibility DTO. */

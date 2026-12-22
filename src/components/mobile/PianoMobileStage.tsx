@@ -34,7 +34,6 @@ import type { MidiSongPicker } from '@/lib/use-midi-song-picker'
 import { webMidiAvailable } from '@/lib/web-midi'
 import { showNotification } from '@/stores'
 import { selectedSongName } from '@/stores/falling-notes-store'
-import { savedMidiSongs } from '@/stores/saved-midi-songs-store'
 import styles from './PianoMobileStage.module.css'
 import stageStyles from './SingingMobileStage.module.css'
 
@@ -472,7 +471,7 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
         <MidiSongSelectModal
           prefix="fn"
           melodies={props.picker.melodies}
-          savedSongs={savedMidiSongs}
+          savedSongs={props.picker.importedSongs}
           selectedId={props.picker.selectedId}
           onClose={() => props.picker.setIsModalOpen(false)}
           onPickMelody={(id) => {

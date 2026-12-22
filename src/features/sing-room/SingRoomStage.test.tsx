@@ -76,6 +76,7 @@ function stubPicker(): MidiSongPicker {
     setPendingScoreId: nothing,
     pendingBackingIds: () => new Set<string>(),
     setPendingBackingIds: nothing,
+    importedSongs: () => [],
     melodies: () => [],
     currentMelodyName: () => 'Scale',
     loadMelody: nothing,

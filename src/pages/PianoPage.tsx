@@ -122,6 +122,27 @@ export function PianoPage(props: PianoPageProps) {
         await import('@/features/piano-project/import-piano-project-for-legacy')
       return importPianoProjectForLegacy(file, options)
     },
+    hostSongs: {
+      list: async () => {
+        const { listPianoProjectsForLegacy } =
+          await import('@/features/piano-project/import-piano-project-for-legacy')
+        return listPianoProjectsForLegacy()
+      },
+      remove: async (song) => {
+        const removed =
+          await import('@/features/piano-project/import-piano-project-for-legacy')
+            .then(({ deletePianoProjectForLegacy }) =>
+              deletePianoProjectForLegacy(song.id),
+            )
+            .catch(() => false)
+        if (!removed) {
+          showNotification(
+            PIANO_ROOM.songNotRemoved({ song: song.name }),
+            'warning',
+          )
+        }
+      },
+    },
     persistMidiSelection: async (song) => {
       const { persistPianoCompatibilitySelection } =
         await import('@/features/piano-project/import-piano-project-for-legacy')

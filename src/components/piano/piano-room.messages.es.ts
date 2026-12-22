@@ -69,7 +69,8 @@ export const MESSAGES = registerCatalog('i18n:piano-room.es', {
     other: '{n} teclas pulsadas',
   }),
 
-  // ── A notice ──
+  // ── Two notices ──
   backingNotSaved:
     'El cambio de las pistas de acompañamiento vale para esta sesión, pero no se ha podido guardar. Vuelve a intentarlo.',
+  songNotRemoved: 'No se ha podido eliminar {song}. Vuelve a intentarlo.',
 } satisfies Translation<PianoRoomMessages>)
