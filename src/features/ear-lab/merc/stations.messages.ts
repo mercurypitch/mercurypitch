@@ -97,6 +97,10 @@ export type EarStationsMessages = typeof EN
  *                 is too long to stand there: 144 px of the same, 22 drawn
  *   lowerIsFiner, higherIsStronger, ratedPerSong
  *                 the card's last line: 144 px of the same
+ *   unmeasured    a row of the station's sheet, beside a drill's name as
+ *                 long as it may be (14 characters of Inter 600 at 16 px):
+ *                 107 px of Inter 500 at 13 px. The card has 144 px of Inter
+ *                 500 at 14 px for it
  *   noSongs, songsRead
  *                 in the number's place: 144 px of Inter 500 at 14 px (6.97)
  *
@@ -119,6 +123,7 @@ const BUDGETS = {
   lowerIsFiner: 22,
   higherIsStronger: 22,
   ratedPerSong: 22,
+  unmeasured: 16,
   noSongs: 20,
   songsRead: 20,
 } as const

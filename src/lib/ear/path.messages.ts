@@ -80,4 +80,25 @@ const EN = {
 
 export type EarPathMessages = typeof EN
 
-export const EAR_PATH = /* @__PURE__ */ defineCopy('i18n:ear-path', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   title, count  one row at the card's head, 324 px with 8 between the two:
+ *                 170.8 px of Inter 600 at 17 px (8.54 px a character) for
+ *                 the title and 145.2 px of Inter 500 at 13 px (6.48) for the
+ *                 count, 22 drawn. `{lit}` and `{n}` draw 2 characters each,
+ *                 so the count gets 4 back
+ */
+const BUDGETS = {
+  title: 20,
+  count: 26,
+} as const
+
+export const EAR_PATH = /* @__PURE__ */ defineCopy(
+  'i18n:ear-path',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

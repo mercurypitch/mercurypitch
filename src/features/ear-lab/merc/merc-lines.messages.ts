@@ -418,8 +418,78 @@ const EN = {
 
 export type MercLinesMessages = typeof EN
 
-export const MERC_LINES = /* @__PURE__ */ defineCopy('i18n:ear-merc-lines', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   newHere, drillsLeft, doneForToday
+ *                 Merc's bubble over the bench: five lines of 115.9 px of
+ *                 Inter 500 at 15 px. A sixth covers the row under the scene.
+ *                 Of the English and Spanish sentences tried in it, the
+ *                 shortest five lines took 58 characters
+ *   startWith, start
+ *                 the bench's filled button, beside its play sign: 262 px of
+ *                 Inter 600 at 16 px (8.04 px a character), 32 drawn
+ *   shortRun      after the name there, or under it where the two do not fit
+ *                 one row, as "about a minute" goes under a longer name: 280
+ *                 px of Inter 500 at 14 px (6.97) after its "· "
+ *   benchDays     at the end of the row "Today" heads, after "0 of 3 · about
+ *                 3 min": 137.3 px of Inter 500 at 13 px (6.48), 21 drawn.
+ *                 From day 100 it goes on to a row of its own, as in English
+ *   earReport     the day's close's filled button, before its arrow: 296 px
+ *                 of Inter 600 at 16 px
+ *   mode          under the drill's name: 248 px of Inter 500 at 13 px, 38
+ *                 drawn. Home says how it is answered after it, " · tapped
+ *                 answers" (17)
+ *   playsOnce, replaysAfter
+ *                 one line each beside Hear it again (135.2 px): 214.8 px of
+ *                 the same
+ *   endRun, keepGoing
+ *                 two buttons side by side: 149 px of Inter 600 at 15 px
+ *                 (7.53), and 116 px of Inter 600 at 16 px
+ *   notNow, beginCalibration
+ *                 the same two, wider: 170 px and 137 px
+ *   practise      a button of two lines, 530 px of Inter 600 at 13 px (6.53)
+ *                 together: 81 drawn, less 13 for a long word that goes to
+ *                 the second line whole
+ *
+ * `{drill}` draws up to 14 characters (src/lib/ear/drills.messages.ts), the
+ * day's `{n}` 2, and `{expected}` and `{answered}` 16 each, a chord's name
+ * (src/lib/ear/banks.messages.ts). Each budget gets back what its
+ * placeholders count over that as written, or gives up what they draw over
+ * it: drillsLeft 51, startWith and start 25, benchDays 22, practise 56.
+ *
+ * The rest are paragraphs, or rows that wrap: a slip's `times` stands at the
+ * end of its row, or on the next one where the two names fill it.
+ */
+const BUDGETS = {
+  newHere: 58,
+  drillsLeft: 51,
+  doneForToday: 58,
+  startWith: 25,
+  start: 25,
+  shortRun: 40,
+  benchDays: 22,
+  earReport: 36,
+  mode: 21,
+  playsOnce: 33,
+  replaysAfter: 33,
+  endRun: 19,
+  keepGoing: 14,
+  notNow: 22,
+  beginCalibration: 17,
+  practise: 56,
+} as const
 
-/** The English itself, for the plain constants of merc-lines.ts that the
- *  bench (MercBench.tsx) and the plates (MercPlate.tsx) still read. */
+export const MERC_LINES = /* @__PURE__ */ defineCopy(
+  'i18n:ear-merc-lines',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)
+
+/** The English itself, for merc-lines.ts: the counts a line has in words,
+ *  the ids its table stands under, and the plain constants that the bench
+ *  (MercBench.tsx) and the plates (MercPlate.tsx) still read. */
 export const MERC_LINES_ENGLISH: MercLinesMessages = EN

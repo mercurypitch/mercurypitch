@@ -89,7 +89,37 @@ const EN = {
 
 export type DayDoneMessages = typeof EN
 
-export const DAY_DONE = /* @__PURE__ */ defineCopy('i18n:ear-day-done', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   firstReading  after the faculty (13 at the most,
+ *                 src/lib/ear/drills.messages.ts), beside the one number: 154
+ *                 px of the 245 in Inter 500 at 13 px (6.48 px a character)
+ *   moveKind      after the faculty and a " · ", beside the two numbers: 183
+ *                 px of the same beside "1310 → 1322", less 8 characters for
+ *                 the faculty and 3 for the dot, 17. Beside "11.2 ¢ → 9.4 ¢"
+ *                 there are 174 px, and beside "5 notes → 6 notes" 142. A
+ *                 longer one takes its room from the numbers, which then
+ *                 break before their unit
+ *   done          in the number's place, beside a drill's name (14): 176 px
+ *                 of Inter 700 at 15 px (7.6)
+ *   remind        the switch's label: 261 px of Inter 600 at 15 px (7.53)
+ */
+const BUDGETS = {
+  firstReading: 23,
+  moveKind: 17,
+  done: 23,
+  remind: 34,
+} as const
+
+export const DAY_DONE = /* @__PURE__ */ defineCopy(
+  'i18n:ear-day-done',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)
 
 /** The English itself, for the places `orbLit` says in words
  *  (merc-lines.ts). */

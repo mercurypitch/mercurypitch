@@ -122,9 +122,28 @@ const EN = {
 
 export type StationSheetMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   answerBy      over the two buttons, in capitals: 358 px of Inter 600 at
+ *                 13 px, spaced (9.77 px a character)
+ *   openKaraoke   a button as wide as the sheet: 355 px of Inter 600 at 15
+ *                 px (7.53)
+ *
+ * A row's task wraps under the drill's name, and the row grows with it.
+ */
+const BUDGETS = {
+  answerBy: 36,
+  openKaraoke: 47,
+} as const
+
 export const STATION_SHEET = /* @__PURE__ */ defineCopy(
   'i18n:ear-station-sheet',
   EN,
+  {},
+  { budgets: BUDGETS },
 )
 
 /** The English itself, for the ids its tables stand under (merc-lines.ts). */
