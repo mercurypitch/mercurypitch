@@ -90,6 +90,6 @@ const BUDGETS = {
 export const RESET_PASSWORD = /* @__PURE__ */ defineCopy(
   'i18n:reset-password',
   EN,
-  {},
+  { es: () => import('./reset-password.messages.es') },
   { budgets: BUDGETS },
 )

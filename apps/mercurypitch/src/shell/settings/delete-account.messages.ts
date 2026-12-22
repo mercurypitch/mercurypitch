@@ -113,6 +113,6 @@ const BUDGETS = {
 export const DELETE_ACCOUNT_COPY = /* @__PURE__ */ defineCopy(
   'i18n:delete-account',
   EN,
-  {},
+  { es: () => import('./delete-account.messages.es') },
   { budgets: BUDGETS },
 )

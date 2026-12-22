@@ -52,6 +52,6 @@ const BUDGETS = {
 export const VERIFY_EMAIL = /* @__PURE__ */ defineCopy(
   'i18n:verify-email',
   EN,
-  {},
+  { es: () => import('./verify-email.messages.es') },
   { budgets: BUDGETS },
 )
