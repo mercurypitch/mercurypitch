@@ -367,32 +367,33 @@ Each row: the English, the Spanish, a reason where the choice is not obvious, an
 
 A button is an infinitive (`Guardar`); an instruction is the `tú` imperative (`Guarda la toma`).
 
-| English                     | Spanish                                      | Avoid                                                                  |
-| --------------------------- | -------------------------------------------- | ---------------------------------------------------------------------- |
-| Start                       | `Empezar`                                    | `Iniciar` (kept for `iniciar sesión`), `Comenzar`                      |
-| Stop                        | `Parar`                                      | `Detener`                                                              |
-| Pause; Resume               | `Pausar`; `Reanudar`                         |                                                                        |
-| Play (a sound)              | `Reproducir`                                 |                                                                        |
-| Listen                      | `Escuchar`                                   |                                                                        |
-| Continue                    | `Continuar`                                  |                                                                        |
-| Keep going                  | `Seguir`                                     |                                                                        |
-| Keep (a take, a song)       | `Guardar`                                    | `Mantener`                                                             |
-| Save                        | `Guardar`                                    |                                                                        |
-| Discard                     | `Descartar`                                  |                                                                        |
-| Delete                      | `Eliminar`                                   |                                                                        |
-| Share                       | `Compartir`                                  |                                                                        |
-| Try again; Again            | `Reintentar`; `Otra vez`                     |                                                                        |
-| Skip; Skip for now          | `Omitir`; `Omitir por ahora`                 | `Saltar` (Leap's verb)                                                 |
-| Not now                     | `Ahora no`                                   |                                                                        |
-| Watch; Watch again (a demo) | `Ver`; `Ver otra vez`                        | `Mirar`                                                                |
-| Try it (after a demo)       | `Probar`                                     | `Inténtalo`                                                            |
-| Done                        | `Hecho`                                      | `Listo` (also "ready", which has a gender)                             |
-| Next; Back                  | `Siguiente`; `Atrás`                         |                                                                        |
-| Close; Cancel               | `Cerrar`; `Cancelar`                         |                                                                        |
-| Enter (a room)              | `Entrar`                                     |                                                                        |
-| Allow                       | `Permitir`                                   |                                                                        |
-| tap                         | `tocar`: `Toca para parar.`                  | `pulsar`, `presionar`, `hacer clic` (a `clic` is the sound in Ear Lab) |
-| Lock controls               | `Bloquear controles` (one switch, on or off) | `Desbloquear`                                                          |
+| English                     | Spanish                                                    | Avoid                                                                  |
+| --------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Start                       | `Empezar`                                                  | `Iniciar` (kept for `iniciar sesión`), `Comenzar`                      |
+| Stop                        | `Parar`                                                    | `Detener`                                                              |
+| Pause; Resume               | `Pausar`; `Reanudar`                                       |                                                                        |
+| Play (a sound)              | `Reproducir`                                               |                                                                        |
+| Listen                      | `Escuchar`                                                 |                                                                        |
+| Continue                    | `Continuar`                                                |                                                                        |
+| Keep going                  | `Seguir`                                                   |                                                                        |
+| Sing on (First note)        | `Seguir en Karaoke` over the mic; `Cantar` on a song's row | `Seguir` alone (it reads as "follow")                                  |
+| Keep (a take, a song)       | `Guardar`                                                  | `Mantener`                                                             |
+| Save                        | `Guardar`                                                  |                                                                        |
+| Discard                     | `Descartar`                                                |                                                                        |
+| Delete                      | `Eliminar`                                                 |                                                                        |
+| Share                       | `Compartir`                                                |                                                                        |
+| Try again; Again            | `Reintentar`; `Otra vez`                                   |                                                                        |
+| Skip; Skip for now          | `Omitir`; `Omitir por ahora`                               | `Saltar` (Leap's verb)                                                 |
+| Not now                     | `Ahora no`                                                 |                                                                        |
+| Watch; Watch again (a demo) | `Ver`; `Ver otra vez`                                      | `Mirar`                                                                |
+| Try it (after a demo)       | `Probar`                                                   | `Inténtalo`                                                            |
+| Done                        | `Hecho`                                                    | `Listo` (also "ready", which has a gender)                             |
+| Next; Back                  | `Siguiente`; `Atrás`                                       |                                                                        |
+| Close; Cancel               | `Cerrar`; `Cancelar`                                       |                                                                        |
+| Enter (a room)              | `Entrar`                                                   |                                                                        |
+| Allow                       | `Permitir`                                                 |                                                                        |
+| tap                         | `tocar`: `Toca para parar.`                                | `pulsar`, `presionar`, `hacer clic` (a `clic` is the sound in Ear Lab) |
+| Lock controls               | `Bloquear controles` (one switch, on or off)               | `Desbloquear`                                                          |
 
 ### 4.6 Lines that need a shorter form
 

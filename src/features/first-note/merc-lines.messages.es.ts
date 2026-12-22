@@ -39,5 +39,5 @@ export const MESSAGES = registerCatalog('i18n:first-note-merc.es', {
     'Entrar en una nota pide práctica. En Aprendiz, la línea aparece desde el principio.',
   bestNew: 'Nueva mejor marca en este nivel.',
   silentRun:
-    'No he oído ninguna voz en esta ronda. Toca el micrófono cuando quieras.',
+    'En esa ronda no he oído ninguna voz. Toca el micrófono cuando quieras.',
 } satisfies Translation<FirstNoteMercMessages>)

@@ -17,9 +17,9 @@ export const MESSAGES = registerCatalog('i18n:keep.es', {
   everywhere: 'Tu progreso en todos tus teléfonos y en la web',
   findRange: 'Encuentra primero tu rango. Unos 20 segundos.',
   fact: select({
-    phone: 'Sin una cuenta, solo este teléfono puede abrirlo.',
-    iPad: 'Sin una cuenta, solo este iPad puede abrirlo.',
-    tablet: 'Sin una cuenta, solo esta tableta puede abrirlo.',
+    phone: 'Sin una cuenta, tu progreso solo se abre en este teléfono.',
+    iPad: 'Sin una cuenta, tu progreso solo se abre en este iPad.',
+    tablet: 'Sin una cuenta, tu progreso solo se abre en esta tableta.',
   }),
   email: 'Usar el correo',
 } satisfies Translation<KeepMessages>)

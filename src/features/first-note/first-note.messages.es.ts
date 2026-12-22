@@ -49,7 +49,7 @@ export const MESSAGES = registerCatalog('i18n:first-note.es', {
   // ── The stage ──
   yourLine: 'Tu frase',
   changeSongs: 'Cambiar las canciones',
-  hearAgain: 'Oír otra vez a la banda',
+  hearAgain: 'Escuchar otra vez a la banda',
   singOnInKaraoke: 'Seguir en Karaoke',
 
   // ── The result ──
@@ -86,9 +86,9 @@ export const MESSAGES = registerCatalog('i18n:first-note.es', {
     other: '{found} de {n} halladas, en {level}',
   }),
   bySong: 'Por canción',
-  singOn: 'Seguir cantando',
+  singOn: 'Cantar',
   // It opens with the words on the button, so voice control can say them.
-  singOnLabel: 'Seguir cantando {title} en Karaoke, desde donde has entrado',
+  singOnLabel: 'Cantar {title} en Karaoke, desde donde has entrado',
 
   // ── The level, as the level control's sheet says each ──
   levelLearning:
