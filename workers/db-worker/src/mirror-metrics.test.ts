@@ -44,6 +44,14 @@ describe('cleanMirrorMetrics', () => {
     })
   })
 
+  it("keeps the Ear Quiz's three numbers on its result and on nothing else", () => {
+    const ear = { cents: 12, ms: 18, notes: 6, accuracy: 90, name: 'x' }
+    expect(cleanMirrorMetrics('ear_quiz_result', ear)).toBe(
+      '{"cents":12,"ms":18,"notes":6}',
+    )
+    expect(cleanMirrorMetrics('ear_quiz_start', ear)).toBeNull()
+  })
+
   it("keeps a lesson answer's seven numbers and drops every other key", () => {
     const kept = cleanMirrorMetrics('lesson_answer', {
       page: 4,

@@ -27,6 +27,7 @@ const ROOMS = [
     path: '/mirror',
     ready: { role: 'button', name: 'Privacy: how your audio is handled' },
   },
+  { path: '/ear-quiz', ready: { role: 'button', name: 'Start the quiz' } },
 ] as const
 
 const VIEWPORTS = [

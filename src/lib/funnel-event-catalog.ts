@@ -569,6 +569,34 @@ export const LESSON_CLIENT_ID = 'lesson-anonymous'
  */
 export const RESERVED_FUNNEL_EVENTS = ['email_click'] as const
 
+/** The Ear Quiz (src/features/ear-quiz/funnel.ts). */
+export const EAR_QUIZ_FUNNEL_EVENTS = [
+  /** The page loaded. A reload counts again, as `mirror_view` does. */
+  'ear_quiz_view',
+  /** The page was opened by somebody's link, with their ear in it. Counted
+   *  beside `ear_quiz_view`, not instead: the two give the share of visits
+   *  that friends bring. */
+  'ear_quiz_challenge_view',
+  /** A run began, a second one included: `ear_quiz_again` comes just before
+   *  its start, so first runs are the starts less the agains. */
+  'ear_quiz_start',
+  /** Rounds one and two finished. The third ends in the result. */
+  'ear_quiz_tones_done',
+  'ear_quiz_clicks_done',
+  /** The result was shown. Carries its three numbers (cents, ms, notes). */
+  'ear_quiz_result',
+  /** The card went out through the share sheet or was saved. Not the
+   *  Mirror's `card_shared`, which is a live Ads conversion of its own. */
+  'ear_quiz_card_shared',
+  'ear_quiz_link_copied',
+  'ear_quiz_again',
+  /** The two doors under the result, which is what the quiz is for: the drill
+   *  for the hardest round, and the whole Ear Lab. A name each, for the reason
+   *  the Map's doors have one. */
+  'ear_quiz_drill_click',
+  'ear_quiz_lab_click',
+] as const
+
 /** Every name the ingest endpoint accepts. */
 export const FUNNEL_EVENT_NAMES = [
   ...MIRROR_FUNNEL_EVENTS,
@@ -579,6 +607,7 @@ export const FUNNEL_EVENT_NAMES = [
   ...GUIDE_FUNNEL_EVENTS,
   ...FEEDBACK_SURVEY_FUNNEL_EVENTS,
   ...LESSON_FUNNEL_EVENTS,
+  ...EAR_QUIZ_FUNNEL_EVENTS,
   ...RESERVED_FUNNEL_EVENTS,
 ] as const
 
@@ -592,4 +621,5 @@ export type GuideFunnelEvent = (typeof GUIDE_FUNNEL_EVENTS)[number]
 export type FeedbackSurveyFunnelEvent =
   (typeof FEEDBACK_SURVEY_FUNNEL_EVENTS)[number]
 export type LessonFunnelEvent = (typeof LESSON_FUNNEL_EVENTS)[number]
+export type EarQuizFunnelEvent = (typeof EAR_QUIZ_FUNNEL_EVENTS)[number]
 export type FunnelEventName = (typeof FUNNEL_EVENT_NAMES)[number]

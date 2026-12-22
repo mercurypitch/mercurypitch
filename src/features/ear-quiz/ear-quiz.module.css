@@ -1,0 +1,1278 @@
+/* ============================================================
+   The Ear Quiz, in the language of the Ear Lab's rooms: the dark stage lit
+   in a round's two colors, glass for the bubble and the pads, violet for
+   your turn, teal for the answer, red for a wrong pick. The colors and the
+   pads' states are ear-lab/merc/room.module.css's, copied because that sheet
+   is 1,839 lines of the whole room; keep them in step. Nothing under 13 px,
+   no target under 44, but for a long tune's pads: up to nine stand in a row,
+   each under its note, as wide as a phone keyboard's keys.
+   ============================================================ */
+
+.page {
+  --ink: #050816;
+  --text-1: #f4f1ff;
+  --text-2: #b6bdd1;
+  --text-3: #a9b2c8;
+  --line: rgb(255 255 255 / 13%);
+  --lit-edge: rgb(166 148 255 / 72%);
+  --lit-fill: #7c4dff;
+  --right: #2ee6c9;
+  --right-pale: #8ff5e3;
+  --wrong: #ff6a5c;
+  --wrong-pale: #ffb1a8;
+  --sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --display: 'Outfit Variable', 'Outfit', system-ui, sans-serif;
+  /* The page's margins, clear of the notch of a phone on its side. */
+  --edge-left: max(20px, env(safe-area-inset-left, 0px));
+  --edge-right: max(20px, env(safe-area-inset-right, 0px));
+  /* How wide the start and the result may be. */
+  --column: 1080px;
+  /* The cookie bar's height while it is up (lib/foot-space.ts). */
+  --foot: max(
+    var(--consent-banner-space, 0px),
+    env(safe-area-inset-bottom, 0px)
+  );
+
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--ink);
+  color: var(--text-1);
+  font: 400 16px/1.5 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* A round's light on a screen's first screenful, dark at its foot. */
+.lit {
+  background-color: var(--ink);
+  background-image:
+    radial-gradient(90% 46% at 50% 36%, var(--glow-a), transparent 70%),
+    radial-gradient(70% 34% at 82% 62%, var(--glow-b), transparent 70%),
+    linear-gradient(180deg, #050816 0%, #0a1030 44%, #070b1d 72%, #050816 100%);
+  background-repeat: no-repeat;
+  background-size: 100% min(100%, max(100dvh, 640px));
+}
+
+/* A round's two lights. The instruments read them too (lit.module.css). */
+.page [data-round='tones'] {
+  --room-a: #9a87f0;
+  --room-b: #5d8cff;
+  --glow-a: rgb(154 135 240 / 22%);
+  --glow-b: rgb(93 140 255 / 14%);
+}
+
+.page [data-round='clicks'] {
+  --room-a: #7fdcf5;
+  --room-b: #5d8cff;
+  --glow-a: rgb(127 220 245 / 20%);
+  --glow-b: rgb(93 140 255 / 14%);
+}
+
+.page [data-round='tune'] {
+  --room-a: #6f9bff;
+  --room-b: #7fdcf5;
+  --glow-a: rgb(111 155 255 / 22%);
+  --glow-b: rgb(127 220 245 / 12%);
+}
+
+.page button,
+.page a {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.page :focus-visible {
+  outline: 3px solid #c9bcff;
+  outline-offset: 3px;
+}
+
+/* A screen's title takes the focus when the screen changes, and is not a
+   control. */
+.page [data-screen-title]:focus {
+  outline: none;
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── Words and buttons the screens share ───────────────────── */
+
+.title {
+  margin: 0;
+  font: 600 clamp(2.4rem, 9.5vw, 4rem) / 1.04 var(--display);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.lede {
+  max-width: 34em;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 1.0625rem;
+  text-wrap: pretty;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 28px;
+  border-radius: 26px;
+  font: 600 1.0625rem/1.2 var(--sans);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 140ms ease,
+    background-color 180ms ease;
+}
+
+.primary {
+  border: 0;
+  background: var(--lit-fill);
+  color: #ffffff;
+  box-shadow: 0 6px 20px rgb(124 77 255 / 42%);
+}
+
+.secondary {
+  border: 1px solid var(--line);
+  background: rgb(255 255 255 / 5%);
+  color: var(--text-1);
+}
+
+.primary:active,
+.secondary:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  .primary:hover {
+    background: #6b3df0;
+  }
+
+  .secondary:hover {
+    background: rgb(255 255 255 / 10%);
+  }
+
+  .lab .secondary:hover {
+    background: rgb(124 77 255 / 28%);
+  }
+}
+
+.primary:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+/* Merc and what he says. */
+.host {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.host img,
+.host > :first-child {
+  flex: none;
+}
+
+.bubble {
+  position: relative;
+  margin: 0;
+  padding: 10px 15px 11px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 18px;
+  background: #0c1430;
+  box-shadow: 0 12px 28px rgb(0 0 0 / 35%);
+  color: #f6f3ff;
+  font: 500 1rem/1.36 var(--sans);
+  text-wrap: balance;
+}
+
+.bubble::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 6px);
+  left: -6px;
+  width: 11px;
+  height: 11px;
+  border-bottom: 1px solid rgb(255 255 255 / 14%);
+  border-left: 1px solid rgb(255 255 255 / 14%);
+  border-bottom-left-radius: 2px;
+  background: #0c1430;
+  transform: rotate(45deg);
+}
+
+.bubble p {
+  margin: 0;
+}
+
+.bubble .by {
+  color: var(--text-2);
+  font-size: 0.9375rem;
+}
+
+.bubble .aside {
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+/* A row of right answers, in a right answer's color. */
+.bubble .aside[data-streak] {
+  color: var(--right-pale);
+}
+
+/* The app's mark and name, and the quiz's. */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: var(--column);
+  margin: 0 auto;
+  padding: max(8px, env(safe-area-inset-top)) var(--edge-right) 0
+    var(--edge-left);
+  color: var(--text-3);
+  font: 500 1.0625rem/1 var(--display);
+}
+
+.brand a {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--text-1);
+  font: 600 1.0625rem/1 var(--display);
+  text-decoration: none;
+}
+
+/* The document's questions (components/EntryFaq.tsx), from this page's left
+   edge as everything else on it, and not in the middle of the window. */
+.page :global(.entry-faq) {
+  justify-content: flex-start;
+  width: 100%;
+  max-width: var(--column);
+  margin-inline: auto;
+  padding-inline: var(--edge-left) var(--edge-right);
+}
+
+.page :global(.entry-faq h2) {
+  text-wrap: balance;
+}
+
+.legal {
+  --accent: var(--text-3);
+
+  padding: 12px var(--edge-right) calc(20px + var(--foot)) var(--edge-left);
+}
+
+/* ── The start ─────────────────────────────────────────────── */
+
+.landing {
+  display: grid;
+  gap: 28px;
+  width: 100%;
+  max-width: var(--column);
+  margin: 0 auto;
+  padding: 16px var(--edge-right) 32px var(--edge-left);
+}
+
+.pitch {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+
+.pitch .primary {
+  width: 100%;
+}
+
+.pitch .lede {
+  text-wrap: balance;
+}
+
+.practical {
+  max-width: 34em;
+  margin: -4px 0 0;
+  color: var(--text-3);
+  font-size: 0.9375rem;
+  text-wrap: balance;
+}
+
+.practical[data-tone='bad'] {
+  color: var(--wrong-pale);
+}
+
+.show {
+  display: grid;
+  gap: 10px;
+}
+
+/* The lens keeps its place while it loads, so nothing below it moves. */
+.lens {
+  width: 100%;
+  max-width: 480px;
+  aspect-ratio: 390 / 272;
+  margin: 0 auto;
+}
+
+/* In a line of text it would stand on the line's foot, 6 px taller. */
+.lens > svg {
+  display: block;
+}
+
+.ringLight {
+  fill: #070b1f;
+  stroke: rgb(125 140 255 / 22%);
+  stroke-width: 12;
+}
+
+.ringEdge {
+  fill: none;
+  stroke: #7d8cff;
+  stroke-width: 2.6;
+}
+
+.rounds {
+  display: grid;
+  gap: 16px;
+}
+
+.roundsTitle {
+  margin: 0;
+  font: 600 1.375rem/1.2 var(--display);
+}
+
+.roundList {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roundItem {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--text-2);
+}
+
+.roundItem strong {
+  color: var(--text-1);
+  font-weight: 600;
+}
+
+.roundIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--glow-a);
+  color: var(--room-a);
+}
+
+.theirEar {
+  display: grid;
+  gap: 16px;
+  margin: 0 0 12px;
+}
+
+.theirEar ul {
+  display: grid;
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 560px) {
+  .pitch .primary {
+    width: auto;
+    min-width: 16rem;
+  }
+}
+
+/* Between a phone and a desk, one column as wide as its text. */
+@media (min-width: 560px) and (max-width: 859px) and (min-height: 541px) {
+  .page {
+    --column: calc(36rem + 40px);
+  }
+}
+
+/* Two columns want height as well as width. A large phone on its side is as
+   wide as this and has none: it is laid out as every phone on its side is. */
+@media (min-width: 860px) and (min-height: 541px) {
+  .landing {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 48px 56px;
+    padding-top: clamp(24px, 7vh, 72px);
+  }
+
+  .rounds {
+    grid-column: 1 / -1;
+  }
+
+  .roundList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
+  }
+}
+
+/* A phone on its side shows Start whole, over the cookie bar too. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .landing {
+    padding-top: 4px;
+  }
+
+  .pitch .title {
+    font-size: 2.6rem;
+  }
+}
+
+/* ── A round ───────────────────────────────────────────────── */
+
+.run {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top, 0px) 0 var(--foot);
+}
+
+/* The lamps in the middle of the screen, whatever stands either side. */
+.bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 8px 14px 4px;
+}
+
+.leave {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.roundOf {
+  margin: 0;
+  color: var(--text-3);
+  font: 500 14px/1.2 var(--sans);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Twelve of them leave a small phone's round its words. */
+.lamps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(3px, calc((100vw - 320px) / 10), 6px);
+}
+
+.lamp {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid rgb(200 205 235 / 48%);
+  border-radius: 50%;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+
+.lamp[data-mark='now'] {
+  border-color: #c9bcff;
+  background: rgb(154 135 240 / 45%);
+  box-shadow: 0 0 10px rgb(154 135 240 / 70%);
+}
+
+.lamp[data-mark='right'] {
+  border-color: var(--right);
+  background: var(--right);
+}
+
+/* A miss lies flat: told by its shape as well as its color. */
+.lamp[data-mark='missed'] {
+  height: 3px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--wrong-pale);
+}
+
+/* One width for the instrument and the pads under it, so that each pad
+   stands under its own sound: the screen's, or what its height leaves for an
+   instrument 390 by `--tall` (merc/QuizStage.tsx) once the rest of the
+   board, `--rest`, has its room. `--said` is Merc's share of it: as tall as
+   the most he says, so that nothing under him moves when he says it. */
+.board {
+  --tall: 272;
+  --said: 92px;
+  --rest: calc(254px + var(--said));
+  --room: calc((100dvh - var(--foot) - var(--rest)) * 390 / var(--tall));
+  --fit: min(100%, 600px, max(300px, var(--room)));
+
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: clamp(6px, 2vh, 20px);
+  padding: 4px 0 10px;
+}
+
+.run[data-round='tune'] .board {
+  --tall: 232;
+}
+
+/* On a small phone wider than its instrument, so that three lines are enough
+   for him. */
+.board .host {
+  width: max(var(--fit), min(100%, 390px));
+  min-height: var(--said);
+  padding: 0 16px;
+}
+
+.stage {
+  width: var(--fit);
+  aspect-ratio: 390 / var(--tall);
+  min-height: 0;
+  pointer-events: none;
+}
+
+/* 16 of the instrument's 390 either side, as it draws its own first and
+   last. */
+.pads {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  width: var(--fit);
+  padding: 0 calc(var(--fit) * 16 / 390);
+}
+
+/* The first pad stands under its own sound, whatever came before it. */
+.pads > :first-child {
+  grid-column-start: var(--first);
+}
+
+.pad {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: clamp(58px, 10.4vh, 92px);
+  margin: 0 3px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 8%),
+    rgb(255 255 255 / 3%)
+  );
+  color: var(--text-1);
+  cursor: pointer;
+  transition:
+    transform 140ms ease,
+    border-color 220ms ease,
+    background-color 220ms ease,
+    opacity 280ms ease,
+    color 220ms ease;
+}
+
+.run[data-round='tune'] .pad {
+  margin: 0 2px;
+  border-radius: 14px;
+}
+
+.padLabel {
+  font: 600 22px/1.08 var(--sans);
+  letter-spacing: -0.01em;
+}
+
+/* Room under the word for a tone's wave, or for a mark once there is one. */
+.run[data-round='tones'] .pad,
+.pad[data-look^='picked'],
+.pad[data-look='truth'] {
+  padding-bottom: 18px;
+}
+
+/* Under the word, never beside it: a check against a 1 reads as a root. */
+.padMark {
+  position: absolute;
+  right: 0;
+  bottom: 7px;
+  left: 0;
+  display: grid;
+  place-items: center;
+}
+
+.pad[data-look='resting'] {
+  border-color: rgb(255 255 255 / 8%);
+  background: rgb(255 255 255 / 3%);
+  color: rgb(244 241 255 / 52%);
+  cursor: default;
+}
+
+/* Your turn: a lit violet edge that breathes. */
+.pad[data-look='waiting'] {
+  border: 1.5px solid var(--lit-edge);
+  background: linear-gradient(
+    180deg,
+    rgb(154 135 240 / 18%),
+    rgb(154 135 240 / 7%)
+  );
+  animation: breathe 2.8s ease-in-out infinite;
+}
+
+.pad[data-look='waiting']:active {
+  border-color: #c4b6ff;
+  background: rgb(154 135 240 / 36%);
+  transform: scale(0.955);
+}
+
+.pad[data-look='unchosen'] {
+  opacity: 0.34;
+}
+
+.pad[data-look='picked-right'] {
+  border: 2px solid var(--right);
+  background: rgb(46 230 201 / 15%);
+  color: var(--right-pale);
+}
+
+.pad[data-look='truth'] {
+  border: 2px dashed var(--right);
+  background: rgb(46 230 201 / 7%);
+  color: var(--right-pale);
+}
+
+.pad[data-look='picked-wrong'] {
+  border: 2px solid var(--wrong);
+  background: rgb(255 106 92 / 15%);
+  color: var(--wrong-pale);
+}
+
+@keyframes breathe {
+  50% {
+    box-shadow: 0 0 22px rgb(154 135 240 / 30%);
+  }
+}
+
+.again {
+  display: inline-flex;
+  align-items: center;
+  justify-self: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  color: #c9bcff;
+  font: 500 15px/1.2 var(--sans);
+  cursor: pointer;
+  transition: opacity 180ms ease;
+}
+
+.again[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* At 360 px, as wide as many phones are, the first miss is a line that only
+   just fits: Safari's letters, or a font still on its way, broke it in two. */
+@media (max-width: 374px) {
+  .board .host {
+    padding: 0 12px;
+  }
+}
+
+/* The narrowest phones: the bar's three things clear of the edges, and room
+   for the first miss, which is a line longer here. */
+@media (max-width: 359px) {
+  .bar {
+    padding-inline: 16px;
+  }
+
+  .lamps {
+    gap: 2px;
+  }
+
+  .lamp:not([data-mark='missed']) {
+    width: 7px;
+    height: 7px;
+  }
+
+  .lamp[data-mark='missed'] {
+    width: 7px;
+  }
+
+  .board {
+    --said: 124px;
+  }
+}
+
+/* A folded phone's outer screen. */
+@media (max-width: 319px) {
+  .board {
+    --said: 165px;
+  }
+}
+
+/* At a desk his words are as large as the drawing's and the pads', which they
+   are read with, and the bar ends where the pads do. */
+@media (min-width: 700px) and (min-height: 700px) {
+  .bar {
+    padding-inline: 28px;
+  }
+
+  .leave {
+    margin-left: -16px;
+  }
+
+  .board {
+    --said: 110px;
+  }
+
+  /* As wide as these words want, over an instrument that a short window has
+     made narrower. */
+  .board .host {
+    width: max(var(--fit), min(100%, 500px));
+  }
+
+  .board .bubble {
+    font-size: 1.25rem;
+  }
+
+  .board .bubble .by {
+    font-size: 1.125rem;
+  }
+
+  .board .bubble .aside {
+    font-size: 1rem;
+  }
+}
+
+/* A phone on its side: Merc beside the instrument, whose pads stay under
+   it. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .run {
+    padding-right: env(safe-area-inset-right, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+  }
+
+  .bar {
+    max-width: none;
+    padding-top: 2px;
+    padding-bottom: 0;
+  }
+
+  .board {
+    --rest: 124px;
+    --fit: min(56vw, max(280px, var(--room)));
+
+    grid-template-areas:
+      'stage host'
+      'pads again';
+    grid-template-columns: var(--fit) minmax(0, 340px);
+    justify-content: center;
+    gap: 6px 16px;
+    padding: 0 0 8px;
+  }
+
+  .board .host {
+    grid-area: host;
+    align-self: center;
+    width: 100%;
+    padding: 0;
+  }
+
+  .stage {
+    grid-area: stage;
+  }
+
+  .pads {
+    grid-area: pads;
+  }
+
+  .pad {
+    height: 56px;
+  }
+
+  .again {
+    grid-area: again;
+    justify-self: start;
+  }
+}
+
+/* ── A reading ─────────────────────────────────────────────── */
+
+.reading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+
+.reading > * {
+  grid-column: 1 / -1;
+}
+
+.reading > .readingName {
+  grid-column: 1;
+  margin: 0;
+  color: var(--text-2);
+  font: 500 1rem/1.3 var(--sans);
+}
+
+.reading > .roundWon {
+  grid-column: 2;
+  margin: 0;
+  color: var(--text-2);
+  font: 600 0.9375rem/1.3 var(--sans);
+}
+
+.reading > .roundWon[data-won='you'] {
+  color: var(--right-pale);
+}
+
+.readingLike {
+  margin: 0;
+  font: 600 1.25rem/1.25 var(--display);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.readingBand {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 0 0;
+  color: var(--text-3);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+/* The band's own light, as the track is shaded with it. */
+.readingBand::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--room-a), var(--room-b));
+  opacity: 0.5;
+}
+
+.gauge {
+  container-type: inline-size;
+  margin-top: 8px;
+}
+
+/* Words in the middle of their mark, `--at` along the track (0 to 1), or
+   against the end of it they would run past. In a translate a percentage is
+   of the words' own width, and 100cqi is the track's. */
+.onMark {
+  width: max-content;
+  margin: 0 0 2px;
+  color: var(--text-1);
+  font: 600 1.0625rem/1.3 var(--sans);
+  white-space: nowrap;
+  transform: translateX(
+    clamp(0px, calc(var(--at) * 100cqi - 50%), calc(100cqi - 100%))
+  );
+}
+
+.underRing {
+  margin-top: 2px;
+  margin-bottom: 0;
+  color: var(--text-2);
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+/* The mark's own light stands past the drawing's edge. */
+.track {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.lightA {
+  stop-color: var(--room-a);
+}
+
+.lightB {
+  stop-color: var(--room-b);
+}
+
+.closing,
+.string {
+  fill: none;
+  stroke: rgb(200 205 235 / 60%);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.string {
+  stroke: rgb(255 255 255 / 16%);
+}
+
+.mark {
+  stroke: #ffffff;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.markHalo {
+  stroke: var(--room-a);
+  stroke-width: 11;
+  stroke-linecap: round;
+  opacity: 0.4;
+}
+
+/* The other ear. Whole, since a dashed ring is where something was. */
+.ring {
+  fill: var(--ink);
+  stroke: #ffffff;
+  stroke-width: 2.5;
+}
+
+/* Around a bead, which stays to be seen. */
+.ring[data-around] {
+  fill: none;
+}
+
+.bead {
+  stroke: rgb(200 205 235 / 36%);
+  stroke-width: 1.4;
+}
+
+.bead[data-held] {
+  stroke: none;
+}
+
+/* ── Between rounds ────────────────────────────────────────── */
+
+.between {
+  display: grid;
+  align-content: center;
+  justify-content: center;
+  grid-template-columns: minmax(0, 480px);
+  gap: clamp(28px, 6vh, 56px);
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 28px var(--edge-right) calc(28px + var(--foot)) var(--edge-left);
+}
+
+.between .reading > .readingName {
+  font-size: 1.125rem;
+}
+
+.between .readingLike {
+  margin: 2px 0 12px;
+  font-size: clamp(1.9rem, 8.4vw, 2.6rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.between .onMark {
+  font-size: 1.1875rem;
+}
+
+.nextUp {
+  display: grid;
+  gap: 18px;
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .between {
+    grid-template-columns: minmax(0, 420px) minmax(0, 320px);
+    align-items: center;
+    gap: 40px;
+  }
+
+  .between .readingLike {
+    font-size: 1.6rem;
+  }
+}
+
+/* ── The result ────────────────────────────────────────────── */
+
+.result {
+  display: grid;
+  gap: 32px;
+  width: 100%;
+  max-width: var(--column);
+  margin: 0 auto;
+  padding: 20px var(--edge-right) 40px var(--edge-left);
+}
+
+.named {
+  /* The longest second line a name has, "mockingbird's ear", is under 8 of
+     its own sizes across. */
+  --name: clamp(1.75rem, 12.6cqi, 4rem);
+
+  container-type: inline-size;
+  display: grid;
+  gap: 12px;
+}
+
+/* A match's score is read after the name, which has the focus, and stands
+   over it. */
+.named > .host {
+  order: -1;
+}
+
+/* The ear's name in two lines, the first of them short: Merc stands at the
+   end of it, on the second. */
+.nameLine {
+  display: grid;
+  align-items: start;
+}
+
+.nameLine > * {
+  grid-area: 1 / 1;
+}
+
+.nameLine .title {
+  font-size: var(--name);
+  white-space: pre-line;
+}
+
+.nameLine .host {
+  justify-self: end;
+  margin-top: calc(var(--name) * 1.12 - 96px);
+}
+
+.match {
+  font: 600 1.1875rem/1.3 var(--display);
+}
+
+/* The card, and the two ways to pass it on. */
+.pass {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+.pass[data-card='none'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.card {
+  aspect-ratio: 1080 / 1350;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #0a1030;
+  box-shadow: 0 14px 32px rgb(0 0 0 / 40%);
+}
+
+.card img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.actions {
+  display: grid;
+  gap: 10px;
+}
+
+.actions .primary,
+.actions .secondary {
+  padding: 0 14px;
+}
+
+.said {
+  min-height: 2.8em;
+  margin: 0;
+  color: var(--text-3);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.said[data-tone='ok'] {
+  color: var(--right-pale);
+}
+
+.said[data-tone='bad'] {
+  color: var(--wrong-pale);
+}
+
+/* The link, when the browser would not copy it. One tap takes all of it. */
+.byHand {
+  margin: 0;
+  color: var(--text-1);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+  -webkit-user-select: all;
+  user-select: all;
+}
+
+.readings {
+  display: grid;
+  gap: 30px;
+}
+
+/* The round with the most room left, and the way on. */
+.lab {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 20px 18px 12px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background:
+    radial-gradient(80% 120% at 90% 0%, rgb(124 77 255 / 26%), transparent 70%),
+    #0a1030;
+}
+
+.lab h2 {
+  margin: 0;
+  font: 600 1.375rem/1.2 var(--display);
+  text-wrap: balance;
+}
+
+.lab p {
+  margin: 0 0 4px;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  text-wrap: pretty;
+}
+
+/* The card's button is the one bright one on this screen. */
+.lab .secondary {
+  border-color: rgb(166 148 255 / 55%);
+  background: rgb(124 77 255 / 16%);
+}
+
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #c9bcff;
+  font-weight: 500;
+  text-underline-offset: 3px;
+}
+
+/* The narrowest phones: both ways to pass the card on, each on one line. */
+@media (max-width: 345px) {
+  .pass {
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .actions .primary,
+  .actions .secondary {
+    gap: 8px;
+    padding: 0 8px;
+  }
+
+  /* Clear of the quiz's name over him. */
+  .nameLine .host {
+    transform: scale(0.7);
+    transform-origin: 100% 100%;
+  }
+}
+
+/* Height as well as width, as on the start. */
+@media (min-width: 860px) and (min-height: 541px) {
+  .result {
+    grid-template-areas:
+      'named readings'
+      'pass readings';
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 32px 72px;
+    padding-top: 32px;
+  }
+
+  .named {
+    grid-area: named;
+  }
+
+  .pass {
+    grid-area: pass;
+    grid-template-columns: 200px minmax(0, 280px);
+    align-self: start;
+  }
+
+  .readings {
+    grid-area: readings;
+  }
+
+  .readings > .secondary {
+    justify-self: start;
+  }
+
+  .lab {
+    padding: 24px 26px 14px;
+  }
+}
+
+/* A phone on its side: the name, and the card and its buttons beside it. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .result {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 28px 36px;
+  }
+
+  .readings {
+    grid-column: 1 / -1;
+  }
+
+  .result .reading {
+    max-width: 36rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pad[data-look='waiting'] {
+    animation: none;
+  }
+
+  .primary,
+  .secondary,
+  .pad,
+  .lamp {
+    transition: none;
+  }
+}

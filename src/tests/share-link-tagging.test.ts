@@ -19,6 +19,10 @@
 // register itself. See docs/plans/ugc-noise-integration.md §5.
 
 import { describe, expect, it } from 'vitest'
+import type { EarReadings } from '@/features/ear-quiz/quiz-ear'
+import { quizLink } from '@/features/ear-quiz/quiz-link'
+import { shareWords } from '@/features/ear-quiz/reading-words'
+import { CARD_URL as EAR_QUIZ_CARD_URL } from '@/features/ear-quiz/share-card'
 import { CARD_URL as GLASS_CARD_URL, glassShareText, } from '@/features/glass/card-renderer'
 import { CARD_URL as MIRROR_CARD_URL, DEFAULT_SHARE_TEXT, defaultShareText, twinShareText, } from '@/features/mirror/card-renderer'
 import { voiceprintShareUrl } from '@/lib/mirror/shared-voiceprint'
@@ -30,6 +34,19 @@ const SHARED_TAKE = {
   semitones: 26,
   accuracy: 12,
   steadiness: 9,
+}
+
+/** An ear for each thing the Ear Quiz says as it is shared: best at the tones,
+ *  at the clicks, at the tune, and at none of them. */
+const SHARED_EARS: readonly EarReadings[] = [
+  { cents: 3, ms: 60, notes: 3 },
+  { cents: 60, ms: 6, notes: 3 },
+  { cents: 60, ms: 60, notes: 9 },
+  { cents: 90, ms: 90, notes: 2 },
+]
+const LIVE = {
+  hostname: 'mercurypitch.com',
+  origin: 'https://mercurypitch.com',
 }
 
 /** Acquisition sources that must never ride on an organic share link. */
@@ -66,6 +83,13 @@ const CARDS = [
     destination: 'https://mercurypitch.com/glass',
     source: 'glasscard',
     shareTexts: [glassShareText(true), glassShareText(false)],
+  },
+  {
+    name: 'ear quiz',
+    printed: EAR_QUIZ_CARD_URL,
+    destination: 'https://mercurypitch.com/ear-quiz',
+    source: 'ear-quiz',
+    shareTexts: SHARED_EARS.map((ear) => shareWords(ear, quizLink(ear, LIVE))),
   },
 ]
 

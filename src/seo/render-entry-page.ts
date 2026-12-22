@@ -79,10 +79,11 @@ function structuredData(page: EntryPage): unknown[] {
 
 /**
  * The rooms whose documents keep their questions on screen once the room is
- * up, under it. Two rooms are pages that scroll, and several documents open
- * each: the Voice Mirror's four and Karaoke Night's three. Once the room
- * mounted, the prelude that tells those documents apart was display:none,
- * and they read as copies of each other (SEO audit, 6 Nov 2026). Their
+ * up, under it: the three rooms that are pages that scroll. Several documents
+ * open the Voice Mirror (four) and Karaoke Night (three), and once the room
+ * mounted, the prelude that tells those documents apart was display:none, so
+ * they read as copies of each other (SEO audit, 6 Nov 2026). The Ear Quiz has
+ * one document, whose questions are what people ask before they start. Their
  * prelude is marked `data-keeps="faq"`, and the room borrows its FAQ, and
  * nothing else of it, into its own page above its legal row or footer
  * (src/components/EntryFaq.tsx). The studio's rooms are not pages that
@@ -91,6 +92,7 @@ function structuredData(page: EntryPage): unknown[] {
 const ROOMS_KEEPING_THEIR_QUESTIONS: ReadonlySet<string> = new Set([
   '/src/features/mirror/main.tsx',
   '/src/features/karaoke-night/main.tsx',
+  '/src/features/ear-quiz/main.tsx',
 ])
 
 /** Whether `page`'s FAQ stays on screen in its room, above its foot (`data-keeps="faq"`). */

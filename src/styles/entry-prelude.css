@@ -201,8 +201,8 @@ body {
 /* Two exceptions, each marked on the document, so every other entry keeps
    the rule above as it was (SEO audit, 6 Nov 2026).
 
-   data-keeps="faq": the Voice Mirror's and Karaoke Night's documents
-   (render-entry-page.ts). Several documents open each of those rooms, and
+   data-keeps="faq": the Voice Mirror's, Karaoke Night's and the Ear Quiz's
+   documents (render-entry-page.ts). Several open each of the first two, and
    once it is up the room's heading is the page's one h1; what is left to
    tell the documents apart is their questions. The prelude still hides by
    the rule above: the room borrows its FAQ section into its own page, above

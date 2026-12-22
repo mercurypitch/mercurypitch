@@ -63,6 +63,12 @@ const LANDINGS = [
     h1: 'A free karaoke app with lyrics and live scoring',
     foot: '.kn-footer',
   },
+  {
+    path: '/ear-quiz',
+    slug: 'ear-quiz',
+    h1: 'How sharp is your ear?',
+    foot: '[data-testid="legal-links"]',
+  },
 ] as const
 
 /**

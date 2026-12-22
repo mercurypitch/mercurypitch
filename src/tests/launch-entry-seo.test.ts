@@ -68,6 +68,19 @@ describe('launch entry documents', () => {
     expect(redirects).toMatch(/^\/tone-deaf-test\/ \/mirror 301$/m)
   })
 
+  // A quiz played for fun does not ask anybody whether they are deaf. The
+  // page's source counts as well: a search result and a link's preview are
+  // cut from it.
+  it('keeps the word off the Ear Quiz, which still says it is no medical test', () => {
+    const page = repoFile('ear-quiz.html')
+    const messages = repoFile('src/features/ear-quiz/ear-quiz.messages.ts')
+
+    expect(page).not.toMatch(/deaf/iu)
+    expect(messages).not.toMatch(/deaf/iu)
+    expect(page).toContain('Is this a hearing test?')
+    expect(page).toContain('Not a medical one.')
+  })
+
   it('indexes the truthful range and Karaoke Night entries but not the redirect', () => {
     const sitemap = repoFile('public/sitemap.xml')
 
@@ -321,6 +334,7 @@ describe('entry document prelude', () => {
       'mirror.html': 'faq',
       'vocal-range-test.html': 'faq',
       'karaoke.html': 'faq',
+      'ear-quiz.html': 'faq',
       'voice-type-test.html': 'faq',
       'vocal-remover.html': 'faq',
       'which-singer-has-my-vocal-range.html': 'faq',
