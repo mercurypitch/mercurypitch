@@ -130,6 +130,6 @@ const BUDGETS = {
 export const PROGRESS_MOMENT = /* @__PURE__ */ defineCopy(
   'i18n:progress-moment',
   EN,
-  {},
+  { es: () => import('./progress-moment.messages.es') },
   { budgets: BUDGETS },
 )

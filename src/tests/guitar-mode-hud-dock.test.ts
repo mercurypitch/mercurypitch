@@ -105,6 +105,46 @@ describe('the dock', () => {
   })
 })
 
+describe('a row that is wider than the phone', () => {
+  // On one line at 390 px, Melody's score stood on two lines and its list of
+  // lengths was a sliver with no word in it, and Transcribe's "No Loop" ran
+  // past the edge of the screen. At 320 px the quiz's counts broke in two.
+  it('may take a second line', () => {
+    for (const row of [
+      '.gp-quiz-hud',
+      '.gp-transcription-hud',
+      '.gp-transcription-right',
+      '.gp-callresponse-hud',
+      '.gp-caged-hud',
+      '.gp-singtofret-hud',
+      '.gp-chordprog-hud',
+      '.gp-tt-hud',
+      '.gp-tt-right',
+    ]) {
+      expect(ruleBody(css, `\n${row}`), row).toContain('flex-wrap: wrap')
+    }
+  })
+
+  it('keeps each label of the two fullest on one line', () => {
+    for (const words of [
+      '.gp-transcription-label',
+      '.gp-transcription-score',
+      '.gp-tt-label',
+      '.gp-tt-progress',
+      '.gp-tt-score',
+      '.gp-tt-speed-label',
+    ]) {
+      expect(ruleBody(css, `\n${words}`), words).toContain(
+        'white-space: nowrap',
+      )
+    }
+  })
+
+  it('lets the speed slider give way to the button beside it', () => {
+    expect(ruleBody(css, '\n.gp-tt-speed-slider')).toContain('min-width: 0')
+  })
+})
+
 describe('desktop is untouched', () => {
   it('never hides the body outside the phone block', () => {
     // The body rule must exist ONLY inside the media query. A stray

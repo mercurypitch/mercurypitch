@@ -254,6 +254,6 @@ const BUDGETS = {
 export const PROGRESS_SHARE = /* @__PURE__ */ defineCopy(
   'i18n:progress-share',
   EN,
-  {},
+  { es: () => import('./progress-share.messages.es') },
   { budgets: BUDGETS },
 )

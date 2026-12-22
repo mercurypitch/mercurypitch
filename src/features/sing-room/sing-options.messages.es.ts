@@ -16,7 +16,7 @@ export const MESSAGES = registerCatalog('i18n:sing-options.es', {
   key: 'Tonalidad',
   scale: 'Escala',
   major: 'Mayor',
-  naturalMinor: 'Menor (natural)',
+  naturalMinor: 'Menor natural',
   harmonicMinor: 'Menor armónica',
   melodicMinor: 'Menor melódica',
   octave: 'Octava',
