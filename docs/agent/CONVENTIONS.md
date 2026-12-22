@@ -248,11 +248,15 @@ requests: the English move, then the translation.
 3. Run `node scripts/i18n-english-diff.mjs origin/main` and quote what it
    prints in the pull request. It must say the static English held; name the
    pin test behind each string built with values that it lists, and behind
-   each static string it lists as built on the other side (a `select` case
-   or a `plural` form the other side built from a template). It reads only
-   the files the change touches: a static string it lists as only on one
-   side may come from a template in a file the change left alone, which
-   then belongs in the change ([MISTAKES.md](MISTAKES.md)).
+   each static string it lists as built on the other side: a `select` case
+   or a `plural` form the other side built from a template, a sentence made
+   of a template and a fallback phrase of the same files, or a one-word
+   `select` case that is its own key (`gold: 'gold'`), which the old code
+   may have drawn from an id. The pin behind that last one reads the word on
+   the screen that draws it, since no string of the old code holds it. The
+   script reads only the files the change touches: a static string it lists
+   as only on one side may come from a template in a file the change left
+   alone, which then belongs in the change ([MISTAKES.md](MISTAKES.md)).
 4. Walk the surface in the pseudo-language in its component tests
    (`setAppLocale('en-XA')`, then `untranslatedText`): assert that nothing
    is left in plain English but names and other surfaces' words, each named.
@@ -606,6 +610,47 @@ loads.**
   `scripts/playwright-list.test.mjs` lists them, and it is what catches a
   break. A script that plain `node` runs still cannot load a messages
   module: Node finds neither `@/` nor an import without its extension.
+
+**The four kinds of run, a word drawn from an id, and a row two translations
+share.**
+
+- The four kinds of run are named in one place,
+  `src/features/progress/run-kinds.messages.ts`, by where the name is read:
+  `RUN_KIND_WORDS.pill(kind)` beside a count or over what the kind is,
+  `run(kind)` for what one run was, `group(kind)` for the runs of a kind
+  together, and `blurb(kind)` for what the kind is. A stored run's `source`
+  goes through `runKindOf(source)` first, as the oldest rows have none. A
+  place that none of the four suits gets a message of its own in that
+  module, never a name lowercased or joined to a noun in code.
+- Code that chooses by what a label says (a moment's picture by its kind, a
+  phone or a cloud by where a run is kept) compares the value behind the
+  label. Where a view hands on only the label, compare it with the message,
+  read as the comparison is made
+  (`PROGRESS_RECORD.momentKind('return') === label`), never with its
+  English: that choice goes wrong in every other language, and no English
+  test shows it.
+- A stored value drawn as its own word (a badge's `tier`, "gold") is English
+  that no string in the code holds, so a search for strings misses it, and
+  the English diff can only list the message that takes its place. Look for
+  one wherever a view hands a stored value to a screen. Give it a `select`
+  by the value, and pin the screens that draw it before it moves.
+- A sentence with two counts ("3 scored attempts across 2 active days.") is
+  one message with a placeholder for each count, and a `plural` of its own
+  for each number with its noun (`attemptsAcross`, `attemptsCounted` and
+  `daysCounted` in `progress-record.messages.ts`). Keep those apart from the
+  same words standing alone on a tile (`weekDays`), as a language may bend
+  them inside the sentence.
+- Two messages that share a row and are both translated split the row
+  between their two budgets. Taking only the other's English off each, as
+  above for two chips, lets a pair pass that wraps: the Progress moment's
+  chip and its period had room for 25 and 23 characters that way, and a
+  Spanish pair of 22 and 18 wrapped both.
+- A screen that waits on an account's rows opens in a local build once its
+  answers come from inside the browser. The store shots do it:
+  `apps/mercurypitch/shots/stand-in-api.ts` answers the dev worker's tables
+  and refuses every other host. Give the tables made-up rows and the
+  Progress page draws a full record to measure and compare. Draw markup by
+  hand, as above, only for a state no row brings up.
 
 ---
 

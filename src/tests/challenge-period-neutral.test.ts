@@ -72,6 +72,8 @@ describe('what a user reads about a challenge', () => {
     for (const path of [
       'src/features/progress/ProgressPage.tsx',
       'src/features/progress/progress-view-model.ts',
+      'src/features/progress/progress-record.messages.ts',
+      'src/features/progress/run-kinds.messages.ts',
       'src/features/progress/progress-share-model.ts',
       'src/features/progress/model.ts',
       'src/features/challenges/weekly-voice-take.ts',

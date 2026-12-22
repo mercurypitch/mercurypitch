@@ -215,13 +215,13 @@ test('reads the English of app sources, and not tests, fixtures, types or catalo
 /** One side, from files given as `{ path: source }`. */
 const side = (files) => {
   const strings = []
-  const pool = new Set()
+  const held = new Set()
   for (const [path, source] of Object.entries(files)) {
     const english = englishOf(path, source)
     strings.push(...english.strings)
-    for (const text of english.pool) pool.add(text)
+    for (const text of english.pool) held.add(text)
   }
-  return { strings, pool }
+  return { strings, held, pool: new Set(held) }
 }
 
 test('passes a move that keeps the English, and lists a message read in two places as one string', () => {
@@ -626,6 +626,225 @@ export const B = (p: { n: number }) => <p>{PROMISE.line({ n: p.n })}</p>
   assert.deepEqual(diff.built.removed, [])
 })
 
+/** The static strings that fail, those only at the fork first. */
+const failing = (diff) =>
+  [diff.static.removed, diff.static.added].map((strings) =>
+    strings.map(({ text }) => text),
+  )
+/** What passes with what of the other side says it, those only at the fork first. */
+const passing = (diff) =>
+  [diff.built.removed, diff.built.added].map((strings) =>
+    strings.map(({ text, template }) => [text, template]),
+  )
+
+/** A move that made one whole sentence of a template and its fallback. */
+const completedWith = (sentence) =>
+  compareEnglish(
+    side({
+      'src/completed.ts': `export const completed = (name: string | null, place: string): string =>
+  \`You completed \${name ?? 'your latest practice'} in \${place}.\`
+`,
+    }),
+    side({
+      'src/completed.messages.ts': oneMessage(
+        `select({ named: 'You completed {name} in {place}.', latest: '${sentence}' })`,
+      ),
+    }),
+  )
+
+test('lists a sentence a template makes with a phrase of its own files, and the phrase, and passes', () => {
+  const whole = 'You completed your latest practice in the Studio.'
+  const diff = completedWith(whole)
+
+  assert.deepEqual(failing(diff), [[], []])
+  assert.deepEqual(passing(diff), [
+    [['your latest practice', whole]],
+    [[whole, 'You completed {} in {}.']],
+  ])
+})
+
+test('takes the template of such a sentence from its file, copy or not', () => {
+  const diff = compareEnglish(
+    side({
+      'src/mapped.ts':
+        "export const mapped = (date: string | null) => `Mapped ${date ?? 'on an unknown date'}`\n",
+    }),
+    side({
+      'src/mapped.messages.ts': oneMessage("'Mapped on an unknown date'"),
+    }),
+  )
+
+  assert.deepEqual(failing(diff), [[], []])
+  assert.deepEqual(passing(diff), [
+    [['on an unknown date', 'Mapped on an unknown date']],
+    [['Mapped on an unknown date', 'Mapped {}']],
+  ])
+})
+
+test('still fails a sentence that is not the template and the phrase to the letter', () => {
+  for (const sentence of [
+    // The phrase changed.
+    'You completed your last practice in the Studio.',
+    // The template's words did.
+    'You finished your latest practice in the Studio.',
+    // The other slot holds more than two words.
+    'You completed your latest practice in the room by the sea.',
+  ])
+    assert.deepEqual(failing(completedWith(sentence)), [
+      ['your latest practice'],
+      [sentence],
+    ])
+})
+
+test('still fails a sentence whose template is only in a message the change left alone', () => {
+  const fork = side({
+    'src/latest.ts': "export const LATEST = 'your latest practice'\n",
+  })
+  fork.pool.add('You completed {}.')
+  const diff = compareEnglish(
+    fork,
+    side({
+      'src/latest.messages.ts': oneMessage(
+        "'You completed your latest practice.'",
+      ),
+    }),
+  )
+
+  assert.deepEqual(failing(diff), [
+    ['your latest practice'],
+    ['You completed your latest practice.'],
+  ])
+})
+
+test('reads a noun handed to a plural helper after its count as the forms it draws', () => {
+  const forms = (helper) =>
+    said(
+      'src/line.ts',
+      `${helper}
+export const line = (n: number): string =>
+  [plural(n, 'active week'), plural(n, 'word end', 'word endings')].join(', ')
+`,
+    )
+
+  // The helper adds the s, in a template of its own or as a string, and a
+  // call's third string is the other form as it is.
+  for (const helper of [
+    'const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`',
+    "function plural(n: number, one: string) { return `${n} ${one}${n === 1 ? '' : 's'}` }",
+  ])
+    assert.deepEqual(forms(helper), [
+      ['{} active week', true],
+      ['{} active weeks', true],
+      ['{} word end', true],
+      ['{} word endings', true],
+    ])
+  // A helper that adds no s, or one of another file: the noun as given.
+  for (const helper of [
+    'const plural = (n: number, one: string) => `${n} ${one}`',
+    "import { plural } from './count'",
+  ])
+    assert.deepEqual(forms(helper), [
+      ['{} active week', true],
+      ['{} word end', true],
+      ['{} word endings', true],
+    ])
+})
+
+test("reads the language layer's plural, and a call with no string after its count, as before", () => {
+  assert.deepEqual(
+    said(
+      'src/forms.ts',
+      `import { plural } from '@/lib/i18n/copy'
+
+const FORMS = plural({ one: 'One more week', other: 'Many more weeks' })
+const nouns = (n: number, long: boolean) =>
+  plural(n, long ? 'active week' : 'busy week')
+`,
+    ),
+    [
+      ['One more week', false],
+      ['Many more weeks', false],
+      ['active week', false],
+      ['busy week', false],
+    ],
+  )
+})
+
+test("passes a counted noun a message's forms say, and lists a form that differs", () => {
+  const movedTo = (forms) =>
+    compareEnglish(
+      side({
+        'src/weeks.ts': `const plural = (n: number, one: string): string =>
+  \`\${n} \${one}\${n === 1 ? '' : 's'}\`
+export const weeks = (n: number): string => plural(n, 'active week')
+`,
+      }),
+      side({ 'src/weeks.messages.ts': oneMessage(`plural(${forms})`) }),
+    )
+  const same = movedTo("{ one: '{n} active week', other: '{n} active weeks' }")
+  const wrong = movedTo("{ one: '{n} active week', other: '{n} active week' }")
+
+  assert.deepEqual([same, wrong].map(failing), [
+    [[], []],
+    [[], []],
+  ])
+  assert.deepEqual(
+    [same, wrong].map(({ dynamic }) => dynamic.removed.map(({ text }) => text)),
+    [[], ['{} active weeks']],
+  )
+})
+
+test('lists a one-word select case that is its own key, and passes', () => {
+  const diff = compareEnglish(
+    side({
+      'src/tier.tsx':
+        'export const Tier = (p: { tier: string }) => <span>{p.tier}</span>\n',
+    }),
+    side({
+      'src/tier.messages.ts': oneMessage(
+        "select({ gold: 'gold', silver: 'silver' })",
+      ),
+    }),
+  )
+
+  assert.deepEqual(failing(diff), [[], []])
+  assert.deepEqual(passing(diff), [
+    [],
+    [
+      ['gold', '{}'],
+      ['silver', '{}'],
+    ],
+  ])
+})
+
+test('still fails a message like its key that is no such case, or one the head no longer has', () => {
+  const tiers = (message) =>
+    side({ 'src/tier.messages.ts': oneMessage(message) })
+  const nothing = side({ 'src/tier.ts': 'export const TIERS = 4\n' })
+
+  assert.deepEqual(
+    [
+      // Another case than its key.
+      compareEnglish(nothing, tiers("select({ gold: 'Gold' })")),
+      // More than a word.
+      compareEnglish(nothing, tiers("select({ 'solid gold': 'solid gold' })")),
+      // A key of the messages, not a select's case.
+      compareEnglish(nothing, tiers("'line'")),
+      // A case only the fork has.
+      compareEnglish(
+        tiers("select({ gold: 'gold', silver: 'silver' })"),
+        tiers("select({ gold: 'gold' })"),
+      ),
+    ].map(failing),
+    [
+      [[], ['Gold']],
+      [[], ['solid gold']],
+      [[], ['line']],
+      [['silver'], []],
+    ],
+  )
+})
+
 // ------------------------------------------------------------
 // The command, on a repository of its own
 // ------------------------------------------------------------
@@ -775,4 +994,51 @@ test('exits 0 on a move that turned a template into a select, naming the templat
     /only at the head: "You have 2 songs left" {2}src\/features\/library\/library\.messages\.ts:5 {2}\(the fork built it: "You have \{\} songs left"\)/u,
   )
   assert.match(text, /the static English held\.$/u)
+})
+
+test('exits 1 on a sentence whose template the change held and whose phrase is in a file it left alone', (t) => {
+  const { repo, git, commit } = repository(t)
+  git('checkout', '-q', 'main')
+  // A messages module, whose English the fork's side holds, changed or not.
+  commit('a date and its fallback', {
+    'src/undated.messages.ts': oneMessage("'on an unknown date'"),
+    'src/mapped.ts': `import { PROMISE } from './undated.messages'
+
+export const mapped = (date: string | null): string =>
+  \`Mapped \${date ?? PROMISE.line}\`
+`,
+  })
+  git('checkout', '-q', '-b', 'move-the-date')
+  commit('make a whole message of the two', {
+    'src/mapped.ts': `import { PROMISE } from './mapped.messages'
+
+export const mapped = (): string => PROMISE.line
+`,
+    'src/mapped.messages.ts': oneMessage("'Mapped on an unknown date'"),
+  })
+
+  const { status, text } = run(repo, 'main', 'move-the-date')
+
+  assert.equal(status, 1)
+  assert.match(
+    text,
+    /only at the head: "Mapped on an unknown date" {2}src\/mapped\.messages\.ts:3/u,
+  )
+})
+
+test('says beside a case that is its own key that the fork may have drawn the id, and asks for its pin', (t) => {
+  const { repo, commit } = repository(t)
+  commit('name the tier', {
+    'src/features/library/tier.messages.ts': oneMessage(
+      "select({ gold: 'gold' })",
+    ),
+  })
+
+  const { status, text } = run(repo, 'main', 'HEAD')
+
+  assert.equal(status, 0)
+  assert.match(
+    text,
+    /only at the head: "gold" {2}src\/features\/library\/tier\.messages\.ts:3 {2}\(its own key: the fork may have drawn the id itself\. Name the pin that reads it as drawn\)/u,
+  )
 })
