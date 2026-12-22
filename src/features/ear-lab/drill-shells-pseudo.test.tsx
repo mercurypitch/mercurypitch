@@ -437,6 +437,8 @@ describe('the button shell in the pseudo-language', () => {
     const plate = room().plate?.() as RatingPlate
     expect(plate.source).toMatch(PSEUDO)
     expect(swept(plate.source)).toEqual([])
+    // And whose it is, for a sentence that names the drill.
+    expect(plate.owner).toEqual({ drill: said('The Pull'), set: false })
     const [right, missed] = plate.outcomes.map((outcome) => outcome.title)
     // A round named right is the station's own name for it, standing.
     expect(right).toBe(said(TITLES.first))
@@ -456,9 +458,10 @@ describe('the button shell in the pseudo-language', () => {
       outcomes: [],
     })
 
-    const apart = (room().plate?.() as RatingPlate).source
-    expect(apart).toMatch(PSEUDO)
-    expect(swept(apart)).toEqual([])
+    const apart = room().plate?.() as RatingPlate
+    expect(apart.source).toMatch(PSEUDO)
+    expect(swept(apart.source)).toEqual([])
+    expect(apart.owner).toEqual({ drill: said('The Pull'), set: true })
   })
 
   it("says what a pair practice's player answered, in each of the stations' verbs", () => {

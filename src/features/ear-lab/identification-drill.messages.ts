@@ -36,8 +36,9 @@ const EN = {
   }),
 
   // ── The Begin pad, at rest ──
-  // Under it: the run's rounds.
-  rounds: plural({ other: '{n} rounds' }),
+  // Under it: the run's rounds. A plate counts the rounds a run had with
+  // the same words, and a run closed early can have one.
+  rounds: plural({ one: '{n} round', other: '{n} rounds' }),
   // A lesson's set of some of the drill's items: the rounds, then what
   // the set asks in a few words, from the lesson ("P4, TT, P5 and P8").
   roundsAsking: plural({ other: '{n} rounds · {asks}' }),

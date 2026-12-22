@@ -124,6 +124,13 @@ export interface PlateSlip {
   practise?: () => void
 }
 
+/** Whose rating a plate shows: the drill's, by its name, or the one a
+ *  lesson's set of the drill's items keeps apart. */
+export interface RatingOwner {
+  drill: string
+  set: boolean
+}
+
 /** A rated run's plate. */
 export interface RatingPlate {
   kind: 'rating'
@@ -132,6 +139,9 @@ export interface RatingPlate {
   before: number
   /** "Home rating": where the number lives. */
   source: string
+  /** The same for a sentence, which names the drill in its own words. A
+   *  drill that leaves it out is named in that sentence by its source. */
+  owner?: RatingOwner
   /** Answers still settling the rating, or null once settled. */
   settling: number | null
   /** What the settling counts: "answers" unless the drill says "calls". */
@@ -165,6 +175,7 @@ export interface PracticePlate {
   /** The drill's rating, untouched by the run, and where it lives. */
   rating: number
   source: string
+  owner?: RatingOwner
   rounds: number
   right: number
   rightWord?: string
@@ -196,6 +207,7 @@ export function ratedRunPlate(
   const {
     rating,
     source,
+    owner,
     rounds,
     right,
     rightWord,
@@ -209,6 +221,7 @@ export function ratedRunPlate(
     against,
     rating,
     source,
+    owner,
     rounds,
     right,
     rightWord,

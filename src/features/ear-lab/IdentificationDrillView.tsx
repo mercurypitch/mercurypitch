@@ -333,6 +333,7 @@ export function IdentificationDrillView(
               rating: Math.round(result.rating.rating),
               before: Math.round(result.rating.rating - result.ratingDelta),
               source: ratingSource(),
+              owner: { drill: props.title, set: props.lessonSet !== undefined },
               settling: isProvisional(result.rating)
                 ? PROVISIONAL_ATTEMPTS - result.rating.attempts
                 : null,
