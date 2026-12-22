@@ -142,7 +142,7 @@ const BUDGETS = {
 export const STATION_SHEET = /* @__PURE__ */ defineCopy(
   'i18n:ear-station-sheet',
   EN,
-  {},
+  { es: () => import('./station-sheet.messages.es') },
   { budgets: BUDGETS },
 )
 

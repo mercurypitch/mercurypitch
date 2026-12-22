@@ -216,6 +216,6 @@ const BUDGETS = {
 export const CONSTELLATION = /* @__PURE__ */ defineCopy(
   'i18n:constellation',
   EN,
-  {},
+  { es: () => import('./voice-constellation.messages.es') },
   { budgets: BUDGETS },
 )

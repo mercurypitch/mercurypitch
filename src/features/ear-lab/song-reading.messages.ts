@@ -72,6 +72,6 @@ const BUDGETS = {
 export const SONG_READING = /* @__PURE__ */ defineCopy(
   'i18n:ear-song-reading',
   EN,
-  {},
+  { es: () => import('./song-reading.messages.es') },
   { budgets: BUDGETS },
 )

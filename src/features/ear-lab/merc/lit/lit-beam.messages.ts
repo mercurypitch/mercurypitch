@@ -59,6 +59,6 @@ const BUDGETS = {
 export const LIT_BEAM = /* @__PURE__ */ defineCopy(
   'i18n:ear-lit-beam',
   EN,
-  {},
+  { es: () => import('./lit-beam.messages.es') },
   { budgets: BUDGETS },
 )

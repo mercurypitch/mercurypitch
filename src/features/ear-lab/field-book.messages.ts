@@ -98,6 +98,6 @@ const BUDGETS = {
 export const FIELD_BOOK = /* @__PURE__ */ defineCopy(
   'i18n:ear-field-book',
   EN,
-  {},
+  { es: () => import('./field-book.messages.es') },
   { budgets: BUDGETS },
 )

@@ -77,6 +77,6 @@ const BUDGETS = { epithet: 58, none: 58 } as const
 export const LEGEND_EPITHETS = /* @__PURE__ */ defineCopy(
   'i18n:legend-epithets',
   EN,
-  {},
+  { es: () => import('./legend-epithets.messages.es') },
   { budgets: BUDGETS },
 )
