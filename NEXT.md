@@ -8331,3 +8331,35 @@ MACHINE RULES: one heavy job of the lead's at a time (two builders run too; thre
 - `$S/bin/heavy` now counts what the other slot's job may still take (NEED 5400 MiB, 10-minute cap), after an OOM kill on 21 Dec.
 - QUEUE: reader first; instruments-1, instruments-3; after Ear Lab 2: ear-3 + ear-6 (add Ear Lab 1's and 2's findings to their briefs), 4 + 5, 7 + 8; after progress-1: progress-2 (settle the "Open Ascent" question in its brief) and 3; after the Karaoke fix and the key pill: karaoke-1 + 3, then 2.
 - Usage: five-hour window resets 03:00 UTC; weekly reset Thu 24 Dec 01:00 UTC.
+
+## 22 Dec, 01:25 UTC
+
+**Karaoke Retry fix** (`feat/native-v1-studio-retry`, worktree studio-retry): two commits, cf1736956 (the queue)
+and 467824f2c (the words), rebuilt on f5a0b577f. Passed: root check, 390 component test files (3,909), the
+app's check and whole suite (312 files, 3,247), script tests, store build and the build without Cloud, both
+asserts. metrics:check had failed on two small regressions (an 802-line file, one presence-only test): fixed,
+four test files again 83 passed. Running: metrics-2 and tsc-2 (exits in studio-retry/logs/exits.txt). Then
+pr:validate, fill PROOF in studio-retry/PR-BODY.md, push, PR, merge on green.
+
+**Harmony's bar** (`feat/native-v1-harmony-bar`, worktree longer-words): one commit, 1c22f26f5. Root check, app
+check, app tests pass. Running: the room tests, metrics, pr:validate (harmony-bar/logs/exits.txt). PR body in
+harmony-bar/PR-BODY.md, PROOF to fill. Must merge before Spanish part 2 (whose glossary lines describe it).
+
+**Spanish**: part 1 pushed e3abf8cc5 (PR body drafted: WALK and PROOF to fill; the 320 px walk is running,
+results in i18n-es-1/walk/{en,es}-320, exits in i18n-es-1/logs/walks/exits-320.txt). Part 2 pushed 12f6bae29
+(sung runs in Spanish done at 390 px for seven rooms; the English ones for the comparison are not). Part 3
+pushed d8c4abc9c: worktree i18n-es-3, branch feat/native-v1-i18n-es-3 on 12f6bae29, six commits, 34 catalogs,
+glossary rows, and Copy details in English whatever the language (answer 10). Catalog tests pass in both
+packages. Left for it: typecheck, app tests, builds, a walk, the reader, its PR after part 2's.
+- `local-progress` is not translated: the web alone draws it, so it waits for the web's phase (its five
+  `note…` lines are support text and must stay English there: progressHandoffUrl and its pseudo test change).
+
+**The queue** (`bin/heavy`, version 4, the one before is heavy.v3.bak): each kind of job has its measured size,
+a job with no room lets a smaller one go first (for ten minutes; light ones always), script tests and prettier
+are light, heavy jobs run at nice 5. `heavy pnpm check` in a worktree's root now runs `bin/root-check`: the
+typecheck, ESLint over src in three parts of equal size, then prettier; HEAVY_WHOLE=1 runs it whole. Being
+proved on longer-words against the whole run's 13 warnings (harmony-bar/logs/lint-{whole,parts}.txt).
+
+**The Karaoke key button (answer 5)**: only the website's phone stage draws it (StemMixer passes no keyControl
+when hosted; the app has the key as a row in the room's options). Leave the pill to phase 8; karaoke-1's brief
+needs a line that says so. Not told to the owner yet.

@@ -10,6 +10,20 @@ You are the builder for **phase 4b, ear part 6: Function and the Wild**, in the 
 ## What to take care of here
 Two things need care. HomeDrill's microphone marker must ride the `EAR_LAB_WITH_MERC` switch: a small messages module of its own, read only in that branch and at use, never at module scope, proven by a build with the switch off. And `WILD_DRILLS` in `src/lib/ear/wild.ts` spreads catalogue drills whose names are getters since part 2: give each wild drill name getters of its own.
 
+**What the parts before you left.** The hand-backs of parts 1 and 2 each end with "What is left for the next part" (part 1's also has "Notes for the next move"). Every line there that names your part, or one of your files, is part of your job: say in your own hand-back what became of each. Read words that already have a message; never write a second one.
+
+**Two shapes part 1 settled** (CONVENTIONS section 9): a station hands the drill shells its words as props read where they are drawn, the answer as `revealName` (inside a sentence) and `revealTitle` (standing alone), two `select`s with the same cases; and a count in words is a `select` case inside its own sentence, beside a `plural` in digits, with no shared list of number words. Where a message takes a word as a value, the pseudo-language walk must also assert that no plain letter is left inside the brackets (part 2's note).
+
+**A degree's name follows the language** (the owner's answer of 21 December, which completes the lead's decision that the syllables stay data). In Spanish the Ear Lab shows a degree by its number alone (`3`; a phrase is `1 3 5`), because there Do Re Mi are the names of the notes themselves. You write the functions that say so, in `src/lib/ear/degree-words.ts`, in a commit of its own right after your pins, with tests in English and in Spanish, and use them in all your files, in the defaults of `PhraseConsole.tsx` and `merc/lit/LitChain.tsx`, and in `phrase.ts` and `tendency.ts` where the words are shown. Parts 4 and 7 read them after you:
+- `degreesBySyllable()`: false where `appLocale()` is `es`, `fr` or `it` (a named constant with the reason beside it), true everywhere else, the pseudo-language included.
+- `degreeWord(syllable, label)`: the syllable, or the label where syllables are left out. For a syllable that stands alone.
+- `degreeInFull(syllable, label)`: "Mi (3)", or "3". For the two together in one sentence; the drills that write the number first ("4 Fa", "♭7 (Te)") get their own form beside it.
+- `phraseWords(degrees)`, and the same for a phrase in the Field Book's key: "Do Mi Sol", or "1 3 5"; the tonic above stays 8.
+- A syllable drawn as a second line under its number is given only where `degreesBySyllable()` is true.
+The English on screen is the same to the letter. Part 2's hand-back lists every line that shows a syllable, in its section "Your question: a degree and its syllable in one sentence".
+
+**A word the record keeps is not copy.** A wrong answer's words are saved in the player's record under the key `drill|expected>answered` (`recordIdentificationAnswer`, `src/stores/ear-lab-store.ts`): Echo, Echo in the Wild and Bassline save syllables, "nothing the mic could hear" among them. The saved text stays exactly as it is, in English and syllables (`solfegeOf`), in every language; what a screen shows is made from it when it is drawn, through the drill's `nameOf`. Pin the saved key before the move.
+
 ## Your setup
 ```sh
 git -C /home/user/mercurypitch fetch origin main
@@ -20,7 +34,7 @@ cd /home/user/wt/i18n-ear-6 && pnpm install --offline --frozen-lockfile
 ```
 - Worktree `/home/user/wt/i18n-ear-6`, branch `feat/native-v1-i18n-ear-6`, based on the newest origin/main.
 - Your folder for logs, tools, bundles, screenshots and the hand-back: `/tmp/claude-0/s/005646870485/scratchpad/i18n-ear-6/`.
-- Your ports for previews: 5455 to 5459. Nothing else.
+- Your ports for previews: 5460 to 5464. Nothing else.
 - Heavy commands (builds, full test suites) go through `/tmp/claude-0/s/005646870485/scratchpad/bin/heavy <cmd>`, which shares two heavy slots with the other builders. The container has 4 CPUs and 15 GB of memory.
 
 ## Working beside other builders

@@ -8,7 +8,11 @@ You are the builder for **phase 4b, ear part 3: Merc's lines and the day's close
 5. In the worktree: `CLAUDE.md`, `AGENTS.md`, `docs/agent/CONVENTIONS.md` (section 9 is the i18n layer, with the earlier parts' notes appended), `docs/agent/MISTAKES.md`.
 
 ## What to take care of here
-You are the only Ear Lab part that edits `assert-bundle.mjs`: file the new Cloud module's id, and keep the four markers whole, character for character, each inside one message. The Cloud side of each choice goes in one `.cloud.messages.ts` outside `merc/`, the side without Cloud in the plain module, and `bundle-languages.test.mjs` counts one surface more. Keep the Cloud file out of the tree until the base's asserts have run. The number words follow the shape part 1 settled: read its notes in CONVENTIONS and its hand-back.
+You are the only Ear Lab part that edits `assert-bundle.mjs`: file the new Cloud module's id, and keep the four markers whole, character for character, each inside one message. The Cloud side of each choice goes in one `.cloud.messages.ts` outside `merc/`, the side without Cloud in the plain module, and `bundle-languages.test.mjs` counts one surface more. Keep the Cloud file out of the tree until the base's asserts have run. The number words follow the shape part 1 settled: read its notes in CONVENTIONS and its hand-back. In `merc-lines.ts`, `counted()` is such a count, `untouchedLine` needs one sentence for a drill and one for a set, and the title "Calibration" reads part 1's `THRESHOLD_DRILL.calibration`. In `path.ts` a faculty glued into a sentence becomes a `select` by faculty.
+
+**What the parts before you left.** The hand-backs of parts 1 and 2 each end with "What is left for the next part" (part 1's also has "Notes for the next move"). Every line there that names your part, or one of your files, is part of your job: say in your own hand-back what became of each. Read words that already have a message; never write a second one.
+
+**Two shapes part 1 settled** (CONVENTIONS section 9): a station hands the drill shells its words as props read where they are drawn, the answer as `revealName` (inside a sentence) and `revealTitle` (standing alone), two `select`s with the same cases; and a count in words is a `select` case inside its own sentence, beside a `plural` in digits, with no shared list of number words. Where a message takes a word as a value, the pseudo-language walk must also assert that no plain letter is left inside the brackets (part 2's note).
 
 ## Your setup
 ```sh
@@ -20,7 +24,7 @@ cd /home/user/wt/i18n-ear-3 && pnpm install --offline --frozen-lockfile
 ```
 - Worktree `/home/user/wt/i18n-ear-3`, branch `feat/native-v1-i18n-ear-3`, based on the newest origin/main.
 - Your folder for logs, tools, bundles, screenshots and the hand-back: `/tmp/claude-0/s/005646870485/scratchpad/i18n-ear-3/`.
-- Your ports for previews: 5460 to 5464. Nothing else.
+- Your ports for previews: 5455 to 5459. Nothing else.
 - Heavy commands (builds, full test suites) go through `/tmp/claude-0/s/005646870485/scratchpad/bin/heavy <cmd>`, which shares two heavy slots with the other builders. The container has 4 CPUs and 15 GB of memory.
 
 ## Working beside other builders

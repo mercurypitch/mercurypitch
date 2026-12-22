@@ -117,8 +117,8 @@ on the unmoved code and on the head:
 
 **One existing test file is edited: `scripts/playwright-list.test.mjs`**,
 in d66aebe25, and no English assertion in it. Its one test became two over
-a shared helper: the second lists the store shots suite, which loads
-`stations.ts`.
+a shared helper: the second lists the store shots suite, whose fixtures
+load `drills.ts`.
 
 ## The English diff
 
@@ -243,7 +243,14 @@ the store console checks too.
   asset is a Git LFS pointer"), as it does on the base. Its seven asserts,
   run one by one on what Vite wrote, exit 0.
 
-REBASED-BUILDS
+**On the head itself (590d4c837)** one build ran, as you asked: all
+contents, build exit 0 and `assert-bundle.mjs` exit 0 (`logs/rebased/`).
+279 files, none new or gone against `final`; the main chunk is 4,581,010
+bytes. The 4,775 bytes over `final`'s are #1558's and #1559's, not this
+part's. The store, no-Cloud, Android, iOS and web builds, the web first
+paint and Drum Night were not built again after the rebase: their numbers
+above are from 2d7b93025, so the pull request's own web build is what will
+confirm first paint with part 1 in it.
 
 ## Gates
 
@@ -267,11 +274,13 @@ Leap's and Stack's pads.
 
 ## Decisions
 
-1. **The `copy.ts` guard** (d66aebe25). The store shots suite loads
-   `stations.ts` in Playwright's Node, where `import.meta.env` is not
-   there, and `defineCopy` threw on it. `PSEUDO_AVAILABLE` now asks
-   `import.meta.env?.MODE !== undefined` first. The order matters: `?.` on
-   the `DEV` read alone kept the pseudo-language in the web build.
+1. **The `copy.ts` guard** (d66aebe25). The store shots' fixtures
+   (`apps/mercurypitch/shots/fixtures.ts`) load `drills.ts` in
+   Playwright's Node, which has no `import.meta.env`, so `copy.ts` threw
+   as it loaded and the suite listed no tests. `PSEUDO_AVAILABLE` now asks
+   `import.meta.env?.MODE !== undefined` first, and the reads after it
+   keep their plain dots: with `?.` on `VITE_PORTABLE_CONSOLE` itself,
+   Vite no longer folded it and the web build kept the pseudo-language.
    **A correction to what we said about it:** plain `node` still cannot
    load a messages module (it resolves neither `@/` nor an import without
    an extension), so a script under `scripts/` may not read one.
@@ -319,6 +328,7 @@ The lines that show the two are in other parts' files, in three kinds:
 ## Readers outside this part's files
 
 Every reader, from the TypeScript language service: `logs/refs-after.txt`.
+Part 1 added none.
 
 **At module scope, so the word freezes in the language of that moment:**
 
@@ -381,8 +391,10 @@ a phone's scrollbar").
   `SUNG_TASK`; `:308` 'Calibration' should read part 1's message.
 - **Part 4:** `MercBench.tsx:211-221` builds a card's accessible name from
   literals ('Unmeasured', 'Wild: the Field Book.') around these messages,
-  and draws 'lower is finer', 'higher is stronger', 'rated per song' on an
-  unmeasured card: `EAR_STATIONS` has those three. `MercDrillRoom.tsx:460`
+  and draws 'rated per song' (`:504`), 'Unmeasured' (`:517`), 'lower is
+  finer' and 'higher is stronger' (`:524-525`) on a card with no number,
+  and '· settling' on Today's row (`:410`): `EAR_STATIONS` has all but
+  'Unmeasured'. `MercDrillRoom.tsx:460`
   falls back to 'Resolution'. `report-data.ts:79-121` has the titles
   'Home', 'Leap', 'Stack', 'Contour': `EAR_DRILLS` has them.
   `MercPlate.tsx`'s `RunDots` names each dot "…: right".
@@ -397,8 +409,8 @@ a phone's scrollbar").
 - **Each drill's part:** the drill views pass their own `title` and
   `unitShort` literals ("Hairline", "¢"); the catalogue has both words.
   Some units carry a space in front there (" ms", " dB", " notes").
-- `shortNotes` stands after a count ("5 notes") with no plural: the span
-  is never 1 today.
+- `shortNotes` stands after a count ("5 notes") with no plural: the span's
+  staircase stops at 2, so it is never 1.
 
 ## Noticed and left alone
 

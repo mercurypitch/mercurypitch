@@ -48,7 +48,7 @@ PARTS = {
    focus="Four of your files have no test: pin their words in a new test on the code before the move. Measure the 3D view's bar of chips and the drum machine's name column at 390 px, and write each budget down. The web's Guitar Night draws the 3D view too: run its tests and look at it once."),
  'ear-3': dict(EAR, n=3, phase='4b', title="Merc's lines and the day's close",
    heading="Part 3: Merc's lines and the day's close",
-   focus="You are the only Ear Lab part that edits `assert-bundle.mjs`: file the new Cloud module's id, and keep the four markers whole, character for character, each inside one message. The Cloud side of each choice goes in one `.cloud.messages.ts` outside `merc/`, the side without Cloud in the plain module, and `bundle-languages.test.mjs` counts one surface more. Keep the Cloud file out of the tree until the base's asserts have run. The number words follow the shape part 1 settled: read its notes in CONVENTIONS and its hand-back."),
+   focus="You are the only Ear Lab part that edits `assert-bundle.mjs`: file the new Cloud module's id, and keep the four markers whole, character for character, each inside one message. The Cloud side of each choice goes in one `.cloud.messages.ts` outside `merc/`, the side without Cloud in the plain module, and `bundle-languages.test.mjs` counts one surface more. Keep the Cloud file out of the tree until the base's asserts have run. The number words follow the shape part 1 settled: read its notes in CONVENTIONS and its hand-back. In `merc-lines.ts`, `counted()` is such a count, `untouchedLine` needs one sentence for a drill and one for a set, and the title \"Calibration\" reads part 1's `THRESHOLD_DRILL.calibration`. In `path.ts` a faculty glued into a sentence becomes a `select` by faculty."),
  'ear-4': dict(EAR, n=4, phase='4b', title="Merc's bench, the drill room, the plates and the report",
    heading="Part 4: Merc's bench, drill room, plates and report",
    focus="Read the words parts 1 to 3 moved (the end plate, `ear-sound`, the catalogue's names, Merc's lines) and never write a second message for one of them."),
@@ -60,6 +60,35 @@ PARTS = {
    focus="The number words follow the shape part 1 settled (its notes in CONVENTIONS)."),
  'ear-8': dict(EAR, n=8, phase='4b', title='Color and the desk', heading='Part 8: Color',
    focus="The number words follow the shape part 1 settled (its notes in CONVENTIONS)."),
+}
+
+# What parts 1 and 2 left for each later Ear Lab part, and what the owner's answers of 21 December changed.
+LEFT = """
+
+**What the parts before you left.** The hand-backs of parts 1 and 2 each end with "What is left for the next part" (part 1's also has "Notes for the next move"). Every line there that names your part, or one of your files, is part of your job: say in your own hand-back what became of each. Read words that already have a message; never write a second one.
+
+**Two shapes part 1 settled** (CONVENTIONS section 9): a station hands the drill shells its words as props read where they are drawn, the answer as `revealName` (inside a sentence) and `revealTitle` (standing alone), two `select`s with the same cases; and a count in words is a `select` case inside its own sentence, beside a `plural` in digits, with no shared list of number words. Where a message takes a word as a value, the pseudo-language walk must also assert that no plain letter is left inside the brackets (part 2's note)."""
+DEGREES = """
+
+**A degree's name follows the language** (the owner's answer of 21 December, which completes the lead's decision that the syllables stay data). In Spanish the Ear Lab shows a degree by its number alone (`3`; a phrase is `1 3 5`), because there Do Re Mi are the names of the notes themselves. {who}
+- `degreesBySyllable()`: false where `appLocale()` is `es`, `fr` or `it` (a named constant with the reason beside it), true everywhere else, the pseudo-language included.
+- `degreeWord(syllable, label)`: the syllable, or the label where syllables are left out. For a syllable that stands alone.
+- `degreeInFull(syllable, label)`: "Mi (3)", or "3". For the two together in one sentence; the drills that write the number first ("4 Fa", "♭7 (Te)") get their own form beside it.
+- `phraseWords(degrees)`, and the same for a phrase in the Field Book's key: "Do Mi Sol", or "1 3 5"; the tonic above stays 8.
+- A syllable drawn as a second line under its number is given only where `degreesBySyllable()` is true.
+The English on screen is the same to the letter. Part 2's hand-back lists every line that shows a syllable, in its section "Your question: a degree and its syllable in one sentence"."""
+RECORD = """
+
+**A word the record keeps is not copy.** A wrong answer's words are saved in the player's record under the key `drill|expected>answered` (`recordIdentificationAnswer`, `src/stores/ear-lab-store.ts`): Echo, Echo in the Wild and Bassline save syllables, "nothing the mic could hear" among them. The saved text stays exactly as it is, in English and syllables (`solfegeOf`), in every language; what a screen shows is made from it when it is drawn, through the drill's `nameOf`. Pin the saved key before the move."""
+WRITES = "You write the functions that say so, in `src/lib/ear/degree-words.ts`, in a commit of its own right after your pins, with tests in English and in Spanish, and use them in all your files, in the defaults of `PhraseConsole.tsx` and `merc/lit/LitChain.tsx`, and in `phrase.ts` and `tendency.ts` where the words are shown. Parts 4 and 7 read them after you:"
+READS = "Part 6 wrote the functions that say so, in `src/lib/ear/degree-words.ts`; read them for every syllable your files show, and give the Echo bank's names through them:"
+MORE = {
+ 'ear-3': LEFT,
+ 'ear-4': LEFT + DEGREES.replace('{who}', READS.replace(', and give the Echo bank\'s names through them', '')),
+ 'ear-5': LEFT,
+ 'ear-6': LEFT + DEGREES.replace('{who}', WRITES) + RECORD,
+ 'ear-7': LEFT + DEGREES.replace('{who}', READS) + RECORD,
+ 'ear-8': LEFT + RECORD,
 }
 
 key, port = sys.argv[1], int(sys.argv[2])
@@ -83,7 +112,7 @@ text = f"""You are the builder for **phase {p['phase']}, {fam} part {n}: {p['tit
 5. In the worktree: `CLAUDE.md`, `AGENTS.md`, `docs/agent/CONVENTIONS.md` (section 9 is the i18n layer, with the earlier parts' notes appended), `docs/agent/MISTAKES.md`.
 
 ## What to take care of here
-{p['focus']}
+{p['focus']}{MORE.get(key, '')}
 
 ## Your setup
 ```sh

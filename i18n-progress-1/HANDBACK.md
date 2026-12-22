@@ -1,15 +1,22 @@
 # Phase 4e, progress part 1: the Progress record's words: hand-back
 
 Branch `feat/native-v1-i18n-progress-1`, worktree
-`/home/user/wt/i18n-progress-1`, on origin/main **526022e91** (#1558).
+`/home/user/wt/i18n-progress-1`, on origin/main **f5a0b577f** (#1559).
 Head **@@HEAD@@**. Not pushed. aetheris007 is author and committer of
 every commit; no trailers.
 
 Paths that are not in the repository are under
-`/tmp/claude-0/s/005646870485/scratchpad/i18n-progress-1/`. `base2` in a
-name is the base at 526022e91, `final` is the head. `base-store` is an older
-base build (76c7ceab0) that only the budgets were measured in: its English is
-the same.
+`/tmp/claude-0/s/005646870485/scratchpad/i18n-progress-1/`. In their names:
+
+- `base2` is main at 526022e91, and `final` my head on it, 233deacbf;
+- `head2` is the head as it stands, rebased onto f5a0b577f (Ear Lab part 1);
+- `base-store` is an older base (76c7ceab0) that only the budgets were measured
+  in. Its English is the same.
+
+**The rebase changed no file of mine but the docs.** `git range-diff` calls
+seven of the eight commits identical. The eighth met Ear Lab's note at the end
+of CONVENTIONS section 9: both stand, main's first. MISTAKES.md had no
+conflict (I add nothing there), and INDEX.md is regenerated.
 
 @@STATUS@@
 
@@ -230,8 +237,11 @@ The page's loading and failure words are part 2's.
 
 **The pseudo-language, from the all-contents build**, picked on the Developer
 screen: the same 42 pictures (`shots/pseudo`). None of this part's words is
-left in plain English (`logs/pseudo-left.log` sorts every line that is).
-Nothing is cut off. What stays in English:
+left in plain English (`logs/pseudo-left.log` sorts every line that is), and
+none of the page's text is cut: `tools/clip-check.mjs` measured every text on
+the page, in the pager and in the sheets, in English and in the pseudo-language
+(`logs/clip-check-pseudo.log`). Its two controls were caught: the dock's
+shortened label, and a title squeezed by hand. What stays in English:
 
 - part 2's words: the page's title and card headings, "Tap a week", "Week 12 of
   13", the kinds in a week's sheet and in the tags (`sourceWord`), "Milestone:",
