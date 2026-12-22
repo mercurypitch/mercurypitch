@@ -331,6 +331,14 @@ describe("Cloud's messages", () => {
         id: 'i18n:cloud-offer',
       },
       {
+        file: 'src/features/karaoke-room/karaoke-import.cloud.messages.ts',
+        id: 'i18n:karaoke-import-cloud',
+      },
+      {
+        file: 'src/features/karaoke-room/karaoke-queue.cloud.messages.ts',
+        id: 'i18n:karaoke-queue-cloud',
+      },
+      {
         file: 'src/features/karaoke-room/karaoke-songs.cloud.messages.ts',
         id: 'i18n:karaoke-songs-cloud',
       },
@@ -376,7 +384,7 @@ describe("Cloud's messages", () => {
     ).toEqual({
       ok: true,
       label:
-        "Cloud's messages are filed under KARAOKE_IMPORT in KARAOKE_STAGE_2 (13 surfaces in *.cloud.messages.ts)",
+        "Cloud's messages are filed under KARAOKE_IMPORT in KARAOKE_STAGE_2 (15 surfaces in *.cloud.messages.ts)",
       fix: '',
     })
   })

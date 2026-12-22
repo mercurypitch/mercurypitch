@@ -37,6 +37,8 @@ const EN = {
   // ── How far the app has got with it ──
   // The card's one line under the name. In order: the song waits, it is taken
   // apart, that is nearly done, its stems are stored, it is ready to sing.
+  // The room's queue says the first of the same song (`waitingTurn`,
+  // karaoke-queue.cloud.messages.ts): give the two the same words.
   waiting: 'Waiting to be sent',
   processing: 'Processing… {percent}',
   finishing: 'Finishing up… {percent}, still working',

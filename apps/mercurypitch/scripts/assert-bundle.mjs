@@ -388,6 +388,14 @@ export const KARAOKE_STAGE_2 = [
     'i18n:karaoke-songs-cloud',
     "the month's songs and the subscription, in the build's languages",
   ],
+  // The import's own words (karaoke-import.cloud.messages.ts), and those of
+  // its queue: why a file is refused, what each song waits for, and what can
+  // be done about it (karaoke-queue.cloud.messages.ts).
+  ['i18n:karaoke-import-cloud', "the import's words, in the build's languages"],
+  [
+    'i18n:karaoke-queue-cloud',
+    "the import queue's words, in the build's languages",
+  ],
   // The Karaoke door's line for a build with Cloud, in a messages module of
   // its own (alley.cloud.messages.ts): a build without Cloud says what its
   // room does with the example songs instead.

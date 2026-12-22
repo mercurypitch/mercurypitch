@@ -30,8 +30,9 @@
 import { batch, createEffect, createRoot, createSignal, on, untrack, } from 'solid-js'
 import { deleteStemBlobs, getOriginalFileBlob, saveStemBlobDurable, } from '@/db/services/uvr-service'
 import { TAB_KARAOKE } from '@/features/tabs/constants'
-import { theDevice, thisDeviceLower, yourDevice } from '@/lib/device-noun'
+import { deviceNoun, thisDeviceLower } from '@/lib/device-noun'
 import { computeFileHash } from '@/lib/file-hash'
+import { formatPercent } from '@/lib/i18n/format'
 import type { ProcessingCallbacks } from '@/lib/uvr-processing-pipeline'
 import { resumeServerSession, runUvrPipeline, } from '@/lib/uvr-processing-pipeline'
 import { showActionNotification } from '@/stores/notifications-store'
@@ -39,8 +40,9 @@ import { setActiveTab } from '@/stores/ui-store'
 import type { UvrSession } from '@/stores/uvr-store'
 import { completeUvrSession, deleteUvrSession, getAllUvrSessions, getAllUvrSessionsReactive, getUvrSession, saveAllUvrSessions, setErrorUvrSession, setInterruptedUvrSession, setUvrSessionResuming, startUvrSession, whenSessionStoreReady, } from '@/stores/uvr-store'
 import type { ImportRefusal } from './karaoke-import-checks'
-import { noRoomForCopy, songTitleOf } from './karaoke-import-checks'
+import { alreadyYours, noRoomForCopy, onItsWay, queueFull, songTitleOf, } from './karaoke-import-checks'
 import { wantNotesRead } from './karaoke-notes-wanted'
+import { KARAOKE_QUEUE } from './karaoke-queue.cloud.messages'
 import { requestKaraokeSong } from './karaoke-room-store'
 import type { KaraokeSongs } from './karaoke-songs'
 import { karaokeSongs, refreshKaraokeSongs } from './karaoke-songs'
@@ -53,14 +55,18 @@ export const KARAOKE_IMPORT_SENDING_KEY = 'karaoke-room-import-sending'
 /** Songs ready and not yet sung. */
 export const KARAOKE_NEW_SONGS_KEY = 'karaoke-room-new-songs'
 
-/** The most songs waiting at once: the web queue's cap. */
+/** The most songs waiting at once: the web queue's cap. Messages say 15. */
 export const IMPORT_QUEUE_CAP = 15
 /** A busy studio (429, 503) is asked again after this. */
 const BUSY_RETRY_MS = 60_000
 /** A connection dropped mid-send is tried again after this. */
 const NETWORK_RETRY_MS = 5_000
 
-/** Our own failure messages, stored on the session as its error. */
+/**
+ * Our own failure messages, stored on the session as its error and told apart
+ * by it (failureOf). They are what a phone has saved, so they stay English in
+ * every language: a row says its own words for each (importRowLine).
+ */
 const NOT_SENT = 'This song could not be sent. Nothing was used.'
 const copyGone = (): string =>
   `The copy of this song on ${thisDeviceLower()} is gone. Choose it again from Files.`
@@ -382,32 +388,16 @@ function refused(id: string, error: unknown, hidden: boolean): void {
 
 /** A song already here, or already on its way, is refused. */
 export function duplicateOf(file: File): ImportRefusal | null {
-  const title = songTitleOf(file)
   const same = (session: UvrSession): boolean =>
     session.originalFile?.name === file.name &&
     session.originalFile.size === file.size
   const waiting = untrack(tracked)
   for (const session of getAllUvrSessions()) {
     if (!same(session)) continue
-    if (waiting.includes(session.sessionId)) {
-      return {
-        title: `${title} is already on its way`,
-        body: 'It is in your songs as soon as it is ready. Nothing was used.',
-      }
-    }
-    if (session.status === 'completed') {
-      return {
-        title: `${title} is already in your songs`,
-        body: 'Nothing was used.',
-      }
-    }
+    if (waiting.includes(session.sessionId)) return onItsWay(file)
+    if (session.status === 'completed') return alreadyYours(file)
   }
   return null
-}
-
-const QUEUE_FULL: ImportRefusal = {
-  title: 'The queue is full',
-  body: `Up to ${IMPORT_QUEUE_CAP} songs can wait at once. Import this one when some are ready. Nothing was used.`,
 }
 
 export interface EnqueueResult {
@@ -427,7 +417,7 @@ export async function enqueueImports(
   for (const file of files) {
     const title = songTitleOf(file)
     if (importRowsNow().length >= IMPORT_QUEUE_CAP) {
-      turnedAway.push({ title, refusal: QUEUE_FULL })
+      turnedAway.push({ title, refusal: queueFull() })
       continue
     }
     // Hashed before the copy is kept and later deleted: the hash is how the
@@ -542,8 +532,8 @@ function announceReady(session: UvrSession): void {
   // without the singer turning them on first (karaoke-notes-reader.ts).
   wantNotesRead(id)
   const title = songTitleOf({ name: session.originalFile?.name ?? '' })
-  showActionNotification(`${title} is ready to sing.`, 'success', {
-    label: 'Open',
+  showActionNotification(KARAOKE_QUEUE.ready({ title }), 'success', {
+    label: KARAOKE_QUEUE.open,
     onClick: () => {
       requestKaraokeSong(id)
       setActiveTab(TAB_KARAOKE)
@@ -636,49 +626,54 @@ export function sendingTitle(): string | null {
     : songTitleOf({ name: session.originalFile?.name ?? '' })
 }
 
-const percent = (share: number): number =>
-  Math.max(0, Math.min(100, Math.floor(share * 100)))
+/** What has gone of a song: whole percents, never past the end. */
+const percentOf = (share: number): string =>
+  formatPercent(Math.max(0, Math.min(100, Math.floor(share * 100))) / 100)
 
 /** A row's state, in the singer's words (plan §6.4, §6.6). */
 export function importRowLine(state: ImportRowState): string {
   switch (state.kind) {
     case 'waiting-turn':
-      return 'Waiting to be sent'
+      return KARAOKE_QUEUE.waitingTurn
     case 'waiting-network':
-      return `Waiting for a connection. It is sent when ${theDevice()} is back online.`
-    case 'sending':
+      return KARAOKE_QUEUE.waitingNetwork(deviceNoun())
+    case 'sending': {
+      const percent = percentOf(state.share)
       if (state.again === 'closed') {
-        return `Sending again · ${percent(state.share)}%. The app closed before it finished.`
+        return KARAOKE_QUEUE.sendingAgainClosed({ percent })
       }
       return state.again === 'network'
-        ? `Sending again · ${percent(state.share)}%`
-        : `Sending · ${percent(state.share)}%`
+        ? KARAOKE_QUEUE.sendingAgain({ percent })
+        : KARAOKE_QUEUE.sending({ percent })
+    }
     case 'busy':
-      return 'The studio is busy. Trying again in a minute.'
+      return KARAOKE_QUEUE.busy
     case 'blocked':
       return state.subscribed
-        ? 'Waiting for your songs to come back'
-        : 'Waiting: subscribe to continue'
+        ? KARAOKE_QUEUE.waitingSongs
+        : KARAOKE_QUEUE.waitingSubscribe
     case 'queued':
-      return 'Waiting for a studio slot'
+      return KARAOKE_QUEUE.queued
     case 'separating':
-      return `Separating · ${state.percent}%`
+      return KARAOKE_QUEUE.separating({
+        percent: formatPercent(state.percent / 100),
+      })
     case 'saving':
-      return `Saving to ${thisDeviceLower()}`
+      return KARAOKE_QUEUE.saving(deviceNoun())
     case 'failed':
       switch (state.reason) {
         case 'separation':
-          return 'This song could not be separated. It was given back.'
+          return KARAOKE_QUEUE.notSeparated
         case 'expired':
-          return `This song expired on the server before it reached ${yourDevice()}.`
+          return KARAOKE_QUEUE.expired(deviceNoun())
         case 'storage':
-          return `Not enough space on ${thisDeviceLower()}. Free up about 20 MB.`
+          return KARAOKE_QUEUE.storageFull(deviceNoun())
         case 'saving':
-          return `The song could not be saved to ${thisDeviceLower()}.`
+          return KARAOKE_QUEUE.notSaved(deviceNoun())
         case 'not-sent':
-          return NOT_SENT
+          return KARAOKE_QUEUE.notSent
         case 'missing':
-          return copyGone()
+          return KARAOKE_QUEUE.copyGone(deviceNoun())
       }
   }
 }

@@ -33,14 +33,16 @@
 import type { Component } from 'solid-js'
 import { createEffect, createSignal, For, Match, on, onCleanup, onMount, Show, Switch, } from 'solid-js'
 import { Sheet } from '@/components/mobile/Sheet'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import { accountHeld, hasUpgradedAccount, hasValidToken, } from '@/db/services/auth-service'
 import { trackEvent } from '@/lib/analytics'
-import { thisDeviceLower } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
 import { balanceVersion } from '@/stores/billing-store'
 import { IMPORT_TAP_EVENT } from './cloud-measure'
 import { askBeforeOffering, openCloudOffer } from './cloud-offer-store'
 import type { ImportWho } from './import-gate'
 import { importAction, importState } from './import-gate'
+import { SONG_IMPORT } from './karaoke-import.cloud.messages'
 import type { ImportRefusal } from './karaoke-import-checks'
 import { checkImport, IMPORT_ACCEPT, songTitleOf, } from './karaoke-import-checks'
 import { duplicateOf, enqueueImports, setImportGateHandler, } from './karaoke-import-queue'
@@ -48,10 +50,10 @@ import styles from './karaoke-room.module.css'
 import type { KaraokeSongs } from './karaoke-songs'
 import { collectLine, confirmCostLine, importChip, importLine, karaokeSongs, noSongsLeftLine, refreshKaraokeSongs, songsOnTheWay, } from './karaoke-songs'
 
-/** A song left out of a confirm, and why. */
+/** A song left out of a confirm, and why, read as the line is drawn. */
 interface LeftOut {
-  readonly title: string
-  readonly why: string
+  readonly file: File
+  readonly why: () => string
 }
 
 type ImportSheet =
@@ -69,12 +71,18 @@ type ImportSheet =
  */
 const UPLOAD_BYTES_PER_SECOND = 1024 * 1024
 
-/** "about half a minute", from the bytes to send. */
-export function sendEstimate(bytes: number): string {
+/**
+ * How long the app has to stay open for `count` songs, from the bytes to
+ * send. One song is 50 MB at most (IMPORT_MAX_BYTES), under a minute, so only
+ * several are said in minutes.
+ */
+function keepOpenLine(count: number, bytes: number): string {
   const seconds = bytes / UPLOAD_BYTES_PER_SECOND
-  if (seconds <= 40) return 'about half a minute'
-  if (seconds <= 90) return 'about a minute'
-  return `about ${Math.round(seconds / 60)} minutes`
+  if (seconds > 90) return SONG_IMPORT.keepOpenMinutes(Math.round(seconds / 60))
+  const about = seconds <= 40 ? 'halfMinute' : 'minute'
+  return count === 1
+    ? SONG_IMPORT.keepOpenOne(about)
+    : SONG_IMPORT.keepOpenMore(about)
 }
 
 const PlusGlyph: Component = () => (
@@ -215,7 +223,7 @@ export const KaraokeImport: Component = () => {
           passed.push(file)
         } else {
           firstRefusal ??= refusal
-          leftOut.push({ title: songTitleOf(file), why: refusal.title })
+          leftOut.push({ file, why: () => refusal.title })
         }
       }
       if (passed.length === 0) {
@@ -232,7 +240,7 @@ export const KaraokeImport: Component = () => {
       }
       const room = songs.left ?? passed.length
       for (const file of passed.slice(room)) {
-        leftOut.push({ title: songTitleOf(file), why: 'No songs left for it' })
+        leftOut.push({ file, why: () => SONG_IMPORT.noneLeft })
       }
       setSheet({ kind: 'confirm', files: passed.slice(0, room), leftOut })
     } finally {
@@ -256,15 +264,13 @@ export const KaraokeImport: Component = () => {
     }
   }
 
-  const SheetHead: Component<{ title: string; closeLabel?: string }> = (
-    head,
-  ) => (
+  const SheetHead: Component<{ title: string }> = (head) => (
     <div class={styles.sheetHead}>
       <h2 class={styles.sheetTitle}>{head.title}</h2>
       <button
         type="button"
         class={styles.sheetClose}
-        aria-label={head.closeLabel ?? 'Close'}
+        aria-label={ROOM_KIT.close}
         onClick={close}
       >
         <CloseGlyph />
@@ -282,7 +288,7 @@ export const KaraokeImport: Component = () => {
   }
 
   const confirmTitle = (count: number): string =>
-    count === 1 ? 'Separate this song?' : `Separate ${count} songs?`
+    count === 1 ? SONG_IMPORT.separateOne : SONG_IMPORT.separateMore(count)
 
   const sheetLabel = (): string => {
     const open = sheet()
@@ -293,7 +299,7 @@ export const KaraokeImport: Component = () => {
       case 'refused':
         return open.refusal.title
       case 'no-songs':
-        return 'No songs left this month'
+        return SONG_IMPORT.usedUp
     }
   }
 
@@ -310,7 +316,7 @@ export const KaraokeImport: Component = () => {
           <PlusGlyph />
         </span>
         <span class={styles.importText}>
-          <span class={styles.importLabel}>Import a song</span>
+          <span class={styles.importLabel}>{SONG_IMPORT.importSong}</span>
           <Show when={importChip(karaokeSongs())}>
             {(chip) => (
               <>
@@ -355,8 +361,6 @@ export const KaraokeImport: Component = () => {
                 const count = (): number => open().files.length
                 const bytes = (): number =>
                   open().files.reduce((sum, file) => sum + file.size, 0)
-                const them = (one: string, many: string): string =>
-                  count() === 1 ? one : many
                 return (
                   <>
                     <SheetHead title={confirmTitle(count())} />
@@ -369,17 +373,22 @@ export const KaraokeImport: Component = () => {
                       {confirmCostLine(karaokeSongs(), count())}
                     </p>
                     <p class={styles.sheetText}>
-                      {`Sends: ${them('this song', 'these songs')} to our server, which splits ${them('it', 'them')} into voice and music.`}
+                      {SONG_IMPORT.sends(count() === 1 ? 'one' : 'more')}
                     </p>
                     <p class={styles.sheetText}>{collectLine(count())}</p>
                     <p class={styles.sheetText}>
-                      {`Keep Mercury Pitch open while ${them('it is', 'they are')} sent, ${sendEstimate(bytes())}. The separating carries on if you leave.`}
+                      {`${keepOpenLine(count(), bytes())} ${SONG_IMPORT.carriesOn}`}
                     </p>
                     <Show when={open().leftOut.length > 0}>
                       <ul class={styles.leftOut}>
                         <For each={open().leftOut}>
                           {(entry) => (
-                            <li>{`Left out: ${entry.title}. ${entry.why}.`}</li>
+                            <li>
+                              {SONG_IMPORT.leftOut({
+                                title: songTitleOf(entry.file),
+                                why: entry.why(),
+                              })}
+                            </li>
                           )}
                         </For>
                       </ul>
@@ -391,14 +400,14 @@ export const KaraokeImport: Component = () => {
                         disabled={sending()}
                         onClick={() => void separate(open().files)}
                       >
-                        Separate
+                        {SONG_IMPORT.separate}
                       </button>
                       <button
                         type="button"
                         class={styles.secondaryButton}
                         onClick={close}
                       >
-                        Cancel
+                        {SONG_IMPORT.cancel}
                       </button>
                     </div>
                   </>
@@ -416,18 +425,17 @@ export const KaraokeImport: Component = () => {
                       class={styles.primaryButton}
                       onClick={close}
                     >
-                      OK
+                      {SONG_IMPORT.ok}
                     </button>
                   </div>
                 </>
               )}
             </Match>
             <Match when={sheet()?.kind === 'no-songs'}>
-              <SheetHead title="No songs left this month" />
+              <SheetHead title={SONG_IMPORT.usedUp} />
               <p class={styles.sheetText}>{noSongsLeftLine(karaokeSongs())}</p>
               <p class={styles.sheetText}>
-                The songs you imported stay on {thisDeviceLower()} and still
-                play.
+                {SONG_IMPORT.stillPlay(deviceNoun())}
               </p>
               <div class={styles.sheetActions}>
                 <button
@@ -435,7 +443,7 @@ export const KaraokeImport: Component = () => {
                   class={styles.primaryButton}
                   onClick={close}
                 >
-                  OK
+                  {SONG_IMPORT.ok}
                 </button>
               </div>
             </Match>
