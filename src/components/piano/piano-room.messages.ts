@@ -42,7 +42,7 @@ const EN = {
   stopMic: 'Stop the mic',
   // The button that turns the note labels on and off: its word.
   labels: 'Labels',
-  // The gear's name, and the options sheet's.
+  // The name of the button with three dots, and of the sheet it opens.
   options: 'Practice options',
 
   // ── The options sheet: headings, and rows with a control on the right ──
