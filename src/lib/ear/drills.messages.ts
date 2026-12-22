@@ -161,6 +161,6 @@ const BUDGETS = {
 export const EAR_DRILLS = /* @__PURE__ */ defineCopy(
   'i18n:ear-drills',
   EN,
-  {},
+  { es: () => import('./drills.messages.es') },
   { budgets: BUDGETS },
 )

@@ -29,4 +29,8 @@ export type LeagueBoardMessages = typeof EN
  */
 export const LEAGUE_BOARD_ENGLISH: LeagueBoardMessages = EN
 
-export const LEAGUE_BOARD = /* @__PURE__ */ defineCopy('i18n:league-board', EN)
+export const LEAGUE_BOARD = /* @__PURE__ */ defineCopy(
+  'i18n:league-board',
+  EN,
+  { es: () => import('./league-board.messages.es') },
+)

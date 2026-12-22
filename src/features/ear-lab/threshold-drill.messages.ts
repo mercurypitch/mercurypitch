@@ -126,6 +126,6 @@ const BUDGETS = {
 export const THRESHOLD_DRILL = /* @__PURE__ */ defineCopy(
   'i18n:ear-threshold-drill',
   EN,
-  {},
+  { es: () => import('./threshold-drill.messages.es') },
   { budgets: BUDGETS },
 )
