@@ -16,6 +16,13 @@ export const MESSAGES = registerCatalog('i18n:settings-cloud.es', {
     iPad: 'Las canciones de este iPad y la letra',
     tablet: 'Las canciones de esta tableta y la letra',
   }),
+
+  // ── On the Karaoke screen, the songs this device holds ──
+  songsHere: select({
+    phone: 'Canciones en este teléfono',
+    iPad: 'Canciones en este iPad',
+    tablet: 'Canciones en esta tableta',
+  }),
   songsNone: 'Ninguna',
   songCount: plural({
     one: '{n} canción',
@@ -27,4 +34,5 @@ export const MESSAGES = registerCatalog('i18n:settings-cloud.es', {
     many: '{n} canciones · {size}',
     other: '{n} canciones · {size}',
   }),
+  examplesStay: 'Las de ejemplo son parte de la app y se quedan.',
 } satisfies Translation<SettingsCloudMessages>)
