@@ -29,7 +29,7 @@ W(f'{E}/ear-headline.messages.es.ts',"The Ear Lab's headline",[
   // ── Before either ──
   nothing: 'Aún no hay nada medido.',
   nothingNext: 'Dos minutos con Por un pelo dan una primera lectura.',
-''',same=())
+''',same=('cents',))
 
 W(f'{M}/bench.messages.es.ts',"The Ear Lab's bench",[
  'The bench is `el banco de trabajo`, the glass `el cristal`, and a drill of',
@@ -77,7 +77,6 @@ W(f'{M}/drill-room.messages.es.ts','The drill room',[
   chart: @@Partitura {index} de {n}|Partitura {index} de {n}|Partitura {index} de {n}@@,
   answered: @@{n} de {total} respondida|{n} de {total} respondidas|{n} de {total} respondidas@@,
   staircase: 'La escalera hasta ahora: {answers}, {turns}',
-  staircaseAnswers: @@{n} respuesta|{n} de respuestas|{n} respuestas@@,
   staircaseStill: 'La escalera aún no se ha movido',
 
   // ── The pads ──
@@ -114,8 +113,6 @@ W(f'{M}/drill-room.messages.es.ts','The drill room',[
   sound: 'Sonido',
   click: 'El clic',
   roundTrip: 'Ida y vuelta',
-  roundTripOff:
-    'A cada toque se le restan los {ms}\\u00a0ms de ida y vuelta.',
   roundTripUnknown: 'Aún sin medir: los toques cuentan tal como llegan.',
   whyNoPercent: 'Por qué no hay porcentajes',
 
@@ -184,7 +181,7 @@ W(f'{M}/plate.messages.es.ts','The plates of the Ear Lab',[
   dot: select({
     right: '{round}: acierto',
     skipped: '{round}: sin responder',
-    missed: '{round}: fallo',
+    missed: '{round}: sin acertar',
   }),
 
   // ── Where it slipped ──
@@ -302,22 +299,22 @@ W(f'{M}/report.messages.es.ts','The Ear Report',[
   // ── A chart, to a screen reader ──
   chartOne: select({
     finer:
-      '{name}: {reading} el {date}; dibujada de forma que subir es afinar.',
+      '{name}: {reading} el {date}; la línea sube a medida que afinas el oído.',
     better: '{name}: {reading} el {date}; más alto, mejor.',
   }),
   chart: select({
     finer:
-      '{name}: de {first} el {start} a {last} el {end}; dibujada de forma que subir es afinar.',
+      '{name}: de {first} el {start} a {last} el {end}; la línea sube a medida que afinas el oído.',
     better: '{name}: de {first} el {start} a {last} el {end}; más alto, mejor.',
   }),
   chartOneSealed: select({
     finer:
-      '{name}: {reading} el {date}, {sealed}; dibujada de forma que subir es afinar.',
+      '{name}: {reading} el {date}, {sealed}; la línea sube a medida que afinas el oído.',
     better: '{name}: {reading} el {date}, {sealed}; más alto, mejor.',
   }),
   chartSealed: select({
     finer:
-      '{name}: de {first} el {start} a {last} el {end}, {sealed}; dibujada de forma que subir es afinar.',
+      '{name}: de {first} el {start} a {last} el {end}, {sealed}; la línea sube a medida que afinas el oído.',
     better:
       '{name}: de {first} el {start} a {last} el {end}, {sealed}; más alto, mejor.',
   }),

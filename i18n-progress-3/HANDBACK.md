@@ -13,8 +13,10 @@ strings, in four new modules. Every string is the same to the letter, and the
 card is the same to the pixel. The pins hold it, before the move and after, the
 walks find nothing left in plain English, both of my builds pass their asserts,
 and 338 pictures of my build match main's. The store's main chunk grows by 2,057
-bytes. Two gates ended other than 0: the English diff, as expected, and one test
-that ran out of time while the machine was loaded and passes alone (Gates).
+bytes. Three gates ended 1, none for a fault in the change: the English diff, as
+expected; a test that ran out of time while the machine was loaded and passes
+alone; and the quick metrics, which end 1 for the four counts they do not
+measure (Gates).
 
 **Five things to know before you merge:**
 
@@ -109,7 +111,7 @@ id begins with `i18n:league`.
 
 Written first (`ae7a3e940`) and not touched since. **110 of 110 pass on that
 commit, before anything moved, and on the head**, on an American machine and
-on a British one (`LC_ALL=en_GB.UTF-8`).
+on a British one (`LC_ALL`; `tools/pins-four.sh`, `logs/gates/pins-*.log`).
 
 | File | Tests | Holds |
 | --- | ---: | --- |
@@ -284,7 +286,8 @@ Logs and codes are in `logs/gates/`. On the rebased tree:
 | The root's `pnpm run typecheck`, whole | 0 | on the head |
 | The app's `tsc --noEmit`, whole | 0 | on the head |
 | ESLint and Prettier on every code and test file I changed | 0 | 23 files; Prettier on the two docs too |
-| The pins, before the move and on the head, each on an American and on a British machine | 0 | 110 tests, four times |
+| The pins on their own commit, before anything moved, on an American and on a British machine | 0, 0 | 110 tests, 5 files; the same |
+| The pins on the head, on both | 0, 0 | 110 tests, 5 files; the same |
 | The pins and the walks together | 0 | 191 tests, 7 files |
 | `vitest run src/lib/i18n` | 0 | 151 tests, 9 files |
 | The app's `src/i18n-catalogs.test.ts` | 0 | 4 tests |
@@ -296,18 +299,19 @@ Logs and codes are in `logs/gates/`. On the rebased tree:
 | `gen-agent-index.mjs --check` | 0 |  |
 | `bin/layers.mjs` | 0 | 0 new, 0 gone |
 | `git diff --check`, each commit | 0 |  |
+| `bin/metrics-cheap.mjs --check` | 1 | only for the four counts of complexity and of cycles, which it does not measure: no regression in the others |
 
 **Left to the pull request**, as you said, and not run by me: the root's whole
 lint, `metrics:check`, `pr:validate`, the app's whole suite, the whole vitest
 suite, and the builds without Cloud, for Android, for iOS and for the web.
 
-What I can say of `metrics:check` without it: `bin/metrics-cheap.mjs --check`
-finds no regression in the counts it measures (size, layering, tests), my test
-files have no block that is presence alone, and the metrics' own lint rule over
-my ten code files counts five functions over 15 before and after, one of 30
-or more where there were three (`tools/audit-mine.sh`). The cycles I did not
-measure: the four messages modules import the layer alone, `share-card-content.ts`
-its messages alone, and nothing imports the other way.
+What I can say of `metrics:check` without it: size, layering and tests have no
+regression (the last row), and my test files have no block that is presence
+alone. The metrics' own lint rule over my ten code files counts five functions
+over 15 before and after, one of 30 or more where there were three
+(`tools/audit-mine.sh`). The cycles I did not measure: the four messages modules
+import the layer alone, `share-card-content.ts` its messages alone, and nothing
+imports the other way.
 
 ## Builds and sizes
 

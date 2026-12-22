@@ -8577,3 +8577,18 @@ the room's options. So the pill waits for the website's own phase.
 - Ear Lab 4 (75db2c816), Progress 3 (b97280e94) and Instruments 2 (bb31248b3) are rebased on db01a7400 and are running their last gates; the drafts of the hand-backs of the first two are in their folders.
 - The seventh Spanish: scripts `i18n-es-7/tools/progress-3.py` and `ear-4.py` written, `instruments-2.py` being written from `bb31248b3`.
 - With #1588 the row after a miss has room for "Otra vez, Comparar, Siguiente" on every phone, so `next`'s budget is 9 on Ear Lab 4's branch already. Over a pad: "La tuya" and "La correcta" (two lines at 320 px).
+
+## 22 Dec, 12:14 UTC
+
+- **main is `f93256501`** (#1589, Progress part 3, merged 12:11). Before it #1588 (the row after a miss), #1587 (the
+  sixth Spanish). Worktrees, branches and bundles of all three are gone. Progress is complete in English.
+- **Seventh Spanish (task 17)**: worktree i18n-es-7, my work on top of the local tag `es7-base` (af89704c8, never to be
+  pushed): commit 16e4cd379 plus uncommitted changes: Melody's and Transcribe's rows on the Guitar take a second line
+  at 390 px (`src/styles/guitar-practice.css`, test in `src/tests/guitar-mode-hud-dock.test.ts`), budgets of
+  `guitar-modes.messages.ts` measured again, `Pausar` and `Nueva frase`. Walks (bd68y2zzx) still running on the bundle
+  before those changes. Then: glossary-rows.py once, a new build, the two rows looked at, tests, types, lint. When Ear
+  Lab 4 and Instruments 2 are on main: `git rebase --onto origin/main es7-base feat/native-v1-i18n-es-7`.
+- **Agents**: Ear Lab 4 `(builder)` (head bb3c5dfb9, last gates; conflicts with main in MISTAKES.md),
+  Instruments 2 `(builder)` (bb31248b3, last gates; conflicts in CONVENTIONS.md; its HANDBACK names four defects
+  on main: Sing mode hears no note, Load Audio before any sound, the Note quiz's round, the open strings' names),
+  Karaoke 3 `(builder)` (started 11:53, nothing committed yet).

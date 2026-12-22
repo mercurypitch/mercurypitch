@@ -48,7 +48,7 @@ W(f'{P}/progress-moment.messages.es.ts','What a share card claims of a moment',[
   scored: '{percent} en {name}',
   challengeLine: select({
     weekly: 'Tu último intento en Legend.',
-    challenge: 'Tu último intento en un reto.',
+    challenge: 'Tu última ronda en un reto.',
   }),
 
   cameBack: 'Has vuelto',
@@ -98,7 +98,7 @@ W(f'{P}/progress-share.messages.es.ts','Sharing a moment: the sheet, and the fig
     square: 'Cuadrado',
   }),
   frameUse: select({
-    feed: 'Recomendado',
+    feed: 'Sugerencia',
     story: 'Pantalla completa',
     square: 'Vale para todo',
   }),
