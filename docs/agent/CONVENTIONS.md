@@ -378,6 +378,12 @@ from the file size ratchets ([METRICS.md](METRICS.md)).
   Spanish, in the slot's font. Write the font and the width over `BUDGETS`,
   so the next language can be held to it, and give a message two slots
   share the smaller budget, naming both.
+- An average is a guess until it is drawn. Put a text of the budget's length
+  in the slot, in the built app, once in English and once in Spanish, with
+  the other texts of its row at the length of theirs, and shorten the budget
+  of whatever wraps, is cut or leaves its box. Seven of the Karaoke studio's
+  budgets were too long by a character or two (`karaoke-studio.messages.ts`,
+  `karaoke-playlists.messages.ts`, `karaoke-song-card.messages.ts`).
 
 **Words another part still reads, a lazy component's words, and slots no local
 build opens.**
@@ -402,6 +408,11 @@ build opens.**
   screen that hosts it, a CSS module's from the names its chunk holds
   (`_name_hash_line`) with the chunk's stylesheet added, in a box as wide
   as its container at 390 px.
+- A screen over what the phone keeps opens in a local build with rows of its
+  own: write them into the app's database from a page of that build
+  (`MercuryPitchDB`: songs, their files, groups, playlists) and load it again.
+  The app marks a song still being split as interrupted when it starts, so
+  only a component test draws that one's lines.
 - A lazy module may read its messages once, as an error is built
   (`piano-project-import.messages.ts`): a language's catalogs are one chunk,
   so the module's own is there before the module is. The error keeps the
@@ -424,6 +435,14 @@ build opens.**
   Guitar room's phone button, which is drawn only at the widths where a chip
   hides its label. The pull request lists the words only the website draws,
   and the words no screen draws.
+- In a file whose words are nearly all the website's (`UvrPanel.tsx`, the list
+  of songs in the app's Karaoke studio), the words to move are the ones a
+  phone draws. Pin and walk the native screen with the real file in it
+  (`karaoke-studio-pseudo.test.tsx`), so a word left behind is listed
+  whichever file holds it. Leave the website's as they are written:
+  `assert-bundle.mjs` looks for the website's pages in the app's bundle by
+  strings of theirs (`SONG_PAGES`: "Processing Audio" and "Back to Upload" in
+  this file), and a messages module the app carries would bring those in.
 
 **Names another package owns, and a kit the rooms read.**
 
@@ -616,6 +635,9 @@ and a lazy room both say.**
   that drew nothing fails. A sheet drawn through a `Portal` stands beside
   the test's container, so a walk of a screen that has one sweeps
   `document.body` (`src/features/ear-lab/merc/bench-pseudo.test.tsx`).
+- What a screen keeps in `localStorage` (a list closed, a view chosen) is
+  still there in the walk's next state, which then draws less and passes.
+  Clear it before each state.
 - A walk shows that what it opened is moved, and says nothing of a message
   no state of it drew. Hold it to its module: mock the module with
   `noteAsked` and end with `neverAsked(id)`
@@ -830,6 +852,12 @@ switch.**
   syllables (`degreesOfSolfege` in `src/lib/ear/wild.ts`) and compares the
   English with its constant (`NOTHING_HEARD`), whose message it returns. Pin
   the saved key before the move, and read it in another language after it.
+- A name the app gives a thing of the singer's ("New Playlist") is a message,
+  read as the thing is made. The record keeps it as text in the language of
+  that day, as it keeps a name the singer types, and the translator note says
+  so (`newName` in `src/components/karaoke-playlists.messages.ts`). A name the
+  code finds by its English ("Examples", the group of the example songs) or
+  writes for one that is missing ("Unknown") stays data.
 - A line that only a folded branch draws has a messages module of its own,
   read in that branch and nowhere else: the refused microphone's
   (`mic-refused.messages.ts`) leaves the bundle with Merc's room when
