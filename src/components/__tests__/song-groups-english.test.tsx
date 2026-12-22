@@ -71,7 +71,7 @@ describe('the row of groups', () => {
       'Duets2',
       'tip: Delete group',
       ' Rename',
-      ' Delete group & sessions',
+      ' Delete group and its songs',
       'tip: Create new group',
     ])
   })

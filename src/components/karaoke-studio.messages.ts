@@ -103,7 +103,7 @@ const EN = {
   // The pencil on a group's row, to a screen reader. A held press on a group
   // opens it too, with a second choice. "Sessions" are its songs.
   rename: 'Rename',
-  deleteGroupAndSongs: 'Delete group & sessions',
+  deleteGroupAndSongs: 'Delete group and its songs',
 
   // ── Deleting a group ──
   // The trash can on a group's row, to a screen reader, and the answer that

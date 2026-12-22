@@ -531,7 +531,7 @@ describe("the web's song pages", () => {
       [...container.querySelectorAll('.status-text')].map(
         (line) => line.textContent,
       ),
-    ).toContain('Processing... 40%')
+    ).toContain('Processing… 40%')
   })
 
   // The room's queue sends every song (karaoke-import-queue.ts). The web's

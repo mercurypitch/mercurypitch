@@ -70,7 +70,7 @@ describe('KaraokePlaylistGallery', () => {
     mocks.createPlaylist.mockResolvedValue({
       ...playlist,
       id: 'playlist-2',
-      name: 'New Playlist',
+      name: 'New playlist',
       items: [],
     })
     localStorage.clear()
@@ -109,7 +109,7 @@ describe('KaraokePlaylistGallery', () => {
       screen.getByRole('button', { name: 'Create another playlist' }),
     )
 
-    expect(mocks.createPlaylist).toHaveBeenCalledWith('New Playlist')
+    expect(mocks.createPlaylist).toHaveBeenCalledWith('New playlist')
   })
 
   it('uses the existing empty-state action without duplicating the header action', () => {

@@ -26,7 +26,7 @@ const EN = {
   // ── The list ──
   // Its heading, with a small count after it, and the button beside it that
   // makes one more, with its tip.
-  title: 'Karaoke Playlists',
+  title: 'Karaoke playlists',
   add: 'New',
   addTip: 'Create another playlist',
   // With none yet: a heading, a line on what one is for, and a button.
@@ -35,7 +35,7 @@ const EN = {
   create: 'Create playlist',
   // The name a new one starts with, ready to be typed over. It is saved with
   // the playlist, so it stays in the language of that day.
-  newName: 'New Playlist',
+  newName: 'New playlist',
 
   // ── One playlist's card ──
   // Under its name: how many songs it has, its groups' songs counted.
@@ -53,7 +53,7 @@ const EN = {
   // ── Deleting one ──
   // The question: the title, and what goes and what stays, with the name in
   // bold.
-  deleteTitle: 'Delete Playlist',
+  deleteTitle: 'Delete playlist?',
   deleteText:
     'Delete {playlist}? This only removes the playlist. Your songs and recordings stay in the library.',
 
@@ -84,9 +84,9 @@ const EN = {
   singer: 'Singer…',
   // A tap on a group's name picks it, and then a tap on a song further down
   // puts that song in the group. The tip before the tap, and after it.
-  pickGroup: 'Select this group, then click songs below to add them into it',
+  pickGroup: 'Pick this group, then the songs below that go in it',
   groupPicked:
-    'Selected. Clicking a song below adds it here. Click to deselect.',
+    'Picked. A song you pick below goes in it. Pick the group again to stop.',
 
   // ── The editor: what can be added ──
   // The heading over it, which opens and closes it.
@@ -101,8 +101,8 @@ const EN = {
   songsHeading: 'Songs',
   // Beside the second, in small print: what picking a group is for, and which
   // one is picked.
-  pickHint: 'tip: click a group above to add songs into it',
-  addingInto: 'adding into: {group}',
+  pickHint: 'Pick a group above to add songs to it',
+  addingInto: 'Adding to: {group}',
   noSongs: 'No songs available yet.',
   // As dropdowns: what each says while closed.
   addGroup: '+ Add group…',

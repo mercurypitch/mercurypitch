@@ -38,14 +38,14 @@ const EN = {
   // The card's one line under the name. In order: the song waits, it is taken
   // apart, that is nearly done, its stems are stored, it is ready to sing.
   waiting: 'Waiting to be sent',
-  processing: 'Processing... {percent}',
+  processing: 'Processing… {percent}',
   finishing: 'Finishing up… {percent}, still working',
   saving: 'Saving stems…',
   completed: 'Completed',
   // It did not get there: something went wrong, the singer stopped it, or the
   // app was closed while it worked.
   failed: 'Processing failed',
-  cancelled: 'Cancelled before completion',
+  cancelled: 'Canceled before completion',
   interrupted: 'Interrupted before completion',
   // In a box under a song left like that, where nothing can finish it: a
   // short heading, and what is left to do.
@@ -81,7 +81,7 @@ const EN = {
 
   // ── Its stems ──
   // The heading over a row of small buttons, one for each stem.
-  stems: 'Available Stems',
+  stems: 'Available stems',
   vocal: 'Vocal',
   instrumental: 'Inst',
   midi: 'MIDI',

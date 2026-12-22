@@ -74,7 +74,7 @@ afterEach(cleanup)
 describe('the playlists over the songs', () => {
   it('names each, counts its songs, and says what a tap does', () => {
     expect(saidIn(gallery())).toEqual([
-      'Karaoke Playlists1',
+      'Karaoke playlists1',
       'name: Create another playlist',
       'tip: Create another playlist',
       'New',
@@ -107,7 +107,7 @@ describe('the playlists over the songs', () => {
   it('offers a first one where there is none', () => {
     store.playlists = []
     expect(saidIn(gallery())).toEqual([
-      'Karaoke Playlists0',
+      'Karaoke playlists0',
       'No playlists yet',
       'Create a playlist to line up songs for a karaoke set.',
       ' Create playlist',
@@ -117,7 +117,7 @@ describe('the playlists over the songs', () => {
   it('starts a new one with a name, ready to be changed', async () => {
     const cards = gallery()
     pressTip(cards, 'Create another playlist')
-    expect(store.created).toEqual(['New Playlist'])
+    expect(store.created).toEqual(['New playlist'])
     await waitFor(() =>
       expect(saidIn(cards).slice(-2)).toEqual(['tip: Save', 'tip: Cancel']),
     )
@@ -126,7 +126,7 @@ describe('the playlists over the songs', () => {
   it('asks before one is deleted, and says what stays', () => {
     pressTip(gallery(), 'Delete playlist')
     expect(saidIn(screen.getByRole('alertdialog'))).toEqual([
-      'Delete Playlist',
+      'Delete playlist?',
       'Delete Friday set? This only removes the playlist. Your songs and recordings stay in the library.',
       'Cancel',
       ' Delete',
@@ -149,7 +149,7 @@ describe('a playlist open to edit', () => {
       'tip: Remove',
       'tip: Move up',
       'tip: Move down',
-      'tip: Select this group, then click songs below to add them into it',
+      'tip: Pick this group, then the songs below that go in it',
       'GROUPDuets (2)',
       'hint: Singer for whole group…',
       'tip: Remove',
@@ -160,7 +160,7 @@ describe('a playlist open to edit', () => {
       'tip: Duets (2)',
       'Duets2',
       'Songs',
-      'tip: click a group above to add songs into it',
+      'Pick a group above to add songs to it',
       'tip: Valerie',
       'Valerie',
       'tip: Shallow',
@@ -173,15 +173,12 @@ describe('a playlist open to edit', () => {
 
   it('says where a song goes once a group is chosen for it', async () => {
     const edited = editor()
-    pressTip(
-      edited,
-      'Select this group, then click songs below to add them into it',
-    )
+    pressTip(edited, 'Pick this group, then the songs below that go in it')
     const lines = saidIn(edited)
     expect(lines).toContain(
-      'tip: Selected. Clicking a song below adds it here. Click to deselect.',
+      'tip: Picked. A song you pick below goes in it. Pick the group again to stop.',
     )
-    expect(lines).toContain('adding into: Duets')
+    expect(lines).toContain('Adding to: Duets')
 
     pressTip(edited, 'Valerie')
     await waitFor(() =>

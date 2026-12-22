@@ -164,7 +164,7 @@ describe('UvrSessionResult Component', () => {
 
       render(() => <UvrSessionResult {...defaultProps} />)
 
-      expect(screen.getByText(/Processing\.\.\./)).toBeInTheDocument()
+      expect(screen.getByText(/Processing…/)).toBeInTheDocument()
     })
 
     it('says it is still working once the last stretch has no finer progress', () => {
@@ -615,7 +615,7 @@ describe('UvrSessionResult Component', () => {
 
       render(() => <UvrSessionResult {...defaultProps} />)
 
-      expect(screen.getByText('Available Stems')).toBeInTheDocument()
+      expect(screen.getByText('Available stems')).toBeInTheDocument()
     })
 
     it('renders vocal stem pill', () => {
@@ -797,7 +797,7 @@ describe('UvrSessionResult Component', () => {
         render(() => <UvrSessionResult {...defaultProps} />)
 
         expect(document.querySelector('.status-text')?.textContent).toBe(
-          'Processing... 45%',
+          'Processing… 45%',
         )
         expect(
           screen.queryByRole('button', { name: /view progress/iu }),
