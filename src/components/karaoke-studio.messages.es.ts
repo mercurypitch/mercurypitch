@@ -58,7 +58,7 @@ export const MESSAGES = registerCatalog('i18n:karaoke-studio.es', {
   }),
   cancel: 'Cancelar',
   deleteAll: 'Eliminar todas',
-  allDeleted: 'Canciones eliminadas',
+  allDeleted: 'Se han eliminado todas las canciones',
 
   // ── The groups ──
   all: 'Todas',
@@ -67,7 +67,7 @@ export const MESSAGES = registerCatalog('i18n:karaoke-studio.es', {
   groupName: 'Nombre',
   saveGroup: 'Guardar',
   rename: 'Cambiar nombre',
-  deleteGroupAndSongs: 'Eliminar grupo y canciones',
+  deleteGroupAndSongs: 'Eliminar el grupo y sus canciones',
 
   // ── Deleting a group ──
   deleteGroup: 'Eliminar grupo',
@@ -92,10 +92,10 @@ export const MESSAGES = registerCatalog('i18n:karaoke-studio.es', {
   }),
   elsewhereText: select({
     phone:
-      'Su audio no está en este teléfono, así que solo suenan donde las separaste.',
-    iPad: 'Su audio no está en este iPad, así que solo suenan donde las separaste.',
+      'Su audio no está en este teléfono: solo suena en el dispositivo donde se separó.',
+    iPad: 'Su audio no está en este iPad: solo suena en el dispositivo donde se separó.',
     tablet:
-      'Su audio no está en esta tableta, así que solo suenan donde las separaste.',
+      'Su audio no está en esta tableta: solo suena en el dispositivo donde se separó.',
   }),
   hasLyrics: 'letra',
   // Beside a size, on one line: the word for "synced" has no room there.

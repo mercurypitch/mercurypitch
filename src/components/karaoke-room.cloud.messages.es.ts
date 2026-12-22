@@ -33,10 +33,11 @@ export const MESSAGES = registerCatalog('i18n:karaoke-room-cloud.es', {
 
   // ── The guide's first step: what the Karaoke tab does ──
   turnsSong:
-    'Convierte {song} en un karaoke: la voz y la música van en pistas separadas, así que puedes silenciar la voz original, quedarte con la banda y dejar que la app puntúe tu tono comparándolo con la melodía real.',
+    'La sala convierte {song} en un karaoke: la voz y la música van en pistas separadas, así que puedes silenciar la voz original, quedarte con la banda y dejar que la app puntúe tu tono comparándolo con la melodía real.',
   songFile: 'un archivo de audio tuyo',
   bringYourOwn: 'Trae tus MP3, M4A, WAV o FLAC',
-  nothingStreamed: 'Aquí nada se transmite ni se descarga por ti.',
+  nothingStreamed:
+    'La app no reproduce música de internet ni la descarga por ti.',
   youSupply: 'Tú pones el audio y nuestro servidor lo separa.',
 
   // ── Its second step: how a song is added ──
@@ -54,5 +55,5 @@ export const MESSAGES = registerCatalog('i18n:karaoke-room-cloud.es', {
 
   // ── Its last step: finding a song by singing it ──
   findsYourSong:
-    '{name} encuentra una de tus canciones cuando la cantas o la tarareas. En el estudio se llama {sing} y está en «Vista», en el engranaje. Conoce cada canción que separas en el estudio, salvo que lo desactives en Ajustes. También aprende cada canción con notas mientras Mercury Sing está abierto en la sala Karaoke.',
+    '{name} encuentra una de tus canciones cuando la cantas o la tarareas. En el estudio se llama {sing} y está en «Vista», en el engranaje. Mercury Sing conoce cada canción que separas en el estudio, salvo que lo desactives en Ajustes, y también aprende cada canción que tiene notas mientras está abierto en la sala Karaoke.',
 } satisfies Translation<KaraokeRoomCloudMessages>)

@@ -9,7 +9,7 @@ import { registerCatalog } from '@/lib/i18n/copy'
 import type { PracticeViewMessages } from './practice-view.messages'
 
 export const MESSAGES = registerCatalog('i18n:practice-view.es', {
-  lanes: 'Carriles de tono en directo y respuesta a tu ritmo',
+  lanes: 'Carriles de tono en directo que muestran si vas a tiempo',
   score: 'Partitura legible, sincronizada con la reproducción',
 
   views: 'Vista de las notas',

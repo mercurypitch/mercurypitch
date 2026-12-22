@@ -49,7 +49,7 @@ export const MESSAGES = registerCatalog('i18n:karaoke-import-cloud.es', {
   }),
   carriesOn: 'La separación sigue aunque salgas.',
   leftOut: 'Se queda fuera: {title}. {why}.',
-  noneLeft: 'No te quedan canciones para ella',
+  noneLeft: 'No te quedan canciones para separarla',
   separate: 'Separar',
   cancel: 'Cancelar',
 

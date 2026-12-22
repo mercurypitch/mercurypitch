@@ -41,12 +41,12 @@ export const MESSAGES = registerCatalog('i18n:karaoke-queue-cloud.es', {
     'Libera algo de espacio y vuelve a intentarlo. No se ha usado ninguna canción.',
   onItsWay: '{title} ya está en camino',
   onItsWayText:
-    'Aparece entre tus canciones en cuanto se puede cantar. No se ha usado ninguna canción.',
+    'Aparecerá entre tus canciones en cuanto se pueda cantar. No se ha usado ninguna canción.',
   alreadyYours: '{title} ya está entre tus canciones',
   alreadyYoursText: 'No se ha usado ninguna canción.',
   queueFull: 'La cola está llena',
   queueFullText:
-    'Como máximo esperan 15 canciones a la vez. Importa esta cuando termine alguna. No se ha usado ninguna canción.',
+    'Pueden esperar hasta 15 canciones a la vez. Importa esta cuando termine alguna. No se ha usado ninguna canción.',
 
   // ── A row of the queue: how far its song has got ──
   // The studio's card says this one too.
@@ -58,13 +58,13 @@ export const MESSAGES = registerCatalog('i18n:karaoke-queue-cloud.es', {
     tablet:
       'Esperando conexión. Se envía en cuanto la tableta vuelva a tenerla.',
   }),
-  waitingSongs: 'Esperando tus próximas canciones',
+  waitingSongs: 'Esperando a que vuelvas a tener canciones',
   waitingSubscribe: 'En espera: suscríbete para seguir',
   sending: 'Enviando · {percent}',
   sendingAgain: 'Enviando otra vez · {percent}',
   sendingAgainClosed:
     'Enviando otra vez · {percent}. La app se cerró antes de terminar.',
-  busy: 'Nuestro servidor está ocupado. Se vuelve a intentar en un minuto.',
+  busy: 'Nuestro servidor está ocupado. Se vuelve a intentar dentro de un minuto.',
   queued: 'Esperando turno en nuestro servidor',
   separating: 'Separando · {percent}',
   saving: select({

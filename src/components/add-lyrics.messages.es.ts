@@ -26,7 +26,7 @@ export const MESSAGES = registerCatalog(
 
     // ── Your own words ──
     chooseFile: 'Elige un archivo .lrc o .txt',
-    chooseFileHint: '.lrc: sigue la canción · .txt: solo la letra',
+    chooseFileHint: '.lrc: letra sincronizada · .txt: solo la letra',
     readingFile: 'Leyendo el archivo…',
     paste: 'Pegar la letra',
     openLrclib: 'Abrir LRCLIB',

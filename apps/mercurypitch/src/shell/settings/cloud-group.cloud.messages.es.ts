@@ -15,12 +15,12 @@ export const MESSAGES = registerCatalog('i18n:cloud-group.es', {
   seePlan: 'Ver el plan',
   manage: 'Gestionar suscripción',
   manageFailed:
-    'No se ha podido abrir la página de la suscripción. Vuelve a intentarlo en un momento.',
+    'No se ha podido abrir la página de la suscripción. Vuelve a intentarlo dentro de un momento.',
 
   // ── On the Delete account screen ──
   // LEGAL.
   deleteTitle: 'Si tienes suscripción a Mercury Pitch Cloud',
-  deleteLabel: 'Eliminar tu cuenta no la cancela',
+  deleteLabel: 'Eliminar tu cuenta no cancela la suscripción',
   deleteLine:
     'La cobran Apple o Google, y seguirán cobrándola hasta que la canceles con ellos, así que cancélala antes de eliminar tu cuenta.',
 } satisfies Translation<CloudGroupMessages>)

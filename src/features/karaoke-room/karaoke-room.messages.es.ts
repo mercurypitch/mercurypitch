@@ -5,8 +5,9 @@
 // The words and the rules are the glossary's (docs/i18n/glossary-es.md).
 //
 // The room is `la sala Karaoke`, its stage `el escenario`, the gear `el engranaje`.
-// A song leaves the phone with `Quitar`; what the app does on its own begins
-// with `se`. AirPlay, `Centro de Control` and `Duplicar Pantalla` are as Apple
+// A song goes with its sound at `Eliminar`, and `Quitar` takes away the row of
+// one whose sound is already gone; what the app does on its own begins with
+// `se`. AirPlay, `Centro de Control` and `Duplicar Pantalla` are as Apple
 // writes them in Spain.
 
 import type { Translation } from '@/lib/i18n/copy'
@@ -57,9 +58,9 @@ export const MESSAGES = registerCatalog('i18n:karaoke-room.es', {
   }),
   moreFor: 'Más opciones de {title}',
   removeFrom: select({
-    phone: 'Quitar de este teléfono',
-    iPad: 'Quitar de este iPad',
-    tablet: 'Quitar de esta tableta',
+    phone: 'Eliminar de este teléfono',
+    iPad: 'Eliminar de este iPad',
+    tablet: 'Eliminar de esta tableta',
   }),
   untitledSong: 'Canción sin título',
 

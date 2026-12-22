@@ -36,10 +36,10 @@ export const MESSAGES = registerCatalog('i18n:karaoke-songs-cloud.es', {
   chipFree: 'Tu canción gratis de este mes',
   importWithCloud: select({
     phone:
-      'Cualquier canción de Archivos. Nuestro servidor separa la voz de la música, y la canción se queda en este teléfono. Forma parte de la suscripción.',
-    iPad: 'Cualquier canción de Archivos. Nuestro servidor separa la voz de la música, y la canción se queda en este iPad. Forma parte de la suscripción.',
+      'Cualquier canción de Archivos. Nuestro servidor separa la voz de la música, y después la canción se guarda en este teléfono. Forma parte de la suscripción.',
+    iPad: 'Cualquier canción de Archivos. Nuestro servidor separa la voz de la música, y después la canción se guarda en este iPad. Forma parte de la suscripción.',
     tablet:
-      'Cualquier canción de Archivos. Nuestro servidor separa la voz de la música, y la canción se queda en esta tableta. Forma parte de la suscripción.',
+      'Cualquier canción de Archivos. Nuestro servidor separa la voz de la música, y después la canción se guarda en esta tableta. Forma parte de la suscripción.',
   }),
   importFiles:
     'Canciones de Archivos: MP3, M4A, WAV o FLAC, de hasta 12 minutos.',
@@ -120,6 +120,6 @@ export const MESSAGES = registerCatalog('i18n:karaoke-songs-cloud.es', {
     'No se ha encontrado ninguna suscripción a Mercury Pitch Cloud que restaurar.',
   purchasesUnavailable: 'Las compras aún no están disponibles.',
   restoreFailed:
-    'La tienda no ha podido restaurar las compras. Vuelve a intentarlo en un momento.',
+    'La tienda no ha podido restaurar las compras. Vuelve a intentarlo dentro de un momento.',
   carried: 'Tu suscripción a Mercury Pitch Cloud ya está en esta cuenta.',
 } satisfies Translation<KaraokeSongsMessages>)

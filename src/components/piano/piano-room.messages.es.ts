@@ -15,7 +15,7 @@ export const MESSAGES = registerCatalog('i18n:piano-room.es', {
   tempoChip: '{bpm}\u00a0BPM · {zoom}\u00a0%',
   tempoChipName: 'Opciones de tempo y reproducción',
   chooseSong: 'Elegir una canción',
-  pickSong: 'Elige una canción',
+  pickSong: 'Elegir una canción',
 
   // ── The buttons under the notes, on a phone ──
   startMic: 'Activar el micrófono',

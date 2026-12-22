@@ -79,21 +79,21 @@ export const MESSAGES = registerCatalog('i18n:cloud-offer.es', {
     'No se ha podido cargar el precio. Comprueba la conexión y vuelve a intentarlo.',
   offline: 'No hay conexión. Conéctate a internet y vuelve a intentarlo.',
   heldElsewhere:
-    'Ya tienes la suscripción, en otra cuenta. Toca «Restaurar compras» para traerla aquí.',
+    'Ya tienes la suscripción, en otra cuenta. Toca «Restaurar compras» para traer la suscripción aquí.',
   pending:
     'La compra espera autorización. Las canciones llegan en cuanto se autorice.',
   purchaseFailed:
-    'La tienda no ha podido completar la compra. Vuelve a intentarlo en un momento.',
+    'La tienda no ha podido completar la compra. Vuelve a intentarlo dentro de un momento.',
 
   // ── The buttons, and the small print ──
   subscribe: 'Suscribirse',
   subscribing: 'Procesando la suscripción…',
   // MONEY.
   freeAccount:
-    'Crea una cuenta y confirma tu correo para tener 1 canción gratis al mes',
+    'Crear una cuenta y confirmar tu correo para tener 1 canción gratis al mes',
   // MONEY.
   terms:
-    'Se renueva cada mes hasta que la canceles. Puedes cancelarla cuando quieras en Ajustes.',
+    'La suscripción se renueva cada mes hasta que la canceles. Puedes cancelarla cuando quieras en Ajustes.',
   restorePurchase: 'Restaurar compras',
   restoring: 'Restaurando…',
   termsLink: 'Términos',
@@ -108,14 +108,14 @@ export const MESSAGES = registerCatalog('i18n:cloud-offer.es', {
     many: 'Tienes {n} de canciones al mes.',
     other: 'Tienes {n} canciones al mes.',
   }),
-  songsComing: 'Tus canciones están en camino. Llegan en un momento.',
+  songsComing: 'Tus canciones están en camino. Llegan dentro de un momento.',
   songsLate: 'Tus canciones llegan en unos minutos.',
   keepWithAccount: select({
     phone:
-      'Guárdalas con una cuenta: así la suscripción y las canciones te siguen a un teléfono nuevo.',
-    iPad: 'Guárdalas con una cuenta: así la suscripción y las canciones te siguen a un iPad nuevo.',
+      'Guárdalas con una cuenta: así conservas la suscripción y las canciones si cambias de teléfono.',
+    iPad: 'Guárdalas con una cuenta: así conservas la suscripción y las canciones si cambias de iPad.',
     tablet:
-      'Guárdalas con una cuenta: así la suscripción y las canciones te siguen a una tableta nueva.',
+      'Guárdalas con una cuenta: así conservas la suscripción y las canciones si cambias de tableta.',
   }),
   signIn: 'Iniciar sesión',
   later: 'Más tarde',
