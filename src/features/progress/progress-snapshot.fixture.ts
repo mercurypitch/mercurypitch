@@ -32,7 +32,7 @@ export function snapshot(): ProgressPageSnapshot {
       primaryAction: {
         id: 'repeat-long-note',
         label: 'Repeat Long Note',
-        href: '#exercises/long-note',
+        href: '#/exercises',
       },
       shareable: true,
     },
@@ -117,7 +117,7 @@ export function snapshot(): ProgressPageSnapshot {
         {
           id: 'constellation',
           label: 'Explore constellation',
-          href: '#voice-constellation',
+          href: '#/voice-constellation',
         },
       ],
     },
@@ -143,7 +143,7 @@ export function snapshot(): ProgressPageSnapshot {
       recommendation: {
         id: 'return',
         label: 'Return to Long Note',
-        href: '#exercises/long-note',
+        href: '#/exercises',
       },
       recommendationReason: 'It is your clearest comparable thread.',
     },
@@ -238,7 +238,7 @@ export function snapshot(): ProgressPageSnapshot {
           action: {
             id: 'open-analysis',
             label: 'Open',
-            href: '#analysis',
+            href: '#/exercises',
           },
         },
       ],

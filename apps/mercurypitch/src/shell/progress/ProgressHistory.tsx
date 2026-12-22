@@ -16,7 +16,7 @@ import type { ProgressActionView, ProgressCoverageView, ProgressHistoryItemView,
 import { ChevronIcon, CloudIcon, InfoIcon, PhoneIcon } from '../icons'
 import { historyDays, historyLine, historyWhere, inAppAction, sourceWord, } from './progress-lines'
 import { PROGRESS_PAGE } from './progress-page.messages'
-import { SourceIcon } from './progress-parts'
+import { ActionLink, SourceIcon } from './progress-parts'
 
 function HistoryRow(props: {
   item: ProgressHistoryItemView
@@ -63,25 +63,22 @@ function HistoryRow(props: {
   )
   return (
     <Show
-      when={action()?.href}
+      when={action()}
       fallback={
         <div class="mp-prog-item" data-history={props.item.id}>
           {body()}
         </div>
       }
     >
-      {(href) => (
-        <a
+      {(next) => (
+        <ActionLink
           class="mp-prog-item"
-          href={href()}
+          action={next()}
           data-history={props.item.id}
-          onClick={() => {
-            const next = action()
-            if (next !== undefined) props.onAction?.(next)
-          }}
+          onAction={props.onAction}
         >
           {body()}
-        </a>
+        </ActionLink>
       )}
     </Show>
   )
@@ -172,28 +169,13 @@ export function CoverageNote(props: {
         </Show>
         <Show when={inAppAction(props.coverage.continuityAction)}>
           {(action) => (
-            <Show
-              when={action().href}
-              fallback={
-                <button
-                  type="button"
-                  class="mp-prog-link"
-                  onClick={() => props.onAction?.(action())}
-                >
-                  {action().label}
-                </button>
-              }
+            <ActionLink
+              class="mp-prog-link"
+              action={action()}
+              onAction={props.onAction}
             >
-              {(href) => (
-                <a
-                  class="mp-prog-link"
-                  href={href()}
-                  onClick={() => props.onAction?.(action())}
-                >
-                  {action().label}
-                </a>
-              )}
-            </Show>
+              {action().label}
+            </ActionLink>
           )}
         </Show>
       </div>

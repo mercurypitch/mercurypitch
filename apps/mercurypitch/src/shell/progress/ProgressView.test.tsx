@@ -71,8 +71,9 @@ describe('the native Progress page, from the fixture snapshot', () => {
       'Active weeks4',
       'Active days8',
     ])
-    const go = moment?.querySelector<HTMLAnchorElement>('.mp-prog-moment__go')
-    expect(go?.getAttribute('href')).toBe('#exercises/long-note')
+    // A button: the phone opens its own list of exercises (ProgressScreen).
+    const go = moment?.querySelector('.mp-prog-moment__go')
+    expect(go?.tagName).toBe('BUTTON')
     expect(go?.textContent).toBe('Repeat Long Note')
   })
 
@@ -130,10 +131,8 @@ describe('the native Progress page, from the fixture snapshot', () => {
   it('draws the history under its dates, and where the record is kept', () => {
     const page = open()
     expect(text(page, '.mp-prog-day__label')).toBe('August 8')
-    const row = page.querySelector<HTMLAnchorElement>(
-      '[data-history="history-one"]',
-    )
-    expect(row?.getAttribute('href')).toBe('#analysis')
+    const row = page.querySelector('[data-history="history-one"]')
+    expect(row?.tagName).toBe('BUTTON')
     expect(text(row as Element, '.mp-prog-item__title')).toBe(
       'Long Note completed',
     )
@@ -175,7 +174,7 @@ describe('the native Progress page, from the fixture snapshot', () => {
     expect(view.container.querySelector('.mp-prog-switch')).toBeNull()
   })
 
-  it('leaves out a step to a page the app does not carry', () => {
+  it("leaves out a step to a page of the website's", () => {
     const page = open({
       snapshot: {
         ...snapshot(),
@@ -188,6 +187,7 @@ describe('the native Progress page, from the fixture snapshot', () => {
               label: 'Open Analysis',
               href: '#/analysis',
             },
+            ...snapshot().voice!.actions,
           ],
         },
       },
@@ -197,7 +197,7 @@ describe('the native Progress page, from the fixture snapshot', () => {
       [...(voice as Element).querySelectorAll('.mp-prog-row__name')].map(
         (name) => name.textContent,
       ),
-    ).toEqual(['Open Analysis'])
+    ).toEqual(['Explore constellation'])
   })
 })
 
@@ -384,14 +384,12 @@ describe('before there is a record', () => {
     expect(text(empty as Element, 'h2')).toBe(
       'Your progress starts with one run.',
     )
-    const start = page.querySelector<HTMLAnchorElement>(
-      '[data-testid="progress-empty-action"]',
+    const start = page.querySelector<HTMLButtonElement>(
+      'button[data-testid="progress-empty-action"]',
     )
-    expect(start?.getAttribute('href')).toBe('#/exercises')
     expect(start?.textContent).toBe('Start an exercise')
-    start?.addEventListener('click', (event) => event.preventDefault())
     start?.click()
-    expect(onAction).toHaveBeenCalledWith(action)
+    expect(onAction.mock.calls).toEqual([[action]])
     expect(page.querySelector('[data-testid="progress-share"]')).toBeNull()
     ;[...(empty as Element).querySelectorAll('button')]
       .find((button) => button.textContent === 'What counts as progress')

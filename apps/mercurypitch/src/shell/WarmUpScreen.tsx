@@ -30,7 +30,7 @@ import { onMount } from 'solid-js'
 import { rememberLastExercise } from '@/features/premium-exercises/last-exercise'
 import { WarmUpPath } from '@/features/warm-up/WarmUpPath'
 import { EXERCISE_WARM_UP_PATH } from '@/lib/domain/exercise-contracts'
-import { requestSongList } from '@/stores/native-shell-store'
+import { requestSingRoomList } from '@/stores/native-shell-store'
 import { offerWarmUp } from './free-taste-gate'
 import { openPremiumExercise, preloadExercise } from './premium-exercise-wiring'
 import { popScreen } from './run-shell-store'
@@ -47,7 +47,7 @@ export function WarmUpScreen(): JSX.Element {
       onPremium={offerWarmUp}
       onSong={() => {
         popScreen()
-        requestSongList()
+        requestSingRoomList('songs')
       }}
     />
   )

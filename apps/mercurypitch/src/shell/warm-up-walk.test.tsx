@@ -26,7 +26,7 @@ import { resetWarmUpForTests, warmUpDay, } from '@/features/warm-up/warm-up-stor
 import { PULSE_MS } from '@/features/warm-up/WarmUpPath'
 import { AUTO_CONTINUE_SECONDS } from '@/lib/auto-continue'
 import { EXERCISE_ECHO_STARS, EXERCISE_FIRST_NOTE_STAGE, EXERCISE_LIP_ROLL_BAY, EXERCISE_LONG_NOTE_LANTERN, EXERCISE_NG_SLIDES_BRIDGE, } from '@/lib/domain/exercise-contracts'
-import { songListRequested, takeSongListRequest, } from '@/stores/native-shell-store'
+import { singRoomListRequested, takeSingRoomListRequest, } from '@/stores/native-shell-store'
 import { setActiveTab } from '@/stores/ui-store'
 import { installNativeHaptics } from '../infrastructure/native-haptics'
 import type { RenderedShell } from './render-for-test'
@@ -119,7 +119,7 @@ beforeEach(() => {
   resetWarmUpForTests()
   setActiveTab(TAB_SINGING)
   resetRunShell()
-  takeSongListRequest()
+  takeSingRoomListRequest()
   Object.defineProperty(navigator, 'vibrate', {
     value: vibrate,
     configurable: true,
@@ -147,7 +147,7 @@ afterEach(async () => {
   view = undefined
   resetWarmUpForTests()
   resetRunShell()
-  takeSongListRequest()
+  takeSingRoomListRequest()
   releaseHaptics?.()
   releaseHaptics = undefined
   Reflect.deleteProperty(navigator, 'vibrate')
@@ -192,7 +192,7 @@ describe('a Warm-up, start to song', () => {
 
     fireEvent.click(screen.getByTestId('warm-up-sing'))
     expect(pushed()).toBeNull()
-    expect(songListRequested()).toBe(true)
+    expect(singRoomListRequested()).toBe('songs')
   })
 
   it("the path's tick and success are the device's", () => {

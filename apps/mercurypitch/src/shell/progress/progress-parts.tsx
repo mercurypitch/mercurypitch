@@ -2,12 +2,13 @@
 // The native Progress page's small parts, shared by its cards and sheets
 // ============================================================
 //
-// Tiles for a figure and its words, a row that leads somewhere, the round
-// glass button, a sheet's top line, and the glyph each kind of run wears.
+// Tiles for a figure and its words, an action as the phone opens it, a row
+// that leads somewhere, the round glass button, a sheet's top line, and the
+// glyph each kind of run wears.
 // Every glyph is the shell's own (../icons.tsx).
 
 import type { JSX } from 'solid-js'
-import { createEffect, For, onCleanup, Show } from 'solid-js'
+import { createEffect, For, onCleanup, Show, splitProps } from 'solid-js'
 import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import type { ProgressActionView, ProgressEvidenceView, ProgressSourceKind, } from '@/features/progress/ProgressPage'
 import { registerRoomBack } from '@/stores/native-shell-store'
@@ -95,6 +96,44 @@ export function CountTile(props: {
   )
 }
 
+export interface ActionLinkProps {
+  action: ProgressActionView
+  class: string
+  onAction?: (action: ProgressActionView) => void
+  children: JSX.Element
+}
+
+/**
+ * An action as the phone opens it: a link where its address opens the
+ * place, a button where the phone opens the place itself or the step has
+ * none (progress-lines.ts linkHref). Its `data-` attributes go on either.
+ */
+export function ActionLink(props: ActionLinkProps): JSX.Element {
+  const [own, data] = splitProps(props, [
+    'action',
+    'class',
+    'onAction',
+    'children',
+  ])
+  const follow = (): void => own.onAction?.(own.action)
+  return (
+    <Show
+      when={linkHref(own.action)}
+      fallback={
+        <button type="button" {...data} class={own.class} onClick={follow}>
+          {own.children}
+        </button>
+      }
+    >
+      {(href) => (
+        <a {...data} class={own.class} href={href()} onClick={follow}>
+          {own.children}
+        </a>
+      )}
+    </Show>
+  )
+}
+
 export interface ActionRowProps {
   action: ProgressActionView
   /** The smaller line under the action's name. */
@@ -104,14 +143,15 @@ export interface ActionRowProps {
   onAction?: (action: ProgressActionView) => void
 }
 
-/**
- * A row that leads somewhere in the app: a link where the step has a
- * place (a hash route), a button where it has none or where the phone
- * pushes a screen of its own for it (progress-lines.ts linkHref).
- */
+/** A row that leads somewhere in the app. */
 export function ActionRow(props: ActionRowProps): JSX.Element {
-  const body = (): JSX.Element => (
-    <>
+  return (
+    <ActionLink
+      class="mp-prog-row"
+      action={props.action}
+      data-action={props.action.id}
+      onAction={props.onAction}
+    >
       <Show when={props.lead}>
         {(lead) => (
           <span class="mp-prog-row__lead" aria-hidden="true">
@@ -126,33 +166,7 @@ export function ActionRow(props: ActionRowProps): JSX.Element {
         </Show>
       </span>
       <ChevronIcon class="mp-prog-row__chev" size={20} />
-    </>
-  )
-  return (
-    <Show
-      when={linkHref(props.action)}
-      fallback={
-        <button
-          type="button"
-          class="mp-prog-row"
-          data-action={props.action.id}
-          onClick={() => props.onAction?.(props.action)}
-        >
-          {body()}
-        </button>
-      }
-    >
-      {(href) => (
-        <a
-          class="mp-prog-row"
-          href={href()}
-          data-action={props.action.id}
-          onClick={() => props.onAction?.(props.action)}
-        >
-          {body()}
-        </a>
-      )}
-    </Show>
+    </ActionLink>
   )
 }
 

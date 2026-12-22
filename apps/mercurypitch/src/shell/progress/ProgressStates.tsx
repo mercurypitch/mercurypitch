@@ -5,14 +5,16 @@
 // Opening (the record is being read), a first visit (nothing is recorded
 // yet) and a failure (nothing could be read). The words are the web page's
 // (ProgressPage.tsx) in the native rooms' plainer voice; the way in from an
-// empty record is the route's own (PROGRESS_EMPTY_ACTION), so the two pages
-// send a singer to the same place.
+// empty record is the route's own (PROGRESS_EMPTY_ACTION), an exercise,
+// which the phone opens from the Sing room's list (progress-lines.ts).
 
 import type { JSX } from 'solid-js'
 import { Show } from 'solid-js'
 import type { ProgressActionView } from '@/features/progress/ProgressPage'
 import { PulseIcon, RefreshIcon, WarnIcon } from '../icons'
+import { inAppAction } from './progress-lines'
 import { PROGRESS_PAGE } from './progress-page.messages'
+import { ActionLink } from './progress-parts'
 
 /** The record being read: the cards' shapes, and one line for a screen reader. */
 export function ProgressLoading(): JSX.Element {
@@ -51,17 +53,17 @@ export function ProgressEmpty(props: ProgressEmptyProps): JSX.Element {
       <h2 class="mp-prog-empty__title">{PROGRESS_PAGE.emptyTitle}</h2>
       <p class="mp-prog-empty__text">{PROGRESS_PAGE.emptyText}</p>
       <div class="mp-prog-empty__actions">
-        <Show when={props.action}>
+        <Show when={inAppAction(props.action)}>
           {(action) => (
-            <a
+            <ActionLink
               class="mp-prog-button"
-              href={action().href}
+              action={action()}
               data-testid="progress-empty-action"
-              onClick={() => props.onAction?.(action())}
+              onAction={props.onAction}
             >
               <PulseIcon size={20} />
               {action().label}
-            </a>
+            </ActionLink>
           )}
         </Show>
         <button
