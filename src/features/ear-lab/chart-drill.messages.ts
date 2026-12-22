@@ -104,9 +104,43 @@ const EN = {
 
 export type ChartDrillMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   charts, chartsAsking, asks
+ *                 the line beside Begin on its pad, 36 of Inter 500 at 14 px,
+ *                 as every drill's is (`roundsAsking` in
+ *                 identification-drill.messages.ts). The longest set a lesson
+ *                 asks takes all of it: "12 charts · quarters and eighths
+ *                 only", 243 of its 251 px. A longer line goes under Begin
+ *   ratingName    as long as a drill's name may be
+ *                 (src/lib/ear/drills.messages.ts): the lines it stands in
+ *                 count on that
+ *   padRead       the big pad's word, and
+ *   padNextChart  the line under it: 23 and 48, as in
+ *                 rhythm-drills.messages.ts
+ *
+ * `{n}` is 2 characters as drawn ("12"), `{values}` 20 ("quarters and
+ * eighths") and `{asks}` 25. charts gets back what `{n}` counts over that as
+ * written, 37. The other two give up what theirs draw over it, and are held
+ * to the English: chartsAsking 19, asks 13.
+ */
+const BUDGETS = {
+  charts: 37,
+  chartsAsking: 19,
+  asks: 13,
+  ratingName: 14,
+  padRead: 23,
+  padNextChart: 48,
+} as const
+
 export const CHART_DRILL = /* @__PURE__ */ defineCopy(
   'i18n:ear-chart-drill',
   EN,
+  {},
+  { budgets: BUDGETS },
 )
 
 /** The English itself, for ChartDrill.tsx: the counts a set's line has in

@@ -40,4 +40,32 @@ const EN = {
 
 export type LitRodsMessages = typeof EN
 
-export const LIT_RODS = /* @__PURE__ */ defineCopy('i18n:ear-lit-rods', EN)
+/**
+ * The longest text each tight slot holds at 390 px, where the drawing stands
+ * at its own size, measured in a store-contents build: the slot's width over
+ * the wider of an English and a Spanish sample's average character, in the
+ * slot's font. Nothing in a drawing wraps or moves aside.
+ *
+ *   oneIsOff      under its bracket: 215 px of Inter 500 at 12 px (5.98 px a
+ *                 character)
+ *   howFar        over the rod that slid out, centered between the rod and
+ *                 where it stood. Over the sixth rod `late` has 66 px of Inter
+ *                 600 at 13 px (6.53) before the screen's edge, 10 drawn, and
+ *                 "80 ms late" takes them all: past that its end is cut off.
+ *                 Every other case has 118 px or more
+ *
+ * `{offset}` is 5 characters as drawn ("80 ms"), 6 from 100 ms up, and counts
+ * 8 as written. One budget holds both cases, so howFar's is the English of
+ * `early`; keep `late` to 13, five for its word and the space before it.
+ */
+const BUDGETS = {
+  oneIsOff: 35,
+  howFar: 14,
+} as const
+
+export const LIT_RODS = /* @__PURE__ */ defineCopy(
+  'i18n:ear-lit-rods',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

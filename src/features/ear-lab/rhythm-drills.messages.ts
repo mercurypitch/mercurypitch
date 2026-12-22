@@ -93,7 +93,43 @@ const EN = {
 
 export type RhythmDrillsMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   beatOf        in the pinned row, beside Hear it again: 214.5 px of Inter
+ *                 500 at 13 px (6.48 px a character), 33 drawn
+ *   padTap, padClean, padNotQuite
+ *                 the pad's word, on one line: 311.1 px of Inter 700 at 26 px
+ *                 (13.17)
+ *   padCountIn, padFirstTap
+ *                 the line under it: 317.3 px of Inter 500 at 13 px
+ *   tempo         at the end of the run's pill, after "Chart 12 of 12" and
+ *                 its twelve dots. The two texts share 209 px. The tempo has
+ *                 58 of them, 9 of Inter 500 at 13 px, and leaves the count
+ *                 before it 23 of Inter 600 (6.53)
+ *
+ * `{beat}` and `{n}` are 1 character each as drawn in beatOf, and `{n}` is 3
+ * in tempo ("100"). Each budget gets back what its placeholders count over
+ * that as written: beatOf 40.
+ *
+ * The rest are paragraphs, rows that wrap, or notes and a keycap that a phone
+ * does not show.
+ */
+const BUDGETS = {
+  beatOf: 40,
+  padTap: 23,
+  padClean: 23,
+  padNotQuite: 23,
+  padCountIn: 48,
+  padFirstTap: 48,
+  tempo: 9,
+} as const
+
 export const RHYTHM_DRILLS = /* @__PURE__ */ defineCopy(
   'i18n:ear-rhythm-drills',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

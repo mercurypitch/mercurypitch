@@ -56,4 +56,33 @@ const EN = {
 
 export type LitRhythmMessages = typeof EN
 
-export const LIT_RHYTHM = /* @__PURE__ */ defineCopy('i18n:ear-lit-rhythm', EN)
+/**
+ * The longest text each tight slot holds at 390 px, where the drawing stands
+ * at its own size, measured in a store-contents build: the slot's width over
+ * the wider of an English and a Spanish sample's average character, in the
+ * slot's font. Nothing in a drawing wraps or moves aside.
+ *
+ *   row, rowYours at the lane's left: 57 px of Inter 500 at 11 px (5.48 px a
+ *                 character), as far as the 3 over a triplet on the first
+ *                 beat. The first 36 px, 6 characters, are free. A longer word
+ *                 is drawn over the bar's first line, which is faint
+ *   now           at the top right, after the fourth lamp: 67 px of Inter 500
+ *                 at 12 px (5.98). A rhythm of two bars has eight lamps, and
+ *                 whatever is longer than the English "Yours", 33 px, is
+ *                 drawn over the last of them there
+ *   told          on the same row, drawn over the lamps as the English is:
+ *                 328 px
+ */
+const BUDGETS = {
+  row: 10,
+  rowYours: 10,
+  now: 11,
+  told: 54,
+} as const
+
+export const LIT_RHYTHM = /* @__PURE__ */ defineCopy(
+  'i18n:ear-lit-rhythm',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

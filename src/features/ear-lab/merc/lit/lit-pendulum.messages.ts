@@ -42,7 +42,32 @@ const EN = {
 
 export type LitPendulumMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, where the drawing stands
+ * at its own size, measured in a store-contents build: the slot's width over
+ * the wider of an English and a Spanish sample's average character, in the
+ * slot's font. Nothing in a drawing wraps or moves aside.
+ *
+ *   fiveSteady    under the first bracket: 147 px of Inter 500 at 12 px (5.98
+ *                 px a character)
+ *   thenSix       under the second: 180 px
+ *   went          at the tempo line's right end: 90 px of Inter 600 at 13 px
+ *                 (6.53), 13 drawn. For `slower` the line comes down through
+ *                 the left 27 of them, so only 9 drawn are clear of it. A
+ *                 longer word is drawn over the line, on a dark edge
+ *
+ * `{percent}` is 4 characters as drawn ("2.4%"), and the budget gets back what
+ * it counts over that as written: went 18.
+ */
+const BUDGETS = {
+  fiveSteady: 24,
+  thenSix: 30,
+  went: 18,
+} as const
+
 export const LIT_PENDULUM = /* @__PURE__ */ defineCopy(
   'i18n:ear-lit-pendulum',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

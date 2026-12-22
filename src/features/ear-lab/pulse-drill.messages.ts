@@ -36,7 +36,32 @@ const EN = {
 
 export type PulseDrillMessages = typeof EN
 
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   calls         the line beside Begin on its pad, 36 of Inter 500 at 14 px,
+ *                 as every drill's is (`rounds` in
+ *                 identification-drill.messages.ts)
+ *   padListen     the big pad's word, and
+ *   padTheCall, padNextCall
+ *                 the line under it: 23 and 48, as in
+ *                 rhythm-drills.messages.ts
+ *
+ * `{n}` is 2 characters as drawn ("12"), and the budget gets back what it
+ * counts over that as written: calls 37.
+ */
+const BUDGETS = {
+  calls: 37,
+  padListen: 23,
+  padTheCall: 48,
+  padNextCall: 48,
+} as const
+
 export const PULSE_DRILL = /* @__PURE__ */ defineCopy(
   'i18n:ear-pulse-drill',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

@@ -79,4 +79,24 @@ const EN = {
 
 export type GridDrillMessages = typeof EN
 
-export const GRID_DRILL = /* @__PURE__ */ defineCopy('i18n:ear-grid-drill', EN)
+/**
+ * The longest text each tight slot holds at 390 px, measured in a
+ * store-contents build: the slot's width over the wider of an English and
+ * a Spanish sample's average character, in the slot's font.
+ *
+ *   pad           one of four pads side by side, on one line: 70.9 px of Inter
+ *                 600 at 20 px (9.85 px a character)
+ *   caption       in the run's pill, before the level: 16 beside a level of 8
+ *                 (`runLevel` in threshold-drill.messages.ts)
+ */
+const BUDGETS = {
+  pad: 7,
+  caption: 16,
+} as const
+
+export const GRID_DRILL = /* @__PURE__ */ defineCopy(
+  'i18n:ear-grid-drill',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)
