@@ -21,6 +21,7 @@ import { judgeSinger, midiToRibbonY, notesInWindow, RIBBON_AHEAD_SEC, RIBBON_BEH
 import { presentationFps, recordAnimationFrame, renderScale, } from '@/lib/device-tier'
 import { createFrameRateLimiter } from '@/lib/frame-rate-limiter'
 import type { DetectedPitch } from '@/lib/pitch-detector'
+import { KARAOKE_STAGE } from './karaoke-stage.messages'
 import styles from './ZenPitchRibbon.module.css'
 
 interface ZenPitchRibbonProps {
@@ -250,7 +251,7 @@ export const ZenPitchRibbon: Component<ZenPitchRibbonProps> = (props) => {
         queueMicrotask(syncCanvasSize)
       }}
       class={styles.ribbon}
-      aria-label="Live pitch: green means you are on the note"
+      aria-label={KARAOKE_STAGE.ribbon}
       role="img"
     >
       <canvas ref={canvasRef} class={styles.canvas} />

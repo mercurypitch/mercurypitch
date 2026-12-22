@@ -19,7 +19,8 @@
 // So the size is computed before the decode is attempted, and a load that
 // cannot fit is trimmed and explained rather than run into the ceiling.
 
-import { deviceNoun, thisDeviceLower } from '@/lib/device-noun'
+import { KARAOKE_STAGE } from '@/components/karaoke-stage.messages'
+import { deviceNoun } from '@/lib/device-noun'
 import type { DeviceClass } from '@/lib/device-tier'
 import { isAppleTouchDevice } from '@/lib/device-tier'
 
@@ -191,7 +192,7 @@ export function needsStreamingMessage(
     'userAgent' | 'maxTouchPoints' | 'platform'
   > | null = typeof navigator === 'undefined' ? null : navigator,
 ): string {
-  const head = `This song is too big for ${thisDeviceLower()} to play in one piece.`
+  const head = KARAOKE_STAGE.tooBig(deviceNoun())
   if (why === 'switched-off') {
     return `${head} It would stream, but streaming is switched off: Developer, Karaoke audio, "Force the no-streaming path". Switch that off, or choose another song.`
   }
@@ -199,11 +200,11 @@ export function needsStreamingMessage(
   switch (system) {
     case 'iOS':
     case 'iPadOS':
-      return `${head} ${system} 26 or later streams it: update ${system} in Settings, General, Software Update. Or choose another song.`
+      return `${head} ${KARAOKE_STAGE.updateSystem({ system })}`
     case 'Android':
-      return `${head} An updated Android System WebView streams it: update it in Google Play. Or choose another song.`
+      return `${head} ${KARAOKE_STAGE.updateWebView}`
     default:
-      return `${head} Choose another song.`
+      return `${head} ${KARAOKE_STAGE.chooseOther}`
   }
 }
 
