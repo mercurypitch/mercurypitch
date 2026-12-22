@@ -582,9 +582,9 @@ words.**
 - A sentence that names what it counts ("four of the five metres") is a
   message with cases of its own (`setLineMetres`), picked by a typed
   argument (`subsetLine(asked, of, 'metres')`), never a noun in a
-  placeholder. `countWord` and its English words stay for the two drills
-  that still glue a count into a sentence (Gravity and The Chart), and go
-  when the second of them writes its own.
+  placeholder. `countWord` and its English words stay for the one drill
+  that still glues a count into a sentence (The Chart), and go when it
+  writes its own.
 - A list in a sentence is joined by code with ", " up to its last word, and
   the last by a whole message for each conjunction (`listAnd` is "{list}
   and {last}"; `listOr`), read through `listWords`.
@@ -637,6 +637,34 @@ loads.**
   `scripts/playwright-list.test.mjs` lists them, and it is what catches a
   break. A script that plain `node` runs still cannot load a messages
   module: Node finds neither `@/` nor an import without its extension.
+
+**A degree of the scale, what the record keeps, and words that ride a
+switch.**
+
+- A screen writes a degree through `src/lib/ear/degree-words.ts`, never as
+  the syllable the data holds. English says "Fa (4)". In Spanish, French and
+  Italian Do Re Mi are the names of the notes themselves, so a degree there
+  is its number alone: `4`, and a phrase `1 3 5`. Each shape has a function
+  (`degreeInFull`, `numberAndSyllable`, `scaleDegreeWord`, `phraseWords`),
+  and a syllable drawn on a line of its own under its number goes through
+  `syllableUnder`, which gives no line there. The translator note of a
+  message that takes a degree says that it may be a bare number, so no
+  article and no ending leans on it (`src/lib/ear/tendency.messages.ts`).
+  A walk over such a screen runs in Spanish as well, and finds no syllable
+  (`src/features/ear-lab/function-wild-languages.room.test.tsx`).
+- What the player's record keeps stays as it was saved. A phrase answered
+  wrong is saved in syllables, and "nothing the mic could hear" in English,
+  in every language. The drill's `nameOf` makes the screen's words from the
+  saved ones as it draws them: it reads the degrees back out of the
+  syllables (`degreesOfSolfege` in `src/lib/ear/wild.ts`) and compares the
+  English with its constant (`NOTHING_HEARD`), whose message it returns. Pin
+  the saved key before the move, and read it in another language after it.
+- A line that only a folded branch draws has a messages module of its own,
+  read in that branch and nowhere else: the refused microphone's
+  (`mic-refused.messages.ts`) leaves the bundle with Merc's room when
+  `EAR_LAB_WITH_MERC` is off. Beside the drill's other words it would stay,
+  since a module's English is one object. A build with the switch off
+  (`MERCURYPITCH_OFF=EAR_LAB_WITH_MERC`) and `assert-bundle.mjs` prove it.
 
 **The four kinds of run, a word drawn from an id, and a row two translations
 share.**
