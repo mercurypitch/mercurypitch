@@ -256,6 +256,16 @@ export async function loadWildStems(
   return { vocal, instrumental, bass }
 }
 
+/** Thrown for a song without the two stems a reading starts from. The page
+ *  says it in the app's language (`readingErrorWords` in wild-store.ts); this
+ *  message is what a log keeps. */
+export class NoStemsError extends Error {
+  override readonly name = 'NoStemsError'
+  constructor() {
+    super('This song has no vocal and instrumental stems yet.')
+  }
+}
+
 const yieldToPaint = (): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -273,7 +283,7 @@ export async function readWildSession(
     report('stems', pct, detail),
   )
   if (!stems) {
-    throw new Error('This song has no vocal and instrumental stems yet.')
+    throw new NoStemsError()
   }
   const { vocal, bass, instrumental } = stems
   await yieldToPaint()

@@ -18,20 +18,21 @@ import { createSignal } from 'solid-js'
 import { useEngines } from '@/contexts/EngineContext'
 import type { EarBankItem } from '@/lib/ear/banks'
 import { findIdentificationDrill } from '@/lib/ear/drills'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { cadenceChordMidis, roveRootMidi } from '@/lib/ear/item-bank'
 import { degreeSemitone } from '@/lib/ear/phrase'
 import { leaningWord, morePulling, PULL_BANK, pullOf, resolvesTo, } from '@/lib/ear/tendency'
 import { PULL_TIMING } from '@/lib/ear/timing'
 import { midiToFreq } from '@/lib/scale-data'
+import type { IdentificationChoice } from './IdentificationDrillView'
 import { IdentificationDrillView } from './IdentificationDrillView'
+import { PULL_DRILL } from './pull-drill.messages'
 import { PullBeam } from './PullBeam'
 import type { IdentificationTrial } from './use-identification-controller'
 import { useIdentificationController } from './use-identification-controller'
 
-const CHOICES = [
-  { id: 'first', label: 'The first' },
-  { id: 'second', label: 'The second' },
-]
+type Side = 'first' | 'second'
+const SIDES: readonly Side[] = ['first', 'second']
 
 export function PullDrill(props: { onBack: () => void }): JSX.Element {
   const { audioEngine } = useEngines()
@@ -133,32 +134,52 @@ export function PullDrill(props: { onBack: () => void }): JSX.Element {
   })
   const phase = () => controller.phase()
 
-  const nameOf = (choiceId: string) => {
+  /** The two pads. */
+  const choices = (): IdentificationChoice[] =>
+    SIDES.map((id) => ({ id, label: PULL_DRILL.alone(id) }))
+  const sideOf = (choiceId: string): Side =>
+    choiceId === 'first' ? 'first' : 'second'
+  /** Where the note on `side` leans, when it is the one that leans harder. */
+  const leaningOn = (side: Side): { leaning: string } | null => {
     const current = leaning()
-    const which = choiceId === 'first' ? 'the first' : 'the second'
-    if (!current) return which
-    const expectedSide = current.side === 1 ? 'first' : 'second'
-    return choiceId === expectedSide
-      ? `${which}, ${leaningWord(current.degree)}`
-      : which
+    return current !== null &&
+      side === (current.side === 1 ? 'first' : 'second')
+      ? { leaning: leaningWord(current.degree) }
+      : null
+  }
+  const nameOf = (choiceId: string): string => {
+    const side = sideOf(choiceId)
+    const leans = leaningOn(side)
+    return leans === null
+      ? PULL_DRILL.inLine(side)
+      : PULL_DRILL.inLineLeaning(side, leans)
+  }
+  /** The same name standing alone. */
+  const titleOf = (choiceId: string): string => {
+    const side = sideOf(choiceId)
+    const leans = leaningOn(side)
+    return leans === null
+      ? PULL_DRILL.alone(side)
+      : PULL_DRILL.aloneLeaning(side, leans)
   }
 
   return (
     <IdentificationDrillView
-      title="The Pull"
+      title={EAR_DRILLS.thePull}
       drillId="the-pull"
-      measures="Function · tendency"
-      description="A cadence plants the key, then two degrees sound, one after the other. Which one wants to move? The leading tone leans hardest, up to home; 4 leans down to 3; 6 and 2 lean more gently; 1, 3 and 5 rest. A miss plays the leaning note again and lets it resolve, so you hear the pull."
-      prompt="Two degrees over the key. Which one leans harder?"
+      measures={PULL_DRILL.measures({ faculty: EAR_DRILLS.facultyFunction })}
+      description={PULL_DRILL.description}
+      prompt={PULL_DRILL.prompt}
       listenHint="Listen to the two notes…"
-      answerHint="Which note leans harder: the first, or the second?"
-      choices={CHOICES}
+      answerHint={PULL_DRILL.question}
+      choices={choices()}
       padLamp={(id) =>
         phase() === 'playing' && sounding() === (id === 'first' ? 1 : 2)
       }
       columns={2}
       controller={controller}
       revealName={nameOf}
+      revealTitle={titleOf}
       instrument={() => (
         <PullBeam
           sounding={sounding()}

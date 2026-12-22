@@ -15,7 +15,7 @@
 import type { JSX } from 'solid-js'
 import { For, Show } from 'solid-js'
 import type { BeadChainProps } from '@/features/ear-lab/BeadChain'
-import { degreeSolfege } from '@/lib/ear/phrase'
+import { scaleDegreeWord } from '@/lib/ear/degree-words'
 import { romanOf } from '@/lib/ear/progressions'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { arrivalAge, useArrivals, useStageClock } from './clock'
@@ -45,7 +45,7 @@ export function LitChain(props: BeadChainProps): JSX.Element {
   const step = (): number => (roots() ? 38 : 33)
   const rungY = (degree: number): number => HEIGHT - 50 - (degree - 1) * step()
   const word = (degree: number): string =>
-    roots() ? romanOf(degree) : (props.words ?? degreeSolfege)(degree)
+    roots() ? romanOf(degree) : (props.words ?? scaleDegreeWord)(degree)
   const withLamps = (): boolean => props.cadence !== undefined
   const stageY = (): number => (withLamps() ? 66 : 40)
 

@@ -615,6 +615,13 @@ in `src/e2e/night-music-import.spec.ts`.
 **Cause:** calling an accessor inside an async callback runs it detached from the owner.
 **Rule:** capture the value first, then start the async work.
 
+### Choose between two messages in a function, not in the prop
+
+**Symptom:** once a drill's lines were messages, its test warned of "computations created outside a `createRoot`" each time something outside the drawing read its `answerHint`. With the same two lines as strings it had not.
+**Cause:** the prop held a condition in the JSX, `answerHint={sung() ? LINES.sing : LINES.tap}`. Where a branch is a read (a message is one, a string is not), Solid's compiler puts the condition in a memo, and in a component's prop it writes that memo inside the getter: every read of the prop makes another, and a read from an event has no owner to end it.
+**Rule:** give the choice a function in the component and call it in the prop (`answerHint={answerHint()}`). Between an element's tags, or on an element's attribute, a condition may stay in the JSX: the compiler makes that memo once, or none.
+**See:** `src/features/ear-lab/WildEchoDrill.tsx`
+
 ### Use native key handlers inside propagation-stopping dialogs
 
 **Symptom:** a wheel accepted clicks but ignored real arrow-key presses in a modal.

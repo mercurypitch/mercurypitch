@@ -13,7 +13,9 @@
 import type { JSX } from 'solid-js'
 import { createSignal } from 'solid-js'
 import type { EarBankItem } from '@/lib/ear/banks'
+import { numberInFull, syllableUnder } from '@/lib/ear/degree-words'
 import { guessRate } from '@/lib/ear/drills'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { WILD_TIMING } from '@/lib/ear/timing'
 import type { WildHomeItem } from '@/lib/ear/wild'
 import { keyLabel, solfegeOfDegree, WILD_DRILLS, WILD_LIMITS, wildBankItem, } from '@/lib/ear/wild'
@@ -22,6 +24,7 @@ import { TuningFork } from './TuningFork'
 import type { IdentificationTrial } from './use-identification-controller'
 import { useIdentificationController } from './use-identification-controller'
 import type { WildReading } from './wild-analysis'
+import { IN_THE_WILD } from './wild-drills.messages'
 import { useWildPlayback } from './wild-playback'
 
 export interface WildDrillProps {
@@ -95,21 +98,24 @@ export function WildHomeDrill(props: WildDrillProps): JSX.Element {
   })
 
   const nameOf = (choiceId: string) =>
-    `${choiceId} (${solfegeOfDegree(Number(choiceId), mode)})`
+    numberInFull(solfegeOfDegree(Number(choiceId), mode), choiceId)
 
   return (
     <IdentificationDrillView
-      title="Home in the Wild"
+      title={drill.name}
       drillId="wild-home"
-      measures={`Function · ${keyLabel(book.key)}`}
-      description="The song's own key, read from its vocal. A chord plants it, then the song plays up to a note the singer held: name the degree that note lands on, one to seven. A miss plays the end of the excerpt again. Rated on the Field Book's own track; the Column never moves for it."
-      prompt="Which degree does the voice land on?"
+      measures={IN_THE_WILD.measures({
+        faculty: EAR_DRILLS.facultyFunction,
+        key: keyLabel(book.key),
+      })}
+      description={IN_THE_WILD.homeDescription}
+      prompt={IN_THE_WILD.homePrompt}
       listenHint="A chord plants the key, then the song. Listen for where the voice lands…"
-      answerHint="Which degree of the song's key was that?"
+      answerHint={IN_THE_WILD.homeAnswer}
       choices={DEGREES.map((degree) => ({
         id: String(degree),
         label: String(degree),
-        sub: solfegeOfDegree(degree, mode),
+        sub: syllableUnder(solfegeOfDegree(degree, mode)),
       }))}
       columns={7}
       controller={controller}

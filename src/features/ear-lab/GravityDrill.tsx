@@ -12,24 +12,68 @@
 // ============================================================
 
 import type { JSX } from 'solid-js'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { degreeLabel, GRAVITY_SET } from '@/lib/ear/item-bank'
 import type { EarSubset } from '@/lib/ear/subsets'
-import { countWord, listWords, narrowDegreeSet } from '@/lib/ear/subsets'
+import { listWords, narrowDegreeSet } from '@/lib/ear/subsets'
+import { GRAVITY_DRILL } from './gravity-drill.messages'
 import type { HomeDrillCopy } from './HomeDrill'
 import { HomeDrill } from './HomeDrill'
 
-export const GRAVITY_COPY: HomeDrillCopy = {
-  drillId: 'gravity',
-  name: 'Gravity',
-  measures: 'Function · chromatic',
-  micConsumer: 'ear-gravity-drill',
-  padLabel: 'Which of the twelve was that?',
-  columns: 6,
-  prompt: 'A cadence, then one note (any of the twelve). Which?',
-  description:
-    'A cadence plants the key and one note sounds (any of the twelve, not just the scale). Name it: the diatonic seven by number, the others by their leaning (♭2, ♭3, ♯4, ♭6, ♭7). Tap answers rate under Gravity with a one-in-twelve guess floor; sung or played answers rate on their own track and never touch the yardsticks.',
-  ratingUnit: 'Gravity rating',
-  keycaps: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='],
+type SetSize = Parameters<typeof GRAVITY_DRILL.questionOf>[0]
+
+/** The sizes of a lesson's set the question says in words, as its cases
+ *  name them: two of the twelve or more, and never all. */
+const SIZES_IN_WORDS: readonly SetSize[] = [
+  '2',
+  '3',
+  '4',
+  '5',
+  '6',
+  '7',
+  '8',
+  '9',
+  '10',
+  '11',
+]
+
+/** "Which of the two was that?" */
+function questionOf(size: number): string {
+  const inWords = SIZES_IN_WORDS.find((entry) => entry === String(size))
+  return inWords === undefined
+    ? GRAVITY_DRILL.questionOfMany(size)
+    : GRAVITY_DRILL.questionOf(inWords)
+}
+
+/** Gravity's words over the twelve, or over a lesson's set: a set's note is
+ *  one of its own (`asked`, by their labels), not any of the twelve. */
+function gravityCopy(asked: readonly string[] | null): HomeDrillCopy {
+  return {
+    drillId: 'gravity',
+    get name() {
+      return EAR_DRILLS.gravity
+    },
+    get measures() {
+      return GRAVITY_DRILL.measures({ faculty: EAR_DRILLS.facultyFunction })
+    },
+    micConsumer: 'ear-gravity-drill',
+    get padLabel() {
+      return asked === null ? GRAVITY_DRILL.question : questionOf(asked.length)
+    },
+    columns: 6,
+    get prompt() {
+      return asked === null
+        ? GRAVITY_DRILL.prompt
+        : GRAVITY_DRILL.promptOf({ list: listWords(asked, 'or') })
+    },
+    get description() {
+      return GRAVITY_DRILL.description
+    },
+    get rates() {
+      return EAR_DRILLS.gravity
+    },
+    keycaps: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='],
+  }
 }
 
 export function GravityDrill(props: {
@@ -42,21 +86,19 @@ export function GravityDrill(props: {
   const subset = props.subset
   if (!subset) {
     return (
-      <HomeDrill onBack={props.onBack} set={GRAVITY_SET} copy={GRAVITY_COPY} />
+      <HomeDrill
+        onBack={props.onBack}
+        set={GRAVITY_SET}
+        copy={gravityCopy(null)}
+      />
     )
   }
   const set = narrowDegreeSet(GRAVITY_SET, subset)
-  // A set's note is one of its own, not any of the twelve.
-  const labels = set.degrees.map(degreeLabel)
   return (
     <HomeDrill
       onBack={props.onBack}
       set={set}
-      copy={{
-        ...GRAVITY_COPY,
-        prompt: `A cadence, then one note (${listWords(labels, 'or')}). Which?`,
-        padLabel: `Which of the ${countWord(labels.length)} was that?`,
-      }}
+      copy={gravityCopy(set.degrees.map(degreeLabel))}
     />
   )
 }

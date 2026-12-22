@@ -8,8 +8,9 @@
 // the phrase. While the phrase sounds the beads light in turn on one level
 // line, so the eye cannot read the tune from their heights; at the reveal
 // each bead drops onto its rung, and a note answered wrong leaves a ring on
-// the rung that was tapped. The rungs are named by solfège or by Roman
-// numerals, which are not among these words.
+// the rung that was tapped. The rungs are named by solfège (by number, in a
+// language that calls the notes themselves Do, Re, Mi) or by Roman numerals,
+// which are not among these words.
 //
 // `{n}` is the beads in the chain, the notes of the phrase: two or more.
 // `{note}` is a note's place in the phrase, from 1. `{missed}` is the notes
