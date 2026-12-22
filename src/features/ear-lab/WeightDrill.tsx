@@ -137,7 +137,7 @@ export function WeightDrill(props: DeskDrillProps): JSX.Element {
       practiceOnly={() => true}
       instrument={() => (
         <MixingDesk
-          labels={ORDER.map((which) => AT_THE_DESK.weightPad(which))}
+          labels={ORDER.map((which) => AT_THE_DESK.weightStrip(which))}
           playing={sounding() > 0}
           highlight={sounding()}
           reveal={

@@ -28,7 +28,8 @@ const EN = {
   atRest: plural({ other: "The desk's {n} strips at rest" }),
   // While it plays, in Color and in Critique:
   playing: plural({ other: "The desk's {n} strips, the mix playing" }),
-  // While each of the two renders plays, in Weight, which has two strips:
+  // While each of the two renders plays, in Weight, which has two strips. The
+  // English says "the" twice: leave the second out.
   renderPlaying: select({
     first: "The desk's 2 strips, the The first playing",
     second: "The desk's 2 strips, the The second playing",

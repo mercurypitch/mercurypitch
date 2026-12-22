@@ -31,6 +31,7 @@ import type * as NativeBuild from '@/lib/native-build'
 import { recordThresholdReading } from '@/stores/ear-lab-store'
 import type { UvrSession } from '@/stores/uvr-store'
 import { neverAsked } from '@/tests/helpers/messages-asked'
+import { outsideMessages } from '@/tests/helpers/pseudo-sweep'
 import { BasslineDrill } from './BasslineDrill'
 import { CadenceDrill } from './CadenceDrill'
 import { primeDeskSource, resetDeskStore } from './desk-store'
@@ -399,6 +400,28 @@ describe('The Color station in the pseudo-language', () => {
       expect(inEnglish(withoutFigures(pseudo))).toEqual([])
     },
   )
+
+  it('writes a band, and how far it was up, as one message each', async () => {
+    // Neither has a letter of its own, only marks around what it is given. The
+    // band stands within the instrument's name, whose own brackets come off
+    // first.
+    const { english, pseudo } = await walk('Color, each band, right and missed')
+    const lifts = [...pseudo].filter((line) => /^⟦?\+/u.test(line))
+    const names = [...pseudo].filter((line) => line.includes('Hz ('))
+
+    expect([...english]).toEqual(
+      expect.arrayContaining([
+        '+12.0 dB · low',
+        "The desk's 6 strips: 125 Hz (low), +12.0 dB · low",
+      ]),
+    )
+    expect(lifts.map((line) => outsideMessages(line).trim())).toEqual(
+      DESK_BANDS.map(() => ''),
+    )
+    expect(
+      names.map((line) => outsideMessages(line.slice(1, -1)).includes('Hz')),
+    ).toEqual(DESK_BANDS.map(() => false))
+  })
 
   it('comes to every message of the drills and their instruments', async () => {
     for (const name of Object.keys(SCENES)) {

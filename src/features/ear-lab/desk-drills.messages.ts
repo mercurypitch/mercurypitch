@@ -63,9 +63,11 @@ const EN = {
   weightPrompt: 'Two renders. Which has the weight?',
   weightQuestion: 'Which carried the heavier low end?',
   weightPadsName: 'Which was heavier?',
-  // The two pads, and under the desk's two strips: the first render and the
-  // second.
+  // The two pads: the first render and the second.
   weightPad: select({ first: 'The first', second: 'The second' }),
+  // The same two under the desk's two strips, small, one beside the other. A
+  // language whose words for the pads are longer needs shorter ones here.
+  weightStrip: select({ first: 'The first', second: 'The second' }),
   weightCaption: 'Shelf',
   weightRight: select({
     first:
