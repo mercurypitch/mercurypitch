@@ -27,13 +27,13 @@ export const MESSAGES = registerCatalog('i18n:ear-identification-drill.es', {
     other: '{n} preguntas',
   }),
   roundsAsking: plural({
-    one: '{n} vez · {asks}',
-    many: '{n} de veces · {asks}',
-    other: '{n} veces · {asks}',
+    one: '{n} pregunta: {asks}',
+    many: '{n} preguntas: {asks}',
+    other: '{n} preguntas: {asks}',
   }),
 
   // ── The plate after a run ──
   ratingSource: 'Índice de {drill}',
   ratingSourceSet: 'Índice de {drill} en este conjunto',
-  missed: '{answer} (respuesta: {pick})',
+  missed: '{answer} (tu respuesta: {pick})',
 } satisfies Translation<IdentificationDrillMessages>)

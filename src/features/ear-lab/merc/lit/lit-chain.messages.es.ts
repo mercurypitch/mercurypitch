@@ -31,7 +31,7 @@ export const MESSAGES = registerCatalog('i18n:ear-lit-chain.es', {
     other: 'Una cadena de {n} perlas en la escalera, {missed} sin acertar',
   }),
 
-  heldUnder: 'I se mantiene bajo la línea',
+  heldUnder: 'El acorde I se mantiene debajo de la línea',
 
   firstSlip: 'se desvía en la nota {note}',
 } satisfies Translation<LitChainMessages>)

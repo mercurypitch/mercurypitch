@@ -18,7 +18,7 @@ export const MESSAGES = registerCatalog('i18n:ear-threshold-drill.es', {
     'Tres mediciones independientes a la vez, con las preguntas mezcladas y los resultados combinados. Solo esta lectura marca el cristal.',
   ritualSub: 'unas 50 preguntas · marca el cristal',
   ritualNote:
-    'Sin ayudas ni segundos intentos, y sin más adaptación que la de la propia escalera. Si la paras, no marca nada.',
+    'Sin ayudas ni segundos intentos, y sin más adaptación que la de la propia escalera. Si paras la calibración, no marca nada.',
 
   // ── The pads at rest: a practice run, or a calibration ──
   practice: 'Ronda de práctica',
@@ -33,9 +33,9 @@ export const MESSAGES = registerCatalog('i18n:ear-threshold-drill.es', {
 
   runLevel: '{caption} {level}',
   playing: plural({
-    one: 'Suena {step} de {n}',
-    many: 'Suena {step} de {n}',
-    other: 'Suena {step} de {n}',
+    one: 'Reproduciendo {step} de {n}',
+    many: 'Reproduciendo {step} de {n}',
+    other: 'Reproduciendo {step} de {n}',
   }),
 
   // ── A run stopped before it could read anything ──

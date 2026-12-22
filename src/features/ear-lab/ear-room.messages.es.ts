@@ -55,7 +55,7 @@ export const MESSAGES = registerCatalog('i18n:ear-room.es', {
 
   // ── Why there is no percent here ──
   rulersScore:
-    'Las pruebas adaptativas mantienen a cualquiera cerca del 75\u00a0% de aciertos para siempre, así que una puntuación nunca puede mostrar progreso. Ear Lab da umbrales en unidades reales (cents, milisegundos, notas) que no dejan de bajar, e índices frente a preguntas de dificultad fija que no dejan de subir.',
+    'Las pruebas adaptativas mantienen a cualquiera cerca del 75\u00a0% de aciertos para siempre, así que una puntuación nunca puede mostrar progreso. La sala Ear Lab da umbrales que no dejan de bajar, en unidades reales (cents, milisegundos, notas), e índices que no dejan de subir frente a preguntas de dificultad fija.',
   rulersSeal:
     'La calibración vuelve a medirte con un protocolo sellado. Las marcas del cristal se ganan, no se estiman; la práctica solo dibuja la línea más tenue que hay encima.',
 } satisfies Translation<EarRoomMessages>)
