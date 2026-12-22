@@ -109,6 +109,8 @@ export interface AudioHarnessOptions {
   extraTracks?: FakeStemTrack[]
   keyShift?: Accessor<number>
   keepDrums?: Accessor<boolean>
+  /** Stand-ins of the test's own, over the inert ones. */
+  deps?: Partial<StemMixerAudioDeps>
 }
 
 export interface AudioHarness {
@@ -189,6 +191,7 @@ export function createAudioHarness(
     showNotification: noop,
     keyShift: options.keyShift,
     keepDrums: options.keepDrums,
+    ...options.deps,
   } as unknown as StemMixerAudioDeps
 
   let audio!: ReturnType<typeof useStemMixerAudioController>

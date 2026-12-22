@@ -119,7 +119,7 @@ import { audioDiagnosticEntries, resetAudioDiagnosticsForTests, } from '@/lib/au
 import { HIDDEN_TICK_MS } from './hidden-clock'
 import { readLastSongPath, resetSongPathForTests } from './stem-load-path'
 import type { StemMixerAudioDeps } from './useStemMixerAudioController'
-import { LOST_SOUND_NOTICE, useStemMixerAudioController, } from './useStemMixerAudioController'
+import { useStemMixerAudioController } from './useStemMixerAudioController'
 
 const VOCAL = 'https://cdn.example/song/vocal.m4a'
 const INSTRUMENTAL = 'https://cdn.example/song/instrumental.m4a'
@@ -426,6 +426,8 @@ describe('opening a song on a phone', () => {
 })
 
 describe('a stem whose stream fails mid-song', () => {
+  const LOST_SOUND = 'The music stopped playing. Press play to carry on.'
+
   beforeEach(() => {
     // Play's unlock starts a silent clip, which jsdom cannot play.
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
@@ -457,7 +459,7 @@ describe('a stem whose stream fails mid-song', () => {
       'Instrumental',
     ])
     expect(recorded('stream-failed')).toHaveLength(0)
-    expect(h.notifications).not.toContain(LOST_SOUND_NOTICE)
+    expect(h.notifications).not.toContain(LOST_SOUND)
     h.dispose()
   })
 
@@ -474,7 +476,7 @@ describe('a stem whose stream fails mid-song', () => {
     // A song that says it plays and makes no sound is the thing to avoid:
     // the transport now says paused, and play opens fresh decoders.
     expect(h.controller.playing()).toBe(false)
-    expect(h.notifications).toContain(LOST_SOUND_NOTICE)
+    expect(h.notifications).toContain(LOST_SOUND)
     expect(recorded('stream-failed')[0]).toMatchObject({
       failed: true,
       detail: { stem: 'Vocal' },
