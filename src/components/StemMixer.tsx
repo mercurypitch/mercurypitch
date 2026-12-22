@@ -41,6 +41,7 @@ import { deviceClass } from '@/lib/device-tier'
 import { eventBus } from '@/lib/event-bus'
 import { formatBytes } from '@/lib/fetch-progress'
 import { mixerKaraokeNightUrl } from '@/lib/karaoke-night-link'
+import { KARAOKE_SCORE } from '@/lib/karaoke-score.messages'
 import { transposeKeyName, transposePitchReadings, } from '@/lib/key-shift/key-shift'
 import { isLocalSaveNavigationLocked, useLocalSaveNavigationLock, } from '@/lib/local-save-navigation-lock'
 import { hasPlayableLoop } from '@/lib/loop-gap'
@@ -2775,10 +2776,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
   const handleKeepKaraokeVoiceTake = (): void => {
     void karaokeVoiceCapture.keep().then((kept) => {
       if (kept) {
-        showNotification(
-          'Voice take kept in Hear Yourself on this device.',
-          'success',
-        )
+        showNotification(KARAOKE_SCORE.takeKept, 'success')
       }
     })
   }

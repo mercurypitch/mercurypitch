@@ -9,6 +9,7 @@ import type { Component, JSX } from 'solid-js'
 import type { Accessor } from 'solid-js'
 import { createEffect, onCleanup, Show } from 'solid-js'
 import { Portal } from 'solid-js/web'
+import { KARAOKE_SCORE } from '@/lib/karaoke-score.messages'
 import { isolateKeys } from '@/lib/keyboard-isolation'
 import type { MicScore } from '@/lib/mic-scoring'
 import { hasJudgedComparisons } from '@/lib/mic-scoring'
@@ -36,14 +37,6 @@ interface StemMixerScoreModalProps {
    * overlay goes to <body> as well and covers the viewport at --z-modal.
    */
   overStage?: boolean
-}
-
-const GRADE_LABEL: Record<MicScore['grade'], string> = {
-  S: 'Superb',
-  A: 'Great take',
-  B: 'Good take',
-  C: 'Getting there',
-  D: 'Keep practicing',
 }
 
 export const StemMixerScoreModal: Component<StemMixerScoreModalProps> = (
@@ -99,13 +92,13 @@ export const StemMixerScoreModal: Component<StemMixerScoreModalProps> = (
   const keepLabel = (): string => {
     switch (takeState()) {
       case 'processing':
-        return 'Preparing replay'
+        return KARAOKE_SCORE.preparing
       case 'saving':
-        return 'Keeping take'
+        return KARAOKE_SCORE.keeping
       case 'saved':
-        return 'Kept in Hear Yourself'
+        return KARAOKE_SCORE.kept
       default:
-        return 'Keep in Hear Yourself'
+        return KARAOKE_SCORE.keep
     }
   }
 
@@ -122,7 +115,7 @@ export const StemMixerScoreModal: Component<StemMixerScoreModalProps> = (
         class="sm-mic-score-card mp-dark-stage"
         role="dialog"
         aria-modal="true"
-        aria-label="Karaoke score"
+        aria-label={KARAOKE_SCORE.title}
         aria-busy={dismissalLocked()}
         tabindex="-1"
         onClick={(e) => e.stopPropagation()}
@@ -132,7 +125,7 @@ export const StemMixerScoreModal: Component<StemMixerScoreModalProps> = (
           class="sm-mic-score-close"
           disabled={dismissalLocked()}
           onClick={requestClose}
-          aria-label="Close score"
+          aria-label={KARAOKE_SCORE.closeScore}
         >
           <svg
             viewBox="0 0 24 24"
@@ -155,14 +148,14 @@ export const StemMixerScoreModal: Component<StemMixerScoreModalProps> = (
           {props.score()!.grade}
         </div>
         <div class="sm-mic-score-verdict">
-          {GRADE_LABEL[props.score()!.grade]}
+          {KARAOKE_SCORE.verdict(props.score()!.grade)}
         </div>
 
         <div class="sm-mic-score-accuracy">
           {props.score()!.accuracyPct}
           <span class="sm-mic-score-accuracy-unit">%</span>
         </div>
-        <div class="sm-mic-score-accuracy-label">pitch accuracy</div>
+        <div class="sm-mic-score-accuracy-label">{KARAOKE_SCORE.accuracy}</div>
 
         <div class="sm-mic-score-pills">
           <Show when={(props.score()!.notesTotal ?? 0) > 0}>
@@ -181,7 +174,7 @@ export const StemMixerScoreModal: Component<StemMixerScoreModalProps> = (
               <strong>
                 {props.score()!.notesHit}/{props.score()!.notesTotal}
               </strong>
-              notes hit
+              {KARAOKE_SCORE.notesHit}
             </span>
           </Show>
           <span class="sm-mic-score-pill">
@@ -199,7 +192,7 @@ export const StemMixerScoreModal: Component<StemMixerScoreModalProps> = (
             <strong>
               {props.score()!.matchedNotes}/{props.score()!.totalNotes}
             </strong>
-            samples in tune
+            {KARAOKE_SCORE.inTune}
           </span>
           <span class="sm-mic-score-pill">
             <svg
@@ -216,13 +209,15 @@ export const StemMixerScoreModal: Component<StemMixerScoreModalProps> = (
               <path d="M7 16l5 5 5-5" />
             </svg>
             <strong>±{props.score()!.avgCentsOff}¢</strong>
-            avg deviation
+            {KARAOKE_SCORE.deviation}
           </span>
         </div>
 
         <Show when={showTakeStatus()}>
           <div class="sm-mic-score-take" aria-live="polite">
-            <div class="sm-mic-score-take-kicker">Private voice history</div>
+            <div class="sm-mic-score-take-kicker">
+              {KARAOKE_SCORE.replayHeading}
+            </div>
             <p>{props.voiceTakeMessage}</p>
           </div>
         </Show>
@@ -247,7 +242,9 @@ export const StemMixerScoreModal: Component<StemMixerScoreModalProps> = (
             disabled={dismissalLocked()}
             onClick={requestClose}
           >
-            {takeState() === 'ready' ? 'Not now' : 'Close'}
+            {takeState() === 'ready'
+              ? KARAOKE_SCORE.notNow
+              : KARAOKE_SCORE.close}
           </button>
         </div>
       </div>
