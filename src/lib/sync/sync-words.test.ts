@@ -9,16 +9,39 @@
 // values that are not what the code brings, and of a sentence alone. The
 // frames themselves are held in sync-two-devices.test.ts.
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { setAppLocale } from '@/lib/i18n/locale'
 import { pseudoLocalize } from '@/lib/i18n/pseudo'
 import { withLocale } from '@/lib/i18n/testing'
-import { StemEncodeAbortedError, StemEncodeUnsupportedError, } from '@/lib/portable/portable-audio'
+import { encodeStemToAac, StemEncodeAbortedError, StemEncodeUnsupportedError, } from '@/lib/portable/portable-audio'
 import { PortablePartCorruptError } from '@/lib/portable/portable-bundle'
 import { SYNC_REASON_ENGLISH } from '@/lib/sync/sync-reason.messages'
 import { SYNC_REASONS } from '@/lib/sync/sync-reasons.fixture'
 import { failureFrom, failureOnWire, syncFailure, syncFailureLine, SyncReasonError, syncTitle, } from '@/lib/sync/sync-words'
 import { holdsPlain } from '@/tests/helpers/plain-letters'
+
+// An encoder that runs to its end and hands back nothing.
+vi.mock('mediabunny', () => ({
+  canEncodeAudio: () => Promise.resolve(true),
+  AudioBufferSource: class {
+    add = (): Promise<void> => Promise.resolve()
+  },
+  BufferTarget: class {
+    buffer = null
+  },
+  Mp4OutputFormat: class {
+    fileExtension = '.mp4'
+  },
+  Output: class {
+    target: unknown
+    constructor(options: { target: unknown }) {
+      this.target = options.target
+    }
+    addAudioTrack = (): void => undefined
+    start = (): Promise<void> => Promise.resolve()
+    finalize = (): Promise<void> => Promise.resolve()
+  },
+}))
 
 const MB = 1024 * 1024
 
@@ -171,6 +194,26 @@ describe('an error on its way to the other device', () => {
     const failure = failureFrom(error, 'notPacked')
     expect([failure.message, failure.why.code]).toEqual([error.message, code])
     expect(failureOnWire(failure)).toEqual(failure)
+  })
+
+  it('goes with its code, in the same words, where the encoder gave nothing', async () => {
+    vi.stubGlobal(
+      'OfflineAudioContext',
+      class {
+        decodeAudioData = (): Promise<object> =>
+          Promise.resolve({ length: 0, sampleRate: 48000, numberOfChannels: 1 })
+      },
+    )
+    const error = await encodeStemToAac(new ArrayBuffer(64)).then(
+      () => undefined,
+      (thrown: Error) => thrown,
+    )
+    vi.unstubAllGlobals()
+
+    expect([error?.message, failureFrom(error, 'notPacked')]).toEqual([
+      SYNC_REASON_ENGLISH.nothingEncoded,
+      syncFailure('nothingEncoded'),
+    ])
   })
 
   it('goes as it is where it is the browser’s own', () => {
