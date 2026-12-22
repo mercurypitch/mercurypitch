@@ -8614,3 +8614,26 @@ the room's options. So the pill waits for the website's own phase.
 - **Agents, 3 of 3:** Karaoke 3 (`(builder)`), Shared 4 (`(builder)`), Cloud 1 (`(builder)`): running.
 - **Next slots:** instruments-3, then ear-7 and ear-8 (Ear Lab 4 is on main now), cloud-2, shared-2, shared-1; karaoke-2 after karaoke-3; shared-3 (with `MicButton`, now in its list).
 - **Follow-up for the website:** its lessons and the pages of single exercises say "Practise in MercuryPitch" (about 60 files, also drawn in at least one lesson film): British spelling, left alone.
+
+## 22 Dec, 13:50 UTC
+
+- **#1592, #1593 and #1594 are merged**: main is `a91577d0f` (before it `8f540c0d5` #1593, `3ccd99482` #1592). Worktrees lesson-timers, i18n-es-7 and guitar-fixes, their branches and the Guitar's bundles are gone. The seventh Spanish is on main: its kit `i18n-es-7/walk7` stays. Server 5473 still serves `i18n-es-7/bundles/all-3` for "before" pictures of the phone layouts: stop it after them and delete that bundles folder.
+- **English copy, second round** (task 20): `feat/native-v1-english-copy-2`, one commit on main (`6fa845c50`), text `english-copy-2/PR-BODY.md` (fill in the two test counts), related tests running (`logs/related-2.txt`). Then lint, the app's Progress tests, push, PR.
+- **Phone layouts** (task 21): worktree `/home/user/wt/phone-layouts`, `feat/native-v1-phone-layouts` (`da3225800`): Karaoke's Play stood 42 px under the dock at 320x568, 34 at 360x640, 19 at 375x667 (the lyrics' two paddings counted zen's chrome, not the room's: `.hosted .lyrics` in `KaraokeMobileStage.module.css`); the Piano's Notation view sideways (`@container (max-height: 230px)` in `SheetMusicView.module.css`, `.practice-sheet-surface` a size container). Build `all-1` running; tools `phone-layouts/tools/karaoke-fit.mjs`, `piano-side.mjs`, pictures `phone-layouts/shots/before-*`. Looked at and left: the Guitar's bar at 320 px scrolls sideways on purpose, the microphone hints fit.
+
+## 22 Dec, 14:52 UTC
+
+- **#1595 merged** (second round of the English copy): main is `536d45881`. Worktree and branch gone.
+- **#1596 open** (phone layouts, `e5e11b69f`): Karaoke's Play and the Piano's score above the tab bar. The lyrics' space
+  over and under the lines is content now (`::before`, `::after`), not padding, so it gives way. Text
+  `phone-layouts/PR-BODY.md`. Merge on green pinned to that sha; then stop servers 5471 to 5474 and delete
+  `i18n-es-7/bundles` and `phone-layouts/bundles`.
+- **#1597 open** (Karaoke 3, the studio), head `29726103c`, text `i18n-karaoke-3/PR-BODY.md`. After it merges: delete
+  `i18n-karaoke-3/bundles`, start **karaoke-2** (make its prompt, port 5495), then the small fix for the studio on a phone
+  (the faults are listed in its HANDBACK.md: "All songs deleted" and the guide's Next button behind the tab bar,
+  "Delete all" that also hides the examples, playlists that count deleted songs).
+- **Eighth Spanish** (task 22): worktree `/home/user/wt/i18n-es-8`, branch `feat/native-v1-i18n-es-8`, on Karaoke 3's head
+  for now. The catalogs come from three scripts in `i18n-es-8/tools/`: `karaoke-3.py` (applied, checked),
+  `cloud-1.py` and `shared-4.py` (to be applied once those moves are in). Safe to run again: they write whole files.
+- **Agents, 3 of 3:** Shared 4 (`(builder)`), Cloud 1 (`(builder)`), Ear Lab 7 (`(builder)`,
+  `/home/user/wt/i18n-ear-7`, ports 5510 to 5514).
