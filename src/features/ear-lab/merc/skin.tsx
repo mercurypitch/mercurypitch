@@ -24,6 +24,7 @@
 
 import type { JSX } from 'solid-js'
 import { children, createComponent, onMount, Show } from 'solid-js'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import { MicButton } from '@/components/room-kit/RoomControls'
 import { IconCheck, IconChevron, IconClose } from '@/features/ear-lab/ear-icons'
 import type { EndPlateProps, MicPadProps, PadsProps, PlayPadProps, StagePadProps, TapPadProps, } from '@/features/ear-lab/EarStage'
@@ -31,6 +32,7 @@ import type { StageSkin } from '@/features/ear-lab/EarStage'
 import { EndPlate, TapPad } from '@/features/ear-lab/EarStage'
 import { StageSkinContext } from '@/features/ear-lab/EarStage'
 import { useWakeAudio } from './audio-wake'
+import { DRILL_ROOM } from './drill-room.messages'
 import styles from './room.module.css'
 import { spokenLabel, useRoom } from './room-context'
 import { RoomLoupe } from './RoomLoupe'
@@ -114,9 +116,9 @@ function RoomStagePad(props: StagePadProps): JSX.Element {
     switch (look()) {
       case 'picked-right':
       case 'picked-wrong':
-        return 'Your pick'
+        return DRILL_ROOM.pick
       case 'truth':
-        return 'The answer'
+        return DRILL_ROOM.truth
       default:
         return null
     }
@@ -125,11 +127,11 @@ function RoomStagePad(props: StagePadProps): JSX.Element {
     const name = spokenLabel(props.label, props.sub)
     switch (look()) {
       case 'picked-right':
-        return `${name}. Your pick, and the answer`
+        return DRILL_ROOM.judged('right', { name })
       case 'picked-wrong':
-        return `${name}. Your pick, not the answer`
+        return DRILL_ROOM.judged('wrong', { name })
       case 'truth':
-        return `${name}. The answer`
+        return DRILL_ROOM.judged('truth', { name })
       default:
         return name
     }
@@ -273,16 +275,7 @@ function RoomTapPad(props: TapPadProps): JSX.Element {
 
 /** The word under the mic: where the answer by voice is. */
 function micWord(mic: MicPadProps['mic']): string {
-  switch (mic) {
-    case 'sing':
-      return 'Your turn'
-    case 'done':
-      return 'Closed'
-    case 'wait':
-      return 'Listen first'
-    case 'ready':
-      return 'Ready'
-  }
+  return mic === 'sing' ? ROOM_KIT.yourTurn : DRILL_ROOM.mic(mic)
 }
 
 /** A sung answer: the room kit's mic in place of the keys (the mock-ups'

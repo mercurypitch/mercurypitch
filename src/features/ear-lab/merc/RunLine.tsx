@@ -9,6 +9,10 @@
 import type { JSX } from 'solid-js'
 import { For, Match, Show, Switch } from 'solid-js'
 import type { RoomRunLine, TracePoint } from '@/features/ear-lab/stage-room'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
+import { DRILL_ROOM } from './drill-room.messages'
+import { LIT_STAIRCASE } from './lit/lit-staircase.messages'
+import { MERC_LINES } from './merc-lines.messages'
 import styles from './room.module.css'
 
 const TRACE_W = 72
@@ -38,14 +42,40 @@ function tracePoints(trace: readonly TracePoint[]): {
 }
 
 function traceWords(trace: readonly TracePoint[]): string {
-  const turns = trace.filter((point) => point.turn).length
-  if (trace.length === 0) return 'The staircase has not moved yet'
-  return `The staircase so far: ${trace.length} answers, ${turns} turn${
-    turns === 1 ? '' : 's'
-  }`
+  if (trace.length === 0) return DRILL_ROOM.staircaseStill
+  return DRILL_ROOM.staircase({
+    answers: LIT_STAIRCASE.answers(trace.length),
+    turns: MERC_LINES.turns(trace.filter((point) => point.turn).length),
+  })
 }
 
 type LineOf<K extends RoomRunLine['kind']> = Extract<RoomRunLine, { kind: K }>
+
+// The chip's counts, each number a text of its own as the chip always drew
+// it.
+
+function aboutLeft(left: number): JSX.Element[] {
+  return withSlots(DRILL_ROOM.left(left, slots('n')), { n: () => left })
+}
+
+function trackOf(line: LineOf<'calibration'>): JSX.Element[] {
+  return withSlots(DRILL_ROOM.track(line.tracks, slots('index', 'n')), {
+    index: () => line.track,
+    n: () => line.tracks,
+  })
+}
+
+/** Which round it is, by what the run counts. */
+function roundOf(line: LineOf<'rounds'>): JSX.Element[] {
+  const at = slots('index', 'n')
+  const words =
+    line.noun === 'Call'
+      ? DRILL_ROOM.call(line.total, at)
+      : line.noun === 'Chart'
+        ? DRILL_ROOM.chart(line.total, at)
+        : DRILL_ROOM.round(line.total, at)
+  return withSlots(words, { index: () => line.round, n: () => line.total })
+}
 
 export function RunLine(props: { line: RoomRunLine }): JSX.Element {
   const threshold = (): LineOf<'threshold'> | null =>
@@ -63,7 +93,7 @@ export function RunLine(props: { line: RoomRunLine }): JSX.Element {
             return (
               <div class={styles.pill}>
                 <span class={styles.level}>{line().level}</span>
-                <span class={styles.left}>about {line().left} left</span>
+                <span class={styles.left}>{aboutLeft(line().left)}</span>
                 {/* The trace once it is a line: until then the chip hugs
                     its words, as the mock-ups draw it, with no empty end. */}
                 <Show when={line().trace.length >= 2}>
@@ -101,10 +131,8 @@ export function RunLine(props: { line: RoomRunLine }): JSX.Element {
         <Match when={calibration()}>
           {(line) => (
             <div class={styles.pill}>
-              <span class={styles.level}>
-                Track {line().track} of {line().tracks}
-              </span>
-              <span class={styles.left}>about {line().left} left</span>
+              <span class={styles.level}>{trackOf(line())}</span>
+              <span class={styles.left}>{aboutLeft(line().left)}</span>
             </div>
           )}
         </Match>
@@ -112,14 +140,14 @@ export function RunLine(props: { line: RoomRunLine }): JSX.Element {
           {(line) => (
             <div class={styles.pill}>
               <span class={styles.left}>
-                <b>
-                  {line().noun ?? 'Round'} {line().round} of {line().total}
-                </b>
+                <b>{roundOf(line())}</b>
               </span>
               <span
                 class={styles.dots}
                 role="img"
-                aria-label={`${line().answered} of ${line().total} answered`}
+                aria-label={DRILL_ROOM.answered(line().answered, {
+                  total: line().total,
+                })}
               >
                 <For each={Array.from({ length: line().total }, (_, i) => i)}>
                   {(i) => (

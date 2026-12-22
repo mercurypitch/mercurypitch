@@ -25,6 +25,7 @@ import { outsideMessages, plainEnglish } from '@/tests/helpers/pseudo-sweep'
 import * as lines from './merc-lines'
 import { MERC_LINES, MERC_LINES_ENGLISH } from './merc-lines.messages'
 import { PlateOnDesk } from './MercPlate'
+import { practicePlate, ratingPlate, readingPlate, sealPlate, slipOnItems, } from './plates.fixture'
 import { CalibrationBefore, ExitConfirm, SoundStopped } from './Sheets'
 
 /** The build: the web's, until a case makes it a native one, with Cloud or without. */
@@ -268,6 +269,12 @@ const SAID: Readonly<Record<string, () => readonly string[]>> = {
     ...COUNTS.map((count) =>
       lines.practicePlateLine({ right: 6, rounds: 8, slip: slip(count) }),
     ),
+  ],
+  plateLine: () => [
+    lines.plateLine(readingPlate()),
+    lines.plateLine(sealPlate()),
+    lines.plateLine(ratingPlate({ slips: [slipOnItems()] })),
+    lines.plateLine(practicePlate({ slips: [slipOnItems()] })),
   ],
   sealedMoveLine: () => [
     lines.sealedMoveLine(251, null),

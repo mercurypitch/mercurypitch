@@ -20,7 +20,7 @@
 
 import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import { IDENTIFICATION_DRILL } from '@/features/ear-lab/identification-drill.messages'
-import type { RatingOwner } from '@/features/ear-lab/stage-room'
+import type { RatingOwner, RoomPlate } from '@/features/ear-lab/stage-room'
 import { THRESHOLD_DRILL } from '@/features/ear-lab/threshold-drill.messages'
 import type { FacultyId } from '@/lib/ear/drills'
 import { EAR_LAB_CLOUD } from '@/lib/ear/ear-lab.cloud.messages'
@@ -622,6 +622,33 @@ export function practicePlateLine(args: {
   return right === rounds
     ? MERC_LINES.tallyClean(rounds, { right })
     : MERC_LINES.tally(rounds, { right })
+}
+
+/** Over the plate a run ended on, whichever it is. */
+export function plateLine(plate: RoomPlate): string {
+  if (plate.kind === 'practice') {
+    return practicePlateLine({
+      right: plate.right,
+      rounds: plate.rounds,
+      slip: plate.slips[0] ?? null,
+    })
+  }
+  if (plate.kind === 'rating') {
+    return ratingPlateLine({
+      rating: plate.rating,
+      before: plate.before,
+      rounds: plate.rounds,
+      slip: plate.slips[0] ?? null,
+    })
+  }
+  if (plate.markedIndex !== undefined) return sealedPlateLine(plate.markedIndex)
+  return thresholdPlateLine({
+    value: plate.value,
+    shown: plate.value === null ? '' : plate.format(plate.value),
+    unit: plate.unit,
+    previous: plate.previous,
+    lowerIsBetter: plate.lowerIsBetter,
+  })
 }
 
 /** "Up 8 from 243, sealed 21 Oct", or a first mark. */

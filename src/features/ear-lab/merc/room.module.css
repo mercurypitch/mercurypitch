@@ -615,20 +615,15 @@
 }
 
 /* Before the first note the strip says whose it is, as the mock-ups do
-   (its aria-label already says it to a screen reader). */
+   (its aria-label already says it to a screen reader). The words are
+   `--strip-empty`, which MercDrillRoom.tsx sets from its messages: the
+   roots of a Bassline, a phrase's notes anywhere else. */
 .controls
   :global([data-testid='ear-phrase-strip']:not(:has([data-chip]))::before) {
-  content: 'Your phrase';
+  content: var(--strip-empty);
   margin-right: auto;
   font: 500 13px/1 var(--room-sans);
   color: var(--room-text-3);
-}
-
-/* Bassline's notes are the roots it walks. */
-:global([data-ear-drill$='bassline'])
-  .controls
-  :global([data-testid='ear-phrase-strip']:not(:has([data-chip]))::before) {
-  content: 'Your roots';
 }
 
 /* Take one back, a room control in the strip, not the web's link: lit
