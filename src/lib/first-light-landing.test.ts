@@ -3,8 +3,9 @@
 // ============================================================
 
 import { describe, expect, it } from 'vitest'
+import { DRILL_ADDRESS } from '@/features/ear-quiz/lab-door'
 import { ENTRY_PAGES } from '@/seo/entry-pages'
-import { firstLightOpensOn, ROOM_ENTRY_PATHS } from './first-light-landing'
+import { EAR_QUIZ_DOOR_PATHS, firstLightOpensOn, isEarQuizDoor, ROOM_ENTRY_PATHS, } from './first-light-landing'
 
 describe('the documents First Light may open on by itself', () => {
   // The home document, in every spelling it is served at, and the other
@@ -39,5 +40,19 @@ describe('the documents First Light may open on by itself', () => {
     ).flatMap((page) => [...page.paths])
 
     expect([...ROOM_ENTRY_PATHS].sort()).toEqual([...booted].sort())
+  })
+
+  it("stays shut on the drills the Ear Quiz's result opens", () => {
+    const doors = Object.values(DRILL_ADDRESS)
+    expect([...EAR_QUIZ_DOOR_PATHS].sort()).toEqual([...doors].sort())
+    for (const door of doors) expect(firstLightOpensOn(door), door).toBe(false)
+  })
+
+  it("tells the quiz's drills from every other address", () => {
+    expect(isEarQuizDoor('/exercises/which-tone-is-higher')).toBe(true)
+    expect(isEarQuizDoor('/exercises/which-tone-is-higher/')).toBe(true)
+    for (const other of ['/', '/ear-lab', '/exercises/speed-scales']) {
+      expect(isEarQuizDoor(other), other).toBe(false)
+    }
   })
 })

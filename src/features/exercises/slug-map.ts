@@ -283,6 +283,13 @@ export const EXERCISE_SLUGS: Record<string, Launch> = {
     drill: 'stack',
     items: ['stack:maj', 'stack:dom7'],
   },
+  // The Ear Lab drill behind each of the Ear Quiz's rounds, which its result
+  // opens for the round with the most room (src/features/ear-quiz/
+  // lab-door.ts): Hairline's two tones, the Grid's six clicks and Span's
+  // tunes, each whole.
+  'which-tone-is-higher': { kind: 'ear-drill', drill: 'hairline' },
+  'which-click-is-off': { kind: 'ear-drill', drill: 'the-grid' },
+  'tap-the-tune-back': { kind: 'ear-drill', drill: 'span' },
   // Open the Karaoke view.
   'karaoke-duel': { kind: 'tab', tab: TAB_KARAOKE },
   // Open the Jam view.

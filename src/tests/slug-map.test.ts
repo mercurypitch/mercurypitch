@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { VIEW_FOR_DRILL } from '@/features/ear-lab/drill-views'
+import { DRILL_ADDRESS } from '@/features/ear-quiz/lab-door'
 import { typesFor } from '@/features/exercises/cadence/cadence-rounds'
 import { CHORD_SETS, isChordStackerChord, } from '@/features/exercises/chord-stacker/chord-stacker-chords'
 import { isDroneTuning } from '@/features/exercises/drone-intonation/drone-tuning'
@@ -297,7 +298,22 @@ describe('EXERCISE_SLUGS', () => {
     ])
   })
 
-  it('names for every ear-drill slug a drill the Ear Lab opens, and a set of it whole', () => {
+  it("opens the drill that asks what each of the Ear Quiz's rounds asks, whole", () => {
+    // The quiz is a light page and does not load this map: it holds its
+    // three addresses as text (features/ear-quiz/lab-door.ts).
+    const drills = Object.values(DRILL_ADDRESS).map((address) => {
+      const slug = address.match(EXERCISE_SLUG_PATH)?.[1] ?? ''
+      return EXERCISE_SLUGS[slug]
+    })
+
+    expect(drills).toEqual([
+      { kind: 'ear-drill', drill: 'hairline' },
+      { kind: 'ear-drill', drill: 'the-grid' },
+      { kind: 'ear-drill', drill: 'span' },
+    ])
+  })
+
+  it('names for every ear-drill slug a drill the Ear Lab opens, and its set, if it has one, whole', () => {
     // A drill with no view would land on the bench, and an item its bank
     // lacks would open the drill whole: either would lose the set silently.
     const ear = Object.entries(EXERCISE_SLUGS).flatMap(([slug, launch]) =>
@@ -305,15 +321,13 @@ describe('EXERCISE_SLUGS', () => {
     )
 
     const lost = ear.filter(({ launch }) => {
+      if (VIEW_FOR_DRILL[launch.drill] === undefined) return true
+      if (launch.items === undefined) return false
       const subset = resolveEarSubset(launch.drill, launch.items)
-      return (
-        VIEW_FOR_DRILL[launch.drill] === undefined ||
-        subset === null ||
-        subset.itemIds.length !== launch.items?.length
-      )
+      return subset === null || subset.itemIds.length !== launch.items.length
     })
 
-    expect(ear).toHaveLength(5)
+    expect(ear).toHaveLength(8)
     expect(lost).toEqual([])
   })
 

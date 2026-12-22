@@ -377,6 +377,8 @@ describe('the one takeover per visit', () => {
     // A lesson's practice link asked for its room whoever follows it, so the
     // marker is read: lessonArrival() is set only for a first run's welcome.
     expect(text).toContain('arrivalLesson !== null')
+    // The Ear Quiz's result named the drill its button opens, on every visit.
+    expect(text).toContain('arrivalEarQuizDoor')
     expect(text).not.toContain('lessonArrival')
     expect(text).not.toContain('parseHash(')
     expect(declared('arrivalRoute')[0]?.initializer?.getText(source)).toBe(
@@ -385,6 +387,9 @@ describe('the one takeover per visit', () => {
     expect(declared('arrivalLesson')[0]?.initializer?.getText(source)).toBe(
       'lessonFromSearch(window.location.search)',
     )
+    expect(
+      declared('arrivalEarQuizDoor')[0]?.initializer?.getText(source),
+    ).toBe('isEarQuizDoor(window.location.pathname)')
     expect(enclosingFunction(declarations[0])).toBe(
       host === undefined ? 'no host' : enclosingFunction(host),
     )

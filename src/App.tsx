@@ -262,6 +262,7 @@ import { coachBusy } from '@/lib/coach-state'
 import { flushPendingPurchase } from '@/lib/consent'
 import { drumVoiceForMidi } from '@/lib/drum-lanes'
 import { registerE2EBridge } from '@/lib/e2e-bridge'
+import { isEarQuizDoor } from '@/lib/first-light-landing'
 import { navigateTo, parseHash, replaceHash } from '@/lib/hash-router'
 import { lessonFromSearch } from '@/lib/lesson-marker'
 import { isLocalSaveNavigationLocked, vetoNavigationDuringLocalSave, } from '@/lib/local-save-navigation-lock'
@@ -949,12 +950,16 @@ const AppShell: Component<AppProps> = (props) => {
   // list, because the list also decides whether the release is marked as told
   // (use-whats-new.ts). So did a device's first visit to a room's own document,
   // where First Light stays shut: a search that landed on /ear-lab (ui-store).
+  // And the Ear Quiz's result, on every visit: its button names the one drill
+  // it opens, and somebody who plays the quiz twice taps it twice.
   const arrivalRoute = parseHash(window.location.hash)
   const arrivalLesson = lessonFromSearch(window.location.search)
+  const arrivalEarQuizDoor = isEarQuizDoor(window.location.pathname)
   const takeoverSuppressed =
     routeSuppressesAnnouncement(arrivalRoute) ||
     arrivalRoute.type === 'whats-new' ||
     arrivalLesson !== null ||
+    arrivalEarQuizDoor ||
     firstVisitThroughRoom()
   // Whether First Light opens on this visit, read at the same moment and for
   // the same reason: it is spent when somebody finishes or skips it, maybe
@@ -3140,8 +3145,16 @@ const AppShell: Component<AppProps> = (props) => {
     if (slugMatch) {
       applyExerciseSlug(slugMatch[1])
       // Clean the deep path so a reload/share doesn't re-trigger the launch;
-      // the hash router takes over the URL (e.g. #/exercises) from here.
-      history.replaceState(history.state, '', '/')
+      // the hash router takes over the URL (e.g. #/exercises) from here. The
+      // Ear Quiz's drills leave the Ear Lab's own path: at `/` a reload is a
+      // first visit to the home document, and the welcome would open. Its hash
+      // comes with it, or the router would add that as a second entry, and
+      // Back to the quiz's result would take two presses.
+      history.replaceState(
+        history.state,
+        '',
+        arrivalEarQuizDoor ? '/ear-lab#/ear-lab' : '/',
+      )
     }
 
     // Saved volume

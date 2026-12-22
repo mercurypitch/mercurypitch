@@ -141,7 +141,10 @@ describe('EarLabPage, asked for a drill on a set', () => {
       renderPage()
 
       expect(stage().dataset.earDrill).toBe(launch.drill)
-      expect(setNote()).toMatch(/Rated on their own: your .+ rating stays/)
+      // A slug with no items opens the drill whole, and there is no set to
+      // say anything of.
+      if (launch.items === undefined) expect(setNote()).toBeNull()
+      else expect(setNote()).toMatch(/Rated on their own: your .+ rating stays/)
     },
   )
 
