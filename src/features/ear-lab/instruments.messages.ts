@@ -91,12 +91,12 @@ const BUDGETS = {
   deskOnRow: 17,
   voice: 16,
   cleared: 9,
-  clearedValue: 10,
+  clearedValue: 12,
 } as const
 
 export const EAR_INSTRUMENTS = /* @__PURE__ */ defineCopy(
   'i18n:ear-instruments',
   EN,
-  {},
+  { es: () => import('./instruments.messages.es') },
   { budgets: BUDGETS },
 )

@@ -195,6 +195,6 @@ const BUDGETS = {
 export const EAR_BANKS = /* @__PURE__ */ defineCopy(
   'i18n:ear-banks',
   EN,
-  {},
+  { es: () => import('./banks.messages.es') },
   { budgets: BUDGETS },
 )
