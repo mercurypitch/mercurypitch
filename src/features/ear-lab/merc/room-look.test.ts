@@ -202,17 +202,23 @@ describe('a width asked by a container query', () => {
     expect(holding).toEqual([compact])
   })
 
-  /** The rules for a console no wider than so many pixels, in the sheet's
-   *  order, that hold on a phone `width` px wide: its console has 16 px on
-   *  each side. */
+  /** The room's own rules, read once. */
+  const room = rules(css(SHEETS.room))
+
+  /** Its rules for a console no wider than so many rem. */
+  const narrow = room.flatMap(({ head, body }) => {
+    const limit = /^@container merc-console \(max-width: ([\d.]+)rem\)$/u.exec(
+      head,
+    )?.[1]
+    return limit === undefined
+      ? []
+      : [{ limit: Number(limit) * 16, held: rules(body) }]
+  })
+
+  /** Those of them, in the sheet's order, that hold on a phone `width` px
+   *  wide: its console has 16 px on each side. */
   const onPhone = (width: number): Array<{ head: string; body: string }> =>
-    rules(css(SHEETS.room)).flatMap(({ head, body }) => {
-      const limit =
-        /^@container merc-console \(max-width: ([\d.]+)rem\)$/u.exec(head)?.[1]
-      return limit !== undefined && width - 32 <= Number(limit) * 16
-        ? rules(body)
-        : []
-    })
+    narrow.flatMap(({ limit, held }) => (width - 32 <= limit ? held : []))
 
   it("the pads ask the console's, and a 360 px phone keeps the rows as drawn", () => {
     const columns = (width: number): Record<string, number> =>
@@ -233,13 +239,111 @@ describe('a width asked by a container query', () => {
   it.each([360, 375, 390])(
     "the octave's keys are 44 px wide at least on a phone of %i px",
     (width) => {
-      const octave = [...rules(css(SHEETS.room)), ...onPhone(width)].filter(
+      const octave = [...room, ...onPhone(width)].filter(
         ({ head }) => head === ".pads[data-shape='octave']",
       )
       const gap = columnGap(octave.at(-1)?.body ?? '')
       // Fourteen columns, and a key is two of them.
       const column = (width - 32 - 13 * gap) / 14
       expect(2 * column + gap).toBeGreaterThanOrEqual(44)
+    },
+  )
+
+  /** What the sheet gives a property on a phone `width` px wide: its last
+   *  rule that holds there, a narrow console's after the sheet's own. */
+  const given = (
+    width: number,
+    selectors: readonly string[],
+    property: string,
+  ): string | undefined => {
+    const asked = new RegExp(`(?:^|\\s)${property}: ([^;]+);`, 'u')
+    return [...room, ...onPhone(width)]
+      .filter(({ head }) => selectors.includes(head))
+      .map(({ body }) => asked.exec(body)?.[1])
+      .filter((value) => value !== undefined)
+      .at(-1)
+  }
+
+  // Next went to a second row on a phone 375 px wide, and the instrument lost
+  // 52 px to it. The words' own widths, in Inter 600: at 14 px in the two
+  // outlined buttons, at 15 px in Next. The Spanish are as long as they get.
+  it.each([
+    ['Hear it again, Compare, Next', [85.2, 61.9, 34]],
+    ['Otra vez, Comparar, Siguiente', [56.6, 67.4, 68.3]],
+  ])(
+    'the three buttons after a miss stand in one row on every phone: %s',
+    (_, [again, compare, next]) => {
+      const button = (
+        phone: number,
+        name: '.again' | '.next',
+        word: number,
+      ): number => {
+        const three = `.bottomRow:has(.compare) ${name}`
+        const [, right, , left = right] = (
+          given(phone, [name, three], 'padding') ?? ''
+        )
+          .split(' ')
+          .map((side) => parseInt(side, 10))
+        const symbol =
+          given(phone, [`${three} > :global(svg)`], 'display') === 'none'
+            ? 0
+            : 6 + (name === '.again' ? 18 : 16)
+        const edges = name === '.again' ? 2 : 0
+        const least = given(phone, [name, three], 'min-width') ?? '0'
+        return Math.max(
+          parseInt(least, 10),
+          word + symbol + right + left + edges,
+        )
+      }
+      const cut: number[] = []
+      for (let phone = 320; phone <= 430; phone += 1) {
+        const gap = columnGap(
+          ` gap: ${given(phone, ['.bottomRow', '.bottomRow:has(.compare)'], 'gap')};`,
+        )
+        const row =
+          button(phone, '.again', again) +
+          button(phone, '.again', compare) +
+          button(phone, '.next', next) +
+          2 * gap
+        if (!(row <= phone - 32)) cut.push(phone)
+      }
+      expect(cut).toEqual([])
+    },
+  )
+
+  describe.each([320, 360, 375, 390])(
+    "The Grid's four pads in one row, on a phone of %i px",
+    (width) => {
+      const gap = parseInt(
+        given(width, [".pads[data-shape='row4']"], 'gap') ?? '',
+        10,
+      )
+      // Four pads and three gaps, and inside each pad's own edges.
+      const inside = (width - 32 - 3 * gap) / 4 - 2
+
+      it('keeps the longest name, Fourth, in one word', () => {
+        const size = given(
+          width,
+          ['.padLabel', ".pads[data-shape='row4'] .padLabel"],
+          'font-size',
+        )
+        // 63.2 px in Inter 600 at 20 px, the size a pad's name has. A pad
+        // keeps 4 px free on each side.
+        const word = (63.2 / 20) * parseInt(size ?? '20', 10)
+        expect(word).toBeLessThanOrEqual(inside - 8)
+      })
+
+      it('keeps what it says under a name inside the pad', () => {
+        const twoLines =
+          given(
+            width,
+            [".pads[data-shape='row4'] .padCaption"],
+            'white-space',
+          ) === 'normal'
+        // In Inter 600 at 13 px: "The answer" on one line, or the longest
+        // word a language has there on two ("correcta").
+        expect(twoLines ? 53 : 73.6).toBeLessThanOrEqual(inside)
+      })
     },
   )
 
