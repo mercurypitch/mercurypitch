@@ -1110,6 +1110,12 @@
   .footFirst {
     --foot-min: 237px;
   }
+
+  /* The cards closer, so Merc's second line stays clear of the fade over the
+     buttons when the type takes two lines ("Tu voz es de bajo-barítono"). */
+  .revealBody {
+    gap: 8px;
+  }
 }
 
 /* A small phone (320 x 568): tighter again. */
@@ -1145,10 +1151,6 @@
 
   .foot {
     padding: 6px 16px 10px;
-  }
-
-  .revealBody {
-    gap: 8px;
   }
 
   /* The card closer round its print and the foot's padding less, so Merc's
