@@ -42,11 +42,10 @@ const EN = {
   }),
   // The bar is the singer's, and their first tap has not come:
   waiting: 'A bar of rhythm, yours: tap to start it',
-  // At the verdict, a tap for every onset. The English of `chart` has its
-  // article twice, as it always had: write it once.
+  // At the verdict, a tap for every onset.
   allMet: select({
     call: 'A bar of rhythm: every onset of the call met',
-    chart: 'A bar of rhythm: every onset of the the chart met',
+    chart: 'A bar of rhythm: every onset of the chart met',
   }),
   // At any other verdict: how many onsets were missed and how many taps were
   // extra, each with its noun, from rhythm-drills.messages.ts. Either can be

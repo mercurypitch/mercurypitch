@@ -98,7 +98,7 @@ describe('the rhythm lane', () => {
     // The doubled article is what a screen reader hears today: The Chart's
     // word for its row brings one of its own.
     expect(nameOf(chart(told(0, 0)))).toBe(
-      'A bar of rhythm: every onset of the the chart met',
+      'A bar of rhythm: every onset of the chart met',
     )
     expect(nameOf(pulse(told(1, 0)))).toBe(
       'A bar of rhythm: 1 onset missed, 0 extra taps',

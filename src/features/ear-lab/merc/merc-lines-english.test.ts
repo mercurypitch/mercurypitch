@@ -140,7 +140,7 @@ describe("a station's sheet", () => {
       drift: 'Did the tempo hold, gain or lose',
       pulse: 'Tap the call back',
       chart: 'Tap a written bar at sight',
-      subdivide: 'Name the metre',
+      subdivide: 'Name the meter',
       leap: 'Name the interval',
       contour: 'Up, down or level',
       echo: 'Tap the phrase back',
@@ -366,7 +366,7 @@ describe('on a plate', () => {
       stack: "How surely you hear a chord's quality.",
       pulse: 'How cleanly you give a rhythm back.',
       chart: 'How cleanly you tap a written rhythm.',
-      subdivide: 'How surely you hear the metre.',
+      subdivide: 'How surely you hear the meter.',
     })
     // A drill whose plate has a unit of its own says none.
     expect(MEANING['hairline']).toBeUndefined()
@@ -555,7 +555,7 @@ describe('on a plate', () => {
   })
 
   it('a slip is offered as practice, and tallied without a rating', () => {
-    expect(practiseLabel('4 Fa', '5 Sol')).toBe('Practise 4 Fa against 5 Sol')
+    expect(practiseLabel('4 Fa', '5 Sol')).toBe('Practice 4 Fa against 5 Sol')
     expect(practiceLine(['4 Fa', '5 Sol'])).toBe(
       'Only 4 Fa and 5 Sol this time. Name each one.',
     )

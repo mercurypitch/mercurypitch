@@ -135,7 +135,7 @@ const EN = {
   accuracyChange: 'accuracy change',
   steadinessChange: 'steadiness change',
   semitones: plural({ other: '{n} st' }),
-  points: plural({ other: '{n} pts' }),
+  points: plural({ one: '{n} pt', other: '{n} pts' }),
   // Under how many voiceprints there are.
   voiceprints: plural({ other: 'measured voiceprints' }),
   // The one voiceprint there is: "C3-A4", "80%", "70%".
@@ -146,7 +146,10 @@ const EN = {
   // streak. A long history is read in part: then the longest is the longest
   // of what was read, "loaded".
   streakDays: plural({ other: 'current streak days' }),
-  weekAttempts: plural({ other: 'attempts in last 7 days' }),
+  weekAttempts: plural({
+    one: 'attempt in last 7 days',
+    other: 'attempts in last 7 days',
+  }),
   longestStreak: 'longest recorded streak',
   longestLoaded: 'longest in loaded history',
   // Under the number of days without a run before the singer came back.

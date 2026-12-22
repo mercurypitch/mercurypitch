@@ -93,9 +93,17 @@ export function hasProgressLoadFailure(model: ProgressModel): boolean {
   )
 }
 
+/**
+ * Read out of the scored sessions, so they go when the sessions go. Their own
+ * labels ("13 calendar weeks") say what they show and not that it is missing,
+ * and the sessions' line says that for them.
+ */
+const READ_FROM_SESSIONS: readonly string[] = ['rhythm', 'scores']
+
 function unavailableCoverageMessage(model: ProgressModel): string {
   const unavailable = model.coverage
     .filter((item) => item.status === 'unavailable')
+    .filter((item) => !READ_FROM_SESSIONS.includes(item.id))
     .map((item) => item.label)
   if (unavailable.length === 0) return PROGRESS_STATUS.partialUnnamed
   const [first, second] = unavailable

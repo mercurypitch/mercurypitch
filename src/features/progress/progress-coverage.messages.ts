@@ -15,9 +15,8 @@
 // And in a line over a record that could not all be read, in place of
 // `{what}`, or of `{first}` and `{second}`, in progress-status.messages.ts:
 // "Earned marks unavailable. The available record is still shown." So write
-// each with a capital: it can open a sentence there, and in English it may
-// follow "and" too. None takes a full stop but `sessionsSource`, which is a
-// sentence of its own.
+// each with a capital: it stands as a sentence there. None takes a full stop
+// but `sessionsSource`, which is a sentence of its own.
 
 import { defineCopy, plural } from '@/lib/i18n/copy'
 

@@ -81,7 +81,7 @@ const HEAD = [
 
 /** What a screen reader says of the picture. */
 const PICTURE =
-  '[82% on Long Note. Your latest challenge attempt.. 82% challenge score, 80% pitch accuracy, 9 / 10 notes hit. Best saved pitch contour for this challenge. Aug 9, 2026. Mercury Pitch Progress]'
+  '[82% on Long Note. Your latest challenge attempt. 82% challenge score, 80% pitch accuracy, 9 / 10 notes hit. Best saved pitch contour for this challenge. Aug 9, 2026. Mercury Pitch Progress]'
 
 const FRAMES = [
   'Choose a frame',

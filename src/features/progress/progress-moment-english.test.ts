@@ -37,7 +37,7 @@ const SAID: Readonly<Record<MomentName, readonly [string, string]>> = {
   'a steadier tone': ['Your voiceprint moved', '+5 steadiness'],
   'every measure moved': [
     'Your voiceprint moved',
-    '+1 semitones of range, +4 accuracy, -1.5 steadiness',
+    '+1 semitone of range, +4 accuracy, -1.5 steadiness',
   ],
   'a streak of 2 days': [
     '2-day practice streak',

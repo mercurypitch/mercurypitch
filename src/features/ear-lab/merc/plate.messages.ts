@@ -97,14 +97,17 @@ const EN = {
   stoppedEarly: 'Stopped before the first answer. Nothing marked.',
   // A new rating is provisional until it has seen enough answers: how many are
   // left. Pulse counts its calls, bars of rhythm to tap back, and The Chart
-  // its charts, bars written down. The English does not change for one.
+  // its charts, bars written down.
   settling: plural({
+    one: 'Provisional: settling for {n} more answer',
     other: 'Provisional: settling for {n} more answers',
   }),
   settlingCalls: plural({
+    one: 'Provisional: settling for {n} more call',
     other: 'Provisional: settling for {n} more calls',
   }),
   settlingCharts: plural({
+    one: 'Provisional: settling for {n} more chart',
     other: 'Provisional: settling for {n} more charts',
   }),
 

@@ -355,10 +355,10 @@ describe('a pair practice', () => {
     })
     h.setBeat('done')
 
-    const offers = screen.getAllByRole('button', { name: /^Practise/ })
+    const offers = screen.getAllByRole('button', { name: /^Practice/ })
     expect(offers).toHaveLength(1)
     expect(offers[0]).toHaveAccessibleName(
-      'Practise Minor 6th against Perfect 5th',
+      'Practice Minor 6th against Perfect 5th',
     )
     // The rest of the plate reads as it did.
     expect(screen.getByRole('status', { name: 'Reading' })).toHaveTextContent(

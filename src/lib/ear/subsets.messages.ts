@@ -58,13 +58,13 @@ const EN = {
   setLineMany: plural({ other: 'Only {list} this time, {n} of the {whole}.' }),
   // Subdivide's, which names what it counts: its five meters.
   setLineMetres: select({
-    '2/5': 'Only {list} this time, two of the five metres.',
-    '3/5': 'Only {list} this time, three of the five metres.',
-    '4/5': 'Only {list} this time, four of the five metres.',
-    '5/5': 'Only {list} this time, five of the five metres.',
+    '2/5': 'Only {list} this time, two of the five meters.',
+    '3/5': 'Only {list} this time, three of the five meters.',
+    '4/5': 'Only {list} this time, four of the five meters.',
+    '5/5': 'Only {list} this time, five of the five meters.',
   }),
   setLineMetresMany: plural({
-    other: 'Only {list} this time, {n} of the {whole} metres.',
+    other: 'Only {list} this time, {n} of the {whole} meters.',
   }),
 
   // After it: a run over the set is rated apart from the drill's own.

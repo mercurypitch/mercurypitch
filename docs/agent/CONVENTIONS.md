@@ -672,7 +672,7 @@ words.**
   `setLineMany` in `src/lib/ear/subsets.messages.ts`). Only the counts that
   can happen get a case, and `caseOf` in `subsets.ts` reads which those are
   off the English, as the guide's lines do (below).
-- A sentence that names what it counts ("four of the five metres") is a
+- A sentence that names what it counts ("four of the five meters") is a
   message with cases of its own (`setLineMetres`), picked by a typed
   argument (`subsetLine(asked, of, 'metres')`), never a noun in a
   placeholder. A drill whose set is told by something else than its items

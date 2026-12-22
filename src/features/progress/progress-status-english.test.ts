@@ -107,7 +107,7 @@ describe('what the record says of its own reading, word for word', () => {
     )
     expect(await said()).toEqual([
       'error',
-      'Voiceprint history unavailable and Account activity unavailable. The available record is still shown.',
+      'Voiceprint history unavailable. Account activity unavailable. The available record is still shown.',
     ])
     cleanup()
 
@@ -118,7 +118,7 @@ describe('what the record says of its own reading, word for word', () => {
     )
     expect(await said()).toEqual([
       'error',
-      'Voiceprint history unavailable and Account activity unavailable. The available record is still shown.',
+      'Voiceprint history unavailable. Account activity unavailable. The available record is still shown.',
     ])
   })
 

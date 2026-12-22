@@ -107,7 +107,8 @@ export function describeCard(
   const handle = cleanText(moment.handle)
   if (handle !== '') sections.push(SHARE_CARD.sharedAs({ handle }))
   sections.push(SHARE_CARD.picture)
-  return sections.join('. ')
+  // A moment's line ends in a full stop of its own.
+  return sections.map((section) => section.replace(/\.$/u, '')).join('. ')
 }
 
 /** How an export ended, in the language the app has as it ends. */

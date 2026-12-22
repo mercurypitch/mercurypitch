@@ -276,7 +276,7 @@ export const INSTRUMENTS: readonly Instrument[] = [
       return EAR_DRILLS.subdivide
     },
     faculty: 'time',
-    measures: 'Time · metre',
+    measures: 'Time · meter',
     get answer(): string {
       return EAR_INSTRUMENTS.answerSubdivide
     },

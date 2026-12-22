@@ -633,12 +633,12 @@ describe("Subdivide's words", () => {
     open(subdivide)
 
     expect(stage().name).toBe('Subdivide')
-    expect(stage().measures).toBe('Time · metre')
+    expect(stage().measures).toBe('Time · meter')
     expect(stage().description).toBe(
-      'The kit plays two bars with the kick on one: three, four, five, six or seven to the bar. Name the metre from four pads; the other three are drawn fresh each round. Count from the kick and feel where it lands again: 6/8 swings in two threes, 7/8 limps, 5/4 leans. A miss plays the bars again, slower.',
+      'The kit plays two bars with the kick on one: three, four, five, six or seven to the bar. Name the meter from four pads; the other three are drawn fresh each round. Count from the kick and feel where it lands again: 6/8 swings in two threes, 7/8 limps, 5/4 leans. A miss plays the bars again, slower.',
     )
-    expect(stage().status).toBe('Two bars on the kit. What is the metre?')
-    expect(room().prompt).toBe('Two bars on the kit. What is the metre?')
+    expect(stage().status).toBe('Two bars on the kit. What is the meter?')
+    expect(room().prompt).toBe('Two bars on the kit. What is the meter?')
     expect(leads()).toEqual(['Begin12 rounds'])
     expect(under()).toEqual([])
   })
@@ -647,8 +647,8 @@ describe("Subdivide's words", () => {
     open(subdivide)
     asked.item = 'metre:6-8:a'
     await ask()
-    expect(stage().status).toBe('What is the metre?')
-    expect(padsAsk()).toBe('What is the metre?')
+    expect(stage().status).toBe('What is the meter?')
+    expect(padsAsk()).toBe('What is the meter?')
 
     /** The digit of the pad with this meter on it. */
     const digit = (meter: string): string => String(1 + pads().indexOf(meter))
@@ -681,7 +681,7 @@ describe("Subdivide's words", () => {
     open(() => <SubdivideDrill onBack={() => undefined} subset={lesson} />)
     expect(leads()).toEqual(['Begin12 rounds · 3/4 and 6/8'])
     expect(under()).toEqual([
-      'Only 3/4 and 6/8 this time, two of the five metres. Rated on their own: your Subdivide rating stays as it is.',
+      'Only 3/4 and 6/8 this time, two of the five meters. Rated on their own: your Subdivide rating stays as it is.',
     ])
 
     await ask()

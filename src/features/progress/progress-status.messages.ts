@@ -18,7 +18,7 @@ const EN = {
   // unavailable", "Voiceprint history unavailable". Of three or more the
   // line names two.
   partial: '{what}. The available record is still shown.',
-  partialTwo: '{first} and {second}. The available record is still shown.',
+  partialTwo: '{first}. {second}. The available record is still shown.',
   partialUnnamed: 'Some updates could not be loaded.',
 } as const
 

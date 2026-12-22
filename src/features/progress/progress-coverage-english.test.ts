@@ -88,7 +88,7 @@ describe('the line over a record read in part, word for word', () => {
     [
       'the history',
       { ...MEASURED, availability: { sessions: false } },
-      'Scored session history unavailable and 13 calendar weeks. The available record is still shown.',
+      'Scored session history unavailable. The available record is still shown.',
     ],
     [
       'the voiceprints',
@@ -108,12 +108,12 @@ describe('the line over a record read in part, word for word', () => {
     [
       'the marks, of runs nobody timed',
       { records: [run('08-09')], availability: { account: false } },
-      'Earned marks unavailable and Practice minutes not shown. The available record is still shown.',
+      'Earned marks unavailable. Practice minutes not shown. The available record is still shown.',
     ],
     [
       'the marks and what the account did',
       { ...MEASURED, availability: { account: false, activity: false } },
-      'Account activity unavailable and Earned marks unavailable. The available record is still shown.',
+      'Account activity unavailable. Earned marks unavailable. The available record is still shown.',
     ],
   ] satisfies Array<[string, Partial<ProgressModelInput>, string]>)(
     'names %s',

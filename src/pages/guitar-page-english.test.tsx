@@ -260,7 +260,7 @@ describe('the line for a Guitar Pro file in English', () => {
     [
       0,
       1,
-      'Imported Canon in D: 1 drum part preserved; this pitch view cannot play them',
+      'Imported Canon in D: 1 drum part preserved; this pitch view cannot play it',
     ],
     [
       0,

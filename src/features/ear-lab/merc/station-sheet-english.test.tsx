@@ -182,7 +182,7 @@ describe("each station's sheet as it opens, in English", () => {
           ...['Drift', 'Did the tempo hold, gain or lose', 'Unmeasured'],
           ...['Pulse', 'Tap the call back', 'Unmeasured'],
           ...['The Chart', 'Tap a written bar at sight', 'Unmeasured'],
-          ...['Subdivide', 'Name the metre', 'Unmeasured'],
+          ...['Subdivide', 'Name the meter', 'Unmeasured'],
         ],
       ],
       [

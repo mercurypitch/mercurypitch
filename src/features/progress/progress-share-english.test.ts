@@ -133,7 +133,7 @@ const SHARED: Readonly<Record<MomentName, Shared>> = {
   'a streak in a history read in part': {
     facts: [
       ['12', 'current streak days'],
-      ['1', 'attempts in last 7 days'],
+      ['1', 'attempt in last 7 days'],
       ['30', 'longest in loaded history'],
     ],
     period: DAY,

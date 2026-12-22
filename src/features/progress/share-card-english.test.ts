@@ -96,14 +96,14 @@ describe('what the card draws, line by line', () => {
 describe('what the picture is called', () => {
   it('says the claim, its line, the facts, the trace, the period and who shared it', () => {
     expect(describeProgressShareMoment(wholeCard())).toBe(
-      '82% on Long Note. Your latest challenge attempt.. 82% challenge score, 80% pitch accuracy, 9 / 10 notes hit. Best saved pitch contour for this challenge. Aug 9, 2026. Shared as @aria. Mercury Pitch Progress',
+      '82% on Long Note. Your latest challenge attempt. 82% challenge score, 80% pitch accuracy, 9 / 10 notes hit. Best saved pitch contour for this challenge. Aug 9, 2026. Shared as @aria. Mercury Pitch Progress',
     )
   })
 
   it('leaves out what the card does not have', () => {
     const card = wholeCard()
     expect(describeProgressShareMoment({ ...card, handle: ' ' })).toBe(
-      '82% on Long Note. Your latest challenge attempt.. 82% challenge score, 80% pitch accuracy, 9 / 10 notes hit. Best saved pitch contour for this challenge. Aug 9, 2026. Mercury Pitch Progress',
+      '82% on Long Note. Your latest challenge attempt. 82% challenge score, 80% pitch accuracy, 9 / 10 notes hit. Best saved pitch contour for this challenge. Aug 9, 2026. Mercury Pitch Progress',
     )
     // One point is no line, so the card draws none and names none.
     const point = {
