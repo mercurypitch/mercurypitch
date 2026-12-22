@@ -30,16 +30,20 @@ export const HOME_SING_DRILL_ID = 'home-sing'
  *  no menu to guess from — their floor is zero. */
 export const HOME_CHOICES = 7
 
-export interface HomeDegree {
+/** A degree as a scale draws it: its number, its place and its syllable. */
+export interface ScaleDegree {
   /** 1-based scale degree. */
   degree: number
-  /** Semitones above the tonic (major scale). */
+  /** Semitones above the tonic. */
   semitone: number
   solfege: string
-  /** Authored starting difficulty on the Elo scale. */
-  seed: number
   /** Pad label where the number alone misleads (♭2, ♯4). */
   label?: string
+}
+
+export interface HomeDegree extends ScaleDegree {
+  /** Authored starting difficulty on the Elo scale. */
+  seed: number
 }
 
 /** Ordered by degree. Seeds follow the pedagogy consensus: the tonal
@@ -110,7 +114,7 @@ export const GRAVITY_SET: DegreeSet = {
 
 /** The pad's word for a degree: its label when it has one, else the
  *  number. */
-export function degreeLabel(degree: HomeDegree | null | undefined): string {
+export function degreeLabel(degree: ScaleDegree | null | undefined): string {
   if (!degree) return ''
   return degree.label ?? String(degree.degree)
 }

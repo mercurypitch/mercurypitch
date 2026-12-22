@@ -18,7 +18,7 @@ import { guessRate } from '@/lib/ear/drills'
 import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { WILD_TIMING } from '@/lib/ear/timing'
 import type { WildHomeItem } from '@/lib/ear/wild'
-import { keyLabel, solfegeOfDegree, WILD_DRILLS, WILD_LIMITS, wildBankItem, } from '@/lib/ear/wild'
+import { keyLabel, solfegeOfDegree, songScale, WILD_DRILLS, WILD_LIMITS, wildBankItem, } from '@/lib/ear/wild'
 import { IdentificationDrillView } from './IdentificationDrillView'
 import { TuningFork } from './TuningFork'
 import type { IdentificationTrial } from './use-identification-controller'
@@ -40,6 +40,7 @@ export function WildHomeDrill(props: WildDrillProps): JSX.Element {
   // eslint-disable-next-line solid/reactivity
   const { book, stems } = props.reading
   const mode = book.key.mode
+  const scale = songScale(mode)
   const items = new Map(book.home.map((item) => [item.itemId, item]))
   const bank = book.home.map((item) => wildBankItem(item, mode))
   const layers = [
@@ -123,6 +124,7 @@ export function WildHomeDrill(props: WildDrillProps): JSX.Element {
       revealTitle={nameOf}
       instrument={() => (
         <TuningFork
+          scale={scale}
           cadenceStep={planted() ? 4 : 0}
           ringing={ringing()}
           listening={false}

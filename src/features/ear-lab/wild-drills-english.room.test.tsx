@@ -697,6 +697,17 @@ describe("Home in the Wild's words", () => {
   it("names a minor song's degrees by its own syllables", async () => {
     open(drillIn('minor'))
     await ask()
+    // The scale beside the orb, as the pads under it.
+    expect(drawn().slice(-8)).toEqual([
+      'Do',
+      'Re',
+      'Me',
+      'Fa',
+      'Sol',
+      'Le',
+      'Te',
+      'home',
+    ])
 
     expect(pads()).toEqual([
       '1, Do',
