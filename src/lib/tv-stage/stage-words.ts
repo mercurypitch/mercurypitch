@@ -7,9 +7,10 @@
 // tv-stage.messages.ts. What is here is the page's own English. It stands
 // for a phone that sends no words: one that speaks this same English, or one
 // whose app is older than the field. It stands for a single line too, when a
-// phone sends the others and not that one. The two say the same: a phone
-// that finds a difference sends its words, and the room's test fails
-// (src/features/karaoke-room/tv-stage-words.test.ts).
+// phone sends the others and not that one. The two say the same of a phone:
+// one that finds a difference sends its words, and the room's test fails
+// (src/features/karaoke-room/tv-stage-words.test.ts). An iPad and a tablet
+// send theirs, which name what they are.
 //
 // The page loads nothing of the language layer for it: a Chromecast has
 // little memory, and its page is held to a size

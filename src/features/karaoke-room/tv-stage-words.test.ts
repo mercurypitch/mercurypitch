@@ -28,9 +28,12 @@ import type { TvStageMessage } from '@/lib/tv-stage/protocol'
 import { readTvStageMessage } from '@/lib/tv-stage/protocol'
 import { recordingContext, recordingSprites, } from '@/lib/tv-stage/recording-context.fixture'
 import { createTvStageView, drawTvStage } from '@/lib/tv-stage/renderer'
+import { STAGE_ENGLISH } from '@/lib/tv-stage/stage-words'
 import type { NativeDeviceApi } from '@/stores/native-shell-store'
+import { actAsIpad } from '@/tests/helpers/ipad-navigator'
 import { neverAsked } from '@/tests/helpers/messages-asked'
 import { holdsPlain } from '@/tests/helpers/plain-letters'
+import { actAsAndroidTablet } from '@/tests/helpers/tablet-navigator'
 import { TV_STAGE_FRAME_MS, useKaraokeTvStage } from './useKaraokeTvStage'
 
 /** The six lines as the pseudo-language has them. */
@@ -48,6 +51,8 @@ const [title, setTitle] = createSignal<string | null>('River Road')
 let sent: TvStageMessage[] = []
 let shows: (showing: boolean) => void = () => undefined
 let close = (): void => undefined
+/** Gives the test its own navigator back, where it played another device. */
+let actBack = (): void => undefined
 
 /** The room, open on a phone with a TV: a song in, paused at `position`. */
 function openRoom(): void {
@@ -91,16 +96,24 @@ const told = (): [string, unknown][] =>
     .filter((message) => message.kind !== 'frame')
     .map((message) => [message.kind, message.words])
 
-beforeEach(() => {
-  vi.useFakeTimers()
-  vi.setSystemTime(1_790_000_000_000)
+/** Nothing sent yet, a song paused part way, and the app in English. */
+function openEnglish(): void {
+  setAppLocale('en')
   sent = []
   setPosition(12)
   setTitle('River Road')
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.setSystemTime(1_790_000_000_000)
+  openEnglish()
 })
 
 afterEach(() => {
   close()
+  actBack()
+  actBack = () => undefined
   vi.useRealTimers()
 })
 
@@ -166,6 +179,28 @@ describe('the lines the room sends the TV', () => {
   })
 })
 
+describe('a room on an iPad or a tablet', () => {
+  it.each([
+    ['an iPad', actAsIpad, 'iPad'],
+    ['a tablet', actAsAndroidTablet, 'tablet'],
+  ])('names %s where the page says phone, in English too', (_a, act, noun) => {
+    actBack = act()
+    openRoom()
+    shows(true)
+
+    expect(told()).toEqual([
+      [
+        'song',
+        {
+          ...STAGE_ENGLISH,
+          press: `Press play on your ${noun} to start`,
+          choose: `Choose a song on your ${noun}`,
+        },
+      ],
+    ])
+  })
+})
+
 describe('the stage in the pseudo-language', () => {
   /** What the page paints of all that was sent, long after the song stopped. */
   function painted(): string[] {
@@ -187,7 +222,8 @@ describe('the stage in the pseudo-language', () => {
   const NAMES = ['Mercury Pitch', 'River Road', 'Hold the light']
   const LYRIC = /^(?:Hold|the|light)$/u
 
-  it('shows nothing in plain English, paused, at the start and with no song', async () => {
+  /** Paused, at the start and with no song: turned as the first one stands. */
+  async function walk(): Promise<string[][]> {
     openRoom()
     shows(true)
     await vi.advanceTimersByTimeAsync(TV_STAGE_FRAME_MS)
@@ -204,14 +240,33 @@ describe('the stage in the pseudo-language', () => {
       await vi.advanceTimersByTimeAsync(TV_STAGE_FRAME_MS)
       screens.push(painted().filter((text) => !LYRIC.test(text)))
     }
+    return screens
+  }
 
-    expect(screens.flat().filter((text) => holdsPlain(text, NAMES))).toEqual([])
-    const { paused, ready, next, press, choose, sing } = PSEUDO
-    expect(screens).toEqual([
-      expect.arrayContaining([sing, paused, next]),
-      expect.arrayContaining([sing, ready, press]),
-      ['Mercury Pitch', choose],
-    ])
+  it('shows nothing in plain English, whatever the device in hand', async () => {
+    const { paused, ready, next, sing } = PSEUDO
+    for (const [noun, act] of [
+      ['phone', () => () => undefined],
+      ['iPad', actAsIpad],
+      ['tablet', actAsAndroidTablet],
+    ] as const) {
+      openEnglish()
+      actBack = act()
+      const screens = await walk()
+
+      expect(screens.flat().filter((text) => holdsPlain(text, NAMES))).toEqual(
+        [],
+      )
+      const named = (line: string): string =>
+        pseudoLocalize(line.replace('phone', noun))
+      expect(screens).toEqual([
+        expect.arrayContaining([sing, paused, next]),
+        expect.arrayContaining([sing, ready, named(STAGE_ENGLISH.press)]),
+        ['Mercury Pitch', named(STAGE_ENGLISH.choose)],
+      ])
+      close()
+      actBack()
+    }
     expect(neverAsked('i18n:tv-stage')).toEqual([])
   })
 })
