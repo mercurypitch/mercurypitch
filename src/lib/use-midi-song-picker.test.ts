@@ -119,7 +119,7 @@ describe('useMidiSongPicker canonical import seam', () => {
       song,
     )
     expect(picker.importStatus()).toBe(
-      'Loaded: Canonical Study, scoring "Track 1" (1 notes)',
+      'Loaded: Canonical Study, scoring "Track 1" (1 note)',
     )
     expect(localStorage.getItem('pitchperfect_guitar_songs')).toBeNull()
     dispose()

@@ -58,10 +58,10 @@ const LINES: readonly (readonly [string, Lead])[] = [
     { lead: (picker) => void picker.importMidiFile(EMPTY) },
   ],
   [
-    'Import failed: Error: Too long.',
+    'Import failed: Too long.',
     {
       ...reading(async () => Promise.reject(new Error('Too long.'))),
-      names: ['Error: Too long.'],
+      names: ['Too long.'],
     },
   ],
   [
@@ -103,14 +103,14 @@ const LINES: readonly (readonly [string, Lead])[] = [
     },
   ],
   [
-    'Track choice not saved: Error: Full.',
+    'Track choice not saved: Full.',
     {
       options: {
         currentSong: () => WITH_STRINGS,
         persistMidiSelection: async () => Promise.reject(new Error('Full.')),
       },
       lead: (picker) => picker.selectScoreTrack('b'),
-      names: ['Error: Full.'],
+      names: ['Full.'],
     },
   ],
 ]

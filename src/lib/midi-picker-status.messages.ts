@@ -18,10 +18,8 @@
 //     track          part has none
 //   a pitch lane   the row a note falls or runs in, one for each pitch
 //
-// "1 notes" is the English as it stands, with no form of its own for one; a
-// language with one gives it its own form. The line never wraps: what does
-// not fit is cut off at its end, on a phone held upright after some sixty
-// letters, so what matters most comes first.
+// The line never wraps: what does not fit is cut off at its end, on a phone
+// held upright after some sixty letters, so what matters most comes first.
 
 import { defineCopy, plural } from '@/lib/i18n/copy'
 
@@ -41,13 +39,17 @@ const EN = {
   // ── A song is loaded ──
   // With one track, `{n}` its notes.
   loaded: plural({
+    one: 'Loaded: {song}, scoring "{track}" ({n} note)',
     other: 'Loaded: {song}, scoring "{track}" ({n} notes)',
   }),
   // With more tracks that play along: `{notes}` and `{backing}` are the two
   // counts under it.
   loadedWithBacking: 'Loaded: {song}, scoring "{track}" ({notes}) + {backing}',
-  scoredNotes: plural({ other: '{n} notes' }),
-  backingNotes: plural({ other: '{n} backing notes' }),
+  scoredNotes: plural({ one: '{n} note', other: '{n} notes' }),
+  backingNotes: plural({
+    one: '{n} backing note',
+    other: '{n} backing notes',
+  }),
 
   // ── The track to score ──
   choosePitched: 'Choose a pitched track to score before loading',
@@ -74,8 +76,8 @@ export type MidiPickerStatusMessages = typeof EN
  * ends sideways: 12 drawn and 32, beside a song's name of 30, a track's of 20
  * and numbers of four digits. A reason is cut off in any language, so the
  * words before it have half of the line upright (`importFailed`). Only the
- * Piano room says `trackNotSaved`, sideways, before 95 of a reason: "Error: "
- * and a sentence of piano-project-import.messages.ts.
+ * Piano room says `trackNotSaved`, sideways, before 88 of a reason: a sentence
+ * of piano-project-import.messages.ts.
  */
 const BUDGETS = {
   selectSong: 30,
@@ -89,7 +91,7 @@ const BUDGETS = {
   backingNotes: 31,
   choosePitched: 62,
   drumsNotScored: 62,
-  trackNotSaved: 48,
+  trackNotSaved: 55,
 } as const
 
 export const MIDI_PICKER_STATUS = /* @__PURE__ */ defineCopy(
