@@ -8513,3 +8513,11 @@ the room's options. So the pill waits for the website's own phase.
 - Found, for the owner to decide: **the Karaoke score card offers "Keep in Hear Yourself", and the phone app has no way to open Hear Yourself**, so a kept take cannot be heard on the phone. Its Spanish name here is my choice: `Escúchate`.
 - Not a bug: the strip at the right of the bench and under it in the walk's pictures is the desktop browser's (scrollbar gutter, scrollIntoView). `bench-end/end.mjs` measures it on a phone's screen: the bench runs down to the dock.
 - Instruments 1's code and docs notes are read (clean); its tests at the hand-back.
+
+## 22 Dec, 08:57 UTC
+
+- **Main is `0ffdc6496`**: #1579 (dates and lists in the app's language) is merged and cleaned up (worktree, branch, bundle, server). Task 13 done. The four open branches merge cleanly with it.
+- **Fifth Spanish** (`feat/native-v1-i18n-es-5`, `/home/user/wt/i18n-es-5`): rebased onto 0ffdc6496 as **ed8558f6d** (three commits, INDEX regenerated), not pushed; `gates.sh fmt catalogs app-catalogs scripts lint` runs. The Function rooms' pictures at 390 read well; Wild, Progress, the constellation and 320 are being walked (`walk2/`, bundle `all-2` on 5471). Then fill WALKED and GATES in `PR-BODY.md`, push, PR.
+- **Sixth Spanish** (`feat/native-v1-i18n-es-6`, `/home/user/wt/i18n-es-6`, head 976d2729c): three proper commits (glossary, the two drawing fixes, the catalogs) on a **scratch base** (sha in `i18n-es-6/scratch-base.txt`): never push before `git rebase --onto origin/main <that sha>` once Instruments 1, Karaoke 1, Ear Lab 5 and Spanish 5 are merged. Build with all contents passes its asserts (`bundles/all-1`, served on 5470). Walks: `walk6/all.sh <lang> <width> <out>` with `WALKS="time piano karaoke"` (the builders' own scripts beside a harness that takes `WALK_LANG`, `WALK_WIDTH`). First Piano pictures read well.
+- For Ear Lab 4 (noted in `i18n/ear-parts.md`): Merc's line over The Pull's plate has a capital in the middle ("slipped to The first"), in English too.
+- The three builders are in their last gates; no hand-back yet.

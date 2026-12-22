@@ -346,6 +346,13 @@ INDEX.
   `again`); never edit the kit.
 - The test ids and storage key in the marker list stay as they are.
 
+**Added 22 Dec, from the Spanish walk of The Pull's plate.** Merc's line over a plate puts a pad's own
+label in the middle of a sentence ("The second slipped to The first six times."; Spanish "La segunda te
+ha sonado a La primera seis veces."), so the second one has a capital it should not have. When this part
+moves `slipLine` and "Where it slipped", ask the drill for the name as a sentence has it (The Pull has
+`PULL_DRILL.inLine` beside `alone`), and keep the pad's form in the plate's rows. In English that changes a
+drawn line, so it goes in a small fix of its own after the move, not in the move.
+
 ## Part 5: Time
 
 Worktree `/home/user/wt/i18n-ear-5`, branch `feat/native-v1-i18n-ear-5`,

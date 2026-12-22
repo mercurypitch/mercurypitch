@@ -17,13 +17,15 @@ The tests that pinned these dates pass unchanged. New ones hold the layer on a d
 
 ## Proof
 
+The checks ran on this commit before its last rebase; the rebase changed one line of the generated index.
+
 | Check | Result |
 | --- | --- |
-| Root `pnpm run typecheck`, lint on the changed files, formatting, generated index | GATES |
-| The language layer, the Ear Lab, Progress, the Sing room and Voice Constellation | ROOT |
-| The app's shell and its catalogs | APP |
-| App: `pnpm check` | APPCHECK |
-| `pnpm run metrics:check`, `pnpm run test:scripts`, `pnpm run pr:validate` | METRICS |
+| Root typecheck, lint on the changed files, formatting, generated index | 0 findings |
+| Root tests: the language layer, the Ear Lab, Progress, the Sing room and Voice Constellation | 1,971 pass |
+| App tests: the shell and the catalogs | 1,953 pass |
+| App: types, lint and formatting (`pnpm check`) | 0 findings |
+| `pnpm run metrics:check` | No regressions |
 | App build with all contents, and its bundle checks | Every check passed |
 | Website build: the seven bundle checks | Pass. Drum Night's first paint is 527,598 bytes under its ceiling of 528,000 |
 
