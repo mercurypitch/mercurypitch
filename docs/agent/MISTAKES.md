@@ -890,6 +890,13 @@ is what made this invisible.
 **Rule:** room that scales with the screen, over a scroller's first line and under its last, is a pseudo-element with a height, which scrolls and gives way. A percentage there is a share of what the column really has left. Measure the column's last child at 320x568, 375x667 and a phone with safe areas, in every state that adds a row: such a screen does not scroll, so nothing else shows it.
 **See:** `.lyrics::before` in `src/components/KaraokeMobileStage.module.css`, `src/tests/foot-stack-css.test.ts`.
 
+### Stand the panels over a view in one grid, not at offsets of each other's height
+
+**Symptom:** over the Guitar's 3D tab the practice loop's panel covered Play, the speed and the button that closes it on a desktop, and on a phone the percent of a finished run stood behind the bar.
+**Cause:** each panel was `position: absolute` at an offset of its own (`top: 60px` under the bar, `bottom: 58px` over the rail), and the offset was the bar's height as it once was. Its controls wrap on a desktop, and it has more rows while a run is live.
+**Rule:** the layer over the view is one grid with a row for each panel, `minmax(0, 1fr)` where the view shows through, and `pointer-events: none` on the layer alone. Look at every panel at once, with the bar at both edges, at 320x568, 844x390 and on a desktop: each of them alone had fitted.
+**See:** `.gp-tab3d-grid` in `src/styles/guitar-practice.css`, `src/features/guitar-tab-3d/tab-3d-panels.test.tsx`
+
 ### Cap viewport-sized overlays to their positioned container
 
 **Symptom:** a drawer looked open, but its tabs could not be clicked because a

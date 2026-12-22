@@ -166,13 +166,16 @@ export type Guitar3DMessages = typeof EN
  * by 844: a slot's width over the wider of an English and a Spanish sample's
  * average advance in its font. What is not listed is a name or a tip.
  *
- *   the status    beside the bar, 150 px. `untitled` is Inter 650 at 12 px
- *                 (6.05 px a character), cut off at its end. The stats under
- *                 it are labels of Inter 700 at 8.5 px in capitals, 0.6 px
- *                 between letters (5.8), with 12 px between two stats: "BAR
- *                 3.2 BPM 120 SHIFT +2 st", and "SCORE 1200 COMBO 12x YOU E4"
- *                 while the song plays. The English overfills both rows there
- *                 ("+2 st" takes two lines), so each has its length, no more
+ *   the status    beside the bar, 190 px on a phone. `untitled` is Inter 650
+ *                 at 12 px (6.05 px a character), cut off at its end. The
+ *                 stats under it are labels of Inter 700 at 8.5 px in
+ *                 capitals, 0.6 px between letters (5.8), with 12 px between
+ *                 two stats: "BAR 3.2 BPM 120 SHIFT +2 st", and "SCORE 0
+ *                 COMBO 12x YOU E4" while the song plays. The English has
+ *                 three to a row. One without room goes to a row of its own,
+ *                 label and value together, and the bar grows by that row; at
+ *                 eight letters two still share one beside their longest
+ *                 values ("+12 st", "12500", "125x")
  *   the bar, the loop's panel
  *                 a row each that scrolls sideways, so no word is cut off:
  *                 the limits keep what belongs together in its 338 px at
@@ -199,12 +202,12 @@ export type Guitar3DMessages = typeof EN
  * they count as written.
  */
 const BUDGETS = {
-  untitled: 24,
-  bar: 3,
-  shift: 5,
-  score: 5,
-  combo: 5,
-  you: 3,
+  untitled: 31,
+  bar: 8,
+  shift: 8,
+  score: 8,
+  combo: 8,
+  you: 8,
   semitones: 6,
   speed: 10,
   transpose: 16,
