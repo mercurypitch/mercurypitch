@@ -76,3 +76,6 @@ export type EarSubsetsMessages = typeof EN
 export const EAR_SUBSETS = /* @__PURE__ */ defineCopy('i18n:ear-subsets', EN, {
   es: () => import('./subsets.messages.es'),
 })
+
+/** The English itself, for subsets.ts: the counts a set's line has in words. */
+export const EAR_SUBSETS_ENGLISH: EarSubsetsMessages = EN
