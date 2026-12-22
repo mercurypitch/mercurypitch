@@ -88,22 +88,22 @@ function redeem(): HTMLElement {
 const asked = async (): Promise<void> =>
   vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce())
 
-/** Turns what is up, `lines` of them, and none is left in English. */
-function turn(root: HTMLElement, lines: number): void {
+/** Turns what is up, `lines` of them, and gives any left in English. */
+function leftInEnglish(root: HTMLElement, lines: number): string[] {
   expect(saidIn(root)).toHaveLength(lines)
 
   setAppLocale('en-XA')
 
   expect(saidIn(root)).toHaveLength(lines)
-  expect(plainIn(root)).toEqual([])
+  return plainIn(root)
 }
 
-/** Turns the screen once it says what came of the code. */
-async function turnAnswer(root: HTMLElement): Promise<void> {
+/** The same once the screen says what came of the code. */
+async function leftInAnswer(root: HTMLElement): Promise<string[]> {
   await vi.waitFor(() =>
     expect(root.querySelector('[role="status"]')).not.toBeNull(),
   )
-  turn(root, 6)
+  return leftInEnglish(root, 6)
 }
 
 const json = (status: number, body: unknown = {}): Response =>
@@ -114,7 +114,7 @@ describe('review access, turned while it is on screen', () => {
     const root = redeem()
     await asked()
 
-    turn(root, 5)
+    expect(leftInEnglish(root, 5)).toEqual([])
   })
 
   it.each([
@@ -132,13 +132,13 @@ describe('review access, turned while it is on screen', () => {
     await asked()
     reply()
 
-    await turnAnswer(root)
+    expect(await leftInAnswer(root)).toEqual([])
   })
 
   it('leaves none in a build that has no server', async () => {
     server.base = ''
 
-    await turnAnswer(redeem())
+    expect(await leftInAnswer(redeem())).toEqual([])
   })
 
   it('comes to every message of the module', () => {

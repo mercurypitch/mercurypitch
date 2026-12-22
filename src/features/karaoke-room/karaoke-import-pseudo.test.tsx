@@ -115,21 +115,20 @@ afterEach(() => {
   for (const undo of putBack.splice(0).reverse()) undo()
 })
 
-/** Turns what is up, and reads it: as many lines, and none left in English. */
-function turn(root: Element): void {
+/** Turns what is up, as many lines as before, and gives any left in English. */
+function leftInEnglish(root: Element): string[] {
   const english = saidIn(root)
   expect(plainIn(root, TITLES)).not.toEqual([])
 
   setAppLocale('en-XA')
 
   expect(saidIn(root)).toHaveLength(english.length)
-  expect(plainIn(root, TITLES)).toEqual([])
+  return plainIn(root, TITLES)
 }
 
-/** Turns the sheet that opens under this name. */
-async function turnSheet(name: string): Promise<void> {
-  turn(await screen.findByRole('dialog', { name }))
-}
+/** The same of the sheet that opens under this name. */
+const leftInSheet = async (name: string): Promise<string[]> =>
+  leftInEnglish(await screen.findByRole('dialog', { name }))
 
 const press = (name: string): void => {
   fireEvent.click(screen.getByRole('button', { name }))
@@ -140,7 +139,7 @@ describe('the button, turned while it is on screen', () => {
     const { container } = render(() => <LibraryImportHead />)
 
     expect(saidIn(container)[0]).toBe('Import a song')
-    turn(container)
+    expect(leftInEnglish(container)).toEqual([])
   })
 })
 
@@ -155,7 +154,7 @@ describe('the question before a song is sent, turned while it is open', () => {
     render(() => <LibraryImportHead />)
     pick(...sizes.map((bytes, at) => song(`${TITLES[at]}.mp3`, bytes)))
 
-    await turnSheet(title)
+    expect(await leftInSheet(title)).toEqual([])
   })
 
   it('leaves none in why a song was left out', async () => {
@@ -170,7 +169,7 @@ describe('the question before a song is sent, turned while it is open', () => {
       song('Salt and Honey.mp3'),
     )
 
-    await turnSheet('Separate this song?')
+    expect(await leftInSheet('Separate this song?')).toEqual([])
   })
 })
 
@@ -202,7 +201,7 @@ describe('why a song cannot be sent, turned while it is open', () => {
     render(() => <LibraryImportHead />)
     pick(file())
 
-    await turnSheet(title)
+    expect(await leftInSheet(title)).toEqual([])
   })
 
   it.each(DEVICES)(
@@ -212,7 +211,8 @@ describe('why a song cannot be sent, turned while it is open', () => {
       render(() => <LibraryImportHead />)
       pick(song('Harbour Lights.mp3'))
 
-      await turnSheet(`Not enough space on this ${device}`)
+      const left = await leftInSheet(`Not enough space on this ${device}`)
+      expect(left).toEqual([])
     },
   )
 
@@ -230,7 +230,7 @@ describe('why a song cannot be sent, turned while it is open', () => {
     await screen.findByRole('dialog', { name: 'Separate this song?' })
     press('Separate')
 
-    await turnSheet('Not enough space on this phone')
+    expect(await leftInSheet('Not enough space on this phone')).toEqual([])
   })
 
   it('leaves none where the queue is full', async () => {
@@ -244,7 +244,7 @@ describe('why a song cannot be sent, turned while it is open', () => {
     await screen.findByRole('dialog', { name: 'Separate this song?' })
     press('Separate')
 
-    await turnSheet('The queue is full')
+    expect(await leftInSheet('The queue is full')).toEqual([])
   })
 
   it.each(DEVICES)(
@@ -255,7 +255,7 @@ describe('why a song cannot be sent, turned while it is open', () => {
       render(() => <LibraryImportHead />)
       press('Import a song')
 
-      await turnSheet('No songs left this month')
+      expect(await leftInSheet('No songs left this month')).toEqual([])
     },
   )
 })
@@ -323,7 +323,7 @@ describe("the queue's rows, turned while they are on screen", () => {
     )
     expect(container).toHaveTextContent('Untitled song')
 
-    turn(container)
+    expect(leftInEnglish(container)).toEqual([])
   })
 
   it('leave none while a song is sent, nor does the line over them', async () => {
@@ -339,7 +339,7 @@ describe("the queue's rows, turned while they are on screen", () => {
       'Keep Mercury Pitch open until Harbour Lights is sent.',
     )
 
-    turn(container)
+    expect(leftInEnglish(container)).toEqual([])
   })
 
   it('leave none on a row that waits for the subscription', async () => {
@@ -349,7 +349,7 @@ describe("the queue's rows, turned while they are on screen", () => {
     send.fail(turnedAway(402))
     await screen.findByRole('button', { name: 'Subscribe' })
 
-    turn(container)
+    expect(leftInEnglish(container)).toEqual([])
   })
 
   it('leave none in the mark on a new song', () => {
@@ -357,7 +357,7 @@ describe("the queue's rows, turned while they are on screen", () => {
     resetImportQueueForTests()
     const { container } = render(() => <SongNewMark sessionId="paper" />)
 
-    turn(container)
+    expect(leftInEnglish(container)).toEqual([])
   })
 })
 
@@ -437,9 +437,8 @@ describe('what stays in English, with the app in another language', () => {
     const states = queue.importRows().map((row) => row.state)
     expect(states).toContainEqual({ kind: 'failed', reason: 'not-sent' })
     expect(states).toContainEqual({ kind: 'failed', reason: 'missing' })
-    expect(states.filter((it) => holdsPlain(queue.importRowLine(it)))).toEqual(
-      [],
-    )
+    const lines = states.map((state) => queue.importRowLine(state))
+    expect(lines.filter((line) => holdsPlain(line))).toEqual([])
   })
 
   it('is what a singer sends to support', () => {
