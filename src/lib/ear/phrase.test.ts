@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ECHO_BANK } from './banks'
-import { degreeSemitone, judgePhrase, largestLeap, phraseMidis, randomPhrase, solfegeOf, } from './phrase'
+import { degreeSemitone, degreesOfSaved, judgePhrase, largestLeap, NOTHING_HEARD, phraseMidis, randomPhrase, solfegeOf, } from './phrase'
 
 describe('phrase — degrees, judging, drawing', () => {
   it('maps degrees to major-scale semitones, 8 being the octave', () => {
@@ -16,6 +16,18 @@ describe('phrase — degrees, judging, drawing', () => {
     expect(solfegeOf([1, 2, 3, 8])).toBe('Do Re Mi Do′')
     expect(largestLeap([1, 3, 8, 5])).toBe(5)
     expect(largestLeap([4])).toBe(0)
+  })
+
+  it('reads a phrase the record keeps back into its degrees', () => {
+    for (const { payload } of ECHO_BANK) {
+      expect(degreesOfSaved(solfegeOf(payload))).toEqual(payload)
+    }
+    expect(degreesOfSaved('Do′ Ti La')).toEqual([8, 7, 6])
+    // The rest of what it keeps is no phrase: a microphone that heard no
+    // note, and an id.
+    expect(degreesOfSaved(NOTHING_HEARD)).toBeNull()
+    expect(degreesOfSaved('e-steps-up')).toBeNull()
+    expect(degreesOfSaved('')).toBeNull()
   })
 
   it('judges note by note, in order, and names the first slip', () => {

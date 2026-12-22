@@ -25,10 +25,12 @@ import { levelFromRms } from '@/components/room-kit/voice-level'
 import { useEngines } from '@/contexts/EngineContext'
 import type { EarBankItem } from '@/lib/ear/banks'
 import { ECHO_BANK } from '@/lib/ear/banks'
+import { phraseWords } from '@/lib/ear/degree-words'
 import { findIdentificationDrill } from '@/lib/ear/drills'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { cadenceChordMidis, roveRootMidi } from '@/lib/ear/item-bank'
 import type { PhraseVerdict } from '@/lib/ear/phrase'
-import { judgePhrase, phraseMidis, solfegeOf } from '@/lib/ear/phrase'
+import { degreesOfSaved, judgePhrase, NOTHING_HEARD, phraseMidis, solfegeOf, } from '@/lib/ear/phrase'
 import { scorePhraseFree, sungDegrees } from '@/lib/ear/sung-notes'
 import { ECHO_TIMING } from '@/lib/ear/timing'
 import { midiToFreq } from '@/lib/scale-data'
@@ -38,8 +40,10 @@ import { answerToggle } from './answer-mode'
 import { BeadChain } from './BeadChain'
 import { IconMic } from './ear-icons'
 import { ConsoleNote, ConsoleStack, ConsoleWarning, MicPad, ModeToggle, } from './EarStage'
+import { ECHO_DRILL } from './echo-drill.messages'
 import { IdentificationDrillView } from './IdentificationDrillView'
 import { soundRung } from './ladder-voice'
+import { PHRASE_ANSWER } from './phrase-answer.messages'
 import { PhraseConsole, sungMicState, SungStrip } from './PhraseConsole'
 import type { IdentificationTrial } from './use-identification-controller'
 import { useIdentificationController } from './use-identification-controller'
@@ -68,7 +72,7 @@ export function EchoDrill(props: { onBack: () => void }): JSX.Element {
   const setAnswerMode = (mode: AnswerMode): void =>
     setEarAnswerMode('echo', mode)
   const answerBy = answerToggle('Answer by', answerMode, setAnswerMode)
-  const [micError, setMicError] = createSignal('')
+  const [micRefused, setMicRefused] = createSignal(false)
   const capture = useSingCapture(audioEngine, 'ear-echo-drill')
   /** Bumped by every silencing. A sound notes it as it starts and stops
    *  at the first await that finds it moved: a Stop, a closed room or the
@@ -157,6 +161,8 @@ export function EchoDrill(props: { onBack: () => void }): JSX.Element {
   /** The run in progress answers by voice — read from the track the
    *  controller captured at start, so a fallback to tapping holds. */
   const sungRun = () => controller.track() !== null
+  const answerHint = (): string =>
+    sungRun() ? PHRASE_ANSWER.sing : PHRASE_ANSWER.tap
 
   const tap = (degree: number) => {
     if (phase() !== 'answer' || sungRun()) return
@@ -166,8 +172,8 @@ export function EchoDrill(props: { onBack: () => void }): JSX.Element {
     if (next.length < phrase().length) return
     const result = judgePhrase(phrase(), next)
     setVerdict(result)
-    // A slip is recorded as the phrase that was tapped, so the plate can
-    // say what came back instead.
+    // A slip is recorded as the phrase that was tapped, in syllables, so the
+    // plate can say what came back instead.
     controller.answer(
       result.correct ? (controller.expectedId() ?? '') : solfegeOf(next),
     )
@@ -199,7 +205,7 @@ export function EchoDrill(props: { onBack: () => void }): JSX.Element {
         score.correct
           ? (controller.expectedId() ?? '')
           : notes.length === 0
-            ? 'nothing the mic could hear'
+            ? NOTHING_HEARD
             : solfegeOf(heard),
       )
     },
@@ -221,16 +227,14 @@ export function EchoDrill(props: { onBack: () => void }): JSX.Element {
   }
 
   async function startRun(): Promise<void> {
-    setMicError('')
+    setMicRefused(false)
     if (answerMode() === 'mic') {
       try {
         await capture.acquire()
       } catch {
         capture.release()
         setAnswerMode('tap')
-        setMicError(
-          'No microphone could be opened. This run takes tapped answers.',
-        )
+        setMicRefused(true)
       }
     } else {
       capture.release()
@@ -238,8 +242,15 @@ export function EchoDrill(props: { onBack: () => void }): JSX.Element {
     controller.start()
   }
 
-  const nameOf = (choiceId: string) =>
-    ECHO_BANK.find((i) => i.itemId === choiceId)?.name ?? choiceId
+  /** A phrase of the bank by its id, or a wrong answer by what the record
+   *  keeps of it, in the words the screen has for either. */
+  const nameOf = (choiceId: string): string => {
+    if (choiceId === NOTHING_HEARD) return PHRASE_ANSWER.nothingHeard
+    const degrees =
+      ECHO_BANK.find((item) => item.itemId === choiceId)?.payload ??
+      degreesOfSaved(choiceId)
+    return degrees === null ? choiceId : phraseWords(degrees)
+  }
 
   /** The sung run's console pad: busy while the phrase sounds, a live
    *  "done" button while the window is open, settled at the reveal. A
@@ -252,21 +263,21 @@ export function EchoDrill(props: { onBack: () => void }): JSX.Element {
     const current = phase()
     if (current === 'answer') {
       return {
-        label: 'Done',
-        sub: 'or wait for silence to close it',
+        label: PHRASE_ANSWER.close,
+        sub: PHRASE_ANSWER.closeNote,
         state: undefined,
       }
     }
     if (current === 'reveal') {
       return {
-        label: 'Judged',
-        sub: 'the chain shows each note',
+        label: PHRASE_ANSWER.judged,
+        sub: PHRASE_ANSWER.judgedNote,
         state: 'armed',
       }
     }
     return {
-      label: 'Sing or play it back',
-      sub: 'the mic opens after the phrase',
+      label: PHRASE_ANSWER.waiting,
+      sub: PHRASE_ANSWER.waitingNote,
       state: 'sounding',
     }
   }
@@ -281,17 +292,13 @@ export function EchoDrill(props: { onBack: () => void }): JSX.Element {
 
   return (
     <IdentificationDrillView
-      title="Echo"
+      title={EAR_DRILLS.echo}
       drillId="echo"
-      measures="Shape · dictation"
-      description="A cadence plants the key, then a short phrase sounds: three to six notes. Tap it back on the ladder, note by note, in order: 1 is home, 1′ the home above. Take a note back with Backspace before the last one lands; the whole phrase is judged at once. A miss plays it again, slower. The bank grows from steps to leaps as the rating climbs."
-      prompt="A phrase in a planted key. Give it back in order."
+      measures={ECHO_DRILL.measures({ faculty: EAR_DRILLS.facultyShape })}
+      description={ECHO_DRILL.description}
+      prompt={ECHO_DRILL.prompt}
       listenHint="Listen to the phrase…"
-      answerHint={
-        sungRun()
-          ? 'Sing or play it back at your own pace, then take a breath.'
-          : 'Tap it back on the ladder, note by note.'
-      }
+      answerHint={answerHint()}
       choices={[]}
       columns={8}
       controller={controller}
@@ -309,15 +316,10 @@ export function EchoDrill(props: { onBack: () => void }): JSX.Element {
         <ConsoleStack>
           <ModeToggle {...answerBy} />
           <Show when={answerMode() === 'mic'}>
-            <ConsoleNote>
-              Sing or play the phrase back at your own pace once it has sounded:
-              the strip shows each note the mic hears, and the answer closes
-              itself after a moment's silence, or on Done. Voice runs rate on
-              their own track; the phrases keep the difficulty tapping set.
-            </ConsoleNote>
+            <ConsoleNote>{ECHO_DRILL.singNote}</ConsoleNote>
           </Show>
-          <Show when={micError() !== ''}>
-            <ConsoleWarning>{micError()}</ConsoleWarning>
+          <Show when={micRefused()}>
+            <ConsoleWarning>{PHRASE_ANSWER.micRefused}</ConsoleWarning>
           </Show>
         </ConsoleStack>
       }
@@ -329,7 +331,7 @@ export function EchoDrill(props: { onBack: () => void }): JSX.Element {
               expectedLength={phrase().length}
               answered={answered()}
               armed={phase() === 'answer'}
-              label={`Tap the ${phrase().length} notes back`}
+              label={PHRASE_ANSWER.ladder(phrase().length)}
               onTap={tap}
               onUndo={undo}
             />
