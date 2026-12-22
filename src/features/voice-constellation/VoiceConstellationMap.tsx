@@ -18,6 +18,7 @@ import { Portal } from 'solid-js/web'
 import { Sparkles, Voice, X } from '@/components/icons'
 import { BusyLink } from '@/components/shared'
 import { legendArt, legendTierSrc } from '@/features/mirror/LegendCaricature'
+import { formatDate } from '@/lib/i18n/format'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { WEBSITE_URL } from '@/lib/legal-links'
 import type { VoiceTypeBandId } from '@/lib/mirror/legend-catalog'
@@ -32,15 +33,12 @@ import styles from './VoiceConstellationSurface.module.css'
 
 export const VOICE_LEGENDS_URL = `${WEBSITE_URL}/voice-legends/`
 
-function formatDate(iso: string | undefined): string {
+/** The day of a voiceprint, or nothing where none is known. */
+function dayOf(iso: string | undefined): string {
   if (iso === undefined) return ''
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
+  return formatDate(date, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 /** A voice type by name. Its id is what code goes by, never what is drawn. */
@@ -110,7 +108,7 @@ const LegendCardBody: Component<{
         >
           <p>
             {withSlots(CONSTELLATION.matched(slots('date')), {
-              date: () => formatDate(props.legend.matchedAt),
+              date: () => dayOf(props.legend.matchedAt),
             })}
           </p>
         </Show>
@@ -275,7 +273,7 @@ const LegendDetailDialog: Component<{
               </div>
               <div>
                 <dt>{CONSTELLATION.revealed}</dt>
-                <dd>{formatDate(props.legend.matchedAt)}</dd>
+                <dd>{dayOf(props.legend.matchedAt)}</dd>
               </div>
             </dl>
 
@@ -500,7 +498,7 @@ export function VoiceConstellationBody(props: VoiceConstellationPartProps) {
                   <strong>{match.name}</strong>
                   <span>
                     {CONSTELLATION.olderState(match.state)} ·{' '}
-                    {formatDate(match.matchedAt)}
+                    {dayOf(match.matchedAt)}
                   </span>
                 </li>
               )}

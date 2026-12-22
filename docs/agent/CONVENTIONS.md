@@ -483,6 +483,11 @@ value beside words.**
   A list a screen reader hears is joined by code with ", ", as the
   Storage screen's bar is, and its translator note says so
   (`chordsSaid` in `home-note.messages.ts`).
+- A day or a list of names is written by `formatDate`, `formatDay` or
+  `formatList` (`src/lib/i18n/format.ts`), never by `toLocaleDateString` or
+  an `Intl` of your own: those write in the device's language, inside a
+  sentence in the app's ("Sellado el Dec 17"). `formatDay` is the day a
+  sentence says, "21 September 2026" in English on every device.
 - Where the base drew a value beside JSX text
   (`Keys found at {props.level}`, `{row.landed} of {row.notes.length}`),
   read the message with its slots left as written and draw the value

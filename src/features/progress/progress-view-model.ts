@@ -6,6 +6,7 @@
 import type { SessionSource, UserActivity, UserActivityKind, } from '@/db/entities'
 import { legendTierSrc } from '@/features/mirror/LegendCaricature'
 import { badgeArtSrc } from '@/lib/badge-art'
+import { formatDate as writeDate } from '@/lib/i18n/format'
 import { leagueZoneOf } from '@/lib/league-board'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { buildCabinet } from './cabinet-view'
@@ -120,7 +121,7 @@ function formatDateKey(
     Number(match[3]),
     12,
   )
-  return new Intl.DateTimeFormat(undefined, options).format(date)
+  return writeDate(date, options)
 }
 
 function localDateKey(value: string | null | undefined): string | null {

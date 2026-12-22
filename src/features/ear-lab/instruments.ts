@@ -19,6 +19,7 @@ import { isProvisional } from '@/lib/ear/elo'
 import { scoreReading } from '@/lib/ear/mercury-index'
 import { clearedSubdivision } from '@/lib/ear/rhythm-take'
 import { WILD_DRILLS, WILD_TRACKS } from '@/lib/ear/wild'
+import { formatDate } from '@/lib/i18n/format'
 import { earPlayerRating, latestCalibration, latestThresholdReading, } from '@/stores/ear-lab-store'
 
 export type InstrumentView =
@@ -312,10 +313,7 @@ function ratingReading(drillId: string): InstrumentReading | null {
 }
 
 export function dateLabel(at: number): string {
-  return new Date(at).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-  })
+  return formatDate(at, { month: 'short', day: 'numeric' })
 }
 
 /** What the instrument reads now, or null when it has never been used. */

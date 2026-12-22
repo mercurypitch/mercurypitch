@@ -2560,7 +2560,7 @@ before it is saved.
 ### Keep a number's `toFixed` while its words move
 
 **Symptom:** moving Leap's and Home note's time on average to `formatNumber(seconds, { maximumFractionDigits: 1 })` turned "0.3 s" into "0.4 s" for 0.35 s, which the pin tests caught, and put 336 bytes on Drum Night's first paint, which had 576 to spare under its ceiling.
-**Cause:** `toFixed` rounds the number as stored (0.35 is 0.34999...), down; `Intl.NumberFormat` rounds the shortest decimal that names it, "0.35", half up. And the web build puts everything under `src/lib/i18n/` in the `i18n` chunk that Drum Night loads first, so the first room to import `format.ts` brings it there.
+**Cause:** `toFixed` rounds the number as stored (0.35 is 0.34999...), down; `Intl.NumberFormat` rounds the shortest decimal that names it, "0.35", half up. And the web build put everything under `src/lib/i18n/` in the `i18n` chunk that Drum Night loads first, so the first room to import `format.ts` brought it there (it has a chunk of its own now, `language-format`).
 **Rule:** a move keeps a number written as code wrote it, and the message takes the string; its formatting is the next phase's. When a decimal does move to `formatNumber`, format `Number(value.toFixed(n))`, pin the half-way values (0.35, 1.25, 2.25), and measure Drum Night's first paint.
 **See:** `src/features/leap/leap-run.ts` (`detailLine`), `src/features/leap/leap-english.test.tsx`
 

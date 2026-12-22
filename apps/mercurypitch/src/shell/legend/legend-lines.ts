@@ -16,6 +16,7 @@
 
 import type { WeeklyTier } from '@/features/challenges/weekly-attempt'
 import type { ArchivedWeeklyChallenge, WeeklyBoard, } from '@/features/challenges/weekly-service'
+import { formatDate } from '@/lib/i18n/format'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { VOICE_NAMES } from '@/lib/voice-names.messages'
 import type { VocalRangePreset } from '@/stores/settings-store'
@@ -40,11 +41,9 @@ export function closesLine(endsAt: string, nowMs: number): string {
 export function endedLine(archived: ArchivedWeeklyChallenge): string {
   const at = Date.parse(archived.results?.closedAt ?? archived.endsAt)
   if (!Number.isFinite(at)) return LEGEND_ROOM.closed
-  const date = new Date(at).toLocaleDateString(undefined, {
-    day: 'numeric',
-    month: 'short',
+  return LEGEND_ROOM.closedOn({
+    date: formatDate(at, { day: 'numeric', month: 'short' }),
   })
-  return LEGEND_ROOM.closedOn({ date })
 }
 
 /** Where the line sits against the singer's range, if outside it. */

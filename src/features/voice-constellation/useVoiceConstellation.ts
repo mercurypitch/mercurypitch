@@ -14,6 +14,7 @@ import { createEffect, createMemo, createResource, createSignal, } from 'solid-j
 import { authVersion } from '@/db/services/user-service'
 import type { VoiceprintRecord } from '@/db/services/voiceprint-service'
 import { listVoiceprints } from '@/db/services/voiceprint-service'
+import { formatList } from '@/lib/i18n/format'
 import type { VoiceTypeBand, VoiceTypeBandId, } from '@/lib/mirror/legend-catalog'
 import { VOICE_TYPE_BANDS } from '@/lib/mirror/legend-catalog'
 import type { VoiceConstellation, VoiceConstellationLegend, } from '@/lib/mirror/voice-constellation'
@@ -54,13 +55,6 @@ export interface VoiceConstellationController {
  */
 export function voiceCase(band: VoiceTypeBandId): Lowercase<VoiceTypeBandId> {
   return band.toLowerCase() as Lowercase<VoiceTypeBandId>
-}
-
-export function joinLabels(labels: readonly string[]): string {
-  return new Intl.ListFormat(undefined, {
-    style: 'long',
-    type: 'conjunction',
-  }).format(labels)
 }
 
 /** Marks the read Try again asks for: it goes as the singer's press, even
@@ -151,7 +145,7 @@ export function useVoiceConstellation(): VoiceConstellationController {
     if (range === null || bands.length === 0) return CONSTELLATION.rangeNone
     return CONSTELLATION.rangeStory(bands.length, {
       range,
-      voices: joinLabels(
+      voices: formatList(
         bands.map((band) => VOICE_NAMES.nameInList(voiceCase(band.id))),
       ),
     })

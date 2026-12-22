@@ -3,8 +3,8 @@
 // ============================================================
 
 import { createMemo, createRoot } from 'solid-js'
-import { describe, expect, it } from 'vitest'
-import { formatDate, formatList, formatNumber, formatPercent, formatUnit, } from './format'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { formatDate, formatDay, formatList, formatNumber, formatPercent, formatUnit, } from './format'
 import { setAppLocale } from './locale'
 import { withLocale } from './testing'
 
@@ -69,6 +69,71 @@ describe('formatDate', () => {
 
   it('takes a Date as well as a timestamp', () => {
     expect(formatDate(new Date(MID_DECEMBER), DAY_AND_MONTH)).toBe('Dec 15')
+  })
+})
+
+describe('formatDay', () => {
+  const day = new Date(2026, 8, 21, 12)
+
+  it('puts the day before the month in English, on every device', () => {
+    expect(formatDay(day)).toBe('21 September 2026')
+  })
+
+  it('writes the same day as a Spanish sentence says it', () => {
+    expect(withLocale('es', () => formatDay(day))).toBe(
+      '21 de septiembre de 2026',
+    )
+  })
+
+  it('leaves out the year when asked', () => {
+    const options = { day: 'numeric', month: 'long' } as const
+    expect(formatDay(day, options)).toBe('21 September')
+    expect(withLocale('es', () => formatDay(day, options))).toBe(
+      '21 de septiembre',
+    )
+  })
+})
+
+describe('the region of the device', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  /** The layer on a device whose own `Intl` writes in `tag`. */
+  async function onDevice(tag: string) {
+    vi.resetModules()
+    const options = new Intl.DateTimeFormat().resolvedOptions()
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
+      ...options,
+      locale: tag,
+    })
+    const format = await import('./format')
+    const locale = await import('./locale')
+    return { ...format, setAppLocale: locale.setAppLocale }
+  }
+
+  it('is kept where the device speaks the app language', async () => {
+    const british = await onDevice('en-GB')
+    expect(british.formatDate(MID_DECEMBER, DAY_AND_MONTH)).toBe('15 Dec')
+    expect(british.formatList(['Do', 'Re', 'Mi'])).toBe('Do, Re and Mi')
+  })
+
+  it('gives way to the app language on a device in another', async () => {
+    const spanish = await onDevice('es-ES')
+    expect(spanish.formatDate(MID_DECEMBER, DAY_AND_MONTH)).toBe('Dec 15')
+    expect(spanish.formatList(['Do', 'Re', 'Mi'])).toBe('Do, Re, and Mi')
+
+    spanish.setAppLocale('es')
+
+    expect(spanish.formatDate(MID_DECEMBER, DAY_AND_MONTH)).toBe('15 dic')
+    expect(spanish.formatList(['Do', 'Re', 'Mi'])).toBe('Do, Re y Mi')
+  })
+
+  it('changes no number: its messages are written with one decimal mark', async () => {
+    const mexican = await onDevice('es-MX')
+    mexican.setAppLocale('es')
+    expect(new Intl.NumberFormat('es-MX').format(0.5)).toBe('0.5')
+    expect(mexican.formatNumber(0.5)).toBe('0,5')
   })
 })
 

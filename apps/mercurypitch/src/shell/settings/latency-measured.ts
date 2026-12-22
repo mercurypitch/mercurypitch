@@ -12,6 +12,7 @@
 // the row then says only the number.
 
 import { createSignal } from 'solid-js'
+import { formatDay } from '@/lib/i18n/format'
 import { currentLatencyKey } from '@/stores/mic-latency-store'
 import { MICROPHONE } from './microphone.messages'
 
@@ -70,15 +71,9 @@ export function latencyMeasuredAt(): Date | null {
   return Number.isNaN(at.getTime()) ? null : at
 }
 
-const DAY_FORMAT = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-})
-
 /** "Measured 21 September 2026". */
 export function measuredLine(at: Date): string {
-  return MICROPHONE.measured({ day: DAY_FORMAT.format(at) })
+  return MICROPHONE.measured({ day: formatDay(at) })
 }
 
 /** Tests: read again from storage, as a fresh start would. */
