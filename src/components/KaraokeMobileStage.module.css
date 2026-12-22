@@ -167,16 +167,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  /* 24vh and 32vh, unless the stage is too short to hold them. While the
-     cookie banner is open the stage ends on it (StageShell), and padding is
-     a floor the column cannot shrink below: at 320x568 the 56vh of it
-     pushed the transport row out of the stage. So each is also held under
-     a share of what the header and the bottom bar (190px together) leave.
-     With the banner closed the vh values are always the smaller, from a
-     568px-tall phone up. */
-  --lyrics-room: calc(100vh - var(--consent-banner-space, 0px) - 190px);
-  padding: min(24vh, calc(var(--lyrics-room) * 0.4)) 1.5rem
-    min(32vh, calc(var(--lyrics-room) * 0.5));
+  padding: 0 1.5rem;
   scrollbar-width: none;
   mask-image: linear-gradient(
     180deg,
@@ -198,14 +189,40 @@
   display: none;
 }
 
-/* No lyrics yet: the karaoke scroll padding (24vh/32vh) + edge-fade mask are
-   for scrolling lines — here they cram the finder into the middle third and
-   fade its top/bottom. Drop both so the "no lyrics" panel fills the full stage
-   height (it still centres via .noLyrics, and scrolls if taller). */
+/* The room over the first line and under the last, so either can come to the
+   middle: 24vh and 32vh, or a share of the height the lyrics have where that
+   is less. It scrolls with the lines and is not their padding, because padding
+   is a floor the column cannot shrink under: as 56vh of it, it pushed the
+   transport row out of the stage with the cookie banner open on the web (at
+   320x568), and in the app, where the room's header, the rail and the pitch
+   ribbon share the column, Play under the rail on every phone. */
+.lyrics::before,
+.lyrics::after {
+  content: '';
+  display: block;
+}
+
+.lyrics::before {
+  height: min(24vh, 40%);
+}
+
+.lyrics::after {
+  height: min(32vh, 50%);
+}
+
+/* No lyrics yet: the room round scrolling lines + the edge-fade mask are for
+   those lines. Here they cram the finder into the middle third and fade its
+   top/bottom, so both go and the "no lyrics" panel fills the full stage height
+   (it still centres via .noLyrics, and scrolls if taller). */
 .lyricsEmpty {
   padding: 0.75rem 1.25rem;
   mask-image: none;
   -webkit-mask-image: none;
+}
+
+.lyricsEmpty::before,
+.lyricsEmpty::after {
+  content: none;
 }
 
 .line {
@@ -1338,6 +1355,14 @@
   bottom: calc(128px + var(--tabbar-total, 64px));
 }
 
+/* The room's header and the rail leave the words a shorter column than zen
+   has. The first line keeps its 24vh wherever the intro's dots and one line of
+   two rows (108 px together) still show under it before the words fade out at
+   78%, and starts higher where they would not. */
+.hosted .lyrics::before {
+  height: min(24vh, 78% - 108px);
+}
+
 /* ── Hosted, on its side (decision D3 A) ───────────────────
    Two columns inside the safe area: the song and the transport on the
    left, the lyrics on the right, the way the wide Apple Music layout zen
@@ -1374,7 +1399,16 @@
     grid-area: lyrics;
     width: auto;
     margin: 0;
-    padding: 14vh 54px 22vh 0;
+    padding-right: 54px;
+    padding-left: 0;
+  }
+
+  .hosted .lyrics::before {
+    height: 14vh;
+  }
+
+  .hosted .lyrics::after {
+    height: 22vh;
   }
 
   /* Cued, the shell's rail is up and runs along the bottom under both
@@ -1473,7 +1507,15 @@
   grid-area: lyrics;
   width: auto;
   margin: 0;
-  padding: 14vh 54px 22vh 0;
+  padding: 0 54px 0 0;
+}
+
+.stage.sideways .lyrics::before {
+  height: 14vh;
+}
+
+.stage.sideways .lyrics::after {
+  height: 22vh;
 }
 
 .stage.sideways .lyricsEmpty {

@@ -62,14 +62,37 @@ describe('everything else pinned to the foot stands on the banner', () => {
   })
 
   it('lets the karaoke lyrics shrink with the stage', () => {
-    // 24vh + 32vh of padding is a floor the column cannot go under, and it
-    // pushed the transport row out of a 376px stage (320x568, banner open).
-    const lyrics = rule(
-      css('components/KaraokeMobileStage.module.css'),
-      '.lyrics',
+    // A flex item never gets smaller than its padding. With 24vh + 32vh of
+    // it the lyrics pushed the transport row out of a 376px stage (320x568,
+    // banner open), and in the app, whose room header, rail and pitch ribbon
+    // share the column, Play under the rail. The room round the lines is
+    // content now, which scrolls, and no padding here is measured in vh.
+    const stage = css('components/KaraokeMobileStage.module.css')
+    expect(rule(stage, '.lyrics')).toMatch(/\n\s*padding\s*:\s*0 1\.5rem;/)
+    expect(stage).toMatch(
+      /\n\.lyrics::before \{\s*height\s*:\s*min\(24vh, 40%\);/,
     )
-    expect(lyrics).toMatch(/--lyrics-room\s*:[^;]*--consent-banner-space/)
-    expect(lyrics).toMatch(/padding\s*:\s*min\(24vh,/)
+    expect(stage).toMatch(
+      /\n\.lyrics::after \{\s*height\s*:\s*min\(32vh, 50%\);/,
+    )
+    expect(stage).not.toMatch(/padding[a-z-]*\s*:[^;]*\dvh/)
+  })
+
+  it("keeps the first line above the fade in the app's shorter column", () => {
+    // The words fade out from 78% of the column: the intro's dots and one
+    // line of two rows, 108 px together, end over that on every phone.
+    const stage = css('components/KaraokeMobileStage.module.css')
+    expect(rule(stage, '.lyrics')).toMatch(/#000 78%/)
+    expect(rule(stage, '.hosted .lyrics::before')).toMatch(
+      /height\s*:\s*min\(24vh, 78% - 108px\)/,
+    )
+  })
+
+  it('leaves the finder no room round it while there are no lines', () => {
+    const stage = css('components/KaraokeMobileStage.module.css')
+    expect(stage).toMatch(
+      /\.lyricsEmpty::before,\s*\.lyricsEmpty::after\s*\{\s*content\s*:\s*none;/,
+    )
   })
 
   it.each([
