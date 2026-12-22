@@ -19,9 +19,9 @@
 //
 // The shell reaches this screen only behind `LANGUAGE_CHOICE`, a build
 // constant: a build that offers more than one language besides the
-// pseudo-language. A store build offers English alone and folds it out,
-// with the Settings row that pushes it (ShellScreens.tsx,
-// SettingsScreen.tsx, run-shell-store.ts `pushScreen`).
+// pseudo-language, as the store build does. One that offered English alone
+// would fold it out, with the Settings row that pushes it
+// (ShellScreens.tsx, SettingsScreen.tsx, run-shell-store.ts `pushScreen`).
 
 import type { JSX } from 'solid-js'
 import { createSignal, Index, onMount } from 'solid-js'

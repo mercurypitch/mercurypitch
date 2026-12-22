@@ -135,10 +135,11 @@ export const SWITCHES = Object.freeze([
  * holds the bundle to it: every surface it carries has a catalog in each
  * language of the store column, and none in a language the build does not
  * offer. A language joins the store column in the pull request that
- * releases it.
+ * releases it, and with it the lists the phones themselves read
+ * (src/store-languages.test.ts).
  */
 export const LOCALES = Object.freeze({
-  store: Object.freeze(['en']),
+  store: Object.freeze(['en', 'es']),
   all: Object.freeze(['en', 'es', 'de', 'fr']),
 })
 

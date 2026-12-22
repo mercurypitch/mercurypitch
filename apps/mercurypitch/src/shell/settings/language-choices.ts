@@ -13,8 +13,8 @@
 //
 // Settings has the row only where there is a choice to make: a build that
 // offers more than one language besides the pseudo-language
-// (`LANGUAGE_CHOICE`, a build constant). The store column offers English
-// alone, so a store build folds the row and the screen out.
+// (`LANGUAGE_CHOICE`, a build constant), as the store build does. One that
+// offered English alone would fold the row and the screen out.
 
 import { deviceNoun } from '@/lib/device-noun'
 import type { Locale } from '@/lib/i18n/locale'

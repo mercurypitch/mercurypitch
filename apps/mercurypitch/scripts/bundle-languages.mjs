@@ -22,9 +22,8 @@
 // And the Language screen, its Settings row and its words are in a build
 // exactly when it offers a choice of language (`LANGUAGE_CHOICE`), the
 // words also beside the Developer screen's preview: a build that offers
-// English alone and has no Developer screen, the store binary today,
-// carries none of them, nor the pseudo-language row's words
-// (languageScreenChecks).
+// English alone and has no Developer screen carries none of them, nor the
+// pseudo-language row's words (languageScreenChecks).
 //
 // And Cloud's messages, in a `<surface>.cloud.messages.ts` module, are filed
 // under KARAOKE_IMPORT in KARAOKE_STAGE_2, so the STAGE 2 and CLOUD OFF
@@ -290,8 +289,7 @@ const pass = (label) => ({ ok: true, label, fix: '' })
  * The Language screen in a bundle exactly when its build offers a choice of
  * language, and its words with it or with the Developer screen's preview,
  * which lists the same rows. A build that offers English alone and has no
- * Developer screen, the store binary until a translation joins the store
- * column, carries none of it.
+ * Developer screen carries none of it.
  */
 function languageScreenCheck({ root, build, languages, strings, phrases }) {
   const choice = offersLanguageChoice(languages)
