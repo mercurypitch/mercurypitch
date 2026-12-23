@@ -7,10 +7,17 @@
 // readings the app already takes: the graphics tier, the audio context's
 // rate and the audio session. Anything that cannot be read is null, and the
 // screen says "Not available" rather than inventing a value.
+//
+// The version is the app's identity (infrastructure/app-identity.ts), the one
+// read the version floor sends with every request: About and the update
+// screen can never name two numbers.
 
 import { App } from '@capacitor/app'
+import { Capacitor } from '@capacitor/core'
 import { Device } from '@capacitor/device'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { MockInstance } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { readAppIdentity, resetAppIdentityForTests, } from '../../infrastructure/app-identity'
 import { audioSessionLine, detailsText, loadDeviceFacts, modelLine, systemLine, tierLabel, versionLine, } from './device-facts'
 
 vi.mock('@capacitor/device', () => ({ Device: { getInfo: vi.fn() } }))
@@ -26,7 +33,12 @@ const IPHONE = {
   webViewVersion: '26.0',
 }
 
+/** What the platform says it is: iOS, unless a case says otherwise. */
+let platform: MockInstance<() => string>
+
 beforeEach(() => {
+  resetAppIdentityForTests()
+  platform = vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('ios')
   vi.mocked(Device.getInfo).mockReset()
   vi.mocked(App.getInfo).mockReset()
   vi.mocked(Device.getInfo).mockResolvedValue(IPHONE)
@@ -36,6 +48,10 @@ beforeEach(() => {
     build: '380',
     version: '0.6.0',
   })
+})
+
+afterEach(() => {
+  platform.mockRestore()
 })
 
 describe('reading the phone', () => {
@@ -58,6 +74,25 @@ describe('reading the phone', () => {
     expect(facts.model).toBeNull()
     expect(facts.system).toBeNull()
     expect(facts.version).toBeNull()
+  })
+
+  it("names the version the app's identity holds, from the one read the version floor makes", async () => {
+    const identity = await readAppIdentity()
+
+    const facts = await loadDeviceFacts()
+
+    expect(identity?.version).toBe('0.6.0')
+    expect(facts.version).toBe('0.6.0 (380)')
+    expect(App.getInfo).toHaveBeenCalledTimes(1)
+  })
+
+  it('names no version on the web, where the binary has no record', async () => {
+    platform.mockReturnValue('web')
+
+    const facts = await loadDeviceFacts()
+
+    expect(facts.version).toBeNull()
+    expect(App.getInfo).not.toHaveBeenCalled()
   })
 })
 

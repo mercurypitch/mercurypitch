@@ -75,6 +75,8 @@ async function boot(
     existing?: boolean
     beforeAuth?: () => Promise<void>
     beforeResponse?: () => Promise<void>
+    /** While true, every write meets the version floor's refusal. */
+    refuse?: () => boolean
   } = {},
 ) {
   const rows: Row[] =
@@ -103,6 +105,12 @@ async function boot(
       const body = JSON.parse(String(init?.body)) as Mutation['body']
       mutations.push({ method, owner, body })
       await options.beforeResponse?.()
+      if (options.refuse?.() === true) {
+        return Response.json(
+          { error: 'app_update_required', platform: 'ios', floor: '1.0.1' },
+          { status: 426 },
+        )
+      }
       let row: Row
       if (method === 'PATCH') {
         const found = rows.find(
@@ -249,6 +257,33 @@ describe('settings writes across real asynchronous HTTP preparation', () => {
     expect(app.read()).toEqual(value('same-day'))
     await flush()
     expect(app.mutations.map(({ owner }) => owner)).toEqual(['a', 'b'])
+    expect(localStorage.getItem('mp_sync_pending')).toBeNull()
+  })
+})
+
+describe('a write the version floor refuses', () => {
+  // A build below the floor gets a 426 from every route, its writes
+  // included. What it could not send waits in the pending ledger, as after
+  // any other failure, and goes once the API serves the app again: after the
+  // update, or a floor lowered.
+  it('stays in the pending ledger, and is sent once the app is served again', async () => {
+    let refusing = true
+    const app = await boot({ refuse: () => refusing })
+    app.write(value('a-day'))
+    await flush()
+    const pendingWhileRefused = JSON.parse(
+      localStorage.getItem('mp_sync_pending')!,
+    ).values[KEY]
+
+    refusing = false
+    await app.pullCloudSettings()
+    await settle()
+
+    expect(pendingWhileRefused).toBe(JSON.stringify(value('a-day')))
+    expect(app.mutations.map(({ method }) => method)).toEqual(['POST', 'POST'])
+    expect(app.rows.map((row) => row.value)).toEqual([
+      JSON.stringify(value('a-day')),
+    ])
     expect(localStorage.getItem('mp_sync_pending')).toBeNull()
   })
 })
