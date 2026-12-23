@@ -126,6 +126,6 @@ const BUDGETS = {
 export const CRASH = /* @__PURE__ */ defineCopy(
   'i18n:crash',
   EN,
-  {},
+  { es: () => import('./crash.messages.es') },
   { budgets: BUDGETS },
 )

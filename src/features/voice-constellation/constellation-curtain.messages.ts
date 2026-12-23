@@ -45,6 +45,6 @@ const BUDGETS = {
 export const CONSTELLATION_CURTAIN = /* @__PURE__ */ defineCopy(
   'i18n:constellation-curtain',
   EN,
-  {},
+  { es: () => import('./constellation-curtain.messages.es') },
   { budgets: BUDGETS },
 )

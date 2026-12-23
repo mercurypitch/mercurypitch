@@ -74,6 +74,6 @@ const BUDGETS = {
 export const VOICE_REST = /* @__PURE__ */ defineCopy(
   'i18n:voice-rest',
   EN,
-  {},
+  { es: () => import('./voice-rest.messages.es') },
   { budgets: BUDGETS },
 )
