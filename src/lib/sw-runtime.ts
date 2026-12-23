@@ -492,10 +492,18 @@ export function createServiceWorkerRuntime(
     )
   }
 
+  // The karaoke party (workers/party-worker) is a site of its own that may
+  // share the app's address: the TV's page, the codes phones scan (/P/<code>,
+  // /H/<code>/<token>) and the files behind them. A guest who has the app must
+  // land in the party, not in the app.
+  const isPartyPath = (pathname: string): boolean =>
+    /^\/(?:tv$|[PH]\/|party(?:\/|$))/u.test(pathname)
+
   const servesShell = (pathname: string): boolean =>
     !STANDALONE_DOCUMENT_PATHS.has(pathname) &&
     !pathname.startsWith('/api/') &&
-    !isEdgeGatedPath(pathname)
+    !isEdgeGatedPath(pathname) &&
+    !isPartyPath(pathname)
 
   /**
    * Cache work that must never fail the request it belongs to. Storage can

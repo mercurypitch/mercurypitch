@@ -4,9 +4,11 @@
 
 import './polyfills'
 import { sendInChunks } from '@/lib/jam/jam-song-transfer'
-import type { PhoneSongsModule, Sending, SendingEvents, } from '../client/phone-songs-api'
+import type { OpenedSong, PhoneSongsModule, Sending, SendingEvents, } from '../client/phone-songs-api'
 import type { SongHeader } from '../client/song-link'
 import { GOT_IT, localSdp, openLink } from '../client/song-link'
+import { listLibrary, readLibrarySong } from './phone-library'
+import type { SongFile } from './song-file'
 import { readSongFile } from './song-file'
 
 /** From the offer to an open channel. The TV gives up after the same time. */
@@ -100,25 +102,32 @@ function sendSong(song: KeptSong, events: SendingEvents): Sending {
   }
 }
 
+function keep({ id, title, audio, mime, stage: song }: SongFile): OpenedSong {
+  const stage = new TextEncoder().encode(JSON.stringify(song))
+  const header: SongHeader = {
+    songId: id,
+    stageBytes: stage.byteLength,
+    audioBytes: audio.byteLength,
+    mime,
+  }
+  songs.delete(id)
+  songs.set(id, { header, payload: new Blob([stage, audio]) })
+  for (const oldest of songs.keys()) {
+    if (songs.size <= MAX_SONGS) break
+    songs.delete(oldest)
+  }
+  return { ok: true, song: { id, title, bytes: audio.byteLength } }
+}
+
 const module: PhoneSongsModule = {
   async open(file) {
     const read = await readSongFile(file, measure)
-    if (typeof read === 'string') return { ok: false, problem: read }
-    const stage = new TextEncoder().encode(JSON.stringify(read.stage))
-    const { id, title, audio, mime } = read
-    const header: SongHeader = {
-      songId: id,
-      stageBytes: stage.byteLength,
-      audioBytes: audio.byteLength,
-      mime,
-    }
-    songs.delete(id)
-    songs.set(id, { header, payload: new Blob([stage, audio]) })
-    for (const oldest of songs.keys()) {
-      if (songs.size <= MAX_SONGS) break
-      songs.delete(oldest)
-    }
-    return { ok: true, song: { id, title, bytes: audio.byteLength } }
+    return typeof read === 'string' ? { ok: false, problem: read } : keep(read)
+  },
+  library: listLibrary,
+  async take(songId, onProgress) {
+    const read = await readLibrarySong(songId, { measure, onProgress })
+    return typeof read === 'string' ? { ok: false, problem: read } : keep(read)
   },
   songIds: () => [...songs.keys()],
   send(songId, events) {

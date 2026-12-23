@@ -1,14 +1,16 @@
 // ============================================================
-// Party phone songs — picking a song on this phone, and its way to the TV
+// Party phone songs — the songs on this phone, and their way to the TV
 // ============================================================
 
 import type { PhoneSongInfo, PublicItem } from '../src/protocol'
-import type { PhoneSongsModule, Sending } from './phone-songs-api'
+import type { LibrarySong, OpenedSong, PhoneSongsModule, Sending, } from './phone-songs-api'
 import { phone } from './guest-state'
 
 const PROBLEM_TEXT = {
   not_a_song: 'That file isn’t a MercuryPitch song.',
   no_backing: 'That song has no backing track to sing to.',
+  not_here: 'That song is no longer on this phone.',
+  not_packed: 'This phone couldn’t get that song ready.',
   not_loaded: 'Can’t read songs right now. Try again in a second.',
 } as const
 
@@ -21,13 +23,20 @@ let songs: PhoneSongsModule | null = null
 /** By item. */
 const trips: Record<string, Trip> = {}
 let sending: { itemId: string; link: Sending } | null = null
+/** The app's songs in this browser, empty anywhere but on its own address. */
+let library: LibrarySong[] = []
+/** The one being read and packed, 0 to 1. */
+let taking: { songId: string; ratio: number } | null = null
+/** Songs that couldn't be brought back after this page was reloaded. */
+const lost: string[] = []
 let onChange: () => void = () => undefined
 
 function loadReader(): Promise<PhoneSongsModule> {
   if (reader !== null) return reader
   reader = new Promise((resolve, reject) => {
     const script = document.createElement('script')
-    script.src = '/build/phone-songs.js'
+    script.type = 'module'
+    script.src = '/party/build/phone-songs.js'
     script.onload = () => {
       const module = window.PartyPhoneSongs
       if (module === undefined) reject(new Error('no reader'))
@@ -45,12 +54,85 @@ function loadReader(): Promise<PhoneSongsModule> {
   return reader
 }
 
-/** Reads the picked file: the song, or the words for what is wrong with it. */
-export function openSong(file: File): Promise<PhoneSongInfo | string> {
+/** The song, or the words for what is wrong with it. */
+function songOrProblem(
+  open: (module: PhoneSongsModule) => Promise<OpenedSong>,
+): Promise<PhoneSongInfo | string> {
   return loadReader()
-    .then((module) => module.open(file))
+    .then(open)
     .then((opened) => (opened.ok ? opened.song : PROBLEM_TEXT[opened.problem]))
     .catch(() => PROBLEM_TEXT.not_loaded)
+}
+
+/** Reads the picked file. */
+export function openSong(file: File): Promise<PhoneSongInfo | string> {
+  return songOrProblem((module) => module.open(file))
+}
+
+// ── The app's songs on this phone ────────────────────────────
+
+export function mySongs(): LibrarySong[] {
+  return library
+}
+
+/** How far the song being got ready is, 0 to 1, or null for any other. */
+export function readiness(songId: string): number | null {
+  return taking !== null && taking.songId === songId ? taking.ratio : null
+}
+
+/** Gets one of them ready to send, one at a time. */
+export function takeSong(songId: string): Promise<PhoneSongInfo | string> {
+  taking = { songId, ratio: 0 }
+  onChange()
+  return songOrProblem((module) =>
+    module.take(songId, (ratio) => {
+      taking = { songId, ratio }
+      onChange()
+    }),
+  ).then((opened) => {
+    taking = null
+    return opened
+  })
+}
+
+/** Looks for them, at the cost of a script only where the app has a database. */
+function findSongs(): void {
+  const storage = window.indexedDB as IDBFactory | undefined
+  if (storage === undefined || typeof storage.databases !== 'function') return
+  storage
+    .databases()
+    .then((all) => {
+      if (!all.some((each) => each.name === 'MercuryPitchDB')) return undefined
+      return loadReader().then((module) => module.library())
+    })
+    .then((found) => {
+      if (found === undefined || found.length === 0) return
+      library = found
+      onChange()
+    })
+    .catch(() => undefined)
+}
+
+/** After a reload this page holds no song. Those of the app come back by
+ * themselves, for as long as they wait in the queue. */
+export function bringBack(): void {
+  if (taking !== null || library.length === 0 || phone.party === null) return
+  const item = phone.party.queue.find(
+    (each) =>
+      each.guestId === phone.guestId &&
+      each.arrival === 'missing' &&
+      each.media.kind === 'phone' &&
+      !hasSong(each.media.id) &&
+      lost.indexOf(each.media.id) === -1 &&
+      library.some((song) => song.id === each.media.id),
+  )
+  if (item === undefined) return
+  const songId = item.media.id
+  void takeSong(songId).then((opened) => {
+    if (typeof opened === 'string') lost.push(songId)
+    else phone.send({ t: 'have', songIds: mySongIds() })
+    onChange()
+  })
 }
 
 /** The songs this page can send, for the room. */
@@ -66,6 +148,8 @@ export function hasSong(songId: string): boolean {
 export function tripText(item: PublicItem): string {
   if (item.arrival === 'here') return ''
   const trip = trips[item.id]
+  const ready = readiness(item.media.id)
+  if (ready !== null) return `Getting it ready, ${Math.round(ready * 100)}%`
   if (item.arrival === 'missing') return 'No longer open on this phone'
   if (trip === undefined) return 'Waiting for the TV'
   return trip.state === 'failed'
@@ -121,6 +205,7 @@ export function onAnswer(itemId: string, sdp: string): void {
 
 export function bindSongs(changed: () => void): void {
   onChange = changed
+  findSongs()
   // A page in the background can't send. Back in front, it tries once more.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return

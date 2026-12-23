@@ -6,8 +6,9 @@ import { EXAMPLE_SONGS } from '../src/example-songs'
 import type { ClientMessage, Media, PublicState, ServerMessage, } from '../src/protocol'
 import { ERROR_TEXT, sameMedia } from '../src/protocol'
 import { looksLikeLink, parseYouTubeVideoId } from '../src/youtube-id'
-import { byId, escapeHtml, setHtml } from './common'
-import { mySongIds, openSong } from './guest-songs'
+import { byId, escapeHtml, setHtml, setText } from './common'
+import type { LibrarySong } from './phone-songs-api'
+import { mySongIds, mySongs, openSong, readiness, takeSong, } from './guest-songs'
 import { phone } from './guest-state'
 
 type Result = Extract<ServerMessage, { t: 'result' }>
@@ -18,8 +19,11 @@ type AddMessage = Extract<
 
 let nextReq = 1
 let pendingReq = 0
-/** A picked file is being read. */
+/** A song on this phone is being read. */
 let reading = false
+/** More of them than this wait behind "Show all". */
+const FIRST_SONGS = 6
+let showsAll = false
 
 function field(): HTMLInputElement {
   return byId<HTMLInputElement>('add-input')
@@ -140,14 +144,44 @@ function renderExamples(): void {
   setHtml('examples', rows.join(''))
 }
 
-/** A song file from this phone. The same file again is fine: that is how a
- * song gets back after the page was closed. */
-function addFile(file: File): void {
+function songRow(song: LibrarySong): string {
+  const live = isLive(phone.party, { kind: 'phone', id: song.id })
+  const ready = readiness(song.id)
+  const title = escapeHtml(song.title)
+  const facts = [
+    song.duration > 0 ? minutes(Math.round(song.duration)) : '',
+    song.hasLyrics ? '' : 'No lyrics',
+  ].filter((fact) => fact !== '')
+  let label = live ? 'Added' : 'Add'
+  if (ready !== null) label = `${Math.round(ready * 100)}%`
+  return (
+    `<li class="item"><div class="row"><span class="meta"><span class="title">${title}</span>` +
+    `<span class="who">${facts.join(' · ')}</span></span>` +
+    `<button type="button" data-mine="${escapeHtml(song.id)}"${live || !canAddMine() ? ' disabled' : ''} aria-label="${live ? `${title} is in the queue` : `Add ${title}`}">${label}</button></div></li>`
+  )
+}
+
+/** The songs the app keeps on this phone, on the app's own address. */
+function renderMine(): void {
+  const songs = mySongs()
+  byId('mine-section').hidden = songs.length === 0
+  byId('examples-title').hidden = songs.length === 0
+  const shown = showsAll ? songs : songs.slice(0, FIRST_SONGS)
+  setHtml('mine', shown.map(songRow).join(''))
+  const all = byId('show-all')
+  all.hidden = shown.length === songs.length
+  setText('show-all', `Show all ${songs.length}`)
+}
+
+/** A song from this phone. The same one again is fine: that is how a song
+ * gets back after the page was closed. */
+function addOwn(status: string, open: () => ReturnType<typeof openSong>): void {
   if (reading || pendingReq !== 0) return
   reading = true
-  setAddStatus('Reading the song…', false)
+  setAddStatus(status, false)
+  const opening = open()
   renderAdd()
-  void openSong(file).then((opened) => {
+  void opening.then((opened) => {
     reading = false
     if (typeof opened === 'string') setAddStatus(opened, true)
     else if (isLive(phone.party, { kind: 'phone', id: opened.id })) {
@@ -158,18 +192,25 @@ function addFile(file: File): void {
   })
 }
 
+function tvRefuses(): boolean {
+  const party = phone.party
+  return party !== null && party.tvOnline && !party.tvReceives
+}
+
+function canAddMine(): boolean {
+  return !tvRefuses() && !reading && pendingReq === 0
+}
+
 function renderFileButton(): void {
-  const refused =
-    phone.party !== null && phone.party.tvOnline && !phone.party.tvReceives
-  byId<HTMLButtonElement>('pick-song').disabled =
-    refused || reading || pendingReq !== 0
-  byId('pick-refused').hidden = !refused
+  byId<HTMLButtonElement>('pick-song').disabled = !canAddMine()
+  byId('pick-refused').hidden = !tvRefuses()
 }
 
 // ── Both ─────────────────────────────────────────────────────
 
 export function renderAdd(): void {
   renderAddButton()
+  renderMine()
   renderExamples()
   renderFileButton()
 }
@@ -195,11 +236,24 @@ export function bindAdd(): void {
     const songId = button === null ? null : button.getAttribute('data-song')
     if (songId !== null) ask((req) => ({ t: 'addExample', songId, req }))
   })
+  byId('mine').addEventListener('click', (event) => {
+    const target = event.target as HTMLElement | null
+    const button = target === null ? null : target.closest('button[data-mine]')
+    const songId = button === null ? null : button.getAttribute('data-mine')
+    const song = mySongs().find((each) => each.id === songId)
+    if (song === undefined) return
+    addOwn(`Getting “${song.title}” ready…`, () => takeSong(song.id))
+  })
+  byId('show-all').addEventListener('click', () => {
+    showsAll = true
+    renderAdd()
+  })
   const file = byId<HTMLInputElement>('song-file')
   byId('pick-song').addEventListener('click', () => file.click())
   file.addEventListener('change', () => {
     const picked = file.files === null ? null : file.files[0]
-    if (picked !== null && picked !== undefined) addFile(picked)
+    if (picked !== null && picked !== undefined)
+      addOwn('Reading the song…', () => openSong(picked))
     // The same file can be picked again.
     file.value = ''
   })

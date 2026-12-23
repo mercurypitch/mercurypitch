@@ -11,7 +11,7 @@ import { ERROR_TEXT } from '../src/protocol'
 import type { PartyConnection } from './common'
 import { byId, connectParty, formatCode, randomHex, setText, store, } from './common'
 import { bindAdd, onAddResult, renderAdd, setAddStatus } from './guest-add'
-import { bindSongs, mySongIds, onAnswer, onWant } from './guest-songs'
+import { bindSongs, bringBack, mySongIds, onAnswer, onWant, } from './guest-songs'
 import { phone } from './guest-state'
 import { onPartyClick, renderParty, renderSetList } from './guest-view'
 
@@ -212,6 +212,7 @@ function render(): void {
   setText('me-name', myName() === '' ? 'Guest' : myName())
   renderParty()
   renderAdd()
+  bringBack()
 }
 
 function bind(): void {

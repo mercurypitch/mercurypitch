@@ -4,18 +4,20 @@
 //
 // Plain scripts (IIFE), not ES modules, lowered to Chromium 53: LG's
 // webOS 4.x sets (2018-2019) run Chromium 53 and Samsung's Tizen 4.0 sets
-// (2018) run M56. wrangler runs this before `wrangler dev` and on changes.
+// (2018) run M56. Only the phones' song reader is a module, in parts: most
+// songs need no sound encoder, which weighs more than all the rest. wrangler
+// runs this before `wrangler dev` and on changes.
 //
-// Everything lands in public/build/, which is generated and git-ignored.
+// Everything lands in public/party/build/, which is generated and git-ignored.
 
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync, } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = join(here, '../..')
-const out = join(here, 'public/build')
+const out = join(here, 'public/party/build')
 const require = createRequire(import.meta.url)
 // esbuild is not a direct dependency of the repo; use the copy vite ships with.
 const esbuild = createRequire(require.resolve('vite'))('esbuild')
@@ -28,7 +30,7 @@ const appCode = {
 
 const pages = {
   absWorkingDir: here,
-  outdir: 'public/build',
+  outdir: 'public/party/build',
   bundle: true,
   format: 'iife',
   target: ['chrome53', 'safari12'],
@@ -37,6 +39,8 @@ const pages = {
   logLevel: 'warning',
 }
 
+// Its parts have a new name with every change.
+rmSync(join(out, 'phone'), { recursive: true, force: true })
 mkdirSync(join(out, 'songs'), { recursive: true })
 
 await Promise.all([
@@ -61,6 +65,9 @@ await Promise.all([
     ...pages,
     ...appCode,
     entryPoints: { 'phone-songs': 'stage/phone-songs.ts' },
+    format: 'esm',
+    splitting: true,
+    chunkNames: 'phone/[name]-[hash]',
     target: ['chrome87', 'safari14'],
     minify: true,
   }),

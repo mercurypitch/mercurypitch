@@ -349,6 +349,16 @@ button.link {
   background: rgba(205, 189, 230, 0.16);
   color: var(--ink);
 }
+.list-title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.show-all {
+  width: 100%;
+  margin-bottom: 1rem;
+}
 .songs .item:last-child {
   border-bottom: 0;
 }

@@ -225,8 +225,17 @@ try {
       u.hint.includes('has-controls'),
     u,
   )
+  // The card counts down on the clock: hold it while the card is looked at.
+  await tv.evaluate(() => {
+    const at = Date.now()
+    window.__realNow = Date.now
+    Date.now = () => at
+  })
   await smallType('intro')
   await shot('1-intro')
+  await tv.evaluate(() => {
+    Date.now = window.__realNow
+  })
   // Click "Start now" on the pill.
   const okc = await center('#pill-ok')
   await tv.mouse.click(okc.x, okc.y)
@@ -537,6 +546,15 @@ try {
     'threw ' +
       (error && error.message ? error.message.split('\n')[0] : String(error)),
   )
+  for (const context of browser.contexts())
+    for (const page of context.pages())
+      console.log(
+        'was at',
+        page.url(),
+        await page
+          .evaluate(() => document.body.innerText.replace(/\s+/g, ' '))
+          .catch(() => 'no answer'),
+      )
 } finally {
   await browser.close()
 }
