@@ -286,7 +286,7 @@ describe('a change the account refuses', () => {
 })
 
 describe('a name the word filter refuses', () => {
-  it("shows the request's own line", async () => {
+  it('says to try another, and not what the call and its JSON were', async () => {
     holdAnAccount()
 
     await expect(
@@ -294,9 +294,7 @@ describe('a name the word filter refuses', () => {
         'a new name saved',
         json({ error: 'displayName uses a word that is not allowed' }, 400),
       ),
-    ).resolves.toBe(
-      'ServerAdapter: 400  on http://api.test/api/userProfiles/user-1 \u2014 {"error":"displayName uses a word that is not allowed"}',
-    )
+    ).resolves.toBe("That name uses a word we don't allow. Try another.")
   })
 })
 

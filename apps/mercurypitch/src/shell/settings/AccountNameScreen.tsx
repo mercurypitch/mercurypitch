@@ -24,12 +24,13 @@ const NAME_MAX = 40
 
 /** Why the name was not saved. */
 function notSaved(error: unknown): string {
-  return failureLine(
-    error,
-    refusedPublicTextField(error) === null
-      ? ACCOUNT.boardsNotSaved
-      : ACCOUNT_ERRORS.nameNotAllowed,
-  )
+  // A name with a word that is not allowed is the one failure another name
+  // mends, so it has a line of its own. The request's message holds the call
+  // and the server's JSON.
+  if (refusedPublicTextField(error) !== null) {
+    return ACCOUNT_ERRORS.nameNotAllowed
+  }
+  return failureLine(error, ACCOUNT.boardsNotSaved)
 }
 
 export function AccountNameScreen(): JSX.Element {
