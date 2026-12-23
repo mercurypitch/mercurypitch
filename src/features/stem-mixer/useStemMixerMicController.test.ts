@@ -4,7 +4,9 @@
 
 import { createRoot } from 'solid-js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { HeardFrame } from '@/lib/heard-run'
 import type { MicState } from '@/lib/mic-manager'
+import { FROM_THE_SPEAKERS, HARDLY_SUNG, SUNG } from '@/lib/whole-run.fixture'
 
 const listeners = new Set<(state: MicState) => void>()
 let managerState: MicState = {
@@ -139,6 +141,55 @@ describe('useStemMixerMicController', () => {
     controller.clearComparisonData()
     expect(controller.comparisonData()).toEqual([])
     root.dispose()
+  })
+
+  describe('a run at its end', () => {
+    const after = (run: readonly HeardFrame[]) => {
+      const root = createRoot((dispose) => ({
+        controller: useStemMixerMicController({
+          getAudioCtx: () => ({}) as AudioContext,
+          ensureAudioCtx: () => ({}) as AudioContext,
+        }),
+        dispose,
+      }))
+      for (const { time, ref, mic } of run)
+        root.controller.pushComparison(time, ref, mic)
+      return root
+    }
+
+    it('is scored at the delay its microphone runs', () => {
+      const { controller, dispose } = after(SUNG)
+      expect(controller.computeScore().accuracyPct).toBeLessThan(60)
+
+      const score = controller.judgeRun()
+      expect(score).toMatchObject({ accuracyPct: 100, grade: 'S' })
+      expect(score?.notesHit).toBe(score?.notesTotal)
+      expect(controller.noScore()).toBeNull()
+      dispose()
+    })
+
+    it('has no score where the song itself was heard', () => {
+      const { controller, dispose } = after(FROM_THE_SPEAKERS)
+      expect(controller.judgeRun()).toBeNull()
+      expect(controller.noScore()).toBe('song')
+      dispose()
+    })
+
+    it('has none where hardly anybody sang', () => {
+      const { controller, dispose } = after(HARDLY_SUNG)
+      expect(controller.comparisonData().length).toBeGreaterThan(0)
+      expect(controller.judgeRun()).toBeNull()
+      expect(controller.noScore()).toBe('little')
+      dispose()
+    })
+
+    it('leaves the next run nothing of why this one had none', () => {
+      const { controller, dispose } = after(FROM_THE_SPEAKERS)
+      controller.judgeRun()
+      controller.resetScore()
+      expect(controller.noScore()).toBeNull()
+      dispose()
+    })
   })
 
   it('leaves a measured delay as it was measured', () => {

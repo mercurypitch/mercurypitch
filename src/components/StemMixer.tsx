@@ -536,7 +536,8 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     // The key shifter delays what the singer hears; judge them against it.
     outputDelaySec: () => audio.keyShiftLatencySec(),
   })
-  const scoreModalOpen = (): boolean => mic.showScore() && mic.score() !== null
+  const scoreModalOpen = (): boolean =>
+    mic.showScore() && (mic.score() !== null || mic.noScore() !== null)
   /** A card of the page's holds the song: before it starts, or after a verse. */
   const pageCardUp = (): boolean =>
     props.opening !== undefined || props.run?.open() === true
@@ -679,7 +680,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     markLoopIteration: mic.markLoopIteration,
     clearComparisonData: mic.clearComparisonData,
     resetMicPitchHistory: mic.resetMicPitchHistory,
-    computeScore: mic.computeScore,
+    computeScore: mic.judgeRun,
     setScore: mic.setScore,
     setShowScore: mic.setShowScore,
     resetScore: mic.resetScore,
@@ -931,7 +932,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
       // the result on the next song's overlay and in the summary instead.
       suppressZenScore = true
       playlist.reportSongScore(
-        action === 'advance-with-score' ? mic.computeScore() : null,
+        action === 'advance-with-score' ? mic.judgeRun() : null,
       )
       playlist.advance()
     }
@@ -3010,6 +3011,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
             underSheets={hosted !== undefined}
             showScore={mic.showScore}
             score={mic.score}
+            noScore={mic.noScore}
             onViewed={(score) => props.onScorecardViewed?.(score)}
             onClosed={() => props.onScorecardClosed?.()}
             voiceTakeState={karaokeVoiceCapture.state()}
@@ -3419,6 +3421,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
         <StemMixerScoreModal
           showScore={mic.showScore}
           score={mic.score}
+          noScore={mic.noScore}
           onViewed={(score) => props.onScorecardViewed?.(score)}
           onClosed={() => props.onScorecardClosed?.()}
           voiceTakeState={karaokeVoiceCapture.state()}
@@ -7236,6 +7239,24 @@ export const StemMixerStyles: string = `
   background: linear-gradient(135deg, #f87171, #ef4444);
   color: #0d1117;
   box-shadow: 0 0 42px rgba(248, 113, 113, 0.35);
+}
+/* No grade: what would have helped, in the letter's place */
+.sm-mic-grade--none {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border, #30363d);
+  color: var(--fg-secondary, #a8b3bf);
+}
+.sm-mic-grade--none svg {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.sm-mic-score-why {
+  max-width: 22rem;
+  margin: 0.6rem 0 1.6rem;
+  color: var(--fg-primary, #e6edf3);
+  font-size: 1rem;
+  line-height: 1.5;
+  text-wrap: balance;
 }
 .sm-mic-score-verdict {
   margin-top: 0.9rem;

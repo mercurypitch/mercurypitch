@@ -67,6 +67,47 @@ describe('StemMixerScoreModal visibility milestone', () => {
   })
 })
 
+describe('StemMixerScoreModal with no score', () => {
+  it('opens to say why, is no score viewed, and reports its closing', async () => {
+    const [showScore, setShowScore] = createSignal(false)
+    const onViewed = vi.fn()
+    const onClosed = vi.fn()
+    render(() => (
+      <StemMixerScoreModal
+        showScore={showScore}
+        score={() => null}
+        noScore={() => 'song'}
+        onViewed={onViewed}
+        onClose={() => setShowScore(false)}
+        onClosed={onClosed}
+      />
+    ))
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    setShowScore(true)
+    expect(screen.getByText('No score this time')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Close score' })).toHaveFocus(),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(onViewed).not.toHaveBeenCalled()
+    expect(onClosed).toHaveBeenCalledOnce()
+  })
+
+  it('stays shut for a run there is nothing to say of', () => {
+    render(() => (
+      <StemMixerScoreModal
+        showScore={() => true}
+        score={() => null}
+        noScore={() => null}
+        onClose={() => undefined}
+      />
+    ))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
 describe('StemMixerScoreModal closing', () => {
   it('reports the card closing once, from its Close button', () => {
     const [showScore, setShowScore] = createSignal(true)

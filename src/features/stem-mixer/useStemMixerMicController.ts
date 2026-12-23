@@ -18,6 +18,8 @@ import type { DetectedPitch } from '@/lib/pitch-detector'
 import { PitchDetector } from '@/lib/pitch-detector'
 import { createPersistedSignal } from '@/lib/storage'
 import { sliderToGain } from '@/lib/volume-curve'
+import type { NoScore } from '@/lib/whose-voice'
+import { whoSang } from '@/lib/whose-voice'
 import { publishLiveMic } from '@/stores/live-mic-store'
 import { micLatencySec } from '@/stores/mic-latency-store'
 import { setSingingCaptureActive } from '@/stores/mic-store'
@@ -65,6 +67,8 @@ export interface StemMixerMicController {
   toleranceCents: Accessor<number>
   score: Accessor<MicScore | null>
   setScore: Setter<MicScore | null>
+  /** Why the run judged last has no score, or null for one that has. */
+  noScore: Accessor<NoScore | null>
   showScore: Accessor<boolean>
   setShowScore: Setter<boolean>
 
@@ -91,7 +95,13 @@ export interface StemMixerMicController {
   settleDelay: (fromSec: number, toSec: number) => void
   /** The share of the song's rests in which the microphone hears a note. */
   restsHeard: () => number
+  /** The score as the run stands, for whoever is heard. */
   computeScore: () => MicScore
+  /**
+   * The score of a run that is over: its delay settled first, and null where
+   * there is no singer to score, which noScore then says more of.
+   */
+  judgeRun: () => MicScore | null
   resetScore: () => void
 
   // Mic toggle
@@ -114,6 +124,7 @@ export const useStemMixerMicController = (
   const TOLERANCE_CENTS = 50
   const [toleranceCents] = createSignal(TOLERANCE_CENTS)
   const [score, setScore] = createSignal<MicScore | null>(null)
+  const [noScore, setNoScore] = createSignal<NoScore | null>(null)
   const [showScore, setShowScore] = createSignal(false)
 
   // Octave-agnostic, transition-tolerant comparison core (see the engine's
@@ -296,6 +307,13 @@ export const useStemMixerMicController = (
     }
   }
 
+  const judgeRun = (): MicScore | null => {
+    settleDelay(-Infinity, Infinity)
+    const heard = whoSang(comparisonData(), heardRun.restsHeard())
+    setNoScore(heard === 'singer' ? null : heard)
+    return heard === 'singer' ? computeScore() : null
+  }
+
   // What the microphone heard, for a reader outside the mixer: a TV that
   // draws the Karaoke room's stage (live-mic-store.ts). The readings run as
   // far behind the song as the judge looks back. Taken back with the mixer.
@@ -310,6 +328,7 @@ export const useStemMixerMicController = (
   const resetScore = () => {
     clearComparisonData()
     setScore(null)
+    setNoScore(null)
     setShowScore(false)
   }
 
@@ -382,9 +401,7 @@ export const useStemMixerMicController = (
         applyDetectorSettings()
 
         micPitchHistory = []
-        clearComparisonData()
-        setScore(null)
-        setShowScore(false)
+        resetScore()
         setMicActive(true)
         setMicEnabled(true)
         setMicPitch(null)
@@ -505,6 +522,7 @@ export const useStemMixerMicController = (
     toleranceCents,
     score,
     setScore,
+    noScore,
     showScore,
     setShowScore,
     getMicAnalyserNode,
@@ -518,6 +536,7 @@ export const useStemMixerMicController = (
     settleDelay,
     restsHeard: heardRun.restsHeard,
     computeScore,
+    judgeRun,
     resetScore,
     toggleMic,
   }

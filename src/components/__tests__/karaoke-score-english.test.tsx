@@ -64,6 +64,30 @@ describe('the score card', () => {
     ])
   })
 
+  it('says why there is no score, with no grade and no number', () => {
+    const said = (['song', 'little'] as const).map((why) => {
+      const dialog = scoreCard('idle', null, why)
+      expect(dialog.textContent).not.toMatch(/\d/)
+      const words = texts(dialog, '.sm-mic-score-verdict, .sm-mic-score-why')
+      const buttons = texts(dialog, '.sm-mic-score-actions button')
+      expect(dialog).toHaveAccessibleDescription(words[1])
+      cleanup()
+      return [...words, ...buttons]
+    })
+    expect(said).toEqual([
+      [
+        'No score this time',
+        'The microphone heard the song more than you. Headphones fix that.',
+        'Close',
+      ],
+      [
+        'No score this time',
+        'The microphone heard very little singing. Get closer, or sing a bit longer.',
+        'Close',
+      ],
+    ])
+  })
+
   it('names its buttons, by what became of the replay', () => {
     const states: KaraokeVoiceCaptureState[] = [
       'idle',

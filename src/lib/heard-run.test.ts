@@ -137,6 +137,17 @@ describe('a song taken back or forward', () => {
   })
 })
 
+describe('a long song', () => {
+  it('is judged from its first line, nine minutes on', () => {
+    const verse = sung(0.2)
+    const frames = Array.from({ length: 25 }, (_, n) =>
+      verse.map((f) => ({ ...f, time: f.time + n * END })),
+    ).flat()
+    const { run } = pushAll(frames)
+    expect(run.rejudge(0.2)[0].time).toBeLessThan(3)
+  })
+})
+
 describe('the rests of the song', () => {
   /** The band under it all, as speakers send it into a microphone. */
   const band = (time: number): number => hz(45 + (Math.floor(time * 2) % 5))

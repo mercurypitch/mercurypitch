@@ -60,8 +60,9 @@ const TRIED = Array.from({ length: 16 }, (_, n) => n / 30)
 const ENOUGH_ON_NOTE = 60
 /** How many more of them than at the usual delay it takes to leave that. */
 const BETTER = 1.03
-/** A long song at thirty frames a second; the oldest go first past it. */
-const MAX_FRAMES = 12_000
+/** A quarter of an hour at thirty frames a second, for a score of the whole
+    song at its end; the oldest go first past it. */
+const MAX_FRAMES = 30_000
 const DROP_AT_ONCE = 1_000
 /** A rest starts this long after the song's last note, for a singer who holds
     it, and ends this long before the next, for one who comes in early. */
