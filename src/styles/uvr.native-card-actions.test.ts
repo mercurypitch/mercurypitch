@@ -11,6 +11,13 @@
 // not the row wraps. Each stays a full touch target, as the row was while
 // the web's picker stood in it.
 //
+// A row is not always as wide as those words. A phone on its side is wider
+// than 600 px, so the list kept the desktop's three columns, and at 844 and
+// 852 px the button ran 19 to 21 px past its card and the list scrolled
+// sideways. There a list with the button takes two columns, and no action
+// is wider than its row: words that need more, in a longer language, wrap
+// inside it.
+//
 // jsdom applies no CSS, so what the rules say is read from the sheet.
 
 import { readFileSync } from 'node:fs'
@@ -38,8 +45,14 @@ function declared(selector: string, property: string): string[] {
 }
 
 describe("a native song card's actions", () => {
-  it('never narrow past their own words on a row that holds the room button', () => {
-    expect(declared(ROOM_ROW, 'min-width')).toEqual(['max-content'])
+  it('never narrow past their own words, nor run past the row, where it holds the room button', () => {
+    expect(declared(ROOM_ROW, 'min-width')).toEqual(['fit-content'])
+  })
+
+  it("wrap the room button's words where they need more than the row", () => {
+    expect(declared('.session-result-btn-room', 'white-space')).toEqual([
+      'normal',
+    ])
   })
 
   it('stay a full touch target on that row', () => {
@@ -48,6 +61,16 @@ describe("a native song card's actions", () => {
 
   it('wrap onto a second line when the row cannot hold both', () => {
     expect(declared('.session-result-actions', 'flex-wrap')).toEqual(['wrap'])
+  })
+
+  it('have half the list to themselves from a phone on its side to a tablet held upright', () => {
+    const [, between] =
+      /@media \(min-width: 601px\) and \(max-width: 900px\) \{\s*(\.history-list:has\(\.session-result-btn-room\) \{[^{}]*\})/.exec(
+        SHEET,
+      ) ?? []
+    expect(between).toMatch(
+      /\sgrid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/,
+    )
   })
 
   it("leave the web's phone row as it was: an action there may narrow to 8.5rem", () => {
