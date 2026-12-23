@@ -1,0 +1,239 @@
+// ============================================================
+// createFirstVerse: when the song stops, for whom, and what comes after
+// ============================================================
+
+import { createRoot, createSignal } from 'solid-js'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { demoSessionId } from '@/lib/example-session'
+import type { StageRun } from '@/lib/stage-run'
+import type { VerseScore } from '@/lib/verse-score'
+import type { FirstVerse, Verse } from './first-verse'
+import { createFirstVerse, firstVerseOf, forgetKeepGoing, keepsGoing, } from './first-verse'
+
+const VERSE: Verse = { firstLine: 10, end: 30, resume: 28.5 }
+const SUNG: VerseScore = {
+  heard: 'singer',
+  accuracyPct: 62,
+  bestLine: { text: 'Lay, and put your weary soul to rest', accuracyPct: 81 },
+}
+
+let dispose = (): void => undefined
+afterEach(() => {
+  dispose()
+  forgetKeepGoing()
+})
+
+/** A song on stage, its clock and its singer in the test's hands. */
+function song(
+  given: { verdict?: VerseScore; firstLineAt?: number | null } = {},
+) {
+  const [elapsed, setElapsed] = createSignal(5)
+  const [playing, setPlaying] = createSignal(true)
+  const [micOn, setMicOn] = createSignal(true)
+  const did: string[] = []
+  let verdict = given.verdict ?? SUNG
+  const run: StageRun = {
+    playing,
+    elapsed,
+    firstLine: () =>
+      given.firstLineAt === null
+        ? null
+        : { time: given.firstLineAt ?? 10, text: 'Lay' },
+    micOn,
+    openMic: async () => {
+      did.push('mic')
+      setMicOn(true)
+      return true
+    },
+    score: (from, to) => {
+      did.push(`score ${from}-${to}`)
+      return verdict
+    },
+    hold: () => {
+      did.push('hold')
+      setPlaying(false)
+    },
+    playFrom: (sec) => {
+      did.push(`play ${sec}`)
+      setElapsed(sec)
+      setPlaying(true)
+    },
+    startOver: () => did.push('over'),
+    recording: () => 'recording',
+    recordingNote: () => '',
+    keepRecording: () => undefined,
+  }
+  const onScored = vi.fn()
+  const onSongHeard = vi.fn()
+  let verse!: FirstVerse
+  createRoot((end) => {
+    dispose = end
+    verse = createFirstVerse({ run, verse: VERSE, onScored, onSongHeard })
+  })
+  return {
+    verse,
+    did,
+    onScored,
+    onSongHeard,
+    setPlaying,
+    setMicOn,
+    seek: setElapsed,
+    sings: (next: VerseScore) => {
+      verdict = next
+    },
+    /** The song plays on to here, a frame at a time. */
+    playTo: (to: number) => {
+      for (let t = elapsed(); t < to && playing(); t += 1 / 30) setElapsed(t)
+      if (playing()) setElapsed(to)
+    },
+  }
+}
+
+describe('where the song stops', () => {
+  it('stops at the end of the verse, with its score', () => {
+    const { verse, did, onScored, playTo } = song()
+    playTo(29.9)
+    expect(did).toEqual([])
+    expect(verse.score()).toBeNull()
+
+    playTo(40)
+
+    expect(did).toEqual(['score 10-30', 'hold'])
+    expect(verse.score()).toEqual(SUNG)
+    expect(verse.lastTime()).toBeNull()
+    expect(onScored).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves a seek over that place alone, and stops for the verse sung after it', () => {
+    const { verse, did, seek, playTo } = song()
+    playTo(12)
+    seek(50)
+    playTo(52)
+    expect(did).toEqual([])
+
+    seek(20)
+    playTo(40)
+    expect(verse.score()).toEqual(SUNG)
+  })
+
+  it('plays on for a listener', () => {
+    const { did, setMicOn, playTo } = song()
+    setMicOn(false)
+    playTo(40)
+    expect(did).toEqual([])
+  })
+
+  it('plays on when too little was sung to say', () => {
+    const { verse, did, onScored, playTo } = song({
+      verdict: { heard: 'little' },
+    })
+    playTo(40)
+    expect(did).toEqual(['score 10-30'])
+    expect(verse.score()).toBeNull()
+    expect(onScored).not.toHaveBeenCalled()
+  })
+
+  it('plays on when the microphone heard the song, and says so once', () => {
+    const { verse, did, sings, seek, onScored, onSongHeard, playTo } = song({
+      verdict: { heard: 'song' },
+    })
+    playTo(40)
+    expect(did).toEqual(['score 10-30'])
+    expect(onScored).not.toHaveBeenCalled()
+    seek(20)
+    playTo(40)
+    expect(onSongHeard).toHaveBeenCalledTimes(1)
+
+    // The headphones went on, and the verse is sung once more.
+    seek(20)
+    sings(SUNG)
+    playTo(40)
+    expect(verse.score()).toEqual(SUNG)
+  })
+
+  it('leaves a song alone whose lyrics are not the ones it knows', () => {
+    const later = song({ firstLineAt: 14 })
+    later.playTo(40)
+    expect(later.did).toEqual([])
+    dispose()
+
+    const none = song({ firstLineAt: null })
+    none.playTo(40)
+    expect(none.did).toEqual([])
+  })
+})
+
+describe('the ways on', () => {
+  it('sings the verse again from just before its first line, and has the last score to beat', async () => {
+    const { verse, did, sings, playTo } = song()
+    playTo(40)
+    did.length = 0
+
+    await verse.again()
+
+    expect(did).toEqual(['over', 'play 5'])
+    expect(verse.score()).toBeNull()
+    expect(verse.lastTime()).toBe(62)
+
+    sings({ heard: 'singer', accuracyPct: 71, bestLine: null })
+    playTo(40)
+    expect(verse.score()?.accuracyPct).toBe(71)
+    expect(verse.lastTime()).toBe(62)
+
+    await verse.again()
+    expect(verse.lastTime()).toBe(71)
+  })
+
+  it('turns the microphone back on for the next go, if it went off under the card', async () => {
+    const { verse, did, setMicOn, playTo } = song()
+    playTo(40)
+    setMicOn(false)
+    did.length = 0
+
+    await verse.again()
+
+    expect(did).toEqual(['mic', 'over', 'play 5'])
+  })
+
+  it('goes on with the song, and stops nobody again on this visit', () => {
+    const first = song()
+    first.playTo(40)
+    first.did.length = 0
+
+    first.verse.keepGoing()
+
+    expect(first.did).toEqual(['play 28.5'])
+    expect(first.verse.score()).toBeNull()
+    expect(keepsGoing()).toBe(true)
+    first.playTo(60)
+    expect(first.did).toEqual(['play 28.5'])
+    dispose()
+
+    const next = song()
+    next.playTo(40)
+    expect(next.did).toEqual([])
+  })
+
+  it('does nothing without a card to answer', async () => {
+    const { verse, did } = song()
+    verse.keepGoing()
+    await verse.again()
+    expect(did).toEqual([])
+    expect(keepsGoing()).toBe(false)
+  })
+})
+
+describe('the songs that have a first verse', () => {
+  beforeEach(() => forgetKeepGoing())
+
+  it('are the three examples, each stopped after its first line and before it goes on', () => {
+    for (const slug of ['karaoke-night', 'josephine', 'nothing-in-the-dark']) {
+      const verse = firstVerseOf(demoSessionId(slug))
+      expect(verse, slug).not.toBeNull()
+      expect(verse!.end - verse!.firstLine).toBeGreaterThan(20)
+      expect(verse!.resume).toBeLessThanOrEqual(verse!.end)
+      expect(verse!.end - verse!.resume).toBeLessThan(2)
+    }
+    expect(firstVerseOf('my-own-song')).toBeNull()
+  })
+})

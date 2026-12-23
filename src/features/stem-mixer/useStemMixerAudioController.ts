@@ -343,6 +343,7 @@ export interface StemMixerAudioController {
   // Transport
   handlePlay: () => void
   handlePause: () => void
+  handleFadeOut: () => void
   /**
    * The shared clock is about to stop: a playing song pauses with its fade.
    * Returns the milliseconds the fade needs before the clock may stop, the
@@ -442,7 +443,10 @@ export const STEM_STOP_SLACK_SECS = 0.03
  * A fade out and its slack, by the wall clock: what a stopping clock waits,
  * before the key shifter's own latency is added (disconnectSources).
  */
-const RELEASE_MS = Math.round(FADE_OUT_MS + STEM_STOP_SLACK_SECS * 1000)
+const releaseMs = (fadeMs: number): number =>
+  Math.round(fadeMs + STEM_STOP_SLACK_SECS * 1000)
+/** A pause the song makes by itself, for a card: the music goes, not stops. */
+const SLOW_FADE_OUT_MS = 1200
 
 /**
  * Close one stem's gain with the documented release shape
@@ -1730,7 +1734,7 @@ export const useStemMixerAudioController = (
 
   /** When the last fade of a playing song ends, by the wall clock. */
   let releaseUntil = 0
-  const disconnectSources = () => {
+  const disconnectSources = (fadeOutMs: number = FADE_OUT_MS) => {
     const ctx = audioCtx
 
     const nodesToDisconnect = deps.tracks().map((track) => ({
@@ -1742,14 +1746,14 @@ export const useStemMixerAudioController = (
 
     if (ctx) {
       const now = ctx.currentTime
-      const fadeOutSecs = FADE_OUT_MS / 1000
+      const fadeOutSecs = fadeOutMs / 1000
       const stopTime = now + fadeOutSecs + STEM_STOP_SLACK_SECS
       if (playing()) {
         // The fade is on the stem gains, upstream of the key shifter, which
         // plays on for its own latency after they shut: waiting for the stems
         // alone stops the clock with the shifter's output still at level.
         const shifterTailMs = Math.ceil(keyControl.latencySec() * 1000)
-        releaseUntil = Date.now() + RELEASE_MS + shifterTailMs
+        releaseUntil = Date.now() + releaseMs(fadeOutMs) + shifterTailMs
       }
       for (const nodes of nodesToDisconnect) {
         if (nodes.gainNode) {
@@ -1822,7 +1826,7 @@ export const useStemMixerAudioController = (
           /* */
         }
       }
-    }, FADE_OUT_MS + 50)
+    }, fadeOutMs + 50)
   }
 
   /** New sources from the playhead, through the transport's own fades. */
@@ -2052,7 +2056,7 @@ export const useStemMixerAudioController = (
     })
   }
 
-  const handlePause = () => {
+  const pauseOver = (fadeOutMs: number) => {
     const wasPlaying = playing()
     stopStartCheck()
     restartTurn += 1
@@ -2061,7 +2065,7 @@ export const useStemMixerAudioController = (
     catchUpClocks()
     pauseOffset = elapsed()
     if (wasPlaying) sayTransport('pause')
-    disconnectSources()
+    disconnectSources(fadeOutMs)
     setPlayingLocal(false)
     cancelAnimationFrame(rafId)
     const { canvas } = deps
@@ -2072,6 +2076,9 @@ export const useStemMixerAudioController = (
     canvas.drawLiveWaveform()
     deps.onPlaybackPaused?.()
   }
+  const handlePause = () => pauseOver(FADE_OUT_MS)
+  /** A pause nobody pressed: the music fades out behind what comes up. */
+  const handleFadeOut = () => pauseOver(SLOW_FADE_OUT_MS)
 
   // The shared clock is about to stop: the app leaving with nothing to keep
   // the song playing there, or the page hiding without a hold. A clock that
@@ -2629,6 +2636,7 @@ export const useStemMixerAudioController = (
     addExtraStem,
     handlePlay,
     handlePause,
+    handleFadeOut,
     prepareToSuspend,
     releaseLeft,
     positionNow,
