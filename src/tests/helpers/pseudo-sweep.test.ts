@@ -44,6 +44,14 @@ describe('plainEnglish', () => {
     ])
   })
 
+  it('reports a number code wrote by hand, however deep it was handed in', () => {
+    const root = page(
+      '<p>⟦⟦Ɓéšţ 9.4 š··⟧ öñ A3··⟧</p><p>⟦⟦Ɓéšţ 9٫4 š··⟧ öñ A3··⟧</p>',
+    )
+
+    expect(plainEnglish(root)).toEqual(['⟦⟦Ɓéšţ 9.4 š··⟧ öñ A3··⟧'])
+  })
+
   it('lets the names it is given and note names stand, as the sweep does', () => {
     const root = page(
       '<p>Nocturne Studio</p><p>C4</p><p>Mercury Pitch Cloud</p>',

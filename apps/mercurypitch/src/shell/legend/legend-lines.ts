@@ -16,7 +16,7 @@
 
 import type { WeeklyTier } from '@/features/challenges/weekly-attempt'
 import type { ArchivedWeeklyChallenge, WeeklyBoard, } from '@/features/challenges/weekly-service'
-import { formatDate } from '@/lib/i18n/format'
+import { formatDate, formatPlain } from '@/lib/i18n/format'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { VOICE_NAMES } from '@/lib/voice-names.messages'
 import type { VocalRangePreset } from '@/stores/settings-store'
@@ -77,11 +77,15 @@ export function rangeLine(
 /** How many sang it, and finished it. */
 export function countsLine(board: WeeklyBoard): string | null {
   if (board.attemptedCount <= 0) return null
-  const sang = LEGEND_ROOM.sang(board.attemptedCount)
+  const sang = LEGEND_ROOM.sang(board.attemptedCount, {
+    n: formatPlain(board.attemptedCount),
+  })
   return board.completedCount > 0
     ? LEGEND_ROOM.counts({
         sang,
-        completed: LEGEND_ROOM.completed(board.completedCount),
+        completed: LEGEND_ROOM.completed(board.completedCount, {
+          n: formatPlain(board.completedCount),
+        }),
       })
     : sang
 }
@@ -99,7 +103,11 @@ export function standingLine(board: WeeklyBoard): string | null {
   if (you.beatFounder) return LEGEND_ROOM.beatFounder({ best })
   if (board.rankedCount > 0 && you.percentile > 0) {
     const top = Math.max(1, Math.round(you.percentile))
-    return LEGEND_ROOM.bestInTop(board.rankedCount, { best, top })
+    return LEGEND_ROOM.bestInTop(board.rankedCount, {
+      best,
+      top,
+      n: formatPlain(board.rankedCount),
+    })
   }
   return LEGEND_CARD.best({ best })
 }

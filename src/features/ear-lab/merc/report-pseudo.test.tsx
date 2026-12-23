@@ -125,6 +125,13 @@ const SCENES: Record<string, { record?: () => void; range?: string }> = {
       daysAgo(2, () => seal(12))
     },
   },
+  // So near each other that the trace's axis ends at tenths of a cent.
+  'with two readings of Hairline under a cent apart': {
+    record: () => {
+      daysAgo(9, () => reading('hairline', 9.4))
+      reading('hairline', 8.8)
+    },
+  },
 }
 
 /** The charts the page has no record for, whole. */

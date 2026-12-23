@@ -2620,12 +2620,12 @@ before it is saved.
 **Rule:** for a slot whose width comes from its own text, lengthen what it is sized from (the hidden copy and the card together) and lay it out again (the layer's `resize` listener), or take the cap from the code; the room is the cap less the padding and the edge (214 px for a tooltip at 390 px).
 **See:** `src/components/demo-kit/DemoLayer.tsx` (`MAX_TIP_WIDTH`), `src/features/long-note/demo/demo-cues.messages.ts`
 
-### Keep a number's `toFixed` while its words move
+### Keep a number's `toFixed`: `Intl` rounds a half the other way
 
 **Symptom:** moving Leap's and Home note's time on average to `formatNumber(seconds, { maximumFractionDigits: 1 })` turned "0.3 s" into "0.4 s" for 0.35 s, which the pin tests caught, and put 336 bytes on Drum Night's first paint, which had 576 to spare under its ceiling.
 **Cause:** `toFixed` rounds the number as stored (0.35 is 0.34999...), down; `Intl.NumberFormat` rounds the shortest decimal that names it, "0.35", half up. And the web build put everything under `src/lib/i18n/` in the `i18n` chunk that Drum Night loads first, so the first room to import `format.ts` brought it there (it has a chunk of its own now, `language-format`).
-**Rule:** a move keeps a number written as code wrote it, and the message takes the string; its formatting is the next phase's. When a decimal does move to `formatNumber`, format `Number(value.toFixed(n))`, pin the half-way values (0.35, 1.25, 2.25), and measure Drum Night's first paint.
-**See:** `src/features/leap/leap-run.ts` (`detailLine`), `src/features/leap/leap-english.test.tsx`
+**Rule:** round with `toFixed` as before and let `format.ts` change the marks alone: `formatFixed(value, n)`, or `formatPlain` and `formatHundredths` where nothing is left to round. Never hand `formatNumber` or `formatPercent` a value that is still to be rounded, pin the half-way values (0.35, 1.25, 2.25), and measure Drum Night's first paint when a file it loads first starts to write a number.
+**See:** `src/lib/i18n/format.ts` (`formatFixed`), its grid in `src/lib/i18n/format.test.ts`, `src/features/leap/leap-run.ts` (`detailLine`)
 
 ### Draw a value beside a line's words as text of its own, as the base did
 
@@ -2667,7 +2667,7 @@ before it is saved.
 **Symptom:** once the Ear Lab's drill names were messages, the store shots' suite listed no tests: "Cannot read properties of undefined (reading 'VITE_PORTABLE_CONSOLE')".
 **Cause:** `apps/mercurypitch/shots/fixtures.ts` loads `src/lib/ear/drills.ts` into Playwright's Node process, which has no `import.meta.env`, and `copy.ts` read a key of it as the module loaded. The obvious cure, `import.meta.env?.VITE_PORTABLE_CONSOLE`, ships the branch it guards: a build folds a key it does not define only where a plain dot reads it, and the web build does not define that one, so with the `?.` it kept the pseudo-language.
 **Rule:** ask for `import.meta.env?.MODE !== undefined` first, which every build answers as it is built, and leave the reads after it their plain dots. Prove both halves: the suite lists in Node, and a build with the key undefined holds nothing of the branch.
-**See:** `src/lib/i18n/copy.ts` (`PSEUDO_AVAILABLE`), `scripts/playwright-list.test.mjs`
+**See:** `src/lib/i18n/pseudo.ts` (`PSEUDO_AVAILABLE`), `scripts/playwright-list.test.mjs`
 
 ### Clear a play's timers when it ends, not only when it is cut short
 
@@ -2696,6 +2696,13 @@ before it is saved.
 **Cause:** the walk waited for a status line that was not empty, and the line of the state before it already was one. In the pseudo-language that line is as clean as the one under test, so nothing failed.
 **Rule:** open each state in English, wait for its whole English line, then change the language and sweep. Start each row of the walk's table with that line, and `neverAsked` (CONVENTIONS section 9) lists a message no state came to.
 **See:** `src/lib/use-midi-song-picker-pseudo.test.ts` (`LINES`, `changed`)
+
+### Walk every screen of a test in Spanish before its first case
+
+**Symptom:** a test drew the Ear Lab's screens in Spanish, a screen to a case. The first case held; from the second on the screens spoke English ("reading, 40%").
+**Cause:** after each test the setup files forget every catalog (`forgetCatalogs`). A catalog registers as its module runs, which happens once in a file, so a second `loadLocale('es')` brings nothing back and the words fall back to English.
+**Rule:** load the language once in `beforeAll`, draw all the screens there, keep what each said, and let the cases read that.
+**See:** `src/features/ear-lab/merc/numbers-spanish.test.tsx` (`beforeAll`), `src/tests/setup-common.ts`
 
 ### Keep a measuring probe from widening a phone's page
 

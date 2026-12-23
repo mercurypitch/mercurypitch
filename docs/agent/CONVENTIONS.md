@@ -263,6 +263,10 @@ requests: the English move, then the translation.
    Where a message fills another's placeholder (a room's name in a door's),
    sweep with `plainEnglish` (`src/tests/helpers/pseudo-sweep.ts`), which
    reads the nested brackets that `untranslatedText` reads flat.
+5. Ask of each line: does it draw a number? A decimal, a percentage and a
+   count that can pass 9,999 are written by `src/lib/i18n/format.ts`, never
+   by `toFixed` or a `%` in code ("A number", below). The walk of step 4
+   reports one written by hand.
 
 **The messages.**
 
@@ -671,10 +675,34 @@ value beside words.**
   the fields of the line being drawn; the ids, the picking and the filling
   stay the kit's (`src/features/leap/merc-lines.ts`). Echo's lines pick
   theirs in the room, with `write(fields)` (above).
-- A number in a message (a time on average, a count) is written by code
-  as before, `toFixed(1)` or plain digits, and the message takes the
-  string: a number's formatting is the next phase's (MISTAKES says why).
-  A list a screen reader hears is joined by code with ", ", as the
+- A number is written in the app language's marks ("9,4", "88 %" and
+  "10.000" in Spanish) by `src/lib/i18n/format.ts`, whether a message takes
+  it or it stands alone: `formatFixed(seconds, 1)` for a decimal,
+  `formatHundredths(88)` for a percentage, `formatPlain(count)` for a count
+  that can pass 9,999, `percentSign()` for a sign drawn apart from its
+  figure, and `localizeFigures(text)` for a text that was stored with its
+  number in it, as it is drawn (`merc/TodayDone.tsx` in the Ear Lab). They
+  keep the digits `toFixed` and `String` write and change the marks alone, so
+  the English stays the same to the character and the rounding stays the
+  code's (MISTAKES says why). Markup that has `{score}%` becomes
+  `{score}{percentSign()}`, two texts as before: as one text the browser sets
+  the sign a hair to the side, and the English pictures differ
+  (`legend/LegendDoor.tsx`). A `plural` writes its count as plain digits, so
+  hand it the figure as well:
+  `LEAGUES.points(points, { n: formatPlain(points) })`.
+  A whole number that stays under 10,000 goes in as it is, and a rating and
+  the Mercury Index are plain digits in every language. A clock time, a
+  version, a note, a bar with its beat ("3.2"), a price the store writes,
+  and what is stored, compared or copied for support are no numbers here.
+- In the pseudo-language a number has marks no code types ("9٫4", "88٪",
+  "10٬000"), a message's own too, so each sweep reports one that code wrote
+  by hand, inside a message's brackets as well. A walk over a screen that is
+  not moved yet is listed with its reason in
+  `src/tests/helpers/numbers-by-hand.ts`, which only gets shorter. A message
+  keeps its own percent sign ("{pct}% lit"), and code writes one only where
+  no message has it. An area's test in Spanish reads its real screens with
+  `englishNumbersIn` (`src/tests/helpers/english-numbers.ts`).
+- A list a screen reader hears is joined by code with ", ", as the
   Storage screen's bar is, and its translator note says so
   (`chordsSaid` in `home-note.messages.ts`).
 - A day or a list of names is written by `formatDate`, `formatDay` or
@@ -1023,7 +1051,7 @@ loads.**
   so it has no budget.
 - A file Playwright loads into Node may read messages: the store shots'
   `apps/mercurypitch/shots/fixtures.ts` reads the Ear Lab's drills, and
-  `copy.ts` asks for the build's env before it reads it
+  `pseudo.ts` asks for the build's env before it reads it
   ([MISTAKES.md](MISTAKES.md)). No pull request runs the shots, so
   `scripts/playwright-list.test.mjs` lists them, and it is what catches a
   break. A script that plain `node` runs still cannot load a messages

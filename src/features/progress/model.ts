@@ -10,6 +10,7 @@ import { countActivity } from '@/db/services/user-activity-service'
 import type { VoiceprintRecord } from '@/db/services/voiceprint-service'
 import type { StoredChallengeTrace } from '@/features/challenges/challenge-trace'
 import { activityByDay, localDayKey, } from '@/features/practice-intelligence/practice-activity'
+import { formatHundredths, formatPlain } from '@/lib/i18n/format'
 import { markLine, markName } from '@/lib/mark-words'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { PROGRESS_COVERAGE } from './progress-coverage.messages'
@@ -776,7 +777,7 @@ export function challengeIdForRecord(
 }
 
 function signed(value: number): string {
-  return `${value > 0 ? '+' : ''}${value}`
+  return `${value > 0 ? '+' : ''}${formatPlain(value)}`
 }
 
 function changeBy(
@@ -907,7 +908,8 @@ function buildMomentCandidates(input: {
         return PROGRESS_MOMENT.best({ name: newestPersonalBest.melodyName })
       },
       get detail() {
-        return PROGRESS_MOMENT.bestBy(newestPersonalBest.improvement ?? 0)
+        const by = newestPersonalBest.improvement ?? 0
+        return PROGRESS_MOMENT.bestBy(by, { n: formatPlain(by) })
       },
       occurredAt: newestPersonalBest.occurredAt,
       recordId: newestPersonalBest.recordId,
@@ -977,7 +979,10 @@ function buildMomentCandidates(input: {
         const name = challengeRecord.melodyName
         return challengeScore === null
           ? name
-          : PROGRESS_MOMENT.scored({ percent: `${challengeScore}%`, name })
+          : PROGRESS_MOMENT.scored({
+              percent: formatHundredths(challengeScore),
+              name,
+            })
       },
       get detail() {
         return PROGRESS_MOMENT.challengeLine(
@@ -1037,7 +1042,9 @@ function buildMomentCandidates(input: {
       get headline() {
         return latestScore === null
           ? PROGRESS_MOMENT.latest
-          : PROGRESS_MOMENT.latestScored({ percent: `${latestScore}%` })
+          : PROGRESS_MOMENT.latestScored({
+              percent: formatHundredths(latestScore),
+            })
       },
       detail: latest.melodyName,
       occurredAt: occurredAt(latest),
@@ -1117,7 +1124,8 @@ function buildCoverage(input: {
             ? input.sessionsAvailable === null
               ? PROGRESS_COVERAGE.sessionsLatest(loaded)
               : PROGRESS_COVERAGE.sessionsLatestOf(input.sessionsAvailable, {
-                  loaded,
+                  n: formatPlain(input.sessionsAvailable),
+                  loaded: formatPlain(loaded),
                 })
             : PROGRESS_COVERAGE.sessions
       },

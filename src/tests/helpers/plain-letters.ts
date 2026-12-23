@@ -10,6 +10,7 @@
 // marks each letter of the layer's own words, so a plain one, inside a
 // message or outside, was written by something else.
 
+import { holdsNumberByHand } from '@/lib/i18n/testing'
 import { outsideMessages } from './pseudo-sweep'
 import { saidIn } from './said-in'
 
@@ -27,6 +28,7 @@ export function holdsPlain(
   text: string,
   names: readonly string[] = [],
 ): boolean {
+  if (holdsNumberByHand(text, names)) return true
   let rest = text
   for (const name of names) rest = rest.split(name).join(' ')
   rest = rest.replace(NOTE_NAME, ' ')

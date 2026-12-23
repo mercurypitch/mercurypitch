@@ -32,7 +32,7 @@ import type { EarBankItem } from '@/lib/ear/banks'
 import type * as ItemBank from '@/lib/ear/item-bank'
 import type * as Phrase from '@/lib/ear/phrase'
 import { PSEUDO_LOCALE } from '@/lib/i18n/locale'
-import { withLocale } from '@/lib/i18n/testing'
+import { holdsNumberByHand, withLocale } from '@/lib/i18n/testing'
 import type * as NativeBuild from '@/lib/native-build'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import { setEarAnswerMode } from '@/stores/ear-lab-store'
@@ -224,11 +224,13 @@ const walk = walksThrough(SCENES, {
 const SYLLABLE = /(?<![A-Za-z])(?:Do|Re|Mi|Fa|Sol|La|Ti)(?![A-Za-z])/gu
 /** The chords of the cadence that plants the key, as the chain draws them. */
 const NUMERAL = /^(?:I|IV|V)$/u
-/** The lines in which a plain letter is left once the data is taken out. */
+/** The lines in which a plain letter is left once the data is taken out, or a
+ *  number in the marks code types. */
 const inEnglish = (lines: Iterable<string>): string[] =>
   [...lines].filter(
     (line) =>
-      !NUMERAL.test(line) && /[a-z]/iu.test(line.replaceAll(SYLLABLE, '')),
+      holdsNumberByHand(line) ||
+      (!NUMERAL.test(line) && /[a-z]/iu.test(line.replaceAll(SYLLABLE, ''))),
   )
 
 function startOver(): void {

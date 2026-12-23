@@ -19,6 +19,7 @@ import { useEngines } from '@/contexts/EngineContext'
 import { findThresholdDrill } from '@/lib/ear/drills'
 import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { HAIRLINE_TIMING } from '@/lib/ear/timing'
+import { formatFixed } from '@/lib/i18n/format'
 import { latestThresholdReading } from '@/stores/ear-lab-store'
 import { playToneFor } from './ear-sound'
 import type { PadState } from './EarStage'
@@ -140,7 +141,8 @@ export function HairlineDrill(props: HairlineDrillProps): JSX.Element {
   /** The higher tone, as the loupe and the verdict's messages name it. */
   const higherTone = () => (higherFirst() ? 'first' : 'second')
   /** A gap with its sign: "12.5¢". */
-  const gapOf = (cents: number) => `${cents.toFixed(1)}${EAR_DRILLS.shortCents}`
+  const gapOf = (cents: number) =>
+    `${formatFixed(cents, 1)}${EAR_DRILLS.shortCents}`
   const gap = () => gapOf(run.level())
 
   const padState = (choice: 1 | 2): PadState => {

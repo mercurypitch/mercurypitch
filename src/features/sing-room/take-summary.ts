@@ -19,9 +19,9 @@
 // test cannot check. `SingTakeSheet` is a presentation of this and nothing
 // more, and a desktop surface that wants the same numbers calls the same
 // function rather than growing its own. The one thing it reads is its words:
-// the count, the range and the sentence are `sing-take.messages.ts`'s, which
-// follow the app language through a signal. The numbers and their units stay
-// written here.
+// the count, the range and the sentence are `sing-take.messages.ts`'s and a
+// duration's unit is `Intl`'s, which follow the app language through a
+// signal. The numbers are rounded here.
 //
 // The definitions, each of which is a decision and not an implementation
 // detail:
@@ -45,7 +45,7 @@
 //                   drags a mean and cannot move the 80th.
 //   under 3 seconds nothing. No sheet, nothing to keep (brief §5).
 
-import { formatDay } from '@/lib/i18n/format'
+import { formatDay, formatUnit } from '@/lib/i18n/format'
 import { midiToNote } from '@/lib/scale-data'
 import { SING_TAKE } from './sing-take.messages'
 
@@ -377,11 +377,16 @@ function binPercentile(
   return bins.length - 1
 }
 
-/** `3 min` / `12 sec` — the end card's own unit, never a clock face. */
+/**
+ * `3 min` / `12 sec`, in the app language's short unit (`12 s` in Spanish):
+ * the end card's own, never a clock face.
+ */
 export function formatTakeDuration(durationMs: number): string {
   const seconds = Math.max(0, Math.round(durationMs / 1000))
-  if (seconds < 60) return `${seconds} sec`
-  return `${Math.max(1, Math.round(seconds / 60))} min`
+  if (seconds < 60) return formatUnit(seconds, 'second')
+  return formatUnit(Math.max(1, Math.round(seconds / 60)), 'minute', {
+    useGrouping: false,
+  })
 }
 
 /** `2 takes` / `1 take`. */

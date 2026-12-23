@@ -13,6 +13,7 @@ import { useEngines } from '@/contexts/EngineContext'
 import { DESK_DRILLS, lowShelf } from '@/lib/ear/desk'
 import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { DESK_TIMING } from '@/lib/ear/timing'
+import { formatFixed } from '@/lib/i18n/format'
 import { latestThresholdReading } from '@/stores/ear-lab-store'
 import type { DeskDrillProps } from './ColourDrill'
 import { AT_THE_DESK } from './desk-drills.messages'
@@ -116,7 +117,8 @@ export function WeightDrill(props: DeskDrillProps): JSX.Element {
     return null
   }
 
-  const shelf = () => `${run.level().toFixed(1)} ${EAR_DRILLS.shortDecibels}`
+  const shelf = () =>
+    `${formatFixed(run.level(), 1)} ${EAR_DRILLS.shortDecibels}`
 
   return (
     <ThresholdDrillView

@@ -22,7 +22,7 @@
 import type { JSX } from 'solid-js'
 import { createEffect, createSignal, onMount, Show, untrack } from 'solid-js'
 import { calibrationDueAt } from '@/lib/ear/calibration'
-import { findThresholdDrill, formatThresholdReading } from '@/lib/ear/drills'
+import { findThresholdDrill } from '@/lib/ear/drills'
 import { EAR_LAB_WITH_MERC } from '@/lib/native-build'
 import { useArmingCue } from './arming-cue'
 import { IconPlay, IconSeal } from './ear-icons'
@@ -31,6 +31,7 @@ import type { StageKey, StageReserve } from './EarStage'
 import { ConsoleLead, ConsoleNote, EndPlate, PlateBadge, PlateLine, PlayPad, TurnsStrip, } from './EarStage'
 import styles from './EarStage.module.css'
 import { dateLabel } from './instruments'
+import { readingText } from './reading-text'
 import { useLastCall } from './reveal-pacing'
 import type { RoomBeat, StageRoom, ThresholdPlate, TracePoint, } from './stage-room'
 import { takeRoomStart } from './stage-room'
@@ -121,9 +122,9 @@ export function ThresholdDrillView(
   const compact = useCompactStage()
 
   /** A reading, or a level in the reading's unit, as every place that
-   *  shows a reading writes it (formatThresholdReading). */
+   *  shows a reading writes it (readingText). */
   const formatValue = (value: number): string =>
-    formatThresholdReading(props.drillId, value)
+    readingText(props.drillId, value)
 
   const name = () => (ritual() ? THRESHOLD_DRILL.calibration : props.title)
   const mode = () => {

@@ -13,6 +13,7 @@
 // streak), and the level's best takes it when it beats the last.
 
 import { EXERCISE_HOME_NOTE_LIGHTHOUSE } from '@/lib/domain/exercise-contracts'
+import { formatFixed } from '@/lib/i18n/format'
 import { recordExerciseResult } from '@/stores/exercise-history-store'
 import type { ExerciseLevel } from '@/stores/exercise-level'
 import { recordHomeNoteBest } from '@/stores/home-note-store'
@@ -61,7 +62,7 @@ export function summarizeRun(
 /** The result's line under the count: how quickly, or how close. */
 export function detailLine(summary: HomeNoteSummary): string | null {
   if (summary.seconds === null) return null
-  return HOME_NOTE.detail({ seconds: summary.seconds.toFixed(1) })
+  return HOME_NOTE.detail({ seconds: formatFixed(summary.seconds, 1) })
 }
 
 /** A landing quick enough to say so. */

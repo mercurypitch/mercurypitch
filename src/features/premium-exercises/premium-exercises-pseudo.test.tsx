@@ -120,7 +120,7 @@ describe('the exercise picker in the pseudo-language', () => {
       )?.textContent
     // Long note's best on its note, a message holding Long note's own.
     expect(meta('long-note-lantern')).toMatch(
-      /^⟦⟦\D*9\.4 s[·\s]*⟧\D*A3[·\s]*⟧$/su,
+      /^⟦⟦\D*9٫4 s[·\s]*⟧\D*A3[·\s]*⟧$/su,
     )
     expect(meta('echo-stars')).toMatch(/^⟦\D*18\D+20[·\s]*⟧$/su)
     expect(meta('ng-slides-bridge')).toMatch(/^⟦\D*94\D*⟧$/su)

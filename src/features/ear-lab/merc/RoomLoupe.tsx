@@ -25,6 +25,7 @@ import type { JSX } from 'solid-js'
 import { createEffect, createSignal, createUniqueId, For, on, Show, } from 'solid-js'
 import type { VernierLoupeProps } from '@/features/ear-lab/VernierLoupe'
 import { EAR_DRILLS } from '@/lib/ear/drills.messages'
+import { formatFixed } from '@/lib/i18n/format'
 import { useStageClock } from './lit/clock'
 import { circleD, sineD, tenth } from './lit/draw'
 import { Glow, LitDefs, litIds, paint, TEAL_PALE, WHITE } from './lit/kit'
@@ -94,7 +95,7 @@ export function RoomLoupe(props: VernierLoupeProps): JSX.Element {
   /** Only at x1, past about 104 cents: the words go in between. */
   const wide = () => inGlass() * 2 > BAND
 
-  const readout = () => inCents(gap().toFixed(1))
+  const readout = () => inCents(formatFixed(gap(), 1))
   const higherName = () => ROOM_LOUPE.higher(props.reveal ?? 'second')
   const higherTone = (): 1 | 2 | null =>
     props.reveal === null ? null : props.reveal === 'first' ? 1 : 2

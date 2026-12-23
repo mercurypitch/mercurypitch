@@ -13,7 +13,6 @@ import type { JSX } from 'solid-js'
 import { createEffect, createSignal, Show } from 'solid-js'
 import { useEngines } from '@/contexts/EngineContext'
 import { DESK_BANDS, DESK_DRILLS } from '@/lib/ear/desk'
-import { formatThresholdReading } from '@/lib/ear/drills'
 import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { DESK_TIMING } from '@/lib/ear/timing'
 import { earPlayerRating, latestThresholdReading } from '@/stores/ear-lab-store'
@@ -29,6 +28,7 @@ import { ConsoleNote, ConsoleStack, ConsoleWarning, PlayPad } from './EarStage'
 import { FIELD_BOOK } from './field-book.messages'
 import { EAR_INSTRUMENTS } from './instruments.messages'
 import { MixingDesk } from './MixingDesk'
+import { readingText } from './reading-text'
 import { EarStage } from './stage-switch'
 import { WeightDrill } from './WeightDrill'
 import { defaultDeps, loadWildStems, STEM_PHASE_PCT } from './wild-analysis'
@@ -135,7 +135,7 @@ export function DeskView(props: DeskViewProps): JSX.Element {
   const readingWord = (id: string): string => {
     const reading = latestThresholdReading(id)
     return reading
-      ? `${formatThresholdReading(id, reading.value)} ${EAR_DRILLS.shortDecibels}`
+      ? `${readingText(id, reading.value)} ${EAR_DRILLS.shortDecibels}`
       : DESK_VIEW.unmeasured
   }
   const ratingWord = (): string => {

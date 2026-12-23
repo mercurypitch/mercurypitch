@@ -13,6 +13,7 @@
 //
 // Tests: src/features/mic-feedback/latency-route-copy.test.ts.
 
+import { formatFixed } from '@/lib/i18n/format'
 import type { RouteLatencyResult } from '@/lib/mic-latency-route'
 import type { LatencyRoute } from '@/stores/mic-latency-store'
 import { MIC_LATENCY, MIC_LATENCY_ENGLISH } from './mic-latency.messages'
@@ -34,7 +35,7 @@ function tooLateCopy(heardMs: number, route: LatencyRoute): string {
   const from = isTvRoute(route) ? MIC_LATENCY.theTv : MIC_LATENCY.theSpeaker
   // Tenths of a second, rounded in whole numbers: 2050 ms says 2.1, where
   // `(2.05).toFixed(1)` would say 2.0.
-  const seconds = (Math.round(heardMs / 100) / 10).toFixed(1)
+  const seconds = formatFixed(Math.round(heardMs / 100) / 10, 1)
   return MIC_LATENCY.tooLate(route, { from, seconds })
 }
 

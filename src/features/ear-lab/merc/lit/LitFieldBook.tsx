@@ -16,6 +16,7 @@ import type { FieldBookPageProps } from '@/features/ear-lab/FieldBookPage'
 import { SONG_READING } from '@/features/ear-lab/song-reading.messages'
 import type { WildBook, WildHomeItem } from '@/lib/ear/wild'
 import { WILD_LIMITS } from '@/lib/ear/wild'
+import { percentSign } from '@/lib/i18n/format'
 import { useEntryClock } from './clock'
 import { easeInOut, lerp, lineD, progress, tenth } from './draw'
 import { Glow, LitDefs, litIds, paint, WHITE } from './kit'
@@ -235,7 +236,8 @@ export function LitFieldBook(props: FieldBookPageProps): JSX.Element {
           text-anchor="end"
           data-part="pct"
         >
-          {pct()}%
+          {pct()}
+          {percentSign()}
         </text>
         <Glow
           d={lineD(

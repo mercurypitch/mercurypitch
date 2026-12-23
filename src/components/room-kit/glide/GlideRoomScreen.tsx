@@ -44,6 +44,7 @@ import type { RoomStyles, ShellRun } from '@/components/room-kit/RoomShell'
 import { createRoomShell, RoomShell, ShellBarEnd, ShellBubble, ShellDock, ShellHead, ShellSkip, } from '@/components/room-kit/RoomShell'
 import type { RoutineStop } from '@/components/room-kit/routine-stop'
 import type { PremiumExerciseId } from '@/lib/domain/exercise-contracts'
+import { formatHundredths } from '@/lib/i18n/format'
 import type { ExerciseLevel } from '@/stores/exercise-level'
 import { GLIDE } from './glide.messages'
 import type { GlideRoomState } from './glide-room-machine'
@@ -166,7 +167,7 @@ export const GLIDE_RESULT_SETTLE_MS = 1200
 
 /** "88%": the result's big number is the share of the world lit. */
 export function litText(summary: GlideScreenSummary): string {
-  return `${summary.litPct}%`
+  return formatHundredths(summary.litPct)
 }
 
 export function GlideRoomScreen<

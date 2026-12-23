@@ -141,13 +141,13 @@ describe('the Warm-up path in the pseudo-language', () => {
     mount(dayWith([lit(86)]), { index: 0, state: 'done' })
 
     // The stop's name and its line, each a message of its own, in one.
-    expect(text('warm-up-card')).toMatch(/⟦⟦.+⟧: ⟦86% .+⟧.*⟧/su)
-    expect(heard()).toMatch(/^⟦⟦.+⟧: ⟦86% .+⟧.*⟧$/su)
+    expect(text('warm-up-card')).toMatch(/⟦⟦.+⟧: ⟦86٪ .+⟧.*⟧/su)
+    expect(heard()).toMatch(/^⟦⟦.+⟧: ⟦86٪ .+⟧.*⟧$/su)
     expect(text('warm-up-again')).toMatch(PSEUDO)
     expect(text('warm-up-skip')).toMatch(PSEUDO)
     expect(label('warm-up-skip')).toMatch(/^⟦.+ ⟦.+⟧.*⟧$/su)
     expect(text('warm-up-next')).toMatch(/^⟦.+ ⟦.+⟧.*⟧$/su)
-    expect(stopsHeard()[0]).toMatch(/^⟦⟦.+⟧, .+, ⟦86% .+⟧.*⟧$/su)
+    expect(stopsHeard()[0]).toMatch(/^⟦⟦.+⟧, .+, ⟦86٪ .+⟧.*⟧$/su)
     expect(plainEnglish(document.body)).toEqual([])
   })
 

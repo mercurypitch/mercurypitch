@@ -3,7 +3,7 @@
 // ============================================================
 
 import { describe, expect, it } from 'vitest'
-import { PSEUDO_LANGUAGE, pseudoLocalize } from './pseudo'
+import { PSEUDO_LANGUAGE, pseudoLocalize, pseudoNumber } from './pseudo'
 
 const SAMPLES = [
   'OK',
@@ -59,6 +59,20 @@ describe('pseudoLocalize', () => {
     expect(pseudoLocalize('Top 3: 120!')).toContain('3: 120!')
   })
 
+  it('writes the numbers of a message in marks no code types', () => {
+    expect(pseudoLocalize('4.5 of 1,200: 100%')).toContain('4٫5 öƒ 1٬200: 100٪')
+    // Four digits stay together, as Spanish keeps them.
+    expect(pseudoLocalize('9000 of 10000')).toContain('9000 öƒ 10٬000')
+  })
+
+  it('writes the sign after a placeholder, and leaves what fills it', () => {
+    expect(pseudoLocalize('{pct}% of {total}')).toContain('{pct}٪ öƒ {total}')
+  })
+
+  it('leaves a full stop and a comma between words', () => {
+    expect(pseudoLocalize('3. Go, 4')).toContain('3. Ĝö, 4')
+  })
+
   it('breaks long padding into groups a line can wrap at', () => {
     const shown = pseudoLocalize('The highest rung there is for now: hold it.')
 
@@ -68,6 +82,16 @@ describe('pseudoLocalize', () => {
 
   it('shows nothing for an empty string', () => {
     expect(pseudoLocalize('')).toBe('')
+  })
+})
+
+describe('pseudoNumber', () => {
+  it('puts a number together again with the same marks', () => {
+    const percent = new Intl.NumberFormat('en', {
+      style: 'percent',
+      minimumFractionDigits: 1,
+    })
+    expect(pseudoNumber(percent.formatToParts(-12.345))).toBe('-1٬234٫5٪')
   })
 })
 

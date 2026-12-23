@@ -7,6 +7,7 @@
 
 import { createSignal } from 'solid-js'
 import type { RoomPlate } from '@/features/ear-lab/stage-room'
+import { formatThresholdReading } from '@/lib/ear/drills'
 import { createPersistedSignal } from '@/lib/storage'
 import type { RoomOrigin } from './room-policy'
 
@@ -62,7 +63,9 @@ export interface TodayMove {
 
 /** What a finished run moved, from its plate: a rating from and to, or
  *  a staircase's reading before and after, each in its unit. Null when
- *  the run measured nothing, as a pair practice never does. */
+ *  the run measured nothing, as a pair practice never does. The day keeps
+ *  the text, so its number is written as code writes it, "12.0 ¢", and the
+ *  day's close draws it in the app language's marks (`localizeFigures`). */
 export function todayMoveOf(
   drillId: string,
   plate: RoomPlate,
@@ -80,7 +83,7 @@ export function todayMoveOf(
   const { value, previous } = plate
   if (value === null) return null
   const said = (reading: number): string =>
-    `${plate.format(reading)} ${plate.unitShort.trim()}`.trim()
+    `${formatThresholdReading(drillId, reading)} ${plate.unitShort.trim()}`.trim()
   return {
     drillId,
     before: previous === null ? null : said(previous),

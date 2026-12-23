@@ -51,7 +51,8 @@ const IN = '[^⟦⟧]*'
 const heard = (...messages: string[]): RegExp =>
   new RegExp(`^${messages.join('\\. ')}$`, 'u')
 
-const FIELDS = { note: 'D3', top: 'C4', pct: '88%' }
+/** The share as the room writes it: the pseudo-language's own sign. */
+const FIELDS = { note: 'D3', top: 'C4', pct: '88٪' }
 
 beforeEach(() => {
   setAppLocale('en-XA')
@@ -153,11 +154,11 @@ describe('Lip roll in the pseudo-language', () => {
     // The share lit, each chip, then Merc, joined as sentences.
     expect(text('lip-said')).toMatch(
       heard(
-        `⟦41%${IN}⟧`,
+        `⟦41٪${IN}⟧`,
         `⟦2 ${IN}G3${IN}⟧`,
         `⟦1 ${IN}E4${IN}⟧`,
         `⟦${IN}2${IN}3${IN}⟧`,
-        `⟦${IN}88%${IN}⟧`,
+        `⟦${IN}88٪${IN}⟧`,
       ),
     )
     expect(plainEnglish(view.container)).toEqual([])

@@ -27,9 +27,10 @@
 import type { Instrument } from '@/features/ear-lab/instruments'
 import { instrumentReading, INSTRUMENTS, wildMeanRating, } from '@/features/ear-lab/instruments'
 import { EAR_INSTRUMENTS } from '@/features/ear-lab/instruments.messages'
+import { readingText } from '@/features/ear-lab/reading-text'
 import { fieldBookSessions } from '@/features/ear-lab/wild-store'
 import type { FacultyId } from '@/lib/ear/drills'
-import { FACULTY_LABEL, findIdentificationDrill, findThresholdDrill, formatThresholdReading, } from '@/lib/ear/drills'
+import { FACULTY_LABEL, findIdentificationDrill, findThresholdDrill, } from '@/lib/ear/drills'
 import { isProvisional } from '@/lib/ear/elo'
 import { earPlayerRating, latestCalibration, latestThresholdReading, } from '@/stores/ear-lab-store'
 import { EAR_STATIONS } from './stations.messages'
@@ -143,7 +144,7 @@ function thresholdStation(
   const instrument = INSTRUMENTS.find((i) => i.drillId === drillId)
   const shown = instrument ? instrumentReading(instrument) : null
   return {
-    value: shown?.value ?? formatThresholdReading(drillId, reading.value),
+    value: shown?.value ?? readingText(drillId, reading.value),
     unit: shown?.unit ?? '',
     status: sealed ? EAR_STATIONS.sealed : EAR_STATIONS.practice,
     source: drillName(drillId),

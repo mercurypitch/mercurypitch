@@ -57,6 +57,7 @@ import type { RoutineStop } from '@/components/room-kit/routine-stop'
 import { routineRun } from '@/components/room-kit/routine-stop'
 import { UnlockChip } from '@/components/room-kit/UnlockChip'
 import { EXERCISE_LONG_NOTE_LANTERN } from '@/lib/domain/exercise-contracts'
+import { formatFixed } from '@/lib/i18n/format'
 import { DEMO_COPY } from './demo/demo-cues'
 import { aimLongNoteTip } from './demo/tip-targets'
 import type { LongNoteDemo } from './demo/useLongNoteDemo'
@@ -281,7 +282,7 @@ export function LongNoteRoom(props: LongNoteRoomProps): JSX.Element {
     if (summary === null) return room.line()
     // Floored to the tenth, as the card prints them (formatHoldSeconds).
     const held = Math.floor(summary.inBandSeconds * 10) / 10
-    const parts = [LONG_NOTE.secondsSaid(held, { n: held.toFixed(1) })]
+    const parts = [LONG_NOTE.secondsSaid(held, { n: formatFixed(held, 1) })]
     if (summary.steadiness !== null) {
       const steadiness = Math.round(summary.steadiness)
       parts.push(LONG_NOTE.steadinessSaid({ steadiness }))

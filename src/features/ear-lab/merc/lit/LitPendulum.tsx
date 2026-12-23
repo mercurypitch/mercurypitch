@@ -13,8 +13,8 @@
 import type { JSX } from 'solid-js'
 import { For, Show } from 'solid-js'
 import type { MetronomeColumnProps } from '@/features/ear-lab/MetronomeColumn'
-import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { DRIFT_TIMING } from '@/lib/ear/timing'
+import { percentSign } from '@/lib/i18n/format'
 import { arrivalAge, useArrivals, useStageClock } from './clock'
 import { clamp, easeInOut, easeOut, hundredth, lerp, lineD, progress, tenth, } from './draw'
 import { Glow, LitDefs, litIds, Orb, paint, Ring, TEAL_PALE } from './kit'
@@ -108,7 +108,7 @@ export function LitPendulum(props: MetronomeColumnProps): JSX.Element {
     return reveal === null
       ? ''
       : LIT_PENDULUM.went(reveal.way, {
-          percent: `${reveal.percent}${EAR_DRILLS.shortTempo}`,
+          percent: `${reveal.percent}${percentSign()}`,
         })
   }
 

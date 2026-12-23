@@ -19,6 +19,7 @@ import { FACULTY_LABEL, findIdentificationDrill, findThresholdDrill, } from '@/l
 import type { PathMilestone } from '@/lib/ear/path'
 import { pathCount } from '@/lib/ear/path'
 import { EAR_PATH } from '@/lib/ear/path.messages'
+import { localizeFigures } from '@/lib/i18n/format'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { earToday, sprintHistory, todaysSprint } from '@/stores/ear-lab-store'
 import styles from './bench.module.css'
@@ -54,6 +55,14 @@ function moveKind(move: TodayMove | undefined): string {
   return move.before === null
     ? ` ${DAY_DONE.firstReading}`
     : ` · ${DAY_DONE.moveKind(move.caption)}`
+}
+
+/** A move's number, from the text the day kept: a reading's decimals in the
+ *  app language's marks ("12.0 ¢"). A rating has none, and stays the plain
+ *  digits every screen writes one in. */
+function keptNumber(kept: string | null | undefined): string | null {
+  if (kept === null || kept === undefined) return null
+  return kept.includes('.') ? localizeFigures(kept) : kept
 }
 
 export function TodayDone(props: {
@@ -137,7 +146,7 @@ export function TodayDone(props: {
               moves().find((entry) => entry.drillId === segment.drillId)
             const after = () => (
               <span class={styles.moveAfter}>
-                {move()?.after ?? DAY_DONE.done}
+                {keptNumber(move()?.after) ?? DAY_DONE.done}
               </span>
             )
             return (
@@ -152,7 +161,7 @@ export function TodayDone(props: {
                     {moveKind(move())}
                   </small>
                 </span>
-                <Show when={move()?.before} fallback={after()}>
+                <Show when={keptNumber(move()?.before)} fallback={after()}>
                   {(before) => (
                     <For
                       each={withSlots(

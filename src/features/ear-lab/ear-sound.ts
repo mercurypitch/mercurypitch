@@ -10,6 +10,7 @@
 // ============================================================
 
 import { createClampedPreference } from '@/lib/clamped-preference'
+import { formatHundredths } from '@/lib/i18n/format'
 import { createPersistedSignal } from '@/lib/storage'
 import type { ClickVoice } from './click-synth'
 import { EAR_ROOM } from './ear-room.messages'
@@ -29,7 +30,7 @@ export const loadEarVolume = volume.load
 export const persistEarVolume = volume.persist
 
 export function formatEarVolume(value: number): string {
-  return `${Math.round(value * 100)}%`
+  return formatHundredths(Math.round(value * 100))
 }
 
 /** The Grid's clicks, each with its name and what it sounds like, read in

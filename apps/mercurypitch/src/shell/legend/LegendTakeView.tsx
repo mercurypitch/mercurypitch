@@ -21,6 +21,7 @@ import { roomChallengeResult } from '@/features/challenges/challenge-result-stor
 import { challengeTargetHighlights } from '@/features/challenges/challenge-stage-model'
 import type { WeeklyBoard } from '@/features/challenges/weekly-service'
 import type { ZenTargetHighlight } from '@/features/zen/types'
+import { percentSign } from '@/lib/i18n/format'
 import type { MercState } from '@/lib/merc/constants'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { SCREEN_TITLES } from '../screen-titles.messages'
@@ -331,7 +332,7 @@ function Result(props: ResultProps): JSX.Element {
 
       <p class="mp-legend-result__score">
         <span class="mp-legend-result__number">{props.score}</span>
-        <span class="mp-legend-result__unit">%</span>
+        <span class="mp-legend-result__unit">{percentSign()}</span>
       </p>
 
       <Show when={state() === 'posted' ? props.result : null}>

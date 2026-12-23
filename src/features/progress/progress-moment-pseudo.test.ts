@@ -34,7 +34,7 @@ vi.mock('./progress-coverage.messages', async (importOriginal) => {
 })
 
 import { setAppLocale } from '@/lib/i18n/locale'
-import { withLocale } from '@/lib/i18n/testing'
+import { holdsNumberByHand, withLocale } from '@/lib/i18n/testing'
 import { forgetAsked, neverAsked } from '@/tests/helpers/messages-asked'
 import type { ProgressModel, ProgressModelInput } from './model'
 import { leagueMoment, modelOf, MOMENT_NAMES, momentIn, run, } from './progress-moments.fixture'
@@ -61,10 +61,14 @@ const NAMES = [
  *  a value handed to a message among them. */
 const PLAIN = /[a-z]/iu
 
-/** The lines that still have a plain letter with the names taken out. */
+/** The lines that still have a plain letter with the names taken out, or a
+ *  number in the marks code types. */
 const plain = (lines: readonly string[]): string[] =>
-  lines.filter((line) =>
-    PLAIN.test(NAMES.reduce((rest, name) => rest.replaceAll(name, ''), line)),
+  lines.filter(
+    (line) =>
+      PLAIN.test(
+        NAMES.reduce((rest, name) => rest.replaceAll(name, ''), line),
+      ) || holdsNumberByHand(line, NAMES),
   )
 
 const claimed = (name: (typeof MOMENT_NAMES)[number]) => {
@@ -159,6 +163,14 @@ const READINGS: ReadonlyArray<
     {
       ...MEASURED,
       sessionHistory: { complete: false, totalAvailable: 42 },
+    },
+    [...UNDRAWN, ...UNDRAWN_WHERE_READ],
+  ],
+  [
+    'the latest of twelve thousand runs',
+    {
+      ...MEASURED,
+      sessionHistory: { complete: false, totalAvailable: 12_000 },
     },
     [...UNDRAWN, ...UNDRAWN_WHERE_READ],
   ],

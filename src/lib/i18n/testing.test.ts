@@ -2,11 +2,11 @@
 // Test helpers for the language layer: switching, checking and sweeping
 // ============================================================
 
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import type { Translation } from './copy'
 import { defineCopy, ordinal, plural, registerCatalog, select } from './copy'
 import { appLocale, setAppLocale } from './locale'
-import { checkCatalogs, expectFullyTranslated, resetLocaleForTests, untranslatedText, withLocale, } from './testing'
+import { checkCatalogs, expectFullyTranslated, leaveNumbersByHand, resetLocaleForTests, untranslatedText, withLocale, } from './testing'
 
 const EN = {
   holding: 'Holding your rung',
@@ -299,10 +299,45 @@ describe('untranslatedText', () => {
     expect(untranslatedText(root)).toEqual(['Ends in ⟦3 ďàýš···⟧'])
   })
 
+  it('reports every number written in the marks code types, brackets or none', () => {
+    const root = page(
+      '<p>⟦0.9 š··⟧</p><p>⟦88% öƒ ţĥé ţîɱé··⟧</p><p>10,000</p><p>10000</p>' +
+        '<b>74</b><i>%</i><p>⟦0٫9 š··⟧</p><p>⟦88٪··⟧</p><p>10٬000</p>',
+    )
+
+    expect(untranslatedText(root)).toEqual([
+      '⟦0.9 š··⟧',
+      '⟦88% öƒ ţĥé ţîɱé··⟧',
+      '10,000',
+      '10000',
+      '%',
+    ])
+  })
+
+  it('lets a version stand where it is given as a name', () => {
+    const root = page('<p>⟦Ṽéŕšîöñ 0.6.0··⟧</p><p>0.6</p>')
+
+    expect(untranslatedText(root, { names: ['0.6.0'] })).toEqual(['0.6'])
+  })
+
   it('does not read styles or scripts as text', () => {
     const root = page('<style>p { color: red }</style><script>var a</script>')
 
     expect(untranslatedText(root)).toEqual([])
+  })
+})
+
+describe('leaveNumbersByHand', () => {
+  afterEach(() => leaveNumbersByHand(undefined))
+
+  it('leaves numbers be for a reason, and words never', () => {
+    const root = document.createElement('div')
+    root.innerHTML = '<p>45%</p><p>45% done</p>'
+    expect(untranslatedText(root)).toEqual(['45%', '45% done'])
+
+    leaveNumbersByHand('its numbers are moved in the next part')
+
+    expect(untranslatedText(root)).toEqual(['45% done'])
   })
 })
 

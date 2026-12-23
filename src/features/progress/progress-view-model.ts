@@ -6,7 +6,7 @@
 import type { SessionSource, UserActivity, UserActivityKind, } from '@/db/entities'
 import { legendTierSrc } from '@/features/mirror/LegendCaricature'
 import { badgeArtSrc } from '@/lib/badge-art'
-import { formatDate as writeDate } from '@/lib/i18n/format'
+import { formatDate as writeDate, formatHundredths, formatPlain, } from '@/lib/i18n/format'
 import { leagueZoneOf } from '@/lib/league-board'
 import { markLine, markName } from '@/lib/mark-words'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
@@ -39,8 +39,9 @@ const SOURCE_ORDER: readonly ProgressSourceKind[] = [
 ]
 
 interface AccountPathDefinition {
-  /** How many times it was done, in words: "2 recorded performances". */
-  counted: (count: number) => string
+  /** How many times it was done, in words: "2 recorded performances". `n` is
+   *  the count as the message draws it. */
+  counted: (count: number, n: { n: string }) => string
   /** Where the path goes on. */
   action: () => ProgressActionView
 }
@@ -64,31 +65,31 @@ function openPlace(id: string, place: keyof typeof PLACES): ProgressActionView {
 const ACCOUNT_PATHS: Readonly<Record<UserActivityKind, AccountPathDefinition>> =
   {
     song_completed: {
-      counted: (count) => PROGRESS_RECORD.countPerformances(count),
+      counted: (count, n) => PROGRESS_RECORD.countPerformances(count, n),
       action: () => openPlace('path:karaoke', 'karaoke'),
     },
     playlist_created: {
-      counted: (count) => PROGRESS_RECORD.countPlaylists(count),
+      counted: (count, n) => PROGRESS_RECORD.countPlaylists(count, n),
       action: () => openPlace('path:playlists', 'karaoke'),
     },
     playlist_completed: {
-      counted: (count) => PROGRESS_RECORD.countPlaylistsCompleted(count),
+      counted: (count, n) => PROGRESS_RECORD.countPlaylistsCompleted(count, n),
       action: () => openPlace('path:playlist-completions', 'karaoke'),
     },
     stems_separated: {
-      counted: (count) => PROGRESS_RECORD.countStems(count),
+      counted: (count, n) => PROGRESS_RECORD.countStems(count, n),
       action: () => openPlace('path:stems', 'karaoke'),
     },
     melody_created: {
-      counted: (count) => PROGRESS_RECORD.countMelodies(count),
+      counted: (count, n) => PROGRESS_RECORD.countMelodies(count, n),
       action: () => openPlace('path:compose', 'compose'),
     },
     ascent_week_completed: {
-      counted: (count) => PROGRESS_RECORD.countAscentWeeks(count),
+      counted: (count, n) => PROGRESS_RECORD.countAscentWeeks(count, n),
       action: () => openPlace('path:ascent', 'ascent'),
     },
     karaoke_scored: {
-      counted: (count) => PROGRESS_RECORD.countKaraokeRuns(count),
+      counted: (count, n) => PROGRESS_RECORD.countKaraokeRuns(count, n),
       action: () => openPlace('path:karaoke-scored', 'karaoke'),
     },
   }
@@ -103,12 +104,16 @@ function sourceName(source: SessionSource): string {
 }
 
 function percentage(value: number): string {
-  return `${Math.round(value)}%`
+  return formatHundredths(Math.round(value))
 }
 
-/** A difference between two scores, to a tenth of a point. */
-function tenths(value: number): number {
-  return Math.round(value * 10) / 10
+/**
+ * A difference between two scores, to a tenth of a point, as a message that
+ * counts it takes it: the count that picks its form, and the figure it draws.
+ */
+function tenths(value: number): [count: number, drawn: { n: string }] {
+  const rounded = Math.round(value * 10) / 10
+  return [rounded, { n: formatPlain(rounded) }]
 }
 
 function formatDateKey(
@@ -344,7 +349,7 @@ function momentEvidence(
         : {
             id: 'points',
             label: PROGRESS_MOMENT.leaguePoints,
-            value: String(league.points),
+            value: formatPlain(league.points),
           },
     )
     add(
@@ -382,7 +387,9 @@ function momentEvidence(
         : {
             id: 'difference',
             label: PROGRESS_RECORD.difference,
-            value: PROGRESS_RECORD.scorePoints(tenths(scorePoint.improvement)),
+            value: PROGRESS_RECORD.scorePoints(
+              ...tenths(scorePoint.improvement),
+            ),
           },
     )
   } else if (
@@ -734,7 +741,7 @@ function buildSkillThreads(model: ProgressModel): ProgressSkillThreadView[] {
       const latest = displayPoints[displayPoints.length - 1]
       const summary =
         latest.isComparablePersonalBest && latest.improvement !== null
-          ? PROGRESS_RECORD.threadAbove(tenths(latest.improvement))
+          ? PROGRESS_RECORD.threadAbove(...tenths(latest.improvement))
           : PROGRESS_RECORD.threadAttempts(periodPoints.length)
       return {
         id: `thread:${series.comparisonKey}`,
@@ -884,7 +891,9 @@ function buildPaths(model: ProgressModel): ProgressPathsView {
       const kind = kindValue as UserActivityKind
       const count = model.activityCounts[kind] ?? 0
       if (count <= 0) return []
-      const counted = { count: definition.counted(count) }
+      const counted = {
+        count: definition.counted(count, { n: formatPlain(count) }),
+      }
       return [
         {
           id: `path:account:${kind}`,
@@ -985,7 +994,7 @@ function buildLeague(model: ProgressModel): ProgressLeagueView | undefined {
         : PROGRESS_RECORD.leagueRankOf(rank, { size: cohortSize })
       : points === undefined
         ? PROGRESS_RECORD.leagueStanding
-        : PROGRESS_RECORD.leaguePoints(points)
+        : PROGRESS_RECORD.leaguePoints(points, { n: formatPlain(points) })
   return {
     title: league.league.name,
     rankLabel,
