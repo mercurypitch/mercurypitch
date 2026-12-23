@@ -33,6 +33,10 @@ mark, the grouping, the percent sign with its space.
 - **`formatHundredths(45)` stands where the brief said `formatPercent(45 / 100)`.** `formatPercent(-0)` is "-0%" and 1000 %
   would be "1,000%", so the English would have been the same only by luck.
 - **Kept text** (`localizeFigures`) is used in one place, below under "What is stored".
+- **Markup that had `{score}%` is `{score}{percentSign()}` now, not `formatHundredths(score)`.** The browser sets the sign a
+  hair to the side when figure and sign are one text instead of two. My first version of the Legend door did that, and 27 of
+  its 82 English pictures differed by a few hundred pixels each. With two texts all 82 are the same. The rule is in
+  CONVENTIONS, because the Piano, the Guitar and Karaoke have more of these.
 - A `plural` fills its `{n}` with plain digits, so a count that can pass 9,999 is handed over as a figure too:
   `LEAGUES.points(points, { n: formatPlain(points) })`. `fill()` in `copy.ts` is unchanged: the caller formats, so the
   website's shared `i18n` chunk did not grow by a byte.
@@ -56,6 +60,7 @@ into a message's own numbers. So a plain "0.9", "45%" or "10000" on such a page 
 
 What the guard does not see:
 
+- a state no walk opens: the field book's percentage while a song is read is held by the Spanish test alone;
 - a count under 10,000 in a test's fixture, which looks the same in every language;
 - a canvas and `aria-valuetext`, except in the walks that read them (the share card's, the Ear Lab's). I read the code for
   those: every `toFixed(`, every `%` after a value and every `Math.round` beside a unit in my half.
@@ -108,8 +113,8 @@ Three things for that half:
 - `progress-view-model.ts`: every percentage, a difference to a tenth, the counts of the paths, the league's points.
 - `cabinet-view.ts`: "10.000 / 10.000".
 - `progress-share-model.ts`: the numbers and percents on the share card.
-- `share-card.ts`: a line of the card breaks at any space but a no-break one, so "88 %" and "7 días" stay whole. No English
-  line has such a space, so no English card changes.
+- `share-card.ts`: a line of the card no longer breaks at a no-break space that follows a digit, so "88 %" and "7 días" stay
+  whole. At any other one it breaks as before, so a song title pasted with no-break spaces wraps in English as it did.
 - The constellation: read, nothing written by code.
 
 **Leagues and Legend** (`apps/mercurypitch/src/shell/`)
@@ -151,7 +156,16 @@ before and after. The ones I met are the other half's or the website's:
 - **First note's console lines** (`first-note-own-songs.ts`, `entry-rules.ts`): the console is English.
 - **The older bench** (`EarLabDashboard`, `EarReport`, `VernierLoupe`, `MetronomeColumn`, `FieldBookPage`, `ReadingTrace`): no
   shipping build shows it.
-- **The website's own pages**: `src/features/{mic-check,mirror,exercises,practice-intelligence,voice-history,mercury-sing}` and the
-  website's Legend pages in `src/features/challenges/`. They wait for the website's phase.
+- **The website's own pages**: `src/features/{mic-check,mirror,exercises,practice-intelligence,voice-history,mercury-sing}`, the
+  website's Legend pages in `src/features/challenges/`, and the Zen canvas they draw on, which writes the seconds of its axis
+  itself ("7.4s", `src/features/zen/zen-canvas-renderer.ts:239`). They wait for the website's phase.
 - **The Developer screens** (the audio read-outs, the viewport): English tools.
+
+## Noticed, and left as it is
+
+- **A difference between two scores with decimals is written unrounded** in a moment's line and on the share card:
+  "4.400000000000006 points over your previous best", in English and on main as well. The rooms, the Legend and the voiceprint
+  save whole numbers, so nobody sees it today. My walk's record with 88.7 and 84.3 brought it out. The tile beside it rounds to
+  a tenth (`tenths` in `progress-view-model.ts`); `bestBy` and `signed` in `model.ts` do not.
+
 @@REST@@

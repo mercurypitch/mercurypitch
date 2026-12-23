@@ -3,7 +3,7 @@
 // (apps/mercurypitch/shots/stand-in-api.ts). No request leaves the machine:
 // what is not answered here falls to the harness, which refuses it.
 import { readFileSync } from 'node:fs'
-const seed = JSON.parse(readFileSync('/home/user/wt/i18n-es-4/src/db/seed-data.json', 'utf8'))
+const seed = JSON.parse(readFileSync('/home/user/wt/base/src/db/seed-data.json', 'utf8'))
 const DEV_API = 'api-dev.mercurypitch.com'
 /** Tuesday 11 August 2026, noon UTC. */
 export const NOW = Date.UTC(2026, 7, 11, 12, 0, 0)

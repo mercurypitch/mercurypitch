@@ -8867,3 +8867,22 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **Agents**: shared-3 ((builder), 72f07ab7e, in its gates), numbers-1 ((builder), 9aeedd6dd, its
   HANDBACK.md still has placeholders), the German glossary ((builder), e07209eda). The next one is numbers-2
   (`briefs/prompts/numbers-2.md`), after numbers-1 merges.
+
+## 23 December, 01:13 UTC
+
+- origin/main is `4b3d60e1c` (#1629, the failed song's card, merged). Worktree and branch gone.
+- **#1630 (draft)**: "docs(i18n): The German glossary", `/home/user/wt/glossary-de`, `feat/native-v1-glossary-de`, 446cc39d7
+  on 0861357d1. Not to be merged before the owner's eight answers. Its writer ((builder)) is retired: do not resume.
+- **The page with the eight German questions**: "German word choices", https://claude.ai/artifact/UmyEyDYM7rD3B23aDGs1Q6, slug
+  e0ee211d-5ee1-42de-b318-82e1ea40a8bb, private to the owner. Answers in its database, collection `answers` (documents q1 to q8,
+  names, done; `choice` counts from 0 in the page's order, `note` is free text): read with
+  mcp__claude-artifacts__db_list (slug, "answers"). Source: gloss-page-de/index.html; run.sh tries it in a browser.
+  After the answers: put them in the glossary (sections 3, 4, 9, 11), prettier, merge #1630.
+- **Second reader of the German glossary** in flight: (builder), brief briefs/de-reader-1.md, writes
+  glossary-de-reader/{FINDINGS.md,findings.json}. If a finding changes one of the eight questions, change the page too.
+- Shared 3's builder ((builder)) is folding its commits; numbers-1's ((builder)) in its last walks.
+- **The release sweep**: spanish-release/tools/sweep.sh (runs every walk of the eleven parts) and sweep-report.mjs
+  `<esDir> [enDir]` (cut texts, texts over another, English words left, numbers in English marks). A first try of two steps runs
+  against main's build at http://127.0.0.1:5470 (server pid 30902, mine).
+- The German hand-back lists what the English side needs for German (14 budgets, the tab bar, `cents` written by code,
+  the banned-word check telling `Sie` from `sie`): glossary-de/HANDBACK.md section 5.
