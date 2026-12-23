@@ -206,7 +206,10 @@ describe('About in the pseudo-language', () => {
     await settle()
 
     expect(q('.mp-about__version')?.textContent).toMatch(PSEUDO)
-    expect(plainEnglish(container)).toEqual([])
+    expect(plainEnglish(container)).toEqual([
+      // A test build's own line, in English as the Developer row is.
+      'Test build, no server',
+    ])
   })
 })
 

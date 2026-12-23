@@ -118,6 +118,10 @@ const CARRIED = [
     'console.info(`[audio report ${i}/${n}] ${why}`);',
   ],
   [
+    "About's line on a test build",
+    'const t=x("<span class=mp-set-chip data-testid=about-test-build>");',
+  ],
+  [
     'its free taste section',
     'const t=x("<button role=switch data-testid=dev-free-taste-waive>");',
   ],
