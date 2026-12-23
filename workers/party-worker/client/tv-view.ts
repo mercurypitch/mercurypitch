@@ -152,6 +152,7 @@ const NIGHT_WORDS = [
   'brand',
   'ended-title',
   'ended-count',
+  'best-label',
   'best-singer',
   'best-title',
   'set-list',
@@ -270,7 +271,14 @@ function renderBest(best: Best): void {
   bestOrb.show(best.id, best.score)
 }
 
+/** A song nobody scored has a dash, among others that have a score. */
+function hitOf(score: number | null, isScored: boolean): string {
+  if (score !== null) return `<span class="hit">${score}%</span>`
+  return `<span class="hit is-unscored">${isScored ? '–' : ''}</span>`
+}
+
 function renderSetList(songs: ReturnType<typeof setList>): void {
+  const isScored = songs.some(({ score }) => score !== null)
   let columns = 'set-list'
   if (songs.length > ONE_COLUMN) columns = 'set-list is-long'
   else if (songs.length <= SHORT_NIGHT) columns = 'set-list is-short'
@@ -282,7 +290,7 @@ function renderSetList(songs: ReturnType<typeof setList>): void {
         (song) =>
           `<li><span class="who">${escapeHtml(song.guestName)}</span>` +
           `<span class="what">${escapeHtml(displayTitle(song.title))}</span>` +
-          `<span class="hit">${song.score === null ? '' : `${song.score}%`}</span></li>`,
+          `${hitOf(song.score, isScored)}</li>`,
       )
       .join(''),
   )
