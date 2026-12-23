@@ -44,40 +44,48 @@
     <div id="root"></div>
     <!--
       The boot watchdog. Plain script, before the module: if the module graph
-      fails to evaluate, or boot throws, or nothing renders within ten
-      seconds, the reason is painted on the screen instead of a black frame
-      nobody can read (TestFlight build 29, 11 Sep 2026). Tap to dismiss.
+      fails to evaluate, or boot throws, the reason is painted on the screen
+      instead of a black frame nobody can read (TestFlight build 29, 11 Sep
+      2026). Tap to dismiss. Ten seconds with nothing drawn are no failure
+      yet, only a slow start, and are painted as that.
       It watches the start and nothing after it. Up is the class `loaded` on
       #root: main.tsx adds it once <App /> has mounted, and app.css keeps the
       root hidden until then. At that moment both listeners and the timer go,
       so an error in a running app is never painted as a start that failed
-      (src/alley/alley-audio.ts names one).
+      (src/alley/alley-audio.ts names one), and so does what was painted
+      before it: the app did start.
       A6's Content-Security-Policy must carry this script's hash.
     -->
     <script>
       ;(function () {
-        var shown = false
+        // What was painted last, and whether it only said the start is slow.
+        var box = null
+        var slow = false
         var root = document.getElementById('root')
-        function show(kind, text) {
-          if (shown) return
-          shown = true
-          var box = document.createElement('div')
+        function paint(title, text) {
+          if (box) box.remove()
+          box = document.createElement('div')
           box.setAttribute('role', 'alert')
           box.style.cssText =
             'position:fixed;left:0;right:0;top:0;z-index:2147483647;' +
             'padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 16px;' +
             'background:#3b0d12;color:#ffd9dc;font:13px/1.45 ui-monospace,Menlo,monospace;' +
             'white-space:pre-wrap;word-break:break-word;max-height:70vh;overflow:auto'
-          box.textContent =
-            'Mercury Pitch did not start (' +
-            kind +
-            ')\n\n' +
-            text +
-            '\n\nTap to dismiss.'
+          box.textContent = title + '\n\n' + text + '\n\nTap to dismiss.'
           box.addEventListener('click', function () {
             box.remove()
           })
           document.body.appendChild(box)
+        }
+        // The first error stays: what follows it follows from it. "Still
+        // starting" is no error, and gives way to the one that says why.
+        function fail(kind, reason) {
+          if (box && !slow) return
+          slow = false
+          paint(
+            'Mercury Pitch did not start (' + kind + ')',
+            'Close the app and open it again.\n\n' + reason,
+          )
         }
         function onError(e) {
           // "ResizeObserver loop completed with undelivered notifications" is
@@ -89,11 +97,11 @@
           // orientation step (device round 2, F10).
           var message = (e && e.message) || ''
           if (message.indexOf('ResizeObserver loop') !== -1) return
-          show('error', (e.error && e.error.stack) || message || String(e))
+          fail('error', (e.error && e.error.stack) || message || String(e))
         }
         function onRejection(e) {
           var r = e.reason
-          show(
+          fail(
             'unhandled rejection',
             (r && (r.stack || r.message)) || String(r),
           )
@@ -101,9 +109,12 @@
         window.addEventListener('error', onError)
         window.addEventListener('unhandledrejection', onRejection)
         var timer = setTimeout(function () {
-          if (root && !root.classList.contains('loaded')) {
-            show('timeout', 'No frame rendered after 10 s.')
-          }
+          if (box || !root || root.classList.contains('loaded')) return
+          slow = true
+          paint(
+            'Mercury Pitch is still starting',
+            'This is taking longer than usual. If nothing changes, close the app and open it again.',
+          )
         }, 10000)
         // Up is read off #root, as the timer reads it, not told by the app:
         // the observer hears `loaded` in the microtask after the app adds
@@ -115,6 +126,7 @@
             clearTimeout(timer)
             window.removeEventListener('error', onError)
             window.removeEventListener('unhandledrejection', onRejection)
+            if (box) box.remove()
           })
           up.observe(root, { attributes: true, attributeFilter: ['class'] })
         }
