@@ -256,26 +256,23 @@ function renderSide(view: TvView): void {
 const ONE_COLUMN = 8
 const SHORT_NIGHT = 5
 
-function renderEnd(view: TvView): void {
-  const songs = view.screen === 'ended' ? setList(view.party) : []
-  const isLong = songs.length > ONE_COLUMN
-  // Two columns of songs need the room the orb would take.
-  const best = isLong ? null : bestOf(songs)
+type Best = ReturnType<typeof bestOf>
+
+function renderBest(best: Best): void {
   if (bestOrb === null) bestOrb = createScoreOrb(byId('best-orb'))
   byId('best').className = best === null ? 'best is-hidden' : 'best'
-  if (best === null) bestOrb.clear()
-  else {
-    setText('best-singer', best.guestName)
-    setText('best-title', displayTitle(best.title))
-    bestOrb.show(best.id, best.score)
+  if (best === null) {
+    bestOrb.clear()
+    return
   }
-  setText(
-    'ended-title',
-    songs.length === 0 ? 'This party is over' : 'Good night',
-  )
-  setText('ended-count', setListLine(songs))
+  setText('best-singer', best.guestName)
+  setText('best-title', displayTitle(best.title))
+  bestOrb.show(best.id, best.score)
+}
+
+function renderSetList(songs: ReturnType<typeof setList>): void {
   let columns = 'set-list'
-  if (isLong) columns = 'set-list is-long'
+  if (songs.length > ONE_COLUMN) columns = 'set-list is-long'
   else if (songs.length <= SHORT_NIGHT) columns = 'set-list is-short'
   byId('set-list').className = columns
   setHtml(
@@ -289,17 +286,33 @@ function renderEnd(view: TvView): void {
       )
       .join(''),
   )
+}
+
+function playNight(view: TvView, best: Best): void {
+  skyOf().play('night', {
+    scene: 'night',
+    orb: best === null ? null : orbIn('best-orb'),
+    score: 100,
+    print: best === null ? null : view.print(best.id),
+    quiet: NIGHT_WORDS.map((id) => byId(id)),
+  })
+}
+
+function renderEnd(view: TvView): void {
+  const songs = view.screen === 'ended' ? setList(view.party) : []
+  // Two columns of songs need the room the orb would take.
+  const best = songs.length > ONE_COLUMN ? null : bestOf(songs)
+  renderBest(best)
+  setText(
+    'ended-title',
+    songs.length === 0 ? 'This party is over' : 'Good night',
+  )
+  setText('ended-count', setListLine(songs))
+  renderSetList(songs)
   if (view.screen !== 'ended') return
-  if (songs.length === 0) skyOf().clear()
   // Last, when the page stands: the sky finds its way by the words on it.
-  else
-    skyOf().play('night', {
-      scene: 'night',
-      orb: best === null ? null : orbIn('best-orb'),
-      score: 100,
-      print: best === null ? null : view.print(best.id),
-      quiet: NIGHT_WORDS.map((id) => byId(id)),
-    })
+  if (songs.length === 0) skyOf().clear()
+  else playNight(view, best)
 }
 
 // ── Button row ───────────────────────────────────────────────

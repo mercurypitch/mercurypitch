@@ -47,7 +47,9 @@ const FINE_SLACK = 0.08
 /** Below this many notes the share jumps about too much to show. */
 const MIN_NOTES = 5
 
-const hertz = (midi: number): number => 440 * 2 ** ((midi - 69) / 12)
+/** 0 stays 0: no note, or no voice. */
+const hertz = (midi: number): number =>
+  midi > 0 ? 440 * 2 ** ((midi - 69) / 12) : 0
 
 /** Where a voice this many cents off is drawn. The stage lights a voice within
  * 50 cents of the note, and here 100 count: up to there it is drawn half as
@@ -144,42 +146,48 @@ export function createVoiceJudge(
     return off
   }
 
+  /** Judges a reading as if this were the delay. */
+  function judge(
+    one: (typeof tries)[number],
+    { position, midi }: { position: number; midi: number },
+  ): void {
+    const time = position - one.lag
+    if (time < 0) return
+    const note = noteAt(one, time)
+    const sings = note > 0 && midi > 0
+    const off = sings ? offBy(one, { time, note, midi }) : 0
+    // The engine gets the voice as far off the note as it is off what it was
+    // sung to.
+    one.engine.push(time, hertz(note), hertz(sings ? note + off / 100 : midi))
+    if (sings && Math.abs(off) <= TOLERANCE_CENTS) one.onNote += 1
+  }
+
+  function takeBestDelay(): void {
+    for (const one of tries)
+      if (
+        one.onNote >= MIN_ON_NOTE &&
+        one.onNote > best.onNote * CLEARLY_BETTER
+      )
+        best = one
+  }
+
+  function draw(position: number, midi: number): void {
+    // A longer delay taking over mustn't draw the voice back over itself.
+    const sungFor = position - best.lag
+    if (midi === 0 || sungFor <= trailEnd) return
+    trailEnd = sungFor
+    const note = noteAt(drawnFrom, sungFor)
+    const off = note === 0 ? 0 : offBy(drawnFrom, { time: sungFor, note, midi })
+    trail.push([sungFor, note === 0 ? midi : note + drawnOff(off) / 100])
+  }
+
   return {
     hear(position, midi) {
       voiced = voiced || midi > 0
       heard.push({ position, midi })
-      for (const one of tries) {
-        const time = position - one.lag
-        if (time < 0) continue
-        const note = noteAt(one, time)
-        const sings = note > 0 && midi > 0
-        const off = sings ? offBy(one, { time, note, midi }) : 0
-        // The engine gets the voice as far off the note as it is off what it
-        // was sung to.
-        one.engine.push(
-          time,
-          note > 0 ? hertz(note) : 0,
-          sings ? hertz(note + off / 100) : midi > 0 ? hertz(midi) : 0,
-        )
-        if (sings && Math.abs(off) <= TOLERANCE_CENTS) one.onNote += 1
-      }
-      for (const one of tries)
-        if (
-          one.onNote >= MIN_ON_NOTE &&
-          one.onNote > best.onNote * CLEARLY_BETTER
-        )
-          best = one
-      // A longer delay taking over mustn't draw the voice back over itself.
-      const sungFor = position - best.lag
-      if (midi === 0 || sungFor <= trailEnd) return
-      trailEnd = sungFor
-      const note = noteAt(drawnFrom, sungFor)
-      const drawn =
-        note === 0
-          ? midi
-          : note +
-            drawnOff(offBy(drawnFrom, { time: sungFor, note, midi })) / 100
-      trail.push([sungFor, drawn])
+      for (const one of tries) judge(one, { position, midi })
+      takeBestDelay()
+      draw(position, midi)
     },
     takeTrail() {
       const taken = trail
