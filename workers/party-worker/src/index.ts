@@ -7,6 +7,7 @@
 // `pnpm dev:party` and open http://<this PC's LAN address>:8791/tv on the TV.
 
 import type { PartyEnv } from './env'
+import { addressKey } from './limits'
 import { PartyRoom } from './party-room'
 
 export { PartyRoom }
@@ -57,6 +58,11 @@ function json(body: unknown, status = 200): Response {
   })
 }
 
+async function overLimit(request: Request, limit: RateLimit): Promise<boolean> {
+  const key = addressKey(request.headers.get('CF-Connecting-IP'))
+  return !(await limit.limit({ key })).success
+}
+
 /** A TV asks for a new party: a fresh code and the two tokens. */
 async function createPartyRoom(
   request: Request,
@@ -64,6 +70,9 @@ async function createPartyRoom(
 ): Promise<Response> {
   if (request.method !== 'POST') return json({ error: 'method' }, 405)
   if (originMismatch(request)) return json({ error: 'origin' }, 403)
+  if (await overLimit(request, env.PARTY_CREATE_LIMIT)) {
+    return json({ error: 'rate_limited' }, 429)
+  }
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const code = randomCode(CODE_LENGTH)
     const hostToken = randomCode(TOKEN_LENGTH)
@@ -87,12 +96,18 @@ async function toPartyRoom(
 ): Promise<Response> {
   const code = normalizeCode(rawCode)
   if (code === null) return json({ error: 'no_party' }, 404)
+  // Browsers always send Origin on a WebSocket upgrade.
+  if (
+    rest === '/ws' &&
+    (request.headers.get('Origin') === null || originMismatch(request))
+  ) {
+    return new Response('Origin not allowed', { status: 403 })
+  }
+  if (await overLimit(request, env.PARTY_JOIN_LIMIT)) {
+    return json({ error: 'rate_limited' }, 429)
+  }
   const room = env.PARTY_ROOM.get(env.PARTY_ROOM.idFromName(code))
   if (rest === '/ws') {
-    // Browsers always send Origin on a WebSocket upgrade.
-    if (request.headers.get('Origin') === null || originMismatch(request)) {
-      return new Response('Origin not allowed', { status: 403 })
-    }
     return room.fetch(new Request('https://party/ws', request))
   }
   return room.fetch('https://party/info')

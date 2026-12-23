@@ -11,6 +11,7 @@
 
 import { DurableObject } from 'cloudflare:workers'
 import type { PartyEnv } from './env'
+import { WindowLimit } from './limits'
 import type { VideoLookup } from './oembed'
 import { lookupVideo } from './oembed'
 import type { Actor, Outcome, PartyState, VideoMeta } from './party-core'
@@ -34,8 +35,14 @@ const ENDED_GRACE_MS = 60 * 1000
 const MAX_FRAME_CHARS = 4096
 /** Spike probe: TV log lines kept for a host phone that joins late. */
 const TV_LOG_LINES = 120
-const RATE_WINDOW_MS = 10 * 1000
-const RATE_MAX_MESSAGES = 40
+/** Messages from one screen. */
+const MAX_MESSAGES = 40
+const MESSAGE_WINDOW_MS = 10 * 1000
+/** Titles looked up at YouTube for one guest. A title already known is free. */
+const MAX_LOOKUPS = 12
+const LOOKUP_WINDOW_MS = 60 * 1000
+/** Screens open on one party: every guest with a few tabs, and a TV or two. */
+const MAX_SOCKETS = 100
 const MAX_CACHED_LOOKUPS = 200
 
 function text(value: unknown, max = 200): string {
@@ -67,10 +74,14 @@ function actorOf(attachment: Attachment): Actor | null {
 
 export class PartyRoom extends DurableObject<PartyEnv> {
   private party: PartyState | null = null
-  private readonly rates = new Map<
-    WebSocket,
-    { start: number; count: number }
-  >()
+  private readonly messages = new WindowLimit<WebSocket>(
+    MAX_MESSAGES,
+    MESSAGE_WINDOW_MS,
+  )
+  private readonly titleLookups = new WindowLimit<string>(
+    MAX_LOOKUPS,
+    LOOKUP_WINDOW_MS,
+  )
   private tvLog: LogLine[] = []
   private readonly lookups = new Map<string, VideoLookup>()
 
@@ -113,6 +124,9 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
         return new Response('Expected a WebSocket', { status: 426 })
       }
+      if (this.ctx.getWebSockets().length >= MAX_SOCKETS) {
+        return Response.json({ error: 'rate_limited' }, { status: 429 })
+      }
       const pair = new WebSocketPair()
       const client = pair[0]
       const server = pair[1]
@@ -131,7 +145,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       this.sendError(ws, 'bad_message')
       return
     }
-    if (this.overLimit(ws)) {
+    if (this.messages.isOver(ws, Date.now())) {
       this.sendError(ws, 'rate_limited')
       return
     }
@@ -187,7 +201,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
   }
 
   override async webSocketClose(ws: WebSocket, code: number): Promise<void> {
-    this.rates.delete(ws)
+    this.messages.forget(ws)
     const closeCode =
       code === 1000 || (code >= 3000 && code <= 4999) ? code : 1000
     try {
@@ -199,7 +213,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
   }
 
   override async webSocketError(ws: WebSocket): Promise<void> {
-    this.rates.delete(ws)
+    this.messages.forget(ws)
     this.broadcast(ws)
   }
 
@@ -351,7 +365,15 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       refuse(before.error)
       return
     }
-    const lookup = await this.lookup(videoId)
+    const known = this.lookups.get(videoId)
+    if (
+      known === undefined &&
+      this.titleLookups.isOver(actor.guestId, Date.now())
+    ) {
+      refuse('rate_limited')
+      return
+    }
+    const lookup = known ?? (await this.lookup(videoId))
     // The party may have ended or expired while YouTube answered.
     if (this.party !== party) return
     if (!lookup.ok && lookup.reason !== 'unavailable') {
@@ -373,25 +395,12 @@ export class PartyRoom extends DurableObject<PartyEnv> {
   }
 
   private async lookup(videoId: string): Promise<VideoLookup> {
-    const cached = this.lookups.get(videoId)
-    if (cached !== undefined) return cached
     const result = await lookupVideo(videoId)
     if (result.ok || result.reason !== 'unavailable') {
       if (this.lookups.size >= MAX_CACHED_LOOKUPS) this.lookups.clear()
       this.lookups.set(videoId, result)
     }
     return result
-  }
-
-  private overLimit(ws: WebSocket): boolean {
-    const now = Date.now()
-    const rate = this.rates.get(ws)
-    if (rate === undefined || now - rate.start > RATE_WINDOW_MS) {
-      this.rates.set(ws, { start: now, count: 1 })
-      return false
-    }
-    rate.count += 1
-    return rate.count > RATE_MAX_MESSAGES
   }
 
   private async commit(): Promise<void> {
