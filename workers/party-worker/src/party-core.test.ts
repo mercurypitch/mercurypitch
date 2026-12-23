@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Actor, PartyState } from './party-core'
-import { setList, setListLine } from './set-list'
 import { addItem, createParty, endParty, joinGuest, makeHost, moveItem, playNext, removeItem, setHeld, setPaused, singAgain, skip, songEnded, songFailed, toPublicState, } from './party-core'
 import { PARTY_LIMITS } from './protocol'
+import { setList, setListLine } from './set-list'
 
 const TV: Actor = { kind: 'tv' }
 const HOST_TOKEN = 'HOSTTOKENHOSTTOKEN22'
