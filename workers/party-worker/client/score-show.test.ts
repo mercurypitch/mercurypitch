@@ -72,12 +72,32 @@ describe('the show after a song', () => {
     ] as const) {
       const { shells, faces } = plan(score, scene)
       const lit = faces.map(({ from }) => from)
-      const others = shells.filter(({ opensAt }) => lit.indexOf(opensAt) < 0)
+      // The one right behind the orb has a test of its own.
+      const others = shells.filter(
+        ({ opensAt, shell }) =>
+          lit.indexOf(opensAt) < 0 && shell.x !== TV.orb.x,
+      )
       expect(others.length).toBeGreaterThan(0)
-      for (const { shell } of others)
+      for (const { shell } of others) {
         for (const { spot } of faces)
           expect(Math.abs(shell.x - spot.x)).toBeGreaterThan(0.15 * spot.size)
+        // And not half of it over the top edge.
+        expect(shell.y).toBeGreaterThan(shell.size / 2)
+      }
     }
+  })
+
+  it('lights up again whoever is still there when another opens', () => {
+    const { shells, faces } = plan(94)
+    // The first two are gone by then. Beside each of the others opens one more.
+    expect(faces.map(({ again }) => again.length)).toEqual([0, 0, 1, 1])
+    for (const { again, from, lasts, spot } of faces)
+      for (const at of again) {
+        expect(at).toBeGreaterThan(from)
+        expect(at).toBeLessThan(from + lasts)
+        const lit = shells.find(({ opensAt }) => opensAt === at)
+        expect(Math.abs((lit?.shell.x ?? 9) - spot.x)).toBeLessThan(0.3)
+      }
   })
 
   it('draws the voice over the first portrait on each side', () => {
@@ -143,7 +163,7 @@ describe('the good night', () => {
     expect(left).toEqual(FACES.slice(faces.length))
   })
 
-  it('opens its shells right behind the orb, and never out of it', () => {
+  it('opens one shell right behind the orb, and never out of it', () => {
     for (const scene of ['night', 'best'] as const) {
       const [left] = spotsFor(scene, TV)
       const { x, y, width } = TV.orb
@@ -151,12 +171,11 @@ describe('the good night', () => {
       const about = plan(94, scene).shells.filter(
         ({ shell }) => shell.x === x && shell.y === y,
       )
-      expect(about.length).toBeGreaterThan(0)
-      for (const { shell } of about) {
-        expect(shell.kind).toBe('flower')
-        // Round it, and not a tuft on its rim: the ball itself ends at a half.
-        expect(shell.size).toBeGreaterThan(0.9 * width)
-      }
+      expect(about).toHaveLength(1)
+      const [{ shell }] = about
+      expect(shell.kind).toBe('flower')
+      // All round the voice, too, and not a tuft on the rim of the ball.
+      expect(shell.size).toBeGreaterThan(2 * TV.reach * width)
     }
   })
 })
@@ -176,8 +195,6 @@ describe('the show on a phone', () => {
     expect(shells).toHaveLength(4)
     expect(again(94)).toEqual(shells.slice(1).map(({ opensAt }) => opensAt))
     expect([30, 55, 72].map((score) => again(score).length)).toEqual([0, 0, 1])
-    // On a TV none of them stays, and the next one has the light.
-    expect(plan(94).faces.every((face) => face.again.length === 0)).toBe(true)
   })
 
   it('ends the night without one', () => {

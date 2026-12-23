@@ -10,7 +10,7 @@
 
 import { movesLess, onceDrawn } from './common'
 import type { Sky } from './fireworks'
-import { BRUSH, lifeOf, paintShell, scatterShell } from './fireworks'
+import { BRUSH, lifeOf, LIGHT, paintShell, scatterShell } from './fireworks'
 import type { PlannedFace, PlannedShell, Programme, Scene, ShowPlan, Spot, } from './score-show'
 import { COUNT_SEC, GOLD_FROM, planShow, programmeFor, spotsFor, VOICE_FROM, } from './score-show'
 import { hangFaces, passFaces, standFaces } from './sky-faces'
@@ -177,10 +177,16 @@ function raise(
   const tall = box.height
   const releases = releasesOf(stage)
   const shells = releases.concat(plan.shells)
-  const lands = releases.map(({ opensAt }) => opensAt)
   // From the back to the front.
   const ring = hangRing(host, stage)
-  const glows = hangGlows(host, plan.shells, orb, lands, tall)
+  const voice = {
+    orb,
+    at: releases.map(({ opensAt }) => opensAt),
+    color: stage.stars.some(({ light }) => light === HIT)
+      ? LIGHT.gold
+      : LIGHT.blue,
+  }
+  const glows = hangGlows(host, plan.shells, voice, tall)
   const faces = hangFaces(host, plan.faces, stage.arc, { tall, wide })
   const sparks = createSparks(host, box, {
     isPhone: show.scene === 'card' || show.scene === 'best',
