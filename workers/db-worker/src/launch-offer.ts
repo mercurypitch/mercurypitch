@@ -31,11 +31,14 @@
 // ── The native app's launch gift (S7b E6) ──
 //
 // An account made in the native app gets songs the app can spend, besides
-// the code's credits, which are the web's (S7 D9). They ride on this claim,
-// in its own batch (claimPromo), so the gift is once per account and once
-// per address, even after the account is deleted, and ends with the code:
-// when it closes or fills up, nobody gets it. Never through a code anybody
-// types (App Review 3.1.1): POST /api/billing/promo/redeem never passes it.
+// the featured code's credits, which are the web's (S7 D9). The gift is a
+// row of its own beside the codes (APP_GIFT_ROW, 0074_app_launch_gift.sql),
+// with its own days and its own cap, because the app launches when it does
+// and not when the web's code runs. Its claim is a promo claim (claimPromo),
+// so it is once per account and once per address, even after the account is
+// deleted, and nobody gets it once it is closed or full. Never through a
+// code anybody types (App Review 3.1.1): the row grants no credits, and
+// POST /api/billing/promo/redeem redeems only rows that do.
 //
 // "Made in the app" is the request that makes the account coming from the
 // app's own origin (signUpFrom): a sign-up code typed there, or Apple or
@@ -43,16 +46,52 @@
 // Confirming or signing in to an account made elsewhere is no sign-up, and
 // the confirm link, the reset link and an existing account's sign-in code
 // never pass it. APP_GIFT_SONGS says how many songs (appGiftSongs); unset,
-// the gift is off, and GET /api/billing/promo/featured says so (appGiftView)
-// so the app only offers what an account would get.
+// the gift is off. GET /api/billing/promo/featured says whether it is live
+// (appGiftView), so the app only offers what an account would get.
 
 import type { Env } from './auth'
 import { spenderOf } from './app-songs'
 import type { PromoRow } from './promo-claim'
 import { claimPromo, PROMO_ROW_COLUMNS } from './promo-claim'
-import type { FeaturedPromoView } from './promo-rules'
+import type { PromoWindow } from './promo-rules'
 import { promoRefusal } from './promo-rules'
 import { isManagedTestEmail } from './testing-account-state'
+
+/** The app's gift among the promo codes, as the migration names it. */
+const APP_GIFT_ROW = 'app-gift-2027'
+
+/** The rows a new account may claim from: the web's featured code, and the
+ *  app's gift. Neither is checked to be open. */
+export interface LaunchRows {
+  featured: PromoRow | null
+  appGift: PromoRow | null
+}
+
+/** Read both in one query. The gift is told by its id, so featuring its row
+ *  by mistake offers the web nothing. */
+export async function readLaunchRows(db: D1Database): Promise<LaunchRows> {
+  const { results } = await db
+    .prepare(
+      `SELECT ${PROMO_ROW_COLUMNS} FROM promoCodes WHERE featured = 1 OR id = ?`,
+    )
+    .bind(APP_GIFT_ROW)
+    .all<PromoRow>()
+  return {
+    featured: results.find((row) => row.id !== APP_GIFT_ROW) ?? null,
+    appGift: results.find((row) => row.id === APP_GIFT_ROW) ?? null,
+  }
+}
+
+/** Whether the app's gift is open: a code's own rule, and a last day and a
+ *  cap besides, which a code may go without. Each gift is separations
+ *  somebody pays for, so a row opened by half stays closed. */
+function appGiftOpen(gift: PromoWindow, now: Date): boolean {
+  return (
+    gift.expiresAt !== null &&
+    gift.maxRedemptions !== null &&
+    promoRefusal(gift, now) === null
+  )
+}
 
 /** Where the request making an account came from. */
 export type SignUpFrom = 'app' | 'web'
@@ -79,19 +118,20 @@ export function appGiftSongs(env: Pick<Env, 'APP_GIFT_SONGS'>): number {
 export interface AppGiftView {
   /** The songs a new account made in the app gets. */
   songs: number
-  /** When the featured code, and so the gift, ends; null when it never does. */
+  /** When the gift ends. Null only in the shape, which builds already out
+   *  read as "no end": an open gift always has a last day. */
   endsAt: string | null
 }
 
-/** The gift while it is on and the featured code is open (`featured`, as
- *  featuredPromoView reads it), else null. */
+/** The gift while it is on and its own row is open at `now`, else null. */
 export function appGiftView(
   env: Pick<Env, 'APP_GIFT_SONGS'>,
-  featured: FeaturedPromoView | null,
+  gift: PromoWindow | null,
+  now: Date,
 ): AppGiftView | null {
   const songs = appGiftSongs(env)
-  if (songs === 0 || featured === null) return null
-  return { songs, endsAt: featured.expiresAt }
+  if (songs === 0 || gift === null || !appGiftOpen(gift, now)) return null
+  return { songs, endsAt: gift.expiresAt }
 }
 
 /** What a caller of claimLaunchGift knows about the claim. */
@@ -113,8 +153,9 @@ interface ClaimantRow {
 
 /**
  * Claim the featured promo code for `userId`, if the code is open and the
- * account can have it, with the app's launch gift when the account was just
- * made in the app (`claim.signUpFrom`). Never throws.
+ * account can have it; and the app's launch gift, on the same terms, when
+ * the account was just made in the app (`claim.signUpFrom`). Two claims:
+ * either can be closed, full or taken without the other. Never throws.
  */
 export async function claimLaunchGift(
   env: Env,
@@ -130,21 +171,41 @@ export async function claimLaunchGift(
     const email = claimableEmail(account, claim.provenEmail)
     if (email === null) return
 
-    const promo = await env.DB.prepare(
-      `SELECT ${PROMO_ROW_COLUMNS} FROM promoCodes WHERE featured = 1 LIMIT 1`,
-    ).first<PromoRow>()
+    const { featured, appGift } = await readLaunchRows(env.DB)
     const now = new Date()
-    if (promo === null || promoRefusal(promo, now) !== null) return
-
-    const gift = claim.signUpFrom === 'app' ? appGiftSongs(env) : 0
-    const outcome = await claimPromo(env, promo, { userId, email }, now, gift)
-    const giftNote = gift > 0 ? `, app gift ${gift}` : ''
-    console.log(
-      `[promo] ${promo.code} on confirmation: ${outcome}${giftNote} (${userId})`,
-    )
+    const singer = { userId, email }
+    if (featured !== null && promoRefusal(featured, now) === null) {
+      await claimOnConfirmation(env, featured, singer, now)
+    }
+    const songs = claim.signUpFrom === 'app' ? appGiftSongs(env) : 0
+    if (songs > 0 && appGift !== null && appGiftOpen(appGift, now)) {
+      await claimOnConfirmation(env, appGift, singer, now, songs)
+    }
   } catch (err) {
     console.error(
       `[promo] claim on confirmation failed (non-fatal): ${String(err)}`,
+    )
+  }
+}
+
+/** One of the two claims, logged. It keeps its own failure, so the other is
+ *  still made. */
+async function claimOnConfirmation(
+  env: Env,
+  promo: PromoRow,
+  singer: { userId: string; email: string },
+  now: Date,
+  songs = 0,
+): Promise<void> {
+  try {
+    const outcome = await claimPromo(env, promo, singer, now, songs)
+    const songsNote = songs > 0 ? `, ${songs} songs for the app` : ''
+    console.log(
+      `[promo] ${promo.code} on confirmation: ${outcome}${songsNote} (${singer.userId})`,
+    )
+  } catch (err) {
+    console.error(
+      `[promo] claim on confirmation failed (non-fatal): ${promo.code}, ${String(err)}`,
     )
   }
 }

@@ -112,6 +112,8 @@ describe('GET /api/promoCodes — what a non-admin reads', () => {
   it('lists every campaign to an anonymous caller without its code', async () => {
     const rows = await readRows('/api/promoCodes')
     expect(rows.map((row) => row.id).sort()).toEqual([
+      // The native app's launch gift: a row beside the codes, and no code.
+      'app-gift-2027',
       LAUNCH_ID,
       'promo-partner',
       PRODUCT_HUNT_ID,
