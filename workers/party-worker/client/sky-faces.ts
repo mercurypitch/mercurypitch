@@ -89,9 +89,14 @@ function hang(
   return { picture, matte, isReady: () => missing === 0 }
 }
 
+/** How long a portrait takes to sink back. One that shells light up again and
+ * again would else grow dark halfway through the show. */
+const SINKS_SEC = 2
+
 /** What is left of a portrait's light, from 1 to 0. */
 function leftOf({ lasts, stays }: PlannedFace, age: number): number {
-  return stays ? 1 : 1 - ease(lasts * 0.5, lasts, age)
+  const sinks = Math.max(lasts * 0.5, lasts - SINKS_SEC)
+  return stays ? 1 : 1 - ease(sinks, lasts, age)
 }
 
 /** What a shell throws on a portrait, `age` seconds after it opened. */
