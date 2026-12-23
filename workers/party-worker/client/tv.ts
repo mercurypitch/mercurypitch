@@ -13,11 +13,12 @@ import type { PublicItem, PublicPlayed, PublicState, ServerMessage, } from '../s
 import type { PartyConnection } from './common'
 import { byId, connectParty } from './common'
 import { checkTypeface, fillScreen, heapLine, setKeepAwakeVideo, } from './tv-device'
-import type { StagePlayer } from './tv-player'
+import type { PlayerEvents, StagePlayer } from './tv-player'
 import type { RemoteAction } from './tv-remote'
 import { bindRemote, keepKeysOnPage } from './tv-remote'
 import type { TvSession } from './tv-session'
 import { forgetSession, renderJoinCodes, resumeOrCreate } from './tv-session'
+import { createSongPlayer } from './tv-song'
 import type { Screen } from './tv-view'
 import { renderTv } from './tv-view'
 import { createYouTubePlayer } from './tv-youtube'
@@ -30,6 +31,8 @@ const NOTICE_MS = 8000
 const CONTROLS_MS = 4000
 /** How long the host code stays up before the party code comes back. */
 const HOST_CODE_MS = 30000
+/** A TV that got no party asks again this often. */
+const RETRY_MS = 5000
 /** With ?debug=1, how often the TV reports its player state. */
 const PROBE_MS = 2000
 
@@ -66,7 +69,9 @@ let skipArmedUntil = 0
 let skipTimer = 0
 let hostCode = false
 let hostCodeTimer = 0
-let wide = false
+/** Our own stage opens over the whole screen; a video keeps the queue beside
+ * it. Either way the remote's last word holds for the songs after. */
+const wideFor = { video: false, song: true }
 /** Full screen has a history entry, so the remote's Back leaves it. */
 let wideEntry = false
 let droppingWideEntry = false
@@ -78,25 +83,30 @@ let shownNoticeId = 0
 let noticeText = ''
 let noticeTimer = 0
 
-const youtube = createYouTubePlayer({
-  onReady: () => {
-    tickIntro()
-    render()
-  },
-  onPlaying: () => ifActive(youtube, onPlaying),
-  onPaused: () => ifActive(youtube, onPaused),
-  onEnded: () => ifActive(youtube, onEnded),
-  onFailed: (code) => ifActive(youtube, () => onFailed(code)),
-  onNote: probe,
-})
-
 /** A player that gave its song up may still report; only the one on stage counts. */
-function ifActive(from: StagePlayer, run: () => void): void {
-  if (player === from && loadedId !== null) run()
+function eventsOf(self: () => StagePlayer): PlayerEvents {
+  const ifActive = (run: () => void): void => {
+    if (loadedId !== null && player === self()) run()
+  }
+  return {
+    onReady: () => {
+      tickIntro()
+      render()
+    },
+    onPlaying: () => ifActive(onPlaying),
+    onPaused: () => ifActive(onPaused),
+    onEnded: () => ifActive(onEnded),
+    onRefused: () => ifActive(onStuck),
+    onFailed: (code) => ifActive(() => onFailed(code)),
+    onNote: probe,
+  }
 }
 
-function playerFor(_item: PublicItem): StagePlayer {
-  return youtube
+const youtube = createYouTubePlayer(eventsOf(() => youtube))
+const songs = createSongPlayer(eventsOf(() => songs))
+
+function playerFor(item: PublicItem): StagePlayer {
+  return item.media.kind === 'youtube' ? youtube : songs
 }
 
 // ── What is on ───────────────────────────────────────────────
@@ -117,6 +127,15 @@ function screen(): Screen {
   const current = currentItem()
   if (current === null) return 'idle'
   return loadedId === current.id ? 'playing' : 'intro'
+}
+
+function isSong(): boolean {
+  const current = currentItem()
+  return current !== null && current.media.kind !== 'youtube'
+}
+
+function isWide(): boolean {
+  return isSong() ? wideFor.song : wideFor.video
 }
 
 function inLobby(): boolean {
@@ -199,7 +218,7 @@ function follow(): void {
     if (isPaused() !== lastPaused) command(isPaused() ? 'pause' : 'play')
   } else {
     unload()
-    if (introId !== current.id) startIntro(current.id)
+    if (introId !== current.id) startIntro(current)
   }
 }
 
@@ -221,8 +240,9 @@ function unload(): void {
   player = null
 }
 
-function startIntro(itemId: string): void {
-  introId = itemId
+function startIntro(item: PublicItem): void {
+  introId = item.id
+  playerFor(item).prepare(item)
   introEndsAt = Date.now() + INTRO_MS
   stopIntro()
   introTimer = window.setInterval(tickIntro, 250)
@@ -250,6 +270,8 @@ function tickIntro(): void {
   player = next
   lastPaused = false
   commanded = 'play'
+  // The clip that keeps the TV awake lets go of the media pipeline first.
+  if (keepAwakeWanted) setKeepAwakeVideo(false)
   next.load(current)
   probe(`load ${current.id} ${current.title}`)
   if (debug) probeTimer = window.setInterval(() => probe(describe()), PROBE_MS)
@@ -263,7 +285,9 @@ function introLine(): string {
   if (isPaused()) return 'Paused by the host. Press OK to start'
   const left = Math.ceil((introEndsAt - Date.now()) / 1000)
   if (left > 0) return String(left)
-  return youtube.isMissing() ? 'YouTube didn’t load on this TV' : 'Loading'
+  return !isSong() && youtube.isMissing()
+    ? 'YouTube didn’t load on this TV'
+    : 'Loading'
 }
 
 /** Nothing plays this long after it was loaded: the browser wants a press. */
@@ -271,10 +295,13 @@ function armStallCheck(itemId: string): void {
   window.clearTimeout(stallTimer)
   stuck = false
   stallTimer = window.setTimeout(() => {
-    if (loadedId !== itemId || player === null || !player.isStuck()) return
-    stuck = true
-    render()
+    if (loadedId === itemId && player !== null && player.isStuck()) onStuck()
   }, STALL_MS)
+}
+
+function onStuck(): void {
+  stuck = true
+  render()
 }
 
 function onPlaying(): void {
@@ -400,10 +427,10 @@ function onAction(action: RemoteAction): boolean {
       return true
     case 'updown':
       if (inLobby()) toggleHostCode()
-      else setWide(!wide)
+      else setWide(!isWide())
       return true
     case 'wide':
-      setWide(!wide)
+      setWide(!isWide())
       return true
     case 'again':
       sendAgain()
@@ -412,7 +439,7 @@ function onAction(action: RemoteAction): boolean {
       toggleHostCode()
       return true
     case 'back':
-      if (!wide) return false
+      if (screen() !== 'playing' || !isWide()) return false
       setWide(false)
       return true
     case 'play':
@@ -432,38 +459,43 @@ function onTouch(): void {
   controlsUntil = Date.now() + CONTROLS_MS
   window.clearTimeout(controlsTimer)
   controlsTimer = window.setTimeout(render, CONTROLS_MS + 50)
-  if (wide && wereAway) render()
+  if (wereAway) render()
 }
 
 function setWide(next: boolean): void {
-  if (wide === next) return
-  wide = next
-  if (next && !wideEntry) {
+  if (isSong()) wideFor.song = next
+  else wideFor.video = next
+  render()
+}
+
+/** Adds the history entry when the picture takes the screen, and drops it
+ * when the queue comes back some other way than by Back. */
+function syncWideEntry(): void {
+  if (droppingWideEntry) return
+  const wanted = started && currentItem() !== null && isWide()
+  if (wanted && !wideEntry) {
     try {
       window.history.pushState({ partyWide: true }, '')
       wideEntry = true
     } catch {
-      // Without the entry, Back leaves the page as before; ↑ ↓ still work.
+      // Without the entry, Back leaves the page; ↑ ↓ still work.
     }
-  } else if (!next && wideEntry) {
+  } else if (!wanted && wideEntry) {
     wideEntry = false
     droppingWideEntry = true
     window.history.back()
   }
-  render()
 }
 
 /** Back on the remote (or the browser) pops the full-screen entry. */
 function onPopState(): void {
   if (droppingWideEntry) {
     droppingWideEntry = false
+    syncWideEntry()
     return
   }
   wideEntry = false
-  if (wide) {
-    wide = false
-    render()
-  }
+  setWide(false)
 }
 
 /** YouTube's terms allow no play nobody can see: a hidden TV page pauses the
@@ -496,7 +528,8 @@ function render(): void {
     again: againItem(),
     online,
     wasOnline,
-    wide,
+    wide: isWide(),
+    song: isSong(),
     bare:
       !isPaused() && !stuck && noticeText === '' && Date.now() >= controlsUntil,
     hostCode,
@@ -506,19 +539,15 @@ function render(): void {
     introLine: now === 'intro' ? introLine() : '',
   })
   if (keepAwakeWanted) setKeepAwakeVideo(now !== 'playing')
+  syncWideEntry()
 }
 
-function boot(): void {
-  bindRemote({ onAction, onTouch, onNote: probe })
-  keepKeysOnPage()
-  window.addEventListener('popstate', onPopState)
-  document.addEventListener('visibilitychange', onVisibility)
-  checkTypeface()
-  render()
+function begin(): void {
   void resumeOrCreate().then((ready) => {
+    failedToStart = ready === null
     if (ready === null) {
-      failedToStart = true
       render()
+      window.setTimeout(begin, RETRY_MS)
       return
     }
     session = ready
@@ -534,4 +563,10 @@ function boot(): void {
   })
 }
 
-boot()
+bindRemote({ onAction, onTouch, onNote: probe })
+keepKeysOnPage()
+window.addEventListener('popstate', onPopState)
+document.addEventListener('visibilitychange', onVisibility)
+checkTypeface()
+render()
+begin()

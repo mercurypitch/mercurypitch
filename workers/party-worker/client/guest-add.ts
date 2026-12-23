@@ -1,14 +1,16 @@
 // ============================================================
-// Party phone page — adding a YouTube song by link, or by name through YouTube
+// Party phone page — adding a song, from YouTube or from MercuryPitch
 // ============================================================
 
-import type { ServerMessage } from '../src/protocol'
-import { ERROR_TEXT } from '../src/protocol'
+import { EXAMPLE_SONGS } from '../src/example-songs'
+import type { ClientMessage, Media, PublicState, ServerMessage, } from '../src/protocol'
+import { ERROR_TEXT, sameMedia } from '../src/protocol'
 import { looksLikeLink, parseYouTubeVideoId } from '../src/youtube-id'
-import { byId } from './common'
+import { byId, escapeHtml, setHtml } from './common'
 import { phone } from './guest-state'
 
 type Result = Extract<ServerMessage, { t: 'result' }>
+type AddMessage = Extract<ClientMessage, { t: 'add' | 'addExample' }>
 
 let nextReq = 1
 let pendingReq = 0
@@ -23,6 +25,34 @@ export function setAddStatus(text: string, isError: boolean): void {
   status.className = isError ? 'status is-error' : 'status'
 }
 
+/** Asks the party for a song and waits for its answer, one at a time. */
+function ask(messageFor: (req: number) => AddMessage): void {
+  if (pendingReq !== 0) return
+  const req = nextReq
+  nextReq += 1
+  if (!phone.send(messageFor(req))) {
+    setAddStatus('Not connected yet. Try again in a second.', true)
+    return
+  }
+  pendingReq = req
+  setAddStatus('Adding…', false)
+  renderAdd()
+}
+
+export function onAddResult(message: Result): void {
+  if (message.req !== pendingReq) return
+  pendingReq = 0
+  if (message.ok) {
+    field().value = ''
+    setAddStatus(`Added “${message.title}”.`, false)
+  } else {
+    setAddStatus(ERROR_TEXT[message.error], true)
+  }
+  renderAdd()
+}
+
+// ── YouTube ──────────────────────────────────────────────────
+
 /** Pages served over HTTPS may read the clipboard after a tap; others can't. */
 function canReadClipboard(): boolean {
   const clipboard = navigator.clipboard as Clipboard | undefined
@@ -30,7 +60,7 @@ function canReadClipboard(): boolean {
 }
 
 /** Paste while the field is empty, Search for a name, Add for a link. */
-export function renderAddButton(): void {
+function renderAddButton(): void {
   const value = field().value.trim()
   const button = byId<HTMLButtonElement>('add-button')
   const canPaste = value === '' && canReadClipboard()
@@ -60,7 +90,7 @@ function pasteLink(): void {
         return
       }
       field().value = copied.trim()
-      submitAdd()
+      submitLink()
     })
     .catch(() => {
       // The phone said no: the field still takes a paste by hand.
@@ -68,48 +98,69 @@ function pasteLink(): void {
     })
 }
 
-function submitAdd(): void {
+function submitLink(): void {
   const value = field().value.trim()
-  if (pendingReq !== 0) return
   if (value === '') {
     if (canReadClipboard()) pasteLink()
-    return
-  }
-  if (!looksLikeLink(value)) {
-    openYouTubeSearch(value)
-    return
-  }
-  if (parseYouTubeVideoId(value) === null) {
+  } else if (!looksLikeLink(value)) openYouTubeSearch(value)
+  else if (parseYouTubeVideoId(value) === null)
     setAddStatus(ERROR_TEXT.bad_link, true)
-    return
-  }
-  const req = nextReq
-  nextReq += 1
-  if (!phone.send({ t: 'add', text: value, req })) {
-    setAddStatus('Not connected yet. Try again in a second.', true)
-    return
-  }
-  pendingReq = req
-  setAddStatus('Adding…', false)
-  renderAddButton()
+  else ask((req) => ({ t: 'add', text: value, req }))
 }
 
-export function onAddResult(message: Result): void {
-  if (message.req !== pendingReq) return
-  pendingReq = 0
-  if (message.ok) {
-    field().value = ''
-    setAddStatus(`Added “${message.title}”.`, false)
-  } else {
-    setAddStatus(ERROR_TEXT[message.error], true)
-  }
+// ── MercuryPitch ─────────────────────────────────────────────
+
+function isLive(state: PublicState | null, media: Media): boolean {
+  if (state === null) return false
+  const live = state.current === null ? [] : [state.current]
+  return live.concat(state.queue).some((item) => sameMedia(item.media, media))
+}
+
+function minutes(seconds: number): string {
+  const rest = seconds % 60
+  return `${Math.floor(seconds / 60)}:${rest < 10 ? '0' : ''}${rest}`
+}
+
+function renderExamples(): void {
+  const rows = EXAMPLE_SONGS.map((song) => {
+    const live = isLive(phone.party, { kind: 'example', id: song.id })
+    const title = escapeHtml(song.title)
+    return (
+      `<li class="item"><div class="row"><span class="meta"><span class="title">${title}</span>` +
+      `<span class="who"><a href="${song.url}" target="_blank" rel="noopener">${escapeHtml(song.artist)}</a> · ${song.license} · ${minutes(song.duration)}</span></span>` +
+      `<button type="button" data-song="${song.id}"${live || pendingReq !== 0 ? ' disabled' : ''} aria-label="${live ? `${title} is in the queue` : `Add ${title}`}">${live ? 'Added' : 'Add'}</button></div></li>`
+    )
+  })
+  setHtml('examples', rows.join(''))
+}
+
+// ── Both ─────────────────────────────────────────────────────
+
+export function renderAdd(): void {
   renderAddButton()
+  renderExamples()
+}
+
+function showSource(source: 'youtube' | 'ours'): void {
+  for (const each of ['youtube', 'ours']) {
+    byId(`tab-${each}`).setAttribute('aria-selected', String(each === source))
+    byId(`from-${each}`).hidden = each !== source
+  }
+  if (pendingReq === 0) setAddStatus('', false)
 }
 
 export function bindAdd(): void {
-  byId('add-form').addEventListener('submit', (event) => {
+  byId('tab-youtube').addEventListener('click', () => showSource('youtube'))
+  byId('tab-ours').addEventListener('click', () => showSource('ours'))
+  byId('from-youtube').addEventListener('submit', (event) => {
     event.preventDefault()
-    submitAdd()
+    submitLink()
+  })
+  byId('examples').addEventListener('click', (event) => {
+    const target = event.target as HTMLElement | null
+    const button = target === null ? null : target.closest('button[data-song]')
+    const songId = button === null ? null : button.getAttribute('data-song')
+    if (songId !== null) ask((req) => ({ t: 'addExample', songId, req }))
   })
   const input = field()
   input.addEventListener('input', () => {
@@ -121,7 +172,7 @@ export function bindAdd(): void {
   input.addEventListener('paste', () => {
     window.setTimeout(() => {
       renderAddButton()
-      if (parseYouTubeVideoId(input.value) !== null) submitAdd()
+      if (parseYouTubeVideoId(input.value) !== null) submitLink()
     }, 0)
   })
 }

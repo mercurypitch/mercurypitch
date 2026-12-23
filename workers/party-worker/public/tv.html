@@ -104,6 +104,7 @@
                 <div class="label">Up now</div>
                 <div id="intro-singer" class="intro-singer"></div>
                 <div id="intro-title" class="intro-title"></div>
+                <div id="intro-by" class="intro-by"></div>
                 <div id="intro-count" class="intro-count"></div>
               </section>
               <section id="ended" class="message">
@@ -120,13 +121,14 @@
               </section>
               <section id="fatal" class="message">
                 <h1>The party server didn’t answer</h1>
-                <p>
-                  Check the TV’s internet connection, then reload this page.
-                </p>
+                <p>Trying again. Is the TV online?</p>
               </section>
             </div>
             <div id="player-box" class="player-box">
-              <div class="player-ratio"><div id="player"></div></div>
+              <div class="player-ratio">
+                <div id="player"></div>
+                <canvas id="song-stage" class="song-stage"></canvas>
+              </div>
             </div>
             <div id="hint" class="hint">
               <p id="hint-text" class="hint-text" role="status"></p>
@@ -354,6 +356,7 @@
       </div>
     </div>
     <video id="keepawake" class="keepawake" muted loop playsinline></video>
+    <audio id="song-audio" preload="auto"></audio>
     <script src="/build/tv.js"></script>
   </body>
 </html>

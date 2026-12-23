@@ -10,7 +10,7 @@ import type { ErrorCode, LogLine, ServerMessage } from '../src/protocol'
 import { ERROR_TEXT } from '../src/protocol'
 import type { PartyConnection } from './common'
 import { byId, connectParty, formatCode, randomHex, setText, store, } from './common'
-import { bindAdd, onAddResult, renderAddButton, setAddStatus, } from './guest-add'
+import { bindAdd, onAddResult, renderAdd, setAddStatus } from './guest-add'
 import { phone } from './guest-state'
 import { onPartyClick, renderParty } from './guest-view'
 
@@ -105,7 +105,6 @@ function enterParty(): void {
   if (code === null) return
   show('party')
   setText('party-code', formatCode(code))
-  renderAddButton()
   connection = connectParty(code, {
     onOpen,
     onMessage,
@@ -207,6 +206,7 @@ function render(): void {
   renderHeader()
   setText('me-name', myName() === '' ? 'Guest' : myName())
   renderParty()
+  renderAdd()
 }
 
 function bind(): void {

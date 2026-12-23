@@ -256,12 +256,21 @@ p {
   padding-top: 56.25%;
   background: #000;
 }
-#player {
+#player,
+.song-stage {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
+}
+/* One of the two shows: YouTube's player, or our own stage. */
+.song-stage,
+.is-song #player {
+  display: none;
+}
+.is-song .song-stage {
+  display: block;
 }
 
 .message {
@@ -374,6 +383,14 @@ p {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+.intro-by {
+  margin-top: 0.6vw;
+  font-size: 1.6vw;
+  color: var(--ink-2);
+}
+.intro-by:empty {
+  display: none;
+}
 .intro-count {
   height: 6vw;
   margin-top: 2vw;
@@ -389,7 +406,7 @@ p {
 
 .now {
   flex: none;
-  padding: 1.2vw;
+  padding: 0.9vw 1.2vw;
   border: 1px solid var(--line);
   border-radius: 0.8vw;
   background: var(--surface);
@@ -404,19 +421,19 @@ p {
   color: var(--stage);
 }
 .song {
-  display: -webkit-box;
-  margin-top: 0.3vw;
+  margin-top: 0.2vw;
   overflow: hidden;
   font-size: 1.4vw;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--ink-2);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 .next {
   flex: 1;
   min-height: 0;
-  margin: 1.4vw 0 1vw;
+  margin: 1.2vw 0 0.8vw;
   overflow: hidden;
+  font-size: 1.25vw;
 }
 .screen-intro .next {
   margin-top: 0;
@@ -429,34 +446,41 @@ p {
 .next li {
   display: flex;
   align-items: baseline;
-  padding: 0.45vw 0;
+  padding: 0.35vw 0;
   border-bottom: 1px solid var(--line);
+  white-space: nowrap;
 }
 .next li:last-child {
   border-bottom: 0;
-}
-.pos {
-  flex: none;
-  width: 2vw;
-  color: var(--ink-3);
-}
-.next-song {
-  flex: 1;
-  min-width: 0;
 }
 .who,
 .what {
   overflow: hidden;
   line-height: 1.25;
-  white-space: nowrap;
   text-overflow: ellipsis;
 }
 .who {
+  flex: none;
+  max-width: 45%;
+  margin-right: 0.8vw;
   font-weight: 700;
 }
 .what {
-  font-size: 1.25vw;
+  flex: 1;
+  min-width: 0;
   color: var(--ink-2);
+}
+.next .is-first {
+  display: block;
+}
+.is-first .who,
+.is-first .what {
+  display: block;
+  max-width: none;
+  margin-right: 0;
+}
+.is-first .who {
+  font-size: 1.6vw;
 }
 .more,
 .empty {

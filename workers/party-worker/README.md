@@ -37,8 +37,13 @@ click works on every button. A reloaded TV rejoins its party.
   counted per address, by the rate limits in `wrangler.jsonc`.
 - `src/oembed.ts`: title lookup with no API key. A 200 does not promise that
   the video plays.
-- `client/tv.ts` runs the stage; `tv-view.ts` draws it, `tv-remote.ts` reads
-  the remote and `tv-youtube.ts` wraps YouTube's player.
+- `client/tv.ts` runs the stage; `tv-view.ts` draws it and `tv-remote.ts` reads
+  the remote. Two players share one interface: `tv-youtube.ts` wraps YouTube's,
+  `tv-song.ts` plays a song of ours.
+- `stage/`: the app's own TV stage (`src/lib/tv-stage`) as a script the TV loads
+  with the first song that needs it, and the converter that turns lyrics and
+  notes into what it draws. The three example songs are written to
+  `public/build/songs/` at build time.
 - `client/*.ts` is bundled by `build-client.mjs` into plain scripts for old TV
   browsers. Chromium 87 (LG 2022) and 68 (LG 2020) were tried on this PC.
 
@@ -49,7 +54,9 @@ With `pnpm dev:party` running:
 ```bash
 node workers/party-worker/scripts/tv-pills-check.mjs <out-dir> [width] [height] [noshots]
 node workers/party-worker/scripts/tv-played-check.mjs <out-dir>
+node workers/party-worker/scripts/tv-song-check.mjs <out-dir> [width] [height] [noshots]
 ```
 
 They use a stand-in for YouTube's player, because YouTube refuses to play in an
-automated browser. What plays on a real TV has to be tried on one.
+automated browser, and a tone for our songs. What plays on a real TV has to be
+tried on one.

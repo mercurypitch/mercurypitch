@@ -5,24 +5,29 @@
 // Plain scripts (IIFE), not ES modules, lowered to Chromium 53: LG's
 // webOS 4.x sets (2018-2019) run Chromium 53 and Samsung's Tizen 4.0 sets
 // (2018) run M56. wrangler runs this before `wrangler dev` and on changes.
+//
+// Everything lands in public/build/, which is generated and git-ignored.
 
-import { copyFileSync, mkdirSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
+const repo = join(here, '../..')
+const out = join(here, 'public/build')
 const require = createRequire(import.meta.url)
 // esbuild is not a direct dependency of the repo; use the copy vite ships with.
 const esbuild = createRequire(require.resolve('vite'))('esbuild')
 
-await esbuild.build({
+/** The app's own code, as the party bundles it: `@` and Vite's constants. */
+const appCode = {
+  alias: { '@': join(repo, 'src') },
+  define: { 'import.meta.env': '{"DEV":false,"PROD":true,"MODE":"party"}' },
+}
+
+const pages = {
   absWorkingDir: here,
-  entryPoints: {
-    tv: 'client/tv.ts',
-    guest: 'client/guest.ts',
-    check: 'client/check.ts',
-  },
   outdir: 'public/build',
   bundle: true,
   format: 'iife',
@@ -30,18 +35,84 @@ await esbuild.build({
   charset: 'utf8',
   legalComments: 'none',
   logLevel: 'warning',
-})
+}
+
+mkdirSync(join(out, 'songs'), { recursive: true })
+
+await Promise.all([
+  esbuild.build({
+    ...pages,
+    entryPoints: {
+      tv: 'client/tv.ts',
+      guest: 'client/guest.ts',
+      check: 'client/check.ts',
+    },
+  }),
+  // The app's TV stage: loaded by the TV page when a song of ours comes up.
+  esbuild.build({
+    ...pages,
+    ...appCode,
+    entryPoints: { stage: 'stage/stage.ts' },
+    minifySyntax: true,
+    minifyWhitespace: true,
+  }),
+  writeExampleSongs(),
+])
+
+/** Each example's notes and lyrics, worked out here so the TV only draws. */
+async function writeExampleSongs() {
+  const built = await esbuild.build({
+    ...appCode,
+    absWorkingDir: here,
+    stdin: {
+      contents: `
+        export { stageSong } from './stage/stage-song'
+        export { lrcTextToSongLines } from '@/lib/jam/jam-song-sources'
+        export { EXAMPLE_SONGS } from './src/example-songs'`,
+      resolveDir: here,
+      loader: 'ts',
+    },
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    target: 'node22',
+    write: false,
+    logLevel: 'warning',
+  })
+  const code = Buffer.from(built.outputFiles[0].contents).toString('base64')
+  const { EXAMPLE_SONGS, lrcTextToSongLines, stageSong } = await import(
+    `data:text/javascript;base64,${code}`
+  )
+  const examples = join(repo, 'apps/mercurypitch/native-only/karaoke/examples')
+  const read = (path) => JSON.parse(readFileSync(join(examples, path), 'utf8'))
+  const manifest = read('manifest.json')
+  for (const song of EXAMPLE_SONGS) {
+    const source = manifest.songs.find((entry) =>
+      entry.notes.endsWith(`/${song.id}/notes.json`),
+    )
+    if (source === undefined) throw new Error(`No example song ${song.id}`)
+    const message = stageSong({
+      title: song.title,
+      duration: song.duration,
+      lines: lrcTextToSongLines(source.lyricsText),
+      notes: read(`${song.id}/notes.json`).segmentedNotes,
+    })
+    writeFileSync(
+      join(out, 'songs', `${song.id}.json`),
+      JSON.stringify(message),
+    )
+  }
+}
 
 // The app's typeface and favicon, copied from the repo rather than committed a
-// second time. public/build/ is generated and git-ignored.
+// second time.
 const assets = {
   'inter-latin.woff2':
     require.resolve('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'),
   'inter-latin-ext.woff2':
     require.resolve('@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2'),
-  'favicon.svg': join(here, '../../public/favicon.svg'),
+  'favicon.svg': join(repo, 'public/favicon.svg'),
 }
-mkdirSync(join(here, 'public/build'), { recursive: true })
 for (const [name, from] of Object.entries(assets)) {
-  copyFileSync(from, join(here, 'public/build', name))
+  copyFileSync(from, join(out, name))
 }
