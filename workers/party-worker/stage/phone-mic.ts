@@ -7,7 +7,7 @@
 // times a second, over a direct connection (song-link.ts). The page keeps the
 // same numbers, to draw the voice round its own score.
 
-import type { MicErrorKind } from '@/lib/mic-manager'
+import type { MicErrorKind, MicReleaseReason } from '@/lib/mic-manager'
 import { micManager } from '@/lib/mic-manager'
 import type { F0Stream } from '@/lib/pitch-f0-stream'
 import { createF0Stream } from '@/lib/pitch-f0-stream'
@@ -19,7 +19,6 @@ import { printPoints } from '../client/voice-print'
 import { legendFaces } from './legend-faces'
 import { ownFace } from './own-voiceprint'
 
-const HOLDER = 'karaoke-party'
 const SEND_MS = 33
 /** One reading in this many tells how loud it is. */
 const LEVEL_EVERY = 3
@@ -39,6 +38,17 @@ const PROBLEMS: Record<MicErrorKind, MicProblem> = {
   unknown: 'failed',
 }
 
+/** Why it closed by itself. */
+const LOSSES: Record<MicReleaseReason | 'taken', MicProblem> = {
+  background: 'away',
+  'other-tab': 'elsewhere',
+  taken: 'busy',
+}
+
+/** Counts the times it was turned on, so that one that is closing doesn't take
+ * the microphone from the next. */
+let runs = 0
+
 /** The pitch now as a MIDI number, 0 for none, or null while nothing new was
  * heard: a page in the background hears nothing. */
 function createReader(voice: F0Stream): () => number | null {
@@ -53,6 +63,8 @@ function createReader(voice: F0Stream): () => number | null {
 }
 
 function listen(sound: AudioContext, events: MicEvents): PhoneMic {
+  runs += 1
+  const holder = `karaoke-party-${runs}`
   let over = false
   let voice: F0Stream | null = null
   let link: RTCPeerConnection | null = null
@@ -72,7 +84,7 @@ function listen(sound: AudioContext, events: MicEvents): PhoneMic {
     stopWatching()
     link?.close()
     voice?.dispose()
-    micManager.release(HOLDER)
+    micManager.release(holder)
     void sound.close().catch(() => undefined)
   }
   const giveUp = (why: MicProblem): void => {
@@ -121,16 +133,16 @@ function listen(sound: AudioContext, events: MicEvents): PhoneMic {
   }
 
   const open = async (): Promise<void> => {
-    const stream = await micManager.acquire(HOLDER)
+    const stream = await micManager.acquire(holder)
     if (over) {
-      micManager.release(HOLDER)
+      micManager.release(holder)
       return
     }
     await sound.resume()
     voice = createF0Stream(sound, stream)
     voice.startTask()
     stopWatching = micManager.subscribe((state) => {
-      if (!state.active) giveUp('busy')
+      if (!state.active) giveUp(LOSSES[state.released ?? 'taken'])
     })
     const read = createReader(voice)
     let ticks = 0

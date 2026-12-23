@@ -14,6 +14,8 @@ export type MicProblem =
   | 'none'
   /** Another MercuryPitch tab holds it. */
   | 'elsewhere'
+  /** The page was in the background for too long. */
+  | 'away'
   | 'failed'
   /** The microphone works, but the TV can't be reached. */
   | 'no_tv'
