@@ -58,15 +58,22 @@ const FRIENDLY = [
 
 const smiles = (name: string): boolean => FRIENDLY.indexOf(name) >= 0
 
-/** Portraits come in pairs, and the first of each is one that smiles, as long
- * as there are any. `n` is the turn that the first name gets. */
-export function smilesFirst(names: readonly string[], n = 0): string[] {
-  const friendly = names.filter(smiles)
-  const others = names.filter((name) => !smiles(name))
-  return names.map((_, turn) => {
-    const [first, second] =
-      (n + turn) % 2 === 0 ? [friendly, others] : [others, friendly]
-    return (first.shift() ?? second.shift()) as string
+/** Portraits come in pairs. The first of each is the closest one that smiles,
+ * and the second any of those that are closest. `names` begins with these, `far`
+ * says how far one is, and `taken` places are gone already. */
+export function smilesFirst(
+  names: readonly string[],
+  far: (name: string) => number = () => 0,
+  taken = 0,
+): string[] {
+  const left = names.slice()
+  return names.map((_, n) => {
+    const isFirst = (taken + n) % 2 === 0
+    const [next = left[0]] = isFirst
+      ? left.filter(smiles)
+      : left.filter((name) => far(name) === far(left[0]) && !smiles(name))
+    left.splice(left.indexOf(next), 1)
+    return next
   })
 }
 

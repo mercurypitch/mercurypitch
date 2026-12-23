@@ -189,8 +189,9 @@ interface Ball {
  * would be a short hook that hangs over the middle. */
 const STEEP_LIFE = 0.5
 
-/** Where the air stops a spark, in shares of its shell's size. */
-type Way = readonly [across: number, down: number]
+/** Where the air stops a spark, in shares of its shell's size, and how far that
+ * is from the middle. */
+type Way = readonly [across: number, down: number, far: number]
 
 /** Any way out of the middle of a ball, seen from the front. */
 function wayOut(reach: number, dice: () => number): Way {
@@ -199,7 +200,9 @@ function wayOut(reach: number, dice: () => number): Way {
   const turn = 2 * Math.PI * dice()
   // No two charges are packed alike.
   const far = reach * (0.86 + 0.17 * dice())
-  return [round * Math.cos(turn) * far, up * far]
+  const across = round * Math.cos(turn) * far
+  const down = up * far
+  return [across, down, Math.sqrt(across * across + down * down)]
 }
 
 /** Two lines closer than this, as the sine between them, are drawn as one, with
@@ -210,13 +213,14 @@ const TRIES = 6
 /** So many ways out, hardly ever two right beside each other. */
 function waysOut(count: number, reach: number, dice: () => number): Way[] {
   const ways: Way[] = []
-  const isFree = ([x, y]: Way): boolean =>
-    ways.every(([toX, toY]) => {
-      const [far, other] = [x * x + y * y, toX * toX + toY * toY].map(Math.sqrt)
-      const isAside = Math.abs(x * toY - y * toX) > APART * far * other
-      const isBehind = x * toX + y * toY < 0
-      return isAside || isBehind || Math.abs(far - other) > 0.3 * reach
-    })
+  const isFree = ([x, y, far]: Way): boolean =>
+    ways.every(
+      ([toX, toY, other]) =>
+        Math.abs(x * toY - y * toX) > APART * far * other ||
+        // On the other side of the middle, or much further out.
+        x * toX + y * toY < 0 ||
+        Math.abs(far - other) > 0.3 * reach,
+    )
   while (ways.length < count) {
     let way = wayOut(reach, dice)
     for (let n = 1; n < TRIES && !isFree(way); n += 1) way = wayOut(reach, dice)
@@ -227,8 +231,8 @@ function waysOut(count: number, reach: number, dice: () => number): Way[] {
 
 /** Whether a spark comes down the way it went up: it hardly gets to the side.
  * The further it flies, the less that matters. */
-const isSteep = ([across, down]: Way): boolean =>
-  Math.abs(across) < 0.3 * (1.35 - Math.sqrt(across * across + down * down))
+const isSteep = ([across, , far]: Way): boolean =>
+  Math.abs(across) < 0.3 * (1.35 - far)
 
 /** A shell that opens into balls of sparks, one inside the other. */
 export function ballShell(
@@ -292,25 +296,29 @@ const LEAST_STARS = 7
  * nearest ones, and in their light. */
 function allRound(stars: readonly Star[], dice: () => number): Star[] {
   if (stars.length === 0) return []
-  const way = 2 * Math.PI
-  const turnOf = ({ x, y }: Star): number => (Math.atan2(y, x) + way) % way
-  const gapTo = (star: Star, turn: number): number => {
-    const gap = Math.abs(turnOf(star) - turn)
-    return Math.min(gap, way - gap)
+  const round = 2 * Math.PI
+  const turns = stars.map(({ x, y }) => (Math.atan2(y, x) + round) % round)
+  const nearestTo = (turn: number): Star => {
+    let closest = 0
+    let least = round
+    turns.forEach((other, n) => {
+      const apart = Math.abs(other - turn)
+      const gap = Math.min(apart, round - apart)
+      if (gap >= least) return
+      closest = n
+      least = gap
+    })
+    return stars[closest]
   }
   const more: Star[] = []
   for (let part = 0; part < PARTS; part += 1) {
-    const from = (part * way) / PARTS
-    const here = stars.filter(
-      (star) => Math.floor((turnOf(star) * PARTS) / way) === part,
+    const here = turns.filter(
+      (turn) => Math.floor((turn * PARTS) / round) === part,
     )
     for (let n = here.length; n < LEAST_STARS; n += 1) {
-      const turn = from + (dice() * way) / PARTS
-      const near = stars.reduce((closest, star) =>
-        gapTo(star, turn) < gapTo(closest, turn) ? star : closest,
-      )
-      const out = Math.sqrt(near.x * near.x + near.y * near.y)
-      const { light } = near
+      const turn = ((part + dice()) * round) / PARTS
+      const { x, y, light } = nearestTo(turn)
+      const out = Math.sqrt(x * x + y * y)
       more.push({ x: Math.cos(turn) * out, y: Math.sin(turn) * out, light })
     }
   }

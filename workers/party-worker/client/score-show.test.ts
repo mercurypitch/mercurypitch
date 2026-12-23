@@ -158,18 +158,21 @@ describe('the show after a song', () => {
   })
 
   it('has one that smiles first in every pair', () => {
-    const smiling = ['dolly-parton', 'elvis']
-    const others = ['kurt-cobain', 'prince', 'adele']
-    const names = [...others, ...smiling]
-    const [dolly, elvis] = smiling
-    const [kurt, prince, adele] = others
-    expect(smilesFirst(names)).toEqual([dolly, kurt, elvis, prince, adele])
-    // After the singer's own, theirs is the next pair.
-    expect(smilesFirst(names, 1)).toEqual([kurt, dolly, prince, elvis, adele])
-    expect(smilesFirst(others)).toEqual(others)
+    const [dolly, elvis] = ['dolly-parton', 'elvis']
+    const [kurt, prince] = ['kurt-cobain', 'prince']
+    const pairs = [dolly, kurt, elvis, prince]
+    expect(smilesFirst([kurt, prince, dolly, elvis])).toEqual(pairs)
+    // The singer's own has the first place, so the next is the second.
+    const after = smilesFirst([dolly, kurt, elvis], undefined, 1)
+    expect(after).toEqual([kurt, dolly, elvis])
+    // Whoever smiles may come from further away than the other one.
+    const smilesFar = (name: string): number => (pairs.indexOf(name) + 1) % 2
+    expect(smilesFirst([kurt, prince, dolly, elvis], smilesFar)).toEqual(pairs)
+    // And two that smile are a pair where the next one is further away.
+    const last = [dolly, elvis, kurt]
+    expect(smilesFirst(last, (name) => (name === kurt ? 1 : 0))).toEqual(last)
+    expect(smilesFirst([kurt, prince])).toEqual([kurt, prince])
     expect(smilesFirst([])).toEqual([])
-    const first = namesOf(plan(94, 'score', null))[0]
-    expect(smilesFirst(['kurt-cobain', first])[0]).toBe(first)
   })
 
   it('has only friendly company after a low score', () => {
