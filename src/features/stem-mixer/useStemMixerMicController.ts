@@ -89,6 +89,8 @@ export interface StemMixerMicController {
    * keeps its own.
    */
   settleDelay: (fromSec: number, toSec: number) => void
+  /** The share of the song's rests in which the microphone hears a note. */
+  restsHeard: () => number
   computeScore: () => MicScore
   resetScore: () => void
 
@@ -540,6 +542,7 @@ export const useStemMixerMicController = (
     markLoopIteration,
     clearComparisonData,
     settleDelay,
+    restsHeard: heardRun.restsHeard,
     computeScore,
     resetScore,
     toggleMic,

@@ -137,6 +137,50 @@ describe('a song taken back or forward', () => {
   })
 })
 
+describe('the rests of the song', () => {
+  /** The band under it all, as speakers send it into a microphone. */
+  const band = (time: number): number => hz(45 + (Math.floor(time * 2) % 5))
+
+  it('are silent to a microphone whose singer has headphones on', () => {
+    expect(pushAll(sung(0.2)).run.restsHeard()).toBe(0)
+  })
+
+  it('are not, with the song on speakers', () => {
+    const frames = sung(0.2, (t) => songAt(t) || band(t))
+    expect(pushAll(frames).run.restsHeard()).toBe(1)
+    // A microphone that catches every other moment of it.
+    const half = frames.map((f, i) => (i % 2 === 0 ? f : { ...f, mic: 0 }))
+    expect(pushAll(half).run.restsHeard()).toBeCloseTo(0.5, 2)
+  })
+
+  it('leave a singer room to come in early and to hold a note', () => {
+    const wide = (time: number): number =>
+      songAt(time) || songAt(time + 0.4) || songAt(time - 0.7)
+    expect(pushAll(sung(0.2, wide)).run.restsHeard()).toBe(0)
+  })
+
+  it('are none where the song never rests, or hardly', () => {
+    const drone = Array.from({ length: 300 }, (_, i) => ({
+      time: i / FPS,
+      ref: hz(60),
+      mic: hz(60),
+    }))
+    expect(pushAll(drone).run.restsHeard()).toBe(0)
+    // Half a second before its first note.
+    const brief = drone.map((f, i) => (i < 30 ? { ...f, ref: 0 } : f))
+    expect(pushAll(brief).run.restsHeard()).toBe(0)
+  })
+
+  it('are not made by a jump in the song', () => {
+    // One breath between two lines, again and again: never a second of it.
+    const breath = sung(0.2, (t) => songAt(t) || band(t)).filter(
+      (f) => f.time >= 3.5 && f.time < 4.4,
+    )
+    const hopping = Array.from({ length: 8 }, () => breath).flat()
+    expect(pushAll(hopping).run.restsHeard()).toBe(0)
+  })
+})
+
 describe('starting over', () => {
   it('forgets the run', () => {
     const { run } = pushAll(sung(0.2))
