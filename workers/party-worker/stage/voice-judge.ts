@@ -9,12 +9,22 @@
 // by the app's own rules (pitch-compare-engine.ts), and the delay at which the
 // voice is on the notes the most is the one that counts.
 //
-// The score is the share of notes hit, half a note in tune being enough. A
-// note the phone heard nobody sing is a miss. On the example songs a made-up
-// voice that sings well gets 90 to 100, a shaky one 50 to 60, talking 5.
+// The score is the share of notes hit. The notes are an automatic reading of
+// the artist's voice, simplified to be drawn, and the artists themselves miss
+// between one in five and one in two of them. So a voice is on a note when it
+// sings the note as drawn or a pitch the artist passed through on it, for two
+// fifths of its length. A note the phone heard nobody sing is a miss.
+//
+// Measured on the three example songs through the phone's detector: the
+// artists' own voices get 94, 84 and 96 (79, 54 and 71 by the drawn notes and
+// half of each). The same voices with a good amateur's mistakes get 81 to 94,
+// with a poor singer's 45 to 60. Singing another song gets 13 to 24, talking
+// 15 to 18, and one note held all along 18 to 56, the most on a song that
+// hardly leaves it.
 
 import { createPitchCompareEngine, foldCentsToOctave, } from '@/lib/pitch-compare-engine'
 import type { TvStageNote, TvStageReading } from '@/lib/tv-stage/protocol'
+import type { FinePitch } from './stage-song'
 
 /** The delays tried, in seconds. */
 const LAGS = Array.from({ length: 18 }, (_, n) => n * 0.04)
@@ -28,6 +38,10 @@ const MIN_ON_NOTE = 60
 const TOLERANCE_CENTS = 100
 /** Shorter notes go by too fast to judge anyone at a party by. */
 const SHORTEST_NOTE_MS = 250
+/** The share of a note that has to be sung on it. */
+const ENOUGH_OF_A_NOTE = 0.4
+/** A fine pitch counts this long before and after its time, in seconds. */
+const FINE_SLACK = 0.08
 /** Below this many notes the share jumps about too much to show. */
 const MIN_NOTES = 5
 
@@ -57,22 +71,32 @@ export interface VoiceJudge {
   lag(): number
 }
 
-export function createVoiceJudge(notes: readonly TvStageNote[]): VoiceJudge {
+/** Cents from a pitch, in whichever octave is nearest. */
+const centsFrom = (midi: number, target: number): number =>
+  foldCentsToOctave((midi - target) * 100)
+
+export function createVoiceJudge(
+  notes: readonly TvStageNote[],
+  finePitches: readonly FinePitch[] = [],
+): VoiceJudge {
   const inOrder = [...notes].sort((a, b) => a.t0 - b.t0)
+  const fine = [...finePitches].sort((a, b) => a[0] - b[0])
   const tries = LAGS.map((lag) => ({
     lag,
     /** Readings on the note. Unlike the engine's points these count from a
      * note's first moment, where a wrong delay shows. */
     onNote: 0,
-    /** The note at or before the last position judged. */
+    /** The note, and the fine pitch, at or before the last position judged. */
     at: 0,
+    fineAt: 0,
     engine: createPitchCompareEngine({
       toleranceCents: TOLERANCE_CENTS,
       minNoteMs: SHORTEST_NOTE_MS,
+      noteHitRatio: ENOUGH_OF_A_NOTE,
     }),
   }))
   let best = tries[USUAL_LAG]
-  const drawnFrom = { at: 0 }
+  const drawnFrom = { at: 0, fineAt: 0 }
   let trail: TvStageReading[] = []
   let trailEnd = 0
   let voiced = false
@@ -86,6 +110,32 @@ export function createVoiceJudge(notes: readonly TvStageNote[]): VoiceJudge {
     return time >= note.t0 && time < note.t1 ? note.midi : 0
   }
 
+  /** How far the voice is from what is sung at `time`: from the note, or from
+   * the fine pitch it is on. */
+  function offBy(
+    from: { fineAt: number },
+    sung: { time: number; note: number; midi: number },
+  ): number {
+    const off = centsFrom(sung.midi, sung.note)
+    if (Math.abs(off) <= TOLERANCE_CENTS || fine.length === 0) return off
+    const { time } = sung
+    if (time < fine[from.fineAt][0]) from.fineAt = 0
+    while (from.fineAt + 1 < fine.length && fine[from.fineAt + 1][0] <= time)
+      from.fineAt += 1
+    for (
+      let at = Math.max(0, from.fineAt - 1);
+      at <= from.fineAt + 1;
+      at += 1
+    ) {
+      if (at >= fine.length) break
+      const [t0, t1, pitch] = fine[at]
+      if (time < t0 - FINE_SLACK || time > t1 + FINE_SLACK) continue
+      const fineOff = centsFrom(sung.midi, pitch)
+      if (Math.abs(fineOff) <= TOLERANCE_CENTS) return fineOff
+    }
+    return off
+  }
+
   return {
     hear(position, midi) {
       voiced = voiced || midi > 0
@@ -93,14 +143,16 @@ export function createVoiceJudge(notes: readonly TvStageNote[]): VoiceJudge {
         const time = position - one.lag
         if (time < 0) continue
         const note = noteAt(one, time)
+        const sings = note > 0 && midi > 0
+        const off = sings ? offBy(one, { time, note, midi }) : 0
+        // The engine gets the voice as far off the note as it is off what it
+        // was sung to.
         one.engine.push(
           time,
           note > 0 ? hertz(note) : 0,
-          midi > 0 ? hertz(midi) : 0,
+          sings ? hertz(note + off / 100) : midi > 0 ? hertz(midi) : 0,
         )
-        if (note === 0 || midi === 0) continue
-        const off = foldCentsToOctave((midi - note) * 100)
-        if (Math.abs(off) <= TOLERANCE_CENTS) one.onNote += 1
+        if (sings && Math.abs(off) <= TOLERANCE_CENTS) one.onNote += 1
       }
       for (const one of tries)
         if (
@@ -113,8 +165,12 @@ export function createVoiceJudge(notes: readonly TvStageNote[]): VoiceJudge {
       if (midi === 0 || sungFor <= trailEnd) return
       trailEnd = sungFor
       const note = noteAt(drawnFrom, sungFor)
-      const off = foldCentsToOctave((midi - note) * 100)
-      trail.push([sungFor, note === 0 ? midi : note + drawnOff(off) / 100])
+      const drawn =
+        note === 0
+          ? midi
+          : note +
+            drawnOff(offBy(drawnFrom, { time: sungFor, note, midi })) / 100
+      trail.push([sungFor, drawn])
     },
     takeTrail() {
       const taken = trail

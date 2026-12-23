@@ -17,6 +17,7 @@ import { STAGE_ENGLISH } from '@/lib/tv-stage/stage-words'
 import { startTvStageLoop } from '@/lib/tv-stage/stage-loop'
 import type { PartyStage, PartyStageModule } from '../client/stage-api'
 import { drawParty } from './party-paint'
+import { finePitchesOf } from './stage-song'
 import { createVoiceJudge } from './voice-judge'
 
 /** The most pixels a side: a 4K canvas would cost a TV four times the work. */
@@ -70,7 +71,7 @@ async function start(canvas: HTMLCanvasElement): Promise<PartyStage> {
       if (song === null || song.kind !== 'song') return false
       last = null
       singer = sungBy
-      judge = createVoiceJudge(song.notes)
+      judge = createVoiceJudge(song.notes, finePitchesOf(message))
       // Idle first: the same song sung twice in a row starts afresh.
       loop.receive(TV_STAGE_IDLE)
       loop.receive({ ...song, words: WORDS })
