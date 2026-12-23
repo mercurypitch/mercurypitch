@@ -70,6 +70,7 @@ import { ShellScreens } from './ShellScreens'
 import { Transport } from './Transport'
 import { installTvChoice } from './tv/tv-choice'
 import { TvChoiceSheet } from './tv/TvChoiceSheet'
+import { UpdateRequired } from './update/UpdateRequired'
 
 /** Scroll past this, downward, and the rail folds to the current tab. */
 const MINIMISE_AT = 24
@@ -714,8 +715,13 @@ export const NativeShell: Component = () => {
               sheet, so an alert asked over it is drawn over it. */}
           <SettingsAlert />
 
-          {/* Last, so a notice is drawn over every sheet it lands on. */}
+          {/* After every sheet, so a notice is drawn over each it lands on. */}
           <NoticePill />
+
+          {/* Last of all: a build the API no longer serves shows "Update
+              Mercury Pitch" over every sheet, alert and notice, on an
+              opaque layer of its own (update/UpdateRequired.tsx). */}
+          <UpdateRequired />
         </ShellRoot>
       </Portal>
     </>
