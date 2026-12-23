@@ -8,8 +8,9 @@
 
 import type { PublicItem } from '../src/protocol'
 import { loadScript } from './common'
-import type { MicProblem, PhoneMic, PhoneMicModule } from './phone-mic-api'
 import { isMine, phone } from './guest-state'
+import type { MicProblem, PhoneMic, PhoneMicModule } from './phone-mic-api'
+import type { VoicePrint } from './voice-print'
 
 const PROBLEM_TEXT: Record<MicProblem, string> = {
   not_allowed: 'The microphone is off for this site. Allow it in the browser.',
@@ -38,6 +39,8 @@ let listening: { itemId: string; mic: PhoneMic; connected: boolean } | null =
   null
 /** What went wrong, for the song it went wrong with. */
 let problem: { itemId: string; why: MicProblem } | null = null
+/** The voice in each song sung into this phone, while the page is open. */
+const voices: Record<string, VoicePrint | undefined> = {}
 let awake: WakeLock | null = null
 let tvWasOnline = true
 let onChange: () => void = () => undefined
@@ -116,8 +119,21 @@ function keepAwake(): void {
     .catch(() => undefined)
 }
 
+/** What this phone heard of a song of its own, or null. */
+export function voiceIn(itemId: string): VoicePrint | null {
+  return voices[itemId] ?? null
+}
+
 function turnOff(): void {
-  if (listening !== null) listening.mic.stop()
+  if (listening !== null) {
+    const { itemId, mic } = listening
+    const voice = mic.print()
+    // Off and on again in one song: the longer part of it stays.
+    const before = voices[itemId]
+    if (before === undefined || voice.points.length > before.points.length)
+      voices[itemId] = voice
+    mic.stop()
+  }
   listening = null
   if (awake !== null) void awake.release().catch(() => undefined)
   awake = null

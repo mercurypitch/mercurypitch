@@ -12,6 +12,7 @@
 import type { PublicItem, PublicPlayed, PublicState, ServerMessage, } from '../src/protocol'
 import type { PartyConnection } from './common'
 import { byId, connectParty } from './common'
+import { scoreMs } from './score-show'
 import { checkTypeface, fillScreen, heapLine, holdScreen, setKeepAwakeVideo, } from './tv-device'
 import type { PlayerEvents, StagePlayer } from './tv-player'
 import { createReceiver } from './tv-receiver'
@@ -24,10 +25,9 @@ import type { ScoreCard, Screen } from './tv-view'
 import { renderTv } from './tv-view'
 import { createTvVoice } from './tv-voice'
 import { createYouTubePlayer } from './tv-youtube'
+import type { VoicePrint } from './voice-print'
 
 const INTRO_MS = 6000
-/** How long a score stands before the next singer is called up. */
-const SCORE_MS = 7000
 /** OK this soon after the countdown ran out was meant to start the song. */
 const LATE_START_MS = 700
 const SKIP_CONFIRM_MS = 3000
@@ -72,6 +72,9 @@ let startedItselfAt = 0
 /** The song that played to its end, until the room has heard. */
 let finished: { itemId: string; score?: number } | null = null
 let scoreCard: ScoreCard | null = null
+/** The voices heard since this page opened, by the song in the queue: the best
+ * one comes back at the end of the night. */
+const prints: Record<string, VoicePrint | undefined> = {}
 /** The singer's phone is the microphone. */
 let mic = false
 let scoreTimer = 0
@@ -298,7 +301,8 @@ function unload(): void {
 function startIntro(item: PublicItem): void {
   introId = item.id
   playerFor(item).prepare(item)
-  introEndsAt = Date.now() + (scoreCard === null ? 0 : SCORE_MS) + INTRO_MS
+  introEndsAt =
+    Date.now() + (scoreCard === null ? 0 : scoreMs(scoreCard.score)) + INTRO_MS
   stopIntro()
   introTimer = window.setInterval(tickIntro, 250)
 }
@@ -383,9 +387,10 @@ function onEnded(): void {
   finished = { itemId: loadedId }
   if (score !== null && item !== null) {
     finished.score = score
+    prints[item.id] = player?.print() ?? undefined
     scoreCard = { item, score }
     window.clearTimeout(scoreTimer)
-    scoreTimer = window.setTimeout(clearScore, SCORE_MS)
+    scoreTimer = window.setTimeout(clearScore, scoreMs(score))
     render()
   }
   connection?.send({ t: 'ended', ...finished })
@@ -614,6 +619,7 @@ function render(): void {
     again: againItem(),
     mic,
     score: scoreCard,
+    print: (itemId) => prints[itemId] ?? null,
     online,
     wasOnline,
     wide: isWide(),

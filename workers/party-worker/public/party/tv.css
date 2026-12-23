@@ -228,13 +228,22 @@ p {
 }
 
 /* The score: the mark's orb (brand.css), filled to the share of notes hit. */
+/* The voice goes round it, and needs the room (client/voice-corona.ts). */
+#score {
+  position: relative;
+  top: 2.2vw;
+}
 .score-orb {
-  margin-bottom: 2.4vw;
-  font-size: 25vw;
+  margin-bottom: 8.6vw;
+  font-size: 21vw;
 }
 @media (min-aspect-ratio: 19/10) {
+  #score {
+    top: 4vh;
+  }
   .score-orb {
-    font-size: 46vh;
+    margin-bottom: 13.5vh;
+    font-size: 33vh;
   }
 }
 
@@ -252,18 +261,19 @@ p {
 }
 .best {
   flex: none;
-  width: 24vw;
-  margin-right: 3vw;
+  width: 27vw;
+  margin-right: 1.5vw;
   text-align: center;
 }
 .best.is-hidden {
   display: none;
 }
 #best-orb {
-  font-size: 17vw;
+  margin: 5.6vw 0;
+  font-size: 15vw;
 }
 .best-singer {
-  margin-top: 2.6vw;
+  margin-top: 0;
   overflow: hidden;
   font-size: 2vw;
   font-weight: 700;
