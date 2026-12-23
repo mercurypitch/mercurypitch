@@ -18,6 +18,18 @@ export interface StageSongSource {
   readonly duration: number
   readonly lines: readonly LyricsLineTiming[]
   readonly notes: readonly JamSongNote[]
+  /** The pitches the notes were drawn from, where the song has them. */
+  readonly fine?: readonly JamSongNote[]
+}
+
+/** A pitch the artist held, too short to draw: start, end (seconds), midi. */
+export type FinePitch = readonly [number, number, number]
+
+/** The app's stage song, and what the voice judge listens for besides its
+ * notes. A drawn note covers the short pitches the artist passed through on
+ * it, and a singer who follows the artist lands on those. */
+export type PartyStageSong = TvStageSong & {
+  readonly fine?: readonly FinePitch[]
 }
 
 /** With this long until the next line, the sung one makes room for it. */
@@ -70,8 +82,10 @@ function numbered(lines: readonly LyricsLineTiming[]): {
   return { lines: words, timed }
 }
 
-export function stageSong(source: StageSongSource): TvStageSong {
-  const { title, duration, notes } = source
+const hundredths = (seconds: number): number => Math.round(seconds * 100) / 100
+
+export function stageSong(source: StageSongSource): PartyStageSong {
+  const { title, duration, notes, fine = [] } = source
   const { lines, timed } = numbered(source.lines)
   const script = lyricWindowScript({
     title,
@@ -80,5 +94,26 @@ export function stageSong(source: StageSongSource): TvStageSong {
     timed,
     untimedCount: 0,
   })
-  return tvStageSong({ title, duration, notes, lyrics: script.segments })
+  const song = tvStageSong({ title, duration, notes, lyrics: script.segments })
+  if (fine.length === 0) return song
+  return {
+    ...song,
+    fine: fine.map(({ startSec, endSec, midi }) => [
+      hundredths(startSec),
+      hundredths(endSec),
+      midi,
+    ]),
+  }
+}
+
+/** The fine pitches of a song that came over the network, or none. */
+export function finePitchesOf(message: unknown): readonly FinePitch[] {
+  const fine = (message as { fine?: unknown } | null)?.fine
+  if (!Array.isArray(fine)) return []
+  return fine.filter(
+    (each): each is FinePitch =>
+      Array.isArray(each) &&
+      each.length === 3 &&
+      each.every((value) => typeof value === 'number' && isFinite(value)),
+  )
 }

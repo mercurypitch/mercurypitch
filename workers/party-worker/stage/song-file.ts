@@ -65,9 +65,12 @@ export function prepared(
   lyrics: Lyrics | null | undefined,
   pitch: Pitch | null | undefined,
 ) {
+  const guide = pitch ? songGuideOf(pitch) : null
   return {
     lines: lyrics ? openingLines(lyricChoicesOf(lyrics)) : [],
-    notes: pitch ? songGuideOf(pitch).notes : [],
+    notes: guide === null ? [] : guide.notes,
+    // Notes the singer corrected by hand leave the raw pitches behind.
+    fine: pitch && guide?.from === 'saved' ? pitch.mergedNotes : [],
   }
 }
 
