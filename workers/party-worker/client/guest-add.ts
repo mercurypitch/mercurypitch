@@ -17,8 +17,10 @@ type AddMessage = Extract<
   { t: 'add' | 'addExample' | 'addPhone' }
 >
 
-let nextReq = 1
-let pendingReq = 0
+/** The last song asked for, by its number. */
+let asked = 0
+/** The party still has to answer that. */
+let isWaiting = false
 /** A song on this phone is being read. */
 let reading = false
 /** More of them than this wait behind "Show all". */
@@ -37,27 +39,38 @@ export function setAddStatus(text: string, isError: boolean): void {
 
 /** Asks the party for a song and waits for its answer, one at a time. */
 function ask(messageFor: (req: number) => AddMessage): void {
-  if (pendingReq !== 0) return
-  const req = nextReq
-  nextReq += 1
-  if (!phone.send(messageFor(req))) {
+  if (isWaiting) return
+  asked += 1
+  if (!phone.send(messageFor(asked))) {
     setAddStatus('Not connected yet. Try again in a second.', true)
     return
   }
-  pendingReq = req
+  isWaiting = true
   setAddStatus('Adding…', false)
   renderAdd()
 }
 
 export function onAddResult(message: Result): void {
-  if (message.req !== pendingReq) return
-  pendingReq = 0
+  if (message.req !== asked) return
+  isWaiting = false
   if (message.ok) {
     field().value = ''
     setAddStatus(`Added “${message.title}”.`, false)
   } else {
     setAddStatus(ERROR_TEXT[message.error], true)
   }
+  renderAdd()
+}
+
+/** The connection went before the answer came. */
+export function onAddLost(): void {
+  if (isWaiting) onAddRefused('The connection dropped. Try again.')
+}
+
+/** The party answered without saying which question it meant. */
+export function onAddRefused(why: string): void {
+  isWaiting = false
+  setAddStatus(why, true)
   renderAdd()
 }
 
@@ -78,7 +91,7 @@ function renderAddButton(): void {
   if (canPaste) label = 'Paste'
   else if (value !== '' && !looksLikeLink(value)) label = 'Search'
   button.textContent = label
-  button.disabled = pendingReq !== 0 || (value === '' && !canPaste)
+  button.disabled = isWaiting || (value === '' && !canPaste)
 }
 
 function openYouTubeSearch(query: string): void {
@@ -139,7 +152,7 @@ function renderExamples(): void {
       `<li class="item"><div class="row"><span class="meta"><span class="title">${title}</span>` +
       `<span class="who"><a href="${song.url}" target="_blank" rel="noopener">${escapeHtml(song.artist)}</a> · ${minutes(song.duration)}</span>` +
       `<span class="license">${song.license}</span></span>` +
-      `<button type="button" data-song="${song.id}"${live || pendingReq !== 0 ? ' disabled' : ''} aria-label="${live ? `${title} is in the queue` : `Add ${title}`}">${live ? 'Added' : 'Add'}</button></div></li>`
+      `<button type="button" data-song="${song.id}"${live || isWaiting ? ' disabled' : ''} aria-label="${live ? `${title} is in the queue` : `Add ${title}`}">${live ? 'Added' : 'Add'}</button></div></li>`
     )
   })
   setHtml('examples', rows.join(''))
@@ -198,7 +211,7 @@ function renderMine(): void {
 /** A song from this phone. The same one again is fine: that is how a song
  * gets back after the page was closed. */
 function addOwn(status: string, open: () => ReturnType<typeof openSong>): void {
-  if (reading || pendingReq !== 0) return
+  if (reading || isWaiting) return
   reading = true
   setAddStatus(status, false)
   const opening = open()
@@ -220,7 +233,7 @@ function tvRefuses(): boolean {
 }
 
 function canAddMine(): boolean {
-  return !tvRefuses() && !reading && pendingReq === 0
+  return !tvRefuses() && !reading && !isWaiting
 }
 
 function renderFileButton(): void {
@@ -242,7 +255,7 @@ function showSource(source: 'youtube' | 'ours'): void {
     byId(`tab-${each}`).setAttribute('aria-selected', String(each === source))
     byId(`from-${each}`).hidden = each !== source
   }
-  if (pendingReq === 0) setAddStatus('', false)
+  if (!isWaiting) setAddStatus('', false)
   if (source === 'ours') askDrive()
 }
 
@@ -284,7 +297,7 @@ export function bindAdd(): void {
   const input = field()
   input.addEventListener('input', () => {
     // A new value makes the last result stale.
-    if (pendingReq === 0) setAddStatus('', false)
+    if (!isWaiting) setAddStatus('', false)
     renderAddButton()
   })
   // A pasted YouTube link goes straight in: one less tap.

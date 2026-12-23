@@ -182,4 +182,18 @@ describe('the TV’s receiver', () => {
     expect(receiver.songIds()).toEqual(['song-b', 'song-c'])
     expect(wanted()).toEqual(['a', 'b', 'c'])
   })
+
+  it('asks again after the TV itself was away', async () => {
+    const { receiver, wanted } = setUp()
+    receiver.follow(party(item('a')))
+    // Nobody answers, three times.
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(wanted()).toEqual(['a', 'a', 'a'])
+    receiver.follow(party(item('a')))
+    expect(wanted()).toHaveLength(3)
+
+    receiver.onWelcome()
+    receiver.follow(party(item('a')))
+    expect(wanted()).toHaveLength(4)
+  })
 })

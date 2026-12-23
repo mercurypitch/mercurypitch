@@ -57,23 +57,30 @@ export function movesLess(): boolean {
   )
 }
 
+/** What the browser refused to store, for as long as the page is open. */
+const refused: Record<string, string | undefined> = {}
+
 /** localStorage that never throws (private mode, full storage, TV quirks). */
 export const store = {
   get(key: string): string | null {
+    let value: string | null = null
     try {
-      return window.localStorage.getItem(key)
+      value = window.localStorage.getItem(key)
     } catch {
-      return null
+      // Blocked for this site.
     }
+    return value ?? refused[key] ?? null
   },
   set(key: string, value: string): void {
+    delete refused[key]
     try {
       window.localStorage.setItem(key, value)
     } catch {
-      // Not kept; the page still works for this visit.
+      refused[key] = value
     }
   },
   remove(key: string): void {
+    delete refused[key]
     try {
       window.localStorage.removeItem(key)
     } catch {
@@ -107,6 +114,11 @@ export interface PartyConnection {
 
 const GONE_CODES = [4401, 4403, 4404, 4410]
 const PING_MS = 25000
+/** The room answers a ping at once. After this long without a word, the
+ * connection is dead, however open the browser says it is. */
+const ANSWER_MS = 5000
+/** From the first knock to an open connection. */
+const OPEN_MS = 10000
 
 /** One reconnecting socket to the party room. */
 export function connectParty(
@@ -118,6 +130,8 @@ export function connectParty(
   let socket: WebSocket | null = null
   let failures = 0
   let pingTimer = 0
+  /** Runs while a word from the room is due. */
+  let dueTimer = 0
   let retryTimer = 0
   let gone = false
 
@@ -139,22 +153,67 @@ export function connectParty(
       })
   }
 
+  /** A phone's connection can die in the background, or with its Wi-Fi, and
+   * nobody tells the page: what it sends then is lost. */
+  function expectWord(ws: WebSocket, ms: number): void {
+    if (dueTimer !== 0) return
+    dueTimer = window.setTimeout(() => {
+      // A dead one would take another minute to say goodbye.
+      end(ws, 1006)
+      ws.close()
+    }, ms)
+  }
+
+  function gotWord(): void {
+    window.clearTimeout(dueTimer)
+    dueTimer = 0
+  }
+
+  /** The runtime answers this one without waking the party room. */
+  function ping(ws: WebSocket): void {
+    if (ws.readyState !== 1 || dueTimer !== 0) return
+    ws.send('ping')
+    expectWord(ws, ANSWER_MS)
+  }
+
+  /** The connection is over, or as good as over: tries for a new one. */
+  function end(ws: WebSocket, closeCode: number): void {
+    if (socket !== ws) return
+    socket = null
+    gotWord()
+    window.clearInterval(pingTimer)
+    handlers.onStatus(false)
+    if (GONE_CODES.indexOf(closeCode) !== -1) {
+      giveUp(closeCode)
+      return
+    }
+    failures += 1
+    // Not only once: this screen may have been offline itself when it asked.
+    if (failures % 3 === 0) checkPartyExists()
+    retryTimer = window.setTimeout(
+      open,
+      Math.min(10000, 500 * Math.pow(2, failures)),
+    )
+  }
+
   function open(): void {
     window.clearTimeout(retryTimer)
     if (gone) return
     const ws = new WebSocket(url)
     socket = ws
+    expectWord(ws, OPEN_MS)
     ws.onopen = () => {
+      if (socket !== ws) return
+      gotWord()
       failures = 0
       handlers.onStatus(true)
       handlers.onOpen()
       window.clearInterval(pingTimer)
-      // The runtime answers these without waking the party room.
-      pingTimer = window.setInterval(() => {
-        if (ws.readyState === 1) ws.send('ping')
-      }, PING_MS)
+      pingTimer = window.setInterval(() => ping(ws), PING_MS)
     }
     ws.onmessage = (event) => {
+      if (socket !== ws) return
+      gotWord()
       if (event.data === 'pong') return
       let message: ServerMessage
       try {
@@ -164,36 +223,29 @@ export function connectParty(
       }
       handlers.onMessage(message)
     }
-    ws.onclose = (event) => {
-      window.clearInterval(pingTimer)
-      if (socket === ws) socket = null
-      handlers.onStatus(false)
-      if (GONE_CODES.indexOf(event.code) !== -1) {
-        giveUp(event.code)
-        return
-      }
-      failures += 1
-      if (failures === 3) checkPartyExists()
-      retryTimer = window.setTimeout(
-        open,
-        Math.min(10000, 500 * Math.pow(2, failures)),
-      )
-    }
+    ws.onclose = (event) => end(ws, event.code)
   }
 
-  document.addEventListener('visibilitychange', () => {
-    // A phone back from the YouTube app reconnects at once.
-    if (document.visibilityState === 'visible' && socket === null && !gone) {
-      failures = 0
-      open()
+  /** A phone back from the YouTube app, or a screen back on its network,
+   * doesn't wait for the next try. */
+  function wake(): void {
+    if (gone || document.visibilityState !== 'visible') return
+    if (socket !== null) {
+      ping(socket)
+      return
     }
-  })
+    failures = 0
+    open()
+  }
+  document.addEventListener('visibilitychange', wake)
+  window.addEventListener('online', wake)
 
   open()
   return {
     send(message: ClientMessage): boolean {
       if (socket === null || socket.readyState !== 1) return false
       socket.send(JSON.stringify(message))
+      ping(socket)
       return true
     },
   }

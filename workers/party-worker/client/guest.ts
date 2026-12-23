@@ -6,13 +6,13 @@
 // /H/<code>/<token> (the TV's host code) keeps the host token on this phone
 // and then drops it from the address bar.
 
-import type { ErrorCode, LogLine, ServerMessage } from '../src/protocol'
+import type { ErrorCode, LogLine, PublicState, ServerMessage, } from '../src/protocol'
 import { ERROR_TEXT } from '../src/protocol'
 import type { PartyConnection } from './common'
 import { byId, connectParty, formatCode, randomHex, setText, store, } from './common'
-import { bindAdd, onAddResult, renderAdd, setAddStatus } from './guest-add'
+import { bindAdd, onAddLost, onAddRefused, onAddResult, renderAdd, } from './guest-add'
 import { bindMic, followMic, onVoiceAnswer } from './guest-mic'
-import { bindSongs, bringBack, mySongIds, onAnswer, onWant, } from './guest-songs'
+import { bindSongs, bringBack, mySongIds, onAnswer, onWant, sendAgain, } from './guest-songs'
 import { phone } from './guest-state'
 import { onPartyClick, renderParty, renderSetList } from './guest-view'
 
@@ -27,6 +27,8 @@ let hostToken = ''
 let connection: PartyConnection | null = null
 let online = false
 let wasOnline = false
+/** Let in just now, and hasn't seen the queue yet. */
+let justIn = false
 
 function hostKey(partyCode: string): string {
   return `mp-party-host-${partyCode}`
@@ -114,6 +116,7 @@ function enterParty(): void {
     onMessage,
     onStatus: (isOnline) => {
       online = isOnline
+      if (!isOnline) onAddLost()
       renderHeader()
     },
     onGone: (closeCode) => {
@@ -143,13 +146,10 @@ function onMessage(message: ServerMessage): void {
   if (message.t === 'welcome') {
     phone.guestId = message.guestId
     phone.api = message.api
+    justIn = true
     render()
-  } else if (message.t === 'state') {
-    phone.party = message.s
-    if (message.s.status === 'ended')
-      showGone(message.s.history.length === 0 ? 'The host ended it.' : '')
-    else render()
-  } else if (message.t === 'result') onAddResult(message)
+  } else if (message.t === 'state') onState(message.s)
+  else if (message.t === 'result') onAddResult(message)
   else if (message.t === 'want') onWant(message.itemId, message.songId)
   else if (message.t === 'signal') onAnswer(message.itemId, message.sdp)
   else if (message.t === 'voice') onVoiceAnswer(message.itemId, message.sdp)
@@ -157,12 +157,23 @@ function onMessage(message: ServerMessage): void {
   else if (message.t === 'log') addTvLog(message.lines)
 }
 
+function onState(party: PublicState): void {
+  phone.party = party
+  if (party.status === 'ended') {
+    showGone(party.history.length === 0 ? 'The host ended it.' : '')
+    return
+  }
+  render()
+  if (justIn) sendAgain()
+  justIn = false
+}
+
 function onError(error: ErrorCode): void {
   if (error === 'party_full' || error === 'ended' || error === 'bad_token') {
     showGone(ERROR_TEXT[error])
     return
   }
-  setAddStatus(ERROR_TEXT[error], true)
+  onAddRefused(ERROR_TEXT[error])
 }
 
 // ── TV log, while the TV runs with ?debug=1 ──────────────────

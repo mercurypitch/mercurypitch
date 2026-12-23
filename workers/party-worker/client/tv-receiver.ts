@@ -46,6 +46,8 @@ export interface SongReceiver {
   onSignal(itemId: string, sdp: string): void
   /** The singer wants another go at a song the TV gave up on. */
   onRetry(itemId: string): void
+  /** This TV was away, which no phone can help: their tries start afresh. */
+  onWelcome(): void
 }
 
 interface Incoming {
@@ -243,6 +245,9 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
     onRetry(itemId) {
       delete tries[itemId]
       askNext()
+    },
+    onWelcome() {
+      tries = {}
     },
   }
 }
