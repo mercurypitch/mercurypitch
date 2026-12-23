@@ -22,18 +22,29 @@ These are the ones to read first in every language.
 
 | English | Spanish |
 | --- | --- |
-| Reset App Data | Borrar datos de la app |
+| Reset App Data | Borrar los datos |
 | This clears your settings, melodies and practice history on this device. Karaoke songs and your sign-in stay. | Se borran tus ajustes, melodías e historial de práctica en este dispositivo. Tus canciones de karaoke y tu sesión se quedan. |
 
 ## How it was checked
 
 - The catalog tests hold every translation to its English: the same messages, the same placeholders in every form, all
   the plural forms Spanish has, no text over its budget, none left in English, and no word the glossary bans.
-@@WALK@@
+- **Drawn in the built app**, 35 screens at 390 px wide and the same at 320: Appearance and Room noise in Settings, the
+  pictures of the Sing room and of Karaoke, the crash screen with its log closed, open and empty, the voice rest while the
+  voice is in use and while it rests, the lists of melodies in the Sing room, the Piano and the Guitar, the notices (a song
+  loaded, the microphone refused in three rooms, four answers of the lyrics server), and the studio's groups, playlists and
+  songs on other devices. The crash screen's question was looked at too, and at 360 px and held sideways the whole card.
+  Every line is Spanish, and none is cut that the English does not cut as well (a room noise between two settings, in its row).
+- What the pictures changed: "Avisar del error" and "Borrar los datos" are short enough to stand on one line from 360 px up,
+  and two notices close the song's name properly ("LRCLIB marca como instrumental «Goodbye to Spring», de Josh Woodward: no
+  tiene letra.").
 
 | Gate | Result |
 | --- | --- |
-@@GATES@@
+| The layer's tests and every test that reads one of the ten surfaces | 1,534 tests in 82 files pass |
+| The app's catalogs, `bundle-languages` and `assert-bundle` tests | 61 pass |
+| The app's build with all contents, with `assert-bundle` | passes |
+| `pnpm pr:validate` (format, lint and whitespace of the changed files), the agent index | clean |
 
 The typecheck, the lint, both test suites and the other builds run on this pull request.
 

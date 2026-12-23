@@ -8934,3 +8934,24 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
   base 8918712ba) is writing. Messages for parts 1, 4, 5 are ready: `briefs/prompts/sent-de-{1,4,5}.txt`.
 - **The website's planner**: brief `briefs/i18n-plan-web.md`, for when a place is free (it writes `i18n/web-parts.md`).
 - `spanish-release/FOUND.md`: what the sweep finds at 320 px, for one small PR later.
+
+## 23 December, 04:20 UTC
+
+- origin/main is `4ff67f2eb` (**#1633 the crash screen, #1634 the numbers' first half, #1635 the twelfth Spanish: all merged**). Its tree
+  is the staged tree's (097829997) to the byte. Worktrees and branches of all three are gone.
+- **The container restarted at 04:03** (the five-hour limit had reset at 04:00). The three agents were resumed by id.
+- **Small phones, second pass (task #44)**: `/home/user/wt/small-phones-2`, `feat/small-phones-2`, 744b7750c, three commits on 4ff67f2eb
+  (First note's result, Harmony's bar, an Ear Lab drill's two ratings below 400 px). Text `small-phones-2/PR-BODY.md` (three
+  `@@…@@` to fill from `logs/last-*.log`, `logs/tests.log`, `logs/app.log`), gates `small-phones-2/tools/gates.sh <steps>`. Then push, PR, merge.
+- **The Spanish release branch (task #38)**: rebased onto 4ff67f2eb: 56c30a6e6 + dc238626c, the same tree that passed its gates as 897358f7f
+  (app 0, apptests 0: 3,664 tests, i18n 0, store build and assert 0). Text `spanish-release/PR-BODY.md` (`@@…@@` for the sweep). To be
+  pushed and opened as a **draft**.
+- **The Spanish sweep at 320 px** runs on the staged build at 5476 (steps function … notices), log `spanish-release/logs/sweep-es-320-b.log`.
+  After it: 390 whole, then English at both widths.
+- **German**: part 3 (the Ear Lab) is written: 9cf404045, hand-back `i18n-de-3/HANDBACK.md`; its drafter ((builder)) is retired. Its
+  second reader **(builder)** runs (`i18n-de-reader-3/`). Part 2 ((builder)) is close to its hand-back. Parts 1, 4, 5: a
+  drafter's worktree comes from `i18n-de/tools/make-worktree.sh <part> <commit of main>`, its message is `briefs/prompts/sent-de-<n>.txt`.
+  What German needs of the code: `i18n-de/CODE-NEEDS.md`.
+- **Numbers part 2** ((builder)): seven commits on 097829997, the code of all of them read by me: nothing to correct. After its
+  hand-back: `git rebase --onto origin/main 097829997 feat/native-v1-i18n-numbers-2`.
+- **The owner has not had the German page's link yet** ("German word choices", https://claude.ai/artifact/UmyEyDYM7rD3B23aDGs1Q6).

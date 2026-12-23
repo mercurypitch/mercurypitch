@@ -30,8 +30,9 @@ Your file: `/tmp/claude-0/s/005646870485/scratchpad/i18n/web-parts.md`.
   a person says; the words around them do move); the names the plan lists; songs, artists, instruments by their General
   MIDI names.
 - Note names, Merc's lines, numbers and dates as in the brief above. Numbers that code writes go through
-  `src/lib/i18n/format.ts` as `docs/agent/CONVENTIONS.md` says (two pull requests bring the rule and the helpers this week;
-  a builder moves words and writes the numbers of its own lines the new way).
+  `src/lib/i18n/format.ts` as `docs/agent/CONVENTIONS.md` says on `origin/main` (the rule and its helpers came with #1634; the
+  Piano, the Guitar, Karaoke, Settings and the sync follow in a second pull request). A builder moves words and writes the
+  numbers of its own lines the new way.
 - The order the plan gives: the web shell and home, the account and billing, the web's onboarding, the web's exercises.
   Then what else a singer meets outside the Night rooms (Karaoke's website half, the Sing view, Jam, Voice history,
   Voice Mirror, Community, settings that only the website has). Then the Night rooms: Guitar, Drum, Piano, Karaoke Night.
