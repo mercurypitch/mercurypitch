@@ -282,21 +282,14 @@ p {
   outline: 0.3vw solid #fff;
   outline-offset: 0.3vw;
 }
-.host-join {
-  display: flex;
-  align-items: center;
-  margin-top: 2.6vw;
-  font-size: 1.15vw;
-  color: var(--ink-3);
+.join-people {
+  margin-top: 2vw;
+  font-size: 1.6vw;
+  font-weight: 600;
+  color: var(--stage);
 }
-.host-join strong {
-  color: var(--ink-2);
-}
-.qr-small {
-  width: 9vw;
-  height: 9vw;
-  margin-right: 1.2vw;
-  padding: 0.4vw;
+.join-people:empty {
+  display: none;
 }
 
 .intro {

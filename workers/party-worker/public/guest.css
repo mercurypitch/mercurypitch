@@ -135,12 +135,12 @@ p {
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
-/* A format example, not a filled-in code. */
 #join-code::placeholder {
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
   font-weight: 400;
-  letter-spacing: 0.1em;
-  color: rgba(143, 123, 176, 0.75);
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--ink-3);
 }
 
 input {
@@ -209,9 +209,6 @@ button:disabled {
   opacity: 0.45;
   cursor: default;
 }
-button.danger {
-  color: var(--error);
-}
 button.link {
   min-height: 2.75rem;
   padding: 0 0.25rem;
@@ -230,11 +227,6 @@ button.link {
   border-radius: 14px;
   background: var(--surface);
   box-shadow: 0 10px 28px -18px rgba(0, 0, 0, 0.8);
-}
-.card-title {
-  margin: 0 0 0.25rem;
-  font-size: 1rem;
-  font-weight: 600;
 }
 .status {
   margin-top: 0.5rem;
@@ -330,12 +322,8 @@ button.link {
   flex: 1 1 8rem;
   margin: 0.25rem;
 }
-/* The destructive control sits apart from the rest. */
-.actions button.danger {
-  margin-top: 0.75rem;
-}
 
-/* Adding a song: the link field first, the way to find one below it. */
+/* Adding a song. */
 .add-label {
   display: block;
   margin: 0 0 0.6rem;
@@ -354,63 +342,19 @@ button.link {
   min-width: 5.5rem;
   margin-left: 0.5rem;
 }
-.find {
-  margin-top: 1rem;
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--line);
-}
-.find-title {
-  margin-bottom: 0.5rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-.steps {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: step;
-}
-.steps li {
-  position: relative;
-  min-height: 1.375rem;
-  padding-left: 2rem;
-  font-size: 0.875rem;
-  line-height: 1.375rem;
-  color: var(--ink-2);
-  counter-increment: step;
-}
-.steps li + li {
-  margin-top: 0.45rem;
-}
-.steps li::before {
-  content: counter(step);
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 1.375rem;
-  height: 1.375rem;
-  border-radius: 50%;
-  background: rgba(88, 166, 255, 0.16);
-  color: var(--signal);
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.375rem;
-  text-align: center;
-}
-.steps strong {
-  font-weight: 600;
-  color: var(--ink);
-}
-
 .my-turn {
   margin-top: 1rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--warm);
+}
+.my-turn.is-next {
   padding: 0.75rem 1rem;
   border: 1px solid rgba(255, 217, 160, 0.35);
   border-radius: 14px;
   background: rgba(255, 217, 160, 0.1);
-  font-weight: 600;
-  text-align: center;
-  color: var(--warm);
+  font-size: 1.125rem;
 }
 .my-turn:empty {
   display: none;
@@ -426,18 +370,29 @@ button.link {
   padding: 0;
   list-style: none;
 }
-/* Queue rows: two lines for the title, controls on their own line below. */
+/* A row is the song and its singer. One this phone may change is a button,
+   and its actions open below it. */
 .item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  min-height: 3.5rem;
-  padding: 0.75rem 0;
   border-bottom: 1px solid var(--line);
+}
+.item .row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 3.75rem;
+  padding: 0.6rem 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: left;
+}
+button.row:active {
+  background: rgba(205, 189, 230, 0.06);
 }
 .item .pos {
   flex: none;
-  margin-top: -0.125rem;
   width: 1.75rem;
   height: 1.75rem;
   margin-right: 0.75rem;
@@ -463,6 +418,7 @@ button.link {
   -webkit-line-clamp: 2;
 }
 .item .who {
+  display: block;
   font-size: 0.875rem;
   color: var(--ink-3);
 }
@@ -474,21 +430,23 @@ button.link {
   font-weight: 600;
   color: var(--warm);
 }
-/* One line on a phone; a large font size wraps it instead of overflowing. */
-.item .actions {
-  flex: 0 0 100%;
-  flex-wrap: wrap;
-  box-sizing: border-box;
-  margin: 0.5rem 0 -0.5rem;
-  padding-left: 2.5rem;
+.item .more {
+  flex: none;
+  margin-left: 0.75rem;
+  stroke-width: 3;
+  color: var(--ink-3);
 }
-.item .actions:empty {
-  display: none;
+.item.is-open .more {
+  color: var(--signal);
+}
+.item .actions {
+  margin: 0 0 0.6rem;
+  padding-left: 2.5rem;
 }
 .item .actions button {
   flex: none;
   min-height: 2.75rem;
-  margin: 0 0.5rem 0.5rem 0;
+  margin: 0 0.5rem 0.25rem 0;
   padding: 0 0.9rem;
   font-size: 0.875rem;
 }
@@ -497,9 +455,6 @@ button.link {
 }
 /* Move up and down: square, beside the worded buttons. */
 .item .actions button.icon-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
   width: 2.75rem;
   margin-right: 0.25rem;
   padding: 0;
@@ -507,16 +462,19 @@ button.link {
 .icon-btn svg {
   display: block;
 }
-/* Played rows carry no place number: the song takes the first line on its
-   own, and the button starts at the edge below it. */
-.played .item .meta {
-  flex: 1 1 100%;
-}
-.played .item .actions {
-  padding-left: 0;
-}
 .played .item .title {
   color: var(--ink-2);
+}
+.again {
+  flex: none;
+  margin-left: 0.75rem;
+  padding: 0 0.8rem;
+  font-size: 0.875rem;
+}
+.again svg {
+  width: 1rem;
+  height: 1rem;
+  margin-right: 0.4rem;
 }
 .empty {
   padding: 0.9rem 0;
@@ -534,8 +492,16 @@ button.link {
   color: var(--ink-2);
 }
 
-/* Host only, while the spike lasts: the TV player's log. */
-.tvlog summary {
+.end {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-color: transparent;
+  background: none;
+  color: var(--error);
+}
+
+/* Folded parts: who is here, and the TV's log while it runs with ?debug=1. */
+.fold summary {
   display: flex;
   align-items: center;
   min-height: 2.75rem;
@@ -543,30 +509,61 @@ button.link {
   font-weight: 600;
   list-style: none;
 }
-.tvlog summary::-webkit-details-marker {
+.fold summary::-webkit-details-marker {
   display: none;
 }
-.tvlog .chev {
+.fold .chev {
   flex: none;
   width: 0.75rem;
   height: 0.75rem;
   margin-right: 0.5rem;
   transition: transform 0.15s ease-out;
 }
-.tvlog .chev path {
+.fold .chev path {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.tvlog[open] .chev {
+.fold[open] .chev {
   transform: rotate(90deg);
 }
-.tvlog-count {
+.fold-count {
   margin-left: 0.4rem;
   font-weight: 400;
   color: var(--ink-3);
+}
+.people {
+  margin-top: 1.25rem;
+}
+.people ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.people li {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-top: 0.25rem;
+}
+.people .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.people li button {
+  flex: none;
+  font-size: 0.875rem;
+}
+.tag {
+  flex: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--stage);
 }
 .tvlog-lines {
   max-height: 55vh;
