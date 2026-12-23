@@ -60,6 +60,9 @@ const BUDGETS = {
 export const FREE_TASTE = /* @__PURE__ */ defineCopy(
   'i18n:free-taste-cloud',
   EN,
-  { es: () => import('./free-taste.cloud.messages.es') },
+  {
+    es: () => import('./free-taste.cloud.messages.es'),
+    de: () => import('./free-taste.cloud.messages.de'),
+  },
   { budgets: BUDGETS },
 )

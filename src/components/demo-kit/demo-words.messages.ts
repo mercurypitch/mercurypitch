@@ -76,6 +76,9 @@ const BUDGETS = {
 export const DEMO = /* @__PURE__ */ defineCopy(
   'i18n:demo-words',
   EN,
-  { es: () => import('./demo-words.messages.es') },
+  {
+    es: () => import('./demo-words.messages.es'),
+    de: () => import('./demo-words.messages.de'),
+  },
   { budgets: BUDGETS },
 )
