@@ -45,7 +45,7 @@ describe('the light of a spark', () => {
     }
   })
 
-  it('never has a glint at the end of a line, which would be a drop', () => {
+  it('never has a glint at the end of a line', () => {
     for (const kind of KINDS) {
       const both = shares.map((share) =>
         Math.min(lineLight(kind, share), glintLight(kind, share)),
