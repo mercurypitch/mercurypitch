@@ -94,7 +94,7 @@ p {
   color: var(--ink-2);
 }
 .top.is-off .conn-text {
-  color: var(--ink-3);
+  color: var(--error);
 }
 .conn-code {
   margin-left: 0.65rem;
@@ -272,7 +272,7 @@ button.link {
   color: var(--warm);
 }
 .now.is-paused .now-kicker {
-  color: var(--ink-3);
+  color: var(--warm);
 }
 .eq {
   display: flex;
@@ -632,8 +632,7 @@ button.row:active {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0 8px;
+  gap: 0 4px;
   margin-top: 12px;
 }
 .pick > button {
@@ -672,7 +671,7 @@ button.row:active {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 0 10px 34px;
+  padding: 0 0 0.6rem 2.5rem;
   color: var(--ink-2);
 }
 .trip button {

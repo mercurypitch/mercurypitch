@@ -290,6 +290,32 @@ p {
 .screen-playing.is-bare .hint {
   display: none;
 }
+/* Our own stage has the whole screen and the buttons lie in its foot, so
+   nothing moves when they come and go. The canvas ends a little early, which
+   keeps its lyrics clear of them; the page behind it is the stage's black. */
+.screen-playing.is-song.is-wide {
+  background: #0b0d12;
+}
+.screen-playing.is-song.is-wide .player-box {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  max-width: none;
+  height: 93.5vh;
+}
+.is-song.is-wide .player-ratio {
+  height: 100%;
+  padding-top: 0;
+  background: none;
+}
+.is-song.is-wide .hint {
+  position: fixed;
+  right: 5vw;
+  bottom: 5vh;
+  left: 5vw;
+  margin: 0;
+}
 /* Square corners: YouTube's terms forbid hiding any part of the player,
    its rounded-off corners included. */
 .player-ratio {

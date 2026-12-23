@@ -171,6 +171,20 @@ try {
         time: audio.currentTime,
         paused: audio.paused,
         print: [...ctx.getImageData(0, 0, 96, 54).data],
+        // The middle dot of the count-in (stage/party-paint.ts).
+        dot:
+          canvas.width > 0
+            ? [
+                ...canvas
+                  .getContext('2d')
+                  .getImageData(
+                    Math.round(canvas.width / 2),
+                    Math.round(canvas.height * 0.6738),
+                    1,
+                    1,
+                  ).data,
+              ].slice(0, 3)
+            : [],
       }
     })
   const brief = ({ print, ...rest }) => rest
@@ -185,13 +199,37 @@ try {
   check(
     'our stage opens over the whole screen, YouTube’s player is away',
     first.body.includes('is-song is-wide') &&
-      first.stage[2] - first.stage[0] >= W * 0.8 &&
+      first.stage.slice(0, 3).join() === `0,0,${W}` &&
+      first.stage[3] >= H * 0.93 &&
       first.video.join() === '0,0,0,0' &&
       asked.includes('/build/stage.js') &&
       asked.includes('/build/songs/josephine.json'),
     brief(first),
   )
+  // The stage keeps 5% free at its own foot, and so does the page.
+  check(
+    'the buttons lie below the lyrics, inside the safe area',
+    first.controls[1] >= first.stage[3] * 0.95 &&
+      first.controls[3] <= H * 0.951,
+    { stage: first.stage, controls: first.controls },
+  )
   await shot(tv, '2-opening')
+
+  // Two dots are lit 1.6 seconds before the first line, one just before it.
+  const dotAt = async (time) => {
+    await tv.evaluate((to) => {
+      document.getElementById('song-audio').currentTime = to
+    }, time)
+    await tv.waitForTimeout(350)
+    return (await look()).dot
+  }
+  const two = await dotAt(9.8)
+  await shot(tv, '2-count-in')
+  const one = await dotAt(10.9)
+  check('three dots count the first line in', two[0] > 200 && one[0] < 120, {
+    two,
+    one,
+  })
 
   // Into the first line, sung from 0:11.7.
   await tv.evaluate(() => {
@@ -210,8 +248,8 @@ try {
   await tv.waitForTimeout(3200)
   const bare = await look()
   check(
-    'the stage has the whole screen once the remote rests',
-    bare.stage.join() === `0,0,${W},${H}`,
+    'the buttons go once the remote rests, and the stage stays where it is',
+    bare.stage.join() === first.stage.join() && bare.controls[3] === 0,
     brief(bare),
   )
   await shot(tv, '4-bare')

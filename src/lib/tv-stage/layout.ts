@@ -56,11 +56,22 @@ export function tvStageLayout(width: number, height: number): TvStageLayout {
   return { width, height, safe, header, lane, lyrics, unit: height / 1080 }
 }
 
-const FONT = '-apple-system, "SF Pro Display", system-ui, sans-serif'
+const DEVICE_FACE = '-apple-system, "SF Pro Display", system-ui, sans-serif'
+let face = DEVICE_FACE
+
+/**
+ * The typeface the stage is written in: a list of families, as in CSS. The
+ * device's own unless a page sets one, and a page sets one it has already
+ * loaded, because lines are measured once per screen size. Null goes back to
+ * the device's.
+ */
+export function setStageFace(families: string | null): void {
+  face = families ?? DEVICE_FACE
+}
 
 /** A canvas font of the stage's face, at `px` pixels. */
 export const stageFont = (weight: number, px: number): string =>
-  `${String(weight)} ${String(Math.round(px))}px ${FONT}`
+  `${String(weight)} ${String(Math.round(px))}px ${face}`
 
 /** `text`, cut short with an ellipsis to fit `maxWidth` in the current font. */
 export function fitText(

@@ -18,7 +18,8 @@ export interface PartyStage {
 }
 
 export interface PartyStageModule {
-  start(canvas: HTMLCanvasElement): PartyStage
+  /** Draws from here on. Resolves once the page's typeface is there to use. */
+  start(canvas: HTMLCanvasElement): Promise<PartyStage>
 }
 
 declare global {

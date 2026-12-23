@@ -195,7 +195,7 @@ try {
   check(
     'lobby: ↓ shows the host code',
     hosting.qr !== party.qr &&
-      hosting.title === 'Scan to run the party' &&
+      hosting.title === 'Scan to host' &&
       hosting.host === 'Party code',
     { ...hosting, qr: hosting.qr.length },
   )

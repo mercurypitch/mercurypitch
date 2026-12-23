@@ -48,9 +48,15 @@ export function createSongPlayer(
     script.src = '/build/stage.js'
     script.onload = () => {
       const module = window.PartyStage
-      if (module === undefined) stageFailed = true
-      else stage = module.start(byId<HTMLCanvasElement>('song-stage'))
-      events.onReady()
+      if (module === undefined) {
+        stageFailed = true
+        events.onReady()
+        return
+      }
+      void module.start(byId<HTMLCanvasElement>('song-stage')).then((ready) => {
+        stage = ready
+        events.onReady()
+      })
     }
     script.onerror = () => {
       stageFailed = true
