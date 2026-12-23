@@ -1,0 +1,116 @@
+// Every mail names the sender's legal name and postal address, which the DB
+// worker gets at deploy from four repository variables. Nothing deploys while
+// one is missing, and only the deploy itself reads the values.
+
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { readdirSync, readFileSync } from 'node:fs'
+import test from 'node:test'
+import { parse } from 'yaml'
+
+const WORKFLOWS = new URL('../.github/workflows/', import.meta.url)
+const NAMES = [
+  'PUBLIC_COMPANY_NAME',
+  'PUBLIC_COMPANY_STREET',
+  'PUBLIC_COMPANY_CITY',
+  'PUBLIC_COMPANY_COUNTRY',
+]
+
+const read = (workflow) => readFileSync(new URL(workflow, WORKFLOWS), 'utf8')
+const jobsOf = (workflow) => parse(read(workflow)).jobs
+
+function indexOf(steps, name) {
+  const index = steps.findIndex((step) => step.name === name)
+  assert.notEqual(index, -1, `no step named ${name}`)
+  return index
+}
+
+const gate = () => {
+  const { steps } = jobsOf('deploy-db.yml')['check-seller-details']
+  return steps[indexOf(steps, "Check the sender's name and postal address")]
+}
+const releaseCheck = () => {
+  const { steps } = jobsOf('build.yml')['build-and-deploy']
+  return steps[
+    indexOf(steps, "Check the sender's name and postal address for production")
+  ]
+}
+
+/** Runs a check as the runner does when these variables are not set. */
+function run(step, unset) {
+  const env = Object.fromEntries(
+    NAMES.map((name) => [name, String(!unset.includes(name))]),
+  )
+  return spawnSync('bash', ['-c', step.run], {
+    encoding: 'utf8',
+    env: { PATH: process.env.PATH, ...env },
+  })
+}
+
+test('each check passes with all four, and names every one that is missing', () => {
+  for (const step of [gate(), releaseCheck()]) {
+    assert.equal(run(step, []).status, 0)
+    for (const unset of [...NAMES.map((name) => [name]), NAMES]) {
+      const result = run(step, unset)
+      assert.equal(result.status, 1, `passed without ${unset}`)
+      assert.deepEqual(
+        [...result.stdout.matchAll(/^::error::.* (\w+)$/gm)].map((m) => m[1]),
+        unset,
+      )
+    }
+  }
+})
+
+test('each check reads whether a variable is set, never its value', () => {
+  const asked = Object.fromEntries(
+    NAMES.map((name) => [name, `\${{ vars.${name} != '' }}`]),
+  )
+  assert.deepEqual(gate().env, asked)
+  assert.deepEqual(releaseCheck().env, asked)
+})
+
+test('nothing deploys before the check, on dev or on prod', () => {
+  const jobs = jobsOf('deploy-db.yml')
+  const [first] = jobs['check-seller-details'].steps
+  assert.equal(first.name, gate().name)
+  assert.equal(first.if, undefined)
+  assert.equal(jobs['check-seller-details'].if, undefined)
+  assert.deepEqual([jobs['deploy-jam-worker'].needs].flat(), [
+    'check-seller-details',
+  ])
+  assert.deepEqual([jobs['deploy-db-worker'].needs].flat(), [
+    'deploy-jam-worker',
+  ])
+})
+
+test("a release's website waits on it too", () => {
+  const { steps } = jobsOf('build.yml')['build-and-deploy']
+  const check = indexOf(steps, releaseCheck().name)
+  assert.equal(
+    steps[check].if,
+    "startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'",
+  )
+  assert.ok(check < indexOf(steps, 'Build app before direct deployment'))
+  assert.ok(check < indexOf(steps, 'Deploy to Production Environment'))
+})
+
+test('the deploy hands the worker all four, and no other step reads a value', () => {
+  const { steps } = jobsOf('deploy-db.yml')['deploy-db-worker']
+  const deploy = steps[indexOf(steps, 'Deploy worker')]
+  assert.deepEqual(
+    deploy.env,
+    Object.fromEntries(NAMES.map((name) => [name, `\${{ vars.${name} }}`])),
+  )
+  assert.deepEqual(deploy.with.vars.trim().split('\n'), NAMES)
+
+  const value = /\$\{\{\s*vars\.PUBLIC_COMPANY_\w+\s*\}\}/g
+  for (const workflow of readdirSync(WORKFLOWS)) {
+    if (!workflow.endsWith('.yml')) continue
+    const reads = read(workflow).match(value)?.length ?? 0
+    assert.equal(
+      reads,
+      workflow === 'deploy-db.yml' ? NAMES.length : 0,
+      `${workflow} reads the values ${reads} time(s)`,
+    )
+  }
+})
