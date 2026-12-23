@@ -74,7 +74,7 @@ interface StarLook extends StarLight {
   shine: number
 }
 export const HIT: StarLook = {
-  color: LIGHT.cream,
+  color: LIGHT.gold,
   later: LIGHT.gold,
   bright: 1,
   line: '255,206,120',
