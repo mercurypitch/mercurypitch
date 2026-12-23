@@ -43,6 +43,13 @@ import { UpdateRequired } from './UpdateRequired'
 /** A message as the pseudo-language serves it: bracketed whole. */
 const PSEUDO = /^⟦.*⟧$/su
 
+/**
+ * The version in the sentence is the binary's, written as its store writes
+ * it in every language: no number for format.ts, so the sweep takes it as
+ * it does a name.
+ */
+const AS_WRITTEN = { names: ['1.0.0'] }
+
 /** The three states the screen has: each store's button, and the line. */
 const STATES: readonly [string, UpdateBlock, string][] = [
   ['Google Play', { platform: 'android', version: '1.0.0' }, ''],
@@ -91,7 +98,7 @@ describe('in the pseudo-language', () => {
 
       expect(inEnglish.every((text) => !PSEUDO.test(text))).toBe(true)
       expect(said(container).every((text) => PSEUDO.test(text))).toBe(true)
-      expect(plainEnglish(container)).toEqual([])
+      expect(plainEnglish(container, AS_WRITTEN)).toEqual([])
     },
   )
 
@@ -105,7 +112,7 @@ describe('in the pseudo-language', () => {
       expect(container.querySelector('.mp-alert__text')?.textContent).toMatch(
         PSEUDO,
       )
-      expect(plainEnglish(container)).toEqual([])
+      expect(plainEnglish(container, AS_WRITTEN)).toEqual([])
     } finally {
       restore()
     }
