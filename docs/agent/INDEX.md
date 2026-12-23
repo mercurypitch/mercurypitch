@@ -304,6 +304,7 @@ These are the rules that break things when ignored.
 | [unlock-claims.ts](../../src/stores/unlock-claims.ts) | 50 | Unlock claims: a room that shows its own badges, and the tap you feel The notifications store's half of routing an unlock (its header exp... |
 | [usage-store.ts](../../src/stores/usage-store.ts) | 50 | Usage store — lightweight cumulative "has really used the app" tracking Persists two coarse signals across sessions: - usageMs: foregroun... |
 | [uvr-upload-queue-store.ts](../../src/stores/uvr-upload-queue-store.ts) | 50 | UVR Upload Queue Store — app-lifetime holder for the stem-upload queue |
+| [voice-rest.messages.ts](../../src/stores/voice-rest.messages.ts) | 50 | The voice rest, the messages: a clock that says when to stop singing TRANSLATOR NOTE. |
 
 #### Pages (`src/pages/`) — route-level shells
 

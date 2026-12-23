@@ -6,6 +6,7 @@ import { PLAYBACK_MODE_SESSION } from '@/features/tabs/constants'
 import { micLatencyMs } from '@/stores/mic-latency-store'
 import { showNotification } from '@/stores/notifications-store'
 import type { AccuracyRating, MelodyNote, NoteResult, PitchResult, PitchSample, PlaybackMode, PracticeResult, } from '@/types'
+import { APP_NOTICES } from './app-notices.messages'
 import type { AudioEngine } from './audio-engine'
 import { micManager } from './mic-manager'
 import type { PitchAlgorithm } from './pitch-detector'
@@ -133,11 +134,7 @@ export class PracticeEngine {
     this.audioEngine.onMicLost(() => {
       if (!this.micActive) return
       this.micActive = false
-      this.emit(
-        'onMicStateChange',
-        false,
-        'Microphone disconnected. It may have been unplugged or taken by another app.',
-      )
+      this.emit('onMicStateChange', false, APP_NOTICES.micLost)
     })
   }
 
@@ -396,10 +393,7 @@ export class PracticeEngine {
         console.warn('AudioContext resume failed during mic health check:', err)
         if (!this._resumeFailedNotified) {
           this._resumeFailedNotified = true
-          showNotification(
-            'Audio interrupted. Tap or click anywhere to resume',
-            'warning',
-          )
+          showNotification(APP_NOTICES.audioInterrupted, 'warning')
         }
       })
     }

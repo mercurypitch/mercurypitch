@@ -253,6 +253,7 @@ import { routeSuppressesAnnouncement } from '@/features/whats-new/whats-new-rele
 import { WhatsNewPage } from '@/features/whats-new/WhatsNewPage'
 import { clampLoopB, isSeekOutsideLoop, shouldLoopBack } from '@/lib/ab-loop'
 import { trackEvent } from '@/lib/analytics'
+import { APP_NOTICES } from '@/lib/app-notices.messages'
 import type { InstrumentType } from '@/lib/audio-engine'
 import { audioRegistry } from '@/lib/audio-registry'
 import { activateAudioPlayback } from '@/lib/audio-unlock'
@@ -1301,11 +1302,9 @@ const AppShell: Component<AppProps> = (props) => {
         onBlocked: () => {
           const reason = localSaveNavigationReason()
           if (reason === null)
-            showNotification(
-              'Please wait while this take finishes saving on this device.',
-              'info',
-              { channel: 'voice-take-save' },
-            )
+            showNotification(APP_NOTICES.takeSaving, 'info', {
+              channel: 'voice-take-save',
+            })
           else showNotification(reason, 'info', { channel: 'local-save-held' })
         },
         onResolved,
@@ -2540,7 +2539,7 @@ const AppShell: Component<AppProps> = (props) => {
     // transport, so an imported MIDI played at whatever BPM was already set
     // (the 60 default on a fresh session) — audibly wrong for the whole song.
     if (songBpm > 0) setBpm(songBpm)
-    showNotification(`Loaded "${name}" (${items.length} notes)`, 'success')
+    showNotification(APP_NOTICES.songLoaded(items.length, { name }), 'success')
   }
 
   const singingPicker = useMidiSongPicker<MelodyItem>({

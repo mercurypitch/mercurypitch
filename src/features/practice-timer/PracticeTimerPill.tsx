@@ -8,6 +8,7 @@
 
 import { Show } from 'solid-js'
 import { breakIntervalMin, phaseRemainingMs, practicePhase, practiceTimerVisible, skipPracticeTimerPhase, } from '@/stores/practice-timer-store'
+import { VOICE_REST } from '@/stores/voice-rest.messages'
 import styles from './PracticeTimerPill.module.css'
 
 /** m:ss, rounding up so the readout never shows 0:00 while still counting. */
@@ -21,10 +22,12 @@ export function formatRemaining(ms: number): string {
 export function PracticeTimerPill() {
   const onBreak = () => practicePhase() === 'break'
 
-  const label = () =>
-    onBreak()
-      ? `Resting your voice, ${formatRemaining(phaseRemainingMs())} left`
-      : `Singing, ${formatRemaining(phaseRemainingMs())} until a break is due`
+  const label = () => {
+    const time = formatRemaining(phaseRemainingMs())
+    return onBreak()
+      ? VOICE_REST.resting({ time })
+      : VOICE_REST.singing({ time })
+  }
 
   // Not a live region on purpose: it reads out every second if it is one.
   // The phase change is announced by its toast, which already has role=status.
@@ -62,16 +65,16 @@ export function PracticeTimerPill() {
           onClick={skipPracticeTimerPhase}
           aria-label={
             onBreak()
-              ? `End the break and go back to singing. ${label()}.`
-              : `Start the ${breakIntervalMin()}-minute break now. ${label()}.`
+              ? VOICE_REST.endName({ state: label() })
+              : VOICE_REST.startName(breakIntervalMin(), { state: label() })
           }
           title={
             onBreak()
-              ? 'End the break and go back to singing'
-              : `Start the ${breakIntervalMin()}-minute break now`
+              ? VOICE_REST.endTip
+              : VOICE_REST.startTip(breakIntervalMin())
           }
         >
-          {onBreak() ? 'Resume' : 'Rest'}
+          {onBreak() ? VOICE_REST.resume : VOICE_REST.rest}
         </button>
       </div>
     </Show>
