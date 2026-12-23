@@ -64,7 +64,7 @@ export function clashingTraderVars(config) {
 }
 
 /** `wrangler secret list` for the production worker, as it printed it. */
-function listSecrets(path) {
+export function listSecrets(path) {
   const req = createRequire(import.meta.url)
   const pkg = req.resolve('wrangler/package.json')
   const bin = join(dirname(pkg), req(pkg).bin.wrangler)
