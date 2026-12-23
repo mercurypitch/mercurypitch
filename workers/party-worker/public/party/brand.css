@@ -127,8 +127,10 @@
   text-align: center;
 }
 .orb-rings i,
+.orb-glow,
 .orb-glass,
 .orb-fill,
+.orb-light,
 .orb-rim {
   position: absolute;
   top: 0;
@@ -151,7 +153,7 @@
   );
 }
 .orb-fill {
-  transform: translateY(100%);
+  transform: translateY(115%);
 }
 .orb-liquid {
   height: 100%;
@@ -172,8 +174,6 @@
 }
 .orb-line {
   fill: none;
-  stroke: #58a6ff;
-  stroke: url(#orb-spectrum);
   stroke-width: 0.022em;
   stroke-linecap: round;
 }
@@ -182,6 +182,34 @@
     transform: translateX(-50%);
   }
 }
+/* Light from above on the glass, and what the liquid lets through at its
+   foot. */
+.orb-light {
+  background:
+    radial-gradient(
+      48% 26% at 38% 14%,
+      rgba(255, 255, 255, 0.3),
+      rgba(255, 255, 255, 0)
+    ),
+    radial-gradient(
+      45% 24% at 58% 100%,
+      rgba(88, 166, 255, 0.55),
+      rgba(88, 166, 255, 0)
+    );
+}
+.orb.is-top .orb-light {
+  background:
+    radial-gradient(
+      62% 34% at 50% 4%,
+      rgba(255, 206, 120, 0.62),
+      rgba(255, 206, 120, 0)
+    ),
+    radial-gradient(
+      45% 24% at 58% 100%,
+      rgba(88, 166, 255, 0.55),
+      rgba(88, 166, 255, 0)
+    );
+}
 .orb-shine {
   position: absolute;
   top: 15%;
@@ -189,132 +217,88 @@
   width: 24%;
   height: 11%;
   border-radius: 50%;
-  background: #fff;
-  opacity: 0.82;
+  background: linear-gradient(
+    rgba(255, 255, 255, 0.95),
+    rgba(255, 255, 255, 0.08)
+  );
   transform: rotate(-24deg);
 }
-.orb-rim {
+.orb-glow {
   border-radius: 50%;
-  box-shadow:
-    inset 0 0 0 0.014em rgba(195, 204, 214, 0.85),
-    inset 0 -0.02em 0.12em rgba(6, 3, 16, 0.55),
-    0 0 0.16em rgba(88, 166, 255, 0.28);
+  box-shadow: 0 0 0.16em rgba(88, 166, 255, 0.28);
 }
-.orb.is-top .orb-rim {
-  box-shadow:
-    inset 0 0 0 0.016em #ffd9a0,
-    inset 0 -0.02em 0.12em rgba(6, 3, 16, 0.55),
-    0 0 0.26em rgba(255, 201, 122, 0.45);
+.orb.is-top .orb-glow {
+  box-shadow: 0 0 0.3em rgba(255, 190, 90, 0.6);
+  animation: orb-glow 0.9s ease-out;
 }
+@keyframes orb-glow {
+  0% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.orb-rim {
+  display: block;
+}
+.orb-rim circle {
+  fill: none;
+  stroke-width: 1.3;
+}
+.orb-rim .orb-gold {
+  opacity: 0;
+  stroke-width: 1.8;
+}
+.orb.is-top .orb-rim .orb-gold {
+  opacity: 1;
+}
+/* The rings end before the words around the orb begin. */
 .orb-rings i {
-  border: 0.012em solid #ffd9a0;
+  border: 0.014em solid #ffc861;
   border-radius: 50%;
   opacity: 0;
 }
 .orb.is-top .orb-rings i {
-  animation: orb-ring 2.7s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+  animation: orb-ring 2.4s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
 }
 .orb.is-top .orb-rings i:nth-child(2) {
-  animation-delay: 0.9s;
+  animation-delay: 0.8s;
 }
 .orb.is-top .orb-rings i:nth-child(3) {
-  animation-delay: 1.8s;
+  animation-delay: 1.6s;
 }
 @keyframes orb-ring {
   0% {
-    opacity: 0.75;
+    opacity: 1;
     transform: scale(1);
+  }
+  60% {
+    opacity: 0.7;
   }
   100% {
     opacity: 0;
-    transform: scale(1.7);
+    transform: scale(1.22);
   }
 }
-/* A full glass spills: drops leap off the crest, over the rim, and fall. */
-.orb-drops {
+/* Where the crest of a full glass stands: its drops start there. */
+.orb-splash {
   position: absolute;
-  top: 9%;
+  top: 12%;
   left: 50%;
 }
-.orb-drops.is-left {
-  transform: scaleX(-1);
-}
-.orb-drops i {
+.orb-splash i {
   position: absolute;
   top: 0;
   left: 0;
-  width: 0.05em;
-  height: 0.05em;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #d6e9ff, #58a6ff 60%, #2c62ad);
-  opacity: 0;
-}
-.orb-drops i:nth-child(2) {
-  width: 0.036em;
-  height: 0.036em;
-}
-.orb-drops i:nth-child(3) {
-  width: 0.028em;
-  height: 0.028em;
-}
-.orb.is-full .orb-drops i {
-  animation: orb-drop-far 1.9s linear infinite;
-}
-.orb.is-full .orb-drops i:nth-child(2) {
-  animation-name: orb-drop-high;
-  animation-delay: 0.35s;
-}
-.orb.is-full .orb-drops i:nth-child(3) {
-  animation-name: orb-drop-near;
-  animation-delay: 0.8s;
-}
-@keyframes orb-drop-far {
-  0% {
-    opacity: 1;
-    transform: translate(0.06em, 0.02em);
-    animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1);
-  }
-  40% {
-    opacity: 1;
-    transform: translate(0.32em, -0.24em);
-    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(0.62em, 0.55em);
-  }
-}
-@keyframes orb-drop-high {
-  0% {
-    opacity: 1;
-    transform: translate(0.03em, 0.02em);
-    animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1);
-  }
-  45% {
-    opacity: 1;
-    transform: translate(0.17em, -0.34em);
-    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(0.42em, 0.4em);
-  }
-}
-@keyframes orb-drop-near {
-  0% {
-    opacity: 1;
-    transform: translate(0.02em, 0.02em);
-    animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1);
-  }
-  40% {
-    opacity: 1;
-    transform: translate(0.24em, -0.16em);
-    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(0.54em, 0.35em);
-  }
+  background: radial-gradient(circle at 35% 30%, #e4f1ff, #58a6ff 55%, #2c62ad);
 }
 .orb-text {
   position: absolute;
@@ -323,27 +307,49 @@
   width: 100%;
   transform: translateY(-46%);
 }
+/* The wave passes behind the words on its way up. A dark depth in the glass
+   keeps them apart, for the price of one still picture: shadows this heavy
+   on a number that counts up would cost a TV every frame. */
+.orb-text::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -24%;
+  right: 2%;
+  bottom: -30%;
+  left: 2%;
+  background: radial-gradient(
+    closest-side,
+    rgba(6, 3, 16, 0.66),
+    rgba(6, 3, 16, 0.58) 58%,
+    rgba(6, 3, 16, 0)
+  );
+}
 .orb-value {
   font-size: 0.3em;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
   color: #ffd9a0;
-  text-shadow: 0 0.03em 0.12em rgba(6, 3, 16, 0.55);
+  text-shadow: 0 0.015em 0.05em rgba(6, 3, 16, 0.7);
+}
+.orb.is-none .orb-value {
+  color: #f4ecff;
 }
 .orb-unit {
   margin-top: 0.3em;
   font-size: 0.074em;
   font-weight: 600;
   color: #f4ecff;
+  text-shadow: 0 0 0.16em #060310;
 }
 .no-inter .orb-value {
   letter-spacing: 0;
 }
 @media (prefers-reduced-motion: reduce) {
   .orb-wave,
-  .orb.is-top .orb-rings i,
-  .orb.is-full .orb-drops i {
+  .orb.is-top .orb-glow,
+  .orb.is-top .orb-rings i {
     animation: none;
   }
 }

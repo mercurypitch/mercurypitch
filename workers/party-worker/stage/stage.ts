@@ -16,8 +16,8 @@ import type { TvStageWords } from '@/lib/tv-stage/stage-words'
 import { STAGE_ENGLISH } from '@/lib/tv-stage/stage-words'
 import { startTvStageLoop } from '@/lib/tv-stage/stage-loop'
 import type { PartyStage, PartyStageModule } from '../client/stage-api'
+import { finePitchesOf } from './fine-pitches'
 import { drawParty } from './party-paint'
-import { finePitchesOf } from './stage-song'
 import { createVoiceJudge } from './voice-judge'
 
 /** The most pixels a side: a 4K canvas would cost a TV four times the work. */

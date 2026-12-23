@@ -217,8 +217,9 @@ function renderSide(view: TvView): void {
 
 // ── The end ──────────────────────────────────────────────────
 
-/** More songs than this stand in two columns. */
+/** More songs than this stand in two columns, and this few in larger type. */
 const ONE_COLUMN = 8
+const SHORT_NIGHT = 5
 
 function renderEnd(view: TvView): void {
   const songs = view.screen === 'ended' ? setList(view.party) : []
@@ -238,7 +239,10 @@ function renderEnd(view: TvView): void {
     songs.length === 0 ? 'This party is over' : 'Good night',
   )
   setText('ended-count', setListLine(songs))
-  byId('set-list').className = isLong ? 'set-list is-long' : 'set-list'
+  let columns = 'set-list'
+  if (isLong) columns = 'set-list is-long'
+  else if (songs.length <= SHORT_NIGHT) columns = 'set-list is-short'
+  byId('set-list').className = columns
   setHtml(
     'set-list',
     songs

@@ -252,8 +252,8 @@ p {
 }
 .best {
   flex: none;
-  width: 18vw;
-  margin-right: 4vw;
+  width: 24vw;
+  margin-right: 3vw;
   text-align: center;
 }
 .best.is-hidden {
@@ -326,6 +326,17 @@ p {
   color: var(--ink-2);
 }
 
+/* A short night in larger type. */
+.set-list.is-short li {
+  padding: 0.6vw 0;
+}
+.set-list.is-short .who {
+  font-size: 2vw;
+}
+.set-list.is-short .what,
+.set-list.is-short .hit {
+  font-size: 1.8vw;
+}
 .set-list .hit {
   flex: none;
   margin-left: 1vw;

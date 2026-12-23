@@ -126,6 +126,34 @@ async function writeExampleSongs() {
   }
 }
 
+// What the oldest TVs have none of, and no bundler lowers. An import that
+// brings app code along can bring these: a stage that reads `globalThis` leaves
+// every TV of 2019 and 2020 without our own songs.
+const TOO_NEW = {
+  globalThis: 71,
+  queueMicrotask: 71,
+  structuredClone: 98,
+  AbortController: 66,
+  ResizeObserver: 64,
+  'Object.fromEntries': 73,
+  'Promise.allSettled': 76,
+  '.flat(': 69,
+  '.flatMap(': 69,
+  '.finally(': 63,
+  '.matchAll(': 73,
+  '.replaceAll(': 85,
+  '.replaceChildren(': 86,
+  '.roundRect(': 99,
+  '.findLast(': 97,
+}
+for (const page of ['tv', 'stage', 'check']) {
+  const code = readFileSync(join(out, `${page}.js`), 'utf8')
+  const found = Object.keys(TOO_NEW).filter((name) => code.includes(name))
+  if (found.length === 0) continue
+  const names = found.map((name) => `${name} (Chromium ${TOO_NEW[name]})`)
+  throw new Error(`${page}.js uses what older TVs lack: ${names.join(', ')}`)
+}
+
 // The app's typeface and favicon, copied from the repo rather than committed a
 // second time.
 const assets = {
