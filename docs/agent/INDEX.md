@@ -161,8 +161,8 @@ These are the rules that break things when ignored.
 | `backgrounds` | [background-catalog.ts](../../src/lib/backgrounds/background-catalog.ts) | 3.4k | Background catalog — one typed registry for every performance environment Supporter sources are opaque protected keys, never public asset... |
 | `mirror` | [metrics.ts](../../src/lib/mirror/metrics.ts) | 2.6k | Voice Mirror — pure metrics over F0 frame streams. |
 | `transcription` | [transcription-score.ts](../../src/lib/transcription/transcription-score.ts) | 2.5k | Scoring a transcription against a tab Shared by `node scripts/transcribe-bench.mjs` and the Lab's transcription bench, so a number on scr... |
+| `i18n` | [copy.ts](../../src/lib/i18n/copy.ts) | 2.2k | Copy: typed messages that read the app language, English when in doubt A surface keeps its English beside itself, in `<surface>.messages.... |
 | `shazam` | [melody-matcher.ts](../../src/lib/shazam/melody-matcher.ts) | 2.1k | Melody Matcher — Multi-feature DTW scoring against fingerprints Phase 3 of Shazam Sing Takes a LivePitchContour (from the live pitch buff... |
-| `i18n` | [copy.ts](../../src/lib/i18n/copy.ts) | 2.0k | Copy: typed messages that read the app language, English when in doubt A surface keeps its English beside itself, in `<surface>.messages.... |
 | `pitch-algorithms` | [index.ts](../../src/lib/pitch-algorithms/index.ts) | 2.0k | Pitch Algorithms Library Export |
 | `sync` | [sync-protocol.ts](../../src/lib/sync/sync-protocol.ts) | 2.0k | ── Sync wire protocol How a portable bundle crosses a DataChannel: the receiver pulls. |
 | `glide` | [glide-engine.ts](../../src/lib/glide/glide-engine.ts) | 1.9k | Glide engine — a voice following a moving target: the lit share of each arch Ng slides' engine, and Lip roll's. |

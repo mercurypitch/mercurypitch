@@ -7,17 +7,20 @@
 //
 // An entry is written as the glossary writes it: `clave` is that whole word
 // or phrase in any case, `desbloque*` any ending of it, and an acronym
-// (`IA`) is matched in its capitals alone. The Spanish list is its
-// glossary's (docs/i18n/glossary-es.md, section 9), and banned-words.test.ts
-// holds the two together. The other languages have a seed: the word for
-// "unlock" with its family, the word for "journey", and any claim that the
-// app uses AI. Each language's glossary and its human reviewer add to it.
+// (`IA`) is matched in its capitals alone. The Spanish and the German list
+// are their glossaries' (docs/i18n/glossary-es.md and glossary-de.md, section
+// 9), and banned-words.test.ts holds each to its own. The other languages
+// have a seed: the word for "unlock" with its family, the word for "journey",
+// and any claim that the app uses AI. Each language's glossary and its human
+// reviewer add to it.
 
 import type { CatalogId } from './copy'
 import type { TranslationLocale } from './locale'
 
 interface BannedWord {
   readonly entry: string
+  /** Matched with its capitals as they stand: `Sie` is not `sie`. */
+  readonly asWritten?: true
   /** The one phrase it may be a part of. */
   readonly unless?: string
   /** The catalogs where it is the right word. */
@@ -157,25 +160,202 @@ const ES: readonly (string | BannedWord)[] = [
   },
 ]
 
+/** The polite "you": the capital is all that tells it from "she" and "they". */
+const polite = (entry: string): BannedWord => ({ entry, asWritten: true })
+
+const TAKES_DE: readonly CatalogId[] = [
+  'i18n:shell.de',
+  'i18n:sing-room.de',
+  'i18n:sing-take.de',
+]
+
+const DE: readonly (string | BannedWord)[] = [
+  // Say what opens. A blocked singer is `entblockt`, another word.
+  'freischalt*',
+  'freigeschalt*',
+  'entsperr*',
+  'Reise*',
+  'KI',
+  'künstliche* Intelligenz*',
+  'maschinelle* Lernen*',
+  'Machine Learning',
+  'neuronal*',
+  // A setting of some TVs, which the line that turns it off quotes.
+  { entry: 'AI', unless: 'AI Sound' },
+
+  // The family of the mood word the English copy never uses.
+  'ruhig*',
+  'Ruhe',
+  'beruhig*',
+  'gelassen*',
+  'seelenruhig*',
+  'Gemütsruhe',
+  'besinnlich*',
+  'friedlich*',
+
+  // The app says `du` to one singer.
+  polite('Sie'),
+  polite('Ihnen'),
+  polite('Ihr'),
+  polite('Ihre'),
+  polite('Ihrem'),
+  polite('Ihren'),
+  polite('Ihrer'),
+  polite('Ihres'),
+  'euch',
+  'euer',
+  'eure*',
+
+  // A gender for the singer, or for another.
+  'Sänger*',
+  'Nutzer*',
+  'Benutzer',
+  'Benutzers',
+  'Benutzern',
+  'Benutzerin',
+  'Benutzerinnen',
+  'Anfänger*',
+  'Einsteiger*',
+  'Teilnehmer*',
+  'Mitspieler*',
+  'Gegner*',
+  'Gewinner*',
+  'Musiker*',
+  'Zuhörer*',
+  'Abonnent*',
+  'Unterstützer*',
+  'Freund',
+  'Freunde',
+  'Freunden',
+  'Freundin*',
+
+  // Filler. Say what the thing does.
+  'nahtlos*',
+  'mühelos*',
+  'kinderleicht*',
+  'spielend leicht',
+  'leistungsstark*',
+  'ultimativ*',
+  'revolutionär*',
+  'bahnbrechend*',
+  'wegweisend*',
+  'innovativ*',
+  'hochmodern*',
+  'unglaublich*',
+  'atemberaubend*',
+  'spektakulär*',
+  'sensationell*',
+  'beeindruckend*',
+  'fantastisch*',
+  'magisch*',
+  'episch*',
+  'genial*',
+  'grandios*',
+  'immersiv*',
+  'intuitiv*',
+  'benutzerfreundlich*',
+  'einzigartig*',
+  'Klangerlebnis*',
+  'aufs nächste Level',
+  'auf ein neues Level',
+
+  // A word the glossary weighed and left for a better one.
+  'Lied',
+  'Lieder',
+  'Liedern',
+  'Liedtext*',
+  'Tonalität*',
+  'Highscore*',
+  'Score',
+  'Punktestand',
+  'Rekord*',
+  'Cents',
+  'Smartphone*',
+  'Mobiltelefon*',
+  'Telefon',
+  'Mikro',
+  'Mikros',
+  'Lyrics',
+  'Vocals',
+  'Rangliste*',
+  'Ranking*',
+  'Badge*',
+  'Herausforderung*',
+  'perfekte* Quinte*',
+  'perfekte* Quarte*',
+  'perfekte* Oktave*',
+  'aufwärm*',
+  'aufgewärmt*',
+  'Haltenote*',
+  'Halteton*',
+  'Lange Note',
+  'Lippenrolle*',
+  'Heimatton',
+  'Zuhauseton',
+  'Beat',
+  'Beats',
+  'zweite* Stimme*',
+  'im Einklang',
+  'Stimmprofil*',
+  'Stimmfingerabdruck*',
+  'Zwillingsstimme*',
+  'Gründer*',
+  'der Founder',
+  'die Founder',
+  'den Founder',
+  'dem Founder',
+  'des Founder*',
+  'Gehörtraining*',
+  'Hörtraining*',
+  'Take',
+  'Takes',
+  // A take is a line and its numbers, with no sound to play back.
+  { entry: 'Aufnahme', only: TAKES_DE },
+  { entry: 'Aufnahmen', only: TAKES_DE },
+  'Praxis',
+  'einlogg*',
+  'eingeloggt*',
+  'auslogg*',
+  'ausgeloggt*',
+  'Kennwort*',
+  'Anzeigename*',
+  'Nutzername*',
+  'Email',
+  'Emails',
+  'Wifi',
+  'Wi-Fi',
+  'Download*',
+  'klicken',
+  'klicke',
+  'anklicken',
+  'antippen',
+  'nochmal',
+  'nochmals',
+  'Datenschutzerklärung*',
+]
+
 /** Every entry, by language. */
 export const BANNED_WORDS: Readonly<
   Record<TranslationLocale, readonly (string | BannedWord)[]>
 > = {
   es: ES,
-  de: ['freischalt*', 'Reise*', 'KI', 'künstliche* Intelligenz*'],
+  de: DE,
   fr: ['débloqu*', 'parcours*', 'IA', 'intelligence artificielle*'],
   it: ['sblocc*', 'percors*', 'IA', 'intelligenza artificiale*'],
   hr: ['otključa*', 'putovanj*', 'UI', 'umjetn* inteligencij*'],
 }
 
 /** An entry as a pattern: whole words, in any case but an acronym's. */
-function pattern(entry: string): RegExp {
+function pattern(entry: string, asWritten?: true): RegExp {
   const written = entry.replaceAll('*', '\\p{L}*')
-  const flags = entry === entry.toUpperCase() ? 'u' : 'iu'
+  const flags = asWritten || entry === entry.toUpperCase() ? 'u' : 'iu'
   return new RegExp(`(?<![\\p{L}\\p{N}])${written}(?![\\p{L}\\p{N}])`, flags)
 }
 
-interface BannedPattern extends Omit<BannedWord, 'entry' | 'unless'> {
+interface BannedPattern extends Omit<
+  BannedWord,
+  'entry' | 'asWritten' | 'unless'
+> {
   readonly banned: RegExp
   readonly unless?: RegExp
 }
@@ -186,11 +366,11 @@ function patternsOf(language: TranslationLocale): readonly BannedPattern[] {
   let built = patterns.get(language)
   if (built === undefined) {
     built = BANNED_WORDS[language].map((each) => {
-      const { entry, unless, ...where }: BannedWord =
+      const { entry, asWritten, unless, ...where }: BannedWord =
         typeof each === 'string' ? { entry: each } : each
       return {
         ...where,
-        banned: pattern(entry),
+        banned: pattern(entry, asWritten),
         unless: unless === undefined ? undefined : pattern(unless),
       }
     })
@@ -222,8 +402,9 @@ export function bannedWordsIn(
   catalog?: string,
 ): string[] {
   const found: string[] = []
-  // A no-break space keeps a phrase on one line, and is a space here.
-  const spaced = text.replace(/\s+/gu, ' ')
+  // A placeholder's name is code: `{score}` says no word. A no-break space
+  // keeps a phrase on one line, and is a space here.
+  const spaced = text.replace(/\{\w+\}/gu, '{}').replace(/\s+/gu, ' ')
   for (const each of patternsOf(language)) {
     if (!bannedIn(each, catalog)) continue
     const read =
