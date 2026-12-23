@@ -766,7 +766,7 @@ export const ENTRY_PAGES: readonly EntryPage[] = [
         'Split any song into vocal and instrumental, then sing over the backing track with live scoring.',
     },
     h1: 'Vocal remover — take the voice out, keep the song',
-    lede: 'Drop in a song you already own and MercuryPitch separates it into a vocal track and an instrumental one. Keep the instrumental as a backing track, or keep the vocal on its own to study how the line is actually sung. Then sing over it, with your pitch scored live against the original melody.',
+    lede: 'MercuryPitch separates a song into a vocal track and an instrumental one. Keep the vocal on its own, or take the instrumental as a backing track and sing over it, with your pitch scored live.',
     app: {
       name: 'MercuryPitch Vocal Remover',
       category: 'MultimediaApplication',
@@ -860,7 +860,7 @@ export const ENTRY_PAGES: readonly EntryPage[] = [
         'Synced lyrics, live pitch scoring, key change and playlists, in your browser. Try an example song free.',
     },
     h1: 'A free karaoke app with lyrics and live scoring',
-    lede: 'MercuryPitch is a free karaoke app that runs in your browser on a phone, a tablet or a computer, with nothing to install. Sing one of the example songs, or bring a song you own: the original vocal is separated out, synced lyrics are looked up for it, and every note you sing is scored live against the original melody. Change the key, slow a hard line down, and line up a whole night of songs in a playlist.',
+    lede: 'MercuryPitch is a free karaoke app that runs in your browser, with nothing to install. Sing an example or add a song: we take the vocal out, line up synced lyrics and score every note you sing.',
     app: {
       name: 'MercuryPitch Karaoke',
       category: 'MultimediaApplication',

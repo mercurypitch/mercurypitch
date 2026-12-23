@@ -144,7 +144,7 @@ export function KaraokeNightApp() {
   const background = useBackgroundSurfaceController('karaoke')
   // The whole demo list. `manifest()` is the first of them — the one the
   // hero's single call to action offers, since that copy promises "our
-  // ready-to-sing song" rather than a choice.
+  // example song" rather than a choice.
   const [demos, setDemos] = createSignal<DemoSongManifest[]>([])
   const manifest = () => demos()[0] ?? null
   const [activeSong, setActiveSong] = createSignal<KaraokeSong | null>(null)
