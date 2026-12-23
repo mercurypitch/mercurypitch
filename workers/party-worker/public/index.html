@@ -136,24 +136,52 @@
           </summary>
           <pre id="tvlog-lines" class="tvlog-lines"></pre>
         </details>
-        <form id="add-form" class="card add">
-          <label for="add-input" class="add-label">Add a YouTube song</label>
-          <div class="add-row">
-            <input
-              id="add-input"
-              type="text"
-              autocomplete="off"
-              autocapitalize="off"
-              spellcheck="false"
-              enterkeyhint="go"
-              placeholder="Link or song name"
-            />
-            <button id="add-button" class="primary" type="submit" disabled>
-              Add
+        <section class="card add" aria-labelledby="add-title">
+          <h2 id="add-title" class="add-title">Add a song</h2>
+          <div class="tabs" role="tablist" aria-labelledby="add-title">
+            <button
+              id="tab-youtube"
+              class="tab"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              aria-controls="from-youtube"
+            >
+              YouTube
+            </button>
+            <button
+              id="tab-ours"
+              class="tab"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-controls="from-ours"
+            >
+              MercuryPitch
             </button>
           </div>
+          <form id="from-youtube" role="tabpanel" aria-labelledby="tab-youtube">
+            <div class="add-row">
+              <input
+                id="add-input"
+                type="text"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                enterkeyhint="go"
+                placeholder="Link or song name"
+                aria-label="YouTube link or song name"
+              />
+              <button id="add-button" class="primary" type="submit" disabled>
+                Add
+              </button>
+            </div>
+          </form>
+          <div id="from-ours" role="tabpanel" aria-labelledby="tab-ours" hidden>
+            <ul id="examples" class="queue songs"></ul>
+          </div>
           <p id="add-status" class="status" role="status"></p>
-        </form>
+        </section>
         <h2 class="section-title">Up next</h2>
         <ol id="queue" class="queue"></ol>
         <div id="played-section" hidden>

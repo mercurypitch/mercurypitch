@@ -1,0 +1,7 @@
+{
+  // The song stage and its songs are the app's own code, so they compile with
+  // the app's settings. The party's pages keep their older ones (../client).
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": { "noEmit": true },
+  "include": ["./**/*.ts", "../../../src/vite-env.d.ts"]
+}

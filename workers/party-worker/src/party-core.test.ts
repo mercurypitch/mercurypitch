@@ -40,9 +40,9 @@ function add(state: PartyState, who: Phone, videoId?: string) {
     state,
     who.guestId,
     {
-      videoId: videoId ?? `video${songCount}`,
+      media: { kind: 'youtube', id: videoId ?? `video${songCount}` },
       title: `Song ${songCount}`,
-      channel: 'Karaoke',
+      by: 'Karaoke',
     },
     songCount,
   )
@@ -301,7 +301,7 @@ describe('played list', () => {
     expect(singAgain(party, HANA, party.history[0]?.id ?? '', 100)).toEqual({
       ok: true,
     })
-    expect(party.current?.videoId).toBe(only?.videoId)
+    expect(party.current?.media).toEqual(only?.media)
     expect(party.current?.id).not.toBe(only?.id)
     expect(party.current?.guestId).toBe(ana.guestId)
   })
@@ -315,7 +315,7 @@ describe('played list', () => {
     songEnded(party, TV, party.current?.id ?? '')
     songFailed(party, TV, party.current?.id ?? '', 150)
     skip(party, TV, party.current?.id ?? '')
-    const lines = () => party.history.map((i) => `${i.videoId}:${i.ended}`)
+    const lines = () => party.history.map((i) => `${i.media.id}:${i.ended}`)
     expect(lines()).toEqual(['vidC:skipped', 'vidB:failed', 'vidA:sung'])
     singAgain(party, TV, party.history[2]?.id ?? '', 50)
     songEnded(party, TV, party.current?.id ?? '')
@@ -330,7 +330,9 @@ describe('played list', () => {
       songEnded(party, TV, party.current?.id ?? '')
     }
     expect(party.history).toHaveLength(PARTY_LIMITS.maxHistory)
-    expect(party.history[0]?.videoId).toBe(`many${PARTY_LIMITS.maxHistory + 2}`)
+    expect(party.history[0]?.media.id).toBe(
+      `many${PARTY_LIMITS.maxHistory + 2}`,
+    )
   })
 
   it('lets a guest bring back only their own song, and the host past the limit', () => {
@@ -368,7 +370,7 @@ describe('host reorder', () => {
     add(party, ana, 'a2')
     add(party, ben, 'b1')
     add(party, cy, 'c1')
-    const ids = () => party.queue.map((i) => i.videoId)
+    const ids = () => party.queue.map((i) => i.media.id)
     expect(ids()).toEqual(['b1', 'c1', 'a2'])
     expect(moveItem(party, ana, party.queue[2]?.id ?? '', -1)).toEqual({
       ok: false,
@@ -390,7 +392,7 @@ describe('host reorder', () => {
     add(party, ana, 'a1')
     add(party, ana, 'a2')
     add(party, ben, 'b1')
-    const ids = () => party.queue.map((i) => i.videoId)
+    const ids = () => party.queue.map((i) => i.media.id)
     expect(ids()).toEqual(['b1', 'a2'])
     moveItem(party, HANA, party.queue[0]?.id ?? '', -1)
     moveItem(party, HANA, party.queue[1]?.id ?? '', 1)

@@ -30,6 +30,8 @@ export interface TvView {
   again: PublicPlayed | null
   online: boolean
   wasOnline: boolean
+  /** A song of ours is up, on our own stage. */
+  song: boolean
   /** The picture takes the screen and the queue steps aside. */
   wide: boolean
   /** Nothing but the picture: nobody has touched the remote for a while. */
@@ -42,7 +44,7 @@ export interface TvView {
   introLine: string
 }
 
-const QUEUE_ROWS = 6
+const QUEUE_ROWS = 8
 
 // ── Lobby ────────────────────────────────────────────────────
 
@@ -99,6 +101,7 @@ function renderIntro(view: TvView): void {
   if (view.current === null) return
   setText('intro-singer', view.current.guestName)
   setText('intro-title', displayTitle(view.current.title))
+  setText('intro-by', view.current.by)
   const isNumber = /^\d+$/.test(view.introLine)
   const count = byId('intro-count')
   count.textContent = view.introLine
@@ -116,13 +119,14 @@ function nextHtml(queue: PublicItem[], shown: number): string {
   if (queue.length === 0) {
     return '<div class="label">Up next</div><p class="empty">Nothing yet</p>'
   }
+  // The next singer gets two lines; one line each for those after.
   const rows = queue
     .slice(0, shown)
     .map(
       (item, index) =>
-        `<li><span class="pos">${index + 1}</span><div class="next-song">` +
-        `<div class="who">${escapeHtml(item.guestName)}</div>` +
-        `<div class="what">${escapeHtml(displayTitle(item.title))}</div></div></li>`,
+        `<li${index === 0 ? ' class="is-first"' : ''}>` +
+        `<span class="who">${escapeHtml(item.guestName)}</span>` +
+        `<span class="what">${escapeHtml(displayTitle(item.title))}</span></li>`,
     )
     .join('')
   const more =
@@ -205,7 +209,8 @@ function renderRow(view: TvView): void {
 export function renderTv(view: TvView): void {
   const playing = view.screen === 'playing'
   document.body.className =
-    `screen-${view.screen}${playing && view.wide ? ' is-wide' : ''}` +
+    `screen-${view.screen}${view.song ? ' is-song' : ''}` +
+    `${playing && view.wide ? ' is-wide' : ''}` +
     `${playing && view.wide && view.bare ? ' is-bare' : ''}`
   // The mark's waterline and the pill beside it show while there is no
   // connection; a party that works needs no word about it.

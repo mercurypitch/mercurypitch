@@ -6,6 +6,7 @@
 // change opens its actions, one row at a time.
 
 import type { ClientMessage, PublicItem, PublicPlayed, PublicState, } from '../src/protocol'
+import { sameMedia } from '../src/protocol'
 import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
 import { isHost, isMine, phone } from './guest-state'
@@ -220,7 +221,9 @@ function canSingAgain(state: PublicState, item: PublicPlayed): boolean {
   if (item.ended === 'failed') return false
   if (!isHost() && !isMine(item)) return false
   const live = state.current === null ? [] : [state.current]
-  return !live.concat(state.queue).some((song) => song.videoId === item.videoId)
+  return !live
+    .concat(state.queue)
+    .some((song) => sameMedia(song.media, item.media))
 }
 
 function playedNote(item: PublicPlayed): string {

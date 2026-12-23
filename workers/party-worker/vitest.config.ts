@@ -10,8 +10,12 @@ export default defineConfig({
   root: here('.'),
   resolve: {
     alias: {
+      '@': here('../../src'),
       'cloudflare:workers': here('./src/testing/cloudflare-workers.ts'),
     },
   },
-  test: { include: ['src/**/*.test.ts'], environment: 'node' },
+  test: {
+    include: ['{src,client,stage}/**/*.test.ts'],
+    environment: 'node',
+  },
 })
