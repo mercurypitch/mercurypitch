@@ -6,9 +6,11 @@
 // depends on how it got there.
 
 import type { PublicItem, PublicPlayed, PublicState } from '../src/protocol'
-import { setList, setListLine } from '../src/set-list'
+import { bestOf, setList, setListLine } from '../src/set-list'
 import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
+import type { ScoreOrb } from './score-orb'
+import { createScoreOrb } from './score-orb'
 import type { TvSession } from './tv-session'
 import { renderBigCode } from './tv-session'
 
@@ -36,6 +38,8 @@ export interface TvView {
   current: PublicItem | null
   /** What "Sing again" brings back. */
   again: PublicPlayed | null
+  /** The singer's phone is the microphone. */
+  mic: boolean
   /** The song that just ended, when its singer was heard. */
   score: ScoreCard | null
   online: boolean
@@ -60,6 +64,9 @@ const QUEUE_ROWS = 8
 
 const ICON_PHONE =
   '<svg class="on-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Still on the phone"><rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M12 18h.01" /></svg>'
+
+const ICON_MIC =
+  '<svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v4" /></svg>'
 
 // ── Lobby ────────────────────────────────────────────────────
 
@@ -125,6 +132,7 @@ function renderIntro(view: TvView): void {
   setText('intro-singer', view.current.guestName)
   setText('intro-title', displayTitle(view.current.title))
   setText('intro-by', view.current.by)
+  setHtml('intro-mic', view.mic ? `${ICON_MIC}Mic on` : '')
   const isNumber = /^\d+$/.test(view.introLine)
   const count = byId('intro-count')
   count.textContent = view.introLine
@@ -133,35 +141,19 @@ function renderIntro(view: TvView): void {
 
 // ── Score ────────────────────────────────────────────────────
 
-/** How long the orb takes to fill, as .orb-fill in tv.css has it. */
-const FILL_MS = 1800
-/** The card the orb was filled for: a render mustn't start it over. */
-let filledFor: ScoreCard | null = null
+let scoreOrb: ScoreOrb | null = null
+let bestOrb: ScoreOrb | null = null
 
-/** The mark's orb fills up to the share of notes hit, and the number with it. */
 function renderScore(view: TvView): void {
+  if (scoreOrb === null) scoreOrb = createScoreOrb(byId('score-orb'))
   const card = view.screen === 'score' ? view.score : null
-  if (card === filledFor) return
-  filledFor = card
-  const fill = byId('orb-fill')
-  fill.style.transition = 'none'
-  fill.style.transform = 'translateY(100%)'
-  if (card === null) return
+  if (card === null) {
+    scoreOrb.clear()
+    return
+  }
   setText('score-singer', card.item.guestName)
   setText('score-title', displayTitle(card.item.title))
-  // Read once, so the browser fills it from here and doesn't jump to the end.
-  void fill.offsetHeight
-  fill.style.transition = ''
-  fill.style.transform = `translateY(${100 - card.score}%)`
-  const began = Date.now()
-  const count = (): void => {
-    if (filledFor !== card) return
-    const done = Math.min(1, (Date.now() - began) / FILL_MS)
-    const shown = Math.round(card.score * (1 - Math.pow(1 - done, 3)))
-    setText('score-value', `${shown}%`)
-    if (done < 1) window.requestAnimationFrame(count)
-  }
-  count()
+  scoreOrb.show(card.item.id, card.score)
 }
 
 // ── Queue ────────────────────────────────────────────────────
@@ -215,7 +207,7 @@ function renderSide(view: TvView): void {
     current === null
       ? ''
       : `<div class="label">${nowLabel(view)}</div>` +
-          `<div class="singer">${escapeHtml(current.guestName)}</div>` +
+          `<div class="singer">${escapeHtml(current.guestName)}${view.mic ? ICON_MIC : ''}</div>` +
           `<div class="song">${escapeHtml(displayTitle(current.title))}</div>`,
   )
   // The intro already shows this singer and song across the stage.
@@ -230,13 +222,23 @@ const ONE_COLUMN = 8
 
 function renderEnd(view: TvView): void {
   const songs = view.screen === 'ended' ? setList(view.party) : []
+  const isLong = songs.length > ONE_COLUMN
+  // Two columns of songs need the room the orb would take.
+  const best = isLong ? null : bestOf(songs)
+  if (bestOrb === null) bestOrb = createScoreOrb(byId('best-orb'))
+  byId('best').className = best === null ? 'best is-hidden' : 'best'
+  if (best === null) bestOrb.clear()
+  else {
+    setText('best-singer', best.guestName)
+    setText('best-title', displayTitle(best.title))
+    bestOrb.show(best.id, best.score)
+  }
   setText(
     'ended-title',
     songs.length === 0 ? 'This party is over' : 'Good night',
   )
   setText('ended-count', setListLine(songs))
-  byId('set-list').className =
-    songs.length > ONE_COLUMN ? 'set-list is-long' : 'set-list'
+  byId('set-list').className = isLong ? 'set-list is-long' : 'set-list'
   setHtml(
     'set-list',
     songs

@@ -47,6 +47,7 @@ async function start(canvas: HTMLCanvasElement): Promise<PartyStage> {
   await loadTypeface()
   const meter = createFrameMeter(performance as object)
   let singer = ''
+  let listening = false
   let judge = createVoiceJudge([])
   const loop = startTvStageLoop(canvas, {
     pixelRatio: () => {
@@ -58,6 +59,7 @@ async function start(canvas: HTMLCanvasElement): Promise<PartyStage> {
       const alone = canvas.clientWidth > window.innerWidth * 0.9
       drawParty(ctx, size, loop.state(), {
         singer: alone ? singer : '',
+        listening,
         score: judge.score(),
         now: Date.now(),
       })
@@ -88,6 +90,9 @@ async function start(canvas: HTMLCanvasElement): Promise<PartyStage> {
     hear(at, midi) {
       if (last === null || !last.playing) return
       judge.hear(last.position + (at - last.at) / 1000, midi)
+    },
+    listen(isOn) {
+      listening = isOn
     },
     score: () => judge.score(),
     idle() {

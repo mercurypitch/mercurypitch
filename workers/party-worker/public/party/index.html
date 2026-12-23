@@ -123,6 +123,13 @@
 
       <section id="party" hidden>
         <p id="my-turn" class="my-turn" role="status"></p>
+        <div id="scored" class="card scored" hidden>
+          <div id="scored-orb" class="scored-orb"></div>
+          <div class="scored-song">
+            <div class="now-kicker">You sang</div>
+            <div id="scored-title" class="now-title"></div>
+          </div>
+        </div>
         <div id="now" class="card now"></div>
         <details id="tvlog" class="card fold" hidden>
           <summary>
@@ -278,8 +285,13 @@
       </section>
 
       <section id="gone" class="screen" hidden>
-        <h1>Party over</h1>
+        <h1 id="gone-title">Party over</h1>
         <p id="gone-text" class="lead"></p>
+        <div id="my-best" class="my-best" hidden>
+          <div id="my-best-orb" class="my-best-orb"></div>
+          <div class="now-kicker">Your best</div>
+          <div id="my-best-title" class="now-title"></div>
+        </div>
         <p id="set-count" class="set-count"></p>
         <ol id="set-list" class="queue set-list"></ol>
       </section>

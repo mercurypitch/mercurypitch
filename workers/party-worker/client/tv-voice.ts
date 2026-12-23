@@ -15,6 +15,8 @@ interface VoiceEvents {
   /** A pitch as a MIDI number, 0 for silence, and when the phone heard it, on
    * this page's clock. */
   onPitch(at: number, midi: number): void
+  /** The phone is the microphone now, or no longer. */
+  onLink(isOn: boolean): void
   onNote(line: string): void
 }
 
@@ -39,8 +41,10 @@ export function createTvVoice(events: VoiceEvents): TvVoice {
   let onStage: string | null = null
 
   function hangUp(): void {
-    if (link !== null) link.close()
+    if (link === null) return
+    link.close()
     link = null
+    events.onLink(false)
   }
 
   // Without this the phone of a reloaded TV finds out only after seconds.
@@ -56,6 +60,10 @@ export function createTvVoice(events: VoiceEvents): TvVoice {
       const here = createPhoneClock()
       mine.ondatachannel = (event) => {
         events.onNote('the singer’s phone is the microphone')
+        if (link === mine) events.onLink(true)
+        event.channel.onclose = () => {
+          if (link === mine) hangUp()
+        }
         event.channel.onmessage = (message) => {
           const heard = readPitch(message.data)
           if (heard === null || link !== mine) return
