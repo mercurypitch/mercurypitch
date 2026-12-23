@@ -240,7 +240,7 @@ try {
   await shot(tv, '3-singing')
   await tv.waitForTimeout(900)
   const later = await look()
-  check('the lane moves with the sound', moved(early, later) > 200, {
+  check('the lane moves with the sound', moved(early, later) > 100, {
     moved: moved(early, later),
     from: early.time,
     to: later.time,

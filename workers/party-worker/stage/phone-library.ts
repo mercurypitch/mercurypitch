@@ -151,6 +151,7 @@ export async function listLibrary(): Promise<LibrarySong[]> {
         title: stripAudioExtension(session.originalFileName),
         duration: durationOf(session),
         hasLyrics: timed.has(session.appSessionId),
+        inDrive: false,
       }))
     },
   )

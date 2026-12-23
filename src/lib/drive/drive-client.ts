@@ -211,13 +211,19 @@ export function createDriveClient(deps: DriveClientDeps) {
     }
   }
 
-  /** Every song file in the folder, follows paging to the end. */
-  async function listSongs(folderId: string): Promise<DriveSongFile[]> {
+  /**
+   * Every song file in the folder, follows paging to the end. Without a
+   * folder, every song file of ours wherever it lies: enough to read songs,
+   * and it makes no folder in a Drive that has none.
+   */
+  async function listSongs(folderId?: string): Promise<DriveSongFile[]> {
+    const inFolder =
+      folderId === undefined ? '' : `'${folderId}' in parents and `
     const out: DriveSongFile[] = []
     let pageToken: string | undefined
     do {
       const q = encodeURIComponent(
-        `'${folderId}' in parents and trashed = false and appProperties has { key = 'mpKind' and value = 'song' }`,
+        `${inFolder}trashed = false and appProperties has { key = 'mpKind' and value = 'song' }`,
       )
       const fields = encodeURIComponent(
         'nextPageToken, files(id, name, size, modifiedTime, appProperties)',

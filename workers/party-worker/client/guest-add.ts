@@ -8,7 +8,7 @@ import { ERROR_TEXT, sameMedia } from '../src/protocol'
 import { looksLikeLink, parseYouTubeVideoId } from '../src/youtube-id'
 import { byId, escapeHtml, setHtml, setText } from './common'
 import type { LibrarySong } from './phone-songs-api'
-import { mySongIds, mySongs, openSong, readiness, takeSong, } from './guest-songs'
+import { askDrive, driveState, mySongIds, mySongs, openSong, readiness, takeSong, } from './guest-songs'
 import { phone } from './guest-state'
 
 type Result = Extract<ServerMessage, { t: 'result' }>
@@ -150,7 +150,8 @@ function songRow(song: LibrarySong): string {
   const title = escapeHtml(song.title)
   const facts = [
     song.duration > 0 ? minutes(Math.round(song.duration)) : '',
-    song.hasLyrics ? '' : 'No lyrics',
+    song.hasLyrics === false ? 'No lyrics' : '',
+    song.inDrive ? 'In your Drive' : '',
   ].filter((fact) => fact !== '')
   let label = live ? 'Added' : 'Add'
   if (ready !== null) label = `${Math.round(ready * 100)}%`
@@ -161,13 +162,29 @@ function songRow(song: LibrarySong): string {
   )
 }
 
-/** The songs the app keeps on this phone, on the app's own address. */
+/** Below the songs, while Drive is asked or when it didn't answer. */
+function driveRow(): string {
+  const state = driveState()
+  if (state !== 'asking' && state !== 'failed') return ''
+  const text =
+    state === 'asking' ? 'Looking in your Drive' : 'Your Drive didn’t answer'
+  const button =
+    state === 'asking'
+      ? ''
+      : '<button type="button" data-drive="again">Try again</button>'
+  return `<li class="item"><div class="row"><span class="meta"><span class="who">${text}</span></span>${button}</div></li>`
+}
+
+/** The app's songs on this phone and in its owner's Drive. Only the app's own
+ * address has any. */
 function renderMine(): void {
   const songs = mySongs()
-  byId('mine-section').hidden = songs.length === 0
-  byId('examples-title').hidden = songs.length === 0
+  const drive = driveRow()
+  const none = songs.length === 0 && drive === ''
+  byId('mine-section').hidden = none
+  byId('examples-title').hidden = none
   const shown = showsAll ? songs : songs.slice(0, FIRST_SONGS)
-  setHtml('mine', shown.map(songRow).join(''))
+  setHtml('mine', shown.map(songRow).join('') + drive)
   const all = byId('show-all')
   all.hidden = shown.length === songs.length
   setText('show-all', `Show all ${songs.length}`)
@@ -221,6 +238,7 @@ function showSource(source: 'youtube' | 'ours'): void {
     byId(`from-${each}`).hidden = each !== source
   }
   if (pendingReq === 0) setAddStatus('', false)
+  if (source === 'ours') askDrive()
 }
 
 export function bindAdd(): void {
@@ -238,6 +256,7 @@ export function bindAdd(): void {
   })
   byId('mine').addEventListener('click', (event) => {
     const target = event.target as HTMLElement | null
+    if (target !== null && target.closest('[data-drive]') !== null) askDrive()
     const button = target === null ? null : target.closest('button[data-mine]')
     const songId = button === null ? null : button.getAttribute('data-mine')
     const song = mySongs().find((each) => each.id === songId)

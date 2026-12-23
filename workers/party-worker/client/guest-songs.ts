@@ -4,7 +4,7 @@
 
 import type { PhoneSongInfo, PublicItem } from '../src/protocol'
 import type { LibrarySong, OpenedSong, PhoneSongsModule, Sending, } from './phone-songs-api'
-import { loadScript } from './common'
+import { loadScript, store } from './common'
 import { phone } from './guest-state'
 
 const PROBLEM_TEXT = {
@@ -12,6 +12,7 @@ const PROBLEM_TEXT = {
   no_backing: 'That song has no backing track to sing to.',
   not_here: 'That song is no longer on this phone.',
   not_packed: 'This phone couldn’t get that song ready.',
+  no_drive: 'Google Drive didn’t answer. Try again.',
   not_loaded: 'Can’t read songs right now. Try again in a second.',
 } as const
 
@@ -26,6 +27,12 @@ const trips: Record<string, Trip> = {}
 let sending: { itemId: string; link: Sending } | null = null
 /** The app's songs in this browser, empty anywhere but on its own address. */
 let library: LibrarySong[] = []
+/** Those in the owner's Google Drive. */
+let inDrive: LibrarySong[] = []
+export type DriveState = 'unasked' | 'asking' | 'none' | 'failed' | 'listed'
+let driveIs: DriveState = 'unasked'
+/** Where the app keeps its sign-in on its own address (storage-port.ts). */
+const SIGN_IN_KEY = 'mp:authToken'
 /** The one being read and packed, 0 to 1. */
 let taking: { songId: string; ratio: number } | null = null
 /** Songs that couldn't be brought back after this page was reloaded. */
@@ -63,10 +70,34 @@ export function openSong(file: File): Promise<PhoneSongInfo | string> {
   return songOrProblem((module) => module.open(file))
 }
 
-// ── The app's songs on this phone ────────────────────────────
+// ── The app's songs on this phone, and in its owner's Drive ──
 
 export function mySongs(): LibrarySong[] {
-  return library
+  const here = library.map((song) => song.id)
+  return library.concat(inDrive.filter((song) => here.indexOf(song.id) === -1))
+}
+
+export function driveState(): DriveState {
+  return driveIs
+}
+
+/** Lists the songs in Drive, for a guest signed in to the app here. Asks once,
+ * and again only after it failed. */
+export function askDrive(): void {
+  if (driveIs !== 'unasked' && driveIs !== 'failed') return
+  if (phone.api === '' || (store.get(SIGN_IN_KEY) ?? '') === '') return
+  driveIs = 'asking'
+  onChange()
+  loadReader()
+    .then((module) => module.drive(phone.api))
+    .then((found) => {
+      inDrive = found ?? []
+      driveIs = found === null ? 'none' : 'listed'
+    })
+    .catch(() => {
+      driveIs = 'failed'
+    })
+    .then(onChange)
 }
 
 /** How far the song being got ready is, 0 to 1, or null for any other. */
@@ -110,18 +141,22 @@ function findSongs(): void {
 /** After a reload this page holds no song. Those of the app come back by
  * themselves, for as long as they wait in the queue. */
 export function bringBack(): void {
-  if (taking !== null || library.length === 0 || phone.party === null) return
+  if (taking !== null || phone.party === null) return
   const item = phone.party.queue.find(
     (each) =>
       each.guestId === phone.guestId &&
       each.arrival === 'missing' &&
       each.media.kind === 'phone' &&
       !hasSong(each.media.id) &&
-      lost.indexOf(each.media.id) === -1 &&
-      library.some((song) => song.id === each.media.id),
+      lost.indexOf(each.media.id) === -1,
   )
   if (item === undefined) return
   const songId = item.media.id
+  if (!mySongs().some((song) => song.id === songId)) {
+    // Not on this phone: it may have come from Drive.
+    if (driveIs === 'unasked') askDrive()
+    return
+  }
   void takeSong(songId).then((opened) => {
     if (typeof opened === 'string') lost.push(songId)
     else phone.send({ t: 'have', songIds: mySongIds() })

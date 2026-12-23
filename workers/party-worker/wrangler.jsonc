@@ -39,5 +39,8 @@
       "simple": { "limit": 120, "period": 60 },
     },
   ],
+  // The app's server (https://api…), for guests' songs in Google Drive. Empty
+  // on the home network, which leaves Drive out.
+  "vars": { "APP_API": "" },
   "observability": { "enabled": false },
 }

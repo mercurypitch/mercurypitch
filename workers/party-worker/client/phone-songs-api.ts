@@ -9,16 +9,19 @@ import type { PhoneSongInfo } from '../src/protocol'
 
 /** Why a file can't be sung: it is no MercuryPitch song, or holds no backing track. */
 export type SongFileProblem = 'not_a_song' | 'no_backing'
-/** Why a song kept here can't: it is gone, or this browser couldn't pack it. */
-export type LibraryProblem = 'not_here' | 'not_packed'
+/** Why a song kept here can't: it is gone, this browser couldn't pack it, or
+ * Google Drive didn't answer. */
+export type LibraryProblem = 'not_here' | 'not_packed' | 'no_drive'
 
-/** A song MercuryPitch separated and keeps in this browser. */
+/** A song MercuryPitch separated: in this browser, or in the owner's Drive. */
 export interface LibrarySong {
   readonly id: string
   readonly title: string
   /** Seconds, or 0 when the app never noted it. */
   readonly duration: number
-  readonly hasLyrics: boolean
+  /** Null while nobody has looked: Drive only lists the files. */
+  readonly hasLyrics: boolean | null
+  readonly inDrive: boolean
 }
 
 export type OpenedSong =
@@ -46,7 +49,11 @@ export interface PhoneSongsModule {
   /** The app's songs in this browser, newest first. Only the app's own web
    * address has any: a browser keeps each site's data to itself. */
   library(): Promise<LibrarySong[]>
-  /** Gets one of them ready to send. */
+  /** The songs in the owner's Google Drive, newest first, or null where nobody
+   * is signed in to the app or no Drive is connected. `api` is the app's
+   * server. Rejects when it can't be reached. */
+  drive(api: string): Promise<LibrarySong[] | null>
+  /** Gets one of either ready to send. */
   take(songId: string, onProgress: (ratio: number) => void): Promise<OpenedSong>
   songIds(): string[]
   /** Sends a song it has kept, or null for one it hasn't. */

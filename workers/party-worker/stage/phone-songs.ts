@@ -7,9 +7,10 @@ import { sendInChunks } from '@/lib/jam/jam-song-transfer'
 import type { OpenedSong, PhoneSongsModule, Sending, SendingEvents, } from '../client/phone-songs-api'
 import type { SongHeader } from '../client/song-link'
 import { GOT_IT, offerOf, openLink } from '../client/song-link'
+import { isInDrive, listDrive, readDriveSong } from './phone-drive'
 import { listLibrary, readLibrarySong } from './phone-library'
 import type { SongFile } from './song-file'
-import { readSongFile } from './song-file'
+import { readSongFile, sourceOf } from './song-file'
 
 /** From the offer to an open channel. The TV gives up after the same time. */
 const CONNECT_MS = 15_000
@@ -118,12 +119,19 @@ function keep({ id, title, audio, mime, stage: song }: SongFile): OpenedSong {
 
 const module: PhoneSongsModule = {
   async open(file) {
-    const read = await readSongFile(file, measure)
+    const read = await readSongFile(sourceOf(file), measure)
     return typeof read === 'string' ? { ok: false, problem: read } : keep(read)
   },
   library: listLibrary,
+  drive: listDrive,
   async take(songId, onProgress) {
-    const read = await readLibrarySong(songId, { measure, onProgress })
+    const options = { measure, onProgress }
+    let read: Awaited<ReturnType<typeof readDriveSong>> = await readLibrarySong(
+      songId,
+      options,
+    )
+    if (read === 'not_here' && isInDrive(songId))
+      read = await readDriveSong(songId, options)
     return typeof read === 'string' ? { ok: false, problem: read } : keep(read)
   },
   songIds: () => [...songs.keys()],
