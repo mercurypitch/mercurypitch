@@ -164,6 +164,19 @@
 //            finds no page and TVStage.swift puts no window up. The page was
 //            built for a test build alone until the chooser (vite.config.ts).
 //
+//   VERSION FLOOR A binary that ships without the version floor can never be
+//            asked to update. Every bundle carries the header the app sends
+//            its version in, the route it asks and the screen it shows
+//            (apps/mercurypitch/src/shell/update). A production build also
+//            carries the link its screen opens: Google Play's with the
+//            package name, and the App Store's with the app's Apple ID, both
+//            read from src/lib/store-listings.ts. While the listing has no
+//            Apple ID the iOS check passes and says so: the screen says where
+//            to update instead, and the mobile workflow's target guard
+//            refuses a production dispatch, which the PR gate's store-shaped
+//            builds never are. And no production build carries the Developer
+//            row that shows the screen on purpose.
+//
 // Every check runs against every bundle root it is given, `--android-assets`
 // included. Those are the bytes that reach the APK, `cap sync` copies webDir
 // wholesale, and a sync that did not overwrite the previous build leaves a
@@ -1235,6 +1248,117 @@ export function switchChecks({
   )
 }
 
+/**
+ * VERSION FLOOR: what every native bundle carries for the version floor,
+ * each with what it is.
+ */
+export const VERSION_FLOOR = [
+  [
+    'X-App-Version',
+    'the header a native build sends its version in (src/lib/app-version.ts)',
+  ],
+  [
+    '/api/app/floor',
+    'the route it asks whether the API still serves its version',
+  ],
+  [
+    'update-required',
+    'the update screen (apps/mercurypitch/src/shell/update/UpdateRequired.tsx)',
+  ],
+]
+
+/** The Developer row that shows the update screen on purpose: a test build's. */
+const UPDATE_SCREEN_ROW = 'Show the update screen'
+
+/** What the store link builders write before the ID (src/lib/store-listings.ts). */
+const PLAY_LINK = 'https://play.google.com/store/apps/details?id='
+const APP_STORE_LINK = 'https://apps.apple.com/app/id'
+
+/**
+ * The Apple ID and the Play package name, read off the source of
+ * src/lib/store-listings.ts, which this script cannot import. Throws when
+ * either is not where it reads them: a check that guessed would hold a
+ * build to nothing.
+ *
+ * @param {string} source
+ * @returns {{ appleId: string, packageName: string }}
+ */
+export function storeListingFrom(source) {
+  const appleId = /appleId: '(\d*)'/u.exec(source)?.[1]
+  const packageName = /packageName: '([a-z][a-z0-9_.]*)'/u.exec(source)?.[1]
+  if (appleId === undefined || packageName === undefined) {
+    throw new Error(
+      "src/lib/store-listings.ts: no appStore.appleId or googlePlay.packageName written as `appleId: '…'` and `packageName: '…'`",
+    )
+  }
+  return { appleId, packageName }
+}
+
+/**
+ * VERSION FLOOR, for one bundle root: the floor's pieces in every build, and
+ * in a production build the store link its screen opens and no Developer row.
+ *
+ * @param {{ root: string, target: string, platform: string,
+ *   listing: { appleId: string, packageName: string },
+ *   carriedIn: (needle: string) => string[] }} input `target` is the
+ *   API target (api-base.mjs), `platform` the one the build was made for
+ *   ('' for none), `carriedIn` the built files that hold a string
+ * @returns {{ ok: boolean, label: string, fix: string }[]}
+ */
+export function versionFloorChecks({
+  root,
+  target,
+  platform,
+  listing,
+  carriedIn,
+}) {
+  const checks = VERSION_FLOOR.map(([needle, what]) => ({
+    ok: carriedIn(needle).length > 0,
+    label: `${root}: the bundle carries ${what}`,
+    fix: `No built file names "${needle}". Without it a binary that ships can never be asked to update. main.tsx installs the floor (sendAppVersion, installUpdateCheck) and NativeShell.tsx draws the screen.`,
+  }))
+  if (target !== 'production') return checks
+  const binary =
+    platform === 'android'
+      ? 'the Android store binary'
+      : platform === 'ios'
+        ? 'the iOS store binary'
+        : 'the store binary'
+  const row = carriedIn(UPDATE_SCREEN_ROW)
+  checks.push({
+    ok: row.length === 0,
+    label: `${root}: the store binary has no Developer row that shows the update screen`,
+    fix: `Found "${UPDATE_SCREEN_ROW}" in ${row.join(', ')}. main.tsx registers the row behind VITE_PORTABLE_CONSOLE, which a production build folds away, with its import: something reaches it from outside that branch.`,
+  })
+  if (platform !== 'ios') {
+    checks.push({
+      ok:
+        carriedIn(PLAY_LINK).length > 0 &&
+        carriedIn(listing.packageName).length > 0,
+      label: `${root}: ${binary} carries its Google Play link (${listing.packageName})`,
+      fix: `No built file holds both ${PLAY_LINK} and ${listing.packageName}, so the update screen has no way to Google Play. It builds the link with googlePlayUrl() from STORE_LISTINGS (apps/mercurypitch/src/shell/update/update-link.ts).`,
+    })
+  }
+  if (platform !== 'android') {
+    if (listing.appleId === '') {
+      checks.push({
+        ok: true,
+        label: `${root}: ${binary} has no App Store link to carry yet: appStore.appleId in src/lib/store-listings.ts is empty, so the iOS update screen says where to update, and the mobile workflow refuses a production dispatch until it is filled`,
+        fix: '',
+      })
+    } else {
+      checks.push({
+        ok:
+          carriedIn(APP_STORE_LINK).length > 0 &&
+          carriedIn(listing.appleId).length > 0,
+        label: `${root}: ${binary} carries its App Store link (Apple ID ${listing.appleId})`,
+        fix: `No built file holds both ${APP_STORE_LINK} and ${listing.appleId}, so the update screen has no way to the App Store. It builds the link with appStoreUrl() from STORE_LISTINGS (apps/mercurypitch/src/shell/update/update-link.ts).`,
+      })
+    }
+  }
+  return checks
+}
+
 export function main(argv) {
   failures.length = 0
   const args = argv.slice(2)
@@ -1339,6 +1463,20 @@ export function main(argv) {
   console.log(
     `      Native platform: ${platform === '' ? '(unset)' : platform} [${NATIVE_PLATFORM_ENV}]`,
   )
+
+  // VERSION FLOOR: the listing the store links are built from, read once.
+  let listing
+  try {
+    listing = storeListingFrom(
+      readFileSync(join(REPO_DIR, 'src/lib/store-listings.ts'), 'utf8'),
+    )
+  } catch (error) {
+    record(
+      false,
+      'the store listing reads',
+      error instanceof Error ? error.message : String(error),
+    )
+  }
 
   // Every root gets every check. The Android copy is what `cap sync` left
   // behind, and a sync that did not overwrite the previous build leaves the
@@ -1689,6 +1827,20 @@ export function main(argv) {
       carriedIn: (needle) => assets.filter((file) => contains(file, needle)),
     })
     record(songPages.ok, songPages.label, songPages.fix)
+
+    // VERSION FLOOR -- in the chunks, where the app's code is.
+    if (api !== undefined && listing !== undefined) {
+      const chunks = assets.filter((file) => /\.m?js$/u.test(file))
+      for (const check of versionFloorChecks({
+        root: label,
+        target: api.target,
+        platform,
+        listing,
+        carriedIn: (needle) => chunks.filter((file) => contains(file, needle)),
+      })) {
+        record(check.ok, check.label, check.fix)
+      }
+    }
   }
 
   if (failures.length > 0) {
