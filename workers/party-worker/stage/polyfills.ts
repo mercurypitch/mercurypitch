@@ -1,7 +1,5 @@
 // Built-ins the app's stage code uses and an older TV lacks. Imported first.
 
-/* eslint-disable no-extend-native -- the point of this file */
-
 if (typeof Array.prototype.at !== 'function') {
   Object.defineProperty(Array.prototype, 'at', {
     configurable: true,

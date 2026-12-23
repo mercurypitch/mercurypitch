@@ -25,7 +25,7 @@ async function standIn(
   const asked: Asked[] = []
   let keys = 0
   vi.stubGlobal('fetch', async (input: string, init: RequestInit = {}) => {
-    if (options.offline) throw new TypeError('Failed to fetch')
+    if (options.offline === true) throw new TypeError('Failed to fetch')
     const headers = new Headers(init.headers)
     const url = decodeURIComponent(input)
     const range = headers.get('Range')
@@ -38,7 +38,7 @@ async function standIn(
       )
     }
     if (
-      options.refuseFirstKey &&
+      options.refuseFirstKey === true &&
       headers.get('Authorization') === 'Bearer key-1'
     )
       return new Response('', { status: 401 })

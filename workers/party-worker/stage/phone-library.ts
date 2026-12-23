@@ -30,6 +30,7 @@ function openDb(): Promise<IDBDatabase | null> {
   return new Promise((resolve) => {
     let request: IDBOpenDBRequest
     try {
+      // eslint-disable-next-line no-restricted-globals -- the app's database is what this file reads
       request = indexedDB.open(DB_NAME)
     } catch {
       // Some private windows have no storage at all.
