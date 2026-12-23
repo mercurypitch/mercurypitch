@@ -334,7 +334,7 @@ describe('the mic, which asks for the notes on its own account', () => {
     pipeline.analyze.mockReturnValueOnce(new Promise(() => undefined))
     await mountPhone()
 
-    fireEvent.click(screen.getByLabelText('Toggle your microphone'))
+    fireEvent.click(screen.getByLabelText('You: Toggle your microphone'))
 
     expect(pipeline.analyze).toHaveBeenCalledTimes(1)
     await waitFor(() => {
@@ -347,7 +347,7 @@ describe('the mic, which asks for the notes on its own account', () => {
     pipeline.analyze.mockReturnValueOnce(new Promise(() => undefined))
     await mountPhone()
 
-    fireEvent.click(screen.getByLabelText('Toggle your microphone'))
+    fireEvent.click(screen.getByLabelText('You: Toggle your microphone'))
 
     await waitFor(() => {
       expect(pipeline.analyze).toHaveBeenCalledTimes(1)

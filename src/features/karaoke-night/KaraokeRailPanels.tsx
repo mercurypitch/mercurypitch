@@ -41,6 +41,12 @@ export interface KaraokeSong {
   /** Start position in seconds — the `t=` half of the launch contract
    *  (Mercury Sing / Shazam open the song where the singer already is). */
   initialSeekSec?: number
+  /** Merc asks for the microphone before it plays (MicAsk.tsx): an example
+   *  song tapped on this page. */
+  askMic?: boolean
+  /** The page opened it on a wide screen's zen stage itself, so Back leads to
+   *  the page rather than to a mixer the visitor has not seen. */
+  zenFirst?: boolean
 }
 
 interface KaraokeRailPanelsProps {

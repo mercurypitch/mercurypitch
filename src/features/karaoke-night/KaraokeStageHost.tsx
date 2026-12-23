@@ -10,20 +10,31 @@
 // is on stage (src/lib/coach-events.ts), along with the first sung note, the
 // score card closing, however it closed, a song stopping with no card to
 // close, and Back, told before the stage goes.
-import { onMount } from 'solid-js'
+//
+// An example song tapped on this page opens with Merc's microphone question
+// over it (MicAsk.tsx). The song loads and waits; the answer says how it
+// starts: counted in just before its first line with the microphone on, or
+// from its start.
+import type { JSX } from 'solid-js'
+import { batch, createEffect, createSignal, onMount, Show, untrack, } from 'solid-js'
 import { LyricsUploaderStyles } from '@/components/LyricsUploader'
 import { StemMixer, StemMixerStyles } from '@/components/StemMixer'
 import type { NightMusicSessionGuard } from '@/features/play-along/night-music-import'
 import { ensureSessionHydrated } from '@/features/stem-mixer/karaoke-playlist-runner'
 import { emitCoachEvent } from '@/lib/coach-events'
 import { trackFirstValue } from '@/lib/first-value'
+import type { StageOpening } from '@/lib/stage-opening'
+import { isPhoneStage } from '@/lib/use-viewport'
 import { isPlaylistActive, stopPlaylist } from '@/stores/karaoke-playlist-store'
 import { showNotification } from '@/stores/notifications-store'
+import { setKaraokeZen } from '@/stores/ui-store'
 import { getUvrSession } from '@/stores/uvr-store'
 import { isDemoSessionId } from './demo-song'
 import { isExampleSession } from './examples-library'
 import { trackKaraoke, trackKaraokeOnce, trackKaraokeSessionOnce, } from './funnel'
 import type { KaraokeSong } from './KaraokeRailPanels'
+import { micAnswer, setMicAnswer } from './mic-ask'
+import { MicAskCard } from './MicAsk'
 
 /** Inject a component's CSS string once (the studio app injects these at
  *  boot; here they ride along with this lazy chunk). */
@@ -91,6 +102,64 @@ export function KaraokeStageHost(props: KaraokeStageHostProps) {
     }
   }
 
+  const leave = (): void => {
+    emitCoachEvent('stage-left')
+    if (isPlaylistActive()) stopPlaylist()
+    props.onExit()
+  }
+
+  // ── The microphone question ──────────────────────────────────
+  // Settled as the song is staged: the host is mounted once per song.
+  const answeredBefore = micAnswer()
+  const [opening, setOpening] = createSignal(
+    untrack(() => props.song.askMic === true && !isPlaylistActive()) &&
+      answeredBefore !== 'listen',
+  )
+  const [startAt, setStartAt] = createSignal(
+    untrack(() => props.song.initialSeekSec),
+  )
+  const [sungWith, setSungWith] = createSignal<StageOpening | null>(null)
+
+  const sing = (stage: StageOpening, fromSec: number): void => {
+    setMicAnswer('sing')
+    batch(() => {
+      setStartAt(fromSec)
+      setSungWith(stage)
+      setOpening(false)
+    })
+  }
+  const listen = (): void => {
+    setMicAnswer('listen')
+    setOpening(false)
+  }
+  // The microphone went off during the song, by the singer's own hand or
+  // another way: the next song asks again rather than turning it back on.
+  createEffect(() => {
+    const stage = sungWith()
+    if (stage !== null && !stage.micOn()) setMicAnswer(null)
+  })
+
+  const micQuestion = (stage: StageOpening): JSX.Element => (
+    // A song that did not load says so on the stage, with a way to retry.
+    <Show when={!stage.failed()}>
+      <MicAskCard
+        stage={stage}
+        straightIn={answeredBefore === 'sing'}
+        onSing={(fromSec) => sing(stage, fromSec)}
+        onListen={listen}
+        onMixer={
+          isPhoneStage()
+            ? undefined
+            : () => {
+                setKaraokeZen(false)
+                listen()
+              }
+        }
+        onLeave={leave}
+      />
+    </Show>
+  )
+
   return (
     <StemMixer
       importOpen={props.importOpen}
@@ -103,7 +172,9 @@ export function KaraokeStageHost(props: KaraokeStageHostProps) {
       preset="performance"
       showStageSettings={false}
       autoPlay={props.song.autoPlay === true}
-      initialSeekSec={props.song.initialSeekSec}
+      initialSeekSec={startAt()}
+      opening={opening() ? micQuestion : undefined}
+      zenFirst={props.song.zenFirst}
       karaokeReferenceVocal={isPlaylistActive()}
       onThirtySecondsPlayed={
         isDemoSessionId(props.song.sessionId)
@@ -124,11 +195,7 @@ export function KaraokeStageHost(props: KaraokeStageHostProps) {
       }}
       onScorecardClosed={() => emitCoachEvent('score-closed')}
       onStoppedUnscored={() => emitCoachEvent('song-unscored')}
-      onBack={() => {
-        emitCoachEvent('stage-left')
-        if (isPlaylistActive()) stopPlaylist()
-        props.onExit()
-      }}
+      onBack={leave}
       onPickSession={(id) => void pickSession(id)}
     />
   )

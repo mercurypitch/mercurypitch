@@ -56,6 +56,8 @@ import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import type { AlignmentResult } from '@/lib/pitch-word-alignment'
 import { asPlaybackCause } from '@/lib/playback-cause'
 import { installSpacePlaybackToggle, isInsideOverlay, isTypingTarget, } from '@/lib/space-playback'
+import type { StageOpening } from '@/lib/stage-opening'
+import { firstSungLine } from '@/lib/stage-opening'
 import { createPersistedSignal } from '@/lib/storage'
 import { computeAlignment, emptyAlignmentResult, formatAlignmentDebugLog, logAlignmentComparison, selectAlignmentNotes, selectAlignmentSegments, } from '@/lib/transcription-alignment-utils'
 import { useConfirm } from '@/lib/use-confirm'
@@ -137,6 +139,18 @@ interface StemMixerProps {
   initialSeekSec?: number
   /** Auto-play after stems finish loading */
   autoPlay?: boolean
+  /**
+   * What the page shows over the stage before the song starts: Karaoke
+   * Night's microphone question. While it is given the song loads and waits;
+   * once it has gone, `autoPlay` and `initialSeekSec` are read and followed.
+   */
+  opening?: (stage: StageOpening) => JSX.Element
+  /**
+   * The page opened this song on the zen stage of a wide screen itself. Back
+   * then leaves the stage, as on a phone, until the singer has been to the
+   * mixer: there is no mixer behind it to go back to.
+   */
+  zenFirst?: boolean
   /** Karaoke playlist mode: silence the vocal but keep it as scoring reference. */
   karaokeReferenceVocal?: boolean
   /**
@@ -831,12 +845,17 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     'sm-music-level-hint-seen',
     false,
   )
+  // Not over the page's opening either, which is counting the singer in: the
+  // hint comes once the opening has gone and the quieter music is playing.
   createEffect(
-    on(mic.micActive, (micOn) => {
-      if (!micOn || !zenStage() || musicLevelHintSeen()) return
-      setMusicLevelHintSeen(true)
-      showNotification(KARAOKE_STAGE.micQuietens(deviceNoun()), 'info')
-    }),
+    on(
+      () => mic.micActive() && props.opening === undefined,
+      (micOn) => {
+        if (!micOn || !zenStage() || musicLevelHintSeen()) return
+        setMusicLevelHintSeen(true)
+        showNotification(KARAOKE_STAGE.micQuietens(deviceNoun()), 'info')
+      },
+    ),
   )
 
   // The mixer tour points at the desktop mixer: on the phone stage it has
@@ -853,22 +872,31 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     }),
   )
 
-  // The zen stage's Back: on a desktop-initiated zen it returns to the mixer
-  // (keeping the song staged); otherwise it's the normal page-level back.
-  // Returning to the mixer hands focus back to the Zen button that opened the
-  // stage. The button is a new one -- the mixer's tree was swapped out for the
-  // stage -- so StageShell cannot find it, and focus fell to <body>.
+  // From a wide screen's zen to the mixer, the song still staged. Focus goes to
+  // the Zen button that opens the stage. The button is a new one -- the mixer's
+  // tree was swapped out for the stage -- so StageShell cannot find it, and
+  // focus fell to <body>.
+  const openMixer = (): void => {
+    setKaraokeZen(false)
+    queueMicrotask(() =>
+      document
+        .querySelector<HTMLButtonElement>('[data-testid="mixer-zen"]')
+        ?.focus({ preventScroll: true }),
+    )
+  }
+  const zenOverMixer = (): boolean => karaokeZen() && !phoneStage()
+
+  // The zen stage's Back goes where the singer came from: the mixer, for a zen
+  // opened from it, or the page, on a phone and for a song the page opened in
+  // zen itself (`zenFirst`), until the mixer has been on screen.
+  let mixerShown = false
+  createEffect(() => {
+    if (!zenStage()) mixerShown = true
+  })
   const handleZenBack = (): void => {
-    if (karaokeZen() && !phoneStage()) {
-      setKaraokeZen(false)
-      queueMicrotask(() =>
-        document
-          .querySelector<HTMLButtonElement>('[data-testid="mixer-zen"]')
-          ?.focus({ preventScroll: true }),
-      )
-    } else {
-      props.onBack?.()
-    }
+    const pageBehind = props.zenFirst === true && !mixerShown
+    if (zenOverMixer() && !pageBehind) openMixer()
+    else props.onBack?.()
   }
 
   // True when this StemMixer instance is the playlist's current song (guards
@@ -2296,8 +2324,10 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
       toggleMute,
       toggleSolo,
       setTrackVolume,
+      // Under the page's opening the song waits: a spoken "play" too.
       available: () =>
-        activeTab() === TAB_KARAOKE || isStandaloneKaraokeSurface(),
+        props.opening === undefined &&
+        (activeTab() === TAB_KARAOKE || isStandaloneKaraokeSurface()),
       speed: audio.speed,
       setSpeed: audio.setSpeed,
       keyShift: key.keyShift,
@@ -2562,17 +2592,18 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     canvas.initObserver()
     canvas.queueCanvasRedraw()
 
-    // The import and score dialogs and the voice picker, and any dialog,
-    // menu or listbox holding the focus, keep their own keys. Without this
-    // the score dialog's keep-or-close decision had Space restart playback
-    // and the letter shortcuts change the mixer behind it. The modal ones
-    // keep them wherever the focus is: a press on a dialog's words can drop
-    // it to the page behind.
+    // The import and score dialogs, the voice picker and the page's opening,
+    // and any dialog, menu or listbox holding the focus, keep their own keys.
+    // Without this the score dialog's keep-or-close decision had Space restart
+    // playback and the letter shortcuts change the mixer behind it. The modal
+    // ones keep them wherever the focus is: a press on a dialog's words can
+    // drop it to the page behind.
     const layerAboveOwnsKeys = (
       target: EventTarget | null,
       ownStage?: string,
     ): boolean =>
       props.importOpen?.() === true ||
+      props.opening !== undefined ||
       scoreModalOpen() ||
       key.voiceTypePickerOpen() ||
       isInsideOverlay(target, ownStage)
@@ -2669,11 +2700,16 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
   // Auto-seek + autoplay from Shazam match offset, or a one-shot voice
   // launch intent ("play a random song" should sing, not wait).
   let autoPlayHandled = false
+  // A song left in the moment before it starts stays silent.
+  let autoPlayTimer: ReturnType<typeof setTimeout> | undefined
+  onCleanup(() => clearTimeout(autoPlayTimer))
   createEffect(() => {
     if (autoPlayHandled) return
     if (audio.loading()) return
     if (audio.midiGenerating()) return
     if (audio.loadError()) return
+    // The page's opening holds the song: it says when, and from where.
+    if (props.opening !== undefined) return
     autoPlayHandled = true
 
     const voiceLaunch = consumeKaraokeAutoplayIntent()
@@ -2695,7 +2731,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     if (props.autoPlay === true || voiceLaunch) {
       console.log('[StemMixer] Scheduling auto-play...')
       // Small delay to let the seek settle before starting playback
-      setTimeout(() => {
+      autoPlayTimer = setTimeout(() => {
         // Read again as the timer fires: the host can take autoplay back in
         // between (the Karaoke room's Find by singing opening over a song
         // that has just loaded), and a song it no longer wants started must
@@ -2739,6 +2775,40 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
       void pitchAnalysis.runAnalysis()
     }
   }
+
+  // ── The page's opening ───────────────────────────────────────
+  const stageOpening: StageOpening = {
+    ready: () =>
+      !audio.loading() && !audio.midiGenerating() && audio.loadError() === '',
+    failed: () => audio.loadError() !== '',
+    loadPercent: () =>
+      audio.loadPhase() === 'downloading' && audio.totalBytes() !== null
+        ? audio.loadProgress()
+        : null,
+    firstLine: () => firstSungLine(stableParsedLyrics().values()),
+    micOn: mic.micActive,
+    micLevel: mic.micLevel,
+    openMic: async () => {
+      audio.ensureAudioCtx()
+      if (!mic.micActive()) await mic.toggleMic()
+      return mic.micActive()
+    },
+    wake: () => void audio.ensureAudioCtx(),
+  }
+  const openingCard = (): JSX.Element => (
+    <Show when={props.opening}>{(card) => card()(stageOpening)}</Show>
+  )
+
+  // The mic went on before the song started, so its notes are looked for as
+  // soon as the song is in: the ribbon has them by the first line. Quietly:
+  // its toast stood over the count.
+  createEffect(() => {
+    if (props.opening === undefined || !zenStage()) return
+    if (!mic.micActive() || !stageOpening.ready()) return
+    untrack(() => {
+      if (canFindZenNotes()) void pitchAnalysis.runAnalysis({ quiet: true })
+    })
+  })
 
   // ── "From vocal" lyrics generation ─────────────────────────────
   const {
@@ -2848,6 +2918,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
             songTitle={stripAudioExtension(props.songTitle)}
             hosted={hosted?.stage}
             onBack={handleZenBack}
+            onMixer={zenOverMixer() ? openMixer : undefined}
             playing={audio.playing}
             loading={audio.loading}
             loadError={audio.loadError}
@@ -2933,6 +3004,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
             onClose={handleScoreClose}
           />
           {voiceTypePicker()}
+          {openingCard()}
         </>
       }
     >
@@ -3492,6 +3564,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
           onClose={() => setLoopMenu(null)}
         />
         {voiceTypePicker()}
+        {openingCard()}
       </div>
     </Show>
   )

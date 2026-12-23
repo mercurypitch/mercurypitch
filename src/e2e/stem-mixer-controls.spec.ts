@@ -1161,7 +1161,7 @@ test('lines the level up with the mic, and the header up with its column @smoke'
       page.evaluate(() => {
         const rect = (selector: string): DOMRect | null =>
           document.querySelector(selector)?.getBoundingClientRect() ?? null
-        const mic = rect('[aria-label="Toggle your microphone"]')
+        const mic = rect('[data-tour="karaoke.mic"]')
         const play = rect('[aria-label="Play"], [aria-label="Pause"]')
         const level = rect('[data-testid="mobile-music-level"]')
         const bar = rect('[class*="bottomBar"]')
