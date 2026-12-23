@@ -50,9 +50,8 @@ import { mailSender, sendBillingAlert } from './email'
 import type { AppDebit } from './app-songs'
 import { debitAppSongs, giveFreeSongBack, readAppSongs, spenderOf, } from './app-songs'
 import { LedgerBusy } from './ledger'
-import type { FeaturedPromoRow } from './promo-rules'
 import { featuredPromoView } from './promo-rules'
-import { appGiftView } from './launch-offer'
+import { appGiftView, readLaunchRows } from './launch-offer'
 import { handlePromoRedeem, readPromoClaims } from './promo-claim'
 import { PURCHASE_RECORD } from './purchase-record'
 import { finisherCheckoutParams, grantFinisherBonus, readFinisherOffer, } from './launch-finisher'
@@ -1339,10 +1338,7 @@ async function handleFeaturedPromo(
   env: Env,
   respond: Respond,
 ): Promise<Response> {
-  const row = await env.DB.prepare(
-    // idx_promoCodes_featured allows one featured row; LIMIT says so here too.
-    'SELECT id, code, credits, maxRedemptions, redemptionCount, startsAt, expiresAt, active FROM promoCodes WHERE featured = 1 LIMIT 1',
-  ).first<FeaturedPromoRow & { id: string }>()
+  const { featured: row, appGift } = await readLaunchRows(env.DB)
   const now = new Date()
   const view = featuredPromoView(row, now)
   return respond(
@@ -1354,9 +1350,9 @@ async function handleFeaturedPromo(
               ...view,
               offer: finisherTerms(finisherConfig(env), row, now.getTime()),
             },
-      // What an account made in the native app gets with the claim, while
-      // the gift is on and the code is open (launch-offer.ts, S7b E6).
-      appGift: appGiftView(env, view),
+      // What an account made in the native app gets, while the gift is on
+      // and its own row is open (launch-offer.ts, S7b E6).
+      appGift: appGiftView(env, appGift, now),
     },
     { headers: { 'Cache-Control': 'public, max-age=60' } },
   )

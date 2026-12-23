@@ -2,22 +2,25 @@
 //
 // ── The native app's launch gift (S7b E6) ────────────────────────────
 //
-// An account made in the native app while the launch promo runs gets songs
+// An account made in the native app while the app's gift is open gets songs
 // of its own to spend there: a separate ledger grant (reason app-gift), never
 // a code anybody types (App Review 3.1.1), and never the web's credits (S7
-// D9). It rides on the featured code's claim (launch-offer.ts), in the same
-// batch as the claim's own writes, so it inherits the claim's guards: once
-// per account, once per address even after the account is deleted, and not
-// once the code is closed or full. APP_GIFT_SONGS says how many; unset, the
-// gift is off.
+// D9). The gift is a promoCodes row of its own (0074_app_launch_gift.sql),
+// with its own days and its own cap, so it neither starts nor ends with the
+// web's featured code. Its claim is a promo claim like any other
+// (promo-claim.ts), with that claim's guards: once per account, once per
+// address even after the account is deleted, and not once it is closed or
+// full. APP_GIFT_SONGS says how many songs; unset, the gift is off. The
+// migration leaves the row closed, and the owner opens it.
 //
 // "Made in the app" is the request that creates the account arriving from a
 // Capacitor origin (capacitor://localhost on iOS, https://localhost on
 // Android). Signing in to an account made elsewhere, or confirming one, is
 // not a sign-up and grants nothing.
 //
-// The featured code is the test's own (LAUNCH_TEST, open until 2099), so the
-// suite does not start failing the day the real campaign closes.
+// The featured code is the test's own (LAUNCH_TEST, open until 2099), and the
+// gift's days are the test's too, so the suite does not start failing the day
+// a real campaign closes.
 //
 // Real SQLite with every migration applied, through the worker's own fetch.
 
@@ -36,6 +39,11 @@ const WEB = 'http://localhost'
 const SECRET = 'app-gift-integration-key-0123456789abcdef'
 const PROMO_ID = 'promo-app-gift-test'
 const PROMO_ENDS = '2099-01-01T00:00:00.000Z'
+/** The gift's own row, as the migration names it. */
+const GIFT_ID = 'app-gift-2027'
+const GIFT_STARTS = '2026-01-01T00:00:00.000Z'
+const GIFT_ENDS = '2098-06-01T00:00:00.000Z'
+const ADMIN_KEY = 'app-gift-admin-key-0123456789'
 const APPLE_CLIENT = 'com.irchiinnuss.mercurypitch'
 const GOOGLE_CLIENT = 'app-gift-test.apps.googleusercontent.com'
 const KEY_ID = 'APPGIFTKID'
@@ -252,6 +260,8 @@ function grantsOf(userId: string): { gift: number; promo: number } {
 interface Me {
   creditBalance: number
   songs: Record<string, unknown>
+  redeemedPromos: string[]
+  promoClaims: unknown[]
 }
 
 async function me(token: string, origin?: string): Promise<Me> {
@@ -305,6 +315,48 @@ function seedFeaturedPromo(overrides: Record<string, unknown> = {}): void {
     )
 }
 
+/** Set the gift's row the way the owner opens it, `overrides` aside. */
+function openGift(overrides: Record<string, unknown> = {}): void {
+  const row = {
+    active: 1,
+    startsAt: GIFT_STARTS,
+    expiresAt: GIFT_ENDS,
+    maxRedemptions: 1000,
+    redemptionCount: 0,
+    ...overrides,
+  }
+  const changed = sqlite
+    .prepare(
+      `UPDATE promoCodes
+          SET active = ?, startsAt = ?, expiresAt = ?, maxRedemptions = ?, redemptionCount = ?
+        WHERE id = '${GIFT_ID}'`,
+    )
+    .run(
+      row.active as number,
+      row.startsAt as string | null,
+      row.expiresAt as string | null,
+      row.maxRedemptions as number | null,
+      row.redemptionCount as number,
+    )
+  expect(changed.changes).toBe(1)
+}
+
+/** End the web's featured code, as its last day does. */
+function closeFeaturedPromo(): void {
+  sqlite.exec(
+    `UPDATE promoCodes SET expiresAt = '2020-01-01T00:00:00.000Z' WHERE id = '${PROMO_ID}'`,
+  )
+}
+
+/** How many claims the gift's cap has counted. */
+function giftsClaimed(): number {
+  return (
+    sqlite
+      .prepare('SELECT redemptionCount AS n FROM promoCodes WHERE id = ?')
+      .get(GIFT_ID) as { n: number }
+  ).n
+}
+
 function freshDatabase(overrides: Partial<Env> = {}): void {
   sqlite = new DatabaseSync(':memory:')
   sqlite.exec('PRAGMA foreign_keys = ON')
@@ -326,9 +378,11 @@ function freshDatabase(overrides: Partial<Env> = {}): void {
     APPLE_CLIENT_IDS: APPLE_CLIENT,
     GOOGLE_CLIENT_IDS: GOOGLE_CLIENT,
     APP_GIFT_SONGS: '5',
+    ADMIN_KEY,
     ...overrides,
   }
   seedFeaturedPromo()
+  openGift()
   priceTheGpu()
   resetAppleJwksCache()
   stubProviders()
@@ -420,6 +474,48 @@ describe('an account made in the app gets the launch gift', () => {
     expect(second.userId).toBe(first.userId)
     expect(second.isNew).toBe(false)
     expect(grantsOf(first.userId)).toEqual({ gift: 5, promo: 5 })
+    expect(giftsClaimed()).toBe(1)
+  })
+
+  it("when the web's launch code has ended: the gift has its own days", async () => {
+    closeFeaturedPromo()
+
+    const singer = await withApple('apple-sub-after', 'after@example.com', IOS)
+
+    expect(grantsOf(singer.userId)).toEqual({ gift: 5, promo: 0 })
+  })
+
+  it('to an address whose web credits went with an account since deleted', async () => {
+    const onTheWeb = await withCode('moved@example.com', 'sign-up', WEB)
+    const deleted = await call('/api/auth/me', {
+      method: 'DELETE',
+      token: onTheWeb.token,
+      origin: WEB,
+    })
+    expect(deleted.status).toBe(200)
+
+    const singer = await withCode('moved@example.com', 'sign-up', IOS)
+
+    expect(grantsOf(singer.userId)).toEqual({ gift: 5, promo: 0 })
+  })
+
+  it('once the owner has opened it with one write, no deploy', async () => {
+    openGift({ active: 0, startsAt: null, expiresAt: null, maxRedemptions: 0 })
+
+    const opened = await call(`/api/promoCodes/${GIFT_ID}`, {
+      method: 'PATCH',
+      headers: { 'X-Admin-Key': ADMIN_KEY },
+      body: {
+        active: true,
+        startsAt: GIFT_STARTS,
+        expiresAt: GIFT_ENDS,
+        maxRedemptions: 200,
+      },
+    })
+    const singer = await withApple('apple-sub-open', 'open@example.com', IOS)
+
+    expect(opened.status).toBe(200)
+    expect(grantsOf(singer.userId).gift).toBe(5)
   })
 })
 
@@ -489,6 +585,49 @@ describe('the launch gift is never', () => {
     expect(grantsOf(made.userId)).toEqual({ gift: 0, promo: 5 })
   })
 
+  it("from typing the gift's own code, which no route redeems", async () => {
+    const made = await registerOnTheWeb('guessed@example.com')
+    sqlite
+      .prepare('UPDATE users SET emailVerified = 1 WHERE id = ?')
+      .run(made.userId)
+    const { code } = sqlite
+      .prepare('SELECT code FROM promoCodes WHERE id = ?')
+      .get(GIFT_ID) as { code: string }
+
+    const redeemed = await call('/api/billing/promo/redeem', {
+      token: made.token,
+      origin: IOS,
+      body: { code },
+    })
+
+    expect(redeemed.status).toBe(404)
+    expect(await redeemed.json()).toEqual({
+      error: 'Invalid or inactive promo code.',
+    })
+    expect(grantsOf(made.userId)).toEqual({ gift: 0, promo: 0 })
+    expect(giftsClaimed()).toBe(0)
+  })
+
+  it('before the owner opens it: the migration leaves it closed', async () => {
+    const migrated = new DatabaseSync(':memory:')
+    applyMigrations(migrated)
+    const row = migrated
+      .prepare(
+        'SELECT credits, maxRedemptions, startsAt, expiresAt, active, featured FROM promoCodes WHERE id = ?',
+      )
+      .get(GIFT_ID)
+    migrated.close()
+
+    expect({ ...row }).toEqual({
+      credits: 0,
+      maxRedemptions: 0,
+      startsAt: null,
+      expiresAt: null,
+      active: 0,
+      featured: 0,
+    })
+  })
+
   it.each([
     ['unset', undefined],
     ['zero', '0'],
@@ -507,12 +646,15 @@ describe('the launch gift is never', () => {
   })
 
   it.each([
-    ['closed', { expiresAt: '2020-01-01T00:00:00.000Z' }],
-    ['full', { maxRedemptions: 1, redemptionCount: 1 }],
-    ['switched off', { active: 0 }],
-  ])('once the featured code is %s', async (_, overrides) => {
-    sqlite.exec(`DELETE FROM promoCodes WHERE id = '${PROMO_ID}'`)
-    seedFeaturedPromo(overrides)
+    ['its days are over', { expiresAt: '2020-01-01T00:00:00.000Z' }],
+    ['its first day has not come', { startsAt: '2097-01-01T00:00:00.000Z' }],
+    ['its cap is reached', { maxRedemptions: 7, redemptionCount: 7 }],
+    ['it is switched off', { active: 0 }],
+    // Songs cost money: a gift opened by half stays closed.
+    ['it has no last day', { expiresAt: null }],
+    ['it has no cap', { maxRedemptions: null }],
+  ])('while %s, and the web credits come all the same', async (_, row) => {
+    openGift(row)
 
     const singer = await withApple(
       'apple-sub-closed',
@@ -520,24 +662,22 @@ describe('the launch gift is never', () => {
       IOS,
     )
 
-    expect(grantsOf(singer.userId)).toEqual({ gift: 0, promo: 0 })
+    expect(grantsOf(singer.userId)).toEqual({ gift: 0, promo: 5 })
   })
 
-  it('without the claim: a code that filled up after it was read grants neither', async () => {
+  it('without the claim: a gift that filled up after it was read grants nothing', async () => {
     const made = await registerOnTheWeb('raced@example.com')
     const stale: PromoRow = {
-      id: PROMO_ID,
-      code: 'LAUNCH_TEST',
-      credits: 5,
+      id: GIFT_ID,
+      code: 'APP-GIFT-2027',
+      credits: 0,
       maxRedemptions: 1,
       redemptionCount: 0,
-      startsAt: null,
-      expiresAt: PROMO_ENDS,
+      startsAt: GIFT_STARTS,
+      expiresAt: GIFT_ENDS,
       active: 1,
     }
-    sqlite.exec(
-      `UPDATE promoCodes SET maxRedemptions = 1, redemptionCount = 1 WHERE id = '${PROMO_ID}'`,
-    )
+    openGift({ maxRedemptions: 1, redemptionCount: 1 })
 
     const outcome = await claimPromo(
       env,
@@ -586,6 +726,15 @@ describe('the app spends the launch gift', () => {
     expect(web.creditBalance).toBe(10)
     expect(web.songs).not.toHaveProperty('gift')
   })
+
+  it('and its claim is not among the codes the account redeemed', async () => {
+    const singer = await withCode('codes@example.com', 'sign-up', IOS)
+
+    const web = await me(singer.token, WEB)
+
+    expect(web.redeemedPromos).toEqual(['LAUNCH_TEST'])
+    expect(web.promoClaims).toMatchObject([{ code: 'LAUNCH_TEST', credits: 5 }])
+  })
 })
 
 describe('GET /api/billing/promo/featured says whether the app gift is live', () => {
@@ -595,10 +744,20 @@ describe('GET /api/billing/promo/featured says whether the app gift is live', ()
     return (await response.json()) as Record<string, unknown>
   }
 
-  it('with its songs and the day the featured code ends', async () => {
+  it("with its songs and its own last day, not the featured code's", async () => {
     freshDatabase()
 
-    expect((await featured()).appGift).toEqual({ songs: 5, endsAt: PROMO_ENDS })
+    expect((await featured()).appGift).toEqual({ songs: 5, endsAt: GIFT_ENDS })
+  })
+
+  it("still, once the web's code has ended", async () => {
+    freshDatabase()
+    closeFeaturedPromo()
+
+    const body = await featured()
+
+    expect(body.promo).toBeNull()
+    expect(body.appGift).toEqual({ songs: 5, endsAt: GIFT_ENDS })
   })
 
   it('as null while APP_GIFT_SONGS is unset', async () => {
@@ -610,15 +769,21 @@ describe('GET /api/billing/promo/featured says whether the app gift is live', ()
     expect(body.promo).not.toBeNull()
   })
 
-  it('as null once the featured code is closed', async () => {
-    freshDatabase()
-    sqlite.exec(
-      `UPDATE promoCodes SET expiresAt = '2020-01-01T00:00:00.000Z' WHERE id = '${PROMO_ID}'`,
-    )
+  it.each([
+    ['its days are over', { expiresAt: '2020-01-01T00:00:00.000Z' }],
+    ['its cap is reached', { maxRedemptions: 7, redemptionCount: 7 }],
+    ['it is switched off', { active: 0 }],
+    ['it has no cap', { maxRedemptions: null }],
+  ])(
+    'as null while %s, and the web code shows all the same',
+    async (_, row) => {
+      freshDatabase()
+      openGift(row)
 
-    const body = await featured()
+      const body = await featured()
 
-    expect(body.appGift).toBeNull()
-    expect(body.promo).toBeNull()
-  })
+      expect(body.appGift).toBeNull()
+      expect(body.promo).toMatchObject({ code: 'LAUNCH_TEST' })
+    },
+  )
 })

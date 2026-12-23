@@ -7,8 +7,8 @@
 // the moment an account's email is confirmed. Both go through claimPromo, so a
 // claim is the same writes whichever way it came: the account's slot, the
 // campaign counter, the credits, and a record of the confirmed email
-// (migration 0057). An account made in the native app also gets the app's
-// launch gift with that claim, in the same writes (S7b E6).
+// (migration 0057). The native app's launch gift is claimed the same way,
+// from a row of its own that grants the app's songs and no credits (S7b E6).
 //
 // That last record is what deleting an account leaves behind. The slot and
 // the credits go with the account (USER_OWNED_TABLES in auth.ts), so without
@@ -139,10 +139,12 @@ export function recordPromoEmail(
  * userId) drops a second slot for the same account the same way, and the
  * email record drops a slot for an address that claimed this code before.
  *
- * `appGiftSongs`, when above 0, adds the native app's launch gift to the
+ * `appGiftSongs`, when above 0, writes the native app's launch gift in the
  * same batch (launch-offer.ts, S7b E6): songs of the app's own, written only
  * with the slot, so every guard above holds for the gift too. Only the
- * launch gift passes it; a typed code never does (App Review 3.1.1).
+ * gift's own row is claimed with it, and that row grants no credits, so no
+ * credits are written for it; a typed code never passes it (App Review
+ * 3.1.1).
  *
  * The caller has already checked that the code is open (promoRefusal); this
  * re-checks only what can change between that read and these writes.
@@ -186,20 +188,24 @@ export async function claimPromo(
       `UPDATE promoCodes SET redemptionCount = redemptionCount + 1, updatedAt = ?
         WHERE id = ? AND EXISTS (${redeemed})`,
     ).bind(nowIso, promo.id, redemptionId),
-    env.DB.prepare(
-      `INSERT OR IGNORE INTO creditLedger (id, createdAt, userId, delta, reason, jobRef, idempotencyKey)
-       SELECT ?, ?, ?, ?, 'promo', ?, ?
-        WHERE EXISTS (${redeemed})`,
-    ).bind(
-      crypto.randomUUID(),
-      nowIso,
-      account.userId,
-      promo.credits,
-      promo.code,
-      `promo:${promo.id}:${account.userId}`,
-      redemptionId,
-    ),
   ]
+  if (promo.credits > 0) {
+    statements.push(
+      env.DB.prepare(
+        `INSERT OR IGNORE INTO creditLedger (id, createdAt, userId, delta, reason, jobRef, idempotencyKey)
+         SELECT ?, ?, ?, ?, 'promo', ?, ?
+          WHERE EXISTS (${redeemed})`,
+      ).bind(
+        crypto.randomUUID(),
+        nowIso,
+        account.userId,
+        promo.credits,
+        promo.code,
+        `promo:${promo.id}:${account.userId}`,
+        redemptionId,
+      ),
+    )
+  }
   if (emailHash !== null) {
     statements.push(
       recordPromoEmail(
@@ -234,7 +240,7 @@ export async function claimPromo(
   if (slot.meta.changes === 0) {
     return whyNoSlot(env.DB, promo.id, account.userId, emailHash)
   }
-  if (credited.meta.changes === 0) {
+  if (promo.credits > 0 && credited.meta.changes === 0) {
     // The slot is new but the ledger already had this key. Nothing here
     // writes one without the other; logged rather than failed, because the
     // redemption did land.
@@ -275,8 +281,10 @@ export interface PromoClaim {
   claimedAt: string
 }
 
-/** The account's claims, oldest first. An empty list when the read fails:
- *  /me reports a balance whether or not this side table answers. */
+/** The account's claims of codes, oldest first. The app's gift is no code:
+ *  it grants no credits, and /me reports its songs with the songs. An empty
+ *  list when the read fails: /me reports a balance whether or not this side
+ *  table answers. */
 export async function readPromoClaims(
   env: Env,
   userId: string,
@@ -286,7 +294,7 @@ export async function readPromoClaims(
       `SELECT p.code AS code, p.credits AS credits, r.redeemedAt AS claimedAt
          FROM promoRedemptions r
          JOIN promoCodes p ON p.id = r.promoCodeId
-        WHERE r.userId = ?
+        WHERE r.userId = ? AND p.credits > 0
         ORDER BY r.redeemedAt`,
     )
       .bind(userId)
@@ -360,8 +368,11 @@ export async function handlePromoRedeem(
     return respond({ error: 'Promo code is required.' }, { status: 400 })
   }
 
+  // Only rows that grant credits are codes: the app's gift is not one
+  // (launch-offer.ts), so typing its name reads as any wrong code does.
   const promo = await env.DB.prepare(
-    `SELECT ${PROMO_ROW_COLUMNS} FROM promoCodes WHERE UPPER(code) = ? AND active = 1`,
+    `SELECT ${PROMO_ROW_COLUMNS} FROM promoCodes
+      WHERE UPPER(code) = ? AND active = 1 AND credits > 0`,
   )
     .bind(rawCode.toUpperCase())
     .first<PromoRow>()
