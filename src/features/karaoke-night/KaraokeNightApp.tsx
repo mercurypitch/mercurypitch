@@ -41,13 +41,15 @@ import type { DemoSongManifest } from './demo-song'
 import { demoIsPlayable, demoSessionId, isDemoSessionId, loadDemoSongs, seedDemoLyrics, } from './demo-song'
 import { karaokeEntryIntent } from './entry-intent'
 import { exampleLinkSlug, findExampleBySongSlug } from './example-links'
-import { trackKaraoke } from './funnel'
+import { sentThisSession, trackKaraoke, trackKaraokeSessionOnce, } from './funnel'
 import { returnTourOffer, spendTourOffer, tourBelongsAt, tourOfferDue, } from './karaoke-tour-offer'
 import { chosenView, rememberView } from './karaoke-view'
+import type { VerseBack } from './KaraokeHero'
 import { KaraokeHero } from './KaraokeHero'
 import type { KaraokeSong } from './KaraokeRailPanels'
 import { SidePanelIcon } from './SidePanelIcon'
 import { KARAOKE_STAGE_ALPHA, loadKaraokeStageAlpha, persistKaraokeStageAlpha, } from './stage-transparency'
+import { verseToBeat } from './verse-best'
 
 // Everything store/db-backed stays out of the first-paint chunk: the rail
 // panels stream in right after mount, the stage host (mixer + playlist
@@ -581,6 +583,47 @@ export function KaraokeNightApp() {
     })()
   }
 
+  /**
+   * The verse a returning singer comes back to, while its song is still
+   * offered. The songs arrive after the page does, and the score is there
+   * before them.
+   */
+  const verseBack = (): VerseBack | null => {
+    // Read again each time the stage empties: a verse may have been sung.
+    if (activeSong() !== null) return null
+    const verse = verseToBeat()
+    if (verse === null) return null
+    if (demos().length === 0) return { percent: verse.percent, song: null }
+    const md = demos().find((d) => demoSessionId(d.slug) === verse.sessionId)
+    if (md === undefined) return null
+    return {
+      percent: verse.percent,
+      song: {
+        title: md.title,
+        artist: md.artist,
+        playable: demoIsPlayable(md),
+      },
+    }
+  }
+  const singVerseAgain = (): void => {
+    const verse = verseToBeat()
+    const md = demos().find((d) => demoSessionId(d.slug) === verse?.sessionId)
+    if (md === undefined) return
+    if (cameBack) trackKaraokeSessionOnce('karaoke_back_sing')
+    singDemo(md)
+  }
+  // Counted for a score from another visit, not for one of a minute ago that
+  // the singer sees on their way back to the page.
+  const cameBack =
+    entryIntent !== 'vocal-remover' &&
+    verseToBeat() !== null &&
+    !sentThisSession('karaoke_verse_scored')
+  createEffect(() => {
+    if (cameBack && verseBack()?.song != null) {
+      trackKaraokeSessionOnce('karaoke_back_view')
+    }
+  })
+
   /** Whether this demo is the one currently on the stage. */
   const onStage = (demo: DemoSongManifest): boolean =>
     activeSong()?.sessionId === demoSessionId(demo.slug)
@@ -983,6 +1026,9 @@ export function KaraokeNightApp() {
                 intent={entryIntent}
                 demoPlayable={demoIsPlayable(manifest())}
                 onSingDemo={() => singDemo(manifest()!)}
+                back={verseBack()}
+                onSingAgain={singVerseAgain}
+                onAddSong={musicImport.open}
               />
             }
           >

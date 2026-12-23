@@ -1,0 +1,27 @@
+/* A ring as wide as its box, filled clockwise from the top. */
+
+.arc {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.track,
+.share {
+  fill: none;
+  stroke-width: 11;
+}
+
+.track {
+  stroke: rgb(255 255 255 / 0.13);
+}
+
+.share {
+  stroke-linecap: round;
+}
+
+/* A round cap draws a dot where there is nothing to draw. */
+.share[data-empty] {
+  stroke-linecap: butt;
+}

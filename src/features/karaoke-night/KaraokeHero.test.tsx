@@ -78,3 +78,78 @@ describe('KaraokeHero', () => {
     expect(screen.queryAllByRole('button')).toHaveLength(0)
   })
 })
+
+describe('a singer who comes back', () => {
+  const VERSE = {
+    percent: 62,
+    song: {
+      title: 'Goodbye to Spring',
+      artist: 'Josh Woodward',
+      playable: true,
+    },
+  }
+
+  function hero(
+    back: Parameters<typeof KaraokeHero>[0]['back'],
+    path = '/karaoke-app',
+  ) {
+    const onSingAgain = vi.fn()
+    const onAddSong = vi.fn()
+    render(() => (
+      <KaraokeHero
+        intent={karaokeEntryIntent(path)}
+        demoPlayable
+        onSingDemo={vi.fn()}
+        back={back}
+        onSingAgain={onSingAgain}
+        onAddSong={onAddSong}
+      />
+    ))
+    return { onSingAgain, onAddSong }
+  }
+  const heading = () => screen.getByRole('heading', { level: 1 })
+  const button = (name: string) => screen.getByRole('button', { name })
+
+  it.each(['/karaoke-app', '/karaoke-night'])(
+    'finds the verse they sang on %s, with its score to beat',
+    (path) => {
+      const { onSingAgain, onAddSong } = hero(VERSE, path)
+
+      expect(heading()).toHaveTextContent('You sang 62%. Beat it?')
+      expect(
+        screen.getByRole('heading', { name: 'Goodbye to Spring' }),
+      ).toBeVisible()
+      expect(screen.getByText('Josh Woodward · first verse')).toBeVisible()
+
+      // The tour's first stop, as on a first visit.
+      expect(button('Sing it again')).toHaveAttribute(
+        'data-tour',
+        'karaoke.demo',
+      )
+      fireEvent.click(button('Sing it again'))
+      fireEvent.click(button('Add my own song'))
+      expect(onSingAgain).toHaveBeenCalledTimes(1)
+      expect(onAddSong).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it('has the score before the songs are in, and sings once they are', () => {
+    hero({ percent: 62, song: null })
+
+    expect(heading()).toHaveTextContent('You sang 62%. Beat it?')
+    expect(button('Sing it again')).toBeDisabled()
+    expect(button('Add my own song')).toBeEnabled()
+  })
+
+  it('asks nobody to beat 100', () => {
+    hero({ ...VERSE, percent: 100 })
+    expect(heading()).toHaveTextContent('You sang 100%. Do it again?')
+  })
+
+  it("leaves the vocal remover's landing to those who came for the tool", () => {
+    hero(VERSE, '/vocal-remover')
+
+    expect(heading()).toHaveTextContent('Vocal remover')
+    expect(screen.queryByText('Sing it again')).toBeNull()
+  })
+})

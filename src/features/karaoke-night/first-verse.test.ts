@@ -25,7 +25,12 @@ afterEach(() => {
 
 /** A song on stage, its clock and its singer in the test's hands. */
 function song(
-  given: { verdict?: VerseScore; firstLineAt?: number | null } = {},
+  given: {
+    verdict?: VerseScore
+    firstLineAt?: number | null
+    /** The best of it from another visit. */
+    best?: number
+  } = {},
 ) {
   const [elapsed, setElapsed] = createSignal(5)
   const [playing, setPlaying] = createSignal(true)
@@ -63,12 +68,22 @@ function song(
     recordingNote: () => '',
     keepRecording: () => undefined,
   }
-  const onScored = vi.fn()
+  // The page keeps the best, as KaraokeStageHost does with verse-best.ts.
+  let best = given.best ?? null
+  const onScored = vi.fn(({ accuracyPct }: { accuracyPct: number }) => {
+    best = Math.max(best ?? 0, accuracyPct)
+  })
   const onSongHeard = vi.fn()
   let verse!: FirstVerse
   createRoot((end) => {
     dispose = end
-    verse = createFirstVerse({ run, verse: VERSE, onScored, onSongHeard })
+    verse = createFirstVerse({
+      run,
+      verse: VERSE,
+      best: () => best,
+      onScored,
+      onSongHeard,
+    })
   })
   return {
     verse,
@@ -100,7 +115,7 @@ describe('where the song stops', () => {
 
     expect(did).toEqual(['score 10-30', 'hold'])
     expect(verse.score()).toEqual(SUNG)
-    expect(verse.lastTime()).toBeNull()
+    expect(verse.before()).toBeNull()
     expect(onScored).toHaveBeenCalledTimes(1)
   })
 
@@ -164,7 +179,7 @@ describe('where the song stops', () => {
 })
 
 describe('the ways on', () => {
-  it('sings the verse again from just before its first line, and has the last score to beat', async () => {
+  it('sings the verse again from just before its first line, and has its best to beat', async () => {
     const { verse, did, sings, playTo } = song()
     playTo(40)
     did.length = 0
@@ -173,15 +188,26 @@ describe('the ways on', () => {
 
     expect(did).toEqual(['over', 'play 5'])
     expect(verse.score()).toBeNull()
-    expect(verse.lastTime()).toBe(62)
 
-    sings({ heard: 'singer', accuracyPct: 71, bestLine: null })
+    // Each score against the best before it, its own not counted.
+    for (const [percent, before] of [
+      [71, 62],
+      [50, 71],
+      [80, 71],
+    ]) {
+      sings({ heard: 'singer', accuracyPct: percent, bestLine: null })
+      playTo(40)
+      expect(verse.score()?.accuracyPct).toBe(percent)
+      expect(verse.before()).toBe(before)
+      await verse.again()
+    }
+  })
+
+  it('has the best of another visit to beat, from the first score on', () => {
+    const { verse, playTo } = song({ best: 55 })
     playTo(40)
-    expect(verse.score()?.accuracyPct).toBe(71)
-    expect(verse.lastTime()).toBe(62)
-
-    await verse.again()
-    expect(verse.lastTime()).toBe(71)
+    expect(verse.score()).toEqual(SUNG)
+    expect(verse.before()).toBe(55)
   })
 
   it('turns the microphone back on for the next go, if it went off under the card', async () => {

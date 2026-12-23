@@ -11,8 +11,9 @@ export const FIRST_VERSE = {
   inTune: 'in tune',
   /** Over the words of the line. */
   bestLine: (percent: number): string => `Your best line, ${percent}%`,
-  /** A verse sung again. */
-  lastTime: (percent: number): string => `Last time ${percent}%`,
+  /** A verse sung before, a minute ago or a week: against its best. */
+  against: (percent: number, best: number): string =>
+    percent > best ? `Up from ${best}%` : `Your best is ${best}%`,
 
   again: 'Sing it again',
   keepGoing: 'Keep going',

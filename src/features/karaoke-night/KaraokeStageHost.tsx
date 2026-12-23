@@ -18,7 +18,8 @@
 //
 // Sung with the microphone on, it stops after its first verse for a score
 // (FirstVerse.tsx). That is a visitor's first score as much as the one at the
-// end of the song is, and counts as one.
+// end of the song is, and counts as one. The page keeps it for the next visit
+// (verse-best.ts).
 import type { JSX } from 'solid-js'
 import { batch, createEffect, createSignal, onMount, Show, untrack, } from 'solid-js'
 import { LyricsUploaderStyles } from '@/components/LyricsUploader'
@@ -43,6 +44,7 @@ import { trackKaraoke, trackKaraokeOnce, trackKaraokeSessionOnce, } from './funn
 import type { KaraokeSong } from './KaraokeRailPanels'
 import { micAnswer, setMicAnswer } from './mic-ask'
 import { MicAskCard } from './MicAsk'
+import { bestVerse, keepVerse } from './verse-best'
 
 /** Inject a component's CSS string once (the studio app injects these at
  *  boot; here they ride along with this lazy chunk). */
@@ -191,7 +193,11 @@ export function KaraokeStageHost(props: KaraokeStageHostProps) {
               run={run}
               verse={verse}
               onOpen={setVerseUp}
-              onScored={firstScore}
+              best={() => bestVerse(props.song.sessionId)}
+              onScored={(percent) => {
+                keepVerse(props.song.sessionId, percent)
+                firstScore()
+              }}
               onSongHeard={() =>
                 showNotification(FIRST_VERSE.songHeard, 'info')
               }
