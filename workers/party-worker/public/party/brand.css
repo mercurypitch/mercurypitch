@@ -190,7 +190,7 @@
 }
 .orb-liquid.is-gold {
   background:
-    linear-gradient(#c47a16, rgba(196, 122, 22, 0) 24%),
+    linear-gradient(#bd7212, rgba(189, 114, 18, 0) 24%),
     url('/party/orb/water-gold.webp') 0 0 / 50% 100% repeat-x;
 }
 .orb-wave {
@@ -207,7 +207,7 @@
   fill: #0f2a5e;
 }
 .is-gold .orb-crest {
-  fill: #c47a16;
+  fill: #bd7212;
 }
 .orb-line {
   fill: none;
@@ -220,6 +220,13 @@
 }
 .orb.is-top .is-gold {
   opacity: 1;
+}
+/* The room's cold light makes gold look milky. */
+.orb-light {
+  transition: opacity 0.8s ease-out;
+}
+.orb.is-top .orb-light {
+  opacity: 0.5;
 }
 @keyframes orb-flow {
   to {
@@ -303,7 +310,8 @@
 /* The threads pass behind the words. A dark depth in the glass keeps them
    apart, for the price of one still picture: shadows this heavy on a number
    that counts up would cost a TV every frame. */
-.orb-text::before {
+.orb-text::before,
+.orb-text::after {
   content: '';
   position: absolute;
   z-index: -1;
@@ -320,7 +328,10 @@
     rgba(11, 6, 30, 0)
   );
 }
-.orb.is-top .orb-text::before {
+/* In gold it is a deep amber. */
+.orb-text::after {
+  opacity: 0;
+  transition: opacity 0.8s ease-out;
   background: radial-gradient(
     closest-side,
     rgba(44, 17, 4, 0.84),
@@ -329,6 +340,15 @@
     rgba(52, 21, 6, 0.2) 84%,
     rgba(56, 23, 6, 0)
   );
+}
+.orb-text::before {
+  transition: opacity 0.8s ease-out;
+}
+.orb.is-top .orb-text::before {
+  opacity: 0;
+}
+.orb.is-top .orb-text::after {
+  opacity: 1;
 }
 .orb-value {
   font-size: 0.31em;
