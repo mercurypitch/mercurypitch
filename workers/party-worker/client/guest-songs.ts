@@ -3,9 +3,9 @@
 // ============================================================
 
 import type { PhoneSongInfo, PublicItem } from '../src/protocol'
-import type { LibrarySong, OpenedSong, PhoneSongsModule, Sending, } from './phone-songs-api'
 import { loadScript, store } from './common'
 import { phone } from './guest-state'
+import type { LibrarySong, OpenedSong, PhoneSongsModule, Sending, } from './phone-songs-api'
 
 const PROBLEM_TEXT = {
   not_a_song: 'That file isn’t a MercuryPitch song.',
