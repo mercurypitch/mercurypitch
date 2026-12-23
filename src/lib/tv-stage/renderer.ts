@@ -46,7 +46,7 @@ export const TV_STAGE_COLORS = {
   title: 'rgba(237, 245, 255, 0.92)',
   sung: '#ffc15a',
   unsung: 'rgba(237, 245, 255, 0.92)',
-  next: 'rgba(237, 245, 255, 0.45)',
+  next: 'rgba(237, 245, 255, 0.48)',
   quiet: 'rgba(237, 245, 255, 0.55)',
 } as const
 

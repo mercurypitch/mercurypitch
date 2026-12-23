@@ -10,7 +10,7 @@ import type { GlanceLine } from '@/lib/lyric-glance'
 import type { TimedLyricLine } from '@/lib/lyric-line-at'
 import { lyricWindowScript } from '@/lib/lyric-window-script'
 import { tvStageSong } from '@/lib/tv-stage/feed'
-import type { TvStageSong } from '@/lib/tv-stage/protocol'
+import type { PartyStageSong } from './fine-pitches'
 
 export interface StageSongSource {
   readonly title: string
@@ -20,16 +20,6 @@ export interface StageSongSource {
   readonly notes: readonly JamSongNote[]
   /** The pitches the notes were drawn from, where the song has them. */
   readonly fine?: readonly JamSongNote[]
-}
-
-/** A pitch the artist held, too short to draw: start, end (seconds), midi. */
-export type FinePitch = readonly [number, number, number]
-
-/** The app's stage song, and what the voice judge listens for besides its
- * notes. A drawn note covers the short pitches the artist passed through on
- * it, and a singer who follows the artist lands on those. */
-export type PartyStageSong = TvStageSong & {
-  readonly fine?: readonly FinePitch[]
 }
 
 /** With this long until the next line, the sung one makes room for it. */
@@ -104,16 +94,4 @@ export function stageSong(source: StageSongSource): PartyStageSong {
       midi,
     ]),
   }
-}
-
-/** The fine pitches of a song that came over the network, or none. */
-export function finePitchesOf(message: unknown): readonly FinePitch[] {
-  const fine = (message as { fine?: unknown } | null)?.fine
-  if (!Array.isArray(fine)) return []
-  return fine.filter(
-    (each): each is FinePitch =>
-      Array.isArray(each) &&
-      each.length === 3 &&
-      each.every((value) => typeof value === 'number' && isFinite(value)),
-  )
 }

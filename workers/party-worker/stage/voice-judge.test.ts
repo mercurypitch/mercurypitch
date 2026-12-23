@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TvStageNote } from '@/lib/tv-stage/protocol'
-import type { FinePitch } from './stage-song'
+import type { FinePitch } from './fine-pitches'
 import { createVoiceJudge } from './voice-judge'
 
 /** Forty made-up notes, 0.6 s each with a short breath between them. */
