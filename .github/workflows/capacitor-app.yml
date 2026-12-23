@@ -151,6 +151,23 @@ on:
         required: false
         type: string
         default: 'tags'
+      testflight-internal-only:
+        description: >-
+          Marks the upload for internal testing. Internal testers get it as
+          ever; App Store Connect offers it neither to external testers nor
+          for an App Store submission. A build with mock purchases is marked
+          whatever this says.
+        required: false
+        type: boolean
+        default: false
+      release-artifact-suffix:
+        description: >-
+          Added to the name of the signed Android release artifact, for a
+          release tag that makes more than one of them. The bundle goes to
+          Play by hand, so its name is what tells them apart.
+        required: false
+        type: string
+        default: ''
       ios-export-method:
         description: >-
           ExportOptions method for the ad-hoc release job. "release-testing" is
@@ -832,7 +849,7 @@ jobs:
         if: env.IS_RELEASE == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.app-slug }}-android-release
+          name: ${{ inputs.app-slug }}-android-release${{ inputs.release-artifact-suffix }}
           path: |
             ${{ inputs.app-dir }}/android/app/build/outputs/bundle/release/app-release*.aab
             ${{ inputs.app-dir }}/android/app/build/outputs/apk/release/app-release*.apk
@@ -903,6 +920,7 @@ jobs:
       UPLOAD: ${{ github.event_name != 'pull_request' && (inputs.testflight-upload-from == 'main-and-tags' || github.ref_type == 'tag') }}
       # Mocks are app-owned, not RevenueCat Test Store. Tags always use StoreKit.
       PURCHASE_MODE: ${{ startsWith(github.ref, 'refs/tags/') && 'store' || inputs.testflight-purchase-mode }}
+      INTERNAL_ONLY: ${{ inputs.testflight-internal-only }}
       APP_DIR: ${{ inputs.app-dir }}
       PKG: ${{ inputs.package-name }}
       DIST_ENV: ${{ inputs.distribution-env-name }}
@@ -1237,7 +1255,7 @@ jobs:
           # destination=upload makes xcodebuild itself deliver the build to
           # App Store Connect -- no altool, no Transporter, no IPA artifact.
           internal_only=false
-          if [[ "$PURCHASE_MODE" == "mock" ]]; then internal_only=true; fi
+          if [[ "$PURCHASE_MODE" == "mock" || "$INTERNAL_ONLY" == "true" ]]; then internal_only=true; fi
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
