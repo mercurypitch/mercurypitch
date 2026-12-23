@@ -297,27 +297,65 @@ function takeDown(host: HTMLElement, layers: readonly HTMLElement[]): void {
   }
 }
 
+/** More than this, in pixels, and the orb is somewhere else. */
+const MOVED = 2
+
 export function createScoreSky(host: HTMLElement): ScoreSky {
   let playing: string | null = null
+  /** Counts the shows, so that the frames of an old one know they are over. */
+  let run = 0
+  /** The voice, the orb it was drawn round, and where that was in a sky so
+   * many pixels tall. */
+  let voice: {
+    orb: HTMLElement
+    at: OrbPlace
+    tall: number
+    stars: readonly CoronaStar[]
+  } | null = null
 
-  function start(key: string, show: SkyShow): void {
+  const takeAllDown = (): void => {
+    run += 1
+    takeDown(host, Array.from(host.children) as HTMLElement[])
+  }
+
+  /** A page can move its orb: a phone on its side, one more line above it. The
+   * voice goes along. The sparks don't come a second time. */
+  function follow(): void {
+    const box = host.getBoundingClientRect()
+    if (voice === null || box.height === 0) return
+    const { orb, at, tall, stars } = voice
+    const now = placeOf(orb, box)
+    const isThere = (['x', 'y', 'width'] as const).every(
+      (side) => Math.abs(now[side] * box.height - at[side] * tall) <= MOVED,
+    )
+    if (isThere) return
+    voice = { orb, at: now, tall: box.height, stars }
+    takeAllDown()
+    const sky = coronaSky(host, now, box.height)
+    if (sky !== null) paintStars(sky, stars, 0, stars.length)
+  }
+  window.addEventListener('resize', follow)
+
+  function start(show: SkyShow): void {
     const box = host.getBoundingClientRect()
     const tall = box.height
     if (tall === 0) return
-    const ground: Ground = {
-      orb: show.orb === null ? null : placeOf(show.orb, box),
-      wide: box.width / tall,
-      reach: CORONA_REACH,
-    }
-    const { orb } = ground
+    const mine = run
+    const orb = show.orb === null ? null : placeOf(show.orb, box)
     const seed = Math.random()
     const plan = planShow(
-      spotsFor(show.scene, ground),
+      spotsFor(show.scene, {
+        orb,
+        wide: box.width / tall,
+        reach: CORONA_REACH,
+      }),
       cuesFor(show.scene, show.score),
       { faces: show.print === null ? null : show.print.faces, seed },
     )
     const stars =
       orb === null || show.print === null ? [] : coronaStars(show.print.points)
+    if (show.orb !== null && orb !== null)
+      voice = { orb: show.orb, at: orb, tall, stars }
     if (movesLess()) {
       stand(host, plan.faces[0], tall)
       if (orb === null) return
@@ -386,7 +424,7 @@ export function createScoreSky(host: HTMLElement): ScoreSky {
     let last = 0
     let slow = 0
     const frame = (): void => {
-      if (playing !== key) return
+      if (run !== mine) return
       const now = (Date.now() - began) / 1000
       if (now > ends) {
         // What is left is the voice round the orb, and nothing moves.
@@ -417,14 +455,18 @@ export function createScoreSky(host: HTMLElement): ScoreSky {
 
   const clear = (): void => {
     playing = null
-    takeDown(host, Array.from(host.children) as HTMLElement[])
+    voice = null
+    takeAllDown()
   }
   return {
     play(key, show) {
-      if (key === playing) return
+      if (key === playing) {
+        follow()
+        return
+      }
       clear()
       playing = key
-      start(key, show)
+      start(show)
     },
     clear() {
       if (playing !== null) clear()

@@ -8,8 +8,8 @@
 // It is kept while the page is open and goes nowhere.
 
 /** The share of the way from the first sound of the voice to the last, the
- * pitch as a MIDI number, and 1 where
- * the voice was on the note. A phone hears its singer and not the song: null. */
+ * pitch as a MIDI number, and 1 where that was on the note. A phone hears its
+ * singer and not the song: null. */
 export type PrintPoint = readonly [at: number, midi: number, hit: 0 | 1 | null]
 
 export interface VoicePrint {
