@@ -450,10 +450,10 @@ export function songFailed(
 
 export function endParty(state: PartyState, actor: Actor): Outcome {
   if (!isHostLike(state, actor)) return fail('not_allowed')
-  state.status = 'ended'
+  // The last song belongs on the set list everyone sees now.
   state.queue = []
-  state.current = null
-  state.paused = false
+  advance(state, 'sung')
+  state.status = 'ended'
   return OK
 }
 

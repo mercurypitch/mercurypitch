@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Actor, PartyState } from './party-core'
+import { setList, setListLine } from './set-list'
 import { addItem, createParty, endParty, joinGuest, makeHost, moveItem, playNext, removeItem, setHeld, setPaused, singAgain, skip, songEnded, songFailed, toPublicState, } from './party-core'
 import { PARTY_LIMITS } from './protocol'
 
@@ -409,6 +410,26 @@ describe('host reorder', () => {
     add(party, join(party, 'Cy'), 'c1')
     playNext(party, HANA, party.queue[2]?.id ?? '')
     expect(ids()).toEqual(['c1', 'a2', 'b1'])
+  })
+})
+
+describe('the set list', () => {
+  it('names what was sung, in order, with the song the party ended on', () => {
+    const party = newParty()
+    const ana = join(party, 'Ana')
+    for (let n = 0; n < 2; n += 1) {
+      add(party, HANA)
+      add(party, ana)
+    }
+    const sung: (string | undefined)[] = [party.current?.title]
+    songEnded(party, TV, party.current?.id ?? '')
+    skip(party, HANA, party.current?.id ?? '')
+    sung.push(party.current?.title)
+    endParty(party, HANA)
+    const songs = setList(toPublicState(party, PRESENCE))
+    expect(songs.map((song) => song.title)).toEqual(sung)
+    expect(setListLine(songs)).toBe('2 songs, 1 singer')
+    expect(setListLine([])).toBe('')
   })
 })
 

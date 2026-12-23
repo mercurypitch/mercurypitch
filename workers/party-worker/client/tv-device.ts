@@ -51,6 +51,17 @@ export function setKeepAwakeVideo(on: boolean): void {
   }
 }
 
+type WakeLockNavigator = Navigator & {
+  wakeLock?: { request(type: 'screen'): Promise<unknown> }
+}
+
+/** Asks the browser not to dim the screen. Only HTTPS pages may, and the
+ * browser lets go whenever the page is hidden, so the page asks again. */
+export function holdScreen(): void {
+  const lock = (navigator as WakeLockNavigator).wakeLock
+  if (lock !== undefined) lock.request('screen').catch(() => undefined)
+}
+
 /** Asks for the whole screen, so the browser's tabs and address bar go. Only
  * works from a key press or a click, and a TV may say no. */
 export function fillScreen(): void {

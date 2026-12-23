@@ -12,7 +12,7 @@
 import type { PublicItem, PublicPlayed, PublicState, ServerMessage, } from '../src/protocol'
 import type { PartyConnection } from './common'
 import { byId, connectParty } from './common'
-import { checkTypeface, fillScreen, heapLine, setKeepAwakeVideo, } from './tv-device'
+import { checkTypeface, fillScreen, heapLine, holdScreen, setKeepAwakeVideo, } from './tv-device'
 import type { PlayerEvents, StagePlayer } from './tv-player'
 import { createReceiver } from './tv-receiver'
 import type { RemoteAction } from './tv-remote'
@@ -39,6 +39,9 @@ const PROBE_MS = 2000
 
 const query = window.location.search
 const keepAwakeWanted = query.indexOf('awake=0') === -1
+/** To try on a TV whose screensaver comes up during a song of ours: the clip
+ * that keeps the screen on runs beside the sound. */
+const clipBesideSongs = /[?&]awake=2(&|$)/.test(query)
 const fullScreenWanted = query.indexOf('full=0') === -1
 /** Sends the player's state and the remote's keys to the hosts' phones. */
 const debug = /[?&]debug=1(&|$)/.test(query)
@@ -141,6 +144,10 @@ function screen(): Screen {
 function isSong(): boolean {
   const current = currentItem()
   return current !== null && current.media.kind !== 'youtube'
+}
+
+function clipHelps(): boolean {
+  return clipBesideSongs && isSong()
 }
 
 function isWide(): boolean {
@@ -290,7 +297,7 @@ function tickIntro(): void {
   lastPaused = false
   commanded = 'play'
   // The clip that keeps the TV awake lets go of the media pipeline first.
-  if (keepAwakeWanted) setKeepAwakeVideo(false)
+  if (keepAwakeWanted && !clipHelps()) setKeepAwakeVideo(false)
   next.load(current)
   probe(`load ${current.id} ${current.title}`)
   if (debug) probeTimer = window.setInterval(() => probe(describe()), PROBE_MS)
@@ -373,6 +380,7 @@ function start(): void {
   if (started || session === null) return
   started = true
   if (fullScreenWanted) fillScreen()
+  if (keepAwakeWanted) holdScreen()
   connection?.send({ t: 'ready' })
   render()
   tickIntro()
@@ -521,7 +529,9 @@ function onPopState(): void {
  * party, and the host resumes it. */
 function onVisibility(): void {
   probe(`page ${document.visibilityState}`)
-  if (document.visibilityState === 'hidden' && !isPaused()) askPaused(true)
+  if (document.visibilityState === 'hidden') {
+    if (!isPaused()) askPaused(true)
+  } else if (started && keepAwakeWanted) holdScreen()
 }
 
 // ── Page ─────────────────────────────────────────────────────
@@ -558,7 +568,7 @@ function render(): void {
     introLine: now === 'intro' ? introLine() : '',
     arriving: receiver.progress,
   })
-  if (keepAwakeWanted) setKeepAwakeVideo(now !== 'playing')
+  if (keepAwakeWanted) setKeepAwakeVideo(now !== 'playing' || clipHelps())
   syncWideEntry()
 }
 
