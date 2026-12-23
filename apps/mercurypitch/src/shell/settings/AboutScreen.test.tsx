@@ -5,7 +5,8 @@
 // S6 step 9 (8b). The mark, the version and build, the two policies, the web
 // page for deleting an account and a way to write, then the privacy line. The
 // web's GitHub link, the third-party badge and the pills for rooms the app
-// does not have stay on the web.
+// does not have stay on the web. A test build says that it is one, and which
+// server it talks to; the store's build says its version and nothing more.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CONTACT_FORM_URL } from '@/lib/contact-links'
@@ -17,6 +18,10 @@ import { AboutScreen } from './AboutScreen'
 import type * as DeviceFactsModule from './device-facts'
 import { loadDeviceFacts } from './device-facts'
 
+vi.mock('@/lib/defaults', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  API_BASE_URL: 'https://api-dev.mercurypitch.com',
+}))
 vi.mock('./device-facts', async (importOriginal) => ({
   ...(await importOriginal<typeof DeviceFactsModule>()),
   loadDeviceFacts: vi.fn(),
@@ -38,17 +43,20 @@ async function settle(): Promise<void> {
   }
 }
 
+const IPHONE = {
+  model: 'iPhone17,3',
+  system: 'iOS 26.0',
+  version: '0.6.0 (380)',
+}
+
 beforeEach(() => {
-  vi.mocked(loadDeviceFacts).mockResolvedValue({
-    model: 'iPhone17,3',
-    system: 'iOS 26.0',
-    version: '0.6.0 (380)',
-  })
+  vi.mocked(loadDeviceFacts).mockResolvedValue(IPHONE)
 })
 
 afterEach(() => {
   view?.unmount()
   view = null
+  vi.unstubAllEnvs()
 })
 
 describe('About', () => {
@@ -58,6 +66,32 @@ describe('About', () => {
 
     expect(view.container.textContent).toContain('MercuryPitch')
     expect(view.container.textContent).toContain('Version 0.6.0 (380)')
+  })
+
+  it('says under the version that a test build is one, and on which server', async () => {
+    view = renderShell(() => <AboutScreen />)
+    await settle()
+    const said = view.container.querySelector(
+      '[data-testid="about-test-build"]',
+    )
+
+    expect(said?.textContent).toBe('Test build, dev server')
+    expect(said?.previousElementSibling?.className).toBe('mp-about__version')
+  })
+
+  it('says the version alone in the store build', async () => {
+    vi.stubEnv('VITE_PORTABLE_CONSOLE', 'false')
+    vi.resetModules()
+    const facts = await import('./device-facts')
+    vi.mocked(facts.loadDeviceFacts).mockResolvedValue(IPHONE)
+    const { AboutScreen: StoreAbout } = await import('./AboutScreen')
+    view = renderShell(() => <StoreAbout />)
+    await settle()
+
+    expect(
+      view.container.querySelector('.mp-about')?.lastElementChild?.textContent,
+    ).toBe('Version 0.6.0 (380)')
+    expect(view.container.textContent).not.toMatch(/test build|server/iu)
   })
 
   it('opens the policies and the contact form outside the app', async () => {

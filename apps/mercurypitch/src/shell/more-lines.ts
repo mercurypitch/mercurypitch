@@ -174,17 +174,26 @@ const SERVERS: Readonly<Record<string, string>> = {
   'api.mercurypitch.com': 'production server',
 }
 
-/** Developer (test builds): which build this is, and which worker it asks. */
-export function developerLine(
-  sha: string,
-  apiBase: string | undefined,
-): string {
+/** The worker a build asks: ours by its role, any other by its host. */
+function serverOf(apiBase: string | undefined): string {
   let host = ''
   try {
     host = apiBase === undefined || apiBase === '' ? '' : new URL(apiBase).host
   } catch {
     host = apiBase ?? ''
   }
-  const server = SERVERS[host] ?? (host === '' ? 'no server' : host)
-  return `Build ${sha}, ${server}`
+  return SERVERS[host] ?? (host === '' ? 'no server' : host)
+}
+
+/** Developer (test builds): which build this is, and which worker it asks. */
+export function developerLine(
+  sha: string,
+  apiBase: string | undefined,
+): string {
+  return `Build ${sha}, ${serverOf(apiBase)}`
+}
+
+/** About (test builds): that this is one, and which worker it asks. */
+export function testBuildLine(apiBase: string | undefined): string {
+  return `Test build, ${serverOf(apiBase)}`
 }
