@@ -23,12 +23,33 @@ const isInApp = (name: string): boolean =>
 
 describe('the portraits that go with a voice', () => {
   it('are those of its own band first', () => {
-    expect(legendFaces(voice(42, 60)).slice(0, 4).map(bandOf)).toEqual(
-      Array(4).fill('Bass'),
+    expect(legendFaces(voice(42, 60)).slice(0, 3).map(bandOf)).toEqual(
+      Array(3).fill('Bass'),
     )
     expect(legendFaces(voice(62, 84)).slice(0, 4).map(bandOf)).toEqual(
       Array(4).fill('Soprano'),
     )
+  })
+
+  it('have one that smiles first in each pair', () => {
+    const friendly = ['barry-white', 'louis-armstrong']
+    for (let n = 0; n < 12; n += 1) {
+      const faces = legendFaces(voice(42, 60))
+      expect(friendly).toContain(faces[0])
+      expect(friendly).toContain(faces[2])
+      // After the singer's own, it is the next pair's.
+      const mine = legendFaces(voice(42, 60), 'adele')
+      expect(friendly).toContain(mine[2])
+    }
+  })
+
+  it('leave out who scowls, unless it is the singer’s own', () => {
+    const faces = Array.from({ length: 12 }, () =>
+      legendFaces(voice(42, 60)).concat(legendFaces([])),
+    ).flat()
+    expect(faces).not.toContain('johnny-cash')
+    expect(faces).not.toContain('bruce-dickinson')
+    expect(legendFaces(voice(42, 60), 'johnny-cash')[0]).toBe('johnny-cash')
   })
 
   it('are of the bands beside it after that, never from the other end', () => {
