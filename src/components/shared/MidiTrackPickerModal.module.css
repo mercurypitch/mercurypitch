@@ -149,6 +149,30 @@
   flex-shrink: 0;
 }
 
+/* Close, and an imported song's Tracks and remove, are smaller than a finger.
+   On a touch screen each takes a 44 px press. Close stays where it is: its
+   margin gives back what the press adds, inside the header's own padding.
+   In a row the remove stands beside other buttons, so the row makes room. */
+@media (pointer: coarse) {
+  :global(.gp-modal-close),
+  :global(.fn-modal-close),
+  .close {
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin: -11px;
+  }
+
+  :global(.gp-song-delete),
+  :global(.fn-song-delete) {
+    margin: 0 -8px 0 0;
+  }
+
+  :global(.gp-track-btn) {
+    min-height: 44px;
+  }
+}
+
 /* Shared track row layout */
 .trackRow {
   display: flex;

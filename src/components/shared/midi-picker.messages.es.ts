@@ -33,6 +33,7 @@ export const MESSAGES = registerCatalog('i18n:midi-picker.es', {
 
   // ── The list of songs ──
   selectSong: 'Elige una canción',
+  close: 'Cerrar',
   imported: 'MIDI importados',
   library: 'Biblioteca',
   songTracks: plural({

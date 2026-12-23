@@ -278,6 +278,7 @@ describe("the phone Piano stage's track picker in English", () => {
       ),
     ).toEqual([
       'Choose Tracks: Canon in D',
+      'name: Close',
       'Score: the track you play against',
       'Hear: played as backing audio',
     ])
