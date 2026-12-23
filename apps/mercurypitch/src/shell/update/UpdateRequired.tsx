@@ -30,9 +30,9 @@ import type { AppPlatform } from '@/lib/app-version'
 import { deviceNoun } from '@/lib/device-noun'
 import { isolateKeys } from '@/lib/keyboard-isolation'
 import { useFocusTrap } from '@/lib/use-focus-trap'
+import { UPDATE } from './update.messages'
 import { updateBlock, updateScreenUp } from './update-block'
 import { updateLinkFor } from './update-link'
-import { UPDATE } from './update.messages'
 
 export function UpdateRequired(): JSX.Element {
   let alertRef: HTMLDivElement | undefined

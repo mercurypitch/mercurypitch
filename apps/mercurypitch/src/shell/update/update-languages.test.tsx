@@ -11,11 +11,12 @@
 // glossary's words (docs/i18n/glossary-es.md).
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi, } from 'vitest'
+import type * as StoreListingsModule from '@/lib/store-listings'
 
 const listing = vi.hoisted(() => ({ appleId: '' }))
 
 vi.mock('@/lib/store-listings', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/store-listings')>()
+  const actual = await importOriginal<typeof StoreListingsModule>()
   return {
     ...actual,
     STORE_LISTINGS: {
