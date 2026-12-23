@@ -302,7 +302,8 @@ describe('the song pickers in the pseudo-language', () => {
     ])
   })
 
-  it("names the song bar's buttons and the track dock's tips in the layer's words", () => {
+  /** The bar of a song with three tracks, that says it is called `name`. */
+  const songBar = (name: string) => {
     const [modalOpen, setModalOpen] = createSignal(false)
     const [trackSong, setTrackSong] = createSignal<SavedMidiSong | null>(null)
     const fake = {
@@ -332,7 +333,7 @@ describe('the song pickers in the pseudo-language', () => {
       track('a2', 'Strings', 200),
       track('a3', 'Kit', 64, 'percussion'),
     ])
-    const view = render(() => (
+    return render(() => (
       <MidiSongStatusBar
         picker={fake}
         prefix="fn"
@@ -345,10 +346,37 @@ describe('the song pickers in the pseudo-language', () => {
         totalBeats={() => 16}
         songBpm={() => 96}
         onSeek={() => {}}
-        songName={() => 'Canon'}
+        songName={() => name}
         isPlaying={() => false}
       />
     ))
+  }
+
+  it("names a scale the library starts with in the layer's words, in the list and in the bar", () => {
+    const scale = 'A Minor Scale'
+    const list = render(() => (
+      <MidiSongSelectModal
+        prefix="fn"
+        melodies={() => [melody('scale', scale, 8, 'A')]}
+        savedSongs={() => []}
+        selectedId={() => null}
+        onClose={() => {}}
+        onPickMelody={() => {}}
+        onPickSaved={() => {}}
+        onOpenTracks={() => {}}
+        onDeleteSaved={() => {}}
+      />
+    ))
+    expect(plainEnglish(list.container)).toEqual([])
+    list.unmount()
+
+    const bar = songBar(scale)
+    cleanup = bar.unmount
+    expect(plainEnglish(bar.container)).toEqual([])
+  })
+
+  it("names the song bar's buttons and the track dock's tips in the layer's words", () => {
+    const view = songBar('Canon')
     cleanup = view.unmount
     view.container
       .querySelector<HTMLButtonElement>('[data-testid="fn-tracks-toggle"]')

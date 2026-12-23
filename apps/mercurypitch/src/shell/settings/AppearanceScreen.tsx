@@ -48,7 +48,9 @@ const OFFERED: readonly Choice[] = [
   },
   {
     id: 'dark',
-    label: THEME_INFO.dark.label,
+    get label(): string {
+      return THEME_INFO.dark.label
+    },
     checked: () => themeSource() === 'manual' && theme() === 'dark',
     choose: () => {
       setTheme('dark')
@@ -56,7 +58,9 @@ const OFFERED: readonly Choice[] = [
   },
   {
     id: 'light',
-    label: THEME_INFO.light.label,
+    get label(): string {
+      return THEME_INFO.light.label
+    },
     checked: () => themeSource() === 'manual' && theme() === 'light',
     choose: () => {
       setTheme('light')
@@ -71,11 +75,15 @@ const OFFERED: readonly Choice[] = [
 function chosenElsewhere(): Choice | null {
   if (OFFERED.some((choice) => choice.checked())) return null
   const source = themeSource()
-  const id = source === 'time' ? 'time' : theme()
+  const mode = theme()
   return {
-    id,
-    label: appearanceLabel(source, theme()),
-    sub: APPEARANCE.chosenOnWeb,
+    id: source === 'time' ? 'time' : mode,
+    get label(): string {
+      return appearanceLabel(source, mode)
+    },
+    get sub(): string {
+      return APPEARANCE.chosenOnWeb
+    },
     checked: () => true,
     choose: () => undefined,
   }

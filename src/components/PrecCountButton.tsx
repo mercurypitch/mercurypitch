@@ -5,6 +5,7 @@
 import type { Component } from 'solid-js'
 import { Tooltip } from '@/components/Tooltip'
 import { countIn, setCountIn } from '@/stores'
+import { CONTROL_NAMES } from './control-names.messages'
 import styles from './HeaderControls.module.css'
 
 export const PrecCountButton: Component = () => {
@@ -15,12 +16,12 @@ export const PrecCountButton: Component = () => {
   }
 
   return (
-    <Tooltip text="Precount">
+    <Tooltip text={CONTROL_NAMES.precount}>
       <button
         id="btn-precount"
         class={`${styles.ctrlBtn} ${isOn() ? styles.active : ''}`}
         onClick={toggle}
-        aria-label={isOn() ? 'Precount: On' : 'Precount: Off'}
+        aria-label={CONTROL_NAMES.precountIs(isOn() ? 'on' : 'off')}
       >
         <svg viewBox="0 0 24 24" width="16" height="16">
           <path

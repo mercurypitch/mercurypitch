@@ -8,8 +8,7 @@
 // says it. Mercury Pitch Cloud's group is Cloud's own surface, with a walk
 // of its own (cloud-group-pseudo.test.tsx), so it is drawn here as a marker;
 // with it out of the way, the list shows in plain English only the account's
-// row and offer (the account's words, which move with it, named at the top)
-// and a theme's name (the theme store's).
+// row and offer (the account's words, which move with it, named at the top).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as AuthMeService from '@/db/services/auth-me-service'
@@ -84,10 +83,7 @@ describe('Settings with Cloud in the pseudo-language', () => {
         '[data-settings-row="rooms-karaoke"] .mp-set-row__sub',
       )?.textContent,
     ).toMatch(PSEUDO)
-    expect(plainEnglish(view.container, { names: ACCOUNT_WORDS })).toEqual([
-      // Appearance's value, a theme by the theme store's name.
-      'Dark',
-    ])
+    expect(plainEnglish(view.container, { names: ACCOUNT_WORDS })).toEqual([])
   })
 
   it("says how many songs the device holds in the layer's words", () => {

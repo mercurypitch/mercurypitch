@@ -2,16 +2,15 @@
 // Microphone and Room noise in the pseudo-language: what is left in English
 // ============================================================
 //
-// Every word the Microphone screen and the Room noise list write
-// themselves comes through the language layer (microphone.messages.ts,
-// room-noise.messages.ts), so a page in the pseudo-language shows none of
-// it in plain English: the input card, the level check, the latency row,
-// its button and its sheet's first paragraph, the room's rows, and the
-// refused screen. What they still show is named where it is asserted: the
-// input's own name, the audio's rate and the latency with their units,
-// written in code (a unit's formatting is the next phase's), and the
-// room-noise settings' names, which the sensitivity scale writes for the
-// website too.
+// Every word the Microphone screen and the Room noise list show comes
+// through the language layer (microphone.messages.ts, room-noise.messages.ts
+// and, for the names of the settings, sensitivity-names.messages.ts), so a
+// page in the pseudo-language shows none of it in plain English: the input
+// card, the level check, the latency row, its button and its sheet's first
+// paragraph, the room's rows, and the refused screen. What they still show
+// is named where it is asserted: the input's own name, and the audio's rate
+// and the latency with their units, written in code (a unit's formatting is
+// the next phase's).
 
 import type { JSX } from 'solid-js'
 import { createSignal } from 'solid-js'
@@ -131,8 +130,7 @@ describe('the Microphone screen in the pseudo-language', () => {
     expect(q('.mp-mic__meta')?.textContent).toMatch(PSEUDO)
     expect(q('[data-testid="mic-check-start"]')?.textContent).toMatch(PSEUDO)
     expect(q('[data-testid="latency-measure"]')?.textContent).toMatch(PSEUDO)
-    // The room-noise setting in force, by the sensitivity scale's name.
-    expect(plainEnglish(container)).toEqual(['Home'])
+    expect(plainEnglish(container)).toEqual([])
   })
 
   it("says the live card, the peak and the meter's name in the layer's words", async () => {
@@ -147,11 +145,8 @@ describe('the Microphone screen in the pseudo-language', () => {
       INPUT,
       // The input's line: its rate with the unit, and the layer's words.
       expect.stringMatching(/^48 kHz · ⟦[^⟧]+⟧ · ⟦[^⟧]+⟧$/u) as string,
-      'Home',
     ])
-    expect(plainEnglish(container, { names: [INPUT, RATE, 'Home'] })).toEqual(
-      [],
-    )
+    expect(plainEnglish(container, { names: [INPUT, RATE] })).toEqual([])
   })
 
   it("says the latency in the layer's words, with its number and unit", async () => {
@@ -159,7 +154,7 @@ describe('the Microphone screen in the pseudo-language', () => {
     const container = await open(false)
 
     expect(q('[data-testid="latency-measure"]')?.textContent).toMatch(PSEUDO)
-    expect(plainEnglish(container)).toEqual(['18 ms', 'Home'])
+    expect(plainEnglish(container)).toEqual(['18 ms'])
   })
 
   it("says the refused screen in the layer's words", async () => {
@@ -179,7 +174,7 @@ describe('the Microphone screen in the pseudo-language', () => {
     await settle()
 
     expect(q('[data-testid="latency-intro"]')?.textContent).toMatch(PSEUDO)
-    expect(plainEnglish(container)).toEqual(['Home'])
+    expect(plainEnglish(container)).toEqual([])
   })
 })
 
@@ -189,8 +184,7 @@ describe('Room noise in the pseudo-language', () => {
 
     expect(q('.mp-set__caption')?.textContent).toMatch(PSEUDO)
     expect(q('[role="radiogroup"]')?.getAttribute('aria-label')).toMatch(PSEUDO)
-    // The settings' own names, as the sensitivity scale writes them.
-    expect(plainEnglish(view.container)).toEqual(['Quiet', 'Home', 'Noisy'])
+    expect(plainEnglish(view.container)).toEqual([])
   })
 
   it("says a setting made by hand in the layer's words", () => {
@@ -200,11 +194,6 @@ describe('Room noise in the pseudo-language', () => {
     expect(q('[data-choice="between"] .mp-set-row__sub')?.textContent).toMatch(
       PSEUDO,
     )
-    expect(plainEnglish(view.container)).toEqual([
-      'Quiet',
-      'Home',
-      'Noisy',
-      expect.stringMatching(/^Between \w+ and \w+$/u) as string,
-    ])
+    expect(plainEnglish(view.container)).toEqual([])
   })
 })

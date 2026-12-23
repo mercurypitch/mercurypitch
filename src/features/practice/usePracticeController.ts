@@ -21,6 +21,7 @@
 
 import type { Accessor, Setter } from 'solid-js'
 import { createSignal, onCleanup } from 'solid-js'
+import { micStartWords } from '@/components/room-kit/mic-start-words'
 import type { RecordingController } from '@/features/recording/useRecordingController'
 import type { AudioEngine } from '@/lib/audio-engine'
 import { emitCoachEvent } from '@/lib/coach-events'
@@ -28,6 +29,7 @@ import { createFrameLoop } from '@/lib/frame-loop'
 import { sungBeat } from '@/lib/mic-latency'
 import { micManager } from '@/lib/mic-manager'
 import { registerMicIndicator } from '@/lib/mic-sentinel'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import type { PlaybackRuntime } from '@/lib/playback-runtime'
 import type { PracticeEngine } from '@/lib/practice-engine'
 import { micActive, setMicActive, setMicError, showNotification, } from '@/stores'
@@ -163,16 +165,18 @@ export function usePracticeController(deps: Deps): PracticeController {
       const allResults = [...noteResults(), result]
       setLiveScore(practiceEngine.calculateScore(allResults))
     },
-    onMicStateChange: (active, error) => {
+    onMicStateChange: (active, error, kind) => {
       setMicActive(active)
       // A Merc tour's "start the mic" step waits for the engine to have it,
       // not for the tap, and says how to let Merc hear when it could not
       // ("[PracticeEngine] Mic start failed"). Free while no tour listens.
       if (active) emitCoachEvent('mic-on')
       if (error !== undefined && error !== '') {
+        const words =
+          IS_NATIVE_BUILD && kind !== undefined ? micStartWords(kind) : error
         emitCoachEvent('mic-failed')
-        setMicError(error)
-        showNotification(error, 'error')
+        setMicError(words)
+        showNotification(words, 'error')
       } else {
         setMicError(null)
       }

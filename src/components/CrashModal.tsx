@@ -10,6 +10,7 @@ import { APP_VERSION } from '@/lib/defaults'
 import { replaceHash } from '@/lib/hash-router'
 import { reloadToLatest } from '@/lib/pwa-service-worker'
 import { appError } from '@/stores'
+import { CRASH } from './crash.messages'
 import styles from './CrashModal.module.css'
 
 /** Test seams for {@link hardResetAppData} — the defaults are the page's. */
@@ -66,7 +67,7 @@ export async function hardResetAppData(env: HardResetEnv = {}): Promise<void> {
 export const CrashModal: Component = () => {
   const error = createMemo(() => appError())
   const [copied, setCopied] = createSignal(false)
-  const [copyError, setCopyError] = createSignal<string | null>(null)
+  const [copyFailed, setCopyFailed] = createSignal(false)
 
   const handleReload = (): void => {
     replaceHash({ type: 'tab', tab: 'singing' })
@@ -78,7 +79,7 @@ export const CrashModal: Component = () => {
   }
 
   const handleCopy = async (): Promise<void> => {
-    setCopyError(null)
+    setCopyFailed(false)
     try {
       // Fallback for mobile/safari compatibility
       const clipboard = navigator.clipboard
@@ -106,7 +107,7 @@ export const CrashModal: Component = () => {
             setCopied(true)
             setTimeout(() => setCopied(false), 2000)
           } catch {
-            setCopyError('Unable to copy')
+            setCopyFailed(true)
           }
           document.body.removeChild(textarea)
         }
@@ -119,7 +120,7 @@ export const CrashModal: Component = () => {
       }
     } catch (err) {
       console.error('Failed to copy to clipboard:', err)
-      setCopyError('Unable to copy')
+      setCopyFailed(true)
     }
   }
 
@@ -127,8 +128,14 @@ export const CrashModal: Component = () => {
     void hardResetAppData()
   }
 
+  const copyLabel = (): string => {
+    if (copyFailed()) return CRASH.notCopied
+    return copied() ? CRASH.copied : CRASH.copy
+  }
+
   const [showLogs, setShowLogs] = createSignal(false)
 
+  // In English in every language: what Copy hands over is for support.
   const errorStack = createMemo(() => {
     const err = error()
     if (err === null) return ''
@@ -154,7 +161,7 @@ export const CrashModal: Component = () => {
         class={styles.crashModalOverlay}
         role="dialog"
         aria-modal="true"
-        aria-label="Application error"
+        aria-label={CRASH.name}
       >
         <div class={styles.crashModalGlass}>
           <div class="crash-modal-content">
@@ -175,11 +182,8 @@ export const CrashModal: Component = () => {
                 </svg>
               </div>
               <div class={styles.crashHeaderText}>
-                <h2 class={styles.crashTitle}>Application Error</h2>
-                <p class={styles.crashSubtitle}>
-                  We've encountered an unexpected issue and had to suspend the
-                  current session.
-                </p>
+                <h2 class={styles.crashTitle}>{CRASH.title}</h2>
+                <p class={styles.crashSubtitle}>{CRASH.line}</p>
               </div>
             </div>
 
@@ -208,12 +212,12 @@ export const CrashModal: Component = () => {
                   <button
                     classList={{
                       [styles.crashCopyBtn]: true,
-                      [styles.crashCopyBtnError]: copyError() !== null,
+                      [styles.crashCopyBtnError]: copyFailed(),
                     }}
                     onClick={() => {
                       void handleCopy()
                     }}
-                    title="Copy to clipboard"
+                    title={CRASH.copyTip}
                   >
                     <svg
                       viewBox="0 0 24 24"
@@ -233,9 +237,7 @@ export const CrashModal: Component = () => {
                       ></rect>
                       <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
                     </svg>
-                    <span class={styles.crashCopyText}>
-                      {copyError() ?? (copied() ? 'Copied!' : 'Copy')}
-                    </span>
+                    <span class={styles.crashCopyText}>{copyLabel()}</span>
                   </button>
                 </div>
               </div>
@@ -243,11 +245,11 @@ export const CrashModal: Component = () => {
 
             <div class={styles.crashMetadata}>
               <div class={styles.crashMetaBadge}>
-                <span class={styles.crashMetaLabel}>v</span>
+                <span class={styles.crashMetaLabel}>{CRASH.version}</span>
                 <span class={styles.crashMetaValue}>{APP_VERSION}</span>
               </div>
               <div class={styles.crashMetaBadge}>
-                <span class={styles.crashMetaLabel}>Time</span>
+                <span class={styles.crashMetaLabel}>{CRASH.time}</span>
                 <span class={styles.crashMetaValue}>
                   {new Date(error()!.time).toLocaleTimeString()}
                 </span>
@@ -278,7 +280,7 @@ export const CrashModal: Component = () => {
                 >
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                 </svg>
-                {showLogs() ? 'Hide Logs' : 'View Logs'}
+                {showLogs() ? CRASH.hideLogs : CRASH.showLogs}
               </button>
 
               <button
@@ -298,7 +300,7 @@ export const CrashModal: Component = () => {
                   <polyline points="1 4 1 10 7 10"></polyline>
                   <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
                 </svg>
-                Reload App
+                {CRASH.reload}
               </button>
 
               <div class={styles.crashSecondaryActions}>
@@ -320,7 +322,7 @@ export const CrashModal: Component = () => {
                   >
                     <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
                   </svg>
-                  Report Bug
+                  {CRASH.report}
                 </a>
                 <span class={styles.crashActionDivider}>•</span>
                 <button
@@ -340,7 +342,7 @@ export const CrashModal: Component = () => {
                     <polyline points="3 6 5 6 21 6"></polyline>
                     <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                   </svg>
-                  Reset App Data
+                  {CRASH.reset}
                 </button>
               </div>
             </div>

@@ -230,6 +230,38 @@ describe('PremiumBackgroundPicker', () => {
     expect(controller.select).not.toHaveBeenCalled()
   })
 
+  it('says what the server says of a room it sells, line for line', () => {
+    // A phone packs the Broadway Theater and has a line of its own for it;
+    // on the website the room is the server's, and so are the words.
+    const theater = (premium: boolean): RuntimeBackgroundOption => ({
+      id: 'karaoke-broadway-theater',
+      surface: 'karaoke',
+      label: 'Broadway Theater',
+      description: premium ? 'Red velvet, by the server.' : '',
+      edition: 'broadway-theater',
+      focalPoint: { x: 0.5, y: 0.5 },
+      treatment: 'dark',
+      access: premium ? 'locked' : 'free',
+      publicUrl: premium ? null : '/karaoke/broadway-theater-landscape.webp',
+      premiumAsset: premium ? premiumAsset('karaoke-broadway-theater') : null,
+    })
+    for (const [premium, line] of [
+      [true, 'Red velvet, by the server.'],
+      [false, 'A gilded proscenium arch and an empty house'],
+    ] as const) {
+      const options = [theater(premium)]
+      render(() => (
+        <PremiumBackgroundPicker
+          controller={{ ...fakeController(), options: () => options }}
+          embedded
+        />
+      ))
+      const card = screen.getByRole('button', { name: /Broadway Theater/u })
+      expect(card.textContent).toContain(line)
+      cleanup()
+    }
+  })
+
   it('does not re-fetch every thumbnail when the resolved room changes', async () => {
     // Regression for the 0.9.3 fix. The artwork effect used to read
     // controller.resolved(), which subscribed every card to the current

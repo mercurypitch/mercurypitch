@@ -9,10 +9,10 @@
 // shows is named: the account's row and the offer to save progress (the
 // account's words, which move with the account, named at the top), what
 // the device and the app say about themselves (an input's name, a model, a
-// system, a version, a size, a rate), the themes' names (the theme store's,
-// shared with the web), the lyrics' sizes (the Karaoke room's), and on
-// Licenses the entries' own names and facts and the app's license notice,
-// which stay in English as legal text does.
+// system, a version, a size, a rate), the lyrics' sizes (the Karaoke
+// room's), and on Licenses the entries' own names and facts and the app's
+// license notice, which stay in English as legal text does. The appearances
+// have a walk of their own (setting-names-pseudo.test.tsx).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as AuthMeService from '@/db/services/auth-me-service'
@@ -196,8 +196,7 @@ describe('Appearance in the pseudo-language', () => {
     expect(
       q('[data-choice="system"] .mp-set-row__label')?.firstChild?.textContent,
     ).toMatch(PSEUDO)
-    // The themes' names are the theme store's, which the website shares.
-    expect(plainEnglish(container)).toEqual(['Dark', 'Light'])
+    expect(plainEnglish(container)).toEqual([])
   })
 })
 

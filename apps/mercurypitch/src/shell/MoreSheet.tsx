@@ -44,6 +44,7 @@ import { roomLibrary } from '@/features/karaoke-room/karaoke-room-library'
 import { TAB_GUITAR, TAB_KARAOKE, TAB_PIANO } from '@/features/tabs/constants'
 import { API_BASE_URL, COMMIT_SHA } from '@/lib/defaults'
 import { KARAOKE_IMPORT, NATIVE_COMMUNITY, NATIVE_LEAGUES, } from '@/lib/native-build'
+import { shownMelodyName } from '@/lib/saved-names'
 import { gameState, selectedSongName } from '@/stores/falling-notes-store'
 import { savedMidiSongs } from '@/stores/saved-midi-songs-store'
 import { communityCounts } from './community/community-store'
@@ -194,7 +195,10 @@ export const MoreSheet: Component<MoreSheetProps> = (props) => {
             id="piano"
             icon={<PianoIcon />}
             name={MORE.piano}
-            line={pianoLine(gameState() === 'paused', selectedSongName())}
+            line={pianoLine(
+              gameState() === 'paused',
+              shownMelodyName(selectedSongName()),
+            )}
             onPress={() => leaveTo(() => goToTab(TAB_PIANO))}
           />
           <MoreRow

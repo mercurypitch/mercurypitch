@@ -34,6 +34,7 @@ import type { UvrStudioControls, UvrStudioHosting, UvrStudioView, } from '@/comp
 import { UvrPanel } from '@/components/UvrPanel'
 import { TAB_SINGING } from '@/features/tabs/constants'
 import { KARAOKE_IMPORT } from '@/lib/native-build'
+import { shownGroupName } from '@/lib/saved-names'
 import { getGroupsReactive, karaokeActiveGroupId, setKaraokeActiveGroupId, } from '@/stores/app-store'
 import { melodyStore } from '@/stores/melody-store'
 import { nativeShellApi } from '@/stores/native-shell-store'
@@ -99,11 +100,10 @@ export const KaraokeStudio: Component<KaraokeStudioProps> = (props) => {
   // A group that has been deleted names nothing: the list shows every song.
   const groupName = (): string => {
     const id = karaokeActiveGroupId()
-    if (id === null) return KARAOKE_STUDIO.allSongs
-    return (
-      getGroupsReactive().find((group) => group.id === id)?.name ??
-      KARAOKE_STUDIO.allSongs
-    )
+    const group = getGroupsReactive().find((each) => each.id === id)
+    return group === undefined
+      ? KARAOKE_STUDIO.allSongs
+      : shownGroupName(group.name)
   }
 
   const sing = (sessionId: string, seekSec?: number): void => {

@@ -9,6 +9,7 @@ import { addScoredMs, NOMINAL_RUN_MS } from '@/db/services/practice-minutes'
 import { getCurrentStreak } from '@/db/services/streak-service'
 import { getUserId } from '@/db/services/user-service'
 import { trackEvent } from '@/lib/analytics'
+import { APP_NOTICES } from '@/lib/app-notices.messages'
 import { firstValueForSession, trackFirstValue } from '@/lib/first-value'
 import { showNotification } from '@/stores/notifications-store'
 
@@ -17,9 +18,6 @@ import { showNotification } from '@/stores/notifications-store'
  * offline should read as one warning, not a stack of three.
  */
 export const SESSION_SAVE_FAILURE_CHANNEL = 'session-save'
-
-export const SESSION_SAVE_FAILURE_MESSAGE =
-  'Your run was scored, but it could not be saved to your account. Check your connection and try another run.'
 
 /**
  * Bumped whenever a run's practice is credited: a session record lands, or
@@ -192,7 +190,7 @@ export async function saveSessionRecord(
 function reportSessionSaveFailure(error: unknown): void {
   console.warn('[session] the run could not be saved:', error)
   try {
-    showNotification(SESSION_SAVE_FAILURE_MESSAGE, 'warning', {
+    showNotification(APP_NOTICES.runNotSaved, 'warning', {
       channel: SESSION_SAVE_FAILURE_CHANNEL,
     })
   } catch {

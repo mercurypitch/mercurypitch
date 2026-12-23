@@ -19,6 +19,7 @@ import { createSignal } from 'solid-js'
 import { micManager } from '@/lib/mic-manager'
 import { createPersistedSignal } from '@/lib/storage'
 import { showNotification } from './notifications-store'
+import { VOICE_REST } from './voice-rest.messages'
 
 /** 'practice' counts singing; 'break' counts silence. */
 export type PracticePhase = 'practice' | 'break'
@@ -109,21 +110,17 @@ export function skipPracticeTimerPhase(): void {
 }
 
 function announceBreakDue(): void {
-  const sung = practiceIntervalMin()
-  const rest = breakIntervalMin()
   showNotification(
-    `${sung} minutes of singing. Rest your voice for ${rest}. The timer resumes when you stop.`,
+    VOICE_REST.due(practiceIntervalMin(), { rest: breakIntervalMin() }),
     'warning',
     { channel: PRACTICE_TIMER_CHANNEL },
   )
 }
 
 function announceBreakOver(): void {
-  showNotification(
-    `Break over: your voice has had ${breakIntervalMin()} minutes off. Ready when you are.`,
-    'success',
-    { channel: PRACTICE_TIMER_CHANNEL },
-  )
+  showNotification(VOICE_REST.over(breakIntervalMin()), 'success', {
+    channel: PRACTICE_TIMER_CHANNEL,
+  })
 }
 
 /**

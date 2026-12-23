@@ -29,12 +29,14 @@ import type { BundledExample } from './bundled-examples'
 import type { DemoSongManifest } from './demo-song'
 import { demoIsPlayable } from './demo-song'
 
-/** The group every example lands in. Matched by name — ids are db-generated. */
-export const EXAMPLES_GROUP_NAME = 'Examples'
-
 // What makes a row an example lives in lib, so the session store's boot
-// prune can ask the same question without importing this feature.
-export { EXAMPLE_PROVIDER, isExampleSession } from '@/lib/example-session'
+// prune can ask the same question without importing this feature. The name
+// of their group is there too, for the screens that draw it.
+export {
+  EXAMPLE_PROVIDER,
+  EXAMPLES_GROUP_NAME,
+  isExampleSession,
+} from '@/lib/example-session'
 
 /**
  * A stable creation timestamp per example, so the list orders them the way the

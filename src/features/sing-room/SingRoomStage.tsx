@@ -42,6 +42,7 @@ import type { PremiumExerciseId } from '@/lib/domain/exercise-contracts'
 import { haptics } from '@/lib/haptics'
 import { micManager } from '@/lib/mic-manager'
 import { PREMIUM_EXERCISES } from '@/lib/native-build'
+import { shownMelodyName } from '@/lib/saved-names'
 import { buildMultiOctaveScale, scaleDegreeSet } from '@/lib/scale-data'
 import { exposeForE2E } from '@/lib/test-utils'
 import type { MidiSongPicker } from '@/lib/use-midi-song-picker'
@@ -762,8 +763,10 @@ export const SingRoomStage: Component<SingRoomStageProps> = (props) => {
    * picked — a melody run announced to somebody the brief opens as a free
    * tracker with no melody at all (§5).
    */
-  const songName = (): string | null =>
-    ctx().melodyLoaded ? (melodyStore.currentMelody()?.name ?? null) : null
+  const songName = (): string | null => {
+    const melody = ctx().melodyLoaded ? melodyStore.currentMelody() : null
+    return melody && shownMelodyName(melody.name)
+  }
 
   const changeKey = (next: string): void => {
     setKeyName(next)

@@ -1,9 +1,11 @@
 import type { Component } from 'solid-js'
+import { shownGroupName } from '@/lib/saved-names'
 import { ConfirmDialog } from './ConfirmDialog'
 import { KARAOKE_STUDIO } from './karaoke-studio.messages'
 
 export interface GroupDeleteTarget {
   id: string
+  /** As it is saved. */
   name: string
   songCount: number
 }
@@ -30,7 +32,7 @@ export const GroupDeleteConfirmDialog: Component<
       busy={props.busy}
       title={KARAOKE_STUDIO.deleteGroupTitle({
         // Closed, with no group to ask about, the dialog draws no title.
-        group: props.target?.name ?? 'group',
+        group: shownGroupName(props.target?.name ?? 'group'),
       })}
       message={
         <>

@@ -53,6 +53,8 @@ vi.mock('./settings/account-state', () => ({
 }))
 
 import { setAppLocale } from '@/lib/i18n/locale'
+import { setGameState, setSelectedSongName } from '@/stores/falling-notes-store'
+import { holdsPlain } from '@/tests/helpers/plain-letters'
 import { outsideMessages, plainEnglish } from '@/tests/helpers/pseudo-sweep'
 import { communityLine, guitarLine, karaokeLine, leaguesLine, legendLine, pianoLine, settingsLine, } from './more-lines'
 import { MoreSheet } from './MoreSheet'
@@ -119,6 +121,8 @@ beforeEach(() => {
 afterEach(() => {
   view?.unmount()
   view = null
+  setGameState('idle')
+  setSelectedSongName('')
 })
 
 describe('the More sheet in the pseudo-language', () => {
@@ -145,6 +149,20 @@ describe('the More sheet in the pseudo-language', () => {
     const left = plainEnglish(sheet)
     expect(left.filter((text) => !DEVELOPER.test(text))).toEqual([])
     expect(left).toHaveLength(2)
+  })
+
+  it("names a scale the library starts with in the layer's words, and a song as the player did", () => {
+    const piano = (): string =>
+      document.querySelector('[data-more-item="piano"] .mp-more-row__state')
+        ?.textContent ?? ''
+    openSheet()
+    setGameState('paused')
+    setSelectedSongName('Clair de Lune')
+    expect(piano()).toContain('Clair de Lune')
+
+    setSelectedSongName('G Major Scale (G2)')
+    expect(piano()).toContain('G2')
+    expect(holdsPlain(piano())).toBe(false)
   })
 
   it("says the Account row's line in the layer's words, signed in or not", () => {

@@ -90,6 +90,14 @@ describe('the phone Piano stage in the pseudo-language', () => {
     ])
   })
 
+  it('names a scale the library starts with in the language shown', () => {
+    setSelectedSongName('C Major Scale (C4)')
+    const root = stage()
+    setAppLocale('en-XA')
+
+    expect(swept(root)).toEqual([14, []])
+  })
+
   it('says in the language then shown that the microphone did not open', async () => {
     stage({
       fallingNotes: fallingNotesAt({

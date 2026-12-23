@@ -52,7 +52,7 @@ import { forgetAsked, neverAsked } from '@/tests/helpers/messages-asked'
 import { plainIn } from '@/tests/helpers/plain-letters'
 import { ShazamListen } from '../ShazamListen'
 import { ShazamResults } from '../ShazamResults'
-import { openResults, openSing } from './sing-view.fixture'
+import { finds, openResults, openSing } from './sing-view.fixture'
 
 /** The songs the matcher's stand-in finds, whatever the language. */
 const SONGS = [
@@ -105,6 +105,27 @@ describe("the studio's Sing view in the pseudo-language", () => {
       expect(plain().length).toBeGreaterThan(2)
       setAppLocale('en-XA')
       expect(plain()).toEqual([])
+    },
+  )
+
+  it.each([
+    ['a scale the library starts with', 'a-melody', 'C Major Scale (C4)'],
+    ['a song that came without a name', 'nameless', 'Unknown'],
+  ])(
+    "names %s in the layer's words, as it listens and after",
+    async (_, id, name) => {
+      finds([id, name, 90], [id, name, 60])
+      try {
+        await openSing(ShazamListen, 'singing')
+        openResults(ShazamResults)
+        const named = (): number =>
+          document.body.innerHTML.split(name).length - 1
+        expect(named()).toBeGreaterThan(3)
+        setAppLocale('en-XA')
+        expect([named(), plain()]).toEqual([0, []])
+      } finally {
+        finds()
+      }
     },
   )
 

@@ -135,6 +135,11 @@ function isPublicFreeBackground(
   )
 }
 
+/**
+ * The line under a room's name, for the rooms of the website's lists. The
+ * rooms a phone lists take theirs from room-pictures.messages.ts, the Mercury
+ * Theatre's "Included stage" with them.
+ */
 function descriptionFor(background: BackgroundDefinition): string {
   switch (background.edition) {
     case 'core':

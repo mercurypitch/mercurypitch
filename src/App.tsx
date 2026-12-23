@@ -6,14 +6,15 @@
 import type { Component } from 'solid-js'
 import { createEffect, createMemo, createSignal, ErrorBoundary, For, on, onCleanup, onMount, Show, Suspense, untrack, } from 'solid-js'
 import { lazy } from 'solid-js'
-import { Dynamic, Portal } from 'solid-js/web'
+import { Dynamic } from 'solid-js/web'
 import { VerifyEmailBanner } from '@/components/account/VerifyEmailBanner'
 import { AppSidebar } from '@/components/AppSidebar'
 import { ComposeMobileToolbar } from '@/components/compose/ComposeMobileToolbar'
+import { CONTROL_NAMES } from '@/components/control-names.messages'
 import { DatabaseLifecycleNotice } from '@/components/DatabaseLifecycleNotice'
 import { FocusMode } from '@/components/FocusMode'
 import { HistoryCanvas } from '@/components/HistoryCanvas'
-import { Drum, Music, MusicBoard, MusicNote, PianoKeys, SlidersHorizontal, Split, Voice, X, } from '@/components/icons'
+import { Drum, Music, MusicBoard, MusicNote, PianoKeys, SlidersHorizontal, Split, } from '@/components/icons'
 import KeyboardShortcutOverlay from '@/components/KeyboardShortcutOverlay'
 import { LibraryModal } from '@/components/LibraryModal'
 import { MicHandoffPrompt } from '@/components/MicHandoffPrompt'
@@ -46,7 +47,6 @@ import { consumeRunParked, nativeShellApi, nativeSkipTarget, } from '@/stores/na
 import { AppNavTabs } from './components'
 import { BottomTabBar } from './components/mobile/BottomTabBar'
 import { SingingMobileStage } from './components/mobile/SingingMobileStage'
-import { useFocusTrap } from './lib/use-focus-trap'
 import { isNarrow, isPhoneStage } from './lib/use-viewport'
 import { installAutoResume } from './lib/uvr-auto-resume'
 
@@ -167,97 +167,6 @@ const NativeProgressPage: Component = NATIVE_PROGRESS
   ? () => <Dynamic component={nativeShellApi()?.progressPage} />
   : () => null
 
-const VoiceConstellationLoadingShell: Component<{ onClose: () => void }> = (
-  props,
-) => {
-  let dialog: HTMLDivElement | undefined
-  let closeButton: HTMLButtonElement | undefined
-  useFocusTrap(() => dialog, {
-    isOpen: () => true,
-    onClose: () => props.onClose(),
-    initialFocus: () => closeButton,
-  })
-
-  return (
-    <Portal>
-      <div
-        ref={dialog}
-        class={styles.voiceConstellationRouteCurtain}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="voice-constellation-loading-title"
-        tabindex="-1"
-      >
-        <div class={styles.voiceConstellationRouteCard}>
-          <span aria-hidden="true">
-            <Voice />
-          </span>
-          <div>
-            <h2 id="voice-constellation-loading-title">
-              Opening your voice constellation
-            </h2>
-            <p role="status" aria-live="polite">
-              Restoring your saved Voice Mirror history…
-            </p>
-          </div>
-          <button
-            ref={closeButton}
-            type="button"
-            onClick={() => props.onClose()}
-            aria-label="Cancel opening voice constellation"
-          >
-            <X />
-          </button>
-        </div>
-      </div>
-    </Portal>
-  )
-}
-
-const VoiceConstellationRouteError: Component<{ onClose: () => void }> = (
-  props,
-) => {
-  let dialog: HTMLDivElement | undefined
-  let closeButton: HTMLButtonElement | undefined
-  useFocusTrap(() => dialog, {
-    isOpen: () => true,
-    onClose: () => props.onClose(),
-    initialFocus: () => closeButton,
-  })
-
-  return (
-    <Portal>
-      <div
-        ref={dialog}
-        class={styles.voiceConstellationRouteCurtain}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="voice-constellation-load-error"
-        tabindex="-1"
-      >
-        <div class={styles.voiceConstellationRouteCard}>
-          <span aria-hidden="true">
-            <Voice />
-          </span>
-          <div>
-            <h2 id="voice-constellation-load-error">
-              The constellation could not open
-            </h2>
-            <p>Close this view and try again.</p>
-          </div>
-          <button
-            ref={closeButton}
-            type="button"
-            onClick={() => props.onClose()}
-            aria-label="Close voice constellation"
-          >
-            <X />
-          </button>
-        </div>
-      </div>
-    </Portal>
-  )
-}
 import './styles/guitar-practice.css'
 import './components/AppHeader.css'
 import { AuthModal } from '@/components/account/AuthModal'
@@ -326,6 +235,7 @@ import type { TourHandoff } from '@/features/tours/room-tour'
 import { hasRoomTour, provideTourHandoff, startRoomTour, } from '@/features/tours/room-tour'
 import { TourChipHost } from '@/features/tours/TourChipHost'
 import { TourScreenHost } from '@/features/tours/TourScreenHost'
+import { VoiceConstellationLoadingShell, VoiceConstellationRouteError, } from '@/features/voice-constellation/ConstellationCurtain'
 import { leaveVoiceConstellation } from '@/features/voice-constellation/navigation'
 import { useVoiceConstellationIsolation } from '@/features/voice-constellation/useVoiceConstellationIsolation'
 import { bottomHudVisible } from '@/features/voice-control/hud-placement'
@@ -344,6 +254,7 @@ import { routeSuppressesAnnouncement } from '@/features/whats-new/whats-new-rele
 import { WhatsNewPage } from '@/features/whats-new/WhatsNewPage'
 import { clampLoopB, isSeekOutsideLoop, shouldLoopBack } from '@/lib/ab-loop'
 import { trackEvent } from '@/lib/analytics'
+import { APP_NOTICES } from '@/lib/app-notices.messages'
 import type { InstrumentType } from '@/lib/audio-engine'
 import { audioRegistry } from '@/lib/audio-registry'
 import { activateAudioPlayback } from '@/lib/audio-unlock'
@@ -1392,11 +1303,9 @@ const AppShell: Component<AppProps> = (props) => {
         onBlocked: () => {
           const reason = localSaveNavigationReason()
           if (reason === null)
-            showNotification(
-              'Please wait while this take finishes saving on this device.',
-              'info',
-              { channel: 'voice-take-save' },
-            )
+            showNotification(APP_NOTICES.takeSaving, 'info', {
+              channel: 'voice-take-save',
+            })
           else showNotification(reason, 'info', { channel: 'local-save-held' })
         },
         onResolved,
@@ -2631,7 +2540,7 @@ const AppShell: Component<AppProps> = (props) => {
     // transport, so an imported MIDI played at whatever BPM was already set
     // (the 60 default on a fresh session) — audibly wrong for the whole song.
     if (songBpm > 0) setBpm(songBpm)
-    showNotification(`Loaded "${name}" (${items.length} notes)`, 'success')
+    showNotification(APP_NOTICES.songLoaded(items.length, { name }), 'success')
   }
 
   const singingPicker = useMidiSongPicker<MelodyItem>({
@@ -3515,7 +3424,7 @@ const AppShell: Component<AppProps> = (props) => {
             target.focus()
           }}
         >
-          Skip to main content
+          {CONTROL_NAMES.skipToMain}
         </a>
         {/* The opening — MercuryPitch's curtain-up. Sits above the flow
             and the app (z 9500): both mount beneath it and are revealed

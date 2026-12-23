@@ -4,6 +4,7 @@
 
 import { createSignal } from 'solid-js'
 import { recordActivity } from '@/db/services/user-activity-service'
+import { APP_NOTICES } from '@/lib/app-notices.messages'
 import { buildMultiOctaveScale } from '@/lib/scale-data'
 import type { MelodyData, MelodyItem, MelodyKind, MelodyNote, PlaybackSession, ScaleDegree, SessionItem, UnifiedLibrary, } from '@/types'
 import { showNotification } from './notifications-store'
@@ -135,9 +136,7 @@ function _writeLibraryNow(): void {
           err.name === 'NS_ERROR_DOM_QUOTA_REACHED')) ||
       /quota/i.test(String(err))
     showNotification(
-      quota
-        ? 'Browser storage is full: recent melody changes could not be saved. Free up space to keep your edits.'
-        : 'Could not save melody changes to browser storage.',
+      quota ? APP_NOTICES.melodiesFull : APP_NOTICES.melodiesNotSaved,
       'warning',
       { channel: 'melody-storage-quota' },
     )

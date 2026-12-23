@@ -37,7 +37,9 @@ vi.mock('@/stores/notifications-store', () => ({
   showNotification: mocks.showNotification,
 }))
 
-import { saveSessionRecord, SESSION_SAVE_FAILURE_CHANNEL, SESSION_SAVE_FAILURE_MESSAGE, } from '@/db/services/session-service'
+import { saveSessionRecord, SESSION_SAVE_FAILURE_CHANNEL, } from '@/db/services/session-service'
+import { withLocale } from '@/lib/i18n/testing'
+import { holdsPlain } from './helpers/plain-letters'
 
 const payload = {
   melodyName: 'Challenge: Held Note',
@@ -64,10 +66,18 @@ describe('saveSessionRecord', () => {
     expect(saved).toBeNull()
     expect(mocks.showNotification).toHaveBeenCalledTimes(1)
     expect(mocks.showNotification).toHaveBeenCalledWith(
-      SESSION_SAVE_FAILURE_MESSAGE,
+      'Your run was scored, but it could not be saved to your account. Check your connection and try another run.',
       'warning',
       { channel: SESSION_SAVE_FAILURE_CHANNEL },
     )
+  })
+
+  it('says so in the language of the moment', async () => {
+    mocks.create.mockRejectedValue(new Error('offline'))
+    await withLocale('en-XA', () => saveSessionRecord(payload, 'user-1'))
+    const [said] = mocks.showNotification.mock.calls[0] as [string]
+    expect(said).not.toBe('')
+    expect(holdsPlain(said)).toBe(false)
   })
 
   it('stays quiet when nobody is signed in', async () => {

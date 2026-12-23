@@ -21,6 +21,7 @@
 // at RUNTIME to apply a position, so a value import here would close a cycle
 // around two module-level `createPersistedSignal` calls. Types are erased.
 import type { SensitivityPreset, SettingsConfig } from '@/stores/settings-store'
+import { SENSITIVITY_NAMES } from './sensitivity-names.messages'
 
 /**
  * The three rooms. Lives here rather than in the store because the store now
@@ -185,14 +186,9 @@ export function sensitivityPositionForConfig(
   return best
 }
 
-const PRESET_LABELS: Record<SensitivityPreset, string> = {
-  quiet: 'Quiet',
-  home: 'Home',
-  noisy: 'Noisy',
-}
-
+/** A room's name, in the app's language: read it where it is drawn. */
 export function sensitivityPresetLabel(preset: SensitivityPreset): string {
-  return PRESET_LABELS[preset]
+  return SENSITIVITY_NAMES[preset]
 }
 
 /**
@@ -204,12 +200,15 @@ export function sensitivityPresetLabel(preset: SensitivityPreset): string {
 export function describeSensitivityPosition(position: number): string {
   const at = clampPosition(position)
   const exact = SENSITIVITY_STOPS.find((stop) => stop.position === at)
-  if (exact !== undefined) return PRESET_LABELS[exact.preset]
+  if (exact !== undefined) return SENSITIVITY_NAMES[exact.preset]
 
   // Clamped into the stops' own range and equal to none of them, so it lies
   // strictly inside exactly one gap — no fallback branch to leave untested.
   const upperIndex = SENSITIVITY_STOPS.findIndex((stop) => stop.position > at)
   const lower = SENSITIVITY_STOPS[upperIndex - 1]!
   const upper = SENSITIVITY_STOPS[upperIndex]!
-  return `Between ${PRESET_LABELS[lower.preset]} and ${PRESET_LABELS[upper.preset]}`
+  return SENSITIVITY_NAMES.between({
+    a: SENSITIVITY_NAMES[lower.preset],
+    b: SENSITIVITY_NAMES[upper.preset],
+  })
 }

@@ -13,6 +13,7 @@ import { DEBUG_TOOLS } from '@/lib/debug-tools'
 import { isDemoSessionId } from '@/lib/example-session'
 import { KARAOKE_SONG_CARD } from '@/lib/karaoke-song-card.messages'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { shownMatchName } from '@/lib/saved-names'
 import { getFingerprintIndex } from '@/lib/shazam/melody-fingerprints'
 import type { LivePitchContour, MatchCandidate } from '@/lib/shazam/types'
 import { KARAOKE_SING } from './karaoke-sing.messages'
@@ -114,8 +115,8 @@ export function ShazamResults(props: ShazamResultsProps) {
                     >
                       {confidenceLabel(candidate.confidence)}
                     </span>
-                    <span class={styles.name} title={candidate.name}>
-                      {candidate.name}
+                    <span class={styles.name} title={shownMatchName(candidate)}>
+                      {shownMatchName(candidate)}
                     </span>
                     <span
                       class={`${styles.sourceBadge} ${isStem ? styles.sourceStem : styles.sourceMelody}`}
