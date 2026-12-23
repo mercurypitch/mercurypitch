@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-globals -- fake-indexeddb stands in for the browser's */
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DexieAdapter, MERCURY_PITCH_DB_NAME, } from '@/db/adapters/dexie-adapter'
