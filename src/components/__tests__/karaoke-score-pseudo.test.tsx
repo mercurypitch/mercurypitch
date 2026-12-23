@@ -126,6 +126,17 @@ describe('the score card in the pseudo-language', () => {
     expect(card.querySelector('.sm-mic-grade')?.textContent).toBe(grade)
   })
 
+  it.each(['song', 'little'] as const)(
+    'turns every word of a card with no score: %s',
+    (why) => {
+      const card = scoreCard('idle', null, why)
+      // Its name, its cross, its heading, the reason, Close.
+      expect(plainEnglish(card).length).toBeGreaterThanOrEqual(5)
+      setAppLocale('en-XA')
+      expect(plainEnglish(card)).toEqual([])
+    },
+  )
+
   it.each(Object.entries(REPLAYS))(
     'turns every line about %s',
     async (_, replay) => {
@@ -139,6 +150,10 @@ describe('the score card in the pseudo-language', () => {
 
   it('draws every message, on each device', async () => {
     forgetAsked()
+    for (const why of ['song', 'little'] as const) {
+      scoreCard('idle', null, why)
+      cleanup()
+    }
     for (const grade of GRADES) {
       scoreCard('idle', { ...SCORE, grade })
       cleanup()

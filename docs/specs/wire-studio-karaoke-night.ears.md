@@ -151,3 +151,20 @@ the parameter shall change nothing. **IF** the link names a `session` or a
 `song`, **THEN** that song shall be staged and `sing` ignored. Verified by
 `karaoke-night-link.test.ts`, `KaraokeNightApp.test.tsx`,
 `enter-stop.test.ts` and `karaoke-mic-ask.spec.ts`.
+
+### REQ-SKL-016 — The score at the end of a song is the singer's
+
+**WHEN** a song sung with the microphone on stops, at its end or by Stop, the
+system shall judge the whole run again at the delay that fits it best, for a
+device whose microphone delay was never measured, and show the score of that.
+**IF** what the microphone heard was the song from the speakers more than a
+singer, or too little singing to judge (under 60 judged moments, four or five
+seconds of it in the example songs), **THEN** the card shall say so in the
+score's place, with no grade and no number, and nothing shall count as a
+score: not the account's record, the playlist's, the voice history's or
+analytics. The first verse's score (`FirstVerse.tsx`) shall be held to the
+same judge. A singer whose microphone hears nothing in the song's rests, as
+with headphones on, shall be taken for the song only when 60% or more of what
+is on its note is within 10 cents of it. Verified by `whose-voice.test.ts`,
+`heard-run.test.ts`, `useStemMixerMicController.test.ts`,
+`StemMixerRunEnd.test.tsx` and `karaoke-end-score.spec.ts`.

@@ -37,6 +37,15 @@ const EN = {
     C: 'Getting there',
     D: 'Keep practicing',
   }),
+  // Instead of the grade, the percentage and the pills, for a run nobody can
+  // be scored on, and why: the speakers came in louder than the singer, or
+  // next to nothing did.
+  noScore: 'No score this time',
+  noScoreWhy: select({
+    song: 'The microphone heard the song more than you. Headphones fix that.',
+    little:
+      'The microphone heard very little singing. Get closer, or sing a bit longer.',
+  }),
   // Under the percentage.
   accuracy: 'pitch accuracy',
   // Three pills, each after its number.
@@ -99,6 +108,7 @@ export type KaraokeScoreMessages = typeof EN
  *
  *   verdict       under the letter, on one line: Inter 600 at 16.8 px in
  *                 capitals, 0.34 px apart (10.59 px a character)
+ *   noScore       in the verdict's place
  *   accuracy      under the percentage, on one line: Inter 400 at 14.4 px
  *                 (7.11)
  *   notesHit, inTune, deviation
@@ -113,10 +123,11 @@ export type KaraokeScoreMessages = typeof EN
  *   replayHeading over the replay's line: 266.6 px of Inter 750 at 10.88 px
  *                 in capitals, 1.31 px apart (7.98)
  *
- * The lines about the replay wrap.
+ * The lines about the replay wrap, and so do those of noScoreWhy.
  */
 const BUDGETS = {
   verdict: 27,
+  noScore: 27,
   accuracy: 42,
   notesHit: 24,
   inTune: 22,

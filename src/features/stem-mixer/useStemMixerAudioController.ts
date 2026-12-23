@@ -178,7 +178,8 @@ export interface StemMixerAudioDeps {
   resetMicPitchHistory: () => void
 
   // Scoring (called by handleStop / handleRestart)
-  computeScore: () => MicScore
+  /** The score of the run that stops here, or null for one that has none. */
+  computeScore: () => MicScore | null
   setScore: Setter<MicScore | null>
   setShowScore: Setter<boolean>
   resetScore: () => void
@@ -2113,6 +2114,7 @@ export const useStemMixerAudioController = (
         deps.onScoreCreated?.(s)
       }
       deps.setScore(s)
+      // With no score the card says why there is none.
       deps.setShowScore(true)
     }
     deps.onPlaybackStopped?.(completedScore)
