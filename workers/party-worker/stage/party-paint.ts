@@ -68,13 +68,13 @@ export interface PartySinger {
   readonly now: number
 }
 
-/** A microphone, `size` tall, its right edge at `right`. */
+/** A microphone, `size` tall, its left edge at `left`. */
 function drawMic(
   ctx: CanvasRenderingContext2D,
-  at: { readonly right: number; readonly middle: number },
+  at: { readonly left: number; readonly middle: number },
   size: number,
 ): void {
-  const x = at.right - size * 0.3
+  const x = at.left + size * 0.33
   const top = at.middle - size / 2
   ctx.fillStyle = TV_STAGE_COLORS.sung
   ctx.strokeStyle = TV_STAGE_COLORS.sung
@@ -102,10 +102,11 @@ function drawSinger(
   if (listening) {
     ctx.fillStyle = TV_STAGE_COLORS.sung
     ctx.font = stageFont(700, 64 * unit)
-    if (score === null) drawMic(ctx, { right, middle }, 56 * unit)
-    else ctx.fillText(`${score}%`, right, middle)
     // Room for three digits, so the name stands still from the first note on.
-    right -= ctx.measureText('100%').width + 28 * unit
+    const left = right - ctx.measureText('100%').width
+    if (score === null) drawMic(ctx, { left, middle }, 52 * unit)
+    else ctx.fillText(`${score}%`, right, middle)
+    right = left - 28 * unit
   }
   if (singer === '') return
   ctx.fillStyle = SINGER_COLOR

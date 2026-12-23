@@ -24,7 +24,7 @@
 
 import { createPitchCompareEngine, foldCentsToOctave, } from '@/lib/pitch-compare-engine'
 import type { TvStageNote, TvStageReading } from '@/lib/tv-stage/protocol'
-import type { FinePitch } from './stage-song'
+import type { FinePitch } from './fine-pitches'
 
 /** The delays tried, in seconds. */
 const LAGS = Array.from({ length: 18 }, (_, n) => n * 0.04)

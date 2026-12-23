@@ -290,7 +290,7 @@ function drawGuideNames(
   ctx.font = stageFont(600, 32 * unit)
   ctx.textAlign = 'left'
   ctx.textBaseline = 'bottom'
-  ctx.fillStyle = 'rgba(238, 228, 255, 0.42)'
+  ctx.fillStyle = 'rgba(238, 228, 255, 0.52)'
   for (const c of cs(band)) {
     ctx.fillText(
       noteName(c),
@@ -409,7 +409,7 @@ function trailRuns(
 
 /** The dark edge round the curve: how wide, in units, and how dark. */
 const SOFT = [8.5, 0.32] as const
-const FIRM = [10.5, 0.8] as const
+const FIRM = [12, 0.85] as const
 
 /** Draws the singer's curve, fading behind the marker; says where it ends. */
 function drawTrail(
@@ -439,7 +439,9 @@ function drawTrail(
       }
     }
     const color = VERDICT_COLORS[verdict]
-    const glow = fadeBehind(ctx, lane, color.glow)
+    // What was sung on a note stays as clear as the note, to the lane's end.
+    const past = verdict === 'hit' ? 0.85 : 0.45
+    const glow = fadeBehind(ctx, lane, color.glow, past)
     // A soft glow, a dark edge that keeps the core clear of a lit note under
     // it, and the bright core. On the note, the note's own light is the
     // glow, so the curve's is kept low, and the edge is a firm one: core and
@@ -450,10 +452,10 @@ function drawTrail(
     const layers = [
       [glow, 18, 0.28 * soft],
       [
-        fadeBehind(ctx, lane, '10, 6, 22'),
+        fadeBehind(ctx, lane, '10, 6, 22', past),
         ...(verdict === 'hit' ? FIRM : SOFT),
       ],
-      [fadeBehind(ctx, lane, color.core), 5.5, 1],
+      [fadeBehind(ctx, lane, color.core, past), 5.5, 1],
     ] as const
     for (const [style, width, alpha] of layers) {
       ctx.strokeStyle = style
@@ -466,15 +468,17 @@ function drawTrail(
   return last === null || lastAt === null ? null : { point: last, at: lastAt }
 }
 
-/** A colour that fades out toward the lane's left end, behind the marker. */
+/** A colour that fades out toward the lane's left end, behind the marker;
+ * `past` is what is left of it halfway there. */
 function fadeBehind(
   ctx: CanvasRenderingContext2D,
   lane: LaneGeometry,
   rgb: string,
+  past: number,
 ): CanvasGradient {
   return horizontalGradient(ctx, lane.panel.x, lane.nowX, [
     [0, `rgba(${rgb}, 0)`],
-    [0.55, `rgba(${rgb}, 0.45)`],
+    [0.55, `rgba(${rgb}, ${String(past)})`],
     [1, `rgba(${rgb}, 1)`],
   ])
 }
