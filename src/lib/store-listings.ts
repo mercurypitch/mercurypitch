@@ -27,8 +27,9 @@
 //      linked to the listing.
 //
 // GOING LIVE, per store, once it has approved and published the listing:
-//   - App Store: set `appleId` to the numeric Apple ID (App Store Connect >
-//     App Information > Apple ID), then `live: true`.
+//   - App Store: set `live: true`. `appleId` (App Store Connect > App
+//     Information > Apple ID) is there before that, because the app's own
+//     update screen opens the App Store at it.
 //   - Google Play: set `live: true`. The package name is already the
 //     permanent one; store-listings.test.ts checks it against the Android
 //     build (apps/mercurypitch/android/app/build.gradle).
@@ -50,7 +51,7 @@ export interface StoreListings {
 }
 
 export const STORE_LISTINGS: StoreListings = {
-  appStore: { live: false, appleId: '' },
+  appStore: { live: false, appleId: '6810790341' },
   googlePlay: { live: false, packageName: 'com.irchiinnuss.mercurypitch' },
 }
 

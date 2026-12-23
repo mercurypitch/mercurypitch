@@ -32,6 +32,12 @@ describe('store listings config', () => {
     )
   })
 
+  // The app reads it long before the listing is live: its update screen opens
+  // the App Store at it, and no store binary is built without it.
+  it('has the Apple ID the update screen opens the App Store at', () => {
+    expect(STORE_LISTINGS.appStore.appleId).toMatch(/^\d{9,10}$/u)
+  })
+
   it('keeps the placeholder video in one value', () => {
     expect(STORE_PREVIEW_VIDEO_URL).toBe(
       'https://www.youtube.com/watch?v=NSK9kc_0-dw',
