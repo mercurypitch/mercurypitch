@@ -237,6 +237,9 @@ jobs:
       # and archive is checked for it before it is exported or uploaded;
       # apps/mercurypitch/src/ios-device-family.test.ts holds the project.
       ios-device-families: '1'
+      # iPadOS opens the iPhone build all the same, and nobody here has an
+      # iPad, so the iOS job opens it on a simulator and keeps the picture.
+      ios-open-on-ipad: true
       # The release APK was 98.7 MB against the default 100 MB ceiling at
       # mp-v0.8.11, before R8. The owner raised the ceiling to 150 MB on
       # 4 Oct 2026; the warning stays at the default 60 MB, so every run
