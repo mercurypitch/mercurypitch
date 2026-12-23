@@ -17,12 +17,12 @@ import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'
 import { RailSymbol } from './RailSymbol'
 import { SHELL } from './shell.messages'
-import type { RailItem, RailItemId } from './shell-navigation'
+import type { RailItem, RailItemId, StageRoom } from './shell-navigation'
 
 export interface RailProps {
   items: () => RailItem[]
   selected: () => RailItemId
-  stage: () => 'sing' | 'guitar' | 'piano'
+  stage: () => StageRoom
   onPick: (item: RailItem) => void
   /** Minimised-on-scroll: only the current item stays (kit §9). */
   minimised?: () => boolean

@@ -19,7 +19,7 @@
 
 import { closeCloudOffer, cloudOfferOpen, } from '@/features/karaoke-room/cloud-offer-store'
 import type { ActiveTab, PracticeScope } from '@/features/tabs/constants'
-import { TAB_EAR_LAB, TAB_GUITAR, TAB_HOME, TAB_PIANO, TAB_PROGRESS, TAB_SINGING, } from '@/features/tabs/constants'
+import { isTabAvailable, TAB_EAR_LAB, TAB_GUITAR, TAB_HOME, TAB_PIANO, TAB_PROGRESS, TAB_SINGING, } from '@/features/tabs/constants'
 import { navigateTo } from '@/lib/hash-router'
 import { KARAOKE_IMPORT } from '@/lib/native-build'
 import { askRoomBack, nativeRunControls } from '@/stores/native-shell-store'
@@ -44,18 +44,33 @@ export interface RailItem {
   readonly tab: ActiveTab | null
 }
 
-/** Slot two is the scope's instrument (kit contract §9). */
+/** The room behind slot two, and the picture the slot draws for it. */
+export type StageRoom = 'sing' | 'guitar' | 'piano'
+
+/**
+ * Slot two is the scope's instrument (kit contract §9), where this build has
+ * its room. The scope comes with the account, so a phone without the Piano
+ * and Guitar rooms can still be told it practices one: it gets Sing.
+ */
+export function stageFor(scope: PracticeScope): StageRoom {
+  if (scope === 'guitar' && isTabAvailable(TAB_GUITAR)) return 'guitar'
+  if (scope === 'piano' && isTabAvailable(TAB_PIANO)) return 'piano'
+  return 'sing'
+}
+
+const STAGE_TAB: Readonly<Record<StageRoom, ActiveTab>> = {
+  sing: TAB_SINGING,
+  guitar: TAB_GUITAR,
+  piano: TAB_PIANO,
+}
+
 export function stageTabFor(scope: PracticeScope): ActiveTab {
-  if (scope === 'guitar') return TAB_GUITAR
-  if (scope === 'piano') return TAB_PIANO
-  return TAB_SINGING
+  return STAGE_TAB[stageFor(scope)]
 }
 
 /** The second tab's label, the room's name, in the app's language. */
 export function stageLabelFor(scope: PracticeScope): string {
-  if (scope === 'guitar') return SHELL.guitar
-  if (scope === 'piano') return SHELL.piano
-  return SHELL.sing
+  return SHELL[stageFor(scope)]
 }
 
 export function railItems(scope: PracticeScope): RailItem[] {

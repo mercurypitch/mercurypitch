@@ -42,7 +42,7 @@ import type { PlanLayerProps } from '@/features/plan/PlanLayer'
 import { syncPlanForAccount } from '@/features/plan/sync-for-account'
 import type { SingRoomCanvasOptions } from '@/features/sing-room/SingRoomStage'
 import { SingRoomStage } from '@/features/sing-room/SingRoomStage'
-import { IS_NATIVE_BUILD, NATIVE_PROGRESS } from '@/lib/native-build'
+import { IS_NATIVE_BUILD, NATIVE_PROGRESS, PIANO_GUITAR, } from '@/lib/native-build'
 import { consumeRunParked, nativeShellApi, nativeSkipTarget, } from '@/stores/native-shell-store'
 import { AppNavTabs } from './components'
 import { BottomTabBar } from './components/mobile/BottomTabBar'
@@ -4584,34 +4584,41 @@ const AppShell: Component<AppProps> = (props) => {
                   )}
                 </TabErrorBoundary>
               </Show>
-              <Show when={activeTab() === TAB_PIANO}>
-                <TabErrorBoundary tabName={tabLabel(TAB_PIANO)}>
-                  <PianoPage
-                    fallingNotes={fallingNotes}
-                    performance={pianoPerformance}
-                    volume={savedVol}
-                    onVolumeChange={(vol) => {
-                      setSavedVol(vol)
-                      audioEngine?.setVolume(vol / 100)
-                    }}
-                    loopEnabled={loopEnabled}
-                    loopA={loopA}
-                    loopB={loopB}
-                    onSetLoopA={handleSetLoopA}
-                    onSetLoopB={handleSetLoopB}
-                    onToggleLoop={handleToggleLoop}
-                    onClearLoop={handleClearLoop}
-                    onMoveLoopA={handleMoveLoopA}
-                    onMoveLoopB={handleMoveLoopB}
-                    onSeek={handleLoopSeek}
-                  />
-                </TabErrorBoundary>
-              </Show>
-              <Show when={activeTab() === TAB_GUITAR}>
-                <TabErrorBoundary tabName={tabLabel(TAB_GUITAR)}>
-                  <GuitarPage volume={savedVol} setVolume={setSavedVol} />
-                </TabErrorBoundary>
-              </Show>
+              {/* A ternary, not a Show, as above: PIANO_GUITAR is a
+                  compile-time constant, so a phone build without the two
+                  rooms carries neither page. */}
+              {PIANO_GUITAR ? (
+                <>
+                  <Show when={activeTab() === TAB_PIANO}>
+                    <TabErrorBoundary tabName={tabLabel(TAB_PIANO)}>
+                      <PianoPage
+                        fallingNotes={fallingNotes}
+                        performance={pianoPerformance}
+                        volume={savedVol}
+                        onVolumeChange={(vol) => {
+                          setSavedVol(vol)
+                          audioEngine?.setVolume(vol / 100)
+                        }}
+                        loopEnabled={loopEnabled}
+                        loopA={loopA}
+                        loopB={loopB}
+                        onSetLoopA={handleSetLoopA}
+                        onSetLoopB={handleSetLoopB}
+                        onToggleLoop={handleToggleLoop}
+                        onClearLoop={handleClearLoop}
+                        onMoveLoopA={handleMoveLoopA}
+                        onMoveLoopB={handleMoveLoopB}
+                        onSeek={handleLoopSeek}
+                      />
+                    </TabErrorBoundary>
+                  </Show>
+                  <Show when={activeTab() === TAB_GUITAR}>
+                    <TabErrorBoundary tabName={tabLabel(TAB_GUITAR)}>
+                      <GuitarPage volume={savedVol} setVolume={setSavedVol} />
+                    </TabErrorBoundary>
+                  </Show>
+                </>
+              ) : null}
             </main>
           </div>
         </Show>

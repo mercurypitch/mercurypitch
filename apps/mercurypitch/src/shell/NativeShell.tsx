@@ -61,7 +61,8 @@ import { openSignIn } from './settings/sign-in-state'
 import { SignInSheet } from './settings/SignInSheet'
 import { VoiceprintAskSheet } from './settings/VoiceprintAsk'
 import { mirrorShellChrome } from './shell-attributes'
-import { goToTab, performBack, railItems, returnToRun, selectedRailItem, shellBackHost, } from './shell-navigation'
+import type { StageRoom } from './shell-navigation'
+import { goToTab, performBack, railItems, returnToRun, selectedRailItem, shellBackHost, stageFor, } from './shell-navigation'
 import { ShellCloudOffer } from './ShellCloudOffer'
 import { ShellRoot } from './ShellRoot'
 import type { ShellScreensProps } from './ShellScreens'
@@ -285,8 +286,7 @@ export const NativeShell: Component = () => {
   const scope = () => practiceScope()
   const items = () => railItems(scope())
   const selected = () => selectedRailItem(currentTab(), scope())
-  const stage = (): 'sing' | 'guitar' | 'piano' =>
-    scope() === 'guitar' ? 'guitar' : scope() === 'piano' ? 'piano' : 'sing'
+  const stage = (): StageRoom => stageFor(scope())
 
   // A room that registered controls is a room the shell can put a header on:
   // the chip's name and the gear's sheet both come from it. Today only the
