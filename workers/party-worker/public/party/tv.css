@@ -269,8 +269,17 @@ p {
   display: none;
 }
 #best-orb {
-  margin: 5.6vw 0;
+  margin: 5.2vw 0 4.9vw;
   font-size: 15vw;
+}
+/* As large as on the screen after a song, where the orb is larger. */
+#best-orb .orb-unit {
+  font-size: 0.098em;
+}
+.best-label {
+  font-size: 1.4vw;
+  font-weight: 600;
+  color: var(--warm);
 }
 .best-singer {
   margin-top: 0;
@@ -299,11 +308,17 @@ p {
 .set-list:empty {
   display: none;
 }
+/* Lower than the orb: the corner over it is for a portrait and the last
+   fireworks (client/score-show.ts). */
 .best + .set-list {
+  position: relative;
+  top: 4.2vw;
   width: 50vw;
 }
 .best.is-hidden + .set-list {
+  top: 0;
   width: 64vw;
+  margin-top: 3vw;
 }
 .best + .set-list.is-long {
   width: 78vw;
@@ -358,6 +373,9 @@ p {
 }
 .set-list .hit:empty {
   display: none;
+}
+.set-list .is-unscored {
+  color: var(--ink-2);
 }
 
 .player-box {
