@@ -126,7 +126,7 @@ function renderNow(state: PublicState): void {
     ? ''
     : '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>'
   const hint = waiting
-    ? '<div class="now-hint">Starts when someone presses OK on the TV.</div>'
+    ? '<div class="now-hint">Waiting for OK on the TV</div>'
     : ''
   // The singer may pause or skip their own song, a host any.
   const buttons = mine || isHost() ? playbackButtons(state, current) : ''

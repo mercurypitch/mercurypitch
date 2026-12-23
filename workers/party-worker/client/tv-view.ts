@@ -61,15 +61,12 @@ function songsWaiting(party: PublicState | null): number {
 }
 
 function joinTitle(view: TvView): string {
-  if (view.hostCode) return 'Scan to run the party'
-  if (view.screen === 'idle') {
-    return view.party !== null && view.party.history.length > 0
-      ? 'Scan to add the next song'
-      : 'Scan to add the first song'
-  }
-  return songsWaiting(view.party) > 0
-    ? 'Scan to add yours'
-    : 'Scan to add songs'
+  if (view.hostCode) return 'Scan to host'
+  if (songsWaiting(view.party) > 0) return 'Scan to add yours'
+  if (view.screen !== 'idle') return 'Scan to add songs'
+  return view.party !== null && view.party.history.length > 0
+    ? 'Scan to add the next song'
+    : 'Scan to add the first song'
 }
 
 /** The stage is free, and the first song waiting is still on a phone. */
@@ -225,7 +222,7 @@ function renderPills(view: TvView): void {
   pill(
     'pill-ok',
     !lobby,
-    `${plays ? ' shows-play' : ''}${playing && view.stuck ? ' is-primary' : ''}`,
+    `${plays ? ' shows-play' : ''}${playing && plays ? ' is-primary' : ''}`,
   )
   setText('pill-skip-label', view.skipArmed ? 'Press again to skip' : 'Skip')
   pill('pill-skip', !lobby, view.skipArmed ? ' is-armed' : '')
