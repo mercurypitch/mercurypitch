@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { NARROW_RANGE_SEMITONES, pickFirstStop, WEAK_SCORE, } from '@/features/onboarding/first-stop'
+import { drillNamed } from '@/lib/domain/drill-names'
 import type { AccuracyResult, MirrorResult, RangeResult, SteadinessResult, } from '@/lib/mirror/metrics'
 import { voiceTypeHint } from '@/lib/mirror/metrics'
 
@@ -180,5 +181,32 @@ describe('pickFirstStop', () => {
 
     expect(new Set(reasons).size).toBe(5)
     expect(reasons.filter((reason) => reason.includes('—'))).toEqual([])
+  })
+})
+
+describe('drillNamed', () => {
+  const stops = [
+    pickFirstStop(result({ steadiness: steadiness(WEAK_SCORE - 20) })),
+    pickFirstStop(result({ accuracy: accuracy(WEAK_SCORE - 20) })),
+    pickFirstStop(result({ range: range(NARROW_RANGE_SEMITONES - 1) })),
+    pickFirstStop(result()),
+    pickFirstStop(null),
+  ]
+
+  it('gives every stop in Exercises a drill', () => {
+    const inExercises = stops.filter((stop) => stop.room === 'exercises')
+    expect(inExercises.map(({ detail }) => drillNamed(detail))).toEqual([
+      'long-note',
+      'interval-trainer',
+    ])
+  })
+
+  it('has none for a stop anywhere else, or for a name it does not know', () => {
+    for (const stop of stops.filter(({ room }) => room !== 'exercises')) {
+      expect(drillNamed(stop.detail), stop.room).toBeUndefined()
+    }
+    // A name kept by an older plan, or one that is any object's own.
+    expect(drillNamed('Steady the wobble')).toBeUndefined()
+    expect(drillNamed('constructor')).toBeUndefined()
   })
 })

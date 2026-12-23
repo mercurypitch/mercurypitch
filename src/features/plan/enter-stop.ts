@@ -12,7 +12,8 @@
 // (startRoomTour), and the plan starts one through the room tour door
 // (src/lib/room-tour-door.ts) rather than importing them. Of the pages,
 // Karaoke Night runs a Merc tour of its own, opened by its address
-// (`?tour=first`); the other pages have none and open plainly.
+// (`?tour=first`); the other pages have none and open plainly. A stop that
+// names a drill opens on it, except on a tour, which shows the list.
 //
 // Before that, a menu that hides the stop's room is made whole, and the person
 // is told. That is `widenMenuFor`, a function of its own and not a part of
@@ -30,9 +31,9 @@ import { isTabVisible } from '@/features/tabs/constants'
 import { startTabTour } from '@/lib/room-tour-door'
 import { showNotification } from '@/stores/notifications-store'
 import { practiceScope, setPracticeScope, uiMode, } from '@/stores/settings-store'
-import { setActiveTab } from '@/stores/ui-store'
+import { setActiveTab, startExercise } from '@/stores/ui-store'
 import type { PlanStop } from './build-plan'
-import { PLAN_DESTS } from './build-plan'
+import { PLAN_DESTS, stopTarget } from './build-plan'
 import { MENU_WHOLE } from './plan-copy'
 
 /** The scope hides this stop's tab, and a whole menu would show it. */
@@ -67,12 +68,16 @@ export const KARAOKE_TOUR_SEARCH = '?tour=first'
  * without one is simply entered.
  */
 export function enterStop(stop: PlanStop, tour = false): void {
-  const { target } = PLAN_DESTS[stop.dest]
+  const target = stopTarget(stop)
   if (target.kind === 'page') {
     const toured = tour && stop.dest === 'karaokeNight'
     window.location.href = toured
       ? `${target.href}${KARAOKE_TOUR_SEARCH}`
       : target.href
+    return
+  }
+  if (target.drill !== undefined && !tour) {
+    startExercise(target.drill)
     return
   }
   setActiveTab(target.tab)

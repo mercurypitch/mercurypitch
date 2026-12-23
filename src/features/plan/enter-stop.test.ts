@@ -30,7 +30,7 @@ import { provideRoomTourDoor } from '@/lib/room-tour-door'
 import type * as AppStoreModule from '@/stores/app-store'
 import type * as NotificationsStoreModule from '@/stores/notifications-store'
 import { practiceScope, setPracticeScope, setUiMode, uiMode, } from '@/stores/settings-store'
-import { activeTab, setActiveTab } from '@/stores/ui-store'
+import { activeTab, pendingDrill, setActiveTab, setPendingDrill, } from '@/stores/ui-store'
 import type { PlanDest, PlanStop } from './build-plan'
 import { PLAN_DESTS } from './build-plan'
 import { enterStop, widenMenuFor } from './enter-stop'
@@ -102,6 +102,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  setPendingDrill(null)
 })
 
 // ── A stop that is a tab ───────────────────────────────────────────────
@@ -120,6 +121,23 @@ describe('a stop that is a tab', () => {
 
     expect(activeTab()).toBe(target.tab)
     expect(browser.href).toBe('')
+  })
+
+  it('opens the drill a card names, not the list it is on', () => {
+    enterStop({ ...stopAt('exercises'), drill: 'long-note' })
+
+    expect(activeTab()).toBe('exercises')
+    expect(pendingDrill()?.exercise).toBe('long-note')
+  })
+
+  it('opens the list for a card that names no drill, and for a tour, which shows it', () => {
+    enterStop(stopAt('exercises'))
+    expect(activeTab()).toBe('exercises')
+    expect(pendingDrill()).toBeNull()
+
+    enterStop({ ...stopAt('exercises'), drill: 'long-note' }, true)
+    expect(activeTab()).toBe('exercises')
+    expect(pendingDrill()).toBeNull()
   })
 
   it('starts no tour unless one is asked for, even where the room has one', () => {
