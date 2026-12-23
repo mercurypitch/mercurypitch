@@ -24,6 +24,9 @@ export interface TvVoice {
   onOffer(itemId: string, sdp: string): void
   /** Hangs up once another song is on stage. */
   follow(current: PublicItem | null): void
+  /** The singer's own portrait, as their phone named it, or null. The stage
+   * takes only names it knows (stage/legend-faces.ts). */
+  face(): string | null
 }
 
 function readPitch(raw: unknown): [sent: number, midi: number] | null {
@@ -39,6 +42,7 @@ function readPitch(raw: unknown): [sent: number, midi: number] | null {
 export function createTvVoice(events: VoiceEvents): TvVoice {
   let link: RTCPeerConnection | null = null
   let onStage: string | null = null
+  let face: string | null = null
 
   function hangUp(): void {
     if (link === null) return
@@ -60,7 +64,10 @@ export function createTvVoice(events: VoiceEvents): TvVoice {
       const here = createPhoneClock()
       mine.ondatachannel = (event) => {
         events.onNote('the singer’s phone is the microphone')
-        if (link === mine) events.onLink(true)
+        if (link === mine) {
+          face = event.channel.label
+          events.onLink(true)
+        }
         event.channel.onclose = () => {
           if (link === mine) hangUp()
         }
@@ -81,7 +88,9 @@ export function createTvVoice(events: VoiceEvents): TvVoice {
       const now = current === null ? null : current.id
       if (now === onStage) return
       onStage = now
+      face = null
       hangUp()
     },
+    face: () => face,
   }
 }

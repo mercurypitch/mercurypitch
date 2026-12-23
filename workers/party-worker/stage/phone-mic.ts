@@ -17,6 +17,7 @@ import { offerOf, openLink } from '../client/song-link'
 import type { PrintReading } from '../client/voice-print'
 import { printPoints } from '../client/voice-print'
 import { legendFaces } from './legend-faces'
+import { ownFace } from './own-voiceprint'
 
 const HOLDER = 'karaoke-party'
 const SEND_MS = 33
@@ -61,6 +62,7 @@ function listen(sound: AudioContext, events: MicEvents): PhoneMic {
   let sendTimer = 0
   let stopWatching = (): void => undefined
   const heard: PrintReading[] = []
+  const own = ownFace()
 
   const stop = (): void => {
     if (over) return
@@ -91,8 +93,9 @@ function listen(sound: AudioContext, events: MicEvents): PhoneMic {
     if (over) return
     const mine = openLink()
     link = mine
-    // A pitch that got lost is old by the time it would come again.
-    channel = mine.createDataChannel('voice', { maxRetransmits: 0 })
+    // Its name tells the TV the singer's own portrait (client/tv-voice.ts). A
+    // pitch that got lost is old by the time it would come again.
+    channel = mine.createDataChannel(own ?? 'voice', { maxRetransmits: 0 })
     const lost = (): void => {
       if (over || link !== mine) return
       drop()
@@ -166,6 +169,7 @@ function listen(sound: AudioContext, events: MicEvents): PhoneMic {
       points: printPoints(heard),
       faces: legendFaces(
         heard.map(({ midi }) => midi).filter((midi) => midi > 0),
+        own,
       ),
     }),
     stop,

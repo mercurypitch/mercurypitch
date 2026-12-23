@@ -21,8 +21,9 @@ export interface PartyStage {
   listen(isOn: boolean): void
   /** The notes hit so far, 0 to 100, or null when nobody was heard. */
   score(): number | null
-  /** The singer's voice through the song so far. */
-  print(): VoicePrint
+  /** The singer's voice through the song so far. `own` is their own portrait,
+   * where their phone named one. */
+  print(own: string | null): VoicePrint
   idle(): void
   /** How the drawing goes, for the TV log. */
   describe(): string

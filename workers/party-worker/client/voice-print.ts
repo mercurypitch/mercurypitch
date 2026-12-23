@@ -14,8 +14,9 @@ export type PrintPoint = readonly [at: number, midi: number, hit: 0 | 1 | null]
 
 export interface VoicePrint {
   points: readonly PrintPoint[]
-  /** Portraits to light up with it: legends of the voice band it was sung in
-   * (stage/legend-faces.ts), the first ones first. */
+  /** Portraits to light up with it, the first ones first: the singer's own from
+   * the app, then legends of the voice band it was sung in
+   * (stage/legend-faces.ts). */
   faces: readonly string[]
 }
 
