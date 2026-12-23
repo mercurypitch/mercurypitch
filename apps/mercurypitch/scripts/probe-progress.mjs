@@ -31,11 +31,21 @@
 // are asked for. `probe-progress-0001` is nobody, the token is not signed and
 // could not be, and nothing but this walk's own route ever answers for it.
 //
-// THE LEADERBOARD, TOO (owner, same round): the league card's "Open
-// Leaderboard" leads there, and it drew no ladder trophies and no podium.
-// Its pictures are named the same way, the ladder's straight from the
-// worker's leagues rows, so the second walk follows that link and checks
-// each of the four views (League, Global, Legends, Friends) the same way.
+// THE PHONE'S OWN PAGE. Progress on the phone is src/shell/progress
+// (NATIVE_PROGRESS), not the web's page, so this walk opens that one, opens
+// each of its sheets (What counts, a week, the cabinet with every badge's
+// and achievement's art) and the share studio, and follows the voice card's
+// row to the Voice Constellation, its matched singer's card and the
+// portrait's details. The phone keeps a singer's voiceprints itself
+// (voiceprint-service.ts), so the voiceprint is put on the phone as a take
+// would save it. A walk the app has signed out measures the wrong picture:
+// one that says "Your session has expired" at any point fails.
+//
+// THE LEAGUES, TOO (owner, same round: the league card's way on drew no
+// trophies). On the phone the card opens the Leagues screen
+// (src/shell/leagues), as the More sheet's Leagues row does, so the second
+// walk follows both and checks the rung's trophy and the ladder's the same
+// way. The web's Leaderboard is not in a store build (NATIVE_COMMUNITY).
 //
 // Wired into probe-bundle.mjs, which owns the browser and passes its helpers
 // in. `--progress-only` walks these two alone.
@@ -57,7 +67,29 @@ const WORKER = /^https:\/\/api(?:-dev)?\.mercurypitch\.com\/api\//u
 /** Anything a picture can be asked for as. */
 const PICTURE = /\.(?:webp|png|jpe?g|avif|gif|svg)(?:\?|$)/iu
 
-function seedAccount(singer) {
+/**
+ * The take the phone keeps (voiceprint-service.ts, `mercurypitch.voiceprints.v1`),
+ * made by the account, with its accuracy and steadiness in percent as a take
+ * saves them. Its twin is a singer the constellation draws.
+ */
+function phoneVoiceprint() {
+  return {
+    id: 'probe-voiceprint-1',
+    summary: {
+      lowMidi: 45,
+      highMidi: 69,
+      semitones: 24,
+      accuracy: 74,
+      steadiness: 68,
+    },
+    twin: 'Adele',
+    source: 'mirror',
+    takenAt: daysAgo(9),
+    madeBy: SINGER.id,
+  }
+}
+
+function seedAccount({ singer, voiceprint }) {
   const part = (value) =>
     btoa(JSON.stringify(value))
       .replaceAll('+', '-')
@@ -80,6 +112,10 @@ function seedAccount(singer) {
     )
     localStorage.setItem('mp:userId', singer.id)
     localStorage.setItem('pitchperfect_native_welcome_seen', 'true')
+    localStorage.setItem(
+      'mercurypitch.voiceprints.v1',
+      JSON.stringify([voiceprint]),
+    )
   } catch {
     /* storage blocked: Progress opens signed out, and the walk says so */
   }
@@ -139,23 +175,9 @@ function record() {
       results: [],
     }
   })
-  const voiceprints = [
-    {
-      ...row('probe-voiceprint-1'),
-      userId: SINGER.id,
-      summary: {
-        lowMidi: 45,
-        highMidi: 69,
-        semitones: 24,
-        accuracy: 0.74,
-        steadiness: 0.68,
-      },
-      twin: 'Adele',
-      source: 'mirror',
-      takenAt: daysAgo(9),
-      madeBy: SINGER.id,
-    },
-  ]
+  // The account's copy of the phone's take, as the worker keeps it.
+  const { madeBy: _device, ...take } = phoneVoiceprint()
+  const voiceprints = [{ ...row(take.id), ...take, userId: SINGER.id }]
   return {
     grantContext: {
       badgeDefinitions: badges,
@@ -290,18 +312,25 @@ function answer(route, status, body) {
 }
 
 /**
- * The reads Progress and the Leaderboard make, answered with the record above. Every other
- * request to the worker (writes included: the grant flush, a settings push)
- * falls through to the kit's isolation and is refused, the way a phone with
- * no signal would see it.
+ * The reads Progress and the Leagues screen make, answered with the record
+ * above. Every other request to the worker (writes included: the grant
+ * flush, a settings push) is answered 503, a server that is there and not
+ * well. Not left unanswered: one request with no answer makes the app leave
+ * the whole API alone for a while (src/db/api-reachability.ts), and the
+ * reads Progress makes after it are then never sent, so the page drew its
+ * error or its record by which came first.
  */
-async function standIn(context) {
+async function standIn(context, refused) {
   const data = record()
   await context.route(WORKER, async (route, request) => {
     const path = new URL(request.url()).pathname
     const method = request.method()
     if (method === 'OPTIONS') return answer(route, 204, null)
-    if (method !== 'GET') return route.fallback()
+    const fallback = () => {
+      refused.add(`${method} ${path}`)
+      return answer(route, 503, {})
+    }
+    if (method !== 'GET') return fallback()
     if (path === '/api/auth/me') {
       return answer(route, 200, {
         user: { id: SINGER.id, authProvider: SINGER.provider },
@@ -325,7 +354,7 @@ async function standIn(context) {
       const rows = data.tables[table[1]]
       return answer(route, 200, table[2] ? { count: rows.length } : rows)
     }
-    return route.fallback()
+    return fallback()
   })
 }
 
@@ -428,7 +457,8 @@ async function openWithRecord(browser, args, frame, kit, problems, requests) {
       permissions: ['microphone'],
     }),
   )
-  await standIn(context)
+  const refused = new Set()
+  await standIn(context, refused)
   const page = await context.newPage()
   page.on('pageerror', (error) => {
     problems.push(`page error: ${error.message}`)
@@ -454,7 +484,11 @@ async function openWithRecord(browser, args, frame, kit, problems, requests) {
     }
   })
   await page.addInitScript(seed, args.theme)
-  await page.addInitScript(seedAccount, SINGER)
+  await page.addInitScript(seedAccount, {
+    singer: SINGER,
+    voiceprint: phoneVoiceprint(),
+  })
+  await page.addInitScript(watchNotices)
   await page.goto(args.baseUrl, { waitUntil: 'domcontentloaded' })
   await page
     .locator('#root.loaded')
@@ -462,22 +496,81 @@ async function openWithRecord(browser, args, frame, kit, problems, requests) {
   await page
     .locator('[data-testid="rooms-alley"]')
     .waitFor({ state: 'visible', timeout: stepTimeoutMs })
-  return { context, page }
+  return { context, page, refused }
 }
 
-/** Progress, opened from the rail and loaded with the record. */
-const PROGRESS = 'section[data-progress-state]'
+/** Progress, the phone's own page (src/shell/progress, NATIVE_PROGRESS). */
+const PROGRESS = '[data-testid="shell-progress"]'
+
+/**
+ * What the app puts across the top of every screen once it has signed the
+ * account out (auth-service.ts `handleCloudSessionRejected`). A walk under
+ * it measures a signed-out page with a banner over it, so it fails.
+ */
+const SIGNED_OUT = /session has expired/iu
+
+/**
+ * In the page, from the first script on: every line the notice pill shows.
+ * The banner leaves after a few seconds, so reading the screen at one
+ * moment could miss it.
+ */
+function watchNotices() {
+  window.__mpProbeNotices = []
+  const read = () => {
+    for (const pill of document.querySelectorAll(
+      '[data-testid="notice-pill"]',
+    )) {
+      const line = (pill.textContent ?? '').trim().replace(/\s+/gu, ' ')
+      if (line !== '' && !window.__mpProbeNotices.includes(line)) {
+        window.__mpProbeNotices.push(line)
+      }
+    }
+  }
+  new MutationObserver(read).observe(document, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+  })
+}
+
+/**
+ * The account is still on the phone: its token kept, and no line saying the
+ * session ended shown at any point since the page opened.
+ */
+async function expectSignedIn(page, label, problems) {
+  const state = await page.evaluate(() => ({
+    token: localStorage.getItem('mp:authToken') !== null,
+    said: [...(window.__mpProbeNotices ?? []), document.body.innerText],
+  }))
+  const line = state.said.find((text) => SIGNED_OUT.test(text))
+  if (!state.token || line !== undefined) {
+    problems.push(
+      `${label}: the account was signed out${state.token ? '' : ' (its token is gone)'}${line === undefined ? '' : `: "${line.match(/[^\n]*session has expired[^\n]*/iu)?.[0] ?? line}"`}`,
+    )
+  }
+}
 
 async function openProgress(page, kit) {
   await page.locator('[data-rail-item="progress"]').click()
-  await page.locator(PROGRESS).first().waitFor({
-    state: 'visible',
-    timeout: kit.stepTimeoutMs,
-  })
   await page
-    .locator('[data-testid^="cabinet-badge-"]')
-    .first()
-    .waitFor({ state: 'attached', timeout: kit.stepTimeoutMs })
+    .locator(PROGRESS)
+    .waitFor({ state: 'visible', timeout: kit.stepTimeoutMs })
+  // The earned milestones are drawn once the record has been read.
+  try {
+    await page
+      .locator(`${PROGRESS} [data-milestone]`)
+      .first()
+      .waitFor({ state: 'attached', timeout: kit.stepTimeoutMs })
+  } catch {
+    const seen = await page.evaluate((scope) => ({
+      state: document.querySelector(scope)?.getAttribute('data-state'),
+      token: localStorage.getItem('mp:authToken') !== null,
+      notices: window.__mpProbeNotices ?? [],
+    }), PROGRESS)
+    throw new Error(
+      `Progress drew no milestone in ${kit.stepTimeoutMs} ms: the page is '${seen.state}', the token ${seen.token ? 'kept' : 'gone'}, notices: ${seen.notices.length === 0 ? 'none' : seen.notices.map((line) => `"${line}"`).join(', ')}`,
+    )
+  }
   await page.waitForTimeout(800)
 }
 
@@ -522,6 +615,11 @@ function settleRequests(requests, label, steps, problems) {
   if (failed.size === 0) steps.push(`${label}: no picture request failed`)
 }
 
+/** What the stand-in had no answer for, and refused. */
+function offline(label, refused) {
+  return `${label}: ${refused.size} worker request(s) answered 503${refused.size === 0 ? '' : ` (${[...refused].sort().join(', ')})`}`
+}
+
 function finish(where, name, steps, problems) {
   if (problems.length > 0) {
     throw new Error(
@@ -532,8 +630,33 @@ function finish(where, name, steps, problems) {
 }
 
 /**
- * Progress with a record on it, scrolled through and shared from. Throws
- * with every picture that did not arrive; returns the lines that passed.
+ * The page's sheets, each opened from where a singer opens it: What counts
+ * from the header, a week from the rhythm card's bars, the cabinet from the
+ * milestones card. The cabinet draws every badge's and achievement's art.
+ */
+const SHEETS = [
+  {
+    name: 'what-counts',
+    open: '[data-testid="progress-what-counts"]',
+    sheet: '[data-testid="progress-what-counts-sheet"]',
+  },
+  {
+    name: 'week',
+    open: `${PROGRESS} .mp-prog-week:not([data-empty])`,
+    sheet: '[data-testid="progress-week-sheet"]',
+  },
+  {
+    name: 'cabinet',
+    open: '[data-testid="progress-cabinet"]',
+    sheet: '[data-testid="progress-cabinet-sheet"]',
+  },
+]
+
+/**
+ * Progress with a record on it, scrolled through, each of its sheets opened,
+ * shared from, and its voice followed to the Voice Constellation, the matched
+ * singer's card and the portrait's details. Throws with every picture that
+ * did not arrive; returns the lines that passed.
  */
 export async function walkProgress(browser, args, frame, kit) {
   const where = `${frame.width}x${frame.height}`
@@ -542,7 +665,7 @@ export async function walkProgress(browser, args, frame, kit) {
   const problems = []
   const requests = []
 
-  const { context, page } = await openWithRecord(
+  const { context, page, refused } = await openWithRecord(
     browser,
     args,
     frame,
@@ -557,25 +680,23 @@ export async function walkProgress(browser, args, frame, kit) {
     const counts = await page.evaluate((scope) => {
       const root = document.querySelector(scope)
       return {
-        badges: root.querySelectorAll('[data-testid^="cabinet-badge-"]').length,
+        state: root.getAttribute('data-state'),
+        milestones: root.querySelectorAll('[data-milestone]').length,
         images: root.querySelectorAll('img').length,
       }
     }, PROGRESS)
+    if (counts.state !== 'ready') {
+      problems.push(`progress: the page is '${counts.state}', not 'ready'`)
+    }
     steps.push(
-      `progress: opened with a record, ${counts.badges} cabinet badges and ${counts.images} pictures drawn`,
+      `progress: opened with a record, ${counts.milestones} milestones and ${counts.images} pictures drawn`,
     )
 
-    const checked = await checkPictures(
-      page,
-      PROGRESS,
-      'progress',
-      args,
-      problems,
-    )
-
+    steps.push(await checkPictures(page, PROGRESS, 'progress', args, problems))
     for (const [name, selector] of [
-      ['progress-milestones', '[aria-label^="Earned milestones"]'],
-      ['progress-cabinet', '[data-testid^="cabinet-badge-"]'],
+      ['progress-milestones', '[data-testid="progress-milestones"]'],
+      ['progress-voice', '[data-testid="progress-voice"]'],
+      ['progress-league', '[data-testid="progress-league"]'],
     ]) {
       const target = page.locator(selector).first()
       if ((await target.count()) === 0) {
@@ -586,49 +707,159 @@ export async function walkProgress(browser, args, frame, kit) {
       await page.waitForTimeout(500)
       await kit.shoot(page, ctx, name)
     }
-    steps.push(checked)
+
+    for (const sheet of SHEETS) {
+      const open = page.locator(sheet.open).last()
+      if ((await open.count()) === 0) {
+        problems.push(`${sheet.name}: nothing matched ${sheet.open}`)
+        continue
+      }
+      await open.scrollIntoViewIfNeeded()
+      await open.click()
+      const drawn = page.locator(sheet.sheet)
+      await drawn.waitFor({ state: 'visible', timeout: kit.stepTimeoutMs })
+      await page.waitForTimeout(700)
+      await kit.shoot(page, ctx, `progress-sheet-${sheet.name}`)
+      steps.push(
+        await checkPictures(
+          page,
+          sheet.sheet,
+          `progress ${sheet.name} sheet`,
+          args,
+          problems,
+        ),
+      )
+      await drawn.locator('[data-testid="progress-sheet-close"]').click()
+      await drawn.waitFor({ state: 'hidden', timeout: kit.stepTimeoutMs })
+    }
 
     // The share studio draws the Pressing plate into a canvas with `new
-    // Image()`, outside the page tree the check above reads.
-    const share = page.getByRole('button', { name: 'Share this moment' })
+    // Image()`, outside the page tree: only its request can say it failed.
+    const share = page.locator('[data-testid="progress-share"]')
     if ((await share.count()) === 0) {
-      problems.push('share: no "Share this moment" button on the page')
+      problems.push('share: no Share button on the page')
     } else {
-      await share.first().scrollIntoViewIfNeeded()
-      await share.first().click()
-      await page
-        .locator('[data-testid="progress-share-studio"]')
-        .waitFor({ state: 'visible', timeout: kit.stepTimeoutMs })
+      await share.click()
+      const studio = page.locator('[data-testid="progress-share-studio"]')
+      await studio.waitFor({ state: 'visible', timeout: kit.stepTimeoutMs })
       await page.waitForTimeout(1200)
       await kit.shoot(page, ctx, 'progress-share')
       steps.push('progress: the share studio opened')
+      await studio
+        .getByRole('button', { name: 'Close share studio' })
+        .click()
+      await studio.waitFor({ state: 'hidden', timeout: kit.stepTimeoutMs })
     }
 
+    // The voice card's row, to the phone's own Voice Constellation.
+    const row = page.locator('[data-action="voice-constellation"]')
+    if ((await row.count()) === 0) {
+      problems.push('voice: no Voice Constellation row on the voice card')
+    } else {
+      await row.scrollIntoViewIfNeeded()
+      await row.click()
+      const map = page.locator('[data-testid="native-constellation"]')
+      await map.waitFor({ state: 'visible', timeout: kit.stepTimeoutMs })
+      const matched = map.locator('[data-legend-state="current"] button')
+      await matched.waitFor({ state: 'visible', timeout: kit.stepTimeoutMs })
+      await page.waitForTimeout(800)
+      await kit.shoot(page, ctx, 'constellation')
+      steps.push(
+        await checkPictures(
+          page,
+          '[data-testid="native-constellation"]',
+          'constellation',
+          args,
+          problems,
+        ),
+      )
+      await matched.scrollIntoViewIfNeeded()
+      await page.waitForTimeout(500)
+      await kit.shoot(page, ctx, 'constellation-match')
+      await matched.click()
+      const details = page.locator(
+        '[role="dialog"][aria-labelledby="voice-legend-detail-name"]',
+      )
+      await details.waitFor({ state: 'visible', timeout: kit.stepTimeoutMs })
+      await page.waitForTimeout(1000)
+      await kit.shoot(page, ctx, 'constellation-details')
+      steps.push(
+        await checkPictures(
+          page,
+          '[role="dialog"][aria-labelledby="voice-legend-detail-name"]',
+          `constellation details (${(await details.locator('#voice-legend-detail-name').textContent())?.trim()})`,
+          args,
+          problems,
+        ),
+      )
+      await details
+        .getByRole('button', { name: 'Close portrait details' })
+        .click()
+      await details.waitFor({ state: 'hidden', timeout: kit.stepTimeoutMs })
+    }
+
+    await expectSignedIn(page, 'progress', problems)
     settleRequests(requests, 'progress', steps, problems)
+    steps.push(offline('progress', refused))
+  } catch (error) {
+    // A step that never came: said with its frame, and photographed.
+    problems.push(error.message.split('\n')[0])
+    await kit.shoot(page, ctx, 'progress-failed').catch(() => {})
   } finally {
     await context.close()
   }
   return finish(where, 'progress', steps, problems)
 }
 
-/** The Leaderboard's own root. */
-const LEADERBOARD = '.community-leaderboard'
+/** The phone's Leagues screen (src/shell/leagues, NATIVE_LEAGUES). */
+const LEAGUES = '[data-testid="shell-leagues"]'
+
+/** The Leagues screen loaded: the singer's rung, the standings, the ladder. */
+async function readLeagues(page, kit, how, problems) {
+  await page
+    .locator(`${LEAGUES} [data-testid="league-hero"]`)
+    .waitFor({ state: 'visible', timeout: kit.stepTimeoutMs })
+  await page
+    .locator(`${LEAGUES} [data-league-rung]`)
+    .first()
+    .waitFor({ state: 'visible', timeout: kit.stepTimeoutMs })
+  await page.waitForTimeout(800)
+  const drawn = await page.evaluate((scope) => {
+    const root = document.querySelector(scope)
+    return {
+      rows: root.querySelectorAll('[data-league-row]').length,
+      you: root.querySelector('[data-league-row][data-you="on"]')?.getAttribute('data-league-row'),
+      rungs: root.querySelectorAll('[data-league-rung]').length,
+      name: root.querySelector('.mp-league-hero__name')?.textContent?.trim(),
+    }
+  }, LEAGUES)
+  if (drawn.rows !== STANDINGS.length || drawn.you !== '4') {
+    problems.push(
+      `leagues (${how}): ${drawn.rows} standings with the singer at ${drawn.you ?? 'no place'}, not ${STANDINGS.length} with the singer 4th`,
+    )
+  }
+  if (drawn.rungs !== LADDER.length) {
+    problems.push(
+      `leagues (${how}): ${drawn.rungs} rungs on the ladder, not ${LADDER.length}`,
+    )
+  }
+  return `leagues: opened ${how}, ${drawn.name}, ${drawn.rows} standings with the singer 4th, ${drawn.rungs} rungs`
+}
 
 /**
- * The Leaderboard, reached the way the owner reached it: Progress's league
- * card, "Open Leaderboard". Then each of its four views in turn, every
- * picture each one names asked of the bundle: the ladder's trophies (the
- * rungs above the singer's veiled, the mystery rung its own), the podium's
- * three places, and the past weeks' place medals.
+ * The Leagues screen, reached both ways the phone offers: Progress's league
+ * card, and the More sheet's Leagues row. Every picture it names (the
+ * singer's trophy, the ladder's, the rungs above the singer's veiled) is
+ * asked of the bundle.
  */
-export async function walkLeaderboard(browser, args, frame, kit) {
+export async function walkLeagues(browser, args, frame, kit) {
   const where = `${frame.width}x${frame.height}`
   const ctx = { frame, theme: args.theme, shots: args.shots }
   const steps = []
   const problems = []
   const requests = []
 
-  const { context, page } = await openWithRecord(
+  const { context, page, refused } = await openWithRecord(
     browser,
     args,
     frame,
@@ -638,54 +869,35 @@ export async function walkLeaderboard(browser, args, frame, kit) {
   )
   try {
     await openProgress(page, kit)
-    const open = page
-      .locator(PROGRESS)
-      .getByRole('link', { name: 'Open Leaderboard' })
-    await open.scrollIntoViewIfNeeded()
-    await open.click()
+    const card = page.locator('[data-testid="progress-league"]')
+    await card.scrollIntoViewIfNeeded()
+    await card.click()
+    steps.push(await readLeagues(page, kit, 'from the league card', problems))
+    await kit.shoot(page, ctx, 'leagues')
+    steps.push(await checkPictures(page, LEAGUES, 'leagues', args, problems))
+    await kit.shoot(page, ctx, 'leagues-ladder')
+
+    await page.locator('[data-testid="shell-pushed-back"]').click()
     await page
-      .locator(LEADERBOARD)
-      .waitFor({ state: 'visible', timeout: kit.stepTimeoutMs })
-    const hash = await page.evaluate(() => window.location.hash)
-    steps.push(`leaderboard: opened from the league card, on ${hash}`)
+      .locator(LEAGUES)
+      .waitFor({ state: 'hidden', timeout: kit.stepTimeoutMs })
+    await page.locator('[data-rail-item="more"]').click()
+    const row = page.locator('[data-more-item="leagues"]')
+    await row.waitFor({ state: 'visible', timeout: kit.stepTimeoutMs })
+    await page.waitForTimeout(300)
+    await kit.shoot(page, ctx, 'more-leagues-row')
+    await row.click()
+    steps.push(await readLeagues(page, kit, 'from the More sheet', problems))
 
-    for (const [view, tab, ready] of [
-      ['league', null, '.league-strip-trophy'],
-      ['global', '[data-testid="global-tab"]', '.podium-art'],
-      ['legends', '[data-testid="legends-tab"]', null],
-      ['friends', '.leaderboard-tab:has(.tab-name:text-is("Friends"))', null],
-    ]) {
-      if (tab !== null) await page.locator(tab).click()
-      if (ready !== null) {
-        await page
-          .locator(ready)
-          .first()
-          .waitFor({ state: 'visible', timeout: kit.stepTimeoutMs })
-      }
-      await page.waitForTimeout(1000)
-      await kit.shoot(page, ctx, `leaderboard-${view}`)
-      steps.push(
-        await checkPictures(
-          page,
-          LEADERBOARD,
-          `leaderboard ${view}`,
-          args,
-          problems,
-        ),
-      )
-      await page.evaluate(() => {
-        for (const el of [
-          document.scrollingElement,
-          ...document.querySelectorAll('*'),
-        ]) {
-          if (el !== null) el.scrollTop = 0
-        }
-      })
-    }
-
-    settleRequests(requests, 'leaderboard', steps, problems)
+    await expectSignedIn(page, 'leagues', problems)
+    settleRequests(requests, 'leagues', steps, problems)
+    steps.push(offline('leagues', refused))
+  } catch (error) {
+    // A step that never came: said with its frame, and photographed.
+    problems.push(error.message.split('\n')[0])
+    await kit.shoot(page, ctx, 'leagues-failed').catch(() => {})
   } finally {
     await context.close()
   }
-  return finish(where, 'leaderboard', steps, problems)
+  return finish(where, 'leagues', steps, problems)
 }

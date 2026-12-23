@@ -62,10 +62,12 @@
 // with no pill. `--notices-only` walks that alone.
 //
 // PROGRESS WITH A RECORD ON IT (probe-progress.mjs): signed in, the worker
-// answering with badges, achievements, a league and a voiceprint, scrolled
-// to its end and shared from; then the Leaderboard its league card opens,
-// each of its four views. Every picture either names must come from the
-// bundle; one that does not is a file native-assets.mjs forgot.
+// answering with badges, achievements and a league, a voiceprint on the
+// phone, scrolled to its end, each sheet opened and shared from, and on to
+// the Voice Constellation and its matched singer; then the Leagues screen,
+// from the league card and from the More sheet. Every picture they name must
+// come from the bundle; one that does not is a file native-assets.mjs
+// forgot.
 // `--progress-only` walks that alone.
 //
 // Native plugins do not exist here: `@capacitor/*` answers `Unimplemented`,
@@ -82,7 +84,7 @@ import { importTarget, walkKaraokeImport } from './probe-karaoke-import.mjs'
 import { LANDSCAPE_INSET_FRAMES, walkLandscapeSurfaces, } from './probe-landscape.mjs'
 import { NOTICE_FRAMES, walkNotices } from './probe-notices.mjs'
 import { ONBOARDING_FRAMES, walkOnboarding } from './probe-onboarding.mjs'
-import { walkLeaderboard, walkProgress } from './probe-progress.mjs'
+import { walkLeagues, walkProgress } from './probe-progress.mjs'
 import { EXERCISE_FRAMES, EXERCISE_LANDSCAPE_FRAMES, walkExerciseEntry, } from './probe-exercise-entry.mjs'
 import { walkRoomHandover } from './probe-room-handover.mjs'
 import { frameName, SAFE_AREA_FRAMES, walkSafeAreas, } from './probe-safe-areas.mjs'
@@ -5279,11 +5281,11 @@ async function main() {
   }
 
   /**
-   * Progress with a record on it, and the Leaderboard its league card opens:
-   * every picture either names, from the bundle.
+   * Progress with a record on it, and the Leagues screen its league card
+   * opens: every picture either names, from the bundle.
    */
   const walkProgressFrame = async (frame) => {
-    for (const walk of [walkProgress, walkLeaderboard]) {
+    for (const walk of [walkProgress, walkLeagues]) {
       try {
         steps.push(...(await walk(browser, args, frame, kit)))
       } catch (error) {
