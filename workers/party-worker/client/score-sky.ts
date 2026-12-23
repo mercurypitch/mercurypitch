@@ -281,12 +281,12 @@ function stand(
 /** More than this, in pixels, and the orb is somewhere else. */
 const MOVED = 2
 
-function hasMoved(was: Stage, is: Stage): boolean {
-  const [then, now] = [was.orb, is.orb]
-  if (then === null || now === null) return false
+function hasMoved({ show, orb, box }: Stage, host: HTMLElement): boolean {
+  const is = host.getBoundingClientRect()
+  if (show.orb === null || orb === null || is.height === 0) return false
+  const now = placeOf(show.orb, is)
   return (['x', 'y', 'width'] as const).some(
-    (side) =>
-      Math.abs(now[side] * is.box.height - then[side] * was.box.height) > MOVED,
+    (side) => Math.abs(now[side] * is.height - orb[side] * box.height) > MOVED,
   )
 }
 
@@ -312,11 +312,12 @@ export function createScoreSky(host: HTMLElement): ScoreSky {
   }
 
   /** A page can move its orb: a phone on its side, one more line above it. The
-   * voice goes along. The sparks don't come a second time. */
+   * voice goes along. The sparks don't come a second time. Asked four times a
+   * second while the next singer waits, so it looks before it plans. */
   function follow(): void {
-    if (stage === null) return
+    if (stage === null || !hasMoved(stage, host)) return
     const now = setStage(host, stage.show, stage.seed)
-    if (now === null || !hasMoved(stage, now)) return
+    if (now === null) return
     stage = now
     takeAllDown()
     if (movesLess()) {
@@ -349,15 +350,17 @@ export function createScoreSky(host: HTMLElement): ScoreSky {
     const frame = (): void => {
       if (run !== mine) return
       if (began === 0) began = Date.now()
-      const time = (Date.now() - began) / 1000
-      if (time > ends) {
-        stop()
-        stop = () => undefined
-        rest(now)
+      // The last moment is always drawn. A page that was hidden comes back to
+      // what stays, and not to half of it.
+      const time = Math.min(ends, (Date.now() - began) / 1000)
+      for (const layer of layers) layer.draw(time)
+      if (time < ends) {
+        window.requestAnimationFrame(frame)
         return
       }
-      for (const layer of layers) layer.draw(time)
-      window.requestAnimationFrame(frame)
+      stop()
+      stop = () => undefined
+      rest(now)
     }
     // With the number in the orb (score-orb.ts), which waits for this too.
     onceDrawn(frame)
