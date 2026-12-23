@@ -157,8 +157,11 @@ describe('the note when the mic goes on', () => {
     KARAOKE_STAGE.micQuietens(device),
   )
 
-  it('fires on the mic, not on playback', () => {
-    expect(effect).toContain('on(mic.micActive')
+  it('fires on the mic, not on playback, and not over the page counting a singer in', () => {
+    // StemMixerOpening.test.tsx has what the singer sees of it.
+    expect(effect).toMatch(
+      /on\(\s*\(\) => mic\.micActive\(\) && props\.opening === undefined,/,
+    )
   })
 
   it('says it once and never again', () => {

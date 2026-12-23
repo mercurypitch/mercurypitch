@@ -99,6 +99,15 @@ const HOSTS = [
       'src/lib/use-focus-trap.ts',
     ],
   },
+  {
+    name: 'the Karaoke Night microphone question',
+    entry: 'src/features/karaoke-night/MicAsk.tsx',
+    reaches: [
+      'src/features/karaoke-night/mic-ask.ts',
+      'src/lib/stage-opening.ts',
+      'src/lib/use-focus-trap.ts',
+    ],
+  },
 ]
 
 /**

@@ -11,11 +11,19 @@ import type * as ViewportModule from '@/lib/use-viewport'
 import { karaokeZen, setKaraokeZen } from '@/stores/ui-store'
 import { KARAOKE_TOUR_OFFER_KEY } from './karaoke-tour-offer'
 import { KaraokeNightApp } from './KaraokeNightApp'
+import type { KaraokeSong } from './KaraokeRailPanels'
+
+interface StageGiven {
+  song: KaraokeSong
+  onExit: () => void
+  onSong: (song: KaraokeSong) => void
+}
 
 const viewport = vi.hoisted(() => ({ narrow: false }))
 vi.mock('@/lib/use-viewport', async (importOriginal) => ({
   ...(await importOriginal<typeof ViewportModule>()),
   isNarrow: () => viewport.narrow,
+  isPhoneStage: () => viewport.narrow,
 }))
 
 // No demo unless a test puts one in; a demo given is a playable one.
@@ -32,7 +40,16 @@ vi.mock('./funnel', () => ({ trackKaraoke: vi.fn() }))
 vi.mock('./KaraokeAccount', () => ({ KaraokeAccount: () => null }))
 vi.mock('./KaraokeNightRuntime', () => ({ KaraokeNightRuntime: () => null }))
 vi.mock('./KaraokeRailPanels', () => ({ KaraokeRailPanels: () => null }))
-vi.mock('./KaraokeStageHost', () => ({ KaraokeStageHost: () => null }))
+// The stage itself is KaraokeStageHost.test.tsx's: here, what it was given.
+const stage = vi.hoisted(() => ({ given: null as StageGiven | null }))
+vi.mock('./KaraokeStageHost', () => ({
+  KaraokeStageHost: (props: StageGiven) => {
+    // Kept whole: its getters read the song as it is when a test asks.
+    // eslint-disable-next-line solid/reactivity
+    stage.given = props
+    return null
+  },
+}))
 
 // Merc's tour itself (the coach, the steps) is start-karaoke-tour.ts's.
 const tour = vi.hoisted(() => ({ start: vi.fn(async () => undefined) }))
@@ -51,6 +68,7 @@ afterEach(() => {
   setKaraokeZen(false)
   viewport.narrow = false
   demo.songs = []
+  stage.given = null
   tour.start.mockClear()
   funnel.trackTour.mockClear()
 })
@@ -363,6 +381,131 @@ describe("KaraokeNightApp and Merc's tour", () => {
 // A landing's questions (its prelude keeps them, EntryFaq) stand between the
 // stage and the footer, so the footer still closes the page: kept after
 // #root, they drew under it.
+// ============================================================
+// An example tapped on the page: the question, and the view it opens in
+// ============================================================
+//
+// A phone always draws the zen stage. A computer opened the whole mixer, a
+// lot to meet on a first visit, so an example opens in zen there too until
+// the visitor has gone to the mixer (karaoke-view.ts). A link still opens in
+// the view it names.
+
+describe('KaraokeNightApp and an example tapped on the page', () => {
+  /** Taps the hero's button and returns the song the stage was given. */
+  async function sing(container: HTMLElement): Promise<StageGiven> {
+    stage.given = null
+    const hero = await waitFor(() => {
+      const found = container.querySelector<HTMLElement>('.kn-hero')
+      expect(found).not.toBeNull()
+      return found as HTMLElement
+    })
+    fireEvent.click(
+      await within(hero).findByRole('button', { name: 'Sing this song' }),
+    )
+    await waitFor(() => expect(stage.given).not.toBeNull())
+    return stage.given as unknown as StageGiven
+  }
+
+  function open(): HTMLElement {
+    demo.songs = [DEMO]
+    window.history.replaceState({}, '', '/karaoke-night')
+    return render(() => <KaraokeNightApp />).container
+  }
+
+  it('asks for the microphone, in zen on a computer', async () => {
+    const { song } = await sing(open())
+
+    expect(song.askMic).toBe(true)
+    expect(song.zenFirst).toBe(true)
+    expect(karaokeZen()).toBe(true)
+    // A refresh, or a copy of the address, keeps the view.
+    expect(window.location.search).toBe('?session=demo%3Aopener&zen=1')
+  })
+
+  it('asks on a phone too, which is in zen whatever the page says', async () => {
+    viewport.narrow = true
+    const { song } = await sing(open())
+
+    expect(song.askMic).toBe(true)
+    expect(song.zenFirst).toBe(false)
+    expect(karaokeZen()).toBe(false)
+    expect(window.location.search).toBe('?session=demo%3Aopener')
+  })
+
+  it("opens a visitor's next example in the mixer once they have gone to it", async () => {
+    const container = open()
+    const { onExit } = await sing(container)
+    setKaraokeZen(false)
+    expect(window.location.search).toBe('?session=demo%3Aopener')
+    onExit()
+
+    const { song } = await sing(container)
+    expect(song.zenFirst).toBe(false)
+    expect(song.askMic).toBe(true)
+    expect(karaokeZen()).toBe(false)
+  })
+
+  it('and in zen again once they have pressed Zen', async () => {
+    const container = open()
+    const first = await sing(container)
+    setKaraokeZen(false)
+    setKaraokeZen(true)
+    first.onExit()
+
+    // Theirs now, not the page's to take away.
+    expect(karaokeZen()).toBe(true)
+    expect((await sing(container)).song.zenFirst).toBe(true)
+  })
+
+  it('takes the zen it switched on away with the stage, and calls that no choice', async () => {
+    const container = open()
+    const { onExit } = await sing(container)
+    onExit()
+
+    // A song of the visitor's own opens in the mixer, as it always has.
+    expect(karaokeZen()).toBe(false)
+    expect(window.location.search).toBe('')
+    expect((await sing(container)).song.zenFirst).toBe(true)
+  })
+
+  it('leaves a zen that a link asked for on when the stage goes', async () => {
+    demo.songs = [DEMO]
+    window.history.replaceState({}, '', '/karaoke-night?zen=1')
+    const { container } = render(() => <KaraokeNightApp />)
+    const { song, onExit } = await sing(container)
+    expect(song.zenFirst).toBe(true)
+    onExit()
+
+    expect(karaokeZen()).toBe(true)
+  })
+
+  it('asks nothing for a song picked on the stage, whose Back leads where its did', async () => {
+    const given = await sing(open())
+    given.onSong({
+      sessionId: 'own-song',
+      title: 'Mine',
+      stems: { vocal: 'v', instrumental: 'i' },
+    })
+
+    expect(stage.given?.song.sessionId).toBe('own-song')
+    expect(stage.given?.song.askMic).toBeUndefined()
+    expect(stage.given?.song.zenFirst).toBe(true)
+  })
+
+  it('brings the view back with the song on a step forward in history', async () => {
+    const container = open()
+    const { onExit } = await sing(container)
+    onExit()
+    expect(karaokeZen()).toBe(false)
+
+    stage.given = null
+    window.history.replaceState({}, '', '?session=demo%3Aopener&zen=1')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+
+    expect(karaokeZen()).toBe(true)
+  })
+})
+
 describe("KaraokeNightApp and its landing's questions", () => {
   it('sets them above the footer, out of the prelude', () => {
     const prelude = document.createElement('div')

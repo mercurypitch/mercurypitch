@@ -121,6 +121,8 @@ export interface KaraokeMobileStageProps {
   /** The song's name as shown, its audio file extension already gone. */
   songTitle: string
   onBack?: () => void
+  /** A wide screen's way from the lyrics to the whole mixer. */
+  onMixer?: () => void
   /** Hosted by the native Karaoke room; see `KaraokeStageHosting`. */
   hosted?: KaraokeStageHosting
 
@@ -294,6 +296,15 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
   /** The stage's own way out. Hosted, the room header's Back is the only one. */
   const backHandler = (): (() => void) | undefined =>
     hosting === undefined ? props.onBack : undefined
+
+  /**
+   * Two microphones on one screen, and visitors took the singer's for their
+   * own. On the web each wears a word that says whose it is, and its name to a
+   * screen reader starts with that word, so a voice command can ask for what
+   * the screen shows. In the app the room's Options name them.
+   */
+  const nameWithOwner = (owner: string, name: string): string =>
+    hosting === undefined ? `${owner}: ${name}` : name
 
   /**
    * Whether the stage is in view. The room draws its picture and the dimming
@@ -793,6 +804,16 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
             iconOnly
           />
         </Show>
+        <Show when={props.onMixer}>
+          <button
+            class={styles.mixerBtn}
+            onClick={() => props.onMixer?.()}
+            title="Every track, the lyrics and your pitch"
+            data-testid="zen-mixer"
+          >
+            Mixer
+          </button>
+        </Show>
         {/* Text size, the notes and autoplay are in More, with speed and
             the loop: the header keeps room for the song's title. */}
         <button
@@ -1137,10 +1158,15 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
         onTap={pillTapToggle}
         onLevel={pillSetLevel}
         title={pillTitle()}
-        ariaLabel={KARAOKE_STAGE.vocals}
+        ariaLabel={nameWithOwner('Singer', KARAOKE_STAGE.vocals)}
       >
         <GuideVocalMic muted={vocalsOff()} />
       </PillControl>
+      <Show when={hosting === undefined}>
+        <span class={styles.singName} aria-hidden="true">
+          Singer
+        </span>
+      </Show>
 
       {/* ── Bottom bar ─────────────────────────────────────── */}
       {/* The notices stand on the bar while it spans the foot, upright: they
@@ -1207,12 +1233,15 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
                 onClick={toggleMic}
                 aria-pressed={micOn()}
                 title={micOn() ? KARAOKE_STAGE.micOn : KARAOKE_STAGE.micOff}
-                aria-label={KARAOKE_STAGE.mic}
-                // Karaoke Night's Merc tour rings it at "Sing along"; the
-                // desktop mixer's mic keeps the legacy tour's mixer.mic.
+                aria-label={nameWithOwner('You', KARAOKE_STAGE.mic)}
+                // This stage's mic by name, for the browser checks; the
+                // desktop mixer's keeps the legacy tour's mixer.mic.
                 data-tour="karaoke.mic"
               >
                 <MicIcon />
+                <Show when={hosting === undefined}>
+                  <span class={styles.micName}>You</span>
+                </Show>
               </button>
             </Show>
             <Show when={hasMusicLevel()}>

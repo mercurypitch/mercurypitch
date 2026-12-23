@@ -440,6 +440,8 @@ try {
       .getByRole('button', { name: /sing this song/i })
       .first()
       .click()
+    // Merc's microphone question stands over the stage until answered.
+    await page.getByRole('button', { name: /just play the song/i }).click()
 
     const stage = page.locator('[data-testid="karaoke-mobile-stage"]')
     if (!(await stage.isVisible())) {

@@ -18,11 +18,12 @@
 // The walk moves on as a visitor who only reads would: Skip this step on a
 // step that waits for the singer, Next on the others, Done at the end. The
 // exception is Karaoke Night's first stop, which the walk does (Sing this
-// song): its next stop's mic is drawn only once a song is on stage. Karaoke
-// Night's wait through the song is quiet: nothing of the coach is drawn and
-// it is not counted, so the walk checks that and plays the singer's part by
-// the event the wait listens for (the score card closing). The rules are
-// scripts/tour-rules.mjs's, which the Guide's walk applies too.
+// song): its last stop rings the stage the song is put on. Karaoke Night's
+// wait through the song is quiet: nothing of the coach is drawn and it is not
+// counted, so the walk checks that, answers the microphone question the song
+// opens with (MicAsk.tsx), and plays the singer's part by the event the wait
+// listens for (the score card closing). The rules are scripts/tour-rules.mjs's,
+// which the Guide's walk applies too.
 // Merc stays a still here (no GPU): this file reads layout, and
 // showcase.spec.ts draws him live.
 //
@@ -92,6 +93,8 @@ interface Stop {
   target?: string
   /** The walk does the step (taps the target) rather than skipping it. */
   doIt?: boolean
+  /** What the page asks of the visitor once the walk has done the step. */
+  after?: (page: Page) => Promise<void>
   /** A quiet wait: nothing drawn, not counted; the walk sends this event. */
   quiet?: string
 }
@@ -143,21 +146,20 @@ const KARAOKE: Tour = {
   },
   chip: 'Sing the demo with Merc',
   // src/features/karaoke-night/karaoke-tour.ts
-  stops: (screen) => [
-    { target: '[data-tour="karaoke.demo"]', doIt: true },
+  stops: () => [
     {
-      target: screen.phone
-        ? '[data-tour="karaoke.mic"]'
-        : '[data-tour="mixer.mic"]',
+      target: '[data-tour="karaoke.demo"]',
+      doIt: true,
+      after: async (page) => {
+        const card = page.getByTestId('mic-ask')
+        await card.getByRole('button', { name: 'Just play the song' }).click()
+        await expect(card).toHaveCount(0)
+      },
     },
     // The song: nothing on screen until its score card has closed.
     { quiet: 'score-closed' },
-    // The phone stage covers the page by then: the stop rings its Back.
-    {
-      target: screen.phone
-        ? '[data-tour="karaoke.stage-back"]'
-        : '[data-tour="karaoke.own-song"]',
-    },
+    // The zen stage covers the page by then: the stop rings its Back.
+    { target: '[data-tour="karaoke.stage-back"]' },
   ],
   // The song on stage, with its artist: the phone stage's own heading (not
   // the rail card's "Goodbye to Spring" under the stage), or the mixer's.
@@ -330,6 +332,7 @@ function walkTour(tour: Tour, screen: Screen, tag = ' @smoke'): void {
 
       if (stop.doIt === true && stop.target !== undefined) {
         await page.locator(stop.target).first().click()
+        await stop.after?.(page)
         continue
       }
       await bubble

@@ -144,7 +144,7 @@ describe('the control', () => {
     // not be next to the mic icon, so users easily connect the dots". Across
     // the transport from it, the level read as an unrelated control.
     mountWithLevel()
-    const mic = screen.getByLabelText('Toggle your microphone')
+    const mic = screen.getByLabelText('You: Toggle your microphone')
     const slot = mic.parentElement
     expect(slot).not.toBeNull()
     expect(slot?.contains(pill())).toBe(true)
@@ -205,8 +205,8 @@ describe('the control', () => {
     // It has to be there — without it the transport slides left — and it has
     // to be silent, because there is nothing in it to announce.
     mountWithLevel()
-    const row = screen.getByLabelText('Toggle your microphone').parentElement
-      ?.parentElement
+    const row = screen.getByLabelText('You: Toggle your microphone')
+      .parentElement?.parentElement
     const spacer = row?.lastElementChild
     expect(spacer?.getAttribute('aria-hidden')).toBe('true')
     expect(spacer?.childElementCount).toBe(0)

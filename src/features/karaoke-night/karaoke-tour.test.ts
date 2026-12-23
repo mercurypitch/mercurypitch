@@ -2,12 +2,12 @@
 // Karaoke Night's Merc tour: from the demo song to your own
 // ============================================================
 //
-// Two stops wait for the singer: the demo on stage, a sung note. Then the tour
-// waits quietly through the song, with nothing on screen, until the score
-// card closes. The last says where your own song goes and, under it, the
-// credits line the plan's Karaoke Night card says (planCreditsLine), worked
-// out from what this page knows. The runner drops the other screen's steps,
-// so each screen is read through it, as the layer reads the tour.
+// One stop waits for the singer: the demo on stage. Then the tour waits
+// quietly through the song, with nothing on screen, while Merc's microphone
+// card has it and until the score card closes. The last says where your own
+// song goes and, under it, the credits line the plan's Karaoke Night card
+// says (planCreditsLine), worked out from what this page knows. Each screen is
+// read through the runner, as the layer reads the tour.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { planCreditsLine } from '@/components/billing/plan-credits'
@@ -131,7 +131,7 @@ afterEach(() => {
 
 describe('KARAOKE_TOUR', () => {
   it.each(SCREENS)(
-    'waits for the demo to be staged, then for a sung note, then quietly for the score card to close, on a $name',
+    'waits for the demo to be staged, then quietly for the score card to close, on a $name',
     async ({ phone }) => {
       vi.useFakeTimers()
       const { tour } = await fresh()
@@ -145,12 +145,9 @@ describe('KARAOKE_TOUR', () => {
 
       fire('song-staged')
       vi.advanceTimersByTime(CELEBRATE_MS)
-      expect(at()).toBe('mic')
-      runner.next()
-      expect(at()).toBe('mic')
-
+      expect(at()).toBe('score')
+      // Merc's own card asks for the mic meanwhile; a sung note is no step.
       fire('pitch-detected')
-      vi.advanceTimersByTime(CELEBRATE_MS)
       expect(at()).toBe('score')
 
       // The song plays with nothing of Merc's on screen; the last stop
@@ -158,7 +155,7 @@ describe('KARAOKE_TOUR', () => {
       expect(runner.snapshot()).toMatchObject({ waiting: true })
       fire('score-closed')
       expect(at()).toBe('own-song')
-      expect(runner.snapshot()).toMatchObject({ place: 3, total: 3 })
+      expect(runner.snapshot()).toMatchObject({ place: 2, total: 2 })
       runner.next()
       expect(runner.ended()).toBe('done')
     },
@@ -170,7 +167,6 @@ describe('KARAOKE_TOUR', () => {
       const { tour } = await fresh()
       for (const name of ['song-unscored', 'stage-left'] as const) {
         const { runner, fire } = runnerFor(tour.KARAOKE_TOUR, phone)
-        runner.skip()
         runner.skip()
         expect(runner.snapshot()?.step.id).toBe('score')
 
@@ -188,7 +184,6 @@ describe('KARAOKE_TOUR', () => {
       const { tour } = await fresh()
       const { runner, fire } = runnerFor(tour.KARAOKE_TOUR, phone)
       runner.skip()
-      runner.skip()
 
       fire('song-staged')
       fire('score-closed')
@@ -199,93 +194,67 @@ describe('KARAOKE_TOUR', () => {
   )
 
   it.each(SCREENS)(
-    'keeps to three counted stops and a quiet wait, on a $name',
+    'keeps to two counted stops and a quiet wait, on a $name',
     async ({ phone }) => {
       const { tour } = await fresh()
       const steps = stepsFor(tour.KARAOKE_TOUR, phone)
 
       expect(steps.map((step) => step.id)).toEqual([
         'demo',
-        'mic',
         'score',
         'own-song',
       ])
       expect(steps.map((step) => step.waitFor)).toEqual([
         'song-staged',
-        'pitch-detected',
         'score-closed',
         undefined,
       ])
       // The wait through the song draws nothing and is not counted.
       expect(
         steps.map((step) => (step.kind === 'do' ? step.quiet : undefined)),
-      ).toEqual([undefined, undefined, true, undefined])
+      ).toEqual([undefined, true, undefined])
       expect(tour.KARAOKE_TOUR.key).toBe('karaoke-night')
     },
   )
 
-  it('points at the demo, then at whichever mic the screen draws (R20)', async () => {
+  it("points at the demo, then leaves the stage to Merc's microphone card and the song", async () => {
     const { tour } = await fresh()
     for (const { phone } of SCREENS) {
-      const [demo, mic, score] = stepsFor(tour.KARAOKE_TOUR, phone)
+      const [demo, score] = stepsFor(tour.KARAOKE_TOUR, phone)
       expect(demo?.target).toBe('[data-tour="karaoke.demo"]')
-      // The phone stage's own hook, and the desktop mixer's legacy one,
-      // which the mixer's old tour still names.
-      expect(mic?.target).toContain('[data-tour="karaoke.mic"]')
-      expect(mic?.target).toContain('[data-tour="mixer.mic"]')
       // Singing to the end needs the whole stage: nothing to ring.
       expect(score?.target).toBeUndefined()
     }
   })
 
-  it("rings Add a song on a wide screen, and the phone stage's Back on a phone", async () => {
-    const { tour } = await fresh()
-
-    expect(lastStep(tour.KARAOKE_TOUR, false).target).toBe(
-      '[data-tour="karaoke.own-song"]',
-    )
-    // The phone stage covers the page, Add a song with it, when the score
-    // card closes: its Back is the way there, and the stop names it.
-    const phone = lastStep(tour.KARAOKE_TOUR, true)
-    expect(phone.target).toBe('[data-tour="karaoke.stage-back"]')
-    expect(phone.body).toBe(
-      'Tap Back to add any song. The Cloud GPU takes the voice out, so you sing over the band.',
-    )
-    // Centred, off the stage's transport, while it rings Back. Once Back has
-    // taken the stage away, it turns to Add a song (which the layer scrolls
-    // into view) and names that.
-    expect(phone.phoneCentred).toBe(true)
-    expect(phone.unseenTarget).toBe('[data-tour="karaoke.own-song"]')
-    expect(phone.unseen).toBe(
-      'Add any song. The Cloud GPU takes the voice out, so you sing over the band.',
-    )
-  })
-
-  it('starts with the demo, whose tap starts the music', async () => {
+  it("rings the zen stage's Back, and Add a song where that is in view", async () => {
     const { tour } = await fresh()
     for (const { phone } of SCREENS) {
-      const [demo] = stepsFor(tour.KARAOKE_TOUR, phone)
-      // Sing this song stages the demo with autoPlay (KaraokeNightApp's
-      // singDemo): the song plays as soon as it has loaded.
-      expect(demo?.title).toBe('Start with the demo')
-      expect(demo?.body).toBe('Tap Sing this song and the music starts.')
+      // The stage covers the page, Add a song with it, when the score card
+      // closes: its Back is the way there, and the stop names it.
+      const last = lastStep(tour.KARAOKE_TOUR, phone)
+      expect(last.target).toBe('[data-tour="karaoke.stage-back"]')
+      expect(last.body).toBe(
+        'Tap Back to add any song. The Cloud GPU takes the voice out, so you sing over the band.',
+      )
+      // Centred on a phone, off the stage's transport, while it rings Back.
+      // Once Back has taken the stage away, or over a wide screen's mixer,
+      // it turns to Add a song (which the layer scrolls into view) and names
+      // that.
+      expect(last.phoneCentred).toBe(true)
+      expect(last.unseenTarget).toBe('[data-tour="karaoke.own-song"]')
+      expect(last.unseen).toBe(
+        'Add any song. The Cloud GPU takes the voice out, so you sing over the band.',
+      )
     }
   })
 
-  it('says what the Cloud GPU does at the last stop on a wide screen', async () => {
-    const { tour } = await fresh()
-    expect(lastStep(tour.KARAOKE_TOUR, false).body).toBe(
-      'Add any song. The Cloud GPU takes the voice out, so you sing over the band.',
-    )
-  })
-
-  it('says at the mic when the score shows', async () => {
+  it('starts with the demo, whose tap brings the microphone question', async () => {
     const { tour } = await fresh()
     for (const { phone } of SCREENS) {
-      const [, mic] = stepsFor(tour.KARAOKE_TOUR, phone)
-      expect(mic?.body).toBe(
-        'Tap the mic and sing along. Your score shows when the song ends.',
-      )
+      const [demo] = stepsFor(tour.KARAOKE_TOUR, phone)
+      expect(demo?.title).toBe('Start with the demo')
+      expect(demo?.body).toBe("Tap Sing this song and I'll get your mic ready.")
     }
   })
 

@@ -2,35 +2,33 @@
 // KARAOKE_TOUR — Merc's first-job tour of Karaoke Night
 // ============================================================
 //
-// Three stops, from the demo song to your own: put the demo on stage, sing
-// along with the mic on, and where your own song goes in, with what that
-// costs. The first two wait for the singer, and Skip moves on from either.
-// Between the second and the last the tour waits for the song with nothing
-// on screen (a quiet step: no bubble, ring or dim, and not counted, so the
-// singer reads 1 of 3, 2 of 3, 3 of 3), and the last stop shows once the
-// score card has closed, however it closed. A song that stops with no card
-// to close (the mic was off), or the singer taking Back off the stage, ends
-// the wait the same way. Another song staged during it ends the tour, so a
-// later song's card never brings the last stop. The stage host tells the
-// coach (src/lib/coach-events.ts) when a song is on stage, when a sung note
-// arrives, when the score card closes, when a song stops with none and when
-// Back is tapped. start-karaoke-tour.ts loads this with the coach, so the
-// page's first paint carries none of it.
+// Two stops, from the demo song to your own: put the demo on stage, and where
+// your own song goes in, with what that costs. The first waits for the
+// singer, and Skip moves on from it. Between them the tour waits for the song
+// with nothing on screen (a quiet step: no bubble, ring or dim, and not
+// counted, so the singer reads 1 of 2, 2 of 2), and the last stop shows once
+// the score card has closed, however it closed. A song that stops with no
+// card to close (the mic was off), or the singer taking Back off the stage,
+// ends the wait the same way. Another song staged during it ends the tour, so
+// a later song's card never brings the last stop. The stage host tells the
+// coach (src/lib/coach-events.ts) when a song is on stage, when the score card
+// closes, when a song stops with none and when Back is tapped.
+// start-karaoke-tour.ts loads this with the coach, so the page's first paint
+// carries none of it.
 //
 // - The demo: the hero's Sing this song, the one call to action an empty
-//   stage has (karaoke.demo). Its tap stages the demo to play at once
-//   (singDemo's autoPlay), so the line says the music starts.
-// - The mic: the desktop mixer's keeps the hook the legacy mixer tour names
-//   (mixer.mic, never renamed) and the phone stage's has its own
-//   (karaoke.mic), as one selector list: each screen draws one (R20).
+//   stage has (karaoke.demo).
+// - The mic has no stop: Merc asks for it himself as the song goes on stage,
+//   of every visitor, tour or none (MicAsk.tsx), and the quiet step leaves
+//   that card the screen. A stop here rang the mic button beside it.
 // - Your own song: the rail's Add a song, its card while the rail is open and
-//   its icon while the rail is folded (karaoke.own-song). On a phone the
-//   stage still covers the page, Add a song with it, when the score card
-//   closes, so the stop rings the stage's Back (karaoke.stage-back), the way
-//   there, and names it. It stands centred, off the stage's transport. Once
-//   Back has taken the stage away it turns to Add a song (the layer scrolls
-//   it into view: the page was left scrolled below it) and says the wide
-//   screen's line.
+//   its icon while the rail is folded (karaoke.own-song). The zen stage still
+//   covers the page, Add a song with it, when the score card closes, so the
+//   stop rings the stage's Back (karaoke.stage-back), the way there, and
+//   names it; on a phone it stands centred, off the stage's transport. Once
+//   Back has taken the stage away, or over a wide screen's mixer, which
+//   leaves the rail in view, it turns to Add a song (the layer scrolls it
+//   into view: the page was left scrolled below it) and names that.
 // - Under it, the credits line the plan's Karaoke Night card says
 //   (planCreditsLine), from what this page knows: who is signed in and their
 //   balance (the standalone account, which fetches the balance on every
@@ -89,15 +87,6 @@ export function loadKaraokeCredits(): void {
 /** The rail's Add a song: its card, or its icon while the rail is folded. */
 const OWN_SONG_TARGET = '[data-tour="karaoke.own-song"]'
 
-const OWN_SONG = {
-  id: 'own-song',
-  kind: 'show',
-  merc: 'point',
-  title: 'Bring your own song',
-  body: 'Add any song. The Cloud GPU takes the voice out, so you sing over the band.',
-  aside: karaokeCreditsAside,
-} as const
-
 export const KARAOKE_TOUR: CoachTour = {
   key: 'karaoke-night',
   steps: [
@@ -108,16 +97,7 @@ export const KARAOKE_TOUR: CoachTour = {
       target: '[data-tour="karaoke.demo"]',
       merc: 'point',
       title: 'Start with the demo',
-      body: 'Tap Sing this song and the music starts.',
-    },
-    {
-      id: 'mic',
-      kind: 'do',
-      waitFor: 'pitch-detected',
-      target: '[data-tour="karaoke.mic"], [data-tour="mixer.mic"]',
-      merc: 'listen',
-      title: 'Sing along',
-      body: 'Tap the mic and sing along. Your score shows when the song ends.',
+      body: "Tap Sing this song and I'll get your mic ready.",
     },
     {
       id: 'score',
@@ -131,18 +111,17 @@ export const KARAOKE_TOUR: CoachTour = {
       body: 'Nothing on screen: the song has the stage until its score card closes.',
     },
     {
-      ...OWN_SONG,
-      viewport: 'desktop',
-      target: OWN_SONG_TARGET,
-    },
-    {
-      ...OWN_SONG,
-      viewport: 'phone',
+      id: 'own-song',
+      kind: 'show',
+      merc: 'point',
+      title: 'Bring your own song',
       target: '[data-tour="karaoke.stage-back"]',
       body: 'Tap Back to add any song. The Cloud GPU takes the voice out, so you sing over the band.',
-      unseen: OWN_SONG.body,
+      unseen:
+        'Add any song. The Cloud GPU takes the voice out, so you sing over the band.',
       unseenTarget: OWN_SONG_TARGET,
       phoneCentred: true,
+      aside: karaokeCreditsAside,
     },
   ],
 }
