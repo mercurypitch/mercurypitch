@@ -202,7 +202,7 @@ export interface Programme {
   from: number
   cues: readonly Cue[]
   /** When the voice lets go of its stars once more. */
-  again?: number
+  again?: readonly number[]
 }
 
 /** The first two come as the stars of the voice fly by. */
@@ -228,8 +228,8 @@ const CARD_CUES: readonly Cue[] = [
 /** Each list has the programme for the best score first. */
 const PROGRAMMES: Record<Scene, readonly Programme[]> = {
   score: [
-    // All the notes: when the gold has gone out the voice lets go once more, in
-    // white and blue, and after two more in colour both sides turn gold at once.
+    // All the notes: the voice lets go twice as the number lands, and again when
+    // the gold has gone out. After two more in colour both sides turn gold.
     {
       from: 100,
       cues: [
@@ -241,7 +241,7 @@ const PROGRAMMES: Record<Scene, readonly Programme[]> = {
         { at: 7.6, side: LEFT, gold: true, heart: true },
         { at: 7.7, side: RIGHT, gold: true, heart: true },
       ],
-      again: 5.9,
+      again: [0.4, 5.9],
     },
     {
       from: 90,
@@ -257,7 +257,7 @@ const PROGRAMMES: Record<Scene, readonly Programme[]> = {
       from: 80,
       cues: [PAIR[LEFT], { ...PAIR[RIGHT], gold: true }, ...SMALL_PAIR],
     },
-    { from: 70, cues: [...PAIR, SMALL_PAIR[LEFT]] },
+    { from: 70, cues: [...PAIR, ...SMALL_PAIR] },
     {
       from: 50,
       cues: [
@@ -300,7 +300,7 @@ const PROGRAMMES: Record<Scene, readonly Programme[]> = {
         { at: 6.55, side: LEFT, aside: -1 },
         { at: 7.6, side: LEFT, gold: true, heart: true },
       ],
-      again: 5.9,
+      again: [0.4, 5.9],
     },
     {
       from: 90,
@@ -419,6 +419,12 @@ const HOLDS_UP: Record<string, Side | undefined> = {
 /** How far a small shell gets above its middle, against its size. */
 const RISES = 0.86
 
+/** A gold one opens this far beside the middle of a head, against how far the
+ * small ones go, and a little smaller, so that all of it fits there. Its trails
+ * hang: right over somebody they would grow out of the hair like a palm. */
+const GOLD_ASIDE = 0.6
+const GOLD_SIZE = 0.8
+
 /** Where the shell of a cue opens, `who` standing under it, and how far it
  * gets. */
 function placeOf(
@@ -431,9 +437,15 @@ function placeOf(
   const held = who === undefined ? undefined : HOLDS_UP[who]
   const either = cue.aside ?? (dice() < 0.5 ? -1 : 1)
   const side = held === undefined ? either : -held
+  if (cue.gold === true)
+    return {
+      x: air.x + side * GOLD_ASIDE * aside,
+      y: air.y,
+      size: GOLD_SIZE * air.size,
+    }
   // The large ones open over a head, and the small ones to either side of that:
   // somewhere between there and as high as they get without being cut off.
-  if (cue.lights === true || cue.gold === true)
+  if (cue.lights === true)
     return { ...air, x: air.x + side * 0.2 * dice() * aside }
   const size = air.size * (0.58 + 0.14 * dice())
   const room = Math.max(0, air.y - RISES * size)
@@ -464,10 +476,18 @@ function inOrder(names: readonly string[], score: number): string[] {
     .concat(rest.filter((name) => !smiles(name)))
 }
 
+type Spots = readonly [first: Spot, second: Spot]
+
+/** Where people stand on both sides, half of the shows begin on the right. */
+function eitherFirst([left, right]: Spots, dice: Dice): Spots {
+  const isRight = dice() < 0.5 && left.size > 0 && right.size > 0
+  return isRight ? [right, left] : [left, right]
+}
+
 /** The whole show. `faces` are the portraits to light up, the closest to the
  * singer first, or null for any. */
 export function planShow(
-  spots: readonly [left: Spot, right: Spot],
+  spots: Spots,
   { cues }: Programme,
   {
     faces,
@@ -478,10 +498,13 @@ export function planShow(
   const dice = createDice(seed)
   const left = inOrder(faces ?? smilesFirst(shuffled(ANYONE, dice)), score)
   const plan: ShowPlan = { shells: [], faces: [], left }
-  let flowers = 0
+  // The tenth song of a night shouldn't look like the first: the colours take
+  // turns from anywhere.
+  let flowers = Math.floor(dice() * IN_TURN.length)
+  const sides = eitherFirst(spots, dice)
 
   const open = (cue: Cue, from: number, who: string | undefined): void => {
-    const place = placeOf(cue, spots[cue.side], who, dice)
+    const place = placeOf(cue, sides[cue.side], who, dice)
     const { gold = false, heart = false } = cue
     const color = cue.color ?? IN_TURN[flowers % IN_TURN.length]
     if (!gold) flowers += 1
@@ -494,7 +517,7 @@ export function planShow(
   for (const cue of cues) {
     const { side, lights = false, soft = false, stays = false } = cue
     const from = COUNT_SEC + cue.at
-    const spot = spots[side]
+    const spot = sides[side]
     const there = plan.faces.filter(
       (face) =>
         face.spot === spot && (face.stays || from < face.from + face.lasts),
