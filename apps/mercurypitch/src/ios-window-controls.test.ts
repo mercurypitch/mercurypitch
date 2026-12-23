@@ -46,6 +46,14 @@ describe('the window controls of an iPad', () => {
     expect(CONTROLLER).toMatch(/guard #available\(iOS 26\.0, \*\)/u)
   })
 
+  it('are an iPad’s alone: on an iPhone nothing is measured and nothing moves', () => {
+    // The idiom says phone for an iPhone app on an iPad; the model does not.
+    expect(CONTROLLER).toMatch(
+      /guard [^{]*UIDevice\.current\.model\.hasPrefix\("iPad"\)[^{]*else \{ return \}/u,
+    )
+    expect(CONTROLLER).not.toMatch(/userInterfaceIdiom/u)
+  })
+
   it('reach the page: its --safe-top is the web view’s own safe area', () => {
     expect(read('../../../src/styles/mobile-kit.css')).toMatch(
       /--safe-top:\s*env\(safe-area-inset-top, 0px\);/u,
