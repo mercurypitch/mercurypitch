@@ -155,7 +155,8 @@ function drawHeader(
   }
   ctx.fillStyle = TV_STAGE_COLORS.sung
   ctx.font = font(700, 64 * layout.unit)
-  ctx.fillText(`${String(score.pct)}%  ${score.grade}`, right, middle)
+  const share = `${String(score.pct)}${stageLine(words, 'percent')}`
+  ctx.fillText(`${share}  ${score.grade}`, right, middle)
 }
 
 /** The least whole size a lyric may take on this screen (REQ-TV-022). */

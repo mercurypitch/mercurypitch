@@ -2,12 +2,12 @@
 // The stage's own lines, as a phone of any age sends them
 // ============================================================
 //
-// The page on the TV writes six lines by itself. A phone sends them in its
-// language with the song and with idle; one that speaks English, or whose
-// app is older, sends none. Each message here goes through its JSON, the
-// page's reader and its state, onto the recording canvas: the lines are
-// drawn as they were sent, a line that did not come right is the page's own
-// English, and no song is lost over one.
+// The page on the TV writes six lines by itself, and a percentage. A phone
+// sends the lines and the sign in its language with the song and with idle;
+// one that speaks English, or whose app is older, sends none. Each message
+// here goes through its JSON, the page's reader and its state, onto the
+// recording canvas: the lines are drawn as they were sent, a line that did
+// not come right is the page's own English, and no song is lost over one.
 
 import { describe, expect, it } from 'vitest'
 import type { TvStageState } from '@/lib/tv-stage/model'
@@ -26,6 +26,7 @@ const WORDS: TvStageWords = {
   press: 'PRESS?',
   choose: 'CHOOSE?',
   sing: 'SING?',
+  percent: ' PERCENT?',
 }
 
 const SONG: TvStageSong = {
@@ -47,6 +48,12 @@ const frame = (position: number, playing = false): TvStageFrame => ({
   singer: [],
   score: null,
 })
+
+/** A frame of somebody singing, eight in ten in tune. */
+const sung: TvStageFrame = {
+  ...frame(12, true),
+  score: { pct: 82, grade: 'B' },
+}
 
 /** The state the page is in once it has read these, each from its JSON. */
 const after = (...messages: readonly object[]): TvStageState =>
@@ -78,13 +85,14 @@ function written(state: TvStageState): [string, number, number][] {
 const lines = (state: TvStageState): string[] =>
   written(state).map(([text]) => text)
 
-/** The six states of `words`, on the three screens that write by themselves. */
-const screens = (words: unknown): [string[], string[], string[]] => {
+/** What `words` brings to each screen that writes by itself, and the score. */
+const screens = (words: unknown): string[][] => {
   const song = { ...SONG, words }
   return [
     lines(after({ ...TV_STAGE_IDLE, words })),
     lines(after(song, frame(0))),
     lines(after(song, frame(12))),
+    lines(after(song, sung)),
   ]
 }
 
@@ -107,6 +115,7 @@ describe('the lines a phone sends', () => {
       // After the label, however long it is: 17 letters of 18 px, and 21.6.
       ['Hold the light', 424, 878],
     ])
+    expect(written(after(song, sung))).toEqual([['82 PERCENT?  B', 1824, 112]])
   })
 
   it('hold through the song, and change without losing what was sung', () => {
@@ -149,6 +158,7 @@ describe('a phone that sends no lines, or not all of them', () => {
         STAGE_ENGLISH.next,
         'Hold the light',
       ],
+      ['82%  B'],
     ])
   })
 
@@ -158,8 +168,14 @@ describe('a phone that sends no lines, or not all of them', () => {
     ['a number', 6],
     ['a list', ['Paused']],
     ['no line', {}],
-    ['lines that are no text', { paused: 1, ready: null, next: {}, sing: [] }],
-    ['empty lines', { paused: '', ready: '', next: '', press: '', sing: '' }],
+    [
+      'lines that are no text',
+      { paused: 1, ready: null, next: {}, sing: [], percent: 5 },
+    ],
+    [
+      'empty lines',
+      { paused: '', ready: '', next: '', press: '', sing: '', percent: '' },
+    ],
     ['lines of a later stage', { applause: 'Well sung' }],
   ])('and so does one whose words are %s', (_name, words) => {
     expect(screens(words)).toEqual(ENGLISH)

@@ -3,11 +3,12 @@
 // ============================================================
 //
 // The page on the TV does not know what language the phone speaks, so the
-// room sends it the lines it writes by itself: with the song and with idle,
-// and again when the app turns to another language. In English nothing is
-// sent, and every message is what it was before there were words. The walk
-// at the end takes what the room sends over to the page and reads what the
-// page paints, so a line that is still plain English there shows.
+// room sends it the lines it writes by itself, and the sign of a percentage:
+// with the song and with idle, and again when the app turns to another
+// language. In English nothing is sent, and every message is what it was
+// before there were words. The walk at the end takes what the room sends over
+// to the page and reads what the page paints, so a line that is still plain
+// English there shows.
 
 import { createRoot, createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -29,14 +30,15 @@ import { readTvStageMessage } from '@/lib/tv-stage/protocol'
 import { recordingContext, recordingSprites, } from '@/lib/tv-stage/recording-context.fixture'
 import { createTvStageView, drawTvStage } from '@/lib/tv-stage/renderer'
 import { STAGE_ENGLISH } from '@/lib/tv-stage/stage-words'
+import { publishLiveMic } from '@/stores/live-mic-store'
 import type { NativeDeviceApi } from '@/stores/native-shell-store'
 import { actAsIpad } from '@/tests/helpers/ipad-navigator'
 import { neverAsked } from '@/tests/helpers/messages-asked'
 import { holdsPlain } from '@/tests/helpers/plain-letters'
 import { actAsAndroidTablet } from '@/tests/helpers/tablet-navigator'
-import { TV_STAGE_FRAME_MS, useKaraokeTvStage } from './useKaraokeTvStage'
+import { TV_STAGE_FRAME_MS, TV_STAGE_SCORE_EVERY, useKaraokeTvStage, } from './useKaraokeTvStage'
 
-/** The six lines as the pseudo-language has them. */
+/** The six lines and the sign as the pseudo-language has them. */
 const PSEUDO = {
   paused: pseudoLocalize('Paused'),
   ready: pseudoLocalize('Ready to sing'),
@@ -44,6 +46,7 @@ const PSEUDO = {
   press: pseudoLocalize('Press play on your phone to start'),
   choose: pseudoLocalize('Choose a song on your phone'),
   sing: pseudoLocalize('Sing along to score'),
+  percent: '٪',
 }
 
 const [position, setPosition] = createSignal(12)
@@ -268,5 +271,23 @@ describe('the stage in the pseudo-language', () => {
       actBack()
     }
     expect(neverAsked('i18n:tv-stage')).toEqual([])
+  })
+
+  it("writes the score with the language's own percent sign", async () => {
+    const silence = publishLiveMic({
+      readings: () => [],
+      readingLagSec: () => 0,
+      score: () => ({ totalNotes: 10, accuracyPct: 81, grade: 'B' }),
+    })
+    openRoom()
+    shows(true)
+    // The score is worked out every half second.
+    await vi.advanceTimersByTimeAsync(TV_STAGE_FRAME_MS * TV_STAGE_SCORE_EVERY)
+    expect(painted()).toContain('81%  B')
+    setAppLocale('en-XA')
+    expect(painted()).toContain('81٪  B')
+    setAppLocale('es')
+    expect(painted()).toContain('81\u00a0%  B')
+    silence()
   })
 })
