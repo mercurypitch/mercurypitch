@@ -194,4 +194,6 @@ export type SyncReasonMessages = typeof EN
 /** The lines in English: what goes over the wire beside the code. */
 export const SYNC_REASON_ENGLISH: SyncReasonMessages = EN
 
-export const SYNC_REASON = /* @__PURE__ */ defineCopy('i18n:sync-reason', EN)
+export const SYNC_REASON = /* @__PURE__ */ defineCopy('i18n:sync-reason', EN, {
+  es: () => import('./sync-reason.messages.es'),
+})

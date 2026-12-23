@@ -45,7 +45,7 @@ export type SyncSummaryMessages = typeof EN
  * Spanish, all stood whole.
  *
  * `{device}` is counted as written, eight characters, and a device's name may
- * take sixteen (device-label.messages.ts), so `ready` gives the difference
+ * take nineteen (device-label.messages.ts), so `ready` gives the difference
  * back. `moving` and `preparing` leave a title fourteen letters, and `{pct}`
  * is three digits at most. `queued` comes after a whole line, so on the chip
  * it is cut in English too. On the website's card every line wraps.
@@ -53,7 +53,7 @@ export type SyncSummaryMessages = typeof EN
 const BUDGETS = {
   moving: 35,
   preparing: 33,
-  ready: 32,
+  ready: 29,
   readyUnnamed: 40,
   waiting: 40,
 } as const
@@ -61,6 +61,6 @@ const BUDGETS = {
 export const SYNC_SUMMARY = /* @__PURE__ */ defineCopy(
   'i18n:sync-summary',
   EN,
-  {},
+  { es: () => import('./sync-summary.messages.es') },
   { budgets: BUDGETS },
 )
