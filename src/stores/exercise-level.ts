@@ -50,6 +50,16 @@ export function exerciseLevelName(level: ExerciseLevel): string {
   return EXERCISE_LEVEL[level]
 }
 
+/**
+ * The level's name on a pill that shares its bar with another one (Harmony's,
+ * beside its way of singing): "Pro", the one long name cut to a short word.
+ */
+export function exerciseLevelShortName(level: ExerciseLevel): string {
+  return level === 'professional'
+    ? EXERCISE_LEVEL.professionalShort
+    : exerciseLevelName(level)
+}
+
 /** The singer's level: their accuracy tier, Singer until they pick another. */
 export function exerciseLevel(): ExerciseLevel {
   const tier = accuracyTier()

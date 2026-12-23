@@ -8,6 +8,8 @@
 .pill {
   display: inline-flex;
   align-items: center;
+  /* "Pro" is narrower than the pill. */
+  justify-content: center;
   gap: 3px;
   min-width: 44px;
   height: 44px;
@@ -62,6 +64,11 @@
 
   .pill svg {
     display: none;
+  }
+
+  .control:has(+ .control) .pill,
+  .control + .control .pill {
+    padding: 0 5px;
   }
 }
 
