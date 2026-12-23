@@ -76,6 +76,12 @@ test('every address of the party reaches it on the dev site', () => {
     assert.ok(!isRouted(`${HOST}${path}`), `${path} goes to the party`)
 })
 
+test('the dev logs keep no address, which can hold a host key', () => {
+  const { enabled, logs } = dev.observability
+  assert.equal(enabled, false)
+  assert.equal(logs.invocation_logs, false)
+})
+
 test('a merge deploys the newest main to dev, one run at a time', () => {
   const workflow = parse(read('.github/workflows/deploy-party.yml'))
   assert.equal(workflow.concurrency['cancel-in-progress'], false)
