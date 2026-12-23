@@ -62,7 +62,7 @@ const FLIGHTS = {
     fall: 0.15,
     life: 3.4,
     trail: 1.35,
-    steps: 10,
+    steps: 9,
     drawsIn: [0.72, 1],
     pales: 0.8,
     dust: 4,
@@ -391,12 +391,18 @@ function paintTrails(sky: Sky, shell: Shell, group: Group, age: number): void {
   const back = (n: number): number =>
     age - trail * Math.pow(Math.min(1, n / steps), 1.2)
 
+  /** One piece of every trail. Gold ones bend in it, and all by the same sum:
+   * only which way a spark flies is its own. */
   const trace = (n: number): boolean => {
-    const newer = openAt(kind, back(n)) * size
-    const older = openAt(kind, back(n + 1)) * size
+    const [newest, oldest] = [back(n), back(n + 1)]
+    const middle = (newest + oldest) / 2
+    const newer = openAt(kind, newest) * size
+    const older = openAt(kind, oldest) * size
     if (newer === older) return false
-    const newerDown = fallenAt(kind, back(n))
-    const olderDown = fallenAt(kind, back(n + 1))
+    const newerDown = fallenAt(kind, newest)
+    const olderDown = fallenAt(kind, oldest)
+    const bend = 2 * openAt(kind, middle) * size - (newer + older) / 2
+    const bendDown = 2 * fallenAt(kind, middle) - (newerDown + olderDown) / 2
     ctx.beginPath()
     for (let spark = group.from; spark < last; spark += 1) {
       const at = spark * 4
@@ -404,14 +410,20 @@ function paintTrails(sky: Sky, shell: Shell, group: Group, age: number): void {
       const startY = y + sparks[at + 1] * size
       const alongX = sparks[at + 2]
       const alongY = sparks[at + 3]
+      const toX = (startX + alongX * newer) * scale
+      const toY = (startY + alongY * newer + newerDown) * scale
       ctx.moveTo(
         (startX + alongX * older) * scale,
         (startY + alongY * older + olderDown) * scale,
       )
-      ctx.lineTo(
-        (startX + alongX * newer) * scale,
-        (startY + alongY * newer + newerDown) * scale,
-      )
+      if (isGold)
+        ctx.quadraticCurveTo(
+          (startX + alongX * bend) * scale,
+          (startY + alongY * bend + bendDown) * scale,
+          toX,
+          toY,
+        )
+      else ctx.lineTo(toX, toY)
     }
     return true
   }

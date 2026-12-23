@@ -359,6 +359,7 @@ export function renderSetList(): void {
   const best = bestOf(songs.filter(isMine))
   if (myBestOrb === null) myBestOrb = createScoreOrb(byId('my-best-orb'))
   byId('my-best').hidden = best === null
+  byId('night-sky').hidden = best === null
   if (best !== null) {
     setText('my-best-title', displayTitle(best.title))
     myBestOrb.show(best.id, best.score)
