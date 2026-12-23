@@ -766,8 +766,10 @@ button.row:active {
 .scored-song {
   position: relative;
 }
+/* Room for the orb and its voice on a phone on its side too. */
 .night-sky {
   height: 100vh;
+  min-height: 40rem;
 }
 main {
   position: relative;
