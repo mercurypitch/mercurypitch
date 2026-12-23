@@ -6,7 +6,7 @@ import './polyfills'
 import { sendInChunks } from '@/lib/jam/jam-song-transfer'
 import type { OpenedSong, PhoneSongsModule, Sending, SendingEvents, } from '../client/phone-songs-api'
 import type { SongHeader } from '../client/song-link'
-import { GOT_IT, offerOf, openLink } from '../client/song-link'
+import { areApart, GOT_IT, offerOf, openLink } from '../client/song-link'
 import { isInDrive, listDrive, readDriveSong } from './phone-drive'
 import { listLibrary, readLibrarySong } from './phone-library'
 import type { SongFile } from './song-file'
@@ -48,6 +48,8 @@ function sendSong(song: KeptSong, events: SendingEvents): Sending {
   const channel = link.createDataChannel('song')
   const signal = { aborted: false }
   let over = false
+  let offer = ''
+  let answer = ''
   const hangUp = () => {
     over = true
     signal.aborted = true
@@ -56,8 +58,10 @@ function sendSong(song: KeptSong, events: SendingEvents): Sending {
   }
   const fail = () => {
     if (over) return
+    // Once it was open, the two had found each other.
+    const isApart = channel.readyState !== 'open' && areApart(offer, answer)
     hangUp()
-    events.onFailed()
+    events.onFailed(isApart)
   }
   const timer = setTimeout(fail, CONNECT_MS)
 
@@ -88,12 +92,14 @@ function sendSong(song: KeptSong, events: SendingEvents): Sending {
 
   offerOf(link)
     .then((sdp) => {
+      offer = sdp
       if (!over) events.onSignal(sdp)
     })
     .catch(fail)
 
   return {
     onAnswer(sdp) {
+      answer = sdp
       link.setRemoteDescription({ type: 'answer', sdp }).catch(fail)
     },
     stop: hangUp,

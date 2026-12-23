@@ -18,7 +18,11 @@ const PROBLEM_TEXT = {
 
 /** What this page knows of a song on its way: how far it is, or that the TV
  * couldn't be reached. */
-type Trip = { state: 'sending'; ratio: number } | { state: 'failed' }
+type Trip =
+  | { state: 'sending'; ratio: number }
+  | { state: 'failed'; isApart: boolean }
+
+const SAME_NETWORK = 'Put both on the same Wi-Fi, without a VPN.'
 
 let reader: Promise<PhoneSongsModule> | null = null
 let songs: PhoneSongsModule | null = null
@@ -181,9 +185,11 @@ export function tripText(item: PublicItem): string {
   if (ready !== null) return `Getting it ready, ${Math.round(ready * 100)}%`
   if (item.arrival === 'missing') return 'No longer open on this phone'
   if (trip === undefined) return 'Waiting for the TV'
-  return trip.state === 'failed'
-    ? 'The TV can’t reach this phone. Is it on the TV’s Wi-Fi?'
-    : `Sending to the TV, ${Math.round(trip.ratio * 100)}%`
+  if (trip.state === 'sending')
+    return `Sending to the TV, ${Math.round(trip.ratio * 100)}%`
+  return trip.isApart
+    ? `This phone and the TV are on different networks. ${SAME_NETWORK}`
+    : `The TV can’t reach this phone. ${SAME_NETWORK}`
 }
 
 export function isStranded(item: PublicItem): boolean {
@@ -231,14 +237,16 @@ export function onWant(itemId: string, songId: string): void {
       delete trips[itemId]
       over()
     },
-    onFailed: () => {
-      trips[itemId] = { state: 'failed' }
+    onFailed: (isApart) => {
+      trips[itemId] = { state: 'failed', isApart }
       over()
     },
   })
   if (link === null) return
   sending = { itemId, link }
-  trips[itemId] = { state: 'sending', ratio: 0 }
+  // After a failure that stays up while the TV tries again, until it works.
+  if (trips[itemId]?.state !== 'failed')
+    trips[itemId] = { state: 'sending', ratio: 0 }
   onChange()
 }
 
