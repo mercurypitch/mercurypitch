@@ -416,7 +416,6 @@ async function signedOut(browser, args, frame, kit, results) {
     results,
   )
   const go = verbs(page, args, frame, kit, results)
-  const rack = '[data-testid="ear-rack"]'
   const stage = (label) =>
     `[data-testid="karaoke-mobile-stage"] button[aria-label="${label}"]`
   try {
@@ -529,68 +528,54 @@ async function signedOut(browser, args, frame, kit, results) {
         [
           'the Ear Lab',
           async () => {
+            // Merc's bench (EAR_LAB_WITH_MERC): the session bar's chips, the
+            // rack and the bridge fold away in his room, and a drill opens
+            // from a station's sheet. Today is on the bench itself.
             await go.rail('ear')
-            await go.visible('[data-testid="ear-room-shell"]')
+            await go.visible('[data-testid="merc-bench"]')
             await go.settle(600)
             await go.measure('ear-lab', null, { end: true })
-            const panels = [
-              ['[data-testid="ear-readiness-chip"]', 'ear-readiness'],
-              ['[data-testid="ear-rulers-chip"]', 'ear-rulers'],
-              ['[data-testid="ear-room-chip"]', 'ear-rooms'],
-            ]
-            for (const [chip, name] of panels) {
-              await go.toTop()
-              await page.locator(chip).first().click()
-              await go.visible(rack)
-              await go.settle()
-              await go.measure(name, rack, { end: true })
-              await page.keyboard.press('Escape')
-              await go.hidden(rack)
-            }
+            const station = '[data-testid="merc-station-sheet"]'
             await go.toTop()
             await page
-              .getByRole('button', { name: 'Today', exact: true })
-              .first()
+              .locator(
+                '[data-testid="merc-station"][data-faculty="resolution"]',
+              )
               .click()
-            await go.visible(rack)
+            await go.visible(station)
             await go.settle()
-            await go.measure('ear-today', rack, { end: true })
-            await page.keyboard.press('Escape')
-            await go.hidden(rack)
-            await go.toTop()
+            await go.measure('ear-station', station, { end: true })
             await page
-              .getByRole('button', { name: /Instruments/u })
-              .first()
-              .click()
-            await go.visible(rack)
-            await go.settle()
-            await go.measure('ear-instruments', rack, { end: true })
-            await page
-              .locator(`${rack} button`, { hasText: 'Hairline' })
+              .locator(`${station} [data-testid="merc-station-row"]`, {
+                hasText: 'Hairline',
+              })
               .first()
               .click()
             await go.visible('[data-testid="ear-stage"]')
             await go.settle(600)
             await go.measure('ear-drill', null, { end: true })
             await go.toTop()
-            await page
-              .locator('[data-testid="ear-stage"] button[aria-label^="Back"]')
+            await page.locator('[data-testid="merc-close"]').click()
+            // Mid-run, Close asks first (room-policy.ts closeAsksFirst): leave.
+            const leave = page
+              .locator('[data-testid="merc-exit"] button')
               .first()
-              .click()
+            if (
+              await leave
+                .waitFor({ state: 'visible', timeout: 3000 })
+                .then(() => true)
+                .catch(() => false)
+            ) {
+              await leave.click()
+            }
             await go.hidden('[data-testid="ear-stage"]')
-            await page
-              .getByRole('button', { name: /Ear Report/u })
-              .first()
-              .click()
-            await go.visible('[data-testid="ear-report"]')
+            await page.locator('[data-testid="merc-report"]').click()
+            await go.visible('[data-testid="merc-report-screen"]')
             await go.settle(600)
             await go.measure('ear-report', null, { end: true })
             await go.toTop()
-            await page
-              .locator('[data-testid="ear-report"] button[aria-label^="Back"]')
-              .first()
-              .click()
-            await go.hidden('[data-testid="ear-report"]')
+            await page.locator('[data-testid="merc-report-back"]').click()
+            await go.hidden('[data-testid="merc-report-screen"]')
           },
         ],
         [
