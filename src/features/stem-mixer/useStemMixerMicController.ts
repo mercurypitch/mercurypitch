@@ -6,6 +6,7 @@ import type { Accessor, Setter } from 'solid-js'
 import { createEffect, createMemo, createSignal, onCleanup } from 'solid-js'
 import { KARAOKE_STAGE } from '@/components/karaoke-stage.messages'
 import { micStartWords } from '@/components/room-kit/mic-start-words'
+import { createHeardRun } from '@/lib/heard-run'
 import type { MicError } from '@/lib/mic-errors'
 import { publishMicLevel, resetMicLevel, rmsOfAnalyser } from '@/lib/mic-level'
 import { micManager } from '@/lib/mic-manager'
@@ -13,7 +14,6 @@ import type { ComparisonPoint, MicScore } from '@/lib/mic-scoring'
 import { computeScore as computeFrameScore } from '@/lib/mic-scoring'
 import { registerMicIndicator } from '@/lib/mic-sentinel'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
-import { createPitchCompareEngine } from '@/lib/pitch-compare-engine'
 import type { DetectedPitch } from '@/lib/pitch-detector'
 import { PitchDetector } from '@/lib/pitch-detector'
 import { createPersistedSignal } from '@/lib/storage'
@@ -82,6 +82,13 @@ export interface StemMixerMicController {
   markLoopIteration: () => void
   /** Drop accumulated comparison data (start of a fresh run). */
   clearComparisonData: () => void
+  /**
+   * For a device whose delay was never measured: reads how late its microphone
+   * runs off what was sung between two moments of the song, and judges the run
+   * at that, what is in and what is to come (heard-run.ts). A measured one
+   * keeps its own.
+   */
+  settleDelay: (fromSec: number, toSec: number) => void
   computeScore: () => MicScore
   resetScore: () => void
 
@@ -108,34 +115,26 @@ export const useStemMixerMicController = (
   const [showScore, setShowScore] = createSignal(false)
 
   // Octave-agnostic, transition-tolerant comparison core (see the engine's
-  // header for the fairness rules). Signals mirror its counters so the
-  // per-iteration slice below stays reactive.
-  const compareEngine = createPitchCompareEngine({
-    toleranceCents: TOLERANCE_CENTS,
-  })
+  // header for the fairness rules), over a run that knows how late the
+  // microphone is: the mic frame handed in at a playback position holds sound
+  // made while the song was one round trip earlier (heard-run.ts). Signals
+  // mirror its counters so the per-iteration slice below stays reactive.
+  const heardRun = createHeardRun({ toleranceCents: TOLERANCE_CENTS })
   const [pointsTotal, setPointsTotal] = createSignal(0)
   const [iterationStart, setIterationStart] = createSignal(0)
 
-  /**
-   * Recent reference pitches, so a mic frame can be judged against the part of
-   * the song the singer was actually answering. The caller hands us the
-   * reference at the current playback position and the mic frame captured at
-   * the same instant, but that mic frame is one measured round trip old — it
-   * holds sound made while the song was `micLatencySec()` earlier. Judging it
-   * against the reference at the current position scores every note against
-   * the one after it.
-   *
-   * Only kept while an offset is set; at zero the lookup is skipped entirely
-   * and this stays empty, so an unmeasured device behaves as it always did.
-   */
-  const refHistory: { t: number; f: number }[] = []
+  /** Read off the singing by `settleDelay`; none for a run nobody asked it of,
+   *  so an unmeasured device behaves as it always did. */
+  let settledDelaySec = 0
 
-  /** Reference pitch at (or just before) a past playback position. */
-  const referenceAt = (timeSec: number): number | null => {
-    for (let i = refHistory.length - 1; i >= 0; i--) {
-      if (refHistory[i].t <= timeSec) return refHistory[i].f
-    }
-    return null
+  /** How far behind the song the judge looks: the measured round trip, or the
+   *  settled one, and whatever the way to the speakers adds. */
+  const judgeDelaySec = (): number => {
+    const measured = micLatencySec()
+    return (
+      (measured > 0 ? measured : settledDelaySec) +
+      (deps.outputDelaySec?.() ?? 0)
+    )
   }
 
   const pushComparison = (
@@ -143,30 +142,27 @@ export const useStemMixerMicController = (
     refFreq: number,
     micFreq: number,
   ): void => {
-    const offset = micLatencySec() + (deps.outputDelaySec?.() ?? 0)
-
-    let judgeTime = timeSec
-    let judgeRef = refFreq
-    if (offset > 0) {
-      refHistory.push({ t: timeSec, f: refFreq })
-      // One round trip of history is all the lookup can ever need.
-      const keepFrom = timeSec - offset * 2
-      while (refHistory.length > 0 && refHistory[0].t < keepFrom) {
-        refHistory.shift()
-      }
-      judgeTime = timeSec - offset
-      // Before the song has run for one round trip there is nothing to look
-      // back at; those first frames are dropped rather than mis-scored.
-      const past = referenceAt(judgeTime)
-      if (past === null) return
-      judgeRef = past
-    }
-
-    const point = compareEngine.push(judgeTime, judgeRef, micFreq)
+    const point = heardRun.push(
+      { time: timeSec, ref: refFreq, mic: micFreq },
+      judgeDelaySec(),
+    )
     if (point) {
       setComparisonData((prev) => [...prev.slice(-12000), point])
       setPointsTotal((n) => n + 1)
     }
+  }
+
+  const settleDelay = (fromSec: number, toSec: number): void => {
+    if (micLatencySec() > 0) return
+    // The fit is of the whole way round; the shifter's part is added back.
+    settledDelaySec = Math.max(
+      0,
+      heardRun.fitDelay(fromSec, toSec) - (deps.outputDelaySec?.() ?? 0),
+    )
+    const points = heardRun.rejudge(judgeDelaySec())
+    setComparisonData(points)
+    setPointsTotal(points.length)
+    setIterationStart(0)
   }
 
   const markLoopIteration = (): void => {
@@ -174,8 +170,7 @@ export const useStemMixerMicController = (
   }
 
   const clearComparisonData = (): void => {
-    compareEngine.reset()
-    refHistory.length = 0
+    heardRun.reset()
     setComparisonData([])
     setPointsTotal(0)
     setIterationStart(0)
@@ -336,7 +331,7 @@ export const useStemMixerMicController = (
   // ── Scoring ─────────────────────────────────────────────────
   const computeScore = (): MicScore => {
     const frameScore = computeFrameScore(comparisonData())
-    const notes = compareEngine.noteStats()
+    const notes = heardRun.noteStats()
     return {
       ...frameScore,
       notesTotal: notes.notesTotal,
@@ -350,7 +345,7 @@ export const useStemMixerMicController = (
   onCleanup(
     publishLiveMic({
       readings: () => micPitchHistory,
-      readingLagSec: () => micLatencySec() + (deps.outputDelaySec?.() ?? 0),
+      readingLagSec: judgeDelaySec,
       score: computeScore,
     }),
   )
@@ -544,6 +539,7 @@ export const useStemMixerMicController = (
     pushComparison,
     markLoopIteration,
     clearComparisonData,
+    settleDelay,
     computeScore,
     resetScore,
     toggleMic,
