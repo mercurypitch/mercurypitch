@@ -6,6 +6,7 @@
 // depends on how it got there.
 
 import type { PublicItem, PublicPlayed, PublicState } from '../src/protocol'
+import { setList, setListLine } from '../src/set-list'
 import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
 import type { TvSession } from './tv-session'
@@ -183,6 +184,32 @@ function renderSide(view: TvView): void {
   renderNext(view.party === null ? [] : view.party.queue)
 }
 
+// ── The end ──────────────────────────────────────────────────
+
+/** More songs than this stand in two columns. */
+const ONE_COLUMN = 8
+
+function renderEnd(view: TvView): void {
+  const songs = view.screen === 'ended' ? setList(view.party) : []
+  setText(
+    'ended-title',
+    songs.length === 0 ? 'This party is over' : 'Good night',
+  )
+  setText('ended-count', setListLine(songs))
+  byId('set-list').className =
+    songs.length > ONE_COLUMN ? 'set-list is-long' : 'set-list'
+  setHtml(
+    'set-list',
+    songs
+      .map(
+        (song) =>
+          `<li><span class="who">${escapeHtml(song.guestName)}</span>` +
+          `<span class="what">${escapeHtml(displayTitle(song.title))}</span></li>`,
+      )
+      .join(''),
+  )
+}
+
 // ── Button row ───────────────────────────────────────────────
 
 function pill(id: string, shown: boolean, state = ''): void {
@@ -236,4 +263,5 @@ export function renderTv(view: TvView): void {
   renderIntro(view)
   renderSide(view)
   renderRow(view)
+  renderEnd(view)
 }
