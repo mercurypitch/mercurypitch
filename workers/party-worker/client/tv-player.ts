@@ -7,6 +7,7 @@
 // intro, the pause, a skip and a failure work alike for both.
 
 import type { PublicItem } from '../src/protocol'
+import type { VoicePrint } from './voice-print'
 
 export interface StagePlayer {
   /** The song is being called up: fetch what it needs. */
@@ -22,6 +23,8 @@ export interface StagePlayer {
   isStuck(): boolean
   /** The notes the singer hit, 0 to 100, or null for no score. */
   score(): number | null
+  /** The singer's voice through the song, or null for a song without a score. */
+  print(): VoicePrint | null
   /** One line about what it is doing, for the TV log. */
   describe(): string
 }

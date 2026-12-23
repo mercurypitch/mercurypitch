@@ -7,6 +7,8 @@
 // it is a script of its own, loaded when the first song of ours comes up, and
 // these types are all the two sides share.
 
+import type { VoicePrint } from './voice-print'
+
 export interface PartyStage {
   /** Takes a song's notes and lyrics. False if they can't be read. */
   song(message: unknown, singer: string): boolean
@@ -19,6 +21,8 @@ export interface PartyStage {
   listen(isOn: boolean): void
   /** The notes hit so far, 0 to 100, or null when nobody was heard. */
   score(): number | null
+  /** The singer's voice through the song so far. */
+  print(): VoicePrint
   idle(): void
   /** How the drawing goes, for the TV log. */
   describe(): string

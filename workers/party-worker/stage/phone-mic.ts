@@ -4,7 +4,8 @@
 //
 // The app's own microphone (mic-manager.ts) and pitch detector. The sound
 // stays in this page: what goes to the TV is the time and the pitch, thirty
-// times a second, over a direct connection (song-link.ts).
+// times a second, over a direct connection (song-link.ts). The page keeps the
+// same numbers, to draw the voice round its own score.
 
 import type { MicErrorKind } from '@/lib/mic-manager'
 import { micManager } from '@/lib/mic-manager'
@@ -13,6 +14,9 @@ import { createF0Stream } from '@/lib/pitch-f0-stream'
 import { midiOfFrequency } from '@/lib/tv-stage/feed'
 import type { MicEvents, MicProblem, PhoneMic, PhoneMicModule, } from '../client/phone-mic-api'
 import { offerOf, openLink } from '../client/song-link'
+import type { PrintReading } from '../client/voice-print'
+import { printPoints } from '../client/voice-print'
+import { legendFaces } from './legend-faces'
 
 const HOLDER = 'karaoke-party'
 const SEND_MS = 33
@@ -56,6 +60,7 @@ function listen(sound: AudioContext, events: MicEvents): PhoneMic {
   let connectTimer = 0
   let sendTimer = 0
   let stopWatching = (): void => undefined
+  const heard: PrintReading[] = []
 
   const stop = (): void => {
     if (over) return
@@ -129,6 +134,7 @@ function listen(sound: AudioContext, events: MicEvents): PhoneMic {
     sendTimer = window.setInterval(() => {
       const midi = read()
       if (midi === null || voice === null) return
+      heard.push({ time: performance.now() / 1000, midi, hit: null })
       ticks += 1
       if (ticks % LEVEL_EVERY === 0)
         events.onLevel(Math.min(1, 2 * Math.sqrt(voice.latestLevel())))
@@ -156,6 +162,12 @@ function listen(sound: AudioContext, events: MicEvents): PhoneMic {
       drop()
       connect()
     },
+    print: () => ({
+      points: printPoints(heard),
+      faces: legendFaces(
+        heard.map(({ midi }) => midi).filter((midi) => midi > 0),
+      ),
+    }),
     stop,
   }
 }
