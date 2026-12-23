@@ -17,6 +17,7 @@ const PROBLEM_TEXT: Record<MicProblem, string> = {
   busy: 'Another app has the microphone.',
   none: 'No microphone found on this phone.',
   elsewhere: 'MercuryPitch has the microphone in another tab.',
+  away: 'The microphone turned off while you were in another app.',
   failed: 'The microphone didn’t start. Try again.',
   no_tv: 'The TV can’t reach this phone. Is it on the TV’s Wi-Fi?',
 }
