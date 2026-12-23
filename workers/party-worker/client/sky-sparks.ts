@@ -7,16 +7,18 @@
 
 import type { Sky } from './fireworks'
 import { BRUSH, ease, FINE_BRUSH } from './fireworks'
-import type { Layer } from './sky-layers'
-import { addCanvas, takeDown } from './sky-layers'
+import type { Layer, Place, Stencil } from './sky-layers'
+import { addCanvas, createStencil, takeDown, times } from './sky-layers'
 
 /** The widest the canvas gets: sparks are soft, and a TV has to clear and fill
  * it for every frame. */
 const SKY_WIDTH = 1280
-/** A frame longer than this is a slow one. After a few in a row the sparks get
- * fewer and their canvas coarser, twice or three times if need be. */
+/** A frame longer than this is a slow one. When some in a row took so long
+ * together, the sparks get fewer and their canvas coarser, twice or three times
+ * if need be. One frame that hangs is none of that: a TV does it now and then.
+ */
 const SLOW_FRAME_SEC = 0.026
-const SLOW_FRAMES = 5
+const SLOW_SEC = 0.15
 const LEAST_DETAIL = 0.4
 
 /** On a phone fewer sparks do, and they are as thick as on a sky this many of
@@ -27,33 +29,29 @@ const PHONE_GRAIN = 520
 /** How much of the light behind words goes, and how far round them. */
 const HUSH = 0.82
 const HUSH_REACH = 0.075
-/** Pixels of a mask to one of the small picture it is stretched from. */
+/** Pixels of their canvas to one of the small picture that dims them. */
 const HUSH_GRAIN = 6
 
-/** Where sparks have to dim, in pixels of their canvas. */
+/** Where sparks have to dim, on the page. */
 interface Hush {
-  mask: HTMLCanvasElement
-  left: number
-  top: number
+  words: Stencil
+  place: Place
 }
 
-/** A picture to lay over the sparks behind some words: solid there, and
- * nothing a little way off. It has their pixels one to one, because a set that
- * draws without its graphics chip takes long to stretch one in every frame. */
+/** What lies over the sparks behind some words: solid there, and nothing a
+ * little way off. */
 function hushOver(word: HTMLElement, box: ClientRect, ratio: number): Hush {
   // The words themselves: their box may be as wide as the page.
   const words = document.createRange()
   words.selectNodeContents(word)
   const place = words.getBoundingClientRect()
-  const reach = (box.height * HUSH_REACH * ratio) / HUSH_GRAIN
-  const width = (place.width * ratio) / HUSH_GRAIN
-  const height = (place.height * ratio) / HUSH_GRAIN
+  const grain = HUSH_GRAIN / ratio
+  const reach = (box.height * HUSH_REACH) / grain
+  const width = place.width / grain
+  const height = place.height / grain
   const small = document.createElement('canvas')
   small.width = Math.ceil(width + 2 * reach)
   small.height = Math.ceil(height + 2 * reach)
-  const mask = document.createElement('canvas')
-  mask.width = small.width * HUSH_GRAIN
-  mask.height = small.height * HUSH_GRAIN
   const ctx = small.getContext('2d')
   if (ctx !== null) {
     const picture = ctx.createImageData(small.width, small.height)
@@ -66,12 +64,15 @@ function hushOver(word: HTMLElement, box: ClientRect, ratio: number): Hush {
       }
     }
     ctx.putImageData(picture, 0, 0)
-    mask.getContext('2d')?.drawImage(small, 0, 0, mask.width, mask.height)
   }
   return {
-    mask,
-    left: Math.floor((place.left - box.left) * ratio - reach * HUSH_GRAIN),
-    top: Math.floor((place.top - box.top) * ratio - reach * HUSH_GRAIN),
+    words: createStencil(small),
+    place: {
+      x: place.left - box.left + (small.width / 2 - reach) * grain,
+      y: place.top - box.top + (small.height / 2 - reach) * grain,
+      width: small.width * grain,
+      height: small.height * grain,
+    },
   }
 }
 
@@ -93,8 +94,8 @@ export function createSparks(
     window.devicePixelRatio || 1,
     SKY_WIDTH / Math.max(1, box.width),
   )
-  const width = box.width * ratio
-  const canvas = addCanvas(host, 'sky-sparks', width, box.height * ratio)
+  const [width, height] = [box.width * ratio, box.height * ratio]
+  const canvas = addCanvas(host, 'sky-sparks', width, height)
   const ctx = canvas.getContext('2d')
   const end = (): void => takeDown([canvas])
   if (ctx === null) return { draw: () => undefined, end }
@@ -110,13 +111,16 @@ export function createSparks(
     .map((word) => hushOver(word, box, ratio))
 
   let last = 0
-  let slow = 0
+  /** How long each of the slow frames took, up to this one. */
+  let slow: number[] = []
   /** Fewer sparks after some slow frames. */
   const keepUp = (now: number): void => {
-    slow = last > 0 && now - last > SLOW_FRAME_SEC ? slow + 1 : 0
+    const took = last > 0 ? now - last : 0
     last = now
-    if (slow < SLOW_FRAMES || sky.detail <= LEAST_DETAIL) return
-    slow = 0
+    slow = took > SLOW_FRAME_SEC ? [...slow, took] : []
+    const lost = slow.reduce((sum, one) => sum + one, 0)
+    if (slow.length < 2 || lost < SLOW_SEC || sky.detail <= LEAST_DETAIL) return
+    slow = []
     sky.detail *= 0.7
     canvas.width = Math.round(canvas.width * 0.8)
     canvas.height = Math.round(canvas.height * 0.8)
@@ -132,16 +136,12 @@ export function createSparks(
       paint(sky, now)
       ctx.globalCompositeOperation = 'destination-out'
       cut(ctx, canvas.height, now)
-      const share = canvas.width / width
-      for (const { mask, left, top } of hushes)
-        ctx.drawImage(
-          mask,
-          left * share,
-          top * share,
-          mask.width * share,
-          mask.height * share,
-        )
+      const share = canvas.width / box.width
+      for (const { words, place } of hushes) words.cut(ctx, times(place, share))
     },
-    end,
+    end() {
+      for (const { words } of hushes) words.end()
+      end()
+    },
   }
 }

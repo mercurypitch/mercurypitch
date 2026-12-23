@@ -563,6 +563,26 @@ function piecesOf(kind: ShellKind, age: number, steps: number): Piece[] {
   })
 }
 
+/** How far along a trail its glow goes. */
+const GLOWS_TO = 0.42
+/** That is soft, so it does with fewer pieces: one for so many of the trail's.
+ */
+const GLOW_JOINS = 3
+
+/** The pieces of a trail's glow. */
+function glowsOf(pieces: readonly Piece[]): Piece[] {
+  const lit = pieces.filter(({ along }) => along < GLOWS_TO)
+  return lit
+    .filter((_, n) => n % GLOW_JOINS === 0)
+    .map(({ newer }, n) => {
+      const joined = lit.slice(n * GLOW_JOINS, (n + 1) * GLOW_JOINS)
+      const mean = (what: 'along' | 'light'): number =>
+        joined.reduce((sum, piece) => sum + piece[what], 0) / joined.length
+      const { older } = joined[joined.length - 1]
+      return { newer, older, along: mean('along'), light: mean('light') }
+    })
+}
+
 /** The sparks and what they draw behind them. All of a group's are in one path
  * for each piece of the trail. */
 function paintTrails(sky: Sky, shell: Shell, group: Group, age: number): void {
@@ -585,20 +605,22 @@ function paintTrails(sky: Sky, shell: Shell, group: Group, age: number): void {
   // Cut ends: a round one is a head, and round joints are knots in the line.
   ctx.lineCap = 'butt'
   const thick = SPARK * grain * brush.width * scale * group.width
-  for (const piece of piecesOf(kind, age, steps)) {
-    const { along } = piece
+  const pieces = piecesOf(kind, age, steps)
+  const glows = isNear && detail > 0.5 ? glowsOf(pieces) : []
+  for (const piece of glows) {
+    trace(sky, shell, group, piece)
+    for (const [wider, strong] of brush.glows) {
+      ctx.lineWidth = thick * (1 - 0.6 * piece.along) * wider
+      ctx.strokeStyle = paint(color, piece.light * strength * strong * fading)
+      ctx.stroke()
+    }
+  }
+  for (const piece of pieces) {
     const left = piece.light * strength
     if (left < 0.004) continue
     trace(sky, shell, group, piece)
-    if (isNear && along < 0.42 && detail > 0.5) {
-      for (const [wider, strong] of brush.glows) {
-        ctx.lineWidth = thick * (1 - 0.6 * along) * wider
-        ctx.strokeStyle = paint(color, left * strong * fading)
-        ctx.stroke()
-      }
-    }
     // A line thinner than a pixel is a paler one.
-    const width = thick * widthAt(flight.tapers, along)
+    const width = thick * widthAt(flight.tapers, piece.along)
     ctx.lineWidth = Math.max(0.8, width)
     ctx.strokeStyle = paint(core, left * Math.min(1, 0.4 + 0.75 * width))
     ctx.stroke()
