@@ -36,7 +36,7 @@ import { isTabVisible, tabOrder } from '@/features/tabs/constants'
 import type { MirrorResult } from '@/lib/mirror/metrics'
 import { ENTRY_PAGES } from '@/seo/entry-pages'
 import type { Plan, PlanDest, PlanStop, PlanView } from './build-plan'
-import { buildPlan, coverHasWords, PLAN_DESTS, planStops } from './build-plan'
+import { buildPlan, coverHasWords, PLAN_DESTS, planStops, stopTarget, } from './build-plan'
 import type { Instrument, PlanChoices, Q1Answer, Q3Id, Q4Id } from './questions'
 import { EMPTY_CHOICES, INSTRUMENTS, q2Options, Q3_MAX, q3Options, } from './questions'
 
@@ -1008,10 +1008,25 @@ describe('the voiceprint', () => {
     expect(p.start).toEqual({
       kind: 'start',
       dest: 'exercises',
+      drill: 'long-note',
       title: 'Long Note',
       why: "Your tone wavers when you hold. Let's steady it.",
       chips: ['Your voiceprint'],
     })
+  })
+
+  it('opens on the drill its card names, and on the room when it names none', () => {
+    const named = build({ q1: 'singing' }, { voiceprint: LONG_NOTE }).start
+    const room = build({ q1: 'singing' }, { voiceprint: RANGE_WEEK }).start
+    const page = build({ q1: 'singing' }, { voiceprint: SONG_READY }).start
+
+    expect(stopTarget(named)).toEqual({
+      kind: 'tab',
+      tab: 'exercises',
+      drill: 'long-note',
+    })
+    expect(stopTarget(room)).toBe(PLAN_DESTS.ascent.target)
+    expect(stopTarget(page)).toBe(PLAN_DESTS.karaokeNight.target)
   })
 
   it('leads past "Something else", which never decides', () => {

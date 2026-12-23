@@ -54,10 +54,11 @@ import type { PlanChoices, Q3Id } from '@/features/plan/questions'
 import { q2Options, q3Options } from '@/features/plan/questions'
 import { hasRoomTour, startRoomTour } from '@/features/tours/room-tour'
 import { GUIDE_FUNNEL_STORAGE_KEY } from '@/lib/guide-funnel'
+import type { MirrorResult } from '@/lib/mirror/metrics'
 import { provideRoomTourDoor } from '@/lib/room-tour-door'
 import { applyPersistedValue } from '@/lib/storage'
 import { currentBeat, flowOpen, onboardingBeads, openBeat, recordVoiceprint, resetOnboarding, savedVoiceprints, } from '@/stores/onboarding-store'
-import { activeTab, setActiveTab } from '@/stores/ui-store'
+import { activeTab, pendingDrill, setActiveTab, setPendingDrill, } from '@/stores/ui-store'
 import * as COPY from './copy'
 import { pickFirstStop } from './first-stop'
 import { FirstLight } from './FirstLight'
@@ -68,6 +69,20 @@ import styles from './onboarding.module.css'
 // First Light starts a room's tour through the room tour door, which App opens
 // as it draws. These cases draw no App, so they open it as App does.
 provideRoomTourDoor(startRoomTour, hasRoomTour)
+
+/** A tone that wavers, which Merc answers with Long Note, a drill. */
+const WOBBLY: MirrorResult = {
+  ...VOICEPRINT,
+  steadiness: {
+    referenceCents: 0,
+    referenceNote: 'C3',
+    driftCentsPerSec: 0,
+    wobbleSdCents: 45,
+    vibrato: null,
+    score: 40,
+    voicedSeconds: 4,
+  },
+}
 
 function beat(name: Beat): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[data-beat="${name}"]`)
@@ -141,6 +156,7 @@ afterEach(() => {
   vi.restoreAllMocks()
   forgetThePlan()
   resetOnboarding()
+  setPendingDrill(null)
 })
 
 describe('Skip the intro', () => {
@@ -371,6 +387,23 @@ describe('the four questions and the plan in the flow', () => {
     expect(activeTab()).toBe('guitar')
     expect(flowOpen()).toBe(false)
     expect(mocks.startGuideRoomTour).not.toHaveBeenCalled()
+  })
+
+  it('opens Long Note itself from a Start here that says Long Note', async () => {
+    // Arrange
+    recordVoiceprint(WOBBLY)
+    const host = await toThePlanOf('Singing', 'audition')
+    expect(host.querySelector('[data-kind="start"]')).toHaveTextContent(
+      'Long Note',
+    )
+
+    // Act
+    fireEvent.click(within(host).getByRole('button', { name: KICKER.start }))
+
+    // Assert: the drill, not the list of them.
+    expect(activeTab()).toBe('exercises')
+    expect(pendingDrill()?.exercise).toBe('long-note')
+    expect(flowOpen()).toBe(false)
   })
 
   it("enters a card's stop, closes First Light, and starts no tour", async () => {

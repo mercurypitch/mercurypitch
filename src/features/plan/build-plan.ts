@@ -33,6 +33,8 @@
 import type { RoomId } from '@/features/onboarding/rooms'
 import type { ActiveTab, PracticeScope, UiMode, } from '@/features/tabs/constants'
 import { isTabVisible, TAB_EAR_LAB, TAB_EXERCISES, TAB_GUITAR, TAB_HOME, TAB_JAM, TAB_PATH, TAB_PIANO, TAB_SINGING, TAB_VOICE_HISTORY, } from '@/features/tabs/constants'
+import { drillNamed } from '@/lib/domain/drill-names'
+import type { ExerciseType } from '@/lib/domain/exercise-contracts'
 import type { HardPart, PlayCopy, PlayTrigger, StartCell, StartRow, } from './plan-copy'
 import { GOAL, JAM_COPY, karaokeCopy, nightCopy, SAID, SING_ALONG_TITLE, START, VOICEPRINT_CHIP, } from './plan-copy'
 import type { Instrument, PlanChoices, PlanOption, Q1Answer, Q2Id, Q3Id, Q4Id, } from './questions'
@@ -40,9 +42,12 @@ import { planColumn, pruneChoices, q1Label, q2Options, q3Options, q4Options, } f
 
 // ── Where a stop goes ──────────────────────────────────────────────────
 
-/** A tab of the app, or a page of its own (the Nights and the lessons). */
+/**
+ * A tab of the app, which Exercises can open on one drill of its own, or a
+ * page (the Nights and the lessons).
+ */
 export type PlanTarget =
-  | { kind: 'tab'; tab: ActiveTab }
+  | { kind: 'tab'; tab: ActiveTab; drill?: ExerciseType }
   | { kind: 'page'; href: string }
 
 const tabTarget = (tab: ActiveTab): PlanTarget => ({ kind: 'tab', tab })
@@ -158,6 +163,16 @@ export interface PlanStop {
   why: string
   /** The answers that made the card, in the words the person tapped. */
   chips: string[]
+  /** The drill the title names, when it names one: the stop opens on it. */
+  drill?: ExerciseType
+}
+
+/** Where a stop opens: its room, on the drill its card names. */
+export function stopTarget({ dest, drill }: PlanStop): PlanTarget {
+  const { target } = PLAN_DESTS[dest]
+  return target.kind === 'tab' && drill !== undefined
+    ? { ...target, drill }
+    : target
 }
 
 /** The switch that narrows the app's menu to the one instrument. */
@@ -314,9 +329,11 @@ function voiceprintStart(
 ): PlanStop {
   const fallback =
     dest === 'karaokeNight' ? SING_ALONG_TITLE : PLAN_DESTS[dest].room
+  const drill = drillNamed(stop.detail)
   return {
     kind: 'start',
     dest,
+    ...(drill !== undefined && { drill }),
     title: stop.detail ?? fallback,
     why: joined(
       stop.reason,

@@ -15,6 +15,7 @@
 //
 // See docs/plans/onboarding-first-light.md.
 
+import { INTERVAL_TRAINER, LONG_NOTE } from '@/lib/domain/drill-names'
 import type { MirrorResult } from '@/lib/mirror/metrics'
 import { cleanRange } from '@/lib/mirror/singer-match'
 import type { RoomId } from './rooms'
@@ -90,13 +91,13 @@ export function pickFirstStop(result: MirrorResult | null): FirstStop {
 
 const STEADINESS_STOP: FirstStop = {
   room: 'exercises',
-  detail: 'Long Note',
+  detail: LONG_NOTE,
   reason: "Your tone wavers when you hold. Let's steady it.",
 }
 
 const ACCURACY_STOP: FirstStop = {
   room: 'exercises',
-  detail: 'Interval Trainer',
+  detail: INTERVAL_TRAINER,
   reason: 'Your ear is close but not yet locked onto the note.',
 }
 
