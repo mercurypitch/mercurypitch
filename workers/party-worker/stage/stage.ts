@@ -12,11 +12,12 @@ import { tvStageFrame } from '@/lib/tv-stage/feed'
 import { setStageFace } from '@/lib/tv-stage/layout'
 import type { TvStageFrame } from '@/lib/tv-stage/protocol'
 import { readTvStageValue, TV_STAGE_IDLE } from '@/lib/tv-stage/protocol'
+import { startTvStageLoop } from '@/lib/tv-stage/stage-loop'
 import type { TvStageWords } from '@/lib/tv-stage/stage-words'
 import { STAGE_ENGLISH } from '@/lib/tv-stage/stage-words'
-import { startTvStageLoop } from '@/lib/tv-stage/stage-loop'
 import type { PartyStage, PartyStageModule } from '../client/stage-api'
 import { finePitchesOf } from './fine-pitches'
+import { legendFaces } from './legend-faces'
 import { drawParty } from './party-paint'
 import { createVoiceJudge } from './voice-judge'
 
@@ -34,7 +35,7 @@ const WORDS: TvStageWords = {
 /** The page's typeface, plain letters and accented ones. The stage measures a
  * line once, so the type has to be there first; without it, the TV's own. */
 async function loadTypeface(): Promise<void> {
-  const families = getComputedStyle(document.body).fontFamily
+  const families = window.getComputedStyle(document.body).fontFamily
   await Promise.all(
     ['A', 'č'].map((letter) =>
       document.fonts.load(`700 40px ${families}`, letter),
@@ -95,6 +96,7 @@ async function start(canvas: HTMLCanvasElement): Promise<PartyStage> {
       listening = isOn
     },
     score: () => judge.score(),
+    print: () => ({ points: judge.print(), faces: legendFaces(judge.sung()) }),
     idle() {
       last = null
       loop.receive(TV_STAGE_IDLE)

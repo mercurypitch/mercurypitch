@@ -24,6 +24,8 @@
 
 import { createPitchCompareEngine, foldCentsToOctave, } from '@/lib/pitch-compare-engine'
 import type { TvStageNote, TvStageReading } from '@/lib/tv-stage/protocol'
+import type { PrintPoint } from '../client/voice-print'
+import { printPoints } from '../client/voice-print'
 import type { FinePitch } from './fine-pitches'
 
 /** The delays tried, in seconds. */
@@ -69,6 +71,10 @@ export interface VoiceJudge {
   score(): number | null
   /** The delay in use, in seconds. */
   lag(): number
+  /** The singer's voice through the song, and where it was on the note. */
+  print(): PrintPoint[]
+  /** Every pitch sung, as it was heard: in the singer's own octave. */
+  sung(): number[]
 }
 
 /** Cents from a pitch, in whichever octave is nearest. */
@@ -100,6 +106,8 @@ export function createVoiceJudge(
   let trail: TvStageReading[] = []
   let trailEnd = 0
   let voiced = false
+  /** What was heard, and at what point of the song. */
+  const heard: { position: number; midi: number }[] = []
 
   function noteAt(from: { at: number }, time: number): number {
     if (inOrder.length === 0) return 0
@@ -139,6 +147,7 @@ export function createVoiceJudge(
   return {
     hear(position, midi) {
       voiced = voiced || midi > 0
+      heard.push({ position, midi })
       for (const one of tries) {
         const time = position - one.lag
         if (time < 0) continue
@@ -185,5 +194,18 @@ export function createVoiceJudge(
         : Math.round((notesHit / notesTotal) * 100)
     },
     lag: () => best.lag,
+    print() {
+      if (inOrder.length === 0) return []
+      const from = { at: 0, fineAt: 0 }
+      return printPoints(
+        heard.map(({ position, midi }) => {
+          const time = position - best.lag
+          const note = midi === 0 ? 0 : noteAt(from, time)
+          const off = note === 0 ? Infinity : offBy(from, { time, note, midi })
+          return { time, midi, hit: Math.abs(off) <= TOLERANCE_CENTS }
+        }),
+      )
+    },
+    sung: () => heard.map(({ midi }) => midi).filter((midi) => midi > 0),
   }
 }
