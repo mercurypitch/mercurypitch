@@ -88,6 +88,8 @@ const SCREENS = [
   '06-ear-lab.png',
   '07-karaoke.png',
   '08-settings.png',
+  '09-ear-report.png',
+  '10-cloud-offer.png',
 ] as const
 
 const IMAGE_HEIGHT_PX = 560

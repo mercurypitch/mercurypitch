@@ -50,14 +50,6 @@ export interface ShotOptions {
    * as dropped rather than missing.
    */
   readonly dropped: Readonly<Record<string, string>>
-  /**
-   * The face this platform draws a serif stack in, which store.shots.ts
-   * asserts on the Ear Lab's serif: Noto Serif on Android. null where the
-   * real face cannot be had here: the Ear Lab asks first for Iowan Old
-   * Style, which only Apple ships, so an iOS capture records the face it
-   * fell back to instead of passing a stand-in off as Iowan.
-   */
-  readonly systemSerif: string | null
 }
 
 // A per-checkout port, so parallel worktrees never answer for each other.
@@ -189,7 +181,7 @@ const ANDROID_LAUNCH = {
     FONTCONFIG_FILE: join(APP_ROOT, 'shots', 'android-fonts.conf'),
   },
 }
-const ANDROID = { launchOptions: ANDROID_LAUNCH, systemSerif: 'Noto Serif' }
+const ANDROID = { launchOptions: ANDROID_LAUNCH }
 
 export default defineConfig<ShotOptions>({
   testDir: './shots',
