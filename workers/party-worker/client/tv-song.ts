@@ -7,8 +7,8 @@
 // and the lyrics from where the audio is. An example song comes from the web,
 // a guest's from their phone (tv-receiver.ts).
 
-import type { PublicItem } from '../src/protocol'
 import { exampleAudioUrl } from '../src/example-songs'
+import type { PublicItem } from '../src/protocol'
 import { byId, loadScript } from './common'
 import { createSongClock } from './song-clock'
 import type { PartyStage } from './stage-api'
@@ -178,6 +178,7 @@ export function createSongPlayer(
     },
     isStuck: () => refused || audio.currentTime === 0,
     score: () => (stage === null ? null : stage.score()),
+    print: () => (stage === null ? null : stage.print()),
     hear: (at, midi) => stage?.hear(at, midi),
     listen(isOn) {
       listening = isOn

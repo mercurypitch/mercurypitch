@@ -1,0 +1,56 @@
+import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+import { VOICE_LEGENDS } from '@/lib/mirror/legend-catalog'
+import { ANYONE } from '../client/score-show'
+import { legendFaces } from './legend-faces'
+
+/** Half a minute between two notes, and a crack at either end. */
+const voice = (low: number, high: number): number[] => [
+  ...Array.from({ length: 900 }, (_, n) => low + (n % (high - low + 1))),
+  low - 12,
+  high + 12,
+]
+const bandOf = (name: string): string | undefined =>
+  VOICE_LEGENDS.find(({ imageSrc }) => imageSrc.endsWith(`/${name}.webp`))?.band
+
+const isInApp = (name: string): boolean =>
+  existsSync(
+    fileURLToPath(
+      new URL(`../../../public/legends/${name}.webp`, import.meta.url),
+    ),
+  )
+
+describe('the portraits that go with a voice', () => {
+  it('are those of its own band first', () => {
+    expect(legendFaces(voice(42, 60)).slice(0, 4).map(bandOf)).toEqual(
+      Array(4).fill('Bass'),
+    )
+    expect(legendFaces(voice(62, 84)).slice(0, 4).map(bandOf)).toEqual(
+      Array(4).fill('Soprano'),
+    )
+  })
+
+  it('are of the bands beside it after that, never from the other end', () => {
+    const bands = legendFaces(voice(62, 84)).map(bandOf)
+    expect(bands).not.toContain('Bass')
+    expect(bands).not.toContain('Baritone')
+  })
+
+  it('come in another order each time', () => {
+    const orders = Array.from({ length: 12 }, () =>
+      legendFaces(voice(42, 60)).slice(0, 4).join(),
+    )
+    expect(new Set(orders).size).toBeGreaterThan(1)
+  })
+
+  it('are all in the app, none twice, and there for a silent song too', () => {
+    for (const sung of [voice(42, 60), voice(62, 84), []]) {
+      const faces = legendFaces(sung)
+      expect(new Set(faces).size).toBe(8)
+      expect(faces.filter((name) => !isInApp(name))).toEqual([])
+    }
+    // And those the page picks where the stage never ran.
+    expect(ANYONE.filter((name) => !isInApp(name))).toEqual([])
+  })
+})

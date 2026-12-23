@@ -93,4 +93,33 @@ describe('the judge of a voice', () => {
     const beside = trail.filter(([time, midi]) => noteAt(time) === midi)
     expect(beside.length / trail.length).toBeGreaterThan(0.95)
   })
+
+  it('keeps the voice for the end: where it was, and where on the note', () => {
+    const printed = (voice: (time: number) => number, lag = 0.3) => {
+      const judge = createVoiceJudge(NOTES)
+      for (let position = 0; position < END; position += 0.033)
+        judge.hear(position, position < lag ? 0 : voice(position - lag))
+      return judge
+    }
+    const good = printed(noteAt)
+    const points = good.print()
+    // Four a second of the 28 s from the first note to the last.
+    expect(points.length).toBeGreaterThan(100)
+    expect(points.length).toBeLessThanOrEqual(113)
+    const onNote = points.filter(([, , hit]) => hit === 1).length
+    expect(onNote / points.length).toBeGreaterThan(0.9)
+    // One note held through all of them is on few.
+    const drone = printed((time) => (noteAt(time) === 0 ? 0 : 48.5)).print()
+    const missed = drone.filter(([, , hit]) => hit === 0).length
+    expect(missed / drone.length).toBeGreaterThan(0.7)
+
+    // An octave down counts, and stays an octave down.
+    const low = printed((time) => (noteAt(time) === 0 ? 0 : noteAt(time) - 12))
+    expect(low.score()).toBeGreaterThanOrEqual(95)
+    expect(Math.max(...low.sung())).toBeLessThan(55)
+    expect(Math.max(...low.print().map(([, midi]) => midi))).toBeLessThan(55)
+
+    expect(printed(() => 0).print()).toEqual([])
+    expect(createVoiceJudge([]).print()).toEqual([])
+  })
 })

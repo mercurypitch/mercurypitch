@@ -5,6 +5,8 @@
 // Hearing a pitch takes the app's own code, so it is a script of its own
 // (stage/phone-mic.ts), loaded when a song of ours comes on for this phone.
 
+import type { VoicePrint } from './voice-print'
+
 /** Why the microphone didn't open, or stopped. */
 export type MicProblem =
   | 'not_allowed'
@@ -31,6 +33,8 @@ export interface PhoneMic {
   onAnswer(sdp: string): void
   /** The TV was away and is back: connect to it afresh. */
   reconnect(): void
+  /** The voice heard so far. */
+  print(): VoicePrint
   /** Closes the microphone and hangs up, without a word. */
   stop(): void
 }
