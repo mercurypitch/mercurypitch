@@ -33,7 +33,8 @@ export interface SkyShow {
 
 // ── Portraits ────────────────────────────────────────────────
 
-/** A portrait's own shape, and where its face is (scripts/melt-faces.mjs). */
+/** A portrait's own shape, and the middle of the light on it, from the top
+ * (scripts/melt-faces.mjs). */
 const FACE_SHAPE = 580 / 720
 const FACE_MIDDLE = 0.44
 

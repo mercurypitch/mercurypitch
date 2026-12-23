@@ -291,9 +291,9 @@ function shuffled(names: readonly string[], dice: () => number): string[] {
     .map(({ name }) => name)
 }
 
-/** How far over a portrait's eyes the shell that lights it opens, against the
- * portrait's height. */
-const OVER = 0.27
+/** How far over a portrait's middle the shell that lights it opens, against its
+ * height: at the hair, and clear of the eyes (scripts/melt-faces.mjs). */
+const OVER = 0.29
 /** How long a shell's light stays on a portrait. */
 const FACE_SEC = 3
 /** How long one stands in a light of its own. */
