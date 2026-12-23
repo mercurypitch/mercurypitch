@@ -573,6 +573,12 @@ jobs:
         if: needs.scope.outputs.party == 'true'
         run: pnpm run test:party
 
+      # The pages bundle the app's TV stage for old browsers, which neither
+      # check above does.
+      - name: Build party pages
+        if: needs.scope.outputs.party == 'true'
+        run: node workers/party-worker/build-client.mjs
+
   beside-cue:
     name: Beside Cue
     needs: scope

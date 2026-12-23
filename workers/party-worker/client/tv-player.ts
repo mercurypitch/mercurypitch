@@ -9,7 +9,9 @@
 import type { PublicItem } from '../src/protocol'
 
 export interface StagePlayer {
-  /** It can take a song now. */
+  /** The song is being called up: fetch what it needs. */
+  prepare(item: PublicItem): void
+  /** It can take the song now. */
   isReady(item: PublicItem): boolean
   load(item: PublicItem): void
   play(): void
@@ -28,6 +30,8 @@ export interface PlayerEvents {
   onPlaying(): void
   onPaused(): void
   onEnded(): void
+  /** The browser wants a press before it makes a sound. */
+  onRefused(): void
   /** It cannot play this song. The code goes into the party's notice. */
   onFailed(code: number): void
   /** Something for the TV log. */

@@ -10,8 +10,8 @@
 // after their latest queued or sung song, but never before the round on
 // stage, so a newcomer sings before someone else's third song.
 
-import type { ErrorCode, PublicItem, PublicState, SongEnd } from './protocol'
-import { PARTY_LIMITS } from './protocol'
+import type { ErrorCode, Media, PublicItem, PublicState, SongEnd, } from './protocol'
+import { PARTY_LIMITS, sameMedia } from './protocol'
 
 export interface Guest {
   id: string
@@ -27,9 +27,9 @@ export interface Guest {
 export interface QueueItem {
   id: string
   seq: number
-  videoId: string
+  media: Media
   title: string
-  channel: string
+  by: string
   guestId: string
   addedAt: number
   round: number
@@ -52,7 +52,7 @@ export interface PartyState {
   guests: Guest[]
   queue: QueueItem[]
   current: QueueItem | null
-  /** Songs that left the stage, newest first, one per video. */
+  /** Songs that left the stage, newest first, each once. */
   history: PlayedItem[]
   currentRound: number
   paused: boolean
@@ -66,10 +66,11 @@ export type Actor = { kind: 'tv' } | { kind: 'guest'; guestId: string }
 
 export type Outcome = { ok: true } | { ok: false; error: ErrorCode }
 
-export interface VideoMeta {
-  videoId: string
+/** A song as it enters the queue. */
+export interface SongMeta {
+  media: Media
   title: string
-  channel: string
+  by: string
 }
 
 const OK: Outcome = { ok: true }
@@ -205,15 +206,13 @@ export function makeHost(
 export function checkCanAdd(
   state: PartyState,
   guestId: string,
-  videoId: string,
+  media: Media,
 ): Outcome {
   if (state.status === 'ended') return fail('ended')
   if (!state.guests.some((g) => g.id === guestId)) return fail('not_joined')
   if (state.queue.length >= PARTY_LIMITS.maxQueue) return fail('queue_full')
-  if (
-    state.current?.videoId === videoId ||
-    state.queue.some((item) => item.videoId === videoId)
-  ) {
+  const live = state.current === null ? [] : [state.current]
+  if (live.concat(state.queue).some((item) => sameMedia(item.media, media))) {
     return fail('duplicate')
   }
   const waiting = state.queue.filter((item) => item.guestId === guestId).length
@@ -228,7 +227,7 @@ export function advance(state: PartyState, ended?: SongEnd): void {
   if (leaving !== null && ended !== undefined) {
     state.history = [
       { ...leaving, ended },
-      ...state.history.filter((item) => item.videoId !== leaving.videoId),
+      ...state.history.filter((item) => !sameMedia(item.media, leaving.media)),
     ].slice(0, PARTY_LIMITS.maxHistory)
   }
   const next = state.queue.shift() ?? null
@@ -245,19 +244,19 @@ export function advance(state: PartyState, ended?: SongEnd): void {
 export function addItem(
   state: PartyState,
   guestId: string,
-  video: VideoMeta,
+  song: SongMeta,
   now: number,
 ): Outcome {
-  const check = checkCanAdd(state, guestId, video.videoId)
+  const check = checkCanAdd(state, guestId, song.media)
   if (!check.ok) return check
-  return enqueue(state, guestId, video, now)
+  return enqueue(state, guestId, song, now)
 }
 
 /** Queues a song in its fair place. The caller has checked the limits. */
 function enqueue(
   state: PartyState,
   guestId: string,
-  video: VideoMeta,
+  song: SongMeta,
   now: number,
 ): Outcome {
   const guest = state.guests.find((g) => g.id === guestId)
@@ -270,9 +269,9 @@ function enqueue(
   state.queue.push({
     id: `i${state.seq}`,
     seq: state.seq,
-    videoId: video.videoId,
-    title: video.title,
-    channel: video.channel,
+    media: song.media,
+    title: song.title,
+    by: song.by,
     guestId,
     addedAt: now,
     round: Math.max(state.currentRound, latest + 1),
@@ -370,19 +369,15 @@ export function singAgain(
   if (played === undefined) return OK
   const own = actor.kind === 'guest' && played.guestId === actor.guestId
   if (!own && !isHostLike(state, actor)) return fail('not_allowed')
-  const check = checkCanAdd(state, played.guestId, played.videoId)
+  const check = checkCanAdd(state, played.guestId, played.media)
   if (
     !check.ok &&
     !(check.error === 'guest_limit' && isHostLike(state, actor))
   ) {
     return check
   }
-  const video = {
-    videoId: played.videoId,
-    title: played.title,
-    channel: played.channel,
-  }
-  return enqueue(state, played.guestId, video, now)
+  const { media, title, by } = played
+  return enqueue(state, played.guestId, { media, title, by }, now)
 }
 
 export function setPaused(
@@ -420,10 +415,11 @@ export function songFailed(
   if (item === null || item.id !== itemId) return OK
   // Not "the owner blocks it": on 19 Dec 2026 YouTube answered 150 for every
   // video in an automated browser, the always-embeddable control included.
-  setNotice(
-    state,
-    `Skipped “${item.title}”: YouTube wouldn’t play it here (error ${code}).`,
-  )
+  const why =
+    item.media.kind === 'youtube'
+      ? 'YouTube wouldn’t play it here'
+      : 'it didn’t load on this TV'
+  setNotice(state, `Skipped “${item.title}”: ${why} (error ${code}).`)
   advance(state, 'failed')
   return OK
 }
@@ -453,9 +449,9 @@ export function toPublicState(
   const names = new Map(state.guests.map((g) => [g.id, g.name]))
   const toPublic = (item: QueueItem): PublicItem => ({
     id: item.id,
-    videoId: item.videoId,
+    media: item.media,
     title: item.title,
-    channel: item.channel,
+    by: item.by,
     guestId: item.guestId,
     guestName: names.get(item.guestId) ?? 'Guest',
   })

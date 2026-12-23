@@ -54,6 +54,32 @@ describe('party room', () => {
   })
 })
 
+describe('songs of our own', () => {
+  it('queue beside YouTube’s, with no lookup and their credits', async () => {
+    const lookup = answerLookups()
+    const party = await openRoom()
+    const ana = await party.guest('Ana')
+    await party.say(ana, { t: 'add', text: freshLink(), req: 1 })
+    await party.say(ana, { t: 'addExample', songId: 'josephine', req: 2 })
+    expect(lookup).toHaveBeenCalledTimes(1)
+    const { current, queue } = ana.state()
+    expect(current?.media.kind).toBe('youtube')
+    expect(queue).toMatchObject([
+      {
+        media: { kind: 'example', id: 'josephine' },
+        title: 'I’ll Be Right Behind You, Josephine',
+        by: 'Josh Woodward · CC BY 4.0',
+      },
+    ])
+    await party.say(ana, { t: 'addExample', songId: 'josephine', req: 3 })
+    await party.say(ana, { t: 'addExample', songId: 'no-such-song', req: 4 })
+    expect(ana.got('result').slice(-2)).toEqual([
+      { t: 'result', req: 3, ok: false, error: 'duplicate' },
+      { t: 'result', req: 4, ok: false, error: 'no_song' },
+    ])
+  })
+})
+
 describe('limits on one phone', () => {
   it('stops looking titles up for a phone that keeps asking, for a minute', async () => {
     const lookup = answerLookups()

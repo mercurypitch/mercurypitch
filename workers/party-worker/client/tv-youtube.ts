@@ -89,9 +89,10 @@ export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
   document.head.appendChild(script)
 
   return {
+    prepare: () => undefined,
     isReady: () => ready,
     isMissing: () => missing,
-    load: (item) => player?.loadVideoById(item.videoId),
+    load: (item) => player?.loadVideoById(item.media.id),
     play: () => player?.playVideo(),
     pause: () => player?.pauseVideo(),
     stop: () => player?.stopVideo(),

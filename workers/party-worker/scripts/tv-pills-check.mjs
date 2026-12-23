@@ -249,9 +249,10 @@ try {
   const queue = await tv.evaluate(() => {
     const box = document.getElementById('next')
     const rows = [...box.querySelectorAll('li')]
+    const more = box.querySelector('.more')
     return {
-      rows: rows.length,
-      more: (box.querySelector('.more') || {}).textContent,
+      songs: rows.length - (more === null ? 0 : 1),
+      counted: more === null ? 0 : Number(more.textContent.replace(/\D/g, '')),
       spill: Math.round(
         rows[rows.length - 1].getBoundingClientRect().bottom -
           box.getBoundingClientRect().bottom,
@@ -261,7 +262,8 @@ try {
   check(
     'the queue shows whole rows and counts the rest',
     queue.spill <= 0 &&
-      queue.more === `and ${IDS.length - 1 - (queue.rows - 1)} more`,
+      queue.songs >= 4 &&
+      queue.songs + queue.counted === IDS.length - 1,
     queue,
   )
   await tv.mouse.move(5, 5)

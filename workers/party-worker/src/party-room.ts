@@ -11,12 +11,13 @@
 
 import { DurableObject } from 'cloudflare:workers'
 import type { PartyEnv } from './env'
+import { exampleSong } from './example-songs'
 import { WindowLimit } from './limits'
 import type { VideoLookup } from './oembed'
 import { lookupVideo } from './oembed'
-import type { Actor, Outcome, PartyState, VideoMeta } from './party-core'
+import type { Actor, Outcome, PartyState, SongMeta } from './party-core'
 import { addItem, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setPaused, singAgain, skip, songEnded, songFailed, toPublicState, touch, } from './party-core'
-import type { ClientMessage, ErrorCode, LogLine, ServerMessage, } from './protocol'
+import type { ClientMessage, ErrorCode, LogLine, Media, ServerMessage, } from './protocol'
 import { parseYouTubeVideoId } from './youtube-id'
 
 type Attachment =
@@ -25,7 +26,7 @@ type Attachment =
   | { role: 'guest'; guestId: string }
 
 type Hello = Extract<ClientMessage, { t: 'hello' }>
-type Add = Extract<ClientMessage, { t: 'add' }>
+type Add = Extract<ClientMessage, { t: 'add' | 'addExample' }>
 
 const STATE_KEY = 'party'
 /** A party nobody touched for this long is deleted. */
@@ -33,7 +34,7 @@ const IDLE_EXPIRY_MS = 6 * 60 * 60 * 1000
 /** After "End party", long enough for every screen to hear it. */
 const ENDED_GRACE_MS = 60 * 1000
 const MAX_FRAME_CHARS = 4096
-/** Spike probe: TV log lines kept for a host phone that joins late. */
+/** TV log lines kept for a host phone that joins late. */
 const TV_LOG_LINES = 120
 /** Messages from one screen. */
 const MAX_MESSAGES = 40
@@ -70,6 +71,16 @@ function actorOf(attachment: Attachment): Actor | null {
     return { kind: 'guest', guestId: attachment.guestId }
   }
   return null
+}
+
+function exampleMeta(songId: string): SongMeta | ErrorCode {
+  const song = exampleSong(songId)
+  if (song === null) return 'no_song'
+  return {
+    media: { kind: 'example', id: song.id },
+    title: song.title,
+    by: `${song.artist} · ${song.license}`,
+  }
 }
 
 export class PartyRoom extends DurableObject<PartyEnv> {
@@ -187,7 +198,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       }
       return
     }
-    if (msg.t === 'add') {
+    if (msg.t === 'add' || msg.t === 'addExample') {
       await this.add(ws, party, actor, msg)
       return
     }
@@ -241,7 +252,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     await this.ctx.storage.deleteAll()
   }
 
-  /** Spike probe: prints a TV log line to the dev log and passes it to host phones. */
+  /** Prints a TV log line to the dev log and passes it to host phones. */
   private relayLog(party: PartyState, line: string): void {
     console.log(`[tv ${party.code}] ${line}`)
     const entry: LogLine = { at: Date.now(), text: line }
@@ -341,6 +352,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     await this.commit()
   }
 
+  /** Adds a song and answers the phone that asked. */
   private async add(
     ws: WebSocket,
     party: PartyState,
@@ -355,43 +367,53 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       refuse('not_allowed')
       return
     }
-    const videoId = parseYouTubeVideoId(text(msg.text, 600))
-    if (videoId === null) {
-      refuse('bad_link')
-      return
-    }
-    const before = checkCanAdd(party, actor.guestId, videoId)
-    if (!before.ok) {
-      refuse(before.error)
-      return
-    }
-    const known = this.lookups.get(videoId)
-    if (
-      known === undefined &&
-      this.titleLookups.isOver(actor.guestId, Date.now())
-    ) {
-      refuse('rate_limited')
-      return
-    }
-    const lookup = known ?? (await this.lookup(videoId))
+    const song = await this.findSong(party, actor.guestId, msg)
     // The party may have ended or expired while YouTube answered.
     if (this.party !== party) return
-    if (!lookup.ok && lookup.reason !== 'unavailable') {
-      refuse(lookup.reason)
+    if (typeof song === 'string') {
+      refuse(song)
       return
     }
-    // If YouTube's lookup is down, the song still goes in; the TV decides.
-    const meta: VideoMeta = lookup.ok
-      ? { videoId, title: lookup.title, channel: lookup.channel }
-      : { videoId, title: 'YouTube video', channel: '' }
-    const outcome = addItem(party, actor.guestId, meta, Date.now())
+    const outcome = addItem(party, actor.guestId, song, Date.now())
     if (!outcome.ok) {
       refuse(outcome.error)
       return
     }
-    this.send(ws, { t: 'result', req, ok: true, title: meta.title })
+    this.send(ws, { t: 'result', req, ok: true, title: song.title })
     touch(party, Date.now())
     await this.commit()
+  }
+
+  private async findSong(
+    party: PartyState,
+    guestId: string,
+    msg: Add,
+  ): Promise<SongMeta | ErrorCode> {
+    if (msg.t === 'addExample') return exampleMeta(text(msg.songId))
+    return this.youTubeSong(party, guestId, text(msg.text, 600))
+  }
+
+  /** The song behind a YouTube link, or why it can't be sung. */
+  private async youTubeSong(
+    party: PartyState,
+    guestId: string,
+    link: string,
+  ): Promise<SongMeta | ErrorCode> {
+    const id = parseYouTubeVideoId(link)
+    if (id === null) return 'bad_link'
+    const media: Media = { kind: 'youtube', id }
+    // Before the lookup, so a song that can't go in costs YouTube nothing.
+    const allowed = checkCanAdd(party, guestId, media)
+    if (!allowed.ok) return allowed.error
+    const known = this.lookups.get(id)
+    if (known === undefined && this.titleLookups.isOver(guestId, Date.now()))
+      return 'rate_limited'
+    const lookup = known ?? (await this.lookup(id))
+    if (lookup.ok) return { media, title: lookup.title, by: lookup.channel }
+    // If YouTube's lookup is down, the song still goes in; the TV decides.
+    return lookup.reason === 'unavailable'
+      ? { media, title: 'YouTube video', by: '' }
+      : lookup.reason
   }
 
   private async lookup(videoId: string): Promise<VideoLookup> {

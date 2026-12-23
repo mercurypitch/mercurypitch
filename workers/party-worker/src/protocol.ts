@@ -2,8 +2,8 @@
 // Karaoke party protocol — the messages between the party worker, the TV and the phones
 // ============================================================
 //
-// Spike (feat/karaoke-party-mwe). JSON text frames, and the whole public
-// state on every change: a party queue is a few dozen rows at most.
+// JSON text frames, and the whole public state on every change: a party queue
+// is a few dozen rows at most.
 
 export const PARTY_LIMITS = {
   /** People in one party; the TV does not count. */
@@ -25,6 +25,7 @@ export type ErrorCode =
   | 'guest_limit'
   | 'duplicate'
   | 'bad_link'
+  | 'no_song'
   | 'not_embeddable'
   | 'not_found'
   | 'not_allowed'
@@ -32,11 +33,24 @@ export type ErrorCode =
   | 'rate_limited'
   | 'bad_token'
 
+/** What plays. The queue treats every kind alike; only the TV's players and
+ * the way a song is added differ. */
+export type Media =
+  /** A YouTube video, by its id. */
+  | { kind: 'youtube'; id: string }
+  /** One of our example songs (example-songs.ts), by its id. */
+  | { kind: 'example'; id: string }
+
+export function sameMedia(a: Media, b: Media): boolean {
+  return a.kind === b.kind && a.id === b.id
+}
+
 export interface PublicItem {
   id: string
-  videoId: string
+  media: Media
   title: string
-  channel: string
+  /** The channel, or the artist and the licence. */
+  by: string
   guestId: string
   guestName: string
 }
@@ -79,7 +93,7 @@ export interface PublicState {
   notice: PublicNotice | null
 }
 
-/** Spike probe: one line of the TV's player log. */
+/** One line of the TV's player log, sent with ?debug=1. */
 export interface LogLine {
   at: number
   text: string
@@ -95,7 +109,10 @@ export type ClientMessage =
       name: string
       hostToken?: string
     }
+  /** A YouTube link. */
   | { t: 'add'; text: string; req: number }
+  /** An example song. */
+  | { t: 'addExample'; songId: string; req: number }
   | { t: 'remove'; itemId: string }
   | { t: 'playNext'; itemId: string }
   /** Host: one place up (-1) or down (1) in the queue. */
@@ -114,7 +131,7 @@ export type ClientMessage =
   | { t: 'end' }
   /** TV only: someone pressed OK, so songs play from here on. */
   | { t: 'ready' }
-  /** Spike probe, TV only: one line of its player log. */
+  /** TV only: one line of its player log. */
   | { t: 'log'; text: string }
 
 export type ServerMessage =
@@ -127,7 +144,7 @@ export type ServerMessage =
   | { t: 'result'; req: number; ok: true; title: string }
   | { t: 'result'; req: number; ok: false; error: ErrorCode }
   | { t: 'error'; error: ErrorCode }
-  /** Spike probe: TV player log lines, sent to host phones only. */
+  /** TV player log lines, sent to host phones only. */
   | { t: 'log'; lines: LogLine[] }
 
 /** Plain words for each error, shown on the phone. */
@@ -139,6 +156,7 @@ export const ERROR_TEXT: Record<ErrorCode, string> = {
   guest_limit: `You have ${PARTY_LIMITS.maxWaitingPerGuest} songs waiting. Add another once one has played.`,
   duplicate: 'That song is already in the queue.',
   bad_link: 'That isn’t a YouTube link.',
+  no_song: 'That song isn’t here any more. Reload the page.',
   not_embeddable:
     'YouTube refused this video for other sites. Try another karaoke version.',
   not_found: 'Can’t find that video. It may be private or deleted.',

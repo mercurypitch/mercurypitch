@@ -41,7 +41,9 @@ export async function resumeOrCreate(): Promise<TvSession | null> {
   if (saved !== null) {
     try {
       const response = await fetch(`/api/party/${saved.code}`)
-      if (response.ok) return saved
+      // Only a party that is gone makes room for a new one: a server that is
+      // busy for a moment must not cost a TV its party.
+      if (response.status !== 404) return saved
     } catch {
       return saved
     }
