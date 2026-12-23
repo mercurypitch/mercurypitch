@@ -333,7 +333,8 @@ p {
   font-size: 1.4vw;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--ink-2);
+  /* Light enough to read over a portrait. */
+  color: var(--ink);
 }
 
 /* A short night in larger type. */
