@@ -109,7 +109,8 @@ export type SingOptionsMessages = typeof EN
  *                   drawn: Key 281 px beside its select, Scale 204 px beside
  *                   "Harmonic Minor", Octave 206 px beside its stepper,
  *                   Melody 235.1 px beside "Pick a song", Tempo and Melody
- *                   volume 198 px beside a 140 px slider, Speed 262 px,
+ *                   volume 198 px beside a 140 px slider (German's
+ *                   "Melodielautstärke 100 %" is 171 px), Speed 262 px,
  *                   Precount 302 px, a switch's row 294 px, Auto-calibrate
  *                   286.1 px beside Run, All exercises and All settings
  *                   276 px beside Open, and the session's row 223.4 px
@@ -140,7 +141,7 @@ const BUDGETS = {
   speed: 36,
   precount: 41,
   whatYouHear: 41,
-  melodyVolume: 27,
+  melodyVolume: 28,
   metronomeRow: 40,
   mic: 41,
   micOnArrivalRow: 40,
@@ -162,6 +163,9 @@ const BUDGETS = {
 export const SING_OPTIONS = /* @__PURE__ */ defineCopy(
   'i18n:sing-options',
   EN,
-  { es: () => import('./sing-options.messages.es') },
+  {
+    es: () => import('./sing-options.messages.es'),
+    de: () => import('./sing-options.messages.de'),
+  },
   { budgets: BUDGETS },
 )

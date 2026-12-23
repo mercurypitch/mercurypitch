@@ -215,6 +215,9 @@ const BUDGETS = {
 export const SING_ROOM = /* @__PURE__ */ defineCopy(
   'i18n:sing-room',
   EN,
-  { es: () => import('./sing-room.messages.es') },
+  {
+    es: () => import('./sing-room.messages.es'),
+    de: () => import('./sing-room.messages.de'),
+  },
   { budgets: BUDGETS },
 )

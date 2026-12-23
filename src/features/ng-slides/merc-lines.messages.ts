@@ -81,5 +81,8 @@ export type NgSlidesMercMessages = typeof EN
 export const NG_SLIDES_MERC = /* @__PURE__ */ defineCopy(
   'i18n:ng-slides-merc',
   EN,
-  { es: () => import('./merc-lines.messages.es') },
+  {
+    es: () => import('./merc-lines.messages.es'),
+    de: () => import('./merc-lines.messages.de'),
+  },
 )

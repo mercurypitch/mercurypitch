@@ -162,6 +162,9 @@ const BUDGETS = {
 export const WARM_UP = /* @__PURE__ */ defineCopy(
   'i18n:warm-up',
   EN,
-  { es: () => import('./warm-up.messages.es') },
+  {
+    es: () => import('./warm-up.messages.es'),
+    de: () => import('./warm-up.messages.de'),
+  },
   { budgets: BUDGETS },
 )

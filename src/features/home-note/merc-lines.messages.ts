@@ -64,5 +64,8 @@ export type HomeNoteMercMessages = typeof EN
 export const HOME_NOTE_MERC = /* @__PURE__ */ defineCopy(
   'i18n:home-note-merc',
   EN,
-  { es: () => import('./merc-lines.messages.es') },
+  {
+    es: () => import('./merc-lines.messages.es'),
+    de: () => import('./merc-lines.messages.de'),
+  },
 )

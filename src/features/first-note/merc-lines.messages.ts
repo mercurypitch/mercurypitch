@@ -67,5 +67,8 @@ export type FirstNoteMercMessages = typeof EN
 export const FIRST_NOTE_MERC = /* @__PURE__ */ defineCopy(
   'i18n:first-note-merc',
   EN,
-  { es: () => import('./merc-lines.messages.es') },
+  {
+    es: () => import('./merc-lines.messages.es'),
+    de: () => import('./merc-lines.messages.de'),
+  },
 )

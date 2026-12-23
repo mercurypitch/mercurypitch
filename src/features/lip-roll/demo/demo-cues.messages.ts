@@ -34,5 +34,8 @@ export type LipRollDemoMessages = typeof EN
 export const LIP_ROLL_DEMO = /* @__PURE__ */ defineCopy(
   'i18n:lip-roll-demo',
   EN,
-  { es: () => import('./demo-cues.messages.es') },
+  {
+    es: () => import('./demo-cues.messages.es'),
+    de: () => import('./demo-cues.messages.de'),
+  },
 )

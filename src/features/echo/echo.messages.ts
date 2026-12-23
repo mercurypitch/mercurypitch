@@ -101,6 +101,9 @@ const BUDGETS = {
 export const ECHO = /* @__PURE__ */ defineCopy(
   'i18n:echo',
   EN,
-  { es: () => import('./echo.messages.es') },
+  {
+    es: () => import('./echo.messages.es'),
+    de: () => import('./echo.messages.de'),
+  },
   { budgets: BUDGETS },
 )
