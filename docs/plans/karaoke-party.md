@@ -7,7 +7,7 @@
 
 ## Where it stands (23 Dec 2026)
 
-maff said yes to merging and to the dev site on 23 Dec. A merge to `main` puts the party on `https://dev.mercurypitch.com/tv` (`.github/workflows/deploy-party.yml`). Production waits for the decisions at the end of this page. YouTube songs were tried on maff's LG C2 (webOS) and Samsung (Tizen) on 19 Dec. Everything added since has only been tried in browsers on the PC, Chromium 87 (the C2's age) and 68 among them: see [What to try on the TVs](#what-to-try-on-the-tvs).
+maff said yes to merging and to the dev site on 23 Dec. It's on `https://dev.mercurypitch.com/tv` since that evening (pull request 1669), and every merge to `main` updates it (`.github/workflows/deploy-party.yml`). Production waits for the decisions at the end of this page. YouTube songs were tried on maff's LG C2 (webOS) and Samsung (Tizen) on 19 Dec. Everything added since has only been tried in browsers on the PC, Chromium 87 (the C2's age) and 68 among them: see [What to try on the TVs](#what-to-try-on-the-tvs).
 
 - **Getting in:** one QR code. The first phone in hosts, and a host can make anyone else a host. ↓ on the remote shows a host code when it's needed.
 - **Three kinds of song in one queue:** YouTube links, our three example songs, and songs from a guest's phone. Fair rounds, so a newcomer sings before anyone's third song.
