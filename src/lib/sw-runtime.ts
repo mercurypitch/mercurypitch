@@ -152,6 +152,9 @@ export const STANDALONE_DOCUMENT_PATHS: ReadonlySet<string> = new Set([
   '/learn/03/watch.html',
   '/learn/04/watch',
   '/learn/04/watch.html',
+  // The voice-care film's page (learn/voice-care.html), every lesson's.
+  '/learn/voice-care',
+  '/learn/voice-care.html',
   // Lesson 8's, a draft with a film: held back with its lesson, below.
   '/learn/08/watch',
   '/learn/08/watch.html',

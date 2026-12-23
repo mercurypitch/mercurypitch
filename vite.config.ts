@@ -10,6 +10,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { qrcode } from 'vite-plugin-qrcode'
 import solidPlugin from 'vite-plugin-solid'
 import { i18nChunk, i18nLanguages, offersLanguageChoice, WEB_LOCALES, } from './scripts/vite-i18n-languages.mjs'
+import { VOICE_CARE } from './src/features/lessons/kit/voice-care'
 import { ENTRY_PAGES } from './src/seo/entry-pages'
 import { legacyCssFallbacksPlugin } from './tools/css-legacy-fallbacks'
 import { devLogRelayPlugin } from './tools/dev-log-relay'
@@ -161,6 +162,10 @@ function standaloneEntryRewritePlugin(lessonPaths: readonly string[]) {
           req.url = `${CAST_RECEIVER_PAGE_PATH}.html${search}`
         }
         if (lessons.has(path)) {
+          req.url = `${path}.html${search}`
+        }
+        // the voice-care film's page: under /learn/, and no lesson
+        if (path === VOICE_CARE.path) {
           req.url = `${path}.html${search}`
         }
         if (path === LEARN_HUB_PATH) {
@@ -534,6 +539,8 @@ export default defineConfig(({ command, mode }) => {
           ...lessonInputs(__dirname),
           // The series' hub, learn/index.html at /learn/: always served.
           learnHub: resolve(__dirname, HUB_DOCUMENT),
+          // The voice-care film's page, at /learn/voice-care: always served.
+          voiceCare: resolve(__dirname, VOICE_CARE.document),
         },
         output: {
           manualChunks(id) {

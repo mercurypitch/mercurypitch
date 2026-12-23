@@ -101,6 +101,10 @@ episode where the lesson has one. Each episode also has a page of its own.
 - [Lesson 4 film: The major scale and home](https://mercurypitch.com/learn/04/watch):
   Lesson 4 (The major scale and home) as a film, with captions, chapters to jump
   between and a transcript. It links back to the lesson.
+- [Look after your voice](https://mercurypitch.com/learn/voice-care): The film
+  that goes with every lesson. When to just listen along, how loud to sing, when
+  to stop, and when hoarseness means seeing a doctor. General advice, with
+  captions and a transcript.
 
 ## Where it runs
 

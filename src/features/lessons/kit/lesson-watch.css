@@ -54,6 +54,9 @@
 .watch-main {
   min-width: 0;
 }
+.watch-main .care-note {
+  margin-top: 6px;
+}
 .watch-about {
   display: grid;
   gap: 14px;

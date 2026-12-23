@@ -445,6 +445,9 @@ Judge lessons by retrieval, not by "that was so clear": fluency inflates perceiv
   without the voice-care part; 10 has a page too. All three are drafts. Each goes live when the
   console publishes it, after the coach's sign-off and once
   the pages its recall links to are live (`/learn/06`, and `/learn/03` for Lesson 9).
+- The voice-care film, "Look after your voice": one film for every lesson, on its own page,
+  `/learn/voice-care`, with a line under every film's player that leads to it (the owner's decision of
+  23 December 2026; [`voice-care/`](voice-care/) has its lines and their facts).
 - Lesson 11: a written lesson, text only, reviewed once and fixed, in
   [`lessons/11-registers-break/`](lessons/11-registers-break/) (facts, copy and page spec). Its sung
   checkpoint waits on the vocal coach (§ 12 item 8). No page is built yet; it goes live when the

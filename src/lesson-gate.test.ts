@@ -404,6 +404,8 @@ describe('a lesson page', () => {
     for (const path of [
       '/learn',
       '/learn/index',
+      // the voice-care film's page, which no lesson's state holds back
+      '/learn/voice-care',
       '/learn/3',
       '/learn/03/extra',
       '/learn/lesson-01-og.jpg',
@@ -1283,6 +1285,8 @@ describe('the sitemap and llms.txt', () => {
       '/learn/02/watch',
       '/learn/03/watch',
       '/learn/04/watch',
+      // the voice-care film's page, no lesson's
+      '/learn/voice-care',
     ])
     expect(locs(xml)).toEqual([
       '/learn/',
@@ -1292,6 +1296,8 @@ describe('the sitemap and llms.txt', () => {
       '/learn/02/watch',
       '/learn/03/watch',
       '/learn/04/watch',
+      // the voice-care film's page, no lesson's
+      '/learn/voice-care',
     ])
     expect(text).not.toContain('/learn/01')
     expect(text).toContain('](https://mercurypitch.com/learn/02/watch):')
