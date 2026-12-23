@@ -46,6 +46,7 @@ import { returnTourOffer, spendTourOffer, tourBelongsAt, tourOfferDue, } from '.
 import { chosenView, rememberView } from './karaoke-view'
 import { KaraokeHero } from './KaraokeHero'
 import type { KaraokeSong } from './KaraokeRailPanels'
+import { SidePanelIcon } from './SidePanelIcon'
 import { KARAOKE_STAGE_ALPHA, loadKaraokeStageAlpha, persistKaraokeStageAlpha, } from './stage-transparency'
 
 // Everything store/db-backed stays out of the first-paint chunk: the rail
@@ -790,8 +791,8 @@ export function KaraokeNightApp() {
                     the icon strip below is the desktop affordance. */}
                 <button
                   class="kn-rail-burger"
-                  title="Open the panel"
-                  aria-label="Open the panel"
+                  title="Show panel"
+                  aria-label="Show panel"
                   onClick={() => updateRail(false)}
                 >
                   <svg
@@ -809,12 +810,11 @@ export function KaraokeNightApp() {
                 </button>
                 <button
                   class="kn-rail-icon"
-                  title="Expand the panel"
+                  title="Show panel"
+                  aria-label="Show panel"
                   onClick={() => updateRail(false)}
                 >
-                  <svg viewBox="0 0 24 24" width="16" height="16">
-                    <path fill="currentColor" d="M9 6l6 6-6 6V6z" />
-                  </svg>
+                  <SidePanelIcon />
                 </button>
                 <button
                   class="kn-rail-icon"
@@ -857,14 +857,12 @@ export function KaraokeNightApp() {
             }
           >
             <button
-              class="kn-rail-collapse"
-              title="Collapse the panel"
+              class="kn-rail-hide"
+              title="Hide panel"
+              aria-label="Hide panel"
               onClick={() => updateRail(true)}
             >
-              <svg viewBox="0 0 24 24" width="14" height="14">
-                <path fill="currentColor" d="M15 6l-6 6 6 6V6z" />
-              </svg>
-              Hide panel
+              <SidePanelIcon hides />
             </button>
             {/* The opener keeps a full card — it is the one call to action
                 a first-time visitor gets. Everything after it collapses
