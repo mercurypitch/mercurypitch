@@ -4,7 +4,8 @@
 //
 // One audio element plays the backing track, and the song stage
 // (stage/stage.ts, loaded with the first song that needs it) draws the lane
-// and the lyrics from where the audio is.
+// and the lyrics from where the audio is. An example song comes from the web,
+// a guest's from their phone (tv-receiver.ts).
 
 import type { PublicItem } from '../src/protocol'
 import { exampleAudioUrl } from '../src/example-songs'
@@ -12,6 +13,7 @@ import { byId } from './common'
 import { createSongClock } from './song-clock'
 import type { PartyStage } from './stage-api'
 import type { PlayerEvents, StagePlayer } from './tv-player'
+import type { SongReceiver } from './tv-receiver'
 
 /** How often the stage hears where the song is; it runs on in between. */
 const FRAME_MS = 50
@@ -20,7 +22,10 @@ const RETRY_MS = 1500
 /** The failure code of a song whose lyrics or stage never arrived. */
 const NOT_LOADED = 0
 
-export function createSongPlayer(events: PlayerEvents): StagePlayer {
+export function createSongPlayer(
+  events: PlayerEvents,
+  receiver: SongReceiver,
+): StagePlayer {
   const audio = byId<HTMLAudioElement>('song-audio')
   let stage: PartyStage | null = null
   let stageAsked = false
@@ -31,6 +36,8 @@ export function createSongPlayer(events: PlayerEvents): StagePlayer {
   let clock = createSongClock()
   let frameTimer = 0
   let loaded = false
+  /** Where a phone's song plays from. */
+  let blobUrl = ''
   /** The browser wouldn't start the sound without a press. */
   let refused = false
 
@@ -93,6 +100,21 @@ export function createSongPlayer(events: PlayerEvents): StagePlayer {
     })
   }
 
+  /** Its notes and lyrics: undefined until they are here, null for none. */
+  function stageOf(item: PublicItem): unknown {
+    if (item.media.kind !== 'phone') return songs[item.media.id]
+    const song = receiver.song(item.media.id)
+    return song === null ? undefined : song.stage
+  }
+
+  function soundOf(item: PublicItem): string {
+    const id = item.media.id
+    if (item.media.kind !== 'phone') return exampleAudioUrl(id)
+    const song = receiver.song(id)
+    blobUrl = song === null ? '' : URL.createObjectURL(song.audio)
+    return blobUrl
+  }
+
   audio.addEventListener('playing', () => events.onPlaying())
   audio.addEventListener('pause', () => {
     // The end of a song and a stop pause it too, and are no one's pause.
@@ -109,26 +131,23 @@ export function createSongPlayer(events: PlayerEvents): StagePlayer {
     prepare(item) {
       const id = item.media.id
       loadStage()
-      if (asked[id]) return
+      if (item.media.kind === 'phone' || asked[id]) return
       asked[id] = true
       delete songs[id]
       loadSong(id, TRIES)
     },
     isReady(item) {
-      return (
-        (stage !== null || stageFailed) && songs[item.media.id] !== undefined
-      )
+      return (stage !== null || stageFailed) && stageOf(item) !== undefined
     },
     load(item) {
-      const id = item.media.id
       loaded = true
-      if (stage === null || !stage.song(songs[id], item.guestName)) {
+      if (stage === null || !stage.song(stageOf(item), item.guestName)) {
         events.onFailed(NOT_LOADED)
         return
       }
       clock = createSongClock()
       stage.frame(0, false)
-      audio.src = exampleAudioUrl(id)
+      audio.src = soundOf(item)
       startSound()
       frameTimer = window.setInterval(sendFrame, FRAME_MS)
     },
@@ -143,6 +162,8 @@ export function createSongPlayer(events: PlayerEvents): StagePlayer {
       // Lets the TV's one media pipeline go to whatever plays next.
       audio.removeAttribute('src')
       audio.load()
+      if (blobUrl !== '') URL.revokeObjectURL(blobUrl)
+      blobUrl = ''
       stage?.idle()
     },
     isStuck: () => refused || audio.currentTime === 0,

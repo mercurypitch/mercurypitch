@@ -179,6 +179,56 @@
           </form>
           <div id="from-ours" role="tabpanel" aria-labelledby="tab-ours" hidden>
             <ul id="examples" class="queue songs"></ul>
+            <div class="pick">
+              <button id="pick-song" type="button">
+                <svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path
+                    d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+                  />
+                  <polyline points="14 2 14 8 20 8" />
+                </svg>
+                Your own song file
+              </button>
+              <input id="song-file" type="file" hidden />
+              <details class="info">
+                <summary aria-label="About song files">
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 11v5M12 8h.01" />
+                  </svg>
+                </summary>
+                <p>
+                  A song you separated in MercuryPitch and backed up to Google
+                  Drive. It’s in Drive’s MercuryPitch folder and ends in
+                  .mpsong. It goes straight from this phone to the TV.
+                </p>
+              </details>
+            </div>
+            <p id="pick-refused" class="pick-refused" hidden>
+              This TV’s browser can’t take songs from phones.
+            </p>
           </div>
           <p id="add-status" class="status" role="status"></p>
         </section>

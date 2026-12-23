@@ -142,7 +142,12 @@ export async function openRoom(): Promise<TestRoom> {
     },
     tv: async () => {
       const socket = open()
-      await say(socket, { t: 'hello', role: 'tv', tvToken: TV_TOKEN })
+      await say(socket, {
+        t: 'hello',
+        role: 'tv',
+        tvToken: TV_TOKEN,
+        receives: true,
+      })
       return socket
     },
   }

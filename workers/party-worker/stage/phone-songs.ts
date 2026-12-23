@@ -1,0 +1,129 @@
+// ============================================================
+// Party phone songs — the songs this phone can send, and the sending
+// ============================================================
+
+import './polyfills'
+import { sendInChunks } from '@/lib/jam/jam-song-transfer'
+import type { PhoneSongsModule, Sending, SendingEvents, } from '../client/phone-songs-api'
+import type { SongHeader } from '../client/song-link'
+import { GOT_IT, localSdp, openLink } from '../client/song-link'
+import { readSongFile } from './song-file'
+
+/** From the offer to an open channel. The TV gives up after the same time. */
+const CONNECT_MS = 15_000
+const MEASURE_MS = 8_000
+/** Songs kept to send; the room remembers as many for one page. */
+const MAX_SONGS = 12
+
+interface KeptSong {
+  readonly header: SongHeader
+  /** The stage's JSON and the sound, as they go over the channel. */
+  readonly payload: Blob
+}
+
+const songs = new Map<string, KeptSong>()
+
+function measure(audio: Blob): Promise<number> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(audio)
+    const probe = new Audio()
+    const done = () => {
+      clearTimeout(timer)
+      URL.revokeObjectURL(url)
+      resolve(Number.isFinite(probe.duration) ? probe.duration : 0)
+    }
+    const timer = setTimeout(done, MEASURE_MS)
+    probe.onloadedmetadata = done
+    probe.onerror = done
+    probe.preload = 'metadata'
+    probe.src = url
+  })
+}
+
+function sendSong(song: KeptSong, events: SendingEvents): Sending {
+  const link = openLink()
+  const channel = link.createDataChannel('song')
+  const signal = { aborted: false }
+  let over = false
+  const hangUp = () => {
+    over = true
+    signal.aborted = true
+    clearTimeout(timer)
+    link.close()
+  }
+  const fail = () => {
+    if (over) return
+    hangUp()
+    events.onFailed()
+  }
+  const timer = setTimeout(fail, CONNECT_MS)
+
+  channel.onopen = () => {
+    clearTimeout(timer)
+    channel.send(JSON.stringify(song.header))
+    song.payload
+      .arrayBuffer()
+      .then((bytes) =>
+        sendInChunks(channel, bytes, {
+          signal,
+          onProgress: ({ ratio }) => {
+            if (!over) events.onProgress(ratio)
+          },
+        }),
+      )
+      .catch(fail)
+  }
+  channel.onmessage = (message) => {
+    if (message.data !== GOT_IT || over) return
+    hangUp()
+    events.onDone()
+  }
+  channel.onclose = fail
+  link.onconnectionstatechange = () => {
+    if (link.connectionState === 'failed') fail()
+  }
+
+  link
+    .createOffer()
+    .then((offer) => link.setLocalDescription(offer))
+    .then(() => localSdp(link))
+    .then((sdp) => {
+      if (!over) events.onSignal(sdp)
+    })
+    .catch(fail)
+
+  return {
+    onAnswer(sdp) {
+      link.setRemoteDescription({ type: 'answer', sdp }).catch(fail)
+    },
+    stop: hangUp,
+  }
+}
+
+const module: PhoneSongsModule = {
+  async open(file) {
+    const read = await readSongFile(file, measure)
+    if (typeof read === 'string') return { ok: false, problem: read }
+    const stage = new TextEncoder().encode(JSON.stringify(read.stage))
+    const { id, title, audio, mime } = read
+    const header: SongHeader = {
+      songId: id,
+      stageBytes: stage.byteLength,
+      audioBytes: audio.byteLength,
+      mime,
+    }
+    songs.delete(id)
+    songs.set(id, { header, payload: new Blob([stage, audio]) })
+    for (const oldest of songs.keys()) {
+      if (songs.size <= MAX_SONGS) break
+      songs.delete(oldest)
+    }
+    return { ok: true, song: { id, title, bytes: audio.byteLength } }
+  },
+  songIds: () => [...songs.keys()],
+  send(songId, events) {
+    const song = songs.get(songId)
+    return song === undefined ? null : sendSong(song, events)
+  },
+}
+window.PartyPhoneSongs = module

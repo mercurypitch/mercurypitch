@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { EXAMPLE_SONGS, exampleAudioUrl, exampleSong } from '../src/example-songs'
+import { EXAMPLE_SONGS, exampleAudioUrl, exampleSong, } from '../src/example-songs'
 
 interface Manifest {
   songs: {

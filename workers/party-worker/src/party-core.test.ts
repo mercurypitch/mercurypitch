@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Actor, PartyState } from './party-core'
-import { addItem, createParty, endParty, joinGuest, makeHost, moveItem, playNext, removeItem, setPaused, singAgain, skip, songEnded, songFailed, toPublicState, } from './party-core'
+import { addItem, createParty, endParty, joinGuest, makeHost, moveItem, playNext, removeItem, setHeld, setPaused, singAgain, skip, songEnded, songFailed, toPublicState, } from './party-core'
 import { PARTY_LIMITS } from './protocol'
 
 const TV: Actor = { kind: 'tv' }
@@ -30,7 +30,13 @@ function newParty(): PartyState {
 
 const HANA: Phone = { kind: 'guest', guestId: 'g1' }
 
-const PRESENCE = { tvOnline: true, tvReady: true, online: new Set(['g1']) }
+const PRESENCE = {
+  tvOnline: true,
+  tvReady: true,
+  tvReceives: true,
+  online: new Set(['g1']),
+  sendable: new Set(['a']),
+}
 
 let songCount = 0
 
@@ -403,5 +409,60 @@ describe('host reorder', () => {
     add(party, join(party, 'Cy'), 'c1')
     playNext(party, HANA, party.queue[2]?.id ?? '')
     expect(ids()).toEqual(['c1', 'a2', 'b1'])
+  })
+})
+
+describe('songs from phones', () => {
+  const fromPhone = (state: PartyState, who: Phone, id: string) =>
+    addItem(
+      state,
+      who.guestId,
+      { media: { kind: 'phone', id }, title: `Song ${id}`, by: '' },
+      0,
+    )
+  const titles = (state: PartyState) => ({
+    on: state.current?.title ?? null,
+    waiting: state.queue.map((item) => item.title),
+  })
+
+  it('wait for the TV to have them, and let a ready song go first', () => {
+    const party = newParty()
+    const ana = join(party, 'Ana')
+    const ben = join(party, 'Ben')
+    fromPhone(party, ana, 'a')
+    expect(titles(party)).toEqual({ on: null, waiting: ['Song a'] })
+    add(party, ben)
+    const video = party.current?.title
+    expect(titles(party)).toEqual({ on: video, waiting: ['Song a'] })
+    setHeld(party, ['a'])
+    expect(titles(party)).toEqual({ on: video, waiting: ['Song a'] })
+    songEnded(party, TV, party.current?.id ?? '')
+    expect(titles(party)).toEqual({ on: 'Song a', waiting: [] })
+  })
+
+  it('go on stage by themselves when they arrive at an empty one', () => {
+    const party = newParty()
+    fromPhone(party, HANA, 'a')
+    fromPhone(party, HANA, 'b')
+    const seen = toPublicState(party, PRESENCE).queue
+    expect(seen.map((item) => item.arrival)).toEqual(['coming', 'missing'])
+    setHeld(party, ['a'])
+    expect(titles(party)).toEqual({ on: 'Song a', waiting: ['Song b'] })
+    expect(toPublicState(party, PRESENCE).current?.arrival).toBe('here')
+  })
+
+  it('come back first after the TV was reloaded mid-song', () => {
+    const party = newParty()
+    const ana = join(party, 'Ana')
+    setHeld(party, ['a'])
+    fromPhone(party, HANA, 'a')
+    add(party, HANA)
+    add(party, ana)
+    const [first, second] = party.queue.map((item) => item.title)
+    setHeld(party, [])
+    expect(titles(party)).toEqual({ on: first, waiting: ['Song a', second] })
+    setHeld(party, ['a'])
+    songEnded(party, TV, party.current?.id ?? '')
+    expect(titles(party)).toEqual({ on: 'Song a', waiting: [second] })
   })
 })

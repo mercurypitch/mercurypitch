@@ -10,35 +10,11 @@
 //
 // The sound is a tone made here: Playwright's Chromium has no AAC decoder.
 
-import { BASE, joinPhone, launch, openTv, results, waitScreen, } from './check-kit.mjs'
+import { BASE, joinPhone, launch, openTv, results, tone, waitScreen, } from './check-kit.mjs'
 
 const [OUT, w = '1920', h = '1080', shots] = process.argv.slice(2)
 const [W, H] = [Number(w), Number(h)]
 const { check, done, fails } = results(`song ${W}x${H}`)
-
-/** A quiet 220 Hz tone as a WAV file. */
-function tone(seconds) {
-  const rate = 8000
-  const count = rate * seconds
-  const wav = Buffer.alloc(44 + count * 2)
-  wav.write('RIFF', 0)
-  wav.writeUInt32LE(36 + count * 2, 4)
-  wav.write('WAVEfmt ', 8)
-  wav.writeUInt32LE(16, 16)
-  wav.writeUInt16LE(1, 20)
-  wav.writeUInt16LE(1, 22)
-  wav.writeUInt32LE(rate, 24)
-  wav.writeUInt32LE(rate * 2, 28)
-  wav.writeUInt16LE(2, 32)
-  wav.writeUInt16LE(16, 34)
-  wav.write('data', 36)
-  wav.writeUInt32LE(count * 2, 40)
-  for (let n = 0; n < count; n += 1) {
-    const level = Math.sin((2 * Math.PI * 220 * n) / rate) * 3000
-    wav.writeInt16LE(Math.round(level), 44 + n * 2)
-  }
-  return wav
-}
 
 /** A TV whose first try gets no party. It asks again by itself. */
 async function refusedTv() {
@@ -354,7 +330,7 @@ try {
   )
   check(
     'a song whose sound is missing is skipped with a reason',
-    /^Skipped “.*Josephine”: it didn’t load on this TV/.test(told),
+    /^Skipped “.*Josephine”: it didn’t play on this TV/.test(told),
     told,
   )
   const stayed = await second
