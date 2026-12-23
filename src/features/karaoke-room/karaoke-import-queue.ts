@@ -28,6 +28,7 @@
 //   to open it. Its notes are read at the room's next rest.
 
 import { batch, createEffect, createRoot, createSignal, on, untrack, } from 'solid-js'
+import type { UvrSongFailure } from '@/components/uvr-studio-hosting'
 import { deleteStemBlobs, getOriginalFileBlob, saveStemBlobDurable, } from '@/db/services/uvr-service'
 import { TAB_KARAOKE } from '@/features/tabs/constants'
 import { deviceNoun, thisDeviceLower } from '@/lib/device-noun'
@@ -675,6 +676,18 @@ export function importRowLine(state: ImportRowState): string {
         case 'missing':
           return KARAOKE_QUEUE.copyGone(deviceNoun())
       }
+  }
+}
+
+/** Why a song did not get there, for its card in the studio: as its row does. */
+export function importFailure(session: UvrSession): UvrSongFailure {
+  const reason = failureOf(session)
+  const line = importRowLine({ kind: 'failed', reason })
+  return {
+    // MONEY. The card's one button separates it again, which uses a song: the
+    // row says so over its own.
+    line: reason === 'expired' ? `${line} ${KARAOKE_QUEUE.againUses}` : line,
+    canRetry: reason !== 'missing',
   }
 }
 

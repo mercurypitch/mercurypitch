@@ -16,6 +16,7 @@ import { hasStemFingerprint } from '@/lib/shazam/melody-fingerprints'
 import { deleteUvrSessionWithWarning } from '@/lib/uvr-delete'
 import type { RecoveryAvailability } from '@/lib/uvr-session-recovery'
 import { canRetryUvrSession, getRecoveryCopy, interruptedLine, loadRetainedOriginalSong, recoveryAvailabilityOf, } from '@/lib/uvr-session-recovery'
+import type { UvrSession } from '@/stores/app-store'
 import { addSessionToGroup, createGroup, getAllUvrSessionsReactive, getGroupsReactive, removeSessionFromGroup, } from '@/stores/app-store'
 import { showNotification } from '@/stores/notifications-store'
 import type { UvrStatus } from '@/types/uvr'
@@ -23,6 +24,7 @@ import { ExampleCredit } from './ExampleCredit'
 import { Box, Calendar, CheckCircle, ChevronDown, Cpu, DeviceSync, Headphones, Loader2, Midi, Music, Play, Plus, Repeat, RotateCcw, Server, Share, SlidersHorizontal, Trash2, Voice, X, XCircle, Zap, } from './icons'
 import type { OverflowMenuItem } from './OverflowMenu'
 import { PlayAlongSelect, singPreset as singPresetFor } from './PlayAlongSelect'
+import type { UvrSongFailure, UvrStudioHosting } from './uvr-studio-hosting'
 import { UvrSessionActions } from './UvrSessionActions'
 
 /**
@@ -42,6 +44,15 @@ function originLabel(session: ExampleCandidate | undefined): string {
     : KARAOKE_SONG_CARD.yourSong
 }
 
+/**
+ * What was saved with a song that stopped short, which the web shows. In the
+ * app it is English, the server's or the import queue's own, so its card says
+ * the app's words instead.
+ */
+function savedError(session: UvrSession | undefined): string | undefined {
+  return IS_NATIVE_BUILD ? undefined : session?.error
+}
+
 interface SessionResultProps {
   sessionId: string
   disabled?: boolean
@@ -52,6 +63,8 @@ interface SessionResultProps {
   ) => void
   onPlayAlong?: (sessionId: string, preset: PlayAlongPreset) => void
   onRetry?: (sessionId: string) => void
+  /** Why a failed song did not get there, in the app (uvr-studio-hosting.ts). */
+  failureOf?: UvrStudioHosting['failureOf']
   onClose?: () => void
   onReindexStem?: (sessionId: string) => void
   /** Re-run this song on the cloud GPU: 'same' upgrades this session's stems
@@ -338,7 +351,13 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
       !loading && retainedOriginal() === true,
     )
   }
+  /** Why the song did not get there, where the studio around the card knows. */
+  const failure = (): UvrSongFailure | undefined => {
+    const s = session()
+    return s?.status === 'error' ? props.failureOf?.(s) : undefined
+  }
   const canProcessAgain = () => {
+    if (failure()?.canRetry === false) return false
     return canRetryUvrSession(
       session()?.status,
       session()?.originalFile !== undefined,
@@ -494,11 +513,13 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
         </span>
         <span class="status-text">
           {(() => {
-            const st = session()?.status
+            const s = session()
+            const st = s?.status
             if (st === 'error')
-              return session()?.error ?? KARAOKE_SONG_CARD.failed
-            if (st === 'interrupted')
-              return session()?.error ?? interruptedLine()
+              return (
+                failure()?.line ?? savedError(s) ?? KARAOKE_SONG_CARD.failed
+              )
+            if (st === 'interrupted') return savedError(s) ?? interruptedLine()
             if (st === 'cancelled') return KARAOKE_SONG_CARD.cancelled
             if (st === 'finalizing') return KARAOKE_SONG_CARD.saving
             if (st === 'completed') return KARAOKE_SONG_CARD.completed

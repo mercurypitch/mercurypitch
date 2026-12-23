@@ -113,7 +113,7 @@ describe('the line that says how far a song is', () => {
     ])
   })
 
-  it('says a song stopped short, in its own words where it has them', () => {
+  it('says a song stopped short, and not in the words saved with it', () => {
     expect([
       line({ status: 'cancelled' }),
       line({ status: 'error' }),
@@ -123,12 +123,14 @@ describe('the line that says how far a song is', () => {
     ]).toEqual([
       'Canceled before completion',
       'Processing failed',
-      'No answer from the server.',
-      'Cut off.',
+      'Processing failed',
+      'Interrupted before completion',
       'Interrupted before completion',
     ])
     build.cloud = true
-    expect(line({ status: 'interrupted' })).toBe('Interrupted. Please retry.')
+    expect(line({ status: 'interrupted', error: 'Cut off.' })).toBe(
+      'Interrupted. Please retry.',
+    )
   })
 })
 
