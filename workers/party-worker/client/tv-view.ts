@@ -1,0 +1,218 @@
+// ============================================================
+// Party TV view — draws the lobby, the intro, the queue and the button row
+// ============================================================
+//
+// Everything on screen follows from one TvView, so what the TV shows never
+// depends on how it got there.
+
+import type { PublicItem, PublicPlayed, PublicState } from '../src/protocol'
+import { displayTitle } from '../src/title-text'
+import { byId, escapeHtml, setHtml, setText } from './common'
+import type { TvSession } from './tv-session'
+import { renderBigCode } from './tv-session'
+
+export type Screen =
+  | 'loading'
+  | 'welcome'
+  | 'idle'
+  | 'intro'
+  | 'playing'
+  | 'ended'
+  | 'error'
+
+export interface TvView {
+  screen: Screen
+  session: TvSession | null
+  party: PublicState | null
+  /** The song on stage, or being called up. */
+  current: PublicItem | null
+  /** What "Sing again" brings back. */
+  again: PublicPlayed | null
+  online: boolean
+  wasOnline: boolean
+  /** The picture takes the screen and the queue steps aside. */
+  wide: boolean
+  /** Nothing but the picture: nobody has touched the remote for a while. */
+  bare: boolean
+  hostCode: boolean
+  skipArmed: boolean
+  /** The browser won't start this song without a press. */
+  stuck: boolean
+  notice: string
+  introLine: string
+}
+
+const QUEUE_ROWS = 6
+
+// ── Lobby ────────────────────────────────────────────────────
+
+/** Songs already waiting for the first OK. */
+function songsWaiting(party: PublicState | null): number {
+  if (party === null) return 0
+  return party.queue.length + (party.current === null ? 0 : 1)
+}
+
+function joinTitle(view: TvView): string {
+  if (view.hostCode) return 'Scan to run the party'
+  if (view.screen === 'idle') {
+    return view.party !== null && view.party.history.length > 0
+      ? 'Scan to add the next song'
+      : 'Scan to add the first song'
+  }
+  return songsWaiting(view.party) > 0
+    ? 'Scan to add yours'
+    : 'Scan to add songs'
+}
+
+/** The small line above the headline, before the first OK. */
+function joinCount(view: TvView): string {
+  const waiting = view.screen === 'welcome' ? songsWaiting(view.party) : 0
+  if (waiting === 0) return ''
+  return waiting === 1 ? '1 song waiting' : `${waiting} songs waiting`
+}
+
+/** Who is in, by name: "Marta, Ivo and 3 more are in". */
+function joinPeople(party: PublicState | null): string {
+  const names = (party === null ? [] : party.guests)
+    .filter((guest) => guest.online)
+    .map((guest) => guest.name)
+  const [first, second, third] = names
+  if (first === undefined) return ''
+  if (second === undefined) return `${first} is in`
+  if (third === undefined) return `${first} and ${second} are in`
+  return names.length === 3
+    ? `${first}, ${second} and ${third} are in`
+    : `${first}, ${second} and ${names.length - 2} more are in`
+}
+
+function renderLobby(view: TvView): void {
+  setText('join-count', joinCount(view))
+  setText('join-title', joinTitle(view))
+  setText('join-people', joinPeople(view.party))
+  byId('join-alt').style.display = view.hostCode ? 'none' : ''
+  if (view.session !== null) renderBigCode(view.session, view.hostCode)
+}
+
+// ── Intro ────────────────────────────────────────────────────
+
+function renderIntro(view: TvView): void {
+  if (view.current === null) return
+  setText('intro-singer', view.current.guestName)
+  setText('intro-title', displayTitle(view.current.title))
+  const isNumber = /^\d+$/.test(view.introLine)
+  const count = byId('intro-count')
+  count.textContent = view.introLine
+  count.className = isNumber ? 'intro-count is-number' : 'intro-count'
+}
+
+// ── Queue ────────────────────────────────────────────────────
+
+function nowLabel(view: TvView): string {
+  if (view.stuck) return 'Up now'
+  return view.party !== null && view.party.paused ? 'Paused' : 'Now singing'
+}
+
+function nextHtml(queue: PublicItem[], shown: number): string {
+  if (queue.length === 0) {
+    return '<div class="label">Up next</div><p class="empty">Nothing yet</p>'
+  }
+  const rows = queue
+    .slice(0, shown)
+    .map(
+      (item, index) =>
+        `<li><span class="pos">${index + 1}</span><div class="next-song">` +
+        `<div class="who">${escapeHtml(item.guestName)}</div>` +
+        `<div class="what">${escapeHtml(displayTitle(item.title))}</div></div></li>`,
+    )
+    .join('')
+  const more =
+    queue.length > shown
+      ? `<li class="more">and ${queue.length - shown} more</li>`
+      : ''
+  return `<div class="label">Up next</div><ol>${rows}${more}</ol>`
+}
+
+let fittedFor = ''
+
+/** As many rows as fit whole, and the rest as a number. */
+function renderNext(queue: PublicItem[]): void {
+  const box = byId('next')
+  // Measuring costs a TV a layout, so only when the rows or the room changed.
+  const fit = `${box.clientHeight} ${queue.map((item) => `${item.id}${item.guestName}`).join(' ')}`
+  if (fit === fittedFor) return
+  fittedFor = fit
+  for (let shown = QUEUE_ROWS; shown > 0; shown -= 1) {
+    setHtml('next', nextHtml(queue, shown))
+    if (box.clientHeight === 0 || box.scrollHeight <= box.clientHeight + 1)
+      return
+  }
+}
+
+function renderSide(view: TvView): void {
+  const current = view.current
+  setHtml(
+    'now',
+    current === null
+      ? ''
+      : `<div class="label">${nowLabel(view)}</div>` +
+          `<div class="singer">${escapeHtml(current.guestName)}</div>` +
+          `<div class="song">${escapeHtml(displayTitle(current.title))}</div>`,
+  )
+  // The intro already shows this singer and song across the stage.
+  byId('now').style.display = view.screen === 'intro' ? 'none' : ''
+  renderNext(view.party === null ? [] : view.party.queue)
+}
+
+// ── Button row ───────────────────────────────────────────────
+
+function pill(id: string, shown: boolean, state = ''): void {
+  byId(id).className = `pill${state}${shown ? '' : ' is-hidden'}`
+}
+
+function renderPills(view: TvView): void {
+  const lobby = view.screen === 'welcome' || view.screen === 'idle'
+  const playing = view.screen === 'playing'
+  const paused = view.party !== null && view.party.paused
+  const plays = !playing || paused || view.stuck
+  setText('pill-ok-label', !playing ? 'Start now' : plays ? 'Play' : 'Pause')
+  pill(
+    'pill-ok',
+    !lobby,
+    `${plays ? ' shows-play' : ''}${playing && view.stuck ? ' is-primary' : ''}`,
+  )
+  setText('pill-skip-label', view.skipArmed ? 'Press again to skip' : 'Skip')
+  pill('pill-skip', !lobby, view.skipArmed ? ' is-armed' : '')
+  setText('pill-wide-label', view.wide ? 'Show queue' : 'Full screen')
+  pill('pill-wide', playing, view.wide ? ' is-on' : '')
+  const again = view.screen === 'idle' ? view.again : null
+  setText('pill-again-title', again === null ? '' : displayTitle(again.title))
+  pill('pill-again', again !== null)
+  setText('pill-host-label', view.hostCode ? 'Party code' : 'Host code')
+  pill('pill-host', lobby)
+}
+
+/** A notice takes the row; the buttons come back when it clears. */
+function renderRow(view: TvView): void {
+  setText('hint-text', view.notice)
+  const pills =
+    view.notice === '' &&
+    ['welcome', 'idle', 'intro', 'playing'].indexOf(view.screen) !== -1
+  byId('hint').className =
+    `hint${view.notice === '' ? '' : ' is-alert'}${pills ? ' has-controls' : ''}`
+  if (pills) renderPills(view)
+}
+
+export function renderTv(view: TvView): void {
+  const playing = view.screen === 'playing'
+  document.body.className =
+    `screen-${view.screen}${playing && view.wide ? ' is-wide' : ''}` +
+    `${playing && view.wide && view.bare ? ' is-bare' : ''}`
+  // The mark's waterline and the pill beside it show while there is no
+  // connection; a party that works needs no word about it.
+  byId('top').className = view.online ? 'top is-online' : 'top is-waiting'
+  setText('conn', view.wasOnline ? 'Reconnecting' : 'Connecting')
+  renderLobby(view)
+  renderIntro(view)
+  renderSide(view)
+  renderRow(view)
+}

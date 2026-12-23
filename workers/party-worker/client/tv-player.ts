@@ -1,0 +1,35 @@
+// ============================================================
+// Party TV players — what the stage asks of anything that plays a song
+// ============================================================
+//
+// Two things play songs: YouTube's embedded player, and our own. The stage
+// gives either the same few orders and hears the same few answers, so the
+// intro, the pause, a skip and a failure work alike for both.
+
+import type { PublicItem } from '../src/protocol'
+
+export interface StagePlayer {
+  /** It can take a song now. */
+  isReady(item: PublicItem): boolean
+  load(item: PublicItem): void
+  play(): void
+  pause(): void
+  /** Lets go of the song, and of the TV's one media pipeline. */
+  stop(): void
+  /** The song sits there: the browser refused to start it by itself. */
+  isStuck(): boolean
+  /** One line about what it is doing, for the TV log. */
+  describe(): string
+}
+
+export interface PlayerEvents {
+  /** isReady may have changed. */
+  onReady(): void
+  onPlaying(): void
+  onPaused(): void
+  onEnded(): void
+  /** It cannot play this song. The code goes into the party's notice. */
+  onFailed(code: number): void
+  /** Something for the TV log. */
+  onNote(line: string): void
+}

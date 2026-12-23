@@ -1,6 +1,7 @@
 /* Karaoke party TV page. Sized in vw so it scales to whatever viewport the
    TV browser reports. Flexbox and margins only: no grid, no flex gap, no
-   aspect-ratio, no inset, so 2018 TV engines (Chromium 53) lay it out too. */
+   aspect-ratio, no inset, so 2018 TV engines (Chromium 53) lay it out too.
+   No type under 1.25vw: 24 px on a 1920 screen, read from a sofa. */
 
 * {
   box-sizing: border-box;
@@ -25,9 +26,20 @@ body {
   -webkit-user-select: none;
   user-select: none;
 }
+/* An engine that spaces Inter wrongly (tv-device.ts) uses its own type. */
+.no-inter body {
+  font-family:
+    'LG Smart UI', 'SamsungOne', 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+}
 h1,
 p {
   margin: 0;
+}
+/* A pointer at rest would lie on the picture for the whole song. */
+.no-pointer,
+.no-pointer * {
+  cursor: none;
 }
 
 /* Title-safe margins, 5% a side (the Android TV layout grid): some sets
@@ -66,16 +78,16 @@ p {
   font-weight: 400;
   color: var(--ink-2);
 }
-/* The mark's waterline shows the connection; this pill says it. */
+/* Shown while there is no connection. A party that works needs no word. */
 .status {
   display: flex;
   align-items: center;
-  height: 2.6vw;
+  height: 2.8vw;
   padding: 0 1.2vw;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: rgba(26, 11, 46, 0.7);
-  font-size: 1.1vw;
+  font-size: 1.25vw;
   line-height: 1;
   color: var(--ink-2);
 }
@@ -84,57 +96,71 @@ p {
   height: 0.85vw;
   margin-right: 0.7vw;
 }
-.people {
-  margin-left: 1vw;
-  padding-left: 1vw;
-  border-left: 1px solid var(--line);
-}
-.people:empty {
-  display: none;
-}
 .top.is-online .status {
-  border-color: rgba(88, 166, 255, 0.35);
-  background: rgba(88, 166, 255, 0.1);
-}
-.top.is-waiting .conn {
-  color: var(--ink-2);
-}
-.top.is-online .conn {
-  color: var(--ink);
+  visibility: hidden;
 }
 
+/* The stage and the queue stand side by side, as tall as each other. During
+   a song that is the video and its buttons, centred in the room there is. */
 .body {
   flex: 1;
   min-height: 0;
   display: flex;
+  flex-direction: column;
+  justify-content: center;
   margin-top: 1.5vh;
+}
+.columns {
+  display: flex;
+  height: 100%;
+}
+.screen-playing .columns {
+  height: auto;
 }
 .stage {
   position: relative;
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.scene {
+  flex: 1;
+  min-height: 0;
+}
+.screen-playing .scene {
+  display: none;
 }
 .side {
   display: none;
-  flex-direction: column;
+  position: relative;
   flex: none;
   width: 26vw;
   margin-left: 2vw;
 }
+/* Out of the flow, so a long queue never makes the row taller. */
+.side-in {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+}
 
 .label {
-  margin-bottom: 0.5vw;
-  font-size: 1.05vw;
+  margin-bottom: 0.4vw;
+  font-size: 1.25vw;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--ink-3);
+  color: var(--ink-2);
 }
 .side-title {
-  margin-bottom: 0.3vw;
-  font-size: 1.15vw;
+  margin-bottom: 0.2vw;
+  font-size: 1.4vw;
   font-weight: 600;
-  color: var(--ink-2);
 }
 .code {
   font-weight: 700;
@@ -163,41 +189,55 @@ p {
 #fatal {
   display: none;
 }
-.player-box {
-  visibility: hidden;
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  margin: 0 auto;
-  max-width: calc(76vh * 1.7778);
-}
 .screen-loading #loading,
 .screen-error #fatal,
-.screen-ended #ended {
-  display: flex;
-}
+.screen-ended #ended,
 .screen-welcome #join,
-.screen-idle #join {
-  display: flex;
-}
+.screen-idle #join,
 .screen-intro #intro {
   display: flex;
 }
-.screen-playing .player-box {
-  visibility: visible;
-}
 .screen-intro .side,
 .screen-playing .side {
-  display: flex;
+  display: block;
 }
-.screen-playing.is-wide .side {
+.screen-playing.is-wide .side,
+.screen-playing.is-wide .top {
   display: none;
 }
 .screen-idle #start {
   display: none;
 }
 
+.player-box {
+  visibility: hidden;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+}
+.screen-playing .player-box {
+  visibility: visible;
+  position: relative;
+  max-width: calc(74vh * 1.7778);
+  margin: 0 auto;
+}
+.screen-playing.is-wide .body {
+  margin-top: 0;
+}
+.screen-playing.is-wide .player-box {
+  max-width: calc(82vh * 1.7778);
+}
+/* Nobody has touched the remote for a while: the picture has the screen. */
+.screen-playing.is-bare #app {
+  padding: 0;
+}
+.screen-playing.is-bare .player-box {
+  max-width: calc(100vh * 1.7778);
+}
+.screen-playing.is-bare .hint {
+  display: none;
+}
 /* Square corners: YouTube's terms forbid hiding any part of the player,
    its rounded-off corners included. */
 .player-ratio {
@@ -237,8 +277,8 @@ p {
   justify-content: center;
 }
 .qr-big {
-  width: 30vw;
-  height: 30vw;
+  width: 32vw;
+  height: 32vw;
 }
 /* A set width, so the text column holds its lines and the QR-and-text group
    centres on what is drawn, not on an emptier max-width box. */
@@ -253,7 +293,6 @@ p {
 }
 .join-count {
   margin-bottom: 1vw;
-  color: var(--ink-2);
 }
 .join-count:empty {
   display: none;
@@ -292,6 +331,7 @@ p {
   display: none;
 }
 
+/* The next singer is called up by name. */
 .intro {
   height: 100%;
   flex-direction: column;
@@ -300,31 +340,39 @@ p {
   text-align: center;
 }
 .intro .label {
-  font-size: 1.5vw;
+  font-size: 1.8vw;
+}
+.intro-singer {
+  max-width: 60vw;
+  overflow: hidden;
+  font-size: 6.4vw;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--stage);
 }
 .intro-title {
-  max-width: 60vw;
-  font-size: 4.2vw;
-  font-weight: 700;
-  line-height: 1.1;
-}
-.intro-singer {
-  margin-top: 1.2vw;
-  font-size: 2.4vw;
-  color: var(--ink-2);
-}
-#intro-singer {
-  font-weight: 700;
-  color: var(--stage);
+  display: -webkit-box;
+  max-width: 54vw;
+  margin-top: 0.8vw;
+  overflow: hidden;
+  font-size: 2.8vw;
+  font-weight: 600;
+  line-height: 1.2;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .intro-count {
-  margin-top: 3vw;
+  height: 6vw;
+  margin-top: 2vw;
   font-size: 2vw;
-  color: var(--ink-3);
+  line-height: 6vw;
+  color: var(--ink-2);
 }
 .intro-count.is-number {
-  font-size: 7vw;
+  font-size: 5vw;
   font-weight: 700;
   color: var(--ink);
 }
@@ -337,21 +385,31 @@ p {
   background: var(--surface);
 }
 .singer {
+  overflow: hidden;
   font-size: 2.4vw;
   font-weight: 700;
   line-height: 1.15;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--stage);
 }
 .song {
+  display: -webkit-box;
   margin-top: 0.3vw;
+  overflow: hidden;
   font-size: 1.4vw;
   color: var(--ink-2);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .next {
   flex: 1;
   min-height: 0;
-  margin-top: 1.5vw;
+  margin: 1.4vw 0 1vw;
   overflow: hidden;
+}
+.screen-intro .next {
+  margin-top: 0;
 }
 .next ol {
   margin: 0;
@@ -361,48 +419,51 @@ p {
 .next li {
   display: flex;
   align-items: baseline;
-  padding: 0.55vw 0;
+  padding: 0.45vw 0;
   border-bottom: 1px solid var(--line);
+}
+.next li:last-child {
+  border-bottom: 0;
 }
 .pos {
   flex: none;
   width: 2vw;
   color: var(--ink-3);
 }
-.who {
-  flex: none;
-  max-width: 8vw;
-  margin-right: 0.8vw;
+.next-song {
+  flex: 1;
+  min-width: 0;
+}
+.who,
+.what {
   overflow: hidden;
-  font-weight: 700;
+  line-height: 1.25;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.who {
+  font-weight: 700;
+}
 .what {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  font-size: 1.25vw;
   color: var(--ink-2);
 }
 .more,
 .empty {
-  color: var(--ink-3);
+  color: var(--ink-2);
 }
 .side-join {
   flex: none;
   display: flex;
   align-items: center;
-  margin-top: 1vw;
   padding: 0.9vw;
   border: 1px solid var(--line);
   border-radius: 0.8vw;
   background: var(--surface);
 }
 .qr-side {
-  width: 8.5vw;
-  height: 8.5vw;
+  width: 9.5vw;
+  height: 9.5vw;
   margin-right: 1vw;
   padding: 0.35vw;
 }
@@ -411,39 +472,28 @@ p {
 }
 .side-host {
   margin-top: 0.2vw;
-  font-size: 1vw;
-  color: var(--ink-3);
+  overflow: hidden;
+  font-size: 1.25vw;
+  text-overflow: ellipsis;
+  color: var(--ink-2);
 }
 
-/* Below the player, never over it. */
-/* The bottom row: a notice, or the remote's actions as pills. A TV pointer
-   or a mouse clicks them; the keys on each one still work. */
+/* Right below the picture, never over YouTube's: a notice, or the remote's
+   actions as buttons. A TV pointer or a mouse clicks them; the keys on each
+   one still work. */
 .hint {
   flex: none;
-  height: 6vh;
+  height: 5vh;
+  margin-top: 1.9vh;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-  font-size: 1.1vw;
-  color: var(--ink-3);
 }
 .hint-text {
-  text-align: center;
-}
-.hint.is-alert .hint-text {
   font-size: 1.4vw;
   font-weight: 700;
+  text-align: center;
   color: var(--error);
-}
-.hint.has-controls {
-  align-items: center;
-  padding-top: 1.4vh;
-}
-.hint.has-controls .hint-text {
-  margin-right: 1.2vw;
-  font-size: 1.15vw;
-  font-weight: 600;
-  color: var(--ink-2);
 }
 .hint-text:empty {
   display: none;
@@ -458,15 +508,15 @@ p {
 .pill {
   display: flex;
   align-items: center;
-  height: 4.6vh;
+  height: 5vh;
   margin: 0 0.5vw;
   padding: 0 1vw 0 0.6vh;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: rgba(244, 236, 255, 0.05);
-  color: var(--ink-2);
+  color: var(--ink);
   font: inherit;
-  font-size: 1.15vw;
+  font-size: 1.25vw;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -491,8 +541,8 @@ p {
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 3.4vh;
-  height: 3.4vh;
+  width: 3.8vh;
+  height: 3.8vh;
   margin-right: 0.6vw;
   border-radius: 50%;
   background: rgba(88, 166, 255, 0.16);
@@ -503,8 +553,8 @@ p {
 }
 .pill-icon svg {
   display: block;
-  width: 1.9vh;
-  height: 1.9vh;
+  width: 2.1vh;
+  height: 2.1vh;
 }
 .pill .icon-play,
 .pill .icon-shrink,
@@ -530,21 +580,20 @@ p {
   align-items: center;
   justify-content: center;
   flex: none;
-  min-width: 2.7vh;
-  height: 2.7vh;
+  min-width: 3.4vh;
+  height: 3.4vh;
   margin-left: 0.8vw;
-  padding: 0 0.6vh;
-  border: 1px solid rgba(205, 189, 230, 0.3);
-  border-radius: 0.6vh;
-  color: var(--ink-3);
-  font-size: 0.8vw;
+  padding: 0 0.7vh;
+  border: 1px solid rgba(205, 189, 230, 0.4);
+  border-radius: 0.7vh;
+  color: var(--ink-2);
+  font-size: 1.25vw;
   font-weight: 700;
-  letter-spacing: 0.04em;
 }
 .keycap svg {
   display: block;
-  width: 1.6vh;
-  height: 1.6vh;
+  width: 2.4vh;
+  height: 2.4vh;
 }
 /* Hover only while a pointer is out: a TV pointer hides when idle but
    keeps its place, which would leave a pill lit for nothing. */
@@ -616,15 +665,6 @@ p {
   height: 4px;
   opacity: 0.01;
   pointer-events: none;
-}
-
-/* Beside the rail, the hint centres under the stage, not the whole screen. */
-.screen-intro .hint,
-.screen-playing .hint {
-  padding-right: 28vw;
-}
-.screen-playing.is-wide .hint {
-  padding-right: 0;
 }
 
 /* Titles bind their separators (see displayTitle), so a long run may break. */

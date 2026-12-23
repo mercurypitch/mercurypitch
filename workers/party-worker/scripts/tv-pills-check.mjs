@@ -1,8 +1,9 @@
 // Party TV pills check: drives the TV page headless with three guests and
 // checks the lobby (one code, who is in, the host code on ↓), the pill row
 // (pause, skip twice, full screen and Back), the remote keys, and the layout:
-// the player clears the pills, which sit centred under it inside the 5% safe
-// area.
+// the player clears the pills, which sit right under it inside the 5% safe
+// area, the queue shows whole rows, no type is too small for a sofa, and full
+// screen leaves nothing but the picture until the next press.
 //
 // Start the party server first (pnpm dev:party), then:
 //   node workers/party-worker/scripts/tv-pills-check.mjs <out-dir> [width] [height] [noshots]
@@ -124,6 +125,7 @@ try {
         wide: vis('pill-wide') ? t('pill-wide-label') : null,
         controls: document.getElementById('controls').className,
         current: (document.querySelector('#now .song') || {}).textContent || '',
+        label: (document.querySelector('#now .label') || {}).textContent || '',
         introTitle: t('intro-title'),
         active: document.activeElement
           ? document.activeElement.tagName + '#' + document.activeElement.id
@@ -139,6 +141,26 @@ try {
     }, sel)
   const shot = async (name) => {
     if (SHOTS) await tv.screenshot({ path: `${OUT}/tv-${W}-${name}.png` })
+  }
+
+  // 24 px on a 1920 screen, read from a sofa.
+  const smallType = async (name) => {
+    const small = await tv.evaluate(() => {
+      const found = []
+      for (const el of document.querySelectorAll('#app *')) {
+        const own = [...el.childNodes].some(
+          (n) => n.nodeType === 3 && n.textContent.trim() !== '',
+        )
+        const box = el.getBoundingClientRect()
+        const style = getComputedStyle(el)
+        if (!own || box.width === 0 || style.visibility === 'hidden') continue
+        const size = parseFloat(style.fontSize)
+        if (size < innerWidth * 0.0125 - 0.05)
+          found.push(`${el.textContent.trim().slice(0, 20)} ${size}`)
+      }
+      return found
+    })
+    check(`${name}: no type under 1.25vw`, small.length === 0, small)
   }
 
   // The lobby: one code to scan, who is in, and the host code on request.
@@ -165,6 +187,7 @@ try {
       party.host === 'Host code',
     { ...party, qr: party.qr.length },
   )
+  await smallType('lobby')
   await shot('0-lobby')
   await tv.keyboard.press('ArrowDown')
   await tv.waitForTimeout(150)
@@ -202,6 +225,7 @@ try {
       u.hint.includes('has-controls'),
     u,
   )
+  await smallType('intro')
   await shot('1-intro')
   // Click "Start now" on the pill.
   const okc = await center('#pill-ok')
@@ -220,6 +244,25 @@ try {
       u.wide === 'Full screen' &&
       u.active === 'BODY#',
     u,
+  )
+  await smallType('playing')
+  const queue = await tv.evaluate(() => {
+    const box = document.getElementById('next')
+    const rows = [...box.querySelectorAll('li')]
+    return {
+      rows: rows.length,
+      more: (box.querySelector('.more') || {}).textContent,
+      spill: Math.round(
+        rows[rows.length - 1].getBoundingClientRect().bottom -
+          box.getBoundingClientRect().bottom,
+      ),
+    }
+  })
+  check(
+    'the queue shows whole rows and counts the rest',
+    queue.spill <= 0 &&
+      queue.more === `and ${IDS.length - 1 - (queue.rows - 1)} more`,
+    queue,
   )
   await tv.mouse.move(5, 5)
   await tv.waitForTimeout(4300)
@@ -297,9 +340,32 @@ try {
     u.body.includes('is-wide') && u.wide === 'Show queue' && u.hist === h0 + 1,
     u,
   )
-  await tv.mouse.move(5, 5)
-  await tv.waitForTimeout(4300)
   await shot('5-wide')
+  await tv.waitForTimeout(4300)
+  const bare = await tv.evaluate(() => {
+    const r = document.getElementById('player').getBoundingClientRect()
+    return {
+      body: document.body.className,
+      fills: Math.max(r.width / innerWidth, r.height / innerHeight),
+      hint: document.getElementById('hint').getBoundingClientRect().height,
+      overflow: document.documentElement.scrollHeight - innerHeight,
+    }
+  })
+  check(
+    'full screen: the picture has the screen once the remote rests',
+    bare.body.includes('is-bare') &&
+      Math.abs(bare.fills - 1) < 0.005 &&
+      bare.hint === 0 &&
+      bare.overflow <= 0,
+    bare,
+  )
+  await shot('5-wide-bare')
+  await tv.keyboard.press('ArrowLeft')
+  await tv.waitForTimeout(100)
+  check(
+    'full screen: any key brings the buttons back',
+    !(await ui()).body.includes('is-bare'),
+  )
   if ((await ui()).body.includes('is-wide')) await tv.goBack()
   await tv.waitForTimeout(300)
   u = await ui()
@@ -396,6 +462,11 @@ try {
       controlsTop: b.controls.t,
     })
     check(
+      `${mode}: pills sit right under the video`,
+      b.controls.t - b.player.b <= H * 0.03,
+      { gap: b.controls.t - b.player.b },
+    )
+    check(
       `${mode}: pills inside the 5% safe area`,
       pillsBottom <= Math.round(H * 0.95) + 1 &&
         b.controls.l >= Math.round(W * 0.05) - 1,
@@ -440,16 +511,14 @@ try {
     { timeout: 8000 },
   )
   await tv.waitForFunction(
-    () => document.getElementById('hint-text').textContent !== '',
+    () => document.getElementById('pill-ok').className.includes('is-primary'),
     null,
     { timeout: 16000 },
   )
   u = await ui()
   check(
-    'stalled: text and a primary Play pill',
-    u.text === 'The song is waiting.' &&
-      u.ok === 'Play' &&
-      u.okClass.includes('is-primary'),
+    'stalled: the song is up now, and Play stands out',
+    u.text === '' && u.ok === 'Play' && u.label === 'Up now',
     u,
   )
   await shot('6-stalled')
