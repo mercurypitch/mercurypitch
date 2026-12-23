@@ -230,7 +230,7 @@ Film the real app on the LG C2 with screen recordings of the phones. A recording
 
 ## Decisions for maff
 
-1. The TV address. The app's own domain makes "songs on this phone" work, which speaks for it.
-2. When the party worker gets a dev deploy.
-3. Approval of the terms and privacy drafts.
+1. The TV address. On the app's own domain a guest's songs show up by themselves, those on the phone and those in Drive. An app release with this branch's rule for the offline worker has to be out first, or phones with the app get the app instead of the party.
+2. When the party worker gets a dev deploy. The microphone and songs in Drive need `https://`.
+3. Approval of the terms and privacy drafts, the seven days to delete on request included.
 4. Which of maff's songs to use in the demo.
