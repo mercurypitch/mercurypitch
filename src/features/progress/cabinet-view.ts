@@ -11,6 +11,7 @@
 
 import type { AchievementCategory } from '@/db/entities'
 import { badgeArtSrc } from '@/lib/badge-art'
+import { formatPlain } from '@/lib/i18n/format'
 import { markHow, markLine, markName } from '@/lib/mark-words'
 import type { ProgressAchievementStanding, ProgressBadgeStanding, ProgressModel, ProgressRecognitionSummary, } from './model'
 import { PROGRESS_RECORD } from './progress-record.messages'
@@ -131,7 +132,7 @@ function achievementRow(
     icon: standing.icon,
     pointsLabel: PROGRESS_RECORD.goalPoints(standing.points),
     unlocked: standing.unlocked,
-    countLabel: `${count} / ${standing.required}`,
+    countLabel: `${formatPlain(count)} / ${formatPlain(standing.required)}`,
     percent: standing.unlocked ? 100 : achievementPercent(standing.progress),
   }
 }

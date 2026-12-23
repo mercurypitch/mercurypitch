@@ -268,13 +268,19 @@ function drawBrand(
   ctx.fillText('Pitch', x + mercuryWidth, y)
 }
 
+/** A text's words, as a line may break between them. A no-break space after a
+ *  digit is not such a place: it holds a figure to its sign or its unit
+ *  ("88 %"). Any other one is, so a title pasted with them still wraps. */
+const wordsIn = (text: string): string[] =>
+  text.match(/(?:\d[\u00a0\u202f]|\S)+/gu) ?? []
+
 function wrapLines(
   ctx: CanvasRenderingContext2D,
   value: string,
   maxWidth: number,
   maxLines: number,
 ): string[] {
-  const words = cleanText(value).split(/\s+/).filter(Boolean)
+  const words = wordsIn(cleanText(value))
   if (words.length === 0) return []
   const lines: string[] = []
   let line = words[0]
@@ -291,7 +297,7 @@ function wrapLines(
   if (lines.length < maxLines) lines.push(line)
   if (lines.length > maxLines) lines.length = maxLines
 
-  const representedWords = lines.join(' ').split(/\s+/).length
+  const representedWords = wordsIn(lines.join(' ')).length
   if (representedWords < words.length && lines.length > 0) {
     const lastIndex = lines.length - 1
     let last = lines[lastIndex]

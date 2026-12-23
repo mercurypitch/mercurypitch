@@ -127,6 +127,37 @@ describe('renderProgressShareCard', () => {
     expect(recorder.lineTo).not.toHaveBeenCalled()
   })
 
+  /** Every text the card draws with this claim, a line each. */
+  const drawnWith = async (claim: string): Promise<string[]> => {
+    recorder.fillText.mockClear()
+    await renderProgressShareCard({ ...moment, claim }, 'square', {
+      backgroundUrl: null,
+    })
+    return recorder.fillText.mock.calls.map(([text]) => String(text))
+  }
+
+  it('breaks no line between a figure and the sign or unit after it', async () => {
+    // The figure comes to every place in a line, its end among them.
+    for (let before = 1; before < 60; before += 1) {
+      const texts = await drawnWith(
+        `${'o'.repeat(before)} 88\u00a0% 10\u202f000`,
+      )
+      expect(texts.filter((text) => /^%|^000/u.test(text))).toEqual([])
+      expect(texts.join(' ')).toContain('88\u00a0%')
+      expect(texts.join(' ')).toContain('10\u202f000')
+    }
+  })
+
+  it('wraps a title pasted with no-break spaces as any other', async () => {
+    const title = Array.from({ length: 24 }, () => 'long').join(' ')
+    const plain = await drawnWith(title)
+    // On more than one line.
+    expect(
+      plain.filter((text) => text.startsWith('long')).length,
+    ).toBeGreaterThan(1)
+    expect(await drawnWith(title.replaceAll(' ', '\u00a0'))).toEqual(plain)
+  })
+
   it('bounds canvas trace work even for a large supplied recording', async () => {
     const points = Array.from({ length: 20_000 }, (_, index) => ({
       time: index / 100,

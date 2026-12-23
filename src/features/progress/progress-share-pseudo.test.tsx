@@ -27,7 +27,7 @@ vi.mock('./share-card.messages', async (importOriginal) => {
 })
 
 import { setAppLocale } from '@/lib/i18n/locale'
-import { withLocale } from '@/lib/i18n/testing'
+import { holdsNumberByHand, withLocale } from '@/lib/i18n/testing'
 import { recordingContext } from '@/lib/tv-stage/recording-context.fixture'
 import { neverAsked } from '@/tests/helpers/messages-asked'
 import { wordsIn } from '@/tests/helpers/words-in'
@@ -77,10 +77,14 @@ const NAMES = [
  *  a value handed to a message among them. */
 const PLAIN = /[a-z]/iu
 
-/** The lines that still have a plain letter with the names taken out. */
+/** The lines that still have a plain letter with the names taken out, or a
+ *  number in the marks code types. */
 const plain = (lines: readonly string[]): string[] =>
-  lines.filter((line) =>
-    PLAIN.test(NAMES.reduce((rest, name) => rest.replaceAll(name, ''), line)),
+  lines.filter(
+    (line) =>
+      PLAIN.test(
+        NAMES.reduce((rest, name) => rest.replaceAll(name, ''), line),
+      ) || holdsNumberByHand(line, NAMES),
   )
 
 let canvas: ReturnType<typeof recordingContext>

@@ -58,7 +58,5 @@ export const NUMBERS_BY_HAND: Readonly<Record<string, string | undefined>> = {
   'apps/mercurypitch/src/shell/settings/settings-pseudo.test.tsx': SETTINGS,
 
   // Off the list with the commit that moves each screen's numbers.
-  'src/features/progress/progress-record-pseudo.test.ts': PART_1,
   'apps/mercurypitch/src/shell/legend/legend-pseudo.test.tsx': PART_1,
-  'apps/mercurypitch/src/shell/progress/progress-page-pseudo.test.tsx': PART_1,
 }
