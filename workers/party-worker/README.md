@@ -60,8 +60,9 @@ there does a phone's page find the songs the app keeps in that browser.
 - The phone of whoever sings one of our songs can be the microphone.
   `stage/phone-mic.ts` hears the pitch with the app's own detector and sends
   that alone over a data channel (`client/tv-voice.ts`); `stage/voice-judge.ts`
-  scores it and finds the room's delay by itself. Browsers give a page the
-  microphone only over HTTPS or on `localhost`. At home that is the app's dev
+  scores it and finds the room's delay by itself. `client/score-orb.ts` fills
+  up to the score, on the TV and on phones. Browsers give a page the microphone
+  only over HTTPS or on `localhost`. At home that is the app's dev
   server: `pnpm dev` beside `pnpm dev:party`, and its `https://` address with
   `/tv` on the TV.
 - `client/*.ts` is bundled by `build-client.mjs` into plain scripts for old TV
