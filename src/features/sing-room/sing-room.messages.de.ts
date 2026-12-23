@@ -73,7 +73,7 @@ export const MESSAGES = registerCatalog('i18n:sing-room.de', {
   listening: 'Mikrofon an',
   paused: 'Pausiert',
   micOff: 'Mikrofon aus',
-  micListening: 'Das Mikrofon hört zu. Zum Stummschalten tippen',
+  micListening: 'Mikrofon an. Zum Stummschalten tippen',
   micOffListen: 'Mikrofon aus. Zum Einschalten tippen',
   micOffStart: 'Mikrofon aus. Tippe, um einen Ton zu singen',
   songChip: 'Melodie: {song}. Tippe, um zu sehen, was du damit tun kannst',

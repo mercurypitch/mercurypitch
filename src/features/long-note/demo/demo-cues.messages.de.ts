@@ -19,7 +19,7 @@ export const MESSAGES = registerCatalog('i18n:long-note-demo.de', {
   steady: 'Je stabiler du dann singst, desto voller wird die Laterne.',
   // Short: a longer line is squeezed between the lantern's handle and
   // `Auslassen`, which is wider than "Skip".
-  score: 'Stabil gehalten zählt mehr.',
+  score: 'Stabilere Töne zählen mehr.',
 
   // ── The room's own words beside the demo kit's ──
   fast: '4×',

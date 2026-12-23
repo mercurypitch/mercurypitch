@@ -21,14 +21,14 @@ export const MESSAGES = registerCatalog('i18n:mic-latency.de', {
       'Dein Gerät braucht einen Moment, um einen Ton abzuspielen, und noch einen, um ihn aufzunehmen. Um diese Verzögerung kommt ein Ton, den du singst, zu spät an, und die Wertung gibt dir die Schuld daran. Hier spielt die App {n} Klicks über deine Lautsprecher ab, hört, wann sie zurückkommen, und misst die Verzögerung.',
   }),
   speakers:
-    'Nimm Lautsprecher, keine Kopfhörer: Das Mikrofon muss die Klicks hören. Mittlere Lautstärke, und sei die paar Sekunden still, die es dauert.',
+    'Nimm Lautsprecher, keine Kopfhörer: Das Mikrofon muss die Klicks hören. Stell eine mittlere Lautstärke ein und sei die paar Sekunden still, die es dauert.',
   tvNote:
     'Am Fernseher: Halte dieses Gerät nah an dessen Lautsprecher und schalte die automatische Lautstärke des Fernsehers aus, falls er eine hat. Sonst gehen die Klicks vielleicht unter.',
   current: 'Für diesen Eingang sind derzeit {latency} eingestellt.',
   currentOnRoute:
     'Für diesen Eingang sind über {route} derzeit {latency} eingestellt.',
   currentNotOnRoute:
-    'Für diesen Eingang sind derzeit {latency} eingestellt, über {route} ist er noch nicht gemessen. Eine Messung jetzt gilt nur für {route}.',
+    'Für diesen Eingang sind derzeit {latency} eingestellt, aber noch nicht über {route} gemessen. Eine Messung jetzt gilt nur für {route}.',
   start: 'Starten',
   clear: 'Ausgleich löschen',
 

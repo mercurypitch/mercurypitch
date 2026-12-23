@@ -17,7 +17,7 @@ export const MESSAGES = registerCatalog('i18n:demo-words.de', {
 
   // ── The card a first visit opens on ──
   cardTitle: 'Sieh dir an, wie es geht',
-  cardLine: 'Merc singt es dir vor. Schalte den Ton ein.',
+  cardLine: 'Merc singt es zuerst vor. Schalte den Ton ein.',
   watchButton: 'Ansehen',
   notNow: 'Nicht jetzt',
 
