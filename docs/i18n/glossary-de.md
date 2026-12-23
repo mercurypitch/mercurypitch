@@ -908,3 +908,172 @@ Tippen`.
 | `Schalte alle Räume frei.`                             | `Cloud öffnet alle Räume von Merc.`                  | a banned word; the store listing's verb    |
 | `Dein Konto zu löschen kündigt es nicht.`              | `Wenn du dein Konto löschst, läuft dein Abo weiter.` | each thing by its name                     |
 | `Klicken Sie hier, um fortzufahren.`                   | `Tippe hier, um weiterzumachen.`                     | `du`, and `tippen`                         |
+
+## 9. Banned words and rejected alternatives
+
+A check matches each entry as a whole word or phrase, in any case. Two kinds are matched as written:
+an entry all in capitals (`KI`, `AI`), and the polite address in the fifth row, whose capital is all
+that tells `Sie` from `sie`. An entry ending in `*` matches any ending.
+
+**Banned in every string**
+
+| Entries                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Why, and what to write instead                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `freischalt*` (`freischalten`, `freischaltet`, `Freischaltung`), `freigeschalt*` (`freigeschaltet`), `entsperr*` (`entsperren`, `entsperrt`, `Entsperrung`)                                                                                                                                                                                                                                                                                                   | Say what opens: `Cloud öffnet alle Räume von Merc`; a cover is `verfügbar`, a badge `erhalten`. A blocked singer is `entblockt` (section 4.4), so no string needs an exception.                                                              |
+| `Reise*` (`Reise`, `Reisen`)                                                                                                                                                                                                                                                                                                                                                                                                                                  | Say what it is: `dein Üben`, `dein Fortschritt`, `deine Stimmabdrücke`.                                                                                                                                                                      |
+| `KI`, `AI`, `künstliche* Intelligenz*` (`künstliche Intelligenz`, `künstlicher Intelligenz`), `maschinelle* Lernen*` (`maschinelles Lernen`, `maschinellen Lernens`), `Machine Learning`, `neuronal*` (`neuronales`, `neuronalen`)                                                                                                                                                                                                                            | Mercury Pitch never describes how it listens with these words. Say what it does: `Die App hört deine Stimme und misst sie.`                                                                                                                  |
+| `ruhig*` (`ruhig`, `ruhige`, `ruhiger`), `Ruhe`, `beruhig*` (`beruhigen`, `beruhigend`, `Beruhigung`), `gelassen*` (`gelassen`, `Gelassenheit`), `seelenruhig*`, `Gemütsruhe`, `besinnlich*`, `friedlich*`                                                                                                                                                                                                                                                    | The German family of the mood word the English copy never uses. Say what happens: `leise`, `langsam`, `ohne Eile`; a held note is `stabil`; a quiet place is `ein leiser Ort`. `Du kannst ruhig …` is also "feel free": write `Du kannst …`. |
+| `Sie`, `Ihnen`, `Ihr`, `Ihre`, `Ihrem`, `Ihren`, `Ihrer`, `Ihres`                                                                                                                                                                                                                                                                                                                                                                                             | The polite "you". The check matches these as written: with a capital each is an address, because no German string opens a sentence with `Sie` or `Ihr` for she, they or her (section 8).                                                     |
+| `euch`, `euer`, `eure*` (`eure`, `eurem`, `euren`)                                                                                                                                                                                                                                                                                                                                                                                                            | The app says `du` to one singer.                                                                                                                                                                                                             |
+| `Sänger*` (`Sänger`, `Sängerin`, `Sängerinnen`), `Nutzer*` (`Nutzer`, `Nutzerin`, `Nutzern`), `Benutzer`, `Benutzers`, `Benutzern`, `Benutzerin`, `Benutzerinnen`, `Anfänger*` (`Anfänger`, `Anfängerin`), `Einsteiger*`, `Teilnehmer*`, `Mitspieler*`, `Gewinner*`, `Abonnent*` (`Abonnent`, `Abonnentin`), `Unterstützer*`, `Freund`, `Freunde`, `Freunden`, `Freundin*`                                                                                    | A gender for the singer, or for another (section 8). `Benutzername` is another word and passes.                                                                                                                                              |
+| `nahtlos*`, `mühelos*`, `kinderleicht*`, `spielend leicht`, `leistungsstark*`, `ultimativ*`, `revolutionär*`, `bahnbrechend*`, `wegweisend*`, `innovativ*`, `hochmodern*`, `unglaublich*`, `atemberaubend*`, `spektakulär*`, `sensationell*`, `beeindruckend*`, `fantastisch*`, `magisch*`, `episch*`, `genial*`, `grandios*`, `immersiv*`, `intuitiv*`, `benutzerfreundlich*`, `einzigartig*`, `Klangerlebnis*`, `aufs nächste Level`, `auf ein neues Level` | Filler. Say what the thing does.                                                                                                                                                                                                             |
+
+**Rejected alternatives**
+
+| Rejected                                                      | Write instead                                                    | Why                                                                                                                       |
+| ------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `Lied`, `Lieder`, `Liedern`, `Liedtext*`                      | `Song`, `Songtext`                                               | A folk song, a hymn or Schubert.                                                                                          |
+| `Tonalität*`                                                  | `Tonart`                                                         | A theory book's word.                                                                                                     |
+| `Stimmlage*` for a singer's own range                         | `Stimmumfang`                                                    | A voice type: tenor, alto.                                                                                                |
+| `Highscore*`, `Score`, `Punktestand`                          | `Bestwert`, `Ergebnis`, `Punkte`                                 | An arcade's words.                                                                                                        |
+| `Rekord*`                                                     | `Bestwert`                                                       | A country's, or the world's.                                                                                              |
+| `Cents`                                                       | `Cent`                                                           | German counts them without an `s`.                                                                                        |
+| `Smartphone*`, `Mobiltelefon*`, `Telefon`                     | `Handy`                                                          | A shop's word, an office's, and one on a wire.                                                                            |
+| `Mikro`, `Mikros`                                             | `Mikrofon`                                                       | Informal, and a microwave.                                                                                                |
+| `Lyrics`, `Vocals`                                            | `Songtext`, `Gesang`                                             |                                                                                                                           |
+| `Rangliste*`, `Ranking*`                                      | `Bestenliste`                                                    | One word for a board, Game Center's.                                                                                      |
+| `Badge*`                                                      | `Abzeichen`                                                      |                                                                                                                           |
+| `Herausforderung*`                                            | `Challenge`                                                      | 15 characters of 9 on the pill, and one word for one thing.                                                               |
+| `perfekte* Quinte*`, `perfekte* Quarte*`, `perfekte* Oktave*` | `Quinte`, `Quarte`, `Oktave`                                     | Copies of the English "perfect".                                                                                          |
+| `aufwärm*`, `aufgewärmt*`                                     | `einsingen`, `eingesungen`                                       | What a runner does, and yesterday's soup.                                                                                 |
+| `Haltenote*`, `Halteton*`, `Lange Note`                       | `Langer Ton`                                                     |                                                                                                                           |
+| `Lippenrolle*`                                                | `Lippentriller`; the instruction says `lass die Lippen flattern` | A copy of the English.                                                                                                    |
+| `Heimatton`, `Zuhauseton`                                     | `Zuhause-Ton`                                                    |                                                                                                                           |
+| `Heulton*`, `Schwebungsjagd`                                  | `Schwebungen`                                                    | A siren's howl; a word nobody knows.                                                                                      |
+| `zweite Stimme`                                               | `Harmonie`; the singer's part, `dein Part`                       | `Stimme` is the singer's own voice.                                                                                       |
+| `im Einklang`                                                 | `zweistimmig`                                                    | In unison: the opposite.                                                                                                  |
+| `Stimmprofil*`, `Stimmfingerabdruck*`                         | `Stimmabdruck`                                                   |                                                                                                                           |
+| `Zwillingsstimme*`                                            | `Stimmzwilling`                                                  |                                                                                                                           |
+| `Gründer*`, `der Founder`, `die Founder`                      | `Founder`                                                        | A gender; the name stands bare.                                                                                           |
+| `Gehörtraining*`, `Hörtraining*`                              | `Gehörbildung`                                                   |                                                                                                                           |
+| `Take`, `Takes`                                               | `Durchgang`, `Durchgänge`                                        | Studio talk (section 11).                                                                                                 |
+| `Aufnahme`, `Aufnahmen` for a take                            | `Durchgang`, `Durchgänge`                                        | Promises audio. A real recording elsewhere in the app keeps `Aufnahme`, so the check runs these two only on take strings. |
+| `Praxis` for practice                                         | `das Üben`, `die Übung`                                          | A doctor's office.                                                                                                        |
+| `einlogg*`, `eingeloggt*`, `auslogg*`, `ausgeloggt*`          | `anmelden`, `abmelden`                                           |                                                                                                                           |
+| `Kennwort*`                                                   | `Passwort`                                                       |                                                                                                                           |
+| `Anzeigename*`, `Nutzername*`                                 | `Name`; the handle, `Benutzername`                               |                                                                                                                           |
+| `Email`, `Emails`                                             | `E-Mail`, `E-Mails`                                              | Enamel.                                                                                                                   |
+| `Wifi`, `Wi-Fi`                                               | `WLAN`                                                           |                                                                                                                           |
+| `Download*`, `downloaden`                                     | `herunterladen`, `laden`                                         |                                                                                                                           |
+| `klicken`, `klicke`, `anklicken`, `antippen`                  | `tippen`                                                         | A `Klick` is a sound in the Ear Lab.                                                                                      |
+| `nochmal`, `nochmals`                                         | `noch mal`                                                       | One spelling of the two.                                                                                                  |
+| `Datenschutzerklärung*`                                       | `Datenschutzhinweise`                                            |                                                                                                                           |
+
+Words that are wrong in one sense but right in another stay out of the check and live in the Avoid
+columns of section 4: `Note` (what stands on the staff, wrong for a sung tone and for a score), `Stimme`
+(the singer's own, wrong for a count of singers, for the vocals and for a part), `Stufe` (a degree of
+the scale, wrong for a level or a rung), `Skala` (the Mercury Index has one, a key has a
+`Tonleiter`), `entfernen` (wrong where the thing is gone for good), `frei` (in `frei singen`, never in
+`Schalte … frei`), `ihr` (her, never the plural "you"), `man` and `jeder` (wrong for the singer and for
+everyone), and `fertig` (wrong of a person).
+
+## 10. When German ships
+
+The German store listing changes in the same release:
+
+1. Delete `Die App ist auf Englisch.` and the empty line under it, at the top of every description: the
+   App Store description, the Google Play full description, and both descriptions without Cloud.
+2. Replace the English names, as they appear:
+
+| Where                            | Now                                                                   | Becomes                                                                       |
+| -------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Promotional text                 | `Drei Räume: Sing, Ear Lab und Karaoke.`                              | `Drei Räume: Singen, Ear Lab und Karaoke.`                                    |
+| Every description, `Mercs Räume` | `Long note: Halte einen Ton…`                                         | `Langer Ton: Halte einen Ton…`                                                |
+|                                  | `Warm-up: fünf Stopps…`                                               | `Einsingen: fünf Stopps…`                                                     |
+|                                  | `Lip roll: Lass deine Lippen…`                                        | `Lippentriller: Lass deine Lippen…`                                           |
+|                                  | `Ng slides: Summe gleitend…`                                          | `Ng-Sirenen: Summe gleitend…`                                                 |
+|                                  | `Home note, First note, Leap und Harmony: gesungene Gehörbildung…`    | `Zuhause-Ton, Erster Ton, Sprung und Harmonie: gesungene Gehörbildung…`       |
+| Every description, `Das Ear Lab` | `sechs Stationen: Resolution, Function, Shape, Color, Time und Wild.` | `sechs Stationen: Feingehör, Funktion, Form, Klangfarbe, Rhythmus und Songs.` |
+
+3. In every description,
+   `deinen Stimmzwilling: eine Sängerin oder einen Sänger mit ähnlichem Umfang` becomes
+   `deinen Stimmzwilling: eine berühmte Stimme mit ähnlichem Umfang`.
+4. Nothing else changes. `Der Sing-Raum` stays: the tab says `Singen`, and a sentence says
+   `der Sing-Raum`. `Echo` is the same word in German. Ear Lab, Karaoke, Merc, Mercury Index, Mercury
+   Sing, Legend, Cloud and Mercury Pitch Cloud stay; `Fortschritt`, `Gemeinsam` and `Liga` are already
+   German; the name, subtitle and keywords stay.
+5. The counts after steps 1 to 3: promotional text 167 of 170; App Store description 3877 of 4000
+   (3915 with each line break counted as two); Google Play full description 3747 (3785); without
+   Cloud, 3227 (3262) and 3123 (3158).
+6. Retake the screenshots in German.
+
+## 11. Questions for the owner
+
+Eight choices are the owner's to make. Until they are answered, the sections above follow the first
+option of each, which is the one recommended. What each option sounds like to a German ear stands
+beside it.
+
+1. **How does the app keep a German singer from misreading `B`?** In Germany the note `B` is called H,
+   and a German B is the note the app writes `B♭`. The names stay; the question is what the app says
+   about them.
+   - **One line, once** (recommended). The first time a `B` or a `B♭` shows, and after that in each
+     room's "?" sheet and in Settings: `Hier heißen die Töne wie im Englischen: B ist das deutsche H,
+B♭ das deutsche B.` It sounds like a friend's tip: read once, understood, and out of the way.
+   - **A small `(H)` beside every `B`.** Exact, like a school book. It crowds each label, and Merc's
+     bubble would no longer say what he says.
+   - **Nothing.** A trained singer meets `B4`, sings a semitone too low, and thinks that the app is
+     wrong.
+2. **Home note: what is it called?**
+   - **`Zuhause-Ton`** (recommended). "The note where you are at home." A little new, since nobody
+     says it yet, and everybody gets it. It keeps the store listing's words and Merc's.
+   - **`Heimatton`.** One smooth word that reads at once. But `Heimat` is one's homeland, and brings
+     folk music and politics along.
+   - **`Grundton`.** The exact theory word, in every music book. It names the note, not the feeling.
+3. **Resolution, the station for the finest differences: what is it called?**
+   - **`Feingehör`** (recommended). "A fine ear", built like `Feingefühl`, a fine touch. The usual
+     dictionaries do not list it, and every German understands it.
+   - **`Auflösung`.** The literal word. To a German it is a screen's number of dots, or the answer at
+     the end of a quiz.
+   - **`Hörschärfe`.** Correct and cold: what an ear doctor measures.
+4. **The three levels: which words?**
+   - **`Einstieg`, `Geübt`, `Profi`** (recommended). "The way in, practiced, a pro." Plain, short, and
+     none of them gives the singer a gender.
+   - **`Leicht`, `Mittel`, `Schwer`.** "Easy, medium, hard." Clear to anyone, and what any game says.
+     The singer goes missing.
+   - **`Lernen`, `Singen`, `Profi`.** "To learn, to sing, a pro." Closest to the English, but the first
+     two are verbs and read as buttons, and `Singen` is already the tab.
+5. **A take: `Durchgang` or `Take`?**
+   - **`Durchgang`** (recommended). "A pass", from start to stop. The store listing has it. It sounds
+     plain and a little like sport, where it is a round.
+   - **`Take`.** What German musicians say in a studio. Short, at home on a small card, and a bit of
+     an insider's word for somebody who sings in the kitchen.
+   - **`Versuch`.** "A try." Friendly, but one can fail it, and it is already the word for a Legend
+     attempt.
+6. **The Progress tab: `Fortschritt` is 0.6 px too wide on a phone 360 px wide, and 7.6 px at 320.**
+   - **Keep `Fortschritt`, and let the four tabs share the bar by need** (recommended). It is the
+     exact and everyday word. The bar gives each tab the same width today, and all four words fit
+     when it does not (`shell.css`).
+   - **`Verlauf`.** "History." It fits everywhere and sounds like a browser's list of pages. The app
+     also uses it for the list of runs.
+   - **`Statistik`.** "Statistics." It fits, and sounds like a table of figures.
+7. **Leap names three songs that open on its leaps. By which titles?** The melodies are fixed.
+   - **`Treulich geführt`, `Morgen kommt der Weihnachtsmann` and `My Bonnie`** (recommended). The names
+     under which German music lessons teach a fourth, a fifth and a sixth. The second is the tune of
+     `Twinkle, Twinkle, Little Star`, and in Germany a Christmas song, which is odd in July.
+   - **The same, with `ABC-Lied` for the second.** "The alphabet song", the same tune with no season.
+     It sounds like nursery school.
+   - **The same, with `Funkel, funkel, kleiner Stern`.** The English song in translation. Parents of
+     small children know it, others less.
+8. **Gravity, the drill that asks for any of the twelve notes over a key: what is it called?**
+   - **`Kraftfeld`** (recommended). "A force field": physics with a touch of science fiction. It says
+     that every note is pulled, and it fits its row.
+   - **`Anziehung`.** "Attraction", between bodies and between people. It is 15 px too wide beside the
+     drill's two ratings.
+   - **`Schwerkraft`.** The literal word, and the one from school. It is 26 px too wide there.
+
+The other choices of this kind hold in every language, and German follows them: one word for every voice
+twin (`Stimmzwilling`), every drill translated, `Founder` in English, Wild named for where it listens
+(`Songs`), Ng slides by the voice teachers' word (`Ng-Sirenen`), and what the app writes for support in
+English. The Karaoke key button's caption moves out of its circle into a pill, which German needs as
+well: `TONART` is 56 px and the circle 44 px. Do Re Mi stays under the numbers in the Ear Lab: in
+German, as in English, the syllables move with the key.
