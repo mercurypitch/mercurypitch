@@ -58,8 +58,14 @@
   gap: 8px;
 }
 
+/* The kind of moment keeps one line; the period beside it wraps. */
+.mp-prog-moment__top .mp-prog-meta {
+  text-align: right;
+}
+
 .mp-prog-chip {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 6px;
   min-height: 28px;
@@ -69,6 +75,7 @@
   background: var(--prog-chip);
   color: var(--prog-chip-ink);
   font: 600 13px/1 var(--font-body, sans-serif);
+  white-space: nowrap;
 }
 
 .mp-prog-moment__title {
@@ -529,6 +536,11 @@
 .mp-prog-shelf__detail {
   font: 400 13px/1.3 var(--font-body, sans-serif);
   color: var(--prog-text-2);
+}
+
+/* The day it was earned: two even lines, so that the date is not cut in two. */
+.mp-prog-shelf__mark > .mp-prog-meta:last-child {
+  text-wrap: balance;
 }
 
 .mp-prog-mark-art {

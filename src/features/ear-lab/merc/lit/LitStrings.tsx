@@ -12,12 +12,13 @@
 
 import type { JSX } from 'solid-js'
 import { For, Show } from 'solid-js'
+import { beatRateWord } from '@/features/ear-lab/beat-rate'
 import type { BeatPendulumsProps } from '@/features/ear-lab/BeatPendulums'
-import { beatWord } from '@/lib/ear/beat'
 import { useStageClock } from './clock'
 import { easeOut, lerp, progress, sineD, tenth } from './draw'
 import { Glow, LitDefs, litIds, paint, STAGE_W } from './kit'
 import styles from './lit.module.css'
+import { LIT_STRINGS } from './lit-strings.messages'
 
 const HEIGHT = 400
 const GAP = 18
@@ -26,18 +27,25 @@ const LEFT = 34
 const RIGHT = STAGE_W - 34
 const WAVELENGTH = 26
 
+/** A pair, as its messages name it. */
+const pairNamed = (pair: 1 | 2): 'first' | 'second' =>
+  pair === 1 ? 'first' : 'second'
+
 export function LitStrings(props: BeatPendulumsProps): JSX.Element {
   const ids = litIds()
   const clock = useStageClock()
   const revealed = (): number =>
     props.reveal === null ? 0 : easeOut(progress(clock.t(), 120, 800))
 
-  const label = (): string =>
-    props.reveal !== null
-      ? `Two strings of light: the ${props.reveal.pair === 1 ? 'first' : 'second'} pair was beating, ${beatWord(props.reveal.rateHz)}`
-      : props.sounding > 0
-        ? `Two strings of light, the ${props.sounding === 1 ? 'first' : 'second'} pair sounding`
-        : 'Two strings of light at rest'
+  const label = (): string => {
+    if (props.reveal !== null)
+      return LIT_STRINGS.told(pairNamed(props.reveal.pair), {
+        rate: beatRateWord(props.reveal.rateHz),
+      })
+    return props.sounding === 0
+      ? LIT_STRINGS.atRest
+      : LIT_STRINGS.sounding(pairNamed(props.sounding))
+  }
 
   return (
     <svg
@@ -103,7 +111,7 @@ export function LitStrings(props: BeatPendulumsProps): JSX.Element {
                 class={styles.glass}
               />
               <text x={LEFT} y={top + 30} class={styles.name}>
-                {pair === 1 ? 'Pair 1' : 'Pair 2'}
+                {LIT_STRINGS.pair(pairNamed(pair))}
               </text>
               <circle
                 cx={STAGE_W - 38}
@@ -190,8 +198,10 @@ export function LitStrings(props: BeatPendulumsProps): JSX.Element {
                     data-part="rate"
                   >
                     {beating()
-                      ? `Beating · ${beatWord(reveal().rateHz)}`
-                      : 'In tune'}
+                      ? LIT_STRINGS.beating({
+                          rate: beatRateWord(reveal().rateHz),
+                        })
+                      : LIT_STRINGS.inTune}
                   </text>
                 )}
               </Show>

@@ -1,23 +1,24 @@
 import type { Component, JSXElement } from 'solid-js'
-import { For } from 'solid-js'
+import { createUniqueId, For } from 'solid-js'
+import { GUITAR_MODES } from './guitar-modes.messages'
 
 const KEYS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 
 const SCALES = [
-  { value: 'major', label: 'Major' },
-  { value: 'natural-minor', label: 'Natural Minor' },
-  { value: 'harmonic-minor', label: 'Harmonic Minor' },
-  { value: 'melodic-minor', label: 'Melodic Minor' },
-  { value: 'pentatonic-major', label: 'Pentatonic Major' },
-  { value: 'pentatonic-minor', label: 'Pentatonic Minor' },
-  { value: 'blues', label: 'Blues' },
-  { value: 'dorian', label: 'Dorian' },
-  { value: 'phrygian', label: 'Phrygian' },
-  { value: 'lydian', label: 'Lydian' },
-  { value: 'mixolydian', label: 'Mixolydian' },
-  { value: 'locrian', label: 'Locrian' },
-  { value: 'chromatic', label: 'Chromatic' },
-]
+  'major',
+  'natural-minor',
+  'harmonic-minor',
+  'melodic-minor',
+  'pentatonic-major',
+  'pentatonic-minor',
+  'blues',
+  'dorian',
+  'phrygian',
+  'lydian',
+  'mixolydian',
+  'locrian',
+  'chromatic',
+] as const
 
 export interface KeyScaleSelectorProps {
   selectedKey: () => string
@@ -28,11 +29,17 @@ export interface KeyScaleSelectorProps {
 }
 
 export const KeyScaleSelector: Component<KeyScaleSelectorProps> = (props) => {
+  const keyId = createUniqueId()
+  const scaleId = createUniqueId()
+
   return (
     <div class="gp-key-scale-row">
       <div class="gp-key-scale-group">
-        <label class="gp-key-scale-label">Key</label>
+        <label class="gp-key-scale-label" for={keyId}>
+          {GUITAR_MODES.key}
+        </label>
         <select
+          id={keyId}
           class="gp-key-scale-select"
           value={props.selectedKey()}
           onChange={(e) => props.onKeyChange(e.currentTarget.value)}
@@ -41,14 +48,17 @@ export const KeyScaleSelector: Component<KeyScaleSelectorProps> = (props) => {
         </select>
       </div>
       <div class="gp-key-scale-group">
-        <label class="gp-key-scale-label">Scale</label>
+        <label class="gp-key-scale-label" for={scaleId}>
+          {GUITAR_MODES.scale}
+        </label>
         <select
+          id={scaleId}
           class="gp-key-scale-select"
           value={props.selectedScale()}
           onChange={(e) => props.onScaleChange(e.currentTarget.value)}
         >
           <For each={SCALES}>
-            {(s) => <option value={s.value}>{s.label}</option>}
+            {(s) => <option value={s}>{GUITAR_MODES.scaleName(s)}</option>}
           </For>
         </select>
       </div>

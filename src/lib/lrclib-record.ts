@@ -15,6 +15,8 @@
 //
 // Tests: src/tests/lrclib-record.test.ts.
 
+import { LYRICS_PICK } from './lrclib-record.messages'
+
 export interface LyricsSearchResult {
   text: string
   format: 'txt' | 'lrc'
@@ -170,25 +172,26 @@ export function lyricsPickFailureMessage(
   outcome: LyricsByIdOutcome,
   match: Pick<LyricsSearchMatch, 'artist' | 'title'>,
 ): string | null {
+  const { artist, title } = match
   const song =
-    match.artist !== '' && match.artist !== 'Unknown'
-      ? `"${match.title}" by ${match.artist}`
-      : `"${match.title}"`
+    artist !== '' && artist !== 'Unknown'
+      ? LYRICS_PICK.byArtist({ title, artist })
+      : LYRICS_PICK.named({ title })
   switch (outcome.kind) {
     case 'found':
     case 'aborted':
       return null
     case 'empty':
-      return `LRCLIB has no lyrics for ${song}. Pick another version, or add your own.`
+      return LYRICS_PICK.empty({ song })
     case 'instrumental':
-      return `LRCLIB lists ${song} as instrumental, with no lyrics. Pick another version, or add your own.`
+      return LYRICS_PICK.instrumental({ song })
     case 'http':
-      return `LRCLIB could not send the lyrics for ${song} (error ${outcome.status}). Try again in a moment, or pick another version.`
+      return LYRICS_PICK.http({ song, status: outcome.status })
     case 'unreadable':
-      return `LRCLIB sent something that is not lyrics for ${song}. Pick another version, or add your own.`
+      return LYRICS_PICK.unreadable({ song })
     case 'timeout':
-      return 'LRCLIB took too long to answer. Check the connection, then pick the song again.'
+      return LYRICS_PICK.timeout
     case 'offline':
-      return 'LRCLIB could not be reached. Check the connection, then pick the song again.'
+      return LYRICS_PICK.offline
   }
 }

@@ -5,10 +5,11 @@
 // One fixture per rule, through `checkCatalogs()` as a test of a real
 // surface runs it: a catalog that breaks the rule, and the line the check
 // answers with. The older rules (keys, kinds, placeholders, forms, cases,
-// text hygiene) are in testing.test.ts.
+// text hygiene) are in testing.test.ts, and the banned words themselves in
+// banned-words.test.ts.
 
 import { describe, expect, it } from 'vitest'
-import { bannedWordsIn, readsAsEnglish } from './catalog-rules'
+import { readsAsEnglish } from './catalog-rules'
 import type { Translation } from './copy'
 import { defineCopy, plural, registerCatalog } from './copy'
 import { checkCatalogs, withLocale } from './testing'
@@ -65,38 +66,6 @@ describe('the banned words', () => {
     expect(await problemsOf('i18n:test-rules.es')).toEqual([
       'i18n:test-rules.es holding: says "Desbloquea", which the es copy rules ban',
     ])
-  })
-
-  it('catch each seed word of every language, its family by its stem', () => {
-    const said = {
-      es: 'Desbloquear el viaje con IA, inteligencia artificial',
-      de: 'Freischalten, die Reise, KI, mit künstlicher Intelligenz',
-      fr: 'Débloquez le parcours, IA, intelligence artificielle',
-      it: 'Sbloccare il percorso, IA, intelligenza artificiale',
-      hr: 'Otključati putovanje, UI, umjetne inteligencije',
-    } as const
-
-    expect({
-      es: bannedWordsIn(said.es, 'es'),
-      de: bannedWordsIn(said.de, 'de'),
-      fr: bannedWordsIn(said.fr, 'fr'),
-      it: bannedWordsIn(said.it, 'it'),
-      hr: bannedWordsIn(said.hr, 'hr'),
-    }).toEqual({
-      es: ['Desbloquear', 'viaje', 'IA', 'inteligencia artificial'],
-      de: ['Freischalten', 'Reise', 'KI', 'künstlicher Intelligenz'],
-      fr: ['Débloquez', 'parcours', 'IA', 'intelligence artificielle'],
-      it: ['Sbloccare', 'percorso', 'IA', 'intelligenza artificiale'],
-      hr: ['Otključati', 'putovanje', 'UI', 'umjetne inteligencije'],
-    })
-  })
-
-  it('let a word through that only holds one inside it', () => {
-    expect([
-      bannedWordsIn('Vía libre para la sala', 'es'),
-      bannedWordsIn('Die Kirche und das Kino', 'de'),
-      bannedWordsIn('Ui, kako lijepo', 'hr'),
-    ]).toEqual([[], [], []])
   })
 })
 

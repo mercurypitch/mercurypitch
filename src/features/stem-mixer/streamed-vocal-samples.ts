@@ -24,7 +24,8 @@
 //
 // Tests: streamed-vocal-samples.test.ts.
 
-import { thisDeviceLower } from '@/lib/device-noun'
+import { KARAOKE_STAGE } from '@/components/karaoke-stage.messages'
+import { deviceNoun } from '@/lib/device-noun'
 import { HOSTED_WHOLE_DECODE_MAX_BYTES } from './stem-memory'
 import type { StemStreamChunk } from './streaming-stem-voice'
 
@@ -112,7 +113,7 @@ export function wholeDecodeFits(
 
 /** What the analysis says for a song too long to gather. */
 export function streamedTooLongMessage(): string {
-  return `This song is too long for ${thisDeviceLower()} to find its notes. The music and the lyrics still play.`
+  return KARAOKE_STAGE.tooLong(deviceNoun())
 }
 
 /**

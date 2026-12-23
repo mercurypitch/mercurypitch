@@ -11,7 +11,10 @@
 
 import type { AchievementCategory } from '@/db/entities'
 import { badgeArtSrc } from '@/lib/badge-art'
+import { formatPlain } from '@/lib/i18n/format'
+import { markHow, markLine, markName } from '@/lib/mark-words'
 import type { ProgressAchievementStanding, ProgressBadgeStanding, ProgressModel, ProgressRecognitionSummary, } from './model'
+import { PROGRESS_RECORD } from './progress-record.messages'
 import type { ProgressAchievementRowView, ProgressAchievementShelfView, ProgressBadgeTileView, ProgressCabinetView, } from './ProgressPage'
 
 /**
@@ -22,9 +25,9 @@ import type { ProgressAchievementRowView, ProgressAchievementShelfView, Progress
  * "first week", "keep going" and "long haul", there is always a near one in
  * view and the far ones stay visible as something to aim at.
  *
- * The names and blurbs live here rather than in the seed because they
- * describe the SHELF, not any one goal — a new achievement joins a band
- * without needing to restate what the band is for.
+ * The names and blurbs are this screen's messages rather than the seed's
+ * because they describe the SHELF, not any one goal: a new achievement
+ * joins a band without needing to restate what the band is for.
  */
 export const ACHIEVEMENT_SHELVES: ReadonlyArray<{
   id: AchievementCategory
@@ -33,18 +36,30 @@ export const ACHIEVEMENT_SHELVES: ReadonlyArray<{
 }> = [
   {
     id: 'beginnings',
-    title: 'Beginnings',
-    blurb: 'First times. Most of these fall in your first week.',
+    get title(): string {
+      return PROGRESS_RECORD.shelf('beginnings')
+    },
+    get blurb(): string {
+      return PROGRESS_RECORD.shelfLine('beginnings')
+    },
   },
   {
     id: 'building',
-    title: 'Building',
-    blurb: 'The weekly rhythm: one of these should land most weeks.',
+    get title(): string {
+      return PROGRESS_RECORD.shelf('building')
+    },
+    get blurb(): string {
+      return PROGRESS_RECORD.shelfLine('building')
+    },
   },
   {
     id: 'mastery',
-    title: 'Mastery',
-    blurb: 'The long haul. Months, not weeks.',
+    get title(): string {
+      return PROGRESS_RECORD.shelf('mastery')
+    },
+    get blurb(): string {
+      return PROGRESS_RECORD.shelfLine('mastery')
+    },
   },
 ]
 
@@ -79,22 +94,25 @@ function badgeTile(
 ): ProgressBadgeTileView {
   const tile: ProgressBadgeTileView = {
     id: standing.id,
-    title: standing.name,
-    tier: standing.tier,
+    title: markName(standing.name),
+    tier: PROGRESS_RECORD.tier(standing.tier),
     earned: standing.earned,
     // The seed's unlock condition is the instruction; the description is
     // the fallback for a seed that never wrote one.
     howToEarn:
       standing.unlockCondition.trim() === ''
-        ? standing.description
-        : standing.unlockCondition,
+        ? markLine(standing.name, standing.description)
+        : markHow(standing.name, standing.unlockCondition),
     icon: standing.icon,
   }
   const artUrl = badgeArtSrc(standing.icon)
   if (artUrl !== undefined) tile.artUrl = artUrl
   if (standing.earned) {
     const on = formatDate(standing.earnedAt)
-    tile.earnedAtLabel = on === null ? 'Earned' : `Earned ${on}`
+    tile.earnedAtLabel =
+      on === null
+        ? PROGRESS_RECORD.earned('badge')
+        : PROGRESS_RECORD.earnedOn('badge', { date: on })
   }
   return tile
 }
@@ -109,12 +127,12 @@ function achievementRow(
     : achievementCount(standing.progress, standing.required)
   return {
     id: standing.id,
-    title: standing.name,
-    detail: standing.description,
+    title: markName(standing.name),
+    detail: markLine(standing.name, standing.description),
     icon: standing.icon,
-    pointsLabel: `+${standing.points} pts`,
+    pointsLabel: PROGRESS_RECORD.goalPoints(standing.points),
     unlocked: standing.unlocked,
-    countLabel: `${count} / ${standing.required}`,
+    countLabel: `${formatPlain(count)} / ${formatPlain(standing.required)}`,
     percent: standing.unlocked ? 100 : achievementPercent(standing.progress),
   }
 }
@@ -122,11 +140,17 @@ function achievementRow(
 function summaryOf(recognition: ProgressRecognitionSummary): string {
   const { badges, achievements } = recognition
   if (badges.total === 0 && achievements.total === 0) {
-    return 'Nothing to earn has been defined yet.'
+    return PROGRESS_RECORD.cabinetNone
   }
-  const underWay =
-    achievements.inProgress > 0 ? `, ${achievements.inProgress} under way` : ''
-  return `${badges.earned} of ${badges.total} badges and ${achievements.unlocked} of ${achievements.total} achievements earned${underWay}.`
+  const earned = {
+    badges: PROGRESS_RECORD.badgesOf(badges.total, { earned: badges.earned }),
+    achievements: PROGRESS_RECORD.achievementsOf(achievements.total, {
+      earned: achievements.unlocked,
+    }),
+  }
+  return achievements.inProgress > 0
+    ? PROGRESS_RECORD.cabinetEarnedUnderWay(achievements.inProgress, earned)
+    : PROGRESS_RECORD.cabinetEarned(earned)
 }
 
 /**

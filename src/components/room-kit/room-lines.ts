@@ -22,8 +22,8 @@
 //
 // What stays in a room, because it is that room's alone:
 //   its table (the words) and its moments
-//   its fields: Echo's are a note, a note's place in the phrase (nthNote),
-//     the notes sung and asked for, counts and the level's name; Long
+//   its fields: Echo's are a note, a note's place in the phrase, the
+//     notes sung and asked for, counts and the level's name; Long
 //     note's only the note; the glide rooms' a note, an arch's top and a
 //     share (GlideLineFields, with GlideCoreMoment, in the glide core's
 //     contract, glide-room-contract.ts)

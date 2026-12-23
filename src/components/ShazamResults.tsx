@@ -11,9 +11,13 @@ import { createSignal, For, lazy, Show, Suspense } from 'solid-js'
 import type { ShazamDebugPanel as ShazamDebugPanelView } from '@/components/ShazamDebugPanel'
 import { DEBUG_TOOLS } from '@/lib/debug-tools'
 import { isDemoSessionId } from '@/lib/example-session'
+import { KARAOKE_SONG_CARD } from '@/lib/karaoke-song-card.messages'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { shownMatchName } from '@/lib/saved-names'
 import { getFingerprintIndex } from '@/lib/shazam/melody-fingerprints'
 import type { LivePitchContour, MatchCandidate } from '@/lib/shazam/types'
+import { KARAOKE_SING } from './karaoke-sing.messages'
+import { KARAOKE_STAGE } from './karaoke-stage.messages'
 import styles from './ShazamResults.module.css'
 
 // The match diagnostics, in a build that draws the debug tools
@@ -47,11 +51,11 @@ function confidenceTier(pct: number): string {
 }
 
 function confidenceLabel(pct: number): string {
-  if (pct >= 95) return 'Auto-accept'
-  if (pct >= 85) return 'High'
-  if (pct >= 60) return 'Medium'
-  if (pct >= 40) return 'Low'
-  return 'Weak'
+  if (pct >= 95) return KARAOKE_SING.certain
+  if (pct >= 85) return KARAOKE_SING.high
+  if (pct >= 60) return KARAOKE_SING.medium
+  if (pct >= 40) return KARAOKE_SING.low
+  return KARAOKE_SING.weak
 }
 
 export function ShazamResults(props: ShazamResultsProps) {
@@ -72,7 +76,7 @@ export function ShazamResults(props: ShazamResultsProps) {
   return (
     <div class={styles.container} data-testid="shazam-results">
       <div class={styles.headerRow}>
-        <h3 class={styles.heading}>Matches for your singing</h3>
+        <h3 class={styles.heading}>{KARAOKE_SING.results}</h3>
         {/* A plain conditional on the constant, so a store build carries
             neither the button nor its word (debug-tools.ts). */}
         {DEBUG_TOOLS ? (
@@ -89,7 +93,7 @@ export function ShazamResults(props: ShazamResultsProps) {
 
       <Show
         when={props.candidates.length > 0}
-        fallback={<p class={styles.noMatches}>No matches found. Try again!</p>}
+        fallback={<p class={styles.noMatches}>{KARAOKE_SING.noResults}</p>}
       >
         <div class={styles.list}>
           <For each={props.candidates}>
@@ -111,8 +115,8 @@ export function ShazamResults(props: ShazamResultsProps) {
                     >
                       {confidenceLabel(candidate.confidence)}
                     </span>
-                    <span class={styles.name} title={candidate.name}>
-                      {candidate.name}
+                    <span class={styles.name} title={shownMatchName(candidate)}>
+                      {shownMatchName(candidate)}
                     </span>
                     <span
                       class={`${styles.sourceBadge} ${isStem ? styles.sourceStem : styles.sourceMelody}`}
@@ -128,9 +132,9 @@ export function ShazamResults(props: ShazamResultsProps) {
                           nothing. */}
                       {isStem
                         ? isDemoSessionId(candidate.sessionId ?? '')
-                          ? 'Example'
-                          : 'Your song'
-                        : 'Library'}
+                          ? KARAOKE_SONG_CARD.example
+                          : KARAOKE_SONG_CARD.yourSong
+                        : KARAOKE_SING.library}
                     </span>
                   </div>
                   <div class={styles.confidenceBar}>
@@ -149,7 +153,7 @@ export function ShazamResults(props: ShazamResultsProps) {
                             props.onOpenMelody?.(candidate.melodyId)
                           }
                         >
-                          Load & Practice
+                          {KARAOKE_SING.practice}
                         </button>
                       }
                     >
@@ -170,7 +174,7 @@ export function ShazamResults(props: ShazamResultsProps) {
                             (karaoke-playlist-titles.ts). A plain conditional
                             on the constant, so each build carries one name. */}
                         {IS_NATIVE_BUILD
-                          ? 'Sing in the Karaoke room'
+                          ? KARAOKE_SONG_CARD.singInRoom
                           : 'Open in Mixer'}
                       </button>
                     </Show>
@@ -187,7 +191,7 @@ export function ShazamResults(props: ShazamResultsProps) {
         onClick={() => props.onTryAgain()}
         data-testid="shazam-try-again"
       >
-        Try Again
+        {KARAOKE_STAGE.tryAgain}
       </button>
 
       {/* Shut in a store build whatever the phone remembers: a test build

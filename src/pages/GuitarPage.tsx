@@ -1,8 +1,10 @@
-import type { Accessor, Setter } from 'solid-js'
-import { createEffect, createMemo, createSignal, For, on, Show, untrack, } from 'solid-js'
+import type { Accessor, JSX, Setter } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, For, on, Show, } from 'solid-js'
 import { AudioDeviceSettings } from '@/components/guitar/AudioDeviceSettings'
 import { ChordSelector } from '@/components/guitar/ChordSelector'
 import { DrumMachinePanel } from '@/components/guitar/DrumMachinePanel'
+import { GUITAR_MODES } from '@/components/guitar/guitar-modes.messages'
+import { GUITAR_ROOM } from '@/components/guitar/guitar-room.messages'
 import { GuitarControlBar } from '@/components/guitar/GuitarControlBar'
 import { GuitarFretboardCanvas } from '@/components/guitar/GuitarFretboardCanvas'
 import { GuitarFretboardModeTabs } from '@/components/guitar/GuitarFretboardModeTabs'
@@ -16,6 +18,9 @@ import { MicInsightHint } from '@/components/MicInsightHint'
 import { OptionRow, OptionSection, OptionsSheet, } from '@/components/mobile/OptionsSheet'
 import { BusyLink } from '@/components/shared'
 import { ControlOverlay } from '@/components/shared/control-bar/ControlOverlay'
+import { INSTRUMENT_BAR } from '@/components/shared/control-bar/instrument-bar.messages'
+import { RUN_SCORE } from '@/components/shared/run-score.messages'
+import { runFacts, runGrade } from '@/components/shared/run-score-copy'
 import { SegmentedControl } from '@/components/shared/SegmentedControl'
 import { MidiSongStatusBar } from '@/components/shared/status-bar/MidiSongStatusBar'
 import barStyles from '@/components/shared/status-bar/SongStatusBar.module.css'
@@ -28,12 +33,13 @@ import { useMicInsights } from '@/features/mic-feedback/useMicInsights'
 import { useLibraryMelodySelection } from '@/features/practice/useLibraryMelodySelection'
 import { TAB_GUITAR } from '@/features/tabs/constants'
 import type { InstrumentType } from '@/lib/audio-engine'
+import { neckPlaces } from '@/lib/guitar/neck-places'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { defaultScoreTrack, isPitchedMidiSongTrack } from '@/lib/midi-song'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { NOTE_NAMES } from '@/lib/note-utils'
-import { midiToFreq } from '@/lib/scale-data'
 import { createPersistedSignal } from '@/lib/storage'
-import { GP_FILE_EXTENSIONS, parseGuitarProFile } from '@/lib/tab/gp-import'
+import { GP_FILE_EXTENSIONS, NoPlayableTracksError, parseGuitarProFile, } from '@/lib/tab/gp-import'
 import { useFileDropZone } from '@/lib/use-file-drop-zone'
 import { useMidiSongPicker } from '@/lib/use-midi-song-picker'
 import { isMobile, isNarrow } from '@/lib/use-viewport'
@@ -52,14 +58,30 @@ import type { MelodyItem } from '@/types'
  * so adding a mode cannot break the row — it just gets a plainer name.
  */
 const GUITAR_MODE_HUD_LABELS: Record<string, string> = {
-  noteQuiz: 'Note quiz',
-  earTraining: 'Ear training',
-  melodyTranscription: 'Melody transcription',
-  callResponse: 'Call and response',
-  cagedTrainer: 'CAGED shapes',
-  chordProgression: 'Chord progression',
-  singToFretboard: 'Sing to fretboard',
-  transcriptionTrainer: 'Transcription',
+  get noteQuiz() {
+    return GUITAR_MODES.hud('noteQuiz')
+  },
+  get earTraining() {
+    return GUITAR_MODES.hud('earTraining')
+  },
+  get melodyTranscription() {
+    return GUITAR_MODES.hud('melodyTranscription')
+  },
+  get callResponse() {
+    return GUITAR_MODES.hud('callResponse')
+  },
+  get cagedTrainer() {
+    return GUITAR_MODES.hud('cagedTrainer')
+  },
+  get chordProgression() {
+    return GUITAR_MODES.hud('chordProgression')
+  },
+  get singToFretboard() {
+    return GUITAR_MODES.hud('singToFretboard')
+  },
+  get transcriptionTrainer() {
+    return GUITAR_MODES.hud('transcriptionTrainer')
+  },
 }
 interface GuitarSongLoadData {
   midi: number
@@ -80,6 +102,31 @@ function melodyToGuitarItems(items: MelodyItem[]): GuitarSongLoadData[] {
     duration: item.duration,
     targetFreq: item.note.freq,
   }))
+}
+
+/** "Score: 340", the number a text of its own beside its label. */
+const scoreLine = (score: number): JSX.Element =>
+  withSlots(GUITAR_MODES.score(slots('score')), { score: () => score })
+
+/** "Streak: 12", the same way. */
+const streakLine = (n: number): JSX.Element =>
+  withSlots(GUITAR_MODES.streak(slots('n')), { n: () => n })
+
+/** What the line under the song bar says of a tab that is open to play. */
+function tabLoadedLine(song: string, pitched: number, drums: number): string {
+  const parts = { song, pitched: GUITAR_ROOM.pitchedParts(pitched) }
+  return drums === 0
+    ? GUITAR_ROOM.loaded(parts)
+    : GUITAR_ROOM.loadedWithDrums({
+        ...parts,
+        drums: GUITAR_ROOM.drumParts(drums),
+      })
+}
+
+/** Why a tab did not load. A parser's own reasons are written in English. */
+function tabRefusedLine(error: unknown): string {
+  if (error instanceof NoPlayableTracksError) return GUITAR_ROOM.noTracks
+  return error instanceof Error ? error.message : GUITAR_ROOM.failed
 }
 
 // Small / touch screens hide the 3D-view overlays (input monitor + nav gizmo)
@@ -111,10 +158,7 @@ export function GuitarPage(props: GuitarPageProps) {
   const startGuitarMic = (): void => {
     void guitar.startMic().then((ok) => {
       if (!ok) {
-        showNotification(
-          'Microphone unavailable. Check permissions or the selected input device.',
-          'error',
-        )
+        showNotification(INSTRUMENT_BAR.micUnavailable, 'error')
       }
     })
   }
@@ -149,20 +193,21 @@ export function GuitarPage(props: GuitarPageProps) {
   // devices) collapse behind one "Options" button that opens this sheet, so
   // the top of a phone isn't five stacked rows.
   const [guitarOptionsOpen, setGuitarOptionsOpen] = createSignal(false)
-  const soundOptions = [
-    { value: 'guitar-acoustic', label: 'Acoustic' },
-    { value: 'guitar-electric', label: 'Electric' },
-    { value: 'bass', label: 'Bass' },
-  ] as const
-  const viewOptions = [
-    {
-      value: 'interactive' as const,
-      label: 'Fretboard',
-      dataTour: 'guitar.view-fretboard',
+  const soundOptions = (
+    ['guitar-acoustic', 'guitar-electric', 'bass'] as const
+  ).map((value) => ({
+    value,
+    get label(): string {
+      return GUITAR_ROOM.sounds(value)
     },
-    { value: 'hero' as const, label: 'Practice' },
-    { value: '3d' as const, label: '3D' },
-  ]
+  }))
+  const viewOptions = (['interactive', 'hero', '3d'] as const).map((value) => ({
+    value,
+    get label(): string {
+      return GUITAR_ROOM.views(value)
+    },
+    dataTour: value === 'interactive' ? 'guitar.view-fretboard' : undefined,
+  }))
   // Recent run scores (%), most-recent-first, for the 3D corner score card.
   const [recentScores, setRecentScores] = createSignal<number[]>([])
   let prevGameState = guitar.gameState()
@@ -202,41 +247,6 @@ export function GuitarPage(props: GuitarPageProps) {
     const items = melodyToGuitarItems(melody.items)
     guitar.loadSong(items, melody.name, melody.bpm, [], [], null)
   })
-  // Feed detected notes into the riff tracker when recording.
-  //
-  // Driven off the articulation counter, not detectedMidi(): detectedMidi
-  // de-duplicates consecutive same-pitch reads, so an E→E→E repeat wouldn't
-  // re-fire a detectedMidi effect and the repeated picks would be dropped.
-  // articulationId bumps on every distinct pick attack (incl. a re-pick of
-  // the same pitch), so each attack is captured exactly once. Pitch/clarity
-  // are read untracked — only the articulation change should trigger capture.
-  // RiffTrackerState.addNote still applies its RIFF_MIN_NOTE_GAP_MS debounce.
-  createEffect(
-    on(
-      () => guitar.articulationId(),
-      (id) => {
-        // The very first run fires with the initial counter value (0) and no
-        // real pick behind it — skip it so we don't capture a phantom note.
-        if (id === 0) return
-        // Everything else is read untracked: articulationId is the sole
-        // dependency, so capture happens once per attack and nothing else
-        // (mode/phase/pitch changes) re-triggers it.
-        untrack(() => {
-          if (
-            fretboardMode() !== 'riffTracker' ||
-            riffTracker.phase() !== 'recording'
-          ) {
-            return
-          }
-          const midi = guitar.detectedMidi()
-          const clarity = guitar.detectedClarity()
-          if (midi !== null && clarity > 0.4) {
-            riffTracker.addNote(midi, midiToFreq(midi), clarity)
-          }
-        })
-      },
-    ),
-  )
 
   const drumMachine = ctx.drumMachine
   const drumBpm = ctx.drumBpm
@@ -251,8 +261,9 @@ export function GuitarPage(props: GuitarPageProps) {
     setFretboardScale,
     fretboardMode,
     setFretboardMode,
+    chordDegree,
+    setChordDegree,
     selectedChord,
-    setSelectedChord,
     lastPlayedNote,
     highlightedNotes,
     chordToneMidis,
@@ -270,12 +281,26 @@ export function GuitarPage(props: GuitarPageProps) {
     riffTracker,
   } = ctx.modes
 
+  // The quiz lights every place a pitch stands on as one of them is played,
+  // so its row counts places on both sides.
+  const placesFound = createMemo(() =>
+    neckPlaces((midi) => noteQuiz.foundMidis().has(midi)),
+  )
+  const placesToFind = createMemo(() =>
+    neckPlaces((midi) => midi % 12 === noteQuiz.targetMidiClass()),
+  )
+
+  // Each label over the neck names the list or the slider beside it.
+  const difficultyId = createUniqueId()
+  const lengthId = createUniqueId()
+  const speedId = createUniqueId()
+
   // The mode HUDs collapse on a phone. Closed by default: the fretboard is
   // what somebody opened this page for, and eight rows of practice controls
   // above it is how it ends up below the fold.
   const [modeHudOpen, setModeHudOpen] = createSignal(false)
   const modeHudLabel = createMemo(
-    () => GUITAR_MODE_HUD_LABELS[fretboardMode()] ?? 'Practice controls',
+    () => GUITAR_MODE_HUD_LABELS[fretboardMode()] ?? GUITAR_MODES.hudOther,
   )
 
   const picker = useMidiSongPicker<GuitarSongLoadData>({
@@ -292,11 +317,17 @@ export function GuitarPage(props: GuitarPageProps) {
     skipAutoLoad: () => guitar.selectedSongName() !== '',
   })
 
-  const [gpStatus, setGpStatus] = createSignal('')
+  // The line for a Guitar Pro file is kept as what says it, not as its words,
+  // as the picker keeps its own: it is read anew when the language changes.
+  const [gpLine, setGpLine] = createSignal<() => string>(() => '')
+  const gpStatus = (): string => gpLine()()
+  const sayGp = (line: () => string): void => {
+    setGpLine(() => line)
+  }
   let gpFileInput: HTMLInputElement | undefined
 
   const importGuitarProFile = async (file: File) => {
-    setGpStatus(`Loading ${file.name}…`)
+    sayGp(() => GUITAR_ROOM.loading({ file: file.name }))
     try {
       const { song, name } = await parseGuitarProFile(file)
       const score = defaultScoreTrack(song)
@@ -307,17 +338,13 @@ export function GuitarPage(props: GuitarPageProps) {
       picker.loadSavedSong(saved)
       const pitchedCount = song.tracks.filter(isPitchedMidiSongTrack).length
       const drumCount = song.tracks.length - pitchedCount
-      if (score === null) {
-        setGpStatus(
-          `Imported ${name}: ${drumCount} drum ${drumCount === 1 ? 'part' : 'parts'} preserved; this pitch view cannot play them`,
-        )
-      } else {
-        setGpStatus(
-          `Loaded ${name} (${pitchedCount} pitched ${pitchedCount === 1 ? 'part' : 'parts'}${drumCount === 0 ? '' : `; ${drumCount} drum ${drumCount === 1 ? 'part' : 'parts'} preserved`})`,
-        )
-      }
+      sayGp(() =>
+        score === null
+          ? GUITAR_ROOM.drumsOnly(drumCount, { song: name })
+          : tabLoadedLine(name, pitchedCount, drumCount),
+      )
     } catch (err) {
-      setGpStatus(err instanceof Error ? err.message : 'Failed to load tab')
+      sayGp(() => tabRefusedLine(err))
     }
   }
 
@@ -331,12 +358,14 @@ export function GuitarPage(props: GuitarPageProps) {
         void importGuitarProFile(file)
       }
     },
-    onRejected: () =>
-      showNotification(
-        'Drop a MIDI (.mid) or Guitar Pro file to load it here.',
-        'info',
-      ),
+    onRejected: () => showNotification(GUITAR_ROOM.dropOther, 'info'),
   })
+
+  // The tuner and the riff tracker are rows of their own, where the necks are
+  // canvases that draw in whatever height they get. Their box grows with them.
+  const holdsPanel = (): boolean =>
+    guitarView() === 'interactive' &&
+    (fretboardMode() === 'tuner' || fretboardMode() === 'riffTracker')
 
   return (
     <div id="guitar-practice-panel">
@@ -397,8 +426,8 @@ export function GuitarPage(props: GuitarPageProps) {
                   class={barStyles.chipBtn}
                   data-tour="guitar.options"
                   onClick={() => setGuitarOptionsOpen(true)}
-                  title="Sound, view, import & devices"
-                  aria-label="Guitar options"
+                  title={GUITAR_ROOM.optionsTip}
+                  aria-label={GUITAR_ROOM.optionsName}
                 >
                   <span class={barStyles.chipIcon} aria-hidden="true">
                     <svg
@@ -426,20 +455,22 @@ export function GuitarPage(props: GuitarPageProps) {
                       />
                     </svg>
                   </span>
+                  {/* Drawn at no width: wherever this button stands, the
+                      chip shows its symbol alone. */}
                   <span class={barStyles.chipLabel}>Options</span>
                 </button>
               </>
             }
           >
             <SegmentedControl
-              label="Sound"
+              label={GUITAR_ROOM.sound}
               dataTour="guitar.instruments"
               options={soundOptions}
               value={() => guitar.instrumentType()}
               onChange={(v) => guitar.setInstrumentType(v as InstrumentType)}
             />
             <SegmentedControl
-              ariaLabel="View"
+              ariaLabel={GUITAR_ROOM.view}
               dataTour="guitar.view-toggle"
               options={viewOptions}
               value={guitarView}
@@ -461,17 +492,17 @@ export function GuitarPage(props: GuitarPageProps) {
             <button
               class={barStyles.chipBtn}
               onClick={() => gpFileInput?.click()}
-              title="Import a Guitar Pro tab (or drop one on the canvas)"
+              title={GUITAR_ROOM.importGpTip}
             >
-              Import GP
+              {GUITAR_ROOM.importGp}
             </button>
             <button
               class={barStyles.chipBtn}
               aria-expanded={devicesOpen()}
               onClick={() => setDevicesOpen((v) => !v)}
-              title="Audio input/output devices"
+              title={GUITAR_ROOM.devicesTip}
             >
-              Devices
+              {GUITAR_ROOM.devices}
             </button>
           </Show>
         }
@@ -497,27 +528,27 @@ export function GuitarPage(props: GuitarPageProps) {
         <OptionsSheet
           isOpen={guitarOptionsOpen()}
           close={() => setGuitarOptionsOpen(false)}
-          ariaLabel="Guitar options"
+          ariaLabel={GUITAR_ROOM.optionsName}
         >
-          <OptionSection label="Sound">
+          <OptionSection label={GUITAR_ROOM.sound}>
             <SegmentedControl
               grow
-              ariaLabel="Instrument sound"
+              ariaLabel={GUITAR_ROOM.soundName}
               options={soundOptions}
               value={() => guitar.instrumentType()}
               onChange={(v) => guitar.setInstrumentType(v as InstrumentType)}
             />
           </OptionSection>
-          <OptionSection label="View">
+          <OptionSection label={GUITAR_ROOM.view}>
             <SegmentedControl
               grow
-              ariaLabel="Fretboard view"
+              ariaLabel={GUITAR_ROOM.viewName}
               options={viewOptions}
               value={guitarView}
               onChange={setGuitarView}
             />
           </OptionSection>
-          <OptionSection label="More">
+          <OptionSection label={GUITAR_ROOM.more}>
             {IS_NATIVE_BUILD ? null : (
               <OptionRow label="Guitar Night">
                 <BusyLink
@@ -529,7 +560,7 @@ export function GuitarPage(props: GuitarPageProps) {
                 </BusyLink>
               </OptionRow>
             )}
-            <OptionRow label="Guitar Pro tab">
+            <OptionRow label={GUITAR_ROOM.gpTab}>
               <button
                 class={barStyles.chipBtn}
                 onClick={() => {
@@ -537,10 +568,10 @@ export function GuitarPage(props: GuitarPageProps) {
                   gpFileInput?.click()
                 }}
               >
-                Import
+                {GUITAR_ROOM.import}
               </button>
             </OptionRow>
-            <OptionRow label="Audio devices">
+            <OptionRow label={GUITAR_ROOM.audioDevices}>
               <button
                 class={barStyles.chipBtn}
                 onClick={() => {
@@ -548,7 +579,7 @@ export function GuitarPage(props: GuitarPageProps) {
                   setDevicesOpen(true)
                 }}
               >
-                Open
+                {GUITAR_ROOM.open}
               </button>
             </OptionRow>
           </OptionSection>
@@ -592,8 +623,8 @@ export function GuitarPage(props: GuitarPageProps) {
             <ChordSelector
               selectedKey={fretboardKey}
               selectedScale={fretboardScale}
-              selectedChord={selectedChord}
-              onChordChange={setSelectedChord}
+              chordDegree={chordDegree}
+              onDegreeChange={setChordDegree}
             />
           </Show>
         </KeyScaleSelector>
@@ -625,44 +656,45 @@ export function GuitarPage(props: GuitarPageProps) {
             <Show when={fretboardMode() === 'noteQuiz'}>
               <div class="gp-quiz-hud">
                 <div class="gp-quiz-target">
-                  Find all{' '}
-                  <span
-                    style={{
-                      color: 'var(--accent)',
-                      'font-weight': '700',
-                    }}
-                  >
-                    {NOTE_NAMES[noteQuiz.targetMidiClass()]}
-                  </span>{' '}
-                  on the neck
+                  {withSlots(GUITAR_MODES.findAll(slots('note')), {
+                    note: () => (
+                      <span
+                        style={{
+                          color: 'var(--accent)',
+                          'font-weight': '700',
+                        }}
+                      >
+                        {NOTE_NAMES[noteQuiz.targetMidiClass()]}
+                      </span>
+                    ),
+                  })}
                 </div>
                 <div class="gp-quiz-stats">
                   <span class="gp-quiz-timer">
-                    {noteQuiz.roundActive() ? `${noteQuiz.timeLeft()}s` : '--'}
+                    {noteQuiz.roundActive()
+                      ? GUITAR_MODES.timeLeft({ seconds: noteQuiz.timeLeft() })
+                      : '--'}
                   </span>
                   <span class="gp-quiz-progress">
-                    {noteQuiz.foundMidis().size}/
-                    {(() => {
-                      const target = noteQuiz.targetMidiClass()
-                      const openMidi = [40, 45, 50, 55, 59, 64]
-                      let count = 0
-                      for (let s = 0; s < 6; s++)
-                        for (let f = 0; f <= 15; f++) {
-                          if ((openMidi[s] + f) % 12 === target) count++
-                        }
-                      return count
-                    })()}{' '}
-                    found
+                    {withSlots(
+                      GUITAR_MODES.found(placesFound(), slots('n', 'all')),
+                      { n: placesFound, all: placesToFind },
+                    )}
                   </span>
-                  <span class="gp-quiz-score">Score: {noteQuiz.score()}</span>
+                  <span class="gp-quiz-score">
+                    {scoreLine(noteQuiz.score())}
+                  </span>
                 </div>
               </div>
             </Show>
             <Show when={fretboardMode() === 'earTraining'}>
               <div class="gp-ear-panel">
                 <div class="gp-ear-difficulty">
-                  <span class="gp-key-scale-label">Difficulty</span>
+                  <label class="gp-key-scale-label" for={difficultyId}>
+                    {GUITAR_MODES.difficulty}
+                  </label>
                   <select
+                    id={difficultyId}
                     class="gp-key-scale-select"
                     value={earTraining.difficulty()}
                     onChange={(e) =>
@@ -671,15 +703,21 @@ export function GuitarPage(props: GuitarPageProps) {
                       )
                     }
                   >
-                    <option value="easy">Easy (frets 0-3)</option>
-                    <option value="medium">Medium (frets 0-7)</option>
-                    <option value="hard">Hard (full neck)</option>
+                    <option value="easy">
+                      {GUITAR_MODES.difficultyName('easy')}
+                    </option>
+                    <option value="medium">
+                      {GUITAR_MODES.difficultyName('medium')}
+                    </option>
+                    <option value="hard">
+                      {GUITAR_MODES.difficultyName('hard')}
+                    </option>
                   </select>
                 </div>
                 <div class="gp-ear-hud">
-                  <span class="gp-ear-label">What note is this?</span>
+                  <span class="gp-ear-label">{GUITAR_MODES.whatNote}</span>
                   <span class="gp-ear-streak">
-                    Streak: {earTraining.streak()}
+                    {streakLine(earTraining.streak())}
                   </span>
                   <span class="gp-ear-accuracy">
                     {Math.round(earTraining.accuracy() * 100)}%
@@ -693,8 +731,8 @@ export function GuitarPage(props: GuitarPageProps) {
                       }}
                     >
                       {earTraining.feedback() === 'correct'
-                        ? 'Correct!'
-                        : 'Try again'}
+                        ? GUITAR_MODES.correct
+                        : GUITAR_MODES.tryAgain}
                     </span>
                   )}
                 </div>
@@ -704,26 +742,25 @@ export function GuitarPage(props: GuitarPageProps) {
               <div class="gp-transcription-hud">
                 <div class="gp-transcription-left">
                   <span class="gp-transcription-label">
-                    {melodyTranscription.phase() === 'playing'
-                      ? 'Listen...'
-                      : melodyTranscription.phase() === 'listening'
-                        ? 'Your turn! Play the melody'
-                        : melodyTranscription.phase() === 'feedback'
-                          ? 'Feedback'
-                          : 'Ready'}
+                    {GUITAR_MODES.melodyPhase(melodyTranscription.phase())}
                   </span>
                   <span class="gp-transcription-progress">
-                    Note {melodyTranscription.currentNoteIndex() + 1}/
-                    {melodyTranscription.phraseLength()}
+                    {withSlots(GUITAR_MODES.noteOf(slots('n', 'all')), {
+                      n: () => melodyTranscription.currentNoteIndex() + 1,
+                      all: () => melodyTranscription.phraseLength(),
+                    })}
                   </span>
                 </div>
                 <div class="gp-transcription-right">
                   <span class="gp-transcription-score">
-                    Score: {melodyTranscription.score()}
+                    {scoreLine(melodyTranscription.score())}
                   </span>
                   <div class="gp-transcription-length">
-                    <span class="gp-key-scale-label">Length</span>
+                    <label class="gp-key-scale-label" for={lengthId}>
+                      {GUITAR_MODES.length}
+                    </label>
                     <select
+                      id={lengthId}
                       class="gp-key-scale-select"
                       value={melodyTranscription.phraseLength()}
                       onChange={(e) =>
@@ -732,23 +769,23 @@ export function GuitarPage(props: GuitarPageProps) {
                         )
                       }
                     >
-                      <option value={2}>2 notes</option>
-                      <option value={3}>3 notes</option>
-                      <option value={4}>4 notes</option>
-                      <option value={5}>5 notes</option>
+                      <option value={2}>{GUITAR_MODES.lengthNotes(2)}</option>
+                      <option value={3}>{GUITAR_MODES.lengthNotes(3)}</option>
+                      <option value={4}>{GUITAR_MODES.lengthNotes(4)}</option>
+                      <option value={5}>{GUITAR_MODES.lengthNotes(5)}</option>
                     </select>
                   </div>
                   <button
                     class="gp-btn"
                     onClick={() => melodyTranscription.startNewPhrase()}
                   >
-                    New Phrase
+                    {GUITAR_MODES.newPhrase}
                   </button>
                   <button
                     class="gp-btn"
                     onClick={() => melodyTranscription.skipPhrase()}
                   >
-                    Skip
+                    {GUITAR_MODES.skip}
                   </button>
                 </div>
               </div>
@@ -757,36 +794,31 @@ export function GuitarPage(props: GuitarPageProps) {
               <div class="gp-callresponse-hud">
                 <div class="gp-callresponse-left">
                   <span class="gp-callresponse-label">
-                    {callResponse.phase() === 'callPlaying'
-                      ? 'Listen to the call...'
-                      : callResponse.phase() === 'callEcho'
-                        ? 'Your turn! Echo the call'
-                        : callResponse.phase() === 'responsePlaying'
-                          ? 'Listen to the response...'
-                          : callResponse.phase() === 'responseImprov'
-                            ? 'Improvise your reply!'
-                            : callResponse.phase() === 'feedback'
-                              ? 'Round feedback'
-                              : 'Ready'}
+                    {GUITAR_MODES.callPhase(callResponse.phase())}
                   </span>
                   <span class="gp-callresponse-phase-indicator">
                     {callResponse.phase() === 'callEcho'
-                      ? `Echo: ${callResponse.userEchoNotes().length}/${callResponse.callNotes().length}`
+                      ? GUITAR_MODES.echoed({
+                          n: callResponse.userEchoNotes().length,
+                          all: callResponse.callNotes().length,
+                        })
                       : callResponse.phase() === 'responseImprov'
-                        ? `Notes: ${callResponse.userImprovNotes().length}`
+                        ? GUITAR_MODES.notes({
+                            n: callResponse.userImprovNotes().length,
+                          })
                         : ''}
                   </span>
                 </div>
                 <div class="gp-callresponse-right">
                   <span class="gp-callresponse-score">
-                    Score: {callResponse.totalScore()}
+                    {scoreLine(callResponse.totalScore())}
                   </span>
                   <Show when={callResponse.phase() === 'callEcho'}>
                     <button
                       class="gp-btn"
                       onClick={() => callResponse.finishEcho()}
                     >
-                      Echo Done
+                      {GUITAR_MODES.echoDone}
                     </button>
                   </Show>
                   <Show when={callResponse.phase() === 'responseImprov'}>
@@ -794,7 +826,7 @@ export function GuitarPage(props: GuitarPageProps) {
                       class="gp-btn"
                       onClick={() => callResponse.finishImprov()}
                     >
-                      Improv Done
+                      {GUITAR_MODES.improvDone}
                     </button>
                   </Show>
                   <Show
@@ -807,7 +839,7 @@ export function GuitarPage(props: GuitarPageProps) {
                       class="gp-btn"
                       onClick={() => callResponse.skipRound()}
                     >
-                      Skip
+                      {GUITAR_MODES.skip}
                     </button>
                   </Show>
                 </div>
@@ -817,10 +849,14 @@ export function GuitarPage(props: GuitarPageProps) {
               <div class="gp-caged-hud">
                 <div class="gp-caged-left">
                   <span class="gp-caged-label">
-                    {cagedTrainer.activeShape()} Position
+                    {withSlots(GUITAR_MODES.shape(slots('shape')), {
+                      shape: () => cagedTrainer.activeShape(),
+                    })}
                   </span>
                   <span class="gp-caged-chord">
-                    Chord: {cagedTrainer.activeChord()}
+                    {withSlots(GUITAR_MODES.shapeChord(slots('chord')), {
+                      chord: () => cagedTrainer.activeChord(),
+                    })}
                   </span>
                 </div>
                 <div class="gp-caged-right">
@@ -828,13 +864,13 @@ export function GuitarPage(props: GuitarPageProps) {
                     class="gp-btn"
                     onClick={() => cagedTrainer.prevShape()}
                   >
-                    Prev
+                    {GUITAR_MODES.prev}
                   </button>
                   <button
                     class="gp-btn"
                     onClick={() => cagedTrainer.nextShape()}
                   >
-                    Next
+                    {GUITAR_MODES.next}
                   </button>
                 </div>
               </div>
@@ -854,19 +890,21 @@ export function GuitarPage(props: GuitarPageProps) {
                     class="gp-btn gp-btn-sm"
                     onClick={() => chordProgression.prevProgression()}
                   >
-                    Prev
+                    {GUITAR_MODES.prev}
                   </button>
                   <button
                     class="gp-btn gp-btn-sm"
                     onClick={() => chordProgression.toggle()}
                   >
-                    {chordProgression.playing() ? 'Stop' : 'Start'}
+                    {chordProgression.playing()
+                      ? GUITAR_MODES.stop
+                      : GUITAR_MODES.start}
                   </button>
                   <button
                     class="gp-btn gp-btn-sm"
                     onClick={() => chordProgression.nextProgression()}
                   >
-                    Next
+                    {GUITAR_MODES.next}
                   </button>
                 </div>
               </div>
@@ -875,19 +913,19 @@ export function GuitarPage(props: GuitarPageProps) {
               <div class="gp-singtofret-hud">
                 <div class="gp-singtofret-left">
                   <span class="gp-singtofret-phase">
-                    {singToFretboard.phase() === 'listening'
-                      ? 'Sing a note...'
-                      : singToFretboard.phase() === 'locked'
-                        ? `Find ${singToFretboard.targetNoteName()}`
-                        : 'Found!'}
+                    {GUITAR_MODES.singPhase(singToFretboard.phase(), {
+                      note: singToFretboard.targetNoteName(),
+                    })}
                   </span>
                 </div>
                 <div class="gp-singtofret-right">
                   <span class="gp-singtofret-streak">
-                    Streak: {singToFretboard.streak()}
+                    {streakLine(singToFretboard.streak())}
                   </span>
                   <span class="gp-singtofret-total">
-                    Found: {singToFretboard.totalFound()}
+                    {withSlots(GUITAR_MODES.totalFound(slots('n')), {
+                      n: () => singToFretboard.totalFound(),
+                    })}
                   </span>
                 </div>
               </div>
@@ -895,22 +933,29 @@ export function GuitarPage(props: GuitarPageProps) {
             <Show when={fretboardMode() === 'transcriptionTrainer'}>
               <div class="gp-tt-hud">
                 <div class="gp-tt-left">
-                  <span class="gp-tt-label">Transcribe</span>
+                  <span class="gp-tt-label">{GUITAR_MODES.transcribe}</span>
                   <span class="gp-tt-progress">
                     {transcriptionTrainer.phase() === 'idle'
-                      ? 'Load audio to start'
+                      ? GUITAR_MODES.loadToStart
                       : transcriptionTrainer.phase() === 'loaded'
-                        ? 'Ready. Press Play'
-                        : `${transcriptionTrainer.currentTime().toFixed(1)}s / ${transcriptionTrainer.duration().toFixed(1)}s`}
+                        ? GUITAR_MODES.pressPlay
+                        : GUITAR_MODES.time({
+                            time: transcriptionTrainer.currentTime().toFixed(1),
+                            duration: transcriptionTrainer
+                              .duration()
+                              .toFixed(1),
+                          })}
                   </span>
                 </div>
                 <div class="gp-tt-right">
                   <span class="gp-tt-score">
-                    Notes: {transcriptionTrainer.foundNotes().length}
+                    {withSlots(GUITAR_MODES.notes(slots('n')), {
+                      n: () => transcriptionTrainer.foundNotes().length,
+                    })}
                   </span>
                   <Show when={transcriptionTrainer.phase() === 'idle'}>
                     <label class="gp-tt-load-btn">
-                      Load Audio
+                      {GUITAR_MODES.loadAudio}
                       <input
                         type="file"
                         accept="audio/*"
@@ -927,35 +972,41 @@ export function GuitarPage(props: GuitarPageProps) {
                       class="gp-btn gp-btn-sm"
                       onClick={() => transcriptionTrainer.play()}
                     >
-                      Play
+                      {GUITAR_MODES.playAudio}
                     </button>
                     <button
                       class="gp-btn gp-btn-sm"
                       onClick={() => transcriptionTrainer.pause()}
                     >
-                      Pause
+                      {GUITAR_MODES.pauseAudio}
                     </button>
                     <button
                       class="gp-btn gp-btn-sm"
                       onClick={() => transcriptionTrainer.stop()}
                     >
-                      Stop
+                      {GUITAR_MODES.stopAudio}
                     </button>
                     <button
                       class="gp-btn gp-btn-sm"
                       onClick={() => transcriptionTrainer.toggleLoop()}
                     >
-                      {transcriptionTrainer.loopEnabled() ? 'Loop' : 'No Loop'}
+                      {transcriptionTrainer.loopEnabled()
+                        ? GUITAR_MODES.loop
+                        : GUITAR_MODES.noLoop}
                     </button>
                   </Show>
                 </div>
               </div>
               <Show when={transcriptionTrainer.phase() !== 'idle'}>
                 <div class="gp-tt-controls">
-                  <span class="gp-tt-speed-label">
-                    Speed: {transcriptionTrainer.playbackRate().toFixed(2)}x
-                  </span>
+                  <label class="gp-tt-speed-label" for={speedId}>
+                    {withSlots(GUITAR_MODES.speed(slots('rate')), {
+                      rate: () =>
+                        transcriptionTrainer.playbackRate().toFixed(2),
+                    })}
+                  </label>
                   <input
+                    id={speedId}
                     type="range"
                     class="gp-tt-speed-slider"
                     min="0.25"
@@ -972,7 +1023,7 @@ export function GuitarPage(props: GuitarPageProps) {
                     class="gp-btn gp-btn-sm"
                     onClick={() => transcriptionTrainer.clearFoundNotes()}
                   >
-                    Clear Notes
+                    {GUITAR_MODES.clearNotes}
                   </button>
                 </div>
               </Show>
@@ -983,7 +1034,9 @@ export function GuitarPage(props: GuitarPageProps) {
       <Show when={fretboardMode() === 'adaptiveJam'}>
         <div class="gp-aj-hud">
           <div class="gp-aj-left">
-            <span class="gp-aj-label">Adaptive Jam</span>
+            <span class="gp-aj-label">
+              {GUITAR_MODES.modeName('adaptiveJam')}
+            </span>
             <span class="gp-aj-chord">
               {adaptiveJam.currentChordRoot()}
               {adaptiveJam.currentChord()}
@@ -991,7 +1044,9 @@ export function GuitarPage(props: GuitarPageProps) {
           </div>
           <div class="gp-aj-right">
             <span class="gp-aj-density">
-              {adaptiveJam.userNoteDensity().toFixed(1)} n/s
+              {withSlots(GUITAR_MODES.density(slots('density')), {
+                density: () => adaptiveJam.userNoteDensity().toFixed(1),
+              })}
             </span>
             <div class="gp-aj-history">
               <For each={adaptiveJam.chordHistory()}>
@@ -1003,6 +1058,7 @@ export function GuitarPage(props: GuitarPageProps) {
       </Show>
       <div
         id="guitar-fretboard-container"
+        classList={{ 'gp-holds-panel': holdsPanel() }}
         data-tour="guitar.fretboard"
         ref={dropZone.bind}
         style={{
@@ -1015,9 +1071,7 @@ export function GuitarPage(props: GuitarPageProps) {
       >
         <Show when={dropZone.isDragOver()}>
           <div class={barStyles.dropOverlay}>
-            <span class={barStyles.dropLabel}>
-              Drop MIDI or Guitar Pro to load
-            </span>
+            <span class={barStyles.dropLabel}>{GUITAR_ROOM.dropToLoad}</span>
           </div>
         </Show>
         {/* The 3D view carries its own transport/input controls in its
@@ -1250,33 +1304,23 @@ export function GuitarPage(props: GuitarPageProps) {
               const t = guitar.totalNotes()
               return t > 0 ? Math.round((guitar.score() / (t * 100)) * 100) : 0
             }
-            const grade = () =>
-              pct() >= 90
-                ? 'Pitch Perfect!'
-                : pct() >= 80
-                  ? 'Excellent!'
-                  : pct() >= 65
-                    ? 'Good!'
-                    : pct() >= 50
-                      ? 'Okay!'
-                      : 'Keep Practicing!'
             return (
-              <div class="fn-score-corner" aria-label="Run score">
-                <span class="fn-score-corner-title">Complete</span>
+              <div class="fn-score-corner" aria-label={RUN_SCORE.name}>
+                <span class="fn-score-corner-title">{RUN_SCORE.complete}</span>
                 <span class="fn-score-corner-pct">{pct()}%</span>
-                <span class="fn-score-corner-grade">{grade()}</span>
+                <span class="fn-score-corner-grade">{runGrade(pct())}</span>
                 <span class="fn-score-corner-detail">
-                  {guitar.totalNotes()} notes · Max Combo: {guitar.maxCombo()}x
+                  {runFacts(guitar.totalNotes(), guitar.maxCombo())}
                 </span>
                 <div class="fn-score-corner-actions">
                   <button
                     class="fn-btn fn-btn-play"
                     onClick={() => void guitar.startGame()}
                   >
-                    Play Again
+                    {GUITAR_ROOM.playAgain}
                   </button>
                   <button class="fn-btn fn-btn-close" onClick={guitar.stopGame}>
-                    Close
+                    {GUITAR_ROOM.close}
                   </button>
                 </div>
               </div>

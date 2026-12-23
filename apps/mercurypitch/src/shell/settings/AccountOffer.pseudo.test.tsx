@@ -9,7 +9,7 @@
 // its caveat and the launch gift (keep.cloud.messages.ts). A page in the
 // pseudo-language shows none of them in plain English. What it still
 // shows, each named where it is asserted: the twin's name, and the gift's
-// last day, which is a date as launch-gift-copy.ts writes one. The range
+// last day, a date the pseudo-language writes as English does. The range
 // is two note names, which the sweep reads as names. The small print is
 // one message drawn around its links, so it is swept whole
 // (src/tests/helpers/pseudo-rich.ts).
@@ -21,7 +21,6 @@ import type * as VoiceprintService from '@/db/services/voiceprint-service'
 import { resetKaraokeSongsForTests } from '@/features/karaoke-room/karaoke-songs'
 import { setAppLocale } from '@/lib/i18n/locale'
 import { resetLocaleForTests } from '@/lib/i18n/testing'
-import { offerDay } from '@/lib/launch-gift-copy'
 import type * as NativeBuild from '@/lib/native-build'
 import { actAsIpad } from '@/tests/helpers/ipad-navigator'
 import { plainEnglishAcross } from '@/tests/helpers/pseudo-rich'
@@ -97,6 +96,7 @@ const PRINT = {
   madeBy: 'anonymous',
 }
 
+/** The gift's end: the last second of 1 January, in UTC. */
 const ENDS = '2099-01-01T23:59:59.000Z'
 
 let view: RenderedShell | null = null
@@ -180,10 +180,9 @@ describe('Keep in the pseudo-language', () => {
 
     await open()
 
-    // The gift's last day: a date as launch-gift-copy.ts writes it.
-    expect(
-      plainEnglishAcross(sheet(), RICH, { names: [offerDay(ENDS)] }),
-    ).toEqual([])
+    expect(plainEnglishAcross(sheet(), RICH, { names: ['1 January'] })).toEqual(
+      [],
+    )
   })
 })
 

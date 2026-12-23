@@ -41,6 +41,7 @@ import { createMercSinger, singing } from '@/components/room-kit/merc-singer'
 import { createMercSpeech, speakingLines, } from '@/components/room-kit/merc-speech'
 import { prefersReducedMotion } from '@/components/room-kit/reduced-motion'
 import { SILENT_VOICE } from '@/components/room-kit/room-constants'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import { createRoomLife } from '@/components/room-kit/room-life'
 import { openRoomMic } from '@/components/room-kit/room-mic'
 import { outputLatency, SYNTH_VOICE } from '@/components/room-kit/round-voice'
@@ -60,8 +61,8 @@ import type { ExerciseLevel } from '@/stores/exercise-level'
 import { exerciseLevel, exerciseLevelName } from '@/stores/exercise-level'
 import { leapDemoAutoPlays } from '@/stores/leap-store'
 import { vocalRangePreset } from '@/stores/settings-store'
+import { LEAP } from './leap.messages'
 import type { LeapController, LeapControllerOptions, LeapLampView, TrailSink, } from './leap-controller-contract'
-import { YOUR_TURN } from './leap-controller-contract'
 import type { LeapEvent, LeapState, RoundOutcome } from './leap-machine'
 import { INITIAL_LEAP_STATE, isRunPhase, leapReducer, liveRound, } from './leap-machine'
 import { leapOutcome, leapPhrase, mercNotes } from './leap-phrase'
@@ -151,6 +152,9 @@ export function useLeapController(
   const [runRules, setRunRules] = createSignal<LeapLevel>(rules)
   /** The run names its sixths "major": it asks for the minor one too. */
   const precise = (): boolean => namesPrecisely(rules)
+  /** The chip as a leap is called: "Leap 2 of 6". */
+  const leapOf = (round: LeapRound): string =>
+    LEAP.leapOf(untrack(state).rounds.length, { index: round.index + 1 })
   let sound: { stop(): void } | null = null
   let engine: SequenceState = createSequenceState(0)
   let processed = 0
@@ -285,11 +289,7 @@ export function useLeapController(
     batch(() => {
       dispatch({ type: 'demo', round })
       setDemoRules(take.rules)
-      setLamp({
-        name: leapName(round.kind, precise()),
-        up: round.kind.up,
-        state: 'toCome',
-      })
+      setLamp({ kind: round.kind, precise: precise(), state: 'toCome' })
       setRevealed(take.rules.mercSingsBoth)
     })
     callCount += 1
@@ -311,12 +311,8 @@ export function useLeapController(
     heardAgain = false
     const song = leapSong(round.kind)
     batch(() => {
-      setChip(`Leap ${round.index + 1} of ${untrack(state).rounds.length}`)
-      setLamp({
-        name: leapName(round.kind, precise()),
-        up: round.kind.up,
-        state: 'toCome',
-      })
+      setChip(leapOf(round))
+      setLamp({ kind: round.kind, precise: precise(), state: 'toCome' })
       setRevealed(rules.mercSingsBoth)
       setAnswering(false)
       say(callMoment(rules, round.kind), {
@@ -330,7 +326,7 @@ export function useLeapController(
   /** The call has reached its end at the speaker: the singer's turn. */
   const toTurn = (): void => {
     dispatch({ type: 'turn' })
-    setChip(YOUR_TURN)
+    setChip(ROOM_KIT.yourTurn)
     merc.set('listen')
   }
 
@@ -446,12 +442,8 @@ export function useLeapController(
     if (outcome.landed) {
       if (take === null) haptics.tapLight()
       batch(() => {
-        setChip(`Landed: ${note}`)
-        setLamp({
-          name: leapName(round.kind, precise()),
-          up: round.kind.up,
-          state: 'landed',
-        })
+        setChip(LEAP.landedOn({ note }))
+        setLamp({ kind: round.kind, precise: precise(), state: 'landed' })
         setRevealed(true)
         setOnTarget(true)
         if (take === null) say(landedMoment(rules, round.kind), fields)
@@ -462,12 +454,8 @@ export function useLeapController(
       return
     }
     batch(() => {
-      setChip(`It was ${note}`)
-      setLamp({
-        name: leapName(round.kind, precise()),
-        up: round.kind.up,
-        state: 'missed',
-      })
+      setChip(LEAP.itWas({ note }))
+      setLamp({ kind: round.kind, precise: precise(), state: 'missed' })
       setRevealed(true)
       setOnTarget(false)
       setAnswering(true)
@@ -636,7 +624,7 @@ export function useLeapController(
     capture.takeFrames()
     dispatch({ type: 'hearAgain' })
     heardAgain = true
-    setChip(`Leap ${round.index + 1} of ${untrack(state).rounds.length}`)
+    setChip(leapOf(round))
     callRound(round)
   }
 

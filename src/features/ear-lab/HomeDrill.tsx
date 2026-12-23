@@ -28,8 +28,11 @@
 
 import type { JSX } from 'solid-js'
 import { createEffect, createSignal, For, onCleanup, onMount, Show, untrack, } from 'solid-js'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import { levelFromRms } from '@/components/room-kit/voice-level'
 import { useEngines } from '@/contexts/EngineContext'
+import { degreeInFull, degreeWord, numberAndSyllable, numberInFull, syllableUnder, } from '@/lib/ear/degree-words'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { isProvisional, PROVISIONAL_ATTEMPTS } from '@/lib/ear/elo'
 import type { DegreeSet } from '@/lib/ear/item-bank'
 import { degreeLabel, HOME_SET } from '@/lib/ear/item-bank'
@@ -43,8 +46,12 @@ import { nativeShellApi } from '@/stores/native-shell-store'
 import { answerToggle } from './answer-mode'
 import { useArmingCue } from './arming-cue'
 import { IconMic, IconPlay } from './ear-icons'
+import { EAR_STAGE } from './ear-stage.messages'
 import type { PadState, StageKey } from './EarStage'
 import { ConsoleLink, ConsoleNote, ConsoleStack, ConsoleWarning, EndPlate, MicPad, ModeToggle, OutcomeDots, Pads, PlateBadge, PlateDelta, PlateLine, PlayPad, StagePad, } from './EarStage'
+import { HOME_DRILL } from './home-drill.messages'
+import { IDENTIFICATION_DRILL } from './identification-drill.messages'
+import { EAR_MIC_REFUSED } from './mic-refused.messages'
 import { sungMicState } from './PhraseConsole'
 import { useLastCall } from './reveal-pacing'
 import { runSlips } from './slips'
@@ -52,37 +59,50 @@ import type { PlateSlip, RoomBeat, RoomPlate, StageRoom } from './stage-room'
 import { ratedRunPlate, takeRoomStart } from './stage-room'
 import { EarStage } from './stage-switch'
 import { TuningFork } from './TuningFork'
-import type { HomeAnswerMode, SingCapture } from './use-home-controller'
+import type { HomeAnswerMode, HomeRoundOutcome, SingCapture, } from './use-home-controller'
 import { useHomeController } from './use-home-controller'
 
 /** The words and shape a degree drill puts on the stage: Home's by
- *  default, Gravity's over the chromatic twelve. */
+ *  default, Gravity's over the chromatic twelve. A word is a getter over
+ *  the drill's messages, read each time it is drawn. */
 export interface HomeDrillCopy {
-  drillId: string
-  name: string
-  measures: string
+  readonly drillId: string
+  readonly name: string
+  readonly measures: string
   /** Mic-manager consumer id, one per drill. */
-  micConsumer: string
-  padLabel: string
-  columns: number
-  prompt: string
-  description: string
-  ratingUnit: string
+  readonly micConsumer: string
+  readonly padLabel: string
+  readonly columns: number
+  readonly prompt: string
+  readonly description: string
+  /** What a tapped run's rating is called by: "Function rating". */
+  readonly rates: string
   /** Keycaps per degree, when the digit does not fit (twelve pads). */
-  keycaps?: readonly string[]
+  readonly keycaps?: readonly string[]
 }
 
 export const HOME_COPY: HomeDrillCopy = {
   drillId: 'home',
-  name: 'Home',
-  measures: 'Function · degree',
+  get name() {
+    return EAR_DRILLS.home
+  },
+  get measures() {
+    return HOME_DRILL.measures({ faculty: EAR_DRILLS.facultyFunction })
+  },
   micConsumer: 'ear-home-drill',
-  padLabel: 'Which degree was that?',
+  get padLabel() {
+    return HOME_DRILL.question
+  },
   columns: 7,
-  prompt: 'A cadence plants the key, then one note sounds. Name its degree.',
-  description:
-    'A short cadence tells your ear where home is. Then one note sounds. Name its scale degree. This is the hearing that transfers to real music: not “a major sixth”, but “that note is La, and it wants to fall to Sol”.',
-  ratingUnit: 'Function rating',
+  get prompt() {
+    return HOME_DRILL.prompt
+  },
+  get description() {
+    return HOME_DRILL.description
+  },
+  get rates() {
+    return EAR_DRILLS.facultyFunction
+  },
 }
 
 interface HomeDrillProps {
@@ -102,10 +122,13 @@ const BEAT: Record<string, RoomBeat> = {
 }
 
 /** A refused microphone, said for where the singer is: the phone's
- *  Settings in the native room, the browser's everywhere else. */
-const MIC_REFUSED = EAR_LAB_WITH_MERC
-  ? 'The microphone is off for Mercury Pitch, so nothing started. Turn it on in Settings and press Begin again, or answer by tapping.'
-  : 'The microphone is not available, so nothing started. Allow microphone access in the browser and press Begin again, or answer by tapping.'
+ *  Settings in the native room, the browser's everywhere else. Read where
+ *  it is drawn: the room's line is a module that leaves a build without the
+ *  room, with this branch. */
+const micRefusedLine = (): string =>
+  EAR_LAB_WITH_MERC
+    ? EAR_MIC_REFUSED.refused
+    : 'The microphone is not available, so nothing started. Allow microphone access in the browser and press Begin again, or answer by tapping.'
 
 export function HomeDrill(props: HomeDrillProps): JSX.Element {
   const { audioEngine } = useEngines()
@@ -125,7 +148,7 @@ export function HomeDrill(props: HomeDrillProps): JSX.Element {
     homeAnswerMode,
     setHomeAnswerMode,
   )
-  const [micError, setMicError] = createSignal('')
+  const [micRefused, setMicRefused] = createSignal(false)
   const [micPending, setMicPending] = createSignal(false)
 
   let f0: F0Stream | null = null
@@ -174,12 +197,12 @@ export function HomeDrill(props: HomeDrillProps): JSX.Element {
 
   async function useTapInstead(): Promise<void> {
     setHomeAnswerMode('tap')
-    setMicError('')
+    setMicRefused(false)
     await handleStart(refusedPair)
   }
 
   async function startRun(pair?: readonly [number, number]): Promise<void> {
-    setMicError('')
+    setMicRefused(false)
     refusedPair = undefined
     if (homeAnswerMode() === 'mic' && f0 === null) {
       // The permission prompt can take a while, and a denial used to start
@@ -205,7 +228,7 @@ export function HomeDrill(props: HomeDrillProps): JSX.Element {
         // bench, where the refusal and the way to tap are: no console is
         // drawn under a plate, so the refusal would say nothing at all.
         if (controller.phase() === 'done') controller.reset()
-        setMicError(MIC_REFUSED)
+        setMicRefused(true)
         return
       } finally {
         setMicPending(false)
@@ -229,42 +252,46 @@ export function HomeDrill(props: HomeDrillProps): JSX.Element {
    *  one is due, then the key, the note, and Next at the verdict. */
   const leadWord = (answering: string): string => {
     if (phase() === 'answer') return answering
-    if (phase() === 'cadence') return 'The key'
-    if (phase() === 'reveal') return 'Next'
-    return 'The note'
+    if (phase() === 'cadence') return HOME_DRILL.mic('key')
+    if (phase() === 'reveal') return HOME_DRILL.mic('verdict')
+    return HOME_DRILL.mic('note')
   }
   const target = () => controller.currentDegree()
   const correct = () => controller.answeredDegree() === target()?.degree
 
-  const centsLabel = (): string => {
+  /** A right answer, and how a sung one sat. */
+  const rightLine = (degree: string): string => {
     const cents = controller.lastCents()
-    if (cents === null) return ''
-    if (Math.abs(cents) < 8) return ', dead in tune'
-    return `, ${Math.abs(cents)}¢ ${cents > 0 ? 'sharp' : 'flat'}`
+    if (cents === null) return IDENTIFICATION_DRILL.right({ answer: degree })
+    return Math.abs(cents) < 8
+      ? HOME_DRILL.rightInTune({ degree })
+      : HOME_DRILL.rightOff(cents > 0 ? 'sharp' : 'flat', {
+          degree,
+          cents: Math.abs(cents),
+        })
   }
 
   const status = () => {
     switch (phase()) {
+      // While a sound plays, the older bench alone says these two: Merc's
+      // room says the task then, or nothing. They stay in English with it.
       case 'cadence':
         return 'Planting the key…'
       case 'probe':
         return 'The note. Which degree is it?'
       case 'answer':
         if (controller.mode() === 'mic') {
-          return controller.unclear()
-            ? 'Did not catch that. Once more, louder and steadier.'
-            : 'Sing or play the degree you heard…'
+          return controller.unclear() ? HOME_DRILL.unclear : HOME_DRILL.sing
         }
         return copy.padLabel
       case 'reveal': {
-        const degree = target()
-        if (!degree) return ''
+        const asked = target()
+        if (!asked) return ''
+        const degree = degreeInFull(asked.solfege, degreeLabel(asked))
         if (controller.answeredDegree() === null) {
-          return `No clear take. That was ${degree.solfege} (${degreeLabel(degree)}). Round skipped, rating untouched.`
+          return HOME_DRILL.skipped({ degree })
         }
-        return correct()
-          ? `Yes. ${degree.solfege} (${degreeLabel(degree)})${centsLabel()}.`
-          : `That was ${degree.solfege} (${degreeLabel(degree)}). Hear it fall home.`
+        return correct() ? rightLine(degree) : HOME_DRILL.wrong({ degree })
       }
       default:
         return copy.prompt
@@ -318,10 +345,14 @@ export function HomeDrill(props: HomeDrillProps): JSX.Element {
     const voice = earPlayerRating(set.micDrillId)
     if (ear.attempts === 0 || voice.attempts === 0) return null
     const gap = Math.round(ear.rating - voice.rating)
-    if (Math.abs(gap) < 40) return 'Ear and voice are moving together.'
+    if (Math.abs(gap) < 40) return HOME_DRILL.earWithVoice
+    const ratings = {
+      ear: Math.round(ear.rating),
+      voice: Math.round(voice.rating),
+    }
     return gap > 0
-      ? `Your ear (tap ${Math.round(ear.rating)}) leads your voice (sing ${Math.round(voice.rating)}). The hearing is there; drill the production.`
-      : `Your voice (sing ${Math.round(voice.rating)}) leads your ear (tap ${Math.round(ear.rating)}). That's rare, and worth more tap rounds.`
+      ? HOME_DRILL.earLeads(ratings)
+      : HOME_DRILL.voiceLeads(ratings)
   }
 
   let ratingBefore = 0
@@ -336,29 +367,55 @@ export function HomeDrill(props: HomeDrillProps): JSX.Element {
   /** Where a run's rating lives, as the plate names it: a lesson's set
    *  rates apart from the drill. */
   const ratingSource = (mode: HomeAnswerMode): string => {
-    const unit = mode === 'mic' ? 'Voice rating' : copy.ratingUnit
-    return set.whole === undefined ? unit : `${unit} on this set`
+    const ofSet = set.whole !== undefined
+    if (mode === 'mic') {
+      return ofSet ? HOME_DRILL.voiceRatingSet : HOME_DRILL.voiceRating
+    }
+    return ofSet
+      ? IDENTIFICATION_DRILL.ratingSourceSet({ drill: copy.rates })
+      : IDENTIFICATION_DRILL.ratingSource({ drill: copy.rates })
   }
 
-  /** A lesson's set's degrees, as its words name them: "♭7 (Te)". */
-  const setDegrees = set.degrees.map(
-    (degree) => `${degreeLabel(degree)} (${degree.solfege})`,
-  )
   /** What a lesson's set asks, said at idle: in a few words on the Begin
    *  pad, in a sentence where the console has room. Null for the whole
    *  drill. */
-  const lessonSet =
-    set.whole === undefined
-      ? null
-      : {
-          asks: listWords(setDegrees),
-          note: `${subsetLine(setDegrees, set.whole.length)} ${subsetRatingLine(copy.name)}`,
-        }
+  const lessonSet = (): { asks: string; note: string } | null => {
+    if (set.whole === undefined) return null
+    const asked = set.degrees.map((degree) =>
+      numberInFull(degree.solfege, degreeLabel(degree)),
+    )
+    return {
+      asks: listWords(asked),
+      note: `${subsetLine(asked, set.whole.length)} ${subsetRatingLine(copy.name)}`,
+    }
+  }
 
   /** A degree as the plate names it, its number and syllable: "4 Fa". */
   const degreeName = (degree: number): string => {
     const entry = allDegrees.find((candidate) => candidate.degree === degree)
-    return entry ? `${degreeLabel(entry)} ${entry.solfege}` : String(degree)
+    return entry
+      ? numberAndSyllable(entry.solfege, degreeLabel(entry))
+      : String(degree)
+  }
+  /** A round as the plate marks it: its degree, and what came of it. */
+  const markOf = (outcome: HomeRoundOutcome) => {
+    const degree = labelOf(outcome.degree)
+    const skipped = !outcome.correct && outcome.answered === 0
+    const title = outcome.correct
+      ? HOME_DRILL.markRight({ degree })
+      : skipped
+        ? HOME_DRILL.markSkipped({ degree })
+        : HOME_DRILL.markMissed({ degree, pick: labelOf(outcome.answered) })
+    return { correct: outcome.correct, skipped, title }
+  }
+  /** Under Begin: the run's rounds, and what a lesson's set asks. */
+  const beginLine = (): string => {
+    const asked = lessonSet()
+    return asked === null
+      ? IDENTIFICATION_DRILL.rounds(controller.totalRounds)
+      : IDENTIFICATION_DRILL.roundsAsking(controller.totalRounds, {
+          asks: asked.asks,
+        })
   }
   /** The degree a slip's id stands for: `deg-4` is 4. */
   const degreeOf = (id: string): number => Number(id.slice('deg-'.length))
@@ -379,7 +436,9 @@ export function HomeDrill(props: HomeDrillProps): JSX.Element {
           phase() === 'cadence' ||
           phase() === 'probe' ||
           controller.replaying(),
-        prompt: copy.prompt,
+        get prompt() {
+          return copy.prompt
+        },
         line: () =>
           running()
             ? {
@@ -391,7 +450,7 @@ export function HomeDrill(props: HomeDrillProps): JSX.Element {
             : null,
         pinned: () =>
           phase() === 'answer' && controller.mode() === 'mic'
-            ? 'Listening for your note'
+            ? HOME_DRILL.listening
             : null,
         replay: {
           allowed: () => controller.replayAllowed(),
@@ -408,7 +467,10 @@ export function HomeDrill(props: HomeDrillProps): JSX.Element {
               (entry) => entry.degree === controller.answeredDegree(),
             )
             if (!controller.comparable() || !degree || !picked) return null
-            return { answer: degree.solfege, pick: picked.solfege }
+            return {
+              answer: degreeWord(degree.solfege, degreeLabel(degree)),
+              pick: degreeWord(picked.solfege, degreeLabel(picked)),
+            }
           },
         },
         parked: () => controller.parked(),
@@ -419,24 +481,14 @@ export function HomeDrill(props: HomeDrillProps): JSX.Element {
         resume: () => void controller.resumeQuestion(),
         abandon: () => controller.abandon(),
         modeNote: () =>
-          (phase() === 'idle' ? homeAnswerMode() : controller.mode()) === 'mic'
-            ? 'sung answers'
-            : 'tapped answers',
+          HOME_DRILL.answersBy(
+            phase() === 'idle' ? homeAnswerMode() : controller.mode(),
+          ),
         plate: (): RoomPlate | null => {
           const result = controller.result()
           if (result === null) return null
           const source = ratingSource(result.mode)
-          const outcomes = result.outcomes.map((outcome) => ({
-            correct: outcome.correct,
-            skipped: !outcome.correct && outcome.answered === 0,
-            title: `Degree ${labelOf(outcome.degree)}${
-              outcome.correct
-                ? ''
-                : outcome.answered === 0
-                  ? ' (skipped)'
-                  : ` (answered ${labelOf(outcome.answered)})`
-            }`,
-          }))
+          const outcomes = result.outcomes.map(markOf)
           // Every slip is between two degrees, and offers practice on them.
           const slips = runSlips(
             result.outcomes.map((outcome) => ({
@@ -463,6 +515,10 @@ export function HomeDrill(props: HomeDrillProps): JSX.Element {
               rating: Math.round(result.rating.rating),
               before: Math.round(result.rating.rating - result.ratingDelta),
               source,
+              owner: {
+                drill: result.mode === 'mic' ? null : copy.rates,
+                set: set.whole !== undefined,
+              },
               settling: isProvisional(result.rating)
                 ? PROVISIONAL_ATTEMPTS - result.rating.attempts
                 : null,
@@ -474,10 +530,10 @@ export function HomeDrill(props: HomeDrillProps): JSX.Element {
               // What the run skipped and how the voice sat: a practice's too.
               lines: [
                 result.skipped > 0
-                  ? `${result.skipped} skipped (unclear)`
+                  ? HOME_DRILL.skippedCount(result.skipped)
                   : null,
                 result.medianAbsCents !== null
-                  ? `Voice typically ${result.medianAbsCents}¢ off when right`
+                  ? HOME_DRILL.voiceOff({ cents: result.medianAbsCents })
                   : null,
               ].filter((line): line is string => line !== null),
             },
@@ -512,7 +568,7 @@ export function HomeDrill(props: HomeDrillProps): JSX.Element {
         )}`
     const named =
       answered !== null && degree && answered !== degree.degree
-        ? `You named ${labelOf(answered)}`
+        ? IDENTIFICATION_DRILL.answered('named', { pick: labelOf(answered) })
         : undefined
     return {
       correct: answered !== null && correct(),
@@ -590,10 +646,8 @@ export function HomeDrill(props: HomeDrillProps): JSX.Element {
           fallback={
             <>
               <PlayPad
-                label="Begin"
-                sub={`${controller.totalRounds} rounds${
-                  lessonSet === null ? '' : ` · ${lessonSet.asks}`
-                }`}
+                label={EAR_STAGE.begin}
+                sub={beginLine()}
                 keycap="Space"
                 icon={
                   homeAnswerMode() === 'mic' ? (
@@ -605,33 +659,29 @@ export function HomeDrill(props: HomeDrillProps): JSX.Element {
                 onClick={() => void handleStart()}
               />
               <ConsoleStack>
-                <Show when={lessonSet}>
+                <Show when={lessonSet()}>
                   {(lesson) => <ConsoleNote>{lesson().note}</ConsoleNote>}
                 </Show>
                 <ModeToggle {...answerBy} />
                 <Show when={homeAnswerMode() === 'mic'}>
-                  <ConsoleNote>
-                    Mic mode answers by ear alone (no buttons to luck into) and
-                    reads your intonation on every note. Octave does not matter;
-                    sing or play the degree anywhere comfortable.
-                  </ConsoleNote>
+                  <ConsoleNote>{HOME_DRILL.singNote}</ConsoleNote>
                 </Show>
                 <Show when={micPending()}>
-                  <ConsoleNote>Waiting for the microphone…</ConsoleNote>
+                  <ConsoleNote>{HOME_DRILL.micWaiting}</ConsoleNote>
                 </Show>
-                <Show when={micError() !== ''}>
-                  <ConsoleWarning>{micError()}</ConsoleWarning>
+                <Show when={micRefused()}>
+                  <ConsoleWarning>{micRefusedLine()}</ConsoleWarning>
                   {EAR_LAB_WITH_MERC ? (
                     <Show when={nativeShellApi()?.openAppSettings}>
                       {(openSettings) => (
                         <ConsoleLink onClick={() => void openSettings()()}>
-                          Open Settings
+                          {ROOM_KIT.openSettings}
                         </ConsoleLink>
                       )}
                     </Show>
                   ) : null}
                   <ConsoleLink onClick={() => void useTapInstead()}>
-                    Use Tap instead
+                    {HOME_DRILL.useTap}
                   </ConsoleLink>
                 </Show>
               </ConsoleStack>
@@ -655,7 +705,7 @@ export function HomeDrill(props: HomeDrillProps): JSX.Element {
                   mic={sungMicState(phase())}
                   level={() => levelFromRms(f0?.latestLevel() ?? 0)}
                   state={phase() === 'answer' ? 'armed' : 'sounding'}
-                  label={leadWord('Listening')}
+                  label={leadWord(HOME_DRILL.mic('answer'))}
                   icon={
                     phase() === 'answer' ? <IconMic size={20} /> : undefined
                   }
@@ -684,7 +734,7 @@ export function HomeDrill(props: HomeDrillProps): JSX.Element {
                   <StagePad
                     keycap={copy.keycaps?.[i()] ?? String(degree.degree)}
                     label={degreeLabel(degree)}
-                    sub={degree.solfege}
+                    sub={syllableUnder(degree.solfege)}
                     state={padState(degree.degree)}
                     disabled={
                       phase() !== 'answer' || controller.mode() === 'mic'
@@ -730,19 +780,7 @@ export function HomeDrill(props: HomeDrillProps): JSX.Element {
               <Show when={earVsVoice()}>
                 {(line) => <PlateLine>{line()}</PlateLine>}
               </Show>
-              <OutcomeDots
-                outcomes={result().outcomes.map((outcome) => ({
-                  correct: outcome.correct,
-                  skipped: !outcome.correct && outcome.answered === 0,
-                  title: `Degree ${labelOf(outcome.degree)}${
-                    outcome.correct
-                      ? ''
-                      : outcome.answered === 0
-                        ? ' (skipped)'
-                        : ` (answered ${labelOf(outcome.answered)})`
-                  }`,
-                }))}
-              />
+              <OutcomeDots outcomes={result().outcomes.map(markOf)} />
             </EndPlate>
           )}
         </Show>

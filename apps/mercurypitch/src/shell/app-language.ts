@@ -5,12 +5,14 @@
 // BEFORE THE FIRST FRAME. main.tsx awaits `prepareLocale()` once storage
 // has hydrated and before it renders: the stored choice is read, the phone
 // asked for its language where the choice follows it, and the language's
-// catalogs loaded, so the first frame is already in that language. A build
-// whose only complete language is English, and where no other was chosen
-// (every store build), asks nothing, loads nothing and sets no timer: it
-// answers English at once. Past 1,500 ms the app is drawn in English, and
-// switches when the catalogs arrive. A catalog that fails to load says so
-// once (copy.ts `loadLocale`), and its surface reads in English.
+// catalogs loaded, so the first frame is already in that language. The
+// table of the badges' names comes with them, which English never reads
+// (mark-words.ts). A build whose only complete language is English, and
+// where no other was chosen (every store build), asks nothing, loads
+// nothing and sets no timer: it answers English at once. Past 1,500 ms the
+// app is drawn in English, and switches when the catalogs arrive. A catalog
+// that fails to load says so once (copy.ts `loadLocale`), and its surface
+// reads in English.
 //
 // A CHANGE (`chooseLanguage`, from the Language screen and from the
 // Developer screen's preview) loads the new language, then draws the app
@@ -37,6 +39,7 @@ import { untrack } from 'solid-js'
 import { loadLocale } from '@/lib/i18n/copy'
 import type { Locale } from '@/lib/i18n/locale'
 import { appLocale } from '@/lib/i18n/locale'
+import { loadMarkWords } from '@/lib/mark-words'
 import type { LanguageChoice } from '@/stores/locale-store'
 import { applyLanguageChoice, choiceNeedsDevice, deviceDecides, followedLocale, setLanguageChoice, wantedLocale, } from '@/stores/locale-store'
 import { deviceLanguageTags } from '../infrastructure/device-language'
@@ -49,7 +52,7 @@ export const LOCALE_DEADLINE_MS = 1500
 export interface LanguageSources {
   /** The device's languages, most wanted first (device-language.ts). */
   deviceTags?: () => Promise<readonly string[]>
-  /** Loads a language's catalogs, and never rejects (copy.ts). */
+  /** Loads a language's catalogs, and never rejects (`loadLanguage`). */
   load?: (locale: Locale) => Promise<void>
 }
 
@@ -87,6 +90,15 @@ export function takeChoiceFocus(): LanguageChoice | null {
   const choice = focusAfterRedraw
   focusAfterRedraw = null
   return choice
+}
+
+/**
+ * Load a language: the table of the marks' names first, because a catalog
+ * is loaded for the words that are here already (copy.ts `loadLocale`).
+ */
+async function loadLanguage(locale: Locale): Promise<void> {
+  if (locale !== 'en') await loadMarkWords()
+  await loadLocale(locale)
 }
 
 /** `<html lang>` names the language shown, for the screen readers. */
@@ -143,7 +155,7 @@ export async function prepareLocale(
 ): Promise<Locale> {
   const {
     deviceTags = deviceLanguageTags,
-    load = loadLocale,
+    load = loadLanguage,
     deadlineMs = LOCALE_DEADLINE_MS,
   } = sources
   const mine = turn
@@ -200,7 +212,7 @@ export async function chooseLanguage(
   choice: LanguageChoice,
   sources: LanguageSources = {},
 ): Promise<void> {
-  const { deviceTags = deviceLanguageTags, load = loadLocale } = sources
+  const { deviceTags = deviceLanguageTags, load = loadLanguage } = sources
   turn += 1
   const mine = turn
   setLanguageChoice(choice)

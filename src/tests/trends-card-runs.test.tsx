@@ -105,7 +105,7 @@ describe('TrendsCard counts', () => {
       />
     ))
 
-    expect(screen.getByText('Weekly').previousElementSibling).toHaveTextContent(
+    expect(screen.getByText('Legend').previousElementSibling).toHaveTextContent(
       '2',
     )
     expect(

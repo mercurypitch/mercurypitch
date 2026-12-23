@@ -22,6 +22,7 @@ import { Match, Show, Switch } from 'solid-js'
 import { CheckSmall, Lock, Pause } from '@/components/icons'
 import type { PathView } from './path-view'
 import { nextLabel, PATH_WORDS } from './path-view'
+import { WARM_UP } from './warm-up.messages'
 import styles from './WarmUpPath.module.css'
 
 export interface PathActionsProps {
@@ -128,7 +129,7 @@ function NextRow(props: PathActionsProps): JSX.Element {
           type="button"
           class={`${styles.secondary} ${styles.skip}`}
           onClick={() => props.onSkip()}
-          aria-label={`${PATH_WORDS.skip} ${nextName(props.view)}`}
+          aria-label={WARM_UP.skipStop({ name: nextName(props.view) })}
           data-testid="warm-up-skip"
         >
           {PATH_WORDS.skip}

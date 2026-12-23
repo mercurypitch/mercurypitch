@@ -10,11 +10,14 @@ import { countActivity } from '@/db/services/user-activity-service'
 import type { VoiceprintRecord } from '@/db/services/voiceprint-service'
 import type { StoredChallengeTrace } from '@/features/challenges/challenge-trace'
 import { activityByDay, localDayKey, } from '@/features/practice-intelligence/practice-activity'
+import { formatHundredths, formatPlain } from '@/lib/i18n/format'
+import { markLine, markName } from '@/lib/mark-words'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
+import { PROGRESS_COVERAGE } from './progress-coverage.messages'
+import { PROGRESS_MOMENT } from './progress-moment.messages'
+import { PROGRESS_SESSION_LIMIT } from './session-limit'
 
 export const PROGRESS_HISTORY_WEEKS = 13
-/** Safety ceiling for the paginated Progress history read. */
-export const PROGRESS_SESSION_LIMIT = 5_000
 export const PROGRESS_RECENT_HISTORY_LIMIT = 12
 export const PROGRESS_SCORE_TREND_LIMIT = 24
 const MAX_MEASURED_DURATION_MS = 86_400_000
@@ -266,6 +269,10 @@ export interface ProgressCoverageLabel {
     | 'recognition'
     | 'duration'
   status: ProgressCoverageStatus
+  /**
+   * In the app's language where a screen draws it, read each time it is
+   * asked for. Nothing draws the others, and they stay in English.
+   */
   label: string
   detail: string
 }
@@ -286,6 +293,11 @@ export interface ProgressOneMoment {
   kind: ProgressOneMomentKind
   /** 1 is the strongest story. Empty state has no ranked candidate. */
   priority: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | null
+  /**
+   * What a share card claims, and the line under it. The app's own words
+   * among them are getters, so that a moment follows a change of language:
+   * copy one with `momentOf`, never by spreading it.
+   */
   headline: string
   detail: string
   occurredAt: string | null
@@ -765,20 +777,29 @@ export function challengeIdForRecord(
 }
 
 function signed(value: number): string {
-  return `${value > 0 ? '+' : ''}${value}`
+  return `${value > 0 ? '+' : ''}${formatPlain(value)}`
+}
+
+function changeBy(
+  measure: 'rangeBy' | 'accuracyBy' | 'steadinessBy',
+  value: number,
+): string {
+  return PROGRESS_MOMENT[measure](value, { n: signed(value) })
 }
 
 function voiceprintDetail(growth: ProgressVoiceprintGrowth): string {
   const details: string[] = []
   if (growth.deltas.semitones !== null && growth.deltas.semitones !== 0) {
-    details.push(`${signed(growth.deltas.semitones)} semitones of range`)
+    details.push(changeBy('rangeBy', growth.deltas.semitones))
   }
   if (growth.deltas.accuracy !== null && growth.deltas.accuracy !== 0) {
-    details.push(`${signed(growth.deltas.accuracy)} accuracy`)
+    details.push(changeBy('accuracyBy', growth.deltas.accuracy))
   }
   if (growth.deltas.steadiness !== null && growth.deltas.steadiness !== 0) {
-    details.push(`${signed(growth.deltas.steadiness)} steadiness`)
+    details.push(changeBy('steadinessBy', growth.deltas.steadiness))
   }
+  // Nothing reaches these two, so they stay in English: a voiceprint makes a
+  // moment by a change in one of the three above (buildVoiceprintGrowth).
   if (
     details.length === 0 &&
     growth.deltas.lowMidi !== null &&
@@ -819,9 +840,18 @@ function rankMoments(candidates: readonly Candidate[]): ProgressOneMoment[] {
         ? timeDelta
         : a.stableKey.localeCompare(b.stableKey)
     })
-    .map(({ stableKey: _stableKey, ...moment }) => moment)
+    .map(momentOf)
 }
 
+/** The moment without the key it was ranked by, its words still getters. */
+function momentOf(candidate: Candidate): ProgressOneMoment {
+  const { stableKey: _stableKey, ...moment } =
+    Object.getOwnPropertyDescriptors(candidate)
+  return Object.defineProperties({}, moment) as ProgressOneMoment
+}
+
+/** Its words stay in English: a card is not made of it, and the page says
+ *  its own (progress-view-model.ts). */
 function emptyMoment(): ProgressOneMoment {
   return {
     kind: 'empty',
@@ -851,8 +881,13 @@ function buildMomentCandidates(input: {
       kind: 'milestone',
       priority: 1,
       stableKey: latestMilestone.id,
-      headline: `${latestMilestone.name} unlocked`,
-      detail: latestMilestone.description,
+      get headline() {
+        const name = markName(latestMilestone.name)
+        return PROGRESS_MOMENT.unlocked({ name })
+      },
+      get detail() {
+        return markLine(latestMilestone.name, latestMilestone.description)
+      },
       occurredAt: latestMilestone.occurredAt,
       milestone: latestMilestone,
     })
@@ -869,8 +904,13 @@ function buildMomentCandidates(input: {
       kind: 'personal-best',
       priority: 2,
       stableKey: newestPersonalBest.recordId,
-      headline: `A new best on ${newestPersonalBest.melodyName}`,
-      detail: `Up ${newestPersonalBest.improvement ?? 0} points from your previous best.`,
+      get headline() {
+        return PROGRESS_MOMENT.best({ name: newestPersonalBest.melodyName })
+      },
+      get detail() {
+        const by = newestPersonalBest.improvement ?? 0
+        return PROGRESS_MOMENT.bestBy(by, { n: formatPlain(by) })
+      },
       occurredAt: newestPersonalBest.occurredAt,
       recordId: newestPersonalBest.recordId,
       score: newestPersonalBest.score,
@@ -886,8 +926,12 @@ function buildMomentCandidates(input: {
       kind: 'voiceprint-growth',
       priority: 3,
       stableKey: input.voiceprintGrowth.latest?.id ?? 'voiceprint',
-      headline: 'Your voiceprint moved',
-      detail: voiceprintDetail(input.voiceprintGrowth),
+      get headline() {
+        return PROGRESS_MOMENT.voiceMoved
+      },
+      get detail() {
+        return voiceprintDetail(input.voiceprintGrowth)
+      },
       occurredAt: input.voiceprintGrowth.latest?.takenAt ?? null,
       voiceprintGrowth: input.voiceprintGrowth,
     })
@@ -899,8 +943,12 @@ function buildMomentCandidates(input: {
       kind: 'consistency',
       priority: 4,
       stableKey: `streak:${consistency}`,
-      headline: `${consistency}-day practice streak`,
-      detail: 'Your current practice rhythm is still active.',
+      get headline() {
+        return PROGRESS_MOMENT.streak(consistency)
+      },
+      get detail() {
+        return PROGRESS_MOMENT.streakLine
+      },
       occurredAt:
         input.newest[0] === undefined ? null : occurredAt(input.newest[0]),
     })
@@ -927,14 +975,20 @@ function buildMomentCandidates(input: {
       kind: 'challenge',
       priority: 5,
       stableKey: challengeRecord.id,
-      headline:
-        challengeScore === null
-          ? challengeRecord.melodyName
-          : `${challengeScore}% on ${challengeRecord.melodyName}`,
-      detail:
-        sourceOf(challengeRecord) === 'weekly'
-          ? 'Your latest Legend Attempt.'
-          : 'Your latest challenge attempt.',
+      get headline() {
+        const name = challengeRecord.melodyName
+        return challengeScore === null
+          ? name
+          : PROGRESS_MOMENT.scored({
+              percent: formatHundredths(challengeScore),
+              name,
+            })
+      },
+      get detail() {
+        return PROGRESS_MOMENT.challengeLine(
+          sourceOf(challengeRecord) === 'weekly' ? 'weekly' : 'challenge',
+        )
+      },
       occurredAt: occurredAt(challengeRecord),
       recordId: challengeRecord.id,
       score: challengeScore ?? undefined,
@@ -959,17 +1013,22 @@ function buildMomentCandidates(input: {
     returnCandidate !== undefined &&
     returnCandidate.record.id === input.newest[0]?.id
   ) {
+    const { record, gapDays } = returnCandidate
     candidates.push({
       kind: 'return',
       priority: 6,
-      stableKey: returnCandidate.record.id,
-      headline: 'You came back',
-      detail: `This practice followed a ${returnCandidate.gapDays}-day gap.`,
-      occurredAt: occurredAt(returnCandidate.record),
-      recordId: returnCandidate.record.id,
-      score: scoreOf(returnCandidate.record) ?? undefined,
-      source: sourceOf(returnCandidate.record),
-      returnGapDays: returnCandidate.gapDays,
+      stableKey: record.id,
+      get headline() {
+        return PROGRESS_MOMENT.cameBack
+      },
+      get detail() {
+        return PROGRESS_MOMENT.cameBackLine(gapDays)
+      },
+      occurredAt: occurredAt(record),
+      recordId: record.id,
+      score: scoreOf(record) ?? undefined,
+      source: sourceOf(record),
+      returnGapDays: gapDays,
     })
   }
 
@@ -980,10 +1039,13 @@ function buildMomentCandidates(input: {
       kind: 'latest-attempt',
       priority: 7,
       stableKey: latest.id,
-      headline:
-        latestScore === null
-          ? 'Latest recorded practice'
-          : `Latest practice: ${latestScore}%`,
+      get headline() {
+        return latestScore === null
+          ? PROGRESS_MOMENT.latest
+          : PROGRESS_MOMENT.latestScored({
+              percent: formatHundredths(latestScore),
+            })
+      },
       detail: latest.melodyName,
       occurredAt: occurredAt(latest),
       recordId: latest.id,
@@ -1004,11 +1066,14 @@ function buildMomentCandidates(input: {
       kind: 'voiceprint-reading',
       priority: 8,
       stableKey: reading.id,
-      headline:
-        reading.twin === null
-          ? 'Your voiceprint is saved'
-          : `You share a range with ${reading.twin}`,
-      detail: readingDetail(reading),
+      get headline() {
+        return reading.twin === null
+          ? PROGRESS_MOMENT.voiceSaved
+          : PROGRESS_MOMENT.voiceTwin({ singer: reading.twin })
+      },
+      get detail() {
+        return readingDetail(reading)
+      },
       occurredAt: reading.takenAt,
       voiceprintGrowth: input.voiceprintGrowth,
     })
@@ -1021,7 +1086,10 @@ function readingDetail(reading: VoiceprintRecord): string {
   const { lowMidi, highMidi } = reading.summary
   return lowMidi == null || highMidi == null
     ? ''
-    : `Range ${midiToNoteNameOctave(lowMidi)}-${midiToNoteNameOctave(highMidi)}`
+    : PROGRESS_MOMENT.voiceRange({
+        low: midiToNoteNameOctave(lowMidi),
+        high: midiToNoteNameOctave(highMidi),
+      })
 }
 
 function buildCoverage(input: {
@@ -1048,20 +1116,29 @@ function buildCoverage(input: {
     {
       id: 'sessions',
       status: sessionsStatus,
-      label: !input.availability.sessions
-        ? 'Scored session history unavailable'
-        : input.sessionsCapped
-          ? input.sessionsAvailable === null
-            ? `Latest ${input.sessionsLoaded} scored sessions`
-            : `Latest ${input.sessionsLoaded} of ${input.sessionsAvailable} scored sessions`
-          : 'All scored sessions currently available',
-      detail:
-        'Session, exercise, challenge and weekly results share this record source.',
+      get label() {
+        const loaded = input.sessionsLoaded
+        return !input.availability.sessions
+          ? PROGRESS_COVERAGE.sessionsUnavailable
+          : input.sessionsCapped
+            ? input.sessionsAvailable === null
+              ? PROGRESS_COVERAGE.sessionsLatest(loaded)
+              : PROGRESS_COVERAGE.sessionsLatestOf(input.sessionsAvailable, {
+                  n: formatPlain(input.sessionsAvailable),
+                  loaded: formatPlain(loaded),
+                })
+            : PROGRESS_COVERAGE.sessions
+      },
+      get detail() {
+        return PROGRESS_COVERAGE.sessionsSource
+      },
     },
     {
       id: 'rhythm',
       status: input.availability.sessions ? 'windowed' : 'unavailable',
-      label: '13 calendar weeks',
+      get label() {
+        return PROGRESS_COVERAGE.weeks
+      },
       detail: 'Practice days use the device local date of each scored session.',
     },
     {
@@ -1087,13 +1164,15 @@ function buildCoverage(input: {
             ? 'available'
             : 'windowed'
           : 'conditional',
-      label: !input.availability.voiceprints
-        ? 'Voiceprint history unavailable'
-        : !input.voiceprintsComplete && input.hasVoiceprints
-          ? input.voiceprintsAvailable === null
-            ? `Latest ${input.voiceprintsLoaded} measured voiceprints`
-            : `Latest ${input.voiceprintsLoaded} of ${input.voiceprintsAvailable} measured voiceprints`
-          : 'Measured voiceprints',
+      get label() {
+        return !input.availability.voiceprints
+          ? PROGRESS_COVERAGE.voiceprintsUnavailable
+          : !input.voiceprintsComplete && input.hasVoiceprints
+            ? input.voiceprintsAvailable === null
+              ? `Latest ${input.voiceprintsLoaded} measured voiceprints`
+              : `Latest ${input.voiceprintsLoaded} of ${input.voiceprintsAvailable} measured voiceprints`
+            : 'Measured voiceprints'
+      },
       detail:
         'Growth appears only when both the first and latest metric exist.',
     },
@@ -1104,22 +1183,26 @@ function buildCoverage(input: {
         : input.activityComplete
           ? 'conditional'
           : 'windowed',
-      label: !input.availability.activity
-        ? 'Account activity unavailable'
-        : !input.activityComplete && input.activityLoaded > 0
-          ? input.activityAvailable === null
-            ? `Latest ${input.activityLoaded} account activities`
-            : `Latest ${input.activityLoaded} of ${input.activityAvailable} account activities`
-          : 'Registered-account activity',
+      get label() {
+        return !input.availability.activity
+          ? PROGRESS_COVERAGE.activityUnavailable
+          : !input.activityComplete && input.activityLoaded > 0
+            ? input.activityAvailable === null
+              ? `Latest ${input.activityLoaded} account activities`
+              : `Latest ${input.activityLoaded} of ${input.activityAvailable} account activities`
+            : 'Registered-account activity'
+      },
       detail:
         'Playlists, karaoke, stems, melodies and Ascent acts are not stored while signed out.',
     },
     {
       id: 'recognition',
       status: input.availability.account ? 'conditional' : 'unavailable',
-      label: input.availability.account
-        ? 'Earned badges and achievements'
-        : 'Earned marks unavailable',
+      get label() {
+        return input.availability.account
+          ? 'Earned badges and achievements'
+          : PROGRESS_COVERAGE.marksUnavailable
+      },
       detail:
         'Only saved badge and achievement records appear on the milestone shelf.',
     },
@@ -1131,12 +1214,13 @@ function buildCoverage(input: {
           : input.duration.measuredSessions > 0
             ? 'conditional'
             : 'unavailable',
-      label:
-        input.duration.completeTotalMs !== null
+      get label() {
+        return input.duration.completeTotalMs !== null
           ? 'Measured practice time available'
           : input.duration.measuredSessions > 0
             ? `Measured time on ${input.duration.measuredSessions} of ${input.duration.totalLoadedSessions} loaded sessions`
-            : 'Practice minutes not shown',
+            : PROGRESS_COVERAGE.minutesNotShown
+      },
       detail:
         input.duration.completeTotalMs !== null
           ? 'Every available scored session carries measured duration.'

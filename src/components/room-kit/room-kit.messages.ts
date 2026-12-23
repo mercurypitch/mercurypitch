@@ -91,7 +91,9 @@ export type RoomKitMessages = typeof EN
  * a Spanish sample's average character, in the slot's font.
  *
  *   again, done   a result's two buttons, side by side: 167 px each, in
- *                 Inter 600 at 17 px (8.54 px a character)
+ *                 Inter 600 at 17 px (8.54 px a character), and the Legend
+ *                 room's, 140 px each in Inter 600 at 16 px (8.04 px): the
+ *                 smaller
  *   openSettings, tryAgain
  *                 the mic's way back: alone, the row's 356 px; side by
  *                 side once a trip to Settings changed nothing, 167 px
@@ -109,8 +111,8 @@ export type RoomKitMessages = typeof EN
  *                 300 px in Inter 600 at 18 px (9.04 px)
  */
 const BUDGETS = {
-  again: 19,
-  done: 19,
+  again: 17,
+  done: 17,
   openSettings: 19,
   tryAgain: 19,
   skipStop: 16,
@@ -122,6 +124,6 @@ const BUDGETS = {
 export const ROOM_KIT = /* @__PURE__ */ defineCopy(
   'i18n:room-kit',
   EN,
-  {},
+  { es: () => import('./room-kit.messages.es') },
   { budgets: BUDGETS },
 )

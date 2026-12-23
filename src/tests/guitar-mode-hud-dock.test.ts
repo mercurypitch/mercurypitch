@@ -86,7 +86,7 @@ describe('the dock', () => {
     expect(page).toContain('GUITAR_MODE_HUD_LABELS')
     expect(page).toContain('<span>{modeHudLabel()}</span>')
     for (const mode of ['noteQuiz', 'earTraining', 'transcriptionTrainer']) {
-      expect(page).toContain(`${mode}: '`)
+      expect(page).toContain(`GUITAR_MODES.hud('${mode}')`)
     }
   })
 
@@ -102,6 +102,46 @@ describe('the dock', () => {
 
   it('uses an icon component rather than a character', () => {
     expect(page).toContain('<ChevronDown size={16} />')
+  })
+})
+
+describe('a row that is wider than the phone', () => {
+  // On one line at 390 px, Melody's score stood on two lines and its list of
+  // lengths was a sliver with no word in it, and Transcribe's "No Loop" ran
+  // past the edge of the screen. At 320 px the quiz's counts broke in two.
+  it('may take a second line', () => {
+    for (const row of [
+      '.gp-quiz-hud',
+      '.gp-transcription-hud',
+      '.gp-transcription-right',
+      '.gp-callresponse-hud',
+      '.gp-caged-hud',
+      '.gp-singtofret-hud',
+      '.gp-chordprog-hud',
+      '.gp-tt-hud',
+      '.gp-tt-right',
+    ]) {
+      expect(ruleBody(css, `\n${row}`), row).toContain('flex-wrap: wrap')
+    }
+  })
+
+  it('keeps each label of the two fullest on one line', () => {
+    for (const words of [
+      '.gp-transcription-label',
+      '.gp-transcription-score',
+      '.gp-tt-label',
+      '.gp-tt-progress',
+      '.gp-tt-score',
+      '.gp-tt-speed-label',
+    ]) {
+      expect(ruleBody(css, `\n${words}`), words).toContain(
+        'white-space: nowrap',
+      )
+    }
+  })
+
+  it('lets the speed slider give way to the button beside it', () => {
+    expect(ruleBody(css, '\n.gp-tt-speed-slider')).toContain('min-width: 0')
   })
 })
 
@@ -140,5 +180,21 @@ describe('the phone block', () => {
 
   it('respects a reduced-motion preference', () => {
     expect(css).toContain('@media (prefers-reduced-motion: reduce)')
+  })
+})
+
+describe('the box under the dock', () => {
+  it('is as tall as the tuner and the riff tracker, for the page to scroll', () => {
+    // The box hides what is taller than it is, and only the page scrolls. At
+    // a height of its own it cut off the tuner's reading on a phone held
+    // sideways, with no way to bring it up.
+    const holds = ruleBody(css, '#guitar-fretboard-container.gp-holds-panel')
+    expect(holds).toContain('flex: 1 0 auto')
+    expect(ruleBody(css, '#guitar-fretboard-container')).toContain(
+      'overflow: hidden',
+    )
+    expect(ruleBody(css, '#guitar-practice-panel')).toContain(
+      'overflow-y: auto',
+    )
   })
 })

@@ -14,6 +14,7 @@ import type { DemoCue as KitDemoCue, DemoMark as KitDemoMark, DemoTimeline, } fr
 import { demoMarkAt, planDemo } from '@/components/demo-kit/demo-plan'
 import { DEMO_WORDS } from '@/components/demo-kit/demo-words'
 import type { HoldEventType } from '@/lib/hold/hold-engine'
+import { LONG_NOTE_DEMO } from './demo-cues.messages'
 import type { DemoTake } from './demo-script'
 import { demoTake } from './demo-script'
 
@@ -104,39 +105,44 @@ export const DEMO_BEATS = {
   afterOn: 2.2,
 } as const
 
+/** The room's own words beside the kit's, each read where it is drawn. */
+const OWN_WORDS = {
+  get fast(): string {
+    return LONG_NOTE_DEMO.fast
+  },
+  get fastLabel(): string {
+    return LONG_NOTE_DEMO.fastLabel
+  },
+  get micHint(): string {
+    return LONG_NOTE_DEMO.micHint
+  },
+}
+
 /**
  * The demo's words: the kit's (demo-kit demo-words.ts), with the pill's
- * fast-forward and a mic hint of the room's own. No em dashes;
- * "practice", never "practise".
+ * fast-forward and a mic hint of the room's own (demo-cues.messages.ts).
+ * The kit's getters are copied as getters, so every word is still read in
+ * the app's language where it is drawn: a spread would read each one
+ * once, as the module loads, in English.
  */
-export const DEMO_COPY = {
-  ...DEMO_WORDS,
-  fast: '4x',
-  fastLabel: 'Four times faster',
-  micHint: 'Tap the mic, then hold your note.',
-} as const
+export const DEMO_COPY = Object.defineProperties(
+  {},
+  {
+    ...Object.getOwnPropertyDescriptors(DEMO_WORDS),
+    ...Object.getOwnPropertyDescriptors(OWN_WORDS),
+  },
+) as typeof DEMO_WORDS & typeof OWN_WORDS
 
-/** A tooltip's words. `own` is false when the room has no note yet. */
+/**
+ * A tooltip's words, in the app's language (demo-cues.messages.ts). `own`
+ * is false when the room has no note yet. The breath's stays one line:
+ * under the timer it clears the lantern's handle at 360 px.
+ */
 export function demoCueText(id: DemoCueId, note: string, own: boolean): string {
-  switch (id) {
-    case 'line':
-      return own
-        ? `This line is your note: ${note}.`
-        : `This line is the note: ${note}.`
-    case 'stops':
-      return 'Off the line, it stops filling.'
-    // One line: under the timer it clears the lantern's handle at 360 px.
-    case 'breath':
-      return 'A breath ends the note.'
-    case 'fills':
-      return 'Stay on the line and it keeps filling.'
-    case 'twelve':
-      return '12 seconds on the line fill it halfway.'
-    case 'steady':
-      return 'Then the top fills by how steady you sing.'
-    case 'score':
-      return 'Steadier holds score higher.'
-  }
+  if (id !== 'line') return LONG_NOTE_DEMO[id]
+  return own
+    ? LONG_NOTE_DEMO.lineYours({ note })
+    : LONG_NOTE_DEMO.lineNote({ note })
 }
 
 export interface LongNoteDemoPlan extends DemoTimeline<DemoCueId, DemoTake> {

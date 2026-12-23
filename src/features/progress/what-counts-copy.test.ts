@@ -4,13 +4,14 @@
 
 import { describe, expect, it } from 'vitest'
 import { RUN_KINDS } from './run-kinds'
-import { WHAT_COUNTS_LEDE, WHAT_COUNTS_SECTIONS, whatCountsMarkdown, } from './what-counts-copy'
+import { WHAT_COUNTS } from './what-counts.messages'
+import { WHAT_COUNTS_SECTIONS, whatCountsMarkdown } from './what-counts-copy'
 
 describe('whatCountsMarkdown', () => {
   const markdown = whatCountsMarkdown()
 
   it('opens with the same lede the in-app guide shows', () => {
-    expect(markdown).toContain(WHAT_COUNTS_LEDE)
+    expect(markdown).toContain(WHAT_COUNTS.lede)
   })
 
   it('lists every run kind with its own blurb', () => {
@@ -42,6 +43,6 @@ describe('whatCountsMarkdown', () => {
     for (const section of WHAT_COUNTS_SECTIONS) {
       expect(section.body).not.toMatch(/[*_`#]/)
     }
-    expect(WHAT_COUNTS_LEDE).not.toMatch(/[*_`#]/)
+    expect(WHAT_COUNTS.lede).not.toMatch(/[*_`#]/)
   })
 })

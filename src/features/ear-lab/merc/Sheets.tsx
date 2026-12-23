@@ -9,12 +9,17 @@ import { createUniqueId, For, onCleanup, onMount, Show } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import { MercPresence } from '@/components/room-kit/MercPresence'
 import { IconCheck, IconClose } from '@/features/ear-lab/ear-icons'
+import { EAR_ROOM } from '@/features/ear-lab/ear-room.messages'
 import { useEarRoom } from '@/features/ear-lab/ear-room-context'
 import { CLICK_VOICES, EAR_VOLUME, formatEarVolume, } from '@/features/ear-lab/ear-sound'
+import { RHYTHM_DRILLS } from '@/features/ear-lab/rhythm-drills.messages'
 import { RulersNote } from '@/features/ear-lab/RulersNote'
 import { MicLatencyWizard } from '@/features/mic-feedback/MicLatencyWizard'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { micLatencyMs } from '@/stores/mic-latency-store'
+import { DRILL_ROOM } from './drill-room.messages'
 import { IconDoor, IconGlass, IconHeadphones, IconOnce, IconTracks, } from './merc-icons'
+import { MERC_LINES } from './merc-lines.messages'
 import styles from './room.module.css'
 import { mercStill } from './stills'
 
@@ -118,7 +123,7 @@ export function HelpSheet(props: {
           <button
             type="button"
             class={styles.round}
-            aria-label="Close"
+            aria-label={EAR_ROOM.close}
             onClick={() => props.onClose()}
           >
             <IconClose size={18} />
@@ -128,7 +133,7 @@ export function HelpSheet(props: {
         <Show when={props.description}>
           {(description) => (
             <div class={styles.sheetSection}>
-              <p class={styles.sheetKicker}>The instrument</p>
+              <p class={styles.sheetKicker}>{DRILL_ROOM.instrument}</p>
               <Show when={props.measures}>
                 {(measures) => <p class={styles.sheetMeasures}>{measures()}</p>}
               </Show>
@@ -138,7 +143,7 @@ export function HelpSheet(props: {
         </Show>
 
         <div class={styles.sheetSection}>
-          <p class={styles.sheetKicker}>Sound</p>
+          <p class={styles.sheetKicker}>{DRILL_ROOM.sound}</p>
           <label class={styles.slider}>
             <input
               type="range"
@@ -146,7 +151,7 @@ export function HelpSheet(props: {
               max={EAR_VOLUME.max}
               step={EAR_VOLUME.step}
               value={room.volume()}
-              aria-label="Stage volume"
+              aria-label={EAR_ROOM.volumeName}
               aria-valuetext={formatEarVolume(room.volume())}
               data-testid="merc-volume"
               onInput={(event) =>
@@ -157,7 +162,7 @@ export function HelpSheet(props: {
           </label>
           <Show when={CLICK_DRILLS.has(props.drillId)}>
             <p class={styles.sheetText} id={`${titleId}-click`}>
-              The click
+              {DRILL_ROOM.click}
             </p>
             <div
               class={styles.choiceRow}
@@ -184,13 +189,15 @@ export function HelpSheet(props: {
 
         <Show when={TAP_DRILLS.has(props.drillId)}>
           <div class={styles.sheetSection}>
-            <p class={styles.sheetKicker}>Round trip</p>
+            <p class={styles.sheetKicker}>{DRILL_ROOM.roundTrip}</p>
             <p class={styles.sheetText}>
               <Show
                 when={micLatencyMs() > 0}
-                fallback="Not measured yet: taps are taken raw."
+                fallback={DRILL_ROOM.roundTripUnknown}
               >
-                Round trip {Math.round(micLatencyMs())} ms comes off every tap.
+                {withSlots(RHYTHM_DRILLS.roundTrip(slots('ms')), {
+                  ms: () => Math.round(micLatencyMs()),
+                })}
               </Show>
             </p>
             <MicLatencyWizard onClose={() => undefined} />
@@ -198,7 +205,7 @@ export function HelpSheet(props: {
         </Show>
 
         <div class={styles.sheetSection} data-section="rulers">
-          <p class={styles.sheetKicker}>Why no percent</p>
+          <p class={styles.sheetKicker}>{DRILL_ROOM.whyNoPercent}</p>
           <div class={styles.sheetText}>
             <RulersNote />
           </div>
@@ -310,7 +317,7 @@ export function SoundStopped(props: {
             class={styles.danger}
             onClick={() => props.onLeave()}
           >
-            End the run
+            {MERC_LINES.endRun}
           </button>
           <button
             type="button"
@@ -318,7 +325,7 @@ export function SoundStopped(props: {
             data-autofocus
             onClick={() => props.onResume()}
           >
-            Resume
+            {DRILL_ROOM.resume}
           </button>
         </div>
       </section>
@@ -368,7 +375,7 @@ export function CalibrationBefore(props: {
           <button
             type="button"
             class={styles.round}
-            aria-label="Close"
+            aria-label={EAR_ROOM.close}
             onClick={() => props.onLater()}
           >
             <IconClose size={18} />
@@ -377,7 +384,7 @@ export function CalibrationBefore(props: {
         <div class={styles.sheetSection}>
           <SheetMerc line={props.merc} />
         </div>
-        <ul class={styles.terms} aria-label="How calibration works">
+        <ul class={styles.terms} aria-label={DRILL_ROOM.calibrationTerms}>
           <For each={props.terms}>
             {(term, i) => {
               return (

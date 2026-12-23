@@ -12,7 +12,9 @@
 import type { JSX } from 'solid-js'
 import { createMemo, For, Show } from 'solid-js'
 import type { FacultyId } from '@/lib/ear/drills'
+import { formatDate } from '@/lib/i18n/format'
 import { calibrationHistory, latestCalibration, practiceIndexEstimate, thresholdHistory, } from '@/stores/ear-lab-store'
+import { EAR_HEADLINE } from './ear-headline.messages'
 import styles from './EarLabDashboard.module.css'
 import { EarPath } from './EarPath'
 import { FieldBookCard } from './FieldBookCard'
@@ -70,18 +72,21 @@ const FACULTY_ORDER: FacultyId[] = [
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
 
 function monthLabel(at: number): string {
-  return new Date(at).toLocaleDateString(undefined, { month: 'long' })
+  return formatDate(at, { month: 'long' })
 }
 
 export interface Headline {
   lead: string
   rest: string
+  /** The older bench's third line, which Merc's does not draw: it stays in
+   *  English with that bench. */
   lede: string
 }
 
 /** The coach's line: the number that matters most right now, in its
  *  own unit, and how it has moved. Never a percent, never a streak.
- *  The native tab says the same (features/ear-lab/merc). */
+ *  The native tab says the same (features/ear-lab/merc). Its words are
+ *  messages (ear-headline.messages.ts), read as it is called. */
 export function headline(): Headline {
   const sealed = latestCalibration()
   const runs = calibrationHistory()
@@ -89,10 +94,13 @@ export function headline(): Headline {
     const previous = runs.at(1)
     const rest =
       previous !== undefined
-        ? `In ${monthLabel(previous.at)} it was ${previous.index}.`
-        : `Sealed ${dateLabel(sealed.at)}.`
+        ? EAR_HEADLINE.indexWas({
+            month: monthLabel(previous.at),
+            index: previous.index,
+          })
+        : EAR_HEADLINE.sealed({ date: dateLabel(sealed.at) })
     return {
-      lead: `Index ${sealed.index}.`,
+      lead: EAR_HEADLINE.index({ index: sealed.index }),
       rest,
       lede: 'Your ear, in units that cannot flatter you. The mercury moves only when a sealed calibration says so.',
     }
@@ -106,17 +114,19 @@ export function headline(): Headline {
       earliest !== undefined &&
       earliest !== latest &&
       latest.at - earliest.at >= WEEK_MS
-        ? `In ${monthLabel(earliest.at)} it was ${Math.round(earliest.value)}.`
-        : 'Run a calibration to mark the glass.'
+        ? EAR_HEADLINE.centsWere(Math.round(earliest.value), {
+            month: monthLabel(earliest.at),
+          })
+        : EAR_HEADLINE.unmarked
     return {
-      lead: `${rounded} cent${rounded === 1 ? '' : 's'}.`,
+      lead: EAR_HEADLINE.cents(rounded),
       rest,
       lede: 'The finest gap your ear still resolves. Practice draws the fainter line; only a sealed calibration marks the glass.',
     }
   }
   return {
-    lead: 'Nothing measured yet.',
-    rest: 'Two minutes on Hairline is a first reading.',
+    lead: EAR_HEADLINE.nothing,
+    rest: EAR_HEADLINE.nothingNext,
     lede: 'Your ear, in units that cannot flatter you. The mercury moves only when a sealed calibration says so.',
   }
 }

@@ -23,15 +23,20 @@
 
 import type { JSX } from 'solid-js'
 import { For, Match, Show, Switch } from 'solid-js'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import { dateLabel } from '@/features/ear-lab/instruments'
 import type { PlateSlip, PracticePlate, RatingPlate, RoomPlate, ThresholdPlate, } from '@/features/ear-lab/stage-room'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { calibrationHistory } from '@/stores/ear-lab-store'
 import { Glass } from './Glass'
 import { useEntryClock } from './lit/clock'
 import { easeOut, lerp, progress } from './lit/draw'
 import { countedLevel, LitStaircase, LitTracks, STAIRS_MS, TRACKS_MS, } from './lit/LitStaircase'
 import { byTrack, staircaseMisses } from './lit/staircase'
-import { comparedLine, directionWord, INDEX_MEANING, MEANING, practiseLabel, ratingMoveLine, roundsLine, SEALED_SMALL_PRINT, sealedMoveLine, staircaseSlipLine, staircaseStats, timesWord, tracksLine, untouchedLine, } from './merc-lines'
+import { comparedLine, directionWord, MEANING, practiseLabel, ratingMoveLine, roundsLine, sealedMoveLine, staircaseSlipLine, staircaseStats, timesWord, tracksLine, untouchedLine, } from './merc-lines'
+import { MERC_LINES } from './merc-lines.messages'
+import { MERCURY_INDEX } from './mercury-index.messages'
+import { EAR_PLATE } from './plate.messages'
 import styles from './plate.module.css'
 import roomStyles from './room.module.css'
 
@@ -62,25 +67,25 @@ export function ThresholdPlateView(props: {
     )
   }
   const misses = () => staircaseMisses(stairs(), props.plate.lowerIsBetter)
+  /** What the run was, as its badge says it. */
+  const badge = (): string => {
+    if (props.plate.calibration) return EAR_PLATE.run('sealed')
+    if (props.short) return EAR_PLATE.run('short')
+    return EAR_PLATE.run(props.plate.provisional ? 'provisional' : 'practice')
+  }
   return (
     <section
       class={styles.plate}
-      aria-label="Reading"
+      aria-label={EAR_PLATE.reading}
       role="status"
       data-testid="ear-stage-plate"
       data-plate="threshold"
     >
       <div class={styles.kickerRow}>
-        <p class={styles.kicker}>{value() === null ? 'Stopped' : 'Reading'}</p>
-        <span class={styles.badge}>
-          {props.plate.calibration
-            ? 'Sealed calibration'
-            : props.short
-              ? 'Provisional · short run'
-              : props.plate.provisional
-                ? 'Practice · provisional'
-                : 'Practice'}
-        </span>
+        <p class={styles.kicker}>
+          {value() === null ? EAR_PLATE.stopped : EAR_PLATE.reading}
+        </p>
+        <span class={styles.badge}>{badge()}</span>
       </div>
       <p class={styles.value}>
         <span class={styles.number} aria-hidden="true">
@@ -140,7 +145,7 @@ export function ThresholdPlateView(props: {
         {(edge) => (
           <p class={styles.slipPill} data-testid="merc-plate-slips">
             <span class={styles.slipDot} aria-hidden="true" />
-            <span class={styles.slipPillTitle}>Where it slipped</span>
+            <span class={styles.slipPillTitle}>{EAR_PLATE.whereItSlipped}</span>
             <span class={styles.slipPillCount}>
               {staircaseSlipLine({
                 count: misses().count,
@@ -166,6 +171,14 @@ export function ThresholdPlateView(props: {
  *  the tap, then starts it. */
 type PractiseHandler = (start: () => void) => void
 
+/** How a round came out: an id, which names its dot's look and its word. */
+function outcomeKind(
+  outcome: RatingPlate['outcomes'][number],
+): 'right' | 'skipped' | 'missed' {
+  if (outcome.correct) return 'right'
+  return outcome.skipped === true ? 'skipped' : 'missed'
+}
+
 /** The run's answers in order, as dots: right, missed or skipped, the
  *  first `filled` of them lit and the rest still to come. */
 function RunDots(props: {
@@ -174,7 +187,7 @@ function RunDots(props: {
 }): JSX.Element {
   return (
     <Show when={props.outcomes.length > 0}>
-      <div class={styles.dots} role="list" aria-label="Round by round">
+      <div class={styles.dots} role="list" aria-label={EAR_PLATE.roundByRound}>
         <For each={props.outcomes}>
           {(outcome, i) => (
             <span
@@ -188,29 +201,27 @@ function RunDots(props: {
                 [styles.dotSkipped]:
                   i() < props.filled && outcome.skipped === true,
               }}
-              data-dot={
-                i() >= props.filled
-                  ? 'coming'
-                  : outcome.correct
-                    ? 'right'
-                    : outcome.skipped === true
-                      ? 'skipped'
-                      : 'missed'
-              }
+              data-dot={i() >= props.filled ? 'coming' : outcomeKind(outcome)}
               role="listitem"
-              aria-label={`${outcome.title}: ${
-                outcome.correct
-                  ? 'right'
-                  : outcome.skipped === true
-                    ? 'skipped'
-                    : 'missed'
-              }`}
+              aria-label={EAR_PLATE.dot(outcomeKind(outcome), {
+                round: outcome.title,
+              })}
             />
           )}
         </For>
       </div>
     </Show>
   )
+}
+
+/** A slip's two names and the words between them, in the order the language
+ *  has them. The row is a flex line, so each stands an item of its own and
+ *  the gap between them is the row's, not a space's. */
+function slipWords(slip: PlateSlip): JSX.Element[] {
+  return withSlots(EAR_PLATE.heardAs(slots('expected', 'answered')), {
+    expected: () => <span class={styles.slipName}>{slip.expected}</span>,
+    answered: () => <span class={styles.slipHeard}>{slip.answered}</span>,
+  }).map((part) => (typeof part === 'string' ? part.trim() : part))
 }
 
 /** "Where it slipped": the run's slips, counted, the most often first,
@@ -228,15 +239,13 @@ function SlipList(props: {
     <Show when={props.slips.length > 0}>
       <section class={styles.slips} aria-labelledby="merc-slips-title">
         <h2 id="merc-slips-title" class={styles.slipsTitle}>
-          Where it slipped
+          {EAR_PLATE.whereItSlipped}
         </h2>
         <ul class={styles.slipList}>
           <For each={props.slips}>
             {(slip, i) => (
               <li class={styles.slip}>
-                <span class={styles.slipName}>{slip.expected}</span>
-                heard as
-                <span class={styles.slipHeard}>{slip.answered}</span>
+                {slipWords(slip)}
                 <span class={styles.slipCount}>{timesWord(slip.count)}</span>
                 <Show when={i() === offered() ? slip.practise : null}>
                   {(start) => (
@@ -257,6 +266,22 @@ function SlipList(props: {
       </section>
     </Show>
   )
+}
+
+/** What a new rating is still waiting for, with its count a text of its own
+ *  as the line always drew it. */
+function settlingLine(
+  left: number,
+  noun: RatingPlate['settlingNoun'],
+): JSX.Element[] {
+  const at = slots('n')
+  const words =
+    noun === 'calls'
+      ? EAR_PLATE.settlingCalls(left, at)
+      : noun === 'charts'
+        ? EAR_PLATE.settlingCharts(left, at)
+        : EAR_PLATE.settling(left, at)
+  return withSlots(words, { n: () => left })
 }
 
 export function RatingPlateView(props: {
@@ -284,15 +309,15 @@ export function RatingPlateView(props: {
     <>
       <section
         class={styles.plate}
-        aria-label="Reading"
+        aria-label={EAR_PLATE.reading}
         role="status"
         data-testid="ear-stage-plate"
         data-plate="rating"
       >
         <div class={styles.kickerRow}>
-          <p class={styles.kicker}>Reading</p>
+          <p class={styles.kicker}>{EAR_PLATE.reading}</p>
           <span class={styles.badge}>
-            {props.short ? "Today's short run" : 'Rated run'}
+            {EAR_PLATE.run(props.short ? 'today' : 'rated')}
           </span>
         </div>
         <p class={styles.value}>
@@ -313,18 +338,17 @@ export function RatingPlateView(props: {
           </Show>
           <span class={roomStyles.srOnly}>{props.plate.rating}</span>
         </p>
-        <p class={styles.direction}>{props.plate.source} · higher is surer</p>
+        <p class={styles.direction}>
+          {props.plate.source}
+          {` · ${EAR_PLATE.higherIsSurer}`}
+        </p>
         <Show when={MEANING[props.drillId]}>
           {(meaning) => <p class={styles.meaning}>{meaning()}</p>}
         </Show>
         <RunDots outcomes={props.plate.outcomes} filled={filled()} />
         <Show
           when={props.plate.rounds > 0}
-          fallback={
-            <p class={styles.strong}>
-              Stopped before the first answer. Nothing marked.
-            </p>
-          }
+          fallback={<p class={styles.strong}>{EAR_PLATE.stoppedEarly}</p>}
         >
           <p class={styles.strong}>
             {ratingMoveLine(props.plate.rating, props.plate.before)}
@@ -341,8 +365,7 @@ export function RatingPlateView(props: {
         <Show when={props.plate.settling}>
           {(left) => (
             <p class={styles.small}>
-              Provisional: settling for {left()} more{' '}
-              {props.plate.settlingNoun ?? 'answers'}
+              {settlingLine(left(), props.plate.settlingNoun)}
             </p>
           )}
         </Show>
@@ -366,25 +389,32 @@ export function PracticePlateView(props: {
     <>
       <section
         class={styles.plate}
-        aria-label="Practice"
+        aria-label={EAR_PLATE.practice}
         role="status"
         data-testid="ear-stage-plate"
         data-plate="practice"
       >
         <div class={styles.kickerRow}>
-          <p class={styles.kicker}>Practice</p>
-          <span class={styles.badge}>Nothing rated</span>
+          <p class={styles.kicker}>{EAR_PLATE.practice}</p>
+          <span class={styles.badge}>{EAR_PLATE.run('pair')}</span>
         </div>
         <p class={styles.value}>
           <span class={styles.number}>
             {answered() ? props.plate.right : '--'}
           </span>
           <Show when={answered()}>
-            <span class={styles.unit}>of {props.plate.rounds}</span>
+            <span class={styles.unit}>
+              {withSlots(EAR_PLATE.ofRounds(props.plate.rounds, slots('n')), {
+                n: () => props.plate.rounds,
+              })}
+            </span>
           </Show>
         </p>
         <p class={styles.direction}>
-          {props.plate.against[0]} against {props.plate.against[1]}
+          {withSlots(EAR_PLATE.against(slots('first', 'second')), {
+            first: () => props.plate.against[0],
+            second: () => props.plate.against[1],
+          })}
         </p>
         <RunDots
           outcomes={props.plate.outcomes}
@@ -392,14 +422,10 @@ export function PracticePlateView(props: {
         />
         <Show
           when={answered()}
-          fallback={
-            <p class={styles.strong}>
-              Stopped before the first answer. Nothing marked.
-            </p>
-          }
+          fallback={<p class={styles.strong}>{EAR_PLATE.stoppedEarly}</p>}
         >
           <p class={styles.strong}>
-            {untouchedLine(props.plate.source, props.plate.rating)}
+            {untouchedLine(props.plate.owner, props.plate.rating)}
           </p>
           <p class={styles.stats}>
             {roundsLine(
@@ -452,14 +478,14 @@ export function SealedPlateView(props: {
   return (
     <section
       class={styles.plate}
-      aria-label="The sealed reading"
+      aria-label={EAR_PLATE.sealedReading}
       role="status"
       data-testid="ear-stage-plate"
       data-plate="sealed"
     >
       <div class={styles.kickerRow}>
-        <p class={styles.kicker}>Mercury Index</p>
-        <span class={styles.badge}>Sealed</span>
+        <p class={styles.kicker}>{MERCURY_INDEX.name}</p>
+        <span class={styles.badge}>{MERCURY_INDEX.sealed}</span>
       </div>
       <p class={styles.value}>
         <span class={styles.number} aria-hidden="true">
@@ -468,7 +494,7 @@ export function SealedPlateView(props: {
         <span class={roomStyles.srOnly}>{index()}</span>
       </p>
       <p class={styles.strong}>{sealedMoveLine(index(), previous())}</p>
-      <p class={styles.direction}>{INDEX_MEANING}</p>
+      <p class={styles.direction}>{MERC_LINES.indexMeaning}</p>
       <Show when={tracks().some((track) => track.length >= 2)}>
         <div class={styles.chart}>
           <LitTracks
@@ -482,13 +508,27 @@ export function SealedPlateView(props: {
       <Show when={props.plate.value}>
         {(value) => (
           <p class={styles.strong}>
-            {props.faculty}, sealed: {props.plate.format(value())} {unit()}
+            {withSlots(EAR_PLATE.facultySealed(slots('faculty', 'reading')), {
+              faculty: () => props.faculty,
+              reading: () => (
+                <>
+                  {props.plate.format(value())} {unit()}
+                </>
+              ),
+            })}
           </p>
         )}
       </Show>
       <p class={styles.stats}>
-        <Show when={tracksWords() !== ''}>Tracks {tracksWords()} · </Show>
-        {props.plate.trials} questions
+        <Show when={tracksWords() !== ''}>
+          {withSlots(EAR_PLATE.tracks(slots('tracks')), {
+            tracks: tracksWords,
+          })}
+          {' · '}
+        </Show>
+        {withSlots(MERC_LINES.questions(props.plate.trials, slots('n')), {
+          n: () => props.plate.trials,
+        })}
       </p>
       <div class={styles.glassRow}>
         <Glass
@@ -499,7 +539,7 @@ export function SealedPlateView(props: {
           width={314}
         />
       </div>
-      <p class={styles.small}>{SEALED_SMALL_PRINT}</p>
+      <p class={styles.small}>{MERC_LINES.sealedSmallPrint}</p>
     </section>
   )
 }
@@ -598,14 +638,14 @@ export function PlateNext(props: {
               data-testid="merc-plate-done"
               onClick={() => props.onDone()}
             >
-              Done
+              {ROOM_KIT.done}
             </button>
             <button
               type="button"
               class={styles.plain}
               onClick={() => props.onRulers()}
             >
-              What the Index counts
+              {EAR_PLATE.whatIndexCounts}
             </button>
           </>
         }
@@ -626,10 +666,10 @@ export function PlateNext(props: {
             <button
               type="button"
               class={`${styles.plain} ${styles.calibrate}`}
-              aria-label="Calibrate: a sealed run, about 50 questions"
+              aria-label={EAR_PLATE.calibrateName}
               onClick={() => props.onCalibrate()}
             >
-              Calibrate
+              {MERCURY_INDEX.calibrate}
             </button>
           </Show>
           <Show when={props.again}>
@@ -638,7 +678,7 @@ export function PlateNext(props: {
               class={styles.plain}
               onClick={() => props.onAgain()}
             >
-              Run again
+              {EAR_PLATE.runAgain}
             </button>
           </Show>
           <button
@@ -647,7 +687,7 @@ export function PlateNext(props: {
             data-testid="merc-plate-done"
             onClick={() => props.onDone()}
           >
-            Done
+            {ROOM_KIT.done}
           </button>
         </div>
       </Show>

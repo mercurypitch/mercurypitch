@@ -2,7 +2,8 @@
 
 Requirements for what the sync follow-ups added on top of the base
 transfer protocol: the packing notice, a received song arriving playable,
-the multi-send queue, session-state hygiene, and the send list. The base
+the multi-send queue, session-state hygiene, the send list, and what two
+devices that speak two languages tell each other. The base
 protocol (manifest + hashed parts, pull, retry, timeouts) is specified by
 its tests in `sync-protocol.test.ts`; this file covers the behaviours
 layered onto it by `docs/plans/device-sync-followups.md`.
@@ -179,13 +180,26 @@ _Tests:_ `sync-store` — the "every way a send can be refused" table;
 
 ## The send list — `REQ-SYNC-018..022`
 
-### REQ-SYNC-018 — Only songs that can travel are offered
+### REQ-SYNC-018 — Only songs that can travel are offered, and the rest say why
 
-The send list shall offer only completed sessions that carry a content
-hash — the hash is the song's identity on the far device, and without it
-dedupe cannot answer "already have it".
-_Tests:_ `SyncDevicesModal` — "offers only songs that carry a content
-hash".
+The send list shall offer for sending only completed sessions that carry
+a content hash, since the hash is the song's identity on the far device
+and without it dedupe cannot answer "already have it". **WHEN** a
+completed song of the singer's own has no hash, the list shall show it
+below the songs that can go, with no tick box, its Send disabled, and a
+note saying it is being made ready, or that its audio is not on this
+device; and the system shall name it in the background
+(`song-identity-service.ts`: the SHA-256 of its original when stored,
+otherwise `stems:` and the SHA-256 of its stems). **WHEN** the device has
+no songs to list, the list shall say so. The shipped examples are not
+listed. **IF** a song without a hash were left out with no word, **THEN**
+a library of them reads as an empty screen under the connection line,
+which is what the owner's phone showed for a song separated in Karaoke
+Night (Dec 2026).
+_Tests:_ `SyncDevicesModal` — "REQ-SYNC-018: says so when there is
+nothing to send", "lists a song without a hash, says why, and cannot
+send it yet", "says when a song has no audio here to be named by",
+"leaves the shipped examples out, as before"; `song-identity-service`.
 
 ### REQ-SYNC-019 — The list renders with songs in it
 
@@ -457,3 +471,86 @@ because it has no number"; `SyncTransferChip` — "narrates the transfer
 in flight, with the queue behind it", "follows the session without
 being remounted", "still draws a bar for a transfer that has moved
 nothing yet".
+
+### REQ-SYNC-037: Each device says why in its own language
+
+**WHEN** one device tells the other why a song did not cross, the frame
+shall carry the sentence in English, as it always has, and beside it `why`:
+the code of that very sentence with its values, sizes in bytes and a device
+by its kind. A device that knows the code shall write the sentence of its
+own language. **IF** it does not know the code, or gets none, or a value
+that cannot be right, **THEN** it shall draw the English as it came where it
+speaks English, and otherwise a general sentence of its own. A device's name
+goes the same way in `sync-hello`: the English `label`, and its `kind`
+beside it.
+
+Both fields are optional, and the frames keep their types: an older build
+draws the sentence and leaves the rest aside, and what it sends is drawn as
+above. A code is a message's key (`sync-reason.messages.ts`), and an app
+that is out knows it already, so a key there keeps its name. What a session
+keeps is the reason and not the line, so a row, the error over the dialog's
+buttons and the chip follow a change of language.
+
+A reason that the receiving device found out speaks of that device as "this
+device". **WHEN** the sending device draws one, it shall say it of the other
+device: with that device's name and the figures that came where there is no
+room for the song, and where the song could not be saved there, that its own
+screen says why. **IF** it drew the line as it came, **THEN** a phone would
+tell its owner to make room on the phone, while it is the television that is
+full.
+_Tests:_ `src/stores/sync-two-devices.test.ts` (two sessions, one language
+each, over frames as text: every way a song fails, between two new apps and
+beside an older one, either way round); `src/lib/sync/sync-words.test.ts`
+(each code across the wire, what is not taken on trust, and "what the other
+device found out, said here"); `src/lib/sync/device-label.test.ts`; the
+English of every sentence in `src/stores/sync-store-english.test.ts` and
+`src/lib/sync/sync-protocol-english.test.ts`.
+
+### REQ-SYNC-038: A device says again how much room it has
+
+**WHILE** two devices are connected, each shall tell the other how much room
+it has every ten seconds, with its dialog open or not, and once more right
+after a song has arrived (`sync-room`). The device that hears it shall judge
+the next song by that figure, and shall leave aside one that is no number.
+**IF** the room were said in `sync-hello` alone, **THEN** "Free some space
+over there and try again" could not work: the songs are gone, and the sending
+device still refuses by the figure from the start of the session. An older
+build drops the frame (REQ-SYNC-008) and keeps to its first figure.
+_Tests:_ `sync-store` ("REQ-SYNC-038: takes a song once the far device has
+made room for it", "REQ-SYNC-038: says its own while the pair is up, the
+dialog open or not", "believes nothing that is not a number");
+`src/stores/sync-store.arrival.test.ts` ("REQ-SYNC-038: says how much room is
+left, before the next one is judged").
+
+### REQ-SYNC-039: A session given up has no say in the next one
+
+**WHEN** a session is closed while it still waits for its room's code, or for
+an answer to the one that was typed, the system shall stop waiting, and shall
+leave the session that was started since as it is. **IF** the first one
+finished its wait, **THEN** it would say "No answer for that code" over a
+session that had found its device, or close the room whose code is on the
+screen.
+_Tests:_ `sync-store` ("REQ-SYNC-039: has no say in the next one it joins",
+"REQ-SYNC-039: has no say in the next one it opens").
+
+### REQ-SYNC-040: A session that is over says nothing more of its songs
+
+**WHEN** a session ends while a song is being packed, sent or saved, that song
+shall not be said to have failed afterwards, in a notice or on a row of the
+session after it. Packing stops one slice late, and what was saved of a song
+is taken away first, so both end after the session does. Why the session ended
+is said once, by the session itself, and not at all to the person who closed
+it.
+_Tests:_ `sync-store` ("REQ-SYNC-040: says nothing of the song it was packing,
+here or in the next", "REQ-SYNC-040: says nothing of the song that was
+arriving").
+
+### REQ-SYNC-041: A song that cannot be read closes its row
+
+**WHEN** the receiving device gets the manifest of a newer app that it cannot
+read, it shall close the row that says the song is being prepared, with the
+same reason that it sends back. The manifest may not even say which song it
+was, and only one song is prepared at a time.
+_Tests:_ `sync-store` ("REQ-SYNC-041: closes the row of a song this app is too
+old to read"); `src/stores/sync-two-devices.test.ts` ("a manifest the
+receiving device cannot read").

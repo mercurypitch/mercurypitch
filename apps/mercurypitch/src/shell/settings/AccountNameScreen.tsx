@@ -10,7 +10,9 @@
 
 import type { JSX } from 'solid-js'
 import { createSignal, Show } from 'solid-js'
-import { failureText } from '@/lib/no-answer-copy'
+import { refusedPublicTextField } from '@/db/services/public-text-refusal'
+import { ACCOUNT_ERRORS } from '@/lib/account-errors.messages'
+import { failureLine } from '@/lib/no-answer-copy'
 import { showNotification } from '@/stores/notifications-store'
 import { popScreen } from '../run-shell-store'
 import { ACCOUNT } from './account.messages'
@@ -20,11 +22,23 @@ import { accountCard } from './account-state'
 /** The profile's own limit, as the web's editor has it. */
 const NAME_MAX = 40
 
+/** Why the name was not saved. */
+function notSaved(error: unknown): string {
+  // A name with a word that is not allowed is the one failure another name
+  // mends, so it has a line of its own. The request's message holds the call
+  // and the server's JSON.
+  if (refusedPublicTextField(error) !== null) {
+    return ACCOUNT_ERRORS.nameNotAllowed
+  }
+  return failureLine(error, ACCOUNT.boardsNotSaved)
+}
+
 export function AccountNameScreen(): JSX.Element {
   const current = (): string => accountCard()?.name ?? ''
   const [draft, setDraft] = createSignal(current())
   const [busy, setBusy] = createSignal(false)
-  const [error, setError] = createSignal('')
+  /** What stopped the last save, kept as it was thrown. */
+  const [failure, setFailure] = createSignal<{ error: unknown } | null>(null)
 
   const typed = (): string => draft().trim()
   const empty = (): boolean => typed() === ''
@@ -33,13 +47,13 @@ export function AccountNameScreen(): JSX.Element {
   async function save(): Promise<void> {
     if (!canSave()) return
     setBusy(true)
-    setError('')
+    setFailure(null)
     try {
       await saveAccountName(typed())
       showNotification(ACCOUNT.nameSaved, 'info')
       popScreen()
-    } catch (err) {
-      setError(failureText(err, String(err)))
+    } catch (error) {
+      setFailure({ error })
     } finally {
       setBusy(false)
     }
@@ -76,10 +90,12 @@ export function AccountNameScreen(): JSX.Element {
       >
         {empty() ? ACCOUNT.nameEmpty : ACCOUNT.nameHint}
       </p>
-      <Show when={error() !== ''}>
-        <p class="mp-set__error" role="alert" data-testid="account-error">
-          {error()}
-        </p>
+      <Show when={failure()}>
+        {(failed) => (
+          <p class="mp-set__error" role="alert" data-testid="account-error">
+            {notSaved(failed().error)}
+          </p>
+        )}
       </Show>
       <button
         type="submit"

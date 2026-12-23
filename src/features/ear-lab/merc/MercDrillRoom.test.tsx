@@ -263,7 +263,7 @@ describe('the drill room', () => {
 
   // An iPhone whose own session says its speaker while the sound is on
   // AirPlay (airplay-suspicion.ts): the page's newest context at 44.1 kHz.
-  it('says Resume plays through the phone speaker only where the sound is there, never on AirPlay alone', () => {
+  it('says Resume plays through the speaker only where the sound is there, never on AirPlay alone', () => {
     vi.spyOn(console, 'info').mockImplementation(() => undefined)
     setAudioRouteForTests('speaker', 'Speaker', 48000)
     notePageAudioContext({ sampleRate: 44100 })
@@ -280,13 +280,13 @@ describe('the drill room', () => {
     })
     const stopped = screen.getByTestId('merc-sound-stopped')
     expect(stopped).toHaveTextContent('Your answers so far are kept.')
-    expect(stopped).not.toHaveTextContent('phone speaker')
+    expect(stopped).not.toHaveTextContent('Resume plays')
 
     // A check finds the sound back on the speaker.
     notePageAudioContext({ sampleRate: 48000 })
 
     expect(stopped).toHaveTextContent(
-      'Your answers so far are kept. Resume plays through the phone speaker; headphones give a truer reading.',
+      'Your answers so far are kept. Resume plays through the speaker; headphones give a truer reading.',
     )
   })
 
@@ -355,10 +355,10 @@ describe('a pair practice', () => {
     })
     h.setBeat('done')
 
-    const offers = screen.getAllByRole('button', { name: /^Practise/ })
+    const offers = screen.getAllByRole('button', { name: /^Practice/ })
     expect(offers).toHaveLength(1)
     expect(offers[0]).toHaveAccessibleName(
-      'Practise Minor 6th against Perfect 5th',
+      'Practice Minor 6th against Perfect 5th',
     )
     // The rest of the plate reads as it did.
     expect(screen.getByRole('status', { name: 'Reading' })).toHaveTextContent(
@@ -388,6 +388,7 @@ describe('a pair practice', () => {
         against: PAIR,
         rating: 1210,
         source: 'Leap rating',
+        owner: { drill: 'Leap', set: false },
         rounds: 8,
         right: 6,
         outcomes: [],

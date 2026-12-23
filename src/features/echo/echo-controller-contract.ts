@@ -41,15 +41,15 @@ export { QUIET_LIMIT_SECONDS } from '@/components/room-kit/room-constants'
  */
 export const WARM_UP_PHRASES = 3
 
-/** The chip while the singer sings the phrase back. */
-export const YOUR_TURN = 'Your turn'
-
 export interface EchoController {
   state: Accessor<EchoState>
   scene: Accessor<SkyScene>
   /** Merc's line in his bubble; '' for none. */
   line: Accessor<string>
-  /** The chip at the top while the phrase is sung; null for none. */
+  /**
+   * The chip at the top while the phrase is sung, the room kit's "Your
+   * turn" in the app's language; null for none.
+   */
   chip: Accessor<string | null>
   summary: Accessor<EchoSummary | null>
   mercState: Accessor<MercState>

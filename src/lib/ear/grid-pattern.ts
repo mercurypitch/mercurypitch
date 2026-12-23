@@ -16,6 +16,15 @@ export const GRID_CLICKS = 6
 export const GRID_IOI_S = 0.5
 /** 0-based positions eligible for displacement (3rd..6th click). */
 export const GRID_ANSWER_POSITIONS = [2, 3, 4, 5] as const
+const GRID_PLACES = ['third', 'fourth', 'fifth', 'sixth'] as const
+
+/** A click's place among the six, as an id and not as a word to draw: the
+ *  words for it are messages (features/ear-lab/grid-drill.messages.ts). */
+export type GridPlace = (typeof GRID_PLACES)[number]
+
+/** The place of the click at one of GRID_ANSWER_POSITIONS. */
+export const gridPlace = (position: number): GridPlace =>
+  GRID_PLACES[position - GRID_ANSWER_POSITIONS[0]]
 
 export interface GridPattern {
   /** Click offsets in seconds from the pattern start. */

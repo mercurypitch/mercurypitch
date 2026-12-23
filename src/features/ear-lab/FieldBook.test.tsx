@@ -219,9 +219,7 @@ describe('FieldBookView', () => {
 
   it('shows the reading and opens Home in the Wild, rated on wild-home only', async () => {
     mount(() => <FieldBookView onBack={() => undefined} />)
-    expect(status()).toContain(
-      'C major: 1 landings, 1 phrases, 1 root motions.',
-    )
+    expect(status()).toContain('C major: 1 landing, 1 phrase, 1 root motion.')
     fireEvent.click(screen.getByRole('button', { name: /Home in the Wild/ }))
     await vi.advanceTimersByTimeAsync(0)
     fireEvent.click(screen.getByRole('button', { name: /Begin/ }))

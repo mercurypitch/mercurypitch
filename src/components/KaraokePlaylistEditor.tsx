@@ -18,13 +18,16 @@ import type { Component } from 'solid-js'
 import { createEffect, createSignal, For, Index, Show } from 'solid-js'
 import { EntryKeyStepper } from '@/components/key-shift/EntryKeyStepper'
 import type { KaraokePlaylistItem, KaraokePlaylistRecord } from '@/db'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { shownGroupName, shownSongName } from '@/lib/saved-names'
 import { createPersistedSignal } from '@/lib/storage'
-import { addItem, getPlaylistsReactive, removeItem, reorderItems, setItemKeyShift, setItemShuffleWithinGroup, setItemSinger, setItemVocalVolume, setPlaylistPlayMode, setPlaylistShuffleOrder, startPlaylist, } from '@/stores/karaoke-playlist-store'
+import { addItem, getPlaylistsReactive, playlistSongCount, removeItem, reorderItems, setItemKeyShift, setItemShuffleWithinGroup, setItemSinger, setItemVocalVolume, setPlaylistPlayMode, setPlaylistShuffleOrder, startPlaylist, } from '@/stores/karaoke-playlist-store'
 import { showNotification } from '@/stores/notifications-store'
 import { addSessionToGroup, getAllUvrSessionsReactive, getGroupsReactive, removeSessionFromGroup, } from '@/stores/uvr-store'
 import { CheckSmall, ChevronDown, ChevronUp, Play, X } from './icons'
 import { startPlaylistLabel } from './karaoke-playlist-titles'
+import { KARAOKE_PLAYLISTS } from './karaoke-playlists.messages'
 import styles from './KaraokePlaylistSidebar.module.css'
 
 interface KaraokePlaylistEditorProps {
@@ -55,14 +58,21 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
   // (a group already in the playlist) instead of adding it as a standalone item.
   const [targetGroupId, setTargetGroupId] = createSignal<string | null>(null)
 
-  const sessionTitle = (sid: string) =>
-    sessions().find((s) => s.sessionId === sid)?.originalFile?.name ?? 'Unknown'
+  // An entry outlives its song: a deleted one leaves the entry behind.
+  const sessionTitle = (sid: string) => {
+    const name = sessions().find((s) => s.sessionId === sid)?.originalFile?.name
+    return name === undefined
+      ? KARAOKE_PLAYLISTS.unknownSong
+      : shownSongName(name)
+  }
   const groupInfo = (gid: string) => groups().find((g) => g.id === gid)
 
   const itemLabel = (item: KaraokePlaylistItem): string => {
     if (item.kind === 'session') return sessionTitle(item.refId)
     const g = groupInfo(item.refId)
-    return g ? `${g.name} (${g.sessionIds.length})` : 'Unknown group'
+    return g
+      ? `${shownGroupName(g.name)} (${g.sessionIds.length})`
+      : KARAOKE_PLAYLISTS.unknownGroup
   }
 
   const handleAddGroup = (gid: string) => {
@@ -114,7 +124,7 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
       ? removeSessionFromGroup(sid)
       : addSessionToGroup(sid, gid)
     void change.catch(() =>
-      showNotification('Could not update the session group.', 'error'),
+      showNotification(KARAOKE_PLAYLISTS.groupNotUpdated, 'error'),
     )
   }
 
@@ -186,34 +196,34 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
                   so once, instead of leaving people hunting for a Save
                   button that does not exist (owner testing). */}
               <span class={styles.autoSaveHint}>
-                Changes save automatically
+                {KARAOKE_PLAYLISTS.autoSave}
               </span>
               <span class={styles.itemsHeaderLabel}>
-                In playlist ({pl().items.length})
+                {withSlots(KARAOKE_PLAYLISTS.inPlaylist(slots('n')), {
+                  n: () => pl().items.length,
+                })}
               </span>
               <button
                 class={styles.viewToggle}
                 title={
                   compactItems()
                     ? IS_NATIVE_BUILD
-                      ? 'Show reorder controls'
+                      ? KARAOKE_PLAYLISTS.detailedTip
                       : 'Show reorder & shuffle controls'
-                    : 'Compact list (hide reorder)'
+                    : KARAOKE_PLAYLISTS.compactTip
                 }
                 onClick={() => setCompactItems(!compactItems())}
               >
-                {compactItems() ? 'Detailed' : 'Compact'}
+                {compactItems()
+                  ? KARAOKE_PLAYLISTS.detailed
+                  : KARAOKE_PLAYLISTS.compact}
               </button>
             </div>
           </Show>
           <div class={styles.itemsList}>
             <Index
               each={pl().items}
-              fallback={
-                <p class={styles.empty}>
-                  Add groups or songs below to build this playlist.
-                </p>
-              }
+              fallback={<p class={styles.empty}>{KARAOKE_PLAYLISTS.empty}</p>}
             >
               {(item, i) => {
                 // <Index>, not <For>: a store commit replaces item objects,
@@ -262,7 +272,7 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
                       <div class={styles.itemReorder}>
                         <button
                           class={styles.iconBtn}
-                          title="Move up"
+                          title={KARAOKE_PLAYLISTS.moveUp}
                           disabled={i === 0}
                           onClick={() => void reorderItems(pl().id, i, i - 1)}
                         >
@@ -270,7 +280,7 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
                         </button>
                         <button
                           class={styles.iconBtn}
-                          title="Move down"
+                          title={KARAOKE_PLAYLISTS.moveDown}
                           disabled={i === pl().items.length - 1}
                           onClick={() => void reorderItems(pl().id, i, i + 1)}
                         >
@@ -284,7 +294,9 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
                         when={item().kind === 'group'}
                         fallback={
                           <div class={styles.itemLabel}>
-                            <span class={styles.itemKind}>SONG</span>
+                            <span class={styles.itemKind}>
+                              {KARAOKE_PLAYLISTS.songTag}
+                            </span>
                             {itemLabel(item())}
                           </div>
                         }
@@ -297,8 +309,8 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
                           }}
                           title={
                             targetGroupId() === item().refId
-                              ? 'Selected. Clicking a song below adds it here. Click to deselect.'
-                              : 'Select this group, then click songs below to add them into it'
+                              ? KARAOKE_PLAYLISTS.groupPicked
+                              : KARAOKE_PLAYLISTS.pickGroup
                           }
                           onClick={() =>
                             setTargetGroupId(
@@ -311,7 +323,7 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
                           <span
                             class={`${styles.itemKind} ${styles.kindGroup}`}
                           >
-                            GROUP
+                            {KARAOKE_PLAYLISTS.groupTag}
                           </span>
                           {itemLabel(item())}
                         </button>
@@ -320,8 +332,8 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
                         class={styles.singerInput}
                         placeholder={
                           item().kind === 'group'
-                            ? 'Singer for whole group…'
-                            : 'Singer…'
+                            ? KARAOKE_PLAYLISTS.groupSinger
+                            : KARAOKE_PLAYLISTS.singer
                         }
                         value={item().singerName ?? ''}
                         onChange={(e) =>
@@ -427,7 +439,7 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
 
                     <button
                       class={styles.iconBtn}
-                      title="Remove"
+                      title={KARAOKE_PLAYLISTS.remove}
                       onClick={() => void removeItem(pl().id, item().id)}
                     >
                       <X />
@@ -448,21 +460,23 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
                 <Show when={addOpen()} fallback={<ChevronDown size={16} />}>
                   <ChevronUp />
                 </Show>
-                Add songs & groups
+                {KARAOKE_PLAYLISTS.addTitle}
               </button>
               <Show when={addOpen()}>
                 <button
                   class={styles.viewToggle}
                   title={
                     addView() === 'pills'
-                      ? 'Switch to dropdown view'
-                      : 'Switch to pill view'
+                      ? KARAOKE_PLAYLISTS.dropdownsTip
+                      : KARAOKE_PLAYLISTS.pillsTip
                   }
                   onClick={() =>
                     setAddView(addView() === 'pills' ? 'list' : 'pills')
                   }
                 >
-                  {addView() === 'pills' ? 'Dropdowns' : 'Pills'}
+                  {addView() === 'pills'
+                    ? KARAOKE_PLAYLISTS.dropdowns
+                    : KARAOKE_PLAYLISTS.pills}
                 </button>
               </Show>
             </div>
@@ -481,11 +495,11 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
                           setGroupSelectVal('')
                         }}
                       >
-                        <option value="">+ Add group…</option>
+                        <option value="">{KARAOKE_PLAYLISTS.addGroup}</option>
                         <For each={groups()}>
                           {(g) => (
                             <option value={g.id}>
-                              {g.name} ({g.sessionIds.length})
+                              {shownGroupName(g.name)} ({g.sessionIds.length})
                             </option>
                           )}
                         </For>
@@ -500,11 +514,11 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
                         setSongSelectVal('')
                       }}
                     >
-                      <option value="">+ Add song…</option>
+                      <option value="">{KARAOKE_PLAYLISTS.addSong}</option>
                       <For each={sessions()}>
                         {(s) => (
                           <option value={s.sessionId}>
-                            {s.originalFile?.name ?? 'Unknown'}
+                            {shownSongName(s.originalFile?.name)}
                           </option>
                         )}
                       </For>
@@ -515,7 +529,9 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
                 {/* Pill view — click to add, click again to remove */}
                 <Show when={groups().length > 0}>
                   <div class={styles.pillSection}>
-                    <span class={styles.pillSectionLabel}>Groups</span>
+                    <span class={styles.pillSectionLabel}>
+                      {KARAOKE_PLAYLISTS.groupsHeading}
+                    </span>
                     <div class={styles.pills}>
                       <For each={groups()}>
                         {(g) => (
@@ -525,13 +541,13 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
                               [styles.pillActive]:
                                 groupItem(pl(), g.id) !== undefined,
                             }}
-                            title={`${g.name} (${g.sessionIds.length})`}
+                            title={`${shownGroupName(g.name)} (${g.sessionIds.length})`}
                             onClick={() => toggleGroup(pl(), g.id)}
                           >
                             <Show when={groupItem(pl(), g.id)}>
                               <CheckSmall size={13} />
                             </Show>
-                            {g.name}
+                            {shownGroupName(g.name)}
                             <span class={styles.pillCount}>
                               {g.sessionIds.length}
                             </span>
@@ -544,23 +560,35 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
 
                 <Show
                   when={sessions().length > 0}
-                  fallback={<p class={styles.empty}>No songs available yet.</p>}
+                  fallback={
+                    <p class={styles.empty}>{KARAOKE_PLAYLISTS.noSongs}</p>
+                  }
                 >
                   <div class={styles.pillSection}>
                     <div class={styles.pillSectionHead}>
-                      <span class={styles.pillSectionLabel}>Songs</span>
+                      <span class={styles.pillSectionLabel}>
+                        {KARAOKE_PLAYLISTS.songsHeading}
+                      </span>
                       <Show
                         when={effectiveTarget(pl()) !== null}
                         fallback={
                           <Show when={playlistGroups(pl()).length > 0}>
                             <span class={styles.targetHint}>
-                              tip: click a group above to add songs into it
+                              {KARAOKE_PLAYLISTS.pickHint}
                             </span>
                           </Show>
                         }
                       >
                         <span class={styles.targetHintActive}>
-                          adding into: {groupInfo(effectiveTarget(pl())!)?.name}
+                          {withSlots(
+                            KARAOKE_PLAYLISTS.addingInto(slots('group')),
+                            {
+                              group: () =>
+                                shownGroupName(
+                                  groupInfo(effectiveTarget(pl())!)?.name ?? '',
+                                ),
+                            },
+                          )}
                         </span>
                       </Show>
                     </div>
@@ -575,13 +603,13 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
                                 s.sessionId,
                               ),
                             }}
-                            title={s.originalFile?.name ?? 'Unknown'}
+                            title={shownSongName(s.originalFile?.name)}
                             onClick={() => onSongPillClick(pl(), s.sessionId)}
                           >
                             <Show when={songPillActive(pl(), s.sessionId)}>
                               <CheckSmall size={13} />
                             </Show>
-                            {s.originalFile?.name ?? 'Unknown'}
+                            {shownSongName(s.originalFile?.name)}
                           </button>
                         )}
                       </For>
@@ -594,7 +622,7 @@ export const KaraokePlaylistEditor: Component<KaraokePlaylistEditorProps> = (
 
           <button
             class={styles.startBtn}
-            disabled={pl().items.length === 0}
+            disabled={playlistSongCount(pl()) === 0}
             onClick={() => startPlaylist(pl().id)}
           >
             <Play /> {startPlaylistLabel()}

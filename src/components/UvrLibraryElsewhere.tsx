@@ -17,8 +17,12 @@ import { createSignal, For, onMount, Show } from 'solid-js'
 import type { SongManifest } from '@/db/entities'
 import { manifestBytes, syncLibraryList, } from '@/db/services/song-manifest-service'
 import { roundedMinutesSeconds } from '@/lib/format-time'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { shownSongName } from '@/lib/saved-names'
 import { getAllUvrSessions } from '@/stores/uvr-store'
 import { Cloud } from './icons'
+import { KARAOKE_STUDIO } from './karaoke-studio.messages'
+import { elsewhereHeading, elsewhereLine } from './karaoke-studio-lines'
 
 /** "8.4 MB", or nothing when the manifest did not say. */
 function sizeLabel(manifest: SongManifest): string | null {
@@ -49,9 +53,9 @@ export function durationLabel(manifest: SongManifest): string | null {
 function qualityNote(manifest: SongManifest): string | null {
   switch (manifest.quality) {
     case 'portable-128':
-      return 'synced copy, standard quality'
+      return KARAOKE_STUDIO.standardCopy
     case 'portable-192':
-      return 'synced copy, high quality'
+      return KARAOKE_STUDIO.highCopy
     default:
       return null
   }
@@ -70,23 +74,26 @@ export const UvrLibraryElsewhere: Component = () => {
   return (
     <Show when={missing().length > 0}>
       <section class="uvr-elsewhere">
-        <header class="uvr-elsewhere-head">
+        {/* Not a <header>: on a phone every one of those is laid out as the
+            app's own bar (app.css), its two ends pushed apart. */}
+        <div class="uvr-elsewhere-head">
           <Cloud size={18} />
-          <h4>
-            {missing().length} {missing().length === 1 ? 'song' : 'songs'} on
-            your other devices
-          </h4>
-        </header>
+          <h4>{elsewhereHeading(missing().length)}</h4>
+        </div>
         <p class="uvr-elsewhere-sub">
-          Separated somewhere else and listed here, but the audio has not moved
-          yet. Export and import them, or share one from a jam room.
+          {IS_NATIVE_BUILD
+            ? elsewhereLine()
+            : 'Separated somewhere else and listed here, but the audio has not moved yet. Export and import them, or share one from a jam room.'}
         </p>
         <ul class="uvr-elsewhere-list">
           <For each={missing()}>
             {(manifest) => (
               <li class="uvr-elsewhere-item">
-                <span class="uvr-elsewhere-title" title={manifest.title}>
-                  {manifest.title}
+                <span
+                  class="uvr-elsewhere-title"
+                  title={shownSongName(manifest.title)}
+                >
+                  {shownSongName(manifest.title)}
                 </span>
                 <span class="uvr-elsewhere-meta">
                   <Show when={durationLabel(manifest)}>
@@ -96,7 +103,7 @@ export const UvrLibraryElsewhere: Component = () => {
                     {(label) => <span>{label()}</span>}
                   </Show>
                   <Show when={manifest.hasLyrics === true}>
-                    <span>lyrics</span>
+                    <span>{KARAOKE_STUDIO.hasLyrics}</span>
                   </Show>
                   <Show when={qualityNote(manifest)}>
                     {(note) => (

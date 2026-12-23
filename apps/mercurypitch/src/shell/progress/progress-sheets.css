@@ -98,7 +98,15 @@
   color: var(--prog-text);
 }
 
-a.mp-prog-item:active {
+/* A row that leads somewhere: a link, or a button where the phone opens the
+   place itself (progress-parts.tsx ActionLink). */
+:is(a, button).mp-prog-item {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+:is(a, button).mp-prog-item:active {
   background: var(--prog-press);
 }
 
@@ -564,18 +572,23 @@ a.mp-prog-item:active {
   color: var(--prog-text);
 }
 
+/* The icon flows with the words, so it stays beside the first one however
+   short the first line is. */
 .mp-prog-cabinet-badge__how {
-  display: inline-flex;
-  align-items: flex-start;
-  gap: 4px;
   margin-top: 2px;
   font: 500 13px/1.3 var(--font-body, sans-serif);
   color: var(--prog-text-2);
 }
 
+/* When it was earned: two even lines, so that the date is not cut in two. */
+.mp-prog-cabinet-badge__how[data-earned] {
+  text-wrap: balance;
+}
+
 .mp-prog-cabinet-badge__how svg {
-  flex: 0 0 auto;
-  margin-top: 2px;
+  display: inline-block;
+  margin-right: 4px;
+  vertical-align: -2px;
 }
 
 .mp-prog-cabinet__shelf {

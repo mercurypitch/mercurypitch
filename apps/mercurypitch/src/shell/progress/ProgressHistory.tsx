@@ -15,7 +15,8 @@ import { For, Show } from 'solid-js'
 import type { ProgressActionView, ProgressCoverageView, ProgressHistoryItemView, ProgressHistoryView, } from '@/features/progress/ProgressPage'
 import { ChevronIcon, CloudIcon, InfoIcon, PhoneIcon } from '../icons'
 import { historyDays, historyLine, historyWhere, inAppAction, sourceWord, } from './progress-lines'
-import { SourceIcon } from './progress-parts'
+import { PROGRESS_PAGE } from './progress-page.messages'
+import { ActionLink, SourceIcon } from './progress-parts'
 
 function HistoryRow(props: {
   item: ProgressHistoryItemView
@@ -34,11 +35,15 @@ function HistoryRow(props: {
       <span class="mp-prog-item__text">
         <span class="mp-prog-item__title">{props.item.title}</span>
         <span class="mp-prog-meta">
-          <span class="mp-prog-sr">{sourceWord(props.item.source)}: </span>
+          <span class="mp-prog-sr">
+            {PROGRESS_PAGE.runKind({
+              kind: sourceWord(props.item.source),
+            })}{' '}
+          </span>
           {historyLine(props.item)}
         </span>
         <span class="mp-prog-meta mp-prog-item__where">
-          {props.item.storageLabel === 'On this device' ? (
+          {props.item.onThisDevice ? (
             <PhoneIcon size={14} />
           ) : (
             <CloudIcon size={14} />
@@ -58,25 +63,22 @@ function HistoryRow(props: {
   )
   return (
     <Show
-      when={action()?.href}
+      when={action()}
       fallback={
         <div class="mp-prog-item" data-history={props.item.id}>
           {body()}
         </div>
       }
     >
-      {(href) => (
-        <a
+      {(next) => (
+        <ActionLink
           class="mp-prog-item"
-          href={href()}
+          action={next()}
           data-history={props.item.id}
-          onClick={() => {
-            const next = action()
-            if (next !== undefined) props.onAction?.(next)
-          }}
+          onAction={props.onAction}
         >
           {body()}
-        </a>
+        </ActionLink>
       )}
     </Show>
   )
@@ -94,10 +96,14 @@ export function HistorySection(props: {
       data-testid="progress-history"
     >
       <h2 class="mp-prog-history__title" id="mp-prog-history">
-        History
+        {PROGRESS_PAGE.history}
       </h2>
       <p class="mp-prog-meta">{props.history.summary}</p>
-      <div class="mp-prog-filters" role="group" aria-label="Filter history">
+      <div
+        class="mp-prog-filters"
+        role="group"
+        aria-label={PROGRESS_PAGE.filterHistory}
+      >
         <For each={props.history.filters}>
           {(filter) => (
             <button
@@ -116,7 +122,7 @@ export function HistorySection(props: {
         when={props.history.items.length > 0}
         fallback={
           <p class="mp-prog-history__none" role="status">
-            No recorded practice matches this filter.
+            {PROGRESS_PAGE.historyNone}
           </p>
         }
       >
@@ -163,28 +169,13 @@ export function CoverageNote(props: {
         </Show>
         <Show when={inAppAction(props.coverage.continuityAction)}>
           {(action) => (
-            <Show
-              when={action().href}
-              fallback={
-                <button
-                  type="button"
-                  class="mp-prog-link"
-                  onClick={() => props.onAction?.(action())}
-                >
-                  {action().label}
-                </button>
-              }
+            <ActionLink
+              class="mp-prog-link"
+              action={action()}
+              onAction={props.onAction}
             >
-              {(href) => (
-                <a
-                  class="mp-prog-link"
-                  href={href()}
-                  onClick={() => props.onAction?.(action())}
-                >
-                  {action().label}
-                </a>
-              )}
-            </Show>
+              {action().label}
+            </ActionLink>
           )}
         </Show>
       </div>

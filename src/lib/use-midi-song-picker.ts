@@ -7,12 +7,24 @@
 
 import type { Accessor } from 'solid-js'
 import { createMemo, createSignal, onCleanup, onMount } from 'solid-js'
+import { MIDI_PICKER_STATUS } from '@/lib/midi-picker-status.messages'
 import type { MidiSongNote } from '@/lib/midi-song'
 import { defaultScoreTrack, isPitchedMidiSongTrack, parseMidiSong, } from '@/lib/midi-song'
+import { shownMelodyName } from '@/lib/saved-names'
 import { getAllMelodies } from '@/stores/melody-store'
 import type { SavedMidiSong } from '@/stores/saved-midi-songs-store'
 import { deleteMidiSong, savedMidiSongs, saveMidiSong, updateMidiSongSelection, } from '@/stores/saved-midi-songs-store'
 import type { MelodyData, MelodyItem } from '@/types'
+
+/**
+ * A store of the host's own for the songs that were imported there, as
+ * Piano's projects are. The picker reads it each time its list opens.
+ */
+export interface HostSongs {
+  list: () => Promise<SavedMidiSong[]>
+  /** Delete one for good. The host says so itself where it could not. */
+  remove: (song: SavedMidiSong) => Promise<void>
+}
 
 export interface MidiSongPickerOptions<T> {
   /** Current loaded song (from the controller), for re-scoring a track. */
@@ -67,6 +79,8 @@ export interface MidiSongPickerOptions<T> {
    * the shared legacy localStorage behaviour.
    */
   persistMidiSelection?: (song: SavedMidiSong) => void | Promise<void>
+  /** Songs the host keeps itself, for the list to offer beside the shared ones. */
+  hostSongs?: HostSongs
 }
 
 export interface MidiSongPicker {
@@ -82,6 +96,8 @@ export interface MidiSongPicker {
   pendingBackingIds: Accessor<Set<string>>
   setPendingBackingIds: (ids: Set<string>) => void
   melodies: Accessor<MelodyData[]>
+  /** Every song that was imported, the host's own and the shared ones. */
+  importedSongs: Accessor<SavedMidiSong[]>
   currentMelodyName: Accessor<string>
   loadMelody: (id: string) => void
   loadSavedSong: (song: SavedMidiSong) => void
@@ -94,11 +110,22 @@ export interface MidiSongPicker {
   importMidiFile: (file: File) => Promise<void>
 }
 
+/** Why it failed, in the error's own words, without the name of its class
+ *  ("TypeError: "), which tells a player nothing. */
+const reasonOf = (error: unknown): string =>
+  error instanceof Error && error.message !== '' ? error.message : String(error)
+
 export function useMidiSongPicker<T>(
   opts: MidiSongPickerOptions<T>,
 ): MidiSongPicker {
   const [selectedId, setSelectedId] = createSignal<string | null>(null)
-  const [importStatus, setImportStatus] = createSignal<string>('')
+  // The status line is kept as what says it, not as its words: it stands for
+  // as long as its song does, and is read anew when the language changes.
+  const [statusLine, setStatusLine] = createSignal<() => string>(() => '')
+  const importStatus = (): string => statusLine()()
+  const say = (line: () => string): void => {
+    setStatusLine(() => line)
+  }
   const [isModalOpen, setIsModalOpen] = createSignal(false)
   const [trackModalSong, setTrackModalSong] =
     createSignal<SavedMidiSong | null>(null)
@@ -126,13 +153,48 @@ export function useMidiSongPicker<T>(
     }
   })
 
+  const [hostSongs, setHostSongs] = createSignal<SavedMidiSong[]>([])
+  const importedSongs = createMemo(() =>
+    hostSongs().length === 0
+      ? savedMidiSongs()
+      : [...hostSongs(), ...savedMidiSongs()].sort(
+          (a, b) => b.importedAt - a.importedAt,
+        ),
+  )
+
+  // The songs change under a read that has begun: one is imported, or
+  // deleted. What such a read brings is older than the list, so it is dropped.
+  let hostRead = 0
+  const readHostSongs = async (): Promise<void> => {
+    if (opts.hostSongs === undefined) return
+    const read = ++hostRead
+    try {
+      const songs = await opts.hostSongs.list()
+      if (read === hostRead) setHostSongs(songs)
+    } catch {
+      // The list goes on with what it had, and with the shared songs.
+    }
+  }
+
+  const changeHostSongs = (
+    change: (songs: SavedMidiSong[]) => SavedMidiSong[],
+  ) => {
+    hostRead += 1
+    setHostSongs(change)
+  }
+
+  const openList = (open: boolean): void => {
+    setIsModalOpen(open)
+    if (open) void readHostSongs()
+  }
+
   const currentMelodyName = createMemo(() => {
     const id = selectedId()
-    if (id === null || id === '') return 'Select a song...'
+    if (id === null || id === '') return MIDI_PICKER_STATUS.selectSong
     const m = melodies().find((x) => x.id === id)
-    if (m) return m.name
-    const s = savedMidiSongs().find((x) => x.id === id)
-    return s ? s.name : 'Select a song...'
+    if (m) return shownMelodyName(m.name)
+    const s = importedSongs().find((x) => x.id === id)
+    return s ? s.name : MIDI_PICKER_STATUS.selectSong
   })
 
   const loadMelody = (id: string) => {
@@ -156,9 +218,7 @@ export function useMidiSongPicker<T>(
     const scoreTrack = remembered ?? defaultScoreTrack(song)
     if (scoreTrack === null) {
       setSelectedId(opts.currentSong()?.id ?? null)
-      setImportStatus(
-        `Imported: ${song.name}. Drum parts are preserved, but this pitch view cannot play them`,
-      )
+      say(() => MIDI_PICKER_STATUS.drumsOnly({ song: song.name }))
       return
     }
     const backing: T[] = []
@@ -185,15 +245,26 @@ export function useMidiSongPicker<T>(
       mutedIds,
       song,
     )
-    setImportStatus(
-      `Loaded: ${song.name}, scoring "${scoreTrack.name}" (${scoreTrack.noteCount} notes)${
-        backing.length > 0 ? ` + ${backing.length} backing notes` : ''
-      }`,
-    )
+    say(() => {
+      const names = { song: song.name, track: scoreTrack.name }
+      return backing.length > 0
+        ? MIDI_PICKER_STATUS.loadedWithBacking({
+            ...names,
+            notes: MIDI_PICKER_STATUS.scoredNotes(scoreTrack.noteCount),
+            backing: MIDI_PICKER_STATUS.backingNotes(backing.length),
+          })
+        : MIDI_PICKER_STATUS.loaded(scoreTrack.noteCount, names)
+    })
   }
 
   const deleteSong = (id: string) => {
-    deleteMidiSong(id)
+    const hosted = hostSongs().find((song) => song.id === id)
+    if (hosted === undefined) deleteMidiSong(id)
+    else {
+      changeHostSongs((songs) => songs.filter((song) => song.id !== id))
+      // Read again whatever came of it: a song that is still there is back.
+      void opts.hostSongs?.remove(hosted).then(readHostSongs, readHostSongs)
+    }
     if (selectedId() === id) setSelectedId(null)
   }
 
@@ -204,17 +275,23 @@ export function useMidiSongPicker<T>(
   }
 
   const persistSongSelection = (song: SavedMidiSong): void => {
+    if (hostSongs().some((kept) => kept.id === song.id)) {
+      changeHostSongs((songs) =>
+        songs.map((kept) => (kept.id === song.id ? song : kept)),
+      )
+    }
     const hostPersistence = opts.persistMidiSelection
     if (hostPersistence === undefined) {
       updateMidiSongSelection(song.id, song.scoreTrackId, song.backingTrackIds)
       return
     }
+    const notSaved = (error: unknown): void => {
+      say(() => MIDI_PICKER_STATUS.trackNotSaved({ reason: reasonOf(error) }))
+    }
     try {
-      void Promise.resolve(hostPersistence(song)).catch((error: unknown) => {
-        setImportStatus(`Track choice not saved: ${String(error)}`)
-      })
+      void Promise.resolve(hostPersistence(song)).catch(notSaved)
     } catch (error) {
-      setImportStatus(`Track choice not saved: ${String(error)}`)
+      notSaved(error)
     }
   }
 
@@ -226,7 +303,7 @@ export function useMidiSongPicker<T>(
       (track) => track.id === scoreId && isPitchedMidiSongTrack(track),
     )
     if (scoreTrack === undefined) {
-      setImportStatus('Choose a pitched track to score before loading')
+      say(() => MIDI_PICKER_STATUS.choosePitched)
       return
     }
     const backingIds = [...pendingBackingIds()].filter((id) => id !== scoreId)
@@ -248,7 +325,7 @@ export function useMidiSongPicker<T>(
       (track) => track.id === trackId && isPitchedMidiSongTrack(track),
     )
     if (nextScore === undefined) {
-      setImportStatus('Drum parts cannot be scored on a pitch lane')
+      say(() => MIDI_PICKER_STATUS.drumsNotScored)
       return
     }
 
@@ -288,7 +365,7 @@ export function useMidiSongPicker<T>(
         !injectedImport.abortController.signal.aborted)
 
     try {
-      setImportStatus('Parsing...')
+      say(() => MIDI_PICKER_STATUS.parsing)
       let saved: SavedMidiSong | null
 
       if (injectedPreparer !== undefined && injectedImport !== undefined) {
@@ -301,7 +378,7 @@ export function useMidiSongPicker<T>(
         const song = parseMidiSong(data)
 
         if (!song) {
-          setImportStatus('No notes found in MIDI file')
+          say(() => MIDI_PICKER_STATUS.noNotes)
           return
         }
 
@@ -315,8 +392,15 @@ export function useMidiSongPicker<T>(
 
       if (!isCurrentInjectedImport()) return
       if (saved === null) {
-        setImportStatus('No notes found in MIDI file')
+        say(() => MIDI_PICKER_STATUS.noNotes)
         return
+      }
+      const imported = saved
+      if (opts.hostSongs !== undefined) {
+        changeHostSongs((songs) => [
+          imported,
+          ...songs.filter((song) => song.id !== imported.id),
+        ])
       }
 
       if (saved.scoreTrackId === null) {
@@ -329,7 +413,7 @@ export function useMidiSongPicker<T>(
       }
     } catch (err) {
       if (!isCurrentInjectedImport()) return
-      setImportStatus(`Import failed: ${String(err)}`)
+      say(() => MIDI_PICKER_STATUS.importFailed({ reason: reasonOf(err) }))
     } finally {
       if (
         injectedImport !== undefined &&
@@ -372,7 +456,7 @@ export function useMidiSongPicker<T>(
     setSelectedId,
     importStatus,
     isModalOpen,
-    setIsModalOpen,
+    setIsModalOpen: openList,
     trackModalSong,
     setTrackModalSong,
     pendingScoreId,
@@ -380,6 +464,7 @@ export function useMidiSongPicker<T>(
     pendingBackingIds,
     setPendingBackingIds,
     melodies,
+    importedSongs,
     currentMelodyName,
     loadMelody,
     loadSavedSong,

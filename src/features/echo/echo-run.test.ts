@@ -91,11 +91,11 @@ describe("Merc's line about a phrase", () => {
 
     expect(phraseLine(flat, TOL)).toEqual({
       moment: 'flatNote',
-      fields: { nth: 'second' },
+      fields: { nth: 2 },
     })
     expect(phraseLine(sharp, TOL)).toEqual({
       moment: 'sharpNote',
-      fields: { nth: 'fourth' },
+      fields: { nth: 4 },
     })
   })
 
@@ -123,7 +123,7 @@ describe("Merc's line about a phrase", () => {
 
     expect(phraseLine(both, TOL)).toEqual({
       moment: 'flatNote',
-      fields: { nth: 'third' },
+      fields: { nth: 3 },
     })
   })
 

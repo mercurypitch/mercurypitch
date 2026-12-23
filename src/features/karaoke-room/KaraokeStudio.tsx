@@ -20,11 +20,13 @@
 //
 // Where songs can be imported (Stage 2, KARAOKE_IMPORT), the songs view
 // starts with Import a song, the room's own, and the options say how many
-// songs are left, a tap from Settings, Karaoke (plan §11, mock 10c).
+// songs are left, a tap from Settings, Karaoke (plan §11, mock 10c). A song
+// sent again from its card goes through the room's queue as well.
 
 import type { Component } from 'solid-js'
 import { createSignal, For, Show } from 'solid-js'
 import { ChevronDown, Settings } from '@/components/icons'
+import { KARAOKE_STUDIO } from '@/components/karaoke-studio.messages'
 import { OptionSection, OptionsSheet } from '@/components/mobile/OptionsSheet'
 import { Sheet } from '@/components/mobile/Sheet'
 import { SessionGroupTabs } from '@/components/SessionGroupTabs'
@@ -32,25 +34,35 @@ import type { UvrStudioControls, UvrStudioHosting, UvrStudioView, } from '@/comp
 import { UvrPanel } from '@/components/UvrPanel'
 import { TAB_SINGING } from '@/features/tabs/constants'
 import { KARAOKE_IMPORT } from '@/lib/native-build'
+import { shownGroupName } from '@/lib/saved-names'
 import { getGroupsReactive, karaokeActiveGroupId, setKaraokeActiveGroupId, } from '@/stores/app-store'
 import { melodyStore } from '@/stores/melody-store'
 import { nativeShellApi } from '@/stores/native-shell-store'
 import { showNotification } from '@/stores/notifications-store'
 import { openSettingsSection, setActiveTab } from '@/stores/ui-store'
+import { importFailure } from './karaoke-import-failure'
+import { retryImport } from './karaoke-import-queue'
 import styles from './karaoke-room.module.css'
-import { roomLibrary } from './karaoke-room-library'
+import { keepExamples, roomLibrary } from './karaoke-room-library'
 import { requestKaraokeSong } from './karaoke-room-store'
 import { karaokeSongs, songsOptionRow } from './karaoke-songs'
 import { KaraokeImport } from './KaraokeImport'
 
-/** Said when a song chosen to sing is not one the room can play. */
-export const STUDIO_CANNOT_SING =
-  'This song is missing its vocal or its music, so the room cannot play it.'
-
-/** The views the options offer, in their order. */
-const VIEWS: ReadonlyArray<{ view: UvrStudioView; label: string }> = [
-  { view: 'shazam-listen', label: 'Sing' },
-  { view: 'upload', label: 'Songs' },
+/** The views the options offer, in their order. A label is a getter: the
+ *  list is built once, before any translation has loaded. */
+const VIEWS: ReadonlyArray<{ view: UvrStudioView; readonly label: string }> = [
+  {
+    view: 'shazam-listen',
+    get label() {
+      return KARAOKE_STUDIO.viewSing
+    },
+  },
+  {
+    view: 'upload',
+    get label() {
+      return KARAOKE_STUDIO.viewSongs
+    },
+  },
 ]
 
 /** Which of the offered views a panel view belongs to. */
@@ -88,15 +100,15 @@ export const KaraokeStudio: Component<KaraokeStudioProps> = (props) => {
   // A group that has been deleted names nothing: the list shows every song.
   const groupName = (): string => {
     const id = karaokeActiveGroupId()
-    if (id === null) return 'All songs'
-    return (
-      getGroupsReactive().find((group) => group.id === id)?.name ?? 'All songs'
-    )
+    const group = getGroupsReactive().find((each) => each.id === id)
+    return group === undefined
+      ? KARAOKE_STUDIO.allSongs
+      : shownGroupName(group.name)
   }
 
   const sing = (sessionId: string, seekSec?: number): void => {
     if (!roomLibrary().some((song) => song.sessionId === sessionId)) {
-      showNotification(STUDIO_CANNOT_SING, 'info')
+      showNotification(KARAOKE_STUDIO.cannotSing, 'info')
       return
     }
     // A song found by singing plays from where the singing began.
@@ -114,6 +126,11 @@ export const KaraokeStudio: Component<KaraokeStudioProps> = (props) => {
 
   const hosting: UvrStudioHosting = {
     onSing: sing,
+    // A song sent again goes in the room's own line. A plain conditional on
+    // the constant, as StudioImport's: a build without Import has no queue.
+    onRetry: KARAOKE_IMPORT ? retryImport : undefined,
+    failureOf: KARAOKE_IMPORT ? importFailure : undefined,
+    onAllDeleted: () => void keepExamples(),
     attach: setControls,
   }
 
@@ -130,12 +147,12 @@ export const KaraokeStudio: Component<KaraokeStudioProps> = (props) => {
           <button
             type="button"
             class={styles.groupRow}
-            aria-label={`Group: ${groupName()}`}
+            aria-label={KARAOKE_STUDIO.groupShown({ group: groupName() })}
             aria-haspopup="dialog"
             data-testid="karaoke-studio-group"
             onClick={() => setGroupsOpen(true)}
           >
-            <span class={styles.groupLabel}>Group</span>
+            <span class={styles.groupLabel}>{KARAOKE_STUDIO.group}</span>
             <span class={styles.groupValue}>{groupName()}</span>
             <ChevronDown size={18} />
           </button>
@@ -143,7 +160,7 @@ export const KaraokeStudio: Component<KaraokeStudioProps> = (props) => {
         <button
           type="button"
           class={styles.studioOptionsButton}
-          aria-label="Studio options"
+          aria-label={KARAOKE_STUDIO.options}
           data-testid="karaoke-studio-options-button"
           onClick={() => setOptionsOpen(true)}
         >
@@ -160,35 +177,38 @@ export const KaraokeStudio: Component<KaraokeStudioProps> = (props) => {
       <Sheet
         isOpen={groupsOpen()}
         close={() => setGroupsOpen(false)}
-        ariaLabel="Group"
+        ariaLabel={KARAOKE_STUDIO.group}
       >
         <div class={styles.groupSheet}>
           <div class={styles.sheetHead}>
-            <h2 class={styles.sheetTitle}>Group</h2>
+            <h2 class={styles.sheetTitle}>{KARAOKE_STUDIO.group}</h2>
           </div>
-          <div class={styles.groupList}>
-            <SessionGroupTabs
-              activeGroupId={karaokeActiveGroupId()}
-              onSelectGroup={(id) => {
-                setKaraokeActiveGroupId(id)
-                setGroupsOpen(false)
-              }}
-            />
-          </div>
+          <SessionGroupTabs
+            rows
+            activeGroupId={karaokeActiveGroupId()}
+            onSelectGroup={(id) => {
+              setKaraokeActiveGroupId(id)
+              setGroupsOpen(false)
+            }}
+          />
         </div>
       </Sheet>
 
       <OptionsSheet
         isOpen={optionsOpen()}
         close={() => setOptionsOpen(false)}
-        ariaLabel="Studio options"
+        ariaLabel={KARAOKE_STUDIO.options}
       >
         <div class={styles.options} data-testid="karaoke-studio-options">
           <div class={styles.sheetHead}>
-            <h2 class={styles.sheetTitle}>Studio options</h2>
+            <h2 class={styles.sheetTitle}>{KARAOKE_STUDIO.options}</h2>
           </div>
-          <OptionSection label="View">
-            <span class={styles.segments} role="radiogroup" aria-label="Show">
+          <OptionSection label={KARAOKE_STUDIO.view}>
+            <span
+              class={styles.segments}
+              role="radiogroup"
+              aria-label={KARAOKE_STUDIO.show}
+            >
               <For each={VIEWS}>
                 {(choice) => (
                   <button
@@ -207,7 +227,7 @@ export const KaraokeStudio: Component<KaraokeStudioProps> = (props) => {
               </For>
             </span>
           </OptionSection>
-          <OptionSection label="More">
+          <OptionSection label={KARAOKE_STUDIO.more}>
             <Show when={KARAOKE_IMPORT ? songsOptionRow(karaokeSongs()) : null}>
               {(songs) => (
                 <button
@@ -234,7 +254,7 @@ export const KaraokeStudio: Component<KaraokeStudioProps> = (props) => {
                 controls()?.openGuide()
               }}
             >
-              Guide
+              {KARAOKE_STUDIO.guide}
             </button>
             <button
               type="button"
@@ -244,7 +264,7 @@ export const KaraokeStudio: Component<KaraokeStudioProps> = (props) => {
                 openSettingsSection('karaoke')
               }}
             >
-              Settings
+              {KARAOKE_STUDIO.settings}
             </button>
           </OptionSection>
         </div>

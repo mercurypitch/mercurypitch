@@ -203,6 +203,34 @@ describe('Lesson 4', () => {
   })
 })
 
+describe('Lesson 8', () => {
+  it("gives Merc his lines after his own singing, where the line before it was Tavi's, as the film does", () => {
+    // Arrange: a sound names no speaker to the transcript, so a line that
+    // follows Tavi's and then a play of Merc's carries its own MERC label
+    openPage(8)
+
+    // Act
+    episode(SOURCES, captionsOf(8))
+
+    // Assert
+    const paragraphs = transcript()
+    expect([...new Set(paragraphs.map(([who]) => who))].sort()).toEqual([
+      '',
+      'Merc',
+      'Tavi',
+    ])
+    expect(
+      paragraphs.filter(([, words]) => /^[A-Z]{2,}(?: MERC)?:/.test(words)),
+    ).toEqual([])
+    const says = (opening: string): string | undefined =>
+      paragraphs.find(([, words]) => words.startsWith(opening))?.[0]
+    expect(says("If it's no faster,")).toBe('Tavi')
+    expect(says("Let's move them and listen. Same tune")).toBe('Merc')
+    expect(says('Strong beats?')).toBe('Tavi')
+    expect(says('Weak beats. Count 1 2 3 4:')).toBe('Merc')
+  })
+})
+
 describe('a transcript from captions cut before 24 October 2026', () => {
   it('still names the hosts from the colour labels', () => {
     // Arrange

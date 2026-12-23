@@ -10,8 +10,8 @@
 // it connects, the song list with its notes, its count and its queue, and
 // each transfer. What it still shows is named where it is asserted: the
 // songs' and the groups' names, which are the singer's, the other device's
-// own name, the room code, and why a transfer did not finish, which the
-// sync session says (the chip's own label is the session's words too).
+// own name and the room code. Why a transfer did not finish and what the
+// chip says are the sync session's, in sync-session-pseudo.test.tsx.
 // A row's state while it moves is a message holding a message, so the
 // sweep is the one that reads a message within a message.
 
@@ -29,10 +29,9 @@ const MB = 1024 * 1024
 /** A message as the pseudo-language serves it: bracketed whole. */
 const PSEUDO = /^⟦.*⟧$/su
 
-/** The other device's own name, the room code and a failure, as given. */
+/** The other device's own name and the room code, as given. */
 const PEER = 'The other one'
 const CODE = 'ABCD1234'
-const WENT_AWAY = 'The other device went away.'
 
 const sync = vi.hoisted(() => ({
   clearFinishedTransfers: vi.fn(),
@@ -62,6 +61,18 @@ const state = vi.hoisted(() => ({
   role: null as 'send' | 'receive' | null,
   syncState: 'connected' as string,
   transfers: [] as SyncTransfer[],
+  noAudio: new Set<string>(),
+}))
+
+// The repair reads the database; here a song is named or not as a test says.
+// The predicate is the service's own rule (song-identity-service.test.ts).
+vi.mock('@/db/services/song-identity-service', () => ({
+  repairMissingSongIdentities: () => Promise.resolve(0),
+  needsSongIdentity: (s: UvrSession) =>
+    s.status === 'completed' &&
+    (s.fileHash === undefined || s.fileHash === '') &&
+    s.provider !== 'examples',
+  songIdentityUnavailable: (id: string) => state.noAudio.has(id),
 }))
 
 vi.mock('@/stores/sync-store', () => ({
@@ -153,6 +164,7 @@ beforeEach(() => {
   state.peerRoom = null
   state.peerLabel = PEER
   state.peerSongs = null
+  state.noAudio = new Set()
   state.queue = []
   state.role = null
   state.syncState = 'idle'
@@ -228,10 +240,21 @@ describe('the sync dialog in the pseudo-language', () => {
       song('held', { groupId: 'duets' }),
       song('untitled', { originalFile: undefined, groupId: 'duets' }),
       song('big', { groupId: 'duets' }),
+      song('naming', { fileHash: undefined, groupId: 'duets' }),
+      song('gone', { fileHash: '', groupId: 'duets' }),
     ]
     state.peerSongs = new Set(['hash-held'])
+    state.noAudio = new Set(['gone'])
     state.queue = ['two', 'three']
-    const names = [PEER, 'Duets', 'fits.wav', 'held.wav', 'big.wav']
+    const names = [
+      PEER,
+      'Duets',
+      'fits.wav',
+      'held.wav',
+      'big.wav',
+      'naming.wav',
+      'gone.wav',
+    ]
     const root = dialog()
 
     for (const box of root.querySelectorAll('input[type="checkbox"]')) {
@@ -256,7 +279,15 @@ describe('the sync dialog in the pseudo-language', () => {
     expect(plainEnglish(root, { names })).toEqual([])
   })
 
-  it('says where each transfer is in the layer’s words, and leaves only names and a failure', () => {
+  it('says there is nothing to send in the layer’s words', () => {
+    state.role = 'send'
+    state.syncState = 'connected'
+    const root = dialog()
+    expect(screen.getByTestId('sync-send-empty').textContent).toMatch(PSEUDO)
+    expect(plainEnglish(root, { names: [PEER] })).toEqual([])
+  })
+
+  it('says where each transfer is in the layer’s words, and leaves only names', () => {
     state.role = 'send'
     state.syncState = 'connected'
     state.transfers = [
@@ -268,13 +299,12 @@ describe('the sync dialog in the pseudo-language', () => {
       transfer({ status: 'done', direction: 'in', elapsedMs: 2000, mbps: 2.5 }),
       transfer({ status: 'already' }),
       transfer({ status: 'already', direction: 'in' }),
-      transfer({ status: 'failed', message: WENT_AWAY }),
+      // As an older app tells it: a sentence, and no code.
+      transfer({ status: 'failed', message: 'The other device went away.' }),
     ]
     const root = dialog()
 
-    expect(plainEnglish(root, { names: [PEER, 'A Song', WENT_AWAY] })).toEqual(
-      [],
-    )
+    expect(plainEnglish(root, { names: [PEER, 'A Song'] })).toEqual([])
   })
 })
 

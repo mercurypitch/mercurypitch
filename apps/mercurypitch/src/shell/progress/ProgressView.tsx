@@ -14,9 +14,13 @@
 import type { JSX } from 'solid-js'
 import { createSignal, For, Match, onCleanup, onMount, Show, Switch, } from 'solid-js'
 import { Sheet } from '@/components/mobile/Sheet'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import type { ProgressActionView, ProgressMomentView, ProgressPageSnapshot, ProgressSurfaceStatus, } from '@/features/progress/ProgressPage'
+import { WHAT_COUNTS } from '@/features/progress/what-counts.messages'
 import { WhatCountsGuide } from '@/features/progress/WhatCountsGuide'
 import { CloseIcon, QuestionIcon, ShareIcon } from '../icons'
+import { SHELL } from '../shell.messages'
+import { PROGRESS_PAGE } from './progress-page.messages'
 import { useSheetBack } from './progress-parts'
 import { CoverageNote, HistorySection } from './ProgressHistory'
 import { LeagueCard, MilestonesCard, PathsCard } from './ProgressMarks'
@@ -58,7 +62,7 @@ function WhatCountsSheet(props: {
     <Sheet
       isOpen={props.open}
       close={() => props.onClose()}
-      ariaLabel="What counts where"
+      ariaLabel={WHAT_COUNTS.title}
       class="mp-prog-sheet"
     >
       <div class="mp-prog-counts" data-testid="progress-what-counts-sheet">
@@ -66,7 +70,7 @@ function WhatCountsSheet(props: {
           <button
             type="button"
             class="mp-prog-round"
-            aria-label="Close"
+            aria-label={ROOM_KIT.close}
             data-testid="progress-sheet-close"
             onClick={() => props.onClose()}
           >
@@ -94,7 +98,11 @@ function ProgressSections(props: {
         />
       </Show>
       <Show when={snapshot().periodOptions.length > 1}>
-        <div class="mp-prog-switch" role="group" aria-label="Progress period">
+        <div
+          class="mp-prog-switch"
+          role="group"
+          aria-label={PROGRESS_PAGE.period}
+        >
           <For each={snapshot().periodOptions}>
             {(period) => (
               <button
@@ -197,14 +205,14 @@ export function ProgressView(props: ProgressViewProps): JSX.Element {
           large one's buttons stay the keyboard's and a screen reader's. */}
       <div class="mp-prog-bar" ref={bar} aria-hidden="true">
         <span class="mp-prog-bar__side" />
-        <span class="mp-prog-bar__title">Progress</span>
+        <span class="mp-prog-bar__title">{SHELL.progress}</span>
         <span class="mp-prog-bar__side">
           <Show when={shareable()}>
             <button
               type="button"
               class="mp-prog-round"
               tabindex="-1"
-              aria-label="Share your progress"
+              aria-label={PROGRESS_PAGE.share}
               onClick={share}
             >
               <ShareIcon size={22} />
@@ -216,12 +224,12 @@ export function ProgressView(props: ProgressViewProps): JSX.Element {
       <div class="mp-prog__col">
         <div class="mp-prog-top">
           <h1 class="mp-prog-top__title" ref={title}>
-            Progress
+            {SHELL.progress}
           </h1>
           <button
             type="button"
             class="mp-prog-round"
-            aria-label="What counts"
+            aria-label={PROGRESS_PAGE.whatCounts}
             aria-haspopup="dialog"
             data-testid="progress-what-counts"
             onClick={() => setCountsOpen(true)}
@@ -232,7 +240,7 @@ export function ProgressView(props: ProgressViewProps): JSX.Element {
             <button
               type="button"
               class="mp-prog-round"
-              aria-label="Share your progress"
+              aria-label={PROGRESS_PAGE.share}
               aria-haspopup="dialog"
               data-testid="progress-share"
               onClick={share}

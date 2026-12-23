@@ -18,15 +18,22 @@
 // A station's drills sit on the room's dark stage in that station's own
 // two lights (room.module.css); its paintings went with the brass (owner,
 // 30 Oct: docs/plans/ear-lab-native-look.md).
+//
+// The words are messages: a station's title and its drills' names are the
+// catalogue's (lib/ear/drills.messages.ts), and the rest of a card is
+// stations.messages.ts. Nothing here reads one before a screen asks.
 // ============================================================
 
 import type { Instrument } from '@/features/ear-lab/instruments'
 import { instrumentReading, INSTRUMENTS, wildMeanRating, } from '@/features/ear-lab/instruments'
+import { EAR_INSTRUMENTS } from '@/features/ear-lab/instruments.messages'
+import { readingText } from '@/features/ear-lab/reading-text'
 import { fieldBookSessions } from '@/features/ear-lab/wild-store'
 import type { FacultyId } from '@/lib/ear/drills'
-import { FACULTY_LABEL, findIdentificationDrill, findThresholdDrill, formatThresholdReading, } from '@/lib/ear/drills'
+import { FACULTY_LABEL, findIdentificationDrill, findThresholdDrill, } from '@/lib/ear/drills'
 import { isProvisional } from '@/lib/ear/elo'
 import { earPlayerRating, latestCalibration, latestThresholdReading, } from '@/stores/ear-lab-store'
+import { EAR_STATIONS } from './stations.messages'
 
 /** The stations, in their slots: two columns, three rows. */
 export const STATION_ORDER: readonly FacultyId[] = [
@@ -40,7 +47,7 @@ export const STATION_ORDER: readonly FacultyId[] = [
 
 /** The station's own title. Colour is spelled as the app spells it. */
 export function stationTitle(faculty: FacultyId): string {
-  return faculty === 'wild' ? 'Wild' : FACULTY_LABEL[faculty]
+  return faculty === 'wild' ? EAR_STATIONS.wild : FACULTY_LABEL[faculty]
 }
 
 /** The station a drill sits at: its catalogue faculty, the one its
@@ -92,16 +99,18 @@ export function stationInstruments(faculty: FacultyId): Instrument[] {
 
 /** The Desk's name is capitalised as the station reads it. */
 export function instrumentName(instrument: Instrument): string {
-  return instrument.view === 'desk' ? 'The Desk' : instrument.name
+  return instrument.view === 'desk'
+    ? EAR_INSTRUMENTS.deskOnRow
+    : instrument.name
 }
 
 /** "Leap + 3", "Hairline + 1", "The Field Book". */
 export function stationCast(faculty: FacultyId): string {
-  if (faculty === 'wild') return 'The Field Book'
+  if (faculty === 'wild') return EAR_STATIONS.fieldBook
   const [lead, ...rest] = stationInstruments(faculty)
   if (lead === undefined) return ''
   if (rest.length === 0) return instrumentName(lead)
-  return `${instrumentName(lead)} + ${rest.length}`
+  return EAR_STATIONS.cast(rest.length, { lead: instrumentName(lead) })
 }
 
 // ── A painting per station ──────────────────────────────────────
@@ -125,7 +134,6 @@ export interface StationReading {
 
 function thresholdStation(
   drillId: string,
-  source: string,
   faculty: FacultyId,
 ): StationReading | null {
   const reading = latestThresholdReading(drillId)
@@ -136,11 +144,11 @@ function thresholdStation(
   const instrument = INSTRUMENTS.find((i) => i.drillId === drillId)
   const shown = instrument ? instrumentReading(instrument) : null
   return {
-    value: shown?.value ?? formatThresholdReading(drillId, reading.value),
+    value: shown?.value ?? readingText(drillId, reading.value),
     unit: shown?.unit ?? '',
-    status: sealed ? 'sealed' : 'practice',
-    source,
-    direction: 'lower is finer',
+    status: sealed ? EAR_STATIONS.sealed : EAR_STATIONS.practice,
+    source: drillName(drillId),
+    direction: EAR_STATIONS.lowerIsFiner,
     sealed,
   }
 }
@@ -153,17 +161,18 @@ function ratingStation(drillIds: readonly string[]): StationReading | null {
   const mean =
     played.reduce((sum, entry) => sum + entry.rating.rating, 0) / played.length
   const settling = played.some((entry) => isProvisional(entry.rating))
-  const source =
-    played.length === 1
-      ? (INSTRUMENTS.find((i) => i.drillId === played[0].id)?.name ??
-        played[0].id)
-      : `${played.length} drills`
+  // The one drill played, by its name, or how many the mean is of.
+  const only = played.length === 1 ? drillName(played[0].id) : null
   return {
     value: String(Math.round(mean)),
     unit: '',
-    status: settling ? 'settling' : `from ${source}`,
-    source,
-    direction: 'higher is stronger',
+    status: settling
+      ? EAR_STATIONS.settling
+      : only !== null
+        ? EAR_STATIONS.fromDrill({ drill: only })
+        : EAR_STATIONS.fromDrills(played.length),
+    source: only ?? EAR_STATIONS.drills(played.length),
+    direction: EAR_STATIONS.higherIsStronger,
     sealed: false,
   }
 }
@@ -182,9 +191,9 @@ function ratedAt(faculty: FacultyId): string[] {
 export function stationReading(faculty: FacultyId): StationReading | null {
   switch (faculty) {
     case 'resolution':
-      return thresholdStation('hairline', 'Hairline', faculty)
+      return thresholdStation('hairline', faculty)
     case 'time':
-      return thresholdStation('the-grid', 'The Grid', faculty)
+      return thresholdStation('the-grid', faculty)
     case 'function':
     case 'colour':
     case 'shape':
@@ -195,9 +204,9 @@ export function stationReading(faculty: FacultyId): StationReading | null {
       return {
         value: String(Math.round(mean)),
         unit: '',
-        status: 'Field Book',
-        source: 'the Field Book',
-        direction: 'rated per song',
+        status: EAR_STATIONS.fromFieldBook,
+        source: EAR_STATIONS.theFieldBook,
+        direction: EAR_STATIONS.ratedPerSong,
         sealed: false,
       }
     }
@@ -207,8 +216,7 @@ export function stationReading(faculty: FacultyId): StationReading | null {
 /** Wild's caption under its title: the songs read so far. */
 export function wildSongs(): string {
   const count = fieldBookSessions().length
-  if (count === 0) return 'No songs yet'
-  return `${count} song${count === 1 ? '' : 's'} read`
+  return count === 0 ? EAR_STATIONS.noSongs : EAR_STATIONS.songsRead(count)
 }
 
 /** The instrument's own reading, for a station row. */
@@ -216,4 +224,19 @@ export function rowReading(
   instrument: Instrument,
 ): { value: string; unit: string; settling: boolean } | null {
   return instrumentReading(instrument)
+}
+
+/** A row's reading as it is drawn. Two facts ("1310 · voice 1240") stand
+ *  over each other on a narrow phone, so they break after their dot and
+ *  nowhere else. */
+export function readingDrawn(reading: { value: string; unit: string }): {
+  text: string
+  pair: boolean
+} {
+  const { value, unit } = reading
+  if (!unit.startsWith('· ')) {
+    return { text: unit === '' ? value : `${value} ${unit}`, pair: false }
+  }
+  const second = unit.slice(2).replaceAll(' ', '\u00a0')
+  return { text: `${value}\u00a0· ${second}`, pair: true }
 }

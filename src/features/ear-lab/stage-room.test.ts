@@ -19,11 +19,16 @@ const RUN = {
   lines: ['1 skipped (unclear)'],
 }
 
+/** Whose rating it is, which only a practice's plate has a sentence on. */
+const OWNER = { drill: 'Home', set: false }
+
 const ABOUT_THE_RATING = ['Ear and voice are moving together.']
 
 describe('the plate a run ends on', () => {
   it("is the rated plate, the lines about the rating after the run's", () => {
-    expect(ratedRunPlate(RUN, null, ABOUT_THE_RATING)).toEqual({
+    expect(
+      ratedRunPlate({ ...RUN, owner: OWNER }, null, ABOUT_THE_RATING),
+    ).toEqual({
       kind: 'rating',
       ...RUN,
       lines: ['1 skipped (unclear)', 'Ear and voice are moving together.'],
@@ -31,11 +36,18 @@ describe('the plate a run ends on', () => {
   })
 
   it('is the practice plate on its pair, with the run as the rated plate has it', () => {
-    expect(ratedRunPlate(RUN, ['4 Fa', '5 Sol'], ABOUT_THE_RATING)).toEqual({
+    expect(
+      ratedRunPlate(
+        { ...RUN, owner: OWNER },
+        ['4 Fa', '5 Sol'],
+        ABOUT_THE_RATING,
+      ),
+    ).toEqual({
       kind: 'practice',
       against: ['4 Fa', '5 Sol'],
       rating: 1240,
       source: 'Home rating',
+      owner: OWNER,
       rounds: 8,
       right: 6,
       rightWord: 'sung',

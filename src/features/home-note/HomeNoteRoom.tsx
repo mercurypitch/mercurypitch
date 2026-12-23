@@ -31,18 +31,21 @@ import { Volume2 } from '@/components/icons'
 import { MERC_FEET, MercView } from '@/components/room-kit/MercView'
 import type { MicState } from '@/components/room-kit/mic-state'
 import { micLabel as labelFor } from '@/components/room-kit/mic-state'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import { createMeasure } from '@/components/room-kit/room-measure'
 import { ResultCard } from '@/components/room-kit/RoomHeader'
 import { createRoomShell, RoomShell, ShellBarEnd, ShellBubble, ShellDock, ShellHead, ShellSkip, } from '@/components/room-kit/RoomShell'
 import surface from '@/components/room-kit/RoomSurface.module.css'
 import type { RoundVoice } from '@/components/room-kit/round-voice'
 import { headOf, trailPath, trailY } from '@/components/room-kit/voice-trail'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { createReactiveMatch } from '@/lib/use-viewport'
 import type { DemoCueId, DemoTarget } from './demo/demo-cues'
 import { aimHomeNoteTip } from './demo/tip-targets'
 import { useHomeNoteDemo } from './demo/useHomeNoteDemo'
 import { bandHalfHeight, LANDSCAPE_PLATE_MEDIA, layoutHarbour, } from './harbour-layout'
 import { HarbourScene } from './HarbourScene'
+import { HOME_NOTE } from './home-note.messages'
 import type { HomeNoteController } from './home-note-controller-contract'
 import type { HomeNotePhase } from './home-note-machine'
 import type { HomeNoteSummary } from './home-note-run'
@@ -87,22 +90,19 @@ export function homeMicState(phase: HomeNotePhase, demo = false): MicState {
   }
 }
 
-/** The mic's start, as its name says it at rest. */
-const START_LABEL = 'Start: hear the band, then sing home'
-
 /** The mic's name as the phase has it; the demo's start's while it plays. */
 function micName(phase: HomeNotePhase, demo: boolean): string {
-  if (demo) return START_LABEL
+  if (demo) return HOME_NOTE.start
   switch (phase) {
     case 'starting':
-      return 'Opening the microphone'
+      return ROOM_KIT.micOpening
     case 'band':
-      return 'Listen to the band. Tap to stop'
+      return HOME_NOTE.listenBand
     case 'landed':
     case 'missed':
-      return 'The next key is coming. Tap to stop'
+      return HOME_NOTE.nextKey
     default:
-      return labelFor(homeMicState(phase), START_LABEL)
+      return labelFor(homeMicState(phase), HOME_NOTE.start)
   }
 }
 
@@ -186,14 +186,20 @@ export function HomeNoteRoom(props: HomeNoteRoomProps): JSX.Element {
       case 'band':
         return round === null
           ? ''
-          : `Key ${round.index + 1} of ${room.state().rounds.length}. Listen to the band.`
+          : HOME_NOTE.bandSaid(room.state().rounds.length, {
+              index: round.index + 1,
+            })
       case 'sing':
-        return 'Your turn. Sing home.'
+        return HOME_NOTE.singSaid
       case 'result': {
         const summary = room.summary()
         if (summary === null) return room.line()
         const detail = detailLine(summary)
-        return `${summary.found} of ${summary.rounds} found.${detail === null ? '' : ` ${detail}.`} ${room.line()}`
+        return [
+          HOME_NOTE.foundLine(summary.rounds, { found: summary.found }),
+          ...(detail === null ? [] : [detail]),
+          room.line(),
+        ].join('. ')
       }
       default:
         return [room.chip(), room.line()]
@@ -298,7 +304,7 @@ export function HomeNoteRoom(props: HomeNoteRoomProps): JSX.Element {
               data-testid="home-note-hear-again"
             >
               <Volume2 />
-              <span>Hear the band again</span>
+              <span>{HOME_NOTE.hearAgain}</span>
             </button>
           </Show>
         }
@@ -319,14 +325,18 @@ function HomeResult(props: HomeResultProps): JSX.Element {
   return (
     <div class={styles.resultHead}>
       <ResultCard
-        value={`${props.summary.found} of ${props.summary.rounds}`}
+        value={HOME_NOTE.foundOf(props.summary.rounds, {
+          found: props.summary.found,
+        })}
         detail={detailLine(props.summary)}
         testId="home-note-result"
         detailTestId="home-note-detail"
       />
       <Show when={props.level !== ''}>
         <p class={styles.levelNote} data-testid="home-note-result-level">
-          Keys found at {props.level}
+          {withSlots(HOME_NOTE.foundAt(slots('level')), {
+            level: () => props.level,
+          })}
         </p>
       </Show>
       {props.children}

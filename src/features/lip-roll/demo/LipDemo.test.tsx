@@ -14,6 +14,7 @@ import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as PlanModule from '@/components/demo-kit/demo-plan'
 import type { LitStrip } from '@/components/room-kit/glide-reveal'
+import { part, partThere, readFrame } from '@/tests/helpers/frame-parts'
 import type * as WavesModule from '../bay-waves'
 import type * as CaptureModule from '../useLipCapture'
 import { DEMO_COPY, planLipDemo } from './demo-cues'
@@ -209,7 +210,7 @@ function flushFrames(): void {
   for (const callback of due) callback(performance.now())
 }
 
-const room = (): HTMLElement => screen.getByTestId('lip-roll-room')
+const room = (): HTMLElement => partThere('lip-roll-room')
 const demoMode = (): string | undefined => room().dataset.demo
 
 /** The wave's lit share, from the strips the waves were asked to light. */
@@ -268,8 +269,8 @@ const push = (list: string[], value: string | null | undefined): void => {
 
 /** What one frame showed: the tooltip, the take, the bubble and the chip. */
 function note(log: Seen, lastTake: string | null): string | null {
-  const tip = screen.queryByTestId('lip-demo-tip')?.dataset.tip
-  const take = screen.queryByTestId('lip-demo-take')?.dataset.take ?? null
+  const tip = part('lip-demo-tip')?.dataset.tip
+  const take = part('lip-demo-take')?.dataset.take ?? null
   const now = performance.now()
   if (tip !== undefined) {
     if (!(tip in log.at)) {
@@ -279,18 +280,15 @@ function note(log: Seen, lastTake: string | null): string | null {
     log.shown[tip][1] = now
   }
   push(log.tips, tip)
-  push(
-    log.takes,
-    screen.queryByTestId('lip-demo-take')?.textContent ?? undefined,
-  )
+  push(log.takes, part('lip-demo-take')?.textContent ?? undefined)
   if (lastTake !== null && marks.at.has(`${lastTake}:end`)) {
     log.litAtEnd[lastTake] ??= litShare()
   }
   if (demoMode() === 'playing') {
-    const bubble = screen.queryByTestId('lip-bubble')?.textContent
+    const bubble = part('lip-bubble')?.textContent
     push(take === null ? log.bubbleAlone : log.bubbleInTakes, bubble)
     if (take !== null) {
-      push(log.chipInTakes, screen.queryByTestId('lip-chip')?.textContent)
+      push(log.chipInTakes, part('lip-chip')?.textContent)
     }
   }
   return take ?? lastTake
@@ -303,7 +301,7 @@ async function run(ms: number, log: Seen = watched()): Promise<Seen> {
   for (let t = 0; t < ms; t += step) {
     await vi.advanceTimersByTimeAsync(step)
     flushFrames()
-    lastTake = note(log, lastTake)
+    lastTake = readFrame(() => note(log, lastTake))
   }
   return log
 }

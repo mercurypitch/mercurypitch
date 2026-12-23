@@ -320,8 +320,10 @@ class MockWorker {
 }
 global.Worker = MockWorker as unknown as typeof Worker
 
-import { beforeEach, vi } from 'vitest'
+import { beforeAll, beforeEach, vi } from 'vitest'
 import { resetApiReachabilityForTests } from '@/db/api-reachability'
+import { leaveNumbersByHand } from '@/lib/i18n/testing'
+import { NUMBERS_BY_HAND } from './helpers/numbers-by-hand'
 
 // Whether the API answered lately is the page's state, and every test is a
 // fresh page. Without this, one test whose request ran out of time or met a
@@ -331,6 +333,13 @@ import { resetApiReachabilityForTests } from '@/db/api-reachability'
 // file's own mocks.
 beforeEach(() => {
   resetApiReachabilityForTests()
+})
+
+// A walk in the pseudo-language finds each number that code wrote by hand.
+// One whose screen still has some is on the list, by its file, with why.
+// eslint-disable-next-line no-empty-pattern -- vitest asks for a pattern here, and nothing in it is needed
+beforeAll(({}, { file }) => {
+  leaveNumbersByHand(NUMBERS_BY_HAND[file.name])
 })
 
 vi.mock('worker_threads', () => {

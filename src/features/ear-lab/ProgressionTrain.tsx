@@ -19,7 +19,13 @@ export interface ProgressionTrainProps {
   count: number
   /** 1-based index of the chord sounding; 0 for none. */
   sounding: number
-  reveal: { degrees: readonly number[]; name: string } | null
+  reveal: {
+    degrees: readonly number[]
+    name: string
+    /** Each chord's numeral, where the key does not write it as a major
+     *  one does: a minor song's "i" and "ii°". */
+    numerals?: readonly string[]
+  } | null
 }
 
 const AXLE_Y = 128
@@ -86,7 +92,8 @@ function DrawnProgressionTrain(props: ProgressionTrainProps): JSX.Element {
                     text-anchor="middle"
                     data-part="numeral"
                   >
-                    {romanOf(reveal().degrees[i] ?? 1)}
+                    {reveal().numerals?.[i] ??
+                      romanOf(reveal().degrees[i] ?? 1)}
                   </text>
                 )}
               </Show>

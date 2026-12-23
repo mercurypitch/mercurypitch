@@ -49,6 +49,7 @@ import { SettingsGroup } from '../settings/SettingsList'
 import { openSignIn, signInOpen } from '../settings/sign-in-state'
 import { boardLine, nextCutLine, placeLine, pointsWord, rulesLines, rungLine, rungName, zoneLine, } from './league-lines'
 import { leagueCard, leagueLadder, leagueReadFailed, leagueReading, leagueReadThisWeek, refreshLeague, } from './league-store'
+import { LEAGUES } from './leagues.messages'
 
 /** How often the next cut's words are worked out again. */
 const CLOCK_MS = 60_000
@@ -73,7 +74,7 @@ function StandingRow(props: {
       <span class="mp-league-row__name">
         <span class="mp-league-row__text">{row().displayName}</span>
         <Show when={you()}>
-          <span class="mp-league-row__you">You</span>
+          <span class="mp-league-row__you">{LEAGUES.you}</span>
         </Show>
       </span>
       <span class="mp-league-row__points">{pointsWord(row().points)}</span>
@@ -209,7 +210,7 @@ export function LeaguesScreen(): JSX.Element {
           data-league-focus=""
           tabindex="-1"
         >
-          Leagues are not on this server yet.
+          {LEAGUES.unavailable}
         </p>
       )
     }
@@ -221,14 +222,14 @@ export function LeaguesScreen(): JSX.Element {
           data-league-focus=""
           tabindex="-1"
         >
-          Leagues are for registered singers.
+          {LEAGUES.registeredOnly}
         </p>
       )
     }
     if (leagueReading()) {
       return (
         <p class="mp-set__caption" role="status" data-testid="league-loading">
-          Loading your league
+          {LEAGUES.loading}
         </p>
       )
     }
@@ -252,19 +253,16 @@ export function LeaguesScreen(): JSX.Element {
             data-league-focus=""
             tabindex="-1"
           >
-            Climb a rung every week
+            {LEAGUES.invite}
           </h2>
-          <p class="mp-league-invite__body">
-            Leagues are for registered singers. Practice earns points through
-            the week, and every Monday the top of each league moves up.
-          </p>
+          <p class="mp-league-invite__body">{LEAGUES.inviteBody}</p>
           <button
             type="button"
             class="mp-set-button"
             data-testid="league-sign-in"
             onClick={() => openSignIn()}
           >
-            Sign in
+            {LEAGUES.signIn}
           </button>
         </section>
       </Show>
@@ -274,8 +272,7 @@ export function LeaguesScreen(): JSX.Element {
           <div class="mp-set-note mp-set-note--warn" role="status">
             <WarnIcon size={20} />
             <p>
-              <strong>Could not load your league.</strong> Check the connection
-              and try again.
+              <strong>{LEAGUES.failedLead}</strong> {LEAGUES.failedRest}
             </p>
           </div>
           {/* Not `disabled` while the read is out: a disabled button drops
@@ -293,7 +290,7 @@ export function LeaguesScreen(): JSX.Element {
               })
             }}
           >
-            Try again
+            {LEAGUES.tryAgain}
           </button>
         </Show>
 
@@ -313,7 +310,7 @@ export function LeaguesScreen(): JSX.Element {
                   )}
                 </Show>
                 <div class="mp-league-hero__text">
-                  <p class="mp-league-hero__eyebrow">Your league</p>
+                  <p class="mp-league-hero__eyebrow">{LEAGUES.yours}</p>
                   <h2
                     class="mp-league-hero__name"
                     data-league-focus=""
@@ -326,7 +323,7 @@ export function LeaguesScreen(): JSX.Element {
                 </div>
               </section>
 
-              <SettingsGroup title="This week">
+              <SettingsGroup title={LEAGUES.thisWeek}>
                 <Show when={zoneLine(leagueZoneOf(card()), near())}>
                   {(line) => (
                     <div class="mp-set-row" data-league-fact="zone">
@@ -352,7 +349,7 @@ export function LeaguesScreen(): JSX.Element {
                 </div>
               </SettingsGroup>
 
-              <SettingsGroup title="Standings">
+              <SettingsGroup title={LEAGUES.standings}>
                 <Show
                   when={(card().standings ?? []).length > 0}
                   fallback={
@@ -365,15 +362,14 @@ export function LeaguesScreen(): JSX.Element {
                       >
                         <span class="mp-set-row__label">
                           {leagueReading()
-                            ? 'Loading the standings'
-                            : 'The standings show once this phone can reach them.'}
+                            ? LEAGUES.loadingStandings
+                            : LEAGUES.standingsLater}
                         </span>
                       </div>
                     ) : (
                       <div class="mp-set-row" data-testid="league-empty">
                         <span class="mp-set-row__label">
-                          Nobody has scored this week yet. Finish an exercise or
-                          a challenge to open the board.
+                          {LEAGUES.nobodyYet}
                         </span>
                       </div>
                     )
@@ -403,7 +399,7 @@ export function LeaguesScreen(): JSX.Element {
       </Show>
 
       <Show when={ladder().length > 0}>
-        <SettingsGroup title="The ladder">
+        <SettingsGroup title={LEAGUES.ladder}>
           <For each={ladder()}>
             {(rung) => {
               const revealed = (): boolean => rungRevealed(rung, knownRank())

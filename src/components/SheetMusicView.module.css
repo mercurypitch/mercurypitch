@@ -74,8 +74,14 @@
   font-weight: 700;
   line-height: 1.2;
   text-overflow: ellipsis;
-  text-transform: capitalize;
   white-space: nowrap;
+}
+
+/* English capitalizes a key that stands as a title ("B♭ Natural Minor"); each
+   other language writes its own ("B♭ menor natural"). A melody's name is a
+   proper noun and stays as it is saved. */
+.scoreTitle:lang(en):not(.scoreTitleName) {
+  text-transform: capitalize;
 }
 
 .modeHint {
@@ -233,6 +239,27 @@
   }
 }
 
+/* On a phone lying on its side the Piano leaves the score 138 px (844x390).
+   The frame's floor of 220 px held all the same, so the score ran on under the
+   tab bar and hid the lower half of the staff. With less than that floor the
+   frame takes the height there is and gives all of it to the staff. The
+   container goes unnamed: the website's build gives a container's name to one
+   module alone. */
+@container (max-height: 230px) {
+  .frame,
+  .sheetScroll {
+    min-height: 0;
+  }
+
+  .header {
+    display: none;
+  }
+
+  .sheetScroll {
+    padding-block: 4px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .noteHighlight {
     transition: none;
@@ -310,10 +337,4 @@
 
 .clickLayerScrub:active {
   cursor: grabbing;
-}
-
-/* A melody name is a proper noun, not a key signature — don't capitalize it
-   the way the key/scale fallback is. */
-.scoreTitleName {
-  text-transform: none;
 }

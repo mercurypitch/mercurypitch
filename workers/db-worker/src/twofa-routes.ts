@@ -10,6 +10,7 @@
 // Dispatched from index.ts rather than from handleAuth, so the import runs one
 // way — this file imports auth.ts, never the reverse.
 
+import { answer, tooMany } from './answer-codes'
 import type { Env } from './auth'
 import { checkRateLimit, clearRateLimit, getAuth, issueSessionFor, reissueLegacySession, sessionOrigin, } from './auth'
 import { readCeremony } from './auth-ceremony'
@@ -57,21 +58,10 @@ export function twofaBucket(userId: string): string {
   return `2fa:${userId}`
 }
 
-function tooMany(respond: Respond, rl: { retryAfter?: number }): Response {
-  const after = rl.retryAfter ?? 60
-  return respond(
-    { error: `Too many attempts. Try again in ${after} seconds.` },
-    { status: 429, headers: { 'Retry-After': String(after) } },
-  )
-}
-
 function notConfigured(respond: Respond): Response {
   // 503, not 500: nothing is broken and nothing the caller did is wrong. The
   // environment simply has no TOTP_KEK, so 2FA cannot operate here.
-  return respond(
-    { error: 'Two-factor authentication is unavailable in this environment' },
-    { status: 503 },
-  )
+  return respond(answer('two_factor_unavailable'), { status: 503 })
 }
 
 async function readBody(request: Request): Promise<Record<string, unknown>> {
@@ -133,8 +123,7 @@ export async function handleTwofaRoute(
 
   if (route === 'status' && request.method === 'GET') {
     const auth = await getAuth(request, env)
-    if (auth === null)
-      return respond({ error: 'Unauthorized' }, { status: 401 })
+    if (auth === null) return respond(answer('signed_out'), { status: 401 })
     if (!twofaConfigured(env)) {
       // Not an error: an environment without the key simply has the feature
       // off, and the settings pane needs to be able to say so rather than
@@ -175,7 +164,7 @@ async function handleSetup(
   const auth = await getAuth(request, env)
   if (auth === null) return respond({ error: 'Unauthorized' }, { status: 401 })
   const rl = await checkRateLimit(env.DB, auth.userId, '2fa-setup')
-  if (!rl.allowed) return tooMany(respond, rl)
+  if (!rl.allowed) return tooMany(respond, rl, 'too_many_attempts')
   const user = await verifiedTwofaUser(env, auth.userId)
   if (user === null) {
     return respond({ error: UNVERIFIED_TWOFA_ERROR }, { status: 403 })
@@ -210,7 +199,7 @@ async function handleEnable(
   if (auth === null) return respond({ error: 'Unauthorized' }, { status: 401 })
   const bucket = twofaBucket(auth.userId)
   const rl = await checkRateLimit(env.DB, bucket, '2fa')
-  if (!rl.allowed) return tooMany(respond, rl)
+  if (!rl.allowed) return tooMany(respond, rl, 'too_many_attempts')
   if ((await verifiedTwofaUser(env, auth.userId)) === null) {
     return respond({ error: UNVERIFIED_TWOFA_ERROR }, { status: 403 })
   }
@@ -272,7 +261,7 @@ async function handleDisable(
   }
   const bucket = twofaBucket(auth.userId)
   const rl = await checkRateLimit(env.DB, bucket, '2fa')
-  if (!rl.allowed) return tooMany(respond, rl)
+  if (!rl.allowed) return tooMany(respond, rl, 'too_many_attempts')
 
   const code = stringField(await readBody(request), 'code')
   if (!(await verifySecondFactor(env, auth.userId, code))) {
@@ -302,21 +291,15 @@ async function handleVerify(
     '2fa',
   )
   if (claims?.userId === undefined || claims.provider === undefined) {
-    return respond(
-      { error: 'That sign-in expired — enter your password again' },
-      { status: 401 },
-    )
+    return respond(answer('two_factor_expired'), { status: 401 })
   }
   const { userId, provider } = claims
   const bucket = twofaBucket(userId)
   const rl = await checkRateLimit(env.DB, bucket, '2fa')
-  if (!rl.allowed) return tooMany(respond, rl)
+  if (!rl.allowed) return tooMany(respond, rl, 'too_many_attempts')
 
   if (!(await verifySecondFactor(env, userId, stringField(body, 'code')))) {
-    return respond(
-      { error: 'That code did not match — check the app and try again' },
-      { status: 401 },
-    )
+    return respond(answer('two_factor_code_invalid'), { status: 401 })
   }
   await clearRateLimit(env.DB, bucket, '2fa')
   return issueSessionFor(env, userId, provider, respond, sessionOrigin(request))

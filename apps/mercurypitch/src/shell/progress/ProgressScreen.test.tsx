@@ -37,6 +37,8 @@ import type { SessionRecord } from '@/db/entities'
 import type { VoiceprintRecord } from '@/db/services/voiceprint-service'
 import type { ProgressModel } from '@/features/progress/model'
 import { buildProgressModel } from '@/features/progress/model'
+import { takeSingRoomListRequest } from '@/stores/native-shell-store'
+import { ONBOARDING_KEY, resetOnboardingFlagForTests, } from '../../onboarding/onboarding-flag'
 import type { RenderedShell } from '../render-for-test'
 import { renderShell } from '../render-for-test'
 import { pushed, resetRunShell } from '../run-shell-store'
@@ -122,6 +124,25 @@ function record(voiceprints: readonly VoiceprintRecord[] = []): ProgressModel {
   )
 }
 
+/** A record with nothing in it yet. */
+function emptyRecord(): ProgressModel {
+  return buildProgressModel(
+    {
+      records: [],
+      voiceprints: [],
+      badgeDefinitions: [],
+      userBadges: [],
+      achievementDefinitions: [],
+      userAchievements: [],
+      challengeDefinitions: [],
+      activityRows: [],
+      recentActivity: [],
+      league: null,
+    },
+    { now: NOW },
+  )
+}
+
 let view: RenderedShell | null = null
 
 const settle = async (): Promise<void> => {
@@ -160,6 +181,9 @@ afterEach(() => {
   view = null
   document.body.innerHTML = ''
   resetRunShell()
+  takeSingRoomListRequest()
+  localStorage.removeItem(ONBOARDING_KEY)
+  resetOnboardingFlagForTests()
   vi.useRealTimers()
   mocks.loadProgressModel.mockReset()
   mocks.trackEvent.mockReset()
@@ -231,6 +255,24 @@ describe('the native Progress page, over the record', () => {
     )
   })
 
+  it("opens an exercise from the Sing room's list, not the website's page", async () => {
+    window.location.hash = '#/progress'
+    const page = await open()
+    const row = page.querySelector<HTMLElement>(
+      '[data-testid="progress-history"] [data-history]',
+    )
+    expect(row?.textContent).toContain('Long Note')
+    expect(row?.textContent).toContain(', Open Exercises')
+    expect(row?.tagName).toBe('BUTTON')
+
+    row?.click()
+    expect(window.location.hash).toBe('#/singing')
+    expect(takeSingRoomListRequest()).toBe('exercises')
+    expect(mocks.trackEvent).toHaveBeenCalledWith(
+      'progress_next_action_clicked',
+    )
+  })
+
   it('opens the share studio in a sheet, in place, for the moment in view', async () => {
     const page = await open()
     page
@@ -255,32 +297,33 @@ describe('the native Progress page, over the record', () => {
     expect(mocks.trackEvent).toHaveBeenCalledWith('progress_share_cancelled')
   })
 
-  it('shows an empty record its way in, and a failed read its Try again', async () => {
-    mocks.loadProgressModel.mockResolvedValueOnce(
-      buildProgressModel(
-        {
-          records: [],
-          voiceprints: [],
-          badgeDefinitions: [],
-          userBadges: [],
-          achievementDefinitions: [],
-          userAchievements: [],
-          challengeDefinitions: [],
-          activityRows: [],
-          recentActivity: [],
-          league: null,
-        },
-        { now: NOW },
-      ),
-    )
+  const startAnExercise = async (): Promise<void> => {
+    mocks.loadProgressModel.mockResolvedValueOnce(emptyRecord())
+    window.location.hash = '#/progress'
     const empty = await open()
-    expect(
-      empty
-        .querySelector('[data-testid="progress-empty-action"]')
-        ?.getAttribute('href'),
-    ).toBe('#/exercises')
-    view?.unmount()
+    empty
+      .querySelector<HTMLButtonElement>(
+        'button[data-testid="progress-empty-action"]',
+      )
+      ?.click()
+  }
 
+  it("shows an empty record its way in: the Sing room's exercises", async () => {
+    await startAnExercise()
+    expect(window.location.hash).toBe('#/singing')
+    expect(takeSingRoomListRequest()).toBe('exercises')
+  })
+
+  it('leaves a new install to its welcome, which opens over the Sing room', async () => {
+    // The list is a sheet: it would open over the welcome flow.
+    localStorage.setItem(ONBOARDING_KEY, 'due')
+    resetOnboardingFlagForTests()
+    await startAnExercise()
+    expect(window.location.hash).toBe('#/singing')
+    expect(takeSingRoomListRequest()).toBeNull()
+  })
+
+  it('shows a failed read its Try again', async () => {
     mocks.loadProgressModel.mockRejectedValueOnce(new Error('Offline.'))
     const failed = await open()
     expect(
@@ -290,7 +333,7 @@ describe('the native Progress page, over the record', () => {
       .querySelector<HTMLButtonElement>('[data-testid="progress-retry"]')
       ?.click()
     await settle()
-    expect(mocks.loadProgressModel).toHaveBeenCalledTimes(3)
+    expect(mocks.loadProgressModel).toHaveBeenCalledTimes(2)
     expect(
       failed
         .querySelector('[data-testid="shell-progress"]')

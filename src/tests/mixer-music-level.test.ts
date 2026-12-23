@@ -15,6 +15,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { KARAOKE_STAGE } from '@/components/karaoke-stage.messages'
 
 function repoFile(path: string): string {
   return readFileSync(resolve(process.cwd(), path), 'utf8')
@@ -151,6 +152,10 @@ describe('the note when the mic goes on', () => {
     mixer.indexOf('sm-music-level-hint-seen') - 900,
     mixer.indexOf('sm-music-level-hint-seen') + 900,
   )
+  /** What it says, on each device the app names. */
+  const notes = (['phone', 'iPad', 'tablet'] as const).map((device) =>
+    KARAOKE_STAGE.micQuietens(device),
+  )
 
   it('fires on the mic, not on playback', () => {
     expect(effect).toContain('on(mic.micActive')
@@ -177,15 +182,20 @@ describe('the note when the mic goes on', () => {
     // backing track or whatever, but its not what happens, the volume is
     // just reduced in a typical noise cancelling scenario". Nothing is lost
     // and nothing is muted — the platform is simply quieter.
-    expect(effect).toMatch(/noise cancelling/)
-    expect(effect).toMatch(/turns the backing track down/)
-    expect(effect).not.toMatch(/drops the backing track/)
+    expect(effect).toContain('KARAOKE_STAGE.micQuietens(deviceNoun())')
+    for (const note of notes) {
+      expect(note).toMatch(/noise cancelling/)
+      expect(note).toMatch(/turns the backing track down/)
+      expect(note).not.toMatch(/drops the backing track/)
+    }
   })
 
   it('points at the button, not at a slider up top', () => {
     // The old wording said "up top", which was true of the mixer header and
     // has never been true of the stage the phone actually shows.
-    expect(effect).toContain('music button next to the mic')
-    expect(effect).not.toMatch(/up top/)
+    for (const note of notes) {
+      expect(note).toContain('music button next to the mic')
+      expect(note).not.toMatch(/up top/)
+    }
   })
 })

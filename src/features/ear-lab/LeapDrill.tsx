@@ -23,6 +23,7 @@ import { createSignal } from 'solid-js'
 import { useEngines } from '@/contexts/EngineContext'
 import { LEAP_BANK } from '@/lib/ear/banks'
 import { findIdentificationDrill } from '@/lib/ear/drills'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import type { EarSubset } from '@/lib/ear/subsets'
 import { listWords, narrowBank, subsetLine, subsetRatingLine, } from '@/lib/ear/subsets'
 import { compareSequence, LEAP_TIMING, sleep } from '@/lib/ear/timing'
@@ -32,6 +33,8 @@ import { playToneFor } from './ear-sound'
 import type { IdentificationCompare } from './IdentificationDrillView'
 import { IdentificationDrillView } from './IdentificationDrillView'
 import { IndexArc } from './IndexArc'
+import type { LeapDrillMessages } from './leap-drill.messages'
+import { LEAP_DRILL } from './leap-drill.messages'
 import type { IdentificationTrial } from './use-identification-controller'
 import { useIdentificationController } from './use-identification-controller'
 
@@ -40,61 +43,27 @@ function semitonesOf(itemId: string | null): number | null {
   return item ? item.payload[0] : null
 }
 
-const ORDINALS: Readonly<Record<string, string>> = {
-  '2nd': 'second',
-  '3rd': 'third',
-  '4th': 'fourth',
-  '5th': 'fifth',
-  '6th': 'sixth',
-  '7th': 'seventh',
-}
-
-/** An interval as a musician says it: "fifth" for a perfect fifth,
- *  "minor second", "tritone", "octave". */
-function spokenInterval(itemId: string): string {
-  const name = LEAP_BANK.find((item) => item.itemId === itemId)?.name ?? itemId
-  return name
-    .replace(/^Perfect /u, '')
-    .replace(
-      /\b[2-7](?:nd|rd|th)\b/u,
-      (ordinal) => ORDINALS[ordinal] ?? ordinal,
-    )
-    .toLowerCase()
-}
-
-const COUNTS = [
-  'No',
-  'One',
-  'Two',
-  'Three',
-  'Four',
-  'Five',
-  'Six',
-  'Seven',
-  'Eight',
-  'Nine',
-  'Ten',
-  'Eleven',
-]
+/** An interval as the drill's messages name it: by its bank id, which each
+ *  of them has a case for. */
+type Interval = keyof LeapDrillMessages['inLine']['cases']
+/** How far two of the twelve lie apart: one semitone to eleven. */
+type Apart = keyof LeapDrillMessages['wider']['cases']
 
 /** "Two semitones wider.": the answer against the pick. */
 function semitonesApart(answerId: string, pickId: string): string | null {
   const answer = semitonesOf(answerId)
   const pick = semitonesOf(pickId)
   if (answer === null || pick === null || answer === pick) return null
-  const apart = Math.abs(answer - pick)
-  const count = COUNTS[apart] ?? String(apart)
-  return `${count} semitone${apart === 1 ? '' : 's'} ${
-    answer > pick ? 'wider' : 'narrower'
-  }.`
+  const apart = String(Math.abs(answer - pick)) as Apart
+  return answer > pick ? LEAP_DRILL.wider(apart) : LEAP_DRILL.narrower(apart)
 }
 
 /** Compare's words, for the native room alone. */
 const LEAP_COMPARE: IdentificationCompare | undefined = EAR_LAB_WITH_MERC
   ? {
       names: (answerId, pickId) => ({
-        answer: `the ${spokenInterval(answerId)}`,
-        pick: spokenInterval(pickId),
+        answer: LEAP_DRILL.compareAnswer(answerId as Interval),
+        pick: LEAP_DRILL.comparePick(pickId as Interval),
       }),
       difference: semitonesApart,
     }
@@ -192,21 +161,25 @@ export function LeapDrill(props: {
     subset,
   })
 
-  const revealName = (id: string) =>
+  /** The interval as a sentence has it, and as it stands alone: the name on
+   *  its pad. */
+  const nameOf = (id: string): string => LEAP_DRILL.inLine(id as Interval)
+  const titleOf = (id: string): string =>
     LEAP_BANK.find((item) => item.itemId === id)?.name ?? id
 
   return (
     <IdentificationDrillView
-      title="Leap"
+      title={EAR_DRILLS.leap}
       drillId="leap"
-      measures="Shape · interval"
-      description="Two notes, one distance. Name the interval. The supporting vocabulary drill: Home trains the hearing that transfers, Leap names the spans inside it."
-      prompt="Two notes. Name the distance between them."
+      measures={LEAP_DRILL.measures({ faculty: EAR_DRILLS.facultyShape })}
+      description={LEAP_DRILL.description}
+      prompt={LEAP_DRILL.prompt}
       listenHint="Listen to the leap…"
-      answerHint="Which interval was that?"
+      answerHint={LEAP_DRILL.question}
       choices={bank.map((item) => ({
         id: item.itemId,
         label: item.label,
+        inLine: nameOf(item.itemId),
         sub: item.name,
       }))}
       columns={subset ? 2 : 6}
@@ -217,12 +190,13 @@ export function LeapDrill(props: {
               note: `${subsetLine(
                 bank.map((item) => item.label),
                 LEAP_BANK.length,
-              )} ${subsetRatingLine('Leap')}`,
+              )} ${subsetRatingLine(EAR_DRILLS.leap)}`,
             }
           : undefined
       }
       controller={controller}
-      revealName={revealName}
+      revealName={nameOf}
+      revealTitle={titleOf}
       compare={LEAP_COMPARE}
       instrument={() => (
         <IndexArc
@@ -232,7 +206,7 @@ export function LeapDrill(props: {
             controller.phase() === 'reveal' && controller.expectedId() !== null
               ? {
                   semitones: semitonesOf(controller.expectedId()) ?? 0,
-                  name: revealName(controller.expectedId() ?? ''),
+                  name: titleOf(controller.expectedId() ?? ''),
                   wrongSemitones:
                     controller.answeredId() !== controller.expectedId()
                       ? semitonesOf(controller.answeredId())

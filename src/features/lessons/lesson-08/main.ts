@@ -6,9 +6,9 @@
 // markup cannot: the sound, the beat machine in all its copies (the hero's
 // compact strip, the steps' stage, Sing it's guide and take strip, and free
 // play's), the recall check, the four words, Count the bar, the tap take,
-// the sing-along guide, the quick check and the season map. A written
-// lesson with no film, so there is no Watch section and the masthead's
-// anchors are Lesson, Sing and Explorer. The hero is the cold open, in
+// the sing-along guide, the quick check, the episode and the season map.
+// The masthead's anchors are Lesson, Sing, Watch and Explorer, Watch hidden
+// until the episode shows it. The hero is the cold open, in
 // Lesson 2's order: the hook, the stage, the sound gate and the predict,
 // then the recall (CURIOSITY-MOMENTS § 3.1). The recall runs once the
 // masthead has settled the page's state, which takes it out where Lesson 6
@@ -30,6 +30,7 @@ import '@/features/lessons/kit/lesson-ear-game.css'
 import '@/features/lessons/kit/lesson-beat-machine.css'
 import './lesson-08.css'
 import { q } from '@/features/lessons/kit/dom'
+import { createEpisode } from '@/features/lessons/kit/episode'
 import { createExplorer } from '@/features/lessons/kit/explorer'
 import { startFrameLoop } from '@/features/lessons/kit/frame-loop'
 import { G_CLEF_PATH } from '@/features/lessons/kit/glyphs'
@@ -42,7 +43,9 @@ import { initReveals } from '@/features/lessons/kit/reveal'
 import { createStepDeck } from '@/features/lessons/kit/step-deck'
 import mercBlue from '@/features/lessons/lesson-01/assets/merc-blue.png'
 import mercOrange from '@/features/lessons/lesson-01/assets/merc-orange.png'
+import vttUrl from './assets/lesson-08.en.vtt?url'
 import { initColdOpen } from './cold-open'
+import { FILM_CAPTIONS_TEXT, FILM_CHAPTERS, FILM_SOURCES } from './film'
 import { bindQuizPlays } from './quiz-play'
 import { QUIZ_QUESTIONS } from './quiz-questions'
 import { initRecall } from './recall'
@@ -79,7 +82,14 @@ initWrap()
 
 // the next lesson's card first: the explorer binds its link to the map
 createNextCard(8)
-createExplorer({ current: 8 })
+const explorer = createExplorer({ current: 8 })
+createEpisode({
+  film: FILM_SOURCES,
+  captions: vttUrl,
+  vtt: FILM_CAPTIONS_TEXT,
+  chapters: FILM_CHAPTERS,
+  onDuration: (len) => explorer.setLength(8, len),
+})
 
 // the last screen's way back to the plan, for someone who answered its
 // questions: a chunk of its own, after first paint (one that cannot load
@@ -96,6 +106,7 @@ initMasthead(
     words: '#lesson',
     lesson: '#lesson',
     sing: '#sing',
+    watch: '#watch',
     explorer: '#explorer',
   },
   { lesson: 8, deck },

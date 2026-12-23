@@ -216,9 +216,9 @@ export interface NativeShellApi {
   openSignIn?: () => void
   /**
    * Open Keep, the account offer (S7b §3.5): what an account keeps, then
-   * Apple, Google or email. For the Cloud offer's free account line
-   * (FREE_ACCOUNT_LINE) and anything else that asks for a free account
-   * rather than a sign-in. The same shape as `openSignIn`. Optional, like it.
+   * Apple, Google or email. For the Cloud offer's free account button
+   * (`freeAccount`) and anything else that asks for a free account rather
+   * than a sign-in. The same shape as `openSignIn`. Optional, like it.
    */
   openKeep?: () => void
   /**
@@ -408,29 +408,33 @@ export function consumeRunParked(tab: ActiveTab): boolean {
   return parked
 }
 
-// ── The song list, asked for from outside the Sing room ──────
+// ── A list of the Sing room's, asked for from outside it ─────
 //
 // The Warm-up's "Sing a song" goes back to the Sing room and opens its song
-// list (DESIGN-warm-up.md N15). The shell asks as it pops the Warm-up; the
-// Sing room opens the list once it is on screen, and takes the request as
-// it does, so the list opens once.
+// list (DESIGN-warm-up.md N15), and the Progress page's "Start an exercise"
+// goes there for its list of exercises. The shell asks as it leaves for the
+// room; the room opens the list once it is on screen, and takes the request
+// as it does, so the list opens once.
 
-const [songListAsked, setSongListAsked] = createSignal(false)
+/** The lists of the Sing room's that another screen can ask for. */
+export type SingRoomList = 'songs' | 'exercises'
 
-/** The shell: open the Sing room's song list as soon as it is on screen. */
-export function requestSongList(): void {
-  setSongListAsked(true)
+const [listAsked, setListAsked] = createSignal<SingRoomList | null>(null)
+
+/** The shell: open this list of the Sing room's once the room is on screen. */
+export function requestSingRoomList(list: SingRoomList): void {
+  setListAsked(list)
 }
 
-/** The Sing room: its song list has been asked for. */
-export function songListRequested(): boolean {
-  return songListAsked()
+/** The Sing room: the list that has been asked for, if one has. */
+export function singRoomListRequested(): SingRoomList | null {
+  return listAsked()
 }
 
-/** The Sing room opens the list now: true once per request. */
-export function takeSongListRequest(): boolean {
-  const asked = songListAsked()
-  if (asked) setSongListAsked(false)
+/** The Sing room opens the list now: the one asked for, once per request. */
+export function takeSingRoomListRequest(): SingRoomList | null {
+  const asked = listAsked()
+  if (asked !== null) setListAsked(null)
   return asked
 }
 

@@ -122,7 +122,7 @@ const DANGER_ACTIONS: Record<
   },
   database: {
     title: 'Delete Stored Songs & Database?',
-    text: "This permanently deletes this device's database — separated songs and stems, melodies, piano projects, karaoke playlists, and cached models. Settings and sign-in are kept. This cannot be undone.",
+    text: "This permanently deletes this device's database: separated songs and stems, piano projects, karaoke playlists, and cached models. Settings, melodies, and your sign-in are kept. This cannot be undone.",
     confirmLabel: 'Delete Database',
     boxTestId: 'danger-clear-db-box',
     cancelTestId: 'danger-clear-db-cancel-btn',
@@ -2100,17 +2100,18 @@ export const SettingsPanel: Component<SettingsPanelProps> = (props) => {
                 </button>
               </div>
 
-              {/* The whole on-device database — karaoke AND melodies, piano
-                  projects, cached models. Settings and sign-in stay. */}
+              {/* The whole on-device database: karaoke, piano projects, cached
+                  models. Settings, melodies and the sign-in stay, for they
+                  are not in it. */}
               <div class={[styles.settingsRow, styles.dangerRow].join(' ')}>
                 <div class={styles.dangerContent}>
                   <label class={styles.dangerLabel}>
                     Delete Stored Songs &amp; Database
                   </label>
                   <small class={styles.dangerDesc}>
-                    Delete this device&apos;s database — separated songs and
-                    stems, melodies, piano projects, karaoke playlists, and
-                    cached models. Settings and sign-in are kept.
+                    Delete this device&apos;s database: separated songs and
+                    stems, piano projects, karaoke playlists, and cached models.
+                    Settings, melodies, and your sign-in are kept.
                   </small>
                 </div>
                 <button

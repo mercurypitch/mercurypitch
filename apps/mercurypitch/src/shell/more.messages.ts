@@ -154,6 +154,6 @@ const BUDGETS = {
 export const MORE = /* @__PURE__ */ defineCopy(
   'i18n:more',
   EN,
-  {},
+  { es: () => import('./more.messages.es') },
   { budgets: BUDGETS },
 )

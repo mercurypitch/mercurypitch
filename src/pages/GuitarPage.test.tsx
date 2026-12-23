@@ -264,3 +264,30 @@ describe('importing a Guitar Pro file with only drums in it', () => {
     )
   })
 })
+
+describe('the box that holds the neck, the tuner or the riff tracker', () => {
+  const box = (): Element =>
+    document.querySelector('#guitar-fretboard-container')!
+  const show = (view: string): void => {
+    fireEvent.click(screen.getByRole('radio', { name: view }))
+  }
+  const practice = (mode: string): void => {
+    fireEvent.change(screen.getByLabelText('Mode'), { target: { value: mode } })
+  }
+
+  it.each([
+    ['tuner', 'guitar-tuner'],
+    ['riffTracker', 'guitar-riff-tracker'],
+  ])('grows with the %s, and with no other view', (mode, panel) => {
+    page({ native: true, narrow: false })
+    show('Fretboard')
+    expect(box().className).toBe('')
+
+    practice(mode)
+    expect(box().querySelector(`[data-testid="${panel}"]`)).not.toBeNull()
+    expect(box().className).toBe('gp-holds-panel')
+
+    show('3D')
+    expect(box().className).toBe('')
+  })
+})

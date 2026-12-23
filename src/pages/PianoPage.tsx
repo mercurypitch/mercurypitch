@@ -4,10 +4,14 @@ import { FallingNotesCanvas } from '@/components/FallingNotesCanvas'
 import { PianoKeys } from '@/components/icons'
 import { MicInsightHint } from '@/components/MicInsightHint'
 import { PianoMobileStage } from '@/components/mobile/PianoMobileStage'
+import { PIANO_ROOM } from '@/components/piano/piano-room.messages'
 import { PianoControlBar } from '@/components/piano/PianoControlBar'
 import { PracticeViewToolbar } from '@/components/PracticeViewToolbar'
 import { BusyLink } from '@/components/shared'
 import { ControlOverlay } from '@/components/shared/control-bar/ControlOverlay'
+import { INSTRUMENT_BAR } from '@/components/shared/control-bar/instrument-bar.messages'
+import { RUN_SCORE } from '@/components/shared/run-score.messages'
+import { runFacts, runGrade } from '@/components/shared/run-score-copy'
 import { MidiSongStatusBar } from '@/components/shared/status-bar/MidiSongStatusBar'
 import barStyles from '@/components/shared/status-bar/SongStatusBar.module.css'
 import type { useFallingNotesController } from '@/features/falling-notes/useFallingNotesController'
@@ -118,6 +122,27 @@ export function PianoPage(props: PianoPageProps) {
         await import('@/features/piano-project/import-piano-project-for-legacy')
       return importPianoProjectForLegacy(file, options)
     },
+    hostSongs: {
+      list: async () => {
+        const { listPianoProjectsForLegacy } =
+          await import('@/features/piano-project/import-piano-project-for-legacy')
+        return listPianoProjectsForLegacy()
+      },
+      remove: async (song) => {
+        const removed =
+          await import('@/features/piano-project/import-piano-project-for-legacy')
+            .then(({ deletePianoProjectForLegacy }) =>
+              deletePianoProjectForLegacy(song.id),
+            )
+            .catch(() => false)
+        if (!removed) {
+          showNotification(
+            PIANO_ROOM.songNotRemoved({ song: song.name }),
+            'warning',
+          )
+        }
+      },
+    },
     persistMidiSelection: async (song) => {
       const { persistPianoCompatibilitySelection } =
         await import('@/features/piano-project/import-piano-project-for-legacy')
@@ -128,8 +153,7 @@ export function PianoPage(props: PianoPageProps) {
   const dropZone = useFileDropZone({
     accept: /\.(mid|midi)$/i,
     onFiles: (files) => void picker.importMidiFile(files[0]),
-    onRejected: () =>
-      showNotification('Drop a .mid or .midi file to load it here.', 'info'),
+    onRejected: () => showNotification(PIANO_ROOM.dropNotMidi, 'info'),
   })
 
   // Shared factories: the desktop tree and the mobile stage each mount
@@ -196,27 +220,16 @@ export function PianoPage(props: PianoPageProps) {
             ? Math.round((fallingNotes.score() / (t * 100)) * 100)
             : 0
         }
-        const grade = () =>
-          pct() >= 90
-            ? 'Pitch Perfect!'
-            : pct() >= 80
-              ? 'Excellent!'
-              : pct() >= 65
-                ? 'Good!'
-                : pct() >= 50
-                  ? 'Okay!'
-                  : 'Keep Practicing!'
         return (
           <div
             class="fn-score-corner fn-score-corner--quiet"
-            aria-label="Run score"
+            aria-label={RUN_SCORE.name}
           >
-            <span class="fn-score-corner-title">Complete</span>
+            <span class="fn-score-corner-title">{RUN_SCORE.complete}</span>
             <span class="fn-score-corner-pct">{pct()}%</span>
-            <span class="fn-score-corner-grade">{grade()}</span>
+            <span class="fn-score-corner-grade">{runGrade(pct())}</span>
             <span class="fn-score-corner-detail">
-              {fallingNotes.totalNotes()} notes · Max Combo:{' '}
-              {fallingNotes.maxCombo()}x
+              {runFacts(fallingNotes.totalNotes(), fallingNotes.maxCombo())}
             </span>
           </div>
         )
@@ -286,7 +299,7 @@ export function PianoPage(props: PianoPageProps) {
           }
         />
         <PracticeViewToolbar
-          context="Piano guide"
+          context={PIANO_ROOM.guide}
           sheetActive={pianoSheetView}
           onViewChange={setPianoSheetView}
         />
@@ -298,7 +311,7 @@ export function PianoPage(props: PianoPageProps) {
         >
           <Show when={dropZone.isDragOver()}>
             <div class={barStyles.dropOverlay}>
-              <span class={barStyles.dropLabel}>Drop MIDI to load</span>
+              <span class={barStyles.dropLabel}>{PIANO_ROOM.dropMidi}</span>
             </div>
           </Show>
           <Show when={!pianoSheetView()}>
@@ -311,7 +324,9 @@ export function PianoPage(props: PianoPageProps) {
               <div class="practice-sheet-surface">
                 <Suspense
                   fallback={
-                    <div class="sheet-loading">Preparing notation…</div>
+                    <div class="sheet-loading">
+                      {PIANO_ROOM.preparingNotation}
+                    </div>
                   }
                 >
                   <SheetMusicView
@@ -371,10 +386,7 @@ export function PianoPage(props: PianoPageProps) {
                 } else {
                   void fallingNotes.startMic().then((ok) => {
                     if (!ok) {
-                      showNotification(
-                        'Microphone unavailable. Check permissions or the selected input device.',
-                        'error',
-                      )
+                      showNotification(INSTRUMENT_BAR.micUnavailable, 'error')
                     }
                   })
                 }

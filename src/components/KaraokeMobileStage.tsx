@@ -44,9 +44,10 @@ import { buildWordNoteIndex, hasWordNotes, noteForWord, } from '@/features/stem-
 import type { RibbonNote } from '@/features/stem-mixer/zen-pitch-ribbon'
 import { useBackgroundSurfaceController } from '@/lib/backgrounds/background-surface'
 import { getRestDotCount, leadInProgress } from '@/lib/canonical-lrc'
-import { yourDevice } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
 import { formatBytes } from '@/lib/fetch-progress'
 import { PAGE_COLUMN_SPACE, PAGE_DOCK_SPACE, publishFootSpace, } from '@/lib/foot-space'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { formatKeyShift } from '@/lib/key-shift/key-shift'
 import type { LyricsSearchMatch } from '@/lib/lyrics-service'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
@@ -56,6 +57,7 @@ import { createPersistedSignal } from '@/lib/storage'
 import { isNarrow, isShortTouchLandscape } from '@/lib/use-viewport'
 import { currentIndex, getPlaylistsReactive, isPlaylistActive, nextSong, perSongScores, queue, startPlaylist, } from '@/stores/karaoke-playlist-store'
 import { getAllUvrSessionsReactive } from '@/stores/uvr-store'
+import { KARAOKE_STAGE } from './karaoke-stage.messages'
 import styles from './KaraokeMobileStage.module.css'
 import { ZenPitchRibbon } from './ZenPitchRibbon'
 
@@ -336,18 +338,20 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
     loadPhase() === 'downloading' && (props.totalBytes?.() ?? null) !== null
 
   const loadHeadline = (): string => {
-    if (loadPhase() === 'decoding') return 'Almost ready…'
-    return 'Raising the curtain…'
+    if (loadPhase() === 'decoding') return KARAOKE_STAGE.almostReady
+    return KARAOKE_STAGE.curtain
   }
 
   const loadDetail = (): string => {
-    if (loadPhase() === 'connecting') return 'Reaching the song library'
-    if (loadPhase() === 'decoding') return 'Decoding audio'
+    if (loadPhase() === 'connecting') return KARAOKE_STAGE.reaching
+    if (loadPhase() === 'decoding') return KARAOKE_STAGE.decoding
     const total = props.totalBytes?.() ?? null
-    const loaded = props.loadedBytes?.() ?? 0
-    if (total !== null) return `${formatBytes(loaded)} of ${formatBytes(total)}`
+    const bytes = props.loadedBytes?.() ?? 0
+    const loaded = formatBytes(bytes)
+    if (total !== null)
+      return KARAOKE_STAGE.downloaded({ loaded, total: formatBytes(total) })
     // No Content-Length: a climbing byte count still says "working".
-    return loaded > 0 ? formatBytes(loaded) : 'Downloading'
+    return bytes > 0 ? loaded : KARAOKE_STAGE.downloading
   }
 
   // ── Lyrics ────────────────────────────────────────────────────
@@ -489,6 +493,8 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
   }
 
   const pillLevel = (): number => (vocalsOff() ? 0 : props.vocal().volume)
+  const pillTitle = (): string =>
+    vocalsOff() ? KARAOKE_STAGE.vocalsBack : KARAOKE_STAGE.vocalsOut
 
   // Dragging the level up while muted brings the vocals back first — the
   // decision rule (and why) lives in zen-navigation with the other pure
@@ -502,7 +508,8 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
   // Mirrors the Scrubber's preview so the time readouts track the finger.
   const [scrub, setScrub] = createSignal<number | null>(null)
 
-  const displayTitle = (): string => props.songTitle.trim() || 'Your song'
+  const displayTitle = (): string =>
+    props.songTitle.trim() || KARAOKE_STAGE.untitled
 
   // ── In-stage song sheet ───────────────────────────────────────
   const [sheetOpen, setSheetOpen] = createSignal(false)
@@ -810,7 +817,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
               type="button"
               class={styles.songLineButton}
               onClick={() => host().onOpenLibrary()}
-              aria-label={`${displayTitle()}. Open the songs`}
+              aria-label={KARAOKE_STAGE.openSongs({ title: displayTitle() })}
               data-testid="karaoke-songline"
             >
               <span class={styles.songLineText}>
@@ -887,8 +894,9 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
       {/* Analysis running for the note labels — quiet inline status. */}
       <Show when={(noteGlyphsOn() || micOn()) && props.notesAnalyzing?.()}>
         <p class={styles.notesHint}>
-          Reading the vocal to find the notes:{' '}
-          {Math.round(props.notesProgress?.() ?? 0)}%
+          {withSlots(KARAOKE_STAGE.findingNotes(slots('percent')), {
+            percent: () => <>{Math.round(props.notesProgress?.() ?? 0)}%</>,
+          })}
         </p>
       </Show>
 
@@ -929,7 +937,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
             <div class={styles.noLyrics}>
               <Show
                 when={!props.lyricsLoading()}
-                fallback={<p>Finding the lyrics…</p>}
+                fallback={<p>{KARAOKE_STAGE.findingLyrics}</p>}
               >
                 <Show
                   when={props.songMatches !== undefined}
@@ -952,9 +960,9 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
                 >
                   <div class={styles.finder}>
                     <div class={styles.finderHead}>
-                      <p>No synced lyrics yet</p>
+                      <p>{KARAOKE_STAGE.noLyrics}</p>
                       <p class={styles.noLyricsSub}>
-                        Find them on LRCLIB, or add your own.
+                        {KARAOKE_STAGE.noLyricsHint}
                       </p>
                     </div>
                     <LyricsSongPicker
@@ -966,7 +974,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
                       onRefine={() => props.onSongPickerRefine?.()}
                     />
                     <Show when={props.onUploadLyrics}>
-                      <div class={styles.finderOr}>or add your own</div>
+                      <div class={styles.finderOr}>{KARAOKE_STAGE.orAdd}</div>
                       <LyricsUploader
                         compact
                         suggestion={props.lyricsSuggestion?.()}
@@ -1107,10 +1115,8 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
         off={vocalsOff()}
         onTap={pillTapToggle}
         onLevel={pillSetLevel}
-        title={
-          vocalsOff() ? 'Bring the vocals back' : 'Mute the vocals and sing it'
-        }
-        ariaLabel="Toggle guide vocals (drag to set their level)"
+        title={pillTitle()}
+        ariaLabel={KARAOKE_STAGE.vocals}
       >
         <GuideVocalMic muted={vocalsOff()} />
       </PillControl>
@@ -1179,12 +1185,8 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
                 classList={{ [styles.micBtnOn]: micOn() }}
                 onClick={toggleMic}
                 aria-pressed={micOn()}
-                title={
-                  micOn()
-                    ? 'Mic is live: the ribbon follows your pitch. Tap to turn it off.'
-                    : 'Sing with the mic and watch your pitch ride the notes'
-                }
-                aria-label="Toggle your microphone"
+                title={micOn() ? KARAOKE_STAGE.micOn : KARAOKE_STAGE.micOff}
+                aria-label={KARAOKE_STAGE.mic}
                 // Karaoke Night's Merc tour rings it at "Sing along"; the
                 // desktop mixer's mic keeps the legacy tour's mixer.mic.
                 data-tour="karaoke.mic"
@@ -1208,15 +1210,15 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
                   onTap={toggleNormalLevel}
                   onLevel={setLevelFromFill}
                   valueLabel={`${levelPercent()}%`}
-                  valueText={`${levelPercent()} percent`}
+                  valueText={KARAOKE_STAGE.musicPercent(levelPercent())}
                   keyStep={
                     Math.max(1, percentOf(props.musicLevelRange!.step)) /
                     (percentOf(props.musicLevelRange!.max) -
                       percentOf(props.musicLevelRange!.min))
                   }
                   dragRange={120}
-                  ariaLabel="Music level"
-                  title={`Music level: drag to turn the backing track back up if ${yourDevice()} quietened it`}
+                  ariaLabel={KARAOKE_STAGE.musicLevel}
+                  title={KARAOKE_STAGE.musicTip(deviceNoun())}
                 >
                   <MusicLevelIcon />
                 </PillControl>
@@ -1227,8 +1229,8 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
             <button
               class={styles.sideBtn}
               onClick={handleBack}
-              title="Back to start (press again to go to the previous song)"
-              aria-label="Back to the start of the song"
+              title={KARAOKE_STAGE.toStartTip}
+              aria-label={KARAOKE_STAGE.toStart}
             >
               <PrevIcon />
             </button>
@@ -1238,8 +1240,10 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
                 props.playing() ? props.onPause() : props.onPlay()
               }
               disabled={props.loading()}
-              title={props.playing() ? 'Pause' : 'Play'}
-              aria-label={props.playing() ? 'Pause' : 'Play'}
+              title={props.playing() ? KARAOKE_STAGE.pause : KARAOKE_STAGE.play}
+              aria-label={
+                props.playing() ? KARAOKE_STAGE.pause : KARAOKE_STAGE.play
+              }
             >
               <Show when={props.playing()} fallback={<PlayIcon />}>
                 <PauseIcon />
@@ -1249,8 +1253,8 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
               class={styles.sideBtn}
               onClick={() => props.onNextItem()}
               disabled={!props.hasNextItem()}
-              title="Next song"
-              aria-label="Next song"
+              title={KARAOKE_STAGE.nextSong}
+              aria-label={KARAOKE_STAGE.nextSong}
             >
               <NextIcon />
             </button>
@@ -1308,7 +1312,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
               class={styles.loadTrack}
               classList={{ [styles.loadTrackIndeterminate]: !determinate() }}
               role="progressbar"
-              aria-label="Loading the song"
+              aria-label={KARAOKE_STAGE.loadingSong}
               aria-valuemin={determinate() ? 0 : undefined}
               aria-valuemax={determinate() ? 100 : undefined}
               aria-valuenow={determinate() ? loadPct() : undefined}
@@ -1361,7 +1365,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
                     class={`${styles.stateAction} ${styles.stateActionPrimary}`}
                     onClick={() => props.onRetryLoad?.()}
                   >
-                    Try again
+                    {KARAOKE_STAGE.tryAgain}
                   </button>
                 </Show>
                 <Show when={hosting}>
@@ -1375,7 +1379,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
                       }}
                       onClick={() => host().onOpenLibrary()}
                     >
-                      Choose another song
+                      {KARAOKE_STAGE.chooseSong}
                     </button>
                   )}
                 </Show>

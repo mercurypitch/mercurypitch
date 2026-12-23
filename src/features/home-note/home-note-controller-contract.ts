@@ -18,9 +18,6 @@ import type { HomeNoteLevel } from './home-note-rules'
 import type { HomeNoteSummary } from './home-note-run'
 import type { HomeNoteScript } from './scripted-take'
 
-/** The chip while the singer sings. */
-export const YOUR_TURN = 'Your turn'
-
 /** Draws the voice's trail: its readings and now, frames' clock; null clears it. */
 export type TrailSink = (
   trail: {

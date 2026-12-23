@@ -69,8 +69,9 @@ export type RoomRunLine =
     }
   | {
       kind: 'rounds'
-      /** "Round", "Call". */
-      noun?: string
+      /** What the run counts, rounds unless the drill says otherwise. An id:
+       *  each has a line of its own, and none is drawn. */
+      noun?: 'Round' | 'Call' | 'Chart'
       /** 1-based: the round sounding or answered. */
       round: number
       total: number
@@ -117,11 +118,23 @@ export interface ThresholdPlate {
 export interface PlateSlip {
   expected: string
   answered: string
+  /** `answered` as a sentence has it in its middle, where the drill's pad
+   *  writes it otherwise: "the first" of a pad that says "The first". The
+   *  plate's rows keep the pad's; Merc's line over the plate reads this. */
+  answeredInLine?: string
   count: number
   /** Start a pair practice on the two (pair-practice.ts). Absent where
    *  the answer was not an item of the drill: a tapped-back line, a
    *  direction. */
   practise?: () => void
+}
+
+/** Whose rating a run moved or left alone: the drill's, by its name, or
+ *  the voice's own (null) where Home is sung; and whether it is the one a
+ *  lesson's set of the drill's items keeps apart. */
+export interface RatingOwner {
+  drill: string | null
+  set: boolean
 }
 
 /** A rated run's plate. */
@@ -134,8 +147,9 @@ export interface RatingPlate {
   source: string
   /** Answers still settling the rating, or null once settled. */
   settling: number | null
-  /** What the settling counts: "answers" unless the drill says "calls". */
-  settlingNoun?: string
+  /** What the settling counts, answers unless the drill says otherwise. An
+   *  id: each has a line of its own on the plate, and none is drawn. */
+  settlingNoun?: 'answers' | 'calls' | 'charts'
   rounds: number
   /** Named, met, tapped clean: the rounds got right. */
   right: number
@@ -165,6 +179,8 @@ export interface PracticePlate {
   /** The drill's rating, untouched by the run, and where it lives. */
   rating: number
   source: string
+  /** The same for a sentence, which names the drill in its own words. */
+  owner: RatingOwner
   rounds: number
   right: number
   rightWord?: string
@@ -185,10 +201,11 @@ export type RoomPlate = ThresholdPlate | RatingPlate | PracticePlate
  * the rated plate's alone, since a practice leaves the rating where it was.
  */
 export function ratedRunPlate(
-  plate: Omit<RatingPlate, 'kind'>,
+  run: Omit<RatingPlate, 'kind'> & { owner: RatingOwner },
   against: readonly [string, string] | null,
   ratingLines: readonly string[] = [],
 ): RatingPlate | PracticePlate {
+  const { owner, ...plate } = run
   if (against === null) {
     const lines = [...(plate.lines ?? []), ...ratingLines]
     return { ...plate, kind: 'rating', lines }
@@ -209,6 +226,7 @@ export function ratedRunPlate(
     against,
     rating,
     source,
+    owner,
     rounds,
     right,
     rightWord,

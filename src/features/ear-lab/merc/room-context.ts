@@ -5,6 +5,7 @@
 
 import { createContext, useContext } from 'solid-js'
 import type { RoomBeat } from '@/features/ear-lab/stage-room'
+import { DRILL_ROOM } from './drill-room.messages'
 
 export interface RoomState {
   beat: () => RoomBeat
@@ -37,7 +38,9 @@ export function useRoom(): RoomState {
   return useContext(RoomContext)
 }
 
-/** A pad's name as it is said: "Minor second", "flat 3, Me". */
+/** A pad's name as it is said: "Minor second", "flat 3, Me". The ordinals
+ *  spelled out are the English names' own ("Minor 2nd"): another language
+ *  writes its names as they are said. */
 export function spokenLabel(label: string, sub?: string): string {
   const spell = (text: string): string =>
     text
@@ -47,13 +50,17 @@ export function spokenLabel(label: string, sub?: string): string {
       .replace(/\b5th\b/gu, 'fifth')
       .replace(/\b6th\b/gu, 'sixth')
       .replace(/\b7th\b/gu, 'seventh')
-      .replace(/♭/gu, 'flat ')
-      .replace(/♯/gu, 'sharp ')
+      .replace(/♭([^\s♭♯]*)/gu, (_, degree: string) =>
+        DRILL_ROOM.flat({ degree }),
+      )
+      .replace(/♯([^\s♭♯]*)/gu, (_, degree: string) =>
+        DRILL_ROOM.sharp({ degree }),
+      )
       .trim()
   if (sub === undefined || sub === '') return spell(label)
   // A short mark over its name in words ("m2" over "Minor 2nd", "7"
   // over "Dominant 7th") is said by the name alone.
-  if (sub.length > label.length + 2 && /[a-z]{4,}/iu.test(sub)) {
+  if (sub.length > label.length + 2 && /\p{L}{4,}/u.test(sub)) {
     return spell(sub)
   }
   return `${spell(label)}, ${spell(sub)}`

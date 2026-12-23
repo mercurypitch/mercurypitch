@@ -253,6 +253,20 @@ const WEB_SIGN_IN = [
 ]
 
 /**
+ * Three cards of the website's that the app draws none of. The first two open
+ * by a setting that comes to a phone with its account; the third lists keys,
+ * voice control's among them, and an iPad's keyboard has a "?".
+ */
+const WEB_CARDS = [
+  ['Run Complete!', "the website's card for a finished run"],
+  ['Session Complete!', "the website's card for a finished session"],
+  [
+    'Voice commands panel',
+    "the website's list of keys (KeyboardShortcutOverlay)",
+  ],
+]
+
+/**
  * The launch offer, in no native build at all. Each is the piece it is, when
  * it shows up.
  */
@@ -366,6 +380,22 @@ export const KARAOKE_STAGE_2 = [
   carriedWith('KARAOKE_IMPORT'),
   ['Import a song', "the Karaoke room's Import button"],
   ['Sing your own songs', 'the Cloud offer'],
+  // The offer's words (cloud-offer.cloud.messages.ts), and those of the
+  // month's songs and how the subscription stands, which the import, the
+  // offer and Settings share (karaoke-songs.cloud.messages.ts).
+  ['i18n:cloud-offer', "the Cloud offer's words, in the build's languages"],
+  [
+    'i18n:karaoke-songs-cloud',
+    "the month's songs and the subscription, in the build's languages",
+  ],
+  // The import's own words (karaoke-import.cloud.messages.ts), and those of
+  // its queue: why a file is refused, what each song waits for, and what can
+  // be done about it (karaoke-queue.cloud.messages.ts).
+  ['i18n:karaoke-import-cloud', "the import's words, in the build's languages"],
+  [
+    'i18n:karaoke-queue-cloud',
+    "the import queue's words, in the build's languages",
+  ],
   // The Karaoke door's line for a build with Cloud, in a messages module of
   // its own (alley.cloud.messages.ts): a build without Cloud says what its
   // room does with the example songs instead.
@@ -382,6 +412,29 @@ export const KARAOKE_STAGE_2 = [
   [
     'i18n:keep-cloud',
     "Keep's free song and launch gift, in the build's languages",
+  ],
+  // The Ear Lab's lines that name a singer's own songs, in a messages module
+  // of their own (src/lib/ear/ear-lab.cloud.messages.ts): a build without
+  // Cloud names the example songs instead.
+  [
+    'i18n:ear-lab-cloud',
+    "the Ear Lab's lines on a singer's own songs, in the build's languages",
+  ],
+  // What a song's card says while its original is looked for or can be sent
+  // again, in a messages module of its own
+  // (src/lib/karaoke-studio.cloud.messages.ts): a build without Cloud can
+  // finish no song left half way, and its card offers the delete alone.
+  [
+    'i18n:karaoke-studio-cloud',
+    "a song card's words for sending a song again, in the build's languages",
+  ],
+  // The Karaoke room's lines on a song of the singer's own, and the studio's
+  // guide on adding one, in a messages module of their own
+  // (src/components/karaoke-room.cloud.messages.ts): a build without Cloud
+  // draws none of the first, and its guide names the example songs instead.
+  [
+    'i18n:karaoke-room-cloud',
+    "the Karaoke room's and its guide's words for a singer's own songs, in the build's languages",
   ],
   [
     'Sign up and confirm your email for 1 free song a month',
@@ -403,6 +456,11 @@ export const KARAOKE_STAGE_2 = [
   [
     'Deleting your account does not cancel it',
     "the Delete account screen's line on the subscription",
+  ],
+  // The words of those two groups (cloud-group.cloud.messages.ts).
+  [
+    'i18n:cloud-group',
+    "Settings' words on the subscription, in the build's languages",
   ],
   ['RevenueCatUI', "the store's paywall and subscription pages (RevenueCat)"],
   // A purchase made signed out goes to the account signed in to after it,
@@ -637,6 +695,12 @@ export const KARAOKE_STAGE_2 = [
     'i18n:ear-rooms-cloud',
     "the Ear rooms' Premium tag, in the build's languages",
   ],
+  ['i18n:warm-up-cloud', "the Warm-up's padlock, in the build's languages"],
+  // A room's free runs on its card (src/lib/free-taste.cloud.messages.ts).
+  [
+    'i18n:free-taste-cloud',
+    "the free taste on a room's card, in the build's languages",
+  ],
   // The native onboarding (NATIVE_ONBOARDING, src/lib/native-build.ts): its
   // flag, which the shell imports statically (vite.config.ts lists it), and
   // its layer, a lazy chunk behind the switch.
@@ -773,10 +837,17 @@ export const KARAOKE_STAGE_2 = [
  * Cloud's as well, but only in a build not made for iOS: an iOS build folds
  * it away on purpose (KaraokeReviewAccess.tsx, IN_A_PLAY_BUILD). So a build
  * without Cloud carries none of it, an iOS build with Cloud none either, and
- * any other build with Cloud all of it (review of PR 882, nit 10).
+ * any other build with Cloud all of it (review of PR 882, nit 10). Its words
+ * (review-access.cloud.messages.ts) go with it, so they are filed here: under
+ * the heading of the list above, every iOS build would be missing them.
  */
 export const KARAOKE_STAGE_2_ANDROID = [
+  carriedWith('KARAOKE_IMPORT'),
   ['api/billing/review-access', "Play's review access (Settings, Android)"],
+  [
+    'i18n:review-access-cloud',
+    "Play's review access's words, in the build's languages",
+  ],
 ]
 
 /**
@@ -882,14 +953,17 @@ export const CLOUD_OFF_PIECES = [
   ['songsPerMonth', "the plan's songs a month (karaoke-songs.ts)"],
   [
     'Our servers take the voice out',
-    "the import's steps (CloudOffer.tsx, FirstNoteSongs.tsx)",
+    "the import's steps (cloud-offer.cloud.messages.ts, first-note-songs.cloud.messages.ts)",
   ],
   // The free taste is the gate, the rooms with Cloud (PREMIUM_GATE in
   // src/lib/native-build.ts), and First note, a room, points at the import.
   carriedWith('PREMIUM_EXERCISES', 'KARAOKE_IMPORT'),
-  ['Free runs used', "a room card's free taste (free-taste.ts)"],
-  ['Your free warm-up', "the Warm-up card's free taste (free-taste.ts)"],
-  ['Warm up with Premium', "the Warm-up's padlock (path-view.ts)"],
+  ['Free runs used', "a room card's free taste (free-taste.cloud.messages.ts)"],
+  [
+    'Your free warm-up',
+    "the Warm-up card's free taste (free-taste.cloud.messages.ts)",
+  ],
+  ['Warm up with Premium', "the Warm-up's padlock (warm-up.cloud.messages.ts)"],
   [
     'No songs of your own yet',
     "First note's steps to the import (FirstNoteSongs.tsx)",
@@ -1087,7 +1161,7 @@ export function switchChecks({
       ? `which an iOS build folds away (KaraokeReviewAccess.tsx, ${NATIVE_PLATFORM_ENV}=ios)`
       : `which ${value('KARAOKE_IMPORT')} holds back`,
     says: `${value('KARAOKE_IMPORT')} for ${platform === '' ? 'no named platform' : platform}`,
-    pieces: KARAOKE_STAGE_2_ANDROID.map(([needle, what]) => ({ needle, what })),
+    pieces: markersBySwitch(KARAOKE_STAGE_2_ANDROID),
   })
 
   return [...groups.values()].map(
@@ -1222,7 +1296,7 @@ export function main(argv) {
   // filed under KARAOKE_IMPORT, so STAGE 2 holds it to Cloud's switch.
   const cloudCopy = cloudCopyCheck({
     surfaces: cloudSurfaces(REPO_DIR),
-    pieces: markersBySwitch(KARAOKE_STAGE_2),
+    pieces: markersBySwitch([...KARAOKE_STAGE_2, ...KARAOKE_STAGE_2_ANDROID]),
   })
   record(cloudCopy.ok, cloudCopy.label, cloudCopy.fix)
 
@@ -1521,6 +1595,19 @@ export function main(argv) {
       webSignIn.length === 0,
       `${label}: the web sign-in dialog is not in the bundle`,
       `Found ${webSignIn.join('; ')}. Something renders the web AuthModal without the IS_NATIVE_BUILD fold (src/App.tsx) or reaches it from the shell${synced ? ', or this is a stale bundle cap sync did not overwrite' : ''}. The native way in is the shell's sign-in sheet; openAuthModal routes to it.`,
+    )
+
+    const webCards = []
+    for (const file of assets) {
+      for (const [needle, what] of WEB_CARDS) {
+        if (contains(file, needle))
+          webCards.push(`${needle} (${what}) in ${file}`)
+      }
+    }
+    record(
+      webCards.length === 0,
+      `${label}: the website's result cards and list of keys are not in the bundle`,
+      `Found ${webCards.join('; ')}. Something draws them without the IS_NATIVE_BUILD fold (src/App.tsx)${synced ? ', or this is a stale bundle cap sync did not overwrite' : ''}. A take has its own sheet in the Sing room.`,
     )
 
     // OFFER

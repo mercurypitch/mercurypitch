@@ -64,7 +64,12 @@ export function createTranscriptionTrainer(
         pauseOffset = loopStart()
         elapsed = loopStart()
       }
-      setCurrentTime(Math.min(elapsed, dur))
+      if (elapsed >= dur) {
+        // The recording has come to its end: Play starts it over.
+        stop()
+        return
+      }
+      setCurrentTime(elapsed)
     }
     rafId = requestAnimationFrame(updateTime)
   }
@@ -109,6 +114,8 @@ export function createTranscriptionTrainer(
 
   const loadAudio = async (file: File): Promise<void> => {
     stop()
+    // The app may not have made a sound yet, and has no audio until it does.
+    if (!audioEngine.audioCtx) await audioEngine.init()
     const ctx = audioEngine.audioCtx
     if (!ctx) return
     const arrayBuf = await file.arrayBuffer()
@@ -125,6 +132,8 @@ export function createTranscriptionTrainer(
 
   const play = () => {
     if (phase() === 'playing') return
+    // Audio made outside a tap, as `loadAudio` may make it, waits for one.
+    void audioEngine.resume()
     if (phase() === 'paused') {
       restartSource()
       return

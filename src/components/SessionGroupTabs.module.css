@@ -244,6 +244,103 @@
 }
 
 /* ============================================================
+// One group a line (the app's studio, KaraokeStudio.tsx)
+// ============================================================ */
+
+/* In a sheet, for a finger: a long name wraps, each line and each button on
+   it is 44 px, and nothing waits for a mouse to come over it. */
+.sessionGroupRows {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  overflow-x: visible;
+}
+
+.sessionGroupRows .sessionGroupTab {
+  display: flex;
+  width: 100%;
+  min-height: var(--touch-target, 44px);
+  box-sizing: border-box;
+  gap: 0;
+  padding: 0;
+  font-size: 15px;
+  white-space: normal;
+}
+
+/* The whole line chooses the group, not the height of its name alone. */
+.sessionGroupRows .sessionGroupTabLabel,
+.sessionGroupRows > .sessionGroupTab {
+  align-self: stretch;
+  padding: 6px 14px;
+  text-align: start;
+}
+
+.sessionGroupRows .sessionGroupTabLabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+}
+
+.sessionGroupRows .sessionGroupTabRenameBtn,
+.sessionGroupRows .sessionGroupTabDeleteBtn,
+.sessionGroupRows .sessionGroupTab:hover .sessionGroupTabDeleteBtn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target, 44px);
+  height: var(--touch-target, 44px);
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--fg-secondary);
+  cursor: pointer;
+  opacity: 1;
+}
+
+.sessionGroupRows .sessionGroupTab svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+/* The way to a new group: its sign, then its words. */
+.sessionGroupRows .sessionGroupTabAdd {
+  gap: 0.6rem;
+  height: auto;
+  justify-content: flex-start;
+  border-radius: 2rem;
+}
+
+/* 16 px in the field, or an iPhone zooms the page as it opens. */
+.sessionGroupRows .sessionGroupTabEdit {
+  min-height: var(--touch-target, 44px);
+  box-sizing: border-box;
+  padding: 0;
+}
+
+.sessionGroupRows .sessionGroupTabEditInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 0 0 14px;
+  font-size: 16px;
+}
+
+.sessionGroupRows .sessionGroupTabEditBtn {
+  flex: none;
+  width: var(--touch-target, 44px);
+  height: var(--touch-target, 44px);
+}
+
+.sessionGroupRows .sessionGroupTabEditBtn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ============================================================
 // Session Group Assignment Dropdown (UvrSessionResult)
 // ============================================================ */
 

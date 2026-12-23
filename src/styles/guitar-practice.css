@@ -36,6 +36,14 @@
   background: var(--bg-primary);
 }
 
+/* The tuner and the riff tracker are as tall as their rows. In a box that
+   keeps its own height they were cut off at its foot, where nothing scrolls:
+   on a phone held sideways no finger could bring up the tuner's reading or
+   the riff's score. The box is as tall as they are, and the page scrolls. */
+#guitar-fretboard-container.gp-holds-panel {
+  flex: 1 0 auto;
+}
+
 /* ── Drum Machine Panel ────────────────────────────────────── */
 
 .drum-machine-panel {
@@ -711,8 +719,12 @@
 
 /* ── Note Locator Quiz HUD ──────────────────────────────────── */
 
+/* A practice row is two halves: what to do, and the counts or the buttons.
+   On a phone too narrow for both, the second takes a line of its own, so no
+   label breaks and none stands against a button. */
 .gp-quiz-hud {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: var(--spacing-sm);
@@ -817,6 +829,7 @@
 
 .gp-transcription-hud {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: var(--spacing-sm);
@@ -834,6 +847,7 @@
 
 .gp-transcription-right {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -842,6 +856,7 @@
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--text-primary);
+  white-space: nowrap;
 }
 
 .gp-transcription-progress {
@@ -855,6 +870,7 @@
   font-weight: 600;
   color: var(--green);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .gp-transcription-length {
@@ -867,6 +883,7 @@
 
 .gp-tt-hud {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: var(--spacing-sm);
@@ -884,6 +901,7 @@
 
 .gp-tt-right {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -892,12 +910,14 @@
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--text-primary);
+  white-space: nowrap;
 }
 
 .gp-tt-progress {
   font-size: 0.72rem;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .gp-tt-score {
@@ -905,6 +925,7 @@
   font-weight: 600;
   color: var(--green);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .gp-tt-load-btn {
@@ -937,10 +958,14 @@
   color: var(--accent);
   font-variant-numeric: tabular-nums;
   min-width: 70px;
+  white-space: nowrap;
 }
 
+/* `min-width: 0` lets the slider give way: a browser draws a range 129 px
+   wide at least, which pushed the button beside it off a 320 px phone. */
 .gp-tt-speed-slider {
   flex: 1;
+  min-width: 0;
   max-width: 160px;
   -webkit-appearance: none;
   appearance: none;
@@ -974,6 +999,7 @@
 
 .gp-callresponse-hud {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: var(--spacing-sm);
@@ -1018,8 +1044,10 @@
 
 .gp-caged-hud {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: var(--spacing-sm);
   padding: 8px 12px;
   margin: -4px 0 4px 0;
   background: var(--bg-secondary);
@@ -1057,8 +1085,10 @@
 
 .gp-singtofret-hud {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: var(--spacing-sm);
   padding: 8px 12px;
   margin: -4px 0 4px 0;
   background: var(--bg-secondary);
@@ -1099,8 +1129,10 @@
 
 .gp-chordprog-hud {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: var(--spacing-sm);
   padding: 8px 12px;
   margin: -4px 0 4px 0;
   background: var(--bg-secondary);
@@ -1114,11 +1146,11 @@
   gap: 12px;
 }
 
+/* As it is written: the small numerals are its minor chords. */
 .gp-chordprog-progression {
   font-size: 0.85rem;
   font-weight: 700;
   color: var(--accent);
-  text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
@@ -1234,6 +1266,161 @@
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
 }
 
+/* ── 3D tab overlays: one grid over the canvas ────────────── */
+
+/* The bar, the practice loop's panel, the score card, the input monitor and
+   the dial stand in one grid, so that none of them lies over another however
+   tall the bar grows (its status has more rows while a run is live, and its
+   controls wrap on a desktop). Top to bottom:
+
+     the bar docked at the top, or the song's status
+     the practice loop, under a bar docked at the top
+     the tab, with the score card at its top right, and the input monitor
+       and the dial at its foot
+     the practice loop, over a rail docked at the bottom
+     the rail docked at the bottom
+
+   The outer box is what the grid asks how much room it has. Where there is
+   too little for everything at once, on the smallest phones with the monitor
+   and the dial switched on, the score card lies on top: it is the one that
+   can be dismissed. */
+.gp-tab3d-overlays {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  container-type: size;
+  pointer-events: none;
+}
+
+.gp-tab3d-grid {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  grid-template-columns: 1fr fit-content(50%) 1fr;
+  height: 100%;
+  padding: 12px;
+}
+
+.gp-hud-bar--top,
+.gp-hud-status {
+  grid-area: 1 / 1 / auto / -1;
+  justify-self: start;
+  z-index: 2;
+}
+
+.gp-hud-loop--top {
+  grid-area: 2 / 1 / auto / -1;
+  justify-self: center;
+  z-index: 2;
+  margin-top: 8px;
+}
+
+.gp-tab3d-score {
+  grid-area: 3 / 1 / auto / -1;
+  align-self: start;
+  justify-self: end;
+  z-index: 3;
+  margin-top: 8px;
+  pointer-events: auto;
+}
+
+/* A rail at the bottom leaves the top right corner free. */
+.gp-hud-status ~ .gp-tab3d-score {
+  grid-row: 1 / 4;
+  margin-top: 0;
+}
+
+/* Beside the rail, from the tab's foot up. */
+.gp-tab3d-monitor {
+  grid-area: 3 / 1 / -1 / auto;
+  align-self: end;
+  justify-self: start;
+}
+
+.gp-tab3d-gizmo {
+  grid-area: 3 / 3 / -1 / auto;
+  align-self: end;
+  justify-self: end;
+  pointer-events: auto;
+}
+
+.gp-hud-loop--bottom {
+  grid-area: 4 / 2;
+  justify-self: center;
+  z-index: 2;
+  margin-top: 8px;
+}
+
+.gp-hud-rail {
+  grid-area: 5 / 2;
+  justify-self: center;
+  z-index: 2;
+  margin-top: 8px;
+}
+
+/* No room beside the rail: it takes the whole foot, and the monitor and the
+   dial stand on it. On a phone 320 px wide the monitor takes what the dial
+   leaves. */
+@container (max-width: 839px) {
+  .gp-tab3d-grid {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .gp-hud-loop--bottom,
+  .gp-hud-rail {
+    grid-column: 1 / -1;
+  }
+
+  .gp-tab3d-monitor,
+  .gp-tab3d-gizmo {
+    grid-row: 3;
+  }
+
+  .gp-tab3d-gizmo {
+    grid-column: 2;
+  }
+}
+
+/* A phone: the score card under the status, not beside it. */
+@container (max-width: 479px) {
+  .gp-hud-status ~ .gp-tab3d-score {
+    grid-row: 3;
+    margin-top: 8px;
+  }
+}
+
+/* A phone on its side has some 200 px for all of it: the monitor and the
+   dial stand beside the bar. */
+@container (max-height: 300px) {
+  .gp-tab3d-grid {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .gp-hud-bar--top,
+  .gp-hud-status,
+  .gp-hud-loop--top,
+  .gp-hud-loop--bottom,
+  .gp-hud-rail,
+  .gp-tab3d-score {
+    grid-column: 2;
+  }
+
+  .gp-tab3d-monitor,
+  .gp-tab3d-gizmo {
+    grid-row: 1 / -1;
+  }
+
+  .gp-tab3d-monitor {
+    max-width: none;
+    margin-right: 8px;
+  }
+
+  .gp-tab3d-gizmo {
+    grid-column: 3;
+    margin-left: 8px;
+  }
+}
+
 /* ── 3D tab HUD overlay (glass + accent glow) ─────────────── */
 
 /* Glass surface shared by the status chip, rail and top bar. */
@@ -1241,10 +1428,6 @@
 .gp-hud-rail,
 .gp-hud-bar,
 .gp-hud-loop {
-  position: absolute;
-  /* Always above the other 3D-view overlays (input monitor, score card and
-     nav gizmo): the control bar must never be covered, hovered or not. */
-  z-index: 10;
   background: rgba(12, 14, 22, 0.58);
   backdrop-filter: blur(12px) saturate(125%);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -1255,8 +1438,6 @@
 }
 
 .gp-hud-status {
-  top: 12px;
-  left: 12px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -1278,7 +1459,8 @@
 
 .gp-hud-stats {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 2px 12px;
 }
 
 .gp-hud-live {
@@ -1291,6 +1473,7 @@
   display: flex;
   align-items: baseline;
   gap: 4px;
+  white-space: nowrap;
 }
 
 .gp-hud-stat-label {
@@ -1309,16 +1492,14 @@
 }
 
 .gp-hud-rail {
-  left: 50%;
-  bottom: 12px;
-  transform: translateX(-50%);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  max-width: calc(100% - 24px);
+  max-width: 100%;
   padding: 5px;
+  pointer-events: auto;
   border-radius: 999px;
   opacity: 0.55;
   transition: opacity 160ms ease;
@@ -1331,14 +1512,13 @@
 
 /* Top dock: lay the controls out after the song name. */
 .gp-hud-bar--top {
-  top: 12px;
-  left: 12px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  max-width: calc(100% - 24px);
+  max-width: 100%;
   padding: 5px 5px 5px 10px;
+  pointer-events: auto;
   border-radius: 14px;
   opacity: 0.85;
   transition: opacity 160ms ease;
@@ -1563,30 +1743,25 @@
 }
 
 .gp-hud-loop {
-  left: 50%;
-  transform: translateX(-50%);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  max-width: calc(100% - 24px);
+  max-width: 100%;
   padding: 8px;
   border-radius: 14px;
-}
-
-.gp-hud-loop--bottom {
-  bottom: 58px;
-}
-
-.gp-hud-loop--top {
-  top: 60px;
+  pointer-events: auto;
 }
 
 /* Small / touch screens: the rail has too many controls to wrap. Keep it a
    single horizontally-scrollable row so the absolute overlay stays short
    instead of stacking into rows that swallow the canvas. */
 @media (max-width: 768px), (pointer: coarse) {
+  .gp-tab3d-grid {
+    padding: 8px;
+  }
+
   .gp-hud-rail,
   .gp-hud-bar--top,
   .gp-hud-loop {
@@ -1594,7 +1769,6 @@
     justify-content: flex-start;
     overflow-x: auto;
     overflow-y: hidden;
-    max-width: calc(100% - 16px);
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
   }
@@ -1612,8 +1786,10 @@
     flex: 0 0 auto;
   }
 
+  /* The three figures of a row side by side, and Play still in view beside
+     them on a phone 320 px wide. */
   .gp-hud-bar-status {
-    max-width: 150px;
+    max-width: 190px;
   }
 }
 
@@ -1808,11 +1984,9 @@
 /* ── 3D tab input-signal monitor (dev only) ──────────────── */
 
 .gp-tab3d-monitor {
-  position: absolute;
-  left: 12px;
-  bottom: 12px;
-  z-index: 6;
+  box-sizing: border-box;
   width: 196px;
+  max-width: calc(100% - 8px);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -1829,6 +2003,7 @@
 
 .gp-tab3d-monitor-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   font-size: 9px;
@@ -1893,10 +2068,6 @@
 /* ── 3D tab end-of-run score (corner card, not a modal) ───── */
 
 .gp-tab3d-score {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 6;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1970,6 +2141,32 @@
   display: flex;
   gap: 6px;
   margin-top: 8px;
+}
+
+/* On a phone on its side the card lies down, and takes a third of the
+   height. */
+@container (max-height: 300px) {
+  .gp-tab3d-score {
+    flex-flow: row wrap;
+    justify-content: center;
+    gap: 2px 10px;
+    min-width: 0;
+    padding: 6px 12px;
+  }
+
+  .gp-tab3d-score-pct {
+    font-size: 1.25rem;
+  }
+
+  .gp-tab3d-score-history,
+  .gp-tab3d-score-actions {
+    margin-top: 0;
+  }
+
+  /* Beside the status there is half the row for it. */
+  .gp-hud-status ~ .gp-tab3d-score {
+    max-width: 46%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

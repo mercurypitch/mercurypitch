@@ -38,6 +38,7 @@ import { ensureBlockedSingers } from '@/stores/blocked-singers-store'
 import { MicIcon, TrophyIcon } from '../icons'
 import { accountSignedIn, refreshAccount } from '../settings/account-state'
 import { openSignIn } from '../settings/sign-in-state'
+import { LEGEND_ROOM } from './legend-room.messages'
 import { createLegendTake } from './legend-take'
 import { LegendDoor } from './LegendDoor'
 import { LegendTakeView } from './LegendTakeView'
@@ -198,7 +199,7 @@ export function LegendRoom(): JSX.Element {
           <div class="mp-legend-dock" data-testid="legend-dock">
             <Show when={consentGiven()}>
               <p class="mp-legend-note" role="status">
-                You are on the board now. Tap Sing it to start.
+                {LEGEND_ROOM.nowOnBoard}
               </p>
             </Show>
             <Show when={roomFinalizing()}>
@@ -207,7 +208,7 @@ export function LegendRoom(): JSX.Element {
                 role="status"
                 data-testid="legend-saving"
               >
-                Saving your last take
+                {LEGEND_ROOM.savingLast}
               </p>
             </Show>
             <div
@@ -222,7 +223,9 @@ export function LegendRoom(): JSX.Element {
                 onClick={singRanked}
               >
                 <MicIcon size={20} />
-                {accountSignedIn() ? 'Sing it' : 'Sign in to sing it'}
+                {accountSignedIn()
+                  ? LEGEND_ROOM.singIt
+                  : LEGEND_ROOM.signInToSing}
               </button>
               <button
                 type="button"
@@ -234,12 +237,10 @@ export function LegendRoom(): JSX.Element {
                   if (picked !== null) take.start(picked, 'practice')
                 }}
               >
-                Practice
+                {LEGEND_ROOM.practice}
               </button>
             </div>
-            <p class="mp-legend-note">
-              Sing it puts one take on the board; practice is never recorded.
-            </p>
+            <p class="mp-legend-note">{LEGEND_ROOM.buttonsNote}</p>
           </div>
         </Show>
       </Show>
@@ -247,27 +248,19 @@ export function LegendRoom(): JSX.Element {
       <Sheet
         isOpen={consentOpen()}
         close={() => setConsentOpen(false)}
-        ariaLabel="Sing it for the board?"
+        ariaLabel={LEGEND_ROOM.consentTitle}
         snap="content"
       >
         <div class="mp-legend-consent" data-testid="legend-consent">
           <span class="mp-legend-consent__icon" aria-hidden="true">
             <TrophyIcon size={24} />
           </span>
-          <h2 class="mp-legend-consent__title">Sing it for the board?</h2>
-          <p class="mp-legend-consent__body">
-            A ranked take puts your display name and score on this Legend's
-            public board, and keeps them on its podium after it closes. You can
-            turn public boards off again on the Account screen at any time, and
-            past podiums hide your name when you do.
-          </p>
-          <p class="mp-legend-consent__body">
-            Prefer not to? Sing it as practice: nothing is recorded to the
-            board.
-          </p>
+          <h2 class="mp-legend-consent__title">{LEGEND_ROOM.consentTitle}</h2>
+          <p class="mp-legend-consent__body">{LEGEND_ROOM.consentBody}</p>
+          <p class="mp-legend-consent__body">{LEGEND_ROOM.consentPractice}</p>
           <Show when={consentFailed()}>
             <p class="mp-legend-note" data-tone="error" role="alert">
-              Could not save that. Try again.
+              {LEGEND_ROOM.consentFailed}
             </p>
           </Show>
           <button
@@ -279,7 +272,7 @@ export function LegendRoom(): JSX.Element {
               void acceptConsent()
             }}
           >
-            Show my name on public boards
+            {LEGEND_ROOM.consentYes}
           </button>
           <button
             type="button"
@@ -287,7 +280,7 @@ export function LegendRoom(): JSX.Element {
             data-testid="legend-consent-practice"
             onClick={practiceInstead}
           >
-            Practice without ranking
+            {LEGEND_ROOM.consentNo}
           </button>
           <button
             type="button"
@@ -295,7 +288,7 @@ export function LegendRoom(): JSX.Element {
             data-testid="legend-consent-later"
             onClick={() => setConsentOpen(false)}
           >
-            Not now
+            {LEGEND_ROOM.consentLater}
           </button>
         </div>
       </Sheet>

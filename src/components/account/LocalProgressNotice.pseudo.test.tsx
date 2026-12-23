@@ -2,14 +2,12 @@
 // The notice on practice left on the device, in the pseudo-language
 // ============================================================
 //
-// Its title, its paragraphs with the practice counted in bold, its two
-// buttons, and the note it drafts for the team come through the language
-// layer (local-progress.messages.ts), so a page in the pseudo-language
-// shows none of them in plain English. What it still shows, named where it
-// is asserted: the note's two lines for the team, `device:` and
-// `account:` with their ids. The first paragraph is one message drawn
-// around the bold count, which holds messages of its own, so it is swept
-// whole (src/tests/helpers/pseudo-rich.ts).
+// Its title, its paragraphs with the practice counted in bold, and its two
+// buttons come through the language layer (local-progress.messages.ts), so a
+// page in the pseudo-language shows none of them in plain English. The note
+// it drafts for the team stays English in every language, word for word. The
+// first paragraph is one message drawn around the bold count, which holds
+// messages of its own, so it is swept whole (src/tests/helpers/pseudo-rich.ts).
 
 import { cleanup, render } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -17,7 +15,6 @@ import type * as LocalProgressNoticeModule from '@/features/account/local-progre
 import { setAppLocale } from '@/lib/i18n/locale'
 import { resetLocaleForTests } from '@/lib/i18n/testing'
 import { plainEnglishAcross } from '@/tests/helpers/pseudo-rich'
-import { plainEnglish } from '@/tests/helpers/pseudo-sweep'
 
 const stand = vi.hoisted(() => ({
   progress: { sessions: 3, ascentDays: 4 },
@@ -65,22 +62,23 @@ describe('the notice in the pseudo-language', () => {
     ).toEqual([])
   })
 
-  it("drafts the note for the team in the layer's words, but the lines with its ids", () => {
+  it('drafts the note for the team in English, whatever the language', () => {
     const message = new URL(
       progressHandoffUrl('device-a', 'account-b', {
-        sessions: 3,
+        sessions: 1,
         ascentDays: 4,
       }),
     ).searchParams.get('message')
-    const note = document.createElement('div')
-    for (const line of message?.split('\n') ?? []) {
-      const p = document.createElement('p')
-      p.textContent = line
-      note.append(p)
-    }
 
-    // For the team, in every language.
-    expect(plainEnglish(note)).toEqual([
+    expect(message?.split('\n')).toEqual([
+      'Move my practice history to my account.',
+      '',
+      'I signed in and my earlier practice stayed on my old device identity.',
+      'What is on the device: 1 practice session and 4 days of The Ascent.',
+      '',
+      'Please can you move it across?',
+      '',
+      '--- for Mercury Pitch, please leave this in ---',
       'device: device-a',
       'account: account-b',
     ])

@@ -136,7 +136,10 @@ export function togetherRules(level: HarmonyLevel): HarmonyLevel {
   }
 }
 
-/** The task as the lamp under the chip names it. */
-export function taskName(below: boolean): string {
-  return below ? 'A third below' : 'A third above'
+/** Where the harmony sits from Merc's line: the task under the chip. */
+export type HarmonySide = 'above' | 'below'
+
+/** The task for a line: a third above his, or a third below. */
+export function taskSide(below: boolean): HarmonySide {
+  return below ? 'below' : 'above'
 }

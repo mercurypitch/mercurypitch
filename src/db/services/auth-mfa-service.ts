@@ -11,6 +11,8 @@
 // open settings or meet a challenge.
 
 import { fetchWithDeadline } from '@/db/api-fetch'
+import type { AccountError } from '@/lib/account-error'
+import { accountError, notSignedIn } from '@/lib/account-error'
 import { API_BASE_URL } from '@/lib/defaults'
 import type { AuthResponse } from './auth-service'
 import { adoptSession } from './auth-service'
@@ -39,18 +41,8 @@ function requireBaseUrl(): string {
 
 function requireToken(): string {
   const token = getAuthToken()
-  if (token == null || token === '') throw new Error('Not signed in')
+  if (token == null || token === '') throw notSignedIn()
   return token
-}
-
-/** The server's `{"error": …}` sentence, which is written to be shown as-is. */
-async function messageOf(res: Response, fallback: string): Promise<string> {
-  try {
-    const body = (await res.json()) as { error?: string }
-    return body.error ?? fallback
-  } catch {
-    return fallback
-  }
 }
 
 /**
@@ -76,11 +68,16 @@ async function authedJson(
   )
 }
 
+/** A second factor the worker refused. */
+function notMatched(res: Response): Promise<AccountError> {
+  return accountError(res, 'That code did not match', 'codeNotMatched')
+}
+
 // ── Enrollment (needs a session) ─────────────────────────────────────
 
 export async function fetchTwofaStatus(): Promise<TwofaStatus> {
   const res = await authedJson('/api/auth/2fa/status')
-  if (!res.ok) throw new Error(await messageOf(res, 'Could not read 2FA state'))
+  if (!res.ok) throw await accountError(res, 'Could not read 2FA state')
   return (await res.json()) as TwofaStatus
 }
 
@@ -90,8 +87,7 @@ export async function startTwofaSetup(): Promise<TwofaSetup> {
     method: 'POST',
     body: '{}',
   })
-  if (!res.ok)
-    throw new Error(await messageOf(res, 'Could not start 2FA setup'))
+  if (!res.ok) throw await accountError(res, 'Could not start 2FA setup')
   return (await res.json()) as TwofaSetup
 }
 
@@ -108,7 +104,7 @@ export async function enableTwofa(code: string): Promise<string[]> {
     method: 'POST',
     body: JSON.stringify({ code }),
   })
-  if (!res.ok) throw new Error(await messageOf(res, 'That code did not match'))
+  if (!res.ok) throw await notMatched(res)
   const body = (await res.json()) as {
     recoveryCodes: string[]
     session?: AuthResponse
@@ -126,7 +122,7 @@ export async function disableTwofa(code: string): Promise<void> {
     method: 'POST',
     body: JSON.stringify({ code }),
   })
-  if (!res.ok) throw new Error(await messageOf(res, 'That code did not match'))
+  if (!res.ok) throw await notMatched(res)
 }
 
 // ── The sign-in challenge (no session yet) ───────────────────────────
@@ -152,7 +148,7 @@ export async function verifyTwofa(
     },
     { userAction: true },
   )
-  if (!res.ok) throw new Error(await messageOf(res, 'That code did not match'))
+  if (!res.ok) throw await notMatched(res)
   const auth = (await res.json()) as AuthResponse
   // The session is this module's only side effect on global state, and it
   // goes through auth-service so the token, the requires-login flag and the

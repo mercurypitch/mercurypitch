@@ -21,9 +21,11 @@ import type { JSX } from 'solid-js'
 import { createEffect, createSignal, For, Show } from 'solid-js'
 import { Sheet } from '@/components/mobile/Sheet'
 import type { ProgressRhythmView, ProgressWeekView, } from '@/features/progress/ProgressPage'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { TrophyIcon } from '../icons'
 import { sourceWord, weekLabel, weekOrdinal } from './progress-lines'
-import { LabelTile, SheetTop, SourceIcon, Tiles, useSheetBack, } from './progress-parts'
+import { PROGRESS_PAGE } from './progress-page.messages'
+import { CountTile, SheetTop, SourceIcon, Tiles, useSheetBack, } from './progress-parts'
 
 export interface RhythmCardProps {
   rhythm: ProgressRhythmView
@@ -52,8 +54,12 @@ function WeekSheet(props: {
     <Sheet
       isOpen={props.open !== null}
       close={() => props.onClose()}
+      // The sheet reads its name only while it is open, so nothing says
+      // "A week".
       ariaLabel={
-        props.open === null ? 'A week' : `Week of ${props.open.week.rangeLabel}`
+        props.open === null
+          ? 'A week'
+          : PROGRESS_PAGE.weekOf({ dates: props.open.week.rangeLabel })
       }
       class="mp-prog-sheet"
     >
@@ -72,11 +78,22 @@ function WeekSheet(props: {
             />
             <p class="mp-prog-sheet__lead">{open().week.summary}</p>
             <div class="mp-prog-tiles">
-              <LabelTile id="days" label={open().week.activeDaysLabel} />
-              <LabelTile id="attempts" label={open().week.attemptsLabel} />
+              <CountTile
+                id="days"
+                count={open().week.activeDays}
+                words={PROGRESS_PAGE.weekDays(open().week.activeDays)}
+              />
+              <CountTile
+                id="attempts"
+                count={open().week.attempts}
+                words={PROGRESS_PAGE.weekAttempts(open().week.attempts)}
+              />
             </div>
             <Show when={open().week.sources.length > 0}>
-              <ul class="mp-prog-kinds" aria-label="Kinds of run this week">
+              <ul
+                class="mp-prog-kinds"
+                aria-label={PROGRESS_PAGE.weekKindsList}
+              >
                 <For each={open().week.sources}>
                   {(source) => (
                     <li class="mp-prog-kind" data-source={source}>
@@ -95,14 +112,16 @@ function WeekSheet(props: {
               {(label) => (
                 <p class="mp-prog-week-sheet__mark">
                   <TrophyIcon size={20} />
-                  <span>Milestone: {label()}</span>
+                  <span>
+                    {withSlots(PROGRESS_PAGE.weekMark(slots('name')), {
+                      name: () => label(),
+                    })}
+                  </span>
                 </p>
               )}
             </Show>
             <Show when={open().week.coverage === 'partial'}>
-              <p class="mp-prog-meta">
-                This week is read from the loaded history only.
-              </p>
+              <p class="mp-prog-meta">{PROGRESS_PAGE.weekRead}</p>
             </Show>
           </div>
         )}
@@ -163,10 +182,10 @@ export function RhythmCard(props: RhythmCardProps): JSX.Element {
     >
       <div class="mp-prog-card__head">
         <h2 class="mp-prog-eyebrow" id="mp-prog-rhythm">
-          Rhythm
+          {PROGRESS_PAGE.rhythm}
         </h2>
         <Show when={props.weeks.length > 0}>
-          <span class="mp-prog-meta">Tap a week</span>
+          <span class="mp-prog-meta">{PROGRESS_PAGE.tapAWeek}</span>
         </Show>
       </div>
       <p class="mp-prog-card__lead">{props.rhythm.title}</p>
@@ -174,7 +193,7 @@ export function RhythmCard(props: RhythmCardProps): JSX.Element {
         <div
           class="mp-prog-weeks"
           role="group"
-          aria-label={`${props.traceLabel ?? 'Practice by week'}. ${props.rhythm.summary}`}
+          aria-label={`${props.traceLabel ?? PROGRESS_PAGE.weeksTrace}. ${props.rhythm.summary}`}
           onKeyDown={onKeyDown}
         >
           <For each={props.weeks}>
@@ -222,7 +241,7 @@ export function RhythmCard(props: RhythmCardProps): JSX.Element {
         <Show when={pinned()}>
           <p class="mp-prog-weeks__key" aria-hidden="true">
             <span class="mp-prog-pin" />
-            Milestone earned that week
+            {PROGRESS_PAGE.milestonePin}
           </p>
         </Show>
       </Show>

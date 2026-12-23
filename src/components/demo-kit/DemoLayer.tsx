@@ -91,7 +91,10 @@ function TipCard<C extends string, T extends string>(props: {
       maxHeight: tallestTip(box),
       size: (maxWidth) => {
         box.style.maxWidth = `${maxWidth}px`
-        return { w: box.offsetWidth, h: box.offsetHeight }
+        // Rounded up, never down as offsetWidth may be: a line given a
+        // fraction of a pixel less than its own width wraps to two.
+        const { width, height } = box.getBoundingClientRect()
+        return { w: Math.min(maxWidth, Math.ceil(width)), h: height }
       },
     })
     setPlaced(place === null ? null : { place, glow: aim.target.glow })

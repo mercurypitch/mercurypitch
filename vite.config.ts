@@ -325,9 +325,8 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     plugins: [
-      // A translation in a language the web does not ship loads as an empty
-      // module, so no word of it is in the bundle
-      // (scripts/vite-i18n-languages.mjs).
+      // A translation in a language the web does not ship is left out, its
+      // words and the way to them (scripts/vite-i18n-languages.mjs).
       i18nLanguages(),
       // Ahead of Vite's CSS pipeline: emits legacy fallbacks for color-mix()
       // so TV browsers (Chrome 79-83) render accents instead of dropping the
@@ -565,6 +564,9 @@ export default defineConfig(({ command, mode }) => {
             // module it reaches, into the first language chunk to import
             // it, and every page that reads a message would then load that
             // language before its first paint.
+            // Its formatting of dates and numbers goes in a chunk of its own:
+            // Drum Night loads `i18n` before its first paint and writes none.
+            if (id.includes('/src/lib/i18n/format.')) return 'language-format'
             if (id.includes('/src/lib/i18n/')) return 'i18n'
             // Keep the dependency-free picker contract in a tiny shared chunk.
             // Otherwise Rollup can co-locate it with UvrPanel's `advanced`

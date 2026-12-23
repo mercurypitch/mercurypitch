@@ -13,6 +13,7 @@ import { createEffect, createSignal, createUniqueId, on, onCleanup, onMount, Sho
 import { presentationFps, renderScale } from '@/lib/device-tier'
 import { createAdaptiveFrameRateLimiter } from '@/lib/frame-rate-limiter'
 import type { GuitarNote } from '@/lib/guitar/guitar-synth'
+import { GUITAR_3D } from './guitar-3d.messages'
 import styles from './GuitarTab3DView.module.css'
 import { buildTabScene } from './renderer/build-tab-scene'
 import type { CameraState } from './renderer/camera'
@@ -494,6 +495,9 @@ export function GuitarTab3DView(props: GuitarTab3DViewProps) {
       props.controls?.detectedClarity()
       props.controls?.showUserNotes()
       camera()
+      // The marks beside a bent string are words the renderer reads as it
+      // draws, which nothing tracks there: a new language is a new frame.
+      void GUITAR_3D.fullBend
       if (lastW > 0 && lastH > 0) resize(lastW, lastH)
       requestPaint()
     })
@@ -618,8 +622,8 @@ export function GuitarTab3DView(props: GuitarTab3DViewProps) {
     <div
       class={`gp-tab3d-container ${styles.keyboardViewport}`}
       role="group"
-      aria-label="3D performance view controls"
-      aria-roledescription="interactive performance view"
+      aria-label={GUITAR_3D.viewName}
+      aria-roledescription={GUITAR_3D.viewKind}
       aria-describedby={cameraInstructionsId}
       tabIndex={0}
       onKeyDown={handleCameraKeyDown}
@@ -635,13 +639,12 @@ export function GuitarTab3DView(props: GuitarTab3DViewProps) {
       }}
     >
       <span id={cameraInstructionsId} class={styles.visuallyHidden}>
-        Use the arrow keys to orbit the view, Shift plus the arrow keys to pan,
-        plus or minus to zoom, and R, zero, or Home to reset it.
+        {GUITAR_3D.viewKeys}
       </span>
       <canvas
         ref={canvas}
         role="img"
-        aria-label={props.ariaLabel?.() ?? 'Interactive guitar tab fretboard'}
+        aria-label={props.ariaLabel?.() ?? GUITAR_3D.canvasName}
         data-camera-ready={interactive()}
         data-tab-presentation={props.presentation?.() ?? 'fret-axis'}
         data-tab-timeline={
@@ -661,41 +664,48 @@ export function GuitarTab3DView(props: GuitarTab3DViewProps) {
           'touch-action': 'none',
         }}
       >
-        {props.fallbackText?.() ??
-          'An interactive guitar fretboard with notes approaching the play line.'}
+        {props.fallbackText?.() ?? GUITAR_3D.canvasText}
       </canvas>
-      <Show
-        when={
-          props.showGizmo?.() ??
-          (props.controls === undefined || props.controls.showGizmo())
-        }
-      >
-        <NavGizmo
-          camera={camera}
-          onOrbit={orbit}
-          onPan={pan}
-          onZoom={zoom}
-          onReset={resetCamera}
-          onSnapAxis={snapToAxis}
-        />
-      </Show>
-      <Show when={props.controls}>
-        {(controls) => <Tab3DHud controls={controls()} />}
-      </Show>
-      <Show
-        when={
-          props.controls?.showInputMonitor() === true ? props.controls : null
-        }
-      >
-        {(controls) => (
-          <Tab3DInputMonitor
-            controls={controls()}
-            fallingNotes={props.fallingNotes}
-            playheadBeat={props.playheadBeat}
-            songBpm={controls().songBpm}
-          />
-        )}
-      </Show>
+      {/* What stands over the canvas is laid out in one grid
+          (guitar-practice.css), so no panel can lie over another. */}
+      <div class="gp-tab3d-overlays">
+        <div class="gp-tab3d-grid">
+          <Show
+            when={
+              props.showGizmo?.() ??
+              (props.controls === undefined || props.controls.showGizmo())
+            }
+          >
+            <NavGizmo
+              camera={camera}
+              onOrbit={orbit}
+              onPan={pan}
+              onZoom={zoom}
+              onReset={resetCamera}
+              onSnapAxis={snapToAxis}
+            />
+          </Show>
+          <Show when={props.controls}>
+            {(controls) => <Tab3DHud controls={controls()} />}
+          </Show>
+          <Show
+            when={
+              props.controls?.showInputMonitor() === true
+                ? props.controls
+                : null
+            }
+          >
+            {(controls) => (
+              <Tab3DInputMonitor
+                controls={controls()}
+                fallingNotes={props.fallingNotes}
+                playheadBeat={props.playheadBeat}
+                songBpm={controls().songBpm}
+              />
+            )}
+          </Show>
+        </div>
+      </div>
     </div>
   )
 }

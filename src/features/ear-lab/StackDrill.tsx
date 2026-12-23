@@ -21,6 +21,7 @@ import type { JSX } from 'solid-js'
 import { useEngines } from '@/contexts/EngineContext'
 import { STACK_BANK } from '@/lib/ear/banks'
 import { findIdentificationDrill } from '@/lib/ear/drills'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import type { EarSubset } from '@/lib/ear/subsets'
 import { listWords, narrowBank, subsetLine, subsetRatingLine, } from '@/lib/ear/subsets'
 import { compareSequence, STACK_TIMING } from '@/lib/ear/timing'
@@ -30,25 +31,21 @@ import { playToneFor } from './ear-sound'
 import { GearTrain } from './GearTrain'
 import type { IdentificationCompare } from './IdentificationDrillView'
 import { IdentificationDrillView } from './IdentificationDrillView'
+import type { StackDrillMessages } from './stack-drill.messages'
+import { STACK_DRILL } from './stack-drill.messages'
 import type { IdentificationTrial } from './use-identification-controller'
 import { useIdentificationController } from './use-identification-controller'
 
-/** A chord's quality as it is said: "major chord", "dominant seventh
- *  chord". */
-function spokenChord(itemId: string): string {
-  const name = STACK_BANK.find((item) => item.itemId === itemId)?.name ?? itemId
-  return `${name
-    .replace(/\b4th\b/u, 'fourth')
-    .replace(/\b7th\b/u, 'seventh')
-    .toLowerCase()} chord`
-}
+/** A chord as the drill's messages name it: by its bank id, which each of
+ *  them has a case for. */
+type Chord = keyof StackDrillMessages['inLine']['cases']
 
 /** Compare's words, for the native room alone. */
 const STACK_COMPARE: IdentificationCompare | undefined = EAR_LAB_WITH_MERC
   ? {
       names: (answerId, pickId) => ({
-        answer: `the ${spokenChord(answerId)}`,
-        pick: spokenChord(pickId),
+        answer: STACK_DRILL.compareAnswer(answerId as Chord),
+        pick: STACK_DRILL.comparePick(pickId as Chord),
       }),
     }
   : undefined
@@ -131,35 +128,40 @@ export function StackDrill(props: {
 
   const itemOf = (id: string | null) =>
     STACK_BANK.find((item) => item.itemId === id) ?? null
+  /** A quality as a sentence has it, and standing alone, as on its pad. */
+  const nameOf = (id: string): string => STACK_DRILL.inLine(id as Chord)
+  const titleOf = (id: string): string => itemOf(id)?.name ?? id
+  /** The set's qualities, as a list has them. */
+  const listed = (): string[] =>
+    bank.map((item) => STACK_DRILL.inList(item.itemId as Chord))
 
   return (
     <IdentificationDrillView
-      title="Stack"
+      title={EAR_DRILLS.stack}
       drillId="stack"
-      measures="Color · chord quality"
-      description="One chord, roved root. Name its quality. Color hearing starts here: major and minor first, then the qualities that take years by accident and weeks on purpose."
-      prompt="One chord. Name its quality."
+      measures={STACK_DRILL.measures({ faculty: EAR_DRILLS.facultyColor })}
+      description={STACK_DRILL.description}
+      prompt={STACK_DRILL.prompt}
       listenHint="Listen to the stack…"
-      answerHint="Which quality was that?"
+      answerHint={STACK_DRILL.question}
       choices={bank.map((item) => ({
         id: item.itemId,
         label: item.label,
+        inLine: nameOf(item.itemId),
         sub: item.name,
       }))}
       columns={Math.min(3, bank.length)}
       lessonSet={
         subset
           ? {
-              asks: listWords(bank.map((item) => item.name.toLowerCase())),
-              note: `${subsetLine(
-                bank.map((item) => item.name.toLowerCase()),
-                STACK_BANK.length,
-              )} ${subsetRatingLine('Stack')}`,
+              asks: listWords(listed()),
+              note: `${subsetLine(listed(), STACK_BANK.length)} ${subsetRatingLine(EAR_DRILLS.stack)}`,
             }
           : undefined
       }
       controller={controller}
-      revealName={(id) => itemOf(id)?.name ?? id}
+      revealName={nameOf}
+      revealTitle={titleOf}
       compare={STACK_COMPARE}
       instrument={() => {
         const expected = () => itemOf(controller.expectedId())

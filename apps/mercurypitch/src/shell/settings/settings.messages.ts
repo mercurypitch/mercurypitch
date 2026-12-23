@@ -115,6 +115,6 @@ const BUDGETS = {
 export const SETTINGS = /* @__PURE__ */ defineCopy(
   'i18n:settings',
   EN,
-  {},
+  { es: () => import('./settings.messages.es') },
   { budgets: BUDGETS },
 )

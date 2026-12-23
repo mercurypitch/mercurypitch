@@ -6,8 +6,9 @@
 // The Worker result remains the persisted authority; the SavedMidiSong shape
 // exists only long enough to feed the proven Falling Notes controller.
 
-import { savePianoProject, updatePianoProjectSelection, } from '@/db/services/piano-library-service'
+import { deletePianoProject, listPianoProjects, savePianoProject, updatePianoProjectSelection, } from '@/db/services/piano-library-service'
 import type { PianoProject } from '@/features/piano-project/piano-project'
+import { PIANO_PROJECT_IMPORT } from '@/features/piano-project/piano-project-import.messages'
 import { importPianoProject } from '@/features/piano-project/piano-project-import-client'
 import { projectToMidiSong } from '@/features/piano-project/project-to-midi-song'
 import type { SavedMidiSong } from '@/stores/saved-midi-songs-store'
@@ -38,6 +39,7 @@ const DEFAULT_SELECTION_DEPENDENCIES: LegacyPianoSelectionPersistenceDependencie
     updateLegacySelection: updateMidiSongSelection,
   }
 
+/** Read as the error is built: the reason says what went wrong then. */
 function persistenceFailureMessage(
   code:
     | 'invalid-project'
@@ -46,12 +48,12 @@ function persistenceFailureMessage(
     | 'storage-unavailable',
 ): string {
   if (code === 'invalid-project') {
-    return 'The imported Piano project failed validation and was not saved.'
+    return PIANO_PROJECT_IMPORT.invalid
   }
   if (code === 'quota-exceeded') {
-    return 'The Piano project was not saved because device storage is full.'
+    return PIANO_PROJECT_IMPORT.noRoom
   }
-  return 'The Piano project could not be saved on this device.'
+  return PIANO_PROJECT_IMPORT.notSaved
 }
 
 function throwIfImportAborted(signal: AbortSignal | undefined): void {
@@ -105,6 +107,34 @@ export async function importPianoProjectForLegacy(
   throwIfImportAborted(options.signal)
 
   return compatibilitySong
+}
+
+/**
+ * The songs imported from a MIDI file, newest first, for the room's list. A
+ * project Piano Night copied out of the shared songs is in that list already,
+ * from there, and one it ships with is not the player's.
+ */
+export async function listPianoProjectsForLegacy(
+  listProjects: typeof listPianoProjects = listPianoProjects,
+): Promise<SavedMidiSong[]> {
+  const listed = await listProjects()
+  if (!listed.ok) {
+    throw new Error('The Piano projects on this device could not be read.')
+  }
+  return listed.value
+    .filter((project) => project.source.kind === 'midi')
+    .map(pianoProjectToLegacySavedMidiSong)
+    .filter((song) => song !== null)
+    .sort((a, b) => b.importedAt - a.importedAt)
+}
+
+/** Delete an imported song for good. True once it is gone. */
+export async function deletePianoProjectForLegacy(
+  id: string,
+  deleteProject: typeof deletePianoProject = deletePianoProject,
+): Promise<boolean> {
+  const deleted = await deleteProject(id)
+  return deleted.ok || deleted.code === 'not-found'
 }
 
 /** Persist track choices to the authority declared by the compatibility DTO. */

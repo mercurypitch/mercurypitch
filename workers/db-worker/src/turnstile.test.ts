@@ -244,6 +244,12 @@ describe('captchaFailureBody', () => {
     })
   }
 
+  /** The sentence, and the code an app draws its own by. */
+  const FAILED = {
+    error: 'CAPTCHA verification failed. Please try again.',
+    code: 'captcha_failed',
+  }
+
   it('tells a native caller which hostname Turnstile saw', () => {
     // The likeliest day-one failure of native sign-in is this hostname
     // missing from the widget's allowlist, and there is no other way to learn
@@ -254,10 +260,7 @@ describe('captchaFailureBody', () => {
           ok: false,
           hostname: 'localhost',
         }),
-      ).toEqual({
-        error: 'CAPTCHA verification failed. Please try again.',
-        turnstileHostname: 'localhost',
-      })
+      ).toEqual({ ...FAILED, turnstileHostname: 'localhost' })
     }
   })
 
@@ -267,15 +270,15 @@ describe('captchaFailureBody', () => {
         ok: false,
         hostname: 'mercurypitch.com',
       }),
-    ).toEqual({ error: 'CAPTCHA verification failed. Please try again.' })
+    ).toEqual(FAILED)
     expect(
       captchaFailureBody(requestFrom(), { ok: false, hostname: 'localhost' }),
-    ).toEqual({ error: 'CAPTCHA verification failed. Please try again.' })
+    ).toEqual(FAILED)
   })
 
   it('says nothing extra when siteverify reported no hostname', () => {
     expect(
       captchaFailureBody(requestFrom('capacitor://localhost'), { ok: false }),
-    ).toEqual({ error: 'CAPTCHA verification failed. Please try again.' })
+    ).toEqual(FAILED)
   })
 })

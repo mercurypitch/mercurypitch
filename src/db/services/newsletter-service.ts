@@ -16,6 +16,7 @@
 // open their settings.
 
 import { fetchWithDeadline } from '@/db/api-fetch'
+import { AccountError, notSignedIn } from '@/lib/account-error'
 import { API_BASE_URL } from '@/lib/defaults'
 import { getAuthToken } from './user-service'
 
@@ -32,7 +33,7 @@ export async function setNewsletterOptIn(optIn: boolean): Promise<void> {
   if (base == null || base === '') {
     throw new Error('newsletter: VITE_API_BASE_URL is not configured')
   }
-  if (token == null || token === '') throw new Error('Not signed in')
+  if (token == null || token === '') throw notSignedIn()
 
   const res = await fetchWithDeadline(
     `${base}/api/newsletter/preference`,
@@ -48,10 +49,12 @@ export async function setNewsletterOptIn(optIn: boolean): Promise<void> {
     { userAction: true },
   )
   if (!res.ok) {
-    throw new Error(
-      optIn
-        ? 'Could not turn product updates on'
-        : 'Could not turn product updates off',
-    )
+    throw optIn
+      ? new AccountError('Could not turn product updates on', {
+          own: 'newsNotOn',
+        })
+      : new AccountError('Could not turn product updates off', {
+          own: 'newsNotOff',
+        })
   }
 }

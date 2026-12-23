@@ -17,6 +17,7 @@ import { MoreHorizontal } from '@/components/icons'
 import type { SingerSheetSubject } from '@/stores/singer-sheet-store'
 import { openSingerSheet } from '@/stores/singer-sheet-store'
 import { openerOf } from './sheet-focus'
+import { SINGER_MORE } from './singer-more.messages'
 import styles from './SingerMoreButton.module.css'
 
 export interface SingerMoreButtonProps {
@@ -37,7 +38,10 @@ export function SingerMoreButton(props: SingerMoreButtonProps): JSX.Element {
           ? styles.more
           : `${styles.more} ${props.class}`
       }
-      aria-label={props.label ?? `More about ${props.subject.displayName}`}
+      aria-label={
+        props.label ??
+        SINGER_MORE.moreAbout({ name: props.subject.displayName })
+      }
       aria-haspopup="dialog"
       data-singer-more={props.subject.userId}
       onClick={(event) => {

@@ -15,13 +15,12 @@
 // A registered-account feature, as friends are: an anonymous identity has no
 // name on a board to protect, and it reaches the contact form instead.
 
+import { answer } from './answer-codes'
 import type { AuthUser, Env } from './auth'
 import { isRegistered } from './registered'
 import { readTargetId } from './report-rules'
 
 type Respond = (body: object | null, init?: ResponseInit) => Response
-
-const ACCOUNT_REQUIRED = 'Create an account to block a singer'
 
 /** Nobody blocks more than this many singers: it bounds the list, and a
  *  block the list could not show could not be lifted. */
@@ -158,13 +157,13 @@ async function addBlock(
     return respond({ error: 'A userId is required' }, { status: 400 })
   }
   if (target === auth.userId) {
-    return respond({ error: 'You can’t block yourself' }, { status: 400 })
+    return respond(answer('block_self'), { status: 400 })
   }
   const exists = await env.DB.prepare('SELECT id FROM users WHERE id = ?')
     .bind(target)
     .first<{ id: string }>()
   if (exists === null) {
-    return respond({ error: 'No such singer' }, { status: 404 })
+    return respond(answer('singer_missing'), { status: 404 })
   }
   const held = await env.DB.prepare(
     `SELECT COUNT(*) AS n,
@@ -174,13 +173,7 @@ async function addBlock(
     .bind(auth.userId, target)
     .first<{ n: number; already: number }>()
   if (held !== null && held.already === 0 && held.n >= MAX_BLOCKS) {
-    return respond(
-      {
-        error:
-          'You have blocked as many singers as you can. Unblock someone first.',
-      },
-      { status: 409 },
-    )
+    return respond(answer('blocks_full'), { status: 409 })
   }
 
   // The friendship goes with the block, both rows and any request between
@@ -241,9 +234,9 @@ export async function handleBlocks(
   env: Env,
   respond: Respond,
 ): Promise<Response> {
-  if (!auth) return respond({ error: 'Unauthorized' }, { status: 401 })
+  if (!auth) return respond(answer('signed_out'), { status: 401 })
   if (!(await isRegistered(auth.userId, env))) {
-    return respond({ error: ACCOUNT_REQUIRED }, { status: 403 })
+    return respond(answer('account_required_to_block'), { status: 403 })
   }
   const segment = url.pathname.slice('/api/blocks'.length)
   if (segment === '' && request.method === 'GET') {

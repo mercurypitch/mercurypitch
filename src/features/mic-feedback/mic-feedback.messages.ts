@@ -14,8 +14,9 @@
 //                 input the singer picked
 //   input gain    how far the input is turned up
 //
-// "Mercury Pitch" is the app's name and stays as it is. "High Noise" names
-// the setting for the noisiest rooms, in quotes as the English writes it.
+// "Mercury Pitch" is the app's name and stays as it is. "Noisy" names
+// the setting for the noisiest rooms, by the name its screen shows, in quotes
+// as the English writes it.
 
 import { defineCopy, select } from '@/lib/i18n/copy'
 
@@ -38,7 +39,7 @@ const EN = {
   // The notice's title.
   microphone: 'Microphone',
   noisy:
-    'Background noise is triggering false notes. Try the "High Noise" environment setting, or move somewhere quieter.',
+    'Background noise is triggering false notes. Try the "Noisy" setting, or move somewhere quieter.',
   // The same, with the setting for the noisiest rooms already on.
   noisyStill:
     'Background noise is still triggering false notes. A quieter spot will score truer.',
@@ -74,6 +75,6 @@ const BUDGETS = {
 export const MIC_FEEDBACK = /* @__PURE__ */ defineCopy(
   'i18n:mic-feedback',
   EN,
-  {},
+  { es: () => import('./mic-feedback.messages.es') },
   { budgets: BUDGETS },
 )

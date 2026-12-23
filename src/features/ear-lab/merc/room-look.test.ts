@@ -107,3 +107,350 @@ describe("the drill room's stylesheets", () => {
     }
   })
 })
+
+/** Every rule of a sheet, outermost first: its selector or at-rule, and
+ *  what stands between its braces. */
+function rules(text: string): { head: string; body: string }[] {
+  const found: { head: string; body: string }[] = []
+  let from = 0
+  for (let open = text.indexOf('{'); open !== -1; ) {
+    let depth = 1
+    let end = open + 1
+    for (; depth > 0 && end < text.length; end += 1) {
+      if (text[end] === '{') depth += 1
+      if (text[end] === '}') depth -= 1
+    }
+    const head = text.slice(from, open).split(';').pop() ?? ''
+    const body = text.slice(open + 1, end - 1)
+    found.push({ head: head.replace(/\s+/gu, ' ').trim(), body })
+    from = end
+    open = text.indexOf('{', from)
+  }
+  return found
+}
+
+/** The space a rule leaves between columns, in px. */
+function columnGap(body: string): number {
+  const own = /\scolumn-gap: (\d+)px;/u.exec(body)?.[1]
+  const both = /\sgap: ([^;]+);/u.exec(body)?.[1].split(' ')
+  return parseInt(own ?? both?.at(-1) ?? '', 10)
+}
+
+/** The element a selector styles: its last compound, without what `:has()`
+ *  and `:not()` only ask about. */
+function subject(selector: string): string {
+  let plain = selector
+  for (let before = ''; before !== plain; ) {
+    before = plain
+    plain = plain.replace(/:(?:has|not|is)\([^()]*\)/gu, '')
+  }
+  return (
+    plain
+      .trim()
+      .split(/[\s>+~]+/u)
+      .pop() ?? ''
+  )
+}
+
+describe('a width asked by a container query', () => {
+  // The pads asked their own, so half of the rule applied and half did not:
+  // on a phone of 360 or 375 px Gravity's twelve keys lost their places and
+  // kept fourteen columns, each 20 px wide.
+  it.each(Object.entries(SHEETS))(
+    "%s: is an ancestor's, never the styled element's own",
+    (_, path) => {
+      const sheet = rules(css(path))
+      const owners = new Map<string, string>()
+      for (const { head, body } of sheet.flatMap((rule) =>
+        rule.head.startsWith('@container') ? rules(rule.body) : [rule],
+      )) {
+        const name = /container:\s*([\w-]+)\s*\//u.exec(body)?.[1]
+        if (name !== undefined && !head.startsWith('@')) {
+          owners.set(name, subject(head))
+        }
+      }
+      for (const { head, body } of sheet) {
+        const name = /^@container ([\w-]+) \(/u.exec(head)?.[1]
+        if (name === undefined) continue
+        const owner = owners.get(name)
+        expect(owner, `${name} is named in this sheet`).toMatch(/^\./u)
+        const styled = rules(body).flatMap((rule) =>
+          rule.head.split(/,(?![^(]*\))/u).map(subject),
+        )
+        expect(styled.length).toBeGreaterThan(0)
+        for (const compound of styled) {
+          expect(compound.match(/\.[\w-]+/gu) ?? []).not.toContain(owner)
+        }
+      }
+    },
+  )
+
+  // The stage's compact rules ask the nearest container, and mean the shell.
+  // The console is 600 px wide at most: a container on every screen, it
+  // answered for the shell, and a tablet and a desk lost every note under
+  // the pads.
+  it("the console answers for the shell only where the shell is as narrow as the stage's compact rules ask", () => {
+    const compact = '@container (max-width: 860px)'
+    const asked = rules(css('src/features/ear-lab/EarStage.module.css'))
+      .map(({ head }) => head)
+      .filter((head) => head.startsWith('@container'))
+    const holding = rules(css(SHEETS.room))
+      .filter(({ body }) => /\bcontainer(?:-name|-type)?:/u.test(body))
+      .map(({ head }) => head)
+
+    expect(asked).toEqual([compact, compact])
+    expect(holding).toEqual([compact])
+  })
+
+  /** The room's own rules, read once. */
+  const room = rules(css(SHEETS.room))
+
+  /** Its rules for a console no wider than so many rem. */
+  const narrow = room.flatMap(({ head, body }) => {
+    const limit = /^@container merc-console \(max-width: ([\d.]+)rem\)$/u.exec(
+      head,
+    )?.[1]
+    return limit === undefined
+      ? []
+      : [{ limit: Number(limit) * 16, held: rules(body) }]
+  })
+
+  /** Those of them, in the sheet's order, that hold on a phone `width` px
+   *  wide: its console has 16 px on each side. */
+  const onPhone = (width: number): Array<{ head: string; body: string }> =>
+    narrow.flatMap(({ limit, held }) => (width - 32 <= limit ? held : []))
+
+  it("the pads ask the console's, and a 360 px phone keeps the rows as drawn", () => {
+    const columns = (width: number): Record<string, number> =>
+      Object.fromEntries(
+        onPhone(width).flatMap(({ head, body }) => {
+          const shape = /^\.pads\[data-shape='(\w+)'\]$/u.exec(head)?.[1]
+          const count = /grid-template-columns: repeat\((\d+),/u.exec(body)?.[1]
+          return shape !== undefined && count !== undefined
+            ? [[shape, Number(count)]]
+            : []
+        }),
+      )
+    // 68 px a key on a phone 320 px wide. The intervals' own four stay.
+    expect(columns(320)).toEqual({ ladder: 4, octave: 4 })
+    expect(columns(360)).toEqual({})
+  })
+
+  it.each([360, 375, 390])(
+    "the octave's keys are 44 px wide at least on a phone of %i px",
+    (width) => {
+      const octave = [...room, ...onPhone(width)].filter(
+        ({ head }) => head === ".pads[data-shape='octave']",
+      )
+      const gap = columnGap(octave.at(-1)?.body ?? '')
+      // Fourteen columns, and a key is two of them.
+      const column = (width - 32 - 13 * gap) / 14
+      expect(2 * column + gap).toBeGreaterThanOrEqual(44)
+    },
+  )
+
+  /** What the sheet gives a property on a phone `width` px wide: its last
+   *  rule that holds there, a narrow console's after the sheet's own. */
+  const given = (
+    width: number,
+    selectors: readonly string[],
+    property: string,
+  ): string | undefined => {
+    const asked = new RegExp(`(?:^|\\s)${property}: ([^;]+);`, 'u')
+    return [...room, ...onPhone(width)]
+      .filter(({ head }) => selectors.includes(head))
+      .map(({ body }) => asked.exec(body)?.[1])
+      .filter((value) => value !== undefined)
+      .at(-1)
+  }
+
+  // Next went to a second row on a phone 375 px wide, and the instrument lost
+  // 52 px to it. The words' own widths, in Inter 600: at 14 px in the two
+  // outlined buttons, at 15 px in Next. The Spanish are as long as they get.
+  it.each([
+    ['Hear it again, Compare, Next', [85.2, 61.9, 34]],
+    ['Otra vez, Comparar, Siguiente', [56.6, 67.4, 68.3]],
+  ])(
+    'the three buttons after a miss stand in one row on every phone: %s',
+    (_, [again, compare, next]) => {
+      const button = (
+        phone: number,
+        name: '.again' | '.next',
+        word: number,
+      ): number => {
+        const three = `.bottomRow:has(.compare) ${name}`
+        const [, right, , left = right] = (
+          given(phone, [name, three], 'padding') ?? ''
+        )
+          .split(' ')
+          .map((side) => parseInt(side, 10))
+        const symbol =
+          given(phone, [`${three} > :global(svg)`], 'display') === 'none'
+            ? 0
+            : 6 + (name === '.again' ? 18 : 16)
+        const edges = name === '.again' ? 2 : 0
+        const least = given(phone, [name, three], 'min-width') ?? '0'
+        return Math.max(
+          parseInt(least, 10),
+          word + symbol + right + left + edges,
+        )
+      }
+      const cut: number[] = []
+      for (let phone = 320; phone <= 430; phone += 1) {
+        const gap = columnGap(
+          ` gap: ${given(phone, ['.bottomRow', '.bottomRow:has(.compare)'], 'gap')};`,
+        )
+        const row =
+          button(phone, '.again', again) +
+          button(phone, '.again', compare) +
+          button(phone, '.next', next) +
+          2 * gap
+        if (!(row <= phone - 32)) cut.push(phone)
+      }
+      expect(cut).toEqual([])
+    },
+  )
+
+  describe.each([320, 360, 375, 390])(
+    "The Grid's four pads in one row, on a phone of %i px",
+    (width) => {
+      const gap = parseInt(
+        given(width, [".pads[data-shape='row4']"], 'gap') ?? '',
+        10,
+      )
+      // Four pads and three gaps, and inside each pad's own edges.
+      const inside = (width - 32 - 3 * gap) / 4 - 2
+
+      it('keeps the longest name, Fourth, in one word', () => {
+        const size = given(
+          width,
+          ['.padLabel', ".pads[data-shape='row4'] .padLabel"],
+          'font-size',
+        )
+        // 63.2 px in Inter 600 at 20 px, the size a pad's name has. A pad
+        // keeps 4 px free on each side.
+        const word = (63.2 / 20) * parseInt(size ?? '20', 10)
+        expect(word).toBeLessThanOrEqual(inside - 8)
+      })
+
+      it('keeps what it says under a name inside the pad', () => {
+        const twoLines =
+          given(
+            width,
+            [".pads[data-shape='row4'] .padCaption"],
+            'white-space',
+          ) === 'normal'
+        // In Inter 600 at 13 px: "The answer" on one line, or the longest
+        // word a language has there on two ("correcta").
+        expect(twoLines ? 53 : 73.6).toBeLessThanOrEqual(inside)
+      })
+    },
+  )
+
+  describe.each([320, 360, 375, 390])(
+    'the pads of a grid on a phone of %i px',
+    (width) => {
+      // Critique's six, with a name alone on each.
+      const six = ".pads[data-shape='three']:has(> :nth-child(4))"
+      const gap = parseInt(given(width, ['.pads'], 'gap') ?? '', 10)
+      // Three pads and two gaps, and inside each pad its own edges, 2 px
+      // once the answer is out, and the 4 px it keeps free on each side.
+      const inside = (width - 32 - 2 * gap) / 3 - 4 - 8
+      const size = parseInt(
+        given(
+          width,
+          ['.padLabel', `${six}:not(:has(.padSub)) .padLabel`],
+          'font-size',
+        ) ?? '20',
+        10,
+      )
+
+      // The widths in Inter 600 at 20 px, less the 0.2 px a letter gives up.
+      it.each([
+        ['Sibilance', 86.6],
+        ['Pumping', 84.2],
+        ['Aspereza', 89.8],
+        ['Sibilancia', 91.3],
+        ['Estrechez', 94.4],
+      ])('keeps %s in one word', (_, wide) => {
+        expect((wide / 20) * size).toBeLessThanOrEqual(inside)
+      })
+
+      it('keeps the words clear of the mark once the answer is out', () => {
+        // Every pad 64 px high: two of them in a row, or two rows of three.
+        const grid =
+          ".pads[data-centred]:is( [data-shape='two'], [data-shape='three']:has(> :nth-child(4)) )"
+        const answered = `${grid} .pad:has(.padCaption:not(:empty))`
+        expect(given(width, [answered], 'justify-content')).toBe('flex-end')
+        const low = parseInt(
+          given(width, [answered], 'padding-bottom') ?? '',
+          10,
+        )
+        const top = parseInt(
+          given(
+            width,
+            ['.pads[data-centred] .padMark', `${grid} .padMark`],
+            'top',
+          ) ?? '',
+          10,
+        )
+        // From the pad's top edge: 64 px of pad, 2 of edge, "Your pick" at
+        // 13 px, 3 of gap, and a name's line of 1.08 at 20 px, whose capitals
+        // begin 3.5 px down. The mark is drawn in the middle 11 px of 16.
+        const capitals = 64 - 2 - low - 13 - 3 - 20 * 1.08 + 3.5
+        expect(2 + top + 13.5).toBeLessThanOrEqual(capitals)
+      })
+    },
+  )
+
+  it("Merc's row is as tall as his words where the console scrolls", () => {
+    const row = rules(css(SHEETS.room)).find((rule) => rule.head === '.mercRow')
+    expect(row?.body).toMatch(/\sflex: none;/u)
+  })
+
+  it("a long line in the run's pill never makes the room wider than the phone", () => {
+    const room = rules(css(SHEETS.room))
+    const bodyOf = (head: string): string =>
+      room.find((rule) => rule.head === head)?.body ?? ''
+    expect(bodyOf('.room')).toMatch(
+      /\sgrid-template-columns: minmax\(0, 1fr\);/u,
+    )
+    // The words cannot break, so the trace is what gives way.
+    expect(bodyOf('.level')).toMatch(/\swhite-space: nowrap;/u)
+    expect(bodyOf('.trace')).toMatch(/\sflex: 0 1 auto;/u)
+    expect(bodyOf('.trace')).toMatch(/\smin-width: 0;/u)
+  })
+
+  it("an interval's name in two lines makes its key taller", () => {
+    const key = rules(css(SHEETS.room)).find(
+      (rule) => rule.head === ".pads[data-shape='grid34'] .pad",
+    )
+    expect(key?.body).toMatch(/\sheight: auto;/u)
+    expect(key?.body).toMatch(/\smin-height: var\(--pad-h\);/u)
+  })
+})
+
+describe('the bench on a phone 320 px wide', () => {
+  const bench = rules(css(SHEETS.bench))
+  const bodyOf = (head: string): string =>
+    bench.find((rule) => rule.head === head)?.body ?? ''
+
+  it("a station's rows are as wide as the sheet, and no wider", () => {
+    expect(bodyOf('.rows')).toMatch(
+      /\sgrid-template-columns: minmax\(0, 1fr\);/u,
+    )
+    const narrow = bodyOf('@media (max-width: 359px)')
+    expect(rules(narrow).map((rule) => rule.head)).toContain('.rowPair')
+  })
+
+  it("Merc's line has the room above it when it needs more than its own", () => {
+    expect(bodyOf('.heroSay')).toMatch(/\sflex-direction: column;/u)
+    // What holds the bubble at its place gives way first.
+    expect(bodyOf('.heroSay::before')).toMatch(/\sflex: 0 1 [\d.]+cqw;/u)
+    expect(bodyOf('.heroBubble')).toMatch(/\sflex: none;/u)
+  })
+
+  it('a number of the day stays beside its unit', () => {
+    expect(bodyOf('.moveBefore, .moveAfter')).toMatch(/\swhite-space: nowrap;/u)
+  })
+})

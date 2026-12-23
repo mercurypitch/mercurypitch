@@ -45,6 +45,18 @@ const state = vi.hoisted(() => ({
   role: null as 'send' | 'receive' | null,
   syncState: 'connected' as string,
   transfers: [] as SyncTransfer[],
+  noAudio: new Set<string>(),
+}))
+
+// The repair reads the database; here a song is named or not as a test says.
+// The predicate is the service's own rule (song-identity-service.test.ts).
+vi.mock('@/db/services/song-identity-service', () => ({
+  repairMissingSongIdentities: () => Promise.resolve(0),
+  needsSongIdentity: (s: UvrSession) =>
+    s.status === 'completed' &&
+    (s.fileHash === undefined || s.fileHash === '') &&
+    s.provider !== 'examples',
+  songIdentityUnavailable: (id: string) => state.noAudio.has(id),
 }))
 
 vi.mock('@/stores/sync-store', () => ({
@@ -131,6 +143,7 @@ function open(): void {
 
 beforeEach(() => {
   state.sessions = []
+  state.noAudio = new Set()
   state.groups = []
   state.ownRoom = null
   state.peerRoom = null
@@ -230,8 +243,11 @@ describe('each song’s row, word for word', () => {
       song('held'),
       song('untitled', { originalFile: undefined }),
       song('big'),
+      song('naming', { fileHash: undefined }),
+      song('gone', { fileHash: '' }),
     ]
     state.peerSongs = new Set(['hash-held'])
+    state.noAudio = new Set(['gone'])
     open()
 
     // Each row: its tick box's name, its title with any note after it, and
@@ -253,7 +269,20 @@ describe('each song’s row, word for word', () => {
       ['Send this song', 'Untitled song', ' Send'],
       ['Send held.wav', 'held.wav, already on that device', ' Send'],
       [undefined, 'big.wav, about 30.0 MB, too big for that device', ' Send'],
+      [undefined, 'naming.wav, getting it ready to send…', ' Send'],
+      [
+        undefined,
+        'gone.wav, its audio is not on this device, so it cannot be sent',
+        ' Send',
+      ],
     ])
+  })
+
+  it('says there is nothing to send, in place of an empty list', () => {
+    open()
+    expect(screen.getByTestId('sync-send-empty').textContent).toBe(
+      'No songs to send yet. New songs show up here once they are ready.',
+    )
   })
 })
 

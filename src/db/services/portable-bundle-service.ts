@@ -19,15 +19,16 @@ import type { LyricsData } from '@/db/services/lyrics-db-service'
 import { loadLyricsFromDbStrict, saveLyricsToDbStrict, } from '@/db/services/lyrics-db-service'
 import type { SessionPitchData } from '@/db/services/session-pitch-analysis-service'
 import { loadPitchAnalysisFromDbStrict, savePitchAnalysisToDbStrict, } from '@/db/services/session-pitch-analysis-service'
+import { ensureSongIdentity } from '@/db/services/song-identity-service'
 import { deleteImportedUvrSessionDataStrict, getStemBlobStrict, getStemFingerprintDataStrict, hydrateStemUrls, saveStemBlobDurable, saveStemFingerprintDataStrict, sessionStemPresence, } from '@/db/services/uvr-service'
 import { loadTranscriptionFromDbStrict, saveTranscriptionToDbStrict, } from '@/db/services/whisper-transcription-db-service'
-import { formatBytes } from '@/lib/fetch-progress'
 import { sha256Hex } from '@/lib/portable/hash'
 import type { EncodeAbort, PortableTier } from '@/lib/portable/portable-audio'
 import { DEFAULT_PORTABLE_TIER, encodeStemToAac, } from '@/lib/portable/portable-audio'
 import type { PortableBundleManifest, PortablePartId, PortablePartInfo, PortablePrep, } from '@/lib/portable/portable-bundle'
 import { decodePrep, encodePrep, PORTABLE_BUNDLE_VERSION, stemOfPart, verifyPart, } from '@/lib/portable/portable-bundle'
 import type { MelodyFingerprint } from '@/lib/shazam/types'
+import { syncFailure, SyncReasonError } from '@/lib/sync/sync-words'
 import type { WhisperSegment } from '@/lib/whisper-service'
 import type { UvrSession } from '@/stores/uvr-store'
 import { getUvrSession, getUvrSessionByHash, importUvrSessionDurable, removeUvrSessionFromCache, } from '@/stores/uvr-store'
@@ -48,11 +49,8 @@ export interface BuiltBundle {
   parts: Map<PortablePartId, Uint8Array>
 }
 
-export class BundleSourceError extends Error {
-  constructor(message: string) {
-    super(message)
-    this.name = 'BundleSourceError'
-  }
+export class BundleSourceError extends SyncReasonError {
+  override name = 'BundleSourceError'
 }
 
 /**
@@ -106,16 +104,17 @@ export async function buildPortableBundle(
   const { tier = DEFAULT_PORTABLE_TIER, signal, onProgress } = opts
   const session = getUvrSession(sessionId)
   if (session === undefined) {
-    throw new BundleSourceError('That song is not on this device.')
+    throw new BundleSourceError('notOnDevice')
   }
   if (session.status !== 'completed') {
-    throw new BundleSourceError('That song has not finished separating.')
+    throw new BundleSourceError('notSeparated')
   }
-  const fileHash = session.fileHash
-  if (fileHash === undefined || fileHash === '') {
-    throw new BundleSourceError(
-      'That song has no content hash, so other devices cannot recognize it.',
-    )
+  // A song saved before every upload path hashed is named here, on demand,
+  // rather than refused (song-identity-service.ts). A song that has its hash
+  // gets it straight back, with no read.
+  const fileHash = await ensureSongIdentity(sessionId)
+  if (fileHash === null) {
+    throw new BundleSourceError('noHash')
   }
 
   const parts = new Map<PortablePartId, Uint8Array>()
@@ -145,7 +144,7 @@ export async function buildPortableBundle(
   }
 
   if (!parts.has('stem:instrumental') && !parts.has('stem:vocal')) {
-    throw new BundleSourceError('That song has no stored stems to send.')
+    throw new BundleSourceError('noStems')
   }
 
   const prep: PortablePrep = {
@@ -181,14 +180,10 @@ export async function buildPortableBundle(
 }
 
 /** A stem that would not go in, and the reason it would not. */
-export class StemStoreError extends Error {
+export class StemStoreError extends SyncReasonError {
+  override name = 'StemStoreError'
   /** True when the device is out of room, as opposed to anything else. */
-  readonly outOfRoom: boolean
-  constructor(message: string, outOfRoom: boolean) {
-    super(message)
-    this.name = 'StemStoreError'
-    this.outOfRoom = outOfRoom
-  }
+  readonly outOfRoom = this.why.code === 'noRoomForPart'
 }
 
 /**
@@ -201,28 +196,24 @@ export class StemStoreError extends Error {
  * about, so it is named, with what the browser actually allows.
  */
 async function describeStemStoreFailure(
-  stem: string,
+  stem: 'vocal' | 'instrumental',
   saved: { quotaExceeded: boolean; error?: unknown },
 ): Promise<StemStoreError> {
+  const part = `stem:${stem}` as const
   if (saved.quotaExceeded) {
     const room = await storageEstimate()
-    const detail =
-      room === null
-        ? ''
-        : ` This device allows ${formatBytes(room.quota)} for the app and ${formatBytes(room.usage)} is already used.`
-    return new StemStoreError(
-      `There is no room on this device for the ${stem} part.${detail} Free some space, or remove a song you no longer need, and try again.`,
-      true,
-    )
+    return new StemStoreError({
+      code: 'noRoomForPart',
+      part,
+      ...(room === null ? {} : { quota: room.quota, used: room.usage }),
+    })
   }
-  const because =
-    saved.error instanceof Error && saved.error.message !== ''
-      ? ` (${saved.error.message})`
-      : ''
-  return new StemStoreError(
-    `The ${stem} part could not be saved on this device${because}.`,
-    false,
-  )
+  const said = saved.error instanceof Error ? saved.error.message : ''
+  return new StemStoreError({
+    code: 'partNotSaved',
+    part,
+    ...(said === '' ? {} : { detail: said }),
+  })
 }
 
 export type ImportOutcome =
@@ -318,7 +309,7 @@ export async function importPortableBundle(
     }
 
     if (!sawAudio) {
-      throw new Error('The bundle carried no audio this device could keep.')
+      throw new SyncReasonError('noAudio')
     }
 
     // Point `outputs` at object URLs the player can actually load.
@@ -343,9 +334,7 @@ export async function importPortableBundle(
       // The blobs went in and will not come back out. Better to roll the
       // whole import back than to leave a session that looks complete in
       // the library and cannot be opened.
-      throw new Error(
-        'The song was saved but could not be read back on this device.',
-      )
+      throw new SyncReasonError('notReadableBack')
     }
     Object.assign(outputs, urls)
 
@@ -397,7 +386,7 @@ export async function importPortableBundle(
     }
     const recordAt = Date.now()
     if (!(await importUvrSessionDurable(session))) {
-      throw new Error('The received session record could not be saved.')
+      throw new SyncReasonError('notRecorded')
     }
     const recordMs = Date.now() - recordAt
     console.info(
@@ -412,10 +401,10 @@ export async function importPortableBundle(
     try {
       await deleteImportedUvrSessionDataStrict(sessionId)
     } catch (cleanupError) {
-      throw new AggregateError(
-        [error, cleanupError],
-        'The failed import could not be completely rolled back.',
-      )
+      const { message, why } = syncFailure('notRolledBack')
+      throw Object.assign(new AggregateError([error, cleanupError], message), {
+        why,
+      })
     }
     throw error
   }

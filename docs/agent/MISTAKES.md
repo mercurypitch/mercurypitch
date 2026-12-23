@@ -329,6 +329,20 @@ final mic mix. Missing baseline voices do not make a sampled engine a synth kit.
 **Rule:** decode/resample delivery audio to common AudioContext rates (44.1/48 kHz), run the production detector and judge with every unvoiced frame, and test wrong-note controls. Keep source-rate analysis separately labelled; never add hidden tones to force a reference through the judge.
 **See:** `packages/pitch-engine/src/pitch-f0-stream.ts`, `packages/glass-game/src/browser/voice-session.ts`.
 
+### Give `PitchDetector` the device's sample rate, and read its `frequency`
+
+**Symptom:** the Guitar's Sing mode heard nobody, and no test listened to it.
+**Cause:** it read `midi` from the detector's result, a field the type allows and `detect()` never fills. It also built the detector without a sample rate. That means 44,100, so on a device that runs at 48,000 each note would have been named a semitone and a half too low.
+**Rule:** `new PitchDetector({ sampleRate: audioEngine.getSampleRate() })`, and `frequencyToMidi(frequency, false)` for the note. Test a listener with a tone the test builds itself, at 48,000, through the real detector.
+**See:** `src/features/guitar-practice/SingToFretboardState.ts`, `src/tests/sing-to-fretboard.test.ts`
+
+### Write a note once its pitch stands, never at the pick
+
+**Symptom:** the Guitar's riff tracker wrote most notes twice, first as the note before, and lost the last one of a riff.
+**Cause:** at a pick the microphone's buffer still holds 43 ms of the string before, and the detector smooths each reading with its last few, so the pitch it gives is the old one. It keeps those readings through a rest as well.
+**Rule:** take a note from `createPlayedNotes()`, which waits until a pitch has stood, and call `PitchDetector.resetHistory()` after a silence. Judge a change of the rule on plucked strings that ring into one another: tones cut apart pass almost any rule.
+**See:** `src/features/guitar-practice/played-notes.ts` and `src/tests/guitar-riff-capture.test.tsx`.
+
 ### Keep the game asset inventory loadable by plain Node
 
 **Symptom:** Browser play works, but native packaging and root Vite startup fail
@@ -615,6 +629,41 @@ in `src/e2e/night-music-import.spec.ts`.
 **Cause:** calling an accessor inside an async callback runs it detached from the owner.
 **Rule:** capture the value first, then start the async work.
 
+### Let what a screen starts follow the screen alone, or Stop will not hold
+
+**Symptom:** Stop in the Guitar's Progressions started the progression over.
+**Cause:** one effect said "this mode is open and nothing is playing, so start". It read `playing()`, so the player's own Stop ran it again.
+**Rule:** give what starts and ends with a screen an effect of its own, `on(openMode, ...)`, that never reads whether it is playing.
+**See:** `src/contexts/GuitarContext.tsx`, `src/tests/guitar-context-modes.test.tsx`
+
+### Hear a tap on a canvas through `pointerdown` alone
+
+**Symptom:** on a phone one tap on the Guitar's neck counted as two notes. With a mouse, and in jsdom, it was one.
+**Cause:** the canvas listened to `touchstart` and to `click`, and a finger sends both.
+**Rule:** one `pointerdown` listener, which a mouse, a finger and a pen all send. Check it with a real touch (Playwright's `page.touchscreen.tap`): a test that sends one event sees one note either way.
+**See:** `src/components/guitar/InteractiveGuitarFretboardCanvas.tsx`
+
+### Choose between two messages in a function, not in the prop
+
+**Symptom:** once a drill's lines were messages, its test warned of "computations created outside a `createRoot`" each time something outside the drawing read its `answerHint`. With the same two lines as strings it had not.
+**Cause:** the prop held a condition in the JSX, `answerHint={sung() ? LINES.sing : LINES.tap}`. Where a branch is a read (a message is one, a string is not), Solid's compiler puts the condition in a memo, and in a component's prop it writes that memo inside the getter: every read of the prop makes another, and a read from an event has no owner to end it.
+**Rule:** give the choice a function in the component and call it in the prop (`answerHint={answerHint()}`). Between an element's tags, or on an element's attribute, a condition may stay in the JSX: the compiler makes that memo once, or none.
+**See:** `src/features/ear-lab/WildEchoDrill.tsx`
+
+### Build a test's value in a language before the JSX that takes it
+
+**Symptom:** the share sheet's pseudo-language walk stopped with "Potential Infinite Loop Detected" as it drew the sheet.
+**Cause:** the test made the moment in the prop, `moment={withLocale('en-XA', build)}`. A call in a prop is compiled to a getter, so an effect of the sheet's ran it on each read, and `withLocale` sets the language that the same effect reads.
+**Rule:** build the value first, and hand the JSX a constant.
+**See:** `open` in `src/features/progress/progress-share-pseudo.test.tsx`
+
+### Give a `<Show>`'s function child JSX to return, not a string
+
+**Symptom:** with the Ear Lab's bench open and the app's language changed, every line followed but "Next milestone: ...", a reading that was still settling, and on the report "On Oct 21 it was 243.".
+**Cause:** `<Show when={next()}>{(next) => EAR_BENCH.nextMilestone({ ... })}</Show>`. Solid runs a function child untracked, once, as the condition turns true. JSX it returns has effects of its own that read again; a string is read there and then, and stays.
+**Rule:** return an element or a fragment (`{(next) => <>{EAR_BENCH.nextMilestone({ ... })}</>}`), in a `<Match>` as well. A walk that opens the screen in English and then changes the language lists a string that stayed; one that mounts it in the pseudo-language passes it.
+**See:** `src/features/ear-lab/merc/MercBench.tsx`, `src/features/ear-lab/merc/MercReport.tsx`
+
 ### Use native key handlers inside propagation-stopping dialogs
 
 **Symptom:** a wheel accepted clicks but ignored real arrow-key presses in a modal.
@@ -840,6 +889,20 @@ is what made this invisible.
 
 **See:** `src/components/sync/SyncDevicesModal.tsx`,
 `src/components/__tests__/SyncDevicesModal.test.tsx`
+
+### Give a scroller its room as content, not as a padding in `vh`
+
+**Symptom:** in the app's Karaoke room Play stood under the tab bar before a song started: by 2 px at 390x844 and 42 of its 62 px at 320x568, and all of it at 390x844 once the microphone was on. Zen, which draws the same stage, was right.
+**Cause:** the lyrics are `flex: 1; min-height: 0`, but a flex item never gets smaller than its own padding, here 24vh and 32vh. A cap on that padding only moves the fault: it has to know everything that shares the column, and the pitch ribbon was the next to join.
+**Rule:** room that scales with the screen, over a scroller's first line and under its last, is a pseudo-element with a height, which scrolls and gives way. A percentage there is a share of what the column really has left. Measure the column's last child at 320x568, 375x667 and a phone with safe areas, in every state that adds a row: such a screen does not scroll, so nothing else shows it.
+**See:** `.lyrics::before` in `src/components/KaraokeMobileStage.module.css`, `src/tests/foot-stack-css.test.ts`.
+
+### Stand the panels over a view in one grid, not at offsets of each other's height
+
+**Symptom:** over the Guitar's 3D tab the practice loop's panel covered Play, the speed and the button that closes it on a desktop, and on a phone the percent of a finished run stood behind the bar.
+**Cause:** each panel was `position: absolute` at an offset of its own (`top: 60px` under the bar, `bottom: 58px` over the rail), and the offset was the bar's height as it once was. Its controls wrap on a desktop, and it has more rows while a run is live.
+**Rule:** the layer over the view is one grid with a row for each panel, `minmax(0, 1fr)` where the view shows through, and `pointer-events: none` on the layer alone. Look at every panel at once, with the bar at both edges, at 320x568, 844x390 and on a desktop: each of them alone had fitted.
+**See:** `.gp-tab3d-grid` in `src/styles/guitar-practice.css`, `src/features/guitar-tab-3d/tab-3d-panels.test.tsx`
 
 ### Cap viewport-sized overlays to their positioned container
 
@@ -1174,6 +1237,20 @@ import handler, issue #813.
 **Cause:** the build's CSS modules (lightningcss) scope a container's name to its file, as they do a class: `merc-desk` in `ear-rooms-row.module.css` became `dObBhG_merc-desk`, a container no element is.
 **Rule:** a container is queried by name only from the module that names it. From another module, query the nearest container unnamed, and say in a comment which one it is and what width it holds; or have the owning module pass a class down.
 **See:** `src/features/premium-exercises/ear-rooms-row.module.css` (its last rule), `src/features/ear-lab/merc/bench.module.css` ("A wide window")
+
+### Name a container one element above everything its query styles
+
+**Symptom:** on phones of 360 and 375 px Gravity's twelve keys stood in one row, each 20 px wide, and at 320 px Echo's eight ran off both edges. From 384 px up all was well, so nobody saw it.
+**Cause:** `.pads` was the container, and `@container merc-pads (max-width: 22rem)` styled both `.pads` and its keys. A query only ever answers for an ancestor, so the keys' rules applied (they gave up their places in the octave) and the rule for `.pads` itself (three columns) did not. Half of a layout is worse than either.
+**Rule:** the container is an ancestor of every element the block styles; when the styled element needs its own width, name its parent. A layout behind a query is looked at on both sides of its limit.
+**See:** `src/features/ear-lab/merc/room.module.css` (the console, and the end of "Answer pads"), `src/features/ear-lab/merc/room-look.test.ts` ("a width asked by a container query")
+
+### Never find custom properties by enumerating a computed style
+
+**Symptom:** on an LG TV every Karaoke sheet (the zen song list with its playlists, the More options) was see-through, stage showing through the panel; Full quality changed nothing. Current desktop browsers drew it solid.
+**Cause:** Chromium before 141 leaves custom properties out of `getComputedStyle()`'s `length` and `item()` (`getPropertyValue('--x')` still answers), and webOS 22 is Chromium 87. The portal skin bridge found no tokens to copy, so the body portal resolved `var(--sheet-bg, var(--bg-secondary))` with neither defined: transparent.
+**Rule:** take the names from `document.styleSheets` and inline styles, then ask the computed style for each. Give a portalled surface's ground a literal at the end of its var() chain.
+**See:** `src/components/portal-skin.ts`, `src/components/portal-skin.test.tsx`, `src/components/mobile/Sheet.module.css`
 
 ## Performance
 
@@ -1767,6 +1844,13 @@ advanced together; a request between renewal and sweeping can hide the bug.
 **Cause:** each item banked the practice result signal, which only a single run's Stop sets and every Play clears, so through a session it was always empty and the session ended with nothing to average.
 **Rule:** `handleSessionItemComplete` grades the item from its own `noteResults()`, which `onPlaybackComplete` has finalised by then. A session is scored only when its last item played to its end with none skipped (`markSessionReachedEnd`, `markSessionItemSkipped`); any other is practice, credited its clock less its pauses and nothing else. A transport reset under a running session marks it left (`markPracticeSessionLeft`): its object outlives the reset, and every Stop ends the practice session. A note never sung is graded 'off' at 0 cents, which reads as a dead-centre hit: count only what `noteWasSung` passes, and a session with nothing sung records and credits nothing. A rest, like an item whose melody was deleted, has nothing to sing: a Skip in a rest is no skip, and a Stop or End with only those left ends a whole session, which shows its summary because the transport's Stop goes through `handleTransportStop`. What was sung of a skipped item is practice (`markSessionItemSkipped(sung)`).
 **See:** `src/stores/practice-session-store.ts`, `src/features/session/useSessionSequencer.ts`, `src/lib/domain/note-sung.ts`, `src/features/session/session-mode-banking.test.ts`, `src/features/playback/session-clock.test.ts`.
+
+### Make a song from a file through `prepareUvrSong`, or hash it yourself
+
+**Symptom:** a song separated in Karaoke Night on a phone played, but the phone's Send to device screen listed nothing under the connection line, and Drive backup skipped it too (maff, Dec 2026). Songs pulled from Drive sent fine.
+**Cause:** the send list, the bundle, the far device's "already there", Drive and the song manifests all key on `fileHash` and silently drop a song without one. Karaoke Night's upload, the Karaoke room's import queue and manual stems each called `startUvrSession` without a hash; only `uvr-song-preparation.ts` and the studio panels passed one. Nothing failed: the song was fine everywhere a hash is not read.
+**Rule:** a new upload surface goes through `prepareUvrSong` (hash, duplicate reuse, kept original), or passes `computeFileHash(file)` to `startUvrSession`. A song with no original is named by `stemsIdentity` (`stems:` prefix, never equal to a file hash). Songs saved before Dec 2026 are named lazily by `repairMissingSongIdentities`. A list that filters songs out says why on screen.
+**See:** `src/db/services/song-identity-service.ts`, `src/features/karaoke-night/KaraokeRailPanels.tsx` (`handleFile`), REQ-SYNC-018
 
 ## Tooling and environment
 
@@ -2378,7 +2462,7 @@ before it is saved.
 
 **Symptom:** `sync-for-account.test.ts` ("is the only place in the app that asks for plan-sync") failed with a second asker, `src/features/plan/plan-sync.harness.ts`, a helper the sync's two test files shared. No production code had changed.
 **Cause:** source-scan guards walk `src` and skip only `.test`, `.spec` and `.fixture` files, so a helper under any other name is production code to them. This one loaded `./plan-sync` with `import()`, the pattern that guard looks for.
-**Rule:** a test helper that imports a production module, or loads one with `import()`, is named `*.fixture.ts` (`plan-sync.harness.fixture.ts`), never `.harness.ts` or `.helpers.ts`, so a guard that scans sources can rely on the skip.
+**Rule:** a test helper that imports a production module, or loads one with `import()`, is named `*.fixture.ts` (`plan-sync.harness.fixture.ts`), never `.harness.ts` or `.helpers.ts`, so a guard that scans sources can rely on the skip. The layering check does not skip it (`.dependency-cruiser.cjs` leaves out `.test` and `.spec` files, `src/tests` and `src/e2e`), so keep a fixture in the feature it mounts.
 **See:** `src/features/plan/sync-for-account.test.ts:138`, `src/features/plan/plan-sync.harness.fixture.ts`
 
 ### Keep borrowed dependency directories read-only
@@ -2416,6 +2500,20 @@ before it is saved.
 **Cause:** the test stubbed `requestAnimationFrame` to keep the frames off, then called `vi.useFakeTimers()`, which in Vitest 4 fakes every timer it knows, `requestAnimationFrame` included, over the stub. Frames ran on fake time and ended the song at its end, so the guard never acted.
 **Rule:** when a test stubs `requestAnimationFrame`, or fakes the clock around something that draws, pass `toFake` with the timers it drives (`['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date']`, and `'performance'` where the code reads `performance.now()`). Take a guard out once to see its test go red.
 **See:** `playingIn` in `src/features/stem-mixer/clock-stall.fixture.ts`.
+
+### Look for a notice at each second of a fake clock's wait
+
+**Symptom:** a pin of a call that gets no answer moved the clock past the call's deadline and found no notice, though the screen had raised one.
+**Cause:** a notice takes itself away after a few seconds, on the same clock. One step past the deadline raised it and took it away before the test looked.
+**Rule:** move the clock a second at a time and look after each, inside `vi.waitFor` (`await vi.advanceTimersByTimeAsync(1000)`, then the assertion).
+**See:** `apps/mercurypitch/src/shell/settings/account-answers-english.test.tsx` (`says so once its time is up`)
+
+### Hold the draw in a test that presses a fixed answer
+
+**Symptom:** a pin of the Ear Lab's pair practice passed as it was written, then failed about one run in three with nothing changed: no slip was offered, so no practice ran.
+**Cause:** the test held `pickBankItem`, which the whole drill asks with, so the octave came every round and the fourth's pad was always wrong. A lesson's set asks its items in a shuffled order of its own (`balancedOrder`), which reads `Math.random`: when the fourth came first, the pad was right.
+**Rule:** where a test presses a fixed answer, hold `Math.random` too (`vi.spyOn(Math, 'random').mockReturnValue(0.3)`), say what that draw asks first, and give it back after. Run a new pin several times on the code it pins before trusting it.
+**See:** `src/features/ear-lab/merc/practice-plate-english.room.test.tsx`, `src/features/ear-lab/pair-practice.ts`
 
 ### Give a fake canvas a `measureText` that follows the font size
 
@@ -2514,6 +2612,111 @@ before it is saved.
 **Cause:** the sentences moved into `sing-room.messages.ts` and `sing-take.messages.ts`, and the card's line had been a template (`Keep stores it on {thisDeviceLower()}.`), which the messages write out once for each device.
 **Rule:** before moving a surface, grep the tests that read its source as text for its English, and point each at the messages module its words move to, with the words as they were. Where the source held a template that the messages write out by case, assert one case whole, and say in the pull request why that line changed.
 **See:** `src/features/sing-room/sing-room-copy.test.ts`
+
+### Measure a slot that sizes itself to its text at its layout's limit
+
+**Symptom:** measuring Long note's demo tooltips for budgets, the breath tooltip ("A breath ends the note.", one line under the timer) read as 153.5 px of room, a budget of 21 characters for an English of 23 that fits.
+**Cause:** `DemoLayer.tsx` sizes a tooltip from a hidden copy of its text (`width: max-content`, at most 240 px) and sets the card's width inline to that copy's width. Lengthening the card's own text wrapped it at the English's width, not at the tooltip's.
+**Rule:** for a slot whose width comes from its own text, lengthen what it is sized from (the hidden copy and the card together) and lay it out again (the layer's `resize` listener), or take the cap from the code; the room is the cap less the padding and the edge (214 px for a tooltip at 390 px).
+**See:** `src/components/demo-kit/DemoLayer.tsx` (`MAX_TIP_WIDTH`), `src/features/long-note/demo/demo-cues.messages.ts`
+
+### Keep a number's `toFixed`: `Intl` rounds a half the other way
+
+**Symptom:** moving Leap's and Home note's time on average to `formatNumber(seconds, { maximumFractionDigits: 1 })` turned "0.3 s" into "0.4 s" for 0.35 s, which the pin tests caught, and put 336 bytes on Drum Night's first paint, which had 576 to spare under its ceiling.
+**Cause:** `toFixed` rounds the number as stored (0.35 is 0.34999...), down; `Intl.NumberFormat` rounds the shortest decimal that names it, "0.35", half up. And the web build put everything under `src/lib/i18n/` in the `i18n` chunk that Drum Night loads first, so the first room to import `format.ts` brought it there (it has a chunk of its own now, `language-format`).
+**Rule:** round with `toFixed` as before and let `format.ts` change the marks alone: `formatFixed(value, n)`, or `formatPlain` and `formatHundredths` where nothing is left to round. Never hand `formatNumber` or `formatPercent` a value that is still to be rounded, pin the half-way values (0.35, 1.25, 2.25), and measure Drum Night's first paint when a file it loads first starts to write a number.
+**See:** `src/lib/i18n/format.ts` (`formatFixed`), its grid in `src/lib/i18n/format.test.ts`, `src/features/leap/leap-run.ts` (`detailLine`)
+
+### Draw a value beside a line's words as text of its own, as the base did
+
+**Symptom:** after Home note's, Leap's and Harmony's move, the result's level note ("Keys found at Singer") and Harmony's row counts differed from the base screenshots by a subpixel step in a few glyphs, with the same words, font and box.
+**Cause:** the base drew `Keys found at {props.level}` as two text nodes and `{row.landed} of {row.notes.length}` as three. The move read each as one message and drew one text node, so the glyphs after the old joins started from another position. "Keep a moved line in one run of text" is the same step the other way.
+**Rule:** where the base drew a value beside JSX text, read the message with its slots left as written and draw the value with `withSlots`, so the runs of text stay the base's, and compare screenshots pixel for pixel. Its walk reads the line whole with `plainEnglishAcross`.
+**See:** `src/features/harmony/HarmonyResult.tsx` (`linesAt`, `rowCount`), `src/features/harmony/HarmonyRoom.test.tsx`
+
+### Measure the box that must fit, not its text, and a centered line to the margins
+
+**Symptom:** measuring the glide rooms' result pills for budgets, the script read 256.7 px of room in a head 262 px wide, and 356.5 px for the Warm-up path's chip on a 390 px screen: budgets of 36 and 50 characters, more than either slot holds.
+**Cause:** the script checks the text's extent against each ancestor's inner box. A pill's 10 px padding and 1 px border lie outside its text, so its text fits the head while the pill around it stands past the head's edge. The path's top zone spans the whole screen with no padding, so its centered chip could run to the screen's edges.
+**Rule:** for a slot with padding or a border of its own (a pill, a chip, a button), take the box it must stay inside, less that padding and border (the head's 262 px less 22: 240 px). Hold words centered on a zone as wide as the screen to its 16 px margins, as a label that grows from where it hangs is held (`stopLine` in `echo.messages.ts`).
+**See:** `src/features/lip-roll/lip-roll.messages.ts`, `src/features/warm-up/warm-up.messages.ts` (`BUDGETS`)
+
+### Read a slider's `aria-valuetext` and a part's `aria-roledescription` by hand in a pseudo-language walk
+
+**Symptom:** with the Ear Lab's room visibility slider speaking plain English again ("Clear · 55% room visibility"), neither sweep of the panel listed it.
+**Cause:** `untranslatedText` and `plainEnglish` read an element's text and its `aria-label`, `title`, `placeholder` and `alt`. A slider's spoken value is its `aria-valuetext`, and what a screen reader calls a part of the page ("carousel", "slide") its `aria-roledescription`: neither is read.
+**Rule:** where a surface has a range input or a meter, take its `aria-valuetext` in the walk and check it on its own, and grep it for `aria-roledescription`.
+**See:** `src/features/ear-lab/ear-kit-pseudo.test.tsx`, `apps/mercurypitch/src/shell/progress/progress-page-pseudo.test.tsx` (`plain`), `src/lib/i18n/testing.ts` (`untranslatedText`)
+
+### Measure a slot beside everything that joins its row later in the run
+
+**Symptom:** the Ear Lab run line's level measured 245.7 px of room, a budget of 37 characters. After the second answer the same pill leaves it 163.4 px, 25 characters. The phrase strip's "Take one back" measured 11 px over its English beside four narrow syllables; beside four wide ones the English already stands on a row of its own.
+**Cause:** the slot was measured in the state the screen opens in. The staircase's trace joins the pill once it has two points, the count beside it can take a second digit, and the strip's chips are as wide as the syllables tapped.
+**Rule:** read the row's component for what it draws later (a `<Show>` on a run's length, a count, chips as wide as their words) and measure beside the widest of it. Where the row wraps in English too, the word that wraps has the row to itself.
+**See:** `src/features/ear-lab/merc/RunLine.tsx`, `src/features/ear-lab/threshold-drill.messages.ts` and `src/features/ear-lab/ear-stage.messages.ts` (`BUDGETS`)
+
+### Look at a room wide, and at rest, before calling a word undrawn
+
+**Symptom:** the notes for the Ear Lab's move said that Merc's room never shows a console's note, that no screenshot could hold the calibration's pendulums, and that only the web draws a drill's pads at rest. A room wider than 860 px draws the first two, and every build draws the third.
+**Cause:** every check ran at 390 px, on drills that start as their room opens. At that width a container query hides the notes and a tap pad's keycap (`display: none`) and `useCompactStage` leaves the pendulums out. The Desk's and the Field Book's drills open at rest, and a sung run waits at rest for the microphone.
+**Rule:** before a word stays in English because nothing draws it, open its state at 1440 x 900 too, read what the width queries hide (`@container`, `useCompactStage`), and follow every way into the room: one opened without `requestRoomStart` stands at rest.
+**See:** `src/features/ear-lab/EarStage.module.css` (`.consoleNote`), `src/features/ear-lab/ThresholdDrillView.tsx` (`compact`), `src/features/ear-lab/DeskView.tsx`
+
+### Ask for the build's env by MODE before a module Node loads reads it
+
+**Symptom:** once the Ear Lab's drill names were messages, the store shots' suite listed no tests: "Cannot read properties of undefined (reading 'VITE_PORTABLE_CONSOLE')".
+**Cause:** `apps/mercurypitch/shots/fixtures.ts` loads `src/lib/ear/drills.ts` into Playwright's Node process, which has no `import.meta.env`, and `copy.ts` read a key of it as the module loaded. The obvious cure, `import.meta.env?.VITE_PORTABLE_CONSOLE`, ships the branch it guards: a build folds a key it does not define only where a plain dot reads it, and the web build does not define that one, so with the `?.` it kept the pseudo-language.
+**Rule:** ask for `import.meta.env?.MODE !== undefined` first, which every build answers as it is built, and leave the reads after it their plain dots. Prove both halves: the suite lists in Node, and a build with the key undefined holds nothing of the branch.
+**See:** `src/lib/i18n/pseudo.ts` (`PSEUDO_AVAILABLE`), `scripts/playwright-list.test.mjs`
+
+### Clear a play's timers when it ends, not only when it is cut short
+
+**Symptom:** a test job failed with every test passed: `document is not defined`, from a `setTimeout`.
+**Cause:** a lesson's notes light from one timer each. The path that stops a play cleared them; the path of a play heard to its end only forgot the list. In a test the sound ends at once, the file's document goes, and a light fires after it. On a page that has fallen behind, the note lights after the sound and stays lit.
+**Rule:** one function that clears them, called on both paths. Test it with a sound that ends early: nothing may light after it.
+**See:** `clearTimers` in `src/features/lessons/lesson-23/sing.ts`, `src/features/lessons/lesson-16/sing.test.ts`
+
+### Find the code that switches on a word before the word becomes copy
+
+**Symptom:** with the units of the Ear Lab's readings in messages, The Grid's "34 ms" read 34.2 in the pseudo-language, and would have in any language that writes the unit its own way.
+**Cause:** `formatThresholdReading` chose how to round a reading by its unit's word (`case 'ms'`, `case 'notes'`). In another language that word is another string, so every reading fell through to the last case. English, the pins and the English diff all held.
+**Rule:** before a table's word becomes a message, grep for what compares it, switches on it or looks something up by it, and give the entry a field that says what that code wanted to know (`rounding: 'whole'`). Pin the result in English and in the pseudo-language.
+**See:** `src/lib/ear/drills.ts` (`formatThresholdReading`), `src/lib/ear/catalogue-pseudo.test.ts`
+
+### Measure a scrolling screen with a phone's scrollbar
+
+**Symptom:** the Ear Lab's station cards measured 169 px wide in the budget script and are 174 px on a phone, so a title's 98 px read as 93.
+**Cause:** the bench reserves its scrollbar's room (`scrollbar-gutter: stable`). Desktop Chromium's scrollbar takes 10 px of the layout at any window size; a phone's lies over the page and takes none.
+**Rule:** measure a screen that scrolls in a context with `isMobile` and `hasTouch`. Measure a slot whose words can leave the page (a sheet's title, an answer pad) in a plain 390 px context: a phone widens its layout for text that overflows, and the sheet's title read 390 px of room there and 241 px in truth. A fixed sheet or a room has no scrollbar, so its boxes are the same in both.
+**See:** `src/features/ear-lab/EarRoomShell.module.css` (`scrollbar-gutter`), `src/features/ear-lab/merc/stations.messages.ts` (`BUDGETS`)
+
+### Wait for a state's whole English line before a walk changes the language
+
+**Symptom:** the song picker's pseudo-language walk passed its case for a file with no notes, though the line it swept said "Parsing...".
+**Cause:** the walk waited for a status line that was not empty, and the line of the state before it already was one. In the pseudo-language that line is as clean as the one under test, so nothing failed.
+**Rule:** open each state in English, wait for its whole English line, then change the language and sweep. Start each row of the walk's table with that line, and `neverAsked` (CONVENTIONS section 9) lists a message no state came to.
+**See:** `src/lib/use-midi-song-picker-pseudo.test.ts` (`LINES`, `changed`)
+
+### Walk every screen of a test in Spanish before its first case
+
+**Symptom:** a test drew the Ear Lab's screens in Spanish, a screen to a case. The first case held; from the second on the screens spoke English ("reading, 40%").
+**Cause:** after each test the setup files forget every catalog (`forgetCatalogs`). A catalog registers as its module runs, which happens once in a file, so a second `loadLocale('es')` brings nothing back and the words fall back to English.
+**Rule:** load the language once in `beforeAll`, draw all the screens there, keep what each said, and let the cases read that.
+**See:** `src/features/ear-lab/merc/numbers-spanish.test.tsx` (`beforeAll`), `src/tests/setup-common.ts`
+
+### Keep a measuring probe from widening a phone's page
+
+**Symptom:** the verdict on Karaoke's score card, a card 300.6 px wide inside, measured 429 px of room: 40 characters for a slot that holds 27.
+**Cause:** in a context with `isMobile` the page's layout grows to fit whatever is wider than the screen, a hidden element too. The budget script draws a sample sentence in the slot's font to learn its average character, that span was wider than 390 px, and the card grew with the page while the script read it.
+**Rule:** draw the sample inside a box of no size (`position: fixed; width: 0; height: 0; overflow: hidden`), and check that `window.innerWidth` is still 390 where a slot is read. Then draw every budget at its full length in its own slot, two that share a row together: an average is a guess until a line that long stands.
+**See:** `src/lib/karaoke-score.messages.ts` and `src/components/add-lyrics.messages.ts` (`BUDGETS`)
+
+### End the name of a file of sample words in `.fixture.ts(x)`
+
+**Symptom:** `i18n-english-diff` failed a move whose English held, with "Ana", "Harbor Song" and other names from the tests as only at the head.
+**Cause:** the pins and the walks shared their sample board and standings through files named `legend-for-test.tsx` and `leagues-for-test.ts`. The diff leaves out test files by their names, and those two did not say they were any: it knows `.test.`, `.spec.`, `.fixture.`, the test folders and a few helpers by name.
+**Rule:** put data that tests share in `<name>.fixture.ts(x)`. Do not add a helper's name to the script for it.
+**See:** `scripts/i18n-english-diff.mjs` (`TEST_FILE`), `apps/mercurypitch/src/shell/legend/legend.fixture.tsx`
 
 ## Process
 

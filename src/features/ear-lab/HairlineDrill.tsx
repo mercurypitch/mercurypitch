@@ -17,11 +17,14 @@ import type { JSX } from 'solid-js'
 import { createComponent, createSignal, useContext } from 'solid-js'
 import { useEngines } from '@/contexts/EngineContext'
 import { findThresholdDrill } from '@/lib/ear/drills'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { HAIRLINE_TIMING } from '@/lib/ear/timing'
+import { formatFixed } from '@/lib/i18n/format'
 import { latestThresholdReading } from '@/stores/ear-lab-store'
 import { playToneFor } from './ear-sound'
 import type { PadState } from './EarStage'
 import { Pads, StagePad, StageSkinContext } from './EarStage'
+import { HAIRLINE_DRILL } from './hairline-drill.messages'
 import { ThresholdDrillView } from './ThresholdDrillView'
 import { useThresholdRun } from './use-threshold-run'
 import type { VernierLoupeProps } from './VernierLoupe'
@@ -58,10 +61,10 @@ function HairlinePads(props: HairlinePadsProps): JSX.Element {
   const lamp = (choice: 1 | 2): boolean | undefined =>
     upright ? props.sounding === choice : undefined
   return (
-    <Pads columns={2} label="Which tone was higher?">
+    <Pads columns={2} label={HAIRLINE_DRILL.padsName}>
       <StagePad
         keycap="1"
-        label="The first"
+        label={HAIRLINE_DRILL.pad('first')}
         state={props.state(1)}
         lamp={lamp(1)}
         disabled={!props.armed}
@@ -69,7 +72,7 @@ function HairlinePads(props: HairlinePadsProps): JSX.Element {
       />
       <StagePad
         keycap="2"
-        label="The second"
+        label={HAIRLINE_DRILL.pad('second')}
         state={props.state(2)}
         lamp={lamp(2)}
         disabled={!props.armed}
@@ -135,8 +138,12 @@ export function HairlineDrill(props: HairlineDrillProps): JSX.Element {
     run.answerCorrect(choice === (higherFirst() ? 1 : 2))
   }
 
-  const higherWord = () => (higherFirst() ? 'first' : 'second')
-  const gap = () => `${run.level().toFixed(1)}¢`
+  /** The higher tone, as the loupe and the verdict's messages name it. */
+  const higherTone = () => (higherFirst() ? 'first' : 'second')
+  /** A gap with its sign: "12.5¢". */
+  const gapOf = (cents: number) =>
+    `${formatFixed(cents, 1)}${EAR_DRILLS.shortCents}`
+  const gap = () => gapOf(run.level())
 
   const padState = (choice: 1 | 2): PadState => {
     if (run.phase() !== 'reveal') return null
@@ -152,22 +159,24 @@ export function HairlineDrill(props: HairlineDrillProps): JSX.Element {
 
   return (
     <ThresholdDrillView
-      title="Hairline"
+      title={EAR_DRILLS.hairline}
       drillId="hairline"
       parts={2}
       // The ruler starts low enough for the whole paragraph, which needs
       // five lines at 1280 px and wider; three cut it at "readi…". On a
       // narrower desk five would still cut it, and the card keeps three.
       descriptionLines={5}
-      measures="Resolution · cents"
-      description="Two tones; pick the higher one. The gap keeps shrinking toward the finest difference your ear still resolves. That number, in cents, is your reading. It falls as you improve, and there is no ceiling to park at."
-      prompt="Two tones. Which one was higher?"
+      measures={HAIRLINE_DRILL.measures({
+        faculty: EAR_DRILLS.facultyResolution,
+      })}
+      description={HAIRLINE_DRILL.description}
+      prompt={HAIRLINE_DRILL.prompt}
       listenHint="Listen…"
-      answerHint="Which tone was higher, the first or the second?"
-      levelCaption="Gap"
+      answerHint={HAIRLINE_DRILL.question}
+      levelCaption={HAIRLINE_DRILL.caption}
       levelLabel={gap}
-      unitLabel="cents"
-      unitShort="¢"
+      unitLabel={EAR_DRILLS.unitCents}
+      unitShort={EAR_DRILLS.shortCents}
       // The longer verdict, a wrong answer, at the starting gap: the
       // console keeps room for it from the first question. Not at the
       // widest gap: at 375x553 a 200.0¢ verdict takes a second line, and
@@ -175,7 +184,9 @@ export function HairlineDrill(props: HairlineDrillProps): JSX.Element {
       // readout under the "About Hairline" bar for the whole run. A run
       // that widens to three figures makes that room when its first such
       // trial starts.
-      revealReserve={`The second was higher by ${drill.staircase.start.toFixed(1)}¢. The gap widens.`}
+      revealReserve={HAIRLINE_DRILL.wrong('second', {
+        gap: gapOf(drill.staircase.start),
+      })}
       latestValue={() => latestThresholdReading('hairline')?.value ?? null}
       ritual={props.ritual}
       run={run}
@@ -183,7 +194,7 @@ export function HairlineDrill(props: HairlineDrillProps): JSX.Element {
         <Loupe
           gap={run.level()}
           sounding={sounding()}
-          reveal={run.phase() === 'reveal' ? higherWord() : null}
+          reveal={run.phase() === 'reveal' ? higherTone() : null}
         />
       )}
       pads={() => (
@@ -200,8 +211,8 @@ export function HairlineDrill(props: HairlineDrillProps): JSX.Element {
       ]}
       revealLine={() =>
         run.lastCorrect() === true
-          ? `Right. The ${higherWord()} was higher by ${gap()}.`
-          : `The ${higherWord()} was higher by ${gap()}. The gap widens.`
+          ? HAIRLINE_DRILL.right(higherTone(), { gap: gap() })
+          : HAIRLINE_DRILL.wrong(higherTone(), { gap: gap() })
       }
       onBack={props.onBack}
     />

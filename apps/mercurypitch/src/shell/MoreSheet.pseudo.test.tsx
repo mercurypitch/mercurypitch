@@ -5,12 +5,12 @@
 // The sheet's title, its groups, its rows' names and every line it builds
 // come through the language layer (more.messages.ts and, for Community's
 // row, more-community.messages.ts), so a page in the pseudo-language shows
-// none of them in plain English. What it still shows, each named where it
-// is asserted: the Developer row, a test build's, with its build line; and
-// a running Legend's closing time, which is the Legend's
-// (legend/legend-lines.ts). The Account row's line with no account is the
-// Account screen's words (settings/account.messages.ts), through the layer
-// too.
+// none of them in plain English. What it still shows, named where it is
+// asserted: the Developer row, a test build's, with its build line. Two
+// lines are other surfaces' words, through the layer too: the Account row's
+// with no account is the Account screen's (settings/account.messages.ts),
+// and a running Legend's closing time the Legend's
+// (legend/legend-card.messages.ts).
 // Both switches of Together are on here, so every row is drawn. Community's
 // line joins two counts, each a message of its own, so the sweep is the one
 // that reads a message within a message (src/tests/helpers/pseudo-sweep.ts).
@@ -53,6 +53,8 @@ vi.mock('./settings/account-state', () => ({
 }))
 
 import { setAppLocale } from '@/lib/i18n/locale'
+import { setGameState, setSelectedSongName } from '@/stores/falling-notes-store'
+import { holdsPlain } from '@/tests/helpers/plain-letters'
 import { outsideMessages, plainEnglish } from '@/tests/helpers/pseudo-sweep'
 import { communityLine, guitarLine, karaokeLine, leaguesLine, legendLine, pianoLine, settingsLine, } from './more-lines'
 import { MoreSheet } from './MoreSheet'
@@ -119,6 +121,8 @@ beforeEach(() => {
 afterEach(() => {
   view?.unmount()
   view = null
+  setGameState('idle')
+  setSelectedSongName('')
 })
 
 describe('the More sheet in the pseudo-language', () => {
@@ -147,6 +151,20 @@ describe('the More sheet in the pseudo-language', () => {
     expect(left).toHaveLength(2)
   })
 
+  it("names a scale the library starts with in the layer's words, and a song as the player did", () => {
+    const piano = (): string =>
+      document.querySelector('[data-more-item="piano"] .mp-more-row__state')
+        ?.textContent ?? ''
+    openSheet()
+    setGameState('paused')
+    setSelectedSongName('Clair de Lune')
+    expect(piano()).toContain('Clair de Lune')
+
+    setSelectedSongName('G Major Scale (G2)')
+    expect(piano()).toContain('G2')
+    expect(holdsPlain(piano())).toBe(false)
+  })
+
   it("says the Account row's line in the layer's words, signed in or not", () => {
     held.signedIn = true
     let sheet = openSheet()
@@ -165,6 +183,7 @@ describe('the More sheet in the pseudo-language', () => {
 
 describe("the More sheet's lines in the pseudo-language", () => {
   it("says every line a row can show in the layer's words", () => {
+    const legendCloses = '2026-11-05T00:00:00.000Z'
     const lines = [
       karaokeLine({ separating: 2, unsung: 0, ready: 0 }),
       karaokeLine({ separating: 0, unsung: 1, ready: 0 }),
@@ -183,9 +202,21 @@ describe("the More sheet's lines in the pseudo-language", () => {
       legendLine({ challenge: undefined, best: null, nowMs: 0 }),
       legendLine({ challenge: null, best: null, nowMs: 0 }),
       legendLine({
-        challenge: { endsAt: '2026-11-05T00:00:00.000Z' },
+        challenge: { endsAt: legendCloses },
         best: 87,
         nowMs: 0,
+      }),
+      // A running Legend nobody here has sung yet: three days before its
+      // close, a length of time inside the message, and in its last two days.
+      legendLine({
+        challenge: { endsAt: legendCloses },
+        best: null,
+        nowMs: Date.parse('2026-11-02T00:00:00.000Z'),
+      }),
+      legendLine({
+        challenge: { endsAt: legendCloses },
+        best: null,
+        nowMs: Date.parse('2026-11-06T00:00:00.000Z'),
       }),
       communityLine(null),
       communityLine({ melodies: 1, results: 0 }),
@@ -201,18 +232,5 @@ describe("the More sheet's lines in the pseudo-language", () => {
       expect(line).toMatch(PSEUDO)
       expect(outsideMessages(line).trim()).toBe('')
     }
-  })
-
-  it("leaves a running Legend's closing time to the Legend's own words", () => {
-    // legend/legend-lines.ts: "Ends in" is the Legend's, and moves with it;
-    // the duration inside it is the layer's already.
-    const nowMs = Date.parse('2026-11-02T00:00:00.000Z')
-    expect(
-      legendLine({
-        challenge: { endsAt: '2026-11-05T00:00:00.000Z' },
-        best: null,
-        nowMs,
-      }),
-    ).toMatch(/^Ends in ⟦3 [^⟦⟧]+⟧$/u)
   })
 })

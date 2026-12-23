@@ -15,10 +15,11 @@
 import type { DemoSongManifest } from '@/features/karaoke-night/demo-song'
 import { demoIsPlayable, demoSessionId, } from '@/features/karaoke-night/demo-song'
 import { isExampleSession } from '@/features/karaoke-night/examples-library'
-import { exampleManifests } from '@/features/karaoke-night/seed-examples'
+import { exampleManifests, reseedBundledExamples, } from '@/features/karaoke-night/seed-examples'
 import { ensureSessionHydrated } from '@/features/stem-mixer/karaoke-playlist-runner'
 import type { UvrSession } from '@/stores/uvr-store'
-import { getAllUvrSessionsReactive } from '@/stores/uvr-store'
+import { getAllUvrSessionsReactive, uvrSessionsWipeSettled, } from '@/stores/uvr-store'
+import { KARAOKE_ROOM } from './karaoke-room.messages'
 
 /** Both stems, as URLs the mixer can open. */
 export interface RoomStems {
@@ -90,7 +91,11 @@ function ownSong(session: UvrSession): RoomSong | null {
   const title = withoutExtension(session.originalFile?.name ?? '')
   return {
     sessionId: session.sessionId,
-    title: title === '' ? 'Untitled song' : title,
+    // Read where it is shown: a song without a name is called one in the
+    // language the app is in.
+    get title() {
+      return title === '' ? KARAOKE_ROOM.untitledSong : title
+    },
     artist: null,
     durationSec: stemDuration(session),
     credit: null,
@@ -117,6 +122,15 @@ export function roomLibrary(): RoomSong[] {
     .map((entry) => entry.song)
   const examples = exampleManifests().filter(demoIsPlayable).map(exampleSong)
   return [...yours, ...examples]
+}
+
+/**
+ * Every song was deleted in the studio, which says that the examples stay:
+ * put back what the wipe took of them, once it is done.
+ */
+export async function keepExamples(): Promise<void> {
+  await uvrSessionsWipeSettled()
+  await reseedBundledExamples()
 }
 
 /**

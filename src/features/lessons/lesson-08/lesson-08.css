@@ -78,6 +78,12 @@
     grid-row: 2;
     margin: 0;
   }
+  /* the film's button goes under the two plays here, not under the chips as
+     the kit has it: up there it pushes the first play off a phone's first
+     screen */
+  .l8-hero .hero-film {
+    order: 5;
+  }
 }
 .hero-strip .strip-cells .sc {
   height: 28px;

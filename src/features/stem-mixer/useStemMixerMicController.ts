@@ -4,11 +4,15 @@
 
 import type { Accessor, Setter } from 'solid-js'
 import { createEffect, createMemo, createSignal, onCleanup } from 'solid-js'
+import { KARAOKE_STAGE } from '@/components/karaoke-stage.messages'
+import { micStartWords } from '@/components/room-kit/mic-start-words'
+import type { MicError } from '@/lib/mic-errors'
 import { publishMicLevel, resetMicLevel, rmsOfAnalyser } from '@/lib/mic-level'
 import { micManager } from '@/lib/mic-manager'
 import type { ComparisonPoint, MicScore } from '@/lib/mic-scoring'
 import { computeScore as computeFrameScore } from '@/lib/mic-scoring'
 import { registerMicIndicator } from '@/lib/mic-sentinel'
+import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { createPitchCompareEngine } from '@/lib/pitch-compare-engine'
 import type { DetectedPitch } from '@/lib/pitch-detector'
 import { PitchDetector } from '@/lib/pitch-detector'
@@ -389,11 +393,14 @@ export const useStemMixerMicController = (
         setMicPitch(null)
         setMicError('')
       } catch (err: unknown) {
-        // MicManager rejects with a classified { kind, message }.
-        const msg =
-          (err as { message?: string } | null | undefined)?.message ??
-          'Microphone unavailable'
-        setMicError(msg)
+        // MicManager rejects with a classified { kind, message }. The
+        // message is the website's; a phone has a line by the kind.
+        const fault = err as Partial<MicError> | null | undefined
+        setMicError(
+          IS_NATIVE_BUILD
+            ? micStartWords(fault?.kind ?? 'unknown')
+            : (fault?.message ?? KARAOKE_STAGE.micUnavailable),
+        )
         setMicEnabled(false)
       }
     }
@@ -424,7 +431,7 @@ export const useStemMixerMicController = (
       setMicActive(false)
       setMicEnabled(false)
       setMicPitch(null)
-      setMicError(intentionallyReleased ? '' : 'Microphone was disconnected.')
+      setMicError(intentionallyReleased ? '' : KARAOKE_STAGE.micLost)
       return
     }
 

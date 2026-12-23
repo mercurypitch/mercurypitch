@@ -87,6 +87,20 @@ describe('performance-mode.css', () => {
     expect(painted).toEqual([])
   })
 
+  // `:hover` matches every ancestor of what the pointer is over. A rule that
+  // took the transform off `*:hover` moved every panel placed with
+  // translate(-50%) by half its size whenever the Magic Remote rested on it.
+  it('takes a hover transform off controls only, never off their ancestors', () => {
+    const selectors = RULES.filter((rule) =>
+      rule.declarations.some(({ property }) => property === 'transform'),
+    ).flatMap((rule) =>
+      rule.selectors.filter((selector) => selector.includes(':hover')),
+    )
+    expect(selectors.length).toBeGreaterThan(0)
+    const control = /\s(button|a|summary|\[role='[a-z]+'\]):hover$/
+    expect(selectors.filter((selector) => !control.test(selector))).toEqual([])
+  })
+
   it('gives glass chrome its solid ground through the glass token', () => {
     const ground = RULES.filter((rule) =>
       rule.selectors.includes(":root[data-perf-tier='low']"),

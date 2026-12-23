@@ -20,8 +20,10 @@
 import { Capacitor } from '@capacitor/core'
 import type { JSX } from 'solid-js'
 import { createSignal, onCleanup, Show } from 'solid-js'
+import type { ReviewAccessOutcome } from '@/features/karaoke-room/karaoke-review-access'
 import { redeemReviewAccess, reviewAccessLine, } from '@/features/karaoke-room/karaoke-review-access'
 import { refreshKaraokeSongs } from '@/features/karaoke-room/karaoke-songs'
+import { REVIEW_ACCESS } from '@/features/karaoke-room/review-access.cloud.messages'
 import { LockIcon } from '../icons'
 import { SettingsGroup, SettingsRow } from './SettingsList'
 
@@ -42,7 +44,7 @@ export function KaraokeReviewAccess(): JSX.Element {
   const [open, setOpen] = createSignal(false)
   const [code, setCode] = createSignal('')
   const [busy, setBusy] = createSignal(false)
-  const [said, setSaid] = createSignal<string | null>(null)
+  const [answer, setAnswer] = createSignal<ReviewAccessOutcome | null>(null)
   let live = true
   onCleanup(() => {
     live = false
@@ -53,23 +55,23 @@ export function KaraokeReviewAccess(): JSX.Element {
   async function redeem(): Promise<void> {
     if (busy() || typed() === '') return
     setBusy(true)
-    setSaid(null)
+    setAnswer(null)
     const outcome = await redeemReviewAccess(typed())
     if (outcome.kind !== 'refused') await refreshKaraokeSongs()
     if (!live) return
     setBusy(false)
-    setSaid(reviewAccessLine(outcome))
+    setAnswer(outcome)
     if (outcome.kind !== 'refused') setCode('')
   }
 
   return (
     <>
-      <SettingsGroup title="App review">
+      <SettingsGroup title={REVIEW_ACCESS.group}>
         <SettingsRow
           id="karaoke-review-access"
           icon={<LockIcon />}
-          label="Review access"
-          sub="For Google Play's reviewers"
+          label={REVIEW_ACCESS.row}
+          sub={REVIEW_ACCESS.rowNote}
           onPress={() => setOpen(!open())}
         />
       </SettingsGroup>
@@ -83,7 +85,7 @@ export function KaraokeReviewAccess(): JSX.Element {
           }}
         >
           <label class="mp-field">
-            <span class="mp-field__label">Review code</span>
+            <span class="mp-field__label">{REVIEW_ACCESS.code}</span>
             <input
               class="mp-field__input"
               type="text"
@@ -96,10 +98,10 @@ export function KaraokeReviewAccess(): JSX.Element {
               data-testid="karaoke-review-code"
             />
           </label>
-          <Show when={said()}>
-            {(line) => (
+          <Show when={answer()}>
+            {(outcome) => (
               <p class="mp-set__caption" role="status">
-                {line()}
+                {reviewAccessLine(outcome())}
               </p>
             )}
           </Show>
@@ -109,7 +111,7 @@ export function KaraokeReviewAccess(): JSX.Element {
             disabled={busy() || typed() === ''}
             data-testid="karaoke-review-redeem"
           >
-            {busy() ? 'Checking…' : 'Redeem'}
+            {busy() ? REVIEW_ACCESS.checking : REVIEW_ACCESS.redeem}
           </button>
         </form>
       </Show>

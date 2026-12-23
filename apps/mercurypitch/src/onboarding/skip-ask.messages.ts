@@ -24,4 +24,5 @@ export type SkipAskMessages = typeof EN
 export const SKIP_ASK = /* @__PURE__ */ defineCopy(
   'i18n:onboarding-skip-ask',
   EN,
+  { es: () => import('./skip-ask.messages.es') },
 )

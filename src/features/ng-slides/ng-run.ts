@@ -16,16 +16,18 @@
 
 import type { GlideKept, GlideLine, GlidePlan, } from '@/components/room-kit/glide/glide-room-contract'
 import { COUNT_IN_TONE_SEC } from '@/components/room-kit/glide/glide-room-contract'
-import type { GlideArchHeard, GlideRecords, } from '@/components/room-kit/glide/glide-run'
-import { countNear, glideArchHeard, keepGlideRun, missedTop, noteName, timingVerdict, } from '@/components/room-kit/glide/glide-run'
+import type { CountNearWords, GlideArchHeard, GlideRecords, } from '@/components/room-kit/glide/glide-run'
+import { countNearText, glideArchHeard, keepGlideRun, missedTop, noteName, timingVerdict, } from '@/components/room-kit/glide/glide-run'
 import { EXERCISE_NG_SLIDES_BRIDGE } from '@/lib/domain/exercise-contracts'
 import type { GlideState } from '@/lib/glide/glide-engine'
 import type { GlideResult } from '@/lib/glide/glide-metrics'
 import { ngSlidesPath } from '@/lib/glide/glide-path'
 import type { GlideLevelId, GlidePreset } from '@/lib/glide/glide-presets'
 import type { GlideTargets } from '@/lib/glide/glide-targets'
+import { formatHundredths } from '@/lib/i18n/format'
 import { ngBest, recordNgBest, rememberNgNote } from '@/stores/ng-slides-store'
 import type { NgMoment } from './merc-lines'
+import { NG_SLIDES } from './ng-slides.messages'
 
 // The room's tones, as long as every glide room's.
 export {
@@ -162,17 +164,23 @@ export function summarize(
   }
 }
 
+/** The jumps' chip, in the room's own messages (glide-run.ts countNearText). */
+const JUMPS: CountNearWords = {
+  count: (n) => NG_SLIDES.jumps(n),
+  near: (n, values) => NG_SLIDES.jumpsNear(n, values),
+}
+
 /** "No jumps", "1 jump near E3", "3 jumps near E3". */
 export function jumpsText(summary: NgSummary): string {
-  if (summary.jumps === 0) return 'No jumps'
-  return countNear(summary.jumps, 'jump', summary.jumpNote)
+  if (summary.jumps === 0) return NG_SLIDES.noJumps
+  return countNearText(JUMPS, summary.jumps, summary.jumpNote)
 }
 
 /** "Tops 4 of 5" at Pro; null at a level that does not judge the top. */
 export function topsText(summary: NgSummary): string | null {
   return summary.tops === null
     ? null
-    : `Tops ${summary.tops} of ${summary.slides}`
+    : NG_SLIDES.topsOf(summary.slides, { tops: summary.tops })
 }
 
 /** Merc's line at the result, most useful first. */
@@ -181,7 +189,7 @@ export function resultLine(
   summary: NgSummary,
   preset: GlidePreset,
 ): GlideLine<NgMoment> {
-  const pct = { pct: `${summary.litPct}%` }
+  const pct = { pct: formatHundredths(summary.litPct) }
   const clean =
     summary.jumps === 0 &&
     summary.breaks === 0 &&

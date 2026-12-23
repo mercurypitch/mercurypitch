@@ -4,6 +4,7 @@
 
 import type { Accessor } from 'solid-js'
 import { createSignal, onCleanup } from 'solid-js'
+import type { NeckChord } from '@/lib/guitar/chord-utils'
 import { CHORD_TYPES } from '@/lib/guitar/chord-utils'
 import type { DrumMachine } from '@/lib/guitar/drum-machine'
 import { KEY_OFFSETS, MAJOR_SCALE_INTERVALS, NOTE_NAMES, } from '@/lib/scale-data'
@@ -45,7 +46,7 @@ export interface AdaptiveJamState {
 export function createAdaptiveJam(
   key: () => string,
   drumMachine: DrumMachine,
-  setSelectedChord: (chord: string | null) => void,
+  setChordInPlay: (chord: NeckChord | null) => void,
 ): AdaptiveJamState {
   const [currentChord, setCurrentChord] = createSignal('maj')
   const [currentChordRoot, setCurrentChordRoot] = createSignal('')
@@ -123,7 +124,7 @@ export function createAdaptiveJam(
 
     setCurrentChord(winner.quality)
     setCurrentChordRoot(winner.rootName)
-    setSelectedChord(winner.quality)
+    setChordInPlay(winner)
 
     // Update history
     const label = `${winner.rootName}${winner.quality}`
@@ -174,7 +175,7 @@ export function createAdaptiveJam(
       unsubDrum()
       unsubDrum = null
     }
-    setSelectedChord(null)
+    setChordInPlay(null)
     accumulatedNotes = []
     noteTimestamps = []
   }

@@ -2,8 +2,18 @@
 // so the warning REQ-DRV-021 requires lives here — in one place, not
 // copy-pasted into every component with a delete button.
 
+import { KARAOKE_SONG_CARD } from '@/lib/karaoke-song-card.messages'
 import { showNotification } from '@/stores/notifications-store'
 import { deleteUvrSession } from '@/stores/uvr-store'
+
+/**
+ * Warn when a delete did not land whole: the song it was can come back. For
+ * a screen that removes a song through its own queue as well (the Karaoke
+ * room's list), which the store's answer reaches by another way.
+ */
+export function warnUnlessDeleted(gone: boolean): void {
+  if (!gone) showNotification(KARAOKE_SONG_CARD.notFullyDeleted, 'error')
+}
 
 /**
  * Delete a session and warn when the durable cascade did not land — a
@@ -14,12 +24,7 @@ export function deleteUvrSessionWithWarning(
   sessionId: string,
 ): Promise<boolean> {
   return deleteUvrSession(sessionId).then((gone) => {
-    if (!gone) {
-      showNotification(
-        'This song did not fully delete: it can come back after a reload. Delete it again.',
-        'error',
-      )
-    }
+    warnUnlessDeleted(gone)
     return gone
   })
 }

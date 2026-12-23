@@ -16,8 +16,9 @@ import type { JSX } from 'solid-js'
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show, } from 'solid-js'
 import type { ProgressActionView, ProgressMomentOptionView, ProgressMomentView, } from '@/features/progress/ProgressPage'
 import { PlayIcon, ShareIcon } from '../icons'
-import { inAppAction, linkHref, momentGlyph, pagerOrder, } from './progress-lines'
-import { MomentIcon, Tiles } from './progress-parts'
+import { inAppAction, momentGlyph, pagerOrder } from './progress-lines'
+import { PROGRESS_PAGE } from './progress-page.messages'
+import { ActionLink, MomentIcon, Tiles } from './progress-parts'
 
 /** How long a pager must be still before the page it shows is chosen. */
 const SETTLE_MS = 140
@@ -44,59 +45,21 @@ interface MomentPageProps {
   onAction?: (action: ProgressActionView) => void
 }
 
-/** The moment's next step, as the card's one filled button. */
-function MomentAction(props: {
-  action: ProgressActionView
-  onAction?: (action: ProgressActionView) => void
-}): JSX.Element {
-  const body = (): JSX.Element => (
-    <>
-      <PlayIcon size={20} />
-      {props.action.label}
-    </>
-  )
-  return (
-    <Show
-      when={linkHref(props.action)}
-      fallback={
-        <button
-          type="button"
-          class="mp-prog-button mp-prog-moment__go"
-          onClick={() => props.onAction?.(props.action)}
-        >
-          {body()}
-        </button>
-      }
-    >
-      {(href) => (
-        <a
-          class="mp-prog-button mp-prog-moment__go"
-          href={href()}
-          onClick={() => props.onAction?.(props.action)}
-        >
-          {body()}
-        </a>
-      )}
-    </Show>
-  )
-}
-
 /** One moment: its kind, what happened, the evidence and the next step. */
 function MomentPage(props: MomentPageProps): JSX.Element {
-  const kind = (): string =>
-    props.view?.kindLabel ?? props.preview?.kindLabel ?? ''
-  const title = (): string => props.view?.title ?? props.preview?.title ?? ''
+  const moment = (): ProgressMomentOptionView | undefined =>
+    props.view ?? props.preview
   return (
     <>
       <div class="mp-prog-moment__top">
         <span class="mp-prog-chip">
-          <MomentIcon glyph={momentGlyph(kind())} />
-          {kind()}
+          <MomentIcon glyph={momentGlyph(moment()?.kindId)} />
+          {moment()?.kindLabel}
         </span>
         <span class="mp-prog-meta">{props.periodLabel}</span>
       </div>
       <h2 class="mp-prog-moment__title" id={props.titleId}>
-        {title()}
+        {moment()?.title}
       </h2>
       <Show when={props.view}>
         {(view) => (
@@ -106,16 +69,24 @@ function MomentPage(props: MomentPageProps): JSX.Element {
             <Tiles facts={view().evidence.slice(0, 3)} />
             <p class="mp-prog-moment__basis">{view().confidenceLabel}</p>
             <div class="mp-prog-moment__actions">
+              {/* The moment's next step, as the card's one filled button. */}
               <Show when={inAppAction(view().primaryAction)}>
                 {(action) => (
-                  <MomentAction action={action()} onAction={props.onAction} />
+                  <ActionLink
+                    class="mp-prog-button mp-prog-moment__go"
+                    action={action()}
+                    onAction={props.onAction}
+                  >
+                    <PlayIcon size={20} />
+                    {action().label}
+                  </ActionLink>
                 )}
               </Show>
               <Show when={view().shareable && props.onShare !== undefined}>
                 <button
                   type="button"
                   class="mp-prog-round mp-prog-round--48"
-                  aria-label="Share this moment"
+                  aria-label={PROGRESS_PAGE.shareMoment}
                   aria-haspopup="dialog"
                   onClick={() => props.onShare?.(view().id)}
                 >
@@ -230,8 +201,8 @@ export function MomentCard(props: MomentCardProps): JSX.Element {
   return (
     <section
       class="mp-prog-card mp-prog-moments"
-      aria-roledescription={paged() ? 'carousel' : undefined}
-      aria-label={paged() ? 'Moments' : undefined}
+      aria-roledescription={paged() ? PROGRESS_PAGE.carousel : undefined}
+      aria-label={paged() ? PROGRESS_PAGE.moments : undefined}
       aria-labelledby={paged() ? undefined : 'mp-prog-moment-0'}
       data-testid="progress-moments"
     >
@@ -245,7 +216,7 @@ export function MomentCard(props: MomentCardProps): JSX.Element {
           {(id, index) => (
             <article
               class="mp-prog-moment"
-              aria-roledescription={paged() ? 'slide' : undefined}
+              aria-roledescription={paged() ? PROGRESS_PAGE.slide : undefined}
               aria-labelledby={`mp-prog-moment-${index()}`}
               inert={index() !== shown()}
               data-moment={id}
@@ -264,13 +235,20 @@ export function MomentCard(props: MomentCardProps): JSX.Element {
         </For>
       </div>
       <Show when={paged()}>
-        <div class="mp-prog-dots" role="group" aria-label="Choose a moment">
+        <div
+          class="mp-prog-dots"
+          role="group"
+          aria-label={PROGRESS_PAGE.chooseMoment}
+        >
           <For each={order()}>
             {(id, index) => (
               <button
                 type="button"
                 class="mp-prog-dot"
-                aria-label={`Moment ${index() + 1} of ${order().length}: ${titleOf(id)}`}
+                aria-label={PROGRESS_PAGE.momentDot(order().length, {
+                  index: index() + 1,
+                  title: titleOf(id),
+                })}
                 aria-current={index() === shown() ? 'true' : undefined}
                 onClick={() => goTo(index())}
               >

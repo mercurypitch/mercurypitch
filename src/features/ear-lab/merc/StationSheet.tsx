@@ -5,6 +5,9 @@
 // under the list. Wild lists the Field Book's songs instead, or says
 // how to get one. Where a drill here can be sung, the sheet asks Tap or
 // Sing or play first, and a row that will be sung starts on a mic.
+//
+// The words are messages (station-sheet.messages.ts). What a station
+// measures, Merc's line and each drill's task are read through merc-lines.
 // ============================================================
 
 import type { JSX } from 'solid-js'
@@ -14,8 +17,9 @@ import { MercPresence } from '@/components/room-kit/MercPresence'
 import type { AnswerMode } from '@/features/ear-lab/answer-mode'
 import { ANSWER_MODES } from '@/features/ear-lab/answer-mode'
 import { IconClose, IconEar, IconMic, IconPlay, } from '@/features/ear-lab/ear-icons'
+import { EAR_ROOM } from '@/features/ear-lab/ear-room.messages'
 import { INSTRUMENT_ICON } from '@/features/ear-lab/instrument-icons'
-import type { Instrument } from '@/features/ear-lab/instruments'
+import type { Instrument, InstrumentReading, } from '@/features/ear-lab/instruments'
 import { fieldBookSessions, setFieldBookSessionId, songName, } from '@/features/ear-lab/wild-store'
 import { TAB_KARAOKE } from '@/features/tabs/constants'
 import type { FacultyId } from '@/lib/ear/drills'
@@ -23,8 +27,26 @@ import { setActiveTab } from '@/stores/ui-store'
 import { answerModeOf, setStationAnswerMode, stationAnswerMode, sungDrills, voiceLine, } from './answer-choice'
 import styles from './bench.module.css'
 import { fieldBookEmpty, STATION_LINE, STATION_MEASURES, SUNG_TASK, TASK, } from './merc-lines'
-import { instrumentName, rowReading, stationInstruments, stationTitle, } from './stations'
+import { STATION_SHEET } from './station-sheet.messages'
+import { instrumentName, readingDrawn, rowReading, stationInstruments, stationTitle, } from './stations'
+import { EAR_STATIONS } from './stations.messages'
 import { mercStill } from './stills'
+
+/** A row's number as a screen reader says it, in the row's name. */
+function readingSaid(reading: InstrumentReading | null): string {
+  if (reading === null) return EAR_STATIONS.unmeasured
+  // A rating has no unit of its own.
+  if (reading.unit === '') {
+    return STATION_SHEET.rowSays(
+      reading.settling ? 'ratingSettling' : 'rating',
+      { reading: reading.value },
+    )
+  }
+  const measured = `${reading.value} ${reading.unit}`
+  return reading.settling
+    ? STATION_SHEET.rowSays('readingSettling', { reading: measured })
+    : measured
+}
 
 export function StationSheet(props: {
   faculty: FacultyId
@@ -101,7 +123,7 @@ export function StationSheet(props: {
           <button
             type="button"
             class={styles.sheetClose}
-            aria-label="Close"
+            aria-label={EAR_ROOM.close}
             onClick={() => props.onClose()}
           >
             <IconClose size={18} />
@@ -125,7 +147,7 @@ export function StationSheet(props: {
         <Show when={asksVoice()}>
           <div class={styles.voice} data-testid="merc-station-voice">
             <p class={styles.voiceKicker} id={`${titleId}-voice`}>
-              Answer by
+              {STATION_SHEET.answerBy}
             </p>
             <div
               class={styles.voiceRow}
@@ -161,7 +183,7 @@ export function StationSheet(props: {
         <Show
           when={props.faculty === 'wild'}
           fallback={
-            <ul class={styles.rows} aria-label="Instruments">
+            <ul class={styles.rows} aria-label={STATION_SHEET.instruments}>
               <For each={stationInstruments(props.faculty)}>
                 {(instrument) => {
                   const reading = () => rowReading(instrument)
@@ -172,11 +194,14 @@ export function StationSheet(props: {
                     TASK[instrument.drillId ?? ''] ??
                     instrument.answer
                   const said = () => {
-                    const now = reading()
-                    if (now === null) return 'Unmeasured'
-                    return `${now.unit === '' ? 'Rating ' : ''}${now.value}${
-                      now.unit === '' ? '' : ` ${now.unit}`
-                    }${now.settling ? ', settling' : ''}`
+                    const row = {
+                      drill: instrumentName(instrument),
+                      task: task(),
+                      reading: readingSaid(reading()),
+                    }
+                    return sung(instrument.drillId)
+                      ? STATION_SHEET.rowStartsSung(row)
+                      : STATION_SHEET.rowStarts(row)
                   }
                   return (
                     <li>
@@ -186,9 +211,7 @@ export function StationSheet(props: {
                         classList={{
                           [styles.lit]: props.lit === instrument.drillId,
                         }}
-                        aria-label={`Start ${instrumentName(instrument)}${
-                          sung(instrument.drillId) ? ', sung' : ''
-                        }: ${task()}. ${said()}.`}
+                        aria-label={said()}
                         data-testid="merc-station-row"
                         data-drill={instrument.drillId ?? instrument.view}
                         data-sung={sung(instrument.drillId) ? '' : undefined}
@@ -210,17 +233,25 @@ export function StationSheet(props: {
                           <Show
                             when={reading()}
                             fallback={
-                              <span class={styles.rowNote}>Unmeasured</span>
+                              <span class={styles.rowNote}>
+                                {EAR_STATIONS.unmeasured}
+                              </span>
                             }
                           >
                             {(now) => (
                               <>
-                                <span class={styles.rowValue}>
-                                  {now().value}
-                                  {now().unit === '' ? '' : ` ${now().unit}`}
+                                <span
+                                  class={styles.rowValue}
+                                  classList={{
+                                    [styles.rowPair]: readingDrawn(now()).pair,
+                                  }}
+                                >
+                                  {readingDrawn(now()).text}
                                 </span>
                                 <Show when={now().settling}>
-                                  <span class={styles.rowNote}>settling</span>
+                                  <span class={styles.rowNote}>
+                                    {EAR_STATIONS.settling}
+                                  </span>
                                 </Show>
                               </>
                             )}
@@ -257,12 +288,12 @@ export function StationSheet(props: {
                     setActiveTab(TAB_KARAOKE)
                   }}
                 >
-                  Open the Karaoke room
+                  {STATION_SHEET.openKaraoke}
                 </button>
               </>
             }
           >
-            <ul class={styles.rows} aria-label="Your songs">
+            <ul class={styles.rows} aria-label={STATION_SHEET.yourSongs}>
               <For each={fieldBookSessions().slice(0, 8)}>
                 {(song) => (
                   <li>
@@ -279,7 +310,9 @@ export function StationSheet(props: {
                       </span>
                       <span class={styles.rowText}>
                         <span class={styles.rowName}>{songName(song)}</span>
-                        <span class={styles.rowTask}>The Field Book</span>
+                        <span class={styles.rowTask}>
+                          {EAR_STATIONS.fieldBook}
+                        </span>
                       </span>
                       <span class={styles.rowGo} aria-hidden="true">
                         <IconPlay size={12} />

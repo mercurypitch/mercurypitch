@@ -12,22 +12,54 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-const CSS = readFileSync(
-  new URL('./shell/shell.css', import.meta.url),
-  'utf8',
-).replace(/\/\*[\s\S]*?\*\//gu, '')
+/** A stylesheet's rules, without its comments. */
+function rules(path: string): string {
+  return readFileSync(new URL(path, import.meta.url), 'utf8').replace(
+    /\/\*[\s\S]*?\*\//gu,
+    '',
+  )
+}
+
+const CSS = rules('./shell/shell.css')
 
 /** One declaration of the first rule for exactly this selector. */
-function declaration(selector: string, property: string): string | null {
-  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
-  const rule = new RegExp(`(?:^|\\})\\s*${escaped}\\s*\\{([^}]*)\\}`, 'u').exec(
-    CSS,
+function declaration(
+  selector: string,
+  property: string,
+  css: string = CSS,
+): string | null {
+  // Prettier breaks a long selector over lines, so its spaces are any space.
+  const pattern = selector
+    .replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+    .replace(/ /gu, '\\s+')
+  const rule = new RegExp(`(?:^|\\})\\s*${pattern}\\s*\\{([^}]*)\\}`, 'u').exec(
+    css,
   )
   if (rule === null) return null
   const value = new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;]+);`, 'u').exec(
     rule[1],
   )
   return value === null ? null : value[1].replace(/\s+/gu, ' ').trim()
+}
+
+/** The rules every `@media` block for exactly this query holds. */
+function media(query: string, css: string = CSS): string {
+  const found: string[] = []
+  const opening = `@media (${query}) {`
+  for (
+    let at = css.indexOf(opening);
+    at !== -1;
+    at = css.indexOf(opening, at + 1)
+  ) {
+    let depth = 1
+    let end = at + opening.length
+    for (; depth > 0; end += 1) {
+      if (css[end] === '{') depth += 1
+      if (css[end] === '}') depth -= 1
+    }
+    found.push(css.slice(at + opening.length, end - 1))
+  }
+  return found.join('\n')
 }
 
 /** A shorthand's values, split at the top level only, never inside max(). */
@@ -149,5 +181,143 @@ describe('the shell in the small window', () => {
     expect(
       declaration(":root[data-picture-in-picture='on'] .mp-shell", 'display'),
     ).toBe('none')
+  })
+})
+
+// Harmony's bar holds two pills and "?" beside its name, and at 390 px wide
+// they left it "Harmo...". The room is won under the title's end padding,
+// between the controls, between Back and the name, and in the pills, whose
+// arrow goes before a letter of the name does.
+describe("a premium room's name in its bar", () => {
+  const PILLS = rules(
+    '../../../src/components/room-kit/LevelControl.module.css',
+  )
+  const TITLE = '.mp-pushed--bleed .mp-pushed__title'
+  const TWO = '.control:has(+ .control) .pill, .control + .control .pill'
+  const ARROWS =
+    '.control:has(+ .control) .pill svg, .control + .control .pill svg'
+
+  it('may run its scrim under the control after it', () => {
+    const [, end] = values(declaration(TITLE, 'margin') ?? '')
+    const [, padding] = values(declaration(TITLE, 'padding') ?? '')
+    expect(end).toBe(`-${padding}`)
+  })
+
+  it('stands closer to Back beside three controls, and they to each other', () => {
+    const three = ':has(> .mp-pushed__end > * > :nth-child(3))'
+    expect(
+      declaration(
+        `.mp-pushed--bleed .mp-pushed__bar${three} > .mp-pushed__title`,
+        'margin-left',
+      ),
+    ).toBe('-12px')
+    expect(
+      declaration(
+        '.mp-pushed--bleed .mp-pushed__end:has(> * > :nth-child(3))',
+        'gap',
+      ),
+    ).toBe('5px')
+  })
+
+  it('does so in every room on the narrowest phones', () => {
+    const narrow = media('max-width: 359px')
+    expect(declaration(TITLE, 'margin-left', narrow)).toBe('-12px')
+    expect(
+      declaration('.mp-pushed--bleed .mp-pushed__end', 'gap', narrow),
+    ).toBe('5px')
+  })
+
+  it("keeps two pills' arrows from 390 px up, and one's from 360", () => {
+    expect(declaration(ARROWS, 'width', PILLS)).toBe('10px')
+    expect(
+      declaration(ARROWS, 'display', media('max-width: 389px', PILLS)),
+    ).toBe('none')
+    expect(
+      declaration('.pill svg', 'display', media('max-width: 359px', PILLS)),
+    ).toBe('none')
+    expect(declaration(TWO, 'padding', PILLS)).toBe('0 7px 0 9px')
+  })
+})
+
+// Under a row's name, More says how things stand there. 190 px are left for
+// it at 320 px wide, and "La melodía que canta todo el mundo" takes 223.
+describe("the line under a row's name in More", () => {
+  const LINE = '.mp-more-row__state'
+
+  it('takes a second line on the narrowest phones, and is never cut', () => {
+    expect(declaration(`.mp-more-row__name, ${LINE}`, 'white-space')).toBe(
+      'nowrap',
+    )
+    expect(declaration(LINE, 'white-space', media('max-width: 359px'))).toBe(
+      'normal',
+    )
+  })
+})
+
+// A notice's words share their line with its action only while they keep
+// 150 px, about twenty characters. "Activar micrófono" is 152 px wide and at
+// 320 px left them 76, a column of words broken in the middle; so did "Open
+// mic settings", in English.
+describe("a notice's words beside its action", () => {
+  const PILL = rules('../../../src/components/notice-pill/notice-pill.css')
+  const BODY = '.mp-notice-pill__body'
+  const px = (selector: string, property: string): number[] =>
+    values(declaration(selector, property, PILL) ?? '').map(parseFloat)
+
+  it('keep 150 px, or the action takes the line below', () => {
+    const [, , basis] = px(BODY, 'flex')
+    const [icon] = px('.mp-notice-pill__icon', 'width')
+    const [gap] = px(BODY, 'gap')
+    const [, right, , left] = px(BODY, 'padding')
+    expect(basis! - icon! - gap! - right! - left!).toBe(150)
+    expect(declaration('.mp-notice-pill', 'flex-wrap', PILL)).toBe('wrap')
+  })
+
+  it("and the action stands at the pill's end there, inside it", () => {
+    const actions = '.mp-notice-pill__actions'
+    expect(declaration(actions, 'margin-left', PILL)).toBe('auto')
+    expect(declaration(actions, 'max-width', PILL)).toBe('100%')
+  })
+})
+
+describe("the Legend's room on a small phone", () => {
+  const LEGEND = rules('./shell/legend/legend.css')
+
+  it('scrolls a result too long for it, and no part gives up its height', () => {
+    // "Sign in" was 14 px high on a 320 px phone: a button of 52 px shrinks
+    // to its word before a column scrolls.
+    expect(declaration('.mp-legend-result', 'overflow-y', LEGEND)).toBe('auto')
+    expect(declaration('.mp-legend-result > *', 'flex', LEGEND)).toBe('none')
+  })
+
+  it('gives a button alone in its row the whole row', () => {
+    // "Back to the Legend" is 131 px wide, and half the row was 123.
+    expect(
+      declaration('.mp-legend-pair > :only-child', 'grid-column', LEGEND),
+    ).toBe('1 / -1')
+  })
+
+  it('keeps the calendar its size beside a line that wraps', () => {
+    expect(declaration('.mp-legend-door__when svg', 'flex', LEGEND)).toBe(
+      'none',
+    )
+  })
+
+  it('starts a note over the buttons where the ground is solid', () => {
+    const dock = '.mp-legend-dock'
+    const top = Number.parseFloat(
+      declaration(
+        `${dock}:has(> .mp-legend-note:first-child)`,
+        'padding-top',
+        LEGEND,
+      ) ?? '',
+    )
+    const stop = /92%\) (\d+)%/u.exec(
+      declaration(dock, 'background', LEGEND) ?? '',
+    )
+    // Under the note's top: its line, the buttons, the line under them, the
+    // gaps between and the dock's foot, as on a phone.
+    const below = 17 + 12 + 52 + 12 + 36 + 16
+    expect(((top + below) * Number(stop?.[1])) / 100).toBeLessThanOrEqual(top)
   })
 })

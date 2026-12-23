@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { UvrSession } from '@/stores/uvr-store'
 import type { WildAnalysisDeps, WildProgress } from './wild-analysis'
-import { CHORD_RATE, chordsOf, decimate, keyOf, monoOf, noteSeconds, readWildSession, STEM_PHASE_PCT, } from './wild-analysis'
+import { CHORD_RATE, chordsOf, decimate, defaultDeps, keyOf, monoOf, noteSeconds, readWildSession, STEM_PHASE_PCT, StemLoadError, } from './wild-analysis'
 
 vi.mock('@/db/services/uvr-service', () => ({
   getStemBlobUrl: vi.fn(async () => null),
@@ -183,5 +183,33 @@ describe('readWildSession', () => {
     await expect(readWildSession(session, d)).rejects.toThrow(
       'no vocal and instrumental stems',
     )
+  })
+})
+
+describe("a stem's download", () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  const failing = async (url: string, answer: () => Promise<Response>) => {
+    vi.stubGlobal('fetch', vi.fn(answer))
+    const { fetchBytes } = defaultDeps({} as BaseAudioContext)
+    return fetchBytes(url).then(
+      () => 'it loaded',
+      (error: unknown) => error,
+    )
+  }
+  const offline = () => Promise.reject(new TypeError('Failed to fetch'))
+  const missing = () => Promise.resolve(new Response(null, { status: 404 }))
+
+  it('that never came says so, with no connection and with no file', async () => {
+    const served = '/karaoke/examples/night/vocal.mp3'
+    expect(await failing(served, offline)).toBeInstanceOf(StemLoadError)
+    expect(await failing(served, missing)).toBeInstanceOf(StemLoadError)
+  })
+
+  it('from the device itself never blames the connection', async () => {
+    const kept = 'blob:https://localhost/1'
+    const error = await failing(kept, offline)
+    expect(error).toBeInstanceOf(TypeError)
+    expect(error).not.toBeInstanceOf(StemLoadError)
   })
 })

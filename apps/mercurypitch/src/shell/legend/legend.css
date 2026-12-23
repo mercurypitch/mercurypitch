@@ -204,6 +204,12 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* Alone in the row a button takes all of it: "Back to the Legend" ran out
+   of half a row on a phone 320 px wide. */
+.mp-legend-pair > :only-child {
+  grid-column: 1 / -1;
+}
+
 .mp-legend-note {
   margin: 0;
   text-align: center;
@@ -323,6 +329,11 @@
   margin: 0;
   font: 600 13px/1.3 var(--legend-sans);
   color: var(--legend-lit-pale);
+}
+
+/* The calendar keeps its size beside a line that wraps. */
+.mp-legend-door__when svg {
+  flex: none;
 }
 
 .mp-legend-door__text {
@@ -611,6 +622,12 @@
   );
 }
 
+/* A note over the buttons (the board's yes, the last take being saved)
+   starts where the ground is solid, not over the row it covers. */
+.mp-legend-dock:has(> .mp-legend-note:first-child) {
+  padding-top: 44px;
+}
+
 .mp-legend-empty {
   display: flex;
   flex-direction: column;
@@ -856,6 +873,12 @@
   padding: 16px 16px calc(20px + var(--pushed-bottom, 0px));
 }
 
+/* On a phone too short for it the result scrolls: nothing in it gives up
+   its height first, as a 52px button would. */
+.mp-legend-result > * {
+  flex: none;
+}
+
 .mp-legend-result__kicker {
   display: flex;
   align-items: center;
@@ -1021,6 +1044,10 @@
   align-items: flex-end;
   gap: 6px;
   margin-top: 14px;
+}
+
+.mp-legend-result__sign-in {
+  margin-top: 16px;
 }
 
 .mp-legend-result__actions {

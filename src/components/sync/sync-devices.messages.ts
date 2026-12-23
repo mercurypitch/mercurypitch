@@ -11,8 +11,8 @@
 // "Karaoke" is the room's name and stays as it is. "Send songs" and
 // "Receive songs" in the hints name the two big buttons the dialog opens
 // with ("Send songs from this device", "Receive songs on this device"):
-// translate them as those buttons begin. A device's name ({device}) is the
-// one it reports ("Chrome on Mac", "Living room TV"), or `anotherDevice` or
+// translate them as those buttons begin. A device's name ({device}) is one
+// of device-label.messages.ts ("iPhone", "Computer"), or `anotherDevice` or
 // `thatDevice` when it reports none. Sizes ({free}, {quota}, {size}) come
 // written with their unit ("500.0 MB"), as do a time ({time}, "4.8 s") and a
 // speed ({speed}, "2.3 MB/s"); {pct} is a whole number of percent.
@@ -96,6 +96,15 @@ const EN = {
   tooBig: ', about {size}, too big for that device',
   // After a song's name in its row: the other device has it already.
   alreadyThere: ', already on that device',
+  // After a song's name in its row, for a song saved before songs carried
+  // the fingerprint other devices know them by. `gettingReady`: this device
+  // is reading the song's audio to make one, and the row can be sent in a
+  // moment. `noAudio`: there is no audio on this device to make one from.
+  gettingReady: ', getting it ready to send…',
+  noAudio: ', its audio is not on this device, so it cannot be sent',
+  // In place of the song list when this device has no songs of its own.
+  nothingToSend:
+    'No songs to send yet. New songs show up here once they are ready.',
   // Each song's own button, after an icon.
   send: 'Send',
   // The button under the list, after an icon: the songs ticked and their
@@ -189,6 +198,6 @@ const BUDGETS = {
 export const SYNC_DEVICES = /* @__PURE__ */ defineCopy(
   'i18n:sync-devices',
   EN,
-  {},
+  { es: () => import('./sync-devices.messages.es') },
   { budgets: BUDGETS },
 )

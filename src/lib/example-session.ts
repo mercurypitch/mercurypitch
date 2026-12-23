@@ -64,6 +64,13 @@ export function isDemoSessionId(sessionId: string): boolean {
 export const EXAMPLE_PROVIDER = 'examples'
 
 /**
+ * The group every example lands in, by the name it is saved under. Matched by
+ * name, for ids are the db's own, so the word is a key and the same in every
+ * language: a screen draws it through `shownGroupName` (saved-names.ts).
+ */
+export const EXAMPLES_GROUP_NAME = 'Examples'
+
+/**
  * True for a seeded example rather than something the visitor brought.
  *
  * Its stems stream from R2 (or the native bundle) instead of living in

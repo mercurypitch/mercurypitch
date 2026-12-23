@@ -14,6 +14,7 @@
 
 import type { JSX } from 'solid-js'
 import { createEffect, createMemo, createSignal, For, on, Show, untrack, } from 'solid-js'
+import { RHYTHM_DRILLS } from '@/features/ear-lab/rhythm-drills.messages'
 import type { RhythmDrumProps } from '@/features/ear-lab/RhythmDrum'
 import { RhythmScore } from '@/features/ear-lab/RhythmScore'
 import { beamGroups, readRhythm, tupletSpans } from '@/lib/ear/rhythm-notation'
@@ -21,6 +22,7 @@ import { arrivalAge, useArrivals, useStageClock } from './clock'
 import { clamp, easeOut, hundredth, lineD, progress, tenth } from './draw'
 import { Glow, LitDefs, litIds, paint, TEAL } from './kit'
 import styles from './lit.module.css'
+import { LIT_RHYTHM } from './lit-rhythm.messages'
 
 /** The instrument's height: the stage over the tap pad. */
 const HEIGHT = 393
@@ -49,22 +51,14 @@ export function LitRhythm(props: RhythmDrumProps): JSX.Element {
 
   /** The Chart names its written row; Pulse's is the call. */
   const chart = (): boolean => props.upperWord !== undefined
-  const rowName = (): string => {
-    const word = (props.upperWord ?? 'call').split(' ').pop() ?? 'call'
-    return word.charAt(0).toUpperCase() + word.slice(1)
-  }
+  const firstRow = (): 'call' | 'chart' => (chart() ? 'chart' : 'call')
   const revealed = (): number =>
     props.reveal === null ? 0 : easeOut(progress(clock.t(), 100, 700))
 
-  const stat = (): string => {
-    if (props.reveal !== null)
-      return chart()
-        ? `Your bar against ${props.upperWord ?? 'the chart'}`
-        : 'The call, written over yours'
-    if (props.waiting === true || props.bar === 'response') return 'Yours'
-    if (props.bar === 'count') return 'Count-in'
-    if (props.bar === 'call') return 'The call'
-    return ''
+  const laneWord = (): string => {
+    if (props.reveal !== null) return LIT_RHYTHM.told(firstRow())
+    const now = props.waiting === true ? 'response' : props.bar
+    return now === null ? '' : LIT_RHYTHM.now(now)
   }
 
   /** The lamp of the beat sounding flashes as it lands. */
@@ -122,15 +116,17 @@ export function LitRhythm(props: RhythmDrumProps): JSX.Element {
   const label = (): string => {
     const reveal = props.reveal
     if (reveal) {
+      if (reveal.correct) return LIT_RHYTHM.allMet(firstRow())
       const missed = reveal.met.filter((met) => !met).length
-      return reveal.correct
-        ? `A bar of rhythm: every onset of the ${props.upperWord ?? 'call'} met`
-        : `A bar of rhythm: ${missed} onset${missed === 1 ? '' : 's'} missed, ${reveal.extras.length} extra tap${reveal.extras.length === 1 ? '' : 's'}`
+      return LIT_RHYTHM.notAllMet({
+        missed: RHYTHM_DRILLS.onsetsMissed(missed),
+        extra: RHYTHM_DRILLS.extraTaps(reveal.extras.length),
+      })
     }
-    if (props.waiting === true) return 'A bar of rhythm, yours: tap to start it'
+    if (props.waiting === true) return LIT_RHYTHM.waiting
     return props.bar
-      ? `A bar of rhythm, ${stat().toLowerCase()}, beat ${props.beat}`
-      : 'A bar of rhythm, nothing played yet'
+      ? LIT_RHYTHM.beat(props.bar, { beat: props.beat })
+      : LIT_RHYTHM.atRest
   }
 
   return (
@@ -170,7 +166,7 @@ export function LitRhythm(props: RhythmDrumProps): JSX.Element {
         text-anchor="end"
         data-part="lane-word"
       >
-        {stat()}
+        {laneWord()}
       </text>
       <For each={Array.from({ length: beats() + 1 }, (_, i) => i)}>
         {(beat) => (
@@ -191,7 +187,7 @@ export function LitRhythm(props: RhythmDrumProps): JSX.Element {
       </For>
 
       <text x="30" y={CALL_Y - 46} class={styles.small}>
-        {rowName()}
+        {LIT_RHYTHM.row(firstRow())}
       </text>
       <line
         x1="48"
@@ -201,7 +197,7 @@ export function LitRhythm(props: RhythmDrumProps): JSX.Element {
         stroke="rgb(255 255 255 / 22%)"
       />
       <text x="30" y={YOUR_Y - 32} class={styles.small}>
-        Yours
+        {LIT_RHYTHM.rowYours}
       </text>
       <line
         x1="48"

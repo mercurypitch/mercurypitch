@@ -257,12 +257,29 @@
   background: radial-gradient(closest-side, rgb(0 0 0 / 62%), transparent);
 }
 
-/* Merc's line, in the room's glass bubble. */
-.heroBubble {
+/* Merc's line, in the room's glass bubble. It starts beside his face,
+   45.6cqw down, and grows downward; a line with too little room under it
+   pushes the bubble up instead, so that its last words never go under the
+   Index (five lines on a phone 320 px wide, in Spanish). */
+.heroSay {
   position: absolute;
   left: 59cqw;
-  top: 45.6cqw;
+  top: 20cqw;
+  bottom: 2cqw;
   width: 37.4cqw;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+
+.heroSay::before {
+  content: '';
+  flex: 0 1 25.6cqw;
+}
+
+.heroBubble {
+  position: relative;
+  flex: none;
   box-sizing: border-box;
   padding: 10px 14px 11px;
   border-radius: 18px;
@@ -655,12 +672,21 @@
   font: 600 15px/1.2 var(--room-sans);
 }
 
+/* Two lines on a card too narrow for one ("The Field Book" at 375 px, and
+   more in other languages): cut short, it lost the count of the drills. */
 .stationCast {
   font: 500 13px/1.2 var(--room-sans);
   color: var(--room-text-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+/* On a phone 320 px wide the icon left a station's name 58 px, and
+   "Resolution" ran over its card's edge: the icon stands over it there. */
+@container merc-bench (max-width: 22rem) {
+  .stationTop {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
 }
 
 .stationReading {
@@ -948,6 +974,7 @@
   margin: 12px 0 0;
   padding: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 
@@ -1013,6 +1040,17 @@
   font: 600 16px/1.2 var(--room-sans);
   color: var(--room-text);
   white-space: nowrap;
+}
+
+/* Two facts on one row ("1310 · voice 1240") left the drill's name 19 px on
+   a phone 320 px wide, and the row ran past the sheet's edge: the second
+   stands under the first there. */
+@media (max-width: 359px) {
+  .rowPair {
+    width: min-content;
+    white-space: normal;
+    text-align: right;
+  }
 }
 
 .rowNote {
@@ -1206,6 +1244,12 @@
 .moveText small {
   font: 500 13px/1.2 var(--room-sans);
   color: var(--room-text-3);
+}
+
+/* A number and its unit stay on one line, and the words beside them wrap. */
+.moveBefore,
+.moveAfter {
+  white-space: nowrap;
 }
 
 .moveBefore {

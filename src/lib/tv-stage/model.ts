@@ -25,6 +25,7 @@
 // Tests: src/lib/tv-stage/model.test.ts.
 
 import type { TvStageFrame, TvStageMessage, TvStageReading, TvStageScore, TvStageSong, } from './protocol'
+import type { TvStageWords } from './stage-words'
 
 /** Where the song was, and when the room read it. */
 export interface TvStageClock {
@@ -49,6 +50,8 @@ export interface TvStageState {
   readonly trail: readonly TvStageReading[]
   readonly score: TvStageScore | null
   readonly turn: TvStageTurn
+  /** What the stage writes by itself, from a phone that says it. */
+  readonly words?: TvStageWords
 }
 
 /** No turn to fade from: the stage has stood as it is for as long as it has been. */
@@ -108,7 +111,7 @@ function trailAfterFrame(
 function applyFrame(state: TvStageState, frame: TvStageFrame): TvStageState {
   const turned = state.clock !== null && state.clock.playing !== frame.playing
   return {
-    song: state.song,
+    ...state,
     clock: {
       at: frame.at,
       position: frame.position,
@@ -123,21 +126,19 @@ function applyFrame(state: TvStageState, frame: TvStageFrame): TvStageState {
 
 /**
  * The state after one message. A new song starts afresh, and the same song
- * sent again (its notes or lyrics arrived) keeps the trail and the score;
- * idle forgets everything.
+ * sent again (its notes or lyrics arrived, or the phone speaks another
+ * language) keeps the trail and the score; idle forgets everything but the
+ * words it brings.
  */
 export function applyTvStageMessage(
   state: TvStageState,
   message: TvStageMessage,
 ): TvStageState {
-  switch (message.kind) {
-    case 'song':
-      return state.song?.title === message.title
-        ? { ...state, song: message }
-        : { song: message, clock: null, trail: [], score: null, turn: LONG_AGO }
-    case 'frame':
-      return applyFrame(state, message)
-    case 'idle':
-      return EMPTY_TV_STAGE
+  if (message.kind === 'frame') return applyFrame(state, message)
+  const { words } = message
+  if (message.kind === 'idle') {
+    return words === undefined ? EMPTY_TV_STAGE : { ...EMPTY_TV_STAGE, words }
   }
+  const same = state.song?.title === message.title
+  return { ...(same ? state : EMPTY_TV_STAGE), song: message, words }
 }

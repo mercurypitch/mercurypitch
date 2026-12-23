@@ -19,7 +19,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
 import { PSEUDO_LANGUAGE } from '@/lib/i18n/pseudo'
-import { KARAOKE_STAGE_2, markersBySwitch } from './assert-bundle.mjs'
+import { KARAOKE_STAGE_2, KARAOKE_STAGE_2_ANDROID, markersBySwitch, } from './assert-bundle.mjs'
 import { bundleMarkers, cloudCopyCheck, cloudSurfaces, LANGUAGE_SCREEN_ID, LANGUAGE_SCREEN_MARKER, languageScreenChecks, languageScreenPhrases, languagesChecks, PSEUDO_MARKER, PSEUDO_ROW_MARKER, surfacePhrases, } from './bundle-languages.mjs'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
@@ -319,16 +319,60 @@ describe("Cloud's messages", () => {
 
     expect(surfaces).toEqual([
       {
+        file: 'src/components/karaoke-room.cloud.messages.ts',
+        id: 'i18n:karaoke-room-cloud',
+      },
+      {
         file: 'src/features/first-note/first-note-songs.cloud.messages.ts',
         id: 'i18n:first-note-songs-cloud',
+      },
+      {
+        file: 'src/features/karaoke-room/cloud-offer.cloud.messages.ts',
+        id: 'i18n:cloud-offer',
+      },
+      {
+        file: 'src/features/karaoke-room/karaoke-import.cloud.messages.ts',
+        id: 'i18n:karaoke-import-cloud',
+      },
+      {
+        file: 'src/features/karaoke-room/karaoke-queue.cloud.messages.ts',
+        id: 'i18n:karaoke-queue-cloud',
+      },
+      {
+        file: 'src/features/karaoke-room/karaoke-songs.cloud.messages.ts',
+        id: 'i18n:karaoke-songs-cloud',
+      },
+      {
+        file: 'src/features/karaoke-room/review-access.cloud.messages.ts',
+        id: 'i18n:review-access-cloud',
       },
       {
         file: 'src/features/premium-exercises/ear-rooms.cloud.messages.ts',
         id: 'i18n:ear-rooms-cloud',
       },
       {
+        file: 'src/features/warm-up/warm-up.cloud.messages.ts',
+        id: 'i18n:warm-up-cloud',
+      },
+      {
+        file: 'src/lib/ear/ear-lab.cloud.messages.ts',
+        id: 'i18n:ear-lab-cloud',
+      },
+      {
+        file: 'src/lib/free-taste.cloud.messages.ts',
+        id: 'i18n:free-taste-cloud',
+      },
+      {
+        file: 'src/lib/karaoke-studio.cloud.messages.ts',
+        id: 'i18n:karaoke-studio-cloud',
+      },
+      {
         file: 'apps/mercurypitch/src/alley/alley.cloud.messages.ts',
         id: 'i18n:alley-cloud',
+      },
+      {
+        file: 'apps/mercurypitch/src/shell/settings/cloud-group.cloud.messages.ts',
+        id: 'i18n:cloud-group',
       },
       {
         file: 'apps/mercurypitch/src/shell/settings/keep.cloud.messages.ts',
@@ -340,11 +384,17 @@ describe("Cloud's messages", () => {
       },
     ])
     expect(
-      cloudCopyCheck({ surfaces, pieces: markersBySwitch(KARAOKE_STAGE_2) }),
+      cloudCopyCheck({
+        surfaces,
+        pieces: markersBySwitch([
+          ...KARAOKE_STAGE_2,
+          ...KARAOKE_STAGE_2_ANDROID,
+        ]),
+      }),
     ).toEqual({
       ok: true,
       label:
-        "Cloud's messages are filed under KARAOKE_IMPORT in KARAOKE_STAGE_2 (5 surfaces in *.cloud.messages.ts)",
+        "Cloud's messages are filed under KARAOKE_IMPORT in KARAOKE_STAGE_2 (16 surfaces in *.cloud.messages.ts)",
       fix: '',
     })
   })

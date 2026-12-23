@@ -9,10 +9,60 @@
 // sealed protocol, a day's three done). Dry and warm. No exclamation
 // marks, no streak headlines, no "three for three": he says what
 // happened and what is next, and leaves the counting to the numbers.
+//
+// The words are messages: Merc's in merc-lines.messages.ts, a station's
+// sheet in station-sheet.messages.ts, the day's close in
+// day-done.messages.ts. This file chooses which one a moment says and hands
+// it its numbers. Each is read as its function is called, or by a getter as
+// a screen draws it, so it is said in the app's language: never spread one
+// of these tables at module scope, which reads its words once, in English.
 // ============================================================
 
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
+import { IDENTIFICATION_DRILL } from '@/features/ear-lab/identification-drill.messages'
+import type { PlateSlip, RatingOwner, RoomPlate, } from '@/features/ear-lab/stage-room'
+import { THRESHOLD_DRILL } from '@/features/ear-lab/threshold-drill.messages'
 import type { FacultyId } from '@/lib/ear/drills'
+import { EAR_LAB_CLOUD } from '@/lib/ear/ear-lab.cloud.messages'
 import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
+import { DAY_DONE, DAY_DONE_ENGLISH } from './day-done.messages'
+import { MERC_LINES, MERC_LINES_ENGLISH } from './merc-lines.messages'
+import { STATION_SHEET, STATION_SHEET_ENGLISH } from './station-sheet.messages'
+import { EAR_STATIONS } from './stations.messages'
+
+// ── Reading a message by its case ───────────────────────────────
+
+/** The English of a message with cases, which names each case. */
+interface Cased<Case extends string> {
+  readonly cases: Readonly<Record<Case, string>>
+}
+
+/** A table over a message with cases: under each case its words, read when
+ *  they are asked for. */
+function wordsByCase<Case extends string>(
+  english: Cased<Case>,
+  read: (id: Case) => string,
+): Readonly<Record<Case, string>> {
+  const words = {} as Record<Case, string>
+  for (const id of Object.keys(english.cases) as Case[]) {
+    Object.defineProperty(words, id, { enumerable: true, get: () => read(id) })
+  }
+  return words
+}
+
+/** A count's line: in words where its message has a case for that count,
+ *  and in digits, by the message beside it, for any other. */
+export function countedLine<Case extends string>(
+  english: Cased<Case>,
+  count: number,
+  inWords: (count: Case) => string,
+  inDigits: (count: number) => string,
+): string {
+  const key = String(count)
+  return Object.hasOwn(english.cases, key)
+    ? inWords(key as Case)
+    : inDigits(count)
+}
 
 // ── The bench ───────────────────────────────────────────────────
 
@@ -28,35 +78,39 @@ export interface TodayState {
 
 /** Over the bench: one line, tied to the one filled button. */
 export function benchLine(today: TodayState): string {
-  if (today.firstRun) return "New here? Start with today's three."
-  if (today.next === null) return 'Done for today. The stations stay open.'
-  if (today.left === 1) return `One left. ${today.next}.`
-  if (today.left === 2) return `Two left. ${today.next} next?`
-  return `Three short ones today. ${today.next} first?`
+  if (today.firstRun) return MERC_LINES.newHere
+  if (today.next === null) return MERC_LINES.doneForToday
+  const left = today.left === 1 ? '1' : today.left === 2 ? '2' : '3'
+  return MERC_LINES.drillsLeft(left, { drill: today.next })
 }
 
 /** The bench headline before anything is measured. */
 export const FIRST_RUN_HEADLINE = {
-  lead: 'No readings yet.',
-  rest: "Today's three make the first.",
+  get lead(): string {
+    return MERC_LINES.noReadings
+  },
+  get rest(): string {
+    return MERC_LINES.firstThree
+  },
 }
 
-/** Under the glass. */
+/** Under the glass: its last mark's day, and practice's estimate. */
 export function glassCaption(args: {
   sealed: number | null
+  /** The day of the seal; null with it. */
   sealedOn: string | null
   estimate: number | null
 }): string {
   if (args.sealed === null && args.estimate === null) {
-    return 'A sealed calibration marks the glass: your Mercury Index.'
+    return MERC_LINES.glassEmpty
   }
   const sealed =
     args.sealed === null
-      ? 'Not sealed yet'
-      : `Sealed ${args.sealedOn ?? ''}`.trim()
+      ? MERC_LINES.glassNotSealed
+      : MERC_LINES.glassSealed({ date: args.sealedOn ?? '' })
   return args.estimate === null
     ? sealed
-    : `${sealed} · practice estimate ${args.estimate}, not marked`
+    : `${sealed} · ${MERC_LINES.glassEstimate({ estimate: args.estimate })}`
 }
 
 /** Today's one filled button. */
@@ -65,55 +119,34 @@ export function startLabel(args: { name: string; firstRun: boolean }): {
   sub: string
 } {
   return args.firstRun
-    ? { label: `Start with ${args.name}`, sub: 'about a minute' }
-    : { label: `Start ${args.name}`, sub: 'short run' }
+    ? {
+        label: MERC_LINES.startWith({ drill: args.name }),
+        sub: THRESHOLD_DRILL.practiceSub,
+      }
+    : {
+        label: MERC_LINES.start({ drill: args.name }),
+        sub: MERC_LINES.shortRun,
+      }
 }
 
 /** "1st day at the bench": days with a finished three, counted, never
  *  a streak. */
 export function benchDays(day: number): string {
-  const rem100 = day % 100
-  const rem10 = day % 10
-  const suffix =
-    rem100 >= 11 && rem100 <= 13
-      ? 'th'
-      : rem10 === 1
-        ? 'st'
-        : rem10 === 2
-          ? 'nd'
-          : rem10 === 3
-            ? 'rd'
-            : 'th'
-  return `${day}${suffix} day at the bench`
+  return MERC_LINES.benchDays(day)
 }
 
-/** The task, in a few words: today's rows and the station rows. */
-export const TASK: Readonly<Record<string, string>> = {
-  hairline: 'Which tone is higher',
-  'beat-hunt': 'Which pair is beating',
-  home: 'Name the degree',
-  gravity: 'Any of the twelve over a key',
-  'the-pull': 'Which note leans harder',
-  cadence: 'Name the progression',
-  bassline: 'Tap the roots back in order',
-  'the-grid': 'Which click was off',
-  drift: 'Did the tempo hold, gain or lose',
-  pulse: 'Tap the call back',
-  chart: 'Tap a written bar at sight',
-  subdivide: 'Name the metre',
-  leap: 'Name the interval',
-  contour: 'Up, down or level',
-  echo: 'Tap the phrase back',
-  span: 'How many notes hold',
-  stack: "Name the chord's quality",
-  'desk-colour': 'The mixing desk, on your songs',
-}
+/** The task, in a few words: today's rows and the station rows, by the
+ *  drill's id. */
+export const TASK: Readonly<Record<string, string>> = wordsByCase(
+  STATION_SHEET_ENGLISH.task,
+  (drillId) => STATION_SHEET.task(drillId),
+)
 
 /** A row's task when its drill will be sung, where tapping is in the words. */
-export const SUNG_TASK: Readonly<Record<string, string>> = {
-  echo: 'Sing the phrase back',
-  home: 'Sing the degree',
-}
+export const SUNG_TASK: Readonly<Record<string, string>> = wordsByCase(
+  STATION_SHEET_ENGLISH.sungTask,
+  (drillId) => STATION_SHEET.sungTask(drillId),
+)
 
 /**
  * Each station's line on its sheet. Wild's and Colour's name the singer's own
@@ -122,32 +155,36 @@ export const SUNG_TASK: Readonly<Record<string, string>> = {
  * newest song in it. Plain conditionals on the constants, which that build
  * folds to its own lines.
  */
-export const STATION_LINE: Record<FacultyId, string> = {
-  resolution: 'Hairline is the finest ruler on the bench. Start there.',
-  function: 'Home carries into real songs. Start there.',
-  shape: 'Leap names the distance. Contour only asks which way.',
+export const STATION_LINE: Readonly<Record<FacultyId, string>> = {
+  get resolution(): string {
+    return STATION_SHEET.line('resolution')
+  },
+  get function(): string {
+    return STATION_SHEET.line('function')
+  },
+  get shape(): string {
+    return STATION_SHEET.line('shape')
+  },
   get colour(): string {
     return IS_NATIVE_BUILD && !KARAOKE_IMPORT
-      ? 'Stack is one chord, Cadence a few in a row. The Desk uses one of the example songs.'
-      : 'Stack is one chord, Cadence a few in a row. The Desk wants a song of yours.'
+      ? STATION_SHEET.line('colour')
+      : EAR_LAB_CLOUD.colorLine
   },
-  time: 'The Grid is pure listening. The rest want your taps.',
+  get time(): string {
+    return STATION_SHEET.line('time')
+  },
   get wild(): string {
     return IS_NATIVE_BUILD && !KARAOKE_IMPORT
-      ? 'The example songs, read for the notes your voice lands on.'
-      : 'Your own songs, read for the notes your voice lands on.'
+      ? STATION_SHEET.line('wild')
+      : EAR_LAB_CLOUD.wildLine
   },
 }
 
 /** What a station measures, under its title. */
-export const STATION_MEASURES: Record<FacultyId, string> = {
-  resolution: 'How small a difference your ear still hears.',
-  function: 'Where a note sits in its key, and where it wants to go.',
-  shape: 'The distance and the direction between notes.',
-  colour: 'What chords sound like, alone and in a row, and what a mix does.',
-  time: 'Where a beat lands, and how steadily.',
-  wild: 'The same hearing, on the songs you sing.',
-}
+export const STATION_MEASURES: Readonly<Record<FacultyId, string>> =
+  wordsByCase(STATION_SHEET_ENGLISH.measures, (faculty) =>
+    STATION_SHEET.measures(faculty),
+  )
 
 /**
  * The Field Book with nothing in it. A native build without Cloud has no
@@ -156,13 +193,9 @@ export const STATION_MEASURES: Record<FacultyId, string> = {
  */
 export function fieldBookEmpty(): string {
   return IS_NATIVE_BUILD && !KARAOKE_IMPORT
-    ? 'No songs yet.'
-    : 'No songs yet. Import one in the Karaoke room and its page appears here.'
+    ? STATION_SHEET.noSongs
+    : EAR_LAB_CLOUD.noSongs
 }
-
-/** The Ear Report's line wherever it is offered. */
-export const REPORT_LINE =
-  'Which sounds your ear mixes up, and how each faculty has moved.'
 
 // ── The drill room ──────────────────────────────────────────────
 
@@ -171,9 +204,8 @@ export function modeWords(
   run: 'practice' | 'rated' | 'sealed',
   short: boolean,
 ): string {
-  if (run === 'sealed') return 'sealed calibration'
-  if (short) return "today's short run"
-  return run === 'rated' ? 'rated run' : 'practice run'
+  if (run === 'sealed') return MERC_LINES.mode('sealed')
+  return MERC_LINES.mode(short ? 'short' : run)
 }
 
 /** A seal's tracks on its plate, each by its letter in track order: "A
@@ -190,7 +222,9 @@ export function tracksLine(
   return values
     .map((value, i) => {
       const letter = String.fromCharCode(65 + i)
-      return `${letter} ${value === null ? 'no reading' : `${format(value)}${after}`}`
+      const reading =
+        value === null ? MERC_LINES.trackNoReading : `${format(value)}${after}`
+      return `${letter} ${reading}`
     })
     .join(' · ')
 }
@@ -198,62 +232,87 @@ export function tracksLine(
 /** Compare's name for a screen reader: "Compare: the fifth, then your
  *  fourth", in the drill's own words for the answer and the pick. */
 export function compareLabel(names: { answer: string; pick: string }): string {
-  return `Compare: ${names.answer}, then your ${names.pick}`
+  return MERC_LINES.compare(names)
 }
 
 /** Under a miss Compare can sound, after what the two differ by when
  *  the drill can say it: "Two semitones wider. Compare plays..." */
 export function compareHint(difference: string | null): string {
-  const hint = 'Compare plays the two side by side.'
-  return difference === null ? hint : `${difference} ${hint}`
+  return difference === null
+    ? MERC_LINES.compareHint
+    : `${difference} ${MERC_LINES.compareHint}`
 }
 
 /** The pinned row's right side, before an answer, when Hear it again
  *  is held back. */
 export function onceLines(run: 'rated' | 'sealed'): readonly string[] {
-  return [
-    run === 'sealed' ? 'Calibration plays once.' : 'Rated runs play once.',
-    'Replays open after you answer.',
-  ]
+  return [MERC_LINES.playsOnce(run), MERC_LINES.replaysAfter]
 }
 
-const NUMBER_WORDS = [
-  'no',
-  'one',
-  'two',
-  'three',
-  'four',
-  'five',
-  'six',
-  'seven',
-  'eight',
-  'nine',
-  'ten',
-  'eleven',
-  'twelve',
-]
-
-function counted(count: number, noun: string): string {
-  const word = NUMBER_WORDS[count] ?? String(count)
-  return `${word} ${noun}${count === 1 ? '' : 's'}`
+/**
+ * How far in a run is: "You are six turns in." `noun` says what the run
+ * counts and is never drawn: each has a sentence of its own, as a count and
+ * what it counts agree in many languages. One this does not know is counted
+ * in rounds.
+ */
+function farIn(count: number, noun: string): string {
+  const { turnsIn, questionsIn, callsIn, chartsIn, roundsIn } =
+    MERC_LINES_ENGLISH
+  switch (noun) {
+    case 'turn':
+      return countedLine(
+        turnsIn,
+        count,
+        MERC_LINES.turnsIn,
+        MERC_LINES.turnsInMany,
+      )
+    case 'question':
+      return countedLine(
+        questionsIn,
+        count,
+        MERC_LINES.questionsIn,
+        MERC_LINES.questionsInMany,
+      )
+    case 'call':
+      return countedLine(
+        callsIn,
+        count,
+        MERC_LINES.callsIn,
+        MERC_LINES.callsInMany,
+      )
+    case 'chart':
+      return countedLine(
+        chartsIn,
+        count,
+        MERC_LINES.chartsIn,
+        MERC_LINES.chartsInMany,
+      )
+    default:
+      return countedLine(
+        roundsIn,
+        count,
+        MERC_LINES.roundsIn,
+        MERC_LINES.roundsInMany,
+      )
+  }
 }
 
-/** Close's question, mid-run. */
+/** Close's question, mid-run. `noun` is what the run counts: "turn",
+ *  "question", "round", "call" or "chart". */
 export function exitWords(progress: { count: number; noun: string } | null): {
   title: string
   body: string
   leave: string
   stay: string
 } {
-  const where =
-    progress !== null && progress.count > 0
-      ? `You are ${counted(progress.count, progress.noun)} in. `
-      : ''
   return {
-    title: 'End the run?',
-    body: `${where}Nothing from this run is kept, and Today stays as it was.`,
-    leave: 'End the run',
-    stay: 'Keep going',
+    title: MERC_LINES.endRunAsk,
+    body:
+      progress !== null && progress.count > 0
+        ? `${farIn(progress.count, progress.noun)} ${MERC_LINES.nothingKept}`
+        : MERC_LINES.nothingKept,
+    leave: MERC_LINES.endRun,
+    stay: MERC_LINES.keepGoing,
   }
 }
 
@@ -270,23 +329,15 @@ export function soundStoppedWords(args: {
   /** The question is two sounds (Hairline's pair). */
   pair: boolean
 }): { title: string; cause: string; merc: string; body: string } {
-  const cause = {
-    headphones: 'Headphones disconnected',
-    route: 'The sound moved to another output',
-    away: 'Mercury Pitch went to the background',
-    interrupted: 'Another sound took over',
-  }[args.cause]
   return {
-    title: 'The sound stopped',
-    cause: `${cause} · the run is paused`,
-    merc: args.voided
-      ? `I'll wait. This ${args.pair ? 'pair' : 'one'} plays again from the start.`
-      : "I'll wait. Nothing was lost.",
-    body: `Your answers so far are kept.${
-      args.onSpeaker
-        ? ' Resume plays through the phone speaker; headphones give a truer reading.'
-        : ''
-    }`,
+    title: MERC_LINES.soundStopped,
+    cause: `${MERC_LINES.stopCause(args.cause)} · ${MERC_LINES.runPaused}`,
+    merc: MERC_LINES.waiting(
+      args.voided ? (args.pair ? 'pair' : 'one') : 'kept',
+    ),
+    body: args.onSpeaker
+      ? `${MERC_LINES.answersKept} ${MERC_LINES.onSpeaker}`
+      : MERC_LINES.answersKept,
   }
 }
 
@@ -303,65 +354,44 @@ export function calibrationBefore(args: {
   later: string
   begin: string
 } {
-  const one = args.pair ? 'pair' : 'question'
+  const asked = args.pair ? 'pair' : 'question'
   return {
-    title: 'Calibration',
-    sub: 'Sealed. The only reading that marks the glass.',
-    merc: `Find a quiet spot. Each ${one} plays once.`,
+    title: THRESHOLD_DRILL.calibration,
+    sub: MERC_LINES.calibrationSub,
+    merc: MERC_LINES.quietSpot(asked),
     terms: [
+      { head: MERC_LINES.staircasesHead, line: MERC_LINES.staircasesLine },
+      { head: MERC_LINES.onceHead, line: MERC_LINES.onceLine(asked) },
+      { head: MERC_LINES.headphonesHead, line: MERC_LINES.headphonesLine },
       {
-        head: 'Three staircases, shuffled together',
-        line: 'About 50 questions, about three minutes',
-      },
-      {
-        head: 'No hints, no replays first',
-        line: `After you answer, you can hear the ${one} again.`,
-      },
-      {
-        head: 'Headphones help',
-        line: 'A phone speaker blurs the finest gaps.',
-      },
-      {
-        head: 'It marks the glass',
+        head: MERC_LINES.marksHead,
         line:
           args.estimate === null
-            ? 'This seals where you are now.'
-            : `Practice estimates ${args.estimate}. This seals where you are now.`,
+            ? MERC_LINES.marksLine
+            : MERC_LINES.marksLineFrom({ estimate: args.estimate }),
       },
       {
-        head: 'Stop whenever you like',
+        head: MERC_LINES.stopHead,
         line:
           args.sealed === null
-            ? 'Nothing is kept until the end. The glass stays unmarked.'
-            : `Nothing is kept until the end. The glass stays at ${args.sealed}.`,
+            ? MERC_LINES.stopLine
+            : MERC_LINES.stopLineAt({ index: args.sealed }),
       },
     ],
-    later: 'Not now',
-    begin: 'Begin calibration',
+    later: MERC_LINES.notNow,
+    begin: MERC_LINES.beginCalibration,
   }
 }
 
 // ── Plates ──────────────────────────────────────────────────────
 
-/** What a rated drill's number means, under it on the plate. A
- *  staircase's plate says its unit and which way is better instead, as
- *  the mock-up draws it, with the staircase under it. */
-export const MEANING: Readonly<Record<string, string>> = {
-  home: 'How surely you place a note in its key.',
-  gravity: 'How surely you place any note over a key.',
-  'the-pull': 'How surely you feel where a note wants to go.',
-  cadence: 'How surely you name a progression by ear.',
-  bassline: 'How surely you follow the roots under a song.',
-  leap: 'How surely you name the distance between two notes.',
-  contour: 'How surely you hear which way a line moves.',
-  echo: 'How surely you hold a phrase and give it back.',
-  stack: "How surely you hear a chord's quality.",
-  pulse: 'How cleanly you give a rhythm back.',
-  chart: 'How cleanly you tap a written rhythm.',
-  subdivide: 'How surely you hear the metre.',
-}
-
-export const INDEX_MEANING = 'Your ear, in a number that cannot flatter you.'
+/** What a rated drill's number means, under it on the plate, by the
+ *  drill's id. A staircase's plate says its unit and which way is better
+ *  instead, as the mock-up draws it, with the staircase under it. */
+export const MEANING: Readonly<Record<string, string>> = wordsByCase(
+  MERC_LINES_ENGLISH.meaning,
+  (drillId) => MERC_LINES.meaning(drillId),
+)
 
 /** "Finer than last time (11.2 ¢)": a reading against the one before. */
 export function comparedLine(args: {
@@ -371,51 +401,77 @@ export function comparedLine(args: {
   format: (value: number) => string
   unitShort: string
 }): string {
-  if (args.previous === null) return 'Your first reading here'
-  const was = `${args.format(args.previous)} ${args.unitShort.trim()}`.trim()
+  if (args.previous === null) return MERC_LINES.firstReadingHere
+  const reading =
+    `${args.format(args.previous)} ${args.unitShort.trim()}`.trim()
   if (args.format(args.value) === args.format(args.previous)) {
-    return `Same as last time (${was})`
+    return MERC_LINES.compared('same', { reading })
   }
-  const better = args.lowerIsBetter
-    ? args.value < args.previous
-    : args.value > args.previous
   if (args.lowerIsBetter) {
-    return better
-      ? `Finer than last time (${was})`
-      : `Not as fine as last time (${was})`
+    return MERC_LINES.compared(
+      args.value < args.previous ? 'finer' : 'coarser',
+      { reading },
+    )
   }
-  return better
-    ? `More than last time (${was})`
-    : `Fewer than last time (${was})`
+  return MERC_LINES.compared(args.value > args.previous ? 'more' : 'fewer', {
+    reading,
+  })
 }
 
 /** Under a reading's number: which way is better. */
 export function directionWord(lowerIsBetter: boolean): string {
-  return lowerIsBetter ? 'lower is finer' : 'higher is better'
+  return lowerIsBetter ? EAR_STATIONS.lowerIsFiner : MERC_LINES.higherIsBetter
+}
+
+/** Which way a number moved, as the lines that say it name their cases. */
+function direction(now: number, before: number): 'up' | 'down' | 'same' {
+  return now > before ? 'up' : now < before ? 'down' : 'same'
 }
 
 /** The rating's move against the one the run found. */
 export function ratingMoveLine(rating: number, before: number): string {
-  if (rating > before) return `Up ${rating - before} from ${before}`
-  if (rating < before) return `Down ${before - rating} from ${before}`
-  return `Same as before, ${before}`
+  return MERC_LINES.moved(direction(rating, before), {
+    by: Math.abs(rating - before),
+    before,
+  })
 }
 
 /** "no replays", "1 replay", "3 replays". */
 function replaysWord(replays: number): string {
-  return replays === 0
-    ? 'no replays'
-    : `${replays} replay${replays === 1 ? '' : 's'}`
+  return replays === 0 ? MERC_LINES.noReplays : MERC_LINES.replays(replays)
 }
 
-/** "12 rounds · 9 named · no replays". */
+/** The rounds got right, by how the drill is answered. `word` is the
+ *  drill's own for it and is never drawn: each has a message of its own. */
+function rightCount(right: number, word: string): string {
+  switch (word) {
+    case 'tapped':
+      return MERC_LINES.tapped(right)
+    case 'sang':
+      return MERC_LINES.sang(right)
+    case 'tapped back clean':
+      return MERC_LINES.tappedBackClean(right)
+    case 'tapped clean':
+      return MERC_LINES.tappedClean(right)
+    default:
+      return MERC_LINES.named(right)
+  }
+}
+
+/** "12 rounds · 9 named · no replays". `word` says how the drill is
+ *  answered: "named", "tapped", "sang", "tapped back clean" or "tapped
+ *  clean". */
 export function roundsLine(
   rounds: number,
   right: number,
   word: string,
   replays = 0,
 ): string {
-  return `${rounds} round${rounds === 1 ? '' : 's'} · ${right} ${word} · ${replaysWord(replays)}`
+  return [
+    IDENTIFICATION_DRILL.rounds(rounds),
+    rightCount(right, word),
+    replaysWord(replays),
+  ].join(' · ')
 }
 
 /** "14 questions · 4 turns · 1 replay". */
@@ -424,9 +480,11 @@ export function staircaseStats(
   turns: number,
   replays: number,
 ): string {
-  return `${trials} question${trials === 1 ? '' : 's'} · ${turns} turn${
-    turns === 1 ? '' : 's'
-  } · ${replaysWord(replays)}`
+  return [
+    MERC_LINES.questions(trials),
+    MERC_LINES.turns(turns),
+    replaysWord(replays),
+  ].join(' · ')
 }
 
 /** A staircase's slips, beside "Where it slipped": "7 misses, none above
@@ -440,18 +498,39 @@ export function staircaseSlipLine(args: {
 }): string {
   // A no-break space: the number and its unit wrap together.
   const unit = args.unitShort.trim()
-  const at =
+  const level =
     unit === ''
       ? args.format(args.edge)
       : `${args.format(args.edge)}\u00a0${unit}`
-  if (args.count === 1) return `1 miss, at ${at}`
-  return `${args.count} misses, none ${args.lowerIsBetter ? 'above' : 'below'} ${at}`
+  if (args.count === 1) return MERC_LINES.missedOnce({ level })
+  return args.lowerIsBetter
+    ? MERC_LINES.missesAbove(args.count, { level })
+    : MERC_LINES.missesBelow(args.count, { level })
 }
 
+/** How often one answer was given for another: "twice". */
 export function timesWord(count: number): string {
-  if (count === 1) return 'once'
-  if (count === 2) return 'twice'
-  return `${counted(count, 'time')}`
+  return countedLine(
+    MERC_LINES_ENGLISH.times,
+    count,
+    MERC_LINES.times,
+    MERC_LINES.timesMany,
+  )
+}
+
+/** The slip Merc names over a plate: "4 Fa slipped to 5 Sol twice." */
+function slipLine(slip: {
+  expected: string
+  answered: string
+  count: number
+}): string {
+  const { expected, answered, count } = slip
+  return countedLine(
+    MERC_LINES_ENGLISH.slipped,
+    count,
+    (times) => MERC_LINES.slipped(times, { expected, answered }),
+    (times) => MERC_LINES.slippedMany(times, { expected, answered }),
+  )
 }
 
 /** Over a threshold plate. */
@@ -462,18 +541,17 @@ export function thresholdPlateLine(args: {
   previous: number | null
   lowerIsBetter: boolean
 }): string {
-  if (args.value === null)
-    return 'Nothing to read yet. Start again when you like.'
-  const head = `${args.shown} ${args.unit}.`
-  if (args.previous === null) return `${head} A first reading.`
-  if (args.value === args.previous) return `${head} Steady.`
+  if (args.value === null) return MERC_LINES.nothingToRead
+  const reading = `${args.shown} ${args.unit}`
+  if (args.previous === null) return MERC_LINES.read('first', { reading })
+  if (args.value === args.previous) {
+    return MERC_LINES.read('steady', { reading })
+  }
   const better = args.lowerIsBetter
     ? args.value < args.previous
     : args.value > args.previous
-  if (!better) return `${head} One run is weather; the trend is what counts.`
-  return args.lowerIsBetter
-    ? `${head} Finer than last time.`
-    : `${head} More than last time.`
+  if (!better) return MERC_LINES.read('worse', { reading })
+  return MERC_LINES.read(args.lowerIsBetter ? 'finer' : 'more', { reading })
 }
 
 /** Over a rated plate. */
@@ -483,37 +561,42 @@ export function ratingPlateLine(args: {
   rounds: number
   slip: { expected: string; answered: string; count: number } | null
 }): string {
-  if (args.rounds === 0) return 'Nothing kept. Start again when you like.'
-  const delta = args.rating - args.before
-  const head =
-    delta > 0
-      ? `${args.rating}, up ${delta}.`
-      : delta < 0
-        ? `${args.rating}, down ${-delta}. Ratings breathe.`
-        : `${args.rating}, holding.`
-  if (args.slip === null) return head
-  return `${head} ${args.slip.expected} slipped to ${args.slip.answered} ${timesWord(args.slip.count)}.`
+  if (args.rounds === 0) return MERC_LINES.nothingKeptYet
+  const { rating, before, slip } = args
+  const head = MERC_LINES.rated(direction(rating, before), {
+    rating,
+    by: Math.abs(rating - before),
+  })
+  return slip === null ? head : `${head} ${slipLine(slip)}`
 }
 
 export function sealedPlateLine(index: number): string {
-  return `The glass is marked: ${index}.`
+  return MERC_LINES.glassMarked({ index })
 }
 
 // ── A pair practice (pair-practice.ts) ──────────────────────────
 
 /** A slip's offer on the plate. */
 export function practiseLabel(expected: string, answered: string): string {
-  return `Practise ${expected} against ${answered}`
+  return MERC_LINES.practise({ expected, answered })
 }
 
 /** Merc's first line in a pair practice. */
 export function practiceLine(pair: readonly [string, string]): string {
-  return `Only ${pair[0]} and ${pair[1]} this time. Name each one.`
+  return MERC_LINES.onlyThese({ first: pair[0], second: pair[1] })
 }
 
-/** Under a practice's tally: the rating it left alone. */
-export function untouchedLine(source: string, rating: number): string {
-  return `Nothing rated: ${source} stays ${rating}`
+/** Under a practice's tally: the rating it left alone, by whose it is. */
+export function untouchedLine(owner: RatingOwner, rating: number): string {
+  const { drill, set } = owner
+  if (drill === null) {
+    return set
+      ? MERC_LINES.untouchedVoiceSet({ rating })
+      : MERC_LINES.untouchedVoice({ rating })
+  }
+  return set
+    ? MERC_LINES.untouchedSet({ drill, rating })
+    : MERC_LINES.untouched({ drill, rating })
 }
 
 /** Over a practice's plate. */
@@ -522,12 +605,49 @@ export function practicePlateLine(args: {
   rounds: number
   slip: { expected: string; answered: string; count: number } | null
 }): string {
-  if (args.rounds === 0) return 'Nothing kept. Start again when you like.'
-  const head = `${args.right} of ${args.rounds}.`
-  if (args.slip !== null) {
-    return `${head} ${args.slip.expected} slipped to ${args.slip.answered} ${timesWord(args.slip.count)}.`
+  const { right, rounds, slip } = args
+  if (rounds === 0) return MERC_LINES.nothingKeptYet
+  if (slip !== null) {
+    return `${MERC_LINES.tally(rounds, { right })} ${slipLine(slip)}`
   }
-  return args.right === args.rounds ? `${head} Clean.` : head
+  return right === rounds
+    ? MERC_LINES.tallyClean(rounds, { right })
+    : MERC_LINES.tally(rounds, { right })
+}
+
+/** The slip made most often, the name given last in it as a sentence has it:
+ *  "The second slipped to the first twice." */
+function slipToName(slips: readonly PlateSlip[]): PlateSlip | null {
+  if (slips.length === 0) return null
+  const [slip] = slips
+  return { ...slip, answered: slip.answeredInLine ?? slip.answered }
+}
+
+/** Over the plate a run ended on, whichever it is. */
+export function plateLine(plate: RoomPlate): string {
+  if (plate.kind === 'practice') {
+    return practicePlateLine({
+      right: plate.right,
+      rounds: plate.rounds,
+      slip: slipToName(plate.slips),
+    })
+  }
+  if (plate.kind === 'rating') {
+    return ratingPlateLine({
+      rating: plate.rating,
+      before: plate.before,
+      rounds: plate.rounds,
+      slip: slipToName(plate.slips),
+    })
+  }
+  if (plate.markedIndex !== undefined) return sealedPlateLine(plate.markedIndex)
+  return thresholdPlateLine({
+    value: plate.value,
+    shown: plate.value === null ? '' : plate.format(plate.value),
+    unit: plate.unit,
+    previous: plate.previous,
+    lowerIsBetter: plate.lowerIsBetter,
+  })
 }
 
 /** "Up 8 from 243, sealed 21 Oct", or a first mark. */
@@ -535,48 +655,57 @@ export function sealedMoveLine(
   index: number,
   previous: { index: number; on: string } | null,
 ): string {
-  if (previous === null) return 'The first mark on the glass'
-  return `${ratingMoveLine(index, previous.index)}, sealed ${previous.on}`
+  if (previous === null) return MERC_LINES.firstMark
+  return MERC_LINES.sealedMoved(direction(index, previous.index), {
+    by: Math.abs(index - previous.index),
+    before: previous.index,
+    date: previous.on,
+  })
 }
-
-export const SEALED_SMALL_PRINT =
-  'Practice moves the faint line. This mark stays until you calibrate again.'
 
 // ── The day's three, done ──────────────────────────────────────
 
 export const TODAY_DONE = {
-  headline: 'All three done.',
-  merc: 'Three readings in. Same time tomorrow?',
+  get headline(): string {
+    return DAY_DONE.headline
+  },
+  get merc(): string {
+    return DAY_DONE.merc
+  },
 }
 
 /** The day's close's reminder switch, and what the phone shows each
  *  morning from tomorrow (reminder.ts). */
 export const REMINDER = {
-  label: 'Remind me tomorrow at 8:30',
-  title: 'Merc',
-  body: "Today's three are waiting in the Ear Lab.",
-  refused: 'Notifications are off for Mercury Pitch in Settings.',
-  unavailable: "This phone can't show reminders from Mercury Pitch.",
-  failed: "The reminders couldn't be set. Try again.",
-  settings: 'Open Settings',
-} as const
-
-const ORDINAL_WORDS = [
-  'First',
-  'Second',
-  'Third',
-  'Fourth',
-  'Fifth',
-  'Sixth',
-  'Seventh',
-  'Eighth',
-  'Ninth',
-  'Tenth',
-  'Eleventh',
-]
+  get label(): string {
+    return DAY_DONE.remind
+  },
+  get title(): string {
+    return DAY_DONE.reminderTitle
+  },
+  get body(): string {
+    return DAY_DONE.reminder
+  },
+  get refused(): string {
+    return DAY_DONE.refused
+  },
+  get unavailable(): string {
+    return DAY_DONE.unavailable
+  },
+  get failed(): string {
+    return DAY_DONE.failed
+  },
+  get settings(): string {
+    return ROOM_KIT.openSettings
+  },
+}
 
 /** "Seventh orb lit: First rhythm take." */
 export function orbLine(position: number, label: string): string {
-  const word = ORDINAL_WORDS[position - 1] ?? `Orb ${position}`
-  return `${word} orb lit: ${label}.`
+  return countedLine(
+    DAY_DONE_ENGLISH.orbLit,
+    position,
+    (place) => DAY_DONE.orbLit(place, { orb: label }),
+    (place) => DAY_DONE.orbLitMany({ place, orb: label }),
+  )
 }

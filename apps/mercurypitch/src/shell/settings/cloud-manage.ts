@@ -4,8 +4,9 @@
 //
 // Two screens have the row: Settings' Mercury Pitch Cloud group
 // (CloudGroup.tsx) and the Delete account screen (DeleteAccountCloud.tsx).
-// Who is offered it, what it is called, how it opens and what is said when
-// it does not are here once, so the two cannot come apart. The page is the
+// Who is offered it, how it opens and what is said when it does not are here
+// once, and its name is one message (`manage` in
+// cloud-group.cloud.messages.ts), so the two cannot come apart. The page is the
 // store's, opened through the shell (karaoke-subscription.ts, `manage`),
 // which answers only where the store has a page: without one there is no
 // row to draw.
@@ -16,13 +17,18 @@
 import { karaokeSongs } from '@/features/karaoke-room/karaoke-songs'
 import type { KaraokeSubscriptionApi } from '@/stores/native-shell-store'
 import { nativeShellApi } from '@/stores/native-shell-store'
+import { CLOUD_GROUP } from './cloud-group.cloud.messages'
 
-/** The row's label, on either screen. */
-export const MANAGE_LABEL = 'Manage subscription'
+/**
+ * A line under a group, kept as what reads it: it follows the app's language
+ * while it is up, and a Solid setter handed a bare function would call it.
+ */
+export interface GroupNote {
+  readonly read: () => string
+}
 
 /** Said under the row's group when the store's page did not open. */
-export const MANAGE_FAILED_NOTE =
-  'The subscription page could not be opened. Try again in a moment.'
+const MANAGE_FAILED: GroupNote = { read: () => CLOUD_GROUP.manageFailed }
 
 /** The shell's way to the store's page. */
 export type ManagePage = NonNullable<KaraokeSubscriptionApi['manage']>
@@ -38,7 +44,9 @@ export function managePage(): ManagePage | undefined {
 }
 
 /** Open it: the line to say when it could not be opened, or null. */
-export async function openManagePage(open: ManagePage): Promise<string | null> {
+export async function openManagePage(
+  open: ManagePage,
+): Promise<GroupNote | null> {
   const outcome = await open().catch(() => 'failed' as const)
-  return outcome === 'failed' ? MANAGE_FAILED_NOTE : null
+  return outcome === 'failed' ? MANAGE_FAILED : null
 }

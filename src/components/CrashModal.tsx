@@ -5,11 +5,13 @@
 import type { Component } from 'solid-js'
 import { createMemo, createSignal, Show } from 'solid-js'
 import { ConsoleLog } from '@/components/ConsoleLog'
+import { clearSettingsKeys } from '@/lib/clear-settings'
 import { GITHUB_NEW_ISSUE_URL } from '@/lib/contact-links'
 import { APP_VERSION } from '@/lib/defaults'
 import { replaceHash } from '@/lib/hash-router'
 import { reloadToLatest } from '@/lib/pwa-service-worker'
 import { appError } from '@/stores'
+import { CRASH } from './crash.messages'
 import styles from './CrashModal.module.css'
 
 /** Test seams for {@link hardResetAppData} — the defaults are the page's. */
@@ -27,13 +29,14 @@ export interface HardResetEnv {
  * owner's "regular reload doesn't work when the app crashes like that"
  * (2026-08-17). Tearing down the worker and every cache forces the next
  * load to come from the origin.
+ *
+ * The device's identity and its sign-in stay: the songs in the database are
+ * theirs, and without them nobody could open one again.
  */
 export async function hardResetAppData(env: HardResetEnv = {}): Promise<void> {
   try {
-    localStorage.clear()
-    if (window.indexedDB !== undefined) {
-      window.indexedDB.deleteDatabase('pitchperfect')
-    }
+    clearSettingsKeys(localStorage)
+    sessionStorage.clear()
     const cacheStorage =
       env.cacheStorage ?? ('caches' in window ? window.caches : undefined)
     if (cacheStorage !== undefined) {
@@ -60,13 +63,32 @@ export async function hardResetAppData(env: HardResetEnv = {}): Promise<void> {
 }
 
 /**
+ * The browser's older way to copy, for an insecure origin or an old WebView,
+ * which have no clipboard: it takes what is selected in the page. False where
+ * that is refused too.
+ */
+function copySelected(text: string): boolean {
+  const textarea = document.createElement('textarea')
+  textarea.value = text
+  textarea.style.position = 'fixed'
+  textarea.style.opacity = '0'
+  document.body.appendChild(textarea)
+  textarea.select()
+  try {
+    return document.execCommand('copy')
+  } finally {
+    document.body.removeChild(textarea)
+  }
+}
+
+/**
  * App crashed modal shown when an unhandled error occurs.
  * Displays error info, version, and provides recovery options.
  */
 export const CrashModal: Component = () => {
   const error = createMemo(() => appError())
   const [copied, setCopied] = createSignal(false)
-  const [copyError, setCopyError] = createSignal<string | null>(null)
+  const [copyFailed, setCopyFailed] = createSignal(false)
 
   const handleReload = (): void => {
     replaceHash({ type: 'tab', tab: 'singing' })
@@ -78,48 +100,20 @@ export const CrashModal: Component = () => {
   }
 
   const handleCopy = async (): Promise<void> => {
-    setCopyError(null)
+    setCopyFailed(false)
     try {
-      // Fallback for mobile/safari compatibility
-      const clipboard = navigator.clipboard
-      const hasWriteText =
-        typeof clipboard === 'object' &&
-        clipboard !== null &&
-        typeof (clipboard as { writeText?: (text: string) => Promise<void> })
-          .writeText === 'function'
-
-      if (!hasWriteText) {
-        // Fallback: select and copy to document
-        const stacktraceElement = document.querySelector(
-          '.crash-stacktrace-content',
-        )
-        if (stacktraceElement) {
-          const text = stacktraceElement.textContent || ''
-          const textarea = document.createElement('textarea')
-          textarea.value = text
-          textarea.style.position = 'fixed'
-          textarea.style.opacity = '0'
-          document.body.appendChild(textarea)
-          textarea.select()
-          try {
-            document.execCommand('copy')
-            setCopied(true)
-            setTimeout(() => setCopied(false), 2000)
-          } catch {
-            setCopyError('Unable to copy')
-          }
-          document.body.removeChild(textarea)
-        }
-      } else {
-        await (
-          navigator.clipboard as { writeText: (text: string) => Promise<void> }
-        ).writeText(errorStack())
-        setCopied(true)
-        setTimeout(() => setCopied(false), 2000)
+      // Absent at runtime where the origin is insecure, whatever its type says.
+      const clipboard = navigator.clipboard as Clipboard | undefined
+      if (clipboard !== undefined) await clipboard.writeText(errorStack())
+      else if (!copySelected(errorStack())) {
+        setCopyFailed(true)
+        return
       }
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
     } catch (err) {
       console.error('Failed to copy to clipboard:', err)
-      setCopyError('Unable to copy')
+      setCopyFailed(true)
     }
   }
 
@@ -127,8 +121,29 @@ export const CrashModal: Component = () => {
     void hardResetAppData()
   }
 
+  // The reset clears a singer's record, and its button stands beside the one
+  // that reports a bug: the first press asks. The question is part of the
+  // card, for the app's own dialog lies under it.
+  const [asking, setAsking] = createSignal(false)
+  let resetButton: HTMLButtonElement | undefined
+  let cancelButton: HTMLButtonElement | undefined
+  const ask = (): void => {
+    setAsking(true)
+    cancelButton?.focus()
+  }
+  const dontReset = (): void => {
+    setAsking(false)
+    resetButton?.focus()
+  }
+
+  const copyLabel = (): string => {
+    if (copyFailed()) return CRASH.notCopied
+    return copied() ? CRASH.copied : CRASH.copy
+  }
+
   const [showLogs, setShowLogs] = createSignal(false)
 
+  // In English in every language: what Copy hands over is for support.
   const errorStack = createMemo(() => {
     const err = error()
     if (err === null) return ''
@@ -154,7 +169,7 @@ export const CrashModal: Component = () => {
         class={styles.crashModalOverlay}
         role="dialog"
         aria-modal="true"
-        aria-label="Application error"
+        aria-label={CRASH.name}
       >
         <div class={styles.crashModalGlass}>
           <div class="crash-modal-content">
@@ -175,11 +190,8 @@ export const CrashModal: Component = () => {
                 </svg>
               </div>
               <div class={styles.crashHeaderText}>
-                <h2 class={styles.crashTitle}>Application Error</h2>
-                <p class={styles.crashSubtitle}>
-                  We've encountered an unexpected issue and had to suspend the
-                  current session.
-                </p>
+                <h2 class={styles.crashTitle}>{CRASH.title}</h2>
+                <p class={styles.crashSubtitle}>{CRASH.line}</p>
               </div>
             </div>
 
@@ -208,12 +220,12 @@ export const CrashModal: Component = () => {
                   <button
                     classList={{
                       [styles.crashCopyBtn]: true,
-                      [styles.crashCopyBtnError]: copyError() !== null,
+                      [styles.crashCopyBtnError]: copyFailed(),
                     }}
                     onClick={() => {
                       void handleCopy()
                     }}
-                    title="Copy to clipboard"
+                    title={CRASH.copyTip}
                   >
                     <svg
                       viewBox="0 0 24 24"
@@ -233,9 +245,7 @@ export const CrashModal: Component = () => {
                       ></rect>
                       <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
                     </svg>
-                    <span class={styles.crashCopyText}>
-                      {copyError() ?? (copied() ? 'Copied!' : 'Copy')}
-                    </span>
+                    <span class={styles.crashCopyText}>{copyLabel()}</span>
                   </button>
                 </div>
               </div>
@@ -243,11 +253,11 @@ export const CrashModal: Component = () => {
 
             <div class={styles.crashMetadata}>
               <div class={styles.crashMetaBadge}>
-                <span class={styles.crashMetaLabel}>v</span>
+                <span class={styles.crashMetaLabel}>{CRASH.version}</span>
                 <span class={styles.crashMetaValue}>{APP_VERSION}</span>
               </div>
               <div class={styles.crashMetaBadge}>
-                <span class={styles.crashMetaLabel}>Time</span>
+                <span class={styles.crashMetaLabel}>{CRASH.time}</span>
                 <span class={styles.crashMetaValue}>
                   {new Date(error()!.time).toLocaleTimeString()}
                 </span>
@@ -278,7 +288,7 @@ export const CrashModal: Component = () => {
                 >
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                 </svg>
-                {showLogs() ? 'Hide Logs' : 'View Logs'}
+                {showLogs() ? CRASH.hideLogs : CRASH.showLogs}
               </button>
 
               <button
@@ -298,51 +308,79 @@ export const CrashModal: Component = () => {
                   <polyline points="1 4 1 10 7 10"></polyline>
                   <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
                 </svg>
-                Reload App
+                {CRASH.reload}
               </button>
 
-              <div class={styles.crashSecondaryActions}>
-                <a
-                  href={GITHUB_NEW_ISSUE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class={styles.crashActionLink}
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="14"
-                    height="14"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
-                  </svg>
-                  Report Bug
-                </a>
-                <span class={styles.crashActionDivider}>•</span>
-                <button
-                  onClick={() => void handleClearStorage()}
-                  class={styles.crashDangerLink}
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="14"
-                    height="14"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <polyline points="3 6 5 6 21 6"></polyline>
-                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                  </svg>
-                  Reset App Data
-                </button>
-              </div>
+              <Show
+                when={asking()}
+                fallback={
+                  <div class={styles.crashSecondaryActions}>
+                    <a
+                      href={GITHUB_NEW_ISSUE_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class={styles.crashActionLink}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="14"
+                        height="14"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+                      </svg>
+                      {CRASH.report}
+                    </a>
+                    <span class={styles.crashActionDivider}>•</span>
+                    <button
+                      ref={resetButton}
+                      onClick={ask}
+                      class={styles.crashDangerLink}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="14"
+                        height="14"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                      </svg>
+                      {CRASH.reset}
+                    </button>
+                  </div>
+                }
+              >
+                <div class={styles.crashAsk} data-testid="crash-reset-ask">
+                  <p id="crash-reset-line" class={styles.crashAskLine}>
+                    {CRASH.resetLine}
+                  </p>
+                  <div class={styles.crashSecondaryActions}>
+                    <button
+                      ref={cancelButton}
+                      onClick={dontReset}
+                      class={styles.crashActionLink}
+                      aria-describedby="crash-reset-line"
+                    >
+                      {CRASH.resetCancel}
+                    </button>
+                    <button
+                      onClick={handleClearStorage}
+                      class={styles.crashAskReset}
+                    >
+                      {CRASH.reset}
+                    </button>
+                  </div>
+                </div>
+              </Show>
             </div>
           </div>
         </div>

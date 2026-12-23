@@ -3,8 +3,8 @@
 // ============================================================
 
 import { describe, expect, it } from 'vitest'
-import type { ProgressHistoryItemView, ProgressWeekView, } from '@/features/progress/ProgressPage'
-import { historyDays, historyLine, historyWhere, inAppAction, keyboardSpan, leadNumber, linkHref, measuredRange, momentGlyph, pagerOrder, pathTag, pushedScreenFor, weekLabel, } from './progress-lines'
+import type { ProgressActionView, ProgressHistoryItemView, ProgressWeekView, } from '@/features/progress/ProgressPage'
+import { historyDays, historyLine, historyWhere, inAppAction, keyboardSpan, linkHref, measuredRange, momentGlyph, pagerOrder, pathTag, phonePlace, sourceWord, weekLabel, } from './progress-lines'
 
 function week(over: Partial<ProgressWeekView> = {}): ProgressWeekView {
   return {
@@ -12,6 +12,8 @@ function week(over: Partial<ProgressWeekView> = {}): ProgressWeekView {
     shortLabel: 'Oct 26',
     rangeLabel: 'Oct 26 to Nov 1',
     activityLevel: 0.5,
+    activeDays: 3,
+    attempts: 5,
     activeDaysLabel: '3 active days',
     attemptsLabel: '5 attempts',
     summary: '5 scored attempts across 3 active days.',
@@ -32,6 +34,7 @@ function item(
     title: 'Long Note',
     context: 'Comparable attempt details',
     facts: ['78% score', '82% accuracy'],
+    onThisDevice: true,
     storageLabel: 'On this device',
     source: 'exercise',
     coverageLabel: 'Ready for like-for-like comparison',
@@ -39,23 +42,15 @@ function item(
   }
 }
 
-describe("a tile's figure and its words", () => {
-  it('splits a label at the figure it leads with', () => {
-    expect(leadNumber('3 active days')).toEqual({
-      value: '3',
-      words: 'active days',
-    })
-    expect(leadNumber('1,204 notes')).toEqual({
-      value: '1,204',
-      words: 'notes',
-    })
-  })
-
-  it('keeps a label with no leading figure whole, as the value', () => {
-    expect(leadNumber('Holding zone')).toEqual({
-      value: 'Holding zone',
-      words: '',
-    })
+describe('the kind of a run, by its name', () => {
+  it('is what the marks call it, and practice for a kind it does not know', () => {
+    expect(
+      (['practice', 'exercise', 'challenge', 'weekly'] as const).map(
+        sourceWord,
+      ),
+    ).toEqual(['Practice', 'Exercise', 'Challenge', 'Legend Attempt'])
+    // A row a newer version of the app wrote.
+    expect(sourceWord('duet' as 'practice')).toBe('Practice')
   })
 })
 
@@ -83,42 +78,55 @@ describe("the moments' order in the pager", () => {
 })
 
 describe('the steps the phone can follow', () => {
-  it('keeps an in-app place and a step with none', () => {
-    const hash = { id: 'x', label: 'Open Exercises', href: '#/exercises' }
-    const step = { id: 'y', label: 'Retry' }
-    expect(inAppAction(hash)).toBe(hash)
+  const to = (href?: string): ProgressActionView => ({
+    id: 'step',
+    label: 'Go there',
+    href,
+  })
+
+  it.each(['#/singing', '#/karaoke', '#/settings/account'])(
+    'follows %s as a link: the address opens a place of its own',
+    (href) => {
+      const step = to(href)
+      expect(inAppAction(step)).toBe(step)
+      expect(phonePlace(step)).toEqual({ opens: 'address' })
+      expect(linkHref(step)).toBe(href)
+    },
+  )
+
+  it.each([
+    // The website's page of exercises: the phone has Merc's, in Sing.
+    ['#/exercises', { opens: 'exercises' }],
+    // The website's is a dialog that would cover the whole shell.
+    [
+      '#/voice-constellation',
+      { opens: 'screen', screen: 'voice-constellation' },
+    ],
+  ])('opens its own place for %s, by a button', (href, place) => {
+    const step = to(href)
     expect(inAppAction(step)).toBe(step)
+    expect(phonePlace(step)).toEqual(place)
+    expect(linkHref(step)).toBeUndefined()
   })
 
-  it('leaves out a page of the web app the bundle does not carry', () => {
-    expect(
-      inAppAction({ id: 'voice-map', label: 'Map my voice', href: '/mirror' }),
-    ).toBeUndefined()
+  it.each([
+    '#/challenges',
+    '#/compose',
+    '#/path',
+    '#/analysis',
+    '#/leaderboard',
+    '/mirror',
+    '#/a-page-the-website-gets-later',
+  ])("leaves out %s, a page of the website's", (href) => {
+    expect(inAppAction(to(href))).toBeUndefined()
+  })
+
+  it('keeps a step with no place, as a button, and none where there is none', () => {
+    const retry = to()
+    expect(inAppAction(retry)).toBe(retry)
+    expect(phonePlace(retry)).toBeUndefined()
+    expect(linkHref(retry)).toBeUndefined()
     expect(inAppAction(undefined)).toBeUndefined()
-  })
-})
-
-describe('a place the phone draws as its own screen', () => {
-  const constellation = {
-    id: 'voice-constellation',
-    label: 'Explore constellation',
-    href: '#/voice-constellation',
-  }
-
-  it('pushes Voice Constellation, from the voice card and from a moment', () => {
-    expect(pushedScreenFor(constellation)).toBe('voice-constellation')
-    expect(
-      pushedScreenFor({ ...constellation, id: 'continue:voiceprint-growth' }),
-    ).toBe('voice-constellation')
-    // A button, not a link: the web route would open over the whole shell.
-    expect(linkHref(constellation)).toBeUndefined()
-  })
-
-  it('leaves every other place a link, and a step with none a button', () => {
-    const hash = { id: 'x', label: 'Open Exercises', href: '#/exercises' }
-    expect(pushedScreenFor(hash)).toBeUndefined()
-    expect(linkHref(hash)).toBe('#/exercises')
-    expect(linkHref({ id: 'y', label: 'Retry' })).toBeUndefined()
   })
 })
 
@@ -162,9 +170,18 @@ describe('the measured range on a keyboard', () => {
     expect(measuredRange('F#2–G4')).toEqual({ low: 42, high: 67 })
   })
 
+  it('reads them whatever another language writes between them', () => {
+    const bass = { low: 38, high: 60 }
+    expect(measuredRange('D2 a C4')).toEqual(bass)
+    expect(measuredRange('de D2 à C4')).toEqual(bass)
+    // Below C0 a note's own name has the dash in it.
+    expect(measuredRange('A-1-C1')).toEqual({ low: 9, high: 24 })
+  })
+
   it('reads nothing it cannot be sure of', () => {
     expect(measuredRange('21 semitones')).toBeNull()
     expect(measuredRange('A4–C3')).toBeNull()
+    expect(measuredRange('C3')).toBeNull()
   })
 
   it('draws C2 to C6, wider from a C to a C for a range past either end', () => {
@@ -194,22 +211,21 @@ describe("a week's bar, as a screen reader hears it", () => {
 
 describe("a path stop's tag", () => {
   it('names the kind beside a stop the record names otherwise', () => {
-    expect(pathTag('Long Note', 'exercise')).toBe('Exercise')
-    expect(pathTag('The Evening Bell', 'weekly')).toBe('Legend Attempt')
+    expect(pathTag({ source: 'exercise' })).toBe('Exercise')
+    expect(pathTag({ source: 'weekly' })).toBe('Legend Attempt')
   })
 
   it('adds none where the name is the kind already, or there is no kind', () => {
-    expect(pathTag('Exercises', 'exercise')).toBeUndefined()
-    expect(pathTag('Singing', 'practice')).toBeUndefined()
-    expect(pathTag('Legend Attempt', 'weekly')).toBeUndefined()
-    expect(pathTag('Karaoke performances', undefined)).toBeUndefined()
+    expect(pathTag({ source: 'exercise', namedByKind: true })).toBeUndefined()
+    expect(pathTag({})).toBeUndefined()
   })
 })
 
 describe("a moment chip's glyph", () => {
-  it('follows the kind, and falls to the sparkle for a kind it does not know', () => {
-    expect(momentGlyph('Consistency')).toBe('calendar')
-    expect(momentGlyph('Voiceprint')).toBe('print')
-    expect(momentGlyph('First reading')).toBe('sparkle')
+  it('follows the kind, and falls to the sparkle where there is none', () => {
+    expect(momentGlyph('consistency')).toBe('calendar')
+    expect(momentGlyph('voiceprint-growth')).toBe('print')
+    expect(momentGlyph('empty')).toBe('sparkle')
+    expect(momentGlyph(undefined)).toBe('sparkle')
   })
 })

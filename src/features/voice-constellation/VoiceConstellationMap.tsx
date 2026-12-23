@@ -18,25 +18,36 @@ import { Portal } from 'solid-js/web'
 import { Sparkles, Voice, X } from '@/components/icons'
 import { BusyLink } from '@/components/shared'
 import { legendArt, legendTierSrc } from '@/features/mirror/LegendCaricature'
+import { formatDate } from '@/lib/i18n/format'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { WEBSITE_URL } from '@/lib/legal-links'
+import type { VoiceTypeBandId } from '@/lib/mirror/legend-catalog'
 import { VOICE_LEGENDS, VOICE_TYPE_BANDS } from '@/lib/mirror/legend-catalog'
 import type { VoiceConstellationLegend } from '@/lib/mirror/voice-constellation'
 import { useFocusTrap } from '@/lib/use-focus-trap'
+import { VOICE_NAMES } from '@/lib/voice-names.messages'
 import type { HistoryMode, VoiceConstellationController, } from './useVoiceConstellation'
+import { voiceCase } from './useVoiceConstellation'
+import { CONSTELLATION } from './voice-constellation.messages'
 import styles from './VoiceConstellationSurface.module.css'
 
 export const VOICE_LEGENDS_URL = `${WEBSITE_URL}/voice-legends/`
 
-function formatDate(iso: string | undefined): string {
+/** The day of a voiceprint, or nothing where none is known. */
+function dayOf(iso: string | undefined): string {
   if (iso === undefined) return ''
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
+  return formatDate(date, { year: 'numeric', month: 'short', day: 'numeric' })
 }
+
+/** A voice type by name. Its id is what code goes by, never what is drawn. */
+const voiceName = (band: VoiceTypeBandId): string =>
+  VOICE_NAMES.name(voiceCase(band))
+
+/** When a revealed singer was matched: by the newest voiceprint, or before. */
+const matchOf = (legend: VoiceConstellationLegend): 'current' | 'past' =>
+  legend.state === 'current' ? 'current' : 'past'
 
 const MysteryPortrait: Component = () => (
   <div class={styles.mystery} aria-hidden="true">
@@ -58,14 +69,6 @@ const LegendCardBody: Component<{
     return legendTierSrc(props.legend.name, 'mid')
   }
 
-  const stateLabel = (): string => {
-    if (props.mode === 'loading') return 'Checking history'
-    if (props.mode === 'error') return 'History unavailable'
-    if (props.legend.state === 'current') return 'Current match'
-    if (props.legend.state === 'past') return 'Past match'
-    return 'Mystery portrait'
-  }
-
   return (
     <>
       <div class={styles.portraitFrame}>
@@ -78,28 +81,36 @@ const LegendCardBody: Component<{
               height="1152"
               loading="lazy"
               decoding="async"
-              alt={`${props.legend.name}, ${stateLabel().toLowerCase()}`}
+              alt={CONSTELLATION.portrait(matchOf(props.legend), {
+                name: props.legend.name,
+              })}
             />
           )}
         </Show>
-        <span class={styles.statePill}>{stateLabel()}</span>
+        <span class={styles.statePill}>
+          {CONSTELLATION.state(
+            props.mode === 'ready' ? props.legend.state : props.mode,
+          )}
+        </span>
       </div>
       <div class={styles.legendCopy}>
-        <span class={styles.legendBand}>{props.legend.band}</span>
+        <span class={styles.legendBand}>{voiceName(props.legend.band)}</span>
         <h3>{props.legend.name}</h3>
         <Show
           when={props.mode === 'ready' && props.legend.state !== 'unmatched'}
           fallback={
             <p>
-              {props.mode === 'ready'
-                ? 'Reveal through a saved Voice Mirror match.'
-                : props.mode === 'loading'
-                  ? 'Your saved matches are being checked.'
-                  : 'Saved history is unavailable.'}
+              {CONSTELLATION.hidden(
+                props.mode === 'ready' ? 'unmatched' : props.mode,
+              )}
             </p>
           }
         >
-          <p>Matched {formatDate(props.legend.matchedAt)}</p>
+          <p>
+            {withSlots(CONSTELLATION.matched(slots('date')), {
+              date: () => dayOf(props.legend.matchedAt),
+            })}
+          </p>
         </Show>
       </div>
     </>
@@ -138,7 +149,7 @@ const LegendCard: Component<{
           type="button"
           class={styles.legendCardButton}
           aria-haspopup="dialog"
-          aria-label={`Open ${props.legend.name} portrait details`}
+          aria-label={CONSTELLATION.openPortrait({ name: props.legend.name })}
           onClick={() => props.onOpen(props.legend)}
         >
           <LegendCardBody legend={props.legend} mode={props.mode} />
@@ -160,7 +171,7 @@ const DetailPortrait: Component<{ src: string; name: string }> = (props) => {
       height="1152"
       loading="eager"
       decoding="async"
-      alt={`Illustrated caricature of ${props.name} in the Mercury Pitch starfield style`}
+      alt={CONSTELLATION.caricature({ name: props.name })}
       onLoad={() => setLoaded(true)}
     />
   )
@@ -183,12 +194,6 @@ const LegendDetailDialog: Component<{
     legendTierSrc(props.legend.name, 'full')
   const band = () =>
     VOICE_TYPE_BANDS.find((candidate) => candidate.id === props.legend.band)
-  const stateLabel = (): string =>
-    props.legend.state === 'current' ? 'Current match' : 'Past match'
-  const matchStory = (): string =>
-    props.legend.state === 'current'
-      ? 'This is your latest saved Voice Mirror match.'
-      : 'This portrait remains revealed from an earlier saved Voice Mirror match.'
 
   useFocusTrap(() => dialog, {
     isOpen: () => true,
@@ -227,8 +232,8 @@ const LegendDetailDialog: Component<{
             type="button"
             class={styles.detailClose}
             onClick={() => props.onClose()}
-            aria-label="Close portrait details"
-            title="Close portrait details"
+            aria-label={CONSTELLATION.closeDetails}
+            title={CONSTELLATION.closeDetails}
           >
             <X />
           </button>
@@ -237,69 +242,80 @@ const LegendDetailDialog: Component<{
             <Show when={imageSrc()} keyed>
               {(src) => <DetailPortrait src={src} name={props.legend.name} />}
             </Show>
-            <span class={styles.detailState}>{stateLabel()}</span>
+            <span class={styles.detailState}>
+              {CONSTELLATION.state(matchOf(props.legend))}
+            </span>
           </div>
 
           <div class={styles.detailCopy}>
             <div>
-              <span class={styles.detailBand}>{props.legend.band}</span>
+              <span class={styles.detailBand}>
+                {voiceName(props.legend.band)}
+              </span>
               <h2 id="voice-legend-detail-name">{props.legend.name}</h2>
               <p class={styles.detailEpithet}>
                 {legendArt(props.legend.name).epithet}
               </p>
             </div>
 
-            <p class={styles.detailMatchStory}>{matchStory()}</p>
+            <p class={styles.detailMatchStory}>
+              {CONSTELLATION.matchStory(matchOf(props.legend))}
+            </p>
 
             <dl class={styles.detailFacts}>
               <div>
-                <dt>Voice neighborhood</dt>
-                <dd>{props.legend.band}</dd>
+                <dt>{CONSTELLATION.neighborhood}</dt>
+                <dd>{voiceName(props.legend.band)}</dd>
               </div>
               <div>
-                <dt>Reference range</dt>
-                <dd>{band()?.rangeLabel ?? 'Broad guide'}</dd>
+                <dt>{CONSTELLATION.referenceRange}</dt>
+                <dd>{band()?.rangeLabel ?? CONSTELLATION.broadGuide}</dd>
               </div>
               <div>
-                <dt>Revealed</dt>
-                <dd>{formatDate(props.legend.matchedAt)}</dd>
+                <dt>{CONSTELLATION.revealed}</dt>
+                <dd>{dayOf(props.legend.matchedAt)}</dd>
               </div>
             </dl>
 
             <p id="voice-legend-detail-note" class={styles.detailNote}>
-              Mercury Pitch places this legend in a broad{' '}
-              {props.legend.band.toLowerCase()} neighborhood. The voice type is
-              a playful point of reference, not a measured range for this
-              artist.
+              {CONSTELLATION.placed({
+                voice: VOICE_NAMES.nameInLine(voiceCase(props.legend.band)),
+              })}
             </p>
 
             <div class={styles.detailActions}>
-              <div
-                class={styles.detailNav}
-                aria-label="Browse revealed portraits"
-              >
+              <div class={styles.detailNav} aria-label={CONSTELLATION.browse}>
                 <button
                   type="button"
                   disabled={props.total < 2}
                   onClick={() => props.onPrevious()}
                 >
-                  Previous
+                  {CONSTELLATION.previous}
                 </button>
                 <span>
-                  {props.position} of {props.total} revealed
+                  {withSlots(
+                    CONSTELLATION.position(props.total, slots('position', 'n')),
+                    {
+                      position: () => props.position,
+                      n: () => props.total,
+                    },
+                  )}
                 </span>
                 <button
                   type="button"
                   disabled={props.total < 2}
                   onClick={() => props.onNext()}
                 >
-                  Next
+                  {CONSTELLATION.next}
                 </button>
               </div>
               <Show when={props.voiceprintHref}>
                 {(href) => (
-                  <BusyLink href={href()} busyLabel="Opening the Voice Mirror…">
-                    Make another voiceprint
+                  <BusyLink
+                    href={href()}
+                    busyLabel={CONSTELLATION.openingMirror}
+                  >
+                    {CONSTELLATION.makeAnother}
                   </BusyLink>
                 )}
               </Show>
@@ -348,6 +364,8 @@ export function VoiceConstellationDetail(
 /** The readout, the notices, the band map and the gallery, in page order. */
 export function VoiceConstellationBody(props: VoiceConstellationPartProps) {
   const mode = () => props.state.mode()
+  /** Why there is nothing to read out, while there is not. */
+  const unread = () => (mode() === 'loading' ? 'loading' : 'error')
   const constellation = () => props.state.constellation()
 
   return (
@@ -355,47 +373,33 @@ export function VoiceConstellationBody(props: VoiceConstellationPartProps) {
       <div class={styles.intro}>
         <div class={styles.introCopy}>
           <p class={styles.eyebrow}>
-            <Sparkles /> Your saved voice journey
+            <Sparkles /> {CONSTELLATION.journey}
           </p>
-          <h1 id="voice-constellation-title">
-            See where your voice has landed
-          </h1>
+          <h1 id="voice-constellation-title">{CONSTELLATION.title}</h1>
           <p id="voice-constellation-intro" class={styles.lede}>
-            Every voiceprint can reveal a personal legend. Your newest saved
-            match glows now; earlier matches stay in your path. Everyone else
-            remains a mystery here.
+            {CONSTELLATION.lede}
           </p>
         </div>
 
-        <aside class={styles.readout} aria-label="Your constellation status">
-          <span class={styles.readoutLabel}>Latest voiceprint</span>
+        <aside class={styles.readout} aria-label={CONSTELLATION.status}>
+          <span class={styles.readoutLabel}>{CONSTELLATION.latest}</span>
           <Show
             when={mode() === 'ready'}
             fallback={
               <>
-                <strong>
-                  {mode() === 'loading'
-                    ? 'Checking saved history…'
-                    : 'History unavailable'}
-                </strong>
-                <p>
-                  {mode() === 'loading'
-                    ? 'Your revealed portraits will appear when this account’s history is ready.'
-                    : 'No portrait is revealed while saved history cannot be verified.'}
-                </p>
+                <strong>{CONSTELLATION.waiting(unread())}</strong>
+                <p>{CONSTELLATION.waitingText(unread())}</p>
               </>
             }
           >
             <strong>
-              {constellation().currentTwin ?? 'No legend match recorded'}
+              {constellation().currentTwin ?? CONSTELLATION.noMatch}
             </strong>
             <p>{props.state.rangeStory()}</p>
             <div class={styles.revealCount}>
               <span>{props.state.savedMatchCount()}</span>{' '}
               <small>
-                {props.state.savedMatchCount() === 1
-                  ? 'saved match'
-                  : 'saved matches'}
+                {CONSTELLATION.savedMatches(props.state.savedMatchCount())}
               </small>
             </div>
           </Show>
@@ -404,20 +408,17 @@ export function VoiceConstellationBody(props: VoiceConstellationPartProps) {
 
       <Show when={props.state.prints.loading}>
         <p class={styles.status} role="status">
-          Restoring your saved matches…
+          {CONSTELLATION.restoring}
         </p>
       </Show>
       <Show when={props.state.prints.error !== undefined}>
         <div class={styles.error} role="alert">
           <div>
-            <strong>Your saved matches could not be loaded.</strong>
-            <p>
-              The full map is still here, with every portrait kept hidden until
-              your history is available.
-            </p>
+            <strong>{CONSTELLATION.failedLead}</strong>
+            <p>{CONSTELLATION.failedText}</p>
           </div>
           <button type="button" onClick={() => props.state.refetch()}>
-            Try again
+            {CONSTELLATION.tryAgain}
           </button>
         </div>
       </Show>
@@ -428,24 +429,24 @@ export function VoiceConstellationBody(props: VoiceConstellationPartProps) {
             <Voice />
           </span>
           <div>
-            <strong>Your constellation is waiting.</strong>
-            <p>Make a Voice Mirror print to reveal your first personal twin.</p>
+            <strong>{CONSTELLATION.emptyLead}</strong>
+            <p>{CONSTELLATION.emptyText}</p>
           </div>
           <Show when={props.voiceprintHref}>
-            {(href) => <a href={href()}>Make a voiceprint</a>}
+            {(href) => <a href={href()}>{CONSTELLATION.makeVoiceprint}</a>}
           </Show>
         </div>
       </Show>
 
       <div class={styles.mapHeading}>
         <div>
-          <p class={styles.eyebrow}>Low to high</p>
-          <h2>Your voice constellation</h2>
+          <p class={styles.eyebrow}>{CONSTELLATION.lowToHigh}</p>
+          <h2>{CONSTELLATION.map}</h2>
         </div>
-        <div class={styles.key} aria-label="Map key">
-          <span class={styles.keyCurrent}>Current</span>
-          <span class={styles.keyPast}>Past</span>
-          <span class={styles.keyMystery}>Mystery</span>
+        <div class={styles.key} aria-label={CONSTELLATION.mapKey}>
+          <span class={styles.keyCurrent}>{CONSTELLATION.key('current')}</span>
+          <span class={styles.keyPast}>{CONSTELLATION.key('past')}</span>
+          <span class={styles.keyMystery}>{CONSTELLATION.key('mystery')}</span>
         </div>
       </div>
 
@@ -456,8 +457,12 @@ export function VoiceConstellationBody(props: VoiceConstellationPartProps) {
               <div class={styles.bandHeader}>
                 <span class={styles.bandIndex} aria-hidden="true" />
                 <div>
-                  <h2>{group.band.label}</h2>
-                  <p>{group.band.rangeLabel} · broad guide</p>
+                  <h2>{voiceName(group.band.id)}</h2>
+                  <p>
+                    {withSlots(CONSTELLATION.bandRange(slots('range')), {
+                      range: () => group.band.rangeLabel,
+                    })}
+                  </p>
                 </div>
               </div>
               <ul class={styles.legendGrid}>
@@ -478,11 +483,13 @@ export function VoiceConstellationBody(props: VoiceConstellationPartProps) {
 
       <Show when={constellation().legacyMatches.length > 0}>
         <section class={styles.legacySection}>
-          <p class={styles.eyebrow}>Saved beyond this edition</p>
-          <h2>Earlier constellation matches</h2>
+          <p class={styles.eyebrow}>{CONSTELLATION.olderEyebrow}</p>
+          <h2>{CONSTELLATION.older}</h2>
           <p>
-            These names are part of your saved history but are not in the
-            current {VOICE_LEGENDS.length}-legend map.
+            {withSlots(
+              CONSTELLATION.olderText(VOICE_LEGENDS.length, slots('n')),
+              { n: () => VOICE_LEGENDS.length },
+            )}
           </p>
           <ul>
             <For each={constellation().legacyMatches}>
@@ -490,10 +497,8 @@ export function VoiceConstellationBody(props: VoiceConstellationPartProps) {
                 <li>
                   <strong>{match.name}</strong>
                   <span>
-                    {match.state === 'current'
-                      ? 'Current saved match'
-                      : 'Past saved match'}{' '}
-                    · {formatDate(match.matchedAt)}
+                    {CONSTELLATION.olderState(match.state)} ·{' '}
+                    {dayOf(match.matchedAt)}
                   </span>
                 </li>
               )}
@@ -504,22 +509,16 @@ export function VoiceConstellationBody(props: VoiceConstellationPartProps) {
 
       <div class={styles.publicCta}>
         <div>
-          <p class={styles.eyebrow}>The public legend gallery</p>
-          <h2>Curious about the faces still in shadow?</h2>
-          <p>
-            Explore the full portrait collection and learn how Voice Mirror
-            turns a measured range into a playful point of reference.
-          </p>
+          <p class={styles.eyebrow}>{CONSTELLATION.galleryEyebrow}</p>
+          <h2>{CONSTELLATION.gallery}</h2>
+          <p>{CONSTELLATION.galleryText}</p>
         </div>
         <a href={VOICE_LEGENDS_URL} target="_blank" rel="noreferrer">
-          Reveal the full gallery
+          {CONSTELLATION.galleryLink}
         </a>
       </div>
 
-      <p class={styles.privacyNote}>
-        Unmatched portraits are not loaded in this view. Your saved Voice Mirror
-        history, not a new guess, decides what is revealed.
-      </p>
+      <p class={styles.privacyNote}>{CONSTELLATION.privacy}</p>
     </>
   )
 }

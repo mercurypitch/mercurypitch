@@ -26,23 +26,30 @@ import { useEngines } from '@/contexts/EngineContext'
 import type { EarBankItem } from '@/lib/ear/banks'
 import { CHART_BANK } from '@/lib/ear/banks'
 import { findIdentificationDrill } from '@/lib/ear/drills'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { isProvisional, PROVISIONAL_ATTEMPTS } from '@/lib/ear/elo'
 import type { Subdivision } from '@/lib/ear/rhythm-take'
 import { anchorTaps, barBeats, clearedSubdivision, finestSubdivision, toleranceFor, } from '@/lib/ear/rhythm-take'
 import type { EarSubset } from '@/lib/ear/subsets'
-import { countWord, listWords, narrowBank, subsetRatingLine, } from '@/lib/ear/subsets'
+import { caseOf, listWords, narrowBank, subsetRatingLine, } from '@/lib/ear/subsets'
 import { createTapLedger } from '@/lib/ear/tap-input'
 import { PULSE_TIMING } from '@/lib/ear/timing'
 import { EAR_LAB_WITH_MERC } from '@/lib/native-build'
 import { micLatencyMs } from '@/stores/mic-latency-store'
 import type { AnchoredTake } from './anchored-take'
 import { startAnchoredTake } from './anchored-take'
+import { CHART_DRILL, CHART_DRILL_ENGLISH } from './chart-drill.messages'
 import type { ScheduledClick } from './click-synth'
 import { scheduleClick } from './click-synth'
 import { IconPlay } from './ear-icons'
 import { useEarRoom } from './ear-room-context'
+import { EAR_STAGE } from './ear-stage.messages'
 import { ConsoleNote, EndPlate, OutcomeDots, PlateBadge, PlateDelta, PlateLine, PlayPad, TapPad, } from './EarStage'
+import { IDENTIFICATION_DRILL } from './identification-drill.messages'
+import { EAR_INSTRUMENTS } from './instruments.messages'
 import { useLastCall } from './reveal-pacing'
+import { RHYTHM_DRILLS } from './rhythm-drills.messages'
+import { rhythmPlateLines, takeVerdict } from './rhythm-lines'
 import type { DrumBar, DrumReveal } from './RhythmDrum'
 import { RhythmDrum } from './RhythmDrum'
 import type { RatingPlate, StageRoom } from './stage-room'
@@ -50,9 +57,6 @@ import { identificationBeat, takeRoomStart } from './stage-room'
 import { EarStage } from './stage-switch'
 import type { IdentificationTrial } from './use-identification-controller'
 import { useIdentificationController } from './use-identification-controller'
-
-/** The task in one line: the idle status, and Merc's first bubble. */
-const PROMPT = 'A written bar over the click. Tap it at sight.'
 
 const MISS = 'miss'
 
@@ -70,18 +74,36 @@ function gridsOf(items: readonly EarBankItem[]): Subdivision[] {
   return GRIDS.filter((grid) => grids.has(grid))
 }
 
+/** Some of the grids by their notes' names: "quarters and eighths". */
+function listGrids(
+  grids: readonly Subdivision[],
+  joiner: 'and' | 'or',
+): string {
+  return listWords(
+    grids.map((grid) => EAR_INSTRUMENTS.clearedValue(grid)),
+    joiner,
+  )
+}
+
 /** What a lesson's set of charts asks: "Only eight of the fifteen charts
  *  this time, none with triplets or sixteenths." */
 function chartSetLine(items: readonly EarBankItem[]): string {
+  const asked = items.length
+  const whole = CHART_BANK.length
   const grids = gridsOf(items)
   const none = GRIDS.slice(1).filter((grid) => !grids.includes(grid))
-  return `Only ${countWord(items.length)} of the ${countWord(CHART_BANK.length)} charts this time${
-    none.length > 0 ? `, none with ${listWords(none, 'or')}` : ''
-  }.`
+  if (none.length === 0) {
+    const key = caseOf(CHART_DRILL_ENGLISH.setLine, asked, whole)
+    return key === null
+      ? CHART_DRILL.setLineMany(asked, { whole })
+      : CHART_DRILL.setLine(key)
+  }
+  const values = listGrids(none, 'or')
+  const key = caseOf(CHART_DRILL_ENGLISH.setLineWithout, asked, whole)
+  return key === null
+    ? CHART_DRILL.setLineWithoutMany(asked, { whole, values })
+    : CHART_DRILL.setLineWithout(key, { values })
 }
-
-const CHART_DESCRIPTION =
-  'The pattern is written on the drum. Nothing sounds but the beat. Four clicks count the tempo in, then it waits: nothing plays until your first tap (pad or Space), which is the first written onset, wherever you place it. From there the beat keeps you company and the bar fills left to right. Tap the rest of the chart at the same tempo, every onset in order, nothing extra. Reading, where Pulse is dictation.'
 
 export function ChartDrill(props: {
   onBack: () => void
@@ -96,16 +118,26 @@ export function ChartDrill(props: {
   // eslint-disable-next-line solid/reactivity
   const subset = props.subset ?? null
   const bank = narrowBank(CHART_BANK, subset)
-  /** What the set asks, said at idle: in a few words on the Begin pad,
-   *  in a sentence where the console has room. Null for the whole drill. */
-  const lessonSet = subset
-    ? {
-        asks: `${listWords(gridsOf(bank))} only`,
-        note: `${chartSetLine(bank)} ${subsetRatingLine('Chart')}`,
-      }
-    : null
+  /** What the set asks, said at idle where the console has room for a
+   *  sentence. Null for the whole drill. */
+  const setNote = (): string | null =>
+    subset === null
+      ? null
+      : `${chartSetLine(bank)} ${subsetRatingLine(CHART_DRILL.ratingName)}`
+  /** Beside Begin: the run's charts, and in a few words what a set asks. */
+  const beginLine = (): string =>
+    subset === null
+      ? CHART_DRILL.charts(controller.totalRounds)
+      : CHART_DRILL.chartsAsking(controller.totalRounds, {
+          asks: CHART_DRILL.asks({ values: listGrids(gridsOf(bank), 'and') }),
+        })
   /** Where the run's rating lives: a lesson's set rates apart. */
-  const ratingSource = subset ? 'Chart rating on this set' : 'Chart rating'
+  const ratingSource = (): string => {
+    const drill = CHART_DRILL.ratingName
+    return subset === null
+      ? IDENTIFICATION_DRILL.ratingSource({ drill })
+      : IDENTIFICATION_DRILL.ratingSourceSet({ drill })
+  }
 
   const [bar, setBar] = createSignal<DrumBar>(null)
   const [beat, setBeat] = createSignal(0)
@@ -359,25 +391,14 @@ export function ChartDrill(props: {
         return 'Count-in. Read the chart…'
       case 'answer':
         return tapCount() === 0
-          ? 'Yours. Your first tap starts the bar.'
-          : `Tapping: ${tapCount()} so far.`
+          ? RHYTHM_DRILLS.yours
+          : RHYTHM_DRILLS.tapping(tapCount())
       case 'reveal': {
         const verdict = take()
-        if (!verdict) return ''
-        if (verdict.correct) return 'Clean. Every onset met.'
-        if (!begun()) return 'No take. The bar came and went untapped.'
-        const missed = verdict.met.filter((m) => !m).length
-        const parts = []
-        if (missed > 0)
-          parts.push(`${missed} onset${missed === 1 ? '' : 's'} missed`)
-        if (verdict.extras.length > 0)
-          parts.push(
-            `${verdict.extras.length} extra tap${verdict.extras.length === 1 ? '' : 's'}`,
-          )
-        return `Not quite: ${parts.join(', ')}.`
+        return verdict ? takeVerdict(verdict, begun()) : ''
       }
       default:
-        return PROMPT
+        return CHART_DRILL.prompt
     }
   }
 
@@ -406,7 +427,9 @@ export function ChartDrill(props: {
         short: () => controller.short(),
         beat: () => identificationBeat(phase()),
         sounding: () => phase() === 'playing' || controller.replaying(),
-        prompt: PROMPT,
+        get prompt() {
+          return CHART_DRILL.prompt
+        },
         line: () =>
           running()
             ? {
@@ -415,12 +438,12 @@ export function ChartDrill(props: {
                 round: Math.min(controller.round() + 1, controller.totalRounds),
                 total: controller.totalRounds,
                 answered: controller.round() + (phase() === 'reveal' ? 1 : 0),
-                extra: `${Math.round(60_000 / period)} BPM`,
+                extra: RHYTHM_DRILLS.tempo({ n: Math.round(60_000 / period) }),
               }
             : null,
         pinned: () =>
           phase() === 'answer' && bar() === 'response' && beat() > 0
-            ? `Beat ${beat()} of ${beats()}`
+            ? RHYTHM_DRILLS.beatOf(beats(), { beat: beat() })
             : null,
         replay: {
           allowed: () => controller.replayAllowed(),
@@ -436,15 +459,11 @@ export function ChartDrill(props: {
         plate: (): RatingPlate | null => {
           const result = controller.result()
           if (result === null) return null
-          const lines = [
-            cleared() ? `Clears ${cleared()}` : null,
-            raw() ? 'Raw taps, round trip unmeasured' : null,
-          ].filter((line): line is string => line !== null)
           return {
             kind: 'rating',
             rating: Math.round(result.rating.rating),
             before: Math.round(result.rating.rating - result.ratingDelta),
-            source: ratingSource,
+            source: ratingSource(),
             settling: isProvisional(result.rating)
               ? PROVISIONAL_ATTEMPTS - result.rating.attempts
               : null,
@@ -461,7 +480,7 @@ export function ChartDrill(props: {
             })),
             // A rhythm is met or missed, never heard as another one.
             slips: [],
-            lines,
+            lines: rhythmPlateLines(cleared(), raw()),
           }
         },
         again: () => controller.start(),
@@ -488,9 +507,9 @@ export function ChartDrill(props: {
   return (
     <EarStage
       drillId="chart"
-      name="The Chart"
-      measures="Time · reading"
-      description={CHART_DESCRIPTION}
+      name={EAR_DRILLS.theChart}
+      measures={CHART_DRILL.measures({ faculty: EAR_DRILLS.facultyTime })}
+      description={CHART_DRILL.description}
       mode={phase() === 'idle' ? 'on the bench' : 'rating run'}
       progress={progress()}
       status={status()}
@@ -531,21 +550,16 @@ export function ChartDrill(props: {
           fallback={
             <>
               <PlayPad
-                label="Begin"
-                sub={`${controller.totalRounds} charts${
-                  lessonSet === null ? '' : ` · ${lessonSet.asks}`
-                }`}
+                label={EAR_STAGE.begin}
+                sub={beginLine()}
                 keycap="Space"
                 icon={<IconPlay size={20} />}
                 onClick={() => controller.start()}
               />
-              <Show when={lessonSet}>
-                {(set) => <ConsoleNote>{set().note}</ConsoleNote>}
+              <Show when={setNote()}>
+                {(note) => <ConsoleNote>{note()}</ConsoleNote>}
               </Show>
-              <ConsoleNote>
-                Your first tap anchors the bar, so a steady delay cancels itself
-                out.
-              </ConsoleNote>
+              <ConsoleNote>{RHYTHM_DRILLS.anchorNote}</ConsoleNote>
             </>
           }
         >
@@ -557,23 +571,23 @@ export function ChartDrill(props: {
               <TapPad
                 label={
                   phase() === 'answer'
-                    ? 'Tap'
+                    ? RHYTHM_DRILLS.padTap
                     : phase() === 'reveal'
                       ? take()?.correct === true
-                        ? 'Clean'
-                        : 'Not quite'
-                      : 'Read'
+                        ? RHYTHM_DRILLS.padClean
+                        : RHYTHM_DRILLS.padNotQuite
+                      : CHART_DRILL.padRead
                 }
                 sub={
                   phase() === 'answer'
-                    ? 'first tap starts your bar'
+                    ? RHYTHM_DRILLS.padFirstTap
                     : phase() === 'reveal'
                       ? parked()
                         ? undefined
-                        : 'next chart coming'
-                      : 'count-in'
+                        : CHART_DRILL.padNextChart
+                      : RHYTHM_DRILLS.padCountIn
                 }
-                keycap="Space"
+                keycap={RHYTHM_DRILLS.keySpace}
                 armed={phase() === 'answer'}
                 disabled={phase() !== 'answer'}
                 onTap={onTap}
@@ -595,7 +609,7 @@ export function ChartDrill(props: {
             <EndPlate
               kicker="Rating"
               value={String(Math.round(result().rating.rating))}
-              unit={ratingSource}
+              unit={ratingSource()}
               note={
                 <PlateDelta delta={result().ratingDelta} label="this run" />
               }

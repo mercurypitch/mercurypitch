@@ -14,6 +14,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DRAFT_LESSONS } from '@/features/lessons/kit/drafts'
 import { LESSON_COPY } from '@/features/lessons/kit/lesson-copy'
 import type { PageState } from '@/features/lessons/kit/publish'
 import { LESSONS, minutesSpan } from '@/features/lessons/kit/season'
@@ -413,6 +414,9 @@ describe('a lesson page', () => {
   })
 })
 
+/** The drafts with a film (kit/watch-pages.ts): Lesson 8 on 22 December 2026. */
+const DRAFT_FILMS = watchLessons().filter((n) => DRAFT_LESSONS[n] !== undefined)
+
 // Lessons 1 to 4 have films with watch pages (kit/watch-pages.ts); Lesson 5
 // is a draft with none.
 describe("a film's watch page", () => {
@@ -497,6 +501,30 @@ describe("a film's watch page", () => {
     ).toEqual(['/404'])
     expect(none?.status).toBe(404)
   })
+
+  it.each(DRAFT_FILMS)(
+    "holds draft Lesson %i's film back with the lesson, and serves it wherever the lesson is published",
+    async (n) => {
+      // Act: mercurypitch.com before and after the console publishes the
+      // lesson, then the dev site, which shows drafts. One gate at a time,
+      // since each one's console answers through the global fetch.
+      const waiting = await gate({ drafts: '0' }).ask(watchPath(n))
+      const live = await gate({
+        drafts: '0',
+        state: stateOf({ [n]: { published: true } }),
+      }).ask(watchPath(n))
+      const shown = await gate({ drafts: '1' }).ask(watchPath(n))
+
+      // Assert
+      expect(waiting?.status).toBe(404)
+      expect(waiting?.headers.get('X-Robots-Tag')).toBe('noindex')
+      expect((await page(waiting)).querySelector('video')).toBeNull()
+      for (const response of [live, shown]) {
+        expect(response?.status).toBe(200)
+        expect((await page(response)).querySelector('video#ep')).not.toBeNull()
+      }
+    },
+  )
 
   it("takes the hub's link to a held-back lesson's film with its lesson's", async () => {
     // Arrange
@@ -1268,6 +1296,22 @@ describe('the sitemap and llms.txt', () => {
     expect(text).not.toContain('/learn/01')
     expect(text).toContain('](https://mercurypitch.com/learn/02/watch):')
   })
+
+  it.each(DRAFT_FILMS)(
+    "list draft Lesson %i's film only once the lesson is published",
+    (n) => {
+      // Act
+      const held = asPage({})
+      const live = asPage({ [n]: { published: true } })
+
+      // Assert
+      const link = `https://mercurypitch.com${watchPath(n)}`
+      expect(editSitemap(sitemap, held)).not.toContain(link)
+      expect(editLlms(llms, held)).not.toContain(link)
+      expect(editSitemap(sitemap, live)).toContain(`<loc>${link}</loc>`)
+      expect(editLlms(llms, live)).toContain(`](${link}):`)
+    },
+  )
 
   it("put a live lesson's missing watch page back, in each file's own form", () => {
     // Arrange: the files without Lesson 1's watch page

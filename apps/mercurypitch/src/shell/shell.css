@@ -984,7 +984,9 @@
   overflow-x: hidden;
   overflow-x: clip;
   text-overflow: ellipsis;
-  margin-left: -6px;
+  /* The padding at the end is scrim alone, so it may lie under the gap and
+     the edge of the control after it: the name has that much more room. */
+  margin: 0 -12px 0 -6px;
   padding: 6px 12px;
   border-radius: 999px;
   background: radial-gradient(
@@ -993,6 +995,30 @@
     transparent
   );
   text-shadow: 0 1px 6px color-mix(in srgb, var(--bg-primary) 70%, transparent);
+}
+
+/* Three controls in the slot (Harmony's way of singing, its level and "?")
+   leave the name the least room of any bar, so they stand closer together and
+   the name closer to Back. On the narrowest phones every room's do. The pills
+   give way as well (LevelControl.module.css). */
+.mp-pushed--bleed .mp-pushed__end:has(> * > :nth-child(3)) {
+  gap: 5px;
+}
+
+.mp-pushed--bleed
+  .mp-pushed__bar:has(> .mp-pushed__end > * > :nth-child(3))
+  > .mp-pushed__title {
+  margin-left: -12px;
+}
+
+@media (max-width: 359px) {
+  .mp-pushed--bleed .mp-pushed__end {
+    gap: 5px;
+  }
+
+  .mp-pushed--bleed .mp-pushed__title {
+    margin-left: -12px;
+  }
 }
 
 .mp-pushed--bleed .mp-pushed__body,
@@ -1341,6 +1367,14 @@
 .mp-more-row__state {
   font: 400 13px/18px var(--font-body, sans-serif);
   color: var(--text-secondary);
+}
+
+/* A 320 px phone leaves this line 190 px, which the English fits and a
+   translation may not: there it takes a second line, never a cut. */
+@media (max-width: 359px) {
+  .mp-more-row__state {
+    white-space: normal;
+  }
 }
 
 /* Something new on the other side of the row, and nothing to count. */

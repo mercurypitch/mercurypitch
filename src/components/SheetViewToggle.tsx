@@ -4,6 +4,7 @@
 
 import type { Component } from 'solid-js'
 import { Music, MusicBoard } from '@/components/icons'
+import { PRACTICE_VIEW } from './practice-view.messages'
 import styles from './SheetViewToggle.module.css'
 
 interface SheetViewToggleProps {
@@ -17,7 +18,7 @@ export const SheetViewToggle: Component<SheetViewToggleProps> = (props) => {
     <div
       class={styles.toggle}
       role="group"
-      aria-label="Visualization view"
+      aria-label={PRACTICE_VIEW.views}
       data-tour="view.sheet-toggle"
     >
       <button
@@ -25,22 +26,22 @@ export const SheetViewToggle: Component<SheetViewToggleProps> = (props) => {
         class={styles.btn}
         classList={{ [styles.btnActive]: !props.active() }}
         aria-pressed={!props.active()}
-        title="Show the scrolling melody guide"
+        title={PRACTICE_VIEW.melodyTip}
         onClick={() => props.onToggle(false)}
       >
         <MusicBoard />
-        <span class={styles.label}>Melody</span>
+        <span class={styles.label}>{PRACTICE_VIEW.melody}</span>
       </button>
       <button
         type="button"
         class={styles.btn}
         classList={{ [styles.btnActive]: props.active() }}
         aria-pressed={props.active()}
-        title="Show standard music notation"
+        title={PRACTICE_VIEW.notationTip}
         onClick={() => props.onToggle(true)}
       >
         <Music />
-        <span class={styles.label}>Notation</span>
+        <span class={styles.label}>{PRACTICE_VIEW.notation}</span>
       </button>
     </div>
   )

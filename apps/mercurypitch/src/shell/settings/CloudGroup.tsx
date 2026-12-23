@@ -24,17 +24,19 @@
 
 import type { JSX } from 'solid-js'
 import { createSignal, onCleanup, onMount, Show } from 'solid-js'
+import { CLOUD_OFFER } from '@/features/karaoke-room/cloud-offer.cloud.messages'
 import { askBeforeOffering, openCloudOffer, } from '@/features/karaoke-room/cloud-offer-store'
-import { CLOUD_OFFER_TITLE } from '@/features/karaoke-room/CloudOffer'
 import { awaitSubscription, CLOUD_NAME, karaokeSongs, refreshKaraokeSongs, restoreNote, songsOnTheWay, songsOptionRow, subscriptionStatusLine, } from '@/features/karaoke-room/karaoke-songs'
+import { KARAOKE_SONGS } from '@/features/karaoke-room/karaoke-songs.cloud.messages'
 import { nativeShellApi } from '@/stores/native-shell-store'
 import { CardIcon, CloudIcon, ExternalIcon, NoteGlyphIcon, RefreshIcon, } from '../icons'
-import type { ManagePage } from './cloud-manage'
-import { MANAGE_LABEL, managePage, openManagePage } from './cloud-manage'
+import { CLOUD_GROUP } from './cloud-group.cloud.messages'
+import type { GroupNote, ManagePage } from './cloud-manage'
+import { managePage, openManagePage } from './cloud-manage'
 import { SettingsGroup, SettingsRow } from './SettingsList'
 
 export function CloudGroup(): JSX.Element {
-  const [note, setNote] = createSignal<string | null>(null)
+  const [note, setNote] = createSignal<GroupNote | null>(null)
   const [asking, setAsking] = createSignal(false)
   let live = true
   onCleanup(() => {
@@ -69,7 +71,7 @@ export function CloudGroup(): JSX.Element {
       api === undefined
         ? 'unavailable'
         : await api.restore().catch(() => 'failed' as const)
-    if (live) setNote(restoreNote(outcome))
+    if (live) setNote({ read: () => restoreNote(outcome) })
     if (outcome === 'restored') {
       // The first read is the press's own, so it goes even while the API is
       // out of reach; the asks after it wait on the store's word.
@@ -94,7 +96,7 @@ export function CloudGroup(): JSX.Element {
           label={subscriptionStatusLine(karaokeSongs())}
           sub={
             karaokeSongs().subscribed
-              ? `${karaokeSongs().perPeriod} songs a month`
+              ? KARAOKE_SONGS.perMonth(karaokeSongs().perPeriod)
               : undefined
           }
         />
@@ -112,8 +114,8 @@ export function CloudGroup(): JSX.Element {
           <SettingsRow
             id="cloud-plan"
             icon={<CloudIcon />}
-            label="See the plan"
-            sub={CLOUD_OFFER_TITLE}
+            label={CLOUD_GROUP.seePlan}
+            sub={CLOUD_OFFER.title}
             onPress={() => {
               if (!asking()) void seePlan()
             }}
@@ -124,7 +126,7 @@ export function CloudGroup(): JSX.Element {
             <SettingsRow
               id="cloud-manage"
               icon={<ExternalIcon />}
-              label={MANAGE_LABEL}
+              label={CLOUD_GROUP.manage}
               onPress={() => void openManage(open())}
             />
           )}
@@ -132,14 +134,14 @@ export function CloudGroup(): JSX.Element {
         <SettingsRow
           id="cloud-restore"
           icon={<RefreshIcon />}
-          label="Restore purchase"
+          label={CLOUD_OFFER.restorePurchase}
           onPress={() => void restore()}
         />
       </SettingsGroup>
       <Show when={note()}>
         {(said) => (
           <p class="mp-set__caption" role="status">
-            {said()}
+            {said().read()}
           </p>
         )}
       </Show>

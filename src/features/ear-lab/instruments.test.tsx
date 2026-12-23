@@ -12,12 +12,13 @@
 import { cleanup, render } from '@solidjs/testing-library'
 import { afterEach, describe, expect, it } from 'vitest'
 import { STACK_BANK } from '@/lib/ear/banks'
+import { withLocale } from '@/lib/i18n/testing'
 import { recordThresholdReading, resetEarLabStore, } from '@/stores/ear-lab-store'
 import styles from './EarInstruments.module.css'
 import { EscapementLattice } from './EscapementLattice'
 import { GearTrain } from './GearTrain'
 import { IndexArc } from './IndexArc'
-import { instrumentReading, INSTRUMENTS } from './instruments'
+import { dateLabel, instrumentReading, INSTRUMENTS } from './instruments'
 import { StylusTrace } from './StylusTrace'
 
 afterEach(cleanup)
@@ -345,6 +346,14 @@ describe('IndexArc', () => {
     expect(svg.getAttribute('aria-label')).toBe(
       'Index arc swept 7 semitones from the root: Perfect 5th',
     )
+  })
+})
+
+describe('dateLabel', () => {
+  it('writes the day in the language the app shows', () => {
+    const sealed = new Date(2026, 11, 17, 12).getTime()
+    expect(dateLabel(sealed)).toBe('Dec 17')
+    expect(withLocale('es', () => dateLabel(sealed))).toBe('17 dic')
   })
 })
 

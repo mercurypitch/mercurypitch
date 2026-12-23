@@ -21,14 +21,8 @@ import type { PauseLayout, PauseScreen } from './pause-screen'
 import { knobX, pauseLayout, pauseScreenOf, pauseTimes } from './pause-screen'
 import type { CapsuleSprite, Sprite, SpriteCache } from './sprites'
 import { roundedPath, stampCapsule, verticalGradient } from './sprites'
-
-/** The words, in the app's plain voice. */
-export const PAUSE_WORDS = {
-  paused: 'Paused',
-  ready: 'Ready to sing',
-  next: 'Next line',
-  press: 'Press play on your phone to start',
-} as const
+import type { TvStageWords } from './stage-words'
+import { stageLine } from './stage-words'
 
 const COLORS = {
   label: '#ffc15a',
@@ -298,16 +292,13 @@ function drawWords(
   ctx: CanvasRenderingContext2D,
   place: PauseLayout,
   screen: PauseScreen,
+  words: TvStageWords | undefined,
 ): void {
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
   ctx.font = stageFont(700, place.label.px)
   ctx.fillStyle = COLORS.label
-  ctx.fillText(
-    screen.kind === 'ready' ? PAUSE_WORDS.ready : PAUSE_WORDS.paused,
-    place.label.x,
-    place.label.y,
-  )
+  ctx.fillText(stageLine(words, screen.kind), place.label.x, place.label.y)
   ctx.font = stageFont(700, place.title.px)
   ctx.fillStyle = COLORS.title
   ctx.fillText(
@@ -319,13 +310,14 @@ function drawWords(
   ctx.font = stageFont(600, line.px)
   if (screen.kind === 'ready') {
     ctx.fillStyle = COLORS.line
-    ctx.fillText(PAUSE_WORDS.press, line.x, line.y)
+    ctx.fillText(stageLine(words, 'press'), line.x, line.y)
     return
   }
   if (screen.next === null) return
   ctx.fillStyle = COLORS.quiet
-  ctx.fillText(PAUSE_WORDS.next, line.x, line.y)
-  const indent = ctx.measureText(PAUSE_WORDS.next).width + line.px * 0.6
+  const label = stageLine(words, 'next')
+  ctx.fillText(label, line.x, line.y)
+  const indent = ctx.measureText(label).width + line.px * 0.6
   ctx.fillStyle = COLORS.line
   ctx.fillText(
     fitText(ctx, screen.next, line.width - indent),
@@ -397,7 +389,7 @@ export function drawPauseScreen(
   }
   ctx.globalAlpha = screen.shown ** 1.5
   ctx.translate(0, Math.round((1 - screen.shown) * place.rise))
-  drawWords(ctx, place, screen)
+  drawWords(ctx, place, screen, state.words)
   if (screen.duration > 0) {
     drawBar(
       ctx,

@@ -16,6 +16,7 @@
 
 import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'
+import { LEGEND_EPITHETS } from './legend-epithets.messages'
 
 interface Star {
   x: number
@@ -60,9 +61,16 @@ const AMBIENT: Star[] = Array.from({ length: 30 }, (_, i) => {
   }
 })
 
+/**
+ * Each legend's art, by the singer's name. The epithet is a message
+ * (legend-epithets.messages.ts), read in the app's language as it is asked
+ * for: copy an entry with its getter, never by a spread.
+ */
 export const LEGENDS: Record<string, LegendArt> = {
   'Elvis Presley': {
-    epithet: 'The King of Rock and Roll',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('elvis-presley')
+    },
     imageSrc: '/legends/elvis.webp',
     silhouette: [
       // Towering pompadour swept up and back.
@@ -90,7 +98,9 @@ export const LEGENDS: Record<string, LegendArt> = {
   },
 
   'Frank Sinatra': {
-    epithet: 'Ol’ Blue Eyes',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('frank-sinatra')
+    },
     imageSrc: '/legends/sinatra.webp',
     silhouette: [
       // Fedora: crown + wide brim (tilted, the way he wore it).
@@ -117,7 +127,9 @@ export const LEGENDS: Record<string, LegendArt> = {
   // public/legends/. The vector constellation stays as the fallback for any
   // legend without an image.
   'Freddie Mercury': {
-    epithet: 'Champion of the mic stand',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('freddie-mercury')
+    },
     imageSrc: '/legends/freddie.webp',
     silhouette: [
       // Short hair cap.
@@ -141,7 +153,9 @@ export const LEGENDS: Record<string, LegendArt> = {
   },
 
   'Johnny Cash': {
-    epithet: 'The Man in Black',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('johnny-cash')
+    },
     imageSrc: '/legends/johnny-cash.webp',
     silhouette: [
       // Side-swept hair.
@@ -162,7 +176,9 @@ export const LEGENDS: Record<string, LegendArt> = {
   },
 
   'Barry White': {
-    epithet: 'The Walrus of Love',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('barry-white')
+    },
     imageSrc: '/legends/barry-white.webp',
     silhouette: [
       // Short hair.
@@ -189,7 +205,9 @@ export const LEGENDS: Record<string, LegendArt> = {
   },
 
   'Amy Winehouse': {
-    epithet: 'The beehive & the blues',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('amy-winehouse')
+    },
     imageSrc: '/legends/amy-winehouse.webp',
     silhouette: [
       // Towering beehive.
@@ -216,7 +234,9 @@ export const LEGENDS: Record<string, LegendArt> = {
   },
 
   Cher: {
-    epithet: 'The Goddess of Pop',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('cher')
+    },
     imageSrc: '/legends/cher.webp',
     silhouette: [
       // Very long, straight, centre-parted hair.
@@ -239,7 +259,9 @@ export const LEGENDS: Record<string, LegendArt> = {
   },
 
   Adele: {
-    epithet: 'Voice like rolling thunder',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('adele')
+    },
     imageSrc: '/legends/adele.webp',
     silhouette: [
       // Voluminous 60s bouffant, side-swept.
@@ -263,7 +285,9 @@ export const LEGENDS: Record<string, LegendArt> = {
   },
 
   'Whitney Houston': {
-    epithet: 'The Voice',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('whitney-houston')
+    },
     imageSrc: '/legends/whitney-houston.webp',
     silhouette: [
       // Big, voluminous 80s curls.
@@ -290,7 +314,9 @@ export const LEGENDS: Record<string, LegendArt> = {
   },
 
   'Bruce Dickinson': {
-    epithet: 'The air-raid siren',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('bruce-dickinson')
+    },
     imageSrc: '/legends/bruce-dickinson.webp',
     silhouette: [
       // Wild long metal hair.
@@ -313,7 +339,9 @@ export const LEGENDS: Record<string, LegendArt> = {
   },
 
   'Kurt Cobain': {
-    epithet: 'The voice of a generation',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('kurt-cobain')
+    },
     imageSrc: '/legends/kurt-cobain.webp',
     silhouette: [
       // Chin-length curtains of messy hair framing the face.
@@ -334,7 +362,9 @@ export const LEGENDS: Record<string, LegendArt> = {
   },
 
   'David Bowie': {
-    epithet: 'The Starman',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('david-bowie')
+    },
     imageSrc: '/legends/david-bowie.webp',
     silhouette: [
       // Spiky Ziggy mullet.
@@ -357,7 +387,9 @@ export const LEGENDS: Record<string, LegendArt> = {
   },
 
   'Mariah Carey': {
-    epithet: 'Queen of the whistle note',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('mariah-carey')
+    },
     imageSrc: '/legends/mariah-carey.webp',
     silhouette: [
       // Long cascading waves framing the face.
@@ -384,7 +416,9 @@ export const LEGENDS: Record<string, LegendArt> = {
   },
 
   'Celine Dion': {
-    epithet: 'My heart will go on',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('celine-dion')
+    },
     imageSrc: '/legends/celine-dion.webp',
     silhouette: [
       // Short, elegant hair.
@@ -410,7 +444,9 @@ export const LEGENDS: Record<string, LegendArt> = {
   // in a type to one of a pair; Baritone alone had four. Same Style A
   // recipe, same 928x1152 masters.
   'Michael Jackson': {
-    epithet: 'The King of Pop',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('michael-jackson')
+    },
     imageSrc: '/legends/michael-jackson.webp',
     silhouette: [
       // Fedora: crown + brim, worn low.
@@ -440,7 +476,9 @@ export const LEGENDS: Record<string, LegendArt> = {
   },
 
   Prince: {
-    epithet: 'His Purple Majesty',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('prince')
+    },
     imageSrc: '/legends/prince.webp',
     silhouette: [
       // High curled hair.
@@ -471,7 +509,9 @@ export const LEGENDS: Record<string, LegendArt> = {
   },
 
   'Luciano Pavarotti': {
-    epithet: 'The tenor of tenors',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('luciano-pavarotti')
+    },
     imageSrc: '/legends/pavarotti.webp',
     silhouette: [
       // Full beard.
@@ -498,7 +538,9 @@ export const LEGENDS: Record<string, LegendArt> = {
   },
 
   'Aretha Franklin': {
-    epithet: 'The Queen of Soul',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('aretha-franklin')
+    },
     imageSrc: '/legends/aretha-franklin.webp',
     silhouette: [
       // Tall bouffant.
@@ -524,7 +566,9 @@ export const LEGENDS: Record<string, LegendArt> = {
   },
 
   'Louis Armstrong': {
-    epithet: 'Satchmo',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('louis-armstrong')
+    },
     imageSrc: '/legends/louis-armstrong.webp',
     silhouette: [
       // Bow tie.
@@ -553,7 +597,9 @@ export const LEGENDS: Record<string, LegendArt> = {
   },
 
   'Nina Simone': {
-    epithet: 'The High Priestess of Soul',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('nina-simone')
+    },
     imageSrc: '/legends/nina-simone.webp',
     silhouette: [
       // Sculpted high hair.
@@ -581,7 +627,9 @@ export const LEGENDS: Record<string, LegendArt> = {
   },
 
   'Ariana Grande': {
-    epithet: 'The ponytail and the whistle register',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('ariana-grande')
+    },
     imageSrc: '/legends/ariana-grande.webp',
     silhouette: [
       // The high ponytail: gathered crown, then the fall down the back.
@@ -607,61 +655,81 @@ export const LEGENDS: Record<string, LegendArt> = {
   },
 
   'Édith Piaf': {
-    epithet: 'The Little Sparrow',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('edith-piaf')
+    },
     imageSrc: '/legends/edith-piaf.webp',
     stars: [],
   },
 
   'Umm Kulthum': {
-    epithet: 'The Star of the East',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('umm-kulthum')
+    },
     imageSrc: '/legends/umm-kulthum.webp',
     stars: [],
   },
 
   'Nusrat Fateh Ali Khan': {
-    epithet: 'The King of Qawwali',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('nusrat-fateh-ali-khan')
+    },
     imageSrc: '/legends/nusrat-fateh-ali-khan.webp',
     stars: [],
   },
 
   'Miriam Makeba': {
-    epithet: 'Mama Africa',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('miriam-makeba')
+    },
     imageSrc: '/legends/miriam-makeba.webp',
     stars: [],
   },
 
   'Billie Holiday': {
-    epithet: 'Lady Day',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('billie-holiday')
+    },
     imageSrc: '/legends/billie-holiday.webp',
     stars: [],
   },
 
   'Paul Robeson': {
-    epithet: 'The voice that carried freedom',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('paul-robeson')
+    },
     imageSrc: '/legends/paul-robeson.webp',
     stars: [],
   },
 
   'Dolly Parton': {
-    epithet: 'The Queen of Country',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('dolly-parton')
+    },
     imageSrc: '/legends/dolly-parton.webp',
     stars: [],
   },
 
   'PJ Harvey': {
-    epithet: 'The shape-shifting rock voice',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('pj-harvey')
+    },
     imageSrc: '/legends/pj-harvey.webp',
     stars: [],
   },
 
   'Patti Smith': {
-    epithet: 'The Punk Poet Laureate',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('patti-smith')
+    },
     imageSrc: '/legends/patti-smith.webp',
     stars: [],
   },
 
   'Lady Gaga': {
-    epithet: 'The shape-shifting pop voice',
+    get epithet(): string {
+      return LEGEND_EPITHETS.epithet('lady-gaga')
+    },
     imageSrc: '/legends/lady-gaga.webp',
     stars: [],
   },
@@ -669,7 +737,9 @@ export const LEGENDS: Record<string, LegendArt> = {
 
 /** Generic silhouette used until a specific legend's constellation is authored. */
 const FALLBACK: LegendArt = {
-  epithet: 'A voice you share the sky with',
+  get epithet(): string {
+    return LEGEND_EPITHETS.none
+  },
   silhouette: ['M82,66 C82,50 138,50 138,66 C138,56 108,52 82,66 Z'],
   stars: [
     { x: 96, y: 108, dim: true },
@@ -753,7 +823,7 @@ export const LegendCaricature: Component<{
       class={`mirror-legend-svg ${props.class ?? ''}`}
       viewBox="0 0 220 280"
       role="img"
-      aria-label={`Constellation portrait of ${props.legend}`}
+      aria-label={LEGEND_EPITHETS.portrait({ name: props.legend })}
     >
       <defs>
         <linearGradient id="mlg-body" x1="0" y1="0" x2="0" y2="1">

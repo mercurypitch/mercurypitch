@@ -216,10 +216,15 @@ export function initSing(
     )
   }
 
-  /** Stops what plays, its lights out; the take, if one runs, carries on. */
-  function quiet(): void {
+  /** Drops every light still to come: a play that has ended, heard or cut short, lights nothing more. */
+  function clearTimers(): void {
     timers.forEach((id) => window.clearTimeout(id))
     timers = []
+  }
+
+  /** Stops what plays, its lights out; the take, if one runs, carries on. */
+  function quiet(): void {
+    clearTimers()
     const r = run
     run = null
     r?.stop()
@@ -240,7 +245,7 @@ export function initSing(
     const heard = await r.done
     if (run !== r) return false
     run = null
-    timers = []
+    clearTimers()
     staff.light(null)
     NowPlaying.release(quiet)
     return heard

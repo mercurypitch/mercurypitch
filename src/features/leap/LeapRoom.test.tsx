@@ -3,11 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as SpeechModule from '@/components/room-kit/merc-speech'
 import type * as CaptureModule from '@/components/room-kit/useExerciseCapture'
 import { midiToF0 } from '@/lib/glass/test-frames'
+import { setAppLocale } from '@/lib/i18n/locale'
+import { withLocale } from '@/lib/i18n/testing'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import type { PhraseNote } from '@/lib/sequence/sequence-engine'
 import { setExerciseLevel } from '@/stores/exercise-level'
 import type * as LeapStoreModule from '@/stores/leap-store'
+import { plainEnglishAcross } from '@/tests/helpers/pseudo-rich'
+import { DEMO_CUES, demoCueText } from './demo/demo-cues'
 import { BETWEEN_ROUNDS_MS, LEAP_ROUNDS } from './leap-rules'
+import { createLeapLines, LEAP_LINES } from './merc-lines'
 
 // ── A capture the test feeds by hand ────────────────────────────
 
@@ -429,5 +434,100 @@ describe('Leap', () => {
     await startRun()
     expect(phase()).toBe('blocked')
     expect(screen.getByTestId('leap-retry')).toBeTruthy()
+  })
+
+  describe('in the pseudo-language', () => {
+    // Every word Leap writes itself comes through the language layer
+    // (leap.messages.ts, merc-lines.messages.ts, demo-cues.messages.ts),
+    // and so does every word of the room kit it shows. What a
+    // pseudo-language page still shows in plain English is the titles of
+    // the songs that open on a leap, which are names and stay as they are.
+    // Note names never change, and the sweep lets them through. The level's
+    // note under the count and a row's count draw their values as text of
+    // their own, as the screen always has, so each is read as the one line
+    // it is.
+    const PSEUDO = /^⟦.*⟧$/su
+    const SONGS = [
+      'Here Comes the Bride',
+      'Twinkle, Twinkle, Little Star',
+      'My Bonnie Lies over the Ocean',
+    ]
+    const LINES =
+      '[data-testid="leap-result-level"], [data-testid="leap-row"] [class*="count"]'
+    const left = (): string[] =>
+      plainEnglishAcross(document.body, LINES, { names: SONGS })
+
+    beforeEach(() => {
+      setAppLocale('en-XA')
+    })
+
+    it("shows the room, a run leap by leap and its result in the layer's words", async () => {
+      render(() => <LeapRoom onDone={() => undefined} />)
+      expect(left()).toEqual([])
+
+      await startRun()
+      const during: string[] = []
+      for (let round = 0; round < LEAP_ROUNDS; round++) {
+        during.push(...left())
+        const [from, to] = lastCall()
+        toTurn()
+        expect(screen.getByTestId('leap-lamp').textContent).toMatch(PSEUDO)
+        during.push(...left())
+        if (round === 1) {
+          run(10_200)
+          during.push(...left())
+          run(2_000 + 700 + 400)
+          continue
+        }
+        singing(from)
+        run(450)
+        singing(to)
+        run(500)
+        during.push(...left())
+        silent()
+        run(BETWEEN_ROUNDS_MS)
+      }
+      expect(during).toEqual([])
+      expect(phase()).toBe('result')
+      expect(screen.getByTestId('leap-detail').textContent).toMatch(PSEUDO)
+      expect(left()).toEqual([])
+
+      fireEvent.click(screen.getAllByTestId('leap-row')[0])
+      await settle()
+      expect(
+        screen.getAllByTestId('leap-row')[0].getAttribute('aria-label'),
+      ).toMatch(PSEUDO)
+      expect(left()).toEqual([])
+    })
+
+    it("reads the demo's tooltips in the language shown", () => {
+      expect(
+        DEMO_CUES.map((cue) => demoCueText(cue.id)).filter(
+          (text) => !PSEUDO.test(text),
+        ),
+      ).toEqual([])
+    })
+
+    it("reads Merc's lines in the language shown, each keeping its id", () => {
+      const read = (): string[][] =>
+        Object.values(LEAP_LINES).flatMap((lines) =>
+          lines.map((line) => [line.id, line.text]),
+        )
+      const shown = read()
+      const english = withLocale('en', read)
+      expect(shown.map(([id]) => id)).toEqual(english.map(([id]) => id))
+      expect(shown.filter(([, text]) => !PSEUDO.test(text))).toEqual([])
+      // A missed line's words are picked by the way, its notes filled in.
+      expect(
+        createLeapLines(() => 0).line('missed', {
+          from: 'D4',
+          note: 'G3',
+          way: 'down',
+        }),
+      ).toEqual({
+        id: 'missed-listen',
+        text: expect.stringMatching(/^⟦[^⟧]*D4[^⟧]*G3[^⟧]*⟧$/su),
+      })
+    })
   })
 })

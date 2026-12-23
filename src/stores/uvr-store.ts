@@ -1434,6 +1434,25 @@ export function setUvrSessionProvider(
 }
 
 /**
+ * Give a song its identity after the fact (song-identity-service.ts), durably.
+ * Never replaces one already set: other devices may hold the song under it.
+ */
+export async function setUvrSessionFileHash(
+  sessionId: string,
+  fileHash: string,
+): Promise<boolean> {
+  const session = getUvrSession(sessionId)
+  if (session === undefined || deletedSessionIds.has(sessionId)) return false
+  if (session.fileHash !== undefined && session.fileHash !== '') {
+    return session.fileHash === fileHash
+  }
+  const updated: UvrSession = { ...session, fileHash }
+  updateSessionCache(updated)
+  setCurrentSessionIfActive(updated)
+  return persistSessionDurable(updated)
+}
+
+/**
  * Record how many chunks a local separation runs in, for the processing view.
  *
  * A new object, and only this session's row, as every setter here does. The
@@ -1681,8 +1700,8 @@ export function deleteUvrSession(sessionId: string): Promise<boolean> {
 /**
  * Delete all UVR sessions and their dependent data (cache + DB).
  *
- * Removes the session records AND everything keyed off them — stem audio
- * blobs, stem fingerprints, lyrics, and whisper transcriptions — so no
+ * Removes the session records AND everything keyed off them (stem audio
+ * blobs, stem fingerprints, notes, lyrics, and whisper transcriptions), so no
  * orphaned rows are left behind in IndexedDB. Session *groups* are kept but
  * emptied (use deleteAllSessionGroups to remove the groups themselves).
  */

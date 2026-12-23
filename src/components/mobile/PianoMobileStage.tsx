@@ -18,7 +18,9 @@ import { MicSparkleIcon } from '@/components/mobile/icons'
 import { OptionRow, OptionSection, OptionsSheet, } from '@/components/mobile/OptionsSheet'
 import { Scrubber } from '@/components/mobile/Scrubber'
 import { TransportBar } from '@/components/mobile/TransportBar'
+import { PIANO_ROOM } from '@/components/piano/piano-room.messages'
 import { BusyLink } from '@/components/shared/BusyLink'
+import { INSTRUMENT_BAR } from '@/components/shared/control-bar/instrument-bar.messages'
 import { MidiSongSelectModal } from '@/components/shared/MidiSongSelectModal'
 import { MidiTrackPickerModal } from '@/components/shared/MidiTrackPickerModal'
 import type { useFallingNotesController } from '@/features/falling-notes/useFallingNotesController'
@@ -26,12 +28,13 @@ import type { PianoPerformanceRuntime } from '@/features/piano/runtime/piano-per
 import launchStyles from '@/features/piano-night/PianoNightLaunch.module.css'
 import { PIANO_NIGHT_PATH } from '@/features/piano-night/route'
 import { haptics } from '@/lib/haptics'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { shownMelodyName } from '@/lib/saved-names'
 import type { MidiSongPicker } from '@/lib/use-midi-song-picker'
 import { webMidiAvailable } from '@/lib/web-midi'
 import { showNotification } from '@/stores'
 import { selectedSongName } from '@/stores/falling-notes-store'
-import { savedMidiSongs } from '@/stores/saved-midi-songs-store'
 import styles from './PianoMobileStage.module.css'
 import stageStyles from './SingingMobileStage.module.css'
 
@@ -67,7 +70,11 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
   const paused = (): boolean => performance.transport.phase() === 'paused'
 
   const playPauseLabel = (): string =>
-    playing() ? 'Pause' : paused() ? 'Resume' : 'Play'
+    playing()
+      ? INSTRUMENT_BAR.pause
+      : paused()
+        ? INSTRUMENT_BAR.resume
+        : INSTRUMENT_BAR.play
 
   const onPlayPause = (): void => {
     haptics.tapLight()
@@ -87,18 +94,19 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
     } else {
       void fn.startMic().then((ok) => {
         if (!ok) {
-          showNotification(
-            'Microphone unavailable. Check permissions or the selected input device.',
-            'error',
-          )
+          showNotification(INSTRUMENT_BAR.micUnavailable, 'error')
         }
       })
     }
   }
 
+  /** The tempo as the chip and the options show it, in whole beats. */
+  const tempo = (): number =>
+    Math.round(performance.transport.timeline.tempoBpm())
+
   const songLabel = (): string => {
     const name = selectedSongName()
-    return name !== '' ? name : 'Pick a song'
+    return name !== '' ? shownMelodyName(name) : PIANO_ROOM.pickSong
   }
 
   return (
@@ -108,10 +116,12 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
         <button
           class={stageStyles.chip}
           onClick={() => setOptionsOpen(true)}
-          aria-label="Tempo and playback options"
+          aria-label={PIANO_ROOM.tempoChipName}
         >
-          {Math.round(performance.transport.timeline.tempoBpm())} BPM ·{' '}
-          {fn.zoomPercent()}%
+          {withSlots(PIANO_ROOM.tempoChip(slots('bpm', 'zoom')), {
+            bpm: tempo,
+            zoom: fn.zoomPercent,
+          })}
         </button>
         <button
           classList={{
@@ -119,7 +129,7 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
             [stageStyles.chipAccent]: true,
           }}
           onClick={() => props.picker.setIsModalOpen(true)}
-          aria-label="Choose a song"
+          aria-label={PIANO_ROOM.chooseSong}
           data-tour="piano-songs"
         >
           ♪ {songLabel()}
@@ -175,8 +185,10 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
             [stageStyles.micOn]: fn.isMicActive(),
           }}
           onClick={onMicToggle}
-          title={fn.isMicActive() ? 'Stop the mic' : 'Sing the notes'}
-          aria-label={fn.isMicActive() ? 'Stop the mic' : 'Start the mic'}
+          title={fn.isMicActive() ? PIANO_ROOM.stopMic : PIANO_ROOM.singNotes}
+          aria-label={
+            fn.isMicActive() ? PIANO_ROOM.stopMic : PIANO_ROOM.startMic
+          }
           aria-pressed={fn.isMicActive()}
           data-tour="piano-transport"
         >
@@ -204,8 +216,8 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
               [stageStyles.stopBtn]: true,
             }}
             onClick={performance.transport.stop}
-            title="Stop"
-            aria-label="Stop"
+            title={INSTRUMENT_BAR.stop}
+            aria-label={INSTRUMENT_BAR.stop}
           >
             <span class={stageStyles.stopGlyph} />
           </button>
@@ -217,11 +229,11 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
             [styles.labelsOn]: fn.showNoteLabels(),
           }}
           onClick={() => fn.toggleNoteLabels()}
-          title="Note labels"
-          aria-label="Toggle note labels"
+          title={PIANO_ROOM.noteLabels}
+          aria-label={INSTRUMENT_BAR.toggleNoteLabels}
           aria-pressed={fn.showNoteLabels()}
         >
-          Labels
+          {PIANO_ROOM.labels}
         </button>
 
         <button
@@ -230,8 +242,8 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
             [stageStyles.moreBtn]: true,
           }}
           onClick={() => setOptionsOpen(true)}
-          title="Practice options"
-          aria-label="Practice options"
+          title={PIANO_ROOM.options}
+          aria-label={PIANO_ROOM.options}
           data-tour="piano-options"
         >
           <span class={stageStyles.moreGlyph}>
@@ -250,7 +262,7 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
       <OptionsSheet
         isOpen={optionsOpen()}
         close={() => setOptionsOpen(false)}
-        ariaLabel="Practice options"
+        ariaLabel={PIANO_ROOM.options}
       >
         {/* The whole section goes with the chip in a native build: the
             door is the one row it holds. */}
@@ -275,10 +287,8 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
           </OptionSection>
         )}
 
-        <OptionSection label="Playback">
-          <OptionRow
-            label={`Tempo ${Math.round(performance.transport.timeline.tempoBpm())} BPM`}
-          >
+        <OptionSection label={PIANO_ROOM.playback}>
+          <OptionRow label={PIANO_ROOM.tempo({ bpm: tempo() })}>
             <input
               type="range"
               min="40"
@@ -290,7 +300,7 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
               }
             />
           </OptionRow>
-          <OptionRow label="Speed">
+          <OptionRow label={PIANO_ROOM.speed}>
             <select
               class="dropdown-select-style"
               value={String(performance.transport.speed())}
@@ -303,7 +313,7 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
               </For>
             </select>
           </OptionRow>
-          <OptionRow label="Play mode">
+          <OptionRow label={PIANO_ROOM.playMode}>
             <select
               class="dropdown-select-style"
               value={fn.pianoPlayMode()}
@@ -314,13 +324,16 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
                 if (mode === 'repeat') fn.setPianoCurrentCycle(1)
               }}
             >
-              <option value="once">Once</option>
-              <option value="repeat">Repeat</option>
+              <option value="once">{PIANO_ROOM.once}</option>
+              <option value="repeat">{PIANO_ROOM.repeat}</option>
             </select>
           </OptionRow>
           <Show when={fn.pianoPlayMode() === 'repeat'}>
             <OptionRow
-              label={`Cycles (${fn.pianoCurrentCycle()}/${fn.pianoRepeatCycles()})`}
+              label={PIANO_ROOM.cycles({
+                cycle: fn.pianoCurrentCycle(),
+                cycles: fn.pianoRepeatCycles(),
+              })}
             >
               <button
                 class={stageStyles.stepBtn}
@@ -329,7 +342,7 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
                     Math.max(1, fn.pianoRepeatCycles() - 1),
                   )
                 }
-                aria-label="Fewer cycles"
+                aria-label={PIANO_ROOM.fewerCycles}
               >
                 −
               </button>
@@ -341,13 +354,13 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
                 onClick={() =>
                   fn.setPianoRepeatCycles(fn.pianoRepeatCycles() + 1)
                 }
-                aria-label="More cycles"
+                aria-label={PIANO_ROOM.moreCycles}
               >
                 +
               </button>
             </OptionRow>
           </Show>
-          <OptionRow label={`Volume ${props.volume()}%`}>
+          <OptionRow label={PIANO_ROOM.volume({ volume: props.volume() })}>
             <input
               type="range"
               min="0"
@@ -361,8 +374,8 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
           </OptionRow>
         </OptionSection>
 
-        <OptionSection label="Display">
-          <OptionRow label="Note labels">
+        <OptionSection label={PIANO_ROOM.display}>
+          <OptionRow label={PIANO_ROOM.noteLabels}>
             <button
               classList={{
                 [stageStyles.toggle]: true,
@@ -371,23 +384,23 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
               onClick={() => fn.toggleNoteLabels()}
               role="switch"
               aria-checked={fn.showNoteLabels()}
-              aria-label="Note labels"
+              aria-label={PIANO_ROOM.noteLabels}
             >
               <i />
             </button>
           </OptionRow>
-          <OptionRow label={`Zoom ${fn.zoomPercent()}%`}>
+          <OptionRow label={PIANO_ROOM.zoom({ zoom: fn.zoomPercent() })}>
             <button
               class={stageStyles.stepBtn}
               onClick={() => fn.zoomOut()}
-              aria-label="Zoom out"
+              aria-label={INSTRUMENT_BAR.zoomOut}
             >
               −
             </button>
             <button
               class={stageStyles.stepBtn}
               onClick={() => fn.zoomIn()}
-              aria-label="Zoom in"
+              aria-label={INSTRUMENT_BAR.zoomIn}
             >
               +
             </button>
@@ -400,8 +413,8 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
             only where the web view can ask for a keyboard (Android's can).
             The web draws it in every browser, as it always has. */}
         {IS_NATIVE_BUILD && !webMidiAvailable() ? null : (
-          <OptionSection label="Input">
-            <OptionRow label="MIDI keyboard">
+          <OptionSection label={PIANO_ROOM.input}>
+            <OptionRow label={PIANO_ROOM.midiKeyboard}>
               <button
                 classList={{
                   [stageStyles.toggle]: true,
@@ -413,22 +426,22 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
                 }}
                 role="switch"
                 aria-checked={fn.midiConnected()}
-                aria-label="MIDI keyboard"
+                aria-label={PIANO_ROOM.midiKeyboard}
               >
                 <i />
               </button>
             </OptionRow>
             <Show when={fn.midiDevices().length > 0}>
-              <OptionRow label="MIDI input">
+              <OptionRow label={PIANO_ROOM.midiInput}>
                 <select
                   class="dropdown-select-style"
                   value={fn.selectedMidiInputId() ?? ''}
-                  aria-label="MIDI input device"
+                  aria-label={INSTRUMENT_BAR.midiDevice}
                   onChange={(event) =>
                     fn.selectMidiInput(event.currentTarget.value || null)
                   }
                 >
-                  <option value="">No MIDI input</option>
+                  <option value="">{INSTRUMENT_BAR.noMidiInput}</option>
                   <For each={fn.midiDevices()}>
                     {(device) => (
                       <option value={device.id}>{device.name}</option>
@@ -459,7 +472,7 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
         <MidiSongSelectModal
           prefix="fn"
           melodies={props.picker.melodies}
-          savedSongs={savedMidiSongs}
+          savedSongs={props.picker.importedSongs}
           selectedId={props.picker.selectedId}
           onClose={() => props.picker.setIsModalOpen(false)}
           onPickMelody={(id) => {
@@ -488,7 +501,7 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
             setPendingBackingIds={props.picker.setPendingBackingIds}
             onApply={props.picker.applyTrackSelection}
             onClose={() => props.picker.setTrackModalSong(null)}
-            scoreHint="the track you play against"
+            scoreHint={PIANO_ROOM.scoreHint}
           />
         )}
       </Show>

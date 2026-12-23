@@ -12,7 +12,7 @@
 // outside every one of them.
 
 import type { SweepOptions } from '@/lib/i18n/testing'
-import { untranslatedText } from '@/lib/i18n/testing'
+import { holdsNumberByHand, untranslatedText } from '@/lib/i18n/testing'
 
 const INNERMOST = /⟦[^⟦⟧]*⟧/gu
 
@@ -36,6 +36,7 @@ export function plainEnglish(
   options: SweepOptions = {},
 ): string[] {
   return untranslatedText(root, options).filter((text) => {
+    if (holdsNumberByHand(text, options.names)) return true
     const probe = root.ownerDocument.createElement('p')
     probe.textContent = outsideMessages(text)
     return untranslatedText(probe, options).length > 0

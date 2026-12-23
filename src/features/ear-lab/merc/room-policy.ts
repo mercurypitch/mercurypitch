@@ -1,13 +1,15 @@
 // ============================================================
 // The room's rules, as plain functions the room and its tests share:
 // whether Close asks first, what the plate's main button does, and
-// which pose Merc holds. No signals and no DOM, so each rule is
+// which pose Merc holds. No DOM and no signal but the app's language, which
+// a label is read in as it is asked for (plate.messages.ts), so each rule is
 // tested on its own (room-policy.test.ts).
 // ============================================================
 
 import type { RoomBeat } from '@/features/ear-lab/stage-room'
 import type { FacultyId } from '@/lib/ear/drills'
 import type { MercState } from '@/lib/merc/constants'
+import { EAR_PLATE } from './plate.messages'
 
 /** Where a run was opened from, so Done goes back there. */
 export type RoomOrigin =
@@ -55,26 +57,19 @@ export function plateAction(args: {
       return {
         kind: 'today',
         drillId: next.drillId,
-        label: `Next for today: ${next.name}`,
+        label: EAR_PLATE.nextForToday({ drill: next.name }),
       }
     }
     if (args.plan.every((segment) => args.done.has(segment.drillId))) {
-      return { kind: 'today-done', label: 'See the day' }
+      return { kind: 'today-done', label: EAR_PLATE.seeTheDay }
     }
   }
-  return { kind: 'again', label: 'Run again' }
+  return { kind: 'again', label: EAR_PLATE.runAgain }
 }
 
-/** Where Done goes back to. */
+/** Done, by where it goes back to. */
 export function doneLabel(origin: RoomOrigin): string {
-  switch (origin.kind) {
-    case 'today':
-      return 'Done, back to Today'
-    case 'station':
-      return 'Done, back to the station'
-    case 'bench':
-      return 'Done, back to the bench'
-  }
+  return EAR_PLATE.doneBack(origin.kind)
 }
 
 /**

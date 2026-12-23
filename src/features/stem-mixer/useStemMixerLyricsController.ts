@@ -4,6 +4,7 @@
 
 import type { Accessor, Setter } from 'solid-js'
 import { createEffect, createMemo, createSignal, onCleanup, untrack, } from 'solid-js'
+import { KARAOKE_STAGE } from '@/components/karaoke-stage.messages'
 import { createPersistedSignal } from '@/lib/storage'
 
 export type LyricsAlign = 'left' | 'center' | 'right'
@@ -1512,7 +1513,7 @@ export function useStemMixerLyricsController(
       undefined,
       'auto-time',
     )
-    showNotification('Lines timed to the singing', 'info')
+    showNotification(KARAOKE_STAGE.linesTimed, 'info')
     return true
   }
 

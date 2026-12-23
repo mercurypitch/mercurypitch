@@ -17,6 +17,7 @@ import { createMemo, createSignal, createUniqueId, For, onCleanup, onMount, Show
 import { dateLabel } from '../instruments'
 import type { TracePoint } from '../report-data'
 import { fitDomain, roundDomain } from '../report-data'
+import { EAR_REPORT } from './report.messages'
 import styles from './report.module.css'
 
 export interface HistoryChartProps {
@@ -103,17 +104,38 @@ export function HistoryChart(props: HistoryChartProps): JSX.Element {
 
   const summary = (): string => {
     const list = sorted()
-    const how =
-      props.invert === true ? 'drawn so rising means finer' : 'higher is better'
-    if (list.length === 0) return `${props.label}: nothing in this range.`
+    const name = props.label
+    if (list.length === 0) return EAR_REPORT.chartNothing({ name })
     const first = list[0]
     const last = list[list.length - 1]
+    const up = props.invert === true ? 'finer' : 'better'
     const marks = sealed().length
-    const seals = marks === 0 ? '' : `, ${marks} sealed`
     if (list.length === 1) {
-      return `${props.label}: ${props.format(first.value)} on ${dateLabel(first.at)}${seals}; ${how}.`
+      const one = {
+        name,
+        reading: props.format(first.value),
+        date: dateLabel(first.at),
+      }
+      return marks === 0
+        ? EAR_REPORT.chartOne(up, one)
+        : EAR_REPORT.chartOneSealed(up, {
+            ...one,
+            sealed: EAR_REPORT.marksSealed(marks),
+          })
     }
-    return `${props.label}: from ${props.format(first.value)} on ${dateLabel(first.at)} to ${props.format(last.value)} on ${dateLabel(last.at)}${seals}; ${how}.`
+    const span = {
+      name,
+      first: props.format(first.value),
+      start: dateLabel(first.at),
+      last: props.format(last.value),
+      end: dateLabel(last.at),
+    }
+    return marks === 0
+      ? EAR_REPORT.chart(up, span)
+      : EAR_REPORT.chartSealed(up, {
+          ...span,
+          sealed: EAR_REPORT.marksSealed(marks),
+        })
   }
 
   return (

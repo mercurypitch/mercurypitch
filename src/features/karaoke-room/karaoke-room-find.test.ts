@@ -20,7 +20,7 @@ import { notifications, resetNotifications } from '@/stores/notifications-store'
 import type { KaraokeNotesState } from './karaoke-notes-reader'
 import { findOpenedOnce, KARAOKE_FIND_OPENED_KEY, reloadNotesWantedForTests, } from './karaoke-notes-wanted'
 import type { ListeningNow } from './karaoke-room-find'
-import { createRoomFind, NO_SINGING, notReadyWords, roomFindHost, TURN_NOTES_ON, } from './karaoke-room-find'
+import { createRoomFind, notReadyWords, roomFindHost, } from './karaoke-room-find'
 import type { RoomSong } from './karaoke-room-library'
 
 /** The notes kept on the phone, by song: what a listening fingerprints. */
@@ -315,7 +315,7 @@ describe('the words under a song it cannot find yet', () => {
 
   it('say what keeps a song out', () => {
     expect(said({ kind: 'failed', why: 'too-long' }, now())).toBe(
-      'Too long for this phone to find',
+      'Too long to find by singing',
     )
     expect(said({ kind: 'failed', why: 'no-notes' }, looking)).toBe(
       'No singing found in it to find it by',
@@ -328,17 +328,18 @@ describe('the words under a song it cannot find yet', () => {
     )
     // A stream the phone would not open: the mixer reads it on the stage.
     expect(said({ kind: 'failed', why: 'no-stream' }, now())).toBe(
-      TURN_NOTES_ON,
+      'Turn its notes on once to find it by singing',
     )
   })
 
   it('say notes too thin to find a song by are that, and promise no read', () => {
     const thin = now({ miss: 'too-few', hold: 'find' })
-    expect(said({ kind: 'noted' }, thin)).toBe(NO_SINGING)
+    const noSinging = 'No singing found in it to find it by'
+    expect(said({ kind: 'noted' }, thin)).toBe(noSinging)
     // Not looked at by the room's reader yet: it would pass over it.
-    expect(said({ kind: 'waiting' }, thin)).toBe(NO_SINGING)
+    expect(said({ kind: 'waiting' }, thin)).toBe(noSinging)
     expect(said({ kind: 'idle' }, { ...thin, fingerprinting: true })).toBe(
-      NO_SINGING,
+      noSinging,
     )
   })
 
@@ -346,6 +347,8 @@ describe('the words under a song it cannot find yet', () => {
     expect(said({ kind: 'idle' }, now({ miss: 'no-notes' }))).toBe(
       'Turn its notes on once to find it by singing',
     )
-    expect(said({ kind: 'idle' }, now({ hold: 'find' }))).toBe(TURN_NOTES_ON)
+    expect(said({ kind: 'idle' }, now({ hold: 'find' }))).toBe(
+      'Turn its notes on once to find it by singing',
+    )
   })
 })

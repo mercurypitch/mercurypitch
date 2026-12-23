@@ -16,6 +16,8 @@ import type { BackgroundSurfaceController, RuntimeBackgroundOption, } from '@/li
 import { useScrollLock } from '@/lib/use-scroll-lock'
 import { isNarrow } from '@/lib/use-viewport'
 import styles from './PremiumBackgroundPicker.module.css'
+import type { PicturedRoom } from './room-pictures.messages'
+import { ROOM_PICTURES, ROOM_PICTURES_ENGLISH } from './room-pictures.messages'
 
 interface PremiumBackgroundPickerProps {
   controller: BackgroundSurfaceController
@@ -35,58 +37,60 @@ interface BackgroundArtworkProps {
   controller: BackgroundSurfaceController
 }
 
+/**
+ * What each surface's picker is called. A phone draws three of them, inside
+ * a sheet of its own and by `dialog` alone, so those three names are
+ * messages (room-pictures.messages.ts); the rest is the website's.
+ */
 const PICKER_COPY = {
   karaoke: {
     trigger: 'Choose karaoke stage background',
-    dialog: 'Choose your karaoke stage',
+    get dialog(): string {
+      return ROOM_PICTURES.choose('karaoke')
+    },
     heading: 'Choose your stage',
     description: 'Included stages and supporter editions, ready when you sing.',
-    busy: 'Preparing your stage…',
   },
   jam: {
     trigger: 'Choose jam room background',
     dialog: 'Choose your jam room',
     heading: 'Choose your room',
     description: 'Included rooms and supporter editions for your jam session.',
-    busy: 'Preparing your room…',
   },
   piano: {
     trigger: 'Choose Piano Night room background',
     dialog: 'Choose your Piano Night room',
     heading: 'Choose your room',
     description: 'Included rooms and supporter editions for Piano Night.',
-    busy: 'Preparing your room…',
   },
   guitar: {
     trigger: 'Choose Guitar Night room background',
     dialog: 'Choose your Guitar Night room',
     heading: 'Choose your room',
     description: 'Included rooms and supporter editions for Guitar Night.',
-    busy: 'Preparing your room…',
   },
   ear: {
     trigger: 'Choose Ear Lab room background',
-    dialog: 'Choose your Ear Lab room',
+    get dialog(): string {
+      return ROOM_PICTURES.choose('ear')
+    },
     heading: 'Choose your room',
     description:
       'The room is visual only. It never changes a sound or a reading.',
-    busy: 'Preparing your room…',
   },
   drum: {
     trigger: 'Choose Drum Night room background',
     dialog: 'Choose your Drum Night room',
     heading: 'Choose your room',
     description: 'Included rooms and supporter editions for Drum Night.',
-    busy: 'Preparing your room…',
   },
-  // The Sing room has one free cover and no picker of its own yet; the copy
-  // exists so the surface is complete, not because anything opens it.
   sing: {
     trigger: 'Choose Sing room background',
-    dialog: 'Choose your Sing room',
+    get dialog(): string {
+      return ROOM_PICTURES.choose('sing')
+    },
     heading: 'Choose your room',
     description: 'Included rooms and supporter editions for Sing.',
-    busy: 'Preparing your room…',
   },
 } as const satisfies Record<
   BackgroundSurface,
@@ -95,9 +99,22 @@ const PICKER_COPY = {
     dialog: string
     heading: string
     description: string
-    busy: string
   }
 >
+
+const hasLine = (id: string): id is PicturedRoom =>
+  Object.hasOwn(ROOM_PICTURES_ENGLISH.line.cases, id)
+
+/**
+ * The line under a room's name: a message for the rooms a phone lists, the
+ * catalog's own for the website's, and the server's for a room it sells
+ * (the Broadway Theater is both: a phone packs it, the website's server has
+ * its own words for it).
+ */
+const lineOf = (option: RuntimeBackgroundOption): string =>
+  option.premiumAsset === null && hasLine(option.id)
+    ? ROOM_PICTURES.line(option.id)
+    : option.description
 
 /** Holds the counted body-scroll lock for exactly as long as it is mounted —
  *  `useScrollLock` locks for a component's lifetime, so the conditional lock
@@ -259,7 +276,7 @@ export function PremiumBackgroundPicker(props: PremiumBackgroundPickerProps) {
   const [open, setOpen] = createSignal(false)
   const [panelPosition, setPanelPosition] = createSignal({ top: 0, left: 0 })
   const [selectionPending, setSelectionPending] = createSignal(false)
-  const [selectionError, setSelectionError] = createSignal<string | null>(null)
+  const [selectionFailed, setSelectionFailed] = createSignal(false)
   let trigger: HTMLButtonElement | undefined
   let panel: HTMLDivElement | undefined
   const copy = () => PICKER_COPY[props.controller.surface]
@@ -338,14 +355,20 @@ export function PremiumBackgroundPicker(props: PremiumBackgroundPickerProps) {
   })
 
   const busy = () => props.busy?.() === true || selectionPending()
+  const busyLine = () =>
+    props.controller.surface === 'karaoke'
+      ? ROOM_PICTURES.preparingStage
+      : ROOM_PICTURES.preparingRoom
   const visibleError = () =>
-    selectionError() ?? props.error?.() ?? props.controller.error()
+    selectionFailed()
+      ? ROOM_PICTURES.notSelected
+      : (props.error?.() ?? props.controller.error())
   const selectedId = () =>
     props.selectedId?.() ?? props.controller.requestedId()
 
   const handleSelect = async (option: RuntimeBackgroundOption) => {
     if (option.access === 'locked' || busy()) return
-    setSelectionError(null)
+    setSelectionFailed(false)
     setSelectionPending(true)
     try {
       const accepted =
@@ -354,7 +377,7 @@ export function PremiumBackgroundPicker(props: PremiumBackgroundPickerProps) {
           : await props.onSelect(option)
       if (accepted && props.embedded !== true) close(true)
     } catch {
-      setSelectionError('That background could not be selected. Try again.')
+      setSelectionFailed(true)
     } finally {
       setSelectionPending(false)
     }
@@ -399,7 +422,7 @@ export function PremiumBackgroundPicker(props: PremiumBackgroundPickerProps) {
         </div>
       </Show>
 
-      <div class={styles.gallery} aria-label="Available backgrounds">
+      <div class={styles.gallery} aria-label={ROOM_PICTURES.available}>
         <For each={props.controller.options()}>
           {(option) => {
             const selected = () =>
@@ -426,16 +449,14 @@ export function PremiumBackgroundPicker(props: PremiumBackgroundPickerProps) {
                     <strong>{option.label}</strong>
                     <Show when={selected()}>
                       <span class={styles.selectedMark}>
-                        <CheckSmall size={13} /> Selected
+                        <CheckSmall size={13} /> {ROOM_PICTURES.selected}
                       </span>
                     </Show>
                   </span>
-                  <span class={styles.cardDescription}>
-                    {option.description}
-                  </span>
+                  <span class={styles.cardDescription}>{lineOf(option)}</span>
                   <span class={styles.accessLabel}>
                     {option.access === 'free'
-                      ? 'Included'
+                      ? ROOM_PICTURES.included
                       : option.access === 'unlocked'
                         ? 'Unlocked'
                         : 'Supporter edition'}
@@ -449,7 +470,7 @@ export function PremiumBackgroundPicker(props: PremiumBackgroundPickerProps) {
 
       <Show when={props.controller.loading() || busy()}>
         <p class={styles.status} role="status">
-          {copy().busy}
+          {busyLine()}
         </p>
       </Show>
       <Show when={visibleError()} keyed>

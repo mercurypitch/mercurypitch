@@ -33,6 +33,7 @@ import { Volume2 } from '@/components/icons'
 import { MERC_FEET, MercView } from '@/components/room-kit/MercView'
 import type { MicState } from '@/components/room-kit/mic-state'
 import { micLabel as labelFor } from '@/components/room-kit/mic-state'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import { createMeasure } from '@/components/room-kit/room-measure'
 import { createRoomShell, RoomShell, ShellBarEnd, ShellBubble, ShellDock, ShellHead, ShellSkip, } from '@/components/room-kit/RoomShell'
 import surface from '@/components/room-kit/RoomSurface.module.css'
@@ -44,10 +45,11 @@ import { CliffScene } from './CliffScene'
 import type { DemoCueId, DemoTarget } from './demo/demo-cues'
 import { aimLeapTip } from './demo/tip-targets'
 import { useLeapDemo } from './demo/useLeapDemo'
+import { LEAP } from './leap.messages'
 import type { LeapController } from './leap-controller-contract'
 import type { LeapPhase } from './leap-machine'
 import type { LeapRound } from './leap-round'
-import { leapName, namesPrecisely } from './leap-rules'
+import { leapInLine, leapName, namesPrecisely } from './leap-rules'
 import { detailLine } from './leap-run'
 import { LeapLevel } from './LeapLevel'
 import { LeapLamp, LeapResult } from './LeapResult'
@@ -89,22 +91,19 @@ export function leapMicState(phase: LeapPhase, demo = false): MicState {
   }
 }
 
-/** The mic's start, as its name says it at rest. */
-const START_LABEL = "Start: hear Merc's note, then leap"
-
 /** The mic's name as the phase has it; the demo's start's while it plays. */
 function micName(phase: LeapPhase, demo: boolean): string {
-  if (demo) return START_LABEL
+  if (demo) return LEAP.start
   switch (phase) {
     case 'starting':
-      return 'Opening the microphone'
+      return ROOM_KIT.micOpening
     case 'call':
-      return 'Listen to Merc. Tap to stop'
+      return LEAP.listen
     case 'landed':
     case 'missed':
-      return 'The next leap is coming. Tap to stop'
+      return LEAP.nextLeap
     default:
-      return labelFor(leapMicState(phase), START_LABEL)
+      return labelFor(leapMicState(phase), LEAP.start)
   }
 }
 
@@ -199,9 +198,11 @@ export function LeapRoom(props: LeapRoomProps): JSX.Element {
     return height - (merc.top + merc.size * 0.2)
   }
 
-  /** The leap's name, as the run names it. */
+  /** The leap's name, as the run names it: alone, or inside a sentence. */
   const named = (round: LeapRound): string =>
     leapName(round.kind, namesPrecisely(room.runRules()))
+  const namedInLine = (round: LeapRound): string =>
+    leapInLine(round.kind, namesPrecisely(room.runRules()))
 
   /** What a screen reader hears, from the one polite region. */
   const said = (): string => {
@@ -212,16 +213,24 @@ export function LeapRoom(props: LeapRoomProps): JSX.Element {
       case 'call':
         return round === null
           ? ''
-          : `Leap ${round.index + 1} of ${room.state().rounds.length}. ${named(round)}. ${room.line()}`
+          : [
+              LEAP.leapOf(room.state().rounds.length, {
+                index: round.index + 1,
+              }),
+              named(round),
+              room.line(),
+            ].join('. ')
       case 'sing':
-        return round === null
-          ? ''
-          : `Your turn. Sing Merc's note, then leap ${named(round).toLowerCase()}.`
+        return round === null ? '' : LEAP.singSaid({ leap: namedInLine(round) })
       case 'result': {
         const summary = room.summary()
         if (summary === null) return room.line()
         const detail = detailLine(summary)
-        return `${summary.landed} of ${summary.rounds} landed.${detail === null ? '' : ` ${detail}.`} ${room.line()}`
+        return [
+          LEAP.landedLine(summary.rounds, { landed: summary.landed }),
+          ...(detail === null ? [] : [detail]),
+          room.line(),
+        ].join('. ')
       }
       default:
         return [room.chip(), room.line()]
@@ -341,7 +350,7 @@ export function LeapRoom(props: LeapRoomProps): JSX.Element {
               data-testid="leap-hear-again"
             >
               <Volume2 />
-              <span>Hear Merc again</span>
+              <span>{LEAP.hearAgain}</span>
             </button>
           </Show>
         }

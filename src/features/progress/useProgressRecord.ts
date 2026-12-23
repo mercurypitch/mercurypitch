@@ -23,7 +23,9 @@ import { authVersion } from '@/db/services/user-service'
 import { trackEvent } from '@/lib/analytics'
 import type { ProgressModel } from './model'
 import { loadProgressModel } from './progress-data'
+import { PROGRESS_RECORD } from './progress-record.messages'
 import { buildProgressShareMoment } from './progress-share-model'
+import { PROGRESS_STATUS } from './progress-status.messages'
 import { buildProgressPageSnapshot, findProgressMoment, progressMomentId, } from './progress-view-model'
 import type { ProgressActionView, ProgressPageSnapshot, ProgressSurfaceStatus, } from './ProgressPage'
 import type { ProgressShareExportStatus, ProgressShareMoment, } from './share-card'
@@ -91,15 +93,23 @@ export function hasProgressLoadFailure(model: ProgressModel): boolean {
   )
 }
 
-const LOAD_FAILURE =
-  'Progress could not load. Your saved practice is unchanged.'
+/**
+ * Read out of the scored sessions, so they go when the sessions go. Their own
+ * labels ("13 calendar weeks") say what they show and not that it is missing,
+ * and the sessions' line says that for them.
+ */
+const READ_FROM_SESSIONS: readonly string[] = ['rhythm', 'scores']
 
 function unavailableCoverageMessage(model: ProgressModel): string {
   const unavailable = model.coverage
     .filter((item) => item.status === 'unavailable')
+    .filter((item) => !READ_FROM_SESSIONS.includes(item.id))
     .map((item) => item.label)
-  if (unavailable.length === 0) return 'Some updates could not be loaded.'
-  return `${unavailable.slice(0, 2).join(' and ')}. The available record is still shown.`
+  if (unavailable.length === 0) return PROGRESS_STATUS.partialUnnamed
+  const [first, second] = unavailable
+  return unavailable.length === 1
+    ? PROGRESS_STATUS.partial({ what: first })
+    : PROGRESS_STATUS.partialTwo({ first, second })
 }
 
 /**
@@ -110,7 +120,9 @@ function unavailableCoverageMessage(model: ProgressModel): string {
  */
 export const PROGRESS_EMPTY_ACTION: ProgressActionView = {
   id: 'start-exercise',
-  label: 'Start an exercise',
+  get label(): string {
+    return PROGRESS_RECORD.startExercise
+  },
   href: '#/exercises',
 }
 
@@ -262,11 +274,11 @@ export function useProgressRecord(): ProgressRecord {
     if (failure !== undefined) {
       return failure.error instanceof Error
         ? failure.error.message
-        : LOAD_FAILURE
+        : PROGRESS_STATUS.failed
     }
     const model = currentModel()
     if (model !== undefined) return unavailableCoverageMessage(model)
-    return LOAD_FAILURE
+    return PROGRESS_STATUS.failed
   })
 
   const selectMoment = (momentId: string): void => {

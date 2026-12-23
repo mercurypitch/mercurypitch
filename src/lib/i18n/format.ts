@@ -8,17 +8,36 @@
 // function reads `appLocale()`, so a caller inside a memo or JSX follows a
 // language change.
 //
-// A message does not format the numbers it is given (copy.ts fills a
-// placeholder with plain digits), so a caller that wants a number grouped
-// passes `formatNumber(value)` as the placeholder's value.
+// Dates and lists keep the device's region where the device speaks the
+// app's language: a day is "15 Dec" on a phone set to British English and
+// "Dec 15" on an American one, as `Intl` writes it with no language named.
+// Numbers take the language alone, whose decimal mark the messages around
+// them are written with.
 //
-// Moving an existing call here can change what English singers see (the
-// device's own formatting gives way to the app language's), so each call
-// site moves in a change that says so. Nothing here uses
+// A message does not format the numbers it is given (copy.ts fills a
+// placeholder with plain digits), so the caller passes a number with a
+// decimal, a percentage or a count that can pass 9,999 as text, from here.
+//
+// WHERE CODE ROUNDS A NUMBER, THE ROUNDING STAYS THE CODE'S. `formatFixed`,
+// `formatPlain` and `formatHundredths` take the digits `toFixed` or `String`
+// writes and change only the marks around them: the decimal mark, the
+// grouping, the percent sign with the space it asks for. In English each is
+// what the code wrote by hand, to the character. Never hand `Intl` a number
+// that is still to be rounded in place of one of them: it rounds a half
+// another way ("0.3" by `toFixed`, "0.4" by `Intl`, for 0.35), and it groups
+// a thousand that English writes plain.
+//
+// Moving an existing call here can change what English singers see (on a
+// device in another language, its own formatting gives way to English), so
+// each call site moves in a change that says so. Nothing here uses
 // `Intl.DurationFormat`: it is newer than the oldest iOS the app runs on.
 // Time left in words is a plural message, not a format.
+//
+// The web build keeps this file in a chunk of its own (`language-format` in
+// vite.config.ts), so a page that writes no date does not load it.
 
-import { appLocale, intlTag } from './locale'
+import { appLocale, intlTag, PSEUDO_LOCALE } from './locale'
+import { PSEUDO_AVAILABLE, pseudoNumber } from './pseudo'
 
 /** The units `formatUnit` writes. Each is one `Intl` knows on every device. */
 export type FormatUnit = 'second' | 'minute' | 'hour' | 'day' | 'week'
@@ -31,24 +50,48 @@ const formatters = new Map<string, unknown>()
 
 function formatter<T>(
   kind: string,
+  tag: string,
   options: object,
-  build: (tag: string) => T,
+  build: () => T,
 ): T {
-  const tag = intlTag(appLocale())
   const key = `${kind}:${tag}:${JSON.stringify(options)}`
   let found = formatters.get(key) as T | undefined
   if (found === undefined) {
-    found = build(tag)
+    found = build()
     formatters.set(key, found)
   }
   return found
 }
 
+/** The tag the device's own `Intl` writes with, asked once. */
+let device: string | undefined
+
+/** The app language's tag, with the device's region where it speaks it. */
+function regionTag(): string {
+  const language = intlTag(appLocale())
+  device ??= new Intl.DateTimeFormat().resolvedOptions().locale
+  return device.split('-')[0] === language ? device : language
+}
+
 function numberFormatter(options: Intl.NumberFormatOptions): Intl.NumberFormat {
+  const tag = intlTag(appLocale())
   return formatter(
     'number',
+    tag,
     options,
-    (tag) => new Intl.NumberFormat(tag, options),
+    () => new Intl.NumberFormat(tag, options),
+  )
+}
+
+function dateFormatter(
+  tag: string,
+  options: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+  return formatter(
+    'date',
+    tag,
+    options,
+    () => new Intl.DateTimeFormat(tag, options),
   )
 }
 
@@ -57,7 +100,10 @@ export function formatNumber(
   value: number,
   options: Intl.NumberFormatOptions = {},
 ): string {
-  return numberFormatter(options).format(value)
+  const format = numberFormatter(options)
+  return PSEUDO_AVAILABLE && appLocale() === PSEUDO_LOCALE
+    ? pseudoNumber(format.formatToParts(value))
+    : format.format(value)
 }
 
 /** A share of one as a percentage: 0.456 is "46%" in English. */
@@ -65,7 +111,65 @@ export function formatPercent(
   value: number,
   options: Intl.NumberFormatOptions = {},
 ): string {
-  return numberFormatter({ ...options, style: 'percent' }).format(value)
+  return formatNumber(value, { ...options, style: 'percent' })
+}
+
+/** A figure as code writes it: digits, and a point before its decimals. */
+const FIGURE = /(\d+)(?:\.(\d+))?/gu
+
+/**
+ * Every figure of a text that code wrote, in the app language's own marks;
+ * in English, the text itself. For a text that is kept and holds its numbers
+ * as words ("9.4 ¢"), as it is drawn: what is kept stays as it was written.
+ * A clock time, a version and a bar with its beat are no figures, so never
+ * hand it one.
+ */
+export function localizeFigures(text: string): string {
+  if (appLocale() === 'en') return text
+  const mark = formatNumber(0.5).slice(1, -1)
+  return text.replace(FIGURE, (_, whole: string, decimals?: string) => {
+    const shown = whole.length > 3 ? formatNumber(Number(whole)) : whole
+    return decimals === undefined ? shown : `${shown}${mark}${decimals}`
+  })
+}
+
+/**
+ * A number with `digits` decimals, rounded as `toFixed` rounds it: "0.9" in
+ * English and "0,9" in Spanish. A minus stays the character `toFixed` writes.
+ */
+export function formatFixed(value: number, digits: number): string {
+  return localizeFigures(value.toFixed(digits))
+}
+
+/**
+ * A number as `String` writes it: a count that can pass 9,999 above all,
+ * "10000" in English and "10.000" in Spanish, and one with as many decimals
+ * as it has ("0.5", "0,5").
+ */
+export function formatPlain(value: number): string {
+  return localizeFigures(String(value))
+}
+
+/**
+ * The app language's percent sign as it follows a figure, with the space it
+ * asks for: "%" in English, a no-break space and "%" in Spanish. For a sign
+ * drawn apart from its figure, in a span of its own or as `{score}%` in a
+ * page's markup; `formatHundredths` writes the two together.
+ */
+export function percentSign(): string {
+  return appLocale() === 'en' ? '%' : formatPercent(0).slice(1)
+}
+
+/**
+ * A number of hundredths as a percentage: 45 is "45%" in English and "45 %"
+ * in Spanish. The figure is `formatPlain`'s, or with `digits` given
+ * `formatFixed`'s: 2.4 is "2.4%" and "2,4 %". `formatPercent` takes a share
+ * of one, and rounds it itself.
+ */
+export function formatHundredths(value: number, digits?: number): string {
+  const figure =
+    digits === undefined ? formatPlain(value) : formatFixed(value, digits)
+  return `${figure}${percentSign()}`
 }
 
 /**
@@ -78,7 +182,7 @@ export function formatUnit(
   unit: FormatUnit,
   options: Intl.NumberFormatOptions = {},
 ): string {
-  return numberFormatter({ ...options, style: 'unit', unit }).format(value)
+  return formatNumber(value, { ...options, style: 'unit', unit })
 }
 
 /** A date or a time, in the shape `options` asks for. */
@@ -86,11 +190,23 @@ export function formatDate(
   date: Date | number,
   options: Intl.DateTimeFormatOptions = {},
 ): string {
-  return formatter(
-    'date',
-    options,
-    (tag) => new Intl.DateTimeFormat(tag, options),
-  ).format(date)
+  return dateFormatter(regionTag(), options).format(date)
+}
+
+/**
+ * A day as a sentence says it, "21 September 2026". English puts the day
+ * before the month here on every device: it is how the rooms write one.
+ */
+export function formatDay(
+  date: Date | number,
+  options: Intl.DateTimeFormatOptions = {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  },
+): string {
+  const tag = intlTag(appLocale()) === 'en' ? 'en-GB' : regionTag()
+  return dateFormatter(tag, options).format(date)
 }
 
 /** A list in words: "Do, Re, and Mi", or with `type: 'disjunction'`, "or". */
@@ -98,9 +214,11 @@ export function formatList(
   items: readonly string[],
   options: Intl.ListFormatOptions = {},
 ): string {
+  const tag = regionTag()
   return formatter(
     'list',
+    tag,
     options,
-    (tag) => new Intl.ListFormat(tag, options),
+    () => new Intl.ListFormat(tag, options),
   ).format(items)
 }

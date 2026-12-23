@@ -2,17 +2,19 @@
 // The native Progress page's small parts, shared by its cards and sheets
 // ============================================================
 //
-// Tiles for a figure and its words, a row that leads somewhere, the round
-// glass button, a sheet's top line, and the glyph each kind of run wears.
+// Tiles for a figure and its words, an action as the phone opens it, a row
+// that leads somewhere, the round glass button, a sheet's top line, and the
+// glyph each kind of run wears.
 // Every glyph is the shell's own (../icons.tsx).
 
 import type { JSX } from 'solid-js'
-import { createEffect, For, onCleanup, Show } from 'solid-js'
+import { createEffect, For, onCleanup, Show, splitProps } from 'solid-js'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import type { ProgressActionView, ProgressEvidenceView, ProgressSourceKind, } from '@/features/progress/ProgressPage'
 import { registerRoomBack } from '@/stores/native-shell-store'
 import { CalendarIcon, ChevronIcon, CloseIcon, MicIcon, PrintIcon, PulseIcon, RefreshIcon, SparkleIcon, TargetIcon, TrophyIcon, } from '../icons'
 import type { MomentGlyph } from './progress-lines'
-import { leadNumber, linkHref } from './progress-lines'
+import { linkHref } from './progress-lines'
 
 /** The glyph a kind of run wears, beside its word: never its tint alone. */
 export function SourceIcon(props: {
@@ -80,21 +82,55 @@ export function Tiles(props: {
   )
 }
 
-/** A label written with its figure first ("3 active days"), as a tile. */
-export function LabelTile(props: { label: string; id: string }): JSX.Element {
-  const parts = () => leadNumber(props.label)
+/** A count and what it counts, as a tile: "3" over "active days". */
+export function CountTile(props: {
+  id: string
+  count: number
+  words: string
+}): JSX.Element {
   return (
     <div class="mp-prog-tile" data-fact={props.id}>
-      <span
-        class="mp-prog-tile__value"
-        data-long={parts().value.length > LONG_FIGURE ? 'on' : undefined}
-      >
-        {parts().value}
-      </span>
-      <Show when={parts().words !== ''}>
-        <span class="mp-prog-tile__words">{parts().words}</span>
-      </Show>
+      <span class="mp-prog-tile__value">{props.count}</span>
+      <span class="mp-prog-tile__words">{props.words}</span>
     </div>
+  )
+}
+
+export interface ActionLinkProps {
+  action: ProgressActionView
+  class: string
+  onAction?: (action: ProgressActionView) => void
+  children: JSX.Element
+}
+
+/**
+ * An action as the phone opens it: a link where its address opens the
+ * place, a button where the phone opens the place itself or the step has
+ * none (progress-lines.ts linkHref). Its `data-` attributes go on either.
+ */
+export function ActionLink(props: ActionLinkProps): JSX.Element {
+  const [own, data] = splitProps(props, [
+    'action',
+    'class',
+    'onAction',
+    'children',
+  ])
+  const follow = (): void => own.onAction?.(own.action)
+  return (
+    <Show
+      when={linkHref(own.action)}
+      fallback={
+        <button type="button" {...data} class={own.class} onClick={follow}>
+          {own.children}
+        </button>
+      }
+    >
+      {(href) => (
+        <a {...data} class={own.class} href={href()} onClick={follow}>
+          {own.children}
+        </a>
+      )}
+    </Show>
   )
 }
 
@@ -107,14 +143,15 @@ export interface ActionRowProps {
   onAction?: (action: ProgressActionView) => void
 }
 
-/**
- * A row that leads somewhere in the app: a link where the step has a
- * place (a hash route), a button where it has none or where the phone
- * pushes a screen of its own for it (progress-lines.ts linkHref).
- */
+/** A row that leads somewhere in the app. */
 export function ActionRow(props: ActionRowProps): JSX.Element {
-  const body = (): JSX.Element => (
-    <>
+  return (
+    <ActionLink
+      class="mp-prog-row"
+      action={props.action}
+      data-action={props.action.id}
+      onAction={props.onAction}
+    >
       <Show when={props.lead}>
         {(lead) => (
           <span class="mp-prog-row__lead" aria-hidden="true">
@@ -129,33 +166,7 @@ export function ActionRow(props: ActionRowProps): JSX.Element {
         </Show>
       </span>
       <ChevronIcon class="mp-prog-row__chev" size={20} />
-    </>
-  )
-  return (
-    <Show
-      when={linkHref(props.action)}
-      fallback={
-        <button
-          type="button"
-          class="mp-prog-row"
-          data-action={props.action.id}
-          onClick={() => props.onAction?.(props.action)}
-        >
-          {body()}
-        </button>
-      }
-    >
-      {(href) => (
-        <a
-          class="mp-prog-row"
-          href={href()}
-          data-action={props.action.id}
-          onClick={() => props.onAction?.(props.action)}
-        >
-          {body()}
-        </a>
-      )}
-    </Show>
+    </ActionLink>
   )
 }
 
@@ -179,7 +190,7 @@ export function SheetTop(props: {
       <button
         type="button"
         class="mp-prog-round"
-        aria-label="Close"
+        aria-label={ROOM_KIT.close}
         data-testid="progress-sheet-close"
         onClick={() => props.onClose()}
       >

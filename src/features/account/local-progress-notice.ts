@@ -97,6 +97,24 @@ export function describeLocalProgress(p: LocalProgress): string {
   return sessions ?? days ?? LOCAL_PROGRESS.nothing
 }
 
+/** The same count for whoever answers, who reads English. */
+function progressForSupport({ sessions, ascentDays }: LocalProgress): string {
+  const held: string[] = []
+  if (sessions > 0) {
+    held.push(
+      sessions === 1 ? '1 practice session' : `${sessions} practice sessions`,
+    )
+  }
+  if (ascentDays > 0) {
+    held.push(
+      ascentDays === 1
+        ? '1 day of The Ascent'
+        : `${ascentDays} days of The Ascent`,
+    )
+  }
+  return held.join(' and ')
+}
+
 /**
  * A request the owner can act on, drafted for them: the two ids are the whole
  * job.
@@ -105,6 +123,9 @@ export function describeLocalProgress(p: LocalProgress): string {
  * to open a mail client with our address in the link. Same bargain either way:
  * the singer reads what was drafted, and nothing is sent until they press send
  * themselves. The form has no subject line, so the ask is the first sentence.
+ *
+ * The note stays English in every language, as all that the app writes for
+ * support does: the singer sends it, and whoever answers reads it.
  */
 export function progressHandoffUrl(
   deviceId: string,
@@ -112,15 +133,14 @@ export function progressHandoffUrl(
   p: LocalProgress,
 ): string {
   const message = [
-    LOCAL_PROGRESS.noteAsk,
+    'Move my practice history to my account.',
     '',
-    LOCAL_PROGRESS.noteWhy,
-    LOCAL_PROGRESS.noteHeld({ progress: describeLocalProgress(p) }),
+    'I signed in and my earlier practice stayed on my old device identity.',
+    `What is on the device: ${progressForSupport(p)}.`,
     '',
-    LOCAL_PROGRESS.notePlease,
+    'Please can you move it across?',
     '',
-    LOCAL_PROGRESS.noteLeave,
-    // For the team, in every language: the two ids are the whole job.
+    '--- for Mercury Pitch, please leave this in ---',
     `device: ${deviceId}`,
     `account: ${accountId}`,
   ].join('\n')

@@ -17,6 +17,7 @@ import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'
 import { OptionRow, OptionSection, OptionsSheet, } from '@/components/mobile/OptionsSheet'
 import { PrecCountButton } from '@/components/PrecCountButton'
+import { formatPlain } from '@/lib/i18n/format'
 import { keyDisplayName, keysFor } from '@/lib/key-names'
 import { PREMIUM_EXERCISES } from '@/lib/native-build'
 import { bpm, getCurrentSessionItem, keyName, practiceSession, scaleType, sessionActive, setBpm, } from '@/stores'
@@ -163,7 +164,9 @@ export const SingRoomOptions: Component<SingRoomOptionsProps> = (props) => (
           }
         >
           <For each={SPEEDS}>
-            {(speed) => <option value={String(speed)}>{speed}×</option>}
+            {(speed) => (
+              <option value={String(speed)}>{formatPlain(speed)}×</option>
+            )}
           </For>
         </select>
       </OptionRow>

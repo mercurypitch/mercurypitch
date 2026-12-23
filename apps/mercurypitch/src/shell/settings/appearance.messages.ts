@@ -4,8 +4,9 @@
 //
 // TRANSLATOR NOTE. The first choice makes the app dark or light as the
 // device is set, and changes with it; the others are always dark and
-// always light (their names come from elsewhere). `match` and `matchLine`
-// are written for the device in hand: a phone, an iPad or a tablet.
+// always light (their names are in theme-names.messages.ts). `match` and
+// `matchLine` are written for the device in hand: a phone, an iPad or a
+// tablet.
 // `match` is also what the Appearance row in Settings says while that
 // choice is in force. A theme chosen on the website shows as one more
 // choice, with `chosenOnWeb` under its name.
@@ -43,6 +44,6 @@ const BUDGETS = {
 export const APPEARANCE = /* @__PURE__ */ defineCopy(
   'i18n:appearance',
   EN,
-  {},
+  { es: () => import('./appearance.messages.es') },
   { budgets: BUDGETS },
 )

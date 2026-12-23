@@ -12,10 +12,13 @@
 import type { JSX } from 'solid-js'
 import { For, Show } from 'solid-js'
 import type { EscapementLatticeProps } from '@/features/ear-lab/EscapementLattice'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
+import { gridPlace } from '@/lib/ear/grid-pattern'
 import { arrivalAge, useArrivals, useStageClock } from './clock'
 import { easeInOut, hundredth, lerp, lineD, progress, tenth } from './draw'
 import { Glow, LitDefs, litIds, paint, Ring, TEAL, TEAL_PALE } from './kit'
 import styles from './lit.module.css'
+import { LIT_RODS } from './lit-rods.messages'
 
 /** The instrument's height: the stage over a row of four pads. */
 const HEIGHT = 425
@@ -28,9 +31,10 @@ const RAIL_Y = BOTTOM + 24
 const BRACKET_Y = RAIL_Y + 28
 /** How far the off rod slides at the reveal. */
 const SLIDE = 26
-const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth']
 
 const rodX = (i: number): number => 46 + i * 59.6
+/** Where the label over a late last rod ends, clear of the screen's edge. */
+const LABEL_END = 378
 
 export function LitRods(props: EscapementLatticeProps): JSX.Element {
   const ids = litIds()
@@ -44,12 +48,13 @@ export function LitRods(props: EscapementLatticeProps): JSX.Element {
       ? 0
       : (props.reveal.early ? -1 : 1) * SLIDE * revealed()
   const off = (): number => props.reveal?.index ?? -1
-  const howFar = (): string => {
-    const reveal = props.reveal
-    if (reveal === null) return ''
-    const way = reveal.early ? 'early' : 'late'
-    return reveal.ms === undefined ? way : `${Math.round(reveal.ms)} ms ${way}`
-  }
+  /** A late last rod slides toward the screen's edge. Centered over it, a
+   *  label longer than the English one would run off the screen. */
+  const atEdge = (): boolean =>
+    off() === RODS.length - 1 && props.reveal?.early === false
+  /** How far off that click was, with its unit: The Grid always says. */
+  const offset = (): string =>
+    `${Math.round(props.reveal?.ms ?? 0)} ${EAR_DRILLS.shortMilliseconds}`
 
   /** Ms since rod `i`'s click sounded, while the clicks play. */
   const age = (i: number): number | null =>
@@ -80,10 +85,14 @@ export function LitRods(props: EscapementLatticeProps): JSX.Element {
     return `${lineD(x, y, tip, y)}M${tenth(tip - back)} ${tenth(y - 5)}L${tenth(tip)} ${tenth(y)}L${tenth(tip - back)} ${tenth(y + 5)}`
   }
 
-  const label = (): string =>
-    props.reveal !== null
-      ? `Six rods on a lattice: the ${ORDINALS[props.reveal.index]} click was ${howFar()}`
-      : 'Six rods on a lattice; one of the last four is off the grid'
+  const label = (): string => {
+    const reveal = props.reveal
+    if (reveal === null) return LIT_RODS.atRest
+    const way = reveal.early ? 'early' : 'late'
+    return LIT_RODS.told(`${gridPlace(reveal.index)}-${way}`, {
+      offset: offset(),
+    })
+  }
 
   return (
     <svg
@@ -149,7 +158,7 @@ export function LitRods(props: EscapementLatticeProps): JSX.Element {
         class={styles.caption}
         text-anchor="middle"
       >
-        the last four: one is off
+        {LIT_RODS.oneIsOff}
       </text>
 
       <Show when={props.reveal}>
@@ -221,14 +230,16 @@ export function LitRods(props: EscapementLatticeProps): JSX.Element {
       </For>
       <Show when={props.reveal}>
         <text
-          x={tenth(rodX(off()) + slide() / 2)}
+          x={atEdge() ? LABEL_END : tenth(rodX(off()) + slide() / 2)}
           y={TOP - 46}
           class={`${styles.name} ${styles.teal} ${styles.edged}`}
-          text-anchor="middle"
+          text-anchor={atEdge() ? 'end' : 'middle'}
           opacity={hundredth(revealed())}
           data-part="offset"
         >
-          {howFar()}
+          {LIT_RODS.howFar(props.reveal?.early === true ? 'early' : 'late', {
+            offset: offset(),
+          })}
         </text>
         <Glow
           d={revealed() > 0.05 ? arrowD() : ''}

@@ -475,7 +475,7 @@ Build two things once, and give each route a thin adapter.
  mode and draws snapshots the phone sends.
 ```
 
-- **TV stage** (`REQ-TV-020..028`): a light entry, separate from the main app,
+- **TV stage** (`REQ-TV-020..029`): a light entry, separate from the main app,
   that draws lyrics, the reference lane, singer trails and the score from a
   model. **Host mode** owns playback and scoring (W, G, C). **View mode**
   draws snapshots (S). One entry serves the TV browser, the Google TV app's

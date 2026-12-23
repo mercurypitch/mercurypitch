@@ -3,14 +3,24 @@
 // currently reads. The dashboard's strip and the rack drawer both
 // draw from this list, so an instrument cannot exist in one and
 // not the other.
+//
+// The words are messages, each a getter read where a screen draws it: a
+// drill's name is its catalogue's (lib/ear/drills.messages.ts), and the
+// rest are the bench's own (instruments.messages.ts). What only the older
+// bench draws, which no build ships, stays here in English: every
+// `measures` line, and Calibration's row and its reading.
 // ============================================================
 
+import { EAR_INSTRUMENTS } from '@/features/ear-lab/instruments.messages'
+import { readingText } from '@/features/ear-lab/reading-text'
 import type { FacultyId } from '@/lib/ear/drills'
-import { findThresholdDrill, formatThresholdReading } from '@/lib/ear/drills'
+import { findThresholdDrill } from '@/lib/ear/drills'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { isProvisional } from '@/lib/ear/elo'
 import { scoreReading } from '@/lib/ear/mercury-index'
 import { clearedSubdivision } from '@/lib/ear/rhythm-take'
 import { WILD_DRILLS, WILD_TRACKS } from '@/lib/ear/wild'
+import { formatDate } from '@/lib/i18n/format'
 import { earPlayerRating, latestCalibration, latestThresholdReading, } from '@/stores/ear-lab-store'
 
 export type InstrumentView =
@@ -59,146 +69,218 @@ export const INSTRUMENTS: readonly Instrument[] = [
   {
     view: 'hairline',
     drillId: 'hairline',
-    name: 'Hairline',
+    get name(): string {
+      return EAR_DRILLS.hairline
+    },
     faculty: 'resolution',
     measures: 'Resolution · cents',
-    answer: 'Two tones: which was higher',
+    get answer(): string {
+      return EAR_INSTRUMENTS.answerHairline
+    },
   },
   {
     view: 'beat-hunt',
     drillId: 'beat-hunt',
-    name: 'Beat Hunt',
+    get name(): string {
+      return EAR_DRILLS.beatHunt
+    },
     faculty: 'resolution',
     measures: 'Resolution · beats',
-    answer: 'Two pairs of tones: which pair was beating',
+    get answer(): string {
+      return EAR_INSTRUMENTS.answerBeatHunt
+    },
   },
   {
     view: 'home',
     drillId: 'home',
-    name: 'Home',
+    get name(): string {
+      return EAR_DRILLS.home
+    },
     faculty: 'function',
     measures: 'Function · degree',
-    answer: 'A cadence, one note: name the degree, tap or sing',
+    get answer(): string {
+      return EAR_INSTRUMENTS.answerHome
+    },
   },
   {
     view: 'gravity',
     drillId: 'gravity',
-    name: 'Gravity',
+    get name(): string {
+      return EAR_DRILLS.gravity
+    },
     faculty: 'function',
     measures: 'Function · chromatic',
-    answer: 'One note of the twelve over a planted key: name it',
+    get answer(): string {
+      return EAR_INSTRUMENTS.answerGravity
+    },
   },
   {
     view: 'the-pull',
     drillId: 'the-pull',
-    name: 'The Pull',
+    get name(): string {
+      return EAR_DRILLS.thePull
+    },
     faculty: 'function',
     measures: 'Function · tendency',
-    answer: 'Two degrees: which one leans harder',
+    get answer(): string {
+      return EAR_INSTRUMENTS.answerThePull
+    },
   },
   {
     view: 'cadence',
     drillId: 'cadence',
-    name: 'Cadence',
+    get name(): string {
+      return EAR_DRILLS.cadence
+    },
     faculty: 'function',
     measures: 'Function · progression',
-    answer: 'A progression on the guitar: name it in numerals',
+    get answer(): string {
+      return EAR_INSTRUMENTS.answerCadence
+    },
   },
   {
     view: 'bassline',
     drillId: 'bassline',
-    name: 'Bassline',
+    get name(): string {
+      return EAR_DRILLS.bassline
+    },
     faculty: 'function',
     measures: 'Function · root motion',
-    answer: 'Four bass roots under a held tonic: tap them back',
+    get answer(): string {
+      return EAR_INSTRUMENTS.answerBassline
+    },
   },
   {
     view: 'grid',
     drillId: 'the-grid',
-    name: 'The Grid',
+    get name(): string {
+      return EAR_DRILLS.theGrid
+    },
     faculty: 'time',
     measures: 'Time · milliseconds',
-    answer: 'Six clicks: which one left the lattice',
+    get answer(): string {
+      return EAR_INSTRUMENTS.answerTheGrid
+    },
   },
   {
     view: 'drift',
     drillId: 'drift',
-    name: 'Drift',
+    get name(): string {
+      return EAR_DRILLS.drift
+    },
     faculty: 'time',
     measures: 'Time · tempo',
-    answer: 'A click train: did the tempo hold, gain or lose',
+    get answer(): string {
+      return EAR_INSTRUMENTS.answerDrift
+    },
   },
   {
     view: 'leap',
     drillId: 'leap',
-    name: 'Leap',
+    get name(): string {
+      return EAR_DRILLS.leap
+    },
     faculty: 'shape',
     measures: 'Shape · interval',
-    answer: 'Two notes: name the interval',
+    get answer(): string {
+      return EAR_INSTRUMENTS.answerLeap
+    },
   },
   {
     view: 'stack',
     drillId: 'stack',
-    name: 'Stack',
+    get name(): string {
+      return EAR_DRILLS.stack
+    },
     faculty: 'colour',
     measures: 'Color · chord quality',
-    answer: 'One chord, roved root: name its quality',
+    get answer(): string {
+      return EAR_INSTRUMENTS.answerStack
+    },
   },
   {
     view: 'desk',
     drillId: 'desk-colour',
-    name: 'The desk',
+    get name(): string {
+      return EAR_INSTRUMENTS.desk
+    },
     faculty: 'colour',
     measures: 'Color · the mixing desk',
-    answer: 'A boosted band, the heavier render, a named fault',
+    get answer(): string {
+      return EAR_INSTRUMENTS.answerDesk
+    },
   },
   {
     view: 'contour',
     drillId: 'contour',
-    name: 'Contour',
+    get name(): string {
+      return EAR_DRILLS.contour
+    },
     faculty: 'shape',
     measures: 'Shape · direction',
-    answer: 'Two quick tones: up, down or level',
+    get answer(): string {
+      return EAR_INSTRUMENTS.answerContour
+    },
   },
   {
     view: 'echo',
     drillId: 'echo',
-    name: 'Echo',
+    get name(): string {
+      return EAR_DRILLS.echo
+    },
     faculty: 'shape',
     measures: 'Shape · dictation',
-    answer: 'A phrase in a planted key: tap it back in order',
+    get answer(): string {
+      return EAR_INSTRUMENTS.answerEcho
+    },
   },
   {
     view: 'span',
     drillId: 'span',
-    name: 'Span',
+    get name(): string {
+      return EAR_DRILLS.span
+    },
     faculty: 'shape',
     measures: 'Shape · span',
-    answer: 'The phrase grows a note at a time: how many hold?',
+    get answer(): string {
+      return EAR_INSTRUMENTS.answerSpan
+    },
   },
   {
     view: 'pulse',
     drillId: 'pulse',
-    name: 'Pulse',
+    get name(): string {
+      return EAR_DRILLS.pulse
+    },
     faculty: 'time',
     measures: 'Time · rhythm',
-    answer: 'A bar of onsets: your first tap starts yours',
+    get answer(): string {
+      return EAR_INSTRUMENTS.answerPulse
+    },
   },
   {
     view: 'chart',
     drillId: 'chart',
-    name: 'The Chart',
+    get name(): string {
+      return EAR_DRILLS.theChart
+    },
     faculty: 'time',
     measures: 'Time · reading',
-    answer: 'A written bar over the click: tap it at sight',
+    get answer(): string {
+      return EAR_INSTRUMENTS.answerTheChart
+    },
   },
   {
     view: 'subdivide',
     drillId: 'subdivide',
-    name: 'Subdivide',
+    get name(): string {
+      return EAR_DRILLS.subdivide
+    },
     faculty: 'time',
-    measures: 'Time · metre',
-    answer: 'Two bars on the kit: name the metre',
+    measures: 'Time · meter',
+    get answer(): string {
+      return EAR_INSTRUMENTS.answerSubdivide
+    },
   },
   {
     view: 'calibration',
@@ -215,7 +297,7 @@ function thresholdReading(drillId: string): InstrumentReading | null {
   if (!reading) return null
   const unit = findThresholdDrill(drillId)?.unitShort ?? ''
   return {
-    value: formatThresholdReading(drillId, reading.value),
+    value: readingText(drillId, reading.value),
     unit,
     settling: reading.provisional === true,
   }
@@ -232,10 +314,7 @@ function ratingReading(drillId: string): InstrumentReading | null {
 }
 
 export function dateLabel(at: number): string {
-  return new Date(at).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-  })
+  return formatDate(at, { month: 'short', day: 'numeric' })
 }
 
 /** What the instrument reads now, or null when it has never been used. */
@@ -261,7 +340,10 @@ export function instrumentReading(
       if (ear === null) return null
       const voice = earPlayerRating(`${instrument.view}-sing`)
       return voice.attempts > 0
-        ? { ...ear, unit: `· voice ${Math.round(voice.rating)}` }
+        ? {
+            ...ear,
+            unit: EAR_INSTRUMENTS.voice({ rating: Math.round(voice.rating) }),
+          }
         : ear
     }
     case 'leap':
@@ -278,7 +360,14 @@ export function instrumentReading(
       const rating = ratingReading(id)
       if (rating === null) return null
       const cleared = clearedSubdivision(earPlayerRating(id).rating)
-      return cleared ? { ...rating, unit: `· ${cleared}` } : rating
+      return cleared
+        ? {
+            ...rating,
+            unit: EAR_INSTRUMENTS.cleared({
+              value: EAR_INSTRUMENTS.clearedValue(cleared),
+            }),
+          }
+        : rating
     }
     case 'calibration': {
       const sealed = latestCalibration()

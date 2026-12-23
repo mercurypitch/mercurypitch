@@ -287,10 +287,10 @@ export default defineConfig(({ mode, command }) => {
     base: '/',
 
     plugins: [
-      // A translation in a language the build does not offer loads as an
-      // empty module, so no word of it is in the bundle: the store build
-      // carries the store column's languages and no other
-      // (scripts/vite-i18n-languages.mjs, assert-bundle.mjs LANGUAGES).
+      // A translation in a language the build does not offer is left out, its
+      // words and the way to them: the store build carries the store column's
+      // languages and no other (scripts/vite-i18n-languages.mjs,
+      // assert-bundle.mjs LANGUAGES).
       i18nLanguages(),
       solid(),
       // The licences of what this bundle ships: dist/third-party-notices.json.

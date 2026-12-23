@@ -2,8 +2,9 @@
 // PhraseConsole — the ladder a phrase is tapped back on.
 //
 // Eight rungs, 1 to the tonic above, and a strip that shows what
-// has been tapped so far in solfège, so the player can see the
-// phrase forming and take one note back. The console never says
+// has been tapped so far in solfège (in numbers where Do Re Mi are
+// the names of the notes, degree-words.ts), so the player can see
+// the phrase forming and take one note back. The console never says
 // whether a note was right until the whole phrase is in — a note-
 // by-note verdict would turn recall into a guessing game.
 // ============================================================
@@ -11,9 +12,12 @@
 import type { JSX } from 'solid-js'
 import { For, Show } from 'solid-js'
 import type { MicState } from '@/components/room-kit/mic-state'
-import { degreeSolfege, PHRASE_DEGREES } from '@/lib/ear/phrase'
+import { ladderNumber, scaleDegreeWord } from '@/lib/ear/degree-words'
+import { PHRASE_DEGREES } from '@/lib/ear/phrase'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { micLevelFraction } from '@/lib/mic-level'
 import { IconMic } from './ear-icons'
+import { EAR_STAGE } from './ear-stage.messages'
 import { ConsoleLink, Pads, StagePad } from './EarStage'
 import styles from './EarStage.module.css'
 
@@ -24,22 +28,35 @@ interface PhraseConsoleProps {
   label: string
   /** The rungs; eight, 1 to the tonic above, unless told otherwise. */
   degrees?: readonly number[]
-  /** The word under a rung and in the strip; solfège unless told. */
+  /** The word in the strip and under a rung; the scale's own unless
+   *  told. A word that is only a number stands in the strip alone: the
+   *  rung is a number already. */
   words?: (degree: number) => string
   onTap: (degree: number) => void
   onUndo: () => void
 }
 
+/** The notes in so far, of the phrase's ("2 of 4"), each count a text of
+ *  its own as the strip always drew them. */
+function phraseCount(count: number, length: number): JSX.Element[] {
+  return withSlots(EAR_STAGE.phraseCount(length, slots('count', 'n')), {
+    count: () => count,
+    n: () => length,
+  })
+}
+
 export function PhraseConsole(props: PhraseConsoleProps): JSX.Element {
   const degrees = () => props.degrees ?? PHRASE_DEGREES
-  const word = (degree: number) => (props.words ?? degreeSolfege)(degree)
+  const word = (degree: number) => (props.words ?? scaleDegreeWord)(degree)
+  const under = (degree: number): string | undefined =>
+    /^\d+$/u.test(word(degree)) ? undefined : word(degree)
   return (
     <>
       <div
         class={styles.phraseStrip}
         data-testid="ear-phrase-strip"
         aria-live="polite"
-        aria-label="Your phrase so far"
+        aria-label={EAR_STAGE.phraseSoFar}
       >
         <For each={props.answered}>
           {(degree) => (
@@ -49,11 +66,11 @@ export function PhraseConsole(props: PhraseConsoleProps): JSX.Element {
           )}
         </For>
         <span class={styles.phraseCount} data-count="">
-          {props.answered.length} of {props.expectedLength}
+          {phraseCount(props.answered.length, props.expectedLength)}
         </span>
         <Show when={props.armed && props.answered.length > 0}>
           <ConsoleLink onClick={() => props.onUndo()}>
-            Take one back
+            {EAR_STAGE.takeOneBack}
           </ConsoleLink>
         </Show>
       </div>
@@ -62,8 +79,8 @@ export function PhraseConsole(props: PhraseConsoleProps): JSX.Element {
           {(degree) => (
             <StagePad
               keycap={String(degree)}
-              label={degree === 8 ? '1′' : String(degree)}
-              sub={word(degree)}
+              label={ladderNumber(degree)}
+              sub={under(degree)}
               disabled={!props.armed}
               onClick={() => props.onTap(degree)}
             />
@@ -71,9 +88,7 @@ export function PhraseConsole(props: PhraseConsoleProps): JSX.Element {
         </For>
       </Pads>
       <Show when={degrees().includes(8)}>
-        <p class={styles.ladderHint}>
-          1′ is home again, an octave up: the top rung.
-        </p>
+        <p class={styles.ladderHint}>{EAR_STAGE.topRung}</p>
       </Show>
     </>
   )
@@ -99,15 +114,15 @@ interface SungStripProps {
 }
 
 /** The same strip a tapped answer fills, filled live by the mic: a
- *  lamp that glows with the input, then each note heard, in solfège. */
+ *  lamp that glows with the input, then each note heard, in its word. */
 export function SungStrip(props: SungStripProps): JSX.Element {
-  const word = (degree: number) => (props.words ?? degreeSolfege)(degree)
+  const word = (degree: number) => (props.words ?? scaleDegreeWord)(degree)
   return (
     <div
       class={styles.phraseStrip}
       data-testid="ear-phrase-strip"
       aria-live="polite"
-      aria-label="What the mic has heard so far"
+      aria-label={EAR_STAGE.micSoFar}
     >
       <span
         class={styles.micLamp}
@@ -127,7 +142,7 @@ export function SungStrip(props: SungStripProps): JSX.Element {
         )}
       </For>
       <span class={styles.phraseCount} data-count="">
-        {props.degrees.length} of {props.expectedLength}
+        {phraseCount(props.degrees.length, props.expectedLength)}
       </span>
     </div>
   )

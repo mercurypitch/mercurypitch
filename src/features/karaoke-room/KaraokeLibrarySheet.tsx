@@ -29,14 +29,23 @@
 // for the songs a phone holds from one with it, and removes them through
 // the session store alone, never the import's queue
 // (karaoke-imported-songs.ts removeOwnSong). The owner decided that songs a
-// phone already holds keep their Remove in a build without Cloud.
+// phone already holds keep their Remove in a build without Cloud. It asks
+// first, in the studio's words: the song goes for good, and separating it
+// again uses another one of the month.
 
 import type { Component } from 'solid-js'
 import { createSignal, For, Show } from 'solid-js'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { KARAOKE_ROOM_CLOUD } from '@/components/karaoke-room.cloud.messages'
+import { KARAOKE_STUDIO } from '@/components/karaoke-studio.messages'
 import { Sheet } from '@/components/mobile/Sheet'
-import { theDevice } from '@/lib/device-noun'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
+import { deviceNoun } from '@/lib/device-noun'
+import { KARAOKE_SONG_CARD } from '@/lib/karaoke-song-card.messages'
 import { KARAOKE_IMPORT } from '@/lib/native-build'
+import { warnUnlessDeleted } from '@/lib/uvr-delete'
 import { removeOwnSong } from './karaoke-imported-songs'
+import { KARAOKE_ROOM } from './karaoke-room.messages'
 import styles from './karaoke-room.module.css'
 import { CloseGlyph, NoteGlyph, SingFindGlyph } from './karaoke-room-glyphs'
 import type { RoomSong } from './karaoke-room-library'
@@ -79,7 +88,7 @@ const NewMark: Component<{ sessionId: string }> = (props) =>
 /** Where imported songs go, while there are none. */
 const ImportNote: Component = () =>
   KARAOKE_IMPORT ? (
-    <p class={styles.groupNote}>Songs you import appear here.</p>
+    <p class={styles.groupNote}>{KARAOKE_ROOM_CLOUD.importsAppear}</p>
   ) : null
 
 interface KaraokeLibrarySheetProps {
@@ -102,6 +111,16 @@ export const KaraokeLibrarySheet: Component<KaraokeLibrarySheetProps> = (
     props.songs().filter((song) => song.kind === 'example')
 
   const [menuFor, setMenuFor] = createSignal<string | null>(null)
+  /** The song Remove asks about, until it is answered. */
+  const [asked, setAsked] = createSignal<RoomSong | null>(null)
+
+  const removeAsked = (): void => {
+    const song = asked()
+    setAsked(null)
+    if (song !== null) {
+      void removeOwnSong(song.sessionId).then(warnUnlessDeleted)
+    }
+  }
 
   const Row: Component<{ song: RoomSong }> = (row) => {
     const current = (): boolean => props.currentId() === row.song.sessionId
@@ -142,9 +161,7 @@ export const KaraokeLibrarySheet: Component<KaraokeLibrarySheetProps> = (
             open={menuOpen()}
             onToggle={() => setMenuFor(menuOpen() ? null : row.song.sessionId)}
             onClose={() => setMenuFor(null)}
-            onRemove={() => {
-              void removeOwnSong(row.song.sessionId)
-            }}
+            onRemove={() => setAsked(row.song)}
           />
         </Show>
       </li>
@@ -152,68 +169,89 @@ export const KaraokeLibrarySheet: Component<KaraokeLibrarySheetProps> = (
   }
 
   return (
-    <Sheet isOpen={props.isOpen} close={() => props.close()} ariaLabel="Songs">
-      <div class={styles.library} data-testid="karaoke-library">
-        <div class={styles.sheetHead}>
-          <h2 class={styles.sheetTitle}>Songs</h2>
-          <button
-            type="button"
-            class={styles.sheetClose}
-            aria-label="Close"
-            onClick={() => props.close()}
-          >
-            <CloseGlyph />
-          </button>
-        </div>
-
-        <Show when={props.onFind}>
-          {(find) => (
+    <>
+      <Sheet
+        isOpen={props.isOpen}
+        close={() => props.close()}
+        ariaLabel={KARAOKE_STUDIO.viewSongs}
+      >
+        <div class={styles.library} data-testid="karaoke-library">
+          <div class={styles.sheetHead}>
+            <h2 class={styles.sheetTitle}>{KARAOKE_STUDIO.viewSongs}</h2>
             <button
               type="button"
-              class={`${styles.songRow} ${styles.findRow}`}
-              onClick={() => find()()}
-              data-testid="karaoke-find-open"
+              class={styles.sheetClose}
+              aria-label={ROOM_KIT.close}
+              onClick={() => props.close()}
             >
-              <span class={styles.songArt} aria-hidden="true">
-                <SingFindGlyph />
-              </span>
-              <span class={styles.songText}>
-                <span class={styles.songTitle}>Find by singing</span>
-                <span class={styles.songSub}>
-                  Sing a bit of a song, and it plays from there
-                </span>
-              </span>
+              <CloseGlyph />
             </button>
-          )}
-        </Show>
+          </div>
 
-        <ImportHead />
+          <Show when={props.onFind}>
+            {(find) => (
+              <button
+                type="button"
+                class={`${styles.songRow} ${styles.findRow}`}
+                onClick={() => find()()}
+                data-testid="karaoke-find-open"
+              >
+                <span class={styles.songArt} aria-hidden="true">
+                  <SingFindGlyph />
+                </span>
+                <span class={styles.songText}>
+                  <span class={styles.songTitle}>
+                    {KARAOKE_ROOM.findBySinging}
+                  </span>
+                  <span class={styles.songSub}>
+                    {KARAOKE_ROOM.findBySingingHint}
+                  </span>
+                </span>
+              </button>
+            )}
+          </Show>
 
-        <Show when={KARAOKE_IMPORT || yours().length > 0}>
-          <section class={styles.group}>
-            <h3 class={styles.groupTitle}>Your songs</h3>
-            <ul class={styles.songList}>
-              <QueueRows />
-              <For each={yours()}>{(song) => <Row song={song} />}</For>
-            </ul>
-            <Show when={queueLength() === 0 && yours().length === 0}>
-              <ImportNote />
-            </Show>
-          </section>
-        </Show>
+          <ImportHead />
 
-        <Show when={examples().length > 0}>
-          <section class={styles.group}>
-            <h3 class={styles.groupTitle}>Examples</h3>
-            <ul class={styles.songList}>
-              <For each={examples()}>{(song) => <Row song={song} />}</For>
-            </ul>
-            <p class={styles.groupNote}>
-              Part of the app: they play with {theDevice()} offline.
-            </p>
-          </section>
-        </Show>
-      </div>
-    </Sheet>
+          <Show when={KARAOKE_IMPORT || yours().length > 0}>
+            <section class={styles.group}>
+              <h3 class={styles.groupTitle}>{KARAOKE_STUDIO.yourSongs}</h3>
+              <ul class={styles.songList}>
+                <QueueRows />
+                <For each={yours()}>{(song) => <Row song={song} />}</For>
+              </ul>
+              <Show when={queueLength() === 0 && yours().length === 0}>
+                <ImportNote />
+              </Show>
+            </section>
+          </Show>
+
+          <Show when={examples().length > 0}>
+            <section class={styles.group}>
+              <h3 class={styles.groupTitle}>{KARAOKE_ROOM.examples}</h3>
+              <ul class={styles.songList}>
+                <For each={examples()}>{(song) => <Row song={song} />}</For>
+              </ul>
+              <p class={styles.groupNote}>
+                {KARAOKE_ROOM.examplesNote(deviceNoun())}
+              </p>
+            </section>
+          </Show>
+        </div>
+      </Sheet>
+      <ConfirmDialog
+        open={asked() !== null}
+        title={KARAOKE_SONG_CARD.deleteTitle}
+        message={
+          <>
+            <strong>{asked()?.title}</strong>
+            <br />
+            {KARAOKE_SONG_CARD.deleteText(deviceNoun())}
+          </>
+        }
+        onConfirm={removeAsked}
+        onCancel={() => setAsked(null)}
+      />
+    </>
   )
 }

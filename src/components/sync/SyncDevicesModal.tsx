@@ -13,9 +13,12 @@ import type { Component } from 'solid-js'
 import { createEffect, createMemo, createSignal, For, onMount, Show, } from 'solid-js'
 import { Portal } from 'solid-js/web'
 import { QrCode } from '@/components/QrCode'
+import { needsSongIdentity, repairMissingSongIdentities, songIdentityUnavailable, } from '@/db/services/song-identity-service'
 import { formatBytes } from '@/lib/fetch-progress'
 import { jamSignalingIsMocked } from '@/lib/jam/signaling'
 import { isCompleteRoomCode, normalizeRoomCode, ROOM_CODE_LENGTH, } from '@/lib/room-code'
+import { shownGroupName } from '@/lib/saved-names'
+import { syncFailureLine, syncTitle } from '@/lib/sync/sync-words'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 // From uvr-store, NOT app-store, although app-store re-exports it: this
 // modal is lazy-loaded by the standalone Karaoke Night page, and its
@@ -263,25 +266,42 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
     return room !== null && room.freeBytes < 20 * 1024 * 1024
   }
 
+  /** A song other devices can recognize: it has its content hash. */
+  const named = (s: UvrSession): boolean =>
+    s.fileHash !== undefined && s.fileHash !== ''
+
+  /**
+   * The songs the list shows: every finished song with a hash, and every
+   * one still without (song-identity-service.ts names those in the
+   * background). A song without used to be left out with no word, so a
+   * library of them read as an empty screen with nothing to explain it.
+   */
+  const listable = (s: UvrSession): boolean =>
+    s.status === 'completed' && (named(s) || needsSongIdentity(s))
+
+  // Each visit to the send list gives songs a read that failed another try.
+  createEffect(() => {
+    if (mode() === 'send' && syncState() === 'connected') {
+      void repairMissingSongIdentities()
+    }
+  })
+
   const sendable = createMemo<UvrSession[]>(() => {
     const group = groupFilter()
     // Read here, in the memo's own scope, rather than from inside the
     // comparator: the sort runs synchronously either way, but a
     // comparator that reads reactivity reads as if it might not.
     const held = peerHeld()
+    const out = (s: UvrSession): number =>
+      !named(s) || tooBigForPeer(estimatePackedBytes(s)) ? 1 : 0
     return getAllUvrSessionsReactive()
-      .filter(
-        (s) =>
-          s.status === 'completed' &&
-          s.fileHash !== undefined &&
-          s.fileHash !== '',
-      )
+      .filter(listable)
       .filter((s) => group === null || s.groupId === group)
       .sort((a, b) => {
-        // Songs that cannot land over there sink to the bottom, so the
+        // Songs that cannot go over there sink to the bottom, so the
         // list reads as "these will fit" rather than as a minefield.
-        const aFits = tooBigForPeer(estimatePackedBytes(a)) ? 1 : 0
-        const bFits = tooBigForPeer(estimatePackedBytes(b)) ? 1 : 0
+        const aFits = out(a)
+        const bFits = out(b)
         if (aFits !== bFits) return aFits - bFits
         // Among those, the ones already over there sink below the ones
         // that are missing — the list leads with what a send is FOR.
@@ -294,12 +314,7 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
 
   /** Only the groups that actually contain something sendable. */
   const groupsWithSongs = createMemo(() => {
-    const all = getAllUvrSessionsReactive().filter(
-      (s) =>
-        s.status === 'completed' &&
-        s.fileHash !== undefined &&
-        s.fileHash !== '',
-    )
+    const all = getAllUvrSessionsReactive().filter(listable)
     return getGroupsReactive().filter((g) =>
       all.some((s) => s.groupId === g.id),
     )
@@ -308,7 +323,17 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
   const fits = (session: UvrSession): boolean =>
     !tooBigForPeer(estimatePackedBytes(session))
 
-  const pickable = createMemo(() => sendable().filter(fits))
+  /** Whether this song can be sent now: named, and small enough. */
+  const canSend = (session: UvrSession): boolean =>
+    named(session) && fits(session)
+
+  /** Why a song without its hash cannot be sent yet. */
+  const unnamedNote = (session: UvrSession): string =>
+    songIdentityUnavailable(session.sessionId)
+      ? SYNC_DEVICES.noAudio
+      : SYNC_DEVICES.gettingReady
+
+  const pickable = createMemo(() => sendable().filter(canSend))
 
   /**
    * What "Select all" actually selects: the songs not already over
@@ -644,7 +669,7 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                             )
                           }
                         >
-                          {group.name}
+                          {shownGroupName(group.name)}
                         </button>
                       )}
                     </For>
@@ -662,17 +687,23 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                   </label>
                 </Show>
 
+                <Show when={sendable().length === 0}>
+                  <p class={styles.hint} data-testid="sync-send-empty">
+                    {SYNC_DEVICES.nothingToSend}
+                  </p>
+                </Show>
+
                 <div class={styles.songList}>
                   <For each={sendable()}>
                     {(session) => (
                       <div
                         class={styles.songRow}
-                        classList={{ [styles.songRowOut!]: !fits(session) }}
+                        classList={{ [styles.songRowOut!]: !canSend(session) }}
                         data-testid="sync-song-row"
                         data-session-id={session.sessionId}
                       >
                         <Show
-                          when={fits(session)}
+                          when={canSend(session)}
                           fallback={<span class={styles.songCheckSpacer} />}
                         >
                           <input
@@ -692,14 +723,22 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                           title={session.originalFile?.name}
                         >
                           {session.originalFile?.name ?? SYNC_DEVICES.untitled}
-                          <Show when={!fits(session)}>
+                          <Show when={!named(session)}>
+                            <span
+                              class={styles.songNote}
+                              data-testid="sync-song-unsendable"
+                            >
+                              {unnamedNote(session)}
+                            </span>
+                          </Show>
+                          <Show when={named(session) && !fits(session)}>
                             <span class={styles.songNote}>
                               {SYNC_DEVICES.tooBig({
                                 size: formatBytes(estimatePackedBytes(session)),
                               })}
                             </span>
                           </Show>
-                          <Show when={fits(session) && peerHas(session)}>
+                          <Show when={canSend(session) && peerHas(session)}>
                             <span class={styles.songNote}>
                               {SYNC_DEVICES.alreadyThere}
                             </span>
@@ -711,7 +750,7 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                         <button
                           type="button"
                           class={styles.songBtn}
-                          disabled={syncBusy() || !fits(session)}
+                          disabled={syncBusy() || !canSend(session)}
                           onClick={() => void sendSongToPeer(session.sessionId)}
                           data-testid="sync-song-send"
                         >
@@ -797,8 +836,8 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                       data-direction={t.direction}
                     >
                       <div class={styles.transferHead}>
-                        <span class={styles.transferTitle} title={t.title}>
-                          {t.title}
+                        <span class={styles.transferTitle} title={syncTitle(t)}>
+                          {syncTitle(t)}
                         </span>
                         <span
                           class={`${styles.transferState} ${
@@ -833,10 +872,8 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                           <p class={styles.transferNote}>{numbers()}</p>
                         )}
                       </Show>
-                      <Show when={t.status === 'failed' && t.message}>
-                        {(message) => (
-                          <p class={styles.transferNote}>{message()}</p>
-                        )}
+                      <Show when={t.status === 'failed' && syncFailureLine(t)}>
+                        {(line) => <p class={styles.transferNote}>{line()}</p>}
                       </Show>
                     </div>
                   )}

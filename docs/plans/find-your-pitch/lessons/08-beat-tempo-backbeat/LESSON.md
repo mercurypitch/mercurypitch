@@ -5,8 +5,9 @@ Status: Awaiting the vocal coach's sign-off before publishing (MASTER-PLAN § 12
 The web lesson's copy, step by step. Every claim is in [FACTS.md](FACTS.md). Written in British
 English (MASTER-PLAN § 12 item 5); the app's screens stay American. Each step names its toy (the
 interactive visual it sits beside); the page spec is [WEB-SPEC.md](WEB-SPEC.md), which also holds
-the rules behind the checkpoint's lines. This is a theory lesson and a text-only package: Lesson 8
-has no film yet, so the page has no Watch section. Each step's heading is Tavi's question
+the rules behind the checkpoint's lines. This is a theory lesson. It was written as a text-only
+package; its film came later, 9:42 long, and plays in the page's Watch section, with its captions
+in [captions/](captions/). Each step's heading is Tavi's question
 (playbook rule 4). The page opens as Lesson 2's does: the hook, the stage, the sound gate and the
 cold open's predict, then the recall (MASTER-PLAN § 4.2 and § 12 item 13; CURIOSITY-MOMENTS § 3.1).
 The lesson comes after Lesson 1 (CURRICULUM § 3.3; rhythm starts fresh), and its checkpoint ends

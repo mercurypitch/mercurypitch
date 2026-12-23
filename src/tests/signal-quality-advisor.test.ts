@@ -111,7 +111,7 @@ describe('createSignalQualityAdvisor', () => {
       unknown,
       { channel: string; title: string },
     ]
-    expect(message).toContain('High Noise')
+    expect(message).toContain('"Noisy" setting')
     expect(type).toBe('warning')
     expect(opts.channel).toBe('signal-quality')
     expect(opts.title).toBe('Microphone')
@@ -151,7 +151,7 @@ describe('createSignalQualityAdvisor', () => {
     expect(harness.notify).toHaveBeenCalledTimes(1)
     const message = (harness.notify.mock.calls[0] as [string])[0]
     expect(message).toContain('quieter spot')
-    expect(message).not.toContain('High Noise')
+    expect(message).not.toContain('"Noisy" setting')
   })
 
   it('holds its tongue until the window has really been observed', () => {

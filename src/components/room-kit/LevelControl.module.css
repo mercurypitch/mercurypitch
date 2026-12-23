@@ -27,6 +27,44 @@
   opacity: 0.8;
 }
 
+/* Two side by side (Harmony's way of singing, then its level) are narrower:
+   they share the bar with the room's name, and at 390 px wide they left it
+   only "Harmo...". */
+.control:has(+ .control) .pill,
+.control + .control .pill {
+  gap: 2px;
+  padding: 0 7px 0 9px;
+}
+
+.control:has(+ .control) .pill svg,
+.control + .control .pill svg {
+  width: 10px;
+  height: 10px;
+}
+
+/* On a narrower phone the arrow goes before a letter of the name does. */
+@media (max-width: 389px) {
+  .control:has(+ .control) .pill,
+  .control + .control .pill {
+    padding: 0 7px;
+  }
+
+  .control:has(+ .control) .pill svg,
+  .control + .control .pill svg {
+    display: none;
+  }
+}
+
+@media (max-width: 359px) {
+  .pill {
+    padding: 0 7px;
+  }
+
+  .pill svg {
+    display: none;
+  }
+}
+
 .head {
   display: flex;
   align-items: flex-start;

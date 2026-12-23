@@ -32,9 +32,6 @@ import { ROUTINE_WORDS, routineChip } from './routine-stop'
 /** A message as the pseudo-language serves it: bracketed whole. */
 const PSEUDO = /^⟦.*⟧$/su
 
-/** The levels' names: Settings' words, which move with Settings' tiers. */
-const LEVEL_NAMES = ['Learning', 'Singer', 'Professional']
-
 /** What a room asks at each level: the room's own lines. */
 const LINES = {
   learning: 'A wide band around the note',
@@ -139,22 +136,18 @@ describe('a room in the pseudo-language', () => {
     expect(micLabel('ready', 'Start')).toBe('Start')
   })
 
-  it('names the level pill and its sheet, but the levels and the lines', () => {
+  it('names the level pill, its sheet and each level, but the lines', () => {
     const view = render(() => (
       <LevelControl lines={LINES} testId="room-level" />
     ))
     const pill = screen.getByTestId('room-level')
     expect(pill.getAttribute('aria-label')).toMatch(PSEUDO)
-    expect(plainEnglish(view.container, { names: LEVEL_NAMES })).toEqual([])
+    expect(plainEnglish(view.container)).toEqual([])
 
     fireEvent.click(pill)
     const sheet = screen.getByRole('dialog')
     expect(sheet.querySelector('h2')?.textContent).toMatch(PSEUDO)
-    expect(
-      plainEnglish(sheet, {
-        names: [...LEVEL_NAMES, ...Object.values(LINES)],
-      }),
-    ).toEqual([])
+    expect(plainEnglish(sheet, { names: Object.values(LINES) })).toEqual([])
   })
 
   it("says a Warm-up stop's words, the Warm-up named as the shell titles it", () => {

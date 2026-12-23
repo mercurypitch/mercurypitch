@@ -98,6 +98,7 @@ export function createMelodyTranscription(
     const isCorrect = midi % 12 === targets[idx] % 12
     const updated = [...userNotes(), midi]
     setUserNotes(updated)
+    setCurrentNoteIndex(Math.min(updated.length, targets.length - 1))
 
     const results = [...noteResults()]
     results[idx] = isCorrect ? 'correct' : 'wrong'

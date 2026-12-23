@@ -12,9 +12,10 @@
 
 import { cleanup, fireEvent, render, screen, within, } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { UvrStudioHosting } from '@/components/uvr-studio-hosting'
+import type { UvrSongFailure, UvrStudioHosting, } from '@/components/uvr-studio-hosting'
 import type { UvrView } from '@/components/UvrPanel'
 import { TAB_KARAOKE, TAB_SINGING } from '@/features/tabs/constants'
+import type { UvrSession } from '@/stores/app-store'
 import { karaokeActiveGroupId, setKaraokeActiveGroupId, } from '@/stores/app-store'
 import { registerShellApi } from '@/stores/native-shell-store'
 import { notifications, setNotifications } from '@/stores/notifications-store'
@@ -35,6 +36,11 @@ vi.mock('@/lib/native-build', async (importOriginal) => {
 })
 vi.mock('./KaraokeImport', () => ({
   KaraokeImport: () => <div data-testid="karaoke-import" />,
+}))
+const queue = vi.hoisted(() => ({ retry: vi.fn() }))
+vi.mock('./karaoke-import-queue', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  retryImport: queue.retry,
 }))
 
 const panel = vi.hoisted(() => ({
@@ -88,7 +94,9 @@ vi.mock('@/stores/melody-store', () => ({
   melodyStore: { loadMelody: melodies.load },
 }))
 
+const examples = vi.hoisted(() => ({ keep: vi.fn(async () => undefined) }))
 vi.mock('./karaoke-room-library', () => ({
+  keepExamples: examples.keep,
   roomLibrary: () => [
     { sessionId: 'karaoke-night-demo' },
     { sessionId: 'mine' },
@@ -97,7 +105,7 @@ vi.mock('./karaoke-room-library', () => ({
 
 import { karaokeSongRequest, resetKaraokeRoomForTests, } from './karaoke-room-store'
 import { resetKaraokeSongsForTests } from './karaoke-songs'
-import { KaraokeStudio, STUDIO_CANNOT_SING } from './KaraokeStudio'
+import { KaraokeStudio } from './KaraokeStudio'
 
 beforeEach(() => {
   build.importing = false
@@ -106,6 +114,8 @@ beforeEach(() => {
   panel.showView.mockClear()
   panel.openGuide.mockClear()
   melodies.load.mockClear()
+  queue.retry.mockClear()
+  examples.keep.mockClear()
   resetKaraokeRoomForTests()
   setNotifications([])
   setActiveTab(TAB_KARAOKE)
@@ -223,6 +233,12 @@ describe('the Group row', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Group: All songs' }))
     const list = screen.getByRole('dialog', { name: 'Group' })
     expect(within(list).getByTestId('group-tab-all')).toBeTruthy()
+    // Each group's own buttons are in sight, for a finger.
+    expect(
+      within(list)
+        .getAllByRole('button', { name: /Rename|Delete group/u })
+        .map((button) => button.title),
+    ).toEqual(['Rename', 'Delete group', 'Rename', 'Delete group'])
     fireEvent.click(within(list).getByTestId('group-tab-g1'))
 
     expect(karaokeActiveGroupId()).toBe('g1')
@@ -247,6 +263,17 @@ describe('the Group row', () => {
     expect(
       screen.getByTestId('karaoke-studio-group').getAttribute('aria-label'),
     ).toBe('Group: All songs')
+  })
+})
+
+describe('every song deleted', () => {
+  it('leaves the examples, which the room puts back', () => {
+    const { studio } = mount()
+    expect(examples.keep).not.toHaveBeenCalled()
+
+    studio.onAllDeleted?.()
+
+    expect(examples.keep).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -276,7 +303,7 @@ describe('a song chosen to sing', () => {
     expect(karaokeSongRequest()).toBeNull()
     expect(onDone).not.toHaveBeenCalled()
     expect(notifications().map((note) => note.message)).toContain(
-      STUDIO_CANNOT_SING,
+      'This song is missing its vocal or its music, so the room cannot play it.',
     )
   })
 })
@@ -321,6 +348,66 @@ describe('songs of your own (Stage 2)', () => {
         .getAllByRole('button')
         .map((button) => button.textContent?.trim()),
     ).toEqual(['Guide', 'Settings'])
+  })
+
+  it("send a song asked for again through the room's queue, and the studio stays", () => {
+    build.importing = true
+    const { studio, onDone } = mount()
+
+    studio.onRetry?.('mine')
+
+    expect(queue.retry).toHaveBeenCalledTimes(1)
+    expect(queue.retry).toHaveBeenCalledWith('mine')
+    expect(onDone).not.toHaveBeenCalled()
+  })
+
+  it('send no song again in a build that imports none', () => {
+    const { studio } = mount()
+
+    expect(studio.onRetry).toBeUndefined()
+    expect(studio.failureOf).toBeUndefined()
+  })
+
+  it("say why a song did not get there as the room's list does", () => {
+    build.importing = true
+    const { studio } = mount()
+    const why = (
+      error?: string,
+      apiSessionId?: string,
+    ): UvrSongFailure | undefined =>
+      studio.failureOf?.({
+        sessionId: 'mine',
+        status: 'error',
+        progress: 0,
+        error,
+        apiSessionId,
+      } as unknown as UvrSession)
+    const again = (line: string): UvrSongFailure => ({ line, canRetry: true })
+
+    expect(why('This song could not be sent. Nothing was used.')).toEqual(
+      again('This song could not be sent. Nothing was used.'),
+    )
+    expect(why('Your storage is full.', 'job-1')).toEqual(
+      again('Not enough space on this phone. Free up about 20 MB.'),
+    )
+    expect(why('It broke as it was stored.', 'job-1')).toEqual(
+      again('The song could not be saved to this phone.'),
+    )
+    for (const error of ['CUDA out of memory', undefined]) {
+      expect(why(error)).toEqual(
+        again('This song could not be separated. It was given back.'),
+      )
+    }
+    // Money: the list says it over its own button.
+    expect(why('Job expired')).toEqual(
+      again(
+        'This song expired on the server before it reached your phone. Separating it again uses a song.',
+      ),
+    )
+    // Nothing is left to send: the list offers no second try either.
+    const gone =
+      'The copy of this song on this phone is gone. Choose it again from Files.'
+    expect(why(gone)).toEqual({ line: gone, canRetry: false })
   })
 
   it('say the songs left in the options, which open Settings, where Cloud keeps them', () => {

@@ -29,8 +29,9 @@ import { VolumeX } from '@/components/icons'
 import type { HostedMixerControls } from '@/components/stem-mixer-hosting'
 import { asPlaybackCause } from '@/lib/playback-cause'
 import { airPlayAlone, airPlayReceiver } from '@/stores/airplay-suspicion'
+import { KARAOKE_ROOM } from './karaoke-room.messages'
 import styles from './KaraokeSoundStopped.module.css'
-import { PLAY_AGAIN, soundStoppedNotice } from './sound-stopped'
+import { soundStoppedNotice } from './sound-stopped'
 
 export interface KaraokeSoundStoppedProps {
   /** The mixer on the stage, or null between songs. */
@@ -61,7 +62,7 @@ export function KaraokeSoundStopped(props: KaraokeSoundStoppedProps) {
                   asPlaybackCause('notice', () => controls?.play())
                 }}
               >
-                {PLAY_AGAIN}
+                {KARAOKE_ROOM.playAgain}
               </button>
             </div>
           </div>

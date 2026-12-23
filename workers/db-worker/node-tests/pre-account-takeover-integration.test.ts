@@ -9,9 +9,11 @@
 // working and their session must be revoked. This pins that.
 //
 // The reclaim fires exactly once, on the 0 -> 1 transition of emailVerified,
-// and it revokes FIRST factors only: the password, every session, every
-// passkey. A second factor (TOTP, recovery codes) is kept, so a mailed code
-// is still challenged against it rather than quietly downgrading the account.
+// and it revokes everything set before the proof: the password, every
+// session, every passkey, and a second factor with its recovery codes, which
+// would otherwise lock the owner out of their own address. An account whose
+// address is proven keeps its second factor, and a mailed code is still
+// challenged against it.
 //
 // Driven through the worker's own HTTP surface against real SQLite.
 

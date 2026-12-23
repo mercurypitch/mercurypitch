@@ -15,17 +15,21 @@
 // App review.
 //
 // Reached only through KaraokeSettingsScreen's stand-in, which a store build
-// folds away with everything this imports.
+// folds away with everything this imports. The words are messages: the
+// group's own in settings.cloud.messages.ts, which goes with it, and the
+// names of its rows in storage.messages.ts, which says them of the same songs.
 
 import type { JSX } from 'solid-js'
 import { createSignal, onCleanup, Show } from 'solid-js'
 import { importedSongs, removeAllImportedSongs, } from '@/features/karaoke-room/karaoke-imported-songs'
-import { thisDeviceLower } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
 import { NoteGlyphIcon, TrashIcon } from '../icons'
 import { importedSongsValue, removeImportedQuestion, songsStuckLine, } from './imported-songs-copy'
 import { IN_A_PLAY_BUILD, KaraokeReviewAccess, reviewAccessShown, } from './KaraokeReviewAccess'
+import { SETTINGS_CLOUD } from './settings.cloud.messages'
 import { askSettings } from './settings-alert'
 import { SettingsGroup, SettingsRow } from './SettingsList'
+import { STORAGE } from './storage.messages'
 
 /**
  * Play's review access, on Android. A build made for iOS folds this to
@@ -53,7 +57,7 @@ export function KaraokeSongsGroups(): JSX.Element {
   const askRemoveAll = (count: number): void => {
     askSettings({
       ...removeImportedQuestion(count),
-      confirmLabel: 'Remove',
+      confirmLabel: STORAGE.remove,
       destructive: true,
       onConfirm: () => void removeAll(),
     })
@@ -62,18 +66,18 @@ export function KaraokeSongsGroups(): JSX.Element {
   return (
     <>
       <ReviewAccess />
-      <SettingsGroup title={`Songs on ${thisDeviceLower()}`}>
+      <SettingsGroup title={SETTINGS_CLOUD.songsHere(deviceNoun())}>
         <SettingsRow
           id="karaoke-imported-songs"
           icon={<NoteGlyphIcon />}
-          label="Imported songs"
+          label={STORAGE.importedSongs}
           value={importedSongsValue(importedSongs())}
         />
         <Show when={importedSongs().count > 0}>
           <SettingsRow
             id="karaoke-remove-imported"
             icon={<TrashIcon />}
-            label="Remove imported songs"
+            label={STORAGE.removeSongsLabel}
             tone="danger"
             onPress={() => {
               askRemoveAll(importedSongs().count)
@@ -86,9 +90,7 @@ export function KaraokeSongsGroups(): JSX.Element {
           {songsStuckLine(stuck())}
         </p>
       </Show>
-      <p class="mp-set__caption">
-        The example songs are part of the app and stay.
-      </p>
+      <p class="mp-set__caption">{SETTINGS_CLOUD.examplesStay}</p>
     </>
   )
 }

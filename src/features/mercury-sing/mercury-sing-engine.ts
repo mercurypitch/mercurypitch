@@ -18,6 +18,7 @@
 
 import type { Accessor } from 'solid-js'
 import { createSignal } from 'solid-js'
+import { KARAOKE_STAGE } from '@/components/karaoke-stage.messages'
 import { saveStemFingerprintData } from '@/db/services/uvr-service'
 import { acquireWakeWordHold, speechActiveWithin, } from '@/features/voice-control/voice-command-registry'
 import { AudioEngine } from '@/lib/audio-engine'
@@ -90,6 +91,22 @@ export interface MercurySingLibraryEntry {
   /** False while this song's fingerprint is still being built. */
   ready: boolean
 }
+
+/**
+ * A song in the list of what is listened for. Its name is read off the
+ * host's own song each time: the host may call a song without one so in the
+ * language the app is in, and a copy would keep the words of the start.
+ */
+const libraryEntry = (
+  song: MercurySingSong,
+  ready: boolean,
+): MercurySingLibraryEntry => ({
+  sessionId: song.sessionId,
+  get name() {
+    return song.name
+  },
+  ready,
+})
 
 export interface MercurySingEngine {
   status: Accessor<MercurySingStatus>
@@ -271,8 +288,11 @@ export function createMercurySingEngine(
         .map((c) => ({
           sessionId: c.sessionId,
           // A fingerprint saved without a file name must still read as
-          // something in the list — a blank row is unpickable.
-          name: stripAudioExtension(c.name).trim() || 'Your song',
+          // something in the list: a blank row is unpickable. Read where it
+          // is shown, in the language the app is in then.
+          get name() {
+            return stripAudioExtension(c.name).trim() || KARAOKE_STAGE.untitled
+          },
           confidence: Math.round(c.confidence),
           matchOffsetSec: c.matchOffsetSec ?? null,
           breakdown: {
@@ -344,7 +364,7 @@ export function createMercurySingEngine(
         setLibrary((prev) =>
           prev.map((entry) =>
             entry.sessionId === song.sessionId
-              ? { ...entry, ready: true }
+              ? libraryEntry(song, true)
               : entry,
           ),
         )
@@ -368,11 +388,7 @@ export function createMercurySingEngine(
       // The roster the stage shows: every song listened for, each flagged
       // with whether its fingerprint is already usable.
       setLibrary(
-        songs.map((s) => ({
-          sessionId: s.sessionId,
-          name: s.name,
-          ready: hasStemFingerprint(s.sessionId),
-        })),
+        songs.map((s) => libraryEntry(s, hasStemFingerprint(s.sessionId))),
       )
       setLibraryCount(
         songs.filter((s) => hasStemFingerprint(s.sessionId)).length,

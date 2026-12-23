@@ -11,12 +11,15 @@
 
 import type { JSX } from 'solid-js'
 import { For, Show } from 'solid-js'
+import { CONTOUR_DRILL } from '@/features/ear-lab/contour-drill.messages'
 import type { StylusTraceProps } from '@/features/ear-lab/StylusTrace'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { CONTOUR_TIMING } from '@/lib/ear/timing'
 import { arrivalAge, useArrivals, useStageClock } from './clock'
 import { easeInOut, easeOut, hundredth, lerp, lineD, progress, tenth, } from './draw'
 import { Glow, LitDefs, litIds, paint, Ring, TEAL_PALE } from './kit'
 import styles from './lit.module.css'
+import { LIT_TRACE } from './lit-trace.messages'
 
 /** The instrument's height: the stage over a row of three pads. */
 const HEIGHT = 421
@@ -31,7 +34,26 @@ const BOX_X = 206
 const BOX_W = 128
 /** Px a cent up or down the sheet. */
 const PX_PER_CENT = 0.42
-const WAY = { up: 'Up', down: 'Down', same: 'The same' } as const
+
+/** Which way the second tone went, and how far where that is known. */
+type Went = NonNullable<StylusTraceProps['reveal']>
+
+/** As it is written over the second line's end: "Up · 100¢". */
+function writtenWay({ direction, cents }: Went): string {
+  const way = CONTOUR_DRILL.alone(direction)
+  return cents === undefined || direction === 'same'
+    ? way
+    : LIT_TRACE.went({ way, cents: `${cents}${EAR_DRILLS.shortCents}` })
+}
+
+/** As the instrument says it to a screen reader. */
+function toldWay({ direction, cents }: Went): string {
+  if (direction === 'same') return LIT_TRACE.toldSame
+  if (cents === undefined) return LIT_TRACE.toldWay(direction)
+  return direction === 'up'
+    ? LIT_TRACE.toldUp(cents)
+    : LIT_TRACE.toldDown(cents)
+}
 
 export function LitTrace(props: StylusTraceProps): JSX.Element {
   const ids = litIds()
@@ -91,16 +113,10 @@ export function LitTrace(props: StylusTraceProps): JSX.Element {
     return second % 350
   }
   const label = (): string => {
-    const reveal = props.reveal
-    if (reveal !== null)
-      return reveal.direction === 'same'
-        ? 'A pen trace: the second tone was the same'
-        : `A pen trace: the second tone went ${reveal.direction}${reveal.cents === undefined ? '' : `, ${reveal.cents} cents`}`
-    if (props.sounding === 1) return 'A pen trace, the first tone drawing'
-    if (props.sounding === 2) return 'A pen trace, the second tone sounding'
-    return props.armed
-      ? 'A pen trace waiting at the second tone'
-      : 'A pen trace at rest'
+    if (props.reveal !== null) return toldWay(props.reveal)
+    if (props.sounding === 1) return LIT_TRACE.sounding('first')
+    if (props.sounding === 2) return LIT_TRACE.sounding('second')
+    return props.armed ? LIT_TRACE.waiting : LIT_TRACE.atRest
   }
 
   return (
@@ -143,7 +159,7 @@ export function LitTrace(props: StylusTraceProps): JSX.Element {
         )}
       </For>
       <text x={FIRST_X} y={MID - 18} class={styles.small}>
-        first tone
+        {LIT_TRACE.firstTone}
       </text>
       <rect
         x={BOX_X}
@@ -164,7 +180,7 @@ export function LitTrace(props: StylusTraceProps): JSX.Element {
         text-anchor="middle"
         opacity={hundredth(props.reveal === null ? 1 : 1 - revealed())}
       >
-        the second tone: your call
+        {LIT_TRACE.secondTone}
       </text>
       <Glow
         d={
@@ -204,10 +220,7 @@ export function LitTrace(props: StylusTraceProps): JSX.Element {
               opacity={hundredth(revealed())}
               data-part="way"
             >
-              {WAY[reveal().direction]}
-              {reveal().cents === undefined || reveal().direction === 'same'
-                ? ''
-                : ` · ${reveal().cents}¢`}
+              {writtenWay(reveal())}
             </text>
           </>
         )}

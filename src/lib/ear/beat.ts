@@ -20,16 +20,34 @@ export function beatRateHz(freq: number, cents: number): number {
   return Math.abs(detuneHz(freq, cents) - freq)
 }
 
-/** The beat rate said aloud: "5 beats a second", "a beat every 4 s". */
-export function beatWord(rateHz: number): string {
+/** The figure a beat rate is said by: the beats in a second, to one decimal
+ *  and whole from ten up, or, slower than one a second, the seconds from a
+ *  beat to the next. */
+export type BeatFigure =
+  | { readonly kind: 'second'; readonly beats: number }
+  | { readonly kind: 'every'; readonly seconds: number }
+
+/** The figure for a rate, or null where nothing beats. */
+export function beatFigure(rateHz: number): BeatFigure | null {
   if (rateHz >= 0.95) {
-    const rounded =
+    const beats =
       rateHz >= 10 ? Math.round(rateHz) : Math.round(rateHz * 10) / 10
-    return `${rounded} beat${rounded === 1 ? '' : 's'} a second`
+    return { kind: 'second', beats }
   }
-  if (rateHz <= 0) return 'no beating'
-  const every = Math.round((1 / rateHz) * 10) / 10
-  return `a beat every ${every} s`
+  if (rateHz <= 0) return null
+  return { kind: 'every', seconds: Math.round((1 / rateHz) * 10) / 10 }
+}
+
+/** The beat rate said aloud in English: "5 beats a second", "a beat every
+ *  4 s". The website's lessons say it so (kit/drone-beats.ts), and the older
+ *  bench. Beat Hunt says it in the app's language, from the same figure
+ *  (`beatRateWord` in src/features/ear-lab/beat-rate.ts): this file reads
+ *  none of the language layer, which no page of the lessons loads. */
+export function beatWord(rateHz: number): string {
+  const figure = beatFigure(rateHz)
+  if (figure === null) return 'no beating'
+  if (figure.kind === 'every') return `a beat every ${figure.seconds} s`
+  return `${figure.beats} beat${figure.beats === 1 ? '' : 's'} a second`
 }
 
 export type DriftWay = 'steady' | 'faster' | 'slower'

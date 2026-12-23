@@ -35,7 +35,15 @@ module.exports = {
         'up in production bundling.',
       severity: 'warn',
       from: {},
-      to: { circular: true },
+      // A surface's English loads its translations on demand, and each
+      // translation names the English module's type (CONVENTIONS.md section
+      // 9). The type is gone from the build and the load waits for its
+      // language, so the pair has no init order to get wrong: a cycle through
+      // a translation is not counted.
+      to: {
+        circular: true,
+        viaOnly: { pathNot: '\\.messages\\.[a-z]{2}\\.ts$' },
+      },
     },
 
     // ── The lib layer must stay pure ──────────────────────────

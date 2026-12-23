@@ -3,16 +3,14 @@
 // Progress model and the canvas renderer's compact semantic payload.
 // ============================================================
 
+import { formatDate, localizeFigures, percentSign } from '@/lib/i18n/format'
+import { appLocale, intlTag } from '@/lib/i18n/locale'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import type { ProgressHistoryItem, ProgressModel, ProgressOneMoment, ProgressScorePoint, ProgressVoiceprintGrowth, } from './model'
+import { PROGRESS_RECORD } from './progress-record.messages'
+import { PROGRESS_SHARE } from './progress-share.messages'
+import { RUN_KIND_WORDS } from './run-kinds.messages'
 import type { ProgressPitchTrace, ProgressShareFact, ProgressShareMoment, } from './share-card'
-
-const SOURCE_LABELS = {
-  practice: 'Practice',
-  exercise: 'Exercise',
-  challenge: 'Challenge',
-  weekly: 'Legend Attempt',
-} as const
 
 function finite(value: number | null | undefined): value is number {
   return value !== null && value !== undefined && Number.isFinite(value)
@@ -22,10 +20,13 @@ function clean(value: string | null | undefined): string {
   return value?.trim() ?? ''
 }
 
+/** With a tenth at most, "3.5" or "4", in the app language's marks. */
 function number(value: number): string {
-  return Number.isInteger(value)
-    ? String(value)
-    : value.toFixed(1).replace(/\.0$/, '')
+  return localizeFigures(
+    Number.isInteger(value)
+      ? String(value)
+      : value.toFixed(1).replace(/\.0$/, ''),
+  )
 }
 
 function signed(value: number): string {
@@ -34,31 +35,40 @@ function signed(value: number): string {
 
 function percentage(value: number | null | undefined): string | null {
   return finite(value) && value >= 0 && value <= 100
-    ? `${number(value)}%`
+    ? `${number(value)}${percentSign()}`
     : null
 }
 
-function formatDate(value: string | number | null | undefined): string | null {
+const DAY = {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: 'UTC',
+} as const
+
+/**
+ * A day as the card writes it, or nothing for no date. In English it is
+ * "Aug 9, 2026" on every phone: `formatDate` alone would write "9 Aug 2026"
+ * on one set to British English.
+ */
+function dayOf(value: string | number | null | undefined): string | null {
   if (value === null || value === undefined || value === '') return null
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return null
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(date)
+  return intlTag(appLocale()) === 'en'
+    ? new Intl.DateTimeFormat('en-US', DAY).format(date)
+    : formatDate(date, DAY)
 }
 
 function dateRange(
   from: string | null | undefined,
   through: string | null | undefined,
 ): string | null {
-  const first = formatDate(from)
-  const latest = formatDate(through)
+  const first = dayOf(from)
+  const latest = dayOf(through)
   if (first === null) return latest
   if (latest === null || latest === first) return first
-  return `${first} to ${latest}`
+  return PROGRESS_SHARE.dates({ first, latest })
 }
 
 function fact(
@@ -98,7 +108,7 @@ function personalBestPoint(
 function attemptFacts(
   moment: ProgressOneMoment,
   model: ProgressModel,
-  scoreLabel = 'score',
+  scoreLabel: string = PROGRESS_SHARE.score,
 ): ProgressShareFact[] {
   const history = historyFor(moment, model)
   const score = percentage(moment.score)
@@ -116,10 +126,10 @@ function attemptFacts(
 
   return keepFacts([
     fact(score, scoreLabel),
-    fact(accuracy, 'pitch accuracy'),
-    fact(notes, 'notes hit'),
+    fact(accuracy, PROGRESS_SHARE.pitchAccuracy),
+    fact(notes, PROGRESS_SHARE.notesHit),
     score === null && source !== undefined
-      ? fact(SOURCE_LABELS[source], 'practice source')
+      ? fact(RUN_KIND_WORDS.run(source), PROGRESS_SHARE.practiceSource)
       : null,
   ])
 }
@@ -127,13 +137,12 @@ function attemptFacts(
 function milestoneFacts(moment: ProgressOneMoment): ProgressShareFact[] {
   const milestone = moment.milestone
   if (milestone === undefined) return []
-  const kind = milestone.kind === 'badge' ? 'Badge' : 'Achievement'
   const tier = milestone.tier
   return keepFacts([
-    fact(kind, 'earned milestone'),
+    fact(PROGRESS_RECORD.markKind(milestone.kind), PROGRESS_SHARE.milestone),
     tier === undefined
       ? null
-      : fact(`${tier[0].toUpperCase()}${tier.slice(1)}`, 'badge tier'),
+      : fact(PROGRESS_SHARE.tier(tier), PROGRESS_SHARE.badgeTier),
   ])
 }
 
@@ -144,12 +153,12 @@ function leagueFacts(
   const league = moment.league ?? model.league
   if (league === null || league === undefined || !league.eligible) return []
   return keepFacts([
-    fact(league.league?.name, 'league'),
+    fact(league.league?.name, PROGRESS_SHARE.league),
     finite(league.rank) && league.rank > 0
-      ? fact(`#${number(league.rank)}`, 'weekly rank')
+      ? fact(`#${number(league.rank)}`, PROGRESS_SHARE.leagueRank)
       : null,
     finite(league.points) && league.points >= 0
-      ? fact(number(league.points), 'league points')
+      ? fact(number(league.points), PROGRESS_SHARE.leaguePoints(league.points))
       : null,
   ])
 }
@@ -160,10 +169,13 @@ function personalBestFacts(
 ): ProgressShareFact[] {
   const point = personalBestPoint(moment, model)
   return keepFacts([
-    fact(percentage(moment.score), 'new comparable best'),
-    fact(percentage(point?.previousBestScore), 'previous comparable best'),
+    fact(percentage(moment.score), PROGRESS_SHARE.best),
+    fact(percentage(point?.previousBestScore), PROGRESS_SHARE.previousBest),
     finite(point?.improvement) && point.improvement > 0
-      ? fact(`+${number(point.improvement)}`, 'points vs prior best')
+      ? fact(
+          `+${number(point.improvement)}`,
+          PROGRESS_SHARE.pointsOver(point.improvement),
+        )
       : null,
   ])
 }
@@ -178,22 +190,27 @@ function voiceprintFacts(
   const addChange = (
     value: number | null,
     label: string,
-    suffix = '',
+    unit: 'semitones' | 'points',
   ): void => {
     if (finite(value) && value !== 0) {
-      facts.push(fact(`${signed(value)}${suffix}`, label))
+      facts.push(fact(PROGRESS_SHARE[unit](value, { n: signed(value) }), label))
     }
   }
 
-  addChange(growth.deltas.semitones, 'range span change', ' st')
-  addChange(growth.deltas.accuracy, 'accuracy change', ' pts')
-  addChange(growth.deltas.steadiness, 'steadiness change', ' pts')
+  addChange(growth.deltas.semitones, PROGRESS_SHARE.rangeChange, 'semitones')
+  addChange(growth.deltas.accuracy, PROGRESS_SHARE.accuracyChange, 'points')
+  addChange(growth.deltas.steadiness, PROGRESS_SHARE.steadinessChange, 'points')
+  // Nothing reaches these two, so they stay in English: a voiceprint makes a
+  // moment by a change in one of the three above (model.ts,
+  // buildVoiceprintGrowth).
   if (facts.length === 0) {
-    addChange(growth.deltas.lowMidi, 'low edge change', ' st')
-    addChange(growth.deltas.highMidi, 'high edge change', ' st')
+    addChange(growth.deltas.lowMidi, 'low edge change', 'semitones')
+    addChange(growth.deltas.highMidi, 'high edge change', 'semitones')
   }
   if (facts.length < 3 && growth.count >= 2) {
-    facts.push(fact(number(growth.count), 'measured voiceprints'))
+    facts.push(
+      fact(number(growth.count), PROGRESS_SHARE.voiceprints(growth.count)),
+    )
   }
   return keepFacts(facts)
 }
@@ -210,30 +227,31 @@ function readingFacts(
     finite(low) && finite(high)
       ? fact(
           `${midiToNoteNameOctave(low)}-${midiToNoteNameOctave(high)}`,
-          'measured range',
+          PROGRESS_SHARE.range,
         )
       : null,
-    fact(percentage(summary?.accuracy), 'accuracy'),
-    fact(percentage(summary?.steadiness), 'steadiness'),
+    fact(percentage(summary?.accuracy), PROGRESS_SHARE.accuracy),
+    fact(percentage(summary?.steadiness), PROGRESS_SHARE.steadiness),
   ])
 }
 
 function consistencyFacts(model: ProgressModel): ProgressShareFact[] {
   const current = model.streak.current
   const longest = model.streak.longest
+  const { last7Days } = model.sessions
   return keepFacts([
     finite(current) && current > 0
-      ? fact(number(current), 'current streak days')
+      ? fact(number(current), PROGRESS_SHARE.streakDays(current))
       : null,
-    model.sessions.last7Days > 0
-      ? fact(number(model.sessions.last7Days), 'attempts in last 7 days')
+    last7Days > 0
+      ? fact(number(last7Days), PROGRESS_SHARE.weekAttempts(last7Days))
       : null,
     finite(longest) && longest > 0 && longest !== current
       ? fact(
           number(longest),
           model.streak.longestIsWindowed
-            ? 'longest in loaded history'
-            : 'longest recorded streak',
+            ? PROGRESS_SHARE.longestLoaded
+            : PROGRESS_SHARE.longestStreak,
         )
       : null,
   ])
@@ -246,9 +264,9 @@ function returnFacts(
   const gap = moment.returnGapDays
   return keepFacts([
     finite(gap) && gap >= 1
-      ? fact(number(gap), 'days between practices')
+      ? fact(number(gap), PROGRESS_SHARE.daysAway(gap))
       : null,
-    ...attemptFacts(moment, model, 'return attempt score'),
+    ...attemptFacts(moment, model, PROGRESS_SHARE.returnScore),
   ])
 }
 
@@ -270,7 +288,7 @@ function factsFor(
     case 'consistency':
       return consistencyFacts(model)
     case 'challenge':
-      return attemptFacts(moment, model, 'challenge score')
+      return attemptFacts(moment, model, PROGRESS_SHARE.challengeScore)
     case 'return':
       return returnFacts(moment, model)
     case 'latest-attempt':
@@ -299,10 +317,9 @@ function traceFor(moment: ProgressOneMoment): ProgressPitchTrace | undefined {
 
   return {
     points,
-    description:
-      moment.source === 'weekly'
-        ? 'Best saved pitch contour for this Legend Attempt'
-        : 'Best saved pitch contour for this challenge',
+    description: PROGRESS_SHARE.contour(
+      moment.source === 'weekly' ? 'weekly' : 'challenge',
+    ),
   }
 }
 
@@ -316,10 +333,12 @@ function periodFor(
   }
   if (moment.kind === 'league') {
     const weekStart = (moment.league ?? model.league)?.weekStart
-    const date = formatDate(weekStart)
-    return date === null ? formatDate(moment.occurredAt) : `Week of ${date}`
+    const date = dayOf(weekStart)
+    return date === null
+      ? dayOf(moment.occurredAt)
+      : PROGRESS_RECORD.leagueWeek({ date })
   }
-  return formatDate(moment.occurredAt)
+  return dayOf(moment.occurredAt)
 }
 
 /**

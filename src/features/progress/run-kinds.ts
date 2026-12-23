@@ -16,9 +16,13 @@
 // So the taxonomy lives here, once, and every surface that shows a number
 // derives its label, its colour and its explanation from this file. A new
 // kind of run is added in one place or it is inconsistent everywhere.
+//
+// The words themselves are messages, in `run-kinds.messages.ts`: `label` and
+// `blurb` read them in the app's language each time they are asked for.
 
 import type { SessionRecord, SessionSource } from '@/db/entities'
 import type { SessionResult } from '@/types'
+import { RUN_KIND_WORDS } from './run-kinds.messages'
 
 /** The four things a singer can do that get recorded as a run. */
 export type RunKind = SessionSource
@@ -47,33 +51,45 @@ export interface RunKindMeta {
 export const RUN_KINDS: readonly RunKindMeta[] = [
   {
     kind: 'practice',
-    label: 'Practice',
-    blurb:
-      'Free singing over a melody you picked yourself. Scored for you, never ranked against anyone: the difficulty was your choice.',
+    get label(): string {
+      return RUN_KIND_WORDS.pill('practice')
+    },
+    get blurb(): string {
+      return RUN_KIND_WORDS.blurb('practice')
+    },
     ranked: false,
     tone: 'practice',
   },
   {
     kind: 'exercise',
-    label: 'Exercise',
-    blurb:
-      'A drill from the exercise library. Fixed material, so your own runs are comparable with each other over time.',
+    get label(): string {
+      return RUN_KIND_WORDS.pill('exercise')
+    },
+    get blurb(): string {
+      return RUN_KIND_WORDS.blurb('exercise')
+    },
     ranked: false,
     tone: 'exercise',
   },
   {
     kind: 'challenge',
-    label: 'Challenge',
-    blurb:
-      'A set task with a fixed target. Everyone sings the same thing, so these are ranked.',
+    get label(): string {
+      return RUN_KIND_WORDS.pill('challenge')
+    },
+    get blurb(): string {
+      return RUN_KIND_WORDS.blurb('challenge')
+    },
     ranked: true,
     tone: 'challenge',
   },
   {
     kind: 'weekly',
-    label: 'Weekly',
-    blurb:
-      'Sing the Legend, the week’s shared take. Ranked, and the board resets when the week does.',
+    get label(): string {
+      return RUN_KIND_WORDS.pill('weekly')
+    },
+    get blurb(): string {
+      return RUN_KIND_WORDS.blurb('weekly')
+    },
     ranked: true,
     tone: 'weekly',
   },

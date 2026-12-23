@@ -35,6 +35,7 @@ import { Headphones, Volume2 } from '@/components/icons'
 import { MERC_FEET, MercView } from '@/components/room-kit/MercView'
 import type { MicState } from '@/components/room-kit/mic-state'
 import { micLabel as labelFor } from '@/components/room-kit/mic-state'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import { createMeasure } from '@/components/room-kit/room-measure'
 import { createRoomShell, RoomShell, ShellBarEnd, ShellBubble, ShellDock, ShellHead, ShellSkip, } from '@/components/room-kit/RoomShell'
 import surface from '@/components/room-kit/RoomSurface.module.css'
@@ -42,9 +43,10 @@ import type { RoundVoice } from '@/components/room-kit/round-voice'
 import type { DemoCueId, DemoTarget } from './demo/demo-cues'
 import { aimHarmonyTip } from './demo/tip-targets'
 import { useHarmonyDemo } from './demo/useHarmonyDemo'
+import { HARMONY } from './harmony.messages'
 import type { HarmonyController } from './harmony-controller-contract'
 import type { HarmonyPhase } from './harmony-machine'
-import type { HarmonyWay } from './harmony-rules'
+import type { HarmonySide, HarmonyWay } from './harmony-rules'
 import { detailLine } from './harmony-run'
 import { HarmonyLevel } from './HarmonyLevel'
 import type { HarmonyTaskState } from './HarmonyResult'
@@ -96,31 +98,29 @@ export function harmonyMicState(phase: HarmonyPhase, demo = false): MicState {
 
 /** The mic's start, as its name says it at rest, for the way. */
 function startLabel(way: HarmonyWay): string {
-  return way === 'together'
-    ? 'Start: Merc sings his line, then you sing it with him'
-    : 'Start: Merc sings his line, then it is your turn'
+  return way === 'together' ? HARMONY.startTogether : HARMONY.startTurns
 }
 
 /** The mic's name as the phase has it; the start's while the demo plays. */
 function micName(
   phase: HarmonyPhase,
   way: HarmonyWay,
-  task: string,
+  side: HarmonySide,
   demo: boolean,
 ): string {
   if (demo) return startLabel(way)
   switch (phase) {
     case 'starting':
-      return 'Opening the microphone'
+      return ROOM_KIT.micOpening
     case 'call':
-      return 'Listen to Merc. Tap to stop'
+      return HARMONY.listen
     case 'sing':
-      return `Your turn. Sing ${task.toLowerCase()} Merc's line. Tap to stop`
+      return HARMONY.singTurn({ task: HARMONY.taskInLine(side) })
     case 'together':
-      return 'Singing together. Tap to stop'
+      return HARMONY.singingTogether
     case 'landed':
     case 'missed':
-      return 'The next line is coming. Tap to stop'
+      return HARMONY.nextLine
     default:
       return labelFor(harmonyMicState(phase), startLabel(way))
   }
@@ -292,7 +292,8 @@ export function HarmonyRoom(props: HarmonyRoomProps): JSX.Element {
     const top = named ? Math.min(lampsTop, nameTop(layout(), first)) : lampsTop
     return height - (top - 14)
   }
-  const task = (): string => room.task() ?? 'A third above'
+  /** The line's task: a third above his line until one says below. */
+  const side = (): HarmonySide => room.task() ?? 'above'
 
   /** What a screen reader hears, from the one polite region. */
   const said = (): string => {
@@ -301,17 +302,30 @@ export function HarmonyRoom(props: HarmonyRoomProps): JSX.Element {
     const current = room.current()
     switch (phase()) {
       case 'call':
+        // Whole sentences, joined as sentences are.
         return current === null
           ? ''
-          : `Line ${current.index + 1} of ${room.state().lines.length}. ${task()}. ${room.line()}`
+          : [
+              HARMONY.lineOf(room.state().lines.length, {
+                index: current.index + 1,
+              }),
+              HARMONY.task(side()),
+              room.line(),
+            ].join('. ')
       case 'sing':
-        return `Your turn. Sing ${task().toLowerCase()} Merc's line.`
+        return HARMONY.singSaid({ task: HARMONY.taskInLine(side()) })
       case 'together':
-        return `Together. Sing ${task().toLowerCase()} Merc's line as he sings it.`
+        return HARMONY.togetherSaid({ task: HARMONY.taskInLine(side()) })
       case 'result': {
         const summary = room.summary()
         if (summary === null) return room.line()
-        return `${summary.inHarmony} of ${summary.lines} lines in harmony. ${detailLine(summary)}. ${room.line()}`
+        return [
+          HARMONY.inHarmonyLine(summary.lines, {
+            inHarmony: summary.inHarmony,
+          }),
+          detailLine(summary),
+          room.line(),
+        ].join('. ')
       }
       default:
         return [room.chip(), room.line()]
@@ -374,18 +388,18 @@ export function HarmonyRoom(props: HarmonyRoomProps): JSX.Element {
         chip={room.chip()}
         belowChip={
           <Show when={room.task()}>
-            {(name) => (
+            {(task) => (
               <div class={styles.tags}>
-                <HarmonyTask name={name()} state={taskState(phase())} />
+                <HarmonyTask side={task()} state={taskState(phase())} />
                 <Show when={phase() === 'together'}>
                   <p
                     class={styles.together}
                     role="img"
-                    aria-label="Sung together, in headphones"
+                    aria-label={HARMONY.togetherTagSaid}
                     data-testid="harmony-together"
                   >
                     <Headphones />
-                    Together
+                    {HARMONY.togetherTag}
                   </p>
                 </Show>
               </div>
@@ -432,7 +446,7 @@ export function HarmonyRoom(props: HarmonyRoomProps): JSX.Element {
         shell={shell}
         onDone={() => props.onDone()}
         mic={harmonyMicState(phase(), room.script.active())}
-        micLabel={micName(phase(), room.way(), task(), room.script.active())}
+        micLabel={micName(phase(), room.way(), side(), room.script.active())}
         still={props.still}
         overMic={
           <Show when={room.canHearAgain()}>
@@ -443,7 +457,7 @@ export function HarmonyRoom(props: HarmonyRoomProps): JSX.Element {
               data-testid="harmony-hear-again"
             >
               <Volume2 />
-              <span>Hear Merc again</span>
+              <span>{HARMONY.hearAgain}</span>
             </button>
           </Show>
         }

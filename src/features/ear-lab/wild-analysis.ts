@@ -201,10 +201,17 @@ export function defaultDeps(ctx: BaseAudioContext): WildAnalysisDeps {
     // The mixer's streaming reader rather than a bare `response.arrayBuffer()`:
     // it reports bytes as they land, which is the only way this phase can say
     // anything while a multi-megabyte stem is still on the wire.
-    fetchBytes: async (url, onProgress) =>
-      fetchArrayBufferWithProgress(url, {
-        onProgress: (p) => onProgress?.(p.fraction),
-      }),
+    fetchBytes: async (url, onProgress) => {
+      try {
+        return await fetchArrayBufferWithProgress(url, {
+          onProgress: (p) => onProgress?.(p.fraction),
+        })
+      } catch (error) {
+        // A song kept on the device needs no connection: what fails there is
+        // the file.
+        throw url.startsWith('blob:') ? error : new StemLoadError(error)
+      }
+    },
     decode: (bytes) => ctx.decodeAudioData(bytes),
     detectNotes,
     detectKey: detectKeyFromNotes,
@@ -256,6 +263,28 @@ export async function loadWildStems(
   return { vocal, instrumental, bass }
 }
 
+/** Thrown for a song without the two stems a reading starts from. The page
+ *  says it in the app's language (`readingErrorWords` in wild-store.ts); this
+ *  message is what a log keeps. */
+export class NoStemsError extends Error {
+  override readonly name = 'NoStemsError'
+  constructor() {
+    super('This song has no vocal and instrumental stems yet.')
+  }
+}
+
+/** Thrown where a stem that is served could not be fetched: no connection, or
+ *  an answer with no file in it. The page has a line of its own for it; the
+ *  message, with its address and its status, is for the console alone. */
+export class StemLoadError extends Error {
+  override readonly name = 'StemLoadError'
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : 'A stem did not load.', {
+      cause,
+    })
+  }
+}
+
 const yieldToPaint = (): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -273,7 +302,7 @@ export async function readWildSession(
     report('stems', pct, detail),
   )
   if (!stems) {
-    throw new Error('This song has no vocal and instrumental stems yet.')
+    throw new NoStemsError()
   }
   const { vocal, bass, instrumental } = stems
   await yieldToPaint()

@@ -18,6 +18,8 @@
 import type { JSX } from 'solid-js'
 import { createSignal, lazy, Show, Suspense } from 'solid-js'
 import { Sheet } from '@/components/mobile/Sheet'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
+import { KARAOKE_SONG_CARD } from '@/lib/karaoke-song-card.messages'
 import styles from './karaoke-room.module.css'
 import type { FingerprintMiss, MercurySingHost } from './karaoke-room-find'
 import { FIND_STATUS } from './karaoke-room-find'
@@ -51,7 +53,7 @@ export function KaraokeFindSheet(props: KaraokeFindSheetProps): JSX.Element {
     <Sheet
       isOpen={props.isOpen}
       close={() => props.close()}
-      ariaLabel="Mercury Sing"
+      ariaLabel={KARAOKE_SONG_CARD.mercurySing}
     >
       <div class={styles.library} data-testid="karaoke-find">
         <div class={styles.sheetHead}>
@@ -59,12 +61,12 @@ export function KaraokeFindSheet(props: KaraokeFindSheetProps): JSX.Element {
             <span class={styles.findTitleGlyph} aria-hidden="true">
               <SingFindGlyph />
             </span>
-            Mercury Sing
+            {KARAOKE_SONG_CARD.mercurySing}
           </h2>
           <button
             type="button"
             class={styles.sheetClose}
-            aria-label="Close"
+            aria-label={ROOM_KIT.close}
             onClick={() => props.close()}
             data-testid="karaoke-find-close"
           >

@@ -7,6 +7,7 @@
 
 import { createSignal } from 'solid-js'
 import type { RoomPlate } from '@/features/ear-lab/stage-room'
+import { formatThresholdReading } from '@/lib/ear/drills'
 import { createPersistedSignal } from '@/lib/storage'
 import type { RoomOrigin } from './room-policy'
 
@@ -42,19 +43,29 @@ export function takeReturn(): ReturnNote | null {
   return note
 }
 
+/** What kind of number a move left. The day keeps it in storage as written
+ *  here, and its word on the day's close is chosen by it
+ *  (day-done.messages.ts), so these stay as they are in every language. */
+export type MoveCaption =
+  | 'practice'
+  | 'provisional'
+  | 'rating'
+  | 'rating, settling'
+
 /** One of today's moves: where a drill's number stood before its run
  *  today, and where the run left it. */
 export interface TodayMove {
   drillId: string
   before: string | null
   after: string
-  /** "finer is better", "rating". */
-  caption: string
+  caption: MoveCaption
 }
 
 /** What a finished run moved, from its plate: a rating from and to, or
  *  a staircase's reading before and after, each in its unit. Null when
- *  the run measured nothing, as a pair practice never does. */
+ *  the run measured nothing, as a pair practice never does. The day keeps
+ *  the text, so its number is written as code writes it, "12.0 ¢", and the
+ *  day's close draws it in the app language's marks (`localizeFigures`). */
 export function todayMoveOf(
   drillId: string,
   plate: RoomPlate,
@@ -72,7 +83,7 @@ export function todayMoveOf(
   const { value, previous } = plate
   if (value === null) return null
   const said = (reading: number): string =>
-    `${plate.format(reading)} ${plate.unitShort.trim()}`.trim()
+    `${formatThresholdReading(drillId, reading)} ${plate.unitShort.trim()}`.trim()
   return {
     drillId,
     before: previous === null ? null : said(previous),

@@ -4,6 +4,7 @@
 // of app-shell (app-store) imports.
 
 import { createEffect } from 'solid-js'
+import { KARAOKE_PLAYLISTS } from '@/components/karaoke-playlists.messages'
 import { hydrateStemUrls } from '@/db/services/uvr-service'
 import { advance, currentIndex, currentSong, isPlaylistActive, phase, } from '@/stores/karaoke-playlist-store'
 import { showNotification } from '@/stores/notifications-store'
@@ -90,7 +91,7 @@ async function loadPlaylistSong(
 ): Promise<void> {
   const session = getUvrSession(sessionId)
   if (!session) {
-    showNotification('Karaoke: song unavailable, skipping…', 'warning')
+    showNotification(KARAOKE_PLAYLISTS.songGone, 'warning')
     advance()
     return
   }

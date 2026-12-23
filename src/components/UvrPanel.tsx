@@ -57,6 +57,8 @@ import { KaraokePlaylistGallery, SessionGroupTabs, StemMixer, UvrGuide, UvrLibra
 import type { LaunchOfferProgressProps } from './billing/LaunchOfferProgress'
 import type { LaunchOfferRewardSheetProps } from './billing/LaunchOfferRewardSheet'
 import { CheckCircle, ChevronDown, ChevronLeft, ChevronUp, Cpu, DeviceSync, ExportFile, ExportGroup, FilePlus, ImportFile, Loader2, Music, Plus, Search, Settings, SingMic, StageCurtains, Trash2, X, XCircle, Zap, } from './icons'
+import { KARAOKE_STUDIO } from './karaoke-studio.messages'
+import { deleteAllLine, foundLine } from './karaoke-studio-lines'
 import type { SessionExportPreset } from './SessionExportDialog'
 import { SessionExportDialog } from './SessionExportDialog'
 import type { ExtraStemInput } from './StemMixer'
@@ -298,7 +300,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
     }
   })
 
-  const [deleteAllToast, setDeleteAllToast] = createSignal('')
+  const [deleteAllToast, setDeleteAllToast] = createSignal(false)
   const [fingerprintingSession, setFingerprintingSession] = createSignal('')
   const [midiExporting, setMidiExporting] = createSignal(false)
   const [midiExportProgress, setMidiExportProgress] = createSignal(0)
@@ -748,6 +750,13 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
     onCleanup(() => window.removeEventListener('keydown', handleKeyDown))
   })
 
+  /** The group the list is narrowed to. One deleted since names nothing, and
+   *  the list shows every song, as the studio's bar says. */
+  const shownGroupId = (): string | null => {
+    const id = activeGroupId()
+    return getGroupsReactive().some((group) => group.id === id) ? id : null
+  }
+
   // Computed session state
   const session = () => currentUvrSession()
   const allSessions = () => getAllUvrSessionsReactive()
@@ -766,10 +775,16 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
         .sort((a, b) => b.score - a.score)
         .map((x) => x.s)
     }
-    const groupId = activeGroupId()
-    if (groupId == null) return sessions
+    const groupId = shownGroupId()
+    if (groupId === null) return sessions
     return sessions.filter((s) => s.groupId === groupId)
   }
+  /** One group is shown, there are songs, and it has none of them. */
+  const emptyGroupShown = (): boolean =>
+    shownGroupId() !== null &&
+    sessionSearch().trim() === '' &&
+    allSessions().length > 0 &&
+    filteredSessions().length === 0
 
   const handleForceWebGpuToggle = (force: boolean) => {
     setUvrForceWebGpu(force)
@@ -2115,8 +2130,30 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
   const handleClearStorage = () => {
     deleteAllUvrSessions()
     setShowClearStorageConfirm(false)
-    setDeleteAllToast('Storage cleared (all sessions and stems deleted)')
-    setTimeout(() => setDeleteAllToast(''), 2500)
+    setDeleteAllToast(true)
+    setTimeout(() => setDeleteAllToast(false), 2500)
+    if (IS_NATIVE_BUILD) props.studio?.onAllDeleted?.()
+  }
+
+  /** A song's card asks for it again: the web's way. The app's goes through
+   *  the Karaoke room's queue (uvr-studio-hosting.ts, onRetry). */
+  const handleRetry = (sessionId: string): void => {
+    const s = getUvrSession(sessionId)
+    // Still in flight (e.g. mid auto-resume) → re-attach for
+    // free rather than spawning a duplicate paid job. A
+    // failed/interrupted job means "start over" → fresh run.
+    if (
+      s?.processingMode === 'server' &&
+      s.apiSessionId !== undefined &&
+      s.apiSessionId !== '' &&
+      (s.status === 'processing' || s.status === 'finalizing')
+    ) {
+      void handleResumeServer(sessionId, { focus: true })
+      return
+    }
+    retryUvrSession(sessionId)
+    setCurrentView('processing')
+    void handleProcessStart(sessionId, s?.processingMode)
   }
 
   // Refresh session outputs from API
@@ -2482,7 +2519,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                       the studio options' Guide in the native app. It names
                       no separation, which a native build without Cloud
                       does not do. */}
-                  <h3>Guide</h3>
+                  <h3>{KARAOKE_STUDIO.guide}</h3>
                   <button
                     class="guide-close"
                     onClick={() => setShowGuide(false)}
@@ -2637,14 +2674,24 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                 <button
                   class="uvr-collapse-toggle"
                   onClick={() => setSessionGalleryOpen((v) => !v)}
-                  title={sessionGalleryOpen() ? 'Collapse' : 'Expand'}
+                  title={
+                    sessionGalleryOpen()
+                      ? KARAOKE_STUDIO.collapse
+                      : KARAOKE_STUDIO.expand
+                  }
                 >
-                  <Show
-                    when={allSessions().length > 0}
-                    fallback={<h4>Session Library</h4>}
-                  >
-                    <h4>Recent Sessions</h4>
-                  </Show>
+                  {/* The app calls them songs, as the Karaoke room's list
+                      does. The web's own words are the web's. */}
+                  {IS_NATIVE_BUILD ? (
+                    <h4>{KARAOKE_STUDIO.yourSongs}</h4>
+                  ) : (
+                    <Show
+                      when={allSessions().length > 0}
+                      fallback={<h4>Session Library</h4>}
+                    >
+                      <h4>Recent Sessions</h4>
+                    </Show>
+                  )}
                   <Show
                     when={sessionGalleryOpen()}
                     fallback={<ChevronDown size={18} />}
@@ -2718,7 +2765,11 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                     <button
                       class="section-action-btn section-action-btn-danger icon-only"
                       onClick={() => setShowClearStorageConfirm(true)}
-                      title="Clear All Sessions & Cache"
+                      title={
+                        IS_NATIVE_BUILD
+                          ? KARAOKE_STUDIO.deleteAllTip
+                          : 'Clear All Sessions & Cache'
+                      }
                     >
                       <Trash2 />
                     </button>
@@ -2731,7 +2782,7 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                   <span class="empty-icon">
                     <Music />
                   </span>
-                  <h3>No songs yet</h3>
+                  <h3>{KARAOKE_STUDIO.noSongs}</h3>
                   {/* The upload box this points at is the web's. */}
                   <Show when={!IS_NATIVE_BUILD}>
                     <p>
@@ -2750,17 +2801,17 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                   <input
                     class="uvr-session-search-input"
                     type="text"
-                    placeholder="Search songs by name…"
+                    placeholder={KARAOKE_STUDIO.searchHint}
                     value={sessionSearch()}
                     onInput={(e) => setSessionSearch(e.currentTarget.value)}
                   />
                   <Show when={sessionSearch().trim() !== ''}>
                     <span class="uvr-session-search-count">
-                      {filteredSessions().length} found
+                      {foundLine(filteredSessions().length)}
                     </span>
                     <button
                       class="uvr-session-search-clear"
-                      title="Clear search"
+                      title={KARAOKE_STUDIO.clearSearch}
                       onClick={() => setSessionSearch('')}
                     >
                       <X />
@@ -2787,6 +2838,14 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                     />
                   </div>
                 </Show>
+                {/* A group is chosen by name, so an empty one says so: a
+                    bare list under it read as a page still loading. */}
+                <Show when={emptyGroupShown()}>
+                  <div class="empty-state empty-state-compact">
+                    <h3>{KARAOKE_STUDIO.noSongsInGroup}</h3>
+                    <p>{KARAOKE_STUDIO.noSongsInGroupText}</p>
+                  </div>
+                </Show>
                 <div class="history-list history-list-inline">
                   <For
                     each={filteredSessions().sort(
@@ -2796,9 +2855,17 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                     {(s) => (
                       <UvrSessionResult
                         sessionId={s.sessionId}
-                        disabled={allSessions().some(
-                          (s) => s.status === 'processing',
-                        )}
+                        // The web separates one song at a time, so every
+                        // card waits for it. The app's songs wait in the
+                        // Karaoke room's queue instead, and only the song
+                        // being separated is busy.
+                        disabled={
+                          IS_NATIVE_BUILD
+                            ? s.status === 'processing'
+                            : allSessions().some(
+                                (s) => s.status === 'processing',
+                              )
+                        }
                         onView={() => {
                           void handleSessionView(s.sessionId)
                         }}
@@ -2808,25 +2875,12 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                         onPlayAlong={(sessionId, preset) => {
                           void handlePlayAlongStart(sessionId, preset)
                         }}
-                        onRetry={(sessionId) => {
-                          const s = getUvrSession(sessionId)
-                          // Still in flight (e.g. mid auto-resume) → re-attach for
-                          // free rather than spawning a duplicate paid job. A
-                          // failed/interrupted job means "start over" → fresh run.
-                          if (
-                            s?.processingMode === 'server' &&
-                            s.apiSessionId !== undefined &&
-                            s.apiSessionId !== '' &&
-                            (s.status === 'processing' ||
-                              s.status === 'finalizing')
-                          ) {
-                            void handleResumeServer(sessionId, { focus: true })
-                            return
-                          }
-                          retryUvrSession(sessionId)
-                          setCurrentView('processing')
-                          void handleProcessStart(sessionId, s?.processingMode)
-                        }}
+                        onRetry={
+                          IS_NATIVE_BUILD ? props.studio?.onRetry : handleRetry
+                        }
+                        failureOf={
+                          IS_NATIVE_BUILD ? props.studio?.failureOf : undefined
+                        }
                         onReindexStem={(sessionId) => {
                           const session = getUvrSession(sessionId)
                           const fileName =
@@ -3547,22 +3601,32 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
             onClick={() => setShowClearStorageConfirm(false)}
           >
             <div class="delete-all-dialog" onClick={(e) => e.stopPropagation()}>
-              <h4>Clear All Data</h4>
-              <p>
-                This will permanently remove all {allSessions().length} session
-                {allSessions().length !== 1 ? 's' : ''}, generated stems, and
-                original audio files from your local database. This action
-                cannot be undone.
-              </p>
+              {IS_NATIVE_BUILD ? (
+                <>
+                  <h4>{KARAOKE_STUDIO.deleteAllTitle}</h4>
+                  <p>{deleteAllLine()}</p>
+                </>
+              ) : (
+                <>
+                  <h4>Clear All Data</h4>
+                  <p>
+                    This will permanently remove all {allSessions().length}{' '}
+                    session{allSessions().length !== 1 ? 's' : ''}, generated
+                    stems, and original audio files from your local database.
+                    This action cannot be undone.
+                  </p>
+                </>
+              )}
               <div class="delete-all-actions">
                 <button
                   class="delete-all-cancel"
                   onClick={() => setShowClearStorageConfirm(false)}
                 >
-                  Cancel
+                  {KARAOKE_STUDIO.cancel}
                 </button>
                 <button class="delete-all-confirm" onClick={handleClearStorage}>
-                  <Trash2 /> Clear All
+                  <Trash2 />{' '}
+                  {IS_NATIVE_BUILD ? KARAOKE_STUDIO.deleteAll : 'Clear All'}
                 </button>
               </div>
             </div>
@@ -3575,7 +3639,9 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
             <span class="history-toast-icon">
               <CheckCircle />
             </span>
-            {deleteAllToast()}
+            {IS_NATIVE_BUILD
+              ? KARAOKE_STUDIO.allDeleted
+              : 'Storage cleared (all sessions and stems deleted)'}
           </div>
         </Show>
 

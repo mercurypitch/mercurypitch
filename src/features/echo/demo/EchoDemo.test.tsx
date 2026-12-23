@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as PlanModule from '@/components/demo-kit/demo-plan'
 import { READY_WAIT_MS } from '@/components/demo-kit/useExerciseDemo'
 import type { PhraseNote } from '@/lib/sequence/sequence-engine'
+import { part, partsWith, partThere, readFrame, } from '@/tests/helpers/frame-parts'
 import type * as CallModule from '../merc-call'
 import type * as SamplerModule from '../merc-sampler'
 import type * as CaptureModule from '../useEchoCapture'
@@ -216,51 +217,6 @@ function flushFrames(): void {
 }
 
 // ── The room's parts ───────────────────────────────────────────
-//
-// `run` reads a dozen of the room's parts on every frame of a 22-second
-// demo, about 1,400 frames a run. Found one at a time, each read walked the
-// whole page, and a whole demo took 4 to 5 s on a quiet machine, against
-// Vitest's 5 s limit (TESTING.md section 3.7: fix the cost, do not raise the
-// ceiling). So while `run` reads a frame, the page is walked once, into an
-// index by test id, and every read looks its part up there; outside `run`
-// each read walks the page itself. Like `queryByTestId`, a part that is
-// there twice is an error.
-
-/** The parts on the page by test id, in page order. */
-type Parts = Map<string, HTMLElement[]>
-
-/** The frame `run` is reading, walked once; null between frames. */
-let frame: Parts | null = null
-
-function walkParts(): Parts {
-  const parts: Parts = new Map()
-  for (const el of document.querySelectorAll<HTMLElement>('[data-testid]')) {
-    const id = el.getAttribute('data-testid') ?? ''
-    const same = parts.get(id)
-    if (same === undefined) parts.set(id, [el])
-    else same.push(el)
-  }
-  return parts
-}
-
-/** Every part with this test id, in page order. */
-const partsWith = (testId: string): HTMLElement[] =>
-  (frame ?? walkParts()).get(testId) ?? []
-
-/** The room's part with this test id, or null. */
-function part(testId: string): HTMLElement | null {
-  const found = partsWith(testId)
-  if (found.length > 1)
-    throw new Error(`${found.length} parts with the test id ${testId}`)
-  return found[0] ?? null
-}
-
-/** The room's part with this test id, which must be there. */
-function partThere(testId: string): HTMLElement {
-  const found = part(testId)
-  if (found === null) throw new Error(`no part with the test id ${testId}`)
-  return found
-}
 
 const room = (): HTMLElement => partThere('echo-room')
 const demoMode = (): string | undefined => room().dataset.demo
@@ -368,12 +324,7 @@ async function run(ms: number, log: Seen = watched()): Promise<Seen> {
   for (let t = 0; t < ms; t += step) {
     await vi.advanceTimersByTimeAsync(step)
     flushFrames()
-    frame = walkParts()
-    try {
-      note(log)
-    } finally {
-      frame = null
-    }
+    readFrame(() => note(log))
   }
   return log
 }

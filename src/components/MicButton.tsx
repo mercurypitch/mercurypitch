@@ -5,6 +5,7 @@
 import type { Component } from 'solid-js'
 import { createEffect, createSignal, onCleanup } from 'solid-js'
 import { useEngines } from '@/contexts/EngineContext'
+import { CONTROL_NAMES } from './control-names.messages'
 import { IconMic, IconMicOff } from './hidden-features-icons'
 import styles from './MicButton.module.css'
 
@@ -51,6 +52,10 @@ export const MicButton: Component<MicButtonProps> = (props) => {
   // Multiply by 2 or 3 to make it more sensitive (normal speech might only peak at 0.3)
   const fillHeight = () => Math.min(1, level() * 2.5)
 
+  /** What a press does, said by the button's name and its tip. */
+  const name = () =>
+    props.active ? CONTROL_NAMES.micDisable : CONTROL_NAMES.micEnable
+
   return (
     <button
       id="btn-mic"
@@ -59,8 +64,8 @@ export const MicButton: Component<MicButtonProps> = (props) => {
       disabled={props.disabled}
       aria-pressed={props.active}
       data-tour={props.tour}
-      aria-label={props.active ? 'Disable microphone' : 'Enable microphone'}
-      title={props.active ? 'Disable microphone' : 'Enable microphone'}
+      aria-label={name()}
+      title={name()}
       style={{
         '--mic-level': fillHeight(),
       }}

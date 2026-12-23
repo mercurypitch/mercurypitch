@@ -14,6 +14,7 @@
 // panel sits behind IS_NATIVE_BUILD, so none of it reaches the web bundle.
 
 import type { Accessor } from 'solid-js'
+import type { UvrSession } from '@/stores/app-store'
 import type { UvrView } from './uvr-view'
 
 /** The views the studio's options offer: find a song by singing, or the songs. */
@@ -26,12 +27,43 @@ export interface UvrStudioControls {
   readonly openGuide: () => void
 }
 
+/** Why a song did not get there, for its card. */
+export interface UvrSongFailure {
+  /**
+   * In the words of the room's list of songs. What is saved with the song is
+   * English, the server's or the queue's own, kept to tell the reasons apart.
+   */
+  readonly line: string
+  /** Whether a second try can bring it: not once the copy to send is gone. */
+  readonly canRetry: boolean
+}
+
 export interface UvrStudioHosting {
   /**
    * A song chosen to sing: the Karaoke room takes it, from `seekSec` when a
    * song found by singing says where the singer began.
    */
   readonly onSing: (sessionId: string, seekSec?: number) => void
+  /**
+   * A song asked for again from its card: "Retry" on a failed one, "Process
+   * again" on one that was cut off. The Karaoke room's queue takes it, as it
+   * takes every other: one song sent at a time, one the server still keeps
+   * collected without being paid for again, and the plans when no songs are
+   * left. Absent where the build imports no song, and the card then offers
+   * no second try.
+   */
+  readonly onRetry?: (sessionId: string) => void
+  /**
+   * Why a failed song did not get there. Absent where the build imports no
+   * song, and the card then says only that it failed.
+   */
+  readonly failureOf?: (session: UvrSession) => UvrSongFailure
+  /**
+   * Every song has been deleted. The question before it says that the example
+   * songs stay in the room, and they are the room's to put back: the wipe
+   * takes their rows, their words and their notes with the rest.
+   */
+  readonly onAllDeleted?: () => void
   /** Receive the panel's controls, once, when it is set up. */
   readonly attach: (controls: UvrStudioControls) => void
 }

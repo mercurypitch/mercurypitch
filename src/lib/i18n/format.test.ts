@@ -3,8 +3,9 @@
 // ============================================================
 
 import { createMemo, createRoot } from 'solid-js'
-import { describe, expect, it } from 'vitest'
-import { formatDate, formatList, formatNumber, formatPercent, formatUnit, } from './format'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { formatDate, formatDay, formatFixed, formatHundredths, formatList, formatNumber, formatPercent, formatPlain, formatUnit, localizeFigures, percentSign, } from './format'
+import type { Locale } from './locale'
 import { setAppLocale } from './locale'
 import { withLocale } from './testing'
 
@@ -28,8 +29,8 @@ describe('formatNumber', () => {
     expect(formatNumber(0.5, { minimumFractionDigits: 2 })).toBe('0.50')
   })
 
-  it('formats the pseudo-language as English', () => {
-    expect(withLocale('en-XA', () => formatNumber(1234.5))).toBe('1,234.5')
+  it('formats the pseudo-language as English, in marks no code types', () => {
+    expect(withLocale('en-XA', () => formatNumber(1234.5))).toBe('1٬234٫5')
   })
 
   it('follows the language inside a memo', () => {
@@ -56,6 +57,159 @@ describe('formatPercent', () => {
   })
 })
 
+/**
+ * Every tenth and every hundredth from -1,000 to 1,000 as code comes by them
+ * (a division, so 0.3 is 0.3 and not 3 * 0.1), and the numbers that write
+ * themselves another way: halves a double cannot hold, the smallest, the
+ * largest, and a minus zero.
+ */
+const GRID: readonly number[] = [
+  ...Array.from({ length: 20_001 }, (_, i) => (i - 10_000) / 10),
+  ...Array.from({ length: 200_001 }, (_, i) => (i - 100_000) / 100),
+  ...[0.35, 1.25, 2.25, 1.005, 0.05, 0.005, 8.345, 24.35, 0.5, 1.5, 2.5],
+  ...[-0, -0.04, -0.4, -0.5, 1e-7, 5e-324, 1 / 3, 2 / 3, 99.95, 999.95],
+  ...[1234, 9999, 9999.9, 10_000, 12_345.67, 1e6, 123_456_789.5, 2 ** 53],
+  ...[1e20, 1e21, 1.5e21, 1e300, Number.MAX_VALUE, NaN, Infinity, -Infinity],
+]
+
+/** What of the grid a helper writes unlike the code it takes over from. */
+function unlike(
+  locale: Locale,
+  helper: (value: number) => string,
+  code: (value: number) => string,
+): string[] {
+  return withLocale(locale, () =>
+    GRID.filter((value) => helper(value) !== code(value)).map(
+      (value) => `${value}: "${helper(value)}", not "${code(value)}"`,
+    ),
+  )
+}
+
+describe('a number code has rounded, in English', () => {
+  it.each([0, 1, 2, 3])(
+    'is what toFixed(%i) writes, for every number of the grid',
+    (digits) => {
+      expect(
+        unlike(
+          'en',
+          (value) => formatFixed(value, digits),
+          (value) => value.toFixed(digits),
+        ),
+      ).toEqual([])
+      expect(
+        unlike(
+          'en',
+          (value) => formatHundredths(value, digits),
+          (value) => `${value.toFixed(digits)}%`,
+        ),
+      ).toEqual([])
+    },
+  )
+
+  it('is what a template writes, for every number of the grid', () => {
+    expect(unlike('en', formatPlain, (value) => `${value}`)).toEqual([])
+    expect(unlike('en', formatHundredths, (value) => `${value}%`)).toEqual([])
+    expect(
+      unlike(
+        'en',
+        (value) => formatHundredths(Math.round(value)),
+        (value) => `${Math.round(value)}%`,
+      ),
+    ).toEqual([])
+  })
+
+  it('is not what Intl writes, which is why no caller asks it', () => {
+    // A half a double holds a little under, a minus zero, and a thousand.
+    expect([formatFixed(0.35, 1), formatNumber(0.35, ONE_DECIMAL)]).toEqual([
+      '0.3',
+      '0.4',
+    ])
+    expect([formatHundredths(-0), formatPercent(-0)]).toEqual(['0%', '-0%'])
+    expect([formatPlain(1234), formatNumber(1234)]).toEqual(['1234', '1,234'])
+  })
+})
+
+/** `digits` decimals to `Intl`, no more and no fewer. */
+const ONE_DECIMAL = { minimumFractionDigits: 1, maximumFractionDigits: 1 }
+
+/** A Spanish number with its marks put back as code writes them. */
+const asCode = (shown: string): string =>
+  shown.replaceAll('.', '').replace(',', '.').replace('\u00a0%', '%')
+
+describe('a number code has rounded, in Spanish', () => {
+  it('has a decimal comma', () => {
+    withLocale('es', () => {
+      expect(formatFixed(0.9, 1)).toBe('0,9')
+      expect(formatFixed(-4.25, 1)).toBe('-4,3')
+      expect(formatPlain(0.5)).toBe('0,5')
+    })
+  })
+
+  it('is grouped from five digits on, and not before', () => {
+    withLocale('es', () => {
+      expect(formatPlain(1234)).toBe('1234')
+      expect(formatPlain(10_000)).toBe('10.000')
+      expect(formatFixed(12_345.67, 1)).toBe('12.345,7')
+    })
+  })
+
+  it('keeps a no-break space before the percent sign', () => {
+    withLocale('es', () => {
+      expect(formatHundredths(45)).toBe('45\u00a0%')
+      expect(formatHundredths(2.4, 1)).toBe('2,4\u00a0%')
+      expect(percentSign()).toBe('\u00a0%')
+    })
+  })
+
+  it('has the digits of the code, for every number of the grid', () => {
+    const plain = (value: number) => Math.abs(value) < 1e15
+    const found = withLocale('es', () =>
+      GRID.filter(plain).filter(
+        (value) =>
+          asCode(formatFixed(value, 1)) !== value.toFixed(1) ||
+          asCode(formatHundredths(value, 2)) !== `${value.toFixed(2)}%`,
+      ),
+    )
+    expect(found).toEqual([])
+  })
+})
+
+describe('a number code has rounded, in the other languages', () => {
+  // Which of Unicode's spaces groups a French number is the runtime's own.
+  it.each([
+    ['de', '10.000', '0,9', '45 %'],
+    ['fr', '10 000', '0,9', '45 %'],
+    ['it', '10.000', '0,9', '45%'],
+    ['hr', '10.000', '0,9', '45 %'],
+    ['en-XA', '10٬000', '0٫9', '45٪'],
+  ] as const)('has the marks of %s', (locale, ...written) => {
+    const shown = withLocale(locale, () => [
+      formatPlain(10_000),
+      formatFixed(0.9, 1),
+      formatHundredths(45),
+    ])
+    expect(shown.map((text) => text.replace(/\s/gu, ' '))).toEqual(written)
+  })
+})
+
+describe('localizeFigures', () => {
+  const KEPT = 'Hairline 9.4 ¢, Drift 2.4 %, 10000 points'
+
+  it('leaves a kept text as it was written, in English', () => {
+    expect(localizeFigures(KEPT)).toBe(KEPT)
+  })
+
+  it('changes the marks of its figures and nothing else', () => {
+    expect(withLocale('es', () => localizeFigures(KEPT))).toBe(
+      'Hairline 9,4 ¢, Drift 2,4 %, 10.000 points',
+    )
+  })
+
+  it('leaves the zeros a figure opens with', () => {
+    expect(withLocale('es', () => localizeFigures('007'))).toBe('007')
+  })
+})
+
 describe('formatDate', () => {
   it('writes a day and month in English', () => {
     expect(formatDate(MID_DECEMBER, DAY_AND_MONTH)).toBe('Dec 15')
@@ -69,6 +223,71 @@ describe('formatDate', () => {
 
   it('takes a Date as well as a timestamp', () => {
     expect(formatDate(new Date(MID_DECEMBER), DAY_AND_MONTH)).toBe('Dec 15')
+  })
+})
+
+describe('formatDay', () => {
+  const day = new Date(2026, 8, 21, 12)
+
+  it('puts the day before the month in English, on every device', () => {
+    expect(formatDay(day)).toBe('21 September 2026')
+  })
+
+  it('writes the same day as a Spanish sentence says it', () => {
+    expect(withLocale('es', () => formatDay(day))).toBe(
+      '21 de septiembre de 2026',
+    )
+  })
+
+  it('leaves out the year when asked', () => {
+    const options = { day: 'numeric', month: 'long' } as const
+    expect(formatDay(day, options)).toBe('21 September')
+    expect(withLocale('es', () => formatDay(day, options))).toBe(
+      '21 de septiembre',
+    )
+  })
+})
+
+describe('the region of the device', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  /** The layer on a device whose own `Intl` writes in `tag`. */
+  async function onDevice(tag: string) {
+    vi.resetModules()
+    const options = new Intl.DateTimeFormat().resolvedOptions()
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
+      ...options,
+      locale: tag,
+    })
+    const format = await import('./format')
+    const locale = await import('./locale')
+    return { ...format, setAppLocale: locale.setAppLocale }
+  }
+
+  it('is kept where the device speaks the app language', async () => {
+    const british = await onDevice('en-GB')
+    expect(british.formatDate(MID_DECEMBER, DAY_AND_MONTH)).toBe('15 Dec')
+    expect(british.formatList(['Do', 'Re', 'Mi'])).toBe('Do, Re and Mi')
+  })
+
+  it('gives way to the app language on a device in another', async () => {
+    const spanish = await onDevice('es-ES')
+    expect(spanish.formatDate(MID_DECEMBER, DAY_AND_MONTH)).toBe('Dec 15')
+    expect(spanish.formatList(['Do', 'Re', 'Mi'])).toBe('Do, Re, and Mi')
+
+    spanish.setAppLocale('es')
+
+    expect(spanish.formatDate(MID_DECEMBER, DAY_AND_MONTH)).toBe('15 dic')
+    expect(spanish.formatList(['Do', 'Re', 'Mi'])).toBe('Do, Re y Mi')
+  })
+
+  it('changes no number: its messages are written with one decimal mark', async () => {
+    const mexican = await onDevice('es-MX')
+    mexican.setAppLocale('es')
+    expect(new Intl.NumberFormat('es-MX').format(0.5)).toBe('0.5')
+    expect(mexican.formatNumber(0.5)).toBe('0,5')
   })
 })
 

@@ -205,7 +205,7 @@ describe('the debug read-out', () => {
     )
   })
 
-  it('has no button in a store build, whose results offer only the song and Try Again', () => {
+  it('has no button in a store build, whose results offer only the song and Try again', () => {
     build.native = true
     build.debugTools = false
     const shown = results()
@@ -214,7 +214,7 @@ describe('the debug read-out', () => {
       within(shown)
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual(['Sing in the Karaoke room', 'Try Again'])
+    ).toEqual(['Sing in the Karaoke room', 'Try again'])
     expect(shown.textContent).not.toMatch(/debug|diagnostic/iu)
   })
 

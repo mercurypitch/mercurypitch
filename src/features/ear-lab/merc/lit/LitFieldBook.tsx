@@ -13,12 +13,15 @@
 import type { JSX } from 'solid-js'
 import { For, Show } from 'solid-js'
 import type { FieldBookPageProps } from '@/features/ear-lab/FieldBookPage'
+import { SONG_READING } from '@/features/ear-lab/song-reading.messages'
 import type { WildBook, WildHomeItem } from '@/lib/ear/wild'
 import { WILD_LIMITS } from '@/lib/ear/wild'
+import { percentSign } from '@/lib/i18n/format'
 import { useEntryClock } from './clock'
 import { easeInOut, lerp, lineD, progress, tenth } from './draw'
 import { Glow, LitDefs, litIds, paint, WHITE } from './kit'
 import styles from './lit.module.css'
+import { LIT_FIELD_BOOK } from './lit-field-book.messages'
 
 /** The sheet's height, inside the stage over the three drills' tiles. */
 const HEIGHT = 300
@@ -31,6 +34,12 @@ const RIGHT = 358
 const LANDINGS_Y = TOP + 100
 const PHRASES_Y = TOP + 156
 const ROOTS_Y = TOP + 212
+/** The rows, each what the reading counts by kind. */
+const ROWS = [
+  { y: LANDINGS_Y, kind: 'home' },
+  { y: PHRASES_Y, kind: 'echo' },
+  { y: ROOTS_Y, kind: 'bassline' },
+] as const
 const AXIS_Y = BOTTOM - 22
 /** How long the timeline takes to fill in once the song is read. */
 const FILL_MS = 1200
@@ -141,25 +150,42 @@ export function LitFieldBook(props: FieldBookPageProps): JSX.Element {
     }
     return marks
   }
-  const heading = (): string => {
-    if (props.pct !== null) return `Reading: ${props.phase ?? 'the song'}`
-    const song = length()
-    const at = song === null ? '' : ` · ${clockTime(song)}`
-    // Not reading and not read: before the reading starts, or after it
-    // failed, which the console and Merc say.
-    if (props.counts === null) return `Not read yet${at}`
-    return `Read: ${props.keyName ?? 'the song'}${at}`
+  /** What the sheet is of, before the song's length: read, or neither
+   *  reading nor read (before the reading starts, or after it failed,
+   *  which the console and Merc say). */
+  const standing = (): string => {
+    if (props.counts === null) return LIT_FIELD_BOOK.notRead
+    return props.keyName === null
+      ? LIT_FIELD_BOOK.readSong
+      : LIT_FIELD_BOOK.read({ key: props.keyName })
   }
-  const rows = [
-    { label: 'Landings', y: LANDINGS_Y, kind: 'home' },
-    { label: 'Phrases', y: PHRASES_Y, kind: 'echo' },
-    { label: 'Root motions', y: ROOTS_Y, kind: 'bassline' },
-  ] as const
+  const heading = (): string => {
+    if (props.pct !== null) {
+      return props.phase === undefined
+        ? LIT_FIELD_BOOK.readingSong
+        : LIT_FIELD_BOOK.reading({ step: props.phase })
+    }
+    const song = length()
+    return song === null
+      ? standing()
+      : LIT_FIELD_BOOK.withLength({
+          heading: standing(),
+          length: clockTime(song),
+        })
+  }
   const label = (): string => {
     const counts = props.counts
-    if (props.pct !== null) return `The song's timeline: reading, ${props.pct}%`
-    if (counts === null) return "The song's timeline, not read yet"
-    return `The song's timeline: ${props.keyName ?? 'read'}; ${counts.home} landings, ${counts.echo} phrases, ${counts.bassline} root motions`
+    if (props.pct !== null)
+      return LIT_FIELD_BOOK.nameReading({ pct: props.pct })
+    if (counts === null) return LIT_FIELD_BOOK.nameNotRead
+    const found = {
+      landings: SONG_READING.landings(counts.home),
+      phrases: SONG_READING.phrases(counts.echo),
+      rootMotions: SONG_READING.rootMotions(counts.bassline),
+    }
+    return props.keyName === null
+      ? LIT_FIELD_BOOK.nameReadSong(found)
+      : LIT_FIELD_BOOK.nameRead({ key: props.keyName, ...found })
   }
 
   return (
@@ -210,7 +236,8 @@ export function LitFieldBook(props: FieldBookPageProps): JSX.Element {
           text-anchor="end"
           data-part="pct"
         >
-          {pct()}%
+          {pct()}
+          {percentSign()}
         </text>
         <Glow
           d={lineD(
@@ -224,11 +251,11 @@ export function LitFieldBook(props: FieldBookPageProps): JSX.Element {
         />
       </Show>
 
-      <For each={rows}>
+      <For each={ROWS}>
         {(row) => (
           <>
             <text x={LEFT} y={row.y - 14} class={styles.caption}>
-              {row.label}
+              {LIT_FIELD_BOOK.row(row.kind)}
             </text>
             <Show when={props.pct === null ? props.counts : null}>
               {(counts) => (
@@ -262,7 +289,7 @@ export function LitFieldBook(props: FieldBookPageProps): JSX.Element {
           class={styles.caption}
           text-anchor="middle"
         >
-          none found in this song
+          {LIT_FIELD_BOOK.noRootMotions}
         </text>
       </Show>
 

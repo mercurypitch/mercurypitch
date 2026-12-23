@@ -48,4 +48,5 @@ export type FirstNoteHelpMessages = typeof EN
 export const FIRST_NOTE_HELP = /* @__PURE__ */ defineCopy(
   'i18n:first-note-help',
   EN,
+  { es: () => import('./first-note-help.messages.es') },
 )

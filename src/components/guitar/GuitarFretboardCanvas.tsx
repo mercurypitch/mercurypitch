@@ -9,6 +9,7 @@ import { renderScale } from '@/lib/device-tier'
 import { STRING_LABELS } from '@/lib/guitar/constants'
 import type { GuitarNote } from '@/lib/guitar/guitar-synth'
 import { midiToNoteName, NOTE_COLORS } from '@/lib/note-utils'
+import { GUITAR_ROOM } from './guitar-room.messages'
 
 export interface GuitarFretboardCanvasProps {
   fallingNotes: () => GuitarNote[]
@@ -50,13 +51,6 @@ const TIMING_COLORS: Record<GuitarHitResult['timing'], string> = {
   miss: '#f85149',
 }
 
-const TIMING_LABELS: Record<GuitarHitResult['timing'], string> = {
-  perfect: 'PERFECT',
-  great: 'GREAT',
-  good: 'GOOD',
-  miss: 'MISS',
-}
-
 function noteColor(midi: number): string {
   return NOTE_COLORS[midiToNoteName(midi)] ?? '#8b949e'
 }
@@ -84,7 +78,7 @@ interface Particle {
 interface JudgmentPopup {
   x: number
   y: number
-  text: string
+  timing: GuitarHitResult['timing']
   color: string
   age: number
   life: number
@@ -126,29 +120,22 @@ export const GuitarFretboardCanvas: Component<GuitarFretboardCanvasProps> = (
 
     startLoop()
 
-    // String interaction handlers (click + touch)
-    const handleStrum = (clientX: number, clientY: number) => {
-      const idx = hitTestString(clientX, clientY)
+    // A finger or a mouse on a string. One event for both: a phone makes a
+    // click of a tap as well, and a tap is one strum.
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return
+      const idx = hitTestString(e.clientX, e.clientY)
       if (idx >= 0) {
         strumStringIndex = idx
         strumGlowAlpha = 1
         props.onStrum?.(idx)
       }
     }
-    const onClick = (e: MouseEvent) => handleStrum(e.clientX, e.clientY)
-    const onTouch = (e: TouchEvent) => {
-      if (e.touches.length > 0) {
-        const t = e.touches[0]
-        handleStrum(t.clientX, t.clientY)
-      }
-    }
-    canvasRef.addEventListener('click', onClick)
-    canvasRef.addEventListener('touchstart', onTouch, { passive: true })
+    canvasRef.addEventListener('pointerdown', onPointerDown)
 
     onCleanup(() => {
       ro.disconnect()
-      canvasRef?.removeEventListener('click', onClick)
-      canvasRef?.removeEventListener('touchstart', onTouch)
+      canvasRef?.removeEventListener('pointerdown', onPointerDown)
       if (animFrameId !== null) cancelAnimationFrame(animFrameId)
     })
   })
@@ -243,7 +230,7 @@ export const GuitarFretboardCanvas: Component<GuitarFretboardCanvasProps> = (
       popups.push({
         x: PLAYHEAD_X + 36,
         y: y - laneH * 0.45,
-        text: TIMING_LABELS[r.timing],
+        timing: r.timing,
         color,
         age: 0,
         life: 0.8,
@@ -357,10 +344,10 @@ export const GuitarFretboardCanvas: Component<GuitarFretboardCanvasProps> = (
         ctx.fillRect(0, stringY, w, laneH) // Light up the whole lane
       }
 
-      // String line
+      // String line: the low strings, below, are the heavy ones.
       ctx.strokeStyle = STRING_COLORS[s]
       ctx.globalAlpha = 0.3
-      ctx.lineWidth = s < 3 ? 1.5 : 1
+      ctx.lineWidth = s < 3 ? 1 : 1.5
       ctx.setLineDash([8, 24])
       ctx.beginPath()
       ctx.moveTo(0, midY)
@@ -620,7 +607,7 @@ export const GuitarFretboardCanvas: Component<GuitarFretboardCanvasProps> = (
       ctx.textBaseline = 'middle'
       ctx.shadowColor = 'rgba(0,0,0,0.8)'
       ctx.shadowBlur = 4
-      ctx.fillText(pop.text, 0, 0)
+      ctx.fillText(GUITAR_ROOM.timing(pop.timing), 0, 0)
       ctx.restore()
     }
 
@@ -767,12 +754,15 @@ export const GuitarFretboardCanvas: Component<GuitarFretboardCanvasProps> = (
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
 
-      if (state === 'countdown') ctx.fillText('GET READY', w / 2, h / 2)
-      else if (state === 'paused') ctx.fillText('PAUSED', w / 2, h / 2)
-      else if (state === 'finished') {
-        ctx.fillText('FINISHED', w / 2, h / 2)
+      if (state === 'countdown') {
+        ctx.fillText(GUITAR_ROOM.getReady, w / 2, h / 2)
+      } else if (state === 'paused') {
+        ctx.fillText(GUITAR_ROOM.paused, w / 2, h / 2)
+      } else if (state === 'finished') {
+        ctx.fillText(GUITAR_ROOM.finished, w / 2, h / 2)
         ctx.font = isNarrow ? '14px monospace' : '18px monospace'
-        ctx.fillText(`Score: ${Math.floor(props.score())}`, w / 2, h / 2 + 40)
+        const score = GUITAR_ROOM.score({ score: Math.floor(props.score()) })
+        ctx.fillText(score, w / 2, h / 2 + 40)
       }
     }
   }

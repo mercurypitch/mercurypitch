@@ -11,10 +11,16 @@
 // lines holds (11 Oct 2026): plain words, one register, each line says
 // what the voice did and what to do about it. Merc speaks between slides
 // only, never while the singer slides.
+//
+// The words are in merc-lines.messages.ts, read in the app's language each
+// time a line is picked. Merc speaks English only: a line he says aloud is
+// found by its id, which no language changes, so his English recording
+// plays while his bubble shows the line translated, like a subtitle.
 
 import type { GlideLines } from '@/components/room-kit/glide/glide-room-contract'
-import type { LineTable } from '@/components/room-kit/room-lines'
+import type { LineTable, MercLine } from '@/components/room-kit/room-lines'
 import { createRoomLines } from '@/components/room-kit/room-lines'
+import { NG_SLIDES_MERC } from './merc-lines.messages'
 
 export type NgMoment =
   | 'intro'
@@ -42,100 +48,67 @@ export type NgMoment =
   | 'rest'
   | 'left'
 
+/**
+ * A line whose words are read from its message each time it is picked, so
+ * its bubble shows it in the app's language; its id, which names its
+ * recording, is the same in every language.
+ */
+function line(id: string, text: () => string): MercLine {
+  return {
+    id,
+    get text() {
+      return text()
+    },
+  }
+}
+
+/**
+ * The lines with fields are read with each field left as written, for the
+ * room kit to fill as the line is said (room-lines.ts fillLine).
+ */
+const NOTE = { note: '{note}' } as const
+const TOP = { top: '{top}' } as const
+const PCT = { pct: '{pct}' } as const
+
 export const NG_LINES: LineTable<NgMoment> = {
   // The scene names the root and each slide's top, so the opening lines
   // leave them out and Merc can say them aloud (merc-spoken.ts).
   intro: [
-    {
-      id: 'intro-sing',
-      text: 'Hum ng, like the end of sing. Slide up and back.',
-    },
-    { id: 'intro-follow', text: 'Hum ng and follow the arch up and down.' },
+    line('intro-sing', () => NG_SLIDES_MERC.introSing),
+    line('intro-follow', () => NG_SLIDES_MERC.introFollow),
   ],
   // In the Warm-up: the storyboard's cue, the intro in fewer words.
-  routine: [{ id: 'routine-slide', text: 'Hum ng and slide over the arch.' }],
+  routine: [line('routine-slide', () => NG_SLIDES_MERC.routineSlide)],
   // No voiceprint and no note kept: the singer's own note fits the slides.
-  introAny: [
-    {
-      id: 'any-build',
-      text: "Hum any easy note first. I'll build the slides from there.",
-    },
-  ],
-  found: [
-    { id: 'found-start', text: 'Got it. The first slide starts on {note}.' },
-  ],
+  introAny: [line('any-build', () => NG_SLIDES_MERC.anyBuild)],
+  found: [line('found-start', () => NG_SLIDES_MERC.foundStart(NOTE))],
   // The count-in: the root's tone, then the first arch rolls in.
   listen: [
-    {
-      id: 'listen-reach',
-      text: "Here's {note}. Hum it as the arch reaches me.",
-    },
-    {
-      id: 'listen-start',
-      text: "That's {note}. Start humming when the arch reaches me.",
-    },
+    line('listen-reach', () => NG_SLIDES_MERC.listenReach(NOTE)),
+    line('listen-start', () => NG_SLIDES_MERC.listenStart(NOTE)),
   ],
-  onPath: [{ id: 'on-keep', text: 'On the line. Keep sliding.' }],
-  behind: [{ id: 'behind', text: 'A little behind. Start the slide sooner.' }],
-  ahead: [{ id: 'ahead', text: 'Ahead of the line. Slow the slide down.' }],
-  topFlat: [{ id: 'top-flat', text: 'Short of {top}. Reach a little higher.' }],
-  topSharp: [{ id: 'top-sharp', text: 'Past {top}. Turn around sooner.' }],
-  jump: [
-    { id: 'jump', text: 'That jumped near {note}. Slide through it slowly.' },
-  ],
-  break: [
-    {
-      id: 'break',
-      text: 'The hum stopped. Keep it going to the end of the slide.',
-    },
-  ],
-  breath: [{ id: 'breath', text: 'Breathe. The next slide starts on {note}.' }],
-  silent: [
-    {
-      id: 'silent',
-      text: 'I heard no hum on that one. The next starts on {note}.',
-    },
-  ],
+  onPath: [line('on-keep', () => NG_SLIDES_MERC.onKeep)],
+  behind: [line('behind', () => NG_SLIDES_MERC.behind)],
+  ahead: [line('ahead', () => NG_SLIDES_MERC.ahead)],
+  topFlat: [line('top-flat', () => NG_SLIDES_MERC.topFlat(TOP))],
+  topSharp: [line('top-sharp', () => NG_SLIDES_MERC.topSharp(TOP))],
+  jump: [line('jump', () => NG_SLIDES_MERC.jump(NOTE))],
+  break: [line('break', () => NG_SLIDES_MERC.break)],
+  breath: [line('breath', () => NG_SLIDES_MERC.breath(NOTE))],
+  silent: [line('silent', () => NG_SLIDES_MERC.silent(NOTE))],
   archClean: [
-    { id: 'clean-smooth', text: 'Smooth slide.' },
-    { id: 'clean-jumps', text: 'No jumps on that one.' },
+    line('clean-smooth', () => NG_SLIDES_MERC.cleanSmooth),
+    line('clean-jumps', () => NG_SLIDES_MERC.cleanJumps),
   ],
-  resultClean: [{ id: 'result-clean', text: 'Five slides, no jumps.' }],
-  resultFlip: [
-    {
-      id: 'result-flip',
-      text: 'It jumps near {note} every time. Slow down through that spot.',
-    },
-  ],
-  resultTopsFlat: [
-    {
-      id: 'result-tops',
-      text: 'The tops sat flat. Reach the top note fully.',
-    },
-  ],
-  resultLate: [
-    {
-      id: 'result-late',
-      text: 'You trailed the line. Start each slide a little sooner.',
-    },
-  ],
-  result: [{ id: 'result', text: 'On the line {pct} of the time.' }],
-  newBest: [
-    { id: 'new-best', text: 'New best: on the line {pct} of the time.' },
-  ],
-  again: [{ id: 'again', text: 'Same slides, fresh breath.' }],
-  rest: [
-    {
-      id: 'rest-off',
-      text: 'No hum for a minute, so the mic is off. Tap it to start again.',
-    },
-  ],
-  left: [
-    {
-      id: 'left-stopped',
-      text: 'That run stopped when you left. Tap the mic to start again.',
-    },
-  ],
+  resultClean: [line('result-clean', () => NG_SLIDES_MERC.resultClean)],
+  resultFlip: [line('result-flip', () => NG_SLIDES_MERC.resultFlip(NOTE))],
+  resultTopsFlat: [line('result-tops', () => NG_SLIDES_MERC.resultTops)],
+  resultLate: [line('result-late', () => NG_SLIDES_MERC.resultLate)],
+  result: [line('result', () => NG_SLIDES_MERC.result(PCT))],
+  newBest: [line('new-best', () => NG_SLIDES_MERC.newBest(PCT))],
+  again: [line('again', () => NG_SLIDES_MERC.again)],
+  rest: [line('rest-off', () => NG_SLIDES_MERC.restOff)],
+  left: [line('left-stopped', () => NG_SLIDES_MERC.leftStopped)],
 }
 
 export type NgLines = GlideLines<NgMoment>

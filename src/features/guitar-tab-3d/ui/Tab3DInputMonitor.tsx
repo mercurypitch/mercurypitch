@@ -12,6 +12,7 @@ import type { Accessor } from 'solid-js'
 import { createSignal, onCleanup, onMount, Show } from 'solid-js'
 import type { GuitarNote } from '@/lib/guitar/guitar-synth'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
+import { GUITAR_3D } from '../guitar-3d.messages'
 import type { Tab3DControls } from './Tab3DHud'
 
 const GOOD_MS = 150
@@ -108,13 +109,15 @@ export function Tab3DInputMonitor(props: {
   })
 
   return (
-    <div class="gp-tab3d-monitor" aria-label="Input signal monitor">
+    <div class="gp-tab3d-monitor" aria-label={GUITAR_3D.monitorName}>
       <div class="gp-tab3d-monitor-head">
-        <span>Input monitor</span>
-        <span class="gp-tab3d-monitor-mode">{c.inputMode()}</span>
+        <span>{GUITAR_3D.monitor}</span>
+        <span class="gp-tab3d-monitor-mode">
+          {GUITAR_3D.inputMode(c.inputMode())}
+        </span>
       </div>
       <div class="gp-tab3d-monitor-row">
-        <span class="gp-tab3d-monitor-label">You</span>
+        <span class="gp-tab3d-monitor-label">{GUITAR_3D.you}</span>
         <span class="gp-tab3d-monitor-val">
           {(() => {
             const d = detected()
@@ -123,7 +126,7 @@ export function Tab3DInputMonitor(props: {
         </span>
       </div>
       <div class="gp-tab3d-monitor-row">
-        <span class="gp-tab3d-monitor-label">Target</span>
+        <span class="gp-tab3d-monitor-label">{GUITAR_3D.target}</span>
         <span class="gp-tab3d-monitor-val">
           {(() => {
             const t = target()
@@ -132,7 +135,7 @@ export function Tab3DInputMonitor(props: {
         </span>
       </div>
       <div class="gp-tab3d-monitor-row">
-        <span class="gp-tab3d-monitor-label">Match</span>
+        <span class="gp-tab3d-monitor-label">{GUITAR_3D.match}</span>
         <span
           class="gp-tab3d-monitor-val"
           classList={{
@@ -140,13 +143,15 @@ export function Tab3DInputMonitor(props: {
             'is-bad': matches() === false,
           }}
         >
-          {matches() === null ? '--' : matches() === true ? 'yes' : 'no'}
+          {matches() === null
+            ? '--'
+            : GUITAR_3D.matches(matches() === true ? 'yes' : 'no')}
         </span>
       </div>
       <Show when={lastHit()}>
         {(h) => (
           <div class="gp-tab3d-monitor-row">
-            <span class="gp-tab3d-monitor-label">Last</span>
+            <span class="gp-tab3d-monitor-label">{GUITAR_3D.last}</span>
             <span
               class="gp-tab3d-monitor-val"
               classList={{
@@ -154,7 +159,7 @@ export function Tab3DInputMonitor(props: {
                 'is-bad': h().timing === 'miss',
               }}
             >
-              {h().timing}
+              {GUITAR_3D.timing(h().timing)}
             </span>
           </div>
         )}

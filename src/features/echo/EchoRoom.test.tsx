@@ -17,6 +17,7 @@ import type { RoutineStop, StopResult, } from '@/components/room-kit/routine-sto
 import { ROUTINE_RESULT_HOLD_MS } from '@/components/room-kit/routine-stop'
 import { EXERCISE_ECHO_STARS } from '@/lib/domain/exercise-contracts'
 import { silence, tone } from '@/lib/glass/test-frames'
+import { setAppLocale } from '@/lib/i18n/locale'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
 import { installHaptics } from '@/lib/platform'
 import type { PhraseNote } from '@/lib/sequence/sequence-engine'
@@ -194,7 +195,7 @@ installHaptics({
 
 const { CaptureError } = await import('./useEchoCapture')
 const { EchoRoom } = await import('./EchoRoom')
-const { PHRASE_SHOW_MS, QUIET_LIMIT_SECONDS, YOUR_TURN } =
+const { PHRASE_SHOW_MS, QUIET_LIMIT_SECONDS } =
   await import('./echo-controller-contract')
 
 // ── Screen frames, flushed by hand ─────────────────────────────
@@ -414,7 +415,7 @@ describe('a phrase', () => {
     toTurn()
 
     expect(phase()).toBe('response')
-    expect(screen.getByTestId('echo-chip').textContent).toBe(YOUR_TURN)
+    expect(screen.getByTestId('echo-chip').textContent).toBe('Your turn')
     expect(rings('active')).toHaveLength(1)
     expect(screen.queryByTestId('echo-bubble')).toBeNull()
   })
@@ -475,9 +476,10 @@ describe('a phrase', () => {
       ...silence(1.6, from + 5.14),
     ])
 
-    expect(texts('flatNote', { nth: 'second' })).toContain(
-      screen.getByTestId('echo-bubble').textContent,
-    )
+    expect([
+      'The second note sat flat. Lift it a little.',
+      'The second note was a touch flat. Aim higher.',
+    ]).toContain(screen.getByTestId('echo-bubble').textContent)
   })
 
   it('hears nothing over the call, and asks the singer to wait for it', async () => {
@@ -904,5 +906,22 @@ describe('in the Warm-up', () => {
     expect(handed.finish).toEqual([
       { id: EXERCISE_ECHO_STARS, line: '9 of 9 on pitch', settledNote: 60 },
     ])
+  })
+})
+
+describe("the turn in the app's language", () => {
+  it('draws the chip in the language in use, and again when it changes', async () => {
+    setAppLocale('en-XA')
+    try {
+      await startRun()
+      toTurn()
+
+      expect(phase()).toBe('response')
+      expect(screen.getByTestId('echo-chip').textContent).toMatch(/^⟦.+⟧$/su)
+      setAppLocale('en')
+      expect(screen.getByTestId('echo-chip').textContent).toBe('Your turn')
+    } finally {
+      setAppLocale('en')
+    }
   })
 })

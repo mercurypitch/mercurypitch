@@ -47,7 +47,7 @@ import { authVersion } from '@/db/services/user-service'
 import { buildVoiceprintHint } from '@/db/services/voiceprint-service'
 import { appleSignInOffered, nativeGoogleSignInOffered, } from '@/features/account/sign-in-methods'
 import { karaokeSongs } from '@/features/karaoke-room/karaoke-songs'
-import { offerDay } from '@/lib/launch-gift-copy'
+import { formatDay } from '@/lib/i18n/format'
 import { KARAOKE_IMPORT } from '@/lib/native-build'
 import { ChevronIcon, GiftIcon, MailIcon, MicIcon, NoteGlyphIcon, PrintIcon, ProgressIcon, } from '../icons'
 import { onboardingShown } from '../run-shell-store'
@@ -70,6 +70,15 @@ function songsOffered(): boolean {
   return KARAOKE_IMPORT && !karaokeSongs().subscribed
 }
 
+/** The gift's last day, "23 October": in UTC, as the server counts it. */
+function giftDay(endsAt: string): string {
+  return formatDay(new Date(endsAt), {
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  })
+}
+
 /**
  * The gift's row, while the server says it runs. Not on a phone signed out
  * of an account: signing back in to it is no new account, and only a new
@@ -81,7 +90,7 @@ function giftLine(): string | null {
   if (needsSignIn()) return null
   const gift = liveAppGift()
   if (gift === null) return null
-  const until = gift.endsAt === null ? null : offerDay(gift.endsAt)
+  const until = gift.endsAt === null ? null : giftDay(gift.endsAt)
   return keepGiftLine(gift.songs, until)
 }
 

@@ -254,6 +254,13 @@ describe('DrumMachine presets', () => {
     dm.loadPreset('basic-rock')
     expect(dm.pattern['kick'][0]).toBe(true)
   })
+
+  it('starts from a copy of its first preset, which a change leaves whole', () => {
+    const dm = new DrumMachine()
+    dm.toggleStep('kick', 0)
+    dm.loadPreset('basic-rock')
+    expect(dm.pattern['kick'][0]).toBe(true)
+  })
 })
 
 // ── Transport: start/stop lifecycle ────────────────────────────

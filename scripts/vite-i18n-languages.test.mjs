@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { build } from 'vite'
-import { CATALOG_LANGUAGES, catalogLanguage, definedLocales, EMPTY_CATALOG, i18nChunk, i18nLanguages, offersLanguageChoice, PSEUDO_TAG, WEB_LOCALES, } from './vite-i18n-languages.mjs'
+import { CATALOG_LANGUAGES, catalogLanguage, definedLocales, EMPTY_CATALOG, i18nChunk, i18nLanguages, offersLanguageChoice, PSEUDO_TAG, WEB_LOCALES, withoutLimits, withoutLoaders, } from './vite-i18n-languages.mjs'
 
 test('reads the language of a catalog from its module id', () => {
   assert.deepEqual(
@@ -211,5 +211,223 @@ test('keeps what a catalog imports out of its language chunk, which the entry re
       mainImports: false,
       mainLoads: true,
     },
+  )
+})
+
+/** A surface's module, with its options and its loaders for `defineCopy` as given. */
+const surface = (options, loaders = '{}') =>
+  [
+    "import { defineCopy } from './copy'",
+    '/** The budgets were measured at 390 by 844. */',
+    'const BUDGETS = { holding: 4321 } as const',
+    "const EN = { holding: 'Holding your rung' } as const",
+    `export const LEAGUE = /* @__PURE__ */ defineCopy('i18n:league', EN, ${loaders}, ${options})`,
+    "export const AFTER = 'after'",
+  ].join('\n')
+
+test('takes a surface’s length limits out, and moves nothing after them', () => {
+  for (const options of [
+    '{ budgets: BUDGETS }',
+    '{ budgets: { holding: 4321 } }',
+    '{\n  budgets: BUDGETS,\n}',
+  ]) {
+    const written = surface(options)
+    const without = withoutLimits(written)
+
+    assert.match(
+      without,
+      /defineCopy\('i18n:league', EN, \{\}, \{\s*\}\)/u,
+      options,
+    )
+    assert.equal(without.length, written.length, options)
+    assert.equal(
+      without.split('\n').indexOf("export const AFTER = 'after'"),
+      written.split('\n').indexOf("export const AFTER = 'after'"),
+      options,
+    )
+  }
+})
+
+test('leaves a surface without limits as it is', () => {
+  const written = surface('{}')
+
+  assert.equal(withoutLimits(written), written)
+})
+
+test('knows when limits would stay in the build unseen', () => {
+  assert.deepEqual(
+    ['{ budgets }', '{ budgets: limitsOf(EN) }', '{ budgets: TABLE }'].map(
+      (options) => withoutLimits(surface(options)),
+    ),
+    [undefined, undefined, undefined],
+  )
+})
+
+test('keeps the limits for the dev server and the tests', () => {
+  const plugin = i18nLanguages()
+  const transformed = (command) => {
+    plugin.configResolved({
+      command,
+      define: { __SHIPPED_LOCALES__: '["en"]' },
+    })
+    return plugin.transform(
+      surface('{ budgets: BUDGETS }'),
+      '/repo/src/league.messages.ts',
+    )
+  }
+
+  assert.equal(transformed('serve'), null)
+  assert.match(transformed('build').code, /EN, \{\}, \{\s+\}\)/u)
+})
+
+/** The two languages' loaders, as prettier writes them on one line and on several. */
+const ON_ONE_LINE =
+  "{ es: () => import('./league.messages.es'), de: () => import('./league.messages.de') }"
+const ON_SEVERAL =
+  "{\n  es: () => import('./league.messages.es'),\n  de: () => import(\n    './league.messages.de',\n  ),\n}"
+
+test('takes out the loaders of the languages a build does not offer, and moves nothing after them', () => {
+  const left = (loaders, shipped) => {
+    const written = surface('{}', loaders)
+    const without = withoutLoaders(written, shipped)
+    assert.equal(without.length, written.length, loaders)
+    assert.equal(
+      without.split('\n').indexOf("export const AFTER = 'after'"),
+      written.split('\n').indexOf("export const AFTER = 'after'"),
+      loaders,
+    )
+    return without
+      .slice(without.indexOf('EN, {') + 4, without.lastIndexOf(', {}'))
+      .replace(/\s+/gu, ' ')
+  }
+
+  for (const loaders of [ON_ONE_LINE, ON_SEVERAL]) {
+    assert.equal(left(loaders, ['en']), '{ }')
+    assert.equal(
+      left(loaders, ['en', 'es']),
+      "{ es: () => import('./league.messages.es'), }",
+    )
+  }
+  // Both offered: as it was written.
+  assert.equal(
+    withoutLoaders(surface('{}', ON_ONE_LINE), ['en', 'es', 'de']),
+    surface('{}', ON_ONE_LINE),
+  )
+})
+
+test('knows when a loader would stay in the build unseen', () => {
+  assert.deepEqual(
+    [
+      "{ es: loadIt('./league.messages.es') }",
+      "{ es: () => import('./league.messages.es').then((m) => m) }",
+      "{ es: async () => import('./league.messages.es') }",
+      "{ es: loadIt('./league.messages.es'), de: () => import('./league.messages.de') }",
+    ].map((loaders) => withoutLoaders(surface('{}', loaders), ['en', 'de'])),
+    [undefined, undefined, undefined, undefined],
+  )
+  // A comment that names a catalog is no loader.
+  assert.notEqual(
+    withoutLoaders(`// ./league.messages.es.ts\n${surface('{}')}`, ['en']),
+    undefined,
+  )
+})
+
+test('keeps every loader for the dev server and the tests', () => {
+  const plugin = i18nLanguages()
+  plugin.configResolved({
+    command: 'serve',
+    define: { __SHIPPED_LOCALES__: '["en"]' },
+  })
+
+  assert.equal(
+    plugin.transform(
+      surface('{}', ON_ONE_LINE),
+      '/repo/src/league.messages.ts',
+    ),
+    null,
+  )
+})
+
+/** The files a real build makes of one surface with `options`, its catalogs beside it. */
+async function filesOf(t, options, loaders = '{}', shipped = ['en']) {
+  const dir = mkdtempSync(join(tmpdir(), 'i18n-languages-test-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  writeFileSync(
+    join(dir, 'copy.ts'),
+    'export const defineCopy = (id: string, english: object, loaders: object, options: object) => ({ id, english, loaders, options })\n',
+  )
+  writeFileSync(join(dir, 'league.messages.ts'), surface(options, loaders))
+  for (const language of ['es', 'de']) {
+    writeFileSync(
+      join(dir, `league.messages.${language}.ts`),
+      `export const MESSAGES = { holding: 'said in ${language}' }\n`,
+    )
+  }
+  const output = await build({
+    root: dir,
+    configFile: false,
+    logLevel: 'silent',
+    plugins: [i18nLanguages()],
+    define: { __SHIPPED_LOCALES__: JSON.stringify(shipped) },
+    build: {
+      write: false,
+      minify: false,
+      lib: {
+        entry: join(dir, 'league.messages.ts'),
+        formats: ['es'],
+        fileName: 'main',
+      },
+      rollupOptions: { output: { manualChunks: i18nChunk } },
+    },
+  })
+  return (Array.isArray(output) ? output[0] : output).output.filter(
+    (file) => file.type === 'chunk',
+  )
+}
+
+/** What a real build makes of one surface with `options`. */
+const builtSurface = async (t, options) =>
+  (await filesOf(t, options)).map((file) => file.code).join('\n')
+
+test('builds a surface with its words and without its limits', async (t) => {
+  const code = await builtSurface(t, '{ budgets: BUDGETS }')
+
+  assert.match(code, /Holding your rung/u)
+  assert.doesNotMatch(code, /4321/u)
+})
+
+test('fails a build that would carry limits', async (t) => {
+  await assert.rejects(
+    builtSurface(t, '{ budgets: TABLE }'),
+    /league\.messages\.ts hands defineCopy its budgets in a way the build cannot leave out/u,
+  )
+})
+
+test('builds English alone in one file, with no way to a catalog', async (t) => {
+  const files = await filesOf(t, '{ budgets: BUDGETS }', ON_SEVERAL)
+
+  assert.deepEqual(
+    files.map(({ name }) => name),
+    ['league.messages'],
+  )
+  assert.doesNotMatch(files[0].code, /import\(|\bes\b|\bde\b/u)
+})
+
+test('builds the way to a language the build offers, and to no other', async (t) => {
+  const files = await filesOf(t, '{}', ON_SEVERAL, ['en', 'es'])
+
+  assert.deepEqual(files.map(({ name }) => name).sort(), [
+    'i18n-es',
+    'league.messages',
+  ])
+  const code = files.map((file) => file.code).join('\n')
+  assert.match(code, /said in es/u)
+  assert.doesNotMatch(code, /messages\.de|said in de|\bde:/u)
+})
+
+test('fails a build that would carry the way to a language it does not offer', async (t) => {
+  await assert.rejects(
+    filesOf(t, '{}', "{ es: loadIt('./league.messages.es') }"),
+    /league\.messages\.ts loads a catalog in a way the build cannot leave out/u,
   )
 })

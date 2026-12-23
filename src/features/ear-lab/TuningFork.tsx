@@ -10,7 +10,7 @@
 
 import type { JSX } from 'solid-js'
 import { For, Show } from 'solid-js'
-import type { HomeDegree } from '@/lib/ear/item-bank'
+import type { ScaleDegree } from '@/lib/ear/item-bank'
 import styles from './EarInstruments.module.css'
 import { skinnable } from './instrument-skin'
 
@@ -31,8 +31,9 @@ export interface TuningForkProps {
     picked?: number | null
   } | null
   /** The degrees asked over, for the room's scale column (Home's seven,
-   *  Gravity's twelve); Home's seven when absent. */
-  scale?: readonly HomeDegree[]
+   *  Gravity's twelve, a song's seven in its own mode); Home's seven when
+   *  absent. */
+  scale?: readonly ScaleDegree[]
 }
 
 const CADENCE = ['I', 'IV', 'V', 'I']

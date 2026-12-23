@@ -8,8 +8,10 @@
 
 import type { AnswerMode } from '@/features/ear-lab/answer-mode'
 import type { FacultyId } from '@/lib/ear/drills'
+import { listWords } from '@/lib/ear/subsets'
 import { WILD_DRILLS } from '@/lib/ear/wild'
 import { earAnswerMode, homeAnswerMode, setEarAnswerMode, setHomeAnswerMode, } from '@/stores/ear-lab-store'
+import { STATION_SHEET } from './station-sheet.messages'
 import { drillName, instrumentName, stationInstruments } from './stations'
 
 /** The drills a station's sheet offers to sing, by the station. */
@@ -55,24 +57,20 @@ function sungName(drillId: string): string {
   return wild[drillId]?.name ?? drillName(drillId)
 }
 
-function joinNames(names: readonly string[]): string {
-  if (names.length < 2) return names[0] ?? ''
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
-}
-
 /** Under the switch: "Echo and Span take your voice. Leap and Contour
  *  stay tapped." The Wild lists songs, so it names its drill alone. */
 export function voiceLine(faculty: FacultyId): string {
   const sung = sungDrills(faculty)
-  const voice = `${joinNames(sung.map(sungName))} ${
-    sung.length === 1 ? 'takes' : 'take'
-  } your voice.`
+  const voice = STATION_SHEET.takeVoice(sung.length === 1 ? 'one' : 'more', {
+    drills: listWords(sung.map(sungName)),
+  })
   if (faculty === 'wild') return voice
   const tapped = stationInstruments(faculty)
     .filter((instrument) => !sung.includes(instrument.drillId ?? ''))
     .map(instrumentName)
   if (tapped.length === 0) return voice
-  return `${voice} ${joinNames(tapped)} ${
-    tapped.length === 1 ? 'stays' : 'stay'
-  } tapped.`
+  const rest = STATION_SHEET.stayTapped(tapped.length === 1 ? 'one' : 'more', {
+    drills: listWords(tapped),
+  })
+  return `${voice} ${rest}`
 }

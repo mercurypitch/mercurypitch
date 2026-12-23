@@ -23,6 +23,7 @@
 // register/google UPGRADES that anonymous user in place, so all rows
 // (sessions, badges, progress) stay attached to the same userId.
 
+import { answer, tooMany } from './answer-codes'
 import { revokeAndForgetAppleGrant } from './apple-auth'
 import { issueCeremony, readCeremony } from './auth-ceremony'
 import type { SessionOrigin } from './auth-sessions'
@@ -1039,15 +1040,6 @@ export function ipRateLimitKey(ip: string | null): string {
   return `v6:${groups.slice(0, 4).join(':')}::/64`
 }
 
-/** The 429 every limiter in this file answers with. */
-function tooMany(respond: Respond, rl: { retryAfter?: number }): Response {
-  const after = rl.retryAfter ?? 60
-  return respond(
-    { error: `Too many requests. Retry after ${after} seconds.` },
-    { status: 429, headers: { 'Retry-After': String(after) } },
-  )
-}
-
 export async function checkRateLimit(
   db: D1Database,
   ip: string,
@@ -1846,16 +1838,16 @@ async function handleAnonymous(
     existing = await findUserById(env.DB, id)
   }
   if (existing === null) {
-    return respond({ error: 'Account requires login' }, { status: 403 })
+    return respond(answer('login_required'), { status: 403 })
   }
   assertAccountActive(existing)
   // Upgraded accounts must log in with their real method instead.
   if (existing.authProvider !== 'anonymous') {
-    return respond({ error: 'Account requires login' }, { status: 403 })
+    return respond(answer('login_required'), { status: 403 })
   }
   // The id alone is not a credential — it is printed on the leaderboard.
   if (!(await authorizeDeviceSecret(env.DB, existing, body.deviceSecret))) {
-    return respond({ error: 'Account requires login' }, { status: 403 })
+    return respond(answer('login_required'), { status: 403 })
   }
   return issueSession(env, existing, respond, created, sessionOrigin(request))
 }
@@ -2044,7 +2036,7 @@ async function handleLogin(
     row?.passwordHash ?? DUMMY_PASSWORD_HASH,
   )
   if (!row?.passwordHash || !ok) {
-    return respond({ error: 'Invalid email or password' }, { status: 401 })
+    return respond(answer('credentials_invalid'), { status: 401 })
   }
   // Correct credentials must not spend the budget that exists to stop people
   // guessing them — see clearRateLimit. Failures still accumulate.
@@ -2169,10 +2161,10 @@ async function handleEmailCodeRequest(
 ): Promise<Response> {
   const email = body.email?.trim().toLowerCase()
   if (!email || !EMAIL_RE.test(email)) {
-    return respond({ error: 'Valid email required' }, { status: 400 })
+    return respond(answer('email_invalid'), { status: 400 })
   }
   if (isManagedTestEmail(email)) {
-    return respond({ error: 'Email address is reserved' }, { status: 400 })
+    return respond(answer('email_reserved'), { status: 400 })
   }
   if (!authEmailDeliveryEnabled(env)) {
     return respond({ error: PREVIEW_EMAIL_UNAVAILABLE }, { status: 503 })
@@ -2244,7 +2236,7 @@ async function handleEmailCodeRequest(
 }
 
 /** One answer for every code that buys nothing: wrong, spent, expired, dead. */
-const DEAD_CODE = { error: 'That code is not valid or has expired' }
+const DEAD_CODE = answer('email_code_invalid')
 
 /**
  * POST /api/auth/email-code/verify { ceremony, code, deviceId?, deviceSecret? }
@@ -2307,11 +2299,13 @@ async function handleEmailCodeVerify(
     // land in the stranger's account. So proving the inbox revokes the
     // FIRST-factor credentials that predate the proof — the password, every
     // session, and every passkey — and bumps tokenVersion so old tokens stop
-    // verifying. TOTP/recovery are deliberately KEPT: they are a SECOND
-    // factor, so a mailed code must still be challenged against them below
-    // ("a 2FA account still owes a code") — dropping them here would turn an
-    // inbox proof into a 2FA downgrade. The owner gets a fresh session with
-    // the bumped tokenVersion and can set a password via the reset link.
+    // verifying. A second factor goes with them, and its recovery codes: one
+    // set before the proof is that stranger's too, and a mailed code
+    // challenged against it below would lock the owner out of their own
+    // address for good. An account whose address IS proven never comes
+    // through here, so it keeps its second factor and still owes its code.
+    // The owner gets a fresh session with the bumped tokenVersion and can set
+    // a password via the reset link.
     const now = nowIso()
     await env.DB.batch([
       env.DB.prepare(
@@ -2509,7 +2503,7 @@ export async function issueSessionFor(
   isNew = false,
 ): Promise<Response> {
   const row = await findUserById(env.DB, userId)
-  if (row === null) return respond({ error: 'Unauthorized' }, { status: 401 })
+  if (row === null) return respond(answer('signed_out'), { status: 401 })
   return issueSession(env, row, respond, isNew, origin, provider)
 }
 
@@ -2787,14 +2781,14 @@ async function handleGoogle(
 ): Promise<Response> {
   const clientIds = googleClientIds(env)
   if (clientIds.length === 0) {
-    return respond({ error: 'Google login not configured' }, { status: 501 })
+    return respond(answer('google_unavailable'), { status: 501 })
   }
   if (!body.idToken) {
     return respond({ error: 'idToken required' }, { status: 400 })
   }
   const claims = await verifyGoogleIdToken(body.idToken, clientIds)
   if (!claims) {
-    return respond({ error: 'Invalid Google token' }, { status: 401 })
+    return respond(answer('google_token_invalid'), { status: 401 })
   }
   const deviceId = await claimedDevice(env, body.deviceId, body.deviceSecret)
   const { row, isNew } = await resolveGoogleUser(
@@ -3974,11 +3968,11 @@ async function handleResendVerification(
   respond: Respond,
 ): Promise<Response> {
   const auth = await getAuth(request, env)
-  if (!auth) return respond({ error: 'Unauthorized' }, { status: 401 })
+  if (!auth) return respond(answer('signed_out'), { status: 401 })
   const row = await findUserById(env.DB, auth.userId)
-  if (!row) return respond({ error: 'User not found' }, { status: 404 })
+  if (!row) return respond(answer('account_missing'), { status: 404 })
   if (!row.email) {
-    return respond({ error: 'No email on this account' }, { status: 400 })
+    return respond(answer('email_missing'), { status: 400 })
   }
   if (row.emailVerified) {
     return respond({ ok: true, alreadyVerified: true })
@@ -3987,10 +3981,7 @@ async function handleResendVerification(
     return respond({ error: PREVIEW_EMAIL_UNAVAILABLE }, { status: 503 })
   }
   if (!env.RESEND_API_KEY) {
-    return respond(
-      { error: 'Email sending is not configured' },
-      { status: 501 },
-    )
+    return respond(answer('email_unavailable'), { status: 501 })
   }
   // Per-address cap on top of the per-IP one, same reasoning as
   // forgot-password: the IP bucket does nothing against a caller who rotates
@@ -4018,9 +4009,9 @@ async function handleMe(
   respond: Respond,
 ): Promise<Response> {
   const auth = await getAuth(request, env)
-  if (!auth) return respond({ error: 'Unauthorized' }, { status: 401 })
+  if (!auth) return respond(answer('signed_out'), { status: 401 })
   const row = await findUserById(env.DB, auth.userId)
-  if (!row) return respond({ error: 'User not found' }, { status: 404 })
+  if (!row) return respond(answer('account_missing'), { status: 404 })
   const profile = await env.DB.prepare(
     'SELECT * FROM userProfiles WHERE id = ?',
   )
@@ -4086,10 +4077,10 @@ async function handleRefresh(
   // still there. A token with no `sid` predates migration 0038 and names no
   // session at all, so there is nothing live behind it to extend.
   if (auth === null || auth.sessionId === undefined) {
-    return respond({ error: 'Unauthorized' }, { status: 401 })
+    return respond(answer('signed_out'), { status: 401 })
   }
   const row = await findUserById(env.DB, auth.userId)
-  if (row === null) return respond({ error: 'Unauthorized' }, { status: 401 })
+  if (row === null) return respond(answer('signed_out'), { status: 401 })
   // Renewal must be durable even when getAuth's activity touch failed. A
   // failed write reaches the worker's 500 boundary without issuing a token;
   // the client keeps its old token and can retry.
@@ -4098,7 +4089,7 @@ async function handleRefresh(
     // called with working for the rest of its thirty days, which turns a
     // six-month cap into a seven-month one.
     await endSession(env.DB, auth.sessionId, auth.userId)
-    return respond({ error: 'Unauthorized' }, { status: 401 })
+    return respond(answer('signed_out'), { status: 401 })
   }
   const now = Math.floor(Date.now() / 1000)
   const exp = now + TOKEN_TTL_SECONDS
@@ -4122,7 +4113,7 @@ async function handleLogout(
   respond: Respond,
 ): Promise<Response> {
   const auth = await getAuth(request, env)
-  if (!auth) return respond({ error: 'Unauthorized' }, { status: 401 })
+  if (!auth) return respond(answer('signed_out'), { status: 401 })
   if (auth.sessionId === undefined) {
     return revokeEveryToken(env, auth.userId, respond)
   }
@@ -4163,7 +4154,7 @@ async function handleListSessions(
   respond: Respond,
 ): Promise<Response> {
   const auth = await getAuth(request, env)
-  if (!auth) return respond({ error: 'Unauthorized' }, { status: 401 })
+  if (!auth) return respond(answer('signed_out'), { status: 401 })
   return respond({
     sessions: await listSessions(env.DB, auth.userId, auth.sessionId ?? null),
   })
@@ -4183,9 +4174,9 @@ async function handleRevokeSession(
   respond: Respond,
 ): Promise<Response> {
   const auth = await getAuth(request, env)
-  if (!auth) return respond({ error: 'Unauthorized' }, { status: 401 })
+  if (!auth) return respond(answer('signed_out'), { status: 401 })
   const ended = await endSession(env.DB, sessionId, auth.userId)
-  if (!ended) return respond({ error: 'Not found' }, { status: 404 })
+  if (!ended) return respond(answer('session_missing'), { status: 404 })
   return respond({ ok: true })
 }
 
@@ -4341,7 +4332,7 @@ async function handleDeleteMe(
   respond: Respond,
 ): Promise<Response> {
   const auth = await getAuth(request, env)
-  if (!auth) return respond({ error: 'Unauthorized' }, { status: 401 })
+  if (!auth) return respond(answer('signed_out'), { status: 401 })
   const { userId } = auth
 
   // A withdrawal that still owes its refund or its acknowledgement keeps
@@ -4349,12 +4340,9 @@ async function handleDeleteMe(
   // on (withdrawal-hold.ts). The batch below checks again, atomically.
   try {
     const held = await deletionHeld(env, userId)
-    if (held !== null) return respond({ error: held }, { status: 409 })
+    if (held !== null) return respond(answer(held), { status: 409 })
   } catch {
-    return respond(
-      { error: 'Account deletion temporarily unavailable' },
-      { status: 503 },
-    )
+    return respond(answer('deletion_unavailable'), { status: 503 })
   }
 
   // Read the email before the user row disappears. Both the shared legacy
@@ -4377,10 +4365,7 @@ async function handleDeleteMe(
   try {
     await purgePerksByEmail(env, verifiedEmail)
   } catch {
-    return respond(
-      { error: 'Account deletion temporarily unavailable' },
-      { status: 503 },
-    )
+    return respond(answer('deletion_unavailable'), { status: 503 })
   }
 
   // Before the batch below erases the row: revoking needs the token it is
@@ -4533,13 +4518,10 @@ async function deletionRefusedLate(
   respond: Respond,
 ): Promise<Response> {
   const unavailable = () =>
-    respond(
-      { error: 'Account deletion temporarily unavailable' },
-      { status: 503 },
-    )
+    respond(answer('deletion_unavailable'), { status: 503 })
   try {
     const held = await deletionHeld(env, userId)
-    if (held !== null) return respond({ error: held }, { status: 409 })
+    if (held !== null) return respond(answer(held), { status: 409 })
     const user = await env.DB.prepare('SELECT id FROM users WHERE id = ?')
       .bind(userId)
       .first<{ id: string }>()
@@ -4572,17 +4554,7 @@ export async function handleAuth(
   if (route === 'me' && request.method === 'DELETE') {
     const ip = ipRateLimitKey(request.headers.get('CF-Connecting-IP'))
     const rl = await checkRateLimit(env.DB, ip, 'delete-account')
-    if (!rl.allowed) {
-      return respond(
-        {
-          error: `Too many requests. Retry after ${rl.retryAfter ?? 60} seconds.`,
-        },
-        {
-          status: 429,
-          headers: { 'Retry-After': String(rl.retryAfter ?? 60) },
-        },
-      )
-    }
+    if (!rl.allowed) return tooMany(respond, rl)
     return handleDeleteMe(request, env, respond)
   }
   if (route === 'logout' && request.method === 'POST') {
@@ -4636,33 +4608,13 @@ export async function handleAuth(
   if (route === 'verify-email' && request.method === 'GET') {
     const ip = ipRateLimitKey(request.headers.get('CF-Connecting-IP'))
     const rl = await checkRateLimit(env.DB, ip, 'verify-email')
-    if (!rl.allowed) {
-      return respond(
-        {
-          error: `Too many requests. Retry after ${rl.retryAfter ?? 60} seconds.`,
-        },
-        {
-          status: 429,
-          headers: { 'Retry-After': String(rl.retryAfter ?? 60) },
-        },
-      )
-    }
+    if (!rl.allowed) return tooMany(respond, rl)
     return handleVerifyEmail(request, env)
   }
   if (route === 'reset-password' && request.method === 'GET') {
     const ip = ipRateLimitKey(request.headers.get('CF-Connecting-IP'))
     const rl = await checkRateLimit(env.DB, ip, 'reset-password')
-    if (!rl.allowed) {
-      return respond(
-        {
-          error: `Too many requests. Retry after ${rl.retryAfter ?? 60} seconds.`,
-        },
-        {
-          status: 429,
-          headers: { 'Retry-After': String(rl.retryAfter ?? 60) },
-        },
-      )
-    }
+    if (!rl.allowed) return tooMany(respond, rl)
     return handleResetPasswordCheck(request, env, respond)
   }
   if (request.method !== 'POST') {

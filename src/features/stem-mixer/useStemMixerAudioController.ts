@@ -4,7 +4,8 @@
 
 import { fetchAssetBytes } from '@irchiinnuss/mobile-runtime/asset-fetch'
 import type { Accessor, Setter } from 'solid-js'
-import { batch, createEffect, createSignal, on, onCleanup } from 'solid-js'
+import { batch, createEffect, createMemo, createSignal, on, onCleanup, } from 'solid-js'
+import { KARAOKE_STAGE } from '@/components/karaoke-stage.messages'
 import type { AudioContextLease } from '@/lib/audio-context-lease'
 import { audioReporter, describeAudioError } from '@/lib/audio-diagnostics'
 import { stripAudioExtension } from '@/lib/audio-file-name'
@@ -465,13 +466,6 @@ export function closeStemGain(
 }
 /** Ceiling for pitch detection and scoring. The device tier lowers it. */
 const MAX_ANALYSIS_FRAMES_PER_SECOND = 30
-/**
- * Said when a run stops because a stem's stream gave up (stopForLostSound).
- * A clock that will not come back is said by the room instead, in words
- * that follow the route (stopForStalledClock).
- */
-export const LOST_SOUND_NOTICE =
-  'The music stopped playing. Press play to carry on.'
 const PERFORMANCE_LOG_INTERVAL_MS = 2000
 
 /** The live-pitch activation milestone uses the same supported range as the
@@ -498,7 +492,15 @@ export const useStemMixerAudioController = (
 ): StemMixerAudioController => {
   // ── Signals (owned by controller) ─────────────────────────────
   const [loading, setLoading] = createSignal(true)
-  const [loadError, setLoadErrorLocal] = createSignal('')
+  // Why the song cannot play: kept as the reader of a line, not as its words,
+  // so the card that shows it follows the app language.
+  const [loadErrorLine, setLoadErrorLine] = createSignal<{
+    read: () => string
+  }>({ read: () => '' })
+  const loadError = createMemo(() => loadErrorLine().read())
+  const setLoadErrorLocal = (read: () => string): void => {
+    setLoadErrorLine({ read })
+  }
   const [loadErrorRetryable, setLoadErrorRetryable] = createSignal(true)
   const [loadRefusal, setLoadRefusal] = createSignal<StreamRefusal | null>(null)
   const [loadProgress, setLoadProgressLocal] = createSignal(0)
@@ -544,10 +546,7 @@ export const useStemMixerAudioController = (
     preset: sessionDeviceClass() === 'desktop' ? 'default' : 'cheaper',
     onUnavailable: (error) => {
       console.warn('[StemMixer] key change unavailable:', error)
-      deps.showNotification(
-        'Changing the key is not available right now, so the song plays in its original key.',
-        'warning',
-      )
+      deps.showNotification(KARAOKE_STAGE.keyUnavailable, 'warning')
     },
   })
 
@@ -971,7 +970,7 @@ export const useStemMixerAudioController = (
   // better an honest "Decoding audio" than a bar that stalls near the end.
   const loadStems = async () => {
     setLoading(true)
-    setLoadErrorLocal('')
+    setLoadErrorLocal(() => '')
     setLoadErrorRetryable(true)
     setLoadRefusal(null)
     setLoadProgressLocal(0)
@@ -1025,7 +1024,7 @@ export const useStemMixerAudioController = (
     /** What one streamed stem cost, for the budget the extras are fitted to. */
     let streamedStemCost = 0
     /** Why a stem was refused rather than decoded whole, when one was. */
-    let refused: string | null = null
+    let refused: (() => string) | null = null
     let refusedWhy: StreamRefusal | null = null
     // Which way each stem is held, for the Developer screen's Karaoke audio
     // section and the audio record (stem-load-path.ts). A native test build's
@@ -1223,10 +1222,9 @@ export const useStemMixerAudioController = (
               IS_NATIVE_BUILD && noStreamForced()
                 ? 'switched-off'
                 : 'no-decoder'
-            const message = needsStreamingMessage(why)
-            refused = message
+            refused = () => needsStreamingMessage(why)
             refusedWhy = why
-            throw new Error(message)
+            throw new Error(refused())
           }
         }
         // A codec this platform will not decode, or a container mediabunny
@@ -1442,12 +1440,10 @@ export const useStemMixerAudioController = (
         setLoadErrorRetryable(false)
         setLoadRefusal(refusedWhy)
         setLoadErrorLocal(refused)
-        deps.showNotification(refused, 'warning')
+        deps.showNotification(loadError(), 'warning')
       } else if (loadedCount === 0 && !disposed) {
-        const msg =
-          'Stems could not be loaded. Audio data may have been lost after a page reload.'
-        setLoadErrorLocal(msg)
-        deps.showNotification(msg, 'warning')
+        setLoadErrorLocal(() => KARAOKE_STAGE.stemsLost)
+        deps.showNotification(loadError(), 'warning')
       }
 
       // MIDI processing
@@ -1463,7 +1459,7 @@ export const useStemMixerAudioController = (
           'This device streams the song to stay within memory, and the MIDI practice track needs the vocal decoded. Open this song on a computer to practice with MIDI.'
         // Terminal: a Retry would stream both stems again and land here.
         setLoadErrorRetryable(false)
-        setLoadErrorLocal(msg)
+        setLoadErrorLocal(() => msg)
         deps.showNotification(msg, 'warning')
       } else if (needsMidi && deps.vocal().buffer) {
         setMidiGeneratingLocal(true)
@@ -1501,9 +1497,13 @@ export const useStemMixerAudioController = (
       }
     } catch (e) {
       if (!disposed) {
-        const msg = e instanceof Error ? e.message : 'Failed to load stems'
-        setLoadErrorLocal(msg)
-        deps.showNotification(`Stem loading failed: ${msg}`, 'error')
+        const told = e instanceof Error ? e.message : null
+        setLoadErrorLocal(() => told ?? KARAOKE_STAGE.loadFailed)
+        const said =
+          told === null
+            ? KARAOKE_STAGE.loadFailed
+            : KARAOKE_STAGE.loadFailedWhy({ reason: told })
+        deps.showNotification(said, 'error')
       }
     } finally {
       setLoading(false)
@@ -2465,7 +2465,9 @@ export const useStemMixerAudioController = (
       return
     }
     asPlaybackCause('lost-sound', handlePause)
-    deps.showNotification(LOST_SOUND_NOTICE, 'warning')
+    // A clock that will not come back is said by the room instead, in words
+    // that follow the route (stopForStalledClock).
+    deps.showNotification(KARAOKE_STAGE.musicStopped, 'warning')
   }
 
   // No frames reach a hidden page, so the frame loop above cannot end a

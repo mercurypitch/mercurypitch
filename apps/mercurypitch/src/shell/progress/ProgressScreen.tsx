@@ -12,9 +12,10 @@
 //
 // Share opens the web's studio in a sheet (ProgressShareStudio, inline):
 // the sheet is the dialog, its trap and its scroll. The league card opens
-// the phone's own Leagues screen, and Explore constellation the phone's own
-// Voice Constellation (ConstellationScreen.tsx), pushed over the page rather
-// than the web route's dialog over the whole shell. A moment the pager
+// the phone's own Leagues screen, and a step the record offers the phone's
+// own place for it, never a page of the website's (progress-lines.ts
+// phonePlace): Voice Constellation (ConstellationScreen.tsx) pushed over
+// the page, the exercises as the Sing room's list. A moment the pager
 // swipes to is drawn in full from the same view model
 // (progressMomentToView).
 //
@@ -29,13 +30,35 @@ import './progress-cards.css'
 import './progress-sheets.css'
 import { Sheet } from '@/components/mobile/Sheet'
 import { findProgressMoment, progressMomentToView, } from '@/features/progress/progress-view-model'
-import type { ProgressMomentView } from '@/features/progress/ProgressPage'
+import type { ProgressActionView, ProgressMomentView, } from '@/features/progress/ProgressPage'
 import { ProgressShareStudio } from '@/features/progress/ProgressShareStudio'
 import { useProgressRecord } from '@/features/progress/useProgressRecord'
+import { TAB_SINGING } from '@/features/tabs/constants'
+import { requestSingRoomList } from '@/stores/native-shell-store'
+import { onboardingDue } from '../../onboarding/onboarding-flag'
 import { pushScreen } from '../run-shell-store'
-import { pushedScreenFor } from './progress-lines'
+import { goToTab } from '../shell-navigation'
+import { phonePlace } from './progress-lines'
+import { PROGRESS_PAGE } from './progress-page.messages'
 import { useSheetBack } from './progress-parts'
 import { ProgressView } from './ProgressView'
+
+/**
+ * The Sing room, with its list of exercises open. A new install's first
+ * visit there is the welcome flow's (onboarding-layer.ts), which leads to
+ * an exercise itself: the list is a sheet and would open over it.
+ */
+function openExercises(): void {
+  if (!onboardingDue()) requestSingRoomList('exercises')
+  goToTab(TAB_SINGING)
+}
+
+/** Open the phone's own place for a step. A link's address opens itself. */
+function openPlace(action: ProgressActionView): void {
+  const place = phonePlace(action)
+  if (place?.opens === 'screen') pushScreen(place.screen)
+  if (place?.opens === 'exercises') openExercises()
+}
 
 export function ProgressScreen(): JSX.Element {
   const record = useProgressRecord()
@@ -61,8 +84,7 @@ export function ProgressScreen(): JSX.Element {
       onRetry={record.retry}
       onAction={(action) => {
         record.recordAction(action)
-        const screen = pushedScreenFor(action)
-        if (screen !== undefined) pushScreen(screen)
+        openPlace(action)
       }}
       onShareMoment={record.openShare}
       onPeriodChange={record.changePeriod}
@@ -78,7 +100,7 @@ export function ProgressScreen(): JSX.Element {
           <Sheet
             isOpen={record.shareOpen()}
             close={record.closeShare}
-            ariaLabel="Share this moment"
+            ariaLabel={PROGRESS_PAGE.shareMoment}
             snap="tall"
             class="mp-prog-share-sheet"
           >

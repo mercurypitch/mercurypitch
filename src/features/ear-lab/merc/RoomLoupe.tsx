@@ -24,11 +24,14 @@
 import type { JSX } from 'solid-js'
 import { createEffect, createSignal, createUniqueId, For, on, Show, } from 'solid-js'
 import type { VernierLoupeProps } from '@/features/ear-lab/VernierLoupe'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
+import { formatFixed } from '@/lib/i18n/format'
 import { useStageClock } from './lit/clock'
 import { circleD, sineD, tenth } from './lit/draw'
 import { Glow, LitDefs, litIds, paint, TEAL_PALE, WHITE } from './lit/kit'
 import litStyles from './lit/lit.module.css'
 import styles from './loupe.module.css'
+import { ROOM_LOUPE } from './room-loupe.messages'
 
 const WIDTH = 390
 /** The middle of the rail and of the lens, where a gap of nothing sits. */
@@ -74,6 +77,9 @@ function rimX(dy: number): number {
 
 const railY = (cents: number): number => MID_Y - cents * PX_PER_CENT
 
+/** Cents with their sign, as the scale and the glass write them. */
+const inCents = (figure: string): string => `${figure}${EAR_DRILLS.shortCents}`
+
 export function RoomLoupe(props: VernierLoupeProps): JSX.Element {
   const clip = `merc-loupe-clip-${createUniqueId()}`
   const ids = litIds()
@@ -89,17 +95,16 @@ export function RoomLoupe(props: VernierLoupeProps): JSX.Element {
   /** Only at x1, past about 104 cents: the words go in between. */
   const wide = () => inGlass() * 2 > BAND
 
-  const readout = () => `${gap().toFixed(1)}¢`
-  const higherName = () =>
-    props.reveal === 'first' ? 'The first, higher' : 'The second, higher'
+  const readout = () => inCents(formatFixed(gap(), 1))
+  const higherName = () => ROOM_LOUPE.higher(props.reveal ?? 'second')
   const higherTone = (): 1 | 2 | null =>
     props.reveal === null ? null : props.reveal === 'first' ? 1 : 2
-  const label = () =>
-    `An upright scale under a loupe: two hairlines ${readout()} apart${
-      props.reveal === null
-        ? ''
-        : `, magnified ${magnification()} times, the ${props.reveal} tone higher`
-    }`
+  const label = (): string => {
+    if (props.reveal === null) return ROOM_LOUPE.apart({ gap: readout() })
+    return props.reveal === 'first'
+      ? ROOM_LOUPE.firstHigher(magnification(), { gap: readout() })
+      : ROOM_LOUPE.secondHigher(magnification(), { gap: readout() })
+  }
 
   /** The name centred under the higher line; with the lines too close to
    *  hold it between them, just above both, so it names the upper one. */
@@ -185,7 +190,7 @@ export function RoomLoupe(props: VernierLoupeProps): JSX.Element {
         class={styles.caption}
         dominant-baseline="central"
       >
-        +50¢
+        {inCents('+50')}
       </text>
       <text
         x={RAIL_X + 17}
@@ -201,7 +206,7 @@ export function RoomLoupe(props: VernierLoupeProps): JSX.Element {
         class={styles.caption}
         dominant-baseline="central"
       >
-        −50¢
+        {inCents('−50')}
       </text>
 
       {/* From each mark on the rail to the same line in the glass. */}

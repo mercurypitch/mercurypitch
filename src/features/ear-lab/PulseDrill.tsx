@@ -24,11 +24,13 @@ import { useEngines } from '@/contexts/EngineContext'
 import type { EarBankItem } from '@/lib/ear/banks'
 import { PULSE_BANK } from '@/lib/ear/banks'
 import { findIdentificationDrill } from '@/lib/ear/drills'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { isProvisional, PROVISIONAL_ATTEMPTS } from '@/lib/ear/elo'
 import type { Subdivision } from '@/lib/ear/rhythm-take'
 import { anchorTaps, barBeats, clearedSubdivision, finestSubdivision, toleranceFor, } from '@/lib/ear/rhythm-take'
 import { createTapLedger } from '@/lib/ear/tap-input'
 import { PULSE_TIMING } from '@/lib/ear/timing'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { EAR_LAB_WITH_MERC } from '@/lib/native-build'
 import { micLatencyMs } from '@/stores/mic-latency-store'
 import type { AnchoredTake } from './anchored-take'
@@ -37,8 +39,13 @@ import type { ScheduledClick } from './click-synth'
 import { scheduleClick } from './click-synth'
 import { IconPlay } from './ear-icons'
 import { useEarRoom } from './ear-room-context'
+import { EAR_STAGE } from './ear-stage.messages'
 import { ConsoleNote, EndPlate, OutcomeDots, PlateBadge, PlateDelta, PlateLine, PlayPad, TapPad, } from './EarStage'
+import { IDENTIFICATION_DRILL } from './identification-drill.messages'
+import { PULSE_DRILL } from './pulse-drill.messages'
 import { useLastCall } from './reveal-pacing'
+import { RHYTHM_DRILLS } from './rhythm-drills.messages'
+import { rhythmPlateLines, takeVerdict } from './rhythm-lines'
 import type { DrumBar, DrumReveal } from './RhythmDrum'
 import { RhythmDrum } from './RhythmDrum'
 import type { RatingPlate, StageRoom } from './stage-room'
@@ -48,12 +55,6 @@ import type { IdentificationTrial } from './use-identification-controller'
 import { useIdentificationController } from './use-identification-controller'
 
 const MISS = 'miss'
-
-/** The task in one line: the idle status, and Merc's first bubble. */
-const PROMPT = 'A bar of onsets, then a bar of yours. Tap the call back.'
-
-const PULSE_DESCRIPTION =
-  'Four clicks count you in and a bar of onsets sounds. Then it waits: nothing plays until your first tap (pad or Space), which is the first onset, wherever you place it. From there the beat keeps you company and the bar fills left to right. Tap the rest of the call at the same tempo, every onset in order, nothing extra. The reading is the finest subdivision you clear: quarters, eighths, triplets, sixteenths.'
 
 export function PulseDrill(props: { onBack: () => void }): JSX.Element {
   const { audioEngine } = useEngines()
@@ -308,25 +309,14 @@ export function PulseDrill(props: { onBack: () => void }): JSX.Element {
         return bar() === 'count' ? 'Count-in…' : 'Listen to the call…'
       case 'answer':
         return tapCount() === 0
-          ? 'Yours. Your first tap starts the bar.'
-          : `Tapping: ${tapCount()} so far.`
+          ? RHYTHM_DRILLS.yours
+          : RHYTHM_DRILLS.tapping(tapCount())
       case 'reveal': {
         const verdict = take()
-        if (!verdict) return ''
-        if (verdict.correct) return 'Clean. Every onset met.'
-        if (!begun()) return 'No take. The bar came and went untapped.'
-        const missed = verdict.met.filter((m) => !m).length
-        const parts = []
-        if (missed > 0)
-          parts.push(`${missed} onset${missed === 1 ? '' : 's'} missed`)
-        if (verdict.extras.length > 0)
-          parts.push(
-            `${verdict.extras.length} extra tap${verdict.extras.length === 1 ? '' : 's'}`,
-          )
-        return `Not quite: ${parts.join(', ')}.`
+        return verdict ? takeVerdict(verdict, begun()) : ''
       }
       default:
-        return PROMPT
+        return PULSE_DRILL.prompt
     }
   }
 
@@ -355,7 +345,9 @@ export function PulseDrill(props: { onBack: () => void }): JSX.Element {
         short: () => controller.short(),
         beat: () => identificationBeat(phase()),
         sounding: () => phase() === 'playing' || controller.replaying(),
-        prompt: PROMPT,
+        get prompt() {
+          return PULSE_DRILL.prompt
+        },
         line: () =>
           running()
             ? {
@@ -364,12 +356,12 @@ export function PulseDrill(props: { onBack: () => void }): JSX.Element {
                 round: Math.min(controller.round() + 1, controller.totalRounds),
                 total: controller.totalRounds,
                 answered: controller.round() + (phase() === 'reveal' ? 1 : 0),
-                extra: `${Math.round(60_000 / period)} BPM`,
+                extra: RHYTHM_DRILLS.tempo({ n: Math.round(60_000 / period) }),
               }
             : null,
         pinned: () =>
           phase() === 'answer' && bar() === 'response' && beat() > 0
-            ? `Beat ${beat()} of ${beats()}`
+            ? RHYTHM_DRILLS.beatOf(beats(), { beat: beat() })
             : null,
         replay: {
           allowed: () => controller.replayAllowed(),
@@ -385,15 +377,13 @@ export function PulseDrill(props: { onBack: () => void }): JSX.Element {
         plate: (): RatingPlate | null => {
           const result = controller.result()
           if (result === null) return null
-          const lines = [
-            cleared() ? `Clears ${cleared()}` : null,
-            raw() ? 'Raw taps, round trip unmeasured' : null,
-          ].filter((line): line is string => line !== null)
           return {
             kind: 'rating',
             rating: Math.round(result.rating.rating),
             before: Math.round(result.rating.rating - result.ratingDelta),
-            source: 'Pulse rating',
+            source: IDENTIFICATION_DRILL.ratingSource({
+              drill: EAR_DRILLS.pulse,
+            }),
             settling: isProvisional(result.rating)
               ? PROVISIONAL_ATTEMPTS - result.rating.attempts
               : null,
@@ -410,7 +400,7 @@ export function PulseDrill(props: { onBack: () => void }): JSX.Element {
             })),
             // A rhythm is met or missed, never heard as another one.
             slips: [],
-            lines,
+            lines: rhythmPlateLines(cleared(), raw()),
           }
         },
         again: () => controller.start(),
@@ -437,9 +427,9 @@ export function PulseDrill(props: { onBack: () => void }): JSX.Element {
   return (
     <EarStage
       drillId="pulse"
-      name="Pulse"
-      measures="Time · rhythm"
-      description={PULSE_DESCRIPTION}
+      name={EAR_DRILLS.pulse}
+      measures={PULSE_DRILL.measures({ faculty: EAR_DRILLS.facultyTime })}
+      description={PULSE_DRILL.description}
       mode={phase() === 'idle' ? 'on the bench' : 'rating run'}
       progress={progress()}
       status={status()}
@@ -478,8 +468,8 @@ export function PulseDrill(props: { onBack: () => void }): JSX.Element {
           fallback={
             <>
               <PlayPad
-                label="Begin"
-                sub={`${controller.totalRounds} calls`}
+                label={EAR_STAGE.begin}
+                sub={PULSE_DRILL.calls(controller.totalRounds)}
                 keycap="Space"
                 icon={<IconPlay size={20} />}
                 onClick={() => controller.start()}
@@ -488,15 +478,13 @@ export function PulseDrill(props: { onBack: () => void }): JSX.Element {
                 when={raw()}
                 fallback={
                   <ConsoleNote>
-                    Round trip {Math.round(micLatencyMs())} ms comes off every
-                    tap.
+                    {withSlots(RHYTHM_DRILLS.roundTrip(slots('ms')), {
+                      ms: () => Math.round(micLatencyMs()),
+                    })}
                   </ConsoleNote>
                 }
               >
-                <ConsoleNote>
-                  Your first tap anchors the bar, so a steady delay cancels
-                  itself out.
-                </ConsoleNote>
+                <ConsoleNote>{RHYTHM_DRILLS.anchorNote}</ConsoleNote>
               </Show>
             </>
           }
@@ -509,25 +497,25 @@ export function PulseDrill(props: { onBack: () => void }): JSX.Element {
               <TapPad
                 label={
                   phase() === 'answer'
-                    ? 'Tap'
+                    ? RHYTHM_DRILLS.padTap
                     : phase() === 'reveal'
                       ? take()?.correct === true
-                        ? 'Clean'
-                        : 'Not quite'
-                      : 'Listen'
+                        ? RHYTHM_DRILLS.padClean
+                        : RHYTHM_DRILLS.padNotQuite
+                      : PULSE_DRILL.padListen
                 }
                 sub={
                   phase() === 'answer'
-                    ? 'first tap starts your bar'
+                    ? RHYTHM_DRILLS.padFirstTap
                     : phase() === 'reveal'
                       ? parked()
                         ? undefined
-                        : 'next call coming'
+                        : PULSE_DRILL.padNextCall
                       : bar() === 'count'
-                        ? 'count-in'
-                        : 'the call'
+                        ? RHYTHM_DRILLS.padCountIn
+                        : PULSE_DRILL.padTheCall
                 }
-                keycap="Space"
+                keycap={RHYTHM_DRILLS.keySpace}
                 armed={phase() === 'answer'}
                 disabled={phase() !== 'answer'}
                 onTap={onTap}

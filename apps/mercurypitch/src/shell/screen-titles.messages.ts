@@ -67,7 +67,7 @@ const EN = {
   legend: 'Legend',
   community: 'Community',
   'community-result': 'Shared result',
-  // A page of the singer's voice over time, drawn as stars.
+  // A map of famous voices, each a star, beside the singer's own.
   'voice-constellation': 'Voice constellation',
 } as const
 
@@ -125,6 +125,6 @@ const BUDGETS = {
 export const SCREEN_TITLES = /* @__PURE__ */ defineCopy(
   'i18n:screen-titles',
   EN,
-  {},
+  { es: () => import('./screen-titles.messages.es') },
   { budgets: BUDGETS },
 )

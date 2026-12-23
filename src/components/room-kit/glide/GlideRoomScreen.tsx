@@ -44,6 +44,7 @@ import type { RoomStyles, ShellRun } from '@/components/room-kit/RoomShell'
 import { createRoomShell, RoomShell, ShellBarEnd, ShellBubble, ShellDock, ShellHead, ShellSkip, } from '@/components/room-kit/RoomShell'
 import type { RoutineStop } from '@/components/room-kit/routine-stop'
 import type { PremiumExerciseId } from '@/lib/domain/exercise-contracts'
+import { formatHundredths } from '@/lib/i18n/format'
 import type { ExerciseLevel } from '@/stores/exercise-level'
 import { GLIDE } from './glide.messages'
 import type { GlideRoomState } from './glide-room-machine'
@@ -93,6 +94,11 @@ export interface GlideScreenWords<S> {
   readonly levels: Readonly<Record<ExerciseLevel, string>>
   /** Under the share: "of the waves lit". */
   readonly lit: string
+  /**
+   * What a screen reader hears of the share at the result, a sentence of
+   * the room's own: "88% of the waves lit".
+   */
+  readonly litSaid: (pct: number) => string
   /** The result's chips, in order. */
   readonly chips: (summary: S) => string[]
   /** The best, under the chips; null for none. */
@@ -161,7 +167,7 @@ export const GLIDE_RESULT_SETTLE_MS = 1200
 
 /** "88%": the result's big number is the share of the world lit. */
 export function litText(summary: GlideScreenSummary): string {
-  return `${summary.litPct}%`
+  return formatHundredths(summary.litPct)
 }
 
 export function GlideRoomScreen<
@@ -250,18 +256,22 @@ export function GlideRoomScreen<
   /**
    * What a screen reader hears, from one polite region there from the
    * start: the result and Merc's line at the result, the chip and his line
-   * during a run, his line otherwise.
+   * during a run, his line otherwise. Whole sentences, joined as sentences
+   * are: the share lit, each chip, then his line.
    */
   const said = (): string => {
     // The demo speaks for itself (its layer's region).
     if (shell.busy() || scripted()) return ''
     const summary = phase() === 'result' ? room.summary() : null
     if (summary !== null) {
-      const chips = props.words.chips(summary).join('. ')
-      return `${litText(summary)} ${props.words.lit}. ${chips}. ${room.line()}`
+      return [
+        props.words.litSaid(summary.litPct),
+        ...props.words.chips(summary),
+        room.line(),
+      ].join('. ')
     }
     const chip = room.chip()
-    return chip === null ? room.line() : `${chip}. ${room.line()}`.trim()
+    return chip === null ? room.line() : [chip, room.line()].join('. ').trim()
   }
 
   const micLabel = (): string => {

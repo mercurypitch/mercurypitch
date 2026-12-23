@@ -35,13 +35,16 @@ export interface RiffTrackerState {
   recordedNotes: Accessor<RiffNote[]>
   /** Target melody notes (for scoring). */
   targetNotes: Accessor<number[]>
-  /** Scoring results per note. */
+  /** Scoring results per note of the target. */
   noteResults: Accessor<Array<'correct' | 'wrong' | 'pending'>>
+  /** What the score made of each recorded note: it stands for one of the
+   *  target's, or it does not. Empty until the riff is scored. */
+  playedResults: Accessor<Array<'correct' | 'wrong'>>
   /** Total score. */
   score: Accessor<number>
   /** Recording start time (performance.now()). */
   recordingStartMs: Accessor<number>
-  /** Recording duration in ms. */
+  /** How long the riff is, in ms. Runs on while it is recorded. */
   recordingDuration: Accessor<number>
 
   /** Start recording a new riff. */
@@ -50,7 +53,7 @@ export interface RiffTrackerState {
   stopRecording: () => void
   /** Add a detected note during recording. */
   addNote: (midi: number, frequency: number, clarity: number) => void
-  /** Set a target melody to score against. */
+  /** Set a target melody to score against. A score for another one goes. */
   setTargetMelody: (midis: number[]) => void
   /** Score the recorded riff against the target. */
   scoreRiff: () => void
@@ -62,6 +65,9 @@ export interface RiffTrackerState {
 
 /** Minimum ms between notes to count as separate articulations. */
 export const RIFF_MIN_NOTE_GAP_MS = 120
+
+/** How often the time moves on while a riff is recorded: it shows tenths. */
+const CLOCK_MS = 100
 
 /** Max semitone distance (octave-folded) for a note match. */
 const MAX_MATCH_SEMITONES = 1
@@ -114,27 +120,38 @@ export function createRiffTracker(): RiffTrackerState {
   const [noteResults, setNoteResults] = createSignal<
     Array<'correct' | 'wrong' | 'pending'>
   >([])
+  const [playedResults, setPlayedResults] = createSignal<
+    Array<'correct' | 'wrong'>
+  >([])
   const [score, setScore] = createSignal(0)
   const [recordingStartMs, setRecordingStartMs] = createSignal(0)
   const [recordingDuration, setRecordingDuration] = createSignal(0)
 
   let lastNoteMidi: number | null = null
   let lastNoteTimeMs = 0
+  let clock: ReturnType<typeof setInterval> | undefined
+
+  const readClock = () => {
+    setRecordingDuration(performance.now() - recordingStartMs())
+  }
 
   const startRecording = () => {
+    clearInterval(clock)
     setRecordedNotes([])
     setNoteResults([])
+    setPlayedResults([])
     setScore(0)
     setPhase('recording')
     setRecordingStartMs(performance.now())
     setRecordingDuration(0)
     lastNoteMidi = null
     lastNoteTimeMs = 0
+    clock = setInterval(readClock, CLOCK_MS)
   }
 
   const stopRecording = () => {
-    const start = recordingStartMs()
-    setRecordingDuration(performance.now() - start)
+    clearInterval(clock)
+    readClock()
     setPhase('reviewing')
   }
 
@@ -169,6 +186,10 @@ export function createRiffTracker(): RiffTrackerState {
   const setTargetMelody = (midis: number[]) => {
     setTargetNotes(midis)
     setNoteResults(new Array(midis.length).fill('pending'))
+    if (phase() !== 'scoring') return
+    setPlayedResults([])
+    setScore(0)
+    setPhase('reviewing')
   }
 
   const scoreRiff = () => {
@@ -212,14 +233,19 @@ export function createRiffTracker(): RiffTrackerState {
     }
 
     setNoteResults(results)
+    setPlayedResults(
+      recorded.map((_, j) => (used.has(j) ? 'correct' : 'wrong')),
+    )
     setScore(totalScore)
   }
 
   const reset = () => {
+    clearInterval(clock)
     setPhase('idle')
     setRecordedNotes([])
     setTargetNotes([])
     setNoteResults([])
+    setPlayedResults([])
     setScore(0)
   }
 
@@ -228,6 +254,7 @@ export function createRiffTracker(): RiffTrackerState {
     recordedNotes,
     targetNotes,
     noteResults,
+    playedResults,
     score,
     recordingStartMs,
     recordingDuration,

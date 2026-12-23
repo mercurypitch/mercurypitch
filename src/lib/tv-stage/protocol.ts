@@ -18,6 +18,11 @@
 // so the stage can run on between frames, the singer's pitch since the last
 // frame, and the score so far. `idle` while the room has no song.
 //
+// `song` and `idle` may bring `words`, the lines the stage writes by itself,
+// in the language the phone speaks (stage-words.ts). They hold until the next
+// of the two. A phone that sends none leaves the stage its own English, and a
+// stage older than the field leaves them aside, so the version stays 1.
+//
 // Every message carries the protocol's version. A stage drops what it does
 // not understand rather than draw it wrong, so the room checks every number
 // before a message goes (feed.ts): JSON writes a NaN or an Infinity as null,
@@ -26,6 +31,7 @@
 // Tests: src/lib/tv-stage/protocol.test.ts.
 
 import type { LyricWindowSegment } from '@/lib/lyric-window-script'
+import type { TvStageWords } from './stage-words'
 
 export const TV_STAGE_PROTOCOL = 1
 
@@ -47,6 +53,7 @@ export interface TvStageSong {
   readonly duration: number
   readonly notes: readonly TvStageNote[]
   readonly lyrics: readonly LyricWindowSegment[]
+  readonly words?: TvStageWords
 }
 
 /** The score so far: the share of judged moments in tune, and its grade. */
@@ -73,6 +80,7 @@ export interface TvStageFrame {
 export interface TvStageIdle {
   readonly v: typeof TV_STAGE_PROTOCOL
   readonly kind: 'idle'
+  readonly words?: TvStageWords
 }
 
 export type TvStageMessage = TvStageSong | TvStageFrame | TvStageIdle

@@ -19,6 +19,7 @@ import { contactFormUrl } from '@/lib/contact-links'
 import { deviceNoun } from '@/lib/device-noun'
 import type { ImportRow, ImportRowState } from './karaoke-import-queue'
 import { importRowLine, importRows, karaokeNewSongs, removeImport, retryImport, sendingTitle, showImportGate, } from './karaoke-import-queue'
+import { KARAOKE_QUEUE } from './karaoke-queue.cloud.messages'
 import styles from './karaoke-room.module.css'
 import { NoteGlyph } from './karaoke-room-glyphs'
 import { KaraokeImport } from './KaraokeImport'
@@ -38,7 +39,10 @@ const REMOVABLE_WAITING: ReadonlySet<ImportRowState['kind']> = new Set([
   'blocked',
 ])
 
-/** Support, asked about a song that expired, from the device in hand. */
+/**
+ * Support, asked about a song that expired, from the device in hand. The line
+ * stays English in every language: the singer sends it, and support reads it.
+ */
 function expiredSupport(): string {
   return contactFormUrl(
     'support',
@@ -59,7 +63,7 @@ const QueueRow: Component<{ row: ImportRow }> = (props) => {
       class={styles.queueAction}
       onClick={() => void removeImport(props.row.sessionId)}
     >
-      Remove
+      {KARAOKE_QUEUE.remove}
     </button>
   )
   return (
@@ -89,7 +93,7 @@ const QueueRow: Component<{ row: ImportRow }> = (props) => {
           )}
         </Show>
         <Show when={failed() === 'expired'}>
-          <span class={styles.songSub}>Separating it again uses a song.</span>
+          <span class={styles.songSub}>{KARAOKE_QUEUE.againUses}</span>
         </Show>
         <Show when={failed() !== null || REMOVABLE_WAITING.has(state().kind)}>
           <span class={styles.queueActions}>
@@ -99,7 +103,7 @@ const QueueRow: Component<{ row: ImportRow }> = (props) => {
                 class={styles.queueAction}
                 onClick={() => retryImport(props.row.sessionId)}
               >
-                Separate again
+                {KARAOKE_QUEUE.separateAgain}
               </button>
               <a
                 class={styles.queueAction}
@@ -107,7 +111,7 @@ const QueueRow: Component<{ row: ImportRow }> = (props) => {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Ask support
+                {KARAOKE_QUEUE.askSupport}
               </a>
             </Show>
             <Show
@@ -122,7 +126,7 @@ const QueueRow: Component<{ row: ImportRow }> = (props) => {
                 class={styles.queueAction}
                 onClick={() => retryImport(props.row.sessionId)}
               >
-                Try again
+                {KARAOKE_QUEUE.tryAgain}
               </button>
             </Show>
             <Show
@@ -136,7 +140,7 @@ const QueueRow: Component<{ row: ImportRow }> = (props) => {
                 class={styles.queueAction}
                 onClick={() => showImportGate()}
               >
-                Subscribe
+                {KARAOKE_QUEUE.subscribe}
               </button>
             </Show>
             <RemoveButton />
@@ -154,7 +158,7 @@ export const LibraryImportHead: Component = () => (
     <Show when={sendingTitle()}>
       {(title) => (
         <p class={styles.keepOpen} role="status">
-          {`Keep Mercury Pitch open until ${title()} is sent.`}
+          {KARAOKE_QUEUE.keepOpen({ title: title() })}
         </p>
       )}
     </Show>
@@ -175,7 +179,7 @@ export function libraryQueueLength(): number {
 export const SongNewMark: Component<{ sessionId: string }> = (props) => (
   <Show when={karaokeNewSongs().includes(props.sessionId)}>
     <span class={styles.newDot}>
-      <span class={styles.srOnly}> New</span>
+      <span class={styles.srOnly}> {KARAOKE_QUEUE.newSong}</span>
     </span>
   </Show>
 )

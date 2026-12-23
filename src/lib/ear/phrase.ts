@@ -24,6 +24,9 @@ export function degreeSemitone(degree: number): number {
   return DEGREE_SEMITONES[Math.min(8, Math.max(1, Math.round(degree))) - 1]
 }
 
+/** A degree's syllable: data, the same in every language. What a screen
+ *  shows comes from `scaleDegreeWord` (degree-words.ts), which has the
+ *  number where Do Re Mi are the names of the notes themselves. */
 export function degreeSolfege(degree: number): string {
   return SOLFEGE[Math.min(8, Math.max(1, Math.round(degree))) - 1]
 }
@@ -36,10 +39,27 @@ export function phraseMidis(
   return degrees.map((degree) => rootMidi + degreeSemitone(degree))
 }
 
-/** "Do Re Mi" — the phrase said aloud. */
+/** "Do Re Mi", the phrase in syllables, as the player's record keeps a
+ *  missed one: the same text in every language. What a screen shows is
+ *  `phraseWords` (degree-words.ts). */
 export function solfegeOf(degrees: readonly number[]): string {
   return degrees.map(degreeSolfege).join(' ')
 }
+
+/** The degrees of a phrase the record keeps in syllables, `solfegeOf` read
+ *  back, or null for anything else it keeps. */
+export function degreesOfSaved(saved: string): number[] | null {
+  const syllables: readonly string[] = SOLFEGE
+  const degrees = saved
+    .split(' ')
+    .map((syllable) => syllables.indexOf(syllable) + 1)
+  return degrees.includes(0) ? null : degrees
+}
+
+/** What the record keeps of an answer in which the microphone heard no
+ *  note, in the place of the phrase: this text in every language. A screen
+ *  says it with `PHRASE_ANSWER.nothingHeard` (phrase-answer.messages.ts). */
+export const NOTHING_HEARD = 'nothing the mic could hear'
 
 /** The degree (1..8) nearest to a pitch `semitones` above the tonic,
  *  octave-folded: what a sung note is heard as. A note right at the

@@ -18,15 +18,19 @@ import { useEngines } from '@/contexts/EngineContext'
 import type { DriftWay } from '@/lib/ear/beat'
 import { driftOnsetsMs, pickDriftWay } from '@/lib/ear/beat'
 import { findThresholdDrill } from '@/lib/ear/drills'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { DRIFT_TIMING } from '@/lib/ear/timing'
+import { percentSign } from '@/lib/i18n/format'
 import { latestThresholdReading } from '@/stores/ear-lab-store'
 import type { ScheduledClick } from './click-synth'
 import { scheduleClick } from './click-synth'
+import { DRIFT_DRILL } from './drift-drill.messages'
 import { IconFaster, IconSlower, IconSteady } from './ear-icons'
 import { useEarRoom } from './ear-room-context'
 import type { PadState } from './EarStage'
 import { Pads, StagePad } from './EarStage'
 import { MetronomeColumn } from './MetronomeColumn'
+import { readingText } from './reading-text'
 import { ThresholdDrillView } from './ThresholdDrillView'
 import type { StimulusApi } from './use-threshold-run'
 import { useThresholdRun } from './use-threshold-run'
@@ -37,13 +41,12 @@ interface DriftDrillProps {
 
 const WAYS: ReadonlyArray<{
   way: DriftWay
-  label: string
   key: string
   icon: () => JSX.Element
 }> = [
-  { way: 'steady', label: 'Steady', key: '1', icon: () => <IconSteady /> },
-  { way: 'faster', label: 'Faster', key: '2', icon: () => <IconFaster /> },
-  { way: 'slower', label: 'Slower', key: '3', icon: () => <IconSlower /> },
+  { way: 'steady', key: '1', icon: () => <IconSteady /> },
+  { way: 'faster', key: '2', icon: () => <IconFaster /> },
+  { way: 'slower', key: '3', icon: () => <IconSlower /> },
 ]
 
 const CLICKS = DRIFT_TIMING.steadyClicks + DRIFT_TIMING.driftClicks
@@ -132,29 +135,23 @@ export function DriftDrill(props: DriftDrillProps): JSX.Element {
     return null
   }
 
-  const percent = () => {
-    const level = run.level()
-    return `${level < 3 ? level.toFixed(1) : level.toFixed(0)}%`
-  }
-
-  const wentWord = () =>
-    way() === 'steady'
-      ? 'held steady'
-      : `${way() === 'faster' ? 'gained' : 'lost'} ${percent()}`
+  /** How far the tempo drifts, in percent: its number, and with its sign. */
+  const drifts = () => readingText('drift', run.level())
+  const percent = () => `${drifts()}${percentSign()}`
 
   return (
     <ThresholdDrillView
-      title="Drift"
+      title={EAR_DRILLS.drift}
       drillId="drift"
-      measures="Time · tempo"
-      description="Eleven clicks. The first five hold their tempo; the rest gain a little, lose a little, or hold. Say which. The drift shrinks toward the smallest change of tempo you still catch. That number, in percent, is your reading. A third of the trains hold steady, so guessing a direction will not carry you."
-      prompt="A click train. Did the tempo hold, gain, or lose?"
+      measures={DRIFT_DRILL.measures({ faculty: EAR_DRILLS.facultyTime })}
+      description={DRIFT_DRILL.description}
+      prompt={DRIFT_DRILL.prompt}
       listenHint="Listen to the train…"
-      answerHint="Did the tempo hold steady, gain, or lose?"
-      levelCaption="Drift"
+      answerHint={DRIFT_DRILL.question}
+      levelCaption={DRIFT_DRILL.caption}
       levelLabel={percent}
-      unitLabel="% tempo"
-      unitShort="%"
+      unitLabel={EAR_DRILLS.unitTempo}
+      unitShort={percentSign()}
       latestValue={() => latestThresholdReading('drift')?.value ?? null}
       run={run}
       instrument={() => (
@@ -163,19 +160,17 @@ export function DriftDrill(props: DriftDrillProps): JSX.Element {
           lit={run.phase() === 'stimulus' ? run.stimulusStep() : 0}
           steady={DRIFT_TIMING.steadyClicks}
           reveal={
-            run.phase() === 'reveal'
-              ? { way: way(), percent: percent().replace('%', '') }
-              : null
+            run.phase() === 'reveal' ? { way: way(), percent: drifts() } : null
           }
         />
       )}
       pads={() => (
-        <Pads columns={3} label="Did the tempo hold, gain, or lose?">
+        <Pads columns={3} label={DRIFT_DRILL.padsName}>
           <For each={WAYS}>
             {(choice) => (
               <StagePad
                 keycap={choice.key}
-                label={choice.label}
+                label={DRIFT_DRILL.pad(choice.way)}
                 icon={choice.icon()}
                 state={padState(choice.way)}
                 disabled={run.phase() !== 'answer'}
@@ -193,8 +188,8 @@ export function DriftDrill(props: DriftDrillProps): JSX.Element {
       }
       revealLine={() =>
         run.lastCorrect() === true
-          ? `Right. It ${wentWord()}.`
-          : `It ${wentWord()}. The drift widens.`
+          ? DRIFT_DRILL.right(way(), { percent: percent() })
+          : DRIFT_DRILL.wrong(way(), { percent: percent() })
       }
       onBack={props.onBack}
     />

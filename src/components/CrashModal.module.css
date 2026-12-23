@@ -1,5 +1,9 @@
 /* Extracted from: Crash Modal Styles */
 
+/* With its log open the card is taller than a phone. It scrolls then, from
+   its own top: the card's auto margins center it only while it fits, where
+   `align-items: center` would push its heading over the edge of the screen,
+   which no scrolling reaches. */
 .crashModalOverlay {
   position: fixed;
   inset: 0;
@@ -7,14 +11,19 @@
   background: rgba(8, 10, 15, 0.85);
   backdrop-filter: blur(12px);
   display: flex;
-  align-items: center;
   justify-content: center;
-  padding: 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(24px, var(--safe-top, 0px)) 24px
+    max(24px, var(--safe-bottom, 0px));
+  /* A button that takes the focus is not scrolled to the very edge. */
+  scroll-padding-bottom: max(24px, var(--safe-bottom, 0px));
 }
 
 .crashModalGlass {
   width: 100%;
   max-width: 540px;
+  margin: auto 0;
   background: rgba(20, 24, 32, 0.6);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 24px;
@@ -254,6 +263,38 @@
   font-size: 12px;
 }
 
+/* The question before the reset, in the place of the row above. Its two
+   answers are as tall as a finger needs: one of them cannot be taken back. */
+.crashAsk {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.crashAsk button {
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+
+.crashAskLine {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--text-primary);
+}
+
+.crashAskReset {
+  composes: crashActionLink;
+  color: var(--red);
+}
+
+.crashAskReset:hover {
+  color: var(--red);
+  text-decoration: underline;
+}
+
 .crashStacktraceHeader {
   position: relative;
   display: flex;
@@ -306,6 +347,21 @@
 
 .crashDangerLink:hover {
   color: var(--red);
+}
+
+/* On a phone held upright the margins give way. The wide ones left the words
+   262 px of a screen of 390, where the two links under the buttons broke in
+   two, and 192 px of one of 320, where the log's Clear was cut off. The
+   smallest phone has the 262 px now, and its words are measured in them. */
+@media (max-width: 480px) {
+  .crashModalOverlay {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .crashModalGlass {
+    padding: 28px 20px;
+  }
 }
 
 /* Light theme overrides for crash modal */

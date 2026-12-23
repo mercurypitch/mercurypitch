@@ -18,12 +18,19 @@
 // channel, the control-frame sender, and the import function, so both
 // halves are testable over an in-memory pipe.
 //
+// A frame that ends something says why in English, as it always has, and
+// beside the sentence goes its code, for a far side that speaks another
+// language (sync-words.ts). An older build ignores the code and draws the
+// sentence; a frame from one brings the sentence alone.
+//
 // See docs/plans/device-sync.md (Phase 5).
 
 import type { SendChannel } from '@/lib/jam/jam-song-transfer'
 import { sendInChunks } from '@/lib/jam/jam-song-transfer'
 import type { PortableBundleManifest, PortablePartId, PortablePartInfo, } from '@/lib/portable/portable-bundle'
 import { PortablePartCorruptError, verifyPart, } from '@/lib/portable/portable-bundle'
+import type { SyncFailure, SyncReason, WireReason } from './sync-words'
+import { failureFrom, failureOnWire, syncFailure, SyncReasonError, } from './sync-words'
 
 /** How many times a corrupt part is asked for again before giving up. */
 export const PART_RETRY_LIMIT = 2
@@ -56,10 +63,14 @@ export type SyncWireMessage =
    * list can mark what is already over there and offer to select only
    * the missing (REQ-SYNC-034). Omitted by builds that predate it,
    * which means "unknown", never "empty".
+   *
+   * `kind` is what the device is, for a far side that names it in another
+   * language than the label's English (device-label.ts).
    */
   | {
       type: 'sync-hello'
       label: string
+      kind?: string
       freeBytes?: number
       quota?: number
       songHashes?: string[]
@@ -77,6 +88,14 @@ export type SyncWireMessage =
    * as "not looking", the old behaviour.
    */
   | { type: 'sync-active' }
+  /**
+   * How much room the device has now, said again while the pair is up.
+   *
+   * The hello's figure goes out of date: each song that arrives takes some,
+   * and a song refused for want of room asks the person to make some. A
+   * build that predates this frame keeps to its hello's figure, as before.
+   */
+  | { type: 'sync-room'; freeBytes: number; quota: number }
   /**
    * "I have started packing a song for you."
    *
@@ -99,20 +118,19 @@ export type SyncWireMessage =
       estimatedBytes?: number
     }
   /** The promise above, retracted — packing failed, or was called off. */
-  | { type: 'sync-cancelled'; fileHash: string; message?: string }
+  | ({ type: 'sync-cancelled'; fileHash: string } & Partial<WireReason>)
   | { type: 'sync-offer'; manifest: PortableBundleManifest }
   | { type: 'sync-accept'; fileHash: string }
   | { type: 'part-request'; fileHash: string; part: PortablePartId }
   | { type: 'sync-kept'; fileHash: string }
-  | {
+  /** Why is said to the sender when the reason is not already-here. */
+  | ({
       type: 'sync-declined'
       fileHash: string
       reason: 'already-here' | 'no-room'
-      /** Shown to the sender as-is when the reason is not already-here. */
-      message?: string
-    }
-  | { type: 'sync-failed'; fileHash: string; message: string }
-  | { type: 'sync-abort'; fileHash: string; message: string }
+    } & Partial<WireReason>)
+  | ({ type: 'sync-failed'; fileHash: string } & WireReason)
+  | ({ type: 'sync-abort'; fileHash: string } & WireReason)
 
 export interface SyncProgress {
   /** The part currently moving. */
@@ -126,12 +144,12 @@ export interface SyncProgress {
 export type SendOutcome =
   | { outcome: 'sent' }
   | { outcome: 'already-there' }
-  | { outcome: 'failed'; message: string }
+  | ({ outcome: 'failed' } & SyncFailure)
 
 export type ReceiveOutcome =
   | { outcome: 'imported'; sessionId: string }
   | { outcome: 'already-here'; sessionId: string }
-  | { outcome: 'failed'; message: string }
+  | ({ outcome: 'failed' } & SyncFailure)
 
 function totalPartBytes(manifest: PortableBundleManifest): number {
   return manifest.parts.reduce((n, p) => n + p.bytes, 0)
@@ -163,7 +181,7 @@ export interface BundleSender {
   /** A control frame from the receiving peer. */
   handleControl: (msg: SyncWireMessage) => void
   /** Stop now — tells the other side why, then resolves as failed. */
-  abort: (message: string) => void
+  abort: (message: string, why?: SyncReason) => void
   result: Promise<SendOutcome>
 }
 
@@ -209,16 +227,25 @@ export function sendBundleOverWire(
     resolveResult(outcome)
   }
 
+  function fail(failure: SyncFailure): void {
+    settle({ outcome: 'failed', ...failure })
+  }
+
+  /** Tell the far side that this is over, and why. */
+  function sendAbort(failure: SyncFailure): void {
+    port.sendControl({
+      type: 'sync-abort',
+      fileHash: manifest.song.fileHash,
+      ...failureOnWire(failure),
+    })
+  }
+
   /** Restart the deadline; the far side is still talking. */
   function heardFromReceiver(): void {
     if (settled) return
     if (silenceTimer !== null) clearTimeout(silenceTimer)
     silenceTimer = setTimeout(() => {
-      settle({
-        outcome: 'failed',
-        message:
-          'The other device stopped answering. Check it is awake and still on the same Wi-Fi, then try again.',
-      })
+      fail(syncFailure('stoppedAnswering'))
     }, SENDER_SILENCE_MS)
   }
 
@@ -230,9 +257,9 @@ export function sendBundleOverWire(
    * the promise waits for ever and the UI keeps a "Sending" row and a
    * disabled Send button with no way back.
    */
-  function sendOrFail(msg: SyncWireMessage, why: string): boolean {
+  function sendOrFail(msg: SyncWireMessage, why: SyncFailure): boolean {
     if (port.sendControl(msg)) return true
-    settle({ outcome: 'failed', message: why })
+    fail(why)
     return false
   }
 
@@ -240,15 +267,8 @@ export function sendBundleOverWire(
     const bytes = bundle.parts.get(part)
     const info = manifest.parts.find((p) => p.id === part)
     if (bytes === undefined || info === undefined) {
-      port.sendControl({
-        type: 'sync-abort',
-        fileHash: manifest.song.fileHash,
-        message: 'That part is not in this bundle.',
-      })
-      settle({
-        outcome: 'failed',
-        message: 'The receiver asked for a part this bundle does not have.',
-      })
+      sendAbort(syncFailure('partNotHere'))
+      fail(syncFailure('partNeverPacked'))
       return
     }
     const before = bytesBefore(manifest, part)
@@ -274,14 +294,17 @@ export function sendBundleOverWire(
           },
         })
       } catch (err) {
-        const message =
-          err instanceof Error ? err.message : 'The transfer did not finish.'
-        port.sendControl({
-          type: 'sync-abort',
-          fileHash: manifest.song.fileHash,
-          message,
-        })
-        settle({ outcome: 'failed', message })
+        // The channel's error is not ours and has no code. A link that is
+        // gone is plain to see, though, and says more in another language
+        // than "did not finish".
+        const failure = failureFrom(
+          err,
+          port.channel.readyState === 'open'
+            ? 'transferUnfinished'
+            : 'connectionClosed',
+        )
+        sendAbort(failure)
+        fail(failure)
       }
     })
   }
@@ -307,34 +330,27 @@ export function sendBundleOverWire(
         if (msg.reason === 'already-here') {
           settle({ outcome: 'already-there' })
         } else {
-          settle({
-            outcome: 'failed',
-            message:
-              msg.message ?? 'The other device would not accept the song.',
-          })
+          fail(failureFrom(msg, 'notAccepted'))
         }
         break
       case 'sync-failed':
-        settle({ outcome: 'failed', message: msg.message })
+        fail(failureFrom(msg, 'importUnfinished'))
         break
       default:
         break
     }
   }
 
-  function abort(message: string): void {
-    port.sendControl({
-      type: 'sync-abort',
-      fileHash: manifest.song.fileHash,
-      message,
-    })
-    settle({ outcome: 'failed', message })
+  function abort(message: string, why?: SyncReason): void {
+    const failure = failureFrom({ message, why }, 'transferUnfinished')
+    sendAbort(failure)
+    fail(failure)
   }
 
   if (
     sendOrFail(
       { type: 'sync-offer', manifest },
-      'The connection to the other device closed before the song could be offered.',
+      syncFailure('closedBeforeOffer'),
     )
   ) {
     heardFromReceiver()
@@ -355,14 +371,16 @@ export interface BundleReceiver {
   /** A control frame from the sending peer. */
   handleControl: (msg: SyncWireMessage) => void
   /** Stop now — fails the pull in flight, which rolls the import back. */
-  abort: (message: string) => void
+  abort: (message: string, why?: SyncReason) => void
   result: Promise<ReceiveOutcome>
 }
 
 class SyncAbortError extends Error {
-  constructor(message: string) {
-    super(message)
+  readonly failure: SyncFailure
+  constructor(failure: SyncFailure) {
+    super(failure.message)
     this.name = 'SyncAbortError'
+    this.failure = failure
   }
 }
 
@@ -398,12 +416,12 @@ export function receiveBundleOverWire(
      */
     checkRoom?: (
       bytes: number,
-    ) => Promise<{ ok: true } | { ok: false; message: string }>
+    ) => Promise<{ ok: true } | ({ ok: false } & WireReason)>
   } = {},
 ): BundleReceiver {
   const stallMs = opts.stallMs ?? PART_STALL_MS
   const total = totalPartBytes(manifest)
-  let aborted: string | null = null
+  let aborted: SyncFailure | null = null
   // True when the abort arrived over the wire — the sender already knows
   // and telling it back would be noise. A LOCAL abort (user closed the
   // modal) still owes the sender a sync-failed.
@@ -432,11 +450,7 @@ export function receiveBundleOverWire(
     clearTimeout(p.stallTimer)
     p.stallTimer = setTimeout(() => {
       if (pull === p) {
-        failPull(
-          new Error(
-            'The other device stopped sending. Check it is still awake and on the same network.',
-          ),
-        )
+        failPull(new SyncReasonError('stoppedSending'))
       }
     }, stallMs)
   }
@@ -459,7 +473,7 @@ export function receiveBundleOverWire(
         part: info.id,
       })
       if (!asked) {
-        failPull(new Error('The connection to the other device closed.'))
+        failPull(new SyncReasonError('connectionClosed'))
       }
     })
   }
@@ -491,7 +505,7 @@ export function receiveBundleOverWire(
     if (p.received + bytes.byteLength > p.info.bytes) {
       // More than promised means the framing itself broke; there is no
       // way back to a known boundary, so the transfer ends here.
-      failPull(new Error('The other device sent more than it announced.'))
+      failPull(new SyncReasonError('sentTooMuch'))
       return
     }
     p.chunks.push(new Uint8Array(bytes))
@@ -521,14 +535,14 @@ export function receiveBundleOverWire(
   function handleControl(msg: SyncWireMessage): void {
     if (msg.type === 'sync-abort' && msg.fileHash === manifest.song.fileHash) {
       abortedFromWire = true
-      abort(msg.message)
+      abort(msg.message, msg.why)
     }
   }
 
-  function abort(message: string): void {
+  function abort(message: string, why?: SyncReason): void {
     if (aborted !== null) return
-    aborted = message
-    failPull(new SyncAbortError(message))
+    aborted = failureFrom({ message, why }, 'transferUnfinished')
+    failPull(new SyncAbortError(aborted))
   }
 
   const result = (async (): Promise<ReceiveOutcome> => {
@@ -538,13 +552,14 @@ export function receiveBundleOverWire(
       // whole transfer and leaves the sender believing it worked.
       const room = await opts.checkRoom?.(total)
       if (room !== undefined && !room.ok) {
+        const failure = failureFrom(room, 'notAccepted')
         port.sendControl({
           type: 'sync-declined',
           fileHash: manifest.song.fileHash,
           reason: 'no-room',
-          message: room.message,
+          ...failureOnWire(failure),
         })
-        return { outcome: 'failed', message: room.message }
+        return { outcome: 'failed', ...failure }
       }
       if (aborted !== null) throw new SyncAbortError(aborted)
 
@@ -570,16 +585,18 @@ export function receiveBundleOverWire(
       })
       return kept
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'The import did not finish.'
+      const failure =
+        err instanceof SyncAbortError
+          ? err.failure
+          : failureFrom(err, 'importUnfinished')
       if (!abortedFromWire) {
         port.sendControl({
           type: 'sync-failed',
           fileHash: manifest.song.fileHash,
-          message,
+          ...failureOnWire(failure),
         })
       }
-      return { outcome: 'failed', message }
+      return { outcome: 'failed', ...failure }
     }
   })()
 
@@ -596,6 +613,7 @@ export function isSyncWireMessage(
     [
       'sync-hello',
       'sync-active',
+      'sync-room',
       'sync-preparing',
       'sync-cancelled',
       'sync-offer',

@@ -12,6 +12,7 @@
 import type { JSX } from 'solid-js'
 import { createMemo, Index, Show } from 'solid-js'
 import { MercPresence } from '@/components/room-kit/MercPresence'
+import { ROOM_KIT } from '@/components/room-kit/room-kit.messages'
 import { MicButton } from '@/components/room-kit/RoomControls'
 import { needsSignIn } from '@/db/services/auth-service'
 import { challengeResultCopy } from '@/features/challenges/challenge-result-copy'
@@ -20,11 +21,14 @@ import { roomChallengeResult } from '@/features/challenges/challenge-result-stor
 import { challengeTargetHighlights } from '@/features/challenges/challenge-stage-model'
 import type { WeeklyBoard } from '@/features/challenges/weekly-service'
 import type { ZenTargetHighlight } from '@/features/zen/types'
+import { percentSign } from '@/lib/i18n/format'
 import type { MercState } from '@/lib/merc/constants'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
+import { SCREEN_TITLES } from '../screen-titles.messages'
 import { openSignIn } from '../settings/sign-in-state'
 import { inCountIn, laneView, missesOf, traceView } from './legend-lane'
 import { askLine, litLine, mercLine, missLine, standingLine, } from './legend-lines'
+import { LEGEND_ROOM } from './legend-room.messages'
 import { legendStill } from './legend-stills'
 import type { LegendTake } from './legend-take'
 import { LegendLane } from './LegendLane'
@@ -76,11 +80,19 @@ export function LegendTakeView(props: TakeViewProps): JSX.Element {
   }
   const before = (): boolean => inCountIn(targets(), clock())
   const chip = (): string => {
-    if (phase() === 'starting') return 'Opening the microphone'
-    const kind = ranked() ? 'Ranked take' : 'Practice'
-    return before()
-      ? `${kind} · Get ready`
-      : `${kind} · ${litLine(lit(), targets().length)}`
+    if (phase() === 'starting') return ROOM_KIT.micOpening
+    if (before()) return LEGEND_ROOM.getReady(props.take.kind())
+    return ranked()
+      ? LEGEND_ROOM.rankedLit(targets().length, { lit: lit() })
+      : LEGEND_ROOM.practiceLit(targets().length, { lit: lit() })
+  }
+  /** What the lane shows, for a screen reader. */
+  const stage = (): string => {
+    const title = props.take.challenge()?.title ?? null
+    const notes = litLine(lit(), targets().length)
+    return title === null
+      ? LEGEND_ROOM.stageNoTitle({ lit: notes })
+      : LEGEND_ROOM.stage({ title, lit: notes })
   }
   const dot = (index: number): 'done' | 'now' | undefined => {
     const target = targets()[index]
@@ -119,9 +131,7 @@ export function LegendTakeView(props: TakeViewProps): JSX.Element {
             view={(box) =>
               laneView(targets(), points(), highlights(), clock(), box)
             }
-            summary={() =>
-              `${props.take.challenge()?.title ?? 'The Legend'}: ${litLine(lit(), targets().length)}`
-            }
+            summary={stage}
           />
           <Show when={phase() === 'live' && before()}>
             <Merc
@@ -129,17 +139,17 @@ export function LegendTakeView(props: TakeViewProps): JSX.Element {
               say={() => {
                 const first = targets()[0]
                 return first === undefined
-                  ? 'Sing each note as the line reaches it.'
-                  : `It starts on ${midiToNoteNameOctave(Math.round(first.startMidi))}. Sing each note as the line reaches it.`
+                  ? LEGEND_ROOM.singEach
+                  : LEGEND_ROOM.startsOn({
+                      note: midiToNoteNameOctave(Math.round(first.startMidi)),
+                    })
               }}
-              aside="Sung as written, for everyone"
+              aside={LEGEND_ROOM.asWritten}
             />
           </Show>
         </div>
         <p class="mp-legend-take__hint">
-          {phase() === 'live' && !before()
-            ? 'Sing each note as the line reaches it.'
-            : ''}
+          {phase() === 'live' && !before() ? LEGEND_ROOM.singEach : ''}
         </p>
         <div class="mp-legend-take__dock">
           <MicButton
@@ -147,12 +157,12 @@ export function LegendTakeView(props: TakeViewProps): JSX.Element {
             level={props.take.level}
             pulse={false}
             disabled={phase() !== 'live'}
-            label={ranked() ? 'End and score' : 'Stop'}
+            label={ranked() ? LEGEND_ROOM.end : LEGEND_ROOM.stop}
             onClick={() => props.take.stop()}
             testId="legend-stop"
           />
           <span class="mp-legend-take__dock-label" aria-hidden="true">
-            {ranked() ? 'End and score' : 'Stop'}
+            {ranked() ? LEGEND_ROOM.end : LEGEND_ROOM.stop}
           </span>
         </div>
       </Show>
@@ -161,8 +171,8 @@ export function LegendTakeView(props: TakeViewProps): JSX.Element {
         <div class="mp-legend-result" role="alert" data-testid="legend-blocked">
           <p class="mp-legend-result__line">
             {props.take.block() === 'denied'
-              ? 'The microphone is off for this app. Allow it in Settings, then try again.'
-              : 'The microphone did not open. Check that no other app is using it, then try again.'}
+              ? LEGEND_ROOM.micDenied
+              : ROOM_KIT.micFailed}
           </p>
           <div class="mp-legend-pair mp-legend-result__actions">
             <button
@@ -171,7 +181,7 @@ export function LegendTakeView(props: TakeViewProps): JSX.Element {
               data-testid="legend-back"
               onClick={() => props.onDone()}
             >
-              Back to the Legend
+              {LEGEND_ROOM.back}
             </button>
           </div>
         </div>
@@ -235,15 +245,8 @@ interface ResultProps {
   onDone: () => void
 }
 
+/** Each has words of its own on the chip: a state is never its color alone. */
 type ResultState = 'practice' | 'saving' | 'posted' | 'failed'
-
-/** The state chip's words: a state is never its colour alone. */
-const STATE_WORDS: Record<ResultState, string> = {
-  practice: 'Not ranked',
-  saving: 'Saving',
-  posted: 'Posted',
-  failed: 'Not posted',
-}
 
 /** A take's result, as the Ear Lab's plate shows a run's. */
 function Result(props: ResultProps): JSX.Element {
@@ -254,6 +257,13 @@ function Result(props: ResultProps): JSX.Element {
     if (save === 'failed') return 'failed'
     return 'saving'
   }
+  /** What the trace shows, for a screen reader. */
+  const drawn = (): string => {
+    const lit = litLine(props.lit, props.total)
+    return props.misses === null
+      ? LEGEND_ROOM.take({ lit })
+      : LEGEND_ROOM.takeMissed({ lit, misses: props.misses })
+  }
   return (
     <div
       class="mp-legend-result"
@@ -262,7 +272,9 @@ function Result(props: ResultProps): JSX.Element {
     >
       <div class="mp-legend-result__kicker">
         <p class="mp-legend-cap">
-          {state() === 'practice' ? 'Practice' : 'Legend'}
+          {state() === 'practice'
+            ? LEGEND_ROOM.practiceTake
+            : SCREEN_TITLES.legend}
         </p>
         <span class="mp-legend-state" data-state={state()} role="status">
           <Show when={state() === 'saving'}>
@@ -314,13 +326,13 @@ function Result(props: ResultProps): JSX.Element {
               <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
             </svg>
           </Show>
-          {STATE_WORDS[state()]}
+          {LEGEND_ROOM.state(state())}
         </span>
       </div>
 
       <p class="mp-legend-result__score">
         <span class="mp-legend-result__number">{props.score}</span>
-        <span class="mp-legend-result__unit">%</span>
+        <span class="mp-legend-result__unit">{percentSign()}</span>
       </p>
 
       <Show when={state() === 'posted' ? props.result : null}>
@@ -333,26 +345,24 @@ function Result(props: ResultProps): JSX.Element {
               {askLine(posted().score, posted().targetScore)}
             </p>
             <Show when={posted().badgeGranted}>
-              <p class="mp-legend-result__line">Its badge is yours.</p>
+              <p class="mp-legend-result__line">{LEGEND_ROOM.badge}</p>
             </Show>
           </>
         )}
       </Show>
       <Show when={state() === 'saving'}>
         <h2 class="mp-legend-result__headline" data-quiet="true">
-          Saving your take
+          {LEGEND_ROOM.savingTake}
         </h2>
       </Show>
       <Show when={state() === 'failed'}>
         <p class="mp-legend-result__line" role="alert">
-          {needsSignIn()
-            ? 'Sign in to post Legend scores: this take was not recorded.'
-            : 'Your score was not posted. Try the line again when you are ready.'}
+          {needsSignIn() ? LEGEND_ROOM.notSignedIn : LEGEND_ROOM.notPosted}
         </p>
       </Show>
       <Show when={state() === 'practice'}>
         <h2 class="mp-legend-result__headline" data-quiet="true">
-          Practice runs stay off the board.
+          {LEGEND_ROOM.practiceStays}
         </h2>
         <Show when={props.take.challenge()}>
           {(picked) => (
@@ -364,11 +374,7 @@ function Result(props: ResultProps): JSX.Element {
       </Show>
 
       <div class="mp-legend-card mp-legend-result__trace">
-        <LegendTrace
-          view={props.trace}
-          box={TRACE_BOX}
-          summary={`Your take: ${litLine(props.lit, props.total)}${props.misses === null ? '' : `, ${props.misses}`}`}
-        />
+        <LegendTrace view={props.trace} box={TRACE_BOX} summary={drawn()} />
         <div class="mp-legend-result__tally">
           <span class="mp-legend-result__lit">
             {litLine(props.lit, props.total)}
@@ -392,7 +398,7 @@ function Result(props: ResultProps): JSX.Element {
             data-testid="legend-result-you"
           >
             <span class="mp-legend-tag" aria-hidden="true">
-              You
+              {LEGEND_ROOM.you}
             </span>
             <span class="mp-legend-you__words">{line()}</span>
           </p>
@@ -427,7 +433,7 @@ function Result(props: ResultProps): JSX.Element {
           data-testid="legend-result-sign-in"
           onClick={() => openSignIn()}
         >
-          Sign in
+          {LEGEND_ROOM.signIn}
         </button>
       </Show>
       <div class="mp-legend-pair mp-legend-result__actions">
@@ -445,7 +451,7 @@ function Result(props: ResultProps): JSX.Element {
             props.onAgain()
           }}
         >
-          Again
+          {ROOM_KIT.again}
         </button>
         <button
           type="button"
@@ -453,7 +459,7 @@ function Result(props: ResultProps): JSX.Element {
           data-testid="legend-done"
           onClick={() => props.onDone()}
         >
-          Done
+          {ROOM_KIT.done}
         </button>
       </div>
     </div>

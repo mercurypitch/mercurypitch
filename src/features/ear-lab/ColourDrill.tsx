@@ -12,8 +12,11 @@ import { createSignal, For } from 'solid-js'
 import { useEngines } from '@/contexts/EngineContext'
 import type { DeskBand } from '@/lib/ear/desk'
 import { bandBoost, DESK_BANDS, DESK_DRILLS, pickBand } from '@/lib/ear/desk'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import { DESK_TIMING } from '@/lib/ear/timing'
+import { formatFixed } from '@/lib/i18n/format'
 import { latestThresholdReading } from '@/stores/ear-lab-store'
+import { AT_THE_DESK } from './desk-drills.messages'
 import { randomSliceStart, renderFault } from './desk-render'
 import type { DeskSource } from './desk-store'
 import { useEarRoom } from './ear-room-context'
@@ -112,19 +115,22 @@ export function ColourDrill(props: DeskDrillProps): JSX.Element {
     return null
   }
 
+  const boost = () =>
+    `${formatFixed(run.level(), 1)} ${EAR_DRILLS.shortDecibels}`
+
   return (
     <ThresholdDrillView
-      title="Color"
+      title={DESK_DRILLS.colour.name}
       drillId="desk-colour"
-      measures="Color · the desk"
-      description="A slice of the mix plays with one octave band boosted (125 Hz to 4 kHz, six bands). Name the band. The boost shrinks while you are right and widens when you slip; the reading is the smallest boost you still place. Practice only: the desk reads on its own plate and the Column never moves for it."
-      prompt="One band is boosted. Which?"
+      measures={AT_THE_DESK.measures({ faculty: EAR_DRILLS.facultyColor })}
+      description={AT_THE_DESK.colorDescription}
+      prompt={AT_THE_DESK.colorPrompt}
       listenHint="Listen to the mix…"
-      answerHint="Which band was boosted?"
-      levelCaption="Boost"
-      levelLabel={() => `${run.level().toFixed(1)} dB`}
-      unitLabel="dB boost"
-      unitShort=" dB"
+      answerHint={AT_THE_DESK.colorQuestion}
+      levelCaption={AT_THE_DESK.colorCaption}
+      levelLabel={boost}
+      unitLabel={DESK_DRILLS.colour.unit}
+      unitShort={` ${DESK_DRILLS.colour.unitShort}`}
       latestValue={() => latestThresholdReading('desk-colour')?.value ?? null}
       run={run}
       practiceOnly={() => true}
@@ -139,16 +145,22 @@ export function ColourDrill(props: DeskDrillProps): JSX.Element {
                   index: DESK_BANDS.findIndex(
                     (entry) => entry.id === band()?.id,
                   ),
-                  name: `${band()?.label ?? ''} (${band()?.word ?? ''})`,
+                  name: AT_THE_DESK.colorTold({
+                    band: band()?.label ?? '',
+                    word: band()?.word ?? '',
+                  }),
                   picked: wrongPick(),
-                  lift: `+${run.level().toFixed(1)} dB · ${band()?.word ?? ''}`,
+                  lift: AT_THE_DESK.colorLift({
+                    level: boost(),
+                    word: band()?.word ?? '',
+                  }),
                 }
               : null
           }
         />
       )}
       pads={() => (
-        <Pads columns={3} label="Which band?">
+        <Pads columns={3} label={AT_THE_DESK.colorPadsName}>
           <For each={DESK_BANDS}>
             {(entry, i) => (
               <StagePad
@@ -171,11 +183,11 @@ export function ColourDrill(props: DeskDrillProps): JSX.Element {
       }
       revealLine={() => {
         const chosen = band()
-        const db = run.level().toFixed(1)
         if (!chosen) return ''
+        const heard = { band: chosen.label, level: boost() }
         return run.lastCorrect() === true
-          ? `Right. The ${chosen.label} band, up ${db} dB. The boost shrinks.`
-          : `It was ${chosen.label}, up ${db} dB. The boost widens.`
+          ? AT_THE_DESK.colorRight(heard)
+          : AT_THE_DESK.colorWrong(heard)
       }}
       backLabel="Back to the desk"
       onBack={props.onBack}

@@ -68,6 +68,6 @@ const BUDGETS = {
 export const DEVICE_LINK = /* @__PURE__ */ defineCopy(
   'i18n:device-link',
   EN,
-  {},
+  { es: () => import('./device-link.messages.es') },
   { budgets: BUDGETS },
 )

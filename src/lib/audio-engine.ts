@@ -6,6 +6,7 @@ import { showNotification } from '@/stores/notifications-store'
 import type { CharacterName } from '@/stores/settings-store'
 import type { EffectType, MelodyItem, MelodyNote } from '@/types'
 import { CHORD_INTERVALS } from '@/types'
+import { APP_NOTICES } from './app-notices.messages'
 import { droneLevel, droneWaveTerms } from './drone-voice'
 import { drumVoiceForMidi } from './drum-lanes'
 import type { DrumVoiceId } from './drum-voices'
@@ -764,10 +765,7 @@ export class AudioEngine {
       console.warn('AudioContext resume failed:', err)
       if (!this._resumeFailedNotified) {
         this._resumeFailedNotified = true
-        showNotification(
-          'Audio playback blocked. Tap or click anywhere to enable sound',
-          'warning',
-        )
+        showNotification(APP_NOTICES.audioBlocked, 'warning')
       }
     })
 
@@ -801,10 +799,7 @@ export class AudioEngine {
       console.warn('AudioContext resume failed:', err)
       if (!this._resumeFailedNotified) {
         this._resumeFailedNotified = true
-        showNotification(
-          'Audio playback blocked. Tap or click anywhere to enable sound',
-          'warning',
-        )
+        showNotification(APP_NOTICES.audioBlocked, 'warning')
       }
     })
 
@@ -1773,10 +1768,7 @@ export class AudioEngine {
       console.warn('AudioContext resume failed:', err)
       if (!this._resumeFailedNotified) {
         this._resumeFailedNotified = true
-        showNotification(
-          'Audio playback blocked. Tap or click anywhere to enable sound',
-          'warning',
-        )
+        showNotification(APP_NOTICES.audioBlocked, 'warning')
       }
     }
     if (generation !== this.playNoteGeneration || !this.audioCtx) return

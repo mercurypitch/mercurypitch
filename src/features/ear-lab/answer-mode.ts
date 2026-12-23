@@ -6,13 +6,25 @@
 // and the room draws no idle console.
 // ============================================================
 
+import { EAR_STAGE } from './ear-stage.messages'
 import type { ModeToggleProps } from './EarStage'
 
 export type AnswerMode = 'tap' | 'mic'
 
+/** Each way, by its name, read in the app's language where it is drawn. */
 export const ANSWER_MODES: ReadonlyArray<{ id: AnswerMode; label: string }> = [
-  { id: 'tap', label: 'Tap' },
-  { id: 'mic', label: 'Sing or play' },
+  {
+    id: 'tap',
+    get label() {
+      return EAR_STAGE.answerTap
+    },
+  },
+  {
+    id: 'mic',
+    get label() {
+      return EAR_STAGE.answerSing
+    },
+  },
 ]
 
 /** The toggle a drill puts on its idle console: the older bench's. */

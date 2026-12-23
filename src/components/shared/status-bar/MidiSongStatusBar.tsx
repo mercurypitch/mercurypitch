@@ -13,9 +13,9 @@ import { ChevronDownIcon, EyeClosedIcon, EyeOpenIcon, SpeakerMutedIcon, SpeakerO
 import { MidiSongSelectModal } from '@/components/shared/MidiSongSelectModal'
 import { MidiTrackPickerModal } from '@/components/shared/MidiTrackPickerModal'
 import { isPercussionMidiSongTrack } from '@/lib/midi-song'
+import { shownMelodyName } from '@/lib/saved-names'
 import type { MidiSongPicker } from '@/lib/use-midi-song-picker'
 import type { SavedMidiSong } from '@/stores/saved-midi-songs-store'
-import { savedMidiSongs } from '@/stores/saved-midi-songs-store'
 import styles from './SongStatusBar.module.css'
 
 interface MidiSongStatusBarProps {
@@ -96,7 +96,7 @@ export const MidiSongStatusBar: Component<MidiSongStatusBarProps> = (props) => {
         >
           <span class={styles.songName}>
             {props.songName() !== ''
-              ? props.songName()
+              ? shownMelodyName(props.songName())
               : props.picker.currentMelodyName()}
           </span>
           <span class={styles.songChevron}>
@@ -281,7 +281,7 @@ export const MidiSongStatusBar: Component<MidiSongStatusBarProps> = (props) => {
         <MidiSongSelectModal
           prefix={props.prefix}
           melodies={props.picker.melodies}
-          savedSongs={savedMidiSongs}
+          savedSongs={props.picker.importedSongs}
           selectedId={props.picker.selectedId}
           onClose={() => props.picker.setIsModalOpen(false)}
           onPickMelody={(id) => {

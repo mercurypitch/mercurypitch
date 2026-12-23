@@ -436,12 +436,13 @@ export function cloudSurfaces(repo, roots = ['src', 'apps/mercurypitch/src']) {
 /**
  * Each Cloud surface filed under a heading of KARAOKE_STAGE_2 that names
  * KARAOKE_IMPORT, so the STAGE 2 and CLOUD OFF checks hold it, with every
- * catalog it loads, to Cloud's switch.
+ * catalog it loads, to Cloud's switch. One an iOS build folds away is filed
+ * in KARAOKE_STAGE_2_ANDROID, whose heading names the same switch.
  *
  * @param {{ surfaces: { file: string, id: string }[],
  *   pieces: { needle: string | RegExp,
  *     carriedWith: { all?: string[], any?: string[] } }[] }} cloud
- *   `pieces` is `markersBySwitch(KARAOKE_STAGE_2)`
+ *   `pieces` is `markersBySwitch` of the two lists together
  * @returns {{ ok: boolean, label: string, fix: string }}
  */
 export function cloudCopyCheck({ surfaces, pieces }) {
@@ -464,6 +465,6 @@ export function cloudCopyCheck({ surfaces, pieces }) {
         ok: false,
         label:
           "Cloud's messages are not all filed under KARAOKE_IMPORT in KARAOKE_STAGE_2",
-        fix: `Not filed: ${loose.map(({ file, id }) => `${id} (${file})`).join(', ')}. Add each as ['<id>', "<what it says>"] under carriedWith('KARAOKE_IMPORT') in KARAOKE_STAGE_2 (apps/mercurypitch/scripts/assert-bundle.mjs): STAGE 2 and CLOUD OFF then hold the surface, and its catalogs in every language, to Cloud's switch.`,
+        fix: `Not filed: ${loose.map(({ file, id }) => `${id} (${file})`).join(', ')}. Add each as ['<id>', "<what it says>"] under carriedWith('KARAOKE_IMPORT') in KARAOKE_STAGE_2 (apps/mercurypitch/scripts/assert-bundle.mjs), or in KARAOKE_STAGE_2_ANDROID there if an iOS build folds it away: STAGE 2 and CLOUD OFF then hold the surface, and its catalogs in every language, to Cloud's switch.`,
       }
 }

@@ -33,10 +33,9 @@ function measureBench(page: Page) {
       const r = el.getBoundingClientRect()
       return { x: r.left, y: r.top, w: r.width, h: r.height }
     }
-    const line = document.querySelector('[data-testid="merc-bench-line"]')
     const parts: Array<[string, Box | null]> = [
-      // Merc's desk: the hero his line is drawn on.
-      ['hero', box(line?.parentElement ?? null)],
+      // Merc's desk: the painting he and his line are drawn on.
+      ['hero', box(document.querySelector('[data-testid="merc-bench-hero"]'))],
       ['index', box(document.querySelector('[data-tour="ear.index"]'))],
       ['today', box(document.querySelector('[data-testid="merc-today"]'))],
       ['rooms', box(document.querySelector('[data-testid="ear-rooms-row"]'))],

@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render } from '@solidjs/testing-library'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { reloadToLatest } from '@/lib/pwa-service-worker'
 import { setAppError } from '@/stores/app-store'
 import { CrashModal, hardResetAppData } from '../CrashModal'
@@ -69,14 +69,134 @@ describe('CrashModal', () => {
     errSpy.mockRestore()
   })
 
-  it('the Reset App Data button drives the hard reset', async () => {
-    // jsdom has neither caches nor serviceWorker, so the defaults resolve
-    // to undefined and the seamless reload is the only observable step —
-    // the button wiring is what this pins.
-    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+  // REQ-CRASH-004. The songs in the database belong to the identity: without
+  // it they are still on the device and nobody can open them.
+  it('keeps who the singer is, and clears the rest', async () => {
+    localStorage.setItem('mp:userId', 'u1')
+    localStorage.setItem('mp:authToken', 't1')
+    localStorage.setItem('pitchperfect_theme', 'light')
+    localStorage.setItem('mercurypitch_ear_ratings', '{}')
+    localStorage.setItem('pitchperfect_library', '{}')
+    sessionStorage.setItem('mercuryPitchRoutePoints', '[]')
+
+    await hardResetAppData({ reload: vi.fn() })
+
+    const left = Array.from({ length: localStorage.length }, (_, i) =>
+      localStorage.key(i),
+    )
+    expect(left.sort()).toEqual(['mp:authToken', 'mp:userId'])
+    expect(sessionStorage.length).toBe(0)
+    localStorage.clear()
+  })
+})
+
+// REQ-CRASH-003: one press of the button that clears a singer's record must
+// not be enough, least of all on a phone, where it stands beside Report Bug.
+describe('the question before the crash card clears anything', () => {
+  beforeEach(() => {
+    localStorage.setItem('pitchperfect_session_history', '[1]')
+    vi.spyOn(console, 'error').mockImplementation(() => {})
     setAppError({ error: new Error('boom'), time: Date.now() })
-    const { getByText } = render(() => <CrashModal />)
-    expect(() => fireEvent.click(getByText('Reset App Data'))).not.toThrow()
-    errSpy.mockRestore()
+  })
+  afterEach(() => {
+    cleanup()
+    setAppError(null)
+    localStorage.clear()
+    vi.restoreAllMocks()
+  })
+
+  const kept = (): string | null =>
+    localStorage.getItem('pitchperfect_session_history')
+  const reset = (): HTMLElement => screen.getByText('Reset App Data')
+
+  it('asks first, and says what goes and what stays', () => {
+    render(() => <CrashModal />)
+    expect(screen.queryByTestId('crash-reset-ask')).toBeNull()
+
+    fireEvent.click(reset())
+
+    expect(kept()).toBe('[1]')
+    expect(screen.getByTestId('crash-reset-ask').textContent).toContain(
+      'This clears your settings, melodies and practice history on this device. Karaoke songs and your sign-in stay.',
+    )
+    // The other way out of the row is gone while the question stands, and the
+    // answer that loses nothing has the focus.
+    expect(screen.queryByText('Report Bug')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByText('Cancel'))
+  })
+
+  it('goes back on Cancel, with nothing cleared and the focus where it was', () => {
+    render(() => <CrashModal />)
+    fireEvent.click(reset())
+    fireEvent.click(screen.getByText('Cancel'))
+
+    expect(kept()).toBe('[1]')
+    expect(screen.queryByTestId('crash-reset-ask')).toBeNull()
+    expect(document.activeElement).toBe(reset().closest('button'))
+  })
+
+  it('clears on the second press', async () => {
+    render(() => <CrashModal />)
+    fireEvent.click(reset())
+    fireEvent.click(reset())
+
+    // jsdom cannot reload a page; what it can show is that the record went.
+    await vi.waitFor(() => expect(kept()).toBeNull())
+  })
+})
+
+// REQ-CRASH-002: an insecure origin and an old WebView have no clipboard.
+describe('Copy without a clipboard', () => {
+  afterEach(() => {
+    cleanup()
+    setAppError(null)
+    vi.unstubAllGlobals()
+    Reflect.deleteProperty(document, 'execCommand')
+  })
+
+  /** The browser's older way: it takes what is selected, or refuses it. */
+  function olderWay(takes: boolean): { text: () => string } {
+    let held = ''
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      userAgent: navigator.userAgent,
+      clipboard: undefined,
+    })
+    Object.defineProperty(document, 'execCommand', {
+      configurable: true,
+      value: (command: string) => {
+        const box = document.querySelector('textarea')
+        if (command === 'copy' && takes) held = box?.value ?? ''
+        return takes
+      },
+    })
+    return { text: () => held }
+  }
+
+  function crashed(): void {
+    const error = new Error('boom')
+    error.stack = 'Error: boom\n    at drawSong (song.ts:12:3)'
+    setAppError({ error, time: Date.now() })
+  }
+
+  it('hands over the stack all the same, and leaves nothing behind', async () => {
+    const held = olderWay(true)
+    crashed()
+    render(() => <CrashModal />)
+    fireEvent.click(screen.getByText('Copy'))
+
+    expect(await screen.findByText('Copied!')).not.toBeNull()
+    expect(held.text()).toBe('Error: boom\n    at drawSong (song.ts:12:3)')
+    expect(document.querySelector('textarea')).toBeNull()
+  })
+
+  it('says so where that is refused too', async () => {
+    olderWay(false)
+    crashed()
+    render(() => <CrashModal />)
+    fireEvent.click(screen.getByText('Copy'))
+
+    expect(await screen.findByText('Unable to copy')).not.toBeNull()
+    expect(document.querySelector('textarea')).toBeNull()
   })
 })

@@ -796,13 +796,25 @@
   background: var(--bg-hover);
 }
 
+/* The app's dock lies over whatever a screen draws, at every width: the
+   dialog stands in the room above it. */
+:root[data-native-shell] .guide-modal {
+  padding-bottom: calc(var(--tabbar-total) + 0.5rem);
+}
+
+:root[data-native-shell] .guide-container {
+  max-height: 100%;
+}
+
 /* On a phone the guide was a desktop dialog shrunk by percentages: the
    backdrop's 2rem padding took 64px of a 390px screen, and the container
    still asked for 90vw (351px) inside the 326px that left — so the dialog
    itself hung off the right edge before any of its content was measured.
    Below the breakpoint it becomes what every other mobile surface here is:
-   a full-screen sheet with its own scroll. */
-@media (max-width: 768px) {
+   a full-screen sheet with its own scroll. A phone on its side is wider than
+   the breakpoint and under 500px high, where the dialog lost its Next
+   button: it gets the sheet as well. */
+@media (max-width: 768px), (max-height: 500px) {
   .guide-modal {
     padding: 0;
     align-items: stretch;
@@ -817,8 +829,18 @@
     max-height: 100dvh;
     height: 100dvh;
     border-radius: 0;
-    padding: 0.75rem;
-    padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    padding: max(0.75rem, var(--safe-top)) max(0.75rem, var(--safe-right))
+      max(0.75rem, var(--safe-bottom)) max(0.75rem, var(--safe-left));
+  }
+
+  /* The sheet goes on under the dock, and what it holds ends above it. */
+  :root[data-native-shell] .guide-modal {
+    padding: 0;
+  }
+
+  :root[data-native-shell] .guide-container {
+    max-height: 100dvh;
+    padding-bottom: calc(var(--tabbar-total) + 0.5rem);
   }
 
   .guide-header {
@@ -1788,14 +1810,17 @@
 /* History Toast */
 .history-toast {
   position: fixed;
-  /* Above the cookie banner and the confirm-email pill while they are
-     pinned here (lib/foot-space.ts). */
+  /* Above the tab bar, the cookie banner and the confirm-email pill while
+     they are pinned here (lib/foot-space.ts). */
   bottom: max(
     1.5rem,
+    calc(var(--tabbar-space, 0px) + 0.5rem),
     calc(var(--consent-banner-space, 0px) + 0.5rem),
     calc(var(--verify-banner-space, 0px) + 0.5rem)
   );
   left: 50%;
+  width: max-content;
+  max-width: calc(100% - 2rem);
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -3766,14 +3791,17 @@
 /* Session Toast */
 .session-toast {
   position: fixed;
-  /* Above the cookie banner and the confirm-email pill while they are
-     pinned here (lib/foot-space.ts). */
+  /* Above the tab bar, the cookie banner and the confirm-email pill while
+     they are pinned here (lib/foot-space.ts). */
   bottom: max(
     1.5rem,
+    calc(var(--tabbar-space, 0px) + 0.5rem),
     calc(var(--consent-banner-space, 0px) + 0.5rem),
     calc(var(--verify-banner-space, 0px) + 0.5rem)
   );
   left: 50%;
+  width: max-content;
+  max-width: calc(100% - 2rem);
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -3789,6 +3817,13 @@
   animation:
     session-toast-in 0.25s ease,
     session-toast-out 0.25s ease 2s forwards;
+}
+
+/* The app's dock stands at the foot at every width (mobile-kit.css), over
+   whatever a screen draws. */
+:root[data-native-shell] .history-toast,
+:root[data-native-shell] .session-toast {
+  bottom: calc(var(--tabbar-total) + 0.75rem);
 }
 
 @keyframes session-toast-in {
@@ -4432,14 +4467,17 @@
 /* Result Viewer Toast */
 .rv-toast {
   position: fixed;
-  /* Above the cookie banner and the confirm-email pill while they are
-     pinned here (lib/foot-space.ts). */
+  /* Above the tab bar, the cookie banner and the confirm-email pill while
+     they are pinned here (lib/foot-space.ts). */
   bottom: max(
     1.5rem,
+    calc(var(--tabbar-space, 0px) + 0.5rem),
     calc(var(--consent-banner-space, 0px) + 0.5rem),
     calc(var(--verify-banner-space, 0px) + 0.5rem)
   );
   left: 50%;
+  width: max-content;
+  max-width: calc(100% - 2rem);
   transform: translateX(-50%);
   padding: 0.6rem 1.25rem;
   background: var(--bg-primary);

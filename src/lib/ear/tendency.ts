@@ -12,7 +12,8 @@
 // ============================================================
 
 import type { EarBankItem } from './banks'
-import { degreeSolfege } from './phrase'
+import { scaleDegreeWord } from './degree-words'
+import { EAR_TENDENCY } from './tendency.messages'
 
 export interface Tendency {
   /** Where the degree resolves; 8 is the tonic above. */
@@ -45,12 +46,17 @@ export function morePulling(a: number, b: number): number {
   return pullOf(b) > pullOf(a) ? b : a
 }
 
-/** "Ti leaning to Do′", or "Do at rest". */
+/** "Ti leaning to Do′", or "Do at rest": the words a screen shows, in the
+ *  app's language, so read it where it is drawn. */
 export function leaningWord(degree: number): string {
   const tendency = TENDENCY[degree] as Tendency | undefined
-  if (!tendency || tendency.pull === 0)
-    return `${degreeSolfege(degree)} at rest`
-  return `${degreeSolfege(degree)} leaning to ${degreeSolfege(tendency.toward)}`
+  if (!tendency || tendency.pull === 0) {
+    return EAR_TENDENCY.atRest({ degree: scaleDegreeWord(degree) })
+  }
+  return EAR_TENDENCY.leaning({
+    degree: scaleDegreeWord(degree),
+    home: scaleDegreeWord(tendency.toward),
+  })
 }
 
 const PAIRS: ReadonlyArray<[number, number, number]> = [
@@ -76,8 +82,12 @@ const PAIRS: ReadonlyArray<[number, number, number]> = [
 
 export const PULL_BANK: readonly EarBankItem[] = PAIRS.map(([a, b, seed]) => ({
   itemId: `pull-${a}v${b}`,
-  label: `${a} vs ${b}`,
-  name: `${degreeSolfege(a)} against ${degreeSolfege(b)}`,
+  get label(): string {
+    return EAR_TENDENCY.pairShort({ a, b })
+  },
+  get name(): string {
+    return EAR_TENDENCY.pair({ a: scaleDegreeWord(a), b: scaleDegreeWord(b) })
+  },
   seed,
   payload: [a, b],
 }))

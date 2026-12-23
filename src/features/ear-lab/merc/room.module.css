@@ -44,6 +44,10 @@
      EarRoomShell.module.css). */
   z-index: var(--room-layer, 40);
   display: grid;
+  /* As wide as the screen, whatever stands in it: an auto column took the
+     width of the longest line that cannot break, and on a 320 px phone the
+     run's pill pushed the pads and Next past the edge in Spanish. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   /* Clip, not hidden: a hidden box is still a scroll container, and a
      focus move scrolled the room sideways. */
@@ -316,8 +320,10 @@
   color: #efe9ff;
 }
 
+/* The words keep their room, and the trace gives way beside a long one. */
 .trace {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   display: block;
 }
 
@@ -359,8 +365,27 @@
   padding: 4px 16px max(12px, env(safe-area-inset-bottom, 0px));
 }
 
+/* The pads ask the console's width (the end of "Answer pads"). They cannot
+   ask their own: a container query never styles the container itself.
+   It is a container only where the shell is compact, the one place where a
+   row of keys can run out of room. The stage's compact rules
+   (EarStage.module.css) ask the nearest container for the same 860px. On a
+   wide screen that would be the console, 600px at most, in the shell's
+   place, and every note under the pads would go. Naming the shell in those
+   rules is no way out: the website's build scopes a container's name to its
+   own stylesheet. */
+@container (max-width: 860px) {
+  .console {
+    container: merc-console / inline-size;
+  }
+}
+
+/* It never shrinks: on a phone on its side the console may scroll, and a
+   row pressed down to its least height let the first of his lines out
+   over the console's top, where no scroll reaches. */
 .mercRow {
   position: relative;
+  flex: none;
   display: flex;
   align-items: flex-end;
   gap: 6px;
@@ -596,20 +621,15 @@
 }
 
 /* Before the first note the strip says whose it is, as the mock-ups do
-   (its aria-label already says it to a screen reader). */
+   (its aria-label already says it to a screen reader). The words are
+   `--strip-empty`, which MercDrillRoom.tsx sets from its messages: the
+   roots of a Bassline, a phrase's notes anywhere else. */
 .controls
   :global([data-testid='ear-phrase-strip']:not(:has([data-chip]))::before) {
-  content: 'Your phrase';
+  content: var(--strip-empty);
   margin-right: auto;
   font: 500 13px/1 var(--room-sans);
   color: var(--room-text-3);
-}
-
-/* Bassline's notes are the roots it walks. */
-:global([data-ear-drill$='bassline'])
-  .controls
-  :global([data-testid='ear-phrase-strip']:not(:has([data-chip]))::before) {
-  content: 'Your roots';
 }
 
 /* Take one back, a room control in the strip, not the web's link: lit
@@ -648,7 +668,8 @@
 
 /* ── The pinned row: Hear it again, Compare, the run's words ─ */
 
-/* Hear it again, Compare and Next stand in one row on a 390 phone. */
+/* Hear it again, Compare and Next stand in one row on every phone: what gives
+   way for it is under .next. */
 .bottomRow {
   display: flex;
   flex-wrap: wrap;
@@ -709,6 +730,45 @@
   color: #fff;
   font: 600 15px/1 var(--room-sans);
   cursor: pointer;
+}
+
+/* With Compare the row has three buttons, 351 px of them: on a phone 375 px
+   wide Next went to a second row, and the stage paid for it with 52 px of its
+   instrument. The narrower the console, the less they carry: first a little
+   air, then the two outlined ones their symbols, last Next its own. */
+@container merc-console (max-width: 23rem) {
+  .bottomRow:has(.compare) {
+    gap: 6px;
+  }
+
+  .bottomRow:has(.compare) .again {
+    padding: 0 11px 0 9px;
+  }
+}
+
+@container merc-console (max-width: 22rem) {
+  .bottomRow:has(.compare) .again {
+    padding: 0 13px;
+  }
+
+  .bottomRow:has(.compare) .again > :global(svg) {
+    display: none;
+  }
+}
+
+@container merc-console (max-width: 20rem) {
+  .bottomRow:has(.compare) .again {
+    padding: 0 11px;
+  }
+
+  .bottomRow:has(.compare) .next {
+    min-width: 72px;
+    padding: 0 14px;
+  }
+
+  .bottomRow:has(.compare) .next > :global(svg) {
+    display: none;
+  }
 }
 
 /* ── Lead pads (the run not yet on) ────────────────────────── */
@@ -882,7 +942,6 @@
   display: grid;
   grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
   gap: 8px;
-  container: merc-pads / inline-size;
 }
 
 .pads[data-shape='two'] {
@@ -897,7 +956,7 @@
   --pad-h: 84px;
 }
 
-/* Two rows of three (Color, Stack) are a grid, not a row. */
+/* Two rows of three (Color, Critique, Stack) are a grid, not a row. */
 .pads[data-shape='three']:has(> :nth-child(4)) {
   --pad-h: 64px;
 }
@@ -1096,8 +1155,13 @@
   border-radius: 14px 14px 10px 10px;
 }
 
+/* A name that needs two lines, as "Perfect 4th" does on a phone 320 px
+   wide, makes its row taller. */
 .pads[data-shape='grid34'] .pad {
+  height: auto;
+  min-height: var(--pad-h);
   justify-content: center;
+  padding-block: 3px 8px;
   border-radius: 16px;
 }
 
@@ -1154,6 +1218,27 @@
 .pads[data-centred] .padMark :global(svg) {
   width: 16px;
   height: 16px;
+}
+
+/* On the pads of a grid, 64 px high, a name as long as "Sibilance" reaches
+   under the mark in the corner, and so does "I-iii-vi-IV" on a phone 320 px
+   wide. Once the answer is out the words stand low, and the mark a little
+   higher, clear of them. */
+.pads[data-centred]:is(
+    [data-shape='two'],
+    [data-shape='three']:has(> :nth-child(4))
+  )
+  .pad:has(.padCaption:not(:empty)) {
+  justify-content: flex-end;
+  padding-bottom: 8px;
+}
+
+.pads[data-centred]:is(
+    [data-shape='two'],
+    [data-shape='three']:has(> :nth-child(4))
+  )
+  .padMark {
+  top: 4px;
 }
 
 .padIcon {
@@ -1342,33 +1427,79 @@
   display: none;
 }
 
-/* Large text: the degree ladder's keys reflow four and three, the
-   twelve go three a row. The query is in rem, so it follows the
-   text size rather than the phone. */
-@container merc-pads (max-width: 22rem) {
+/* On a phone 360 px wide the octave's own gaps leave a key 43 px, one
+   under the least a finger needs: they give it that pixel. */
+@container merc-console (max-width: 21rem) {
+  .pads[data-shape='octave'] {
+    column-gap: 3px;
+  }
+
+  /* Critique's six, a name alone on each: the longest a language has
+     there broke in two, and pushed "Your pick" out of the pad. */
+  .pads[data-shape='three']:has(> :nth-child(4)):not(:has(.padSub)) .padLabel {
+    font-size: 18px;
+  }
+}
+
+/* A console with no room for a row of keys: a phone 320 px wide, a
+   small one on its side, or large text, since the width is in rem. A key
+   of seven would be 39 px across there and one of twelve 38, so the
+   degree ladder goes four and three, or four and four, level, and the
+   octave gives up its shape for three rows of four. The intervals, four a
+   row already, stand a little closer. A 360 px phone keeps the rows as
+   drawn: its console is 328 px. */
+@container merc-console (max-width: 20rem) {
   .pads[data-shape='ladder'] {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
   }
 
-  .pads[data-shape='ladder'] > * {
+  .pads[data-shape='ladder']:has(> :nth-child(8)):not(:has(> :nth-child(9))) {
+    gap: 6px;
+    margin-inline: 0;
+  }
+
+  .pads[data-shape='ladder'] > :nth-child(n) {
     --pad-h: 62px;
   }
 
-  .pads[data-shape='grid34'] {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  /* The octave gives up its shape for words that fit: three a row. */
   .pads[data-shape='octave'] {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
   }
 
   .pads[data-shape='octave'] > :nth-child(n) {
-    --pad-h: 58px;
+    --pad-h: 52px;
 
     grid-row: auto;
     grid-column: auto;
+  }
+
+  .pads[data-shape='grid34'] {
+    gap: 6px 4px;
+  }
+
+  .pads[data-shape='grid34'] .pad {
+    padding-inline: 1px;
+  }
+
+  /* The Grid's four: "Fourth" at 20 px is wider than its pad, and so is
+     "The answer" under a name. The name is smaller, the label takes two
+     lines, and both stand low, clear of the mark in the corner. */
+  .pads[data-shape='row4'] .padLabel {
+    font-size: 17px;
+  }
+
+  .pads[data-shape='row4'] .padCaption {
+    white-space: normal;
+  }
+
+  .pads[data-shape='row4'] .pad:has(.padCaption:not(:empty)) {
+    justify-content: flex-end;
+  }
+
+  .pads[data-shape='three']:has(> :nth-child(4)):not(:has(.padSub)) .padLabel {
+    font-size: 16px;
   }
 }
 

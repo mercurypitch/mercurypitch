@@ -110,9 +110,19 @@ describe("Leap's rounds", () => {
     expect(leapName(up(7))).toBe('Up a fifth')
     expect(leapName(down(12))).toBe('Down an octave')
     expect(leapName(up(3))).toBe('Up a minor third')
-    expect(leapSong(up(5))?.title).toBe('Here Comes the Bride')
-    expect(leapSong(up(7))?.short).toBe('Twinkle, Twinkle')
-    expect(leapSong(up(9))?.title).toBe('My Bonnie Lies over the Ocean')
+    // Each song in full, on the result's rows, and as Merc says it in a line.
+    expect(leapSong(up(5))).toEqual({
+      title: 'Here Comes the Bride',
+      short: 'Here Comes the Bride',
+    })
+    expect(leapSong(up(7))).toEqual({
+      title: 'Twinkle, Twinkle, Little Star',
+      short: 'Twinkle, Twinkle',
+    })
+    expect(leapSong(up(9))).toEqual({
+      title: 'My Bonnie Lies over the Ocean',
+      short: 'My Bonnie',
+    })
     // A leap down, or a size with no song: none.
     expect(leapSong(down(7))).toBeNull()
     expect(leapSong(up(3))).toBeNull()

@@ -212,6 +212,7 @@ describe("Home's slip", () => {
     expect(room().plate?.()).toMatchObject({
       kind: 'practice',
       against: ['4 Fa', '5 Sol'],
+      owner: { drill: 'Function', set: false },
       rounds: PAIR_PRACTICE_ROUNDS,
       right: PAIR_PRACTICE_ROUNDS / 2,
     })
@@ -228,7 +229,13 @@ describe("Home's slip", () => {
     stage().onStop?.()
     await until('done')
     const plate = room().plate?.()
-    expect(plate).toMatchObject({ kind: 'practice', rounds: 1, right: 0 })
+    // The rating it left alone is the voice's, not the tapped one.
+    expect(plate).toMatchObject({
+      kind: 'practice',
+      owner: { drill: null, set: false },
+      rounds: 1,
+      right: 0,
+    })
     expect(plate?.kind === 'practice' ? plate.lines : null).toEqual([
       '1 skipped (unclear)',
     ])

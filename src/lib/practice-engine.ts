@@ -6,7 +6,9 @@ import { PLAYBACK_MODE_SESSION } from '@/features/tabs/constants'
 import { micLatencyMs } from '@/stores/mic-latency-store'
 import { showNotification } from '@/stores/notifications-store'
 import type { AccuracyRating, MelodyNote, NoteResult, PitchResult, PitchSample, PlaybackMode, PracticeResult, } from '@/types'
+import { APP_NOTICES } from './app-notices.messages'
 import type { AudioEngine } from './audio-engine'
+import type { MicErrorKind } from './mic-errors'
 import { micManager } from './mic-manager'
 import type { PitchAlgorithm } from './pitch-detector'
 import { PitchDetector } from './pitch-detector'
@@ -48,7 +50,16 @@ export interface PracticeEngineCallbacks {
   onPitchDetected?: (pitch: PitchResult | null) => void
   onNoteComplete?: (result: NoteResult) => void
   onPracticeComplete?: (result: PracticeResult) => void
-  onMicStateChange?: (active: boolean, error?: string) => void
+  /**
+   * `error` is what to say of a microphone that is gone or did not open.
+   * Where it did not open, the words are the website's, and `kind` comes with
+   * them for a build that has its own.
+   */
+  onMicStateChange?: (
+    active: boolean,
+    error?: string,
+    kind?: MicErrorKind,
+  ) => void
 }
 
 export class PracticeEngine {
@@ -133,11 +144,7 @@ export class PracticeEngine {
     this.audioEngine.onMicLost(() => {
       if (!this.micActive) return
       this.micActive = false
-      this.emit(
-        'onMicStateChange',
-        false,
-        'Microphone disconnected. It may have been unplugged or taken by another app.',
-      )
+      this.emit('onMicStateChange', false, APP_NOTICES.micLost)
     })
   }
 
@@ -272,15 +279,16 @@ export class PracticeEngine {
         this.emit('onMicStateChange', true)
         return true
       }
+      const fault = micManager.getError()
       const message =
-        micManager.getError()?.message ??
+        fault?.message ??
         'The microphone could not start. Check browser permission and the selected input device.'
       console.warn('[PracticeEngine] Mic start failed:', message)
-      this.emit('onMicStateChange', false, message)
+      this.emit('onMicStateChange', false, message, fault?.kind ?? 'unknown')
       return false
     } catch (err) {
       console.error('[PracticeEngine] Mic start error:', err)
-      this.emit('onMicStateChange', false, String(err))
+      this.emit('onMicStateChange', false, String(err), 'unknown')
       return false
     }
   }
@@ -396,10 +404,7 @@ export class PracticeEngine {
         console.warn('AudioContext resume failed during mic health check:', err)
         if (!this._resumeFailedNotified) {
           this._resumeFailedNotified = true
-          showNotification(
-            'Audio interrupted. Tap or click anywhere to resume',
-            'warning',
-          )
+          showNotification(APP_NOTICES.audioInterrupted, 'warning')
         }
       })
     }

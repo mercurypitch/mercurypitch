@@ -20,6 +20,7 @@
 import type { DemoCue as KitDemoCue, DemoMark as KitDemoMark, } from '@/components/demo-kit/demo-plan'
 import type { GlideDemoPlan } from '@/components/room-kit/glide/glide-demo'
 import { planGlideDemo } from '@/components/room-kit/glide/glide-demo'
+import { LIP_ROLL_DEMO } from './demo-cues.messages'
 import type { LipDemoMark, LipDemoTake } from './demo-script'
 import { demoTake } from './demo-script'
 
@@ -88,20 +89,12 @@ export const DEMO_CUES: readonly DemoCue[] = [
   },
 ]
 
-/** A tooltip's words: what the voice did, and what it does to the light. */
+/**
+ * A tooltip's words: what the voice did, and what it does to the light, in
+ * the app's language (demo-cues.messages.ts).
+ */
 export function demoCueText(id: DemoCueId): string {
-  switch (id) {
-    case 'short':
-      return 'Stop short and the top stays dark.'
-    case 'break':
-      return 'When the sound stops, the light stops.'
-    case 'ride':
-      return 'Ride it all the way up and back.'
-    case 'turn':
-      return 'Turn at the top.'
-    case 'score':
-      return 'Your score is how much of the bay you light.'
-  }
+  return LIP_ROLL_DEMO[id]
 }
 
 export type LipDemoPlan = GlideDemoPlan<DemoCueId, LipDemoTake>

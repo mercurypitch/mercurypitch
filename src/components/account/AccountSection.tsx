@@ -144,6 +144,8 @@ export const AccountSection: Component = () => {
       showNotification('Display name updated', 'info')
       return true
     } catch (err) {
+      // The native app says a refused name with the same words, from a message
+      // (`nameNotAllowed`, src/lib/account-errors.messages.ts): reword both.
       setError(
         refusedPublicTextField(err) !== null
           ? "That name uses a word we don't allow. Try another."

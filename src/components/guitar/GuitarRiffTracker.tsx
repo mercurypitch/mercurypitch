@@ -8,8 +8,11 @@
 import type { Component } from 'solid-js'
 import { createSignal, For, Show } from 'solid-js'
 import type { RiffTrackerState } from '@/features/guitar-practice/RiffTrackerState'
-import { octaveFoldedDistance, parseTargetMelody, } from '@/features/guitar-practice/RiffTrackerState'
+import { parseTargetMelody } from '@/features/guitar-practice/RiffTrackerState'
 import { midiToNoteName } from '@/lib/frequency-to-note'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
+import { GUITAR_MODES } from './guitar-modes.messages'
+import { GUITAR_TOOLS } from './guitar-tools.messages'
 import styles from './GuitarRiffTracker.module.css'
 
 // ── Types ──────────────────────────────────────────────────────
@@ -52,33 +55,8 @@ const StopSquare: Component = () => (
 
 // ── Helpers ───────────────────────────────────────────────────
 
-const formatTime = (ms: number) => `${(ms / 1000).toFixed(1)}s`
-
-/**
- * Octave-folded best-match index into target notes for a recorded note.
- * Returns the target index and distance (or -1 if none match within threshold).
- * Reuses `octaveFoldedDistance` from RiffTrackerState (single source of truth).
- */
-function findBestTargetMatch(
-  recordedMidi: number,
-  targets: number[],
-  used: Set<number>,
-  maxSemitones: number,
-): { index: number; dist: number } {
-  let bestIdx = -1
-  let bestDist = Infinity
-  for (let i = 0; i < targets.length; i++) {
-    if (used.has(i)) continue
-    const dist = octaveFoldedDistance(recordedMidi, targets[i])
-    if (dist < bestDist) {
-      bestDist = dist
-      bestIdx = i
-    }
-  }
-  return bestDist <= maxSemitones
-    ? { index: bestIdx, dist: bestDist }
-    : { index: -1, dist: bestDist }
-}
+const formatTime = (ms: number) =>
+  GUITAR_TOOLS.seconds({ n: (ms / 1000).toFixed(1) })
 
 // ── Component ──────────────────────────────────────────────────
 
@@ -107,16 +85,16 @@ export const GuitarRiffTracker: Component<GuitarRiffTrackerProps> = ({
     <div class={styles.panel} data-testid="guitar-riff-tracker">
       {/* Header */}
       <div class={styles.header}>
-        <span class={styles.title}>Riff Tracker</span>
+        <span class={styles.title}>{GUITAR_MODES.modeName('riffTracker')}</span>
         <span class={styles.phase}>
-          {state.phase() === 'idle' && 'Ready'}
+          {state.phase() === 'idle' && GUITAR_TOOLS.riffPhase('idle')}
           <Show when={state.phase() === 'recording'}>
             <span class={styles.phaseRecording}>
-              <RecordDot /> Recording...
+              <RecordDot /> {GUITAR_TOOLS.riffPhase('recording')}
             </span>
           </Show>
-          {state.phase() === 'reviewing' && 'Review'}
-          {state.phase() === 'scoring' && 'Score'}
+          {state.phase() === 'reviewing' && GUITAR_TOOLS.riffPhase('reviewing')}
+          {state.phase() === 'scoring' && GUITAR_TOOLS.riffPhase('scoring')}
         </span>
       </div>
 
@@ -126,9 +104,9 @@ export const GuitarRiffTracker: Component<GuitarRiffTrackerProps> = ({
           <button
             class={`${styles.btn} ${styles.btnRecord}`}
             onClick={() => state.startRecording()}
-            aria-label="Start recording riff"
+            aria-label={GUITAR_TOOLS.recordName}
           >
-            <RecordDot /> Record
+            <RecordDot /> {GUITAR_TOOLS.record}
           </button>
         </Show>
 
@@ -136,9 +114,9 @@ export const GuitarRiffTracker: Component<GuitarRiffTrackerProps> = ({
           <button
             class={`${styles.btn} ${styles.btnStop}`}
             onClick={() => state.stopRecording()}
-            aria-label="Stop recording"
+            aria-label={GUITAR_TOOLS.stopRecordingName}
           >
-            <StopSquare /> Stop
+            <StopSquare /> {GUITAR_TOOLS.stopRecording}
           </button>
           <span class={styles.recordingTimer}>
             {formatTime(state.recordingDuration())}
@@ -151,24 +129,24 @@ export const GuitarRiffTracker: Component<GuitarRiffTrackerProps> = ({
           <button
             class={`${styles.btn} ${styles.btnRecord}`}
             onClick={() => state.startRecording()}
-            aria-label="Record new riff"
+            aria-label={GUITAR_TOOLS.recordAgainName}
           >
-            <RecordDot /> Re-record
+            <RecordDot /> {GUITAR_TOOLS.recordAgain}
           </button>
           <button
             class={`${styles.btn} ${styles.btnScore}`}
             onClick={() => state.scoreRiff()}
-            aria-label="Score riff"
+            aria-label={GUITAR_TOOLS.scoreRiffName}
             disabled={state.targetNotes().length === 0}
           >
-            Score
+            {GUITAR_TOOLS.scoreRiff}
           </button>
           <button
             class={`${styles.btn} ${styles.btnReset}`}
             onClick={() => state.reset()}
-            aria-label="Clear"
+            aria-label={GUITAR_TOOLS.clear}
           >
-            Clear
+            {GUITAR_TOOLS.clear}
           </button>
         </Show>
       </div>
@@ -182,27 +160,25 @@ export const GuitarRiffTracker: Component<GuitarRiffTrackerProps> = ({
         }
       >
         <div class={styles.targetSection}>
-          <label class={styles.targetLabel}>
-            Target melody (notes or MIDI):
-          </label>
+          <label class={styles.targetLabel}>{GUITAR_TOOLS.target}</label>
           <div class={styles.targetRow}>
             <input
               class={styles.targetInput}
               type="text"
-              placeholder="e.g. E4, G4, A4 or 64, 67, 69"
+              placeholder={GUITAR_TOOLS.targetHint}
               value={targetInput()}
               onInput={(e) => setTargetInput(e.currentTarget.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') handleTargetSubmit()
               }}
-              aria-label="Target melody notes"
+              aria-label={GUITAR_TOOLS.targetName}
             />
             <button
               class={`${styles.btn} ${styles.btnSet}`}
               onClick={handleTargetSubmit}
-              aria-label="Set target melody"
+              aria-label={GUITAR_TOOLS.setName}
             >
-              Set
+              {GUITAR_TOOLS.set}
             </button>
           </div>
           <Show when={state.targetNotes().length > 0}>
@@ -221,40 +197,38 @@ export const GuitarRiffTracker: Component<GuitarRiffTrackerProps> = ({
       <Show when={state.recordedNotes().length > 0}>
         <div class={styles.timelineSection}>
           <span class={styles.timelineLabel}>
-            Recorded ({state.recordedNotes().length} notes)
-            <Show when={state.recordingDuration() > 0}>
+            {withSlots(
+              GUITAR_TOOLS.recorded(state.recordedNotes().length, slots('n')),
+              { n: () => state.recordedNotes().length },
+            )}
+            <Show when={state.phase() !== 'recording'}>
               {' · '}
               {formatTime(state.recordingDuration())}
             </Show>
           </span>
           <div class={styles.timeline}>
             <For each={state.recordedNotes()}>
-              {(note) => {
-                const isScored = state.phase() === 'scoring'
-                const dur = () => Math.max(state.recordingDuration(), 1)
-                let scoreClass = ''
-                if (isScored) {
-                  const result = findBestTargetMatch(
-                    note.midi,
-                    state.targetNotes(),
-                    new Set(),
-                    1,
-                  )
-                  if (result.index >= 0) {
-                    scoreClass =
-                      state.noteResults()[result.index] === 'correct'
-                        ? styles.timelineNoteCorrect
-                        : styles.timelineNoteWrong
-                  }
-                }
+              {(note, i) => {
+                // A note played since the clock was last read stands at the
+                // end until it is read again.
+                const place = () =>
+                  note.timeMs /
+                  Math.max(state.recordingDuration(), note.timeMs, 1)
+                const result = () => state.playedResults()[i()]
 
                 return (
                   <div
-                    class={`${styles.timelineNote} ${scoreClass}`}
-                    style={{
-                      left: `${(note.timeMs / dur()) * 100}%`,
+                    class={styles.timelineNote}
+                    classList={{
+                      [styles.timelineNoteCorrect]: result() === 'correct',
+                      [styles.timelineNoteWrong]: result() === 'wrong',
                     }}
-                    title={`${note.noteName} · ${note.frequency.toFixed(1)}Hz · ${formatTime(note.timeMs)}`}
+                    style={{ left: `${place() * 100}%` }}
+                    title={GUITAR_TOOLS.noteTip({
+                      note: note.noteName,
+                      hz: note.frequency.toFixed(1),
+                      time: formatTime(note.timeMs),
+                    })}
                   >
                     <span class={styles.timelineNoteName}>{note.noteName}</span>
                   </div>
@@ -269,8 +243,12 @@ export const GuitarRiffTracker: Component<GuitarRiffTrackerProps> = ({
       <Show when={state.phase() === 'scoring'}>
         <div class={styles.scoreSection}>
           <div class={styles.scoreRow}>
-            <span class={styles.scoreLabel}>Score</span>
-            <span class={styles.scoreValue}>{state.score()} pts</span>
+            <span class={styles.scoreLabel}>{GUITAR_TOOLS.score}</span>
+            <span class={styles.scoreValue}>
+              {withSlots(GUITAR_TOOLS.points(state.score(), slots('n')), {
+                n: () => state.score(),
+              })}
+            </span>
             <span class={styles.scorePercent}>{scorePercent()}%</span>
           </div>
           <div class={styles.scoreBar}>
@@ -304,10 +282,7 @@ export const GuitarRiffTracker: Component<GuitarRiffTrackerProps> = ({
       <Show
         when={state.phase() === 'idle' && state.recordedNotes().length === 0}
       >
-        <div class={styles.emptyState}>
-          Record a riff: play your guitar into the mic, then score it against a
-          target melody.
-        </div>
+        <div class={styles.emptyState}>{GUITAR_TOOLS.riffIntro}</div>
       </Show>
     </div>
   )

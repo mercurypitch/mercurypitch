@@ -10,13 +10,19 @@
 // each says what the run asks of the singer next, in words Merc can say
 // aloud from a recording (room-kit merc-speech.ts).
 //
+// The words are in merc-lines.messages.ts, read in the app's language each
+// time a line is picked. Merc speaks English only: a line he says aloud is
+// found by its id, which no language changes, so his English recording
+// plays while his bubble shows the line translated, like a subtitle.
+//
 // The owner's rule for every room's lines holds (11 Oct 2026): plain words,
 // one register, each line says what the voice did and what to do about it.
 // Merc speaks between rounds only, never while the band plays or the
 // singer sings.
 
-import type { LineTable } from '@/components/room-kit/room-lines'
+import type { LineTable, MercLine } from '@/components/room-kit/room-lines'
 import { createRoomLines } from '@/components/room-kit/room-lines'
+import { HOME_NOTE_MERC } from './merc-lines.messages'
 
 export type HomeMoment =
   | 'intro'
@@ -36,79 +42,52 @@ export interface HomeLineFields {
   readonly note?: string
 }
 
+/**
+ * A line whose words are read from its message each time it is picked, so
+ * its bubble shows it in the app's language; its id, which names its
+ * recording, is the same in every language.
+ */
+function line(id: string, text: () => string): MercLine {
+  return {
+    id,
+    get text() {
+      return text()
+    },
+  }
+}
+
+/**
+ * The `{note}` lines are read with the field left as written, for the room
+ * kit to fill as the line is said (room-lines.ts fillLine).
+ */
+const NOTE = { note: '{note}' } as const
+
 export const HOME_LINES: LineTable<HomeMoment> = {
   intro: [
-    {
-      id: 'intro-feels',
-      text: 'The band plays a few chords and stops. Sing the note that feels like home.',
-    },
-    {
-      id: 'intro-karaoke',
-      text: 'Like a song after its intro: hear the chords, then find home and sing it.',
-    },
+    line('intro-feels', () => HOME_NOTE_MERC.introFeels),
+    line('intro-karaoke', () => HOME_NOTE_MERC.introKaraoke),
   ],
   // Learning: Merc sings home after the band, and the singer matches it.
-  introMatch: [
-    {
-      id: 'match-after',
-      text: "I'll sing home after the band. Sing it back to me, any octave.",
-    },
-  ],
+  introMatch: [line('match-after', () => HOME_NOTE_MERC.introMatch)],
   landed: [
-    { id: 'landed-home', text: "That's home. Hear the band settle on it." },
-    { id: 'landed-there', text: 'You found it. Next key.' },
+    line('landed-home', () => HOME_NOTE_MERC.landedHome),
+    line('landed-there', () => HOME_NOTE_MERC.landedThere),
   ],
   landedQuick: [
-    { id: 'quick-straight', text: 'Straight home, first try.' },
-    { id: 'quick-ear', text: 'Your ear knew that one.' },
+    line('quick-straight', () => HOME_NOTE_MERC.quickStraight),
+    line('quick-ear', () => HOME_NOTE_MERC.quickEar),
   ],
   missed: [
-    {
-      id: 'missed-here',
-      text: 'Home was {note}. Hear how the chord rests on it.',
-    },
-    {
-      id: 'missed-close',
-      text: 'Not quite. This is {note}, where the chords wanted to land.',
-    },
+    line('missed-here', () => HOME_NOTE_MERC.missedHere(NOTE)),
+    line('missed-close', () => HOME_NOTE_MERC.missedClose(NOTE)),
   ],
-  missedSilent: [
-    {
-      id: 'silent-sing',
-      text: "I didn't hear you. When the band stops, sing. Home was {note}.",
-    },
-  ],
-  resultAll: [
-    {
-      id: 'all-home',
-      text: 'Every key, home. When it feels easy, try the next level.',
-    },
-  ],
-  resultMost: [
-    {
-      id: 'most-home',
-      text: 'A good run. Next time, hum along with the chords: home is the note they lean on.',
-    },
-  ],
-  resultSome: [
-    {
-      id: 'some-home',
-      text: 'Home gets easier the more keys you hear it in.',
-    },
-  ],
-  resultNone: [
-    {
-      id: 'none-learning',
-      text: 'Home takes a few runs. At Learning, I sing it first and you match me.',
-    },
-  ],
-  newBest: [{ id: 'best-new', text: 'A new best at this level.' }],
-  silentRun: [
-    {
-      id: 'silent-run',
-      text: "I didn't hear a voice that run. Tap the mic when you're ready.",
-    },
-  ],
+  missedSilent: [line('silent-sing', () => HOME_NOTE_MERC.silentSing(NOTE))],
+  resultAll: [line('all-home', () => HOME_NOTE_MERC.allHome)],
+  resultMost: [line('most-home', () => HOME_NOTE_MERC.mostHome)],
+  resultSome: [line('some-home', () => HOME_NOTE_MERC.someHome)],
+  resultNone: [line('none-learning', () => HOME_NOTE_MERC.noneLearning)],
+  newBest: [line('best-new', () => HOME_NOTE_MERC.bestNew)],
+  silentRun: [line('silent-run', () => HOME_NOTE_MERC.silentRun)],
 }
 
 export function createHomeLines(random: () => number = Math.random) {

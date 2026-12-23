@@ -15,9 +15,12 @@
 import type { JSX } from 'solid-js'
 import { createUniqueId, For, Show } from 'solid-js'
 import { ResultCard } from '@/components/room-kit/RoomHeader'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
+import { LEAP } from './leap.messages'
 import type { LeapLampView } from './leap-controller-contract'
 import type { RoundOutcome } from './leap-machine'
 import type { LeapLevel } from './leap-rules'
+import { leapInLine, leapName } from './leap-rules'
 import type { LeapRow, LeapSummary } from './leap-run'
 import { detailLine, leapRows } from './leap-run'
 import styles from './LeapResult.module.css'
@@ -41,12 +44,6 @@ function WayArrow(props: { up: boolean }): JSX.Element {
   )
 }
 
-const LAMP_SAID: Record<LeapLampView['state'], string> = {
-  toCome: 'to sing',
-  landed: 'landed',
-  missed: 'missed',
-}
-
 /** The leap being sung, as a lamp under the chip. */
 export function LeapLamp(props: { lamp: LeapLampView }): JSX.Element {
   return (
@@ -54,11 +51,14 @@ export function LeapLamp(props: { lamp: LeapLampView }): JSX.Element {
       class={styles.lamp}
       data-lamp={props.lamp.state}
       role="img"
-      aria-label={`The leap: ${props.lamp.name.toLowerCase()}, ${LAMP_SAID[props.lamp.state]}`}
+      aria-label={LEAP.lampSaid({
+        leap: leapInLine(props.lamp.kind, props.lamp.precise),
+        state: LEAP.lampState(props.lamp.state),
+      })}
       data-testid="leap-lamp"
     >
-      <WayArrow up={props.lamp.up} />
-      {props.lamp.name}
+      <WayArrow up={props.lamp.kind.up} />
+      {leapName(props.lamp.kind, props.lamp.precise)}
     </p>
   )
 }
@@ -72,8 +72,10 @@ export function rowReplay(row: LeapRow): number {
 
 /** A row's words for a screen reader, with what its tap does. */
 function rowLabel(row: LeapRow): string {
-  const song = row.song === null ? '' : `, ${row.song.title}`
-  return `${row.name}${song}, ${row.landed} of ${row.tries.length} landed. Hear it again`
+  const counts = { leap: row.name, landed: row.landed }
+  return row.song === null
+    ? LEAP.rowSaid(row.tries.length, counts)
+    : LEAP.rowSaidSong(row.tries.length, { ...counts, song: row.song.title })
 }
 
 export interface LeapResultProps {
@@ -95,14 +97,18 @@ export function LeapResult(props: LeapResultProps): JSX.Element {
   return (
     <div class={styles.result}>
       <ResultCard
-        value={`${props.summary.landed} of ${props.summary.rounds}`}
+        value={LEAP.landedOf(props.summary.rounds, {
+          landed: props.summary.landed,
+        })}
         detail={detailLine(props.summary)}
         testId="leap-result"
         detailTestId="leap-detail"
       />
       <Show when={props.level !== ''}>
         <p class={styles.levelNote} data-testid="leap-result-level">
-          Leaps landed at {props.level}
+          {withSlots(LEAP.landedAt(slots('level')), {
+            level: () => props.level,
+          })}
         </p>
       </Show>
       <Show when={rows().length > 0}>
@@ -113,9 +119,9 @@ export function LeapResult(props: LeapResultProps): JSX.Element {
         >
           <div class={styles.cardHead}>
             <h2 id={headingId} class={styles.cardTitle}>
-              By leap
+              {LEAP.byLeap}
             </h2>
-            <span class={styles.cardHint}>Tap one to hear it</span>
+            <span class={styles.cardHint}>{LEAP.tapToHear}</span>
           </div>
           <ul class={styles.rows}>
             <For each={rows()}>
@@ -158,7 +164,13 @@ export function LeapResult(props: LeapResultProps): JSX.Element {
                         row.landed === row.tries.length ? 'true' : 'false'
                       }
                     >
-                      {row.landed} of {row.tries.length}
+                      {withSlots(
+                        LEAP.rowCount(row.tries.length, slots('landed', 'n')),
+                        {
+                          landed: () => row.landed,
+                          n: () => row.tries.length,
+                        },
+                      )}
                     </span>
                   </button>
                 </li>

@@ -22,6 +22,7 @@ import { arrivalAge, useArrivals, useStageClock } from './clock'
 import { easeOut, hundredth, lerp, lineD, progress, tenth } from './draw'
 import { Glow, LitDefs, litIds, Orb, paint, Ring, TEAL_PALE } from './kit'
 import styles from './lit.module.css'
+import { LIT_LANES } from './lit-lanes.messages'
 
 /** The instrument's height: the stage over two rows of two pads. */
 const HEIGHT = 369
@@ -29,7 +30,10 @@ const HEIGHT = 369
 const STAGE_H = HEIGHT + 100
 const TOP = 12
 const BOTTOM = HEIGHT - 16
-const FIRST_X = 74
+const FIRST_X = 78
+/** Where a lane's name starts: it has 43 px up to the first bar line, for a
+ *  name of 37 ("bombo", the kick in Spanish). */
+const NAME_X = 24
 /** One step's spacing: two bars of the longest metre, 7/8, across. */
 const STEP = (352 - FIRST_X) / 13
 const LANE_Y = { hat: TOP + 74, snare: TOP + 146, kick: TOP + 218 } as const
@@ -101,8 +105,8 @@ export function LitLanes(props: MetreLatticeProps): JSX.Element {
     props.pattern ? metreGroups(props.pattern) : [beats()]
   const groupWords = (): string =>
     props.pattern?.metre.unit === 8
-      ? `two bars of ${groups().join(' + ')}`
-      : `two bars of ${beats()} beats`
+      ? LIT_LANES.barsOfGroups({ groups: groups().join(' + ') })
+      : LIT_LANES.barsOfBeats(beats())
   /** Each bracket under the kick lane: its first and last step. */
   const brackets = (): Array<{ from: number; to: number; size: number }> => {
     const out: Array<{ from: number; to: number; size: number }> = []
@@ -123,10 +127,8 @@ export function LitLanes(props: MetreLatticeProps): JSX.Element {
 
   const label = (): string => {
     if (props.reveal !== null)
-      return `The kit on three lanes: ${props.reveal.name}, ${groupWords()}`
-    return listening()
-      ? 'The kit on three lanes, playing'
-      : 'The kit on three lanes, hats, snare and kick'
+      return LIT_LANES.told({ metre: props.reveal.name, bars: groupWords() })
+    return listening() ? LIT_LANES.playing : LIT_LANES.atRest
   }
 
   return (
@@ -150,11 +152,11 @@ export function LitLanes(props: MetreLatticeProps): JSX.Element {
       <For each={['hat', 'snare', 'kick'] as const}>
         {(lane) => (
           <>
-            <text x="30" y={LANE_Y[lane] + 4} class={styles.small}>
-              {lane}
+            <text x={NAME_X} y={LANE_Y[lane] + 4} class={styles.small}>
+              {LIT_LANES.lane(lane)}
             </text>
             <line
-              x1="64"
+              x1={FIRST_X - 10}
               x2="362"
               y1={LANE_Y[lane]}
               y2={LANE_Y[lane]}

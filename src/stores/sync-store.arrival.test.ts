@@ -99,4 +99,18 @@ describe('a song arriving on the receiving device', () => {
     )
     expect(syncTransfers()[0]?.status).toBe('done')
   })
+
+  it('REQ-SYNC-038: says how much room is left, before the next one is judged', async () => {
+    await startSyncReceive()
+    peerMock.handlers?.onChannelReady('peer-1', 'Computer')
+    peerMock.handlers?.onControl('peer-1', { type: 'sync-offer', manifest })
+    await vi.waitFor(() => expect(syncTransfers()[0]?.status).toBe('done'))
+
+    // At once, and not with the next beat.
+    expect(peerMock.sendControl).toHaveBeenCalledWith('peer-1', {
+      type: 'sync-room',
+      freeBytes: 1e9 - 50 * 1024 * 1024,
+      quota: 1e9,
+    })
+  })
 })

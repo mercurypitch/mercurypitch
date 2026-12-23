@@ -4,15 +4,14 @@
 //
 // The picker, the Sing screen's row and the Ear Lab's two rows say their
 // words through the language layer (exercises.messages.ts, Long note's
-// long-note-entry.messages.ts, and ear-rooms.cloud.messages.ts for the
-// Premium tag), and name each room as the shell titles it
-// (exercise-names.ts), so a page in the pseudo-language shows none of it in
-// plain English. Here the shell's titles are a copy object of the test's,
-// as the app's are (screen-titles.messages.ts; the app's own test reads
-// those). What it still shows, each named where it is asserted: the
-// levels' names, which Settings words, the days of the week the Warm-up's
-// dots are named by (warm-up-days.ts), and the free taste's line
-// (free-taste.ts), none of them these files' words.
+// long-note-entry.messages.ts, ear-rooms.cloud.messages.ts for the Premium
+// tag, and free-taste.cloud.messages.ts for the free taste's line), and
+// name each room as the shell titles it (exercise-names.ts), so a page in
+// the pseudo-language shows none of it in plain English. Here the shell's
+// titles are a copy object of the test's, as the app's are
+// (screen-titles.messages.ts; the app's own test reads those), a card's
+// level is named by exercise-level.messages.ts, and the Warm-up's dots by
+// warm-up-days.messages.ts.
 //
 // What the cards print comes from stored signals read once per module
 // graph, so each case seeds storage and loads everything fresh, the
@@ -26,15 +25,6 @@ import { plainEnglish } from '@/tests/helpers/pseudo-sweep'
 
 /** A message as the pseudo-language serves it: bracketed whole. */
 const PSEUDO = /^⟦.*⟧$/su
-
-/** The levels' names: Settings' words, which move with Settings' tiers. */
-const LEVEL_NAMES = ['Learning', 'Singer', 'Professional']
-
-/** The Warm-up's dots, named for a screen reader by warm-up-days.ts. */
-const WEEK_SAID = /^Warmed up this week: .+$/u
-
-/** The free taste's lines on the cards (free-taste.ts). */
-const TASTE = /^(?:\d+ free runs?|Your free warm-up)$/u
 
 /** Each room's title, as the shell's messages serve it. */
 const ROOM_TITLES = {
@@ -130,17 +120,15 @@ describe('the exercise picker in the pseudo-language', () => {
       )?.textContent
     // Long note's best on its note, a message holding Long note's own.
     expect(meta('long-note-lantern')).toMatch(
-      /^⟦⟦\D*9\.4 s[·\s]*⟧\D*A3[·\s]*⟧$/su,
+      /^⟦⟦\D*9٫4 s[·\s]*⟧\D*A3[·\s]*⟧$/su,
     )
     expect(meta('echo-stars')).toMatch(/^⟦\D*18\D+20[·\s]*⟧$/su)
     expect(meta('ng-slides-bridge')).toMatch(/^⟦\D*94\D*⟧$/su)
     expect(meta('harmony-lake')).toMatch(PSEUDO)
-    expect(plainEnglish(sheet, { names: LEVEL_NAMES })).toEqual([
-      expect.stringMatching(WEEK_SAID),
-    ])
+    expect(plainEnglish(sheet)).toEqual([])
   })
 
-  it("leaves the free taste's line on each card to its own words", async () => {
+  it("says the free taste's line on each card in the layer", async () => {
     // The gate on and no subscription, as a store build before a purchase.
     vi.doMock('@/stores/free-taste-store', async (original) => ({
       ...(await original<typeof FreeTaste>()),
@@ -153,11 +141,12 @@ describe('the exercise picker in the pseudo-language', () => {
     ))
     const sheet = screen.getByRole('dialog')
 
-    const left = plainEnglish(sheet, { names: LEVEL_NAMES })
-    expect(left.filter((text) => TASTE.test(text))).toHaveLength(9)
-    expect(left.filter((text) => !TASTE.test(text))).toEqual([
-      expect.stringMatching(WEEK_SAID),
-    ])
+    const tastes = within(sheet).getAllByTestId('sing-exercise-taste')
+    expect(tastes).toHaveLength(9)
+    expect(
+      tastes.filter((line) => !PSEUDO.test(line.textContent ?? '')),
+    ).toEqual([])
+    expect(plainEnglish(sheet)).toEqual([])
   })
 
   it("titles the running Legend's heading in the layer, over the shell's own words for its card", async () => {
@@ -231,7 +220,7 @@ describe("the Sing screen's row in the pseudo-language", () => {
     expect(plainEnglish(view.container)).toEqual([])
   })
 
-  it("says the Warm-up's today in the layer, its dots named by the days", async () => {
+  it("says the Warm-up's today and its week in the layer", async () => {
     localStorage.setItem('mp_last_exercise', 'warm-up-path')
     reset = await load()
     const { ExerciseRow } = await import('./ExerciseRow')
@@ -244,11 +233,11 @@ describe("the Sing screen's row in the pseudo-language", () => {
     ))
 
     expect(screen.getByTestId('sing-exercise-best').textContent).toMatch(PSEUDO)
-    // The pill's name holds the dots' words too, after the layer's own.
-    expect(plainEnglish(view.container)).toEqual([
-      expect.stringMatching(/^⟦.+⟧\. ⟦.+⟧\. Warmed up this week: .+\. ⟦.+⟧$/su),
-      expect.stringMatching(WEEK_SAID),
-    ])
+    // The room, its line, the week with today in it, and what a tap does.
+    expect(
+      screen.getByTestId('sing-exercise-pill').getAttribute('aria-label'),
+    ).toMatch(/^⟦.+⟧\. ⟦.+⟧\. ⟦.+: ⟦.+⟧·+ ·+⟧\. ⟦.+⟧$/su)
+    expect(plainEnglish(view.container)).toEqual([])
   })
 })
 
@@ -272,7 +261,7 @@ describe("the Ear Lab's rows in the pseudo-language", () => {
     expect(plainEnglish(view.container)).toEqual([])
   })
 
-  it('heads the With Merc row in the layer, each card at the level Settings names', async () => {
+  it('heads the With Merc row in the layer, each card at its level', async () => {
     reset = await load()
     const { EarMercRow } = await import('./EarMercRow')
     const view = render(() => <EarMercRow onOpen={() => undefined} />)
@@ -280,6 +269,6 @@ describe("the Ear Lab's rows in the pseudo-language", () => {
     expect(
       screen.getByTestId('ear-merc-row').querySelector('h2')?.textContent,
     ).toMatch(PSEUDO)
-    expect(plainEnglish(view.container, { names: LEVEL_NAMES })).toEqual([])
+    expect(plainEnglish(view.container)).toEqual([])
   })
 })

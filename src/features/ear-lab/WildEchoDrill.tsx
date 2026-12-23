@@ -7,6 +7,8 @@
 // key; the beads light on the notes' own onsets. Answering is
 // Echo's ladder — 1′ folds to 1, the reading names degrees within
 // the octave — and a slip is recorded as the phrase that was tapped.
+// The record keeps it in syllables whatever the app's language; the
+// screen names it in the language's own way (degree-words.ts).
 // Rated under wild-echo with the items frozen, never the Column; a
 // sung run reads under wild-echo-sing, the way Echo keeps its voice
 // track apart from its ear.
@@ -17,11 +19,13 @@ import { createSignal, Show } from 'solid-js'
 import { levelFromRms } from '@/components/room-kit/voice-level'
 import { useEngines } from '@/contexts/EngineContext'
 import type { EarBankItem } from '@/lib/ear/banks'
+import { degreeWord, songDegreeWord, songPhraseWords, } from '@/lib/ear/degree-words'
 import { guessRate } from '@/lib/ear/drills'
+import { EAR_DRILLS } from '@/lib/ear/drills.messages'
 import type { PhraseVerdict } from '@/lib/ear/phrase'
-import { judgePhrase } from '@/lib/ear/phrase'
+import { judgePhrase, NOTHING_HEARD } from '@/lib/ear/phrase'
 import { scorePhraseFree, sungDegrees } from '@/lib/ear/sung-notes'
-import { keyLabel, solfegeOfDegree, solfegeOfPhrase, WILD_DRILLS, wildBankItem, } from '@/lib/ear/wild'
+import { degreesOfSolfege, keyLabel, solfegeOfPhrase, WILD_DRILLS, wildBankItem, } from '@/lib/ear/wild'
 import { earAnswerMode, setEarAnswerMode } from '@/stores/ear-lab-store'
 import type { AnswerMode } from './answer-mode'
 import { answerToggle } from './answer-mode'
@@ -30,11 +34,13 @@ import { IconMic } from './ear-icons'
 import { ConsoleNote, ConsoleStack, ConsoleWarning, MicPad, ModeToggle, } from './EarStage'
 import { IdentificationDrillView } from './IdentificationDrillView'
 import { soundRung } from './ladder-voice'
+import { PHRASE_ANSWER } from './phrase-answer.messages'
 import { PhraseConsole, sungMicState, SungStrip } from './PhraseConsole'
 import type { IdentificationTrial } from './use-identification-controller'
 import { useIdentificationController } from './use-identification-controller'
 import { useSingCapture } from './use-sing-capture'
 import { useSungAnswer } from './use-sung-answer'
+import { IN_THE_WILD } from './wild-drills.messages'
 import { useWildPlayback } from './wild-playback'
 import type { WildDrillProps } from './WildHomeDrill'
 
@@ -57,7 +63,7 @@ export function WildEchoDrill(props: WildDrillProps): JSX.Element {
   const setAnswerMode = (mode: AnswerMode): void =>
     setEarAnswerMode('wild-echo', mode)
   const answerBy = answerToggle('Answer by', answerMode, setAnswerMode)
-  const [micError, setMicError] = createSignal('')
+  const [micRefused, setMicRefused] = createSignal(false)
   const capture = useSingCapture(audioEngine, 'ear-wild-echo-drill')
   /** The plant's root, the octave below middle C (wild-playback). */
   const rootMidi = 48 + book.key.tonicPc
@@ -65,8 +71,13 @@ export function WildEchoDrill(props: WildDrillProps): JSX.Element {
   const [answered, setAnswered] = createSignal<number[]>([])
   const [verdict, setVerdict] = createSignal<PhraseVerdict | null>(null)
   const [sounding, setSounding] = createSignal(0)
+  /** A song's degrees are named within the octave: its tonic above is home
+   *  again, "Do" as below. Where a degree is its number alone the rung keeps
+   *  the number its pad has, "8". */
   const word = (degree: number) =>
-    solfegeOfDegree(degree === 8 ? 1 : degree, mode)
+    degree === 8
+      ? degreeWord(songDegreeWord(1, mode), '8')
+      : songDegreeWord(degree, mode)
 
   function makeTrial(item: EarBankItem): IdentificationTrial {
     const wild = items.get(item.itemId)
@@ -111,6 +122,8 @@ export function WildEchoDrill(props: WildDrillProps): JSX.Element {
   /** The run in progress answers by voice — read from the track the
    *  controller captured at start, so a fallback to tapping holds. */
   const sungRun = () => controller.track()?.drillId === WILD_ECHO_SING_ID
+  const answerHint = (): string =>
+    sungRun() ? PHRASE_ANSWER.sing : PHRASE_ANSWER.tap
 
   const tap = (tapped: number) => {
     if (phase() !== 'answer' || sungRun()) return
@@ -130,8 +143,14 @@ export function WildEchoDrill(props: WildDrillProps): JSX.Element {
     if (phase() !== 'answer') return
     setAnswered((list) => list.slice(0, -1))
   }
-  const nameOf = (choiceId: string) =>
-    bank.find((entry) => entry.itemId === choiceId)?.name ?? choiceId
+  /** A phrase of the song by its id, or a wrong answer by what the record
+   *  keeps of it, in the words the screen has for either. */
+  const nameOf = (choiceId: string): string => {
+    if (choiceId === NOTHING_HEARD) return PHRASE_ANSWER.nothingHeard
+    const degrees =
+      items.get(choiceId)?.degrees ?? degreesOfSolfege(choiceId, mode)
+    return degrees === null ? choiceId : songPhraseWords(degrees, mode)
+  }
 
   /** The sung window, as Echo's: 1′ folds to 1 here too. */
   const sung = useSungAnswer({
@@ -158,7 +177,7 @@ export function WildEchoDrill(props: WildDrillProps): JSX.Element {
         score.correct
           ? (controller.expectedId() ?? '')
           : notes.length === 0
-            ? 'nothing the mic could hear'
+            ? NOTHING_HEARD
             : solfegeOfPhrase(heard, mode),
       )
     },
@@ -180,16 +199,14 @@ export function WildEchoDrill(props: WildDrillProps): JSX.Element {
   }
 
   async function startRun(): Promise<void> {
-    setMicError('')
+    setMicRefused(false)
     if (answerMode() === 'mic') {
       try {
         await capture.acquire()
       } catch {
         capture.release()
         setAnswerMode('tap')
-        setMicError(
-          'No microphone could be opened. This run takes tapped answers.',
-        )
+        setMicRefused(true)
       }
     } else {
       capture.release()
@@ -205,38 +222,37 @@ export function WildEchoDrill(props: WildDrillProps): JSX.Element {
     const current = phase()
     if (current === 'answer') {
       return {
-        label: 'Done',
-        sub: 'or wait for silence to close it',
+        label: PHRASE_ANSWER.close,
+        sub: PHRASE_ANSWER.closeNote,
         state: undefined,
       }
     }
     if (current === 'reveal') {
       return {
-        label: 'Judged',
-        sub: 'the chain shows each note',
+        label: PHRASE_ANSWER.judged,
+        sub: PHRASE_ANSWER.judgedNote,
         state: 'armed',
       }
     }
     return {
-      label: 'Sing or play it back',
-      sub: 'the mic opens after the phrase',
+      label: PHRASE_ANSWER.waiting,
+      sub: PHRASE_ANSWER.waitingNote,
       state: 'sounding',
     }
   }
 
   return (
     <IdentificationDrillView
-      title="Echo in the Wild"
+      title={drill.name}
       drillId="wild-echo"
-      measures={`Shape · ${keyLabel(book.key)}`}
-      description="A chord plants the song's key, then the singer's own phrase plays: three to six notes the reading found. Tap it back on the ladder in order; 1′ counts as 1, since the song's degrees are named within the octave. A miss plays the phrase again. Rated on the Field Book's own track; the Column never moves for it."
-      prompt="A phrase the singer sang. Give it back in order."
+      measures={IN_THE_WILD.measures({
+        faculty: EAR_DRILLS.facultyShape,
+        key: keyLabel(book.key),
+      })}
+      description={IN_THE_WILD.echoDescription}
+      prompt={IN_THE_WILD.echoPrompt}
       listenHint="A chord plants the key, then the phrase…"
-      answerHint={
-        sungRun()
-          ? 'Sing or play it back at your own pace, then take a breath.'
-          : 'Tap it back on the ladder, note by note.'
-      }
+      answerHint={answerHint()}
       choices={[]}
       columns={8}
       controller={controller}
@@ -254,15 +270,10 @@ export function WildEchoDrill(props: WildDrillProps): JSX.Element {
         <ConsoleStack>
           <ModeToggle {...answerBy} />
           <Show when={answerMode() === 'mic'}>
-            <ConsoleNote>
-              Sing or play the phrase back at your own pace once it has sounded:
-              the strip shows each note the mic hears, and the answer closes
-              itself after a moment's silence, or on Done. Sung runs rate on
-              their own track.
-            </ConsoleNote>
+            <ConsoleNote>{IN_THE_WILD.echoSingNote}</ConsoleNote>
           </Show>
-          <Show when={micError() !== ''}>
-            <ConsoleWarning>{micError()}</ConsoleWarning>
+          <Show when={micRefused()}>
+            <ConsoleWarning>{PHRASE_ANSWER.micRefused}</ConsoleWarning>
           </Show>
         </ConsoleStack>
       }
@@ -274,7 +285,7 @@ export function WildEchoDrill(props: WildDrillProps): JSX.Element {
               expectedLength={phrase().length}
               answered={answered()}
               armed={phase() === 'answer'}
-              label={`Tap the ${phrase().length} notes back`}
+              label={PHRASE_ANSWER.ladder(phrase().length)}
               words={word}
               onTap={tap}
               onUndo={undo}

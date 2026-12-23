@@ -21,6 +21,12 @@
 import { FALLBACK_ICE_SERVERS, getIceServers, resetIceServers, } from '@/lib/jam/ice-servers'
 import { createSignalingClient } from '@/lib/jam/signaling'
 import type { JamPeer } from '@/lib/jam/types'
+import { SYNC_DEVICE_ENGLISH } from './device-label.messages'
+import type { SyncReason } from './sync-words'
+import { syncFailure } from './sync-words'
+
+/** A device that never gave its name. English, as every name here is. */
+const UNNAMED = SYNC_DEVICE_ENGLISH.device.cases.unknown
 
 export interface SyncPeerCallbacks {
   /** The channel to this peer is open — the protocol can start. */
@@ -35,7 +41,8 @@ export interface SyncPeerCallbacks {
   onControl: (peerId: string, msg: Record<string, unknown>) => void
   /** A slice of part bytes from this peer. */
   onChunk: (peerId: string, bytes: ArrayBuffer) => void
-  onError: (message: string) => void
+  /** What went wrong, and its code where it is ours and not signaling's. */
+  onError: (message: string, why?: SyncReason) => void
   onRoomClosed: () => void
 }
 
@@ -171,7 +178,7 @@ export function createSyncPeer(cb: SyncPeerCallbacks) {
    */
   function losePeer(peerId: string, retry = false): void {
     if (!peerConnections.has(peerId) && !dataChannels.has(peerId)) return
-    const displayName = displayNames.get(peerId) ?? 'Another device'
+    const displayName = displayNames.get(peerId) ?? UNNAMED
     dropPeer(peerId)
     cb.onPeerLeft(peerId)
     // A pair that died while both devices stayed in the room (a Wi-Fi
@@ -332,7 +339,8 @@ export function createSyncPeer(cb: SyncPeerCallbacks) {
     // retyping a code.
     pc.oniceconnectionstatechange = () => {
       if (pc.iceConnectionState === 'failed') {
-        cb.onError('The connection between the devices was lost.')
+        const lost = syncFailure('linkLost')
+        cb.onError(lost.message, lost.why)
         losePeer(peerId, true)
       }
     }
@@ -348,7 +356,7 @@ export function createSyncPeer(cb: SyncPeerCallbacks) {
       // otherwise a device that blips once a week eventually exhausts a
       // counter that never resets and stops rebuilding for good.
       reconnectAttempts.delete(peerId)
-      cb.onChannelReady(peerId, displayNames.get(peerId) ?? 'Another device')
+      cb.onChannelReady(peerId, displayNames.get(peerId) ?? UNNAMED)
     }
     // A closed channel is the death every transfer actually notices: the
     // signaling socket can stay up (so no peer-left arrives) while the

@@ -1,20 +1,29 @@
 // ============================================================
 // SessionGroupTabs — Horizontal pill tab bar for session groups
 // ============================================================
+//
+// The website draws it as a row, over the songs and in the sidebar, where a
+// group's cross comes with the mouse and its other choices with a right
+// click. A finger has neither, so the app's studio asks for `rows`: one group
+// a line, its buttons in sight, and the way to a new group in words.
 
 import type { Component } from 'solid-js'
 import { createSignal, For, Show } from 'solid-js'
 import type { SessionGroupRecord } from '@/db'
+import { shownGroupName } from '@/lib/saved-names'
 import { createGroup, deleteGroupWithSessions, getGroupsReactive, renameGroup, } from '@/stores/app-store'
 import { showNotification } from '@/stores/notifications-store'
 import type { GroupDeleteTarget } from './GroupDeleteConfirmDialog'
 import { GroupDeleteConfirmDialog } from './GroupDeleteConfirmDialog'
-import { CheckSmall, DeleteGroup, FilePlus, Pencil, X } from './icons'
+import { CheckSmall, DeleteGroup, FilePlus, Pencil, Trash2, X } from './icons'
+import { KARAOKE_STUDIO } from './karaoke-studio.messages'
 import styles from './SessionGroupTabs.module.css'
 
 interface SessionGroupTabsProps {
   activeGroupId: string | null
   onSelectGroup: (value: string | null) => void
+  /** One group a line, for a finger. */
+  rows?: boolean
 }
 
 export const SessionGroupTabs: Component<SessionGroupTabsProps> = (props) => {
@@ -70,10 +79,7 @@ export const SessionGroupTabs: Component<SessionGroupTabsProps> = (props) => {
         setGroupToDelete(null)
       })
       .catch(() => {
-        showNotification(
-          'Could not delete the group. Your songs are still available.',
-          'error',
-        )
+        showNotification(KARAOKE_STUDIO.groupNotDeleted, 'error')
       })
       .finally(() => setDeletingGroup(false))
   }
@@ -87,6 +93,7 @@ export const SessionGroupTabs: Component<SessionGroupTabsProps> = (props) => {
   return (
     <div
       class={styles.sessionGroupTabs}
+      classList={{ [styles.sessionGroupRows]: props.rows === true }}
       onContextMenu={(e) => e.preventDefault()}
     >
       <GroupDeleteConfirmDialog
@@ -105,7 +112,7 @@ export const SessionGroupTabs: Component<SessionGroupTabsProps> = (props) => {
         onClick={() => props.onSelectGroup(null)}
         data-testid="group-tab-all"
       >
-        All
+        {KARAOKE_STUDIO.all}
       </button>
 
       <For each={groups()}>
@@ -133,11 +140,22 @@ export const SessionGroupTabs: Component<SessionGroupTabsProps> = (props) => {
                     }}
                     data-testid={`group-tab-${group.id}`}
                   >
-                    {group.name}
+                    {shownGroupName(group.name)}
                     <span class={styles.sessionGroupTabCount}>
                       {group.sessionIds.length}
                     </span>
                   </button>
+                  <Show when={props.rows}>
+                    <button
+                      type="button"
+                      class={styles.sessionGroupTabRenameBtn}
+                      onClick={() => startRename(group)}
+                      title={KARAOKE_STUDIO.rename}
+                      data-testid={`group-tab-rename-${group.id}`}
+                    >
+                      <Pencil />
+                    </button>
+                  </Show>
                   <button
                     type="button"
                     class={styles.sessionGroupTabDeleteBtn}
@@ -145,10 +163,12 @@ export const SessionGroupTabs: Component<SessionGroupTabsProps> = (props) => {
                       e.stopPropagation()
                       promptDelete(group)
                     }}
-                    title="Delete group"
+                    title={KARAOKE_STUDIO.deleteGroup}
                     data-testid={`group-tab-delete-${group.id}`}
                   >
-                    <X />
+                    <Show when={props.rows} fallback={<X />}>
+                      <Trash2 />
+                    </Show>
                   </button>
                 </div>
               }
@@ -168,12 +188,14 @@ export const SessionGroupTabs: Component<SessionGroupTabsProps> = (props) => {
                 <button
                   class={styles.sessionGroupTabEditBtn}
                   onClick={() => handleRename(group.id)}
+                  title={KARAOKE_STUDIO.saveGroup}
                 >
                   <CheckSmall />
                 </button>
                 <button
                   class={styles.sessionGroupTabEditBtn}
                   onClick={() => setEditingId(null)}
+                  title={KARAOKE_STUDIO.cancel}
                 >
                   <X />
                 </button>
@@ -193,13 +215,13 @@ export const SessionGroupTabs: Component<SessionGroupTabsProps> = (props) => {
                     startRename(group)
                   }}
                 >
-                  <Pencil /> Rename
+                  <Pencil /> {KARAOKE_STUDIO.rename}
                 </button>
                 <button
                   class={`${styles.sessionGroupContextItem} ${styles.sessionGroupContextItemDanger}`}
                   onClick={() => promptDelete(group)}
                 >
-                  <DeleteGroup /> Delete group & sessions
+                  <DeleteGroup /> {KARAOKE_STUDIO.deleteGroupAndSongs}
                 </button>
               </div>
               <div
@@ -226,10 +248,11 @@ export const SessionGroupTabs: Component<SessionGroupTabsProps> = (props) => {
               setEditName('')
               setTimeout(() => addInputRef?.focus(), 0)
             }}
-            title="Create new group"
+            title={props.rows === true ? undefined : KARAOKE_STUDIO.newGroup}
             data-testid="group-tab-add"
           >
             <FilePlus />
+            <Show when={props.rows}>{KARAOKE_STUDIO.newGroup}</Show>
           </button>
         }
       >
@@ -238,7 +261,7 @@ export const SessionGroupTabs: Component<SessionGroupTabsProps> = (props) => {
             ref={addInputRef}
             type="text"
             class={styles.sessionGroupTabEditInput}
-            placeholder="Group name"
+            placeholder={KARAOKE_STUDIO.groupName}
             value={editName()}
             onInput={(e) => setEditName(e.currentTarget.value)}
             onKeyDown={(e) => {
@@ -249,7 +272,11 @@ export const SessionGroupTabs: Component<SessionGroupTabsProps> = (props) => {
               }
             }}
           />
-          <button class={styles.sessionGroupTabEditBtn} onClick={handleCreate}>
+          <button
+            class={styles.sessionGroupTabEditBtn}
+            onClick={handleCreate}
+            title={KARAOKE_STUDIO.saveGroup}
+          >
             <CheckSmall />
           </button>
           <button
@@ -258,6 +285,7 @@ export const SessionGroupTabs: Component<SessionGroupTabsProps> = (props) => {
               setEditingId(null)
               setEditName('')
             }}
+            title={KARAOKE_STUDIO.cancel}
           >
             <X />
           </button>

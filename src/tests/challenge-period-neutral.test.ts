@@ -54,11 +54,17 @@ const SURFACES = [
   'src/features/challenges/ChallengeResultCard.tsx',
   'src/features/challenges/PastWeeklyChallenges.tsx',
   'src/features/challenges/LegendsShowcase.tsx',
+  'src/features/challenges/challenge-result.messages.ts',
+  'apps/mercurypitch/src/shell/legend/legend-room.messages.ts',
+  'apps/mercurypitch/src/shell/legend/legend-card.messages.ts',
+  'src/features/progress/run-kinds.messages.ts',
+  'src/features/progress/progress-coverage.messages.ts',
 ]
 
-// "This week", "weekly", "monthly", "this month" — a period in the name.
+// "This week", "the week's", "weekly", "monthly", "this month": a period in
+// the name.
 const PERIOD_WORDS =
-  /\b(weekly|monthly|fortnightly|this week|this month|every week|every month)\b/i
+  /\b(weekly|monthly|fortnightly|the week['’]s|this week|this month|every week|every month)\b/i
 
 describe('what a user reads about a challenge', () => {
   it.each(SURFACES)('%s never names a period', (path) => {
@@ -72,8 +78,12 @@ describe('what a user reads about a challenge', () => {
     for (const path of [
       'src/features/progress/ProgressPage.tsx',
       'src/features/progress/progress-view-model.ts',
+      'src/features/progress/progress-record.messages.ts',
+      'src/features/progress/run-kinds.messages.ts',
       'src/features/progress/progress-share-model.ts',
+      'src/features/progress/progress-share.messages.ts',
       'src/features/progress/model.ts',
+      'src/features/progress/progress-moment.messages.ts',
       'src/features/challenges/weekly-voice-take.ts',
       'src/features/studio/timeline/source-presentation.ts',
       'src/features/studio/integration/source-catalog.ts',

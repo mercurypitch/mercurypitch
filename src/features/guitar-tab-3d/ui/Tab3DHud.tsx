@@ -10,12 +10,18 @@
 
 import type { Accessor, JSX } from 'solid-js'
 import { createSignal, For, Show } from 'solid-js'
+import { CONTROL_BAR } from '@/components/shared/control-bar/control-bar.messages'
+import { INSTRUMENT_BAR } from '@/components/shared/control-bar/instrument-bar.messages'
+import { RUN_SCORE } from '@/components/shared/run-score.messages'
 import type { GuitarHitResult } from '@/features/guitar/runtime/guitar-performance-contract'
+import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
+import { shownMelodyName } from '@/lib/saved-names'
 import { createPersistedSignal } from '@/lib/storage'
 import { isMobile } from '@/lib/use-viewport'
 import { webMidiAvailable } from '@/lib/web-midi'
+import { GUITAR_3D } from '../guitar-3d.messages'
 
 export interface Tab3DControls {
   gameState: Accessor<string>
@@ -81,15 +87,17 @@ const scoreTier = (s: number): string =>
   s >= 80 ? 'good' : s >= 50 ? 'ok' : 'poor'
 
 const gradeLabel = (pct: number): string =>
-  pct >= 90
-    ? 'Pitch perfect!'
-    : pct >= 80
-      ? 'Excellent!'
-      : pct >= 65
-        ? 'Good!'
-        : pct >= 50
-          ? 'Okay!'
-          : 'Keep practicing!'
+  GUITAR_3D.grade(
+    pct >= 90
+      ? 'perfect'
+      : pct >= 80
+        ? 'excellent'
+        : pct >= 65
+          ? 'good'
+          : pct >= 50
+            ? 'okay'
+            : 'practice',
+  )
 
 type Dock = 'top' | 'bottom'
 
@@ -118,6 +126,8 @@ export function Tab3DHud(props: { controls: Tab3DControls }) {
   const [loopOpen, setLoopOpen] = createSignal(false)
 
   const isPlaying = () => c.gameState() === 'playing'
+  const playName = () =>
+    isPlaying() ? INSTRUMENT_BAR.pause : INSTRUMENT_BAR.play
   const rate = () => c.playbackRate()
   const effBpm = () => Math.round(c.songBpm() * rate())
   const barBeat = () => {
@@ -161,8 +171,8 @@ export function Tab3DHud(props: { controls: Tab3DControls }) {
   const grip = () => (
     <button
       class="gp-hud-grip"
-      title="Drag to move (top/bottom) · click to flip"
-      aria-label="Move control bar"
+      title={GUITAR_3D.moveBarHow}
+      aria-label={CONTROL_BAR.moveBar}
       onPointerDown={onGripDown}
       onPointerMove={onGripMove}
       onPointerUp={onGripUp}
@@ -183,20 +193,27 @@ export function Tab3DHud(props: { controls: Tab3DControls }) {
 
   const statusBlock = () => (
     <>
-      <span class="gp-hud-title">{c.songName() || 'Untitled tab'}</span>
+      <span class="gp-hud-title">
+        {shownMelodyName(c.songName()) || GUITAR_3D.untitled}
+      </span>
       <span class="gp-hud-stats">
-        <Stat label="Bar" value={barBeat()} />
-        <Stat label="BPM" value={String(effBpm())} />
+        <Stat label={GUITAR_3D.bar} value={barBeat()} />
+        <Stat label={INSTRUMENT_BAR.bpm} value={String(effBpm())} />
         <Show when={c.transpose() !== 0}>
-          <Stat label="Shift" value={`${fmtSemi(c.transpose())} st`} />
+          <Stat
+            label={GUITAR_3D.shift}
+            value={GUITAR_3D.semitones(c.transpose(), {
+              n: fmtSemi(c.transpose()),
+            })}
+          />
         </Show>
       </span>
       <Show when={isLive()}>
         <span class="gp-hud-stats gp-hud-live">
-          <Stat label="Score" value={String(Math.floor(c.score()))} />
-          <Stat label="Combo" value={`${c.combo()}×`} />
+          <Stat label={GUITAR_3D.score} value={String(Math.floor(c.score()))} />
+          <Stat label={GUITAR_3D.combo} value={`${c.combo()}×`} />
           <Show when={detectedName()}>
-            {(n) => <Stat label="You" value={n()} />}
+            {(n) => <Stat label={GUITAR_3D.you} value={n()} />}
           </Show>
         </span>
       </Show>
@@ -208,8 +225,8 @@ export function Tab3DHud(props: { controls: Tab3DControls }) {
       <button
         class="gp-hud-hero"
         classList={{ 'is-playing': isPlaying() }}
-        aria-label={isPlaying() ? 'Pause' : 'Play'}
-        title={isPlaying() ? 'Pause' : 'Play'}
+        aria-label={playName()}
+        title={playName()}
         onClick={(e) => {
           c.togglePlay()
           e.currentTarget.blur()
@@ -226,7 +243,7 @@ export function Tab3DHud(props: { controls: Tab3DControls }) {
 
       <Stepper
         icon={GAUGE}
-        label="Speed"
+        label={GUITAR_3D.speed}
         value={fmtRate(rate())}
         onDec={() => c.setPlaybackRate(clamp(round2(rate() - 0.05), 0.25, 2))}
         onInc={() => c.setPlaybackRate(clamp(round2(rate() + 0.05), 0.25, 2))}
@@ -252,7 +269,7 @@ export function Tab3DHud(props: { controls: Tab3DControls }) {
 
       <Stepper
         icon={TRANSPOSE}
-        label="Transpose"
+        label={GUITAR_3D.transpose}
         value={fmtSemi(c.transpose())}
         onDec={() => c.setTranspose(c.transpose() - 1)}
         onInc={() => c.setTranspose(c.transpose() + 1)}
@@ -268,25 +285,25 @@ export function Tab3DHud(props: { controls: Tab3DControls }) {
 
       <Toggle
         icon={LABELS}
-        label="Names"
+        label={GUITAR_3D.names}
         active={c.showNoteLabels()}
         onClick={() => c.setShowNoteLabels(!c.showNoteLabels())}
       />
       <Toggle
         icon={FRETS}
-        label="Neck"
+        label={GUITAR_3D.neck}
         active={c.showFretboard()}
         onClick={() => c.setShowFretboard(!c.showFretboard())}
       />
       <Toggle
         icon={GIZMO}
-        label="Axes"
+        label={GUITAR_3D.axes}
         active={c.showGizmo()}
         onClick={() => c.setShowGizmo(!c.showGizmo())}
       />
       <Toggle
         icon={LOOP}
-        label="Loop"
+        label={GUITAR_3D.loop}
         active={loopOpen() || c.loopEnabled()}
         onClick={() => setLoopOpen((v) => !v)}
       />
@@ -295,7 +312,7 @@ export function Tab3DHud(props: { controls: Tab3DControls }) {
 
       <Toggle
         icon={MIC}
-        label="Mic"
+        label={GUITAR_3D.mic}
         active={c.isMicActive()}
         onClick={() => (c.isMicActive() ? c.stopMic() : c.startMic())}
       />
@@ -307,7 +324,7 @@ export function Tab3DHud(props: { controls: Tab3DControls }) {
       {IS_NATIVE_BUILD && !webMidiAvailable() ? null : (
         <Toggle
           icon={MIDI}
-          label="MIDI"
+          label={GUITAR_3D.midi}
           active={c.midiConnected()}
           onClick={() =>
             c.midiConnected() ? c.midiDisconnect() : c.midiConnect()
@@ -316,7 +333,7 @@ export function Tab3DHud(props: { controls: Tab3DControls }) {
       )}
       <Toggle
         icon={SIGNAL}
-        label="Signal"
+        label={GUITAR_3D.signal}
         active={c.showInputMonitor()}
         onClick={() => c.setShowInputMonitor(!c.showInputMonitor())}
       />
@@ -372,12 +389,12 @@ export function Tab3DHud(props: { controls: Tab3DControls }) {
           />
           <Toggle
             icon={GAUGE}
-            label="Ramp"
+            label={GUITAR_3D.ramp}
             active={c.rampEnabled()}
             onClick={() => c.setRampEnabled(!c.rampEnabled())}
           />
           <Stepper
-            label="From"
+            label={GUITAR_3D.from}
             value={fmtRate(c.startingRate())}
             onDec={() =>
               c.setStartingRate(clamp(round2(c.startingRate() - 0.05), 0.25, 2))
@@ -387,7 +404,7 @@ export function Tab3DHud(props: { controls: Tab3DControls }) {
             }
           />
           <Stepper
-            label="Step"
+            label={GUITAR_3D.step}
             value={fmtRate(c.stepRate())}
             onDec={() =>
               c.setStepRate(clamp(round2(c.stepRate() - 0.05), 0.05, 1))
@@ -405,7 +422,7 @@ export function Tab3DHud(props: { controls: Tab3DControls }) {
               e.currentTarget.blur()
             }}
           >
-            {c.loopEnabled() ? 'Exit loop' : 'Start loop'}
+            {c.loopEnabled() ? GUITAR_3D.exitLoop : GUITAR_3D.startLoop}
           </button>
         </div>
       </Show>
@@ -417,14 +434,17 @@ export function Tab3DHud(props: { controls: Tab3DControls }) {
             return t > 0 ? Math.round((c.score() / (t * 100)) * 100) : 0
           }
           return (
-            <div class="gp-tab3d-score" aria-label="Session score">
-              <span class="gp-tab3d-score-title">Complete</span>
+            <div class="gp-tab3d-score" aria-label={GUITAR_3D.runName}>
+              <span class="gp-tab3d-score-title">{RUN_SCORE.complete}</span>
               <span class={`gp-tab3d-score-pct is-${scoreTier(pct())}`}>
                 {pct()}%
               </span>
               <span class="gp-tab3d-score-grade">{gradeLabel(pct())}</span>
               <span class="gp-tab3d-score-detail">
-                {c.totalNotes()} notes · {c.maxCombo()}× combo
+                {withSlots(
+                  GUITAR_3D.facts(c.totalNotes(), slots('n', 'combo')),
+                  { n: () => c.totalNotes(), combo: () => c.maxCombo() },
+                )}
               </span>
               <Show when={c.recentScores().length > 1}>
                 <div class="gp-tab3d-score-history">
@@ -445,7 +465,7 @@ export function Tab3DHud(props: { controls: Tab3DControls }) {
                     e.currentTarget.blur()
                   }}
                 >
-                  Play again
+                  {GUITAR_3D.playAgain}
                 </button>
                 <button
                   class="gp-chip"
@@ -454,7 +474,7 @@ export function Tab3DHud(props: { controls: Tab3DControls }) {
                     e.currentTarget.blur()
                   }}
                 >
-                  Dismiss
+                  {GUITAR_3D.dismiss}
                 </button>
               </div>
             </div>
@@ -501,28 +521,28 @@ function Stepper(props: {
       <span class="gp-pill-ctrls">
         <Show when={props.onDec2}>
           <StepBtn
-            label="Octave down"
+            label={GUITAR_3D.octaveDown}
             paths={CHEV2_DOWN}
             onClick={props.onDec2!}
             disabled={props.dec2Disabled}
           />
         </Show>
         <StepBtn
-          label="Down"
+          label={GUITAR_3D.down}
           paths={MINUS}
           onClick={props.onDec}
           disabled={props.decDisabled}
         />
         <span class="gp-pill-val">{props.value}</span>
         <StepBtn
-          label="Up"
+          label={GUITAR_3D.up}
           paths={PLUS}
           onClick={props.onInc}
           disabled={props.incDisabled}
         />
         <Show when={props.onInc2}>
           <StepBtn
-            label="Octave up"
+            label={GUITAR_3D.octaveUp}
             paths={CHEV2_UP}
             onClick={props.onInc2!}
             disabled={props.inc2Disabled}
@@ -531,8 +551,8 @@ function Stepper(props: {
         <Show when={props.onSet}>
           <button
             class="gp-step-btn"
-            title="Set to playhead"
-            aria-label="Set to playhead"
+            title={GUITAR_3D.toPlayhead}
+            aria-label={GUITAR_3D.toPlayhead}
             onClick={(e) => {
               props.onSet?.()
               e.currentTarget.blur()

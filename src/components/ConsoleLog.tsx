@@ -20,6 +20,7 @@ import { Copy, Trash2, X } from '@/components/icons'
 import { developerSections } from '@/lib/developer-sections'
 import { clearConsoleLogs, consoleLogs, formatConsoleLogs, } from '@/stores/console-store'
 import styles from '@/styles/ConsoleLog.module.css'
+import { CRASH } from './crash.messages'
 
 const LEVEL_COLOR: Record<string, string> = {
   error: '#ff6b6b',
@@ -35,17 +36,17 @@ const CopyButton: Component = () => {
   const [state, setState] = createSignal<'idle' | 'done' | 'failed'>('idle')
   const label = () =>
     state() === 'done'
-      ? 'Copied'
+      ? CRASH.logCopied
       : state() === 'failed'
-        ? 'No clipboard'
-        : 'Copy all'
+        ? CRASH.logNotCopied
+        : CRASH.logCopy
 
   return (
     <button
       type="button"
       class={styles.consoleLogBtn}
       data-testid="console-log-copy"
-      title="Copy every message to the clipboard"
+      title={CRASH.logCopyTip}
       onClick={() => {
         void (async () => {
           try {
@@ -71,11 +72,11 @@ const Controls: Component<{ onHide?: () => void }> = (props) => (
       type="button"
       class={styles.consoleLogBtn}
       data-testid="console-log-clear"
-      title="Discard every message"
+      title={CRASH.logClearTip}
       onClick={() => clearConsoleLogs()}
     >
       <Trash2 />
-      Clear
+      {CRASH.logClear}
     </button>
     <Show when={props.onHide !== undefined}>
       <button
@@ -144,9 +145,7 @@ const Messages: Component = () => {
         )}
       </For>
       <Show when={consoleLogs().length === 0}>
-        <div class={styles.consoleLogEmpty}>
-          Nothing logged yet. Errors and warnings will appear here.
-        </div>
+        <div class={styles.consoleLogEmpty}>{CRASH.logEmpty}</div>
       </Show>
     </div>
   )
@@ -168,7 +167,7 @@ export function ConsoleLogView(props: ConsoleLogViewProps) {
   return (
     <div class={`${styles.consoleLogContainer} ${props.class}`}>
       <div class={styles.consoleLogHeader}>
-        <h4 class={styles.consoleLogTitle}>Developer Console</h4>
+        <h4 class={styles.consoleLogTitle}>{CRASH.log}</h4>
         <Controls onHide={props.onHide} />
       </div>
       <Sections />

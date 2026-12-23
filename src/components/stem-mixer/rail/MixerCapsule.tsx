@@ -56,7 +56,11 @@ export const MONITOR_NEEDS_MIC = 'Turn the mic on to hear yourself'
 export const MIC_BLOCKED =
   'Mic blocked. Allow it in the address bar, then press to try again.'
 
-// The mic manager's words for a refusal (mic-manager.ts classifyError).
+// The mic manager's words for a refusal (mic-errors.ts classifyError). It
+// reads English to know the kind, which holds on the website alone and while
+// those sentences stay English there: the app draws no capsule and gives the
+// mic's error in words of its own. Before the sentences become messages, hand
+// this the error's kind instead.
 const MIC_DENIED = /denied|not allowed|blocked/i
 
 export interface MixerCapsuleProps {

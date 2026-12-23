@@ -6,14 +6,15 @@
 import type { Component } from 'solid-js'
 import { createEffect, createMemo, createSignal, ErrorBoundary, For, on, onCleanup, onMount, Show, Suspense, untrack, } from 'solid-js'
 import { lazy } from 'solid-js'
-import { Dynamic, Portal } from 'solid-js/web'
+import { Dynamic } from 'solid-js/web'
 import { VerifyEmailBanner } from '@/components/account/VerifyEmailBanner'
 import { AppSidebar } from '@/components/AppSidebar'
 import { ComposeMobileToolbar } from '@/components/compose/ComposeMobileToolbar'
+import { CONTROL_NAMES } from '@/components/control-names.messages'
 import { DatabaseLifecycleNotice } from '@/components/DatabaseLifecycleNotice'
 import { FocusMode } from '@/components/FocusMode'
 import { HistoryCanvas } from '@/components/HistoryCanvas'
-import { Drum, Music, MusicBoard, MusicNote, PianoKeys, SlidersHorizontal, Split, Voice, X, } from '@/components/icons'
+import { Drum, Music, MusicBoard, MusicNote, PianoKeys, SlidersHorizontal, Split, } from '@/components/icons'
 import KeyboardShortcutOverlay from '@/components/KeyboardShortcutOverlay'
 import { LibraryModal } from '@/components/LibraryModal'
 import { MicHandoffPrompt } from '@/components/MicHandoffPrompt'
@@ -46,7 +47,6 @@ import { consumeRunParked, nativeShellApi, nativeSkipTarget, } from '@/stores/na
 import { AppNavTabs } from './components'
 import { BottomTabBar } from './components/mobile/BottomTabBar'
 import { SingingMobileStage } from './components/mobile/SingingMobileStage'
-import { useFocusTrap } from './lib/use-focus-trap'
 import { isNarrow, isPhoneStage } from './lib/use-viewport'
 import { installAutoResume } from './lib/uvr-auto-resume'
 
@@ -167,97 +167,6 @@ const NativeProgressPage: Component = NATIVE_PROGRESS
   ? () => <Dynamic component={nativeShellApi()?.progressPage} />
   : () => null
 
-const VoiceConstellationLoadingShell: Component<{ onClose: () => void }> = (
-  props,
-) => {
-  let dialog: HTMLDivElement | undefined
-  let closeButton: HTMLButtonElement | undefined
-  useFocusTrap(() => dialog, {
-    isOpen: () => true,
-    onClose: () => props.onClose(),
-    initialFocus: () => closeButton,
-  })
-
-  return (
-    <Portal>
-      <div
-        ref={dialog}
-        class={styles.voiceConstellationRouteCurtain}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="voice-constellation-loading-title"
-        tabindex="-1"
-      >
-        <div class={styles.voiceConstellationRouteCard}>
-          <span aria-hidden="true">
-            <Voice />
-          </span>
-          <div>
-            <h2 id="voice-constellation-loading-title">
-              Opening your voice constellation
-            </h2>
-            <p role="status" aria-live="polite">
-              Restoring your saved Voice Mirror history…
-            </p>
-          </div>
-          <button
-            ref={closeButton}
-            type="button"
-            onClick={() => props.onClose()}
-            aria-label="Cancel opening voice constellation"
-          >
-            <X />
-          </button>
-        </div>
-      </div>
-    </Portal>
-  )
-}
-
-const VoiceConstellationRouteError: Component<{ onClose: () => void }> = (
-  props,
-) => {
-  let dialog: HTMLDivElement | undefined
-  let closeButton: HTMLButtonElement | undefined
-  useFocusTrap(() => dialog, {
-    isOpen: () => true,
-    onClose: () => props.onClose(),
-    initialFocus: () => closeButton,
-  })
-
-  return (
-    <Portal>
-      <div
-        ref={dialog}
-        class={styles.voiceConstellationRouteCurtain}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="voice-constellation-load-error"
-        tabindex="-1"
-      >
-        <div class={styles.voiceConstellationRouteCard}>
-          <span aria-hidden="true">
-            <Voice />
-          </span>
-          <div>
-            <h2 id="voice-constellation-load-error">
-              The constellation could not open
-            </h2>
-            <p>Close this view and try again.</p>
-          </div>
-          <button
-            ref={closeButton}
-            type="button"
-            onClick={() => props.onClose()}
-            aria-label="Close voice constellation"
-          >
-            <X />
-          </button>
-        </div>
-      </div>
-    </Portal>
-  )
-}
 import './styles/guitar-practice.css'
 import './components/AppHeader.css'
 import { AuthModal } from '@/components/account/AuthModal'
@@ -307,6 +216,7 @@ import { PIANO_NIGHT_PATH } from '@/features/piano-night/route'
 import { usePlaybackController } from '@/features/playback/usePlaybackController'
 import type { BackingNote } from '@/features/playback/useSingingBacking'
 import { useSingingBacking } from '@/features/playback/useSingingBacking'
+import { shownOnCard } from '@/features/practice/result-card'
 import { provideSingDemoHost, singDemo, } from '@/features/practice/sing-demo-host'
 import { usePracticeController } from '@/features/practice/usePracticeController'
 import { SparklineChart } from '@/features/practice-intelligence/components/SparklineChart'
@@ -325,6 +235,7 @@ import type { TourHandoff } from '@/features/tours/room-tour'
 import { hasRoomTour, provideTourHandoff, startRoomTour, } from '@/features/tours/room-tour'
 import { TourChipHost } from '@/features/tours/TourChipHost'
 import { TourScreenHost } from '@/features/tours/TourScreenHost'
+import { VoiceConstellationLoadingShell, VoiceConstellationRouteError, } from '@/features/voice-constellation/ConstellationCurtain'
 import { leaveVoiceConstellation } from '@/features/voice-constellation/navigation'
 import { useVoiceConstellationIsolation } from '@/features/voice-constellation/useVoiceConstellationIsolation'
 import { bottomHudVisible } from '@/features/voice-control/hud-placement'
@@ -343,6 +254,7 @@ import { routeSuppressesAnnouncement } from '@/features/whats-new/whats-new-rele
 import { WhatsNewPage } from '@/features/whats-new/WhatsNewPage'
 import { clampLoopB, isSeekOutsideLoop, shouldLoopBack } from '@/lib/ab-loop'
 import { trackEvent } from '@/lib/analytics'
+import { APP_NOTICES } from '@/lib/app-notices.messages'
 import type { InstrumentType } from '@/lib/audio-engine'
 import { audioRegistry } from '@/lib/audio-registry'
 import { activateAudioPlayback } from '@/lib/audio-unlock'
@@ -401,7 +313,7 @@ import { exerciseEntered } from '@/stores/room-return-store'
 import type { SavedMidiSong } from '@/stores/saved-midi-songs-store'
 import { savedMidiSongs } from '@/stores/saved-midi-songs-store'
 import { getSession, setSelectedMelodyIds, templateToSession, userSession, } from '@/stores/session-store'
-import { CHARACTER_INFO, fontFamily, practiceScope, selectedCharacter, showHistoryPanel, showPracticeResultPopup, swipeNavEnabled, uiMode, VOCAL_RANGES, vocalRangePreset, } from '@/stores/settings-store'
+import { CHARACTER_INFO, fontFamily, practiceScope, selectedCharacter, showHistoryPanel, swipeNavEnabled, uiMode, VOCAL_RANGES, vocalRangePreset, } from '@/stores/settings-store'
 import { takeAddressedSheetKey } from '@/stores/singing-sheet-store'
 import { authModalMode, challengeStageLaunch, closeChallengeStage, closeSingingZen, openAuthModal, openSettingsSection, openSingingZen, setSingingSheetView, settingsSection, singingSheetView, singingZenLaunch, startEarDrill, triggerTargetFocus, } from '@/stores/ui-store'
 import { completionCount, recordActivity, startUsageTracking, usageMs, } from '@/stores/usage-store'
@@ -1391,11 +1303,9 @@ const AppShell: Component<AppProps> = (props) => {
         onBlocked: () => {
           const reason = localSaveNavigationReason()
           if (reason === null)
-            showNotification(
-              'Please wait while this take finishes saving on this device.',
-              'info',
-              { channel: 'voice-take-save' },
-            )
+            showNotification(APP_NOTICES.takeSaving, 'info', {
+              channel: 'voice-take-save',
+            })
           else showNotification(reason, 'info', { channel: 'local-save-held' })
         },
         onResolved,
@@ -1869,6 +1779,10 @@ const AppShell: Component<AppProps> = (props) => {
     sessionCurrentMelodyIndex,
   } = sessionSequencer
 
+  // Each result while its card is up, for what draws, closes or waits on it.
+  const resultCard = shownOnCard(practiceResult)
+  const summaryCard = shownOnCard(sessionSummary)
+
   // ── Auto-select melody for vocal range ──────────────────────
   // If the user is on the default session, auto-select the major scale
   // corresponding to their chosen vocal range preset (Soprano, Tenor, etc.)
@@ -1998,9 +1912,9 @@ const AppShell: Component<AppProps> = (props) => {
       resetGame: pianoPerformance.transport.stop,
     },
     modals: {
-      practiceResult,
+      practiceResult: resultCard,
       closePracticeResult: () => setPracticeResult(null),
-      sessionSummary,
+      sessionSummary: summaryCard,
       closeSessionSummary: () => setSessionSummary(null),
       showScaleBuilder,
       closeScaleBuilder: () => setShowScaleBuilder(false),
@@ -2626,7 +2540,7 @@ const AppShell: Component<AppProps> = (props) => {
     // transport, so an imported MIDI played at whatever BPM was already set
     // (the 60 default on a fresh session) — audibly wrong for the whole song.
     if (songBpm > 0) setBpm(songBpm)
-    showNotification(`Loaded "${name}" (${items.length} notes)`, 'success')
+    showNotification(APP_NOTICES.songLoaded(items.length, { name }), 'success')
   }
 
   const singingPicker = useMidiSongPicker<MelodyItem>({
@@ -3342,8 +3256,8 @@ const AppShell: Component<AppProps> = (props) => {
   // Result, summary and celebration modals own the screen after a run — which
   // is exactly when the usage gate tends to open. Queue behind them too.
   const resultSurfaceOpen = () =>
-    (showPracticeResultPopup() && practiceResult() !== null) ||
-    (showPracticeResultPopup() && sessionSummary() !== null) ||
+    resultCard() !== null ||
+    summaryCard() !== null ||
     celebrationData() !== null ||
     showSessionBrowser() ||
     showShortcutHelp() ||
@@ -3510,7 +3424,7 @@ const AppShell: Component<AppProps> = (props) => {
             target.focus()
           }}
         >
-          Skip to main content
+          {CONTROL_NAMES.skipToMain}
         </a>
         {/* The opening — MercuryPitch's curtain-up. Sits above the flow
             and the app (z 9500): both mount beneath it and are revealed
@@ -4785,245 +4699,251 @@ const AppShell: Component<AppProps> = (props) => {
           <ChallengeResultCard />
         </Suspense>
 
-        {/* Score overlay */}
-        <Show when={showPracticeResultPopup() && practiceResult() !== null}>
-          <div class={styles.overlay} onClick={closeScoreOverlay}>
-            <div
-              id="score-card"
-              onClick={(e) => {
-                e.stopPropagation()
-              }}
-            >
-              <button class={styles.overlayClose} onClick={closeScoreOverlay}>
-                &times;
-              </button>
-              <h2 id="score-title">Run Complete!</h2>
-              <div id="score-grade" class={scoreGrade()}>
-                {scoreLabel()}
-              </div>
-              <div id="score-pct">{practiceResult()!.score}%</div>
-              <div id="score-detail">
-                {practiceResult()!.noteCount} notes ·{' '}
-                {practiceResult()!.avgCents.toFixed(1)}¢ avg
-              </div>
-              <div id="score-stats">
-                <div class={styles.scoreStatPerfect}>
-                  <div class={styles.scoreStatValue}>
-                    {
-                      (noteResults() ?? []).filter(
-                        (r) => r.rating === 'perfect',
-                      ).length
-                    }
-                  </div>
-                  <div class={styles.scoreStatLabel}>Perfect</div>
-                </div>
-                <div class={styles.scoreStatExcellent}>
-                  <div class={styles.scoreStatValue}>
-                    {
-                      (noteResults() ?? []).filter(
-                        (r) => r.rating === 'excellent',
-                      ).length
-                    }
-                  </div>
-                  <div class={styles.scoreStatLabel}>Excellent</div>
-                </div>
-                <div class={styles.scoreStatGood}>
-                  <div class={styles.scoreStatValue}>
-                    {
-                      (noteResults() ?? []).filter((r) => r.rating === 'good')
-                        .length
-                    }
-                  </div>
-                  <div class={styles.scoreStatLabel}>Good</div>
-                </div>
-                <div class={styles.scoreStatOkay}>
-                  <div class={styles.scoreStatValue}>
-                    {
-                      (noteResults() ?? []).filter((r) => r.rating === 'okay')
-                        .length
-                    }
-                  </div>
-                  <div class={styles.scoreStatLabel}>Okay</div>
-                </div>
-                <div class={styles.scoreStatOff}>
-                  <div class={styles.scoreStatValue}>
-                    {
-                      (noteResults() ?? []).filter((r) => r.rating === 'off')
-                        .length
-                    }
-                  </div>
-                  <div class={styles.scoreStatLabel}>Off</div>
-                </div>
-              </div>
-              <div id="score-actions">
-                <button
-                  class={[styles.overlayBtn, 'primary'].join(' ')}
-                  onClick={() => {
-                    closeScoreOverlay()
-                    handleReset()
-                    handlePlay()
-                  }}
-                  aria-label="Try again"
-                  title="Try again"
-                >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <polyline points="1 4 1 10 7 10" />
-                    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
-                  </svg>{' '}
-                  Try Again
+        {/* The run's result card, the website's alone: its setting comes to a
+            phone with the account, and the Sing room says how a take went in
+            a sheet of its own. */}
+        {IS_NATIVE_BUILD ? null : (
+          <Show when={resultCard() !== null}>
+            <div class={styles.overlay} onClick={closeScoreOverlay}>
+              <div
+                id="score-card"
+                onClick={(e) => {
+                  e.stopPropagation()
+                }}
+              >
+                <button class={styles.overlayClose} onClick={closeScoreOverlay}>
+                  &times;
                 </button>
-                <button
-                  class={styles.overlayBtn}
-                  onClick={closeScoreOverlay}
-                  aria-label="Close"
-                  title="Close"
-                >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
+                <h2 id="score-title">Run Complete!</h2>
+                <div id="score-grade" class={scoreGrade()}>
+                  {scoreLabel()}
+                </div>
+                <div id="score-pct">{practiceResult()!.score}%</div>
+                <div id="score-detail">
+                  {practiceResult()!.noteCount} notes ·{' '}
+                  {practiceResult()!.avgCents.toFixed(1)}¢ avg
+                </div>
+                <div id="score-stats">
+                  <div class={styles.scoreStatPerfect}>
+                    <div class={styles.scoreStatValue}>
+                      {
+                        (noteResults() ?? []).filter(
+                          (r) => r.rating === 'perfect',
+                        ).length
+                      }
+                    </div>
+                    <div class={styles.scoreStatLabel}>Perfect</div>
+                  </div>
+                  <div class={styles.scoreStatExcellent}>
+                    <div class={styles.scoreStatValue}>
+                      {
+                        (noteResults() ?? []).filter(
+                          (r) => r.rating === 'excellent',
+                        ).length
+                      }
+                    </div>
+                    <div class={styles.scoreStatLabel}>Excellent</div>
+                  </div>
+                  <div class={styles.scoreStatGood}>
+                    <div class={styles.scoreStatValue}>
+                      {
+                        (noteResults() ?? []).filter((r) => r.rating === 'good')
+                          .length
+                      }
+                    </div>
+                    <div class={styles.scoreStatLabel}>Good</div>
+                  </div>
+                  <div class={styles.scoreStatOkay}>
+                    <div class={styles.scoreStatValue}>
+                      {
+                        (noteResults() ?? []).filter((r) => r.rating === 'okay')
+                          .length
+                      }
+                    </div>
+                    <div class={styles.scoreStatLabel}>Okay</div>
+                  </div>
+                  <div class={styles.scoreStatOff}>
+                    <div class={styles.scoreStatValue}>
+                      {
+                        (noteResults() ?? []).filter((r) => r.rating === 'off')
+                          .length
+                      }
+                    </div>
+                    <div class={styles.scoreStatLabel}>Off</div>
+                  </div>
+                </div>
+                <div id="score-actions">
+                  <button
+                    class={[styles.overlayBtn, 'primary'].join(' ')}
+                    onClick={() => {
+                      closeScoreOverlay()
+                      handleReset()
+                      handlePlay()
+                    }}
+                    aria-label="Try again"
+                    title="Try again"
                   >
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg>{' '}
-                  Close
-                </button>
-              </div>
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <polyline points="1 4 1 10 7 10" />
+                      <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+                    </svg>{' '}
+                    Try Again
+                  </button>
+                  <button
+                    class={styles.overlayBtn}
+                    onClick={closeScoreOverlay}
+                    aria-label="Close"
+                    title="Close"
+                  >
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <line x1="18" y1="6" x2="6" y2="18" />
+                      <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>{' '}
+                    Close
+                  </button>
+                </div>
 
-              <Show when={getSessionHistory().length > 0}>
-                <div id="score-history">
-                  <h3 class={styles.historyTitle}>Recent Progress</h3>
-                  <div class={styles.historyChart}>
-                    <For each={getSessionHistory().slice(0, 10)}>
-                      {(session) => (
-                        <div
-                          class={styles.historyBar}
-                          style={{ height: `${session.score}%` }}
-                          title={`Score: ${session.score}%`}
-                        />
-                      )}
-                    </For>
-                  </div>
-                  {/* Practice Intelligence trend insights */}
-                  {(() => {
-                    const scores = getRecentScores(20)
-                    if (scores.length < 1) return null
-                    const stats = computePracticeStats()
-                    const improvement = computeImprovementRate()
-                    const report = generateWeaknessReport()
-                    return (
-                      <div class={styles.trendSection}>
-                        <div class={styles.trendSparkline}>
-                          <SparklineChart
-                            data={scores}
-                            width={180}
-                            height={36}
+                <Show when={getSessionHistory().length > 0}>
+                  <div id="score-history">
+                    <h3 class={styles.historyTitle}>Recent Progress</h3>
+                    <div class={styles.historyChart}>
+                      <For each={getSessionHistory().slice(0, 10)}>
+                        {(session) => (
+                          <div
+                            class={styles.historyBar}
+                            style={{ height: `${session.score}%` }}
+                            title={`Score: ${session.score}%`}
                           />
-                        </div>
-                        <div class={styles.trendStats}>
-                          <span>
-                            {stats.sessionsThisWeek} session
-                            {stats.sessionsThisWeek !== 1 ? 's' : ''} this week
-                            · {stats.overallAvg}% avg
-                          </span>
-                          {improvement !== null && (
-                            <span
-                              classList={{
-                                [styles.trendUp]: improvement > 0,
-                                [styles.trendDown]: improvement < 0,
-                              }}
-                            >
-                              {improvement > 0
-                                ? '↑'
-                                : improvement < 0
-                                  ? '↓'
-                                  : '→'}{' '}
-                              {Math.abs(improvement).toFixed(1)} pts/week
+                        )}
+                      </For>
+                    </div>
+                    {/* Practice Intelligence trend insights */}
+                    {(() => {
+                      const scores = getRecentScores(20)
+                      if (scores.length < 1) return null
+                      const stats = computePracticeStats()
+                      const improvement = computeImprovementRate()
+                      const report = generateWeaknessReport()
+                      return (
+                        <div class={styles.trendSection}>
+                          <div class={styles.trendSparkline}>
+                            <SparklineChart
+                              data={scores}
+                              width={180}
+                              height={36}
+                            />
+                          </div>
+                          <div class={styles.trendStats}>
+                            <span>
+                              {stats.sessionsThisWeek} session
+                              {stats.sessionsThisWeek !== 1 ? 's' : ''} this
+                              week · {stats.overallAvg}% avg
                             </span>
+                            {improvement !== null && (
+                              <span
+                                classList={{
+                                  [styles.trendUp]: improvement > 0,
+                                  [styles.trendDown]: improvement < 0,
+                                }}
+                              >
+                                {improvement > 0
+                                  ? '↑'
+                                  : improvement < 0
+                                    ? '↓'
+                                    : '→'}{' '}
+                                {Math.abs(improvement).toFixed(1)} pts/week
+                              </span>
+                            )}
+                          </div>
+                          {report.weakPitches.length > 0 && (
+                            <div class={styles.weakNoteRow}>
+                              <For each={report.weakPitches.slice(0, 3)}>
+                                {(p) => (
+                                  <span
+                                    class={styles.weakNoteBadge}
+                                    title={`${p.avgDeviation}¢ avg deviation`}
+                                  >
+                                    {p.noteName} {p.avgDeviation}¢
+                                  </span>
+                                )}
+                              </For>
+                            </div>
                           )}
                         </div>
-                        {report.weakPitches.length > 0 && (
-                          <div class={styles.weakNoteRow}>
-                            <For each={report.weakPitches.slice(0, 3)}>
-                              {(p) => (
-                                <span
-                                  class={styles.weakNoteBadge}
-                                  title={`${p.avgDeviation}¢ avg deviation`}
-                                >
-                                  {p.noteName} {p.avgDeviation}¢
-                                </span>
-                              )}
-                            </For>
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })()}
-                </div>
-              </Show>
+                      )
+                    })()}
+                  </div>
+                </Show>
+              </div>
             </div>
-          </div>
-        </Show>
+          </Show>
+        )}
 
         <ScaleBuilder
           isOpen={showScaleBuilder()}
           onClose={() => setShowScaleBuilder(false)}
         />
 
-        <Show when={showPracticeResultPopup() && sessionSummary() !== null}>
-          <div class={styles.overlay} onClick={() => setSessionSummary(null)}>
-            <div
-              id="session-summary-card"
-              onClick={(e) => {
-                e.stopPropagation()
-              }}
-            >
-              <button
-                class={styles.overlayClose}
-                onClick={() => setSessionSummary(null)}
+        {IS_NATIVE_BUILD ? null : (
+          <Show when={summaryCard() !== null}>
+            <div class={styles.overlay} onClick={() => setSessionSummary(null)}>
+              <div
+                id="session-summary-card"
+                onClick={(e) => {
+                  e.stopPropagation()
+                }}
               >
-                &times;
-              </button>
-              <h2>Session Complete!</h2>
-              <p id="session-summary-name">{sessionSummary()!.name}</p>
-              <div id="session-summary-score">{sessionSummary()!.score}%</div>
-              <div id="session-summary-items">
-                {sessionSummary()!.items} items completed
-              </div>
-              <div id="score-actions">
                 <button
-                  class={[styles.overlayBtn, 'primary'].join(' ')}
-                  onClick={() => {
-                    setSessionSummary(null)
-                    showSessionPresetsLibrary()
-                  }}
-                >
-                  New Session
-                </button>
-                <button
-                  class={styles.overlayBtn}
+                  class={styles.overlayClose}
                   onClick={() => setSessionSummary(null)}
                 >
-                  Close
+                  &times;
                 </button>
+                <h2>Session Complete!</h2>
+                <p id="session-summary-name">{sessionSummary()!.name}</p>
+                <div id="session-summary-score">{sessionSummary()!.score}%</div>
+                <div id="session-summary-items">
+                  {sessionSummary()!.items} items completed
+                </div>
+                <div id="score-actions">
+                  <button
+                    class={[styles.overlayBtn, 'primary'].join(' ')}
+                    onClick={() => {
+                      setSessionSummary(null)
+                      showSessionPresetsLibrary()
+                    }}
+                  >
+                    New Session
+                  </button>
+                  <button
+                    class={styles.overlayBtn}
+                    onClick={() => setSessionSummary(null)}
+                  >
+                    Close
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        </Show>
+          </Show>
+        )}
 
         <Show when={showAdminContentStudio()}>
           <Suspense>
@@ -5183,9 +5103,15 @@ const AppShell: Component<AppProps> = (props) => {
           onClose={dismissCelebration}
         />
 
-        <Show when={showShortcutHelp()}>
-          <KeyboardShortcutOverlay onClose={() => setShowShortcutHelp(false)} />
-        </Show>
+        {/* The website's keys, voice control's among them: "?" opens nothing in
+            the app (useKeyboardShortcuts.ts). */}
+        {IS_NATIVE_BUILD ? null : (
+          <Show when={showShortcutHelp()}>
+            <KeyboardShortcutOverlay
+              onClose={() => setShowShortcutHelp(false)}
+            />
+          </Show>
+        )}
 
         <Show when={showSurvey()}>
           <UserSurveyModal

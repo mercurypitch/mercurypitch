@@ -612,40 +612,6 @@
   min-width: 0;
 }
 
-/* The group tabs, stood on end: one group a line, and a long name wraps.
-   They are SessionGroupTabs, whose classes are its own module's, so the list
-   reaches them by position: its root, each tab or tab wrapper, and the pill
-   inside a wrapper. */
-.groupList > div {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  margin: 0;
-  overflow-x: visible;
-}
-
-.groupList > div > * {
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.groupList > div > button,
-.groupList > div > div > div:first-child {
-  display: flex;
-  width: 100%;
-  min-height: var(--touch-target, 44px);
-  box-sizing: border-box;
-  font-size: 15px;
-  white-space: normal;
-}
-
-.groupList > div > div > div:first-child > button:first-child {
-  flex: 1 1 auto;
-  min-width: 0;
-  white-space: normal;
-  text-align: start;
-}
-
 /* ── Import a song (Stage 2, §6.1) ────────────────────────────
    The button heads the library and the studio; the line under it says what
    can be imported and what is left. Its sheets are the kit's Sheet, with
@@ -740,13 +706,12 @@
   min-width: 0;
 }
 
-/* On its side a phone is about 390 px tall, and a sheet's usual 68% of it
-   left the answer, Separate or Subscribe, under a scroll (review V4). There
-   the sheet may take the height the phone has, and its content sizes it. */
-@media (orientation: landscape) and (max-height: 500px) {
-  .importPanel {
-    --sheet-max-h: calc(100dvh - var(--safe-top, 0px) - 8px);
-  }
+/* A sheet's usual 68% of the screen left the answer, Separate or Subscribe,
+   under a scroll on a phone on its side (review V4), and on a small one held
+   upright. This one may take the height the phone has, and its content sizes
+   it. */
+.importPanel {
+  --sheet-max-h: calc(100dvh - var(--safe-top, 0px) - 8px);
 }
 
 .sheetText {

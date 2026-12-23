@@ -8,6 +8,7 @@
 // offset is cleared.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { withLocale } from '@/lib/i18n/testing'
 import { micManager } from '@/lib/mic-manager'
 import { setAudioRouteForTests } from '@/stores/audio-route-store'
 import { forgetLatencyMeasured, latencyMeasuredAt, measuredLine, recordLatencyMeasured, resetLatencyMeasured, } from './latency-measured'
@@ -86,5 +87,12 @@ describe('the day of the measurement', () => {
 
   it('reads as the mock writes it', () => {
     expect(measuredLine(DAY)).toBe('Measured 21 September 2026')
+  })
+
+  it('gives its message the day in the language the app shows', () => {
+    // No Spanish catalog is loaded here, so the day alone is Spanish.
+    expect(withLocale('es', () => measuredLine(DAY))).toBe(
+      'Measured 21 de septiembre de 2026',
+    )
   })
 })

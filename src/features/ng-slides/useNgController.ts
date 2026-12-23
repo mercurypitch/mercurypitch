@@ -24,6 +24,7 @@ import { createNgLines } from './merc-lines'
 import { NG_SPOKEN } from './merc-spoken'
 import type { NgController, NgTypes } from './ng-controller-contract'
 import { introLine, keepNgRun, planNgRun, resultLine, slideHeard, slideLine, summarize, } from './ng-run'
+import { NG_SLIDES } from './ng-slides.messages'
 import { useNgCapture } from './useNgCapture'
 
 export function useNgController(options: RoutineRunOptions = {}): NgController {
@@ -45,7 +46,7 @@ export function useNgController(options: RoutineRunOptions = {}): NgController {
       intro: introLine,
       afterArch: slideLine,
       result: resultLine,
-      chip: (slide, slides) => `Slide ${slide + 1} of ${slides}`,
+      chip: (slide, slides) => NG_SLIDES.chip(slides, { index: slide + 1 }),
     },
     merc: {
       states: {

@@ -1,49 +1,19 @@
 import { cardToPngBlob, datedFilename, shareCard, } from '@/features/mirror/card-renderer'
+import { SHARE_CARD } from './share-card.messages'
+import type { ProgressPitchPoint, ProgressPitchTrace, ProgressShareExportStatus, ProgressShareFact, ProgressShareMoment, } from './share-card-content'
+import { cleanText, describeCard, statusFor } from './share-card-content'
+
+/** The card's payload, for whoever draws a card with it. */
+export type {
+  ProgressPitchPoint,
+  ProgressPitchTrace,
+  ProgressShareExportStatus,
+  ProgressShareFact,
+  ProgressShareMoment,
+  ProgressShareOutcome,
+} from './share-card-content'
 
 export type ProgressShareFormat = 'square' | 'feed' | 'story'
-
-export interface ProgressShareFact {
-  /** Short measured value, for example `4 weeks` or `91%`. */
-  value: string
-  /** Plain-language meaning, for example `in a row` or `accuracy`. */
-  label: string
-}
-
-export interface ProgressPitchPoint {
-  /** Elapsed seconds (or another consistent real time unit). */
-  time: number
-  /** Measured MIDI pitch. `null` marks an unvoiced gap. */
-  pitch: number | null
-}
-
-export interface ProgressPitchTrace {
-  /**
-   * A real recorded trace. The renderer samples this to a bounded number of
-   * canvas segments; it never synthesizes a replacement trace.
-   */
-  points: readonly ProgressPitchPoint[]
-  /** Plain-language equivalent for the visual trace. */
-  description: string
-}
-
-/**
- * Semantic share payload. Callers own the evidence and wording: this module
- * deliberately does not import private badge, grant, or aggregate engines.
- */
-export interface ProgressShareMoment {
-  claim: string
-  facts: readonly ProgressShareFact[]
-  context?: string | null
-  period?: string | null
-  /** Privacy-safe by omission. A handle is rendered only when supplied. */
-  handle?: string | null
-  /** Omit when there is no real saved trace; no placeholder graph is drawn. */
-  trace?: ProgressPitchTrace | null
-  /** The line over the claim, drawn spaced out; "One moment" when absent. */
-  kicker?: string | null
-  /** The bare address at the foot (card-renderer.ts says why bare). */
-  site?: string | null
-}
 
 export interface ProgressShareAppearance {
   /** Optional same-origin production plate. The procedural fallback is safe. */
@@ -64,22 +34,6 @@ export interface ProgressShareRenderOptions extends ProgressShareAppearance {
   /** A same-origin picture (Merc) drawn between the claim and the facts in a
    *  trace's place, through the plate's loader; none if it fails to load. */
   mascotUrl?: string | null
-}
-
-export type ProgressShareOutcome =
-  | 'shared'
-  | 'downloaded'
-  | 'dismissed'
-  | 'failed'
-
-/** Ready to bind to a role=status/alert live region in the share composer. */
-export interface ProgressShareExportStatus {
-  outcome: ProgressShareOutcome
-  delivered: boolean
-  isError: boolean
-  role: 'status' | 'alert'
-  live: 'polite' | 'assertive'
-  message: string
 }
 
 export interface ProgressShareExportOptions {
@@ -194,10 +148,6 @@ const COLOR = {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value))
-}
-
-function cleanText(value: string | null | undefined): string {
-  return value?.trim() ?? ''
 }
 
 function loadPlate(url: string): Promise<HTMLImageElement | null> {
@@ -318,13 +268,19 @@ function drawBrand(
   ctx.fillText('Pitch', x + mercuryWidth, y)
 }
 
+/** A text's words, as a line may break between them. A no-break space after a
+ *  digit is not such a place: it holds a figure to its sign or its unit
+ *  ("88 %"). Any other one is, so a title pasted with them still wraps. */
+const wordsIn = (text: string): string[] =>
+  text.match(/(?:\d[\u00a0\u202f]|\S)+/gu) ?? []
+
 function wrapLines(
   ctx: CanvasRenderingContext2D,
   value: string,
   maxWidth: number,
   maxLines: number,
 ): string[] {
-  const words = cleanText(value).split(/\s+/).filter(Boolean)
+  const words = wordsIn(cleanText(value))
   if (words.length === 0) return []
   const lines: string[] = []
   let line = words[0]
@@ -341,7 +297,7 @@ function wrapLines(
   if (lines.length < maxLines) lines.push(line)
   if (lines.length > maxLines) lines.length = maxLines
 
-  const representedWords = lines.join(' ').split(/\s+/).length
+  const representedWords = wordsIn(lines.join(' ')).length
   if (representedWords < words.length && lines.length > 0) {
     const lastIndex = lines.length - 1
     let last = lines[lastIndex]
@@ -390,7 +346,7 @@ function drawClaim(
   ctx.font = '650 24px Inter, system-ui, sans-serif'
   const kicker = cleanText(moment.kicker)
   ctx.fillText(
-    spacedKicker(kicker === '' ? 'One moment' : kicker),
+    spacedKicker(kicker === '' ? SHARE_CARD.kicker : kicker),
     layout.side,
     layout.kickerY,
   )
@@ -691,70 +647,7 @@ export async function renderProgressShareCard(
 export function describeProgressShareMoment(
   moment: ProgressShareMoment,
 ): string {
-  const sections: string[] = []
-  const claim = cleanText(moment.claim)
-  if (claim !== '') sections.push(claim)
-  const context = cleanText(moment.context)
-  if (context !== '') sections.push(context)
-  const facts = moment.facts
-    .filter(
-      (fact) => cleanText(fact.value) !== '' && cleanText(fact.label) !== '',
-    )
-    .slice(0, 3)
-    .map((fact) => `${cleanText(fact.value)} ${cleanText(fact.label)}`)
-  if (facts.length > 0) sections.push(facts.join(', '))
-  if (drawableTrace(moment.trace) !== null) {
-    const traceDescription = cleanText(moment.trace?.description)
-    if (traceDescription !== '') sections.push(traceDescription)
-  }
-  const period = cleanText(moment.period)
-  if (period !== '') sections.push(period)
-  const handle = cleanText(moment.handle)
-  if (handle !== '') sections.push(`Shared as ${handle}`)
-  sections.push('Mercury Pitch Progress')
-  return sections.join('. ')
-}
-
-function statusFor(
-  outcome: Exclude<ProgressShareOutcome, 'failed'>,
-): ProgressShareExportStatus {
-  if (outcome === 'shared') {
-    return {
-      outcome,
-      delivered: true,
-      isError: false,
-      role: 'status',
-      live: 'polite',
-      message: 'Progress card shared.',
-    }
-  }
-  if (outcome === 'downloaded') {
-    return {
-      outcome,
-      delivered: true,
-      isError: false,
-      role: 'status',
-      live: 'polite',
-      message: 'Progress card downloaded.',
-    }
-  }
-  return {
-    outcome,
-    delivered: false,
-    isError: false,
-    role: 'status',
-    live: 'polite',
-    message: 'Share sheet closed. Nothing was shared or downloaded.',
-  }
-}
-
-const FAILED_STATUS: ProgressShareExportStatus = {
-  outcome: 'failed',
-  delivered: false,
-  isError: true,
-  role: 'alert',
-  live: 'assertive',
-  message: 'The progress card could not be exported. Please try again.',
+  return describeCard(moment, drawableTrace(moment.trace) !== null)
 }
 
 export async function shareProgressCardBlob(
@@ -772,15 +665,13 @@ export async function shareProgressCardBlob(
       blob,
       options.filename ?? datedFilename('mercurypitch-progress'),
       {
-        title: options.title ?? 'My Mercury Pitch progress',
-        text:
-          options.text ??
-          'One moment from my practice (mercurypitch.com/progress)',
+        title: options.title ?? SHARE_CARD.shareTitle,
+        text: options.text ?? SHARE_CARD.shareText,
       },
     )
     return statusFor(outcome)
   } catch {
-    return { ...FAILED_STATUS }
+    return statusFor('failed')
   }
 }
 
@@ -793,6 +684,6 @@ export async function exportProgressShareCard(
     const blob = await cardToPngBlob(canvas)
     return await shareProgressCardBlob(blob, options)
   } catch {
-    return { ...FAILED_STATUS }
+    return statusFor('failed')
   }
 }

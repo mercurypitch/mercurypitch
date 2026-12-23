@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { LEAP_BANK } from './banks'
 import { GRAVITY_SET } from './item-bank'
-import { countWord, listWords, narrowBank, narrowDegreeSet, resolveEarSubset, subsetAnswers, subsetLine, subsetRatingLine, } from './subsets'
+import { listWords, narrowBank, narrowDegreeSet, resolveEarSubset, subsetAnswers, subsetLine, subsetRatingLine, } from './subsets'
 
 const PERFECT_AND_TRITONE = ['leap:P4', 'leap:TT', 'leap:P5', 'leap:P8']
 
@@ -120,19 +120,14 @@ describe("the bench's words for a set", () => {
       'Only P4, TT, P5 and P8 this time, four of the twelve.',
     )
     expect(subsetLine(['3/4', '6/8'], 5, 'metres')).toBe(
-      'Only 3/4 and 6/8 this time, two of the five metres.',
+      'Only 3/4 and 6/8 this time, two of the five meters.',
     )
     expect(subsetRatingLine('Leap')).toBe(
       'Rated on their own: your Leap rating stays as it is.',
     )
   })
 
-  it('counts and lists in words', () => {
-    expect([countWord(2), countWord(15), countWord(16)]).toEqual([
-      'two',
-      'fifteen',
-      '16',
-    ])
+  it('lists in words', () => {
     expect(listWords(['triplets', 'sixteenths'], 'or')).toBe(
       'triplets or sixteenths',
     )

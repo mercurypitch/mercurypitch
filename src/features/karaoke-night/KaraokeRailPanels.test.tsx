@@ -69,6 +69,10 @@ vi.mock('@/stores/uvr-store', () => ({
   uvrProcessingMode: () => store.mode,
 }))
 vi.mock('./demo-song', () => ({ isDemoSessionId: () => false }))
+// The shared file-to-session workflow: it hashes the file, so the song can
+// be sent and backed up (uvr-song-preparation.test.ts pins that half).
+const preparation = vi.hoisted(() => ({ prepareUvrSong: vi.fn() }))
+vi.mock('@/lib/uvr-song-preparation', () => preparation)
 vi.mock('./funnel', () => ({ trackKaraoke: vi.fn() }))
 
 // The real modal drags WebRTC signaling and the bundle machinery in; the
@@ -506,5 +510,106 @@ describe('the other device, while it is actually there', () => {
 
     expect(syncStore.setSyncCodeToJoin).not.toHaveBeenCalled()
     expect(syncUi.openSyncModal).not.toHaveBeenCalled()
+  })
+})
+
+describe('a song the singer brings in', () => {
+  // The owner's phone, Dec 2026: a song separated here was saved with no
+  // hash, so Send to device listed nothing. The rail now goes through the
+  // workflow every other upload surface uses.
+  const pick = (container: HTMLElement, file: File): void => {
+    const input = container.querySelector('input.kn-file-input')
+    fireEvent.change(input!, { target: { files: [file] } })
+  }
+  const file = new File(['audio'], 'Tonight.mp3', { type: 'audio/mpeg' })
+
+  beforeEach(() => {
+    preparation.prepareUvrSong.mockReset()
+  })
+
+  it('is separated through the shared workflow, never a session of its own', async () => {
+    preparation.prepareUvrSong.mockResolvedValue({
+      status: 'completed',
+      sessionId: 'uvr-new',
+    })
+    const { container } = render(() => <KaraokeRailPanels {...railProps} />)
+
+    pick(container, file)
+
+    await waitFor(() =>
+      expect(preparation.prepareUvrSong).toHaveBeenCalledWith(
+        file,
+        expect.objectContaining({ mode: 'local' }),
+      ),
+    )
+    const uvrStore = await import('@/stores/uvr-store')
+    expect(vi.mocked(uvrStore.startUvrSession)).not.toHaveBeenCalled()
+  })
+
+  it("shows the workflow's refusal under the card", async () => {
+    preparation.prepareUvrSong.mockResolvedValue({
+      status: 'error',
+      message: 'That file is too large for on-device separation.',
+    })
+    const { container } = render(() => <KaraokeRailPanels {...railProps} />)
+
+    pick(container, file)
+
+    await waitFor(() =>
+      expect(container.querySelector('.kn-error')).toHaveTextContent(
+        'That file is too large for on-device separation.',
+      ),
+    )
+  })
+
+  it('opens a song already in the library rather than separating it again', async () => {
+    preparation.prepareUvrSong.mockResolvedValue({
+      status: 'existing',
+      sessionId: 'uvr-old',
+    })
+    const { container } = render(() => <KaraokeRailPanels {...railProps} />)
+    const notifications = await import('@/stores/notifications-store')
+
+    pick(container, file)
+
+    await waitFor(() =>
+      expect(vi.mocked(notifications.showNotification)).toHaveBeenCalledWith(
+        'That song is already in your library.',
+        'info',
+      ),
+    )
+  })
+
+  it('is busy from the pick, and Cancel stops the workflow', async () => {
+    let signal: AbortSignal | undefined
+    preparation.prepareUvrSong.mockImplementation(
+      (_file: File, options: { signal?: AbortSignal }) => {
+        signal = options.signal
+        return new Promise((resolve) => {
+          if (options.signal?.aborted === true) resolve({ status: 'cancelled' })
+          options.signal?.addEventListener('abort', () =>
+            resolve({ status: 'cancelled' }),
+          )
+        })
+      },
+    )
+    const { container } = render(() => <KaraokeRailPanels {...railProps} />)
+
+    pick(container, file)
+
+    // While the file is hashed there is no session yet, and the card says
+    // it is working all the same.
+    const cancel = await waitFor(() => {
+      const button = container.querySelector('.kn-cancel')
+      expect(button).not.toBeNull()
+      return button!
+    })
+    expect(screen.getByText('Separating…')).toBeInTheDocument()
+    await waitFor(() => expect(signal).toBeDefined())
+    fireEvent.click(cancel)
+    expect(signal?.aborted).toBe(true)
+    await waitFor(() =>
+      expect(container.querySelector('.kn-cancel')).toBeNull(),
+    )
   })
 })

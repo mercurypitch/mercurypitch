@@ -26,6 +26,7 @@ import { createSignal, untrack } from 'solid-js'
 import { loadPitchAnalysisFromDb } from '@/db/services/session-pitch-analysis-service'
 import type { MercurySingCandidateView, MercurySingHost, MercurySingLibraryEntry, MercurySingStatus, } from '@/features/mercury-sing/mercury-sing-engine'
 import { showNotification } from '@/stores/notifications-store'
+import { KARAOKE_FIND } from './karaoke-find.messages'
 import type { KaraokeNotesState, NotesFailure, NotesHold, } from './karaoke-notes-reader'
 import { markFindOpened } from './karaoke-notes-wanted'
 import type { RoomSong } from './karaoke-room-library'
@@ -42,12 +43,24 @@ export type {
 
 /** What the sheet says under its title, by the engine's state. */
 export const FIND_STATUS: Record<MercurySingStatus, string> = {
-  starting: 'Getting the microphone ready.',
-  listening: 'Sing a bit of any song in the list, any part.',
-  quiet: 'Stopped listening when the singing stopped.',
-  'mic-denied': 'Merc needs the microphone to hear you.',
-  'no-library': 'There are no songs to listen for yet.',
-  launching: 'Joining you.',
+  get starting() {
+    return KARAOKE_FIND.starting
+  },
+  get listening() {
+    return KARAOKE_FIND.listening
+  },
+  get quiet() {
+    return KARAOKE_FIND.quiet
+  },
+  get 'mic-denied'() {
+    return KARAOKE_FIND.micDenied
+  },
+  get 'no-library'() {
+    return KARAOKE_FIND.noSongs
+  },
+  get launching() {
+    return KARAOKE_FIND.joining
+  },
 }
 
 /**
@@ -59,12 +72,6 @@ export function holdsMic(status: MercurySingStatus): boolean {
     status === 'starting' || status === 'listening' || status === 'launching'
   )
 }
-
-/** What the sheet says under a song nothing will read the notes of. */
-export const TURN_NOTES_ON = 'Turn its notes on once to find it by singing'
-
-/** What it says under a song whose notes hold no singing to find it by. */
-export const NO_SINGING = 'No singing found in it to find it by'
 
 /**
  * What a listening's fingerprinting found of a song it could not
@@ -83,13 +90,19 @@ export interface ListeningNow {
 }
 
 /** Each failed read, as the sheet says it. */
-const FAILED_WORDS: Record<NotesFailure, string> = {
-  'too-long': 'Too long for this phone to find',
-  'no-notes': NO_SINGING,
-  'no-vocal': 'Could not be read',
-  // The stage reads it, decoded whole where it fits, when its notes go on.
-  'no-stream': TURN_NOTES_ON,
-  unreadable: 'Could not be read',
+function failedWords(why: NotesFailure): string {
+  switch (why) {
+    case 'too-long':
+      return KARAOKE_FIND.tooLong
+    case 'no-notes':
+      return KARAOKE_FIND.noSinging
+    // The stage reads it, decoded whole where it fits, when its notes go on.
+    case 'no-stream':
+      return KARAOKE_FIND.turnNotesOn
+    case 'no-vocal':
+    case 'unreadable':
+      return KARAOKE_FIND.unreadable
+  }
 }
 
 /**
@@ -99,13 +112,13 @@ const FAILED_WORDS: Record<NotesFailure, string> = {
 function waitingWords(hold: NotesHold | null): string {
   switch (hold) {
     case 'find':
-      return 'Gets ready when you stop singing'
+      return KARAOKE_FIND.readyAfterSinging
     case 'capture':
-      return 'Gets ready when the microphone is free'
+      return KARAOKE_FIND.readyAfterMic
     case 'playing':
-      return 'Gets ready when the song is paused'
+      return KARAOKE_FIND.readyAfterSong
     default:
-      return 'Getting ready to find'
+      return KARAOKE_FIND.willReady
   }
 }
 
@@ -121,21 +134,19 @@ export function notReadyWords(
   now: ListeningNow,
 ): string {
   if (notes.kind === 'reading') {
-    return `Getting ready to find, ${notes.percent}%`
+    return KARAOKE_FIND.readying({ percent: `${notes.percent}%` })
   }
-  if (notes.kind === 'failed') return FAILED_WORDS[notes.why]
+  if (notes.kind === 'failed') return failedWords(notes.why)
   // Its notes are there and too few: the room reads it no more.
-  if (now.miss === 'too-few') return NO_SINGING
+  if (now.miss === 'too-few') return KARAOKE_FIND.noSinging
   // Not looked at yet by this listening: its notes may be there.
   if (now.fingerprinting && now.miss === null) {
-    return notes.kind === 'idle'
-      ? 'Looking for its notes'
-      : 'Getting ready to find'
+    return notes.kind === 'idle' ? KARAOKE_FIND.looking : KARAOKE_FIND.willReady
   }
   if (notes.kind === 'waiting') return waitingWords(now.hold)
-  if (notes.kind === 'idle') return TURN_NOTES_ON
+  if (notes.kind === 'idle') return KARAOKE_FIND.turnNotesOn
   // Read, or its notes kept, after this listening looked: the next finds it.
-  return 'Ready to find when you listen again'
+  return KARAOKE_FIND.readyNext
 }
 
 export interface RoomFindInput {
@@ -159,9 +170,15 @@ export function roomFindHost(input: RoomFindInput): MercurySingHost {
     songs: async () => {
       await input.seeded().catch(() => undefined)
       input.listening?.()
-      return input
-        .songs()
-        .map((song) => ({ sessionId: song.sessionId, name: song.title }))
+      // The sheet lists them for as long as it listens, so a name is read
+      // off its song each time: one without a name is called so in the
+      // language the app is in (karaoke-room-library.ts).
+      return input.songs().map((song) => ({
+        sessionId: song.sessionId,
+        get name() {
+          return song.title
+        },
+      }))
     },
     fingerprint: async (song) => {
       const saved = await loadPitchAnalysisFromDb(song.sessionId)
@@ -247,7 +264,7 @@ export function createRoomFind(deps: RoomFindDeps): RoomFind {
         (row) => row.sessionId === sessionId,
       )
       if (song === undefined) {
-        showNotification('That song is not in the room any more.', 'info')
+        showNotification(KARAOKE_FIND.songGone, 'info')
         return
       }
       deps.play(song, startAtSec)
