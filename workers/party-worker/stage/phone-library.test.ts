@@ -1,0 +1,205 @@
+import 'fake-indexeddb/auto'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { DexieAdapter, MERCURY_PITCH_DB_NAME, } from '@/db/adapters/dexie-adapter'
+import type { DbEntity } from '@/db/types'
+import { listLibrary, readLibrarySong } from './phone-library'
+
+const bytes = (length: number, fill: number) =>
+  new Uint8Array(length).fill(fill)
+const measure = () => Promise.reject(new Error('not needed'))
+const onProgress = () => undefined
+
+/** Rows as the app itself writes them, through its own database code. */
+async function appKeeps(
+  rows: Record<string, Record<string, unknown>[]>,
+): Promise<void> {
+  const app = new DexieAdapter()
+  for (const [table, entries] of Object.entries(rows)) {
+    const repository = app.getRepository<DbEntity>(table)
+    for (const entry of entries) await repository.create(entry as never)
+  }
+  app.close()
+}
+
+const session = (id: string, more: Record<string, unknown> = {}) => ({
+  appSessionId: id,
+  userId: 'someone',
+  status: 'completed',
+  progress: 100,
+  fileHash: `fingerprint-of-${id}`,
+  originalFileName: `${id}.mp3`,
+  originalFileSize: 1,
+  originalFileType: 'audio/mpeg',
+  processingMode: 'server',
+  stemMetaJson: JSON.stringify({ instrumental: { duration: 201.5 } }),
+  ...more,
+})
+const stem = (
+  sessionId: string,
+  stemType = 'instrumental',
+  mimeType = 'audio/mp4',
+) => ({
+  sessionId,
+  stemType,
+  mimeType,
+  data: bytes(400, 7).buffer,
+  size: 400,
+  fileName: 'stem',
+})
+
+// The app's database code asks the window for its ids.
+vi.stubGlobal('window', globalThis)
+
+afterEach(async () => {
+  await new Promise((resolve) => {
+    const request = indexedDB.deleteDatabase(MERCURY_PITCH_DB_NAME)
+    request.onsuccess = resolve
+  })
+})
+
+describe('the songs on this phone', () => {
+  it('lists what can be sung, newest first and each once', async () => {
+    await appKeeps({
+      uvrSessions: [
+        session('older song', { appCreatedAt: 1000 }),
+        session('newer song', { appCreatedAt: 2000 }),
+        session('same again', {
+          appCreatedAt: 3000,
+          fileHash: 'fingerprint-of-older song',
+          originalFileName: 'Older song.wav',
+        }),
+        session('still separating', { status: 'processing' }),
+        session('voice only'),
+        session('an example', { provider: 'examples' }),
+      ],
+      uvrStemBlobs: [
+        stem('older song'),
+        stem('newer song'),
+        stem('same again'),
+        stem('still separating'),
+        stem('voice only', 'vocal'),
+        stem('an example'),
+      ],
+      uvrSessionLyrics: [
+        {
+          sessionId: 'newer song',
+          text: '[00:01.00]One',
+          format: 'lrc',
+          filename: 'l',
+        },
+        { sessionId: 'same again', text: 'One', format: 'txt', filename: 'l' },
+      ],
+    })
+    expect(await listLibrary()).toEqual([
+      {
+        id: 'fingerprint-of-older song',
+        title: 'Older song',
+        duration: 201.5,
+        hasLyrics: false,
+      },
+      {
+        id: 'fingerprint-of-newer song',
+        title: 'newer song',
+        duration: 201.5,
+        hasLyrics: true,
+      },
+    ])
+  })
+
+  it('is empty where the app never ran, and leaves no database behind', async () => {
+    expect(await listLibrary()).toEqual([])
+    expect(await readLibrarySong('any song', { measure, onProgress })).toBe(
+      'not_here',
+    )
+    const names = (await indexedDB.databases()).map(({ name }) => name)
+    expect(names).not.toContain(MERCURY_PITCH_DB_NAME)
+  })
+
+  it('gives the TV the sound, the chosen words and the corrected melody', async () => {
+    await appKeeps({
+      uvrSessions: [session('my song')],
+      uvrStemBlobs: [stem('my song')],
+      uvrSessionLyrics: [
+        {
+          sessionId: 'my song',
+          text: '[00:01.00]As imported',
+          format: 'lrc',
+          filename: 'l',
+          activeVersionKind: 'edited',
+          versionsJson: JSON.stringify([
+            { kind: 'imported', text: '[00:01.00]As imported', createdAt: 1 },
+            { kind: 'edited', text: '[00:02.00]As corrected', createdAt: 2 },
+          ]),
+        },
+      ],
+      offlinePitchAnalysis: [
+        {
+          fileHash: 'session:my song',
+          analysisResultsJson: '[]',
+          lrcLinesJson: '[]',
+          segmentedNotesJson: JSON.stringify([
+            { midi: 60, startSec: 2, endSec: 3 },
+          ]),
+          editLayerJson: 'not json',
+        },
+      ],
+    })
+    const encode = vi.fn()
+    const read = await readLibrarySong('fingerprint-of-my song', {
+      measure,
+      onProgress,
+      encode,
+    })
+    if (typeof read === 'string') throw new Error(read)
+    expect(read).toMatchObject({
+      id: 'fingerprint-of-my song',
+      title: 'my song',
+      mime: 'audio/mp4',
+      stage: { duration: 201.5 },
+    })
+    expect(new Uint8Array(read.audio)).toEqual(bytes(400, 7))
+    expect(encode).not.toHaveBeenCalled()
+    expect(JSON.stringify(read.stage)).toContain('corrected')
+    expect(JSON.stringify(read.stage)).not.toContain('imported')
+    expect(read.stage.notes).toHaveLength(1)
+  })
+
+  it('packs a separated song’s WAV, says how far it is, or that it can’t', async () => {
+    await appKeeps({
+      uvrSessions: [session('my song', { stemMetaJson: undefined })],
+      uvrStemBlobs: [stem('my song', 'instrumental', 'audio/wav')],
+    })
+    const progress: number[] = []
+    const read = await readLibrarySong('fingerprint-of-my song', {
+      measure: async (audio) => audio.size,
+      onProgress: (ratio) => progress.push(ratio),
+      encode: async (_wav, options) => {
+        options?.onProgress?.({ ratio: 0.5 })
+        return bytes(40, 1)
+      },
+    })
+    expect(read).toMatchObject({ mime: 'audio/mp4', stage: { duration: 40 } })
+    expect(progress).toEqual([0.5])
+    expect(
+      await readLibrarySong('fingerprint-of-my song', {
+        measure,
+        onProgress,
+        encode: () => Promise.reject(new Error('too old')),
+      }),
+    ).toBe('not_packed')
+  })
+
+  it('lets the app upgrade its database afterwards', async () => {
+    await appKeeps({ uvrSessions: [session('my song')] })
+    await listLibrary()
+    const upgraded = await new Promise((resolve) => {
+      const request = indexedDB.open(MERCURY_PITCH_DB_NAME, 9999)
+      request.onsuccess = () => {
+        request.result.close()
+        resolve('yes')
+      }
+      request.onblocked = () => resolve('blocked')
+    })
+    expect(upgraded).toBe('yes')
+  })
+})

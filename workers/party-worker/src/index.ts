@@ -3,8 +3,9 @@
 // ============================================================
 //
 // Serves the TV page (/tv), the phone page (/P/<code>, and /H/<code>/<token>
-// for the TV's host code) and the party API. Start it with `pnpm dev:party`
-// and open http://<this PC's LAN address>:8791/tv on the TV.
+// for the TV's host code) and the party API (/api/party). Everything else it
+// has is under /party/, so it can share an address with the app. Start it with
+// `pnpm dev:party` and open http://<this PC's LAN address>:8791/tv on the TV.
 
 import type { PartyEnv } from './env'
 import { addressKey } from './limits'
@@ -118,15 +119,21 @@ export default {
     const url = new URL(request.url)
     const path = url.pathname
     if (path === '/api/party') return createPartyRoom(request, env)
+    const page = (at: string): Promise<Response> =>
+      env.ASSETS.fetch(new Request(new URL(at, url), request))
     const match = PARTY_PATH.exec(path)
     if (match !== null)
       return toPartyRoom(request, env, match[1] ?? '', match[2])
-    if (path.startsWith('/P/') || path.startsWith('/H/')) {
-      // One phone page; it reads the code (and a host token) from its path.
-      return env.ASSETS.fetch(new Request(new URL('/', url), request))
-    }
-    // The page that tries a list of videos on a TV: a tool, not for guests.
-    if (path.startsWith('/check') && url.searchParams.get('debug') !== '1') {
+    if (path === '/tv') return page('/party/tv')
+    // One phone page; it reads the code (and a host token) from its path. On
+    // an address of the party's own, / asks for the code.
+    if (path === '/' || path.startsWith('/P/') || path.startsWith('/H/'))
+      return page('/party/')
+    // The page that tries out a TV: a tool, not for guests.
+    if (
+      path.startsWith('/party/check') &&
+      url.searchParams.get('debug') !== '1'
+    ) {
       return new Response('Not found', { status: 404 })
     }
     return env.ASSETS.fetch(request)
