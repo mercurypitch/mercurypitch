@@ -7,6 +7,7 @@
 
 import type { ClientMessage, PublicItem, PublicPlayed, PublicState, } from '../src/protocol'
 import { sameMedia } from '../src/protocol'
+import { setList, setListLine } from '../src/set-list'
 import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
 import { hasSong, isStranded, retry, tripText } from './guest-songs'
@@ -290,6 +291,21 @@ function renderPeople(state: PublicState): void {
   const end = byId('end')
   end.hidden = !host
   end.textContent = isArmed('end') ? 'Tap again to end the party' : 'End party'
+}
+
+/** After the party: who sang what. */
+export function renderSetList(): void {
+  const songs = setList(phone.party)
+  setText('set-count', setListLine(songs))
+  setHtml(
+    'set-list',
+    songs
+      .map(
+        (item) =>
+          `<li class="item${isMine(item) ? ' is-mine' : ''}"><div class="row">${songText(item, '')}</div></li>`,
+      )
+      .join(''),
+  )
 }
 
 export function renderParty(): void {

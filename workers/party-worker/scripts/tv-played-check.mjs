@@ -370,6 +370,41 @@ try {
       () => check('a hidden TV page pauses the party', true),
       () => check('a hidden TV page pauses the party', false),
     )
+  // The end: every screen shows who sang what, the interrupted song included.
+  await host.click('#end')
+  await host.click('#end')
+  await tv.waitForFunction(
+    () => document.body.className.includes('screen-ended'),
+    null,
+    { timeout: 5000 },
+  )
+  await host.waitForFunction(
+    () => !document.getElementById('gone').hidden,
+    null,
+    { timeout: 5000 },
+  )
+  const rowsOf = (page) =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('#set-list li')].map((row) =>
+        row.innerText.replace(/\s+/g, ' ').trim(),
+      ),
+    )
+  const good = {
+    title: await tv.textContent('#ended-title'),
+    line: await tv.textContent('#ended-count'),
+    tv: await rowsOf(tv),
+    phone: await rowsOf(host),
+  }
+  check(
+    'the end shows tonight’s songs on the TV and on the phones',
+    good.title === 'Good night' &&
+      good.tv.length > 0 &&
+      good.tv.length === good.phone.length &&
+      good.line.startsWith(`${good.tv.length} song`),
+    good,
+  )
+  await tv.screenshot({ path: `${OUT}/tv-1920-8-good-night.png` })
+  await host.screenshot({ path: `${OUT}/phone-360-good-night.png` })
   for (const c of [tvCtx, hostCtx, guestCtx, thirdCtx]) await c.close()
 } catch (error) {
   fails.push(

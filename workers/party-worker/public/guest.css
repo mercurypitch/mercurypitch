@@ -678,3 +678,16 @@ button.row:active {
 .trip button {
   flex: none;
 }
+
+/* ── After the party ──────────────────────────────────────────── */
+
+.set-count {
+  margin: 2rem 0 0.5rem;
+  font-weight: 700;
+}
+.set-count:empty {
+  display: none;
+}
+.set-list {
+  text-align: left;
+}

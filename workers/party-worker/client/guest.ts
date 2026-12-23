@@ -13,7 +13,7 @@ import { byId, connectParty, formatCode, randomHex, setText, store, } from './co
 import { bindAdd, onAddResult, renderAdd, setAddStatus } from './guest-add'
 import { bindSongs, mySongIds, onAnswer, onWant } from './guest-songs'
 import { phone } from './guest-state'
-import { onPartyClick, renderParty } from './guest-view'
+import { onPartyClick, renderParty, renderSetList } from './guest-view'
 
 type Section = 'join' | 'name' | 'party' | 'gone'
 
@@ -60,6 +60,7 @@ function show(section: Section): void {
 function showGone(text: string): void {
   show('gone')
   setText('gone-text', text)
+  renderSetList()
 }
 
 // ── Joining ──────────────────────────────────────────────────

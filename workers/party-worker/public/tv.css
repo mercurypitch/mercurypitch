@@ -219,6 +219,48 @@ p {
   display: none;
 }
 
+/* Good night: who sang what. */
+.set-list {
+  width: 46vw;
+  margin: 1vw 0 2vw;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.set-list:empty {
+  display: none;
+}
+.set-list.is-long {
+  width: 78vw;
+  column-count: 2;
+  column-gap: 4vw;
+}
+.set-list li {
+  display: flex;
+  align-items: baseline;
+  padding: 0.35vw 0;
+  break-inside: avoid;
+}
+.set-list .who {
+  flex: none;
+  width: 30%;
+  margin-right: 1vw;
+  overflow: hidden;
+  font-size: 1.5vw;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.set-list .what {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1.4vw;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ink-2);
+}
+
 .player-box {
   visibility: hidden;
   position: absolute;
