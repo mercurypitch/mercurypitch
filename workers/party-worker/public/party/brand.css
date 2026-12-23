@@ -175,6 +175,13 @@
   height: 100%;
   transform: translateY(115%);
 }
+.orb-water {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
 /* Two pictures side by side go round for ever. The threads in them begin a
    little under the waterline. */
 .orb-liquid {
@@ -188,7 +195,7 @@
     url('/party/orb/water.webp') 0 0 / 50% 100% repeat-x;
   animation: orb-flow 16s linear infinite;
 }
-.orb-liquid.is-gold {
+.is-gold .orb-liquid {
   background:
     linear-gradient(#bd7212, rgba(189, 114, 18, 0) 24%),
     url('/party/orb/water-gold.webp') 0 0 / 50% 100% repeat-x;
