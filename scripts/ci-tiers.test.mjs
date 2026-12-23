@@ -235,6 +235,52 @@ test('a pull request runs the @smoke set, built the way the full suite is built'
   )
 })
 
+test("a pull request walks the phone's first screens in the build a TestFlight tag gets", () => {
+  const { jobs } = readYaml(GATE)
+  const walk = jobs['mercurypitch-browser']
+  assert.ok(walk, `${GATE} has no mercurypitch-browser job`)
+
+  assert.equal(runsOn(walk, gateContext('pull_request')), true)
+  assert.equal(runsOn(walk, gateContext('push')), true)
+  assert.equal(
+    runsOn(walk, gateContext('pull_request', NO_SCOPE)),
+    false,
+    'the walk runs on a pull request that cannot affect the app',
+  )
+
+  const at = (name) => walk.steps.findIndex((step) => step.name === name)
+  const build = at('Build the store contents')
+  const opened = at('Walk the first screens')
+  assert.ok(
+    build !== -1 && at('Install Chromium') !== -1,
+    'no build or browser',
+  )
+  assert.ok(
+    opened > build && opened > at('Install Chromium'),
+    'walked too early',
+  )
+  assert.match(walk.steps[opened].run, /mercury-pitch-app walk$/)
+
+  // The store column on the dev worker, which is what no variable asks for.
+  // The walk must never open a build that names the production worker.
+  assert.equal(walk.env, undefined)
+  assert.equal(walk.steps[build].env, undefined)
+  assert.equal(
+    walk.steps[build].run,
+    jobs.mercurypitch.steps.find(
+      (step) => step.name === 'Build the store contents',
+    ).run,
+  )
+  assert.doesNotMatch(JSON.stringify(walk), /production/)
+
+  // A failed walk is judged from its pictures and trace.
+  const kept = walk.steps.find((step) =>
+    /upload-artifact/.test(step.uses ?? ''),
+  )
+  assert.equal(kept.if, 'failure()')
+  assert.equal(kept.with.path, walk.steps[opened].env.MERCURYPITCH_WALK_RESULTS)
+})
+
 test('PR Gate waits for every other job, and only for jobs that exist', () => {
   const { jobs } = readYaml(GATE)
   const needs = [jobs.gate.needs].flat()
@@ -539,15 +585,19 @@ test("a pull request's own changes still set its scope", () => {
   assert.equal(preview.deploy, 'true')
 })
 
-// The Beside Cue browser jobs install their browser the same way, so a change
-// to the install alone must run them too, not only MercuryPitch's.
+// The Beside Cue browser jobs and the native app's walk install their browser
+// the same way, so a change to the install alone must run them too, not only
+// MercuryPitch's.
 for (const path of [
   '.github/actions/install-browser/action.yml',
   'scripts/install-ci-browser.mjs',
 ]) {
   test(`a change to the browser install scopes every browser job: ${path}`, () => {
     const { gate } = scopePullRequest({ [path]: 'changed\n' })
-    assert.deepEqual([gate.root, gate.beside], ['true', 'true'])
+    assert.deepEqual(
+      [gate.root, gate.beside, gate.mercurypitch],
+      ['true', 'true', 'true'],
+    )
   })
 }
 
