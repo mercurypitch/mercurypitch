@@ -146,17 +146,20 @@ describe('a gold shell', () => {
     const steep = linesOf('willow').filter(isSteep)
     const up = steep.filter(({ down }) => down < 0)
     expect(up.length).toBeGreaterThan(10)
-    expect(up.every(({ life }) => life === 0.5)).toBe(true)
+    expect(up.every(({ life }) => life < 0.7)).toBe(true)
     // Those that make an arch stay.
     const wide = linesOf('willow').filter(({ aside }) => aside > 0.4)
     expect(wide.every(({ life }) => life > 0.8)).toBe(true)
   })
 
-  it('has no gap down its middle, and nothing drops through that', () => {
+  it('has no gap down its middle, and no streak or glint there either', () => {
     const steep = linesOf('willow').filter(isSteep)
-    const down = steep.filter((line) => line.down > 0)
-    expect(down.length).toBeGreaterThan(10)
+    const down = steep.filter((line) => line.down > 0.75)
+    expect(down.length).toBeGreaterThan(5)
     expect(down.every(({ life }) => life > 0.8)).toBe(true)
+    // What flies towards you is soon out.
+    const near = steep.filter((line) => Math.abs(line.down) < 0.6)
+    expect(near.every(({ life }) => life === 0.5)).toBe(true)
     expect(steep.some(({ glints }) => glints)).toBe(false)
   })
 

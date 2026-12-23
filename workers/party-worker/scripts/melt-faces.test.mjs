@@ -90,9 +90,10 @@ function* showsWith(name) {
 }
 
 describe('the portraits in the sky', () => {
-  it('are all known: where the hair begins, and where the chin is', () => {
+  it('are all known: where the hair begins, the chin and the lips', () => {
     expect(NAMES.length).toBeGreaterThan(30)
-    // A new one is measured by eye, and gets a line in HEADS in melt-faces.mjs.
+    // A new one is measured by eye, and gets a line in HEADS in melt-faces.mjs
+    // and one in faces/lips.json.
     expect(NAMES.filter((name) => !edges[name].isKnown)).toEqual([])
   })
 
@@ -107,21 +108,19 @@ describe('the portraits in the sky', () => {
     }
   })
 
-  it('have nothing that burns at their lips', () => {
+  it('have their lips in their face, and nothing burns there', () => {
     for (const name of NAMES) {
-      const { clear, width, height } = edges[name]
-      // In the middle, between the eyes and the chin.
-      const solid = Array.from({ length: height }, (_, y) => y).filter(
-        (y) => clear[y * width + width / 2] > 250,
-      )
-      const [from, to] = [solid[0], solid[solid.length - 1]]
-      expect(from / height, name).toBeLessThan(0.5)
-      expect(to / height, name).toBeGreaterThan(0.62)
-      // As wide as a microphone is away.
-      const chin = Math.round(0.6 * height)
-      const row = clear.subarray(chin * width, (chin + 1) * width)
-      const wide = row.filter((there) => there > 250).length / height
-      expect(wide, name).toBeGreaterThan(0.14)
+      const { matte, clear, far, width, height } = edges[name]
+      const near = (reach, picture) => {
+        const there = []
+        for (let y = 0; y < height; y += 4)
+          for (let x = 0; x < width; x += 4)
+            if (far(x, y) < reach) there.push(picture[y * width + x])
+        return there
+      }
+      const solid = near(0.03, matte).filter((there) => there > SEEN)
+      expect(solid.length / near(0.03, matte).length, name).toBeGreaterThan(0.5)
+      expect(Math.min(...near(0.08, clear)), name).toBeGreaterThan(250)
     }
   })
 

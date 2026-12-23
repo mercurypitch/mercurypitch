@@ -197,10 +197,15 @@ interface Ball {
   bright?: number
 }
 
-/** How long a spark burns in a shell that hangs, against the others, if it
- * would come down the way it went up: it goes out before it falls. Else it
- * would be a short hook that hangs over the middle. */
-const HOOK_LIFE = 0.5
+/** How long a spark burns in the middle of a shell that hangs, against the
+ * others: it goes out before it falls. Most of those there fly towards you, and
+ * would pile up to a white streak. What goes straight up burns a little longer,
+ * but not until it comes down the same way, as a short hook. Only the few that
+ * go all the way down stay: without them there would be a gap. */
+const MIDDLE_LIFE = 0.5
+const UP_LIFE = 0.68
+/** All the way up or down, seen from the front. */
+const ALL_THE_WAY = 0.7
 
 /** Where the air stops a spark, in shares of its shell's size, and how far that
  * is from the middle. */
@@ -282,10 +287,12 @@ export function ballShell(
     })
     // Glints of these would drop through the middle, one below the other.
     const plain = { ...shared, bright, glints: false }
-    const up = steep.filter(([, down]) => down < 0)
-    add(up, { ...plain, life: life * HOOK_LIFE })
-    const down = steep.filter((way) => up.indexOf(way) < 0)
+    const up = steep.filter(([, down]) => down < -ALL_THE_WAY)
+    const down = steep.filter((way) => way[1] > ALL_THE_WAY)
+    const middle = steep.filter((way) => Math.abs(way[1]) <= ALL_THE_WAY)
+    add(up, { ...plain, life: life * UP_LIFE })
     add(down, { ...plain, life })
+    add(middle, { ...plain, life: life * MIDDLE_LIFE })
   }
   return { ...at, kind, sparks: new Float32Array(sparks), groups, seed }
 }
