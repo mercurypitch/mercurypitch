@@ -170,6 +170,15 @@ on:
         required: false
         type: string
         default: ''
+      ios-open-on-ipad:
+        description: >-
+          Open the simulator app on an iPad simulator and keep a picture of
+          it, for an app that declares the iPhone alone: iPadOS opens it all
+          the same. The run fails when the app closes by itself or draws
+          nothing (.github/scripts/open-on-ipad-simulator.sh).
+        required: false
+        type: boolean
+        default: false
       web-build-env:
         description: >-
           Extra NAME=value lines, one per line, exported to every later step
@@ -1633,3 +1642,26 @@ jobs:
           else
             echo "No Apple signing secrets: simulator build only, no installable IPA." >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      # Last, so that an app that fails here has still left everything a
+      # tester needs.
+      - name: Open the simulator app on an iPad
+        if: inputs.ios-open-on-ipad
+        shell: bash
+        timeout-minutes: 12
+        env:
+          BUNDLE_ID: ${{ inputs.bundle-id }}
+        run: |
+          set -euo pipefail
+          bash .github/scripts/open-on-ipad-simulator.sh \
+            "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/App.app" \
+            "$BUNDLE_ID" "$RUNNER_TEMP/ipad.png"
+
+      - name: Upload the iPad picture
+        if: always() && inputs.ios-open-on-ipad
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.app-slug }}-on-an-ipad
+          path: ${{ runner.temp }}/ipad.png
+          if-no-files-found: ignore
+          retention-days: 30
