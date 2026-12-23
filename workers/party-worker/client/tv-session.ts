@@ -66,8 +66,12 @@ function qrSvg(text: string): string {
   return renderSVG(text, { ecc: 'M', border: 2 })
 }
 
+let bigCodeFor: boolean | null = null
+
 /** The big code joins the party; on request it makes that phone a host. */
 export function renderBigCode(ready: TvSession, forHost: boolean): void {
+  if (bigCodeFor === forHost) return
+  bigCodeFor = forHost
   const origin = `${window.location.protocol}//${window.location.host}`
   setHtml(
     'qr-big',

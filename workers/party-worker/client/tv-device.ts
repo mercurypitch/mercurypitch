@@ -1,6 +1,6 @@
 // ============================================================
-// Party TV device — the remote's keys, the YouTube player's report and the
-// video that keeps the screen awake
+// Party TV device — the remote's keys, the screen that must stay on, and what
+// an older engine gets wrong
 // ============================================================
 
 import { byId } from './common'
@@ -21,44 +21,16 @@ export const KEY = {
   nextTrack: 176,
 }
 
-// YouTube player states.
-export const ENDED = 0
-export const PLAYING = 1
-export const PAUSED = 2
-
-export function stateName(state: number): string {
-  switch (state) {
-    case -1:
-      return 'unstarted'
-    case 0:
-      return 'ended'
-    case 1:
-      return 'playing'
-    case 2:
-      return 'paused'
-    case 3:
-      return 'buffering'
-    case 5:
-      return 'cued'
-    default:
-      return `state ${state}`
-  }
-}
-
-/** What the player is doing, as one line of the host's TV log. */
-export function describePlayer(player: YT.Player | null): string {
-  if (player === null) return 'player not ready'
-  const loaded = (player.getVideoLoadedFraction() * 100).toFixed(1)
+/** The page's memory, where the engine tells, for the TV log. */
+export function heapLine(): string {
   const memory = (
     performance as Performance & {
       memory?: { usedJSHeapSize: number; jsHeapSizeLimit: number }
     }
   ).memory
-  const heap =
-    memory === undefined
-      ? ''
-      : ` heap=${Math.round(memory.usedJSHeapSize / 1048576)}/${Math.round(memory.jsHeapSizeLimit / 1048576)}MB`
-  return `t=${player.getCurrentTime().toFixed(1)}/${Math.round(player.getDuration())}s ${stateName(player.getPlayerState())} loaded=${loaded}% q=${player.getPlaybackQuality()}${heap}`
+  if (memory === undefined) return ''
+  const mb = (bytes: number): number => Math.round(bytes / 1048576)
+  return ` heap=${mb(memory.usedJSHeapSize)}/${mb(memory.jsHeapSizeLimit)}MB`
 }
 
 /** Plays or drops the small looping video that keeps some TVs from dimming. */
@@ -72,9 +44,56 @@ export function setKeepAwakeVideo(on: boolean): void {
       playing.catch(() => undefined)
     }
   } else if (video.getAttribute('src') !== null) {
-    // TVs have few video decoders; give YouTube all of them.
+    // TVs have few video decoders; give the song all of them.
     video.pause()
     video.removeAttribute('src')
     video.load()
   }
+}
+
+/** Asks for the whole screen, so the browser's tabs and address bar go. Only
+ * works from a key press or a click, and a TV may say no. */
+export function fillScreen(): void {
+  const page = document.documentElement as HTMLElement & {
+    webkitRequestFullscreen?: () => void
+  }
+  try {
+    if (typeof page.requestFullscreen === 'function') {
+      const asked = page.requestFullscreen() as Promise<void> | undefined
+      if (asked !== undefined) asked.catch(() => undefined)
+    } else if (typeof page.webkitRequestFullscreen === 'function') {
+      page.webkitRequestFullscreen()
+    }
+  } catch {
+    // The page works in the window it has.
+  }
+}
+
+/** How wide a line of Inter is per pixel of its size. */
+function widthPerPixel(size: number): number {
+  const probe = document.createElement('span')
+  probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:700 ${size}px Inter`
+  probe.textContent = 'Scan to add songs'
+  document.body.appendChild(probe)
+  const width = probe.getBoundingClientRect().width
+  document.body.removeChild(probe)
+  return width / size
+}
+
+/**
+ * Chromium 68 (LG's 2020 sets) spaces the variable Inter as if every size
+ * were about 33 px: headlines pile up and small text falls apart (measured
+ * 23 Dec 2026). A page that sees it uses the TV's own typeface.
+ */
+export function checkTypeface(): void {
+  const fonts = (document as { fonts?: FontFaceSet }).fonts
+  if (fonts === undefined) return
+  fonts
+    .load('700 40px Inter')
+    .then(() => {
+      const ratio = widthPerPixel(20) / widthPerPixel(80)
+      if (ratio > 1.15 || ratio < 0.85)
+        document.documentElement.className = 'no-inter'
+    })
+    .catch(() => undefined)
 }
