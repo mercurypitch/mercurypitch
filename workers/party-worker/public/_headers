@@ -1,0 +1,17 @@
+# The party shares the app's address, so a script that ran on its pages could
+# read what the app keeps there, a sign-in included. Only this site's own
+# scripts and YouTube's player may run, and no other site may frame a page.
+#
+#   blob:, wasm      the sound encoder a phone loads for a song that needs it,
+#                    and a phone's song on the TV
+#   connect-src      the app's server and Google Drive on phones. ws: for the
+#                    home network, and TVs whose engine doesn't count a socket
+#                    to the page's own address as 'self'
+#   insights         Cloudflare Web Analytics, which the zone adds to pages
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval' https://www.youtube.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: https://pub-2aafe9bb91454abb998beb378a16d44a.r2.dev; connect-src 'self' https: ws: wss: blob:; frame-src https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Permissions-Policy: camera=(), geolocation=(), microphone=(self)
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Robots-Tag: noindex
