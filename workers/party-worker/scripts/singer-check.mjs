@@ -219,7 +219,7 @@ try {
       // The liquid stands as high as the number says, its crest in view.
       Math.abs(
         Number.parseFloat(card.fill.slice('translateY('.length)) -
-          (100 - 6 - 0.84 * score),
+          (100 - 6 - 0.9 * score),
       ) < 0.1 &&
       Math.round(card.orb.width) === Math.round(card.orb.height),
     card,
@@ -263,11 +263,26 @@ try {
   )
   const own = await skyOf(ana, 'scored-sky')
   check(
-    'with her voice round it there too, and two portraits, hers first',
-    own.voice > 0.01 && own.faces.length === 2 && own.faces[0] === 'adele.webp',
+    'with her voice round it there too, and her own portrait beside it',
+    own.voice > 0.01 && own.faces.join() === 'adele.webp',
     own,
   )
   await shot(ana, 'phone-played')
+  const stays = ana
+    .waitForFunction(
+      () => {
+        const sky = document.getElementById('scored-sky')
+        if (sky.querySelector('.sky-sparks') !== null) return false
+        return [...sky.querySelectorAll('img')].map((face) => ({
+          face: face.src.split('/').pop(),
+          light: Number(face.style.opacity),
+        }))
+      },
+      null,
+      { timeout: 15_000 },
+    )
+    .then((found) => found.jsonValue())
+    .catch((error) => [String(error)])
   await ana.waitForFunction(
     () => window.tracks.length === 1 && window.tracks[0].readyState === 'ended',
     null,
@@ -326,6 +341,12 @@ try {
   )
   await micOn(ben)
   check('a TV that reloads gets the singer’s phone back by itself', true)
+  const [left, ...more] = await stays
+  check(
+    'when Ana’s fireworks are out, her portrait is still there',
+    left.face === 'adele.webp' && left.light > 0.3 && more.length === 0,
+    left,
+  )
   await tv.keyboard.press('Enter')
   await startSong()
   await jump(41)
