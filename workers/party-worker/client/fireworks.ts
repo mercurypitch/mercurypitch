@@ -371,6 +371,8 @@ function chance(n: number, seed: number): number {
 const FLICKER = 20
 /** A spark's own width. */
 const SPARK = 0.0017
+/** How bright the very tip of its line is, against the brightest part. */
+const TIP = 0.5
 
 const sprites: Record<string, HTMLCanvasElement> = {}
 /** A soft light in one colour, drawn once. */
@@ -497,19 +499,20 @@ function paintTrails(sky: Sky, shell: Shell, group: Group, age: number): void {
     return true
   }
 
+  // Cut ends: a round one is a head, and round joints are knots in the line.
+  ctx.lineCap = 'butt'
   const thick = SPARK * grain * brush.width * scale * group.width
   for (let n = 0; n < steps && trace(n); n += 1) {
-    const left = Math.pow(1 - n / steps, flight.pales) * strength
+    const tip = TIP + (1 - TIP) * ease(0, 0.24, (n + 0.5) / steps)
+    const left = Math.pow(1 - n / steps, flight.pales) * strength * tip
     const width = thick * (1 - (0.6 * n) / steps)
     if (isNear && n / steps < 0.42 && detail > 0.5) {
-      ctx.lineCap = 'round'
       for (const [wider, strong] of brush.glows) {
         ctx.lineWidth = width * wider
         ctx.strokeStyle = paint(color, left * strong * fading)
         ctx.stroke()
       }
     }
-    ctx.lineCap = 'butt'
     ctx.lineWidth = Math.max(0.8, width)
     ctx.strokeStyle = paint(mix(color, LIGHT.white, 0.4 * (1 - share)), left)
     ctx.stroke()
