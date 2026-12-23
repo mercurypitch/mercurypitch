@@ -17,9 +17,9 @@
 // modificationDate) fails here until the manifest declares it. The iOS jobs
 // of .github/workflows/capacitor-app.yml check the built app for the file.
 //
-// NSPrivacyCollectedDataTypes is deliberately absent: the app collects data
-// (an account, purchases, usage counts), so an empty list would be false, and
-// the real list has to match the App Privacy answers in App Store Connect.
+// NSPrivacyCollectedDataTypes says the same as the App Privacy answers in App
+// Store Connect, type by type (ANSWERS below). Change the three together: the
+// answers there, the manifest and ANSWERS.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -73,6 +73,57 @@ const CATEGORIES = {
   },
 } as const
 type Category = keyof typeof CATEGORIES
+
+// Every name Apple gives a kind of collected data and a purpose, without the
+// prefix, from the NSPrivacyCollectedDataType and
+// NSPrivacyCollectedDataTypePurposes pages of the same documentation (read 23
+// Dec 2026). "PhotosorVideos" is Apple's own spelling.
+const TYPE = 'NSPrivacyCollectedDataType'
+const PURPOSE = 'NSPrivacyCollectedDataTypePurpose'
+const APPLE_TYPES =
+  `Name EmailAddress PhoneNumber PhysicalAddress OtherUserContactInfo Health
+  Fitness PaymentInfo CreditInfo OtherFinancialInfo PreciseLocation
+  CoarseLocation SensitiveInfo Contacts EmailsOrTextMessages PhotosorVideos
+  AudioData GameplayContent CustomerSupport OtherUserContent BrowsingHistory
+  SearchHistory UserID DeviceID PurchaseHistory ProductInteraction
+  AdvertisingData OtherUsageData CrashData PerformanceData OtherDiagnosticData
+  EnvironmentScanning Hands Head OtherDataTypes`.split(/\s+/u)
+const APPLE_PURPOSES =
+  `ThirdPartyAdvertising DeveloperAdvertising Analytics ProductPersonalization
+  AppFunctionality Other`.split(/\s+/u)
+
+interface Answer {
+  linked: boolean
+  purposes: string[]
+}
+
+/** The App Privacy answers in App Store Connect. */
+const ANSWERS: Record<string, Answer> = {
+  // The account's address, and the product mail a singer may turn on.
+  EmailAddress: {
+    linked: true,
+    purposes: ['AppFunctionality', 'DeveloperAdvertising'],
+  },
+  // What Apple or Google sends at sign-in.
+  Name: { linked: true, purposes: ['AppFunctionality'] },
+  UserID: { linked: true, purposes: ['AppFunctionality'] },
+  // The random id a usage count carries.
+  DeviceID: { linked: true, purposes: ['Analytics'] },
+  PurchaseHistory: { linked: true, purposes: ['AppFunctionality'] },
+  // An imported song. The microphone's sound stays on the phone.
+  AudioData: { linked: true, purposes: ['AppFunctionality'] },
+  // The note in a report.
+  OtherUserContent: { linked: true, purposes: ['AppFunctionality'] },
+  // Results and progress, and the usage counts.
+  ProductInteraction: {
+    linked: true,
+    purposes: ['Analytics', 'AppFunctionality'],
+  },
+  // The voiceprint's numbers, the library list and the settings.
+  OtherDataTypes: { linked: true, purposes: ['AppFunctionality'] },
+  // A lyrics lookup, sent from the phone to LRCLIB.
+  SearchHistory: { linked: false, purposes: ['AppFunctionality'] },
+}
 
 /** A source file without its comments, so prose cannot trip or pass a rule. */
 function code(source: string): string {
@@ -217,6 +268,43 @@ function declared(): Map<string, string[]> {
       ]
     }),
   )
+}
+
+/** One entry of NSPrivacyCollectedDataTypes, its names without the prefix. */
+interface Collected extends Answer {
+  type: string
+  tracking: boolean
+}
+
+/** The collected data types, throwing on an entry Apple could not read. */
+function collected(): Collected[] {
+  const types = readManifest().NSPrivacyCollectedDataTypes
+  if (!Array.isArray(types)) throw new Error('no NSPrivacyCollectedDataTypes')
+  const named = (value: Plist | undefined, prefix: string): string => {
+    if (typeof value !== 'string' || !value.startsWith(prefix)) {
+      throw new Error(`not a ${prefix} name: ${String(value)}`)
+    }
+    return value.slice(prefix.length)
+  }
+  return types.map((entry) => {
+    if (typeof entry !== 'object' || Array.isArray(entry)) {
+      throw new Error('an NSPrivacyCollectedDataTypes entry is not a dict')
+    }
+    const linked = entry.NSPrivacyCollectedDataTypeLinked
+    const tracking = entry.NSPrivacyCollectedDataTypeTracking
+    const purposes = entry.NSPrivacyCollectedDataTypePurposes
+    const type = named(entry.NSPrivacyCollectedDataType, TYPE)
+    if (typeof linked !== 'boolean' || typeof tracking !== 'boolean') {
+      throw new Error(`${type}: Linked and Tracking are not both true or false`)
+    }
+    if (!Array.isArray(purposes)) throw new Error(`${type}: no purposes`)
+    return {
+      type,
+      linked,
+      tracking,
+      purposes: purposes.map((purpose) => named(purpose, PURPOSE)),
+    }
+  })
 }
 
 // ── the project file ─────────────────────────────────────────────────────
@@ -364,13 +452,30 @@ describe('the App target privacy manifest', () => {
     expect(manifest.NSPrivacyTrackingDomains).toEqual([])
   })
 
-  it('does not claim the app collects nothing', () => {
-    const collected = readManifest().NSPrivacyCollectedDataTypes
+  it('declares the collected data as App Privacy is answered', () => {
+    const declaredAnswers = collected().map(
+      ({ type, linked, purposes }): [string, Answer] => [
+        type,
+        { linked, purposes: [...purposes].sort() },
+      ],
+    )
 
-    expect(
-      collected === undefined ||
-        (Array.isArray(collected) && collected.length > 0),
-    ).toBe(true)
+    expect(new Set(declaredAnswers.map(([type]) => type)).size).toBe(
+      declaredAnswers.length,
+    )
+    expect(Object.fromEntries(declaredAnswers)).toEqual(ANSWERS)
+  })
+
+  it('names collected data and purposes with Apple’s words, none for tracking', () => {
+    for (const { type, purposes, tracking } of collected()) {
+      expect(APPLE_TYPES).toContain(type)
+      expect(purposes.length, type).toBeGreaterThan(0)
+      expect(
+        purposes.filter((purpose) => !APPLE_PURPOSES.includes(purpose)),
+        type,
+      ).toEqual([])
+      expect(tracking, type).toBe(false)
+    }
   })
 
   it('gives each category it declares at least one of its approved reasons', () => {
