@@ -197,10 +197,13 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       this.sendError(ws, 'rate_limited')
       return
     }
-    let msg: ClientMessage
+    let msg: ClientMessage | null
     try {
-      msg = JSON.parse(raw) as ClientMessage
+      msg = JSON.parse(raw) as ClientMessage | null
     } catch {
+      msg = null
+    }
+    if (msg === null) {
       this.sendError(ws, 'bad_message')
       return
     }

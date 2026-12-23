@@ -39,6 +39,17 @@ describe('party room', () => {
     expect(tv.state().guests[1]?.isHost).toBe(true)
   })
 
+  it('answers a frame that is no message at all, whoever sends it', async () => {
+    const party = await openRoom()
+    const ana = await party.guest('Ana')
+    for (const frame of ['null', '7', '"add"', '[]', '{', '{"t":"add"}']) {
+      await party.room.webSocketMessage(ana as unknown as WebSocket, frame)
+    }
+    const answers = [...ana.got('error'), ...ana.got('result')]
+    expect(answers).toHaveLength(6)
+    expect(ana.state().queue).toEqual([])
+  })
+
   it('passes the TV’s log to host phones only', async () => {
     const party = await openRoom()
     const tv = await party.tv()
