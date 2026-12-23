@@ -298,3 +298,25 @@
     top: calc(var(--pushed-top, 0px) + 48px);
   }
 }
+
+/* The shortest phones (320 x 568): at the result Merc's line lay over the
+   third song and its "Sing on". There it takes the screen's width and two
+   sizes less, so the longest keeps to three lines under a run's three songs.
+   A longer list shows two rows and a half. */
+@media (max-height: 600px) {
+  .bySong {
+    margin-top: 4px;
+  }
+
+  .bySong:has(> :nth-child(4)) {
+    max-height: 124px;
+  }
+
+  .bubbleAtResult {
+    max-width: min(100% - 32px, 340px);
+  }
+
+  .bubbleAtResult > p {
+    font-size: 14px;
+  }
+}

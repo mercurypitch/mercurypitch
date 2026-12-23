@@ -428,6 +428,7 @@ export function FirstNoteRoom(props: FirstNoteRoomProps): JSX.Element {
         show={bubbleShows()}
         line={room.line()}
         bottom={bubbleBottom()}
+        atResult={styles.bubbleAtResult}
       />
 
       <Show when={words()}>
