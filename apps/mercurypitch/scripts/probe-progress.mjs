@@ -53,6 +53,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { audit, EXEMPT, toEnd } from './probe-landscape.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const SEED = JSON.parse(
@@ -562,16 +563,42 @@ async function openProgress(page, kit) {
       .first()
       .waitFor({ state: 'attached', timeout: kit.stepTimeoutMs })
   } catch {
-    const seen = await page.evaluate((scope) => ({
-      state: document.querySelector(scope)?.getAttribute('data-state'),
-      token: localStorage.getItem('mp:authToken') !== null,
-      notices: window.__mpProbeNotices ?? [],
-    }), PROGRESS)
+    const seen = await page.evaluate(
+      (scope) => ({
+        state: document.querySelector(scope)?.getAttribute('data-state'),
+        token: localStorage.getItem('mp:authToken') !== null,
+        notices: window.__mpProbeNotices ?? [],
+      }),
+      PROGRESS,
+    )
     throw new Error(
       `Progress drew no milestone in ${kit.stepTimeoutMs} ms: the page is '${seen.state}', the token ${seen.token ? 'kept' : 'gone'}, notices: ${seen.notices.length === 0 ? 'none' : seen.notices.map((line) => `"${line}"`).join(', ')}`,
     )
   }
   await page.waitForTimeout(800)
+}
+
+/**
+ * Nothing lies over what `scope` draws and nothing runs off the side of the
+ * screen, where it opens and again scrolled to its end: the rules the
+ * sideways walk holds every surface to (probe-landscape.mjs `audit`), on the
+ * surfaces only a record opens. Pushes a problem for each; returns the line
+ * that describes what was measured.
+ */
+async function measureCover(page, scope, label, problems) {
+  const rules = ['covered', 'off-screen']
+  const rest = await page.evaluate(audit, { scope, exempt: EXEMPT, rules })
+  problems.push(...rest.problems.map((line) => `${label}: ${line}`))
+  let inks = rest.inks
+  if ((await page.evaluate(toEnd, null)) > 0) {
+    await page.waitForTimeout(300)
+    const end = await page.evaluate(audit, { scope, exempt: EXEMPT, rules })
+    problems.push(
+      ...end.problems.map((line) => `${label}, at its end: ${line}`),
+    )
+    inks += end.inks
+  }
+  return `${label}: ${inks} runs of ink, none under anything, none off the screen, where it opens and at its end`
 }
 
 /**
@@ -691,6 +718,7 @@ export async function walkProgress(browser, args, frame, kit) {
     steps.push(
       `progress: opened with a record, ${counts.milestones} milestones and ${counts.images} pictures drawn`,
     )
+    steps.push(await measureCover(page, PROGRESS, 'progress', problems))
 
     steps.push(await checkPictures(page, PROGRESS, 'progress', args, problems))
     for (const [name, selector] of [
@@ -721,6 +749,14 @@ export async function walkProgress(browser, args, frame, kit) {
       await page.waitForTimeout(700)
       await kit.shoot(page, ctx, `progress-sheet-${sheet.name}`)
       steps.push(
+        await measureCover(
+          page,
+          sheet.sheet,
+          `progress ${sheet.name} sheet`,
+          problems,
+        ),
+      )
+      steps.push(
         await checkPictures(
           page,
           sheet.sheet,
@@ -744,10 +780,16 @@ export async function walkProgress(browser, args, frame, kit) {
       await studio.waitFor({ state: 'visible', timeout: kit.stepTimeoutMs })
       await page.waitForTimeout(1200)
       await kit.shoot(page, ctx, 'progress-share')
+      steps.push(
+        await measureCover(
+          page,
+          '[data-testid="progress-share-studio"]',
+          'progress share studio',
+          problems,
+        ),
+      )
       steps.push('progress: the share studio opened')
-      await studio
-        .getByRole('button', { name: 'Close share studio' })
-        .click()
+      await studio.getByRole('button', { name: 'Close share studio' }).click()
       await studio.waitFor({ state: 'hidden', timeout: kit.stepTimeoutMs })
     }
 
@@ -764,6 +806,14 @@ export async function walkProgress(browser, args, frame, kit) {
       await matched.waitFor({ state: 'visible', timeout: kit.stepTimeoutMs })
       await page.waitForTimeout(800)
       await kit.shoot(page, ctx, 'constellation')
+      steps.push(
+        await measureCover(
+          page,
+          '[data-testid="native-constellation"]',
+          'constellation',
+          problems,
+        ),
+      )
       steps.push(
         await checkPictures(
           page,
@@ -783,6 +833,15 @@ export async function walkProgress(browser, args, frame, kit) {
       await details.waitFor({ state: 'visible', timeout: kit.stepTimeoutMs })
       await page.waitForTimeout(1000)
       await kit.shoot(page, ctx, 'constellation-details')
+      steps.push(
+        await measureCover(
+          page,
+          '[role="dialog"][aria-labelledby="voice-legend-detail-name"]',
+          'constellation details',
+          problems,
+        ),
+      )
+      await kit.shoot(page, ctx, 'constellation-details-end')
       steps.push(
         await checkPictures(
           page,
@@ -828,7 +887,9 @@ async function readLeagues(page, kit, how, problems) {
     const root = document.querySelector(scope)
     return {
       rows: root.querySelectorAll('[data-league-row]').length,
-      you: root.querySelector('[data-league-row][data-you="on"]')?.getAttribute('data-league-row'),
+      you: root
+        .querySelector('[data-league-row][data-you="on"]')
+        ?.getAttribute('data-league-row'),
       rungs: root.querySelectorAll('[data-league-rung]').length,
       name: root.querySelector('.mp-league-hero__name')?.textContent?.trim(),
     }
@@ -874,6 +935,7 @@ export async function walkLeagues(browser, args, frame, kit) {
     await card.click()
     steps.push(await readLeagues(page, kit, 'from the league card', problems))
     await kit.shoot(page, ctx, 'leagues')
+    steps.push(await measureCover(page, LEAGUES, 'leagues', problems))
     steps.push(await checkPictures(page, LEAGUES, 'leagues', args, problems))
     await kit.shoot(page, ctx, 'leagues-ladder')
 
