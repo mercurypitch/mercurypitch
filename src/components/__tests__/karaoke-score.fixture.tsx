@@ -15,6 +15,7 @@ import type { MicScore } from '@/lib/mic-scoring'
 import type { KaraokeVoiceCaptureController, KaraokeVoiceCaptureState, } from '@/lib/use-karaoke-voice-capture-controller'
 import { useKaraokeVoiceCaptureController } from '@/lib/use-karaoke-voice-capture-controller'
 import type { TakeRecorder } from '@/lib/voice-capture'
+import type { NoScore } from '@/lib/whose-voice'
 
 export const SCORE: MicScore = {
   totalNotes: 100,
@@ -31,12 +32,14 @@ const theCard = (): HTMLElement => screen.getByRole('dialog')
 /** The card with the replay in one state, and a line about it. */
 export function scoreCard(
   state: KaraokeVoiceCaptureState = 'idle',
-  score: MicScore = SCORE,
+  score: MicScore | null = SCORE,
+  noScore: NoScore | null = null,
 ): HTMLElement {
   render(() => (
     <StemMixerScoreModal
       showScore={() => true}
       score={() => score}
+      noScore={() => noScore}
       voiceTakeState={state}
       voiceTakeMessage="What became of the replay."
       onKeepVoiceTake={vi.fn()}

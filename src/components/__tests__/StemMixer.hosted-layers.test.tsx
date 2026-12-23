@@ -16,6 +16,7 @@ import { cleanup, screen, waitFor, within } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { HostedMixerControls } from '@/components/stem-mixer-hosting'
+import type { NoScore } from '@/lib/whose-voice'
 
 vi.mock('@/lib/use-viewport', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -28,6 +29,8 @@ const run = vi.hoisted(() => ({
   shown: (() => false) as () => boolean,
   show: (_: boolean): void => undefined,
   take: 'ready' as 'ready' | 'saving',
+  /** Why the run has no score, for the card that says so. */
+  why: null as NoScore | null,
 }))
 
 vi.mock(
@@ -44,6 +47,10 @@ vi.mock(
         ...module.useStemMixerMicController(deps),
         showScore: () => run.shown(),
         setShowScore: (up: boolean) => run.show(up),
+        ...(run.why !== null && {
+          score: () => null,
+          noScore: () => run.why,
+        }),
       }),
     }
   },
@@ -74,6 +81,7 @@ beforeEach(() => {
   run.shown = shown
   run.show = setShown
   run.take = 'ready'
+  run.why = null
 })
 
 afterEach(() => {
@@ -106,6 +114,16 @@ describe('the score card in the Karaoke room', () => {
 
   it('closes on Back, which leaves the room only after that', () => {
     const controls = sungThrough()
+
+    expect(controls.closeScore()).toBe(true)
+    expect(card()).toBeNull()
+    expect(controls.closeScore()).toBe(false)
+  })
+
+  it('closes on Back when it says why there is no score, too', () => {
+    run.why = 'song'
+    const controls = sungThrough()
+    expect(card()).toHaveTextContent('No score this time')
 
     expect(controls.closeScore()).toBe(true)
     expect(card()).toBeNull()

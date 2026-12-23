@@ -37,6 +37,9 @@ export type Heard =
   /** Too little of anybody to say. */
   | 'little'
 
+/** Why a run that was heard has no score. */
+export type NoScore = Exclude<Heard, 'singer'>
+
 /** Verdicts it takes to say. The example songs give as many in four or five
     seconds of singing: only a note that has settled is judged. */
 export const ENOUGH_TO_SAY = 60

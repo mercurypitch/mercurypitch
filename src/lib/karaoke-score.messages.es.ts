@@ -21,6 +21,12 @@ export const MESSAGES = registerCatalog('i18n:karaoke-score.es', {
     C: 'Vas por buen camino',
     D: 'Sigue practicando',
   }),
+  noScore: 'Esta vez, sin puntuación',
+  noScoreWhy: select({
+    song: 'El micrófono ha oído más la canción que tu voz. Con auriculares se arregla.',
+    little:
+      'El micrófono te ha oído cantar muy poco. Acércate, o canta un poco más.',
+  }),
   accuracy: 'precisión del tono',
   notesHit: 'notas logradas',
   inTune: 'muestras afinadas',
