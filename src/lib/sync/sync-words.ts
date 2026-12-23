@@ -6,7 +6,8 @@
 // may speak different languages, and one may run an older app. So a frame
 // carries the sentence in English, as every app has sent it and drawn it, and
 // beside it `why`: the code of that very sentence, with its values (sizes as
-// numbers of bytes, a device by its kind). An app that knows the code writes
+// numbers of bytes, a device by its kind). The sentence's own sizes are
+// written as English writes them ("1.5 MB"). An app that knows the code writes
 // the sentence of its own language (sync-reason.messages.ts, keyed by code).
 // One that does not know it, or gets none, draws the English as it came if it
 // speaks English, and otherwise a general sentence of its own.
@@ -20,7 +21,7 @@
 // A song's title goes in English too when it has none: "Untitled song" is
 // read back as the words of the reader's language.
 
-import { formatBytes } from '@/lib/fetch-progress'
+import { bytesInEnglish, formatBytes } from '@/lib/fetch-progress'
 import type { Copy, PlaceholderValue } from '@/lib/i18n/copy'
 import { appLocale } from '@/lib/i18n/locale'
 import type { SyncDevice } from './device-label'
@@ -115,24 +116,24 @@ const ENGLISH = Object.fromEntries(
   }),
 ) as Copy<SyncReasonMessages>
 
-function sentence(
-  words: Copy<SyncReasonMessages>,
-  nameOf: (device: SyncDevice) => string,
-  why: SyncReason,
-): string {
+/** A language a sentence is said in: its lines, a device's name, a size. */
+interface Tongue {
+  readonly words: Copy<SyncReasonMessages>
+  readonly nameOf: (device: SyncDevice) => string
+  readonly sizeOf: (bytes: number) => string
+}
+
+function sentence({ words, nameOf, sizeOf }: Tongue, why: SyncReason): string {
   switch (why.code) {
     case 'noRoomHere':
       return words.noRoomHere({
-        free: formatBytes(why.free),
-        quota: formatBytes(why.quota),
-        needs: formatBytes(why.needs),
+        free: sizeOf(why.free),
+        quota: sizeOf(why.quota),
+        needs: sizeOf(why.needs),
       })
     case 'noRoomThere':
     case 'noRoomThereRoughly': {
-      const sizes = {
-        free: formatBytes(why.free),
-        needs: formatBytes(why.needs),
-      }
+      const sizes = { free: sizeOf(why.free), needs: sizeOf(why.needs) }
       return why.device === undefined
         ? words[`${why.code}Unnamed`](sizes)
         : words[why.code]({ ...sizes, device: nameOf(why.device) })
@@ -141,8 +142,8 @@ function sentence(
       return why.quota === undefined || why.used === undefined
         ? words.noRoomForPartUnsized(why.part)
         : words.noRoomForPart(why.part, {
-            quota: formatBytes(why.quota),
-            used: formatBytes(why.used),
+            quota: sizeOf(why.quota),
+            used: sizeOf(why.used),
           })
     case 'partNotSaved':
       return why.detail === undefined
@@ -156,7 +157,14 @@ function sentence(
 }
 
 const inEnglish = (why: SyncReason): string =>
-  sentence(ENGLISH, (device) => device.label, why)
+  sentence(
+    {
+      words: ENGLISH,
+      nameOf: (device) => device.label,
+      sizeOf: bytesInEnglish,
+    },
+    why,
+  )
 
 // ------------------------------------------------------------
 // A reason from outside
@@ -283,7 +291,10 @@ export function syncFailureLine({
   why = { code: 'transferUnfinished' },
 }: Partial<SyncFailure>): string {
   if (message === undefined || appLocale() === 'en') return message ?? ''
-  return sentence(SYNC_REASON, syncDeviceName, why)
+  return sentence(
+    { words: SYNC_REASON, nameOf: syncDeviceName, sizeOf: formatBytes },
+    why,
+  )
 }
 
 /** An error whose message is a reason's English, for what throws below. */

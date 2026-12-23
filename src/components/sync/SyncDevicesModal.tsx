@@ -15,6 +15,7 @@ import { Portal } from 'solid-js/web'
 import { QrCode } from '@/components/QrCode'
 import { needsSongIdentity, repairMissingSongIdentities, songIdentityUnavailable, } from '@/db/services/song-identity-service'
 import { formatBytes } from '@/lib/fetch-progress'
+import { formatFixed } from '@/lib/i18n/format'
 import { jamSignalingIsMocked } from '@/lib/jam/signaling'
 import { isCompleteRoomCode, normalizeRoomCode, ROOM_CODE_LENGTH, } from '@/lib/room-code'
 import { shownGroupName } from '@/lib/saved-names'
@@ -46,7 +47,7 @@ interface SyncDevicesModalProps {
 
 function mb(bytes: number): string {
   const value = bytes / (1024 * 1024)
-  return value >= 10 ? `${Math.round(value)} MB` : `${value.toFixed(1)} MB`
+  return value >= 10 ? `${Math.round(value)} MB` : `${formatFixed(value, 1)} MB`
 }
 
 /**
@@ -91,8 +92,8 @@ function transferStateLabel(t: SyncTransfer): string {
 /** "11.2 MB in 4.8 s, 2.3 MB/s", once a transfer has numbers to show. */
 function transferNumbers(t: SyncTransfer): string | null {
   if (t.status !== 'done' || t.elapsedMs === undefined) return null
-  const seconds = (t.elapsedMs / 1000).toFixed(1)
-  const speed = (t.mbps ?? 0).toFixed(1)
+  const seconds = formatFixed(t.elapsedMs / 1000, 1)
+  const speed = formatFixed(t.mbps ?? 0, 1)
   return SYNC_DEVICES.numbers({
     size: mb(t.bytes),
     time: `${seconds} s`,

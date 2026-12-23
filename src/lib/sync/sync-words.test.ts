@@ -114,9 +114,22 @@ describe('a device in another language', () => {
         '{device} has about {free} free and this song needs {needs}.',
       )
         .replace('{device}', pseudoLocalize('TV'))
-        .replace('{free}', '1.5 MB')
-        .replace('{needs}', '9.2 MB'),
+        .replace('{free}', '1٫5 MB')
+        .replace('{needs}', '9٫2 MB'),
     )
+  })
+
+  it('sends its sentence in English, the sizes as well', () => {
+    const why = { code: 'noRoomThere', device: TV, ...ROOM } as const
+    const message = 'TV has about 1.5 MB free and this song needs 9.2 MB.'
+    const failure = syncFailure(why)
+    const [sent, turned] = withLocale('en-XA', () => [
+      failureOnWire(syncFailure(why)),
+      // One found before the app's language changed, which keeps its code.
+      failureOnWire(failure),
+    ])
+    expect(sent).toEqual({ message, why })
+    expect(turned).toEqual({ message, why })
   })
 
   it.each([

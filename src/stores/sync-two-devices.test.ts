@@ -197,6 +197,12 @@ function line(
   }
 }
 
+/** A size as each of the two writes it. */
+const size = (english: string): Line => ({
+  en: english,
+  'en-XA': english.replace('.', '٫'),
+})
+
 const VOCAL = new Uint8Array(100)
 
 /** A packed song of one part. */
@@ -256,7 +262,7 @@ interface Flow {
 
 const NO_ROOM = line(
   'This device has about {free} free for the app (out of {quota}), and the song needs {needs}.',
-  { free: '50 B', quota: '20.0 MB', needs: '100 B' },
+  { free: '50 B', quota: size('20.0 MB'), needs: '100 B' },
 )
 /** The same, as the sending device says it: of the other one. */
 const NO_ROOM_THERE = line(
@@ -265,14 +271,18 @@ const NO_ROOM_THERE = line(
 )
 const RAN_OUT = line(
   'There is no room on this device for the vocal part. This device allows {quota} for the app and {used} is already used. Free some space, or remove a song you no longer need, and try again.',
-  { quota: '20.0 MB', used: '19.0 MB' },
+  { quota: size('20.0 MB'), used: size('19.0 MB') },
 )
 const RAN_OUT_THERE = line(
   'The other device ran out of room for this song. Free some space over there and try again.',
 )
 const TOO_BIG = line(
   '{device} has about {free} free and this song needs {needs}.',
-  { device: line('Computer'), free: '10.0 MB', needs: '12.5 MB' },
+  {
+    device: line('Computer'),
+    free: size('10.0 MB'),
+    needs: size('12.5 MB'),
+  },
 )
 const NO_STEMS = line('That song has no stored stems to send.')
 const NO_AUDIO = line('The bundle carried no audio this device could keep.')
