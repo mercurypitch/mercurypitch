@@ -96,6 +96,7 @@ export function createYouTubePlayer(events: PlayerEvents): YouTubePlayer {
     play: () => player?.playVideo(),
     pause: () => player?.pauseVideo(),
     stop: () => player?.stopVideo(),
+    score: () => null,
     // Unstarted or cued long after it was loaded: autoplay was refused.
     isStuck: () => {
       const state = player === null ? null : player.getPlayerState()

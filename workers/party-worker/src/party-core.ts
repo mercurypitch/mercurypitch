@@ -42,6 +42,7 @@ export interface QueueItem {
 
 export interface PlayedItem extends QueueItem {
   ended: SongEnd
+  score: number | null
 }
 
 export interface PartyState {
@@ -57,7 +58,7 @@ export interface PartyState {
   current: QueueItem | null
   /** Phone songs the TV has, by id. */
   held: string[]
-  /** Songs that left the stage, newest first, each once. */
+  /** Songs that left the stage, newest first, each once per singer. */
   history: PlayedItem[]
   currentRound: number
   paused: boolean
@@ -232,12 +233,20 @@ function isReady(state: PartyState, item: QueueItem): boolean {
 
 /** Puts the next song that can play on stage, or clears the stage when none
  * can. The song leaving the stage goes to the top of the Played list. */
-export function advance(state: PartyState, ended?: SongEnd): void {
+export function advance(
+  state: PartyState,
+  ended?: SongEnd,
+  score: number | null = null,
+): void {
   const leaving = state.current
   if (leaving !== null && ended !== undefined) {
     state.history = [
-      { ...leaving, ended },
-      ...state.history.filter((item) => !sameMedia(item.media, leaving.media)),
+      { ...leaving, ended, score },
+      ...state.history.filter(
+        (item) =>
+          item.guestId !== leaving.guestId ||
+          !sameMedia(item.media, leaving.media),
+      ),
     ].slice(0, PARTY_LIMITS.maxHistory)
   }
   const at = state.queue.findIndex((item) => isReady(state, item))
@@ -420,11 +429,12 @@ export function songEnded(
   state: PartyState,
   actor: Actor,
   itemId: string,
+  score: number | null = null,
 ): Outcome {
   if (actor.kind !== 'tv') return fail('not_allowed')
   if (state.current === null || state.current.id !== itemId) return OK
   state.played += 1
-  advance(state, 'sung')
+  advance(state, 'sung', score)
   return OK
 }
 
@@ -506,6 +516,7 @@ export function toPublicState(
     history: state.history.map((item) => ({
       ...toPublic(item),
       ended: item.ended,
+      score: item.score,
     })),
     notice: state.notice,
   }

@@ -6,7 +6,7 @@ import './polyfills'
 import { sendInChunks } from '@/lib/jam/jam-song-transfer'
 import type { OpenedSong, PhoneSongsModule, Sending, SendingEvents, } from '../client/phone-songs-api'
 import type { SongHeader } from '../client/song-link'
-import { GOT_IT, localSdp, openLink } from '../client/song-link'
+import { GOT_IT, offerOf, openLink } from '../client/song-link'
 import { listLibrary, readLibrarySong } from './phone-library'
 import type { SongFile } from './song-file'
 import { readSongFile } from './song-file'
@@ -85,10 +85,7 @@ function sendSong(song: KeptSong, events: SendingEvents): Sending {
     if (link.connectionState === 'failed') fail()
   }
 
-  link
-    .createOffer()
-    .then((offer) => link.setLocalDescription(offer))
-    .then(() => localSdp(link))
+  offerOf(link)
     .then((sdp) => {
       if (!over) events.onSignal(sdp)
     })

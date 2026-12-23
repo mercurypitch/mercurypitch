@@ -7,6 +7,8 @@ import { FAKE_YT } from './fake-youtube.mjs'
 const require = createRequire(import.meta.url)
 
 export const BASE = process.env.PARTY_BASE || 'http://127.0.0.1:8791'
+/** The app's dev server makes its own certificate. */
+const CERTIFICATE = { ignoreHTTPSErrors: true }
 
 /** `channel: 'chrome'` for the installed Chrome, which decodes AAC. */
 export async function launch(channel) {
@@ -41,7 +43,10 @@ export function results(label) {
 
 /** Opens the TV page and waits until it has a party. */
 export async function openTv(browser, { width, height, query = '', fails }) {
-  const context = await browser.newContext({ viewport: { width, height } })
+  const context = await browser.newContext({
+    viewport: { width, height },
+    ...CERTIFICATE,
+  })
   await context.route('**/iframe_api', (route) =>
     route.fulfill({ contentType: 'text/javascript', body: FAKE_YT }),
   )
@@ -61,14 +66,22 @@ export async function openTv(browser, { width, height, query = '', fails }) {
   return { context, page, session }
 }
 
-/** A phone of its own that joins the party under a name. */
-export async function joinPhone(browser, code, name, { width = 390, fails }) {
+/** A phone of its own that joins the party under a name. `prepare` runs in the
+ * page before its own scripts. */
+export async function joinPhone(
+  browser,
+  code,
+  name,
+  { width = 390, fails, prepare },
+) {
   const context = await browser.newContext({
     viewport: { width, height: 800 },
     isMobile: true,
     hasTouch: true,
     deviceScaleFactor: 2,
+    ...CERTIFICATE,
   })
+  if (prepare !== undefined) await context.addInitScript(prepare)
   const page = await context.newPage()
   page.on('pageerror', (error) => fails.push(`${name} error: ${error.message}`))
   await page.goto(`${BASE}/P/${code}`)
@@ -113,6 +126,52 @@ export function tone(seconds, rate = 8000) {
   return wav
 }
 
+/** What songFile's song is sung to: two notes to a line. */
+export const SONG_FILE_NOTES = [2, 3.5, 6, 7.5, 10, 11.5, 14, 15.5].map(
+  (at, n) => ({ t0: at, t1: at + 1.4, midi: 57 + n }),
+)
+
+/** In a phone's page, before its own scripts (joinPhone's `prepare`): a
+ * microphone that hears an oscillator, and window.sing() to have it sing a
+ * song's notes, `behind` seconds late and `off` semitones off. */
+export function standInMic() {
+  window.tracks = []
+  navigator.mediaDevices.getUserMedia = async () => {
+    const sound = new AudioContext()
+    const voice = sound.createOscillator()
+    const loudness = sound.createGain()
+    const microphone = sound.createMediaStreamDestination()
+    voice.type = 'triangle'
+    loudness.gain.value = 0
+    voice.connect(loudness).connect(microphone)
+    voice.start()
+    window.tracks.push(...microphone.stream.getTracks())
+    window.sing = ({ notes, position, at, behind, off }) => {
+      const start =
+        sound.currentTime + (at - Date.now()) / 1000 - position + behind
+      loudness.gain.cancelScheduledValues(0)
+      voice.frequency.cancelScheduledValues(0)
+      for (const { t0, t1, midi } of notes) {
+        if (start + t0 < sound.currentTime) continue
+        const hertz = 440 * 2 ** ((midi + off - 69) / 12)
+        voice.frequency.setValueAtTime(hertz, start + t0)
+        loudness.gain.setValueAtTime(0.3, start + t0)
+        loudness.gain.setValueAtTime(0, start + t1)
+      }
+    }
+    return microphone.stream
+  }
+}
+
+/** Waits until a phone says that the TV hears it. */
+export function micOn(phone) {
+  return phone.waitForFunction(
+    () => /Mic on/.test(document.querySelector('.mic')?.textContent ?? ''),
+    null,
+    { timeout: 20000 },
+  )
+}
+
 /** A song file as the app writes it: header, manifest, then the parts. The
  * sound is a tone in a WAV, because Playwright's Chromium can't decode AAC. */
 export function songFile(name, seconds) {
@@ -126,10 +185,10 @@ export function songFile(name, seconds) {
     pitchAnalysis: {
       mergedNotes: [],
       pitchHistory: [],
-      segmentedNotes: [2, 6, 10, 14].map((at, n) => ({
-        midi: 57 + n * 2,
-        startSec: at,
-        endSec: at + 3,
+      segmentedNotes: SONG_FILE_NOTES.map(({ t0, t1, midi }) => ({
+        midi,
+        startSec: t0,
+        endSec: t1,
       })),
     },
     fingerprint: null,

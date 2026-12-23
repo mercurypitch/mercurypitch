@@ -9,7 +9,7 @@
 import type { ClientMessage, PublicItem, PublicState } from '../src/protocol'
 import { PARTY_LIMITS } from '../src/protocol'
 import type { SongHeader } from './song-link'
-import { GOT_IT, localSdp, openLink } from './song-link'
+import { answerTo, GOT_IT, openLink } from './song-link'
 
 /** Sound kept for songs that wait or played: about 16 of four minutes. */
 const MAX_KEPT_BYTES = 96 * 1024 * 1024
@@ -236,16 +236,7 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
         channel.onmessage = (message) => onData(from, channel, message.data)
         channel.onclose = () => fail(from, 'the phone hung up')
       }
-      link
-        .setRemoteDescription({
-          type: 'offer',
-          // Engines before Chromium 71 (LG up to 2020) refuse the whole offer
-          // over this line, which only concerns sound and video.
-          sdp: sdp.replace(/a=extmap-allow-mixed\r\n/g, ''),
-        })
-        .then(() => link.createAnswer())
-        .then((answer) => link.setLocalDescription(answer))
-        .then(() => localSdp(link))
+      answerTo(link, sdp)
         .then((mine) => events.send({ t: 'signal', itemId, sdp: mine }))
         .catch((error: unknown) => fail(from, String(error)))
     },

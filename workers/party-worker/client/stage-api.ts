@@ -12,6 +12,11 @@ export interface PartyStage {
   song(message: unknown, singer: string): boolean
   /** Where the song is now, in seconds, and whether it runs. */
   frame(position: number, playing: boolean): void
+  /** The singer's pitch as a MIDI number, 0 for silence, and when it was
+   * heard, on this page's clock. */
+  hear(at: number, midi: number): void
+  /** The notes hit so far, 0 to 100, or null when nobody was heard. */
+  score(): number | null
   idle(): void
   /** How the drawing goes, for the TV log. */
   describe(): string

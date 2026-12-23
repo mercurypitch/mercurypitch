@@ -20,11 +20,14 @@ import { bindRemote, keepKeysOnPage } from './tv-remote'
 import type { TvSession } from './tv-session'
 import { forgetSession, renderJoinCodes, resumeOrCreate } from './tv-session'
 import { createSongPlayer } from './tv-song'
-import type { Screen } from './tv-view'
+import type { ScoreCard, Screen } from './tv-view'
 import { renderTv } from './tv-view'
+import { createTvVoice } from './tv-voice'
 import { createYouTubePlayer } from './tv-youtube'
 
 const INTRO_MS = 6000
+/** How long a score stands before the next singer is called up. */
+const SCORE_MS = 7000
 /** OK this soon after the countdown ran out was meant to start the song. */
 const LATE_START_MS = 700
 const SKIP_CONFIRM_MS = 3000
@@ -66,6 +69,10 @@ let introEndsAt = 0
 let introTimer = 0
 let stallTimer = 0
 let startedItselfAt = 0
+/** The song that played to its end, until the room has heard. */
+let finished: { itemId: string; score?: number } | null = null
+let scoreCard: ScoreCard | null = null
+let scoreTimer = 0
 let stuck = false
 let lastPaused = false
 /** What the page last told the player, so a pause from the TV itself can be told apart. */
@@ -120,6 +127,12 @@ const songs = createSongPlayer(
   receiver,
 )
 
+const voice = createTvVoice({
+  send: (message) => connection?.send(message),
+  onPitch: songs.hear,
+  onNote: probe,
+})
+
 function playerFor(item: PublicItem): StagePlayer {
   return item.media.kind === 'youtube' ? youtube : songs
 }
@@ -139,6 +152,7 @@ function screen(): Screen {
   if (gone || (party !== null && party.status === 'ended')) return 'ended'
   if (session === null) return 'loading'
   if (!started) return 'welcome'
+  if (scoreCard !== null) return 'score'
   const current = currentItem()
   if (current === null) return 'idle'
   return loadedId === current.id ? 'playing' : 'intro'
@@ -191,13 +205,17 @@ function onMessage(message: ServerMessage): void {
     probe(
       `connected | ${navigator.userAgent} | ${window.innerWidth}x${window.innerHeight}`,
     )
+    // The song ended while the connection was down.
+    if (finished !== null) connection?.send({ t: 'ended', ...finished })
     return
   }
   if (message.t === 'signal') receiver.onSignal(message.itemId, message.sdp)
+  if (message.t === 'voice') voice.onOffer(message.itemId, message.sdp)
   if (message.t === 'retry') receiver.onRetry(message.itemId)
   if (message.t !== 'state') return
   party = message.s
   receiver.follow(party)
+  voice.follow(currentItem())
   takeNotice()
   follow()
   render()
@@ -264,6 +282,7 @@ function unload(): void {
   window.clearInterval(probeTimer)
   window.clearTimeout(stallTimer)
   stuck = false
+  finished = null
   loadedId = null
   player?.stop()
   player = null
@@ -272,7 +291,7 @@ function unload(): void {
 function startIntro(item: PublicItem): void {
   introId = item.id
   playerFor(item).prepare(item)
-  introEndsAt = Date.now() + INTRO_MS
+  introEndsAt = Date.now() + (scoreCard === null ? 0 : SCORE_MS) + INTRO_MS
   stopIntro()
   introTimer = window.setInterval(tickIntro, 250)
 }
@@ -351,7 +370,27 @@ function onPaused(): void {
 }
 
 function onEnded(): void {
-  if (loadedId !== null) connection?.send({ t: 'ended', itemId: loadedId })
+  const item = currentItem()
+  if (loadedId === null || finished !== null) return
+  const score = player === null ? null : player.score()
+  finished = { itemId: loadedId }
+  if (score !== null && item !== null) {
+    finished.score = score
+    scoreCard = { item, score }
+    window.clearTimeout(scoreTimer)
+    scoreTimer = window.setTimeout(clearScore, SCORE_MS)
+    render()
+  }
+  connection?.send({ t: 'ended', ...finished })
+}
+
+/** The score has stood long enough, or someone pressed on. */
+function clearScore(): void {
+  if (scoreCard === null) return
+  window.clearTimeout(scoreTimer)
+  scoreCard = null
+  if (introId !== null) introEndsAt = Date.now() + INTRO_MS
+  render()
 }
 
 /** The room skips the song and says why; the notice line shows it. */
@@ -409,6 +448,7 @@ function onOk(): void {
   if (now === 'welcome') start()
   else if (now === 'ended') newParty()
   else if (now === 'idle') sendAgain()
+  else if (now === 'score') clearScore()
   else if (now === 'intro') {
     if (isPaused()) askPaused(false)
     introEndsAt = 0
@@ -428,6 +468,10 @@ function sendAgain(): void {
 }
 
 function onSkip(): void {
+  if (scoreCard !== null) {
+    clearScore()
+    return
+  }
   const current = currentItem()
   if (current === null) return
   const now = Date.now()
@@ -561,6 +605,7 @@ function render(): void {
     party,
     current: currentItem(),
     again: againItem(),
+    score: scoreCard,
     online,
     wasOnline,
     wide: isWide(),

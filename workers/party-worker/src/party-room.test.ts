@@ -134,6 +134,43 @@ describe('a song from a phone', () => {
   })
 })
 
+describe('the singer’s phone as the microphone', () => {
+  const offer = { t: 'voice', itemId: 'i1', sdp: 'offer' } as const
+
+  it('connects the TV and the page that asked last, and nobody else', async () => {
+    const party = await openRoom()
+    const tv = await party.tv()
+    const ana = await party.guest('Ana')
+    const ben = await party.guest('Ben')
+    await party.say(ana, { t: 'addExample', songId: 'josephine', req: 1 })
+    expect(tv.state().current?.id).toBe('i1')
+
+    await party.say(ben, offer)
+    expect(tv.got('voice')).toEqual([])
+
+    await party.say(ana, offer)
+    expect(tv.got('voice')).toEqual([offer])
+    // The same guest, in a second tab.
+    const anaAgain = await party.guest('Ana')
+    await party.say(anaAgain, offer)
+    await party.say(tv, { ...offer, sdp: 'answer' })
+    expect(anaAgain.got('voice')).toEqual([{ ...offer, sdp: 'answer' }])
+    expect(ana.got('voice')).toEqual([])
+    expect(ben.got('voice')).toEqual([])
+  })
+
+  it('leaves a score with the song, and only one that can be', async () => {
+    const party = await openRoom()
+    const tv = await party.tv()
+    const ana = await party.guest('Ana')
+    for (const songId of ['josephine', 'goodbye-to-spring'])
+      await party.say(ana, { t: 'addExample', songId, req: 1 })
+    await party.say(tv, { t: 'ended', itemId: 'i1', score: 87.4 })
+    await party.say(tv, { t: 'ended', itemId: 'i2', score: 870 })
+    expect(ana.state().history.map((song) => song.score)).toEqual([null, 87])
+  })
+})
+
 describe('songs of our own', () => {
   it('queue beside YouTube’s, with no lookup and their credits', async () => {
     const lookup = answerLookups()

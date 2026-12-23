@@ -11,6 +11,7 @@ import { ERROR_TEXT } from '../src/protocol'
 import type { PartyConnection } from './common'
 import { byId, connectParty, formatCode, randomHex, setText, store, } from './common'
 import { bindAdd, onAddResult, renderAdd, setAddStatus } from './guest-add'
+import { bindMic, followMic, onVoiceAnswer } from './guest-mic'
 import { bindSongs, bringBack, mySongIds, onAnswer, onWant, } from './guest-songs'
 import { phone } from './guest-state'
 import { onPartyClick, renderParty, renderSetList } from './guest-view'
@@ -58,6 +59,7 @@ function show(section: Section): void {
 }
 
 function showGone(text: string): void {
+  followMic()
   show('gone')
   setText('gone-text', text)
   renderSetList()
@@ -149,6 +151,7 @@ function onMessage(message: ServerMessage): void {
   } else if (message.t === 'result') onAddResult(message)
   else if (message.t === 'want') onWant(message.itemId, message.songId)
   else if (message.t === 'signal') onAnswer(message.itemId, message.sdp)
+  else if (message.t === 'voice') onVoiceAnswer(message.itemId, message.sdp)
   else if (message.t === 'error') onError(message.error)
   else if (message.t === 'log') addTvLog(message.lines)
 }
@@ -209,6 +212,7 @@ function renderHeader(): void {
 
 function render(): void {
   renderHeader()
+  followMic()
   setText('me-name', myName() === '' ? 'Guest' : myName())
   renderParty()
   renderAdd()
@@ -226,6 +230,7 @@ function bind(): void {
   })
   bindAdd()
   bindSongs(render)
+  bindMic(render)
   byId('party').addEventListener('click', onPartyClick)
   byId('rename').addEventListener('click', () => {
     byId<HTMLInputElement>('name-input').value = myName()
