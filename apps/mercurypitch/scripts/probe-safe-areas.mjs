@@ -179,7 +179,10 @@ function answer(route, status, body) {
  * The code request (so the sign-in sheet reaches its code pane) and, on the
  * phone with an account, who that account is. Everything else the worker
  * would answer stays refused by the kit's isolation, which runs after this
- * because Playwright tries the newest route first.
+ * because Playwright tries the newest route first. With an account it is
+ * answered 503 instead: one request with no answer makes the app leave the
+ * API alone for a while (src/db/api-reachability.ts), and the account's own
+ * read was then never sent, so the Account screen had no address to copy.
  */
 async function standIn(context, signedIn) {
   await context.route(WORKER, async (route, request) => {
@@ -200,6 +203,7 @@ async function standIn(context, signedIn) {
         profile: { displayName: SINGER.name },
       })
     }
+    if (signedIn) return answer(route, 503, {})
     return route.fallback()
   })
 }
@@ -569,6 +573,10 @@ async function signedOut(browser, args, frame, kit, results) {
               await leave.click()
             }
             await go.hidden('[data-testid="ear-stage"]')
+            // The bench opens again where the drill was opened from: the station.
+            await go.visible(station)
+            await page.keyboard.press('Escape')
+            await go.hidden(station)
             await page.locator('[data-testid="merc-report"]').click()
             await go.visible('[data-testid="merc-report-screen"]')
             await go.settle(600)

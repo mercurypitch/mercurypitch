@@ -235,6 +235,17 @@ export const audit = ({ scope, exempt, rules = null, controls = false }) => {
       if (shape.closest('defs, clipPath, mask, symbol, pattern, marker')) {
         continue
       }
+      // A shape with no paint draws nothing: a hit area, a spacer.
+      const paint = getComputedStyle(shape)
+      const bare = (value) =>
+        value === 'none' || /rgba\([^)]*,\s*0\)$/u.test(value)
+      if (
+        (bare(paint.fill) && bare(paint.stroke)) ||
+        paint.visibility === 'hidden' ||
+        Number(paint.opacity) === 0
+      ) {
+        continue
+      }
       const s = shape.getBoundingClientRect()
       if (s.width === 0 && s.height === 0) continue
       l = Math.min(l, s.left)
@@ -977,6 +988,10 @@ export async function walkLandscapeSurfaces(browser, args, frame, kit) {
       await leave.click()
     }
     await hidden('[data-testid="ear-stage"]')
+    // The bench opens again where the drill was opened from: the station.
+    await visible(station)
+    await page.keyboard.press('Escape')
+    await hidden(station)
     await page.locator('[data-testid="merc-report"]').click()
     await visible('[data-testid="merc-report-screen"]')
     await settle(600)
@@ -1171,6 +1186,37 @@ export async function walkLandscapeSurfaces(browser, args, frame, kit) {
         `landscape karaoke studio: none of its ${wide.elements} elements is wider than its box`,
       )
     }
+    // A longer language: the room button's words 40% longer must wrap
+    // inside their card, not run out of it.
+    const longer = await page.evaluate(() => {
+      const buttons = [...document.querySelectorAll('.session-result-btn-room')]
+      for (const button of buttons) {
+        for (const node of button.childNodes) {
+          if (node.nodeType !== Node.TEXT_NODE || !/\S/u.test(node.data)) {
+            continue
+          }
+          const words = node.data.trim()
+          node.data = ` ${words} ${words.slice(0, Math.round(words.length * 0.4))}`
+        }
+      }
+      return buttons.length
+    })
+    await settle(300)
+    const longWide = await page.evaluate(readSideways, pushed)
+    if (longer === 0) {
+      failures.push('karaoke studio: no "Sing in the Karaoke room" button')
+    } else if (longWide.over.length > 0) {
+      failures.push(
+        ...longWide.over.map(
+          (line) => `karaoke studio, its button's words 40% longer: ${line}`,
+        ),
+      )
+    } else {
+      steps.push(
+        `landscape karaoke studio: with ${longer} room buttons' words 40% longer, still none wider than its box`,
+      )
+    }
+    await shoot(page, ctx, 'landscape-karaoke-studio-longer')
     await back('[data-testid="karaoke-studio"]')
     await visible('[data-testid="karaoke-room"]')
   } catch (error) {
