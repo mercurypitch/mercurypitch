@@ -9,7 +9,7 @@
 // of both (score-show.ts).
 
 import { movesLess, onceDrawn } from './common'
-import type { Sky } from './fireworks'
+import type { Sky, StarLight } from './fireworks'
 import { BRUSH, lifeOf, LIGHT, paintShell, scatterShell } from './fireworks'
 import type { PlannedFace, PlannedShell, Programme, Scene, ShowPlan, Spot, } from './score-show'
 import { COUNT_SEC, GOLD_FROM, planShow, programmeFor, spotsFor, VOICE_FROM, } from './score-show'
@@ -18,8 +18,8 @@ import { hangGlows } from './sky-glows'
 import type { Layer, OrbPlace } from './sky-layers'
 import { addCanvas, placeOf, putAt, takeDown } from './sky-layers'
 import { createSparks } from './sky-sparks'
-import type { CoronaStar } from './voice-corona'
-import { arcStars, CORONA_REACH, coronaStars, HIT, paintRing, paintSweep, paintUntil, } from './voice-corona'
+import type { CoronaStar, PaintStars } from './voice-corona'
+import { arcStars, CORONA_REACH, coronaStars, HIT, paintRing, paintSweep, paintUntil, paintWholeRing, } from './voice-corona'
 import type { VoicePrint } from './voice-print'
 
 export interface SkyShow {
@@ -115,6 +115,10 @@ function ringSky(host: HTMLElement, { orb, box }: Stage): Sky | null {
   return { ctx, scale, detail: 1, grain: 1, brush: BRUSH }
 }
 
+/** How a ring is drawn: after all the notes without a gap. */
+const ringOf = ({ show }: Stage): PaintStars =>
+  show.score === 100 ? paintWholeRing : paintRing
+
 /** The ring draws itself, and stays when everything else is over. */
 function hangRing(host: HTMLElement, stage: Stage): Layer[] {
   const ring = ringSky(host, stage)
@@ -123,7 +127,7 @@ function hangRing(host: HTMLElement, stage: Stage): Layer[] {
   return [
     {
       draw(now) {
-        lit = paintUntil(ring, stage.stars, lit, now, paintRing)
+        lit = paintUntil(ring, stage.stars, lit, now, ringOf(stage))
       },
       end: () => undefined,
     },
@@ -156,11 +160,13 @@ function clearRing({ ctx, scale }: Sky, orb: OrbPlace): void {
   ctx.globalCompositeOperation = 'lighter'
 }
 
-/** How much further the stars get the second time. */
+/** How much further the stars get the second time, and their light: gold has
+ * had its turn. */
 const FURTHER = 1.25
+const WHITE: StarLight = { color: LIGHT.white, later: LIGHT.blue, bright: 1 }
 
 /** The voice lets go of its stars when the number lands, and after all the
- * notes once more, in gold. */
+ * notes once more. */
 function releasesOf({
   show,
   orb,
@@ -173,12 +179,12 @@ function releasesOf({
   const releases = [{ opensAt: COUNT_SEC, shell: first }]
   if (programme.again === undefined) return releases
   const size = orb.width * FURTHER
-  const gold = stars.map(({ x, y }) => ({
+  const white = stars.map(({ x, y }) => ({
     x: x / FURTHER,
     y: y / FURTHER,
-    light: HIT,
+    light: WHITE,
   }))
-  const second = scatterShell({ ...orb, size }, gold, seed / 2)
+  const second = scatterShell({ ...orb, size }, white, seed / 2)
   return [...releases, { opensAt: COUNT_SEC + programme.again, shell: second }]
 }
 
@@ -206,16 +212,14 @@ function raise(
     orb !== null && shell.x === orb.x && shell.y === orb.y
   const beside = plan.shells.filter((shell) => !isBehind(shell))
   const around = releases.concat(plan.shells.filter(isBehind))
+  const isGold = stage.stars.some(({ light }) => light === HIT)
+  const voice = releases.map(({ opensAt }, n) => ({
+    from: opensAt,
+    color: isGold && n === 0 ? LIGHT.gold : LIGHT.blue,
+  }))
   // From the back to the front.
   const ring = hangRing(host, stage)
-  const voice = {
-    orb,
-    at: releases.map(({ opensAt }) => opensAt),
-    color: stage.stars.some(({ light }) => light === HIT)
-      ? LIGHT.gold
-      : LIGHT.blue,
-  }
-  const glows = hangGlows(host, plan.shells, voice, tall)
+  const glows = hangGlows(host, plan.shells, { orb, releases: voice }, tall)
   const faces = hangFaces(host, plan.faces, stage.arc, { tall, wide })
   const sparks = createSparks(host, box, {
     isPhone: show.scene === 'card' || show.scene === 'best',
@@ -246,7 +250,7 @@ function stand(
   const { box, wide, stars, arc } = stage
   standFaces(host, faces, arc, { tall: box.height, wide })
   const ring = ringSky(host, stage)
-  if (ring !== null) paintRing(ring, stars, 0, stars.length)
+  if (ring !== null) ringOf(stage)(ring, stars, 0, stars.length)
 }
 
 /** More than this, in pixels, and the orb is somewhere else. */
