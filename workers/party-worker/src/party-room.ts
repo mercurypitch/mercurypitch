@@ -485,6 +485,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     ws.serializeAttachment(attachment)
     this.send(ws, {
       t: 'welcome',
+      api: this.env.APP_API,
       role: attachment.role,
       guestId: attachment.role === 'guest' ? attachment.guestId : null,
     })

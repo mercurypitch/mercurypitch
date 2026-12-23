@@ -7,6 +7,8 @@ import type { ClientMessage, PublicState } from '../src/protocol'
 interface GuestState {
   party: PublicState | null
   guestId: string | null
+  /** The app's server, or '' where the party doesn't know it. */
+  api: string
   /** Sends to the party room; false while the phone is not connected. */
   send(message: ClientMessage): boolean
 }
@@ -14,6 +16,7 @@ interface GuestState {
 export const phone: GuestState = {
   party: null,
   guestId: null,
+  api: '',
   send: () => false,
 }
 

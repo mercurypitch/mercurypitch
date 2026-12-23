@@ -50,7 +50,9 @@ there does a phone's page find the songs the app keeps in that browser.
   notes into what it draws. The three example songs are written to
   `public/party/build/songs/` at build time. `phone-songs.ts` reads a MercuryPitch
   song file (`.mpsong`) on a phone, or a song from the app's own database
-  (`phone-library.ts`, read only), and sends it.
+  (`phone-library.ts`, read only) or its owner's Google Drive
+  (`phone-drive.ts`), and sends it. Drive needs the worker's `APP_API` and a
+  guest signed in to the app on the same address.
 - A phone's song goes straight to the TV over a WebRTC data channel
   (`client/song-link.ts`, `tv-receiver.ts`). The room only passes one offer and
   one answer. There is no relay on purpose, so song audio never touches a
@@ -74,6 +76,7 @@ node workers/party-worker/scripts/tv-pills-check.mjs <out-dir> [width] [height] 
 node workers/party-worker/scripts/tv-played-check.mjs <out-dir>
 node workers/party-worker/scripts/tv-song-check.mjs <out-dir> [width] [height] [noshots]
 node workers/party-worker/scripts/phone-song-check.mjs [out-dir]
+node workers/party-worker/scripts/phone-drive-check.mjs [out-dir]
 node workers/party-worker/scripts/singer-check.mjs [out-dir]
 node workers/party-worker/scripts/phone-library-check.mjs [out-dir]   # needs Chrome installed
 ```

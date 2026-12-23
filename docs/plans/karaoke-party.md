@@ -12,7 +12,7 @@ The party runs on the home network, on this branch. Nothing is deployed and noth
 - **Getting in:** one QR code. The first phone in hosts, and a host can make anyone else a host. ↓ on the remote shows a host code when it's needed.
 - **Three kinds of song in one queue:** YouTube links, our three example songs, and songs from a guest's phone. Fair rounds, so a newcomer sings before anyone's third song.
 - **Our own songs play on Karaoke Night's Zen stage,** full screen: the pitch lane, the words lit as they are sung, three dots that count a line in, the singer's name at the top.
-- **A guest's song goes straight from the phone to the TV.** Either a song file (`.mpsong`), or, on the app's own address, one tap on a song the app keeps on that phone.
+- **A guest's song goes straight from the phone to the TV.** Either a song file (`.mpsong`), or, on the app's own address, one tap on a song the app keeps on that phone or in its owner's Google Drive.
 - **The singer's phone can be the microphone** for our own songs. Their voice draws a line on the lane, the share of notes they hit stands beside their name, and after the song the orb of our mark fills up to it. The phone sends the pitch, never sound. It needs an `https://` address.
 - **The host** pauses, skips, reorders, removes and ends the party. The TV's remote does the first two, and any singer their own song.
 - **No dead ends:** a video that won't play is skipped with the reason, a song that hasn't arrived lets the next one go first, "Sing again" brings back the last song, and a reloaded TV or phone picks up where it was.
@@ -89,7 +89,7 @@ Each is tested and committed on its own.
 4. **A guest's song file,** phone to TV, direct. Done. It survives a TV reload, and the queue passes over it while its phone is away.
 5. **Songs on this phone.** Done, on the app's address. One tap took 4 seconds on the PC, packing included.
 6. **The singer's phone as the microphone.** Done, for our own songs. Tried with made-up voices in Chromium 87 and 68 as the TV, still at 57 to 60 frames a second, and over HTTPS through the app's dev server. A real voice in a real room is the open question.
-7. **Songs in the owner's Drive,** in the same list as the songs on the phone. Next.
+7. **Songs in the owner's Drive.** Done, in the same list as the songs on the phone, on the app's address and for a guest signed in there. Tried with stand-ins for our server and Google. The real thing needs a deploy.
 
 ### Decisions made on 23 Dec
 
@@ -111,6 +111,8 @@ Each is tested and committed on its own.
 | On TV engines that space Inter wrongly (Chromium 68), the TV's own typeface is used                                                                                                   | Letters overlapped                                                                                                               | -                                                                                        |
 | The singer's phone sends the pitch to the TV and nothing else                                                                                                                         | A voice is personal. And it could not come out of the TV anyway: a fifth of a second late, it throws a singer off                | -                                                                                        |
 | The score is the share of notes hit. A semitone either way counts, in any octave, and half the note is enough. Notes under a quarter of a second don't count                          | On our three songs made-up voices got: very good 99 to 100%, good 88 to 93%, shaky 53 to 61%, far off 25 to 27%, talking 3 to 5% | Real singers at a real party                                                             |
+| Songs in Drive are looked up when a guest opens the MercuryPitch tab, not when they join                                                                                              | Most guests paste a link. Nobody's account is asked for anything until they go looking for their songs                           | -                                                                                        |
+| A song from Drive is read in parts: its backing track, words and notes. It isn't saved on the phone                                                                                   | The voice is as large again, and the TV has no use for it. Restoring a library is the app's job                                  | -                                                                                        |
 | The TV works out the room's delay from the singing, up to 0.7 seconds. Nobody calibrates anything                                                                                     | A TV, a soundbar and a phone add up to a different delay in every living room                                                    | Scores that come out too low on one setup                                                |
 | A percentage, no grades                                                                                                                                                               | Karaoke Night gives S to D. Nobody wants a D in front of friends                                                                 | -                                                                                        |
 | The score fills the orb of our mark, for seven seconds. OK moves on                                                                                                                   | It is the moment of the evening worth a screen of its own, and the orb is ours                                                   | Evenings that feel slow between songs                                                    |
@@ -147,7 +149,7 @@ These block a launch. Each is small.
    - If it is the app's domain, the offline worker's new rule must reach people's phones first, so it goes out in an app release before the party does.
 4. **Rate limits.** Done. Codes are 8 characters from 32 symbols, so guessing one isn't practical.
 5. **A source link.** Done, on the phone page.
-6. **Deployment.** Open. The party worker deploys on its own (Cloudflare Workers and Durable Objects). First a dev deploy, both TVs tested against it, then production. HTTPS also brings Paste in one tap, the wake lock and the microphone. Free-tier limits and costs at 10k and 1M users are in the 17 Dec report: [Karaoke party mode on TVs](karaoke-party-tv-research.md).
+6. **Deployment.** Open. The party worker deploys on its own (Cloudflare Workers and Durable Objects). First a dev deploy, both TVs tested against it, then production. HTTPS also brings Paste in one tap, the wake lock and the microphone. Set the worker's `APP_API` to the app's server of the same environment, or guests' songs in Drive stay out. Free-tier limits and costs at 10k and 1M users are in the 17 Dec report: [Karaoke party mode on TVs](karaoke-party-tv-research.md).
 7. **CI.** Done: the PR gate runs the party's types, tests and page build.
 
 ## YouTube rules that shape the product
