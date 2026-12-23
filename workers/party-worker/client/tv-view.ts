@@ -11,8 +11,11 @@ import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
 import type { ScoreOrb } from './score-orb'
 import { createScoreOrb } from './score-orb'
+import type { ScoreSky } from './score-sky'
+import { createScoreSky } from './score-sky'
 import type { TvSession } from './tv-session'
 import { renderBigCode } from './tv-session'
+import type { VoicePrint } from './voice-print'
 
 export type Screen =
   | 'loading'
@@ -58,6 +61,8 @@ export interface TvView {
   introLine: string
   /** How much of a phone's song is here, 0 to 1; null while none of it is. */
   arriving(itemId: string): number | null
+  /** The singer's voice through a song, where this page heard it. */
+  print(itemId: string): VoicePrint | null
 }
 
 const QUEUE_ROWS = 8
@@ -141,19 +146,49 @@ function renderIntro(view: TvView): void {
 
 // ── Score ────────────────────────────────────────────────────
 
+/** What has to stay readable while sparks fly behind it. */
+const SCORE_WORDS = ['brand', 'score-singer', 'score-title']
+const NIGHT_WORDS = [
+  'brand',
+  'ended-title',
+  'ended-count',
+  'best-singer',
+  'best-title',
+  'set-list',
+  'new-party',
+]
+
 let scoreOrb: ScoreOrb | null = null
 let bestOrb: ScoreOrb | null = null
+let sky: ScoreSky | null = null
+
+const orbIn = (id: string): HTMLElement =>
+  byId(id).firstElementChild as HTMLElement
+
+/** Both screens with a score on them have the same sky. */
+function skyOf(): ScoreSky {
+  if (sky === null) sky = createScoreSky(byId('sky'))
+  return sky
+}
 
 function renderScore(view: TvView): void {
   if (scoreOrb === null) scoreOrb = createScoreOrb(byId('score-orb'))
   const card = view.screen === 'score' ? view.score : null
   if (card === null) {
     scoreOrb.clear()
+    if (view.screen !== 'ended') skyOf().clear()
     return
   }
   setText('score-singer', card.item.guestName)
   setText('score-title', displayTitle(card.item.title))
   scoreOrb.show(card.item.id, card.score)
+  skyOf().play(card.item.id, {
+    scene: 'score',
+    orb: orbIn('score-orb'),
+    score: card.score,
+    print: view.print(card.item.id),
+    quiet: SCORE_WORDS.map((id) => byId(id)),
+  })
 }
 
 // ── Queue ────────────────────────────────────────────────────
@@ -254,6 +289,17 @@ function renderEnd(view: TvView): void {
       )
       .join(''),
   )
+  if (view.screen !== 'ended') return
+  if (songs.length === 0) skyOf().clear()
+  // Last, when the page stands: the sky finds its way by the words on it.
+  else
+    skyOf().play('night', {
+      scene: 'night',
+      orb: best === null ? null : orbIn('best-orb'),
+      score: 100,
+      print: best === null ? null : view.print(best.id),
+      quiet: NIGHT_WORDS.map((id) => byId(id)),
+    })
 }
 
 // ── Button row ───────────────────────────────────────────────

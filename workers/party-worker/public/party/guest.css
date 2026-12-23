@@ -753,39 +753,43 @@ button.row:active {
 
 /* ── After the party ──────────────────────────────────────────── */
 
-/* This phone's own song just ended: its score, for a while. */
+/* This phone's own song just ended: its score, for a while. Both orbs have
+   room round them for the voice (client/voice-corona.ts), and the sky goes
+   behind it all (client/score-sky.ts): in the card, and later behind the first
+   screen of the page. */
 .scored {
-  display: flex;
-  align-items: center;
+  position: relative;
   border-color: rgba(255, 217, 160, 0.45);
+  overflow: hidden;
 }
-.scored[hidden] {
-  display: none;
+.scored-orb,
+.scored-song {
+  position: relative;
+}
+.night-sky {
+  height: 100vh;
+}
+main {
+  position: relative;
 }
 .scored-orb {
-  flex: none;
-  margin-right: 1rem;
-  font-size: 7.5rem;
+  width: 1em;
+  margin: 2.3rem 0 2.6rem 2.1rem;
+  font-size: 7rem;
 }
 .scored-orb .orb-unit,
 .my-best-orb .orb-unit {
   font-size: 0.1em;
 }
-.scored-song {
-  min-width: 0;
-}
 .scored .now-kicker,
 .my-best .now-kicker {
   color: var(--warm);
 }
-.my-best {
-  margin-top: 1.5rem;
-}
 .my-best .now-kicker {
   justify-content: center;
-  margin-top: 1.25rem;
 }
 .my-best-orb {
+  padding: 4.4rem 0 4.8rem;
   font-size: 12rem;
 }
 .set-count {

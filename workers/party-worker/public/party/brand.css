@@ -116,7 +116,8 @@
 }
 
 /* The score orb (client/score-orb.ts): the mark as a glass. One em is its
-   width, which each page sets where it stands. */
+   width, which each page sets where it stands. Glass, ring and liquid are
+   pictures from scripts/draw-orb.mjs. */
 .orb {
   position: relative;
   flex: none;
@@ -126,38 +127,66 @@
   line-height: 1;
   text-align: center;
 }
-.orb-rings i,
-.orb-glow,
-.orb-glass,
-.orb-fill,
 .orb-light,
-.orb-rim {
+.orb-ring {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
+  background: url('/party/orb/glass.webp') center / 100% 100% no-repeat;
 }
+.orb-ring {
+  background-image: url('/party/orb/ring.webp');
+}
+.orb-ring.is-gold {
+  background-image: url('/party/orb/ring-gold.webp');
+}
+/* The glass ends under the ring. */
 .orb-glass {
+  position: absolute;
+  top: 2.4%;
+  left: 2.4%;
+  width: 95.2%;
+  height: 95.2%;
   border-radius: 50%;
   overflow: hidden;
   /* Chromium up to 80 clips a moving child to the circle only in its own
      layer. */
   transform: translateZ(0);
   background: radial-gradient(
-    circle at 34% 24%,
-    #6b788f 0%,
-    #434f66 28%,
-    #242c40 60%,
-    #161b2b 100%
+    circle at 50% 44%,
+    #150c2b 0%,
+    #170f31 52%,
+    #221a45 84%,
+    #2f2759 100%
   );
 }
 .orb-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
   transform: translateY(115%);
 }
+/* Two pictures side by side go round for ever. The threads in them begin a
+   little under the waterline. */
 .orb-liquid {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200%;
   height: 100%;
-  background: linear-gradient(#2c62ad, #173567 45%, #0f1f3d);
+  background:
+    linear-gradient(#0f2a5e, rgba(15, 42, 94, 0) 24%),
+    url('/party/orb/water.webp') 0 0 / 50% 100% repeat-x;
+  animation: orb-flow 16s linear infinite;
+}
+.orb-liquid.is-gold {
+  background:
+    linear-gradient(#4a1c30, rgba(74, 28, 48, 0) 24%),
+    url('/party/orb/water-gold.webp') 0 0 / 50% 100% repeat-x;
 }
 .orb-wave {
   display: block;
@@ -165,80 +194,42 @@
   bottom: 99.5%;
   left: 0;
   width: 200%;
-  height: 11%;
+  height: 13%;
   overflow: visible;
-  animation: orb-wave 3.6s linear infinite;
+  animation: orb-flow 5.2s linear infinite;
 }
 .orb-crest {
-  fill: #2c62ad;
+  fill: #0f2a5e;
+}
+.is-gold .orb-crest {
+  fill: #4a1c30;
 }
 .orb-line {
   fill: none;
-  stroke-width: 0.022em;
+  stroke-width: 0.013em;
   stroke-linecap: round;
 }
-@keyframes orb-wave {
+.orb-line.is-glow {
+  stroke-width: 0.055em;
+  opacity: 0.28;
+}
+/* The gold lies over the blue, unseen until a score has earned it. */
+.orb .is-gold {
+  opacity: 0;
+  transition: opacity 0.8s ease-out;
+}
+.orb.is-top .is-gold {
+  opacity: 1;
+}
+@keyframes orb-flow {
   to {
     transform: translateX(-50%);
   }
 }
-/* Light from above on the glass, and what the liquid lets through at its
-   foot. */
-.orb-light {
-  background:
-    radial-gradient(
-      48% 26% at 38% 14%,
-      rgba(255, 255, 255, 0.3),
-      rgba(255, 255, 255, 0)
-    ),
-    radial-gradient(
-      45% 24% at 58% 100%,
-      rgba(88, 166, 255, 0.55),
-      rgba(88, 166, 255, 0)
-    );
-}
-.orb.is-top .orb-light {
-  background:
-    radial-gradient(
-      56% 15% at 50% 4%,
-      rgba(255, 206, 120, 0.9),
-      rgba(255, 206, 120, 0)
-    ),
-    radial-gradient(
-      45% 24% at 58% 100%,
-      rgba(88, 166, 255, 0.55),
-      rgba(88, 166, 255, 0)
-    );
-}
-.orb.is-none .orb-light {
-  background:
-    radial-gradient(
-      48% 26% at 38% 14%,
-      rgba(255, 255, 255, 0.3),
-      rgba(255, 255, 255, 0)
-    ),
-    radial-gradient(
-      45% 24% at 58% 100%,
-      rgba(88, 166, 255, 0.15),
-      rgba(88, 166, 255, 0)
-    );
-}
-.orb-shine {
-  position: absolute;
-  top: 15%;
-  left: 21%;
-  width: 24%;
-  height: 11%;
-  border-radius: 50%;
-  background: linear-gradient(
-    rgba(255, 255, 255, 0.95),
-    rgba(255, 255, 255, 0.08)
-  );
-  transform: rotate(-24deg);
-}
 /* A gradient, not a shadow: Chromium leaves a faint square round a round
    shadow this wide while it scales. The orb's edge is at 62.5% of it. */
 .orb-glow {
+  position: absolute;
   top: -30%;
   left: -30%;
   width: 160%;
@@ -255,11 +246,11 @@
 .orb.is-top .orb-glow {
   background: radial-gradient(
     closest-side,
-    rgba(255, 190, 90, 0.34) 62%,
-    rgba(255, 190, 90, 0.2) 70%,
-    rgba(255, 190, 90, 0.09) 80%,
-    rgba(255, 190, 90, 0.03) 90%,
-    rgba(255, 190, 90, 0)
+    rgba(255, 184, 84, 0.3) 62%,
+    rgba(255, 184, 84, 0.14) 69%,
+    rgba(255, 184, 84, 0.06) 78%,
+    rgba(255, 184, 84, 0.02) 89%,
+    rgba(255, 184, 84, 0)
   );
   animation: orb-glow 0.9s ease-out;
 }
@@ -277,61 +268,6 @@
     transform: scale(1);
   }
 }
-.orb-rim {
-  display: block;
-}
-.orb-rim circle {
-  fill: none;
-  stroke-width: 1.3;
-}
-.orb-rim .orb-gold {
-  opacity: 0;
-  stroke-width: 1.8;
-}
-.orb.is-top .orb-rim .orb-gold {
-  opacity: 1;
-}
-/* The rings end before the words around the orb begin. */
-.orb-rings i {
-  border: 0.014em solid #ffc861;
-  border-radius: 50%;
-  opacity: 0;
-}
-.orb.is-top .orb-rings i {
-  animation: orb-ring 2.4s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
-}
-.orb.is-top .orb-rings i:nth-child(2) {
-  animation-delay: 0.8s;
-}
-.orb.is-top .orb-rings i:nth-child(3) {
-  animation-delay: 1.6s;
-}
-@keyframes orb-ring {
-  0% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  60% {
-    opacity: 0.2;
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.22);
-  }
-}
-/* Where the crest of a full glass stands: its drops start there. */
-.orb-splash {
-  position: absolute;
-  top: 12%;
-  left: 50%;
-}
-.orb-splash i {
-  position: absolute;
-  top: 0;
-  left: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #e4f1ff, #58a6ff 55%, #2c62ad);
-}
 .orb-text {
   position: absolute;
   top: 50%;
@@ -339,32 +275,38 @@
   width: 100%;
   transform: translateY(-46%);
 }
-/* The wave passes behind the words on its way up. A dark depth in the glass
-   keeps them apart, for the price of one still picture: shadows this heavy
-   on a number that counts up would cost a TV every frame. */
+/* The threads pass behind the words. A dark depth in the glass keeps them
+   apart, for the price of one still picture: shadows this heavy on a number
+   that counts up would cost a TV every frame. */
 .orb-text::before {
   content: '';
   position: absolute;
   z-index: -1;
-  top: -24%;
-  right: 2%;
-  bottom: -30%;
-  left: 2%;
+  top: -34%;
+  right: 4%;
+  bottom: -38%;
+  left: 4%;
   background: radial-gradient(
     closest-side,
-    rgba(6, 20, 54, 0.76),
-    rgba(6, 20, 54, 0.7) 45%,
-    rgba(6, 20, 54, 0.34) 74%,
-    rgba(6, 20, 54, 0)
+    rgba(11, 6, 30, 0.8),
+    rgba(11, 6, 30, 0.66) 42%,
+    rgba(11, 6, 30, 0.26) 74%,
+    rgba(11, 6, 30, 0)
   );
 }
 .orb-value {
-  font-size: 0.27em;
-  font-weight: 700;
+  font-size: 0.31em;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.045em;
+  color: #fff3dc;
+}
+.orb-value span {
+  margin-left: 0.06em;
+  font-size: 0.52em;
+  font-weight: 600;
+  letter-spacing: 0;
   color: #ffd9a0;
-  text-shadow: 0 0.015em 0.05em rgba(6, 3, 16, 0.7);
 }
 .orb.is-top .orb-value {
   animation: orb-pop 0.55s ease-out;
@@ -375,27 +317,67 @@
     transform: scale(1);
   }
   35% {
-    transform: scale(1.12);
+    transform: scale(1.1);
   }
 }
-.orb.is-none .orb-value {
-  color: #f4ecff;
-}
 .orb-unit {
-  margin-top: 0.3em;
-  font-size: 0.074em;
+  margin-top: 0.35em;
+  font-size: 0.07em;
   font-weight: 600;
   color: #f4ecff;
-  text-shadow: 0 0 0.16em #060310;
 }
 .no-inter .orb-value {
   letter-spacing: 0;
 }
 @media (prefers-reduced-motion: reduce) {
   .orb-wave,
+  .orb-liquid,
   .orb.is-top .orb-glow,
-  .orb.is-top .orb-value,
-  .orb.is-top .orb-rings i {
+  .orb.is-top .orb-value {
     animation: none;
+  }
+}
+
+/* What happens around a score (client/score-sky.ts). */
+.sky {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sky canvas,
+.sky-face {
+  position: absolute;
+}
+.sky-sparks {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+.sky-face,
+.sky-glow {
+  opacity: 0;
+  will-change: opacity, transform;
+}
+.sky-glow {
+  display: none;
+}
+/* Asked for less movement: one portrait and the voice fade in, and stay. */
+@keyframes sky-in {
+  from {
+    opacity: 0;
+  }
+}
+.sky-face.is-still {
+  opacity: 0.45;
+  animation: sky-in 1.4s 0.6s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sky-corona {
+    animation: sky-in 1.4s ease-out both;
   }
 }
