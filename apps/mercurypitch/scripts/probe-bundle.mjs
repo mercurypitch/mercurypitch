@@ -5230,6 +5230,7 @@ async function main() {
 
   // What the walks in their own modules borrow from this one.
   const kit = {
+    apiHosts: API_HOSTS,
     isolate,
     seed,
     shoot,

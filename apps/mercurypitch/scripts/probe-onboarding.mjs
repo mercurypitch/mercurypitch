@@ -219,7 +219,21 @@ async function boot(
     errors.push(error.message)
   })
   // Asked for, though the probe answers no API: the request is the proof.
-  // The funnel's counts the same way, and any Google tag.
+  // The funnel's counts the same way, and any Google tag. An API that gives no
+  // answer at all is left alone for 30 s (src/db/api-reachability.ts), and
+  // nothing would go out to be heard, so here it answers that it is not well.
+  await context.route(kit.apiHosts, (route) =>
+    route.fulfill({
+      status: 503,
+      headers: {
+        'access-control-allow-origin': '*',
+        'access-control-allow-headers': '*',
+        'access-control-allow-methods': '*',
+      },
+      contentType: 'application/json',
+      body: '{}',
+    }),
+  )
   const mints = []
   const events = []
   const google = []
@@ -1280,11 +1294,11 @@ async function expectKeep(
   if (variant === 'voiceprint') {
     const flown = arrival === 'reveal' ? 'mp-keep-card-in' : 'none'
     if (seen.flown !== flown) wrong.push(`the card's motion is ${seen.flown}`)
-    if (range !== null && seen.range !== `${range.low}–${range.high}`) {
+    if (range !== null && seen.range !== `${range.low}-${range.high}`) {
       wrong.push(`the card says ${seen.range}`)
     }
     if (seen.find !== null) wrong.push('"Find your range first" with a range')
-  } else if (seen.find !== 'Find your range first. Takes under a minute.') {
+  } else if (seen.find !== 'Find your range first. About 20 seconds.') {
     wrong.push(`the range row reads "${seen.find}"`)
   }
   if (seen.song !== '1 free karaoke song every month') {
@@ -1535,7 +1549,9 @@ async function walkRange(browser, args, frame, kit) {
     const range = await measureRange(page, kit, 'range')
     await kit.shoot(page, shotsFor(args, frame), 'onboarding-range')
     const card = await reveal(page, kit, range)
-    await expectSwap(page, kit, 'view', 'See my voice')
+    // Into the reveal Merc fades with the beat: he would fly over the card.
+    await expectSwap(page, kit, 'fade', 'See my voice')
+    await kit.shoot(page, shotsFor(args, frame), 'onboarding-reveal')
     expectNoMint(mints, 'the reveal')
 
     // ── Continue: Keep, beat 7, over the layer ────────────────
