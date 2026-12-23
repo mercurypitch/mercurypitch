@@ -206,6 +206,7 @@
   bottom: 99.5%;
   left: 0;
   width: 200%;
+  /* score-orb.ts makes it flatter near the top. */
   height: 13%;
   overflow: visible;
   animation: orb-flow 5.2s linear infinite;

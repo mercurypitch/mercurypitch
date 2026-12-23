@@ -21,6 +21,17 @@ const NOTHING = -15
 const EMPTY = 6
 const FULL = 96
 
+const levelOf = (score: number): number =>
+  score === 0 ? NOTHING : EMPTY + ((FULL - EMPTY) * score) / 100
+
+/** How high the wave on top of it is, in hundredths, too. Near the top it gets
+ * flatter, so that the glass is only full after all the notes. */
+const WAVE_HIGH = 13
+export function waveHigh(score: number): number {
+  if (score === 100) return WAVE_HIGH
+  return Math.min(WAVE_HIGH, (100 - levelOf(score)) * 0.62)
+}
+
 const WAVE = 'M0 5C8 0 16 0 24 5S40 10 48 5S64 0 72 5S88 10 96 5'
 
 /** The strokes of the waterline, each so many em wide and so strong: a thin
@@ -70,8 +81,7 @@ export function createScoreOrb(box: HTMLElement): ScoreOrb {
     const fill = orb.querySelector<HTMLElement>('.orb-fill')
     const value = orb.querySelector('.orb-value')
     if (fill === null || value === null) return
-    const level = shown === 0 ? NOTHING : EMPTY + ((FULL - EMPTY) * shown) / 100
-    fill.style.transform = `translateY(${(100 - level).toFixed(2)}%)`
+    fill.style.transform = `translateY(${(100 - levelOf(shown)).toFixed(2)}%)`
     const text = `${Math.round(shown)}<span>%</span>`
     if (value.innerHTML !== text) value.innerHTML = text
   }
@@ -82,6 +92,9 @@ export function createScoreOrb(box: HTMLElement): ScoreOrb {
       filledFor = key
       box.innerHTML = ORB
       const orb = box.firstElementChild as HTMLElement
+      orb.querySelectorAll<SVGElement>('.orb-wave').forEach((wave) => {
+        wave.style.height = `${waveHigh(score).toFixed(2)}%`
+      })
       // Three digits are smaller from the start: a number that shrinks as it
       // lands would spoil its moment.
       if (score === 100) orb.className += ' is-full'
