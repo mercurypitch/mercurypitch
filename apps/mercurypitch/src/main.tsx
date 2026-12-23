@@ -354,6 +354,18 @@ if (import.meta.env.VITE_PORTABLE_CONSOLE === 'true') {
       render: () => <Panel />,
     })
   })
+  // The update screen, on purpose: a row that asks the real version floor
+  // check as version 0.0.0, which only the dev server refuses, so a tap
+  // walks the header, the server and the screen (shell/update/). Same gate,
+  // same reason.
+  void import('./shell/update/UpdateScreenRow').then((module) => {
+    const Row = module.UpdateScreenRow
+    registerDeveloperSection({
+      id: 'version-floor',
+      title: 'Version floor',
+      render: () => <Row />,
+    })
+  })
   // The console's own off switch: minimised it still leaves its dot on every
   // screen, which is in the shot when a test build is recorded for a store
   // (owner, 3 Oct). Same gate, same reason.
