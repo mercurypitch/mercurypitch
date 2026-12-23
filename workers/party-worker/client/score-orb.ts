@@ -15,7 +15,9 @@ const FILL_MS = 1800
  * Below nothing, the wave would still stand at the bottom. */
 const NOTHING = -15
 const EMPTY = 6
-const FULL = 86
+const FULL = 91
+/** A full glass carries a flatter wave, which stays whole under the rim. */
+const FULL_WAVE = '7%'
 /** From here on the orb rings. */
 const TOP_SCORE = 90
 
@@ -40,6 +42,8 @@ const DROPS = [
 ]
 const FALL = 3.3
 const SPLASH_SEC = 1.25
+/** Where the splash starts, above the orb's middle (.orb-splash). */
+const CREST = 0.38
 
 const stops = (colors: string[]): string =>
   ['0', '0.35', '0.6', '0.8', '1']
@@ -62,8 +66,8 @@ const ORB =
   '<svg class="orb-rim" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs>' +
   metal('orb-chrome', ['#fff', '#aeb9c6', '#566274', '#eef3f8', '#8793a2']) +
   metal('orb-gold', ['#fff6d6', '#ffc861', '#a86814', '#ffe3a0', '#c98a2b']) +
-  '</defs><circle cx="50" cy="50" r="49" stroke="url(#orb-chrome)" />' +
-  '<circle class="orb-gold" cx="50" cy="50" r="49" stroke="url(#orb-gold)" /></svg>' +
+  '</defs><circle cx="50" cy="50" r="49.35" stroke="url(#orb-chrome)" />' +
+  '<circle class="orb-gold" cx="50" cy="50" r="49.1" stroke="url(#orb-gold)" /></svg>' +
   '<div class="orb-splash"></div>' +
   '<div class="orb-text"><div class="orb-value"></div><div class="orb-unit">of the notes</div></div></div>'
 
@@ -81,10 +85,12 @@ function movesLess(): boolean {
   )
 }
 
-export function createScoreOrb(box: HTMLElement): ScoreOrb {
+/** `spread` narrows the splash where words stand beside the orb. */
+export function createScoreOrb(box: HTMLElement, spread = 1): ScoreOrb {
   let filledFor: string | null = null
 
-  /** Throws the drops up from the crest and lets them fall, once. */
+  /** Throws the drops up from the crest and lets them fall, once. They show
+   * outside the glass only, drawn out along their way. */
   function splash(orb: HTMLElement, key: string): void {
     const pool = orb.querySelector('.orb-splash')
     if (pool === null) return
@@ -104,11 +110,17 @@ export function createScoreOrb(box: HTMLElement): ScoreOrb {
       }
       const left = 1 - t / SPLASH_SEC
       drops.forEach((drop, n) => {
-        const [x, side, up] = DROPS[n]
-        const across = x + side * t
+        const [x, side, up, size] = DROPS[n]
+        const across = x + side * spread * t
         const down = (FALL / 2) * t * t - up * t
-        drop.style.transform = `translate(${across.toFixed(3)}em, ${down.toFixed(3)}em)`
-        drop.style.opacity = Math.min(1, left * 3).toFixed(2)
+        const way = Math.atan2(FALL * t - up, side * spread)
+        const middle = size / 2
+        const fromMiddle = Math.sqrt(
+          (across + middle) ** 2 + (down + middle - CREST) ** 2,
+        )
+        drop.style.transform = `translate(${across.toFixed(3)}em, ${down.toFixed(3)}em) rotate(${way.toFixed(2)}rad) scale(1.7, 0.8)`
+        drop.style.opacity =
+          fromMiddle < 0.5 ? '0' : Math.min(1, left * 3).toFixed(2)
       })
       window.requestAnimationFrame(step)
     }
@@ -134,6 +146,8 @@ export function createScoreOrb(box: HTMLElement): ScoreOrb {
       const began = Date.now()
       const wait = movesLess() ? 0 : FILL_MS
       if (score === 0) orb.className = 'orb is-none'
+      const wave = orb.querySelector<SVGElement>('.orb-wave')
+      if (score === 100 && wave !== null) wave.style.height = FULL_WAVE
       const step = (): void => {
         if (filledFor !== key) return
         const done = wait === 0 ? 1 : Math.min(1, (Date.now() - began) / wait)

@@ -407,10 +407,6 @@ function trailRuns(
   return { runs, last, lastAt }
 }
 
-/** The dark edge round the curve: how wide, in units, and how dark. */
-const SOFT = [8.5, 0.32] as const
-const FIRM = [12, 0.85] as const
-
 /** Draws the singer's curve, fading behind the marker; says where it ends. */
 function drawTrail(
   ctx: CanvasRenderingContext2D,
@@ -439,24 +435,22 @@ function drawTrail(
       }
     }
     const color = VERDICT_COLORS[verdict]
-    // What was sung on a note stays as clear as the note, to the lane's end.
-    const past = verdict === 'hit' ? 0.85 : 0.45
-    const glow = fadeBehind(ctx, lane, color.glow, past)
-    // A soft glow, a dark edge that keeps the core clear of a lit note under
-    // it, and the bright core. On the note, the note's own light is the
-    // glow, so the curve's is kept low, and the edge is a firm one: core and
-    // lit note are both near white. One glow, not two: the widest
-    // stroke is the costliest thing in the frame (measured at 4K, 3 ms of
-    // a 9 ms frame in headless Chromium for a 28-unit one).
-    const soft = verdict === 'hit' ? 0.6 : 1
-    const layers = [
-      [glow, 18, 0.28 * soft],
-      [
-        fadeBehind(ctx, lane, '10, 6, 22', past),
-        ...(verdict === 'hit' ? FIRM : SOFT),
-      ],
-      [fadeBehind(ctx, lane, color.core, past), 5.5, 1],
-    ] as const
+    // On a note, a solid line in the dot's colour with a firm dark edge: the
+    // lit note under it is near white, and stays lit to the lane's end.
+    // Elsewhere a soft glow, a dark edge and the bright core. One glow, not
+    // two: the widest stroke is the costliest thing in the frame (measured at
+    // 4K, 3 ms of a 9 ms frame in headless Chromium for a 28-unit one).
+    const layers =
+      verdict === 'hit'
+        ? ([
+            [fadeBehind(ctx, lane, '22, 12, 48', LATE_FADE), 9.5, 0.9],
+            [fadeBehind(ctx, lane, color.glow, LATE_FADE), 5.5, 1],
+          ] as const)
+        : ([
+            [fadeBehind(ctx, lane, color.glow), 18, 0.28],
+            [fadeBehind(ctx, lane, '10, 6, 22'), 8.5, 0.32],
+            [fadeBehind(ctx, lane, color.core), 5.5, 1],
+          ] as const)
     for (const [style, width, alpha] of layers) {
       ctx.strokeStyle = style
       ctx.globalAlpha = alpha
@@ -468,19 +462,32 @@ function drawTrail(
   return last === null || lastAt === null ? null : { point: last, at: lastAt }
 }
 
-/** A colour that fades out toward the lane's left end, behind the marker;
- * `past` is what is left of it halfway there. */
+type Fade = readonly (readonly [at: number, alpha: number])[]
+/** From nothing at the lane's left end to all of it at the marker. */
+const SLOW_FADE: Fade = [
+  [0, 0],
+  [0.55, 0.45],
+  [1, 1],
+]
+const LATE_FADE: Fade = [
+  [0, 0],
+  [0.12, 1],
+  [1, 1],
+]
+
+/** A colour that fades out toward the lane's left end, behind the marker. */
 function fadeBehind(
   ctx: CanvasRenderingContext2D,
   lane: LaneGeometry,
   rgb: string,
-  past: number,
+  fade: Fade = SLOW_FADE,
 ): CanvasGradient {
-  return horizontalGradient(ctx, lane.panel.x, lane.nowX, [
-    [0, `rgba(${rgb}, 0)`],
-    [0.55, `rgba(${rgb}, ${String(past)})`],
-    [1, `rgba(${rgb}, 1)`],
-  ])
+  return horizontalGradient(
+    ctx,
+    lane.panel.x,
+    lane.nowX,
+    fade.map(([at, alpha]) => [at, `rgba(${rgb}, ${String(alpha)})`] as const),
+  )
 }
 
 /** The glass fogging over at both ends of the panel, over what runs off them. */
