@@ -70,11 +70,11 @@ export const MESSAGES = registerCatalog(
     // Every line below counts phrases, so `keine` and `ihrem` are theirs.
     lines: plural({ one: '{n} Phrase', other: '{n} Phrasen' }),
     whyNone:
-      'Von {lines} bietet keine einen klaren Einsatz. Ein Song braucht mindestens {min}.',
+      'Von {lines} bietet keine einen klaren Einsatz. Ein Song braucht mindestens {min} davon.',
     whySome: plural({
-      one: 'Von {lines} bietet nur {n} einen klaren Einsatz. Ein Song braucht mindestens {min}.',
+      one: 'Von {lines} bietet nur {n} einen klaren Einsatz. Ein Song braucht mindestens {min} davon.',
       other:
-        'Von {lines} bieten nur {n} einen klaren Einsatz. Ein Song braucht mindestens {min}.',
+        'Von {lines} bieten nur {n} einen klaren Einsatz. Ein Song braucht mindestens {min} davon.',
     }),
     breathless: plural({
       one: '{n} folgt direkt auf die Phrase davor, ohne Pause, in der die Band allein spielt.',
