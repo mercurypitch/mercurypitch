@@ -41,12 +41,12 @@ vi.mock('./enter-stop', async (importOriginal) => ({
 // ── Fixtures ───────────────────────────────────────────────────────────
 
 const [START, LEARN, PLAY] = planStops(buildPlan(AUDITION))
-const STOPS: Record<PlanStop['kind'], PlanStop> = {
+const KINDS = ['start', 'learn', 'play'] as const
+const STOPS: Record<(typeof KINDS)[number], PlanStop> = {
   start: START,
   learn: LEARN,
   play: PLAY,
 }
-const KINDS = ['start', 'learn', 'play'] as const
 /** What the card is called when it asks for the four questions. */
 const ASK_TITLE = 'Your plan, in four taps'
 

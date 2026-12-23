@@ -8,6 +8,13 @@ import { parseSyncLinkHash } from '@/lib/room-code'
 export const KARAOKE_NIGHT_PATH = '/karaoke-night'
 
 /**
+ * Karaoke Night with its first example song on the stage and the microphone
+ * asked for, as its own "Sing this song" does: where the plan sends a singer
+ * who wants a song. The page consumes `sing` at boot.
+ */
+export const KARAOKE_VERSE_HREF = `${KARAOKE_NIGHT_PATH}?sing=1`
+
+/**
  * Leave the app for Karaoke Night, the stage for singing a song. It is a
  * page of its own, so this is a navigation, as its links are: the web's
  * Warm-up ends on it ("Sing a song", src/pages/ExercisesPage.tsx).
@@ -131,6 +138,9 @@ export interface KaraokeNightLaunchParams {
   song: string | null
   /** `zen=1`, `zen=true` or a bare `zen`: open the zen stage. */
   zen: boolean
+  /** `sing=1`: put the first example song on the stage and ask for the
+   *  microphone (KARAOKE_VERSE_HREF). A link that names a song is that song's. */
+  sing: boolean
 }
 
 /** Parse the boot side of the launch contract from a query string. */
@@ -143,12 +153,16 @@ export function parseKaraokeNightLaunch(
   const t = rawT === null || rawT === '' ? Number.NaN : Number(rawT)
   const autoplayRaw = params.get('autoplay')
   const zenRaw = params.get('zen')
+  const sessionId = params.get('session')
+  const song = normalizeSongSlug(params.get('song'))
   return {
-    sessionId: params.get('session'),
+    sessionId,
     startAtSec: Number.isFinite(t) && t >= 0 ? t : null,
     autoplay: autoplayRaw === '1' || autoplayRaw === 'true',
-    song: normalizeSongSlug(params.get('song')),
+    song,
     zen: zenRaw === '' || zenRaw === '1' || zenRaw === 'true',
+    sing:
+      params.get('sing') === '1' && (sessionId ?? '') === '' && song === null,
   }
 }
 

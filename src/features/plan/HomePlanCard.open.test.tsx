@@ -50,7 +50,7 @@ vi.mock('@/stores/notifications-store', async (importOriginal) => ({
 // ── Fixtures ───────────────────────────────────────────────────────────
 
 const [START, LEARN, PLAY] = planStops(buildPlan(AUDITION))
-const STOPS: Record<PlanStop['kind'], PlanStop> = {
+const STOPS: Record<'start' | 'learn' | 'play', PlanStop> = {
   start: START,
   learn: LEARN,
   play: PLAY,
@@ -103,6 +103,23 @@ describe('opening a stop', () => {
       expect(enterStop).toHaveBeenCalledExactlyOnceWith(STOPS[kind])
     },
   )
+
+  it('has a song and what comes after it for a singer who wants one, each told as itself', () => {
+    answeredAgo(1, { ...AUDITION, q2: 'song', q3: ['tune'], q4: [] })
+    mount()
+    const kicker = (kind: PlanStop['kind']): string | null | undefined =>
+      row(kind).querySelector('[data-part="kind"]')?.textContent
+    expect([kicker('start'), kicker('after')]).toEqual(['Start here', 'Then'])
+
+    tap(row('start'))
+    tap(row('after'))
+
+    expect(sent()).toEqual(['plan_stop_start', 'plan_stop_after'])
+    expect(vi.mocked(enterStop).mock.calls.map(([stop]) => stop)).toEqual([
+      expect.objectContaining({ dest: 'karaokeNight', verse: true }),
+      expect.objectContaining({ dest: 'sing' }),
+    ])
+  })
 
   it('does not tick a room that finishes on a first value just because it was opened', () => {
     answeredAgo(1)

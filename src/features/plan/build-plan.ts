@@ -2,8 +2,8 @@
 // Build plan — the four answers become up to three real stops
 // ============================================================
 //
-// Start here, Learn and Play: each stop is a shipped surface of the web app,
-// picked by rule from what the person said. The rules are here; the tables
+// Start here, Then, Learn and Play: each stop is a shipped surface of the web
+// app, picked by rule from what the person said. The rules are here; the tables
 // and the Play copy are in plan-copy.ts: the approved mockup's, except the
 // guitar and piano "progress" cells (spec 5.1, corrected 20 Oct). Three things
 // sit on top of the tables, and each is easy to break:
@@ -35,8 +35,9 @@ import type { ActiveTab, PracticeScope, UiMode, } from '@/features/tabs/constant
 import { isTabVisible, TAB_EAR_LAB, TAB_EXERCISES, TAB_GUITAR, TAB_HOME, TAB_JAM, TAB_PATH, TAB_PIANO, TAB_SINGING, TAB_VOICE_HISTORY, } from '@/features/tabs/constants'
 import { drillNamed } from '@/lib/domain/drill-names'
 import type { ExerciseType } from '@/lib/domain/exercise-contracts'
+import { KARAOKE_VERSE_HREF } from '@/lib/karaoke-night-link'
 import type { HardPart, PlayCopy, PlayTrigger, StartCell, StartRow, } from './plan-copy'
-import { GOAL, JAM_COPY, karaokeCopy, nightCopy, SAID, SING_ALONG_TITLE, START, VOICEPRINT_CHIP, } from './plan-copy'
+import { FIRST_VERSE, GOAL, JAM_COPY, karaokeCopy, nightCopy, SAID, SING_ALONG_TITLE, START, VOICEPRINT_CHIP, } from './plan-copy'
 import type { Instrument, PlanChoices, PlanOption, Q1Answer, Q2Id, Q3Id, Q4Id, } from './questions'
 import { planColumn, pruneChoices, q1Label, q2Options, q3Options, q4Options, } from './questions'
 
@@ -156,7 +157,7 @@ export function coverHasWords(dest: PlanDest): boolean {
 
 /** One card of the plan: where it goes, what to do there, and why. */
 export interface PlanStop {
-  kind: 'start' | 'learn' | 'play'
+  kind: 'start' | 'after' | 'learn' | 'play'
   dest: PlanDest
   title: string
   /** The reason, often in the person's own words. */
@@ -165,10 +166,13 @@ export interface PlanStop {
   chips: string[]
   /** The drill the title names, when it names one: the stop opens on it. */
   drill?: ExerciseType
+  /** Karaoke Night's verse: the stop opens on a song to sing. */
+  verse?: true
 }
 
-/** Where a stop opens: its room, on the drill its card names. */
-export function stopTarget({ dest, drill }: PlanStop): PlanTarget {
+/** Where a stop opens: its room, on the drill or the song its card names. */
+export function stopTarget({ dest, drill, verse }: PlanStop): PlanTarget {
+  if (verse === true) return pageTarget(KARAOKE_VERSE_HREF)
   const { target } = PLAN_DESTS[dest]
   return target.kind === 'tab' && drill !== undefined
     ? { ...target, drill }
@@ -201,6 +205,8 @@ export interface Plan {
   /** The line over the cards: `lead` plainly, then `lit` in the accent. */
   headline: { lead: string; lit: string }
   start: PlanStop
+  /** What would have been Start here, for a singer whose plan starts on a song. */
+  after: PlanStop | null
   learn: PlanStop | null
   play: PlanStop | null
   scope: ScopeOffer | null
@@ -365,13 +371,59 @@ function chooseStart(
   return { stop: tableStart(c, decision), carried: finding?.stop.reason }
 }
 
+// ── A song first ───────────────────────────────────────────────────────
+
+/** Start here for a singer who wants a song, and what comes after it. */
+interface SongFirst {
+  start: PlanStop
+  after: PlanStop | null
+}
+
+/**
+ * Does the plan start on a song? It does for a singer who is working toward
+ * one, unless they are shy about their voice: they start where only they can
+ * hear, and Karaoke Night stays their Play card.
+ */
+function wantsSongFirst(
+  c: PlanChoices,
+  column: Instrument,
+  pick: HardPart | null,
+): boolean {
+  return column === 'singing' && c.q2 === 'song' && pick !== 'shy'
+}
+
+/**
+ * A verse of a song, then the stop that would have been Start here. That stop
+ * is a song itself when the voiceprint found the voice ready for one, so the
+ * verse's card says what it said. And it comes after nothing when no answer
+ * and no voiceprint `asked` for it: a default has nothing to add to a song.
+ */
+function songFirst(c: PlanChoices, was: PlanStop, asked: boolean): SongFirst {
+  const ready = was.dest === 'karaokeNight'
+  return {
+    start: {
+      kind: 'start',
+      dest: 'karaokeNight',
+      verse: true,
+      title: FIRST_VERSE.title,
+      why: joined(ready ? was.why : FIRST_VERSE.why, FIRST_VERSE.pays),
+      chips: [
+        ...(ready ? was.chips : []),
+        goalLabel(c, 'song'),
+        ...(c.q4.includes('along') ? [triedLabel(c, 'along')] : []),
+      ],
+    },
+    after: asked && !ready ? { ...was, kind: 'after' } : null,
+  }
+}
+
 // ── Learn ──────────────────────────────────────────────────────────────
 
 interface LearnContext {
   c: PlanChoices
   /** Singers, ear training, everything and a skipped first answer: they start from the first note. */
   sings: boolean
-  /** Start here as finally chosen, so a card never repeats it. */
+  /** What the answers and the voiceprint chose first, so a card never repeats it. */
   start: PlanDest
 }
 
@@ -581,30 +633,31 @@ function headlineOf(c: PlanChoices): Plan['headline'] {
   }
 }
 
+/** The cards beside Start here, in the order they are read. */
+type SideCards = Pick<Plan, 'after' | 'learn' | 'play'>
+const SIDE_CARDS = ['after', 'learn', 'play'] as const
+
 /** The voiceprint's reason, added to the card the person reads after Start here. */
-function carryReason(
-  reason: string | undefined,
-  learn: PlanStop | null,
-  play: PlanStop | null,
-): Pick<Plan, 'learn' | 'play'> {
-  if (reason === undefined) return { learn, play }
-  if (learn !== null) {
-    return { learn: { ...learn, why: joined(learn.why, reason) }, play }
-  }
-  return { learn, play: play && { ...play, why: joined(play.why, reason) } }
+function carryReason(reason: string | undefined, cards: SideCards): SideCards {
+  const next = SIDE_CARDS.find((side) => cards[side] !== null)
+  if (reason === undefined || next === undefined) return cards
+  const stop = cards[next]
+  const carrying = stop && { ...stop, why: joined(stop.why, reason) }
+  return { ...cards, [next]: carrying }
 }
 
 /** The stops of a plan in the order they are read, without the ones it lacks. */
 export function planStops(p: Plan): PlanStop[] {
-  return [p.start, p.learn, p.play].filter(
+  return [p.start, ...SIDE_CARDS.map((side) => p[side])].filter(
     (stop): stop is PlanStop => stop !== null,
   )
 }
 
 /**
- * Turns the answers into a plan: Start here, and a Learn and a Play card when
- * the answers ask for them. `voiceprint` is what the voiceprint found, if
- * anything; `view` is the menu the person has now.
+ * Turns the answers into a plan: Start here, which is a song for a singer who
+ * wants one, and a Learn and a Play card when the answers ask for them.
+ * `voiceprint` is what the voiceprint found, if anything; `view` is the menu
+ * the person has now.
  */
 export function buildPlan(
   choices: PlanChoices,
@@ -614,22 +667,23 @@ export function buildPlan(
   const view = opts.view ?? DEFAULT_VIEW
   const column = planColumn(c.q1)
   const decision = decide(c, column)
-  const { stop: start, carried } = chooseStart(
-    c,
-    decision,
-    findingOf(opts.voiceprint, column),
-  )
+  const finding = findingOf(opts.voiceprint, column)
+  const { stop: first, carried } = chooseStart(c, decision, finding)
+  const asked = decision.pick !== null || finding !== null
+  const { start, after } = wantsSongFirst(c, column, decision.pick)
+    ? songFirst(c, first, asked)
+    : { start: first, after: null }
   const learn = learnFor({
     c,
     sings: column === 'singing' || column === 'ear',
-    start: start.dest,
+    start: first.dest,
   })
   const play = playFor(c, column, start.dest)
-  const cards = carryReason(
-    carried,
-    keepInMenu(learn, view),
-    keepInMenu(play, view),
-  )
+  const cards = carryReason(carried, {
+    after: keepInMenu(after, view),
+    learn: keepInMenu(learn, view),
+    play: keepInMenu(play, view),
+  })
   const plan: Plan = {
     headline: headlineOf(c),
     start,

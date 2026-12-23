@@ -525,8 +525,10 @@ export const GUIDE_FUNNEL_EVENTS = [
   'plan_done',
   /** "See every room", on the plan. */
   'plan_rooms',
-  /** A stop of the plan opened, one name for its kind. */
+  /** A stop of the plan opened, one name for its kind. `after` is the card
+   *  that says "Then", under a Start here that is a song. */
   'plan_stop_start',
+  'plan_stop_after',
   'plan_stop_learn',
   'plan_stop_play',
   /** The plan's menu switch was turned on. */

@@ -232,6 +232,16 @@ describe('a stop that is a page', () => {
     expect(mocks.startGuideRoomTour).not.toHaveBeenCalled()
   })
 
+  it('opens a song to sing for a card that says so, and the room for its tour', () => {
+    const verse: PlanStop = { ...stopAt('karaokeNight'), verse: true }
+
+    enterStop(verse)
+    expect(browser.href).toBe('/karaoke-night?sing=1')
+
+    enterStop(verse, true)
+    expect(browser.href).toBe('/karaoke-night?tour=first')
+  })
+
   it.each(PAGES.filter(([dest]) => dest !== 'karaokeNight'))(
     'opens %s plainly, with no tour of its own to ask for',
     (dest, room) => {
