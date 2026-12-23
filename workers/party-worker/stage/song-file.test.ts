@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readSongFile, sourceOf } from './song-file'
+import { prepared, readSongFile, sourceOf } from './song-file'
 import { BACKING, bytes, PREP, songFile, VOCAL } from './testing/made-up-song'
 
 const noMeasure = () => Promise.reject(new Error('not needed'))
@@ -21,6 +21,30 @@ describe('a song file', () => {
     expect(stage).toContain('corrected')
     expect(stage).not.toContain('imported')
     expect(read.stage.notes).toHaveLength(1)
+  })
+
+  it('brings the raw pitches along, unless the notes were corrected by hand', () => {
+    const note = (midi: number, startSec: number) => ({
+      midi,
+      noteName: '',
+      startSec,
+      endSec: startSec + 1,
+    })
+    const pitch = {
+      segmentedNotes: [note(60, 2), note(62, 4)],
+      mergedNotes: [note(60, 2), note(63, 4)],
+    }
+    expect(prepared(null, pitch).fine).toEqual(pitch.mergedNotes)
+    const corrected = prepared(null, {
+      ...pitch,
+      editLayer: {
+        manual: [],
+        deleted: [{ startBeat: 3.9, endBeat: 5.1 }],
+        seq: 1,
+      },
+    })
+    expect(corrected.notes).toHaveLength(1)
+    expect(corrected.fine).toEqual([])
   })
 
   it('measures a song that doesn’t say how long it is, and sings it by ear', async () => {
