@@ -8,7 +8,7 @@ import { sendPasswordReset } from './email-password-reset'
 import { sendConfirmMail, sendWelcomeMail } from './email-welcome'
 
 // Made up, and plainly so: the real name and address are the deploy's
-// PUBLIC_COMPANY_* repository variables, never committed.
+// PUBLIC_COMPANY_* repository secrets, never committed.
 const SENDER_VARS: MailSenderVars = {
   PUBLIC_COMPANY_NAME: 'Sample Songs, Testing Workshop, prop. Zoë Sample',
   PUBLIC_COMPANY_STREET: 'Test Street 1',

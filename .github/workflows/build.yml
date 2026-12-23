@@ -196,21 +196,21 @@ jobs:
 
       # The same holds for the sender's name and postal address every mail
       # prints: nothing in deploy-db.yml deploys without these repository
-      # variables, so neither does the website on a release. The step reads
+      # secrets, so neither does the website on a release. The step reads
       # whether each is set, never its value.
       - name: Check the sender's name and postal address for production
         if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
         shell: bash
         env:
-          PUBLIC_COMPANY_NAME: ${{ vars.PUBLIC_COMPANY_NAME != '' }}
-          PUBLIC_COMPANY_STREET: ${{ vars.PUBLIC_COMPANY_STREET != '' }}
-          PUBLIC_COMPANY_CITY: ${{ vars.PUBLIC_COMPANY_CITY != '' }}
-          PUBLIC_COMPANY_COUNTRY: ${{ vars.PUBLIC_COMPANY_COUNTRY != '' }}
+          PUBLIC_COMPANY_NAME: ${{ secrets.PUBLIC_COMPANY_NAME != '' }}
+          PUBLIC_COMPANY_STREET: ${{ secrets.PUBLIC_COMPANY_STREET != '' }}
+          PUBLIC_COMPANY_CITY: ${{ secrets.PUBLIC_COMPANY_CITY != '' }}
+          PUBLIC_COMPANY_COUNTRY: ${{ secrets.PUBLIC_COMPANY_COUNTRY != '' }}
         run: |
           missing=0
           for key in PUBLIC_COMPANY_NAME PUBLIC_COMPANY_STREET PUBLIC_COMPANY_CITY PUBLIC_COMPANY_COUNTRY; do
             if [[ "${!key:-}" != 'true' ]]; then
-              echo "::error::Missing repository variable ${key}"
+              echo "::error::Missing repository secret ${key}"
               missing=1
             fi
           done

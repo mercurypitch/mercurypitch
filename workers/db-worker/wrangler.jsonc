@@ -278,7 +278,7 @@
         // mails leave the VAT sentence out.
         // The sender every mail's footer names (PUBLIC_COMPANY_NAME, _STREET,
         // _CITY and _COUNTRY) is not here either: deploy-db.yml passes it
-        // from GitHub repository variables, so it is never committed, and
+        // from GitHub repository secrets, so it is never committed, and
         // will not deploy without it. A deploy from a laptop drops it, and
         // mails then go out without the line until the next CI deploy.
         "TRADER_EMAIL": "hello@mercurypitch.com",

@@ -1,7 +1,7 @@
 // ── The sender the mail tests name ───────────────────────────────────
 //
 // Made up, and plainly so: the real name and address are the deploy's
-// PUBLIC_COMPANY_* repository variables, never committed. The integration
+// PUBLIC_COMPANY_* repository secrets, never committed. The integration
 // tests put these on the worker's env and look for them in the mails it posts.
 
 import { expect } from 'vitest'

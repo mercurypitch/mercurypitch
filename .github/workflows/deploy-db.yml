@@ -12,10 +12,11 @@ name: Deploy DB Worker
 # - A prod deploy checks the seller details before any of that
 #   (check-seller-details), and deploys nothing without them.
 # - Every deploy, dev and prod, needs the sender's legal name and postal
-#   address, which every mail prints. They are repository variables (Settings >
-#   Secrets and variables > Actions > Variables), never committed, and reach
-#   the worker as vars of the same names. Without one of them nothing deploys
-#   (check-seller-details, first step).
+#   address, which every mail prints. They are repository secrets (Settings >
+#   Secrets and variables > Actions), never committed and never repository
+#   variables: this repository's logs are public, and GitHub hides only a
+#   secret's value in them. They reach the worker as vars of the same names.
+#   Without one of them nothing deploys (check-seller-details, first step).
 #
 # Schema changes ship as tracked migrations in workers/db-worker/migrations/,
 # applied here by `wrangler d1 migrations apply` (wrangler records applied
@@ -107,15 +108,15 @@ jobs:
       - name: Check the sender's name and postal address
         shell: bash
         env:
-          PUBLIC_COMPANY_NAME: ${{ vars.PUBLIC_COMPANY_NAME != '' }}
-          PUBLIC_COMPANY_STREET: ${{ vars.PUBLIC_COMPANY_STREET != '' }}
-          PUBLIC_COMPANY_CITY: ${{ vars.PUBLIC_COMPANY_CITY != '' }}
-          PUBLIC_COMPANY_COUNTRY: ${{ vars.PUBLIC_COMPANY_COUNTRY != '' }}
+          PUBLIC_COMPANY_NAME: ${{ secrets.PUBLIC_COMPANY_NAME != '' }}
+          PUBLIC_COMPANY_STREET: ${{ secrets.PUBLIC_COMPANY_STREET != '' }}
+          PUBLIC_COMPANY_CITY: ${{ secrets.PUBLIC_COMPANY_CITY != '' }}
+          PUBLIC_COMPANY_COUNTRY: ${{ secrets.PUBLIC_COMPANY_COUNTRY != '' }}
         run: |
           missing=0
           for key in PUBLIC_COMPANY_NAME PUBLIC_COMPANY_STREET PUBLIC_COMPANY_CITY PUBLIC_COMPANY_COUNTRY; do
             if [[ "${!key:-}" != 'true' ]]; then
-              echo "::error::Missing repository variable ${key}"
+              echo "::error::Missing repository secret ${key}"
               missing=1
             fi
           done
@@ -344,17 +345,18 @@ jobs:
 
       # The env is the sender every mail names (mailSender in
       # workers/db-worker/src/email.ts), for this step alone. CITY holds the
-      # postcode and the city. `vars` adds `--var NAME:value` for each name.
+      # postcode and the city. `vars` adds `--var NAME:value` for each name,
+      # with the value as *** in the log.
       # A deploy replaces every var the worker had, so each deploy passes them
       # again; a deploy from a laptop drops them.
       - name: Deploy worker
         if: steps.dev-freshness.outputs.deploy != 'false'
         uses: cloudflare/wrangler-action@v4
         env:
-          PUBLIC_COMPANY_NAME: ${{ vars.PUBLIC_COMPANY_NAME }}
-          PUBLIC_COMPANY_STREET: ${{ vars.PUBLIC_COMPANY_STREET }}
-          PUBLIC_COMPANY_CITY: ${{ vars.PUBLIC_COMPANY_CITY }}
-          PUBLIC_COMPANY_COUNTRY: ${{ vars.PUBLIC_COMPANY_COUNTRY }}
+          PUBLIC_COMPANY_NAME: ${{ secrets.PUBLIC_COMPANY_NAME }}
+          PUBLIC_COMPANY_STREET: ${{ secrets.PUBLIC_COMPANY_STREET }}
+          PUBLIC_COMPANY_CITY: ${{ secrets.PUBLIC_COMPANY_CITY }}
+          PUBLIC_COMPANY_COUNTRY: ${{ secrets.PUBLIC_COMPANY_COUNTRY }}
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -191,7 +191,7 @@ export interface MailSender {
 }
 
 /** The worker vars a sender is read from. The deploy sets them from the
- *  GitHub repository variables of the same names (deploy-db.yml), so the
+ *  GitHub repository secrets of the same names (deploy-db.yml), so the
  *  name and the address are never committed. */
 export interface MailSenderVars {
   PUBLIC_COMPANY_NAME?: string

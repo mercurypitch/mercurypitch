@@ -102,7 +102,7 @@ function uncolored(html: string): string[] {
 }
 
 // Made up, and plainly so: the real name and address are the deploy's
-// PUBLIC_COMPANY_* repository variables, never committed. The previews name
+// PUBLIC_COMPANY_* repository secrets, never committed. The previews name
 // this sender and the renderers below none, so both footers are checked.
 const SENDER_NAME = 'Sample Songs, Testing Workshop, prop. Zoë Sample'
 

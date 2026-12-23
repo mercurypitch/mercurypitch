@@ -328,7 +328,7 @@ export interface Env {
   EMAIL_FROM?: string
   /** The sender's legal name and postal address, which every mail closes
    *  with (mailSender in email.ts). Never committed: the deploy passes
-   *  them as vars from the GitHub repository variables of the same names,
+   *  them as vars from the GitHub repository secrets of the same names,
    *  and will not deploy without them (deploy-db.yml). CITY holds the
    *  postcode and the city. With the name, the street or the city unset, as
    *  in local dev, the footer leaves the line out. */

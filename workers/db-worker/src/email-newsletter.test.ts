@@ -13,7 +13,7 @@ const ORIGINS: MailOrigins = { appOrigin: APP, assetOrigin: PICTURES }
 const UNSUBSCRIBE = 'https://api.test/api/newsletter/unsubscribe?t=u1.sig'
 
 // Made up, and plainly so: the real name and address are the deploy's
-// PUBLIC_COMPANY_* repository variables, never committed.
+// PUBLIC_COMPANY_* repository secrets, never committed.
 const SENDER: MailSender = {
   name: 'Sample Songs, Testing Workshop, prop. Zoë Sample',
   street: 'Test Street 1',

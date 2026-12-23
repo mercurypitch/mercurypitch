@@ -1,6 +1,6 @@
 // Every mail names the sender's legal name and postal address, which the DB
-// worker gets at deploy from four repository variables. Nothing deploys while
-// one is missing, and only the deploy itself reads the values.
+// worker gets at deploy from four repository secrets. Nothing deploys while one
+// is missing, and only the deploy itself reads the values.
 
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -36,7 +36,7 @@ const releaseCheck = () => {
   ]
 }
 
-/** Runs a check as the runner does when these variables are not set. */
+/** Runs a check as the runner does when these secrets are not set. */
 function run(step, unset) {
   const env = Object.fromEntries(
     NAMES.map((name) => [name, String(!unset.includes(name))]),
@@ -61,9 +61,9 @@ test('each check passes with all four, and names every one that is missing', () 
   }
 })
 
-test('each check reads whether a variable is set, never its value', () => {
+test('each check reads whether a secret is set, never its value', () => {
   const asked = Object.fromEntries(
-    NAMES.map((name) => [name, `\${{ vars.${name} != '' }}`]),
+    NAMES.map((name) => [name, `\${{ secrets.${name} != '' }}`]),
   )
   assert.deepEqual(gate().env, asked)
   assert.deepEqual(releaseCheck().env, asked)
@@ -94,18 +94,27 @@ test("a release's website waits on it too", () => {
   assert.ok(check < indexOf(steps, 'Deploy to Production Environment'))
 })
 
+test('a release hands the secrets on to the workflow that deploys', () => {
+  // A called workflow sees no secret its caller does not pass.
+  const release = jobsOf('build.yml')['deploy-db-prod']
+  assert.equal(release.uses, './.github/workflows/deploy-db.yml')
+  assert.equal(release.secrets, 'inherit')
+})
+
 test('the deploy hands the worker all four, and no other step reads a value', () => {
   const { steps } = jobsOf('deploy-db.yml')['deploy-db-worker']
   const deploy = steps[indexOf(steps, 'Deploy worker')]
   assert.deepEqual(
     deploy.env,
-    Object.fromEntries(NAMES.map((name) => [name, `\${{ vars.${name} }}`])),
+    Object.fromEntries(NAMES.map((name) => [name, `\${{ secrets.${name} }}`])),
   )
   assert.deepEqual(deploy.with.vars.trim().split('\n'), NAMES)
 
-  const value = /\$\{\{\s*vars\.PUBLIC_COMPANY_\w+\s*\}\}/g
+  const value = /\$\{\{\s*secrets\.PUBLIC_COMPANY_\w+\s*\}\}/g
   for (const workflow of readdirSync(WORKFLOWS)) {
     if (!workflow.endsWith('.yml')) continue
+    // GitHub prints a variable as it is, and this repository's logs are public.
+    assert.doesNotMatch(read(workflow), /\bvars\.PUBLIC_COMPANY_/, workflow)
     const reads = read(workflow).match(value)?.length ?? 0
     assert.equal(
       reads,

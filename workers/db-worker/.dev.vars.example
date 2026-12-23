@@ -96,7 +96,7 @@ GOOGLE_CLIENT_SECRET=
 
 # Who sends the mails: the legal name and postal address each one closes with
 # (mailSender in src/email.ts). The deploy passes them from the GitHub
-# repository variables of the same names; they are never committed. CITY holds
+# repository secrets of the same names; they are never committed. CITY holds
 # the postcode and the city. With the name, street or city unset, as here, the
 # mails leave the line out.
 #PUBLIC_COMPANY_NAME=
