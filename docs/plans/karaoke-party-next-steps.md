@@ -1,5 +1,7 @@
 # Karaoke party: where it stands and what to build next
 
+> Written on 19 Dec, before the 23 Dec build. Ranks 1 to 5 are done or answered in the [master plan](karaoke-party.md). The native app's part and the TV stores' rules below still stand.
+
 19 Dec 2026. Sources: today's tests on the LG C2, three audits (the repo's TV stack, the TV stores' rules, the native app sending to a TV), spot checks of their key claims in the repo, and the YouTube and Samsung rules quoted below. Paths are in the mercurypitch repo.
 
 ## Where it stands
