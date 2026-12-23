@@ -39,7 +39,8 @@
 //
 // Wired into probe-bundle.mjs, which owns the browser (with its fake voice)
 // and passes in its own seed, isolation and screenshot helpers.
-// `--safe-areas-only` walks this alone.
+// `--safe-areas-only` walks this alone, and with `--safe-frame 393x852` only
+// the sizes whose name holds that.
 
 import { audit, EXEMPT, toEnd } from './probe-landscape.mjs'
 
@@ -159,8 +160,8 @@ function seedAccount(singer) {
   }
 }
 
-/** The worker's answers this walk gives, and nothing else of the worker's. */
-const WORKER = /^https:\/\/api(?:-dev)?\.mercurypitch\.com\/api\/auth\//u
+/** The worker the build names: its sign-in answers here, the rest see below. */
+const WORKER = /^https:\/\/api(?:-dev)?\.mercurypitch\.com\/api\//u
 
 function answer(route, status, body) {
   return route.fulfill({
@@ -169,7 +170,7 @@ function answer(route, status, body) {
     headers: {
       'access-control-allow-origin': '*',
       'access-control-allow-headers': '*',
-      'access-control-allow-methods': 'GET,POST,OPTIONS',
+      'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
     },
     body: body === null ? '' : JSON.stringify(body),
   })
@@ -179,15 +180,17 @@ function answer(route, status, body) {
  * The code request (so the sign-in sheet reaches its code pane) and, on the
  * phone with an account, who that account is. Everything else the worker
  * would answer stays refused by the kit's isolation, which runs after this
- * because Playwright tries the newest route first. With an account it is
- * answered 503 instead: one request with no answer makes the app leave the
+ * because Playwright tries the newest route first. With an account all of it
+ * is answered 503 instead: one request with no answer makes the app leave the
  * API alone for a while (src/db/api-reachability.ts), and the account's own
- * read was then never sent, so the Account screen had no address to copy.
+ * read was then never sent, so the Account screen said it could not reach the
+ * account and drew none of its rows.
  */
 async function standIn(context, signedIn) {
   await context.route(WORKER, async (route, request) => {
     const path = new URL(request.url()).pathname
     const method = request.method()
+    if (!signedIn && !path.startsWith('/api/auth/')) return route.fallback()
     if (method === 'OPTIONS') return answer(route, 204, null)
     if (path === '/api/auth/email-code/request' && method === 'POST') {
       return answer(route, 200, { ceremony: 'probe-ceremony' })
@@ -402,8 +405,10 @@ async function walkSections(boot, sections, results) {
     try {
       await walk()
     } catch (error) {
+      // Playwright names what it waited for further down its message.
+      const waited = /waiting for (locator.+)/u.exec(error.message)?.[1]
       results.failures.push(
-        `${name}: could not walk it: ${error.message.split('\n')[0]}`,
+        `${name}: could not walk it: ${error.message.split('\n')[0]}${waited === undefined ? '' : ` (${waited})`}`,
       )
       await boot().catch(() => {})
     }
