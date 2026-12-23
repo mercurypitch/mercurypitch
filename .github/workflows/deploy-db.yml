@@ -150,6 +150,16 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node scripts/assert-prod-trader-details.mjs workers/db-worker/wrangler.jsonc
 
+      # Every other secret is optional in the code, so nothing else would say
+      # that one is missing. Warnings on this run's page; the deploy goes on.
+      - name: Say which production secrets are missing
+        if: env.DEPLOY_ENV == 'prod'
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/check-prod-secrets.mjs
+
   deploy-jam-worker:
     name: Deploy Jam Worker prerequisite
     needs: check-seller-details
