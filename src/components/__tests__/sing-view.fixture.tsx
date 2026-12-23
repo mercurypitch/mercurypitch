@@ -58,6 +58,12 @@ export type SingState =
 
 let state: SingState = 'at rest'
 
+/** The songs there are to find: all of the above, unless a test says other. */
+let songs = FOUND
+export function finds(...others: readonly Parameters<typeof found>[]): void {
+  songs = others.length === 0 ? FOUND : others.map((one) => found(...one))
+}
+
 /** What was sung: a few notes, or none. */
 const sung = () => ({
   frames: [],
@@ -98,7 +104,7 @@ export function matchStandIn(
 ) {
   if (state === 'broken') throw new Error('a contour too long to match')
   return {
-    candidates: state === 'nothing found' ? [] : FOUND.slice(1, maxResults - 1),
+    candidates: state === 'nothing found' ? [] : songs.slice(1, maxResults - 1),
     hummingNormalized: false,
   }
 }
@@ -134,6 +140,6 @@ export function openResults(
   Results: typeof ShazamResults,
   some = true,
 ): HTMLElement {
-  render(() => <Results candidates={some ? FOUND : []} onTryAgain={nothing} />)
+  render(() => <Results candidates={some ? songs : []} onTryAgain={nothing} />)
   return screen.getByTestId('shazam-results')
 }

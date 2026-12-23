@@ -88,6 +88,12 @@ describe('the 3D tab view in the pseudo-language', () => {
     },
   )
 
+  it('names a scale the library starts with in the language shown', () => {
+    const root = hud({ songName: () => 'Chromatic Scale (8 beats)' })
+
+    expect(turned(root)).toEqual([42, 42, []])
+  })
+
   it('says nothing in plain English while a tab without a name plays', () => {
     const root = hud({
       gameState: () => 'playing',

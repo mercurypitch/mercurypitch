@@ -24,9 +24,9 @@ export function seeds(): MelodyData[] {
   )
 }
 
-/** The names a list of `melodies` draws, from the top. */
-export function namesListed(melodies: MelodyData[]): string[] {
-  const { container, unmount } = render(() => (
+/** The list a song is picked from, open with `melodies` in it. */
+export const openList = (melodies: MelodyData[]): ReturnType<typeof render> =>
+  render(() => (
     <MidiSongSelectModal
       prefix="fn"
       melodies={() => melodies}
@@ -39,9 +39,15 @@ export function namesListed(melodies: MelodyData[]): string[] {
       onDeleteSaved={() => undefined}
     />
   ))
-  const names = [...container.querySelectorAll('.fn-item-name')].map(
-    (name) => name.textContent,
-  )
+
+/** The names an open list draws, from the top. */
+export const namesIn = (list: Element): string[] =>
+  [...list.querySelectorAll('.fn-item-name')].map((name) => name.textContent)
+
+/** The names a list of `melodies` draws. */
+export function namesListed(melodies: MelodyData[]): string[] {
+  const { container, unmount } = openList(melodies)
+  const names = namesIn(container)
   unmount()
   return names
 }

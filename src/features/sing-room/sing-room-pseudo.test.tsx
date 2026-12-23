@@ -292,6 +292,23 @@ describe('the Sing room in the pseudo-language', () => {
   })
 })
 
+describe('the melody of the Sing room, in the pseudo-language', () => {
+  it("is named as the singer named it, or in the layer's words where the app did", () => {
+    setSingCoachMarkSeen(true)
+    mountRoom()
+    dispatchSingRoom({ type: 'melody-play' })
+    expect(plainEnglish(document.body)).toContain(SONG)
+
+    setCurrentMelody({
+      id: 'scale-dorian-d4',
+      name: 'D Dorian',
+      items: [],
+      bpm: 90,
+    } as unknown as Parameters<typeof setCurrentMelody>[0])
+    expect(plainEnglish(document.body)).toEqual([])
+  })
+})
+
 describe('the chips in the pseudo-language', () => {
   it('say a note heard sharp, its cents written in code', () => {
     const signal = noteChipSignal(pitch(40))

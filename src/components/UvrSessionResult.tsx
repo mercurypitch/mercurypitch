@@ -11,6 +11,7 @@ import type { ExampleCandidate } from '@/lib/example-session'
 import { isExampleSession } from '@/lib/example-session'
 import { KARAOKE_SONG_CARD } from '@/lib/karaoke-song-card.messages'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { shownGroupName, shownSongName } from '@/lib/saved-names'
 import { sessionSize, sessionSizeLabel } from '@/lib/session-size'
 import { hasStemFingerprint } from '@/lib/shazam/melody-fingerprints'
 import { deleteUvrSessionWithWarning } from '@/lib/uvr-delete'
@@ -100,11 +101,12 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
   const [showMore, setShowMore] = createSignal(false)
   const [newGroupName, setNewGroupName] = createSignal('')
 
+  /** The song's name, and its group's if it is in one, as a card shows them. */
+  const songName = () => shownSongName(session()?.originalFile?.name)
   const groups = () => getGroupsReactive()
-  const currentGroup = () => {
-    const gid = session()?.groupId
-    if (gid == null) return null
-    return groups().find((g) => g.id === gid) ?? null
+  const groupName = () => {
+    const group = groups().find((g) => g.id === session()?.groupId)
+    return group === undefined ? null : shownGroupName(group.name)
   }
 
   // ── Per-stem add / replace (uploaded stems) ─────────────────
@@ -450,9 +452,9 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
           <div class="session-icon-wrapper">
             <Music />
           </div>
-          <Show when={currentGroup()}>
-            <p class="session-band" title={currentGroup()!.name}>
-              {currentGroup()!.name}
+          <Show when={groupName()}>
+            <p class="session-band" title={groupName()!}>
+              {groupName()}
             </p>
           </Show>
           <div class="session-header-actions">
@@ -471,11 +473,8 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
         </div>
 
         {/* Song title — full width across the card */}
-        <p
-          class="session-filename"
-          title={session()?.originalFile?.name ?? 'Unknown'}
-        >
-          {session()?.originalFile?.name ?? 'Unknown'}
+        <p class="session-filename" title={songName()}>
+          {songName()}
         </p>
         <ExampleCredit sessionId={props.sessionId} />
         <Show when={showMore()}>
@@ -656,7 +655,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
               title={KARAOKE_SONG_CARD.chooseGroup}
             >
               <span class="session-group-assign-current">
-                {currentGroup()?.name ?? KARAOKE_SONG_CARD.noGroup}
+                {groupName() ?? KARAOKE_SONG_CARD.noGroup}
               </span>
               <span
                 class="session-group-assign-chevron"
@@ -677,7 +676,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
                       }}
                       onClick={() => void handleGroupChange(group.id)}
                     >
-                      {group.name}
+                      {shownGroupName(group.name)}
                       <span class="session-group-assign-item-count">
                         {group.sessionIds.length}
                       </span>

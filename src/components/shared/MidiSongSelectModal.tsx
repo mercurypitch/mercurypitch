@@ -8,6 +8,7 @@ import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'
 import { MIDI_PICKER } from '@/components/shared/midi-picker.messages'
 import { CloseIcon } from '@/components/shared/midi-picker-icons'
+import { shownMelodyName } from '@/lib/saved-names'
 import type { SavedMidiSong } from '@/stores/saved-midi-songs-store'
 import type { MelodyData } from '@/types'
 
@@ -106,7 +107,9 @@ export const MidiSongSelectModal: Component<MidiSongSelectModalProps> = (
                 }}
                 onClick={() => props.onPickMelody(m.id)}
               >
-                <div class={`${props.prefix}-item-name`}>{m.name}</div>
+                <div class={`${props.prefix}-item-name`}>
+                  {shownMelodyName(m.name)}
+                </div>
                 <div class={`${props.prefix}-item-meta`}>
                   {MIDI_PICKER.melodyFacts({
                     notes: MIDI_PICKER.notes(m.items.length),

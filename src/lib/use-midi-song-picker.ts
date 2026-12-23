@@ -10,6 +10,7 @@ import { createMemo, createSignal, onCleanup, onMount } from 'solid-js'
 import { MIDI_PICKER_STATUS } from '@/lib/midi-picker-status.messages'
 import type { MidiSongNote } from '@/lib/midi-song'
 import { defaultScoreTrack, isPitchedMidiSongTrack, parseMidiSong, } from '@/lib/midi-song'
+import { shownMelodyName } from '@/lib/saved-names'
 import { getAllMelodies } from '@/stores/melody-store'
 import type { SavedMidiSong } from '@/stores/saved-midi-songs-store'
 import { deleteMidiSong, savedMidiSongs, saveMidiSong, updateMidiSongSelection, } from '@/stores/saved-midi-songs-store'
@@ -191,7 +192,7 @@ export function useMidiSongPicker<T>(
     const id = selectedId()
     if (id === null || id === '') return MIDI_PICKER_STATUS.selectSong
     const m = melodies().find((x) => x.id === id)
-    if (m) return m.name
+    if (m) return shownMelodyName(m.name)
     const s = importedSongs().find((x) => x.id === id)
     return s ? s.name : MIDI_PICKER_STATUS.selectSong
   })

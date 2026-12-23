@@ -17,6 +17,7 @@ import type { GuitarHitResult } from '@/features/guitar/runtime/guitar-performan
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
+import { shownMelodyName } from '@/lib/saved-names'
 import { createPersistedSignal } from '@/lib/storage'
 import { isMobile } from '@/lib/use-viewport'
 import { webMidiAvailable } from '@/lib/web-midi'
@@ -192,7 +193,9 @@ export function Tab3DHud(props: { controls: Tab3DControls }) {
 
   const statusBlock = () => (
     <>
-      <span class="gp-hud-title">{c.songName() || GUITAR_3D.untitled}</span>
+      <span class="gp-hud-title">
+        {shownMelodyName(c.songName()) || GUITAR_3D.untitled}
+      </span>
       <span class="gp-hud-stats">
         <Stat label={GUITAR_3D.bar} value={barBeat()} />
         <Stat label={INSTRUMENT_BAR.bpm} value={String(effBpm())} />

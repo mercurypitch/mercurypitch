@@ -19,6 +19,7 @@ import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { KARAOKE_SONG_CARD } from '@/lib/karaoke-song-card.messages'
 import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
 import type { DetectedPitch } from '@/lib/pitch-detector'
+import { shownMatchName } from '@/lib/saved-names'
 import { LivePitchBuffer } from '@/lib/shazam/live-pitch-buffer'
 import type { LyricsCatalogEntry } from '@/lib/shazam/lyrics-matcher'
 import { matchTranscriptToLyrics, resolveSeekPosition, } from '@/lib/shazam/lyrics-matcher'
@@ -128,7 +129,6 @@ export function ShazamListen(props: ShazamListenProps) {
   const [frameCount, setFrameCount] = createSignal(0)
   interface LiveMatchEntry {
     candidate: MatchCandidate
-    name: string
     confidence: number
     breakdown: {
       pitch: number
@@ -692,7 +692,6 @@ export function ShazamListen(props: ShazamListenProps) {
       setLiveMatches(
         result.candidates.map((c) => ({
           candidate: c,
-          name: c.name,
           confidence: c.confidence,
           breakdown: {
             pitch: Math.round((c.breakdown?.pitchScore ?? 0) * 100),
@@ -1126,10 +1125,14 @@ export function ShazamListen(props: ShazamListenProps) {
                   stopLiveMatching()
                   props.onAutoJump?.(match.candidate)
                 }}
-                title={KARAOKE_SING.openSong({ song: match.name })}
+                title={KARAOKE_SING.openSong({
+                  song: shownMatchName(match.candidate),
+                })}
               >
                 <div class={styles.liveMatchRow}>
-                  <span class={styles.liveMatchName}>{match.name}</span>
+                  <span class={styles.liveMatchName}>
+                    {shownMatchName(match.candidate)}
+                  </span>
                   <span class={styles.liveMatchConf}>{match.confidence}%</span>
                 </div>
                 {DEBUG_TOOLS ? (

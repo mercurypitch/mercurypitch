@@ -10,6 +10,7 @@
 import type { Component } from 'solid-js'
 import { createSignal, For, Show } from 'solid-js'
 import type { SessionGroupRecord } from '@/db'
+import { shownGroupName } from '@/lib/saved-names'
 import { createGroup, deleteGroupWithSessions, getGroupsReactive, renameGroup, } from '@/stores/app-store'
 import { showNotification } from '@/stores/notifications-store'
 import type { GroupDeleteTarget } from './GroupDeleteConfirmDialog'
@@ -139,7 +140,7 @@ export const SessionGroupTabs: Component<SessionGroupTabsProps> = (props) => {
                     }}
                     data-testid={`group-tab-${group.id}`}
                   >
-                    {group.name}
+                    {shownGroupName(group.name)}
                     <span class={styles.sessionGroupTabCount}>
                       {group.sessionIds.length}
                     </span>

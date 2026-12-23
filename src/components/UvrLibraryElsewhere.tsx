@@ -18,6 +18,7 @@ import type { SongManifest } from '@/db/entities'
 import { manifestBytes, syncLibraryList, } from '@/db/services/song-manifest-service'
 import { roundedMinutesSeconds } from '@/lib/format-time'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { shownSongName } from '@/lib/saved-names'
 import { getAllUvrSessions } from '@/stores/uvr-store'
 import { Cloud } from './icons'
 import { KARAOKE_STUDIO } from './karaoke-studio.messages'
@@ -88,8 +89,11 @@ export const UvrLibraryElsewhere: Component = () => {
           <For each={missing()}>
             {(manifest) => (
               <li class="uvr-elsewhere-item">
-                <span class="uvr-elsewhere-title" title={manifest.title}>
-                  {manifest.title}
+                <span
+                  class="uvr-elsewhere-title"
+                  title={shownSongName(manifest.title)}
+                >
+                  {shownSongName(manifest.title)}
                 </span>
                 <span class="uvr-elsewhere-meta">
                   <Show when={durationLabel(manifest)}>

@@ -30,6 +30,7 @@ import { PIANO_NIGHT_PATH } from '@/features/piano-night/route'
 import { haptics } from '@/lib/haptics'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
+import { shownMelodyName } from '@/lib/saved-names'
 import type { MidiSongPicker } from '@/lib/use-midi-song-picker'
 import { webMidiAvailable } from '@/lib/web-midi'
 import { showNotification } from '@/stores'
@@ -105,7 +106,7 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
 
   const songLabel = (): string => {
     const name = selectedSongName()
-    return name !== '' ? name : PIANO_ROOM.pickSong
+    return name !== '' ? shownMelodyName(name) : PIANO_ROOM.pickSong
   }
 
   return (

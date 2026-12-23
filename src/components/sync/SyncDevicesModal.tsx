@@ -17,6 +17,7 @@ import { needsSongIdentity, repairMissingSongIdentities, songIdentityUnavailable
 import { formatBytes } from '@/lib/fetch-progress'
 import { jamSignalingIsMocked } from '@/lib/jam/signaling'
 import { isCompleteRoomCode, normalizeRoomCode, ROOM_CODE_LENGTH, } from '@/lib/room-code'
+import { shownGroupName } from '@/lib/saved-names'
 import { syncFailureLine, syncTitle } from '@/lib/sync/sync-words'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 // From uvr-store, NOT app-store, although app-store re-exports it: this
@@ -668,7 +669,7 @@ export const SyncDevicesModal: Component<SyncDevicesModalProps> = (props) => {
                             )
                           }
                         >
-                          {group.name}
+                          {shownGroupName(group.name)}
                         </button>
                       )}
                     </For>
