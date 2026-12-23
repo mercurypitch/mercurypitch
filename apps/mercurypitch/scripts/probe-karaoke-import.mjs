@@ -1238,6 +1238,16 @@ export async function walkKaraokeImport(browser, args, frame, kit, target) {
       throw new Error(`the song's menu: ${JSON.stringify(items)}`)
     }
     await menu.getByRole('menuitem').first().tap()
+    // It asks first, by name, since the song goes for good.
+    const question = page.getByRole('alertdialog', {
+      name: 'Delete this song?',
+    })
+    await question.waitFor({ state: 'visible', timeout: stepTimeoutMs })
+    const asked = (await question.textContent()) ?? ''
+    if (!asked.includes(SONG) || !asked.includes('This cannot be undone.')) {
+      throw new Error(`the question before Remove: ${asked}`)
+    }
+    await question.getByRole('button', { name: 'Delete' }).tap()
     await page
       .waitForFunction(
         (song) =>
@@ -1256,7 +1266,7 @@ export async function walkKaraokeImport(browser, args, frame, kit, target) {
     }
     await closeLibrary()
     steps.push(
-      `karaoke import: the song's one menu item, "Remove from this phone", removes it; "Songs you import appear here." is back`,
+      `karaoke import: the song's one menu item, "Remove from this phone", asks first and removes it; "Songs you import appear here." is back`,
     )
 
     // ── No songs, no subscription: the Cloud offer ────────────
