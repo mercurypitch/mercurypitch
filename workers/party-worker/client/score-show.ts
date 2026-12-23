@@ -37,7 +37,8 @@ export const ANYONE = [
   'elvis',
   'adele',
 ]
-/** The portraits that smile at you. Most of the others look on, or sing. */
+/** The portraits that smile at you. Most of the others look on, or sing. The
+ * tenor isn't one of them: beside a low score he would seem to laugh at it. */
 const FRIENDLY = [
   'aretha-franklin',
   'ariana-grande',
@@ -51,7 +52,6 @@ const FRIENDLY = [
   'mariah-carey',
   'michael-jackson',
   'miriam-makeba',
-  'pavarotti',
   'sinatra',
   'whitney-houston',
 ]
