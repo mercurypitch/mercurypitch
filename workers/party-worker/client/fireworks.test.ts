@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ballShell, createDice, fallenAt, lifeOf, LIGHT, openAt, scatterShell, } from './fireworks'
+import { ballShell, createDice, fallenAt, glintLight, lifeOf, LIGHT, lineLight, openAt, scatterShell, } from './fireworks'
 
 const KINDS = ['flower', 'willow', 'voice'] as const
 const AT = { x: 0.5, y: 0.3, size: 0.2 }
@@ -29,6 +29,31 @@ describe('a spark in the air', () => {
   it('has not set off before its shell opens', () => {
     expect(openAt('flower', -0.4)).toBe(0)
     expect(fallenAt('willow', -0.4)).toBe(0)
+  })
+})
+
+describe('the light of a spark', () => {
+  const shares = Array.from({ length: 101 }, (_, n) => n / 100)
+
+  it('is a line first, then a few glints, then nothing', () => {
+    for (const kind of KINDS) {
+      expect(lineLight(kind, 0.1)).toBe(1)
+      expect(glintLight(kind, 0.1)).toBe(0)
+      expect(lineLight(kind, 0.7)).toBe(0)
+      expect(glintLight(kind, 0.7)).toBe(1)
+      expect(glintLight(kind, 1)).toBe(0)
+    }
+  })
+
+  it('never has a glint at the end of a line, which would be a drop', () => {
+    for (const kind of KINDS) {
+      const both = shares.map((share) =>
+        Math.min(lineLight(kind, share), glintLight(kind, share)),
+      )
+      // A willow's glints are the smallest, and come as its long lines thin
+      // out.
+      expect(Math.max(...both)).toBeLessThan(kind === 'willow' ? 0.3 : 0.02)
+    }
   })
 })
 

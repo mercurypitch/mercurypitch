@@ -49,6 +49,14 @@ export function onceDrawn(move: () => void): void {
   window.requestAnimationFrame(() => window.requestAnimationFrame(move))
 }
 
+/** Whether the one who looks at this page asked for less movement. */
+export function movesLess(): boolean {
+  return (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+}
+
 /** localStorage that never throws (private mode, full storage, TV quirks). */
 export const store = {
   get(key: string): string | null {

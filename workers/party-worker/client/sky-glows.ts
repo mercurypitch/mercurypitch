@@ -1,0 +1,88 @@
+// ============================================================
+// Party sky glows — the light a shell throws on the sky about it
+// ============================================================
+//
+// Each is one small picture. A TV only stretches it and fades it, which its
+// graphics chip does for nothing.
+
+import type { Rgb } from './fireworks'
+import { ease, LIGHT, softLight } from './fireworks'
+import type { PlannedShell } from './score-show'
+import type { Layer, OrbPlace } from './sky-layers'
+import { addCanvas, putAt, takeDown } from './sky-layers'
+
+/** What the plum ground gives back of red, green and blue. */
+const GROUND: Rgb = [0.62, 0.36, 0.9]
+
+/** A light as this ground shows it. In its own colour, gold looks like mud. */
+function onGround(color: Rgb): Rgb {
+  const back = color.map((part, n) => part * GROUND[n])
+  const most = Math.max(...back)
+  const [r, g, b] = back.map((part) => Math.round((part * 255) / most))
+  return [r, g, b]
+}
+
+/** How long one shines, and how strong. */
+const GLOW_SEC = 1.2
+/** A shell lights the air it opens in. */
+const airShine = (age: number): number =>
+  0.3 * Math.exp(-age * 2.2) * (1 - ease(0.5, GLOW_SEC, age))
+/** And so do the stars of a voice when they let go, all round the orb. */
+const voiceShine = (age: number): number =>
+  0.8 * ease(0, 0.06, age) * Math.exp(-age * 4) * (1 - ease(0.7, GLOW_SEC, age))
+
+interface Glow {
+  from: number
+  x: number
+  y: number
+  radius: number
+  color: Rgb
+  shine(age: number): number
+}
+
+/** The light of the shells, and of a voice round the `orb` that lets go of its
+ * stars at `releases`. */
+export function hangGlows(
+  host: HTMLElement,
+  shells: readonly PlannedShell[],
+  orb: OrbPlace | null,
+  releases: readonly number[],
+  tall: number,
+): Layer {
+  const glows: Glow[] = shells.map(({ opensAt, shell }) => ({
+    from: opensAt,
+    x: shell.x,
+    y: shell.y,
+    radius: shell.size * 1.9,
+    color: shell.groups[0].color,
+    shine: airShine,
+  }))
+  if (orb !== null)
+    for (const from of releases) {
+      const { x, y, width } = orb
+      const round = { from, x, y, shine: voiceShine }
+      glows.push(
+        { ...round, radius: width * 2.1, color: LIGHT.gold },
+        { ...round, radius: width * 1.3, color: LIGHT.white },
+      )
+    }
+  const layers = glows.map(({ x, y, radius, color }) => {
+    const soft = softLight(onGround(color))
+    const layer = addCanvas(host, 'sky-glow', soft.width, soft.height)
+    layer.getContext('2d')?.drawImage(soft, 0, 0)
+    const side = 2 * radius * tall
+    putAt(layer, { x: x * tall, y: y * tall, width: side, height: side })
+    return layer
+  })
+  return {
+    draw(now) {
+      glows.forEach(({ from, shine }, n) => {
+        const age = now - from
+        const isOn = age >= 0 && age <= GLOW_SEC
+        layers[n].style.display = isOn ? 'block' : 'none'
+        if (isOn) layers[n].style.opacity = shine(age).toFixed(3)
+      })
+    },
+    end: () => takeDown(layers),
+  }
+}

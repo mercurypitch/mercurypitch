@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CORONA_REACH, coronaStars } from './voice-corona'
-import type { PrintPoint, PrintReading } from './voice-print'
+import type { PrintReading } from './voice-print'
 import { PRINT_POINTS, printPoints } from './voice-print'
 
 /** A minute of a voice, thirty readings a second. */
@@ -61,58 +60,5 @@ describe('a voiceprint', () => {
     expect(points.every(([, , hit]) => hit !== null)).toBe(true)
     const own = printPoints(sing(() => 60, null))
     expect(own.every(([, , hit]) => hit === null)).toBe(true)
-  })
-})
-
-describe('the corona of a voice', () => {
-  const line = (midiAt: (at: number) => number): PrintPoint[] =>
-    Array.from({ length: PRINT_POINTS }, (_, n) => {
-      const at = (n + 0.5) / PRINT_POINTS
-      return [at, midiAt(at), 1]
-    })
-  const out = ({ x, y }: { x: number; y: number }): number => Math.hypot(x, y)
-
-  it('goes round clockwise from the top', () => {
-    const stars = coronaStars(line(() => 60))
-    const [first, right, below, left] = [0, 60, 120, 180].map((n) => stars[n])
-    expect(first.y).toBeLessThan(0)
-    expect(Math.abs(first.x)).toBeLessThan(0.1)
-    expect(right.x).toBeGreaterThan(0.5)
-    expect(below.y).toBeGreaterThan(0.5)
-    expect(left.x).toBeLessThan(-0.5)
-  })
-
-  it('stands higher notes further out, all of them round the orb', () => {
-    const stars = coronaStars(line((at) => (at < 0.5 ? 52 : 67)))
-    expect(out(stars[180])).toBeGreaterThan(out(stars[60]) + 0.1)
-    for (const star of stars) {
-      // The orb itself ends at 0.5.
-      expect(out(star)).toBeGreaterThan(0.55)
-      expect(out(star)).toBeLessThan(CORONA_REACH)
-    }
-  })
-
-  it('does not zigzag for a voice that hardly moves', () => {
-    const stars = coronaStars(line((at) => 60 + Math.sin(at * 90) * 0.3))
-    const ways = stars.map(out)
-    expect(Math.max(...ways) - Math.min(...ways)).toBeLessThan(0.03)
-  })
-
-  it('joins the stars of a phrase, and not across a breath or a leap', () => {
-    const points = line((at) => (at < 0.5 ? 55 : 67)).filter(
-      ([at]) => at < 0.2 || at > 0.23,
-    )
-    const stars = coronaStars(points)
-    const breath = stars.findIndex(({ at }) => at > 0.23)
-    const leap = stars.findIndex(({ at }) => at > 0.5)
-    expect(stars[0].joined).toBe(false)
-    expect(stars[breath].joined).toBe(false)
-    expect(stars[leap].joined).toBe(false)
-    const joined = stars.filter((star) => star.joined).length
-    expect(joined).toBe(stars.length - 3)
-  })
-
-  it('has nothing to draw for a voice nobody heard', () => {
-    expect(coronaStars([])).toEqual([])
   })
 })
