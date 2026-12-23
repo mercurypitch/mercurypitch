@@ -24,7 +24,27 @@ const EN = {
 
 export type ConstellationCurtainMessages = typeof EN
 
+/**
+ * The longest text the card holds on two lines, measured in the website's
+ * build at 390 by 844 (the app has a screen of its own for the map): 176 px
+ * between the symbol and the button.
+ *
+ *   opening, failed      Inter 650 at 16 px (8.07 px a character)
+ *   restoring, tryAgain  Inter 400 at 13.12 px (6.48 px)
+ *
+ * The card grows with a longer one. `cancel` and `close` are the button's
+ * names to a screen reader.
+ */
+const BUDGETS = {
+  opening: 42,
+  restoring: 52,
+  failed: 42,
+  tryAgain: 52,
+} as const
+
 export const CONSTELLATION_CURTAIN = /* @__PURE__ */ defineCopy(
   'i18n:constellation-curtain',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

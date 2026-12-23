@@ -42,4 +42,30 @@ const EN = {
 
 export type LyricsPickMessages = typeof EN
 
-export const LYRICS_PICK = /* @__PURE__ */ defineCopy('i18n:lyrics-pick', EN)
+/**
+ * The longest text for the notice's pill at 390 by 844, where a line is 304
+ * px of Inter 600 at 14 px (7.03 px a character): two lines hold 84 drawn and
+ * three hold 126. `named` and `byArtist` stand inside the others.
+ *
+ *   empty, instrumental, unreadable
+ *                 three lines, with a song of 30
+ *   http          the English takes a fourth with such a song, so it has its
+ *                 own length, no more
+ *   timeout, offline
+ *                 two lines
+ */
+const BUDGETS = {
+  empty: 102,
+  instrumental: 102,
+  unreadable: 102,
+  http: 109,
+  timeout: 84,
+  offline: 84,
+} as const
+
+export const LYRICS_PICK = /* @__PURE__ */ defineCopy(
+  'i18n:lyrics-pick',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

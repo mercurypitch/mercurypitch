@@ -48,4 +48,31 @@ const EN = {
 
 export type AppNoticesMessages = typeof EN
 
-export const APP_NOTICES = /* @__PURE__ */ defineCopy('i18n:app-notices', EN)
+/**
+ * The longest text a notice's pill holds on two lines, measured in a
+ * store-contents build at 390 by 844: 304 px of Inter 600 at 14 px (7.03 px a
+ * character), 84 drawn for the two and 126 for three. On a phone 320 px wide
+ * the same text takes a line more. Nothing is cut: the pill grows, over
+ * whatever is open.
+ *
+ *   runNotSaved, melodiesFull
+ *                 three lines, as in English
+ *   songLoaded    beside a name of 40 and a count of four digits
+ */
+const BUDGETS = {
+  audioBlocked: 84,
+  audioInterrupted: 84,
+  micLost: 84,
+  runNotSaved: 126,
+  melodiesFull: 126,
+  melodiesNotSaved: 84,
+  takeSaving: 84,
+  songLoaded: 49,
+} as const
+
+export const APP_NOTICES = /* @__PURE__ */ defineCopy(
+  'i18n:app-notices',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

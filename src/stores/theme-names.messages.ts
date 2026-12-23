@@ -32,4 +32,29 @@ const EN = {
 
 export type ThemeNamesMessages = typeof EN
 
-export const THEME_NAMES = /* @__PURE__ */ defineCopy('i18n:theme-names', EN)
+/**
+ * The longest name the end of the Appearance row holds, measured in a
+ * store-contents build in Inter 400 at 14 px (6.88 px a character): it never
+ * wraps, and is cut off with "…" at half the row, 160 px on a phone 390 px
+ * wide and 125 px on one of 320, where 15 letters stand whole. The list the
+ * row opens has twice the room.
+ */
+const BUDGETS = {
+  dark: 15,
+  light: 15,
+  midnight: 15,
+  forest: 15,
+  ocean: 15,
+  cyberpunk: 15,
+  rose: 15,
+  amber: 15,
+  slate: 15,
+  timeOfDay: 15,
+} as const
+
+export const THEME_NAMES = /* @__PURE__ */ defineCopy(
+  'i18n:theme-names',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

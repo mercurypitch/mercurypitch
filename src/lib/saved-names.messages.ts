@@ -43,4 +43,40 @@ const EN = {
 
 export type SavedNamesMessages = typeof EN
 
-export const SAVED_NAMES = /* @__PURE__ */ defineCopy('i18n:saved-names', EN)
+/**
+ * The longest name that keeps to one line in the list a song is picked from,
+ * measured in a store-contents build at 390 by 844: 316 px of Inter 500 at
+ * 14 px (6.97 px a character), 45 drawn. 29 of them are the scale's and 16
+ * its length's (`ofBeats`), and each budget has back what the values save on
+ * their names. On a phone 320 px wide 34 fit, and a longer name wraps.
+ *
+ * The bars that say which song is open have less, 115 px in the Sing room,
+ * and cut a name off with "…", "C Major Scale (C4)" with the rest: a short
+ * name tells a singer more there.
+ *
+ *   examples      the open group in the bar of Manage songs, in Inter 600 at
+ *                 15 px (7.53 px): it never wraps, and is cut off after 200
+ *                 px, or 130 on a phone 320 px wide, where 15 letters stand
+ *                 whole
+ *   unknown       a song in the list of what another device has, in Inter
+ *                 400 at 13.76 px (6.79 px): cut off after 321 px, or 251 on
+ *                 a phone 320 px wide, where 37 characters stand whole
+ */
+const BUDGETS = {
+  majorScale: 35,
+  majorScaleAt: 39,
+  minorScale: 35,
+  chromaticScale: 29,
+  pentatonic: 35,
+  dorian: 35,
+  ofBeats: 24,
+  examples: 15,
+  unknown: 37,
+} as const
+
+export const SAVED_NAMES = /* @__PURE__ */ defineCopy(
+  'i18n:saved-names',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

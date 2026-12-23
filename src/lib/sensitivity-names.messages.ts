@@ -24,7 +24,26 @@ const EN = {
 
 export type SensitivityNamesMessages = typeof EN
 
+/**
+ * The longest text the end of the Room noise row holds, measured in a
+ * store-contents build in Inter 400 at 14 px (6.88 px a character): it never
+ * wraps, and is cut off with "…" at half the row, 160 px on a phone 390 px
+ * wide and 125 px on one of 320, where 15 letters stand whole.
+ *
+ *   between       the English is 168 px with its two names, and cut already,
+ *                 so it has its own length, no more. The list the row opens
+ *                 says it whole
+ */
+const BUDGETS = {
+  quiet: 15,
+  home: 15,
+  noisy: 15,
+  between: 19,
+} as const
+
 export const SENSITIVITY_NAMES = /* @__PURE__ */ defineCopy(
   'i18n:sensitivity-names',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

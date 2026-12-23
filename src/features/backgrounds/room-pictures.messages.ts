@@ -70,7 +70,31 @@ export type PicturedRoom = keyof (typeof EN)['line']['cases']
 /** The English, for the code that asks which rooms have a line here. */
 export const ROOM_PICTURES_ENGLISH: RoomPicturesMessages = EN
 
+/**
+ * The longest text a phone's card holds, measured in a store-contents build
+ * at 390 by 844 and on a phone 320 px wide.
+ *
+ *   selected      beside the room's name, which gives way, in Inter 700 at
+ *                 9.76 px. At 390 px the longest name stands whole beside 13
+ *                 letters. At 320 px the English cuts it already, so the
+ *                 English's length, no more
+ *   line          two lines, cut off after them, of Inter 400 at 10.88 px
+ *                 (5.37 px a character): 219 px at 390, 80 characters for the
+ *                 two, and 149 px at 320, 54. The longest English is over
+ *                 that already and loses its last word there
+ *   included      one line of 149 px at 320, of Inter 650 at 9.92 px (5 px)
+ *
+ * The lines under the cards wrap, and the sheet scrolls.
+ */
+const BUDGETS = {
+  selected: 8,
+  line: 57,
+  included: 28,
+} as const
+
 export const ROOM_PICTURES = /* @__PURE__ */ defineCopy(
   'i18n:room-pictures',
   EN,
+  {},
+  { budgets: BUDGETS },
 )

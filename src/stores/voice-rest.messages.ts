@@ -51,4 +51,29 @@ const EN = {
 
 export type VoiceRestMessages = typeof EN
 
-export const VOICE_REST = /* @__PURE__ */ defineCopy('i18n:voice-rest', EN)
+/**
+ * The longest text for each slot at 390 by 844, measured in a store-contents
+ * build.
+ *
+ *   due, over     a notice's pill, two lines of 304 px of Inter 600 at 14 px
+ *                 (7.03 px a character): 84 drawn. A rest is 30 minutes at
+ *                 most and a time to sing 120, so what the numbers save on
+ *                 their names is given back, but for one of three digits
+ *   rest, resume  the pill's button, in Inter 600 at 11.52 px (5.78 px). The
+ *                 pill is as wide as its words, and with 11 letters after a
+ *                 time of six characters it keeps to the left half of the
+ *                 screen: the right half has the floating controls
+ */
+const BUDGETS = {
+  due: 88,
+  over: 85,
+  rest: 11,
+  resume: 11,
+} as const
+
+export const VOICE_REST = /* @__PURE__ */ defineCopy(
+  'i18n:voice-rest',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)

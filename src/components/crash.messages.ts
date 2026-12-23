@@ -66,4 +66,57 @@ const EN = {
 
 export type CrashMessages = typeof EN
 
-export const CRASH = /* @__PURE__ */ defineCopy('i18n:crash', EN)
+/**
+ * The longest text for each slot on a phone, measured in a store-contents
+ * build at 390 by 844 and drawn at that length. The card does not scroll, so
+ * each line more pushes its two ends toward the edges of the screen.
+ *
+ *   title          beside the symbol, two lines of 176 px of Inter 700 at
+ *                  24 px (11.65 px a character)
+ *   line           under it, four lines of 176 px of Inter 400 at 14 px
+ *                  (6.91 px), as the English has
+ *   copy, copied, notCopied
+ *                  the button takes its width from the error's lines beside
+ *                  it: the longest English, no more
+ *   version, time  the two labels, in capitals of Inter 600 at 11 px, fill
+ *                  their row in English beside a time with AM or PM. One
+ *                  letter more puts those two letters on a second line
+ *   showLogs, hideLogs, reload
+ *                  one line of 207 px of Inter 600 at 15 px (7.53 px)
+ *   report, reset  side by side, two lines each as in English: 231 px for
+ *                  the two, in Inter 500 at 13 px (6.48 px)
+ *   log            the heading beside its two buttons, two lines of 94 px of
+ *                  Inter 700 at 13.6 px
+ *   logCopy, logCopied, logNotCopied
+ *                  two lines in the button, in Inter 400 at 12 px
+ *   logClear       one line, after the bin
+ *
+ * In the last five a word longer than the English's longest ("Developer",
+ * "clipboard") pushes Clear out of the row, where it is cut off.
+ */
+const BUDGETS = {
+  title: 22,
+  line: 94,
+  copy: 14,
+  copied: 14,
+  notCopied: 14,
+  version: 1,
+  time: 4,
+  showLogs: 24,
+  hideLogs: 24,
+  reload: 24,
+  report: 20,
+  reset: 22,
+  log: 24,
+  logCopy: 12,
+  logCopied: 12,
+  logNotCopied: 12,
+  logClear: 8,
+} as const
+
+export const CRASH = /* @__PURE__ */ defineCopy(
+  'i18n:crash',
+  EN,
+  {},
+  { budgets: BUDGETS },
+)
