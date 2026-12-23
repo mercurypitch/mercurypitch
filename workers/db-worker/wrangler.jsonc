@@ -276,6 +276,11 @@
         // (scripts/assert-prod-trader-details.mjs). The VAT ID is optional:
         // a sole trader outside the VAT system leaves it unset, and the
         // mails leave the VAT sentence out.
+        // The sender every mail's footer names (PUBLIC_COMPANY_NAME, _STREET,
+        // _CITY and _COUNTRY) is not here either: deploy-db.yml passes it
+        // from GitHub repository variables, so it is never committed, and
+        // will not deploy without it. A deploy from a laptop drops it, and
+        // mails then go out without the line until the next CI deploy.
         "TRADER_EMAIL": "hello@mercurypitch.com",
         // Dev is the testing environment: the dev frontend, any localhost port
         // (local vite, tour walks), and per-PR preview Workers may call it.
@@ -425,9 +430,10 @@
         "RETENTION_FUNNEL_MONTHS": "13",
         "RETENTION_RATE_LIMIT_DAYS": "2",
         "RETENTION_PROMO_EMAIL_DAYS": "30",
-        // The withdrawal and the seller: see the dev block. The TRADER_NAME
-        // and TRADER_ADDRESS secrets must be set before a release tag: the
-        // production deploy refuses to go out without them.
+        // The withdrawal, the seller and the sender in the footer: see the
+        // dev block. The TRADER_NAME and TRADER_ADDRESS secrets must be set
+        // before a release tag: the production deploy refuses to go out
+        // without them.
         "WITHDRAWAL_MODE": "refund_unused",
         "WITHDRAWAL_GRACE_WEEKDAYS": "3",
         "TRADER_EMAIL": "hello@mercurypitch.com",

@@ -101,10 +101,21 @@ function uncolored(html: string): string[] {
   return found
 }
 
+// Made up, and plainly so: the real name and address are the deploy's
+// PUBLIC_COMPANY_* repository variables, never committed. The previews name
+// this sender and the renderers below none, so both footers are checked.
+const SENDER_NAME = 'Sample Songs, Testing Workshop, prop. Zoë Sample'
+
 async function preview(id: string): Promise<string> {
   const res = handleEmailPreview(
     new Request(`https://api.test${EMAIL_PREVIEW_PATH}?mail=${id}`),
-    { EMAIL_PREVIEW: '1' } as Env,
+    {
+      EMAIL_PREVIEW: '1',
+      PUBLIC_COMPANY_NAME: SENDER_NAME,
+      PUBLIC_COMPANY_STREET: 'Test Street 1',
+      PUBLIC_COMPANY_CITY: '00000 Testville',
+      PUBLIC_COMPANY_COUNTRY: 'Testland',
+    } as Env,
     EMAIL_PREVIEW_PATH,
   )
   if (res === null || res.status !== 200)
@@ -188,6 +199,16 @@ describe('the color scheme every mail declares', () => {
       expect(html, name).not.toMatch(/content="[^"]*dark[^"]*"/)
       expect(html, name).toMatch(/<body id="body"/)
     }
+  })
+
+  it("names the environment's sender in every preview, and in no mail without one", async () => {
+    const named = (html: string): boolean =>
+      html.includes(`${SENDER_NAME}<br>`) &&
+      html.includes('Test Street 1, 00000 Testville, Testland')
+    const mails = await everyMail()
+    expect(mails.filter(([, html]) => named(html)).map(([id]) => id)).toEqual([
+      ...PREVIEW_MAIL_IDS,
+    ])
   })
 
   it('gives every line of text, every link and every picture a color of its own', async () => {

@@ -25,6 +25,7 @@ import type { Env } from '../src/auth'
 import { UNSENT_PURCHASE_MAILS_SQL } from '../src/checkout-consent'
 import worker from '../src/index'
 import { CHECKOUT_CHECKBOX, WITHDRAWAL_TEXT_VERSION, } from '../src/withdrawal-wording'
+import { expectSenderInFooter, SENDER_VARS } from './mail-sender.fixture'
 import type { SqliteD1Statement } from './sqlite-d1'
 import { applyMigrations, heldUntil, interleaved, justBefore as holdBefore, SqliteD1Database, } from './sqlite-d1'
 import { chargeReads } from './stripe-charge-stub'
@@ -904,6 +905,28 @@ describe('a paid pack keeps the consent and its confirmation', () => {
       "confirmed that you lose your right to cancel once they're added.",
     )
     expect(mail?.text).not.toContain('Withdraw from contract here')
+  })
+})
+
+// One footer for every mail: the purchase mail and the acknowledgement name
+// the sender like the rest.
+describe("the credit mails close with the sender's name and postal address", () => {
+  it('in both parts of the purchase mail and of the acknowledgement', async () => {
+    Object.assign(env, SENDER_VARS)
+    const sam = await buyer('sam@example.test')
+    const plus = await buy(sam, 'pack-plus', 'pi_plus')
+    await withdraw(sam, plus)
+
+    const sentToSam = mails().filter(
+      (mail) =>
+        mail.subject === 'Your 140 credits are ready' ||
+        mail.subject === ACK_SUBJECT,
+    )
+    expect(sentToSam.map((mail) => mail.subject)).toEqual([
+      'Your 140 credits are ready',
+      ACK_SUBJECT,
+    ])
+    for (const mail of sentToSam) expectSenderInFooter(mail)
   })
 })
 

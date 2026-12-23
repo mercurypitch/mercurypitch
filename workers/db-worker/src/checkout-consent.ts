@@ -41,7 +41,7 @@
 // test mode and live mode alike.
 
 import type { Env } from './auth'
-import { fallbackAppOrigin } from './auth'
+import { fallbackAppOrigin, mailOrigins } from './auth'
 import { sendBillingAlert } from './email'
 import { sendPurchaseMail } from './email-purchase'
 import type { MailAnswer } from './mail-answer'
@@ -480,13 +480,11 @@ async function deliverPurchaseMail(
   try {
     // A webhook or a cron has no page behind it: links and pictures go to
     // this environment's own app.
-    const app = fallbackAppOrigin(env)
     const result = await sendPurchaseMail(
       { apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM },
       row.email,
       {
-        appOrigin: app,
-        assetOrigin: app,
+        ...mailOrigins(fallbackAppOrigin(env), env),
         packLabel: row.planLabel ?? 'credit',
         credits: row.credits ?? 0,
         bonusCredits: row.bonus,

@@ -86,7 +86,7 @@ function codeMail(origins: MailOrigins, v: CodeCopy): RenderedEmail {
     v.ignore,
     NEVER_ASKS,
     '',
-    ...footerText(v.reason),
+    ...footerText(v.reason, origins.sender),
   ].join('\n')
   return { subject: v.subject, html, text }
 }

@@ -29,7 +29,7 @@ import { issueCeremony, readCeremony } from './auth-ceremony'
 import type { SessionOrigin } from './auth-sessions'
 import { createAuthSession, endSession, listSessions, renewSession, sessionAlive, touchSession, } from './auth-sessions'
 import { OUTBOUND_DEADLINE_MS, withinDeadline } from './deadline'
-import { maskAddresses } from './email'
+import { mailSender, maskAddresses } from './email'
 import { sendLoginCode, sendSignUpCode } from './email-code'
 import type { MailOrigins } from './email-layout'
 import { sendPasswordReset } from './email-password-reset'
@@ -326,6 +326,16 @@ export interface Env {
    *  domain — the root mercurypitch.com is verified; send.mercurypitch.com is
    *  only its return-path. Defaults to hello@mercurypitch.com when unset. */
   EMAIL_FROM?: string
+  /** The sender's legal name and postal address, which every mail's footer
+   *  prints (mailSender in email.ts). Never committed: the deploy passes
+   *  them as vars from the GitHub repository variables of the same names,
+   *  and will not deploy without them (deploy-db.yml). CITY holds the
+   *  postcode and the city. With the name, the street or the city unset, as
+   *  in local dev, the footer leaves the line out. */
+  PUBLIC_COMPANY_NAME?: string
+  PUBLIC_COMPANY_STREET?: string
+  PUBLIC_COMPANY_CITY?: string
+  PUBLIC_COMPANY_COUNTRY?: string
   /** Operator address for billing-reconciliation alerts (a recovery email
    *  means Stripe webhook delivery is broken). Optional — unset logs only.
    *  `wrangler secret put BILLING_ALERT_EMAIL` (kept out of the public repo). */
@@ -1440,8 +1450,9 @@ function requestAppOrigin(request: Request, env: Env): string {
 
 /**
  * Links follow the app; pictures need a host the reader's mail app can reach.
- * A sign-up made on localhost gets this environment's deployed pictures.
- * Exported for confirm-reminders.ts.
+ * A sign-up made on localhost gets this environment's deployed pictures. The
+ * sender in the footer is this environment's PUBLIC_COMPANY_* vars. Every
+ * mail a person receives takes its origins from here.
  */
 export function mailOrigins(appOrigin: string, env: Env): MailOrigins {
   const { hostname, protocol } = new URL(appOrigin)
@@ -1454,6 +1465,7 @@ export function mailOrigins(appOrigin: string, env: Env): MailOrigins {
     appOrigin,
     assetOrigin:
       protocol === 'https:' && !local ? appOrigin : fallbackAppOrigin(env),
+    sender: mailSender(env),
   }
 }
 

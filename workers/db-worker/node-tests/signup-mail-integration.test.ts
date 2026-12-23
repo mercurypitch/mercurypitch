@@ -23,6 +23,7 @@ import type { Env } from '../src/auth'
 import { documentHtml, MAIL_ART, W, WORDMARK_PATH } from '../src/email-layout'
 import { legendPortraitPath } from '../src/email-welcome'
 import worker from '../src/index'
+import { expectSenderInFooter, SENDER_VARS } from './mail-sender.fixture'
 import { applyMigrations, SqliteD1Database } from './sqlite-d1'
 
 const DEV = 'https://dev.mercurypitch.com'
@@ -190,6 +191,31 @@ describe('a password sign-up', () => {
     expect(mail.html).toContain('href="http://localhost:3000/#/path"')
     expect(mail.html).toContain(`src="${DEV}/email/banner-07-letter-v1.jpg"`)
     expect(mail.html).not.toContain('src="http://localhost')
+  })
+})
+
+// One footer for every mail, the transactional ones included.
+describe("the sender's name and postal address", () => {
+  it("close the confirm mail, in both parts, from the deploy's vars", async () => {
+    Object.assign(env, SENDER_VARS)
+    await register('footer@example.com')
+
+    const mail = onlyMail()
+    expect(mail.subject).toBe('Confirm your email for MercuryPitch')
+    expectSenderInFooter(mail)
+  })
+
+  it('are left out, and the mail still goes, while one of them is blank', async () => {
+    Object.assign(env, SENDER_VARS, { PUBLIC_COMPANY_STREET: '   ' })
+    await register('blank-street@example.com')
+
+    const mail = onlyMail()
+    expect(mail.subject).toBe('Confirm your email for MercuryPitch')
+    expect(mail.html).not.toContain(SENDER_VARS.PUBLIC_COMPANY_NAME)
+    expect(mail.text).not.toContain(SENDER_VARS.PUBLIC_COMPANY_NAME)
+    expect(mail.text).toContain(
+      "github.com/mercurypitch/mercurypitch\nYou're receiving this because this address was used to create an account on",
+    )
   })
 })
 

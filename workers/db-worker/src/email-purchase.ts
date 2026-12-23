@@ -180,7 +180,7 @@ export function renderPurchaseEmail(vars: PurchaseEmailVars): RenderedEmail {
     SIGN_OFF,
     RECEIPT_NOTE,
     '',
-    ...footerText(REASON),
+    ...footerText(REASON, vars.sender),
   ].join('\n')
   return { subject, html, text }
 }

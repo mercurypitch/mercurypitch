@@ -69,7 +69,7 @@ export function renderPasswordReset(v: PasswordResetVars): RenderedEmail {
     '',
     IGNORE,
     '',
-    ...footerText(REASON),
+    ...footerText(REASON, v.sender),
   ].join('\n')
   return { subject, html, text }
 }
