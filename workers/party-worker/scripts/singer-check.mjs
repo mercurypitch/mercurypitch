@@ -191,7 +191,9 @@ try {
     { live, behind, sung: BEHIND },
   )
   const sent = await ana.evaluate(() =>
-    window.sent.map((frame) => JSON.parse(frame).t),
+    window.sent
+      .filter((frame) => frame !== 'ping')
+      .map((frame) => JSON.parse(frame).t),
   )
   check(
     'the room hears one offer and no pitch',
