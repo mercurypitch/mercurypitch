@@ -94,7 +94,7 @@ describe('the show after a song', () => {
         expect(lit).toBeDefined()
         if (lit === undefined) continue
         const beside = Math.abs(lit.shell.x - face.spot.x)
-        expect(beside).toBeLessThan(lit.shell.kind === 'willow' ? 0.11 : 0.05)
+        expect(beside).toBeLessThan(lit.shell.kind === 'willow' ? 0.12 : 0.05)
         // In free air: scripts/melt-faces.test.mjs measures it on everybody.
         expect(lit.shell.y).toBeLessThan(face.spot.hair - CLEAR)
       }

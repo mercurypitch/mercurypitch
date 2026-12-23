@@ -44,12 +44,11 @@ const MIDDLE = HAIR + HEAD / 2
 const BELOW = 0.5
 /** Where a person goes over into the dark, from the top: at the shoulders. */
 const SHOULDERS = [0.66, 0.93]
-/** Where the mouth is, from the eyes down to the chin, and how close to it
- * nothing burns, in heights of a picture: all of it is gone at the first and
- * none at the second. There is air between lips and microphone, and light in it
- * looks as if it came out of the mouth. */
-const MOUTH = 0.64
-const LIPS = [0.085, 0.15]
+/** How close to a mouth nothing burns, in heights of a picture: all of it is
+ * gone at the first and none at the second, from the lips to the microphone or
+ * trumpet at them. There is air in between, and light in it looks as if it came
+ * out of the mouth. */
+const HUSH = [0.085, 0.15]
 /** How far the sky round a person is blurred. */
 const HAZE = 24
 
@@ -113,8 +112,14 @@ const inside = (across, down) =>
 const here = fileURLToPath(new URL('./faces/', import.meta.url))
 const byHand = (name, kind) => join(here, `${name}-${kind}.webp`)
 
+const listOf = (file) => JSON.parse(readFileSync(join(here, file), 'utf8'))
 /** What the files in scripts/faces were made for. */
-const MADE_FOR = JSON.parse(readFileSync(join(here, 'made-for.json'), 'utf8'))
+const MADE_FOR = listOf('made-for.json')
+/** Where the lips are in each portrait, in shares of it from the left and the
+ * top, and then what is held up to them, if anything is. */
+const LIPS = listOf('lips.json')
+/** In a portrait that came after that list: from the eyes down to the chin. */
+const ANY_LIPS = 0.64
 export const fingerprint = (file) =>
   createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 12)
 
@@ -200,32 +205,49 @@ function matteOf(person, frame) {
   return matte
 }
 
+/** How far a place in a finished picture is from the line between somebody's
+ * lips and what is held up to them, in heights of it. */
+function fromLips(name, { wide, tall, left, top }) {
+  const [middle, , eyes, chin] = HEADS[name] ?? ANY_HEAD
+  const [lips, held = lips] = LIPS[name] ?? [
+    [middle, eyes + ANY_LIPS * (chin - eyes)],
+  ]
+  const [fromX, fromY] = [lips[0] * wide - left, lips[1] * tall - top]
+  const [alongX, alongY] = [
+    (held[0] - lips[0]) * wide,
+    (held[1] - lips[1]) * tall,
+  ]
+  const length = alongX ** 2 + alongY ** 2 || 1
+  return (x, y) => {
+    const along = ((x - fromX) * alongX + (y - fromY) * alongY) / length
+    const share = Math.min(1, Math.max(0, along))
+    const across = x - fromX - share * alongX
+    return Math.hypot(across, y - fromY - share * alongY) / HEIGHT
+  }
+}
+
 /** That, and the air at their lips. */
 function clearOf(name, person, frame) {
   const matte = matteOf(person, frame)
-  const [, hair, eyes, chin] = HEADS[name] ?? ANY_HEAD
-  const lips = eyes + MOUTH * (chin - eyes)
-  const down = HAIR * HEIGHT + (lips - hair) * frame.tall
-  for (let y = 0; y < HEIGHT; y += 1)
-    for (let x = 0; x < WIDTH; x += 1) {
-      const far = Math.hypot(x - WIDTH / 2, y - down) / HEIGHT
-      if (far >= LIPS[1]) continue
-      const at = y * WIDTH + x
-      matte[at] = Math.max(matte[at], 255 * (1 - smooth(...LIPS, far)))
-    }
-  return matte
+  const far = fromLips(name, frame)
+  return matte.map((solid, at) => {
+    const off = far(at % WIDTH, Math.floor(at / WIDTH))
+    return Math.max(solid, 255 * (1 - smooth(...HUSH, off)))
+  })
 }
 
-/** Both for the test of what opens beside them. */
+/** Both for the test of what opens beside them, and how far each place is from
+ * their lips. */
 export async function outlineOf(name, from) {
   const frame = frameOf(name)
   const person = await personIn(name, from, frame)
   return {
     matte: matteOf(person, frame),
     clear: clearOf(name, person, frame),
+    far: fromLips(name, frame),
     width: WIDTH,
     height: HEIGHT,
-    isKnown: name in HEADS,
+    isKnown: name in HEADS && name in LIPS,
   }
 }
 
@@ -302,6 +324,7 @@ export async function meltFaces(from, to) {
   const mine = Math.max(
     changed(fileURLToPath(import.meta.url)),
     changed(join(here, 'made-for.json')),
+    changed(join(here, 'lips.json')),
   )
   const melted = (name) => join(to, `${name}.webp`)
   const portrait = (name) => join(from, `${name}.webp`)

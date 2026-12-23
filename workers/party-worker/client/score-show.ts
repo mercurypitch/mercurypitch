@@ -133,7 +133,7 @@ const RISES = 0.86
  * like a palm. So it opens beside the head, no larger than fits there, and as
  * high up as all of it can be seen. */
 const goldBeside = (size: number): Gold => ({
-  aside: 0.102,
+  aside: 0.115,
   y: RISES * size + 0.015,
   size,
 })
