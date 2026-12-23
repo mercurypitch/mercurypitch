@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import type { StarLight } from './fireworks'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Shell, StarLight } from './fireworks'
 import { ballShell, BRUSH, cameTo, createDice, fallenAt, glintLight, lifeOf, LIGHT, lineLight, openAt, paintShell, scatterShell, } from './fireworks'
 
 const KINDS = ['flower', 'willow', 'voice'] as const
@@ -281,6 +281,78 @@ describe('the painting of a voice’s lines', () => {
     // Two layers of glow, each in fewer pieces than the line.
     for (let age = 0.05; age < 0.5; age += 0.05)
       expect(strokesOf(age).length).toBeLessThanOrEqual(7 + 2 * 3)
+  })
+})
+
+describe('the painting of a gold shell', () => {
+  const gold = { count: 200, color: LIGHT.gold }
+  const whiteHeart = { count: 60, color: LIGHT.white, reach: 0.4, life: 0.6 }
+
+  /** The arms of all glints a group of the shell shows at this moment. A glint
+   * is the only thing drawn as straight lines across and down. */
+  function glintsAt(shell: Shell, group: Shell['groups'][number], age: number) {
+    let from = { x: 0, y: 0 }
+    let arms = 0
+    const nothing = (): void => undefined
+    const ctx = {
+      createRadialGradient: () => ({ addColorStop: nothing }),
+      beginPath: nothing,
+      stroke: nothing,
+      fill: nothing,
+      fillRect: nothing,
+      drawImage: nothing,
+      rect: nothing,
+      quadraticCurveTo: nothing,
+      moveTo: (x: number, y: number) => {
+        from = { x, y }
+      },
+      lineTo: (x: number, y: number) => {
+        if ((from.x === x) !== (from.y === y)) arms += 1
+      },
+    }
+    const sky = { scale: 1080, detail: 1, grain: 1, brush: BRUSH }
+    paintShell(
+      { ...sky, ctx: ctx as unknown as CanvasRenderingContext2D },
+      { ...shell, kind: 'willow', groups: [group] },
+      age,
+    )
+    return arms
+  }
+
+  /** The sparks straight up, down and towards you are the last of a ball. */
+  const middleOf = (shell: Shell): Shell['groups'][number] =>
+    shell.groups[shell.groups.length - 1]
+
+  beforeEach(() => {
+    vi.stubGlobal('document', {
+      createElement: () => ({
+        getContext: () => ({
+          createRadialGradient: () => ({ addColorStop: () => undefined }),
+          fillRect: () => undefined,
+        }),
+      }),
+    })
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('fills its middle with glints when all the others glint', () => {
+    const shell = ballShell('willow', AT, [gold], 0.6)
+    const life = lifeOf(shell)
+    const middle = middleOf(shell)
+    // Its lines are out long before, and nothing drops through the middle yet.
+    expect(middle.life).toBeLessThan(0.6)
+    expect(glintsAt(shell, middle, life * 0.42)).toBe(0)
+    expect(glintsAt(shell, middle, life * 0.75)).toBeGreaterThan(0)
+  })
+
+  it('has no specks of a heart that went out before', () => {
+    const shell = ballShell('willow', AT, [gold, whiteHeart], 0.6)
+    const life = lifeOf(shell)
+    const middle = middleOf(shell)
+    for (let share = 0.05; share < 1; share += 0.05)
+      expect(glintsAt(shell, middle, life * share), `${share}`).toBe(0)
   })
 })
 
