@@ -19,7 +19,7 @@ import { listVoiceprints, saveVoiceprint, } from '@/db/services/voiceprint-servi
 import { shareOutcomeMessage } from '@/features/mirror/card-renderer'
 import { shareVoiceprintRecord } from '@/features/mirror/voiceprint-share'
 import { BeatPlan, PLAN_SKIP_ASK } from '@/features/plan/BeatPlan'
-import { PLAN_DESTS } from '@/features/plan/build-plan'
+import { stopTarget } from '@/features/plan/build-plan'
 import { markPlanShown, planRecord } from '@/features/plan/plan-store'
 import type { ActiveTab } from '@/features/tabs/constants'
 import { openVoiceConstellation } from '@/features/voice-constellation/navigation'
@@ -33,7 +33,7 @@ import { useFocusTrap } from '@/lib/use-focus-trap'
 import { claimGiftNow, giftWaiting, rememberGiftOffered, } from '@/stores/launch-gift-store'
 import { advanceBeat, chooseTrack, closeOnboarding, currentBeat, finishOnboarding, firstNote, markMicDenied, micDenied, onboardingBeads, onboardingProgress, openBeat, recordFirstNote, recordSavedVoiceprints, recordVoiceprint, savedVoiceprints, setBeatsAvailable, setPlanDue, voiceprint, voiceStrip, } from '@/stores/onboarding-store'
 import { loadFeaturedPromo, offeredPromo } from '@/stores/promo-store'
-import { openAuthModal, setActiveTab } from '@/stores/ui-store'
+import { openAuthModal, setActiveTab, startExercise } from '@/stores/ui-store'
 import { dismissNudge, shouldShowNudge } from './account-nudge'
 import { BeatFirstLight } from './beats/BeatFirstLight'
 import { BeatFork } from './beats/BeatFork'
@@ -468,10 +468,12 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
   const isRoomId = (id: EnteredRoomId): id is RoomId =>
     Object.hasOwn(MAP_ROOM_EVENT, id)
 
-  /** Opens a room's tab or page, and closes the flow. */
+  /** Opens a room's tab, on the drill it was asked for, or its page, and
+      closes the flow. */
   const goTo = (target: RoomTarget) => {
     if (target.kind === 'tab') {
-      setActiveTab(target.tab)
+      if (target.drill !== undefined) startExercise(target.drill)
+      else setActiveTab(target.tab)
       leave()
       return
     }
@@ -705,7 +707,7 @@ export const FirstLight: Component<FirstLightProps> = (props) => {
               askBeforeDecline={(...args) => skip.ask('plan', ...args)}
               onRooms={() => openBeat('map')}
               // A card's stop: the plan counted it, so it is no Map room.
-              onEnterStop={(stop) => goTo(PLAN_DESTS[stop.dest].target)}
+              onEnterStop={(stop) => goTo(stopTarget(stop))}
             />
           </Match>
         </Switch>

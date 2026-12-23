@@ -17,6 +17,7 @@
 import type { ActiveTab } from '@/features/tabs/constants'
 import { TAB_ANALYSIS, TAB_EXERCISES, TAB_JAM, TAB_PATH, TAB_SINGING, } from '@/features/tabs/constants'
 import { currentLessonHref } from '@/lib/current-lesson'
+import type { ExerciseType } from '@/lib/domain/exercise-contracts'
 import type { OnboardingFunnelEvent } from '@/lib/funnel-event-catalog'
 
 export type RoomId =
@@ -27,8 +28,9 @@ export type RoomId =
   | 'jam'
   | 'analysis'
 
+/** A tab, which Exercises can open on one drill of its own, or a page. */
 export type RoomTarget =
-  | { kind: 'tab'; tab: ActiveTab }
+  | { kind: 'tab'; tab: ActiveTab; drill?: ExerciseType }
   | { kind: 'page'; href: string }
 
 /**

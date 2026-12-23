@@ -16,11 +16,14 @@ import { cleanup, fireEvent, render } from '@solidjs/testing-library'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { exerciseTitle } from '@/features/exercises/ExerciseMenu'
 import { LESSONS_TITLE } from '@/lib/current-lesson'
+import { drillNamed } from '@/lib/domain/drill-names'
 import { LESSON_DONE_KEY } from '@/lib/lesson-done'
 import type { MirrorResult } from '@/lib/mirror/metrics'
 import type * as NativeBuild from '@/lib/native-build'
 import { setPracticeScope, setUiMode } from '@/stores/settings-store'
+import { pickFirstStop } from '../first-stop'
 import { ROOMS, SIDE_DOORS } from '../rooms'
 import { BeatMap, ROOM_COVER_SIZES } from './BeatMap'
 
@@ -484,11 +487,14 @@ describe("the Map and the person's menu", () => {
     setUiMode('advanced')
   })
 
-  function mapOf(voiceprint: MirrorResult | null = null): HTMLElement {
+  function mapOf(
+    voiceprint: MirrorResult | null = null,
+    onEnter: (...args: unknown[]) => void = () => {},
+  ): HTMLElement {
     return render(() => (
       <BeatMap
         voiceprint={voiceprint}
-        onEnter={() => {}}
+        onEnter={onEnter}
         onTour={() => {}}
         onDone={() => {}}
       />
@@ -569,6 +575,33 @@ describe("the Map and the person's menu", () => {
     // Assert
     expect(rooms(map)).not.toContain('exercises')
     expect(map).not.toHaveTextContent('Your first stop')
+  })
+
+  it('lights Exercises with the names its own cards go by', () => {
+    const offKey = { ...WOBBLY, steadiness: null, accuracy: { score: 40 } }
+    for (const found of [WOBBLY, offKey as unknown as MirrorResult]) {
+      const { detail } = pickFirstStop(found)
+      expect(exerciseTitle(drillNamed(detail)!)).toBe(detail)
+    }
+  })
+
+  it('opens the drill its lit card names, and every other room as a room', () => {
+    // Arrange: the lit card says "Exercises · Long Note".
+    const onEnter = vi.fn()
+    const map = mapOf(WOBBLY, onEnter)
+    const card = (room: string): HTMLElement =>
+      map.querySelector<HTMLElement>(`[data-room="${room}"]`)!
+    expect(card('exercises')).toHaveTextContent('Long Note')
+
+    // Act
+    fireEvent.click(card('exercises'))
+    fireEvent.click(card('practice'))
+
+    // Assert
+    expect(onEnter.mock.calls).toEqual([
+      [{ kind: 'tab', tab: 'exercises', drill: 'long-note' }, 'exercises'],
+      [{ kind: 'tab', tab: 'singing' }, 'practice'],
+    ])
   })
 
   it('still names the first stop in a room the menu keeps', () => {
