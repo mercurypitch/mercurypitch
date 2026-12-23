@@ -15,7 +15,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['{src,client,stage}/**/*.test.ts'],
+    include: ['{src,client,stage}/**/*.test.ts', 'scripts/**/*.test.mjs'],
     environment: 'node',
   },
 })

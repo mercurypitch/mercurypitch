@@ -30,65 +30,76 @@ const WIDTH = 580
 const HEIGHT = 720
 /** The matte a TV gets is this many times smaller: sparks have soft edges. */
 const COARSE = 4
-/** The middle of the light on one, from the top. client/sky-faces.ts puts it in
- * its place. */
-const MIDDLE = 0.44
-/** How far below that a picture goes: to the shoulders, and not to its end. */
-const BELOW = 0.47
-/** The eyes, from the top. The shell that lights a portrait opens a quarter of
- * its height above them (client/score-show.ts). */
-const EYES = 0.4
+/** Where the hair begins in every picture, from the top, and how much of it a
+ * head takes from there to the chin. The shells open above that line
+ * (client/score-show.ts); over it there is only room for a hand or a trumpet. */
+const HAIR = 0.24
+const HEAD = 0.445
+/** The middle of the light on one, from the top: the middle of the head. */
+const MIDDLE = HAIR + HEAD / 2
+/** How far below that a picture goes. */
+const BELOW = 0.5
+/** Where a person goes over into the dark, from the top: at the shoulders. */
+const SHOULDERS = [0.66, 0.93]
 /** How far the sky round a person is blurred. */
 const HAZE = 24
 
-/** Where the head is in each portrait: how far across, how far down the eyes
- * are, and how much closer it may come. Under a tall hairdo or a hat the eyes
- * sit a little lower. */
+/** Where the head is in each portrait: what is to be in the middle, how far
+ * across, and how far down the top of the hair or hat, the eyes and the chin
+ * are. Somebody who holds something up gets a little smaller for it. */
 const HEADS = {
-  adele: [0.51, 0.375, 1.08],
-  'amy-winehouse': [0.5, 0.435, 1],
-  'aretha-franklin': [0.54, 0.35, 1.1],
-  'ariana-grande': [0.52, 0.36, 1.18],
-  'barry-white': [0.52, 0.365, 1],
-  'billie-holiday': [0.54, 0.29, 1.14],
-  'bruce-dickinson': [0.56, 0.38, 1],
-  'celine-dion': [0.54, 0.29, 1.08],
-  cher: [0.5, 0.33, 1],
-  'david-bowie': [0.46, 0.4, 1],
-  'dolly-parton': [0.51, 0.32, 1.18],
-  'edith-piaf': [0.49, 0.33, 1.18],
-  elvis: [0.47, 0.42, 1],
-  freddie: [0.5, 0.34, 1],
-  'johnny-cash': [0.48, 0.36, 1.08],
-  'kurt-cobain': [0.47, 0.34, 1.04],
-  'lady-gaga': [0.47, 0.27, 1.18],
-  'louis-armstrong': [0.46, 0.395, 1.12],
-  'mariah-carey': [0.54, 0.385, 1.14],
-  'michael-jackson': [0.57, 0.37, 1.1],
-  'miriam-makeba': [0.52, 0.25, 1.14],
-  'nina-simone': [0.5, 0.39, 1.04],
-  'nusrat-fateh-ali-khan': [0.56, 0.27, 1.08],
-  'patti-smith': [0.48, 0.255, 1.15],
-  'paul-robeson': [0.49, 0.2, 1],
-  pavarotti: [0.57, 0.41, 1.15],
-  'pj-harvey': [0.48, 0.24, 1.18],
-  prince: [0.47, 0.36, 1.08],
-  sinatra: [0.47, 0.4, 1],
-  'umm-kulthum': [0.49, 0.25, 1.08],
-  'whitney-houston': [0.53, 0.42, 1.05],
+  adele: [0.5, 0.04, 0.385, 0.605],
+  'amy-winehouse': [0.5, 0.04, 0.475, 0.695],
+  'aretha-franklin': [0.51, 0.042, 0.365, 0.55],
+  'ariana-grande': [0.55, 0.044, 0.37, 0.55],
+  'barry-white': [0.51, 0.06, 0.365, 0.68],
+  'billie-holiday': [0.5, 0.07, 0.28, 0.46],
+  'bruce-dickinson': [0.53, 0.08, 0.37, 0.665],
+  'celine-dion': [0.52, 0.075, 0.285, 0.525],
+  cher: [0.5, 0.08, 0.33, 0.61],
+  'david-bowie': [0.48, 0.045, 0.42, 0.66],
+  'dolly-parton': [0.5, 0.02, 0.315, 0.48],
+  'edith-piaf': [0.48, 0.055, 0.325, 0.505],
+  elvis: [0.5, 0.045, 0.44, 0.745],
+  freddie: [0.52, 0.1, 0.355, 0.64],
+  'johnny-cash': [0.5, 0.05, 0.36, 0.6],
+  'kurt-cobain': [0.52, 0.035, 0.35, 0.61],
+  'lady-gaga': [0.49, 0.04, 0.275, 0.455],
+  'louis-armstrong': [0.55, 0.24, 0.385, 0.585, 0.9],
+  'mariah-carey': [0.52, 0.18, 0.39, 0.565, 0.93],
+  'michael-jackson': [0.55, 0.062, 0.375, 0.585],
+  'miriam-makeba': [0.48, 0.056, 0.25, 0.475],
+  'nina-simone': [0.49, 0.062, 0.39, 0.625],
+  'nusrat-fateh-ali-khan': [0.52, 0.082, 0.265, 0.51],
+  'patti-smith': [0.48, 0.022, 0.24, 0.445],
+  'paul-robeson': [0.49, 0.04, 0.21, 0.465],
+  pavarotti: [0.6, 0.28, 0.41, 0.61],
+  'pj-harvey': [0.49, 0.028, 0.22, 0.42],
+  prince: [0.49, 0.046, 0.365, 0.6],
+  sinatra: [0.49, 0.042, 0.41, 0.655],
+  'umm-kulthum': [0.47, 0.054, 0.25, 0.43],
+  'whitney-houston': [0.47, 0.097, 0.435, 0.63],
 }
-/** A portrait that came after this list is taken as it is. */
-const ANY_HEAD = [0.5, EYES, 1]
+/** A portrait that came after this list is taken as most of them are. */
+const ANY_HEAD = [0.5, 0.06, 0.36, 0.57]
+
+/** How much larger a portrait gets than the finished picture is, so that its
+ * head is as large as everybody's. A quarter of that goes by the face alone:
+ * under a hat or a tall hairdo it would else be a small one. */
+const closerOf = ([, hair, eyes, chin, size = 1]) =>
+  (size * HEAD) / (0.75 * (chin - hair) + 0.54 * (chin - eyes))
 
 const smooth = (from, to, x) => {
   const t = Math.min(1, Math.max(0, (x - from) / (to - from)))
   return t * t * (3 - 2 * t)
 }
 
-/** How much of a picture is left this near its own edge, both in shares of it:
- * where a head is moved, that comes into view. */
+/** How much of a portrait is left this near its own edge, both in shares of it:
+ * where its head is large, that comes into view. */
 const inside = (across, down) =>
-  smooth(0, 0.13, Math.min(across, 1 - across)) * smooth(0, 0.05, down)
+  smooth(0, 0.13, Math.min(across, 1 - across)) *
+  smooth(0, 0.05, down) *
+  smooth(0, 0.24, 1 - down)
 
 const here = fileURLToPath(new URL('./faces/', import.meta.url))
 const byHand = (name, kind) => join(here, `${name}-${kind}.webp`)
@@ -112,77 +123,141 @@ async function hazeOf(colors, person, size) {
   return sharp(sky, { raw }).blur(HAZE).removeAlpha().raw().toBuffer()
 }
 
-async function melt(name, from, to) {
-  const [across, eyes, closer] = HEADS[name] ?? ANY_HEAD
+/** How large a portrait is for its finished picture, and where in it that
+ * begins. */
+function frameOf(name) {
+  const head = HEADS[name] ?? ANY_HEAD
+  const closer = closerOf(head)
   const wide = Math.round(WIDTH * closer)
   const tall = Math.round(HEIGHT * closer)
-  const fitted = (file) => sharp(file).resize(wide, tall, { fit: 'fill' })
-  const has = (kind) =>
-    MADE_FOR[name] === fingerprint(from) && existsSync(byHand(name, kind))
-  const layers = has('patch')
-    ? [{ input: await fitted(byHand(name, 'patch')).png().toBuffer() }]
-    : []
-  const picture = sharp(from)
+  const left = Math.round(head[0] * wide - WIDTH / 2)
+  const top = Math.round(head[1] * tall - HAIR * HEIGHT)
+  return { wide, tall, left, top }
+}
+
+/** How much is left of a picture this far out from the middle of its light, 1
+ * being its edge: the sky goes out in a circle, and a person further into the
+ * corners, where hands and trumpets are. */
+const skyLeft = (across, down) => 1 - smooth(0.5, 1, Math.hypot(across, down))
+const personLeft = (across, down) =>
+  1 - smooth(0.72, 1.04, Math.cbrt(across ** 3 + down ** 3))
+
+/** Goes through a finished picture. `look` gets the place of each pixel in it
+ * and in the portrait, how far out from the middle of the light it is, and how
+ * much is left there of the sky and of a person. */
+function eachPixel({ wide, tall, left, top }, look) {
+  for (let y = 0; y < HEIGHT; y += 1) {
+    const over = y / HEIGHT - MIDDLE
+    const down = Math.abs(over) / (over < 0 ? MIDDLE : BELOW)
+    const above = 1 - smooth(...SHOULDERS, y / HEIGHT)
+    const row = y + top
+    if (row < 0 || row >= tall) continue
+    for (let x = Math.max(0, -left); x < Math.min(WIDTH, wide - left); x += 1) {
+      const across = Math.abs((x * 2) / WIDTH - 1)
+      const there = inside((x + left) / wide, row / tall)
+      look(y * WIDTH + x, row * wide + x + left, Math.hypot(across, down), {
+        sky: there * skyLeft(across, down),
+        person: there * personLeft(across, down) * above,
+      })
+    }
+  }
+}
+
+const isMadeFor = (name, from, kind) =>
+  MADE_FOR[name] === fingerprint(from) && existsSync(byHand(name, kind))
+
+/** Where the person is in a portrait, 0 to 255 for each pixel. */
+async function personIn(name, from, { wide, tall }) {
+  if (!isMadeFor(name, from, 'matte')) return Buffer.alloc(wide * tall, 255)
+  return (
+    sharp(byHand(name, 'matte'))
+      .resize(wide, tall, { fit: 'fill' })
+      .extractChannel(0)
+      // The least of it is noise from packing.
+      .linear(1.18, -28)
+      .raw()
+      .toBuffer()
+  )
+}
+
+/** Where a person is in the finished picture, 0 to 255 for each pixel: what
+ * burns in the sky burns behind that. */
+function matteOf(person, frame) {
+  const matte = Buffer.alloc(WIDTH * HEIGHT)
+  // Solid nearly as far as there is anything to see.
+  eachPixel(frame, (at, pixel, _, there) => {
+    matte[at] = person[pixel] * Math.min(1, there.person * 2.5)
+  })
+  return matte
+}
+
+/** The same for the test of what opens beside them. */
+export async function outlineOf(name, from) {
+  const frame = frameOf(name)
+  const matte = matteOf(await personIn(name, from, frame), frame)
+  return { matte, width: WIDTH, height: HEIGHT, isKnown: name in HEADS }
+}
+
+/** A portrait with the party's patch on it and its sky blurred, as raw
+ * colours. */
+async function colorsOf(name, from, person, { wide, tall }) {
+  const patch = isMadeFor(name, from, 'patch')
+    ? await sharp(byHand(name, 'patch'))
+        .resize(wide, tall, { fit: 'fill' })
+        .png()
+        .toBuffer()
+    : null
+  const colors = await sharp(from)
     .removeAlpha()
     .resize(wide, tall, { fit: 'cover' })
-    .composite(layers)
-  const colors = await picture.removeAlpha().raw().toBuffer()
-  const person = has('matte')
-    ? await fitted(byHand(name, 'matte'))
-        .extractChannel(0)
-        // The least of it is noise from packing.
-        .linear(1.18, -28)
-        .raw()
-        .toBuffer()
-    : Buffer.alloc(wide * tall, 255)
+    .composite(patch === null ? [] : [{ input: patch }])
+    .removeAlpha()
+    .raw()
+    .toBuffer()
   const haze = await hazeOf(colors, person, { wide, tall })
   for (let at = 0; at < colors.length; at += 1) {
     const solid = person[Math.floor(at / 3)] / 255
     colors[at] = colors[at] * solid + haze[at] * (1 - solid)
   }
+  return colors
+}
+
+async function melt(name, from, to) {
+  const frame = frameOf(name)
+  const person = await personIn(name, from, frame)
+  const colors = await colorsOf(name, from, person, frame)
   // From a softened copy: every line of its own would treble the file.
   const lights = await sharp(colors, {
-    raw: { width: wide, height: tall, channels: 3 },
+    raw: { width: frame.wide, height: frame.tall, channels: 3 },
   })
     .blur(4)
     .raw()
     .toBuffer()
 
-  const left = Math.round(across * wide - WIDTH / 2)
-  const top = Math.round(eyes * tall - EYES * HEIGHT)
   const face = Buffer.alloc(WIDTH * HEIGHT * 4)
-  const matte = Buffer.alloc(WIDTH * HEIGHT * 4)
-  const middle = HEIGHT * MIDDLE
-  for (let y = 0; y < HEIGHT; y += 1) {
-    const up = (y - middle) / (y < middle ? middle : HEIGHT * BELOW)
-    const down = y + top
-    if (down < 0 || down >= tall) continue
-    for (let x = Math.max(0, -left); x < Math.min(WIDTH, wide - left); x += 1) {
-      const out = Math.hypot((x * 2) / WIDTH - 1, up)
-      const pixel = down * wide + x + left
-      const source = pixel * 3
-      const at = (y * WIDTH + x) * 4
-      const [red, green, blue] = lights.subarray(source)
-      const light = (red * 0.35 + green * 0.5 + blue * 0.15) / 255
-      // In the middle of a person a dark eye stays dark. Further out, and
-      // beside them, dark is the sky: a picture only adds light to the page's.
-      const solid = person[pixel] / 255
-      const eye = solid * (1 - smooth(0.1, 0.7, out))
-      const dark = (1 - Math.min(1, light * 3.2)) * (1 - eye)
-      const there =
-        (1 - smooth(0.5, 1, out)) * inside((x + left) / wide, down / tall)
-      colors.copy(face, at, source, source + 3)
-      face[at + 3] = 255 * there * (1 - dark)
-      // Solid nearly as far as there is anything to see.
-      matte[at + 3] = 255 * solid * Math.min(1, there * 2.5)
-    }
-  }
-  const raw = { width: WIDTH, height: HEIGHT, channels: 4 }
-  await sharp(face, { raw })
+  eachPixel(frame, (at, pixel, out, there) => {
+    const [red, green, blue] = lights.subarray(pixel * 3)
+    const light = (red * 0.35 + green * 0.5 + blue * 0.15) / 255
+    // In the middle of a person a dark eye stays dark. Further out, and beside
+    // them, dark is the sky: a picture only adds light to the page's.
+    const solid = person[pixel] / 255
+    const eye = solid * (1 - smooth(0.1, 0.7, out))
+    const dark = (1 - Math.min(1, light * 3.2)) * (1 - eye)
+    const left = there.sky + (there.person - there.sky) * solid
+    colors.copy(face, at * 4, pixel * 3, pixel * 3 + 3)
+    face[at * 4 + 3] = 255 * left * (1 - dark)
+  })
+  const size = { width: WIDTH, height: HEIGHT }
+  await sharp(face, { raw: { ...size, channels: 4 } })
     // Any less for how clear it is, and a white shirt fades in steps.
     .webp({ quality: 74, alphaQuality: 100, effort: 5 })
     .toFile(to(name))
-  await sharp(matte, { raw })
+
+  const matte = Buffer.alloc(WIDTH * HEIGHT * 4)
+  matteOf(person, frame).forEach((solid, at) => {
+    matte[at * 4 + 3] = solid
+  })
+  await sharp(matte, { raw: { ...size, channels: 4 } })
     .resize(WIDTH / COARSE, HEIGHT / COARSE)
     .webp({ quality: 40, alphaQuality: 80, effort: 5 })
     .toFile(to(`${name}-matte`))

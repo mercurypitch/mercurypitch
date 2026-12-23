@@ -24,6 +24,7 @@ export const GOLD_FROM = 90
 
 /** How long a score stands on the TV before the next singer is called up. */
 export function scoreMs(score: number): number {
+  if (score === 100) return 13_000
   return score >= GOLD_FROM ? 10_500 : 7000
 }
 
@@ -36,8 +37,7 @@ export const ANYONE = [
   'elvis',
   'adele',
 ]
-/** The portraits that smile at you. After a low score one of them comes first:
- * most of the others look on. */
+/** The portraits that smile at you. Most of the others look on, or sing. */
 const FRIENDLY = [
   'aretha-franklin',
   'ariana-grande',
@@ -56,22 +56,43 @@ const FRIENDLY = [
   'whitney-houston',
 ]
 
+const smiles = (name: string): boolean => FRIENDLY.indexOf(name) >= 0
+
+/** Portraits come in pairs, and the first of each is one that smiles, as long
+ * as there are any. `n` is the turn that the first name gets. */
+export function smilesFirst(names: readonly string[], n = 0): string[] {
+  const friendly = names.filter(smiles)
+  const others = names.filter((name) => !smiles(name))
+  return names.map((_, turn) => {
+    const [first, second] =
+      (n + turn) % 2 === 0 ? [friendly, others] : [others, friendly]
+    return (first.shift() ?? second.shift()) as string
+  })
+}
+
 /** After a song and at the end of the night on the TV, and the singer's own
  * phone at the same two moments. */
 export type Scene = 'score' | 'night' | 'card' | 'best'
 
-/** A place for shells and portraits. */
-export interface Spot {
+/** Where shells open, and how far the largest gets. */
+interface Air {
   x: number
   y: number
-  /** How tall a portrait is, 0 for none, and how far a shell gets. */
   size: number
-  opens: number
-  /** How far off its place a shell opens that lights no portrait, against how
-   * far it gets. */
-  strays: number
-  /** How much of a portrait's light there is, where words stand on it. */
+}
+
+/** A place for portraits, and the free air by it that shells open in. */
+export interface Spot {
+  /** The middle of a portrait, and the line its hair begins at. */
+  x: number
+  hair: number
+  /** How tall a portrait is, 0 for none. */
+  size: number
+  /** How much of its light there is, where words stand on it. */
   light: number
+  air: Air
+  /** How far to the side of that the small shells open. */
+  aside: number
 }
 
 /** The orb, and how wide the sky is. */
@@ -82,12 +103,20 @@ export interface Ground {
   reach: number
 }
 
+/** Nothing opens closer than this to anybody's hair, hat or hands: up close,
+ * a shell goes off in their head. The light comes from above and from the side,
+ * and only its last sparks sink behind them. */
+export const CLEAR = 0.1
+/** The middle of a shell over a portrait: it comes a little nearer at first
+ * (sky-faces.ts), and its hair with it. */
+const above = (hair: number): number => hair - CLEAR - 0.012
+
 /** A place for a shell right behind the orb. It is so large that it lights up
  * all round the voice: a small one would only show short lines at the rim, as
  * if the orb had sprung a leak. */
-function behind(orb: NonNullable<Ground['orb']>): Spot {
-  const { x, y, width } = orb
-  return { x, y, size: 0, opens: 3.2 * width, strays: 0, light: 0 }
+function behind({ x, y, width }: NonNullable<Ground['orb']>): Spot {
+  const air = { x, y, size: 3.2 * width }
+  return { x, hair: y, size: 0, light: 0, air, aside: 0 }
 }
 
 /** To the left and to the right. */
@@ -96,13 +125,16 @@ export function spotsFor(
   { orb, wide, reach }: Ground,
 ): [left: Spot, right: Spot] {
   if (scene === 'night') {
-    // Behind the orb, and small in the corner that the songs leave free.
-    const corner = { x: wide - 0.4, y: 0.215, size: 0.5, opens: 0.34 }
-    const nobody = { x: 0.32, y: 0.24, size: 0, opens: 0.27 }
-    return [
-      orb === null ? { ...nobody, strays: 1.1, light: 0 } : behind(orb),
-      { ...corner, strays: 0.8, light: 0.9 },
-    ]
+    // Behind the orb, and in the corner that the songs leave free: a small
+    // portrait, and the shells to the right of it.
+    const air = { x: wide - 0.2, y: 0.19, size: 0.19 }
+    const corner = { x: wide - 0.51, hair: 0.155, size: 0.48, light: 0.9, air }
+    const nobody = { x: 0.32, y: 0.24, size: 0.27 }
+    const left =
+      orb === null
+        ? { x: 0.32, hair: 0, size: 0, light: 0, air: nobody, aside: 0.1 }
+        : behind(orb)
+    return [left, { ...corner, aside: 0.03 }]
   }
   if (scene === 'best') {
     const middle = { x: wide / 2, y: 0.2, width: 0.1 }
@@ -112,16 +144,19 @@ export function spotsFor(
     // The orb stands on the left of the card, and this is what is beside it.
     const from = orb === null ? 0 : orb.x + orb.width * reach
     const x = Math.min(wide - 0.2, (from + wide) / 2)
-    const spot = { x, y: 0.42, size: 0.7, opens: 0.42, strays: 1, light: 1 }
+    const hair = 0.32
+    const air = { x, y: above(hair), size: 0.225 }
+    const spot = { x, hair, size: 0.56, light: 1, air, aside: 0.12 }
     return [spot, spot]
   }
   const free = orb === null ? wide / 2 : orb.x - orb.width * reach
-  const aside = Math.max(0.26, free / 2 + 0.01)
-  const spot = { size: 0.64, opens: 0.345, strays: 1.1, light: 1 }
-  return [
-    { ...spot, x: aside, y: 0.45 },
-    { ...spot, x: wide - aside, y: 0.42 },
-  ]
+  const middle = Math.max(0.26, free / 2 + 0.01)
+  const at = (x: number): Spot => {
+    const hair = 0.345
+    const air = { x, y: above(hair), size: 0.28 }
+    return { x, hair, size: 0.64, light: 1, air, aside: 0.12 }
+  }
+  return [at(middle), at(wide - middle)]
 }
 
 // ── The programmes ───────────────────────────────────────────
@@ -130,6 +165,8 @@ const LEFT = 0
 const RIGHT = 1
 
 type FlowerColor = 'blue' | 'pink' | 'teal' | 'violet'
+/** To the left or to the right of a head. */
+type Side = -1 | 1
 
 /** What happens a while after the number landed, and on which side. */
 export interface Cue {
@@ -141,9 +178,11 @@ export interface Cue {
   color?: FlowerColor
   /** A portrait comes out of the dark with it. */
   lights?: boolean
+  /** A gold one with a white heart. */
+  heart?: boolean
   /** Which side of a portrait it opens on, -1 for the left. Without it, either
    * will do. */
-  aside?: -1 | 1
+  aside?: Side
   /** No shell: the portrait has a soft light of its own. */
   soft?: boolean
   /** The singer's voice goes over the portrait, too. */
@@ -155,7 +194,7 @@ export interface Programme {
   /** The lowest score it is for. */
   from: number
   cues: readonly Cue[]
-  /** When the voice lets go of its stars once more, now all of them gold. */
+  /** When the voice lets go of its stars once more. */
   again?: number
 }
 
@@ -164,34 +203,54 @@ const PAIR: readonly Cue[] = [
   { at: 0.72, side: LEFT, lights: true, voice: true },
   { at: 0.95, side: RIGHT, lights: true, voice: true },
 ]
+/** Two small ones light them up again. */
+const SMALL_PAIR: readonly Cue[] = [
+  { at: 2.3, side: LEFT },
+  { at: 2.65, side: RIGHT },
+]
 const GOLD_PAIR: readonly Cue[] = [
-  { at: 4.3, side: LEFT, gold: true, lights: true },
-  { at: 4.55, side: RIGHT, gold: true, lights: true },
+  { at: 3.7, side: LEFT, gold: true, lights: true },
+  { at: 3.95, side: RIGHT, gold: true, lights: true },
+]
+
+const CARD_CUES: readonly Cue[] = [
+  { at: 0.7, side: LEFT, lights: true, stays: true },
+  { at: 2.3, side: LEFT, aside: 1 },
 ]
 
 /** Each list has the programme for the best score first. */
 const PROGRAMMES: Record<Scene, readonly Programme[]> = {
   score: [
-    { from: 100, cues: [...PAIR, ...GOLD_PAIR], again: 5.4 },
+    // All the notes: when the gold has gone out the voice lets go once more, in
+    // white and blue, and after two more in colour both sides turn gold at once.
+    {
+      from: 100,
+      cues: [
+        ...PAIR,
+        ...SMALL_PAIR,
+        ...GOLD_PAIR,
+        { at: 6.55, side: LEFT },
+        { at: 6.8, side: RIGHT },
+        { at: 7.6, side: LEFT, gold: true, heart: true },
+        { at: 7.7, side: RIGHT, gold: true, heart: true },
+      ],
+      again: 5.9,
+    },
     {
       from: 90,
       cues: [
         ...PAIR,
+        ...SMALL_PAIR,
         ...GOLD_PAIR,
-        { at: 5.7, side: LEFT },
-        { at: 6, side: RIGHT },
+        { at: 5.5, side: LEFT },
+        { at: 5.85, side: RIGHT },
       ],
     },
     {
       from: 80,
-      cues: [
-        PAIR[LEFT],
-        { ...PAIR[RIGHT], gold: true },
-        { at: 2.2, side: LEFT },
-        { at: 2.7, side: RIGHT },
-      ],
+      cues: [PAIR[LEFT], { ...PAIR[RIGHT], gold: true }, ...SMALL_PAIR],
     },
-    { from: 70, cues: PAIR },
+    { from: 70, cues: [...PAIR, SMALL_PAIR[LEFT]] },
     {
       from: 50,
       cues: [
@@ -223,26 +282,28 @@ const PROGRAMMES: Record<Scene, readonly Programme[]> = {
       ],
     },
   ],
-  // A phone has room for one portrait, the closest to the singer's voice. It
-  // stays on the card, and every shell lights it up again. The gold one is the
-  // largest, and opens towards the orb.
+  // A phone has room for one portrait. It stays on the card, and every shell
+  // lights it up again, together with those on the TV.
   card: [
+    {
+      from: 100,
+      cues: [
+        ...CARD_CUES,
+        { at: 3.7, side: LEFT, gold: true },
+        { at: 6.55, side: LEFT, aside: -1 },
+        { at: 7.6, side: LEFT, gold: true, heart: true },
+      ],
+      again: 5.9,
+    },
     {
       from: 90,
       cues: [
-        { at: 0.7, side: LEFT, lights: true, stays: true },
-        { at: 2.5, side: LEFT, aside: 1 },
-        { at: 4.7, side: LEFT, gold: true, aside: -1 },
-        { at: 6.2, side: LEFT, aside: 1 },
+        ...CARD_CUES,
+        { at: 3.7, side: LEFT, gold: true },
+        { at: 5.5, side: LEFT, aside: -1 },
       ],
     },
-    {
-      from: 70,
-      cues: [
-        { at: 0.7, side: LEFT, lights: true, stays: true },
-        { at: 2.5, side: LEFT, aside: -1 },
-      ],
-    },
+    { from: 70, cues: CARD_CUES },
     { from: 50, cues: [{ at: 0.7, side: LEFT, lights: true, stays: true }] },
     {
       from: 0,
@@ -285,12 +346,6 @@ export interface ShowPlan {
   left: string[]
 }
 
-interface Place {
-  x: number
-  y: number
-  size: number
-}
-
 /** A ball, what its colour turns into, and the ball inside it. */
 const FLOWERS = {
   blue: [LIGHT.blue, LIGHT.violet, LIGHT.gold],
@@ -300,7 +355,7 @@ const FLOWERS = {
 } as const satisfies Record<FlowerColor, readonly [Rgb, Rgb, Rgb]>
 const IN_TURN = ['blue', 'pink', 'teal', 'violet'] as const
 
-function flower(at: Place, which: FlowerColor, seed: number): Shell {
+function flower(at: Air, which: FlowerColor, seed: number): Shell {
   const [color, later, heart] = FLOWERS[which]
   return ballShell(
     'flower',
@@ -313,17 +368,28 @@ function flower(at: Place, which: FlowerColor, seed: number): Shell {
   )
 }
 
-function willow(at: Place, seed: number): Shell {
+const WHITE_HEART = {
+  count: 44,
+  color: LIGHT.white,
+  later: LIGHT.blue,
+  reach: 0.4,
+  life: 0.6,
+}
+
+function willow(at: Air, hasHeart: boolean, seed: number): Shell {
   return ballShell(
     'willow',
     at,
     [
       { count: 120, color: LIGHT.gold },
       { count: 50, color: LIGHT.cream, reach: 0.6, life: 0.85, bright: 0.8 },
+      ...(hasHeart ? [WHITE_HEART] : []),
     ],
     seed,
   )
 }
+
+type Dice = () => number
 
 function shuffled(names: readonly string[], dice: Dice): string[] {
   return names
@@ -332,41 +398,63 @@ function shuffled(names: readonly string[], dice: Dice): string[] {
     .map(({ name }) => name)
 }
 
-/** How far over a portrait's middle the shell that lights it opens, against its
- * height: at the hair, and clear of the eyes (scripts/melt-faces.mjs). */
-const OVER = 0.29
-/** How long a shell's light stays on a portrait. */
+/** Who holds up a hand or a trumpet, and on which side of the head: the shells
+ * open on the other. */
+const HOLDS_UP: Record<string, Side | undefined> = {
+  freddie: -1,
+  'louis-armstrong': 1,
+  'mariah-carey': 1,
+  'michael-jackson': -1,
+  'nusrat-fateh-ali-khan': -1,
+  pavarotti: -1,
+}
+
+/** How far a small shell gets above its middle, against its size. */
+const RISES = 0.86
+
+/** Where the shell of a cue opens, `who` standing under it, and how far it
+ * gets. */
+function placeOf(
+  cue: Cue,
+  { air, aside }: Spot,
+  who: string | undefined,
+  dice: Dice,
+): Air {
+  if (aside === 0) return air
+  const held = who === undefined ? undefined : HOLDS_UP[who]
+  const either = cue.aside ?? (dice() < 0.5 ? -1 : 1)
+  const side = held === undefined ? either : -held
+  // The large ones open over a head, and the small ones to either side of that:
+  // somewhere between there and as high as they get without being cut off.
+  if (cue.lights === true || cue.gold === true)
+    return { ...air, x: air.x + side * 0.2 * dice() * aside }
+  const size = air.size * (0.58 + 0.14 * dice())
+  const room = Math.max(0, air.y - RISES * size)
+  return {
+    x: air.x + side * (0.75 + 0.25 * dice()) * aside,
+    y: air.y - room * dice(),
+    size,
+  }
+}
+
+/** How long a shell's light stays on a portrait, and at least how long after
+ * the last one that lit it up again. */
 const FACE_SEC = 3.9
+const AGAIN_SEC = 2.4
 /** How long one stands in a light of its own. */
 const SOFT_SEC = 3.6
 
-type Dice = () => number
-
-/** Where the shell of a cue opens, and how far it gets. */
-function placeOf(cue: Cue, spot: Spot, dice: Dice): Place {
-  const { lights = false, gold = false } = cue
-  const size = spot.opens * (lights || gold ? 1 : 0.63 + 0.2 * dice())
-  const { x, y } = spot
-  if (!lights && spot.strays === 0) return { x, y, size }
-  const stray = spot.opens * (lights ? 0.15 : spot.strays)
-  const hair = y - spot.size * OVER + (dice() - 0.5) * stray * 0.6
-  // The one that lights a face opens right over it.
-  if (lights) return { x: x + (dice() - 0.5) * stray, y: hair, size }
-  // The others open beside it, and never close to the middle: from behind a
-  // head only their tips would show, like studs in the hair. There is room for
-  // most of each under the top edge.
-  const aside = cue.aside ?? (dice() < 0.5 ? -1 : 1)
-  const off = aside * (0.3 + 0.2 * dice()) * stray
-  return { x: x + off, y: Math.max(hair, 0.6 * size), size }
-}
-
-/** The portraits in the order they come in: never the same one twice, and a
- * friendly one first after a score below VOICE_FROM. */
+/** The portraits in the order they come in, never the same one twice. After a
+ * score below VOICE_FROM those that smile come before the others, and only the
+ * singer's own, or whoever is closest to them, before those. */
 function inOrder(names: readonly string[], score: number): string[] {
   const once = names.filter((name, n) => names.indexOf(name) === n)
   if (score >= VOICE_FROM) return once
-  const smiles = (name: string): boolean => FRIENDLY.indexOf(name) >= 0
-  return once.filter(smiles).concat(once.filter((name) => !smiles(name)))
+  const rest = once.slice(1)
+  return once
+    .slice(0, 1)
+    .concat(rest.filter(smiles))
+    .concat(rest.filter((name) => !smiles(name)))
 }
 
 /** The whole show. `faces` are the portraits to light up, the closest to the
@@ -381,29 +469,51 @@ export function planShow(
   }: { faces: readonly string[] | null; score: number; seed: number },
 ): ShowPlan {
   const dice = createDice(seed)
-  const left = inOrder(faces ?? shuffled(ANYONE, dice), score)
+  const left = inOrder(faces ?? smilesFirst(shuffled(ANYONE, dice)), score)
   const plan: ShowPlan = { shells: [], faces: [], left }
-  cues.forEach((cue, n) => {
-    const { at, side, lights = false, soft = false, stays = false } = cue
-    const from = COUNT_SEC + at
+  let flowers = 0
+
+  const open = (cue: Cue, from: number, who: string | undefined): void => {
+    const place = placeOf(cue, spots[cue.side], who, dice)
+    const { gold = false, heart = false } = cue
+    const color = cue.color ?? IN_TURN[flowers % IN_TURN.length]
+    if (!gold) flowers += 1
+    const shell = gold
+      ? willow(place, heart, dice())
+      : flower(place, color, dice())
+    plan.shells.push({ opensAt: from, shell })
+  }
+
+  for (const cue of cues) {
+    const { side, lights = false, soft = false, stays = false } = cue
+    const from = COUNT_SEC + cue.at
     const spot = spots[side]
-    if (!soft) {
-      const place = placeOf(cue, spot, dice)
-      const { color = IN_TURN[n % IN_TURN.length] } = cue
-      const shell =
-        cue.gold === true ? willow(place, dice()) : flower(place, color, dice())
-      plan.shells.push({ opensAt: from, shell })
-      // Whoever is there is lit by it, too, unless it brings the next one.
-      const isThere = (face: PlannedFace): boolean =>
-        face.spot === spot && (face.stays || from < face.from + face.lasts)
-      if (!lights)
-        for (const face of plan.faces.filter(isThere)) face.again.push(from)
-    }
+    const there = plan.faces.filter(
+      (face) =>
+        face.spot === spot && (face.stays || from < face.from + face.lasts),
+    )[0] as PlannedFace | undefined
     const name = lights && spot.size > 0 ? left.shift() : undefined
-    if (name === undefined) return
-    const lasts = soft ? SOFT_SEC : FACE_SEC
-    const voice = cue.voice === true
-    plan.faces.push({ name, from, lasts, spot, soft, voice, stays, again: [] })
-  })
+    if (!soft) open(cue, from, name ?? there?.name)
+    if (name !== undefined) {
+      // One makes room for the next.
+      if (there !== undefined) there.lasts = from - there.from
+      const lasts = soft ? SOFT_SEC : FACE_SEC
+      const voice = cue.voice === true
+      plan.faces.push({
+        name,
+        from,
+        lasts,
+        spot,
+        soft,
+        voice,
+        stays,
+        again: [],
+      })
+    } else if (there !== undefined) {
+      // Whoever is there is lit by it, too.
+      there.again.push(from)
+      there.lasts = Math.max(there.lasts, from - there.from + AGAIN_SEC)
+    }
+  }
   return plan
 }
