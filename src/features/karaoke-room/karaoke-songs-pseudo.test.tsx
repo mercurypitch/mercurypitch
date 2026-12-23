@@ -27,6 +27,9 @@ vi.mock('./karaoke-songs.cloud.messages', async (importOriginal) => {
 vi.mock('@/db/services/billing-service', () => ({
   fetchBillingMe: async () => Promise.resolve(null),
 }))
+vi.mock('@/db/services/store-subscription-check', () => ({
+  checkStoreSubscription: async () => Promise.resolve(),
+}))
 vi.mock('@/lib/analytics', () => ({ trackEvent: () => undefined }))
 
 const raised = vi.hoisted(() => ({ lines: [] as string[] }))

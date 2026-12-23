@@ -18,6 +18,9 @@ const billing = vi.hoisted(() => ({
   identified: 0,
   // Whether each read went as a person's press.
   pressed: [] as boolean[],
+  // How many reads had gone out at each ask to check with the store.
+  checkedAfter: [] as number[],
+  checkFails: false,
 }))
 vi.mock('@/db/services/billing-service', () => ({
   fetchBillingMe: vi.fn(
@@ -31,6 +34,13 @@ vi.mock('@/db/services/billing-service', () => ({
       return Promise.resolve(billing.me)
     },
   ),
+}))
+vi.mock('@/db/services/store-subscription-check', () => ({
+  checkStoreSubscription: vi.fn(async () => {
+    billing.checkedAfter.push(billing.fetches)
+    if (billing.checkFails) throw new Error('no answer')
+    return Promise.resolve()
+  }),
 }))
 vi.mock('@/db/services/auth-service', () => ({
   requireAuth: vi.fn(async () => {
@@ -55,6 +65,8 @@ beforeEach(() => {
   billing.me = null
   billing.fetches = 0
   billing.identified = 0
+  billing.checkedAfter = []
+  billing.checkFails = false
   resetKaraokeSongsForTests()
 })
 
@@ -442,6 +454,77 @@ describe('after the store says yes', () => {
       awaitSubscription(refresh, { tries: 3, wait: async () => undefined }),
     ).resolves.toEqual(waiting)
     expect(refresh).toHaveBeenCalledTimes(3)
+    expect(songsOnTheWay()).toBe(false)
+  })
+
+  // The server hears of a purchase from RevenueCat's webhook, which can take
+  // a minute, or never come. It can ask RevenueCat itself.
+  it('has the server check with the store, once, when nothing came in nine seconds', async () => {
+    billing.me = {
+      creditBalance: 0,
+      entitlements: [],
+      stripeConfigured: false,
+      songs: {
+        left: 0,
+        cap: 50,
+        subscribed: false,
+        renewsAt: null,
+        perPeriod: 20,
+      },
+    }
+    let waited = 0
+
+    await awaitSubscription(async () => refreshKaraokeSongs(), {
+      wait: async (ms) => {
+        waited += ms
+        if (waited === 9_000) expect(billing.checkedAfter).toEqual([])
+        return Promise.resolve()
+      },
+    })
+
+    // After the fourth read, at nine seconds; then the reads go on.
+    expect(billing.checkedAfter).toEqual([4])
+    expect(billing.fetches).toBe(10)
+  })
+
+  it('reads the songs again as soon as the server has checked', async () => {
+    const wait = vi.fn(async () => Promise.resolve())
+    const refresh = vi.fn(async (asked: number) =>
+      Promise.resolve(asked < 4 ? waiting : subscriber),
+    )
+
+    await expect(awaitSubscription(refresh, { wait })).resolves.toEqual(
+      subscriber,
+    )
+
+    expect(billing.checkedAfter).toHaveLength(1)
+    expect(refresh).toHaveBeenCalledTimes(5)
+    // Three waits before the check, and none after it.
+    expect(wait).toHaveBeenCalledTimes(3)
+  })
+
+  it('checks nothing when the songs came by themselves', async () => {
+    const answers = [waiting, waiting, waiting, subscriber]
+
+    await awaitSubscription(
+      async () => Promise.resolve(answers.shift() ?? subscriber),
+      { wait: async () => undefined },
+    )
+
+    expect(billing.checkedAfter).toEqual([])
+  })
+
+  it('goes on asking when the check fails', async () => {
+    billing.checkFails = true
+    const refresh = vi.fn(async (asked: number) =>
+      Promise.resolve(asked < 6 ? waiting : subscriber),
+    )
+
+    await expect(
+      awaitSubscription(refresh, { wait: async () => undefined }),
+    ).resolves.toEqual(subscriber)
+
+    expect(refresh).toHaveBeenCalledTimes(7)
     expect(songsOnTheWay()).toBe(false)
   })
 })

@@ -285,10 +285,11 @@ export interface Env {
    *  the deployment, while the above is on: a plain number of up to four
    *  digits. Default 200, which anything else falls back to, with a warning. */
   REVENUECAT_SANDBOX_DAILY_SONGS?: string
-  /** A RevenueCat v2 secret key that only reads and writes customers, and
-   *  the project's id, both secrets (`wrangler secret put`). A deleted
-   *  account's customer is deleted at RevenueCat with them
-   *  (revenuecat-customer.ts); either unset, nothing is asked. */
+  /** A RevenueCat v2 secret key that reads and writes customers and reads
+   *  subscriptions, and the project's id, both secrets (`wrangler secret
+   *  put`). A deleted account's customer is deleted at RevenueCat with them
+   *  (revenuecat-customer.ts), and a purchase whose webhook never came is
+   *  asked for (revenuecat-check.ts); either unset, nothing is asked. */
   REVENUECAT_SECRET_KEY?: string
   REVENUECAT_PROJECT_ID?: string
   /** Songs a Karaoke subscription period grants. Default 20 (songs-allowance.ts). */
@@ -976,6 +977,11 @@ const RATE_LIMITS: Record<string, { max: number; windowMs: number }> = {
   // own as well as the account.
   'review-access': { max: 5, windowMs: 3_600_000 }, // 5/h per account
   'review-access-ip': { max: 20, windowMs: 3_600_000 }, // 20/h per address
+  // Asking RevenueCat whether it holds a subscription this server has not
+  // heard of (revenuecat-check.ts). The app asks once per purchase or
+  // restore that is slow to arrive; each ask is a call on the project's own
+  // budget at RevenueCat (480 a minute, shared by everybody).
+  'store-check': { max: 6, windowMs: 600_000 }, // 6/10min per user
   // Device linking. The caps here bound load, not guessing: a poll must
   // present the poll token as well as the code, and 32^8 codes paired with a
   // 43-character secret is not a space anybody walks. Start mints a row, so
@@ -4199,8 +4205,10 @@ async function handleRevokeSession(
  * account doesn't linger in other people's follow lists.
  *
  * Deliberately absent:
- *   - billingEvents — Stripe event ids for webhook idempotency, no personal
- *     data and no userId column.
+ *   - billingEvents — Stripe and RevenueCat event ids for webhook
+ *     idempotency, and the store transactions whose period was paid
+ *     (store-periods.ts), no userId column: a paid period stays paid when
+ *     the account goes.
  *   - reviewAccessGrants, revenuecatSandboxGrants — counts that bound what a
  *     grant may give, with no userId column: a deleted account's grant must
  *     go on counting (review-access.ts, revenuecat-sandbox.ts).

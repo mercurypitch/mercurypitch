@@ -46,6 +46,7 @@ import { AccountSuspendedError, accountSuspendedResponse, handleUserSuspension, 
 import { decodePathSegment, MalformedPathSegmentError } from './path-segment'
 import { getPerksForUser } from './perks'
 import { handleReportDigestAdmin, REPORT_DIGEST_CRON, runReportDigest, } from './report-digest'
+import { reportUnheardPeriods } from './revenuecat-check'
 import { handleModerationAdmin, handleReport } from './reports'
 import { handlePremiumBackgroundAdminRequest } from './premium-background-admin'
 import { handlePremiumBackgroundRequest } from './premium-backgrounds'
@@ -2902,6 +2903,13 @@ export default {
       await reconcileBilling(env)
     } catch (error) {
       console.error('[cron] billing reconcile failed:', error)
+    }
+    // The subscription periods the server had to ask RevenueCat about, since
+    // no webhook told it (revenuecat-check.ts): the owner hears of each once.
+    try {
+      await reportUnheardPeriods(env, Date.now())
+    } catch (error) {
+      console.error('[cron] unheard purchases report failed:', error)
     }
   },
 }

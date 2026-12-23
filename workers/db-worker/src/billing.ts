@@ -19,6 +19,9 @@
 //                                     a few songs, once (review-access.ts)
 //   POST /api/billing/revenuecat — RevenueCat; secret header, idempotent: the
 //                                   Karaoke subscription's songs (revenuecat.ts)
+//   POST /api/billing/revenuecat/check — auth; the store says subscribed and
+//                                   we do not: ask RevenueCat
+//                                   (revenuecat-check.ts)
 //   GET  /api/billing/withdrawals — auth; the packs that can still be cancelled
 //   POST /api/billing/withdrawals — auth; { purchaseId, name, email } → the
 //                                    14-day withdrawal statement, its refund
@@ -55,6 +58,7 @@ import { finisherCheckoutParams, grantFinisherBonus, readFinisherOffer, } from '
 import { finisherConfig, finisherTerms } from './offer-rules'
 import { handleReviewAccess } from './review-access'
 import { handleRevenueCatWebhook } from './revenuecat'
+import { handleRevenueCatCheck } from './revenuecat-check'
 import { songAllowance, songsSummary } from './songs-allowance'
 import { isStripeConfigured, stripeGet, stripeRequest } from './stripe-api'
 import type { BillingAlert } from './stripe-alerts'
@@ -1388,6 +1392,9 @@ export async function handleBilling(
   }
   if (route === 'revenuecat' && method === 'POST') {
     return handleRevenueCatWebhook(request, env, respond)
+  }
+  if (route === 'revenuecat/check' && method === 'POST') {
+    return handleRevenueCatCheck(request, env, respond)
   }
   if (route === 'uvr-admit' && method === 'POST') {
     return handleUvrAdmission(request, env, respond)
