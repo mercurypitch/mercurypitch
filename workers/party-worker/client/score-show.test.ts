@@ -63,6 +63,23 @@ describe('the show after a song', () => {
     expect(plan(40).faces.every(({ soft }) => soft)).toBe(true)
   })
 
+  it('opens the others beside a head, and not behind it', () => {
+    for (const [score, scene] of [
+      [85, 'score'],
+      [94, 'score'],
+      [94, 'card'],
+      [94, 'night'],
+    ] as const) {
+      const { shells, faces } = plan(score, scene)
+      const lit = faces.map(({ from }) => from)
+      const others = shells.filter(({ opensAt }) => lit.indexOf(opensAt) < 0)
+      expect(others.length).toBeGreaterThan(0)
+      for (const { shell } of others)
+        for (const { spot } of faces)
+          expect(Math.abs(shell.x - spot.x)).toBeGreaterThan(0.15 * spot.size)
+    }
+  })
+
   it('draws the voice over the first portrait on each side', () => {
     for (const score of [0, 55, 72, 85, 94, 100]) {
       const over = plan(score).faces.filter(({ voice }) => voice)
@@ -145,15 +162,22 @@ describe('the good night', () => {
 })
 
 describe('the show on a phone', () => {
-  it('has one portrait at a time, and the closest one stays', () => {
-    const { faces } = plan(94, 'card')
-    expect(namesOf(plan(94, 'card'))).toEqual(['two', 'one'])
-    expect(faces.map(({ stays }) => stays)).toEqual([false, true])
-    expect(faces[1].from).toBeGreaterThan(faces[0].from + faces[0].lasts)
-    for (const score of [30, 55, 72]) {
+  it('has the closest portrait, and that one stays', () => {
+    for (const score of [30, 55, 72, 94, 100]) {
       expect(namesOf(plan(score, 'card'))).toEqual(['one'])
       expect(plan(score, 'card').faces[0].stays).toBe(true)
     }
+  })
+
+  it('lights it up again with every shell after the first', () => {
+    const again = (score: number): number[] =>
+      plan(score, 'card').faces[0].again
+    const { shells } = plan(94, 'card')
+    expect(shells).toHaveLength(4)
+    expect(again(94)).toEqual(shells.slice(1).map(({ opensAt }) => opensAt))
+    expect([30, 55, 72].map((score) => again(score).length)).toEqual([0, 0, 1])
+    // On a TV none of them stays, and the next one has the light.
+    expect(plan(94).faces.every((face) => face.again.length === 0)).toBe(true)
   })
 
   it('ends the night without one', () => {
