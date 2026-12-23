@@ -122,7 +122,7 @@ describe('a gold shell', () => {
     aside: number
     down: number
     life: number
-    glints: boolean
+    glints: number
   }
 
   function linesOf(kind: 'willow' | 'flower'): Line[] {
@@ -152,7 +152,7 @@ describe('a gold shell', () => {
     expect(wide.every(({ life }) => life > 0.8)).toBe(true)
   })
 
-  it('has no gap down its middle, and no streak or glint there either', () => {
+  it('has no gap down its middle, and no streak either', () => {
     const steep = linesOf('willow').filter(isSteep)
     const down = steep.filter((line) => line.down > 0.75)
     expect(down.length).toBeGreaterThan(5)
@@ -160,12 +160,14 @@ describe('a gold shell', () => {
     // What flies towards you is soon out.
     const near = steep.filter((line) => Math.abs(line.down) < 0.6)
     expect(near.every(({ life }) => life === 0.5)).toBe(true)
-    expect(steep.some(({ glints }) => glints)).toBe(false)
+    // Its glints come with those of all the others, and not before.
+    expect(steep.every(({ glints }) => glints === 1)).toBe(true)
   })
 
   it('is the only one: the others are out before anything falls', () => {
     const lines = linesOf('flower')
-    expect(lines.every(({ life, glints }) => glints && life > 0.8)).toBe(true)
+    expect(lines.every(({ life }) => life > 0.8)).toBe(true)
+    expect(lines.every(({ life, glints }) => glints === life)).toBe(true)
   })
 })
 

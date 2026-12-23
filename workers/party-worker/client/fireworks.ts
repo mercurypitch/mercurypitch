@@ -118,8 +118,9 @@ interface Group {
   bright: number
   /** How long after the shell opened they set off, in seconds. */
   late: number
-  /** Whether glints are left of their lines. */
-  glints: boolean
+  /** Until when their glints burn, against the rest: `life`, if those come
+   * right after their lines. */
+  glints: number
 }
 
 export interface Shell {
@@ -278,15 +279,17 @@ export function ballShell(
     const wide = ways.filter((way) => steep.indexOf(way) < 0)
     // The half of the ball that comes towards you burns brighter.
     const near = Math.ceil(wide.length * 0.55)
-    const shared = { color, later: ball.later ?? color, width, glints: true }
-    add(wide.slice(0, near), { ...shared, life, bright })
+    const shared = { color, later: ball.later ?? color, width }
+    add(wide.slice(0, near), { ...shared, life, glints: life, bright })
     add(wide.slice(near), {
       ...shared,
       life: life * 0.86,
+      glints: life * 0.86,
       bright: bright * 0.5,
     })
-    // Glints of these would drop through the middle, one below the other.
-    const plain = { ...shared, bright, glints: false }
+    // The glints of these come with all the others. Before that they would drop
+    // through the middle, one below the other, and without them it is empty.
+    const plain = { ...shared, bright, glints: life }
     const up = steep.filter(([, down]) => down < -ALL_THE_WAY)
     const down = steep.filter((way) => way[1] > ALL_THE_WAY)
     const middle = steep.filter((way) => Math.abs(way[1]) <= ALL_THE_WAY)
@@ -381,7 +384,7 @@ export function scatterShell(
       })
       const { color, later, bright } = mine
       const count = sparks.length / 4 - from
-      const rest = { life: 1, width: 1, late, glints: true }
+      const rest = { life: 1, width: 1, late, glints: 1 }
       groups.push({ ...rest, from, count, color, later, bright })
     })
   return {
@@ -534,12 +537,11 @@ export function paintShell(sky: Sky, shell: Shell, age: number): void {
   }
   for (const group of shell.groups) {
     const burnt = age - group.late
-    const share = burnt / (flight.life * group.life)
-    if (share <= 0 || share >= 1) continue
+    if (burnt <= 0) continue
+    paintGlitter(sky, shell, group, burnt)
+    if (burnt >= flight.life * group.life) continue
     paintTrails(sky, shell, group, burnt)
     if (flight.dust > 0 && sky.detail > 0.5) paintDust(sky, shell, group, burnt)
-    if (group.glints && share > flight.glints[0])
-      paintGlitter(sky, shell, group, burnt)
   }
 }
 
@@ -715,7 +717,7 @@ function paintGlitter(sky: Sky, shell: Shell, group: Group, age: number): void {
   const { kind, sparks, size, x, y, seed } = shell
   const flight: Flight = FLIGHTS[kind]
   const longest = flight.arm * brush.arms
-  const share = age / (flight.life * group.life)
+  const share = age / (flight.life * group.glints)
   const strength = group.bright * glintLight(kind, share)
   if (strength <= 0.02) return
   const open = openAt(kind, age) * size
