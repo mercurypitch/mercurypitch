@@ -30,7 +30,7 @@
 import { batch, createEffect, createRoot, createSignal, on, untrack, } from 'solid-js'
 import { deleteStemBlobs, getOriginalFileBlob, saveStemBlobDurable, } from '@/db/services/uvr-service'
 import { TAB_KARAOKE } from '@/features/tabs/constants'
-import { deviceNoun, thisDeviceLower } from '@/lib/device-noun'
+import { deviceNoun } from '@/lib/device-noun'
 import { computeFileHash } from '@/lib/file-hash'
 import { formatPercent } from '@/lib/i18n/format'
 import type { ProcessingCallbacks } from '@/lib/uvr-processing-pipeline'
@@ -41,6 +41,8 @@ import type { UvrSession } from '@/stores/uvr-store'
 import { completeUvrSession, deleteUvrSession, getAllUvrSessions, getAllUvrSessionsReactive, getUvrSession, saveAllUvrSessions, setErrorUvrSession, setInterruptedUvrSession, setUvrSessionResuming, startUvrSession, whenSessionStoreReady, } from '@/stores/uvr-store'
 import type { ImportRefusal } from './karaoke-import-checks'
 import { alreadyYours, noRoomForCopy, onItsWay, queueFull, songTitleOf, } from './karaoke-import-checks'
+import type { ImportFailure } from './karaoke-import-failure'
+import { copyGone, failureLine, failureOf, hasJob, NOT_SENT, } from './karaoke-import-failure'
 import { wantNotesRead } from './karaoke-notes-wanted'
 import { KARAOKE_QUEUE } from './karaoke-queue.cloud.messages'
 import { requestKaraokeSong } from './karaoke-room-store'
@@ -62,26 +64,8 @@ const BUSY_RETRY_MS = 60_000
 /** A connection dropped mid-send is tried again after this. */
 const NETWORK_RETRY_MS = 5_000
 
-/**
- * Our own failure messages, stored on the session as its error and told apart
- * by it (failureOf). They are what a phone has saved, so they stay English in
- * every language: a row says its own words for each (importRowLine).
- */
-const NOT_SENT = 'This song could not be sent. Nothing was used.'
-const copyGone = (): string =>
-  `The copy of this song on ${thisDeviceLower()} is gone. Choose it again from Files.`
-/** copyGone() as stored: an older build said "this phone" on every device. */
-const COPY_GONE_SAID = /^The copy of this song on this \w+ is gone\./u
 /** What cleanupStaleUvrSessions writes on a song cut off before it had a job. */
 const CUT_OFF_BY_RELOAD = 'Session interrupted by page reload or closure.'
-
-export type ImportFailure =
-  | 'separation'
-  | 'expired'
-  | 'storage'
-  | 'saving'
-  | 'not-sent'
-  | 'missing'
 
 /** Why a send is a second one. */
 export type SendAgain = 'closed' | 'network'
@@ -180,9 +164,6 @@ function patchSession(id: string, patch: Partial<UvrSession>): void {
     ),
   )
 }
-
-const hasJob = (session: UvrSession | undefined): boolean =>
-  (session?.apiSessionId ?? '') !== ''
 
 const isOnline = (): boolean =>
   typeof navigator === 'undefined' || navigator.onLine !== false
@@ -543,17 +524,6 @@ function announceReady(session: UvrSession): void {
 
 // ── Rows ────────────────────────────────────────────────────
 
-function failureOf(session: UvrSession): ImportFailure {
-  const message = session.error ?? ''
-  if (session.status === 'cancelled' || message === NOT_SENT) return 'not-sent'
-  if (COPY_GONE_SAID.test(message)) return 'missing'
-  if (/expired/iu.test(message)) return 'expired'
-  if (/storage is full|quota/iu.test(message)) return 'storage'
-  // Separated, and still waiting on the server to be collected.
-  if (hasJob(session)) return 'saving'
-  return 'separation'
-}
-
 function stateOf(session: UvrSession): ImportRowState {
   const now = sending()
   if (now?.id === session.sessionId) {
@@ -661,20 +631,7 @@ export function importRowLine(state: ImportRowState): string {
     case 'saving':
       return KARAOKE_QUEUE.saving(deviceNoun())
     case 'failed':
-      switch (state.reason) {
-        case 'separation':
-          return KARAOKE_QUEUE.notSeparated
-        case 'expired':
-          return KARAOKE_QUEUE.expired(deviceNoun())
-        case 'storage':
-          return KARAOKE_QUEUE.storageFull(deviceNoun())
-        case 'saving':
-          return KARAOKE_QUEUE.notSaved(deviceNoun())
-        case 'not-sent':
-          return KARAOKE_QUEUE.notSent
-        case 'missing':
-          return KARAOKE_QUEUE.copyGone(deviceNoun())
-      }
+      return failureLine(state.reason)
   }
 }
 

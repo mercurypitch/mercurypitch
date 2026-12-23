@@ -2,7 +2,7 @@
 // UVR Session Result Component Tests
 // ============================================================
 
-import { fireEvent, render, screen, waitFor } from '@solidjs/testing-library'
+import { cleanup, fireEvent, render, screen, waitFor, } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { exampleSessionFrom } from '@/features/karaoke-night/examples-library'
 import { saveAllUvrSessions } from '@/stores/app-store'
@@ -194,6 +194,25 @@ describe('UvrSessionResult Component', () => {
       render(() => <UvrSessionResult {...defaultProps} />)
 
       expect(screen.getByText('Processing failed')).toBeInTheDocument()
+    })
+
+    it('says on the web what was saved with a song that stopped short', () => {
+      for (const status of ['error', 'interrupted'] as const) {
+        seedSession({
+          sessionId: 'session-123',
+          status,
+          progress: 0,
+          error: `Saved with the ${status}.`,
+          createdAt: Date.now() - 3600000,
+        })
+
+        render(() => <UvrSessionResult {...defaultProps} />)
+
+        expect(document.querySelector('.status-text')?.textContent).toBe(
+          `Saved with the ${status}.`,
+        )
+        cleanup()
+      }
     })
 
     it('does not promise recovery while checking local storage', () => {

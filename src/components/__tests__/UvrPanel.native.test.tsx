@@ -242,6 +242,7 @@ function openStudio(
   onViewChange = vi.fn(),
   onRetry?: UvrStudioHosting['onRetry'],
   onAllDeleted?: UvrStudioHosting['onAllDeleted'],
+  failureOf?: UvrStudioHosting['failureOf'],
 ): {
   container: HTMLElement
   onSing: typeof onSing
@@ -253,6 +254,7 @@ function openStudio(
     onSing,
     onRetry,
     onAllDeleted,
+    failureOf,
     attach: (controls) => {
       attached = controls
     },
@@ -498,6 +500,10 @@ describe("the web's song pages", () => {
   ]
   const cards = (container: HTMLElement) =>
     container.querySelectorAll('.history-list-inline .uvr-session-result')
+  const statusLines = (container: HTMLElement) =>
+    [...container.querySelectorAll('.status-text')].map(
+      (line) => line.textContent,
+    )
 
   for (const view of ['processing', 'results'] as const) {
     it(`are not drawn when the panel is asked for its ${view} view: the studio stays on its list`, () => {
@@ -527,11 +533,7 @@ describe("the web's song pages", () => {
       screen.queryAllByRole('button', { name: /View (results|progress)/iu }),
     ).toEqual([])
     // The separating song says how far it is on its own card.
-    expect(
-      [...container.querySelectorAll('.status-text')].map(
-        (line) => line.textContent,
-      ),
-    ).toContain('Processing… 40%')
+    expect(statusLines(container)).toContain('Processing… 40%')
   })
 
   // The room's queue sends every song (karaoke-import-queue.ts). The web's
@@ -552,6 +554,53 @@ describe("the web's song pages", () => {
     expect(store.current).toBeNull()
     expect(songPage(container)).toEqual([])
     expect(cards(container)).toHaveLength(3)
+  })
+
+  // What is saved with a failed song is English, the server's or the queue's
+  // own. The room's queue says the reason in the app's language.
+  it('say of a failed song what the studio says, and not what was saved with it', () => {
+    build.cloud = true
+    store.sessions.set('song-c', failed('song-c'))
+    const why = vi.fn(() => ({ line: 'It never got there.', canRetry: true }))
+    const { container } = openStudio(
+      undefined,
+      undefined,
+      vi.fn(),
+      undefined,
+      why,
+    )
+
+    expect(statusLines(container)).toContain('It never got there.')
+    expect(why).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sessionId: 'song-c',
+        error: 'The separation failed.',
+      }),
+    )
+    expect(screen.getAllByRole('button', { name: /Retry/u })).toHaveLength(1)
+    cleanup()
+
+    const lines = statusLines(openStudio().container)
+    expect(lines).toContain('Processing failed')
+    expect(lines).not.toContain('The separation failed.')
+  })
+
+  it('leave a failed song with no Retry where a second try cannot bring it', () => {
+    build.cloud = true
+    store.sessions.set('song-c', failed('song-c'))
+    const { container } = openStudio(
+      undefined,
+      undefined,
+      vi.fn(),
+      undefined,
+      () => ({
+        line: 'Its copy is gone.',
+        canRetry: false,
+      }),
+    )
+
+    expect(statusLines(container)).toContain('Its copy is gone.')
+    expect(screen.queryByRole('button', { name: /Retry/u })).toBeNull()
   })
 
   it('leave a failed song with no Retry where the studio sends none again', () => {

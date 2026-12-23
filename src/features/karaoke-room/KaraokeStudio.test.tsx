@@ -12,9 +12,10 @@
 
 import { cleanup, fireEvent, render, screen, within, } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { UvrStudioHosting } from '@/components/uvr-studio-hosting'
+import type { UvrSongFailure, UvrStudioHosting, } from '@/components/uvr-studio-hosting'
 import type { UvrView } from '@/components/UvrPanel'
 import { TAB_KARAOKE, TAB_SINGING } from '@/features/tabs/constants'
+import type { UvrSession } from '@/stores/app-store'
 import { karaokeActiveGroupId, setKaraokeActiveGroupId, } from '@/stores/app-store'
 import { registerShellApi } from '@/stores/native-shell-store'
 import { notifications, setNotifications } from '@/stores/notifications-store'
@@ -364,6 +365,49 @@ describe('songs of your own (Stage 2)', () => {
     const { studio } = mount()
 
     expect(studio.onRetry).toBeUndefined()
+    expect(studio.failureOf).toBeUndefined()
+  })
+
+  it("say why a song did not get there as the room's list does", () => {
+    build.importing = true
+    const { studio } = mount()
+    const why = (
+      error?: string,
+      apiSessionId?: string,
+    ): UvrSongFailure | undefined =>
+      studio.failureOf?.({
+        sessionId: 'mine',
+        status: 'error',
+        progress: 0,
+        error,
+        apiSessionId,
+      } as unknown as UvrSession)
+    const again = (line: string): UvrSongFailure => ({ line, canRetry: true })
+
+    expect(why('This song could not be sent. Nothing was used.')).toEqual(
+      again('This song could not be sent. Nothing was used.'),
+    )
+    expect(why('Your storage is full.', 'job-1')).toEqual(
+      again('Not enough space on this phone. Free up about 20 MB.'),
+    )
+    expect(why('It broke as it was stored.', 'job-1')).toEqual(
+      again('The song could not be saved to this phone.'),
+    )
+    for (const error of ['CUDA out of memory', undefined]) {
+      expect(why(error)).toEqual(
+        again('This song could not be separated. It was given back.'),
+      )
+    }
+    // Money: the list says it over its own button.
+    expect(why('Job expired')).toEqual(
+      again(
+        'This song expired on the server before it reached your phone. Separating it again uses a song.',
+      ),
+    )
+    // Nothing is left to send: the list offers no second try either.
+    const gone =
+      'The copy of this song on this phone is gone. Choose it again from Files.'
+    expect(why(gone)).toEqual({ line: gone, canRetry: false })
   })
 
   it('say the songs left in the options, which open Settings, where Cloud keeps them', () => {

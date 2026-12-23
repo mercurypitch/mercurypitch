@@ -2878,6 +2878,9 @@ export const UvrPanel: Component<UvrPanelProps> = (props) => {
                         onRetry={
                           IS_NATIVE_BUILD ? props.studio?.onRetry : handleRetry
                         }
+                        failureOf={
+                          IS_NATIVE_BUILD ? props.studio?.failureOf : undefined
+                        }
                         onReindexStem={(sessionId) => {
                           const session = getUvrSession(sessionId)
                           const fileName =

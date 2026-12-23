@@ -39,6 +39,7 @@ import { melodyStore } from '@/stores/melody-store'
 import { nativeShellApi } from '@/stores/native-shell-store'
 import { showNotification } from '@/stores/notifications-store'
 import { openSettingsSection, setActiveTab } from '@/stores/ui-store'
+import { importFailure } from './karaoke-import-failure'
 import { retryImport } from './karaoke-import-queue'
 import styles from './karaoke-room.module.css'
 import { keepExamples, roomLibrary } from './karaoke-room-library'
@@ -128,6 +129,7 @@ export const KaraokeStudio: Component<KaraokeStudioProps> = (props) => {
     // A song sent again goes in the room's own line. A plain conditional on
     // the constant, as StudioImport's: a build without Import has no queue.
     onRetry: KARAOKE_IMPORT ? retryImport : undefined,
+    failureOf: KARAOKE_IMPORT ? importFailure : undefined,
     onAllDeleted: () => void keepExamples(),
     attach: setControls,
   }

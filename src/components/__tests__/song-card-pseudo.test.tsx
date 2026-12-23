@@ -126,7 +126,10 @@ const STATES: Readonly<Record<string, State>> = {
   'a song on its way': { song: { status: 'processing', progress: 40 } },
   'a song nearly there': { song: { status: 'processing', progress: 95 } },
   'a song being saved': { song: { status: 'finalizing' } },
-  'a song that failed': { cloud: true, song: { status: 'error' } },
+  'a song that failed': {
+    cloud: true,
+    song: { status: 'error', error: 'No answer from the server.' },
+  },
   'a stopped song whose original is looked for': {
     cloud: true,
     song: { status: 'cancelled' },
@@ -139,7 +142,7 @@ const STATES: Readonly<Record<string, State>> = {
   },
   'a song cut off, its original gone': {
     cloud: true,
-    song: { status: 'interrupted' },
+    song: { status: 'interrupted', error: 'Interrupted by a reload.' },
     settled: '.session-recovery--unavailable',
   },
   'a song cut off where nothing can finish it': {
