@@ -59,6 +59,10 @@
 //                                  reader answers null until it has been, and
 //                                  a component that asks first would decide
 //                                  the device is a stranger.
+//   restoreUsageCounts()           A no to the anonymous counts, put back
+//                                  when the OS cleared localStorage. Right
+//                                  after the storage port, before anything
+//                                  counts. shell/settings/usage-counts-keeper.ts.
 //   prepareLocale()                The language the first frame is in, its
 //                                  catalogs loaded: AWAITED BEFORE RENDER,
 //                                  after the storage port, within 1,500 ms.
@@ -137,6 +141,7 @@ import { followLanguageChanges, prepareLocale } from './shell/app-language'
 import { NativeShell } from './shell/NativeShell'
 import { onRoomShown } from './shell/room-shown'
 import { currentTab } from './shell/run-shell-store'
+import { restoreUsageCounts } from './shell/settings/usage-counts-keeper'
 import { goToTab } from './shell/shell-navigation'
 
 // Point the pitch engine at the copies scripts/sync-ort-assets.mjs vendored
@@ -449,6 +454,7 @@ void Promise.race([hydrateStoragePort(), hydrationDeadline])
     abandonStoragePort(error)
   })
   .then(async () => {
+    restoreUsageCounts()
     if (import.meta.env.DEV && echoFixture !== null) {
       void import('@/features/echo/fixture/mount-echo-fixture').then((m) =>
         m.mountEchoFixture(root, echoFixture),

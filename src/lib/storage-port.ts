@@ -75,17 +75,29 @@ export const DEVICE_SECRET_KEY = 'mp:deviceSecret'
 export const AUTH_TOKEN_KEY = 'mp:authToken'
 
 /**
+ * The answer to the anonymous counts, under usage-counts.ts's own key
+ * (`USAGE_COUNTS_KEY`; storage-port.test.ts holds the two together). Written
+ * out, never imported: this file is in the first paint of the small pages,
+ * and an import would bring the chunk that module shares with the whole app
+ * into them (scripts/assert-piano-night-bundle.mjs).
+ */
+const USAGE_COUNTS = 'mp.usageCounts.v1'
+
+/**
  * Every key the port owns, and the list hydration reads at boot.
  *
  * Adding a key here is the whole cost of putting it behind the port — but
  * only add one that must survive a WebView clearing its site data. This is
  * not a settings store; `createPersistedSignal` remains the right home for a
  * preference, which is re-derivable and whose loss costs nobody an account.
+ * The one answer kept here is a no to the anonymous counts: losing it would
+ * count somebody who had said no.
  */
 export const PORTED_KEYS: readonly string[] = [
   USER_ID_KEY,
   DEVICE_SECRET_KEY,
   AUTH_TOKEN_KEY,
+  USAGE_COUNTS,
 ]
 
 /**

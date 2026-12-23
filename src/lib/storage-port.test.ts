@@ -14,6 +14,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StoragePort } from '@/lib/storage-port'
 import { abandonStoragePort, AUTH_TOKEN_KEY, DEVICE_SECRET_KEY, flushStoragePort, hydrateStoragePort, installStoragePort, readStored, removeStored, resetStoragePort, storageDurable, storagePortSnapshot, USER_ID_KEY, writeStored, } from '@/lib/storage-port'
+import { USAGE_COUNTS_KEY } from './usage-counts'
 
 /** A stand-in for `@capacitor/preferences`: async, and its own store. */
 function fakePort(initial: Record<string, string> = {}) {
@@ -245,6 +246,16 @@ describe('the first native launch', () => {
     expect(store.get(USER_ID_KEY)).toBe('u-current')
   })
 
+  it('copies a no to the anonymous counts across with the identity', async () => {
+    localStorage.setItem(USAGE_COUNTS_KEY, 'off')
+    const { port, store } = fakePort()
+    installStoragePort(port)
+
+    await hydrateStoragePort()
+
+    expect(store.get(USAGE_COUNTS_KEY)).toBe('off')
+  })
+
   it('treats an empty string as nothing to carry', async () => {
     localStorage.setItem(AUTH_TOKEN_KEY, '')
     const { port, store } = fakePort()
@@ -267,6 +278,7 @@ describe('storagePortSnapshot', () => {
       [USER_ID_KEY]: 'u-3',
       [DEVICE_SECRET_KEY]: null,
       [AUTH_TOKEN_KEY]: null,
+      [USAGE_COUNTS_KEY]: null,
     })
   })
 })
