@@ -9,22 +9,22 @@ import { KaraokeHero } from './KaraokeHero'
 
 afterEach(cleanup)
 
-/** Each landing's heading and the words its promise starts with. */
+/** Each landing's heading and its promise. */
 const LANDINGS = [
   {
     path: '/karaoke-night',
     h1: 'Your stage is set',
-    lede: /^Start with our ready-to-sing song/,
+    lede: /^Sing our example song, or turn your own into karaoke\.$/,
   },
   {
     path: '/vocal-remover',
     h1: 'Vocal remover: take the voice out, keep the song',
-    lede: /^Add a song you already own and it separates into a vocal track and an instrumental one\./,
+    lede: /^Add a song and get two tracks: vocals and instrumental\. Keep either one, or sing over the backing track\.$/,
   },
   {
     path: '/karaoke-app',
     h1: 'A free karaoke app with lyrics and live scoring',
-    lede: /^It runs in your browser on a phone, a tablet or a computer/,
+    lede: /^Add a song\. We take the singer out and line up the lyrics\.$/,
   },
 ] as const
 

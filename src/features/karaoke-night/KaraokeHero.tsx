@@ -22,15 +22,15 @@ interface HeroCopy {
 const HERO_COPY: Record<KaraokeEntryIntent, HeroCopy> = {
   'karaoke-night': {
     title: 'Your stage is set',
-    lede: 'Start with our ready-to-sing song, or add one you own. The vocals lift away, the lyrics light up line by line, and every note you sing is scored live.',
+    lede: 'Sing our example song, or turn your own into karaoke.',
   },
   'vocal-remover': {
     title: 'Vocal remover: take the voice out, keep the song',
-    lede: 'Add a song you already own and it separates into a vocal track and an instrumental one. Keep the instrumental as a backing track or the vocal on its own, then sing over it, with your pitch scored live against the original melody.',
+    lede: 'Add a song and get two tracks: vocals and instrumental. Keep either one, or sing over the backing track.',
   },
   'karaoke-app': {
     title: 'A free karaoke app with lyrics and live scoring',
-    lede: 'It runs in your browser on a phone, a tablet or a computer, with nothing to install. Sing an example song or bring one you own: the original vocal is separated out, synced lyrics are looked up for it, and every note you sing is scored live.',
+    lede: 'Add a song. We take the singer out and line up the lyrics.',
   },
 }
 
