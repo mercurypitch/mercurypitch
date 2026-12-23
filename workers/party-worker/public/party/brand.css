@@ -128,7 +128,8 @@
   text-align: center;
 }
 .orb-light,
-.orb-ring {
+.orb-ring,
+.orb-glint {
   position: absolute;
   top: 0;
   left: 0;
@@ -141,6 +142,10 @@
 }
 .orb-ring.is-gold {
   background-image: url('/party/orb/ring-gold.webp');
+}
+.orb-glint {
+  background-image: url('/party/orb/glint.webp');
+  opacity: 0;
 }
 /* The glass ends under the ring. */
 .orb-glass {
@@ -185,7 +190,7 @@
 }
 .orb-liquid.is-gold {
   background:
-    linear-gradient(#4a1c30, rgba(74, 28, 48, 0) 24%),
+    linear-gradient(#c47a16, rgba(196, 122, 22, 0) 24%),
     url('/party/orb/water-gold.webp') 0 0 / 50% 100% repeat-x;
 }
 .orb-wave {
@@ -202,7 +207,7 @@
   fill: #0f2a5e;
 }
 .is-gold .orb-crest {
-  fill: #4a1c30;
+  fill: #c47a16;
 }
 .orb-line {
   fill: none;
@@ -219,6 +224,24 @@
 @keyframes orb-flow {
   to {
     transform: translateX(-50%);
+  }
+}
+/* Once round when the number lands. */
+.orb.is-landed .orb-glint {
+  animation: orb-glint 0.8s ease-in-out;
+}
+@keyframes orb-glint {
+  0% {
+    opacity: 0;
+    transform: rotate(-50deg);
+  }
+  16%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(330deg);
   }
 }
 /* A gradient, not a shadow: Chromium leaves a faint square round a round
@@ -297,6 +320,16 @@
     rgba(11, 6, 30, 0)
   );
 }
+.orb.is-top .orb-text::before {
+  background: radial-gradient(
+    closest-side,
+    rgba(44, 17, 4, 0.84),
+    rgba(44, 17, 4, 0.76) 42%,
+    rgba(48, 19, 5, 0.52) 64%,
+    rgba(52, 21, 6, 0.2) 84%,
+    rgba(56, 23, 6, 0)
+  );
+}
 .orb-value {
   font-size: 0.31em;
   font-weight: 650;
@@ -313,6 +346,10 @@
 }
 .orb.is-top .orb-value {
   animation: orb-pop 0.55s ease-out;
+}
+.orb.is-full .orb-value,
+.orb.is-full .orb-value span {
+  color: #ffd98a;
 }
 @keyframes orb-pop {
   0%,
@@ -335,6 +372,7 @@
 @media (prefers-reduced-motion: reduce) {
   .orb-wave,
   .orb-liquid,
+  .orb.is-landed .orb-glint,
   .orb.is-top .orb-glow,
   .orb.is-top .orb-value {
     animation: none;
@@ -369,7 +407,7 @@
 .sky-glow {
   display: none;
 }
-/* Asked for less movement: one portrait and the voice fade in, and stay. */
+/* Asked for less movement: portraits and the voice fade in, and stay. */
 @keyframes sky-in {
   from {
     opacity: 0;
@@ -377,6 +415,10 @@
 }
 .sky-face.is-still {
   animation: sky-in 1.4s 0.6s ease-out both;
+}
+/* One that passes by when the show is over: it comes, and goes the same way. */
+.sky-face.is-passing {
+  animation: sky-in 4.5s ease-in-out 2 alternate both;
 }
 @media (prefers-reduced-motion: reduce) {
   .sky-corona {

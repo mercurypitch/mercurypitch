@@ -3,24 +3,23 @@
 // ============================================================
 //
 // The MercuryPitch mark with its liquid risen to the score: the pitch wave
-// rides on top, and threads of pitch run through the depth under it. From 90 up
-// ring and liquid turn to gold. The TV shows it after a song and at the end of
-// the night, a phone after its own song.
+// rides on top, and threads of pitch run through the depth under it. When the
+// number lands, a light goes once round the ring. From 90 up ring and liquid
+// turn to gold, and a hundred fills the glass. The TV shows it after a song and
+// at the end of the night, a phone after its own song.
 //
 // Glass, metal and liquid are pictures (scripts/draw-orb.mjs). Everything is
 // sized in em, one em being the orb's width (brand.css), and moves by transform
 // and opacity only, which old TV engines do smoothly.
 
-import { onceDrawn } from './common'
-import { COUNT_SEC } from './score-show'
+import { movesLess, onceDrawn } from './common'
+import { COUNT_SEC, GOLD_FROM } from './score-show'
 
 /** The liquid's height for the first note and for all of them, in hundredths.
  * Below nothing, the wave would still stand at the bottom. */
 const NOTHING = -15
 const EMPTY = 6
-const FULL = 90
-/** From here on the orb is gold. */
-const TOP_SCORE = 90
+const FULL = 96
 
 const WAVE = 'M0 5C8 0 16 0 24 5S40 10 48 5S64 0 72 5S88 10 96 5'
 
@@ -52,7 +51,7 @@ const ORB =
     'is-blue',
     'url(#orb-spectrum)',
   )}${waterline('is-gold', '#ffdf9a')}</svg></div></div>` +
-  `<div class="orb-light"></div><div class="orb-ring"></div><div class="orb-ring is-gold"></div>` +
+  `<div class="orb-light"></div><div class="orb-ring"></div><div class="orb-ring is-gold"></div><div class="orb-glint"></div>` +
   `<div class="orb-text"><div class="orb-value"></div><div class="orb-unit">of the notes</div></div></div>`
 
 export interface ScoreOrb {
@@ -60,13 +59,6 @@ export interface ScoreOrb {
    * again mustn't start it over. */
   show(key: string, score: number): void
   clear(): void
-}
-
-function movesLess(): boolean {
-  return (
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
 }
 
 export function createScoreOrb(box: HTMLElement): ScoreOrb {
@@ -88,10 +80,11 @@ export function createScoreOrb(box: HTMLElement): ScoreOrb {
       filledFor = key
       box.innerHTML = ORB
       const orb = box.firstElementChild as HTMLElement
-      if (score === 0) orb.className = 'orb is-none'
       const land = (): void => {
         paint(orb, score)
-        if (score >= TOP_SCORE) orb.className = 'orb is-top'
+        orb.className += ' is-landed'
+        if (score >= GOLD_FROM) orb.className += ' is-top'
+        if (score === 100) orb.className += ' is-full'
       }
       if (movesLess()) {
         land()
