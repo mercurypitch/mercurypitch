@@ -34,6 +34,9 @@ export interface RemoteHandlers {
 const POINTER_REST_MS = 4000
 /** A click this soon after OK is the same press: some TV pointers send both. */
 const CLICK_AFTER_OK_MS = 600
+/** A held key comes again and again, and not every TV marks that as a repeat.
+ * The same key this soon, with no key let go in between, is still held. */
+const HELD_MS = 700
 
 function keyAction(key: number): RemoteAction | null {
   switch (key) {
@@ -74,6 +77,8 @@ export function bindRemote(handlers: RemoteHandlers): void {
   let pointerShown = false
   let pointerTimer = 0
   let ignoreClicksUntil = 0
+  /** The key that is down, and whether it did something here. */
+  let down = { key: 0, at: 0, taken: false }
 
   function showPointer(shown: boolean): void {
     if (pointerShown === shown) return
@@ -88,21 +93,39 @@ export function bindRemote(handlers: RemoteHandlers): void {
     showPointer(false)
   }
 
+  /** One press is one action, however long it lasts: a skip needs two, and a
+   * held key would go through the whole queue. */
   function onKey(event: KeyboardEvent): void {
     const key = event.keyCode || event.which
-    handlers.onNote(`key ${key} ${event.key || ''}`)
+    const at = Date.now()
+    if (event.repeat || (key === down.key && at - down.at < HELD_MS)) {
+      down.at = at
+      if (down.taken) event.preventDefault()
+      return
+    }
+    down = { key, at, taken: press(key, event.key || '') }
+    if (down.taken) event.preventDefault()
+  }
+
+  function onKeyUp(): void {
+    down.key = 0
+  }
+
+  /** Whether the key did something, so that it isn't the browser's any more. */
+  function press(key: number, name: string): boolean {
+    handlers.onNote(`key ${key} ${name}`)
     // The arrows hide a TV pointer, so OK stops meaning a click.
     if (key >= KEY.left && key <= KEY.down) forgetPointer()
     handlers.onTouch()
     let action = keyAction(key)
-    if (action === null) return
+    if (action === null) return false
     if (action === 'ok') {
       // OK while a pointer rests on a button acts as that button. A TV can
       // send the key and the click for one press, so the click is dropped.
       ignoreClicksUntil = Date.now() + CLICK_AFTER_OK_MS
       if (pointed !== null) action = pointed
     }
-    if (handlers.onAction(action)) event.preventDefault()
+    return handlers.onAction(action)
   }
 
   function onPointerMove(event: MouseEvent): void {
@@ -131,6 +154,7 @@ export function bindRemote(handlers: RemoteHandlers): void {
   }
 
   document.addEventListener('keydown', onKey)
+  document.addEventListener('keyup', onKeyUp)
   document.addEventListener('mousemove', onPointerMove)
   document.addEventListener('mouseover', onPointerMove)
   document.addEventListener('click', onClick)
