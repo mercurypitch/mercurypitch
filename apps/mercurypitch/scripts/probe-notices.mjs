@@ -18,7 +18,9 @@
 //   is hit-tested against every control a tap can reach on that screen: no
 //   control may lie under it. It must sit inside the safe area, be at most
 //   420 px wide, read at 4.5:1 or better, keep an action at 44 px, and go
-//   on a tap and on a swipe up.
+//   on a tap and on a swipe up. Where a list leaves it no clear place it may
+//   lie over the list's rows, and over nothing beside them: a tap on its
+//   words must still reach the row, and its button is what sends it away.
 //
 //   THE CHIP. In each premium room a take is started with Chromium's fake
 //   voice, two unlocks are announced during it, and the take is taken to
@@ -221,9 +223,29 @@ function readPill() {
     const overlapX = Math.min(p.right, r.right) - Math.max(p.left, r.left)
     const overlapY = Math.min(p.bottom, r.bottom) - Math.max(p.top, r.top)
     if (overlapX > 0.5 && overlapY > 0.5)
-      under.push({ name: name(el), box: box(r) })
+      under.push({
+        el,
+        name: name(el),
+        box: box(r),
+        // A row of a list crosses the middle and shows either side of it.
+        row: r.left < innerWidth / 2 && r.right > innerWidth / 2,
+        at: [
+          Math.max(p.left, r.left) + overlapX / 2,
+          Math.max(p.top, r.top) + overlapY / 2,
+        ],
+      })
   }
   off.remove()
+  // The pill back in the way: what a tap on it does to the control it is on.
+  // Its own button is the one part of it that may answer.
+  for (const covered of under) {
+    const hit = document.elementFromPoint(...covered.at)
+    covered.through =
+      hit !== null &&
+      (covered.el.contains(hit) ||
+        hit.closest('.mp-notice-pill__action') !== null)
+    delete covered.el
+  }
 
   // Colours, composited the way they are drawn: through a 1 px canvas, so
   // any colour syntax the engine computes (color-mix, color()) is read back
@@ -572,7 +594,10 @@ function verbs(page, args, frame, kit, results) {
       results.failures.push(`${where}: ${read.error}`)
       return
     }
+    // With no clear place it lies over rows, and lets a tap through to them.
+    const over = read.docked === 'over'
     for (const control of read.under) {
+      if (over && control.row && control.through) continue
       results.failures.push(
         `${where}: the pill [${read.pill.left},${read.pill.top} to ${read.pill.right},${read.pill.bottom}] covers "${control.name}" [${control.box.left},${control.box.top} to ${control.box.right},${control.box.bottom}]`,
       )
@@ -620,12 +645,23 @@ function verbs(page, args, frame, kit, results) {
     })
     if (shotName !== null) await shot(shotName)
 
-    // And away: a swipe up, or a tap, on the pill just measured.
+    // And away: a swipe up, or a tap, on the pill just measured. Over rows
+    // its words let both through, so there its button is what is pressed.
     const measured = await page.$(PLACED)
     const b = (await resting())?.body ?? null
     if (measured === null || b === null)
       throw new Error(`${where}: the pill's body has no box`)
-    if (swipe) {
+    const action = page.locator(`${PLACED} .mp-notice-pill__action`)
+    const button =
+      over && (await action.count()) > 0
+        ? await action.first().boundingBox()
+        : null
+    if (button !== null) {
+      await page.touchscreen.tap(
+        button.x + button.width / 2,
+        button.y + button.height / 2,
+      )
+    } else if (swipe) {
       const x = b.x + b.width / 2
       const y = b.y + b.height / 2
       await page.mouse.move(x, y)
@@ -652,7 +688,7 @@ function verbs(page, args, frame, kit, results) {
     await measured.dispose()
     if (!gone) {
       results.failures.push(
-        `${where}: a ${swipe ? 'swipe up' : 'tap'} did not dismiss the pill`,
+        `${where}: a ${button !== null ? 'tap on its button' : swipe ? 'swipe up' : 'tap'} did not dismiss the pill`,
       )
     }
     await settle(250)
@@ -1279,9 +1315,9 @@ export async function walkNotices(browser, args, frame, kit) {
   }
   const steps = []
   const where = `[${frame.name} ${args.theme}] notices`
-  const covered = results.hits.filter((h) => h.covered > 0).length
+  const covered = results.hits.filter((h) => h.covered > 0)
   steps.push(
-    `${where}: ${results.hits.length} pills on ${results.screens.length} screens, ${covered} covering a control; docked ${results.hits.filter((h) => h.docked === 'top').length} under the status bar, ${results.hits.filter((h) => h.docked === 'below').length} below a header; widths ${Math.min(...results.hits.map((h) => h.width))} to ${Math.max(...results.hits.map((h) => h.width))} px; ${results.hits.reduce((n, h) => n + h.reachable, 0)} controls hit-tested, ${results.hits.reduce((n, h) => n + h.header, 0)} of them in the header band; lowest contrast ${Math.min(...results.hits.flatMap((h) => h.contrast))}:1`,
+    `${where}: ${results.hits.length} pills on ${results.screens.length} screens, ${covered.length} over a list's rows${covered.length > 0 ? ` (${covered.map((h) => `${h.screen}, ${h.kind}`).join('; ')})` : ''}; docked ${results.hits.filter((h) => h.docked === 'top').length} under the status bar, ${results.hits.filter((h) => h.docked === 'below').length} below a header; widths ${Math.min(...results.hits.map((h) => h.width))} to ${Math.max(...results.hits.map((h) => h.width))} px; ${results.hits.reduce((n, h) => n + h.reachable, 0)} controls hit-tested, ${results.hits.reduce((n, h) => n + h.header, 0)} of them in the header band; lowest contrast ${Math.min(...results.hits.flatMap((h) => h.contrast))}:1`,
   )
   for (const note of results.notes) steps.push(`${where}: ${note}`)
   for (const chip of results.chips) {
