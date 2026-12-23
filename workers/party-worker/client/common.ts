@@ -43,6 +43,12 @@ export function setHtml(id: string, html: string): void {
   byId(id).innerHTML = html
 }
 
+/** Runs `move` once what was just put on the page is drawn. That takes a TV a
+ * moment, and whatever counted from before it would skip its first steps. */
+export function onceDrawn(move: () => void): void {
+  window.requestAnimationFrame(() => window.requestAnimationFrame(move))
+}
+
 /** localStorage that never throws (private mode, full storage, TV quirks). */
 export const store = {
   get(key: string): string | null {

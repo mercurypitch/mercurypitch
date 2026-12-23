@@ -11,6 +11,7 @@
 // sized in em, one em being the orb's width (brand.css), and moves by transform
 // and opacity only, which old TV engines do smoothly.
 
+import { onceDrawn } from './common'
 import { COUNT_SEC } from './score-show'
 
 /** The liquid's height for the first note and for all of them, in hundredths.
@@ -87,17 +88,29 @@ export function createScoreOrb(box: HTMLElement): ScoreOrb {
       filledFor = key
       box.innerHTML = ORB
       const orb = box.firstElementChild as HTMLElement
-      const began = Date.now()
-      const wait = movesLess() ? 0 : COUNT_SEC * 1000
       if (score === 0) orb.className = 'orb is-none'
+      const land = (): void => {
+        paint(orb, score)
+        if (score >= TOP_SCORE) orb.className = 'orb is-top'
+      }
+      if (movesLess()) {
+        land()
+        return
+      }
+      paint(orb, 0)
+      let began = 0
       const step = (): void => {
         if (filledFor !== key) return
-        const done = wait === 0 ? 1 : Math.min(1, (Date.now() - began) / wait)
+        if (began === 0) began = Date.now()
+        const done = (Date.now() - began) / (COUNT_SEC * 1000)
+        if (done >= 1) {
+          land()
+          return
+        }
         paint(orb, score * (1 - Math.pow(1 - done, 3)))
-        if (done < 1) window.requestAnimationFrame(step)
-        else if (score >= TOP_SCORE) orb.className = 'orb is-top'
+        window.requestAnimationFrame(step)
       }
-      step()
+      onceDrawn(step)
     },
     clear() {
       if (filledFor === null) return
