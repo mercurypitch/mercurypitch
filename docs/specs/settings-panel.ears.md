@@ -134,6 +134,16 @@ settings unchanged.
 **WHEN** reset is confirmed, the app **shall** restore the defaults named in
 this spec — theme `dark`, BPM 60, count-in 0, instrument `sine`.
 
+### REQ-SET-030: A reset takes no more than it says
+
+**WHEN** the Danger Zone's "Clear Settings & Practice" is confirmed, the app
+**shall** keep what its question says it keeps: the sign-in, the separated
+songs and piano projects in the database, and the melodies and the songs
+imported from MIDI files, which are in localStorage beside the settings.
+
+_Tests:_ `src/tests/reset-app-data.test.ts`, "settings: keeps the melodies
+and the songs imported from MIDI".
+
 ## Theme auto-switch — `REQ-SET-024..029`
 
 ### REQ-SET-024 — Three sources

@@ -51,6 +51,26 @@ describe('the crash screen', () => {
     ])
   })
 
+  it('asks before it clears the app, and says what goes and what stays', async () => {
+    crashed()
+    openCrash()
+    await press('Reset App Data', 'Cancel')
+    expect(words()).toEqual([
+      ...HEAD,
+      STACK,
+      'tip: Copy to clipboard',
+      'Copy',
+      ...META,
+      'View Logs',
+      'Reload App',
+      'This clears your settings, melodies and practice history on this device. Karaoke songs and your sign-in stay.',
+      'Cancel',
+      'Reset App Data',
+    ])
+    await press('Cancel', 'Report Bug')
+    expect(words().slice(-WAYS_OUT.length)).toEqual(WAYS_OUT)
+  })
+
   it('says it copied, and hands support the stack as it is', async () => {
     const held = clipboard('takes')
     crashed()

@@ -70,6 +70,13 @@ describe('the crash screen, in the pseudo-language', () => {
     expect(turned(document.body, CODE)).toEqual([16, 16, []])
   })
 
+  it('turns with the question before the reset up', async () => {
+    crashed()
+    openCrash()
+    await press('Reset App Data', 'Cancel')
+    expect(turned(document.body, CODE)).toEqual([16, 16, []])
+  })
+
   it('turns with its log open, empty and with a line in it', async () => {
     crashed()
     openCrash()

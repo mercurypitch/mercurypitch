@@ -12,7 +12,7 @@ import { addItemToSession, deleteSession as deleteSessionStore, deleteSessionIte
 import { VOCAL_RANGES, vocalRangePreset } from './settings-store'
 
 export const STORAGE_KEY_LIBRARY = 'pitchperfect_library'
-const STORAGE_KEY_SEEDED = 'pitchperfect_seeded'
+export const STORAGE_KEY_SEEDED = 'pitchperfect_seeded'
 export const STORAGE_KEY_SESSION_HIST = 'pitchperfect_session_history'
 const STORAGE_KEY_ACTIVE_SESSION_ID = 'pitchperfect_active_session_id'
 const STORAGE_KEY_CURRENT_MELODY_ID = 'pitchperfect_current_melody_id'

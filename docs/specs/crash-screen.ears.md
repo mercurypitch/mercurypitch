@@ -1,0 +1,54 @@
+# The Crash Screen: EARS Requirements
+
+What the app shows when it has met an error it cannot go on from: a card
+over everything, with the error for support, the log, and three ways out.
+Whoever reads it was singing a moment ago, so it must be readable whole on
+the smallest phone, and nothing on it may cost them their record by one
+slip of a finger.
+
+**Source:** `src/components/CrashModal.tsx`,
+`src/components/CrashModal.module.css`, `src/components/crash.messages.ts`,
+`src/lib/clear-settings.ts`
+**Tests:** `src/components/__tests__/CrashModal.test.tsx`,
+`src/components/__tests__/crash-english.test.tsx`,
+`src/components/__tests__/crash-screen.css.test.ts`
+
+EARS keywords: **WHEN** (event), **WHILE** (state), **IF/THEN** (unwanted
+behavior), **WHERE** (optional feature), otherwise ubiquitous ("shall").
+
+## REQ-CRASH-001: The whole card can be reached
+
+**WHILE** the card is taller than the screen, which it is on a phone with
+its log open, the system shall let it scroll from its heading to its last
+button. **IF** it were centered as it is while it fits, **THEN** its heading
+would stand over the edge of the screen, where no scrolling reaches.
+_Tests:_ `crash-screen.css`.
+
+## REQ-CRASH-002: Copy works without a clipboard
+
+**WHERE** the browser offers no clipboard, as on an insecure origin or in
+an old WebView, Copy shall hand over the error by the browser's older way,
+and say that it could not where that is refused too.
+_Tests:_ `CrashModal`: "Copy without a clipboard".
+
+## REQ-CRASH-003: The reset asks first
+
+**WHEN** a person presses Reset App Data, the system shall clear nothing and
+ask: one line that says what goes and what stays, over Cancel, which has the
+focus, and Reset App Data once more. **WHEN** they press Cancel, the card
+shall be as it was. The question is a part of the card, because the app's
+own dialog lies under it.
+_Tests:_ `CrashModal`: "the question before the crash card clears
+anything"; `crash-english`: "asks before it clears the app, and says what
+goes and what stays".
+
+## REQ-CRASH-004: The reset keeps who the singer is
+
+**WHEN** the reset is confirmed, the system shall remove every key of
+localStorage but the device's identity and its sign-in (`mp:*`), and
+sessionStorage, the caches and the service worker with them, and then load
+the app anew. **IF** the identity went too, **THEN** the songs in the
+database would stay on the device under an owner nobody can be again. **IF**
+a step fails, the system shall load the app anew all the same.
+_Tests:_ `CrashModal`: "keeps who the singer is, and clears the rest",
+"still reloads when the teardown itself fails".
