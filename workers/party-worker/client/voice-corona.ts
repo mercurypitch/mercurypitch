@@ -324,14 +324,22 @@ export const paintRing: PaintStars = (sky, stars, from, to) => {
   }
 }
 
-/** How strong the line is that goes on where the voice took a breath. */
+type Breath = readonly [from: CoronaStar, to: CoronaStar]
+
+/** Where a ring has a gap: from the end of each phrase to the beginning of the
+ * next, past the crumbs, and over the top from the last to the first. */
+export function breathsOf(stars: readonly CoronaStar[]): Breath[] {
+  const lines = stars.filter(({ phrase }) => phrase >= PHRASE)
+  return lines
+    .map((star, n): Breath => [lines[(n || lines.length) - 1], star])
+    .filter(([, { joined }]) => !joined)
+}
+
+/** How strong the line is that goes on over one. */
 const BREATH = 0.3
 
 /** The way round the orb from one star to the next, however far that is. */
-function paintBreath(
-  { ctx, scale }: Sky,
-  ends: readonly [from: CoronaStar, to: CoronaStar],
-): void {
+function paintBreath({ ctx, scale }: Sky, ends: Breath): void {
   const [from, to] = ends.map(({ x, y }) => ({
     turn: Math.atan2(y, x),
     out: Math.sqrt(x * x + y * y),
@@ -352,14 +360,12 @@ function paintBreath(
 }
 
 /** Round an orb, for all the notes: one ring without a gap. A finer line goes
- * on over every breath, and at last over the top to where it began. */
+ * on over every breath as soon as both its ends are lit. */
 export const paintWholeRing: PaintStars = (sky, stars, from, to) => {
-  for (let n = from; n < to; n += 1) {
-    const { joined, phrase } = stars[n]
-    if (n > 0 && !(joined && phrase >= PHRASE))
-      paintBreath(sky, [stars[n - 1], stars[n]])
+  for (const ends of breathsOf(stars)) {
+    const later = Math.max(...ends.map((star) => stars.indexOf(star)))
+    if (later >= from && later < to) paintBreath(sky, ends)
   }
-  if (to === stars.length && to > 0) paintBreath(sky, [stars[to - 1], stars[0]])
   paintRing(sky, stars, from, to)
 }
 
