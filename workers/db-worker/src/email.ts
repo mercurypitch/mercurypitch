@@ -448,14 +448,16 @@ export async function resendSend(
 
 /** Send a plain-text ops alert (billing reconciliation). Best-effort; see
  *  resendSend. Unlike the user-facing emails this is for the operator, so
- *  it skips the branded HTML — the information is the whole point. */
+ *  it skips the branded HTML — the information is the whole point. The last
+ *  line names the sender (mailSender), as every other mail's footer does. */
 export async function sendBillingAlert(
   cfg: ResendConfig,
   to: string,
   subject: string,
   lines: string[],
+  sender: MailSender | undefined,
 ): Promise<boolean> {
-  return sendOwnerAlert(cfg, to, 'billing', subject, lines)
+  return sendOwnerAlert(cfg, to, 'billing', subject, lines, sender)
 }
 
 /** sendBillingAlert for any of the operator's topics: billing, and a
@@ -466,8 +468,12 @@ export async function sendOwnerAlert(
   topic: 'billing' | 'report',
   subject: string,
   lines: string[],
+  sender: MailSender | undefined,
 ): Promise<boolean> {
-  const text = lines.join('\n')
+  const text = [
+    ...lines,
+    ...(sender === undefined ? [] : ['', senderLine(sender)]),
+  ].join('\n')
   const ok = await resendSend(cfg, to, {
     subject: `[MercuryPitch ${topic}] ${subject}`,
     text,

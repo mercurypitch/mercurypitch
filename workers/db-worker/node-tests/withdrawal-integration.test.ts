@@ -25,7 +25,7 @@ import type { Env } from '../src/auth'
 import { UNSENT_PURCHASE_MAILS_SQL } from '../src/checkout-consent'
 import worker from '../src/index'
 import { CHECKOUT_CHECKBOX, WITHDRAWAL_TEXT_VERSION, } from '../src/withdrawal-wording'
-import { expectSenderInFooter, SENDER_VARS } from './mail-sender.fixture'
+import { expectSenderInFooter, expectSenderLast, SENDER_VARS, } from './mail-sender.fixture'
 import type { SqliteD1Statement } from './sqlite-d1'
 import { applyMigrations, heldUntil, interleaved, justBefore as holdBefore, SqliteD1Database, } from './sqlite-d1'
 import { chargeReads } from './stripe-charge-stub'
@@ -927,6 +927,20 @@ describe("the credit mails close with the sender's name and postal address", () 
       ACK_SUBJECT,
     ])
     for (const mail of sentToSam) expectSenderInFooter(mail)
+  })
+
+  it("last in the owner's alerts about them", async () => {
+    Object.assign(env, SENDER_VARS)
+    const sam = await buyer('sam@example.test')
+    await buy(sam, 'pack-starter', 'pi_old_session', false)
+    const plus = await buy(sam, 'pack-plus', 'pi_plus')
+    await withdraw(sam, plus)
+
+    expect(alerts().map((mail) => mail.subject)).toEqual([
+      '[MercuryPitch billing] Paid pack without the withdrawal consent',
+      '[MercuryPitch billing] Withdrawal: refunded €20.00',
+    ])
+    for (const alert of alerts()) expectSenderLast(alert)
   })
 })
 

@@ -30,3 +30,10 @@ export function expectSenderInFooter(mail: MailParts | undefined): void {
   )
   expect(mail?.text).toContain(`\n${SENDER_LINE}\n`)
 }
+
+/** The owner's alerts have no footer: both parts are the same plain text, and
+ *  the sender's line is the last of it. */
+export function expectSenderLast(mail: MailParts | undefined): void {
+  expect(mail?.text.split('\n').slice(-2)).toEqual(['', SENDER_LINE])
+  expect(mail?.html.split('\n').slice(-2)).toEqual(['', `${SENDER_LINE}</pre>`])
+}

@@ -326,8 +326,8 @@ export interface Env {
    *  domain — the root mercurypitch.com is verified; send.mercurypitch.com is
    *  only its return-path. Defaults to hello@mercurypitch.com when unset. */
   EMAIL_FROM?: string
-  /** The sender's legal name and postal address, which every mail's footer
-   *  prints (mailSender in email.ts). Never committed: the deploy passes
+  /** The sender's legal name and postal address, which every mail closes
+   *  with (mailSender in email.ts). Never committed: the deploy passes
    *  them as vars from the GitHub repository variables of the same names,
    *  and will not deploy without them (deploy-db.yml). CITY holds the
    *  postcode and the city. With the name, the street or the city unset, as
@@ -1452,7 +1452,8 @@ function requestAppOrigin(request: Request, env: Env): string {
  * Links follow the app; pictures need a host the reader's mail app can reach.
  * A sign-up made on localhost gets this environment's deployed pictures. The
  * sender in the footer is this environment's PUBLIC_COMPANY_* vars. Every
- * mail a person receives takes its origins from here.
+ * branded mail takes its origins from here; the owner's plain alerts read the
+ * same sender themselves (sendOwnerAlert in email.ts).
  */
 export function mailOrigins(appOrigin: string, env: Env): MailOrigins {
   const { hostname, protocol } = new URL(appOrigin)

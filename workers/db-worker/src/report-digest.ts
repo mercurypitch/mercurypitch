@@ -17,7 +17,7 @@
 
 import type { AdminResolution } from './access'
 import type { Env } from './auth'
-import { sendOwnerAlert } from './email'
+import { mailSender, sendOwnerAlert } from './email'
 import { KIND_WORDS, SUMMARY_COLUMNS } from './reports'
 
 type Respond = (body: object | null, init?: ResponseInit) => Response
@@ -169,6 +169,7 @@ export async function sendReportDigest(
     'report',
     digest.subject,
     digest.lines,
+    mailSender(env),
   )
   return { open: Math.max(total, reports.length), sent }
 }

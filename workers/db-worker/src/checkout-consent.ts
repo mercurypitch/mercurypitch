@@ -42,7 +42,7 @@
 
 import type { Env } from './auth'
 import { fallbackAppOrigin, mailOrigins } from './auth'
-import { sendBillingAlert } from './email'
+import { mailSender, sendBillingAlert } from './email'
 import { sendPurchaseMail } from './email-purchase'
 import type { MailAnswer } from './mail-answer'
 import { GAVE_UP, mailAnswer, mayHaveGone, REFUSED, statusAfter, WARN_AFTER_MS, } from './mail-answer'
@@ -260,6 +260,7 @@ function alert(env: Env, subject: string, lines: string[]): Promise<boolean> {
     env.BILLING_ALERT_EMAIL ?? '',
     subject,
     lines,
+    mailSender(env),
   )
 }
 

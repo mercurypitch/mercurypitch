@@ -13,6 +13,7 @@ import type { SQLInputValue } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import worker from '../src/index'
 import { SWEEP_MONEY_BACK_PER_RUN } from '../src/stripe-sweep'
+import { expectSenderLast, SENDER_VARS } from './mail-sender.fixture'
 import type { SqliteD1Statement } from './sqlite-d1'
 import { applyMigration, interleaved, SqliteD1Database } from './sqlite-d1'
 import type { Harness } from './stripe-harness'
@@ -101,6 +102,22 @@ describe('events the webhook missed', () => {
       '[MercuryPitch billing] Sweep recovered 1 missed event(s)',
     )
     expect(summary?.text).toContain(`${refund.id} (charge.refunded)`)
+  })
+
+  it("names the sender last in the refund's alert and in the sweep's", async () => {
+    Object.assign(h.env, SENDER_VARS)
+    const singer = await register(h, 'missed-sender@example.com')
+    const purchase = h.stripe.checkout(singer.userId)
+    await deliver(h, purchase)
+    h.stripe.refund(String(purchase.data.object.payment_intent), 500)
+
+    await sweep(h)
+
+    expect(alerts(h).map((alert) => alert.subject)).toEqual([
+      '[MercuryPitch billing] Refund: took back 30 credit(s)',
+      '[MercuryPitch billing] Sweep recovered 1 missed event(s)',
+    ])
+    for (const alert of alerts(h)) expectSenderLast(alert)
   })
 
   it('applies a missed purchase before its missed refund', async () => {
