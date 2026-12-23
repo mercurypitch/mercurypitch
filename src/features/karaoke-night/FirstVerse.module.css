@@ -93,33 +93,6 @@ div.layer {
   aspect-ratio: 1;
 }
 
-.ring svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
-}
-
-.track,
-.share {
-  fill: none;
-  stroke-width: 11;
-}
-
-.track {
-  stroke: #21262d;
-}
-
-.share {
-  stroke: url('#first-verse-ring');
-  stroke-linecap: round;
-}
-
-/* A round cap draws a dot where there is nothing to draw. */
-.share[data-empty] {
-  stroke-linecap: butt;
-}
-
 .percent {
   position: absolute;
   inset: 0;
@@ -144,7 +117,7 @@ div.layer {
   color: var(--ask-ink-2);
 }
 
-.lastTime {
+.against {
   margin: 0;
   font-size: 0.95rem;
   color: var(--ask-ink-2);

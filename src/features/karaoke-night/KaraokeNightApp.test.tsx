@@ -12,6 +12,7 @@ import { karaokeZen, setKaraokeZen } from '@/stores/ui-store'
 import { KARAOKE_TOUR_OFFER_KEY } from './karaoke-tour-offer'
 import { KaraokeNightApp } from './KaraokeNightApp'
 import type { KaraokeSong } from './KaraokeRailPanels'
+import { forgetVerses, keepVerse } from './verse-best'
 
 interface StageGiven {
   song: KaraokeSong
@@ -36,7 +37,16 @@ vi.mock('./demo-song', () => ({
   seedDemoLyrics: async () => undefined,
 }))
 
-vi.mock('./funnel', () => ({ trackKaraoke: vi.fn() }))
+// What the page counted once a visit, and what an earlier page of it had.
+const counted = vi.hoisted(() => ({
+  once: vi.fn<(event: string) => void>(),
+  before: new Set<string>(),
+}))
+vi.mock('./funnel', () => ({
+  trackKaraoke: vi.fn(),
+  trackKaraokeSessionOnce: counted.once,
+  sentThisSession: (event: string) => counted.before.has(event),
+}))
 vi.mock('./KaraokeAccount', () => ({ KaraokeAccount: () => null }))
 vi.mock('./KaraokeNightRuntime', () => ({ KaraokeNightRuntime: () => null }))
 vi.mock('./KaraokeRailPanels', () => ({ KaraokeRailPanels: () => null }))
@@ -71,6 +81,9 @@ afterEach(() => {
   stage.given = null
   tour.start.mockClear()
   funnel.trackTour.mockClear()
+  counted.once.mockClear()
+  counted.before.clear()
+  forgetVerses()
 })
 
 describe('KaraokeNightApp background integration', () => {
@@ -503,6 +516,88 @@ describe('KaraokeNightApp and an example tapped on the page', () => {
     window.dispatchEvent(new PopStateEvent('popstate'))
 
     expect(karaokeZen()).toBe(true)
+  })
+})
+
+// ============================================================
+// A singer who comes back: the verse they sang, to beat (verse-best.ts)
+// ============================================================
+
+describe('KaraokeNightApp and a singer who comes back', () => {
+  const OTHER = { ...DEMO, slug: 'encore', title: 'Encore' }
+
+  function open(path = '/karaoke-app'): HTMLElement {
+    demo.songs = [DEMO, OTHER]
+    window.history.replaceState({}, '', path)
+    return render(() => <KaraokeNightApp />).container
+  }
+  const heading = () => screen.getByRole('heading', { level: 1 })
+  const onceCounted = () => counted.once.mock.calls.map(([event]) => event)
+
+  it('meets them with the song they sang last, and puts that one on stage', async () => {
+    keepVerse('demo:encore', 62)
+    open()
+    // The score is there before the songs are.
+    expect(heading()).toHaveTextContent('You sang 62%. Beat it?')
+
+    expect(await screen.findByText('The Band · first verse')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Sing it again' }))
+
+    await waitFor(() => expect(stage.given).not.toBeNull())
+    const { song } = stage.given as unknown as StageGiven
+    expect(song.sessionId).toBe('demo:encore')
+    expect(song.askMic).toBe(true)
+    expect(onceCounted()).toEqual(['karaoke_back_view', 'karaoke_back_sing'])
+  })
+
+  it('offers them no tour of a song they have sung', async () => {
+    const first = open()
+    expect(await within(first).findByTestId('tour-chip')).toBeVisible()
+    cleanup()
+    localStorage.removeItem(KARAOKE_TOUR_OFFER_KEY)
+
+    keepVerse('demo:opener', 62)
+    open()
+    await settle()
+    expect(screen.queryByTestId('tour-chip')).toBeNull()
+    // Nothing was offered, so nothing is spent.
+    expect(localStorage.getItem(KARAOKE_TOUR_OFFER_KEY)).toBeNull()
+  })
+
+  it('has the verse just sung to beat on the way back to the page, and counts no return', async () => {
+    counted.before.add('karaoke_verse_scored')
+    const container = open()
+    expect(heading()).toHaveTextContent('A free karaoke app')
+    const hero = container.querySelector<HTMLElement>('.kn-hero')!
+    fireEvent.click(
+      await within(hero).findByRole('button', { name: 'Sing this song' }),
+    )
+    await waitFor(() => expect(stage.given).not.toBeNull())
+
+    keepVerse('demo:opener', 71)
+    ;(stage.given as unknown as StageGiven).onExit()
+
+    expect(heading()).toHaveTextContent('You sang 71%. Beat it?')
+    expect(onceCounted()).toEqual([])
+  })
+
+  it('opens as usual once the song is no longer offered', async () => {
+    keepVerse('demo:retired', 62)
+    open()
+
+    await waitFor(() =>
+      expect(heading()).toHaveTextContent('A free karaoke app'),
+    )
+    expect(onceCounted()).toEqual([])
+  })
+
+  it("leaves the vocal remover's page alone, and counts nothing there", async () => {
+    keepVerse('demo:opener', 62)
+    open('/vocal-remover')
+
+    await screen.findAllByRole('button', { name: 'Sing this song' })
+    expect(heading()).toHaveTextContent('Vocal remover')
+    expect(onceCounted()).toEqual([])
   })
 })
 

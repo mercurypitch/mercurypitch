@@ -136,6 +136,16 @@ export function trackKaraokeOnce(event: KaraokeFunnelEvent): void {
   trackKaraoke(event)
 }
 
+/** Whether a once-a-session event has already gone out in this one. */
+export function sentThisSession(event: KaraokeFunnelEvent): boolean {
+  if (sessionOnceMemory.has(event)) return true
+  try {
+    return sessionStorage.getItem(SESSION_ONCE_SENT_PREFIX + event) === '1'
+  } catch {
+    return false
+  }
+}
+
 /**
  * Fire an activation milestone once per browser session. The denominator is
  * `karaoke_view`, which is also session-scoped: using a lifetime guard here

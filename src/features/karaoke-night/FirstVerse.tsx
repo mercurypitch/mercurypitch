@@ -27,18 +27,19 @@ import { FIRST_VERSE } from './first-verse-words'
 import styles from './FirstVerse.module.css'
 import { trackKaraokeSessionOnce } from './funnel'
 import ask from './MicAsk.module.css'
+import { ScoreArc } from './ScoreArc'
 
 const COUNT_UP_MS = 900
-const RING_RADIUS = 52
-const RING_LENGTH = 2 * Math.PI * RING_RADIUS
 
 export interface FirstVerseCardProps {
   run: StageRun
   verse: Verse
   /** The card came up, or went. */
   onOpen: (open: boolean) => void
-  /** There is a score to show for it. */
-  onScored?: () => void
+  /** The best of this verse before the one just sung, or null. */
+  best?: () => number | null
+  /** There is a score to show for it, in percent. */
+  onScored?: (percent: number) => void
   /** The microphone heard the speakers, not a singer. */
   onSongHeard?: () => void
   /** Back to the page. */
@@ -67,24 +68,7 @@ function ScoreRing(props: { percent: number }): JSX.Element {
   const shown = countUp(props.percent)
   return (
     <div class={styles.ring} aria-hidden="true">
-      <svg viewBox="0 0 120 120">
-        <defs>
-          <linearGradient id="first-verse-ring" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#ffd9a0" />
-            <stop offset="1" stop-color="#ff9ad5" />
-          </linearGradient>
-        </defs>
-        <circle class={styles.track} cx="60" cy="60" r={RING_RADIUS} />
-        <circle
-          class={styles.share}
-          cx="60"
-          cy="60"
-          r={RING_RADIUS}
-          stroke-dasharray={`${RING_LENGTH}`}
-          stroke-dashoffset={RING_LENGTH * (1 - shown() / 100)}
-          data-empty={shown() === 0 ? '' : undefined}
-        />
-      </svg>
+      <ScoreArc percent={shown()} />
       <p class={styles.percent}>
         <b>{shown()}%</b>
         <span>{FIRST_VERSE.inTune}</span>
@@ -94,11 +78,11 @@ function ScoreRing(props: { percent: number }): JSX.Element {
 }
 
 /** The verse in one sentence, for a reader that cannot see the ring. */
-function spoken(score: SungVerse, lastTime: number | null): string {
+function spoken(score: SungVerse, before: number | null): string {
   const best = score.bestLine
   return [
     `${score.accuracyPct}% ${FIRST_VERSE.inTune}`,
-    lastTime === null ? null : FIRST_VERSE.lastTime(lastTime),
+    before === null ? null : FIRST_VERSE.against(score.accuracyPct, before),
     best && `${FIRST_VERSE.bestLine(best.accuracyPct)}: ${best.text}`,
   ]
     .filter((part) => part !== null)
@@ -115,9 +99,10 @@ export function FirstVerseCard(props: FirstVerseCardProps): JSX.Element {
     run: props.run,
     // eslint-disable-next-line solid/reactivity
     verse: props.verse,
-    onScored: () => {
+    best: () => props.best?.() ?? null,
+    onScored: ({ accuracyPct }) => {
       trackKaraokeSessionOnce('karaoke_verse_scored')
-      props.onScored?.()
+      props.onScored?.(accuracyPct)
     },
     onSongHeard: () => {
       trackKaraokeSessionOnce('karaoke_verse_song_heard')
@@ -195,17 +180,15 @@ export function FirstVerseCard(props: FirstVerseCardProps): JSX.Element {
               </header>
 
               <p id="first-verse-score" class={ask.srOnly}>
-                {spoken(score, first.lastTime())}
+                {spoken(score, first.before())}
               </p>
 
               <div class={styles.score}>
                 <ScoreRing percent={score.accuracyPct} />
-                <Show when={first.lastTime()}>
-                  {(percent) => (
-                    <p class={styles.lastTime} aria-hidden="true">
-                      {FIRST_VERSE.lastTime(percent())}
-                    </p>
-                  )}
+                <Show when={first.before() !== null}>
+                  <p class={styles.against} aria-hidden="true">
+                    {FIRST_VERSE.against(score.accuracyPct, first.before()!)}
+                  </p>
                 </Show>
               </div>
 

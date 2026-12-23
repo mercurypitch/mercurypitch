@@ -74,6 +74,8 @@ export type SungVerse = Extract<VerseScore, { heard: 'singer' }>
 export interface FirstVerseDeps {
   run: StageRun
   verse: Verse
+  /** The best of this verse so far, on this visit or one before. */
+  best?: () => number | null
   /** The song has stopped, with this to show. */
   onScored?: (verse: SungVerse) => void
   /** The microphone heard the song and not the singer; it plays on. */
@@ -83,8 +85,8 @@ export interface FirstVerseDeps {
 export interface FirstVerse {
   /** How the verse went, while there is a card to show it. */
   score: Accessor<SungVerse | null>
-  /** The time before, for a verse sung again. */
-  lastTime: Accessor<number | null>
+  /** The best before this one, for a verse sung before. */
+  before: Accessor<number | null>
   /** The verse from the top. Call it from the tap. */
   again: () => Promise<void>
   /** The rest of the song. Call it from the tap. */
@@ -95,7 +97,7 @@ export interface FirstVerse {
 export function createFirstVerse(deps: FirstVerseDeps): FirstVerse {
   const { run, verse } = deps
   const [score, setScore] = createSignal<SungVerse | null>(null)
-  const [lastTime, setLastTime] = createSignal<number | null>(null)
+  const [before, setBefore] = createSignal<number | null>(null)
   let saidSongHeard = false
 
   /** Its times were taken from this recording, with these lyrics. */
@@ -107,9 +109,9 @@ export function createFirstVerse(deps: FirstVerseDeps): FirstVerse {
   }
 
   createEffect(
-    on(run.elapsed, (now, before) => {
-      if (before === undefined || before >= verse.end || now < verse.end) return
-      if (now - before > STEP_SEC || !run.playing() || !run.micOn()) return
+    on(run.elapsed, (now, was) => {
+      if (was === undefined || was >= verse.end || now < verse.end) return
+      if (now - was > STEP_SEC || !run.playing() || !run.micOn()) return
       if (keepsGoing() || !sameSong()) return
       const verdict = run.score(verse.firstLine, verse.end)
       if (verdict.heard === 'song' && !saidSongHeard) {
@@ -118,6 +120,7 @@ export function createFirstVerse(deps: FirstVerseDeps): FirstVerse {
       }
       if (verdict.heard !== 'singer') return
       run.hold()
+      setBefore(deps.best?.() ?? null)
       setScore(verdict)
       deps.onScored?.(verdict)
     }),
@@ -125,14 +128,12 @@ export function createFirstVerse(deps: FirstVerseDeps): FirstVerse {
 
   return {
     score,
-    lastTime,
+    before,
 
     again: async () => {
-      const sung = score()
-      if (sung === null) return
+      if (score() === null) return
       // The microphone may have gone off under the card.
       if (!run.micOn()) await run.openMic()
-      setLastTime(sung.accuracyPct)
       run.startOver()
       setScore(null)
       run.playFrom(startBefore(run.firstLine()))

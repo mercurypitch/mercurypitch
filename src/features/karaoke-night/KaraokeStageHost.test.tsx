@@ -20,6 +20,7 @@ import type { KaraokeSong } from './KaraokeRailPanels'
 import { KaraokeStageHost } from './KaraokeStageHost'
 import { setMicAnswer } from './mic-ask'
 import type { MicAskCardProps } from './MicAsk'
+import { forgetVerses, verseToBeat } from './verse-best'
 
 const { stemMixerSpy, askSpy, verseSpy, toastSpy, page } = vi.hoisted(() => ({
   stemMixerSpy: vi.fn(),
@@ -96,6 +97,7 @@ beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
   resetFirstValueForTests()
+  forgetVerses()
   setMicAnswer(null)
   setMicOn(false)
   setFailed(false)
@@ -419,10 +421,21 @@ describe('which songs stop after their first verse', () => {
 
   it('counts as the first score, and the song played out after it is no second one', () => {
     const { mixer, card } = put()
-    card?.onScored?.()
+    card?.onScored?.(62)
     expect(sentEvents()).toEqual(['first_value_karaoke'])
     mixer.onScoreCreated()
     expect(sentEvents()).toEqual(['first_value_karaoke'])
+  })
+
+  it('keeps the best of the song for the next verse, and the next visit', () => {
+    const { card } = put()
+    expect(card?.best?.()).toBeNull()
+    card?.onScored?.(62)
+    card?.onScored?.(48)
+    expect(card?.best?.()).toBe(62)
+
+    expect(put().card?.best?.()).toBe(62)
+    expect(verseToBeat()).toEqual({ sessionId: DEMO.sessionId, percent: 62 })
   })
 
   it('says so when the microphone heard the song', () => {
