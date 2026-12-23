@@ -26,6 +26,7 @@ declare const __NATIVE_ONBOARDING__: boolean | undefined
 declare const __EAR_LAB_WITH_MERC__: boolean | undefined
 declare const __NATIVE_PROGRESS__: boolean | undefined
 declare const __NATIVE_LEAGUES__: boolean | undefined
+declare const __LEGEND_PORTRAITS__: boolean | undefined
 declare const __NATIVE_COMMUNITY__: boolean | undefined
 
 /** True only inside the `apps/mercurypitch` bundle. False on the web, and
@@ -154,6 +155,20 @@ export const NATIVE_LEAGUES: boolean =
   !IS_NATIVE_BUILD ||
   typeof __NATIVE_LEAGUES__ === 'undefined' ||
   __NATIVE_LEAGUES__
+
+/**
+ * Whether the singers' portraits are in the app: the pictures under
+ * public/legends/, drawn wherever a voice twin is shown. On in the web build
+ * and, by its row of the table, in every native build. A native build with
+ * the row off has none of the files (apps/mercurypitch/native-assets.mjs) and
+ * asks for none: `legendTierSrc` (LegendCaricature.tsx), the one way from a
+ * singer to a picture, answers nothing, and each singer is drawn as a
+ * constellation.
+ */
+export const LEGEND_PORTRAITS: boolean =
+  !IS_NATIVE_BUILD ||
+  typeof __LEGEND_PORTRAITS__ === 'undefined' ||
+  __LEGEND_PORTRAITS__
 
 /**
  * Whether this build carries Community on the phone

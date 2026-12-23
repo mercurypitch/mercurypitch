@@ -321,7 +321,7 @@ export default defineConfig(({ mode, command }) => {
         // (scripts/fetch-karaoke-examples.mjs), which may mean a download.
         name: 'mercurypitch:sync-native-assets',
         async configResolved() {
-          await syncNativeAssets()
+          await syncNativeAssets({ switches: contents.switches })
         },
       },
       // Each premium picture, voice and font, out of a build without the

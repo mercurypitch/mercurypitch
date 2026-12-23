@@ -632,7 +632,7 @@ describe('the version each Android build carries', () => {
 // No pull request runs mercurypitch-mobile.yml, so PR Gate's `mercurypitch`
 // job is the native check a pull request gets. It builds what a TestFlight
 // build is with nothing asked, what `contents: all` adds, the store contents
-// without Cloud (until the table has it), and the store
+// without Cloud and the portraits (until the table has either), and the store
 // binary on the production worker, and runs on the store binary every check
 // the release runs that needs no secret. Its steps are run here as the job
 // runs them, with `pnpm` and `node` stubbed to record what each was asked to
@@ -772,13 +772,15 @@ describe("PR Gate's native builds", () => {
     ])
   })
 
-  // The bundle is held to none of Cloud's words. The Android project synced
-  // from it still lists RevenueCat's plugins, which come from package.json:
-  // a row of the table changes the bundle and no native file. The pull
-  // request that turns the row off in the table deletes this build, which
-  // the resolver then refuses (a row the store column already has off).
-  it('builds the store contents without Cloud on the dev worker, asserts them, and syncs Android with its plugins kept', () => {
-    const told = '[target= contents= off=KARAOKE_IMPORT platform= console=]'
+  // The bundle is held to none of Cloud's words and to no portrait. The
+  // Android project synced from it still lists RevenueCat's plugins, which
+  // come from package.json: a row of the table changes the bundle and no
+  // native file. The pull request that turns one of the rows off in the
+  // table takes it out of this build, which the resolver then refuses (a row
+  // the store column already has off).
+  it('builds the store contents without Cloud or the portraits on the dev worker, asserts them, and syncs Android with its plugins kept', () => {
+    const told =
+      '[target= contents= off=KARAOKE_IMPORT,LEGEND_PORTRAITS platform= console=]'
     expect(runGate().builds[2]).toEqual([
       `${VITE} ${told}`,
       `pnpm --filter @irchiinnuss/mercury-pitch-app exec cap sync android ${told}`,

@@ -31,7 +31,7 @@
 import { copyFileSync, mkdirSync, rmSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { NATIVE_ASSETS, resolveNativeAssetSources } from '../native-assets.mjs'
+import { nativeAssetsFor, resolveNativeAssetSources, } from '../native-assets.mjs'
 import { ensureKaraokeExamples, NATIVE_ONLY_DIR, } from './fetch-karaoke-examples.mjs'
 import { syncOrtAssets } from './sync-ort-assets.mjs'
 
@@ -49,7 +49,12 @@ export const WEB_PUBLIC_DIR = join(here, '../../../public')
 
 export { NATIVE_ONLY_DIR }
 
-export async function syncNativeAssets() {
+/**
+ * @param {{ switches?: Record<string, boolean> }} [build] The build's
+ *   switches: the pictures of a row that is off are not staged. Left out,
+ *   everything is, as for the one-off run below.
+ */
+export async function syncNativeAssets({ switches } = {}) {
   // Before anything is wiped: a fetch that fails (no network on a first
   // build, a stem that changed on R2) stops the build with the previous
   // staging still in place, and names the file.
@@ -63,10 +68,10 @@ export async function syncNativeAssets() {
 
   const { ortOut, modelOut } = syncOrtAssets(NATIVE_PUBLIC_DIR)
 
-  const { entries, files } = resolveNativeAssetSources({
-    public: WEB_PUBLIC_DIR,
-    native: NATIVE_ONLY_DIR,
-  })
+  const { entries, files } = resolveNativeAssetSources(
+    { public: WEB_PUBLIC_DIR, native: NATIVE_ONLY_DIR },
+    nativeAssetsFor(switches),
+  )
 
   // An entry that matches nothing is a rename nobody noticed, and the whole
   // point of naming files instead of copying a tree is that this is loud.
@@ -106,9 +111,9 @@ export async function syncNativeAssets() {
 
 // Direct invocation stays supported.
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { dir, files, bytes } = await syncNativeAssets()
+  const { dir, entries, files, bytes } = await syncNativeAssets()
   console.log(
-    `[sync-native-assets] ${NATIVE_ASSETS.length} manifest entries -> ${files.length} files, ${bytes} bytes`,
+    `[sync-native-assets] ${entries.length} manifest entries -> ${files.length} files, ${bytes} bytes`,
   )
   console.log(`[sync-native-assets] staged -> ${dir}`)
 }

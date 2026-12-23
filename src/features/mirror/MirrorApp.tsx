@@ -293,7 +293,7 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
     const seq = ++legendLoadSeq
     const legend = singerForRange(result?.range ?? null)
     if (legend === null) return
-    const src = legendArt(legend).imageSrc
+    const src = legendTierSrc(legend, 'full')
     if (src === undefined) return
     const img = new Image()
     img.src = src
@@ -1617,11 +1617,11 @@ export const MirrorApp: Component<MirrorAppProps> = (props) => {
             class="mirror-peek-card"
             classList={{
               'has-image':
-                legendArt(peekLegend() as string).imageSrc !== undefined,
+                legendTierSrc(peekLegend() as string, 'full') !== undefined,
             }}
           >
             <Show
-              when={legendArt(peekLegend() as string).imageSrc}
+              when={legendTierSrc(peekLegend() as string, 'full')}
               fallback={
                 <div class="mirror-legend-portrait">
                   <LegendCaricature legend={peekLegend() as string} />

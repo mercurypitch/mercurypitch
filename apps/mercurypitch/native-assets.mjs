@@ -59,6 +59,9 @@ import { join } from 'node:path'
  * @property {string} reason One line: which surface needs it, and where.
  * @property {'native'} [root] Staged from `native-only/`, not `public/`: a
  *   file only the native app serves.
+ * @property {string} [row] The row of store-contents.mjs these files belong
+ *   to: a build with that row off leaves them out. Without one, every build
+ *   has them.
  */
 
 /**
@@ -85,11 +88,13 @@ export const NATIVE_ASSETS = [
   // ── The twin, and the voiceprint art that carries it ─────────
   {
     glob: 'legends/*.webp',
+    row: 'LEGEND_PORTRAITS',
     reason:
       'Twin portraits at 928px: the reveal card (src/features/mirror/RevealCard.tsx) and the voiceprint image the share sheet and BeatPrints draw (src/features/mirror/voiceprint-share.ts).',
   },
   {
     glob: 'legends/thumbs/*.webp',
+    row: 'LEGEND_PORTRAITS',
     reason:
       'The same portraits at 120px: the voiceprint rows in Settings -> Your voice (src/components/account/VoiceSection.tsx), which is where a twin is looked at again.',
   },
@@ -100,6 +105,7 @@ export const NATIVE_ASSETS = [
   },
   {
     glob: 'legends/mid/*.webp',
+    row: 'LEGEND_PORTRAITS',
     reason:
       'The same portraits at 360px: the onboarding twin and keep beats (src/features/onboarding/beats/BeatTwin.tsx, BeatKeep.tsx), the progress card and the profile row.',
   },
@@ -426,6 +432,19 @@ export function resolveNativeAssets(root, manifest = NATIVE_ASSETS) {
   for (const entry of entries) for (const file of entry.files) seen.add(file)
 
   return { entries, files: [...seen].sort() }
+}
+
+/**
+ * The entries a build stages: all of them, less those whose row it has off.
+ *
+ * @param {Record<string, boolean>} [switches] The build's switches
+ *   (resolveContents in store-contents.mjs). Left out, every entry.
+ * @returns {readonly NativeAssetEntry[]}
+ */
+export function nativeAssetsFor(switches = {}) {
+  return NATIVE_ASSETS.filter(
+    ({ row }) => row === undefined || switches[row] !== false,
+  )
 }
 
 /**

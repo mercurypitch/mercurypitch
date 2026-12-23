@@ -14,13 +14,13 @@
 // and pass any bundle.
 
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync, } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
 import { SWITCHES } from '../store-contents.mjs'
-import { CLOUD_OFF_MUST_CARRY, CLOUD_OFF_PIECES, cloudOffChecks, KARAOKE_STAGE_2, KARAOKE_STAGE_2_ANDROID, markersBySwitch, SONG_PAGES, songPagesCheck, switchChecks, } from './assert-bundle.mjs'
+import { CLOUD_OFF_MUST_CARRY, CLOUD_OFF_PIECES, cloudOffChecks, KARAOKE_STAGE_2, KARAOKE_STAGE_2_ANDROID, leftOutChecks, markersBySwitch, SONG_PAGES, songPagesCheck, switchChecks, } from './assert-bundle.mjs'
 import { ALL_CLOUD_WORDS, bundleLiterals, CLOUD_WORDS, CLOUD_WORDS_ALLOWED, CLOUD_WORDS_BY_LANGUAGE, } from './cloud-words.mjs'
 
 const SCRIPT = fileURLToPath(new URL('./assert-bundle.mjs', import.meta.url))
@@ -844,6 +844,41 @@ describe("the check on the web's song pages", () => {
 
     expect(files).toEqual(expect.arrayContaining(PAGES))
     expect(elsewhere).toEqual([])
+  })
+})
+
+describe('the files of a switch that is off', () => {
+  const root = mkdtempSync(join(tmpdir(), 'left-out-'))
+  afterAll(() => rmSync(root, { recursive: true, force: true }))
+  const on = { ...ALL_BUT_COMMUNITY, LEGEND_PORTRAITS: true }
+  const off = { ...on, LEGEND_PORTRAITS: false }
+
+  it('are held to be gone, one check for each size of the portraits', () => {
+    const checks = leftOutChecks({ root, synced: false, switches: off })
+
+    expect(checks.map(({ ok, label }) => [ok, label])).toEqual([
+      [true, 'no file of legends/*.webp, as LEGEND_PORTRAITS=off says'],
+      [true, 'no file of legends/thumbs/*.webp, as LEGEND_PORTRAITS=off says'],
+      [true, 'no file of legends/mid/*.webp, as LEGEND_PORTRAITS=off says'],
+    ])
+  })
+
+  it('fail the check when one is still there, and are named', () => {
+    mkdirSync(join(root, 'legends', 'mid'), { recursive: true })
+    writeFileSync(join(root, 'legends', 'mid', 'somebody.webp'), '')
+
+    const failed = leftOutChecks({ root, synced: true, switches: off }).filter(
+      ({ ok }) => !ok,
+    )
+
+    expect(failed).toHaveLength(1)
+    expect(failed[0].label).toContain('legends/mid/*.webp')
+    expect(failed[0].fix).toContain('legends/mid/somebody.webp')
+    expect(failed[0].fix).toContain('cap sync')
+  })
+
+  it('are not asked about while the switch is on', () => {
+    expect(leftOutChecks({ root, synced: false, switches: on })).toEqual([])
   })
 })
 

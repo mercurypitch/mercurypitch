@@ -12,9 +12,10 @@ name: Mercury Pitch Mobile
 #   missed (an iOS-only Vite failure, 25 Oct). PR Gate's `mercurypitch` job
 #   builds and asserts the same bundle on Linux for every pull request that
 #   can change it: the store contents, all of them and the store contents
-#   without Cloud on the dev worker, and the store binary on the production
-#   one. A push to main builds Android and archives iOS here; for an
-#   installable APK from a branch, dispatch this workflow on it.
+#   without Cloud or the singers' portraits on the dev worker, and the store
+#   binary on the production one. A push to main builds Android and archives
+#   iOS here; for an installable APK from a branch, dispatch this workflow
+#   on it.
 #
 #   The path filter (changed-paths-regex below) is wide. `apps/mercurypitch`
 #   aliases `@` to the web app's own `src/`, so the native app IS the web app
@@ -81,7 +82,8 @@ on:
       # Rows of the table to turn off in every build of the run, comma
       # separated (MERCURYPITCH_OFF, apps/mercurypitch/store-contents.mjs).
       # KARAOKE_IMPORT is Cloud's fallback, the store contents without
-      # Cloud, on a tester's phone before the table has it. The dev worker
+      # Cloud, and LEGEND_PORTRAITS the portraits', each singer drawn as a
+      # constellation, on a tester's phone before the table has it. The dev worker
       # only, as with all: a production dispatch that names a row fails
       # before it builds. The build refuses a row the table does not have
       # or the column already has off. Quoted, so a YAML 1.1 reader does not

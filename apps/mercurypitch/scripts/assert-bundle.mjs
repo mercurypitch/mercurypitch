@@ -34,7 +34,9 @@
 //            portrait, no character art and no room covers, and nothing
 //            anywhere said so. A glob that matches nothing is the shape that
 //            failure takes now, and it is a red check rather than a blank
-//            screen on a phone.
+//            screen on a phone. An entry can belong to a switch (its `row`):
+//            a build with that switch off has none of its files, and the
+//            check asks for that instead (leftOutChecks).
 //
 //   EXAMPLES The Karaoke room's example songs arrived whole: the manifest the
 //            room seeds its library from is in the bundle, and every stem it
@@ -178,7 +180,7 @@ import { appendFileSync, existsSync, readdirSync, readFileSync, realpathSync, st
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { API_BASES, portableConsoleFor, readEnvFiles, resolveApiBase, } from '../api-base.mjs'
-import { resolveNativeAssets, resolveNativeAssetSources, totalBytes, } from '../native-assets.mjs'
+import { NATIVE_ASSETS, nativeAssetsFor, resolveNativeAssets, resolveNativeAssetSources, totalBytes, } from '../native-assets.mjs'
 import { languagesLine, LOCALES, resolveContents, shapeLine, shippedLocales, SWITCHES, } from '../store-contents.mjs'
 import { cloudCopyCheck, cloudSurfaces, languageScreenChecks, languageScreenPhrases, languagesChecks, } from './bundle-languages.mjs'
 import { ALL_CLOUD_WORDS, bundleLiterals, CLOUD_WORDS, cloudWordsIn, } from './cloud-words.mjs'
@@ -892,6 +894,28 @@ function contains(file, needle) {
 }
 
 /**
+ * The files of a switch that is off, held to be gone: one check for each
+ * manifest entry whose row of the table (native-assets.mjs, `row`) this
+ * build has off.
+ *
+ * @param {{ root: string, synced: boolean,
+ *   switches?: Record<string, boolean> }} build
+ */
+export function leftOutChecks({ root, synced, switches }) {
+  const kept = new Set(nativeAssetsFor(switches))
+  const out = NATIVE_ASSETS.filter((entry) => !kept.has(entry))
+  return resolveNativeAssets(root, out).entries.map(({ glob, row, files }) => ({
+    ok: files.length === 0,
+    label: `no file of ${glob}, as ${row}=off says`,
+    fix: `Here: ${files.slice(0, 4).join(', ')}${files.length > 4 ? ` (+${files.length - 4} more)` : ''}. ${
+      synced
+        ? 'cap sync did not take away what an earlier build left: sync again after the build.'
+        : 'The build stages none of them (scripts/sync-native-assets.mjs): check that vite.config.ts hands it the switches of this build.'
+    }`,
+  }))
+}
+
+/**
  * Each piece of `list` with the switches of the heading above it. A piece
  * before any heading, a heading that names no switch and a switch the table
  * has no row for all throw: any of them would hold a build to nothing.
@@ -1368,11 +1392,12 @@ export function main(argv) {
     // way in. An entry that matched four files there and none here is a
     // publicDir that was not copied; an entry that matches nothing in either
     // is a rename, and the staging step has already refused to build.
-    const staged = resolveNativeAssetSources({
-      public: WEB_PUBLIC,
-      native: NATIVE_ONLY_DIR,
-    })
-    const bundled = resolveNativeAssets(root)
+    const manifest = nativeAssetsFor(contents?.switches)
+    const staged = resolveNativeAssetSources(
+      { public: WEB_PUBLIC, native: NATIVE_ONLY_DIR },
+      manifest,
+    )
+    const bundled = resolveNativeAssets(root, manifest)
 
     for (const entry of bundled.entries) {
       record(
@@ -1384,6 +1409,14 @@ export function main(argv) {
             : 'Check that vite.config.ts still points publicDir at the staged directory scripts/sync-native-assets.mjs fills.'
         }`,
       )
+    }
+
+    for (const check of leftOutChecks({
+      root,
+      synced,
+      switches: contents?.switches,
+    })) {
+      record(check.ok, `${label}: ${check.label}`, check.fix)
     }
 
     // Every file the manifest resolves to in its source trees has to be here

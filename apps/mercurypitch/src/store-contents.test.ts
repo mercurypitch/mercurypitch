@@ -190,7 +190,7 @@ describe('the table', () => {
     expect(column('store').NATIVE_COMMUNITY).toBe(false)
   })
 
-  it('ships Cloud, the rooms, the onboarding, the Ear Lab, Progress and Leagues', () => {
+  it('ships Cloud, the rooms, the onboarding, the Ear Lab, Progress, Leagues and the portraits', () => {
     expect(column('store')).toEqual({
       KARAOKE_IMPORT: true,
       PREMIUM_EXERCISES: true,
@@ -198,6 +198,7 @@ describe('the table', () => {
       EAR_LAB_WITH_MERC: true,
       NATIVE_PROGRESS: true,
       NATIVE_LEAGUES: true,
+      LEGEND_PORTRAITS: true,
       NATIVE_COMMUNITY: false,
     })
   })
@@ -231,7 +232,7 @@ describe('the line that names a build', () => {
       '[mercurypitch] shape: store contents, worker https://api-dev.mercurypitch.com [dev]: ' +
         'KARAOKE_IMPORT=on PREMIUM_EXERCISES=on NATIVE_ONBOARDING=on ' +
         'EAR_LAB_WITH_MERC=on NATIVE_PROGRESS=on NATIVE_LEAGUES=on ' +
-        'NATIVE_COMMUNITY=off',
+        'LEGEND_PORTRAITS=on NATIVE_COMMUNITY=off',
     )
     expect(line).not.toContain('\n')
   })
@@ -245,7 +246,7 @@ describe('the line that names a build', () => {
       '[mercurypitch] shape: all contents, worker (none) [configured]: ' +
         'KARAOKE_IMPORT=on PREMIUM_EXERCISES=on NATIVE_ONBOARDING=on ' +
         'EAR_LAB_WITH_MERC=on NATIVE_PROGRESS=on NATIVE_LEAGUES=on ' +
-        'NATIVE_COMMUNITY=on',
+        'LEGEND_PORTRAITS=on NATIVE_COMMUNITY=on',
     )
   })
 
@@ -260,7 +261,7 @@ describe('the line that names a build', () => {
       '[mercurypitch] shape: store contents less KARAOKE_IMPORT, worker https://api-dev.mercurypitch.com [dev]: ' +
         'KARAOKE_IMPORT=off PREMIUM_EXERCISES=on NATIVE_ONBOARDING=on ' +
         'EAR_LAB_WITH_MERC=on NATIVE_PROGRESS=on NATIVE_LEAGUES=on ' +
-        'NATIVE_COMMUNITY=off',
+        'LEGEND_PORTRAITS=on NATIVE_COMMUNITY=off',
     )
   })
 })
