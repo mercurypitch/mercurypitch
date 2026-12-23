@@ -12,6 +12,7 @@
 // light a shell throws on the sky are layers of their own: a TV only fades and
 // stretches those, which its graphics chip does for nothing.
 
+import { onceDrawn } from './common'
 import type { Rgb, Sky } from './fireworks'
 import { CLIMB, ease, lifeOf, LIGHT, paintLight, paintRocket, paintShell, scatterShell, softLight, } from './fireworks'
 import type { Ground, PlannedFace, PlannedShell, Scene } from './score-show'
@@ -419,12 +420,13 @@ export function createScoreSky(host: HTMLElement): ScoreSky {
         )
     }
 
-    const began = Date.now()
+    let began = 0
     let lit = 0
     let last = 0
     let slow = 0
     const frame = (): void => {
       if (run !== mine) return
+      if (began === 0) began = Date.now()
       const now = (Date.now() - began) / 1000
       if (now > ends) {
         // What is left is the voice round the orb, and nothing moves.
@@ -450,7 +452,8 @@ export function createScoreSky(host: HTMLElement): ScoreSky {
       drawSparks(now)
       window.requestAnimationFrame(frame)
     }
-    frame()
+    // With the number in the orb (score-orb.ts), which waits for this too.
+    onceDrawn(frame)
   }
 
   const clear = (): void => {
