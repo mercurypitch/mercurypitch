@@ -32,6 +32,12 @@ vi.mock('@/lib/mic-sentinel', () => ({
   registerMicIndicator: vi.fn(() => () => undefined),
 }))
 
+const latency = vi.hoisted(() => ({ sec: 0 }))
+vi.mock('@/stores/mic-latency-store', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  micLatencySec: () => latency.sec,
+}))
+
 const { useStemMixerMicController } =
   await import('./useStemMixerMicController')
 
@@ -62,6 +68,7 @@ function emitManagerState(next: MicState): void {
 
 describe('useStemMixerMicController', () => {
   beforeEach(() => {
+    latency.sec = 0
     listeners.clear()
     managerState = {
       active: false,
@@ -94,6 +101,61 @@ describe('useStemMixerMicController', () => {
     expect(points.at(-1)?.time).toBeCloseTo(15 / 30 - 0.12, 9)
     // ...and nothing before the song had reached the speakers.
     expect(points[0].time).toBeGreaterThanOrEqual(0)
+    root.dispose()
+  })
+
+  it('settles how late an unmeasured microphone runs, and judges the run at that', () => {
+    const root = createRoot((dispose) => ({
+      controller: useStemMixerMicController({
+        getAudioCtx: () => ({}) as AudioContext,
+        ensureAudioCtx: () => ({}) as AudioContext,
+      }),
+      dispose,
+    }))
+    const { controller } = root
+    // Quarter-second notes, sung exactly, reaching the judge 0.2 s late.
+    const NOTES = [60, 64, 67, 62, 65, 69, 59, 66]
+    const songAt = (frame: number): number =>
+      frame < 0
+        ? 0
+        : 440 * 2 ** ((NOTES[Math.floor(frame / 8) % NOTES.length] - 69) / 12)
+    const hear = (from: number, to: number): void => {
+      for (let frame = from; frame < to; frame++)
+        controller.pushComparison(frame / 30, songAt(frame), songAt(frame - 6))
+    }
+
+    hear(0, 450)
+    expect(controller.computeScore().accuracyPct).toBeLessThan(60)
+
+    controller.settleDelay(0, 15)
+    expect(controller.computeScore().accuracyPct).toBe(100)
+    expect(controller.computeScore().notesHit).toBeGreaterThan(50)
+    // The rest of the song is judged the same way.
+    hear(450, 600)
+    expect(controller.computeScore().accuracyPct).toBe(100)
+    expect(controller.iterationComparisonData()).toEqual(
+      controller.comparisonData(),
+    )
+
+    controller.clearComparisonData()
+    expect(controller.comparisonData()).toEqual([])
+    root.dispose()
+  })
+
+  it('leaves a measured delay as it was measured', () => {
+    latency.sec = 0.05
+    const root = createRoot((dispose) => ({
+      controller: useStemMixerMicController({
+        getAudioCtx: () => ({}) as AudioContext,
+        ensureAudioCtx: () => ({}) as AudioContext,
+      }),
+      dispose,
+    }))
+    for (let frame = 0; frame < 300; frame++)
+      root.controller.pushComparison(frame / 30, 440, 440)
+    const before = root.controller.comparisonData()
+    root.controller.settleDelay(0, 10)
+    expect(root.controller.comparisonData()).toBe(before)
     root.dispose()
   })
 

@@ -1,0 +1,148 @@
+// ============================================================
+// Heard run: what was sung so far, and how late its microphone runs
+// ============================================================
+//
+// The mixer hands over one frame at a time: where the song is, the pitch the
+// song has there and the pitch the microphone gave. What the microphone gives
+// is late. The sound went out to the speakers, the singer answered it and
+// their voice came back in: a tenth of a second on a laptop, two on a phone,
+// three or four with Bluetooth headphones. Judged against where the song is
+// now, every note is scored against the one after it.
+//
+// - `push` judges a frame against the song that much earlier. A device whose
+//   delay was measured (the latency wizard) gives its own.
+// - For one that was not, `fitDelay` reads it off the singing: the delay at
+//   which most of what was sung lies on the song's notes. Then `rejudge` goes
+//   over the run again with it, and the caller pushes on with the same.
+//
+// Measured on Karaoke Night's three example songs (23 Dec 2026), a simulated
+// singer who strays 35 cents, judged at no delay and at the one found here:
+//
+//   late by     0.05 s     0.1 s      0.2 s      0.3 s
+//   score      78 to 88   73 to 88   45 to 88   28 to 89
+//
+// It gives nothing away to a voice that is off: another song came to 27 at
+// most, and one held note to 40, which it was before as well.
+
+import type { ComparisonPoint } from './mic-scoring'
+import type { CompareEngineOptions, NoteStats } from './pitch-compare-engine'
+import { createPitchCompareEngine, foldCentsToOctave, } from './pitch-compare-engine'
+
+/** One moment: where the song is, its pitch and the microphone's. 0 is none. */
+export interface HeardFrame {
+  time: number
+  ref: number
+  mic: number
+}
+
+export interface HeardRun {
+  /** The verdict on one frame, or null when there is nothing fair to judge. */
+  push: (frame: HeardFrame, delaySec: number) => ComparisonPoint | null
+  /** Every verdict of the run so far, taken again at this delay. */
+  rejudge: (delaySec: number) => ComparisonPoint[]
+  /** How late the microphone runs, from what was sung in [from, to]. */
+  fitDelay: (from: number, to: number) => number
+  noteStats: () => NoteStats
+  reset: () => void
+}
+
+/** Taken for a device nobody has measured, while its singing cannot say. */
+export const USUAL_MIC_DELAY_SEC = 0.1
+
+/** The delays tried: none to half a second, a frame apart. */
+const TRIED = Array.from({ length: 16 }, (_, n) => n / 30)
+/** Frames on their note before a delay is believed: about two seconds. */
+const ENOUGH_ON_NOTE = 60
+/** How many more of them than at the usual delay it takes to leave that. */
+const BETTER = 1.03
+/** A long song at thirty frames a second; the oldest go first past it. */
+const MAX_FRAMES = 12_000
+const DROP_AT_ONCE = 1_000
+/** Song times are sums of floats: a frame this close counts as reached. */
+const CLOSE_SEC = 1e-6
+
+/**
+ * The song's pitch `delaySec` before frame `index`, or null where the run has
+ * no such moment: before its first frame, or across a seek.
+ */
+function songBefore(
+  frames: readonly HeardFrame[],
+  index: number,
+  delaySec: number,
+): number | null {
+  const wanted = frames[index].time - delaySec + CLOSE_SEC
+  for (let i = index; i >= 0; i--) {
+    // Later in the song than the frame after it: the song was taken back here.
+    if (i < index && frames[i].time > frames[i + 1].time) return null
+    if (frames[i].time > wanted) continue
+    // Too long before: the song was taken forward since.
+    return wanted - frames[i].time > Math.max(delaySec, 2 * CLOSE_SEC)
+      ? null
+      : frames[i].ref
+  }
+  return null
+}
+
+export function createHeardRun(options: CompareEngineOptions = {}): HeardRun {
+  const engine = createPitchCompareEngine(options)
+  const tolerance = options.toleranceCents ?? 50
+  let frames: HeardFrame[] = []
+
+  const judge = (index: number, delaySec: number): ComparisonPoint | null => {
+    const frame = frames[index]
+    if (delaySec <= 0) return engine.push(frame.time, frame.ref, frame.mic)
+    const ref = songBefore(frames, index, delaySec)
+    // Nothing to judge by yet. The note the engine was on ends here, so that
+    // a seek never joins two far parts of the song into one.
+    return engine.push(
+      frame.time - delaySec,
+      ref ?? 0,
+      ref === null ? 0 : frame.mic,
+    )
+  }
+
+  /** Frames on their note at this delay, each counted from its first moment. */
+  const onNote = (delaySec: number, from: number, to: number): number => {
+    let count = 0
+    for (let i = 0; i < frames.length; i++) {
+      const { time, mic } = frames[i]
+      if (mic <= 0 || time - delaySec < from || time - delaySec > to) continue
+      const ref = songBefore(frames, i, delaySec)
+      if (ref === null || ref <= 0) continue
+      const cents = foldCentsToOctave(1200 * Math.log2(mic / ref))
+      if (Math.abs(cents) <= tolerance) count++
+    }
+    return count
+  }
+
+  return {
+    push(frame, delaySec) {
+      if (frames.length >= MAX_FRAMES) frames.splice(0, DROP_AT_ONCE)
+      frames.push(frame)
+      return judge(frames.length - 1, delaySec)
+    },
+
+    rejudge(delaySec) {
+      engine.reset()
+      return frames.flatMap((_, index) => judge(index, delaySec) ?? [])
+    },
+
+    fitDelay(from, to) {
+      const usual = onNote(USUAL_MIC_DELAY_SEC, from, to)
+      let best = { delay: USUAL_MIC_DELAY_SEC, count: usual * BETTER }
+      for (const delay of TRIED) {
+        const count = onNote(delay, from, to)
+        if (count >= ENOUGH_ON_NOTE && count > best.count)
+          best = { delay, count }
+      }
+      return best.delay
+    },
+
+    noteStats: () => engine.noteStats(),
+
+    reset() {
+      engine.reset()
+      frames = []
+    },
+  }
+}
