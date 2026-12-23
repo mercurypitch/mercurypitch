@@ -21,10 +21,11 @@ class ViewController: CAPBridgeViewController {
     // where every pushed screen has Back. UIKit knows how far down they
     // reach; the web view is told as it is told of a notch, through
     // env(safe-area-inset-top). Read off the window, because the inset set
-    // here is not in the window's own, so it never adds up. On an iPhone the
-    // two are the same and nothing moves.
+    // here is not in the window's own, so it never adds up. The model says
+    // iPad there, where the idiom of an iPhone app says phone. An iPhone has
+    // no such controls, and nothing is read or moved on one.
     private func stayClearOfWindowControls() {
-        guard #available(iOS 26.0, *), let window = view.window else { return }
+        guard #available(iOS 26.0, *), UIDevice.current.model.hasPrefix("iPad"), let window = view.window else { return }
         let below = max(0, window.edgeInsets(for: .safeArea(cornerAdaptation: .vertical)).top - window.safeAreaInsets.top)
         if additionalSafeAreaInsets.top != below {
             additionalSafeAreaInsets.top = below
