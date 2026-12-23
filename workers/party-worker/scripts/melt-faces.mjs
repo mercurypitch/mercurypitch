@@ -15,10 +15,12 @@
 // over with LaMa (Apache 2.0). The people were cut out of the result with
 // IS-Net (isnet-general-use from rembg), and where that had missed a hand or
 // kept some sky, mended with strokes and a graph cut. All of them were looked at
-// one by one. A new portrait works without the two files: all of it counts as
-// its person then.
+// one by one. A portrait that is new, or was drawn again (its fingerprint in
+// scripts/faces/made-for.json is another then), works without the two files:
+// all of it counts as its person.
 
-import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
@@ -91,6 +93,11 @@ const inside = (across, down) =>
 const here = fileURLToPath(new URL('./faces/', import.meta.url))
 const byHand = (name, kind) => join(here, `${name}-${kind}.webp`)
 
+/** What the files in scripts/faces were made for. */
+const MADE_FOR = JSON.parse(readFileSync(join(here, 'made-for.json'), 'utf8'))
+export const fingerprint = (file) =>
+  createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 12)
+
 /** The light round a person, without the person and without any star: colours
  * run into each other from where there is nothing but sky. */
 async function hazeOf(colors, person, size) {
@@ -110,7 +117,9 @@ async function melt(name, from, to) {
   const wide = Math.round(WIDTH * closer)
   const tall = Math.round(HEIGHT * closer)
   const fitted = (file) => sharp(file).resize(wide, tall, { fit: 'fill' })
-  const layers = existsSync(byHand(name, 'patch'))
+  const has = (kind) =>
+    MADE_FOR[name] === fingerprint(from) && existsSync(byHand(name, kind))
+  const layers = has('patch')
     ? [{ input: await fitted(byHand(name, 'patch')).png().toBuffer() }]
     : []
   const picture = sharp(from)
@@ -118,8 +127,13 @@ async function melt(name, from, to) {
     .resize(wide, tall, { fit: 'cover' })
     .composite(layers)
   const colors = await picture.removeAlpha().raw().toBuffer()
-  const person = existsSync(byHand(name, 'matte'))
-    ? await fitted(byHand(name, 'matte')).extractChannel(0).raw().toBuffer()
+  const person = has('matte')
+    ? await fitted(byHand(name, 'matte'))
+        .extractChannel(0)
+        // The least of it is noise from packing.
+        .linear(1.18, -28)
+        .raw()
+        .toBuffer()
     : Buffer.alloc(wide * tall, 255)
   const haze = await hazeOf(colors, person, { wide, tall })
   for (let at = 0; at < colors.length; at += 1) {
@@ -150,14 +164,17 @@ async function melt(name, from, to) {
       const at = (y * WIDTH + x) * 4
       const [red, green, blue] = lights.subarray(source)
       const light = (red * 0.35 + green * 0.5 + blue * 0.15) / 255
-      // In the middle a dark eye stays dark. Further out, dark is the sky.
-      const dark = (1 - Math.min(1, light * 3.2)) * smooth(0.1, 0.7, out)
+      // In the middle of a person a dark eye stays dark. Further out, and
+      // beside them, dark is the sky: a picture only adds light to the page's.
+      const solid = person[pixel] / 255
+      const eye = solid * (1 - smooth(0.1, 0.7, out))
+      const dark = (1 - Math.min(1, light * 3.2)) * (1 - eye)
       const there =
         (1 - smooth(0.5, 1, out)) * inside((x + left) / wide, down / tall)
       colors.copy(face, at, source, source + 3)
       face[at + 3] = 255 * there * (1 - dark)
       // Solid nearly as far as there is anything to see.
-      matte[at + 3] = person[pixel] * Math.min(1, there * 2.5)
+      matte[at + 3] = 255 * solid * Math.min(1, there * 2.5)
     }
   }
   const raw = { width: WIDTH, height: HEIGHT, channels: 4 }
@@ -176,7 +193,10 @@ async function melt(name, from, to) {
 export async function meltFaces(from, to) {
   mkdirSync(to, { recursive: true })
   const changed = (path) => (existsSync(path) ? statSync(path).mtimeMs : 0)
-  const mine = changed(fileURLToPath(import.meta.url))
+  const mine = Math.max(
+    changed(fileURLToPath(import.meta.url)),
+    changed(join(here, 'made-for.json')),
+  )
   const melted = (name) => join(to, `${name}.webp`)
   const portrait = (name) => join(from, `${name}.webp`)
   const isOld = (name) =>
