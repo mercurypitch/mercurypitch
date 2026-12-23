@@ -14,7 +14,7 @@ export const MESSAGES = registerCatalog('i18n:ng-slides-merc.de', {
   // ── As the room opens, and after a run is stopped (said aloud) ──
   introSing: 'Summ „ng“, wie am Ende von „sing“. Gleite nach oben und zurück.',
   introFollow: 'Summ „ng“ und folge dem Bogen auf und ab.',
-  routineSlide: 'Summ „ng“ und gleite über den Bogen.',
+  routineSlide: 'Gleite auf „ng“ über den Bogen.',
   anyBuild: 'Summ zuerst einen bequemen Ton. Darauf baue ich die Sirenen auf.',
   foundStart: 'Ich habe ihn. Die erste Sirene beginnt auf {note}.',
 

@@ -32,7 +32,7 @@ export const MESSAGES = registerCatalog(
     homeNoteLine:
       'Die Band spielt ein Intro. Sing den Ton, der sich nach Zuhause anfühlt.',
     firstNoteLine:
-      'Ein Song läuft, bis der Gesang einsetzt. Sing seinen ersten Ton.',
+      'Ein Song läuft bis zum Gesang. Setz auf dem ersten Ton des Gesangs ein.',
     leapLine:
       'Merc singt einen Ton und nennt einen Sprung. Sing seinen Ton, dann spring.',
     harmonyLine: 'Merc singt eine kurze Phrase. Sing sie eine Terz über ihm.',

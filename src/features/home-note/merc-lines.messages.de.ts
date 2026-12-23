@@ -39,7 +39,7 @@ export const MESSAGES = registerCatalog('i18n:home-note-merc.de', {
     'Eine gute Runde. Summ nächstes Mal zu den Akkorden mit: Das Zuhause ist der Ton, zu dem sie streben.',
   someHome: 'Das Zuhause findest du leichter, je mehr Tonarten du hörst.',
   noneLearning:
-    'Das Zuhause zu finden braucht ein paar Runden. Auf dem Level „Einstieg“ singe ich es dir vor, und du singst es nach.',
+    'Das Zuhause zu finden braucht ein paar Runden. Auf dem Level „Einstieg“ singe ich es vor, du singst es nach.',
   bestNew: 'Ein neuer Bestwert auf diesem Level.',
   silentRun:
     'In dieser Runde habe ich keine Stimme gehört. Tippe auf das Mikrofon, sobald du so weit bist.',
