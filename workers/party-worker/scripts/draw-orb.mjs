@@ -1,7 +1,8 @@
 // Draws the pictures the score orb is made of (client/score-orb.ts): the light
-// on a hollow glass ball, a polished ring in chrome and in gold, and the water
-// inside. Each is worked out from a small lit room, so highlights sit where a
-// real ball and a real ring would show them. The pages only move the results.
+// on a hollow glass ball, a polished ring in chrome and in gold, the light that
+// runs round it once, and the water inside. Each is worked out from a small lit
+// room, so highlights sit where a real ball and a real ring would show them.
+// The pages only move the results.
 //
 //   node workers/party-worker/scripts/draw-orb.mjs [out-dir]
 //
@@ -163,6 +164,23 @@ const ring = (tint) => (x, y) => {
   ]
 }
 
+/** A light on the ring's flat, at the top and as long to the left as to the
+ * right: a lamp going round, seen in polished metal. */
+function glint(x, y) {
+  const off = abs(atan2(x, y)) / 0.62
+  if (off >= 1) return [0, 0, 0, 0]
+  const along = cos((off * PI) / 2) ** 2
+  const w = hypot(x, y) - (RING.inner + RING.outer) / 2
+  const line = exp(-((w / 0.0085) ** 2)) * along * along
+  const bloom = exp(-((w / 0.022) ** 2)) * along ** 4
+  return [
+    2.6 * line + 0.3 * bloom,
+    2.5 * line + 0.27 * bloom,
+    2.3 * line + 0.22 * bloom,
+    0,
+  ]
+}
+
 // ── Threads ──────────────────────────────────────────────────
 
 const hash = (x, y) => {
@@ -261,7 +279,8 @@ await draw('glass', glass, { solid: false })
 await draw('ring', ring([0.6, 0.68, 0.8]), { solid: true })
 await draw('ring-gold', ring([1, 0.6, 0.17]), { solid: true })
 const BLUES = ['#0f2a5e', '#070f28', '#58a6ff', '#2dd4bf', '#bc8cff']
-const GOLDS = ['#4a1c30', '#1c0a20', '#ffb03a', '#ffdf96', '#ff9a4a']
+const GOLDS = ['#c47a16', '#6e330a', '#ffb03a', '#ffdf96', '#ff9a4a']
+await draw('glint', glint, { solid: false })
 await draw('water', threads(BLUES.map(hex), 1.25), { solid: true, quality: 82 })
 await draw('water-gold', threads(GOLDS.map(hex), 2.4), {
   solid: true,
