@@ -2,7 +2,8 @@
 
 One TV is the stage, friends' phones are the queue. The plan, the rules it
 keeps and why are in [docs/plans/karaoke-party.md](../../docs/plans/karaoke-party.md).
-It runs on the home network only: nothing here is deployed.
+A merge to `main` deploys it to [dev.mercurypitch.com/tv](https://dev.mercurypitch.com/tv)
+(`.github/workflows/deploy-party.yml`). There is no production deploy yet.
 
 ## Run it
 
@@ -26,7 +27,9 @@ screen with the picture, and in the lobby shows the host code. A pointer's
 click works on every button. A reloaded TV rejoins its party.
 
 Everything else the party serves is under `/party/`, so it can share an address
-with the app. Try that with `pnpm dev` beside `pnpm dev:party`: the app's dev
+with the app, as it does on the dev site: `env.dev` in `wrangler.jsonc` routes
+the party's paths to this worker, and `public/_headers` says which scripts may
+run on a page that shares the app's sign-in. Try that at home with `pnpm dev` beside `pnpm dev:party`: the app's dev
 server passes the party's paths on, and `/tv` works on its address too. Only
 there does a phone's page find the songs the app keeps in that browser.
 
