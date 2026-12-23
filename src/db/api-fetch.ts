@@ -31,6 +31,14 @@
 // calls to the API from Cloudflare. So a call to it comes through here for
 // its deadline only (`siteWorker`): the API's window never refuses it, its
 // failure never closes that window, and it raises no notice about the API.
+//
+// The native app adds one header to its requests to the API and hears every
+// answer the API gives, through the two setters at the end of this file
+// (setApiRequestHeader, setApiAnswerHook): it sends its version, and learns
+// when that version is refused (apps/mercurypitch/src/shell/update). It hands
+// in the header's name and the origin itself, so nothing here names either,
+// and the web, which installs neither, sends each request as before: in the
+// same tick, with the headers its caller gave.
 
 import type { ApiAdmission, ApiCallKind } from '@/db/api-reachability'
 import { admitApiCall, apiAnswered, apiCallAbandoned, apiDidNotAnswer, } from '@/db/api-reachability'
@@ -201,14 +209,20 @@ export function deadlineForBytes(bytes: number): number {
  *
  * While the API is out of reach, a call to it rejects at once with an
  * ApiUnreachableError and nothing is sent.
+ *
+ * A call to the origin of an installed header waits for the header's value
+ * first (setApiRequestHeader), and only then is admitted and given its
+ * deadline. With nothing installed it waits for nothing.
  */
 export async function fetchWithDeadline(
   input: string,
-  init?: RequestInit,
+  given?: RequestInit,
   deadline: number | ApiFetchOptions = {},
 ): Promise<Response> {
   const options: ApiFetchOptions =
     typeof deadline === 'number' ? { deadlineMs: deadline } : deadline
+  const header = headerFor(input, given, options)
+  const init = header === null ? given : await withHeader(header, given)
   const deadlineMs = options.deadlineMs ?? deadlineFor(init)
   const admission = admit(input, options)
   const controller = new AbortController()
@@ -227,6 +241,7 @@ export async function fetchWithDeadline(
     if (options.untilHeaders === true) clearTimeout(timer)
     // Any answer, an error status included: the server was reached.
     settle(admission, 'answered')
+    hear(input, response.status, options)
     return response
   } catch (error) {
     clearTimeout(timer)
@@ -326,4 +341,136 @@ function noteUnreachable(): void {
 /** Test seam: a fresh page load, as far as the notice is concerned. */
 export function resetApiUnreachableNoticeForTests(): void {
   unreachableNoted = false
+}
+
+// ── The native app's header, and the answers it hears ────────
+
+/** One header for every request to one origin, its value still to come. */
+interface ApiRequestHeader {
+  /** Where the header goes: an origin, or any address on it. */
+  readonly origin: string
+  readonly name: string
+  /** The header's value once it is known, or null to send none. */
+  readonly value: Promise<string | null>
+}
+
+/** Who hears every answer from one origin. */
+interface ApiAnswerHook {
+  /** Whose answers it hears: an origin, or any address on it. */
+  readonly origin: string
+  readonly heard: (url: string, status: number) => void
+}
+
+let requestHeader: ApiRequestHeader | null = null
+let answerHook: ApiAnswerHook | null = null
+
+/**
+ * Add a header to every request to `origin` that comes through here, or
+ * take it away with null. A request to the origin waits until the value is
+ * known before it is admitted to the API and before its deadline starts, so
+ * the wait is neither a failure nor a deadline of its own, and its caller's
+ * signal still cancels it then, with nothing sent. A request that names the
+ * header itself keeps its own value and waits for nothing. Calls to the site
+ * worker, to another host or to a relative address never carry it. Whoever
+ * installs it bounds the wait: a value that never settled would hold every
+ * request to the origin.
+ */
+export function setApiRequestHeader(header: ApiRequestHeader | null): void {
+  requestHeader =
+    header === null
+      ? null
+      : { ...header, origin: originOf(header.origin) ?? header.origin }
+}
+
+/**
+ * Hear the status of every answer from `origin` to a request that came
+ * through here, with the address it was asked at, or stop with null. A call
+ * to the site worker and a request that got no answer are not heard. The
+ * hook runs before the caller has its answer, and whatever it throws is
+ * dropped: a hook cannot turn an answer into an error.
+ */
+export function setApiAnswerHook(hook: ApiAnswerHook | null): void {
+  answerHook =
+    hook === null
+      ? null
+      : { ...hook, origin: originOf(hook.origin) ?? hook.origin }
+}
+
+/** The origin of an absolute address, or null for one that has none. */
+function originOf(url: string): string | null {
+  try {
+    return new URL(url).origin
+  } catch {
+    return null
+  }
+}
+
+/** The installed header, when this request is one that carries it. */
+function headerFor(
+  input: string,
+  init: RequestInit | undefined,
+  options: ApiFetchOptions,
+): ApiRequestHeader | null {
+  const header = requestHeader
+  if (header === null || options.siteWorker === true) return null
+  if (originOf(input) !== header.origin) return null
+  if (new Headers(init?.headers).has(header.name)) return null
+  return header
+}
+
+/** `init` with the header added, once its value is known. */
+async function withHeader(
+  header: ApiRequestHeader,
+  init: RequestInit | undefined,
+): Promise<RequestInit | undefined> {
+  const value = await untilKnown(header.value, init?.signal)
+  if (value === null) return init
+  const headers = new Headers(init?.headers)
+  headers.set(header.name, value)
+  return { ...init, headers }
+}
+
+/**
+ * The value once it settles (a value that fails is none), or the caller's
+ * abort, whichever comes first: a request held for its header has not been
+ * sent, so its caller can still take it back.
+ */
+function untilKnown(
+  value: Promise<string | null>,
+  signal: AbortSignal | null | undefined,
+): Promise<string | null> {
+  const known = value.then(
+    (settled) => settled,
+    () => null,
+  )
+  if (signal == null) return known
+  if (signal.aborted) return Promise.reject(abortReason(signal))
+  return new Promise((resolve, reject) => {
+    const abort = (): void => {
+      reject(abortReason(signal))
+    }
+    signal.addEventListener('abort', abort, { once: true })
+    void known.then((settled) => {
+      signal.removeEventListener('abort', abort)
+      resolve(settled)
+    })
+  })
+}
+
+/** What fetch rejects with when its signal aborts: an AbortError. */
+function abortReason(signal: AbortSignal): unknown {
+  const reason: unknown = signal.reason
+  return reason ?? new DOMException('The operation was aborted.', 'AbortError')
+}
+
+/** Hand an answer to the hook, when it is one from the hook's origin. */
+function hear(input: string, status: number, options: ApiFetchOptions): void {
+  const hook = answerHook
+  if (hook === null || options.siteWorker === true) return
+  if (originOf(input) !== hook.origin) return
+  try {
+    hook.heard(input, status)
+  } catch {
+    // A hook never turns an answer into an error.
+  }
 }
