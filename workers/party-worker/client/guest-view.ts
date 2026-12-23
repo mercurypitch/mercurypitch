@@ -21,6 +21,8 @@ const CONFIRM_MS = 3000
 const PLAYED_ROWS = 8
 /** How long this phone's own score stays up after its song. */
 const SCORED_MS = 25000
+/** A narrow splash: on a phone the song's name stands beside the orb. */
+const SPLASH = 0.35
 
 const ICON_ATTRS =
   'viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"'
@@ -165,7 +167,7 @@ function renderScored(state: PublicState): void {
     scored = { item: fresh, until: Date.now() + SCORED_MS }
     window.setTimeout(renderParty, SCORED_MS + 50)
   }
-  if (scoredOrb === null) scoredOrb = createScoreOrb(byId('scored-orb'))
+  if (scoredOrb === null) scoredOrb = createScoreOrb(byId('scored-orb'), SPLASH)
   if (scored !== null && Date.now() >= scored.until) scored = null
   byId('scored').hidden = scored === null
   if (scored === null) {
@@ -337,7 +339,8 @@ export function renderSetList(): void {
   const songs = setList(phone.party)
   setText('gone-title', songs.length === 0 ? 'Party over' : 'Good night')
   const best = bestOf(songs.filter(isMine))
-  if (myBestOrb === null) myBestOrb = createScoreOrb(byId('my-best-orb'))
+  if (myBestOrb === null)
+    myBestOrb = createScoreOrb(byId('my-best-orb'), SPLASH)
   byId('my-best').hidden = best === null
   if (best !== null) {
     setText('my-best-title', displayTitle(best.title))

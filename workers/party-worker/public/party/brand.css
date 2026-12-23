@@ -200,13 +200,26 @@
 .orb.is-top .orb-light {
   background:
     radial-gradient(
-      62% 34% at 50% 4%,
-      rgba(255, 206, 120, 0.62),
+      56% 15% at 50% 4%,
+      rgba(255, 206, 120, 0.9),
       rgba(255, 206, 120, 0)
     ),
     radial-gradient(
       45% 24% at 58% 100%,
       rgba(88, 166, 255, 0.55),
+      rgba(88, 166, 255, 0)
+    );
+}
+.orb.is-none .orb-light {
+  background:
+    radial-gradient(
+      48% 26% at 38% 14%,
+      rgba(255, 255, 255, 0.3),
+      rgba(255, 255, 255, 0)
+    ),
+    radial-gradient(
+      45% 24% at 58% 100%,
+      rgba(88, 166, 255, 0.15),
       rgba(88, 166, 255, 0)
     );
 }
@@ -280,7 +293,7 @@
     transform: scale(1);
   }
   60% {
-    opacity: 0.7;
+    opacity: 0.2;
   }
   100% {
     opacity: 0;
@@ -320,18 +333,31 @@
   left: 2%;
   background: radial-gradient(
     closest-side,
-    rgba(6, 3, 16, 0.66),
-    rgba(6, 3, 16, 0.58) 58%,
-    rgba(6, 3, 16, 0)
+    rgba(6, 20, 54, 0.76),
+    rgba(6, 20, 54, 0.7) 45%,
+    rgba(6, 20, 54, 0.34) 74%,
+    rgba(6, 20, 54, 0)
   );
 }
 .orb-value {
-  font-size: 0.3em;
+  font-size: 0.27em;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
   color: #ffd9a0;
   text-shadow: 0 0.015em 0.05em rgba(6, 3, 16, 0.7);
+}
+.orb.is-top .orb-value {
+  animation: orb-pop 0.55s ease-out;
+}
+@keyframes orb-pop {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.12);
+  }
 }
 .orb.is-none .orb-value {
   color: #f4ecff;
@@ -349,6 +375,7 @@
 @media (prefers-reduced-motion: reduce) {
   .orb-wave,
   .orb.is-top .orb-glow,
+  .orb.is-top .orb-value,
   .orb.is-top .orb-rings i {
     animation: none;
   }
