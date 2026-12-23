@@ -54,6 +54,7 @@ vi.mock('@/lib/voice-session', () => ({
         return Promise.resolve({ ok: true } as OpenResult)
       },
       probe: (): Promise<ProbeResult> => Promise.resolve('ok' as ProbeResult),
+      roomLevel: (): number => 0,
       arm: (): void => {},
       record: (): Promise<PitchFrame[]> =>
         mic.takesEnd

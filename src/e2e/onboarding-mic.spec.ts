@@ -71,6 +71,23 @@ const micStart = (page: import('@playwright/test').Page) =>
   page.getByRole('button', { name: /Allow microphone|Start listening/ })
 
 /**
+ * The same singer at arm's length from a phone: about 0.02 RMS, where a loud
+ * voice is 0.1 and more. Turned down in the page, so the file and the flags
+ * stay every other case's.
+ */
+const FAR_FROM_THE_PHONE = () => {
+  const open = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+  navigator.mediaDevices.getUserMedia = async (constraints) => {
+    const context = new AudioContext()
+    const quiet = new GainNode(context, { gain: 0.065 })
+    const out = context.createMediaStreamDestination()
+    context.createMediaStreamSource(await open(constraints)).connect(quiet)
+    quiet.connect(out)
+    return out.stream
+  }
+}
+
+/**
  * Two voiceprints already on this device, as a visitor who has done
  * this before would have. Written straight to the local store — the
  * point under test is what the fork SAYS about them, and taking three
@@ -128,6 +145,25 @@ test.describe('First Light with a microphone', () => {
 
     // And the frequency is reported alongside, not just a bare name.
     await expect(beat(page, 'first-light')).toContainText(/Hz/)
+  })
+
+  // The take used to wait for a voice well over the first 0.6 s on the mic.
+  // Somebody singing by then had set that bar themselves, and never passed it.
+  test('beat 2 hears somebody already singing softly as the mic opens', async ({
+    page,
+  }) => {
+    await page.addInitScript(FAR_FROM_THE_PHONE)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+
+    await page.getByRole('button', { name: 'Sing one note' }).click()
+    await micStart(page).click()
+
+    const heading = beat(page, 'first-light').locator('h1')
+    await expect(heading).toContainText("whenever you're ready")
+    // One held note's worth of waiting, and room for a slow machine.
+    await expect(heading).toContainText('Hold it', { timeout: 6000 })
+    await expect(heading).toContainText(TONE_NOTE, { timeout: 10000 })
   })
 
   test('the Fork asks one question, and "Not now" reaches the four questions and then the Map without a voiceprint', async ({

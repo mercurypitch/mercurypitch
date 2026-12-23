@@ -20,6 +20,8 @@ const fake = vi.hoisted(() => ({
   closedContexts: 0,
   streams: 0,
   disposedStreams: 0,
+  /** The loudest the input is while it is probed. */
+  loudest: 0.1,
 }))
 
 vi.mock('./mic-manager', () => ({
@@ -47,7 +49,7 @@ vi.mock('./pitch-f0-stream', () => ({
     return {
       startTask: () => undefined,
       takeFrames: () => [],
-      maxLevel: () => 0.1,
+      maxLevel: () => fake.loudest,
       latestLevel: () => 0,
       latest: () => null,
       latestSmoothed: () => null,
@@ -80,6 +82,7 @@ beforeEach(() => {
   fake.closedContexts = 0
   fake.streams = 0
   fake.disposedStreams = 0
+  fake.loudest = 0.1
   vi.stubGlobal('AudioContext', FakeAudioContext)
   vi.useFakeTimers()
 })
@@ -119,6 +122,29 @@ describe('createVoiceSession', () => {
     // Assert
     await expect(probing).resolves.toBe('no-session')
     expect(running()).toEqual({ contexts: 0, streams: 0 })
+  })
+
+  it('keeps how loud the room was, from the last probe or switch of input', async () => {
+    // Arrange
+    const session = await opened()
+    expect(session.roomLevel()).toBe(0)
+
+    // Act
+    fake.loudest = 0.012
+    const probing = session.probe()
+    await vi.advanceTimersByTimeAsync(2_000)
+    await probing
+    const kitchen = session.roomLevel()
+    fake.loudest = 0.002
+    const switching = session.useDevice('usb')
+    await vi.advanceTimersByTimeAsync(0)
+    fake.grant?.()
+    await vi.advanceTimersByTimeAsync(2_000)
+    await switching
+
+    // Assert
+    expect(kitchen).toBe(0.012)
+    expect(session.roomLevel()).toBe(0.002)
   })
 
   it('builds nothing and lets go when it closes during an input switch', async () => {
