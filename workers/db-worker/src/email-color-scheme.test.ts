@@ -126,6 +126,7 @@ async function preview(id: string): Promise<string> {
 const ORIGINS: MailOrigins = {
   appOrigin: 'https://mercurypitch.com',
   assetOrigin: 'https://mercurypitch.com',
+  sender: undefined,
 }
 
 const item = {

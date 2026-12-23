@@ -9,7 +9,11 @@ import { renderNewsletterIssue } from './email-newsletter'
 // was built from.
 const APP = 'https://app.test'
 const PICTURES = 'https://pictures.test'
-const ORIGINS: MailOrigins = { appOrigin: APP, assetOrigin: PICTURES }
+const ORIGINS: MailOrigins = {
+  appOrigin: APP,
+  assetOrigin: PICTURES,
+  sender: undefined,
+}
 const UNSUBSCRIBE = 'https://api.test/api/newsletter/unsubscribe?t=u1.sig'
 
 // Made up, and plainly so: the real name and address are the deploy's

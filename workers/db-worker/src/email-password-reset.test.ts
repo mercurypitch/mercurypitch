@@ -8,7 +8,11 @@ import { renderPasswordReset } from './email-password-reset'
 // was built from.
 const APP = 'https://app.test'
 const PICTURES = 'https://pictures.test'
-const ORIGINS: MailOrigins = { appOrigin: APP, assetOrigin: PICTURES }
+const ORIGINS: MailOrigins = {
+  appOrigin: APP,
+  assetOrigin: PICTURES,
+  sender: undefined,
+}
 const RESET_URL = `${APP}/#/reset-password?token=t0k`
 
 const reset = (

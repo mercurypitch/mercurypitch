@@ -138,6 +138,7 @@ describe('what a sent mail logs', () => {
   const ORIGINS = {
     appOrigin: 'https://app.example.test',
     assetOrigin: 'https://assets.example.test',
+    sender: undefined,
   }
   const ITEMLESS = {
     ...ORIGINS,
@@ -265,6 +266,7 @@ describe('what a mail Resend refuses logs', () => {
     await sendPasswordReset(CFG, TO, {
       appOrigin: 'https://app.example.test',
       assetOrigin: 'https://assets.example.test',
+      sender: undefined,
       resetUrl: 'https://app.example.test/#/reset-password?token=t',
       ttlHours: 1,
     })
@@ -289,6 +291,7 @@ describe('what a mail Resend refuses logs', () => {
     await sendPasswordReset(CFG, TO, {
       appOrigin: 'https://app.example.test',
       assetOrigin: 'https://assets.example.test',
+      sender: undefined,
       resetUrl: 'https://app.example.test/#/reset-password?token=t',
       ttlHours: 1,
     })

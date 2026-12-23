@@ -109,6 +109,8 @@ test('the deploy hands the worker all four, and no other step reads a value', ()
     Object.fromEntries(NAMES.map((name) => [name, `\${{ secrets.${name} }}`])),
   )
   assert.deepEqual(deploy.with.vars.trim().split('\n'), NAMES)
+  // The action drops `vars` when the command has a --var of its own.
+  assert.doesNotMatch(deploy.with.command, /--var/)
 
   const value = /\$\{\{\s*secrets\.PUBLIC_COMPANY_\w+\s*\}\}/g
   for (const workflow of readdirSync(WORKFLOWS)) {

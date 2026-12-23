@@ -9,7 +9,11 @@ import { MAIL_ART, MONO, WORDMARK_PATH } from './email-layout'
 // was built from.
 const APP = 'https://app.test'
 const PICTURES = 'https://pictures.test'
-const ORIGINS: MailOrigins = { appOrigin: APP, assetOrigin: PICTURES }
+const ORIGINS: MailOrigins = {
+  appOrigin: APP,
+  assetOrigin: PICTURES,
+  sender: undefined,
+}
 
 // Made up, and plainly so: the real name and address are the deploy's
 // PUBLIC_COMPANY_* repository secrets, never committed.

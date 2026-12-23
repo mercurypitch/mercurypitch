@@ -410,7 +410,7 @@ describe('the pictures a mail points at', () => {
     const html = documentHtml(
       'Subject',
       'Preheader',
-      { appOrigin: DEV, assetOrigin: DEV },
+      { appOrigin: DEV, assetOrigin: DEV, sender: undefined },
       [],
       'Reason',
     )

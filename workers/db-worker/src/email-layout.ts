@@ -26,8 +26,9 @@ export interface MailOrigins {
   appOrigin: string
   assetOrigin: string
   /** The legal name and postal address the footer prints (mailSender in
-   *  email.ts). Unset, the footer leaves that line out. */
-  sender?: MailSender
+   *  email.ts). Undefined, the footer leaves that line out. The key itself is
+   *  required, so that a new mail cannot forget its sender. */
+  sender: MailSender | undefined
 }
 
 // ── pictures ─────────────────────────────────────────────────────────

@@ -10,7 +10,11 @@ import { parseVoiceprintHint } from './signup-hint'
 // was built from.
 const APP = 'https://app.test'
 const PICTURES = 'https://pictures.test'
-const ORIGINS: MailOrigins = { appOrigin: APP, assetOrigin: PICTURES }
+const ORIGINS: MailOrigins = {
+  appOrigin: APP,
+  assetOrigin: PICTURES,
+  sender: undefined,
+}
 const VERIFY_URL = 'https://api.test/api/auth/verify-email?token=t0k&returnTo=x'
 
 const SINATRA = parseVoiceprintHint({
