@@ -53,6 +53,8 @@ const EN = {
 
   // ── The list of songs ──
   selectSong: 'Select a Song',
+  // The cross in the corner of the list, and of the track picker: its name.
+  close: 'Close',
   // The songs the player imported, then the app's library.
   imported: 'Imported MIDI',
   library: 'Library',

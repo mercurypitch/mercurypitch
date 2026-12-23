@@ -41,6 +41,7 @@ export const MidiSongSelectModal: Component<MidiSongSelectModalProps> = (
           <h3>{MIDI_PICKER.selectSong}</h3>
           <button
             class={`${props.prefix}-modal-close`}
+            aria-label={MIDI_PICKER.close}
             onClick={() => props.onClose()}
           >
             <CloseIcon />

@@ -44,6 +44,7 @@ export const MidiTrackPickerModal: Component<MidiTrackPickerModalProps> = (
           <h3>{MIDI_PICKER.chooseTracksFor({ song: props.song().name })}</h3>
           <button
             class={`${props.prefix}-modal-close`}
+            aria-label={MIDI_PICKER.close}
             onClick={() => props.onClose()}
           >
             <CloseIcon />

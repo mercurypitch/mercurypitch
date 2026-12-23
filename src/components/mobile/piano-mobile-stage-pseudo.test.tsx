@@ -156,6 +156,6 @@ describe("the phone Piano stage's sheets in the pseudo-language", () => {
     const root = stage({ picker: pickerAt({ trackModalSong: () => song }) })
     setAppLocale('en-XA')
 
-    expect(swept(root, ['Canon in D', 'Melody', 'Flute'])).toEqual([22, []])
+    expect(swept(root, ['Canon in D', 'Melody', 'Flute'])).toEqual([23, []])
   })
 })
