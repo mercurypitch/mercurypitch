@@ -40,7 +40,7 @@ Build the app against the real workers. This is a different build from the
 default e2e one, which disables the API and mocks signaling:
 
 ```bash
-npx cross-env VITE_API_BASE_URL=http://localhost:8788 VITE_JAM_SIGNALING_URL=http://localhost:8787/api/jam VITE_GOOGLE_ADS_TAG_ID= VITE_GA4_MEASUREMENT_ID= npx vite build
+npx cross-env VITE_API_BASE_URL=http://localhost:8788 VITE_JAM_SIGNALING_URL=http://localhost:8787/api/jam VITE_E2E_LAB_ACCESS=1 VITE_GOOGLE_ADS_TAG_ID= VITE_GA4_MEASUREMENT_ID= npx vite build
 ```
 
 Serve it, and start both workers. The two wranglers need **different
@@ -75,6 +75,10 @@ npx playwright test -c playwright.devices.config.ts
 - **`ALLOWED_ORIGINS` on the jam worker.** It Origin-gates POST and WS
   upgrades, so without the flag room creation fails as CORS.
 - **The app origin must match that flag.** Port 3002 in both places.
+- **`VITE_E2E_LAB_ACCESS=1` in the build.** A production page keeps its
+  console quiet (`src/lib/quiet-console.ts`), and `device-sync` reads the
+  route from the console. Without the flag the song arrives, and the test
+  fails at `[sync] route to peer: direct`.
 - **Sign-in is rate limited, and rightly.** Ten logins per five minutes per
   IP, five registrations. The specs use two fixed accounts and log in
   rather than registering, which costs three logins a run — so three runs

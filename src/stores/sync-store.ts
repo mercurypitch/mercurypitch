@@ -33,7 +33,7 @@ import type { BundleReceiver, BundleSender, SyncWireMessage, } from '@/lib/sync/
 import { isSyncWireMessage, receiveBundleOverWire, sendBundleOverWire, } from '@/lib/sync/sync-protocol'
 import { SYNC_SESSION, SYNC_SESSION_ENGLISH, } from '@/lib/sync/sync-session.messages'
 import type { SyncFailure, SyncReason } from '@/lib/sync/sync-words'
-import { failureFrom, failureOnWire, syncFailure, syncFailureLine, syncTitle, } from '@/lib/sync/sync-words'
+import { failureFrom, failureOnWire, saidOfTheOther, syncFailure, syncFailureLine, syncTitle, } from '@/lib/sync/sync-words'
 import { showNotification } from '@/stores/notifications-store'
 import type { SyncSummaryActivity } from '@/stores/sync-ui-store'
 import { registerSyncUiLifecycle, setSyncSessionLive, setSyncSummary, syncModalOpen, } from '@/stores/sync-ui-store'
@@ -341,6 +341,20 @@ async function announceSelf(peerId: string): Promise<void> {
   })
 }
 
+/**
+ * Tell the far device how much room there is here now.
+ *
+ * The hello says it once, as the channel opens. Songs arrive after that,
+ * and some are removed because our own refusal asked for room, so without
+ * this the far device goes on refusing by a number that is long gone.
+ */
+async function sayRoom(): Promise<void> {
+  const room = await ownRoom()
+  if (room === null || activePeerId === null) return
+  setSyncOwnRoom(room)
+  peer?.sendControl(activePeerId, { type: 'sync-room', ...room })
+}
+
 let peer: SyncPeer | null = null
 let activePeerId: string | null = null
 let activeSender: BundleSender | null = null
@@ -495,6 +509,13 @@ function ensurePeer(): SyncPeer {
         if (!syncModalOpen() && syncState() !== 'idle') armIdleStop()
         return
       }
+      if (msg.type === 'sync-room') {
+        const { freeBytes, quota } = msg
+        // Nobody vouches for a frame's values, and one that is no number
+        // would let every song through, or none.
+        if (Number.isFinite(freeBytes)) setSyncPeerRoom({ freeBytes, quota })
+        return
+      }
       if (msg.type === 'sync-preparing') {
         // No `syncBusy` here, deliberately: this device is not busy, it is
         // waiting. Setting it would make `handleIncomingOffer` refuse the
@@ -586,18 +607,23 @@ function clearWaitingError(): void {
   if (code === 'nobodyJoined' || code === 'notBack') setSyncFailed(null)
 }
 
-/** Poll until signaling has answered with an id, or give up. */
+/**
+ * Poll until signaling has answered with an id, or give up. A session that
+ * was closed meanwhile gets no answer, and nobody waits for one.
+ */
 async function waitFor(
   read: () => string | null,
+  mine: number,
   timeoutMs = 12_000,
 ): Promise<string | null> {
   const end = Date.now() + timeoutMs
-  for (;;) {
+  while (mine === generation) {
     const value = read()
     if (value !== null && value !== '') return value
     if (Date.now() >= end) return null
     await new Promise((resolve) => setTimeout(resolve, 100))
   }
+  return null
 }
 
 /**
@@ -637,8 +663,12 @@ export async function startSyncReceive(): Promise<string | null> {
   // and one that cannot.
   void requestPersistentStorage().then(() => refreshOwnRoom())
   void refreshOwnRoom()
+  const mine = generation
   await p.createRoom(syncDeviceLabel())
-  const roomId = await waitFor(() => p.getRoomId())
+  const roomId = await waitFor(() => p.getRoomId(), mine)
+  // Closed while it was opening, and another may have been started since:
+  // what is on the screen now is not this one's to touch.
+  if (mine !== generation) return null
   if (roomId === null) {
     // Torn down rather than left half-open: the room may yet arrive on a
     // slow link, and a code the UI never showed is a room nobody can
@@ -675,8 +705,11 @@ export async function startSyncSend(roomId: string): Promise<boolean> {
   // Start naming unhashed songs while the devices find each other: the
   // send list shows once they have, and it lists only named songs as ready.
   void initSessionStore().then(() => repairMissingSongIdentities())
+  const mine = generation
   await p.joinRoom(code, syncDeviceLabel())
-  const peerId = await waitFor(() => p.getPeerId())
+  const peerId = await waitFor(() => p.getPeerId(), mine)
+  // As in `startSyncReceive`: a join given up has no say in the next one.
+  if (mine !== generation) return false
   if (peerId === null) {
     if (syncFailed() === null) setSyncFailed(syncFailure('noAnswer'))
     setSyncState('idle')
@@ -903,12 +936,18 @@ export async function sendSongToPeer(sessionId: string): Promise<SendResult> {
       return 'already'
     } else {
       const { message, why } = outcome
-      upsertTransfer(fileHash, { status: 'failed', message, why })
-      if (!closing) {
+      const failure = saidOfTheOther(
+        { message, why },
+        peerDevice() ?? undefined,
+      )
+      // A session that is over has no rows left, and has said why it ended,
+      // or was closed by the person who would read this.
+      if (mine === generation) {
+        upsertTransfer(fileHash, { status: 'failed', ...failure })
         showNotification(
           SYNC_SESSION.notSent({
             title: syncTitle({ title }),
-            why: syncFailureLine(outcome),
+            why: syncFailureLine(failure),
           }),
           'error',
         )
@@ -919,11 +958,15 @@ export async function sendSongToPeer(sessionId: string): Promise<SendResult> {
     }
   } catch (err) {
     const failure = failureFrom(err, 'notPacked')
-    upsertTransfer(fileHash, { status: 'failed', ...failure })
     // Packing threw. Whatever the far side is showing, it is no longer
     // true — and it is the one thing it cannot work out for itself.
     cancel(failure)
-    if (!closing) showNotification(syncFailureLine(failure), 'error')
+    // Closing the session stops a pack too, a slice later than it is
+    // closed. By then the same song may have a row in the next one.
+    if (mine === generation) {
+      upsertTransfer(fileHash, { status: 'failed', ...failure })
+      showNotification(syncFailureLine(failure), 'error')
+    }
     return 'song-failed'
   } finally {
     // Only if this job still owns the session — see `generation`.
@@ -1051,14 +1094,17 @@ function handleIncomingOffer(manifest: unknown): void {
   if (syncRole() !== 'receive') return
   if (!isReadableManifest(manifest)) {
     // A manifest this build cannot read — newer app on the other side.
+    const unreadable = syncFailure('unreadable')
     p.sendControl(from, {
       type: 'sync-failed',
       fileHash:
         typeof manifest === 'object' && manifest !== null
           ? String((manifest as PortableBundleManifest).song?.fileHash ?? '')
           : '',
-      ...syncFailure('unreadable'),
+      ...unreadable,
     })
+    // The row that said it was being prepared, by whatever hash.
+    failPreparingRows(unreadable)
     return
   }
   if (activeReceiver !== null || syncBusy()) {
@@ -1104,6 +1150,8 @@ function handleIncomingOffer(manifest: unknown): void {
       if (outcome.outcome === 'imported') {
         // They sent it, so they have it — and now so do we.
         notePeerHasSong(fileHash)
+        // Before the next song is judged by the room there was for this one.
+        void sayRoom()
         const mbps =
           elapsedMs > 0 ? bytes / (1024 * 1024) / (elapsedMs / 1000) : 0
         upsertTransfer(fileHash, { status: 'done', ratio: 1, elapsedMs, mbps })
@@ -1118,8 +1166,10 @@ function handleIncomingOffer(manifest: unknown): void {
         upsertTransfer(fileHash, { status: 'already', ratio: 1 })
       } else {
         const { message, why } = outcome
-        upsertTransfer(fileHash, { status: 'failed', message, why })
-        if (!closing) {
+        // As on the sending side. What was saved of the song is taken back
+        // first, so this comes well after the session is over.
+        if (mine === generation) {
+          upsertTransfer(fileHash, { status: 'failed', message, why })
           showNotification(
             SYNC_SESSION.notReceived({
               title: syncTitle({ title }),
@@ -1177,8 +1227,8 @@ function resetSync(notice: SyncFailure | null): void {
   if (notice !== null) {
     setSyncFailed(notice)
   }
-  // The aborted transfers resolve a microtask later; by then their
-  // "it failed" notifications would be about a thing the user chose.
+  // Leaving the room tells of the peer that left and the room that closed,
+  // which is no news to the person who closed it.
   queueMicrotask(() => {
     closing = false
   })
@@ -1251,6 +1301,12 @@ function armIdleStop(): void {
  * the exposure the rest of the way.
  */
 const SYNC_ORPHAN_GRACE_MS = 45_000
+
+/**
+ * How often a connected device says how much room it has. Somebody who was
+ * asked to free some space walks back to the other device meanwhile.
+ */
+const SYNC_ROOM_PING_MS = 10_000
 
 /**
  * How often an open dialog tells the far device somebody is here.
@@ -1363,6 +1419,14 @@ createRoot(() => {
     } else if (!syncModalOpen() && syncState() !== 'idle') {
       armIdleStop()
     }
+  })
+
+  // The dialog may be closed: that is how a singer gets to the library, to
+  // remove the songs that take the room.
+  createEffect(() => {
+    if (syncState() !== 'connected') return
+    const beat = setInterval(() => void sayRoom(), SYNC_ROOM_PING_MS)
+    onCleanup(() => clearInterval(beat))
   })
 
   // The other half of the idle rule. Our countdown can only see OUR

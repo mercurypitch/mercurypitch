@@ -89,6 +89,14 @@ export type SyncWireMessage =
    */
   | { type: 'sync-active' }
   /**
+   * How much room the device has now, said again while the pair is up.
+   *
+   * The hello's figure goes out of date: each song that arrives takes some,
+   * and a song refused for want of room asks the person to make some. A
+   * build that predates this frame keeps to its hello's figure, as before.
+   */
+  | { type: 'sync-room'; freeBytes: number; quota: number }
+  /**
    * "I have started packing a song for you."
    *
    * `sync-offer` cannot be sent until the bundle exists, because it
@@ -605,6 +613,7 @@ export function isSyncWireMessage(
     [
       'sync-hello',
       'sync-active',
+      'sync-room',
       'sync-preparing',
       'sync-cancelled',
       'sync-offer',

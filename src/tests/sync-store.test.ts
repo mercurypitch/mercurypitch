@@ -8,6 +8,8 @@ import type { SyncPeerCallbacks } from '@/lib/sync/sync-peer'
 
 const peerMock = vi.hoisted(() => ({
   handlers: null as SyncPeerCallbacks | null,
+  /** How many peers were made. Only the newest one's signaling answers. */
+  made: 0,
   roomId: 'ABCD2345' as string | null,
   peerId: 'peer-1' as string | null,
   connection: { getStats: async () => new Map() } as unknown,
@@ -26,6 +28,8 @@ const peerMock = vi.hoisted(() => ({
 vi.mock('@/lib/sync/sync-peer', () => ({
   createSyncPeer: (cb: SyncPeerCallbacks) => {
     peerMock.handlers = cb
+    peerMock.made += 1
+    const mine = peerMock.made
     return {
       createRoom: peerMock.createRoom,
       joinRoom: peerMock.joinRoom,
@@ -34,8 +38,8 @@ vi.mock('@/lib/sync/sync-peer', () => ({
       sendControl: peerMock.sendControl,
       channelTo: peerMock.channelTo,
       connectionTo: () => peerMock.connection,
-      getRoomId: () => peerMock.roomId,
-      getPeerId: () => peerMock.peerId,
+      getRoomId: () => (mine === peerMock.made ? peerMock.roomId : null),
+      getPeerId: () => (mine === peerMock.made ? peerMock.peerId : null),
     }
   },
 }))
@@ -81,14 +85,17 @@ const wake = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/platform', () => ({ platform: { keepAwake: wake } }))
 
+const storage = vi.hoisted(() => ({
+  estimate: { quota: 1e9, usage: 0 } as { quota: number; usage: number } | null,
+}))
 vi.mock('@/db/durable-write', () => ({
-  storageEstimate: () => Promise.resolve({ quota: 1e9, usage: 0 }),
+  storageEstimate: () => Promise.resolve(storage.estimate),
 }))
 vi.mock('@/db/persistent-storage', () => ({
   requestPersistentStorage: () => Promise.resolve(true),
 }))
 
-import { clearFinishedTransfers, enqueueSongs, estimatePackedBytes, sendSongToPeer, startSyncReceive, startSyncSend, stopQueue, stopSync, syncBusy, syncError, syncPeerLabel, syncPeerRoom, syncPeerSongs, syncQueue, syncRole, syncState, syncTransfers, } from '@/stores/sync-store'
+import { clearFinishedTransfers, enqueueSongs, estimatePackedBytes, sendSongToPeer, startSyncReceive, startSyncSend, stopQueue, stopSync, syncBusy, syncError, syncOwnRoom, syncPeerLabel, syncPeerRoom, syncPeerSongs, syncQueue, syncRole, syncRoomId, syncState, syncTransfers, } from '@/stores/sync-store'
 import { closeSyncModal, openSyncModal, syncSummary, syncSummaryLabel, } from '@/stores/sync-ui-store'
 import type { UvrSession } from '@/stores/uvr-store'
 
@@ -107,6 +114,7 @@ beforeEach(async () => {
   uvr.session = { id: 's1', fileHash: 'hash-1' }
   uvr.byId = null
   uvr.all = []
+  storage.estimate = { quota: 1e9, usage: 0 }
   route.awaitDirectRoute.mockResolvedValue('direct')
   // `clearAllMocks` forgets calls but keeps implementations, so anything
   // a test points at a different answer has to be pointed back by hand.
@@ -268,6 +276,69 @@ const preparing = {
   title: 'Far Song',
 }
 
+describe('the room a device has, said again', () => {
+  const room = (freeBytes: unknown) => ({
+    type: 'sync-room',
+    freeBytes,
+    quota: 16e6,
+  })
+  const roomsSaid = () =>
+    framesSent().filter((frame) => frame.type === 'sync-room')
+
+  it('REQ-SYNC-038: takes a song once the far device has made room for it', async () => {
+    uvr.session = bigSong
+    await connect()
+    peerMock.handlers?.onControl('peer-1', {
+      type: 'sync-hello',
+      label: 'Living room TV',
+      freeBytes: 1e6,
+      quota: 16e6,
+    })
+    await sendSongToPeer('s1')
+    expect(bundle.buildPortableBundle).not.toHaveBeenCalled()
+    expect(syncTransfers()[0]?.message).toContain(
+      'Free some space over there and try again.',
+    )
+
+    // Which the person did. What the hello said is no longer so.
+    peerMock.handlers?.onControl('peer-1', room(12e6))
+    await sendSongToPeer('s1')
+    expect(bundle.buildPortableBundle).toHaveBeenCalledTimes(1)
+  })
+
+  it('believes nothing that is not a number', async () => {
+    await connect()
+    peerMock.handlers?.onControl('peer-1', room(3e6))
+    for (const said of [undefined, null, '9000000', NaN]) {
+      peerMock.handlers?.onControl('peer-1', room(said))
+    }
+    expect(syncPeerRoom()).toEqual({ freeBytes: 3e6, quota: 16e6 })
+  })
+
+  it('REQ-SYNC-038: says its own while the pair is up, the dialog open or not', async () => {
+    vi.useFakeTimers()
+    await connect()
+    await vi.advanceTimersByTimeAsync(0)
+    peerMock.sendControl.mockClear()
+
+    storage.estimate = { quota: 16e6, usage: 4e6 }
+    await vi.advanceTimersByTimeAsync(10_000)
+    // A tenth of the allowance is kept back, as in the hello.
+    expect(roomsSaid()).toEqual([room(10.4e6)])
+    expect(syncOwnRoom()).toEqual({ freeBytes: 10.4e6, quota: 16e6 })
+
+    // A browser that will not say has said nothing, and not "none".
+    storage.estimate = null
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(roomsSaid()).toHaveLength(1)
+
+    storage.estimate = { quota: 16e6, usage: 0 }
+    stopSync()
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(roomsSaid()).toHaveLength(1)
+  })
+})
+
 describe('telling the receiver a song is being packed', () => {
   it('announces before it starts packing, not after', async () => {
     uvr.session = bigSong
@@ -361,6 +432,26 @@ describe('telling the receiver a song is being packed', () => {
     expect(syncTransfers()[0]?.status).toBe('transferring')
   })
 
+  it('REQ-SYNC-041: closes the row of a song this app is too old to read', async () => {
+    await connect()
+    peerMock.handlers?.onControl('peer-1', preparing)
+    peerMock.handlers?.onControl('peer-1', {
+      type: 'sync-offer',
+      manifest: { ...manifest, version: 99 },
+    })
+
+    // It said "being prepared" for as long as the session lived.
+    expect(
+      syncTransfers().map((row) => [row.title, row.status, row.message]),
+    ).toEqual([
+      [
+        'Far Song',
+        'failed',
+        'The receiving device could not read the song. It may need an app update.',
+      ],
+    ])
+  })
+
   it('closes the row when the packing device leaves', async () => {
     await connect()
     peerMock.handlers?.onControl('peer-1', preparing)
@@ -371,6 +462,108 @@ describe('telling the receiver a song is being packed', () => {
     // closing it by hand it waits for ever.
     expect(syncTransfers()[0]?.status).toBe('failed')
     expect(syncTransfers()[0]?.message).toContain('left')
+  })
+})
+
+describe('a session that was closed', () => {
+  /** A promise that ends when the test says. */
+  function pending(): { wait: Promise<never>; fail: () => void } {
+    let fail = (): void => undefined
+    const wait = new Promise<never>((_resolve, reject) => {
+      fail = () => reject(new Error('Stopped.'))
+    })
+    return { wait, fail }
+  }
+  /** Long enough for what a closed session leaves behind to come out. */
+  const later = (): Promise<void> =>
+    new Promise((resolve) => setTimeout(resolve))
+
+  it('REQ-SYNC-039: has no say in the next one it joins', async () => {
+    vi.useFakeTimers()
+    peerMock.peerId = null
+    const givenUp = startSyncSend('ABCD2345')
+    await vi.advanceTimersByTimeAsync(1_000)
+    stopSync()
+
+    peerMock.peerId = 'peer-1'
+    expect(await startSyncSend('EFGH6789')).toBe(true)
+    peerMock.handlers?.onChannelReady('peer-1', 'Computer')
+    await vi.advanceTimersByTimeAsync(13_000)
+
+    // It used to say "No answer for that code" and drop the live session.
+    expect(await givenUp).toBe(false)
+    expect([syncState(), syncError(), syncRoomId()]).toEqual([
+      'connected',
+      null,
+      'EFGH6789',
+    ])
+  })
+
+  it('REQ-SYNC-039: has no say in the next one it opens', async () => {
+    vi.useFakeTimers()
+    peerMock.roomId = null
+    const givenUp = startSyncReceive()
+    await vi.advanceTimersByTimeAsync(1_000)
+    stopSync()
+
+    peerMock.roomId = 'EFGH6789'
+    await connect()
+    await vi.advanceTimersByTimeAsync(13_000)
+
+    expect(await givenUp).toBeNull()
+    expect([syncState(), syncError(), syncRoomId()]).toEqual([
+      'connected',
+      null,
+      'EFGH6789',
+    ])
+  })
+
+  it('REQ-SYNC-040: says nothing of the song it was packing, here or in the next', async () => {
+    const first = pending()
+    bundle.buildPortableBundle.mockReturnValueOnce(first.wait)
+    await connect()
+    const sending = sendSongToPeer('s1')
+    await vi.waitFor(() =>
+      expect(bundle.buildPortableBundle).toHaveBeenCalledTimes(1),
+    )
+    stopSync()
+
+    // The same song again, over a new session, before the first one ends.
+    const second = pending()
+    bundle.buildPortableBundle.mockReturnValueOnce(second.wait)
+    await connect()
+    const again = sendSongToPeer('s1')
+    await vi.waitFor(() =>
+      expect(bundle.buildPortableBundle).toHaveBeenCalledTimes(2),
+    )
+    first.fail()
+    await sending
+
+    expect(notes.showNotification).not.toHaveBeenCalled()
+    expect(syncTransfers()[0]?.status).toBe('packing')
+
+    // This one's own failure is said.
+    second.fail()
+    await again
+    expect(syncTransfers()[0]?.status).toBe('failed')
+    expect(notes.showNotification).toHaveBeenCalledTimes(1)
+  })
+
+  it('REQ-SYNC-040: says nothing of the song that was arriving', async () => {
+    const taken = pending()
+    bundle.importPortableBundle.mockReturnValueOnce(taken.wait)
+    await connect()
+    peerMock.handlers?.onControl('peer-1', { type: 'sync-offer', manifest })
+    await vi.waitFor(() =>
+      expect(bundle.importPortableBundle).toHaveBeenCalledTimes(1),
+    )
+    stopSync()
+    // What was saved of it is taken back first.
+    await later()
+    taken.fail()
+    await later()
+
+    expect(notes.showNotification).not.toHaveBeenCalled()
   })
 })
 
