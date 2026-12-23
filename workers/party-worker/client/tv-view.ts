@@ -15,12 +15,14 @@ import type { ScoreSky } from './score-sky'
 import { createScoreSky } from './score-sky'
 import type { TvSession } from './tv-session'
 import { renderBigCode } from './tv-session'
+import type { WaitingCard } from './tv-waiting'
 import type { VoicePrint } from './voice-print'
 
 export type Screen =
   | 'loading'
   | 'welcome'
   | 'idle'
+  | 'waiting'
   | 'intro'
   | 'playing'
   | 'score'
@@ -59,16 +61,20 @@ export interface TvView {
   stuck: boolean
   notice: string
   introLine: string
-  /** How much of a phone's song is here, 0 to 1; null while none of it is. */
-  arriving(itemId: string): number | null
+  /** The next song, still on its singer's phone. */
+  waiting: WaitingCard | null
+  /** A phone's song that doesn't come through. */
+  isStuck(itemId: string): boolean
   /** The singer's voice through a song, where this page heard it. */
   print(itemId: string): VoicePrint | null
 }
 
 const QUEUE_ROWS = 8
 
-const ICON_PHONE =
-  '<svg class="on-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Still on the phone"><rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M12 18h.01" /></svg>'
+const phoneIcon = (kind: string, label: string): string =>
+  `<svg class="${kind}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${label}"><rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M12 18h.01" /></svg>`
+const ICON_PHONE = phoneIcon('on-phone', 'Still on the phone')
+const ICON_STUCK = phoneIcon('on-phone is-stuck', 'Can’t reach the phone')
 
 const ICON_MIC =
   '<svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v4" /></svg>'
@@ -90,19 +96,8 @@ function joinTitle(view: TvView): string {
     : 'Scan to add the first song'
 }
 
-/** The stage is free, and the first song waiting is still on a phone. */
-function arrivalLine(view: TvView): string {
-  const next = view.party === null ? undefined : view.party.queue[0]
-  if (next === undefined) return ''
-  if (next.arrival === 'missing') return `Waiting for ${next.guestName}’s phone`
-  const share = view.arriving(next.id)
-  const percent = share === null ? '' : ` ${Math.round(share * 100)}%`
-  return `Getting ${next.guestName}’s song${percent}`
-}
-
 /** The small line above the headline. */
 function joinCount(view: TvView): string {
-  if (view.screen === 'idle') return arrivalLine(view)
   const waiting = view.screen === 'welcome' ? songsWaiting(view.party) : 0
   if (waiting === 0) return ''
   return waiting === 1 ? '1 song waiting' : `${waiting} songs waiting`
@@ -142,6 +137,20 @@ function renderIntro(view: TvView): void {
   const count = byId('intro-count')
   count.textContent = view.introLine
   count.className = isNumber ? 'intro-count is-number' : 'intro-count'
+}
+
+// ── The next song is still on a phone ────────────────────────
+
+function renderWaiting(view: TvView): void {
+  const card = view.waiting
+  if (card === null) return
+  setText('waiting-singer', card.item.guestName)
+  setText('waiting-title', displayTitle(card.item.title))
+  setText('waiting-line', card.line)
+  setText('waiting-help', card.help)
+  byId('waiting-trip').className =
+    `trip${card.share === null ? '' : ' is-moving'}${card.isStuck ? ' is-stuck' : ''}`
+  byId('waiting-share').style.width = `${Math.round((card.share ?? 0) * 100)}%`
 }
 
 // ── Score ────────────────────────────────────────────────────
@@ -199,7 +208,18 @@ function nowLabel(view: TvView): string {
   return view.party !== null && view.party.paused ? 'Paused' : 'Now singing'
 }
 
-function nextHtml(queue: PublicItem[], shown: number): string {
+type Stuck = TvView['isStuck']
+
+function whereabouts(item: PublicItem, isStuck: Stuck): string {
+  if (item.arrival === 'here') return ''
+  return isStuck(item.id) ? ICON_STUCK : ICON_PHONE
+}
+
+function nextHtml(
+  queue: PublicItem[],
+  shown: number,
+  isStuck: Stuck,
+): string {
   if (queue.length === 0) {
     return '<div class="label">Up next</div><p class="empty">Nothing yet</p>'
   }
@@ -209,7 +229,7 @@ function nextHtml(queue: PublicItem[], shown: number): string {
     .map(
       (item, index) =>
         `<li${index === 0 ? ' class="is-first"' : ''}>` +
-        `<span class="who">${escapeHtml(item.guestName)}${item.arrival === 'here' ? '' : ICON_PHONE}</span>` +
+        `<span class="who">${escapeHtml(item.guestName)}${whereabouts(item, isStuck)}</span>` +
         `<span class="what">${escapeHtml(displayTitle(item.title))}</span></li>`,
     )
     .join('')
@@ -223,14 +243,14 @@ function nextHtml(queue: PublicItem[], shown: number): string {
 let fittedFor = ''
 
 /** As many rows as fit whole, and the rest as a number. */
-function renderNext(queue: PublicItem[]): void {
+function renderNext(queue: PublicItem[], isStuck: Stuck): void {
   const box = byId('next')
   // Measuring costs a TV a layout, so only when the rows or the room changed.
-  const fit = `${box.clientHeight} ${queue.map((item) => `${item.id}${item.guestName}${item.arrival}`).join(' ')}`
+  const fit = `${box.clientHeight} ${queue.map((item) => `${item.id}${item.guestName}${item.arrival}${isStuck(item.id)}`).join(' ')}`
   if (fit === fittedFor) return
   fittedFor = fit
   for (let shown = QUEUE_ROWS; shown > 0; shown -= 1) {
-    setHtml('next', nextHtml(queue, shown))
+    setHtml('next', nextHtml(queue, shown, isStuck))
     if (box.clientHeight === 0 || box.scrollHeight <= box.clientHeight + 1)
       return
   }
@@ -248,7 +268,13 @@ function renderSide(view: TvView): void {
   )
   // The intro already shows this singer and song across the stage.
   byId('now').style.display = view.screen === 'intro' ? 'none' : ''
-  renderNext(view.party === null ? [] : view.party.queue)
+  // The card of a song that is still on its way has it there already.
+  const { waiting } = view
+  const queue = view.party === null ? [] : view.party.queue
+  renderNext(
+    queue.filter((item) => waiting === null || item.id !== waiting.item.id),
+    view.isStuck,
+  )
 }
 
 // ── The end ──────────────────────────────────────────────────
@@ -334,12 +360,21 @@ function renderPills(view: TvView): void {
   const playing = view.screen === 'playing'
   const paused = view.party !== null && view.party.paused
   const plays = !playing || paused || view.stuck
-  setText('pill-ok-label', !playing ? 'Start now' : plays ? 'Play' : 'Pause')
-  pill(
-    'pill-ok',
-    !lobby,
-    `${plays ? ' shows-play' : ''}${playing && plays ? ' is-primary' : ''}`,
-  )
+  if (view.screen === 'waiting') {
+    setText('pill-ok-label', 'Try now')
+    pill(
+      'pill-ok',
+      view.waiting !== null && view.waiting.isStuck,
+      ' shows-again is-primary',
+    )
+  } else {
+    setText('pill-ok-label', !playing ? 'Start now' : plays ? 'Play' : 'Pause')
+    pill(
+      'pill-ok',
+      !lobby,
+      `${plays ? ' shows-play' : ''}${playing && plays ? ' is-primary' : ''}`,
+    )
+  }
   setText('pill-skip-label', view.skipArmed ? 'Press again to skip' : 'Skip')
   pill('pill-skip', !lobby, view.skipArmed ? ' is-armed' : '')
   setText('pill-wide-label', view.wide ? 'Show queue' : 'Full screen')
@@ -356,7 +391,8 @@ function renderRow(view: TvView): void {
   setText('hint-text', view.notice)
   const pills =
     view.notice === '' &&
-    ['welcome', 'idle', 'intro', 'playing'].indexOf(view.screen) !== -1
+    ['welcome', 'idle', 'waiting', 'intro', 'playing'].indexOf(view.screen) !==
+      -1
   byId('hint').className =
     `hint${view.notice === '' ? '' : ' is-alert'}${pills ? ' has-controls' : ''}`
   if (pills) renderPills(view)
@@ -374,6 +410,7 @@ export function renderTv(view: TvView): void {
   setText('conn', view.wasOnline ? 'Reconnecting' : 'Connecting')
   renderLobby(view)
   renderIntro(view)
+  renderWaiting(view)
   renderScore(view)
   renderSide(view)
   renderRow(view)

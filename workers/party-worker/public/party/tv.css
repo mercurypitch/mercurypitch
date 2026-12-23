@@ -206,6 +206,7 @@ p {
 #loading,
 #join,
 #intro,
+#waiting,
 #score,
 #ended,
 #fatal {
@@ -217,10 +218,12 @@ p {
 .screen-welcome #join,
 .screen-idle #join,
 .screen-intro #intro,
+.screen-waiting #waiting,
 .screen-score #score {
   display: flex;
 }
 .screen-intro .side,
+.screen-waiting .side,
 .screen-playing .side {
   display: block;
 }
@@ -630,6 +633,83 @@ p {
   color: var(--ink);
 }
 
+/* The next song is still on its singer's phone: the way from there to the TV,
+   and how much of the song has come over. */
+.trip {
+  display: flex;
+  align-items: center;
+  margin-top: 2.6vw;
+  color: var(--ink-2);
+}
+.trip-end {
+  flex: none;
+  width: 3.4vw;
+  height: 3.4vw;
+}
+.trip-way {
+  position: relative;
+  width: 20vw;
+  height: 0.5vw;
+  margin: 0 1.4vw;
+  overflow: hidden;
+  border-radius: 0.25vw;
+  background: var(--line);
+}
+.trip-share {
+  width: 0;
+  height: 100%;
+  border-radius: 0.25vw;
+  background: var(--signal);
+  transition: width 0.3s;
+}
+/* Asked for, and nothing of it here yet. */
+.trip-way::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 5vw;
+  border-radius: 0.25vw;
+  background: var(--signal);
+  animation: trip-seek 1.8s ease-in-out infinite;
+}
+.trip.is-moving .trip-way::after,
+.trip.is-stuck .trip-way::after {
+  display: none;
+}
+@keyframes trip-seek {
+  from {
+    transform: translateX(-5vw);
+  }
+  to {
+    transform: translateX(20vw);
+  }
+}
+/* No way through: the line is broken. */
+.trip.is-stuck .trip-way {
+  height: 0;
+  border-top: 0.4vw dashed var(--error);
+  border-radius: 0;
+  background: none;
+}
+.waiting-line {
+  margin-top: 1.8vw;
+  font-size: 2.2vw;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.waiting-help {
+  max-width: 52vw;
+  margin-top: 0.7vw;
+  font-size: 1.7vw;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+.waiting-help:empty {
+  display: none;
+}
+
 .now {
   flex: none;
   padding: 0.9vw 1.2vw;
@@ -661,7 +741,8 @@ p {
   overflow: hidden;
   font-size: 1.25vw;
 }
-.screen-intro .next {
+.screen-intro .next,
+.screen-waiting .next {
   margin-top: 0;
 }
 .next ol {
@@ -701,6 +782,9 @@ p {
   height: 1.1em;
   margin-left: 0.3em;
   vertical-align: -0.2em;
+}
+.on-phone.is-stuck {
+  color: var(--error);
 }
 .next .is-first {
   display: block;
@@ -825,12 +909,15 @@ p {
   height: 2.1vh;
 }
 .pill .icon-play,
+.pill .icon-again,
 .pill .icon-shrink,
 .pill.shows-play .icon-pause,
+.pill.shows-again .icon-pause,
 .pill.is-on .icon-expand {
   display: none;
 }
 .pill.shows-play .icon-play,
+.pill.shows-again .icon-again,
 .pill.is-on .icon-shrink {
   display: block;
 }
@@ -921,6 +1008,9 @@ p {
   .pill:active {
     transform: none;
   }
+  .trip-way::after {
+    animation: none;
+  }
 }
 
 /* Screensaver test: a 2-second black clip on loop while YouTube is not
@@ -937,6 +1027,7 @@ p {
 
 /* Titles bind their separators (see displayTitle), so a long run may break. */
 #intro-title,
+#waiting-title,
 #now .song,
 #next .what {
   overflow-wrap: break-word;

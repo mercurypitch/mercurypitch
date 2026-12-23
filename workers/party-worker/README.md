@@ -96,6 +96,7 @@ node workers/party-worker/scripts/tv-pills-check.mjs <out-dir> [width] [height] 
 node workers/party-worker/scripts/tv-played-check.mjs <out-dir>
 node workers/party-worker/scripts/tv-song-check.mjs <out-dir> [width] [height] [noshots]
 node workers/party-worker/scripts/phone-song-check.mjs [out-dir]
+node workers/party-worker/scripts/next-song-check.mjs [out-dir]
 node workers/party-worker/scripts/phone-drive-check.mjs [out-dir]
 node workers/party-worker/scripts/singer-check.mjs [out-dir]
 node workers/party-worker/scripts/lost-connection-check.mjs

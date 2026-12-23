@@ -27,6 +27,40 @@ export function openLink(): RTCPeerConnection {
   return new RTCPeerConnection({ iceServers: ICE_SERVERS })
 }
 
+/** The addresses the internet sees a device at, from its description. */
+function outsideOf(sdp: string): string[] {
+  const found: string[] = []
+  const line = /a=candidate:\S+ \d+ udp \d+ (\d+\.\d+\.\d+\.\d+) \d+ typ srflx/gi
+  for (let hit = line.exec(sdp); hit !== null; hit = line.exec(sdp))
+    found.push(hit[1])
+  return found
+}
+
+/** The kinds of addresses in a description, for the TV's log: a `hidden` one is
+ * on the device's own network, and the other side has to look it up by name. */
+export function waysOf(sdp: string): string {
+  const kinds: string[] = []
+  const line = /a=candidate:\S+ \d+ \S+ \d+ (\S+) \d+ typ (\S+)/gi
+  for (let hit = line.exec(sdp); hit !== null; hit = line.exec(sdp)) {
+    const own = /\.local$/i.test(hit[1]) ? 'hidden' : 'local'
+    const kind = hit[2] === 'host' ? own : 'outside'
+    if (kinds.indexOf(kind) === -1) kinds.push(kind)
+  }
+  return kinds.length === 0 ? 'none' : kinds.join('+')
+}
+
+/** Whether two devices are on different networks for all one can tell: behind
+ * one router, the internet sees them at the same address. A VPN on one of them
+ * makes two as well. */
+export function areApart(mine: string, theirs: string): boolean {
+  const [here, there] = [outsideOf(mine), outsideOf(theirs)]
+  return (
+    here.length > 0 &&
+    there.length > 0 &&
+    !here.some((address) => there.indexOf(address) !== -1)
+  )
+}
+
 /** This side's description, with every address found in time already in it. */
 function localSdp(link: RTCPeerConnection): Promise<string> {
   return new Promise((resolve) => {

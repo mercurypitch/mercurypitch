@@ -24,6 +24,8 @@ import { createSongPlayer } from './tv-song'
 import type { ScoreCard, Screen } from './tv-view'
 import { renderTv } from './tv-view'
 import { createTvVoice } from './tv-voice'
+import type { WaitingCard } from './tv-waiting'
+import { waitingCard } from './tv-waiting'
 import { createYouTubePlayer } from './tv-youtube'
 import type { VoicePrint } from './voice-print'
 
@@ -155,6 +157,11 @@ function currentItem(): PublicItem | null {
   return party !== null && party.status === 'open' ? party.current : null
 }
 
+/** The next song, when the stage is free and it is still on a phone. */
+function waiting(): WaitingCard | null {
+  return waitingCard(party, receiver)
+}
+
 function isPaused(): boolean {
   return party !== null && party.paused
 }
@@ -166,7 +173,7 @@ function screen(): Screen {
   if (!started) return 'welcome'
   if (scoreCard !== null) return 'score'
   const current = currentItem()
-  if (current === null) return 'idle'
+  if (current === null) return waiting() === null ? 'idle' : 'waiting'
   return loadedId === current.id ? 'playing' : 'intro'
 }
 
@@ -464,6 +471,7 @@ function onOk(): void {
   if (now === 'welcome') start()
   else if (now === 'ended') newParty()
   else if (now === 'idle') sendAgain()
+  else if (now === 'waiting') receiver.askAgain()
   else if (now === 'score') clearScore()
   else if (now === 'intro') {
     if (isPaused()) askPaused(false)
@@ -483,13 +491,16 @@ function sendAgain(): void {
   if (again !== null) connection?.send({ t: 'again', itemId: again.id })
 }
 
+/** The song a skip is about: the one on stage, or the one it waits for. */
+function skipItem(): PublicItem | null {
+  return currentItem() ?? waiting()?.item ?? null
+}
+
 /** Only for the song it was pressed for: another may have come on since. */
 function isSkipArmed(): boolean {
-  const current = currentItem()
+  const item = skipItem()
   return (
-    current !== null &&
-    current.id === skipArmed.itemId &&
-    Date.now() < skipArmed.until
+    item !== null && item.id === skipArmed.itemId && Date.now() < skipArmed.until
   )
 }
 
@@ -498,14 +509,15 @@ function onSkip(): void {
     clearScore()
     return
   }
-  const current = currentItem()
-  if (current === null) return
+  const item = skipItem()
+  if (!started || item === null) return
   window.clearTimeout(skipTimer)
   if (isSkipArmed()) {
     skipArmed.until = 0
-    connection?.send({ t: 'skip', itemId: current.id })
+    const isOn = currentItem() !== null
+    connection?.send({ t: isOn ? 'skip' : 'remove', itemId: item.id })
   } else {
-    skipArmed = { itemId: current.id, until: Date.now() + SKIP_CONFIRM_MS }
+    skipArmed = { itemId: item.id, until: Date.now() + SKIP_CONFIRM_MS }
     skipTimer = window.setTimeout(render, SKIP_CONFIRM_MS + 50)
   }
   render()
@@ -529,6 +541,7 @@ function onAction(action: RemoteAction): boolean {
       return true
     case 'updown':
       if (inLobby()) toggleHostCode()
+      else if (currentItem() === null) return false
       else setWide(!isWide())
       return true
     case 'wide':
@@ -644,7 +657,8 @@ function render(): void {
     stuck,
     notice: notice(now),
     introLine: now === 'intro' ? introLine() : '',
-    arriving: receiver.progress,
+    waiting: now === 'waiting' ? waiting() : null,
+    isStuck: (itemId) => receiver.trouble(itemId) !== null,
   })
   if (keepAwakeWanted) setKeepAwakeVideo(now !== 'playing' || clipHelps())
   syncWideEntry()

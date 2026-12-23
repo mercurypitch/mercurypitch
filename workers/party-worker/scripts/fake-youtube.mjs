@@ -1,7 +1,8 @@
 // A stand-in for YouTube's IFrame API, served in place of
 // https://www.youtube.com/iframe_api so the TV page runs headless with no
 // network video. loadVideoById reports PLAYING after 80 ms unless
-// window.__stall is set; play and pause report their states.
+// window.__stall is set; play and pause report their states. window.__end()
+// plays the video to its end.
 export const FAKE_YT = `(function () {
   function Player(id, opts) {
     var el = document.getElementById(id)
@@ -20,6 +21,7 @@ export const FAKE_YT = `(function () {
       pauseVideo: function () { setTimeout(function () { emit(2) }, 30) },
       stopVideo: function () { state = 5 }, mute: function () {}, unMute: function () {}, setVolume: function () {}, destroy: function () {}
     }
+    window.__end = function () { emit(0) }
     var real = api
     api = new Proxy(real, { get: function (t, k) { return k in t ? t[k] : function () { return 0 } } })
     setTimeout(function () { if (opts.events && opts.events.onReady) opts.events.onReady({ target: api }) }, 50)

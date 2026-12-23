@@ -34,7 +34,8 @@ export interface SendingEvents {
   onProgress(ratio: number): void
   /** The TV has all of it. */
   onDone(): void
-  onFailed(): void
+  /** isApart: the phone and the TV are on different networks. */
+  onFailed(isApart: boolean): void
 }
 
 export interface Sending {

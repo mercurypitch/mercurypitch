@@ -109,6 +109,44 @@
                 <div id="intro-mic" class="intro-mic"></div>
                 <div id="intro-count" class="intro-count"></div>
               </section>
+              <section id="waiting" class="intro">
+                <div class="label">Up next</div>
+                <div id="waiting-singer" class="intro-singer"></div>
+                <div id="waiting-title" class="intro-title"></div>
+                <div id="waiting-trip" class="trip" aria-hidden="true">
+                  <svg
+                    class="trip-end"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    focusable="false"
+                  >
+                    <rect x="6" y="2" width="12" height="20" rx="2.5" />
+                    <path d="M12 18h.01" />
+                  </svg>
+                  <div class="trip-way">
+                    <div id="waiting-share" class="trip-share"></div>
+                  </div>
+                  <svg
+                    class="trip-end"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    focusable="false"
+                  >
+                    <rect x="2" y="4" width="20" height="13" rx="2" />
+                    <path d="M8 21h8" />
+                  </svg>
+                </div>
+                <p id="waiting-line" class="waiting-line" role="status"></p>
+                <p id="waiting-help" class="waiting-help"></p>
+              </section>
               <section id="score" class="intro score">
                 <div id="score-orb" class="score-orb"></div>
                 <div id="score-singer" class="intro-singer"></div>
@@ -183,6 +221,20 @@
                       focusable="false"
                     >
                       <polygon points="6 3 20 12 6 21 6 3" />
+                    </svg>
+                    <svg
+                      class="icon-again"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.4"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <polyline points="1 4 1 10 7 10" />
+                      <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
                     </svg>
                   </span>
                   <span id="pill-ok-label" class="pill-label">Pause</span>
