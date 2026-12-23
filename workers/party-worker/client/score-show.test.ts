@@ -42,7 +42,7 @@ function reachOf(shell: Shell): Record<'top' | 'left' | 'right', number> {
       const out = openAt(kind, age) * size
       for (let n = from; n < from + count; n += 1) {
         const across = x + sparks[n * 4 + 2] * out
-        const down = y + sparks[n * 4 + 3] * out + fallenAt(kind, age)
+        const down = y + sparks[n * 4 + 3] * out + fallenAt(shell, age)
         reach.top = Math.min(reach.top, down)
         reach.left = Math.min(reach.left, across)
         reach.right = Math.max(reach.right, across)
@@ -88,22 +88,50 @@ describe('the show after a song', () => {
   })
 
   it('lights a portrait with the shell that opens over it', () => {
-    const { shells, faces } = plan(94)
-    for (const face of faces) {
-      const lit = shells.find(({ opensAt }) => opensAt === face.from)
-      expect(lit).toBeDefined()
-      if (lit === undefined) continue
-      // A gold one hangs down beside the head, not out of the hair.
-      const beside = Math.abs(lit.shell.x - face.spot.x)
-      const isGold = lit.shell.kind === 'willow'
-      expect(beside).toBeGreaterThan(isGold ? 0.06 : -1)
-      expect(beside).toBeLessThan(isGold ? 0.08 : 0.05)
-      // In free air: scripts/melt-faces.test.mjs measures it on everybody.
-      expect(lit.shell.y).toBeLessThan(face.spot.hair - CLEAR)
-    }
+    for (const { shells, faces } of [plan(94), plan(100)])
+      for (const face of faces) {
+        const lit = shells.find(({ opensAt }) => opensAt === face.from)
+        expect(lit).toBeDefined()
+        if (lit === undefined) continue
+        const beside = Math.abs(lit.shell.x - face.spot.x)
+        expect(beside).toBeLessThan(lit.shell.kind === 'willow' ? 0.11 : 0.05)
+        // In free air: scripts/melt-faces.test.mjs measures it on everybody.
+        expect(lit.shell.y).toBeLessThan(face.spot.hair - CLEAR)
+      }
     // Without a shell there is no flash either.
     expect(plan(94).faces.some(({ soft }) => soft)).toBe(false)
     expect(plan(40).faces.every(({ soft }) => soft)).toBe(true)
+  })
+
+  it('hangs gold beside a head, and never lets it grow out of one', () => {
+    for (const scene of ['score', 'card'] as const)
+      for (const seed of [0.1, 0.35, 0.6, 0.85]) {
+        const { shells, faces } = plan(100, scene, FACES, seed)
+        const gold = shells.filter(({ shell }) => shell.kind === 'willow')
+        expect(gold.length).toBeGreaterThan(1)
+        for (const { shell } of gold)
+          for (const { spot } of faces) {
+            const beside = Math.abs(shell.x - spot.x)
+            expect(beside).toBeGreaterThan(0.09)
+            expect(spot.hair - shell.y).toBeGreaterThan(1.15 * shell.size)
+          }
+      }
+  })
+
+  it('ends a great one on gold, and takes all the notes a little slower', () => {
+    for (const scene of ['score', 'card'] as const)
+      for (const score of [94, 100]) {
+        const { shells } = plan(score, scene)
+        const last = shells.slice(scene === 'score' ? -2 : -1)
+        expect(last.every(({ shell }) => shell.kind === 'willow')).toBe(true)
+      }
+    // The voice lets go twice then, and the first portraits wait until the
+    // second stars have flown by.
+    for (const scene of ['score', 'card'] as const) {
+      const [first] = programmeFor(scene, 100).again ?? []
+      const gone = COUNT_SEC + first + 0.31 * 1.7
+      expect(plan(100, scene).faces[0].from).toBeGreaterThan(gone)
+    }
   })
 
   it('has every shell whole, on the TV and on the card', () => {

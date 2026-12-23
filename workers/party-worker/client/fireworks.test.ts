@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { StarLight } from './fireworks'
-import { ballShell, BRUSH, createDice, fallenAt, glintLight, lifeOf, LIGHT, lineLight, openAt, paintShell, scatterShell, } from './fireworks'
+import { ballShell, BRUSH, cameTo, createDice, fallenAt, glintLight, lifeOf, LIGHT, lineLight, openAt, paintShell, scatterShell, } from './fireworks'
 
 const KINDS = ['flower', 'willow', 'voice'] as const
 const AT = { x: 0.5, y: 0.3, size: 0.2 }
@@ -18,18 +18,32 @@ describe('a spark in the air', () => {
     }
   })
 
+  it('is as far out as it was when it came there', () => {
+    for (const kind of KINDS)
+      for (const share of [0, 0.15, 0.5, 0.9])
+        expect(openAt(kind, cameTo(kind, share))).toBeCloseTo(share, 9)
+  })
+
   it('falls faster and faster, a willow’s furthest', () => {
+    const fallen = (kind: (typeof KINDS)[number], age: number): number =>
+      fallenAt({ kind, size: 0.2 }, age)
     for (const kind of KINDS) {
-      expect(fallenAt(kind, 0)).toBe(0)
-      const [early, late] = [fallenAt(kind, 0.5), fallenAt(kind, 1)]
-      expect(late).toBeGreaterThan(early * 2)
+      expect(fallen(kind, 0)).toBe(0)
+      expect(fallen(kind, 1)).toBeGreaterThan(fallen(kind, 0.5) * 2)
     }
-    expect(fallenAt('willow', 2)).toBeGreaterThan(fallenAt('flower', 2))
+    expect(fallen('willow', 2)).toBeGreaterThan(fallen('flower', 2))
+  })
+
+  it('makes the same picture in a small willow as in a large one', () => {
+    const [small, large] = [0.1, 0.25].map(
+      (size) => fallenAt({ kind: 'willow', size }, 1.5) / size,
+    )
+    expect(small).toBeCloseTo(large, 9)
   })
 
   it('has not set off before its shell opens', () => {
     expect(openAt('flower', -0.4)).toBe(0)
-    expect(fallenAt('willow', -0.4)).toBe(0)
+    expect(fallenAt({ kind: 'willow', size: 0.2 }, -0.4)).toBe(0)
   })
 })
 
@@ -103,31 +117,52 @@ describe('a shell', () => {
 })
 
 describe('a gold shell', () => {
-  /** How long each spark burns, and how far it gets to the side. */
-  function linesOf(
-    kind: 'willow' | 'flower',
-  ): { aside: number; life: number }[] {
-    const balls = [{ count: 400, color: LIGHT.gold }]
-    const { sparks, groups } = ballShell(kind, AT, balls, 0.6)
-    const lines: { aside: number; life: number }[] = []
-    for (const { from, count, life } of groups)
-      for (let n = from; n < from + count; n += 1)
-        lines.push({ aside: Math.abs(sparks[n * 4 + 2]), life })
-    return lines
+  interface Line {
+    /** How far it gets to the side and down, and how long it burns. */
+    aside: number
+    down: number
+    life: number
+    glints: boolean
   }
 
+  function linesOf(kind: 'willow' | 'flower'): Line[] {
+    const balls = [{ count: 400, color: LIGHT.gold }]
+    const { sparks, groups } = ballShell(kind, AT, balls, 0.6)
+    return groups.reduce<Line[]>(
+      (all, { from, count, life, glints }) =>
+        all.concat(
+          Array.from({ length: count }, (_, n) => {
+            const [across, down] = sparks.subarray((from + n) * 4 + 2)
+            return { aside: Math.abs(across), down, life, glints }
+          }),
+        ),
+      [],
+    )
+  }
+
+  const isSteep = ({ aside }: Line): boolean => aside < 0.1
+
   it('puts out what would fall back the way it came, and hang there', () => {
-    const lines = linesOf('willow')
-    const steep = lines.filter(({ aside }) => aside < 0.1)
-    expect(steep.length).toBeGreaterThan(20)
-    expect(steep.every(({ life }) => life === 0.5)).toBe(true)
+    const steep = linesOf('willow').filter(isSteep)
+    const up = steep.filter(({ down }) => down < 0)
+    expect(up.length).toBeGreaterThan(10)
+    expect(up.every(({ life }) => life === 0.5)).toBe(true)
     // Those that make an arch stay.
-    const wide = lines.filter(({ aside }) => aside > 0.4)
+    const wide = linesOf('willow').filter(({ aside }) => aside > 0.4)
     expect(wide.every(({ life }) => life > 0.8)).toBe(true)
   })
 
+  it('has no gap down its middle, and nothing drops through that', () => {
+    const steep = linesOf('willow').filter(isSteep)
+    const down = steep.filter((line) => line.down > 0)
+    expect(down.length).toBeGreaterThan(10)
+    expect(down.every(({ life }) => life > 0.8)).toBe(true)
+    expect(steep.some(({ glints }) => glints)).toBe(false)
+  })
+
   it('is the only one: the others are out before anything falls', () => {
-    expect(linesOf('flower').every(({ life }) => life > 0.8)).toBe(true)
+    const lines = linesOf('flower')
+    expect(lines.every(({ life, glints }) => glints && life > 0.8)).toBe(true)
   })
 })
 

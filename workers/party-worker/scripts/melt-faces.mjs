@@ -44,6 +44,12 @@ const MIDDLE = HAIR + HEAD / 2
 const BELOW = 0.5
 /** Where a person goes over into the dark, from the top: at the shoulders. */
 const SHOULDERS = [0.66, 0.93]
+/** Where the mouth is, from the eyes down to the chin, and how close to it
+ * nothing burns, in heights of a picture: all of it is gone at the first and
+ * none at the second. There is air between lips and microphone, and light in it
+ * looks as if it came out of the mouth. */
+const MOUTH = 0.64
+const LIPS = [0.085, 0.15]
 /** How far the sky round a person is blurred. */
 const HAZE = 24
 
@@ -194,11 +200,33 @@ function matteOf(person, frame) {
   return matte
 }
 
-/** The same for the test of what opens beside them. */
+/** That, and the air at their lips. */
+function clearOf(name, person, frame) {
+  const matte = matteOf(person, frame)
+  const [, hair, eyes, chin] = HEADS[name] ?? ANY_HEAD
+  const lips = eyes + MOUTH * (chin - eyes)
+  const down = HAIR * HEIGHT + (lips - hair) * frame.tall
+  for (let y = 0; y < HEIGHT; y += 1)
+    for (let x = 0; x < WIDTH; x += 1) {
+      const far = Math.hypot(x - WIDTH / 2, y - down) / HEIGHT
+      if (far >= LIPS[1]) continue
+      const at = y * WIDTH + x
+      matte[at] = Math.max(matte[at], 255 * (1 - smooth(...LIPS, far)))
+    }
+  return matte
+}
+
+/** Both for the test of what opens beside them. */
 export async function outlineOf(name, from) {
   const frame = frameOf(name)
-  const matte = matteOf(await personIn(name, from, frame), frame)
-  return { matte, width: WIDTH, height: HEIGHT, isKnown: name in HEADS }
+  const person = await personIn(name, from, frame)
+  return {
+    matte: matteOf(person, frame),
+    clear: clearOf(name, person, frame),
+    width: WIDTH,
+    height: HEIGHT,
+    isKnown: name in HEADS,
+  }
 }
 
 /** A portrait with the party's patch on it and its sky blurred, as raw
@@ -257,7 +285,7 @@ async function melt(name, from, to) {
     .toFile(to(name))
 
   const matte = Buffer.alloc(WIDTH * HEIGHT * 4)
-  matteOf(person, frame).forEach((solid, at) => {
+  clearOf(name, person, frame).forEach((solid, at) => {
     matte[at * 4 + 3] = solid
   })
   await sharp(matte, { raw: { ...size, channels: 4 } })
