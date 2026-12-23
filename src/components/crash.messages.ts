@@ -48,6 +48,13 @@ const EN = {
   // Clears the settings and what else the app keeps on this device, and
   // starts it again. For when Reload App brings the error back.
   reset: 'Reset App Data',
+  // The first press only asks: this line comes in the place of the last two
+  // buttons, over the way back and `reset` once more. It has to be exact,
+  // for what it names is gone for good: "melodies" are those the singer
+  // wrote or imported, "Karaoke songs" the ones split into voice and music.
+  resetLine:
+    'This clears your settings, melodies and practice history on this device. Karaoke songs and your sign-in stay.',
+  resetCancel: 'Cancel',
 
   // ── The log it opens ──
   // Its heading, by the name developers give such a list.
@@ -68,8 +75,8 @@ export type CrashMessages = typeof EN
 
 /**
  * The longest text for each slot on a phone, measured in a store-contents
- * build at 390 by 844 and drawn at that length. The card does not scroll, so
- * each line more pushes its two ends toward the edges of the screen.
+ * build at 390 by 844 and drawn at that length. The card scrolls where it is
+ * taller than the screen, but the ways out should be seen without that.
  *
  *   title          beside the symbol, two lines of 176 px of Inter 700 at
  *                  24 px (11.65 px a character)
@@ -85,6 +92,7 @@ export type CrashMessages = typeof EN
  *                  one line of 207 px of Inter 600 at 15 px (7.53 px)
  *   report, reset  side by side, two lines each as in English: 231 px for
  *                  the two, in Inter 500 at 13 px (6.48 px)
+ *   resetCancel    beside the longest `reset` on one row of 262 px: 75 px
  *   log            the heading beside its two buttons, two lines of 94 px of
  *                  Inter 700 at 13.6 px
  *   logCopy, logCopied, logNotCopied
@@ -107,6 +115,7 @@ const BUDGETS = {
   reload: 24,
   report: 20,
   reset: 22,
+  resetCancel: 11,
   log: 24,
   logCopy: 12,
   logCopied: 12,

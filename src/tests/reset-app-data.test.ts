@@ -14,9 +14,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import 'fake-indexeddb/auto'
 import { MERCURY_PITCH_DB_NAME } from '@/db/adapters/dexie-adapter'
+import { LEGACY_MIDI_STORAGE_KEY } from '@/features/piano-project/legacy-midi-migration'
+import { SINGERS_OWN_KEYS } from '@/lib/clear-settings'
 import { MODEL_CACHE_DB_NAME } from '@/lib/model-cache'
 import type { ResetEnv } from '@/lib/reset-app-data'
 import { PRESERVED_KEY_PREFIX, RESET_STEPS, resetAppData, } from '@/lib/reset-app-data'
+import { STORAGE_KEY_LIBRARY, STORAGE_KEY_SEEDED } from '@/stores/melody-store'
 
 function fakeLocalStorage(initial: Record<string, string>) {
   const map = new Map(Object.entries(initial))
@@ -93,6 +96,34 @@ describe('resetAppData — scopes', () => {
     expect(env.deleteIdb).not.toHaveBeenCalled()
     expect(env.closeConnections).not.toHaveBeenCalled()
     expect(steps).toEqual(['settings:0/1'])
+  })
+
+  // REQ-SET-030: the question before this reset says that melodies are kept,
+  // and they are in localStorage, beside the settings.
+  it('settings: keeps the melodies and the songs imported from MIDI', async () => {
+    const local = fakeLocalStorage({
+      'mp:userId': 'u1',
+      [STORAGE_KEY_LIBRARY]: '{"melodies":{"mine":{}}}',
+      [STORAGE_KEY_SEEDED]: 'true',
+      [LEGACY_MIDI_STORAGE_KEY]: '[{"id":"canon"}]',
+      pitchperfect_session_history: '[1]',
+      pitchperfect_theme: 'light',
+    })
+    const { env } = fakeEnv({ localStorage: local })
+    await resetAppData('settings', {}, env)
+
+    expect(Object.fromEntries(local.store)).toEqual({
+      'mp:userId': 'u1',
+      [STORAGE_KEY_LIBRARY]: '{"melodies":{"mine":{}}}',
+      [STORAGE_KEY_SEEDED]: 'true',
+      [LEGACY_MIDI_STORAGE_KEY]: '[{"id":"canon"}]',
+    })
+  })
+
+  it("names the stores' own keys, for it may import none of them", () => {
+    expect([...SINGERS_OWN_KEYS].sort()).toEqual(
+      [LEGACY_MIDI_STORAGE_KEY, STORAGE_KEY_LIBRARY, STORAGE_KEY_SEEDED].sort(),
+    )
   })
 
   it('database: closes connections, then deletes both databases, keeping storage', async () => {
