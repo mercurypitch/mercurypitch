@@ -15,8 +15,8 @@ import type { PlannedFace, PlannedShell, Programme, Scene, ShowPlan, Spot, } fro
 import { COUNT_SEC, GOLD_FROM, planShow, programmeFor, spotsFor, VOICE_FROM, } from './score-show'
 import { hangFaces, passFaces, standFaces } from './sky-faces'
 import { hangGlows } from './sky-glows'
-import type { Layer, OrbPlace } from './sky-layers'
-import { addCanvas, placeOf, putAt, takeDown } from './sky-layers'
+import type { Layer, OrbPlace, Stencil } from './sky-layers'
+import { addCanvas, createStencil, placeOf, putAt, takeDown, times, } from './sky-layers'
 import { createSparks } from './sky-sparks'
 import type { CoronaStar, PaintStars } from './voice-corona'
 import { arcStars, CORONA_REACH, coronaStars, HIT, paintRing, paintSweep, paintUntil, paintWholeRing, } from './voice-corona'
@@ -149,14 +149,32 @@ function paintPen(sky: Sky, { orb, stars }: Stage, now: number): void {
 const RING_FROM = 0.68
 const RING_TO = 0.98
 
-function clearRing({ ctx, scale }: Sky, orb: OrbPlace): void {
-  const [x, y, to] = [orb.x, orb.y, orb.width * RING_TO].map((a) => a * scale)
-  const edge = ctx.createRadialGradient(x, y, 0, x, y, to)
-  edge.addColorStop(RING_FROM / RING_TO, 'rgba(0,0,0,1)')
-  edge.addColorStop(1, 'rgba(0,0,0,0)')
+/** Pixels across the picture of that: enough for a soft edge. */
+const RING_SIDE = 256
+
+function ringStencil(): Stencil {
+  const picture = document.createElement('canvas')
+  picture.width = picture.height = RING_SIDE
+  const ctx = picture.getContext('2d')
+  if (ctx !== null) {
+    const half = RING_SIDE / 2
+    const edge = ctx.createRadialGradient(half, half, 0, half, half, half)
+    edge.addColorStop(RING_FROM / RING_TO, 'rgba(0,0,0,1)')
+    edge.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = edge
+    ctx.fillRect(0, 0, RING_SIDE, RING_SIDE)
+  }
+  return createStencil(picture)
+}
+
+function clearRing(
+  { ctx, scale }: Sky,
+  ring: Stencil,
+  { x, y, width }: OrbPlace,
+): void {
+  const side = 2 * width * RING_TO
   ctx.globalCompositeOperation = 'destination-out'
-  ctx.fillStyle = edge
-  ctx.fillRect(x - to, y - to, 2 * to, 2 * to)
+  ring.cut(ctx, times({ x, y, width: side, height: side }, scale))
   ctx.globalCompositeOperation = 'lighter'
 }
 
@@ -219,13 +237,14 @@ function raise(
   }))
   // From the back to the front.
   const ring = hangRing(host, stage)
+  const inRing = ringStencil()
   const glows = hangGlows(host, plan.shells, { orb, releases: voice }, tall)
   const faces = hangFaces(host, plan.faces, stage.arc, { tall, wide })
   const sparks = createSparks(host, box, {
     isPhone: show.scene === 'card' || show.scene === 'best',
     quiet: show.quiet,
     paint(sky, now) {
-      if (burn(sky, beside, now) && orb !== null) clearRing(sky, orb)
+      if (burn(sky, beside, now) && orb !== null) clearRing(sky, inRing, orb)
       paintPen(sky, stage, now)
       burn(sky, around, now)
     },
@@ -238,7 +257,8 @@ function raise(
       .map(({ opensAt, shell }) => opensAt + lifeOf(shell)),
     ...plan.faces.map(({ from, lasts }) => from + lasts),
   )
-  return { layers: [...ring, glows, faces, sparks], ends }
+  const shape: Layer = { draw: () => undefined, end: inRing.end }
+  return { layers: [...ring, glows, faces, sparks, shape], ends }
 }
 
 /** Everything in its place, and nothing moves. */
@@ -270,20 +290,20 @@ export function createScoreSky(host: HTMLElement): ScoreSky {
   /** Counts the shows, so that the frames of an old one know they are over. */
   let run = 0
   let stage: Stage | null = null
-  /** What goes on when a show is over. */
-  let after: Layer | null = null
+  /** Ends what goes on: the show, or what comes after it. */
+  let stop = (): void => undefined
 
   const takeAllDown = (): void => {
     run += 1
-    after?.end()
-    after = null
+    stop()
+    stop = () => undefined
     takeDown(Array.from(host.children) as HTMLElement[])
   }
 
   /** On the TV the night goes on: now and then somebody passes by. */
   function rest({ show, plan, spots, box }: Stage): void {
     if (show.scene === 'night')
-      after = passFaces(host, spots[1], plan.left, box.height)
+      stop = passFaces(host, spots[1], plan.left, box.height).end
   }
 
   /** A page can move its orb: a phone on its side, one more line above it. The
@@ -317,13 +337,17 @@ export function createScoreSky(host: HTMLElement): ScoreSky {
     }
     const mine = run
     const { layers, ends } = raise(host, now)
+    stop = () => {
+      for (const layer of layers) layer.end()
+    }
     let began = 0
     const frame = (): void => {
       if (run !== mine) return
       if (began === 0) began = Date.now()
       const time = (Date.now() - began) / 1000
       if (time > ends) {
-        for (const layer of layers) layer.end()
+        stop()
+        stop = () => undefined
         rest(now)
         return
       }

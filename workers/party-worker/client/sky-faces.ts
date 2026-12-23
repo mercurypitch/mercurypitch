@@ -14,8 +14,8 @@
 import type { Sky } from './fireworks'
 import { BRUSH, ease } from './fireworks'
 import type { PlannedFace, Spot } from './score-show'
-import type { Layer } from './sky-layers'
-import { addCanvas, putAt, takeDown } from './sky-layers'
+import type { Layer, Place } from './sky-layers'
+import { addCanvas, createStencil, putAt, takeDown, times } from './sky-layers'
 import type { CoronaStar } from './voice-corona'
 import { ARC, paintArc, paintUntil } from './voice-corona'
 
@@ -27,10 +27,7 @@ const FACE_HAIR = 0.24
 const ARC_MIDDLE = 0.46
 
 /** Where a portrait stands in the sky, by its middle, `zoom` times as large. */
-export function faceBox(
-  { x, hair, size }: Spot,
-  zoom = 1,
-): Record<'x' | 'y' | 'width' | 'height', number> {
+export function faceBox({ x, hair, size }: Spot, zoom = 1): Place {
   const height = size * zoom
   const y = hair + (0.5 - FACE_HAIR) * size
   return { x, y, width: height * FACE_SHAPE, height }
@@ -54,17 +51,6 @@ interface Pictures {
   isReady(): boolean
 }
 
-/** Heights of the sky as pixels. */
-const inPixels = (
-  { x, y, width, height }: ReturnType<typeof faceBox>,
-  tall: number,
-): ReturnType<typeof faceBox> => ({
-  x: x * tall,
-  y: y * tall,
-  width: width * tall,
-  height: height * tall,
-})
-
 /** Puts a portrait where it will come out. One that isn't here in time is
  * left out. */
 function hang(
@@ -82,7 +68,7 @@ function hang(
   }
   picture.className = 'sky-face'
   picture.alt = ''
-  putAt(picture, inPixels(faceBox(spot), tall))
+  putAt(picture, times(faceBox(spot), tall))
   picture.src = `/party/build/faces/${name}.webp`
   matte.src = `/party/build/faces/${name}-matte.webp`
   host.appendChild(picture)
@@ -249,7 +235,7 @@ export function hangFaces(
       face.voice && stars.length > 0
         ? hangArc(host, face, { pictures, stars }, sky)
         : null
-    return { ...face, ...pictures, arc }
+    return { ...face, ...pictures, arc, person: createStencil(pictures.matte) }
   })
   return {
     draw(now) {
@@ -267,16 +253,17 @@ export function hangFaces(
         const age = now - face.from
         const solid = face.isReady() ? solidOf(face, age) : 0
         if (solid === 0) continue
-        const box = inPixels(faceBox(face.spot, zoomOf(face, age)), tall)
-        const { x, y, width, height } = box
         ctx.globalAlpha = solid
-        ctx.drawImage(face.matte, x - width / 2, y - height / 2, width, height)
+        const box = faceBox(face.spot, zoomOf(face, age))
+        face.person.cut(ctx, times(box, tall))
       }
       ctx.globalAlpha = 1
     },
     end() {
-      for (const { stays, picture, arc } of faces)
+      for (const { stays, picture, arc, person } of faces) {
+        person.end()
         if (!stays) takeDown(arc === null ? [picture] : [picture, arc.layer])
+      }
     },
   }
 }

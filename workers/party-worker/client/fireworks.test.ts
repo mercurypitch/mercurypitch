@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { StarLight } from './fireworks'
-import { ballShell, createDice, fallenAt, glintLight, lifeOf, LIGHT, lineLight, openAt, scatterShell, } from './fireworks'
+import { ballShell, BRUSH, createDice, fallenAt, glintLight, lifeOf, LIGHT, lineLight, openAt, paintShell, scatterShell, } from './fireworks'
 
 const KINDS = ['flower', 'willow', 'voice'] as const
 const AT = { x: 0.5, y: 0.3, size: 0.2 }
@@ -196,6 +196,51 @@ describe('a voice that lets go of its stars', () => {
 
   it('has nothing to let go of where nobody was heard', () => {
     expect(countOf(scatterShell(AT, [], 0.4))).toBe(0)
+  })
+})
+
+describe('the painting of a voice’s lines', () => {
+  const light = { color: LIGHT.gold, later: LIGHT.gold, bright: 1 }
+  const shell = scatterShell(AT, [{ x: 0.5, y: 0, light }], 0.4)
+  const [first] = shell.groups
+
+  /** How wide each stroke is that the first of its groups takes. */
+  function strokesOf(age: number): number[] {
+    const widths: number[] = []
+    const nothing = (): void => undefined
+    const ctx = {
+      lineWidth: 0,
+      beginPath: nothing,
+      moveTo: nothing,
+      lineTo: nothing,
+      stroke(): void {
+        widths.push(this.lineWidth)
+      },
+    }
+    const sky = { scale: 1080, detail: 1, grain: 1, brush: BRUSH }
+    paintShell(
+      { ...sky, ctx: ctx as unknown as CanvasRenderingContext2D },
+      { ...shell, groups: [first] },
+      age,
+    )
+    return widths
+  }
+
+  it('thins out towards both ends', () => {
+    for (const age of [0.3, 0.35, 0.4]) {
+      // The glow comes first, and is wider than any line.
+      const lines = strokesOf(age).filter((width) => width < 3)
+      const widest = Math.max(...lines)
+      expect(lines.length).toBeGreaterThan(4)
+      expect(lines[0]).toBeLessThan(0.8 * widest)
+      expect(lines[lines.length - 1]).toBeLessThan(0.6 * widest)
+    }
+  })
+
+  it('takes few strokes, because a slow TV pays for every one', () => {
+    // Two layers of glow, each in fewer pieces than the line.
+    for (let age = 0.05; age < 0.5; age += 0.05)
+      expect(strokesOf(age).length).toBeLessThanOrEqual(7 + 2 * 3)
   })
 })
 
