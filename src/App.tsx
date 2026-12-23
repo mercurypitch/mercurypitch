@@ -10,6 +10,7 @@ import { Dynamic } from 'solid-js/web'
 import { VerifyEmailBanner } from '@/components/account/VerifyEmailBanner'
 import { AppSidebar } from '@/components/AppSidebar'
 import { ComposeMobileToolbar } from '@/components/compose/ComposeMobileToolbar'
+import { CONTROL_NAMES } from '@/components/control-names.messages'
 import { DatabaseLifecycleNotice } from '@/components/DatabaseLifecycleNotice'
 import { FocusMode } from '@/components/FocusMode'
 import { HistoryCanvas } from '@/components/HistoryCanvas'
@@ -3423,7 +3424,7 @@ const AppShell: Component<AppProps> = (props) => {
             target.focus()
           }}
         >
-          Skip to main content
+          {CONTROL_NAMES.skipToMain}
         </a>
         {/* The opening — MercuryPitch's curtain-up. Sits above the flow
             and the app (z 9500): both mount beneath it and are revealed

@@ -247,11 +247,11 @@ These are the rules that break things when ignored.
 | [launch-gift-store.ts](../../src/stores/launch-gift-store.ts) | 400 | launch-gift-store — the launch gift, as this browser sees it The server claims the featured promo code the moment an account's email is c... |
 | [mic-latency-store.ts](../../src/stores/mic-latency-store.ts) | 350 | Mic Latency Store — the measured round trip, per input device Per device on purpose: a USB interface and a laptop's built-in mic differ b... |
 | [onboarding-store.ts](../../src/stores/onboarding-store.ts) | 350 | First Light — onboarding flow state Which beat the visitor is on, which track they picked, and what (if anything) the voiceprint measured. |
+| [theme-store.ts](../../src/stores/theme-store.ts) | 350 | Theme Store — the nine colour presets and how one gets picked Adding a preset means keeping `THEME_PRESETS`, `THEME_INFO`, `THEME_CHROME_... |
 | [exercise-history-store.ts](../../src/stores/exercise-history-store.ts) | 300 | Exercise History Store — completed-run log and per-exercise stats `recordExerciseResult` is the single funnel every exercise calls on fin... |
 | [experimental-features-store.ts](../../src/stores/experimental-features-store.ts) | 300 | Experimental features store — what this page shows, and the switches it reads at startup The build gives every experimental feature a def... |
 | [jam-pitch-provision-store.ts](../../src/stores/jam-pitch-provision-store.ts) | 300 | ── Working out a room song's pitch line A song that has never been opened in the stem mixer has no stored analysis, so `sessionSongNotes`... |
 | [native-device-api.ts](../../src/stores/native-device-api.ts) | 300 | The device, as the native app lends it to rooms: its types What `registerNativeDevice()` (native-shell-store.ts) takes: the app's one Aud... |
-| [theme-store.ts](../../src/stores/theme-store.ts) | 300 | Theme Store — the nine colour presets and how one gets picked Adding a preset means keeping `THEME_PRESETS`, `THEME_INFO`, `THEME_CHROME_... |
 | [airplay-suspicion.ts](../../src/stores/airplay-suspicion.ts) | 250 | AirPlay suspected — where the page's sound likely goes, from its rate The route (audio-route-store.ts) is the app's own AVAudioSession's,... |
 | [jam-picker-store.ts](../../src/stores/jam-picker-store.ts) | 250 | ── What a room can sing, and the act of picking it The picker used to live inside JamPanel: its shelves, the fetches that fill them, the... |
 | [annotation-store.ts](../../src/stores/annotation-store.ts) | 200 | Annotation Store — Sonic Visualiser-style annotation CRUD |
@@ -299,6 +299,7 @@ These are the rules that break things when ignored.
 | [studio-songs-store.ts](../../src/stores/studio-songs-store.ts) | 50 | Studio songs store — the open Studio page's song list, switch and New song, lent to the sidebar while the page is mounted The open song i... |
 | [sync-summary.messages.es.ts](../../src/stores/sync-summary.messages.es.ts) | 50 | A sync session in one line, in Spanish (es-ES) The words and the rules are the glossary's (docs/i18n/glossary-es.md). |
 | [sync-summary.messages.ts](../../src/stores/sync-summary.messages.ts) | 50 | A sync session in one line, the messages: what it is doing now TRANSLATOR NOTE. |
+| [theme-names.messages.ts](../../src/stores/theme-names.messages.ts) | 50 | The appearances, the messages: the name of each TRANSLATOR NOTE. |
 | [transport-store.ts](../../src/stores/transport-store.ts) | 50 | Transport Store — persisted tempo, count-in and playback speed Every setter clamps to a musically valid range (bpm 40-280, speed 0.25-2.0x). |
 | [tv-stage-store.ts](../../src/stores/tv-stage-store.ts) | 50 | TV stage store — how far ahead a connected TV draws the stage A TV that draws the Karaoke room's stage (src/lib/tv-stage/) shows the song... |
 | [unlock-claims.ts](../../src/stores/unlock-claims.ts) | 50 | Unlock claims: a room that shows its own badges, and the tap you feel The notifications store's half of routing an unlock (its header exp... |

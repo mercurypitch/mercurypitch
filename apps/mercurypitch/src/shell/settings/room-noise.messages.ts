@@ -4,9 +4,10 @@
 //
 // TRANSLATOR NOTE. "Room" here is the room the singer is in, with its
 // noise, never one of the app's rooms (Sing, Karaoke). The screen lists
-// three settings by name, Quiet, Home and Noisy (their names come from
-// elsewhere), each with a line under it saying what it suits. A setting
-// made by hand between two of them shows as one more choice.
+// three settings by name, Quiet, Home and Noisy (their names are in
+// sensitivity-names.messages.ts), each with a line under it saying what it
+// suits. A setting made by hand between two of them shows as one more
+// choice.
 
 import { defineCopy } from '@/lib/i18n/copy'
 
