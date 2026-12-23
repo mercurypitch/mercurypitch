@@ -131,6 +131,9 @@ const BUDGETS = {
 export const AT_THE_DESK = /* @__PURE__ */ defineCopy(
   'i18n:ear-desk-drills',
   EN,
-  { es: () => import('./desk-drills.messages.es') },
+  {
+    es: () => import('./desk-drills.messages.es'),
+    de: () => import('./desk-drills.messages.de'),
+  },
   { budgets: BUDGETS },
 )

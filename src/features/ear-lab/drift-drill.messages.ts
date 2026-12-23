@@ -73,6 +73,9 @@ const BUDGETS = {
 export const DRIFT_DRILL = /* @__PURE__ */ defineCopy(
   'i18n:ear-drift-drill',
   EN,
-  { es: () => import('./drift-drill.messages.es') },
+  {
+    es: () => import('./drift-drill.messages.es'),
+    de: () => import('./drift-drill.messages.de'),
+  },
   { budgets: BUDGETS },
 )

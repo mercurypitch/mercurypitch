@@ -90,6 +90,9 @@ const BUDGETS = {
 export const EAR_STAGE = /* @__PURE__ */ defineCopy(
   'i18n:ear-stage',
   EN,
-  { es: () => import('./ear-stage.messages.es') },
+  {
+    es: () => import('./ear-stage.messages.es'),
+    de: () => import('./ear-stage.messages.de'),
+  },
   { budgets: BUDGETS },
 )

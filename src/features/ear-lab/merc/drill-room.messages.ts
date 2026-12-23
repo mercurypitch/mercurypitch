@@ -168,7 +168,8 @@ export type DrillRoomMessages = typeof EN
  *                 budget is what one word may take where the other two are
  *                 short, and no test adds the three up: measure them together.
  *                 Over the 195 Next drops to a second row, and the pads move
- *                 up by 52 px as the verdict comes
+ *                 up by 52 px as the verdict comes. German's "Noch mal",
+ *                 "Vergleichen" (80.9 px) and "Weiter" are 191.9 px together
  *   againLeft, listening, yourCall
  *                 the same row before the answer, a button and a line beside
  *                 it: 222.2 px of Inter 600 at 14 px, 31 drawn, and 77.8 of
@@ -199,7 +200,7 @@ const BUDGETS = {
   mic: 55,
   again: 13,
   againLeft: 33,
-  compare: 8,
+  compare: 11,
   listening: 12,
   yourCall: 12,
   nextSoon: 32,
@@ -210,6 +211,9 @@ const BUDGETS = {
 export const DRILL_ROOM = /* @__PURE__ */ defineCopy(
   'i18n:ear-drill-room',
   EN,
-  { es: () => import('./drill-room.messages.es') },
+  {
+    es: () => import('./drill-room.messages.es'),
+    de: () => import('./drill-room.messages.de'),
+  },
   { budgets: BUDGETS },
 )

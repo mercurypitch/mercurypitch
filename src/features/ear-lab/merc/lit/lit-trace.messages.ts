@@ -78,6 +78,9 @@ const BUDGETS = {
 export const LIT_TRACE = /* @__PURE__ */ defineCopy(
   'i18n:ear-lit-trace',
   EN,
-  { es: () => import('./lit-trace.messages.es') },
+  {
+    es: () => import('./lit-trace.messages.es'),
+    de: () => import('./lit-trace.messages.de'),
+  },
   { budgets: BUDGETS },
 )

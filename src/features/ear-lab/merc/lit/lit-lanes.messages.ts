@@ -55,6 +55,9 @@ const BUDGETS = {
 export const LIT_LANES = /* @__PURE__ */ defineCopy(
   'i18n:ear-lit-lanes',
   EN,
-  { es: () => import('./lit-lanes.messages.es') },
+  {
+    es: () => import('./lit-lanes.messages.es'),
+    de: () => import('./lit-lanes.messages.de'),
+  },
   { budgets: BUDGETS },
 )

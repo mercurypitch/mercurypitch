@@ -49,5 +49,8 @@ export type PhraseAnswerMessages = typeof EN
 export const PHRASE_ANSWER = /* @__PURE__ */ defineCopy(
   'i18n:ear-phrase-answer',
   EN,
-  { es: () => import('./phrase-answer.messages.es') },
+  {
+    es: () => import('./phrase-answer.messages.es'),
+    de: () => import('./phrase-answer.messages.de'),
+  },
 )

@@ -117,7 +117,10 @@ const BUDGETS = {
 export const DAY_DONE = /* @__PURE__ */ defineCopy(
   'i18n:ear-day-done',
   EN,
-  { es: () => import('./day-done.messages.es') },
+  {
+    es: () => import('./day-done.messages.es'),
+    de: () => import('./day-done.messages.de'),
+  },
   { budgets: BUDGETS },
 )
 

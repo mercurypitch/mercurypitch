@@ -59,6 +59,9 @@ const BUDGETS = {
 export const ROOM_LOUPE = /* @__PURE__ */ defineCopy(
   'i18n:ear-room-loupe',
   EN,
-  { es: () => import('./room-loupe.messages.es') },
+  {
+    es: () => import('./room-loupe.messages.es'),
+    de: () => import('./room-loupe.messages.de'),
+  },
   { budgets: BUDGETS },
 )

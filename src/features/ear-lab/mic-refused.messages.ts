@@ -27,5 +27,8 @@ export type EarMicRefusedMessages = typeof EN
 export const EAR_MIC_REFUSED = /* @__PURE__ */ defineCopy(
   'i18n:ear-mic-refused',
   EN,
-  { es: () => import('./mic-refused.messages.es') },
+  {
+    es: () => import('./mic-refused.messages.es'),
+    de: () => import('./mic-refused.messages.de'),
+  },
 )

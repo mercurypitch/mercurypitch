@@ -488,7 +488,10 @@ const BUDGETS = {
 export const MERC_LINES = /* @__PURE__ */ defineCopy(
   'i18n:ear-merc-lines',
   EN,
-  { es: () => import('./merc-lines.messages.es') },
+  {
+    es: () => import('./merc-lines.messages.es'),
+    de: () => import('./merc-lines.messages.de'),
+  },
   { budgets: BUDGETS },
 )
 

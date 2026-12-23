@@ -71,6 +71,9 @@ const BUDGETS = {
 export const LIT_CHAIN = /* @__PURE__ */ defineCopy(
   'i18n:ear-lit-chain',
   EN,
-  { es: () => import('./lit-chain.messages.es') },
+  {
+    es: () => import('./lit-chain.messages.es'),
+    de: () => import('./lit-chain.messages.de'),
+  },
   { budgets: BUDGETS },
 )

@@ -140,7 +140,10 @@ const BUDGETS = {
 export const CHART_DRILL = /* @__PURE__ */ defineCopy(
   'i18n:ear-chart-drill',
   EN,
-  { es: () => import('./chart-drill.messages.es') },
+  {
+    es: () => import('./chart-drill.messages.es'),
+    de: () => import('./chart-drill.messages.de'),
+  },
   { budgets: BUDGETS },
 )
 

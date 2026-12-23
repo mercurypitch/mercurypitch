@@ -34,5 +34,8 @@ export type CadenceDrillMessages = typeof EN
 export const CADENCE_DRILL = /* @__PURE__ */ defineCopy(
   'i18n:ear-cadence-drill',
   EN,
-  { es: () => import('./cadence-drill.messages.es') },
+  {
+    es: () => import('./cadence-drill.messages.es'),
+    de: () => import('./cadence-drill.messages.de'),
+  },
 )
