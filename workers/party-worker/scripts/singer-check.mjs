@@ -120,6 +120,30 @@ try {
       off,
     })
   }
+  /** What is in the sky round an orb: portraits that arrived, whether the
+   * voice is drawn (some of its canvas is not clear), and what still burns. */
+  const skyOf = (page, id) =>
+    page.evaluate((id) => {
+      const sky = document.getElementById(id)
+      const voice = sky.querySelector('.sky-corona')
+      const lit = (canvas) => {
+        const { width, height } = canvas
+        const { data } = canvas
+          .getContext('2d')
+          .getImageData(0, 0, width, height)
+        let count = 0
+        for (let at = 3; at < data.length; at += 4)
+          if (data[at] > 40) count += 1
+        return count / (width * height)
+      }
+      return {
+        faces: [...sky.querySelectorAll('.sky-face')]
+          .filter((face) => face.naturalWidth > 0)
+          .map((face) => face.src.split('/').pop()),
+        voice: voice === null ? 0 : Number(lit(voice).toFixed(3)),
+        burning: sky.querySelector('.sky-sparks') !== null,
+      }
+    }, id)
   /** The last thing the TV's log said about a voice. */
   const voiceLog = () =>
     ana.evaluate(
@@ -186,12 +210,19 @@ try {
       // The liquid stands as high as the number says, its crest in view.
       Math.abs(
         Number.parseFloat(card.fill.slice('translateY('.length)) -
-          (100 - 6 - 0.85 * score),
+          (100 - 6 - 0.84 * score),
       ) < 0.1 &&
       Math.round(card.orb.width) === Math.round(card.orb.height),
     card,
   )
   await shot(tv, '3-score')
+  const sky = await skyOf(tv, 'sky')
+  check(
+    // The jump to the end leaves half of the circle empty here.
+    'her voice is drawn round it, and four portraits wait for their fireworks',
+    sky.voice > 0.01 && sky.burning && new Set(sky.faces).size === 4,
+    sky,
+  )
   await ana.waitForSelector('#played .item')
   const played = await ana.evaluate(
     () => document.querySelector('#played .who').textContent,
@@ -205,7 +236,7 @@ try {
     value: document.querySelector('#scored .orb-value')?.textContent,
     title: document.getElementById('scored-title').textContent,
     height: document.getElementById('scored').offsetHeight,
-    // The orb's glow and drops reach past it.
+    // The voice and the sparks round the orb reach past the card.
     wide: document.documentElement.scrollWidth - window.innerWidth,
   }))
   check(
@@ -215,6 +246,12 @@ try {
       scored.height > 0 &&
       scored.wide <= 0,
     scored,
+  )
+  const own = await skyOf(ana, 'scored-sky')
+  check(
+    'with her voice round it there too, and a portrait or two',
+    own.voice > 0.01 && own.faces.length === 2,
+    own,
   )
   await shot(ana, 'phone-played')
   await ana.waitForFunction(
@@ -233,6 +270,12 @@ try {
     'OK moves on to the next singer, with their whole countdown',
     next.singer === 'Ben' && Number(next.count) >= 5,
     next,
+  )
+  check(
+    'and takes the fireworks down',
+    (await tv.evaluate(
+      () => document.getElementById('sky').childElementCount,
+    )) === 0,
   )
 
   // Ben is four semitones off, and the TV reloads in the middle. He turns the
@@ -335,6 +378,13 @@ try {
     over,
   )
   await shot(tv, '6-good-night')
+  // This page has heard only Ben: it was reloaded after Ana's song.
+  const last = await skyOf(tv, 'sky')
+  check(
+    'fireworks and portraits over the night’s songs',
+    last.burning && last.faces.length === 3,
+    last,
+  )
   const farewell = await ana.evaluate(() => ({
     title: document.getElementById('gone-title').textContent,
     text: document.getElementById('gone-text').textContent,
@@ -349,7 +399,15 @@ try {
       farewell.wide <= 0,
     farewell,
   )
+  const kept = await skyOf(ana, 'night-sky')
+  check('her voice is round that one too', kept.voice > 0.01, kept)
   await shot(ana, 'phone-good-night')
+  await tv.waitForTimeout(12_000)
+  check(
+    'the last fireworks go out, and nothing is left running',
+    !(await skyOf(tv, 'sky')).burning &&
+      !(await skyOf(ana, 'night-sky')).burning,
+  )
 
   async function startSongOnYouTube() {
     await waitScreen(tv, 'intro')

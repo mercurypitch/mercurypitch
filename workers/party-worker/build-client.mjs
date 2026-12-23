@@ -14,6 +14,7 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync, } from 'n
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { meltFaces } from './scripts/melt-faces.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = join(here, '../..')
@@ -78,6 +79,7 @@ await Promise.all([
     minify: true,
   }),
   writeExampleSongs(),
+  meltFaces(join(repo, 'public/legends'), join(out, 'faces')),
 ])
 
 /** Each example's notes and lyrics, worked out here so the TV only draws. */

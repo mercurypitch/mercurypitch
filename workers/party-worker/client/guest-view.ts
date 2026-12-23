@@ -10,19 +10,19 @@ import { sameMedia } from '../src/protocol'
 import { bestOf, setList, setListLine } from '../src/set-list'
 import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
-import { micHtml, onMicTap } from './guest-mic'
+import { micHtml, onMicTap, voiceIn } from './guest-mic'
 import { hasSong, isStranded, retry, tripText } from './guest-songs'
 import { isHost, isMine, phone } from './guest-state'
 import type { ScoreOrb } from './score-orb'
 import { createScoreOrb } from './score-orb'
+import type { ScoreSky } from './score-sky'
+import { createScoreSky } from './score-sky'
 
 const CONFIRM_MS = 3000
 /** Rows the Played list shows, newest first. */
 const PLAYED_ROWS = 8
 /** How long this phone's own score stays up after its song. */
 const SCORED_MS = 25000
-/** A narrow splash: on a phone the song's name stands beside the orb. */
-const SPLASH = 0.35
 
 const ICON_ATTRS =
   'viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"'
@@ -34,12 +34,17 @@ const ICON_AGAIN = `<svg ${ICON_ATTRS}><polyline points="1 4 1 10 7 10" /><path 
 let armed: { action: string; until: number } | null = null
 let openRow: string | null = null
 let buzzedFor: string | null = null
+/** What has to stay readable while sparks fly behind it. */
+const BEST_WORDS = ['gone-title', 'my-best-title', 'set-count', 'set-list']
+
 /** Scores of mine this page has seen, null until the party's first state: one
  * from before the page was opened is no news. */
 let seenScores: string[] | null = null
 let scored: { item: PublicPlayed; until: number } | null = null
 let scoredOrb: ScoreOrb | null = null
 let myBestOrb: ScoreOrb | null = null
+let scoredSky: ScoreSky | null = null
+let nightSky: ScoreSky | null = null
 
 // ── Taps ─────────────────────────────────────────────────────
 
@@ -152,6 +157,9 @@ function renderNow(state: PublicState): void {
   )
 }
 
+const orbIn = (id: string): HTMLElement =>
+  byId(id).firstElementChild as HTMLElement
+
 /** My song just ended, and the TV heard me: how it went. */
 function renderScored(state: PublicState): void {
   const mine = state.history.filter(
@@ -167,16 +175,26 @@ function renderScored(state: PublicState): void {
     scored = { item: fresh, until: Date.now() + SCORED_MS }
     window.setTimeout(renderParty, SCORED_MS + 50)
   }
-  if (scoredOrb === null) scoredOrb = createScoreOrb(byId('scored-orb'), SPLASH)
+  if (scoredOrb === null) scoredOrb = createScoreOrb(byId('scored-orb'))
+  if (scoredSky === null) scoredSky = createScoreSky(byId('scored-sky'))
   if (scored !== null && Date.now() >= scored.until) scored = null
   byId('scored').hidden = scored === null
   if (scored === null) {
     scoredOrb.clear()
+    scoredSky.clear()
     return
   }
   const { item } = scored
+  const score = item.score ?? 0
   setText('scored-title', displayTitle(item.title))
-  scoredOrb.show(item.id, item.score ?? 0)
+  scoredOrb.show(item.id, score)
+  scoredSky.play(item.id, {
+    scene: 'card',
+    orb: orbIn('scored-orb'),
+    score,
+    print: voiceIn(item.id),
+    quiet: [byId('scored-song')],
+  })
 }
 
 // ── Queue ────────────────────────────────────────────────────
@@ -339,12 +357,19 @@ export function renderSetList(): void {
   const songs = setList(phone.party)
   setText('gone-title', songs.length === 0 ? 'Party over' : 'Good night')
   const best = bestOf(songs.filter(isMine))
-  if (myBestOrb === null)
-    myBestOrb = createScoreOrb(byId('my-best-orb'), SPLASH)
+  if (myBestOrb === null) myBestOrb = createScoreOrb(byId('my-best-orb'))
   byId('my-best').hidden = best === null
   if (best !== null) {
     setText('my-best-title', displayTitle(best.title))
     myBestOrb.show(best.id, best.score)
+    if (nightSky === null) nightSky = createScoreSky(byId('night-sky'))
+    nightSky.play(best.id, {
+      scene: 'best',
+      orb: orbIn('my-best-orb'),
+      score: best.score,
+      print: voiceIn(best.id),
+      quiet: BEST_WORDS.map((id) => byId(id)),
+    })
   }
   setText('set-count', setListLine(songs))
   setHtml(
