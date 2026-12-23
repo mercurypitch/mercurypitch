@@ -8845,3 +8845,25 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
   ((builder)).
 - Next: the Spanish of shared-3's messages can be drafted from its branch before its hand-back; then the sweep of every
   Spanish screen on the release branch.
+
+## 23 December, 00:55 UTC
+
+- **#1628 is merged** (0861357d1): the refused public name's line, the question before a song is removed from the room's
+  list, the warning when a delete did not land. Its worktree and builds are gone.
+- **#1629 is open** (why a song failed, on its card too): `/home/user/wt/failed-song`, `feat/failed-song-line`, head
+  801d23ee87443ecf640d1c9295fee9c9d2a8e283, two commits on 0861357d1. The first head failed "Code health ratchet"
+  (`karaoke-import-queue.ts` had passed 800 lines); the second commit moves the reasons to `karaoke-import-failure.ts`
+  (the queue has 751 lines now). Text `failed-song/PR-BODY.md`. **Before every push: `metrics-cheap.mjs --check` read to
+  its end, and the line counts of the changed files against 800 and 1500.**
+- **The twelfth Spanish** (what shared-3 moves) is drafted: `i18n-es-12/tools/shared-3.py <folder>` writes the ten
+  catalogs, `glossary-rows.py <worktree>` the 12 rows; both applied in `/home/user/wt/i18n-es-12` (nothing committed). It
+  follows the builder's rename to `background-picker`. After shared-3 merges: make the branch anew on main, run both,
+  loaders, prettier, INDEX.md, a build with all contents, walks at 390 and 320 px, PR.
+- **The release branch** (`feat/spanish-release`: 8c51a6cd5, b19e08985) stands on 0861357d1; its store build and the
+  assert end 0.
+- **The German glossary's draft** (`feat/native-v1-glossary-de`) is read whole as of 7d792f10f and good; eight questions
+  for the owner in its section 11. To check at the hand-back: what German social apps write on the unblock button. A search
+  says "Blockierung aufheben" on Instagram and TikTok, "Freigeben" on WhatsApp; "entblocken" only in magazines' prose.
+- **Agents**: shared-3 ((builder), 72f07ab7e, in its gates), numbers-1 ((builder), 9aeedd6dd, its
+  HANDBACK.md still has placeholders), the German glossary ((builder), e07209eda). The next one is numbers-2
+  (`briefs/prompts/numbers-2.md`), after numbers-1 merges.

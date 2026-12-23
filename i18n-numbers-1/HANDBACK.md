@@ -1,0 +1,157 @@
+# Phase 6, numbers part 1: how numbers, percents and seconds are written: hand-back
+
+Branch `feat/native-v1-i18n-numbers-1`, worktree `/home/user/wt/i18n-numbers-1`, on origin/main @@BASE@@.
+Head **@@HEAD@@**, 7 commits, aetheris007 author and committer of each, no trailers, nothing pushed, tree clean.
+
+Every path below that is not in the repository is under
+`/tmp/claude-0/s/005646870485/scratchpad/i18n-numbers-1/`.
+
+@@FIRST@@
+
+## Commits, oldest first
+
+@@COMMITS@@
+
+## The rule, and where it lives
+
+`src/lib/i18n/format.ts` has five helpers more. Each takes what the code writes and changes the marks alone: the decimal
+mark, the grouping, the percent sign with its space.
+
+| Helper | English, as before | Spanish | For |
+| --- | --- | --- | --- |
+| `formatFixed(9.4, 1)` | `9.4` | `9,4` | `value.toFixed(digits)` |
+| `formatPlain(12000)`, `formatPlain(0.5)` | `12000`, `0.5` | `12.000`, `0,5` | `String(value)`: a count that can pass 9,999, a number with as many decimals as it has |
+| `formatHundredths(88)`, `formatHundredths(2.4, 1)` | `88%`, `2.4%` | `88 %`, `2,4 %` | a percent from a number of hundredths |
+| `percentSign()` | `%` | ` %`, the space with it | a sign in a span of its own |
+| `localizeFigures('12.0 ¢')` | `12.0 ¢` | `12,0 ¢` | a finished text, stored with its number in it, as it is drawn |
+
+- **English is the same by construction.** `localizeFigures` returns the text itself in English, and the other four write
+  `toFixed` or `String` through it. The grid of `format.test.ts` asks the helpers and the old expressions for the same
+  thing: every hundredth from -1,000 to 1,000, the halves, tiny and huge values, `-0`.
+- **The rounding stays the code's.** `toFixed` or `Math.round` first, as before. The tests pin the halves where `Intl` rounds
+  another way ("0.3" by `toFixed`, "0.4" by `Intl`, for 0.35).
+- **`formatHundredths(45)` stands where the brief said `formatPercent(45 / 100)`.** `formatPercent(-0)` is "-0%" and 1000 %
+  would be "1,000%", so the English would have been the same only by luck.
+- **Kept text** (`localizeFigures`) is used in one place, below under "What is stored".
+- A `plural` fills its `{n}` with plain digits, so a count that can pass 9,999 is handed over as a figure too:
+  `LEAGUES.points(points, { n: formatPlain(points) })`. `fill()` in `copy.ts` is unchanged: the caller formats, so the
+  website's shared `i18n` chunk did not grow by a byte.
+
+It is written down in CONVENTIONS.md section 9 (the bullets on numbers, and step 5 of the move's list: "does it draw a
+number?"), in MISTAKES.md ("Keep a number's `toFixed`: `Intl` rounds a half the other way") and in section 5 of the Spanish
+glossary (three rows name the helpers).
+
+## The guard
+
+In the pseudo-language a number has marks nobody types: `٫`, `٬`, `٪`. `format.ts` writes them, and `pseudo.ts` puts them
+into a message's own numbers. So a plain "0.9", "45%" or "10000" on such a page was written by code.
+
+- `holdsNumberByHand` in `src/lib/i18n/testing.ts` finds one, inside a message's brackets as well. `untranslatedText`,
+  `plainEnglish`, `holdsPlain` and `plainIn` ask it, so every walk in the repository does, @@WALKS@@.
+- The walks that were not held to it are listed by file with the reason in `src/tests/helpers/numbers-by-hand.ts`. Both
+  setup files read it before a file's first test. No test file of the other half is touched.
+- `PSEUDO_AVAILABLE` moved from `copy.ts` to `pseudo.ts`, because `format.ts` asks it too. A build that cannot show the
+  pseudo-language drops the marks with it (the website's `language-format` chunk has none of them).
+- **It can fail.** @@MUTATIONS@@
+
+What the guard does not see:
+
+- a count under 10,000 in a test's fixture, which looks the same in every language;
+- a canvas and `aria-valuetext`, except in the walks that read them (the share card's, the Ear Lab's). I read the code for
+  those: every `toFixed(`, every `%` after a value and every `Math.round` beside a unit in my half.
+
+### What the other half takes away
+
+`NUMBERS_BY_HAND` holds only its walks now. Each line goes when its screen's numbers are moved:
+
+- **Piano**: `src/components/mobile/piano-mobile-stage-pseudo.test.tsx`, `src/pages/piano-page-pseudo.test.tsx`
+- **Guitar**: `src/components/guitar/guitar-tools-pseudo.test.tsx`, `src/components/shared/control-bar/instrument-bar-pseudo.test.tsx`,
+  `src/features/guitar-tab-3d/guitar-tab-3d-pseudo.test.tsx`, `src/pages/guitar-modes-pseudo.test.tsx`, `src/pages/guitar-page-pseudo.test.tsx`
+- **Karaoke**: `src/components/__tests__/{hosted-mixer,karaoke-score,karaoke-sing,karaoke-stage,song-card}-pseudo.test.tsx`,
+  `src/features/karaoke-room/{karaoke-find,karaoke-room}-pseudo.test.tsx`
+- **The sync of two devices**: `src/components/__tests__/sync-devices-pseudo.test.tsx`, `src/components/__tests__/sync-session-pseudo.test.tsx`,
+  `src/lib/sync/sync-words.test.ts`
+- **Settings**: `apps/mercurypitch/src/shell/settings/karaoke-songs-group-languages.test.tsx`,
+  `apps/mercurypitch/src/shell/settings/settings-pseudo.test.tsx`
+
+Three things for that half:
+
+- `src/features/karaoke-room/cloud-offer-pseudo.test.tsx` stays on the list for good: the store's price, "€4.99".
+- The Guitar's 3D view writes a bar and its beat ("1.1") and Settings writes versions ("iOS 26.0"). Those stay, so their walks
+  need the text named (`names`), or the line kept with that reason.
+- Three comments still say "a unit's formatting is the next phase's": `apps/mercurypitch/src/shell/settings/`
+  `{microphone,settings,storage}-pseudo.test.tsx`. `SyncSettings.tsx:209` is where `formatHundredths(pct(), 1)` is wanted.
+
+## Places changed, by area
+
+**The Ear Lab** (`src/features/ear-lab/`)
+
+- `reading-text.ts` is new: `readingText(drillId, value)` is `formatThresholdReading` in the app language's marks. The drills'
+  view, the stations, the Desk, the report, Drift and `instruments.ts` read it. `formatThresholdReading` in
+  `src/lib/ear/drills.ts` stays plain: plain Node loads that file for Playwright and the lessons.
+- Decimals: Hairline, Beat hunt, Color, Weight, Merc's loupe, the staircase's axis, the beats a second, the report's axis.
+- Percents: Drift and its pendulum, the field book's progress, the volume, the glass.
+- `src/features/mic-feedback/latency-route-copy.ts`: the seconds of a sound that came too late.
+
+**Merc's exercises and the room kit**
+
+- Seconds: Home note's and Leap's result, Long note's timer, card and what a screen reader hears.
+- Percents: Lip roll, Ng slides, the glide kit's result (`GlideRoomScreen.tsx`).
+- **The Sing room** stands in neither half, so I did it: the melody's speeds ("0,5×") and a take's length
+  (`take-summary.ts`). The length was `${n} sec` and `${n} min` in code, and comes from `formatUnit` now: "42 sec" in English as
+  before, "42 s" in Spanish. It is the first use of `formatUnit`; iOS 16 and the WebViews that run the app have it.
+- First note, Echo, Harmony and the Warm-up: read, nothing written by code but what the rooms above hand them.
+
+**Progress** (`src/features/progress/`)
+
+- `model.ts`: a voice's change, a best by so much, a run's score, "the latest 500 of 12.000 runs".
+- `progress-view-model.ts`: every percentage, a difference to a tenth, the counts of the paths, the league's points.
+- `cabinet-view.ts`: "10.000 / 10.000".
+- `progress-share-model.ts`: the numbers and percents on the share card.
+- `share-card.ts`: a line of the card breaks at any space but a no-break one, so "88 %" and "7 días" stay whole. No English
+  line has such a space, so no English card changes.
+- The constellation: read, nothing written by code.
+
+**Leagues and Legend** (`apps/mercurypitch/src/shell/`)
+
+- `leagues/league-lines.ts`: the points of a row, of the singer and of the zones.
+- `legend/LegendDoor.tsx`: the podium, the past Legends, the three tiles. `legend/legend-lines.ts`: how many sang, finished and
+  were ranked.
+- `legend/LegendTakeView.tsx`: the sign after the big score, in its own span as before. The space stands in that span.
+- The badges and the More sheet: read, nothing written by code.
+
+## What is stored
+
+One place keeps a finished text with a number: a day's moves (`todayMoveOf`, `merc/session.ts`), "12.0 ¢". It keeps the text
+it kept before, whatever the app's language, and `merc/TodayDone.tsx` draws it through `localizeFigures`. A test in Spanish
+holds both: what is stored, and what is drawn. A rating stands in the same field without a decimal, and stays plain.
+
+## English on a device in another region
+
+**No place of my half changes.** None of its code used `toLocaleString` or an `Intl` of its own, so there is nothing to list
+before and after. The ones I met are the other half's or the website's:
+
+- Guitar: `GuitarRecordingGallery.tsx:146`, `useGuitarRecordingController.ts:276`, `GuitarNightMonitorLatency.tsx:28`,
+  `src/lib/midi-file-imports.ts:61`, `gp-to-midi-song.ts:35`
+- Piano: `PianoNightTrackAssignment.tsx:180`, the import messages of the piano project and the drum session
+- The website: `CommunityLeaderboard.tsx:1275`, `:1408`, `:1469`, `LivePitchDebug.tsx:91`, `billing-service.ts:480`
+
+## Left as they are, and why
+
+- **Whole numbers that stay under 10,000**: the Grid's milliseconds, Span's notes, attempts, days, weeks, streaks, runs (a
+  history holds 5,000 at most), ranks, a group's size, "9 / 10".
+- **Ratings and the Mercury Index**: plain digits in every language, as the glossary has them.
+- **The desk's bands** ("125 Hz", "1 kHz") and "+50¢": no decimal, no percent.
+- **Clock times** in the field book and the takes, note names, versions.
+- **A percent a message writes itself** ("{pct}% lit"): the Spanish has its own sign and space. I searched every Spanish
+  catalog: none has a decimal point, and none a percent sign without its no-break space.
+- **Long note's " s"** after the seconds: the same in all the app's languages.
+- **"cents"**, written by code after a number (`formatCents` in First note's kit, `formatCentsValue` in a take). It is a word and
+  not a number, and Spanish writes the same, so nothing is wrong today. **German and others will need it as a message.**
+- **First note's console lines** (`first-note-own-songs.ts`, `entry-rules.ts`): the console is English.
+- **The older bench** (`EarLabDashboard`, `EarReport`, `VernierLoupe`, `MetronomeColumn`, `FieldBookPage`, `ReadingTrace`): no
+  shipping build shows it.
+- **The website's own pages**: `src/features/{mic-check,mirror,exercises,practice-intelligence,voice-history,mercury-sing}` and the
+  website's Legend pages in `src/features/challenges/`. They wait for the website's phase.
+- **The Developer screens** (the audio read-outs, the viewport): English tools.
+@@REST@@
