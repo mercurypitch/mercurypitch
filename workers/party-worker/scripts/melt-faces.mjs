@@ -1,8 +1,22 @@
 // Gets the app's voiceprint portraits ready for the party's night sky
-// (client/score-sky.ts): all of them look at you from the same height, what is
+// (client/sky-faces.ts): all of them look at you from the same height, what is
 // dark in one becomes clear, and its edges melt away, so it can come out of the
 // page's own dark with nothing round it. Done here once, a TV has nothing left
 // to do but fade a picture in.
+//
+// Two small files in scripts/faces go with each portrait. The matte is where its
+// person is: hair, hands, microphone. What burns in the party's sky burns behind
+// that, and everything else in the picture is blurred here until only its light
+// is left. The patch covers what the portrait has in front of its person and the
+// party doesn't want: the app's silver strands, with their drops.
+//
+// How they were made, on 23 December 2026: the strands were traced by hand from
+// point to point, with a shortest path along the silver in between, and painted
+// over with LaMa (Apache 2.0). The people were cut out of the result with
+// IS-Net (isnet-general-use from rembg), and where that had missed a hand or
+// kept some sky, mended with strokes and a graph cut. All of them were looked at
+// one by one. A new portrait works without the two files: all of it counts as
+// its person then.
 
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -12,7 +26,9 @@ import sharp from 'sharp'
 /** As tall as one gets on a 1080p screen, or nearly. */
 const WIDTH = 580
 const HEIGHT = 720
-/** The middle of the light on one, from the top. client/score-sky.ts puts it in
+/** The matte a TV gets is this many times smaller: sparks have soft edges. */
+const COARSE = 4
+/** The middle of the light on one, from the top. client/sky-faces.ts puts it in
  * its place. */
 const MIDDLE = 0.44
 /** How far below that a picture goes: to the shoulders, and not to its end. */
@@ -20,6 +36,8 @@ const BELOW = 0.47
 /** The eyes, from the top. The shell that lights a portrait opens a quarter of
  * its height above them (client/score-show.ts). */
 const EYES = 0.4
+/** How far the sky round a person is blurred. */
+const HAZE = 24
 
 /** Where the head is in each portrait: how far across, how far down the eyes
  * are, and how much closer it may come. Under a tall hairdo or a hat the eyes
@@ -70,16 +88,56 @@ const smooth = (from, to, x) => {
 const inside = (across, down) =>
   smooth(0, 0.13, Math.min(across, 1 - across)) * smooth(0, 0.05, down)
 
-async function melt(from, to, [across, eyes, closer]) {
+const here = fileURLToPath(new URL('./faces/', import.meta.url))
+const byHand = (name, kind) => join(here, `${name}-${kind}.webp`)
+
+/** The light round a person, without the person and without any star: colours
+ * run into each other from where there is nothing but sky. */
+async function hazeOf(colors, person, size) {
+  const sky = Buffer.alloc(person.length * 4)
+  for (let at = 0; at < person.length; at += 1) {
+    const [red, green, blue] = colors.subarray(at * 3)
+    colors.copy(sky, at * 4, at * 3, at * 3 + 3)
+    const star = smooth(70, 120, Math.max(red, green, blue * 0.8))
+    sky[at * 4 + 3] = 254 * (1 - person[at] / 255) * (1 - star) + 1
+  }
+  const raw = { width: size.wide, height: size.tall, channels: 4 }
+  return sharp(sky, { raw }).blur(HAZE).removeAlpha().raw().toBuffer()
+}
+
+async function melt(name, from, to) {
+  const [across, eyes, closer] = HEADS[name] ?? ANY_HEAD
   const wide = Math.round(WIDTH * closer)
   const tall = Math.round(HEIGHT * closer)
-  const picture = sharp(from).removeAlpha().resize(wide, tall, { fit: 'cover' })
-  const colors = await picture.clone().raw().toBuffer()
-  // From a softened copy: every star of its own would treble the file.
-  const lights = await picture.clone().blur(4).raw().toBuffer()
+  const fitted = (file) => sharp(file).resize(wide, tall, { fit: 'fill' })
+  const layers = existsSync(byHand(name, 'patch'))
+    ? [{ input: await fitted(byHand(name, 'patch')).png().toBuffer() }]
+    : []
+  const picture = sharp(from)
+    .removeAlpha()
+    .resize(wide, tall, { fit: 'cover' })
+    .composite(layers)
+  const colors = await picture.removeAlpha().raw().toBuffer()
+  const person = existsSync(byHand(name, 'matte'))
+    ? await fitted(byHand(name, 'matte')).extractChannel(0).raw().toBuffer()
+    : Buffer.alloc(wide * tall, 255)
+  const haze = await hazeOf(colors, person, { wide, tall })
+  for (let at = 0; at < colors.length; at += 1) {
+    const solid = person[Math.floor(at / 3)] / 255
+    colors[at] = colors[at] * solid + haze[at] * (1 - solid)
+  }
+  // From a softened copy: every line of its own would treble the file.
+  const lights = await sharp(colors, {
+    raw: { width: wide, height: tall, channels: 3 },
+  })
+    .blur(4)
+    .raw()
+    .toBuffer()
+
   const left = Math.round(across * wide - WIDTH / 2)
   const top = Math.round(eyes * tall - EYES * HEIGHT)
-  const data = Buffer.alloc(WIDTH * HEIGHT * 4)
+  const face = Buffer.alloc(WIDTH * HEIGHT * 4)
+  const matte = Buffer.alloc(WIDTH * HEIGHT * 4)
   const middle = HEIGHT * MIDDLE
   for (let y = 0; y < HEIGHT; y += 1) {
     const up = (y - middle) / (y < middle ? middle : HEIGHT * BELOW)
@@ -87,45 +145,53 @@ async function melt(from, to, [across, eyes, closer]) {
     if (down < 0 || down >= tall) continue
     for (let x = Math.max(0, -left); x < Math.min(WIDTH, wide - left); x += 1) {
       const out = Math.hypot((x * 2) / WIDTH - 1, up)
-      const source = (down * wide + x + left) * 3
+      const pixel = down * wide + x + left
+      const source = pixel * 3
       const at = (y * WIDTH + x) * 4
       const [red, green, blue] = lights.subarray(source)
       const light = (red * 0.35 + green * 0.5 + blue * 0.15) / 255
       // In the middle a dark eye stays dark. Further out, dark is the sky.
       const dark = (1 - Math.min(1, light * 3.2)) * smooth(0.1, 0.7, out)
-      colors.copy(data, at, source, source + 3)
-      data[at + 3] =
-        255 *
-        (1 - smooth(0.5, 1, out)) *
-        (1 - dark) *
-        inside((x + left) / wide, down / tall)
+      const there =
+        (1 - smooth(0.5, 1, out)) * inside((x + left) / wide, down / tall)
+      colors.copy(face, at, source, source + 3)
+      face[at + 3] = 255 * there * (1 - dark)
+      // Solid nearly as far as there is anything to see.
+      matte[at + 3] = person[pixel] * Math.min(1, there * 2.5)
     }
   }
-  await sharp(data, { raw: { width: WIDTH, height: HEIGHT, channels: 4 } })
+  const raw = { width: WIDTH, height: HEIGHT, channels: 4 }
+  await sharp(face, { raw })
     // Any less for how clear it is, and a white shirt fades in steps.
     .webp({ quality: 74, alphaQuality: 100, effort: 5 })
-    .toFile(to)
+    .toFile(to(name))
+  await sharp(matte, { raw })
+    .resize(WIDTH / COARSE, HEIGHT / COARSE)
+    .webp({ quality: 40, alphaQuality: 80, effort: 5 })
+    .toFile(to(`${name}-matte`))
 }
 
-/** Every portrait in a folder, under its own name. One that is newer than the
- * portrait and than this file stays as it is. */
+/** Every portrait in a folder, under its own name, and its matte. One that is
+ * newer than all it is made of stays as it is. */
 export async function meltFaces(from, to) {
   mkdirSync(to, { recursive: true })
-  const changed = (path) => statSync(path).mtimeMs
+  const changed = (path) => (existsSync(path) ? statSync(path).mtimeMs : 0)
   const mine = changed(fileURLToPath(import.meta.url))
+  const melted = (name) => join(to, `${name}.webp`)
+  const portrait = (name) => join(from, `${name}.webp`)
+  const isOld = (name) =>
+    Math.min(changed(melted(name)), changed(melted(`${name}-matte`))) <
+    Math.max(
+      mine,
+      changed(portrait(name)),
+      changed(byHand(name, 'patch')),
+      changed(byHand(name, 'matte')),
+    )
   await Promise.all(
     readdirSync(from)
-      .filter((name) => name.endsWith('.webp'))
-      .map((name) => ({
-        source: join(from, name),
-        melted: join(to, name),
-        head: HEADS[name.slice(0, -'.webp'.length)] ?? ANY_HEAD,
-      }))
-      .filter(
-        ({ source, melted }) =>
-          !existsSync(melted) ||
-          changed(melted) < Math.max(mine, changed(source)),
-      )
-      .map(({ source, melted, head }) => melt(source, melted, head)),
+      .filter((file) => file.endsWith('.webp'))
+      .map((file) => file.slice(0, -'.webp'.length))
+      .filter(isOld)
+      .map((name) => melt(name, portrait(name), melted)),
   )
 }
