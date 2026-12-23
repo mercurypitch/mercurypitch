@@ -12,6 +12,7 @@
 import type { JSX } from 'solid-js'
 import { createSignal, For, onCleanup, onMount } from 'solid-js'
 import { singMicGranted } from '@/features/sing-room/sing-room-settings'
+import { formatPlain } from '@/lib/i18n/format'
 import { AppIcon, CopyIcon, GraphicsIcon, InfoIcon, MicIcon, PhoneIcon, SpeakerIcon, WaveIcon, } from '../icons'
 import { copyText } from './copy-text'
 import type { DeviceFacts } from './device-facts'
@@ -36,11 +37,14 @@ function microphoneLine(words: ThisPhoneWords): string {
   return words.microphoneNotAsked
 }
 
-function audioLine(words: ThisPhoneWords): string {
+/** How a number is written: in the app's language, or as a copy has it. */
+type Figure = (value: number) => string
+
+function audioLine(words: ThisPhoneWords, figure: Figure): string {
   const rate = audioRate()
   return rate === null
     ? words.audioFirstSound
-    : `${Number((rate / 1000).toFixed(1))} kHz`
+    : `${figure(Number((rate / 1000).toFixed(1)))} kHz`
 }
 
 export function ThisPhoneScreen(): JSX.Element {
@@ -86,12 +90,12 @@ export function ThisPhoneScreen(): JSX.Element {
     },
   ]
 
-  const sound = (words: ThisPhoneWords): Reading[] => [
+  const sound = (words: ThisPhoneWords, figure: Figure): Reading[] => [
     {
       id: 'phone-audio',
       label: words.audio,
       icon: () => <SpeakerIcon />,
-      value: audioLine(words),
+      value: audioLine(words, figure),
     },
     {
       id: 'phone-session',
@@ -111,7 +115,7 @@ export function ThisPhoneScreen(): JSX.Element {
     // In English whatever the app's language: we are the ones who read it.
     const text = detailsText([
       ...phone(THIS_PHONE_ENGLISH),
-      ...sound(THIS_PHONE_ENGLISH),
+      ...sound(THIS_PHONE_ENGLISH, String),
     ])
     if (!(await copyText(text)) || !live) return
     setCopied(true)
@@ -138,7 +142,7 @@ export function ThisPhoneScreen(): JSX.Element {
         </div>
         <div class="mp-set__col">
           <SettingsGroup>
-            <For each={sound(THIS_PHONE)}>
+            <For each={sound(THIS_PHONE, formatPlain)}>
               {(reading) => (
                 <SettingsRow
                   id={reading.id}

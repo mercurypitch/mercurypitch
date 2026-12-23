@@ -9,8 +9,7 @@
 // card, the level check, the latency row, its button and its sheet's first
 // paragraph, the room's rows, and the refused screen. What they still show
 // is named where it is asserted: the input's own name, and the audio's rate
-// and the latency with their units, written in code (a unit's formatting is
-// the next phase's).
+// and the latency, in the pseudo-language's marks with their units.
 
 import type { JSX } from 'solid-js'
 import { createSignal } from 'solid-js'
@@ -58,7 +57,7 @@ const PSEUDO = /^⟦.*⟧$/su
 
 /** The input as the device names it, and the line's rate with its unit. */
 const INPUT = 'iPhone Microphone'
-const RATE = '48 kHz'
+const RATE = '44٫1 kHz'
 
 /** A level check that opens as the test says: live, refused or unreadable. */
 function fakeCheck(): LevelCheck {
@@ -74,7 +73,7 @@ function fakeCheck(): LevelCheck {
       const next = holder.opensAs as LevelCheckState
       setState(next)
       if (next === 'live') {
-        setInput({ label: INPUT, sampleRate: 48_000, channels: 1 })
+        setInput({ label: INPUT, sampleRate: 44_100, channels: 1 })
       }
     },
     stop: () => {
@@ -144,7 +143,7 @@ describe('the Microphone screen in the pseudo-language', () => {
     expect(plainEnglish(container)).toEqual([
       INPUT,
       // The input's line: its rate with the unit, and the layer's words.
-      expect.stringMatching(/^48 kHz · ⟦[^⟧]+⟧ · ⟦[^⟧]+⟧$/u) as string,
+      expect.stringMatching(/^44٫1 kHz · ⟦[^⟧]+⟧ · ⟦[^⟧]+⟧$/u) as string,
     ])
     expect(plainEnglish(container, { names: [INPUT, RATE] })).toEqual([])
   })

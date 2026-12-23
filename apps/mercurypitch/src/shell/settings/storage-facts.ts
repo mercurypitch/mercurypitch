@@ -22,6 +22,7 @@ import { getVoiceStorageSnapshot } from '@/db/services/voice-take-service'
 import { loadLocalVoiceprints } from '@/db/services/voiceprint-service'
 import type { ImportedSongs } from '@/features/karaoke-room/karaoke-imported-songs'
 import { importedSongs } from '@/features/karaoke-room/karaoke-imported-songs'
+import { formatFixed } from '@/lib/i18n/format'
 import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
 import { whenSessionStoreReady } from '@/stores/uvr-store'
 
@@ -100,8 +101,8 @@ export async function loadStorageFacts(): Promise<StorageFacts> {
 export function formatBytes(bytes: number): string {
   if (bytes <= 0) return '0 MB'
   const mb = bytes / 1_000_000
-  if (mb >= 1000) return `${(mb / 1000).toFixed(1)} GB`
+  if (mb >= 1000) return `${formatFixed(mb / 1000, 1)} GB`
   if (mb >= 100) return `${Math.round(mb)} MB`
-  if (mb >= 0.1) return `${mb.toFixed(1)} MB`
+  if (mb >= 0.1) return `${formatFixed(mb, 1)} MB`
   return `${Math.max(1, Math.round(bytes / 1000))} KB`
 }

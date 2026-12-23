@@ -7,10 +7,10 @@
 // page in the pseudo-language shows none of it in plain English: the
 // categories, their buttons, the bar's name, the imported songs, Start
 // fresh, each question asked before a clear and the line when songs stay.
-// What it still shows is named at the top: the sizes, written with their
-// unit in code (a unit's formatting is the next phase's), and the takes'
-// line and the questions' sentences about takes and voiceprints, which are
-// the account's words and move with it.
+// What it still shows is named at the top: the sizes, in the
+// pseudo-language's marks with their unit, and the takes' line and the
+// questions' sentences about takes and voiceprints, which are the account's
+// words and move with it.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as AuthService from '@/db/services/auth-service'
@@ -61,8 +61,8 @@ const FACTS: StorageFacts = {
   total: 271_412_345,
 }
 
-/** The sizes the screen writes with their unit, in code. */
-const SIZES = ['271 MB', '186 MB', '1.4 MB', '12.8 MB', '71.2 MB', '0 MB']
+/** The sizes the screen writes, with their unit. */
+const SIZES = ['271 MB', '186 MB', '1٫4 MB', '12٫8 MB', '71٫2 MB', '0 MB']
 
 /**
  * The account's words on Storage, the takes' line under their row and the

@@ -19,13 +19,14 @@ import { ThisPhoneScreen } from './ThisPhoneScreen'
 
 const heard = vi.hoisted(() => ({
   input: null as null | 'denied' | { label: string },
+  rate: 48_000,
 }))
 
 vi.mock('./copy-text', () => ({ copyText: vi.fn(async () => true) }))
 vi.mock('./device-facts', async (importOriginal) => ({
   ...(await importOriginal<typeof DeviceFactsModule>()),
   loadDeviceFacts: vi.fn(),
-  audioRate: () => 48_000,
+  audioRate: () => heard.rate,
   audioSession: () => 'play-and-record',
   graphicsTier: () => 'high',
 }))
@@ -52,6 +53,7 @@ async function settle(): Promise<void> {
 
 beforeEach(() => {
   heard.input = { label: 'iPhone Microphone' }
+  heard.rate = 48_000
   vi.mocked(copyText).mockClear()
   vi.mocked(loadDeviceFacts).mockResolvedValue({
     model: 'iPhone17,3',
@@ -106,7 +108,8 @@ describe('This phone', () => {
     ).toContain('Copied')
   })
 
-  it('copies in English while the screen is in another language', async () => {
+  it('copies in English, numbers as well, while the screen is in another language', async () => {
+    heard.rate = 44_100
     setAppLocale('en-XA')
     try {
       view = renderShell(() => <ThisPhoneScreen />)
@@ -118,6 +121,7 @@ describe('This phone', () => {
       await settle()
 
       expect(row('phone-mic')).not.toContain('Allowed')
+      expect(row('phone-audio')).toContain('44٫1 kHz')
       expect(vi.mocked(copyText).mock.calls[0]?.[0]).toBe(
         [
           'Mercury Pitch',
@@ -125,7 +129,7 @@ describe('This phone', () => {
           'System: iOS 26.0',
           'App: 0.6.0 (380)',
           'Graphics: High',
-          'Audio: 48 kHz',
+          'Audio: 44.1 kHz',
           'Audio session: Play and record',
           'Microphone: Allowed',
         ].join('\n'),

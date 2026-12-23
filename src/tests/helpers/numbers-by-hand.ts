@@ -15,7 +15,6 @@
 // It imports nothing: every test file of both suites loads it.
 
 /** What moves the numbers of the screens a walk opens, where nothing has yet. */
-const SETTINGS = "Settings' numbers: phase 6, numbers part 2"
 const SYNC = 'the sync of two devices: phase 6, numbers part 2'
 
 /** The test files, from the repository's root, and what each still shows. */
@@ -27,9 +26,4 @@ export const NUMBERS_BY_HAND: Readonly<Record<string, string | undefined>> = {
   'src/components/__tests__/sync-devices-pseudo.test.tsx': SYNC,
   'src/components/__tests__/sync-session-pseudo.test.tsx': SYNC,
   'src/lib/sync/sync-words.test.ts': SYNC,
-
-  // "30.0 MB". The app's version and the phone's ("iOS 26.0") stay as they are.
-  'apps/mercurypitch/src/shell/settings/karaoke-songs-group-languages.test.tsx':
-    SETTINGS,
-  'apps/mercurypitch/src/shell/settings/settings-pseudo.test.tsx': SETTINGS,
 }
