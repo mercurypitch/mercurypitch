@@ -407,6 +407,10 @@ function trailRuns(
   return { runs, last, lastAt }
 }
 
+/** The dark edge round the curve: how wide, in units, and how dark. */
+const SOFT = [8.5, 0.32] as const
+const FIRM = [10.5, 0.8] as const
+
 /** Draws the singer's curve, fading behind the marker; says where it ends. */
 function drawTrail(
   ctx: CanvasRenderingContext2D,
@@ -438,13 +442,17 @@ function drawTrail(
     const glow = fadeBehind(ctx, lane, color.glow)
     // A soft glow, a dark edge that keeps the core clear of a lit note under
     // it, and the bright core. On the note, the note's own light is the
-    // glow, so the curve's is kept low. One glow, not two: the widest
+    // glow, so the curve's is kept low, and the edge is a firm one: core and
+    // lit note are both near white. One glow, not two: the widest
     // stroke is the costliest thing in the frame (measured at 4K, 3 ms of
     // a 9 ms frame in headless Chromium for a 28-unit one).
     const soft = verdict === 'hit' ? 0.6 : 1
     const layers = [
       [glow, 18, 0.28 * soft],
-      [fadeBehind(ctx, lane, '10, 6, 22'), 8.5, 0.32],
+      [
+        fadeBehind(ctx, lane, '10, 6, 22'),
+        ...(verdict === 'hit' ? FIRM : SOFT),
+      ],
       [fadeBehind(ctx, lane, color.core), 5.5, 1],
     ] as const
     for (const [style, width, alpha] of layers) {

@@ -25,6 +25,8 @@ const NOT_LOADED = 0
 export interface SongPlayer extends StagePlayer {
   /** The singer's pitch, for the stage. */
   hear(at: number, midi: number): void
+  /** The singer's phone is the microphone, or no longer. */
+  listen(isOn: boolean): void
 }
 
 export function createSongPlayer(
@@ -35,6 +37,7 @@ export function createSongPlayer(
   let stage: PartyStage | null = null
   let stageAsked = false
   let stageFailed = false
+  let listening = false
   /** Notes and lyrics by song id; null for one that could not be had. */
   const songs: Record<string, unknown> = {}
   const asked: Record<string, boolean> = {}
@@ -57,6 +60,7 @@ export function createSongPlayer(
       })
       .then((ready) => {
         stage = ready
+        ready.listen(listening)
       })
       .catch((error: unknown) => {
         events.onNote(String(error))
@@ -175,6 +179,10 @@ export function createSongPlayer(
     isStuck: () => refused || audio.currentTime === 0,
     score: () => (stage === null ? null : stage.score()),
     hear: (at, midi) => stage?.hear(at, midi),
+    listen(isOn) {
+      listening = isOn
+      stage?.listen(isOn)
+    },
     describe: () =>
       `song t=${audio.currentTime.toFixed(1)}/${Math.round(audio.duration || 0)}s ready=${audio.readyState} | ${stage === null ? 'no stage' : stage.describe()}`,
   }
