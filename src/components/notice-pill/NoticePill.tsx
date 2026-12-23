@@ -38,7 +38,7 @@ import { tabCoveredByShell } from '@/stores/native-shell-store'
 import type { Notification } from '@/stores/notifications-store'
 import { noticePillCeiling, notifications, removeNotification, unlockShown, } from '@/stores/notifications-store'
 import type { Box } from './notice-pill-place'
-import { placePill } from './notice-pill-place'
+import { placeAsDrawn, placePill } from './notice-pill-place'
 
 /** How far up a drag has to travel to throw the pill away. */
 const SWIPE_DISMISS_PX = 24
@@ -208,7 +208,7 @@ export const NoticePill: Component = () => {
       return
     const area = safe.getBoundingClientRect()
     const controls = tappableBoxes(pill)
-    const input = {
+    const screen = {
       viewportWidth: window.innerWidth,
       viewportHeight: window.innerHeight,
       safeTop: area.top,
@@ -223,16 +223,17 @@ export const NoticePill: Component = () => {
     // place is never chosen for a pill shorter than the one drawn there,
     // and the loop ends: the height can only grow, up to three times.
     let tallest = pill.offsetHeight
-    let next = placePill({ ...input, pillHeight: tallest })
+    let next = placePill({ ...screen, pillHeight: tallest })
     for (let pass = 0; pass < 3; pass += 1) {
       pill.style.width = `${next.width}px`
       if (pill.offsetHeight <= tallest) break
       tallest = pill.offsetHeight
-      next = placePill({ ...input, pillHeight: tallest })
+      next = placePill({ ...screen, pillHeight: tallest })
     }
     // Written here as well as through the signal below: an unchanged place
     // leaves the signal alone, and the width must not stay at a trial value.
     pill.style.width = `${next.width}px`
+    next = placeAsDrawn(screen, next, pill.offsetHeight)
     const was = place()
     if (
       was === null ||

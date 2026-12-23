@@ -6,6 +6,8 @@
 // room's bar, and under the native shell's pill a room's bar is nothing to it.
 
 import { render } from '@solidjs/testing-library'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setTabCoveredByShell } from '@/stores/native-shell-store'
 import type { UnlockItem } from '@/stores/notifications-store'
@@ -287,6 +289,131 @@ describe("NoticePill's place", () => {
     } finally {
       setTabCoveredByShell(false)
       welcome.remove()
+    }
+  })
+
+  /**
+   * Settings on a phone: Back in the header under a 47 px notch, then a list
+   * of rows from edge to edge. The pill is as tall as `heightAt` says it is
+   * at the width it was given, as a wrapping notice is.
+   */
+  function onSettings(heightAt: (width: number) => number): {
+    remove: () => void
+  } {
+    const boxes = new Map<Element, DOMRect>()
+    const button = (
+      left: number,
+      top: number,
+      width: number,
+      height: number,
+    ) => {
+      const el = document.createElement('button')
+      document.body.appendChild(el)
+      boxes.set(el, {
+        left,
+        top,
+        width,
+        height,
+        right: left + width,
+        bottom: top + height,
+      } as DOMRect)
+      return el
+    }
+    const drawn = [
+      button(12, 51, 44, 44),
+      ...Array.from({ length: 12 }, (_, row) =>
+        button(16, 111 + row * 60, 358, 56),
+      ),
+    ]
+    vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(
+      function (this: Element) {
+        if (this.classList.contains('mp-notice-safe'))
+          return {
+            top: 47,
+            bottom: 810,
+            left: 0,
+            right: 390,
+            width: 390,
+          } as DOMRect
+        return (
+          boxes.get(this) ??
+          ({ top: 0, bottom: 0, left: 0, right: 0 } as DOMRect)
+        )
+      },
+    )
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(
+      function (this: HTMLElement) {
+        const width = Number.parseFloat(this.style.width)
+        return heightAt(Number.isNaN(width) ? 366 : width)
+      },
+    )
+    vi.stubGlobal('innerWidth', 390)
+    vi.stubGlobal('innerHeight', 844)
+    return {
+      remove: () => {
+        for (const el of drawn) el.remove()
+        vi.unstubAllGlobals()
+      },
+    }
+  }
+
+  function raiseReady(): void {
+    showActionNotification('Harbor Lights is ready to sing.', 'success', {
+      label: 'Open',
+      onClick: () => undefined,
+    })
+  }
+
+  it('sits beside Back with its button, never over it', () => {
+    // Its button fits beside the words from 300 px, and takes a line of its
+    // own under that: between Back and Back's own width at the other side.
+    const screen = onSettings((width) => (width >= 300 ? 54 : 98))
+    try {
+      mount()
+      raiseReady()
+
+      expect(placedTop()).toBe('53px')
+      expect(pill()?.style.left).toBe('64px')
+      expect(pill()?.style.width).toBe('314px')
+      // On nothing a tap could reach, so it keeps its taps and its swipe.
+      expect(pill()?.classList.contains('mp-notice-pill--over')).toBe(false)
+    } finally {
+      screen.remove()
+    }
+  })
+
+  it('lets a tap on its words through to the row it is on, and keeps its button', () => {
+    const sheet = document.createElement('style')
+    sheet.textContent = readFileSync(
+      resolve('src/components/notice-pill/notice-pill.css'),
+      'utf8',
+    )
+    document.head.appendChild(sheet)
+    const screen = onSettings(() => 98)
+    try {
+      mount()
+      raiseReady()
+
+      expect(placedTop()).toBe('53px')
+      expect(pill()?.style.left).toBe('64px')
+      expect(pill()?.classList.contains('mp-notice-pill--over')).toBe(true)
+      const taps = (testId: string) =>
+        window.getComputedStyle(
+          document.querySelector(`[data-testid="${testId}"]`)!,
+        ).pointerEvents
+      expect(taps('notice-pill')).toBe('none')
+      expect(taps('notice-pill-body')).toBe('none')
+      expect(taps('notice-pill-action')).toBe('auto')
+
+      // Pressed, it is on its way out, and a second tap does nothing twice.
+      document
+        .querySelector<HTMLElement>('[data-testid="notice-pill-action"]')!
+        .click()
+      expect(pill()?.classList.contains('is-leaving')).toBe(true)
+      expect(taps('notice-pill-action')).toBe('none')
+    } finally {
+      screen.remove()
+      sheet.remove()
     }
   })
 

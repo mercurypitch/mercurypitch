@@ -93,10 +93,16 @@
 }
 
 /* No clear place was left (notice-pill-place.ts, step 4): the pill lies over
-   controls, so every tap goes through it to them until it finds one. */
+   rows, so a tap on its words goes through to the one under them until it
+   finds a place. Its button keeps its own: "Open" drawn over a row must
+   not do what the row does. Leaving, it takes none, as the pill does not. */
 .mp-notice-pill--over,
 .mp-notice-pill--over * {
   pointer-events: none;
+}
+
+.mp-notice-pill--over:not(.is-leaving) .mp-notice-pill__action {
+  pointer-events: auto;
 }
 
 .mp-notice-pill.is-leaving {

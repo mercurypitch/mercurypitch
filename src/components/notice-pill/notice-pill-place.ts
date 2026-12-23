@@ -22,11 +22,20 @@
 //      has a control across the middle of every row), the widest gap in a
 //      band, top down, with the pill centred in that gap.
 //   4. Failing even that (a dialog's list of rows from edge to edge), the
-//      header's row at the widest the screen allows, so the pill is as short
-//      as it can be, docked 'over': it lets every tap through to what is
-//      under it (NoticePill.tsx) until a re-measure finds it a clear place.
-//      A notice that cannot be seen is worse than one that covers a row,
-//      but a row that cannot be tapped is worse than both.
+//      pill lies over the rows and over nothing else: a row crosses the
+//      middle of the screen and shows either side of the pill, where Back or
+//      a Close is covered whole. So it takes the widest gap between the
+//      controls at the sides, in the first band that has one, docked 'over':
+//      a tap on its words goes through to the row under them (NoticePill.tsx)
+//      until a re-measure finds it a clear place, and its button keeps its
+//      own. A notice that cannot be seen is worse than one that covers a
+//      row, but a row that cannot be tapped is worse than both.
+//   5. With no room beside the controls in any band, the header's row at the
+//      widest the screen allows, so the pill is as short as it can be.
+//
+// A place is chosen for the tallest the pill has been, since its width
+// decides how its words wrap. One it was given in step 4 may leave it
+// shorter, and then it can lie on nothing at all (`placeAsDrawn`).
 //
 // On the web a room holds the pill while it is up (the store's
 // `presentNoticesInPill`), and there the header's row is the room's own
@@ -45,7 +54,8 @@ export interface Box {
   readonly bottom: number
 }
 
-export interface PillPlaceInput {
+/** The screen the pill is placed on, measured. */
+export interface PillScreen {
   readonly viewportWidth: number
   readonly viewportHeight: number
   /** The safe area's insets. */
@@ -58,10 +68,13 @@ export interface PillPlaceInput {
    * none: the native shell's pill starts at the safe area's top.
    */
   readonly ceiling?: number
-  /** The pill's height at the width it would be given. */
-  readonly pillHeight: number
   /** Every control a tap could reach, anywhere on screen. */
   readonly controls: readonly Box[]
+}
+
+export interface PillPlaceInput extends PillScreen {
+  /** The pill's height at the width it would be given. */
+  readonly pillHeight: number
 }
 
 export interface PillPlace {
@@ -70,7 +83,8 @@ export interface PillPlace {
   readonly width: number
   /**
    * In the header's row, stepped down below a control in its way, or over
-   * controls because no clear place was left (it then lets taps through).
+   * controls because no clear place was left (its words then let a tap
+   * through).
    */
   readonly docked: 'top' | 'below' | 'over'
 }
@@ -96,6 +110,21 @@ function inBand(input: PillPlaceInput, top: number): Box[] {
   return input.controls.filter((box) =>
     overlapsBand(box, top, top + input.pillHeight),
   )
+}
+
+/** Where the first band starts: under the status bar, or under a room's bar. */
+function firstBandTop(screen: PillScreen): number {
+  return Math.max(screen.safeTop, screen.ceiling ?? 0) + PILL_TOP_GAP
+}
+
+function dockedAt(screen: PillScreen, top: number): 'top' | 'below' {
+  return top === firstBandTop(screen) ? 'top' : 'below'
+}
+
+/** A row of a list, or a header's centre button: it crosses the middle. */
+function crossesMiddle(screen: PillScreen, box: Box): boolean {
+  const middle = screen.viewportWidth / 2
+  return box.left < middle && box.right > middle
 }
 
 /** The usable span across the screen, inside the side insets. */
@@ -152,7 +181,7 @@ function widestGap(
 
 export function placePill(input: PillPlaceInput): PillPlace {
   const centre = input.viewportWidth / 2
-  const firstTop = Math.max(input.safeTop, input.ceiling ?? 0) + PILL_TOP_GAP
+  const firstTop = firstBandTop(input)
   const floor = input.viewportHeight - input.safeBottom - PILL_CLEARANCE
 
   // 1. The bands, top down, none past the safe area's bottom.
@@ -164,8 +193,6 @@ export function placePill(input: PillPlaceInput): PillPlace {
     if (boxes.length === 0) break
     top = Math.max(...boxes.map((box) => box.bottom)) + PILL_CLEARANCE
   }
-  const docked = (at: number): 'top' | 'below' =>
-    at === firstTop ? 'top' : 'below'
 
   // 2. Centred, in the first band that allows it.
   for (const band of bands) {
@@ -175,7 +202,7 @@ export function placePill(input: PillPlaceInput): PillPlace {
         top: band.top,
         left: Math.round(centre - width / 2),
         width,
-        docked: docked(band.top),
+        docked: dockedAt(input, band.top),
       }
     }
   }
@@ -183,11 +210,19 @@ export function placePill(input: PillPlaceInput): PillPlace {
   // 3. The widest gap, in the first band that has one.
   for (const band of bands) {
     const gap = widestGap(input, band.boxes)
-    if (gap !== null) return { top: band.top, ...gap, docked: docked(band.top) }
+    if (gap !== null)
+      return { top: band.top, ...gap, docked: dockedAt(input, band.top) }
   }
 
-  // 4. Seen, if nothing else: the header's row, as wide and so as short as
-  // the screen allows, and letting taps through.
+  // 4. Over the rows, beside the controls at the sides.
+  for (const band of bands) {
+    const beside = band.boxes.filter((box) => !crossesMiddle(input, box))
+    const gap = widestGap(input, beside)
+    if (gap !== null) return { top: band.top, ...gap, docked: 'over' }
+  }
+
+  // 5. Seen, if nothing else: the header's row, as wide and so as short as
+  // the screen allows.
   const { min, max } = span(input)
   const width = Math.min(PILL_MAX_WIDTH, Math.floor(max - min))
   return {
@@ -196,4 +231,24 @@ export function placePill(input: PillPlaceInput): PillPlace {
     width,
     docked: 'over',
   }
+}
+
+/**
+ * The place, with the pill as it is drawn there: one that ends above the
+ * rows it was thought to cover lies on nothing, and keeps its taps.
+ */
+export function placeAsDrawn(
+  screen: PillScreen,
+  place: PillPlace,
+  drawnHeight: number,
+): PillPlace {
+  if (place.docked !== 'over') return place
+  const covers = screen.controls.some(
+    (box) =>
+      box.left < place.left + place.width &&
+      box.right > place.left &&
+      box.top < place.top + drawnHeight &&
+      box.bottom > place.top,
+  )
+  return covers ? place : { ...place, docked: dockedAt(screen, place.top) }
 }

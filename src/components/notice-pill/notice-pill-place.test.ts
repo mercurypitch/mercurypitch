@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Box } from './notice-pill-place'
-import { PILL_CLEARANCE, PILL_MAX_WIDTH, PILL_TOP_GAP, placePill, } from './notice-pill-place'
+import { PILL_CLEARANCE, PILL_MAX_WIDTH, PILL_TOP_GAP, placeAsDrawn, placePill, } from './notice-pill-place'
 
 /** A 44 px control at `left`, in the header row under a status bar. */
 function control(left: number, top: number, width = 44, height = 44): Box {
@@ -175,11 +175,12 @@ describe('placePill', () => {
     expect(place.top + 44).toBeLessThanOrEqual(360 - 20)
   })
 
-  it('lies over a list with no clear band at its widest, letting taps through', () => {
+  it('lies over the rows of a list with no clear band, beside its Close', () => {
     // The song picker on a phone: a dialog's header, then rows from edge to
     // edge all the way down, and a three-line notice with an action.
+    const close = control(321, 90, 44, 44)
     const controls = [
-      control(321, 90, 44, 44),
+      close,
       ...Array.from({ length: 10 }, (_, row) =>
         control(25, 148 + row * 64, 340, 60),
       ),
@@ -196,9 +197,85 @@ describe('placePill', () => {
     })
     expect(place.docked).toBe('over')
     expect(place.top).toBe(47 + PILL_TOP_GAP)
-    // As wide as the screen allows, so as short as it can be.
-    expect(place.width).toBe(390 - 24)
+    expect(overlaps(pillBox(place, 100), close)).toBe(false)
+    // As wide as Close allows, so as short as it can be.
     expect(place.left).toBe(12)
+    expect(place.width).toBe(321 - PILL_CLEARANCE - 12)
+  })
+
+  // Settings on a phone: Back in the header, then rows from edge to edge,
+  // and a notice whose button takes a line of its own beside Back.
+  const BACK = control(12, 51)
+  const settings = (pillHeight: number) => ({
+    viewportWidth: 390,
+    viewportHeight: 844,
+    safeTop: 47,
+    safeLeft: 0,
+    safeRight: 0,
+    safeBottom: 34,
+    pillHeight,
+    controls: [
+      BACK,
+      ...Array.from({ length: 12 }, (_, row) =>
+        control(16, 111 + row * 60, 358, 56),
+      ),
+    ],
+  })
+
+  it('never lies over Back, however tall it is', () => {
+    const input = settings(98)
+    const place = placePill(input)
+
+    expect(overlaps(pillBox(place, 98), BACK)).toBe(false)
+    expect(place).toEqual({
+      top: 47 + PILL_TOP_GAP,
+      left: 56 + PILL_CLEARANCE,
+      width: 390 - 12 - (56 + PILL_CLEARANCE),
+      docked: 'over',
+    })
+    // Drawn as tall as that it is on the first row, so taps go through it.
+    expect(placeAsDrawn(input, place, 98).docked).toBe('over')
+  })
+
+  it('keeps its taps where, as drawn, it lies on nothing', () => {
+    // Given the room beside Back its button fits on the first line, and the
+    // pill ends above the first row.
+    const input = settings(98)
+    const place = placePill(input)
+
+    expect(placeAsDrawn(input, place, 54)).toEqual({ ...place, docked: 'top' })
+  })
+
+  it('goes below a header with no room beside its controls, over the rows', () => {
+    // A room's bar with its level and "?", over rows from edge to edge.
+    const bar = [control(12, 51), control(214, 51, 112, 44), control(334, 51)]
+    const input = settings(98)
+    const place = placePill({
+      ...input,
+      controls: [...bar, ...input.controls.slice(1)],
+    })
+
+    expect(place.docked).toBe('over')
+    for (const box of bar) {
+      expect(overlaps(pillBox(place, 98), box)).toBe(false)
+    }
+  })
+
+  it('is seen at its widest where the controls leave no room at all', () => {
+    // Pairs of tall controls, side by side, all the way down.
+    const controls = [0, 1, 2, 3, 4, 5, 6].flatMap((row) => [
+      control(12, 51 + row * 110, 175, 100),
+      control(203, 51 + row * 110, 175, 100),
+    ])
+    const input = { ...settings(98), controls }
+    const place = placePill(input)
+
+    expect(place).toEqual({
+      top: 47 + PILL_TOP_GAP,
+      left: 12,
+      width: 390 - 24,
+      docked: 'over',
+    })
   })
 
   it('takes the widest gap when every band is blocked across the middle', () => {
