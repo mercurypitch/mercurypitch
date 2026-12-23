@@ -51,6 +51,13 @@ export const EXEMPT = [
     selector: '[data-testid="portable-console-handle"]',
     rules: ['home-indicator'],
   },
+  // Merc's bench shows a slice of the Regulator Room's painting: the picture
+  // is placed above its frame on purpose (bench.module.css `.painting`), and
+  // it is hidden from a screen reader and takes no tap.
+  {
+    selector: '[data-testid="merc-bench-hero"] > img[aria-hidden="true"]',
+    rules: ['clipped'],
+  },
 ]
 
 /**
@@ -212,14 +219,47 @@ export const audit = ({ scope, exempt, rules = null, controls = false }) => {
   const kinds =
     'svg, img, input, select, textarea, canvas, video, [role="slider"]' +
     (controls ? `, ${pressable}` : '')
+  // An icon's ink is what it draws, inside its own box: a drawing fitted to
+  // a box of another shape (preserveAspectRatio) leaves the rest of the box
+  // empty. Measured off the box, the Ear Lab's Hairline gauge on its side
+  // reached into the notch and the home indicator while its dial was drawn
+  // clear of both.
+  const SHAPES =
+    'path, circle, ellipse, line, polyline, polygon, rect, text, use, image'
+  const inkOf = (svg, box) => {
+    let l = Infinity
+    let t = Infinity
+    let r = -Infinity
+    let b = -Infinity
+    for (const shape of svg.querySelectorAll(SHAPES)) {
+      if (shape.closest('defs, clipPath, mask, symbol, pattern, marker')) {
+        continue
+      }
+      const s = shape.getBoundingClientRect()
+      if (s.width === 0 && s.height === 0) continue
+      l = Math.min(l, s.left)
+      t = Math.min(t, s.top)
+      r = Math.max(r, s.right)
+      b = Math.max(b, s.bottom)
+    }
+    if (l === Infinity) return box
+    l = Math.max(l, box.left)
+    t = Math.max(t, box.top)
+    r = Math.min(r, box.right)
+    b = Math.min(b, box.bottom)
+    return r > l && b > t ? new DOMRect(l, t, r - l, b - t) : box
+  }
   for (const el of root.querySelectorAll(kinds)) {
     const tag = el.tagName.toLowerCase()
     if (tag === 'svg' && el.parentElement?.closest('svg')) continue
     if (!showing(el)) continue
-    const r = el.getBoundingClientRect()
-    if (r.width < 2 || r.height < 2) continue
+    const box = el.getBoundingClientRect()
+    if (box.width < 2 || box.height < 2) continue
     // A full-bleed picture or trace is the room's, not content on it.
-    if (r.width >= vw * 0.9 && /^(img|canvas|video|svg)$/u.test(tag)) continue
+    if (box.width >= vw * 0.9 && /^(img|canvas|video|svg)$/u.test(tag)) {
+      continue
+    }
+    const r = tag === 'svg' ? inkOf(el, box) : box
     inks.push({
       el,
       r,
@@ -593,6 +633,13 @@ export async function walkLandscapeSurfaces(browser, args, frame, kit) {
 
     const measure = async (name, scope, { end = false } = {}) => {
       at = `measuring ${name}`
+      // With no signal the app says once that the servers are out of reach
+      // (src/db/api-fetch.ts), for nine seconds. The pill and what it lies
+      // over are the notices walk's (probe-notices.mjs); this one measures
+      // the surface without it.
+      await page
+        .locator('[data-testid="notice-pill"]')
+        .waitFor({ state: 'hidden', timeout: 15_000 })
       const first = await page.evaluate(audit, { scope, exempt: EXEMPT })
       if (
         first.inset.left !== frame.side ||
@@ -894,54 +941,50 @@ export async function walkLandscapeSurfaces(browser, args, frame, kit) {
     await page.keyboard.press('Escape')
     await hidden('[data-testid="signin-sheet"]')
 
-    // ── The Ear Lab: the bench, its three racks, a drill and the report ──
+    // ── The Ear Lab: Merc's bench, a station, a drill and the report ──
+    // The bench is Merc's (EAR_LAB_WITH_MERC): the session bar's chips and
+    // the bridge that opened the rack fold away in his room, and a drill
+    // opens from a station's sheet.
     at = 'on the way to the Ear Lab'
     await rail('ear')
-    await visible('[data-testid="ear-room-shell"]')
+    await visible('[data-testid="merc-bench"]')
     await measure('ear-lab', null, { end: true })
-    const rack = '[data-testid="ear-rack"]'
-    for (const [chip, label] of [
-      ['[data-testid="ear-readiness-chip"]', 'ear-readiness'],
-      ['[data-testid="ear-room-chip"]', 'ear-rooms'],
-    ]) {
-      await page.locator(chip).first().click()
-      await visible(rack)
-      await settle()
-      await measure(label, rack, { end: true })
-      await page.keyboard.press('Escape')
-      await hidden(rack)
-    }
+    const station = '[data-testid="merc-station-sheet"]'
     await page
-      .getByRole('button', { name: /Instruments/u })
-      .first()
+      .locator('[data-testid="merc-station"][data-faculty="resolution"]')
       .click()
-    await visible(rack)
+    await visible(station)
     await settle()
-    await measure('ear-instruments', rack, { end: true })
+    await measure('ear-station', station, { end: true })
     await page
-      .locator(`${rack} button`, { hasText: 'Hairline' })
+      .locator(`${station} [data-testid="merc-station-row"]`, {
+        hasText: 'Hairline',
+      })
       .first()
       .click()
     await visible('[data-testid="ear-stage"]')
     await settle(600)
     await measure('ear-drill', '[data-testid="ear-stage"]', { end: true })
-    await page
-      .locator('[data-testid="ear-stage"] button[aria-label^="Back"]')
-      .first()
-      .click()
+    await page.locator('[data-testid="merc-close"]').click()
+    // Mid-run, Close asks first (room-policy.ts closeAsksFirst): leave.
+    const leave = page.locator('[data-testid="merc-exit"] button').first()
+    if (
+      await leave
+        .waitFor({ state: 'visible', timeout: 3000 })
+        .then(() => true)
+        .catch(() => false)
+    ) {
+      await leave.click()
+    }
     await hidden('[data-testid="ear-stage"]')
-    await page
-      .getByRole('button', { name: /Ear Report/u })
-      .first()
-      .click()
-    await visible('[data-testid="ear-report"]')
+    await page.locator('[data-testid="merc-report"]').click()
+    await visible('[data-testid="merc-report-screen"]')
     await settle(600)
-    await measure('ear-report', '[data-testid="ear-report"]', { end: true })
-    await page
-      .locator('[data-testid="ear-report"] button[aria-label^="Back"]')
-      .first()
-      .click()
-    await hidden('[data-testid="ear-report"]')
+    await measure('ear-report', '[data-testid="merc-report-screen"]', {
+      end: true,
+    })
+    await page.locator('[data-testid="merc-report-back"]').click()
+    await hidden('[data-testid="merc-report-screen"]')
 
     // ── Progress ──
     at = 'on the way to Progress'
