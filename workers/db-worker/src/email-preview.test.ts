@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Env } from './auth'
-import { EMAIL_PREVIEW_PATH, handleEmailPreview } from './email-preview'
+import { EMAIL_PREVIEW_PATH, handleEmailPreview, PREVIEW_MAIL_IDS, } from './email-preview'
 
 const env = (vars: Partial<Env> = {}): Env =>
   ({ EMAIL_PREVIEW: '1', ...vars }) as Env
@@ -69,6 +69,26 @@ describe('the mail preview route', () => {
       'notice-test',
     ]) {
       expect(html).toContain(`?mail=${id}&amp;app=`)
+    }
+  })
+
+  it("names this environment's sender in both parts of every mail", async () => {
+    // Made up: the real name and address are never committed.
+    const vars = {
+      PUBLIC_COMPANY_NAME: 'Sample Songs, prop. Zoë Sample',
+      PUBLIC_COMPANY_STREET: 'Test Street 1',
+      PUBLIC_COMPANY_CITY: '00000 Testville',
+      PUBLIC_COMPANY_COUNTRY: 'Testland',
+    }
+    for (const id of PREVIEW_MAIL_IDS) {
+      const html = await get(`?mail=${id}`, vars)?.text()
+      const text = await get(`?mail=${id}&part=text`, vars)?.text()
+      expect(html, id).toMatch(
+        />\s*Sample Songs, prop\. Zoë Sample<br>\s*Test Street 1, 00000 Testville, Testland\s*<\/p>/,
+      )
+      expect(text, id).toContain(
+        '\nSample Songs, prop. Zoë Sample · Test Street 1, 00000 Testville, Testland\n',
+      )
     }
   })
 

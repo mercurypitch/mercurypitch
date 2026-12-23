@@ -94,6 +94,16 @@ GOOGLE_CLIENT_SECRET=
 #TRADER_EMAIL=
 #TRADER_VAT_ID=
 
+# Who sends the mails: the legal name and postal address each one closes with
+# (mailSender in src/email.ts). The deploy passes them from the GitHub
+# repository variables of the same names; they are never committed. CITY holds
+# the postcode and the city. With the name, street or city unset, as here, the
+# mails leave the line out.
+#PUBLIC_COMPANY_NAME=
+#PUBLIC_COMPANY_STREET=
+#PUBLIC_COMPANY_CITY=
+#PUBLIC_COMPANY_COUNTRY=
+
 # RevenueCat's REST API, for deleting a deleted account's customer there too
 # (src/revenuecat-customer.ts): a v2 secret key with only the permission
 # customer_information:customers:read_write, and the project's id. Both are
