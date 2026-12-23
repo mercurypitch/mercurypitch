@@ -48,20 +48,8 @@ import { boardLine, nextCutLine, placeLine, pointsWord, rulesLines, rungLine, ru
 import { EMPTY_LEAGUE, KEPT_LEAGUE, LADDER, LEAGUE } from './leagues.fixture'
 import { LeaguesScreen } from './LeaguesScreen'
 
-/**
- * What stays as it is: the rungs' names, the singers', and the first words of
- * a row's "..." ("More about Ana"), which are the button's own
- * (SingerMoreButton.tsx) and move with it.
- */
-const NAMES = [
-  'Mercling',
-  'Sparkwing',
-  'Skyvox',
-  'Ana',
-  'Maya',
-  'Luka',
-  'More about',
-]
+/** What stays as it is: the rungs' names, and the singers'. */
+const NAMES = ['Mercling', 'Sparkwing', 'Skyvox', 'Ana', 'Maya', 'Luka']
 
 /** A message as the pseudo-language serves it: bracketed whole. */
 const PSEUDO = /^⟦.*⟧$/su

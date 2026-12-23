@@ -5,28 +5,37 @@
 // Keep the two in sync.
 // ============================================================
 
+import { PASSWORD_RULES } from './password-rules.messages'
+
 export const PASSWORD_MIN_LENGTH = 8
 
 export interface PasswordRequirement {
   key: 'length' | 'letter' | 'number'
-  label: string
+  /** What it asks for, in the language the app shows as it is read. */
+  readonly label: string
   test: (password: string) => boolean
 }
 
 export const PASSWORD_REQUIREMENTS: PasswordRequirement[] = [
   {
     key: 'length',
-    label: `${PASSWORD_MIN_LENGTH}+ characters`,
+    get label() {
+      return PASSWORD_RULES.length({ min: PASSWORD_MIN_LENGTH })
+    },
     test: (p) => p.length >= PASSWORD_MIN_LENGTH,
   },
   {
     key: 'letter',
-    label: 'a letter',
+    get label() {
+      return PASSWORD_RULES.letter
+    },
     test: (p) => /[A-Za-z]/.test(p),
   },
   {
     key: 'number',
-    label: 'a number',
+    get label() {
+      return PASSWORD_RULES.number
+    },
     test: (p) => /[0-9]/.test(p),
   },
 ]

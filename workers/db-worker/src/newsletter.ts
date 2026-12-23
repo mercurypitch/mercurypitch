@@ -22,6 +22,7 @@
 // Dispatched from index.ts rather than from handleAuth, so the import runs one
 // way — this file imports auth.ts, never the reverse.
 
+import { answer, tooMany } from './answer-codes'
 import type { Env } from './auth'
 import { b64urlEncode, checkRateLimit, fallbackAppOrigin, getAuth, ipRateLimitKey, mailOrigins, } from './auth'
 import { publicApiOrigin } from './confirm-reminders'
@@ -450,24 +451,14 @@ export async function handleNewsletterRoute(
       return respond({ error: 'Method not allowed' }, { status: 405 })
     }
     const auth = await getAuth(request, env)
-    if (!auth) return respond({ error: 'Unauthorized' }, { status: 401 })
+    if (!auth) return respond(answer('signed_out'), { status: 401 })
 
     const rl = await checkRateLimit(
       env.DB,
       ipRateLimitKey(request.headers.get('CF-Connecting-IP')),
       'newsletter-preference',
     )
-    if (!rl.allowed) {
-      return respond(
-        {
-          error: `Too many requests. Retry after ${rl.retryAfter ?? 60} seconds.`,
-        },
-        {
-          status: 429,
-          headers: { 'Retry-After': String(rl.retryAfter ?? 60) },
-        },
-      )
-    }
+    if (!rl.allowed) return tooMany(respond, rl)
 
     const body = await request
       .json<{ optIn?: unknown }>()
@@ -502,17 +493,7 @@ export async function handleNewsletterRoute(
       ipRateLimitKey(request.headers.get('CF-Connecting-IP')),
       'newsletter-unsubscribe',
     )
-    if (!rl.allowed) {
-      return respond(
-        {
-          error: `Too many requests. Retry after ${rl.retryAfter ?? 60} seconds.`,
-        },
-        {
-          status: 429,
-          headers: { 'Retry-After': String(rl.retryAfter ?? 60) },
-        },
-      )
-    }
+    if (!rl.allowed) return tooMany(respond, rl)
 
     const token = new URL(request.url).searchParams.get('t') ?? ''
     const userId = token

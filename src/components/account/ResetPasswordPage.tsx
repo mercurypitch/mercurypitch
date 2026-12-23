@@ -16,7 +16,7 @@ import { CheckCircle, Eye, EyeOff, X } from '@/components/icons'
 import Turnstile, { resetTurnstile, turnstileEnabled, turnstileUnavailable, } from '@/components/shared/Turnstile'
 import { checkResetToken, requestPasswordReset, resetPassword, } from '@/db/services/auth-service'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
-import { failureText } from '@/lib/no-answer-copy'
+import { failureLine } from '@/lib/no-answer-copy'
 import { isPasswordValid } from '@/lib/password-policy'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 import { openAuthModal } from '@/stores/ui-store'
@@ -58,7 +58,11 @@ export const ResetPasswordPage: Component<ResetPasswordPageProps> = (props) => {
   const [showPassword, setShowPassword] = createSignal(false)
   const [email, setEmail] = createSignal('')
   const [sentTo, setSentTo] = createSignal('')
-  const [error, setError] = createSignal('')
+  // What stopped the last try. Its line is written where it is drawn.
+  const [failure, setFailure] = createSignal<{ line: () => string } | null>(
+    null,
+  )
+  const error = (): string => failure()?.line() ?? ''
   const [busy, setBusy] = createSignal(false)
   const [turnstileToken, setTurnstileToken] = createSignal('')
 
@@ -92,25 +96,24 @@ export const ResetPasswordPage: Component<ResetPasswordPageProps> = (props) => {
     if (token == null) return
     const pw = password()
     if (!isPasswordValid(pw)) {
-      setError(RESET_PASSWORD.notValid)
+      setFailure({ line: () => RESET_PASSWORD.notValid })
       return
     }
     if (pw !== confirm()) {
-      setError(RESET_PASSWORD.noMatch)
+      setFailure({ line: () => RESET_PASSWORD.noMatch })
       return
     }
     void (async () => {
-      setError('')
+      setFailure(null)
       setBusy(true)
       try {
         await resetPassword(token, pw)
         setView('done')
       } catch (err) {
-        const message = failureText(err, String(err))
-        if (message === RESET_LINK_DEAD) {
+        if (err instanceof Error && err.message === RESET_LINK_DEAD) {
           setView('invalid')
         } else {
-          setError(message)
+          setFailure({ line: () => failureLine(err) })
         }
       } finally {
         setBusy(false)
@@ -123,14 +126,14 @@ export const ResetPasswordPage: Component<ResetPasswordPageProps> = (props) => {
     if (busy()) return
     const address = email().trim()
     void (async () => {
-      setError('')
+      setFailure(null)
       setBusy(true)
       try {
         await requestPasswordReset(address, turnstileToken())
         setSentTo(address)
         setView('request-sent')
       } catch (err) {
-        setError(failureText(err, String(err)))
+        setFailure({ line: () => failureLine(err) })
         // Single-use token: a failed request has spent it, so the widget has
         // to re-arm or the next press replays a token the server rejected.
         setTurnstileToken('')
@@ -192,7 +195,7 @@ export const ResetPasswordPage: Component<ResetPasswordPageProps> = (props) => {
               type="button"
               class={styles.submit}
               onClick={() => {
-                setError('')
+                setFailure(null)
                 setView('request')
               }}
             >

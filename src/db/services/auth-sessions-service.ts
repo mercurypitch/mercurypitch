@@ -12,6 +12,7 @@
 // before someone opens their settings.
 
 import { fetchWithDeadline } from '@/db/api-fetch'
+import { AccountError, notSignedIn } from '@/lib/account-error'
 import { API_BASE_URL } from '@/lib/defaults'
 import { getAuthToken } from './user-service'
 
@@ -34,7 +35,7 @@ function requireAuthorized(): { base: string; token: string } {
   if (base == null || base === '') {
     throw new Error('auth-sessions: VITE_API_BASE_URL is not configured')
   }
-  if (token == null || token === '') throw new Error('Not signed in')
+  if (token == null || token === '') throw notSignedIn()
   return { base, token }
 }
 
@@ -67,7 +68,11 @@ export async function revokeSession(sessionId: string): Promise<void> {
     { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } },
     { userAction: true },
   )
-  if (!res.ok) throw new Error('Could not sign that device out')
+  if (!res.ok) {
+    throw new AccountError('Could not sign that device out', {
+      own: 'deviceNotSignedOut',
+    })
+  }
 }
 
 /**

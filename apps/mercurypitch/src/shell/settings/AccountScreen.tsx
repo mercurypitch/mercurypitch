@@ -30,7 +30,7 @@ import { fetchSessions } from '@/db/services/auth-sessions-service'
 import { authVersion } from '@/db/services/user-service'
 import { deviceNoun } from '@/lib/device-noun'
 import { focusLost } from '@/lib/focus-lost'
-import { failureText } from '@/lib/no-answer-copy'
+import { failureLine } from '@/lib/no-answer-copy'
 import { showNotification } from '@/stores/notifications-store'
 import { isApplePrivateRelayAddress } from '../../../../../workers/db-worker/src/apple-relay'
 import { AccountIcon, BlockIcon, CopyIcon, MailIcon, PersonIcon, PhoneIcon, ShieldIcon, SignOutIcon, TrophyIcon, WarnIcon, } from '../icons'
@@ -156,7 +156,10 @@ function AccountSettings(): JSX.Element {
   const [newsAsked, setNewsAsked] = createSignal<boolean | null>(null)
   // The same for public boards.
   const [boardsAsked, setBoardsAsked] = createSignal<boolean | null>(null)
-  const [error, setError] = createSignal('')
+  // Why the last switch went back, read where it is drawn.
+  const [failure, setFailure] = createSignal<{ line: () => string } | null>(
+    null,
+  )
   let live = true
   onCleanup(() => {
     live = false
@@ -187,7 +190,7 @@ function AccountSettings(): JSX.Element {
 
   async function changeNews(next: boolean): Promise<void> {
     if (newsAsked() !== null) return
-    setError('')
+    setFailure(null)
     setNewsAsked(next)
     try {
       await setProductNews(next)
@@ -195,7 +198,9 @@ function AccountSettings(): JSX.Element {
     } catch (err) {
       // The switch goes back to what the account holds: a switch showing an
       // answer the account never took is worse than an error line.
-      if (live) setError(failureText(err, String(err)))
+      if (live) {
+        setFailure({ line: () => failureLine(err, ACCOUNT.boardsNotSaved) })
+      }
     } finally {
       if (live) setNewsAsked(null)
     }
@@ -206,13 +211,13 @@ function AccountSettings(): JSX.Element {
 
   async function changeBoards(next: boolean): Promise<void> {
     if (boardsAsked() !== null) return
-    setError('')
+    setFailure(null)
     setBoardsAsked(next)
     try {
       await setPublicBoards(next)
       showNotification(next ? ACCOUNT.boardsOn : ACCOUNT.boardsOff, 'info')
-    } catch (err) {
-      if (live) setError(err instanceof Error ? err.message : String(err))
+    } catch {
+      if (live) setFailure({ line: () => ACCOUNT.boardsNotSaved })
     } finally {
       if (live) setBoardsAsked(null)
     }
@@ -293,10 +298,12 @@ function AccountSettings(): JSX.Element {
           }
         />
       </SettingsGroup>
-      <Show when={error() !== ''}>
-        <p class="mp-set__error" role="alert" data-testid="account-error">
-          {error()}
-        </p>
+      <Show when={failure()}>
+        {(failed) => (
+          <p class="mp-set__error" role="alert" data-testid="account-error">
+            {failed().line()}
+          </p>
+        )}
       </Show>
     </>
   )

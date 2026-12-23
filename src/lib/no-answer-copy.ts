@@ -12,6 +12,10 @@
 // So a surface that shows a failure to a person asks here first. The errors
 // are known by name, as isNetworkError knows them (global-error-handler.ts):
 // this module imports nothing, so it adds no other module to a page.
+//
+// In another language than English a failure needs words this module does not
+// have. The native shell hands them in (`sayFailures`), so the website, which
+// is in English, loads none of them.
 
 /** What a person reads when one of our servers did not answer. */
 export const NO_ANSWER_TEXT =
@@ -29,23 +33,63 @@ export function isNoAnswer(error: unknown): boolean {
 }
 
 /**
- * The text to show for a failure: NO_ANSWER_TEXT when our servers did not
- * answer, the error's own message otherwise, and `fallback` when it has none.
+ * What a failure says in the app's language, or null where the English below
+ * says it. `fallback` is the line of the screen that asks, for a failure
+ * these words know nothing of.
+ */
+export type FailureWords = (error: unknown, fallback?: string) => string | null
+
+let words: FailureWords | undefined
+
+/** Give failures their words, until the returned release is called. */
+export function sayFailures(next: FailureWords): () => void {
+  words = next
+  return () => {
+    if (words === next) words = undefined
+  }
+}
+
+/** A call that got no answer, in the app's language. */
+function noAnswerText(error: unknown): string {
+  return words?.(error) ?? NO_ANSWER_TEXT
+}
+
+/**
+ * The text of a failure: that our servers did not answer, else the error's
+ * own message, else `fallback` when it has none. The message is whatever was
+ * thrown, English in most cases, and some callers go by what it says (a
+ * song's separation, a Drive sync). A screen that only draws the failure
+ * asks `failureLine`.
  */
 export function failureText(error: unknown, fallback: string): string {
-  if (isNoAnswer(error)) return NO_ANSWER_TEXT
+  if (isNoAnswer(error)) return noAnswerText(error)
   if (error instanceof Error && error.message !== '') return error.message
   return fallback
 }
 
 /**
+ * The line a screen draws for a failure. In English it is `failureText`; in
+ * another language it is the app's words for it, and never the English of a
+ * server or a browser. `fallback` is the screen's own line, in the app's
+ * language, for a failure nothing else is known of.
+ *
+ * Read it where the line is drawn, from the error the screen kept, so the
+ * line follows a change of language.
+ */
+export function failureLine(error: unknown, fallback?: string): string {
+  return (
+    words?.(error, fallback) ?? failureText(error, fallback ?? String(error))
+  )
+}
+
+/**
  * Throw a failure on, with a call our servers did not answer put in the words
- * of NO_ANSWER_TEXT (the original kept as its cause). For a module loaded
- * after a press whose failures reach a surface that shows a message as it is:
- * the surface then needs nothing from here, which keeps this module off that
+ * a person reads (the original kept as its cause). For a module loaded after
+ * a press whose failures reach a surface that shows a message as it is: the
+ * surface then needs nothing from here, which keeps this module off that
  * page's first paint (scripts/assert-drum-night-bundle.mjs).
  */
 export function rethrowWithNoAnswerText(error: unknown): never {
-  if (isNoAnswer(error)) throw new Error(NO_ANSWER_TEXT, { cause: error })
+  if (isNoAnswer(error)) throw new Error(noAnswerText(error), { cause: error })
   throw error
 }

@@ -43,8 +43,7 @@ import { askLine, closesLine, countsLine, endedLine, litLine, mercLine, missLine
 
 /**
  * What stays as it is: the Legends' titles, a description and the singers, as
- * the server gave them, and the first words of a row's "..." ("More about
- * Ana"), which are the button's own (SingerMoreButton.tsx) and move with it.
+ * the server gave them.
  */
 const NAMES = [
   'Vincero',
@@ -53,7 +52,6 @@ const NAMES = [
   'Ana',
   'Luka',
   'Iva',
-  'More about',
 ]
 
 /** A message as the pseudo-language serves it: bracketed whole. */

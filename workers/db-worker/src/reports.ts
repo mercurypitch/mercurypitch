@@ -25,6 +25,7 @@
 // name behind their back.
 
 import type { AdminResolution } from './access'
+import { answer } from './answer-codes'
 import type { AuthUser, Env } from './auth'
 import { sendOwnerAlert } from './email'
 import { hasFilteredWord } from './name-filter'
@@ -35,8 +36,6 @@ import type { ReportBody, ReportKind } from './report-rules'
 import { parseReportBody, readTargetId } from './report-rules'
 
 type Respond = (body: object | null, init?: ResponseInit) => Response
-
-const ACCOUNT_REQUIRED = 'Create an account to report a singer'
 
 const REPORT_STATUSES = ['open', 'actioned', 'dismissed'] as const
 type ReportStatus = (typeof REPORT_STATUSES)[number]
@@ -151,9 +150,9 @@ export async function handleReport(
   if (request.method !== 'POST') {
     return respond({ error: 'Method not allowed' }, { status: 405 })
   }
-  if (!auth) return respond({ error: 'Unauthorized' }, { status: 401 })
+  if (!auth) return respond(answer('signed_out'), { status: 401 })
   if (!(await isRegistered(auth.userId, env))) {
-    return respond({ error: ACCOUNT_REQUIRED }, { status: 403 })
+    return respond(answer('account_required_to_report'), { status: 403 })
   }
   let raw: unknown
   try {
@@ -166,10 +165,10 @@ export async function handleReport(
 
   const targetUserId = await reportedSinger(env.DB, report)
   if (targetUserId === null) {
-    return respond({ error: 'Nothing to report there' }, { status: 404 })
+    return respond(answer('report_target_missing'), { status: 404 })
   }
   if (targetUserId === auth.userId) {
-    return respond({ error: 'You can’t report yourself' }, { status: 400 })
+    return respond(answer('report_self'), { status: 400 })
   }
 
   const id = crypto.randomUUID()

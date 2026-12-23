@@ -2,23 +2,22 @@
 // The reset page in the pseudo-language: nothing left in plain English
 // ============================================================
 //
-// Each of its views, the checking, the dead link, the new password, the
-// done, the request and the sent, with their titles, lines, field labels,
-// hints, buttons and the round button's name, and the errors the page
-// writes itself, come through the language layer
-// (reset-password.messages.ts), so a page in the pseudo-language shows
-// none of them in plain English. What it still shows, each named where it
-// is asserted: the app's name over the page, as written; the address the
-// singer typed; and the password's requirements, which are
-// PasswordRequirements.tsx's (src/lib/password-policy.ts). The sent line is
-// one message drawn around the address, so it is swept whole
-// (src/tests/helpers/pseudo-rich.ts).
+// Each of its views, the checking, the dead link, the new password with the
+// ticks under it, the done, the request and the sent, with their titles,
+// lines, field labels, hints, buttons and the round button's name, and the
+// errors the page writes itself, come through the language layer
+// (reset-password.messages.ts, src/lib/password-rules.messages.ts), so a
+// page in the pseudo-language shows none of them in plain English. What it
+// still shows, each named where it is asserted: the app's name over the
+// page, as written, and the address the singer typed. The sent line is one
+// message drawn around the address, so it is swept whole
+// (src/tests/helpers/pseudo-rich.ts). What it says when the server refuses
+// is account-failures-pseudo.test.tsx's.
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setAppLocale } from '@/lib/i18n/locale'
 import { resetLocaleForTests } from '@/lib/i18n/testing'
-import { PASSWORD_REQUIREMENTS } from '@/lib/password-policy'
 import { plainEnglishAcross } from '@/tests/helpers/pseudo-rich'
 
 const stand = vi.hoisted(() => ({
@@ -40,9 +39,6 @@ const { ResetPasswordPage } = await import('./ResetPasswordPage')
 /** The app's name over the page: a name, as written. */
 const WORDMARK = ['Mercury', 'Pitch']
 
-/** The requirements under the new password: PasswordRequirements.tsx's. */
-const REQUIREMENTS = PASSWORD_REQUIREMENTS.map(({ label }) => label)
-
 const ADDRESS = 'singer@example.test'
 
 function page(): HTMLElement {
@@ -57,7 +53,7 @@ function form(): HTMLFormElement {
 
 function left(): string[] {
   return plainEnglishAcross(page(), 'p', {
-    names: [...WORDMARK, ...REQUIREMENTS, ADDRESS],
+    names: [...WORDMARK, ADDRESS],
   })
 }
 
@@ -100,7 +96,7 @@ describe('the reset page in the pseudo-language', () => {
     expect(left()).toEqual([])
   })
 
-  it("asks for a new password, and says its own errors, in the layer's words, but the requirements", async () => {
+  it("asks for a new password, and says its own errors, in the layer's words", async () => {
     stand.check.mockResolvedValue(true)
     render(() => <ResetPasswordPage token="t-1" onClose={vi.fn()} />)
     await settle()

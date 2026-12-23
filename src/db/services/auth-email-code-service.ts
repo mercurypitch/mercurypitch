@@ -14,6 +14,7 @@
 // and nobody needs this before they ask for a code.
 
 import { fetchWithDeadline } from '@/db/api-fetch'
+import { accountError } from '@/lib/account-error'
 import { API_BASE_URL } from '@/lib/defaults'
 import { rememberSignInMethod } from '@/lib/last-sign-in'
 import type { AuthResponse, SignInOutcome } from './auth-service'
@@ -26,16 +27,6 @@ function requireBaseUrl(): string {
     throw new Error('auth-email-code: VITE_API_BASE_URL is not configured')
   }
   return API_BASE_URL
-}
-
-/** The server's `{"error": …}` sentence, which is written to be shown as-is. */
-async function messageOf(res: Response, fallback: string): Promise<string> {
-  try {
-    const body = (await res.json()) as { error?: string }
-    return body.error ?? fallback
-  } catch {
-    return fallback
-  }
 }
 
 /** Both calls are a person signing in: they go even while the API is out of
@@ -77,7 +68,9 @@ export async function requestLoginCode(
     cfTurnstileToken: turnstileToken,
     ...(options.signUp === true ? { signUp: true } : {}),
   })
-  if (!res.ok) throw new Error(await messageOf(res, 'Could not send a code'))
+  if (!res.ok) {
+    throw await accountError(res, 'Could not send a code', 'codeNotSent')
+  }
   const body = (await res.json()) as { ceremony: string }
   return body.ceremony
 }
@@ -117,7 +110,7 @@ export async function verifyLoginCode(
     ...options.signup,
   })
   if (!res.ok) {
-    throw new Error(await messageOf(res, 'That code is not valid'))
+    throw await accountError(res, 'That code is not valid', 'codeNotValid')
   }
   const outcome = (await res.json()) as SignInOutcome
   // The mailed code IS the first factor, so the hint is earned here whether or

@@ -26,7 +26,7 @@ import { authStamp, fetchMe, hasValidToken, resendVerificationEmail, takeEmailVe
 import { publishFootSpace } from '@/lib/foot-space'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
-import { failureText } from '@/lib/no-answer-copy'
+import { failureLine } from '@/lib/no-answer-copy'
 import { confirmedGiftMessage } from '@/stores/launch-gift-store'
 import { showNotification } from '@/stores/notifications-store'
 import { VERIFY_EMAIL } from './verify-email.messages'
@@ -151,7 +151,7 @@ export const VerifyEmailBanner: Component<VerifyEmailBannerProps> = (props) => {
       setSendState('sent')
     } catch (err) {
       setSendState('idle')
-      showNotification(failureText(err, VERIFY_EMAIL.resendFailed), 'error')
+      showNotification(failureLine(err, VERIFY_EMAIL.resendFailed), 'error')
     }
   }
 

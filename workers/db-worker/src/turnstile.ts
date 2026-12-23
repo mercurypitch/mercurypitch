@@ -1,3 +1,4 @@
+import { answer } from './answer-codes'
 import type { Env } from './auth'
 
 interface TurnstileSiteverifyResponse {
@@ -97,17 +98,17 @@ function isLocalDevelopmentEntry(entry: string): boolean {
 export function captchaFailureBody(
   request: Request,
   outcome: TurnstileOutcome,
-): { error: string; turnstileHostname?: string } {
-  const error = 'CAPTCHA verification failed. Please try again.'
+): ReturnType<typeof answer> & { turnstileHostname?: string } {
+  const failed = answer('captcha_failed')
   const origin = request.headers.get('Origin')
   if (
     outcome.hostname != null &&
     origin !== null &&
     CAPACITOR_ORIGINS.includes(origin)
   ) {
-    return { error, turnstileHostname: outcome.hostname }
+    return { ...failed, turnstileHostname: outcome.hostname }
   }
-  return { error }
+  return failed
 }
 
 // Cloudflare Turnstile (CAPTCHA) verification for the public auth endpoints, layered on top of the

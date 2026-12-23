@@ -703,6 +703,38 @@ another surface's word in a placeholder.**
   holds there, and the comment over `BUDGETS` says what a longer one does
   (the button cuts it short with "…").
 
+**What a server's refusal says, and a call that fails.**
+
+- A refusal a phone's call can meet says a `code` beside its `error`:
+  `answer(code)` in `workers/db-worker/src/answer-codes.ts`, where each
+  sentence stands once. The website, older apps and an app in English draw
+  the sentence. In another language the app goes by the code, which names
+  the reason and not the sentence. So a code once released is never renamed
+  or put to another use, and a sentence is reworded together with the app's
+  line. That line has the code for its key
+  (`src/lib/server-answers.messages.ts`); `failure-words.test.ts` holds the
+  two together and names the codes no screen draws. A number the sentence is
+  built with is a field of its own (`retryAfter`).
+- The worker is released with the website and the app through the stores, so
+  either may be the older one. Test a screen against the sentence alone and
+  against the sentence with its code, in English and in the pseudo-language
+  (`account-answers-english.test.tsx`, `account-answers-pseudo.test.tsx`).
+- A call about the account throws an `AccountError`
+  (`src/lib/account-error.ts`), whose message is the English a screen draws
+  and whose `own` is the key of the call's line
+  (`account-errors.messages.ts`). The English stands in the service as well:
+  many of the website's pages load these services before they paint, and in
+  English the messages would only add weight there. `account-lines.test.ts`
+  makes each call and holds the two together, so reword both.
+- A screen keeps the error and asks `failureLine(error, fallback)`
+  (`src/lib/no-answer-copy.ts`) where it draws the line. In English that is
+  the error's own text. In another language it is the words the native shell
+  hands in (`installServerWords` in `apps/mercurypitch/src/shell/server-words.ts`):
+  the server's reason, else the call's line, else the screen's `fallback`,
+  and never the server's English. What decides by an error's text reads its
+  `message`, which stays English (`RESET_LINK_DEAD` in
+  `ResetPasswordPage.tsx`), or its `code`.
+
 **A name the server sends for one of the app's own, and words that a shell
 and a lazy room both say.**
 

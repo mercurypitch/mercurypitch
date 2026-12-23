@@ -27,14 +27,12 @@ import { Portal } from 'solid-js/web'
 import './shell.css'
 import { SingerSheetHost } from '@/components/moderation/SingerSheetHost'
 import { NoticePill } from '@/components/notice-pill/NoticePill'
-import { sayApiUnreachable } from '@/db/api-fetch'
 import { TAB_HOME } from '@/features/tabs/constants'
 import { KARAOKE_IMPORT, NATIVE_COMMUNITY, NATIVE_LEAGUES, NATIVE_ONBOARDING, NATIVE_PROGRESS, PREMIUM_EXERCISES, } from '@/lib/native-build'
 import { exposeForE2E } from '@/lib/test-utils'
 import { nativeRunControls, registerShellApi, setShellOwnsTransport, } from '@/stores/native-shell-store'
 import { onUnlockShown, setNotificationPresenter, showActionNotification, showNotification, } from '@/stores/notifications-store'
 import { practiceScope } from '@/stores/settings-store'
-import { firstLaunchOfflineWords } from '../alley/alley-welcome'
 import { RoomsAlley } from '../alley/RoomsAlley'
 import { registerShellBackHandler } from '../infrastructure/native-shell'
 import { abandonOnboarding, installNativeOnboarding, onboardingMounted, } from '../onboarding/onboarding-layer'
@@ -53,6 +51,7 @@ import { installPremiumExercises } from './premium-exercise-wiring'
 import { Rail } from './Rail'
 import { RoomHeader } from './RoomHeader'
 import { chipVisible, closeColumn, closeMore, columnOpen, countInBeat, countingIn, currentTab, elapsedMs, finishRun, keepAlertOpen, locked, moreOpen, openMore, parked, pushScreen, pushSettingsScreen, pushSettingsSection, quietRunForRoom, railVisible, requestEnd, roomHeaderVisible, runLabel, runState, shellAnnouncement, toggleColumn, toggleLock, togglePlayPause, touchColumn, transportVisible, } from './run-shell-store'
+import { installServerWords } from './server-words'
 import { SessionPill } from './SessionPill'
 import { resumeAfterDeletion } from './settings/account-deletion'
 import { installAccountOffer, openKeep } from './settings/account-offer'
@@ -312,9 +311,10 @@ export const NativeShell: Component = () => {
         void hapticTap()
       }),
     )
-    // A first launch with no network: the servers' notice says what still
-    // works (alley-welcome.ts), and sits under the welcome (RoomsAlley.tsx).
-    onCleanup(sayApiUnreachable(firstLaunchOfflineWords))
+    // What a call to our servers says when it fails, in the app's language.
+    // On a first launch with no network their notice says what still works
+    // instead, and sits under the welcome (RoomsAlley.tsx).
+    onCleanup(installServerWords())
 
     // Before the back handler: `canGoBack()` is meaningless until the boot
     // entry has been stamped.

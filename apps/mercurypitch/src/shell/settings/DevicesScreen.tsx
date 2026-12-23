@@ -14,8 +14,9 @@ import type { JSX } from 'solid-js'
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js'
 import type { AuthSession } from '@/db/services/auth-sessions-service'
 import { fetchSessions, revokeSession, } from '@/db/services/auth-sessions-service'
+import { ACCOUNT_ERRORS } from '@/lib/account-errors.messages'
 import { deviceNoun } from '@/lib/device-noun'
-import { failureText } from '@/lib/no-answer-copy'
+import { failureLine } from '@/lib/no-answer-copy'
 import { showNotification } from '@/stores/notifications-store'
 import { ComputerIcon, PhoneIcon, WarnIcon } from '../icons'
 import { DEVICES } from './devices.messages'
@@ -105,7 +106,10 @@ export function DevicesScreen(): JSX.Element {
       showNotification(DEVICES.signedOut({ device: session.label }), 'success')
       await load()
     } catch (err) {
-      showNotification(failureText(err, String(err)), 'error')
+      showNotification(
+        failureLine(err, ACCOUNT_ERRORS.deviceNotSignedOut),
+        'error',
+      )
     } finally {
       if (live) setEnding(null)
     }
