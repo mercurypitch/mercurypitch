@@ -4,8 +4,8 @@
 //
 // Plain scripts (IIFE), not ES modules, lowered to Chromium 53: LG's
 // webOS 4.x sets (2018-2019) run Chromium 53 and Samsung's Tizen 4.0 sets
-// (2018) run M56. Only the phones' song reader is a module, in parts: most
-// songs need no sound encoder, which weighs more than all the rest. wrangler
+// (2018) run M56. Only what a phone loads when it needs it is a module, in
+// parts: most songs need no sound encoder, which weighs more than the rest. wrangler
 // runs this before `wrangler dev` and on changes.
 //
 // Everything lands in public/party/build/, which is generated and git-ignored.
@@ -60,11 +60,17 @@ await Promise.all([
     minifySyntax: true,
     minifyWhitespace: true,
   }),
-  // Reads a song file on a phone and sends it. Phones are newer than TVs.
+  // Reads a song on a phone and sends it, and hears its singer. Phones are
+  // newer than TVs.
   esbuild.build({
     ...pages,
     ...appCode,
-    entryPoints: { 'phone-songs': 'stage/phone-songs.ts' },
+    entryPoints: {
+      'phone-songs': 'stage/phone-songs.ts',
+      'phone-mic': 'stage/phone-mic.ts',
+    },
+    // The detector's neural model, which the party never asks for.
+    external: ['onnxruntime-web'],
     format: 'esm',
     splitting: true,
     chunkNames: 'phone/[name]-[hash]',

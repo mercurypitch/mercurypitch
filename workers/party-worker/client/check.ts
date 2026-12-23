@@ -11,7 +11,7 @@
 // got for every video on 19 Dec 2026.
 
 import { byId, escapeHtml, setText } from './common'
-import { localSdp, openLink } from './song-link'
+import { answerTo, offerOf, openLink } from './song-link'
 
 const VIDEOS: { channel: string; id: string }[] = [
   { channel: 'Control: "Me at the zoo"', id: 'jNQXAC9IVRw' },
@@ -94,14 +94,8 @@ function connectToSelf(): Promise<string> {
   return new Promise<string>((resolve) => {
     window.setTimeout(() => resolve('no answer'), PROBE_MS)
     here.createDataChannel('check').onopen = () => resolve('works')
-    here
-      .createOffer()
-      .then((offer) => here.setLocalDescription(offer))
-      .then(() => localSdp(here))
-      .then((sdp) => there.setRemoteDescription({ type: 'offer', sdp }))
-      .then(() => there.createAnswer())
-      .then((answer) => there.setLocalDescription(answer))
-      .then(() => localSdp(there))
+    offerOf(here)
+      .then((offer) => answerTo(there, offer))
       .then((sdp) => here.setRemoteDescription({ type: 'answer', sdp }))
       .catch((error: unknown) => resolve(`error ${String(error)}`))
   }).then((result) => {

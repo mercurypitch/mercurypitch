@@ -151,7 +151,7 @@ These are the rules that break things when ignored.
 |---|---|---|---|
 | `studio` | [studio-recorder.ts](../../src/lib/studio/record/studio-recorder.ts) | 26.9k | Studio recorder — arm lanes, count in, record every armed lane's take on the song's clock, and hand each take over to be kept Arming a la... |
 | `guitar` | [guitar-live-score.ts](../../src/lib/guitar/guitar-live-score.ts) | 12.5k | Guitar live score — bounded, evidence-honest feedback while a take is running. |
-| `jam` | [jam-net-stats.ts](../../src/lib/jam/jam-net-stats.ts) | 10.9k | ── Jam network stats One RTCStatsReport, reduced to the numbers that decide whether two people can play together. |
+| `jam` | [jam-net-stats.ts](../../src/lib/jam/jam-net-stats.ts) | 11.0k | ── Jam network stats One RTCStatsReport, reduced to the numbers that decide whether two people can play together. |
 | `studio-fx` | [index.ts](../../src/lib/studio-fx/index.ts) | 6.9k | Studio FX — insert effect chains for Studio tracks and the master bus For a beginner, nothing needs choosing: `autoMixChain(role, clip)`... |
 | `ear` | [banks.ts](../../src/lib/ear/banks.ts) | 6.6k | Ear Lab — identification item banks (Leap, Stack, Contour). |
 | `merc` | [renderer.ts](../../src/lib/merc/renderer.ts) | 5.4k | Merc renderer — one canvas, one WebGL2 context, one simulated Merc mount() draws Merc into a container. |
@@ -337,7 +337,7 @@ These are the rules that break things when ignored.
 | Module | Entry point | LOC | What it is |
 |---|---|---|---|
 | `db-worker` | [index.ts](../../workers/db-worker/src/index.ts) | 43.7k | ── MercuryPitch DB Worker Generic CRUD REST API over Cloudflare D1, matching the contract of the frontend ServerAdapter (src/db/adapters/... |
-| `party-worker` | [index.ts](../../workers/party-worker/src/index.ts) | 3.2k | Party worker — routes for the karaoke party spike Serves the TV page (/tv), the phone page (/P/<code>, and /H/<code>/<token> for the host... |
+| `party-worker` | [index.ts](../../workers/party-worker/src/index.ts) | 7.2k | Party worker — routes for the karaoke party Serves the TV page (/tv), the phone page (/P/<code>, and /H/<code>/<token> for the TV's host... |
 | `jam-worker` | [index.ts](../../workers/jam-worker/src/index.ts) | 1.4k | ── Jam Signaling Worker WebSocket upgrade router → Durable Object signaling relay. |
 
 <!-- END:GENERATED module-map -->
@@ -629,7 +629,7 @@ The headless preview lies in specific, repeatable ways:
 | `pnpm deploy:db:prod` | `cd workers/db-worker && pnpm exec wrangler deploy --env prod` |
 | `pnpm typecheck:db` | `tsc -p workers/db-worker && tsc -p workers/db-worker/node-tests` |
 | `pnpm typecheck:jam` | `tsc -p workers/jam-worker` |
-| `pnpm typecheck:party` | `tsc -p workers/party-worker && tsc -p workers/party-worker/client` |
+| `pnpm typecheck:party` | `tsc -p workers/party-worker && tsc -p workers/party-worker/client && tsc -p workers/party-worker/stage` |
 | `pnpm size` | `vite build && du -sh dist/assets/*.js dist/assets/*.css dist/assets/*.wasm 2>/dev/null | sort -rh` |
 <!-- END:GENERATED scripts -->
 

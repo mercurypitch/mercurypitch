@@ -4,7 +4,7 @@
 //
 // The pitch lane, the lyrics lit word by word and the pause screen are the
 // app's (src/lib/tv-stage), in the page's own typeface. The party adds the
-// singer's name and a count-in (party-paint.ts).
+// singer's name, their score (voice-judge.ts) and a count-in (party-paint.ts).
 
 import './polyfills'
 import { createFrameMeter } from '@/lib/cast-receiver/frame-meter'
@@ -17,6 +17,7 @@ import { STAGE_ENGLISH } from '@/lib/tv-stage/stage-words'
 import { startTvStageLoop } from '@/lib/tv-stage/stage-loop'
 import type { PartyStage, PartyStageModule } from '../client/stage-api'
 import { drawParty } from './party-paint'
+import { createVoiceJudge } from './voice-judge'
 
 /** The most pixels a side: a 4K canvas would cost a TV four times the work. */
 const MAX_WIDTH = 1920
@@ -45,6 +46,7 @@ async function start(canvas: HTMLCanvasElement): Promise<PartyStage> {
   await loadTypeface()
   const meter = createFrameMeter(performance as object)
   let singer = ''
+  let judge = createVoiceJudge([])
   const loop = startTvStageLoop(canvas, {
     pixelRatio: () => {
       const ratio = window.devicePixelRatio || 1
@@ -55,6 +57,7 @@ async function start(canvas: HTMLCanvasElement): Promise<PartyStage> {
       const alone = canvas.clientWidth > window.innerWidth * 0.9
       drawParty(ctx, size, loop.state(), {
         singer: alone ? singer : '',
+        score: judge.score(),
         now: Date.now(),
       })
       meter.tick(time)
@@ -67,25 +70,37 @@ async function start(canvas: HTMLCanvasElement): Promise<PartyStage> {
       if (song === null || song.kind !== 'song') return false
       last = null
       singer = sungBy
+      judge = createVoiceJudge(song.notes)
       // Idle first: the same song sung twice in a row starts afresh.
       loop.receive(TV_STAGE_IDLE)
       loop.receive({ ...song, words: WORDS })
       return true
     },
     frame(position, playing) {
+      const heard = { singer: judge.takeTrail(), score: null }
       last = tvStageFrame(
-        { at: Date.now(), position, playing, rate: 1, singer: [], score: null },
+        { at: Date.now(), position, playing, rate: 1, ...heard },
         last,
       )
       loop.receive(last)
     },
+    hear(at, midi) {
+      if (last === null || !last.playing) return
+      judge.hear(last.position + (at - last.at) / 1000, midi)
+    },
+    score: () => judge.score(),
     idle() {
       last = null
       loop.receive(TV_STAGE_IDLE)
     },
     describe() {
       const { fps, p95Ms, late, frames } = meter.reading()
-      return `stage ${Math.round(fps)} fps, slowest ${Math.round(p95Ms)} ms, ${late} of ${frames} late, ${canvas.width}x${canvas.height}`
+      const score = judge.score()
+      const voice =
+        score === null
+          ? ''
+          : ` | voice ${score}%, ${judge.lag().toFixed(2)} s behind`
+      return `stage ${Math.round(fps)} fps, slowest ${Math.round(p95Ms)} ms, ${late} of ${frames} late, ${canvas.width}x${canvas.height}${voice}`
     },
   }
 }

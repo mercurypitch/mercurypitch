@@ -4,6 +4,7 @@
 
 import type { PhoneSongInfo, PublicItem } from '../src/protocol'
 import type { LibrarySong, OpenedSong, PhoneSongsModule, Sending, } from './phone-songs-api'
+import { loadScript } from './common'
 import { phone } from './guest-state'
 
 const PROBLEM_TEXT = {
@@ -33,24 +34,17 @@ let onChange: () => void = () => undefined
 
 function loadReader(): Promise<PhoneSongsModule> {
   if (reader !== null) return reader
-  reader = new Promise((resolve, reject) => {
-    const script = document.createElement('script')
-    script.type = 'module'
-    script.src = '/party/build/phone-songs.js'
-    script.onload = () => {
+  reader = loadScript('/party/build/phone-songs.js', true)
+    .then(() => {
       const module = window.PartyPhoneSongs
-      if (module === undefined) reject(new Error('no reader'))
-      else {
-        songs = module
-        resolve(module)
-      }
-    }
-    script.onerror = () => {
+      if (module === undefined) throw new Error('no reader')
+      songs = module
+      return module
+    })
+    .catch((error: unknown) => {
       reader = null
-      reject(new Error('not loaded'))
-    }
-    document.head.appendChild(script)
-  })
+      throw error
+    })
   return reader
 }
 

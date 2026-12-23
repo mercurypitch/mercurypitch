@@ -55,6 +55,13 @@ there does a phone's page find the songs the app keeps in that browser.
   (`client/song-link.ts`, `tv-receiver.ts`). The room only passes one offer and
   one answer. There is no relay on purpose, so song audio never touches a
   server.
+- The phone of whoever sings one of our songs can be the microphone.
+  `stage/phone-mic.ts` hears the pitch with the app's own detector and sends
+  that alone over a data channel (`client/tv-voice.ts`); `stage/voice-judge.ts`
+  scores it and finds the room's delay by itself. Browsers give a page the
+  microphone only over HTTPS or on `localhost`. At home that is the app's dev
+  server: `pnpm dev` beside `pnpm dev:party`, and its `https://` address with
+  `/tv` on the TV.
 - `client/*.ts` is bundled by `build-client.mjs` into plain scripts for old TV
   browsers. Chromium 87 (LG 2022) and 68 (LG 2020) were tried on this PC.
 
@@ -67,6 +74,7 @@ node workers/party-worker/scripts/tv-pills-check.mjs <out-dir> [width] [height] 
 node workers/party-worker/scripts/tv-played-check.mjs <out-dir>
 node workers/party-worker/scripts/tv-song-check.mjs <out-dir> [width] [height] [noshots]
 node workers/party-worker/scripts/phone-song-check.mjs [out-dir]
+node workers/party-worker/scripts/singer-check.mjs [out-dir]
 node workers/party-worker/scripts/phone-library-check.mjs [out-dir]   # needs Chrome installed
 ```
 

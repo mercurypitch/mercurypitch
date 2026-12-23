@@ -184,3 +184,15 @@ export function connectParty(
     },
   }
 }
+
+/** Adds a script to the page. Resolves once it has run. */
+export function loadScript(src: string, isModule = false): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script')
+    if (isModule) script.type = 'module'
+    script.src = src
+    script.onload = () => resolve()
+    script.onerror = () => reject(new Error(`not loaded: ${src}`))
+    document.head.appendChild(script)
+  })
+}

@@ -10,6 +10,7 @@ import { sameMedia } from '../src/protocol'
 import { setList, setListLine } from '../src/set-list'
 import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
+import { micHtml, onMicTap } from './guest-mic'
 import { hasSong, isStranded, retry, tripText } from './guest-songs'
 import { isHost, isMine, phone } from './guest-state'
 
@@ -76,7 +77,8 @@ export function onPartyClick(event: Event): void {
   else if (act === 'open') {
     openRow = openRow === id ? null : id
     renderParty()
-  } else if (act === 'retry') retry(id)
+  } else if (act === 'mic') onMicTap()
+  else if (act === 'retry') retry(id)
   else if (act === 'pick') byId('pick-song').click()
   else if (act === 'skip' && current !== null) {
     if (confirmTap(`skip:${current.id}`))
@@ -134,7 +136,7 @@ function renderNow(state: PublicState): void {
     'now',
     `<div class="now-kicker">${eq}${nowLabel(mine, waiting, state.paused)}</div>` +
       `<div class="now-title">${escapeHtml(displayTitle(current.title))}</div>` +
-      `<div class="now-who">${mine ? 'You' : escapeHtml(current.guestName)}</div>${hint}${buttons}`,
+      `<div class="now-who">${mine ? 'You' : escapeHtml(current.guestName)}</div>${hint}${state.tvOnline ? micHtml(current) : ''}${buttons}`,
   )
 }
 
@@ -251,7 +253,7 @@ function canSingAgain(state: PublicState, item: PublicPlayed): boolean {
 function playedNote(item: PublicPlayed): string {
   if (item.ended === 'skipped') return ' · Skipped'
   if (item.ended === 'failed') return ' · Couldn’t play here'
-  return ''
+  return item.score === null ? '' : ` · ${item.score}% of the notes`
 }
 
 function renderPlayed(state: PublicState): void {
@@ -302,7 +304,7 @@ export function renderSetList(): void {
     songs
       .map(
         (item) =>
-          `<li class="item${isMine(item) ? ' is-mine' : ''}"><div class="row">${songText(item, '')}</div></li>`,
+          `<li class="item${isMine(item) ? ' is-mine' : ''}"><div class="row">${songText(item, playedNote(item))}</div></li>`,
       )
       .join(''),
   )

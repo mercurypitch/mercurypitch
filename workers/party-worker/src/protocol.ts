@@ -81,6 +81,8 @@ export type SongEnd = 'sung' | 'skipped' | 'failed'
 
 export interface PublicPlayed extends PublicItem {
   ended: SongEnd
+  /** The notes hit, 0 to 100, when the singer's phone was the microphone. */
+  score: number | null
 }
 
 export interface PublicNotice {
@@ -158,7 +160,7 @@ export type ClientMessage =
   | { t: 'skip'; itemId: string }
   | { t: 'pause' }
   | { t: 'resume' }
-  | { t: 'ended'; itemId: string }
+  | { t: 'ended'; itemId: string; score?: number }
   | { t: 'failed'; itemId: string; code: number }
   | { t: 'rename'; name: string }
   /** Host: another guest may run the party too. */
@@ -172,6 +174,8 @@ export type ClientMessage =
   | { t: 'want'; itemId: string }
   /** A singer's phone and the TV, finding each other for one song. */
   | { t: 'signal'; itemId: string; sdp: string }
+  /** The singer's phone as the microphone: its offer, or the TV's answer. */
+  | { t: 'voice'; itemId: string; sdp: string }
   /** From the singer's phone, after the TV gave up on a song it sent. */
   | { t: 'retry'; itemId: string }
   /** TV only: one line of its player log. */
@@ -190,6 +194,7 @@ export type ServerMessage =
   /** To the singer's phone: the TV is ready for this song. */
   | { t: 'want'; itemId: string; songId: string }
   | { t: 'signal'; itemId: string; sdp: string }
+  | { t: 'voice'; itemId: string; sdp: string }
   | { t: 'retry'; itemId: string }
   /** TV player log lines, sent to host phones only. */
   | { t: 'log'; lines: LogLine[] }

@@ -312,6 +312,45 @@ button.link {
     transform: scaleY(0.7);
   }
 }
+/* This phone as the microphone: one button, with the level in it while on. */
+.mic {
+  width: 100%;
+  min-height: 3.25rem;
+  margin-top: 0.85rem;
+  font-size: 1.0625rem;
+}
+.mic svg {
+  flex: none;
+  margin-right: 0.55rem;
+}
+.mic.is-on {
+  border-color: rgba(255, 217, 160, 0.55);
+  background: rgba(255, 217, 160, 0.12);
+  color: var(--warm);
+}
+.mic-meter {
+  width: 4.5rem;
+  height: 0.4rem;
+  margin-left: 0.75rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 217, 160, 0.2);
+}
+.mic-meter i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--warm);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.1s linear;
+}
+.mic-problem {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--error);
+}
 /* Control rows share the width evenly and wrap two to a row on phones. */
 .actions {
   display: flex;

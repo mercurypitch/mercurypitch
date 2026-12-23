@@ -24,13 +24,15 @@ import { parseYouTubeVideoId } from './youtube-id'
 type Attachment =
   | { role: 'pending' }
   | { role: 'tv'; ready?: boolean; receives?: boolean }
-  /** songIds: the phone songs this page can send. */
-  | { role: 'guest'; guestId: string; songIds?: string[] }
+  /** songIds: the phone songs this page can send. sings: the song it last
+   * offered to be the microphone for. */
+  | { role: 'guest'; guestId: string; songIds?: string[]; sings?: string }
 
 type Hello = Extract<ClientMessage, { t: 'hello' }>
 type Add = Extract<ClientMessage, { t: 'add' | 'addExample' | 'addPhone' }>
 /** What the TV and a singer's phone say to each other through the room. */
 type Handoff = Extract<ClientMessage, { t: 'want' | 'signal' | 'retry' }>
+type Voice = Extract<ClientMessage, { t: 'voice' }>
 
 const STATE_KEY = 'party'
 /** A party nobody touched for this long is deleted. */
@@ -76,6 +78,12 @@ function songIdList(value: unknown, max: number): string[] {
     (id): id is string => typeof id === 'string' && SONG_ID.test(id),
   )
   return [...new Set(ids)].slice(-max)
+}
+
+function scoreOf(value: unknown): number | null {
+  return typeof value === 'number' && value >= 0 && value <= 100
+    ? Math.round(value)
+    : null
 }
 
 function readAttachment(ws: WebSocket): Attachment {
@@ -196,7 +204,11 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       this.sendError(ws, 'bad_message')
       return
     }
-    if (msg.t !== 'signal' && raw.length > MAX_FRAME_CHARS) {
+    const longest =
+      msg.t === 'signal' || msg.t === 'voice'
+        ? MAX_SIGNAL_CHARS
+        : MAX_FRAME_CHARS
+    if (raw.length > longest) {
       this.sendError(ws, 'bad_message')
       return
     }
@@ -234,6 +246,10 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     }
     if (msg.t === 'want' || msg.t === 'signal' || msg.t === 'retry') {
       this.handOff(ws, party, msg)
+      return
+    }
+    if (msg.t === 'voice') {
+      this.connectVoice(ws, party, msg)
       return
     }
     if (msg.t === 'have' && actor.kind === 'guest') {
@@ -355,6 +371,37 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     }
   }
 
+  /** Lets the phone of the one on stage connect to the TV as a microphone.
+   * Its pitch goes straight there; the room hears only the final score. */
+  private connectVoice(ws: WebSocket, party: PartyState, msg: Voice): void {
+    const itemId = text(msg.itemId)
+    const singer = party.current?.guestId
+    if (singer === undefined || party.current?.id !== itemId) return
+    const reply: ServerMessage = {
+      t: 'voice',
+      itemId,
+      sdp: text(msg.sdp, MAX_SIGNAL_CHARS),
+    }
+    const from = readAttachment(ws)
+    const sockets = this.ctx.getWebSockets()
+    if (from.role === 'guest' && from.guestId === singer) {
+      // The answer goes to the page that asked last, if the singer has two.
+      for (const socket of sockets) {
+        const page = readAttachment(socket)
+        if (page.role === 'tv') this.send(socket, reply)
+        else if (page.role === 'guest' && page.sings !== undefined)
+          socket.serializeAttachment({ ...page, sings: undefined })
+      }
+      ws.serializeAttachment({ ...from, sings: itemId } satisfies Attachment)
+    } else if (from.role === 'tv') {
+      const phone = sockets.find((socket) => {
+        const page = readAttachment(socket)
+        return page.role === 'guest' && page.sings === itemId
+      })
+      if (phone !== undefined) this.send(phone, reply)
+    }
+  }
+
   private apply(party: PartyState, actor: Actor, msg: ClientMessage): Outcome {
     switch (msg.t) {
       case 'have':
@@ -375,7 +422,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       case 'resume':
         return setPaused(party, actor, false)
       case 'ended':
-        return songEnded(party, actor, text(msg.itemId))
+        return songEnded(party, actor, text(msg.itemId), scoreOf(msg.score))
       case 'failed':
         return songFailed(party, actor, text(msg.itemId), Number(msg.code) || 0)
       case 'rename':
