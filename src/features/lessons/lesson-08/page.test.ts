@@ -5,8 +5,9 @@
 // learn/08.html is hand-written markup, so some of its promises are held
 // here: no sharp or flat sign anywhere, so none in an accessible name or a
 // live line; every id a label or description points at exists, once;
-// every button is a button, not a submit; there is no Watch section,
-// because Lesson 8 has no film; the page opens on its cold open, the
+// every button is a button, not a submit; its film's Watch section waits
+// hidden, with its masthead link, for kit/episode.ts to show them, and the
+// hero links the film's own page; the page opens on its cold open, the
 // recall after it in Lesson 6's live wrapper and before the four words;
 // the checkpoint takes taps and says it cannot hear claps, and no module
 // opens the microphone; the practice links carry the lesson; "time
@@ -89,9 +90,38 @@ describe("Lesson 8's page", () => {
     for (const b of buttons) expect(b, b).toMatch(/type="button"/)
   })
 
-  it('carries no Watch section: Lesson 8 has no film', () => {
-    expect(PAGE).not.toMatch(/id="watch"/)
-    expect(PAGE).not.toMatch(/<video/)
+  it('carries its film in a Watch section, hidden with its masthead link until kit/episode.ts shows them', () => {
+    // Arrange
+    const doc = new DOMParser().parseFromString(PAGE, 'text/html')
+
+    // Act
+    const watch = doc.querySelector<HTMLElement>('section#watch')
+    const link = doc.querySelector<HTMLAnchorElement>(
+      '.mast-nav a[href="#watch"]',
+    )
+
+    // Assert
+    expect(watch?.hidden).toBe(true)
+    expect(link?.hidden).toBe(true)
+    expect(watch?.querySelector('video#ep')?.getAttribute('poster')).toBe(
+      '/src/features/lessons/lesson-08/assets/poster.jpg',
+    )
+    expect(watch?.querySelector('track')?.getAttribute('src')).toBe(
+      '/src/features/lessons/lesson-08/assets/lesson-08.en.vtt',
+    )
+    // after the Wrap and before the explorer, as on Lessons 3 and 4's pages
+    const at = ['id="wrap"', 'id="watch"', 'id="explorer"'].map((s) =>
+      PAGE.indexOf(s),
+    )
+    expect(at.every((i) => i > 0)).toBe(true)
+    expect([...at].sort((a, b) => a - b)).toEqual(at)
+    // the hero's way to the film's own page, with its running time
+    expect(
+      doc
+        .querySelector('.hero .hero-film a[href="/learn/08/watch"]')
+        ?.textContent?.replace(/\s+/g, ' ')
+        .trim(),
+    ).toBe('Watch the film9:42')
   })
 
   it('opens on the hook and the cold open, the recall after it and before the four words', () => {

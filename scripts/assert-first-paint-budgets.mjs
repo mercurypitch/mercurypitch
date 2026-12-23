@@ -110,7 +110,11 @@ export const FIRST_PAINT_BUDGETS_KB = {
   // next-lesson card (kit/next-card.ts). Merc's renderer arrives through a
   // dynamic import, so the page stays this light only while that boundary
   // holds.
-  'learn/01.html': 155,
+  // Raised to 156 for Lesson 8's film: 158,588 bytes in build:e2e on main
+  // before it, 158,748 with it, against 158,720 at 155. All 160 are on every
+  // lesson page: Lesson 8's sources in kit/films.ts, and its film and running
+  // time in kit/season.ts.
+  'learn/01.html': 156,
   // Lesson 2, "Twelve notes": its own module on the same kit. Measured 146
   // with the lesson menu and the next-lesson card (131 before them); the
   // renderer is the same dynamic import as Lesson 1's.
@@ -512,7 +516,12 @@ export const FIRST_PAINT_BUDGETS_KB = {
   // build:e2e (148,050 bytes); the budget is a quarter over that. Sing it
   // opens no microphone, so the only dynamic import is Merc's renderer, as
   // on Lesson 1.
-  'learn/08.html': 181,
+  // Raised to 182 for Lesson 8's film, which plays under Watch as Lessons 1
+  // to 4's do: 169,240 bytes in build:e2e before it, 185,614 with it,
+  // against 185,344 at 181. 16,006 of the 16,374 are the film's two chunks,
+  // kit/episode.ts (5,025) and lesson-08/film.ts with its chapters and
+  // captions (10,981).
+  'learn/08.html': 182,
   // Lesson 9, "Landing a leap", a draft too, built in every mode as Lesson
   // 3 is: its own module on the kit, with the ladder chart, the folds strip,
   // the landing and free play. Measured 151 in build:e2e (153,922 bytes); the
@@ -741,11 +750,12 @@ export const FIRST_PAINT_BUDGETS_KB = {
   // 2026-11-01; the film itself is the markup's, so a quarter over holds.
   // Lesson 4's, with longer captions, measured 20 (19,972 bytes) on
   // 2026-11-07, and Lesson 3's, with longer ones still, 22 (21,664 bytes)
-  // the same day.
+  // the same day. Lesson 8's measured 21 (21,295 bytes) on 2026-12-22.
   'learn/01/watch.html': 24,
   'learn/02/watch.html': 24,
   'learn/03/watch.html': 27,
   'learn/04/watch.html': 25,
+  'learn/08/watch.html': 26,
 
   // The main app, and the crawlable doors that are the main app. Measured
   // 4669. It is eager by design today, so this is a ceiling on growth rather
@@ -960,6 +970,7 @@ export const FIRST_PAINT_CSS_BUDGETS_KB = {
   'learn/02/watch.html': 45,
   'learn/03/watch.html': 45,
   'learn/04/watch.html': 45,
+  'learn/08/watch.html': 45,
 
   // The main app and the crawlable doors that are the main app. Measured
   // 1009, of which 871 is the single `index` sheet that src/index.tsx

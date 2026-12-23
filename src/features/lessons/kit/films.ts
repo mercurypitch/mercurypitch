@@ -65,6 +65,11 @@ export const FILMS: FilmRegistry = {
     hd: 'https://media.mercurypitch.com/learn/04/v1/lesson-04-1080p.mp4',
     sd: 'https://media.mercurypitch.com/learn/04/v1/lesson-04-720p.mp4',
   },
+  // "Beat, tempo and the backbeat", 9:42, master film-final-60 (its version 2)
+  8: {
+    hd: 'https://media.mercurypitch.com/learn/08/v1/lesson-08-1080p.mp4',
+    sd: 'https://media.mercurypitch.com/learn/08/v1/lesson-08-720p.mp4',
+  },
 }
 
 /**

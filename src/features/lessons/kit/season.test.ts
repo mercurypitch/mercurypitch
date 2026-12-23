@@ -260,17 +260,18 @@ describe('a draft lesson (drafts.ts)', () => {
     }
   })
 
-  it("keeps Lesson 8's page, its reading time and its Learn panel link in every build", async () => {
+  it("keeps Lesson 8's page, its reading time, its film and its Learn panel link in every build", async () => {
     for (const drafts of ['1', '0'] as const) {
       // Act
       const season = await seasonBuilt(drafts)
 
-      // Assert: a draft, as Lesson 5 is, with no film
+      // Assert: a draft, as Lesson 5 is, with a film
       const L8 = season.LESSONS[8]
-      expect([L8.page, L8.minutes, L8.film], drafts).toEqual([
+      expect([L8.page, L8.minutes, L8.len, L8.film], drafts).toEqual([
         '/learn/08',
         16,
-        undefined,
+        '9:42',
+        'published',
       ])
       expect(L8.pr.link?.href, drafts).toBe(
         '/drum-night?drawer=learn&lesson=08',

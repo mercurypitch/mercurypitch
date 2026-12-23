@@ -10,8 +10,9 @@
 // however the panel closes; Tab stays inside it; every row and step is a
 // 44 px target and a lesson coming later is no link; reduced motion opens it
 // without its fade; and its links land, on this page or on another lesson's.
-// Lessons 6, 7 and 8, pages with no film, are checked on their own as well:
-// the button's name, a tapped step, and the phone sheet's three sections.
+// Lessons 6 and 7, pages with no film, and Lesson 8, a draft with its film,
+// are checked on their own as well: the button's name, a tapped step, and the
+// sections the phone sheet offers.
 
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './helpers/lesson-page'
@@ -248,11 +249,12 @@ test.describe('on a phone, 390 x 844, with a section hidden', () => {
   }
 })
 
-// the pages with no film, each its name in the menu's button
-const NO_FILM = [
+// the pages checked on their own, each its name in the menu's button; none
+// has a film but the one that says so, whose sheet offers Watch too
+const PAGES = [
   { n: 6, title: 'Intervals: the distance between notes' },
   { n: 7, title: 'Slides, sirens and your range' },
-  { n: 8, title: 'Beat, tempo and the backbeat' },
+  { n: 8, title: 'Beat, tempo and the backbeat', film: true },
   { n: 10, title: 'Major and minor' },
   { n: 11, title: 'Registers and the break' },
   { n: 12, title: 'Chords and the four-chord song' },
@@ -292,13 +294,14 @@ const NO_FILM = [
   { n: 28, title: 'Cadences, form and a song in two parts', steps: 4 },
 ] as const
 
-for (const entry of NO_FILM) {
+for (const entry of PAGES) {
   const { n, title } = entry
   const sing = 'sing' in entry ? entry.sing : 'Sing'
   const steps = 'steps' in entry ? entry.steps : 5
+  const film = 'film' in entry
   const path = `/learn/${String(n).padStart(2, '0')}`
 
-  test.describe(`on Lesson ${n}, a page with no film`, () => {
+  test.describe(`on Lesson ${n}, a page with ${film ? 'its' : 'no'} film`, () => {
     test.describe('on a tablet in landscape, 1024 x 672 with touch', () => {
       test.use({ viewport: { width: 1024, height: 672 }, hasTouch: true })
 
@@ -340,7 +343,7 @@ for (const entry of NO_FILM) {
         isMobile: true,
       })
 
-      test("the sheet offers the page's three sections, and no Watch @smoke", async ({
+      test(`the sheet offers the page's ${film ? 'four sections, Watch among them' : 'three sections, and no Watch'} @smoke`, async ({
         page,
       }) => {
         // Arrange
@@ -357,6 +360,7 @@ for (const entry of NO_FILM) {
         await expect(onPage.getByRole('link')).toHaveText([
           'Lesson',
           sing,
+          ...(film ? ['Watch'] : []),
           'Explorer',
         ])
       })

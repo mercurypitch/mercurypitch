@@ -1,8 +1,9 @@
 # Facts: Lesson 8, Beat, tempo and the backbeat
 
 `claim | source with page | status and where the page uses it`. Anything the page says, shows or
-plays must be here. There is no film yet, so every line is about the web lesson
-([LESSON.md](LESSON.md), [WEB-SPEC.md](WEB-SPEC.md)). App claims cite the code on main at
+plays must be here. Every line is about the web lesson ([LESSON.md](LESSON.md),
+[WEB-SPEC.md](WEB-SPEC.md)), which came before the film; what the film says is kept with the film,
+in disjoint-colliders' `packages/learn/`. App claims cite the code on main at
 `d59c00ad6` (21 October 2026) by `file:line`, every line read there. The draft was written on 19
 October against `d202d3f99`, brought to `616c97edb` on 20 October, to `eb670d182` once the
 lesson-state contract (#1147) and the hooks and teases in code (#1148) had landed, to `85e23a1af`

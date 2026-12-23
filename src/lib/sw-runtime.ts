@@ -152,6 +152,9 @@ export const STANDALONE_DOCUMENT_PATHS: ReadonlySet<string> = new Set([
   '/learn/03/watch.html',
   '/learn/04/watch',
   '/learn/04/watch.html',
+  // Lesson 8's, a draft with a film: held back with its lesson, below.
+  '/learn/08/watch',
+  '/learn/08/watch.html',
   // A draft lesson too (src/features/lessons/kit/drafts.ts). Where it is not
   // published, the site worker answers its path with the 404 page
   // (src/lesson-gate.ts), and that is the right answer, never the shell.

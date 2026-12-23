@@ -2,13 +2,11 @@
 // Lesson 8's film files: the page's copies match the lesson's sources
 // ============================================================
 //
-// Lesson 8's film, 9:42 (582.08 s, master film-final-60), is made but not
-// uploaded, so kit/films.ts has no entry for it yet and the page shows no
-// Watch section. Its captions and chapters are here already: assets/ holds
-// the copies the page will bundle once the film plays, and the lesson's
-// captions/ folder in docs/plans keeps the same files, cut from the film.
-// A re-cut that re-times the film changes both copies in the same commit,
-// so the two may never drift apart.
+// Lesson 8's film, 9:42 (582.08 s, master film-final-60, its version 2), plays
+// from R2 (film.ts). assets/ holds the captions and chapters the page bundles,
+// and the lesson's captions/ folder in docs/plans keeps the same files, cut
+// from the film. A re-cut that re-times the film changes both copies in the
+// same commit, so the two may never drift apart.
 
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'

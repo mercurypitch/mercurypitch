@@ -470,7 +470,7 @@ describe("a draft lesson on Lesson 1's map, on a page no worker served (drafts.t
     vi.resetModules()
   })
 
-  it('links a shown draft to its own page, to read and never to watch', async () => {
+  it('links a shown draft to its own page, to read and to watch', async () => {
     // Act
     await lessonEightFromLessonOne('1')
 
@@ -478,7 +478,7 @@ describe("a draft lesson on Lesson 1's map, on a page no worker served (drafts.t
     expect(document.querySelector('#exCardHost h3')?.textContent).toBe(
       'Beat, tempo and the backbeat',
     )
-    expect(cardLinks()).toEqual(['/learn/08'])
+    expect(cardLinks()).toEqual(['/learn/08', ...watchFrom('/learn/08', 8)])
   })
 
   it('shows a draft held back as coming later, with no link to its page', async () => {

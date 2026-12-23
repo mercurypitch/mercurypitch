@@ -26,6 +26,10 @@
 // commit; its `uploadDate` stays the first one. src/tests/lesson-watch-pages.test.ts
 // holds each document's structured data to these and to films.ts.
 //
+// A draft's film (drafts.ts) is not live there yet: its `uploadDate` is the
+// day its MP4s went up, and the release that takes the lesson out of the
+// drafts sets the day it goes live, here and in its document.
+//
 // Pure data, read by the site worker, the build and the tests: nothing here
 // may touch the DOM or `import.meta`.
 
@@ -54,6 +58,8 @@ export const WATCH_PAGES: WatchRegistry = {
   // v1/lesson-04-1080p.mp4: 551.23 s. Live with v0.9.30, released on the
   // owner's word of 7 November 2026; its release commit set the day.
   4: { duration: 'PT9M11S', uploadDate: '2026-11-08T00:00:00+01:00' },
+  // v1/lesson-08-1080p.mp4: 582.10 s. A draft: the day its MP4s went up.
+  8: { duration: 'PT9M42S', uploadDate: '2026-12-22T00:00:00+01:00' },
 }
 
 const pad = (n: number): string => String(n).padStart(2, '0')

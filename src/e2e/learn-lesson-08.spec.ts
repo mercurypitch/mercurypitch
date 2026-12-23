@@ -34,8 +34,8 @@ test('a hard load of /learn/08 answers 200 with the lesson @smoke', async ({
     'clap on 2 and 4 instead of 1 and 3?',
   )
   await expect(page.locator('#root')).toHaveCount(0)
-  // a written lesson: no film, so no Watch section
-  await expect(page.locator('#watch')).toHaveCount(0)
+  // its film's Watch section is in the markup, for the module to show
+  await expect(page.locator('#watch')).toHaveCount(1)
 })
 
 test('the lesson boots: no sound before a tap, the predict locks, and the reveal waits for a whole play on 2 and 4 @smoke', async ({
@@ -113,7 +113,8 @@ test('the lesson boots: no sound before a tap, the predict locks, and the reveal
   await expect(strip.locator('i.clap.gold').first()).toBeVisible()
   expect(await contexts()).toBe(1)
 
-  // the explorer opens on this page's own lesson, with no film
+  // the explorer opens on this page's own lesson, and its Watch the episode
+  // goes to this page's own film
   await page.locator('#explorer').scrollIntoViewIfNeeded()
   await expect(page.locator('#exCardHost h3')).toHaveText(
     'Beat, tempo and the backbeat',
@@ -122,7 +123,12 @@ test('the lesson boots: no sound before a tap, the predict locks, and the reveal
     page
       .locator('#exCardHost')
       .getByRole('link', { name: 'Watch the episode' }),
-  ).toHaveCount(0)
+  ).toHaveAttribute('href', '#watch')
+  // the film shows, and the masthead numbers its four anchors without a gap
+  await expect(page.locator('#watch')).toBeVisible()
+  await expect(
+    page.locator('#mastNav a:visible b').filter({ hasText: /^[IVX]+$/ }),
+  ).toHaveText(['I', 'II', 'III', 'IV'])
 
   expect(errors).toEqual([])
 })
