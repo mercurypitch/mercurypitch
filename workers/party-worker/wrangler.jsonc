@@ -22,5 +22,21 @@
   // SQLite-backed, unlike the Jam room's key-value class: the only kind the
   // Workers Free plan runs, which keeps self-hosting on a free account open.
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PartyRoom"] }],
+  // Counted by Cloudflare per address and location, approximately, which is
+  // enough against a flood. Each environment needs namespace ids of its own;
+  // the db worker holds 4101 to 4104. A home's phones share one address, so
+  // the join limit leaves room for a full party that reconnects.
+  "ratelimits": [
+    {
+      "name": "PARTY_CREATE_LIMIT",
+      "namespace_id": "4201",
+      "simple": { "limit": 5, "period": 60 },
+    },
+    {
+      "name": "PARTY_JOIN_LIMIT",
+      "namespace_id": "4202",
+      "simple": { "limit": 120, "period": 60 },
+    },
+  ],
   "observability": { "enabled": false },
 }
