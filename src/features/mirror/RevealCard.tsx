@@ -21,7 +21,7 @@
 import type { Component } from 'solid-js'
 import { createEffect, createSignal, Show } from 'solid-js'
 import { IconChevron, IconSpark } from './icons'
-import { legendArt, LegendCaricature } from './LegendCaricature'
+import { legendArt, LegendCaricature, legendTierSrc } from './LegendCaricature'
 
 export type RevealMode = 'flip' | 'lenticular'
 
@@ -48,7 +48,7 @@ export const RevealCard: Component<{
     setPortraitBroken(false)
   })
   const portraitSrc = (): string | undefined =>
-    portraitBroken() ? undefined : legendArt(props.legend ?? '').imageSrc
+    portraitBroken() ? undefined : legendTierSrc(props.legend ?? '', 'full')
 
   const onMove = (e: PointerEvent): void => {
     if (props.mode !== 'lenticular' || !props.revealed) return

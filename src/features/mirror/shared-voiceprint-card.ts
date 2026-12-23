@@ -15,7 +15,7 @@ import { voiceTypeHint } from '@/lib/mirror/metrics'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import type { VoiceprintShareData } from '@/lib/share-codec'
 import { renderTwinFaceCard } from './card-renderer'
-import { legendArt } from './LegendCaricature'
+import { legendArt, legendTierSrc } from './LegendCaricature'
 
 /** The numbers a card can be rebuilt from, however they were stored. */
 export interface CardSummary {
@@ -49,12 +49,12 @@ export async function renderSummaryCard(
   variant: 'face' | 'stats',
 ): Promise<HTMLCanvasElement | null> {
   if (twin == null || twin === '') return null
-  const art = legendArt(twin)
-  if (art.imageSrc == null || art.imageSrc === '') return null
+  const src = legendTierSrc(twin, 'full')
+  if (src === undefined) return null
 
   let portrait: HTMLImageElement
   try {
-    portrait = await loadPortrait(art.imageSrc)
+    portrait = await loadPortrait(src)
   } catch {
     return null
   }
@@ -65,7 +65,7 @@ export async function renderSummaryCard(
 
   return renderTwinFaceCard({
     legend: twin,
-    epithet: art.epithet,
+    epithet: legendArt(twin).epithet,
     voiceType: null,
     legendImage: portrait,
     showData: variant === 'stats',

@@ -20,7 +20,7 @@ import { createEffect, createResource, createSignal, For, onCleanup, Show, } fro
 import { authVersion } from '@/db/services/user-service'
 import type { VoiceprintRecord } from '@/db/services/voiceprint-service'
 import { adoptDeviceVoiceprints, adoptionNoticeDue, declineAdoption, listAdoptableVoiceprints, listVoiceprints, } from '@/db/services/voiceprint-service'
-import { legendArt, LegendCaricature, legendThumbSrc, } from '@/features/mirror/LegendCaricature'
+import { LegendCaricature, legendThumbSrc, legendTierSrc, } from '@/features/mirror/LegendCaricature'
 import { copyVoiceprintRecordLink, renderVoiceprintCard, shareVoiceprintRecord, } from '@/features/mirror/voiceprint-share'
 import { openVoiceConstellation } from '@/features/voice-constellation/navigation'
 import { trackEvent } from '@/lib/analytics'
@@ -169,7 +169,7 @@ export const VoiceSection: Component<VoiceSectionProps> = (props) => {
   const portraitSrc = (): string | undefined => {
     const twin = latest()?.twin
     if (twin == null || twin === '') return undefined
-    return legendArt(twin).imageSrc
+    return legendTierSrc(twin, 'full')
   }
 
   /** Small twin portrait for a history chip, when that take has one.

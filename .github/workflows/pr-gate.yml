@@ -800,27 +800,27 @@ jobs:
           MERCURYPITCH_CONTENTS: all
         run: node apps/mercurypitch/scripts/assert-bundle.mjs apps/mercurypitch/dist --summary "$GITHUB_STEP_SUMMARY"
 
-      # The fallbacks in one build: the store contents without Cloud and
-      # without the Piano and Guitar rooms, on the dev worker, as a dispatch
-      # with `off` set to the same rows builds them. The bundle is held to
-      # none of Cloud's words and to neither room's page.
-      # assert-native-plugins then reads the synced Android project for
-      # RevenueCat's plugins, and the switch cannot fail it: cap sync writes
-      # the plugin list from package.json whatever the bundle carries. It
-      # guards package.json alone, against a change that drops the plugins
-      # there. The pull request that turns one of the rows off in the table
-      # takes it out of both lists here, which the build would then refuse (a
-      # row the column already has off).
-      - name: Build the store contents without Cloud, Piano and Guitar
+      # The fallbacks in one build: the store contents without Cloud, without
+      # the Piano and Guitar rooms and without the singers' portraits, on the
+      # dev worker, as a dispatch with `off` set to the same rows builds them.
+      # The bundle is held to none of Cloud's words, to neither room's page
+      # and to no file of the portraits. assert-native-plugins then reads the
+      # synced Android project for RevenueCat's plugins, and the switch cannot
+      # fail it: cap sync writes the plugin list from package.json whatever
+      # the bundle carries. It guards package.json alone, against a change
+      # that drops the plugins there. The pull request that turns one of the
+      # rows off in the table takes it out of both lists here, which the build
+      # would then refuse (a row the column already has off).
+      - name: Build the store contents without Cloud, Piano, Guitar or the portraits
         env:
-          MERCURYPITCH_OFF: KARAOKE_IMPORT,PIANO_GUITAR
+          MERCURYPITCH_OFF: KARAOKE_IMPORT,PIANO_GUITAR,LEGEND_PORTRAITS
         run: |
           pnpm --filter @irchiinnuss/mercury-pitch-app exec vite build
           pnpm --filter @irchiinnuss/mercury-pitch-app exec cap sync android
 
-      - name: Assert the store contents without Cloud, Piano and Guitar
+      - name: Assert the store contents without Cloud, Piano, Guitar or the portraits
         env:
-          MERCURYPITCH_OFF: KARAOKE_IMPORT,PIANO_GUITAR
+          MERCURYPITCH_OFF: KARAOKE_IMPORT,PIANO_GUITAR,LEGEND_PORTRAITS
         run: |
           node apps/mercurypitch/scripts/assert-bundle.mjs apps/mercurypitch/dist --android-assets apps/mercurypitch/android/app/src/main/assets/public --summary "$GITHUB_STEP_SUMMARY"
           node apps/mercurypitch/scripts/assert-native-plugins.mjs apps/mercurypitch/android/app/src/main/assets/capacitor.plugins.json

@@ -11,11 +11,14 @@
 // Recognition rides on the filled silhouette (reliable) + the name;
 // the gold constellation adds the cosmic sparkle. The art is
 // deliberately swappable — set `imageSrc` on a legend and a richer
-// raster / MidJourney portrait renders instead, no other changes.
+// raster / MidJourney portrait renders instead, no other changes. A
+// native build can leave every portrait out (LEGEND_PORTRAITS), and
+// then each legend is a constellation again.
 // ============================================================
 
 import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'
+import { LEGEND_PORTRAITS } from '@/lib/native-build'
 import { LEGEND_EPITHETS } from './legend-epithets.messages'
 
 interface Star {
@@ -735,7 +738,7 @@ export const LEGENDS: Record<string, LegendArt> = {
   },
 }
 
-/** Generic silhouette used until a specific legend's constellation is authored. */
+/** The constellation shared by every legend without one of their own. */
 const FALLBACK: LegendArt = {
   get epithet(): string {
     return LEGEND_EPITHETS.none
@@ -751,7 +754,14 @@ const FALLBACK: LegendArt = {
   lines: [[3, 4]],
 }
 
-export function legendArt(name: string): LegendArt {
+/**
+ * A singer's art without the picture. The picture is asked for by size, from
+ * `legendTierSrc`: a build can be without the portraits, and a path read off
+ * the entry would name a file it does not have.
+ */
+export type LegendDrawing = Omit<LegendArt, 'imageSrc'>
+
+export function legendArt(name: string): LegendDrawing {
   return LEGENDS[name] ?? FALLBACK
 }
 
@@ -792,7 +802,8 @@ export function legendTierSrc(
   name: string,
   tier: LegendTier,
 ): string | undefined {
-  const src = legendArt(name).imageSrc
+  if (!LEGEND_PORTRAITS) return undefined
+  const src = LEGENDS[name]?.imageSrc
   if (src == null || src === '') return undefined
   return src.replace('/legends/', TIER_DIR[tier])
 }
@@ -814,7 +825,12 @@ export const LegendCaricature: Component<{
    */
   tier?: LegendTier
 }> = (props) => {
-  const art = (): LegendArt => legendArt(props.legend)
+  // What is drawn when there is no picture: the singer's own constellation,
+  // or the shared one for a singer nobody has drawn yet.
+  const art = (): LegendDrawing => {
+    const own = legendArt(props.legend)
+    return own.stars.length > 0 ? own : FALLBACK
+  }
   const starAt = (i: number): Star => art().stars[i]
   const src = (): string | undefined =>
     legendTierSrc(props.legend, props.tier ?? 'full')
@@ -840,7 +856,7 @@ export const LegendCaricature: Component<{
       </defs>
 
       <Show
-        when={art().imageSrc}
+        when={src()}
         fallback={
           <>
             {/* Ambient sky. */}

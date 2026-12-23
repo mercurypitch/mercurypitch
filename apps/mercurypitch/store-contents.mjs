@@ -28,7 +28,8 @@
 // separated) turns rows off on top of either column for one build: the
 // build a release would make with that row off, built and checked before
 // anyone has to change this table. PR Gate builds the store contents less
-// KARAOKE_IMPORT, Cloud's fallback, on every pull request. It is
+// KARAOKE_IMPORT, Cloud's fallback, and LEGEND_PORTRAITS, the portraits', in
+// one build on every pull request. It is
 // refused where the column is (the production worker), and for a row this
 // table does not have, an empty item, a row named twice, or a row the column
 // already has off: a build's name never claims a change it did not make, and
@@ -102,6 +103,14 @@ export const SWITCHES = Object.freeze([
   Object.freeze({
     name: 'NATIVE_LEAGUES',
     what: 'Leagues and the Legend room',
+    store: true,
+    all: true,
+  }),
+  // Off, each singer is drawn as a constellation and the picture files stay
+  // out of the build (native-assets.mjs, `row`).
+  Object.freeze({
+    name: 'LEGEND_PORTRAITS',
+    what: "the singers' portraits",
     store: true,
     all: true,
   }),

@@ -17,7 +17,7 @@ import { createSignal, For, Show } from 'solid-js'
 import { Portal } from 'solid-js/web'
 import { Sparkles, Voice, X } from '@/components/icons'
 import { BusyLink } from '@/components/shared'
-import { legendArt, legendTierSrc } from '@/features/mirror/LegendCaricature'
+import { legendArt, LegendCaricature, legendTierSrc, } from '@/features/mirror/LegendCaricature'
 import { formatDate } from '@/lib/i18n/format'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { WEBSITE_URL } from '@/lib/legal-links'
@@ -60,19 +60,29 @@ const LegendCardBody: Component<{
   legend: VoiceConstellationLegend
   mode: HistoryMode
 }> = (props) => {
-  const portraitSrc = (): string | undefined => {
-    if (props.mode !== 'ready' || props.legend.state === 'unmatched') {
-      return undefined
-    }
-    // Resolve a grid-sized asset only after saved history has opened this
-    // position. Mystery cards never call the asset resolver at all.
-    return legendTierSrc(props.legend.name, 'mid')
-  }
+  const isRevealed = (): boolean =>
+    props.mode === 'ready' && props.legend.state !== 'unmatched'
+  // Resolve a grid-sized asset only after saved history has opened this
+  // position. Mystery cards never call the asset resolver at all.
+  const portraitSrc = (): string | undefined =>
+    isRevealed() ? legendTierSrc(props.legend.name, 'mid') : undefined
 
   return (
     <>
       <div class={styles.portraitFrame}>
-        <Show when={portraitSrc()} fallback={<MysteryPortrait />}>
+        <Show
+          when={portraitSrc()}
+          fallback={
+            // A matched singer is never a mystery: with no picture to show
+            // (LEGEND_PORTRAITS off), they are drawn.
+            <Show when={isRevealed()} fallback={<MysteryPortrait />}>
+              <LegendCaricature
+                legend={props.legend.name}
+                class={styles.portrait}
+              />
+            </Show>
+          }
+        >
           {(src) => (
             <img
               class={styles.portrait}
@@ -97,7 +107,7 @@ const LegendCardBody: Component<{
         <span class={styles.legendBand}>{voiceName(props.legend.band)}</span>
         <h3>{props.legend.name}</h3>
         <Show
-          when={props.mode === 'ready' && props.legend.state !== 'unmatched'}
+          when={isRevealed()}
           fallback={
             <p>
               {CONSTELLATION.hidden(
@@ -239,7 +249,16 @@ const LegendDetailDialog: Component<{
           </button>
 
           <div class={styles.detailArt}>
-            <Show when={imageSrc()} keyed>
+            <Show
+              when={imageSrc()}
+              keyed
+              fallback={
+                <LegendCaricature
+                  legend={props.legend.name}
+                  class={`${styles.detailPortrait} ${styles.detailPortraitLoaded}`}
+                />
+              }
+            >
               {(src) => <DetailPortrait src={src} name={props.legend.name} />}
             </Show>
             <span class={styles.detailState}>

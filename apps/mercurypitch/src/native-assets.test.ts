@@ -31,9 +31,11 @@ import { badgeArtIcons, badgeArtSrc } from '@/lib/badge-art'
 // @ts-expect-error -- a plain .mjs manifest with no types, on purpose: the
 // same file is read by a Vite config, by a bare-node build script that runs
 // before any install, and by this test.
-import { globToRegExp, listFiles, NATIVE_ASSETS, resolveNativeAssets, resolveNativeAssetSources, } from '../native-assets.mjs'
+import { globToRegExp, listFiles, NATIVE_ASSETS, nativeAssetsFor, resolveNativeAssets, resolveNativeAssetSources, } from '../native-assets.mjs'
 // @ts-expect-error -- as above.
 import { KARAOKE_EXAMPLE_PINS } from '../scripts/fetch-karaoke-examples.mjs'
+// @ts-expect-error -- as above.
+import { SWITCHES } from '../store-contents.mjs'
 import { DOORS } from './alley/alley-plate'
 
 // The catalogue as the APP builds it: the Karaoke room's Broadway Theater is
@@ -47,6 +49,7 @@ interface Entry {
   glob: string
   reason: string
   root?: 'native'
+  row?: string
 }
 
 const entries = NATIVE_ASSETS as readonly Entry[]
@@ -384,5 +387,56 @@ describe('the pictures the Leaderboard draws', () => {
 
   it('ships every picture it names', () => {
     expect(asked.filter((file) => !shipped.has(file))).toEqual([])
+  })
+})
+
+// Some pictures belong to a row of store-contents.mjs, and leave the app with
+// it. The build stages this list (sync-native-assets.mjs), and assert-bundle
+// holds the bundle to it both ways.
+describe('the pictures that belong to a switch', () => {
+  const globs = (switches?: Record<string, boolean>): string[] =>
+    (nativeAssetsFor(switches) as Entry[]).map((entry) => entry.glob)
+  const portraits = [
+    'legends/*.webp',
+    'legends/thumbs/*.webp',
+    'legends/mid/*.webp',
+  ]
+
+  it('are the portraits, in all three sizes', () => {
+    expect(
+      entries
+        .filter((entry) => entry.row !== undefined)
+        .map(({ glob, row }) => [glob, row]),
+    ).toEqual(portraits.map((glob) => [glob, 'LEGEND_PORTRAITS']))
+  })
+
+  it('name rows the table has', () => {
+    const rows = (SWITCHES as ReadonlyArray<{ name: string }>).map(
+      ({ name }) => name,
+    )
+    for (const { glob, row } of entries) {
+      if (row !== undefined) expect(rows, glob).toContain(row)
+    }
+  })
+
+  it('are all staged with the switch on, and when nobody says', () => {
+    expect(globs({ LEGEND_PORTRAITS: true })).toEqual(
+      entries.map((entry) => entry.glob),
+    )
+    expect(globs()).toEqual(entries.map((entry) => entry.glob))
+  })
+
+  it('stay out with the switch off, and nothing else does', () => {
+    expect(globs({ LEGEND_PORTRAITS: false })).toEqual(
+      entries
+        .map((entry) => entry.glob)
+        .filter((glob) => !portraits.includes(glob)),
+    )
+    const { files } = resolveNativeAssets(
+      WEB_PUBLIC,
+      nativeAssetsFor({ LEGEND_PORTRAITS: false }),
+    ) as { files: string[] }
+    expect(files.filter((file) => file.startsWith('legends/'))).toEqual([])
+    expect(files.length).toBeGreaterThan(20)
   })
 })
