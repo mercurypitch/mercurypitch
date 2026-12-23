@@ -32,7 +32,7 @@ export class GpSongProjectionLimitError extends Error {
 
   constructor(readonly maximumEvents: number) {
     super(
-      `This Guitar Pro file contains more than ${maximumEvents.toLocaleString()} musical events, which exceeds the configured safe import limit.`,
+      `This Guitar Pro file contains more than ${maximumEvents.toLocaleString('en')} musical events, which exceeds the configured safe import limit.`,
     )
   }
 }
