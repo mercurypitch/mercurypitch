@@ -36,6 +36,13 @@ import { listSecrets, secretNames } from './assert-prod-trader-details.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 
+/**
+ * Missing, these leave something open that nobody outside should hear of. A
+ * run's page on a public repository is read by anybody, so it counts them,
+ * and every switch that is for dev only, and names none.
+ */
+const GUARDS = ['ACCESS_AUD', 'ACCESS_TEAM_DOMAIN', 'FREE_SONG_EMAIL_SECRET']
+
 /** An older name the code still takes in a newer one's place. */
 const STANDS_IN = { RUNPOD_ENDPOINT_ID_GPU: 'RUNPOD_ENDPOINT_ID' }
 
@@ -146,34 +153,48 @@ export const WORKERS = {
   },
 }
 
-/** What to say about one worker that holds these names. */
-export function findings(worker, names, { store = false } = {}) {
+/**
+ * What to say about one worker that holds these names. `anybodyReads` leaves
+ * the names in GUARDS and the dev switches out, and says how many there are.
+ */
+export function findings(
+  worker,
+  names,
+  { store = false, anybodyReads = false } = {},
+) {
   const wanted = { ...worker.needed, ...(store ? worker.review : {}) }
+  const missing = Object.entries(wanted).filter(
+    ([name]) =>
+      !names.includes(name) && !names.includes(STANDS_IN[name] ?? name),
+  )
+  const devOnly = worker.never.filter((name) => names.includes(name))
+  const told = missing.filter(
+    ([name]) => !anybodyReads || !GUARDS.includes(name),
+  )
+  const kept = anybodyReads ? missing.length - told.length + devOnly.length : 0
   return [
-    ...Object.entries(wanted)
-      .filter(
-        ([name]) =>
-          !names.includes(name) && !names.includes(STANDS_IN[name] ?? name),
-      )
-      .map(
-        ([name, without]) =>
-          `The production ${worker.label} has no ${name}. ${without} Set it with: pnpm exec wrangler secret put ${name} --config ${worker.config} --env prod`,
-      ),
-    ...worker.never
-      .filter((name) => names.includes(name))
-      .map(
-        (name) =>
-          `The production ${worker.label} has ${name}, which is for dev only. Remove it with: pnpm exec wrangler secret delete ${name} --config ${worker.config} --env prod`,
-      ),
+    ...told.map(
+      ([name, without]) =>
+        `The production ${worker.label} has no ${name}. ${without} Set it with: pnpm exec wrangler secret put ${name} --config ${worker.config} --env prod`,
+    ),
+    ...(anybodyReads ? [] : devOnly).map(
+      (name) =>
+        `The production ${worker.label} has ${name}, which is for dev only. Remove it with: pnpm exec wrangler secret delete ${name} --config ${worker.config} --env prod`,
+    ),
+    ...(kept === 0
+      ? []
+      : [
+          `The production ${worker.label} has ${kept} ${kept === 1 ? 'setting' : 'settings'} to look at that ${kept === 1 ? 'is' : 'are'} not named here, because anybody can read this page. See ${kept === 1 ? 'it' : 'them'} with: node scripts/check-prod-secrets.mjs`,
+        ]),
   ]
 }
+
+const ON_GITHUB = process.env.GITHUB_ACTIONS === 'true'
 
 /** The run's page shows a warning on GitHub; a terminal just prints it. */
 function warn(message) {
   console.log(
-    process.env.GITHUB_ACTIONS === 'true'
-      ? `::warning title=Production secrets::${message}`
-      : message,
+    ON_GITHUB ? `::warning title=Production secrets::${message}` : message,
   )
 }
 
@@ -193,7 +214,7 @@ function main() {
         ? [
             `Could not read which secrets the production ${worker.label} has, so nothing is known about them.`,
           ]
-        : findings(worker, names, { store })
+        : findings(worker, names, { store, anybodyReads: ON_GITHUB })
     for (const line of lines) warn(line)
     said += lines.length
   }

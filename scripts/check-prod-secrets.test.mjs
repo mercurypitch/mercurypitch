@@ -95,10 +95,34 @@ test('warns on the run page and never fails the run', () => {
 
   assert.equal(result.status, 0, result.stderr)
   const lines = result.stdout.trim().split('\n')
-  assert.equal(lines.length, Object.keys(api.needed).length - 1)
+  // All but JWT_SECRET are missing. The three that guard something are one line.
+  assert.equal(lines.length, Object.keys(api.needed).length - 1 - 3 + 1)
   for (const line of lines) {
     assert.match(line, /^::warning title=Production secrets::The production /)
   }
+})
+
+test('a run page, which anybody can read, only counts what guards production', () => {
+  const lists = {
+    api: listOf([
+      ...full(api).filter(
+        (name) => name !== 'ACCESS_AUD' && name !== 'FREE_SONG_EMAIL_SECRET',
+      ),
+      'TESTING_PROVISION_KEY',
+    ]),
+    site: listOf(full(site)),
+  }
+  const onThePage = run(lists, [], { GITHUB_ACTIONS: 'true' }).stdout
+  assert.equal(
+    onThePage.trim(),
+    '::warning title=Production secrets::The production API worker has 3 settings to look at that are not named here, because anybody can read this page. See them with: node scripts/check-prod-secrets.mjs',
+  )
+
+  const byHand = run(lists).stdout
+  assert.match(byHand, /has no ACCESS_AUD\. The admin routes/)
+  assert.match(byHand, /has no FREE_SONG_EMAIL_SECRET\. /)
+  assert.match(byHand, /has TESTING_PROVISION_KEY, which is for dev only\./)
+  assert.doesNotMatch(byHand, /not named here/)
 })
 
 test('says so when Cloudflare gave no list, and checks the other worker', () => {
