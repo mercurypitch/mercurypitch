@@ -11,6 +11,7 @@
 // and before the ladder is read the sentence without it is said.
 
 import type { LeagueMe, LeagueRung } from '@/db/services/league-service'
+import { formatPlain } from '@/lib/i18n/format'
 import type { LeagueNeighbours, LeagueZone } from '@/lib/league-board'
 import { ordinal } from '@/lib/league-board'
 import { LEAGUE_BOARD } from '@/lib/league-board.messages'
@@ -19,7 +20,7 @@ import { LEAGUES } from './leagues.messages'
 
 /** "1 point", "120 points". */
 export function pointsWord(points: number): string {
-  return LEAGUES.points(points)
+  return LEAGUES.points(points, { n: formatPlain(points) })
 }
 
 /** Under the rung's name: the singer's place and points this week. */

@@ -15,7 +15,6 @@
 // It imports nothing: every test file of both suites loads it.
 
 /** What moves the numbers of the screens a walk opens, where nothing has yet. */
-const PART_1 = 'moved later in this part (phase 6, numbers part 1)'
 const PIANO = "the Piano's numbers: phase 6, numbers part 2"
 const GUITAR = "the Guitar's numbers: phase 6, numbers part 2"
 const KARAOKE = "Karaoke's numbers: phase 6, numbers part 2"
@@ -56,7 +55,4 @@ export const NUMBERS_BY_HAND: Readonly<Record<string, string | undefined>> = {
   'apps/mercurypitch/src/shell/settings/karaoke-songs-group-languages.test.tsx':
     SETTINGS,
   'apps/mercurypitch/src/shell/settings/settings-pseudo.test.tsx': SETTINGS,
-
-  // Off the list with the commit that moves each screen's numbers.
-  'apps/mercurypitch/src/shell/legend/legend-pseudo.test.tsx': PART_1,
 }

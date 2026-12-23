@@ -27,6 +27,7 @@ import { getUserId } from '@/db/services/user-service'
 import { challengeToZenExercise } from '@/features/challenges/challenge-stage-model'
 import type { ArchivedWeeklyChallenge, WeeklyBoard, WeeklyChallenge, } from '@/features/challenges/weekly-service'
 import { podiumOf } from '@/features/challenges/weekly-service'
+import { formatPlain, percentSign } from '@/lib/i18n/format'
 import { singerOfEntry, withoutBlocked } from '@/lib/singer-rows'
 import { getComfortableMidiRange } from '@/lib/vocal-range'
 import { blockedSingerIds } from '@/stores/blocked-singers-store'
@@ -253,7 +254,8 @@ export function LegendDoor(props: DoorProps): JSX.Element {
                         : entry.displayName}
                     </span>
                     <span class="mp-legend-podium__score">
-                      {Math.round(entry.best)}%
+                      {Math.round(entry.best)}
+                      {percentSign()}
                     </span>
                     <Show when={singerOfEntry(entry, getUserId())}>
                       {(userId) => (
@@ -358,7 +360,10 @@ function PastPodium(props: {
               >
                 {place.displayName ?? LEGEND_ROOM.nameWithheld}
               </span>
-              <span class="mp-legend-past__score">{place.best}%</span>
+              <span class="mp-legend-past__score">
+                {formatPlain(place.best)}
+                {percentSign()}
+              </span>
               <Show
                 when={singerOfEntry(place, getUserId())}
                 fallback={
@@ -405,19 +410,28 @@ function Tiles(props: {
       data-testid="legend-tiles"
     >
       <div class="mp-legend-tile">
-        <b>{Math.round(props.picked.targetScore)}%</b>
+        <b>
+          {Math.round(props.picked.targetScore)}
+          {percentSign()}
+        </b>
         <span>{LEGEND_ROOM.asksFor}</span>
       </div>
       {/* A 0% is a score: drawn, as the count above counts it. */}
       <Show when={props.picked.founderScore !== null}>
         <div class="mp-legend-tile">
-          <b>{Math.round(props.picked.founderScore ?? 0)}%</b>
+          <b>
+            {Math.round(props.picked.founderScore ?? 0)}
+            {percentSign()}
+          </b>
           <span>{LEGEND_ROOM.founderScore}</span>
         </div>
       </Show>
       <Show when={best() !== null}>
         <div class="mp-legend-tile" data-you="true">
-          <b>{best()}%</b>
+          <b>
+            {best()}
+            {percentSign()}
+          </b>
           <span>{LEGEND_ROOM.yourBest}</span>
         </div>
       </Show>
