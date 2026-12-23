@@ -5,9 +5,10 @@
 // that customer's purchases, and their history, under the id. Once the
 // account is erased (auth.ts › handleDeleteMe), this asks RevenueCat to
 // delete the customer too, through REST API v2: DELETE
-// /v2/projects/{project}/customers/{id}, with a secret key that only reads
-// and writes customers. RevenueCat queues the deletion, and answers 404 for
-// a customer it never had, which is most accounts.
+// /v2/projects/{project}/customers/{id}, with the secret key
+// (customer_information:customers:read_write). RevenueCat queues the
+// deletion, and answers 404 for a customer it never had, which is most
+// accounts.
 //
 // Deleting the customer cancels nothing. Apple or Google bills a store
 // subscription until the person cancels it with them, which is why the app
@@ -24,7 +25,7 @@ import type { Env } from './auth'
 import { OUTBOUND_DEADLINE_MS, withinDeadline } from './deadline'
 import { mailSender, sendBillingAlert } from './email'
 
-const REVENUECAT_API = 'https://api.revenuecat.com/v2'
+export const REVENUECAT_API = 'https://api.revenuecat.com/v2'
 
 /** What became of the customer: deleted (queued at RevenueCat), absent
  *  (RevenueCat never had it), not configured (nothing was asked), or failed

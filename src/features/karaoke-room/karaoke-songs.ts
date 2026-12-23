@@ -21,6 +21,7 @@
 import { createSignal } from 'solid-js'
 import { fetchBillingMe } from '@/db/services/billing-service'
 import { ensureSingerIdentity } from '@/db/services/singer-identity'
+import { checkStoreSubscription } from '@/db/services/store-subscription-check'
 import { deviceNoun } from '@/lib/device-noun'
 import { formatDay } from '@/lib/i18n/format'
 import type { KaraokeRestoreOutcome } from '@/stores/native-shell-store'
@@ -139,10 +140,17 @@ const sleep = (ms: number): Promise<void> =>
     setTimeout(resolve, ms)
   })
 
+/** The reads before the server is asked to check with the store itself:
+ *  about nine seconds, by when the webhook has mostly come. */
+const READS_BEFORE_CHECK = 4
+
 /**
  * Ask the server again until it says subscribed, a few times, and settle
  * for what it last said. `refresh` is how to ask (refreshKaraokeSongs);
  * `asked` counts from 0, so a press can send its own first ask as itself.
+ *
+ * A webhook can be late or lost, so after READS_BEFORE_CHECK reads the
+ * server asks RevenueCat, once, and is read again right away.
  */
 export async function awaitSubscription(
   refresh: (asked: number) => Promise<KaraokeSongs>,
@@ -157,7 +165,11 @@ export async function awaitSubscription(
   try {
     let heard = await refresh(0)
     for (let asked = 1; asked < tries && !heard.subscribed; asked += 1) {
-      await wait(everyMs)
+      if (asked === READS_BEFORE_CHECK) {
+        await checkStoreSubscription().catch(() => undefined)
+      } else {
+        await wait(everyMs)
+      }
       heard = await refresh(asked)
     }
     return heard

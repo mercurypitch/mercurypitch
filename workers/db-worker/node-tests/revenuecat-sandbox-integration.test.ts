@@ -262,7 +262,9 @@ describe('the switch', () => {
     const tester = await phone()
 
     const first = await deliver(sandboxEvent(tester.userId, 'INITIAL_PURCHASE'))
-    const renewal = await deliver(sandboxEvent(tester.userId, 'RENEWAL'))
+    const renewal = await deliver(
+      sandboxEvent(tester.userId, 'RENEWAL', { transaction_id: 'renewed' }),
+    )
     const paid = await deliver(paidEvent(tester.userId, 'RENEWAL'))
 
     expect(first).toEqual({ received: true, granted: 20 })

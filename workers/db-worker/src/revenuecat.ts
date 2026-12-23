@@ -62,7 +62,10 @@
 // carries a UNIQUE idempotency key derived from it, so a redelivery, or two
 // deliveries at once, writes nothing twice. A grant computes its songs from
 // the ledger as read, and its write lands only on that same ledger: if
-// anything was written in between, it reads again (writeOnLedger).
+// anything was written in between, it reads again (writeOnLedger). And once
+// per store transaction: when the app asked before the event came, the check
+// has paid the period already (revenuecat-check.ts), and the event adds
+// nothing (store-periods.ts).
 
 import type { Env } from './auth'
 import { timingSafeEqualStr } from './billing-core'
@@ -70,7 +73,8 @@ import { readLedger, writeOnLedger } from './ledger'
 import { alertOwnerInTime } from './revenuecat-customer'
 import type { SandboxWithheld } from './revenuecat-sandbox'
 import { grantSandboxPeriod, SANDBOX_SOURCE, sandboxOnProduction, } from './revenuecat-sandbox'
-import { periodGrant, periodsFor, refundReversal, refundReversedFirst, sandboxHeld, songAllowance, SONGS_ENTITLEMENT, SUBSCRIPTION_GRANT, SUBSCRIPTION_MOVED_IN, SUBSCRIPTION_REFUND, SUBSCRIPTION_REFUND_REVERSED, SUBSCRIPTION_SANDBOX_MOVED_IN, SUBSCRIPTION_SANDBOX_MOVED_OUT, subscriptionSongs, } from './songs-allowance'
+import { periodsFor, refundReversal, refundReversedFirst, sandboxHeld, SONGS_ENTITLEMENT, SUBSCRIPTION_MOVED_IN, SUBSCRIPTION_REFUND, SUBSCRIPTION_REFUND_REVERSED, SUBSCRIPTION_SANDBOX_MOVED_IN, SUBSCRIPTION_SANDBOX_MOVED_OUT, subscriptionSongs, } from './songs-allowance'
+import { payPeriod, periodHeard } from './store-periods'
 
 type Respond = (body: object | null, init?: ResponseInit) => Response
 
@@ -179,7 +183,7 @@ const KEEPS_PAID = `(COALESCE(excluded.source, '') LIKE '${SANDBOX_SOURCE}:%' AN
 /** The store environment this deployment grants for. Anything but an
  *  explicit SANDBOX is PRODUCTION, so a deployment nobody configured never
  *  grants songs for a test purchase. */
-function deploymentEnvironment(env: Env): 'SANDBOX' | 'PRODUCTION' {
+export function deploymentEnvironment(env: Env): 'SANDBOX' | 'PRODUCTION' {
   return env.REVENUECAT_ENVIRONMENT?.trim().toUpperCase() === 'SANDBOX'
     ? 'SANDBOX'
     : 'PRODUCTION'
@@ -188,7 +192,10 @@ function deploymentEnvironment(env: Env): 'SANDBOX' | 'PRODUCTION' {
 /** How this deployment takes an event from `environment`: as its own; as a
  *  sandbox event on production, while that is switched on
  *  (revenuecat-sandbox.ts); or not at all. */
-function takes(env: Env, environment: string | null): 'own' | 'sandbox' | null {
+export function takes(
+  env: Env,
+  environment: string | null,
+): 'own' | 'sandbox' | null {
   const own = deploymentEnvironment(env)
   if (environment === own) return 'own'
   return own === 'PRODUCTION' &&
@@ -199,8 +206,15 @@ function takes(env: Env, environment: string | null): 'own' | 'sandbox' | null {
 }
 
 /** An entitlement's source: the product, and whether the sandbox sold it. */
+export function entitlementSource(
+  product: string | null,
+  sandbox: boolean,
+): string {
+  return `${sandbox ? SANDBOX_SOURCE : 'revenuecat'}:${product ?? 'unknown'}`
+}
+
 function sourceOf(event: RevenueCatEvent, sandbox: boolean): string {
-  return `${sandbox ? SANDBOX_SOURCE : 'revenuecat'}:${text(event.product_id) ?? 'unknown'}`
+  return entitlementSource(text(event.product_id), sandbox)
 }
 
 function isSandboxSource(source: string | null): boolean {
@@ -229,7 +243,7 @@ function periodEnd(event: RevenueCatEvent): string | null {
  *  arrive after a newer one (review S3): the later end wins, and with it the
  *  product that set it. No end at all (null) is the latest there is. A
  *  sandbox period never takes the row from a live paid one (KEEPS_PAID). */
-async function upsertEntitlement(
+export async function upsertEntitlement(
   env: Env,
   userId: string,
   source: string | null,
@@ -256,27 +270,22 @@ async function upsertEntitlement(
     .run()
 }
 
-/** One period's songs, topping the subscription's songs up to the cap.
- *  Bought, promo and testing credits never count (owner, 28 Sep). The row
- *  names the store transaction the period was bought in, which a refund
- *  names too. A zero grant still writes its row: the row is the claim that
- *  makes a redelivery a no-op. */
+/** The period's songs, unless a check paid it before its event came
+ *  (store-periods.ts). */
 async function grantPeriod(
   env: Env,
   userId: string,
   event: RevenueCatEvent,
 ): Promise<number> {
-  const allowance = songAllowance(env)
-  return writeOnLedger(
-    env,
-    userId,
-    `rc:${String(event.id)}`,
-    SUBSCRIPTION_GRANT,
-    (ledger) => ({
-      delta: periodGrant(subscriptionSongs(ledger.rows).held, allowance),
-      jobRef: text(event.transaction_id) ?? text(event.product_id),
-    }),
-  )
+  const transaction = text(event.transaction_id)
+  const songs = await payPeriod(env, userId, {
+    key: `rc:${String(event.id)}`,
+    transaction,
+    product: text(event.product_id),
+    askedBy: 'event',
+  })
+  await periodHeard(env, transaction)
+  return songs
 }
 
 /** A refund: take back what is left of the refunded period's songs, the
@@ -460,38 +469,55 @@ async function moveSandboxSongs(
   return songs
 }
 
+/** Move the subscription from one identity here to another: its entitlement,
+ *  and an anonymous identity's songs. Nothing for an identity this database
+ *  does not know, or for the account itself. Returns the songs moved. */
+export async function moveSubscription(
+  env: Env,
+  eventId: string,
+  fromId: string,
+  toId: string,
+  sandbox: boolean,
+): Promise<number> {
+  const from = await findUser(env, fromId)
+  if (from === null || from.id === toId) return 0
+  const held = await env.DB.prepare(
+    'SELECT source, expiresAt FROM entitlements WHERE userId = ? AND feature = ?',
+  )
+    .bind(from.id, SONGS_ENTITLEMENT)
+    .first<{ source: string | null; expiresAt: string | null }>()
+  // A sandbox transfer moves the sandbox's entitlement, never a paid one.
+  if (held !== null && (!sandbox || isSandboxSource(held.source))) {
+    await upsertEntitlement(env, toId, held.source, held.expiresAt)
+    await env.DB.prepare(
+      'DELETE FROM entitlements WHERE userId = ? AND feature = ?',
+    )
+      .bind(from.id, SONGS_ENTITLEMENT)
+      .run()
+  }
+  if (from.authProvider !== 'anonymous') return 0
+  return sandbox
+    ? moveSandboxSongs(env, eventId, from.id, toId)
+    : moveSongs(env, eventId, from.id, toId)
+}
+
 async function transfer(
   env: Env,
   event: RevenueCatEvent,
   sandbox: boolean,
 ): Promise<Outcome> {
-  const eventId = String(event.id)
   const to = await firstKnownUser(env, strings(event.transferred_to))
   if (to === null) return { ignored: 'unknown user' }
 
   let moved = 0
   for (const fromId of strings(event.transferred_from)) {
-    const from = await findUser(env, fromId)
-    if (from === null || from.id === to.id) continue
-    const held = await env.DB.prepare(
-      'SELECT source, expiresAt FROM entitlements WHERE userId = ? AND feature = ?',
+    moved += await moveSubscription(
+      env,
+      String(event.id),
+      fromId,
+      to.id,
+      sandbox,
     )
-      .bind(from.id, SONGS_ENTITLEMENT)
-      .first<{ source: string | null; expiresAt: string | null }>()
-    // A sandbox transfer moves the sandbox's entitlement, never a paid one.
-    if (held !== null && (!sandbox || isSandboxSource(held.source))) {
-      await upsertEntitlement(env, to.id, held.source, held.expiresAt)
-      await env.DB.prepare(
-        'DELETE FROM entitlements WHERE userId = ? AND feature = ?',
-      )
-        .bind(from.id, SONGS_ENTITLEMENT)
-        .run()
-    }
-    if (from.authProvider === 'anonymous') {
-      moved += sandbox
-        ? await moveSandboxSongs(env, eventId, from.id, to.id)
-        : await moveSongs(env, eventId, from.id, to.id)
-    }
   }
   return { moved }
 }
