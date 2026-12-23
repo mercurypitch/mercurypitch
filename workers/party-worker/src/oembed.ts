@@ -13,7 +13,7 @@ function clip(text: string, max: number): string {
 
 /**
  * Title and channel from YouTube's public oEmbed endpoint: no API key and
- * no search quota. Measured 19 Dec 2026: three Sing King uploads answered
+ * no search quota. Measured in Dec 2026: every Sing King upload tried answered
  * 401 (Karaoke Queue warns its guests that this channel blocks embedding);
  * KaraFun, Stingray, Zoom, CC Karaoke and Karaoke on VEVO uploads answered
  * 200. A 200 does not prove the video plays in an embed; the TV's player
