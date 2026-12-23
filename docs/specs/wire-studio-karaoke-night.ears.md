@@ -136,3 +136,18 @@ on the Karaoke Night stage itself or in the performance preset, the link
 shall not be drawn. Verified by `REQ-SKL-014` in `karaoke-night-link.test.ts`,
 and by `StemMixerHeader.test.tsx`, `MixerHeader.test.tsx` and
 `karaoke-night.test.ts`.
+
+### REQ-SKL-015 — sing=1 puts a song on the stage to sing
+
+**WHEN** Karaoke Night opens with `sing=1` and neither `session` nor
+`song`, the system shall stage the first published example as its "Sing this
+song" button does: it asks for the microphone first and counts
+`karaoke_demo_start`. The plan's Start here opens this address for a singer
+who is working toward a song. The page's tour shall not be offered on that
+visit, and `sing` shall leave the URL at boot, so a refresh keeps the song
+and Back returns to the songs without staging it again. **IF** no example can
+be played, or the visitor has picked a song before the list arrives, **THEN**
+the parameter shall change nothing. **IF** the link names a `session` or a
+`song`, **THEN** that song shall be staged and `sing` ignored. Verified by
+`karaoke-night-link.test.ts`, `KaraokeNightApp.test.tsx`,
+`enter-stop.test.ts` and `karaoke-mic-ask.spec.ts`.

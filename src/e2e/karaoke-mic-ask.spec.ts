@@ -12,7 +12,8 @@
 // - the card fits every window it opens in, is what a finger lands on, and
 //   stands clear of the cookie bar and of the song's title;
 // - a computer opens the song in zen, with the mixer a button away, and the
-//   visitor's next song in the view they went to.
+//   visitor's next song in the view they went to;
+// - the plan's "Sing your first verse" leads here, with the question asked.
 //
 // Chromium's own fake microphone is silent, so a tone sings into it here. The
 // funnel logs `[kn-funnel] <event>` to the console (this build has no beacon).
@@ -20,6 +21,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { localKaraokeDemo } from './helpers/karaoke-demo'
+import { songPlanSeed } from './helpers/plan-seed'
 import { fakeMicArgs, writeToneWav } from './helpers/tone-wav'
 
 const SINGER_WAV = writeToneWav(220, 4)
@@ -46,6 +48,7 @@ const answer = (page: Page, name: string): Locator =>
 async function open(
   page: Page,
   viewport: { width: number; height: number },
+  address = '/karaoke-night',
 ): Promise<{ events: string[]; errors: string[] }> {
   const events: string[] = []
   const errors: string[] = []
@@ -63,7 +66,7 @@ async function open(
       contentType: 'text/plain',
     }),
   )
-  await page.goto('/karaoke-night')
+  await page.goto(address)
   return { events, errors }
 }
 
@@ -290,5 +293,44 @@ test('a computer opens the song in zen, the mixer a button away, and the next so
   await expect(mixer(page)).toBeVisible()
   await expect(zenStage(page)).toHaveCount(0)
   expect(search(page)).toBe('?session=karaoke-night-demo')
+  expect(errors).toEqual([])
+})
+
+test("the plan's first card for a singer who wants a song asks for the microphone, and Back is the songs, at 390x844 @smoke", async ({
+  page,
+}) => {
+  const plan = songPlanSeed()
+  await page.addInitScript(
+    ({ key, value }) => {
+      ;(window as unknown as { E2E_TEST_MODE: boolean }).E2E_TEST_MODE = true
+      localStorage.setItem(key, value)
+    },
+    { key: plan.key, value: plan.value },
+  )
+  const { events, errors } = await open(page, PHONE, '/#/plan')
+  const start = page.locator('[data-kind="start"]').first()
+  await expect(start).toContainText('Sing your first verse', {
+    timeout: 20_000,
+  })
+
+  await start.click()
+
+  await expect(card(page)).toHaveAccessibleName(
+    "Turn on your mic and I'll score you",
+    { timeout: 20_000 },
+  )
+  await expect(zenStage(page)).toBeVisible()
+  // A refresh finds the song, not the link that put it on the stage.
+  expect(search(page)).toBe('?session=karaoke-night-demo')
+  expect(events).toContain('karaoke_demo_start')
+  await expect(page.getByTestId('tour-chip')).toHaveCount(0)
+
+  // The link is spent, so Back does not put the song on again.
+  await page.goBack()
+  await expect(
+    page.getByRole('heading', { name: 'Goodbye to Spring' }),
+  ).toBeVisible()
+  await expect(zenStage(page)).toHaveCount(0)
+  expect(search(page)).toBe('')
   expect(errors).toEqual([])
 })

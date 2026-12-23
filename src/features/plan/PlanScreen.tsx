@@ -3,7 +3,7 @@
 // ============================================================
 //
 // What ends the four questions: Merc's line, the headline, a card for each
-// stop the plan has (Start here big, then Learn and Play), the menu switch
+// stop the plan has (Start here big, then the others), the menu switch
 // when the plan offers one, and the ways on (Start here, Show me around, See
 // every room, Not now). The plan is the host's to build; this screen shows it
 // as it is given, with every word from build-plan.ts, plan-copy.ts and

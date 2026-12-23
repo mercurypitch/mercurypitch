@@ -45,6 +45,7 @@ const FLOW_EVENTS: readonly GuideFunnelEvent[] = [
   'plan_done',
   'plan_rooms',
   'plan_stop_start',
+  'plan_stop_after',
   'plan_stop_learn',
   'plan_stop_play',
   'scope_offer_accept',

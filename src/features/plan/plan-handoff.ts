@@ -8,8 +8,8 @@
 // load this file with a tour, so it is in no first paint and not in the native
 // build at all.
 //
-// - Which stop. The plan's first stop not done yet, in the order Start here,
-//   Learn, Play, and never the room the tour just showed: someone who has just
+// - Which stop. The plan's first stop not done yet, in the order the plan
+//   has them, and never the room the tour just showed: someone who has just
 //   been shown Sing is not sent back to Sing.
 // - Which plan. Home's card's (homePlanCardState): rebuilt from the record with
 //   the voiceprint it kept and the menu as it stands, so a room the menu hides

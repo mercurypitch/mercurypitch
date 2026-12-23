@@ -354,6 +354,33 @@ describe("KaraokeNightApp and Merc's tour", () => {
     expect(localStorage.getItem(KARAOKE_TOUR_OFFER_KEY)).toBeNull()
   })
 
+  it('sings its first song for a link from the plan, once, and offers no tour over it', async () => {
+    demo.songs = [DEMO, { ...DEMO, slug: 'encore', title: 'Encore' }]
+    window.history.replaceState({}, '', '/karaoke-night?sing=1')
+    render(() => <KaraokeNightApp />)
+
+    await waitFor(() => expect(stage.given).not.toBeNull())
+    const { song } = stage.given as unknown as StageGiven
+    expect(song.sessionId).toBe('demo:opener')
+    expect(song.askMic).toBe(true)
+    // A refresh finds the song on the stage, not the link that put it there.
+    expect(window.location.search).toContain('session=demo')
+    expect(window.location.search).not.toContain('sing')
+    await settle()
+    expect(screen.queryByTestId('tour-chip')).toBeNull()
+    expect(localStorage.getItem(KARAOKE_TOUR_OFFER_KEY)).toBeNull()
+  })
+
+  it('stays the page it is for that link while no song is offered', async () => {
+    window.history.replaceState({}, '', '/karaoke-night?sing=1')
+    render(() => <KaraokeNightApp />)
+
+    await waitFor(() => expect(window.location.search).toBe(''))
+    await settle()
+    expect(stage.given).toBeNull()
+    expect(screen.getByRole('heading', { level: 1 })).toBeVisible()
+  })
+
   it("runs no tour on the vocal remover's page, and drops its parameter", async () => {
     window.history.replaceState({}, '', '/vocal-remover?tour=first')
     render(() => <KaraokeNightApp />)

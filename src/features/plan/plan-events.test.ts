@@ -70,7 +70,7 @@ const ANSWER_NAMES = [
   'plan_q4_starting',
 ]
 
-/** The twenty names the flow itself sends, as the spec lists them. */
+/** The twenty-one names the flow itself sends, as the spec lists them. */
 const FLOW_NAMES = [
   'plan_shown_new',
   'plan_shown_existing',
@@ -87,6 +87,7 @@ const FLOW_NAMES = [
   'plan_done',
   'plan_rooms',
   'plan_stop_start',
+  'plan_stop_after',
   'plan_stop_learn',
   'plan_stop_play',
   'scope_offer_accept',
@@ -227,12 +228,12 @@ describe('the catalog and the questions', () => {
     expect(new Set(allPlanEventNames())).toEqual(new Set(planNamesInCatalog()))
   })
 
-  it('names each event once, thirty answers and twenty from the flow', () => {
+  it('names each event once, thirty answers and twenty-one from the flow', () => {
     const names = allPlanEventNames()
 
-    expect(names).toHaveLength(50)
-    expect(new Set(names).size).toBe(50)
-    expect(planNamesInCatalog()).toHaveLength(50)
+    expect(names).toHaveLength(51)
+    expect(new Set(names).size).toBe(51)
+    expect(planNamesInCatalog()).toHaveLength(51)
     expect([...names].sort()).toEqual([...ANSWER_NAMES, ...FLOW_NAMES].sort())
   })
 })
