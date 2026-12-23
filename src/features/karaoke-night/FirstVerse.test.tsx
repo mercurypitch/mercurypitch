@@ -42,7 +42,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function sing(verdict: VerseScore = SUNG) {
+function sing(verdict: VerseScore = SUNG, best: number | null = null) {
   const [elapsed, setElapsed] = createSignal(29.9)
   const [recording, setRecording] =
     createSignal<KaraokeVoiceCaptureState>('paused')
@@ -71,6 +71,7 @@ function sing(verdict: VerseScore = SUNG) {
     <FirstVerseCard
       run={run}
       verse={{ firstLine: 10, end: 30, resume: 30 }}
+      best={() => best}
       {...page}
     />
   ))
@@ -100,8 +101,28 @@ describe('the card', () => {
     await settled()
     expect(document.activeElement).toBe(button('Sing it again'))
     expect(page.onOpen.mock.calls).toEqual([[true]])
-    expect(page.onScored).toHaveBeenCalledTimes(1)
+    expect(page.onScored.mock.calls).toEqual([[62]])
     expect(sent).toEqual(['karaoke_verse_scored'])
+  })
+
+  it.each([
+    ['up from the best before it', 57, 'Up from 57%'],
+    ['short of it', 73, 'Your best is 73%'],
+    ['level with it', 62, 'Your best is 62%'],
+  ])('says when a verse sung again is %s', (_what, best, line) => {
+    sing(SUNG, best)
+    const card = screen.getByRole('dialog')
+    expect(card).toHaveTextContent(line)
+    expect(card).toHaveAccessibleDescription(
+      expect.stringContaining(`62% in tune. ${line}. `),
+    )
+  })
+
+  it('names no best on a first go', () => {
+    sing()
+    expect(screen.getByRole('dialog')).not.toHaveTextContent(
+      /Up from|Your best is/,
+    )
   })
 
   it('leaves the best line out when there is none to name', () => {

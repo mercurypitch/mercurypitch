@@ -1247,6 +1247,99 @@ textarea {
   text-shadow: 0 1px 8px rgba(18, 8, 31, 0.9);
 }
 
+/* A singer who comes back: the verse they sang, with its score to beat. */
+.kn-hero--back {
+  width: 100%;
+  max-width: 30rem;
+}
+
+.kn-hero--back h1 span {
+  white-space: nowrap;
+}
+
+.kn-back {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 1rem;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 1.1rem;
+  border: 1px solid rgba(183, 154, 224, 0.28);
+  border-radius: 18px;
+  background: rgba(24, 12, 40, 0.86);
+  text-align: left;
+}
+
+.kn-back-score {
+  position: relative;
+  width: 84px;
+  height: 84px;
+}
+
+.kn-back-score b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+/* As tall as its two lines before the songs are in, so nothing moves. */
+.kn-back-song {
+  min-height: 3rem;
+}
+
+.kn-back-song h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.kn-back-song p {
+  margin: 0.15rem 0 0;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  color: #cdbde6;
+}
+
+.kn-hero--back .kn-btn {
+  width: 100%;
+  min-height: 48px;
+}
+
+.kn-back .kn-btn {
+  grid-column: 1 / -1;
+}
+
+/* A phone on its side: the song and its button share a row, so the way in is
+   on the first screen. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .kn-hero--back {
+    max-width: 34rem;
+    gap: 0.9rem;
+    padding-block: 0.75rem;
+  }
+
+  .kn-hero--back h1 {
+    font-size: 1.7rem;
+  }
+
+  .kn-back {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .kn-back .kn-btn {
+    grid-column: auto;
+    width: auto;
+  }
+}
+
 .kn-steps {
   display: flex;
   gap: 0.9rem;
@@ -1568,8 +1661,10 @@ textarea {
      the vocal remover's and the karaoke app's visitors came for that page,
      and under the rail its heading and its call to action, the tour's first
      stop, sat a screen and a half down a phone. Karaoke Night's own page
-     keeps the rail first, its opener card the first thing on it. */
-  .kn-body:has(.kn-hero:not([data-intent='karaoke-night'])) .kn-stage {
+     keeps the rail first, its opener card the first thing on it, until there
+     is a score to come back to. */
+  .kn-body:has(.kn-hero:not([data-intent='karaoke-night'])) .kn-stage,
+  .kn-body:has(.kn-hero--back) .kn-stage {
     order: -1;
   }
 }

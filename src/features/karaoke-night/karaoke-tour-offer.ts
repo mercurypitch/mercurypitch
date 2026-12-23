@@ -14,9 +14,13 @@
 //   back: the key goes, and the chip shown again on this visit spends it
 //   only on Not now or a tour that starts, so a visitor who gets neither is
 //   offered the tour on the next visit.
+// - Not to a singer who comes back to a score (verse-best.ts): the tour sings
+//   the demo with them, and they have sung it.
 // - Karaoke Night's own documents only. The vocal remover's landing shares
 //   this entry (vocal-remover.html) for a different job, and its visitors
 //   came to split a song, not to sing the demo (R23).
+
+import { verseToBeat } from './verse-best'
 
 /** The app's key for a page's first-visit tour offer, for this page. */
 export const KARAOKE_TOUR_OFFER_KEY =
@@ -27,8 +31,9 @@ export function tourBelongsAt(pathname: string): boolean {
   return !pathname.startsWith('/vocal-remover')
 }
 
-/** True while the first-visit offer has not been made. */
+/** True while the first-visit offer has not been made, to a first visitor. */
 export function tourOfferDue(): boolean {
+  if (verseToBeat() !== null) return false
   try {
     return localStorage.getItem(KARAOKE_TOUR_OFFER_KEY) !== 'true'
   } catch {

@@ -246,6 +246,10 @@ export const KARAOKE_FUNNEL_EVENTS = [
   'karaoke_verse_on',
   'karaoke_verse_kept',
   'karaoke_verse_song_heard',
+  // Somebody with a score from another visit is back, and has it to beat
+  // (KaraokeHero.tsx): seen, and "Sing it again". Each once a visit.
+  'karaoke_back_view',
+  'karaoke_back_sing',
   'karaoke_cta_studio',
   /** Signed out, the rail's "Create my free account" beside the launch
    *  gift line. */

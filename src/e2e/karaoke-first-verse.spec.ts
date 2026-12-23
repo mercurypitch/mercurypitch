@@ -8,10 +8,11 @@
 // to show, with a real clock, a real microphone and the real judge:
 //
 // - a voice on the song's note is scored high, the song waits under the card,
-//   the verse can be sung again with the last score to beat, and after "Keep
-//   going" the song plays on from there;
+//   the verse can be sung again with that score to beat, after "Keep going"
+//   the song plays on from there, and the score is kept;
 // - a microphone that hears the song itself gets no score, and is told why;
-// - the card fits every window it opens in, with no answer out of reach.
+// - the card fits every window it opens in, with no answer out of reach;
+// - the next visit opens on that score, its button on the first screen.
 //
 // The demo's vocal is a tone here (localKaraokeDemo), and so is the singer.
 
@@ -32,6 +33,8 @@ test.use({
 
 const PHONE = { width: 390, height: 844 }
 const DESKTOP = { width: 1440, height: 900 }
+/** Where the page keeps the best verse of each song (verse-best.ts). */
+const BEST_KEY = 'pitchperfect_kn_verse_best'
 /** The verse as it is timed in the song the demo stands in for. */
 const LYRICS = [
   '[00:15.84]Here is the first line',
@@ -48,12 +51,8 @@ const pause = (page: Page): Locator =>
   stage(page).getByRole('button', { name: 'Pause' })
 const mark = (page: Page): Locator => page.getByTestId('scrubber-mark')
 
-/** The demo on stage, sung with the microphone on, a few seconds short of the
-    end of its first verse. */
-async function singTheVerse(
-  page: Page,
-  viewport: { width: number; height: number },
-): Promise<{ events: string[]; errors: string[] }> {
+/** What the page counts, and what goes wrong on it, as it happens. */
+function listenTo(page: Page): { events: string[]; errors: string[] } {
   const events: string[] = []
   const errors: string[] = []
   page.on('console', (message) => {
@@ -62,6 +61,16 @@ async function singTheVerse(
       events.push(text.replace('[kn-funnel]', '').trim())
   })
   page.on('pageerror', (error) => errors.push(error.message))
+  return { events, errors }
+}
+
+/** The demo on stage, sung with the microphone on, a few seconds short of the
+    end of its first verse. */
+async function singTheVerse(
+  page: Page,
+  viewport: { width: number; height: number },
+): Promise<{ events: string[]; errors: string[] }> {
+  const heard = listenTo(page)
   await page.context().grantPermissions(['microphone'])
   await page.setViewportSize(viewport)
   await localKaraokeDemo(page)
@@ -81,7 +90,7 @@ async function singTheVerse(
   await expect(pause(page)).toBeVisible()
   await expect(mark(page)).toBeVisible()
   await toTheLastLine(page)
-  return { events, errors }
+  return heard
 }
 
 async function toTheLastLine(page: Page): Promise<void> {
@@ -113,7 +122,7 @@ test('a verse sung is scored, sung again and gone on from, at 390x844 @smoke', a
 
   await toTheLastLine(page)
   await expect(card(page)).toBeVisible({ timeout: 20_000 })
-  await expect(card(page)).toContainText(/Last time (9\d|100)%/)
+  await expect(card(page)).toContainText(/(Up from|Your best is) (9\d|100)%/)
 
   await answer(page, 'Keep going').click()
   await expect(card(page)).toHaveCount(0)
@@ -128,6 +137,10 @@ test('a verse sung is scored, sung again and gone on from, at 390x844 @smoke', a
     'karaoke_verse_again',
     'karaoke_verse_on',
   ])
+  // Kept for the next visit, which opens on it (the test at the end).
+  expect(
+    await page.evaluate((key) => localStorage.getItem(key), BEST_KEY),
+  ).toMatch(/^\[\["karaoke-night-demo",(9\d|100)\]\]$/)
   expect(errors).toEqual([])
 })
 
@@ -215,5 +228,40 @@ test('the card fits every window, its answers in reach', async ({ page }) => {
       expect(await onTop(target), `${name} at ${where}`).toBe(true)
     }
   }
+  expect(errors).toEqual([])
+})
+
+test('a singer who comes back finds their score to beat, at 390x844 @smoke', async ({
+  page,
+}) => {
+  const { events, errors } = listenTo(page)
+  await page.setViewportSize(PHONE)
+  await localKaraokeDemo(page)
+  await page.addInitScript(
+    (key) => localStorage.setItem(key, '[["karaoke-night-demo",62]]'),
+    BEST_KEY,
+  )
+  const heading = page.getByRole('heading', { level: 1 })
+
+  // The vocal remover's visitors came to split a song.
+  await page.goto('/vocal-remover')
+  await expect(heading).toContainText('Vocal remover')
+
+  await page.goto('/karaoke-night')
+  await expect(heading).toHaveText('You sang 62%. Beat it?')
+  const again = page.getByRole('button', { name: 'Sing it again' })
+  await expect(again).toBeEnabled()
+  // Ahead of the rail, which leads this page otherwise and is still filling.
+  const top = async (locator: Locator): Promise<number> =>
+    (await locator.boundingBox())!.y
+  expect(await top(again)).toBeLessThan(await top(page.locator('.kn-rail')))
+  await expect(again).toBeInViewport({ ratio: 1 })
+  await again.click()
+  await expect(page.getByTestId('mic-ask')).toBeVisible({ timeout: 20_000 })
+
+  expect(events.filter((name) => name.includes('back'))).toEqual([
+    'karaoke_back_view',
+    'karaoke_back_sing',
+  ])
   expect(errors).toEqual([])
 })
