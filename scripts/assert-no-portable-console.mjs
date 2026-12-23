@@ -71,7 +71,9 @@ const storeBinary = args.includes(STORE_BINARY_FLAG)
  * AirPlay writes into the console (apps/mercurypitch/src/shell/
  * audio-report.ts), by its line. And the More sheet's Developer row,
  * by the words of its line (developerLine, apps/mercurypitch/src/shell/
- * more-lines.ts): its ternary folds away, and the line goes with it. And
+ * more-lines.ts): its ternary folds away, and the line goes with it. About's
+ * line on a test build (apps/mercurypitch/src/shell/settings/AboutScreen.tsx),
+ * by its test id, for the same reason. And
  * the free taste section (apps/mercurypitch/src/shell/FreeTastePanel.tsx)
  * by its test ids, and the waiver it sets, by its key
  * (src/stores/free-taste-store.ts): the store reads it only behind the
@@ -102,6 +104,7 @@ const FINGERPRINTS = [
   '[audio report ',
   '[subscription] ',
   'production server',
+  'about-test-build',
   'dev-free-taste',
   'mp:free-taste-waive',
 ]

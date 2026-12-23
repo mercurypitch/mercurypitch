@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { LeagueMe } from '@/db/services/league-service'
-import { accountLine, communityLine, developerLine, guitarLine, karaokeLine, leaguesLine, legendLine, pianoLine, settingsLine, } from './more-lines'
+import { accountLine, communityLine, developerLine, guitarLine, karaokeLine, leaguesLine, legendLine, pianoLine, settingsLine, testBuildLine, } from './more-lines'
 
 describe('the Karaoke line', () => {
   it('counts the songs ready on a fresh install', () => {
@@ -109,6 +109,18 @@ describe('the Developer line', () => {
       'Build abc, 127.0.0.1:8787',
     )
     expect(developerLine('abc', undefined)).toBe('Build abc, no server')
+  })
+})
+
+describe("About's line on a test build", () => {
+  it('says it is one, and names the worker the way the Developer line does', () => {
+    expect(testBuildLine('https://api-dev.mercurypitch.com')).toBe(
+      'Test build, dev server',
+    )
+    expect(testBuildLine('http://127.0.0.1:8787')).toBe(
+      'Test build, 127.0.0.1:8787',
+    )
+    expect(testBuildLine(undefined)).toBe('Test build, no server')
   })
 })
 

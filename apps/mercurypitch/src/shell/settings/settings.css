@@ -1005,7 +1005,7 @@ a.mp-set-button {
 
 /* ---------- the Rooms group (S6 step 10) ---------- */
 
-/* A quiet tag on a row that holds a place: "Later". */
+/* A small tag: About's, on a test build. */
 .mp-set-chip {
   flex: 0 0 auto;
   padding: 3px 9px;
