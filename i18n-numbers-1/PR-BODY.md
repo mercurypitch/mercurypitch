@@ -35,29 +35,43 @@ The rule is in `CONVENTIONS.md`, section 9, and the list for moving a screen has
 
 - **The same by construction.** In English the helpers return what `toFixed` and `String` wrote. A grid compares them with the old expressions over 200,000 values, the halves and `-0` among them.
 - **The pins** of the English sentences are untouched. The tests that changed are walks in the pseudo-language and their fixtures, listed below.
-@@PIXELS@@
-- **It can fail.** @@MUTATIONS@@
+- **The pictures.** Main's build beside this one, in English at 390 px, state by state: 886 pictures of the Ear Lab, the exercises, Progress with its share card, Leagues and Legend. 876 are the same to the pixel. The other ten differ by what the walk's microphone sang (a held note of 16.3 or 16.5 s), by a meter the drill draws at random, or by a few pixels of an edge. The rooms that are sung in real time were compared by the form of each number they show: the same on both sides.
+- **It can fail.** 42 of the changed places were put back to the old way, one at a time, and each turned at least one test red.
 
 No English text of this part depended on the device's region, so none changes on a phone set to another one.
 
 ## Proof
 
-@@PROOF@@
+| Gate | Result |
+| --- | --- |
+| Typecheck, root and app | clean |
+| All 155 test files that walk a screen in the pseudo-language, root and app | 2,214 tests pass |
+| The Ear Lab, the exercises, Progress, Leagues, Legend, root and app | 5,638 tests in 498 files pass |
+| `src/lib/i18n`, the walks' helpers, the app's catalogs | pass |
+| `i18n-english-diff` | the English strings are the same on both sides |
+| ESLint and prettier on the changed files | clean |
+| Layering and import cycles | nothing new |
+| Builds and their asserts | the store's contents and all contents pass; the website's seven asserts pass |
 
 **Spanish.** Each area has a test that draws its real screens in Spanish and finds no English mark on them. @@SPANISH@@
 
-**Sizes.** @@SIZES@@
+**Sizes.** The store build grows by 1,445 bytes (706 gzipped), the main page of the website by 607, its Karaoke and Guitar pages by 566, all far under their ceilings. Drum Night, Piano Night, the mirror and every lesson stay the same to the byte.
 
 ## Tests changed
 
 Walks and fixtures of the pseudo-language, which expected plain digits and expect its marks now:
 
 - `format.test.ts`, `pseudo.test.ts`, `plain-letters.test.ts`
+- `testing.test.ts` and `pseudo-sweep.test.ts`: the new check itself
 - the exercises': `challenge-result-pseudo`, `lip-roll-pseudo`, `ng-slides-pseudo`, `warm-up-pseudo`, `long-note-pseudo`, `premium-exercises-pseudo`
-- the Ear Lab's: `beat-rate`, `drill-shells-pseudo`, `lit-staircase-pseudo`, `merc-lines-pseudo`, `instruments-pseudo`, `stations-pseudo`, `phrase-drills-pseudo.room`, `function-wild-languages.room`, `plates.fixture.ts`, `time-drills.fixture.tsx`
+- the Ear Lab's: `beat-rate`, `drill-shells-pseudo`, `lit-staircase-pseudo`, `merc-lines-pseudo`, `instruments-pseudo`, `stations-pseudo`, `phrase-drills-pseudo.room`, `function-wild-languages.room`, `plates.fixture.ts`, `time-drills.fixture.tsx`, and one scene more in `report-pseudo`: a trace whose axis ends at a tenth
 - Progress's: `progress-moment-pseudo`, `progress-share-pseudo`
 
 Both setup files read the list of walks that are not held to the guard yet.
+
+## Noticed, and left as it is
+
+A difference between two scores with decimals is written unrounded in a moment's line and on the share card ("4.400000000000006 points over your previous best"), as before. The rooms, Legend and the voiceprint save whole numbers, so nobody sees it today. A fix changes the English and is not in here.
 
 ## Left for later
 

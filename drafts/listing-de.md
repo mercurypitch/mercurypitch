@@ -43,7 +43,7 @@ line of each description and the empty line under it.
   "Ear training that you sing" became "gesungene Gehörbildung". "Come with the app" became "sind dabei".
   "It plays from there" became "er startet dort".
 - **Tightened to fit.** A straight translation ran to 4179 characters. The App Store description is now
-  3893, under 3900, so it still fits 4000 where a console counts each line break as two (3933 that way). No
+  3907, so it still fits 4000 where a console counts each line break as two (3947 that way). No
   fact or number went. The shorter phrasings: "hört dir beim Nachsingen zu" (listens while you sing it
   back); "die Dauer, den Tonumfang und wie genau du die Töne gehalten hast" (how long you sang, the range
   you touched and how close you held the notes); "der nächste" (your next take); "Nach einer Kalibrierung"
@@ -116,21 +116,21 @@ Long note: Halte einen Ton und fülle die Laterne mit Licht.
 Echo: Merc singt eine Phrase vor. Sing sie nach und lass die Sterne leuchten.
 Warm-up: fünf Stopps, etwa vier Minuten, dann ein Song.
 Lip roll: Lass deine Lippen über drei Wellen flattern und die Bucht leuchten.
-Ng slides: Summe gleitend eine Quinte hinauf und zurück und lass die Brücke leuchten.
-Home note, First note, Leap und Harmony: gesungene Gehörbildung. Finde den Ton, der sich nach Zuhause anfühlt. Setz auf dem ersten Ton eines Songs ein. Sing den Sprung, den Merc nennt. Sing eine Terz über ihm.
+Ng slides: Summ gleitend eine Quinte hinauf und zurück und lass die Brücke leuchten.
+Home note, First note, Leap und Harmony: gesungene Gehörbildung. Finde den Ton, der sich nach Zuhause anfühlt. Setz auf dem ersten Ton des Gesangs ein. Sing den Sprung, den Merc nennt. Sing eine Terz über ihm.
 
 Das Ear Lab
 Übungen, die dein Gehör messen. Welcher Ton ist höher? Welcher Klick lag daneben? Benenne das Intervall, den Akkord, die Akkordfolge. Tippe einen Rhythmus nach. Die Übungen gehören zu sechs Stationen: Resolution, Function, Shape, Color, Time und Wild. Tonhöhe wird in Cent gemessen, Zeit in Millisekunden. Die Werkbank stellt dir täglich drei kurze Übungen. Nach einer Kalibrierung bekommt dein Gehör eine Zahl von 0 bis 1000: deinen Mercury Index.
 
 Der Karaoke-Raum
 Drei Beispielsongs sind dabei und laufen offline. Der Songtext läuft im Takt mit. Schalte das Mikrofon ein, und deine Tonhöhe erscheint über den Noten. Pass die Tonart an deine Stimme an. Behalte den Originalgesang leise als Orientierung oder schalte ihn aus. Verlässt du die App, läuft der Song weiter, samt Text in einem kleinen Fenster. Spiegle dein iPhone auf einen Fernseher und wähle, was er zeigt: die Bühne, den Text oder dein iPhone.
-Mercury Sing findet einen Song in der Liste des Raums. Sing oder summe ein Stück davon, und er startet dort.
+Mercury Sing findet einen Song in der Liste des Raums. Sing oder summ ein Stück davon, und er startet dort.
 
 Dein erster Ton
 Nach einer Neuinstallation bittet dich Merc um einen Ton. Etwa 20 Sekunden Singen ergeben deinen Stimmumfang, deinen Stimmabdruck und deinen Stimmzwilling: eine Sängerin oder einen Sänger mit ähnlichem Umfang.
 
 Fortschritt
-Die Fortschrittsseite zeigt dein Üben Woche für Woche, deinen Stimmumfang und deine Abzeichen. Melde dich an, und dein Fortschritt folgt dir aufs nächste Handy und ins Web. Behaltene Durchgänge bleiben auf dem Handy, das sie behalten hat.
+Die Fortschrittsseite zeigt deinen Stimmumfang, deine Abzeichen und wie du Woche für Woche übst. Melde dich an, und dein Fortschritt folgt dir aufs nächste Handy und ins Web. Behaltene Durchgänge und Aufnahmen bleiben auf dem Handy, das sie behalten hat.
 
 Gemeinsam
 Melde dich an und tritt einer Liga bei: Auf dieser wöchentlichen Leiter steigen die Besten jeder Sprosse auf. Bei Legend singen alle dieselbe kurze Melodie in der notierten Tonhöhe. Sing sie für die Bestenliste oder übe sie ohne Wertung.
@@ -144,7 +144,7 @@ Datenschutzhinweise: https://about.mercurypitch.com/privacy/
 Nutzungsbedingungen: https://about.mercurypitch.com/terms/
 ```
 
-Count: 3893 of 4000 characters (3946 bytes in UTF-8). With each line break counted as two: 3933. When the language line goes, with the empty line under it: 3866 characters (3919 bytes).
+Count: 3907 of 4000 characters (3960 bytes in UTF-8). With each line break counted as two: 3947. When the language line goes, with the empty line under it: 3880 characters (3933 bytes).
 
 ### Keywords (limit 100 bytes)
 
@@ -193,21 +193,21 @@ Long note: Halte einen Ton und fülle die Laterne mit Licht.
 Echo: Merc singt eine Phrase vor. Sing sie nach und lass die Sterne leuchten.
 Warm-up: fünf Stopps, etwa vier Minuten, dann ein Song.
 Lip roll: Lass deine Lippen über drei Wellen flattern und die Bucht leuchten.
-Ng slides: Summe gleitend eine Quinte hinauf und zurück und lass die Brücke leuchten.
-Home note, First note, Leap und Harmony: gesungene Gehörbildung. Finde den Ton, der sich nach Zuhause anfühlt. Setz auf dem ersten Ton eines Songs ein. Sing den Sprung, den Merc nennt. Sing eine Terz über ihm.
+Ng slides: Summ gleitend eine Quinte hinauf und zurück und lass die Brücke leuchten.
+Home note, First note, Leap und Harmony: gesungene Gehörbildung. Finde den Ton, der sich nach Zuhause anfühlt. Setz auf dem ersten Ton des Gesangs ein. Sing den Sprung, den Merc nennt. Sing eine Terz über ihm.
 
 Das Ear Lab
 Übungen, die dein Gehör messen. Welcher Ton ist höher? Welcher Klick lag daneben? Benenne das Intervall, den Akkord, die Akkordfolge. Tippe einen Rhythmus nach. Die Übungen gehören zu sechs Stationen: Resolution, Function, Shape, Color, Time und Wild. Tonhöhe wird in Cent gemessen, Zeit in Millisekunden. Die Werkbank stellt dir täglich drei kurze Übungen. Nach einer Kalibrierung bekommt dein Gehör eine Zahl von 0 bis 1000: deinen Mercury Index.
 
 Der Karaoke-Raum
 Drei Beispielsongs sind dabei und laufen offline. Der Songtext läuft im Takt mit. Schalte das Mikrofon ein, und deine Tonhöhe erscheint über den Noten. Pass die Tonart an deine Stimme an. Behalte den Originalgesang leise als Orientierung oder schalte ihn aus. Verlässt du die App, läuft der Song weiter, samt Text in einem kleinen Fenster.
-Mercury Sing findet einen Song in der Liste des Raums. Sing oder summe ein Stück davon, und er startet dort.
+Mercury Sing findet einen Song in der Liste des Raums. Sing oder summ ein Stück davon, und er startet dort.
 
 Dein erster Ton
 Nach einer Neuinstallation bittet dich Merc um einen Ton. Etwa 20 Sekunden Singen ergeben deinen Stimmumfang, deinen Stimmabdruck und deinen Stimmzwilling: eine Sängerin oder einen Sänger mit ähnlichem Umfang.
 
 Fortschritt
-Die Fortschrittsseite zeigt dein Üben Woche für Woche, deinen Stimmumfang und deine Abzeichen. Melde dich an, und dein Fortschritt folgt dir aufs nächste Gerät und ins Web. Behaltene Durchgänge bleiben auf dem Gerät, das sie behalten hat.
+Die Fortschrittsseite zeigt deinen Stimmumfang, deine Abzeichen und wie du Woche für Woche übst. Melde dich an, und dein Fortschritt folgt dir aufs nächste Gerät und ins Web. Behaltene Durchgänge und Aufnahmen bleiben auf dem Gerät, das sie behalten hat.
 
 Gemeinsam
 Melde dich an und tritt einer Liga bei: Auf dieser wöchentlichen Leiter steigen die Besten jeder Sprosse auf. Bei Legend singen alle dieselbe kurze Melodie in der notierten Tonhöhe. Sing sie für die Bestenliste oder übe sie ohne Wertung.
@@ -221,7 +221,7 @@ Datenschutzhinweise: https://about.mercurypitch.com/privacy/
 Nutzungsbedingungen: https://about.mercurypitch.com/terms/
 ```
 
-Count: 3763 of 4000 characters (3818 bytes in UTF-8). With each line break counted as two: 3803. When the language line goes, with the empty line under it: 3736 characters (3791 bytes).
+Count: 3777 of 4000 characters (3832 bytes in UTF-8). With each line break counted as two: 3817. When the language line goes, with the empty line under it: 3750 characters (3805 bytes).
 
 ## 3. Without Cloud: the fields that change
 
@@ -247,21 +247,21 @@ Long note: Halte einen Ton und fülle die Laterne mit Licht.
 Echo: Merc singt eine Phrase vor. Sing sie nach und lass die Sterne leuchten.
 Warm-up: fünf Stopps, etwa vier Minuten, dann ein Song.
 Lip roll: Lass deine Lippen über drei Wellen flattern und die Bucht leuchten.
-Ng slides: Summe gleitend eine Quinte hinauf und zurück und lass die Brücke leuchten.
-Home note, First note, Leap und Harmony: gesungene Gehörbildung. Finde den Ton, der sich nach Zuhause anfühlt. Setz auf dem ersten Ton eines Songs ein. Sing den Sprung, den Merc nennt. Sing eine Terz über ihm.
+Ng slides: Summ gleitend eine Quinte hinauf und zurück und lass die Brücke leuchten.
+Home note, First note, Leap und Harmony: gesungene Gehörbildung. Finde den Ton, der sich nach Zuhause anfühlt. Setz auf dem ersten Ton des Gesangs ein. Sing den Sprung, den Merc nennt. Sing eine Terz über ihm.
 
 Das Ear Lab
 Übungen, die dein Gehör messen. Welcher Ton ist höher? Welcher Klick lag daneben? Benenne das Intervall, den Akkord, die Akkordfolge. Tippe einen Rhythmus nach. Die Übungen gehören zu sechs Stationen: Resolution, Function, Shape, Color, Time und Wild. Tonhöhe wird in Cent gemessen, Zeit in Millisekunden. Die Werkbank stellt dir täglich drei kurze Übungen. Nach einer Kalibrierung bekommt dein Gehör eine Zahl von 0 bis 1000: deinen Mercury Index.
 
 Der Karaoke-Raum
 Drei Beispielsongs sind dabei und laufen offline. Der Songtext läuft im Takt mit. Schalte das Mikrofon ein, und deine Tonhöhe erscheint über den Noten. Pass die Tonart an deine Stimme an. Behalte den Originalgesang leise als Orientierung oder schalte ihn aus. Verlässt du die App, läuft der Song weiter, samt Text in einem kleinen Fenster. Spiegle dein iPhone auf einen Fernseher und wähle, was er zeigt: die Bühne, den Text oder dein iPhone.
-Mercury Sing findet einen Song in der Liste des Raums. Sing oder summe ein Stück davon, und er startet dort.
+Mercury Sing findet einen Song in der Liste des Raums. Sing oder summ ein Stück davon, und er startet dort.
 
 Dein erster Ton
 Nach einer Neuinstallation bittet dich Merc um einen Ton. Etwa 20 Sekunden Singen ergeben deinen Stimmumfang, deinen Stimmabdruck und deinen Stimmzwilling: eine Sängerin oder einen Sänger mit ähnlichem Umfang.
 
 Fortschritt
-Die Fortschrittsseite zeigt dein Üben Woche für Woche, deinen Stimmumfang und deine Abzeichen. Melde dich an, und dein Fortschritt folgt dir aufs nächste Handy und ins Web. Behaltene Durchgänge bleiben auf dem Handy, das sie behalten hat.
+Die Fortschrittsseite zeigt deinen Stimmumfang, deine Abzeichen und wie du Woche für Woche übst. Melde dich an, und dein Fortschritt folgt dir aufs nächste Handy und ins Web. Behaltene Durchgänge und Aufnahmen bleiben auf dem Handy, das sie behalten hat.
 
 Gemeinsam
 Melde dich an und tritt einer Liga bei: Auf dieser wöchentlichen Leiter steigen die Besten jeder Sprosse auf. Bei Legend singen alle dieselbe kurze Melodie in der notierten Tonhöhe. Sing sie für die Bestenliste oder übe sie ohne Wertung.
@@ -272,7 +272,7 @@ Datenschutzhinweise: https://about.mercurypitch.com/privacy/
 Nutzungsbedingungen: https://about.mercurypitch.com/terms/
 ```
 
-Count: 3243 of 4000 characters (3289 bytes in UTF-8). With each line break counted as two: 3280. When the language line goes, with the empty line under it: 3216 characters (3262 bytes).
+Count: 3257 of 4000 characters (3303 bytes in UTF-8). With each line break counted as two: 3294. When the language line goes, with the empty line under it: 3230 characters (3276 bytes).
 
 ### App Store keywords, without Cloud (limit 100 bytes)
 
@@ -300,21 +300,21 @@ Long note: Halte einen Ton und fülle die Laterne mit Licht.
 Echo: Merc singt eine Phrase vor. Sing sie nach und lass die Sterne leuchten.
 Warm-up: fünf Stopps, etwa vier Minuten, dann ein Song.
 Lip roll: Lass deine Lippen über drei Wellen flattern und die Bucht leuchten.
-Ng slides: Summe gleitend eine Quinte hinauf und zurück und lass die Brücke leuchten.
-Home note, First note, Leap und Harmony: gesungene Gehörbildung. Finde den Ton, der sich nach Zuhause anfühlt. Setz auf dem ersten Ton eines Songs ein. Sing den Sprung, den Merc nennt. Sing eine Terz über ihm.
+Ng slides: Summ gleitend eine Quinte hinauf und zurück und lass die Brücke leuchten.
+Home note, First note, Leap und Harmony: gesungene Gehörbildung. Finde den Ton, der sich nach Zuhause anfühlt. Setz auf dem ersten Ton des Gesangs ein. Sing den Sprung, den Merc nennt. Sing eine Terz über ihm.
 
 Das Ear Lab
 Übungen, die dein Gehör messen. Welcher Ton ist höher? Welcher Klick lag daneben? Benenne das Intervall, den Akkord, die Akkordfolge. Tippe einen Rhythmus nach. Die Übungen gehören zu sechs Stationen: Resolution, Function, Shape, Color, Time und Wild. Tonhöhe wird in Cent gemessen, Zeit in Millisekunden. Die Werkbank stellt dir täglich drei kurze Übungen. Nach einer Kalibrierung bekommt dein Gehör eine Zahl von 0 bis 1000: deinen Mercury Index.
 
 Der Karaoke-Raum
 Drei Beispielsongs sind dabei und laufen offline. Der Songtext läuft im Takt mit. Schalte das Mikrofon ein, und deine Tonhöhe erscheint über den Noten. Pass die Tonart an deine Stimme an. Behalte den Originalgesang leise als Orientierung oder schalte ihn aus. Verlässt du die App, läuft der Song weiter, samt Text in einem kleinen Fenster.
-Mercury Sing findet einen Song in der Liste des Raums. Sing oder summe ein Stück davon, und er startet dort.
+Mercury Sing findet einen Song in der Liste des Raums. Sing oder summ ein Stück davon, und er startet dort.
 
 Dein erster Ton
 Nach einer Neuinstallation bittet dich Merc um einen Ton. Etwa 20 Sekunden Singen ergeben deinen Stimmumfang, deinen Stimmabdruck und deinen Stimmzwilling: eine Sängerin oder einen Sänger mit ähnlichem Umfang.
 
 Fortschritt
-Die Fortschrittsseite zeigt dein Üben Woche für Woche, deinen Stimmumfang und deine Abzeichen. Melde dich an, und dein Fortschritt folgt dir aufs nächste Gerät und ins Web. Behaltene Durchgänge bleiben auf dem Gerät, das sie behalten hat.
+Die Fortschrittsseite zeigt deinen Stimmumfang, deine Abzeichen und wie du Woche für Woche übst. Melde dich an, und dein Fortschritt folgt dir aufs nächste Gerät und ins Web. Behaltene Durchgänge und Aufnahmen bleiben auf dem Gerät, das sie behalten hat.
 
 Gemeinsam
 Melde dich an und tritt einer Liga bei: Auf dieser wöchentlichen Leiter steigen die Besten jeder Sprosse auf. Bei Legend singen alle dieselbe kurze Melodie in der notierten Tonhöhe. Sing sie für die Bestenliste oder übe sie ohne Wertung.
@@ -325,4 +325,4 @@ Datenschutzhinweise: https://about.mercurypitch.com/privacy/
 Nutzungsbedingungen: https://about.mercurypitch.com/terms/
 ```
 
-Count: 3139 of 4000 characters (3186 bytes in UTF-8). With each line break counted as two: 3176. When the language line goes, with the empty line under it: 3112 characters (3159 bytes).
+Count: 3153 of 4000 characters (3200 bytes in UTF-8). With each line break counted as two: 3190. When the language line goes, with the empty line under it: 3126 characters (3173 bytes).

@@ -1,16 +1,36 @@
 # Phase 6, numbers part 1: how numbers, percents and seconds are written: hand-back
 
-Branch `feat/native-v1-i18n-numbers-1`, worktree `/home/user/wt/i18n-numbers-1`, on origin/main @@BASE@@.
-Head **@@HEAD@@**, 7 commits, aetheris007 author and committer of each, no trailers, nothing pushed, tree clean.
+Branch `feat/native-v1-i18n-numbers-1`, worktree `/home/user/wt/i18n-numbers-1`, on origin/main `092bcc5cf` (#1631), the newest at 02:33 UTC on 23 December.
+Head **da77a5516**, 7 commits, aetheris007 author and committer of each, no trailers, nothing pushed, tree clean.
 
 Every path below that is not in the repository is under
 `/tmp/claude-0/s/005646870485/scratchpad/i18n-numbers-1/`.
 
-@@FIRST@@
+**What to look at first**
+
+1. **No English text changes**, on any device: my half had no `toLocaleString`. 886 pictures in English, main against mine: 876 the
+   same to the pixel, the other ten explained under "Pictures".
+2. **`src/lib/i18n/format.ts`** is the rule, five helpers. In English each returns the very string `toFixed` or `String` wrote.
+3. **A sign beside its figure in markup is `{score}{percentSign()}`**, two texts. As one text the browser moves the English by a hair.
+   Part 2 has many of these.
+4. **`src/tests/helpers/numbers-by-hand.ts`** is what part 2 takes away: 20 walks, one of them for good (the store's price).
+5. **The Sing room stood in neither half**, so it is in here: the speeds, and the length of a take through `formatUnit`, its first use.
+6. **A defect of main, left as it is, for you to decide**: a best by a score with decimals reads "4.400000000000006 points over your
+   previous best", on the share card too. Nothing saves such a score today. See the last section.
 
 ## Commits, oldest first
 
-@@COMMITS@@
+| Commit | What it does |
+| --- | --- |
+| `fe030337f` | feat(i18n): Write a number code has rounded in the app language's marks. The five helpers and the grid that holds their English |
+| `61cf6fbed` | test(i18n): Find each number code writes by hand on a page in the pseudo-language. The guard, and the list of walks not held to it yet |
+| `98ddbb91a` | feat(ear-lab): Write the Ear Lab's numbers in the app language's marks |
+| `ee16695c5` | feat(exercises): Write the exercises' numbers in the app language's marks. The Sing room as well |
+| `cbeae370d` | feat(progress): Write Progress's numbers in the app language's marks. The share card as well |
+| `b98ddd032` | feat(legend): Write Leagues' and Legend's numbers in the app language's marks |
+| `da77a5516` | docs(i18n): Say how a number is written in the app's language |
+
+88 files, 1,641 lines added and 218 removed; 41 of the files are tests and their helpers.
 
 ## The rule, and where it lives
 
@@ -51,12 +71,14 @@ In the pseudo-language a number has marks nobody types: `٫`, `٬`, `٪`. `forma
 into a message's own numbers. So a plain "0.9", "45%" or "10000" on such a page was written by code.
 
 - `holdsNumberByHand` in `src/lib/i18n/testing.ts` finds one, inside a message's brackets as well. `untranslatedText`,
-  `plainEnglish`, `holdsPlain` and `plainIn` ask it, so every walk in the repository does, @@WALKS@@.
+  `plainEnglish`, `holdsPlain` and `plainIn` ask it, so every walk in the repository does, all 155 files of them (115 in the root, 40 in the app).
 - The walks that were not held to it are listed by file with the reason in `src/tests/helpers/numbers-by-hand.ts`. Both
   setup files read it before a file's first test. No test file of the other half is touched.
 - `PSEUDO_AVAILABLE` moved from `copy.ts` to `pseudo.ts`, because `format.ts` asks it too. A build that cannot show the
   pseudo-language drops the marks with it (the website's `language-format` chunk has none of them).
-- **It can fail.** @@MUTATIONS@@
+- **It can fail.** I put 42 of the changed places back to the old way, one at a time, per kind and per area, and each turned a
+  walk red (`logs/mutations.txt`, `tools/mutate.py`). One stayed green at first: a tick of the report's axis, because no walk had an
+  axis that ends at a tenth. `report-pseudo.test.tsx` has that scene now.
 
 What the guard does not see:
 
@@ -84,8 +106,10 @@ Three things for that half:
 - `src/features/karaoke-room/cloud-offer-pseudo.test.tsx` stays on the list for good: the store's price, "€4.99".
 - The Guitar's 3D view writes a bar and its beat ("1.1") and Settings writes versions ("iOS 26.0"). Those stay, so their walks
   need the text named (`names`), or the line kept with that reason.
-- Three comments still say "a unit's formatting is the next phase's": `apps/mercurypitch/src/shell/settings/`
-  `{microphone,settings,storage}-pseudo.test.tsx`. `SyncSettings.tsx:209` is where `formatHundredths(pct(), 1)` is wanted.
+- Four comments still say "a unit's formatting is the next phase's": `apps/mercurypitch/src/shell/settings/`
+  `{microphone,settings,storage}-pseudo.test.tsx`, and `src/features/sing-room/sing-room-pseudo.test.tsx`, which is mine. I left that
+  one as main has it, because shared part 3 changes the same lines. `SyncSettings.tsx:209` is where `formatHundredths(pct(), 1)`
+  is wanted.
 
 ## Places changed, by area
 
@@ -159,6 +183,8 @@ before and after. The ones I met are the other half's or the website's:
 - **The website's own pages**: `src/features/{mic-check,mirror,exercises,practice-intelligence,voice-history,mercury-sing}`, the
   website's Legend pages in `src/features/challenges/`, and the Zen canvas they draw on, which writes the seconds of its axis
   itself ("7.4s", `src/features/zen/zen-canvas-renderer.ts:239`). They wait for the website's phase.
+- **Community** (`apps/mercurypitch/src/shell/community/`, "84%", "best"): off in the store, and its own words are still literals
+  in the code. Its numbers go with its words.
 - **The Developer screens** (the audio read-outs, the viewport): English tools.
 
 ## Noticed, and left as it is
@@ -166,6 +192,13 @@ before and after. The ones I met are the other half's or the website's:
 - **A difference between two scores with decimals is written unrounded** in a moment's line and on the share card:
   "4.400000000000006 points over your previous best", in English and on main as well. The rooms, the Legend and the voiceprint
   save whole numbers, so nobody sees it today. My walk's record with 88.7 and 84.3 brought it out. The tile beside it rounds to
-  a tenth (`tenths` in `progress-view-model.ts`); `bestBy` and `signed` in `model.ts` do not.
+  a tenth (`tenths` in `progress-view-model.ts`); `bestBy` and `signed` in `model.ts` do not. A fix changes the English, so it is
+  not in here.
+- **A day's move keeps its unit's word as well** ("5 notes"). Who changes the app's language in the middle of a day reads the old
+  word in that day's list until the next day. The number in it is drawn in the new language's marks.
+- **At 320 px in Spanish**, words and not numbers: the microphone's tip on the first visit ("Toca el micrófono y luego mantén tu
+  nota.") is five lines high and lies over the lower half of Long note's + button (`shots/final/es-320/rooms/ln-picker.png`).
+- **At 320 px in a league's row** the singer's own name is cut to its first letter beside a score of five digits, in English on
+  main as well.
 
 @@REST@@

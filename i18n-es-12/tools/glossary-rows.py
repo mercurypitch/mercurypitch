@@ -28,7 +28,7 @@ def lines(old, new):
 # 4.2, singing
 after('breath; breathe', ['rest the voice; a break (from singing)', '`descansar la voz`; `el descanso`', 'A rest between two notes is a `silencio`.', '`pausa` (it stops a sound)'])
 after('melody; a line to sing', ['a scale, by its name (a melody to sing)', '`Escala de C mayor`, `Escala cromática`, `Pentatónica de C`, `D dórico`', 'A shorter one adds its length: `(8 tiempos)`.', ''])
-after('lamp (a light on', ['lamp, bench, console (seen in a room\'s picture)', '`lámpara`, `banco de trabajo`, `mesa de mezclas`', 'The things themselves, in the line under the picture\'s name.', ''])
+after('lamp (a light on', ['lamp, console (seen in a room\'s picture)', '`lámpara`, `mesa de mezclas`', 'The things themselves, in the line under the picture\'s name.', ''])
 
 # 4.4, the app
 after('system components', ['Dark; Light; Time of day (appearances)', '`Oscuro`; `Claro`; `Según la hora`', "The website's: `Medianoche`, `Bosque`, `Océano`, `Cyberpunk`, `Rosa`, `Ámbar`, `Pizarra`.", ''])
@@ -37,8 +37,8 @@ after('Application Error', ['log; Developer Console', '`registro`; `Consola de d
 
 # 4.5, buttons
 after('Ask support', ['Report Bug; View Logs', '`Informar del error`; `Ver registro`', '`Reportar`; `Denunciar` (a singer)'])
-after('Report Bug', ['Reload App; Reset App Data', '`Reiniciar la app`; `Borrar los datos de la app`', '`Recargar` (a page)'])
-after('Share  ', ['Copy; Copy all; Copied', '`Copiar`; `Copiar todo`; `Copiado`', ''])
+after('Report Bug', ['Reload App; Reset App Data', '`Reiniciar la app`; `Borrar datos de la app`', '`Recargar` (a page)'])
+after('Share  ', ['Copy; Copied; Unable to copy', '`Copiar`; `Copiado`; `No copiado`', ''])
 after('Clear finished', ['Clear (a list)', '`Vaciar`', '`Limpiar`'])
 after('Next; Back', ['Skip to main content', '`Ir al contenido principal`', '`Saltar` (Leap\'s verb)'])
 after('Allow  ', ['Enable; Disable (the mic)', '`Activar el micrófono`; `Desactivar el micrófono`', '`Habilitar`'])

@@ -11,7 +11,7 @@ def at(p):
 W(at('src/lib/app-notices.messages.es.ts'), "The app's notices",
   ['',
    'The banned words keep `desconectado` for a phone without a connection, so a',
-   'microphone that went has stopped working. No browser is named: a phone has',
+   'microphone that went no longer answers. No browser is named: a phone has',
    'none in sight.'],
   'AppNoticesMessages', 'app-notices', 'i18n:app-notices', '''\
   // ── The sound and the mic ──
@@ -20,7 +20,7 @@ W(at('src/lib/app-notices.messages.es.ts'), "The app's notices",
   audioInterrupted:
     'El sonido se ha interrumpido. Toca o haz clic en cualquier sitio para reanudarlo',
   micLost:
-    'El micrófono ha dejado de funcionar. Puede que se haya desenchufado o que lo esté usando otra app.',
+    'El micrófono ya no responde. Quizá se haya desenchufado o lo use otra app.',
 
   // ── What could not be saved ──
   runNotSaved:
@@ -50,13 +50,13 @@ W(at('src/lib/lrclib-record.messages.es.ts'), "A pick from LRCLIB's list",
     'En LRCLIB, {song} figura como instrumental, sin letra. Elige otra versión o añade la tuya.',
   unreadable:
     'Lo que LRCLIB ha enviado para {song} no es una letra. Elige otra versión o añade la tuya.',
-  http: 'LRCLIB no ha podido enviar la letra de {song} (error {status}). Vuelve a intentarlo dentro de un momento o elige otra versión.',
+  http: 'LRCLIB no ha enviado la letra de {song} (error {status}). Vuelve a probar en un momento o elige otra versión.',
 
   // ── No answer ──
   timeout:
-    'LRCLIB ha tardado demasiado en responder. Comprueba la conexión y vuelve a elegir la canción.',
+    'LRCLIB ha tardado demasiado. Comprueba la conexión y vuelve a elegir la canción.',
   offline:
-    'No se ha podido conectar con LRCLIB. Comprueba la conexión y vuelve a elegir la canción.',
+    'LRCLIB no responde. Comprueba la conexión y vuelve a elegir la canción.',
 ''')
 
 W(at('src/lib/sensitivity-names.messages.es.ts'), 'The noise settings',
@@ -90,7 +90,7 @@ W(at('src/stores/voice-rest.messages.es.ts'), 'The voice rest',
    'sentence is chosen by `{n}`.'],
   'VoiceRestMessages', 'voice-rest', 'i18n:voice-rest', '''\
   // ── The two notices ──
-  due: @@Llevas {n} minuto cantando. Descansa la voz {rest}\\u00a0min. El reloj sigue en cuanto dejes de cantar.|Llevas {n} de minutos cantando. Descansa la voz {rest}\\u00a0min. El reloj sigue en cuanto dejes de cantar.|Llevas {n} minutos cantando. Descansa la voz {rest}\\u00a0min. El reloj sigue en cuanto dejes de cantar.@@,
+  due: @@Llevas {n} minuto cantando. Descansa la voz {rest}\\u00a0min. El reloj sigue cuando pares.|Llevas {n} de minutos cantando. Descansa la voz {rest}\\u00a0min. El reloj sigue cuando pares.|Llevas {n} minutos cantando. Descansa la voz {rest}\\u00a0min. El reloj sigue cuando pares.@@,
   over: @@Fin del descanso: {n} minuto sin cantar. Puedes seguir cuando quieras.|Fin del descanso: {n} de minutos sin cantar. Puedes seguir cuando quieras.|Fin del descanso: {n} minutos sin cantar. Puedes seguir cuando quieras.@@,
 
   // ── The pill ──
@@ -138,7 +138,7 @@ W(at('src/components/crash.messages.es.ts'), 'The crash screen',
   copyTip: 'Copiar al portapapeles',
   copy: 'Copiar',
   copied: 'Copiado',
-  notCopied: 'No se ha copiado',
+  notCopied: 'No copiado',
 
   // ── Two small labels ──
   version: 'v',
@@ -149,22 +149,25 @@ W(at('src/components/crash.messages.es.ts'), 'The crash screen',
   hideLogs: 'Ocultar registro',
   reload: 'Reiniciar la app',
   report: 'Informar del error',
-  reset: 'Borrar los datos de la app',
+  reset: 'Borrar datos de la app',
+  resetLine:
+    'Se borran tus ajustes, melodías e historial de práctica en este dispositivo. Tus canciones de karaoke y tu sesión se quedan.',
+  resetCancel: 'Cancelar',
 
   // ── The log it opens ──
   log: 'Consola de desarrollo',
   logCopyTip: 'Copiar todos los mensajes al portapapeles',
   logCopy: 'Copiar todo',
   logCopied: 'Copiado',
-  logNotCopied: 'Sin portapapeles',
+  logNotCopied: 'No copiado',
   logClearTip: 'Descartar todos los mensajes',
   logClear: 'Vaciar',
   logEmpty: 'Todavía no hay nada. Aquí aparecerán los errores y los avisos.',
 ''', same=['version'])
 
-W(at('src/features/backgrounds/background-picker.messages.es.ts'), "The rooms' pictures",
+W(at('src/features/backgrounds/room-pictures.messages.es.ts'), "The rooms' pictures",
   [],
-  'BackgroundPickerMessages', 'background-picker', 'i18n:background-picker', '''\
+  'RoomPicturesMessages', 'room-pictures', 'i18n:room-pictures', '''\
   choose: select({
     karaoke: 'Elige tu escenario de karaoke',
     ear: 'Elige tu sala del Ear Lab',
@@ -180,13 +183,13 @@ W(at('src/features/backgrounds/background-picker.messages.es.ts'), "The rooms' p
     'karaoke-broadway-theater':
       'Un proscenio dorado y el patio de butacas vacío',
     'ear-regulator-room':
-      'Un taller de relojes ya cerrado, una lámpara en el banco de trabajo',
+      'Taller de relojes de noche, una lámpara encendida',
     'ear-glasshouse-bench':
-      'El mismo banco de trabajo, de mañana, en un invernadero victoriano',
+      'El mismo taller, de mañana, en un invernadero victoriano',
     'sing-retro-analog-studio':
-      'Una sala de control en nogal, la mesa de mezclas bajo una sola lámpara',
+      'Sala de control en nogal, la mesa de mezclas iluminada',
     'sing-rehearsal-attic':
-      'Vigas de roble, un piano vertical, una lámpara de latón en la noche',
+      'Un piano y una lámpara de latón bajo vigas de roble',
     'sing-choir-room':
       'Gradas vacías a última hora, una lámpara junto al atril',
   }),

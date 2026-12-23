@@ -8886,3 +8886,27 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
   against main's build at http://127.0.0.1:5470 (server pid 30902, mine).
 - The German hand-back lists what the English side needs for German (14 budgets, the tab bar, `cents` written by code,
   the banned-word check telling `Sie` from `sie`): glossary-de/HANDBACK.md section 5.
+
+## 23 December, 02:50 UTC
+
+- origin/main is `092bcc5cf` (**#1631, song sync between two devices, merged**). Its worktree and branch are gone; two of its
+  tools (`sync-which/tools/{jam-worker,own-spec}.sh`) read `/home/user/wt/base` now.
+- **#1630 (draft), the German glossary**: rebased onto 092bcc5cf, pushed as 4d77780b7. It holds the second reader's 35
+  findings (all accepted; question 4's `Geübt` is not kept as an option) and the German banned words with their test. Page and
+  glossary say the same. The reader ((builder)) is retired. Still a draft: it waits for the owner's eight answers
+  (page "German word choices", slug e0ee211d-5ee1-42de-b318-82e1ea40a8bb, `db_list` of `answers`). **The owner has not had the
+  link yet.**
+- **German catalogs** are drafted unmerged in five parts (`i18n-de/parts/1..5.txt`, brief `briefs/i18n-de-draft.md`):
+  part 3, the Ear Lab, is with (builder) (`/home/user/wt/i18n-de-3`, `feat/native-v1-i18n-de-3`, from the glossary's
+  branch, message `briefs/prompts/sent-de-3.txt`). Parts 1, 2, 4, 5 hold files of shared part 3: start them after its merge.
+- **The crash screen (task #43)**: `/home/user/wt/crash-screen`, `feat/crash-screen`, one commit 9d1fc05d8 on shared part 3's
+  old head 314c766d5; after shared part 3 merges: `git rebase --onto origin/main 314c766d5 feat/crash-screen`. PR text
+  `crash-screen/PR-BODY.md` (one placeholder, the proof), gates `crash-screen/tools/gates.sh <steps>` (codes in
+  `logs/exits.txt`), walk `crash-screen/tools/card.mjs <url> <outDir> [en|es] [dark|light]` from `/home/user/wt/base`.
+  Its two new texts (`resetLine`, `resetCancel`) are in the twelfth Spanish's script already.
+- **The twelfth Spanish** waits for shared part 3 and the crash screen: `i18n-es-12/tools/{shared-3,glossary-rows}.py`.
+- Shared part 3 ((builder)) is at f51e89a35 on 092bcc5cf, hand-back and PR text complete, last checks running; I have
+  read its code and hand-back: nothing to correct. Numbers part 1 ((builder)) at da77a5516 on 092bcc5cf, last checks.
+- **Numbers part 2** starts when part 1 is merged: `briefs/prompts/numbers-2.md` + `numbers-2-facts.txt`.
+- The German store listing (`drafts/listing-de.md`) has three better sentences and new counts; the glossary's section 10 too.
+- Preview servers of mine: `locks/servers.txt` (5471 to 5474: three builds of the crash screen and main's).
