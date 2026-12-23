@@ -3,17 +3,21 @@
 // ============================================================
 //
 // For This phone and About: the model and system from @capacitor/device,
-// the version and build from the app's own record (App.getInfo), and three
-// readings the app already takes — the graphics tier, the rate of the audio
-// context the rooms play through, and the audio session. Anything that
-// cannot be read is null, and the screens say "Not available" rather than
-// invent a value. Nothing here is personal: the phone's own name (which a
-// person may have set to theirs) is never read.
+// the version and build from the app's identity (App.getInfo, read once a
+// launch in infrastructure/app-identity.ts), and three readings the app
+// already takes — the graphics tier, the rate of the audio context the rooms
+// play through, and the audio session. Anything that cannot be read is null,
+// and the screens say "Not available" rather than invent a value. Nothing
+// here is personal: the phone's own name (which a person may have set to
+// theirs) is never read.
+//
+// The version is the one the version floor sends with every request to the
+// API, from the same read, so About and the update screen can never name two
+// numbers.
 //
 // The plugins are called, never handed around: a Capacitor plugin object is
 // a thenable proxy, and returning or awaiting one hangs the caller.
 
-import { App } from '@capacitor/app'
 import type { DeviceInfo } from '@capacitor/device'
 import { Device } from '@capacitor/device'
 import type { Accessor } from 'solid-js'
@@ -21,6 +25,7 @@ import { createSignal } from 'solid-js'
 import type { DeviceTier } from '@/lib/device-tier'
 import { deviceTier } from '@/lib/device-tier'
 import { ambient } from '../../alley/RoomsAlley'
+import { readAppIdentity } from '../../infrastructure/app-identity'
 import type { ThisPhoneWords } from './this-phone.messages'
 import { THIS_PHONE } from './this-phone.messages'
 
@@ -157,14 +162,12 @@ async function readDevice(): Promise<Pick<DeviceFacts, 'model' | 'system'>> {
   }
 }
 
+/** The version with its build, or null where the binary has no record. */
 async function readVersion(): Promise<string | null> {
-  try {
-    const info = await App.getInfo()
-    return versionLine(info.version, info.build)
-  } catch {
-    // The web preview has no native record of the app's version.
-    return null
-  }
+  const identity = await readAppIdentity()
+  return identity === null
+    ? null
+    : versionLine(identity.version, identity.build)
 }
 
 /** Read the phone and the app. Never throws. */
