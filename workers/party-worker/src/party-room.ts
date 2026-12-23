@@ -188,7 +188,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         body.tvToken,
         Date.now(),
       )
-      await this.commit()
+      await this.save(this.party)
       return Response.json({ ok: true }, { status: 201 })
     }
     const party = this.party
@@ -605,16 +605,26 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     return result
   }
 
+  /** Saves the party and shows it to every screen. When the storage refuses,
+   * the evening goes on from memory, and the next change saves it all. */
   private async commit(): Promise<void> {
     const party = this.party
     if (party === null) return
+    try {
+      await this.save(party)
+    } catch (error) {
+      console.error(`party ${party.code} not saved: ${String(error)}`)
+    }
+    this.broadcast()
+  }
+
+  private async save(party: PartyState): Promise<void> {
     await this.ctx.storage.put(STATE_KEY, party)
     if (party.status === 'ended') {
       await this.ctx.storage.setAlarm(Date.now() + ENDED_GRACE_MS)
     } else if ((await this.ctx.storage.getAlarm()) === null) {
       await this.ctx.storage.setAlarm(party.lastActiveAt + IDLE_EXPIRY_MS)
     }
-    this.broadcast()
   }
 
   /** Who is connected right now, read from the open sockets. */

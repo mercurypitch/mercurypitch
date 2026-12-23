@@ -220,6 +220,27 @@ describe('songs of our own', () => {
   })
 })
 
+describe('a party whose storage refuses a write', () => {
+  it('goes on from memory, answers, and saves it all with the next one', async () => {
+    const log = vi.spyOn(console, 'error').mockReturnValue(undefined)
+    const party = await openRoom()
+    const ana = await party.guest('Ana')
+    const ben = await party.guest('Ben')
+    await party.say(ana, { t: 'addExample', songId: 'josephine', req: 1 })
+    party.refuseWrites(true)
+    await party.say(ben, { t: 'addExample', songId: 'goodbye-to-spring', req: 1 })
+    expect(ben.got('result')).toMatchObject([{ req: 1, ok: true }])
+    expect(ana.state().queue).toHaveLength(1)
+    expect(party.saved().queue).toHaveLength(0)
+    expect(log).toHaveBeenCalledTimes(1)
+
+    party.refuseWrites(false)
+    await party.say(ana, { t: 'pause' })
+    expect(party.saved().queue).toHaveLength(1)
+    log.mockRestore()
+  })
+})
+
 describe('limits on one phone', () => {
   it('stops looking titles up for a phone that keeps asking, for a minute', async () => {
     const lookup = answerLookups()

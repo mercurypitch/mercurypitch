@@ -50,10 +50,13 @@ class FakeContext {
   readonly sockets: FakeSocket[] = []
   readonly values = new Map<string, unknown>()
   alarm: number | null = null
+  /** The storage refuses every write. */
+  refuses = false
 
   readonly storage = {
     get: async (key: string): Promise<unknown> => this.values.get(key),
     put: async (key: string, value: unknown): Promise<void> => {
+      if (this.refuses) throw new Error('storage is overloaded')
       this.values.set(key, structuredClone(value))
     },
     getAlarm: async (): Promise<number | null> => this.alarm,
@@ -111,6 +114,10 @@ export interface TestRoom {
   /** A phone that has said hello. The first one in hosts. */
   guest(name: string): Promise<FakeSocket>
   tv(): Promise<FakeSocket>
+  /** From now on the storage refuses every write, or takes them again. */
+  refuseWrites(refuses: boolean): void
+  /** What the storage holds of the party. */
+  saved(): { queue: unknown[] }
 }
 
 export async function openRoom(): Promise<TestRoom> {
@@ -144,6 +151,10 @@ export async function openRoom(): Promise<TestRoom> {
     room,
     open,
     say,
+    refuseWrites: (refuses) => {
+      ctx.refuses = refuses
+    },
+    saved: () => ctx.values.get('party') as { queue: unknown[] },
     guest: async (name) => {
       const socket = open()
       const secret = `secret-of-${name}-0123456789`
