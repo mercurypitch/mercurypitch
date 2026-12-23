@@ -47,7 +47,7 @@
   "env": {
     // Deployed by .github/workflows/deploy-party.yml when main moves. A named
     // environment inherits no bindings, so each stands here again
-    // (src/wrangler.test.ts compares them).
+    // (scripts/party-deploy.test.mjs compares them).
     "dev": {
       "name": "mercury-pitch-party-dev",
       // The app's own address, so a phone's page finds the songs the app keeps
@@ -96,7 +96,13 @@
       // What goes wrong on a TV in the next room is only seen here.
       "observability": {
         "enabled": false,
-        "logs": { "enabled": true, "head_sampling_rate": 1 },
+        // Only the lines a TV opened with ?debug=1 sends. A line per request
+        // would hold the request's address, and with it a host's key.
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 1,
+          "invocation_logs": false,
+        },
       },
     },
   },
