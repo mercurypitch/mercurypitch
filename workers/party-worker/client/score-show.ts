@@ -65,7 +65,7 @@ export function spotsFor(
     // Over the orb, and large and faint behind the songs.
     return [
       { x: 0.32, y: 0.24, size: 0, opens: 0.27, light: 0 },
-      { x: wide - 0.46, y: 0.44, size: 0.94, opens: 0.36, light: 0.6 },
+      { x: wide - 0.46, y: 0.44, size: 0.94, opens: 0.36, light: 0.5 },
     ]
   if (scene === 'best') {
     // The two upper corners of a phone held upright.

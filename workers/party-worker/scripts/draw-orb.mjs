@@ -263,7 +263,7 @@ await draw('ring-gold', ring([1, 0.6, 0.17]), { solid: true })
 const BLUES = ['#0f2a5e', '#070f28', '#58a6ff', '#2dd4bf', '#bc8cff']
 const GOLDS = ['#4a1c30', '#1c0a20', '#ffb03a', '#ffdf96', '#ff9a4a']
 await draw('water', threads(BLUES.map(hex), 1.25), { solid: true, quality: 82 })
-await draw('water-gold', threads(GOLDS.map(hex), 3), {
+await draw('water-gold', threads(GOLDS.map(hex), 2.4), {
   solid: true,
   quality: 82,
 })
