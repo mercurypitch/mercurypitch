@@ -314,6 +314,7 @@ export interface BackgroundDefinition {
   id: BackgroundId
   surface: BackgroundSurface
   label: string
+  /** None on a room a phone lists: room-pictures.messages.ts has its line. */
   description?: string
   edition: BackgroundEdition
   delivery: BackgroundDelivery
@@ -538,7 +539,6 @@ export const BACKGROUND_CATALOG = [
     id: 'karaoke-tokyo-cyber',
     surface: 'karaoke',
     label: 'Tokyo Cyber',
-    description: 'Rain-slick neon, three floors up',
     edition: 'core',
     delivery: 'shipped',
     access: { kind: 'free' },
@@ -1175,7 +1175,6 @@ export const BACKGROUND_CATALOG = [
     id: 'karaoke-broadway-theater',
     surface: 'karaoke',
     label: 'Broadway Theater',
-    description: 'A gilded proscenium arch and an empty house',
     edition: 'broadway-theater',
     delivery: IS_NATIVE_BUILD ? 'shipped' : 'master-ready',
     access: IS_NATIVE_BUILD
@@ -1340,7 +1339,6 @@ export const BACKGROUND_CATALOG = [
     id: 'ear-regulator-room',
     surface: 'ear',
     label: 'Regulator Room',
-    description: 'A chronometer workshop after hours, one lamp on the bench',
     edition: 'core',
     delivery: 'shipped',
     access: { kind: 'free' },
@@ -1355,7 +1353,6 @@ export const BACKGROUND_CATALOG = [
     id: 'ear-glasshouse-bench',
     surface: 'ear',
     label: 'Glasshouse Bench',
-    description: 'The same bench in a Victorian glasshouse at morning',
     edition: 'core',
     delivery: 'shipped',
     access: { kind: 'free' },
@@ -1415,7 +1412,6 @@ export const BACKGROUND_CATALOG = [
     id: 'sing-retro-analog-studio',
     surface: 'sing',
     label: 'Retro Analog Studio',
-    description: 'A walnut control room, the console lit under one pendant',
     edition: 'core',
     delivery: 'shipped',
     access: { kind: 'free' },
@@ -1437,7 +1433,6 @@ export const BACKGROUND_CATALOG = [
     id: 'sing-rehearsal-attic',
     surface: 'sing',
     label: 'Rehearsal Attic',
-    description: 'Oak rafters, an upright piano, one brass lamp at night',
     edition: 'core',
     delivery: 'shipped',
     access: { kind: 'free' },
@@ -1455,7 +1450,6 @@ export const BACKGROUND_CATALOG = [
     id: 'sing-choir-room',
     surface: 'sing',
     label: 'Choir Room',
-    description: 'Empty risers after hours, one lamp by the music stand',
     edition: 'core',
     delivery: 'shipped',
     access: { kind: 'free' },

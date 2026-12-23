@@ -7,11 +7,10 @@
 // pseudo-language shows none of it in plain English: the room at rest, the
 // screen before the microphone is asked for, the refused microphone with
 // its demo line, a run with its coach mark, the chips and their names, the
-// melody's sheet, the room's sheet and the options sheet. What it still
-// shows is named where it is asserted: how far off a note is ("+40 cents"),
-// written in code with its unit (a unit's formatting is the next phase's),
-// a melody's title, and the words of what the room draws but does not
-// own: the precount button's name and the photographs' own picker. The key
+// melody's sheet, the room's sheet with its photographs and the options
+// sheet. What it still shows is named where it is asserted: how far off a
+// note is ("+40 cents"), written in code with its unit (a unit's formatting
+// is the next phase's), a melody's title and the photographs' names. The key
 // chip names every scale the app ships through one select, so a scale added
 // there without its case here is caught below.
 
@@ -51,9 +50,6 @@ const PSEUDO = /^⟦.*⟧$/su
 
 /** A melody's title, which is the singer's and stays as it is. */
 const SONG = 'Test Scale'
-
-/** The words of the precount button, which another component writes. */
-const PRECOUNT = 'Precount: Off'
 
 const note = (name: NoteName, midi: number, freq: number) => ({
   midi,
@@ -369,7 +365,7 @@ describe('the sheets in the pseudo-language', () => {
     expect(plainEnglish(document.body, { names: [SONG] })).toEqual([])
   })
 
-  it("says the room's sheet in the layer's words, the photographs' picker aside", () => {
+  it("says the room's sheet in the layer's words, its photographs with it", () => {
     render(() => (
       <SingRoomPicker
         isOpen
@@ -382,13 +378,9 @@ describe('the sheets in the pseudo-language', () => {
     fireEvent.click(screen.getByText('Retro Analog Studio').closest('button')!)
 
     const sheet = screen.getByTestId('sing-room-picker')
-    const own = [...sheet.children].filter(
-      (child) =>
-        child.querySelector('[data-testid="sing-room-glass"]') !== null ||
-        child.tagName !== 'DIV',
-    )
-    expect(own.length).toBeGreaterThan(3)
-    for (const child of own) expect(plainEnglish(child)).toEqual([])
+    const names = COVERS.map((cover) => cover.label)
+    for (const name of names) expect(sheet.textContent).toContain(name)
+    expect(plainEnglish(sheet, { names })).toEqual([])
     const glass = screen.getByTestId('sing-room-glass')
     expect(glass.getAttribute('aria-valuetext')).toMatch(PSEUDO)
     expect(screen.getByTestId('sing-room-picker-live').textContent).toMatch(
@@ -430,6 +422,6 @@ describe('the sheets in the pseudo-language', () => {
     )
     expect(headings.length).toBeGreaterThan(6)
     for (const heading of headings) expect(heading).toMatch(PSEUDO)
-    expect(plainEnglish(document.body, { names: [SONG, PRECOUNT] })).toEqual([])
+    expect(plainEnglish(document.body, { names: [SONG] })).toEqual([])
   })
 })
