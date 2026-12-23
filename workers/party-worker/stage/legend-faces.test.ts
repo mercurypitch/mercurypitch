@@ -40,15 +40,10 @@ describe('the portraits that go with a voice', () => {
       // After the singer's own, it is the next pair's.
       const mine = legendFaces(voice(42, 60), 'adele')
       expect(friendly).toContain(mine[2])
-      // One tenor smiles. The next who does is from a band beside theirs.
-      const tenors = legendFaces(voice(50, 72))
-      expect(tenors[0]).toBe('pavarotti')
-      expect(tenors.slice(0, 4).map(bandOf)).toEqual([
-        'Tenor',
-        'Tenor',
-        expect.stringMatching(/^(?:Baritone|Alto)$/),
-        'Tenor',
-      ])
+      // No tenor does. Theirs are from the bands beside them.
+      const tenors = legendFaces(voice(50, 72)).slice(0, 4).map(bandOf)
+      const beside = expect.stringMatching(/^(?:Baritone|Alto)$/)
+      expect(tenors).toEqual([beside, 'Tenor', beside, 'Tenor'])
     }
   })
 
