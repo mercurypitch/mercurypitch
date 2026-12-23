@@ -100,6 +100,34 @@ function actorOf(attachment: Attachment): Actor | null {
   return null
 }
 
+/** What a frame says, or null when that is nothing, or longer than it may be. */
+function parseMessage(raw: string): ClientMessage | null {
+  try {
+    const msg = JSON.parse(raw) as ClientMessage | null
+    const isSignal = msg?.t === 'signal' || msg?.t === 'voice'
+    return raw.length > (isSignal ? MAX_SIGNAL_CHARS : MAX_FRAME_CHARS)
+      ? null
+      : msg
+  } catch {
+    return null
+  }
+}
+
+/** Whether a page is a phone that has this song. */
+function canSend(page: Attachment, songId: string): boolean {
+  return page.role === 'guest' && page.songIds?.includes(songId) === true
+}
+
+function handoffWord(
+  msg: Handoff,
+  itemId: string,
+  songId: string,
+): ServerMessage {
+  if (msg.t === 'want') return { t: 'want', itemId, songId }
+  if (msg.t === 'retry') return { t: 'retry', itemId }
+  return { t: 'signal', itemId, sdp: text(msg.sdp, MAX_SIGNAL_CHARS) }
+}
+
 function exampleMeta(songId: string): SongMeta | ErrorCode {
   const song = exampleSong(songId)
   if (song === null) return 'no_song'
@@ -189,32 +217,8 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     ws: WebSocket,
     raw: string | ArrayBuffer,
   ): Promise<void> {
-    if (typeof raw !== 'string' || raw.length > MAX_SIGNAL_CHARS) {
-      this.sendError(ws, 'bad_message')
-      return
-    }
-    if (this.messages.isOver(ws, Date.now())) {
-      this.sendError(ws, 'rate_limited')
-      return
-    }
-    let msg: ClientMessage | null
-    try {
-      msg = JSON.parse(raw) as ClientMessage | null
-    } catch {
-      msg = null
-    }
-    if (msg === null) {
-      this.sendError(ws, 'bad_message')
-      return
-    }
-    const longest =
-      msg.t === 'signal' || msg.t === 'voice'
-        ? MAX_SIGNAL_CHARS
-        : MAX_FRAME_CHARS
-    if (raw.length > longest) {
-      this.sendError(ws, 'bad_message')
-      return
-    }
+    const msg = this.read(ws, raw)
+    if (msg === null) return
     const party = this.party
     if (party === null) {
       ws.close(4404, 'No party')
@@ -230,47 +234,8 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       return
     }
     const actor = actorOf(readAttachment(ws))
-    if (actor === null) {
-      this.sendError(ws, 'not_joined')
-      return
-    }
-    if (msg.t === 'log') {
-      if (actor.kind === 'tv') this.relayLog(party, text(msg.text, 400))
-      return
-    }
-    if (msg.t === 'ready') {
-      // OK was pressed on this TV, so phones may say the song is on.
-      const tv = readAttachment(ws)
-      if (tv.role === 'tv') {
-        ws.serializeAttachment({ ...tv, ready: true } satisfies Attachment)
-        this.broadcast()
-      }
-      return
-    }
-    if (msg.t === 'want' || msg.t === 'signal' || msg.t === 'retry') {
-      this.handOff(ws, party, msg)
-      return
-    }
-    if (msg.t === 'voice') {
-      this.connectVoice(ws, party, msg)
-      return
-    }
-    if (msg.t === 'have' && actor.kind === 'guest') {
-      this.pageHas(ws, songIdList(msg.songIds, MAX_PAGE_SONGS))
-      this.broadcast()
-      return
-    }
-    if (msg.t === 'add' || msg.t === 'addExample' || msg.t === 'addPhone') {
-      await this.add(ws, party, actor, msg)
-      return
-    }
-    const outcome = this.apply(party, actor, msg)
-    if (!outcome.ok) {
-      this.sendError(ws, outcome.error)
-      return
-    }
-    touch(party, Date.now())
-    await this.commit()
+    if (actor === null) this.sendError(ws, 'not_joined')
+    else await this.answer(ws, party, actor, msg)
   }
 
   override async webSocketClose(ws: WebSocket, code: number): Promise<void> {
@@ -340,37 +305,22 @@ export class PartyRoom extends DurableObject<PartyEnv> {
    * can connect. The song itself goes straight from one to the other. */
   private handOff(ws: WebSocket, party: PartyState, msg: Handoff): void {
     const itemId = text(msg.itemId)
-    const item = [party.current, ...party.queue].find(
-      (candidate) => candidate?.id === itemId,
-    )
-    if (item === undefined || item === null || item.media.kind !== 'phone')
-      return
-    const songId = item.media.id
+    const media = [party.current, ...party.queue].find(
+      (item) => item?.id === itemId,
+    )?.media
+    if (media?.kind !== 'phone') return
+    const word = handoffWord(msg, itemId, media.id)
     const from = readAttachment(ws)
-    const hasSong = (page: Attachment): boolean =>
-      page.role === 'guest' && page.songIds?.includes(songId) === true
+    const sockets = this.ctx.getWebSockets()
     if (from.role === 'tv' && msg.t !== 'retry') {
       // One page: a guest with two open would answer twice.
-      const phone = this.ctx
-        .getWebSockets()
-        .find((socket) => hasSong(readAttachment(socket)))
-      if (phone === undefined) return
-      this.send(
-        phone,
-        msg.t === 'want'
-          ? { t: 'want', itemId, songId }
-          : { t: 'signal', itemId, sdp: text(msg.sdp, MAX_SIGNAL_CHARS) },
+      const phone = sockets.find((socket) =>
+        canSend(readAttachment(socket), media.id),
       )
-    } else if (hasSong(from) && msg.t !== 'want') {
-      for (const socket of this.ctx.getWebSockets()) {
-        if (readAttachment(socket).role !== 'tv') continue
-        this.send(
-          socket,
-          msg.t === 'retry'
-            ? { t: 'retry', itemId }
-            : { t: 'signal', itemId, sdp: text(msg.sdp, MAX_SIGNAL_CHARS) },
-        )
-      }
+      if (phone !== undefined) this.send(phone, word)
+    } else if (canSend(from, media.id) && msg.t !== 'want') {
+      for (const socket of sockets)
+        if (readAttachment(socket).role === 'tv') this.send(socket, word)
     }
   }
 
@@ -403,6 +353,73 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       })
       if (phone !== undefined) this.send(phone, reply)
     }
+  }
+
+  /** A screen's message, or null if it is none or one too many. The screen has
+   * been told so then. */
+  private read(ws: WebSocket, raw: string | ArrayBuffer): ClientMessage | null {
+    if (typeof raw !== 'string' || raw.length > MAX_SIGNAL_CHARS) {
+      this.sendError(ws, 'bad_message')
+      return null
+    }
+    if (this.messages.isOver(ws, Date.now())) {
+      this.sendError(ws, 'rate_limited')
+      return null
+    }
+    const msg = parseMessage(raw)
+    if (msg === null) this.sendError(ws, 'bad_message')
+    return msg
+  }
+
+  /** Does what a screen of this party asks for. */
+  private async answer(
+    ws: WebSocket,
+    party: PartyState,
+    actor: Actor,
+    msg: ClientMessage,
+  ): Promise<void> {
+    switch (msg.t) {
+      case 'log':
+        if (actor.kind === 'tv') this.relayLog(party, text(msg.text, 400))
+        return
+      case 'ready':
+        this.tvStarted(ws)
+        return
+      case 'want':
+      case 'signal':
+      case 'retry':
+        this.handOff(ws, party, msg)
+        return
+      case 'voice':
+        this.connectVoice(ws, party, msg)
+        return
+      case 'add':
+      case 'addExample':
+      case 'addPhone':
+        await this.add(ws, party, actor, msg)
+        return
+      default:
+    }
+    if (msg.t === 'have' && actor.kind === 'guest') {
+      this.pageHas(ws, songIdList(msg.songIds, MAX_PAGE_SONGS))
+      this.broadcast()
+      return
+    }
+    const outcome = this.apply(party, actor, msg)
+    if (!outcome.ok) {
+      this.sendError(ws, outcome.error)
+      return
+    }
+    touch(party, Date.now())
+    await this.commit()
+  }
+
+  /** OK was pressed on this TV, so phones may say the song is on. */
+  private tvStarted(ws: WebSocket): void {
+    const tv = readAttachment(ws)
+    if (tv.role !== 'tv') return
+    ws.serializeAttachment({ ...tv, ready: true } satisfies Attachment)
+    this.broadcast()
   }
 
   private apply(party: PartyState, actor: Actor, msg: ClientMessage): Outcome {
