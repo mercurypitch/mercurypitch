@@ -158,6 +158,7 @@ function parseArgs(argv) {
     onboardingOnly: false,
     noticeLog: null,
     noticeFrame: null,
+    safeFrame: null,
     noticeRoom: null,
     noticeRoomsOnly: false,
     baseline: false,
@@ -181,6 +182,7 @@ function parseArgs(argv) {
     else if (flag === '--onboarding-only') args.onboardingOnly = true
     else if (flag === '--notice-log') args.noticeLog = argv[(i += 1)]
     else if (flag === '--notice-frame') args.noticeFrame = argv[(i += 1)]
+    else if (flag === '--safe-frame') args.safeFrame = argv[(i += 1)]
     else if (flag === '--notice-room') args.noticeRoom = argv[(i += 1)]
     else if (flag === '--notice-rooms-only') args.noticeRoomsOnly = true
     else if (flag === '--baseline') args.baseline = true
@@ -5366,7 +5368,15 @@ async function main() {
     for (const frame of args.karaokeOnly ? FRAMES : []) {
       await walkKaraokeFrame(frame)
     }
-    for (const frame of args.safeAreasOnly ? SAFE_AREA_FRAMES : []) {
+    // `--safe-frame 393x852` walks only the frames whose name holds it.
+    const safeFrames = SAFE_AREA_FRAMES.filter(
+      (frame) =>
+        args.safeFrame === null || frameName(frame).includes(args.safeFrame),
+    )
+    if (safeFrames.length === 0) {
+      throw new Error(`probe-bundle: no safe-area frame is ${args.safeFrame}`)
+    }
+    for (const frame of args.safeAreasOnly ? safeFrames : []) {
       await walkSafeAreaFrame(frame)
     }
     for (const frame of args.progressOnly ? FRAMES : []) {
@@ -5519,7 +5529,7 @@ async function main() {
       : args.handoverOnly
         ? `the rooms handing over only, ${FRAMES.length} frames and ${LANDSCAPE_INSET_FRAMES.length} sideways`
         : args.safeAreasOnly
-          ? `the safe areas only, ${SAFE_AREA_FRAMES.map(frameName).join(', ')}`
+          ? `the safe areas only, ${args.safeFrame ?? SAFE_AREA_FRAMES.map(frameName).join(', ')}`
           : args.progressOnly
             ? `Progress only, ${FRAMES.length} frames`
             : args.exercisesOnly
