@@ -91,4 +91,5 @@ export function renderJoinCodes(ready: TvSession): void {
   setText('code-side', formatCode(ready.code))
   setText('join-host', window.location.host)
   setText('side-host', window.location.host)
+  setText('legal-host', window.location.host)
 }

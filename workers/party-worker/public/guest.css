@@ -576,3 +576,22 @@ button.row:active {
   word-break: break-all;
   color: var(--ink-2);
 }
+.agree {
+  margin-top: 1rem;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.agree a {
+  color: inherit;
+}
+.foot {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.5rem;
+}
+.foot a {
+  padding: 0.75rem 0.75rem;
+  font-size: 0.875rem;
+  text-decoration: none;
+  color: var(--ink-2);
+}

@@ -1,10 +1,10 @@
 // ============================================================
-// Party worker — routes for the karaoke party spike
+// Party worker — routes for the karaoke party
 // ============================================================
 //
 // Serves the TV page (/tv), the phone page (/P/<code>, and /H/<code>/<token>
-// for the host) and the party API. Local spike: start it with
-// `pnpm dev:party` and open http://<this PC's LAN address>:8791/tv on the TV.
+// for the TV's host code) and the party API. Start it with `pnpm dev:party`
+// and open http://<this PC's LAN address>:8791/tv on the TV.
 
 import type { PartyEnv } from './env'
 import { addressKey } from './limits'
