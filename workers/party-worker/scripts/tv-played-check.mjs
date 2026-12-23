@@ -1,8 +1,9 @@
 // Party Played-list check: skips the only song, then checks that the TV
 // offers it again and the phones list it, that OK puts it back on stage,
-// that the host's up and down buttons reorder the queue for everyone, that
-// the rows fit a 360 px phone, and two YouTube rules: square player corners,
-// and a hidden TV page pauses the party.
+// that a host's tap on a row opens its actions and reorders the queue for
+// everyone, that a host can share the job, that the TV sends no log without
+// ?debug=1, that the rows fit a 360 px phone, and two YouTube rules: square
+// player corners, and a hidden TV page pauses the party.
 //
 // Start the party server first (pnpm dev:party), then:
 //   node workers/party-worker/scripts/tv-played-check.mjs <out-dir>
@@ -85,11 +86,8 @@ try {
   const hostCtx = await phone()
   const guestCtx = await phone()
   const thirdCtx = await phone()
-  const host = await joinAs(
-    hostCtx,
-    `${BASE}/H/${s.code}/${s.hostToken}`,
-    'Host',
-  )
+  // The first phone in hosts; nobody scans a second code.
+  const host = await joinAs(hostCtx, `${BASE}/P/${s.code}`, 'Host')
   const ana = await joinAs(guestCtx, `${BASE}/P/${s.code}`, 'Ana')
   await addSong(ana, 'dQw4w9WgXcQ')
   await tv.keyboard.press('Enter') // start the party
@@ -147,6 +145,7 @@ try {
     })),
     now: document.querySelector('#now .now-title').textContent,
     empty: (document.querySelector('#queue .empty') || {}).textContent,
+    log: document.getElementById('tvlog').hidden,
   }))
   check(
     'host sees it in Played with Sing again',
@@ -155,31 +154,29 @@ try {
       played.rows[0].again &&
       /Skipped/.test(played.rows[0].text) &&
       /stage is free/.test(played.now) &&
-      /sing one again/.test(played.empty),
+      played.empty === 'No songs waiting',
     played,
   )
+  check('no TV log on the phones without ?debug=1', played.log)
   const playedRow = await host.evaluate(() => {
     const li = document.querySelector('#played .item')
     const r = (el) => el.getBoundingClientRect()
-    const who = li.querySelector('.who')
-    const lh = parseFloat(getComputedStyle(who).lineHeight) || 20
+    const title = li.querySelector('.title')
+    const button = li.querySelector('button')
     return {
+      title: title.textContent.length,
+      titleW: Math.round(r(title).width),
       row: Math.round(r(li).width),
-      meta: Math.round(r(li.querySelector('.meta')).width),
-      title: li.querySelector('.title').textContent.length,
-      titleH: Math.round(r(li.querySelector('.title')).height),
-      whoLines: Math.round(r(who).height / lh),
-      buttonBelow:
-        r(li.querySelector('button')).top >=
-        r(li.querySelector('.meta')).bottom - 1,
+      gap: Math.round(r(button).left - r(li.querySelector('.meta')).right),
+      name: button.getAttribute('aria-label'),
     }
   })
   check(
-    'Played row: song on its own line, button below',
-    playedRow.meta >= playedRow.row * 0.9 &&
-      playedRow.whoLines === 1 &&
-      playedRow.titleH > 0 &&
-      playedRow.buttonBelow,
+    'Played row: the title has the room, the button sits beside it',
+    playedRow.title > 0 &&
+      playedRow.titleW >= playedRow.row * 0.6 &&
+      playedRow.gap >= 8 &&
+      /^Sing .+ again$/.test(playedRow.name),
     playedRow,
   )
   await host.screenshot({
@@ -217,21 +214,32 @@ try {
       ),
     )
   const before = await order()
-  const rowButtons = await host.evaluate(() =>
-    [...document.querySelectorAll('#queue .item')].map((li) =>
-      [...li.querySelectorAll('button')]
+  /** Opens one queue row and reads its actions. */
+  const actionsOf = async (page, n) => {
+    await page.click(`#queue .item:nth-child(${n}) .row`)
+    await page.waitForSelector(`#queue .item:nth-child(${n}).is-open`)
+    return page.evaluate(() => ({
+      open: document.querySelectorAll('#queue .actions').length,
+      acts: [...document.querySelectorAll('#queue .actions button')]
         .map((b) => b.getAttribute('data-act'))
         .join(','),
-    ),
+    }))
+  }
+  const closed = await host.evaluate(
+    () => document.querySelectorAll('#queue .actions').length,
   )
+  const rows = [await actionsOf(host, 1), await actionsOf(host, 2)]
+  rows.push(await actionsOf(host, before.length))
   check(
-    'host rows carry up and down where they apply',
-    rowButtons[0] === 'down,remove' &&
-      rowButtons[1] === 'up,down,next,remove' &&
-      rowButtons[rowButtons.length - 1] === 'up,next,remove',
-    rowButtons,
+    'a tap opens one row’s actions, up and down where they apply',
+    closed === 0 &&
+      rows.every((row) => row.open === 1) &&
+      rows[0].acts === 'down,remove' &&
+      rows[1].acts === 'up,down,next,remove' &&
+      rows[2].acts === 'up,next,remove',
+    { closed, rows },
   )
-  await host.click('#queue .item:nth-child(3) [data-act="up"]')
+  await host.click('#queue .item.is-open [data-act="up"]')
   await host.waitForFunction(
     (b) => {
       const t = [...document.querySelectorAll('#queue .item .title')].map((x) =>
@@ -258,13 +266,21 @@ try {
     JSON.stringify(anaOrder) === JSON.stringify(after),
     anaOrder,
   )
-  const guestButtons = await ana.evaluate(
+  const mineAt = await ana.evaluate(
     () =>
-      document.querySelectorAll(
-        '#queue [data-act="up"], #queue [data-act="down"]',
-      ).length,
+      [...document.querySelectorAll('#queue .item')].findIndex((li) =>
+        li.classList.contains('is-mine'),
+      ) + 1,
   )
-  check('guests get no move buttons', guestButtons === 0, guestButtons)
+  const guestRow = await actionsOf(ana, mineAt)
+  const guestRows = await ana.evaluate(
+    () => document.querySelectorAll('#queue button.row').length,
+  )
+  check(
+    'a guest opens their own song only, to remove it',
+    guestRow.acts === 'remove' && guestRows === 1,
+    { guestRow, guestRows },
+  )
   // Phone layout at 360 px.
   const fit = await host.evaluate(() => {
     const over = [
@@ -280,7 +296,7 @@ try {
         r: Math.round(r.right),
       }
     })
-    const mid = document.querySelector('#queue .item:nth-child(2) .actions')
+    const mid = document.querySelector('#queue .actions')
     const lines = new Set(
       [...mid.querySelectorAll('button')].map((b) =>
         Math.round(b.getBoundingClientRect().top),
@@ -310,6 +326,25 @@ try {
     path: `${OUT}/phone-360-host-reorder.png`,
     fullPage: true,
   })
+  await ben.screenshot({ path: `${OUT}/phone-360-guest.png`, fullPage: true })
+  // A host shares the job.
+  await host.click('.people summary')
+  await host.click('#people [data-act="host"]')
+  await ana.waitForFunction(
+    () => !document.getElementById('end').hidden,
+    null,
+    { timeout: 5000 },
+  )
+  const people = await ben.evaluate(() => ({
+    count: document.getElementById('people-count').textContent,
+    hosts: document.querySelectorAll('#people .tag').length,
+    end: document.getElementById('end').hidden,
+  }))
+  check(
+    'Make host shares the job with one guest',
+    people.count === '3 here' && people.hosts === 2 && people.end,
+    people,
+  )
   // YouTube rules: square player corners, and a hidden TV page pauses the party.
   const radius = await tv.evaluate(
     () =>

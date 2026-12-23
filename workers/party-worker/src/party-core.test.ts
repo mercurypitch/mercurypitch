@@ -1,33 +1,40 @@
 import { describe, expect, it } from 'vitest'
 import type { Actor, PartyState } from './party-core'
-import { addItem, createParty, endParty, joinGuest, moveItem, normalizeParty, playNext, removeItem, setPaused, singAgain, skip, songEnded, songFailed, toPublicState, } from './party-core'
+import { addItem, createParty, endParty, joinGuest, makeHost, moveItem, playNext, removeItem, setPaused, singAgain, skip, songEnded, songFailed, toPublicState, } from './party-core'
 import { PARTY_LIMITS } from './protocol'
 
 const TV: Actor = { kind: 'tv' }
 const HOST_TOKEN = 'HOSTTOKENHOSTTOKEN22'
 const TV_TOKEN = 'TVTOKENTVTOKENTVTOK3'
 
-function newParty(): PartyState {
+/** Nobody in yet. */
+function emptyParty(): PartyState {
   return createParty('ABCD2345', HOST_TOKEN, TV_TOKEN, 0)
 }
 
-function join(
-  state: PartyState,
-  name: string,
-  isHost = false,
-): Actor & { kind: 'guest' } {
-  const joined = joinGuest(state, `secret-of-${name}-0123456789`, name)
+type Phone = Actor & { kind: 'guest' }
+
+function join(state: PartyState, name: string, asHost = false): Phone {
+  const secret = `secret-of-${name}-0123456789`
+  const joined = joinGuest(state, secret, name, asHost)
   if (!joined.ok) throw new Error(joined.error)
-  return { kind: 'guest', guestId: joined.guest.id, isHost }
+  return { kind: 'guest', guestId: joined.guest.id }
 }
+
+/** A party somebody hosts, so the phones that join next are plain guests. */
+function newParty(): PartyState {
+  const party = emptyParty()
+  join(party, 'Hana')
+  return party
+}
+
+const HANA: Phone = { kind: 'guest', guestId: 'g1' }
+
+const PRESENCE = { tvOnline: true, tvReady: true, online: new Set(['g1']) }
 
 let songCount = 0
 
-function add(
-  state: PartyState,
-  who: Actor & { kind: 'guest' },
-  videoId?: string,
-) {
+function add(state: PartyState, who: Phone, videoId?: string) {
   songCount += 1
   return addItem(
     state,
@@ -113,7 +120,7 @@ describe('limits', () => {
   })
 
   it('refuses the guest after the last free place', () => {
-    const party = newParty()
+    const party = emptyParty()
     for (let i = 0; i < PARTY_LIMITS.maxGuests; i += 1) join(party, `G${i}`)
     const extra = joinGuest(party, 'secret-of-one-too-many', 'Late')
     expect(extra).toEqual({ ok: false, error: 'party_full' })
@@ -124,7 +131,7 @@ describe('limits', () => {
     const first = join(party, 'Ana')
     const again = join(party, 'Ana')
     expect(again.guestId).toBe(first.guestId)
-    expect(party.guests).toHaveLength(1)
+    expect(party.guests).toHaveLength(2)
   })
 })
 
@@ -147,13 +154,13 @@ describe('who may do what', () => {
 
   it('ignores a skip that names a song no longer on stage', () => {
     const party = newParty()
-    const ana = join(party, 'Ana', true)
+    const ana = join(party, 'Ana')
     add(party, ana)
     add(party, ana)
     const first = party.current?.id ?? ''
-    skip(party, ana, first)
+    skip(party, HANA, first)
     const second = party.current?.id
-    expect(skip(party, ana, first)).toEqual({ ok: true })
+    expect(skip(party, HANA, first)).toEqual({ ok: true })
     expect(party.current?.id).toBe(second)
   })
 
@@ -161,7 +168,6 @@ describe('who may do what', () => {
     const party = newParty()
     const ana = join(party, 'Ana')
     const ben = join(party, 'Ben')
-    const host = join(party, 'Hana', true)
     add(party, ana)
     add(party, ben)
     add(party, ana)
@@ -171,7 +177,7 @@ describe('who may do what', () => {
       ok: false,
       error: 'not_allowed',
     })
-    expect(removeItem(party, host, bens)).toEqual({ ok: true })
+    expect(removeItem(party, HANA, bens)).toEqual({ ok: true })
     expect(party.queue.some((item) => item.id === bens)).toBe(false)
   })
 
@@ -215,14 +221,57 @@ describe('who may do what', () => {
   })
 })
 
+describe('who hosts', () => {
+  it('makes the first phone in the host, and nobody after it', () => {
+    const party = emptyParty()
+    const first = join(party, 'Ana')
+    const second = join(party, 'Ben')
+    add(party, second)
+    const song = party.current?.id ?? ''
+    expect(skip(party, first, song)).toEqual({ ok: true })
+    expect(endParty(party, second)).toEqual({ ok: false, error: 'not_allowed' })
+  })
+
+  it('makes a phone that scanned the TV’s host code a host, then and later', () => {
+    const party = newParty()
+    const ana = join(party, 'Ana')
+    expect(endParty(party, ana)).toEqual({ ok: false, error: 'not_allowed' })
+    join(party, 'Ana', true)
+    // Rejoining without the code, as a reload does, keeps it.
+    join(party, 'Ana')
+    expect(endParty(party, ana)).toEqual({ ok: true })
+  })
+
+  it('lets a host make another guest a host, and nobody else', () => {
+    const party = newParty()
+    const ana = join(party, 'Ana')
+    const ben = join(party, 'Ben')
+    expect(makeHost(party, ana, ben.guestId)).toEqual({
+      ok: false,
+      error: 'not_allowed',
+    })
+    expect(makeHost(party, HANA, ana.guestId)).toEqual({ ok: true })
+    expect(makeHost(party, ana, ben.guestId)).toEqual({ ok: true })
+    expect(makeHost(party, HANA, 'g99')).toEqual({ ok: true })
+    expect(party.guests.map((g) => g.isHost)).toEqual([true, true, true])
+  })
+})
+
 describe('public state', () => {
+  it('lists who is in, who hosts and who is here now', () => {
+    const party = newParty()
+    join(party, 'Ana')
+    expect(toPublicState(party, PRESENCE).guests).toEqual([
+      { id: 'g1', name: 'Hana', isHost: true, online: true },
+      { id: 'g2', name: 'Ana', isHost: false, online: false },
+    ])
+  })
+
   it('carries no tokens and no phone secrets', () => {
     const party = newParty()
     const ana = join(party, 'Ana')
     add(party, ana)
-    const wire = JSON.stringify(
-      toPublicState(party, { tvOnline: true, tvReady: true, guestsOnline: 1 }),
-    )
+    const wire = JSON.stringify(toPublicState(party, PRESENCE))
     expect(wire).not.toContain(HOST_TOKEN)
     expect(wire).not.toContain(TV_TOKEN)
     expect(wire).not.toContain('secret-of-Ana')
@@ -231,31 +280,25 @@ describe('public state', () => {
 
   it('says whether the TV has had its OK press', () => {
     const party = newParty()
-    const presence = { tvOnline: true, guestsOnline: 0 }
-    expect(toPublicState(party, { ...presence, tvReady: false }).tvReady).toBe(
-      false,
-    )
-    expect(toPublicState(party, { ...presence, tvReady: true }).tvReady).toBe(
-      true,
-    )
+    const ready = (tvReady: boolean): boolean =>
+      toPublicState(party, { ...PRESENCE, tvReady }).tvReady
+    expect(ready(false)).toBe(false)
+    expect(ready(true)).toBe(true)
   })
 })
 
 describe('played list', () => {
-  const PRESENCE = { tvOnline: true, tvReady: true, guestsOnline: 2 }
-
   it('keeps the only song after a skip, so the host can bring it back', () => {
     const party = newParty()
-    const host = join(party, 'Host', true)
     const ana = join(party, 'Ana')
     add(party, ana)
     const only = party.current
-    expect(skip(party, host, only?.id ?? '')).toEqual({ ok: true })
+    expect(skip(party, HANA, only?.id ?? '')).toEqual({ ok: true })
     expect(party.current).toBeNull()
     expect(toPublicState(party, PRESENCE).history.map((i) => i.ended)).toEqual([
       'skipped',
     ])
-    expect(singAgain(party, host, party.history[0]?.id ?? '', 100)).toEqual({
+    expect(singAgain(party, HANA, party.history[0]?.id ?? '', 100)).toEqual({
       ok: true,
     })
     expect(party.current?.videoId).toBe(only?.videoId)
@@ -292,11 +335,10 @@ describe('played list', () => {
 
   it('lets a guest bring back only their own song, and the host past the limit', () => {
     const party = newParty()
-    const host = join(party, 'Host', true)
     const ana = join(party, 'Ana')
     const ben = join(party, 'Ben')
     add(party, ana, 'anaSong')
-    skip(party, host, party.current?.id ?? '')
+    skip(party, HANA, party.current?.id ?? '')
     const played = party.history[0]?.id ?? ''
     expect(singAgain(party, ben, played, 10)).toEqual({
       ok: false,
@@ -308,24 +350,17 @@ describe('played list', () => {
       ok: false,
       error: 'guest_limit',
     })
-    expect(singAgain(party, host, played, 12)).toEqual({ ok: true })
-    expect(singAgain(party, host, played, 13)).toEqual({
+    expect(singAgain(party, HANA, played, 12)).toEqual({ ok: true })
+    expect(singAgain(party, HANA, played, 13)).toEqual({
       ok: false,
       error: 'duplicate',
     })
-  })
-
-  it('gives a party saved before the Played list an empty one', () => {
-    const old: Partial<PartyState> & Omit<PartyState, 'history'> = newParty()
-    delete old.history
-    expect(normalizeParty(old).history).toEqual([])
   })
 })
 
 describe('host reorder', () => {
   it('moves a waiting song one place and keeps that order when songs arrive', () => {
     const party = newParty()
-    const host = join(party, 'Host', true)
     const ana = join(party, 'Ana')
     const ben = join(party, 'Ben')
     const cy = join(party, 'Cy')
@@ -339,7 +374,7 @@ describe('host reorder', () => {
       ok: false,
       error: 'not_allowed',
     })
-    expect(moveItem(party, host, party.queue[2]?.id ?? '', -1)).toEqual({
+    expect(moveItem(party, HANA, party.queue[2]?.id ?? '', -1)).toEqual({
       ok: true,
     })
     expect(ids()).toEqual(['b1', 'a2', 'c1'])
@@ -350,7 +385,6 @@ describe('host reorder', () => {
 
   it('ignores a move past either end, and Play next still goes first', () => {
     const party = newParty()
-    const host = join(party, 'Host', true)
     const ana = join(party, 'Ana')
     const ben = join(party, 'Ben')
     add(party, ana, 'a1')
@@ -358,14 +392,14 @@ describe('host reorder', () => {
     add(party, ben, 'b1')
     const ids = () => party.queue.map((i) => i.videoId)
     expect(ids()).toEqual(['b1', 'a2'])
-    moveItem(party, host, party.queue[0]?.id ?? '', -1)
-    moveItem(party, host, party.queue[1]?.id ?? '', 1)
-    moveItem(party, host, party.queue[1]?.id ?? '', Number.NaN)
+    moveItem(party, HANA, party.queue[0]?.id ?? '', -1)
+    moveItem(party, HANA, party.queue[1]?.id ?? '', 1)
+    moveItem(party, HANA, party.queue[1]?.id ?? '', Number.NaN)
     expect(ids()).toEqual(['b1', 'a2'])
-    moveItem(party, host, party.queue[0]?.id ?? '', 1)
+    moveItem(party, HANA, party.queue[0]?.id ?? '', 1)
     expect(ids()).toEqual(['a2', 'b1'])
     add(party, join(party, 'Cy'), 'c1')
-    playNext(party, host, party.queue[2]?.id ?? '')
+    playNext(party, HANA, party.queue[2]?.id ?? '')
     expect(ids()).toEqual(['c1', 'a2', 'b1'])
   })
 })

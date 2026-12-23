@@ -14,7 +14,7 @@
     "directory": "./public",
     "binding": "ASSETS",
     // Every path the Worker has anything to say about (docs/agent/MISTAKES.md).
-    "run_worker_first": ["/api/*", "/P/*", "/H/*"],
+    "run_worker_first": ["/api/*", "/P/*", "/H/*", "/check*"],
   },
   "durable_objects": {
     "bindings": [{ "name": "PARTY_ROOM", "class_name": "PartyRoom" }],

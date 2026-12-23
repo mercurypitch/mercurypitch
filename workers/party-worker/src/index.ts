@@ -110,6 +110,10 @@ export default {
       // One phone page; it reads the code (and a host token) from its path.
       return env.ASSETS.fetch(new Request(new URL('/', url), request))
     }
+    // The page that tries a list of videos on a TV: a tool, not for guests.
+    if (path.startsWith('/check') && url.searchParams.get('debug') !== '1') {
+      return new Response('Not found', { status: 404 })
+    }
     return env.ASSETS.fetch(request)
   },
 } satisfies ExportedHandler<PartyEnv>

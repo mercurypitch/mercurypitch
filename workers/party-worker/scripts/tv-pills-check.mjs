@@ -1,7 +1,8 @@
 // Party TV pills check: drives the TV page headless with three guests and
-// checks the pill row (pause, skip twice, full screen and Back), the remote
-// keys, and the layout: the player clears the pills, which sit centred under
-// it inside the 5% safe area.
+// checks the lobby (one code, who is in, the host code on ↓), the pill row
+// (pause, skip twice, full screen and Back), the remote keys, and the layout:
+// the player clears the pills, which sit centred under it inside the 5% safe
+// area.
 //
 // Start the party server first (pnpm dev:party), then:
 //   node workers/party-worker/scripts/tv-pills-check.mjs <out-dir> [width] [height] [noshots]
@@ -139,6 +140,49 @@ try {
   const shot = async (name) => {
     if (SHOTS) await tv.screenshot({ path: `${OUT}/tv-${W}-${name}.png` })
   }
+
+  // The lobby: one code to scan, who is in, and the host code on request.
+  const lobby = () =>
+    tv.evaluate(() => {
+      const r = document.getElementById('qr-big').getBoundingClientRect()
+      return {
+        codes: [...document.querySelectorAll('.qr')].filter(
+          (q) => q.getBoundingClientRect().width > 0,
+        ).length,
+        qrWidth: Math.round(r.width),
+        qr: document.getElementById('qr-big').innerHTML,
+        title: document.getElementById('join-title').textContent,
+        people: document.getElementById('join-people').textContent,
+        host: document.getElementById('pill-host-label').textContent,
+      }
+    })
+  const party = await lobby()
+  check(
+    'lobby: one code and the names of who is in',
+    party.codes === 1 &&
+      party.qrWidth >= W * 0.28 &&
+      party.people === 'Marta, Ivo and Lea are in' &&
+      party.host === 'Host code',
+    { ...party, qr: party.qr.length },
+  )
+  await shot('0-lobby')
+  await tv.keyboard.press('ArrowDown')
+  await tv.waitForTimeout(150)
+  const hosting = await lobby()
+  check(
+    'lobby: ↓ shows the host code',
+    hosting.qr !== party.qr &&
+      hosting.title === 'Scan to run the party' &&
+      hosting.host === 'Party code',
+    { ...hosting, qr: hosting.qr.length },
+  )
+  await shot('0-lobby-host')
+  await tv.keyboard.press('ArrowDown')
+  await tv.waitForTimeout(150)
+  check(
+    'lobby: ↓ again brings the party code back',
+    (await lobby()).qr === party.qr,
+  )
 
   // Welcome: a mouse click on Start uses the same path as OK.
   const st = await center('#start')

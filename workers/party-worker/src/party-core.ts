@@ -18,6 +18,8 @@ export interface Guest {
   /** The phone's own random id. Never leaves the server. */
   secret: string
   name: string
+  /** Hosts run the party: skip, pause, reorder, remove, end. */
+  isHost: boolean
   /** Highest round of this guest's songs that reached the stage; -1 if none. */
   playedRound: number
 }
@@ -60,9 +62,7 @@ export interface PartyState {
   notice: { id: number; text: string } | null
 }
 
-export type Actor =
-  | { kind: 'tv' }
-  | { kind: 'guest'; guestId: string; isHost: boolean }
+export type Actor = { kind: 'tv' } | { kind: 'guest'; guestId: string }
 
 export type Outcome = { ok: true } | { ok: false; error: ErrorCode }
 
@@ -105,13 +105,6 @@ export function createParty(
   }
 }
 
-/** A party saved before the Played list existed gets an empty one. */
-export function normalizeParty(
-  stored: Omit<PartyState, 'history'> & { history?: PlayedItem[] },
-): PartyState {
-  return { ...stored, history: stored.history ?? [] }
-}
-
 export function cleanName(raw: string): string {
   const name = raw
     .replace(/\p{Cc}/gu, '')
@@ -136,8 +129,12 @@ function sortQueue(state: PartyState): void {
   )
 }
 
-function isHostLike(actor: Actor): boolean {
-  return actor.kind === 'tv' || actor.isHost
+export function isHost(state: PartyState, guestId: string): boolean {
+  return state.guests.some((g) => g.id === guestId && g.isHost)
+}
+
+function isHostLike(state: PartyState, actor: Actor): boolean {
+  return actor.kind === 'tv' || isHost(state, actor.guestId)
 }
 
 function isCurrentSinger(state: PartyState, actor: Actor): boolean {
@@ -145,18 +142,26 @@ function isCurrentSinger(state: PartyState, actor: Actor): boolean {
 }
 
 export function canControlPlayback(state: PartyState, actor: Actor): boolean {
-  return isHostLike(actor) || isCurrentSinger(state, actor)
+  return isHostLike(state, actor) || isCurrentSinger(state, actor)
 }
 
+/**
+ * A phone joins, or comes back as the guest it was.
+ *
+ * The first phone in hosts: whoever set the TV up scans it first, so one code
+ * on the TV is enough. A phone that scanned the TV's host code hosts as well.
+ */
 export function joinGuest(
   state: PartyState,
   secret: string,
   rawName: string,
+  asHost = false,
 ): { ok: true; guest: Guest } | { ok: false; error: ErrorCode } {
   if (state.status === 'ended') return { ok: false, error: 'ended' }
   const known = state.guests.find((g) => g.secret === secret)
   if (known !== undefined) {
     if (rawName.trim() !== '') known.name = cleanName(rawName)
+    if (asHost) known.isHost = true
     return { ok: true, guest: known }
   }
   if (state.guests.length >= PARTY_LIMITS.maxGuests) {
@@ -166,6 +171,7 @@ export function joinGuest(
     id: `g${state.guests.length + 1}`,
     secret,
     name: cleanName(rawName),
+    isHost: asHost || state.guests.length === 0,
     playedRound: -1,
   }
   state.guests.push(guest)
@@ -180,6 +186,18 @@ export function renameGuest(
   const guest = state.guests.find((g) => g.id === guestId)
   if (guest === undefined) return fail('not_joined')
   guest.name = cleanName(rawName)
+  return OK
+}
+
+/** A host shares the job. A phone that has left stays where it was. */
+export function makeHost(
+  state: PartyState,
+  actor: Actor,
+  guestId: string,
+): Outcome {
+  if (!isHostLike(state, actor)) return fail('not_allowed')
+  const guest = state.guests.find((g) => g.id === guestId)
+  if (guest !== undefined) guest.isHost = true
   return OK
 }
 
@@ -273,7 +291,7 @@ export function removeItem(
   const current = state.current
   if (current !== null && current.id === itemId) {
     const own = actor.kind === 'guest' && current.guestId === actor.guestId
-    if (!own && !isHostLike(actor)) return fail('not_allowed')
+    if (!own && !isHostLike(state, actor)) return fail('not_allowed')
     advance(state, 'skipped')
     return OK
   }
@@ -281,7 +299,7 @@ export function removeItem(
   const item = state.queue[index]
   if (item === undefined) return OK
   const own = actor.kind === 'guest' && item.guestId === actor.guestId
-  if (!own && !isHostLike(actor)) return fail('not_allowed')
+  if (!own && !isHostLike(state, actor)) return fail('not_allowed')
   state.queue.splice(index, 1)
   return OK
 }
@@ -291,7 +309,7 @@ export function playNext(
   actor: Actor,
   itemId: string,
 ): Outcome {
-  if (!isHostLike(actor)) return fail('not_allowed')
+  if (!isHostLike(state, actor)) return fail('not_allowed')
   const item = state.queue.find((candidate) => candidate.id === itemId)
   if (item === undefined) return OK
   state.boostSeq += 1
@@ -316,7 +334,7 @@ export function moveItem(
   itemId: string,
   by: number,
 ): Outcome {
-  if (!isHostLike(actor)) return fail('not_allowed')
+  if (!isHostLike(state, actor)) return fail('not_allowed')
   const from = state.queue.findIndex((item) => item.id === itemId)
   const step = by < 0 ? -1 : by > 0 ? 1 : 0
   const to = from + step
@@ -351,9 +369,12 @@ export function singAgain(
   const played = state.history.find((item) => item.id === itemId)
   if (played === undefined) return OK
   const own = actor.kind === 'guest' && played.guestId === actor.guestId
-  if (!own && !isHostLike(actor)) return fail('not_allowed')
+  if (!own && !isHostLike(state, actor)) return fail('not_allowed')
   const check = checkCanAdd(state, played.guestId, played.videoId)
-  if (!check.ok && !(check.error === 'guest_limit' && isHostLike(actor))) {
+  if (
+    !check.ok &&
+    !(check.error === 'guest_limit' && isHostLike(state, actor))
+  ) {
     return check
   }
   const video = {
@@ -408,7 +429,7 @@ export function songFailed(
 }
 
 export function endParty(state: PartyState, actor: Actor): Outcome {
-  if (!isHostLike(actor)) return fail('not_allowed')
+  if (!isHostLike(state, actor)) return fail('not_allowed')
   state.status = 'ended'
   state.queue = []
   state.current = null
@@ -420,7 +441,8 @@ export interface Presence {
   tvOnline: boolean
   /** A TV has had its OK press, so songs really play. */
   tvReady: boolean
-  guestsOnline: number
+  /** Guests whose phone is connected now, by id. */
+  online: ReadonlySet<string>
 }
 
 /** What every screen may see: no secrets, no tokens. */
@@ -442,7 +464,12 @@ export function toPublicState(
     status: state.status,
     tvOnline: presence.tvOnline,
     tvReady: presence.tvReady,
-    guestsOnline: presence.guestsOnline,
+    guests: state.guests.map((g) => ({
+      id: g.id,
+      name: g.name,
+      isHost: g.isHost,
+      online: presence.online.has(g.id),
+    })),
     current: state.current === null ? null : toPublic(state.current),
     paused: state.paused,
     queue: state.queue.map(toPublic),

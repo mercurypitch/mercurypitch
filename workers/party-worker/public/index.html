@@ -76,7 +76,6 @@
 
       <section id="join" class="screen" hidden>
         <h1>Join the party</h1>
-        <p class="lead">Type the code shown on the TV.</p>
         <form id="join-form" class="stack">
           <input
             id="join-code"
@@ -85,8 +84,8 @@
             autocapitalize="characters"
             spellcheck="false"
             maxlength="9"
-            placeholder="ABCD-2345"
-            aria-label="Party code"
+            placeholder="Code on the TV"
+            aria-label="The party code on the TV"
           />
           <button class="primary" type="submit">Join</button>
         </form>
@@ -95,7 +94,6 @@
 
       <section id="name" class="screen" hidden>
         <h1>What should the TV call you?</h1>
-        <p class="lead">It shows next to your songs.</p>
         <form id="name-form" class="stack">
           <input
             id="name-input"
@@ -110,9 +108,9 @@
       </section>
 
       <section id="party" hidden>
+        <p id="my-turn" class="my-turn" role="status"></p>
         <div id="now" class="card now"></div>
-        <div id="host" class="card host" hidden></div>
-        <details id="tvlog" class="card tvlog" hidden>
+        <details id="tvlog" class="card fold" hidden>
           <summary>
             <svg
               class="chev"
@@ -122,12 +120,12 @@
             >
               <path d="M4.5 2.5 8 6l-3.5 3.5" />
             </svg>
-            TV player log <span id="tvlog-count" class="tvlog-count"></span>
+            TV player log <span id="tvlog-count" class="fold-count"></span>
           </summary>
           <pre id="tvlog-lines" class="tvlog-lines"></pre>
         </details>
         <form id="add-form" class="card add">
-          <label for="add-input" class="add-label">Paste a YouTube link</label>
+          <label for="add-input" class="add-label">Add a YouTube song</label>
           <div class="add-row">
             <input
               id="add-input"
@@ -136,39 +134,41 @@
               autocapitalize="off"
               spellcheck="false"
               enterkeyhint="go"
-              placeholder="youtu.be/…"
+              placeholder="Link or song name"
             />
             <button id="add-button" class="primary" type="submit" disabled>
               Add
             </button>
           </div>
           <p id="add-status" class="status" role="status"></p>
-          <div class="find">
-            <p class="find-title">No link yet?</p>
-            <ol class="steps">
-              <li>
-                Type the song name above and tap <strong>Search</strong>.
-                YouTube opens with its karaoke versions.
-              </li>
-              <li>
-                Pick one, tap <strong>Share</strong>, then
-                <strong>Copy link</strong>.
-              </li>
-              <li>Come back here and paste it.</li>
-            </ol>
-          </div>
         </form>
-        <p id="my-turn" class="my-turn" role="status"></p>
         <h2 class="section-title">Up next</h2>
         <ol id="queue" class="queue"></ol>
         <div id="played-section" hidden>
           <h2 class="section-title">Played</h2>
           <ol id="played" class="queue played"></ol>
         </div>
+        <details class="fold people">
+          <summary>
+            <svg
+              class="chev"
+              viewBox="0 0 12 12"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M4.5 2.5 8 6l-3.5 3.5" />
+            </svg>
+            <span id="people-count"></span>
+          </summary>
+          <ul id="people"></ul>
+        </details>
         <p class="me">
           You’re <strong id="me-name"></strong>.
           <button id="rename" class="link" type="button">Change name</button>
         </p>
+        <button id="end" class="end" type="button" data-act="end" hidden>
+          End party
+        </button>
       </section>
 
       <section id="gone" class="screen" hidden>

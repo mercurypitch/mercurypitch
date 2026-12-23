@@ -3,7 +3,7 @@
 // ============================================================
 
 import { renderSVG } from 'uqr'
-import { byId, formatCode, setText, store } from './common'
+import { formatCode, setHtml, setText, store } from './common'
 
 export interface TvSession {
   code: string
@@ -66,14 +66,23 @@ function qrSvg(text: string): string {
   return renderSVG(text, { ecc: 'M', border: 2 })
 }
 
+/** The big code joins the party; on request it makes that phone a host. */
+export function renderBigCode(ready: TvSession, forHost: boolean): void {
+  const origin = `${window.location.protocol}//${window.location.host}`
+  setHtml(
+    'qr-big',
+    qrSvg(
+      forHost
+        ? `${origin}/H/${ready.code}/${ready.hostToken}`
+        : `${origin}/P/${ready.code}`,
+    ),
+  )
+}
+
 export function renderJoinCodes(ready: TvSession): void {
   const origin = `${window.location.protocol}//${window.location.host}`
-  const guestUrl = `${origin}/P/${ready.code}`
-  byId('qr-guest').innerHTML = qrSvg(guestUrl)
-  byId('qr-side').innerHTML = qrSvg(guestUrl)
-  byId('qr-host').innerHTML = qrSvg(
-    `${origin}/H/${ready.code}/${ready.hostToken}`,
-  )
+  renderBigCode(ready, false)
+  setHtml('qr-side', qrSvg(`${origin}/P/${ready.code}`))
   setText('code-big', formatCode(ready.code))
   setText('code-side', formatCode(ready.code))
   setText('join-host', window.location.host)
