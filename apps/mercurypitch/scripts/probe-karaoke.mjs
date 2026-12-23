@@ -43,11 +43,14 @@
  * In the page: every element in `scope` (the whole document for null) whose
  * content is wider than its box, and the page's own sideways scroll.
  *
- * Two exceptions, and neither is a scroll. A line cut short with an ellipsis
+ * Three exceptions, and none is a scroll. A line cut short with an ellipsis
  * (`text-overflow: ellipsis` on a box that clips) is wider than its box by
  * design, and shows that it is. Text kept for a screen reader only (a 1 px
  * box clipped away, `.srOnly`) is wider than its box by design too, and is
- * never seen at all.
+ * never seen at all. And a control's tap area drawn wider than the control,
+ * as an empty `::after` with no ground, no border and no shadow (the
+ * settings switch's, for the 44 px floor): it draws nothing, and only when
+ * everything inside the control is within its box.
  */
 export const readSideways = (scope) => {
   const root = scope === null ? document.body : document.querySelector(scope)
@@ -76,6 +79,23 @@ export const readSideways = (scope) => {
       (style.clipPath === 'inset(50%)' ||
         style.clip === 'rect(0px, 0px, 0px, 0px)')
     if (!scrolls && forReaders) continue
+    const after = getComputedStyle(el, '::after')
+    const tapArea =
+      after.content === '""' &&
+      after.position === 'absolute' &&
+      after.backgroundColor === 'rgba(0, 0, 0, 0)' &&
+      after.backgroundImage === 'none' &&
+      after.boxShadow === 'none' &&
+      ['Top', 'Right', 'Bottom', 'Left'].every(
+        (side) => parseFloat(after[`border${side}Width`]) === 0,
+      )
+    if (!scrolls && tapArea) {
+      const box = el.getBoundingClientRect()
+      const inside = document.createRange()
+      inside.selectNodeContents(el)
+      const content = inside.getBoundingClientRect()
+      if (content.width === 0 || content.right <= box.right + 1) continue
+    }
     over.push(
       `${name(el)} is ${wider} px wider than its box (overflow-x ${style.overflowX})`,
     )
