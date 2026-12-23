@@ -1,8 +1,9 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  // Karaoke party (docs/plans/karaoke-party.md). Local only so far: no routes
-  // and no dev or prod environment. Start it with `pnpm dev:party`.
-  "name": "mercury-pitch-party-spike",
+  // Karaoke party (docs/plans/karaoke-party.md). The top level is the home
+  // network's (`pnpm dev:party`), `env.dev` the dev site's. There is no
+  // production environment until maff has settled the TV's address.
+  "name": "mercury-pitch-party",
   "main": "src/index.ts",
   "compatibility_date": "2026-04-30",
   // Bundles client/*.ts and stage/*.ts into public/party/build/ for old TV
@@ -43,4 +44,60 @@
   // on the home network, which leaves Drive out.
   "vars": { "APP_API": "" },
   "observability": { "enabled": false },
+  "env": {
+    // Deployed by .github/workflows/deploy-party.yml when main moves. A named
+    // environment inherits no bindings, so each stands here again
+    // (src/wrangler.test.ts compares them).
+    "dev": {
+      "name": "mercury-pitch-party-dev",
+      // The app's own address, so a phone's page finds the songs the app keeps
+      // there. A route goes before the app, which holds the whole hostname, and
+      // is matched against the address with its query: without the star,
+      // /tv?debug=1 would go to the app.
+      "routes": [
+        {
+          "pattern": "dev.mercurypitch.com/tv*",
+          "zone_name": "mercurypitch.com",
+        },
+        {
+          "pattern": "dev.mercurypitch.com/P/*",
+          "zone_name": "mercurypitch.com",
+        },
+        {
+          "pattern": "dev.mercurypitch.com/H/*",
+          "zone_name": "mercurypitch.com",
+        },
+        {
+          "pattern": "dev.mercurypitch.com/party*",
+          "zone_name": "mercurypitch.com",
+        },
+        {
+          "pattern": "dev.mercurypitch.com/api/party*",
+          "zone_name": "mercurypitch.com",
+        },
+      ],
+      "durable_objects": {
+        "bindings": [{ "name": "PARTY_ROOM", "class_name": "PartyRoom" }],
+      },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PartyRoom"] }],
+      "ratelimits": [
+        {
+          "name": "PARTY_CREATE_LIMIT",
+          "namespace_id": "4203",
+          "simple": { "limit": 10, "period": 60 },
+        },
+        {
+          "name": "PARTY_JOIN_LIMIT",
+          "namespace_id": "4204",
+          "simple": { "limit": 120, "period": 60 },
+        },
+      ],
+      "vars": { "APP_API": "https://api-dev.mercurypitch.com" },
+      // What goes wrong on a TV in the next room is only seen here.
+      "observability": {
+        "enabled": false,
+        "logs": { "enabled": true, "head_sampling_rate": 1 },
+      },
+    },
+  },
 }

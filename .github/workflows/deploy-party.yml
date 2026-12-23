@@ -1,0 +1,79 @@
+name: Deploy Party Worker
+
+# Deploys the party-worker (the karaoke party: the TV's page, the phones' page
+# and the PartyRoom Durable Object).
+#
+# - Push to main touching the worker, or what its pages bundle from the app
+#   (build-client.mjs) → dev (mercury-pitch-party-dev, routed at
+#   dev.mercurypitch.com/tv, /P/*, /H/*, /party* and /api/party*)
+# - Manual dispatch → dev
+#
+# Dev only. Production waits for maff's decision on the TV's address
+# (docs/plans/karaoke-party.md), and then needs an environment in
+# wrangler.jsonc and a place in the release order, after the app's own deploy:
+# phones need the app's new offline worker before the party shares its address.
+#
+# A deploy restarts the rooms. The TV and the phones reconnect by themselves
+# and the party goes on from what its room stored.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'workers/party-worker/**'
+      - 'src/lib/**'
+      - 'src/db/stem-blob-data.ts'
+      - 'src/features/stem-mixer/pitch-edit-model.ts'
+      - 'packages/pitch-engine/**'
+      - 'apps/mercurypitch/native-only/karaoke/examples/**'
+      - 'public/legends/**'
+      - '.github/workflows/deploy-party.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-party-dev
+  cancel-in-progress: false
+
+jobs:
+  deploy-party-worker:
+    name: Deploy Party Worker
+    runs-on: ubuntu-latest
+
+    steps:
+      # A push deploys main as it is now, not the commit that started the run:
+      # with one run at a time, nothing older can land on top of something
+      # newer, and a run that waited brings what came in the meantime.
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'push' && 'main' || github.ref }}
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.12.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck worker
+        run: pnpm typecheck:party
+
+      # wrangler runs build-client.mjs first (wrangler.jsonc, "build").
+      - name: Deploy worker
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: workers/party-worker
+          command: deploy --env dev
+          packageManager: 'pnpm'
