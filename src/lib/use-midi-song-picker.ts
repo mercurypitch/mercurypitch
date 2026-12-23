@@ -7,6 +7,7 @@
 
 import type { Accessor } from 'solid-js'
 import { createMemo, createSignal, onCleanup, onMount } from 'solid-js'
+import { formatPlain } from '@/lib/i18n/format'
 import { MIDI_PICKER_STATUS } from '@/lib/midi-picker-status.messages'
 import type { MidiSongNote } from '@/lib/midi-song'
 import { defaultScoreTrack, isPitchedMidiSongTrack, parseMidiSong, } from '@/lib/midi-song'
@@ -247,13 +248,19 @@ export function useMidiSongPicker<T>(
     )
     say(() => {
       const names = { song: song.name, track: scoreTrack.name }
+      const scored = { n: formatPlain(scoreTrack.noteCount) }
       return backing.length > 0
         ? MIDI_PICKER_STATUS.loadedWithBacking({
             ...names,
-            notes: MIDI_PICKER_STATUS.scoredNotes(scoreTrack.noteCount),
-            backing: MIDI_PICKER_STATUS.backingNotes(backing.length),
+            notes: MIDI_PICKER_STATUS.scoredNotes(scoreTrack.noteCount, scored),
+            backing: MIDI_PICKER_STATUS.backingNotes(backing.length, {
+              n: formatPlain(backing.length),
+            }),
           })
-        : MIDI_PICKER_STATUS.loaded(scoreTrack.noteCount, names)
+        : MIDI_PICKER_STATUS.loaded(scoreTrack.noteCount, {
+            ...names,
+            ...scored,
+          })
     })
   }
 

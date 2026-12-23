@@ -7,6 +7,7 @@ import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'
 import { MIDI_PICKER } from '@/components/shared/midi-picker.messages'
 import { CloseIcon } from '@/components/shared/midi-picker-icons'
+import { formatPlain } from '@/lib/i18n/format'
 import type { MidiSongTrack } from '@/lib/midi-song'
 import { isPercussionMidiSongTrack } from '@/lib/midi-song'
 import type { SavedMidiSong } from '@/stores/saved-midi-songs-store'
@@ -118,9 +119,11 @@ export const MidiTrackPickerModal: Component<MidiTrackPickerModalProps> = (
                     {isPercussionMidiSongTrack(t)
                       ? MIDI_PICKER.trackHits(t.noteCount, {
                           instrument: t.instrumentName,
+                          n: formatPlain(t.noteCount),
                         })
                       : MIDI_PICKER.trackNotes(t.noteCount, {
                           instrument: t.instrumentName,
+                          n: formatPlain(t.noteCount),
                         })}
                   </div>
                 </div>

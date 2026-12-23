@@ -7,6 +7,7 @@
 // run-score.messages.ts.
 
 import type { JSX } from 'solid-js'
+import { formatPlain } from '@/lib/i18n/format'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { RUN_SCORE } from './run-score.messages'
 
@@ -22,6 +23,6 @@ export function runGrade(percent: number): string {
 /** The line under the grade: how many notes, and the longest combo. */
 export const runFacts = (notes: number, maxCombo: number): JSX.Element =>
   withSlots(RUN_SCORE.facts(notes, slots('n', 'combo')), {
-    n: () => notes,
-    combo: () => maxCombo,
+    n: () => formatPlain(notes),
+    combo: () => formatPlain(maxCombo),
   })

@@ -35,6 +35,16 @@ describe('the falling-notes canvas in the pseudo-language', () => {
     ['with no song', { songNotes: () => [] }, 1],
     ['before a run', { gameState: () => 'idle' }, 3],
     ['in a run with a combo', { combo: () => 12, notesMissed: () => 3 }, 6],
+    [
+      'in a run of more than ten thousand notes',
+      {
+        score: () => 1_240_000,
+        combo: () => 12_400,
+        totalNotes: () => 22_700,
+        notesMissed: () => 10_300,
+      },
+      6,
+    ],
     ['counting in', { gameState: () => 'countdown' }, 6],
     ['paused', { gameState: () => 'paused' }, 6],
   ])('draws nothing in plain English %s', (_, over, count) => {

@@ -22,6 +22,7 @@ import launchStyles from '@/features/piano-night/PianoNightLaunch.module.css'
 import { PIANO_NIGHT_PATH } from '@/features/piano-night/route'
 import { useLibraryMelodySelection } from '@/features/practice/useLibraryMelodySelection'
 import { PLAYBACK_MODE_ONCE, PLAYBACK_MODE_REPEAT, } from '@/features/tabs/constants'
+import { percentSign } from '@/lib/i18n/format'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { useFileDropZone } from '@/lib/use-file-drop-zone'
 import { useMidiSongPicker } from '@/lib/use-midi-song-picker'
@@ -226,7 +227,10 @@ export function PianoPage(props: PianoPageProps) {
             aria-label={RUN_SCORE.name}
           >
             <span class="fn-score-corner-title">{RUN_SCORE.complete}</span>
-            <span class="fn-score-corner-pct">{pct()}%</span>
+            <span class="fn-score-corner-pct">
+              {pct()}
+              {percentSign()}
+            </span>
             <span class="fn-score-corner-grade">{runGrade(pct())}</span>
             <span class="fn-score-corner-detail">
               {runFacts(fallingNotes.totalNotes(), fallingNotes.maxCombo())}
