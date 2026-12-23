@@ -14,8 +14,11 @@
 // point to point, with a shortest path along the silver in between, and painted
 // over with LaMa (Apache 2.0). The people were cut out of the result with
 // IS-Net (isnet-general-use from rembg), and where that had missed a hand or
-// kept some sky, mended with strokes and a graph cut. All of them were looked at
-// one by one. A portrait that is new, or was drawn again (its fingerprint in
+// kept some sky, mended with strokes and a graph cut. What was left of a strand
+// beside them was sieved out: lines that no hair and no microphone hangs on. The
+// tenor lost his cloth and the hand that waves it, because with a dark sleeve in
+// a dark sky they hung in the air over him. All of them were looked at one by
+// one. A portrait that is new, or was drawn again (its fingerprint in
 // scripts/faces/made-for.json is another then), works without the two files:
 // all of it counts as its person.
 
