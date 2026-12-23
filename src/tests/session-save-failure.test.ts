@@ -37,7 +37,7 @@ vi.mock('@/stores/notifications-store', () => ({
   showNotification: mocks.showNotification,
 }))
 
-import { saveSessionRecord, SESSION_SAVE_FAILURE_CHANNEL, SESSION_SAVE_FAILURE_MESSAGE, } from '@/db/services/session-service'
+import { saveSessionRecord, SESSION_SAVE_FAILURE_CHANNEL, } from '@/db/services/session-service'
 
 const payload = {
   melodyName: 'Challenge: Held Note',
@@ -64,7 +64,7 @@ describe('saveSessionRecord', () => {
     expect(saved).toBeNull()
     expect(mocks.showNotification).toHaveBeenCalledTimes(1)
     expect(mocks.showNotification).toHaveBeenCalledWith(
-      SESSION_SAVE_FAILURE_MESSAGE,
+      'Your run was scored, but it could not be saved to your account. Check your connection and try another run.',
       'warning',
       { channel: SESSION_SAVE_FAILURE_CHANNEL },
     )
