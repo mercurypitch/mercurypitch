@@ -56,12 +56,29 @@ describe('the show after a song', () => {
     const shells = [0, 45, 50, 69, 70, 80, 90, 99, 100].map(
       (score) => plan(score).shells.length,
     )
-    expect(shells).toEqual([0, 0, 1, 1, 3, 4, 8, 8, 10])
-    // And after all the notes the voice lets go a second time.
-    const again = [0, 90, 99, 100].map(
-      (score) => programmeFor('score', score).again !== undefined,
+    expect(shells).toEqual([0, 0, 1, 1, 4, 4, 8, 8, 10])
+    const gold = [70, 80, 90, 100].map(
+      (score) =>
+        plan(score).shells.filter(({ shell }) => shell.kind === 'willow')
+          .length,
     )
-    expect(again).toEqual([false, false, false, true])
+    expect(gold).toEqual([0, 1, 2, 4])
+    // And after all the notes the voice lets go again, right away and later.
+    const again = [0, 90, 99, 100].map(
+      (score) => (programmeFor('score', score).again ?? []).length,
+    )
+    expect(again).toEqual([0, 0, 0, 2])
+  })
+
+  it('looks different from song to song', () => {
+    const seeds = Array.from({ length: 24 }, (_, n) => (n + 0.5) / 24)
+    const shows = seeds.map((seed) => plan(94, 'score', FACES, seed))
+    // Either side may begin, and the closest portrait still comes first.
+    const sides = shows.map(({ faces }) => faces[0].spot.x < TV.orb.x)
+    expect(new Set(sides).size).toBe(2)
+    for (const show of shows) expect(namesOf(show)).toEqual(FACES.slice(0, 4))
+    const first = shows.map(({ shells }) => shells[0].shell.groups[0].color)
+    expect(new Set(first).size).toBe(4)
   })
 
   it('brings two portraits for every score, and four for a great one', () => {
@@ -76,7 +93,11 @@ describe('the show after a song', () => {
       const lit = shells.find(({ opensAt }) => opensAt === face.from)
       expect(lit).toBeDefined()
       if (lit === undefined) continue
-      expect(Math.abs(lit.shell.x - face.spot.x)).toBeLessThan(0.05)
+      // A gold one hangs down beside the head, not out of the hair.
+      const beside = Math.abs(lit.shell.x - face.spot.x)
+      const isGold = lit.shell.kind === 'willow'
+      expect(beside).toBeGreaterThan(isGold ? 0.06 : -1)
+      expect(beside).toBeLessThan(isGold ? 0.08 : 0.05)
       // In free air: scripts/melt-faces.test.mjs measures it on everybody.
       expect(lit.shell.y).toBeLessThan(face.spot.hair - CLEAR)
     }
@@ -129,10 +150,10 @@ describe('the show after a song', () => {
 
   it('never leaves you without anything new for two seconds', () => {
     for (const score of [94, 100]) {
-      const { again } = programmeFor('score', score)
+      const { again = [] } = programmeFor('score', score)
       const opens = plan(score).shells.map(({ opensAt }) => opensAt)
-      const voice = again === undefined ? [] : [COUNT_SEC + again]
-      const at = [COUNT_SEC, ...opens, ...voice].sort((a, b) => a - b)
+      const voice = [0, ...again].map((after) => COUNT_SEC + after)
+      const at = [...opens, ...voice].sort((a, b) => a - b)
       const waits = at.slice(1).map((next, n) => next - at[n])
       expect(Math.max(...waits)).toBeLessThan(2)
     }

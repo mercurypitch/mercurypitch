@@ -178,13 +178,17 @@ function clearRing(
   ctx.globalCompositeOperation = 'lighter'
 }
 
-/** How much further the stars get the second time, and their light: gold has
- * had its turn. */
+/** How much further the stars get when they fly again. */
 const FURTHER = 1.25
+/** Their light then: silver right behind the gold, and blue when that has had
+ * its turn. */
+const SILVER: StarLight = { color: LIGHT.white, later: LIGHT.cream, bright: 1 }
 const WHITE: StarLight = { color: LIGHT.white, later: LIGHT.blue, bright: 1 }
+/** Until then, in seconds after the number lands, the sky is gold. */
+const GOLD_SEC = 2
 
 /** The voice lets go of its stars when the number lands, and after all the
- * notes once more. */
+ * notes some more times. */
 function releasesOf({
   show,
   orb,
@@ -194,16 +198,17 @@ function releasesOf({
 }: Stage): PlannedShell[] {
   if (orb === null || show.score < VOICE_FROM) return []
   const first = scatterShell({ ...orb, size: orb.width }, stars, seed)
-  const releases = [{ opensAt: COUNT_SEC, shell: first }]
-  if (programme.again === undefined) return releases
   const size = orb.width * FURTHER
-  const white = stars.map(({ x, y }) => ({
-    x: x / FURTHER,
-    y: y / FURTHER,
-    light: WHITE,
-  }))
-  const second = scatterShell({ ...orb, size }, white, seed / 2)
-  return [...releases, { opensAt: COUNT_SEC + programme.again, shell: second }]
+  const again = (programme.again ?? []).map((at, n) => {
+    const flying = stars.map(({ x, y }) => ({
+      x: x / FURTHER,
+      y: y / FURTHER,
+      light: at < GOLD_SEC ? SILVER : WHITE,
+    }))
+    const shell = scatterShell({ ...orb, size }, flying, seed / (n + 2))
+    return { opensAt: COUNT_SEC + at, shell }
+  })
+  return [{ opensAt: COUNT_SEC, shell: first }, ...again]
 }
 
 // ── The show ─────────────────────────────────────────────────
@@ -231,9 +236,9 @@ function raise(
   const beside = plan.shells.filter((shell) => !isBehind(shell))
   const around = releases.concat(plan.shells.filter(isBehind))
   const isGold = stage.stars.some(({ light }) => light === HIT)
-  const voice = releases.map(({ opensAt }, n) => ({
+  const voice = releases.map(({ opensAt }) => ({
     from: opensAt,
-    color: isGold && n === 0 ? LIGHT.gold : LIGHT.blue,
+    color: isGold && opensAt < COUNT_SEC + GOLD_SEC ? LIGHT.gold : LIGHT.blue,
   }))
   // From the back to the front.
   const ring = hangRing(host, stage)
