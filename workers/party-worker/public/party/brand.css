@@ -341,10 +341,10 @@
   transition: opacity 0.8s ease-out;
   background: radial-gradient(
     closest-side,
-    rgba(44, 17, 4, 0.84),
-    rgba(44, 17, 4, 0.76) 42%,
-    rgba(48, 19, 5, 0.52) 64%,
-    rgba(52, 21, 6, 0.2) 84%,
+    rgba(40, 15, 4, 0.88),
+    rgba(42, 16, 4, 0.84) 46%,
+    rgba(46, 18, 5, 0.64) 67%,
+    rgba(52, 21, 6, 0.26) 86%,
     rgba(56, 23, 6, 0)
   );
 }
@@ -374,9 +374,13 @@
 .orb.is-top .orb-value {
   animation: orb-pop 0.55s ease-out;
 }
+/* Three digits, and gold on gold: a little smaller, they stay in the dark. */
+.orb.is-full .orb-value {
+  font-size: 0.285em;
+}
 .orb.is-full .orb-value,
 .orb.is-full .orb-value span {
-  color: #ffd98a;
+  color: #ffe09a;
 }
 @keyframes orb-pop {
   0%,
