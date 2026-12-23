@@ -207,6 +207,17 @@ describe('songs of our own', () => {
       { t: 'result', req: 4, ok: false, error: 'no_song' },
     ])
   })
+
+  it('are in the phone’s queue by the time it hears that they are', async () => {
+    const party = await openRoom()
+    const ana = await party.guest('Ana')
+    await party.say(ana, { t: 'addExample', songId: 'josephine', req: 1 })
+    const heard = ana.sent.findIndex(({ t }) => t === 'result')
+    const before = ana.sent.slice(0, heard).findLast(({ t }) => t === 'state')
+    expect(before).toMatchObject({
+      s: { current: { media: { kind: 'example', id: 'josephine' } } },
+    })
+  })
 })
 
 describe('limits on one phone', () => {
