@@ -257,6 +257,10 @@ jobs:
             node scripts/assert-no-portable-console.mjs "$ANDROID_ASSETS_DIR" --store-binary
           fi
         fi
+      # The bundle Google Play gets, once Gradle has packed it: the permissions
+      # and SDKs its libraries brought, and 16 KB memory pages. An answer in
+      # Play's forms rests on each.
+      verify-release-bundle: node apps/mercurypitch/scripts/assert-release-bundle.mjs "$RELEASE_AAB"
       # The Karaoke room's six example stems, pinned by sha256 in the script,
       # fetched from r2.dev, whose rate limit stalled every native build on
       # 28 Oct 2026. The cache keys on the pins, so the network is reached
