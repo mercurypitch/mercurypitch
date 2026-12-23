@@ -759,6 +759,8 @@ export const FIRST_PAINT_BUDGETS_KB = {
   'learn/04/watch.html': 25,
   'learn/08/watch.html': 26,
   'learn/09/watch.html': 25,
+  // The voice-care film's page (kit/voice-care.ts), built like them.
+  'learn/voice-care.html': 20,
 
   // The main app, and the crawlable doors that are the main app. Measured
   // 4669. It is eager by design today, so this is a ceiling on growth rather
@@ -975,6 +977,7 @@ export const FIRST_PAINT_CSS_BUDGETS_KB = {
   'learn/04/watch.html': 45,
   'learn/08/watch.html': 45,
   'learn/09/watch.html': 45,
+  'learn/voice-care.html': 45,
 
   // The main app and the crawlable doors that are the main app. Measured
   // 1009, of which 871 is the single `index` sheet that src/index.tsx

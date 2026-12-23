@@ -300,7 +300,9 @@ Decided on 22 October 2026 (§13 item 3): a crawlable index of the series, which
   `/learn/NN/watch` (`src/features/lessons/kit/watch-pages.ts`), held back
   with its lesson, and the lesson's hero links it. Not built yet: a `Clip`
   per chapter (it needs `?t=` deep links) and the transcript in the
-  structured data. The plan as first written:
+  structured data. The voice-care film, which belongs to no lesson, has the
+  same kind of page at `/learn/voice-care` (`voice-care/README.md`), linked
+  from every film's player. The plan as first written:
   - One page per episode, for example `/learn/01/watch`: the self-hosted MP4
     from R2 as the main content, the transcript (the VTT already exists), the
     chapters as seek links, and a link to the interactive lesson.

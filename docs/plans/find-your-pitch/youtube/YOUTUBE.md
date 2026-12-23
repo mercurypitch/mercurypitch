@@ -11,6 +11,12 @@ for open decisions, CURRICULUM for hooks, each lesson's FACTS.md for claims). Ev
 title, description or thumbnail below is in that lesson's FACTS.md; the FACTS line is given where
 it matters.
 
+**Since 23 December 2026 the texts to paste are kept with the owner's social media files, outside this repo:** every video of
+Season 1 with its titles, description, chapters, tags, pinned comment, cards, end screen and thumbnail, on one page with
+Copy buttons, plus the voice-care film's. Where the two differ, those are newer: they use the films now on R2, name Merc
+and Tavi (owner decision 12), and mark MercuryPitch's links with `utm_source=youtube`, which `src/lib/acquisition.ts`
+records (owner decision 13). This guide stays the source for the channel's setup, the Shorts ideas and the reasons.
+
 ## Files in this folder
 
 | File                                                   | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |

@@ -107,34 +107,40 @@
   </url>
   <url>
     <loc>https://mercurypitch.com/learn/01</loc>
-    <lastmod>2026-11-07</lastmod>
+    <lastmod>2026-12-23</lastmod>
   </url>
   <url>
     <loc>https://mercurypitch.com/learn/02</loc>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-12-23</lastmod>
   </url>
   <url>
     <loc>https://mercurypitch.com/learn/03</loc>
-    <lastmod>2026-11-08</lastmod>
+    <lastmod>2026-12-23</lastmod>
   </url>
   <url>
     <loc>https://mercurypitch.com/learn/04</loc>
-    <lastmod>2026-11-18</lastmod>
+    <lastmod>2026-12-23</lastmod>
   </url>
   <url>
     <loc>https://mercurypitch.com/learn/01/watch</loc>
-    <lastmod>2026-11-07</lastmod>
+    <lastmod>2026-12-23</lastmod>
   </url>
   <url>
     <loc>https://mercurypitch.com/learn/02/watch</loc>
-    <lastmod>2026-11-07</lastmod>
+    <lastmod>2026-12-23</lastmod>
   </url>
   <url>
     <loc>https://mercurypitch.com/learn/03/watch</loc>
-    <lastmod>2026-11-08</lastmod>
+    <lastmod>2026-12-23</lastmod>
   </url>
   <url>
     <loc>https://mercurypitch.com/learn/04/watch</loc>
-    <lastmod>2026-11-08</lastmod>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <!-- The voice-care film, which every lesson's film links to: no lesson, so
+       no state holds it back. -->
+  <url>
+    <loc>https://mercurypitch.com/learn/voice-care</loc>
+    <lastmod>2026-12-23</lastmod>
   </url>
 </urlset>

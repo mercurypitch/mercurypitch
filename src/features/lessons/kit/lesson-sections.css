@@ -376,6 +376,39 @@
   background: rgba(13, 17, 23, 0.78);
   color: #f4f8fd;
 }
+/* the way to the voice-care film, a line under every film's player
+   (kit/voice-care.ts): with the player in the grid's first column, so a phone
+   meets it before the chapters. The chapters' card spans both rows, and what
+   it is taller by goes below the line, never between the line and the film. */
+.care-note {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  border-bottom: 1px solid var(--hair);
+  color: var(--ink-2);
+  font-size: var(--fs-16);
+}
+.care-note .ico {
+  color: var(--aqua);
+  translate: 0 3px;
+}
+.care-note a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.care-note small {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.player-grid:has(> .care-note) {
+  grid-template-rows: auto 1fr;
+  row-gap: 6px;
+}
+.player-grid:has(> .care-note) > .chap-card {
+  grid-area: 1 / 2 / span 2;
+}
 .big-play {
   position: absolute;
   inset: 0;
@@ -590,6 +623,10 @@
 @media (max-width: 900px) {
   .player-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .player-grid:has(> .care-note) > .chap-card {
+    grid-area: auto;
+    margin-top: 14px;
   }
 }
 @media (max-width: 560px) {

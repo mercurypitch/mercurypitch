@@ -19,6 +19,7 @@
 // no sources needs, and kit/episode.ts shows it once the module runs;
 // taking `hidden` off the section and its link in learn/NN.html (and
 // numbering Explorer III) then paints it from the first frame instead.
+// Both pages have the voice-care film's line under the player (voice-care.ts).
 //
 // The MP4s live on R2 (docs/plans/find-your-pitch/MASTER-PLAN.md § 12
 // item 7), on media.mercurypitch.com, the bucket's custom domain. Their host

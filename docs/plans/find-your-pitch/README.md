@@ -47,6 +47,7 @@ Start with [MASTER-PLAN.md](MASTER-PLAN.md).
 | [lessons/27-sevenths-inversions/](lessons/27-sevenths-inversions/)       | Lesson 27, Season 2, plan only: research notes and article plan                                                                                                |
 | [lessons/28-cadences-form/](lessons/28-cadences-form/)                   | Lesson 28, Season 2, plan only: research notes and article plan                                                                                                |
 | [research/](research/)                                                   | The seven Phase 0 research reports and the stats-site snippets                                                                                                 |
+| [voice-care/](voice-care/)                                               | The voice-care film, "Look after your voice", which every lesson's film leads to: where it is, its lines and their facts, its captions and chapters            |
 | [youtube/](youtube/)                                                     | The YouTube upload guide for Lessons 1 and 2 (YOUTUBE.md), packaging for the trailer and Lessons 3 to 14, the thumbnails, end-screen maps and paste-ready text |
 
 Each lesson's documents are kept in its folder under `lessons/`; a filmed lesson's LEDGER follows
