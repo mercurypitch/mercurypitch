@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ARC, arcStars, CORONA_REACH, coronaStars, HIT } from './voice-corona'
+import { ARC, arcStars, breathsOf, CORONA_REACH, coronaStars, HIT, } from './voice-corona'
 import type { PrintPoint } from './voice-print'
 import { PRINT_POINTS } from './voice-print'
 
@@ -65,6 +65,27 @@ describe('the corona of a voice', () => {
     expect(stars.slice(0, 2).map(({ phrase }) => phrase)).toEqual([2, 2])
     expect(stars[2].phrase).toBe(PRINT_POINTS - 6)
     expect(stars[stars.length - 1].phrase).toBe(PRINT_POINTS - 6)
+  })
+
+  it('has one more line over every breath, and one over the top', () => {
+    // Three phrases, and a crumb in the second breath.
+    const phrases = [0, 39, 61, 119, 151, PRINT_POINTS - 1]
+    const stars = coronaStars(
+      line(() => 60).filter(
+        (_, n) => (n < 40 || n > 60) && (n < 120 || n > 150 || n === 135),
+      ),
+    )
+    const at = phrases.map((n) => (n + 0.5) / PRINT_POINTS)
+    expect(breathsOf(stars).map((ends) => ends.map((star) => star.at))).toEqual(
+      [
+        [at[5], at[0]],
+        [at[1], at[2]],
+        [at[3], at[4]],
+      ],
+    )
+    // A song in one breath has only the one over the top.
+    expect(breathsOf(coronaStars(line(() => 60)))).toHaveLength(1)
+    expect(breathsOf([])).toEqual([])
   })
 
   it('thins a line out to its ends, even where they hold a long note', () => {
