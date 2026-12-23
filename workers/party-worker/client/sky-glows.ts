@@ -45,10 +45,9 @@ interface Glow {
   shine(age: number): number
 }
 
-/** A voice that lets go of its stars, once or twice, round the orb. */
+/** A voice that lets go of its stars, round the orb. */
 interface Release {
-  orb: OrbPlace | null
-  at: readonly number[]
+  from: number
   color: Rgb
 }
 
@@ -56,7 +55,7 @@ interface Release {
 export function hangGlows(
   host: HTMLElement,
   shells: readonly PlannedShell[],
-  { orb, at, color }: Release,
+  { orb, releases }: { orb: OrbPlace | null; releases: readonly Release[] },
   tall: number,
 ): Layer {
   const glows: Glow[] = shells.map(({ opensAt, shell }) => ({
@@ -68,7 +67,7 @@ export function hangGlows(
     shine: airShine,
   }))
   if (orb !== null)
-    for (const from of at) {
+    for (const { from, color } of releases) {
       const { x, y, width } = orb
       const round = { from, x, y, shine: voiceShine }
       glows.push(

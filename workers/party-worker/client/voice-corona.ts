@@ -324,6 +324,45 @@ export const paintRing: PaintStars = (sky, stars, from, to) => {
   }
 }
 
+/** How strong the line is that goes on where the voice took a breath. */
+const BREATH = 0.3
+
+/** The way round the orb from one star to the next, however far that is. */
+function paintBreath(
+  { ctx, scale }: Sky,
+  ends: readonly [from: CoronaStar, to: CoronaStar],
+): void {
+  const [from, to] = ends.map(({ x, y }) => ({
+    turn: Math.atan2(y, x),
+    out: Math.sqrt(x * x + y * y),
+  }))
+  const way = (to.turn - from.turn + 4 * Math.PI) % (2 * Math.PI)
+  const steps = Math.ceil(way / 0.03)
+  ctx.beginPath()
+  for (let n = 0; n <= steps; n += 1) {
+    const share = n / steps
+    const turn = from.turn + way * share
+    const out = from.out + (to.out - from.out) * ease(0, 1, share)
+    ctx.lineTo(Math.cos(turn) * out * scale, Math.sin(turn) * out * scale)
+  }
+  ctx.lineCap = 'round'
+  ctx.lineWidth = Math.max(1, 0.0046 * scale)
+  ctx.strokeStyle = `rgba(${ends[0].light.line},${BREATH})`
+  ctx.stroke()
+}
+
+/** Round an orb, for all the notes: one ring without a gap. A finer line goes
+ * on over every breath, and at last over the top to where it began. */
+export const paintWholeRing: PaintStars = (sky, stars, from, to) => {
+  for (let n = from; n < to; n += 1) {
+    const { joined, phrase } = stars[n]
+    if (n > 0 && !(joined && phrase >= PHRASE))
+      paintBreath(sky, [stars[n - 1], stars[n]])
+  }
+  if (to === stars.length && to > 0) paintBreath(sky, [stars[to - 1], stars[0]])
+  paintRing(sky, stars, from, to)
+}
+
 /** Over a portrait. The sky's scale is its height, and its middle the head's.
  */
 export const paintArc: PaintStars = (sky, stars, from, to) => {
