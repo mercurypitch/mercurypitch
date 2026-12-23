@@ -5,23 +5,17 @@
 - [Karaoke party next steps](karaoke-party-next-steps.md) (19 Dec, morning): Karaoke Night tie-in, native TV apps, the impact and effort ranking.
 - [Karaoke party licensing and publishing](karaoke-party-licensing.md) (19 Dec, evening): the research report behind every licence and YouTube point below, with sources.
 
-## Where it stands
+## Where it stands (23 Dec 2026)
 
-The party works end to end in two TV browsers that maff tested on 19 Dec: an LG C2 (webOS) and a Samsung Tizen TV.
+The party runs on the home network, on this branch. Nothing is deployed and nothing is merged. YouTube songs were tried on maff's LG C2 (webOS) and Samsung (Tizen) on 19 Dec. Everything added since has only been tried in browsers on the PC, Chromium 87 (the C2's age) and 68 among them: see [What to try on the TVs](#what-to-try-on-the-tvs).
 
-- The TV shows two QR codes: one makes you the host, the other lets guests in.
-- Guests paste YouTube links. The queue runs in fair rounds, so a newcomer sings before anyone's third song.
-- The TV has pills under the video: Pause/Play, Skip (press twice), Full screen. The remote's keys and a TV pointer both work them.
-- The host's phone pauses, skips, removes songs, moves a song to play next, and ends the party.
-- A video whose owner blocks embedding (YouTube error 150) is skipped, and the TV says why.
-
-Added on 19 Dec, evening:
-
-- **The last song is never a dead end.** Skipping the only song used to drop the TV back to its join screen with nothing to press. Every song that leaves the stage now goes to a Played list (newest first, 20 songs).
-  - The TV's empty stage shows a "Sing again" pill with the song's title. OK or a click puts it back on stage.
-  - Phones show the Played list. The host can bring back any song, a guest their own.
-- **The host reorders the queue** with up and down buttons on each row. The host's order holds when new songs arrive. "Play next" still jumps a song to the front.
-- **Two YouTube rules met:** the TV pauses the party when its page is hidden, and the player's corners are no longer rounded off.
+- **Getting in:** one QR code. The first phone in hosts, and a host can make anyone else a host. ↓ on the remote shows a host code when it's needed.
+- **Three kinds of song in one queue:** YouTube links, our three example songs, and songs from a guest's phone. Fair rounds, so a newcomer sings before anyone's third song.
+- **Our own songs play on Karaoke Night's Zen stage,** full screen: the pitch lane, the words lit as they are sung, three dots that count a line in, the singer's name at the top.
+- **A guest's song goes straight from the phone to the TV.** Either a song file (`.mpsong`), or, on the app's own address, one tap on a song the app keeps on that phone.
+- **The host** pauses, skips, reorders, removes and ends the party. The TV's remote does the first two, and any singer their own song.
+- **No dead ends:** a video that won't play is skipped with the reason, a song that hasn't arrived lets the next one go first, "Sing again" brings back the last song, and a reloaded TV or phone picks up where it was.
+- **The end** is a set list: who sang what.
 
 ## Next phase (23 Dec 2026)
 
@@ -82,39 +76,69 @@ What an account keeps today (audited 23 Dec): a list. Title, file hash, length a
 
 - **The TV never signs in.** It is often somebody else's TV, and a sign-in would stay on it for 30 days.
 - **The song file comes first** of these, because it works before there is an address and without an account.
-- **The party page never upgrades the app's database.** It opens the version it finds, read-only, and asks the guest to open MercuryPitch once if that version is another one.
+- **The party page never upgrades the app's database.** It opens the version it finds, read-only, and closes it after every read.
 
 ### Slices, in order
 
 Each is tested and committed on its own.
 
-1. **Simplify.** The cuts above, plus the polish list from a fresh look at every screen. Done when both headless checks pass at 1920 and 360 px and nothing on a phone explains itself in a sentence.
-2. **Launch blockers that need nobody.** Debug flag, rate limits, party tests in CI, source link, drafts of terms and privacy.
-3. **An example song on the Zen stage.** One phone picks it, the TV plays it with lane and words, Pause and Skip work. Done when it runs in a current Chrome with sound, and the stage draws in Chromium 87 (the C2's age) and 68.
-4. **A guest's song file,** phone to TV, direct. Done when a song leaves one browser and plays in another with its words, survives a TV reload, and the queue passes over it while its phone is away.
-5. **Songs on this phone, then Drive.** Runs on the app's address, so locally behind the app's dev server until maff picks one.
+1. **Simplify.** Done. The cuts above, plus the polish list from a fresh look at every screen.
+2. **Launch blockers that need nobody.** Done. Debug flag, rate limits, party tests in CI, source link, drafts of terms and privacy.
+3. **An example song on the Zen stage.** Done. It plays with sound in Chrome, and the stage draws at 50 to 60 frames a second in Chromium 87 and 68 on the PC.
+4. **A guest's song file,** phone to TV, direct. Done. It survives a TV reload, and the queue passes over it while its phone is away.
+5. **Songs on this phone.** Done, on the app's address. One tap took 4 seconds on the PC, packing included. Songs in the owner's Drive come next.
 6. **The singer's phone as the microphone.** It hears the pitch itself and sends readings, never sound. That gives our songs a trail and a score. Needs HTTPS.
 
 ### Decisions made on 23 Dec
 
-| Decision                                                                                                          | Reason                                                                                                       | What would change it                                |
-| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
-| The phone page stays a small page of the party worker and loads the library reader only when asked (about 180 KB) | It opens at once on a guest's phone. Moving it into the app would make every guest load the app              | Guests turning out to be mostly app users           |
-| Our songs open full screen, YouTube beside the queue                                                              | Nothing forbids covering our own picture, and the lane needs the width. A video's own words read fine at 70% | A TV test where people ask who's next during a song |
-| Songs stay in the TV's memory                                                                                     | A Philips TV allowed 16 MB of storage, the C2 100 MB                                                         | -                                                   |
-| No compatibility code for parties stored by an older build                                                        | Nothing is deployed and a party lives six hours                                                              | The first deploy                                    |
+| Decision                                                                                                                                                                              | Reason                                                                                                                   | What would change it                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| The phone page stays a small page of the party worker. It loads the song reader (35 KB) only where there are songs, and the sound encoder (1.6 MB) only for a song that needs packing | It opens at once on a guest's phone. Moving it into the app would make every guest load the app                          | Guests turning out to be mostly app users                                                |
+| Our songs open full screen with the buttons in the picture's foot, YouTube beside the queue. Each kind remembers what was last chosen                                                 | Nothing forbids covering our own picture, and the lane needs the width. A video's own words read fine at 70%             | A TV test where people ask who's next during a song                                      |
+| In full screen the buttons go 4 seconds after the last key, and any key brings them back                                                                                              | The picture is the point                                                                                                 | -                                                                                        |
+| The TV loads the stage (52 KB) with the first song that needs it                                                                                                                      | A party of YouTube links never pays for it                                                                               | -                                                                                        |
+| Songs stay in the TV's memory, 96 MB at most, the sung ones going first. A song over 90 MB is refused                                                                                 | A Philips TV allowed 16 MB of storage, the C2 100 MB. A 4-minute song is 6 MB                                            | A TV that runs out of memory                                                             |
+| Phone to TV is direct, with Cloudflare's address server and no relay                                                                                                                  | The rule in device-sync.md. Our privacy text already names Cloudflare, so no second company learns anything              | -                                                                                        |
+| A phone says which songs it can send, so a song is here, on its way, or missing. Three tries, then again with the next singer or on "Try again"                                       | With two tabs open, one of them saying "I don't have it" would have dropped a good song                                  | -                                                                                        |
+| The party page reads the app's database without the app's own code, read-only, at whatever version it finds                                                                           | That code migrates and seeds what it opens, and weighs 150 KB. A guest who never used the app gets no empty database     | A schema change to the four tables it reads. Its test runs against the app's real schema |
+| Everything the party serves is under `/party/`, with `/tv`, `/P/…` and `/H/…` as its only other addresses                                                                             | So it can share an address with the app                                                                                  | -                                                                                        |
+| The app's offline worker leaves those addresses alone                                                                                                                                 | It answers every page of its site from its cache, so a guest who has the app would have scanned the code and got the app | -                                                                                        |
+| Limits: 10 new parties and 120 joins a minute per address, 30 guests, 3 waiting songs each, 40 in the queue, 40 messages in 10 seconds per screen                                     | A flat full of phones shares one address. The rest is well above a real party                                            | Real numbers after launch                                                                |
+| Terms and privacy are the party's own two pages, on top of the site's documents                                                                                                       | The party stores less and differently, and YouTube wants its links in there                                              | A lawyer                                                                                 |
+| YouTube titles are only cut to fit, never cleaned up                                                                                                                                  | Their rules forbid altering them                                                                                         | -                                                                                        |
+| On TV engines that space Inter wrongly (Chromium 68), the TV's own typeface is used                                                                                                   | Letters overlapped                                                                                                       | -                                                                                        |
+| No compatibility code for parties stored by an older build                                                                                                                            | Nothing is deployed and a party lives six hours                                                                          | The first deploy                                                                         |
+
+## What to try on the TVs
+
+On the PC all of this works. These are the things only a real TV can answer, in the order that saves the most time. `/party/check?debug=1` and `/tv?debug=1` are for testing only.
+
+| #   | Do                                                                        | What should happen                                                                                                                                                              |
+| --- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | On each TV open `/party/check?debug=1` and press OK                       | "Sound from the web", "Sound from memory" and "Direct connection" all say "works". If one doesn't, songs from phones won't play on that TV, and the page says which part failed |
+| 2   | Open `/tv?debug=1`, scan the code, add an example song, press OK          | The browser's bars go. The intro calls your name. The Zen stage fills the screen, three dots count you in, and the words light up in time with the voice                        |
+| 3   | Leave the remote alone, then press ↑                                      | The buttons go after 4 seconds. ↑ brings the queue beside the stage, ↑ again the full screen. In full screen, Back shows the queue instead of leaving the page                  |
+| 4   | Queue a YouTube link, one of our songs, another link                      | Each starts with sound, one after the other                                                                                                                                     |
+| 5   | On the phone: MercuryPitch, "Your own song file", an `.mpsong` from Drive | "Sending to the TV" with a percentage, then it plays with its words and lane. Reload the TV page in the middle: it fetches the song again                                       |
+| 6   | Let one of our songs play to the end without touching anything            | No screensaver. If one appears, try again with `/tv?awake=2`                                                                                                                    |
+| 7   | Skip two songs, then look at Played on the phone                          | The newest first. "Sing again" puts one back in the queue                                                                                                                       |
+| 8   | As host, open a row in the queue and move the song up                     | The TV's list follows at once                                                                                                                                                   |
+| 9   | Samsung: press the arrow keys                                             | Either they work as on the LG, or they move the pointer and the buttons do it all. The player log on the host's phone shows which                                               |
+| 10  | In the lobby press ↓                                                      | The host's code, and back by itself                                                                                                                                             |
+| 11  | End the party from the phone                                              | "Good night" with the set list on both                                                                                                                                          |
 
 ## Before a public launch
 
 These block a launch. Each is small.
 
-1. **Terms and a privacy policy.** YouTube requires both, with a link to YouTube's Terms of Service and Google's Privacy Policy. They must say what the app stores (a party code, guest names, the queue) and when it goes (1 minute after the party ends, or after 6 idle hours, as the worker already does). Hosts and guests should see them before adding a song.
-2. **The spike's logging goes behind a flag.** The TV currently reports its player state every 2 seconds, plus every key, pointer move and click, to the host's log panel. That stays for testing as `?debug=1`, and goes away otherwise.
-3. **A short address for the TV.** Typing on a TV remote is slow, so the TV page needs something like `mercurypitch.com/tv`. maff decides the domain.
-4. **Rate limits.** Party creation per IP address, link lookups per guest and socket messages per second. Codes are 8 characters from 32 symbols, so guessing a party code isn't practical.
-5. **A source link.** The code is AGPL, which asks a network service to offer its source. A "Source code" link on the phone page covers it.
-6. **Deployment.** The party worker deploys on its own (Cloudflare Workers and Durable Objects). First a dev deploy, both TVs tested against it, then production. Free-tier limits and costs at 10k and 1M users are in the 17 Dec report: [Karaoke party mode on TVs](karaoke-party-tv-research.md).
-7. **CI.** No workflow runs the party tests (`pnpm test:party`) yet. Add them.
+1. **Terms and a privacy policy.** Drafted: `/party/terms` and `/party/privacy`, linked from the name screen and the TV's lobby. They need maff's approval, the promise to delete within seven days of a request included.
+2. **The spike's logging behind a flag.** Done: only with `?debug=1`.
+3. **A short address for the TV.** Open: maff decides. On the app's own domain (`mercurypitch.com/tv`), guests' songs from the app show up by themselves. On any other, they pick a song file.
+   - If it is the app's domain, the offline worker's new rule must reach people's phones first, so it goes out in an app release before the party does.
+4. **Rate limits.** Done. Codes are 8 characters from 32 symbols, so guessing one isn't practical.
+5. **A source link.** Done, on the phone page.
+6. **Deployment.** Open. The party worker deploys on its own (Cloudflare Workers and Durable Objects). First a dev deploy, both TVs tested against it, then production. HTTPS also brings Paste in one tap, the wake lock and the microphone. Free-tier limits and costs at 10k and 1M users are in the 17 Dec report: [Karaoke party mode on TVs](karaoke-party-tv-research.md).
+7. **CI.** Done: the PR gate runs the party's types, tests and page build.
 
 ## YouTube rules that shape the product
 
@@ -122,7 +146,7 @@ From the report. These hold for the browser version and any store app.
 
 | Rule                                           | Status                                                                                                                                                      |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Nothing drawn over the player                  | Done: the pills have their own row                                                                                                                          |
+| Nothing drawn over the player                  | Done: the pills have their own row. Only our own stage has them in the picture                                                                              |
 | No part of the player hidden, corners included | Done on 19 Dec                                                                                                                                              |
 | No play while nobody can see it                | Done on 19 Dec: a hidden TV page pauses the party                                                                                                           |
 | HTTPS Referer on every embed                   | Done for browsers. Store apps must set it in their WebView                                                                                                  |
@@ -152,10 +176,10 @@ YouTube made TV queueing a Premium feature on 16 Dec 2026, so the pitch should l
 **Karaoke night on your TV, songs from everyone's phone**
 
 1. On the TV, open the web browser and go to **mercurypitch.com/tv** (address to be decided). On a Samsung TV, turn on the browser setting that hides its toolbar, so the stage fills the screen.
-2. Scan the host code with your phone. You run the party from there.
-3. Friends scan the other code, or type the party code shown on the TV.
-4. Everyone pastes YouTube links. Tip: search YouTube for the song name plus "karaoke" to find versions with lyrics on screen.
-5. Press OK on the remote to start the first song. The buttons under the video pause, skip and fill the screen. The host's phone does the same, and moves songs up and down the queue.
+2. Scan the code with your phone and type your name. The first phone in runs the party.
+3. Friends scan the same code, or type the party code under it.
+4. Everyone adds songs. Paste a YouTube link: the song's name plus "karaoke" finds versions with the words on screen. Or open MercuryPitch: our example songs, and your own.
+5. Press OK on the remote to start the first song. OK pauses, → twice skips, ↑ switches between the queue and the whole screen. The host's phone does the same, and moves songs up and down the queue.
 
 When the queue runs out, the TV offers the last song again. Press OK, or add another.
 
@@ -163,14 +187,14 @@ When the queue runs out, the TV offers the last song again. Press OK, or add ano
 
 **Music:** maff's own song, uploaded to maff's channel as a separate karaoke version (backing track plus lyrics). Before the song is registered with a distributor's Content ID, put the channel on its allowlist, or Content ID will claim the demo. Every title visible in the queue should be maff's own songs or public-domain songs too, since the queue rail is in shot.
 
-| Time       | Picture                                                     | On-screen text                             |
-| ---------- | ----------------------------------------------------------- | ------------------------------------------ |
-| 0 to 3 s   | The TV's join screen, two QR codes                          | Your TV is the stage                       |
-| 3 to 8 s   | A phone scans the host code                                 | You're the host                            |
-| 8 to 15 s  | Two friends scan and paste links. The queue fills on the TV | Everyone adds songs                        |
-| 15 to 25 s | maff's karaoke video plays. People sing                     | Fair turns, so nobody sings three in a row |
-| 25 to 31 s | The host moves a song up. Skip on the TV                    | Run it from your phone                     |
-| 31 to 38 s | End card with the address                                   | Free and open source                       |
+| Time       | Picture                                                   | On-screen text                             |
+| ---------- | --------------------------------------------------------- | ------------------------------------------ |
+| 0 to 3 s   | The TV's lobby with its code                              | Your TV is the stage                       |
+| 3 to 8 s   | A phone scans it, a name appears on the TV                | First in runs the party                    |
+| 8 to 15 s  | Two friends scan and add songs. The queue fills on the TV | Everyone adds songs                        |
+| 15 to 25 s | maff's own song on the Zen stage. People sing             | Fair turns, so nobody sings three in a row |
+| 25 to 31 s | The host moves a song up. Skip on the TV                  | Run it from your phone                     |
+| 31 to 38 s | End card with the address                                 | Free and open source                       |
 
 Film the real app on the LG C2 with screen recordings of the phones. A recording of the real app showing maff's own video should count as promoting the app, which needs no approval from YouTube. Paid ads that show YouTube's player go through YouTube's brand request form first.
 
@@ -192,7 +216,7 @@ Film the real app on the LG C2 with screen recordings of the phones. A recording
 
 ## Decisions for maff
 
-1. The TV address and domain.
-2. Whether I draft the terms and privacy pages next.
-3. When the party worker gets a dev deploy.
-4. Which of maff's songs to upload as the demo's karaoke version.
+1. The TV address. The app's own domain makes "songs on this phone" work, which speaks for it.
+2. When the party worker gets a dev deploy.
+3. Approval of the terms and privacy drafts.
+4. Which of maff's songs to use in the demo.
