@@ -16,9 +16,10 @@ import type { ShotOptions } from '../playwright.shots.config'
 import { readPngFacts } from './contact-sheet'
 import { marasPhone, SHOT_NOW, singTakes } from './fixtures'
 import type { CaptureLayout } from './layout'
-import { serifFaces, wordsAndControls } from './layout'
+import { wordsAndControls } from './layout'
 import type { StandInLog } from './stand-in-api'
 import { installStandInApi } from './stand-in-api'
+import { CLOUD_PRICE, installStandInStore } from './stand-in-store'
 
 /** Every face main.tsx ships; each must be loaded before a capture. */
 const FONT_FACES = [
@@ -27,10 +28,13 @@ const FONT_FACES = [
   '700 1em "Plus Jakarta Sans Variable"',
 ]
 
-type Singer = 'mara' | 'first-run'
+type Singer = 'mara' | 'first-run' | 'first-note-later'
 
 interface ShotFixtures {
-  /** Whose phone this is: Mara's lived-in one, or a fresh install. */
+  /**
+   * Whose phone this is: Mara's lived-in one, a fresh install, or a fresh
+   * install whose singer put the onboarding's first note off.
+   */
   singer: Singer
   standIn: StandInLog
   /** Skips a screen this device drops (the config's `dropped`). */
@@ -41,7 +45,6 @@ const test = base.extend<ShotOptions & ShotFixtures>({
   shotDir: ['', { option: true }],
   safeArea: [{ top: 0, bottom: 0 }, { option: true }],
   dropped: [{}, { option: true }],
-  systemSerif: [null, { option: true }],
   singer: ['mara', { option: true }],
   notDropped: [
     async ({ dropped }, use, info) => {
@@ -86,7 +89,10 @@ const test = base.extend<ShotOptions & ShotFixtures>({
         }
         window.localStorage.setItem('shots:seeded', '1')
       },
-      marasPhone({ firstRun: singer === 'first-run' }).localStorage,
+      marasPhone({
+        firstRun: singer !== 'mara',
+        firstNoteLater: singer === 'first-note-later',
+      }).localStorage,
     )
     await use(page)
     const refused = [...new Set(standIn.refused)]
@@ -183,7 +189,8 @@ async function expectCleanFrame(page: Page): Promise<void> {
     /Nothing uploaded/iu,
     /practis/iu,
     /\bAI\b/u,
-    /could not|couldn't|went wrong|failed|offline|unreachable/iu,
+    // The Cloud offer's own promise, "Plays offline.", is no error.
+    /could not|couldn't|went wrong|failed|(?<!Plays )offline|unreachable/iu,
   ]) {
     expect(text, `visible text must not match ${forbidden}`).not.toMatch(
       forbidden,
@@ -222,11 +229,6 @@ interface Moment {
 interface CaptureOptions {
   /** For a screen that moves on its own. */
   readonly moment?: Moment
-  /**
-   * Where the screen sets type in the Ear Lab's serif: its face is read,
-   * recorded in the layout file and held to the project's `systemSerif`.
-   */
-  readonly serif?: string
 }
 
 async function capture(
@@ -235,7 +237,7 @@ async function capture(
   shotDir: string,
   name: string,
   landmark: Locator,
-  { moment, serif }: CaptureOptions = {},
+  { moment }: CaptureOptions = {},
 ): Promise<void> {
   expect(
     await page.evaluate(
@@ -309,41 +311,18 @@ async function capture(
     colorType: 2,
     hasTransparency: false,
   })
-  let serifFact: CaptureLayout['serif']
-  if (serif !== undefined) {
-    const expected =
-      (info.project.use as Partial<ShotOptions>).systemSerif ?? null
-    const drawn = await serifFaces(page, serif)
-    serifFact = { ...drawn, expected }
-    if (expected === null) {
-      // Iowan Old Style is Apple's: this machine cannot draw it, and no
-      // other face is passed off as it. The capture says what it used.
-      info.annotations.push({
-        type: 'serif',
-        description: `"${drawn.text}" is drawn in ${drawn.faces.join(', ')}, not Iowan Old Style, which only Apple ships`,
-      })
-      console.log(
-        `    ${info.project.name} ${name}: the Ear Lab serif is drawn in ${drawn.faces.join(', ')} here, not Iowan Old Style (Apple only)`,
-      )
-    } else {
-      expect(drawn.faces, `the face "${drawn.text}" is drawn in`).toEqual([
-        expected,
-      ])
-    }
-  }
   const layout: CaptureLayout = {
     viewport,
     scale,
     landmark: await landmark.boundingBox(),
     ...onScreen,
-    ...(serifFact === undefined ? {} : { serif: serifFact }),
   }
   writeFileSync(
     join(folder, `${name}.layout.json`),
     `${JSON.stringify(layout, null, 2)}\n`,
   )
   console.log(
-    `ok  ${info.project.name}/${name}.png  ${viewport.width * scale}x${viewport.height * scale}, ${onScreen.words.length} lines of words, ${onScreen.controls.length} controls, ${onScreen.groups.length} groups${serifFact === undefined ? '' : `, serif ${serifFact.faces.join(', ')}`}`,
+    `ok  ${info.project.name}/${name}.png  ${viewport.width * scale}x${viewport.height * scale}, ${onScreen.words.length} lines of words, ${onScreen.controls.length} controls, ${onScreen.groups.length} groups`,
   )
 }
 
@@ -535,8 +514,10 @@ test('02-rooms-sing-door', async ({ page, shotDir }, info) => {
   await capture(page, info, shotDir, '02-rooms-sing-door', name)
 })
 
+// A fresh install meets the onboarding's first note over its first Sing room.
+// This screen is what asks for the microphone once that was put off.
 test.describe('a fresh install, asked for the microphone', () => {
-  test.use({ singer: 'first-run' })
+  test.use({ singer: 'first-note-later' })
 
   test('03-sing-priming', async ({ page, shotDir }, info) => {
     await openApp(page)
@@ -594,24 +575,23 @@ test('06-ear-lab', async ({ page, shotDir }, info) => {
   // The units the store caption promises, on the dials that lead.
   await expect(faculties).toContainText('¢')
   await expect(faculties).toContainText('ms')
-  await capture(page, info, shotDir, '06-ear-lab', faculties, {
-    serif: '[data-tour="ear.faculties"]',
-  })
+  await capture(page, info, shotDir, '06-ear-lab', faculties)
 })
 
 test('09-ear-report', async ({ page, shotDir }, info) => {
   await openApp(page)
   await tapRail(page, 'ear')
   await expect(page.locator('[data-testid="ear-bench-title"]')).toBeVisible()
-  await page.getByRole('button', { name: 'Ear Report' }).tap()
-  const report = page.locator('[data-testid="ear-report"]')
+  await page.locator('[data-testid="merc-report"]').tap()
+  const report = page.locator('[data-testid="merc-report-screen"]')
   await expect(report).toBeVisible()
-  // Mara's two threshold drills, traced in their own units.
-  await expect(report).toContainText('Hairline · threshold')
-  await expect(report).toContainText('The Grid · threshold')
-  await capture(page, info, shotDir, '09-ear-report', report, {
-    serif: '[data-testid="ear-report"]',
-  })
+  // Mara's two threshold drills, each traced in its own unit.
+  await expect(report).toContainText('What moved')
+  await expect(report).toContainText('Hairline')
+  await expect(report).toContainText('¢')
+  await expect(report).toContainText('The Grid')
+  await expect(report).toContainText('ms')
+  await capture(page, info, shotDir, '09-ear-report', report)
 })
 
 test('07-karaoke', async ({ page, shotDir }, info) => {
@@ -642,4 +622,24 @@ test('08-settings', async ({ page, shotDir }, info) => {
   await expect(screen).toBeVisible()
   await expect(page.getByText('Only you can hear you.')).toBeVisible()
   await capture(page, info, shotDir, '08-settings', screen)
+})
+
+// Not for the store page: App Store Connect asks for it with the
+// subscription, and shows it to App Review alone.
+test('10-cloud-offer', async ({ page, shotDir }, info) => {
+  test.skip(
+    info.project.name !== 'iphone-6.9',
+    'only App Store Connect asks for a picture of the offer',
+  )
+  await installStandInStore(page)
+  await openApp(page)
+  await tapMore(page, 'settings')
+  await page.locator('[data-settings-row="cloud-plan"]').tap()
+  const offer = page.locator('[data-testid="cloud-offer"]')
+  await expect(offer).toBeVisible()
+  await expect(page.locator('[data-testid="cloud-price"]')).toContainText(
+    CLOUD_PRICE.text,
+  )
+  await expect(page.locator('[data-testid="cloud-terms"]')).toBeVisible()
+  await capture(page, info, shotDir, '10-cloud-offer', offer)
 })

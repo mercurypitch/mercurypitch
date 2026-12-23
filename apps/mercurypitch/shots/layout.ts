@@ -46,12 +46,6 @@ export interface CaptureLayout {
     readonly size: number
     readonly labels: readonly string[]
   })[]
-  /** The Ear Lab's serif as this browser drew it, held to the project's `systemSerif`. */
-  readonly serif?: {
-    readonly text: string
-    readonly faces: readonly string[]
-    readonly expected: string | null
-  }
 }
 
 /** The words, controls and control groups on screen, read right after a screenshot. */
@@ -250,56 +244,4 @@ export function wordsAndControls(
     }
     return { words, controls, groups }
   }, minShare)
-}
-
-/**
- * The faces the browser drew an element's own text in, read through the
- * DevTools protocol: the first serif-set line inside `within`. The page is
- * marked to find the node and unmarked after.
- */
-export async function serifFaces(
-  page: Page,
-  within: string,
-): Promise<{ text: string; faces: string[] }> {
-  const text = await page.evaluate((selector) => {
-    const scope = document.querySelector(selector)
-    if (scope === null) return null
-    for (const element of scope.querySelectorAll('*')) {
-      if (!/Iowan Old Style/u.test(window.getComputedStyle(element).fontFamily))
-        continue
-      const own = [...element.childNodes].find(
-        (n) =>
-          n.nodeType === Node.TEXT_NODE && (n.textContent?.trim() ?? '') !== '',
-      )
-      if (own === undefined) continue
-      element.setAttribute('data-shot-serif', '')
-      return own.textContent?.trim() ?? ''
-    }
-    return null
-  }, within)
-  if (text === null) throw new Error(`No serif-set text inside ${within}.`)
-  const cdp = await page.context().newCDPSession(page)
-  try {
-    await cdp.send('DOM.enable')
-    await cdp.send('CSS.enable')
-    const { root } = await cdp.send('DOM.getDocument', { depth: 0 })
-    const { nodeId } = await cdp.send('DOM.querySelector', {
-      nodeId: root.nodeId,
-      selector: '[data-shot-serif]',
-    })
-    const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId })
-    return {
-      text,
-      faces: [...fonts]
-        .sort((a, b) => b.glyphCount - a.glyphCount)
-        .map((f) => f.familyName),
-    }
-  } finally {
-    await page.evaluate(() =>
-      document
-        .querySelector('[data-shot-serif]')
-        ?.removeAttribute('data-shot-serif'),
-    )
-    await cdp.detach()
-  }
 }

@@ -2,8 +2,9 @@
 
 `pnpm shots` builds the Mercury Pitch native bundle the way the store build
 presents it and captures nine screens on an iPhone, an Android phone and two
-Android tablets, and the two tablets again held sideways. It is a
-local tool: PR Gate never runs it (the gate's
+Android tablets, and the two tablets again held sideways. On the iPhone it
+also takes the picture App Store Connect asks for with the subscription. It is
+a local tool: PR Gate never runs it (the gate's
 Playwright config is the root one, whose test directory is `src/e2e`), and a
 store screenshot is judged by eye, not asserted into CI.
 
@@ -58,7 +59,7 @@ Everything is invented (`shots/fixtures.ts`). The clock is fixed to start at
 long as it was sung, and one sung right after the start runs from 18:39 to
 18:40.
 
-- **Mara's phone** (screens 02 and 04 to 09): signed in to a fictional account
+- **Mara's phone** (screens 02 and 04 to 10): signed in to a fictional account
   (`mara@example.com`), the microphone granted before and its round trip
   measured, five kept Sing takes over the past week, and twelve weeks of Ear
   Lab practice: readings, ratings, six calibrations and the misses each drill
@@ -73,6 +74,10 @@ The microphone is `shots/voice.ts`: a phrase synthesised into a WAV that
 Chromium plays as its capture device, so the Sing room draws a real trace
 from a real detector run. Nobody sang it. The Karaoke room plays its own
 bundled example song, whose attribution the room shows.
+
+The price in screen 10 is written in `shots/stand-in-store.ts`, because a
+browser has no store to ask. It has to be the price in App Store Connect on
+the day the picture is taken.
 
 ## What is in each capture
 
@@ -90,6 +95,9 @@ bundled example song, whose attribution the room shows.
 9. The Ear Report, opened from the bench: what moved over the weeks, each
    threshold traced in its own unit. It lays out for the width, so the
    tablets use it where the phone-only screens are dropped.
+10. The Mercury Pitch Cloud offer with its price and renewal terms, on the
+    iPhone alone. It is no store screenshot: App Store Connect wants it with
+    the subscription and shows it to App Review only.
 
 **Progress is not captured.** It reads the account's history, which today
 only the web app writes (Sing takes and Ear Lab stay on the phone), and it
@@ -116,8 +124,7 @@ half of itself is left out. `groups` lists the control groups: a painted
 container holding two or more controls (the transport pill) and a row of
 controls side by side (a chip row). A composition built from the PNG uses
 the file to keep a cut or an overlap clear of them, such as the seam where
-two store panels meet, and treats each group as one unit. On the Ear Lab
-screens, `serif` names the face the Ear Lab's serif was drawn in.
+two store panels meet, and treats each group as one unit.
 
 These are Chromium captures of the native bundle on touch viewports, not
 captures from a simulator or a phone. The iPhone keeps the device's
@@ -127,15 +134,9 @@ and home indicator sit, and that strip shows the app's own background. The
 bars themselves, permission sheets and purchase sheets are not drawn. The
 Android captures are the web view's own area, with no insets.
 
-System fonts are this machine's, with one correction. The Ear Lab's serif is
-`'Iowan Old Style', 'Palatino Linotype', Baskerville, Georgia, 'Times New
-Roman', serif`. On Android none of the named faces exist and every serif
+System fonts are this machine's, with one correction: on Android every serif
 alias resolves to Noto Serif, so the Android projects hand Chromium
-`shots/android-fonts.conf`, which makes the same aliases resolve to Noto
-Serif here; each Ear Lab capture asserts the face it drew. Iowan Old Style
-ships only on Apple systems, so the iPhone captures draw this
-machine's fallback (Liberation Serif) instead, and the run says so for each
-Ear Lab capture rather than substituting another face.
+`shots/android-fonts.conf`, which makes the same aliases resolve to it here.
 
 ## Devices and store sizes
 

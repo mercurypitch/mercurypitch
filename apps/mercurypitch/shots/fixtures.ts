@@ -368,6 +368,7 @@ const KEYS = {
   userId: 'mp:userId',
   accountCard: 'mp:account-card',
   portableConsole: 'mp:portableConsole',
+  onboarding: 'mp:native-onboarding',
 } as const
 
 /** The web's first-run chrome, which the native shell must never show. */
@@ -390,6 +391,8 @@ const WEB_CHROME_SEEN: Record<string, string> = Object.fromEntries([
 interface SeedOptions {
   /** The first run: the alley still owes its welcome headline. */
   readonly firstRun?: boolean
+  /** With `firstRun`: the onboarding's first note was put off (Not now). */
+  readonly firstNoteLater?: boolean
 }
 
 /**
@@ -399,7 +402,15 @@ interface SeedOptions {
  */
 export function marasPhone(options: SeedOptions = {}): DeviceSeed {
   if (options.firstRun === true) {
-    return { localStorage: { ...WEB_CHROME_SEEN, [KEYS.portableConsole]: '0' } }
+    return {
+      localStorage: {
+        ...WEB_CHROME_SEEN,
+        [KEYS.portableConsole]: '0',
+        ...(options.firstNoteLater === true
+          ? { [KEYS.onboarding]: 'done' }
+          : {}),
+      },
+    }
   }
   const ear = earLab()
   const card = { ...SINGER, newsletter: false }
