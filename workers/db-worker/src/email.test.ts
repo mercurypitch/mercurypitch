@@ -1,11 +1,113 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ResendConfig } from './email'
-import { maskAddresses, maskEmail } from './email'
+import type { MailSenderVars, ResendConfig } from './email'
+import { mailSender, maskAddresses, maskEmail, senderLine, sendOwnerAlert, } from './email'
 import { sendLoginCode, sendSignUpCode } from './email-code'
 import { sendNewsletterIssue } from './email-newsletter'
 import { sendAccountNotice } from './email-notice'
 import { sendPasswordReset } from './email-password-reset'
 import { sendConfirmMail, sendWelcomeMail } from './email-welcome'
+
+// Made up, and plainly so: the real name and address are the deploy's
+// PUBLIC_COMPANY_* repository secrets, never committed.
+const SENDER_VARS: MailSenderVars = {
+  PUBLIC_COMPANY_NAME: 'Sample Songs, Testing Workshop, prop. Zoë Sample',
+  PUBLIC_COMPANY_STREET: 'Test Street 1',
+  PUBLIC_COMPANY_CITY: '00000 Testville',
+  PUBLIC_COMPANY_COUNTRY: 'Testland',
+}
+
+describe('the sender every footer names', () => {
+  it('reads the name and the postal address from the PUBLIC_COMPANY_* vars', () => {
+    const sender = mailSender(SENDER_VARS)
+    expect(sender).toEqual({
+      name: 'Sample Songs, Testing Workshop, prop. Zoë Sample',
+      street: 'Test Street 1',
+      city: '00000 Testville',
+      country: 'Testland',
+    })
+    expect(sender === undefined ? '' : senderLine(sender)).toBe(
+      'Sample Songs, Testing Workshop, prop. Zoë Sample · Test Street 1, 00000 Testville, Testland',
+    )
+  })
+
+  it('is unset, never a placeholder, while the name, the street or the city is', () => {
+    expect(mailSender({})).toBeUndefined()
+    for (const key of [
+      'PUBLIC_COMPANY_NAME',
+      'PUBLIC_COMPANY_STREET',
+      'PUBLIC_COMPANY_CITY',
+    ] as const) {
+      expect(mailSender({ ...SENDER_VARS, [key]: undefined }), key).toBe(
+        undefined,
+      )
+      expect(mailSender({ ...SENDER_VARS, [key]: ' \n ' }), key).toBe(undefined)
+    }
+  })
+
+  it('ends the address at the city without a country, and keeps each var on one line', () => {
+    const sender = mailSender({
+      ...SENDER_VARS,
+      PUBLIC_COMPANY_STREET: ' Test\n  Street 1 ',
+      PUBLIC_COMPANY_COUNTRY: '',
+    })
+    expect(sender === undefined ? '' : senderLine(sender)).toBe(
+      'Sample Songs, Testing Workshop, prop. Zoë Sample · Test Street 1, 00000 Testville',
+    )
+  })
+})
+
+describe("the owner's alerts", () => {
+  const LINES = ['Refund & dispute <re_1>', 'Second line']
+  let posted: { text: string; html: string } | undefined
+
+  async function alert(vars: MailSenderVars): Promise<void> {
+    await sendOwnerAlert(
+      { apiKey: 're_test_alert' },
+      'owner@example.test',
+      'billing',
+      'Subject',
+      LINES,
+      mailSender(vars),
+    )
+  }
+
+  beforeEach(() => {
+    posted = undefined
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init: RequestInit) => {
+        posted = JSON.parse(String(init.body)) as typeof posted
+        return Response.json({ id: 'stubbed' })
+      }),
+    )
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('end with the sender after a blank line, escaped in the HTML', async () => {
+    await alert({ ...SENDER_VARS, PUBLIC_COMPANY_NAME: 'Sample & <Sons>' })
+
+    const address = 'Test Street 1, 00000 Testville, Testland'
+    expect(posted?.text).toBe(
+      `Refund & dispute <re_1>\nSecond line\n\nSample & <Sons> · ${address}`,
+    )
+    expect(posted?.html).toMatch(
+      new RegExp(
+        `^<pre [^>]*>Refund &amp; dispute &lt;re_1>\nSecond line\n\nSample &amp; &lt;Sons> · ${address}</pre>$`,
+      ),
+    )
+  })
+
+  it('say only their own lines without a sender', async () => {
+    await alert({})
+
+    expect(posted?.text).toBe('Refund & dispute <re_1>\nSecond line')
+  })
+})
 
 describe('maskEmail', () => {
   it('keeps the first letter and the top-level domain, and nothing else', () => {
@@ -36,6 +138,7 @@ describe('what a sent mail logs', () => {
   const ORIGINS = {
     appOrigin: 'https://app.example.test',
     assetOrigin: 'https://assets.example.test',
+    sender: undefined,
   }
   const ITEMLESS = {
     ...ORIGINS,
@@ -163,6 +266,7 @@ describe('what a mail Resend refuses logs', () => {
     await sendPasswordReset(CFG, TO, {
       appOrigin: 'https://app.example.test',
       assetOrigin: 'https://assets.example.test',
+      sender: undefined,
       resetUrl: 'https://app.example.test/#/reset-password?token=t',
       ttlHours: 1,
     })
@@ -187,6 +291,7 @@ describe('what a mail Resend refuses logs', () => {
     await sendPasswordReset(CFG, TO, {
       appOrigin: 'https://app.example.test',
       assetOrigin: 'https://assets.example.test',
+      sender: undefined,
       resetUrl: 'https://app.example.test/#/reset-password?token=t',
       ttlHours: 1,
     })

@@ -9,7 +9,11 @@ import { renderPurchaseEmail } from './email-purchase'
 // was built from.
 const APP = 'https://app.test'
 const PICTURES = 'https://pictures.test'
-const ORIGINS: MailOrigins = { appOrigin: APP, assetOrigin: PICTURES }
+const ORIGINS: MailOrigins = {
+  appOrigin: APP,
+  assetOrigin: PICTURES,
+  sender: undefined,
+}
 
 // Made up: the real values are the owner's TRADER_* vars.
 const TRADER = {

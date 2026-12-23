@@ -9,7 +9,7 @@
 // (withdrawal-hold.ts). Also the words the owner's alerts share.
 
 import type { Env } from './auth'
-import { formatMoney, sendBillingAlert } from './email'
+import { formatMoney, mailSender, sendBillingAlert } from './email'
 import type { WithdrawalRefundState } from './email-withdrawal'
 import { isOpenAtStripe } from './withdrawal-refund'
 import type { RefundBasis } from './withdrawal-rules'
@@ -111,6 +111,7 @@ export function alert(
     env.BILLING_ALERT_EMAIL ?? '',
     subject,
     lines,
+    mailSender(env),
   ).catch(() => false)
 }
 

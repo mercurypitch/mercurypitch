@@ -93,7 +93,7 @@ import { tellChargeback } from './chargeback-alert'
 import type { Env } from './auth'
 import type { MoneyBackResult, StripeEventInput } from './stripe-events'
 import type { ResendConfig } from './email'
-import { sendBillingAlert } from './email'
+import { mailSender, sendBillingAlert } from './email'
 import type { Ledger, LedgerEntry } from './ledger'
 import { ledgerAt, readLedger, writeOnLedgerOnce } from './ledger'
 import { markWithdrawalRefundFailed } from './withdrawal-refund-failed'
@@ -472,6 +472,7 @@ async function sendAlert(
     env.BILLING_ALERT_EMAIL ?? '',
     alert.subject,
     alert.lines,
+    mailSender(env),
   )
 }
 

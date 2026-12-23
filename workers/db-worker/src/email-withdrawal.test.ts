@@ -13,6 +13,7 @@ const TRADER = {
 const CANCELLED: WithdrawalEmailVars = {
   appOrigin: 'https://app.test',
   assetOrigin: 'https://pictures.test',
+  sender: undefined,
   name: 'Sam Singer',
   email: 'sam@example.test',
   packLabel: 'Starter',

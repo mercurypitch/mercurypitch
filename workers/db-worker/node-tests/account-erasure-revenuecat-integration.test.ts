@@ -18,6 +18,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Env } from '../src/auth'
 import { OUTBOUND_DEADLINE_MS } from '../src/deadline'
 import worker from '../src/index'
+import { expectSenderLast, SENDER_VARS } from './mail-sender.fixture'
 import { applyMigrations, justBefore, SqliteD1Database } from './sqlite-d1'
 
 const RC_KEY = 'sk_erasure_integration'
@@ -40,6 +41,7 @@ interface Mail {
   to: string
   subject: string
   text: string
+  html: string
 }
 
 let sqlite: DatabaseSync
@@ -110,11 +112,13 @@ function stubNetwork(): void {
           to: string[]
           subject: string
           text: string
+          html: string
         }
         mails.push({
           to: mail.to[0] ?? '',
           subject: mail.subject,
           text: mail.text,
+          html: mail.html,
         })
         reachResend()
         if (!resendAnswers) return neverAnswers(init?.signal)
@@ -272,6 +276,17 @@ describe('deleting an account', () => {
     expect(sent[0]?.text).toContain(`Customer: ${singer.userId}`)
     expect(sent[0]?.text).toContain('Answer: HTTP 500')
     expect(sent[0]?.text).not.toContain(SINGER_EMAIL)
+  })
+
+  it('names the sender last in the mail to the owner', async () => {
+    Object.assign(env, SENDER_VARS)
+    const singer = await signUp()
+    revenueCat = 'fails'
+
+    await deleteAccount(singer.token)
+
+    expect(ownerMails()).toHaveLength(1)
+    expectSenderLast(ownerMails()[0])
   })
 
   it('answers 200 once the deadline passes when the owner mail never goes out', async () => {

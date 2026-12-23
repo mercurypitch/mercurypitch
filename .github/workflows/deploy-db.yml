@@ -11,6 +11,12 @@ name: Deploy DB Worker
 #   deploy, so application code never runs against a database missing tables.
 # - A prod deploy checks the seller details before any of that
 #   (check-seller-details), and deploys nothing without them.
+# - Every deploy, dev and prod, needs the sender's legal name and postal
+#   address, which every mail prints. They are repository secrets (Settings >
+#   Secrets and variables > Actions), never committed and never repository
+#   variables: this repository's logs are public, and GitHub hides only a
+#   secret's value in them. They reach the worker as vars of the same names.
+#   Without one of them nothing deploys (check-seller-details, first step).
 #
 # Schema changes ship as tracked migrations in workers/db-worker/migrations/,
 # applied here by `wrangler d1 migrations apply` (wrangler records applied
@@ -86,14 +92,36 @@ permissions:
 jobs:
   # A release deploys nothing, the Jam worker included, while the prod
   # worker lacks the seller's name or address secret: every deploy job
-  # below waits on this one. Dev deploys skip each step and go straight on.
+  # below waits on this one. Dev deploys run the first step alone.
   check-seller-details:
-    name: Check the seller details for production
+    name: Check the seller and sender details
     runs-on: ubuntu-latest
     env:
       DEPLOY_ENV: ${{ inputs.environment || 'dev' }}
 
     steps:
+      # CAN-SPAM asks every commercial mail for the sender's postal address,
+      # and EU law asks for a sender who can be identified, so every mail
+      # prints both. A worker without them would only leave the line out,
+      # quietly; a deploy without them stops here instead. The step reads
+      # whether each is set, never its value.
+      - name: Check the sender's name and postal address
+        shell: bash
+        env:
+          PUBLIC_COMPANY_NAME: ${{ secrets.PUBLIC_COMPANY_NAME != '' }}
+          PUBLIC_COMPANY_STREET: ${{ secrets.PUBLIC_COMPANY_STREET != '' }}
+          PUBLIC_COMPANY_CITY: ${{ secrets.PUBLIC_COMPANY_CITY != '' }}
+          PUBLIC_COMPANY_COUNTRY: ${{ secrets.PUBLIC_COMPANY_COUNTRY != '' }}
+        run: |
+          missing=0
+          for key in PUBLIC_COMPANY_NAME PUBLIC_COMPANY_STREET PUBLIC_COMPANY_CITY PUBLIC_COMPANY_COUNTRY; do
+            if [[ "${!key:-}" != 'true' ]]; then
+              echo "::error::Missing repository secret ${key}"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
       - name: Checkout code
         if: env.DEPLOY_ENV == 'prod'
         uses: actions/checkout@v7
@@ -315,15 +343,31 @@ jobs:
           command: d1 migrations apply mercurypitch-perks --remote --env prod
           packageManager: 'pnpm'
 
+      # The env is the sender every mail names (mailSender in
+      # workers/db-worker/src/email.ts), for this step alone. CITY holds the
+      # postcode and the city. `vars` adds `--var NAME:value` for each name,
+      # with the value as *** in the log.
+      # A deploy replaces every var the worker had, so each deploy passes them
+      # again; a deploy from a laptop drops them.
       - name: Deploy worker
         if: steps.dev-freshness.outputs.deploy != 'false'
         uses: cloudflare/wrangler-action@v4
+        env:
+          PUBLIC_COMPANY_NAME: ${{ secrets.PUBLIC_COMPANY_NAME }}
+          PUBLIC_COMPANY_STREET: ${{ secrets.PUBLIC_COMPANY_STREET }}
+          PUBLIC_COMPANY_CITY: ${{ secrets.PUBLIC_COMPANY_CITY }}
+          PUBLIC_COMPANY_COUNTRY: ${{ secrets.PUBLIC_COMPANY_COUNTRY }}
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: workers/db-worker
           command: deploy --env ${{ env.DEPLOY_ENV }}
           packageManager: 'pnpm'
+          vars: |
+            PUBLIC_COMPANY_NAME
+            PUBLIC_COMPANY_STREET
+            PUBLIC_COMPANY_CITY
+            PUBLIC_COMPANY_COUNTRY
 
       # DEV ONLY. Cloudflare's documented dummy token is accepted by the
       # public always-pass test secret and rejected by every real widget

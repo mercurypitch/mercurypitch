@@ -170,11 +170,87 @@ export interface RenderedEmail {
   text: string
 }
 
+// ── The sender (all emails) ──────────────────────────────────────────
+
+/**
+ * Who sends the mail: a legal name and a postal address, which every footer
+ * prints. CAN-SPAM (15 U.S.C. 7704(a)(5)(A)(iii)) asks every commercial mail
+ * for "a valid physical postal address of the sender", the newsletter
+ * included however clearly its readers opted in, and EU law (ePrivacy
+ * Art. 13(4), e-Commerce Directive Art. 6(b)) for a sender who can be
+ * identified. The transactional mails need it less, and get it anyway: one
+ * footer for every mail.
+ */
+export interface MailSender {
+  name: string
+  street: string
+  /** Postcode and city. */
+  city: string
+  /** Empty when unset: the address then ends at the city. */
+  country: string
+}
+
+/** The worker vars a sender is read from. The deploy sets them from the
+ *  GitHub repository secrets of the same names (deploy-db.yml), so the
+ *  name and the address are never committed. */
+export interface MailSenderVars {
+  PUBLIC_COMPANY_NAME?: string
+  PUBLIC_COMPANY_STREET?: string
+  PUBLIC_COMPANY_CITY?: string
+  PUBLIC_COMPANY_COUNTRY?: string
+}
+
+/** A var as one line of text: a pasted line break would split the text
+ *  part's footer line in two. */
+const oneLine = (value: string | undefined): string =>
+  (value ?? '').trim().replace(/\s+/g, ' ')
+
+/** The sender, or undefined while the name, the street or the city is unset,
+ *  as in local dev and tests: the footer then leaves the line out, never
+ *  printing a placeholder. */
+export function mailSender(vars: MailSenderVars): MailSender | undefined {
+  const name = oneLine(vars.PUBLIC_COMPANY_NAME)
+  const street = oneLine(vars.PUBLIC_COMPANY_STREET)
+  const city = oneLine(vars.PUBLIC_COMPANY_CITY)
+  if (name === '' || street === '' || city === '') return undefined
+  return { name, street, city, country: oneLine(vars.PUBLIC_COMPANY_COUNTRY) }
+}
+
+/** "<street>, <postcode> <city>, <country>", as written. */
+function senderAddress(sender: MailSender): string {
+  return [sender.street, sender.city, sender.country]
+    .filter((part) => part !== '')
+    .join(', ')
+}
+
+/** The footer's sender line in a plain-text part. */
+export function senderLine(sender: MailSender): string {
+  return `${sender.name} · ${senderAddress(sender)}`
+}
+
+/** The same in the HTML footer: the name over the address, so a phone wraps
+ *  each on its own. A client that makes the address a map link (Apple Mail's
+ *  data detectors, possibly the Gmail apps) colors that link like the words
+ *  around it through AUTO_LINK_STYLE, which is why the paragraph carries its
+ *  own muted color: the link reads as the footer, not as link blue. */
+function senderHtml(sender: MailSender | undefined): string {
+  if (sender === undefined) return ''
+  return `
+              <p style="margin:0 0 4px; font-size:12px; color:${C.muted};">
+                ${escapeHtml(sender.name)}<br>
+                ${escapeHtml(senderAddress(sender))}
+              </p>`
+}
+
 // ── Shared footer (all emails) ───────────────────────────────────────
 // `reason` is the lead-in of the "why you got this" line, e.g.
-// "You're receiving this because you created an account on". The plain-text
-// parts say the same in footerText (email-layout.ts).
-export function footerHtml(reason: string): string {
+// "You're receiving this because you created an account on". `sender` is the
+// mail's MailOrigins.sender (email-layout.ts). The plain-text parts say the
+// same in footerText (email-layout.ts).
+export function footerHtml(
+  reason: string,
+  sender: MailSender | undefined,
+): string {
   return `<tr>
             <td style="padding:24px 16px 8px; font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif; text-align:center;">
               <p style="margin:0 0 12px; font-size:14px; color:${C.muted};">
@@ -193,7 +269,7 @@ export function footerHtml(reason: string): string {
               </p>
               <p style="margin:0 0 4px; font-size:12px; color:${C.muted};">
                 &copy; 2026 MercuryPitch &middot; AGPL-3.0-or-later
-              </p>
+              </p>${senderHtml(sender)}
               <p style="margin:0; font-size:12px; color:${C.muted};">
                 ${reason}
                 <a href="${APP_URL}" style="color:${C.muted}; text-decoration:underline;">mercurypitch.com</a>.
@@ -372,14 +448,16 @@ export async function resendSend(
 
 /** Send a plain-text ops alert (billing reconciliation). Best-effort; see
  *  resendSend. Unlike the user-facing emails this is for the operator, so
- *  it skips the branded HTML — the information is the whole point. */
+ *  it skips the branded HTML — the information is the whole point. The last
+ *  line names the sender (mailSender), as every other mail's footer does. */
 export async function sendBillingAlert(
   cfg: ResendConfig,
   to: string,
   subject: string,
   lines: string[],
+  sender: MailSender | undefined,
 ): Promise<boolean> {
-  return sendOwnerAlert(cfg, to, 'billing', subject, lines)
+  return sendOwnerAlert(cfg, to, 'billing', subject, lines, sender)
 }
 
 /** sendBillingAlert for any of the operator's topics: billing, and a
@@ -390,8 +468,12 @@ export async function sendOwnerAlert(
   topic: 'billing' | 'report',
   subject: string,
   lines: string[],
+  sender: MailSender | undefined,
 ): Promise<boolean> {
-  const text = lines.join('\n')
+  const text = [
+    ...lines,
+    ...(sender === undefined ? [] : ['', senderLine(sender)]),
+  ].join('\n')
   const ok = await resendSend(cfg, to, {
     subject: `[MercuryPitch ${topic}] ${subject}`,
     text,

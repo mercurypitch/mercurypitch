@@ -22,7 +22,7 @@
 
 import type { Env } from './auth'
 import { OUTBOUND_DEADLINE_MS, withinDeadline } from './deadline'
-import { sendBillingAlert } from './email'
+import { mailSender, sendBillingAlert } from './email'
 
 const REVENUECAT_API = 'https://api.revenuecat.com/v2'
 
@@ -49,6 +49,7 @@ export function alertOwnerInTime(
       env.BILLING_ALERT_EMAIL ?? '',
       subject,
       lines,
+      mailSender(env),
     ).catch(() => false),
   )
 }

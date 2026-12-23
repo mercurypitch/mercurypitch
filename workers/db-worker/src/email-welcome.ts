@@ -359,7 +359,7 @@ export function renderWelcomeEmail(vars: WelcomeEmailVars): RenderedEmail {
     '',
     SIGN_OFF,
     '',
-    ...footerText(WELCOME_REASON),
+    ...footerText(WELCOME_REASON, vars.sender),
   ].join('\n')
   return { subject, html, text }
 }
@@ -408,7 +408,7 @@ export function renderConfirmEmail(vars: ConfirmEmailVars): RenderedEmail {
     SIGN_OFF,
     ignore,
     '',
-    ...footerText(CONFIRM_REASON),
+    ...footerText(CONFIRM_REASON, vars.sender),
   ].join('\n')
   return { subject, html, text }
 }
@@ -468,7 +468,7 @@ export function renderFreshLinkEmail(vars: FreshLinkEmailVars): RenderedEmail {
     SIGN_OFF,
     ignore,
     '',
-    ...footerText(CONFIRM_REASON),
+    ...footerText(CONFIRM_REASON, vars.sender),
   ].join('\n')
   return { subject, html, text }
 }

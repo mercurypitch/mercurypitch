@@ -27,7 +27,7 @@
 import type { AdminResolution } from './access'
 import { answer } from './answer-codes'
 import type { AuthUser, Env } from './auth'
-import { sendOwnerAlert } from './email'
+import { mailSender, sendOwnerAlert } from './email'
 import { hasFilteredWord } from './name-filter'
 import type { FieldProblem } from './public-text'
 import { publicTextProblems } from './public-text'
@@ -132,6 +132,7 @@ async function tellOwner(
       `Answer it: POST /api/admin/reports/${id} {"status":"actioned"} or {"status":"dismissed"}`,
       'Every open report: GET /api/admin/reports',
     ],
+    mailSender(env),
   ).catch(() => false)
 }
 

@@ -43,7 +43,7 @@
 import type { Env } from './auth'
 import { checkRateLimit, getAuth } from './auth'
 import { confirmPurchase, consentCheckoutParams, withdrawalMode, } from './checkout-consent'
-import { sendBillingAlert } from './email'
+import { mailSender, sendBillingAlert } from './email'
 import type { AppDebit } from './app-songs'
 import { debitAppSongs, giveFreeSongBack, readAppSongs, spenderOf, } from './app-songs'
 import { LedgerBusy } from './ledger'
@@ -1298,6 +1298,7 @@ export async function reconcileBilling(env: Env): Promise<void> {
       env.BILLING_ALERT_EMAIL ?? '',
       subject,
       lines,
+      mailSender(env),
     )
   }
   try {

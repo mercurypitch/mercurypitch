@@ -187,7 +187,7 @@ export function renderWithdrawalEmail(
     '',
     SIGN_OFF,
     '',
-    ...footerText(REASON),
+    ...footerText(REASON, vars.sender),
   ].join('\n')
   return { subject, html, text }
 }
