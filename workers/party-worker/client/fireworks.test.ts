@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { StarLight } from './fireworks'
 import { ballShell, createDice, fallenAt, glintLight, lifeOf, LIGHT, lineLight, openAt, scatterShell, } from './fireworks'
 
 const KINDS = ['flower', 'willow', 'voice'] as const
@@ -68,6 +69,21 @@ describe('a shell', () => {
     expect(open(0.3)).not.toEqual(open(0.7))
   })
 
+  it('has no two lines right on top of each other', () => {
+    const { sparks } = ballShell('flower', AT, [balls[0]], 0.7)
+    const ways = Array.from({ length: 90 }, (_, n) =>
+      Array.from(sparks.subarray(n * 4 + 2, n * 4 + 4)),
+    )
+    const twins = ways.filter(([x, y], n) =>
+      ways.slice(0, n).some(([toX, toY]) => {
+        const [far, other] = [Math.hypot(x, y), Math.hypot(toX, toY)]
+        const isClose = Math.abs(x * toY - y * toX) < 0.012 * far * other
+        return isClose && x * toX + y * toY > 0 && Math.abs(far - other) < 0.3
+      }),
+    )
+    expect(twins.length).toBeLessThan(4)
+  })
+
   it('is a ball within a ball, and every spark is in one group', () => {
     const { sparks, groups } = ballShell('flower', AT, balls, 0.3)
     const far = (n: number): number =>
@@ -116,17 +132,30 @@ describe('a gold shell', () => {
 })
 
 describe('a voice that lets go of its stars', () => {
-  const gold = { color: LIGHT.cream, later: LIGHT.gold, bright: 1 }
-  const blue = { color: LIGHT.blue, later: LIGHT.violet, bright: 0.8 }
-  const stars = Array.from({ length: 60 }, (_, n) => ({
-    x: Math.cos(n / 9) * 0.7,
-    y: Math.sin(n / 9) * 0.7,
-    light: n % 3 === 0 ? blue : gold,
-  }))
+  const gold: StarLight = {
+    color: LIGHT.cream,
+    later: LIGHT.gold,
+    bright: 1,
+  }
+  const blue: StarLight = {
+    color: LIGHT.blue,
+    later: LIGHT.violet,
+    bright: 0.8,
+  }
+  const starAt = (turn: number, light = gold) => ({
+    x: Math.cos(turn) * 0.7,
+    y: Math.sin(turn) * 0.7,
+    light,
+  })
+  const stars = Array.from({ length: 60 }, (_, n) =>
+    starAt(n / 9, n % 3 === 0 ? blue : gold),
+  )
   const shell = scatterShell(AT, stars, 0.4)
+  const countOf = ({ sparks }: typeof shell): number => sparks.length / 4
 
   it('sends each off from its own place, straight outwards', () => {
-    for (let n = 0; n < 60; n += 1) {
+    expect(countOf(shell)).toBeGreaterThanOrEqual(60)
+    for (let n = 0; n < countOf(shell); n += 1) {
       const [x, y, alongX, alongY] = shell.sparks.subarray(n * 4, n * 4 + 4)
       expect(Math.hypot(x, y)).toBeCloseTo(0.7, 5)
       // Along the line from the middle through the star, and away from it.
@@ -140,12 +169,33 @@ describe('a voice that lets go of its stars', () => {
       shell.groups
         .filter((group) => group.color === color)
         .reduce((sum, group) => sum + group.count, 0)
-    expect(count(LIGHT.blue)).toBe(20)
-    expect(count(LIGHT.cream)).toBe(40)
+    expect(count(LIGHT.blue)).toBeGreaterThanOrEqual(20)
+    expect(count(LIGHT.cream)).toBeGreaterThanOrEqual(40)
+    expect(count(LIGHT.blue) + count(LIGHT.cream)).toBe(countOf(shell))
     const latest = Math.max(...shell.groups.map((group) => group.late))
     expect(latest).toBeGreaterThan(0)
     const alone = ballShell('voice', AT, [{ count: 1, color: LIGHT.blue }], 0.1)
     expect(lifeOf(shell)).toBeCloseTo(lifeOf(alone) + latest, 5)
+  })
+
+  it('goes all the way round, whatever is left out of it', () => {
+    // A quarter of the circle without a note, and as much of it as a phone or
+    // the slowest TV draws.
+    const some = stars.map((_, n) => starAt((n / 60) * 1.5 * Math.PI))
+    const { sparks, groups } = scatterShell(AT, some, 0.8)
+    for (const detail of [1, 0.6, 0.4]) {
+      const around = Array<number>(12).fill(0)
+      for (const { from, count } of groups)
+        for (let n = from; n < from + Math.ceil(count * detail); n += 1) {
+          const turn = Math.atan2(sparks[n * 4 + 1], sparks[n * 4]) / Math.PI
+          around[Math.floor(((turn + 2) % 2) * 6)] += 1
+        }
+      expect(Math.min(...around), `${detail}`).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it('has nothing to let go of where nobody was heard', () => {
+    expect(countOf(scatterShell(AT, [], 0.4))).toBe(0)
   })
 })
 

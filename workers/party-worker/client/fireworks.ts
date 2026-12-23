@@ -37,6 +37,9 @@ interface Flight {
   steps: number
   /** How fast the trail pales towards its end. */
   pales: number
+  /** How wide it is against a spark: at its tip, a little behind that, and at
+   * its end. Thin at both ends it is a streak of light, and else a stick. */
+  tapers: readonly [tip: number, most: number, end: number]
   /** Over which share of its life a trail goes out, all of it at once. If it
    * drew in instead, it would end as a ball with a tail, and swim. */
   fades: readonly [number, number]
@@ -51,16 +54,17 @@ interface Flight {
 }
 
 const FLIGHTS = {
-  /** Opens fast and round, and goes out as glitter before it falls. */
+  /** Opens fast and round, and goes out as glitter when it begins to fall. */
   flower: {
     air: 2.5,
-    fall: 0.085,
+    fall: 0.15,
     life: 2.2,
-    trail: 0.42,
-    steps: 7,
-    pales: 1.5,
-    fades: [0.15, 0.31],
-    glints: [0.29, 0.42],
+    trail: 0.6,
+    steps: 9,
+    pales: 1.35,
+    tapers: [0.3, 1.7, 0.25],
+    fades: [0.16, 0.36],
+    glints: [0.34, 0.46],
     arm: 0.0165,
     dust: 0,
     hangs: false,
@@ -71,8 +75,9 @@ const FLIGHTS = {
     fall: 0.15,
     life: 3.4,
     trail: 1.35,
-    steps: 9,
+    steps: 10,
     pales: 0.55,
+    tapers: [1, 1, 0.4],
     fades: [0.36, 0.66],
     glints: [0.61, 0.75],
     arm: 0.007,
@@ -82,11 +87,12 @@ const FLIGHTS = {
   /** The voiceprint letting go of its stars. */
   voice: {
     air: 2.3,
-    fall: 0.05,
+    fall: 0.09,
     life: 1.7,
-    trail: 0.4,
+    trail: 0.42,
     steps: 7,
-    pales: 1.4,
+    pales: 1.3,
+    tapers: [0.3, 1.5, 0.3],
     fades: [0.15, 0.31],
     glints: [0.29, 0.42],
     arm: 0.0165,
@@ -196,6 +202,29 @@ function wayOut(reach: number, dice: () => number): Way {
   return [round * Math.cos(turn) * far, up * far]
 }
 
+/** Two lines closer than this, as the sine between them, are drawn as one, with
+ * bright knots where their pieces lie over each other. */
+const APART = 0.018
+const TRIES = 6
+
+/** So many ways out, hardly ever two right beside each other. */
+function waysOut(count: number, reach: number, dice: () => number): Way[] {
+  const ways: Way[] = []
+  const isFree = ([x, y]: Way): boolean =>
+    ways.every(([toX, toY]) => {
+      const [far, other] = [x * x + y * y, toX * toX + toY * toY].map(Math.sqrt)
+      const isAside = Math.abs(x * toY - y * toX) > APART * far * other
+      const isBehind = x * toX + y * toY < 0
+      return isAside || isBehind || Math.abs(far - other) > 0.3 * reach
+    })
+  while (ways.length < count) {
+    let way = wayOut(reach, dice)
+    for (let n = 1; n < TRIES && !isFree(way); n += 1) way = wayOut(reach, dice)
+    ways.push(way)
+  }
+  return ways
+}
+
 /** Whether a spark comes down the way it went up: it hardly gets to the side.
  * The further it flies, the less that matters. */
 const isSteep = ([across, down]: Way): boolean =>
@@ -221,7 +250,7 @@ export function ballShell(
   }
   for (const ball of balls) {
     const { count, color, reach = 1, life = 1, width = 1, bright = 1 } = ball
-    const ways = Array.from({ length: count }, () => wayOut(reach, dice))
+    const ways = waysOut(count, reach, dice)
     const falls = FLIGHTS[kind].hangs ? ways.filter(isSteep) : []
     const wide = ways.filter((way) => falls.indexOf(way) < 0)
     // The half of the ball that comes towards you burns brighter.
@@ -248,51 +277,87 @@ export interface StarLight {
   later: Rgb
   bright: number
 }
+interface Star {
+  x: number
+  y: number
+  light: StarLight
+}
+
+/** A circle in so many parts, and the least number of stars for each. */
+const PARTS = 24
+const LEAST_STARS = 7
+
+/** Stars all the way round. Where the voice took a breath there are none to let
+ * go, and the burst would have a hole there: a few more leave from beside the
+ * nearest ones, and in their light. */
+function allRound(stars: readonly Star[], dice: () => number): Star[] {
+  if (stars.length === 0) return []
+  const way = 2 * Math.PI
+  const turnOf = ({ x, y }: Star): number => (Math.atan2(y, x) + way) % way
+  const gapTo = (star: Star, turn: number): number => {
+    const gap = Math.abs(turnOf(star) - turn)
+    return Math.min(gap, way - gap)
+  }
+  const more: Star[] = []
+  for (let part = 0; part < PARTS; part += 1) {
+    const from = (part * way) / PARTS
+    const here = stars.filter(
+      (star) => Math.floor((turnOf(star) * PARTS) / way) === part,
+    )
+    for (let n = here.length; n < LEAST_STARS; n += 1) {
+      const turn = from + (dice() * way) / PARTS
+      const near = stars.reduce((closest, star) =>
+        gapTo(star, turn) < gapTo(closest, turn) ? star : closest,
+      )
+      const out = Math.sqrt(near.x * near.x + near.y * near.y)
+      const { light } = near
+      more.push({ x: Math.cos(turn) * out, y: Math.sin(turn) * out, light })
+    }
+  }
+  return stars.concat(more)
+}
 
 /** A shell whose sparks set off from places of their own, straight outwards:
  * the stars of a voiceprint. */
 export function scatterShell(
   at: { x: number; y: number; size: number },
-  stars: readonly { x: number; y: number; light: StarLight }[],
+  voice: readonly Star[],
   seed: number,
 ): Shell {
   const dice = createDice(seed)
-  const sparks = new Float32Array(stars.length * 4)
-  const groups: Group[] = []
-  let from = 0
-  // They let go by and by, in no order.
+  // In no order, neither round the circle nor in time: a phone and a slow TV
+  // take the first so many of each group.
+  const stars = allRound(voice, dice)
+    .map((star) => ({ star, place: dice() }))
+    .sort((a, b) => a.place - b.place)
+    .map(({ star }) => star)
   const leaves = stars.map(() => Math.floor(dice() * LEAVES.length))
   const lights = stars
     .map(({ light }) => light)
     .filter((light, n, all) => all.indexOf(light) === n)
-  for (const light of lights)
+  const sparks: number[] = []
+  const groups: Group[] = []
+  for (const mine of lights)
     LEAVES.forEach((late, turn) => {
-      const mine = stars.filter(
-        (star, n) => star.light === light && leaves[n] === turn,
-      )
-      mine.forEach((star, n) => {
-        const away = Math.sqrt(star.x * star.x + star.y * star.y) || 1
+      const from = sparks.length / 4
+      stars.forEach(({ x, y, light }, n) => {
+        if (light !== mine || leaves[n] !== turn) return
+        const away = Math.sqrt(x * x + y * y) || 1
         const far = 0.3 + 0.95 * Math.pow(dice(), 0.8)
-        sparks.set(
-          [star.x, star.y, (star.x / away) * far, (star.y / away) * far],
-          (from + n) * 4,
-        )
+        sparks.push(x, y, (x / away) * far, (y / away) * far)
       })
-      const { color, later, bright } = light
-      const count = mine.length
-      groups.push({
-        from,
-        count,
-        color,
-        later,
-        life: 1,
-        width: 1,
-        bright,
-        late,
-      })
-      from += count
+      const { color, later, bright } = mine
+      const count = sparks.length / 4 - from
+      const rest = { life: 1, width: 1, late }
+      groups.push({ ...rest, from, count, color, later, bright })
     })
-  return { ...at, kind: 'voice', sparks, groups, seed }
+  return {
+    ...at,
+    kind: 'voice',
+    sparks: new Float32Array(sparks),
+    groups,
+    seed,
+  }
 }
 
 // ── Painting ─────────────────────────────────────────────────
@@ -439,83 +504,140 @@ export function paintShell(sky: Sky, shell: Shell, age: number): void {
   }
 }
 
+/** One piece of a trail: when the spark was at its two ends, how far along the
+ * trail it is, and how bright. */
+interface Piece {
+  newer: number
+  older: number
+  along: number
+  light: number
+}
+
+/** The middle of a shell stays lit only as long as this. All trails meet there:
+ * when they left it, that light would go out from one frame to the next. */
+const HEART_FADES = [0.2, 0.62] as const
+/** What counts as its middle, in shares of its size. */
+const HEART = [0.06, 0.42] as const
+
+/** How far behind the tip a trail is at its widest. */
+const WIDEST = 0.12
+
+/** How wide a trail is, so far along it, against a spark. */
+function widthAt([tip, most, end]: Flight['tapers'], along: number): number {
+  return along < WIDEST
+    ? tip + (most - tip) * ease(0, WIDEST, along)
+    : most + ((end - most) * (along - WIDEST)) / (1 - WIDEST)
+}
+
+/** The trail of a spark in so many pieces, the shortest at the tip. That is
+ * dimmer than what comes after, and all of it pales towards the end. */
+function piecesOf(kind: ShellKind, age: number, steps: number): Piece[] {
+  const { air, trail, pales } = FLIGHTS[kind]
+  const [tip, end] = [openAt(kind, age), openAt(kind, age - trail)]
+  /** When a spark was this far out. */
+  const when = (out: number): number => -Math.log(1 - out) / air
+  const dark = ease(HEART_FADES[0], HEART_FADES[1], age)
+  return Array.from({ length: steps }, (_, n) => {
+    const [from, to] = [n, n + 1].map(
+      (at) => tip + (end - tip) * Math.pow(at / steps, 1.5),
+    )
+    const middle = (from + to) / 2
+    const along = Math.pow(clamp((age - when(middle)) / trail), 1 / 1.2)
+    const heart = 1 - dark * (1 - ease(HEART[0], HEART[1], middle))
+    const light =
+      Math.pow(1 - along, pales) * (TIP + (1 - TIP) * ease(0, 0.24, along))
+    return {
+      newer: when(from),
+      older: when(to),
+      along,
+      light: light * heart,
+    }
+  })
+}
+
 /** The sparks and what they draw behind them. All of a group's are in one path
  * for each piece of the trail. */
 function paintTrails(sky: Sky, shell: Shell, group: Group, age: number): void {
   const { ctx, scale, detail, grain, brush } = sky
-  const { kind, sparks, size, x, y } = shell
+  const { kind } = shell
   const flight: Flight = FLIGHTS[kind]
-  const isGold = kind === 'willow'
   const share = age / (flight.life * group.life)
   // The glow at the head of a line goes out before the line does.
   const fading = lineLight(kind, share)
   const strength = group.bright * fading
   if (strength <= 0) return
-  const color = burn(group, share, isGold)
-  const last = group.from + Math.ceil(group.count * detail)
+  const color = burn(group, share, kind === 'willow')
+  const core = mix(color, LIGHT.white, 0.4 * (1 - share))
   // The far half of a ball is dim: a shorter sum does for it.
   const isNear = group.bright > 0.6
   const steps = Math.max(
     3,
     Math.round(flight.steps * brush.pieces * detail * (isNear ? 1 : 0.6)),
   )
-  const back = (n: number): number =>
-    age - flight.trail * Math.pow(Math.min(1, n / steps), 1.2)
-
-  /** One piece of every trail. Gold ones bend in it, and all by the same sum:
-   * only which way a spark flies is its own. */
-  const trace = (n: number): boolean => {
-    const [newest, oldest] = [back(n), back(n + 1)]
-    const middle = (newest + oldest) / 2
-    const newer = openAt(kind, newest) * size
-    const older = openAt(kind, oldest) * size
-    if (newer === older) return false
-    const newerDown = fallenAt(kind, newest)
-    const olderDown = fallenAt(kind, oldest)
-    const bend = 2 * openAt(kind, middle) * size - (newer + older) / 2
-    const bendDown = 2 * fallenAt(kind, middle) - (newerDown + olderDown) / 2
-    ctx.beginPath()
-    for (let spark = group.from; spark < last; spark += 1) {
-      const at = spark * 4
-      const startX = x + sparks[at] * size
-      const startY = y + sparks[at + 1] * size
-      const alongX = sparks[at + 2]
-      const alongY = sparks[at + 3]
-      const toX = (startX + alongX * newer) * scale
-      const toY = (startY + alongY * newer + newerDown) * scale
-      ctx.moveTo(
-        (startX + alongX * older) * scale,
-        (startY + alongY * older + olderDown) * scale,
-      )
-      if (isGold)
-        ctx.quadraticCurveTo(
-          (startX + alongX * bend) * scale,
-          (startY + alongY * bend + bendDown) * scale,
-          toX,
-          toY,
-        )
-      else ctx.lineTo(toX, toY)
-    }
-    return true
-  }
-
   // Cut ends: a round one is a head, and round joints are knots in the line.
   ctx.lineCap = 'butt'
   const thick = SPARK * grain * brush.width * scale * group.width
-  for (let n = 0; n < steps && trace(n); n += 1) {
-    const tip = TIP + (1 - TIP) * ease(0, 0.24, (n + 0.5) / steps)
-    const left = Math.pow(1 - n / steps, flight.pales) * strength * tip
-    const width = thick * (1 - (0.6 * n) / steps)
-    if (isNear && n / steps < 0.42 && detail > 0.5) {
+  for (const piece of piecesOf(kind, age, steps)) {
+    const { along } = piece
+    const left = piece.light * strength
+    if (left < 0.004) continue
+    trace(sky, shell, group, piece)
+    if (isNear && along < 0.42 && detail > 0.5) {
       for (const [wider, strong] of brush.glows) {
-        ctx.lineWidth = width * wider
+        ctx.lineWidth = thick * (1 - 0.6 * along) * wider
         ctx.strokeStyle = paint(color, left * strong * fading)
         ctx.stroke()
       }
     }
+    // A line thinner than a pixel is a paler one.
+    const width = thick * widthAt(flight.tapers, along)
     ctx.lineWidth = Math.max(0.8, width)
-    ctx.strokeStyle = paint(mix(color, LIGHT.white, 0.4 * (1 - share)), left)
+    ctx.strokeStyle = paint(core, left * Math.min(1, 0.4 + 0.75 * width))
     ctx.stroke()
+  }
+}
+
+/** One piece of every trail in a group as a path. Those of gold hang long
+ * enough to bend in it, and all by the same sum: only which way a spark flies
+ * is its own. */
+function trace(
+  { ctx, scale, detail }: Sky,
+  { kind, sparks, size, x, y }: Shell,
+  group: Group,
+  { newer, older }: Piece,
+): void {
+  const bends = FLIGHTS[kind].hangs
+  const middle = (newer + older) / 2
+  const [to, from, half] = [newer, older, middle].map(
+    (at) => openAt(kind, at) * size,
+  )
+  const [toDown, fromDown, halfDown] = [newer, older, middle].map((at) =>
+    fallenAt(kind, at),
+  )
+  const bend = 2 * half - (to + from) / 2
+  const bendDown = 2 * halfDown - (toDown + fromDown) / 2
+  const last = group.from + Math.ceil(group.count * detail)
+  ctx.beginPath()
+  for (let spark = group.from; spark < last; spark += 1) {
+    const at = spark * 4
+    const startX = x + sparks[at] * size
+    const startY = y + sparks[at + 1] * size
+    const alongX = sparks[at + 2]
+    const alongY = sparks[at + 3]
+    const toX = (startX + alongX * to) * scale
+    const toY = (startY + alongY * to + toDown) * scale
+    ctx.moveTo(
+      (startX + alongX * from) * scale,
+      (startY + alongY * from + fromDown) * scale,
+    )
+    if (bends)
+      ctx.quadraticCurveTo(
+        (startX + alongX * bend) * scale,
+        (startY + alongY * bend + bendDown) * scale,
+        toX,
+        toY,
+      )
+    else ctx.lineTo(toX, toY)
   }
 }
 
