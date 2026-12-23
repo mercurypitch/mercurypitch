@@ -37,11 +37,7 @@ export const MESSAGES = registerCatalog('i18n:account.es', {
       'Verás otra vez el historial de tu cuenta cuando inicies sesión. Todo lo que practicas se guarda en esta tableta.',
   }),
   addsTitle: 'Con una cuenta',
-  promiseHistory: select({
-    phone: 'Todo tu historial, no solo lo que guarda este teléfono',
-    iPad: 'Todo tu historial, no solo lo que guarda este iPad',
-    tablet: 'Todo tu historial, no solo lo que guarda esta tableta',
-  }),
+  promiseHistory: 'Tu historial de práctica, guardado en línea',
   promiseNext: select({
     phone: 'En tu próximo teléfono y en la web',
     iPad: 'En tu próximo iPad y en la web',

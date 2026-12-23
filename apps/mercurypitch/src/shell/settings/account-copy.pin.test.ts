@@ -66,7 +66,7 @@ function deviceLines(): Record<string, unknown> {
 const READS: Record<Device, Record<string, unknown>> = {
   phone: {
     promises: [
-      'Your whole history, not only what this phone keeps',
+      'Your practice history, kept online',
       'On your next phone, and on the web',
       'Still yours if this phone is lost',
     ],
@@ -115,7 +115,7 @@ const READS: Record<Device, Record<string, unknown>> = {
   },
   iPad: {
     promises: [
-      'Your whole history, not only what this iPad keeps',
+      'Your practice history, kept online',
       'On your next iPad, and on the web',
       'Still yours if this iPad is lost',
     ],
@@ -164,7 +164,7 @@ const READS: Record<Device, Record<string, unknown>> = {
   },
   tablet: {
     promises: [
-      'Your whole history, not only what this tablet keeps',
+      'Your practice history, kept online',
       'On your next tablet, and on the web',
       'Still yours if this tablet is lost',
     ],

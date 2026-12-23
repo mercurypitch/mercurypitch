@@ -207,9 +207,7 @@ describe('on an iPad', () => {
       view = renderShell(() => <AccountScreen />)
 
       expect(text()).toContain('Everything you practice is kept on this iPad.')
-      expect(text()).toContain(
-        'Your whole history, not only what this iPad keeps',
-      )
+      expect(text()).toContain('Your practice history, kept online')
       expect(text()).toContain('On your next iPad, and on the web')
       expect(text()).toContain('Still yours if this iPad is lost')
       expect(text()).toContain('Takes stay on this iPad.')

@@ -14,8 +14,11 @@ import { ACCOUNT_OFFLINE, ACCOUNT_ROW, ACCOUNT_SIGNED_OUT, ACCOUNT_SIGNED_OUT_HE
 
 /** Every line in the module that names where the practice is kept. */
 function deviceLines(): string[] {
+  // The first promise, the history, is kept online: it names no device.
+  const [, nextDevice, lostDevice] = accountPromises()
   return [
-    ...accountPromises(),
+    nextDevice,
+    lostDevice,
     signInEverywhere(),
     takesStayHere(),
     ACCOUNT_ROW.signedOutSub,
@@ -79,7 +82,7 @@ describe('account copy', () => {
 
   it('says "this phone" on a phone, as it always has', () => {
     expect(accountPromises()).toEqual([
-      'Your whole history, not only what this phone keeps',
+      'Your practice history, kept online',
       'On your next phone, and on the web',
       'Still yours if this phone is lost',
     ])
