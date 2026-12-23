@@ -58,6 +58,8 @@ import { asPlaybackCause } from '@/lib/playback-cause'
 import { installSpacePlaybackToggle, isInsideOverlay, isTypingTarget, } from '@/lib/space-playback'
 import type { StageOpening } from '@/lib/stage-opening'
 import { firstSungLine } from '@/lib/stage-opening'
+import type { StageRunCard } from '@/lib/stage-run'
+import { createStageRun } from '@/lib/stage-run'
 import { createPersistedSignal } from '@/lib/storage'
 import { computeAlignment, emptyAlignmentResult, formatAlignmentDebugLog, logAlignmentComparison, selectAlignmentNotes, selectAlignmentSegments, } from '@/lib/transcription-alignment-utils'
 import { useConfirm } from '@/lib/use-confirm'
@@ -145,6 +147,11 @@ interface StemMixerProps {
    * once it has gone, `autoPlay` and `initialSeekSec` are read and followed.
    */
   opening?: (stage: StageOpening) => JSX.Element
+  /**
+   * What the page shows over the zen stage while the song is sung: Karaoke
+   * Night's score after the first verse. It may hold the song and play it on.
+   */
+  run?: StageRunCard
   /**
    * The page opened this song on the zen stage of a wide screen itself. Back
    * then leaves the stage, as on a phone, until the singer has been to the
@@ -530,6 +537,9 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     outputDelaySec: () => audio.keyShiftLatencySec(),
   })
   const scoreModalOpen = (): boolean => mic.showScore() && mic.score() !== null
+  /** A card of the page's holds the song: before it starts, or after a verse. */
+  const pageCardUp = (): boolean =>
+    props.opening !== undefined || props.run?.open() === true
 
   // Escape exits focus mode only when the score dialog is not the active
   // surface. The dialog owns Escape while open, closes itself, and restores
@@ -2317,9 +2327,9 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
       toggleMute,
       toggleSolo,
       setTrackVolume,
-      // Under the page's opening the song waits: a spoken "play" too.
+      // Under a card of the page's the song waits: a spoken "play" too.
       available: () =>
-        props.opening === undefined &&
+        !pageCardUp() &&
         (activeTab() === TAB_KARAOKE || isStandaloneKaraokeSurface()),
       speed: audio.speed,
       setSpeed: audio.setSpeed,
@@ -2570,7 +2580,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     canvas.initObserver()
     canvas.queueCanvasRedraw()
 
-    // The import and score dialogs, the voice picker and the page's opening,
+    // The import and score dialogs, the voice picker and the page's cards,
     // and any dialog, menu or listbox holding the focus, keep their own keys.
     // Without this the score dialog's keep-or-close decision had Space restart
     // playback and the letter shortcuts change the mixer behind it. The modal
@@ -2581,7 +2591,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
       ownStage?: string,
     ): boolean =>
       props.importOpen?.() === true ||
-      props.opening !== undefined ||
+      pageCardUp() ||
       scoreModalOpen() ||
       key.voiceTypePickerOpen() ||
       isInsideOverlay(target, ownStage)
@@ -2777,6 +2787,16 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     <Show when={props.opening}>{(card) => card()(stageOpening)}</Show>
   )
 
+  // ── The page's say in the run ────────────────────────────────
+  const stageRun = createStageRun({
+    audio,
+    mic,
+    capture: karaokeVoiceCapture,
+    lines: () => stableParsedLyrics().values(),
+    firstLine: stageOpening.firstLine,
+    openMic: stageOpening.openMic,
+  })
+
   // The mic went on before the song started, so its notes are looked for as
   // soon as the song is in: the ribbon has them by the first line. Quietly:
   // its toast stood over the count.
@@ -2970,6 +2990,10 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
             // Hosted, the key is a row in the room's options instead.
             keyControl={hosted ? undefined : keyBinding}
             more={hosted ? undefined : phoneMore}
+            // Nobody is scored without a microphone.
+            scrubberMark={() =>
+              mic.micActive() ? (props.run?.mark() ?? null) : null
+            }
           />
           <StemMixerScoreModal
             overStage={hosted === undefined}
@@ -2984,6 +3008,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
           />
           {voiceTypePicker()}
           {openingCard()}
+          <Show when={props.run?.card}>{(card) => card()(stageRun)}</Show>
         </>
       }
     >

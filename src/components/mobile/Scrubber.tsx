@@ -11,8 +11,9 @@
 // track so it meets the touch-target rule.
 //
 // `loop` draws an A-B loop's marks over the track (the karaoke stage sets
-// them from its More sheet). Drawn only: they take no taps, so a seek near
-// A is still a seek.
+// them from its More sheet), and `mark` one more place to look forward to
+// (Karaoke Night's score after a verse). Drawn only: they take no taps, so a
+// seek near A is still a seek.
 
 import type { Component } from 'solid-js'
 import { createSignal, Show } from 'solid-js'
@@ -32,6 +33,8 @@ interface ScrubberProps {
   onScrub?: (t: number | null) => void
   /** An A-B loop to draw, in seconds; null for a point not set. */
   loop?: { start: number | null; end: number | null; on: boolean }
+  /** One more place on the bar, in seconds. */
+  mark?: number | null
   class?: string
 }
 
@@ -128,6 +131,14 @@ export const Scrubber: Component<ScrubberProps> = (props) => {
             />
           </Show>
         </div>
+      </Show>
+      <Show when={at(props.mark) !== null}>
+        <span
+          class={styles.mark}
+          data-testid="scrubber-mark"
+          style={{ left: `${at(props.mark)}%` }}
+          aria-hidden="true"
+        />
       </Show>
     </div>
   )

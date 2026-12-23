@@ -1,6 +1,7 @@
 // KaraokeStageHost — standalone-stage ownership regression tests, plus the
 // first-value telemetry its score callback sends, what a waiting Merc tour
-// hears from it, and whom it asks for the microphone.
+// hears from it, whom it asks for the microphone, and which songs stop for a
+// score after their first verse.
 
 import { cleanup, render, screen } from '@solidjs/testing-library'
 import type { JSX } from 'solid-js'
@@ -8,18 +9,23 @@ import { createSignal, Show } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CoachEventName } from '@/lib/coach-events'
 import { onCoachEvent } from '@/lib/coach-events'
+import { demoSessionId } from '@/lib/example-session'
 import { resetFirstValueForTests } from '@/lib/first-value'
 import { GUIDE_FUNNEL_STORAGE_KEY } from '@/lib/guide-funnel'
 import type { StageOpening } from '@/lib/stage-opening'
+import type { StageRun, StageRunCard } from '@/lib/stage-run'
 import { karaokeZen, setKaraokeZen } from '@/stores/ui-store'
+import type { FirstVerseCardProps } from './FirstVerse'
 import type { KaraokeSong } from './KaraokeRailPanels'
 import { KaraokeStageHost } from './KaraokeStageHost'
 import { setMicAnswer } from './mic-ask'
 import type { MicAskCardProps } from './MicAsk'
 
-const { stemMixerSpy, askSpy, page } = vi.hoisted(() => ({
+const { stemMixerSpy, askSpy, verseSpy, toastSpy, page } = vi.hoisted(() => ({
   stemMixerSpy: vi.fn(),
   askSpy: vi.fn(),
+  verseSpy: vi.fn(),
+  toastSpy: vi.fn(),
   page: { playlist: false, phone: false },
 }))
 
@@ -30,6 +36,17 @@ vi.mock('./MicAsk', () => ({
     askSpy(props)
     return <div data-testid="mic-ask" />
   },
+}))
+// So is the score after a verse, FirstVerse.test.tsx's.
+vi.mock('./FirstVerse', () => ({
+  FirstVerseCard: (props: FirstVerseCardProps) => {
+    verseSpy(props)
+    return <div data-testid="first-verse" />
+  },
+}))
+vi.mock('@/stores/notifications-store', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  showNotification: toastSpy,
 }))
 vi.mock('@/lib/use-viewport', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -47,6 +64,7 @@ vi.mock('@/components/StemMixer', () => ({
         >
           {(card) => card()(stage)}
         </Show>
+        {(props.run as StageRunCard | undefined)?.card(run)}
       </div>
     )
   },
@@ -71,8 +89,12 @@ const stage: StageOpening = {
   wake: () => undefined,
 }
 
+/** The song under way, for a card that is a stand-in here. */
+const run = {} as StageRun
+
 beforeEach(() => {
   localStorage.clear()
+  sessionStorage.clear()
   resetFirstValueForTests()
   setMicAnswer(null)
   setMicOn(false)
@@ -86,7 +108,17 @@ afterEach(() => {
   cleanup()
   stemMixerSpy.mockClear()
   askSpy.mockClear()
+  verseSpy.mockClear()
+  toastSpy.mockClear()
 })
+
+/** What the page has told the funnel, in order. */
+const sentEvents = (): string[] =>
+  (
+    JSON.parse(localStorage.getItem(GUIDE_FUNNEL_STORAGE_KEY) ?? '[]') as {
+      event: string
+    }[]
+  ).map((e) => e.event)
 
 describe('KaraokeStageHost', () => {
   it('leaves stage controls to the standalone Karaoke Night shell', () => {
@@ -121,21 +153,15 @@ describe('KaraokeStageHost', () => {
         onSong={vi.fn()}
       />
     ))
-    const sent = (): string[] =>
-      (
-        JSON.parse(localStorage.getItem(GUIDE_FUNNEL_STORAGE_KEY) ?? '[]') as {
-          event: string
-        }[]
-      ).map((e) => e.event)
     const props = stemMixerSpy.mock.calls[0]?.[0] as {
       onScoreCreated: () => void
     }
 
-    expect(sent()).toEqual([])
+    expect(sentEvents()).toEqual([])
     props.onScoreCreated()
     props.onScoreCreated()
 
-    expect(sent()).toEqual(['first_value_karaoke'])
+    expect(sentEvents()).toEqual(['first_value_karaoke'])
   })
 
   it('tells a waiting Merc tour the song is on stage, a note was sung and the score card closed', () => {
@@ -333,5 +359,84 @@ describe('whom the stage asks for the microphone', () => {
   it('hands the mixer the view the page opened the song in', () => {
     expect(put({ zenFirst: true }).mixer.zenFirst).toBe(true)
     expect(put({ zenFirst: false }).mixer.zenFirst).toBe(false)
+  })
+})
+
+// ============================================================
+// The score after the first verse (FirstVerse.tsx)
+// ============================================================
+
+describe('which songs stop after their first verse', () => {
+  const DEMO: KaraokeSong = {
+    sessionId: demoSessionId('karaoke-night'),
+    title: 'Goodbye to Spring',
+    stems: { vocal: 'vocal.wav', instrumental: 'backing.wav' },
+  }
+
+  function put(song: Partial<KaraokeSong> = {}) {
+    cleanup()
+    stemMixerSpy.mockClear()
+    verseSpy.mockClear()
+    const onExit = vi.fn()
+    render(() => (
+      <KaraokeStageHost
+        song={{ ...DEMO, ...song }}
+        onExit={onExit}
+        onSong={vi.fn()}
+      />
+    ))
+    return {
+      onExit,
+      mixer: stemMixerSpy.mock.calls[0]?.[0] as {
+        run?: StageRunCard
+        onScoreCreated: () => void
+      },
+      card: verseSpy.mock.calls[0]?.[0] as FirstVerseCardProps | undefined,
+    }
+  }
+
+  it('marks the place on an example, and stops no other song', () => {
+    const { mixer, card } = put()
+    expect(mixer.run?.mark()).toEqual({ at: 45.6, label: 'Score' })
+    expect(card?.run).toBe(run)
+    expect(card?.verse.end).toBe(45.6)
+
+    expect(put({ sessionId: 'song-1' }).mixer.run).toBeUndefined()
+
+    // A playlist sings its songs through, with a card between them.
+    page.playlist = true
+    expect(put().mixer.run).toBeUndefined()
+  })
+
+  it('holds the stage for as long as its card is up', () => {
+    const { mixer, card } = put()
+    expect(mixer.run?.open()).toBe(false)
+    card?.onOpen(true)
+    expect(mixer.run?.open()).toBe(true)
+    card?.onOpen(false)
+    expect(mixer.run?.open()).toBe(false)
+  })
+
+  it('counts as the first score, and the song played out after it is no second one', () => {
+    const { mixer, card } = put()
+    card?.onScored?.()
+    expect(sentEvents()).toEqual(['first_value_karaoke'])
+    mixer.onScoreCreated()
+    expect(sentEvents()).toEqual(['first_value_karaoke'])
+  })
+
+  it('says so when the microphone heard the song', () => {
+    put().card?.onSongHeard?.()
+    expect(toastSpy).toHaveBeenCalledWith(
+      'I hear the song more than you. Headphones fix that.',
+      'info',
+    )
+    expect(sentEvents()).toEqual([])
+  })
+
+  it('goes back to the songs as Back does', () => {
+    const { card, onExit } = put()
+    card?.onLeave()
+    expect(onExit).toHaveBeenCalledTimes(1)
   })
 })

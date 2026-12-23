@@ -1,0 +1,273 @@
+/* ============================================================
+   FirstVerse: the score after one verse, over the held song
+   ============================================================
+
+   The layer, the inks and the buttons are the microphone question's
+   (MicAsk.module.css). What is here is the card itself: tall on a phone, the
+   number in its middle and the ways on at its foot; narrow in the middle of a
+   wide screen; the ring beside the rest on a phone turned on its side. */
+
+/* The song is on hold, so nothing behind the card has to stay readable. The
+   tag, because the shared layer's own rule may come after this one. */
+div.layer {
+  background: rgb(6 3 14 / 0.78);
+}
+
+/* Under the stage's header, with the song's title in it. */
+.card {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 68px);
+  right: 12px;
+  bottom: var(--ask-foot);
+  left: 12px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  padding: 14px 18px 12px;
+  border: 1px solid var(--ask-rule);
+  border-radius: 22px;
+  background: var(--ask-ground);
+  box-shadow: 0 12px 32px rgb(1 4 9 / 0.45);
+  text-align: center;
+  outline: none;
+}
+
+.head {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+}
+
+.leave {
+  position: absolute;
+  top: 0;
+  left: -8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ask-ink-2);
+  cursor: pointer;
+}
+
+.leave svg {
+  width: 22px;
+  height: 22px;
+}
+
+.leave:hover {
+  color: var(--ask-ink);
+}
+
+.leave:focus-visible {
+  outline: 2px solid #ffd9a0;
+  outline-offset: 2px;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.score {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+/* As large as the room between the title and the answers lets it be. */
+.ring {
+  position: relative;
+  width: clamp(112px, 24dvh, 200px);
+  aspect-ratio: 1;
+}
+
+.ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.track,
+.share {
+  fill: none;
+  stroke-width: 11;
+}
+
+.track {
+  stroke: #21262d;
+}
+
+.share {
+  stroke: url('#first-verse-ring');
+  stroke-linecap: round;
+}
+
+/* A round cap draws a dot where there is nothing to draw. */
+.share[data-empty] {
+  stroke-linecap: butt;
+}
+
+.percent {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.percent b {
+  font-size: clamp(1.9rem, 6.4dvh, 3.4rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.percent span {
+  margin-top: 4px;
+  font-size: 0.9rem;
+  color: var(--ask-ink-2);
+}
+
+.lastTime {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--ask-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.best {
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #161b22;
+  text-align: left;
+}
+
+.best span {
+  font-size: 0.875rem;
+  color: var(--ask-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.best p {
+  margin: 4px 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.answers {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.answers button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* What became of the recording, where its button was. */
+.kept {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  color: var(--ask-ink-2);
+}
+
+/* ── A small phone, which needs the header's room too ────── */
+
+@media (max-height: 640px) {
+  .card {
+    top: calc(env(safe-area-inset-top, 0px) + 8px);
+    gap: 12px;
+  }
+}
+
+/* ── A wide screen ───────────────────────────────────────── */
+
+@media (min-width: 769px) and (min-height: 501px) {
+  .card {
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    width: 440px;
+    max-height: calc(100dvh - 48px);
+    padding: 18px 26px 16px;
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* ── A phone on its side ─────────────────────────────────── */
+
+@media (max-height: 500px) and (min-width: 560px) {
+  .card {
+    top: calc(env(safe-area-inset-top, 0px) + 8px);
+    right: max(8px, env(safe-area-inset-right, 0px));
+    left: max(8px, env(safe-area-inset-left, 0px));
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    column-gap: 24px;
+    row-gap: 8px;
+    max-width: 720px;
+    margin-inline: auto;
+    padding: 8px 18px;
+  }
+
+  .head {
+    grid-column: 1 / -1;
+  }
+
+  .score {
+    grid-row: 2 / 4;
+  }
+
+  .ring {
+    width: min(180px, 48dvh);
+  }
+
+  .percent b {
+    font-size: 2.6rem;
+  }
+
+  .best {
+    align-self: center;
+    grid-column: 2;
+  }
+
+  .answers {
+    grid-row: 3;
+    grid-column: 2;
+    flex-flow: row wrap;
+    gap: 6px 10px;
+  }
+
+  .answers > button {
+    flex: 1 1 140px;
+  }
+
+  .answers > :nth-child(3) {
+    flex-basis: 100%;
+  }
+}

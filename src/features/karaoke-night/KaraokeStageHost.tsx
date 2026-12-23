@@ -15,6 +15,10 @@
 // over it (MicAsk.tsx). The song loads and waits; the answer says how it
 // starts: counted in just before its first line with the microphone on, or
 // from its start.
+//
+// Sung with the microphone on, it stops after its first verse for a score
+// (FirstVerse.tsx). That is a visitor's first score as much as the one at the
+// end of the song is, and counts as one.
 import type { JSX } from 'solid-js'
 import { batch, createEffect, createSignal, onMount, Show, untrack, } from 'solid-js'
 import { LyricsUploaderStyles } from '@/components/LyricsUploader'
@@ -24,6 +28,7 @@ import { ensureSessionHydrated } from '@/features/stem-mixer/karaoke-playlist-ru
 import { emitCoachEvent } from '@/lib/coach-events'
 import { trackFirstValue } from '@/lib/first-value'
 import type { StageOpening } from '@/lib/stage-opening'
+import type { StageRunCard } from '@/lib/stage-run'
 import { isPhoneStage } from '@/lib/use-viewport'
 import { isPlaylistActive, stopPlaylist } from '@/stores/karaoke-playlist-store'
 import { showNotification } from '@/stores/notifications-store'
@@ -31,6 +36,9 @@ import { setKaraokeZen } from '@/stores/ui-store'
 import { getUvrSession } from '@/stores/uvr-store'
 import { isDemoSessionId } from './demo-song'
 import { isExampleSession } from './examples-library'
+import { firstVerseOf, keepsGoing } from './first-verse'
+import { FIRST_VERSE } from './first-verse-words'
+import { FirstVerseCard } from './FirstVerse'
 import { trackKaraoke, trackKaraokeOnce, trackKaraokeSessionOnce, } from './funnel'
 import type { KaraokeSong } from './KaraokeRailPanels'
 import { micAnswer, setMicAnswer } from './mic-ask'
@@ -160,6 +168,38 @@ export function KaraokeStageHost(props: KaraokeStageHostProps) {
     </Show>
   )
 
+  const firstScore = (): void => {
+    trackKaraokeSessionOnce('karaoke_first_score')
+    trackFirstValue('karaoke')
+  }
+
+  // ── The first verse ──────────────────────────────────────────
+  // An example song's, sung by itself: a playlist has its own flow.
+  const [verseUp, setVerseUp] = createSignal(false)
+  const verse = untrack(() =>
+    isPlaylistActive() ? null : firstVerseOf(props.song.sessionId),
+  )
+  const verseRun: StageRunCard | undefined =
+    verse === null
+      ? undefined
+      : {
+          open: verseUp,
+          mark: () =>
+            keepsGoing() ? null : { at: verse.end, label: FIRST_VERSE.mark },
+          card: (run) => (
+            <FirstVerseCard
+              run={run}
+              verse={verse}
+              onOpen={setVerseUp}
+              onScored={firstScore}
+              onSongHeard={() =>
+                showNotification(FIRST_VERSE.songHeard, 'info')
+              }
+              onLeave={leave}
+            />
+          ),
+        }
+
   return (
     <StemMixer
       importOpen={props.importOpen}
@@ -174,6 +214,7 @@ export function KaraokeStageHost(props: KaraokeStageHostProps) {
       autoPlay={props.song.autoPlay === true}
       initialSeekSec={startAt()}
       opening={opening() ? micQuestion : undefined}
+      run={verseRun}
       zenFirst={props.song.zenFirst}
       karaokeReferenceVocal={isPlaylistActive()}
       onThirtySecondsPlayed={
@@ -186,10 +227,7 @@ export function KaraokeStageHost(props: KaraokeStageHostProps) {
         trackKaraokeSessionOnce('karaoke_first_pitch')
         emitCoachEvent('pitch-detected')
       }}
-      onScoreCreated={() => {
-        trackKaraokeSessionOnce('karaoke_first_score')
-        trackFirstValue('karaoke')
-      }}
+      onScoreCreated={firstScore}
       onScorecardViewed={() => {
         trackKaraokeSessionOnce('karaoke_scorecard_view')
       }}
