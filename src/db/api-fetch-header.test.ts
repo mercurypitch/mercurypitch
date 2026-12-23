@@ -9,10 +9,11 @@
 // header's name here is made up: api-fetch.ts knows no header of its own.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as Reachability from '@/db/api-reachability'
 
 vi.mock('@/stores/notifications-store', () => ({ showNotification: vi.fn() }))
 vi.mock('@/db/api-reachability', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/db/api-reachability')>()
+  const actual = await importOriginal<typeof Reachability>()
   return { ...actual, admitApiCall: vi.fn(actual.admitApiCall) }
 })
 
