@@ -186,7 +186,7 @@ try {
       // The liquid stands as high as the number says, its crest in view.
       Math.abs(
         Number.parseFloat(card.fill.slice('translateY('.length)) -
-          (100 - 6 - 0.8 * score),
+          (100 - 6 - 0.85 * score),
       ) < 0.1 &&
       Math.round(card.orb.width) === Math.round(card.orb.height),
     card,
