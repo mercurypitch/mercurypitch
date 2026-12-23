@@ -69,11 +69,9 @@ const EN = {
   }),
   // The heading over three promises, in capitals.
   addsTitle: 'An account adds',
-  promiseHistory: select({
-    phone: 'Your whole history, not only what this phone keeps',
-    iPad: 'Your whole history, not only what this iPad keeps',
-    tablet: 'Your whole history, not only what this tablet keeps',
-  }),
+  // Not "all of it": of exercise runs and Ear Lab readings an account keeps
+  // the newest (the caps in src/lib/practice-lists.ts).
+  promiseHistory: 'Your practice history, kept online',
   // "your next phone": the one the singer has after this one.
   promiseNext: select({
     phone: 'On your next phone, and on the web',
