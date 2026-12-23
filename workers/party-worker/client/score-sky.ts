@@ -140,6 +140,22 @@ function paintPen(sky: Sky, { orb, stars }: Stage, now: number): void {
   ctx.restore()
 }
 
+/** The ring is the singer's own: what burns beside it is gone at its edge. In
+ * widths of the orb, from its middle: nothing up to here, and all from there. */
+const RING_FROM = 0.68
+const RING_TO = 0.98
+
+function clearRing({ ctx, scale }: Sky, orb: OrbPlace): void {
+  const [x, y, to] = [orb.x, orb.y, orb.width * RING_TO].map((a) => a * scale)
+  const edge = ctx.createRadialGradient(x, y, 0, x, y, to)
+  edge.addColorStop(RING_FROM / RING_TO, 'rgba(0,0,0,1)')
+  edge.addColorStop(1, 'rgba(0,0,0,0)')
+  ctx.globalCompositeOperation = 'destination-out'
+  ctx.fillStyle = edge
+  ctx.fillRect(x - to, y - to, 2 * to, 2 * to)
+  ctx.globalCompositeOperation = 'lighter'
+}
+
 /** How much further the stars get the second time. */
 const FURTHER = 1.25
 
@@ -168,6 +184,15 @@ function releasesOf({
 
 // ── The show ─────────────────────────────────────────────────
 
+/** Paints the shells that burn now, and says whether there are any. */
+function burn(sky: Sky, shells: readonly PlannedShell[], now: number): boolean {
+  const lit = shells.filter(
+    ({ opensAt, shell }) => now > opensAt && now < opensAt + lifeOf(shell),
+  )
+  for (const { opensAt, shell } of lit) paintShell(sky, shell, now - opensAt)
+  return lit.length > 0
+}
+
 /** Everything that moves, and when the last of it is over. */
 function raise(
   host: HTMLElement,
@@ -176,7 +201,11 @@ function raise(
   const { show, box, wide, orb, plan } = stage
   const tall = box.height
   const releases = releasesOf(stage)
-  const shells = releases.concat(plan.shells)
+  /** A shell right behind the orb lights up the ring as well. */
+  const isBehind = ({ shell }: PlannedShell): boolean =>
+    orb !== null && shell.x === orb.x && shell.y === orb.y
+  const beside = plan.shells.filter((shell) => !isBehind(shell))
+  const around = releases.concat(plan.shells.filter(isBehind))
   // From the back to the front.
   const ring = hangRing(host, stage)
   const voice = {
@@ -192,15 +221,17 @@ function raise(
     isPhone: show.scene === 'card' || show.scene === 'best',
     quiet: show.quiet,
     paint(sky, now) {
+      if (burn(sky, beside, now) && orb !== null) clearRing(sky, orb)
       paintPen(sky, stage, now)
-      for (const { opensAt, shell } of shells)
-        paintShell(sky, shell, now - opensAt)
+      burn(sky, around, now)
     },
     cut: faces.cut,
   })
   const ends = Math.max(
     COUNT_SEC + 2,
-    ...shells.map(({ opensAt, shell }) => opensAt + lifeOf(shell)),
+    ...releases
+      .concat(plan.shells)
+      .map(({ opensAt, shell }) => opensAt + lifeOf(shell)),
     ...plan.faces.map(({ from, lasts }) => from + lasts),
   )
   return { layers: [...ring, glows, faces, sparks], ends }
