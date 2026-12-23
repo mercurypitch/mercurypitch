@@ -349,18 +349,21 @@ const WEB_PAGE_HEADER = {
       '[data-testid="alley-door-sing"]',
     ],
   },
+  // The bench is Merc's (EAR_LAB_WITH_MERC, in the store's contents): the
+  // session bar with its three chips and the bridge fold away in his room
+  // (EarRoomShell.tsx), and his bench carries the ways on instead.
   ear: {
     gone: ['[data-testid="ear-session-copy"]'],
     kept: [
-      '[data-testid="ear-readiness-chip"]',
-      '[data-testid="ear-rulers-chip"]',
-      '[data-testid="ear-room-chip"]',
+      '[data-testid="merc-today"]',
+      '[data-testid="merc-station"]',
+      '[data-testid="merc-report"]',
     ],
     // Presence is not function: the original Console tile was present and
     // wired to nothing. One kept control is tapped and must open its panel.
     tap: {
-      selector: '[data-testid="ear-readiness-chip"]',
-      opens: '#ear-rack-title',
+      selector: '[data-testid="merc-station"]',
+      opens: '[data-testid="merc-station-sheet"]',
     },
   },
 }
@@ -462,7 +465,8 @@ const readRail = () => {
  * it is a rail that fits this string in this font on this machine.
  */
 const RAIL_SPEC = {
-  labelSize: '10px',
+  // 13 px, the smallest the native app sets anything (shell.css).
+  labelSize: '13px',
   labelWeight: '500',
   asideWidth: 52,
   iconSize: 26,
@@ -618,13 +622,14 @@ async function walkChrome(page, ctx) {
 
     // The corner slot is empty here, and an empty slot is not a surface. Its
     // 56 x 64 box sat over most of the bridge's Ear Report and took the tap
-    // (device round 4): the button answered only along its right edge.
+    // (device round 4): the button answered only along its right edge. The
+    // Ear Report is the last row of Merc's bench now, so it is measured at
+    // the foot of the screen, scrolled as far down as it goes.
     if (id === 'ear') {
       const under = await page.evaluate(() => {
-        const report = [...document.querySelectorAll('button')].find((b) =>
-          (b.textContent ?? '').includes('Ear Report'),
-        )
-        if (report === undefined) return 'there is no Ear Report'
+        const report = document.querySelector('[data-testid="merc-report"]')
+        if (report === null) return 'there is no Ear Report'
+        report.scrollIntoView({ block: 'end', behavior: 'instant' })
         const box = report.getBoundingClientRect()
         const hit = document.elementFromPoint(
           box.left + box.width / 2,
@@ -635,10 +640,10 @@ async function walkChrome(page, ctx) {
       })
       if (under !== null) {
         throw new Error(
-          `ear: the bridge's Ear Report cannot be tapped: ${under}`,
+          `ear: the bench's Ear Report cannot be tapped: ${under}`,
         )
       }
-      steps.push("ear: the bridge's Ear Report takes a tap at its centre")
+      steps.push("ear: the bench's Ear Report takes a tap at its centre")
     }
 
     // The web page header is a band of prose the native design does not have —
