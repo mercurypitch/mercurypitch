@@ -1,0 +1,41 @@
+/* The party's terms and privacy pages: plain reading, on the party's ground. */
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 1rem/1.6 var(--font);
+}
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 4rem;
+}
+h1 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+h2 {
+  margin: 2rem 0 0.25rem;
+  font-size: 1.125rem;
+}
+p,
+ul {
+  margin: 0.5rem 0;
+}
+ul {
+  padding-left: 1.25rem;
+}
+a {
+  color: var(--signal);
+  text-underline-offset: 0.2em;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+}
+.draft {
+  color: var(--warm);
+}

@@ -1,7 +1,7 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  // Karaoke party spike (feat/karaoke-party-mwe). Local only: no routes and
-  // no dev or prod environment. Start it with `pnpm dev:party`.
+  // Karaoke party (docs/plans/karaoke-party.md). Local only so far: no routes
+  // and no dev or prod environment. Start it with `pnpm dev:party`.
   "name": "mercury-pitch-party-spike",
   "main": "src/index.ts",
   "compatibility_date": "2026-04-30",

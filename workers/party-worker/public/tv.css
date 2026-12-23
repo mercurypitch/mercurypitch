@@ -97,7 +97,17 @@ p {
   margin-right: 0.7vw;
 }
 .top.is-online .status {
-  visibility: hidden;
+  display: none;
+}
+/* In the lobby only: a song needs no small print beside it. */
+.legal {
+  display: none;
+  font-size: 1.25vw;
+  color: var(--ink-2);
+}
+.screen-welcome .top.is-online .legal,
+.screen-idle .top.is-online .legal {
+  display: block;
 }
 
 /* The stage and the queue stand side by side, as tall as each other. During

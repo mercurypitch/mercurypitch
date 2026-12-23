@@ -60,6 +60,7 @@ jobs:
       beside: ${{ steps.scope.outputs.beside }}
       db: ${{ steps.scope.outputs.db }}
       jam: ${{ steps.scope.outputs.jam }}
+      party: ${{ steps.scope.outputs.party }}
       mercurypitch: ${{ steps.scope.outputs.mercurypitch }}
       install: ${{ steps.scope.outputs.install }}
       diff_base: ${{ steps.scope.outputs.diff_base }}
@@ -87,6 +88,7 @@ jobs:
           beside=false
           db=false
           jam=false
+          party=false
           mercurypitch=false
           diff_base=""
 
@@ -97,6 +99,7 @@ jobs:
             beside=true
             db=true
             jam=true
+            party=true
             mercurypitch=true
           else
             if [[ "$EVENT_NAME" == "pull_request" ]]; then
@@ -122,6 +125,7 @@ jobs:
               beside=true
               db=true
               jam=true
+              party=true
               mercurypitch=true
             else
               diff_base="$base_sha"
@@ -136,6 +140,7 @@ jobs:
                     beside=true
                     db=true
                     jam=true
+                    party=true
                     mercurypitch=true
                     ;;
                   scripts/*beside-cue*)
@@ -183,9 +188,11 @@ jobs:
                     # this directory: the native app IS this source tree, built
                     # through a different config, so it can break here alone --
                     # an import that only resolves under the web build, or an
-                    # API a WKWebView does not have.
+                    # API a WKWebView does not have. The karaoke party's TV page
+                    # bundles the TV stage from it.
                     root=true
                     db=true
+                    party=true
                     mercurypitch=true
                     ;;
                   workers/db-worker/*)
@@ -193,6 +200,9 @@ jobs:
                     ;;
                   workers/jam-worker/*)
                     jam=true
+                    ;;
+                  workers/party-worker/*)
+                    party=true
                     ;;
                   docs/*|*.md|.github/*.md|.github/workflows/*.md|.claude/*|.impeccable/*)
                     # Documentation-only changes still run the generated-index
@@ -225,7 +235,7 @@ jobs:
           fi
 
           install=false
-          if [[ "$root" == true || "$beside" == true || "$db" == true || "$jam" == true || "$mercurypitch" == true ]]; then
+          if [[ "$root" == true || "$beside" == true || "$db" == true || "$jam" == true || "$party" == true || "$mercurypitch" == true ]]; then
             install=true
           fi
 
@@ -234,6 +244,7 @@ jobs:
             echo "beside=$beside"
             echo "db=$db"
             echo "jam=$jam"
+            echo "party=$party"
             echo "mercurypitch=$mercurypitch"
             echo "install=$install"
             echo "diff_base=$diff_base"
@@ -248,6 +259,7 @@ jobs:
             echo "| Beside Cue | $beside |"
             echo "| DB Worker | $db |"
             echo "| Jam Worker | $jam |"
+            echo "| Party Worker | $party |"
             echo "| Mercury Pitch (native) | $mercurypitch |"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -524,7 +536,7 @@ jobs:
   workers:
     name: Workers
     needs: scope
-    if: needs.scope.outputs.db == 'true' || needs.scope.outputs.jam == 'true'
+    if: needs.scope.outputs.db == 'true' || needs.scope.outputs.jam == 'true' || needs.scope.outputs.party == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -552,6 +564,15 @@ jobs:
       - name: Test Jam Worker units
         if: needs.scope.outputs.jam == 'true' && needs.scope.outputs.root != 'true'
         run: pnpm run test:jam
+
+      # Not in the root vitest project, so these run here or nowhere.
+      - name: Typecheck Party Worker
+        if: needs.scope.outputs.party == 'true'
+        run: pnpm run typecheck:party
+
+      - name: Test Party Worker units
+        if: needs.scope.outputs.party == 'true'
+        run: pnpm run test:party
 
   beside-cue:
     name: Beside Cue
