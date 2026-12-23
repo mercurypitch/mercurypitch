@@ -45,9 +45,19 @@ const OVERLAY_SELECTOR =
 /**
  * True when `target` sits in a dialog, menu or listbox. A page-wide shortcut
  * leaves such a key alone: the layer on top answers it first.
+ *
+ * A full-screen stage is a dialog too, and it is the transport's own screen,
+ * not a layer over it. Its owner passes `ownStage`, the stage's selector, and
+ * then only a layer over that stage counts.
  */
-export function isInsideOverlay(target: EventTarget | null): boolean {
-  return target instanceof Element && target.closest(OVERLAY_SELECTOR) !== null
+export function isInsideOverlay(
+  target: EventTarget | null,
+  ownStage?: string,
+): boolean {
+  if (!(target instanceof Element)) return false
+  const layer = target.closest(OVERLAY_SELECTOR)
+  if (layer === null) return false
+  return ownStage === undefined || !layer.matches(ownStage)
 }
 
 export interface SpacePlaybackOptions {

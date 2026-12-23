@@ -2546,22 +2546,30 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     // and the letter shortcuts change the mixer behind it. The modal ones
     // keep them wherever the focus is: a press on a dialog's words can drop
     // it to the page behind.
-    const layerAboveOwnsKeys = (target: EventTarget | null): boolean =>
+    const layerAboveOwnsKeys = (
+      target: EventTarget | null,
+      ownStage?: string,
+    ): boolean =>
       props.importOpen?.() === true ||
       scoreModalOpen() ||
       key.voiceTypePickerOpen() ||
-      isInsideOverlay(target)
+      isInsideOverlay(target, ownStage)
 
     // Space plays and pauses from anywhere on the mixer, as in every room
     // (space-playback.ts): a focused button does not take it, a select or a
-    // text field does.
+    // text field does. On the zen stage too, which is a dialog over the page
+    // and the mixer's own screen: only a sheet or a menu over it keeps Space.
     onCleanup(
       installSpacePlaybackToggle({
         toggle: () => {
           if (audio.playing()) asPlaybackCause('key', audio.handlePause)
           else asPlaybackCause('key', audio.handlePlay)
         },
-        ownsSpace: () => !layerAboveOwnsKeys(document.activeElement),
+        ownsSpace: () =>
+          !layerAboveOwnsKeys(
+            document.activeElement,
+            '[data-testid="karaoke-mobile-stage"]',
+          ),
         enabled: () => !audio.loading() && audio.loadError() === '',
       }),
     )
