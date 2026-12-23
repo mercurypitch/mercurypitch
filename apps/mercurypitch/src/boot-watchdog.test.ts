@@ -2,14 +2,18 @@
 // The boot watchdog in index.html: it reports a failed start, and stops there
 // ============================================================
 //
-// index.html runs a plain script before the module. An error, an unhandled
-// rejection or ten seconds without a frame is painted as "Mercury Pitch did
-// not start" with the reason, instead of a black screen nobody can read. It
-// used to keep listening for the life of the app, so an error long after a
+// index.html runs a plain script before the module. An error or an unhandled
+// rejection is painted as "Mercury Pitch did not start" with the reason,
+// instead of a black screen nobody can read. Ten seconds without a frame are
+// no failure yet, so they are painted as a start that is still going.
+//
+// It used to keep listening for the life of the app, so an error long after a
 // good start was painted as a start that failed, over an app that was running
-// (alley/alley-audio.ts names one). Up is the class `loaded` on #root:
-// main.tsx adds it once <App /> has mounted, and app.css keeps the root
-// hidden until then.
+// (alley/alley-audio.ts names one). And what it had painted stayed when the
+// app came up after all: an iPad simulator that took longer than ten seconds
+// showed "did not start (timeout)" over the Rooms (23 Dec 2026). Up is the
+// class `loaded` on #root: main.tsx adds it once <App /> has mounted, and
+// app.css keeps the root hidden until then.
 //
 // Each case parses the shipped index.html in a window of its own and lets the
 // parser run the script, so no test can pass against a copy of it. The module
@@ -144,6 +148,9 @@ function rejectInPage(page: Page, reason: Error): void {
   page.window.dispatchEvent(event)
 }
 
+const STILL_STARTING =
+  'Mercury Pitch is still starting\n\nThis is taking longer than usual. If nothing changes, close the app and open it again.\n\nTap to dismiss.'
+
 describe('the boot watchdog, while the app starts', () => {
   it('paints an error the start throws, with its stack', () => {
     const page = openPage()
@@ -152,7 +159,7 @@ describe('the boot watchdog, while the app starts', () => {
 
     expect(page.painted()).toEqual([
       expect.stringMatching(
-        /^Mercury Pitch did not start \(error\)\n\nError: main\.tsx did not evaluate\n {4}at [\s\S]+\n\nTap to dismiss\.$/u,
+        /^Mercury Pitch did not start \(error\)\n\nClose the app and open it again\.\n\nError: main\.tsx did not evaluate\n {4}at [\s\S]+\n\nTap to dismiss\.$/u,
       ),
     ])
   })
@@ -164,19 +171,55 @@ describe('the boot watchdog, while the app starts', () => {
     rejectInPage(page, reason)
 
     expect(page.painted()).toEqual([
-      `Mercury Pitch did not start (unhandled rejection)\n\n${reason.stack}\n\nTap to dismiss.`,
+      `Mercury Pitch did not start (unhandled rejection)\n\nClose the app and open it again.\n\n${reason.stack}\n\nTap to dismiss.`,
     ])
   })
 
-  it('paints a start that has drawn nothing ten seconds in', () => {
+  it('says ten seconds in that the start is slow, not that it failed', () => {
     const page = openPage()
     expect(page.pending()).toEqual([10_000])
 
     page.elapse()
 
+    expect(page.painted()).toEqual([STILL_STARTING])
+  })
+
+  it('lets the error that ends a slow start take the place of "still starting"', () => {
+    const page = openPage()
+    page.elapse()
+
+    throwInPage(page, 'main.tsx did not evaluate')
+
     expect(page.painted()).toEqual([
-      'Mercury Pitch did not start (timeout)\n\nNo frame rendered after 10 s.\n\nTap to dismiss.',
+      expect.stringMatching(/^Mercury Pitch did not start \(error\)/u),
     ])
+  })
+
+  it('paints that error over a "still starting" the singer has tapped away', () => {
+    const page = openPage()
+    page.elapse()
+    page.window.document
+      .querySelector('[role="alert"]')!
+      .dispatchEvent(new page.window.Event('click'))
+    expect(page.painted()).toEqual([])
+
+    rejectInPage(page, new Error('Preferences did not answer'))
+
+    expect(page.painted()).toEqual([
+      expect.stringMatching(
+        /^Mercury Pitch did not start \(unhandled rejection\)/u,
+      ),
+    ])
+  })
+
+  it('keeps the first error: what follows it follows from it, the ten seconds too', () => {
+    const page = openPage()
+    throwInPage(page, 'the first')
+
+    throwInPage(page, 'the second')
+    page.elapse()
+
+    expect(page.painted()).toEqual([expect.stringContaining('the first')])
   })
 
   it('paints nothing for the ResizeObserver notice, which is not a failure', () => {
@@ -206,6 +249,26 @@ describe('the boot watchdog, while the app starts', () => {
 })
 
 describe('the boot watchdog, once the app is up', () => {
+  it.each([
+    ['a start that was only slow', (page: Page) => page.elapse()],
+    [
+      'an error the app started in spite of',
+      (page: Page) => throwInPage(page, 'A font did not load'),
+    ],
+    [
+      'a rejection the app started in spite of',
+      (page: Page) => rejectInPage(page, new Error('A font did not load')),
+    ],
+  ])('takes down what it had painted for %s', async (_early, act) => {
+    const page = openPage()
+    act(page)
+    expect(page.painted()).toHaveLength(1)
+
+    await comeUp(page)
+
+    expect(page.painted()).toEqual([])
+  })
+
   it('holds neither listener nor its clock any longer', async () => {
     const page = openPage()
     expect({ listening: page.listening(), pending: page.pending() }).toEqual({
