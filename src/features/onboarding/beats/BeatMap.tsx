@@ -51,6 +51,7 @@ import type { ActiveTab } from '@/features/tabs/constants'
 import { isTabVisible, TAB_KARAOKE } from '@/features/tabs/constants'
 import type { ReleasedLesson } from '@/lib/current-lesson'
 import { currentLesson, lessonCover, LESSONS_TITLE } from '@/lib/current-lesson'
+import { drillNamed } from '@/lib/domain/drill-names'
 import type { MirrorResult } from '@/lib/mirror/metrics'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { hasTabTour } from '@/lib/room-tour-door'
@@ -153,6 +154,14 @@ export const BeatMap: Component<BeatMapProps> = (props) => {
 
   const isFirst = (room: Room): boolean => room.id === stop().room
 
+  /** Where a card leads: the lit one names a drill at times, and opens it. */
+  const entry = (room: Room): RoomTarget => {
+    const drill = isFirst(room) ? drillNamed(stop().detail) : undefined
+    return room.target.kind === 'tab' && drill !== undefined
+      ? { ...room.target, drill }
+      : room.target
+  }
+
   /** The gift a visitor with nothing to keep is offered, or false. */
   const joinGift = (): MapGift | false =>
     props.gift?.kind === 'join' ? props.gift : false
@@ -182,7 +191,7 @@ export const BeatMap: Component<BeatMapProps> = (props) => {
               type="button"
               class={`${styles.roomCard} ${isFirst(room) ? styles.roomFirst : ''}`}
               data-room={room.id}
-              onClick={() => props.onEnter(room.target, room.id)}
+              onClick={() => props.onEnter(entry(room), room.id)}
             >
               {/* The cover, in full from the first frame: no hover, no
                   scroll trigger. Decorative, so it stays out of the
