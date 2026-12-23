@@ -204,10 +204,11 @@
         "OFFER_BONUS_CREDITS": "30",
         "OFFER_PROMO_ID": "promo-2026-q4",
         // The native app's launch gift (launch-offer.ts, S7b E6): an account
-        // made in the app gets this many songs of the app's own with its
-        // claim of the featured code, and GET /api/billing/promo/featured
-        // says so (`appGift`). A whole number from 1 to 10; unset, the gift
-        // is off. It ends with the featured code.
+        // made in the app gets this many songs of the app's own, and GET
+        // /api/billing/promo/featured says so (`appGift`). A whole number
+        // from 1 to 10; unset, the gift is off. When it runs and for how many
+        // accounts is the promoCodes row app-gift-2027, closed until it is
+        // opened there (migrations/0074_app_launch_gift.sql).
         "APP_GIFT_SONGS": "5",
         // The version floor (src/app-floor.ts): the oldest app version still
         // served, per platform, as X.Y.Z; "" serves every version. A build
@@ -415,10 +416,10 @@
         "OFFER_FINISHER_DAYS": "14",
         "OFFER_BONUS_CREDITS": "30",
         "OFFER_PROMO_ID": "promo-2026-q4",
-        // The native app's launch gift: see the dev block. Deliberately not
-        // set here yet, so it is off on prod: the owner turns it on by adding
-        // "APP_GIFT_SONGS": "5" in a release, once the app that offers it is
-        // in the stores.
+        // The native app's launch gift: see the dev block. The size alone;
+        // nobody gets it until the owner opens the row app-gift-2027 on the
+        // day the app is in the stores, which needs no deploy.
+        "APP_GIFT_SONGS": "5",
         // The version floor: see the dev block.
         "APP_FLOOR_IOS": "",
         "APP_FLOOR_ANDROID": "",
