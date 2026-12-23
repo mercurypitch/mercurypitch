@@ -8910,3 +8910,27 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **Numbers part 2** starts when part 1 is merged: `briefs/prompts/numbers-2.md` + `numbers-2-facts.txt`.
 - The German store listing (`drafts/listing-de.md`) has three better sentences and new counts; the glossary's section 10 too.
 - Preview servers of mine: `locks/servers.txt` (5471 to 5474: three builds of the crash screen and main's).
+
+## 23 December, 03:25 UTC
+
+- origin/main is `3bc3bf31d` (**#1632, shared part 3, merged**; its worktree, branch and builds are gone, its walking tools read
+  `/home/user/wt/base`). Fourteen old shared builds under `base/` were deleted for room; `base-build` makes any of them again.
+- **#1633, the crash screen** (task #43): `/home/user/wt/crash-screen`, `feat/crash-screen`, 208e0d1b9 on 3bc3bf31d. In its checks.
+  Tried on the website's own build too: Settings' reset keeps the melodies and MIDI songs there now.
+- **#1634, numbers part 1**: `/home/user/wt/i18n-numbers-1`, `feat/native-v1-i18n-numbers-1`, 377c9529d on 3bc3bf31d. In its checks.
+  Its builder ((builder)) is retired.
+- **The twelfth Spanish** (task #36): `/home/user/wt/i18n-es-12`, `feat/native-v1-i18n-es-12`, d323a6998, two commits on 9e51a3a25
+  (the crash commit before its rebase, the same tree as 208e0d1b9). After #1633 merges:
+  `git rebase --onto origin/main 9e51a3a25 feat/native-v1-i18n-es-12`, push, PR (`i18n-es-12/PR-BODY.md`). Walk kit `i18n-es-12/walk12/`
+  (`WALK_LANG=es HEIGHT=640 node shots-s3.mjs <url> <outDir> native 320` from `/home/user/wt/base`).
+- **Numbers part 2** runs: builder (builder), `/home/user/wt/i18n-numbers-2`, `feat/native-v1-i18n-numbers-2`, message
+  `briefs/prompts/sent-numbers-2.txt`. **Its base is 097829997, a local preview of main** (3bc3bf31d + the crash screen + the twelfth
+  Spanish + numbers part 1, squashed). When those three are merged: `git rebase --onto origin/main 097829997 feat/native-v1-i18n-numbers-2`.
+- `/home/user/wt/staged` stands detached on 097829997: `staged/build.sh` makes `staged/bundles/{all,store}-097829997` (the "before" of
+  numbers part 2, and what the Spanish sweep should walk next).
+- **The Spanish release branch** (`/home/user/wt/spanish-release`, `feat/spanish-release`) stands on 097829997 too: 3a10e67ec, 897358f7f.
+  **All 224 surfaces have their Spanish there.** Later `git rebase --onto origin/main 097829997 feat/spanish-release`.
+- **German**: part 3 ((builder), `/home/user/wt/i18n-de-3`) has two commits; part 2 ((builder), `/home/user/wt/i18n-de-2`,
+  base 8918712ba) is writing. Messages for parts 1, 4, 5 are ready: `briefs/prompts/sent-de-{1,4,5}.txt`.
+- **The website's planner**: brief `briefs/i18n-plan-web.md`, for when a place is free (it writes `i18n/web-parts.md`).
+- `spanish-release/FOUND.md`: what the sweep finds at 320 px, for one small PR later.

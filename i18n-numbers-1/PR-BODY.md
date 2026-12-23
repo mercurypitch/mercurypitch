@@ -48,12 +48,13 @@ No English text of this part depended on the device's region, so none changes on
 | All 155 test files that walk a screen in the pseudo-language, root and app | 2,214 tests pass |
 | The Ear Lab, the exercises, Progress, Leagues, Legend, root and app | 5,638 tests in 498 files pass |
 | `src/lib/i18n`, the walks' helpers, the app's catalogs | pass |
+| On top of #1632: the tests that one changed or brought, again | 479 tests pass in the root, and the app's |
 | `i18n-english-diff` | the English strings are the same on both sides |
 | ESLint and prettier on the changed files | clean |
 | Layering and import cycles | nothing new |
 | Builds and their asserts | the store's contents and all contents pass; the website's seven asserts pass |
 
-**Spanish.** Each area has a test that draws its real screens in Spanish and finds no English mark on them. @@SPANISH@@
+**Spanish.** Each area has a test that draws its real screens in Spanish and finds no English mark on them. The same walks ran in Spanish at 390 and at 320 px, 2,132 pictures: of 16,748 texts with a digit the only one with an English mark is a license's version ("CC BY 4.0"), and none is cut.
 
 **Sizes.** The store build grows by 1,445 bytes (706 gzipped), the main page of the website by 607, its Karaoke and Guitar pages by 566, all far under their ceilings. Drum Night, Piano Night, the mirror and every lesson stay the same to the byte.
 

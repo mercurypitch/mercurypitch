@@ -1,7 +1,7 @@
 # Phase 6, shared part 3: the notices, the crash screen, and small names many screens read: hand-back
 
-Branch `feat/native-v1-i18n-shared-3`, worktree `/home/user/wt/i18n-shared-3`, on origin/main **4b3d60e1c** (#1629).
-Head **314c766d5**, ten commits. The tree is clean. aetheris007 is author and committer of every commit; no trailers.
+Branch `feat/native-v1-i18n-shared-3`, worktree `/home/user/wt/i18n-shared-3`, on origin/main **092bcc5cf** (#1631).
+Head **f51e89a35**, ten commits. The tree is clean. aetheris007 is author and committer of every commit; no trailers.
 I pushed nothing.
 
 Paths that are not in the repository are under `/tmp/claude-0/s/005646870485/scratchpad/i18n-shared-3/`.
@@ -10,9 +10,10 @@ Paths that are not in the repository are under `/tmp/claude-0/s/005646870485/scr
 native microphone notice you asked to change: of 35 pictures of a phone, 33 are the same to the pixel, and the other two
 are that notice. No permission was denied.
 
-**After you read the code** I folded the two fixups into their commits, and nothing else: `git diff 0ba8f2674 314c766d5` is
-empty. The container's restart at 01:44 UTC stopped the lint, the pictures of the website and the pseudo-language set; all
-three ran again from the start.
+**After you read the code** the commits changed twice, and the code did not. I folded the two fixups: `git diff 0ba8f2674 314c766d5` is
+empty. Then #1631 (the sync's fix) was merged at 02:30, and I rebased onto it: `git range-diff 4b3d60e1c..314c766d5 092bcc5cf..f51e89a35`
+calls all ten commits the same, and only `INDEX.md` was written again, by its script. The container's restart at 01:44 UTC had stopped the
+lint, the pictures of the website and the pseudo-language set; all three ran again from the start.
 
 **Look at these first:**
 
@@ -23,7 +24,7 @@ three ran again from the start.
 3. **The website's tight pages**: Voice Mirror's four have 864 of their 454,656 bytes left (main had 892), and Drum Night 772 of its
    528,000 (main had 351: this part takes 421 away).
 4. **`src/App.tsx` is 91 lines shorter** (5,239 to 5,148). The curtain over a loading constellation is a component of its own now,
-   with its own stylesheet, in a commit without words (`b3a993c36`).
+   with its own stylesheet, in a commit without words (`e7b354da2`).
 5. **The crash card does not fit a phone while its log is open**, on main as here (Noticed, 1). It is worth a small fix: the
    heading and two of the ways out are off the screen until Hide Logs is pressed.
 
@@ -31,16 +32,16 @@ three ran again from the start.
 
 | Commit | What | Files | Lines |
 | --- | --- | ---: | --- |
-| `ff2ba2635` | test(i18n): Hold the English of the notices, the crash screen and the names many screens read | 20 | +1,563 -5 |
-| `b3a993c36` | refactor(constellation): Give the curtain over a loading constellation a file of its own | 6 | +273 -198 |
-| `c480956a3` | feat(i18n): Move the notices of the engines and stores, the voice rest and the constellation's curtain to messages | 19 | +470 -66 |
-| `798bc78c6` | feat(i18n): Move the crash screen and the log it opens to messages | 4 | +218 -31 |
-| `d85cc247f` | feat(i18n): Move the names of small controls, the appearances and the noise settings to messages | 18 | +382 -78 |
-| `b8e776cd6` | feat(i18n): Move the pictures of a phone's rooms to messages | 8 | +257 -49 |
-| `1093a0564` | feat(i18n): Draw the names the app saves, its scales, Examples and Unknown, in the language of the app | 32 | +595 -71 |
-| `5273273a1` | feat(i18n): Say why a phone's microphone did not open in the words of Merc's rooms | 7 | +152 -24 |
-| `8f361bc7e` | feat(i18n): Hold the notices, the crash screen and the small names to their slots | 10 | +264 -9 |
-| `314c766d5` | docs(agent): Say how a saved name, an engine's notice and the crash screen are translated | 1 | +23 -2 |
+| `8120fad78` | test(i18n): Hold the English of the notices, the crash screen and the names many screens read | 20 | +1,563 -5 |
+| `e7b354da2` | refactor(constellation): Give the curtain over a loading constellation a file of its own | 6 | +273 -198 |
+| `0d34ef9eb` | feat(i18n): Move the notices of the engines and stores, the voice rest and the constellation's curtain to messages | 19 | +470 -66 |
+| `3ff213741` | feat(i18n): Move the crash screen and the log it opens to messages | 4 | +218 -31 |
+| `63f9ca92b` | feat(i18n): Move the names of small controls, the appearances and the noise settings to messages | 18 | +382 -78 |
+| `65fded8e1` | feat(i18n): Move the pictures of a phone's rooms to messages | 8 | +257 -49 |
+| `24744dcec` | feat(i18n): Draw the names the app saves, its scales, Examples and Unknown, in the language of the app | 32 | +595 -71 |
+| `9034fba9e` | feat(i18n): Say why a phone's microphone did not open in the words of Merc's rooms | 7 | +152 -24 |
+| `a4df5c62e` | feat(i18n): Hold the notices, the crash screen and the small names to their slots | 10 | +264 -9 |
+| `f51e89a35` | docs(agent): Say how a saved name, an engine's notice and the crash screen are translated | 1 | +23 -2 |
 
 102 files, +4,164 -500; the tests and their stages are 43 of them, +2,745 -67.
 
@@ -129,7 +130,7 @@ Both new lines are the room kit's (`ROOM_KIT.micRefusedSettings`, `ROOM_KIT.micF
 
 ## The pin tests
 
-Written first (`ff2ba2635`), on the code before the move. **94 in ten files, and 10 in the app's one, pass on that code** (a tree of
+Written first (`8120fad78`), on the code before the move. **94 in ten files, and 10 in the app's one, pass on that code** (a tree of
 its own, `tools/pins-before.sh`) and on the head.
 
 | File | Tests | Holds |
@@ -147,7 +148,7 @@ its own, `tools/pins-before.sh`) and on the head.
 | `apps/mercurypitch/src/shell/settings/appearance-names-english.test.tsx` | 10 | the nine appearances and "Time of day", in the list and in the row |
 
 After their own commit one of them changed: the app's half of `mic-notices-english.test.ts`, with the change of English
-(`5273273a1`), which also added two cases (96 on the head). The website's half is as it was.
+(`9034fba9e`), which also added two cases (96 on the head). The website's half is as it was.
 
 The walks were written with the move, one beside each pin. They also hold what a pin cannot: that a saved name goes out and comes
 back as it is, that a group is renamed by its saved name, that the crash screen draws English when its language never comes, and
@@ -163,7 +164,7 @@ that a phone's words for the microphone go by the kind and not by the sentence.
 
 ## The English diff
 
-`node scripts/i18n-english-diff.mjs 4b3d60e1c HEAD` **exits 0** (`logs/final/english-diff.log`): "Static English: the same on both sides
+`node scripts/i18n-english-diff.mjs 092bcc5cf HEAD` **exits 0** (`logs/final/english-diff-f51e.log`; the same list as on 4b3d60e1c): "Static English: the same on both sides
 (453 strings)." It asks for the pin of each string one side builds from values:
 
 | Listed | On the fork | Pin |
@@ -240,37 +241,39 @@ name).
 
 ## Gates
 
-All on the head, `314c766d5`, unless the row names another commit. `0ba8f2674` is the same tree before the fixups were folded (`git diff`
-between the two is empty). Logs: `logs/final/`, the exit codes in `exit-codes.txt`.
+Four heads stand in the table. **f51e** is the head, `f51e89a35`. **314c** is `314c766d5`, the same change on 4b3d60e1c, before #1631. **0ba8** is
+`0ba8f2674`, the tree of 314c with the fixups apart. After the rebase I ran again all that can depend on #1631, and not what reads my files
+alone. Logs: `logs/on-1631/` and `logs/final/`, each with the exit codes.
 
-| Gate | Exit | What it said |
-| --- | ---: | --- |
-| The pins on the code before the move, in a tree of its own (`pins-before-*.log`) | 0, 0 | 94 passed in 10 files, 10 in the app's |
-| The pins, `en_US` | 0, 0 | 96 passed in 10 files, 10 in the app's |
-| The pins, `de_DE` | 0, 0 | the same |
-| `npx tsc --noEmit`, the root | 0 | |
-| `npx tsc --noEmit`, the app | 0 | |
-| The walks, and the tests nearest my files | 0, 0 | 325 passed in 24 files, 35 in the app's 5 |
-| The tests of everything that reads what I moved, and the app's catalogs | 0, 0 | 830 passed in 49 files, 67 in the app's 9 |
-| `src/lib/i18n` | 0 | 152 passed in 9 files |
-| `vitest related`, every root test my files reach, in six shards | 0 | 13,501 passed in 993 files, none failed; one is skipped, `melody-library.test.ts:600`, as on main |
-| `vitest related`, the app's, in two shards | 0 | 1,386 passed in 120 files |
-| `pnpm run test:scripts` | 0 | 422 passed |
-| ESLint, `--max-warnings 0`, my files of `src` and of the app | 0, 0 | eight files a part |
-| Prettier, my files | 0 | all but `INDEX.md`, which its script writes |
-| `gen-agent-index.mjs --check`, `git diff --check` | 0, 0 | |
-| `layers.mjs` | 0 | 0 new, 0 gone, over 102 files |
-| `metrics-cheap.mjs --check` | **1** | only for the four counts it does not take; none it takes got worse |
-| Those four, by hand (`tools/complexity.sh`, on `0ba8f2674`) | 0 | my files have 16 functions past 15 before and after, and none past 50; import cycles 0 errors and 38 circular, as the baseline has them |
-| `scan-added.py` | 0 | four finds, all the `labelled` in `aria-labelledby` |
-| `once-children.mjs` | 0 | one find, a `For` that returns an element |
-| `i18n-english-diff.mjs` | 0 | above |
-| The builds and their asserts, on `0ba8f2674` | | Builds and sizes |
+| Gate | On | Exit | What it said |
+| --- | --- | ---: | --- |
+| The pins on the code before the move, in a tree of its own (`pins-before-*.log`) | the fork | 0, 0 | 94 passed in 10 files, 10 in the app's |
+| The pins, `en_US` | f51e | 0, 0 | 96 passed in 10 files, 10 in the app's |
+| The pins, `de_DE` | f51e | 0, 0 | the same |
+| `npx tsc --noEmit`, the root | f51e | 0 | |
+| `npx tsc --noEmit`, the app | f51e | 0 | |
+| The walks, and the tests nearest my files | f51e | 0, 0 | 325 passed in 24 files, 35 in the app's 5 |
+| The tests of everything that reads what I moved, and the app's catalogs | f51e | 0, 0, 0 | 830 passed in 49 files, 67 in the app's 9 |
+| `src/lib/i18n` | f51e | 0 | 152 passed in 9 files |
+| `vitest related`, every test that the files of #1631 reach, in four shards, and the app's | f51e | 0, 0 | 898 passed in 58 files; 134 in the app's 11 |
+| `vitest related`, every root test my files reach, in six shards | 314c | 0 | 13,501 passed in 993 files, none failed; one is skipped, `melody-library.test.ts:600`, as on main |
+| `vitest related`, the app's, in two shards | 314c | 0 | 1,386 passed in 120 files |
+| `pnpm run test:scripts` | 314c | 0 | 422 passed |
+| ESLint, `--max-warnings 0`, my files of `src` and of the app | 314c | 0, 0 | eight files a part. Again on f51e for the four that read from the sync: 0 |
+| Prettier, my files | f51e | 0 | all but `INDEX.md`, which its script writes |
+| `gen-agent-index.mjs --check`, `git diff --check` | f51e | 0, 0 | |
+| `layers.mjs` | f51e | 0 | 0 new, 0 gone, over 102 files |
+| `metrics-cheap.mjs --check` | f51e | **1** | only for the four counts it does not take; none it takes got worse |
+| Those four, by hand (`tools/complexity.sh`) | 0ba8 | 0 | my files have 16 functions past 15 before and after, and none past 50; import cycles 0 errors and 38 circular, as the baseline has them |
+| `scan-added.py` | f51e | 0 | four finds, all the `labelled` in `aria-labelledby` |
+| `once-children.mjs` | f51e | 0 | one find, a `For` that returns an element |
+| `i18n-english-diff.mjs` | f51e | 0 | above |
+| The builds and their asserts | 0ba8 | | Builds and sizes |
 
-**One test of main is near its time limit, here as there.** On `347bd0c16` three tests failed in a full run on the full machine: one of
-`tour-selectors-exist` and one of `phone-room-pickers` ("the Ear Lab names no tier...") ran past vitest's five seconds, and what the
-second left on the page failed the last test of its file. Alone, `tour-selectors-exist` passed. `phone-room-pickers` failed the same way
-once more, and then passed. Both passed in the runs above, on the head. So I timed the second on both sides, in turn, three runs each at
+**One test of main is near its time limit, here as there.** On `347bd0c16`, the head of 01:16, three tests failed while the machine was full
+(the walks' and the readers' runs ended 1): one of `tour-selectors-exist` and one of `phone-room-pickers` ("the Ear Lab names no tier...")
+ran past vitest's five seconds, and what the second left on the page failed the last test of its file. Alone, `tour-selectors-exist` passed. `phone-room-pickers` failed the same way
+once more, and then passed. Both passed on 314c and on f51e, in the runs above. So I timed the second on both sides, in turn, three runs each at
 a load of 11 to 13: 3.5 to 4.3 s on the code before the move, 3.4 to 5.0 s on the head (`logs/final/pair-ear-picker.log`). It loads the
 Ear Lab's shell inside its own five seconds; this part adds three small modules to the 194 of main, 0.5% of the source
 (`tools/static-graph.mjs`). If a check of the pull request fails on it, look at the time first. I left the file as it is.
@@ -280,7 +283,9 @@ the builds without Cloud, for Android and for iOS.
 
 ## Builds and sizes
 
-Mine are of `0ba8f2674`, which is the head's own tree; main's are `base-build`'s of 4b3d60e1c.
+Mine are of `0ba8f2674`, main's are `base-build`'s of 4b3d60e1c: both from before #1631. I built nothing again for it. What this part adds is
+the same to the byte. On the website the files that #1631 changed are in one chunk, `sync-store`, which the main page and the five that share its
+bundle load at once, and no other page: they have 838,861 bytes left. Drum Night and Voice Mirror's pages do not load it.
 
 | Build | Exit | Asserts | Main chunk | All .js, .css and .html |
 | --- | ---: | --- | --- | --- |
@@ -310,7 +315,7 @@ same way. Its bundle was made before that step.
 
 ## Screenshots
 
-In `shots/`, each picture with its words beside it in a `.txt`. The phone's are store-contents builds of main (4b3d60e1c) and of mine,
+In `shots/`, each picture with its words beside it in a `.txt`. The phone's are store-contents builds of main (4b3d60e1c) and of mine (0ba8f2674),
 with the same clock and the same random numbers (`tools/shots-s3.mjs`); the website's are the two `build:e2e` bundles (`tools/web-s3.mjs`).
 Nothing but the app's own files, a stand-in for LRCLIB and a "not found" from the app's servers was answered; no request left the browser.
 

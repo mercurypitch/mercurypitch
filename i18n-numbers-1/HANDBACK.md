@@ -1,6 +1,6 @@
 # Phase 6, numbers part 1: how numbers, percents and seconds are written: hand-back
 
-Branch `feat/native-v1-i18n-numbers-1`, worktree `/home/user/wt/i18n-numbers-1`, on origin/main `092bcc5cf` (#1631), the newest at 02:33 UTC on 23 December.
+Branch `feat/native-v1-i18n-numbers-1`, worktree `/home/user/wt/i18n-numbers-1`, on origin/main `092bcc5cf` (#1631), still the newest at 03:06 UTC on 23 December.
 Head **da77a5516**, 7 commits, aetheris007 author and committer of each, no trailers, nothing pushed, tree clean.
 
 Every path below that is not in the repository is under
@@ -16,7 +16,7 @@ Every path below that is not in the repository is under
 4. **`src/tests/helpers/numbers-by-hand.ts`** is what part 2 takes away: 20 walks, one of them for good (the store's price).
 5. **The Sing room stood in neither half**, so it is in here: the speeds, and the length of a take through `formatUnit`, its first use.
 6. **A defect of main, left as it is, for you to decide**: a best by a score with decimals reads "4.400000000000006 points over your
-   previous best", on the share card too. Nothing saves such a score today. See the last section.
+   previous best", on the share card too. Nothing saves such a score today. See "Noticed, and left as it is".
 
 ## Commits, oldest first
 
@@ -160,10 +160,15 @@ holds both: what is stored, and what is drawn. A rating stands in the same field
 **No place of my half changes.** None of its code used `toLocaleString` or an `Intl` of its own, so there is nothing to list
 before and after. The ones I met are the other half's or the website's:
 
-- Guitar: `GuitarRecordingGallery.tsx:146`, `useGuitarRecordingController.ts:276`, `GuitarNightMonitorLatency.tsx:28`,
-  `src/lib/midi-file-imports.ts:61`, `gp-to-midi-song.ts:35`
-- Piano: `PianoNightTrackAssignment.tsx:180`, the import messages of the piano project and the drum session
-- The website: `CommunityLeaderboard.tsx:1275`, `:1408`, `:1469`, `LivePitchDebug.tsx:91`, `billing-service.ts:480`
+- **Guitar**: `src/features/guitar-night/GuitarNightMonitorLatency.tsx:28` (a rate in Hz), `useGuitarRecordingController.ts:276`
+  and `GuitarRecordingGallery.tsx:146` there (a date), and the import's limit in `src/lib/tab/gp-to-midi-song.ts:35`
+- **Piano**: `src/features/piano-night/PianoNightTrackAssignment.tsx:180` (a track's notes), and the import's limits in
+  `src/features/piano-project/parse-midi-project.ts:185`, `:218`, `:229`, `:658`, `piano-project-import-client.ts:110` and
+  `src/workers/piano-project-import.worker.ts:55`
+- **Drum Night**: `src/features/drum-night/session/drum-session-import-client.ts:130`, `drum-session-import-protocol.ts:40`,
+  `src/workers/drum-session-import.worker.ts:43`, `:120`
+- **The website**: `src/components/CommunityLeaderboard.tsx:1275`, `:1408`, `:1469`, `src/components/LivePitchDebug.tsx:91`,
+  `src/db/services/billing-service.ts:480`
 
 ## Left as they are, and why
 
@@ -201,4 +206,145 @@ before and after. The ones I met are the other half's or the website's:
 - **At 320 px in a league's row** the singer's own name is cut to its first letter beside a score of five digits, in English on
   main as well.
 
-@@REST@@
+## Existing tests I edited, and why
+
+**No pin of an English sentence is changed.** Every edit is in a walk of the pseudo-language or its fixture, or adds a case.
+
+| File | Why |
+| --- | --- |
+| `src/lib/i18n/{format,pseudo,testing}.test.ts`, `src/tests/helpers/{pseudo-sweep,plain-letters}.test.ts` | the new helpers, the marks and the check; an old line expected the plain sign of a message's percentage |
+| `challenge-result-pseudo`, `lip-roll-pseudo`, `ng-slides-pseudo`, `warm-up-pseudo`, `long-note-pseudo`, `premium-exercises-pseudo` | they named a figure in plain digits ("88%", "12.0 s") and name the pseudo-language's now |
+| Ear Lab: `beat-rate`, `drill-shells-pseudo`, `lit-staircase-pseudo`, `merc-lines-pseudo`, `instruments-pseudo`, `stations-pseudo`, `phrase-drills-pseudo.room`, `function-wild-languages.room`, the fixtures `plates.fixture.ts` and `time-drills.fixture.tsx` | the same |
+| `report-pseudo.test.tsx` (Ear Lab) | one scene more: two readings under a cent apart, so that the trace's axis ends at a tenth |
+| `progress-moment-pseudo`, `progress-share-pseudo` | read the numbers as well; one reading more |
+| `share-card.test.ts`, `take-summary.test.ts`, `latency-route-copy.test.ts` | cases added: the card's line, the take's length and the late seconds in Spanish |
+| `sing-take-pseudo`, `mic-feedback-pseudo` | a comment that said the number is not formatted yet |
+| `src/tests/setup-common.ts`, `apps/mercurypitch/src/test-setup.ts` | read the guard's list before a file's first test |
+
+New: `numbers-spanish.test.tsx` of the Ear Lab, `src/tests/exercise-numbers-spanish.test.tsx`,
+`src/features/progress/numbers-spanish.test.ts`, `apps/mercurypitch/src/shell/numbers-spanish.test.tsx`, and
+`numbers-by-hand.test.ts` beside the list. Each area's real screens in Spanish: nothing with an English mark on them.
+
+## Gates
+
+The branch was rebased onto #1631 at 02:33 UTC (the sync; the one conflict was the generated `docs/agent/INDEX.md`). My own lines are
+the same before and after (`before-rebase-3.diff`, `after-rebase-3.diff`). So what the rebase can touch ran again on the head,
+and the areas' own tests did not. Logs in `logs/newest/` (`da77a5516`) and `logs/done-tests/` (`1a8c8d41a`, the same seven commits
+on #1629), each with its `rc.txt`.
+
+| Gate | Exit | On | What it says |
+| --- | ---: | --- | --- |
+| Root `pnpm typecheck` | 0 | `da77a5516` | |
+| App `tsc --noEmit` | 0 | `da77a5516` | |
+| ESLint, my files of the root | 0 | `da77a5516` | 78 files |
+| ESLint, my files of the app | 0 | `da77a5516` | 6 files |
+| Prettier, my files | 0 | `da77a5516` | |
+| **All walks of the pseudo-language**, root | 0 | `da77a5516` | 115 files, 1,767 tests |
+| **All walks of the pseudo-language**, app | 0 | `da77a5516` | 40 files, 447 tests |
+| The sync and the TV's stage, for #1631 | 0 | `da77a5516` | 29 files, 564 tests |
+| `src/lib/i18n`, `src/tests/helpers` | 0 | `da77a5516` | 13 files, 203 tests |
+| App: `i18n-catalogs.test.ts` | 0 | `da77a5516` | |
+| The Ear Lab, `src/lib/ear`, `mic-feedback` | 0 | `1a8c8d41a` | 179 files, 1,638 tests |
+| The exercises, the room kit, First note, the Sing room | 0 | `1a8c8d41a` | 249 files, 2,847 tests |
+| Progress, root | 0 | `1a8c8d41a` | 38 files, 796 tests |
+| Progress, Leagues, Legend, app | 0 | `1a8c8d41a` | 32 files, 357 tests |
+| `i18n-english-diff.mjs origin/main` | 0 | `da77a5516` | "the static English held", 75 strings |
+| `gen-agent-index.mjs --check`, `git diff --check` | 0 | `da77a5516` | |
+| `layers.mjs` | 0 | `da77a5516` | "0 new, 0 gone, over 88 changed files" |
+| `new-cycles.mjs` | 0 | `da77a5516` | 99 new imports, none leads back |
+| `once-children.mjs` | 0 | `da77a5516` | names two places that were there before |
+| `scan-added.py` | 0 | `da77a5516` | nothing to change |
+| `metrics-cheap.mjs --check` | **1** | `da77a5516` | expected: it names the four numbers it never measures (cognitive complexity, cycles) and no other |
+| `scripts/playwright-list.test.mjs` | 0 | `e11e00acb` | the last head before two fixups: a line of CONVENTIONS and a comment in a test |
+
+**Left to the pull request**: the whole lint, both full suites, the whole metrics gate, the native builds without Cloud, for
+Android and for iOS. No permission was denied.
+
+## Builds and sizes
+
+| Build | Of | Exit | Asserts |
+| --- | --- | --- | --- |
+| Native, all contents | `e11e00acb` | 0 | 0 |
+| Native, store contents | `e11e00acb` | 0 | 0 |
+| Website, `build:e2e` | `d5bd93f85` | 1 at Glassworks' step, for want of Git LFS files here, as main's own | 7 of 7 exit 0 |
+
+Between `e11e00acb` and the head, `git diff -- src apps packages` is #1631 and one comment in a test, so the two native builds are
+of this part's code. Since `d5bd93f85` one file of the website changed, `share-card.ts` by one expression.
+
+| Size in bytes, against main `4b3d60e1c` | Main | Here | |
+| --- | ---: | ---: | ---: |
+| Native, store: all files | 13,973,936 | 13,975,381 | +1,445 (+706 gzip) |
+| Native, all contents: all files | 14,341,770 | 14,343,227 | +1,457 (+894 gzip) |
+| The main chunk, store | 5,292,662 | 5,293,611 | +949 |
+| `ProgressScreen` | 124,516 | 124,724 | +208 |
+| The entry | 215,371 | 215,506 | +135 |
+| `LegendScreen` | 47,475 | 47,590 | +115 |
+| `LeaguesScreen` | 10,041 | 10,060 | +19 |
+
+Every other chunk is within 10 bytes, and the number of files is the same (209 and 213).
+
+| The website's first paint | Change | Left under its ceiling |
+| --- | ---: | ---: |
+| The main page and its five kin | +607 | 838,216 |
+| The four Karaoke pages, Guitar Night | +566 | 51,075 and 324,966 |
+| Drum Night, Piano Night, the mirror and its kin, all lessons, the Cast page | 0 | `learn/01` keeps its 132 |
+
+The `i18n` chunk did not change. `language-format` went from 580 to 1,146 bytes, with nothing of the pseudo-language in it.
+
+## Pictures
+
+Main's all-contents build beside mine, state by state, every request to another host refused. Main's is of `e24aca2c4`; the five
+commits since (#1626 to #1631) touch Karaoke, the account, the sync and the TV, none of these screens. Pictures in `shots/{main,head,final,last}/<language>-<width>/<walk>/`,
+logs in `logs/walk/`.
+
+**English at 390 px: 886 pictures, 876 the same to the pixel.** The words read beside them differ in the same places, and in one
+name that was read a moment sooner (Span's row of beads).
+
+| Walk | Pictures | Different | Why |
+| --- | ---: | ---: | --- |
+| Progress, all its sheets (`progress`) | 59 | 0 | |
+| The constellation (`stars`) | 37 | 0 | |
+| The share card, each moment in its shapes, and the export (`share`) | 317 | 0 | |
+| Leagues, Legend, the More sheet (`p4`) | 82 | 0 | |
+| Ear Lab: home, the Desk, the bench (`mine`) | 64 | 0 | |
+| Resolution and shape: six drills with plates, help and report (`shape`) | 62 | 0 | |
+| A run's states: a miss, a plate, the microphone's question (`ear1`) | 26 | 0 | |
+| Stations' sheets, the report (`ear2`) | 23 | 1 | three pixels on a curve's edge, by two levels of 255 |
+| Function (`fn`) | 48 | 2 | what the walk's microphone was heard to sing |
+| Color and the Desk's drills (`color`) | 70 | 1 | Merc's bubble a pixel before it stood still |
+| Time (`time`) | 38 | 4 | Subdivide draws its meter at random. Main's walk has two pictures more, of right answers it met by that |
+| Long note, Echo, the Warm-up's card (`rooms`) | 46 | 2 | how long the note was held: 16.3 s and 16.5 s, and the tip that follows |
+| The Sing room (`sing`) | 14 | 0 | |
+
+The sung walks (Lip roll, Ng slides, Long note, Echo, Leap, Home note, Harmony, First note) run in real time, so two takes never
+give the same figures. There I compared the form of each number they show ("#.# s", "##%"): the same on both sides
+(`tools/forms.py`).
+
+**Spanish: 2,132 pictures**, 1,020 at 390 px and 1,112 at 320 px, all the walks above at both widths and the sung ones too.
+`tools/spanish-all.py` reads each text of each state (`logs/spanish-all.txt`): 51,656 texts in 1,846 states, 16,748 of them with a
+digit.
+
+- **No number has an English mark.** The one text the search finds is "CC BY 4.0", the version of a license. (It lists the unrounded
+  difference of "Noticed" as well, for its fifteen digits.)
+- **No number is cut or out of its box**, at 390 or at 320 px. What it lists stands at the edge of a page that scrolls, and one is a
+  note's name on its way through the scene of Ng slides. The widest hold at 320 px: "123.456 puntos" in a league's row,
+  "10.000 / 10.000" in the cabinet, "200,0 ¢ → 188,8 ¢" in the day's list, "+18,3 pts" on the share card.
+- What Spanish breaks and English does not is a sentence on one or two lines more, never a figure.
+
+Two sheets to look at: `shots/spanish-390.png` and `shots/spanish-320.png`.
+
+## With shared part 3 and the others
+
+`git merge-tree` of this branch, at 03:04 UTC:
+
+| Branch | At | Conflict |
+| --- | --- | --- |
+| `feat/native-v1-i18n-shared-3` | `f51e89a35` | `docs/agent/INDEX.md` alone, which is generated: generate it again |
+| `feat/native-v1-i18n-es-12`, which stands on it | `8fb3bbc37` | the same one |
+| `feat/spanish-release` | `b19e08985` | none |
+| `feat/native-v1-glossary-de` | `4d77780b7` | none |
+
+- In a scratch copy of the tree merged with part 3 (at `0ba8f2674`, whose own lines `f51e89a35` has), the 20 walks that part 3 adds
+  or changes pass under this part's guard.
+- `PSEUDO_AVAILABLE` lives in `pseudo.ts` now. No file of the four merged trees asks `copy.ts` for it.
+- No text that a test of this part pins is changed by any of the four.
