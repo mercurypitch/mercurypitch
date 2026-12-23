@@ -601,6 +601,20 @@ for (const path of [
   })
 }
 
+// deploy-party.yml puts the party on the dev site when one of these changes on
+// main, and runs no tests itself.
+test('everything that deploys the karaoke party runs its tests first', () => {
+  const { paths } = readYaml('.github/workflows/deploy-party.yml').on.push
+  assert.ok(paths.length > 0)
+  const changes = Object.fromEntries(
+    paths.map((path) => [path.replace('**', 'some-file.ts'), 'changed\n']),
+  )
+  for (const [path, content] of Object.entries(changes)) {
+    const { gate } = scopePullRequest({ [path]: content })
+    assert.equal(gate.party, 'true', `${path} deploys the party untested`)
+  }
+})
+
 test('a checkout that is not a test merge is scoped as everything', () => {
   const { gate, preview } = scopePullRequest(
     { 'docs/guide.md': 'a guide\n' },

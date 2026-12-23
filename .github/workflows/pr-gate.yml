@@ -153,6 +153,11 @@ jobs:
                     # typecheck, 921 unit files and 120 e2e tests, ~11 min.
                     beside=true
                     ;;
+                  apps/mercurypitch/native-only/karaoke/examples/*)
+                    # The karaoke party's TV plays the example songs too.
+                    party=true
+                    mercurypitch=true
+                    ;;
                   apps/mercurypitch/*|gradle/signing.gradle)
                     # The native shell alone. It aliases `@` to the root `src`
                     # but adds no source of its own that MercuryPitch compiles,
@@ -176,10 +181,22 @@ jobs:
                   apps/beside-cue/*|packages/beside-cue-core/*)
                     beside=true
                     ;;
-                  packages/audio-io/*|packages/mobile-runtime/*|packages/pitch-engine/*|packages/purchase-kit/*)
+                  packages/pitch-engine/*)
+                    # Shared by both apps, and it hears the karaoke party's
+                    # singers on their phones.
+                    beside=true
+                    party=true
+                    mercurypitch=true
+                    ;;
+                  packages/audio-io/*|packages/mobile-runtime/*|packages/purchase-kit/*)
                     # Shared by both apps.
                     beside=true
                     mercurypitch=true
+                    ;;
+                  public/legends/*)
+                    # The karaoke party cuts its portraits out of these.
+                    root=true
+                    party=true
                     ;;
                   src/*)
                     # The DB Worker imports shared catalogs and validators from
@@ -573,6 +590,11 @@ jobs:
       - name: Test Party Worker units
         if: needs.scope.outputs.party == 'true'
         run: pnpm run test:party
+
+      # Runs with the repository's scripts whenever root=true.
+      - name: Test the party's place on the dev site
+        if: needs.scope.outputs.party == 'true' && needs.scope.outputs.root != 'true'
+        run: node --test scripts/party-deploy.test.mjs
 
       # The pages bundle the app's TV stage for old browsers, which neither
       # check above does.
