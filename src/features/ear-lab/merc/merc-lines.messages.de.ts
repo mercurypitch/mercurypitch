@@ -19,11 +19,12 @@ import type { MercLinesMessages } from './merc-lines.messages'
 export const MESSAGES = registerCatalog('i18n:ear-merc-lines.de', {
   // ── Merc over the bench ──
   newHere: 'Neu hier? Fang mit den drei von heute an.',
-  // What is left is told in digits: `noch eine` is one more.
+  // What is left is told in digits: `noch eine` is one more. The name follows
+  // a colon, as `„Schwebungen“?` is 123.9 px of the bubble's 115.9.
   drillsLeft: select({
     '1': 'Noch 1 Übung: {drill}.',
-    '2': 'Noch 2 Übungen. Als Nächstes „{drill}“?',
-    '3': 'Heute drei kurze Übungen. Zuerst „{drill}“?',
+    '2': 'Noch 2 Übungen. Als Nächstes: {drill}?',
+    '3': 'Heute drei kurze Übungen. Zuerst: {drill}?',
   }),
   doneForToday: 'Fertig für heute. Die Stationen bleiben offen.',
 

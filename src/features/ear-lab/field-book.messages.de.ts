@@ -26,6 +26,8 @@ export const MESSAGES = registerCatalog('i18n:ear-field-book.de', {
   read: 'Analysiert.',
 
   // ── The three drills' tiles ──
+  // The third says `Schritte` alone: `24 Grundtonschritte · ohne Wertung` is
+  // 241.5 px of the line's 239.3. Merc's line over it has the whole word.
   landingsTile: plural({
     one: '{n} langer Ton · {rating}',
     other: '{n} lange Töne · {rating}',
@@ -35,8 +37,8 @@ export const MESSAGES = registerCatalog('i18n:ear-field-book.de', {
     other: '{n} Phrasen · {rating}',
   }),
   rootMotionsTile: plural({
-    one: '{n} Grundtonschritt · {rating}',
-    other: '{n} Grundtonschritte · {rating}',
+    one: '{n} Schritt · {rating}',
+    other: '{n} Schritte · {rating}',
   }),
   noneTile: 'keine gefunden · {rating}',
   unreadTile: 'sobald der Song analysiert ist',

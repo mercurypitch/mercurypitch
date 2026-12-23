@@ -40,7 +40,7 @@ export const MESSAGES = registerCatalog('i18n:ear-instruments.de', {
   answerStack:
     'Ein Akkord, jedes Mal mit einem anderen Grundton: Nenne den Akkordtyp',
   answerDesk:
-    'Ein Mix: welches Band angehoben ist, welche Fassung mehr Tiefbass hat, welcher Klangfehler darin steckt',
+    'Ein angehobenes Band, die Fassung mit mehr Tiefbass, ein Klangfehler im Mix',
   answerContour: 'Zwei schnelle Töne: höher, tiefer oder gleich hoch',
   answerEcho:
     'Eine Phrase in einer festen Tonart: Tippe sie in der richtigen Reihenfolge nach',

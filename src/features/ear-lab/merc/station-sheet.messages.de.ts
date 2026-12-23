@@ -14,13 +14,13 @@ import type { StationSheetMessages } from './station-sheet.messages'
 export const MESSAGES = registerCatalog('i18n:ear-station-sheet.de', {
   // ── What a station measures, under its name ──
   measures: select({
-    resolution: 'Wie kleine Unterschiede dein Gehör noch hört.',
+    resolution: 'Wie kleine Unterschiede dein Gehör noch wahrnimmt.',
     function: 'Wo ein Ton in seiner Tonart sitzt und wohin er will.',
     shape: 'Abstand und Richtung zwischen den Tönen.',
     colour:
       'Wie Akkorde klingen, allein und nacheinander, und was ein Mix bewirkt.',
     time: 'Wo ein Schlag landet und wie gleichmäßig.',
-    wild: 'Dasselbe Hören, an den Songs, die du singst.',
+    wild: 'Dasselbe Hören, in den Songs, die du singst.',
   }),
 
   // ── Merc's line ──
@@ -72,8 +72,10 @@ export const MESSAGES = registerCatalog('i18n:ear-station-sheet.de', {
     echo: 'Sing die Phrase nach',
     home: 'Sing die Stufe',
   }),
-  rowStarts: '{drill} starten: {task}. {reading}.',
-  rowStartsSung: '{drill} starten, gesungen: {task}. {reading}.',
+  // No full stop at the end: after a rating it would make an ordinal of the
+  // number (`Wertung 1480.`).
+  rowStarts: '{drill} starten: {task}. {reading}',
+  rowStartsSung: '{drill} starten, gesungen: {task}. {reading}',
   rowSays: select({
     rating: 'Wertung {reading}',
     ratingSettling: 'Wertung {reading}, vorläufig',

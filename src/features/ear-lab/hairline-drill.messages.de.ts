@@ -12,7 +12,7 @@ export const MESSAGES = registerCatalog('i18n:ear-hairline-drill.de', {
   // ── On its "?" sheet ──
   measures: '{faculty} · Cent',
   description:
-    'Zwei Töne: Wähle den höheren. Der Abstand schrumpft bis zum feinsten Unterschied, den dein Gehör noch hört. Diese Zahl, in Cent, ist dein Messwert. Er sinkt, je besser du wirst, und ein bisschen weniger geht immer.',
+    'Zwei Töne: Wähle den höheren. Der Abstand schrumpft bis zum feinsten Unterschied, den dein Gehör noch wahrnimmt. Diese Zahl, in Cent, ist dein Messwert. Er sinkt, je besser du wirst, und ein bisschen weniger geht immer.',
 
   // ── Before the first question ──
   prompt: 'Zwei Töne. Welcher war höher?',

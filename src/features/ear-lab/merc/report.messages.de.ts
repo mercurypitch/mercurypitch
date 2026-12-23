@@ -18,7 +18,7 @@ import type { EarReportMessages } from './report.messages'
 export const MESSAGES = registerCatalog('i18n:ear-report.de', {
   // ── The bar ──
   back: 'Zurück ins Ear Lab',
-  subtitle: 'Was sich bewegt und was dein Gehör verwechselt',
+  subtitle: 'Was sich bewegt, was dein Gehör verwechselt',
 
   // ── Merc's line ──
   start:

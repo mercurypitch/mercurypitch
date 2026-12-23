@@ -10,16 +10,16 @@ import type { PhraseAnswerMessages } from './phrase-answer.messages'
 
 export const MESSAGES = registerCatalog('i18n:ear-phrase-answer.de', {
   // ── The answer is due ──
-  sing: 'Sing oder spiel sie in deinem Tempo nach und atme dann einmal durch.',
-  tap: 'Tippe sie auf der Tonleiter nach, Ton für Ton.',
+  sing: 'Sing oder spiel die Phrase in deinem Tempo nach und atme dann einmal durch.',
+  tap: 'Tippe die Phrase auf der Tonleiter nach, Ton für Ton.',
   ladder: plural({
     one: 'Tippe {n} Ton nach',
     other: 'Tippe die {n} Töne nach',
   }),
 
   // ── The big microphone, to a screen reader ──
-  waiting: 'Sing oder spiel sie nach',
-  waitingNote: 'das Mikrofon öffnet sich nach der Phrase',
+  waiting: 'Sing oder spiel die Phrase nach',
+  waitingNote: 'das Mikrofon öffnet sich, sobald sie verklungen ist',
   close: 'Fertig',
   closeNote: 'oder sei einen Moment still, dann endet deine Antwort',
   judged: 'Geprüft',
