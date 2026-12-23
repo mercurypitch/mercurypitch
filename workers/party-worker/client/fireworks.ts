@@ -46,6 +46,8 @@ interface Flight {
   arm: number
   /** Loose gold left hanging in the trails, for each spark. */
   dust: number
+  /** Its lines last long enough to bend and hang. */
+  hangs: boolean
 }
 
 const FLIGHTS = {
@@ -61,6 +63,7 @@ const FLIGHTS = {
     glints: [0.29, 0.42],
     arm: 0.0165,
     dust: 0,
+    hangs: false,
   },
   /** Long gold trails that bend, hang there and go out. */
   willow: {
@@ -69,11 +72,12 @@ const FLIGHTS = {
     life: 3.4,
     trail: 1.35,
     steps: 9,
-    pales: 0.8,
+    pales: 0.55,
     fades: [0.36, 0.66],
-    glints: [0.5, 0.68],
+    glints: [0.61, 0.75],
     arm: 0.007,
     dust: 4,
+    hangs: true,
   },
   /** The voiceprint letting go of its stars. */
   voice: {
@@ -87,6 +91,7 @@ const FLIGHTS = {
     glints: [0.29, 0.42],
     arm: 0.0165,
     dust: 0,
+    hangs: false,
   },
 } as const satisfies Record<string, Flight>
 
@@ -173,6 +178,29 @@ interface Ball {
   bright?: number
 }
 
+/** How long a spark burns in a shell that hangs, against the others, if it
+ * would come down the way it went up: it goes out before it falls. Else it
+ * would hang there like a drop. */
+const STEEP_LIFE = 0.5
+
+/** Where the air stops a spark, in shares of its shell's size. */
+type Way = readonly [across: number, down: number]
+
+/** Any way out of the middle of a ball, seen from the front. */
+function wayOut(reach: number, dice: () => number): Way {
+  const up = 2 * dice() - 1
+  const round = Math.sqrt(1 - up * up)
+  const turn = 2 * Math.PI * dice()
+  // No two charges are packed alike.
+  const far = reach * (0.86 + 0.17 * dice())
+  return [round * Math.cos(turn) * far, up * far]
+}
+
+/** Whether a spark comes down the way it went up: it hardly gets to the side.
+ * The further it flies, the less that matters. */
+const isSteep = ([across, down]: Way): boolean =>
+  Math.abs(across) < 0.3 * (1.35 - Math.sqrt(across * across + down * down))
+
 /** A shell that opens into balls of sparks, one inside the other. */
 export function ballShell(
   kind: ShellKind,
@@ -181,39 +209,34 @@ export function ballShell(
   seed: number,
 ): Shell {
   const dice = createDice(seed)
-  const total = balls.reduce((sum, ball) => sum + ball.count, 0)
-  const sparks = new Float32Array(total * 4)
+  const sparks: number[] = []
   const groups: Group[] = []
-  let from = 0
-  for (const ball of balls) {
-    const { count, color, reach = 1 } = ball
-    // The half of the ball that comes towards you burns brighter.
-    const near = Math.ceil(count * 0.55)
-    for (let n = 0; n < count; n += 1) {
-      const up = 2 * dice() - 1
-      const round = Math.sqrt(1 - up * up)
-      const turn = 2 * Math.PI * dice()
-      // No two charges are packed alike.
-      const far = reach * (0.86 + 0.17 * dice())
-      const spark = (from + n) * 4
-      sparks[spark + 2] = round * Math.cos(turn) * far
-      sparks[spark + 3] = up * far
-    }
-    const { later = color, life = 1, width = 1, bright = 1 } = ball
-    const shared = { color, later, width, late: 0 }
-    groups.push(
-      { ...shared, from, count: near, life, bright },
-      {
-        ...shared,
-        from: from + near,
-        count: count - near,
-        life: life * 0.86,
-        bright: bright * 0.5,
-      },
-    )
-    from += count
+  const add = (
+    ways: readonly Way[],
+    group: Pick<Group, 'color' | 'later' | 'width' | 'life' | 'bright'>,
+  ): void => {
+    const from = sparks.length / 4
+    groups.push({ ...group, from, count: ways.length, late: 0 })
+    for (const [across, down] of ways) sparks.push(0, 0, across, down)
   }
-  return { ...at, kind, sparks, groups, seed }
+  for (const ball of balls) {
+    const { count, color, reach = 1, life = 1, width = 1, bright = 1 } = ball
+    const ways = Array.from({ length: count }, () => wayOut(reach, dice))
+    const falls = FLIGHTS[kind].hangs ? ways.filter(isSteep) : []
+    const wide = ways.filter((way) => falls.indexOf(way) < 0)
+    // The half of the ball that comes towards you burns brighter.
+    const near = Math.ceil(wide.length * 0.55)
+    const shared = { color, later: ball.later ?? color, width }
+    add(wide.slice(0, near), { ...shared, life, bright })
+    add(wide.slice(near), {
+      ...shared,
+      life: life * 0.86,
+      bright: bright * 0.5,
+    })
+    if (falls.length > 0)
+      add(falls, { ...shared, life: life * STEEP_LIFE, bright })
+  }
+  return { ...at, kind, sparks: new Float32Array(sparks), groups, seed }
 }
 
 /** When the stars of a voiceprint let go, in seconds after the first. */
@@ -422,7 +445,9 @@ function paintTrails(sky: Sky, shell: Shell, group: Group, age: number): void {
   const flight: Flight = FLIGHTS[kind]
   const isGold = kind === 'willow'
   const share = age / (flight.life * group.life)
-  const strength = group.bright * lineLight(kind, share)
+  // The glow at the head of a line goes out before the line does.
+  const fading = lineLight(kind, share)
+  const strength = group.bright * fading
   if (strength <= 0) return
   const color = burn(group, share, isGold)
   const last = group.from + Math.ceil(group.count * detail)
@@ -480,7 +505,7 @@ function paintTrails(sky: Sky, shell: Shell, group: Group, age: number): void {
       ctx.lineCap = 'round'
       for (const [wider, strong] of brush.glows) {
         ctx.lineWidth = width * wider
-        ctx.strokeStyle = paint(color, left * strong)
+        ctx.strokeStyle = paint(color, left * strong * fading)
         ctx.stroke()
       }
     }
