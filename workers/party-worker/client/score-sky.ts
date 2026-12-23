@@ -487,6 +487,7 @@ function stand(
   if (face === undefined) return
   const { picture } = hang(host, face, tall)
   picture.className += ' is-still'
+  picture.style.opacity = String(face.spot.light * 0.5)
 }
 
 /** Lights the stars the song has come to by now. */
