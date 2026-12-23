@@ -6,7 +6,7 @@
 // graphics chip does for nothing.
 
 import type { Rgb } from './fireworks'
-import { ease, LIGHT, softLight } from './fireworks'
+import { cameTo, ease, LIGHT, softLight } from './fireworks'
 import type { PlannedShell } from './score-show'
 import type { Layer, OrbPlace } from './sky-layers'
 import { addCanvas, putAt, takeDown } from './sky-layers'
@@ -29,9 +29,13 @@ function onGround(color: Rgb): Rgb {
 
 /** How long one shines, and how strong. */
 const GLOW_SEC = 1.2
-/** A shell lights the air it opens in. */
+/** A shell lights the air it opens in. The largest light up all of the sky:
+ * there that would be a blink, if it came from one frame to the next. */
 const airShine = (age: number): number =>
-  0.3 * Math.exp(-age * 2.2) * (1 - ease(0.5, GLOW_SEC, age))
+  0.32 *
+  ease(0, 0.13, age) *
+  Math.exp(-age * 2.2) *
+  (1 - ease(0.5, GLOW_SEC, age))
 /** And so do the stars of a voice when they let go, all round the orb. */
 const voiceShine = (age: number): number =>
   0.8 * ease(0, 0.06, age) * Math.exp(-age * 4) * (1 - ease(0.7, GLOW_SEC, age))
@@ -51,6 +55,16 @@ interface Release {
   color: Rgb
 }
 
+/** When there is anything to see of a shell: one that opens right behind the
+ * orb has to pass its rim first. */
+function seenAt(
+  { opensAt, shell }: PlannedShell,
+  orb: OrbPlace | null,
+): number {
+  if (orb === null || shell.x !== orb.x || shell.y !== orb.y) return opensAt
+  return opensAt + cameTo(shell.kind, orb.width / 2 / shell.size)
+}
+
 /** The light of the shells, and of the voice. */
 export function hangGlows(
   host: HTMLElement,
@@ -58,12 +72,12 @@ export function hangGlows(
   { orb, releases }: { orb: OrbPlace | null; releases: readonly Release[] },
   tall: number,
 ): Layer {
-  const glows: Glow[] = shells.map(({ opensAt, shell }) => ({
-    from: opensAt,
-    x: shell.x,
-    y: shell.y,
-    radius: shell.size * 1.9,
-    color: shell.groups[0].color,
+  const glows: Glow[] = shells.map((planned) => ({
+    from: seenAt(planned, orb),
+    x: planned.shell.x,
+    y: planned.shell.y,
+    radius: planned.shell.size * 1.9,
+    color: planned.shell.groups[0].color,
     shine: airShine,
   }))
   if (orb !== null)

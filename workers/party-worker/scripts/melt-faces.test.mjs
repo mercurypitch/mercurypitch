@@ -107,6 +107,24 @@ describe('the portraits in the sky', () => {
     }
   })
 
+  it('have nothing that burns at their lips', () => {
+    for (const name of NAMES) {
+      const { clear, width, height } = edges[name]
+      // In the middle, between the eyes and the chin.
+      const solid = Array.from({ length: height }, (_, y) => y).filter(
+        (y) => clear[y * width + width / 2] > 250,
+      )
+      const [from, to] = [solid[0], solid[solid.length - 1]]
+      expect(from / height, name).toBeLessThan(0.5)
+      expect(to / height, name).toBeGreaterThan(0.62)
+      // As wide as a microphone is away.
+      const chin = Math.round(0.6 * height)
+      const row = clear.subarray(chin * width, (chin + 1) * width)
+      const wide = row.filter((there) => there > 250).length / height
+      expect(wide, name).toBeGreaterThan(0.14)
+    }
+  })
+
   it.each(NAMES)('keep clear of every shell: %s', (name) => {
     let shells = 0
     for (const { scene, score, shells: opened, faces } of showsWith(name))

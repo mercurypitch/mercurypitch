@@ -100,6 +100,14 @@ export interface Spot {
   air: Air
   /** How far to the side of that the small shells open. */
   aside: number
+  /** Where the gold ones do. */
+  gold: Gold
+}
+/** How far to the side of the others gold opens, and how high up. */
+interface Gold {
+  aside: number
+  y: number
+  size: number
 }
 
 /** The orb, and how wide the sky is. */
@@ -118,13 +126,34 @@ export const CLEAR = 0.1
  * (sky-faces.ts), and its hair with it. */
 const above = (hair: number): number => hair - CLEAR - 0.012
 
+/** How far a shell gets above its middle, against its size. */
+const RISES = 0.86
+
+/** The trails of gold hang: right over somebody they would grow out of the hair
+ * like a palm. So it opens beside the head, no larger than fits there, and as
+ * high up as all of it can be seen. */
+const goldBeside = (size: number): Gold => ({
+  aside: 0.102,
+  y: RISES * size + 0.015,
+  size,
+})
+/** In free air it only is a little smaller than the others get. */
+const goldIn = ({ y, size }: Air): Gold => ({
+  aside: 0.018,
+  y,
+  size: 0.8 * size,
+})
+
 /** A place for a shell right behind the orb. It is so large that it lights up
  * all round the voice: a small one would only show short lines at the rim, as
  * if the orb had sprung a leak. */
 function behind({ x, y, width }: NonNullable<Ground['orb']>): Spot {
   const air = { x, y, size: 3.2 * width }
-  return { x, hair: y, size: 0, light: 0, air, aside: 0 }
+  return { ...NOBODY, x, hair: y, air, aside: 0, gold: goldIn(air) }
 }
+
+/** What a place without a portrait has instead of one. */
+const NOBODY = { size: 0, light: 0 }
 
 /** To the left and to the right. */
 export function spotsFor(
@@ -136,12 +165,19 @@ export function spotsFor(
     // portrait, and the shells to the right of it.
     const air = { x: wide - 0.2, y: 0.19, size: 0.19 }
     const corner = { x: wide - 0.51, hair: 0.155, size: 0.48, light: 0.9, air }
-    const nobody = { x: 0.32, y: 0.24, size: 0.27 }
+    const free = { x: 0.32, y: 0.24, size: 0.27 }
     const left =
       orb === null
-        ? { x: 0.32, hair: 0, size: 0, light: 0, air: nobody, aside: 0.1 }
+        ? {
+            ...NOBODY,
+            x: free.x,
+            hair: 0,
+            air: free,
+            aside: 0.1,
+            gold: goldIn(free),
+          }
         : behind(orb)
-    return [left, { ...corner, aside: 0.03 }]
+    return [left, { ...corner, aside: 0.03, gold: goldIn(air) }]
   }
   if (scene === 'best') {
     const middle = { x: wide / 2, y: 0.2, width: 0.1 }
@@ -153,7 +189,8 @@ export function spotsFor(
     const x = Math.min(wide - 0.2, (from + wide) / 2)
     const hair = 0.32
     const air = { x, y: above(hair), size: 0.225 }
-    const spot = { x, hair, size: 0.56, light: 1, air, aside: 0.12 }
+    const gold = goldBeside(0.15)
+    const spot = { x, hair, size: 0.56, light: 1, air, aside: 0.12, gold }
     return [spot, spot]
   }
   const free = orb === null ? wide / 2 : orb.x - orb.width * reach
@@ -161,7 +198,8 @@ export function spotsFor(
   const at = (x: number): Spot => {
     const hair = 0.345
     const air = { x, y: above(hair), size: 0.28 }
-    return { x, hair, size: 0.64, light: 1, air, aside: 0.12 }
+    const gold = goldBeside(0.16)
+    return { x, hair, size: 0.64, light: 1, air, aside: 0.12, gold }
   }
   return [at(middle), at(wide - middle)]
 }
@@ -210,20 +248,23 @@ const PAIR: readonly Cue[] = [
   { at: 0.72, side: LEFT, lights: true, voice: true },
   { at: 0.95, side: RIGHT, lights: true, voice: true },
 ]
+/** After all the notes those stars fly twice, and nobody comes before the
+ * second have gone by: they would end at somebody's lips. */
+const LATE_SEC = 0.28
+const later = (cue: Cue): Cue => ({ ...cue, at: cue.at + LATE_SEC })
 /** Two small ones light them up again. */
 const SMALL_PAIR: readonly Cue[] = [
   { at: 2.3, side: LEFT },
   { at: 2.65, side: RIGHT },
 ]
-const GOLD_PAIR: readonly Cue[] = [
-  { at: 3.7, side: LEFT, gold: true, lights: true },
-  { at: 3.95, side: RIGHT, gold: true, lights: true },
+/** And then there are two more portraits. */
+const NEXT_PAIR: readonly Cue[] = [
+  { at: 3.7, side: LEFT, lights: true },
+  { at: 3.95, side: RIGHT, lights: true },
 ]
 
-const CARD_CUES: readonly Cue[] = [
-  { at: 0.7, side: LEFT, lights: true, stays: true },
-  { at: 2.3, side: LEFT, aside: 1 },
-]
+const CARD_FIRST: Cue = { at: 0.72, side: LEFT, lights: true, stays: true }
+const CARD_AGAIN: Cue = { at: 2.3, side: LEFT, aside: 1 }
 
 /** Each list has the programme for the best score first. */
 const PROGRAMMES: Record<Scene, readonly Programme[]> = {
@@ -233,9 +274,9 @@ const PROGRAMMES: Record<Scene, readonly Programme[]> = {
     {
       from: 100,
       cues: [
-        ...PAIR,
+        ...PAIR.map(later),
         ...SMALL_PAIR,
-        ...GOLD_PAIR,
+        ...NEXT_PAIR.map((cue) => ({ ...cue, gold: true })),
         { at: 6.55, side: LEFT },
         { at: 6.8, side: RIGHT },
         { at: 7.6, side: LEFT, gold: true, heart: true },
@@ -243,14 +284,15 @@ const PROGRAMMES: Record<Scene, readonly Programme[]> = {
       ],
       again: [0.4, 5.9],
     },
+    // The gold comes last.
     {
       from: 90,
       cues: [
         ...PAIR,
         ...SMALL_PAIR,
-        ...GOLD_PAIR,
-        { at: 5.5, side: LEFT },
-        { at: 5.85, side: RIGHT },
+        ...NEXT_PAIR,
+        { at: 5, side: LEFT, gold: true },
+        { at: 5.15, side: RIGHT, gold: true },
       ],
     },
     {
@@ -295,7 +337,8 @@ const PROGRAMMES: Record<Scene, readonly Programme[]> = {
     {
       from: 100,
       cues: [
-        ...CARD_CUES,
+        later(CARD_FIRST),
+        CARD_AGAIN,
         { at: 3.7, side: LEFT, gold: true },
         { at: 6.55, side: LEFT, aside: -1 },
         { at: 7.6, side: LEFT, gold: true, heart: true },
@@ -305,13 +348,14 @@ const PROGRAMMES: Record<Scene, readonly Programme[]> = {
     {
       from: 90,
       cues: [
-        ...CARD_CUES,
-        { at: 3.7, side: LEFT, gold: true },
-        { at: 5.5, side: LEFT, aside: -1 },
+        CARD_FIRST,
+        CARD_AGAIN,
+        { at: 3.7, side: LEFT, aside: -1 },
+        { at: 5, side: LEFT, gold: true },
       ],
     },
-    { from: 70, cues: CARD_CUES },
-    { from: 50, cues: [{ at: 0.7, side: LEFT, lights: true, stays: true }] },
+    { from: 70, cues: [CARD_FIRST, CARD_AGAIN] },
+    { from: 50, cues: [CARD_FIRST] },
     {
       from: 0,
       cues: [{ at: 0.3, side: LEFT, lights: true, soft: true, stays: true }],
@@ -416,20 +460,11 @@ const HOLDS_UP: Record<string, Side | undefined> = {
   pavarotti: -1,
 }
 
-/** How far a small shell gets above its middle, against its size. */
-const RISES = 0.86
-
-/** A gold one opens this far beside the middle of a head, against how far the
- * small ones go, and a little smaller, so that all of it fits there. Its trails
- * hang: right over somebody they would grow out of the hair like a palm. */
-const GOLD_ASIDE = 0.6
-const GOLD_SIZE = 0.8
-
 /** Where the shell of a cue opens, `who` standing under it, and how far it
  * gets. */
 function placeOf(
   cue: Cue,
-  { air, aside }: Spot,
+  { air, aside, gold }: Spot,
   who: string | undefined,
   dice: Dice,
 ): Air {
@@ -438,11 +473,7 @@ function placeOf(
   const either = cue.aside ?? (dice() < 0.5 ? -1 : 1)
   const side = held === undefined ? either : -held
   if (cue.gold === true)
-    return {
-      x: air.x + side * GOLD_ASIDE * aside,
-      y: air.y,
-      size: GOLD_SIZE * air.size,
-    }
+    return { x: air.x + side * gold.aside, y: gold.y, size: gold.size }
   // The large ones open over a head, and the small ones to either side of that:
   // somewhere between there and as high as they get without being cut off.
   if (cue.lights === true)

@@ -30,6 +30,8 @@ const EMBER: Rgb = [214, 92, 34]
 interface Flight {
   /** How hard the air holds them. */
   air: number
+  /** How fast they fall. In a kind that hangs that goes by its shell's size: a
+   * small one is a large one further away. */
   fall: number
   life: number
   /** How long a trail each draws, and in how many pieces. */
@@ -72,7 +74,7 @@ const FLIGHTS = {
   /** Long gold trails that bend, hang there and go out. */
   willow: {
     air: 1.75,
-    fall: 0.15,
+    fall: 0.67,
     life: 3.4,
     trail: 1.35,
     steps: 10,
@@ -116,6 +118,8 @@ interface Group {
   bright: number
   /** How long after the shell opened they set off, in seconds. */
   late: number
+  /** Whether glints are left of their lines. */
+  glints: boolean
 }
 
 export interface Shell {
@@ -146,11 +150,20 @@ export function openAt(kind: ShellKind, age: number): number {
   return 1 - Math.exp(-FLIGHTS[kind].air * Math.max(0, age))
 }
 
-/** How far it has fallen by then. */
-export function fallenAt(kind: ShellKind, age: number): number {
-  const { air, fall } = FLIGHTS[kind]
+/** And after how many seconds it has come that share. */
+export function cameTo(kind: ShellKind, share: number): number {
+  return -Math.log(1 - share) / FLIGHTS[kind].air
+}
+
+/** How far a spark of a shell has fallen by then. */
+export function fallenAt(
+  { kind, size }: Pick<Shell, 'kind' | 'size'>,
+  age: number,
+): number {
+  const { air, fall, hangs } = FLIGHTS[kind]
   const time = Math.max(0, age)
-  return (fall / air) * (time - (1 - Math.exp(-air * time)) / air)
+  const pull = hangs ? fall * size : fall
+  return (pull / air) * (time - (1 - Math.exp(-air * time)) / air)
 }
 
 /** How strong the lines of a shell's sparks are, a share of their life in. */
@@ -187,7 +200,7 @@ interface Ball {
 /** How long a spark burns in a shell that hangs, against the others, if it
  * would come down the way it went up: it goes out before it falls. Else it
  * would be a short hook that hangs over the middle. */
-const STEEP_LIFE = 0.5
+const HOOK_LIFE = 0.5
 
 /** Where the air stops a spark, in shares of its shell's size, and how far that
  * is from the middle. */
@@ -229,8 +242,8 @@ function waysOut(count: number, reach: number, dice: () => number): Way[] {
   return ways
 }
 
-/** Whether a spark comes down the way it went up: it hardly gets to the side.
- * The further it flies, the less that matters. */
+/** Whether a spark goes straight up or down: it hardly gets to the side. The
+ * further it flies, the less that matters. */
 const isSteep = ([across, , far]: Way): boolean =>
   Math.abs(across) < 0.3 * (1.35 - far)
 
@@ -246,8 +259,9 @@ export function ballShell(
   const groups: Group[] = []
   const add = (
     ways: readonly Way[],
-    group: Pick<Group, 'color' | 'later' | 'width' | 'life' | 'bright'>,
+    group: Omit<Group, 'from' | 'count' | 'late'>,
   ): void => {
+    if (ways.length === 0) return
     const from = sparks.length / 4
     groups.push({ ...group, from, count: ways.length, late: 0 })
     for (const [across, down] of ways) sparks.push(0, 0, across, down)
@@ -255,19 +269,23 @@ export function ballShell(
   for (const ball of balls) {
     const { count, color, reach = 1, life = 1, width = 1, bright = 1 } = ball
     const ways = waysOut(count, reach, dice)
-    const falls = FLIGHTS[kind].hangs ? ways.filter(isSteep) : []
-    const wide = ways.filter((way) => falls.indexOf(way) < 0)
+    const steep = FLIGHTS[kind].hangs ? ways.filter(isSteep) : []
+    const wide = ways.filter((way) => steep.indexOf(way) < 0)
     // The half of the ball that comes towards you burns brighter.
     const near = Math.ceil(wide.length * 0.55)
-    const shared = { color, later: ball.later ?? color, width }
+    const shared = { color, later: ball.later ?? color, width, glints: true }
     add(wide.slice(0, near), { ...shared, life, bright })
     add(wide.slice(near), {
       ...shared,
       life: life * 0.86,
       bright: bright * 0.5,
     })
-    if (falls.length > 0)
-      add(falls, { ...shared, life: life * STEEP_LIFE, bright })
+    // Glints of these would drop through the middle, one below the other.
+    const plain = { ...shared, bright, glints: false }
+    const up = steep.filter(([, down]) => down < 0)
+    add(up, { ...plain, life: life * HOOK_LIFE })
+    const down = steep.filter((way) => up.indexOf(way) < 0)
+    add(down, { ...plain, life })
   }
   return { ...at, kind, sparks: new Float32Array(sparks), groups, seed }
 }
@@ -356,7 +374,7 @@ export function scatterShell(
       })
       const { color, later, bright } = mine
       const count = sparks.length / 4 - from
-      const rest = { life: 1, width: 1, late }
+      const rest = { life: 1, width: 1, late, glints: true }
       groups.push({ ...rest, from, count, color, later, bright })
     })
   return {
@@ -513,7 +531,8 @@ export function paintShell(sky: Sky, shell: Shell, age: number): void {
     if (share <= 0 || share >= 1) continue
     paintTrails(sky, shell, group, burnt)
     if (flight.dust > 0 && sky.detail > 0.5) paintDust(sky, shell, group, burnt)
-    if (share > flight.glints[0]) paintGlitter(sky, shell, group, burnt)
+    if (group.glints && share > flight.glints[0])
+      paintGlitter(sky, shell, group, burnt)
   }
 }
 
@@ -545,23 +564,21 @@ function widthAt([tip, most, end]: Flight['tapers'], along: number): number {
 /** The trail of a spark in so many pieces, the shortest at the tip. That is
  * dimmer than what comes after, and all of it pales towards the end. */
 function piecesOf(kind: ShellKind, age: number, steps: number): Piece[] {
-  const { air, trail, pales } = FLIGHTS[kind]
+  const { trail, pales } = FLIGHTS[kind]
   const [tip, end] = [openAt(kind, age), openAt(kind, age - trail)]
-  /** When a spark was this far out. */
-  const when = (out: number): number => -Math.log(1 - out) / air
   const dark = ease(HEART_FADES[0], HEART_FADES[1], age)
   return Array.from({ length: steps }, (_, n) => {
     const [from, to] = [n, n + 1].map(
       (at) => tip + (end - tip) * Math.pow(at / steps, 1.5),
     )
     const middle = (from + to) / 2
-    const along = Math.pow(clamp((age - when(middle)) / trail), 1 / 1.2)
+    const along = Math.pow(clamp((age - cameTo(kind, middle)) / trail), 1 / 1.2)
     const heart = 1 - dark * (1 - ease(HEART[0], HEART[1], middle))
     const light =
       Math.pow(1 - along, pales) * (TIP + (1 - TIP) * ease(0, 0.24, along))
     return {
-      newer: when(from),
-      older: when(to),
+      newer: cameTo(kind, from),
+      older: cameTo(kind, to),
       along,
       light: light * heart,
     }
@@ -637,17 +654,18 @@ function paintTrails(sky: Sky, shell: Shell, group: Group, age: number): void {
  * is its own. */
 function trace(
   { ctx, scale, detail }: Sky,
-  { kind, sparks, size, x, y }: Shell,
+  shell: Shell,
   group: Group,
   { newer, older }: Piece,
 ): void {
+  const { kind, sparks, size, x, y } = shell
   const bends = FLIGHTS[kind].hangs
   const middle = (newer + older) / 2
   const [to, from, half] = [newer, older, middle].map(
     (at) => openAt(kind, at) * size,
   )
   const [toDown, fromDown, halfDown] = [newer, older, middle].map((at) =>
-    fallenAt(kind, at),
+    fallenAt(shell, at),
   )
   const bend = 2 * half - (to + from) / 2
   const bendDown = 2 * halfDown - (toDown + fromDown) / 2
@@ -694,7 +712,7 @@ function paintGlitter(sky: Sky, shell: Shell, group: Group, age: number): void {
   const strength = group.bright * glintLight(kind, share)
   if (strength <= 0.02) return
   const open = openAt(kind, age) * size
-  const down = fallenAt(kind, age)
+  const down = fallenAt(shell, age)
   const moment = Math.floor(age * FLICKER)
   const last = group.from + Math.ceil(group.count * detail)
   /** The glints of this moment: where, and how far their arms reach. */
@@ -746,7 +764,7 @@ function paintDust(sky: Sky, shell: Shell, group: Group, age: number): void {
       if (back < 0.1) continue
       const at = spark * 4
       const open = openAt(shell.kind, back) * shell.size
-      const down = fallenAt(shell.kind, back) + 0.03 * (age - back)
+      const down = fallenAt(shell, back) + 0.03 * (age - back)
       const side = SPARK * grain * scale * (0.5 + roll * 1.7)
       ctx.rect(
         (shell.x + shell.sparks[at + 2] * open + (roll - 0.2) * 0.02) * scale,
