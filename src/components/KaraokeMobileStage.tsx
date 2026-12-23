@@ -229,6 +229,10 @@ export interface KaraokeMobileStageProps {
       right slot stays empty spacing. */
   keyControl?: KeyShiftBinding
 
+  /** A place on the progress bar the page gives a name: Karaoke Night's score
+      after the first verse. */
+  scrubberMark?: () => { at: number; label: string } | null
+
   /** Speed and the A/B loop, in the header's More (owner decision 1,
       2 October 2026) with the lyrics' text size and notes and autoplay,
       grouped as the room's options are. Absent, More holds the rest; a
@@ -1206,9 +1210,20 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
               on: props.more.loopOn(),
             }
           }
+          mark={props.scrubberMark?.()?.at}
         />
         <div class={styles.times}>
           <span>{formatTime(scrub() ?? props.elapsed())}</span>
+          <Show when={props.duration() > 0 && props.scrubberMark?.()}>
+            {(mark) => (
+              <span
+                class={styles.markName}
+                style={{ left: `${(mark().at / props.duration()) * 100}%` }}
+              >
+                {mark().label}
+              </span>
+            )}
+          </Show>
           {/* The song's length, as the desktop rail and the Jam room show
               it, not the time left. */}
           <span>{formatTime(props.duration())}</span>

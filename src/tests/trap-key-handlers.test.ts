@@ -108,6 +108,15 @@ const HOSTS = [
       'src/lib/use-focus-trap.ts',
     ],
   },
+  {
+    name: 'the Karaoke Night score after a first verse',
+    entry: 'src/features/karaoke-night/FirstVerse.tsx',
+    reaches: [
+      'src/features/karaoke-night/first-verse.ts',
+      'src/lib/stage-run.ts',
+      'src/lib/use-focus-trap.ts',
+    ],
+  },
 ]
 
 /**

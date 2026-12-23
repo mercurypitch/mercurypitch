@@ -237,6 +237,15 @@ export const KARAOKE_FUNNEL_EVENTS = [
   'karaoke_first_pitch',
   'karaoke_first_score',
   'karaoke_scorecard_view',
+  // The score after an example song's first verse (FirstVerse.tsx), each once
+  // a visit: shown, and what the singer did with it (the verse again, the rest
+  // of the song, the recording kept). The last is a verse with no score: the
+  // microphone heard the song from the speakers louder than the singer.
+  'karaoke_verse_scored',
+  'karaoke_verse_again',
+  'karaoke_verse_on',
+  'karaoke_verse_kept',
+  'karaoke_verse_song_heard',
   'karaoke_cta_studio',
   /** Signed out, the rail's "Create my free account" beside the launch
    *  gift line. */
