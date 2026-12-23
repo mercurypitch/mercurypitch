@@ -9,6 +9,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as AuthMeService from '@/db/services/auth-me-service'
 import type * as VoiceTakeService from '@/db/services/voice-take-service'
+import { flushStoragePort, hydrateStoragePort, installStoragePort, resetStoragePort, } from '@/lib/storage-port'
 import { resetUsageCountsForTests, USAGE_COUNTS_KEY, usageCountsOn, } from '@/lib/usage-counts'
 import type { RenderedShell } from '../render-for-test'
 import { renderShell } from '../render-for-test'
@@ -49,6 +50,7 @@ beforeEach(() => {
 afterEach(() => {
   view?.unmount()
   view = null
+  resetStoragePort()
 })
 
 describe('Settings > Privacy', () => {
@@ -116,6 +118,28 @@ describe('Settings > Privacy', () => {
 
     expect(toggle()?.getAttribute('aria-checked')).toBe('false')
     expect(usageCountsOn()).toBe(false)
+  })
+
+  it('keeps the answer in the store the phone does not clear', async () => {
+    const lasting = new Map<string, string>()
+    installStoragePort({
+      get: (key) => Promise.resolve(lasting.get(key) ?? null),
+      set: (key, value) => {
+        lasting.set(key, value)
+        return Promise.resolve()
+      },
+      remove: (key) => {
+        lasting.delete(key)
+        return Promise.resolve()
+      },
+    })
+    await hydrateStoragePort()
+    view = renderShell(() => <SettingsScreen onPush={vi.fn()} />)
+
+    toggle()?.click()
+    await flushStoragePort()
+
+    expect(lasting.get(USAGE_COUNTS_KEY)).toBe('off')
   })
 
   it('is not itself a button: the switch is the one control on the row', () => {

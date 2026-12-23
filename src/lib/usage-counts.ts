@@ -16,7 +16,9 @@
 // keys): a phone turned off says nothing about another. Absent means on, as
 // the app counted before the switch existed. The native app's Settings
 // (Privacy) is the only place that writes it; the web app has no switch, so
-// it counts as it always has.
+// it counts as it always has. A phone may clear localStorage, so the native
+// app keeps a second copy of the answer in the storage port and puts it back
+// at start (apps/mercurypitch, shell/settings/usage-counts-keeper.ts).
 //
 // A signal holds the session's answer, so a phone whose storage refuses the
 // write still keeps the choice until the app closes.
