@@ -31,7 +31,7 @@ describe('the portraits that go with a voice', () => {
     )
   })
 
-  it('have one that smiles first in each pair', () => {
+  it('have one that smiles first in each pair, the closest there is', () => {
     const friendly = ['barry-white', 'louis-armstrong']
     for (let n = 0; n < 12; n += 1) {
       const faces = legendFaces(voice(42, 60))
@@ -40,16 +40,26 @@ describe('the portraits that go with a voice', () => {
       // After the singer's own, it is the next pair's.
       const mine = legendFaces(voice(42, 60), 'adele')
       expect(friendly).toContain(mine[2])
+      // One tenor smiles. The next who does is from a band beside theirs.
+      const tenors = legendFaces(voice(50, 72))
+      expect(tenors[0]).toBe('pavarotti')
+      expect(tenors.slice(0, 4).map(bandOf)).toEqual([
+        'Tenor',
+        'Tenor',
+        expect.stringMatching(/^(?:Baritone|Alto)$/),
+        'Tenor',
+      ])
     }
   })
 
-  it('leave out who scowls, unless it is the singer’s own', () => {
+  it('leave some to those whose own they are', () => {
     const faces = Array.from({ length: 12 }, () =>
-      legendFaces(voice(42, 60)).concat(legendFaces([])),
-    ).flat()
-    expect(faces).not.toContain('johnny-cash')
-    expect(faces).not.toContain('bruce-dickinson')
-    expect(legendFaces(voice(42, 60), 'johnny-cash')[0]).toBe('johnny-cash')
+      [voice(42, 60), voice(50, 72), []].map((sung) => legendFaces(sung)),
+    ).flat(2)
+    for (const name of ['johnny-cash', 'bruce-dickinson', 'michael-jackson']) {
+      expect(faces).not.toContain(name)
+      expect(legendFaces(voice(42, 60), name)[0]).toBe(name)
+    }
   })
 
   it('are of the bands beside it after that, never from the other end', () => {

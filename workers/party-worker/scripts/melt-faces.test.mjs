@@ -92,6 +92,7 @@ function* showsWith(name) {
 describe('the portraits in the sky', () => {
   it('are all known: where the hair begins, and where the chin is', () => {
     expect(NAMES.length).toBeGreaterThan(30)
+    // A new one is measured by eye, and gets a line in HEADS in melt-faces.mjs.
     expect(NAMES.filter((name) => !edges[name].isKnown)).toEqual([])
   })
 

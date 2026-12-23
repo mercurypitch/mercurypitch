@@ -397,7 +397,8 @@ try {
   )
   check(
     'the set list ends the night with the scores',
-    night.map((song) => song.hit).join() === `${score}%,${low},`,
+    // The YouTube song has a dash: nobody heard a voice in it.
+    night.map((song) => song.hit).join() === `${score}%,${low},–`,
     night,
   )
   // Out of the party the TV has no connection to keep, and none to report.
