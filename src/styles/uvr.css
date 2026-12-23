@@ -3650,8 +3650,26 @@
    and where they do not the row wraps and each takes a line. Each stays a
    full touch target, as the row was while the web's picker stood in it. */
 .session-result-actions:has(.session-result-btn-room) > * {
-  min-width: max-content;
+  /* Its own words' width, and never wider than the row: past it, the
+     button's words wrap inside the card (a longer language) rather than
+     run out of it. */
+  min-width: fit-content;
   min-height: 2.75rem;
+}
+
+.session-result-btn-room {
+  white-space: normal;
+}
+
+/* A phone on its side is wider than 600 px, so the list kept the desktop's
+   three columns, and at 844 and 852 px a card was 19 to 21 px narrower than
+   its "Sing in the Karaoke room": the list scrolled sideways. Up to a
+   tablet held upright, a list with the button takes two. The web draws no
+   such button, so its list keeps its columns. */
+@media (min-width: 601px) and (max-width: 900px) {
+  .history-list:has(.session-result-btn-room) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .session-result-btn-copy {
