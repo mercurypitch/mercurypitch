@@ -32,14 +32,18 @@ interface Flight {
   air: number
   fall: number
   life: number
-  /** How long a trail each draws, and in how many strokes. */
+  /** How long a trail each draws, and in how many pieces. */
   trail: number
   steps: number
-  /** Over which share of its life the trail draws in, until only a glint is
-   * left. */
-  drawsIn: readonly [number, number]
   /** How fast the trail pales towards its end. */
   pales: number
+  /** Over which share of its life a trail goes out, all of it at once. If it
+   * drew in instead, it would end as a ball with a tail, and swim. */
+  fades: readonly [number, number]
+  /** And over which the glints come that are left of it, once it is gone. */
+  glints: readonly [number, number]
+  /** How far the arms of the largest glint reach. */
+  arm: number
   /** Loose gold left hanging in the trails, for each spark. */
   dust: number
 }
@@ -52,19 +56,23 @@ const FLIGHTS = {
     life: 2.2,
     trail: 0.42,
     steps: 7,
-    drawsIn: [0.2, 0.44],
     pales: 1.5,
+    fades: [0.15, 0.31],
+    glints: [0.29, 0.42],
+    arm: 0.0165,
     dust: 0,
   },
-  /** Long gold trails that bend and rain down. */
+  /** Long gold trails that bend, hang there and go out. */
   willow: {
     air: 1.75,
     fall: 0.15,
     life: 3.4,
     trail: 1.35,
     steps: 9,
-    drawsIn: [0.72, 1],
     pales: 0.8,
+    fades: [0.36, 0.66],
+    glints: [0.5, 0.68],
+    arm: 0.007,
     dust: 4,
   },
   /** The voiceprint letting go of its stars. */
@@ -74,8 +82,10 @@ const FLIGHTS = {
     life: 1.7,
     trail: 0.4,
     steps: 7,
-    drawsIn: [0.2, 0.46],
     pales: 1.4,
+    fades: [0.15, 0.31],
+    glints: [0.29, 0.42],
+    arm: 0.0165,
     dust: 0,
   },
 } as const satisfies Record<string, Flight>
@@ -130,6 +140,19 @@ export function fallenAt(kind: ShellKind, age: number): number {
   const { air, fall } = FLIGHTS[kind]
   const time = Math.max(0, age)
   return (fall / air) * (time - (1 - Math.exp(-air * time)) / air)
+}
+
+/** How strong the lines of a shell's sparks are, a share of their life in. */
+export function lineLight(kind: ShellKind, share: number): number {
+  const [from, to] = FLIGHTS[kind].fades
+  return 1 - ease(from, to, share)
+}
+
+/** And how strong the glints that a line leaves. The two never burn together:
+ * a line with a light at its end is a drop with a tail. */
+export function glintLight(kind: ShellKind, share: number): number {
+  const [from, to] = FLIGHTS[kind].glints
+  return ease(from, to, share) * (1 - ease(0.7, 1, share))
 }
 
 export function lifeOf(shell: Shell): number {
@@ -259,6 +282,37 @@ export interface Sky {
   detail: number
   /** How thick a spark is drawn: 1 on a TV, more on a small sky. */
   grain: number
+  /** How finely. */
+  brush: Brush
+}
+
+/** How the line of a spark is made up. */
+interface Brush {
+  /** How many pieces it has, and how wide it is, against a TV's. */
+  pieces: number
+  width: number
+  /** The glow round it, layer on layer: how much wider, and how strong. */
+  glows: readonly (readonly [wider: number, strong: number])[]
+}
+export const BRUSH: Brush = {
+  pieces: 1,
+  width: 1,
+  glows: [
+    [8, 0.05],
+    [3.4, 0.16],
+  ],
+}
+/** For a phone, held so close that every piece and every layer would show. */
+export const FINE_BRUSH: Brush = {
+  pieces: 2.8,
+  width: 0.68,
+  glows: [
+    [13, 0.018],
+    [9, 0.03],
+    [6, 0.045],
+    [3.8, 0.07],
+    [2.2, 0.11],
+  ],
 }
 
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => [
@@ -275,10 +329,11 @@ export function ease(from: number, to: number, value: number): number {
   return t * t * (3 - 2 * t)
 }
 
-/** White hot at first, then its own colour, and at last what that turns into. */
+/** White hot for a moment, then its own colour, and at last what that turns
+ * into. */
 function burn(group: Group, share: number, isGold: boolean): Rgb {
-  if (share < 0.14)
-    return mix(LIGHT.white, group.color, ease(0.02, 0.14, share))
+  if (share < 0.045)
+    return mix(LIGHT.white, group.color, ease(0.01, 0.045, share))
   const turned = mix(group.color, group.later, ease(0.32, 0.6, share))
   return isGold ? mix(turned, EMBER, ease(0.55, 1, share)) : turned
 }
@@ -293,11 +348,6 @@ function chance(n: number, seed: number): number {
 const FLICKER = 20
 /** A spark's own width. */
 const SPARK = 0.0017
-/** The glow round a spark: how much wider, and how strong. */
-const GLOWS = [
-  [8, 0.05],
-  [3.4, 0.16],
-] as const
 
 const sprites: Record<string, HTMLCanvasElement> = {}
 /** A soft light in one colour, drawn once. */
@@ -351,7 +401,7 @@ export function paintShell(sky: Sky, shell: Shell, age: number): void {
   if (age < 0 || age > lifeOf(shell)) return
   if (shell.kind !== 'voice') {
     const { x, y, size } = shell
-    const heart = 0.95 * Math.exp(-age * 9)
+    const heart = 0.6 * Math.exp(-age * 9)
     paintLight(sky, { x, y, radius: size * 0.45 }, LIGHT.white, heart)
   }
   for (const group of shell.groups) {
@@ -360,24 +410,19 @@ export function paintShell(sky: Sky, shell: Shell, age: number): void {
     if (share <= 0 || share >= 1) continue
     paintTrails(sky, shell, group, burnt)
     if (flight.dust > 0 && sky.detail > 0.5) paintDust(sky, shell, group, burnt)
-    if (share > flight.drawsIn[0] && shell.kind !== 'willow')
-      paintGlitter(sky, shell, group, burnt)
+    if (share > flight.glints[0]) paintGlitter(sky, shell, group, burnt)
   }
 }
 
 /** The sparks and what they draw behind them. All of a group's are in one path
  * for each piece of the trail. */
 function paintTrails(sky: Sky, shell: Shell, group: Group, age: number): void {
-  const { ctx, scale, detail, grain } = sky
+  const { ctx, scale, detail, grain, brush } = sky
   const { kind, sparks, size, x, y } = shell
   const flight: Flight = FLIGHTS[kind]
   const isGold = kind === 'willow'
   const share = age / (flight.life * group.life)
-  const [from, to] = flight.drawsIn
-  const drawnIn = ease(from, to, share)
-  const strength =
-    group.bright *
-    (isGold ? 1 - ease(0.5, 1, share) : 1 - ease(from + 0.06, to, share))
+  const strength = group.bright * lineLight(kind, share)
   if (strength <= 0) return
   const color = burn(group, share, isGold)
   const last = group.from + Math.ceil(group.count * detail)
@@ -385,11 +430,10 @@ function paintTrails(sky: Sky, shell: Shell, group: Group, age: number): void {
   const isNear = group.bright > 0.6
   const steps = Math.max(
     3,
-    Math.round(flight.steps * detail * (isNear ? 1 : 0.6)),
+    Math.round(flight.steps * brush.pieces * detail * (isNear ? 1 : 0.6)),
   )
-  const trail = flight.trail * (1 - 0.8 * drawnIn)
   const back = (n: number): number =>
-    age - trail * Math.pow(Math.min(1, n / steps), 1.2)
+    age - flight.trail * Math.pow(Math.min(1, n / steps), 1.2)
 
   /** One piece of every trail. Gold ones bend in it, and all by the same sum:
    * only which way a spark flies is its own. */
@@ -428,15 +472,15 @@ function paintTrails(sky: Sky, shell: Shell, group: Group, age: number): void {
     return true
   }
 
+  const thick = SPARK * grain * brush.width * scale * group.width
   for (let n = 0; n < steps && trace(n); n += 1) {
     const left = Math.pow(1 - n / steps, flight.pales) * strength
-    const width = SPARK * grain * scale * group.width * (1 - (0.6 * n) / steps)
-    if (isNear && n < (isGold ? 4 : 3) && detail > 0.5) {
+    const width = thick * (1 - (0.6 * n) / steps)
+    if (isNear && n / steps < 0.42 && detail > 0.5) {
       ctx.lineCap = 'round'
-      for (const [wider, dim] of GLOWS) {
+      for (const [wider, strong] of brush.glows) {
         ctx.lineWidth = width * wider
-        // On a trail that has drawn in it would pile up to a head.
-        ctx.strokeStyle = paint(color, left * dim * (1 - drawnIn))
+        ctx.strokeStyle = paint(color, left * strong)
         ctx.stroke()
       }
     }
@@ -455,16 +499,13 @@ const GLINT = [
   { arm: 0.16, thick: 1.5, light: 0.95 },
 ] as const
 
-/** What a trail leaves when it has drawn in: glints, now here and now there. */
+/** What a trail leaves when it is gone: glints, now here and now there. */
 function paintGlitter(sky: Sky, shell: Shell, group: Group, age: number): void {
   const { ctx, scale, detail, grain } = sky
   const { kind, sparks, size, x, y, seed } = shell
   const flight: Flight = FLIGHTS[kind]
   const share = age / (flight.life * group.life)
-  const strength =
-    group.bright *
-    ease(flight.drawsIn[0], flight.drawsIn[1], share) *
-    (1 - ease(0.7, 1, share))
+  const strength = group.bright * glintLight(kind, share)
   if (strength <= 0.02) return
   const open = openAt(kind, age) * size
   const down = fallenAt(kind, age)
@@ -477,7 +518,7 @@ function paintGlitter(sky: Sky, shell: Shell, group: Group, age: number): void {
     if (roll > 0.42) continue
     const at = spark * 4
     // Few large ones among many small.
-    const arm = 0.003 + 0.0135 * Math.pow(roll / 0.42, 5)
+    const arm = 0.003 + (flight.arm - 0.003) * Math.pow(roll / 0.42, 5)
     glints.push(
       (x + sparks[at] * size + sparks[at + 2] * open) * scale,
       (y + sparks[at + 1] * size + sparks[at + 3] * open + down) * scale,
@@ -530,66 +571,4 @@ function paintDust(sky: Sky, shell: Shell, group: Group, age: number): void {
     }
   ctx.fillStyle = paint(LIGHT.cream, 0.85 * strength)
   ctx.fill()
-}
-
-/** How long a rocket climbs. */
-export const CLIMB = 1.05
-
-/** The rocket on its way to where the shell opens, `before` seconds from it. */
-export function paintRocket(sky: Sky, shell: Shell, before: number): void {
-  const { ctx, scale, grain } = sky
-  const since = CLIMB - before
-  if (since < 0 || before < -0.5) return
-  const lean = (chance(3, shell.seed) - 0.5) * 0.16
-  const where = (time: number): { x: number; y: number } => {
-    const up = 1 - Math.pow(1 - clamp(time / CLIMB), 1.7)
-    return {
-      x: shell.x + lean * (1 - up),
-      y: 1.04 + (shell.y - 1.04) * up,
-    }
-  }
-  // What it loses on the way up, in three ages, each one stroke.
-  for (let old = 0; old < 3; old += 1) {
-    ctx.beginPath()
-    for (let n = 0; n < 150; n += 1) {
-      const left = ((n + chance(n + 400, shell.seed)) / 150) * CLIMB
-      const age = since - left
-      const lasts = 0.16 + 0.5 * Math.pow(chance(n, shell.seed), 2)
-      if (age < 0 || age > lasts) continue
-      if (Math.floor((age / lasts) * 3) !== old) continue
-      const at = where(left)
-      const aside = (chance(n + 200, shell.seed) - 0.5) * (0.004 + 0.075 * age)
-      const y = at.y + 0.09 * age * age + 0.02 * age
-      const long = grain * (0.002 + 0.005 * chance(n + 600, shell.seed))
-      ctx.moveTo((at.x + aside) * scale, y * scale)
-      ctx.lineTo((at.x + aside) * scale, (y + long) * scale)
-    }
-    ctx.lineWidth = Math.max(0.8, SPARK * grain * scale * (1.1 - 0.3 * old))
-    ctx.strokeStyle = paint(
-      old === 0 ? LIGHT.cream : old === 1 ? LIGHT.gold : EMBER,
-      [0.9, 0.6, 0.4][old],
-    )
-    ctx.stroke()
-  }
-  if (before > 0) {
-    const head = where(since)
-    paintLight(sky, { ...head, radius: 0.03 * grain }, LIGHT.gold, 0.8)
-    // Its own light, thinner and dimmer the longer ago it was there.
-    ctx.lineCap = 'round'
-    for (let n = 0; n < 4; n += 1) {
-      const [to, from] = [
-        where(since - n * 0.016),
-        where(since - n * 0.016 - 0.02),
-      ]
-      ctx.beginPath()
-      ctx.moveTo(from.x * scale, from.y * scale)
-      ctx.lineTo(to.x * scale, to.y * scale)
-      ctx.lineWidth = SPARK * grain * scale * (1.5 - 0.35 * n)
-      ctx.strokeStyle = paint(
-        n === 0 ? LIGHT.white : LIGHT.cream,
-        0.9 - 0.22 * n,
-      )
-      ctx.stroke()
-    }
-  }
 }

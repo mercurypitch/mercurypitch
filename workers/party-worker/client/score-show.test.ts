@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { lifeOf } from './fireworks'
 import type { Scene } from './score-show'
-import { ANYONE, COUNT_SEC, cuesFor, planShow, scoreMs, spotsFor, } from './score-show'
+import { ANYONE, COUNT_SEC, planShow, programmeFor, scoreMs, spotsFor, } from './score-show'
 
 const TV = { orb: { x: 0.89, y: 0.36, width: 0.37 }, wide: 16 / 9, reach: 0.9 }
 const CARD = { orb: { x: 0.3, y: 0.36, width: 0.37 }, wide: 1.2, reach: 0.9 }
@@ -13,10 +13,17 @@ function plan(
   faces: readonly string[] | null = FACES,
 ) {
   const spots = spotsFor(scene, scene === 'card' ? CARD : TV)
-  return planShow(spots, cuesFor(scene, score), { faces, seed: 0.4 })
+  return planShow(spots, programmeFor(scene, score), {
+    faces,
+    score,
+    seed: 0.4,
+  })
 }
+type Plan = ReturnType<typeof plan>
 
-function endOf({ shells, faces }: ReturnType<typeof plan>): number {
+const namesOf = ({ faces }: Plan): string[] => faces.map(({ name }) => name)
+
+function endOf({ shells, faces }: Plan): number {
   return Math.max(
     ...shells.map(({ opensAt, shell }) => opensAt + lifeOf(shell)),
     ...faces.map(({ from, lasts }) => from + lasts),
@@ -28,10 +35,15 @@ describe('the show after a song', () => {
     const shells = [0, 45, 50, 69, 70, 80, 90, 99, 100].map(
       (score) => plan(score).shells.length,
     )
-    expect(shells).toEqual([0, 0, 1, 1, 2, 4, 6, 6, 12])
+    expect(shells).toEqual([0, 0, 1, 1, 2, 4, 6, 6, 4])
+    // After all the notes the last to open is the voice, a second time.
+    const again = [0, 90, 99, 100].map(
+      (score) => programmeFor('score', score).again !== undefined,
+    )
+    expect(again).toEqual([false, false, false, true])
   })
 
-  it('brings a portrait or two for every score, and four for a great one', () => {
+  it('brings two portraits for every score, and four for a great one', () => {
     const faces = (score: number): number => plan(score).faces.length
     expect([0, 45, 55, 72, 85].map(faces)).toEqual([2, 2, 2, 2, 2])
     expect([90, 100].map(faces)).toEqual([4, 4])
@@ -47,22 +59,37 @@ describe('the show after a song', () => {
       expect(lit.shell.y).toBeLessThan(face.spot.y)
     }
     // Without a shell there is no flash either.
-    expect(plan(40).faces.every((face) => !face.flash)).toBe(true)
+    expect(plan(94).faces.some(({ soft }) => soft)).toBe(false)
+    expect(plan(40).faces.every(({ soft }) => soft)).toBe(true)
+  })
+
+  it('draws the voice over the first portrait on each side', () => {
+    for (const score of [0, 55, 72, 85, 94, 100]) {
+      const over = plan(score).faces.filter(({ voice }) => voice)
+      expect(over, `${score}`).toHaveLength(2)
+      expect(over[0].spot).not.toBe(over[1].spot)
+      expect(over).toEqual(plan(score).faces.slice(0, 2))
+    }
   })
 
   it('takes the portraits in their order, and none twice', () => {
-    const names = (faces: readonly string[] | null): string[] =>
-      plan(100, 'score', faces).faces.map((face) => face.name)
-    expect(names(FACES)).toEqual(FACES.slice(0, 4))
-    expect(names(['me', 'one', 'me', 'one', 'two'])).toEqual([
-      'me',
-      'one',
-      'two',
-    ])
-    expect(names([])).toEqual([])
-    const anyone = names(null)
+    expect(namesOf(plan(100))).toEqual(FACES.slice(0, 4))
+    const twice = plan(100, 'score', ['me', 'one', 'me', 'one', 'two'])
+    expect(namesOf(twice)).toEqual(['me', 'one', 'two'])
+    expect(namesOf(plan(100, 'score', []))).toEqual([])
+    const anyone = namesOf(plan(100, 'score', null))
     expect(new Set(anyone).size).toBe(4)
     expect(anyone.every((name) => ANYONE.includes(name))).toBe(true)
+  })
+
+  it('has a friendly face first after a low score', () => {
+    const faces = ['kurt-cobain', 'johnny-cash', 'dolly-parton', 'elvis']
+    const names = (score: number): string[] =>
+      namesOf(plan(score, 'score', faces))
+    expect(names(30)).toEqual(['dolly-parton', 'elvis'])
+    expect(names(60)).toEqual(['kurt-cobain', 'johnny-cash'])
+    // Where nobody of the singer's own smiles, the closest are as good.
+    expect(namesOf(plan(30))).toEqual(['one', 'two'])
   })
 
   it('starts when the number has landed, and is over before the card goes', () => {
@@ -82,21 +109,55 @@ describe('the show after a song', () => {
   })
 })
 
-describe('the other shows', () => {
-  it('ends the night in some twelve seconds, whatever its best score', () => {
+describe('the good night', () => {
+  it('ends in some twelve seconds, whatever the best score was', () => {
     const night = plan(30, 'night')
     expect(night.shells.length).toBe(plan(100, 'night').shells.length)
     expect(endOf(night)).toBeGreaterThan(11)
     expect(endOf(night)).toBeLessThan(14)
-    // Only behind the songs, where there is room for one.
-    expect(new Set(night.faces.map((face) => face.spot.x)).size).toBe(1)
   })
 
-  it('has one portrait at a time on a phone, and none at its good night', () => {
+  it('has its portraits in one place, and keeps the others for later', () => {
+    const { faces, left } = plan(94, 'night')
+    expect(new Set(faces.map(({ spot }) => spot)).size).toBe(1)
+    faces.slice(1).forEach(({ from }, n) => {
+      expect(from).toBeGreaterThan(faces[n].from + faces[n].lasts - 0.2)
+    })
+    expect(left).toEqual(FACES.slice(faces.length))
+  })
+
+  it('opens its shells right behind the orb, and never out of it', () => {
+    for (const scene of ['night', 'best'] as const) {
+      const [left] = spotsFor(scene, TV)
+      const { x, y, width } = TV.orb
+      expect([left.x, left.y]).toEqual([x, y])
+      const about = plan(94, scene).shells.filter(
+        ({ shell }) => shell.x === x && shell.y === y,
+      )
+      expect(about.length).toBeGreaterThan(0)
+      for (const { shell } of about) {
+        expect(shell.kind).toBe('flower')
+        // Round it, and not a tuft on its rim: the ball itself ends at a half.
+        expect(shell.size).toBeGreaterThan(0.9 * width)
+      }
+    }
+  })
+})
+
+describe('the show on a phone', () => {
+  it('has one portrait at a time, and the closest one stays', () => {
     const { faces } = plan(94, 'card')
-    expect(faces).toHaveLength(2)
-    expect(faces[1].from).toBeGreaterThanOrEqual(faces[0].from + faces[0].lasts)
-    expect(plan(30, 'card').faces).toHaveLength(1)
+    expect(namesOf(plan(94, 'card'))).toEqual(['two', 'one'])
+    expect(faces.map(({ stays }) => stays)).toEqual([false, true])
+    expect(faces[1].from).toBeGreaterThan(faces[0].from + faces[0].lasts)
+    for (const score of [30, 55, 72]) {
+      expect(namesOf(plan(score, 'card'))).toEqual(['one'])
+      expect(plan(score, 'card').faces[0].stays).toBe(true)
+    }
+  })
+
+  it('ends the night without one', () => {
     expect(plan(94, 'best').faces).toHaveLength(0)
+    expect(plan(94, 'best').shells).toHaveLength(1)
   })
 })
