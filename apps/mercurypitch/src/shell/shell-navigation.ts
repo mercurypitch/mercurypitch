@@ -33,6 +33,7 @@ import { signInBack, signInOpen } from './settings/sign-in-state'
 import { voiceprintAskNotNow, voiceprintAskUp } from './settings/voiceprint-ask'
 import { SHELL } from './shell.messages'
 import { notNowTv, tvChoiceUp } from './tv/tv-choice'
+import { updateScreenUp } from './update/update-block'
 
 export type RailItemId = 'rooms' | 'stage' | 'ear' | 'progress' | 'more'
 
@@ -302,6 +303,13 @@ export function shellBackHost(): BackHost {
 
 /** Performs `resolveBack`'s answer and reports which one it was. */
 export function performBack(host: BackHost): BackOutcome {
+  // The update screen covers everything and has no way out but the store
+  // (update/UpdateRequired.tsx): the press leaves the app, as at the root,
+  // and nothing under the screen moves.
+  if (updateScreenUp()) {
+    host.minimize()
+    return 'minimize'
+  }
   // A door mid-open is the topmost thing there is: the press calls it off and
   // the alley stays. Never 'minimize' — the app is not at its root, it is
   // half-way into a room.
