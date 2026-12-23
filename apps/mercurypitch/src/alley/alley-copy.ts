@@ -18,10 +18,11 @@
 // And one alley-copy.test.ts holds it to: nothing here says a room is
 // coming. A store build names only what a singer can open today.
 
-import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
+import { IS_NATIVE_BUILD, KARAOKE_IMPORT, PIANO_GUITAR, } from '@/lib/native-build'
 import { ALLEY_CLOUD } from './alley.cloud.messages'
 import { ALLEY } from './alley.messages'
 import type { DoorKey } from './alley-plate'
+import { ALLEY_THREE_DOORS } from './alley-three-doors.messages'
 
 export const ALLEY_COPY = {
   /** First run only: the welcome's headline and its one supporting line. */
@@ -30,7 +31,7 @@ export const ALLEY_COPY = {
   },
   /** The rooms a door opens, by the names their cards wear. No promise. */
   get subline(): string {
-    return ALLEY.subline
+    return PIANO_GUITAR ? ALLEY.subline : ALLEY_THREE_DOORS.subline
   },
   /**
    * First run with no network: the servers' notice, under the subline

@@ -433,7 +433,7 @@ Grep for the symbol and read the surrounding range instead.
 | [src/components/StemMixer.tsx](../../src/components/StemMixer.tsx) | 7.6k |
 | [src/lib/piano-roll.ts](../../src/lib/piano-roll.ts) | 6.0k |
 | [src/features/drum-night/DrumNightApp.tsx](../../src/features/drum-night/DrumNightApp.tsx) | 5.3k |
-| [src/App.tsx](../../src/App.tsx) | 5.1k |
+| [src/App.tsx](../../src/App.tsx) | 5.2k |
 | [workers/db-worker/src/auth.ts](../../workers/db-worker/src/auth.ts) | 4.7k |
 | [src/components/UvrPanel.tsx](../../src/components/UvrPanel.tsx) | 3.7k |
 | [workers/db-worker/src/index.ts](../../workers/db-worker/src/index.ts) | 3.5k |

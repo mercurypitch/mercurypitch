@@ -8,13 +8,13 @@
 import type { Component } from 'solid-js'
 import { Match, Switch } from 'solid-js'
 import { EarFillIcon, EarIcon, GuitarIcon, MicFillIcon, MicIcon, MoreIcon, PianoIcon, ProgressFillIcon, ProgressIcon, RoomsFillIcon, RoomsIcon, } from './icons'
-import type { RailItemId } from './shell-navigation'
+import type { RailItemId, StageRoom } from './shell-navigation'
 
 export interface RailSymbolProps {
   id: RailItemId
   selected?: boolean
   /** The scope's instrument, so slot two draws what the room actually is. */
-  stage?: 'sing' | 'guitar' | 'piano'
+  stage?: StageRoom
   size?: number
 }
 

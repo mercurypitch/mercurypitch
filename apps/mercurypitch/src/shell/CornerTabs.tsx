@@ -16,7 +16,7 @@ import type { Component } from 'solid-js'
 import { createEffect, For, Show } from 'solid-js'
 import { RailSymbol } from './RailSymbol'
 import { SHELL } from './shell.messages'
-import type { RailItem, RailItemId } from './shell-navigation'
+import type { RailItem, RailItemId, StageRoom } from './shell-navigation'
 
 export interface CornerTabsProps {
   visible: () => boolean
@@ -25,7 +25,7 @@ export interface CornerTabsProps {
   /** A session parked elsewhere, while this run is the one on screen. */
   dot: () => boolean
   current: () => RailItemId
-  stage: () => 'sing' | 'guitar' | 'piano'
+  stage: () => StageRoom
   items: () => RailItem[]
   onToggle: () => void
   /** Re-arm the idle timer: four seconds is for a column nobody is using. */

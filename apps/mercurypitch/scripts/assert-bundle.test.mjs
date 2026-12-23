@@ -230,6 +230,50 @@ describe('the switch checks on a bundle', () => {
     expect(failures[0].fix).toMatch(/^Missing: shell-progress \(/u)
   })
 
+  // The web app's tours point at the rooms by test id, from a store every
+  // build carries, so a mark they name is in a build without the page too.
+  it('find the Piano and Guitar pages by marks no tour names', () => {
+    const tours = readFileSync(
+      new URL('../../../src/stores/app-store.ts', import.meta.url),
+      'utf8',
+    )
+    const marks = markersBySwitch(KARAOKE_STAGE_2)
+      .filter(({ carriedWith }) => carriedWith.all?.includes('PIANO_GUITAR'))
+      .map(({ needle }) => needle)
+
+    expect(marks).toHaveLength(4)
+    expect(marks.filter((mark) => tours.includes(mark))).toEqual([])
+  })
+
+  it('hold a build without Piano and Guitar to neither page, and any other to both', () => {
+    const switches = { ...column('store'), PIANO_GUITAR: false }
+    const without = (carriedIn) =>
+      failed(
+        switchChecks({
+          root: 'dist',
+          contents: 'store less PIANO_GUITAR',
+          switches,
+          platform: '',
+          carriedIn,
+          synced: false,
+        }),
+      )
+
+    expect(without(carryingFor(switches))).toEqual([])
+    // The two pages, by a piece of each.
+    const left = without(carryingFor(column('store')))
+    expect(left.map(({ label }) => label)).toEqual([
+      'dist: this build carries the Piano and Guitar rooms, which PIANO_GUITAR=off holds back',
+    ])
+    expect(left[0].fix).toContain('piano-mobile-chips')
+    expect(left[0].fix).toContain('i18n:guitar-tools')
+    expect(
+      failed(check('store', carryingFor(switches))).map(({ label }) => label),
+    ).toEqual([
+      'dist: the store build is missing pieces of the Piano and Guitar rooms, which PIANO_GUITAR=on compiles in',
+    ])
+  })
+
   it("hold an iOS build to none of Play's review access, and any other to all of it", () => {
     expect(
       failed(check('store', carrying(isCommunity), 'ios', ALL_BUT_COMMUNITY)),
