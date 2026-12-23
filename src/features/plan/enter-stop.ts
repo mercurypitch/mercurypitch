@@ -13,7 +13,7 @@
 // (src/lib/room-tour-door.ts) rather than importing them. Of the pages,
 // Karaoke Night runs a Merc tour of its own, opened by its address
 // (`?tour=first`); the other pages have none and open plainly. A stop that
-// names a drill opens on it, except on a tour, which shows the list.
+// names a drill or a song opens on it, except on a tour, which shows the room.
 //
 // Before that, a menu that hides the stop's room is made whole, and the person
 // is told. That is `widenMenuFor`, a function of its own and not a part of
@@ -32,7 +32,7 @@ import { startTabTour } from '@/lib/room-tour-door'
 import { showNotification } from '@/stores/notifications-store'
 import { practiceScope, setPracticeScope, uiMode, } from '@/stores/settings-store'
 import { setActiveTab, startExercise } from '@/stores/ui-store'
-import type { PlanStop } from './build-plan'
+import type { PlanStop, PlanTarget } from './build-plan'
 import { PLAN_DESTS, stopTarget } from './build-plan'
 import { MENU_WHOLE } from './plan-copy'
 
@@ -64,11 +64,13 @@ export function widenMenuFor(stop: PlanStop): void {
 export const KARAOKE_TOUR_SEARCH = '?tour=first'
 
 /**
- * Opens a stop's room. `tour` asks for the room's tour as well; a room
- * without one is simply entered.
+ * Opens a stop's room, on what its card names. `tour` asks for the room's tour
+ * instead; a room without one is simply entered.
  */
 export function enterStop(stop: PlanStop, tour = false): void {
-  const target = stopTarget(stop)
+  const target: PlanTarget = tour
+    ? PLAN_DESTS[stop.dest].target
+    : stopTarget(stop)
   if (target.kind === 'page') {
     const toured = tour && stop.dest === 'karaokeNight'
     window.location.href = toured
@@ -76,7 +78,7 @@ export function enterStop(stop: PlanStop, tour = false): void {
       : target.href
     return
   }
-  if (target.drill !== undefined && !tour) {
+  if (target.drill !== undefined) {
     startExercise(target.drill)
     return
   }

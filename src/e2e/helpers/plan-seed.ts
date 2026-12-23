@@ -22,6 +22,9 @@
 // whose Start here is the Sing room, dated as long ago, so Home draws no plan
 // card under it either.
 //
+// A spec about the plan's way into Karaoke Night (karaoke-mic-ask.spec.ts) seeds
+// a singer who is working toward a song, whose Start here is a verse of one.
+//
 // A spec about Home's card itself (plan-card-comes-back.spec.ts) needs the card
 // on Home, so it seeds an answered plan dated when the spec runs, inside the
 // card's week: a singer preparing for an audition, whose plan has three stops.
@@ -61,6 +64,18 @@ export function answeredPlanSeed(): PlanSeed {
     v: 1,
     status: 'answered',
     choices: { q1: 'singing', q2: null, q3: [], q4: [] },
+    at: TURNED_DOWN_AT,
+    via: 'layer',
+  }
+  return { key: PLAN_RECORD_KEY, value: JSON.stringify(record) }
+}
+
+/** An answered plan that starts on a song: a singer working toward one, dated long ago. */
+export function songPlanSeed(): PlanSeed {
+  const record: PlanRecordV1 = {
+    v: 1,
+    status: 'answered',
+    choices: { q1: 'singing', q2: 'song', q3: ['tune'], q4: [] },
     at: TURNED_DOWN_AT,
     via: 'layer',
   }

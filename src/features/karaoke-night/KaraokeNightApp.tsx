@@ -498,24 +498,32 @@ export function KaraokeNightApp() {
     // which shares this entry, has none (R23).
     if (!IS_NATIVE_BUILD && tourBelongsAt(window.location.pathname)) {
       if (searchParams.get('tour') === 'first') void startTour(true)
-      else if (!hasSession && songLink === null && tourOfferDue())
+      else if (
+        !hasSession &&
+        songLink === null &&
+        !launch.sing &&
+        tourOfferDue()
+      )
         setTourOffered(true)
     }
 
-    // `t`, `autoplay` and `tour` are consumed by THIS boot — strip them so a
-    // refresh or a share of the resulting page does not replay the launch.
+    // `t`, `autoplay`, `sing` and `tour` are consumed by THIS boot — strip
+    // them so a refresh or a share of the resulting page does not replay the
+    // launch.
     // A `song` that a `session` overrides, or that is not a slug at all,
     // goes too: it names nothing on this page.
     const deadSong = searchParams.has('song') && songLink === null
     if (
       searchParams.has('t') ||
       searchParams.has('autoplay') ||
+      searchParams.has('sing') ||
       searchParams.has('tour') ||
       deadSong
     ) {
       replaceSearch((params) => {
         params.delete('t')
         params.delete('autoplay')
+        params.delete('sing')
         params.delete('tour')
         if (deadSong) params.delete('song')
       })
@@ -527,6 +535,11 @@ export function KaraokeNightApp() {
         void restoreFromUrl(initialSession, list, launch)
       } else if (songLink !== null) {
         void stageSongLink(songLink, list, launch)
+      } else if (launch.sing && untrack(activeSong) === null) {
+        // From the plan's "Sing your first verse", as a tap on "Sing this
+        // song" is, unless the visitor picked a song before the list came.
+        const opener = list.at(0)
+        if (opener !== undefined) singDemo(opener)
       }
     })
 

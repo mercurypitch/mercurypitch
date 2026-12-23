@@ -705,6 +705,112 @@ describe('Learn', () => {
   })
 })
 
+describe('A song first', () => {
+  const SONG: Partial<PlanChoices> = { q1: 'singing', q2: 'song' }
+
+  it('sends a singer who wants a song to a verse of one, and what they need after it', () => {
+    const p = build(
+      { ...SONG, q3: ['tune'], q4: ['along'] },
+      { voiceprint: LONG_NOTE },
+    )
+
+    expect(p.start).toEqual({
+      kind: 'start',
+      dest: 'karaokeNight',
+      verse: true,
+      title: 'Sing your first verse',
+      why: "You're working toward a song you love. One verse, then your score.",
+      chips: ['A song I love', 'I sang along to songs'],
+    })
+    expect(p.after).toEqual({
+      kind: 'after',
+      dest: 'exercises',
+      drill: 'long-note',
+      title: 'Long Note',
+      why: "Your tone wavers when you hold. Let's steady it. You said hearing if you're in tune is the hard part.",
+      chips: ['Your voiceprint', "Hearing if I'm in tune"],
+    })
+    expect(planStops(p)).toEqual([p.start, p.after])
+  })
+
+  it('opens the song on the stage, and any other Karaoke Night card the page', () => {
+    expect(stopTarget(build(SONG).start)).toEqual({
+      kind: 'page',
+      href: '/karaoke-night?sing=1',
+    })
+    const along = build({ q1: 'singing', q2: 'fun' }).play!
+    expect(stopTarget(along)).toBe(PLAN_DESTS.karaokeNight.target)
+  })
+
+  it('has nothing after it for somebody who named no hard part', () => {
+    const p = build({ ...SONG, q3: ['other'] })
+
+    expect(p.start.title).toBe('Sing your first verse')
+    expect([p.after, p.learn, p.play]).toEqual([null, null, null])
+  })
+
+  it('says so on the same card when the voiceprint found a voice ready for one', () => {
+    const p = build(SONG, { voiceprint: SONG_READY })
+
+    expect(p.start.why).toBe(
+      "That was solid. You're ready to sing a real song. One verse, then your score.",
+    )
+    expect(p.start.chips).toEqual(['Your voiceprint', 'A song I love'])
+    expect(p.after).toBeNull()
+  })
+
+  it('starts somebody shy about their voice where only they can hear', () => {
+    const p = build({ ...SONG, q3: ['shy'] })
+
+    expect(p.start.title).toBe('Sing where only you can hear')
+    expect(p.after).toBeNull()
+    expect(p.play).toEqual({
+      kind: 'play',
+      dest: 'karaokeNight',
+      title: 'Your song, scored',
+      why: "You're working toward a song you love. Karaoke Night scores every note you sing.",
+      chips: ['A song I love'],
+    })
+  })
+
+  it('is for every answer that reads the Singing column, and no player', () => {
+    for (const q1 of ['singing', 'everything', null] as const) {
+      expect(build({ ...SONG, q1 }).start.verse, String(q1)).toBe(true)
+    }
+    for (const q1 of ['guitar', 'piano'] as const) {
+      const p = build({ ...SONG, q1, q3: ['time'] })
+      expect([p.start.verse, p.after], q1).toEqual([undefined, null])
+    }
+  })
+
+  it("puts what the voiceprint found on the card after it, when the table's won", () => {
+    const p = build(
+      { ...SONG, q3: ['time'], q4: ['starting'] },
+      { voiceprint: LONG_NOTE },
+    )
+
+    expect(p.after?.dest).toBe('homeSession')
+    expect(p.after?.why).toMatch(/Let's steady it\.$/u)
+    expect(p.learn?.why).not.toContain('steady')
+  })
+
+  it('never has the Ascent twice', () => {
+    const p = build({ ...SONG, q3: ['what'] })
+
+    expect(planStops(p).map((stop) => stop.dest)).toEqual([
+      'karaokeNight',
+      'ascent',
+    ])
+  })
+
+  it('drops the card after it when the menu has no such room', () => {
+    const p = build({ ...SONG, q3: ['tune'] }, { view: GUITAR_ONLY })
+
+    expect(p.start.verse).toBe(true)
+    expect(p.after).toBeNull()
+  })
+})
+
 describe('Play', () => {
   type Card = Pick<PlanStop, 'dest' | 'title' | 'why' | 'chips'>
 
@@ -717,16 +823,6 @@ describe('Play', () => {
         title: 'Rehearse it, scored',
         why: 'You have a performance coming. Rehearse it with the band and see how you score.',
         chips: ['A performance or audition'],
-      },
-    ],
-    [
-      'a song, singing',
-      { q1: 'singing', q2: 'song' },
-      {
-        dest: 'karaokeNight',
-        title: 'Your song, scored',
-        why: "You're working toward a song you love. Karaoke Night scores every note you sing.",
-        chips: ['A song I love'],
       },
     ],
     [

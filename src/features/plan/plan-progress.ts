@@ -101,7 +101,7 @@ export function homePlanCardState(i: HomePlanCardInput): HomePlanCardState {
   return stops.every((row) => row.done) ? null : { kind: 'plan', stops }
 }
 
-/** The first stop of the plan not yet done, in the order Start here, Learn, Play; null when all are. */
+/** The first stop of the plan not yet done, in the plan's own order; null when all are. */
 export function nextPlanStop(
   plan: Plan,
   done: (d: PlanDest) => boolean = stopDone,

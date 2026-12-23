@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { KARAOKE_NIGHT_PATH, karaokeNightPlaylistUrl, karaokeNightSessionUrl, karaokeNightSongUrl, mixerKaraokeNightUrl, parseKaraokeNightLaunch, studioSessionUrl, takeScannedSyncLink, } from '@/lib/karaoke-night-link'
+import { KARAOKE_NIGHT_PATH, KARAOKE_VERSE_HREF, karaokeNightPlaylistUrl, karaokeNightSessionUrl, karaokeNightSongUrl, mixerKaraokeNightUrl, parseKaraokeNightLaunch, studioSessionUrl, takeScannedSyncLink, } from '@/lib/karaoke-night-link'
 
 describe('karaoke-night-link', () => {
   // REQ-SKL-001 & REQ-SKL-006: karaokeNightSessionUrl
@@ -92,6 +92,7 @@ describe('karaoke-night-link', () => {
       autoplay: true,
       song: null,
       zen: false,
+      sing: false,
     })
   })
 
@@ -107,6 +108,7 @@ describe('karaoke-night-link', () => {
       autoplay: true,
       song: null,
       zen: false,
+      sing: false,
     })
   })
 
@@ -117,6 +119,7 @@ describe('karaoke-night-link', () => {
       autoplay: false,
       song: null,
       zen: false,
+      sing: false,
     })
     expect(parseKaraokeNightLaunch('?session=s-1&t=-5')).toEqual({
       sessionId: 's-1',
@@ -124,6 +127,7 @@ describe('karaoke-night-link', () => {
       autoplay: false,
       song: null,
       zen: false,
+      sing: false,
     })
     expect(parseKaraokeNightLaunch('')).toEqual({
       sessionId: null,
@@ -131,6 +135,7 @@ describe('karaoke-night-link', () => {
       autoplay: false,
       song: null,
       zen: false,
+      sing: false,
     })
     // `autoplay=true` from a hand-typed link still counts.
     expect(parseKaraokeNightLaunch('?autoplay=true').autoplay).toBe(true)
@@ -181,6 +186,7 @@ describe('karaoke-night-link', () => {
         autoplay: false,
         song: 'nothing-in-the-dark',
         zen: true,
+        sing: false,
       })
     })
 
@@ -189,6 +195,21 @@ describe('karaoke-night-link', () => {
       expect(launch.sessionId).toBe('s-1')
       expect(launch.song).toBe('josephine')
     })
+  })
+
+  it('asks for a song to sing, unless the link names one', () => {
+    const sing = (query: string): boolean => parseKaraokeNightLaunch(query).sing
+
+    expect(sing(KARAOKE_VERSE_HREF.split('?')[1])).toBe(true)
+    // An empty name is no name.
+    expect(sing('?sing=1&session=&song=')).toBe(true)
+    for (const query of [
+      '',
+      '?sing=0',
+      '?sing=1&session=s-1',
+      '?sing=1&song=josephine',
+    ])
+      expect(sing(query), query).toBe(false)
   })
 
   // REQ-SKL-013: zen=1 asks for the zen stage.

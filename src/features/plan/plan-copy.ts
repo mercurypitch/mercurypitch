@@ -186,13 +186,27 @@ export const SING_ALONG_TITLE = 'Sing along, scored'
 export const VOICEPRINT_CHIP = 'Your voiceprint'
 
 /**
+ * Start here for a singer who wants a song: a verse of one, sung and scored
+ * (KARAOKE_VERSE_HREF). `why` is for a voiceprint that asks for something
+ * else; one that finds the voice ready says so itself, and `pays` follows it.
+ */
+export const FIRST_VERSE = {
+  title: 'Sing your first verse',
+  why: "You're working toward a song you love.",
+  pays: 'One verse, then your score.',
+} as const
+
+/**
  * What each kind of stop is called over its room: on the plan's cards and in
  * Home's card, which both read it from here. Keyed by the literal union, not
  * by PlanStop['kind'], so this file keeps importing types from questions.ts
  * only and no cycle with build-plan.ts appears.
  */
-export const KICKER: Readonly<Record<'start' | 'learn' | 'play', string>> = {
+export const KICKER: Readonly<
+  Record<'start' | 'after' | 'learn' | 'play', string>
+> = {
   start: 'Start here',
+  after: 'Then',
   learn: 'Learn',
   play: 'Play',
 }

@@ -16,12 +16,13 @@
 
 import type { Page } from '@playwright/test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { answeredPlanSeed, settledPlanSeed, thisWeeksPlanSeed, } from '@/e2e/helpers/plan-seed'
+import { answeredPlanSeed, settledPlanSeed, songPlanSeed, thisWeeksPlanSeed, } from '@/e2e/helpers/plan-seed'
 import { dismissOverlays } from '@/e2e/helpers/ui'
-import { buildPlan, PLAN_DESTS, planStops } from '@/features/plan/build-plan'
+import { buildPlan, PLAN_DESTS, planStops, stopTarget, } from '@/features/plan/build-plan'
 import { planCardKind } from '@/features/plan/plan-card-rules'
 import { PLAN_RECORD_KEY } from '@/features/plan/plan-keys'
 import { isPlanRecordV1 } from '@/features/plan/plan-record'
+import { KARAOKE_VERSE_HREF } from '@/lib/karaoke-night-link'
 
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000
 
@@ -86,6 +87,21 @@ describe('the answered seed', () => {
     for (const now of [Date.now(), Date.now() + 10 * YEAR_MS]) {
       expect(planCardKind({ record, dismissed: false, now })).toBeNull()
     }
+  })
+})
+
+describe('the song seed', () => {
+  it("is a record the plan's own reader accepts, whose Start here is a verse to sing", () => {
+    const seed = songPlanSeed()
+    const record: unknown = JSON.parse(seed.value)
+    expect(seed.key).toBe(PLAN_RECORD_KEY)
+    if (!isPlanRecordV1(record)) throw new Error('a plan record')
+
+    expect(record.status).toBe('answered')
+    expect(stopTarget(buildPlan(record.choices).start)).toEqual({
+      kind: 'page',
+      href: KARAOKE_VERSE_HREF,
+    })
   })
 })
 
