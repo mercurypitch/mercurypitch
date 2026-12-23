@@ -470,7 +470,7 @@ export default defineConfig(({ command, mode }) => {
         // guest would have it, so its phone page finds the songs the app keeps
         // in the browser. The host stays as asked: the party compares it with
         // the page's origin.
-        '^/(tv(\\?|$)|[PH]/|party/|api/party(/|$))': {
+        '^/(tv(\\?|$)|[PH]/|party(/|\\?|$)|api/party(/|$))': {
           target: 'http://127.0.0.1:8791',
           changeOrigin: false,
           ws: true,
