@@ -502,6 +502,20 @@ build opens.**
   moved), and put a word several rooms write in the kit once
   (`ROOM_KIT.yourTurn`): each room switches, and drops its own copy, when
   it moves.
+- What an engine or a store says in a notice is in
+  `src/lib/app-notices.messages.ts`, read as the notice is raised: any room
+  may be open under it. Look on which pages the file loads before it reads a
+  message. `mic-errors.ts` is in the first paint of pages that draw none of
+  its sentences, so it keeps its English and gives each failure a `kind`,
+  which travels with the sentence (`onMicStateChange` in
+  `practice-engine.ts`). The app writes its own words for a kind, the ones
+  Merc's rooms use, at its own end of the call (`micStartWords` in
+  `src/components/room-kit/mic-start-words.ts`), behind `IS_NATIVE_BUILD`, so
+  no page of the website loads them for it.
+- The crash screen reads its own module and nothing of a room's
+  (`src/components/crash.messages.ts`): it opens when something is broken,
+  and with no language loaded it says its English. What it copies for support
+  is English in every language.
 - Piano and Guitar name the same control from one module, `INSTRUMENT_BAR`
   (`src/components/shared/control-bar/instrument-bar.messages.ts`): both
   bars read it, and so does a phone's stage, which has no bar. The notice
@@ -1050,8 +1064,15 @@ switch.**
   read as the thing is made. The record keeps it as text in the language of
   that day, as it keeps a name the singer types, and the translator note says
   so (`newName` in `src/components/karaoke-playlists.messages.ts`). A name the
-  code finds by its English ("Examples", the group of the example songs) or
-  writes for one that is missing ("Unknown") stays data.
+  code finds by its English ("Examples", the group of the example songs, and
+  the scales a library starts with) or writes for one that is missing
+  ("Unknown") stays data, and is translated where it is drawn:
+  `shownMelodyName`, `shownGroupName` and `shownSongName`
+  (`src/lib/saved-names.ts`) find its message by the saved text, and hand any
+  other name back as it is. Only what draws a name calls them. A search, a
+  key, a file's name and the field a singer edits the name in take the saved
+  text, and the pins hold each saved name to the letter: reword one, and the
+  libraries that have it already keep the old one, untranslated.
 - A line that only a folded branch draws has a messages module of its own,
   read in that branch and nowhere else: the refused microphone's
   (`mic-refused.messages.ts`) leaves the bundle with Merc's room when
