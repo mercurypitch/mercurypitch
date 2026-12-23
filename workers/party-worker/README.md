@@ -98,6 +98,7 @@ node workers/party-worker/scripts/tv-song-check.mjs <out-dir> [width] [height] [
 node workers/party-worker/scripts/phone-song-check.mjs [out-dir]
 node workers/party-worker/scripts/phone-drive-check.mjs [out-dir]
 node workers/party-worker/scripts/singer-check.mjs [out-dir]
+node workers/party-worker/scripts/lost-connection-check.mjs
 node workers/party-worker/scripts/phone-library-check.mjs [out-dir]   # needs Chrome installed
 ```
 

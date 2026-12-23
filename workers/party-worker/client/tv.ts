@@ -9,7 +9,7 @@
 // The room says which song is on stage and whether it is paused. This page
 // calls the singer up, hands the song to a player and follows the room.
 
-import type { PublicItem, PublicPlayed, PublicState, ServerMessage, } from '../src/protocol'
+import type { ClientMessage, PublicItem, PublicPlayed, PublicState, ServerMessage, } from '../src/protocol'
 import type { PartyConnection } from './common'
 import { byId, connectParty } from './common'
 import { scoreMs } from './score-show'
@@ -69,8 +69,9 @@ let introEndsAt = 0
 let introTimer = 0
 let stallTimer = 0
 let startedItselfAt = 0
-/** The song that played to its end, until the room has heard. */
-let finished: { itemId: string; score?: number } | null = null
+/** What became of the song on stage, for the room: that it played to its end,
+ * or couldn't play. Said again after a reconnect. */
+let outcome: Extract<ClientMessage, { t: 'ended' | 'failed' }> | null = null
 let scoreCard: ScoreCard | null = null
 /** The voices heard since this page opened, by the song in the queue: the best
  * one comes back at the end of the night. */
@@ -84,7 +85,8 @@ let lastPaused = false
 let commanded: 'play' | 'pause' | null = null
 let probeTimer = 0
 
-let skipArmedUntil = 0
+/** The first press on skip: which song it was for, and how long it counts. */
+let skipArmed = { itemId: '', until: 0 }
 let skipTimer = 0
 let hostCode = false
 let hostCodeTimer = 0
@@ -215,8 +217,9 @@ function onMessage(message: ServerMessage): void {
     probe(
       `connected | ${navigator.userAgent} | ${window.innerWidth}x${window.innerHeight}`,
     )
-    // The song ended while the connection was down.
-    if (finished !== null) connection?.send({ t: 'ended', ...finished })
+    // It may have been over while the connection was down.
+    if (outcome !== null) connection?.send(outcome)
+    receiver.onWelcome()
     return
   }
   if (message.t === 'signal') receiver.onSignal(message.itemId, message.sdp)
@@ -292,7 +295,7 @@ function unload(): void {
   window.clearInterval(probeTimer)
   window.clearTimeout(stallTimer)
   stuck = false
-  finished = null
+  outcome = null
   loadedId = null
   player?.stop()
   player = null
@@ -382,18 +385,18 @@ function onPaused(): void {
 
 function onEnded(): void {
   const item = currentItem()
-  if (loadedId === null || finished !== null) return
+  if (loadedId === null || outcome !== null) return
   const score = player === null ? null : player.score()
-  finished = { itemId: loadedId }
+  outcome = { t: 'ended', itemId: loadedId }
   if (score !== null && item !== null) {
-    finished.score = score
+    outcome.score = score
     prints[item.id] = player?.print(voice.face()) ?? undefined
     scoreCard = { item, score }
     window.clearTimeout(scoreTimer)
     scoreTimer = window.setTimeout(clearScore, scoreMs(score))
     render()
   }
-  connection?.send({ t: 'ended', ...finished })
+  connection?.send(outcome)
 }
 
 /** The score has stood long enough, or someone pressed on. */
@@ -407,8 +410,9 @@ function clearScore(): void {
 
 /** The room skips the song and says why; the notice line shows it. */
 function onFailed(code: number): void {
-  if (loadedId !== null)
-    connection?.send({ t: 'failed', itemId: loadedId, code })
+  if (loadedId === null || outcome !== null) return
+  outcome = { t: 'failed', itemId: loadedId, code }
+  connection?.send(outcome)
 }
 
 // ── Probe, only with ?debug=1 ────────────────────────────────
@@ -479,6 +483,16 @@ function sendAgain(): void {
   if (again !== null) connection?.send({ t: 'again', itemId: again.id })
 }
 
+/** Only for the song it was pressed for: another may have come on since. */
+function isSkipArmed(): boolean {
+  const current = currentItem()
+  return (
+    current !== null &&
+    current.id === skipArmed.itemId &&
+    Date.now() < skipArmed.until
+  )
+}
+
 function onSkip(): void {
   if (scoreCard !== null) {
     clearScore()
@@ -486,13 +500,12 @@ function onSkip(): void {
   }
   const current = currentItem()
   if (current === null) return
-  const now = Date.now()
   window.clearTimeout(skipTimer)
-  if (now < skipArmedUntil) {
-    skipArmedUntil = 0
+  if (isSkipArmed()) {
+    skipArmed.until = 0
     connection?.send({ t: 'skip', itemId: current.id })
   } else {
-    skipArmedUntil = now + SKIP_CONFIRM_MS
+    skipArmed = { itemId: current.id, until: Date.now() + SKIP_CONFIRM_MS }
     skipTimer = window.setTimeout(render, SKIP_CONFIRM_MS + 50)
   }
   render()
@@ -627,7 +640,7 @@ function render(): void {
     bare:
       !isPaused() && !stuck && noticeText === '' && Date.now() >= controlsUntil,
     hostCode,
-    skipArmed: Date.now() < skipArmedUntil,
+    skipArmed: isSkipArmed(),
     stuck,
     notice: notice(now),
     introLine: now === 'intro' ? introLine() : '',
