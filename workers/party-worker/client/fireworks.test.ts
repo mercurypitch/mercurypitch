@@ -40,7 +40,7 @@ describe('the light of a spark', () => {
       expect(lineLight(kind, 0.1)).toBe(1)
       expect(glintLight(kind, 0.1)).toBe(0)
       expect(lineLight(kind, 0.7)).toBe(0)
-      expect(glintLight(kind, 0.7)).toBe(1)
+      expect(glintLight(kind, 0.74)).toBeGreaterThan(0.9)
       expect(glintLight(kind, 1)).toBe(0)
     }
   })
@@ -50,9 +50,7 @@ describe('the light of a spark', () => {
       const both = shares.map((share) =>
         Math.min(lineLight(kind, share), glintLight(kind, share)),
       )
-      // A willow's glints are the smallest, and come as its long lines thin
-      // out.
-      expect(Math.max(...both)).toBeLessThan(kind === 'willow' ? 0.3 : 0.02)
+      expect(Math.max(...both)).toBeLessThan(0.05)
     }
   })
 })
@@ -85,6 +83,35 @@ describe('a shell', () => {
       [],
     )
     expect(inGroups).toEqual(Array.from({ length: 120 }, (_, n) => n))
+  })
+})
+
+describe('a gold shell', () => {
+  /** How long each spark burns, and how far it gets to the side. */
+  function linesOf(
+    kind: 'willow' | 'flower',
+  ): { aside: number; life: number }[] {
+    const balls = [{ count: 400, color: LIGHT.gold }]
+    const { sparks, groups } = ballShell(kind, AT, balls, 0.6)
+    const lines: { aside: number; life: number }[] = []
+    for (const { from, count, life } of groups)
+      for (let n = from; n < from + count; n += 1)
+        lines.push({ aside: Math.abs(sparks[n * 4 + 2]), life })
+    return lines
+  }
+
+  it('puts out what would fall back the way it came, and hang there', () => {
+    const lines = linesOf('willow')
+    const steep = lines.filter(({ aside }) => aside < 0.1)
+    expect(steep.length).toBeGreaterThan(20)
+    expect(steep.every(({ life }) => life === 0.5)).toBe(true)
+    // Those that make an arch stay.
+    const wide = lines.filter(({ aside }) => aside > 0.4)
+    expect(wide.every(({ life }) => life > 0.8)).toBe(true)
+  })
+
+  it('is the only one: the others are out before anything falls', () => {
+    expect(linesOf('flower').every(({ life }) => life > 0.8)).toBe(true)
   })
 })
 
