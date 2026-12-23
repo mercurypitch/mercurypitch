@@ -151,12 +151,12 @@ These are the rules that break things when ignored.
 |---|---|---|---|
 | `studio` | [studio-recorder.ts](../../src/lib/studio/record/studio-recorder.ts) | 26.9k | Studio recorder — arm lanes, count in, record every armed lane's take on the song's clock, and hand each take over to be kept Arming a la... |
 | `guitar` | [guitar-live-score.ts](../../src/lib/guitar/guitar-live-score.ts) | 12.5k | Guitar live score — bounded, evidence-honest feedback while a take is running. |
-| `jam` | [jam-net-stats.ts](../../src/lib/jam/jam-net-stats.ts) | 10.9k | ── Jam network stats One RTCStatsReport, reduced to the numbers that decide whether two people can play together. |
+| `jam` | [jam-net-stats.ts](../../src/lib/jam/jam-net-stats.ts) | 11.0k | ── Jam network stats One RTCStatsReport, reduced to the numbers that decide whether two people can play together. |
 | `studio-fx` | [index.ts](../../src/lib/studio-fx/index.ts) | 6.9k | Studio FX — insert effect chains for Studio tracks and the master bus For a beginner, nothing needs choosing: `autoMixChain(role, clip)`... |
 | `ear` | [banks.ts](../../src/lib/ear/banks.ts) | 6.6k | Ear Lab — identification item banks (Leap, Stack, Contour). |
 | `merc` | [renderer.ts](../../src/lib/merc/renderer.ts) | 5.4k | Merc renderer — one canvas, one WebGL2 context, one simulated Merc mount() draws Merc into a container. |
 | `guided-voice` | [index.ts](../../src/lib/guided-voice/index.ts) | 4.7k | Guided Voice — local assessment science and safety foundation |
-| `tv-stage` | [lane-paint.ts](../../src/lib/tv-stage/lane-paint.ts) | 4.4k | TV stage lane paint — the lane's glass, as sprites What the lane is made of, painted once per screen size (sprites.ts): the glass panel t... |
+| `tv-stage` | [lane.ts](../../src/lib/tv-stage/lane.ts) | 4.4k | TV stage lane — the phone's zen ribbon, drawn for a TV The pitch lane above the lyrics, made to look like the ribbon over the phone's lyr... |
 | `backgrounds` | [background-catalog.ts](../../src/lib/backgrounds/background-catalog.ts) | 3.4k | Background catalog — one typed registry for every performance environment Supporter sources are opaque protected keys, never public asset... |
 | `mirror` | [metrics.ts](../../src/lib/mirror/metrics.ts) | 2.6k | Voice Mirror — pure metrics over F0 frame streams. |
 | `transcription` | [transcription-score.ts](../../src/lib/transcription/transcription-score.ts) | 2.5k | Scoring a transcription against a tab Shared by `node scripts/transcribe-bench.mjs` and the Lab's transcription bench, so a number on scr... |
@@ -195,9 +195,9 @@ These are the rules that break things when ignored.
 | [sheet-music-renderer.ts](../../src/lib/sheet-music-renderer.ts) | 900 | Sheet Music Renderer — MelodyItem[] → VexFlow notation Renders a melody as proper multi-measure notation (barlines, key-aware accidentals... |
 | [use-dry-voice-capture.ts](../../src/lib/use-dry-voice-capture.ts) | 850 | Dry Voice Capture Controller — reusable local mic recording and review Owns the full temporary-capture lifecycle but never persists a take. |
 | [runpod-bridge.ts](../../src/lib/runpod-bridge.ts) | 800 | RunPod bridge — HTTP request/response handling Turns the app's /api/uvr/* requests into RunPod job calls and back into the responses the... |
+| [sw-runtime.ts](../../src/lib/sw-runtime.ts) | 800 | sw-runtime — every caching rule src/sw.ts follows src/sw.ts is the worker: it owns the globals (`self`, `clients`, `skipWaiting`, `__WB_M... |
 | [lyrics-service.ts](../../src/lib/lyrics-service.ts) | 750 | Lyrics Service — fetch, parse, and sync lyrics |
 | [mic-manager.ts](../../src/lib/mic-manager.ts) | 750 | ── MicManager Single, reference-counted owner of the capture microphone for the app's analysis features (pitch detection, scoring, live v... |
-| [sw-runtime.ts](../../src/lib/sw-runtime.ts) | 750 | sw-runtime — every caching rule src/sw.ts follows src/sw.ts is the worker: it owns the globals (`self`, `clients`, `skipWaiting`, `__WB_M... |
 | [playback-runtime.ts](../../src/lib/playback-runtime.ts) | 700 | PlaybackRuntime - Unified playback orchestrator Manages audio timing and syncs with PianoRollEditor |
 | [practice-engine.ts](../../src/lib/practice-engine.ts) | 700 | Practice Engine — Mic, pitch detection, accuracy scoring |
 | [useWhisperTranscription.ts](../../src/lib/useWhisperTranscription.ts) | 700 | Shared Whisper transcription controller hook. |
@@ -337,6 +337,7 @@ These are the rules that break things when ignored.
 | Module | Entry point | LOC | What it is |
 |---|---|---|---|
 | `db-worker` | [index.ts](../../workers/db-worker/src/index.ts) | 44.4k | ── MercuryPitch DB Worker Generic CRUD REST API over Cloudflare D1, matching the contract of the frontend ServerAdapter (src/db/adapters/... |
+| `party-worker` | [index.ts](../../workers/party-worker/src/index.ts) | 11.3k | Party worker — routes for the karaoke party Serves the TV page (/tv), the phone page (/P/<code>, and /H/<code>/<token> for the TV's host... |
 | `jam-worker` | [index.ts](../../workers/jam-worker/src/index.ts) | 1.4k | ── Jam Signaling Worker WebSocket upgrade router → Durable Object signaling relay. |
 
 <!-- END:GENERATED module-map -->
@@ -537,6 +538,7 @@ The headless preview lies in specific, repeatable ways:
 | `pnpm dev:seed` | `node scripts/seed-dev-league.mjs` |
 | `pnpm dev:seed:reset` | `node scripts/seed-dev-league.mjs --reset` |
 | `pnpm dev:uvr-worker` | `npx wrangler dev -c wrangler.uvr-dev.jsonc --port 8790 --var DB_API_URL:http://localhost:8788` |
+| `pnpm dev:party` | `cd workers/party-worker && npx wrangler dev --ip 0.0.0.0 --port 8791` |
 | `pnpm dev:runpod` | `cross-env VITE_OVERRIDE_ONNX_MODEL= VITE_UVR_WORKER=1 VITE_UVR_PROXY_PORT=8790 vite` |
 | `pnpm build` | `vite build && node scripts/assert-no-portable-console.mjs dist && node scripts/assert-glassworks-listing.mjs dist --unlisted && node scripts/assert-draft-lessons.mjs dist --hidden && node scripts/assert-experimental-features.mjs dist --off` |
 | `pnpm build:tours` | `cross-env VITE_API_BASE_URL= VITE_OVERRIDE_ONNX_MODEL= VITE_JAM_MOCK_SIGNALING=1 VITE_GOOGLE_ADS_TAG_ID= VITE_GA4_MEASUREMENT_ID= vite build && node scripts/assert-no-portable-console.mjs dist && node scripts/assert-glassworks-listing.mjs dist --unlisted && node scripts/assert-draft-lessons.mjs dist --hidden && node scripts/assert-experimental-features.mjs dist --off` |
@@ -550,6 +552,7 @@ The headless preview lies in specific, repeatable ways:
 | `pnpm test:run` | `vitest run` |
 | `pnpm test:db` | `vitest run workers/db-worker` |
 | `pnpm test:jam` | `vitest run workers/jam-worker` |
+| `pnpm test:party` | `vitest run --config workers/party-worker/vitest.config.ts` |
 | `pnpm test:coverage` | `vitest run --coverage` |
 | `pnpm test:scripts` | `node --test scripts/*.test.mjs` |
 | `pnpm test:e2e` | `playwright test` |
@@ -626,6 +629,7 @@ The headless preview lies in specific, repeatable ways:
 | `pnpm deploy:db:prod` | `cd workers/db-worker && pnpm exec wrangler deploy --env prod` |
 | `pnpm typecheck:db` | `tsc -p workers/db-worker && tsc -p workers/db-worker/node-tests` |
 | `pnpm typecheck:jam` | `tsc -p workers/jam-worker` |
+| `pnpm typecheck:party` | `tsc -p workers/party-worker && tsc -p workers/party-worker/client && tsc -p workers/party-worker/stage` |
 | `pnpm size` | `vite build && du -sh dist/assets/*.js dist/assets/*.css dist/assets/*.wasm 2>/dev/null | sort -rh` |
 <!-- END:GENERATED scripts -->
 
