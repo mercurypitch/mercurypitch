@@ -94,7 +94,7 @@ describe('the key on the phone stage', () => {
   it('sits in the slot opposite the mic and reads the key', () => {
     mountWithKey()
 
-    const mic = screen.getByLabelText('Toggle your microphone')
+    const mic = screen.getByLabelText('You: Toggle your microphone')
     const row = mic.parentElement?.parentElement
     expect(row?.lastElementChild?.contains(keyButton())).toBe(true)
     expect(row?.lastElementChild?.getAttribute('aria-hidden')).toBeNull()

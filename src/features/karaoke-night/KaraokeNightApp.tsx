@@ -10,7 +10,7 @@
 // Carries its own funnel instrumentation (./funnel) -- this is a top-of-funnel
 // landing surface, not just another tab.
 
-import { createEffect, createMemo, createSignal, ErrorBoundary, For, lazy, on, onCleanup, onMount, Show, Suspense, untrack, } from 'solid-js'
+import { batch, createEffect, createMemo, createSignal, ErrorBoundary, For, lazy, on, onCleanup, onMount, Show, Suspense, untrack, } from 'solid-js'
 import { ChunkErrorBoundary } from '@/components/ChunkErrorBoundary'
 import { EntryFaq } from '@/components/EntryFaq'
 import { ChevronDown, Info } from '@/components/icons'
@@ -35,7 +35,7 @@ import { eventBus } from '@/lib/event-bus'
 import type { KaraokeNightLaunchParams } from '@/lib/karaoke-night-link'
 import { normalizeSongSlug, parseKaraokeNightLaunch, studioSessionUrl, takeScannedSyncLink, } from '@/lib/karaoke-night-link'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
-import { isNarrow } from '@/lib/use-viewport'
+import { isNarrow, isPhoneStage } from '@/lib/use-viewport'
 import { karaokeFocus, karaokeZen, setKaraokeFocus, setKaraokeZen, } from '@/stores/ui-store'
 import type { DemoSongManifest } from './demo-song'
 import { demoIsPlayable, demoSessionId, isDemoSessionId, loadDemoSongs, seedDemoLyrics, } from './demo-song'
@@ -43,6 +43,7 @@ import { karaokeEntryIntent } from './entry-intent'
 import { exampleLinkSlug, findExampleBySongSlug } from './example-links'
 import { trackKaraoke } from './funnel'
 import { returnTourOffer, spendTourOffer, tourBelongsAt, tourOfferDue, } from './karaoke-tour-offer'
+import { chosenView, rememberView } from './karaoke-view'
 import { KaraokeHero } from './KaraokeHero'
 import type { KaraokeSong } from './KaraokeRailPanels'
 import { KARAOKE_STAGE_ALPHA, loadKaraokeStageAlpha, persistKaraokeStageAlpha, } from './stage-transparency'
@@ -425,18 +426,47 @@ export function KaraokeNightApp() {
     }
   }
 
+  // Zen the page switched on for an example song, by itself. It goes with the
+  // stage: a song of the visitor's own opens in the mixer, as it always has.
+  let zenForExample = false
+  const switchZenOn = (): void => {
+    if (untrack(karaokeZen)) return
+    zenForExample = true
+    setKaraokeZen(true)
+  }
+  createEffect(
+    on(activeSong, (song) => {
+      if (song === null && zenForExample) setKaraokeZen(false)
+    }),
+  )
+
   // Leaving zen takes `zen=1` out of the URL, so the address shared after
-  // that is the view on screen.
+  // that is the view on screen. Changed with a song on stage it is also the
+  // visitor's choice of view, which their next example song opens in.
   createEffect(
     on(
       karaokeZen,
       (zen, wasZen) => {
+        if (!zen) zenForExample = false
         if (wasZen === true && !zen)
           replaceSearch((params) => params.delete('zen'))
+        if (untrack(activeSong) !== null && !untrack(isPhoneStage))
+          rememberView(zen ? 'zen' : 'mixer')
       },
       { defer: true },
     ),
   )
+
+  /**
+   * Puts a wide screen in the view its visitor chose for an example song:
+   * zen, until they have picked the mixer. True when that is zen. A phone
+   * draws the zen stage whatever this says.
+   */
+  const openChosenView = (): boolean => {
+    if (untrack(isPhoneStage) || chosenView() === 'mixer') return false
+    switchZenOn()
+    return true
+  }
 
   onMount(() => {
     // A QR scanned off a receive screen lands here as #/sync:CODE. Catch
@@ -513,6 +543,9 @@ export function KaraokeNightApp() {
       const params = new URLSearchParams(window.location.search)
       const sessionInUrl = params.get('session') ?? songParamSessionId(params)
       if (sessionInUrl !== (activeSong()?.sessionId ?? null)) {
+        // Forward to a song that was on stage in zen: its view comes back
+        // with it.
+        if (params.get('zen') === '1' && !isPhoneStage()) switchZenOn()
         void restoreFromUrl(sessionInUrl, demos())
       }
     }
@@ -528,15 +561,22 @@ export function KaraokeNightApp() {
       // The stage's lyrics controller reads the db on mount and starts an
       // online search when it finds nothing — so the seed must land first.
       await seedDemoLyrics(md)
-      setSongWithUrl(
-        {
-          sessionId: demoSessionId(md.slug),
-          title: `${md.title} · ${md.artist}`,
-          stems: md.stems,
-          autoPlay: true,
-        },
-        true,
-      )
+      batch(() => {
+        const zenFirst = openChosenView()
+        setSongWithUrl(
+          {
+            sessionId: demoSessionId(md.slug),
+            title: `${md.title} · ${md.artist}`,
+            stems: md.stems,
+            autoPlay: true,
+            askMic: !IS_NATIVE_BUILD,
+            zenFirst,
+          },
+          true,
+        )
+        // As a link's zen=1: a refresh keeps the view.
+        if (zenFirst) replaceSearch((params) => params.set('zen', '1'))
+      })
     })()
   }
 
@@ -961,7 +1001,11 @@ export function KaraokeNightApp() {
                       registerMusicGuard={setMusicGuard}
                       song={song}
                       onExit={() => setSongWithUrl(null, true)}
-                      onSong={(s) => setSongWithUrl(s, true)}
+                      // Picked on the stage, so its Back leads where this
+                      // song's does.
+                      onSong={(s) =>
+                        setSongWithUrl({ ...s, zenFirst: song.zenFirst }, true)
+                      }
                     />
                   </Suspense>
                 </ChunkErrorBoundary>

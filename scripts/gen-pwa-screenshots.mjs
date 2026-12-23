@@ -86,6 +86,8 @@ const SHOTS = [
     readySelector: '.kn-app',
     steps: [
       { click: 'button:has-text("Sing this song")' },
+      // Merc's microphone question stands over the stage until answered.
+      { click: 'button:has-text("Just play the song")' },
       { waitFor: '[class*="lyrics"]' },
       {
         waitForText: 'The room wakes up in violet light',
