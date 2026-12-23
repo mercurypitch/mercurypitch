@@ -199,8 +199,8 @@ jobs:
                     # check above, but do not require a dependency install.
                     ;;
                   .github/actions/fetch-assets/*)
-                    # Only the native builds fetch through it: the Mercury
-                    # Pitch job below and mercurypitch-mobile.yml.
+                    # Only the native builds fetch through it: the two
+                    # Mercury Pitch jobs below and mercurypitch-mobile.yml.
                     mercurypitch=true
                     ;;
                   .github/actions/lfs-pull/*)
@@ -211,9 +211,10 @@ jobs:
                     ;;
                   .github/actions/install-browser/*|scripts/install-ci-browser*)
                     # Every browser job installs its browser through them,
-                    # the Beside Cue ones included.
+                    # the Beside Cue ones and the native app's walk included.
                     root=true
                     beside=true
+                    mercurypitch=true
                     ;;
                   *)
                     root=true
@@ -880,6 +881,68 @@ jobs:
       # (30 Oct 2026), so this job is the native check a pull request gets.
       # Dispatch that workflow on a branch for an installable APK.
 
+  # The job above builds the app and reads the files, but opens none of them,
+  # so a bundle could pass it and still start on nothing. This one opens the
+  # store contents at a phone's size and goes where a singer goes first
+  # (apps/mercurypitch/walk). It has a job of its own so that it runs beside
+  # the longest one rather than at the end of it.
+  mercurypitch-browser:
+    name: Mercury Pitch browser
+    needs: scope
+    if: needs.scope.outputs.mercurypitch == 'true'
+    # Playwright 1.60 cannot install a browser on Ubuntu 26.04, which
+    # ubuntu-latest became in November 2026: browser jobs stay on 24.04 until
+    # Playwright supports it.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+
+      - name: Fetch the Karaoke room's example songs
+        uses: ./.github/actions/fetch-assets
+        with:
+          command: node apps/mercurypitch/scripts/fetch-karaoke-examples.mjs
+          path: apps/mercurypitch/native-only/karaoke/examples/**/*.m4a
+          key-files: apps/mercurypitch/scripts/fetch-karaoke-examples.mjs
+
+      # The contents and the worker of a TestFlight build from a tag. The walk
+      # lets no request out, to that worker or any other.
+      - name: Build the store contents
+        run: pnpm --filter @irchiinnuss/mercury-pitch-app exec vite build
+
+      - name: Resolve Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          # e2e's key, so one stored copy serves every browser job.
+          key: pw-${{ runner.os }}-${{ steps.pw.outputs.version }}
+
+      - name: Install Chromium
+        uses: ./.github/actions/install-browser
+        with:
+          browser: chromium
+
+      # Its own deadline, below the job's, so that a stuck browser still
+      # reaches the upload.
+      - name: Walk the first screens
+        timeout-minutes: 8
+        env:
+          MERCURYPITCH_WALK_RESULTS: ${{ runner.temp }}/mercury-pitch-walk
+        run: pnpm --filter @irchiinnuss/mercury-pitch-app walk
+
+      - name: Upload the failed walks
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mercury-pitch-walk
+          path: ${{ runner.temp }}/mercury-pitch-walk
+          retention-days: 7
+
   gate:
     name: PR Gate
     # The single required status check. Branch protection cannot name a
@@ -901,6 +964,7 @@ jobs:
         beside-cue-browser,
         beside-cue-adventure-browser,
         mercurypitch,
+        mercurypitch-browser,
       ]
     if: always()
     runs-on: ubuntu-latest

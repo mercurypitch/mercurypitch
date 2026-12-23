@@ -9,9 +9,10 @@
   //              one line -- there is no copy of `src` under this app.
   //   types      no "vitest/globals": this package has no test suite. Its
   //              behaviour is the web app's, tested where the web app is.
-  //   include    its own entry plus its config files, and the store-shot
-  //              harness (shots/, playwright.shots.config.ts), which never
-  //              ships but should not rot. Everything under the root `src`
+  //   include    its own entry plus its config files, the store-shot
+  //              harness (shots/, playwright.shots.config.ts) and the browser
+  //              walk (walk/, playwright.walk.config.ts), which never ship
+  //              but should not rot. Everything under the root `src`
   //              arrives by being imported, which is exactly the check that
   //              is wanted: what the NATIVE entry point reaches.
   //   allowImportingTsExtensions
@@ -56,7 +57,9 @@
     "vite.config.ts",
     "capacitor.config.ts",
     "playwright.shots.config.ts",
-    "shots/**/*.ts"
+    "playwright.walk.config.ts",
+    "shots/**/*.ts",
+    "walk/**/*.ts"
   ],
   "exclude": ["android", "ios", "dist", "node_modules"]
 }
