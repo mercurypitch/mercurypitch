@@ -33,24 +33,26 @@ const STROKES = [
   [0.011, 1],
 ] as const
 
-/** The waterline and what is right under it, in one of the orb's two lights. */
-const waterline = (light: string, stroke: string): string =>
-  `<g class="${light}"><path class="orb-crest" d="${WAVE}V11H0Z" />${STROKES.map(
+const SPECTRUM =
+  `<defs><linearGradient id="orb-spectrum" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="48" y2="0" spreadMethod="repeat">` +
+  `<stop offset="0" stop-color="#58a6ff" /><stop offset="0.33" stop-color="#2dd4bf" /><stop offset="0.67" stop-color="#bc8cff" /><stop offset="1" stop-color="#58a6ff" />` +
+  `</linearGradient></defs>`
+
+/** The liquid with its waterline, in one of the orb's two lights. The two
+ * change places as wholes: with a blue wave over gold liquid, the edge between
+ * them would be a line across the glass. */
+const liquid = (light: string, stroke: string, defs = ''): string =>
+  `<div class="orb-water ${light}"><i class="orb-liquid"></i>` +
+  `<svg class="orb-wave" viewBox="0 0 96 10" preserveAspectRatio="none" aria-hidden="true" focusable="false">${defs}` +
+  `<path class="orb-crest" d="${WAVE}V11H0Z" />${STROKES.map(
     ([wide, strong]) =>
       `<path class="orb-line" d="${WAVE}" stroke="${stroke}" stroke-width="${wide}em" opacity="${strong}" vector-effect="non-scaling-stroke" />`,
-  ).join('')}</g>`
+  ).join('')}</svg></div>`
 
 const ORB =
   `<div class="orb"><div class="orb-glow"></div>` +
   `<div class="orb-glass"><div class="orb-fill">` +
-  `<i class="orb-liquid"></i><i class="orb-liquid is-gold"></i>` +
-  `<svg class="orb-wave" viewBox="0 0 96 10" preserveAspectRatio="none" aria-hidden="true" focusable="false">` +
-  `<defs><linearGradient id="orb-spectrum" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="48" y2="0" spreadMethod="repeat">` +
-  `<stop offset="0" stop-color="#58a6ff" /><stop offset="0.33" stop-color="#2dd4bf" /><stop offset="0.67" stop-color="#bc8cff" /><stop offset="1" stop-color="#58a6ff" />` +
-  `</linearGradient></defs>${waterline(
-    'is-blue',
-    'url(#orb-spectrum)',
-  )}${waterline('is-gold', '#ffdf9a')}</svg></div></div>` +
+  `${liquid('is-blue', 'url(#orb-spectrum)', SPECTRUM)}${liquid('is-gold', '#ffdf9a')}</div></div>` +
   `<div class="orb-light"></div><div class="orb-ring"></div><div class="orb-ring is-gold"></div><div class="orb-glint"></div>` +
   `<div class="orb-text"><div class="orb-value"></div><div class="orb-unit">of the notes</div></div></div>`
 
