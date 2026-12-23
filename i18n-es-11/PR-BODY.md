@@ -21,6 +21,18 @@ Spanish at all. It is on in the build that offers every content, for review.
   written. That note came through the messages, so another language would have sent it in that language to whoever answers.
   The English is the same to the letter, and its test did not change.
 
+## The lines on deletion and money
+
+These are the ones to read first in every language.
+
+| English | Spanish |
+| --- | --- |
+| Your refund for a cancelled credit pack is still in progress. You can delete your account once it has gone through. | El reembolso de un paquete de créditos cancelado sigue en curso. Podrás eliminar tu cuenta cuando se complete. |
+| The confirmation email for your cancelled credit pack hasn't gone out yet. You can delete your account once it has. | Aún no ha salido el correo que confirma la cancelación de un paquete de créditos. Podrás eliminar tu cuenta después. |
+| Account deletion temporarily unavailable | Ahora mismo no se puede eliminar la cuenta |
+| Could not delete account ({status}) | No se ha podido eliminar la cuenta ({status}) |
+| Nothing was deleted. Sign out and it is all back, exactly as it was. | No se ha eliminado nada. Cierra sesión y todo vuelve, tal como estaba. |
+
 ## How it was checked
 
 - The catalog tests hold every translation to its English: the same messages, the same placeholders in every form, all
@@ -40,6 +52,7 @@ Every picture was looked at. No line is cut, and none pushes a button off its sc
 | The tests of the messages, the sync, the TV's stage, the stores, the account and its services | 1,656 tests pass |
 | The app's catalog tests and its bundle scripts' tests | 3 files, 61 tests pass |
 | Native build with all contents, and its asserts | pass |
+| `pnpm pr:validate` | pass |
 
 The typecheck, the lint, both test suites and the other builds run on this pull request.
 

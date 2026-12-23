@@ -8826,3 +8826,22 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
   else on main.
 - After that: the small account PR (refused name in English, a comment in `auth.ts`, the class name in the Piano's failed
   import), a question before "Remove from this phone" in the Karaoke room's list, shared-3's hand-back, numbers-2.
+
+## 23 December, 00:30 UTC
+
+- **Merged since the last entry: #1625** (shared part 1, e24aca2c4), **#1626** (the loaders of languages a build does not
+  offer, 037188d6a) and **#1627** (the eleventh Spanish, first half, 473ee4409). **main is 473ee4409**: 213 surfaces have
+  Spanish, only the testers' `pseudo-row` has none (it is on the release branch). Their worktrees, branches and builds are
+  gone, `staged-main-1222` too. Old builds of long merged parts were cleared as well (about 20 GB free).
+- **#1628 is open** (small account and Karaoke fixes): `/home/user/wt/small-account`, `feat/small-account-fixes`, head
+  d8a0890f9c1d72ebeb834784718199a7b128ddc7. Text `small-account/PR-BODY.md`. Checks running at 00:28, none failed.
+- **Being finished**: `/home/user/wt/failed-song`, `feat/failed-song-line` (4e7acbde2 on 473ee4409): the card of a failed
+  song in Manage songs says the room's own reason and not the English saved with it; an expired song's card says that
+  separating again uses a song; no Retry where the copy is gone. Tests pass, English and Spanish walked at 390 and 320 px on
+  the first version (`failed-song/tools/cards.mjs`); the build `all-3` of the final one is running. Then text, PR.
+- **The release branch** (`feat/spanish-release`) is on 473ee4409 (7e629050c, af9070a78): all 214 surfaces of today have
+  their Spanish there. Missing only what shared-3 moves.
+- **Agents**: shared-3 ((builder), head 91bc62286), numbers-1 ((builder), in its gates), the German glossary
+  ((builder)).
+- Next: the Spanish of shared-3's messages can be drafted from its branch before its hand-back; then the sweep of every
+  Spanish screen on the release branch.
