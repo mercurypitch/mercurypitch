@@ -49,6 +49,14 @@
 //                                  Only in a build with the Ear Lab with
 //                                  Merc, the one that sets them.
 //                                  infrastructure/native-reminders.ts.
+//   sendAppVersion()               The binary's version with every request
+//   + installUpdateCheck()         to the API, and the question whether the
+//                                  API still serves it: "Update Mercury
+//                                  Pitch" over everything when it does not.
+//                                  The version FIRST, before anything can
+//                                  send a request; the question after the
+//                                  storage, and nothing waits for it.
+//                                  shell/update/update-check.ts.
 // Added here and nowhere else, because each is a fact about a WebView:
 //
 //   installStoragePort()           `mp:userId`, `mp:deviceSecret` and
@@ -127,6 +135,7 @@ import { isSprintComplete } from '@/stores/ear-lab-store'
 import { nativeDeviceApi, nativeShellApi, registerNativeDevice, } from '@/stores/native-shell-store'
 import { followOutputChecks } from '@/stores/output-check'
 import { initTheme } from '@/stores/theme-store'
+import { readAppIdentity } from './infrastructure/app-identity'
 import { createNativeDevice, standAsideOnAirPlay, standUnlockClipAsideForNowPlaying, } from './infrastructure/native-device'
 import { installNativeHaptics } from './infrastructure/native-haptics'
 import { openTabFromReminders } from './infrastructure/native-reminders'
@@ -138,6 +147,7 @@ import { NativeShell } from './shell/NativeShell'
 import { onRoomShown } from './shell/room-shown'
 import { currentTab } from './shell/run-shell-store'
 import { goToTab } from './shell/shell-navigation'
+import { installUpdateCheck, sendAppVersion } from './shell/update/update-check'
 
 // Point the pitch engine at the copies scripts/sync-ort-assets.mjs vendored
 // into this bundle. Unconfigured it fetches the wasm runtime from jsDelivr
@@ -149,6 +159,15 @@ configurePitchEngineAssets({
   wasmBase: '/ort/',
   modelPath: '/models/swiftf0.onnx',
 })
+
+// The binary's version goes with every request to the API from the very
+// first, before anything below can send one: the uploads waiting from the
+// last launch are the writes a version floor exists to stop. A request waits
+// for the version, two seconds at most (infrastructure/app-identity.ts), and
+// the web sends none. The question whether the API still serves it comes
+// after the storage, below.
+const appIdentity = readAppIdentity()
+sendAppVersion(appIdentity)
 
 // A chunk that fails to load in a WebView is likelier than in a tab — an
 // app resumed after days may hold a document whose assets a reinstall
@@ -480,6 +499,9 @@ void Promise.race([hydrateStoragePort(), hydrationDeadline])
       return
     }
     installForegroundSessionRefresh()
+    // Whether the API still serves this version: asked now, on every return
+    // and when the network comes back, and nothing waits for the answer.
+    installUpdateCheck(appIdentity)
     // The first frame is drawn in the language the singer's choice calls
     // for, its catalogs loaded: at once where the build offers English
     // alone, and never later than the deadline (shell/app-language.ts).
