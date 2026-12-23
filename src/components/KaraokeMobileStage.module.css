@@ -110,6 +110,25 @@
   margin-left: auto;
 }
 
+/* The way from a wide screen's lyrics to the mixer: a word, where the round
+   buttons beside it have pictures everyone knows. */
+.mixerBtn {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid rgba(201, 162, 255, 0.4);
+  border-radius: 999px;
+  background: rgba(24, 12, 40, 0.6);
+  color: #f4ecff;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mixerBtn:hover {
+  background: rgba(201, 162, 255, 0.18);
+}
+
 .autoplayBtn {
   display: inline-flex;
   align-items: center;
@@ -547,6 +566,35 @@
   --pill-base-bg: transparent;
 }
 
+/* Whose voice each microphone is. The singer's stands beside its pill on
+   ground of its own, since the lyrics scroll under it; yours hangs under the
+   button, in the room the bigger play button leaves the row. Neither takes a
+   tap meant for what is behind it. */
+.singName,
+.micName {
+  position: absolute;
+  color: rgba(244, 236, 255, 0.82);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.singName {
+  right: 64px;
+  bottom: calc(140px + var(--safe-bottom));
+  z-index: 3;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(24, 12, 40, 0.86);
+}
+
+.micName {
+  top: calc(100% + 3px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
 /* The mic mirrors the sing pill on the left: guide vocals on the right
    hand, your own voice on the left. Emerald when live — the coach color
    the ribbon judges you in. */
@@ -680,6 +728,7 @@
 /* Your mic — the same glass circle as the header's buttons, transport-sized.
    On: filled with the stage's purple accent, as the key button is. */
 .micBtn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1112,6 +1161,10 @@
      a wide viewport. */
   .singPill {
     right: max(14px, calc((100vw - 760px) / 2 + 14px));
+  }
+
+  .singName {
+    right: max(64px, calc((100vw - 760px) / 2 + 64px));
   }
 }
 
@@ -1583,4 +1636,9 @@
 .stage.sideways .singPill {
   right: max(12px, var(--safe-right, 0px));
   bottom: calc(18px + var(--safe-bottom));
+}
+
+.stage.sideways .singName {
+  right: calc(max(12px, var(--safe-right, 0px)) + 50px);
+  bottom: calc(30px + var(--safe-bottom));
 }

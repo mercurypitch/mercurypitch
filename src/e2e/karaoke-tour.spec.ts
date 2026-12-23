@@ -10,22 +10,22 @@
 // It proves the order of the layers, and the unit tests pin that an ad's tour
 // waits for the real bar (start-karaoke-tour.test.ts).
 //
-// Then the tour itself, on a phone and a wide screen: three stops, 1 of 3 to
-// 3 of 3, and between the last two a quiet wait through the song that draws
-// nothing. The first bubble rings Sing this song; the singer's part after
-// that (a sung note, the score card closing) is played by the coach's own
-// events, by name (src/lib/coach-events.ts). Every ring holds its target,
-// fits the window and leaves the bubble off it; the last stop rings Add a
-// song on a wide screen, and on a phone the stage's Back, which it names,
-// with the bubble centred off the stage's transport. A tap on Back turns the
-// phone's stop to Add a song, scrolled into view and ringed. Done leaves nothing
-// behind, the address has lost `tour`, and a reload offers nothing more: the
-// offer was spent when the tour started.
+// Then the tour itself, on a phone and a wide screen: two stops, 1 of 2 and
+// 2 of 2, and between them a quiet wait through the song that draws nothing.
+// The first bubble rings Sing this song. The song goes on stage under Merc's
+// microphone question (MicAsk.tsx, karaoke-mic-ask.spec.ts), which has the
+// screen to itself: the coach has gone quiet by then. The score card closing
+// is played by the coach's own event, by name (src/lib/coach-events.ts).
+// Every ring holds its target, fits the window and leaves the bubble off it;
+// the last stop rings the stage's Back, which it names, on a phone with the
+// bubble centred off the stage's transport. A tap on Back turns the stop to
+// Add a song, scrolled into view and ringed. Done leaves nothing behind, the
+// address has lost `tour`, and a reload offers nothing more: the offer was
+// spent when the tour started.
 //
 // The wait through the song also ends the ways a singer ends a song: it
 // plays out with the mic off (a wide screen, a short demo), or Back takes
-// the phone stage away mid-song. Either brings the last stop, nothing sent
-// by hand.
+// the stage away mid-song. Either brings the last stop, nothing sent by hand.
 
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
@@ -146,6 +146,22 @@ const bubble = (page: Page) => page.getByTestId('coach-bubble')
 const ring = (page: Page) => page.getByTestId('coach-ring')
 const heading = (page: Page, name: string) =>
   bubble(page).getByRole('heading', { name })
+const micCard = (page: Page) => page.getByTestId('mic-ask')
+
+/**
+ * Puts the demo on stage from the tour's first stop and answers Merc's
+ * microphone question with a no: the song plays, and the coach waits through
+ * it with nothing on screen.
+ */
+async function listenToTheDemo(page: Page): Promise<void> {
+  await page.locator('[data-tour="karaoke.demo"]').click()
+  await expect(micCard(page)).toBeVisible({ timeout: 15_000 })
+  await micCard(page)
+    .getByRole('button', { name: 'Just play the song' })
+    .click()
+  await expect(micCard(page)).toHaveCount(0)
+  await expect(bubble(page)).toHaveCount(0)
+}
 
 /** Longer than the layer's 300 ms look again (TRACK_MS) and the bubble's 160 ms slide. */
 const REST_CHECK_MS = 400
@@ -232,63 +248,59 @@ for (const screen of SCREENS) {
     await bar.getByRole('button', { name: 'Accept' }).click()
     await expect(bar).toHaveCount(0)
 
-    // 1 of 3: the first bubble rings Sing this song.
+    // 1 of 2: the first bubble rings Sing this song.
     const demo = page.locator('[data-tour="karaoke.demo"]')
     await ringsTarget(page, demo, screen)
-    await expect(bubble(page)).toContainText('1 of 3')
+    await expect(bubble(page)).toContainText('1 of 2')
 
-    // Putting the demo on stage moves the tour on by itself.
+    // Putting the demo on stage moves the tour on by itself, to Merc's own
+    // microphone question: nothing of the coach is drawn over it, nor through
+    // the song, until its score card has closed.
     await demo.click()
-    await expect(heading(page, 'Sing along')).toBeVisible({ timeout: 15_000 })
-    const mic = page.locator(
-      screen.phone ? '[data-tour="karaoke.mic"]' : '[data-tour="mixer.mic"]',
-    )
-    await ringsTarget(page, mic, screen)
-    await expect(bubble(page)).toContainText('2 of 3')
-
-    // The song has the stage: nothing of the coach is drawn until its score
-    // card has closed.
-    await singerDid(page, 'pitch-detected')
-    await expect(bubble(page)).toHaveCount(0)
-    await expect(ring(page)).toHaveCount(0)
-    await expect(page.getByTestId('coach-layer').locator('*')).toHaveCount(0)
+    await expect(micCard(page)).toBeVisible({ timeout: 15_000 })
+    const quiet = async (): Promise<void> => {
+      await expect(bubble(page)).toHaveCount(0)
+      await expect(ring(page)).toHaveCount(0)
+      await expect(page.getByTestId('coach-layer').locator('*')).toHaveCount(0)
+    }
+    await quiet()
+    await micCard(page)
+      .getByRole('button', { name: 'Just play the song' })
+      .click()
+    await expect(micCard(page)).toHaveCount(0)
+    await quiet()
 
     await singerDid(page, 'score-closed')
     await expect(heading(page, 'Bring your own song')).toBeVisible()
-    await expect(bubble(page)).toContainText('3 of 3')
+    await expect(bubble(page)).toContainText('2 of 2')
+    // The zen stage covers the page, Add a song with it: the stop rings the
+    // stage's Back, the way there, and names it. On a phone it stands
+    // centred, off the transport.
+    await ringsTarget(
+      page,
+      page.locator('[data-tour="karaoke.stage-back"]'),
+      screen,
+    )
+    await expect(bubble(page)).toContainText('Tap Back to add any song.')
     if (screen.phone) {
-      // The phone stage covers the page, Add a song with it: the stop rings
-      // the stage's Back, the way there, names it, and stands centred, off
-      // the transport.
-      await ringsTarget(
-        page,
-        page.locator('[data-tour="karaoke.stage-back"]'),
-        screen,
-      )
-      await expect(bubble(page)).toContainText('Tap Back to add any song.')
       await expect(bubble(page)).toHaveAttribute('data-place', 'centre')
-
-      // Back takes the stage away. Add a song was above the window: the stop
-      // turns to it, scrolls it into view, rings it and docks off it.
-      await page.locator('[data-tour="karaoke.stage-back"]').click()
-      const own = page.locator('[data-tour="karaoke.own-song"]').first()
-      const frame = { x: 0, y: 0, width: screen.width, height: screen.height }
-      await expect
-        .poll(async () => inside(await boxOf(own), frame), {
-          message: 'Add a song is scrolled into the window',
-        })
-        .toBe(true)
-      await ringsTarget(page, own, screen)
-      await expect(bubble(page)).toContainText('Add any song.')
-      await expect(bubble(page)).not.toContainText('Tap Back')
-      await expect(bubble(page)).not.toHaveAttribute('data-place', 'centre')
-    } else {
-      await ringsTarget(
-        page,
-        page.locator('[data-tour="karaoke.own-song"]'),
-        screen,
-      )
     }
+
+    // Back takes the stage away: the page opened it in zen, so there is no
+    // mixer in between. The stop turns to Add a song (above the window on a
+    // phone), scrolls it into view, rings it and stands off it.
+    await page.locator('[data-tour="karaoke.stage-back"]').click()
+    const own = page.locator('[data-tour="karaoke.own-song"]').first()
+    const frame = { x: 0, y: 0, width: screen.width, height: screen.height }
+    await expect
+      .poll(async () => inside(await boxOf(own), frame), {
+        message: 'Add a song is scrolled into the window',
+      })
+      .toBe(true)
+    await ringsTarget(page, own, screen)
+    await expect(bubble(page)).toContainText('Add any song.')
+    await expect(bubble(page)).not.toContainText('Tap Back')
+    await expect(bubble(page)).not.toHaveAttribute('data-place', 'centre')
 
     await bubble(page).getByRole('button', { name: 'Done' }).click()
     await expect(page.locator('#coach-root')).toHaveCount(0)
@@ -296,8 +308,7 @@ for (const screen of SCREENS) {
       await page.evaluate((key) => localStorage.getItem(key), OFFER_KEY),
     ).toBe('true')
 
-    // A reload of the page the landing left behind (on a wide screen the
-    // demo still on its stage) offers nothing more.
+    // A reload of the page the landing left behind offers nothing more.
     await page.reload()
     await expect(page.locator('.kn-topbar')).toBeVisible()
     await page.waitForLoadState('networkidle')
@@ -349,7 +360,7 @@ test('a song that plays out with the mic off ends the wait through it, at 1440x9
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.setViewportSize({ width: 1440, height: 900 })
-  // Eight seconds: the walk reaches the wait while it plays.
+  // Eight seconds, which play out once the question has been answered.
   await localKaraokeDemo(page, 8)
   await page.goto('/karaoke-night')
   await page
@@ -359,22 +370,18 @@ test('a song that plays out with the mic off ends the wait through it, at 1440x9
   await expect(heading(page, 'Start with the demo')).toBeVisible({
     timeout: 15_000,
   })
-  await page.locator('[data-tour="karaoke.demo"]').click()
-  await expect(heading(page, 'Sing along')).toBeVisible({ timeout: 15_000 })
-  await bubble(page).getByRole('button', { name: 'Skip this step' }).click()
-  await expect(bubble(page)).toHaveCount(0)
+  await listenToTheDemo(page)
 
   // Nothing is played for the singer here: the song reaches its end with no
   // score card to close, and the last stop shows.
   await expect(heading(page, 'Bring your own song')).toBeVisible({
     timeout: 20_000,
   })
-  await expect(bubble(page)).toContainText('3 of 3')
-  await ringsTarget(
-    page,
-    page.locator('[data-tour="karaoke.own-song"]').first(),
-    { width: 1440, height: 900 },
-  )
+  await expect(bubble(page)).toContainText('2 of 2')
+  await ringsTarget(page, page.locator('[data-tour="karaoke.stage-back"]'), {
+    width: 1440,
+    height: 900,
+  })
   expect(errors).toEqual([])
 })
 
@@ -395,16 +402,13 @@ test('Back during the wait through the song brings the last stop at once, at 390
   await expect(heading(page, 'Start with the demo')).toBeVisible({
     timeout: 15_000,
   })
-  await page.locator('[data-tour="karaoke.demo"]').click()
-  await expect(heading(page, 'Sing along')).toBeVisible({ timeout: 15_000 })
-  await bubble(page).getByRole('button', { name: 'Skip this step' }).click()
-  await expect(bubble(page)).toHaveCount(0)
+  await listenToTheDemo(page)
 
   // The singer leaves the stage mid-song, with no score card: the last stop
   // shows over the page, ringing Add a song, scrolled into the window.
   await page.locator('[data-tour="karaoke.stage-back"]').click()
   await expect(heading(page, 'Bring your own song')).toBeVisible()
-  await expect(bubble(page)).toContainText('3 of 3')
+  await expect(bubble(page)).toContainText('2 of 2')
   const own = page.locator('[data-tour="karaoke.own-song"]').first()
   const frame = { x: 0, y: 0, ...screen }
   await expect.poll(async () => inside(await boxOf(own), frame)).toBe(true)

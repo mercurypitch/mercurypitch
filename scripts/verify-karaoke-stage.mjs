@@ -40,6 +40,8 @@ await demoBtn.click()
 const stage = page.locator('[data-testid="karaoke-mobile-stage"]')
 await stage.waitFor({ state: 'visible', timeout: 20000 })
 check('mobile stage mounted (StageShell portal)', await stage.isVisible())
+// Merc's microphone question stands over the stage until it is answered.
+await page.getByRole('button', { name: /just play the song/i }).click()
 await page.waitForTimeout(2500) // let stems/lyrics settle
 await page.screenshot({ path: `${OUT}/2-stage.png` })
 
@@ -112,9 +114,15 @@ const realErrors = errors.filter(
       e,
     ),
 )
-check('no unexpected page errors', realErrors.length === 0, realErrors.join(' | ').slice(0, 300))
+check(
+  'no unexpected page errors',
+  realErrors.length === 0,
+  realErrors.join(' | ').slice(0, 300),
+)
 
 await browser.close()
 const failed = results.filter((r) => !r.ok)
-console.log(`\n${results.length - failed.length}/${results.length} checks passed`)
+console.log(
+  `\n${results.length - failed.length}/${results.length} checks passed`,
+)
 process.exit(failed.length > 0 ? 1 : 0)

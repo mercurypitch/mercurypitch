@@ -222,6 +222,11 @@ test.describe('Karaoke Night song links', () => {
     page,
   }) => {
     const watch = await prepare(page)
+    // A visitor whose own view is the mixer: without the link, the song
+    // would open there (karaoke-view.ts).
+    await page.addInitScript(() => {
+      localStorage.setItem('pitchperfect_kn_view', 'mixer')
+    })
     await page.goto('/karaoke-night?zen=1')
 
     await expect(

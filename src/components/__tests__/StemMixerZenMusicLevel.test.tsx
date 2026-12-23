@@ -150,8 +150,8 @@ describe('the mixer at phone width', () => {
     // measure, so the guarantee is structural — the pill is positioned out of
     // the flow, and the bar cannot grow to fit something that is not in it.
     mountPhone()
-    const bar = screen.getByLabelText('Toggle your microphone').parentElement
-      ?.parentElement as HTMLElement
+    const bar = screen.getByLabelText('You: Toggle your microphone')
+      .parentElement?.parentElement as HTMLElement
     expect(bar.contains(pill())).toBe(true)
     expect(pill().className).toMatch(/levelPill/)
     expect(pill().parentElement?.className).toMatch(/levelAnchor/)
@@ -167,7 +167,7 @@ describe('the note the first time the mic goes on', () => {
     // and then point at the control, which is now a button, not a slider up
     // in a header the phone never sees.
     mountPhone()
-    fireEvent.click(screen.getByLabelText('Toggle your microphone'))
+    fireEvent.click(screen.getByLabelText('You: Toggle your microphone'))
 
     await waitFor(() => {
       expect(notes.shown.join('\n')).toMatch(/noise cancelling/)
@@ -182,7 +182,7 @@ describe('the note the first time the mic goes on', () => {
     // A notification every time the mic opens is noise; the singer needs
     // telling where the button is exactly once, ever.
     mountPhone()
-    const mic = screen.getByLabelText('Toggle your microphone')
+    const mic = screen.getByLabelText('You: Toggle your microphone')
     fireEvent.click(mic)
     await waitFor(() => {
       expect(
@@ -192,7 +192,7 @@ describe('the note the first time the mic goes on', () => {
 
     fireEvent.click(mic)
     await waitFor(() => {
-      expect(screen.getByLabelText('Toggle your microphone')).toBeTruthy()
+      expect(screen.getByLabelText('You: Toggle your microphone')).toBeTruthy()
     })
     fireEvent.click(mic)
     await waitFor(() => {
@@ -208,7 +208,7 @@ describe('the note, on an iPad', () => {
     const restore = actAsIpad()
     try {
       mountPhone()
-      fireEvent.click(screen.getByLabelText('Toggle your microphone'))
+      fireEvent.click(screen.getByLabelText('You: Toggle your microphone'))
 
       await waitFor(() => {
         expect(notes.shown.join('\n')).toMatch(/noise cancelling/)

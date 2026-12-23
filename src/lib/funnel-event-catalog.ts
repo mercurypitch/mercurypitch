@@ -224,6 +224,15 @@ export const KARAOKE_FUNNEL_EVENTS = [
   'karaoke_example_staged',
   'karaoke_playlist_deeplink',
   'karaoke_playlist_start',
+  // Merc's question before an example song (MicAsk.tsx), each once a visit:
+  // asked, "Turn on my mic", "Just play the song" (or the mixer instead), the
+  // browser's no, and a yes that found no microphone it could open. The mic
+  // itself, asked for or found by hand, is karaoke_mic_granted.
+  'karaoke_mic_asked',
+  'karaoke_mic_yes',
+  'karaoke_mic_listen',
+  'karaoke_mic_refused',
+  'karaoke_mic_failed',
   'karaoke_mic_granted',
   'karaoke_first_pitch',
   'karaoke_first_score',
