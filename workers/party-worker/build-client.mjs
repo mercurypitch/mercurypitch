@@ -56,6 +56,14 @@ await Promise.all([
     minifySyntax: true,
     minifyWhitespace: true,
   }),
+  // Reads a song file on a phone and sends it. Phones are newer than TVs.
+  esbuild.build({
+    ...pages,
+    ...appCode,
+    entryPoints: { 'phone-songs': 'stage/phone-songs.ts' },
+    target: ['chrome87', 'safari14'],
+    minify: true,
+  }),
   writeExampleSongs(),
 ])
 

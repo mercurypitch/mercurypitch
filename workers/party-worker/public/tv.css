@@ -470,6 +470,12 @@ p {
   min-width: 0;
   color: var(--ink-2);
 }
+.on-phone {
+  width: 1.1em;
+  height: 1.1em;
+  margin-left: 0.3em;
+  vertical-align: -0.2em;
+}
 .next .is-first {
   display: block;
 }

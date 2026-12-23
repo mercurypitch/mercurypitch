@@ -1,0 +1,91 @@
+// ============================================================
+// Party song file — a MercuryPitch song file, as the TV's stage takes it
+// ============================================================
+//
+// The file (.mpsong) is what the app backs up to Google Drive: both stems and
+// everything prepared about the song. The TV needs the backing track, the
+// lyrics as last chosen in the mixer, and the melody.
+
+import type { LyricsData } from '@/db/services/lyrics-db-service'
+import type { SessionPitchData } from '@/db/services/session-pitch-analysis-service'
+import { stripAudioExtension } from '@/lib/audio-file-name'
+import { lyricChoicesOf, openingLines, songGuideOf, } from '@/lib/jam/jam-song-record'
+import type { PortablePrep } from '@/lib/portable/portable-bundle'
+import { decodePrep } from '@/lib/portable/portable-bundle'
+import type { ParsedContainerHeader } from '@/lib/portable/portable-container'
+import { CONTAINER_HEAD_FETCH_BYTES, containerPartRanges, parseContainerHead, } from '@/lib/portable/portable-container'
+import type { TvStageSong } from '@/lib/tv-stage/protocol'
+import type { SongFileProblem } from '../client/phone-songs-api'
+import { stageSong } from './stage-song'
+
+export interface SongFile {
+  /** The song's fingerprint. */
+  readonly id: string
+  readonly title: string
+  readonly stage: TvStageSong
+  readonly audio: ArrayBuffer
+  readonly mime: string
+}
+
+async function readBytes(file: Blob, from: number, to: number) {
+  return new Uint8Array(await file.slice(from, to).arrayBuffer())
+}
+
+async function readHeader(file: Blob): Promise<ParsedContainerHeader | null> {
+  let wanted = CONTAINER_HEAD_FETCH_BYTES
+  // Twice at most: the head says how long it is.
+  for (let tries = 0; tries < 2; tries += 1) {
+    const head = parseContainerHead(await readBytes(file, 0, wanted))
+    if (head.outcome === 'ok') return head.header
+    if (head.outcome === 'unreadable') return null
+    wanted = head.wanted
+  }
+  return null
+}
+
+/** What the singer prepared; a song without any of it is sung by ear. */
+function prepared(prep: PortablePrep | null) {
+  const lyrics = prep?.lyrics as LyricsData | null | undefined
+  const pitch = prep?.pitchAnalysis as SessionPitchData | null | undefined
+  return {
+    lines: lyrics ? openingLines(lyricChoicesOf(lyrics)) : [],
+    notes: pitch ? songGuideOf(pitch).notes : [],
+  }
+}
+
+/** Reads a song file, or says why it can't be sung. `durationOf` measures the
+ * sound of a file that doesn't state its length. */
+export async function readSongFile(
+  file: Blob,
+  durationOf: (audio: Blob) => Promise<number>,
+): Promise<SongFile | SongFileProblem> {
+  const header = await readHeader(file)
+  if (header === null) return 'not_a_song'
+  const { song, parts } = header.manifest
+  const ranges = containerPartRanges(header)
+  const backing = parts.find((part) => part.id === 'stem:instrumental')
+  const range = ranges.get('stem:instrumental')
+  if (backing === undefined || range === undefined) return 'no_backing'
+  // A download that broke off is shorter than its own header says.
+  if (range.end > file.size) return 'not_a_song'
+  const audio = (await readBytes(file, range.start, range.end)).buffer
+  const prepRange = ranges.get('prep')
+  const prep =
+    prepRange === undefined
+      ? null
+      : decodePrep(await readBytes(file, prepRange.start, prepRange.end))
+  const title = stripAudioExtension(song.title)
+  return {
+    id: song.fileHash,
+    title,
+    stage: stageSong({
+      title,
+      duration:
+        song.durationSec ??
+        (await durationOf(new Blob([audio], { type: backing.mime }))),
+      ...prepared(prep),
+    }),
+    audio,
+    mime: backing.mime,
+  }
+}

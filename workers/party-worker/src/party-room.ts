@@ -15,18 +15,22 @@ import { exampleSong } from './example-songs'
 import { WindowLimit } from './limits'
 import type { VideoLookup } from './oembed'
 import { lookupVideo } from './oembed'
-import type { Actor, Outcome, PartyState, SongMeta } from './party-core'
-import { addItem, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setPaused, singAgain, skip, songEnded, songFailed, toPublicState, touch, } from './party-core'
-import type { ClientMessage, ErrorCode, LogLine, Media, ServerMessage, } from './protocol'
+import type { Actor, Outcome, PartyState, Presence, SongMeta, } from './party-core'
+import { addItem, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setHeld, setPaused, singAgain, skip, songEnded, songFailed, toPublicState, touch, } from './party-core'
+import type { ClientMessage, ErrorCode, LogLine, Media, PhoneSongInfo, ServerMessage, } from './protocol'
+import { PARTY_LIMITS } from './protocol'
 import { parseYouTubeVideoId } from './youtube-id'
 
 type Attachment =
   | { role: 'pending' }
-  | { role: 'tv'; ready?: boolean }
-  | { role: 'guest'; guestId: string }
+  | { role: 'tv'; ready?: boolean; receives?: boolean }
+  /** songIds: the phone songs this page can send. */
+  | { role: 'guest'; guestId: string; songIds?: string[] }
 
 type Hello = Extract<ClientMessage, { t: 'hello' }>
-type Add = Extract<ClientMessage, { t: 'add' | 'addExample' }>
+type Add = Extract<ClientMessage, { t: 'add' | 'addExample' | 'addPhone' }>
+/** What the TV and a singer's phone say to each other through the room. */
+type Handoff = Extract<ClientMessage, { t: 'want' | 'signal' | 'retry' }>
 
 const STATE_KEY = 'party'
 /** A party nobody touched for this long is deleted. */
@@ -34,6 +38,13 @@ const IDLE_EXPIRY_MS = 6 * 60 * 60 * 1000
 /** After "End party", long enough for every screen to hear it. */
 const ENDED_GRACE_MS = 60 * 1000
 const MAX_FRAME_CHARS = 4096
+/** A connection offer lists every way to reach a device. */
+const MAX_SIGNAL_CHARS = 16 * 1024
+/** Phone songs one screen can say it has. */
+const MAX_SONG_IDS = 40
+/** A page's songs travel with its socket, which carries 2 KB at most. */
+const MAX_PAGE_SONGS = 12
+const SONG_ID = /^[\w:.-]{8,100}$/
 /** TV log lines kept for a host phone that joins late. */
 const TV_LOG_LINES = 120
 /** Messages from one screen. */
@@ -59,6 +70,14 @@ function sameToken(given: string, expected: string): boolean {
   return diff === 0
 }
 
+function songIdList(value: unknown, max: number): string[] {
+  if (!Array.isArray(value)) return []
+  const ids = value.filter(
+    (id): id is string => typeof id === 'string' && SONG_ID.test(id),
+  )
+  return [...new Set(ids)].slice(-max)
+}
+
 function readAttachment(ws: WebSocket): Attachment {
   return (
     (ws.deserializeAttachment() as Attachment | null) ?? { role: 'pending' }
@@ -81,6 +100,16 @@ function exampleMeta(songId: string): SongMeta | ErrorCode {
     title: song.title,
     by: `${song.artist} · ${song.license}`,
   }
+}
+
+function phoneMeta(value: unknown): SongMeta | ErrorCode {
+  const song = (value ?? {}) as Partial<PhoneSongInfo>
+  const id = text(song.id, 101)
+  const title = text(song.title, PARTY_LIMITS.maxTitleLength).trim()
+  if (!SONG_ID.test(id) || title === '') return 'bad_message'
+  const bytes = Number(song.bytes)
+  if (!(bytes > 0 && bytes <= PARTY_LIMITS.maxSongBytes)) return 'song_too_big'
+  return { media: { kind: 'phone', id }, title, by: '' }
 }
 
 export class PartyRoom extends DurableObject<PartyEnv> {
@@ -152,7 +181,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     ws: WebSocket,
     raw: string | ArrayBuffer,
   ): Promise<void> {
-    if (typeof raw !== 'string' || raw.length > MAX_FRAME_CHARS) {
+    if (typeof raw !== 'string' || raw.length > MAX_SIGNAL_CHARS) {
       this.sendError(ws, 'bad_message')
       return
     }
@@ -164,6 +193,10 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     try {
       msg = JSON.parse(raw) as ClientMessage
     } catch {
+      this.sendError(ws, 'bad_message')
+      return
+    }
+    if (msg.t !== 'signal' && raw.length > MAX_FRAME_CHARS) {
       this.sendError(ws, 'bad_message')
       return
     }
@@ -192,13 +225,23 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     }
     if (msg.t === 'ready') {
       // OK was pressed on this TV, so phones may say the song is on.
-      if (actor.kind === 'tv') {
-        ws.serializeAttachment({ role: 'tv', ready: true } satisfies Attachment)
+      const tv = readAttachment(ws)
+      if (tv.role === 'tv') {
+        ws.serializeAttachment({ ...tv, ready: true } satisfies Attachment)
         this.broadcast()
       }
       return
     }
-    if (msg.t === 'add' || msg.t === 'addExample') {
+    if (msg.t === 'want' || msg.t === 'signal' || msg.t === 'retry') {
+      this.handOff(ws, party, msg)
+      return
+    }
+    if (msg.t === 'have' && actor.kind === 'guest') {
+      this.pageHas(ws, songIdList(msg.songIds, MAX_PAGE_SONGS))
+      this.broadcast()
+      return
+    }
+    if (msg.t === 'add' || msg.t === 'addExample' || msg.t === 'addPhone') {
       await this.add(ws, party, actor, msg)
       return
     }
@@ -267,8 +310,56 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     }
   }
 
+  /** Notes on a phone's socket which songs it can send. */
+  private pageHas(ws: WebSocket, songIds: string[]): void {
+    const page = readAttachment(ws)
+    if (page.role === 'guest')
+      ws.serializeAttachment({ ...page, songIds } satisfies Attachment)
+  }
+
+  /** Passes a word between the TV and the phone that has a song, so the two
+   * can connect. The song itself goes straight from one to the other. */
+  private handOff(ws: WebSocket, party: PartyState, msg: Handoff): void {
+    const itemId = text(msg.itemId)
+    const item = [party.current, ...party.queue].find(
+      (candidate) => candidate?.id === itemId,
+    )
+    if (item === undefined || item === null || item.media.kind !== 'phone')
+      return
+    const songId = item.media.id
+    const from = readAttachment(ws)
+    const hasSong = (page: Attachment): boolean =>
+      page.role === 'guest' && page.songIds?.includes(songId) === true
+    if (from.role === 'tv' && msg.t !== 'retry') {
+      // One page: a guest with two open would answer twice.
+      const phone = this.ctx
+        .getWebSockets()
+        .find((socket) => hasSong(readAttachment(socket)))
+      if (phone === undefined) return
+      this.send(
+        phone,
+        msg.t === 'want'
+          ? { t: 'want', itemId, songId }
+          : { t: 'signal', itemId, sdp: text(msg.sdp, MAX_SIGNAL_CHARS) },
+      )
+    } else if (hasSong(from) && msg.t !== 'want') {
+      for (const socket of this.ctx.getWebSockets()) {
+        if (readAttachment(socket).role !== 'tv') continue
+        this.send(
+          socket,
+          msg.t === 'retry'
+            ? { t: 'retry', itemId }
+            : { t: 'signal', itemId, sdp: text(msg.sdp, MAX_SIGNAL_CHARS) },
+        )
+      }
+    }
+  }
+
   private apply(party: PartyState, actor: Actor, msg: ClientMessage): Outcome {
     switch (msg.t) {
+      case 'have':
+        setHeld(party, songIdList(msg.songIds, MAX_SONG_IDS))
+        return { ok: true }
       case 'remove':
         return removeItem(party, actor, text(msg.itemId))
       case 'playNext':
@@ -312,7 +403,12 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         ws.close(4401, 'Bad token')
         return
       }
-      attachment = { role: 'tv', ready: msg.ready === true }
+      attachment = {
+        role: 'tv',
+        ready: msg.ready === true,
+        receives: msg.receives === true,
+      }
+      setHeld(party, songIdList(msg.songIds, MAX_SONG_IDS))
     } else if (msg.role === 'guest') {
       const secret = text(msg.secret, 64)
       if (secret.length < 16) {
@@ -330,7 +426,11 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         ws.close(4403, 'Cannot join')
         return
       }
-      attachment = { role: 'guest', guestId: joined.guest.id }
+      attachment = {
+        role: 'guest',
+        guestId: joined.guest.id,
+        songIds: songIdList(msg.songIds, MAX_PAGE_SONGS),
+      }
     } else {
       this.sendError(ws, 'bad_message')
       return
@@ -379,6 +479,11 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       refuse(outcome.error)
       return
     }
+    if (song.media.kind === 'phone') {
+      const page = readAttachment(ws)
+      const before = page.role === 'guest' ? (page.songIds ?? []) : []
+      this.pageHas(ws, songIdList([...before, song.media.id], MAX_PAGE_SONGS))
+    }
     this.send(ws, { t: 'result', req, ok: true, title: song.title })
     touch(party, Date.now())
     await this.commit()
@@ -390,6 +495,12 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     msg: Add,
   ): Promise<SongMeta | ErrorCode> {
     if (msg.t === 'addExample') return exampleMeta(text(msg.songId))
+    if (msg.t === 'addPhone') {
+      const tvs = this.presence().tvs
+      if (tvs.length > 0 && !tvs.some((tv) => tv.receives === true))
+        return 'no_receiver'
+      return phoneMeta(msg.song)
+    }
     return this.youTubeSong(party, guestId, text(msg.text, 600))
   }
 
@@ -437,26 +548,35 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     this.broadcast()
   }
 
+  /** Who is connected right now, read from the open sockets. */
+  private presence(leaving?: WebSocket): Presence & {
+    sockets: WebSocket[]
+    tvs: Extract<Attachment, { role: 'tv' }>[]
+  } {
+    const sockets = this.ctx.getWebSockets().filter((ws) => ws !== leaving)
+    const pages = sockets.map(readAttachment)
+    const tvs = pages.filter((page) => page.role === 'tv')
+    const guests = pages.filter((page) => page.role === 'guest')
+    return {
+      sockets,
+      tvs,
+      tvOnline: tvs.length > 0,
+      tvReady: tvs.some((tv) => tv.ready === true),
+      tvReceives: tvs.some((tv) => tv.receives === true),
+      online: new Set(guests.map((page) => page.guestId)),
+      sendable: new Set(guests.flatMap((page) => page.songIds ?? [])),
+    }
+  }
+
   /** Sends the public state to every joined screen. */
   private broadcast(leaving?: WebSocket): void {
     const party = this.party
     if (party === null) return
-    const sockets = this.ctx.getWebSockets().filter((ws) => ws !== leaving)
-    let tvOnline = false
-    let tvReady = false
-    const online = new Set<string>()
-    for (const ws of sockets) {
-      const attachment = readAttachment(ws)
-      if (attachment.role === 'tv') {
-        tvOnline = true
-        if (attachment.ready === true) tvReady = true
-      } else if (attachment.role === 'guest') {
-        online.add(attachment.guestId)
-      }
-    }
+    const presence = this.presence(leaving)
+    const { sockets } = presence
     const message: ServerMessage = {
       t: 'state',
-      s: toPublicState(party, { tvOnline, tvReady, online }),
+      s: toPublicState(party, presence),
     }
     const frame = JSON.stringify(message)
     for (const ws of sockets) {

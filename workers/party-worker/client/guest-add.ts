@@ -7,13 +7,19 @@ import type { ClientMessage, Media, PublicState, ServerMessage, } from '../src/p
 import { ERROR_TEXT, sameMedia } from '../src/protocol'
 import { looksLikeLink, parseYouTubeVideoId } from '../src/youtube-id'
 import { byId, escapeHtml, setHtml } from './common'
+import { mySongIds, openSong } from './guest-songs'
 import { phone } from './guest-state'
 
 type Result = Extract<ServerMessage, { t: 'result' }>
-type AddMessage = Extract<ClientMessage, { t: 'add' | 'addExample' }>
+type AddMessage = Extract<
+  ClientMessage,
+  { t: 'add' | 'addExample' | 'addPhone' }
+>
 
 let nextReq = 1
 let pendingReq = 0
+/** A picked file is being read. */
+let reading = false
 
 function field(): HTMLInputElement {
   return byId<HTMLInputElement>('add-input')
@@ -134,11 +140,38 @@ function renderExamples(): void {
   setHtml('examples', rows.join(''))
 }
 
+/** A song file from this phone. The same file again is fine: that is how a
+ * song gets back after the page was closed. */
+function addFile(file: File): void {
+  if (reading || pendingReq !== 0) return
+  reading = true
+  setAddStatus('Reading the song…', false)
+  renderAdd()
+  void openSong(file).then((opened) => {
+    reading = false
+    if (typeof opened === 'string') setAddStatus(opened, true)
+    else if (isLive(phone.party, { kind: 'phone', id: opened.id })) {
+      phone.send({ t: 'have', songIds: mySongIds() })
+      setAddStatus(`“${opened.title}” is on its way to the TV.`, false)
+    } else ask((req) => ({ t: 'addPhone', song: opened, req }))
+    renderAdd()
+  })
+}
+
+function renderFileButton(): void {
+  const refused =
+    phone.party !== null && phone.party.tvOnline && !phone.party.tvReceives
+  byId<HTMLButtonElement>('pick-song').disabled =
+    refused || reading || pendingReq !== 0
+  byId('pick-refused').hidden = !refused
+}
+
 // ── Both ─────────────────────────────────────────────────────
 
 export function renderAdd(): void {
   renderAddButton()
   renderExamples()
+  renderFileButton()
 }
 
 function showSource(source: 'youtube' | 'ours'): void {
@@ -161,6 +194,14 @@ export function bindAdd(): void {
     const button = target === null ? null : target.closest('button[data-song]')
     const songId = button === null ? null : button.getAttribute('data-song')
     if (songId !== null) ask((req) => ({ t: 'addExample', songId, req }))
+  })
+  const file = byId<HTMLInputElement>('song-file')
+  byId('pick-song').addEventListener('click', () => file.click())
+  file.addEventListener('change', () => {
+    const picked = file.files === null ? null : file.files[0]
+    if (picked !== null && picked !== undefined) addFile(picked)
+    // The same file can be picked again.
+    file.value = ''
   })
   const input = field()
   input.addEventListener('input', () => {

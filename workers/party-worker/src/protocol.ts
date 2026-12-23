@@ -15,6 +15,9 @@ export const PARTY_LIMITS = {
   /** Songs the Played list keeps, newest first. */
   maxHistory: 20,
   maxNameLength: 24,
+  /** One song sent from a phone: an hour of the app's 192 kbps sound. */
+  maxSongBytes: 90 * 1024 * 1024,
+  maxTitleLength: 140,
 } as const
 
 export type ErrorCode =
@@ -26,6 +29,8 @@ export type ErrorCode =
   | 'duplicate'
   | 'bad_link'
   | 'no_song'
+  | 'song_too_big'
+  | 'no_receiver'
   | 'not_embeddable'
   | 'not_found'
   | 'not_allowed'
@@ -40,6 +45,9 @@ export type Media =
   | { kind: 'youtube'; id: string }
   /** One of our example songs (example-songs.ts), by its id. */
   | { kind: 'example'; id: string }
+  /** A song file on a guest's phone, by its fingerprint. The phone sends it
+   * straight to the TV; this server only introduces the two. */
+  | { kind: 'phone'; id: string }
 
 export function sameMedia(a: Media, b: Media): boolean {
   return a.kind === b.kind && a.id === b.id
@@ -53,7 +61,12 @@ export interface PublicItem {
   by: string
   guestId: string
   guestName: string
+  arrival: Arrival
 }
+
+/** 'here': the TV can play it. 'coming': a phone in the party has it and sends
+ * it when the TV asks. 'missing': no phone in the party has it right now. */
+export type Arrival = 'here' | 'coming' | 'missing'
 
 export interface PublicGuest {
   id: string
@@ -81,6 +94,8 @@ export interface PublicState {
   tvOnline: boolean
   /** A TV is online and someone pressed OK on it, so the current song really plays. */
   tvReady: boolean
+  /** The TV can take songs straight from phones. */
+  tvReceives: boolean
   /** Everyone who joined, in the order they came. */
   guests: PublicGuest[]
   current: PublicItem | null
@@ -99,20 +114,40 @@ export interface LogLine {
   text: string
 }
 
+/** What a phone says about a song it could send. */
+export interface PhoneSongInfo {
+  /** The song's fingerprint, the same for the same song on two phones. */
+  id: string
+  title: string
+  bytes: number
+}
+
 export type ClientMessage =
   /** ready: OK was already pressed on this page, so a reconnect stays ready. */
-  | { t: 'hello'; role: 'tv'; tvToken: string; ready?: boolean }
+  | {
+      t: 'hello'
+      role: 'tv'
+      tvToken: string
+      ready?: boolean
+      /** It can take songs from phones, and has these already. */
+      receives?: boolean
+      songIds?: string[]
+    }
   | {
       t: 'hello'
       role: 'guest'
       secret: string
       name: string
       hostToken?: string
+      /** Phone songs this page can send. */
+      songIds?: string[]
     }
   /** A YouTube link. */
   | { t: 'add'; text: string; req: number }
   /** An example song. */
   | { t: 'addExample'; songId: string; req: number }
+  /** A song on this phone. */
+  | { t: 'addPhone'; song: PhoneSongInfo; req: number }
   | { t: 'remove'; itemId: string }
   | { t: 'playNext'; itemId: string }
   /** Host: one place up (-1) or down (1) in the queue. */
@@ -131,6 +166,14 @@ export type ClientMessage =
   | { t: 'end' }
   /** TV only: someone pressed OK, so songs play from here on. */
   | { t: 'ready' }
+  /** The phone songs this screen has: a TV to play, a phone to send. */
+  | { t: 'have'; songIds: string[] }
+  /** TV only: the singer's phone may send this song. */
+  | { t: 'want'; itemId: string }
+  /** A singer's phone and the TV, finding each other for one song. */
+  | { t: 'signal'; itemId: string; sdp: string }
+  /** From the singer's phone, after the TV gave up on a song it sent. */
+  | { t: 'retry'; itemId: string }
   /** TV only: one line of its player log. */
   | { t: 'log'; text: string }
 
@@ -144,6 +187,10 @@ export type ServerMessage =
   | { t: 'result'; req: number; ok: true; title: string }
   | { t: 'result'; req: number; ok: false; error: ErrorCode }
   | { t: 'error'; error: ErrorCode }
+  /** To the singer's phone: the TV is ready for this song. */
+  | { t: 'want'; itemId: string; songId: string }
+  | { t: 'signal'; itemId: string; sdp: string }
+  | { t: 'retry'; itemId: string }
   /** TV player log lines, sent to host phones only. */
   | { t: 'log'; lines: LogLine[] }
 
@@ -157,6 +204,8 @@ export const ERROR_TEXT: Record<ErrorCode, string> = {
   duplicate: 'That song is already in the queue.',
   bad_link: 'That isn’t a YouTube link.',
   no_song: 'That song isn’t here any more. Reload the page.',
+  song_too_big: 'That song is too long to send to the TV.',
+  no_receiver: 'This TV can’t take songs from phones.',
   not_embeddable:
     'YouTube refused this video for other sites. Try another karaoke version.',
   not_found: 'Can’t find that video. It may be private or deleted.',

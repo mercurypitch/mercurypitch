@@ -88,3 +88,81 @@ export function waitScreen(tv, name) {
     { timeout: 10000 },
   )
 }
+
+/** A quiet 220 Hz tone as a WAV file. */
+export function tone(seconds, rate = 8000) {
+  const count = rate * seconds
+  const wav = Buffer.alloc(44 + count * 2)
+  wav.write('RIFF', 0)
+  wav.writeUInt32LE(36 + count * 2, 4)
+  wav.write('WAVEfmt ', 8)
+  wav.writeUInt32LE(16, 16)
+  wav.writeUInt16LE(1, 20)
+  wav.writeUInt16LE(1, 22)
+  wav.writeUInt32LE(rate, 24)
+  wav.writeUInt32LE(rate * 2, 28)
+  wav.writeUInt16LE(2, 32)
+  wav.writeUInt16LE(16, 34)
+  wav.write('data', 36)
+  wav.writeUInt32LE(count * 2, 40)
+  for (let n = 0; n < count; n += 1) {
+    const level = Math.sin((2 * Math.PI * 220 * n) / rate) * 3000
+    wav.writeInt16LE(Math.round(level), 44 + n * 2)
+  }
+  return wav
+}
+
+/** A song file as the app writes it: header, manifest, then the parts. The
+ * sound is a tone in a WAV, because Playwright's Chromium can't decode AAC. */
+export function songFile(name, seconds) {
+  const lines = [2, 6, 10, 14].map(
+    (at, n) => `[00:${String(at).padStart(2, '0')}.00]Line ${n + 1} of ${name}`,
+  )
+  const prep = {
+    version: 1,
+    lyrics: { text: lines.join('\n'), format: 'lrc', filename: 'made-up.lrc' },
+    transcription: null,
+    pitchAnalysis: {
+      mergedNotes: [],
+      pitchHistory: [],
+      segmentedNotes: [2, 6, 10, 14].map((at, n) => ({
+        midi: 57 + n * 2,
+        startSec: at,
+        endSec: at + 3,
+      })),
+    },
+    fingerprint: null,
+  }
+  const parts = [
+    ['stem:vocal', Buffer.alloc(2000, 1), 'audio/wav'],
+    ['stem:instrumental', tone(seconds, 44100), 'audio/wav'],
+    ['prep', Buffer.from(JSON.stringify(prep)), 'application/json'],
+  ]
+  const manifest = Buffer.from(
+    JSON.stringify({
+      format: 'mercurypitch-song',
+      version: 1,
+      song: {
+        fileHash: `made-up-${name}`,
+        title: `${name}.mp3`,
+        durationSec: seconds,
+        quality: 'portable-192',
+      },
+      parts: parts.map(([id, bytes, mime]) => ({
+        id,
+        bytes: bytes.length,
+        sha256: 'unchecked',
+        mime,
+      })),
+    }),
+  )
+  const head = Buffer.alloc(12)
+  head.write('MPSB', 0)
+  head.writeUInt32LE(1, 4)
+  head.writeUInt32LE(manifest.length, 8)
+  return {
+    name: `${name}.mpsong`,
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.concat([head, manifest, ...parts.map((part) => part[1])]),
+  }
+}

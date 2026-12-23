@@ -61,7 +61,10 @@
       <ul>
         <li>The party’s code.</li>
         <li>The name each guest types.</li>
-        <li>The songs added: title, link and who added them.</li>
+        <li>
+          The songs added: title, link and who added them. For a song file from
+          a phone, a fingerprint of the file instead of the link.
+        </li>
         <li>
           A random key for each phone and TV, so the party knows it again after
           a reload.
@@ -82,6 +85,17 @@
         Our server runs at Cloudflare, which sees the address a request comes
         from. We count requests per address for a minute to stop floods, and
         don’t store the address.
+      </p>
+      <h2>Songs from your phone</h2>
+      <p>
+        A song file you pick goes straight from your phone to the TV. The sound,
+        the lyrics and the notes never reach our server. The TV’s page keeps the
+        song until it is closed or needs the room for another.
+      </p>
+      <p>
+        To connect, the phone and the TV each ask a Cloudflare server which
+        network address they have. Our server passes these addresses from one to
+        the other and doesn’t store them.
       </p>
       <h2>YouTube</h2>
       <p>

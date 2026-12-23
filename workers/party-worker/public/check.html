@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <title>YouTube check: TV</title>
+    <title>TV check: Karaoke party</title>
     <style>
       * {
         box-sizing: border-box;
@@ -40,8 +40,12 @@
         font-size: 2.6vw;
         color: #f0bd78;
       }
+      h2 {
+        margin: 1.2vw 0 0.3vw;
+        font-size: 1.6vw;
+      }
       #status {
-        margin: 0 0 1.2vw;
+        margin: 0 0 0.6vw;
         color: #c9d1d9;
       }
       table {
@@ -57,7 +61,7 @@
       }
       th,
       td {
-        padding: 0.45vw 0.6vw;
+        padding: 0.35vw 0.6vw;
         border-bottom: 1px solid #21262d;
       }
       .mono {
@@ -104,8 +108,19 @@
   <body>
     <div class="wrap">
       <div class="main">
-        <h1>YouTube check</h1>
-        <p id="status">Loading YouTube</p>
+        <h1>TV check</h1>
+        <table>
+          <thead>
+            <tr>
+              <th>Our own songs</th>
+              <th>Result <span id="device-status" class="bad"></span></th>
+            </tr>
+          </thead>
+          <tbody id="device-rows"></tbody>
+        </table>
+        <audio id="check-audio"></audio>
+        <h2>YouTube</h2>
+        <p id="status">After our own songs</p>
         <table>
           <thead>
             <tr>
