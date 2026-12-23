@@ -12,14 +12,14 @@ pnpm test:party       # the rules, the room and its limits
 pnpm typecheck:party
 ```
 
-| Open                         | Where            | What it does                                                         |
-| ---------------------------- | ---------------- | -------------------------------------------------------------------- |
-| `/tv`                        | the TV's browser | Starts a party and shows its code. OK starts the first song.         |
-| the TV's QR, or `/P/<code>`  | guests' phones   | Name, then add songs. The first phone in hosts.                      |
-| `/H/<code>/<token>`          | a host's phone   | The same page, as a host. The TV shows this QR on ↓ in the lobby.    |
-| `/tv?debug=1`                | the TV's browser | Sends the player's state and the remote's keys to the hosts' phones. |
-| `/check?debug=1`             | the TV's browser | Plays a few karaoke uploads, muted, and lists what YouTube answered. |
-| `/tv?awake=0` · `/tv?full=0` | the TV's browser | Without the keep-awake clip · without asking for the whole screen.   |
+| Open                         | Where            | What it does                                                                                                                                                          |
+| ---------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/tv`                        | the TV's browser | Starts a party and shows its code. OK starts the first song.                                                                                                          |
+| the TV's QR, or `/P/<code>`  | guests' phones   | Name, then add songs. The first phone in hosts.                                                                                                                       |
+| `/H/<code>/<token>`          | a host's phone   | The same page, as a host. The TV shows this QR on ↓ in the lobby.                                                                                                     |
+| `/tv?debug=1`                | the TV's browser | Sends the player's state and the remote's keys to the hosts' phones.                                                                                                  |
+| `/check?debug=1`             | the TV's browser | Tries what our own songs need (sound from the web, sound from memory, a direct connection), then plays a few karaoke uploads, muted, and lists what YouTube answered. |
+| `/tv?awake=0` · `/tv?full=0` | the TV's browser | Without the keep-awake clip · without asking for the whole screen.                                                                                                    |
 
 The TV remote: OK starts, pauses and resumes. → twice skips. ↑ or ↓ fills the
 screen with the picture, and in the lobby shows the host code. A pointer's
@@ -43,7 +43,12 @@ click works on every button. A reloaded TV rejoins its party.
 - `stage/`: the app's own TV stage (`src/lib/tv-stage`) as a script the TV loads
   with the first song that needs it, and the converter that turns lyrics and
   notes into what it draws. The three example songs are written to
-  `public/build/songs/` at build time.
+  `public/build/songs/` at build time. `phone-songs.ts` reads a MercuryPitch
+  song file (`.mpsong`) on a phone and sends it.
+- A phone's song goes straight to the TV over a WebRTC data channel
+  (`client/song-link.ts`, `tv-receiver.ts`). The room only passes one offer and
+  one answer. There is no relay on purpose, so song audio never touches a
+  server.
 - `client/*.ts` is bundled by `build-client.mjs` into plain scripts for old TV
   browsers. Chromium 87 (LG 2022) and 68 (LG 2020) were tried on this PC.
 
@@ -55,6 +60,7 @@ With `pnpm dev:party` running:
 node workers/party-worker/scripts/tv-pills-check.mjs <out-dir> [width] [height] [noshots]
 node workers/party-worker/scripts/tv-played-check.mjs <out-dir>
 node workers/party-worker/scripts/tv-song-check.mjs <out-dir> [width] [height] [noshots]
+node workers/party-worker/scripts/phone-song-check.mjs [out-dir]
 ```
 
 They use a stand-in for YouTube's player, because YouTube refuses to play in an

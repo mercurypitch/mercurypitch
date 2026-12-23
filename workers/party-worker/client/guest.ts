@@ -11,6 +11,7 @@ import { ERROR_TEXT } from '../src/protocol'
 import type { PartyConnection } from './common'
 import { byId, connectParty, formatCode, randomHex, setText, store, } from './common'
 import { bindAdd, onAddResult, renderAdd, setAddStatus } from './guest-add'
+import { bindSongs, mySongIds, onAnswer, onWant } from './guest-songs'
 import { phone } from './guest-state'
 import { onPartyClick, renderParty } from './guest-view'
 
@@ -131,6 +132,7 @@ function onOpen(): void {
     secret: mySecret(),
     name: myName(),
     hostToken: hostToken === '' ? undefined : hostToken,
+    songIds: mySongIds(),
   })
 }
 
@@ -144,6 +146,8 @@ function onMessage(message: ServerMessage): void {
       showGone('The host ended the party. Thanks for singing.')
     else render()
   } else if (message.t === 'result') onAddResult(message)
+  else if (message.t === 'want') onWant(message.itemId, message.songId)
+  else if (message.t === 'signal') onAnswer(message.itemId, message.sdp)
   else if (message.t === 'error') onError(message.error)
   else if (message.t === 'log') addTvLog(message.lines)
 }
@@ -219,6 +223,7 @@ function bind(): void {
     saveName()
   })
   bindAdd()
+  bindSongs(render)
   byId('party').addEventListener('click', onPartyClick)
   byId('rename').addEventListener('click', () => {
     byId<HTMLInputElement>('name-input').value = myName()

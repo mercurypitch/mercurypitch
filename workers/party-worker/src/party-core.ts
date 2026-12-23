@@ -9,8 +9,11 @@
 // Fair order: every song gets a round. A guest's next song lands one round
 // after their latest queued or sung song, but never before the round on
 // stage, so a newcomer sings before someone else's third song.
+//
+// A song from a phone has to reach the TV first. Until it has, it keeps its
+// place and the first song behind it that can play goes on.
 
-import type { ErrorCode, Media, PublicItem, PublicState, SongEnd, } from './protocol'
+import type { Arrival, ErrorCode, Media, PublicItem, PublicState, SongEnd, } from './protocol'
 import { PARTY_LIMITS, sameMedia } from './protocol'
 
 export interface Guest {
@@ -52,6 +55,8 @@ export interface PartyState {
   guests: Guest[]
   queue: QueueItem[]
   current: QueueItem | null
+  /** Phone songs the TV has, by id. */
+  held: string[]
   /** Songs that left the stage, newest first, each once. */
   history: PlayedItem[]
   currentRound: number
@@ -96,6 +101,7 @@ export function createParty(
     guests: [],
     queue: [],
     current: null,
+    held: [],
     history: [],
     currentRound: 0,
     paused: false,
@@ -220,8 +226,12 @@ export function checkCanAdd(
   return OK
 }
 
-/** Puts the next song on stage, or clears the stage when nothing waits.
- * The song leaving the stage goes to the top of the Played list. */
+function isReady(state: PartyState, item: QueueItem): boolean {
+  return item.media.kind !== 'phone' || state.held.includes(item.media.id)
+}
+
+/** Puts the next song that can play on stage, or clears the stage when none
+ * can. The song leaving the stage goes to the top of the Played list. */
 export function advance(state: PartyState, ended?: SongEnd): void {
   const leaving = state.current
   if (leaving !== null && ended !== undefined) {
@@ -230,7 +240,8 @@ export function advance(state: PartyState, ended?: SongEnd): void {
       ...state.history.filter((item) => !sameMedia(item.media, leaving.media)),
     ].slice(0, PARTY_LIMITS.maxHistory)
   }
-  const next = state.queue.shift() ?? null
+  const at = state.queue.findIndex((item) => isReady(state, item))
+  const next = at === -1 ? null : (state.queue.splice(at, 1)[0] ?? null)
   state.current = next
   state.paused = false
   if (next === null) return
@@ -280,6 +291,19 @@ function enqueue(
   sortQueue(state)
   if (state.current === null) advance(state)
   return OK
+}
+
+/** The TV says which phone songs it has: one arrived, or it was reloaded and
+ * has none. A song on stage that is gone waits first in line for its return. */
+export function setHeld(state: PartyState, songIds: readonly string[]): void {
+  state.held = [...songIds]
+  const current = state.current
+  if (current !== null && !isReady(state, current)) {
+    state.current = null
+    state.queue.unshift(current)
+    pinFirst(state, 1)
+  }
+  if (state.current === null && state.status === 'open') advance(state)
 }
 
 export function removeItem(
@@ -418,7 +442,7 @@ export function songFailed(
   const why =
     item.media.kind === 'youtube'
       ? 'YouTube wouldn’t play it here'
-      : 'it didn’t load on this TV'
+      : 'it didn’t play on this TV'
   setNotice(state, `Skipped “${item.title}”: ${why} (error ${code}).`)
   advance(state, 'failed')
   return OK
@@ -437,8 +461,11 @@ export interface Presence {
   tvOnline: boolean
   /** A TV has had its OK press, so songs really play. */
   tvReady: boolean
+  tvReceives: boolean
   /** Guests whose phone is connected now, by id. */
   online: ReadonlySet<string>
+  /** Phone songs a connected phone can send now, by song id. */
+  sendable: ReadonlySet<string>
 }
 
 /** What every screen may see: no secrets, no tokens. */
@@ -447,6 +474,10 @@ export function toPublicState(
   presence: Presence,
 ): PublicState {
   const names = new Map(state.guests.map((g) => [g.id, g.name]))
+  const arrivalOf = (item: QueueItem): Arrival => {
+    if (isReady(state, item)) return 'here'
+    return presence.sendable.has(item.media.id) ? 'coming' : 'missing'
+  }
   const toPublic = (item: QueueItem): PublicItem => ({
     id: item.id,
     media: item.media,
@@ -454,12 +485,14 @@ export function toPublicState(
     by: item.by,
     guestId: item.guestId,
     guestName: names.get(item.guestId) ?? 'Guest',
+    arrival: arrivalOf(item),
   })
   return {
     code: state.code,
     status: state.status,
     tvOnline: presence.tvOnline,
     tvReady: presence.tvReady,
+    tvReceives: presence.tvReceives,
     guests: state.guests.map((g) => ({
       id: g.id,
       name: g.name,

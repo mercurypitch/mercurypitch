@@ -625,3 +625,56 @@ button.row:active {
   text-decoration: none;
   color: var(--ink-2);
 }
+
+/* ── A song from this phone ───────────────────────────────────── */
+
+.pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 8px;
+  margin-top: 12px;
+}
+.pick > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+/* The glyph sits beside the button; what it says takes a line of its own. */
+.info {
+  display: contents;
+}
+.info summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--ink-2);
+  cursor: pointer;
+  list-style: none;
+}
+.info summary::-webkit-details-marker {
+  display: none;
+}
+.info p {
+  flex-basis: 100%;
+  margin: 8px 0 0;
+  color: var(--ink-2);
+}
+.pick-refused {
+  margin: 8px 0 0;
+  color: var(--ink-2);
+}
+.trip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 0 10px 34px;
+  color: var(--ink-2);
+}
+.trip button {
+  flex: none;
+}

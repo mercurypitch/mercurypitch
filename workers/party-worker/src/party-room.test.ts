@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { openRoom } from './testing/fake-room'
+import { openRoom, TV_TOKEN } from './testing/fake-room'
 
 /** YouTube's title lookup answers for every video. */
 function answerLookups(): ReturnType<typeof vi.fn> {
@@ -51,6 +51,86 @@ describe('party room', () => {
       'playing',
     ])
     expect(guest.got('log')).toEqual([])
+  })
+})
+
+describe('a song from a phone', () => {
+  const song = { id: 'sha256-of-a-song', title: 'Ana’s song', bytes: 6e6 }
+
+  it('is announced, asked for and played, and never passes the room', async () => {
+    const party = await openRoom()
+    const tv = await party.tv()
+    const ana = await party.guest('Ana')
+    const ben = await party.guest('Ben')
+    await party.say(ana, { t: 'addPhone', song, req: 1 })
+    const waiting = tv.state().queue[0]
+    expect(waiting).toMatchObject({ title: song.title, arrival: 'coming' })
+    const itemId = waiting?.id ?? ''
+
+    await party.say(tv, { t: 'want', itemId })
+    expect(ana.got('want')).toEqual([{ t: 'want', itemId, songId: song.id }])
+    await party.say(ana, { t: 'signal', itemId, sdp: 'offer' })
+    await party.say(tv, { t: 'signal', itemId, sdp: 'answer' })
+    // Ben's phone has no such song: he hears nothing and can't cut in.
+    await party.say(ben, { t: 'signal', itemId, sdp: 'mine instead' })
+    expect(tv.got('signal').map((m) => m.sdp)).toEqual(['offer'])
+    expect(ana.got('signal').map((m) => m.sdp)).toEqual(['answer'])
+    expect(ben.got('want').length + ben.got('signal').length).toBe(0)
+
+    await party.say(tv, { t: 'have', songIds: [song.id] })
+    expect(tv.state().current).toMatchObject({ id: itemId, arrival: 'here' })
+  })
+
+  it('is missing while no phone has it, and comes back with the file', async () => {
+    const party = await openRoom()
+    const tv = await party.tv()
+    const ana = await party.guest('Ana')
+    await party.say(ana, { t: 'addPhone', song, req: 1 })
+    const arrival = () => tv.state().queue[0]?.arrival
+    // The page was reloaded: Ana is here, her song is not.
+    await party.say(ana, { t: 'have', songIds: [] })
+    expect(arrival()).toBe('missing')
+    await party.say(ana, { t: 'have', songIds: [song.id] })
+    expect(arrival()).toBe('coming')
+    const itemId = tv.state().queue[0]?.id ?? ''
+    await party.say(ana, { t: 'retry', itemId })
+    expect(tv.got('retry')).toEqual([{ t: 'retry', itemId }])
+  })
+
+  it('is refused when it is too long, has no name, or the TV can’t take it', async () => {
+    const party = await openRoom()
+    const ana = await party.guest('Ana')
+    await party.say(ana, {
+      t: 'addPhone',
+      song: { ...song, bytes: 9e8 },
+      req: 1,
+    })
+    await party.say(ana, {
+      t: 'addPhone',
+      song: { ...song, title: ' ' },
+      req: 2,
+    })
+    await party.say(party.open(), { t: 'addPhone', song, req: 3 })
+    const old = party.open()
+    await party.say(old, { t: 'hello', role: 'tv', tvToken: TV_TOKEN })
+    await party.say(ana, { t: 'addPhone', song, req: 4 })
+    expect(ana.got('result').map((m) => (m.ok ? 'ok' : m.error))).toEqual([
+      'song_too_big',
+      'bad_message',
+      'no_receiver',
+    ])
+  })
+
+  it('lets only a connection offer be longer than a message', async () => {
+    const party = await openRoom()
+    const tv = await party.tv()
+    const ana = await party.guest('Ana')
+    await party.say(ana, { t: 'addPhone', song, req: 1 })
+    const itemId = tv.state().queue[0]?.id ?? ''
+    await party.say(ana, { t: 'signal', itemId, sdp: 'x'.repeat(9000) })
+    expect(tv.got('signal')[0]?.sdp.length).toBe(9000)
+    await party.say(ana, { t: 'rename', name: 'x'.repeat(9000) })
+    expect(ana.got('error')).toEqual([{ t: 'error', error: 'bad_message' }])
   })
 })
 

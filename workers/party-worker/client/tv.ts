@@ -14,6 +14,7 @@ import type { PartyConnection } from './common'
 import { byId, connectParty } from './common'
 import { checkTypeface, fillScreen, heapLine, setKeepAwakeVideo, } from './tv-device'
 import type { PlayerEvents, StagePlayer } from './tv-player'
+import { createReceiver } from './tv-receiver'
 import type { RemoteAction } from './tv-remote'
 import { bindRemote, keepKeysOnPage } from './tv-remote'
 import type { TvSession } from './tv-session'
@@ -103,7 +104,15 @@ function eventsOf(self: () => StagePlayer): PlayerEvents {
 }
 
 const youtube = createYouTubePlayer(eventsOf(() => youtube))
-const songs = createSongPlayer(eventsOf(() => songs))
+const receiver = createReceiver({
+  send: (message) => connection?.send(message),
+  onChange: render,
+  onNote: probe,
+})
+const songs = createSongPlayer(
+  eventsOf(() => songs),
+  receiver,
+)
 
 function playerFor(item: PublicItem): StagePlayer {
   return item.media.kind === 'youtube' ? youtube : songs
@@ -157,7 +166,14 @@ function againItem(): PublicPlayed | null {
 function onOpen(): void {
   if (session === null) return
   const { tvToken } = session
-  connection?.send({ t: 'hello', role: 'tv', tvToken, ready: started })
+  connection?.send({
+    t: 'hello',
+    role: 'tv',
+    tvToken,
+    ready: started,
+    receives: receiver.receives,
+    songIds: receiver.songIds(),
+  })
 }
 
 function onMessage(message: ServerMessage): void {
@@ -167,8 +183,11 @@ function onMessage(message: ServerMessage): void {
     )
     return
   }
+  if (message.t === 'signal') receiver.onSignal(message.itemId, message.sdp)
+  if (message.t === 'retry') receiver.onRetry(message.itemId)
   if (message.t !== 'state') return
   party = message.s
+  receiver.follow(party)
   takeNotice()
   follow()
   render()
@@ -537,6 +556,7 @@ function render(): void {
     stuck,
     notice: notice(now),
     introLine: now === 'intro' ? introLine() : '',
+    arriving: receiver.progress,
   })
   if (keepAwakeWanted) setKeepAwakeVideo(now !== 'playing')
   syncWideEntry()

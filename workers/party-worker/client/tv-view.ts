@@ -42,9 +42,14 @@ export interface TvView {
   stuck: boolean
   notice: string
   introLine: string
+  /** How much of a phone's song is here, 0 to 1; null while none of it is. */
+  arriving(itemId: string): number | null
 }
 
 const QUEUE_ROWS = 8
+
+const ICON_PHONE =
+  '<svg class="on-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Still on the phone"><rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M12 18h.01" /></svg>'
 
 // ── Lobby ────────────────────────────────────────────────────
 
@@ -66,8 +71,19 @@ function joinTitle(view: TvView): string {
     : 'Scan to add songs'
 }
 
-/** The small line above the headline, before the first OK. */
+/** The stage is free, and the first song waiting is still on a phone. */
+function arrivalLine(view: TvView): string {
+  const next = view.party === null ? undefined : view.party.queue[0]
+  if (next === undefined) return ''
+  if (next.arrival === 'missing') return `Waiting for ${next.guestName}’s phone`
+  const share = view.arriving(next.id)
+  const percent = share === null ? '' : ` ${Math.round(share * 100)}%`
+  return `Getting ${next.guestName}’s song${percent}`
+}
+
+/** The small line above the headline. */
 function joinCount(view: TvView): string {
+  if (view.screen === 'idle') return arrivalLine(view)
   const waiting = view.screen === 'welcome' ? songsWaiting(view.party) : 0
   if (waiting === 0) return ''
   return waiting === 1 ? '1 song waiting' : `${waiting} songs waiting`
@@ -125,7 +141,7 @@ function nextHtml(queue: PublicItem[], shown: number): string {
     .map(
       (item, index) =>
         `<li${index === 0 ? ' class="is-first"' : ''}>` +
-        `<span class="who">${escapeHtml(item.guestName)}</span>` +
+        `<span class="who">${escapeHtml(item.guestName)}${item.arrival === 'here' ? '' : ICON_PHONE}</span>` +
         `<span class="what">${escapeHtml(displayTitle(item.title))}</span></li>`,
     )
     .join('')
@@ -142,7 +158,7 @@ let fittedFor = ''
 function renderNext(queue: PublicItem[]): void {
   const box = byId('next')
   // Measuring costs a TV a layout, so only when the rows or the room changed.
-  const fit = `${box.clientHeight} ${queue.map((item) => `${item.id}${item.guestName}`).join(' ')}`
+  const fit = `${box.clientHeight} ${queue.map((item) => `${item.id}${item.guestName}${item.arrival}`).join(' ')}`
   if (fit === fittedFor) return
   fittedFor = fit
   for (let shown = QUEUE_ROWS; shown > 0; shown -= 1) {

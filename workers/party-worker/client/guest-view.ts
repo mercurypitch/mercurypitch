@@ -9,6 +9,7 @@ import type { ClientMessage, PublicItem, PublicPlayed, PublicState, } from '../s
 import { sameMedia } from '../src/protocol'
 import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
+import { hasSong, isStranded, retry, tripText } from './guest-songs'
 import { isHost, isMine, phone } from './guest-state'
 
 const CONFIRM_MS = 3000
@@ -74,7 +75,9 @@ export function onPartyClick(event: Event): void {
   else if (act === 'open') {
     openRow = openRow === id ? null : id
     renderParty()
-  } else if (act === 'skip' && current !== null) {
+  } else if (act === 'retry') retry(id)
+  else if (act === 'pick') byId('pick-song').click()
+  else if (act === 'skip' && current !== null) {
     if (confirmTap(`skip:${current.id}`))
       phone.send({ t: 'skip', itemId: current.id })
   } else if (act === 'end' && confirmTap('end')) phone.send({ t: 'end' })
@@ -189,16 +192,34 @@ function songText(item: PublicItem, note: string): string {
   )
 }
 
+/** A song that isn't on the TV yet: what everyone sees beside the name. */
+function arrivalNote(item: PublicItem): string {
+  if (item.arrival === 'here' || isMine(item)) return ''
+  return item.arrival === 'coming' ? ' · On its way' : ' · Not here yet'
+}
+
+/** What only its singer sees: how far it is, or what to do about it. */
+function tripRow(item: PublicItem): string {
+  if (!isMine(item) || item.arrival === 'here') return ''
+  const id = escapeHtml(item.id)
+  let button = ''
+  if (item.arrival === 'missing' && !hasSong(item.media.id))
+    button = `<button type="button" data-act="pick" data-id="${id}">Pick it again</button>`
+  else if (isStranded(item))
+    button = `<button type="button" data-act="retry" data-id="${id}">Try again</button>`
+  return `<div class="trip"><span>${tripText(item)}</span>${button}</div>`
+}
+
 function queueRow(item: PublicItem, index: number, count: number): string {
   const mine = isMine(item)
-  const text = `<span class="pos">${index + 1}</span>${songText(item, '')}`
+  const text = `<span class="pos">${index + 1}</span>${songText(item, arrivalNote(item))}`
   const mayChange = mine || isHost()
   const isOpen = mayChange && openRow === item.id
   const row = mayChange
     ? `<button type="button" class="row" data-act="open" data-id="${escapeHtml(item.id)}" aria-expanded="${isOpen}">${text}${ICON_MORE}</button>`
     : `<div class="row">${text}</div>`
   return (
-    `<li class="item${mine ? ' is-mine' : ''}${isOpen ? ' is-open' : ''}">${row}` +
+    `<li class="item${mine ? ' is-mine' : ''}${isOpen ? ' is-open' : ''}">${row}${tripRow(item)}` +
     `${isOpen ? rowActions(item, index, count) : ''}</li>`
   )
 }
