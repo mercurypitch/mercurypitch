@@ -1870,9 +1870,13 @@
     grid-column: 1 / -1;
   }
 
+  /* Its foot is the window's too, where the home indicator sits: the
+     instrument keeps that inset, as the console beside it does. Without
+     it the tone pulses ran 2 px into a 21 px inset at 852x393. */
   .world {
     grid-row: 3;
     grid-column: 1;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   /* Its right edge is the window's, where a phone on its side has its

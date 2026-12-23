@@ -454,3 +454,20 @@ describe('the bench on a phone 320 px wide', () => {
     expect(bodyOf('.moveBefore, .moveAfter')).toMatch(/\swhite-space: nowrap;/u)
   })
 })
+
+describe('the drill room on a phone on its side', () => {
+  const side = rules(
+    rules(css(SHEETS.room)).find(
+      (rule) =>
+        rule.head === '@media (orientation: landscape) and (max-height: 500px)',
+    )?.body ?? '',
+  )
+  const bodyOf = (head: string): string =>
+    side.find((rule) => rule.head === head)?.body ?? ''
+
+  it("keeps the instrument above the home indicator's inset, as the console does", () => {
+    expect(bodyOf('.world')).toMatch(
+      /\spadding-bottom: env\(safe-area-inset-bottom, 0px\);/u,
+    )
+  })
+})
