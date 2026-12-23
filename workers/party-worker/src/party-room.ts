@@ -552,9 +552,10 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       const before = page.role === 'guest' ? (page.songIds ?? []) : []
       this.pageHas(ws, songIdList([...before, song.media.id], MAX_PAGE_SONGS))
     }
-    this.send(ws, { t: 'result', req, ok: true, title: song.title })
     touch(party, Date.now())
+    // The queue first: until a phone has it, the song could be asked for again.
     await this.commit()
+    this.send(ws, { t: 'result', req, ok: true, title: song.title })
   }
 
   private async findSong(
