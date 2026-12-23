@@ -10,4 +10,24 @@ class ViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(LyricsWindowPlugin())
         bridge?.registerPluginInstance(AudioOutputPlugin())
     }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        stayClearOfWindowControls()
+    }
+
+    // An iPad opens this iPhone app in a window, whose close, minimize and
+    // resize controls lie over the top left corner since iPadOS 26. That is
+    // where every pushed screen has Back. UIKit knows how far down they
+    // reach; the web view is told as it is told of a notch, through
+    // env(safe-area-inset-top). Read off the window, because the inset set
+    // here is not in the window's own, so it never adds up. On an iPhone the
+    // two are the same and nothing moves.
+    private func stayClearOfWindowControls() {
+        guard #available(iOS 26.0, *), let window = view.window else { return }
+        let below = max(0, window.edgeInsets(for: .safeArea(cornerAdaptation: .vertical)).top - window.safeAreaInsets.top)
+        if additionalSafeAreaInsets.top != below {
+            additionalSafeAreaInsets.top = below
+        }
+    }
 }
