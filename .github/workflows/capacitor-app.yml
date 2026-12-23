@@ -201,6 +201,15 @@ on:
         required: false
         type: string
         default: ''
+      verify-release-bundle:
+        description: >-
+          Optional shell run once Gradle has packed the Android release, to
+          read the finished bundle back: what the libraries merged into the
+          manifest and the code is in no source file. Reads $RELEASE_AAB, the
+          .aab. Empty means no check.
+        required: false
+        type: string
+        default: ''
       fetch-assets:
         description: >-
           Optional shell run in each job before its first web build, to fetch
@@ -779,6 +788,18 @@ jobs:
           bash "$GITHUB_WORKSPACE/.github/scripts/run-with-optional-profile-argument.sh" \
             "$profile_argument" ./gradlew -Dorg.gradle.jvmargs=-Xmx3072m \
             bundleRelease assembleRelease --no-daemon --stacktrace
+
+      # On every run as well, not only a release: what an updated library adds
+      # to the app shows on main, before anybody tags it.
+      - name: Verify the finished bundle
+        if: inputs.verify-release-bundle != ''
+        shell: bash
+        env:
+          VERIFY_RELEASE_BUNDLE: ${{ inputs.verify-release-bundle }}
+        run: |
+          set -euo pipefail
+          export RELEASE_AAB="$APP_DIR/android/app/build/outputs/bundle/release/app-release.aab"
+          bash -euo pipefail -c "$VERIFY_RELEASE_BUNDLE"
 
       # Every run, not only a release: the release bundle is built on pull
       # requests too, so this is where a size regression is cheapest to see.
