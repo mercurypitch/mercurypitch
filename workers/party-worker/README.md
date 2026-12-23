@@ -73,15 +73,17 @@ and the voiceprint the app keeps in that browser.
   the singer's pitch as a ring of stars (`voice-print.ts`, `voice-corona.ts`),
   fireworks (`fireworks.ts`, `sky-sparks.ts`, `sky-glows.ts`) and the app's
   voiceprint portraits (`sky-faces.ts`), which the sparks pass behind.
-  `score-show.ts` says what goes up for which score. A TV that can't keep up
-  gets fewer sparks.
+  `score-show.ts` says what goes up for which score, and where: clear of
+  everybody's hair and hands. A TV that can't keep up gets fewer sparks.
 - `stage/legend-faces.ts` picks the portraits: the singer's own first, if this
   phone's browser holds a voiceprint made in the app (`own-voiceprint.ts`).
   `scripts/melt-faces.mjs` gets them ready in every build, with two small files
-  for each from `scripts/faces/`. Its first lines say how those were made; a new
-  portrait works without them. The orb's glass, ring and liquid are drawn by
-  `scripts/draw-orb.mjs`; run that by hand after changing it, and commit what it
-  writes to `public/party/orb/`.
+  for each from `scripts/faces/`. Its first lines say how those were made. A new
+  portrait works without them, but needs its line in `HEADS` there: where the
+  hair, the eyes and the chin are. `melt-faces.test.mjs` fails until it has one,
+  and when a shell would open too close to somebody.
+- The orb's glass, ring and liquid are drawn by `scripts/draw-orb.mjs`; run that
+  by hand after changing it, and commit what it writes to `public/party/orb/`.
 - `client/*.ts` is bundled by `build-client.mjs` into plain scripts for old TV
   browsers. Chromium 87 (LG 2022) and 68 (LG 2020) were tried on this PC.
 
