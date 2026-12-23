@@ -6,7 +6,8 @@
 // (guitar-room.messages.ts) and are read on every frame, so the frame after
 // a change of language has none of them in plain English: the line in the
 // middle while a run counts in, is paused or has ended, the score under it,
-// and the judgments, those still flying from the frame before as well.
+// and the judgments, those still flying from the frame before as well. The
+// combo and the score in the corner are numbers alone, in its own marks.
 
 import { cleanup, render } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -69,5 +70,23 @@ describe('the falling-tab canvas in the pseudo-language', () => {
       after.length,
       after.filter((text) => holdsPlain(text)),
     ]).toEqual([english, english.length, []])
+  })
+
+  it('writes the numbers of a long run in the marks of the language shown', () => {
+    const run = { score: () => 1_240_000, combo: () => 12_400 }
+    const numbers = (['playing', 'finished'] as const).map((state) => {
+      setAppLocale('en')
+      const over = { ...run, gameState: () => state }
+      const { unmount } = render(() => (
+        <GuitarFretboardCanvas {...tabAt(over)} />
+      ))
+      setAppLocale('en-XA')
+      const drawn = canvas.frame().map((run) => run.text)
+      unmount()
+      return drawn.filter((text) => /\d{2}/u.test(text))
+    })
+
+    expect(numbers.flat().filter((text) => holdsPlain(text, ['x']))).toEqual([])
+    expect(numbers.map((drawn) => drawn.length)).toEqual([2, 3])
   })
 })

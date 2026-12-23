@@ -242,7 +242,7 @@ describe('the Guitar page in the pseudo-language', () => {
   })
 
   it('says nothing in plain English over a finished run', () => {
-    const root = page(finishedRun(9240, 100, 37))
+    const root = page(finishedRun(1_145_760, 12_400, 10_370))
 
     expect(changed(root.querySelector('.fn-score-corner')!)).toEqual([7, 7, []])
   })

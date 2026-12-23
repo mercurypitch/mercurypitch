@@ -9,6 +9,7 @@
 
 import type { Accessor, JSX } from 'solid-js'
 import { For } from 'solid-js'
+import { formatPlain } from '@/lib/i18n/format'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
 import { GUITAR_TOOLS } from './guitar-tools.messages'
 
@@ -85,7 +86,9 @@ export function GuitarSignalFlow(props: GuitarSignalFlowProps) {
         eyebrow={GUITAR_TOOLS.scoring}
         value={
           props.combo() > 0
-            ? GUITAR_TOOLS.combo(props.combo())
+            ? GUITAR_TOOLS.combo(props.combo(), {
+                n: formatPlain(props.combo()),
+              })
             : GUITAR_TOOLS.ready
         }
         active={props.isPlaying()}

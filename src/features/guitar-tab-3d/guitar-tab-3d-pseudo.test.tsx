@@ -10,7 +10,8 @@
 // name and keys, and the marks beside a bent string, for which the canvas
 // has to be painted again.
 //
-// What still reads as it did is named: the song, and the dial's three axes.
+// What still reads as it did is named: the song, a bar with its beat ("1.1"),
+// and the dial's three axes.
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -42,7 +43,9 @@ import type { Tab3DControls } from './ui/Tab3DHud'
 import { Tab3DHud } from './ui/Tab3DHud'
 import { Tab3DInputMonitor } from './ui/Tab3DInputMonitor'
 
-const NAMES = ['Canon in D']
+/** The first beat of the first bar, no number of its own. */
+const BAR_BEAT = '1.1'
+const NAMES = ['Canon in D', BAR_BEAT]
 
 function hud(over: Partial<Tab3DControls> = {}): HTMLElement {
   return render(() => <Tab3DHud controls={controlsAt(over)} />).container
@@ -91,7 +94,7 @@ describe('the 3D tab view in the pseudo-language', () => {
   it('names a scale the library starts with in the language shown', () => {
     const root = hud({ songName: () => 'Chromatic Scale (8 beats)' })
 
-    expect(turned(root)).toEqual([42, 42, []])
+    expect(turned(root, [BAR_BEAT])).toEqual([42, 42, []])
   })
 
   it('says nothing in plain English while a tab without a name plays', () => {
@@ -99,9 +102,11 @@ describe('the 3D tab view in the pseudo-language', () => {
       gameState: () => 'playing',
       songName: () => '',
       detectedMidi: () => 64,
+      score: () => 1_240_000,
+      combo: () => 12_400,
     })
 
-    expect(turned(root)).toEqual([48, 48, []])
+    expect(turned(root, [BAR_BEAT])).toEqual([48, 48, []])
   })
 
   it.each([false, true])(
@@ -119,8 +124,9 @@ describe('the 3D tab view in the pseudo-language', () => {
     (percent) => {
       const root = hud({
         gameState: () => 'finished',
-        score: () => percent * 100,
-        totalNotes: () => 100,
+        score: () => percent * 12_400,
+        totalNotes: () => 12_400,
+        maxCombo: () => 10_370,
         recentScores: () => [percent, 72],
       })
 

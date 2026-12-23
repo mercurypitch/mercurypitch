@@ -34,6 +34,7 @@ import { useLibraryMelodySelection } from '@/features/practice/useLibraryMelodyS
 import { TAB_GUITAR } from '@/features/tabs/constants'
 import type { InstrumentType } from '@/lib/audio-engine'
 import { neckPlaces } from '@/lib/guitar/neck-places'
+import { formatFixed, formatPlain, percentSign } from '@/lib/i18n/format'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { defaultScoreTrack, isPitchedMidiSongTrack } from '@/lib/midi-song'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
@@ -106,7 +107,9 @@ function melodyToGuitarItems(items: MelodyItem[]): GuitarSongLoadData[] {
 
 /** "Score: 340", the number a text of its own beside its label. */
 const scoreLine = (score: number): JSX.Element =>
-  withSlots(GUITAR_MODES.score(slots('score')), { score: () => score })
+  withSlots(GUITAR_MODES.score(slots('score')), {
+    score: () => formatPlain(score),
+  })
 
 /** "Streak: 12", the same way. */
 const streakLine = (n: number): JSX.Element =>
@@ -720,7 +723,8 @@ export function GuitarPage(props: GuitarPageProps) {
                     {streakLine(earTraining.streak())}
                   </span>
                   <span class="gp-ear-accuracy">
-                    {Math.round(earTraining.accuracy() * 100)}%
+                    {Math.round(earTraining.accuracy() * 100)}
+                    {percentSign()}
                   </span>
                   {earTraining.feedback() && (
                     <span
@@ -940,10 +944,14 @@ export function GuitarPage(props: GuitarPageProps) {
                       : transcriptionTrainer.phase() === 'loaded'
                         ? GUITAR_MODES.pressPlay
                         : GUITAR_MODES.time({
-                            time: transcriptionTrainer.currentTime().toFixed(1),
-                            duration: transcriptionTrainer
-                              .duration()
-                              .toFixed(1),
+                            time: formatFixed(
+                              transcriptionTrainer.currentTime(),
+                              1,
+                            ),
+                            duration: formatFixed(
+                              transcriptionTrainer.duration(),
+                              1,
+                            ),
                           })}
                   </span>
                 </div>
@@ -1002,7 +1010,7 @@ export function GuitarPage(props: GuitarPageProps) {
                   <label class="gp-tt-speed-label" for={speedId}>
                     {withSlots(GUITAR_MODES.speed(slots('rate')), {
                       rate: () =>
-                        transcriptionTrainer.playbackRate().toFixed(2),
+                        formatFixed(transcriptionTrainer.playbackRate(), 2),
                     })}
                   </label>
                   <input
@@ -1045,7 +1053,7 @@ export function GuitarPage(props: GuitarPageProps) {
           <div class="gp-aj-right">
             <span class="gp-aj-density">
               {withSlots(GUITAR_MODES.density(slots('density')), {
-                density: () => adaptiveJam.userNoteDensity().toFixed(1),
+                density: () => formatFixed(adaptiveJam.userNoteDensity(), 1),
               })}
             </span>
             <div class="gp-aj-history">
@@ -1307,7 +1315,10 @@ export function GuitarPage(props: GuitarPageProps) {
             return (
               <div class="fn-score-corner" aria-label={RUN_SCORE.name}>
                 <span class="fn-score-corner-title">{RUN_SCORE.complete}</span>
-                <span class="fn-score-corner-pct">{pct()}%</span>
+                <span class="fn-score-corner-pct">
+                  {pct()}
+                  {percentSign()}
+                </span>
                 <span class="fn-score-corner-grade">{runGrade(pct())}</span>
                 <span class="fn-score-corner-detail">
                   {runFacts(guitar.totalNotes(), guitar.maxCombo())}

@@ -110,6 +110,7 @@ const STATES: [line: string, over: GuitarOver, names?: string[]][] = [
       targetMidiClass: () => 6,
       roundActive: () => true,
       timeLeft: () => 12,
+      score: () => 12_400,
     }),
   ],
   ['Difficulty', practicing('earTraining', { feedback: () => 'correct' })],
@@ -120,7 +121,13 @@ const STATES: [line: string, over: GuitarOver, names?: string[]][] = [
     'Your turn! Play the melody',
     practicing('melodyTranscription', { phase: () => 'listening' }),
   ],
-  ['Feedback', practicing('melodyTranscription', { phase: () => 'feedback' })],
+  [
+    'Feedback',
+    practicing('melodyTranscription', {
+      phase: () => 'feedback',
+      score: () => 12_400,
+    }),
+  ],
   ['Ready', practicing('callResponse')],
   [
     'Listen to the call...',
@@ -138,7 +145,13 @@ const STATES: [line: string, over: GuitarOver, names?: string[]][] = [
     'Improvise your reply!',
     practicing('callResponse', { phase: () => 'responseImprov' }),
   ],
-  ['Round feedback', practicing('callResponse', { phase: () => 'feedback' })],
+  [
+    'Round feedback',
+    practicing('callResponse', {
+      phase: () => 'feedback',
+      totalScore: () => 12_400,
+    }),
+  ],
   ['E Position', practicing('cagedTrainer')],
   ['I-V-vi-IV', practicing('chordProgression'), ['I-V-vi-IV']],
   [

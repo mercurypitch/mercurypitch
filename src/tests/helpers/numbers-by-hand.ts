@@ -15,20 +15,12 @@
 // It imports nothing: every test file of both suites loads it.
 
 /** What moves the numbers of the screens a walk opens, where nothing has yet. */
-const GUITAR = "the Guitar's numbers: phase 6, numbers part 2"
 const KARAOKE = "Karaoke's numbers: phase 6, numbers part 2"
 const SETTINGS = "Settings' numbers: phase 6, numbers part 2"
 const SYNC = 'the sync of two devices: phase 6, numbers part 2'
 
 /** The test files, from the repository's root, and what each still shows. */
 export const NUMBERS_BY_HAND: Readonly<Record<string, string | undefined>> = {
-  // "1.00×", the tuner's "82.4" and "+7.9¢", "0.0 n/s", a run's "92%". The
-  // 3D view's "1.1" is a bar and its beat, which stays as it is.
-  'src/components/guitar/guitar-tools-pseudo.test.tsx': GUITAR,
-  'src/features/guitar-tab-3d/guitar-tab-3d-pseudo.test.tsx': GUITAR,
-  'src/pages/guitar-modes-pseudo.test.tsx': GUITAR,
-  'src/pages/guitar-page-pseudo.test.tsx': GUITAR,
-
   // A score's "88%", "Processing 40%", "4.0 MB of 9.5 MB".
   'src/components/__tests__/hosted-mixer-pseudo.test.tsx': KARAOKE,
   'src/components/__tests__/karaoke-score-pseudo.test.tsx': KARAOKE,
