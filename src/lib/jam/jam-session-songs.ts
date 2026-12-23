@@ -16,24 +16,16 @@ import { getStemBlobUrl } from '@/db/services/uvr-service'
 import type { DemoSongManifest } from '@/features/karaoke-night/demo-song'
 import { demoLyricsText } from '@/features/karaoke-night/demo-song'
 import { isExampleSession } from '@/features/karaoke-night/examples-library'
-import type { EditableNote } from '@/features/stem-mixer/pitch-edit-model'
-import { applyEditLayer, emptyEditLayer, isEditLayerEmpty, } from '@/features/stem-mixer/pitch-edit-model'
-import type { JamNotesSource, JamSong } from '@/lib/jam/jam-song'
+import { stripAudioExtension } from '@/lib/audio-file-name'
+import type { JamSong } from '@/lib/jam/jam-song'
+import type { JamLyricChoice, JamSongGuide } from '@/lib/jam/jam-song-record'
+import { lyricChoicesOf, NO_GUIDE, openingLines, songGuideOf, } from '@/lib/jam/jam-song-record'
 import { demoSongToJamSong, exampleSongId, lrcTextToSongLines, sessionToJamSong, } from '@/lib/jam/jam-song-sources'
 import type { JamSongNote, LyricsLineTiming } from '@/lib/jam/types'
-import type { LyricsVersionKind } from '@/lib/lyrics-versions'
-import { sortVersions, VERSION_LABELS } from '@/lib/lyrics-versions'
-
-/** One set of words a room could sing, out of a session's history. */
-export interface JamLyricChoice {
-  kind: LyricsVersionKind
-  label: string
-  lines: LyricsLineTiming[]
-  /** The one the mixer last had selected. */
-  active: boolean
-}
-import { stripAudioExtension } from '@/lib/audio-file-name'
 import type { UvrSession } from '@/stores/uvr-store'
+
+// The pure half lives beside this; every existing import keeps working.
+export type { JamLyricChoice, JamSongGuide }
 
 /**
  * Sessions worth offering.
@@ -48,54 +40,13 @@ export function jammableSessions(
   return sessions.filter((s) => s.status === 'completed')
 }
 
-/**
- * Every set of words this session has, that a room could actually sing.
- *
- * A session accumulates versions -- the imported LRC, the one you fixed by
- * hand, an auto-sync pass -- and they are not equally good. LRCLib's line
- * timings are routinely a couple of seconds out, so the hand-corrected
- * version is usually the one worth singing to, and the room had no way to
- * ask for it: it took whatever `text` happened to hold.
- *
- * Versions with no usable timings are dropped rather than listed. Offering
- * a choice that turns the lyric column into a static wall is offering a
- * dead end.
- */
+/** Every set of words this session has, that a room could actually sing. */
 export async function sessionLyricChoices(
   sessionId: string,
 ): Promise<JamLyricChoice[]> {
   try {
     const lyrics = await loadLyricsFromDb(sessionId)
-    if (lyrics === null) return []
-    const versions = lyrics.versions ?? []
-    const choices: JamLyricChoice[] = []
-    for (const v of sortVersions(versions)) {
-      // The version's own word ends first: a text saved inside the app
-      // carries no tag, and the map beside it is where the marks live.
-      const lines = lrcTextToSongLines(v.text, v.wordEndTimings)
-      if (lines.length === 0) continue
-      choices.push({
-        kind: v.kind,
-        label: VERSION_LABELS[v.kind],
-        lines,
-        active: lyrics.activeVersionKind === v.kind,
-      })
-    }
-    if (choices.length > 0) return choices
-    // No version history: an older session, or one whose lyrics were saved
-    // before versions existed. The single stored text is still a choice.
-    if (lyrics.format !== 'lrc') return []
-    const lines = lrcTextToSongLines(lyrics.text)
-    return lines.length === 0
-      ? []
-      : [
-          {
-            kind: 'imported',
-            label: VERSION_LABELS.imported,
-            lines,
-            active: true,
-          },
-        ]
+    return lyrics === null ? [] : lyricChoicesOf(lyrics)
   } catch {
     return []
   }
@@ -112,43 +63,21 @@ export async function sessionLyricChoices(
 export async function sessionSongLines(
   sessionId: string,
 ): Promise<LyricsLineTiming[]> {
-  // The active version wins over the raw `text` field: the room should
-  // open on the words you last chose in the mixer, not on whichever
-  // import happened to be written last.
-  const choices = await sessionLyricChoices(sessionId)
-  if (choices.length === 0) return []
-  return (choices.find((c) => c.active) ?? choices[0])?.lines ?? []
+  return openingLines(await sessionLyricChoices(sessionId))
 }
 
 /**
  * The vocal line as target notes, or none.
  *
- * Prefers segmentedNotes with the stored edit layer applied -- the same
- * melody Karaoke Night draws. segmentedNotes is the edit mode's BASE, and
- * the layer is where every note the user moved, retuned or deleted by hand
- * lives; mergedNotes is the raw merge, which has none of that. Reading
- * mergedNotes meant a room sang against a line its owner had already
- * corrected, and the comment here used to claim the opposite.
- *
- * mergedNotes stays as the fallback for a record that has no segmentation
- * -- an analysis from before edit mode existed. Absent when the session
- * was never analysed at all, which is legal: the room falls back to lyrics
- * and your own trail, which is still a karaoke machine.
+ * Absent when the session was never analysed at all, which is legal: the
+ * room falls back to lyrics and your own trail, which is still a karaoke
+ * machine.
  */
 export async function sessionSongNotes(
   sessionId: string,
 ): Promise<JamSongNote[]> {
   return (await sessionSongGuide(sessionId)).notes
 }
-
-/** A session's target line, and where it came from. */
-export interface JamSongGuide {
-  notes: JamSongNote[]
-  /** Null when there is no line at all. */
-  from: JamNotesSource | null
-}
-
-const NO_GUIDE: JamSongGuide = { notes: [], from: null }
 
 /**
  * The same notes as `sessionSongNotes`, with their provenance.
@@ -165,33 +94,7 @@ export async function sessionSongGuide(
 ): Promise<JamSongGuide> {
   try {
     const data = await loadPitchAnalysisFromDb(sessionId)
-    if (data === null) return NO_GUIDE
-    const segmented = data.segmentedNotes ?? []
-    if (segmented.length > 0) {
-      // EditableNote's beat fields carry SECONDS here, exactly as the
-      // mixer's own controller seeds them -- the edit layer was recorded
-      // in the same units it is replayed in.
-      const base: EditableNote[] = segmented.map((n, i) => ({
-        id: `base-${i}`,
-        startBeat: n.startSec,
-        endBeat: n.endSec,
-        midi: n.midi,
-      }))
-      const layer = data.editLayer ?? emptyEditLayer()
-      const notes = applyEditLayer(base, layer).map((n) => ({
-        midi: n.midi,
-        startSec: n.startBeat,
-        endSec: n.endBeat,
-      }))
-      if (notes.length === 0) return NO_GUIDE
-      return { notes, from: isEditLayerEmpty(layer) ? 'saved' : 'edited' }
-    }
-    const merged = data.mergedNotes.map((n) => ({
-      midi: n.midi,
-      startSec: n.startSec,
-      endSec: n.endSec,
-    }))
-    return merged.length === 0 ? NO_GUIDE : { notes: merged, from: 'raw' }
+    return data === null ? NO_GUIDE : songGuideOf(data)
   } catch {
     // Same rule as lyrics: a nicety must not cost you the song.
     return NO_GUIDE
