@@ -114,12 +114,14 @@ const EN = {
   // It was told that a song was coming, and reads that none will.
   stoppedPreparing: 'The other device stopped preparing that song.',
   stoppedBeforeReady: 'The other device stopped before the song was ready.',
-  // It turned the song down, and only the sending device reads why. "This
-  // device" is the receiving one: its app is too old for the song.
-  unreadable: 'This device could not read the song. It may need an app update.',
+  // Its app is too old for the song. Read on both.
+  unreadable:
+    'The receiving device could not read the song. It may need an app update.',
+  // Only the sending device reads this one.
   busy: 'The other device is still busy with the previous song.',
-  // It could not keep the song. All of these are read on both, and "this
-  // device" is the receiving one. {quota} is all that the browser lets the
+  // It could not keep the song. "This device" is the receiving one, which
+  // reads these; the sending one reads `noRoomThere` above, or one of the
+  // two at the end of this group. {quota} is all that the browser lets the
   // app keep there.
   noRoomHere:
     'This device has about {free} free for the app (out of {quota}), and the song needs {needs}.',
@@ -156,6 +158,13 @@ const EN = {
   // What had been saved of a song that failed could not all be taken away
   // again.
   notRolledBack: 'The failed import could not be completely rolled back.',
+  // What the sending device says of the lines above: the other one filled up
+  // while the song arrived, or could not save it for another reason, which
+  // it says on its own screen.
+  ranOutThere:
+    'The other device ran out of room for this song. Free some space over there and try again.',
+  notSavedThere:
+    'The other device could not save this song. Its own screen says why.',
 
   // ── The two devices, whatever the song ──
   left: 'The other device left.',

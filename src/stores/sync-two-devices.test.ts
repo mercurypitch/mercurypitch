@@ -243,7 +243,10 @@ interface Flow {
   readonly meanwhile?: (devices: { from: Device; to: Device }) => void
   /** The frame that one device tells the other with. */
   readonly told: Frame & { readonly reason?: string }
-  /** What each says of it: the sender, then the receiver. */
+  /**
+   * What each says of it: the sender, then the receiver. None says "this
+   * device" of the other.
+   */
   readonly says: readonly [Line | null, Line | null]
   /** The device that found out: 0 is the sender, 1 the receiver. */
   readonly found: 0 | 1
@@ -255,16 +258,31 @@ const NO_ROOM = line(
   'This device has about {free} free for the app (out of {quota}), and the song needs {needs}.',
   { free: '50 B', quota: '20.0 MB', needs: '100 B' },
 )
+/** The same, as the sending device says it: of the other one. */
+const NO_ROOM_THERE = line(
+  '{device} has about {free} free and this song needs {needs}.',
+  { device: line('Computer'), free: '50 B', needs: '100 B' },
+)
+const RAN_OUT = line(
+  'There is no room on this device for the vocal part. This device allows {quota} for the app and {used} is already used. Free some space, or remove a song you no longer need, and try again.',
+  { quota: '20.0 MB', used: '19.0 MB' },
+)
+const RAN_OUT_THERE = line(
+  'The other device ran out of room for this song. Free some space over there and try again.',
+)
 const TOO_BIG = line(
   '{device} has about {free} free and this song needs {needs}.',
   { device: line('Computer'), free: '10.0 MB', needs: '12.5 MB' },
 )
 const NO_STEMS = line('That song has no stored stems to send.')
 const NO_AUDIO = line('The bundle carried no audio this device could keep.')
+const NOT_SAVED_THERE = line(
+  'The other device could not save this song. Its own screen says why.',
+)
 const BROKEN = line('The stem:vocal part did not arrive intact.')
 const CLOSED = line('The sync session was closed.')
 const UNREADABLE = line(
-  'This device could not read the song. It may need an app update.',
+  'The receiving device could not read the song. It may need an app update.',
 )
 const STOPPED_PREPARING = line('The other device stopped preparing that song.')
 const TRANSFER_UNFINISHED = line('The transfer did not finish.')
@@ -288,7 +306,7 @@ const FLOWS: readonly (readonly [string, Flow])[] = [
         message: NO_ROOM.en,
         why: { code: 'noRoomHere', free: 50, quota: 20 * MB, needs: 100 },
       },
-      says: [NO_ROOM, NO_ROOM],
+      says: [NO_ROOM_THERE, NO_ROOM],
       found: 1,
       general: line('The other device would not accept the song.'),
     },
@@ -340,7 +358,34 @@ const FLOWS: readonly (readonly [string, Flow])[] = [
         message: NO_AUDIO.en,
         why: { code: 'noAudio' },
       },
-      says: [NO_AUDIO, NO_AUDIO],
+      says: [NOT_SAVED_THERE, NO_AUDIO],
+      found: 1,
+      general: IMPORT_UNFINISHED,
+    },
+  ],
+  [
+    'a device that fills up while the song arrives',
+    {
+      arrange: () =>
+        song.keep.mockRejectedValue(
+          because(RAN_OUT.en, {
+            code: 'noRoomForPart',
+            part: 'stem:vocal',
+            quota: 20 * MB,
+            used: 19 * MB,
+          }),
+        ),
+      told: {
+        type: 'sync-failed',
+        message: RAN_OUT.en,
+        why: {
+          code: 'noRoomForPart',
+          part: 'stem:vocal',
+          quota: 20 * MB,
+          used: 19 * MB,
+        },
+      },
+      says: [RAN_OUT_THERE, RAN_OUT],
       found: 1,
       general: IMPORT_UNFINISHED,
     },
@@ -394,8 +439,7 @@ const FLOWS: readonly (readonly [string, Flow])[] = [
         message: UNREADABLE.en,
         why: { code: 'unreadable' },
       },
-      // The receiver never took it, and has nothing to say.
-      says: [UNREADABLE, null],
+      says: [UNREADABLE, UNREADABLE],
       found: 1,
       general: IMPORT_UNFINISHED,
     },
@@ -499,10 +543,15 @@ describe.each(FLOWS)('%s', (_name, flow) => {
         mine === 0 ? [locale, 'en'] : ['en', locale],
       )
 
-      // The older one draws the sentence, in English as it came.
+      // The older one draws the sentence, in English as it came, or as it
+      // wrote it where it found the reason itself.
       const theirs = flow.says[1 - mine]
       if (theirs !== null) {
-        expect(devices[1 - mine].row()).toEqual(failed(theirs, 'en'))
+        expect(devices[1 - mine].row()).toEqual([
+          'Ghosts.mp3',
+          'failed',
+          flow.found === mine ? flow.told.message : theirs.en,
+        ])
       }
       // The new one says what it found out itself, and of what it was told
       // only what is true of it all.
@@ -606,7 +655,7 @@ describe('the two devices themselves', () => {
     expect(from.notices()).toEqual([
       pseudoLocalize('“{title}” did not make it across: {why}')
         .replace('{title}', 'Ghosts.mp3')
-        .replace('{why}', NO_AUDIO['en-XA']),
+        .replace('{why}', NOT_SAVED_THERE['en-XA']),
     ])
     expect(to.notices()).toEqual([
       `“Ghosts.mp3” did not arrive intact: ${NO_AUDIO.en}`,

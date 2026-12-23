@@ -101,6 +101,10 @@ export const MESSAGES = registerCatalog('i18n:sync-reason.es', {
   notRecorded: 'No se han podido guardar los datos de la canción recibida.',
   notRolledBack:
     'La importación no se ha completado, y parte de lo que se guardó no se ha podido borrar.',
+  ranOutThere:
+    'El otro dispositivo se ha quedado sin espacio para esta canción. Libera espacio allí y vuelve a intentarlo.',
+  notSavedThere:
+    'El otro dispositivo no ha podido guardar esta canción. En su pantalla dice por qué.',
 
   // ── The two devices, whatever the song ──
   left: 'El otro dispositivo ha salido de la sesión.',

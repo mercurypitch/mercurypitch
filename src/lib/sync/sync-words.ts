@@ -241,6 +241,35 @@ export function failureFrom(
 }
 
 /**
+ * A failure that the device a song goes to found out, as the one that sends
+ * it says it. The sentence that came speaks of its own device as "this
+ * device", which is the wrong one here. So where there is no room, the line
+ * names the other device; where a part would not go in, the details stay on
+ * that device's screen, where they can be acted on.
+ */
+export function saidOfTheOther(
+  failure: SyncFailure,
+  device?: SyncDevice,
+): SyncFailure {
+  const { why } = failure
+  switch (why.code) {
+    case 'noRoomHere': {
+      const { free, needs } = why
+      return syncFailure({ code: 'noRoomThere', device, free, needs })
+    }
+    // Without numbers: the browser there had said that it would fit.
+    case 'noRoomForPart':
+      return syncFailure('ranOutThere')
+    case 'partNotSaved':
+    case 'noAudio':
+    case 'notReadableBack':
+      return syncFailure('notSavedThere')
+    default:
+      return failure
+  }
+}
+
+/**
  * A failure as a frame says it: the English, and its code where the code
  * says the same. An error of the browser's own has none, and goes as it is.
  */

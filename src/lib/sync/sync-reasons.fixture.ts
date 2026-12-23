@@ -43,6 +43,8 @@ const PLAIN_CODES = [
   'notReadableBack',
   'notRecorded',
   'notRolledBack',
+  'ranOutThere',
+  'notSavedThere',
   'left',
   'sessionClosed',
   'sessionEnded',

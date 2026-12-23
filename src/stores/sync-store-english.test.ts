@@ -505,7 +505,7 @@ describe('a song the other device sends, word for word', () => {
     ).toEqual([
       [
         'hash-9',
-        'This device could not read the song. It may need an app update.',
+        'The receiving device could not read the song. It may need an app update.',
       ],
     ])
     expect(row()).toBeNull()

@@ -17,7 +17,7 @@ import { encodeStemToAac, StemEncodeAbortedError, StemEncodeUnsupportedError, } 
 import { PortablePartCorruptError } from '@/lib/portable/portable-bundle'
 import { SYNC_REASON_ENGLISH } from '@/lib/sync/sync-reason.messages'
 import { SYNC_REASONS } from '@/lib/sync/sync-reasons.fixture'
-import { failureFrom, failureOnWire, syncFailure, syncFailureLine, SyncReasonError, syncTitle, } from '@/lib/sync/sync-words'
+import { failureFrom, failureOnWire, saidOfTheOther, syncFailure, syncFailureLine, SyncReasonError, syncTitle, } from '@/lib/sync/sync-words'
 import { holdsPlain } from '@/tests/helpers/plain-letters'
 
 // An encoder that runs to its end and hands back nothing.
@@ -179,6 +179,50 @@ describe('a device in another language', () => {
     setAppLocale('en')
     expect(syncFailureLine(failure)).toBe('The other device left.')
     expect(syncFailureLine({})).toBe('')
+  })
+})
+
+describe('what the other device found out, said here', () => {
+  it.each([
+    [
+      'its room, by its name',
+      { code: 'noRoomHere', free: 50, quota: 16 * MB, needs: 100 },
+      TV,
+      'TV has about 50 B free and this song needs 100 B.',
+    ],
+    [
+      'its room, where it gave no name',
+      { code: 'noRoomHere', free: 50, quota: 16 * MB, needs: 100 },
+      undefined,
+      'That device has about 50 B free and this song needs 100 B.',
+    ],
+    [
+      'that it filled up, without the numbers that said it would fit',
+      { code: 'noRoomForPart', part: 'stem:vocal', quota: 9 * MB, used: MB },
+      TV,
+      'The other device ran out of room for this song. Free some space over there and try again.',
+    ],
+  ] as const)('%s', (_name, reason, device, english) => {
+    const said = saidOfTheOther(syncFailure(reason), device)
+    expect(syncFailureLine(said)).toBe(english)
+    const elsewhere = withLocale('en-XA', () => syncFailureLine(said))
+    expect(holdsPlain(elsewhere, ['B']), elsewhere).toBe(false)
+  })
+
+  it('never calls the other one "this device"', () => {
+    // These two are the sending device's own, and no other tells it them.
+    const own = ['notOnDevice', 'songGone']
+    const wrong = SYNC_REASONS.filter(({ code }) => !own.includes(code))
+      .map((reason) => saidOfTheOther(syncFailure(reason), TV).message)
+      .filter((line) => /this device/iu.test(line))
+    expect(wrong).toEqual([])
+  })
+
+  it('leaves alone what is true of both, and what came without a code', () => {
+    const broken = syncFailure({ code: 'partNotIntact', part: 'prep' })
+    expect(saidOfTheOther(broken, TV)).toBe(broken)
+    const sentence = failureFrom({ message: 'Disk error' }, 'importUnfinished')
+    expect(saidOfTheOther(sentence, TV)).toBe(sentence)
   })
 })
 
