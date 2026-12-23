@@ -36,7 +36,7 @@ import { VOICEPRINT_ASK_COPY } from './voiceprint-ask.messages'
 export function accountPromises(): readonly string[] {
   const noun = deviceNoun()
   return [
-    ACCOUNT.promiseHistory(noun),
+    ACCOUNT.promiseHistory,
     ACCOUNT.promiseNext(noun),
     ACCOUNT.promiseLost(noun),
   ]
