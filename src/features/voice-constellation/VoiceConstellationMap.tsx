@@ -24,6 +24,7 @@ import { WEBSITE_URL } from '@/lib/legal-links'
 import type { VoiceTypeBandId } from '@/lib/mirror/legend-catalog'
 import { VOICE_LEGENDS, VOICE_TYPE_BANDS } from '@/lib/mirror/legend-catalog'
 import type { VoiceConstellationLegend } from '@/lib/mirror/voice-constellation'
+import { LEGEND_PORTRAITS } from '@/lib/native-build'
 import { useFocusTrap } from '@/lib/use-focus-trap'
 import { VOICE_NAMES } from '@/lib/voice-names.messages'
 import type { HistoryMode, VoiceConstellationController, } from './useVoiceConstellation'
@@ -526,16 +527,19 @@ export function VoiceConstellationBody(props: VoiceConstellationPartProps) {
         </section>
       </Show>
 
-      <div class={styles.publicCta}>
-        <div>
-          <p class={styles.eyebrow}>{CONSTELLATION.galleryEyebrow}</p>
-          <h2>{CONSTELLATION.gallery}</h2>
-          <p>{CONSTELLATION.galleryText}</p>
+      {/* A build without the portraits does not send anyone to them either. */}
+      <Show when={LEGEND_PORTRAITS}>
+        <div class={styles.publicCta}>
+          <div>
+            <p class={styles.eyebrow}>{CONSTELLATION.galleryEyebrow}</p>
+            <h2>{CONSTELLATION.gallery}</h2>
+            <p>{CONSTELLATION.galleryText}</p>
+          </div>
+          <a href={VOICE_LEGENDS_URL} target="_blank" rel="noreferrer">
+            {CONSTELLATION.galleryLink}
+          </a>
         </div>
-        <a href={VOICE_LEGENDS_URL} target="_blank" rel="noreferrer">
-          {CONSTELLATION.galleryLink}
-        </a>
-      </div>
+      </Show>
 
       <p class={styles.privacyNote}>{CONSTELLATION.privacy}</p>
     </>

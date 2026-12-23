@@ -24,6 +24,9 @@ vi.mock('@/db/services/user-service', () => ({ authVersion: () => 0 }))
 
 import { LegendCaricature, LEGENDS, legendThumbSrc, legendTierSrc, } from '@/features/mirror/LegendCaricature'
 import { renderSummaryCard } from '@/features/mirror/shared-voiceprint-card'
+import { useVoiceConstellation } from '@/features/voice-constellation/useVoiceConstellation'
+import { CONSTELLATION } from '@/features/voice-constellation/voice-constellation.messages'
+import { VOICE_LEGENDS_URL, VoiceConstellationPage, } from '@/features/voice-constellation/VoiceConstellationMap'
 import { VoiceConstellationSurface } from '@/features/voice-constellation/VoiceConstellationSurface'
 
 const NAMES = Object.keys(LEGENDS)
@@ -109,5 +112,22 @@ describe('a build without the portraits', () => {
     )
     expect(detail.querySelector('img')).toBeNull()
     expect(document.body.innerHTML).not.toContain('/legends/')
+  })
+
+  it('does not send the singer to the gallery of portraits on the website', async () => {
+    mocks.listVoiceprints.mockResolvedValue([
+      voiceprint('now', 'Freddie Mercury', '2026-08-05T10:00:00.000Z'),
+    ])
+    // The page alone, as the app draws it (ConstellationScreen.tsx).
+    render(() => {
+      const state = useVoiceConstellation()
+      return <VoiceConstellationPage state={state} />
+    })
+    await screen.findByRole('button', {
+      name: 'Open Freddie Mercury portrait details',
+    })
+
+    expect(screen.queryByText(CONSTELLATION.gallery)).toBeNull()
+    expect(document.querySelector(`a[href="${VOICE_LEGENDS_URL}"]`)).toBeNull()
   })
 })
