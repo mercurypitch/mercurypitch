@@ -1,6 +1,6 @@
 // Store-shot bundle — the app's own build, presented the way the store build is.
 //
-// Three things, each at the store build's value rather than a dev build's,
+// Four things, each at the store build's value rather than a dev build's,
 // forced here whatever the process asks of the app's config:
 //
 //   - the release channel, which comes with the production worker alone,
@@ -8,6 +8,10 @@
 //   - every switch at its value in the store column of store-contents.mjs,
 //     the table a store binary is built from and nothing else, and the
 //     languages of that column;
+//   - a store key, which is no key: with it the app looks for a store, and
+//     the one shot that needs a price answers for it (stand-in-store.ts).
+//     Everywhere else a browser is not a phone, so nothing is for sale;
+//
 //   - no portable console, so no Developer tile in the More sheet and no
 //     console panel over the rail (api-base.mjs `portableConsoleFor`; the
 //     tracked `.env` turns it on for every build but the store binary).
@@ -25,6 +29,7 @@ import { offersLanguageChoice } from '../../../scripts/vite-i18n-languages.mjs'
 // app's config and with scripts/assert-bundle.mjs.
 import { shippedLocales, SWITCHES } from '../store-contents.mjs'
 import appConfig from '../vite.config'
+import { STAND_IN_STORE_KEY } from './stand-in-store'
 
 const outDir =
   process.env.MERCURYPITCH_SHOTS_BUILD_DIR ??
@@ -41,6 +46,8 @@ export default defineConfig(async (environment: ConfigEnv) => {
         ),
       ),
       'import.meta.env.VITE_PORTABLE_CONSOLE': JSON.stringify('false'),
+      'import.meta.env.VITE_REVENUECAT_IOS_KEY':
+        JSON.stringify(STAND_IN_STORE_KEY),
       __SHIPPED_LOCALES__: JSON.stringify(shippedLocales('store', false)),
       __LANGUAGE_CHOICE__: JSON.stringify(
         offersLanguageChoice(shippedLocales('store', false)),
