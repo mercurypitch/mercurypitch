@@ -108,6 +108,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # The one file the guard reads: the store listing, whose Apple ID the
+      # store binary's update screen opens the App Store at.
+      - name: Check out the store listing
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: src/lib/store-listings.ts
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - name: Production only on a tag, with the store contents
         shell: bash
         env:
@@ -116,6 +124,7 @@ jobs:
           OFF: ${{ inputs.off || '' }}
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
+          STORE_LISTINGS: src/lib/store-listings.ts
         run: |
           set -euo pipefail
           # off is the one input typed by hand, and the build writes it into
@@ -138,6 +147,14 @@ jobs:
           fi
           if [[ "$API_TARGET" == "production" && -n "${OFF:-}" ]]; then
             echo "::error::api-target=production builds the store binary, and a store binary carries the store column of apps/mercurypitch/store-contents.mjs and nothing else. This dispatch turns off $OFF. Leave off empty, or change the table through a pull request."
+            exit 1
+          fi
+          # A store binary's update screen opens the App Store at the app's
+          # Apple ID. Without one the iOS screen can only say where to update,
+          # so no production build starts until the listing has it. The PR
+          # gate's store-shaped builds ship nowhere and do not come here.
+          if [[ "$API_TARGET" == "production" ]] && ! grep -Eq "appleId: '[0-9]+'" "${STORE_LISTINGS:-}" 2>/dev/null; then
+            echo "::error::api-target=production builds the store binary, whose update screen opens the App Store at the app's Apple ID, and appStore.appleId in src/lib/store-listings.ts is empty. Fill it with the number App Store Connect shows under App Information, Apple ID, then dispatch again."
             exit 1
           fi
           echo "api-target $API_TARGET, contents $CONTENTS${OFF:+ less $OFF}, on the $REF_TYPE '$REF_NAME'"
