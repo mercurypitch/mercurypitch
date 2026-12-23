@@ -1,5 +1,5 @@
 // ============================================================
-// Verse score: the number, the best line, and whose voice it was
+// Verse score: the number and the best line, for a singer and nobody else
 // ============================================================
 
 import { describe, expect, it } from 'vitest'
@@ -42,7 +42,7 @@ describe('scoreVerse', () => {
       // The next verse: not this one's.
       ...verdicts(40, 90, OFF),
     ]
-    expect(scoreVerse(points, LINES, 10, 30)).toEqual({
+    expect(scoreVerse(points, LINES, 10, 30, 0)).toEqual({
       heard: 'singer',
       accuracyPct: 50,
       bestLine: { text: 'I will keep you safe', accuracyPct: 100 },
@@ -50,15 +50,15 @@ describe('scoreVerse', () => {
   })
 
   it('says nothing about a verse nobody sang', () => {
-    expect(scoreVerse(verdicts(10, 59, ON_NOTE), LINES, 10, 30)).toEqual({
+    expect(scoreVerse(verdicts(10, 59, ON_NOTE), LINES, 10, 30, 0)).toEqual({
       heard: 'little',
     })
-    expect(scoreVerse([], LINES, 10, 30)).toEqual({ heard: 'little' })
+    expect(scoreVerse([], LINES, 10, 30, 0)).toEqual({ heard: 'little' })
   })
 
   it('names no best line when only one was sung long enough', () => {
     const points = [...verdicts(10, 60, ON_NOTE), ...verdicts(15, 14, OFF)]
-    expect(scoreVerse(points, LINES, 10, 30)).toMatchObject({
+    expect(scoreVerse(points, LINES, 10, 30, 0)).toMatchObject({
       heard: 'singer',
       bestLine: null,
     })
@@ -66,7 +66,7 @@ describe('scoreVerse', () => {
 
   it('names no best line that is no better than the verse', () => {
     const points = [...verdicts(10, 60, ON_NOTE), ...verdicts(15, 60, ON_NOTE)]
-    expect(scoreVerse(points, LINES, 10, 30)).toMatchObject({
+    expect(scoreVerse(points, LINES, 10, 30, 0)).toMatchObject({
       accuracyPct: 100,
       bestLine: null,
     })
@@ -74,33 +74,31 @@ describe('scoreVerse', () => {
 
   it('counts a rest as part of the line before it', () => {
     const points = [...verdicts(10, 60, OFF), ...verdicts(20.5, 30, ON_NOTE)]
-    expect(scoreVerse(points, LINES, 10, 30)).toMatchObject({
+    expect(scoreVerse(points, LINES, 10, 30, 0)).toMatchObject({
       bestLine: { text: 'I will keep you safe', accuracyPct: 100 },
     })
   })
 })
 
 describe('the song itself, heard from the speakers', () => {
+  // Half of what is on the note is dead on, and a fifth is off it altogether.
+  const song = verdicts(10, 100, [3, -4, 12, -22, 1, 31, -8, 17, 240, -180])
+
   it('is no singer, however well it sings', () => {
-    const song = verdicts(10, 100, [3, -4, 1, 14, -6, 2, 8, -18, 5, 220])
-    expect(scoreVerse(song, LINES, 10, 30)).toEqual({ heard: 'song' })
+    expect(scoreVerse(song, LINES, 10, 30, 0.6)).toEqual({ heard: 'song' })
   })
 
-  it('is not taken for a very good singer', () => {
-    // Half of what they sing lies within 10 cents.
-    const singer = verdicts(10, 100, [3, -14, 8, 21, -9, -28, 2, 17, -6, 33])
-    expect(scoreVerse(singer, LINES, 10, 30)).toMatchObject({
+  it('is told by its rests from somebody in headphones', () => {
+    expect(scoreVerse(song, LINES, 10, 30, 0)).toMatchObject({
       heard: 'singer',
-      accuracyPct: 100,
+      accuracyPct: 80,
     })
   })
 
-  it('is not read into a singer who is mostly off', () => {
-    // A few hits, close ones, among a hundred misses.
-    const singer = [...verdicts(10, 100, OFF), ...verdicts(15, 20, [2, -3])]
-    expect(scoreVerse(singer, LINES, 10, 30)).toMatchObject({
+  it('is looked for in the verse alone', () => {
+    const points = [...verdicts(10, 100, ON_NOTE), ...verdicts(40, 400, [2])]
+    expect(scoreVerse(points, LINES, 10, 30, 0.6)).toMatchObject({
       heard: 'singer',
-      accuracyPct: 17,
     })
   })
 })

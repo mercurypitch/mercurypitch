@@ -70,6 +70,8 @@ export interface StageRunDeps {
     /** Judges the run between two moments at the delay that fits it best. */
     settleDelay: (fromSec: number, toSec: number) => void
     comparisonData: Accessor<ComparisonPoint[]>
+    /** The share of the song's rests in which the microphone hears a note. */
+    restsHeard: () => number
     clearComparisonData: () => void
     computeScore: () => MicScore
   }
@@ -102,7 +104,13 @@ export function createStageRun(deps: StageRunDeps): StageRun {
 
     score: (fromSec, toSec) => {
       deps.mic.settleDelay(fromSec, toSec)
-      return scoreVerse(deps.mic.comparisonData(), deps.lines(), fromSec, toSec)
+      return scoreVerse(
+        deps.mic.comparisonData(),
+        deps.lines(),
+        fromSec,
+        toSec,
+        deps.mic.restsHeard(),
+      )
     },
     hold: () => asPlaybackCause('verse', deps.audio.handleFadeOut),
     playFrom: (sec) => {

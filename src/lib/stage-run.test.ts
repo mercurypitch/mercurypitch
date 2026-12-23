@@ -21,7 +21,9 @@ const SCORE = {
 let dispose = (): void => undefined
 afterEach(() => dispose())
 
-function mixer() {
+/** A mixer whose singer is off by these cents in turn, and whose microphone
+    hears this share of the song's rests. */
+function mixer(cents = [120, 30, 30], rests = 0) {
   const did: string[] = []
   const [state, setState] = createSignal<KaraokeVoiceCaptureState>('recording')
   const [points, setPoints] = createSignal<ComparisonPoint[]>([])
@@ -48,12 +50,13 @@ function mixer() {
               time: from + i / 30,
               vocalNote: 'A4',
               micNote: 'A4',
-              centsOff: i % 3 === 0 ? 120 : 30,
-              inTolerance: i % 3 !== 0,
+              centsOff: cents[i % cents.length],
+              inTolerance: Math.abs(cents[i % cents.length]) <= 50,
             })),
           )
         },
         comparisonData: points,
+        restsHeard: () => rests,
         clearComparisonData: () => did.push('clear'),
         computeScore: () => SCORE,
       },
@@ -81,6 +84,11 @@ describe('createStageRun', () => {
       bestLine: null,
     })
     expect(did).toEqual(['settle 10-30'])
+  })
+
+  it('has no score for the song itself, heard in its rests as well', () => {
+    const song = [3, -4, 12, -22, 1, 31, -8, 17, 240, -180]
+    expect(mixer(song, 0.6).run.score(10, 30)).toEqual({ heard: 'song' })
   })
 
   it('holds the song and plays it on, and the log says who did', () => {

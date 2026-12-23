@@ -42,6 +42,11 @@ export interface HeardRun {
   rejudge: (delaySec: number) => ComparisonPoint[]
   /** How late the microphone runs, from what was sung in [from, to]. */
   fitDelay: (from: number, to: number) => number
+  /**
+   * The share of the song's rests in which the microphone heard a note: none
+   * with headphones on, and the band's where the song plays from speakers.
+   */
+  restsHeard: () => number
   noteStats: () => NoteStats
   reset: () => void
 }
@@ -58,6 +63,12 @@ const BETTER = 1.03
 /** A long song at thirty frames a second; the oldest go first past it. */
 const MAX_FRAMES = 12_000
 const DROP_AT_ONCE = 1_000
+/** A rest starts this long after the song's last note, for a singer who holds
+    it, and ends this long before the next, for one who comes in early. */
+const AFTER_NOTE_SEC = 1
+const BEFORE_NOTE_SEC = 0.5
+/** Frames of rest it takes to say what is heard in them: a second. */
+const ENOUGH_REST = 30
 /** Song times are sums of floats: a frame this close counts as reached. */
 const CLOSE_SEC = 1e-6
 
@@ -136,6 +147,34 @@ export function createHeardRun(options: CompareEngineOptions = {}): HeardRun {
           best = { delay, count }
       }
       return best.delay
+    },
+
+    restsHeard() {
+      let rests = 0
+      let heard = 0
+      let rest: HeardFrame[] = []
+      const close = (until: number): void => {
+        for (const { time, mic } of rest) {
+          if (time > until - BEFORE_NOTE_SEC) break
+          rests++
+          if (mic > 0) heard++
+        }
+        rest = []
+      }
+      let quietSince = -Infinity
+      frames.forEach((frame, index) => {
+        const before = frames[index - 1]?.time ?? frame.time
+        const jumped =
+          frame.time < before || frame.time > before + BEFORE_NOTE_SEC
+        if (frame.ref > 0 || jumped) {
+          close(jumped ? before : frame.time)
+          quietSince = frame.time
+        } else if (frame.time - quietSince >= AFTER_NOTE_SEC) {
+          rest.push(frame)
+        }
+      })
+      close(Infinity)
+      return rests < ENOUGH_REST ? 0 : heard / rests
     },
 
     noteStats: () => engine.noteStats(),
