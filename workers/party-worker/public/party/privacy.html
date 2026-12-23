@@ -66,6 +66,9 @@
           phone, a fingerprint of its file instead of the link.
         </li>
         <li>
+          For a song sung into a phone, the share of its notes that were hit.
+        </li>
+        <li>
           A random key for each phone and TV, so the party knows it again after
           a reload.
         </li>
@@ -101,6 +104,18 @@
         To connect, the phone and the TV each ask a Cloudflare server which
         network address they have. Our server passes these addresses from one to
         the other and doesn’t store them.
+      </p>
+      <h2>Singing into your phone</h2>
+      <p>
+        When you tap “Sing into this phone”, this page listens until your song
+        is over or you turn the microphone off. The phone works out the pitch
+        you sing and sends only that, straight to the TV. No sound leaves the
+        phone and none is recorded.
+      </p>
+      <p>
+        Our server gets one number when the song ends: the share of the notes
+        you hit. It stays with the song in the Played list, where everyone at
+        the party sees it.
       </p>
       <h2>YouTube</h2>
       <p>

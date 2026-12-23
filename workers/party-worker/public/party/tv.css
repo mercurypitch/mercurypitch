@@ -195,6 +195,7 @@ p {
 #loading,
 #join,
 #intro,
+#score,
 #ended,
 #fatal {
   display: none;
@@ -204,7 +205,8 @@ p {
 .screen-ended #ended,
 .screen-welcome #join,
 .screen-idle #join,
-.screen-intro #intro {
+.screen-intro #intro,
+.screen-score #score {
   display: flex;
 }
 .screen-intro .side,
@@ -217,6 +219,81 @@ p {
 }
 .screen-idle #start {
   display: none;
+}
+
+/* The score: the mark's orb, filled to the share of notes hit. Its liquid
+   rises and falls by a transform, which old TV engines move smoothly. */
+.orb {
+  position: relative;
+  flex: none;
+  width: 25vw;
+  height: 25vw;
+  max-width: 46vh;
+  max-height: 46vh;
+  margin-bottom: 1.6vw;
+  border-radius: 50%;
+  overflow: hidden;
+  /* Chromium up to 80 clips a moving child to the circle only in its own
+     layer. */
+  transform: translateZ(0);
+  background: var(--surface-sunk);
+  box-shadow: inset 0 0 0 0.25vw rgba(195, 204, 214, 0.45);
+}
+.orb-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transition: transform 1.8s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+.orb-liquid {
+  height: 100%;
+  background: linear-gradient(#2f74cf, #16305f 80%);
+}
+.orb-wave {
+  display: block;
+  position: absolute;
+  bottom: 99.5%;
+  left: 0;
+  width: 200%;
+  height: 7%;
+  animation: orb-wave 3.2s linear infinite;
+}
+.orb-crest {
+  fill: #2f74cf;
+}
+@keyframes orb-wave {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.orb-text {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  transform: translateY(-54%);
+}
+.orb-value {
+  font-size: 7.6vw;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.orb-unit {
+  margin-top: 0.4vw;
+  font-size: 1.8vw;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .orb-fill {
+    transition: none;
+  }
+  .orb-wave {
+    animation: none;
+  }
 }
 
 /* Good night: who sang what. */
@@ -259,6 +336,18 @@ p {
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--ink-2);
+}
+
+.set-list .hit {
+  flex: none;
+  margin-left: 1vw;
+  font-size: 1.4vw;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--warm);
+}
+.set-list .hit:empty {
+  display: none;
 }
 
 .player-box {

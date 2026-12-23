@@ -18,8 +18,15 @@ export type Screen =
   | 'idle'
   | 'intro'
   | 'playing'
+  | 'score'
   | 'ended'
   | 'error'
+
+export interface ScoreCard {
+  item: PublicItem
+  /** The notes hit, 0 to 100. */
+  score: number
+}
 
 export interface TvView {
   screen: Screen
@@ -29,6 +36,8 @@ export interface TvView {
   current: PublicItem | null
   /** What "Sing again" brings back. */
   again: PublicPlayed | null
+  /** The song that just ended, when its singer was heard. */
+  score: ScoreCard | null
   online: boolean
   wasOnline: boolean
   /** A song of ours is up, on our own stage. */
@@ -122,6 +131,39 @@ function renderIntro(view: TvView): void {
   count.className = isNumber ? 'intro-count is-number' : 'intro-count'
 }
 
+// ── Score ────────────────────────────────────────────────────
+
+/** How long the orb takes to fill, as .orb-fill in tv.css has it. */
+const FILL_MS = 1800
+/** The card the orb was filled for: a render mustn't start it over. */
+let filledFor: ScoreCard | null = null
+
+/** The mark's orb fills up to the share of notes hit, and the number with it. */
+function renderScore(view: TvView): void {
+  const card = view.screen === 'score' ? view.score : null
+  if (card === filledFor) return
+  filledFor = card
+  const fill = byId('orb-fill')
+  fill.style.transition = 'none'
+  fill.style.transform = 'translateY(100%)'
+  if (card === null) return
+  setText('score-singer', card.item.guestName)
+  setText('score-title', displayTitle(card.item.title))
+  // Read once, so the browser fills it from here and doesn't jump to the end.
+  void fill.offsetHeight
+  fill.style.transition = ''
+  fill.style.transform = `translateY(${100 - card.score}%)`
+  const began = Date.now()
+  const count = (): void => {
+    if (filledFor !== card) return
+    const done = Math.min(1, (Date.now() - began) / FILL_MS)
+    const shown = Math.round(card.score * (1 - Math.pow(1 - done, 3)))
+    setText('score-value', `${shown}%`)
+    if (done < 1) window.requestAnimationFrame(count)
+  }
+  count()
+}
+
 // ── Queue ────────────────────────────────────────────────────
 
 function nowLabel(view: TvView): string {
@@ -201,7 +243,8 @@ function renderEnd(view: TvView): void {
       .map(
         (song) =>
           `<li><span class="who">${escapeHtml(song.guestName)}</span>` +
-          `<span class="what">${escapeHtml(displayTitle(song.title))}</span></li>`,
+          `<span class="what">${escapeHtml(displayTitle(song.title))}</span>` +
+          `<span class="hit">${song.score === null ? '' : `${song.score}%`}</span></li>`,
       )
       .join(''),
   )
@@ -258,6 +301,7 @@ export function renderTv(view: TvView): void {
   setText('conn', view.wasOnline ? 'Reconnecting' : 'Connecting')
   renderLobby(view)
   renderIntro(view)
+  renderScore(view)
   renderSide(view)
   renderRow(view)
   renderEnd(view)

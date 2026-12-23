@@ -1,0 +1,302 @@
+// Party singer check: a singer's phone as the microphone. A stand-in voice
+// sings the song's real notes, a known delay behind the TV, and the check looks
+// at the way from the tap to the score: who gets the button, that only pitch
+// leaves the phone and none of it through the room, the score while singing and
+// after the song, a voice off key, a TV that reloads, and a closed microphone.
+//
+// Start the party server first (pnpm dev:party), then:
+//   node workers/party-worker/scripts/singer-check.mjs [out-dir]
+// Prints one line per check and ends with ALL OK or FAILED; exits 1 on a failure.
+
+import { joinPhone, launch, micOn, openTv, results, standInMic, tone, waitScreen, } from './check-kit.mjs'
+
+const [OUT] = process.argv.slice(2)
+const { check, done, fails } = results('singer')
+/** How far the stand-in voices run behind the TV, in seconds. */
+const BEHIND = 0.3
+
+const browser = await launch()
+try {
+  const {
+    page: tv,
+    context,
+    session,
+  } = await openTv(browser, {
+    width: 1920,
+    height: 1080,
+    query: '?debug=1',
+    fails,
+  })
+  const sound = tone(60)
+  await context.route('**/instrumental.m4a', (route) => {
+    const range = /bytes=(\d+)-(\d*)/.exec(
+      route.request().headers().range ?? '',
+    )
+    const from = Number(range?.[1] ?? 0)
+    const to = Number(range?.[2] || sound.length - 1)
+    return route.fulfill({
+      status: 206,
+      headers: {
+        'Content-Type': 'audio/wav',
+        'Accept-Ranges': 'bytes',
+        'Content-Range': `bytes ${from}-${to}/${sound.length}`,
+      },
+      body: sound.subarray(from, to + 1),
+    })
+  })
+  const shot = (page, name) =>
+    OUT ? page.screenshot({ path: `${OUT}/singer-${name}.png` }) : undefined
+
+  const join = (name) =>
+    joinPhone(browser, session.code, name, { fails, prepare: standInMic })
+  const { page: ana } = await join('Ana')
+  const { page: ben } = await join('Ben')
+  await ana.evaluate(() => {
+    window.sent = []
+    const send = WebSocket.prototype.send
+    WebSocket.prototype.send = function (frame) {
+      window.sent.push(String(frame))
+      return send.call(this, frame)
+    }
+  })
+  const add = async (phone, song) => {
+    await phone.click('#tab-ours')
+    await phone.click(`[data-song="${song}"]`)
+    await phone.waitForFunction(() =>
+      /^Added/.test(document.getElementById('add-status').textContent),
+    )
+  }
+  await add(ana, 'josephine')
+  await add(ben, 'nothing-in-the-dark')
+  await ben.click('#tab-youtube')
+  await ben.fill('#add-input', 'https://youtu.be/jNQXAC9IVRw')
+  await ben.click('#add-button')
+  await ben.waitForFunction(
+    () => document.querySelectorAll('#queue .item.is-mine').length === 2,
+  )
+
+  const startSong = async () => {
+    await waitScreen(tv, 'intro')
+    await tv.keyboard.press('Enter')
+    await waitScreen(tv, 'playing')
+    await tv.waitForFunction(
+      () => document.getElementById('song-audio').currentTime > 0.1,
+      null,
+      { timeout: 8000 },
+    )
+  }
+  const jump = (to) =>
+    tv.evaluate((time) => {
+      document.getElementById('song-audio').currentTime = time
+    }, to)
+  const micButton = (phone) =>
+    phone.evaluate(() => {
+      const button = document.querySelector('[data-act="mic"]')
+      return button === null
+        ? null
+        : {
+            text: button.textContent.trim(),
+            height: Math.round(button.getBoundingClientRect().height),
+          }
+    })
+  /** Turns the phone into the microphone and sings from `from` seconds on. */
+  const sing = async (phone, song, { from, off }) => {
+    await phone.click('[data-act="mic"]')
+    await micOn(phone)
+    await jump(from)
+    await tv.waitForTimeout(250)
+    const now = await tv.evaluate(async (id) => {
+      const answer = await fetch(`/party/build/songs/${id}.json`)
+      const { notes } = await answer.json()
+      return {
+        notes,
+        position: document.getElementById('song-audio').currentTime,
+        at: Date.now(),
+      }
+    }, song)
+    await phone.evaluate((song) => window.sing(song), {
+      ...now,
+      behind: BEHIND,
+      off,
+    })
+  }
+  /** The last thing the TV's log said about a voice. */
+  const voiceLog = () =>
+    ana.evaluate(
+      () =>
+        /voice (\d+)%, ([\d.]+) s behind/.exec(
+          document.getElementById('tvlog-lines').textContent,
+        ) ?? [],
+    )
+
+  await tv.keyboard.press('Enter')
+  await startSong()
+  await ana.waitForSelector('[data-act="mic"]')
+  const [mine, others] = [await micButton(ana), await micButton(ben)]
+  check(
+    'only the phone of the one on stage offers its microphone',
+    mine?.text === 'Sing into this phone' &&
+      mine.height >= 44 &&
+      others === null,
+    { mine, others },
+  )
+  await shot(ana, 'phone-off')
+  await sing(ana, 'josephine', { from: 11, off: 0 })
+  await tv.waitForTimeout(9000)
+  await shot(tv, '1-singing')
+  await shot(ana, 'phone-on')
+  await tv.keyboard.press('ArrowUp')
+  await tv.waitForTimeout(9000)
+  await shot(tv, '2-beside-queue')
+  const [, live, behind] = await voiceLog()
+  // The phone takes a tenth of a second of its own.
+  check(
+    'a voice on the notes scores high while it sings, its delay found',
+    Number(live) >= 90 &&
+      Number(behind) >= BEHIND - 0.04 &&
+      Number(behind) <= BEHIND + 0.2,
+    { live, behind, sung: BEHIND },
+  )
+  const sent = await ana.evaluate(() =>
+    window.sent.map((frame) => JSON.parse(frame).t),
+  )
+  check(
+    'the room hears one offer and no pitch',
+    sent.join() === 'addExample,voice',
+    sent,
+  )
+
+  // The song ends: the score, then the next singer.
+  await jump(59.3)
+  await waitScreen(tv, 'score')
+  await tv.waitForTimeout(2300)
+  const card = await tv.evaluate(() => ({
+    value: document.getElementById('score-value').textContent,
+    singer: document.getElementById('score-singer').textContent,
+    title: document.getElementById('score-title').textContent,
+    fill: document.getElementById('orb-fill').style.transform,
+    orb: document.querySelector('.orb').getBoundingClientRect().toJSON(),
+  }))
+  const score = Number.parseInt(card.value, 10)
+  check(
+    'the TV shows the score: the orb, the number, the singer and the song',
+    score >= 90 &&
+      card.singer === 'Ana' &&
+      /Josephine$/.test(card.title) &&
+      card.fill === `translateY(${100 - score}%)` &&
+      Math.round(card.orb.width) === Math.round(card.orb.height),
+    card,
+  )
+  await shot(tv, '3-score')
+  await ana.waitForSelector('#played .item')
+  const played = await ana.evaluate(
+    () => document.querySelector('#played .who').textContent,
+  )
+  check(
+    'the Played list has it too',
+    played === `You · ${score}% of the notes`,
+    played,
+  )
+  await shot(ana, 'phone-played')
+  await ana.waitForFunction(
+    () => window.tracks.length === 1 && window.tracks[0].readyState === 'ended',
+    null,
+    { timeout: 5000 },
+  )
+  check('Ana’s microphone closes by itself', (await micButton(ana)) === null)
+  await tv.keyboard.press('Enter')
+  await waitScreen(tv, 'intro')
+  const next = await tv.evaluate(() => ({
+    singer: document.getElementById('intro-singer').textContent,
+    count: document.getElementById('intro-count').textContent,
+  }))
+  check(
+    'OK moves on to the next singer, with their whole countdown',
+    next.singer === 'Ben' && Number(next.count) >= 5,
+    next,
+  )
+
+  // Ben is four semitones off, and the TV reloads in the middle.
+  await startSong()
+  await ben.waitForSelector('[data-act="mic"]')
+  await sing(ben, 'nothing-in-the-dark', { from: 41, off: 4 })
+  await tv.waitForTimeout(2500)
+  await tv.reload()
+  await waitScreen(tv, 'welcome')
+  await ben.waitForFunction(
+    () =>
+      document
+        .querySelector('[data-act="mic"]')
+        ?.textContent.includes('Connecting'),
+    null,
+    { timeout: 10000 },
+  )
+  await micOn(ben)
+  check('a TV that reloads gets the singer’s phone back by itself', true)
+  await tv.keyboard.press('Enter')
+  await startSong()
+  await jump(41)
+  await tv.waitForTimeout(250)
+  await ben.evaluate(
+    (song) => window.sing(song),
+    await tv.evaluate(async () => {
+      const answer = await fetch('/party/build/songs/nothing-in-the-dark.json')
+      const { notes } = await answer.json()
+      const position = document.getElementById('song-audio').currentTime
+      return { notes, position, at: Date.now(), behind: 0.3, off: 4 }
+    }),
+  )
+  await tv.waitForTimeout(14000)
+  await shot(tv, '4-off-key')
+  await jump(59.3)
+  await waitScreen(tv, 'score')
+  await tv.waitForTimeout(2300)
+  const low = await tv.evaluate(
+    () => document.getElementById('score-value').textContent,
+  )
+  check(
+    'a voice four semitones off scores low',
+    Number.parseInt(low, 10) <= 30,
+    low,
+  )
+  await shot(tv, '5-low-score')
+
+  // Nothing of ours over YouTube.
+  await startSongOnYouTube()
+  check(
+    'a YouTube song has no microphone',
+    (await micButton(ben)) === null &&
+      (
+        await ben.evaluate(() => document.querySelector('#now').className)
+      ).includes('is-mine'),
+  )
+
+  // Good night, with the scores.
+  await ana.click('[data-act="end"]')
+  await ana.click('[data-act="end"]')
+  await waitScreen(tv, 'ended')
+  const night = await tv.evaluate(() =>
+    [...document.querySelectorAll('#set-list li')].map((row) => ({
+      who: row.querySelector('.who').textContent,
+      hit: row.querySelector('.hit').textContent,
+    })),
+  )
+  check(
+    'the set list ends the night with the scores',
+    night.map((song) => song.hit).join() === `${score}%,${low},`,
+    night,
+  )
+  await shot(tv, '6-good-night')
+
+  async function startSongOnYouTube() {
+    await waitScreen(tv, 'intro')
+    await tv.keyboard.press('Enter')
+    await waitScreen(tv, 'playing')
+    await tv.waitForTimeout(400)
+  }
+} catch (error) {
+  fails.push(`threw ${String(error?.message ?? error).split('\n')[0]}`)
+} finally {
+  await browser.close()
+}
+done()

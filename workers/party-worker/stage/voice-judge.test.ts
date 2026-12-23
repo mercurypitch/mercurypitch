@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest'
+import type { TvStageNote } from '@/lib/tv-stage/protocol'
+import { createVoiceJudge } from './voice-judge'
+
+/** Forty made-up notes, 0.6 s each with a short breath between them. */
+const NOTES: TvStageNote[] = Array.from({ length: 40 }, (_, n) => ({
+  t0: 2 + n * 0.7,
+  t1: 2 + n * 0.7 + 0.6,
+  midi: 55 + ((n * 5) % 12),
+}))
+const END = 31
+
+const noteAt = (time: number): number =>
+  NOTES.find((note) => time >= note.t0 && time < note.t1)?.midi ?? 0
+
+/** Sings the song through, `lag` seconds after the TV played it. */
+function sing(lag: number, voice: (time: number) => number) {
+  const judge = createVoiceJudge(NOTES)
+  const trail = []
+  for (let position = 0; position < END; position += 0.033) {
+    judge.hear(position, position < lag ? 0 : voice(position - lag))
+    trail.push(...judge.takeTrail())
+  }
+  return { score: judge.score(), lag: judge.lag(), trail }
+}
+
+describe('the judge of a voice', () => {
+  it('finds the delay of the room by itself, a slow soundbar’s too', () => {
+    for (const lag of [0.05, 0.16, 0.3, 0.6]) {
+      const sung = sing(lag, noteAt)
+      expect(sung.score, `${lag} s`).toBeGreaterThanOrEqual(95)
+      expect(Math.abs(sung.lag - lag), `${lag} s`).toBeLessThanOrEqual(0.045)
+    }
+  })
+
+  it('takes any octave and a slightly flat voice, but not another tune', () => {
+    const an = (off: number) => (time: number) =>
+      noteAt(time) === 0 ? 0 : noteAt(time) + off
+    expect(sing(0.2, an(-12)).score).toBeGreaterThanOrEqual(95)
+    expect(sing(0.2, an(-0.7)).score).toBeGreaterThanOrEqual(95)
+    expect(sing(0.2, an(4)).score).toBeLessThan(20)
+  })
+
+  it('counts a note nobody sang as a miss, and silence as no singer', () => {
+    const half = sing(0.2, (time) => (time < 16 ? noteAt(time) : 0))
+    expect(half.score).toBeGreaterThan(40)
+    expect(half.score).toBeLessThan(60)
+    expect(sing(0.2, () => 0).score).toBeNull()
+    expect(createVoiceJudge([]).score()).toBeNull()
+  })
+
+  it('draws what scores as on the note, and the rest where it was', () => {
+    const drawn = (off: number): number => {
+      const { trail } = sing(0.16, (time) =>
+        noteAt(time) === 0 ? 0 : noteAt(time) + off,
+      )
+      const [time, midi] = trail[200]
+      return midi - noteAt(time)
+    }
+    // The stage lights a voice up to half a semitone off.
+    expect(drawn(0.9)).toBeCloseTo(0.45, 2)
+    expect(drawn(-1.1)).toBeCloseTo(-0.65, 2)
+    expect(drawn(3)).toBeCloseTo(3, 2)
+  })
+
+  it('draws the voice where the notes are', () => {
+    const { trail } = sing(0.16, noteAt)
+    const beside = trail.filter(([time, midi]) => noteAt(time) === midi)
+    expect(beside.length / trail.length).toBeGreaterThan(0.95)
+  })
+})

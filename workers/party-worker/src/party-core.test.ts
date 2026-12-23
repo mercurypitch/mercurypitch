@@ -433,6 +433,24 @@ describe('the set list', () => {
   })
 })
 
+describe('a song two people sing', () => {
+  it('stays in the list for both, with the last score of each', () => {
+    const party = newParty()
+    const ana = join(party, 'Ana')
+    const sing = (who: Phone, score: number) => {
+      add(party, who, 'duet')
+      songEnded(party, TV, party.current?.id ?? '', score)
+    }
+    sing(HANA, 40)
+    sing(ana, 70)
+    sing(HANA, 55)
+    expect(party.history.map((song) => [song.guestId, song.score])).toEqual([
+      [HANA.guestId, 55],
+      [ana.guestId, 70],
+    ])
+  })
+})
+
 describe('songs from phones', () => {
   const fromPhone = (state: PartyState, who: Phone, id: string) =>
     addItem(

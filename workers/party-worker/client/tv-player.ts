@@ -20,6 +20,8 @@ export interface StagePlayer {
   stop(): void
   /** The song sits there: the browser refused to start it by itself. */
   isStuck(): boolean
+  /** The notes the singer hit, 0 to 100, or null for no score. */
+  score(): number | null
   /** One line about what it is doing, for the TV log. */
   describe(): string
 }

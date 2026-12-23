@@ -9,7 +9,7 @@
 
 import type { PublicItem } from '../src/protocol'
 import { exampleAudioUrl } from '../src/example-songs'
-import { byId } from './common'
+import { byId, loadScript } from './common'
 import { createSongClock } from './song-clock'
 import type { PartyStage } from './stage-api'
 import type { PlayerEvents, StagePlayer } from './tv-player'
@@ -22,10 +22,15 @@ const RETRY_MS = 1500
 /** The failure code of a song whose lyrics or stage never arrived. */
 const NOT_LOADED = 0
 
+export interface SongPlayer extends StagePlayer {
+  /** The singer's pitch, for the stage. */
+  hear(at: number, midi: number): void
+}
+
 export function createSongPlayer(
   events: PlayerEvents,
   receiver: SongReceiver,
-): StagePlayer {
+): SongPlayer {
   const audio = byId<HTMLAudioElement>('song-audio')
   let stage: PartyStage | null = null
   let stageAsked = false
@@ -44,25 +49,20 @@ export function createSongPlayer(
   function loadStage(): void {
     if (stageAsked) return
     stageAsked = true
-    const script = document.createElement('script')
-    script.src = '/party/build/stage.js'
-    script.onload = () => {
-      const module = window.PartyStage
-      if (module === undefined) {
-        stageFailed = true
-        events.onReady()
-        return
-      }
-      void module.start(byId<HTMLCanvasElement>('song-stage')).then((ready) => {
-        stage = ready
-        events.onReady()
+    loadScript('/party/build/stage.js')
+      .then(() => {
+        const module = window.PartyStage
+        if (module === undefined) throw new Error('no stage')
+        return module.start(byId<HTMLCanvasElement>('song-stage'))
       })
-    }
-    script.onerror = () => {
-      stageFailed = true
-      events.onReady()
-    }
-    document.head.appendChild(script)
+      .then((ready) => {
+        stage = ready
+      })
+      .catch((error: unknown) => {
+        events.onNote(String(error))
+        stageFailed = true
+      })
+      .then(events.onReady)
   }
 
   function loadSong(id: string, tries: number): void {
@@ -173,6 +173,8 @@ export function createSongPlayer(
       stage?.idle()
     },
     isStuck: () => refused || audio.currentTime === 0,
+    score: () => (stage === null ? null : stage.score()),
+    hear: (at, midi) => stage?.hear(at, midi),
     describe: () =>
       `song t=${audio.currentTime.toFixed(1)}/${Math.round(audio.duration || 0)}s ready=${audio.readyState} | ${stage === null ? 'no stage' : stage.describe()}`,
   }

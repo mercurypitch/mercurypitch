@@ -3,8 +3,9 @@
 // ============================================================
 //
 // Drawn over each frame of the stage: who is singing, at the top right in the
-// colour the intro card called them up in, and a count-in, three dots over a
-// line that waits, one going out with each second before it starts.
+// colour the intro card called them up in, with the share of notes they hit
+// once their phone listens, and a count-in, three dots over a line that waits,
+// one going out with each second before it starts.
 
 import type { TvStageLayout, TvStageSize } from '@/lib/tv-stage/layout'
 import { fitText, stageFont, tvStageLayout } from '@/lib/tv-stage/layout'
@@ -56,27 +57,46 @@ function drawDots(
   }
 }
 
+export interface PartySinger {
+  /** '' where the page beside the stage already names them. */
+  readonly singer: string
+  /** The notes hit so far, 0 to 100, or null for no score. */
+  readonly score: number | null
+  readonly now: number
+}
+
+function drawSinger(
+  ctx: CanvasRenderingContext2D,
+  { header, unit }: TvStageLayout,
+  { singer, score }: PartySinger,
+): void {
+  const middle = header.y + header.h / 2
+  let right = header.x + header.w
+  ctx.textAlign = 'right'
+  ctx.textBaseline = 'middle'
+  if (score !== null) {
+    ctx.fillStyle = TV_STAGE_COLORS.sung
+    ctx.font = stageFont(700, 64 * unit)
+    ctx.fillText(`${score}%`, right, middle)
+    // Room for three digits, so the name stands still as the score moves.
+    right -= ctx.measureText('100%').width + 28 * unit
+  }
+  if (singer === '') return
+  ctx.fillStyle = SINGER_COLOR
+  ctx.font = stageFont(700, 44 * unit)
+  ctx.fillText(fitText(ctx, singer, header.w * 0.3), right, middle)
+}
+
 export function drawParty(
   ctx: CanvasRenderingContext2D,
   size: TvStageSize,
   state: TvStageState,
-  { singer, now }: { readonly singer: string; readonly now: number },
+  party: PartySinger,
 ): void {
   if (state.song === null) return
   const layout = tvStageLayout(size.width, size.height)
-  const { header, unit } = layout
-  if (singer !== '') {
-    ctx.textAlign = 'right'
-    ctx.textBaseline = 'middle'
-    ctx.fillStyle = SINGER_COLOR
-    ctx.font = stageFont(700, 44 * unit)
-    ctx.fillText(
-      fitText(ctx, singer, header.w * 0.35),
-      header.x + header.w,
-      header.y + header.h / 2,
-    )
-  }
+  drawSinger(ctx, layout, party)
   if (state.clock?.playing !== true) return
-  const lit = countIn(state.song.lyrics, tvStagePosition(state, now))
+  const lit = countIn(state.song.lyrics, tvStagePosition(state, party.now))
   if (lit !== null) drawDots(ctx, layout, lit)
 }
