@@ -191,7 +191,8 @@ function rcEvent(
       aliases: [DEVICE],
       product_id: 'com.irchiinnuss.mercurypitch.cloud.monthly',
       entitlement_ids: ['cloud'],
-      transaction_id: 'txn-1',
+      // Each period is bought in a transaction of its own, a renewal too.
+      transaction_id: type === 'RENEWAL' ? `txn-renewal-${events}` : 'txn-1',
       expiration_at_ms: Date.now() + 30 * 86_400_000,
       environment: 'SANDBOX',
       store: 'APP_STORE',
