@@ -1,6 +1,6 @@
 # Karaoke party: master plan
 
-19 Dec 2026. Branch `feat/karaoke-party-mwe` at `3bd815da1`. This builds on two earlier documents:
+19 Dec 2026, next phase added 23 Dec. Branch `feat/karaoke-party-mwe`. This builds on two earlier documents:
 
 - [Karaoke party next steps](karaoke-party-next-steps.md) (19 Dec, morning): Karaoke Night tie-in, native TV apps, the impact and effort ranking.
 - [Karaoke party licensing and publishing](karaoke-party-licensing.md) (19 Dec, evening): the research report behind every licence and YouTube point below, with sources.
@@ -22,6 +22,87 @@ Added on 19 Dec, evening:
   - Phones show the Played list. The host can bring back any song, a guest their own.
 - **The host reorders the queue** with up and down buttons on each row. The host's order holds when new songs arrive. "Play next" still jumps a song to the front.
 - **Two YouTube rules met:** the TV pauses the party when its page is hidden, and the player's corners are no longer rounded off.
+
+## Next phase (23 Dec 2026)
+
+maff's brief: polish and simplify what exists, start on Karaoke Night's Zen stage, and make it a proper karaoke evening with YouTube songs, songs separated in our app, and songs on a guest's phone or account. The calls below were made while maff was away. Each has its reason, and each can be turned around.
+
+### The evening, from the first QR code to the last song
+
+| Moment             | TV                                                                                                                       | Phones                                                                                                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Setting up         | One QR code and the party code. OK on the remote once, so the TV may play sound                                          | -                                                                                                                                                                                   |
+| First phone in     | Its name appears                                                                                                         | Scan, type a name, in. This phone hosts                                                                                                                                             |
+| Friends arrive     | Each name appears; the code stays in view between songs and beside a video                                               | Scan, name, in                                                                                                                                                                      |
+| Picking a song     | The queue fills in fair rounds                                                                                           | One "Add a song" card with two tabs: **YouTube** (paste a link, or type a song to look for it there) and **MercuryPitch** (our example songs, a song file, the songs on this phone) |
+| Waiting            | Who's next, always in view                                                                                               | "You're up next", with a buzz                                                                                                                                                       |
+| On stage, YouTube  | The video with the queue beside it, or full screen                                                                       | The singer and the host can pause and skip                                                                                                                                          |
+| On stage, our song | The Zen stage, full screen: pitch lane, words lit as they are sung. The buttons show for a few seconds after a key press | The same                                                                                                                                                                            |
+| Between songs      | "Up now: Marta", six seconds                                                                                             | -                                                                                                                                                                                   |
+| Queue empty        | The code again, and "Sing again" with the last song                                                                      | The Played list                                                                                                                                                                     |
+| Good night         | Tonight's set list: who sang what                                                                                        | The same list, until the room is deleted a minute later                                                                                                                             |
+
+### What to cut or simplify
+
+| Today                                                       | Next                                                                                               | Why                                                                                                                                                                           |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Two QR codes on the TV, one for the host                    | One. The first phone in hosts, and a host can make anyone else a host                              | Two codes in one camera frame is a guess, and the person who set up the TV scans first anyway. The host code stays reachable from the TV, for when the host's phone goes home |
+| A numbered how-to in the add card, subtitles under headings | Gone. The button says what the next step is                                                        | maff's rule of 20 Dec: the interface explains itself                                                                                                                          |
+| Up to four buttons on every queue row                       | Rows show the song and the singer. A tap opens that row's actions                                  | The list is for reading; reordering is rare                                                                                                                                   |
+| TV player log on the host's phone, `/check`                 | Only with `?debug=1` on the TV                                                                     | It was the spike's probe                                                                                                                                                      |
+| The player code and the page code in one 776-line file      | One stage that knows "play, pause, stop, ended", with a YouTube player and a song player behind it | Our songs need the same intro, pause, skip and failure rules                                                                                                                  |
+
+### One queue, one stage
+
+- **A queue item says what kind of song it is:** a YouTube video (its id) or one of our songs (its id, length, and where it is). Fair rounds, reordering, Played and "Sing again" don't look at the kind.
+- **How each song reaches the TV:**
+
+| Song                                              | What travels                                                          | Where the audio is                                                                      |
+| ------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| YouTube link                                      | The video id                                                          | YouTube's own player                                                                    |
+| Example song (three, by Josh Woodward, CC BY 4.0) | Its name                                                              | The TV streams our public copy, as the web app does. Words and notes ship with the page |
+| A guest's own song                                | The backing track, words and notes, from the phone straight to the TV | The guest's phone, then the TV's memory until it is sung                                |
+
+- **The TV asks, the phone sends.** The TV wants the songs nearest the front, within a memory budget, and asks the phone that has them. If the TV page reloads, it asks again. The room passes on the two short messages the devices need to find each other, never audio. Only a direct route is possible: the page offers no relay (`docs/plans/device-sync.md`).
+- **It goes when it's added,** while the guest is looking at the phone: 4 to 6 MB, seconds on home Wi-Fi. Then the phone can be locked.
+- **A song that hasn't arrived keeps its place, and the next song that can play goes first.** Nobody waits for a phone in somebody's pocket.
+- **The backing track only, for now.** TVs play one media element at a time (`docs/agent/MISTAKES.md`), and decoding a second one to memory costs a TV about 90 MB.
+- **Nothing of ours touches a YouTube video:** no lane, words or key change over or beside it, and no way to turn a video into one of our songs.
+
+### Songs on a guest's account
+
+What an account keeps today (audited 23 Dec): a list. Title, file hash, length and size of each separated song, never its audio, words, timings or notes. The audio is on the device that separated it, and in the owner's own Google Drive if they pressed Back up. Server copies are gone within a day.
+
+| Where the song is                 | At the party                                                                            | Needs                                                                                     |
+| --------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| On this phone                     | Listed under MercuryPitch. Tap to add                                                   | The party page on the app's own address: a browser shows a page only its own site's songs |
+| In the owner's Drive              | The same list. The phone fetches it from Google and passes it on                        | The same address, and being signed in                                                     |
+| In Drive or Files, on any address | "Choose a song file": the phone's own file picker opens the `.mpsong` that Back up made | Nothing                                                                                   |
+| Only on another device            | Named, with where it is. It can't play                                                  | -                                                                                         |
+
+- **The TV never signs in.** It is often somebody else's TV, and a sign-in would stay on it for 30 days.
+- **The song file comes first** of these, because it works before there is an address and without an account.
+- **The party page never upgrades the app's database.** It opens the version it finds, read-only, and asks the guest to open MercuryPitch once if that version is another one.
+
+### Slices, in order
+
+Each is tested and committed on its own.
+
+1. **Simplify.** The cuts above, plus the polish list from a fresh look at every screen. Done when both headless checks pass at 1920 and 360 px and nothing on a phone explains itself in a sentence.
+2. **Launch blockers that need nobody.** Debug flag, rate limits, party tests in CI, source link, drafts of terms and privacy.
+3. **An example song on the Zen stage.** One phone picks it, the TV plays it with lane and words, Pause and Skip work. Done when it runs in a current Chrome with sound, and the stage draws in Chromium 87 (the C2's age) and 68.
+4. **A guest's song file,** phone to TV, direct. Done when a song leaves one browser and plays in another with its words, survives a TV reload, and the queue passes over it while its phone is away.
+5. **Songs on this phone, then Drive.** Runs on the app's address, so locally behind the app's dev server until maff picks one.
+6. **The singer's phone as the microphone.** It hears the pitch itself and sends readings, never sound. That gives our songs a trail and a score. Needs HTTPS.
+
+### Decisions made on 23 Dec
+
+| Decision                                                                                                          | Reason                                                                                                       | What would change it                                |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| The phone page stays a small page of the party worker and loads the library reader only when asked (about 180 KB) | It opens at once on a guest's phone. Moving it into the app would make every guest load the app              | Guests turning out to be mostly app users           |
+| Our songs open full screen, YouTube beside the queue                                                              | Nothing forbids covering our own picture, and the lane needs the width. A video's own words read fine at 70% | A TV test where people ask who's next during a song |
+| Songs stay in the TV's memory                                                                                     | A Philips TV allowed 16 MB of storage, the C2 100 MB                                                         | -                                                   |
+| No compatibility code for parties stored by an older build                                                        | Nothing is deployed and a party lives six hours                                                              | The first deploy                                    |
 
 ## Before a public launch
 
