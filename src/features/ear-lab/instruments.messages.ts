@@ -85,7 +85,9 @@ export type EarInstrumentsMessages = typeof EN
  *                 "2000" twice: 60.3 px, of which the English draws 55.0.
  *                 Its own length, and one more for German, whose names of
  *                 the drills one can sing are short: "Zuhause" (67.3 px) and
- *                 "1840 · Stimme 1840" (152.2) are 219.5 of the 220
+ *                 "1840 · Stimme 1840" (152.2) are 219.5 of the 220. With
+ *                 "2000" twice they are 226.3, and 6 of the 12 px between
+ *                 the two are left
  *   cleared, clearedValue
  *                 after a name of 10 characters and "2000 · ": 84.8 px
  */
