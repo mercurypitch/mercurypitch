@@ -22,7 +22,7 @@ column: `LEGEND_PORTRAITS`. Each of the 31 singers is then drawn as a constellat
 
 - **The onboarding.** The voice twin's card, with the twin drawn as a constellation in the portrait's place.
 - **The Voice Constellation.** A matched singer opens as before, drawn, on the card and in the details. The
-  others stay a mystery.
+  others stay a mystery. The card that leads to the gallery of portraits on the website is not there.
 - **Progress.** The Voice Constellation row shows its spark, as it does for a singer with no match.
 - **A singer's page in Community** (test builds). The first letter of the name, as for a singer with no voice
   twin.

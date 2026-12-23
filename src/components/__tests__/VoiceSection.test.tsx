@@ -24,9 +24,8 @@ vi.mock('@/db/services/voiceprint-service', () => ({
 }))
 
 vi.mock('@/features/mirror/LegendCaricature', () => ({
-  legendArt: (legend: string) => ({
-    imageSrc: `/legends/${legend.toLowerCase().replaceAll(' ', '-')}.webp`,
-  }),
+  legendTierSrc: (legend: string) =>
+    `/legends/${legend.toLowerCase().replaceAll(' ', '-')}.webp`,
   legendThumbSrc: (legend: string) =>
     `/legends/thumbs/${legend.toLowerCase().replaceAll(' ', '-')}.webp`,
   LegendCaricature: () => null,
