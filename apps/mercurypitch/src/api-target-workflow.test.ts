@@ -17,7 +17,7 @@ import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 
 const WORKFLOWS = fileURLToPath(
   new URL('../../../.github/workflows/', import.meta.url),
@@ -96,7 +96,29 @@ function renderCaller(key: string, inputs: Record<string, string>): string {
   )
 }
 
-/** The caller's API target guard, run as its job runs it. */
+/** Where the listings the guard is given are written, for the whole file. */
+const LISTINGS_DIR = mkdtempSync(join(tmpdir(), 'mp-listing-'))
+afterAll(() => {
+  rmSync(LISTINGS_DIR, { recursive: true, force: true })
+})
+
+/**
+ * A store listing as src/lib/store-listings.ts writes it, with `appleId`
+ * filled in or not, and the path of the file it was written to.
+ */
+function listing(appleId: string): string {
+  const path = join(LISTINGS_DIR, `listing-${appleId || 'none'}.ts`)
+  writeFileSync(
+    path,
+    `export const STORE_LISTINGS: StoreListings = {\n  appStore: { live: false, appleId: '${appleId}' },\n  googlePlay: { live: false, packageName: 'com.irchiinnuss.mercurypitch' },\n}\n`,
+  )
+  return path
+}
+
+/**
+ * The caller's API target guard, run as its job runs it. The listing it
+ * reads has the app's Apple ID unless a case hands it another.
+ */
 function guard(env: Record<string, string>): {
   status: number | null
   out: string
@@ -104,7 +126,11 @@ function guard(env: Record<string, string>): {
   const jobText = CALLER.slice(CALLER.indexOf('\n  target-guard:\n'))
   const script = dedent(block(`${jobText}\n`, 'run'))
   const result = spawnSync('bash', ['-c', script], {
-    env: { PATH: process.env.PATH, ...env },
+    env: {
+      PATH: process.env.PATH,
+      STORE_LISTINGS: listing('6740000000'),
+      ...env,
+    },
     encoding: 'utf8',
   })
   return { status: result.status, out: result.stdout + result.stderr }
@@ -279,6 +305,83 @@ describe('the caller', () => {
     ]) {
       expect(dispatch(off).status, off).toBe(0)
     }
+  })
+})
+
+describe("the App Store link of a store binary's update screen", () => {
+  // The update screen opens the App Store at the app's Apple ID, which the
+  // listing does not have yet (src/lib/store-listings.ts). Without it the
+  // iOS screen can only say where to update: a store binary is not built
+  // that way. The PR gate builds store-shaped binaries that ship nowhere,
+  // and none of them runs this guard.
+  const production = (env: Record<string, string>) =>
+    guard({
+      API_TARGET: 'production',
+      CONTENTS: 'store',
+      REF_TYPE: 'tag',
+      REF_NAME: 'mp-v1.0.0',
+      ...env,
+    })
+
+  it('fails a production dispatch while the listing has no Apple ID, and names the field to fill', () => {
+    const refused = production({ STORE_LISTINGS: listing('') })
+
+    expect(refused.status).toBe(1)
+    expect(refused.out).toContain('appStore.appleId')
+    expect(refused.out).toContain('src/lib/store-listings.ts')
+    expect(refused.out).toContain('App Store Connect')
+  })
+
+  it('fails a production dispatch whose listing it cannot read', () => {
+    const refused = production({
+      STORE_LISTINGS: join(LISTINGS_DIR, 'missing.ts'),
+    })
+
+    expect(refused.status).toBe(1)
+    expect(refused.out).toContain('appStore.appleId')
+  })
+
+  it('lets a production dispatch on a tag through once the Apple ID is filled in', () => {
+    expect(production({ STORE_LISTINGS: listing('6740000000') })).toMatchObject(
+      { status: 0 },
+    )
+  })
+
+  it('never asks a dev build for it', () => {
+    expect(
+      guard({
+        API_TARGET: 'dev',
+        CONTENTS: 'store',
+        REF_TYPE: 'tag',
+        REF_NAME: 'mp-v1.0.0',
+        STORE_LISTINGS: listing(''),
+      }),
+    ).toMatchObject({ status: 0 })
+  })
+
+  it('reads the listing the run checked out, before the guard runs', () => {
+    const jobText = CALLER.slice(CALLER.indexOf('\n  target-guard:\n'))
+    const end = jobText.indexOf('\n  build:\n')
+    const guardJob = jobText.slice(0, end)
+    const checkout = guardJob.indexOf('uses: actions/checkout@')
+
+    expect(checkout).toBeGreaterThan(-1)
+    expect(checkout).toBeLessThan(
+      guardJob.indexOf('- name: Production only on a tag'),
+    )
+    expect(guardJob).toMatch(/sparse-checkout: src\/lib\/store-listings\.ts\n/u)
+    expect(guardJob).toContain('STORE_LISTINGS: src/lib/store-listings.ts')
+  })
+
+  it('reads the field as the listing writes it today', () => {
+    const real = readFileSync(
+      new URL('../../../src/lib/store-listings.ts', import.meta.url),
+      'utf8',
+    )
+
+    expect(real).toMatch(
+      /appStore: \{ live: (?:true|false), appleId: '\d*' \}/u,
+    )
   })
 })
 
