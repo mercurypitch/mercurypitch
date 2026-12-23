@@ -7,8 +7,9 @@
 // direct connection. Then it plays a control video and a few karaoke uploads
 // one by one, muted (muted autoplay needs no key press), and lists what
 // YouTube answered. Error 150 on the control as well means YouTube refuses
-// this setup, not one channel: that is what an automated browser on the dev PC
-// got for every video on 19 Dec 2026.
+// this setup, not one channel. The address counts too: on 23 Dec 2026 everything
+// here but Sing King played on dev.mercurypitch.com, while on the home network
+// Stingray and VEVO got error 150 as well.
 
 import { byId, escapeHtml, setText } from './common'
 import { answerTo, offerOf, openLink } from './song-link'

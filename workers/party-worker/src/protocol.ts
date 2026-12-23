@@ -214,7 +214,7 @@ export const ERROR_TEXT: Record<ErrorCode, string> = {
   song_too_big: 'That song is too long to send to the TV.',
   no_receiver: 'This TV can’t take songs from phones.',
   not_embeddable:
-    'YouTube refused this video for other sites. Try another karaoke version.',
+    'That video only plays on YouTube itself. Try another karaoke version.',
   not_found: 'Can’t find that video. It may be private or deleted.',
   not_allowed: 'Only the host can do that.',
   ended: 'This party has ended.',

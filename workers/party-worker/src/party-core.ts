@@ -447,8 +447,9 @@ export function songFailed(
   if (actor.kind !== 'tv') return fail('not_allowed')
   const item = state.current
   if (item === null || item.id !== itemId) return OK
-  // Not "the owner blocks it": on 19 Dec 2026 YouTube answered 150 for every
-  // video in an automated browser, the always-embeddable control included.
+  // Not "the owner blocks it": YouTube also answers 150 because of the page's
+  // address. Stingray and VEVO uploads that it refused on the home network play
+  // on dev.mercurypitch.com (measured 23 Dec 2026).
   const why =
     item.media.kind === 'youtube'
       ? 'YouTube wouldn’t play it here'
