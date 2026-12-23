@@ -19,19 +19,31 @@ import { addCanvas, putAt, takeDown } from './sky-layers'
 import type { CoronaStar } from './voice-corona'
 import { ARC, paintArc, paintUntil } from './voice-corona'
 
-/** A portrait's own shape, and the middle of the light on it, from the top. */
+/** A portrait's own shape, and from the top the line that the hair begins at
+ * in all of them. */
 const FACE_SHAPE = 580 / 720
-const FACE_MIDDLE = 0.44
-/** And the middle of its arc: the head, a little over that. */
-const ARC_MIDDLE = 0.37
+const FACE_HAIR = 0.24
+/** And the middle of its arc: the head's. */
+const ARC_MIDDLE = 0.46
+
+/** Where a portrait stands in the sky, by its middle, `zoom` times as large. */
+export function faceBox(
+  { x, hair, size }: Spot,
+  zoom = 1,
+): Record<'x' | 'y' | 'width' | 'height', number> {
+  const height = size * zoom
+  const y = hair + (0.5 - FACE_HAIR) * size
+  return { x, y, width: height * FACE_SHAPE, height }
+}
 
 /** How bright one is once the flash is over, and in a light of its own. */
 const AFTERGLOW = 0.42
 const FLASH = 0.44
 const SOFT = 0.46
 
-/** A portrait with less light than this is as good as gone, and what burns
- * behind it comes through. */
+/** Less light than this, and what burns behind a portrait comes through as it
+ * goes. When one comes there is nothing to be seen through it from the first
+ * moment on: hair half in front of the shell that lights it would be ragged. */
 const SOLID = 0.08
 
 interface Pictures {
@@ -41,6 +53,17 @@ interface Pictures {
   matte: HTMLImageElement
   isReady(): boolean
 }
+
+/** Heights of the sky as pixels. */
+const inPixels = (
+  { x, y, width, height }: ReturnType<typeof faceBox>,
+  tall: number,
+): ReturnType<typeof faceBox> => ({
+  x: x * tall,
+  y: y * tall,
+  width: width * tall,
+  height: height * tall,
+})
 
 /** Puts a portrait where it will come out. One that isn't here in time is
  * left out. */
@@ -59,13 +82,7 @@ function hang(
   }
   picture.className = 'sky-face'
   picture.alt = ''
-  const height = spot.size * tall
-  putAt(picture, {
-    x: spot.x * tall,
-    y: (spot.y + (0.5 - FACE_MIDDLE) * spot.size) * tall,
-    width: height * FACE_SHAPE,
-    height,
-  })
+  putAt(picture, inPixels(faceBox(spot), tall))
   picture.src = `/party/build/faces/${name}.webp`
   matte.src = `/party/build/faces/${name}-matte.webp`
   host.appendChild(picture)
@@ -94,9 +111,14 @@ function glowOf(face: PlannedFace, age: number): number {
   return face.spot.light * lit * leftOf(face, age)
 }
 
+/** How solid its person is to what burns behind it. */
+const solidOf = (face: PlannedFace, age: number): number =>
+  age < 0 ? 0 : Math.min(1, (AFTERGLOW * leftOf(face, age)) / SOLID)
+
 /** It comes a little nearer at first than it stays. */
+export const NEAREST = 1.04
 const zoomOf = ({ lasts }: PlannedFace, age: number): number =>
-  1.04 - 0.05 * ease(0, lasts, age)
+  NEAREST - 0.05 * ease(0, lasts, age)
 
 // ── The voice over a portrait ────────────────────────────────
 
@@ -129,7 +151,7 @@ function hangArc(
   const layer = addCanvas(host, 'sky-face', side * ratio, side * ratio)
   putAt(layer, {
     x: spot.x * tall,
-    y: (spot.y + (ARC_MIDDLE - FACE_MIDDLE) * spot.size) * tall,
+    y: (spot.hair + (ARC_MIDDLE - FACE_HAIR) * spot.size) * tall,
     width: side,
     height: side,
   })
@@ -238,19 +260,12 @@ export function hangFaces(
     cut(ctx, tall, now) {
       for (const face of faces) {
         const age = now - face.from
-        const solid = Math.min(1, glowOf(face, age) / SOLID)
-        if (solid === 0 || !face.isReady()) continue
-        const height = face.spot.size * zoomOf(face, age) * tall
-        const width = height * FACE_SHAPE
-        const middle = face.spot.y + (0.5 - FACE_MIDDLE) * face.spot.size
+        const solid = face.isReady() ? solidOf(face, age) : 0
+        if (solid === 0) continue
+        const box = inPixels(faceBox(face.spot, zoomOf(face, age)), tall)
+        const { x, y, width, height } = box
         ctx.globalAlpha = solid
-        ctx.drawImage(
-          face.matte,
-          face.spot.x * tall - width / 2,
-          middle * tall - height / 2,
-          width,
-          height,
-        )
+        ctx.drawImage(face.matte, x - width / 2, y - height / 2, width, height)
       }
       ctx.globalAlpha = 1
     },

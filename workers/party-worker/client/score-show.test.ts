@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { lifeOf } from './fireworks'
+import type { Shell } from './fireworks'
+import { fallenAt, lifeOf, lineLight, openAt } from './fireworks'
 import type { Scene } from './score-show'
-import { ANYONE, COUNT_SEC, planShow, programmeFor, scoreMs, spotsFor, } from './score-show'
+import { ANYONE, CLEAR, COUNT_SEC, planShow, programmeFor, scoreMs, smilesFirst, spotsFor, } from './score-show'
 
 const TV = { orb: { x: 0.89, y: 0.36, width: 0.37 }, wide: 16 / 9, reach: 0.9 }
 const CARD = { orb: { x: 0.3, y: 0.36, width: 0.37 }, wide: 1.2, reach: 0.9 }
@@ -11,12 +12,13 @@ function plan(
   score: number,
   scene: Scene = 'score',
   faces: readonly string[] | null = FACES,
+  seed = 0.4,
 ) {
   const spots = spotsFor(scene, scene === 'card' ? CARD : TV)
   return planShow(spots, programmeFor(scene, score), {
     faces,
     score,
-    seed: 0.4,
+    seed,
   })
 }
 type Plan = ReturnType<typeof plan>
@@ -30,13 +32,32 @@ function endOf({ shells, faces }: Plan): number {
   )
 }
 
+/** How far the lines of a shell get while there is anything of them to see. */
+function reachOf(shell: Shell): Record<'top' | 'left' | 'right', number> {
+  const { kind, x, y, size, sparks, groups } = shell
+  const reach = { top: y, left: x, right: x }
+  for (const { from, count, life } of groups)
+    for (let share = 0; lineLight(kind, share) > 0.15; share += 0.02) {
+      const age = share * life * lifeOf(shell)
+      const out = openAt(kind, age) * size
+      for (let n = from; n < from + count; n += 1) {
+        const across = x + sparks[n * 4 + 2] * out
+        const down = y + sparks[n * 4 + 3] * out + fallenAt(kind, age)
+        reach.top = Math.min(reach.top, down)
+        reach.left = Math.min(reach.left, across)
+        reach.right = Math.max(reach.right, across)
+      }
+    }
+  return reach
+}
+
 describe('the show after a song', () => {
   it('grows with the score', () => {
     const shells = [0, 45, 50, 69, 70, 80, 90, 99, 100].map(
       (score) => plan(score).shells.length,
     )
-    expect(shells).toEqual([0, 0, 1, 1, 2, 4, 6, 6, 4])
-    // After all the notes the last to open is the voice, a second time.
+    expect(shells).toEqual([0, 0, 1, 1, 3, 4, 8, 8, 10])
+    // And after all the notes the voice lets go a second time.
     const again = [0, 90, 99, 100].map(
       (score) => programmeFor('score', score).again !== undefined,
     )
@@ -56,48 +77,65 @@ describe('the show after a song', () => {
       expect(lit).toBeDefined()
       if (lit === undefined) continue
       expect(Math.abs(lit.shell.x - face.spot.x)).toBeLessThan(0.05)
-      expect(lit.shell.y).toBeLessThan(face.spot.y)
+      // In free air: scripts/melt-faces.test.mjs measures it on everybody.
+      expect(lit.shell.y).toBeLessThan(face.spot.hair - CLEAR)
     }
     // Without a shell there is no flash either.
     expect(plan(94).faces.some(({ soft }) => soft)).toBe(false)
     expect(plan(40).faces.every(({ soft }) => soft)).toBe(true)
   })
 
-  it('opens the others beside a head, and not behind it', () => {
-    for (const [score, scene] of [
-      [85, 'score'],
-      [94, 'score'],
-      [94, 'card'],
-      [94, 'night'],
-    ] as const) {
-      const { shells, faces } = plan(score, scene)
-      const lit = faces.map(({ from }) => from)
-      // The one right behind the orb has a test of its own.
-      const others = shells.filter(
-        ({ opensAt, shell }) =>
-          lit.indexOf(opensAt) < 0 && shell.x !== TV.orb.x,
-      )
-      expect(others.length).toBeGreaterThan(0)
-      for (const { shell } of others) {
-        for (const { spot } of faces)
-          expect(Math.abs(shell.x - spot.x)).toBeGreaterThan(0.15 * spot.size)
-        // And not half of it over the top edge.
-        expect(shell.y).toBeGreaterThan(shell.size / 2)
-      }
-    }
+  it('has every shell whole, on the TV and on the card', () => {
+    for (const scene of ['score', 'night', 'card'] as const)
+      for (const score of [55, 72, 85, 94, 100])
+        for (const seed of [0.1, 0.35, 0.6, 0.85]) {
+          const { wide, orb } = scene === 'card' ? CARD : TV
+          // The one behind the orb lights up all of the sky.
+          const beside = plan(score, scene, FACES, seed).shells.filter(
+            ({ shell }) => shell.x !== orb.x,
+          )
+          for (const { shell } of beside) {
+            const { top, left, right } = reachOf(shell)
+            const what = `${scene} ${score} ${shell.kind}`
+            expect(top, what).toBeGreaterThan(-0.005)
+            expect(left, what).toBeGreaterThan(-0.005)
+            expect(right, what).toBeLessThan(wide + 0.005)
+          }
+        }
   })
 
   it('lights up again whoever is still there when another opens', () => {
     const { shells, faces } = plan(94)
-    // The first two are gone by then. Beside each of the others opens one more.
-    expect(faces.map(({ again }) => again.length)).toEqual([0, 0, 1, 1])
+    expect(faces.map(({ again }) => again.length)).toEqual([1, 1, 1, 1])
     for (const { again, from, lasts, spot } of faces)
       for (const at of again) {
         expect(at).toBeGreaterThan(from)
-        expect(at).toBeLessThan(from + lasts)
+        // And there is light left for a while after it.
+        expect(at).toBeLessThan(from + lasts - 1)
         const lit = shells.find(({ opensAt }) => opensAt === at)
         expect(Math.abs((lit?.shell.x ?? 9) - spot.x)).toBeLessThan(0.3)
       }
+  })
+
+  it('never has two portraits in one place', () => {
+    for (const score of [94, 100]) {
+      const { faces } = plan(score)
+      for (const { spot, from, lasts } of faces)
+        for (const other of faces)
+          if (other.spot === spot && other.from > from)
+            expect(from + lasts).toBeLessThanOrEqual(other.from + 1e-9)
+    }
+  })
+
+  it('never leaves you without anything new for two seconds', () => {
+    for (const score of [94, 100]) {
+      const { again } = programmeFor('score', score)
+      const opens = plan(score).shells.map(({ opensAt }) => opensAt)
+      const voice = again === undefined ? [] : [COUNT_SEC + again]
+      const at = [COUNT_SEC, ...opens, ...voice].sort((a, b) => a - b)
+      const waits = at.slice(1).map((next, n) => next - at[n])
+      expect(Math.max(...waits)).toBeLessThan(2)
+    }
   })
 
   it('draws the voice over the first portrait on each side', () => {
@@ -119,13 +157,29 @@ describe('the show after a song', () => {
     expect(anyone.every((name) => ANYONE.includes(name))).toBe(true)
   })
 
-  it('has a friendly face first after a low score', () => {
-    const faces = ['kurt-cobain', 'johnny-cash', 'dolly-parton', 'elvis']
+  it('has one that smiles first in every pair', () => {
+    const smiling = ['dolly-parton', 'elvis']
+    const others = ['kurt-cobain', 'prince', 'adele']
+    const names = [...others, ...smiling]
+    const [dolly, elvis] = smiling
+    const [kurt, prince, adele] = others
+    expect(smilesFirst(names)).toEqual([dolly, kurt, elvis, prince, adele])
+    // After the singer's own, theirs is the next pair.
+    expect(smilesFirst(names, 1)).toEqual([kurt, dolly, prince, elvis, adele])
+    expect(smilesFirst(others)).toEqual(others)
+    expect(smilesFirst([])).toEqual([])
+    const first = namesOf(plan(94, 'score', null))[0]
+    expect(smilesFirst(['kurt-cobain', first])[0]).toBe(first)
+  })
+
+  it('has only friendly company after a low score', () => {
+    const faces = ['adele', 'kurt-cobain', 'dolly-parton', 'elvis']
     const names = (score: number): string[] =>
       namesOf(plan(score, 'score', faces))
-    expect(names(30)).toEqual(['dolly-parton', 'elvis'])
-    expect(names(60)).toEqual(['kurt-cobain', 'johnny-cash'])
-    // Where nobody of the singer's own smiles, the closest are as good.
+    // The first may be the singer's own, and stays.
+    expect(names(30)).toEqual(['adele', 'dolly-parton'])
+    expect(names(60)).toEqual(['adele', 'kurt-cobain'])
+    // Where nobody smiles, the closest are as good.
     expect(namesOf(plan(30))).toEqual(['one', 'two'])
   })
 
@@ -165,9 +219,7 @@ describe('the good night', () => {
 
   it('opens one shell right behind the orb, and never out of it', () => {
     for (const scene of ['night', 'best'] as const) {
-      const [left] = spotsFor(scene, TV)
       const { x, y, width } = TV.orb
-      expect([left.x, left.y]).toEqual([x, y])
       const about = plan(94, scene).shells.filter(
         ({ shell }) => shell.x === x && shell.y === y,
       )
