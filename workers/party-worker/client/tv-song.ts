@@ -36,6 +36,7 @@ export function createSongPlayer(
   const audio = byId<HTMLAudioElement>('song-audio')
   let stage: PartyStage | null = null
   let stageAsked = false
+  /** It could not be had for the song that is up now. */
   let stageFailed = false
   let listening = false
   /** Notes and lyrics by song id; null for one that could not be had. */
@@ -49,9 +50,7 @@ export function createSongPlayer(
   /** The browser wouldn't start the sound without a press. */
   let refused = false
 
-  function loadStage(): void {
-    if (stageAsked) return
-    stageAsked = true
+  function loadStage(tries: number): void {
     loadScript('/party/build/stage.js')
       .then(() => {
         const module = window.PartyStage
@@ -61,12 +60,19 @@ export function createSongPlayer(
       .then((ready) => {
         stage = ready
         ready.listen(listening)
+        events.onReady()
       })
       .catch((error: unknown) => {
         events.onNote(String(error))
+        if (tries > 1) {
+          window.setTimeout(() => loadStage(tries - 1), RETRY_MS)
+          return
+        }
         stageFailed = true
+        // The next song may try again.
+        stageAsked = false
+        events.onReady()
       })
-      .then(events.onReady)
   }
 
   function loadSong(id: string, tries: number): void {
@@ -140,7 +146,11 @@ export function createSongPlayer(
   return {
     prepare(item) {
       const id = item.media.id
-      loadStage()
+      if (!stageAsked) {
+        stageAsked = true
+        stageFailed = false
+        loadStage(TRIES)
+      }
       if (item.media.kind === 'phone' || asked[id]) return
       asked[id] = true
       delete songs[id]

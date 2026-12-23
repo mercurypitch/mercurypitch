@@ -4,7 +4,7 @@
 
 import type { PhoneSongInfo, PublicItem } from '../src/protocol'
 import { loadScript, store } from './common'
-import { phone } from './guest-state'
+import { isMine, phone } from './guest-state'
 import type { LibrarySong, OpenedSong, PhoneSongsModule, Sending, } from './phone-songs-api'
 
 const PROBLEM_TEXT = {
@@ -196,6 +196,20 @@ export function isStranded(item: PublicItem): boolean {
 export function retry(itemId: string): void {
   if (phone.send({ t: 'retry', itemId })) delete trips[itemId]
   onChange()
+}
+
+/** Back in the party after a while away, in which the TV may have given up on
+ * this phone's songs. */
+export function sendAgain(): void {
+  const queue = phone.party === null ? [] : phone.party.queue
+  const waiting = queue.filter(
+    (item) =>
+      isMine(item) &&
+      item.arrival === 'coming' &&
+      hasSong(item.media.id) &&
+      trips[item.id]?.state !== 'sending',
+  )
+  waiting.forEach((item) => retry(item.id))
 }
 
 /** The TV is ready for this song. */
