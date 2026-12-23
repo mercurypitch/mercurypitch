@@ -47,6 +47,7 @@ import { getRestDotCount, leadInProgress } from '@/lib/canonical-lrc'
 import { deviceNoun } from '@/lib/device-noun'
 import { formatBytes } from '@/lib/fetch-progress'
 import { PAGE_COLUMN_SPACE, PAGE_DOCK_SPACE, publishFootSpace, } from '@/lib/foot-space'
+import { formatHundredths, percentSign } from '@/lib/i18n/format'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { formatKeyShift } from '@/lib/key-shift/key-shift'
 import type { LyricsSearchMatch } from '@/lib/lyrics-service'
@@ -895,7 +896,12 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
       <Show when={(noteGlyphsOn() || micOn()) && props.notesAnalyzing?.()}>
         <p class={styles.notesHint}>
           {withSlots(KARAOKE_STAGE.findingNotes(slots('percent')), {
-            percent: () => <>{Math.round(props.notesProgress?.() ?? 0)}%</>,
+            percent: () => (
+              <>
+                {Math.round(props.notesProgress?.() ?? 0)}
+                {percentSign()}
+              </>
+            ),
           })}
         </p>
       </Show>
@@ -1209,7 +1215,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
                   off={false}
                   onTap={toggleNormalLevel}
                   onLevel={setLevelFromFill}
-                  valueLabel={`${levelPercent()}%`}
+                  valueLabel={formatHundredths(levelPercent())}
                   valueText={KARAOKE_STAGE.musicPercent(levelPercent())}
                   keyStep={
                     Math.max(1, percentOf(props.musicLevelRange!.step)) /

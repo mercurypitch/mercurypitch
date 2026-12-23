@@ -7,10 +7,10 @@
 // other devices are on the screen as well. Every state is opened in English
 // and then turned to the pseudo-language: each word comes through the
 // language layer, so what still reads the same is the singer's own (the names
-// of songs and of groups) and the sizes, the times and the date the code
-// writes. The words of a card and of a playlist have walks of their own
-// (song-card-pseudo.test.tsx and karaoke-playlists-pseudo.test.tsx in
-// src/components/__tests__), and the guide's words are the guide's.
+// of songs and of groups), the times, the date and a size's unit. The words of
+// a card and of a playlist have walks of their own (song-card-pseudo.test.tsx
+// and karaoke-playlists-pseudo.test.tsx in src/components/__tests__), and the
+// guide's words are the guide's.
 //
 // The walk is held to every message of karaoke-studio.messages.ts.
 
@@ -74,6 +74,11 @@ import { actAsAndroidTablet } from '@/tests/helpers/tablet-navigator'
 import { KaraokeStudio } from './KaraokeStudio'
 
 const SONGS = [song('a', 'Harbour.mp3'), song('b', 'Boats.mp3')]
+
+/** The songs of the other devices, the first with the size of its stems. */
+const [SIZED, ...UNSIZED] = ELSEWHERE
+const stemsJson = JSON.stringify({ vocal: { bytes: 8_800_000 } })
+const ELSEWHERE_SIZED = [{ ...SIZED, stemsJson }, ...UNSIZED]
 
 interface State {
   songs?: unknown[]
@@ -154,7 +159,7 @@ async function open(state: State): Promise<void> {
   // A list closed in one state would stay closed in the next.
   localStorage.clear()
   library.songs = state.songs ?? SONGS
-  library.elsewhere = state.elsewhere === true ? ELSEWHERE : []
+  library.elsewhere = state.elsewhere === true ? ELSEWHERE_SIZED : []
   library.deleting = 'refused'
   setKaraokeActiveGroupId(state.group ?? null)
   render(() => <KaraokeStudio onDone={vi.fn()} />)
@@ -178,6 +183,8 @@ const DATA = [
   `${made.toLocaleDateString()} ${time}`,
   '0 Bytes',
   '1 KB',
+  // With the pseudo-language's mark for the decimal.
+  '8٫4 MB',
 ]
 const plain = (): string[] => plainIn(document.body, DATA)
 

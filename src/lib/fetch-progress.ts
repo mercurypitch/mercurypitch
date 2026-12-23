@@ -20,6 +20,7 @@
 // is read, and refused only when nothing came back (an opaque answer).
 
 import { assetResponseFailed } from '@irchiinnuss/mobile-runtime/asset-fetch'
+import { formatFixed } from '@/lib/i18n/format'
 
 /** Placeholder that lets a copied chunk be collected before the loop ends. */
 const EMPTY_CHUNK = new Uint8Array(0)
@@ -149,7 +150,7 @@ export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 MB'
   if (bytes < 1024) return `${Math.round(bytes)} B`
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  return `${formatFixed(bytes / (1024 * 1024), 1)} MB`
 }
 
 /**

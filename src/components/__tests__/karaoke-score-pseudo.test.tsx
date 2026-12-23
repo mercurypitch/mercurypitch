@@ -42,6 +42,9 @@ const PSEUDO = /^⟦.*⟧$/su
 
 const GRADES = ['S', 'A', 'B', 'C', 'D'] as const
 
+/** A song long enough for more than ten thousand samples of the voice. */
+const LONG_SONG = { matchedNotes: 10_240, totalNotes: 25_600 }
+
 /** The card's own words by the replay's state, whatever its line says. */
 const STATES: KaraokeVoiceCaptureState[] = [
   'idle',
@@ -115,7 +118,7 @@ async function walk([replay, until, after]: [
 
 describe('the score card in the pseudo-language', () => {
   it.each(GRADES)('leaves only the letter of a grade %s', (grade) => {
-    const card = scoreCard('idle', { ...SCORE, grade })
+    const card = scoreCard('idle', { ...SCORE, ...LONG_SONG, grade })
     // Its heading, its verdict, its percentage's label, three pills, Close.
     expect(plainEnglish(card).length).toBeGreaterThanOrEqual(7)
     setAppLocale('en-XA')

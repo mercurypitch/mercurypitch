@@ -17,6 +17,7 @@ import { createSignal, For, onMount, Show } from 'solid-js'
 import type { SongManifest } from '@/db/entities'
 import { manifestBytes, syncLibraryList, } from '@/db/services/song-manifest-service'
 import { roundedMinutesSeconds } from '@/lib/format-time'
+import { formatFixed } from '@/lib/i18n/format'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { shownSongName } from '@/lib/saved-names'
 import { getAllUvrSessions } from '@/stores/uvr-store'
@@ -29,7 +30,7 @@ function sizeLabel(manifest: SongManifest): string | null {
   const bytes = manifestBytes(manifest)
   if (bytes === undefined || bytes <= 0) return null
   const mb = bytes / (1024 * 1024)
-  return mb >= 10 ? `${Math.round(mb)} MB` : `${mb.toFixed(1)} MB`
+  return mb >= 10 ? `${Math.round(mb)} MB` : `${formatFixed(mb, 1)} MB`
 }
 
 /** "3:47", or nothing when the manifest did not say. */

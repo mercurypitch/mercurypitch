@@ -15,20 +15,11 @@
 // It imports nothing: every test file of both suites loads it.
 
 /** What moves the numbers of the screens a walk opens, where nothing has yet. */
-const KARAOKE = "Karaoke's numbers: phase 6, numbers part 2"
 const SETTINGS = "Settings' numbers: phase 6, numbers part 2"
 const SYNC = 'the sync of two devices: phase 6, numbers part 2'
 
 /** The test files, from the repository's root, and what each still shows. */
 export const NUMBERS_BY_HAND: Readonly<Record<string, string | undefined>> = {
-  // A score's "88%", "Processing 40%", "4.0 MB of 9.5 MB".
-  'src/components/__tests__/hosted-mixer-pseudo.test.tsx': KARAOKE,
-  'src/components/__tests__/karaoke-score-pseudo.test.tsx': KARAOKE,
-  'src/components/__tests__/karaoke-sing-pseudo.test.tsx': KARAOKE,
-  'src/components/__tests__/karaoke-stage-pseudo.test.tsx': KARAOKE,
-  'src/components/__tests__/song-card-pseudo.test.tsx': KARAOKE,
-  'src/features/karaoke-room/karaoke-find-pseudo.test.tsx': KARAOKE,
-  'src/features/karaoke-room/karaoke-room-pseudo.test.tsx': KARAOKE,
   // The store's own price, which stays as the store writes it.
   'src/features/karaoke-room/cloud-offer-pseudo.test.tsx': 'a price: "€4.99"',
 

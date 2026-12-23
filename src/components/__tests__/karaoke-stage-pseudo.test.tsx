@@ -6,14 +6,14 @@
 // then turned to the pseudo-language: each word comes through the language
 // layer (karaoke-stage.messages.ts, with the search and the uploader of
 // add-lyrics.messages.ts where a song has no lyrics), so what still reads
-// the same is the song's own (its title, who sings it, its lyrics) and the
-// sizes and percentages the code writes.
+// the same is the song's own (its title, who sings it, its lyrics). The
+// sizes and the percentages have the pseudo-language's marks.
 //
 // The walk is held to every message of the module: what the mixer says of a
 // song over the stage is walked in song-notices-pseudo.test.ts, and its one
 // notice about the mic in hosted-mixer-pseudo.test.tsx.
 
-import { cleanup } from '@solidjs/testing-library'
+import { cleanup, fireEvent, screen } from '@solidjs/testing-library'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/native-build', async (importOriginal) => ({
@@ -79,7 +79,7 @@ const STATES: Readonly<Record<string, Partial<KaraokeMobileStageProps>>> = {
   'a song with no lyrics': { parsedLyrics: none },
 }
 
-/** What stays as it is: the song's own words, and what the code formats. */
+/** What stays as it is: the song's own words. */
 const NAMES = [
   SONG,
   BYLINE,
@@ -113,6 +113,17 @@ describe('the stage in the pseudo-language', () => {
       expect(plain(stage)).toEqual([])
     },
   )
+
+  it('writes the music level as the language does, as it is set', () => {
+    const stage = renderStage()
+    const level = screen.getByTestId('mobile-music-level')
+    // The readout stands beside the button only while the level moves.
+    fireEvent.keyDown(level, { key: 'ArrowUp' })
+    expect(level.textContent).toBe('100%')
+    setAppLocale('en-XA')
+    expect(level.textContent).toBe('100٪')
+    expect(plain(stage)).toEqual([])
+  })
 
   it('draws every message it has, on each device', () => {
     forgetAsked()

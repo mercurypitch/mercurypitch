@@ -6,8 +6,8 @@
 // opened in English and then turned to the pseudo-language: each word comes
 // through the language layer (karaoke-song-card.messages.ts, and
 // karaoke-studio.cloud.messages.ts for a song that can be finished again), so
-// what still reads the same is the song's own (its file's name, its group's)
-// and the sizes, the times and the date the code writes.
+// what still reads the same is the song's own (its file's name, its group's),
+// the times, the date and a size's unit.
 //
 // The walk is held to every message of both modules.
 
@@ -122,6 +122,14 @@ const STATES: Readonly<Record<string, State>> = {
   'a song of a size not known whole': {
     song: { stemMeta: { vocal: { size: 6 * 1024 * 1024 } } },
   },
+  'a song of a size that is no whole number': {
+    song: {
+      stemMeta: {
+        vocal: { size: 6.25 * 1024 * 1024 },
+        instrumental: { size: 7 * 1024 * 1024 },
+      },
+    },
+  },
   'a song that waits': { song: { status: 'idle' } },
   'a song on its way': { song: { status: 'processing', progress: 40 } },
   'a song nearly there': { song: { status: 'processing', progress: 95 } },
@@ -176,6 +184,8 @@ const DATA = [
   'Duets',
   `${made.toLocaleDateString()} ${time}`,
   ...[17, 13, 10, 6, 4].map((size) => `${size} MB`),
+  // With the pseudo-language's mark for the decimals.
+  ...[17, 13].map((size) => `${size}٫25 MB`),
   '0 Bytes',
 ]
 const plain = (card: HTMLElement): string[] => plainIn(card, DATA)

@@ -11,6 +11,7 @@ import { createSignal, For, lazy, Show, Suspense } from 'solid-js'
 import type { ShazamDebugPanel as ShazamDebugPanelView } from '@/components/ShazamDebugPanel'
 import { DEBUG_TOOLS } from '@/lib/debug-tools'
 import { isDemoSessionId } from '@/lib/example-session'
+import { percentSign } from '@/lib/i18n/format'
 import { KARAOKE_SONG_CARD } from '@/lib/karaoke-song-card.messages'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { shownMatchName } from '@/lib/saved-names'
@@ -108,7 +109,8 @@ export function ShazamResults(props: ShazamResultsProps) {
                     <span
                       class={`${styles.confidence} ${confidenceTier(candidate.confidence)}`}
                     >
-                      {candidate.confidence}%
+                      {candidate.confidence}
+                      {percentSign()}
                     </span>
                     <span
                       class={`${styles.tierBadge} ${confidenceTier(candidate.confidence)}`}

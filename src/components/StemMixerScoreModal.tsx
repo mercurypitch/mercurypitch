@@ -9,6 +9,7 @@ import type { Component, JSX } from 'solid-js'
 import type { Accessor } from 'solid-js'
 import { createEffect, onCleanup, Show } from 'solid-js'
 import { Portal } from 'solid-js/web'
+import { formatPlain, percentSign } from '@/lib/i18n/format'
 import { KARAOKE_SCORE } from '@/lib/karaoke-score.messages'
 import { isolateKeys } from '@/lib/keyboard-isolation'
 import type { MicScore } from '@/lib/mic-scoring'
@@ -153,7 +154,7 @@ export const StemMixerScoreModal: Component<StemMixerScoreModalProps> = (
 
         <div class="sm-mic-score-accuracy">
           {props.score()!.accuracyPct}
-          <span class="sm-mic-score-accuracy-unit">%</span>
+          <span class="sm-mic-score-accuracy-unit">{percentSign()}</span>
         </div>
         <div class="sm-mic-score-accuracy-label">{KARAOKE_SCORE.accuracy}</div>
 
@@ -190,7 +191,8 @@ export const StemMixerScoreModal: Component<StemMixerScoreModalProps> = (
               <path d="M2 14l4-5 4 4 4-8 4 6 4-3" />
             </svg>
             <strong>
-              {props.score()!.matchedNotes}/{props.score()!.totalNotes}
+              {formatPlain(props.score()!.matchedNotes)}/
+              {formatPlain(props.score()!.totalNotes)}
             </strong>
             {KARAOKE_SCORE.inTune}
           </span>

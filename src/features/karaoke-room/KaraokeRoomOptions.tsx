@@ -30,6 +30,7 @@ import type { KeyShiftBinding } from '@/components/key-shift/KeyShiftControl'
 import { KeyShiftControl } from '@/components/key-shift/KeyShiftControl'
 import { OptionSection, OptionsSheet } from '@/components/mobile/OptionsSheet'
 import { ZEN_LYRICS_SIZES } from '@/features/stem-mixer/zen-navigation'
+import { formatHundredths } from '@/lib/i18n/format'
 import { KARAOKE_ROOM } from './karaoke-room.messages'
 import styles from './karaoke-room.module.css'
 import type { KaraokePinned } from './karaoke-room-store'
@@ -98,7 +99,7 @@ export interface KaraokeNotesOption {
 export function notesRowSub(notes: KaraokeNotesOption): string {
   if (notes.finding()) {
     return KARAOKE_STAGE.findingNotes({
-      percent: `${Math.round(notes.progress())}%`,
+      percent: formatHundredths(Math.round(notes.progress())),
     })
   }
   return notes.has() ? KARAOKE_ROOM.hasNotes : KARAOKE_ROOM.readsNotes
@@ -224,7 +225,9 @@ export const KaraokeRoomOptions: Component<KaraokeRoomOptionsProps> = (
                 label={KARAOKE_STAGE.musicLevel}
                 sub={KARAOKE_ROOM.musicLevelHint}
               >
-                <span class={styles.optionValue}>{`${percent()}%`}</span>
+                <span class={styles.optionValue}>
+                  {formatHundredths(percent())}
+                </span>
                 <button
                   type="button"
                   class={styles.optionButton}

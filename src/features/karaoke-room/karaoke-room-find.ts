@@ -25,6 +25,7 @@ import type { Accessor } from 'solid-js'
 import { createSignal, untrack } from 'solid-js'
 import { loadPitchAnalysisFromDb } from '@/db/services/session-pitch-analysis-service'
 import type { MercurySingCandidateView, MercurySingHost, MercurySingLibraryEntry, MercurySingStatus, } from '@/features/mercury-sing/mercury-sing-engine'
+import { formatHundredths } from '@/lib/i18n/format'
 import { showNotification } from '@/stores/notifications-store'
 import { KARAOKE_FIND } from './karaoke-find.messages'
 import type { KaraokeNotesState, NotesFailure, NotesHold, } from './karaoke-notes-reader'
@@ -134,7 +135,7 @@ export function notReadyWords(
   now: ListeningNow,
 ): string {
   if (notes.kind === 'reading') {
-    return KARAOKE_FIND.readying({ percent: `${notes.percent}%` })
+    return KARAOKE_FIND.readying({ percent: formatHundredths(notes.percent) })
   }
   if (notes.kind === 'failed') return failedWords(notes.why)
   // Its notes are there and too few: the room reads it no more.
