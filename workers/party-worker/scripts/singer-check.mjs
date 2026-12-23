@@ -51,6 +51,15 @@ try {
     joinPhone(browser, session.code, name, { fails, prepare: standInMic })
   const { page: ana } = await join('Ana')
   const { page: ben } = await join('Ben')
+  // What the app leaves on a phone whose owner has made a voiceprint.
+  await ana.evaluate(() =>
+    localStorage.setItem(
+      'mercurypitch.voiceprints.v1',
+      JSON.stringify([
+        { id: '1', takenAt: '2026-12-20T20:00:00.000Z', twin: 'Adele' },
+      ]),
+    ),
+  )
   await ana.evaluate(() => {
     window.sent = []
     const send = WebSocket.prototype.send
@@ -223,6 +232,11 @@ try {
     sky.voice > 0.01 && sky.burning && new Set(sky.faces).size === 4,
     sky,
   )
+  check(
+    'the first of them her own, which her phone knows from the app',
+    sky.faces[0] === 'adele.webp',
+    sky.faces,
+  )
   await ana.waitForSelector('#played .item')
   const played = await ana.evaluate(
     () => document.querySelector('#played .who').textContent,
@@ -249,8 +263,8 @@ try {
   )
   const own = await skyOf(ana, 'scored-sky')
   check(
-    'with her voice round it there too, and a portrait or two',
-    own.voice > 0.01 && own.faces.length === 2,
+    'with her voice round it there too, and two portraits, hers first',
+    own.voice > 0.01 && own.faces.length === 2 && own.faces[0] === 'adele.webp',
     own,
   )
   await shot(ana, 'phone-played')

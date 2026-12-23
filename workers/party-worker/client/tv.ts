@@ -387,7 +387,7 @@ function onEnded(): void {
   finished = { itemId: loadedId }
   if (score !== null && item !== null) {
     finished.score = score
-    prints[item.id] = player?.print() ?? undefined
+    prints[item.id] = player?.print(voice.face()) ?? undefined
     scoreCard = { item, score }
     window.clearTimeout(scoreTimer)
     scoreTimer = window.setTimeout(clearScore, scoreMs(score))

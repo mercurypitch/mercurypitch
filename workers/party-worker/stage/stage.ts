@@ -96,7 +96,10 @@ async function start(canvas: HTMLCanvasElement): Promise<PartyStage> {
       listening = isOn
     },
     score: () => judge.score(),
-    print: () => ({ points: judge.print(), faces: legendFaces(judge.sung()) }),
+    print: (own) => ({
+      points: judge.print(),
+      faces: legendFaces(judge.sung(), own),
+    }),
     idle() {
       last = null
       loop.receive(TV_STAGE_IDLE)

@@ -44,6 +44,19 @@ describe('the portraits that go with a voice', () => {
     expect(new Set(orders).size).toBeGreaterThan(1)
   })
 
+  it('have the singer’s own first, once, whatever band they sang in', () => {
+    for (const sung of [voice(42, 60), voice(62, 84), []]) {
+      const faces = legendFaces(sung, 'adele')
+      expect(faces[0]).toBe('adele')
+      expect(new Set(faces).size).toBe(8)
+    }
+  })
+
+  it('take no notice of a name that is no portrait of ours', () => {
+    for (const own of ['', 'voice', 'nobody', '../../tv'])
+      expect(legendFaces(voice(42, 60), own)).not.toContain(own)
+  })
+
   it('are all in the app, none twice, and there for a silent song too', () => {
     for (const sung of [voice(42, 60), voice(62, 84), []]) {
       const faces = legendFaces(sung)
