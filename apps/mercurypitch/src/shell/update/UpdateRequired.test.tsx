@@ -206,6 +206,29 @@ describe('when the API refuses this version', () => {
     expect(document.activeElement).toBe(dialogIn(container))
   })
 
+  it('keeps the focus on its link when the same refusal comes again, at a return', async () => {
+    // The control behind it that had the focus, which the trap gives it
+    // back to when the screen goes.
+    const behind = document.createElement('button')
+    document.body.appendChild(behind)
+    behind.focus()
+    raiseUpdateBlock({ platform: 'android', version: '1.0.0' })
+    const { container } = open()
+    await settle()
+    const link = container.querySelector('a')!
+    let blurs = 0
+    link.addEventListener('blur', () => {
+      blurs += 1
+    })
+
+    raiseUpdateBlock({ platform: 'android', version: '1.0.0' })
+    await settle()
+    behind.remove()
+
+    expect(blurs).toBe(0)
+    expect(document.activeElement).toBe(link)
+  })
+
   it('goes once the API serves this version again', () => {
     raiseUpdateBlock({ platform: 'android', version: '1.0.0' })
     const { container } = open()
