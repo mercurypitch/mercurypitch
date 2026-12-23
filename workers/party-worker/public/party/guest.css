@@ -117,6 +117,9 @@ p {
 .lead {
   color: var(--ink-2);
 }
+.lead:empty {
+  display: none;
+}
 .stack {
   display: flex;
   flex-direction: column;
@@ -401,8 +404,29 @@ button.link {
 .songs .item:last-child {
   border-bottom: 0;
 }
+/* The credit's link: a line of text, with a thumb's room around it. */
 .songs .who a {
+  display: inline-block;
+  margin: -0.8rem 0;
+  padding: 0.8rem 0;
   color: inherit;
+}
+.songs .license {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+}
+/* The one song being fetched or packed fills up as it comes. */
+.songs button.is-busy:disabled {
+  border-color: var(--signal);
+  background: linear-gradient(
+      90deg,
+      rgba(88, 166, 255, 0.4),
+      rgba(88, 166, 255, 0.4)
+    )
+    no-repeat 0 0 / var(--done, 0%) 100%;
+  color: var(--ink);
+  opacity: 1;
 }
 .songs button {
   flex: none;
@@ -729,6 +753,41 @@ button.row:active {
 
 /* ── After the party ──────────────────────────────────────────── */
 
+/* This phone's own song just ended: its score, for a while. */
+.scored {
+  display: flex;
+  align-items: center;
+  border-color: rgba(255, 217, 160, 0.45);
+}
+.scored[hidden] {
+  display: none;
+}
+.scored-orb {
+  flex: none;
+  margin-right: 1rem;
+  font-size: 7.5rem;
+}
+.scored-orb .orb-unit,
+.my-best-orb .orb-unit {
+  font-size: 0.1em;
+}
+.scored-song {
+  min-width: 0;
+}
+.scored .now-kicker,
+.my-best .now-kicker {
+  color: var(--warm);
+}
+.my-best {
+  margin-top: 1.5rem;
+}
+.my-best .now-kicker {
+  justify-content: center;
+  margin-top: 1.25rem;
+}
+.my-best-orb {
+  font-size: 12rem;
+}
 .set-count {
   margin: 2rem 0 0.5rem;
   font-weight: 700;

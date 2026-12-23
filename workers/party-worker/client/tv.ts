@@ -72,6 +72,8 @@ let startedItselfAt = 0
 /** The song that played to its end, until the room has heard. */
 let finished: { itemId: string; score?: number } | null = null
 let scoreCard: ScoreCard | null = null
+/** The singer's phone is the microphone. */
+let mic = false
 let scoreTimer = 0
 let stuck = false
 let lastPaused = false
@@ -130,6 +132,11 @@ const songs = createSongPlayer(
 const voice = createTvVoice({
   send: (message) => connection?.send(message),
   onPitch: songs.hear,
+  onLink: (isOn) => {
+    mic = isOn
+    songs.listen(isOn)
+    render()
+  },
   onNote: probe,
 })
 
@@ -605,6 +612,7 @@ function render(): void {
     party,
     current: currentItem(),
     again: againItem(),
+    mic,
     score: scoreCard,
     online,
     wasOnline,

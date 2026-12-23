@@ -171,10 +171,10 @@ try {
   await waitScreen(tv, 'score')
   await tv.waitForTimeout(2300)
   const card = await tv.evaluate(() => ({
-    value: document.getElementById('score-value').textContent,
+    value: document.querySelector('#score .orb-value').textContent,
     singer: document.getElementById('score-singer').textContent,
     title: document.getElementById('score-title').textContent,
-    fill: document.getElementById('orb-fill').style.transform,
+    fill: document.querySelector('#score .orb-fill').style.transform,
     orb: document.querySelector('.orb').getBoundingClientRect().toJSON(),
   }))
   const score = Number.parseInt(card.value, 10)
@@ -183,7 +183,11 @@ try {
     score >= 90 &&
       card.singer === 'Ana' &&
       /Josephine$/.test(card.title) &&
-      card.fill === `translateY(${100 - score}%)` &&
+      // The liquid stands as high as the number says, its crest in view.
+      Math.abs(
+        Number.parseFloat(card.fill.slice('translateY('.length)) -
+          (100 - 6 - 0.82 * score),
+      ) < 0.1 &&
       Math.round(card.orb.width) === Math.round(card.orb.height),
     card,
   )
@@ -196,6 +200,18 @@ try {
     'the Played list has it too',
     played === `You · ${score}% of the notes`,
     played,
+  )
+  const scored = await ana.evaluate(() => ({
+    value: document.querySelector('#scored .orb-value')?.textContent,
+    title: document.getElementById('scored-title').textContent,
+    height: document.getElementById('scored').offsetHeight,
+  }))
+  check(
+    'and Ana’s phone tells her how it went',
+    scored.value === `${score}%` &&
+      /Josephine$/.test(scored.title) &&
+      scored.height > 0,
+    scored,
   )
   await shot(ana, 'phone-played')
   await ana.waitForFunction(
@@ -216,7 +232,24 @@ try {
     next,
   )
 
-  // Ben is four semitones off, and the TV reloads in the middle.
+  // Ben is four semitones off, and the TV reloads in the middle. He turns the
+  // microphone on while the TV still counts down to him.
+  await ben.waitForSelector('[data-act="mic"]')
+  await ben.click('[data-act="mic"]')
+  await micOn(ben)
+  await tv.waitForFunction(
+    () => document.getElementById('intro-mic').textContent === 'Mic on',
+    null,
+    { timeout: 5000 },
+  )
+  check('the TV says when the singer’s phone is the microphone', true)
+  await shot(tv, '3b-called-up')
+  await ben.click('[data-act="mic"]')
+  await tv.waitForFunction(
+    () => document.getElementById('intro-mic').textContent === '',
+    null,
+    { timeout: 5000 },
+  )
   await startSong()
   await ben.waitForSelector('[data-act="mic"]')
   await sing(ben, 'nothing-in-the-dark', { from: 41, off: 4 })
@@ -252,7 +285,7 @@ try {
   await waitScreen(tv, 'score')
   await tv.waitForTimeout(2300)
   const low = await tv.evaluate(
-    () => document.getElementById('score-value').textContent,
+    () => document.querySelector('#score .orb-value').textContent,
   )
   check(
     'a voice four semitones off scores low',
@@ -286,7 +319,32 @@ try {
     night.map((song) => song.hit).join() === `${score}%,${low},`,
     night,
   )
+  // Out of the party the TV has no connection to keep, and none to report.
+  await tv.waitForTimeout(3500)
+  const over = await tv.evaluate(() => ({
+    best: document.querySelector('#best .orb-value')?.textContent,
+    singer: document.getElementById('best-singer').textContent,
+    pill: document.querySelector('.status').getClientRects().length,
+  }))
+  check(
+    'with the best of them on top, and nothing about a connection',
+    over.best === `${score}%` && over.singer === 'Ana' && over.pill === 0,
+    over,
+  )
   await shot(tv, '6-good-night')
+  const farewell = await ana.evaluate(() => ({
+    title: document.getElementById('gone-title').textContent,
+    text: document.getElementById('gone-text').textContent,
+    best: document.querySelector('#my-best .orb-value')?.textContent,
+  }))
+  check(
+    'and each phone with its own best',
+    farewell.title === 'Good night' &&
+      farewell.text === '' &&
+      farewell.best === `${score}%`,
+    farewell,
+  )
+  await shot(ana, 'phone-good-night')
 
   async function startSongOnYouTube() {
     await waitScreen(tv, 'intro')

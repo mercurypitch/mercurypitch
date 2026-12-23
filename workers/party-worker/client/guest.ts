@@ -147,7 +147,7 @@ function onMessage(message: ServerMessage): void {
   } else if (message.t === 'state') {
     phone.party = message.s
     if (message.s.status === 'ended')
-      showGone('The host ended the party. Thanks for singing.')
+      showGone(message.s.history.length === 0 ? 'The host ended it.' : '')
     else render()
   } else if (message.t === 'result') onAddResult(message)
   else if (message.t === 'want') onWant(message.itemId, message.songId)

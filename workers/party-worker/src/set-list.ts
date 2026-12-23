@@ -10,6 +10,19 @@ export function setList(party: PublicState | null): PublicPlayed[] {
   return party.history.filter((item) => item.ended === 'sung').reverse()
 }
 
+/** The best score of some songs, the first of equals; null without any. */
+export function bestOf(
+  songs: readonly PublicPlayed[],
+): (PublicPlayed & { score: number }) | null {
+  let best: (PublicPlayed & { score: number }) | null = null
+  for (const song of songs) {
+    if (song.score === null || (best !== null && song.score <= best.score))
+      continue
+    best = { ...song, score: song.score }
+  }
+  return best
+}
+
 function count(n: number, one: string): string {
   return n === 1 ? `1 ${one}` : `${n} ${one}s`
 }

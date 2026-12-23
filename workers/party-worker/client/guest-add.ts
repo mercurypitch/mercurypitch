@@ -137,7 +137,8 @@ function renderExamples(): void {
     const title = escapeHtml(song.title)
     return (
       `<li class="item"><div class="row"><span class="meta"><span class="title">${title}</span>` +
-      `<span class="who"><a href="${song.url}" target="_blank" rel="noopener">${escapeHtml(song.artist)}</a> · ${song.license} · ${minutes(song.duration)}</span></span>` +
+      `<span class="who"><a href="${song.url}" target="_blank" rel="noopener">${escapeHtml(song.artist)}</a> · ${minutes(song.duration)}</span>` +
+      `<span class="license">${song.license}</span></span>` +
       `<button type="button" data-song="${song.id}"${live || pendingReq !== 0 ? ' disabled' : ''} aria-label="${live ? `${title} is in the queue` : `Add ${title}`}">${live ? 'Added' : 'Add'}</button></div></li>`
     )
   })
@@ -154,11 +155,15 @@ function songRow(song: LibrarySong): string {
     song.inDrive ? 'In your Drive' : '',
   ].filter((fact) => fact !== '')
   let label = live ? 'Added' : 'Add'
-  if (ready !== null) label = `${Math.round(ready * 100)}%`
+  let busy = ''
+  if (ready !== null) {
+    label = `${Math.round(ready * 100)}%`
+    busy = ` class="is-busy" style="--done:${label}"`
+  }
   return (
     `<li class="item"><div class="row"><span class="meta"><span class="title">${title}</span>` +
     `<span class="who">${facts.join(' · ')}</span></span>` +
-    `<button type="button" data-mine="${escapeHtml(song.id)}"${live || !canAddMine() ? ' disabled' : ''} aria-label="${live ? `${title} is in the queue` : `Add ${title}`}">${label}</button></div></li>`
+    `<button type="button"${busy} data-mine="${escapeHtml(song.id)}"${live || !canAddMine() ? ' disabled' : ''} aria-label="${live ? `${title} is in the queue` : `Add ${title}`}">${label}</button></div></li>`
   )
 }
 

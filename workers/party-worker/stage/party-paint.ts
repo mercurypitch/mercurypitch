@@ -4,8 +4,8 @@
 //
 // Drawn over each frame of the stage: who is singing, at the top right in the
 // colour the intro card called them up in, with the share of notes they hit
-// once their phone listens, and a count-in, three dots over a line that waits,
-// one going out with each second before it starts.
+// while their phone listens, and a count-in, three dots over a line that
+// waits, one going out with each second before it starts.
 
 import type { TvStageLayout, TvStageSize } from '@/lib/tv-stage/layout'
 import { fitText, stageFont, tvStageLayout } from '@/lib/tv-stage/layout'
@@ -13,6 +13,7 @@ import type { TvStageState } from '@/lib/tv-stage/model'
 import { tvStagePosition } from '@/lib/tv-stage/model'
 import type { TvStageSong } from '@/lib/tv-stage/protocol'
 import { lyricSpots, segmentAt, TV_STAGE_COLORS } from '@/lib/tv-stage/renderer'
+import { roundedPath } from '@/lib/tv-stage/sprites'
 
 /** --stage in public/brand.css. */
 const SINGER_COLOR = '#ff9ad5'
@@ -60,25 +61,50 @@ function drawDots(
 export interface PartySinger {
   /** '' where the page beside the stage already names them. */
   readonly singer: string
-  /** The notes hit so far, 0 to 100, or null for no score. */
+  /** Their phone is the microphone. */
+  readonly listening: boolean
+  /** The notes hit so far, 0 to 100, or null before there are enough. */
   readonly score: number | null
   readonly now: number
+}
+
+/** A microphone, `size` tall, its right edge at `right`. */
+function drawMic(
+  ctx: CanvasRenderingContext2D,
+  at: { readonly right: number; readonly middle: number },
+  size: number,
+): void {
+  const x = at.right - size * 0.3
+  const top = at.middle - size / 2
+  ctx.fillStyle = TV_STAGE_COLORS.sung
+  ctx.strokeStyle = TV_STAGE_COLORS.sung
+  ctx.lineWidth = size * 0.09
+  ctx.lineCap = 'round'
+  const head = { x: x - size * 0.14, y: top, w: size * 0.28, h: size * 0.56 }
+  roundedPath(ctx, head, head.w / 2)
+  ctx.fill()
+  ctx.beginPath()
+  ctx.arc(x, top + size * 0.42, size * 0.28, 0, Math.PI)
+  ctx.moveTo(x, top + size * 0.7)
+  ctx.lineTo(x, top + size * 0.95)
+  ctx.stroke()
 }
 
 function drawSinger(
   ctx: CanvasRenderingContext2D,
   { header, unit }: TvStageLayout,
-  { singer, score }: PartySinger,
+  { singer, listening, score }: PartySinger,
 ): void {
   const middle = header.y + header.h / 2
   let right = header.x + header.w
   ctx.textAlign = 'right'
   ctx.textBaseline = 'middle'
-  if (score !== null) {
+  if (listening) {
     ctx.fillStyle = TV_STAGE_COLORS.sung
     ctx.font = stageFont(700, 64 * unit)
-    ctx.fillText(`${score}%`, right, middle)
-    // Room for three digits, so the name stands still as the score moves.
+    if (score === null) drawMic(ctx, { right, middle }, 56 * unit)
+    else ctx.fillText(`${score}%`, right, middle)
+    // Room for three digits, so the name stands still from the first note on.
     right -= ctx.measureText('100%').width + 28 * unit
   }
   if (singer === '') return

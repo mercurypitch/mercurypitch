@@ -7,16 +7,20 @@
 
 import type { ClientMessage, PublicItem, PublicPlayed, PublicState, } from '../src/protocol'
 import { sameMedia } from '../src/protocol'
-import { setList, setListLine } from '../src/set-list'
+import { bestOf, setList, setListLine } from '../src/set-list'
 import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
 import { micHtml, onMicTap } from './guest-mic'
 import { hasSong, isStranded, retry, tripText } from './guest-songs'
 import { isHost, isMine, phone } from './guest-state'
+import type { ScoreOrb } from './score-orb'
+import { createScoreOrb } from './score-orb'
 
 const CONFIRM_MS = 3000
 /** Rows the Played list shows, newest first. */
 const PLAYED_ROWS = 8
+/** How long this phone's own score stays up after its song. */
+const SCORED_MS = 25000
 
 const ICON_ATTRS =
   'viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"'
@@ -28,6 +32,12 @@ const ICON_AGAIN = `<svg ${ICON_ATTRS}><polyline points="1 4 1 10 7 10" /><path 
 let armed: { action: string; until: number } | null = null
 let openRow: string | null = null
 let buzzedFor: string | null = null
+/** Scores of mine this page has seen, null until the party's first state: one
+ * from before the page was opened is no news. */
+let seenScores: string[] | null = null
+let scored: { item: PublicPlayed; until: number } | null = null
+let scoredOrb: ScoreOrb | null = null
+let myBestOrb: ScoreOrb | null = null
 
 // ── Taps ─────────────────────────────────────────────────────
 
@@ -138,6 +148,33 @@ function renderNow(state: PublicState): void {
       `<div class="now-title">${escapeHtml(displayTitle(current.title))}</div>` +
       `<div class="now-who">${mine ? 'You' : escapeHtml(current.guestName)}</div>${hint}${state.tvOnline ? micHtml(current) : ''}${buttons}`,
   )
+}
+
+/** My song just ended, and the TV heard me: how it went. */
+function renderScored(state: PublicState): void {
+  const mine = state.history.filter(
+    (item) => item.score !== null && isMine(item),
+  )
+  const seen = seenScores
+  const fresh =
+    seen === null
+      ? undefined
+      : mine.filter((item) => seen.indexOf(item.id) === -1)[0]
+  seenScores = mine.map((item) => item.id)
+  if (fresh !== undefined) {
+    scored = { item: fresh, until: Date.now() + SCORED_MS }
+    window.setTimeout(renderParty, SCORED_MS + 50)
+  }
+  if (scoredOrb === null) scoredOrb = createScoreOrb(byId('scored-orb'))
+  if (scored !== null && Date.now() >= scored.until) scored = null
+  byId('scored').hidden = scored === null
+  if (scored === null) {
+    scoredOrb.clear()
+    return
+  }
+  const { item } = scored
+  setText('scored-title', displayTitle(item.title))
+  scoredOrb.show(item.id, item.score ?? 0)
 }
 
 // ── Queue ────────────────────────────────────────────────────
@@ -295,9 +332,17 @@ function renderPeople(state: PublicState): void {
   end.textContent = isArmed('end') ? 'Tap again to end the party' : 'End party'
 }
 
-/** After the party: who sang what. */
+/** After the party: who sang what, and this phone's best. */
 export function renderSetList(): void {
   const songs = setList(phone.party)
+  setText('gone-title', songs.length === 0 ? 'Party over' : 'Good night')
+  const best = bestOf(songs.filter(isMine))
+  if (myBestOrb === null) myBestOrb = createScoreOrb(byId('my-best-orb'))
+  byId('my-best').hidden = best === null
+  if (best !== null) {
+    setText('my-best-title', displayTitle(best.title))
+    myBestOrb.show(best.id, best.score)
+  }
   setText('set-count', setListLine(songs))
   setHtml(
     'set-list',
@@ -314,6 +359,7 @@ export function renderParty(): void {
   const state = phone.party
   if (state === null) return
   renderMyTurn(state)
+  renderScored(state)
   renderNow(state)
   renderQueue(state)
   renderPlayed(state)

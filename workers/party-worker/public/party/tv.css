@@ -26,11 +26,16 @@ body {
   -webkit-user-select: none;
   user-select: none;
 }
-/* An engine that spaces Inter wrongly (tv-device.ts) uses its own type. */
+/* An engine that spaces Inter wrongly (tv-device.ts) uses its own type, which
+   takes none of Inter's tighter spacing. */
 .no-inter body {
   font-family:
     'LG Smart UI', 'SamsungOne', 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     sans-serif;
+}
+.no-inter .brand,
+.no-inter .intro-singer {
+  letter-spacing: 0;
 }
 h1,
 p {
@@ -96,7 +101,8 @@ p {
   height: 0.85vw;
   margin-right: 0.7vw;
 }
-.top.is-online .status {
+.top.is-online .status,
+.screen-ended .status {
   display: none;
 }
 /* In the lobby only: a song needs no small print beside it. */
@@ -221,85 +227,61 @@ p {
   display: none;
 }
 
-/* The score: the mark's orb, filled to the share of notes hit. Its liquid
-   rises and falls by a transform, which old TV engines move smoothly. */
-.orb {
-  position: relative;
-  flex: none;
-  width: 25vw;
-  height: 25vw;
-  max-width: 46vh;
-  max-height: 46vh;
-  margin-bottom: 1.6vw;
-  border-radius: 50%;
-  overflow: hidden;
-  /* Chromium up to 80 clips a moving child to the circle only in its own
-     layer. */
-  transform: translateZ(0);
-  background: var(--surface-sunk);
-  box-shadow: inset 0 0 0 0.25vw rgba(195, 204, 214, 0.45);
+/* The score: the mark's orb (brand.css), filled to the share of notes hit. */
+.score-orb {
+  margin-bottom: 2.4vw;
+  font-size: 25vw;
 }
-.orb-fill {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  transition: transform 1.8s cubic-bezier(0.22, 0.8, 0.3, 1);
-}
-.orb-liquid {
-  height: 100%;
-  background: linear-gradient(#2f74cf, #16305f 80%);
-}
-.orb-wave {
-  display: block;
-  position: absolute;
-  bottom: 99.5%;
-  left: 0;
-  width: 200%;
-  height: 7%;
-  animation: orb-wave 3.2s linear infinite;
-}
-.orb-crest {
-  fill: #2f74cf;
-}
-@keyframes orb-wave {
-  to {
-    transform: translateX(-50%);
-  }
-}
-.orb-text {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: 100%;
-  transform: translateY(-54%);
-}
-.orb-value {
-  font-size: 7.6vw;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  letter-spacing: -0.03em;
-}
-.orb-unit {
-  margin-top: 0.4vw;
-  font-size: 1.8vw;
-  font-weight: 600;
-}
-@media (prefers-reduced-motion: reduce) {
-  .orb-fill {
-    transition: none;
-  }
-  .orb-wave {
-    animation: none;
+@media (min-aspect-ratio: 19/10) {
+  .score-orb {
+    font-size: 46vh;
   }
 }
 
-/* Good night: who sang what. */
+/* Good night: the best score of the night, and who sang what. */
+.ended-count {
+  margin-bottom: 0;
+}
+.ended-count:empty {
+  display: none;
+}
+.night {
+  display: flex;
+  align-items: center;
+  margin: 1.6vw 0 2.2vw;
+}
+.best {
+  flex: none;
+  width: 18vw;
+  margin-right: 4vw;
+  text-align: center;
+}
+.best.is-hidden {
+  display: none;
+}
+#best-orb {
+  font-size: 17vw;
+}
+.best-singer {
+  margin-top: 1.4vw;
+  overflow: hidden;
+  font-size: 2vw;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--stage);
+}
+.best-title {
+  overflow: hidden;
+  font-size: 1.4vw;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ink-2);
+}
 .set-list {
-  width: 46vw;
-  margin: 1vw 0 2vw;
+  width: 64vw;
+  margin: 0;
   padding: 0;
   list-style: none;
   text-align: left;
@@ -307,7 +289,13 @@ p {
 .set-list:empty {
   display: none;
 }
-.set-list.is-long {
+.best + .set-list {
+  width: 50vw;
+}
+.best.is-hidden + .set-list {
+  width: 64vw;
+}
+.best + .set-list.is-long {
   width: 78vw;
   column-count: 2;
   column-gap: 4vw;
@@ -320,7 +308,7 @@ p {
 }
 .set-list .who {
   flex: none;
-  width: 30%;
+  width: 22%;
   margin-right: 1vw;
   overflow: hidden;
   font-size: 1.5vw;
@@ -413,6 +401,14 @@ p {
   padding-top: 56.25%;
   background: #000;
 }
+/* Our own stage beside the queue, rounded like the cards there. */
+.screen-playing.is-song .player-ratio {
+  border-radius: 0.8vw;
+  overflow: hidden;
+}
+.screen-playing.is-song.is-wide .player-ratio {
+  border-radius: 0;
+}
 #player,
 .song-stage {
   position: absolute;
@@ -459,7 +455,7 @@ p {
 /* A set width, so the text column holds its lines and the QR-and-text group
    centres on what is drawn, not on an emptier max-width box. */
 .join-text {
-  width: 36vw;
+  width: 32vw;
   margin-left: 4vw;
 }
 .join h1 {
@@ -520,6 +516,8 @@ p {
 }
 .intro-singer {
   max-width: 60vw;
+  /* The last letter may lean out of its box, which would be cut there. */
+  padding: 0 0.06em;
   overflow: hidden;
   font-size: 6.4vw;
   font-weight: 700;
@@ -547,6 +545,30 @@ p {
 }
 .intro-by:empty {
   display: none;
+}
+/* Their phone is the microphone. */
+.intro-mic {
+  display: flex;
+  align-items: center;
+  height: 2.6vw;
+  margin-top: 1.4vw;
+  font-size: 1.6vw;
+  font-weight: 600;
+  color: var(--warm);
+}
+.intro-mic:empty {
+  display: none;
+}
+.mic-icon {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.35em;
+  vertical-align: -0.15em;
+}
+.singer .mic-icon {
+  margin: 0 0 0 0.3em;
+  color: var(--warm);
 }
 .intro-count {
   height: 6vw;
@@ -665,7 +687,9 @@ p {
   padding: 0.35vw;
 }
 .code-side {
-  font-size: 1.9vw;
+  font-size: 1.6vw;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
 }
 .side-host {
   margin-top: 0.2vw;
