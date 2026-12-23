@@ -205,12 +205,15 @@ try {
     value: document.querySelector('#scored .orb-value')?.textContent,
     title: document.getElementById('scored-title').textContent,
     height: document.getElementById('scored').offsetHeight,
+    // The orb's glow and drops reach past it.
+    wide: document.documentElement.scrollWidth - window.innerWidth,
   }))
   check(
     'and Ana’s phone tells her how it went',
     scored.value === `${score}%` &&
       /Josephine$/.test(scored.title) &&
-      scored.height > 0,
+      scored.height > 0 &&
+      scored.wide <= 0,
     scored,
   )
   await shot(ana, 'phone-played')
@@ -336,12 +339,14 @@ try {
     title: document.getElementById('gone-title').textContent,
     text: document.getElementById('gone-text').textContent,
     best: document.querySelector('#my-best .orb-value')?.textContent,
+    wide: document.documentElement.scrollWidth - window.innerWidth,
   }))
   check(
     'and each phone with its own best',
     farewell.title === 'Good night' &&
       farewell.text === '' &&
-      farewell.best === `${score}%`,
+      farewell.best === `${score}%` &&
+      farewell.wide <= 0,
     farewell,
   )
   await shot(ana, 'phone-good-night')
