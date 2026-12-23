@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TvStageNote } from '@/lib/tv-stage/protocol'
+import type { FinePitch } from './stage-song'
 import { createVoiceJudge } from './voice-judge'
 
 /** Forty made-up notes, 0.6 s each with a short breath between them. */
@@ -14,8 +15,12 @@ const noteAt = (time: number): number =>
   NOTES.find((note) => time >= note.t0 && time < note.t1)?.midi ?? 0
 
 /** Sings the song through, `lag` seconds after the TV played it. */
-function sing(lag: number, voice: (time: number) => number) {
-  const judge = createVoiceJudge(NOTES)
+function sing(
+  lag: number,
+  voice: (time: number) => number,
+  fine: FinePitch[] = [],
+) {
+  const judge = createVoiceJudge(NOTES, fine)
   const trail = []
   for (let position = 0; position < END; position += 0.033) {
     judge.hear(position, position < lag ? 0 : voice(position - lag))
@@ -61,6 +66,26 @@ describe('the judge of a voice', () => {
     expect(drawn(0.9)).toBeCloseTo(0.45, 2)
     expect(drawn(-1.1)).toBeCloseTo(-0.65, 2)
     expect(drawn(3)).toBeCloseTo(3, 2)
+  })
+
+  it('takes a pitch the artist passed through on a note, and draws it there', () => {
+    // Drawn a note of 0.6 s; the artist slid through the one above it.
+    const fine: FinePitch[] = NOTES.map(({ t0, midi }) => [
+      t0,
+      t0 + 0.45,
+      midi + 3,
+    ])
+    const slide = (time: number): number => {
+      const note = noteAt(time)
+      if (note === 0) return 0
+      const start = NOTES.find((each) => each.midi === note && time < each.t1)
+      return start !== undefined && time < start.t0 + 0.45 ? note + 3 : note
+    }
+    const { score, trail } = sing(0.16, slide, fine)
+    expect(score).toBeGreaterThanOrEqual(95)
+    const beside = trail.filter(([time, midi]) => noteAt(time) === midi)
+    expect(beside.length / trail.length).toBeGreaterThan(0.9)
+    expect(sing(0.16, slide).score).toBeLessThan(70)
   })
 
   it('draws the voice where the notes are', () => {

@@ -117,6 +117,7 @@ async function writeExampleSongs() {
       duration: song.duration,
       lines: lrcTextToSongLines(source.lyricsText),
       notes: read(`${song.id}/notes.json`).segmentedNotes,
+      fine: read(`${song.id}/notes.json`).mergedNotes,
     })
     writeFileSync(
       join(out, 'songs', `${song.id}.json`),
