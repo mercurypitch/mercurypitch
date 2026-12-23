@@ -414,7 +414,7 @@ describe('a lesson page', () => {
   })
 })
 
-/** The drafts with a film (kit/watch-pages.ts): Lesson 8 on 22 December 2026. */
+/** The drafts with a film (kit/watch-pages.ts): Lessons 8 and 9 on 23 December 2026. */
 const DRAFT_FILMS = watchLessons().filter((n) => DRAFT_LESSONS[n] !== undefined)
 
 // Lessons 1 to 4 have films with watch pages (kit/watch-pages.ts); Lesson 5

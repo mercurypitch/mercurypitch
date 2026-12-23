@@ -18,8 +18,8 @@
 // Releasing a lesson means deleting its line here. Then, as for any lesson
 // going live, list it in public/sitemap.xml and public/llms.txt, which keep
 // drafts out: the site worker adds a draft to both only while it is
-// published. A draft with a film (Lesson 8) lists its watch page there too,
-// and sets the day the film goes live (kit/watch-pages.ts).
+// published. A draft with a film (Lessons 8 and 9) lists its watch page there
+// too, and sets the day the film goes live (kit/watch-pages.ts).
 // Lesson 5 joined with its page, and Lesson 7, a voice lesson
 // too, joined with its own. The Content Studio's Lessons page
 // (/admin/lessons) shows this list as it stands and what the site it runs

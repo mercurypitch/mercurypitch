@@ -1,8 +1,9 @@
 # Facts: Lesson 9, Landing a leap
 
 `claim | source with page | status and where the page uses it`. Anything the page says, shows or
-plays must be here. There is no film yet, so every line is about the web lesson
-([LESSON.md](LESSON.md), [WEB-SPEC.md](WEB-SPEC.md)). App claims cite the code on main at
+plays must be here. Every line is about the web lesson ([LESSON.md](LESSON.md),
+[WEB-SPEC.md](WEB-SPEC.md)), which came before the film; what the film says is kept with the film,
+in disjoint-colliders' `packages/learn/`. App claims cite the code on main at
 `a3d8048e1` (21 October 2026) by `file:line`, every cited line printed at that commit and read
 again. Plan files are cited at the same commit; this package's plan commits edit CURRICULUM.md and
 one line of MASTER-PLAN.md, which moves some of CURRICULUM.md's later lines down by up to four. The
@@ -227,7 +228,7 @@ Tavi's an octave up for the higher; the steps sing in the stored voice, or the l
 
 ## Labels
 
-101. "Every sound on this page is synthesised in your browser.": every sound is synthesised at the frequencies in 90; the page plays no recorded voice | Lesson 1's footer line; 90 to 96 | by construction; the footer
+101. "Outside the episode, every sound on this page is synthesised in your browser.": every sound of the lesson is synthesised at the frequencies in 90, and only the episode, the film under Watch, plays recorded sound | Lesson 1's footer line; 90 to 96; WEB-SPEC, "The film" | by construction; the footer
 
 ## Claims check
 

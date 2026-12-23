@@ -435,13 +435,14 @@ Judge lessons by retrieval, not by "that was so clear": fluency inflates perceiv
   them, the dev site and previews serve them, and mercurypitch.com answers each with the 404 page
   until the console publishes it (`src/lesson-gate.ts`): 5 after the coach, 6 after the owner and
   the coach, 7 after both.
-- Lessons 8 to 10: written lessons, text only but for Lesson 8's film, each reviewed once and
-  fixed, in
+- Lessons 8 to 10: written lessons, text only but for Lessons 8 and 9's films, each reviewed once
+  and fixed, in
   [`lessons/08-beat-tempo-backbeat/`](lessons/08-beat-tempo-backbeat/),
   [`lessons/09-landing-a-leap/`](lessons/09-landing-a-leap/) and
   [`lessons/10-major-minor/`](lessons/10-major-minor/) (facts, copy and page spec). Their sung
   parts wait on the vocal coach (§ 12 item 8). Lesson 8 has a page, `/learn/08`, a draft, with its
-  film since 22 December 2026; 9 and 10 have pages too, both drafts. Each goes live when the
+  film since 22 December 2026, and Lesson 9's page has its film since 23 December, in the cut
+  without the voice-care part; 10 has a page too. All three are drafts. Each goes live when the
   console publishes it, after the coach's sign-off and once
   the pages its recall links to are live (`/learn/06`, and `/learn/03` for Lesson 9).
 - Lesson 11: a written lesson, text only, reviewed once and fixed, in

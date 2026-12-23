@@ -65,10 +65,17 @@ export const FILMS: FilmRegistry = {
     hd: 'https://media.mercurypitch.com/learn/04/v1/lesson-04-1080p.mp4',
     sd: 'https://media.mercurypitch.com/learn/04/v1/lesson-04-720p.mp4',
   },
-  // "Beat, tempo and the backbeat", 9:42, master film-final-60 (its version 2)
+  // "Beat, tempo and the backbeat", 9:58, master film-final-60 (its version
+  // 3): v1's film with more room between the lines
   8: {
-    hd: 'https://media.mercurypitch.com/learn/08/v1/lesson-08-1080p.mp4',
-    sd: 'https://media.mercurypitch.com/learn/08/v1/lesson-08-720p.mp4',
+    hd: 'https://media.mercurypitch.com/learn/08/v2/lesson-08-1080p.mp4',
+    sd: 'https://media.mercurypitch.com/learn/08/v2/lesson-08-720p.mp4',
+  },
+  // "Landing a leap", 7:44, master film-no-care-final-60 (its version 2),
+  // the cut without the film's voice-care part
+  9: {
+    hd: 'https://media.mercurypitch.com/learn/09/v1/lesson-09-1080p.mp4',
+    sd: 'https://media.mercurypitch.com/learn/09/v1/lesson-09-720p.mp4',
   },
 }
 

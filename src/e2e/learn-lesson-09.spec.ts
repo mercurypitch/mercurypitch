@@ -89,8 +89,8 @@ for (const viewport of [
         'How do you land a note you have to leap to?',
       )
       await expect(page.locator('#root')).toHaveCount(0)
-      // a written lesson: no film, so no Watch section
-      await expect(page.locator('#watch')).toHaveCount(0)
+      // its film's Watch section is in the markup, for the module to show
+      await expect(page.locator('#watch')).toHaveCount(1)
     })
 
     test('the page boots with no AudioContext until the first tap, the deck and the map drawn @smoke', async ({
@@ -116,6 +116,13 @@ for (const viewport of [
       // Assert
       expect(await heard(page)).toEqual({ contexts: 0, sources: 0 })
       await expect(page.locator('.lm-btn')).toBeVisible()
+      // the film shows, and the masthead numbers its four anchors without a gap
+      await expect(page.locator('#watch')).toBeVisible()
+      await expect(
+        page
+          .locator('#mastNav a:not([hidden]) b')
+          .filter({ hasText: /^[IVX]+$/ }),
+      ).toHaveText(['I', 'II', 'III', 'IV'])
       await expect(page.locator('#wrap a.next-card')).toHaveAttribute(
         'href',
         '/learn/10',

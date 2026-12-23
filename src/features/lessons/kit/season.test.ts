@@ -270,7 +270,7 @@ describe('a draft lesson (drafts.ts)', () => {
       expect([L8.page, L8.minutes, L8.len, L8.film], drafts).toEqual([
         '/learn/08',
         16,
-        '9:42',
+        '9:58',
         'published',
       ])
       expect(L8.pr.link?.href, drafts).toBe(
@@ -279,17 +279,18 @@ describe('a draft lesson (drafts.ts)', () => {
     }
   })
 
-  it("keeps Lesson 9's page, its reading time and its practice link in every build", async () => {
+  it("keeps Lesson 9's page, its reading time, its film and its practice link in every build", async () => {
     for (const drafts of ['1', '0'] as const) {
       // Act
       const season = await seasonBuilt(drafts)
 
-      // Assert: a draft, as Lesson 5 is, with no film
+      // Assert: a draft, as Lesson 5 is, with a film
       const L9 = season.LESSONS[9]
-      expect([L9.page, L9.minutes, L9.film], drafts).toEqual([
+      expect([L9.page, L9.minutes, L9.len, L9.film], drafts).toEqual([
         '/learn/09',
         16,
-        undefined,
+        '7:44',
+        'published',
       ])
       expect(L9.pr.link?.href, drafts).toBe('/pitch-training?lesson=09')
     }

@@ -5,8 +5,9 @@ Status: Awaiting the vocal coach's sign-off before publishing (MASTER-PLAN § 12
 The web lesson's copy, step by step. Every claim is in [FACTS.md](FACTS.md). Written in British
 English (MASTER-PLAN § 12 item 5); the app's screens stay American. Each step names its toy (the
 interactive visual it sits beside); the page spec is [WEB-SPEC.md](WEB-SPEC.md), which also holds
-the rules behind the checkpoint's lines. This is a voice lesson and a text-only package: Lesson 9
-has no film yet, so the page has no Watch section. Each step's heading is Tavi's question
+the rules behind the checkpoint's lines. This is a voice lesson. It was written as a text-only
+package; its film came later, 7:44 long, and plays in the page's Watch section, with its captions
+in [captions/](captions/). Each step's heading is Tavi's question
 (playbook rule 4). The page opens in Lesson 2's order: the title, the stage, the sound gate, the
 cold open's predict, then the recall (MASTER-PLAN § 4.2 and § 12 item 13). Where this page shares a
 line with Lessons 3, 5, 6 and 7 (the comfort check, "Just listen today", the voice choice, the
@@ -339,7 +340,8 @@ mi. The card says "Coming later" and "See it on the map" until Lesson 10's page 
 
 Season 1 · Lesson 09 · Landing a leap. The practice link, printed mercurypitch.com/pitch-training
 and linking `/pitch-training?lesson=09`, with "Arpeggio Jumper and Interval Trainer are free."
-Lesson 1's fonts line, and "Every sound on this page is synthesised in your browser."
+Lesson 1's fonts line, and "The episode: made by MercuryPitch, with Merc and Tavi voiced with
+ElevenLabs. Outside the episode, every sound on this page is synthesised in your browser."
 
 ## Section headings
 
@@ -354,6 +356,7 @@ same as Lesson 6's or Lesson 7's, so are its words.
 | Sing it     | Cadenza: your solo, and any octave counts                               | Sing it                             |
 | Quick check | Ripresa: the theme comes back, from memory                              | Quick check                         |
 | Wrap        | Coda: the closing bars                                                  | Three lines to keep                 |
+| Watch       | The same lesson, as a film: 7:44, captions on                           | Watch the episode                   |
 | Explorer    | Season 1, fourteen lessons and a trailer: theory and voice, alternating | The season, mapped                  |
 
 The explorer's line under its heading is Lesson 1's, "Each lesson's closing question opens the

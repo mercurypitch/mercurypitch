@@ -1208,26 +1208,28 @@ on the map']`, while Lesson 9 has no page; a test as the spec's Lesson 1 test is
 
 ## The film
 
-"Beat, tempo and the backbeat", 9:42 (582.10 s, master `film-final-60`, its version 2), added to the
-page on 22 December 2026 while the lesson is still a draft. It is wired as Lessons 3 and 4's are:
+"Beat, tempo and the backbeat", 9:58 (598.07 s, master `film-final-60`, its version 3), added to the
+page on 22 December 2026 while the lesson is still a draft. The first cut on R2, `learn/08/v1/`, ran
+9:42; the second, a day later, has more room between the lines and says the same words. It is wired
+as Lessons 3 and 4's are:
 
-- `kit/films.ts`: Lesson 8's sources, `learn/08/v1/` on media.mercurypitch.com, the 1080p and the
-  720p MP4. `season.ts` gives the lesson `len: '9:42'` and `film: filmState(8)`. Its card keeps the
+- `kit/films.ts`: Lesson 8's sources, `learn/08/v2/` on media.mercurypitch.com, the 1080p and the
+  720p MP4. `season.ts` gives the lesson `len: '9:58'` and `film: filmState(8)`. Its card keeps the
   metronome (`fig: 'metronome'`), which every lesson's map draws: a poster shows only on a page that
   hands it to the explorer.
 - `lesson-08/film.ts` hands the sources, the chapters and the captions to `kit/episode.ts`, which
   shows the Watch section, between the Wrap and the explorer, and its masthead link (both `hidden`
   in the markup, as on Lessons 3 and 4) and numbers the anchors I to IV. The hero links the watch
-  page: "Watch the film 9:42", under the chips as on the other lessons, and on a phone under the two
+  page: "Watch the film 9:58", under the chips as on the other lessons, and on a phone under the two
   plays: under the chips it would push the first play 58 px down, off the first screen at 390 x 844.
-- `lesson-08/assets/`: `poster.jpg`, the title card (59.06 s, 1.6 s into its scene);
+- `lesson-08/assets/`: `poster.jpg`, the title card, 1.6 s into its scene;
   `lesson-08.en.vtt` and `chapters.json`, the film's own (133 captions, and twelve chapters from
-  00:00 Move the claps to 09:24 Next time), equal to the copies in `captions/` here
+  00:00 Move the claps to 09:39 Next time), equal to the copies in `captions/` here
   (`lesson-08/film-sync.test.ts`).
 - The footer credits the episode and its ElevenLabs voices; every other sound on the page is still
   made in the browser.
 - `learn/08/watch.html`, served at `/learn/08/watch`: the film as the page's main content, with its
-  VideoObject (`kit/watch-pages.ts`: `PT9M42S` measured, and the day its MP4s went up).
+  VideoObject (`kit/watch-pages.ts`: `PT9M58S` measured, and the day its first MP4s went up).
 - **While the lesson is a draft**, the watch page waits with it: mercurypitch.com answers its address
   with the 404 page until the console publishes Lesson 8, and the dev site and previews serve it
   (`src/lesson-gate.ts`). `public/sitemap.xml` and `public/llms.txt` name neither page; the site

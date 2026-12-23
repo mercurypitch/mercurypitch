@@ -10,9 +10,9 @@
 // however the panel closes; Tab stays inside it; every row and step is a
 // 44 px target and a lesson coming later is no link; reduced motion opens it
 // without its fade; and its links land, on this page or on another lesson's.
-// Lessons 6 and 7, pages with no film, and Lesson 8, a draft with its film,
-// are checked on their own as well: the button's name, a tapped step, and the
-// sections the phone sheet offers.
+// Lessons 6 and 7, pages with no film, and Lessons 8 and 9, drafts with their
+// films, are checked on their own as well: the button's name, a tapped step,
+// and the sections the phone sheet offers.
 
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './helpers/lesson-page'
@@ -250,11 +250,12 @@ test.describe('on a phone, 390 x 844, with a section hidden', () => {
 })
 
 // the pages checked on their own, each its name in the menu's button; none
-// has a film but the one that says so, whose sheet offers Watch too
+// has a film but the two that say so, whose sheets offer Watch too
 const PAGES = [
   { n: 6, title: 'Intervals: the distance between notes' },
   { n: 7, title: 'Slides, sirens and your range' },
   { n: 8, title: 'Beat, tempo and the backbeat', film: true },
+  { n: 9, title: 'Landing a leap', film: true },
   { n: 10, title: 'Major and minor' },
   { n: 11, title: 'Registers and the break' },
   { n: 12, title: 'Chords and the four-chord song' },
