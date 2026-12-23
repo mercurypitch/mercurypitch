@@ -1243,9 +1243,9 @@ export async function walkKaraokeImport(browser, args, frame, kit, target) {
       name: 'Delete this song?',
     })
     await question.waitFor({ state: 'visible', timeout: stepTimeoutMs })
-    const asked = (await question.textContent()) ?? ''
-    if (!asked.includes(SONG) || !asked.includes('This cannot be undone.')) {
-      throw new Error(`the question before Remove: ${asked}`)
+    const warned = (await question.textContent()) ?? ''
+    if (!warned.includes(SONG) || !warned.includes('This cannot be undone.')) {
+      throw new Error(`the question before Remove: ${warned}`)
     }
     await question.getByRole('button', { name: 'Delete' }).tap()
     await page
