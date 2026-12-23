@@ -38,9 +38,9 @@ const SPECTRUM =
   `<stop offset="0" stop-color="#58a6ff" /><stop offset="0.33" stop-color="#2dd4bf" /><stop offset="0.67" stop-color="#bc8cff" /><stop offset="1" stop-color="#58a6ff" />` +
   `</linearGradient></defs>`
 
-/** The liquid with its waterline, in one of the orb's two lights. The two
- * change places as wholes: with a blue wave over gold liquid, the edge between
- * them would be a line across the glass. */
+/** The liquid with its waterline, in one of the orb's two lights. The gold one
+ * wells up under the blue with a wave of its own: if one only faded into the
+ * other, the orb would be grey for a moment, just as the number lands. */
 const liquid = (light: string, stroke: string, defs = ''): string =>
   `<div class="orb-water ${light}"><i class="orb-liquid"></i>` +
   `<svg class="orb-wave" viewBox="0 0 96 10" preserveAspectRatio="none" aria-hidden="true" focusable="false">${defs}` +
@@ -50,7 +50,7 @@ const liquid = (light: string, stroke: string, defs = ''): string =>
   ).join('')}</svg></div>`
 
 const ORB =
-  `<div class="orb"><div class="orb-glow"></div>` +
+  `<div class="orb"><div class="orb-glow"></div><div class="orb-glow is-gold"></div>` +
   `<div class="orb-glass"><div class="orb-fill">` +
   `${liquid('is-blue', 'url(#orb-spectrum)', SPECTRUM)}${liquid('is-gold', '#ffdf9a')}</div></div>` +
   `<div class="orb-light"></div><div class="orb-ring"></div><div class="orb-ring is-gold"></div><div class="orb-glint"></div>` +
@@ -82,11 +82,13 @@ export function createScoreOrb(box: HTMLElement): ScoreOrb {
       filledFor = key
       box.innerHTML = ORB
       const orb = box.firstElementChild as HTMLElement
+      // Three digits are smaller from the start: a number that shrinks as it
+      // lands would spoil its moment.
+      if (score === 100) orb.className += ' is-full'
       const land = (): void => {
         paint(orb, score)
         orb.className += ' is-landed'
         if (score >= GOLD_FROM) orb.className += ' is-top'
-        if (score === 100) orb.className += ' is-full'
       }
       if (movesLess()) {
         land()

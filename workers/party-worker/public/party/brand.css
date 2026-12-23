@@ -220,12 +220,20 @@
   fill: none;
   stroke-linecap: round;
 }
-/* The gold lies over the blue, unseen until a score has earned it. */
-.orb .is-gold {
-  opacity: 0;
-  transition: opacity 0.8s ease-out;
+/* The gold waits under the glass until a score has earned it, and wells up
+   when the number lands. */
+.orb-water.is-gold {
+  transform: translateY(116%);
+  transition: transform 0.36s cubic-bezier(0.22, 0.7, 0.3, 1);
 }
-.orb.is-top .is-gold {
+.orb.is-top .orb-water.is-gold {
+  transform: none;
+}
+.orb-ring.is-gold {
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
+}
+.orb.is-top .orb-ring.is-gold {
   opacity: 1;
 }
 /* The room's cold light makes gold look milky. */
@@ -278,8 +286,10 @@
   );
 }
 /* Gold light on plum turns brown where it gets thin. Further out it goes over
-   rose into the ground's own colour. */
-.orb.is-top .orb-glow {
+   rose into the ground's own colour. It lies over the blue one, which only goes
+   when it is there: the orb is never without a light. */
+.orb-glow.is-gold {
+  opacity: 0;
   background: radial-gradient(
     closest-side,
     rgba(255, 220, 150, 0.8) 55%,
@@ -291,6 +301,14 @@
     rgba(190, 84, 165, 0.01) 93%,
     rgba(190, 84, 165, 0)
   );
+}
+.orb.is-top .orb-glow {
+  opacity: 0;
+  transition: opacity 0.4s 0.15s ease-in;
+}
+.orb.is-top .orb-glow.is-gold {
+  opacity: 1;
+  transition: none;
   animation: orb-glow 0.9s ease-out;
 }
 @keyframes orb-glow {
@@ -338,7 +356,7 @@
 /* In gold it is a deep amber. */
 .orb-text::after {
   opacity: 0;
-  transition: opacity 0.8s ease-out;
+  transition: opacity 0.4s ease-out;
   background: radial-gradient(
     closest-side,
     rgba(40, 15, 4, 0.88),
@@ -349,7 +367,7 @@
   );
 }
 .orb-text::before {
-  transition: opacity 0.8s ease-out;
+  transition: opacity 0.6s 0.5s ease-out;
 }
 .orb.is-top .orb-text::before {
   opacity: 0;
@@ -380,6 +398,10 @@
 }
 .orb.is-full .orb-value,
 .orb.is-full .orb-value span {
+  transition: color 0.2s ease-out;
+}
+.orb.is-full.is-top .orb-value,
+.orb.is-full.is-top .orb-value span {
   color: #ffe09a;
 }
 @keyframes orb-pop {
@@ -404,7 +426,7 @@
   .orb-wave,
   .orb-liquid,
   .orb.is-landed .orb-glint,
-  .orb.is-top .orb-glow,
+  .orb.is-top .orb-glow.is-gold,
   .orb.is-top .orb-value {
     animation: none;
   }
