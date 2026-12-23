@@ -29,9 +29,10 @@ click works on every button. A reloaded TV rejoins its party.
 Everything else the party serves is under `/party/`, so it can share an address
 with the app, as it does on the dev site: `env.dev` in `wrangler.jsonc` routes
 the party's paths to this worker, and `public/_headers` says which scripts may
-run on a page that shares the app's sign-in. Try that at home with `pnpm dev` beside `pnpm dev:party`: the app's dev
-server passes the party's paths on, and `/tv` works on its address too. Only
-there does a phone's page find the songs the app keeps in that browser.
+run on a page that shares the app's sign-in. Try that at home with `pnpm dev`
+beside `pnpm dev:party`: the app's dev server passes the party's paths on, and
+`/tv` works on its address too. Only there does a phone's page find the songs
+and the voiceprint the app keeps in that browser.
 
 ## How it works
 
@@ -63,11 +64,21 @@ there does a phone's page find the songs the app keeps in that browser.
 - The phone of whoever sings one of our songs can be the microphone.
   `stage/phone-mic.ts` hears the pitch with the app's own detector and sends
   that alone over a data channel (`client/tv-voice.ts`); `stage/voice-judge.ts`
-  scores it and finds the room's delay by itself. `client/score-orb.ts` fills
-  up to the score, on the TV and on phones. Browsers give a page the microphone
-  only over HTTPS or on `localhost`. At home that is the app's dev
+  scores it and finds the room's delay by itself. Browsers give a page the
+  microphone only over HTTPS or on `localhost`. At home that is the app's dev
   server: `pnpm dev` beside `pnpm dev:party`, and its `https://` address with
   `/tv` on the TV.
+- After such a song `client/score-orb.ts` fills up to the score, on the TV and
+  on the singer's phone, and `client/score-sky.ts` plays what happens round it:
+  the singer's pitch as a ring of stars (`voice-print.ts`, `voice-corona.ts`),
+  fireworks (`fireworks.ts`) and the app's voiceprint portraits.
+  `score-show.ts` says what goes up for which score. A TV that can't keep up
+  gets fewer sparks.
+- `stage/legend-faces.ts` picks the portraits: the singer's own first, if this
+  phone's browser holds a voiceprint made in the app (`own-voiceprint.ts`).
+  `scripts/melt-faces.mjs` gets them ready in every build. The orb's glass, ring
+  and liquid are drawn by `scripts/draw-orb.mjs`; run that by hand after
+  changing it, and commit what it writes to `public/party/orb/`.
 - `client/*.ts` is bundled by `build-client.mjs` into plain scripts for old TV
   browsers. Chromium 87 (LG 2022) and 68 (LG 2020) were tried on this PC.
 
