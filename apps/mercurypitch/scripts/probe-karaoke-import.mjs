@@ -32,9 +32,13 @@
 // NO REAL HOST IS REACHED. The db-worker and the separation host the build
 // names (api-base.mjs) are answered here by a stand-in that keeps the little
 // state an import needs: the songs left, one job and its phase. What the
-// stand-in does not answer is refused, as the rest of the probe refuses the
-// network. The walk holds the upload and the stems open while it reads the
-// rows that only exist while they are in flight.
+// stand-in does not answer is refused: the separation host's at the network,
+// as the rest of the probe refuses it, and the db-worker's with a 503. One
+// request to the db-worker with no answer makes the app leave it alone for a
+// while (src/db/api-reachability.ts), and then the songs left are never
+// asked for and Import opens no picker. The walk holds the upload and the
+// stems open while it reads the rows that only exist while they are in
+// flight.
 //
 // Nothing scrolls sideways on any surface it opens (readSideways).
 
@@ -279,9 +283,11 @@ function standIn(media) {
       contentType: 'application/json',
       body: JSON.stringify(body),
     })
-  const refuse = (route, method, pathname) => {
+  const refuse = (route, method, pathname, headers = null) => {
     state.refused.add(`${method} ${pathname}`)
-    return route.abort('internetdisconnected')
+    return headers === null
+      ? route.abort('internetdisconnected')
+      : json(route, headers, { error: 'Service Unavailable' }, 503)
   }
   const signedIn = (headers) => headers.authorization === `Bearer ${token}`
 
@@ -327,7 +333,7 @@ function standIn(media) {
         songs: state.songs,
       })
     }
-    return refuse(route, method, pathname)
+    return refuse(route, method, pathname, headers)
   }
 
   const statusOf = () => {
