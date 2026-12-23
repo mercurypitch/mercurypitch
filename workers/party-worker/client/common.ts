@@ -33,6 +33,16 @@ export function setText(id: string, text: string): void {
   byId(id).textContent = text
 }
 
+const lastHtml: Record<string, string> = {}
+
+/** Replaces an element's content only when it changed, so a state broadcast
+ * doesn't swap out the button a finger is on. */
+export function setHtml(id: string, html: string): void {
+  if (lastHtml[id] === html) return
+  lastHtml[id] = html
+  byId(id).innerHTML = html
+}
+
 /** localStorage that never throws (private mode, full storage, TV quirks). */
 export const store = {
   get(key: string): string | null {

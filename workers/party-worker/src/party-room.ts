@@ -14,14 +14,14 @@ import type { PartyEnv } from './env'
 import type { VideoLookup } from './oembed'
 import { lookupVideo } from './oembed'
 import type { Actor, Outcome, PartyState, VideoMeta } from './party-core'
-import { addItem, checkCanAdd, createParty, endParty, joinGuest, moveItem, normalizeParty, playNext, removeItem, renameGuest, setPaused, singAgain, skip, songEnded, songFailed, toPublicState, touch, } from './party-core'
+import { addItem, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setPaused, singAgain, skip, songEnded, songFailed, toPublicState, touch, } from './party-core'
 import type { ClientMessage, ErrorCode, LogLine, ServerMessage, } from './protocol'
 import { parseYouTubeVideoId } from './youtube-id'
 
 type Attachment =
   | { role: 'pending' }
   | { role: 'tv'; ready?: boolean }
-  | { role: 'guest'; guestId: string; isHost: boolean }
+  | { role: 'guest'; guestId: string }
 
 type Hello = Extract<ClientMessage, { t: 'hello' }>
 type Add = Extract<ClientMessage, { t: 'add' }>
@@ -60,11 +60,7 @@ function readAttachment(ws: WebSocket): Attachment {
 function actorOf(attachment: Attachment): Actor | null {
   if (attachment.role === 'tv') return { kind: 'tv' }
   if (attachment.role === 'guest') {
-    return {
-      kind: 'guest',
-      guestId: attachment.guestId,
-      isHost: attachment.isHost,
-    }
+    return { kind: 'guest', guestId: attachment.guestId }
   }
   return null
 }
@@ -84,8 +80,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       new WebSocketRequestResponsePair('ping', 'pong'),
     )
     void this.ctx.blockConcurrencyWhile(async () => {
-      const stored = await this.ctx.storage.get<PartyState>(STATE_KEY)
-      this.party = stored === undefined ? null : normalizeParty(stored)
+      this.party = (await this.ctx.storage.get<PartyState>(STATE_KEY)) ?? null
     })
   }
 
@@ -241,7 +236,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       this.tvLog.splice(0, this.tvLog.length - TV_LOG_LINES)
     for (const socket of this.ctx.getWebSockets()) {
       const attachment = readAttachment(socket)
-      if (attachment.role === 'guest' && attachment.isHost) {
+      if (attachment.role === 'guest' && isHost(party, attachment.guestId)) {
         this.send(socket, { t: 'log', lines: [entry] })
       }
     }
@@ -271,6 +266,8 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         return actor.kind === 'guest'
           ? renameGuest(party, actor.guestId, text(msg.name, 100))
           : { ok: false, error: 'not_allowed' }
+      case 'makeHost':
+        return makeHost(party, actor, text(msg.guestId))
       case 'end':
         return endParty(party, actor)
       default:
@@ -297,17 +294,18 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         this.sendError(ws, 'bad_message')
         return
       }
-      const joined = joinGuest(party, secret, text(msg.name, 100))
+      const joined = joinGuest(
+        party,
+        secret,
+        text(msg.name, 100),
+        sameToken(text(msg.hostToken), party.hostToken),
+      )
       if (!joined.ok) {
         this.sendError(ws, joined.error)
         ws.close(4403, 'Cannot join')
         return
       }
-      attachment = {
-        role: 'guest',
-        guestId: joined.guest.id,
-        isHost: sameToken(text(msg.hostToken), party.hostToken),
-      }
+      attachment = { role: 'guest', guestId: joined.guest.id }
     } else {
       this.sendError(ws, 'bad_message')
       return
@@ -317,11 +315,10 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       t: 'welcome',
       role: attachment.role,
       guestId: attachment.role === 'guest' ? attachment.guestId : null,
-      isHost: attachment.role === 'tv' || attachment.isHost,
     })
     if (
       attachment.role === 'guest' &&
-      attachment.isHost &&
+      isHost(party, attachment.guestId) &&
       this.tvLog.length > 0
     ) {
       this.send(ws, { t: 'log', lines: this.tvLog })
@@ -416,23 +413,19 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     const sockets = this.ctx.getWebSockets().filter((ws) => ws !== leaving)
     let tvOnline = false
     let tvReady = false
-    const guestsOnline = new Set<string>()
+    const online = new Set<string>()
     for (const ws of sockets) {
       const attachment = readAttachment(ws)
       if (attachment.role === 'tv') {
         tvOnline = true
         if (attachment.ready === true) tvReady = true
       } else if (attachment.role === 'guest') {
-        guestsOnline.add(attachment.guestId)
+        online.add(attachment.guestId)
       }
     }
     const message: ServerMessage = {
       t: 'state',
-      s: toPublicState(party, {
-        tvOnline,
-        tvReady,
-        guestsOnline: guestsOnline.size,
-      }),
+      s: toPublicState(party, { tvOnline, tvReady, online }),
     }
     const frame = JSON.stringify(message)
     for (const ws of sockets) {

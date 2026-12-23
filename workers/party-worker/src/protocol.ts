@@ -41,6 +41,14 @@ export interface PublicItem {
   guestName: string
 }
 
+export interface PublicGuest {
+  id: string
+  name: string
+  isHost: boolean
+  /** Their phone is connected now. */
+  online: boolean
+}
+
 /** How a song left the stage. */
 export type SongEnd = 'sung' | 'skipped' | 'failed'
 
@@ -59,7 +67,8 @@ export interface PublicState {
   tvOnline: boolean
   /** A TV is online and someone pressed OK on it, so the current song really plays. */
   tvReady: boolean
-  guestsOnline: number
+  /** Everyone who joined, in the order they came. */
+  guests: PublicGuest[]
   current: PublicItem | null
   paused: boolean
   /** Waiting songs in play order. */
@@ -100,6 +109,8 @@ export type ClientMessage =
   | { t: 'ended'; itemId: string }
   | { t: 'failed'; itemId: string; code: number }
   | { t: 'rename'; name: string }
+  /** Host: another guest may run the party too. */
+  | { t: 'makeHost'; guestId: string }
   | { t: 'end' }
   /** TV only: someone pressed OK, so songs play from here on. */
   | { t: 'ready' }
@@ -111,7 +122,6 @@ export type ServerMessage =
       t: 'welcome'
       role: 'tv' | 'guest'
       guestId: string | null
-      isHost: boolean
     }
   | { t: 'state'; s: PublicState }
   | { t: 'result'; req: number; ok: true; title: string }

@@ -13,10 +13,10 @@
 import type { PublicItem, PublicPlayed, PublicState, ServerMessage, } from '../src/protocol'
 import { displayTitle } from '../src/title-text'
 import type { PartyConnection } from './common'
-import { byId, connectParty, escapeHtml, setText } from './common'
+import { byId, connectParty, escapeHtml, setHtml, setText } from './common'
 import { describePlayer, ENDED, KEY, PAUSED, PLAYING, setKeepAwakeVideo, stateName, } from './tv-device'
 import type { TvSession } from './tv-session'
-import { forgetSession, renderJoinCodes, resumeOrCreate } from './tv-session'
+import { forgetSession, renderBigCode, renderJoinCodes, resumeOrCreate, } from './tv-session'
 
 type Screen =
   | 'loading'
@@ -30,8 +30,10 @@ type Screen =
 const INTRO_MS = 6000
 const SKIP_CONFIRM_MS = 3000
 const STALL_MS = 12000
-/** Spike probe: how often the TV reports its player state. */
+/** With ?debug=1, how often the TV reports its player state. */
 const PROBE_MS = 2000
+/** How long the host code stays up before the party code comes back. */
+const HOST_CODE_MS = 30000
 const NOTICE_MS = 8000
 const QUEUE_ROWS = 6
 /** A TV pointer hides once it rests this long, and OK is a plain key again. */
@@ -80,7 +82,13 @@ let ignoreClicksUntil = 0
 let wideEntry = false
 let droppingWideEntry = false
 
+/** The lobby shows the code that makes a phone a host. */
+let hostCode = false
+let hostCodeTimer = 0
+
 const keepAwakeWanted = window.location.search.indexOf('awake=0') === -1
+/** Sends the player's state and the remote's keys to the hosts' phones. */
+const debug = /[?&]debug=1(&|$)/.test(window.location.search)
 
 function currentItem(): PublicItem | null {
   return party !== null && party.status === 'open' ? party.current : null
@@ -300,21 +308,21 @@ function onPlayerError(code: number): void {
   connection?.send({ t: 'failed', itemId: failed, code })
 }
 
-// ── Probe ────────────────────────────────────────────────────
-// Spike only. A TV browser has no console to read, so the TV sends its
-// player log to the room, which prints it in the dev server log and shows it
-// in the host phone's TV log panel.
+// ── Probe, only with ?debug=1 ────────────────────────────────
+// A TV browser has no console to read, so the TV sends its player log to the
+// room, which prints it in the server log and shows it on the hosts' phones.
 
 function playerLine(): string {
   return describePlayer(playerReady ? player : null)
 }
 
 function probe(line: string): void {
-  connection?.send({ t: 'log', text: line })
+  if (debug) connection?.send({ t: 'log', text: line })
 }
 
 function startProbe(): void {
   window.clearInterval(probeTimer)
+  if (!debug) return
   probeTimer = window.setInterval(() => probe(playerLine()), PROBE_MS)
 }
 
@@ -329,7 +337,7 @@ window.addEventListener('error', (event) => {
 window.addEventListener('unhandledrejection', (event) => {
   probe(`unhandled rejection: ${String(event.reason)}`)
 })
-// Spike: what a TV remote's OK turns into when the browser shows a pointer.
+// What a TV remote's OK turns into when the browser shows a pointer.
 document.addEventListener('click', (event) => {
   const target = event.target
   const what =
@@ -417,7 +425,6 @@ function onSkipKey(): void {
 
 function onKey(event: KeyboardEvent): void {
   const key = event.keyCode || event.which
-  // Spike only: which keys each TV browser lets through, for the log panel.
   probe(`key ${key} ${event.key || ''}`)
   // The arrows hide a TV pointer, so OK stops meaning a click.
   if (key >= KEY.left && key <= KEY.down) forgetPointer()
@@ -432,7 +439,9 @@ function keyAction(key: number): (() => void) | null {
   if (key === KEY.right || key === KEY.fastForward || key === KEY.nextTrack) {
     return onSkipKey
   }
-  if (key === KEY.up || key === KEY.down) return toggleWide
+  if (key === KEY.up || key === KEY.down) {
+    return inLobby() ? toggleHostCode : toggleWide
+  }
   if (key === KEY.escape) return wide ? exitWide : null
   if (key === KEY.play) return () => askPaused(false)
   if (key === KEY.pause) return () => askPaused(true)
@@ -456,6 +465,20 @@ function runAction(action: string | null): void {
   else if (action === 'skip') onSkipKey()
   else if (action === 'wide') toggleWide()
   else if (action === 'again') sendAgain()
+  else if (action === 'host') toggleHostCode()
+}
+
+function inLobby(): boolean {
+  const now = screen()
+  return now === 'welcome' || now === 'idle'
+}
+
+/** The big code turns into the host's for a while, then back by itself. */
+function toggleHostCode(): void {
+  hostCode = !hostCode
+  window.clearTimeout(hostCodeTimer)
+  if (hostCode) hostCodeTimer = window.setTimeout(toggleHostCode, HOST_CODE_MS)
+  render()
 }
 
 /** The newest song that left the stage and can play again. */
@@ -599,18 +622,22 @@ function renderIntroCount(): void {
 function renderSide(now: Screen): void {
   const current = currentItem()
   const paused = party !== null && party.paused
-  byId('now').innerHTML =
+  setHtml(
+    'now',
     current === null
       ? '<div class="label">On stage</div><div class="song">Nobody yet</div>'
       : `<div class="label">${paused ? 'Paused' : 'Now singing'}</div>` +
-        `<div class="singer">${escapeHtml(current.guestName)}</div>` +
-        `<div class="song">${escapeHtml(displayTitle(current.title))}</div>`
+          `<div class="singer">${escapeHtml(current.guestName)}</div>` +
+          `<div class="song">${escapeHtml(displayTitle(current.title))}</div>`,
+  )
   // The intro already shows this singer and song across the stage.
   byId('now').style.display = now === 'intro' ? 'none' : ''
   const queue = party === null ? [] : party.queue
   if (queue.length === 0) {
-    byId('next').innerHTML =
-      '<div class="label">Up next</div><p class="empty">Nothing yet. Scan the code to add a song.</p>'
+    setHtml(
+      'next',
+      '<div class="label">Up next</div><p class="empty">Nothing yet</p>',
+    )
     return
   }
   const rows = queue
@@ -626,17 +653,13 @@ function renderSide(now: Screen): void {
     queue.length > QUEUE_ROWS
       ? `<li class="more">and ${queue.length - QUEUE_ROWS} more</li>`
       : ''
-  byId('next').innerHTML =
-    `<div class="label">Up next</div><ol>${rows}${more}</ol>`
+  setHtml('next', `<div class="label">Up next</div><ol>${rows}${more}</ol>`)
 }
 
 function renderHint(now: Screen): void {
   let text = ''
   let alert = false
-  const controls =
-    now === 'intro' ||
-    now === 'playing' ||
-    (now === 'idle' && againItem() !== null)
+  const controls = now === 'intro' || now === 'playing' || inLobby()
   if (noticeText !== '') {
     text = noticeText
     alert = true
@@ -655,9 +678,11 @@ function renderHint(now: Screen): void {
 }
 
 function renderPills(now: Screen): void {
-  const idle = now === 'idle'
-  renderAgainPill(idle)
-  const hide = idle ? ' is-hidden' : ''
+  const lobby = inLobby()
+  renderAgainPill(now === 'idle')
+  byId('pill-host').className = lobby ? 'pill' : 'pill is-hidden'
+  setText('pill-host-label', hostCode ? 'Party code' : 'Host code')
+  const hide = lobby ? ' is-hidden' : ''
   const playing = now === 'playing'
   const paused = party !== null && party.paused
   const plays = !playing || paused || stalled
@@ -701,6 +726,7 @@ function songsWaiting(): number {
 
 /** The lobby's headline. */
 function joinTitle(now: Screen): string {
+  if (hostCode) return 'Scan to run the party'
   if (now === 'idle') {
     return party !== null && party.played > 0
       ? 'Scan to add the next song'
@@ -716,8 +742,31 @@ function joinCount(now: Screen): string {
   return waiting === 1 ? '1 song waiting' : `${waiting} songs waiting`
 }
 
+/** Who is in, by name: "Marta, Ivo and 3 more are in". */
+function joinPeople(names: string[]): string {
+  const [first, second, third] = names
+  if (first === undefined) return ''
+  if (second === undefined) return `${first} is in`
+  if (third === undefined) return `${first} and ${second} are in`
+  return names.length === 3
+    ? `${first}, ${second} and ${third} are in`
+    : `${first}, ${second} and ${names.length - 2} more are in`
+}
+
+function renderLobby(now: Screen, names: string[]): void {
+  setText('join-count', joinCount(now))
+  setText('join-title', joinTitle(now))
+  setText('join-people', joinPeople(names))
+  byId('join-alt').style.display = hostCode ? 'none' : ''
+  if (session !== null) renderBigCode(session, hostCode)
+}
+
 function render(): void {
   const now = screen()
+  if (hostCode && !inLobby()) {
+    hostCode = false
+    window.clearTimeout(hostCodeTimer)
+  }
   document.body.className = `screen-${now}${wide && now === 'playing' ? ' is-wide' : ''}`
   if (online) wasOnline = true
   // The mark's waterline in the header shows the connection; the pill says it.
@@ -726,10 +775,15 @@ function render(): void {
     'conn',
     online ? 'Connected' : wasOnline ? 'Reconnecting' : 'Connecting',
   )
-  const people = party === null ? 0 : party.guestsOnline
-  setText('people', people === 1 ? '1 phone in' : `${people} phones in`)
-  setText('join-count', joinCount(now))
-  setText('join-title', joinTitle(now))
+  const here = party === null ? [] : party.guests.filter((g) => g.online)
+  setText(
+    'people',
+    here.length === 1 ? '1 phone in' : `${here.length} phones in`,
+  )
+  renderLobby(
+    now,
+    here.map((g) => g.name),
+  )
   const current = currentItem()
   if (current !== null) {
     setText('intro-title', displayTitle(current.title))
