@@ -8,14 +8,15 @@ const require = createRequire(import.meta.url)
 
 export const BASE = process.env.PARTY_BASE || 'http://127.0.0.1:8791'
 
-export async function launch() {
+/** `channel: 'chrome'` for the installed Chrome, which decodes AAC. */
+export async function launch(channel) {
   let pw
   try {
     pw = require('playwright')
   } catch {
     pw = require('@playwright/test')
   }
-  return pw.chromium.launch({ headless: true })
+  return pw.chromium.launch({ headless: true, channel })
 }
 
 /** Collects the results. `done()` prints the verdict and sets the exit code. */

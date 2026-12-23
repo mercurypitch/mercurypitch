@@ -86,7 +86,7 @@ try {
 
   check(
     'the TV loads no stage before a song needs it',
-    !asked.includes('/build/stage.js'),
+    !asked.includes('/party/build/stage.js'),
   )
 
   // The phone: three songs with their credits, one tap each.
@@ -202,8 +202,8 @@ try {
       first.stage.slice(0, 3).join() === `0,0,${W}` &&
       first.stage[3] >= H * 0.93 &&
       first.video.join() === '0,0,0,0' &&
-      asked.includes('/build/stage.js') &&
-      asked.includes('/build/songs/josephine.json'),
+      asked.includes('/party/build/stage.js') &&
+      asked.includes('/party/build/songs/josephine.json'),
     brief(first),
   )
   // The stage keeps 5% free at its own foot, and so does the page.

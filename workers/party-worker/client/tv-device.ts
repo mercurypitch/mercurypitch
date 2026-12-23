@@ -38,7 +38,7 @@ export function setKeepAwakeVideo(on: boolean): void {
   const video = byId<HTMLVideoElement>('keepawake')
   if (on) {
     if (video.getAttribute('src') === null)
-      video.setAttribute('src', '/keepawake.mp4')
+      video.setAttribute('src', '/party/keepawake.mp4')
     const playing = video.play() as Promise<void> | undefined
     if (playing !== undefined && typeof playing.catch === 'function') {
       playing.catch(() => undefined)

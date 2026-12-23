@@ -732,6 +732,23 @@ describe('navigation', () => {
     expect(app.runtime.handleFetch(navigation('/api/session'))).toBeUndefined()
   })
 
+  it('lets a guest who has the app into the karaoke party', async () => {
+    const app = harness({ routes: healthyRoutes() })
+    await app.runtime.install()
+
+    for (const path of [
+      '/tv',
+      '/P/ABCD2345',
+      '/H/ABCD2345/0123456789abcdef',
+      '/party/',
+      '/party/terms',
+    ]) {
+      expect(app.runtime.handleFetch(navigation(path)), path).toBeUndefined()
+    }
+    const sibling = await app.runtime.handleFetch(navigation('/partying'))
+    expect(sibling?.status).toBe(200)
+  })
+
   it('stays out of the way of Cloudflare Access admin and /cdn-cgi paths', async () => {
     const app = harness({ routes: healthyRoutes() })
     await app.runtime.install()

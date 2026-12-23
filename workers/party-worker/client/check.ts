@@ -2,7 +2,7 @@
 // TV check page — what this TV's browser can do for a party
 // ============================================================
 //
-// Open /check?debug=1 in the TV's browser. First it tries what our own songs
+// Open /party/check?debug=1 in the TV's browser. First it tries what our own songs
 // need: sound from the web, sound from memory (how a phone's song plays) and a
 // direct connection. Then it plays a control video and a few karaoke uploads
 // one by one, muted (muted autoplay needs no key press), and lists what
@@ -34,7 +34,7 @@ function resultClass(result: string): string {
 
 // ── What our own songs need ──────────────────────────────────
 
-const TONE = '/tone.m4a'
+const TONE = '/party/tone.m4a'
 const PROBE_MS = 8000
 
 /** Plays a sound for a second. A browser that wants a press gets it. */

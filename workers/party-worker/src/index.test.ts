@@ -75,8 +75,11 @@ describe('party routes', () => {
   })
 
   it('serves the phone page for a party link, and the video tester only for debugging', async () => {
-    expect(await (await ask('/P/ABCD2345')).text()).toBe('/')
-    expect((await ask('/check')).status).toBe(404)
-    expect(await (await ask('/check?debug=1')).text()).toBe('/check')
+    expect(await (await ask('/P/ABCD2345')).text()).toBe('/party/')
+    expect(await (await ask('/tv')).text()).toBe('/party/tv')
+    expect((await ask('/party/check')).status).toBe(404)
+    expect(await (await ask('/party/check?debug=1')).text()).toBe(
+      '/party/check',
+    )
   })
 })

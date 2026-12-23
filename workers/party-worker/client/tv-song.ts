@@ -45,7 +45,7 @@ export function createSongPlayer(
     if (stageAsked) return
     stageAsked = true
     const script = document.createElement('script')
-    script.src = '/build/stage.js'
+    script.src = '/party/build/stage.js'
     script.onload = () => {
       const module = window.PartyStage
       if (module === undefined) {
@@ -66,7 +66,7 @@ export function createSongPlayer(
   }
 
   function loadSong(id: string, tries: number): void {
-    fetch(`/build/songs/${id}.json`)
+    fetch(`/party/build/songs/${id}.json`)
       .then((response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`)
         return response.json()

@@ -8,16 +8,16 @@
     />
     <meta name="theme-color" content="#12081f" />
     <title>Karaoke party · MercuryPitch</title>
-    <link rel="icon" href="/build/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/party/build/favicon.svg" type="image/svg+xml" />
     <link
       rel="preload"
-      href="/build/inter-latin.woff2"
+      href="/party/build/inter-latin.woff2"
       as="font"
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="/brand.css" />
-    <link rel="stylesheet" href="/guest.css" />
+    <link rel="stylesheet" href="/party/brand.css" />
+    <link rel="stylesheet" href="/party/guest.css" />
   </head>
   <body>
     <main>
@@ -107,8 +107,10 @@
         </form>
         <p class="agree">
           Going on means you agree to our
-          <a href="/terms" target="_blank" rel="noopener">terms</a>,
-          <a href="/privacy" target="_blank" rel="noopener">privacy policy</a>
+          <a href="/party/terms" target="_blank" rel="noopener">terms</a>,
+          <a href="/party/privacy" target="_blank" rel="noopener"
+            >privacy policy</a
+          >
           and
           <a
             href="https://www.youtube.com/t/terms"
@@ -178,7 +180,21 @@
             </div>
           </form>
           <div id="from-ours" role="tabpanel" aria-labelledby="tab-ours" hidden>
-            <ul id="examples" class="queue songs"></ul>
+            <div id="mine-section" hidden>
+              <h3 id="mine-title" class="list-title">On this phone</h3>
+              <ul
+                id="mine"
+                class="queue songs"
+                aria-labelledby="mine-title"
+              ></ul>
+              <button id="show-all" class="show-all" type="button"></button>
+            </div>
+            <h3 id="examples-title" class="list-title" hidden>Examples</h3>
+            <ul
+              id="examples"
+              class="queue songs"
+              aria-label="Example songs"
+            ></ul>
             <div class="pick">
               <button id="pick-song" type="button">
                 <svg
@@ -268,8 +284,8 @@
         <ol id="set-list" class="queue set-list"></ol>
       </section>
       <footer class="foot">
-        <a href="/terms" target="_blank" rel="noopener">Terms</a>
-        <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
+        <a href="/party/terms" target="_blank" rel="noopener">Terms</a>
+        <a href="/party/privacy" target="_blank" rel="noopener">Privacy</a>
         <a
           href="https://github.com/mercurypitch/mercurypitch"
           target="_blank"
@@ -278,6 +294,6 @@
         >
       </footer>
     </main>
-    <script src="/build/guest.js"></script>
+    <script src="/party/build/guest.js"></script>
   </body>
 </html>

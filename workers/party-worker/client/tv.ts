@@ -25,6 +25,8 @@ import { renderTv } from './tv-view'
 import { createYouTubePlayer } from './tv-youtube'
 
 const INTRO_MS = 6000
+/** OK this soon after the countdown ran out was meant to start the song. */
+const LATE_START_MS = 700
 const SKIP_CONFIRM_MS = 3000
 const STALL_MS = 12000
 const NOTICE_MS = 8000
@@ -63,6 +65,7 @@ let introId: string | null = null
 let introEndsAt = 0
 let introTimer = 0
 let stallTimer = 0
+let startedItselfAt = 0
 let stuck = false
 let lastPaused = false
 /** What the page last told the player, so a pause from the TV itself can be told apart. */
@@ -291,6 +294,8 @@ function tickIntro(): void {
   const next = playerFor(current)
   if (!next.isReady(current)) return
   stopIntro()
+  // introEndsAt is 0 when OK started it.
+  startedItselfAt = introEndsAt === 0 ? 0 : Date.now()
   introId = null
   loadedId = current.id
   player = next
@@ -412,7 +417,8 @@ function onOk(): void {
     stuck = false
     command('play')
     render()
-  } else askPaused(!isPaused())
+  } else if (Date.now() - startedItselfAt > LATE_START_MS)
+    askPaused(!isPaused())
 }
 
 /** OK on an empty stage brings back the last song, so a skip is never a dead end. */

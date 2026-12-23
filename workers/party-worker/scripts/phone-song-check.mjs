@@ -123,6 +123,7 @@ try {
   const second = songFile('Lantern', 20)
   await pick(ben, second)
   await status(ben, '^Added “Lantern”')
+  await ben.waitForSelector('#queue .trip', { timeout: 5000 })
   const waiting = await queueText(ben)
   check(
     'a song waits for a TV that is away',

@@ -10,7 +10,6 @@ import type { LyricsData } from '@/db/services/lyrics-db-service'
 import type { SessionPitchData } from '@/db/services/session-pitch-analysis-service'
 import { stripAudioExtension } from '@/lib/audio-file-name'
 import { lyricChoicesOf, openingLines, songGuideOf, } from '@/lib/jam/jam-song-record'
-import type { PortablePrep } from '@/lib/portable/portable-bundle'
 import { decodePrep } from '@/lib/portable/portable-bundle'
 import type { ParsedContainerHeader } from '@/lib/portable/portable-container'
 import { CONTAINER_HEAD_FETCH_BYTES, containerPartRanges, parseContainerHead, } from '@/lib/portable/portable-container'
@@ -43,10 +42,14 @@ async function readHeader(file: Blob): Promise<ParsedContainerHeader | null> {
   return null
 }
 
+type Lyrics = Parameters<typeof lyricChoicesOf>[0]
+type Pitch = Parameters<typeof songGuideOf>[0]
+
 /** What the singer prepared; a song without any of it is sung by ear. */
-function prepared(prep: PortablePrep | null) {
-  const lyrics = prep?.lyrics as LyricsData | null | undefined
-  const pitch = prep?.pitchAnalysis as SessionPitchData | null | undefined
+export function prepared(
+  lyrics: Lyrics | null | undefined,
+  pitch: Pitch | null | undefined,
+) {
   return {
     lines: lyrics ? openingLines(lyricChoicesOf(lyrics)) : [],
     notes: pitch ? songGuideOf(pitch).notes : [],
@@ -74,6 +77,8 @@ export async function readSongFile(
     prepRange === undefined
       ? null
       : decodePrep(await readBytes(file, prepRange.start, prepRange.end))
+  const lyrics = prep?.lyrics as LyricsData | null | undefined
+  const pitch = prep?.pitchAnalysis as SessionPitchData | null | undefined
   const title = stripAudioExtension(song.title)
   return {
     id: song.fileHash,
@@ -83,7 +88,7 @@ export async function readSongFile(
       duration:
         song.durationSec ??
         (await durationOf(new Blob([audio], { type: backing.mime }))),
-      ...prepared(prep),
+      ...prepared(lyrics, pitch),
     }),
     audio,
     mime: backing.mime,
