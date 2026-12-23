@@ -23,31 +23,34 @@ const TOP_SCORE = 90
 
 const WAVE = 'M0 5C8 0 16 0 24 5S40 10 48 5S64 0 72 5S88 10 96 5'
 
+/** The strokes of the waterline, each so many em wide and so strong: a thin
+ * light, and round it a glow that thins out. */
+const STROKES = [
+  [0.16, 0.04],
+  [0.105, 0.06],
+  [0.062, 0.1],
+  [0.03, 0.2],
+  [0.011, 1],
+] as const
+
 /** The waterline and what is right under it, in one of the orb's two lights. */
 const waterline = (light: string, stroke: string): string =>
-  `<g class="${light}"><path class="orb-crest" d="${WAVE}V11H0Z" />${[
-    'orb-line is-glow',
-    'orb-line',
-  ]
-    .map(
-      (line) =>
-        `<path class="${line}" d="${WAVE}" stroke="${stroke}" vector-effect="non-scaling-stroke" />`,
-    )
-    .join('')}</g>`
+  `<g class="${light}"><path class="orb-crest" d="${WAVE}V11H0Z" />${STROKES.map(
+    ([wide, strong]) =>
+      `<path class="orb-line" d="${WAVE}" stroke="${stroke}" stroke-width="${wide}em" opacity="${strong}" vector-effect="non-scaling-stroke" />`,
+  ).join('')}</g>`
 
 const ORB =
   `<div class="orb"><div class="orb-glow"></div>` +
   `<div class="orb-glass"><div class="orb-fill">` +
+  `<i class="orb-liquid"></i><i class="orb-liquid is-gold"></i>` +
   `<svg class="orb-wave" viewBox="0 0 96 10" preserveAspectRatio="none" aria-hidden="true" focusable="false">` +
   `<defs><linearGradient id="orb-spectrum" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="48" y2="0" spreadMethod="repeat">` +
   `<stop offset="0" stop-color="#58a6ff" /><stop offset="0.33" stop-color="#2dd4bf" /><stop offset="0.67" stop-color="#bc8cff" /><stop offset="1" stop-color="#58a6ff" />` +
   `</linearGradient></defs>${waterline(
     'is-blue',
     'url(#orb-spectrum)',
-  )}${waterline(
-    'is-gold',
-    '#ffdf9a',
-  )}</svg><i class="orb-liquid"></i><i class="orb-liquid is-gold"></i></div></div>` +
+  )}${waterline('is-gold', '#ffdf9a')}</svg></div></div>` +
   `<div class="orb-light"></div><div class="orb-ring"></div><div class="orb-ring is-gold"></div>` +
   `<div class="orb-text"><div class="orb-value"></div><div class="orb-unit">of the notes</div></div></div>`
 

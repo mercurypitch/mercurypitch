@@ -75,6 +75,17 @@ function faceGlow({ lasts, flash, spot }: PlannedFace, age: number): number {
 
 // ── Light on the sky ─────────────────────────────────────────
 
+/** What the plum ground gives back of red, green and blue. */
+const GROUND: Rgb = [0.62, 0.36, 0.9]
+
+/** A light as this ground shows it. In its own colour, gold looks like mud. */
+function onGround(color: Rgb): Rgb {
+  const back = color.map((part, n) => part * GROUND[n])
+  const most = Math.max(...back)
+  const [r, g, b] = back.map((part) => Math.round((part * 255) / most))
+  return [r, g, b]
+}
+
 /** Light that something throws on the sky about it, for a moment. */
 interface Glow {
   layer: HTMLCanvasElement
@@ -96,7 +107,7 @@ function hangGlow(
   tall: number,
   times: Pick<Glow, 'from' | 'lasts' | 'shine'>,
 ): Glow {
-  const soft = softLight(color)
+  const soft = softLight(onGround(color))
   const layer = addCanvas(host, 'sky-glow', soft.width, soft.height)
   layer.getContext('2d')?.drawImage(soft, 0, 0)
   const side = `${2 * radius * tall}px`
