@@ -1,0 +1,198 @@
+// ============================================================
+// Do the phone's first screens draw, hear and play?
+// ============================================================
+//
+// Unit tests draw one component at a time, and assert-bundle.mjs reads the
+// built files without running them, so a bundle could pass both and still
+// open on nothing. Each walk here is a phone just installed, or one that is
+// back, opening the built app and going where a singer goes first.
+//
+// NO REQUEST LEAVES THE MACHINE. The bundle names the dev worker, and a walk
+// must not leave rows on it, so every server is out of reach. A first launch
+// without a network has to work anyway.
+//
+// A walk fails on a screen that does not come, on a crash screen, on a script
+// error, and on a page that scrolls sideways. Sing has to name a sung note and
+// a song has to move its clock, which only their sound can make them do.
+
+import type { Page } from '@playwright/test'
+import { test as base, expect } from '@playwright/test'
+
+const test = base.extend<{ errors: string[] }>({
+  errors: async ({ page }, use) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.context().route('**/*', (route, request) => {
+      const { protocol, hostname } = new URL(request.url())
+      const here =
+        protocol === 'data:' || protocol === 'blob:' || hostname === '127.0.0.1'
+      return here ? route.fallback() : route.abort('internetdisconnected')
+    })
+    await use(errors)
+    expect(errors, 'script errors').toEqual([])
+  },
+})
+
+const byId = (page: Page, id: string) => page.locator(`[data-testid="${id}"]`)
+
+/** The app, opened and at rest on Rooms. `back` is a phone past the welcome. */
+async function open(page: Page, phone: 'new' | 'back'): Promise<void> {
+  await page.addInitScript((isBack: boolean) => {
+    // The test build's console would cover the tabs it is read beside.
+    window.localStorage.setItem('mp:portableConsole', '0')
+    if (isBack) window.localStorage.setItem('mp:native-onboarding', 'done')
+  }, phone === 'back')
+  await page.goto('/')
+  await expect(byId(page, 'rooms-alley')).toBeVisible({ timeout: 30_000 })
+}
+
+/** What every screen owes, whatever is on it. */
+async function drawn(page: Page, screen: string): Promise<void> {
+  await expect(
+    page.locator('.crash-modal-content'),
+    `${screen}: crashed`,
+  ).toHaveCount(0)
+  const { across, wide } = await page.evaluate(() => ({
+    across: document.documentElement.scrollWidth,
+    wide: window.innerWidth,
+  }))
+  expect(across, `${screen}: scrolls sideways`).toBeLessThanOrEqual(wide)
+}
+
+const tab = (page: Page, item: string) =>
+  page.locator(`[data-rail-item="${item}"]`).tap()
+
+async function more(page: Page, item: string): Promise<void> {
+  await tab(page, 'more')
+  await page.locator(`[data-more-item="${item}"]`).tap()
+}
+
+/** The Sing room's pill says a note: the mic, the detector and the pill work. */
+const namesANote = (page: Page) =>
+  expect(byId(page, 'sing-note-chip')).toHaveAttribute(
+    'aria-label',
+    /^[A-G][♯♭#b]?\d,/u,
+    { timeout: 40_000 },
+  )
+
+test('a new phone: the rooms, the first note, Not now, and into the Sing room', async ({
+  page,
+  errors: _errors,
+}) => {
+  await open(page, 'new')
+  await expect(byId(page, 'alley-headline')).not.toBeEmpty()
+  await expect(page.locator('[data-rail-item]')).toHaveCount(5)
+  // The picture is the screen: without it the doors are taps on nothing.
+  await expect
+    .poll(() =>
+      byId(page, 'alley-plate').evaluate(
+        (plate) => (plate as HTMLImageElement).naturalWidth,
+      ),
+    )
+    .toBeGreaterThan(1000)
+  for (const door of ['ear', 'karaoke', 'sing']) {
+    await expect(byId(page, `alley-door-${door}`)).toHaveAttribute(
+      'aria-label',
+      /\S/u,
+    )
+  }
+  await drawn(page, 'Rooms')
+
+  const door = await byId(page, 'alley-door-sing').boundingBox()
+  if (door === null) throw new Error('The Sing door has no box.')
+  await page.touchscreen.tap(door.x + door.width / 2, door.y + door.height / 2)
+  await byId(page, 'alley-enter').tap()
+  await expect(byId(page, 'native-onboarding')).toBeVisible()
+  await drawn(page, 'the onboarding')
+
+  // App Review rejects a way past the screen before the system's mic alert,
+  // so Not now comes once the mic has been answered.
+  await expect(byId(page, 'onboarding-not-now')).toBeHidden()
+  await byId(page, 'onboarding-mic').tap()
+  await expect(byId(page, 'onboarding-note')).toHaveText(/^[A-G]/u, {
+    timeout: 40_000,
+  })
+  await drawn(page, 'the first note')
+
+  await byId(page, 'onboarding-not-now').tap()
+  await byId(page, 'confirm-delete').tap()
+  await expect(byId(page, 'native-onboarding')).toHaveCount(0)
+  // Not now lands on Rooms, and the Sing room opens from there.
+  await expect(byId(page, 'rooms-alley')).toBeVisible()
+  await tab(page, 'stage')
+  await expect(byId(page, 'sing-room')).toBeVisible()
+  // The mic was allowed a moment ago, so the room listens without asking.
+  await namesANote(page)
+  await expect(byId(page, 'native-onboarding')).toHaveCount(0)
+  await drawn(page, 'Sing')
+})
+
+test('Sing hears a voice and names its note', async ({
+  page,
+  errors: _errors,
+}) => {
+  await open(page, 'back')
+  await tab(page, 'stage')
+  await expect(byId(page, 'sing-room')).toBeVisible()
+  await byId(page, 'sing-capsule').tap()
+  await byId(page, 'sing-priming-continue').tap()
+
+  await namesANote(page)
+  await drawn(page, 'Sing, listening')
+})
+
+test("the Ear Lab sets out today's three and opens the first", async ({
+  page,
+  errors: _errors,
+}) => {
+  await open(page, 'back')
+  await tab(page, 'ear')
+  await expect(byId(page, 'merc-bench')).toBeVisible()
+  await expect(byId(page, 'merc-today-row')).toHaveCount(3)
+  await drawn(page, 'the Ear Lab')
+
+  await byId(page, 'merc-today-start').tap()
+  await expect(page.locator('[data-merc-room]')).toBeVisible()
+  await drawn(page, 'a drill')
+})
+
+test('Karaoke plays one of its three songs', async ({
+  page,
+  errors: _errors,
+}) => {
+  await open(page, 'back')
+  await more(page, 'karaoke')
+  const stage = byId(page, 'karaoke-mobile-stage')
+  await expect(stage).toBeVisible()
+  await drawn(page, 'Karaoke')
+
+  await stage.locator('button[aria-label="Play"]').tap()
+  await expect(stage.locator('button[aria-label="Pause"]')).toBeVisible()
+  // Pause shows as soon as Play is tapped. The clock moves only once the
+  // song's own files have loaded and sound.
+  await expect(stage.getByText(/^0:0[2-9]$/u).first()).toBeVisible()
+  await stage.locator('button[aria-label="Pause"]').tap()
+
+  await byId(page, 'karaoke-songline').tap()
+  await expect(byId(page, 'karaoke-library')).toBeVisible()
+  await expect(byId(page, 'karaoke-library-row')).toHaveCount(3)
+  await drawn(page, "Karaoke's songs")
+})
+
+test('Progress, More, Settings and About', async ({
+  page,
+  errors: _errors,
+}) => {
+  await open(page, 'back')
+  await tab(page, 'progress')
+  await expect(byId(page, 'shell-progress')).toBeVisible()
+  await drawn(page, 'Progress')
+
+  await more(page, 'settings')
+  await expect(byId(page, 'settings-screen')).toBeVisible()
+  await drawn(page, 'Settings')
+
+  await page.locator('[data-settings-row="about"]').tap()
+  await expect(byId(page, 'about-screen')).toContainText('MercuryPitch')
+  await drawn(page, 'About')
+})
