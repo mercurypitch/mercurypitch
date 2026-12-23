@@ -71,6 +71,18 @@ describe('the update screen and the crash screen', () => {
     ).not.toMatch(/<[A-Z]/u)
   })
 
+  it('keeps its way out in view when the words are taller than the screen: they scroll, the button does not', () => {
+    const alert = rule(SHELL_CSS, '.mp-update__alert')
+    const words = rule(SHELL_CSS, '.mp-update__alert .mp-alert__body')
+
+    expect(alert).toMatch(/display:\s*flex/u)
+    expect(alert).toMatch(/flex-direction:\s*column/u)
+    expect(alert).toMatch(/max-height:\s*100%/u)
+    expect(words).toMatch(/min-height:\s*0/u)
+    expect(words).toMatch(/overflow-y:\s*auto/u)
+    expect(rule(SHELL_CSS, '.mp-update')).not.toMatch(/overflow/u)
+  })
+
   it('shows nothing of the app behind it: its layer is opaque, the app’s own background', () => {
     const update = rule(SHELL_CSS, '.mp-update')
 
