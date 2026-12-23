@@ -88,3 +88,23 @@ describe('the loop on the seek bar', () => {
     expect([off, state()]).toEqual(['false', 'true'])
   })
 })
+
+describe('the mark on the seek bar', () => {
+  it('stands where it is in the song, and is not there without one', () => {
+    const [mark, setMark] = createSignal<number | null>(30)
+    render(() => (
+      <Scrubber value={0} duration={40} onSeek={() => {}} mark={mark()} />
+    ))
+    expect(screen.getByTestId('scrubber-mark').style.left).toBe('75%')
+
+    setMark(null)
+    expect(screen.queryByTestId('scrubber-mark')).toBeNull()
+  })
+
+  it('waits for the song to have a length', () => {
+    render(() => (
+      <Scrubber value={0} duration={0} onSeek={() => {}} mark={30} />
+    ))
+    expect(screen.queryByTestId('scrubber-mark')).toBeNull()
+  })
+})

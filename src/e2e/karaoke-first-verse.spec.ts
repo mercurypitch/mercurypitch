@@ -1,0 +1,219 @@
+// ============================================================
+// A score after the first verse of an example song: on a real page
+// ============================================================
+//
+// Sung with the microphone on, an example song stops once its first verse is
+// over and says how it went (src/features/karaoke-night/FirstVerse.tsx). The
+// unit tests have when it stops, for whom, and each answer. What a browser has
+// to show, with a real clock, a real microphone and the real judge:
+//
+// - a voice on the song's note is scored high, the song waits under the card,
+//   the verse can be sung again with the last score to beat, and after "Keep
+//   going" the song plays on from there;
+// - a microphone that hears the song itself gets no score, and is told why;
+// - the card fits every window it opens in, with no answer out of reach.
+//
+// The demo's vocal is a tone here (localKaraokeDemo), and so is the singer.
+
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import { localKaraokeDemo } from './helpers/karaoke-demo'
+import { fakeMicArgs, writeToneWav } from './helpers/tone-wav'
+
+// The song holds 220 Hz. This is 31 cents over it: in tune, as a person is,
+// and too far off to be the song coming back out of the speakers.
+const SINGER_WAV = writeToneWav(224, 4)
+
+test.use({
+  // Route the demo's audio in the page itself, not behind a worker's back.
+  serviceWorkers: 'block',
+  launchOptions: { args: fakeMicArgs(SINGER_WAV) },
+})
+
+const PHONE = { width: 390, height: 844 }
+const DESKTOP = { width: 1440, height: 900 }
+/** The verse as it is timed in the song the demo stands in for. */
+const LYRICS = [
+  '[00:15.84]Here is the first line',
+  '[00:23.10]Here is the second',
+  '[00:38.00]Here is the last of the verse',
+  '[00:47.82]Here is the next verse',
+].join('\n')
+
+const card = (page: Page): Locator => page.getByTestId('first-verse')
+const answer = (page: Page, name: string): Locator =>
+  card(page).getByRole('button', { name })
+const stage = (page: Page): Locator => page.getByTestId('karaoke-mobile-stage')
+const pause = (page: Page): Locator =>
+  stage(page).getByRole('button', { name: 'Pause' })
+const mark = (page: Page): Locator => page.getByTestId('scrubber-mark')
+
+/** The demo on stage, sung with the microphone on, a few seconds short of the
+    end of its first verse. */
+async function singTheVerse(
+  page: Page,
+  viewport: { width: number; height: number },
+): Promise<{ events: string[]; errors: string[] }> {
+  const events: string[] = []
+  const errors: string[] = []
+  page.on('console', (message) => {
+    const text = message.text()
+    if (text.startsWith('[kn-funnel]'))
+      events.push(text.replace('[kn-funnel]', '').trim())
+  })
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.context().grantPermissions(['microphone'])
+  await page.setViewportSize(viewport)
+  await localKaraokeDemo(page)
+  await page.route('**/demo/**/lyrics.lrc', (route) =>
+    route.fulfill({ body: LYRICS, contentType: 'text/plain' }),
+  )
+  await page.goto('/karaoke-night')
+  await page
+    .locator('.kn-hero')
+    .getByRole('button', { name: 'Sing this song' })
+    .click()
+  const ask = page.getByTestId('mic-ask')
+  await ask
+    .getByRole('button', { name: 'Turn on my mic' })
+    .click({ timeout: 20_000 })
+  await expect(ask).toHaveCount(0, { timeout: 15_000 })
+  await expect(pause(page)).toBeVisible()
+  await expect(mark(page)).toBeVisible()
+  await toTheLastLine(page)
+  return { events, errors }
+}
+
+async function toTheLastLine(page: Page): Promise<void> {
+  await stage(page).getByText('Here is the last of the verse').click()
+}
+
+test('a verse sung is scored, sung again and gone on from, at 390x844 @smoke', async ({
+  page,
+}) => {
+  // The end of the verse, sung twice: most of the usual 30 seconds is song.
+  test.setTimeout(60_000)
+  const { events, errors } = await singTheVerse(page, PHONE)
+
+  await expect(card(page)).toBeVisible({ timeout: 20_000 })
+  await expect(card(page)).toHaveAccessibleName('First verse')
+  await expect(card(page)).toHaveAccessibleDescription(/^(9\d|100)% in tune/)
+  // The song waits where the verse ended.
+  await expect(pause(page)).toHaveCount(0)
+  await expect(stage(page)).toContainText(/0:4[56]/)
+
+  await answer(page, 'Sing it again').click()
+  await expect(card(page)).toHaveCount(0)
+  await expect(pause(page)).toBeVisible()
+  // Five seconds before its first line, as the song was counted in.
+  await expect(stage(page)).toContainText(/0:1[0-3]/)
+  await expect(
+    page.getByRole('button', { name: 'Toggle your microphone' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+
+  await toTheLastLine(page)
+  await expect(card(page)).toBeVisible({ timeout: 20_000 })
+  await expect(card(page)).toContainText(/Last time (9\d|100)%/)
+
+  await answer(page, 'Keep going').click()
+  await expect(card(page)).toHaveCount(0)
+  await expect(pause(page)).toBeVisible()
+  await expect(stage(page)).toContainText(/0:4[6-9]/)
+  // It said so once: no mark to look forward to any more.
+  await expect(mark(page)).toHaveCount(0)
+
+  expect(events.filter((name) => /verse|first_score/.test(name))).toEqual([
+    'karaoke_verse_scored',
+    'karaoke_first_score',
+    'karaoke_verse_again',
+    'karaoke_verse_on',
+  ])
+  expect(errors).toEqual([])
+})
+
+test('a microphone that hears the song gets no score, and is told so, at 390x844', async ({
+  page,
+}) => {
+  // The song's own note into the microphone, as the speakers would send it.
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const ctx = new AudioContext()
+      const out = ctx.createMediaStreamDestination()
+      for (const [harmonic, level] of [
+        [1, 0.4],
+        [2, 0.16],
+        [3, 0.08],
+      ]) {
+        const tone = new OscillatorNode(ctx, { frequency: 220 * harmonic })
+        tone.connect(new GainNode(ctx, { gain: level })).connect(out)
+        tone.start()
+      }
+      return Promise.resolve(out.stream)
+    }
+  })
+  const { events, errors } = await singTheVerse(page, PHONE)
+
+  await expect(
+    page.getByText('I hear the song more than you. Headphones fix that.'),
+  ).toBeVisible({ timeout: 20_000 })
+  await expect(card(page)).toHaveCount(0)
+  await expect(pause(page)).toBeVisible()
+  expect(events.filter((name) => /verse|first_score/.test(name))).toEqual([
+    'karaoke_verse_song_heard',
+  ])
+  expect(errors).toEqual([])
+})
+
+/** Whether a tap at the middle of `target` reaches it. */
+async function onTop(target: Locator): Promise<boolean> {
+  return target.evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    const hit = document.elementFromPoint(
+      box.x + box.width / 2,
+      box.y + box.height / 2,
+    )
+    return hit !== null && (el === hit || el.contains(hit))
+  })
+}
+
+test('the card fits every window, its answers in reach', async ({ page }) => {
+  const { errors } = await singTheVerse(page, DESKTOP)
+  await expect(card(page)).toBeVisible({ timeout: 20_000 })
+
+  for (const size of [
+    DESKTOP,
+    { width: 1280, height: 720 },
+    { width: 1024, height: 690 },
+    PHONE,
+    { width: 360, height: 640 },
+    { width: 320, height: 568 },
+    { width: 844, height: 390 },
+    { width: 667, height: 375 },
+  ]) {
+    const where = `${size.width}x${size.height}`
+    await page.setViewportSize(size)
+    await expect(card(page), where).toBeVisible()
+    const box = (await card(page).boundingBox())!
+    expect(box.x, where).toBeGreaterThanOrEqual(0)
+    expect(box.y, where).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width, where).toBeLessThanOrEqual(size.width)
+    expect(box.y + box.height, where).toBeLessThanOrEqual(size.height)
+    // Nothing of it needs a scroll to be seen.
+    expect(
+      await card(page).evaluate((el) => el.scrollHeight - el.clientHeight),
+      where,
+    ).toBeLessThanOrEqual(0)
+    for (const name of [
+      'Back to the songs',
+      'Sing it again',
+      'Keep going',
+      'Keep this take',
+    ]) {
+      const target = answer(page, name)
+      const hit = (await target.boundingBox())!
+      expect(hit.height, `${name} at ${where}`).toBeGreaterThanOrEqual(44)
+      expect(await onTop(target), `${name} at ${where}`).toBe(true)
+    }
+  }
+  expect(errors).toEqual([])
+})

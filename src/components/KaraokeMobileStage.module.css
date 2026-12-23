@@ -655,11 +655,21 @@
 }
 
 .times {
+  position: relative;
   display: flex;
   justify-content: space-between;
   font-size: 0.72rem;
   color: rgba(244, 236, 255, 0.55);
   font-variant-numeric: tabular-nums;
+}
+
+/* Under its mark, reading on from it: centred there it ran into the time at
+   the left, for a mark early in the song. */
+.markName {
+  position: absolute;
+  margin-left: -2px;
+  color: #ffd0a6;
+  font-weight: 700;
 }
 
 .transport {

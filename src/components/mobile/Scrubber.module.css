@@ -58,3 +58,15 @@
   border-radius: 1px;
   background: var(--scrubber-loop-mark, #f4ecff);
 }
+
+/* One more place on the bar, warmer and wider than the loop's marks. */
+.mark {
+  position: absolute;
+  top: calc(50% - 7px);
+  width: 4px;
+  height: 14px;
+  margin-left: -2px;
+  border-radius: 3px;
+  background: var(--scrubber-mark, #ffb98a);
+  pointer-events: none;
+}
