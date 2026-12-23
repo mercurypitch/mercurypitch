@@ -300,7 +300,7 @@ function playNight(view: TvView, best: Best): void {
   skyOf().play('night', {
     scene: 'night',
     orb: best === null ? null : orbIn('best-orb'),
-    score: 100,
+    score: best === null ? 0 : best.score,
     print: best === null ? null : view.print(best.id),
     quiet: NIGHT_WORDS.map((id) => byId(id)),
   })

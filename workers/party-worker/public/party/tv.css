@@ -269,7 +269,8 @@ p {
   display: none;
 }
 #best-orb {
-  margin: 5.2vw 0 4.9vw;
+  /* The voice goes round it, five of these in every direction. */
+  margin: 5.2vw 0 5.9vw;
   font-size: 15vw;
 }
 /* As large as on the screen after a song, where the orb is larger. */
@@ -277,6 +278,7 @@ p {
   font-size: 0.098em;
 }
 .best-label {
+  margin-bottom: 0.2vw;
   font-size: 1.4vw;
   font-weight: 600;
   color: var(--warm);
