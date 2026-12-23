@@ -3,7 +3,7 @@
 // ============================================================
 
 import { renderSVG } from 'uqr'
-import { formatCode, setHtml, setText, store } from './common'
+import { escapeHtml, formatCode, setHtml, setText, store } from './common'
 
 export interface TvSession {
   code: string
@@ -91,7 +91,8 @@ export function renderJoinCodes(ready: TvSession): void {
   setHtml('qr-side', qrSvg(`${origin}/P/${ready.code}`))
   setText('code-big', formatCode(ready.code))
   setText('code-side', formatCode(ready.code))
-  setText('join-host', window.location.host)
-  setText('side-host', window.location.host)
+  // Not the bare site: on the app's address that is the app.
+  setText('join-host', `${window.location.host}/party`)
+  setHtml('side-host', `${escapeHtml(window.location.host)}<wbr>/party`)
   setText('legal-host', window.location.host)
 }
