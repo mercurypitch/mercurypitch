@@ -7,7 +7,7 @@
 // such a song keeps it, a build without Cloud among them: a phone can hold
 // songs a build with Cloud made, and the owner decided that they keep their
 // Remove there. So the menu lives outside the Stage 2 modules, and the
-// sheet says how a song is removed (KaraokeLibrarySheet.tsx removeOwnSong).
+// sheet asks first and says how a song is removed (KaraokeLibrarySheet.tsx).
 
 import type { Component } from 'solid-js'
 import { Show } from 'solid-js'
@@ -30,37 +30,44 @@ export interface OwnSongMenuProps {
   open: boolean
   onToggle: () => void
   onClose: () => void
-  /** Remove the song from this phone. */
+  /** Remove was pressed. */
   onRemove: () => void
 }
 
 /** A song of the singer's own, its menu: one item, which removes it. */
-export const OwnSongMenu: Component<OwnSongMenuProps> = (props) => (
-  <>
-    <button
-      type="button"
-      class={styles.songMore}
-      aria-label={KARAOKE_ROOM.moreFor({ title: props.song.title })}
-      aria-haspopup="menu"
-      aria-expanded={props.open}
-      onClick={() => props.onToggle()}
-    >
-      <MoreGlyph />
-    </button>
-    <Show when={props.open}>
-      <div class={styles.songMenu} role="menu" aria-label={props.song.title}>
-        <button
-          type="button"
-          role="menuitem"
-          class={styles.songMenuItem}
-          onClick={() => {
-            props.onClose()
-            props.onRemove()
-          }}
-        >
-          {KARAOKE_ROOM.removeFrom(deviceNoun())}
-        </button>
-      </div>
-    </Show>
-  </>
-)
+export const OwnSongMenu: Component<OwnSongMenuProps> = (props) => {
+  let more: HTMLButtonElement | undefined
+  return (
+    <>
+      <button
+        ref={more}
+        type="button"
+        class={styles.songMore}
+        aria-label={KARAOKE_ROOM.moreFor({ title: props.song.title })}
+        aria-haspopup="menu"
+        aria-expanded={props.open}
+        onClick={() => props.onToggle()}
+      >
+        <MoreGlyph />
+      </button>
+      <Show when={props.open}>
+        <div class={styles.songMenu} role="menu" aria-label={props.song.title}>
+          <button
+            type="button"
+            role="menuitem"
+            class={styles.songMenuItem}
+            onClick={() => {
+              props.onClose()
+              // The item is gone with its menu. The question Remove opens
+              // gives the focus back to what had it, so the dots take it.
+              more?.focus({ preventScroll: true })
+              props.onRemove()
+            }}
+          >
+            {KARAOKE_ROOM.removeFrom(deviceNoun())}
+          </button>
+        </div>
+      </Show>
+    </>
+  )
+}

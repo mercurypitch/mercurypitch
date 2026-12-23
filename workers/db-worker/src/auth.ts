@@ -2299,11 +2299,13 @@ async function handleEmailCodeVerify(
     // land in the stranger's account. So proving the inbox revokes the
     // FIRST-factor credentials that predate the proof — the password, every
     // session, and every passkey — and bumps tokenVersion so old tokens stop
-    // verifying. TOTP/recovery are deliberately KEPT: they are a SECOND
-    // factor, so a mailed code must still be challenged against them below
-    // ("a 2FA account still owes a code") — dropping them here would turn an
-    // inbox proof into a 2FA downgrade. The owner gets a fresh session with
-    // the bumped tokenVersion and can set a password via the reset link.
+    // verifying. A second factor goes with them, and its recovery codes: one
+    // set before the proof is that stranger's too, and a mailed code
+    // challenged against it below would lock the owner out of their own
+    // address for good. An account whose address IS proven never comes
+    // through here, so it keeps its second factor and still owes its code.
+    // The owner gets a fresh session with the bumped tokenVersion and can set
+    // a password via the reset link.
     const now = nowIso()
     await env.DB.batch([
       env.DB.prepare(

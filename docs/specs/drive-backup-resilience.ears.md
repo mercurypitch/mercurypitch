@@ -144,7 +144,9 @@ _Tests:_ `uvr-session-reconcile` — "REQ-DRV-021: removes the record AND
 everything it owns, awaitably", "a stale whole-list persist cannot
 resurrect a deleted row", "resolves false when the cascade fails, so
 the UI can warn"; `uvr-delete` — "REQ-DRV-021: warns when the cascade
-fails, in words about a reload", "stays quiet when the delete lands".
+fails, in words about a reload", "stays quiet when the delete lands";
+`KaraokeLibrarySheet`: "REQ-DRV-021: warns when some of it stayed, as it
+can come back".
 
 ## REQ-DRV-022 — A failed stem read never reads as "absent"
 

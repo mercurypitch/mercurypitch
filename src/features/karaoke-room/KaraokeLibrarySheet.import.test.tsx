@@ -41,7 +41,7 @@ vi.mock('./karaoke-import-queue', async (importOriginal) => ({
   },
   removeImportedSong: async (id: string) => {
     queue.removedSongs.push(id)
-    return Promise.resolve()
+    return Promise.resolve(true)
   },
   showImportGate: () => {
     queue.gates += 1
@@ -304,6 +304,8 @@ describe('the library, where songs can be imported', () => {
     ])
 
     fireEvent.click(items[0] as HTMLElement)
+    expect(queue.removedSongs).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
 
     expect(queue.removedSongs).toEqual(['paper'])
   })

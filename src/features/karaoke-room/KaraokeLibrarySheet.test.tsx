@@ -13,14 +13,23 @@ import { formatSongDuration, KaraokeLibrarySheet } from './KaraokeLibrarySheet'
 // alone; and the import's queue, which such a build never draws.
 const phone = vi.hoisted(() => ({
   deleted: [] as string[],
+  /** Whether a delete lands: all of the song is gone (REQ-DRV-021). */
+  lands: true,
   rows: [] as ImportRow[],
   queueRemoved: [] as string[],
+  notices: [] as string[],
 }))
 vi.mock('@/stores/uvr-store', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   deleteUvrSession: async (id: string) => {
     phone.deleted.push(id)
-    return Promise.resolve(true)
+    return Promise.resolve(phone.lands)
+  },
+}))
+vi.mock('@/stores/notifications-store', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  showNotification: (message: string) => {
+    phone.notices.push(message)
   },
 }))
 vi.mock('./karaoke-import-queue', async (importOriginal) => ({
@@ -64,6 +73,11 @@ const MINE: RoomSong = {
 
 afterEach(() => {
   cleanup()
+  phone.deleted = []
+  phone.lands = true
+  phone.rows = []
+  phone.queueRemoved = []
+  phone.notices = []
 })
 
 function open(songs: RoomSong[], currentId: string | null = null) {
@@ -110,8 +124,6 @@ describe('the library sheet', () => {
   })
 
   it('imports nothing in a build without Cloud, and keeps Remove for a song the phone holds', () => {
-    phone.deleted = []
-    phone.queueRemoved = []
     // A song that expired on the server, from a build that had Cloud: this
     // build draws no queue, so nothing offers to separate it again.
     phone.rows = [
@@ -143,6 +155,7 @@ describe('the library sheet', () => {
     ])
 
     fireEvent.click(items[0] as HTMLElement)
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
 
     expect(phone.deleted).toEqual(['mine'])
     expect(phone.queueRemoved).toEqual([])
@@ -221,5 +234,78 @@ describe('the library sheet, on an iPad', () => {
     } finally {
       restore()
     }
+  })
+})
+
+describe("a song of the singer's own, removed", () => {
+  /** The sheet with one song of theirs, and its Remove pressed. */
+  function askToRemove() {
+    const { close, sheet } = open([MINE, GOODBYE])
+    fireEvent.click(
+      within(sheet).getByRole('button', { name: 'More for My Song' }),
+    )
+    fireEvent.click(
+      within(sheet).getByRole('menuitem', { name: 'Remove from this phone' }),
+    )
+    return { close, sheet, question: screen.getByRole('alertdialog') }
+  }
+
+  it('asks first, and says which song and that it is for good', () => {
+    const { sheet, question } = askToRemove()
+
+    expect(question.textContent).toBe(
+      'Delete this song?My SongIt leaves this phone, with everything made from it. This cannot be undone.Cancel Delete',
+    )
+    expect(phone.deleted).toEqual([])
+    // Its menu is closed behind the question.
+    expect(within(sheet).queryByRole('menu')).toBeNull()
+  })
+
+  it('keeps the song on Cancel, the list open and the focus on its menu', () => {
+    const { close, question, sheet } = askToRemove()
+
+    fireEvent.click(within(question).getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(phone.deleted).toEqual([])
+    expect(close).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(
+      within(sheet).getByRole('button', { name: 'More for My Song' }),
+    )
+  })
+
+  it('takes Escape as a no to the question alone', () => {
+    const { close, question } = askToRemove()
+
+    fireEvent.keyDown(question, { key: 'Escape' })
+
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(phone.deleted).toEqual([])
+    expect(close).not.toHaveBeenCalled()
+  })
+
+  it('removes it once on Delete, and says nothing when it is gone', async () => {
+    const { close, question } = askToRemove()
+
+    fireEvent.click(within(question).getByRole('button', { name: 'Delete' }))
+    await Promise.resolve()
+
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(phone.deleted).toEqual(['mine'])
+    expect(phone.notices).toEqual([])
+    expect(close).not.toHaveBeenCalled()
+  })
+
+  it('REQ-DRV-021: warns when some of it stayed, as it can come back', async () => {
+    phone.lands = false
+    const { question } = askToRemove()
+
+    fireEvent.click(within(question).getByRole('button', { name: 'Delete' }))
+
+    await vi.waitFor(() => {
+      expect(phone.notices).toEqual([
+        'This song did not fully delete: it can come back after a reload. Delete it again.',
+      ])
+    })
   })
 })
