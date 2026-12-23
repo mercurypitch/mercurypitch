@@ -6,8 +6,9 @@
 // here: no sharp or flat sign in the markup (a note with one, such as mi
 // over D3, is spelled by a script, with its spoken word); every id a label
 // or description points at exists, once; every button is a button, not a
-// submit; there is no Watch section, because Lesson 9 has no film; the page
-// opens on its cold open, with Merc's leap as the predict's free play, the
+// submit; its film's Watch section waits hidden, with its masthead link, for
+// kit/episode.ts to show them, and the hero links the film's own page; the
+// page opens on its cold open, with Merc's leap as the predict's free play, the
 // recall after it, shown to everyone, and before the four words; the
 // practice links carry the lesson; the Wrap's recap and cards, the section
 // heads and the footer's lines are LESSON.md's, word for word; free play's
@@ -89,9 +90,38 @@ describe("Lesson 9's page", () => {
     for (const b of buttons) expect(b, b).toMatch(/type="button"/)
   })
 
-  it('carries no Watch section: Lesson 9 has no film', () => {
-    expect(PAGE).not.toMatch(/id="watch"/)
-    expect(PAGE).not.toMatch(/<video/)
+  it('carries its film in a Watch section, hidden with its masthead link until kit/episode.ts shows them', () => {
+    // Arrange
+    const page = doc()
+
+    // Act
+    const watch = page.querySelector<HTMLElement>('section#watch')
+    const link = page.querySelector<HTMLAnchorElement>(
+      '.mast-nav a[href="#watch"]',
+    )
+
+    // Assert
+    expect(watch?.hidden).toBe(true)
+    expect(link?.hidden).toBe(true)
+    expect(watch?.querySelector('video#ep')?.getAttribute('poster')).toBe(
+      '/src/features/lessons/lesson-09/assets/poster.jpg',
+    )
+    expect(watch?.querySelector('track')?.getAttribute('src')).toBe(
+      '/src/features/lessons/lesson-09/assets/lesson-09.en.vtt',
+    )
+    // after the Wrap and before the explorer, as on Lessons 3, 4 and 8's pages
+    const at = ['id="wrap"', 'id="watch"', 'id="explorer"'].map((s) =>
+      PAGE.indexOf(s),
+    )
+    expect(at.every((i) => i > 0)).toBe(true)
+    expect([...at].sort((a, b) => a - b)).toEqual(at)
+    // the hero's way to the film's own page, with its running time
+    expect(
+      page
+        .querySelector('.hero .hero-film a[href="/learn/09/watch"]')
+        ?.textContent?.replace(/\s+/g, ' ')
+        .trim(),
+    ).toBe('Watch the film7:44')
   })
 
   it('opens on the hook and the cold open, the recall after it and before the four words', () => {
@@ -173,7 +203,7 @@ describe("Lesson 9's page", () => {
       'Season 1 · Lesson 09 · Landing a leap',
       'mercurypitch.com/pitch-training',
       'Arpeggio Jumper and Interval Trainer are free.',
-      'Every sound on this page is synthesised in your browser.',
+      'The episode: made by MercuryPitch, with Merc and Tavi voiced with ElevenLabs. Outside the episode, every sound on this page is synthesised in your browser.',
     ]
 
     // Act

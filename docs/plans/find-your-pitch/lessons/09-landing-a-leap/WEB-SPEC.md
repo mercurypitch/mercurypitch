@@ -3,9 +3,9 @@
 The Lesson 9 page is the web lesson for "Landing a leap": written steps, one main toy in seven
 states, one predict, a sung checkpoint of one slow ladder that measures each note against Merc's
 band and records nothing, two quizzes (the recall and the quick check) and the lesson explorer. Copy
-is in [LESSON.md](LESSON.md); every claim is in [FACTS.md](FACTS.md). It is a text-only package: no
-film exists for Lesson 9, so the page has no Watch section and the masthead's anchors are Lesson,
-Sing and Explorer. It is built on the kit (`src/features/lessons/kit/`) and, like Lessons 2 to 7, it
+is in [LESSON.md](LESSON.md); every claim is in [FACTS.md](FACTS.md). It was written as a text-only
+page, with no film; its film came later, on 23 December 2026, so the page now has a Watch section
+and the masthead's anchors are Lesson, Sing, Watch and Explorer ("The film", below). It is built on the kit (`src/features/lessons/kit/`) and, like Lessons 2 to 7, it
 reuses and never copies: a part that still lives in an earlier lesson's module moves into the kit
 first. Where this page shares a behaviour with Lesson 3's checkpoint (the comfort check, the
 warm-up, the voice choice, "How did that feel?" and the rest card), it is Lesson 3's, unchanged
@@ -66,10 +66,12 @@ masthead's Pause animations toggle stops the same two (WCAG 2.2.2).
 
 The page anatomy (MASTER-PLAN § 4.2) in Lesson 2's order, with Lessons 2 to 7's departures kept: the
 step toys double as the Playground, unlocked in the Wrap; the mix-up card sits in the step whose toy
-refutes it; the practice card sits in the Wrap. No Watch section (§ 4.2 item 10). Each section's
+refutes it; the practice card sits in the Wrap. The page was built without a Watch section (§ 4.2
+item 10), while it had no film; it gained one with the film ("The film", below). Each section's
 heading, and the line above it, are in LESSON.md ("Section headings").
 
-1. **Masthead**: Lesson 1's (wordmark, "Season 1 · Lesson 09", anchors Lesson, Sing and Explorer,
+1. **Masthead**: Lesson 1's (wordmark, "Season 1 · Lesson 09", anchors Lesson, Sing, Watch and
+   Explorer, Watch hidden until kit/episode.ts shows it,
    the Sound toggle off by default, Pause animations with its reduced-motion lock), through
    `initMasthead(sections, { lesson: 9, deck })` (`kit/page-chrome.ts:115-131`): before anything else
    the page's links to other lessons follow the state it was served with (`followPageState`,
@@ -128,13 +130,15 @@ heading, and the line above it, are in LESSON.md ("Section headings").
    (Toys 4). Its address links `/pitch-training?lesson=09` in a new tab. Free play unlocks here: the
    chart's rungs on one stage (playbook rule 17).
 9. **Lesson explorer**: the kit's, with Lesson 9 as the current node and the line under its heading
-   from LESSON.md; its card shows what `kit/lesson-state.ts` says of a live lesson, and no Watch
-   button, since Lesson 9 has no published film (`kit/season.ts:23-25`).
+   from LESSON.md; its card shows what `kit/lesson-state.ts` says of a live lesson, and since the
+   film "Watch the episode" beside its main action ("The film", below).
 10. **Footer**: Lesson 1's, with "Season 1 · Lesson 09 · Landing a leap"; the practice link, printed
     `mercurypitch.com/pitch-training` and linking `/pitch-training?lesson=09`, with "Arpeggio Jumper
     and Interval Trainer are free." (FACTS 54); Lesson 1's fonts line and "Every sound on this page
     is synthesised in your browser" (FACTS 101); no first-visit line, because the link carries the
-    marker (FACTS 56).
+    marker (FACTS 56). With the film the sound line reads "The episode: made by MercuryPitch, with
+    Merc and Tavi voiced with ElevenLabs. Outside the episode, every sound on this page is
+    synthesised in your browser."
 
 ## Length
 
@@ -625,9 +629,9 @@ paused off screen, and the still images when WebGL fails or would run on the CPU
   draws, is `kit/lesson-copy.ts`'s (`:114`), whose entry held the alternative `'harder'` (`:106-114`
   at `b7093a0a4`) until #1186 dropped it (FACTS 1). `EDGES` already holds [3, 9] and [6, 9]
   (`season.ts:465-466`).
-- **The explorer card**: what the kit draws for a lesson with a page and no published film: its
+- **The explorer card**: what the kit draws for a lesson with a page and a published film: its
   state and main action from `kit/lesson-state.ts` ("Start lesson", "Continue: step N" or "Read
-  again"), its minutes, no Watch button (`kit/season.ts:23-25`), and the learner's fields only,
+  again"), its minutes, "Watch the episode" with the film's length, and the learner's fields only,
   which `src/e2e/learn-no-planning-text.spec.ts` holds every built lesson page to.
 
 ## What the kit and the app still need
@@ -985,6 +989,33 @@ End to end (Playwright, at 390 x 844 and 1440 x 900, on the e2e build, which sho
     shows "Try Lesson 6, Step 5 again" in its feedback with no link; and Lesson 3, a draft the state
     does not set, takes the default of a site that holds drafts back, so its chip is plain too and
     nothing links `/learn/03`.
+
+## The film
+
+"Landing a leap", 7:44 (464.37 s, master `film-no-care-final-60`, its version 2), added to the page on
+23 December 2026 while the lesson is still a draft. It is wired as Lessons 3, 4 and 8's are:
+
+- The film was made in two cuts: one with a voice-care part ("Before you sing" and "How did that
+  feel?"), one without it. The owner chose the cut without it for the page. The page's own comfort
+  check, stop line, four feelings and doctor lines (LESSON.md, Sing it) are untouched.
+- `kit/films.ts`: Lesson 9's sources, `learn/09/v1/` on media.mercurypitch.com, the 1080p and the
+  720p MP4. `season.ts` gives the lesson `len: '7:44'` and `film: filmState(9)`.
+- `lesson-09/film.ts` hands the sources, the chapters and the captions to `kit/episode.ts`, which
+  shows the Watch section, between the Wrap and the explorer, and its masthead link (both `hidden`
+  in the markup, as on Lessons 3, 4 and 8) and numbers the anchors I to IV. The hero links the watch
+  page: "Watch the film 7:44", under the chips, on a phone too: at 390 x 844 the page opens at its
+  stage, and the button there leaves Merc's leap, the first play, in view.
+- `lesson-09/assets/`: `poster.jpg`, the title card, 1.6 s into its scene; `lesson-09.en.vtt` and
+  `chapters.json`, the film's own (118 captions, and eleven chapters from 00:00 Just jump and hope? to
+  07:26 Next time), equal to the copies in `captions/` here (`lesson-09/film-sync.test.ts`).
+- The footer credits the episode and its ElevenLabs voices; every other sound on the page is still
+  made in the browser.
+- `learn/09/watch.html`, served at `/learn/09/watch`: the film as the page's main content, with its
+  VideoObject (`kit/watch-pages.ts`: `PT7M44S` measured, and the day its MP4s went up). Its copy says
+  "a slow ladder" and never which note splits the leap: the page's cold open asks that first.
+- **While the lesson is a draft**, the watch page waits with it, as Lesson 8's does: the same gate,
+  the same listings, and the same steps in the release that takes the lesson out of the drafts
+  (Lesson 8's WEB-SPEC, "The film").
 
 ## Contract
 

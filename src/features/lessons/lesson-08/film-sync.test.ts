@@ -2,7 +2,7 @@
 // Lesson 8's film files: the page's copies match the lesson's sources
 // ============================================================
 //
-// Lesson 8's film, 9:42 (582.08 s, master film-final-60, its version 2), plays
+// Lesson 8's film, 9:58 (598.06 s, master film-final-60, its version 3), plays
 // from R2 (film.ts). assets/ holds the captions and chapters the page bundles,
 // and the lesson's captions/ folder in docs/plans keeps the same files, cut
 // from the film. A re-cut that re-times the film changes both copies in the
@@ -21,20 +21,20 @@ const SOURCES = resolve(
 const read = (dir: string, name: string): string =>
   readFileSync(resolve(dir, name), 'utf8')
 
-/** The film's twelve chapters, 00:00 to 09:24, each at a scene cut in the master. */
+/** The film's twelve chapters, 00:00 to 09:39, each at a scene cut in the master. */
 const CHAPTERS = [
   ['Move the claps', 0],
-  ['From Lesson 6', 71.54],
-  ['Where is the beat?', 86.42],
-  ['How fast is the beat?', 119.82],
-  ['Why count to four?', 141.59],
-  ['What makes a backbeat?', 189.27],
-  ['So is rhythm just speed?', 257.29],
-  ['Sing it: clap the backbeat', 341.54],
-  ['Your turn', 369.68],
-  ['Quick check', 497.79],
-  ['Practise it', 538.09],
-  ['Next time', 564.49],
+  ['From Lesson 6', 72.84],
+  ['Where is the beat?', 87.74],
+  ['How fast is the beat?', 122.48],
+  ['Why count to four?', 144.79],
+  ['What makes a backbeat?', 192.97],
+  ['So is rhythm just speed?', 262.39],
+  ['Sing it: clap the backbeat', 349.1],
+  ['Your turn', 378.31],
+  ['Quick check', 511.03],
+  ['Practise it', 553.06],
+  ['Next time', 579.92],
 ]
 
 /** Every caption's start and end, in seconds. */
@@ -104,11 +104,11 @@ describe("Lesson 8's film files", () => {
     })
   })
 
-  it('ends its last caption inside the 9:42 film', () => {
+  it('ends its last caption inside the 9:58 film', () => {
     const last = Math.max(
       ...cueTimes(read(ASSETS, 'lesson-08.en.vtt')).map(([, b]) => b),
     )
-    expect(last).toBeGreaterThan(570)
-    expect(last).toBeLessThanOrEqual(582.08)
+    expect(last).toBeGreaterThan(590)
+    expect(last).toBeLessThanOrEqual(598.06)
   })
 })

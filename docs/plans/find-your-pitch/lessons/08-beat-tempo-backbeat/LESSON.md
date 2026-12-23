@@ -6,7 +6,7 @@ The web lesson's copy, step by step. Every claim is in [FACTS.md](FACTS.md). Wri
 English (MASTER-PLAN § 12 item 5); the app's screens stay American. Each step names its toy (the
 interactive visual it sits beside); the page spec is [WEB-SPEC.md](WEB-SPEC.md), which also holds
 the rules behind the checkpoint's lines. This is a theory lesson. It was written as a text-only
-package; its film came later, 9:42 long, and plays in the page's Watch section, with its captions
+package; its film came later, 9:58 long, and plays in the page's Watch section, with its captions
 in [captions/](captions/). Each step's heading is Tavi's question
 (playbook rule 4). The page opens as Lesson 2's does: the hook, the stage, the sound gate and the
 cold open's predict, then the recall (MASTER-PLAN § 4.2 and § 12 item 13; CURIOSITY-MOMENTS § 3.1).

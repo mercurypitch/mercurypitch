@@ -3,18 +3,18 @@
 // ============================================================
 //
 // learn/09.html carries every word of the lesson; this module adds what the
-// markup cannot. A written lesson with no film, so there is no Watch section
-// and the masthead's anchors are Lesson, Sing and Explorer. The hero is the
-// cold open, in Lesson 2's order: the hook, the stage, the sound gate and the
-// predict, then the recall (CURIOSITY-MOMENTS § 3.1). Merc and Tavi's
+// markup cannot. The masthead's anchors are Lesson, Sing, Watch and Explorer,
+// Watch hidden until the episode shows it. The hero is the cold open, in
+// Lesson 2's order: the hook, the stage, the sound gate and the predict,
+// then the recall (CURIOSITY-MOMENTS § 3.1). Merc and Tavi's
 // renderer loads last, as its own chunk, so the page reads before it
 // arrives. A draft until the vocal coach signs it off (kit/drafts.ts).
 //
 // The page shell: the switches, the steps' deck with its ladder chart in
 // each step's state, the next lesson's card, the season map, the masthead
 // and Merc and Tavi; the cold open, the four words, the recall, the steps
-// and their sounds, Sing it with its take, the quick check, and the Wrap's
-// free play.
+// and their sounds, Sing it with its take, the quick check, the Wrap's free
+// play, and the episode.
 
 import '@fontsource-variable/inter'
 import '@fontsource-variable/outfit'
@@ -31,6 +31,7 @@ import '@/features/lessons/kit/lesson-parts.css'
 import '@/features/lessons/kit/lesson-voice.css'
 import './lesson-09.css'
 import { q } from '@/features/lessons/kit/dom'
+import { createEpisode } from '@/features/lessons/kit/episode'
 import { createExplorer } from '@/features/lessons/kit/explorer'
 import { startFrameLoop } from '@/features/lessons/kit/frame-loop'
 import { G_CLEF_PATH } from '@/features/lessons/kit/glyphs'
@@ -41,7 +42,9 @@ import { engraveClefs, initMasthead, initMotionSwitch, initSoundSwitch, } from '
 import { createQuiz } from '@/features/lessons/kit/quiz'
 import { initReveals } from '@/features/lessons/kit/reveal'
 import { createStepDeck } from '@/features/lessons/kit/step-deck'
+import vttUrl from './assets/lesson-09.en.vtt?url'
 import { initColdOpen } from './cold-open'
+import { FILM_CAPTIONS_TEXT, FILM_CHAPTERS, FILM_SOURCES } from './film'
 import { QUIZ_QUESTIONS } from './quiz-questions'
 import { initRecall } from './recall'
 import { initSing } from './sing'
@@ -79,7 +82,14 @@ initWrap()
 
 // the next lesson's card first: the explorer binds its link to the map
 createNextCard(9)
-createExplorer({ current: 9 })
+const explorer = createExplorer({ current: 9 })
+createEpisode({
+  film: FILM_SOURCES,
+  captions: vttUrl,
+  vtt: FILM_CAPTIONS_TEXT,
+  chapters: FILM_CHAPTERS,
+  onDuration: (len) => explorer.setLength(9, len),
+})
 
 // the last screen's way back to the plan, for someone who answered its
 // questions: a chunk of its own, after first paint (one that cannot load
@@ -96,6 +106,7 @@ initMasthead(
     words: '#lesson',
     lesson: '#lesson',
     sing: '#sing',
+    watch: '#watch',
     explorer: '#explorer',
   },
   { lesson: 9, deck },

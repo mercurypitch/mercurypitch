@@ -121,7 +121,7 @@ describe("Lesson 8's page", () => {
         .querySelector('.hero .hero-film a[href="/learn/08/watch"]')
         ?.textContent?.replace(/\s+/g, ' ')
         .trim(),
-    ).toBe('Watch the film9:42')
+    ).toBe('Watch the film9:58')
   })
 
   it('opens on the hook and the cold open, the recall after it and before the four words', () => {

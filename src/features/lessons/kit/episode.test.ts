@@ -231,6 +231,34 @@ describe('Lesson 8', () => {
   })
 })
 
+describe('Lesson 9', () => {
+  it('gives every line to its host, through the ladder both of them sing', () => {
+    // Arrange: a sound names no speaker to the transcript, so a line after
+    // the other host's singing carries its own label
+    openPage(9)
+
+    // Act
+    episode(SOURCES, captionsOf(9))
+
+    // Assert
+    const paragraphs = transcript()
+    expect([...new Set(paragraphs.map(([who]) => who))].sort()).toEqual([
+      '',
+      'Merc',
+      'Tavi',
+    ])
+    expect(
+      paragraphs.filter(([, words]) => /^[A-Z]{2,}(?: MERC)?:/.test(words)),
+    ).toEqual([])
+    const says = (opening: string): string | undefined =>
+      paragraphs.find(([, words]) => words.startsWith(opening))?.[0]
+    expect(says("Can't I just jump")).toBe('Tavi')
+    expect(says("Let's find something to aim with.")).toBe('Merc')
+    expect(says('Can I sing the smaller one')).toBe('Tavi')
+    expect(says('Now you, from my do')).toBe('Merc')
+  })
+})
+
 describe('a transcript from captions cut before 24 October 2026', () => {
   it('still names the hosts from the colour labels', () => {
     // Arrange
