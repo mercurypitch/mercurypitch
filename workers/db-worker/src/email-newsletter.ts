@@ -106,7 +106,7 @@ export function renderNewsletterIssue(v: NewsletterIssueVars): RenderedEmail {
     "You're getting this because you asked for product updates at mercurypitch.com.",
     `Unsubscribe: ${v.unsubscribeUrl}`,
     '',
-    ...footerText(REASON_TEXT),
+    ...footerText(REASON_TEXT, v.sender),
   ].join('\n')
 
   return { subject: v.subject, html, text }

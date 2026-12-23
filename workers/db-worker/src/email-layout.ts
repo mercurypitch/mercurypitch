@@ -13,16 +13,22 @@
 // letters, digits and hyphens: Cloudflare answers anything a URL would
 // percent-encode, like an @, with a redirect before the picture.
 
-import { ABOUT_URL, AUTO_LINK_STYLE, COLOR_SCHEME_META, escapeHtml, footerHtml, REPO_URL, } from './email'
+import type { MailSender } from './email'
+import { ABOUT_URL, AUTO_LINK_STYLE, COLOR_SCHEME_META, escapeHtml, footerHtml, REPO_URL, senderLine, } from './email'
 
 /**
- * Where a mail's links and pictures point. Links follow the app the sign-up
- * came from, so a dev sign-up lands on dev. Pictures always come from a
- * public host: a mail opened on a phone cannot load anything from localhost.
+ * Where a mail's links and pictures point, and who sends it. Links follow the
+ * app the sign-up came from, so a dev sign-up lands on dev. Pictures always
+ * come from a public host: a mail opened on a phone cannot load anything from
+ * localhost. mailOrigins in auth.ts makes these from the environment.
  */
 export interface MailOrigins {
   appOrigin: string
   assetOrigin: string
+  /** The legal name and postal address the footer prints (mailSender in
+   *  email.ts). Undefined, the footer leaves that line out. The key itself is
+   *  required, so that a new mail cannot forget its sender. */
+  sender: MailSender | undefined
 }
 
 // ── pictures ─────────────────────────────────────────────────────────
@@ -268,17 +274,22 @@ ${AUTO_LINK_STYLE}
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
 <tr><td style="padding:0 0 8px;"><a href="${escapeHtml(origins.appOrigin)}" style="text-decoration:none;"><img src="${url(origins.assetOrigin, WORDMARK_PATH)}" width="220" height="56" alt="MercuryPitch" style="display:block;border:0;width:220px;height:56px;color:${W.text};"></a></td></tr>
 <tr><td style="background:${W.card};border:1px solid ${W.line};border-radius:18px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows.join('')}</table></td></tr>
-${footerHtml(reason)}
+${footerHtml(reason, origins.sender)}
 </table></td></tr></table>
 </body>
 </html>`
 }
 
-/** The footer, as the plain-text part says it. */
-export function footerText(reason: string): string[] {
+/** The footer, as the plain-text part says it. `sender` is the mail's
+ *  MailOrigins.sender, which documentHtml prints in the HTML part. */
+export function footerText(
+  reason: string,
+  sender: MailSender | undefined,
+): string[] {
   return [
     'MercuryPitch · Learn to sing and play.',
     `${ABOUT_URL} · ${REPO_URL}`,
+    ...(sender === undefined ? [] : [senderLine(sender)]),
     `${reason} mercurypitch.com.`,
   ]
 }

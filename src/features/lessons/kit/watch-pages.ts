@@ -58,8 +58,10 @@ export const WATCH_PAGES: WatchRegistry = {
   // v1/lesson-04-1080p.mp4: 551.23 s. Live with v0.9.30, released on the
   // owner's word of 7 November 2026; its release commit set the day.
   4: { duration: 'PT9M11S', uploadDate: '2026-11-08T00:00:00+01:00' },
-  // v1/lesson-08-1080p.mp4: 582.10 s. A draft: the day its MP4s went up.
-  8: { duration: 'PT9M42S', uploadDate: '2026-12-22T00:00:00+01:00' },
+  // v2/lesson-08-1080p.mp4: 598.07 s. A draft: the day its first MP4s went up.
+  8: { duration: 'PT9M58S', uploadDate: '2026-12-22T00:00:00+01:00' },
+  // v1/lesson-09-1080p.mp4: 464.37 s. A draft: the day its MP4s went up.
+  9: { duration: 'PT7M44S', uploadDate: '2026-12-23T00:00:00+01:00' },
 }
 
 const pad = (n: number): string => String(n).padStart(2, '0')

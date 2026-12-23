@@ -24,6 +24,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Env } from '../src/auth'
 import worker from '../src/index'
 import { unsubscribeToken } from '../src/newsletter'
+import { expectSenderInFooter, SENDER_VARS } from './mail-sender.fixture'
 import { applyMigrations, SqliteD1Database } from './sqlite-d1'
 
 const PASSWORD = 'Newsletter123pass'
@@ -356,6 +357,7 @@ describe('sending an issue', () => {
     subject: string
     headers?: Record<string, string>
     html: string
+    text: string
   }[]
   const posted = (): typeof mailed =>
     mailed.filter((m) => m.subject === ISSUE.subject)
@@ -377,12 +379,14 @@ describe('sending an issue', () => {
           subject: string
           headers?: Record<string, string>
           html: string
+          text: string
         }
         mailed.push({
           to: body.to[0],
           subject: body.subject,
           headers: body.headers,
           html: body.html,
+          text: body.text,
         })
         return new Response(JSON.stringify({ id: `msg-${mailed.length}` }), {
           status: 200,
@@ -539,6 +543,17 @@ describe('sending an issue', () => {
     const response = await workerRequest(url.slice(new URL(url).origin.length))
     expect(response.status).toBe(200)
     expect(consentOf(account.userId).newsletterOptIn).toBe(0)
+  })
+
+  // CAN-SPAM asks every commercial mail for the sender's postal address,
+  // opted in or not.
+  it("names the sender from the deploy's vars, in both parts", async () => {
+    Object.assign(env, SENDER_VARS)
+    await subscriber('footer@example.com')
+    await send({ dryRun: false })
+
+    expect(posted()).toHaveLength(1)
+    expectSenderInFooter(posted()[0])
   })
 
   it('refuses to send where no unsubscribe link could be minted', async () => {

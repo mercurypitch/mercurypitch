@@ -284,6 +284,7 @@ export function recordedCount(h: Harness): number {
 export interface Alert {
   subject: string
   text: string
+  html: string
   to: string[]
 }
 

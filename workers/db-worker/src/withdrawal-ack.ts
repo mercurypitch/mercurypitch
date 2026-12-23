@@ -25,7 +25,7 @@
 //     pack, tells again.
 
 import type { Env } from './auth'
-import { fallbackAppOrigin } from './auth'
+import { fallbackAppOrigin, mailOrigins } from './auth'
 import { traderDetails, UNFINISHED_AFTER_MS } from './checkout-consent'
 import { sendWithdrawalMail } from './email-withdrawal'
 import type { MailAnswer } from './mail-answer'
@@ -81,14 +81,12 @@ async function sendAcknowledgement(
 ): Promise<MailAnswer | null> {
   const apiKey = env.RESEND_API_KEY ?? ''
   if (apiKey === '') return null
-  const app = fallbackAppOrigin(env)
   const known = priceKnown(row)
   try {
     const result = await sendWithdrawalMail(
       { apiKey, from: env.EMAIL_FROM },
       {
-        appOrigin: app,
-        assetOrigin: app,
+        ...mailOrigins(fallbackAppOrigin(env), env),
         name: row.name,
         email: row.email,
         packLabel: row.packLabel,

@@ -320,7 +320,7 @@ const ENTRIES: readonly Lesson[] = [
     // Its card keeps the metronome, which every lesson's map draws; a poster
     // shows only where the page hands it over.
     minutes: 16,
-    len: '9:42',
+    len: '9:58',
     page: '/learn/08',
     film: filmState(8),
     hook: 'Why does the same song feel different when you clap on 2 and 4 instead of 1 and 3?',
@@ -342,9 +342,11 @@ const ENTRIES: readonly Lesson[] = [
     title: 'Landing a leap',
     short: 'Landing a leap',
     topics: ['S09', 'S10'],
-    // A draft until its sign-off (drafts.ts), as Lesson 5 is.
+    // A draft until its sign-off (drafts.ts), as Lesson 5 is, with its film.
     minutes: 16,
+    len: '7:44',
     page: '/learn/09',
+    film: filmState(9),
     hook: 'How do you land a note you have to leap to?',
     pr: {
       needs: 'Interval Trainer (sing) and Arpeggio Jumper',

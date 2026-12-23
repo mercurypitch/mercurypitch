@@ -6,10 +6,11 @@
 // as Resend would receive it, and &part=text shows its plain-text part. The
 // sample singer and buyer are made up and no account, token or address is
 // ever read. The seller line in the credit mails is this environment's
-// TRADER_* vars, so the owner can check them before a buyer sees them. The
-// newsletter and notice samples are made up too, and say so: their real
-// words come from the operator. Only the owner's billing alerts, plain text,
-// are not here.
+// TRADER_* vars, and the sender's name and address in every footer its
+// PUBLIC_COMPANY_* vars, so the owner can check them before anybody else
+// sees them. The newsletter and notice samples are made up too, and say so:
+// their real words come from the operator. Only the owner's billing alerts,
+// plain text, are not here.
 //
 // Off unless the environment sets EMAIL_PREVIEW=1: the dev worker does, and
 // a local .dev.vars can. Anywhere else this answers 404 like any unknown path.
@@ -22,7 +23,7 @@ import type { Env } from './auth'
 import { fallbackAppOrigin, isAllowedReturnTo } from './auth'
 import { traderDetails } from './checkout-consent'
 import { publicApiOrigin } from './confirm-reminders'
-import { escapeHtml } from './email'
+import { escapeHtml, mailSender } from './email'
 import { renderLoginCode, renderSignUpCode } from './email-code'
 import type { MailOrigins } from './email-layout'
 import { renderNewsletterIssue } from './email-newsletter'
@@ -418,6 +419,7 @@ export function handleEmailPreview(
   const rendered = variant.render({
     appOrigin: app,
     assetOrigin: app,
+    sender: mailSender(env),
     trader: traderDetails(env),
     apiOrigin: publicApiOrigin(request, env),
   })

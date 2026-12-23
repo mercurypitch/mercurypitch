@@ -2,9 +2,9 @@
 // Lesson 8 film — where the episode plays from, its chapters and captions
 // ============================================================
 //
-// The episode, 9:42 (582.10 s), plays from R2 (MASTER-PLAN § 12 item 7): a
+// The episode, 9:58 (598.07 s), plays from R2 (MASTER-PLAN § 12 item 7): a
 // 1080p MP4 and a 720p copy for phones, both cut from the delivery master
-// `film-final-60`, its version 2. Their addresses are Lesson 8's entry in
+// `film-final-60`, its version 3. Their addresses are Lesson 8's entry in
 // kit/films.ts, the one list every film is read from, and the page shows no
 // Watch section until it is set; films.ts says which hosts media-src allows.
 //

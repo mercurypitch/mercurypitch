@@ -172,6 +172,9 @@ export const STANDALONE_DOCUMENT_PATHS: ReadonlySet<string> = new Set([
   // Lesson 9, a draft as Lessons 5, 6, 7 and 8 are, for the same reason.
   '/learn/09',
   '/learn/09.html',
+  // Its film's page, held back with it as Lesson 8's is.
+  '/learn/09/watch',
+  '/learn/09/watch.html',
   // Lesson 10, a draft as Lessons 5 to 9 are, for the same reason.
   '/learn/10',
   '/learn/10.html',

@@ -153,7 +153,7 @@ export function renderAccountNotice(v: AccountNoticeVars): RenderedEmail {
     ...(security ? [NOTICE_NEVER_ASKS] : []),
     NOTICE_REASON,
     '',
-    ...footerText(REASON),
+    ...footerText(REASON, v.sender),
   ].join('\n')
 
   return { subject, html, text }

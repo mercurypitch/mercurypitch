@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { RenderedEmail } from './email'
+import type { MailSender, RenderedEmail } from './email'
+import { REPO_URL } from './email'
 import { renderLoginCode, renderSignUpCode } from './email-code'
 import type { MailOrigins } from './email-layout'
 import { MAIL_ART, MONO, WORDMARK_PATH } from './email-layout'
@@ -8,7 +9,26 @@ import { MAIL_ART, MONO, WORDMARK_PATH } from './email-layout'
 // was built from.
 const APP = 'https://app.test'
 const PICTURES = 'https://pictures.test'
-const ORIGINS: MailOrigins = { appOrigin: APP, assetOrigin: PICTURES }
+const ORIGINS: MailOrigins = {
+  appOrigin: APP,
+  assetOrigin: PICTURES,
+  sender: undefined,
+}
+
+// Made up, and plainly so: the real name and address are the deploy's
+// PUBLIC_COMPANY_* repository secrets, never committed.
+const SENDER: MailSender = {
+  name: 'Sample Songs, Testing Workshop, prop. Zoë Sample',
+  street: 'Test Street 1',
+  city: '00000 Testville',
+  country: 'Testland',
+}
+/** The footer paragraph naming the sender: muted 12 px, the name over the
+ *  address. */
+const SENDER_HTML =
+  /<p style="margin:0 0 4px; font-size:12px; color:#8b949e;">\s*Sample Songs, Testing Workshop, prop\. Zoë Sample<br>\s*Test Street 1, 00000 Testville, Testland\s*<\/p>/
+const SENDER_LINE =
+  'Sample Songs, Testing Workshop, prop. Zoë Sample · Test Street 1, 00000 Testville, Testland'
 
 const signIn = (
   displayName: string | null = 'Sam Singer',
@@ -223,5 +243,36 @@ describe('the code mails', () => {
     expect(html).toContain('Hi &lt;b&gt;Sam&lt;/b&gt; &amp; &quot;Co&quot;,')
     // The plain-text part is not HTML: the name goes in as typed.
     expect(text).toContain('Hi <b>Sam</b> & "Co",')
+  })
+
+  // One footer for every mail: a transactional one names its sender too.
+  it('name the sender and its postal address in both parts, and leave the line out without one', () => {
+    const named = [
+      renderLoginCode({
+        ...ORIGINS,
+        sender: SENDER,
+        displayName: 'Sam Singer',
+        code: '416028',
+        ttlMinutes: 10,
+      }),
+      renderSignUpCode({
+        ...ORIGINS,
+        sender: SENDER,
+        code: '730519',
+        ttlMinutes: 10,
+      }),
+    ]
+    for (const { html, text } of named) {
+      expect(html).toMatch(SENDER_HTML)
+      expect(text).toContain(
+        `${REPO_URL}\n${SENDER_LINE}\nYou're receiving this because a sign-`,
+      )
+    }
+    for (const { html, text } of [signIn(), signUp()]) {
+      expect(html).not.toMatch(/Zoë|<br>/)
+      expect(text).toContain(
+        `${REPO_URL}\nYou're receiving this because a sign-`,
+      )
+    }
   })
 })

@@ -13,594 +13,594 @@ can moving the claps change anything?
 MERC: Let's move them and listen.
 
 4
-00:00:12,688 --> 00:00:18,875
+00:00:12,938 --> 00:00:19,125
 Same tune, same speed.
 The claps move to 2 and 4.
 
 5
-00:00:18,958 --> 00:00:23,570
+00:00:19,208 --> 00:00:23,820
 Musicians call some
 beats strong and some weak.
 
 6
-00:00:23,653 --> 00:00:27,703
+00:00:23,903 --> 00:00:27,953
 Will the claps now land on strong beats,
 or weak ones?
 
 7
-00:00:28,003 --> 00:00:30,003
+00:00:28,253 --> 00:00:30,253
 [pause and predict]
 
 8
-00:00:30,203 --> 00:00:31,678
+00:00:30,453 --> 00:00:31,928
 TAVI: Strong beats?
 
 9
-00:00:31,978 --> 00:00:37,311
+00:00:32,228 --> 00:00:37,561
 [the same line again, the claps moved]
 
 10
-00:00:37,611 --> 00:00:41,448
+00:00:37,861 --> 00:00:41,953
 MERC: Weak beats. Count 1 2 3 4:
 
 11
-00:00:41,531 --> 00:00:45,303
+00:00:42,036 --> 00:00:45,948
 beat 1 is usually the strongest,
 and beat 3 the next.
 
 12
-00:00:45,386 --> 00:00:48,011
+00:00:46,031 --> 00:00:48,656
 Beats 2 and 4 are the weak ones.
 
 13
-00:00:48,261 --> 00:00:51,586
+00:00:49,156 --> 00:00:52,481
 Claps on the weak beats make a backbeat.
 
 14
-00:00:51,886 --> 00:00:54,661
+00:00:52,981 --> 00:00:55,756
 TAVI: Then why does
 the same song feel different?
 
 15
-00:00:57,511 --> 00:01:00,661
+00:00:58,606 --> 00:01:01,756
 [chime]
 
 16
-00:01:01,061 --> 00:01:06,363
+00:01:02,156 --> 00:01:07,458
 MERC: By the end, you'll find the beat
 and its tempo, count the beats in a bar,
 
 17
-00:01:06,446 --> 00:01:11,141
+00:01:07,541 --> 00:01:12,236
 clap a backbeat on 2 and 4,
 and sing a line on the beat.
 
 18
-00:01:11,541 --> 00:01:15,953
+00:01:12,836 --> 00:01:17,248
 From Lesson 6:
 a version keeps every up and down,
 
 19
-00:01:16,036 --> 00:01:21,171
+00:01:17,331 --> 00:01:22,466
 but swaps the sizes of its two rises.
 Is it still "Twinkle"?
 
 20
-00:01:21,471 --> 00:01:23,471
+00:01:22,766 --> 00:01:24,766
 [think]
 
 21
-00:01:23,671 --> 00:01:26,071
+00:01:24,966 --> 00:01:27,391
 No: two intervals changed.
 
 22
-00:01:28,271 --> 00:01:29,471
+00:01:29,591 --> 00:01:30,791
 TAVI: Where is the beat?
 
 23
-00:01:29,576 --> 00:01:33,358
+00:01:31,146 --> 00:01:34,928
 MERC: Tap your foot to a song
 and you're tapping its beat:
 
 24
-00:01:33,441 --> 00:01:37,376
+00:01:35,011 --> 00:01:38,946
 a pulse that comes again and again,
 evenly spaced.
 
 25
-00:01:37,626 --> 00:01:40,573
+00:01:39,446 --> 00:01:42,448
 A metronome makes the pulse plain.
 
 26
-00:01:40,656 --> 00:01:46,261
+00:01:42,531 --> 00:01:48,276
 It clicks on every beat,
 and its arm swings once a beat. Tap along.
 
 27
-00:01:46,561 --> 00:01:51,894
+00:01:48,776 --> 00:01:54,109
 [eight steady clicks]
 
 28
-00:01:52,194 --> 00:01:54,794
+00:01:54,609 --> 00:01:57,209
 TAVI: What if the clicks
 weren't evenly spaced?
 
 29
-00:01:54,994 --> 00:01:59,469
+00:01:57,659 --> 00:02:02,134
 MERC: Then they wouldn't be a pulse.
 That evenness is what makes one.
 
 30
-00:02:01,669 --> 00:02:03,149
+00:02:04,334 --> 00:02:05,814
 TAVI: How fast is the beat?
 
 31
-00:02:03,349 --> 00:02:08,673
+00:02:06,264 --> 00:02:11,728
 MERC: That's the tempo,
 counted in beats per minute, or BPM.
 
 32
-00:02:08,756 --> 00:02:14,344
+00:02:11,812 --> 00:02:17,544
 At 60 BPM, a beat comes once a second.
 At 120, twice a second.
 
 33
-00:02:14,644 --> 00:02:21,244
+00:02:17,844 --> 00:02:24,444
 [four slow clicks, then four fast ones]
 
 34
-00:02:23,444 --> 00:02:25,999
+00:02:26,644 --> 00:02:29,199
 TAVI: Why do musicians count to four?
 
 35
-00:02:26,199 --> 00:02:32,001
+00:02:29,649 --> 00:02:35,451
 MERC: Beats fall into groups called bars,
 each counted from 1: a bar of four,
 
 36
-00:02:32,084 --> 00:02:39,964
+00:02:35,534 --> 00:02:43,414
 1 2 3 4. Beat 1 is the downbeat:
 here, its click is higher.
 
 37
-00:02:40,264 --> 00:02:45,597
+00:02:43,714 --> 00:02:49,047
 [eight clicks,
 the first of each four higher]
 
 38
-00:02:45,897 --> 00:02:53,237
+00:02:49,347 --> 00:02:56,687
 A bar might hold 2, 3 or 4 beats.
 Count along: how many are in each bar?
 
 39
-00:02:53,537 --> 00:02:58,204
+00:02:56,987 --> 00:03:01,654
 [seven clicks, some higher]
 
 40
-00:02:58,504 --> 00:03:00,504
+00:03:01,954 --> 00:03:03,954
 [think]
 
 41
-00:03:00,617 --> 00:03:01,451
+00:03:04,154 --> 00:03:04,987
 TAVI: Three?
 
 42
-00:03:01,534 --> 00:03:08,919
+00:03:05,134 --> 00:03:12,619
 MERC: Three. The high click came
 back every third beat: 1 2 3, 1 2 3.
 
 43
-00:03:11,119 --> 00:03:12,789
+00:03:14,819 --> 00:03:16,489
 TAVI: What makes a backbeat?
 
 44
-00:03:12,989 --> 00:03:16,741
+00:03:16,939 --> 00:03:20,691
 MERC: Give each sound a row of pads,
 a column per beat,
 
 45
-00:03:16,824 --> 00:03:19,194
+00:03:20,774 --> 00:03:23,144
 and you see inside a drum pattern.
 
 46
-00:03:19,444 --> 00:03:26,251
+00:03:23,644 --> 00:03:30,451
 The kick, a bass drum played by foot,
 sits on the strong beats, 1 and 3.
 
 47
-00:03:26,334 --> 00:03:30,209
+00:03:30,534 --> 00:03:34,409
 The hi-hat, two small cymbals,
 ticks twice a beat.
 
 48
-00:03:30,459 --> 00:03:36,034
+00:03:34,909 --> 00:03:40,484
 Claps or a snare drum on the weak beats,
 2 and 4, make the backbeat.
 
 49
-00:03:36,334 --> 00:03:41,667
+00:03:40,784 --> 00:03:46,117
 [a rock beat: kick drum, claps and hi-hat]
 
 50
-00:03:41,967 --> 00:03:46,014
+00:03:46,417 --> 00:03:50,464
 Many styles with four-beat
 bars have a backbeat.
 
 51
-00:03:46,097 --> 00:03:49,817
+00:03:50,547 --> 00:03:54,267
 This is a basic rock beat, at 90 BPM.
 
 52
-00:03:50,117 --> 00:03:53,677
+00:03:54,767 --> 00:03:58,327
 TAVI: What if I move
 the claps back to 1 and 3?
 
 53
-00:03:53,977 --> 00:03:57,027
+00:03:58,827 --> 00:04:01,877
 MERC: Will they land with the kick,
 or between its hits?
 
 54
-00:03:57,327 --> 00:03:59,327
+00:04:02,177 --> 00:04:04,177
 [pause and predict]
 
 55
-00:03:59,627 --> 00:04:04,960
+00:04:04,477 --> 00:04:09,810
 [the rock beat, its claps moved]
 
 56
-00:04:05,260 --> 00:04:09,905
+00:04:10,110 --> 00:04:14,755
 With the kick.
 On 2 and 4, they land between its hits.
 
 57
-00:04:10,155 --> 00:04:14,217
+00:04:15,255 --> 00:04:19,317
 Move them off 2 and 4,
 and the backbeat goes.
 
 58
-00:04:14,300 --> 00:04:16,940
+00:04:19,400 --> 00:04:22,040
 The rhythm changes, at the same speed.
 
 59
-00:04:19,140 --> 00:04:22,367
+00:04:24,240 --> 00:04:27,647
 TAVI: A faster song does
 sound different, though.
 
 60
-00:04:22,450 --> 00:04:25,235
+00:04:27,730 --> 00:04:30,515
 Isn't rhythm just how fast the song goes?
 
 61
-00:04:25,435 --> 00:04:30,565
+00:04:30,965 --> 00:04:36,126
 MERC: Listen.
 This march pattern hits beat 1 hard:
 
 62
-00:04:30,648 --> 00:04:34,610
+00:04:36,209 --> 00:04:40,195
 boom, whack, whack, whack, at 120 BPM.
 
 63
-00:04:34,910 --> 00:04:38,910
+00:04:40,495 --> 00:04:44,495
 [a march: a heavy kick, then three claps]
 
 64
-00:04:39,210 --> 00:04:42,245
+00:04:44,795 --> 00:04:47,830
 Slowed to 90, is it the rock beat?
 
 65
-00:04:42,545 --> 00:04:44,545
+00:04:48,130 --> 00:04:50,130
 [pause and predict]
 
 66
-00:04:44,745 --> 00:04:46,585
+00:04:50,330 --> 00:04:52,225
 TAVI: Yes: same speed now?
 
 67
-00:04:46,885 --> 00:04:52,218
+00:04:52,525 --> 00:04:57,858
 [the march again, slower]
 
 68
-00:04:53,018 --> 00:04:58,351
+00:04:58,658 --> 00:05:03,991
 [the rock beat again]
 
 69
-00:04:58,651 --> 00:05:05,788
+00:05:04,291 --> 00:05:11,813
 MERC: No. It's slower, but still
 boom on 1 and whack on 2, 3 and 4.
 
 70
-00:05:05,871 --> 00:05:09,096
+00:05:11,896 --> 00:05:15,121
 The rock beat claps on 2 and 4 only.
 
 71
-00:05:09,296 --> 00:05:15,491
+00:05:15,621 --> 00:05:21,816
 The tempo changed, not the rhythm.
 Same speed now, so guessing yes was fair.
 
 72
-00:05:15,791 --> 00:05:18,263
+00:05:22,316 --> 00:05:24,788
 TAVI: So the tempo is the speed,
 
 73
-00:05:18,346 --> 00:05:21,321
+00:05:24,871 --> 00:05:27,846
 and the rhythm is what
 happens on the beats.
 
 74
-00:05:21,521 --> 00:05:26,483
+00:05:28,296 --> 00:05:33,713
 MERC: Yes. A faster song does
 sound different: that's its tempo.
 
 75
-00:05:26,566 --> 00:05:31,026
+00:05:33,796 --> 00:05:38,331
 Rhythm is the pattern of sounds
 on the beats: which beats are stressed.
 
 76
-00:05:31,276 --> 00:05:36,678
+00:05:38,831 --> 00:05:44,233
 That's why the same song feels different:
 same tempo, new rhythm.
 
 77
-00:05:36,761 --> 00:05:41,191
+00:05:44,316 --> 00:05:48,746
 Now 2 and 4 stand out,
 so guessing strong beats was fair.
 
 78
-00:05:43,391 --> 00:05:46,368
+00:05:50,946 --> 00:05:54,033
 Your turn. First, the backbeat.
 
 79
-00:05:46,451 --> 00:05:49,633
+00:05:54,116 --> 00:05:57,513
 Here's a groove,
 a drum pattern to play along with.
 
 80
-00:05:49,716 --> 00:05:51,261
+00:05:57,596 --> 00:05:59,141
 It has no claps.
 
 81
-00:05:51,561 --> 00:05:52,861
+00:05:59,641 --> 00:06:00,941
 TAVI: Can I start you off?
 
 82
-00:05:53,041 --> 00:05:58,211
+00:06:01,371 --> 00:06:06,541
 MERC: Clap or tap on 2 and 4 with Tavi,
 and keep going when she stops.
 
 83
-00:05:58,511 --> 00:06:09,178
+00:06:07,041 --> 00:06:17,708
 [a drum groove, four bars;
 Tavi claps along for the first two]
 
 84
-00:06:09,678 --> 00:06:11,733
+00:06:18,308 --> 00:06:20,363
 MERC: Now a line on the beat.
 
 85
-00:06:11,983 --> 00:06:16,253
+00:06:20,963 --> 00:06:25,423
 Sore, hoarse or unwell today?
 Just listen along.
 
 86
-00:06:16,503 --> 00:06:21,135
+00:06:25,923 --> 00:06:30,555
 Choose listening if anything hurts
 or singing has felt uncomfortable,
 
 87
-00:06:21,218 --> 00:06:24,610
+00:06:30,638 --> 00:06:34,030
 if your voice feels
 unusually hoarse or tired,
 
 88
-00:06:24,693 --> 00:06:29,105
+00:06:34,113 --> 00:06:38,525
 if notes you usually reach have
 suddenly gone, if you're ill,
 
 89
-00:06:29,188 --> 00:06:33,068
+00:06:38,608 --> 00:06:42,488
 or if talking or singing
 feels like hard work today.
 
 90
-00:06:33,318 --> 00:06:36,763
+00:06:43,088 --> 00:06:46,713
 Listening along?
 Rest your voice and watch the line.
 
 91
-00:06:37,063 --> 00:06:42,085
+00:06:47,213 --> 00:06:52,235
 Otherwise, sing the first line
 of "Twinkle": one syllable a beat,
 
 92
-00:06:42,168 --> 00:06:44,128
+00:06:52,318 --> 00:06:54,278
 and "star" for two.
 
 93
-00:06:44,378 --> 00:06:49,613
+00:06:54,778 --> 00:07:00,013
 Sing at about speaking volume,
 on the words or on "ooh".
 
 94
-00:06:49,863 --> 00:06:52,893
+00:07:00,513 --> 00:07:03,543
 Stop immediately if
 anything feels uncomfortable.
 
 95
-00:06:53,293 --> 00:06:56,168
+00:07:04,143 --> 00:07:07,018
 Listen first: I sing it low.
 
 96
-00:06:56,468 --> 00:07:04,468
+00:07:07,418 --> 00:07:15,418
 [a bar of clicks,
 then Merc sings the line over the beat]
 
 97
-00:07:04,868 --> 00:07:06,638
+00:07:15,918 --> 00:07:17,688
 TAVI: Can I sing it an octave up?
 
 98
-00:07:06,938 --> 00:07:14,938
+00:07:18,088 --> 00:07:26,088
 [Tavi sings it an octave higher]
 
 99
-00:07:15,238 --> 00:07:19,355
+00:07:26,588 --> 00:07:30,705
 MERC: Now you, from my first note
 or Tavi's, whichever is easier.
 
 100
-00:07:19,438 --> 00:07:21,858
+00:07:30,788 --> 00:07:33,208
 If the top feels high, start lower.
 
 101
-00:07:22,108 --> 00:07:27,663
+00:07:33,708 --> 00:07:39,263
 The guide counts you in with a bar
 of clicks: take an easy breath as it ends.
 
 102
-00:07:27,863 --> 00:07:35,863
+00:07:39,663 --> 00:07:47,663
 [your turn: a bar of clicks,
 then the beat]
 
 103
-00:07:36,463 --> 00:07:41,698
+00:07:48,263 --> 00:07:53,593
 MERC: How did that feel? Easy, workable,
 effortful, or uncomfortable?
 
 104
-00:07:43,998 --> 00:07:45,045
+00:07:55,893 --> 00:07:57,185
 Uncomfortable?
 
 105
-00:07:45,128 --> 00:07:48,208
+00:07:57,268 --> 00:08:00,453
 That's enough singing for today:
 rest your voice.
 
 106
-00:07:48,458 --> 00:07:52,570
+00:08:00,953 --> 00:08:05,065
 If hoarseness or discomfort
 lasts more than a couple of weeks,
 
 107
-00:07:52,653 --> 00:07:58,155
+00:08:05,148 --> 00:08:10,650
 see a doctor (a GP or an ear,
 nose and throat specialist).
 
 108
-00:07:58,238 --> 00:08:02,665
+00:08:10,733 --> 00:08:15,160
 If it's very painful,
 or breathing or swallowing is hard,
 
 109
-00:08:02,748 --> 00:08:04,523
+00:08:15,243 --> 00:08:17,018
 get help straight away.
 
 110
-00:08:05,823 --> 00:08:08,158
+00:08:18,318 --> 00:08:20,653
 TAVI: What if it felt effortful?
 
 111
-00:08:08,358 --> 00:08:11,393
+00:08:21,103 --> 00:08:24,158
 MERC: Keep it gentle:
 rest before you sing again.
 
 112
-00:08:11,793 --> 00:08:17,043
+00:08:24,758 --> 00:08:30,278
 Easy or workable? That's it:
 one line over the backbeat, done.
 
 113
-00:08:18,243 --> 00:08:19,076
+00:08:31,478 --> 00:08:32,311
 Quick check.
 
 114
-00:08:19,263 --> 00:08:23,328
+00:08:32,848 --> 00:08:36,913
 What does a tempo of 120 BPM mean?
 
 115
-00:08:23,628 --> 00:08:25,628
+00:08:37,213 --> 00:08:39,213
 [think]
 
 116
-00:08:25,828 --> 00:08:29,683
+00:08:39,413 --> 00:08:43,268
 120 beats every minute: two a second.
 
 117
-00:08:29,933 --> 00:08:33,098
+00:08:43,868 --> 00:08:47,033
 In a bar of four,
 where does a backbeat go?
 
 118
-00:08:33,398 --> 00:08:35,398
+00:08:47,333 --> 00:08:49,333
 [think]
 
 119
-00:08:35,598 --> 00:08:37,178
+00:08:49,533 --> 00:08:51,113
 TAVI: On 2 and 4?
 
 120
-00:08:37,378 --> 00:08:42,218
+00:08:51,563 --> 00:08:56,518
 MERC: On 2 and 4:
 claps or a snare on the two weak beats.
 
 121
-00:08:42,468 --> 00:08:48,780
+00:08:57,118 --> 00:09:03,695
 Same song, same speed:
 the claps move from 1 and 3 to 2 and 4.
 
 122
-00:08:48,863 --> 00:08:49,728
+00:09:03,778 --> 00:09:04,643
 What changed?
 
 123
-00:08:50,028 --> 00:08:52,028
+00:09:04,943 --> 00:09:06,943
 [think]
 
 124
-00:08:52,228 --> 00:08:56,488
+00:09:07,143 --> 00:09:11,458
 The rhythm: which beats are stressed.
 The tempo stayed.
 
 125
-00:08:58,088 --> 00:09:04,370
+00:09:13,058 --> 00:09:19,445
 Felt effortful or uncomfortable,
 or listened along today? Rest today.
 
 126
-00:09:04,453 --> 00:09:08,028
+00:09:19,528 --> 00:09:23,103
 The sung line will be here when
 your voice feels comfortable.
 
 127
-00:09:08,628 --> 00:09:13,330
+00:09:23,703 --> 00:09:28,405
 Either way, practise the backbeat
 in Drum Night's First Pocket.
 
 128
-00:09:13,413 --> 00:09:18,623
+00:09:28,488 --> 00:09:33,698
 It plays a backbeat at 84 BPM,
 and you answer with your own.
 
 129
-00:09:18,873 --> 00:09:22,343
+00:09:34,198 --> 00:09:37,668
 It's free, in your browser,
 at the address on screen.
 
 130
-00:09:24,843 --> 00:09:25,763
+00:09:40,268 --> 00:09:41,188
 Next time.
 
 131
-00:09:26,013 --> 00:09:31,508
+00:09:41,688 --> 00:09:47,183
 One note, two ways up:
 step by step, or one leap.
 
 132
-00:09:31,708 --> 00:09:34,583
+00:09:47,683 --> 00:09:50,558
 TAVI: How do you land
 a note you have to leap to?
 
 133
-00:09:36,946 --> 00:09:41,800
+00:09:52,921 --> 00:09:57,775
 [chime]

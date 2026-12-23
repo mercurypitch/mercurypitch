@@ -14,6 +14,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Env } from '../src/auth'
 import worker from '../src/index'
+import { expectSenderLast, SENDER_VARS } from './mail-sender.fixture'
 import { applyMigrations, SqliteD1Database } from './sqlite-d1'
 
 const ADMIN_KEY = 'report-digest-test-admin'
@@ -33,6 +34,7 @@ interface SentMail {
   to: string[]
   subject: string
   text: string
+  html: string
 }
 
 let sent: SentMail[] = []
@@ -252,6 +254,25 @@ describe('the daily report digest', () => {
 
     expect(digests()).toHaveLength(1)
     expect(digests()[0].text).toContain(`   ${single}`)
+  })
+
+  it('names the sender last, and so does the single report mail', async () => {
+    mailService()
+    Object.assign(env, SENDER_VARS)
+    const adas = await share(ada, 'Ada Tune')
+    await reported(
+      ben,
+      { targetKind: 'melody', targetId: adas, reason: 'spam' },
+      5,
+    )
+
+    await runCron(DAILY)
+
+    expect(sent.map((mail) => mail.subject)).toEqual([
+      '[MercuryPitch report] a shared melody, spam',
+      '[MercuryPitch report] 1 open report, open for 5 hours',
+    ])
+    for (const mail of sent) expectSenderLast(mail)
   })
 
   it('sends the same open reports again the next day, until they are answered', async () => {

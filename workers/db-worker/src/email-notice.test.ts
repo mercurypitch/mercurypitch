@@ -9,7 +9,11 @@ import { renderAccountNotice } from './email-notice'
 // was built from.
 const APP = 'https://app.test'
 const PICTURES = 'https://pictures.test'
-const ORIGINS: MailOrigins = { appOrigin: APP, assetOrigin: PICTURES }
+const ORIGINS: MailOrigins = {
+  appOrigin: APP,
+  assetOrigin: PICTURES,
+  sender: undefined,
+}
 
 const SECURITY: AccountNoticeVars = {
   ...ORIGINS,
