@@ -403,7 +403,7 @@ export function formatRange(range: TakeRange | null): string {
 
 /** `12 cents`. */
 export function formatCentsValue(cents: number): string {
-  return `${cents} cents`
+  return SING_TAKE.cents(cents)
 }
 
 /**

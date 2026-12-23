@@ -21,6 +21,7 @@ import { keyDisplayName } from '@/lib/key-names'
 import { freqToMidi, midiToFreq, SCALE_DEFINITIONS } from '@/lib/scale-data'
 import type { PitchResult } from '@/types'
 import { SING_ROOM } from './sing-room.messages'
+import { SING_TAKE } from './sing-take.messages'
 import { formatCentsValue } from './take-summary'
 
 /** Inside this, the chip reads as on the note (kit `note-chip--in`). */
@@ -57,7 +58,7 @@ const QUIET: NoteChipSignal = {
 export function formatCents(cents: number): string {
   const rounded = Math.round(cents)
   const sign = rounded > 0 ? '+' : ''
-  return `${sign}${rounded} cents`
+  return SING_TAKE.cents(rounded, { n: `${sign}${rounded}` })
 }
 
 /** The note chip, from the one live pitch the room already has. */

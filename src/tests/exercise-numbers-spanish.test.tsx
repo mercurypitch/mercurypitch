@@ -30,6 +30,7 @@ import { createNgLines } from '@/features/ng-slides/merc-lines'
 import { resultLine as ngLine } from '@/features/ng-slides/ng-run'
 import { NgSlidesRoom } from '@/features/ng-slides/NgSlidesRoom'
 import { ExercisePicker } from '@/features/premium-exercises/ExercisePicker'
+import { formatCents } from '@/features/sing-room/hud-signals'
 import { SingRoomOptions } from '@/features/sing-room/SingRoomOptions'
 import { SingTakeSheet } from '@/features/sing-room/SingTakeSheet'
 import type { GlideResult } from '@/lib/glide/glide-metrics'
@@ -206,6 +207,15 @@ const SCREENS: Record<string, { draw: () => JSX.Element; says: string[] }> = {
       />
     ),
     says: ['42 s · 2 tomas', '7 cents'],
+  },
+  "the Sing room's cents, one and more": {
+    draw: () => (
+      <>
+        <p>{formatCents(1)}</p>
+        <p>{formatCents(-12)}</p>
+      </>
+    ),
+    says: ['+1 cent\n', '-12 cents'],
   },
 }
 

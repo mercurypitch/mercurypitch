@@ -18,12 +18,11 @@
 //   Sing            the room's name, as its tab says it; never the verb
 //
 // The app writes each placeholder, so it stays as it is: `{duration}` is how
-// long a take ran ("3 min", "42 sec"), `{cents}` how far off it held ("12
-// cents"), `{date}` a day ("2 September 2026"), and `{time}`, `{start}` and
-// `{end}` times on the clock ("9:41"). `{low}` and `{high}` are note names
-// with their octave ("D3", "A4"), never translated. `{room}` is the name of
-// the room's photograph, kept as it is. `{takes}` is `takes`, and `{when}`
-// is `when`.
+// long a take ran ("3 min", "42 sec"), `{date}` a day ("2 September 2026"),
+// and `{time}`, `{start}` and `{end}` times on the clock ("9:41"). `{low}`
+// and `{high}` are note names with their octave ("D3", "A4"), never
+// translated. `{room}` is the name of the room's photograph, kept as it is.
+// `{takes}` is `takes`, `{cents}` is `cents`, and `{when}` is `when`.
 
 import { defineCopy, plural, select } from '@/lib/i18n/copy'
 
@@ -43,6 +42,11 @@ const EN = {
   takes: plural({ one: '{n} take', other: '{n} takes' }),
   // The range: the lowest note held, then the highest.
   range: '{low} to {high}',
+  // How far off the note: the number over "Held within", `{cents}` in the
+  // lines below, and in the room's pitch pill, where the app puts the sign
+  // before the number ("+12 cents"). English says "cents" at every number, so
+  // this has one form. Give yours the forms it needs.
+  cents: plural({ other: '{n} cents' }),
   // The four numbers as one line, in the same order. A take that held no
   // note long enough has no range, and its line leaves it out.
   sentence:
@@ -109,6 +113,7 @@ const BUDGETS = {
   heldWithin: 24,
   takes: 11,
   range: 16,
+  cents: 11,
   discard: 15,
   keep: 15,
   listTitle: 36,
