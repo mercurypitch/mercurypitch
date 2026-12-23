@@ -7,6 +7,7 @@
 // build-plan.ts), and every room built to stand alone imports it. See
 // "Experimental tabs" below for how it learns which features are on.
 import type { ExperimentalFeature } from '@/lib/experimental-features'
+import { PIANO_GUITAR } from '@/lib/native-build'
 
 export const TAB_HOME = 'home' as const
 export const TAB_PATH = 'path' as const
@@ -357,8 +358,13 @@ export function connectTabExperiments(switches: TabExperimentSwitches): void {
   tabExperiments = switches
 }
 
-/** Whether `tab` exists on this page at all. False only for an experimental tab whose feature is off. Reactive. */
+/**
+ * Whether `tab` exists on this page at all. False for an experimental tab
+ * whose feature is off, and for Piano and Guitar in a native build that
+ * carries neither page (PIANO_GUITAR in native-build.ts). Reactive.
+ */
 export function isTabAvailable(tab: ActiveTab): boolean {
+  if (!PIANO_GUITAR && (tab === TAB_PIANO || tab === TAB_GUITAR)) return false
   const feature = TAB_EXPERIMENTS[tab]
   if (feature === undefined) return true
   return tabExperiments?.on(feature) ?? false

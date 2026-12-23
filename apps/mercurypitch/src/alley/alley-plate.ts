@@ -30,7 +30,7 @@
 
 import type { NamedRoomId } from '@/features/rooms/room-names'
 import type { ActiveTab } from '@/features/tabs/constants'
-import { TAB_EAR_LAB, TAB_GUITAR, TAB_KARAOKE, TAB_PIANO, TAB_SINGING, } from '@/features/tabs/constants'
+import { isTabAvailable, TAB_EAR_LAB, TAB_GUITAR, TAB_KARAOKE, TAB_PIANO, TAB_SINGING, } from '@/features/tabs/constants'
 import type { BackgroundSurface } from '@/lib/backgrounds/background-catalog'
 
 export type DoorKey = 'ear' | 'piano' | 'karaoke' | 'sing' | 'guitar'
@@ -133,8 +133,8 @@ export const AMBIENT_URL: Record<AmbientKind, string> = {
   ear: '/rooms/alley/ear-lab-workshop-ambient-take2-loop.m4a',
 }
 
-/** Left to right, which is also the order a screen reader walks them. */
-export const DOORS: readonly DoorSpec[] = [
+/** The rooms the picture paints a door for, left to right. */
+const ROOMS: readonly DoorSpec[] = [
   {
     key: 'ear',
     roomId: 'ear-lab',
@@ -226,10 +226,27 @@ export const DOORS: readonly DoorSpec[] = [
 ]
 
 /**
- * The painted drum kit's opening in the portrait master, between the Piano
- * and the Karaoke doors: scenery, not a door. Kept only so a tap on it
- * selects nothing. A plate repainted without the kit drops this quad and
- * the landscape one, and nothing else changes.
+ * The doors: every painted room whose tab this build has. Left to right,
+ * which is also the order a screen reader walks them.
+ */
+export const DOORS: readonly DoorSpec[] = ROOMS.filter((room) =>
+  isTabAvailable(room.tab),
+)
+
+/**
+ * The rooms this build leaves out (Piano and Guitar, where PIANO_GUITAR is
+ * off). The picture paints them all the same, so their openings are scenery.
+ */
+const PAINTED_ONLY: readonly DoorSpec[] = ROOMS.filter(
+  (room) => !isTabAvailable(room.tab),
+)
+
+/**
+ * The painted openings in the portrait master that are not doors: the drum
+ * kit's, between the Piano and the Karaoke doors, and those of the rooms
+ * this build leaves out. Kept only so a tap on one selects nothing. A plate
+ * repainted without the kit drops its quad here and in the landscape list,
+ * and nothing else changes.
  */
 const SCENERY: readonly Quad[] = [
   [
@@ -238,6 +255,7 @@ const SCENERY: readonly Quad[] = [
     [463, 973],
     [382, 957],
   ],
+  ...PAINTED_ONLY.map((room) => room.quad),
 ]
 
 // ------------------------------------------------------------
@@ -312,13 +330,13 @@ const LANDSCAPE_QUADS: Readonly<Record<DoorKey, Quad>> = {
   ],
 }
 
-/** The doors as they stand in the landscape picture: the same five rooms. */
+/** The doors as they stand in the landscape picture: the same rooms. */
 export const DOORS_LANDSCAPE: readonly DoorSpec[] = DOORS.map((door) => ({
   ...door,
   quad: LANDSCAPE_QUADS[door.key],
 }))
 
-/** The painted drum kit's opening in the landscape master (`SCENERY`). */
+/** The same painted openings in the landscape master (`SCENERY`). */
 const SCENERY_LANDSCAPE: readonly Quad[] = [
   [
     [861.1, 376.2],
@@ -326,6 +344,7 @@ const SCENERY_LANDSCAPE: readonly Quad[] = [
     [968.8, 596.4],
     [861.3, 585.4],
   ],
+  ...PAINTED_ONLY.map((room) => LANDSCAPE_QUADS[room.key]),
 ]
 
 /**

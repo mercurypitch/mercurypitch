@@ -90,6 +90,16 @@ export const SWITCHES = Object.freeze([
     store: true,
     all: true,
   }),
+  // The owner decides on these two rooms at the round on real phones. Off,
+  // the phone has neither: their doors are scenery, More has no row for
+  // them, and their pages are not in the app
+  // (docs/plans/mobile-native/rooms-off-fallback.md).
+  Object.freeze({
+    name: 'PIANO_GUITAR',
+    what: 'the Piano and Guitar rooms',
+    store: true,
+    all: true,
+  }),
   Object.freeze({
     name: 'NATIVE_LEAGUES',
     what: 'Leagues and the Legend room',
