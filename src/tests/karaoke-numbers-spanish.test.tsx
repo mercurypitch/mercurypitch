@@ -72,6 +72,7 @@ import { SCORE, scoreCard } from '@/components/__tests__/karaoke-score.fixture'
 import { hosting, renderStage, stubStageBrowser, } from '@/components/__tests__/karaoke-stage.fixture'
 import { openResults, openSing } from '@/components/__tests__/sing-view.fixture'
 import { songCard } from '@/components/__tests__/song-card.fixture'
+import { RestCountdownDots } from '@/components/RestCountdownDots'
 import { ShazamListen } from '@/components/ShazamListen'
 import { ShazamResults } from '@/components/ShazamResults'
 import { UvrLibraryElsewhere } from '@/components/UvrLibraryElsewhere'
@@ -115,6 +116,19 @@ const SCREENS: Record<string, { open: () => unknown; says: string[] }> = {
       })
     },
     says: ['100\u00a0%'],
+  },
+  'the dots of a rest, between two lines': {
+    open: () =>
+      render(() => (
+        <RestCountdownDots
+          dotCount={2}
+          elapsed={() => 13}
+          gapEnd={22}
+          gapStart={12.34}
+          onSeek={() => undefined}
+        />
+      )),
+    says: ['Ir al segundo 12,34', 'Ir al segundo 17,34'],
   },
   'the options of a song being read': {
     open: () => openOptions(notesOf('is being read')),

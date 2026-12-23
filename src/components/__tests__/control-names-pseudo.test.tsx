@@ -43,7 +43,7 @@ describe('three small controls, in the pseudo-language', () => {
         dotCount={3}
         elapsed={() => 10}
         gapEnd={22}
-        gapStart={10}
+        gapStart={10.5}
         onSeek={() => undefined}
       />
     ))
