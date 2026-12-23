@@ -70,6 +70,11 @@ p {
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--ink);
+  transition: opacity 0.6s ease-out;
+}
+/* The orb is the mark itself, and the sky up there is the fireworks'. */
+.screen-score .brand {
+  opacity: 0;
 }
 .brand .mark {
   width: 2.6vw;

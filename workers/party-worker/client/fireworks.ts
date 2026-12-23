@@ -387,12 +387,16 @@ interface Brush {
   /** How many pieces it has, and how wide it is, against a TV's. */
   pieces: number
   width: number
+  /** How far the arms of its glints reach, against a TV's: a phone shows each
+   * of them, and large crosses in a heap are a sparkle emoji. */
+  arms: number
   /** The glow round it, layer on layer: how much wider, and how strong. */
   glows: readonly (readonly [wider: number, strong: number])[]
 }
 export const BRUSH: Brush = {
   pieces: 1,
   width: 1,
+  arms: 1,
   glows: [
     [8, 0.05],
     [3.4, 0.16],
@@ -402,6 +406,7 @@ export const BRUSH: Brush = {
 export const FINE_BRUSH: Brush = {
   pieces: 2.8,
   width: 0.68,
+  arms: 0.56,
   glows: [
     [13, 0.018],
     [9, 0.03],
@@ -681,9 +686,10 @@ const GLINT = [
 
 /** What a trail leaves when it is gone: glints, now here and now there. */
 function paintGlitter(sky: Sky, shell: Shell, group: Group, age: number): void {
-  const { ctx, scale, detail, grain } = sky
+  const { ctx, scale, detail, grain, brush } = sky
   const { kind, sparks, size, x, y, seed } = shell
   const flight: Flight = FLIGHTS[kind]
+  const longest = flight.arm * brush.arms
   const share = age / (flight.life * group.life)
   const strength = group.bright * glintLight(kind, share)
   if (strength <= 0.02) return
@@ -698,7 +704,7 @@ function paintGlitter(sky: Sky, shell: Shell, group: Group, age: number): void {
     if (roll > 0.42) continue
     const at = spark * 4
     // Few large ones among many small.
-    const arm = 0.003 + (flight.arm - 0.003) * Math.pow(roll / 0.42, 5)
+    const arm = 0.003 + (longest - 0.003) * Math.pow(roll / 0.42, 5)
     glints.push(
       (x + sparks[at] * size + sparks[at + 2] * open) * scale,
       (y + sparks[at + 1] * size + sparks[at + 3] * open + down) * scale,

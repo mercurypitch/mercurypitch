@@ -85,16 +85,19 @@ function leftOf({ lasts, stays }: PlannedFace, age: number): number {
   return stays ? 1 : 1 - ease(sinks, lasts, age)
 }
 
+/** How long a shell takes to light somebody up: as long as it takes to open. */
+const COMES_SEC = 0.42
+
 /** What a shell throws on a portrait, `age` seconds after it opened. */
 const flashOf = (age: number): number =>
-  age <= 0 ? 0 : FLASH * ease(0, 0.2, age) * Math.exp(-age * 1.6)
+  age <= 0 ? 0 : FLASH * ease(0, COMES_SEC, age) * Math.exp(-age * 1.6)
 
 /** How bright a portrait is, `age` seconds after its light came on. */
 function glowOf(face: PlannedFace, age: number): number {
   if (age < 0) return 0
   const comes = face.soft
     ? SOFT * ease(0, 0.9, age)
-    : AFTERGLOW * ease(0, 0.2, age) + flashOf(age)
+    : AFTERGLOW * ease(0, COMES_SEC, age) + flashOf(age)
   const lit = face.again.reduce(
     (light, at) => light + flashOf(face.from + age - at),
     comes,
@@ -102,7 +105,8 @@ function glowOf(face: PlannedFace, age: number): number {
   return face.spot.light * lit * leftOf(face, age)
 }
 
-/** How solid its person is to what burns behind it. */
+/** How solid its person is to what burns behind it. They stand there before
+ * their light comes on: the first sparks draw their outline. */
 const solidOf = (face: PlannedFace, age: number): number =>
   age < 0 ? 0 : Math.min(1, (AFTERGLOW * leftOf(face, age)) / SOLID)
 

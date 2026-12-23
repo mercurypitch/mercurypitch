@@ -147,7 +147,7 @@ function renderIntro(view: TvView): void {
 // ── Score ────────────────────────────────────────────────────
 
 /** What has to stay readable while sparks fly behind it. */
-const SCORE_WORDS = ['brand', 'score-singer', 'score-title']
+const SCORE_WORDS = ['score-singer', 'score-title']
 const NIGHT_WORDS = [
   'brand',
   'ended-title',
