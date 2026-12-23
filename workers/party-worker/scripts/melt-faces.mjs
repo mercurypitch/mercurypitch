@@ -8,7 +8,7 @@
 // person is: hair, hands, microphone. What burns in the party's sky burns behind
 // that, and everything else in the picture is blurred here until only its light
 // is left. The patch covers what the portrait has in front of its person and the
-// party doesn't want: the app's silver strands, with their drops.
+// party doesn't want: the app's silver strands and beads.
 //
 // How they were made, on 23 December 2026: the strands were traced by hand from
 // point to point, with a shortest path along the silver in between, and painted

@@ -154,7 +154,7 @@ export function lineLight(kind: ShellKind, share: number): number {
 }
 
 /** And how strong the glints that a line leaves. The two never burn together:
- * a line with a light at its end is a drop with a tail. */
+ * a line with a light at its end is not a firework any more. */
 export function glintLight(kind: ShellKind, share: number): number {
   const [from, to] = FLIGHTS[kind].glints
   return ease(from, to, share) * (1 - ease(0.7, 1, share))
@@ -180,7 +180,7 @@ interface Ball {
 
 /** How long a spark burns in a shell that hangs, against the others, if it
  * would come down the way it went up: it goes out before it falls. Else it
- * would hang there like a drop. */
+ * would be a short hook that hangs over the middle. */
 const STEEP_LIFE = 0.5
 
 /** Where the air stops a spark, in shares of its shell's size. */
