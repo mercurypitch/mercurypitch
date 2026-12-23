@@ -10,7 +10,7 @@
 
 import { movesLess, onceDrawn } from './common'
 import type { Sky } from './fireworks'
-import { BRUSH, ease, lifeOf, paintLight, paintShell, scatterShell, } from './fireworks'
+import { BRUSH, lifeOf, paintShell, scatterShell } from './fireworks'
 import type { PlannedFace, PlannedShell, Programme, Scene, ShowPlan, Spot, } from './score-show'
 import { COUNT_SEC, GOLD_FROM, planShow, programmeFor, spotsFor, VOICE_FROM, } from './score-show'
 import { hangFaces, passFaces, standFaces } from './sky-faces'
@@ -19,7 +19,7 @@ import type { Layer, OrbPlace } from './sky-layers'
 import { addCanvas, placeOf, putAt, takeDown } from './sky-layers'
 import { createSparks } from './sky-sparks'
 import type { CoronaStar } from './voice-corona'
-import { arcStars, CORONA_REACH, coronaStars, HIT, paintStars, paintUntil, voiceShare, } from './voice-corona'
+import { arcStars, CORONA_REACH, coronaStars, HIT, paintRing, paintSweep, paintUntil, } from './voice-corona'
 import type { VoicePrint } from './voice-print'
 
 export interface SkyShow {
@@ -123,22 +123,21 @@ function hangRing(host: HTMLElement, stage: Stage): Layer[] {
   return [
     {
       draw(now) {
-        lit = paintUntil(ring, stage.stars, lit, now)
+        lit = paintUntil(ring, stage.stars, lit, now, paintRing)
       },
       end: () => undefined,
     },
   ]
 }
 
-/** The light at the tip of the ring, while it is being drawn. */
+/** The light that draws it, on the canvas of the sparks. */
 function paintPen(sky: Sky, { orb, stars }: Stage, now: number): void {
-  const goes = 1 - ease(COUNT_SEC - 0.05, COUNT_SEC + 0.2, now)
-  if (orb === null || goes === 0) return
-  let tip: CoronaStar | null = null
-  for (const star of stars) if (star.at <= voiceShare(now)) tip = star
-  if (tip === null) return
-  const at = { x: orb.x + tip.x * orb.width, y: orb.y + tip.y * orb.width }
-  paintLight(sky, { ...at, radius: 0.13 * orb.width }, tip.light.color, goes)
+  if (orb === null) return
+  const { ctx, scale } = sky
+  ctx.save()
+  ctx.translate(orb.x * scale, orb.y * scale)
+  paintSweep({ ...sky, scale: orb.width * scale }, stars, now)
+  ctx.restore()
 }
 
 /** How much further the stars get the second time. */
@@ -210,7 +209,7 @@ function stand(
   const { box, wide, stars, arc } = stage
   standFaces(host, faces, arc, { tall: box.height, wide })
   const ring = ringSky(host, stage)
-  if (ring !== null) paintStars(ring, stars, 0, stars.length)
+  if (ring !== null) paintRing(ring, stars, 0, stars.length)
 }
 
 /** More than this, in pixels, and the orb is somewhere else. */

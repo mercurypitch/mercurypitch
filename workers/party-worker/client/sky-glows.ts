@@ -13,12 +13,17 @@ import { addCanvas, putAt, takeDown } from './sky-layers'
 
 /** What the plum ground gives back of red, green and blue. */
 const GROUND: Rgb = [0.62, 0.36, 0.9]
+/** How much of its own colour a light keeps on it: with none, gold turns red.
+ */
+const OWN = 0.8
 
-/** A light as this ground shows it. In its own colour, gold looks like mud. */
+/** A light as this ground shows it. */
 function onGround(color: Rgb): Rgb {
   const back = color.map((part, n) => part * GROUND[n])
   const most = Math.max(...back)
-  const [r, g, b] = back.map((part) => Math.round((part * 255) / most))
+  const [r, g, b] = back.map((part, n) =>
+    Math.round(OWN * color[n] + ((1 - OWN) * part * 255) / most),
+  )
   return [r, g, b]
 }
 

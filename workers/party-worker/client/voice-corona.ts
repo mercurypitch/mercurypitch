@@ -57,8 +57,11 @@ const PHRASE = 5
 /** This many stars from its ends a phrase has its full weight. With a long note
  * at the very end, a line would have a head. */
 const TAPER = 5
-/** Over a portrait only the lines are drawn that are long enough to be one. */
-const LINE = 5
+/** Over a portrait a voice has fewer stars, so that each of them can be seen:
+ * one for every step of this many. */
+const ARC_STEPS = 76
+/** And only the phrases that are long enough to be a line. */
+const LINE = 3
 
 /** How a star is drawn: the lines to it, its glow, its core, and what flies
  * off when the voice lets go. */
@@ -159,6 +162,10 @@ function weightOf(
   return Math.min(1, reach / 6)
 }
 
+/** 1 inside a phrase, and nothing at its ends. */
+const thinned = ({ phrase, inside }: Place): number =>
+  Math.min(1, inside / Math.min(TAPER, phrase / 3))
+
 function placesOf(joined: readonly boolean[]): Place[] {
   const places: Place[] = []
   let from = 0
@@ -204,26 +211,50 @@ export function coronaStars(
       x: Math.cos(turn) * out,
       y: Math.sin(turn) * out,
       light: hit === null ? (isGold ? HIT : HEARD) : hit === 1 ? HIT : MISS,
-      weight:
-        weightOf(points, n, phrase) * Math.min(1, places[n].inside / TAPER),
+      weight: weightOf(points, n, phrase) * thinned(places[n]),
       joined: joins(n),
       phrase: places[n].phrase,
     }
   })
 }
 
-/** The same voice over a portrait: its lines, without the crumbs. */
+/** A voice in so many steps at most: the middle pitch of each. */
+function summedUp(points: readonly PrintPoint[], steps: number): PrintPoint[] {
+  const heard: PrintPoint[][] = []
+  for (const point of points) {
+    const step = Math.min(steps - 1, Math.floor(point[0] * steps))
+    if (heard[step] === undefined) heard[step] = []
+    heard[step].push(point)
+  }
+  const sums: PrintPoint[] = []
+  heard.forEach((here, step) => {
+    const midis = here.map(([, midi]) => midi).sort((a, b) => a - b)
+    const hits = here.filter(([, , hit]) => hit === 1).length
+    const hit = here[0][2] === null ? null : hits * 2 >= here.length ? 1 : 0
+    sums.push([(step + 0.5) / steps, midis[midis.length >> 1], hit])
+  })
+  return sums
+}
+
+/** The same voice over a portrait, as on the app's card: single stars on a thin
+ * thread, without the crumbs. */
 export function arcStars(points: readonly PrintPoint[]): CoronaStar[] {
-  return coronaStars(points, false, ARC).filter(({ phrase }) => phrase >= LINE)
+  return coronaStars(summedUp(points, ARC_STEPS), false, ARC).filter(
+    ({ phrase }) => phrase >= LINE,
+  )
 }
 
 /** The ray a star of the ring stands on, from the rim outwards. */
-function paintRay({ ctx, scale }: Sky, { x, y, light }: CoronaStar): void {
+function paintRay(
+  { ctx, scale }: Sky,
+  { x, y, light }: CoronaStar,
+  strong = 1,
+): void {
   const away = Math.sqrt(x * x + y * y)
   const [footX, footY] = [(x / away) * RIM * scale, (y / away) * RIM * scale]
   const ray = ctx.createLinearGradient(footX, footY, x * scale, y * scale)
   ray.addColorStop(0, `rgba(${light.line},0)`)
-  ray.addColorStop(1, `rgba(${light.line},${light.ray})`)
+  ray.addColorStop(1, `rgba(${light.line},${light.ray * strong})`)
   ctx.beginPath()
   ctx.moveTo(footX, footY)
   ctx.lineTo(x * scale, y * scale)
@@ -232,48 +263,110 @@ function paintRay({ ctx, scale }: Sky, { x, y, light }: CoronaStar): void {
   ctx.stroke()
 }
 
-/** Adds the stars from one to another to what is drawn already. The sky's
- * scale is an orb's width here, or a portrait's height, and its middle theirs.
- */
-export function paintStars(
+/** The line from the star before this one. */
+function paintThread(
+  { ctx, scale }: Sky,
+  [before, star]: readonly [CoronaStar, CoronaStar],
+  width: number,
+  strong: number,
+): void {
+  ctx.beginPath()
+  ctx.moveTo(before.x * scale, before.y * scale)
+  ctx.lineTo(star.x * scale, star.y * scale)
+  ctx.lineCap = 'round'
+  ctx.lineWidth = width
+  ctx.strokeStyle = `rgba(${star.light.line},${strong})`
+  ctx.stroke()
+}
+
+/** A star, its glow and its core that far across to each side. */
+function paintStar(
+  sky: Sky,
+  { x, y, light }: CoronaStar,
+  { glow, core, strong }: { glow: number; core: number; strong: number },
+): void {
+  const { ctx, scale } = sky
+  paintLight(sky, { x, y, radius: glow }, light.glow, light.shine * strong)
+  ctx.globalAlpha = strong
+  ctx.beginPath()
+  ctx.arc(x * scale, y * scale, Math.max(0.7, core * scale), 0, 2 * Math.PI)
+  ctx.fillStyle = light.core
+  ctx.fill()
+  ctx.globalAlpha = 1
+}
+
+/** Adds the stars from one to another to what is drawn already of a voice. */
+export type PaintStars = (
   sky: Sky,
   stars: readonly CoronaStar[],
   from: number,
   to: number,
-  hasRays = true,
-): void {
-  const { ctx, scale, grain } = sky
+) => void
+
+/** Round an orb. The sky's scale is its width here, and its middle the orb's. */
+export const paintRing: PaintStars = (sky, stars, from, to) => {
+  const { scale } = sky
   for (let n = from; n < to; n += 1) {
-    const { x, y, light, weight, joined, phrase } = stars[n]
-    const isCrumb = phrase < PHRASE
-    if (hasRays && !isCrumb) paintRay(sky, stars[n])
-    if (joined && !isCrumb) {
-      ctx.beginPath()
-      ctx.moveTo(stars[n - 1].x * scale, stars[n - 1].y * scale)
-      ctx.lineTo(x * scale, y * scale)
-      ctx.lineCap = 'round'
-      ctx.lineWidth = 0.02 * grain * scale
-      ctx.strokeStyle = `rgba(${light.line},0.12)`
-      ctx.stroke()
-      ctx.lineWidth = Math.max(1, 0.0046 * grain * scale)
-      ctx.strokeStyle = `rgba(${light.line},0.75)`
-      ctx.stroke()
+    const star = stars[n]
+    if (star.phrase < PHRASE) {
+      paintStar(sky, star, { glow: 0.02, core: 0.0026, strong: 0.35 })
+      continue
     }
-    const strong = isCrumb ? 0.35 : 1
-    const glow = (0.02 + 0.05 * weight) * grain
-    paintLight(sky, { x, y, radius: glow }, light.glow, light.shine * strong)
-    const core = Math.max(0.7, (0.0026 + 0.0042 * weight) * grain * scale)
-    ctx.globalAlpha = strong
-    ctx.beginPath()
-    ctx.arc(x * scale, y * scale, core, 0, 2 * Math.PI)
-    ctx.fillStyle = light.core
-    ctx.fill()
-    ctx.globalAlpha = 1
+    paintRay(sky, star)
+    if (star.joined) {
+      const line = [stars[n - 1], star] as const
+      paintThread(sky, line, 0.02 * scale, 0.12)
+      paintThread(sky, line, Math.max(1, 0.0046 * scale), 0.75)
+    }
+    const { weight } = star
+    const [glow, core] = [0.02 + 0.05 * weight, 0.0026 + 0.0042 * weight]
+    paintStar(sky, star, { glow, core, strong: 1 })
+  }
+}
+
+/** Over a portrait. The sky's scale is its height, and its middle the head's.
+ */
+export const paintArc: PaintStars = (sky, stars, from, to) => {
+  for (let n = from; n < to; n += 1) {
+    const star = stars[n]
+    if (star.joined)
+      paintThread(
+        sky,
+        [stars[n - 1], star],
+        Math.max(0.8, 0.0012 * sky.scale),
+        0.34,
+      )
+    // Those on the note are the brighter and the larger ones.
+    const size = star.light.shine * (0.55 + 0.65 * star.weight)
+    paintStar(sky, star, { glow: 0.021 * size, core: 0.0036 * size, strong: 1 })
   }
 }
 
 /** How much of its way round a voice has come while the number counts up. */
-export const voiceShare = (now: number): number => ease(0, 1, now / COUNT_SEC)
+const voiceShare = (now: number): number => ease(0, 1, now / COUNT_SEC)
+
+/** How far the light that draws a ring reaches back, in shares of its way. */
+const SWEEP = 0.09
+/** How strong its rays are against those that stay. */
+const SWEEP_LIGHT = 2.4
+
+/** The light that draws a ring: a fan of rays round the orb, brightest where
+ * the voice has come to. It has no dot at the tip, which would be a head with
+ * the line for a tail. */
+export function paintSweep(
+  sky: Sky,
+  stars: readonly CoronaStar[],
+  now: number,
+): void {
+  const goes = 1 - ease(COUNT_SEC - 0.05, COUNT_SEC + 0.25, now)
+  if (goes === 0) return
+  const share = voiceShare(now)
+  for (const star of stars) {
+    const near = 1 - (share - star.at) / SWEEP
+    if (near > 0 && near <= 1)
+      paintRay(sky, star, SWEEP_LIGHT * near * near * goes)
+  }
+}
 
 /** Adds the stars the song has come to by now, and says how many there are. */
 export function paintUntil(
@@ -281,10 +374,10 @@ export function paintUntil(
   stars: readonly CoronaStar[],
   lit: number,
   now: number,
-  hasRays = true,
+  paint: PaintStars,
 ): number {
   let next = lit
   while (next < stars.length && stars[next].at <= voiceShare(now)) next += 1
-  if (next > lit) paintStars(sky, stars, lit, next, hasRays)
+  if (next > lit) paint(sky, stars, lit, next)
   return next
 }

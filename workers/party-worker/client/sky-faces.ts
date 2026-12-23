@@ -17,7 +17,7 @@ import type { PlannedFace, Spot } from './score-show'
 import type { Layer } from './sky-layers'
 import { addCanvas, putAt, takeDown } from './sky-layers'
 import type { CoronaStar } from './voice-corona'
-import { ARC, paintStars, paintUntil } from './voice-corona'
+import { ARC, paintArc, paintUntil } from './voice-corona'
 
 /** A portrait's own shape, and the middle of the light on it, from the top. */
 const FACE_SHAPE = 580 / 720
@@ -96,9 +96,8 @@ const zoomOf = ({ lasts }: PlannedFace, age: number): number =>
  * grows: the voice calls the face up. */
 const ARC_LEADS = 0.4
 const ARC_GROWS = 0.75
-/** It is dimmer than the ring round the orb, and its stars are smaller. */
-const ARC_LIGHT = 0.72
-const ARC_GRAIN = 0.44
+/** It is dimmer than the ring round the orb. */
+const ARC_LIGHT = 0.85
 /** Room for the glow of its outermost stars. */
 const ARC_REACH = ARC.highest + 0.03
 
@@ -141,7 +140,7 @@ function hangArc(
   ctx.translate(middle, middle)
   ctx.globalCompositeOperation = 'lighter'
   const scale = height * ratio
-  const sky: Sky = { ctx, scale, detail: 1, grain: ARC_GRAIN, brush: BRUSH }
+  const sky: Sky = { ctx, scale, detail: 1, grain: 1, brush: BRUSH }
   let lit = 0
   let grown = 0
 
@@ -177,7 +176,7 @@ function hangArc(
     layer,
     draw(now) {
       const age = now - face.from
-      if (lit < stars.length) lit = paintUntil(sky, stars, lit, now, false)
+      if (lit < stars.length) lit = paintUntil(sky, stars, lit, now, paintArc)
       if (age < -ARC_LEADS || !pictures.isReady()) return
       if (grown === 0) cut()
       if (grown < 1) {
@@ -188,7 +187,7 @@ function hangArc(
       layer.style.transform = `scale(${zoomOf(face, Math.max(0, age)).toFixed(4)})`
     },
     stand() {
-      paintStars(sky, stars, 0, stars.length, false)
+      paintArc(sky, stars, 0, stars.length)
       cut()
       show(1)
     },
