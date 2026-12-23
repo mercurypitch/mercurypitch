@@ -119,7 +119,7 @@ interface Group {
   /** How long after the shell opened they set off, in seconds. */
   late: number
   /** Until when their glints burn, against the rest: `life`, if those come
-   * right after their lines. */
+   * right after their lines, and 0 for none. */
   glints: number
 }
 
@@ -248,6 +248,9 @@ function waysOut(count: number, reach: number, dice: () => number): Way[] {
   return ways
 }
 
+/** A ball with a shorter life than this is out before the shell glints. */
+const EARLY = 0.8
+
 /** Whether a spark goes straight up or down: it hardly gets to the side. The
  * further it flies, the less that matters. */
 const isSteep = ([across, , far]: Way): boolean =>
@@ -288,8 +291,10 @@ export function ballShell(
       bright: bright * 0.5,
     })
     // The glints of these come with all the others. Before that they would drop
-    // through the middle, one below the other, and without them it is empty.
-    const plain = { ...shared, bright, glints: life }
+    // through the middle, one below the other, and without them it is empty. A
+    // ball that goes out early leaves none: its own would come while the others
+    // are still lines.
+    const plain = { ...shared, bright, glints: life < EARLY ? 0 : life }
     const up = steep.filter(([, down]) => down < -ALL_THE_WAY)
     const down = steep.filter((way) => way[1] > ALL_THE_WAY)
     const middle = steep.filter((way) => Math.abs(way[1]) <= ALL_THE_WAY)
@@ -717,6 +722,7 @@ function paintGlitter(sky: Sky, shell: Shell, group: Group, age: number): void {
   const { kind, sparks, size, x, y, seed } = shell
   const flight: Flight = FLIGHTS[kind]
   const longest = flight.arm * brush.arms
+  if (group.glints === 0) return
   const share = age / (flight.life * group.glints)
   const strength = group.bright * glintLight(kind, share)
   if (strength <= 0.02) return
