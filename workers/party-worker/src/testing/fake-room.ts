@@ -88,9 +88,19 @@ class FakePair {
   readonly 0 = new FakeSocket()
   readonly 1 = new FakeSocket()
 }
+/** The answer the runtime gives to a ping without waking the room. */
+class FakeAutoAnswer {
+  readonly request: string
+  readonly response: string
+
+  constructor(request: string, response: string) {
+    this.request = request
+    this.response = response
+  }
+}
 Object.assign(globalThis, {
   WebSocketPair: FakePair,
-  WebSocketRequestResponsePair: class {},
+  WebSocketRequestResponsePair: FakeAutoAnswer,
 })
 
 export interface TestRoom {

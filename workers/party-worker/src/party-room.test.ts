@@ -12,6 +12,7 @@ function answerLookups(): ReturnType<typeof vi.fn> {
 
 /** A YouTube link nobody has added yet. */
 let videos = 0
+
 function freshLink(): string {
   videos += 1
   return `https://youtu.be/${String(videos).padStart(11, 'v')}`
