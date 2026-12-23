@@ -11,10 +11,9 @@
 // about a microphone that is off or hears too little, the offer to turn it
 // on, the noise warning and the room-noise check. What is left is named
 // where it is asserted: a delay with its unit in bold ("25 ms"), written
-// in code (a unit's formatting is the next phase's), and a route's name
-// ("AirPlay"), which stays as it is. The bold sits inside its sentence's
-// message, so the wizard's lines are swept whole, as a singer reads them
-// (src/tests/helpers/pseudo-rich.ts).
+// in code, and a route's name ("AirPlay"), which stays as it is. The bold
+// sits inside its sentence's message, so the wizard's lines are swept whole,
+// as a singer reads them (src/tests/helpers/pseudo-rich.ts).
 
 import { fireEvent, render } from '@solidjs/testing-library'
 import { createRoot, createSignal } from 'solid-js'

@@ -51,7 +51,8 @@ const IN = '[^⟦⟧]*'
 const heard = (...messages: string[]): RegExp =>
   new RegExp(`^${messages.join('\\. ')}$`, 'u')
 
-const FIELDS = { note: 'A2', top: 'E3', pct: '84%' }
+/** The share as the room writes it: the pseudo-language's own sign. */
+const FIELDS = { note: 'A2', top: 'E3', pct: '84٪' }
 
 beforeEach(() => {
   setAppLocale('en-XA')
@@ -155,7 +156,7 @@ describe('Ng slides in the pseudo-language', () => {
         `⟦64٪${IN}⟧`,
         `⟦2 ${IN}E3${IN}⟧`,
         `⟦${IN}3${IN}5${IN}⟧`,
-        `⟦${IN}84%${IN}⟧`,
+        `⟦${IN}84٪${IN}⟧`,
       ),
     )
     expect(plainEnglish(view.container)).toEqual([])

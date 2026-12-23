@@ -8,9 +8,9 @@
 // of it in plain English: the picker and the note's tag, the mic's names,
 // a held note's chip, the result and what a screen reader hears of it,
 // Merc's lines, the levels and their lines, and the demo's tooltips, pill
-// and words. What it still shows is named where it is asserted: the seconds
-// held, written in code with their unit ("9.4 s", formatHoldSeconds: a
-// unit's formatting is the next phase's).
+// and words. What it still shows is named where it is asserted: the unit of
+// the seconds held, "s", which code writes after the number (formatHoldSeconds)
+// and every language of the app writes the same.
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -43,8 +43,8 @@ vi.mock('@/lib/merc/stage', () => ({
 /** A message as the pseudo-language serves it: bracketed whole. */
 const PSEUDO = /^⟦.*⟧$/su
 
-/** The seconds held as the timer and the result write them, in code. */
-const SECONDS = '9.4 s'
+/** The seconds held as the timer and the result write them, with their "s". */
+const SECONDS = '9٫4 s'
 
 beforeEach(() => {
   setAppLocale('en-XA')
@@ -132,7 +132,7 @@ describe('Long note in the pseudo-language', () => {
     expect(plainEnglish(view.container)).toEqual([])
   })
 
-  it("says a held note's chip, the mic and why the note will not play, but the seconds", () => {
+  it("says a held note's chip, the mic and why the note will not play, but the seconds' unit", () => {
     const view = renderAt('hold', {
       chip: said('lock'),
       inBandSeconds: 9.46,
@@ -144,7 +144,7 @@ describe('Long note in the pseudo-language', () => {
     expect(plainEnglish(view.container)).toEqual([SECONDS])
   })
 
-  it('says the result and what a screen reader hears of it, but the seconds', () => {
+  it("says the result and what a screen reader hears of it, but the seconds' unit", () => {
     const view = renderAt('result', {
       line: said('result'),
       summary: SUMMARY,
@@ -154,7 +154,7 @@ describe('Long note in the pseudo-language', () => {
       PSEUDO,
     )
     expect(screen.getByTestId('long-note-said').textContent).toMatch(
-      /^⟦9\.4 .+⟧ ⟦.+ 80\..+⟧ ⟦.+⟧$/su,
+      /^⟦9٫4 .+⟧ ⟦.+ 80\..+⟧ ⟦.+⟧$/su,
     )
     expect(plainEnglish(view.container)).toEqual([SECONDS])
   })

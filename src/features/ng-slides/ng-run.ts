@@ -24,6 +24,7 @@ import type { GlideResult } from '@/lib/glide/glide-metrics'
 import { ngSlidesPath } from '@/lib/glide/glide-path'
 import type { GlideLevelId, GlidePreset } from '@/lib/glide/glide-presets'
 import type { GlideTargets } from '@/lib/glide/glide-targets'
+import { formatHundredths } from '@/lib/i18n/format'
 import { ngBest, recordNgBest, rememberNgNote } from '@/stores/ng-slides-store'
 import type { NgMoment } from './merc-lines'
 import { NG_SLIDES } from './ng-slides.messages'
@@ -188,7 +189,7 @@ export function resultLine(
   summary: NgSummary,
   preset: GlidePreset,
 ): GlideLine<NgMoment> {
-  const pct = { pct: `${summary.litPct}%` }
+  const pct = { pct: formatHundredths(summary.litPct) }
   const clean =
     summary.jumps === 0 &&
     summary.breaks === 0 &&

@@ -244,6 +244,17 @@ describe('the end card’s words', () => {
     expect(formatTakeDuration(61_000)).toBe('1 min')
   })
 
+  it('writes each length in English as its number and its unit', () => {
+    // As the code wrote it before the unit was the language's: "0 sec" to
+    // "59 sec", then "1 min" to "2000 min".
+    const seconds = [...Array(130).keys(), 3570, 3600, 59_970, 120_000]
+    expect(seconds.map((each) => formatTakeDuration(each * 1000))).toEqual(
+      seconds.map((each) =>
+        each < 60 ? `${each} sec` : `${Math.round(each / 60)} min`,
+      ),
+    )
+  })
+
   it('writes the sentence exactly as screen 16 does', () => {
     const summary = {
       durationMs: 182_000,

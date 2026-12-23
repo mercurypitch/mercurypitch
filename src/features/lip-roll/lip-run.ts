@@ -25,6 +25,7 @@ import type { GlideNote, GlideResult } from '@/lib/glide/glide-metrics'
 import { lipRollPath } from '@/lib/glide/glide-path'
 import type { GlideLevelId, GlidePreset } from '@/lib/glide/glide-presets'
 import type { GlideTargets } from '@/lib/glide/glide-targets'
+import { formatHundredths } from '@/lib/i18n/format'
 import { lipBest, recordLipBest, rememberLipNote, } from '@/stores/lip-roll-store'
 import { LIP_ROLL } from './lip-roll.messages'
 import type { LipMoment } from './merc-lines'
@@ -236,7 +237,7 @@ export function resultLine(
   summary: LipSummary,
   preset: GlidePreset,
 ): GlideLine<LipMoment> {
-  const pct = { pct: `${summary.litPct}%` }
+  const pct = { pct: formatHundredths(summary.litPct) }
   const clean =
     summary.jumps === 0 &&
     summary.breaks === 0 &&
