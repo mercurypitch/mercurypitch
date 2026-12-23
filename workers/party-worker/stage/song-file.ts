@@ -3,7 +3,8 @@
 // ============================================================
 //
 // The file (.mpsong) is what the app backs up to Google Drive: both stems and
-// everything prepared about the song. The TV needs the backing track, the
+// everything prepared about the song. It comes from the phone's files, or from
+// Drive itself (phone-drive.ts). The TV needs the backing track, the
 // lyrics as last chosen in the mixer, and the melody.
 
 import type { LyricsData } from '@/db/services/lyrics-db-service'
@@ -26,15 +27,29 @@ export interface SongFile {
   readonly mime: string
 }
 
-async function readBytes(file: Blob, from: number, to: number) {
-  return new Uint8Array(await file.slice(from, to).arrayBuffer())
+/** Where a song file is read from, piece by piece. */
+export interface SongSource {
+  readonly size: number
+  /** The bytes from `from` up to `to`, or to the end if that comes first. */
+  read(from: number, to: number): Promise<Uint8Array<ArrayBuffer>>
 }
 
-async function readHeader(file: Blob): Promise<ParsedContainerHeader | null> {
+/** A file someone picked. */
+export function sourceOf(file: Blob): SongSource {
+  return {
+    size: file.size,
+    read: async (from, to) =>
+      new Uint8Array(await file.slice(from, to).arrayBuffer()),
+  }
+}
+
+async function readHeader(
+  file: SongSource,
+): Promise<ParsedContainerHeader | null> {
   let wanted = CONTAINER_HEAD_FETCH_BYTES
   // Twice at most: the head says how long it is.
   for (let tries = 0; tries < 2; tries += 1) {
-    const head = parseContainerHead(await readBytes(file, 0, wanted))
+    const head = parseContainerHead(await file.read(0, wanted))
     if (head.outcome === 'ok') return head.header
     if (head.outcome === 'unreadable') return null
     wanted = head.wanted
@@ -59,7 +74,7 @@ export function prepared(
 /** Reads a song file, or says why it can't be sung. `durationOf` measures the
  * sound of a file that doesn't state its length. */
 export async function readSongFile(
-  file: Blob,
+  file: SongSource,
   durationOf: (audio: Blob) => Promise<number>,
 ): Promise<SongFile | SongFileProblem> {
   const header = await readHeader(file)
@@ -71,12 +86,12 @@ export async function readSongFile(
   if (backing === undefined || range === undefined) return 'no_backing'
   // A download that broke off is shorter than its own header says.
   if (range.end > file.size) return 'not_a_song'
-  const audio = (await readBytes(file, range.start, range.end)).buffer
+  const audio = (await file.read(range.start, range.end)).buffer
   const prepRange = ranges.get('prep')
   const prep =
     prepRange === undefined
       ? null
-      : decodePrep(await readBytes(file, prepRange.start, prepRange.end))
+      : decodePrep(await file.read(prepRange.start, prepRange.end))
   const lyrics = prep?.lyrics as LyricsData | null | undefined
   const pitch = prep?.pitchAnalysis as SessionPitchData | null | undefined
   const title = stripAudioExtension(song.title)

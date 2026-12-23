@@ -142,6 +142,7 @@ function onOpen(): void {
 function onMessage(message: ServerMessage): void {
   if (message.t === 'welcome') {
     phone.guestId = message.guestId
+    phone.api = message.api
     render()
   } else if (message.t === 'state') {
     phone.party = message.s

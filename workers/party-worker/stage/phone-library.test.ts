@@ -96,12 +96,14 @@ describe('the songs on this phone', () => {
         title: 'Older song',
         duration: 201.5,
         hasLyrics: false,
+        inDrive: false,
       },
       {
         id: 'fingerprint-of-newer song',
         title: 'newer song',
         duration: 201.5,
         hasLyrics: true,
+        inDrive: false,
       },
     ])
   })

@@ -107,7 +107,7 @@ export async function openRoom(): Promise<TestRoom> {
   const ctx = new FakeContext()
   const room = new PartyRoom(
     ctx as unknown as DurableObjectState,
-    {} as PartyEnv,
+    { APP_API: 'https://api.example.test' } as PartyEnv,
   )
   await room.fetch(
     new Request('https://party/create', {

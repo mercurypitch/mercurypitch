@@ -186,6 +186,8 @@ export type ServerMessage =
       t: 'welcome'
       role: 'tv' | 'guest'
       guestId: string | null
+      /** The app's server, for a guest's songs in Drive. '' for none. */
+      api: string
     }
   | { t: 'state'; s: PublicState }
   | { t: 'result'; req: number; ok: true; title: string }
