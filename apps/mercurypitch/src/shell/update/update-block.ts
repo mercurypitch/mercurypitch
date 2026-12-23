@@ -22,7 +22,16 @@ export interface UpdateBlock {
   readonly version: string
 }
 
-const [block, setBlock] = createSignal<UpdateBlock | null>(null)
+// The same refusal again, at every return while the screen is up, is no
+// change: the screen and its focus trap stay as they are.
+const [block, setBlock] = createSignal<UpdateBlock | null>(null, {
+  equals: (a, b) =>
+    a === b ||
+    (a !== null &&
+      b !== null &&
+      a.platform === b.platform &&
+      a.version === b.version),
+})
 
 /** The block, or null while the API serves this version. Reactive. */
 export const updateBlock = block
