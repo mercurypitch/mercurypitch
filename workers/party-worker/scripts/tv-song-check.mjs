@@ -93,7 +93,9 @@ try {
   await ana.click('#tab-ours')
   const offered = await ana.evaluate(() =>
     [...document.querySelectorAll('#examples .item')].map((row) => ({
-      text: row.querySelector('.meta').textContent,
+      who: row.querySelector('.who').textContent,
+      license: row.querySelector('.license').textContent,
+      link: Math.round(row.querySelector('a').getBoundingClientRect().height),
       tap: Math.round(
         row.querySelector('button').getBoundingClientRect().height,
       ),
@@ -107,8 +109,10 @@ try {
     offered.length === 3 &&
       offered.every(
         (song) =>
-          /Josh Woodward · CC BY 4.0 · \d:\d\d$/.test(song.text) &&
+          /^Josh Woodward · \d:\d\d$/.test(song.who) &&
+          song.license === 'CC BY 4.0' &&
           song.tap >= 44 &&
+          song.link >= 44 &&
           song.fits,
       ),
     offered,
