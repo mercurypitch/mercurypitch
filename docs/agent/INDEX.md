@@ -300,12 +300,14 @@ These are the rules that break things when ignored.
 | [studio-songs-store.ts](../../src/stores/studio-songs-store.ts) | 50 | Studio songs store — the open Studio page's song list, switch and New song, lent to the sidebar while the page is mounted The open song i... |
 | [sync-summary.messages.es.ts](../../src/stores/sync-summary.messages.es.ts) | 50 | A sync session in one line, in Spanish (es-ES) The words and the rules are the glossary's (docs/i18n/glossary-es.md). |
 | [sync-summary.messages.ts](../../src/stores/sync-summary.messages.ts) | 50 | A sync session in one line, the messages: what it is doing now TRANSLATOR NOTE. |
+| [theme-names.messages.es.ts](../../src/stores/theme-names.messages.es.ts) | 50 | The appearances, in Spanish (es-ES) The words and the rules are the glossary's (docs/i18n/glossary-es.md). |
 | [theme-names.messages.ts](../../src/stores/theme-names.messages.ts) | 50 | The appearances, the messages: the name of each TRANSLATOR NOTE. |
 | [transport-store.ts](../../src/stores/transport-store.ts) | 50 | Transport Store — persisted tempo, count-in and playback speed Every setter clamps to a musically valid range (bpm 40-280, speed 0.25-2.0x). |
 | [tv-stage-store.ts](../../src/stores/tv-stage-store.ts) | 50 | TV stage store — how far ahead a connected TV draws the stage A TV that draws the Karaoke room's stage (src/lib/tv-stage/) shows the song... |
 | [unlock-claims.ts](../../src/stores/unlock-claims.ts) | 50 | Unlock claims: a room that shows its own badges, and the tap you feel The notifications store's half of routing an unlock (its header exp... |
 | [usage-store.ts](../../src/stores/usage-store.ts) | 50 | Usage store — lightweight cumulative "has really used the app" tracking Persists two coarse signals across sessions: - usageMs: foregroun... |
 | [uvr-upload-queue-store.ts](../../src/stores/uvr-upload-queue-store.ts) | 50 | UVR Upload Queue Store — app-lifetime holder for the stem-upload queue |
+| [voice-rest.messages.es.ts](../../src/stores/voice-rest.messages.es.ts) | 50 | The voice rest, in Spanish (es-ES) The words and the rules are the glossary's (docs/i18n/glossary-es.md). |
 
 #### Pages (`src/pages/`) — route-level shells
 

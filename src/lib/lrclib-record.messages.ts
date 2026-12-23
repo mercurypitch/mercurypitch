@@ -66,6 +66,6 @@ const BUDGETS = {
 export const LYRICS_PICK = /* @__PURE__ */ defineCopy(
   'i18n:lyrics-pick',
   EN,
-  {},
+  { es: () => import('./lrclib-record.messages.es') },
   { budgets: BUDGETS },
 )
