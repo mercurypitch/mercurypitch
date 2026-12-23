@@ -178,7 +178,7 @@ export function createSongPlayer(
     },
     isStuck: () => refused || audio.currentTime === 0,
     score: () => (stage === null ? null : stage.score()),
-    print: () => (stage === null ? null : stage.print()),
+    print: (own) => (stage === null ? null : stage.print(own)),
     hear: (at, midi) => stage?.hear(at, midi),
     listen(isOn) {
       listening = isOn
