@@ -113,13 +113,39 @@ describe('the same voice over a portrait', () => {
     }
   })
 
+  it('has fewer stars than the ring, so that each can be seen', () => {
+    const points = line(() => 60)
+    const stars = arcStars(points)
+    expect(stars.length).toBeGreaterThan(60)
+    expect(stars.length).toBeLessThan(points.length / 2)
+    // Still one line from end to end.
+    expect(stars.filter(({ joined }) => joined)).toHaveLength(stars.length - 1)
+  })
+
+  it('takes the middle pitch of a step, and gold only if half of it was', () => {
+    // One stray octave in every ten points, and on the note to the half.
+    const points = line((at) => 60 + at).map(
+      ([at, midi], n): PrintPoint => [
+        at,
+        n % 10 === 5 ? midi + 12 : midi,
+        at < 0.5 ? 1 : 0,
+      ],
+    )
+    const stars = arcStars(points)
+    const ways = stars.map(out)
+    expect(Math.max(...ways) - Math.min(...ways)).toBeLessThan(0.02)
+    const gold = stars.filter(({ light }) => light === HIT)
+    expect(gold.every(({ at }) => at < 0.51)).toBe(true)
+    expect(gold.length).toBeCloseTo(stars.length / 2, -1)
+  })
+
   it('has only its lines, and not the crumbs between them', () => {
     const points = line(() => 60).filter(
-      (_, n) => n < 40 || (n > 50 && n < 53) || n > 60,
+      ([at]) => at < 0.2 || (at > 0.305 && at < 0.325) || at > 0.5,
     )
     expect(coronaStars(points)).toHaveLength(points.length)
     const stars = arcStars(points)
-    expect(stars).toHaveLength(points.length - 2)
-    expect(stars.every(({ phrase }) => phrase >= 5)).toBe(true)
+    expect(stars.some(({ at }) => at > 0.25 && at < 0.45)).toBe(false)
+    expect(stars.every(({ phrase }) => phrase >= 3)).toBe(true)
   })
 })
