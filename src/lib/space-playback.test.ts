@@ -69,6 +69,24 @@ describe('isInsideOverlay', () => {
     }
   })
 
+  it("counts only what is over the transport's own full-screen stage", () => {
+    const stage = document.createElement('div')
+    stage.setAttribute('role', 'dialog')
+    stage.id = 'stage'
+    const play = document.createElement('button')
+    const sheet = document.createElement('div')
+    sheet.setAttribute('role', 'dialog')
+    const close = document.createElement('button')
+    sheet.append(close)
+    stage.append(play, sheet)
+    document.body.append(stage)
+
+    expect(isInsideOverlay(play)).toBe(true)
+    expect(isInsideOverlay(play, '#stage')).toBe(false)
+    expect(isInsideOverlay(stage, '#stage')).toBe(false)
+    expect(isInsideOverlay(close, '#stage')).toBe(true)
+  })
+
   it('leaves the page, and a target that is not an element, to the page', () => {
     const group = document.createElement('div')
     group.setAttribute('role', 'group')

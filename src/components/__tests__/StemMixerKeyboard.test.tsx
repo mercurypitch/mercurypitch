@@ -13,7 +13,7 @@
 // is a button, not a typing surface. A, B, S, L and M stay out of the same places, and out of
 // modifier chords.
 
-import { fireEvent, render, screen } from '@solidjs/testing-library'
+import { fireEvent, render, screen, within } from '@solidjs/testing-library'
 import type { JSX } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -32,7 +32,7 @@ import { VoiceTypePicker } from '@/components/key-shift/VoiceTypePicker'
 import { OverflowMenu } from '@/components/OverflowMenu'
 import { StemMixer } from '@/components/StemMixer'
 import { resetNotifications } from '@/stores/notifications-store'
-import { karaokeFocus, setKaraokeFocus } from '@/stores/ui-store'
+import { karaokeFocus, setKaraokeFocus, setKaraokeZen } from '@/stores/ui-store'
 
 // The silent <audio> that unlocks playback on iOS is a browser concern, and
 // jsdom cannot play it.
@@ -86,6 +86,7 @@ beforeEach(() => {
 
 afterEach(() => {
   setKaraokeFocus(false)
+  setKaraokeZen(false)
   vi.unstubAllGlobals()
   vi.clearAllMocks()
 })
@@ -223,6 +224,44 @@ describe('Space and the letter shortcuts', () => {
     expect(isPlaying()).toBe(true)
     expect(kept).toBe(false)
     expect(speedChip()).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  // The stage is a dialog over the page with the focus inside it, and Space
+  // did nothing there: a computer opens Karaoke Night's example songs on it.
+  it('plays and pauses from the zen stage, and from a button on it', async () => {
+    await mountLoadedMixer()
+    setKaraokeZen(true)
+    const stage = screen.getByTestId('karaoke-mobile-stage')
+    expect(stage).toHaveAttribute('role', 'dialog')
+    expect(document.activeElement).toBe(stage)
+
+    space(stage)
+    expect(isPlaying()).toBe(true)
+
+    const more = within(stage).getByRole('button', { name: /^More/u })
+    more.focus()
+    const kept = space(more)
+
+    expect(isPlaying()).toBe(false)
+    expect(kept).toBe(false)
+    expect(screen.getAllByRole('dialog')).toEqual([stage])
+  })
+
+  it('leaves Space to a sheet over the zen stage', async () => {
+    await mountLoadedMixer()
+    setKaraokeZen(true)
+    fireEvent.click(screen.getByRole('button', { name: /^More/u }))
+    const sheet = screen
+      .getAllByRole('dialog')
+      .find((layer) => layer.dataset.testid !== 'karaoke-mobile-stage')
+    if (sheet === undefined) throw new Error('More opened no sheet')
+    const inSheet = within(sheet).getAllByRole('button')[0]
+    inSheet.focus()
+
+    const kept = space(inSheet)
+
+    expect(kept).toBe(true)
+    expect(isPlaying()).toBe(false)
   })
 
   it('takes the letter shortcuts from the speed chip', async () => {
