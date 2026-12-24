@@ -34,6 +34,7 @@ const HANA: Phone = { kind: 'guest', guestId: 'g1' }
 const PRESENCE = {
   tvOnline: true,
   tvReady: true,
+  tvBehind: false,
   tvReceives: true,
   online: new Set(['g1']),
   sendable: new Set(['a']),
@@ -285,13 +286,16 @@ describe('public state', () => {
     expect(wire).toContain('"guestName":"Ana"')
   })
 
-  it('says whether the TV has had its OK press', () => {
-    const party = newParty()
-    const ready = (tvReady: boolean): boolean =>
-      toPublicState(party, { ...PRESENCE, tvReady }).tvReady
-    expect(ready(false)).toBe(false)
-    expect(ready(true)).toBe(true)
-  })
+  it.each(['tvReady', 'tvBehind'] as const)(
+    'says whether the TV had its OK, and whether anyone sees it (%s)',
+    (what) => {
+      const party = newParty()
+      const says = (is: boolean): boolean =>
+        toPublicState(party, { ...PRESENCE, [what]: is })[what]
+      expect(says(false)).toBe(false)
+      expect(says(true)).toBe(true)
+    },
+  )
 })
 
 describe('played list', () => {

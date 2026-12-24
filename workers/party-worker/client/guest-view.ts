@@ -105,10 +105,11 @@ export function onPartyClick(event: Event): void {
 
 // ── On stage ─────────────────────────────────────────────────
 
-/** Pause shows once the TV plays: before its OK press there is nothing to pause. */
+/** Pause shows once the TV plays: before its OK press, or while its page is in
+ * the background, there is nothing to pause. */
 function playbackButtons(state: PublicState, current: PublicItem): string {
   let pause = ''
-  if (!state.tvOnline || state.tvReady) {
+  if (!state.tvOnline || (state.tvReady && !state.tvBehind)) {
     pause = state.paused
       ? '<button type="button" data-act="resume">Resume</button>'
       : '<button type="button" data-act="pause">Pause</button>'
@@ -117,10 +118,21 @@ function playbackButtons(state: PublicState, current: PublicItem): string {
   return `<div class="actions">${pause}<button type="button" data-act="skip">${skip}</button></div>`
 }
 
-function nowLabel(mine: boolean, waiting: boolean, paused: boolean): string {
-  if (waiting) return mine ? 'You’re up first' : 'Up first'
-  if (paused) return 'Paused'
+function nowLabel(state: PublicState, mine: boolean): string {
+  if (state.tvOnline && !state.tvReady)
+    return mine ? 'You’re up first' : 'Up first'
+  if (state.paused) return 'Paused'
+  if (state.tvBehind) return mine ? 'You’re up' : 'Up now'
   return mine ? 'You’re on' : 'Now singing'
+}
+
+/** Why the song on stage doesn't play, when that is up to the TV. A TV that is
+ * away keeps its last label; the pill says it is offline. */
+function nowHint(state: PublicState): string {
+  if (!state.tvOnline) return ''
+  // Until someone presses OK on the TV, the first song only waits there.
+  if (!state.tvReady) return 'Waiting for OK on the TV'
+  return state.tvBehind ? 'The TV page is in the background' : ''
 }
 
 function renderNow(state: PublicState): void {
@@ -136,22 +148,18 @@ function renderNow(state: PublicState): void {
     return
   }
   const mine = isMine(current)
-  // Until someone presses OK on the TV, the first song only waits there.
-  // A TV that is away keeps its last label; the pill says it is offline.
-  const waiting = state.tvOnline && !state.tvReady
-  const still = waiting || state.paused
+  const why = nowHint(state)
+  const still = why !== '' || state.paused
   now.className = `card now${mine ? ' is-mine' : ''}${still ? ' is-paused' : ''}`
   const eq = still
     ? ''
     : '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>'
-  const hint = waiting
-    ? '<div class="now-hint">Waiting for OK on the TV</div>'
-    : ''
+  const hint = why === '' ? '' : `<div class="now-hint">${why}</div>`
   // The singer may pause or skip their own song, a host any.
   const buttons = mine || isHost() ? playbackButtons(state, current) : ''
   setHtml(
     'now',
-    `<div class="now-kicker">${eq}${nowLabel(mine, waiting, state.paused)}</div>` +
+    `<div class="now-kicker">${eq}${nowLabel(state, mine)}</div>` +
       `<div class="now-title">${escapeHtml(displayTitle(current.title))}</div>` +
       `<div class="now-who">${mine ? 'You' : escapeHtml(current.guestName)}</div>${hint}${state.tvOnline ? micHtml(current) : ''}${buttons}`,
   )

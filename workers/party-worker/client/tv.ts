@@ -70,7 +70,9 @@ let hasMoved = false
 /** Somebody wants it back here, and the room has yet to answer. */
 let comesBack = false
 /** This page is behind another one, as far as the browser said. */
-let isBehind = false
+let isBehind = document.visibilityState === 'hidden'
+/** It paused the party because of that, and lets it go on afterwards. */
+let holdsPause = false
 
 /** The song a player has, once its intro is over. */
 let loadedId: string | null = null
@@ -236,6 +238,7 @@ function onOpen(): void {
     tvToken,
     page: PAGE,
     ready: started,
+    behind: isBehind,
     receives: receiver.receives,
     songIds: receiver.songIds(),
   })
@@ -263,6 +266,7 @@ function onMessage(message: ServerMessage): void {
   hasMoved = false
   comesBack = false
   party = message.s
+  letGoOn()
   receiver.follow(party)
   voice.follow(currentItem())
   takeNotice()
@@ -329,7 +333,9 @@ function follow(): void {
     stopIntro()
     unload()
   } else if (loadedId === current.id) {
-    if (isPaused() !== lastPaused) command(isPaused() ? 'pause' : 'play')
+    // A phone's Resume starts nothing that nobody sees.
+    if (isBehind && !isPaused()) holdsPause = askPaused(true)
+    else if (isPaused() !== lastPaused) command(isPaused() ? 'pause' : 'play')
   } else {
     unload()
     if (introId !== current.id) startIntro(current)
@@ -529,8 +535,6 @@ function onOk(): void {
   else if (now === 'score') clearScore()
   else if (now === 'intro') {
     if (isPaused()) askPaused(false)
-    // Whoever presses OK sees this page.
-    isBehind = false
     introEndsAt = 0
     tickIntro()
   } else if (stuck) {
@@ -633,6 +637,11 @@ function onAction(action: RemoteAction): boolean {
 
 /** The buttons come back with any press, and step aside again after it. */
 function onTouch(): void {
+  // Whoever presses something sees this page, whatever the browser says.
+  if (isBehind) {
+    isBehind = false
+    tellBehind()
+  }
   const wereAway = Date.now() >= controlsUntil
   controlsUntil = Date.now() + CONTROLS_MS
   window.clearTimeout(controlsTimer)
@@ -676,19 +685,34 @@ function onPopState(): void {
   setWide(false)
 }
 
+/** The phones say it when nobody can see this page. */
+function tellBehind(): void {
+  connection?.send({ t: 'behind', is: isBehind })
+}
+
+/** In front again, the party goes on, unless somebody had paused it before. */
+function letGoOn(): void {
+  if (!holdsPause || isBehind || !online) return
+  holdsPause = false
+  askPaused(false)
+}
+
 /** YouTube's terms allow no play nobody can see: a hidden TV page pauses the
- * party, and the host resumes it. A song called up meanwhile waits. */
+ * party until it's in front again. A song called up meanwhile waits. */
 function onVisibility(): void {
   probe(`page ${document.visibilityState}`)
   isBehind = document.visibilityState === 'hidden'
   if (isBehind) {
     // Whoever leaves this tab before the room has answered wants another one.
     comesBack = false
-    if (!isPaused()) askPaused(true)
-    return
+    if (!isPaused()) holdsPause = askPaused(true)
+  } else {
+    letGoOn()
+    countAnew()
+    if (started && keepAwakeWanted) holdScreen()
   }
-  countAnew()
-  if (started && keepAwakeWanted) holdScreen()
+  // Last, so that no word from the room still has the old pause in it.
+  tellBehind()
 }
 
 // ── Page ─────────────────────────────────────────────────────

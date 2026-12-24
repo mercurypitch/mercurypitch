@@ -170,7 +170,7 @@ async function throughTheQueue(browser, name, how) {
 
 /** The TV's page is behind another one when a song is called up. */
 async function behind(browser) {
-  const { tv, plays, start, skip } = await evening(browser, 'Eva', {
+  const { tv, ana, plays, start } = await evening(browser, 'Eva', {
     videoFirst: true,
     blocked: false,
   })
@@ -184,8 +184,54 @@ async function behind(browser) {
     }, state)
   await start()
   await turn('hidden')
-  await skip()
+  /** True, or what stands on the phone's stage card instead. */
+  const phoneSays = (words) =>
+    ana
+      .waitForFunction(
+        (source) =>
+          new RegExp(source).test(
+            document
+              .getElementById('now')
+              .innerText.replace(/\s+/g, ' ')
+              .trim(),
+          ),
+        words.source,
+        { timeout: 5000 },
+      )
+      .then(
+        () => true,
+        () => text(ana, 'now'),
+      )
+  const shot = async (name) => {
+    if (OUT) await ana.screenshot({ path: `${OUT}/next-song-${name}.png` })
+  }
+  const stopped = /^Paused .* You The TV page is in the background Skip$/
+  const paused = await phoneSays(stopped)
+  check(
+    'the phone says why the video stopped, and offers no Resume',
+    paused === true,
+    paused,
+  )
+  await shot('5-phone-background')
+  // An older page of the phone may still offer it.
+  await ana.evaluate(() => window.socket.send('{"t":"resume"}'))
+  await tv.waitForTimeout(1500)
+  const still = await phoneSays(stopped)
+  check('and nothing starts there if it is pressed', still === true, still)
+  await turn('visible')
+  const goesOn = await phoneSays(/^You’re on .* You Pause Skip$/)
+  check('in front again, the video goes on by itself', goesOn === true, goesOn)
+
+  await turn('hidden')
+  // From the phone: whoever has the remote in hand sees the page.
+  await ana.click('#now [data-act="skip"]')
+  await ana.click('#now [data-act="skip"]')
   await waitScreen(tv, 'intro')
+  const upNow = await phoneSays(
+    /^You’re up Harbour You The TV page is in the background .*Skip$/,
+  )
+  check('the phone says that its song waits, and why', upNow === true, upNow)
+  await shot('6-phone-waits')
   await tv.waitForTimeout(7500)
   const screen = await tv.evaluate(() => document.body.className)
   check(
@@ -196,6 +242,14 @@ async function behind(browser) {
   await turn('visible')
   const isOn = await plays('Harbour')
   check('and starts once the page is in front', isOn === true, { isOn })
+
+  // A browser that calls the page hidden while somebody uses the remote.
+  await turn('hidden')
+  await phoneSays(/^Paused Harbour You The TV page is in the background/)
+  await tv.keyboard.press('Enter')
+  await tv.waitForTimeout(1500)
+  const again = await phoneSays(/^You’re on Harbour You .*Pause Skip$/)
+  check('whoever presses OK there sees the page', again === true, again)
 }
 
 /** The phone can't reach the TV. */
