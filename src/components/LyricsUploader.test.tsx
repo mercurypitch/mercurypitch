@@ -88,3 +88,55 @@ for (const words of WORDS) {
     })
   })
 }
+
+describe('why it could not be used', () => {
+  const seen = vi.fn()
+  beforeEach(() => {
+    seen.mockClear()
+    // jsdom has no scrollIntoView: here is one that says who was shown.
+    Object.defineProperty(Element.prototype, 'scrollIntoView', {
+      configurable: true,
+      value(this: Element, options: ScrollIntoViewOptions) {
+        seen(this.textContent, options)
+      },
+    })
+  })
+  afterEach(() => {
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+  })
+
+  it('comes into view each time, and is said', () => {
+    const { container } = render(() => <LyricsUploader onUpload={vi.fn()} />)
+    const input = container.querySelector('input[type="file"]')
+    if (input === null) throw new Error('no file input')
+    const chooseWrong = (): void => {
+      fireEvent.change(input, {
+        target: { files: [new File(['words'], 'words.pdf')] },
+      })
+    }
+
+    chooseWrong()
+    chooseWrong()
+
+    expect(seen.mock.calls).toEqual([
+      [WORDS[0].wrongType, { block: 'nearest' }],
+      [WORDS[0].wrongType, { block: 'nearest' }],
+    ])
+    expect(screen.getByRole('alert').textContent).toBe(WORDS[0].wrongType)
+  })
+
+  it('comes into view again when the clipboard refuses twice', async () => {
+    render(() => <LyricsUploader onUpload={vi.fn()} />)
+    fireEvent.click(screen.getByTitle('Paste lyrics'))
+    const read = await screen.findByTitle('Read from clipboard')
+
+    fireEvent.click(read)
+    await waitFor(() => expect(seen).toHaveBeenCalledTimes(1))
+    fireEvent.click(read)
+    await waitFor(() => expect(seen).toHaveBeenCalledTimes(2))
+
+    expect(seen).toHaveBeenLastCalledWith(WORDS[0].noClipboard, {
+      block: 'nearest',
+    })
+  })
+})

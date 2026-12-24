@@ -453,10 +453,19 @@
   width: 100%;
   max-width: 30rem;
   margin: 0 auto;
+  /* Scrolled to its end, its last line stands above the sing pill, which
+     lies over the last 46 px of the column. */
+  padding-bottom: 24px;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   text-align: left;
+}
+
+/* Why a file or a paste could not be used scrolls into view: with the room
+   under it, so not behind the pill. */
+.finder :global(.lu-error) {
+  scroll-margin-bottom: 44px;
 }
 
 .finderHead {
@@ -1411,6 +1420,10 @@
     height: 22vh;
   }
 
+  .hosted .finder {
+    padding-bottom: 0;
+  }
+
   /* Cued, the shell's rail is up and runs along the bottom under both
      columns: the lyrics column stops above it, so the line being read is
      never under the rail (review V3). During a song the rail steps aside
@@ -1524,6 +1537,10 @@
 
 .stage.sideways .noLyrics {
   padding: 4px 0;
+}
+
+.stage.sideways .finder {
+  padding-bottom: 0;
 }
 
 .stage.sideways .line {
