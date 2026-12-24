@@ -16,6 +16,12 @@ transit or rest on our servers**. That constraint is already encoded in
 `src/db/adapters/hybrid-adapter.ts`: _"Audio data is huge and never syncs to the
 cloud by design."_
 
+One exception, decided by maff on 24 Dec 2026: at a karaoke party, a guest's
+song may take Cloudflare's relay to the TV when the two find no direct way
+(`docs/plans/karaoke-party.md`). The phone and the TV encrypt it for each other,
+one song at a time. Sync between a person's own devices keeps to the rule and
+refuses a relay.
+
 This plan covers making the phone copy of a library appear with as little
 friction as possible, under that constraint, in a way that survives the
 Capacitor wrap planned in [mobile-native/](mobile-native/README.md).

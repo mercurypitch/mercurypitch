@@ -19,7 +19,7 @@
 
 - **YouTube Developer Policies III.F.3:** an app "must not charge users to watch content in an embedded YouTube player". So playing YouTube songs stays free, and anything we charge for must be our own: MercuryPitch songs, the stage, scoring, separation.
 - **Nothing in front of the YouTube player** (its required minimum functionality). The policies also bar separating or modifying its audio; that part was seen in a summary of the policy, not checked against the page. Lyrics, key change and vocal removal therefore need our own player and the guest's own copy of the song.
-- **Song audio never transits or rests on our servers** (`docs/plans/device-sync.md:15`). Phone to TV goes direct and relays are refused, so a guest on mobile data can send a song only when a direct route forms.
+- **Song audio never transits or rests on our servers** (`docs/plans/device-sync.md:15`). Phone to TV goes direct and relays are refused, so a guest on mobile data can send a song only when a direct route forms. (Changed on 24 Dec: at a party, one song at a time may take Cloudflare's relay, encrypted.)
 - **Samsung:** a public seller "can launch TV application services only in the United States". Anywhere else needs a partner contract.
 
 ## Ranked next steps

@@ -43,6 +43,20 @@ test('the dev party has every binding the worker reads', () => {
   assert.deepEqual(dev.migrations, party.migrations)
 })
 
+test('the relay is lent by Jam’s dev worker, which exports it', () => {
+  const jam = wranglerConfig('jam-worker')
+  const [relay, ...others] = dev.services
+  assert.deepEqual(others, [])
+  assert.equal(relay.binding, 'RELAY')
+  assert.equal(relay.service, jam.env.dev.name)
+  assert.match(
+    read('workers/jam-worker/src/index.ts'),
+    new RegExp(`^export \\{[^}]*\\b${relay.entrypoint}\\b`, 'm'),
+  )
+  // A home network has no such worker, and needs none.
+  assert.equal(party.services, undefined)
+})
+
 test('no two rate limits share a counter', () => {
   const limitsOf = (config) =>
     [config, ...Object.values(config.env ?? {})].flatMap(
@@ -85,7 +99,12 @@ test('the dev logs keep no address, which can hold a host key', () => {
 test('a merge deploys the newest main to dev, one run at a time', () => {
   const workflow = parse(read('.github/workflows/deploy-party.yml'))
   assert.equal(workflow.concurrency['cancel-in-progress'], false)
-  const { steps } = workflow.jobs['deploy-party-worker']
+  // The relay's entrypoint has to be there before a binding to it.
+  const jam = workflow.jobs['deploy-jam-worker']
+  assert.equal(jam.uses, './.github/workflows/deploy-jam.yml')
+  assert.equal(jam.with.environment, 'dev')
+  const { needs, steps } = workflow.jobs['deploy-party-worker']
+  assert.equal(needs, 'deploy-jam-worker')
   const step = (name) => steps.find((each) => each.name === name)
   assert.match(step('Checkout code').with.ref, /'push' && 'main'/)
   assert.equal(step('Deploy worker').with.command, 'deploy --env dev')

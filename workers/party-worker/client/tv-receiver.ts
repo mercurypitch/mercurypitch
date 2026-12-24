@@ -3,13 +3,14 @@
 // ============================================================
 //
 // One song at a time (whose phone is next: tv-turns.ts). The TV asks (`want`),
-// the phone offers a connection, and the song comes over it. Songs stay in this
-// page's memory only; a reloaded TV asks for them again.
+// the phone offers a connection, and the song comes over it. When the two can't
+// reach each other, the TV asks once more, for the relay (song-link.ts). Songs
+// stay in this page's memory only; a reloaded TV asks for them again.
 
-import type { ClientMessage, PublicItem, PublicState } from '../src/protocol'
+import type { ClientMessage, IceServer, PublicItem, PublicState, } from '../src/protocol'
 import { PARTY_LIMITS } from '../src/protocol'
 import type { SongHeader, Trouble } from './song-link'
-import { answerTo, FULL, GOT_IT, openLink, troubleBetween, waysOf, } from './song-link'
+import { answerTo, FULL, GOT_IT, isRelayed, openLink, troubleBetween, waysOf, } from './song-link'
 import { createTurns } from './tv-turns'
 
 /** Sound kept for songs that wait or played: about 16 of four minutes. */
@@ -17,6 +18,8 @@ const MAX_KEPT_BYTES = 96 * 1024 * 1024
 const MAX_STAGE_BYTES = 4 * 1024 * 1024
 /** From asking a phone to its first byte. */
 const CONNECT_MS = 15000
+/** So long the direct way gets, once both sides know where the other is. */
+const DIRECT_MS = 6000
 /** A try hangs that hasn't got a step further for this long. Either side may
  * look for its addresses for 2.5 seconds (song-link.ts). */
 const HANGS_MS = 4000
@@ -51,6 +54,8 @@ export interface SongReceiver {
   /** Null once this page has no party any more. */
   follow(party: PublicState | null): void
   onSignal(itemId: string, sdp: string): void
+  /** The relay it asked for, or null when there is none. */
+  onRelay(itemId: string, relay: IceServer[] | null): void
   /** The singer wants another go at a song that didn't come. */
   onRetry(itemId: string): void
   /** Someone at the TV wants another go at the song they see there. */
@@ -66,6 +71,8 @@ interface Incoming {
   /** When it last got a step further. */
   steppedAt: number
   link: RTCPeerConnection | null
+  /** Set once the two may meet over it. */
+  relay: IceServer[] | null
   header: SongHeader | null
   parts: ArrayBuffer[]
   received: number
@@ -103,6 +110,9 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
   /** Why the last try failed: by song, or by guest when the phone couldn't be
    * reached, which goes for all its songs. */
   let troubles: Record<string, Trouble | undefined> = {}
+  /** The phones whose last song needed the relay. Their next one starts there,
+   * and still takes the direct way if there is one by then. */
+  const needsRelay: Record<string, boolean | undefined> = {}
   /** The bytes of songs there was no room for, by fingerprint. */
   const tooBig: Record<string, number> = {}
   /** The phones that had left when the room last said. */
@@ -135,6 +145,7 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
       songId: item.media.id,
       steppedAt: Date.now(),
       link: null,
+      relay: null,
       header: null,
       parts: [],
       received: 0,
@@ -144,7 +155,14 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
     }
     incoming = asking
     expect(asking, CONNECT_MS)
-    events.send({ t: 'want', itemId: item.id })
+    if (needsRelay[item.guestId] === true) askRelay(asking)
+    else events.send({ t: 'want', itemId: item.id })
+  }
+
+  function askRelay(from: Incoming): void {
+    if (incoming !== from || from.header !== null) return
+    needsRelay[from.guestId] = true
+    events.send({ t: 'want', itemId: from.itemId, relay: true })
   }
 
   /** The next sign of life has to come within this time. */
@@ -190,6 +208,7 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
     if (incoming !== from) return
     letGo(from)
     if (from.link !== null) from.link.close()
+    delete needsRelay[from.guestId]
     delete troubles[from.itemId]
     const isSong = from.trouble === 'broken'
     troubles[isSong ? from.itemId : from.guestId] = from.trouble
@@ -216,6 +235,15 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
       if (total <= MAX_KEPT_BYTES || isWanted(entry)) return true
       total -= entry.song.audio.size
       return false
+    })
+  }
+
+  /** Which way the song came, for the log and for this phone's next one. */
+  function noteWay(from: Incoming, link: RTCPeerConnection, bytes: number) {
+    void isRelayed(link).then((isOver) => {
+      needsRelay[from.guestId] = isOver
+      const way = isOver ? ' over the relay' : ''
+      events.onNote(`phone song here: ${bytes} bytes${way}`)
     })
   }
 
@@ -281,9 +309,9 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
         if (incoming !== from) return
         const audio = whole.slice(stageBytes, whole.size, mime)
         kept.push({ id: from.songId, song: { stage, audio } })
+        if (from.link !== null) noteWay(from, from.link, whole.size)
         goodbye(from, channel, GOT_IT)
         delete troubles[from.itemId]
-        events.onNote(`phone song here: ${whole.size} bytes`)
         events.send({ t: 'have', songIds: songIds() })
         events.onChange()
         askNext()
@@ -333,15 +361,20 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
     onSignal(itemId, sdp) {
       const from = incoming
       if (from === null || from.itemId !== itemId || from.link !== null) return
-      const link = openLink()
+      const link = openLink(from.relay)
       from.link = link
       from.trouble = 'unreached'
       from.steppedAt = Date.now()
       link.ondatachannel = (event) => {
         const { channel } = event
         channel.binaryType = 'arraybuffer'
-        channel.onmessage = (message) => onData(from, channel, message.data)
-        channel.onclose = () => fail(from, 'the phone hung up')
+        // Nothing counts any more once the relay has taken this link's place.
+        channel.onmessage = (message) => {
+          if (from.link === link) onData(from, channel, message.data)
+        }
+        channel.onclose = () => {
+          if (from.link === link) fail(from, 'the phone hung up')
+        }
       }
       answerTo(link, sdp)
         .then((mine) => {
@@ -350,8 +383,29 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
           from.ways = `phone ${waysOf(sdp)}, TV ${waysOf(mine)}`
           from.steppedAt = Date.now()
           events.send({ t: 'signal', itemId, sdp: mine })
+          if (from.relay === null)
+            window.setTimeout(() => askRelay(from), DIRECT_MS)
         })
         .catch((error: unknown) => fail(from, String(error)))
+    },
+    onRelay(itemId, relay) {
+      const from = incoming
+      if (from === null || from.itemId !== itemId) return
+      if (relay === null) {
+        delete needsRelay[from.guestId]
+        // A direct try that is on goes on.
+        if (from.link === null) events.send({ t: 'want', itemId })
+        return
+      }
+      // The phone has it too and begins anew, whatever came by now.
+      if (from.link !== null) from.link.close()
+      from.link = null
+      from.header = null
+      from.parts = []
+      from.received = 0
+      from.relay = relay
+      from.steppedAt = Date.now()
+      expect(from, CONNECT_MS)
     },
     onRetry(itemId) {
       forgive(itemId)

@@ -5,7 +5,7 @@
 // Reading a MercuryPitch song takes the app's own code, so it is a script of
 // its own (stage/phone-songs.ts), loaded when someone picks a song.
 
-import type { PhoneSongInfo } from '../src/protocol'
+import type { IceServer, PhoneSongInfo } from '../src/protocol'
 import type { Trouble } from './song-link'
 
 /** Why a file can't be sung: it is no MercuryPitch song, or holds no backing track. */
@@ -60,7 +60,11 @@ export interface PhoneSongsModule {
   take(songId: string, onProgress: (ratio: number) => void): Promise<OpenedSong>
   songIds(): string[]
   /** Sends a song it has kept, or null for one it hasn't. */
-  send(songId: string, events: SendingEvents): Sending | null
+  send(
+    songId: string,
+    events: SendingEvents,
+    relay: IceServer[] | null,
+  ): Sending | null
 }
 
 declare global {

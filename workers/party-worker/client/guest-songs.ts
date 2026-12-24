@@ -2,7 +2,7 @@
 // Party phone songs — the songs on this phone, and their way to the TV
 // ============================================================
 
-import type { PhoneSongInfo, PublicItem } from '../src/protocol'
+import type { IceServer, PhoneSongInfo, PublicItem } from '../src/protocol'
 import { loadScript, store } from './common'
 import { hidesTvPage, isMine, phone } from './guest-state'
 import type { LibrarySong, OpenedSong, PhoneSongsModule, Sending, } from './phone-songs-api'
@@ -240,8 +240,13 @@ export function sendAgain(): void {
   waiting.forEach((item) => retry(item.id))
 }
 
-/** The TV is ready for this song. */
-export function onWant(itemId: string, songId: string): void {
+/** The TV is ready for this song. With a relay, the direct way came to
+ * nothing. */
+export function onWant(
+  itemId: string,
+  songId: string,
+  relay: IceServer[] | null = null,
+): void {
   if (songs === null) return
   if (sending !== null) sending.link.stop()
   sending = null
@@ -249,25 +254,29 @@ export function onWant(itemId: string, songId: string): void {
     if (sending !== null && sending.itemId === itemId) sending = null
     onChange()
   }
-  const link = songs.send(songId, {
-    onSignal: (sdp) => phone.send({ t: 'signal', itemId, sdp }),
-    onProgress: (ratio) => {
-      trips[itemId] = { state: 'sending', ratio }
-      onChange()
+  const link = songs.send(
+    songId,
+    {
+      onSignal: (sdp) => phone.send({ t: 'signal', itemId, sdp }),
+      onProgress: (ratio) => {
+        trips[itemId] = { state: 'sending', ratio }
+        onChange()
+      },
+      onDone: () => {
+        delete trips[itemId]
+        over()
+      },
+      onFailed: (trouble) => {
+        trips[itemId] = { state: 'failed', trouble }
+        over()
+      },
+      onFull: () => {
+        trips[itemId] = { state: 'full' }
+        over()
+      },
     },
-    onDone: () => {
-      delete trips[itemId]
-      over()
-    },
-    onFailed: (trouble) => {
-      trips[itemId] = { state: 'failed', trouble }
-      over()
-    },
-    onFull: () => {
-      trips[itemId] = { state: 'full' }
-      over()
-    },
-  })
+    relay,
+  )
   if (link === null) return
   sending = { itemId, link }
   // After a failure that stays up while the TV tries again, until it works.

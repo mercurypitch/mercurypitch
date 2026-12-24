@@ -2,6 +2,15 @@
 // Party worker bindings — what wrangler.jsonc hands the worker
 // ============================================================
 
+import type { IceServer } from './protocol'
+
+/** The Jam worker's RelayAccess (workers/jam-worker/src/relay-access.ts). */
+export interface RelayLender {
+  /** The way over Cloudflare's relay for so many seconds, or null when there
+   * is none to lend. */
+  lend(user: string, ttlSeconds: number): Promise<IceServer[] | null>
+}
+
 export interface PartyEnv {
   PARTY_ROOM: DurableObjectNamespace
   ASSETS: Fetcher
@@ -9,6 +18,10 @@ export interface PartyEnv {
   PARTY_CREATE_LIMIT: RateLimit
   /** Code lookups and sockets from one address. */
   PARTY_JOIN_LIMIT: RateLimit
+  /** Songs that go over the relay, from all parties together. */
+  PARTY_RELAY_LIMIT: RateLimit
+  /** For songs that find no direct way. Absent on a home network. */
+  RELAY?: RelayLender
   /** The app's server, where a signed-in guest's phone asks for the key to
    * their own Drive. Only of use on the app's own address. */
   APP_API: string

@@ -9,6 +9,8 @@ const TRY = 18_000
 const SIX_TRIES = 6 * TRY - 3_000
 const REST = 20_000
 
+const RELAY = [{ urls: ['turn:relay.test'], username: 'u', credential: 'c' }]
+
 /** What a device says of itself: how the internet sees it. The addresses are
  * from the ranges kept for documentation. */
 function offerFrom(address: string): string {
@@ -18,6 +20,8 @@ function offerFrom(address: string): string {
 /** The TV's side of a connection, and the channel the phone opened on it. */
 class FakeLink {
   static last: FakeLink | null = null
+  /** Whether the two find a direct way. */
+  static isDirect = true
   iceGatheringState = 'complete'
   localDescription = { sdp: offerFrom('192.0.2.7') }
   closed = false
@@ -33,16 +37,27 @@ class FakeLink {
       this.sent.push(data)
     },
   }
-  constructor() {
+  readonly isOverRelay: boolean
+  constructor({ iceServers }: RTCConfiguration) {
     FakeLink.last = this
+    this.isOverRelay = !FakeLink.isDirect && iceServers === RELAY
   }
   addEventListener(): void {}
   removeEventListener(): void {}
   setRemoteDescription = async (): Promise<void> => undefined
   createAnswer = async (): Promise<object> => ({})
   setLocalDescription = async (): Promise<void> => {
-    this.ondatachannel?.({ channel: this.channel })
+    if (FakeLink.isDirect || this.isOverRelay)
+      this.ondatachannel?.({ channel: this.channel })
   }
+  /** The pair of addresses that carries the song. */
+  getStats = async (): Promise<Map<string, object>> =>
+    new Map<string, object>([
+      ['t', { type: 'transport', selectedCandidatePairId: 'pair' }],
+      ['pair', { localCandidateId: 'mine', remoteCandidateId: 'theirs' }],
+      ['mine', { candidateType: this.isOverRelay ? 'relay' : 'host' }],
+      ['theirs', { candidateType: 'prflx' }],
+    ])
   close(): void {
     this.closed = true
   }
@@ -68,19 +83,21 @@ const party = (...queue: PublicItem[]): PublicState =>
 
 function setUp() {
   const sent: ClientMessage[] = []
+  const notes: string[] = []
   const receiver = createReceiver({
     send: (message) => sent.push(message),
     onChange: () => undefined,
-    onNote: () => undefined,
+    onNote: (note) => notes.push(note),
   })
-  /** The songs it asked phones for, in order. */
+  /** The songs it asked phones for, in order, without the relay for them. */
   const wanted = (): string[] => {
     const ids: string[] = []
     for (const message of sent)
-      if (message.t === 'want') ids.push(message.itemId)
+      if (message.t === 'want' && message.relay === undefined)
+        ids.push(message.itemId)
     return ids
   }
-  return { receiver, sent, wanted }
+  return { receiver, sent, notes, wanted }
 }
 
 /** The phone connects and sends a song of `audio` bytes. */
@@ -120,6 +137,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   vi.stubGlobal('window', globalThis)
   vi.stubGlobal('RTCPeerConnection', FakeLink)
+  FakeLink.isDirect = true
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -266,7 +284,7 @@ describe('the TV’s receiver', () => {
   })
 
   it('gives a slow phone all its time the second time, however often someone asks', async () => {
-    const { receiver, wanted } = setUp()
+    const { receiver, sent, wanted } = setUp()
     receiver.follow(party(item('a')))
     const pressFor = async (seconds: number): Promise<void> => {
       for (let n = 0; n < seconds; n += 1) {
@@ -285,7 +303,10 @@ describe('the TV’s receiver', () => {
     expect(wanted()).toHaveLength(2)
     // Its singer knows more than whoever presses OK: there is a way now.
     receiver.onRetry('a')
-    expect(wanted()).toHaveLength(3)
+    const asked = sent.filter((message) => message.t === 'want')
+    // The third one was for the relay, and so is this.
+    expect(asked).toHaveLength(4)
+    expect(asked[3]).toEqual({ t: 'want', itemId: 'a', relay: true })
   })
 
   it('knows that a phone it can’t reach has no way for its other songs either', async () => {
@@ -467,5 +488,181 @@ describe('the TV’s receiver', () => {
     expect(link.closed).toBe(true)
     await vi.advanceTimersByTimeAsync(3 * TRY)
     expect(wanted()).toEqual(['a'])
+  })
+})
+
+describe('a phone the TV finds no direct way to', () => {
+  /** The phone has answered, and nothing connects for a while. */
+  async function stuck() {
+    FakeLink.isDirect = false
+    const all = setUp()
+    const { receiver, sent } = all
+    receiver.follow(party(item('a'), item('b')))
+    receiver.onSignal('a', offerFrom('198.51.100.9'))
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(sent.filter((message) => message.t === 'want')).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(sent[sent.length - 1]).toEqual({
+      t: 'want',
+      itemId: 'a',
+      relay: true,
+    })
+    return all
+  }
+
+  it('gets the relay soon, and for its next song at once', async () => {
+    const { receiver, sent, notes } = await stuck()
+    const direct = FakeLink.last
+    // Of a song it no longer asks for.
+    receiver.onRelay('b', RELAY)
+    expect(direct?.closed).toBe(false)
+    receiver.onRelay('a', RELAY)
+    expect(direct?.closed).toBe(true)
+    expect(receiver.trouble(item('a'))).toBeNull()
+    const { link, rest } = await sendSong(receiver, 'a')
+    expect(link.isOverRelay).toBe(true)
+    await rest()
+    expect(receiver.progress(item('a'))).toBe(1)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(sent[sent.length - 1]).toEqual({
+      t: 'want',
+      itemId: 'b',
+      relay: true,
+    })
+    receiver.onRelay('b', RELAY)
+    await (await sendSong(receiver, 'b')).rest()
+    expect(receiver.progress(item('b'))).toBe(1)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(notes).toEqual(
+      Array(2).fill('phone song here: 25 bytes over the relay'),
+    )
+  })
+
+  it('goes back to the direct way when there is one again', async () => {
+    const { receiver, sent, notes } = await stuck()
+    receiver.follow(party(item('a'), item('b'), item('c')))
+    receiver.onRelay('a', RELAY)
+    FakeLink.isDirect = true
+    await (await sendSong(receiver, 'a')).rest()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(notes).toEqual(['phone song here: 25 bytes'])
+    receiver.onRelay('b', RELAY)
+    await (await sendSong(receiver, 'b')).rest()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(sent[sent.length - 1]).toEqual({ t: 'want', itemId: 'c' })
+  })
+
+  it('starts from the direct way after a failure over the relay', async () => {
+    const { receiver, sent } = await stuck()
+    receiver.onRelay('a', RELAY)
+    await (await sendSong(receiver, 'a')).rest()
+    receiver.onRelay('b', RELAY)
+    await vi.advanceTimersByTimeAsync(TRY)
+    expect(sent[sent.length - 1]).toEqual({ t: 'want', itemId: 'b' })
+  })
+
+  it('gets the full time again once the relay is there', async () => {
+    const { receiver } = await stuck()
+    await vi.advanceTimersByTimeAsync(8_000)
+    receiver.onRelay('a', RELAY)
+    await vi.advanceTimersByTimeAsync(14_000)
+    expect(receiver.trouble(item('a'))).toBeNull()
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(receiver.trouble(item('a'))).not.toBeNull()
+  })
+
+  it('is left alone while its song comes the direct way, or once it is gone', async () => {
+    const { receiver, sent } = setUp()
+    const relays = () => sent.filter((message) => 'relay' in message)
+    receiver.follow(party(item('a'), item('b')))
+    const { rest } = await sendSong(receiver, 'a')
+    await vi.advanceTimersByTimeAsync(7_000)
+    expect(relays()).toEqual([])
+    await rest()
+    FakeLink.isDirect = false
+    receiver.onSignal('b', offerFrom('198.51.100.9'))
+    await vi.advanceTimersByTimeAsync(3_000)
+    receiver.follow(party(item('c', ben)))
+    await vi.advanceTimersByTimeAsync(4_000)
+    expect(relays()).toEqual([])
+  })
+
+  it('keeps to the direct way where there is no relay', async () => {
+    const { receiver, wanted } = await stuck()
+    const direct = FakeLink.last
+    receiver.onRelay('a', null)
+    expect(direct?.closed).toBe(false)
+    expect(FakeLink.last).toBe(direct)
+    await vi.advanceTimersByTimeAsync(9_000)
+    expect(direct?.closed).toBe(true)
+    expect(receiver.trouble(item('a'))).toBe('apart')
+    expect(wanted()).toEqual(['a'])
+  })
+
+  it('is asked the plain way once the relay is gone', async () => {
+    const { receiver, sent } = await stuck()
+    receiver.onRelay('a', RELAY)
+    await (await sendSong(receiver, 'a')).rest()
+    await vi.advanceTimersByTimeAsync(0)
+    receiver.onRelay('b', null)
+    expect(sent[sent.length - 1]).toEqual({ t: 'want', itemId: 'b' })
+    FakeLink.isDirect = true
+    await (await sendSong(receiver, 'b')).rest()
+    expect(receiver.progress(item('b'))).toBe(1)
+  })
+
+  it('is told what is wrong when the relay doesn’t help either', async () => {
+    const { receiver, sent } = await stuck()
+    receiver.onRelay('a', RELAY)
+    // Not even its new offer comes through.
+    await vi.advanceTimersByTimeAsync(15_000)
+    expect(receiver.trouble(item('a'))).toBe('apart')
+    await vi.advanceTimersByTimeAsync(3_000)
+    // From the start again: the phone may have found the Wi-Fi.
+    expect(sent[sent.length - 1]).toEqual({ t: 'want', itemId: 'a' })
+  })
+
+  it('goes over to the relay though the direct way opens just then', async () => {
+    const { receiver } = await stuck()
+    const direct = FakeLink.last
+    direct?.ondatachannel?.({ channel: direct.channel })
+    receiver.onRelay('a', RELAY)
+    // The channel that opened a moment ago reports its end.
+    direct?.channel.onclose?.()
+    expect(receiver.trouble(item('a'))).toBeNull()
+    await (await sendSong(receiver, 'a')).rest()
+    expect(receiver.progress(item('a'))).toBe(1)
+  })
+
+  it('begins anew when the relay comes just after the direct way opened', async () => {
+    const { receiver } = await stuck()
+    const direct = FakeLink.last
+    direct?.ondatachannel?.({ channel: direct.channel })
+    const header = { songId: 'song-a', stageBytes: 15, audioBytes: 10 }
+    const half = new Uint8Array(20).buffer
+    direct?.channel.onmessage({
+      data: JSON.stringify({ ...header, mime: 'audio/mp4' }),
+    })
+    direct?.channel.onmessage({ data: half })
+    expect(receiver.progress(item('a'))).toBeCloseTo(20 / 25)
+    // The phone was asked again too, and hangs up the first link.
+    receiver.onRelay('a', RELAY)
+    expect(direct?.closed).toBe(true)
+    expect(receiver.progress(item('a'))).toBe(0)
+    // One that was on its way counts no more.
+    direct?.channel.onmessage({ data: half })
+    direct?.channel.onclose?.()
+    expect(receiver.progress(item('a'))).toBe(0)
+    await (await sendSong(receiver, 'a')).rest()
+    expect(receiver.progress(item('a'))).toBe(1)
+    expect(receiver.song('song-a')?.audio.size).toBe(10)
+  })
+
+  it('is not asked over the relay while it says nothing at all', async () => {
+    const { receiver, sent } = setUp()
+    receiver.follow(party(item('a')))
+    await vi.advanceTimersByTimeAsync(3 * TRY)
+    expect(sent.every((message) => !('relay' in message))).toBe(true)
+    expect(receiver.trouble(item('a'))).toBe('quiet')
   })
 })

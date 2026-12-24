@@ -7,6 +7,7 @@ import { sendInChunks } from '@/lib/jam/jam-song-transfer'
 import type { OpenedSong, PhoneSongsModule, Sending, SendingEvents, } from '../client/phone-songs-api'
 import type { SongHeader } from '../client/song-link'
 import { FULL, GOT_IT, offerOf, openLink, troubleBetween, } from '../client/song-link'
+import type { IceServer } from '../src/protocol'
 import { isInDrive, listDrive, readDriveSong } from './phone-drive'
 import { listLibrary, readLibrarySong } from './phone-library'
 import type { SongFile } from './song-file'
@@ -43,8 +44,12 @@ function measure(audio: Blob): Promise<number> {
   })
 }
 
-function sendSong(song: KeptSong, events: SendingEvents): Sending {
-  const link = openLink()
+function sendSong(
+  song: KeptSong,
+  events: SendingEvents,
+  relay: IceServer[] | null,
+): Sending {
+  const link = openLink(relay)
   const channel = link.createDataChannel('song')
   const signal = { aborted: false }
   let over = false
@@ -145,9 +150,9 @@ const module: PhoneSongsModule = {
     return typeof read === 'string' ? { ok: false, problem: read } : keep(read)
   },
   songIds: () => [...songs.keys()],
-  send(songId, events) {
+  send(songId, events, relay) {
     const song = songs.get(songId)
-    return song === undefined ? null : sendSong(song, events)
+    return song === undefined ? null : sendSong(song, events, relay)
   },
 }
 window.PartyPhoneSongs = module

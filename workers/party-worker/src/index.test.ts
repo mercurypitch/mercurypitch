@@ -21,6 +21,7 @@ function env(over: Partial<PartyEnv> = {}): PartyEnv {
     } as unknown as Fetcher,
     PARTY_CREATE_LIMIT: limiter(true),
     PARTY_JOIN_LIMIT: limiter(true),
+    PARTY_RELAY_LIMIT: limiter(true),
     APP_API: '',
     ...over,
   }
