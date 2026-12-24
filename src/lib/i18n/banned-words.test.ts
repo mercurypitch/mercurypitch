@@ -1,5 +1,5 @@
 // ============================================================
-// The banned words: each language's list, and the Spanish glossary's own
+// The banned words: each language's list, and what two glossaries say of theirs
 // ============================================================
 
 import { readFileSync } from 'node:fs'
@@ -7,28 +7,43 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { BANNED_WORDS, bannedWordsIn } from './banned-words'
 
-/** The glossary's section 9, cut at the words it keeps out of the check. */
-const SECTION = readFileSync(
-  resolve(__dirname, '../../../docs/i18n/glossary-es.md'),
-  'utf8',
-)
-  .split('\n## 9. Banned words and rejected alternatives\n')[1]
-  .split('\nWords that are wrong in one sense')[0]
-
-/** The first cell of each row of its two tables, less the headings. */
-const CELLS = SECTION.split('\n')
-  .filter((line) => line.startsWith('| `'))
-  .map((line) => line.split(' | ')[0])
+/** The languages with a glossary, so with a list held to one. */
+const GLOSSARIES = ['es', 'de'] as const
 
 const quoted = (text: string): string[] =>
   [...text.matchAll(/`([^`]+)`/gu)].map((match) => match[1])
 
-const ENTRIES = CELLS.flatMap((cell) => quoted(cell.replace(/\([^)]*\)/gu, '')))
-
-/** The words a cell gives as examples of its entry, in brackets. */
-const EXAMPLES = CELLS.filter((cell) => !cell.includes('(not')).flatMap(
-  (cell) => [...cell.matchAll(/\(([^)]*)\)/gu)].flatMap(([, t]) => quoted(t)),
-)
+/**
+ * What the two tables of a glossary's section 9 ban, and the words they give
+ * as examples of an entry, in brackets. The section is cut at the words it
+ * keeps out of the check.
+ */
+function bannedInGlossary(language: (typeof GLOSSARIES)[number]): {
+  readonly entries: string[]
+  readonly examples: string[]
+} {
+  const section = readFileSync(
+    resolve(__dirname, `../../../docs/i18n/glossary-${language}.md`),
+    'utf8',
+  )
+    .split('\n## 9. Banned words and rejected alternatives\n')[1]
+    .split('\nWords that are wrong in one sense')[0]
+  /** The first cell of each row, less the headings. */
+  const cells = section
+    .split('\n')
+    .filter((line) => line.startsWith('| `'))
+    .map((line) => line.split(' | ')[0])
+  return {
+    entries: cells.flatMap((cell) => quoted(cell.replace(/\([^)]*\)/gu, ''))),
+    examples: cells
+      .filter((cell) => !cell.includes('(not'))
+      .flatMap((cell) =>
+        [...cell.matchAll(/\(([^)]*)\)/gu)].flatMap(([, words]) =>
+          quoted(words),
+        ),
+      ),
+  }
+}
 
 describe('the banned words', () => {
   it('catch each seed word of every language, its family by its stem', () => {
@@ -63,25 +78,41 @@ describe('the banned words', () => {
       bannedWordsIn('Toca el micrófono', 'es'),
     ]).toEqual([[], [], [], []])
   })
+
+  it("read a placeholder's name as code, and the words around it", () => {
+    expect([
+      bannedWordsIn('{score} Punkte, {cents} Cent daneben', 'de'),
+      bannedWordsIn('{n} Cents daneben', 'de'),
+      bannedWordsIn('Una segunda {n} voz', 'es'),
+    ]).toEqual([[], ['Cents'], []])
+  })
 })
 
-describe("the Spanish banned words, held to the glossary's section 9", () => {
-  it('are its entries, no more and no fewer', () => {
-    const list = BANNED_WORDS.es.map((each) =>
-      typeof each === 'string' ? each : each.entry,
-    )
+describe.each(GLOSSARIES)(
+  'the banned words of %s, held to section 9 of its glossary',
+  (language) => {
+    const { entries, examples } = bannedInGlossary(language)
 
-    expect(ENTRIES.length).toBeGreaterThan(100)
-    expect([...list].sort()).toEqual([...ENTRIES].sort())
-  })
+    it('are its entries, no more and no fewer', () => {
+      const list = BANNED_WORDS[language].map((each) =>
+        typeof each === 'string' ? each : each.entry,
+      )
 
-  it('catch every word the glossary gives as an example of one', () => {
-    expect(EXAMPLES).toContain('tranquilamente')
-    expect(
-      EXAMPLES.filter((word) => bannedWordsIn(word, 'es').length === 0),
-    ).toEqual([])
-  })
+      expect(entries.length).toBeGreaterThan(100)
+      expect([...list].sort()).toEqual([...entries].sort())
+    })
 
+    it('catch every word it gives as an example of one', () => {
+      const known = { es: 'tranquilamente', de: 'künstlicher Intelligenz' }
+      expect(examples).toContain(known[language])
+      expect(
+        examples.filter((word) => bannedWordsIn(word, language).length === 0),
+      ).toEqual([])
+    })
+  },
+)
+
+describe('the Spanish banned words', () => {
   it('let the workbench through, and not a bank', () => {
     expect([
       bannedWordsIn('El banco de trabajo te propone tres pruebas', 'es'),
@@ -115,5 +146,38 @@ describe("the Spanish banned words, held to the glossary's section 9", () => {
 
   it('read a no-break space inside a phrase as a space', () => {
     expect(bannedWordsIn('Una segunda\u00a0voz', 'es')).toEqual(['segunda voz'])
+  })
+})
+
+describe('the German banned words', () => {
+  it('tell the polite "you" from "she" and "they" by its capital', () => {
+    expect([
+      bannedWordsIn('Tippen Sie hier, Ihre Stimme zählt', 'de'),
+      bannedWordsIn('Halte sie, bis sie ins Licht kommt', 'de'),
+      bannedWordsIn('Merc singt mit ihr und ihren Tönen', 'de'),
+    ]).toEqual([['Sie', 'Ihre'], [], []])
+  })
+
+  it("let a TV's setting be called by its name, and nothing else", () => {
+    expect([
+      bannedWordsIn('Schalte AI Sound am Fernseher aus', 'de'),
+      bannedWordsIn('AI hört dir zu', 'de'),
+    ]).toEqual([[], ['AI']])
+  })
+
+  it('ban a recording for a take, and let a real one through', () => {
+    expect([
+      bannedWordsIn('Die Aufnahme behalten', 'de', 'i18n:sing-take.de'),
+      bannedWordsIn('Aufnahmen von Merc', 'de', 'i18n:shell.de'),
+      bannedWordsIn('Die Aufnahme von Merc', 'de', 'i18n:about.de'),
+    ]).toEqual([['Aufnahme'], ['Aufnahmen'], []])
+  })
+
+  it('let a word through that a banned one only begins', () => {
+    expect([
+      bannedWordsIn('Dein Benutzername', 'de'),
+      bannedWordsIn('Die Stimme und die Töne', 'de'),
+      bannedWordsIn('Sechs Schläge im Takt', 'de'),
+    ]).toEqual([[], [], []])
   })
 })
