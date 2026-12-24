@@ -143,6 +143,44 @@ describe('createTakeRecorder', () => {
     await expect(pauseReady).resolves.toBe(false)
   })
 
+  // A microphone that is unplugged ends the recorder, and the browser may do
+  // that before it tells the page: what was heard until then is a take.
+  it.each([
+    ['has delivered its sound', 0],
+    ['is about to deliver its sound', 25],
+  ])(
+    'gives the take of a recorder that ended by itself and %s',
+    async (_, late) => {
+      vi.useFakeTimers()
+      let recorded!: MockMediaRecorder
+      class EndedMediaRecorder extends MockMediaRecorder {
+        constructor() {
+          super()
+          // eslint-disable-next-line @typescript-eslint/no-this-alias
+          recorded = this
+        }
+      }
+      vi.stubGlobal('MediaRecorder', EndedMediaRecorder)
+      const recorder = createTakeRecorder({} as MediaStream)!
+      recorder.start()
+
+      recorded.state = 'inactive'
+      setTimeout(() => {
+        recorded.ondataavailable?.({
+          data: new Blob(['voice'], { type: 'audio/webm' }),
+        } as BlobEvent)
+        recorded.onstop?.()
+      }, late)
+      if (late === 0) await vi.advanceTimersByTimeAsync(0)
+      const take = recorder.stop()
+      await vi.advanceTimersByTimeAsync(late)
+
+      await expect(take.then((blob) => blob?.size)).resolves.toBe(5)
+      // Asked for once more, there is none.
+      await expect(recorder.stop()).resolves.toBeNull()
+    },
+  )
+
   it('keeps delayed final data from a replaced recorder out of the new take', async () => {
     vi.useFakeTimers()
     class DelayedMediaRecorder extends MockMediaRecorder {
