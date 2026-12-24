@@ -271,6 +271,7 @@ These are the rules that break things when ignored.
 | [saved-midi-songs-store.ts](../../src/stores/saved-midi-songs-store.ts) | 150 | Saved MIDI Songs Store — imported MIDI songs (localStorage) Imported MIDI files for guitar/piano practice are kept in a shared store so t... |
 | [sync-ui-store.ts](../../src/stores/sync-ui-store.ts) | 150 | ── Sync UI state Whether the sync dialog is showing, whether a session is alive behind it, and — in the words the surfaces say out loud —... |
 | [console-store.ts](../../src/stores/console-store.ts) | 100 | Console Store — in-app console log capture for the debug overlay Mirrors console output into a ring buffer the ConsoleLog panel renders,... |
+| [exercise-level.ts](../../src/stores/exercise-level.ts) | 100 | Exercise level — how strictly the premium exercises hear a voice The level is the accuracy tier Settings already has: Learning, Singer or... |
 | [index.ts](../../src/stores/index.ts) | 100 | Stores barrel export |
 | [mic-latency-path-store.ts](../../src/stores/mic-latency-path-store.ts) | 100 | Mic latency path store — the output path of the clock each round trip was measured on, kept beside the measurement The latency wizard mea... |
 | [mic-store.ts](../../src/stores/mic-store.ts) | 100 | Mic Store — page-facing mic indicator (NOT the device owner) Device ownership lives in src/lib/mic-manager.ts. |
@@ -283,7 +284,6 @@ These are the rules that break things when ignored.
 | [developer-console-store.ts](../../src/stores/developer-console-store.ts) | 50 | Developer console store — whether the floating console is switched on The switch, kept apart from the log it shows (console-store.ts). |
 | [exercise-level.messages.es.ts](../../src/stores/exercise-level.messages.es.ts) | 50 | The exercises' levels, in Spanish (es-ES) Each has one form for every singer (docs/i18n/glossary-es.md). |
 | [exercise-level.messages.ts](../../src/stores/exercise-level.messages.ts) | 50 | The exercise levels' names, the messages: Learning, Singer, Professional TRANSLATOR NOTE. |
-| [exercise-level.ts](../../src/stores/exercise-level.ts) | 50 | Exercise level — how strictly the premium exercises hear a voice The level is the accuracy tier Settings already has: Learning, Singer or... |
 | [exercise-names.ts](../../src/stores/exercise-names.ts) | 50 | Merc's nine exercises by name, as the shell titles their rooms An exercise opens as a room the shell pushes, and the room's name is that... |
 | [karaoke-key-store.ts](../../src/stores/karaoke-key-store.ts) | 50 | Karaoke key store — the key each song was last sung in A per-song key shift (semitones, −6..+6), remembered on this device so a song come... |
 | [karaoke-settings-store.ts](../../src/stores/karaoke-settings-store.ts) | 50 | Karaoke Settings Store — the preferences the Karaoke tab actually honours These used to live behind the cogwheel in the Karaoke tab heade... |

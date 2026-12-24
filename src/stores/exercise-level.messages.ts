@@ -21,6 +21,10 @@ const EN = {
   learning: 'Learning',
   singer: 'Singer',
   professional: 'Professional',
+  // Professional again, where the level's pill shares a room's bar with
+  // another pill (Harmony, beside "Together"): the whole word left no room
+  // for the room's own name.
+  professionalShort: 'Pro',
 } as const
 
 export type ExerciseLevelMessages = typeof EN
@@ -29,12 +33,14 @@ export type ExerciseLevelMessages = typeof EN
  * The longest name the pill holds: the English's widest, "Professional",
  * beside which the rooms' titles were measured at 390 px
  * (screen-titles.messages.ts, ROOM_BAR). A longer name would cut them
- * short. The messages with a `{level}` count the same 12.
+ * short. The messages with a `{level}` count the same 12. The short word
+ * keeps the pill at its narrowest, 44 px.
  */
 const BUDGETS = {
   learning: 12,
   singer: 12,
   professional: 12,
+  professionalShort: 5,
 } as const
 
 export const EXERCISE_LEVEL = /* @__PURE__ */ defineCopy(

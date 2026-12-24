@@ -1019,6 +1019,26 @@
   .mp-pushed--bleed .mp-pushed__title {
     margin-left: -12px;
   }
+
+  /* Three controls at 320 px: the bar gives 4 px at each end and round the
+     name, and the name goes three sizes down, or it was "Ar..." beside
+     "Turnos" and "Cantante" and "Harm..." beside "Together" and "Singer".
+     So it is whole beside the widest pair, "Together" and "Learning". */
+  .mp-pushed--bleed .mp-pushed__bar:has(> .mp-pushed__end > * > :nth-child(3)) {
+    gap: 4px;
+    padding-right: max(8px, var(--safe-right));
+    padding-left: max(8px, var(--safe-left));
+  }
+
+  .mp-pushed--bleed .mp-pushed__end:has(> * > :nth-child(3)) {
+    gap: 4px;
+  }
+
+  .mp-pushed--bleed
+    .mp-pushed__bar:has(> .mp-pushed__end > * > :nth-child(3))
+    > .mp-pushed__title {
+    font-size: 14px;
+  }
 }
 
 .mp-pushed--bleed .mp-pushed__body,

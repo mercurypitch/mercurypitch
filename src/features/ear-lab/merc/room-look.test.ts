@@ -439,8 +439,19 @@ describe('the bench on a phone 320 px wide', () => {
     expect(bodyOf('.rows')).toMatch(
       /\sgrid-template-columns: minmax\(0, 1fr\);/u,
     )
-    const narrow = bodyOf('@media (max-width: 359px)')
-    expect(rules(narrow).map((rule) => rule.head)).toContain('.rowPair')
+  })
+
+  it("a drill's name keeps clear of the two facts beside it", () => {
+    const narrow = (width: number, head: string): string =>
+      rules(bodyOf(`@media (max-width: ${width}px)`)).find(
+        (rule) => rule.head === head,
+      )?.body ?? ''
+    // One stands under the other on every phone narrower than 400 px.
+    expect(narrow(399, '.rowPair')).toMatch(/\swidth: min-content;/u)
+    expect(narrow(399, '.rowPair')).toMatch(/\swhite-space: normal;/u)
+    // And the row gives 16 px more at 320.
+    expect(narrow(359, '.row')).toMatch(/\sgap: 8px;/u)
+    expect(narrow(359, '.row')).toMatch(/\spadding: 10px 8px;/u)
   })
 
   it("Merc's line has the room above it when it needs more than its own", () => {

@@ -3,9 +3,11 @@
 // ============================================================
 //
 // The pill in the bar (RoomBar.tsx) and the sheet it opens
-// (LevelControl.tsx). Harmony reads the level as how long its lines are,
-// how much Merc gives before the singer's turn, and how close to each note
-// the voice must hold (HARMONY_LEVELS); these lines say so, one per level.
+// (LevelControl.tsx). The pill says the short name: the way of singing has a
+// pill beside it (HarmonyWays.tsx). Harmony reads the level as how long its
+// lines are, how much Merc gives before the singer's turn, and how close to
+// each note the voice must hold (HARMONY_LEVELS); these lines say so, one per
+// level.
 
 import type { JSX } from 'solid-js'
 import { LevelControl } from '@/components/room-kit/LevelControl'
@@ -35,6 +37,7 @@ export function HarmonyLevel(props: HarmonyLevelProps): JSX.Element {
     <LevelControl
       class={props.class}
       lines={LEVEL_LINES}
+      short
       testId="harmony-level"
     />
   )

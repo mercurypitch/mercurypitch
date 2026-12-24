@@ -26,14 +26,23 @@ vi.mock('@/components/room-kit/reduced-motion', () => ({
   prefersReducedMotion: () => true,
 }))
 
+/** The third of the day's three drills goes by the date (sprint.ts). On this
+ *  day it is not Leap, which the room opens on: when it is, the plate offers
+ *  the next of the three. */
+const NOW = Date.UTC(2026, 10, 4, 12)
+
 beforeEach(() => {
   localStorage.clear()
   resetEarLabStore()
   setMicLatencyMs(0)
   setRoomOrigin({ kind: 'bench' })
+  vi.setSystemTime(NOW)
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 /** A part of the room, a line a block. */
 function said(testId: string): string[] {

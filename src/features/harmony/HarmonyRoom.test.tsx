@@ -273,6 +273,15 @@ describe('Harmony', () => {
     expect(lampStates()).toEqual(['waiting', 'waiting', 'waiting', 'waiting'])
   })
 
+  it('says Professional short in the bar, beside the way', () => {
+    setExerciseLevel('professional')
+    render(() => <HarmonyRoom onDone={() => undefined} />)
+    const pill = screen.getByTestId('harmony-level')
+
+    expect(pill.textContent).toBe('Pro')
+    expect(pill.getAttribute('aria-label')).toBe('Level: Professional')
+  })
+
   it('sets how to sing it from its sheet, kept for next time', () => {
     render(() => <HarmonyRoom onDone={() => undefined} />)
     fireEvent.click(screen.getByTestId('harmony-ways'))

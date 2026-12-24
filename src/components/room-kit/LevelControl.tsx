@@ -17,7 +17,7 @@ import { createSignal, For, Show } from 'solid-js'
 import { CheckSmall, ChevronDown, X } from '@/components/icons'
 import { Sheet } from '@/components/mobile/Sheet'
 import type { ExerciseLevel } from '@/stores/exercise-level'
-import { EXERCISE_LEVELS, exerciseLevel, exerciseLevelName, setExerciseLevel, } from '@/stores/exercise-level'
+import { EXERCISE_LEVELS, exerciseLevel, exerciseLevelName, exerciseLevelShortName, setExerciseLevel, } from '@/stores/exercise-level'
 import styles from './LevelControl.module.css'
 import { ROOM_KIT } from './room-kit.messages'
 
@@ -26,6 +26,8 @@ export interface LevelControlProps {
   class?: string
   /** What each level asks of the singer in this exercise, one line each. */
   lines: Readonly<Record<ExerciseLevel, string>>
+  /** The pill stands beside another one, so it says the short name. */
+  short?: boolean
   /** The pill's test id; each level in the sheet is `${testId}-option`. */
   testId: string
 }
@@ -54,7 +56,9 @@ export function LevelControl(props: LevelControlProps): JSX.Element {
         })}
         data-testid={props.testId}
       >
-        {exerciseLevelName(exerciseLevel())}
+        {props.short === true
+          ? exerciseLevelShortName(exerciseLevel())
+          : exerciseLevelName(exerciseLevel())}
         <ChevronDown size={12} />
       </button>
       <Sheet

@@ -227,6 +227,27 @@ describe("a premium room's name in its bar", () => {
     ).toBe('5px')
   })
 
+  // Harmony at 320 px: "Ar..." beside "Turnos" and "Cantante". The bar, the
+  // pills and the name each give way there.
+  it('takes smaller type beside three controls on the narrowest phones', () => {
+    const narrow = media('max-width: 359px')
+    const three =
+      '.mp-pushed--bleed .mp-pushed__bar:has(> .mp-pushed__end > * > :nth-child(3))'
+    expect(
+      declaration(`${three} > .mp-pushed__title`, 'font-size', narrow),
+    ).toBe('14px')
+    expect(declaration(three, 'gap', narrow)).toBe('4px')
+    expect(declaration(three, 'padding-left', narrow)).toBe(
+      'max(8px, var(--safe-left))',
+    )
+    expect(declaration(three, 'padding-right', narrow)).toBe(
+      'max(8px, var(--safe-right))',
+    )
+    expect(declaration(TWO, 'padding', media('max-width: 359px', PILLS))).toBe(
+      '0 5px',
+    )
+  })
+
   it("keeps two pills' arrows from 390 px up, and one's from 360", () => {
     expect(declaration(ARROWS, 'width', PILLS)).toBe('10px')
     expect(

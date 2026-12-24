@@ -1043,13 +1043,24 @@
 }
 
 /* Two facts on one row ("1310 · voice 1240") left the drill's name 19 px on
-   a phone 320 px wide, and the row ran past the sheet's edge: the second
-   stands under the first there. */
-@media (max-width: 359px) {
+   a phone 320 px wide, and the row ran past the sheet's edge. On one 375 px
+   wide "The Chart" took two lines beside "1844 · sixteenths", and
+   "Partitura" ran into "1844 · semicorcheas", which it touched on one of
+   390 px. So the second fact stands under the first on every phone narrower
+   than 400 px. */
+@media (max-width: 399px) {
   .rowPair {
     width: min-content;
     white-space: normal;
     text-align: right;
+  }
+}
+
+/* At 320 px the longest of them meets the name still. */
+@media (max-width: 359px) {
+  .row {
+    gap: 8px;
+    padding: 10px 8px;
   }
 }
 
