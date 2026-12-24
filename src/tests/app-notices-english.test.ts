@@ -4,10 +4,11 @@
 //
 // The notices raised under a room rather than by it: a sound the browser
 // would not start, a sound that stopped under an open microphone, a
-// microphone that went away, and melodies the storage would not take. The
-// voice-rest timer's are held in voice-rest-english.test.tsx, the run that
-// could not be saved in session-save-failure.test.ts, and a microphone that
-// would not open in mic-notices-english.test.ts.
+// microphone that went away, and the melodies and the imported song the
+// storage would not take. The voice-rest timer's are held in
+// voice-rest-english.test.tsx, the run that could not be saved in
+// session-save-failure.test.ts, and a microphone that would not open in
+// mic-notices-english.test.ts.
 //
 // Written before the English moved into messages, and left as it was by the
 // move.
@@ -41,6 +42,9 @@ const SAID: Record<Happened, string[]> = {
   ],
   'melodies over a storage that fails': [
     'Could not save melody changes to browser storage.',
+  ],
+  'an imported song over a full storage': [
+    'There is no room left to save this song. You can play it now, but it will be gone the next time you open Mercury Pitch.',
   ],
 }
 

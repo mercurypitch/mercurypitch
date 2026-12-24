@@ -128,6 +128,8 @@ describe('when every other device was last used, word for word', () => {
       session('s-6', 'Safari on iPad', false, '2026-08-21T12:00:00Z'),
       session('s-7', 'Chrome on ChromeOS', false, '2026-07-01T12:00:00Z'),
       session('s-8', 'Unknown device', false, 'not a date'),
+      // The app's own web view on an iPhone, which names no browser.
+      session('s-9', 'iPhone', false, '2026-09-20 08:00:00'),
     ])
     view = renderShell(() => <DevicesScreen />)
     await settle()
@@ -141,6 +143,7 @@ describe('when every other device was last used, word for word', () => {
       ['Safari on iPad', 'Last used a month ago'],
       ['Chrome on ChromeOS', 'Last used 3 months ago'],
       ['Unknown device', 'Last used recently'],
+      ['iPhone', 'Last used today'],
     ])
   })
 

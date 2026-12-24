@@ -3,9 +3,10 @@
 // ============================================================
 //
 // TRANSLATOR NOTE. Devices lists every device signed in to the singer's
-// account, the one in hand first, and signs any other one out. A device's
-// name ("Chrome on Mac", "Safari on iPhone") is the server's, in English,
-// and stays as it is.
+// account, the one in hand first, and signs any other one out. A device is
+// named by its browser and its system ("Chrome on Mac", "Safari on iPhone"),
+// or by the one the server knows ("iPhone"): both are names and stay as they
+// are.
 //
 // The first row is named for the device in hand, one name for each: a
 // phone, an iPad or a tablet. Under every other row, `lastUsed` takes one
@@ -23,7 +24,11 @@ const EN = {
     iPad: 'This iPad',
     tablet: 'This tablet',
   }),
-  // Under it. {device} is the server's name for it.
+  // Every other row, and {device} in the two lines that have one.
+  deviceName: '{browser} on {system}',
+  // The same, of a device that told neither its browser nor its system.
+  unknownDevice: 'Unknown device',
+  // Under the first row. {device} is one of the names above.
   inUseNow: '{device}, in use now',
   // Under every other row. {when} is one of the phrases below.
   lastUsed: 'Last used {when}',

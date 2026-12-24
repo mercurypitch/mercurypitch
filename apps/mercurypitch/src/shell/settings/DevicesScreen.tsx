@@ -47,6 +47,24 @@ export function onComputer(label: string): boolean {
   return /(?:^|\son\s)(?:Mac|Windows|ChromeOS|Linux)$/u.test(label)
 }
 
+/** The worker's own words in a label (`deviceLabel`): the rest are names. */
+const UNKNOWN = 'Unknown device'
+const ON = ' on '
+
+/**
+ * A session's device in the app's language. The worker writes it in English:
+ * a browser on a platform, or the one of the two it knows.
+ */
+export function deviceName(label: string): string {
+  if (label === UNKNOWN) return DEVICES.unknownDevice
+  const at = label.indexOf(ON)
+  if (at === -1) return label
+  return DEVICES.deviceName({
+    browser: label.slice(0, at),
+    system: label.slice(at + ON.length),
+  })
+}
+
 /** This phone first, then the rest in the server's order (most recent). */
 function thisPhoneFirst(sessions: readonly AuthSession[]): AuthSession[] {
   return [
@@ -103,7 +121,10 @@ export function DevicesScreen(): JSX.Element {
     setEnding(session.id)
     try {
       await revokeSession(session.id)
-      showNotification(DEVICES.signedOut({ device: session.label }), 'success')
+      showNotification(
+        DEVICES.signedOut({ device: deviceName(session.label) }),
+        'success',
+      )
       await load()
     } catch (err) {
       showNotification(
@@ -162,10 +183,12 @@ export function DevicesScreen(): JSX.Element {
                   <span class="mp-set-row__label">
                     {session.current
                       ? DEVICES.thisDevice(deviceNoun())
-                      : session.label}
+                      : deviceName(session.label)}
                     <span class="mp-set-row__sub">
                       {session.current
-                        ? DEVICES.inUseNow({ device: session.label })
+                        ? DEVICES.inUseNow({
+                            device: deviceName(session.label),
+                          })
                         : DEVICES.lastUsed({
                             when: lastUsed(session.lastSeenAt),
                           })}

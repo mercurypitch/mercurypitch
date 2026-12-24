@@ -69,7 +69,7 @@ import { deleteUvrSessionWithWarning } from '@/lib/uvr-delete'
 import { actAsIpad } from '@/tests/helpers/ipad-navigator'
 import { saidIn } from '@/tests/helpers/said-in'
 import { actAsAndroidTablet } from '@/tests/helpers/tablet-navigator'
-import { chooseStem, openGroups, openMore, part, SONG_FILE, SONG_ID, songCard, } from './song-card.fixture'
+import { chooseStem, deletedSong, openGroups, openMore, part, SONG_FILE, SONG_ID, songCard, } from './song-card.fixture'
 
 beforeEach(() => {
   build.cloud = false
@@ -170,6 +170,16 @@ describe('a finished song', () => {
   it('says where an example is from', () => {
     const card = songCard({ sessionId: 'karaoke-night-demo:josephine' })
     expect(part(card, '.status-provider').textContent).toBe('Example')
+  })
+
+  it('says when it came from another device, and what that means', () => {
+    const own = saidIn(songCard())
+    cleanup()
+    const card = songCard({ audioQuality: 'portable-192' })
+    expect(saidIn(card).filter((line) => !own.includes(line))).toEqual([
+      'tip: Received from another device at travel quality. The full-quality original stays on the device that separated it.',
+      'Compact copy',
+    ])
   })
 
   it('says a size it could not measure whole', () => {
@@ -416,6 +426,10 @@ describe('deleting a song', () => {
     } finally {
       restore()
     }
+  })
+
+  it('says that it is gone', () => {
+    expect(deletedSong().textContent).toBe('Song deleted')
   })
 
   it('says when the device kept some of it', async () => {

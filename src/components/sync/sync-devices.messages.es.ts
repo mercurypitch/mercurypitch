@@ -98,7 +98,8 @@ export const MESSAGES = registerCatalog('i18n:sync-devices.es', {
   alreadyOut: 'Ya estaba allí',
   alreadyIn: 'Ya estaba aquí',
   failed: 'Sin terminar',
-  numbers: '{size} en {time}, {speed}',
+  // The speed in brackets: the figures bring decimal commas of their own.
+  numbers: '{size} en {time} ({speed})',
   closing:
     'Puedes cerrar esta ventana: el envío sigue, con un pequeño indicador en la esquina, y los dispositivos siguen conectados.',
 } satisfies Translation<SyncDevicesMessages>)

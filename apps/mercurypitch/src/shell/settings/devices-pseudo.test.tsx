@@ -5,12 +5,11 @@
 // Every word the Devices screen writes itself comes through the language
 // layer (devices.messages.ts), so a page in the pseudo-language shows none
 // of it in plain English: the list's title, the device in hand as a phone,
-// an iPad or a tablet, when every other device was last used, Sign out
-// while it signs out and the notice after it, and the note over a list
-// that could not be read, with its Try again. What it still shows is
-// named where it is asserted: each device's name, which the server gives.
-// "Last used" holds a message of its own in its slot, so the sweep is the
-// one that reads a message within a message.
+// an iPad or a tablet, every other device's name and when it was last used,
+// Sign out while it signs out and the notice after it, and the note over a
+// list that could not be read, with its Try again. What it still shows is
+// named where it is asserted: a browser's name and a system's, which stand
+// inside messages, so the sweep is the one that reads letter by letter.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthSession } from '@/db/services/auth-sessions-service'
@@ -18,7 +17,7 @@ import { fetchSessions, revokeSession, } from '@/db/services/auth-sessions-servi
 import { setAppLocale } from '@/lib/i18n/locale'
 import { notifications, setNotifications } from '@/stores/notifications-store'
 import { actAsIpad } from '@/tests/helpers/ipad-navigator'
-import { plainEnglish } from '@/tests/helpers/pseudo-sweep'
+import { holdsPlain, plainIn } from '@/tests/helpers/plain-letters'
 import type { RenderedShell } from '../render-for-test'
 import { renderShell } from '../render-for-test'
 import { DevicesScreen } from './DevicesScreen'
@@ -48,16 +47,19 @@ function actAsAndroidTablet(): () => void {
 /** Noon on 20 September, in UTC: every "last used" below counts from it. */
 const NOW = Date.parse('2026-09-20T12:00:00Z')
 
-/** The devices' names, as the server gives them. */
+/** The browsers and the systems, whose names are the same everywhere. */
 const NAMES = [
-  'Safari on iPhone',
-  'Chrome on Mac',
-  'Firefox on Linux',
-  'Edge on Windows',
-  'Chrome on Android',
-  'Safari on iPad',
-  'Chrome on ChromeOS',
-  'Unknown device',
+  'Safari',
+  'Firefox',
+  'Edge',
+  'ChromeOS',
+  'Chrome',
+  'iPhone',
+  'iPad',
+  'Mac',
+  'Linux',
+  'Windows',
+  'Android',
 ]
 
 function session(
@@ -87,6 +89,7 @@ const EVERY_DEVICE: AuthSession[] = [
   session('s-6', 'Safari on iPad', false, '2026-08-21T12:00:00Z'),
   session('s-7', 'Chrome on ChromeOS', false, '2026-07-01T12:00:00Z'),
   session('s-8', 'Unknown device', false, 'not a date'),
+  session('s-9', 'iPhone', false, '2026-09-20 08:00:00'),
 ]
 
 let view: RenderedShell | null = null
@@ -127,12 +130,12 @@ afterEach(() => {
 })
 
 describe('the Devices screen in the pseudo-language', () => {
-  it('names the device in hand and when every other was last used in the layer’s words, and leaves only their names', async () => {
+  it('names every device, and says when it was last used, in the layer’s words, and leaves only the names of browsers and systems', async () => {
     fetchMock.mockResolvedValue(EVERY_DEVICE)
     const root = await open()
 
     expect(thisDevice(root)).toMatch(PSEUDO)
-    expect(plainEnglish(root, { names: NAMES })).toEqual([])
+    expect(plainIn(root, NAMES)).toEqual([])
   })
 
   it.each([
@@ -145,7 +148,7 @@ describe('the Devices screen in the pseudo-language', () => {
       const root = await open()
 
       expect(thisDevice(root)).toMatch(PSEUDO)
-      expect(plainEnglish(root, { names: NAMES })).toEqual([])
+      expect(plainIn(root, NAMES)).toEqual([])
     } finally {
       restore()
     }
@@ -171,13 +174,13 @@ describe('the Devices screen in the pseudo-language', () => {
     await settle()
 
     expect(button?.textContent).toMatch(PSEUDO)
-    expect(plainEnglish(root, { names: NAMES })).toEqual([])
+    expect(plainIn(root, NAMES)).toEqual([])
 
     signedOut()
     await settle()
-    expect(notifications().map(({ message }) => message)).toEqual([
-      expect.stringMatching(PSEUDO),
-    ])
+    const said = notifications().map(({ message }) => message)
+    expect(said).toEqual([expect.stringMatching(PSEUDO)])
+    expect(said.filter((line) => holdsPlain(line, NAMES))).toEqual([])
   })
 
   it('says a list could not be read in the layer’s words', async () => {
@@ -185,6 +188,6 @@ describe('the Devices screen in the pseudo-language', () => {
     const root = await open()
 
     expect(root.querySelector('[data-testid="devices-retry"]')).not.toBeNull()
-    expect(plainEnglish(root)).toEqual([])
+    expect(plainIn(root)).toEqual([])
   })
 })

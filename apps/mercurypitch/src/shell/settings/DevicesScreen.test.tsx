@@ -11,9 +11,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AuthSession } from '@/db/services/auth-sessions-service'
 import { fetchSessions, revokeSession, } from '@/db/services/auth-sessions-service'
+import { withLocale } from '@/lib/i18n/testing'
 import type { RenderedShell } from '../render-for-test'
 import { renderShell } from '../render-for-test'
-import { DevicesScreen, onComputer } from './DevicesScreen'
+import { deviceName, DevicesScreen, onComputer } from './DevicesScreen'
 
 vi.mock('@/db/services/auth-sessions-service', () => ({
   fetchSessions: vi.fn(),
@@ -216,5 +217,31 @@ describe('onComputer', () => {
     expect(onComputer('Chrome on Android')).toBe(false)
     expect(onComputer('Unknown device')).toBe(false)
     expect(onComputer('Chrome')).toBe(false)
+  })
+})
+
+describe('deviceName', () => {
+  // Every kind of label the worker's `deviceLabel` writes.
+  const LABELS = [
+    'Safari on iPhone',
+    'Chrome on ChromeOS',
+    'iPhone',
+    'Firefox',
+    'Unknown device',
+  ]
+
+  it('is the worker’s own label in English', () => {
+    expect(LABELS.map(deviceName)).toEqual(LABELS)
+  })
+
+  it('says the words between the names in the app’s language', async () => {
+    await import('./devices.messages.es')
+    expect(withLocale('es', () => LABELS.map(deviceName))).toEqual([
+      'Safari en iPhone',
+      'Chrome en ChromeOS',
+      'iPhone',
+      'Firefox',
+      'Dispositivo desconocido',
+    ])
   })
 })

@@ -37,6 +37,9 @@ const EN = {
   melodiesFull:
     'Browser storage is full: recent melody changes could not be saved. Free up space to keep your edits.',
   melodiesNotSaved: 'Could not save melody changes to browser storage.',
+  // A song the singer brought in from a file, for the Piano or the Guitar.
+  songNotSaved:
+    'There is no room left to save this song. You can play it now, but it will be gone the next time you open Mercury Pitch.',
   // The singer went to leave the page while a take was being written.
   takeSaving: 'Please wait while this take finishes saving on this device.',
 
@@ -55,7 +58,7 @@ export type AppNoticesMessages = typeof EN
  * the same text takes a line more. Nothing is cut: the pill grows, over
  * whatever is open.
  *
- *   runNotSaved, melodiesFull
+ *   runNotSaved, melodiesFull, songNotSaved
  *                 three lines, as in English
  *   songLoaded    beside a name of 40 and a count of four digits
  */
@@ -66,6 +69,7 @@ const BUDGETS = {
   runNotSaved: 126,
   melodiesFull: 126,
   melodiesNotSaved: 84,
+  songNotSaved: 126,
   takeSaving: 84,
   songLoaded: 49,
 } as const

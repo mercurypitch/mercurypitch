@@ -10,7 +10,6 @@ import { formatDate as writeDate, formatHundredths, formatPlain, } from '@/lib/i
 import { leagueZoneOf } from '@/lib/league-board'
 import { markLine, markName } from '@/lib/mark-words'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
-import { shownMelodyName } from '@/lib/saved-names'
 import { buildCabinet } from './cabinet-view'
 import type { ProgressActivityWeek, ProgressCoverageLabel, ProgressHistoryItem, ProgressModel, ProgressOneMoment, ProgressScorePoint, } from './model'
 import { PROGRESS_MOMENT } from './progress-moment.messages'
@@ -18,6 +17,7 @@ import { PROGRESS_RECORD } from './progress-record.messages'
 import type { ProgressActionView, ProgressCoverageView, ProgressEvidenceView, ProgressHistoryItemView, ProgressHistoryView, ProgressLeagueView, ProgressMilestoneView, ProgressMomentOptionView, ProgressMomentView, ProgressPageSnapshot, ProgressPathSegmentView, ProgressPathsView, ProgressRhythmView, ProgressSkillThreadView, ProgressSourceKind, ProgressTraceView, ProgressVoiceAtlasView, ProgressWeekView, } from './ProgressPage'
 import { runKindOf } from './run-kinds'
 import { RUN_KIND_WORDS } from './run-kinds.messages'
+import { shownRunName } from './run-name'
 
 export type ProgressHistoryFilterId = 'all' | ProgressSourceKind
 
@@ -282,7 +282,7 @@ function momentTitle(model: ProgressModel, moment: ProgressOneMoment): string {
     const saved = scorePoint?.melodyName ?? history?.melodyName
     return saved === undefined
       ? PROGRESS_RECORD.momentBestUnnamed
-      : PROGRESS_RECORD.momentBest({ name: shownMelodyName(saved) })
+      : PROGRESS_RECORD.momentBest({ name: shownRunName(saved) })
   }
   if (moment.kind === 'voiceprint-growth') {
     return PROGRESS_RECORD.momentVoiceMoved
@@ -303,7 +303,7 @@ function momentTitle(model: ProgressModel, moment: ProgressOneMoment): string {
   if (moment.kind === 'challenge' || moment.kind === 'latest-attempt') {
     const saved = history?.melodyName ?? scorePoint?.melodyName
     if (saved !== undefined) {
-      return PROGRESS_RECORD.momentCompleted({ name: shownMelodyName(saved) })
+      return PROGRESS_RECORD.momentCompleted({ name: shownRunName(saved) })
     }
     return moment.kind === 'challenge'
       ? PROGRESS_RECORD.momentCompletedChallenge
@@ -723,7 +723,7 @@ function skillThreadLabel(
   const thread = exerciseThreadVersion(comparisonKey)
   const superseded =
     thread !== null && thread.version < (newest.get(thread.type) ?? 0)
-  const name = shownMelodyName(melodyName)
+  const name = shownRunName(melodyName)
   return superseded ? PROGRESS_RECORD.threadEarlier({ name }) : name
 }
 
@@ -1052,7 +1052,7 @@ function historyItemView(
   return {
     id: item.id,
     occurredAtLabel: formatDate(item.occurredAt) ?? PROGRESS_RECORD.runUndated,
-    title: shownMelodyName(item.melodyName),
+    title: shownRunName(item.melodyName),
     context:
       item.comparisonKey === null
         ? PROGRESS_RECORD.runScored

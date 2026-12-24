@@ -73,3 +73,11 @@ export function chooseStem(card: HTMLElement, stem: 'vocal' | 'music'): void {
     target: { files: [file] },
   })
 }
+
+/** A song deleted from its card: the word the card leaves behind. */
+export function deletedSong(): HTMLElement {
+  const card = songCard()
+  fireEvent.click(part(card, '[data-testid="session-more"]'))
+  fireEvent.click(part(card, '.delete-confirm-delete'))
+  return part(card, '.session-toast')
+}

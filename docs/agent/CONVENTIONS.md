@@ -1114,7 +1114,10 @@ switch.**
   ("Unknown") stays data, and is translated where it is drawn:
   `shownMelodyName`, `shownGroupName`, `shownSongName` and `shownArtistName`
   (`src/lib/saved-names.ts`) find its message by the saved text, and hand any
-  other name back as it is. Only what draws a name calls them. A search, a
+  other name back as it is. A run on Progress goes through `shownRunName`
+  (`src/features/progress/run-name.ts`), which also knows the names the app
+  saves for an exercise ("Exercise: Long Note Lantern", drawn as its room's
+  name) and for a challenge. Only what draws a name calls them. A search, a
   key, a file's name and the field a singer edits the name in take the saved
   text, and the pins hold each saved name to the letter: reword one, and the
   libraries that have it already keep the old one, untranslated. What draws a
