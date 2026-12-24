@@ -153,14 +153,20 @@ describe('a song from a phone', () => {
     expect(waiting).toMatchObject({ title: song.title, arrival: 'coming' })
     const itemId = waiting?.id ?? ''
 
-    await party.say(tv, { t: 'want', itemId })
-    expect(ana.got('want')).toEqual([{ t: 'want', itemId, songId: song.id }])
-    await party.say(ana, { t: 'signal', itemId, sdp: 'offer' })
-    await party.say(tv, { t: 'signal', itemId, sdp: 'answer' })
+    await party.say(tv, { t: 'want', itemId, n: 1 })
+    expect(ana.got('want')).toEqual([
+      { t: 'want', itemId, n: 1, songId: song.id },
+    ])
+    await party.say(ana, { t: 'signal', itemId, n: 1, sdp: 'offer' })
+    await party.say(tv, { t: 'signal', itemId, n: 1, sdp: 'answer' })
     // Ben's phone has no such song: he hears nothing and can't cut in.
     await party.say(ben, { t: 'signal', itemId, sdp: 'mine instead' })
-    expect(tv.got('signal').map((m) => m.sdp)).toEqual(['offer'])
-    expect(ana.got('signal').map((m) => m.sdp)).toEqual(['answer'])
+    expect(tv.got('signal')).toEqual([
+      { t: 'signal', itemId, n: 1, sdp: 'offer' },
+    ])
+    expect(ana.got('signal')).toEqual([
+      { t: 'signal', itemId, n: 1, sdp: 'answer' },
+    ])
     expect(ben.got('want').length + ben.got('signal').length).toBe(0)
 
     await party.say(tv, { t: 'have', songIds: [song.id] })
@@ -237,7 +243,7 @@ describe('a song whose phone and TV find no direct way', () => {
     await party.say(ana, { t: 'addPhone', song, req: 1 })
     const itemId = tv.state().queue[0]?.id ?? ''
     const ask = (from = tv) =>
-      party.say(from, { t: 'want', itemId, relay: true })
+      party.say(from, { t: 'want', itemId, n: 7, relay: true })
     return { party, tv, ana, ben, itemId, ask }
   }
 
@@ -248,9 +254,9 @@ describe('a song whose phone and TV find no direct way', () => {
       PARTY_RELAY_LIMIT: open(),
     })
     await ask()
-    expect(tv.got('relay')).toEqual([{ t: 'relay', itemId, servers }])
+    expect(tv.got('relay')).toEqual([{ t: 'relay', itemId, n: 7, servers }])
     expect(ana.got('want')).toEqual([
-      { t: 'want', itemId, songId: song.id, servers },
+      { t: 'want', itemId, n: 7, songId: song.id, servers },
     ])
     expect(ben.got('want')).toEqual([])
     expect(lend).toHaveBeenCalledExactlyOnceWith('party', 600)
@@ -272,7 +278,8 @@ describe('a song whose phone and TV find no direct way', () => {
     ]) {
       const { tv, ana, itemId, ask } = await stuck(env)
       await ask()
-      expect(tv.got('relay')).toEqual([{ t: 'relay', itemId, servers: null }])
+      const none = { t: 'relay', itemId, n: 7, servers: null }
+      expect(tv.got('relay')).toEqual([none])
       expect(ana.got('want')).toEqual([])
     }
     expect(lend).not.toHaveBeenCalled()
@@ -290,7 +297,7 @@ describe('a song whose phone and TV find no direct way', () => {
     }
     lend.mockResolvedValue(servers)
     await ask()
-    expect(tv.got('relay').pop()).toEqual({ t: 'relay', itemId, servers })
+    expect(tv.got('relay').pop()).toMatchObject({ itemId, servers })
   })
 
   it('may take it only so often in one party, also after the room slept', async () => {

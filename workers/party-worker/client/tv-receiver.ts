@@ -53,9 +53,10 @@ export interface SongReceiver {
   trouble(item: PublicItem): Trouble | null
   /** Null once this page has no party any more. */
   follow(party: PublicState | null): void
-  onSignal(itemId: string, sdp: string): void
+  /** `n`: the try that is answered. */
+  onSignal(itemId: string, sdp: string, n?: number): void
   /** The relay it asked for, or null when there is none. */
-  onRelay(itemId: string, relay: IceServer[] | null): void
+  onRelay(itemId: string, relay: IceServer[] | null, n?: number): void
   /** The singer wants another go at a song that didn't come. */
   onRetry(itemId: string): void
   /** Someone at the TV wants another go at the song they see there. */
@@ -65,6 +66,8 @@ export interface SongReceiver {
 }
 
 interface Incoming {
+  /** The number its last word to the phone went by. */
+  n: number
   readonly itemId: string
   readonly guestId: string
   readonly songId: string
@@ -117,6 +120,8 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
   const tooBig: Record<string, number> = {}
   /** The phones that had left when the room last said. */
   let away: string[] = []
+  /** Words to phones so far. */
+  let words = 0
   let incoming: Incoming | null = null
   let retryTimer = 0
   let currentId: string | null = null
@@ -140,6 +145,7 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
       return
     }
     const asking: Incoming = {
+      n: 0,
       itemId: item.id,
       guestId: item.guestId,
       songId: item.media.id,
@@ -156,13 +162,25 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
     incoming = asking
     expect(asking, CONNECT_MS)
     if (needsRelay[item.guestId] === true) askRelay(asking)
-    else events.send({ t: 'want', itemId: item.id })
+    else ask(asking)
+  }
+
+  function ask(from: Incoming): void {
+    from.n = words += 1
+    events.send({ t: 'want', itemId: from.itemId, n: from.n })
   }
 
   function askRelay(from: Incoming): void {
     if (incoming !== from || from.header !== null) return
     needsRelay[from.guestId] = true
-    events.send({ t: 'want', itemId: from.itemId, relay: true })
+    from.n = words += 1
+    events.send({ t: 'want', itemId: from.itemId, n: from.n, relay: true })
+  }
+
+  /** The song that comes over, if this answers the last word about it. */
+  function answered(itemId: string, n: number | undefined): Incoming | null {
+    if (incoming === null || incoming.itemId !== itemId) return null
+    return n === undefined || n === incoming.n ? incoming : null
   }
 
   /** The next sign of life has to come within this time. */
@@ -358,9 +376,9 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
       }
       askNext()
     },
-    onSignal(itemId, sdp) {
-      const from = incoming
-      if (from === null || from.itemId !== itemId || from.link !== null) return
+    onSignal(itemId, sdp, n) {
+      const from = answered(itemId, n)
+      if (from === null || from.link !== null) return
       const link = openLink(from.relay)
       from.link = link
       from.trouble = 'unreached'
@@ -382,19 +400,19 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
             from.trouble = troubleBetween(mine, sdp)
           from.ways = `phone ${waysOf(sdp)}, TV ${waysOf(mine)}`
           from.steppedAt = Date.now()
-          events.send({ t: 'signal', itemId, sdp: mine })
+          events.send({ t: 'signal', itemId, n, sdp: mine })
           if (from.relay === null)
             window.setTimeout(() => askRelay(from), DIRECT_MS)
         })
         .catch((error: unknown) => fail(from, String(error)))
     },
-    onRelay(itemId, relay) {
-      const from = incoming
-      if (from === null || from.itemId !== itemId) return
+    onRelay(itemId, relay, n) {
+      const from = answered(itemId, n)
+      if (from === null) return
       if (relay === null) {
         delete needsRelay[from.guestId]
         // A direct try that is on goes on.
-        if (from.link === null) events.send({ t: 'want', itemId })
+        if (from.link === null) ask(from)
         return
       }
       // The phone has it too and begins anew, whatever came by now.

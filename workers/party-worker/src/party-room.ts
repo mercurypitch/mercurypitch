@@ -119,14 +119,20 @@ function canSend(page: Attachment, songId: string): boolean {
   return page.role === 'guest' && page.songIds?.includes(songId) === true
 }
 
+/** The number of the TV's try, if it is one. */
+function tryOf({ n }: { n?: unknown }): number | undefined {
+  return typeof n === 'number' ? n : undefined
+}
+
 function handoffWord(
   msg: Handoff,
   itemId: string,
   songId: string,
 ): ServerMessage {
-  if (msg.t === 'want') return { t: 'want', itemId, songId }
   if (msg.t === 'retry') return { t: 'retry', itemId }
-  return { t: 'signal', itemId, sdp: text(msg.sdp, MAX_SIGNAL_CHARS) }
+  const n = tryOf(msg)
+  if (msg.t === 'want') return { t: 'want', itemId, n, songId }
+  return { t: 'signal', itemId, n, sdp: text(msg.sdp, MAX_SIGNAL_CHARS) }
 }
 
 function exampleMeta(songId: string): SongMeta | ErrorCode {
@@ -316,13 +322,14 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     party: PartyState,
     itemId: string,
     songId: string,
+    n: number | undefined,
   ): Promise<void> {
     const lent = await borrowRelay(this.env, party)
     const phone = this.phoneWith(songId)
     const servers = phone === undefined ? null : lent
-    this.send(tv, { t: 'relay', itemId, servers })
+    this.send(tv, { t: 'relay', itemId, n, servers })
     if (phone === undefined || servers === null) return
-    this.send(phone, { t: 'want', itemId, songId, servers })
+    this.send(phone, { t: 'want', itemId, n, songId, servers })
     await this.commit()
   }
 
@@ -342,7 +349,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     const from = readAttachment(ws)
     if (from.role === 'tv' && msg.t !== 'retry') {
       if (msg.t === 'want' && msg.relay === true) {
-        await this.lendRelay(ws, party, itemId, media.id)
+        await this.lendRelay(ws, party, itemId, media.id, tryOf(msg))
         return
       }
       const phone = this.phoneWith(media.id)

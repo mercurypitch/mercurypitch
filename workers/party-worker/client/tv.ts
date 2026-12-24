@@ -260,8 +260,10 @@ function onMessage(message: ServerMessage): void {
     receiver.onWelcome()
     return
   }
-  if (message.t === 'signal') receiver.onSignal(message.itemId, message.sdp)
-  if (message.t === 'relay') receiver.onRelay(message.itemId, message.servers)
+  if (message.t === 'signal')
+    receiver.onSignal(message.itemId, message.sdp, message.n)
+  if (message.t === 'relay')
+    receiver.onRelay(message.itemId, message.servers, message.n)
   if (message.t === 'voice') voice.onOffer(message.itemId, message.sdp)
   if (message.t === 'retry') receiver.onRetry(message.itemId)
   if (message.t === 'moved') {
