@@ -45,29 +45,54 @@ two-person room burns roughly 36 MB/hour. The free tier is therefore on the
 order of **25,000+ relayed room-hours** — and only the minority of sessions
 that need a relay at all.
 
-That is comfortable, but the failure mode we care about is abuse: the
-credential endpoint is public by necessity, so anyone who can load the app can
-mint TURN credentials.
+That is comfortable, but Cloudflare has no limit of its own to set, and its
+budget alerts only send a mail. So the limits are ours.
 
-**Controls, cheapest first:**
+**Every access to the relay comes from one desk**
+(`workers/jam-worker/src/relay-desk.ts`), Jam's and the party's. While anybody
+has one, the desk reads every two minutes how much the relay has sent
+(`relay-meter.ts`, Cloudflare's own count). When it is enough, it ends all of
+them early, the busiest first, and lends none until there is room again.
 
-1. **Short TTL.** Ask for hours, not `86400`. A leaked credential expires on
-   its own. The docs suggest sizing to the longest expected session; for us
-   that is a few hours, not a day.
-2. **Rate-limit the credential endpoint.** Cloudflare's own rate limiting on
-   the `/api/jam/ice` route — something like 10 requests/minute/IP. Minting is
-   once per session, so a real user never comes close.
-3. **Require an active room.** Do not mint for anyone who asks: take the room
-   id and only issue credentials for a room the signaling DO says exists.
-   That ties TURN spend to actual rooms, which is the tightest control here
-   and costs one DO lookup.
-4. **A kill switch.** `TURN_ENABLED` as a worker env var. Setting it to `0`
-   makes `/api/jam/ice` return STUN-only immediately, without a deploy of the
-   frontend. Rooms degrade to direct-only rather than breaking.
-5. **A billing alert** on the Cloudflare account, set well below anything
-   painful — the point is to hear about it on day one, not at invoice time.
-6. **Budget cap.** Cloudflare does not offer a hard per-service spend cap, so
-   4 and 5 together are the real protection: alert, then flip the switch.
+| What                                   | How much                 | Why that much                                               |
+| -------------------------------------- | ------------------------ | ----------------------------------------------------------- |
+| Sent in 31 days, by all relays of ours | 800 GB                   | 200 GB below the free amount, as the count runs behind      |
+| Sent in a day (UTC)                    | 100 GB                   | One bad day must not use up the month                       |
+| Sent by one access in a day            | 40 GB                    | Eleven cameras send one person 35 GB in four hours          |
+| Accesses at the same time              | 300, and 60 for one home | Leaves some for everybody else                              |
+| Accesses for one room in a day         | 60                       | Twelve people who come back four times                      |
+| Requests from one address              | 30 a minute              | Twelve people behind one router who join at once            |
+| How long a Jam's access is good        | 4 hours                  | The page asks once and never renews it, so it has to last   |
+| After everybody has left the room      | an hour                  | Pages that come back from a break go on with what they have |
+| Lends by a count that is at most       | 15 minutes old           | Cloudflare may be late with it, or fail for a moment        |
+| Without a new one, all that is lent    | ends after 30 minutes    | Nobody goes on unseen                                       |
+
+- **"One home"** is an IPv4 address or an IPv6 /64. The desk keeps no address,
+  only a mark made from it with the relay's key, and that goes with the access.
+- **No count, no relay.** How long somebody has an access says nothing about
+  what they send with it, so the desk lends only by Cloudflare's count. Without
+  the token in section 3 it lends none. An amount that is used up stays so until
+  a new count says otherwise.
+- **Resting is no error.** Rooms and parties go on over the direct way. The
+  answer says so (`isRelayOut`), and whoever asks then and doesn't get through
+  reads that the relay isn't available right now.
+- **The kill switch** is `TURN_ENABLED=0`, set as a secret, because a deploy
+  removes a variable it doesn't know. The desk then ends what is lent at its
+  next look.
+- **A budget alert** on the account still makes sense, for all the rest of it.
+
+`relay-desk.test.ts` plays 40 days against the desk, minute by minute: all 300
+accesses in use, 1 and 5 Gbit/s in all, and a count that runs three minutes
+behind. No 31 days go over the free amount. The same with 30 Gbit/s would cost
+$40.
+
+Two things only the real Cloudflare can tell, to be looked at on dev:
+
+- The log names the bytes "by one of them". If that stays 0 while somebody is on
+  the relay, the count calls the accesses by other names, and the 40 GB for one
+  never take effect.
+- A connection that is running ends when its access is taken back. Cloudflare
+  says so of one that has run out.
 
 ## 3. What you need to do in Cloudflare
 
@@ -87,8 +112,14 @@ cd workers/jam-worker && npx wrangler secret put TURN_KEY_API_TOKEN --env dev
 
 4. Repeat with `--env prod` when it is time. Dev first — the whole point of
    the dev worker is that this gets exercised before it is anyone's problem.
-5. Dash → **Notifications** → billing alert on the account.
-6. After deploy, Dash → **Realtime** → the key shows usage. Check it after the
+5. **The count.** Dash → **My Profile** → **API Tokens** → _Create Custom
+   Token_ with the one permission **Account · Account Analytics · Read**, for
+   this account only. Put it into the repository's GitHub secrets as
+   `RELAY_USAGE_TOKEN`; the next deploy hands it to the Worker, on dev and in
+   production. Until then there is no relay. The log then says at every look:
+   `[relay] 2 lent, 0.31 GB today, 4.12 GB in 31 days, 0.2 GB by one of them`.
+6. Dash → **Notifications** → billing alert on the account.
+7. After deploy, Dash → **Realtime** → the key shows usage. Check it after the
    first real multi-device session.
 
 ## 4. What I build
@@ -96,13 +127,14 @@ cd workers/jam-worker && npx wrangler secret put TURN_KEY_API_TOKEN --env dev
 **Worker** (`workers/jam-worker/src/index.ts`)
 
 - `POST /api/jam/ice?room=<id>`
-  - `TURN_ENABLED === '0'` → STUN-only response, 200.
   - Room unknown to the DO → STUN-only, 200. (Not an error: a direct-only
     room still works, and a hard failure here would break joining.)
-  - Otherwise POST to
+  - Too many requests, `TURN_ENABLED === '0'` or nothing left to lend →
+    STUN-only with `isRelayOut`, 200.
+  - Otherwise the desk POSTs to
     `https://rtc.live.cloudflare.com/v1/turn/keys/$TURN_KEY_ID/credentials/generate-ice-servers`
-    with `{"ttl": <seconds>}` and the bearer token, and return the
-    `iceServers` array verbatim.
+    with `{"ttl": <seconds>, "customIdentifier": "jam"}` and the bearer token,
+    and the answer has its `iceServers` array verbatim.
   - Never log or echo the key.
 - Add the route to `assets.run_worker_first` if the asset layer fronts it —
   the Cloudflare asset layer silently swallows unlisted worker routes, which
@@ -113,11 +145,13 @@ cd workers/jam-worker && npx wrangler secret put TURN_KEY_API_TOKEN --env dev
 - `RelayAccess.lend(user, ttlSeconds)` is an RPC entrypoint, reached only
   through a service binding that names it, like `JamHostVerifier`. The key
   stays with the Jam Worker, so a second product needs no key of its own.
-- `null` means there is no relay to lend: switched off, no key, or no access
-  from Cloudflare within 5 seconds. The caller goes on without.
+- `null` means there is no relay to lend: switched off, no key, nothing left
+  (section 2), or no access from Cloudflare within 5 seconds. The caller goes
+  on without.
 - `user` becomes Cloudflare's `customIdentifier`, which tells that product's
-  traffic apart in the usage figures. Jam's own stays without one.
-- Who gets access, and how often, is up to the caller. The 1,000 GB are shared.
+  traffic apart in the usage figures. Jam's own is `jam`.
+- Who gets access is up to the caller. How much there is, for all of us
+  together, is the desk's.
 
 **Client** (`src/lib/jam/service.ts`)
 
