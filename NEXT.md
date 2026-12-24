@@ -9295,3 +9295,12 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
   `(Englisch)`: ab4a920de on `feat/native-v1-i18n-de-1`, pushed. Verdicts on the glossary rows are in `$S/i18n-de/glossary-next.md`.
 - **Second reader of part 2 runs** (agent (builder), xhigh; `$S/i18n-de-reader-2/`). Then 4, then 5.
 - Retired: (builder) (reader 1).
+
+## 24 December, 10:32 UTC
+
+- **Second reader of part 2 is done**: 24 findings in 38 texts (2 must: both demos said "too short" where the height was meant; the Spanish has both right). All in (one reworded: `introKaraoke`), with `mic-latency.intro` (`hören`), and one budget
+  (`harmony.linesAt` 31 to 34): 8ebe73d89, pushed. The other four parts hold none of the same wrong phrases. Verdicts on the glossary rows in `$S/i18n-de/glossary-next.md`.
+- **Second reader of part 4 runs** (started 10:32, xhigh; `$S/i18n-de-reader-4/`). Then 5, the last.
+- **Found on the way, for a small copy fix on main**: `room-kit.levelLine` ("This is the Accuracy Tier from Settings, so your other exercises use it too.") names a setting the phone's Settings does not have (`SettingsPanel` is the website's).
+  English, Spanish and German say the same. And `voice-rest.endName` does not hold its button's word (`Resume`); the German now does.
+- Retired: (builder) (reader 2).
