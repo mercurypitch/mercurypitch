@@ -42,7 +42,6 @@
   pointer-events: auto;
   background: rgba(10, 12, 18, 0.94);
   backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 .summary {
@@ -237,7 +236,6 @@
   background: rgba(10, 12, 18, 0.82);
   box-shadow: 0 0 0 1px rgba(143, 188, 187, 0.45);
   backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   color: #8fbcbb;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 10px;

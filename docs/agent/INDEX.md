@@ -520,7 +520,8 @@ The headless preview lies in specific, repeatable ways:
   0×0 viewport. Prefer `element.click()` over synthetic pointer clicks.
 - **The piano falling-notes game is audio-gated** and will not advance headless
   (`startGame` awaits an `AudioContext` resume). Verify it by unit test instead.
-- `backdrop-filter: none` in headless output is an artifact, not a regression.
+- `backdrop-filter: none` in headless output is what the page really has: look
+  for a `-webkit-` twin written after it.
 
 ---
 

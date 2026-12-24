@@ -25,7 +25,6 @@
   border-radius: 12px;
   background: rgba(13, 17, 23, 0.62);
   backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 /* Inside the focus pill, which is the glass. */
@@ -34,7 +33,6 @@
   border-radius: 0;
   background: none;
   backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 
 .grid {
