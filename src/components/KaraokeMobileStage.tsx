@@ -361,6 +361,15 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
     [...props.parsedLyrics().entries()].sort((a, b) => a[0] - b[0]),
   )
 
+  /**
+   * The loading and the error card are see-through and stand where the lyrics
+   * are, so the lyrics wait until the song is there. Some of it can be there
+   * under an error (MIDI picked with the vocal or the music, on a phone that
+   * streams): that plays, and whoever sings it needs the words.
+   */
+  const lyricsWait = (): boolean =>
+    props.loading() || (props.loadError() !== '' && props.duration() === 0)
+
   let scrollerRef: HTMLDivElement | undefined
   const lineEls = new Map<number, HTMLParagraphElement>()
   onCleanup(() => lineEls.clear())
@@ -929,7 +938,12 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
           [styles.lyricsEmpty]: lines().length === 0,
           [styles.lyricsNoted]: noteGlyphsOn() && hasNoteData(),
         }}
-        style={{ '--lyrics-scale': String(ZEN_LYRICS_SCALE[lyricsSize()]) }}
+        style={{
+          '--lyrics-scale': String(ZEN_LYRICS_SCALE[lyricsSize()]),
+          // Hidden, not taken out: the lines keep their places, and the
+          // follow scrolls by them.
+          visibility: lyricsWait() ? 'hidden' : undefined,
+        }}
         onTouchMove={noteUserScroll}
         onWheel={(e) => {
           // Ctrl/Cmd+wheel (trackpad pinch) zooms the presets; it is not a

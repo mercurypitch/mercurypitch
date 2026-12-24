@@ -17,6 +17,7 @@
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { readFileSync } from 'node:fs'
+import { createSignal } from 'solid-js'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { KaraokeMobileStageProps } from '@/components/KaraokeMobileStage'
 import { KaraokeMobileStage } from '@/components/KaraokeMobileStage'
@@ -250,5 +251,83 @@ describe('KaraokeMobileStage load overlay — the way out', () => {
     // Something the user reaches for after a failure, on a phone, with one
     // thumb — it gets a real touch target.
     expect(rule('.stateAction')).toMatch(/min-height:\s*44px/)
+  })
+})
+
+// ============================================================
+// Nothing under the card
+// ============================================================
+//
+// The card is see-through and stands in the middle of the stage, where the
+// lyrics are. Only Safari and the phone apps blur what lies under it, so in
+// Chrome "Raising the curtain…" stood on top of a line one could read.
+
+describe('KaraokeMobileStage load overlay — the lyrics wait for the song', () => {
+  const CURTAIN = 'Raising the curtain…'
+  const FAILED = 'Stems could not be loaded.'
+  const LYRIC = 'Morning'
+  const NO_LYRICS = 'No synced lyrics for this song yet.'
+
+  const parsedLyrics: KaraokeMobileStageProps['parsedLyrics'] = () =>
+    new Map([
+      [0, { time: 0, endTime: 4, words: ['Morning', 'light'], key: 'l0' }],
+    ])
+
+  /** Which of these one can read on the stage right now. */
+  const readable = (...texts: string[]): string[] =>
+    texts.filter((text) =>
+      screen
+        .queryAllByText(text, { exact: false })
+        .some((el) => window.getComputedStyle(el).visibility !== 'hidden'),
+    )
+
+  it('shows the loading card or the lyrics, never both', () => {
+    const [loading, setLoading] = createSignal(true)
+    render(() => KaraokeMobileStage(makeProps({ loading, parsedLyrics })))
+    expect(readable(CURTAIN, LYRIC)).toEqual([CURTAIN])
+
+    setLoading(false)
+    expect(readable(CURTAIN, LYRIC)).toEqual([LYRIC])
+  })
+
+  it('says nothing about missing lyrics under the card either', () => {
+    const [loading, setLoading] = createSignal(true)
+    render(() => KaraokeMobileStage(makeProps({ loading })))
+    expect(readable(CURTAIN, NO_LYRICS)).toEqual([CURTAIN])
+
+    setLoading(false)
+    expect(readable(CURTAIN, NO_LYRICS)).toEqual([NO_LYRICS])
+  })
+
+  it('keeps them away from the failure when none of the song came', () => {
+    // Play is not switched off by a failure, and then runs over silence.
+    render(() =>
+      KaraokeMobileStage(
+        makeProps({
+          loading: () => false,
+          loadError: () => FAILED,
+          duration: () => 0,
+          playing: () => true,
+          parsedLyrics,
+        }),
+      ),
+    )
+    expect(readable(FAILED, LYRIC)).toEqual([FAILED])
+  })
+
+  it('leaves them to a song that can be sung under its error', () => {
+    // Paused too: between two lines is when a singer reads ahead.
+    render(() =>
+      KaraokeMobileStage(
+        makeProps({
+          loading: () => false,
+          loadError: () => FAILED,
+          duration: () => 200,
+          playing: () => false,
+          parsedLyrics,
+        }),
+      ),
+    )
+    expect(readable(FAILED, LYRIC)).toEqual([FAILED, LYRIC])
   })
 })

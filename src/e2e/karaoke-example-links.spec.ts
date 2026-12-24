@@ -207,6 +207,43 @@ test.describe('Karaoke Night song links', () => {
     expect(watch.errors).toEqual([])
   })
 
+  // The loading card is see-through and stands where the lyrics are; its words
+  // lay on a line one could read. Here the lyrics are in and the stems are not.
+  for (const [device, viewport, query] of [
+    ['a phone', PHONE, ''],
+    ['a desktop in zen', { width: 1440, height: 900 }, '&zen=1'],
+  ] as const) {
+    test(`on ${device}, the lyrics wait until the song is there`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport)
+      const watch = await prepare(page, NOTHING_IN_THE_DARK)
+      let arrive = (): void => undefined
+      const stems = new Promise<void>((resolve) => {
+        arrive = resolve
+      })
+      await page.route('**/demo/**/*.m4a', async (route) => {
+        await stems
+        await route.fulfill({ path: TONE_WAV, contentType: 'audio/wav' })
+      })
+      await page.goto(`/karaoke-night?song=nothing-in-the-dark${query}`)
+
+      const card = zenStage(page).getByRole('progressbar', {
+        name: 'Loading the song',
+      })
+      const lyric = zenStage(page).getByText('Song link words')
+      await expect(card).toBeVisible({ timeout: 20_000 })
+      await expect(lyric).toBeAttached({ timeout: 20_000 })
+      await expect(lyric).toBeHidden()
+      await expect(card).toBeVisible()
+
+      arrive()
+      await expect(lyric).toBeVisible({ timeout: 20_000 })
+      await expect(card).toHaveCount(0)
+      expect(watch.errors).toEqual([])
+    })
+  }
+
   test('the legacy slug resolves and is rewritten to the readable one', async ({
     page,
   }) => {
