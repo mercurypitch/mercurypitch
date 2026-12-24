@@ -8,7 +8,8 @@
 //
 // - The consent bar first, for the tour nobody tapped for. An ad's landing
 //   starts the tour once the bar is answered: the visitor answers it before
-//   going on (spec 7), and the showcase waits for it the same way. A tap on
+//   going on (spec 7), and the showcase waits for it the same way. One who
+//   put a song on stage under the bar instead has no tour over it. A tap on
 //   the chip is the visitor asking, so that tour starts at once, under the
 //   bar, which stays on top (the coach's layer is z-index 900).
 // - A tour that has started spends the first-visit offer, so the chip never
@@ -41,11 +42,14 @@ export function consentAnswered(): Promise<void> {
 export interface KaraokeTourAsk {
   /** An ad's landing: wait until the consent bar is answered. */
   afterConsent: boolean
+  /** Asked after that wait: the visitor can have gone on without a tour. */
+  stillWanted?: () => boolean
 }
 
 /** Runs Merc's tour of Karaoke Night; rejects when the coach did not load. */
 export async function startKaraokeTour(ask: KaraokeTourAsk): Promise<void> {
   if (ask.afterConsent) await consentAnswered()
+  if (ask.stillWanted?.() === false) return
   loadKaraokeCredits()
   await startCoachTour(KARAOKE_TOUR, { phone: isPhoneStage() })
   spendTourOffer()

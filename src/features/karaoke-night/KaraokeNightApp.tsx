@@ -49,6 +49,7 @@ import { KaraokeHero } from './KaraokeHero'
 import type { KaraokeSong } from './KaraokeRailPanels'
 import { SidePanelIcon } from './SidePanelIcon'
 import { KARAOKE_STAGE_ALPHA, loadKaraokeStageAlpha, persistKaraokeStageAlpha, } from './stage-transparency'
+import type { KaraokeTourAsk } from './start-karaoke-tour'
 import { verseToBeat } from './verse-best'
 
 // Everything store/db-backed stays out of the first-paint chunk: the rail
@@ -91,9 +92,9 @@ const KaraokeTourChip = lazy(async () => {
  * a deploy or on a dropped connection): nothing is left unhandled, and the
  * page stays as it was. Karaoke Night has no chunk-load recovery of its own.
  */
-function startTour(afterConsent: boolean): Promise<boolean> {
+function startTour(ask: KaraokeTourAsk): Promise<boolean> {
   return import('./start-karaoke-tour')
-    .then((m) => m.startKaraokeTour({ afterConsent }))
+    .then((m) => m.startKaraokeTour(ask))
     .then(
       () => true,
       () => false,
@@ -339,9 +340,13 @@ export function KaraokeNightApp() {
    * this runs from a promise callback at mount, where reading a signal is
    * untracked and the lint rule is right to say so. Callers that have the
    * list hand it over; anyone else gets a fresh fetch.
+   *
+   * Every step of it can take its time, and a song asked for meanwhile stays.
    */
   const restoreFromUrl = async (
     sessionId: string | null,
+    /** `zen=1`: a song comes back in the view its address has. */
+    zen: boolean,
     demoList?: DemoSongManifest[],
     // The one-shot launch half of the deep link (`t=`, `autoplay=`) — only
     // the initial boot passes it; popstate restores stage silently.
@@ -350,6 +355,23 @@ export function KaraokeNightApp() {
     if (sessionId === null || sessionId === '') {
       setActiveSong(null)
       return
+    }
+    const asked = lastAsked
+    const putBack = (song: Omit<KaraokeSong, 'sessionId'>): void => {
+      if (asked !== lastAsked) return
+      batch(() => {
+        followAddress(zen)
+        setActiveSong({
+          ...song,
+          sessionId,
+          autoPlay: launch?.autoplay === true,
+          initialSeekSec: launch?.startAtSec ?? undefined,
+          zenFirst: onZenStage(),
+        })
+      })
+    }
+    const notThere = (): void => {
+      if (asked === lastAsked) updateSessionUrl(null, false)
     }
     if (isDemoSessionId(sessionId)) {
       const list =
@@ -361,17 +383,13 @@ export function KaraokeNightApp() {
       // rather than restoring a song that is no longer offered.
       const demoSong = list.find((d) => demoSessionId(d.slug) === sessionId)
       if (demoSong === undefined || !demoIsPlayable(demoSong)) {
-        updateSessionUrl(null, false)
+        notThere()
         return
       }
       await seedDemoLyrics(demoSong)
-      setActiveSong({
-        sessionId,
+      putBack({
         title: `${demoSong.title} · ${demoSong.artist}`,
         stems: demoSong.stems,
-        autoPlay: launch?.autoplay === true,
-        initialSeekSec: launch?.startAtSec ?? undefined,
-        zenFirst: onZenStage(),
       })
       return
     }
@@ -384,7 +402,7 @@ export function KaraokeNightApp() {
       await initSessionStore()
       const s = getUvrSession(sessionId)
       if (!s) {
-        updateSessionUrl(null, false)
+        notThere()
         return
       }
       const hydrated = await ensureSessionHydrated(s)
@@ -393,21 +411,18 @@ export function KaraokeNightApp() {
         (outputs?.vocal ?? '') !== '' ||
         (outputs?.instrumental ?? '') !== ''
       ) {
-        setActiveSong({
-          sessionId,
+        putBack({
           title: s.originalFile?.name ?? 'Your song',
           stems: {
             vocal: outputs?.vocal,
             instrumental: outputs?.instrumental,
           },
-          autoPlay: launch?.autoplay === true,
-          initialSeekSec: launch?.startAtSec ?? undefined,
         })
       } else {
-        updateSessionUrl(null, false)
+        notThere()
       }
     } catch {
-      updateSessionUrl(null, false)
+      notThere()
     }
   }
 
@@ -452,16 +467,25 @@ export function KaraokeNightApp() {
   // Zen the page switched on for an example song, by itself. It goes with the
   // stage: a song of the visitor's own opens in the mixer, as it always has.
   let zenForExample = false
-  const switchZenOn = (): void => {
-    if (untrack(karaokeZen)) return
-    zenForExample = true
-    setKaraokeZen(true)
+  // Set for a change of view that is the page's, and no choice of theirs.
+  let pageTurnsView = false
+  const turnZen = (zen: boolean): void => {
+    if (untrack(karaokeZen) === zen) return
+    zenForExample = zen
+    pageTurnsView = true
+    setKaraokeZen(zen)
   }
   createEffect(
     on(activeSong, (song) => {
-      if (song === null && zenForExample) setKaraokeZen(false)
+      if (song === null && zenForExample) turnZen(false)
     }),
   )
+  /** The view of the address a song comes back from. One the visitor put on
+   *  themselves stays. */
+  const followAddress = (zen: boolean): void => {
+    if (untrack(isPhoneStage)) return
+    if (zen || zenForExample) turnZen(zen)
+  }
 
   // Leaving zen takes `zen=1` out of the URL, so the address shared after
   // that is the view on screen. Changed with a song on stage it is also the
@@ -470,10 +494,12 @@ export function KaraokeNightApp() {
     on(
       karaokeZen,
       (zen, wasZen) => {
+        const theirs = !pageTurnsView
+        pageTurnsView = false
         if (!zen) zenForExample = false
         if (wasZen === true && !zen)
           replaceSearch((params) => params.delete('zen'))
-        if (untrack(activeSong) !== null && !untrack(isPhoneStage))
+        if (theirs && untrack(activeSong) !== null && !untrack(isPhoneStage))
           rememberView(zen ? 'zen' : 'mixer')
       },
       { defer: true },
@@ -487,7 +513,7 @@ export function KaraokeNightApp() {
    */
   const openChosenView = (): boolean => {
     if (untrack(isPhoneStage) || chosenView() === 'mixer') return false
-    switchZenOn()
+    turnZen(true)
     return true
   }
 
@@ -499,8 +525,11 @@ export function KaraokeNightApp() {
    */
   const greetWithTour = (params: URLSearchParams, songComes: boolean): void => {
     if (IS_NATIVE_BUILD || !tourBelongsAt(window.location.pathname)) return
-    if (params.get('tour') === 'first') void startTour(true)
-    else if (!songComes && tourOfferDue()) setTourOffered(true)
+    if (params.get('tour') === 'first') {
+      // Not over a song put on stage under the bar, and Merc's question there.
+      const stillWanted = (): boolean => untrack(activeSong) === null
+      void startTour({ afterConsent: true, stillWanted })
+    } else if (!songComes && tourOfferDue()) setTourOffered(true)
   }
 
   /**
@@ -548,7 +577,7 @@ export function KaraokeNightApp() {
     const exampleLink =
       songLink !== null || (hasSession && isDemoSessionId(initialSession))
     if (launch.zen && !isNarrow()) {
-      if (exampleLink) switchZenOn()
+      if (exampleLink) turnZen(true)
       else setKaraokeZen(true)
     }
 
@@ -565,13 +594,15 @@ export function KaraokeNightApp() {
       })
       if (hasSession && !exampleLink) return
       try {
+        // A song the visitor picked before the list came stays on.
+        if (lastAsked !== 0) return
         if (hasSession) {
-          await restoreFromUrl(initialSession, list, launch)
+          await restoreFromUrl(initialSession, launch.zen, list, launch)
         } else if (songLink !== null) {
           await stageSongLink(songLink, list, launch)
-        } else if (launch.sing && lastAsked === 0) {
+        } else if (launch.sing) {
           // From the plan's "Sing your first verse", as a tap on "Sing this
-          // song" is, unless the visitor picked a song before the list came.
+          // song" is.
           const opener = list.at(0)
           if (opener !== undefined) await singDemo(opener)
         }
@@ -581,9 +612,12 @@ export function KaraokeNightApp() {
     })
 
     if (hasSession && !exampleLink) {
-      void restoreFromUrl(initialSession, undefined, launch).finally(
-        linkArrived,
-      )
+      void restoreFromUrl(
+        initialSession,
+        launch.zen,
+        undefined,
+        launch,
+      ).finally(linkArrived)
     }
 
     const handlePopState = () => {
@@ -591,10 +625,8 @@ export function KaraokeNightApp() {
       const params = new URLSearchParams(window.location.search)
       const sessionInUrl = params.get('session') ?? songParamSessionId(params)
       if (sessionInUrl !== (activeSong()?.sessionId ?? null)) {
-        // Forward to a song that was on stage in zen: its view comes back
-        // with it.
-        if (params.get('zen') === '1' && !isPhoneStage()) switchZenOn()
-        void restoreFromUrl(sessionInUrl, demos())
+        const { zen } = parseKaraokeNightLaunch(params)
+        void restoreFromUrl(sessionInUrl, zen, demos())
       }
     }
 
@@ -854,7 +886,7 @@ export function KaraokeNightApp() {
                   setTourOffered(false)
                   // A tour that could not start hands the offer back, and
                   // the chip is offered again.
-                  void startTour(false).then((started) => {
+                  void startTour({ afterConsent: false }).then((started) => {
                     if (started) return
                     returnTourOffer()
                     if (untrack(activeSong) !== null) return
