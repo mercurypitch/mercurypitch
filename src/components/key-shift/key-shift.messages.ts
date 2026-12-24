@@ -145,6 +145,9 @@ const BUDGETS = {
 export const KEY_SHIFT = /* @__PURE__ */ defineCopy(
   'i18n:key-shift',
   EN,
-  { es: () => import('./key-shift.messages.es') },
+  {
+    es: () => import('./key-shift.messages.es'),
+    de: () => import('./key-shift.messages.de'),
+  },
   { budgets: BUDGETS },
 )
