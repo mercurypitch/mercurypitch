@@ -4,7 +4,9 @@
 //
 // The notice for each way a pick from LRCLIB's list can fail, with the app
 // in the pseudo-language: the whole line comes through the language layer,
-// the song's title and its artist aside, and every message is read.
+// the song's title and its artist aside, and every message is read. A title
+// or an artist LRCLIB did not give is "Unknown" in the match, and the line
+// says it in the app's language, or leaves the artist out.
 
 import { describe, expect, it, vi } from 'vitest'
 
@@ -30,12 +32,15 @@ const FAILED: LyricsByIdOutcome[] = [
 ]
 const SONG = { title: 'Hold the Light', artist: 'Ana Vidal' }
 const NAMES = [SONG.title, SONG.artist]
+/** A match with neither, as lyrics-service.ts writes one. */
+const NAMELESS = { title: 'Unknown', artist: 'Unknown' }
 
 describe('a pick that failed, in the pseudo-language', () => {
   it.each(FAILED)('says why: $kind', (outcome) => {
     const said = withLocale('en-XA', () => [
       lyricsPickFailureMessage(outcome, SONG) ?? '',
       lyricsPickFailureMessage(outcome, { ...SONG, artist: '' }) ?? '',
+      lyricsPickFailureMessage(outcome, NAMELESS) ?? '',
     ])
     expect(said.join('')).not.toBe('')
     expect(said.filter((line) => holdsPlain(line, NAMES))).toEqual([])

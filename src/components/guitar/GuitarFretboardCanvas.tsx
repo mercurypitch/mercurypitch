@@ -8,6 +8,7 @@ import type { GuitarHitResult } from '@/features/guitar/runtime/guitar-performan
 import { renderScale } from '@/lib/device-tier'
 import { STRING_LABELS } from '@/lib/guitar/constants'
 import type { GuitarNote } from '@/lib/guitar/guitar-synth'
+import { formatPlain } from '@/lib/i18n/format'
 import { midiToNoteName, NOTE_COLORS } from '@/lib/note-utils'
 import { GUITAR_ROOM } from './guitar-room.messages'
 
@@ -630,7 +631,7 @@ export const GuitarFretboardCanvas: Component<GuitarFretboardCanvasProps> = (
       ctx.textAlign = 'right'
       ctx.shadowColor = 'rgba(0,0,0,0.6)'
       ctx.shadowBlur = 3
-      ctx.fillText(`${comboVal}x`, 0, 0)
+      ctx.fillText(`${formatPlain(comboVal)}x`, 0, 0)
       ctx.restore()
     }
 
@@ -638,7 +639,7 @@ export const GuitarFretboardCanvas: Component<GuitarFretboardCanvasProps> = (
     ctx.font = 'bold 14px monospace'
     ctx.textAlign = 'right'
     ctx.textBaseline = 'alphabetic'
-    ctx.fillText(`${Math.floor(props.score())}`, w - 18, 54)
+    ctx.fillText(formatPlain(Math.floor(props.score())), w - 18, 54)
 
     // ── Detected note indicator (mic input) ──────────────────
 
@@ -761,8 +762,8 @@ export const GuitarFretboardCanvas: Component<GuitarFretboardCanvasProps> = (
       } else if (state === 'finished') {
         ctx.fillText(GUITAR_ROOM.finished, w / 2, h / 2)
         ctx.font = isNarrow ? '14px monospace' : '18px monospace'
-        const score = GUITAR_ROOM.score({ score: Math.floor(props.score()) })
-        ctx.fillText(score, w / 2, h / 2 + 40)
+        const score = formatPlain(Math.floor(props.score()))
+        ctx.fillText(GUITAR_ROOM.score({ score }), w / 2, h / 2 + 40)
       }
     }
   }

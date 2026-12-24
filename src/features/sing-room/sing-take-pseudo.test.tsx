@@ -8,11 +8,10 @@
 // the labels, the count, the range, the line that sums a take up, the line
 // against the last kept take, the buttons, where Keep stores a take, the
 // list's rows, their spoken lines and their Remove buttons, and the empty
-// list. What is left is named where it is asserted: a take's duration and
-// how far off it held ("42 sec", "7 cents"), each a number with its unit: a
-// duration's is the one `Intl` writes, and the pseudo-language has English's,
-// while the cents are written in code. The date, the clock times and the
-// room's name sit inside their messages, formatted in code too.
+// list. What is left is named where it is asserted: a take's duration ("42
+// sec"), whose unit is the one `Intl` writes, and the pseudo-language has
+// English's. The date, the clock times and the room's name sit inside their
+// messages, formatted in code.
 
 import { cleanup, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -26,8 +25,8 @@ import type { TakeSummary } from './take-summary'
 /** A message as the pseudo-language serves it: bracketed whole. */
 const PSEUDO = /^⟦.*⟧$/su
 
-/** A take's duration and how far off it held, each with its unit. */
-const NUMBERS = ['42 sec', '7 cents']
+/** A take's duration, with the unit `Intl` writes. */
+const DURATION = ['42 sec']
 
 const SUMMARY: TakeSummary = {
   durationMs: 42_000,
@@ -99,7 +98,7 @@ describe('the card after a take in the pseudo-language', () => {
     expect(screen.getByTestId('sing-take-sentence').textContent).toMatch(PSEUDO)
     expect(screen.getByTestId('sing-take-history').textContent).toMatch(PSEUDO)
     expect(screen.getByTestId('sing-take-keep').textContent).toMatch(PSEUDO)
-    expect(plainEnglish(document.body)).toEqual(NUMBERS)
+    expect(plainEnglish(document.body)).toEqual(DURATION)
   })
 
   it("says a take that held no range, against one that held none, in the layer's words", () => {
@@ -108,7 +107,7 @@ describe('the card after a take in the pseudo-language', () => {
     expect(screen.getByTestId('sing-stat-range').textContent).toBe('--')
     expect(screen.getByTestId('sing-take-sentence').textContent).toMatch(PSEUDO)
     expect(screen.getByTestId('sing-take-history').textContent).toMatch(PSEUDO)
-    expect(plainEnglish(document.body)).toEqual(NUMBERS)
+    expect(plainEnglish(document.body)).toEqual(DURATION)
   })
 })
 

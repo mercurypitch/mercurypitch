@@ -8,11 +8,10 @@
 // screen before the microphone is asked for, the refused microphone with
 // its demo line, a run with its coach mark, the chips and their names, the
 // melody's sheet, the room's sheet with its photographs and the options
-// sheet. What it still shows is named where it is asserted: how far off a
-// note is ("+40 cents"), written in code with its unit (a unit's formatting
-// is the next phase's), a melody's title and the photographs' names. The key
-// chip names every scale the app ships through one select, so a scale added
-// there without its case here is caught below.
+// sheet. What it still shows is named where it is asserted: a melody's title
+// and the photographs' names. The key chip names every scale the app ships
+// through one select, so a scale added there without its case here is caught
+// below.
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
@@ -310,7 +309,7 @@ describe('the melody of the Sing room, in the pseudo-language', () => {
 })
 
 describe('the chips in the pseudo-language', () => {
-  it('say a note heard sharp, its cents written in code', () => {
+  it('say a note heard sharp, its cents too', () => {
     const signal = noteChipSignal(pitch(40))
     render(() => (
       <SingRoomHud
@@ -326,10 +325,8 @@ describe('the chips in the pseudo-language', () => {
       />
     ))
 
-    expect(signal.cents).toBe('+40 cents')
-    expect(plainEnglish(document.body, { names: [SONG] })).toEqual([
-      '+40 cents',
-    ])
+    expect(signal.cents).toMatch(/^⟦\+40 .+⟧$/u)
+    expect(plainEnglish(document.body, { names: [SONG] })).toEqual([])
   })
 
   it('say each state of the microphone, and what a tap on it does', () => {

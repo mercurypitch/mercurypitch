@@ -17,6 +17,7 @@ import { demoIsPlayable, demoSessionId, } from '@/features/karaoke-night/demo-so
 import { isExampleSession } from '@/features/karaoke-night/examples-library'
 import { exampleManifests, reseedBundledExamples, } from '@/features/karaoke-night/seed-examples'
 import { ensureSessionHydrated } from '@/features/stem-mixer/karaoke-playlist-runner'
+import { shownSongName } from '@/lib/saved-names'
 import type { UvrSession } from '@/stores/uvr-store'
 import { getAllUvrSessionsReactive, uvrSessionsWipeSettled, } from '@/stores/uvr-store'
 import { KARAOKE_ROOM } from './karaoke-room.messages'
@@ -30,7 +31,14 @@ export interface RoomStems {
 /** One song in the room's library. */
 export interface RoomSong {
   readonly sessionId: string
+  /** The song's name as the room shows it. */
   readonly title: string
+  /**
+   * The name as this device keeps it, for a song of the singer's own: what
+   * the mixer looks the lyrics up by, and never shown. An example's is its
+   * title.
+   */
+  readonly savedTitle?: string
   readonly artist: string | null
   readonly durationSec: number | null
   /** What the licence asks to be shown with the song, or null. */
@@ -88,13 +96,18 @@ function stemDuration(session: UvrSession): number | null {
 function ownSong(session: UvrSession): RoomSong | null {
   if (session.status !== 'completed') return null
   if (isExampleSession(session)) return null
-  const title = withoutExtension(session.originalFile?.name ?? '')
+  const saved = withoutExtension(session.originalFile?.name ?? '')
+  // Read where it is shown: a song without a name is called one in the
+  // language the app is in.
+  const named = (name: string): string =>
+    name === '' ? KARAOKE_ROOM.untitledSong : name
   return {
     sessionId: session.sessionId,
-    // Read where it is shown: a song without a name is called one in the
-    // language the app is in.
     get title() {
-      return title === '' ? KARAOKE_ROOM.untitledSong : title
+      return named(shownSongName(saved))
+    },
+    get savedTitle() {
+      return named(saved)
     },
     artist: null,
     durationSec: stemDuration(session),

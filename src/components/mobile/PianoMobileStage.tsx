@@ -28,6 +28,7 @@ import type { PianoPerformanceRuntime } from '@/features/piano/runtime/piano-per
 import launchStyles from '@/features/piano-night/PianoNightLaunch.module.css'
 import { PIANO_NIGHT_PATH } from '@/features/piano-night/route'
 import { haptics } from '@/lib/haptics'
+import { formatPlain } from '@/lib/i18n/format'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { shownMelodyName } from '@/lib/saved-names'
@@ -309,7 +310,7 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
               }
             >
               <For each={SPEEDS}>
-                {(s) => <option value={String(s)}>{s}×</option>}
+                {(s) => <option value={String(s)}>{formatPlain(s)}×</option>}
               </For>
             </select>
           </OptionRow>

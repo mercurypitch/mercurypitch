@@ -723,7 +723,7 @@ export const KaraokeRoomStage: Component = () => {
             <StemMixer
               sessionId={entry.song.sessionId}
               stems={entry.stems}
-              songTitle={entry.song.title}
+              songTitle={entry.song.savedTitle ?? entry.song.title}
               practiceMode="full"
               requestedStems={{ vocal: true, instrumental: true }}
               preset="performance"

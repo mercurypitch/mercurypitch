@@ -22,6 +22,7 @@ import { setAppLocale } from '@/lib/i18n/locale'
 import type { MidiSongTrack } from '@/lib/midi-song'
 import type { MidiSongPicker } from '@/lib/use-midi-song-picker'
 import type { SavedMidiSong } from '@/stores/saved-midi-songs-store'
+import { plainIn } from '@/tests/helpers/plain-letters'
 import { plainEnglish } from '@/tests/helpers/pseudo-sweep'
 import type { MelodyData } from '@/types'
 import { ControlOverlay } from './control-bar/ControlOverlay'
@@ -167,6 +168,8 @@ describe('the rails in the pseudo-language', () => {
         ?.getAttribute('aria-valuetext'),
     ).toMatch(PSEUDO)
     expect(plainEnglish(view.container)).toEqual([])
+    // Where each marker sits is said as the slider's value.
+    expect(plainIn(view.container)).toEqual([])
   })
 
   it("names the loop rail, its markers, its focus button and its lens in the layer's words", () => {
@@ -235,7 +238,7 @@ describe('the song pickers in the pseudo-language', () => {
         savedSongs={() => [
           song('a', 'Canon', 96, [
             track('a1', 'Melody', 100),
-            track('a2', 'Strings', 200),
+            track('a2', 'Strings', 12_400),
           ]),
           song('b', 'Solo', 120, [track('b1', 'Lead', 1)]),
         ]}
@@ -268,8 +271,8 @@ describe('the song pickers in the pseudo-language', () => {
         song={() =>
           song('a', 'Canon in D', 96, [
             track('a1', 'Melody', 1),
-            track('a2', 'Strings', 240),
-            track('a3', 'Kit', 64, 'percussion'),
+            track('a2', 'Strings', 12_400),
+            track('a3', 'Kit', 10_064, 'percussion'),
           ])
         }
         prefix="gp"

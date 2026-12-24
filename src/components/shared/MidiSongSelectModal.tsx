@@ -8,6 +8,7 @@ import type { Component } from 'solid-js'
 import { For, Show } from 'solid-js'
 import { MIDI_PICKER } from '@/components/shared/midi-picker.messages'
 import { CloseIcon } from '@/components/shared/midi-picker-icons'
+import { formatPlain } from '@/lib/i18n/format'
 import { shownMelodyName } from '@/lib/saved-names'
 import type { SavedMidiSong } from '@/stores/saved-midi-songs-store'
 import type { MelodyData } from '@/types'
@@ -24,6 +25,10 @@ interface MidiSongSelectModalProps {
   onOpenTracks: (song: SavedMidiSong) => void
   onDeleteSaved: (id: string) => void
 }
+
+/** So many notes, as the list says them of a song or a melody. */
+const notesOf = (count: number): string =>
+  MIDI_PICKER.notes(count, { n: formatPlain(count) })
 
 export const MidiSongSelectModal: Component<MidiSongSelectModalProps> = (
   props,
@@ -69,7 +74,7 @@ export const MidiSongSelectModal: Component<MidiSongSelectModalProps> = (
                     <div class={`${props.prefix}-item-meta`}>
                       {MIDI_PICKER.songFacts({
                         tracks: MIDI_PICKER.songTracks(s.tracks.length),
-                        notes: MIDI_PICKER.notes(
+                        notes: notesOf(
                           s.tracks.reduce((n, t) => n + t.noteCount, 0),
                         ),
                         tempo: MIDI_PICKER.tempo({ bpm: s.bpm }),
@@ -113,7 +118,7 @@ export const MidiSongSelectModal: Component<MidiSongSelectModalProps> = (
                 </div>
                 <div class={`${props.prefix}-item-meta`}>
                   {MIDI_PICKER.melodyFacts({
-                    notes: MIDI_PICKER.notes(m.items.length),
+                    notes: notesOf(m.items.length),
                     tempo: MIDI_PICKER.tempo({ bpm: m.bpm }),
                     key: m.key,
                   })}

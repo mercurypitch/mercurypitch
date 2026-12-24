@@ -182,7 +182,7 @@ function countEvent(state: ParseState, cursor: MidiCursor): void {
   if (state.eventCount > state.maxEvents) {
     parseError(
       'TOO_MANY_EVENTS',
-      `MIDI files may contain at most ${state.maxEvents.toLocaleString()} events.`,
+      `MIDI files may contain at most ${state.maxEvents.toLocaleString('en')} events.`,
       cursor,
     )
   }
@@ -215,7 +215,7 @@ function reservePayload(
   if (length > PIANO_PROJECT_PARSE_LIMITS.maxEventPayloadBytes) {
     parseError(
       'EVENT_PAYLOAD_TOO_LARGE',
-      `A MIDI text, SysEx, or opaque meta payload may contain at most ${PIANO_PROJECT_PARSE_LIMITS.maxEventPayloadBytes.toLocaleString()} bytes.`,
+      `A MIDI text, SysEx, or opaque meta payload may contain at most ${PIANO_PROJECT_PARSE_LIMITS.maxEventPayloadBytes.toLocaleString('en')} bytes.`,
       cursor,
     )
   }
@@ -226,7 +226,7 @@ function reservePayload(
   ) {
     parseError(
       'AGGREGATE_PAYLOAD_TOO_LARGE',
-      `MIDI text, SysEx, and opaque meta payloads may total at most ${PIANO_PROJECT_PARSE_LIMITS.maxAggregatePayloadBytes.toLocaleString()} bytes.`,
+      `MIDI text, SysEx, and opaque meta payloads may total at most ${PIANO_PROJECT_PARSE_LIMITS.maxAggregatePayloadBytes.toLocaleString('en')} bytes.`,
       cursor,
     )
   }
@@ -655,7 +655,7 @@ export function parseMidiProject(
   if (data.byteLength > PIANO_PROJECT_PARSE_LIMITS.maxFileBytes) {
     throw new PianoProjectParseError(
       'FILE_TOO_LARGE',
-      `MIDI files may contain at most ${PIANO_PROJECT_PARSE_LIMITS.maxFileBytes.toLocaleString()} bytes.`,
+      `MIDI files may contain at most ${PIANO_PROJECT_PARSE_LIMITS.maxFileBytes.toLocaleString('en')} bytes.`,
     )
   }
 

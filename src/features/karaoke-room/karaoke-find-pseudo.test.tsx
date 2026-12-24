@@ -6,9 +6,8 @@
 // listens for with what keeps each from being found, the closest ones, and
 // the notice for a song that has gone since. Every state is opened in English
 // and then turned to the pseudo-language: each word comes through the
-// language layer, so what still reads the same is a song's name or a figure
-// the code writes. The engine and the room's reader are stand-ins
-// (karaoke-find.fixture.tsx).
+// language layer, so what still reads the same is a song's name. The engine
+// and the room's reader are stand-ins (karaoke-find.fixture.tsx).
 //
 // The walk is held to every message of karaoke-find.messages.ts.
 

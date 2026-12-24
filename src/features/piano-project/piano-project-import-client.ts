@@ -107,7 +107,7 @@ export function importPianoProject(
         reject(
           new PianoProjectImportError(
             'TIMED_OUT',
-            `Piano project import exceeded ${timeoutMs.toLocaleString()} ms.`,
+            `Piano project import exceeded ${timeoutMs.toLocaleString('en')} ms.`,
           ),
         ),
       )

@@ -36,6 +36,8 @@ const WITH_STRINGS = songOf('Canon in D', [
   pitched('a', 'Melody', 240),
   pitched('b', 'Strings', 64),
 ])
+const LONG = pitched('a', 'Melody', 12_400)
+const LONGEST = songOf('Canon in D', [LONG, pitched('b', 'Strings', 10_064)])
 
 /** What leads the picker to a line, and what the line has that is a name. */
 interface Lead {
@@ -75,6 +77,20 @@ const LINES: readonly (readonly [string, Lead])[] = [
     'Loaded: Canon in D, scoring "Melody" (240 notes) + 64 backing notes',
     {
       lead: (picker) => picker.loadSavedSong(WITH_STRINGS),
+      names: ['Canon in D', 'Melody'],
+    },
+  ],
+  [
+    'Loaded: Canon in D, scoring "Melody" (12400 notes)',
+    {
+      lead: (picker) => picker.loadSavedSong(songOf('Canon in D', [LONG])),
+      names: ['Canon in D', 'Melody'],
+    },
+  ],
+  [
+    'Loaded: Canon in D, scoring "Melody" (12400 notes) + 10064 backing notes',
+    {
+      lead: (picker) => picker.loadSavedSong(LONGEST),
       names: ['Canon in D', 'Melody'],
     },
   ],

@@ -14,6 +14,7 @@ import { CONTROL_BAR } from '@/components/shared/control-bar/control-bar.message
 import { INSTRUMENT_BAR } from '@/components/shared/control-bar/instrument-bar.messages'
 import { RUN_SCORE } from '@/components/shared/run-score.messages'
 import type { GuitarHitResult } from '@/features/guitar/runtime/guitar-performance-contract'
+import { formatFixed, formatPlain, percentSign } from '@/lib/i18n/format'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
@@ -134,7 +135,7 @@ export function Tab3DHud(props: { controls: Tab3DControls }) {
     const b = Math.max(0, c.playheadBeat())
     return `${Math.floor(b / 4) + 1}.${Math.floor(b % 4) + 1}`
   }
-  const fmtRate = (r: number) => `${r.toFixed(2)}×`
+  const fmtRate = (r: number) => `${formatFixed(r, 2)}×`
   const fmtSemi = (n: number) => (n > 0 ? `+${n}` : `${n}`)
   const bounds = () => c.transposeBounds()
 
@@ -210,8 +211,11 @@ export function Tab3DHud(props: { controls: Tab3DControls }) {
       </span>
       <Show when={isLive()}>
         <span class="gp-hud-stats gp-hud-live">
-          <Stat label={GUITAR_3D.score} value={String(Math.floor(c.score()))} />
-          <Stat label={GUITAR_3D.combo} value={`${c.combo()}×`} />
+          <Stat
+            label={GUITAR_3D.score}
+            value={formatPlain(Math.floor(c.score()))}
+          />
+          <Stat label={GUITAR_3D.combo} value={`${formatPlain(c.combo())}×`} />
           <Show when={detectedName()}>
             {(n) => <Stat label={GUITAR_3D.you} value={n()} />}
           </Show>
@@ -437,13 +441,17 @@ export function Tab3DHud(props: { controls: Tab3DControls }) {
             <div class="gp-tab3d-score" aria-label={GUITAR_3D.runName}>
               <span class="gp-tab3d-score-title">{RUN_SCORE.complete}</span>
               <span class={`gp-tab3d-score-pct is-${scoreTier(pct())}`}>
-                {pct()}%
+                {pct()}
+                {percentSign()}
               </span>
               <span class="gp-tab3d-score-grade">{gradeLabel(pct())}</span>
               <span class="gp-tab3d-score-detail">
                 {withSlots(
                   GUITAR_3D.facts(c.totalNotes(), slots('n', 'combo')),
-                  { n: () => c.totalNotes(), combo: () => c.maxCombo() },
+                  {
+                    n: () => formatPlain(c.totalNotes()),
+                    combo: () => formatPlain(c.maxCombo()),
+                  },
                 )}
               </span>
               <Show when={c.recentScores().length > 1}>
@@ -451,7 +459,8 @@ export function Tab3DHud(props: { controls: Tab3DControls }) {
                   <For each={c.recentScores().slice(1)}>
                     {(s) => (
                       <span class={`gp-tab3d-score-chip is-${scoreTier(s)}`}>
-                        {s}%
+                        {s}
+                        {percentSign()}
                       </span>
                     )}
                   </For>

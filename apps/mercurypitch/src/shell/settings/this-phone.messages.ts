@@ -9,7 +9,8 @@
 // app's version, the graphics the app draws at, the audio's rate, the
 // audio session (how the device mixes the app's sound with other apps')
 // and whether the microphone is allowed. The values that come from the
-// device (a model, a version, "48 kHz") stay as they come.
+// device (a model, a version) stay as they come; the audio's rate comes with
+// its unit and the language's decimal mark ("44.1 kHz").
 //
 // Copy details copies every row in English whatever the app's language: we
 // are the ones who read it (docs/i18n/glossary-es.md, section 11). The

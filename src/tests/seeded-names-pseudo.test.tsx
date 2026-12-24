@@ -9,8 +9,9 @@
 // English, and a name the singer gave stays as it was given, even one that
 // reads almost like the app's own.
 //
-// The other two names of saved-names.messages.ts are Karaoke's, and walked
-// where it draws them (features/karaoke-room/examples-group-pseudo.test.tsx).
+// The other three names of saved-names.messages.ts are Karaoke's, and walked
+// where it draws them (features/karaoke-room/examples-group-pseudo.test.tsx,
+// nameless-song-pseudo.test.tsx).
 
 import { cleanup } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -90,7 +91,11 @@ describe('the scales a library starts with, in the pseudo-language', () => {
     expect(shownMelodyName(given)).toBe(given)
   })
 
-  it('read every name but the two of Karaoke', () => {
-    expect(neverAsked('i18n:saved-names')).toEqual(['examples', 'unknown'])
+  it('read every name but the three of Karaoke', () => {
+    expect(neverAsked('i18n:saved-names')).toEqual([
+      'examples',
+      'unknown',
+      'unknownArtist',
+    ])
   })
 })

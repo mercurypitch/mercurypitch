@@ -138,7 +138,8 @@ describe('the Piano page in the pseudo-language', () => {
   it('says nothing in plain English over a finished run, in any grade', () => {
     const said = [10_000, 8000, 6500, 5000, 0].map((score) => {
       setAppLocale('en')
-      const root = page({ fallingNotes: finishedRun(score, 100, 37) })
+      const run = finishedRun(score * 124, 12_400, 10_370)
+      const root = page({ fallingNotes: run })
       const readout = root.querySelector('.fn-score-corner')!
       setAppLocale('en-XA')
       const found = [saidIn(readout)[2], plainIn(readout)]
@@ -147,11 +148,11 @@ describe('the Piano page in the pseudo-language', () => {
     })
 
     expect(said).toEqual([
-      ['100%', []],
-      ['80%', []],
-      ['65%', []],
-      ['50%', []],
-      ['0%', []],
+      ['100٪', []],
+      ['80٪', []],
+      ['65٪', []],
+      ['50٪', []],
+      ['0٪', []],
     ])
     expect(neverAsked('i18n:run-score')).toEqual([])
   })

@@ -13,6 +13,7 @@
 // ============================================================
 
 import { createSignal } from 'solid-js'
+import { shownSongName } from '@/lib/saved-names'
 import type { UvrSession } from '@/stores/uvr-store'
 import { getAllUvrSessionsReactive } from '@/stores/uvr-store'
 import { SONG_READING } from './song-reading.messages'
@@ -236,7 +237,7 @@ export function songName(session: UvrSession): string {
   const raw = session.originalFile?.name ?? ''
   const trimmed = raw.replace(/\.[a-z0-9]{2,5}$/i, '').trim()
   return trimmed !== ''
-    ? trimmed
+    ? shownSongName(trimmed)
     : SONG_READING.unnamed({ id: session.sessionId.slice(0, 6) })
 }
 

@@ -2627,6 +2627,13 @@ before it is saved.
 **Rule:** round with `toFixed` as before and let `format.ts` change the marks alone: `formatFixed(value, n)`, or `formatPlain` and `formatHundredths` where nothing is left to round. Never hand `formatNumber` or `formatPercent` a value that is still to be rounded, pin the half-way values (0.35, 1.25, 2.25), and measure Drum Night's first paint when a file it loads first starts to write a number.
 **See:** `src/lib/i18n/format.ts` (`formatFixed`), its grid in `src/lib/i18n/format.test.ts`, `src/features/leap/leap-run.ts` (`detailLine`)
 
+### Ask who reads a formatted number before it takes the app's marks
+
+**Symptom:** with Karaoke's sizes written in the app's marks, a phone in Spanish told the other device "TV has about 1,5 MB free and this song needs 9,2 MB.", an English sentence with Spanish numbers in it.
+**Cause:** `formatBytes` wrote a size for this phone's screens and for the English sentence one device sends another. Every pin of that sentence ran in English, where the two read alike.
+**Rule:** before a formatter that several places share takes the app's marks, grep its callers for a text that is sent, saved, compared or copied for support, and give those a function that stays English (`bytesInEnglish`). Pin what goes out with the sender in another language.
+**See:** `src/lib/fetch-progress.ts`, `src/lib/sync/sync-words.test.ts`, `src/stores/sync-two-devices.test.ts`
+
 ### Draw a value beside a line's words as text of its own, as the base did
 
 **Symptom:** after Home note's, Leap's and Harmony's move, the result's level note ("Keys found at Singer") and Harmony's row counts differed from the base screenshots by a subpixel step in a few glyphs, with the same words, font and box.

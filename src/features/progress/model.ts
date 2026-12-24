@@ -13,6 +13,7 @@ import { activityByDay, localDayKey, } from '@/features/practice-intelligence/pr
 import { formatHundredths, formatPlain } from '@/lib/i18n/format'
 import { markLine, markName } from '@/lib/mark-words'
 import { midiToNoteNameOctave } from '@/lib/note-utils'
+import { shownMelodyName } from '@/lib/saved-names'
 import { PROGRESS_COVERAGE } from './progress-coverage.messages'
 import { PROGRESS_MOMENT } from './progress-moment.messages'
 import { PROGRESS_SESSION_LIMIT } from './session-limit'
@@ -776,15 +777,20 @@ export function challengeIdForRecord(
   )
 }
 
+/** To a tenth, as the page's own figures are (`tenths` in the view model):
+ *  88.7 less 84.3 is 4.400000000000006 to a computer. */
+const toTenth = (value: number): number => Math.round(value * 10) / 10
+
 function signed(value: number): string {
-  return `${value > 0 ? '+' : ''}${formatPlain(value)}`
+  const by = toTenth(value)
+  return `${by > 0 ? '+' : ''}${formatPlain(by)}`
 }
 
 function changeBy(
   measure: 'rangeBy' | 'accuracyBy' | 'steadinessBy',
   value: number,
 ): string {
-  return PROGRESS_MOMENT[measure](value, { n: signed(value) })
+  return PROGRESS_MOMENT[measure](toTenth(value), { n: signed(value) })
 }
 
 function voiceprintDetail(growth: ProgressVoiceprintGrowth): string {
@@ -905,10 +911,11 @@ function buildMomentCandidates(input: {
       priority: 2,
       stableKey: newestPersonalBest.recordId,
       get headline() {
-        return PROGRESS_MOMENT.best({ name: newestPersonalBest.melodyName })
+        const name = shownMelodyName(newestPersonalBest.melodyName)
+        return PROGRESS_MOMENT.best({ name })
       },
       get detail() {
-        const by = newestPersonalBest.improvement ?? 0
+        const by = toTenth(newestPersonalBest.improvement ?? 0)
         return PROGRESS_MOMENT.bestBy(by, { n: formatPlain(by) })
       },
       occurredAt: newestPersonalBest.occurredAt,
@@ -976,7 +983,7 @@ function buildMomentCandidates(input: {
       priority: 5,
       stableKey: challengeRecord.id,
       get headline() {
-        const name = challengeRecord.melodyName
+        const name = shownMelodyName(challengeRecord.melodyName)
         return challengeScore === null
           ? name
           : PROGRESS_MOMENT.scored({
@@ -1046,7 +1053,9 @@ function buildMomentCandidates(input: {
               percent: formatHundredths(latestScore),
             })
       },
-      detail: latest.melodyName,
+      get detail() {
+        return shownMelodyName(latest.melodyName)
+      },
       occurredAt: occurredAt(latest),
       recordId: latest.id,
       score: latestScore ?? undefined,

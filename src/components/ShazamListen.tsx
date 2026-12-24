@@ -15,6 +15,7 @@ import { audioRegistry } from '@/lib/audio-registry'
 import { DEBUG_TOOLS } from '@/lib/debug-tools'
 import { IS_DEV } from '@/lib/defaults'
 import { renderScale } from '@/lib/device-tier'
+import { percentSign } from '@/lib/i18n/format'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { KARAOKE_SONG_CARD } from '@/lib/karaoke-song-card.messages'
 import { IS_NATIVE_BUILD, KARAOKE_IMPORT } from '@/lib/native-build'
@@ -992,7 +993,12 @@ export function ShazamListen(props: ShazamListenProps) {
           <div class={styles.thresholdRow}>
             <label class={styles.thresholdLabel}>
               {withSlots(KARAOKE_SING.threshold(slots('percent')), {
-                percent: () => <strong>{autoThreshold()}%</strong>,
+                percent: () => (
+                  <strong>
+                    {autoThreshold()}
+                    {percentSign()}
+                  </strong>
+                ),
               })}
             </label>
             <input
@@ -1133,7 +1139,10 @@ export function ShazamListen(props: ShazamListenProps) {
                   <span class={styles.liveMatchName}>
                     {shownMatchName(match.candidate)}
                   </span>
-                  <span class={styles.liveMatchConf}>{match.confidence}%</span>
+                  <span class={styles.liveMatchConf}>
+                    {match.confidence}
+                    {percentSign()}
+                  </span>
                 </div>
                 {DEBUG_TOOLS ? (
                   <Show when={showDebug()}>

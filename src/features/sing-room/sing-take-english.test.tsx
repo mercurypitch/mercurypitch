@@ -88,6 +88,7 @@ describe('the end card', () => {
   it('says the range, and two hyphens for a take that held none', () => {
     expect(formatRange(SUMMARY.range)).toBe('D3 to A4')
     expect(formatCentsValue(7)).toBe('7 cents')
+    expect(formatCentsValue(1)).toBe('1 cents')
     card({ ...SUMMARY, range: null })
     expect(screen.getByTestId('sing-stat-range').textContent).toBe('--')
   })

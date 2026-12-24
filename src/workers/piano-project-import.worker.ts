@@ -52,7 +52,7 @@ async function importProject(file: File): Promise<PianoProject> {
   if (file.size > PIANO_PROJECT_PARSE_LIMITS.maxFileBytes) {
     throw new PianoProjectParseError(
       'FILE_TOO_LARGE',
-      `MIDI files may contain at most ${PIANO_PROJECT_PARSE_LIMITS.maxFileBytes.toLocaleString()} bytes.`,
+      `MIDI files may contain at most ${PIANO_PROJECT_PARSE_LIMITS.maxFileBytes.toLocaleString('en')} bytes.`,
     )
   }
 

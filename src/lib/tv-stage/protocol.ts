@@ -18,10 +18,11 @@
 // so the stage can run on between frames, the singer's pitch since the last
 // frame, and the score so far. `idle` while the room has no song.
 //
-// `song` and `idle` may bring `words`, the lines the stage writes by itself,
-// in the language the phone speaks (stage-words.ts). They hold until the next
-// of the two. A phone that sends none leaves the stage its own English, and a
-// stage older than the field leaves them aside, so the version stays 1.
+// `song` and `idle` may bring `words`, the lines the stage writes by itself
+// and the percent sign, in the language the phone speaks (stage-words.ts).
+// They hold until the next of the two. A phone that sends none leaves the
+// stage its own English, and a stage older than the field leaves them aside,
+// so the version stays 1.
 //
 // Every message carries the protocol's version. A stage drops what it does
 // not understand rather than draw it wrong, so the room checks every number

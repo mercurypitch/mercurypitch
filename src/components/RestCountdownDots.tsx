@@ -1,6 +1,7 @@
 import type { Accessor, Component, JSX } from 'solid-js'
 import { For } from 'solid-js'
 import { computeRestProgress, SECONDS_PER_REST_DOT } from '@/lib/canonical-lrc'
+import { formatPlain } from '@/lib/i18n/format'
 import { CONTROL_NAMES } from './control-names.messages'
 
 interface RestCountdownDotsProps {
@@ -57,7 +58,9 @@ export const RestCountdownDots: Component<RestCountdownDotsProps> = (props) => {
             <button
               type="button"
               class="sm-lyrics-rest-dot sm-lyrics-rest-dot--interactive"
-              aria-label={CONTROL_NAMES.seek(seekTime())}
+              aria-label={CONTROL_NAMES.seek(seekTime(), {
+                n: formatPlain(seekTime()),
+              })}
               onClick={(event) => {
                 event.stopPropagation()
                 onSeek(seekTime())

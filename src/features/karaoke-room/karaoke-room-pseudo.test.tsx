@@ -6,9 +6,9 @@
 // what the room says of a song that is gone, that stopped by itself or that
 // plays over AirPlay. Every state is opened in English and then turned to
 // the pseudo-language: each word comes through the language layer, so what
-// still reads the same is a name (a song's, a picture's, a TV's) or a figure
-// the code writes. The songs left and the ways to import one are Cloud's,
-// with walks of their own, so they are names here and nothing at all.
+// still reads the same is a name (a song's, a picture's, a TV's). The songs
+// left and the ways to import one are Cloud's, with walks of their own, so
+// they are names here and nothing at all.
 //
 // The walk is held to every message of karaoke-room.messages.ts and of
 // lyrics-size.messages.ts.

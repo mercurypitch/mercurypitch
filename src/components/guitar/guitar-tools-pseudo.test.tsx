@@ -153,7 +153,7 @@ describe("the Guitar room's tools in the pseudo-language", () => {
 
   it.each([
     ['mic', 0],
-    ['midi', 4],
+    ['midi', 12_400],
     ['keyboard', 0],
   ] as const)(
     "says nothing in plain English on the signal's way from the %s input",

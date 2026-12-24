@@ -5,7 +5,8 @@
 // The page on the TV writes six lines by itself, and does not know what
 // language the phone speaks, nor whether it is a phone. So the phone sends
 // them (tv-stage.messages.ts) with a song and with idle, and again when the
-// app turns to another language. One that speaks the page's own English
+// app turns to another language, and with them the sign that language puts
+// after the score's percentage. One that speaks the page's own English
 // (stage-words.ts) sends none, and its messages are what they were before
 // there were words. An iPad or a tablet sends them in English too: the page's
 // own say "your phone".
@@ -20,6 +21,7 @@
 import type { Accessor } from 'solid-js'
 import { createMemo } from 'solid-js'
 import { deviceNoun } from '@/lib/device-noun'
+import { percentSign } from '@/lib/i18n/format'
 import type { TvStageIdle, TvStageSong } from './protocol'
 import type { TvStageWords } from './stage-words'
 import { STAGE_ENGLISH } from './stage-words'
@@ -34,7 +36,8 @@ function wordsNow(): TvStageWords | undefined {
   const device = deviceNoun()
   const press = TV_STAGE.press(device)
   const choose = TV_STAGE.choose(device)
-  const words = { paused, ready, next, press, choose, sing }
+  const percent = percentSign()
+  const words = { paused, ready, next, press, choose, sing, percent }
   return sameWords(words, STAGE_ENGLISH) ? undefined : words
 }
 

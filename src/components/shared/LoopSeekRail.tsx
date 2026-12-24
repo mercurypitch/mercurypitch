@@ -10,6 +10,7 @@
 import type { Component } from 'solid-js'
 import { createSignal, Show } from 'solid-js'
 import { loopRegionPct } from '@/lib/ab-loop'
+import { formatFixed } from '@/lib/i18n/format'
 import type { DragGestureOptions } from './drag-gesture'
 import { dragGesture } from './drag-gesture'
 import { LOOP_RAIL } from './loop-rail.messages'
@@ -108,7 +109,7 @@ export const LoopSeekRail: Component<LoopSeekRailProps> = (props) => {
       getValueText: () => {
         const beat =
           which === 'A' ? (props.loopA?.() ?? 0) : (props.loopB?.() ?? 0)
-        return LOOP_RAIL.markerValue(beat, { n: beat.toFixed(2) })
+        return LOOP_RAIL.markerValue(beat, { n: formatFixed(beat, 2) })
       },
       isDisabled: () =>
         which === 'A'

@@ -31,7 +31,7 @@ import { saidIn } from '@/tests/helpers/said-in'
 import type { GuitarBarProps, PianoBarProps } from './instrument-bar.fixture'
 import { guitarBar, MIDI_KEYBOARDS, pianoBar } from './instrument-bar.fixture'
 
-const SPEEDS = ['0.25x', '0.5x', '0.75x', '1.25x', '1.5x', '1x', '2x']
+const SPEEDS = ['0٫25x', '0٫5x', '0٫75x', '1٫25x', '1٫5x', '1x', '2x']
 const NAMES = [...SPEEDS, ...MIDI_KEYBOARDS.map((keyboard) => keyboard.name)]
 
 /** The Piano bar in each state that changes a word, and its lines then. */

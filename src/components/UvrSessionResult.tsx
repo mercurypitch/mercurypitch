@@ -9,6 +9,7 @@ import type { PlayAlongPreset, PlayAlongStemKey, } from '@/features/stem-mixer/p
 import { deviceNoun } from '@/lib/device-noun'
 import type { ExampleCandidate } from '@/lib/example-session'
 import { isExampleSession } from '@/lib/example-session'
+import { formatDate, formatHundredths, formatPlain } from '@/lib/i18n/format'
 import { KARAOKE_SONG_CARD } from '@/lib/karaoke-song-card.messages'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { shownGroupName, shownSongName } from '@/lib/saved-names'
@@ -182,12 +183,10 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
     }
   }
 
-  const formatDate = (timestamp: number): string => {
-    const date = new Date(timestamp)
-    return `${date.toLocaleDateString()} ${date.toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
-    })}`
+  /** When it came: "12/18/2026 10:00 AM", in the app's language. */
+  const dayAndTime = (timestamp: number): string => {
+    const time = formatDate(timestamp, { hour: '2-digit', minute: '2-digit' })
+    return `${formatDate(timestamp)} ${time}`
   }
 
   const formatFileSize = (bytes: number): string => {
@@ -195,7 +194,8 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
     const k = 1024
     const sizes = ['Bytes', 'KB', 'MB']
     const i = Math.floor(Math.log(bytes) / Math.log(k))
-    return `${Math.round((bytes / Math.pow(k, i)) * 100) / 100} ${sizes[i]}`
+    const hundredths = Math.round((bytes / Math.pow(k, i)) * 100) / 100
+    return `${formatPlain(hundredths)} ${sizes[i]}`
   }
 
   /**
@@ -533,7 +533,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
             }
             if (st === 'processing') {
               const pct = Math.round(session()?.progress ?? 0)
-              const percent = `${pct}%`
+              const percent = formatHundredths(pct)
               // ≥90% = the server is writing/uploading stems with no finer
               // progress to report — say so instead of parking on a number.
               return pct >= 90
@@ -620,7 +620,7 @@ export const UvrSessionResult: Component<SessionResultProps> = (props) => {
               <div class="info-content">
                 <span class="info-label">{KARAOKE_SONG_CARD.created}</span>
                 <span class="info-value">
-                  {formatDate(session()?.createdAt ?? 0)}
+                  {dayAndTime(session()?.createdAt ?? 0)}
                 </span>
               </div>
             </div>

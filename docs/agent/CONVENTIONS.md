@@ -597,24 +597,30 @@ kept for later.**
   answer holds the text and not the class.
 - A sentence that one device tells another goes over in English, as it always
   has, for an older app, and beside it go its code and its values (`why` on
-  the sync session's frames, `src/lib/sync/sync-protocol.ts`). The code is
-  the message's key, so a key of `sync-reason.messages.ts` keeps its name.
-  Keep that pair, not the line: `syncFailureLine` (`src/lib/sync/sync-words.ts`)
+  the sync session's frames, `src/lib/sync/sync-protocol.ts`). The code is the
+  message's key, so a key of `sync-reason.messages.ts` keeps its name. Keep
+  that pair, not the line: `syncFailureLine` (`src/lib/sync/sync-words.ts`)
   writes it where it is drawn, the English as it came in English, and in any
   other language the code's sentence, or a general one for a code this app
   does not know. Take nothing off the wire on trust: `BRINGS` there names the
-  values each code needs. Test it with two copies of the app, a language
-  each, over a wire of text, and again with the new fields taken off, as an
-  older app does (`src/stores/sync-two-devices.test.ts`).
+  values each code needs. A size inside the English sentence is English in
+  every language of the sender (`bytesInEnglish`,
+  `src/lib/fetch-progress.ts`), and goes beside it in bytes, for the reader's
+  own words and marks (`formatBytes`). Test it with two copies of the app, a
+  language each, over a wire of text, and again with the new fields taken off,
+  as an older app does (`src/stores/sync-two-devices.test.ts`).
 - Words that a page on another screen paints are sent by the app that knows
   the language (`words` on the TV stage's messages,
   `src/lib/tv-stage/stage-words.ts`). The page keeps its own English for an
   app that sends none, so it loads nothing of the language layer, and a phone
   in English sends none, so its messages stay as they were. Compare what is
   sent by what it says before sending it again: each part of a language that
-  arrives has every message read once more (`phone-words.ts` beside it). Look
-  for what the page shows before the first message, too: a TV shows the stage
-  before any room is open (`native-tv-stage.ts` in the native app).
+  arrives has every message read once more (`phone-words.ts` beside it). A
+  sign the page sets beside a figure is one of the words (`percent`, after a
+  song's score): new ones go last, so an older page passes them over and an
+  older phone leaves the page its own. Look for what the page shows before the
+  first message, too: a TV shows the stage before any room is open
+  (`native-tv-stage.ts` in the native app).
 
 **Lines whose words turn on a value, and objects of getters.**
 
@@ -694,13 +700,24 @@ value beside words.**
   the Mercury Index are plain digits in every language. A clock time, a
   version, a note, a bar with its beat ("3.2"), a price the store writes,
   and what is stored, compared or copied for support are no numbers here.
+- A unit that is a word is a message with its figure, "12 cents"
+  (`cents` in `sing-take.messages.ts`, a `plural` with `other` alone: Spanish
+  has a singular for it). One that every language writes alike (s, ms, MB, Hz,
+  dB, st) stays where the code or the message has it, with the space it has.
+- `toLocaleString()` with no language writes a number as the phone's region
+  does, "20.971.520 bytes" inside an English sentence on a German phone. A
+  sentence that stays in English, as a worker's answer does, takes
+  `toLocaleString('en')`, which loads nothing of the language layer
+  (`src/features/piano-project/parse-midi-project.ts`).
 - In the pseudo-language a number has marks no code types ("9٫4", "88٪",
-  "10٬000"), a message's own too, so each sweep reports one that code wrote
-  by hand, inside a message's brackets as well. A walk over a screen that is
-  not moved yet is listed with its reason in
-  `src/tests/helpers/numbers-by-hand.ts`, which only gets shorter. A message
-  keeps its own percent sign ("{pct}% lit"), and code writes one only where
-  no message has it. An area's test in Spanish reads its real screens with
+  "10٬000"), a message's own too, so each sweep reports one that code wrote by
+  hand, inside a message's brackets as well. What only looks like one (a
+  version, a bar with its beat) the walk names, as it names a singer, so the
+  rest of the screen's numbers are still held. `numbers-by-hand.ts`
+  (`src/tests/helpers/`) lets a whole walk off, which is for a number none of
+  our code writes: the store's price is the one there is. A message keeps its
+  own percent sign ("{pct}% lit"), and code writes one only where no message
+  has it. An area's test in Spanish reads its real screens with
   `englishNumbersIn` (`src/tests/helpers/english-numbers.ts`).
 - A list a screen reader hears is joined by code with ", ", as the
   Storage screen's bar is, and its translator note says so
@@ -1095,12 +1112,15 @@ switch.**
   code finds by its English ("Examples", the group of the example songs, and
   the scales a library starts with) or writes for one that is missing
   ("Unknown") stays data, and is translated where it is drawn:
-  `shownMelodyName`, `shownGroupName` and `shownSongName`
+  `shownMelodyName`, `shownGroupName`, `shownSongName` and `shownArtistName`
   (`src/lib/saved-names.ts`) find its message by the saved text, and hand any
   other name back as it is. Only what draws a name calls them. A search, a
   key, a file's name and the field a singer edits the name in take the saved
   text, and the pins hold each saved name to the letter: reword one, and the
-  libraries that have it already keep the old one, untranslated.
+  libraries that have it already keep the old one, untranslated. What draws a
+  name and hands it on keeps both: a song of the Karaoke room has a `title`
+  for its screens and a `savedTitle` for the mixer, which looks the lyrics up
+  by it (`karaoke-room-library.ts`).
 - A line that only a folded branch draws has a messages module of its own,
   read in that branch and nowhere else: the refused microphone's
   (`mic-refused.messages.ts`) leaves the bundle with Merc's room when

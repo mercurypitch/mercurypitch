@@ -47,12 +47,14 @@ import { getRestDotCount, leadInProgress } from '@/lib/canonical-lrc'
 import { deviceNoun } from '@/lib/device-noun'
 import { formatBytes } from '@/lib/fetch-progress'
 import { PAGE_COLUMN_SPACE, PAGE_DOCK_SPACE, publishFootSpace, } from '@/lib/foot-space'
+import { formatHundredths, percentSign } from '@/lib/i18n/format'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { formatKeyShift } from '@/lib/key-shift/key-shift'
 import type { LyricsSearchMatch } from '@/lib/lyrics-service'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import type { DetectedPitch } from '@/lib/pitch-detector'
 import type { AlignedWord } from '@/lib/pitch-word-alignment'
+import { shownSongName } from '@/lib/saved-names'
 import { createPersistedSignal } from '@/lib/storage'
 import { isNarrow, isShortTouchLandscape } from '@/lib/use-viewport'
 import { currentIndex, getPlaylistsReactive, isPlaylistActive, nextSong, perSongScores, queue, startPlaylist, } from '@/stores/karaoke-playlist-store'
@@ -509,7 +511,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
   const [scrub, setScrub] = createSignal<number | null>(null)
 
   const displayTitle = (): string =>
-    props.songTitle.trim() || KARAOKE_STAGE.untitled
+    shownSongName(props.songTitle.trim()) || KARAOKE_STAGE.untitled
 
   // ── In-stage song sheet ───────────────────────────────────────
   const [sheetOpen, setSheetOpen] = createSignal(false)
@@ -895,7 +897,12 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
       <Show when={(noteGlyphsOn() || micOn()) && props.notesAnalyzing?.()}>
         <p class={styles.notesHint}>
           {withSlots(KARAOKE_STAGE.findingNotes(slots('percent')), {
-            percent: () => <>{Math.round(props.notesProgress?.() ?? 0)}%</>,
+            percent: () => (
+              <>
+                {Math.round(props.notesProgress?.() ?? 0)}
+                {percentSign()}
+              </>
+            ),
           })}
         </p>
       </Show>
@@ -1209,7 +1216,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
                   off={false}
                   onTap={toggleNormalLevel}
                   onLevel={setLevelFromFill}
-                  valueLabel={`${levelPercent()}%`}
+                  valueLabel={formatHundredths(levelPercent())}
                   valueText={KARAOKE_STAGE.musicPercent(levelPercent())}
                   keyStep={
                     Math.max(1, percentOf(props.musicLevelRange!.step)) /
@@ -1476,7 +1483,7 @@ export const KaraokeMobileStage: Component<KaraokeMobileStageProps> = (
                       class={styles.sheetRow}
                       onClick={() => pickSession(s.sessionId)}
                     >
-                      {s.originalFile?.name ?? s.sessionId}
+                      {shownSongName(s.originalFile?.name ?? s.sessionId)}
                     </button>
                   </li>
                 )}

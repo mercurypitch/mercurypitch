@@ -1,5 +1,5 @@
 // ============================================================
-// The list of walks whose numbers are still written by hand
+// The list of walks that show a number no code of ours wrote
 // ============================================================
 
 import { existsSync } from 'node:fs'

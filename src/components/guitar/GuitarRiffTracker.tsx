@@ -10,6 +10,7 @@ import { createSignal, For, Show } from 'solid-js'
 import type { RiffTrackerState } from '@/features/guitar-practice/RiffTrackerState'
 import { parseTargetMelody } from '@/features/guitar-practice/RiffTrackerState'
 import { midiToNoteName } from '@/lib/frequency-to-note'
+import { formatFixed, formatPlain, percentSign } from '@/lib/i18n/format'
 import { slots, withSlots } from '@/lib/i18n/rich-text'
 import { GUITAR_MODES } from './guitar-modes.messages'
 import { GUITAR_TOOLS } from './guitar-tools.messages'
@@ -56,7 +57,7 @@ const StopSquare: Component = () => (
 // ── Helpers ───────────────────────────────────────────────────
 
 const formatTime = (ms: number) =>
-  GUITAR_TOOLS.seconds({ n: (ms / 1000).toFixed(1) })
+  GUITAR_TOOLS.seconds({ n: formatFixed(ms / 1000, 1) })
 
 // ── Component ──────────────────────────────────────────────────
 
@@ -226,7 +227,7 @@ export const GuitarRiffTracker: Component<GuitarRiffTrackerProps> = ({
                     style={{ left: `${place() * 100}%` }}
                     title={GUITAR_TOOLS.noteTip({
                       note: note.noteName,
-                      hz: note.frequency.toFixed(1),
+                      hz: formatFixed(note.frequency, 1),
                       time: formatTime(note.timeMs),
                     })}
                   >
@@ -246,10 +247,13 @@ export const GuitarRiffTracker: Component<GuitarRiffTrackerProps> = ({
             <span class={styles.scoreLabel}>{GUITAR_TOOLS.score}</span>
             <span class={styles.scoreValue}>
               {withSlots(GUITAR_TOOLS.points(state.score(), slots('n')), {
-                n: () => state.score(),
+                n: () => formatPlain(state.score()),
               })}
             </span>
-            <span class={styles.scorePercent}>{scorePercent()}%</span>
+            <span class={styles.scorePercent}>
+              {scorePercent()}
+              {percentSign()}
+            </span>
           </div>
           <div class={styles.scoreBar}>
             <div

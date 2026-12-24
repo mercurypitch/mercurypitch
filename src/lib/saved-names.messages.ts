@@ -39,6 +39,9 @@ const EN = {
   examples: 'Examples',
   // A song without a name.
   unknown: 'Unknown',
+  // An artist nobody named, in a list of lyrics to choose from: it stands
+  // before the song's title, in bold.
+  unknownArtist: 'Unknown',
 } as const
 
 export type SavedNamesMessages = typeof EN
@@ -61,6 +64,9 @@ export type SavedNamesMessages = typeof EN
  *   unknown       a song in the list of what another device has, in Inter
  *                 400 at 13.76 px (6.79 px): cut off after 321 px, or 251 on
  *                 a phone 320 px wide, where 37 characters stand whole
+ *   unknownArtist a match of lyrics that names neither, in Inter 600 at 14.4
+ *                 px (7.38 px): 159 px beside "Unknown" and the mark of timed
+ *                 lyrics. Past them both are cut off with "…"
  */
 const BUDGETS = {
   majorScale: 35,
@@ -72,6 +78,7 @@ const BUDGETS = {
   ofBeats: 24,
   examples: 15,
   unknown: 37,
+  unknownArtist: 21,
 } as const
 
 export const SAVED_NAMES = /* @__PURE__ */ defineCopy(

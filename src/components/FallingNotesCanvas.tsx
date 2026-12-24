@@ -9,6 +9,7 @@ import type { DragGestureOptions } from '@/components/shared/drag-gesture'
 import { dragGesture } from '@/components/shared/drag-gesture'
 import { drawAbLoopOverlay, hitTestAbLoopMarker } from '@/lib/ab-loop-canvas'
 import { renderScale } from '@/lib/device-tier'
+import { formatPlain } from '@/lib/i18n/format'
 import type { FallingNote, NoteJudgment } from '@/stores/falling-notes-store'
 import { setVisibleBeatWindow, showNoteLabels, } from '@/stores/falling-notes-store'
 
@@ -1284,7 +1285,7 @@ export const FallingNotesCanvas: Component<FallingNotesCanvasProps> = (
     // of it as keeps a combo of two digits 8 px clear of this score, which is
     // less on a narrow phone and beside a long score. It counts with a combo
     // when there is none too, so the score holds still as combos come and go.
-    const scoreText = PIANO_ROOM.score({ score: s })
+    const scoreText = PIANO_ROOM.score({ score: formatPlain(s) })
     ctx.font = 'bold 20px sans-serif'
     const across =
       ctx.measureText(scoreText).width +
@@ -1298,15 +1299,19 @@ export const FallingNotesCanvas: Component<FallingNotesCanvasProps> = (
     ctx.textAlign = 'center'
     if (c > 1) {
       ctx.fillStyle = '#3fb950'
-      ctx.fillText(PIANO_ROOM.combo({ combo: c }), w / 2, 24)
+      ctx.fillText(PIANO_ROOM.combo({ combo: formatPlain(c) }), w / 2, 24)
     }
 
     // Hit/miss — right
     ctx.fillStyle = '#8b949e'
     ctx.textAlign = 'right'
     ctx.font = '13px sans-serif'
-    const hit = t - m
-    ctx.fillText(PIANO_ROOM.hits({ hit, total: t, missed: m }), w - 14, 18)
+    const hits = PIANO_ROOM.hits({
+      hit: formatPlain(t - m),
+      total: formatPlain(t),
+      missed: formatPlain(m),
+    })
+    ctx.fillText(hits, w - 14, 18)
 
     // State text
     if (gs === 'countdown' || gs === 'paused') {

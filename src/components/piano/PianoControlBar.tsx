@@ -18,6 +18,7 @@ import { NumberStepper } from '@/components/shared/control-bar/NumberStepper'
 import { SafeSelect } from '@/components/shared/SafeSelect'
 import type { WebMidiInputDevice } from '@/features/piano/input/web-midi-input-port'
 import { PLAYBACK_MODE_ONCE, PLAYBACK_MODE_REPEAT, } from '@/features/tabs/constants'
+import { formatPlain, percentSign } from '@/lib/i18n/format'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { webMidiAvailable } from '@/lib/web-midi'
 import type { PlaybackMode } from '@/types'
@@ -372,7 +373,7 @@ export const PianoControlBar: Component<PianoControlBarProps> = (props) => {
               }
             >
               <For each={SPEEDS}>
-                {(s) => <option value={s.toString()}>{s}x</option>}
+                {(s) => <option value={s.toString()}>{formatPlain(s)}x</option>}
               </For>
             </SafeSelect>
           </div>
@@ -388,7 +389,10 @@ export const PianoControlBar: Component<PianoControlBarProps> = (props) => {
             >
               <IconZoomOut />
             </button>
-            <span class={styles.cyclesProgress}>{props.zoomPercent()}%</span>
+            <span class={styles.cyclesProgress}>
+              {props.zoomPercent()}
+              {percentSign()}
+            </span>
             <button
               type="button"
               class={styles.btn}

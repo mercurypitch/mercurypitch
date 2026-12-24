@@ -9,10 +9,10 @@
 // shows is named: the account's row and the offer to save progress (the
 // account's words, which move with the account, named at the top), what
 // the device and the app say about themselves (an input's name, a model, a
-// system, a version, a size, a rate), the lyrics' sizes (the Karaoke
-// room's), and on Licenses the entries' own names and facts and the app's
-// license notice, which stay in English as legal text does. The appearances
-// have a walk of their own (setting-names-pseudo.test.tsx).
+// system, a version, a rate with its unit), and on Licenses the entries' own
+// names and facts and the app's license notice, which stay in English as
+// legal text does. The appearances have a walk of their own
+// (setting-names-pseudo.test.tsx).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as AuthMeService from '@/db/services/auth-me-service'
@@ -44,7 +44,7 @@ const phone = vi.hoisted(() => ({
     system: string | null
     version: string | null
   },
-  rate: 48_000 as number | null,
+  rate: 44_100 as number | null,
 }))
 
 vi.mock('@/db/services/auth-me-service', async (importOriginal) => ({
@@ -164,9 +164,11 @@ describe('Settings in the pseudo-language', () => {
     ).toMatch(PSEUDO)
     expect(q('.mp-set__privacy')?.textContent?.trim()).toMatch(PSEUDO)
     expect(plainEnglish(container, { names: ACCOUNT_WORDS })).toEqual([
-      // What the device says: the input's name and the model.
+      // What the device and the app say: the input's name, the model and the
+      // version.
       'iPhone Microphone',
       'iPhone17,3',
+      '0.6.0 (380)',
     ])
   })
 })
@@ -178,12 +180,12 @@ describe('This phone in the pseudo-language', () => {
 
     expect(q('[data-testid="phone-copy"]')?.textContent).toMatch(PSEUDO)
     expect(plainEnglish(container)).toEqual([
-      // What the device says about itself, as it says it.
+      // What the device and the app say about themselves, as they say it.
       'iPhone17,3',
       'iOS 26.0',
-      // The audio's rate with its unit, written in code: a unit's
-      // formatting is the next phase's.
-      '48 kHz',
+      '0.6.0 (380)',
+      // The audio's rate, in the pseudo-language's marks with its unit.
+      '44٫1 kHz',
     ])
   })
 })
@@ -206,7 +208,7 @@ describe('About in the pseudo-language', () => {
     await settle()
 
     expect(q('.mp-about__version')?.textContent).toMatch(PSEUDO)
-    expect(plainEnglish(container)).toEqual([
+    expect(plainEnglish(container, { names: ['0.6.0 (380)'] })).toEqual([
       // A test build's own line, in English as the Developer row is.
       'Test build, no server',
     ])
@@ -255,9 +257,11 @@ describe('Licenses and credits in the pseudo-language', () => {
       ...AGPL_NOTICE,
       'GNU Affero General Public License',
       'AGPL-3.0-or-later',
-      // Each entry's own name and facts: who made it, its license.
+      // Each entry's own name and facts: who made it, its version and its
+      // license.
       'solid-js',
       'Ryan Carniato',
+      '1.9.0',
       'MIT',
       'An Example Song',
       'An Example Artist',
@@ -273,8 +277,9 @@ describe('Licenses and credits in the pseudo-language', () => {
     const container = mount(() => <LicenseTextScreen />)
 
     expect(q('[data-testid="license-song-line"]')?.textContent).toMatch(PSEUDO)
-    // The hosts each page row leads to, under its name.
-    expect(plainEnglish(container)).toEqual([
+    // The hosts each page row leads to, under its name; the license is named
+    // by its version.
+    expect(plainEnglish(container, { names: ['CC BY 4.0'] })).toEqual([
       'example.org',
       'creativecommons.org',
     ])
