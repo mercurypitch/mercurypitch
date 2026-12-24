@@ -11,6 +11,8 @@
 // and when it was saturated the connection simply failed, indistinguishable
 // from any other failure. "Works for everyone except one person" was this.
 
+import { createSignal } from 'solid-js'
+
 /**
  * Same base as the signaling client, not a hardcoded path.
  *
@@ -38,6 +40,10 @@ export const FALLBACK_ICE_SERVERS: RTCIceServer[] = [
 ]
 
 let cached: RTCIceServer[] | null = null
+
+const [isRelayOut, setRelayOut] = createSignal(false)
+/** Whether the worker had no relay to give for our room when asked last. */
+export { isRelayOut }
 
 /**
  * The room's ICE servers, fetched once per session.
@@ -73,7 +79,9 @@ export async function getIceServers(
     const body = (await res.json()) as {
       iceServers?: unknown
       source?: unknown
+      isRelayOut?: unknown
     }
+    setRelayOut(body.isRelayOut === true)
     const servers = body.iceServers
     // The real response carries TWO entries -- a STUN group and a TURN
     // group -- so the whole array is kept. Taking the first would drop
@@ -94,4 +102,5 @@ export async function getIceServers(
 /** Drop the cached servers — for leaving a room, and for tests. */
 export function resetIceServers(): void {
   cached = null
+  setRelayOut(false)
 }
