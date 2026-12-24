@@ -11,6 +11,7 @@ import type { GuitarNote } from '@/lib/guitar/guitar-synth'
 import { formatPlain } from '@/lib/i18n/format'
 import { wroteNoteB } from '@/lib/note-b'
 import { midiToNoteName, NOTE_COLORS } from '@/lib/note-utils'
+import { isCoarsePointer } from '@/lib/use-viewport'
 import { GUITAR_ROOM } from './guitar-room.messages'
 import { drawNoteWords } from './note-block-words'
 
@@ -41,6 +42,9 @@ const STRING_COLORS = [
   '#2980b9',
   '#8e44ad',
 ]
+
+/** The computer's keys that pluck the strings, as their numbers do. */
+const STRING_KEYS = ['A', 'S', 'D', 'F', 'G', 'H']
 
 const NOTE_BORDER_RADIUS = 8
 const PLAYHEAD_X = 120
@@ -374,14 +378,17 @@ export const GuitarFretboardCanvas: Component<GuitarFretboardCanvasProps> = (
       }
       ctx.stroke()
 
-      // Target Label (Key)
+      // The string's number, and on a computer the key that plucks it. A phone
+      // has no keys, and there the letters read like the strings' notes.
       ctx.fillStyle = '#fff'
       ctx.globalAlpha = 0.8
       ctx.font = 'bold 11px monospace'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      const keyLabel = ['1/A', '2/S', '3/D', '4/F', '5/G', '6/H'][s]
-      ctx.fillText(keyLabel, playheadX, midY)
+      const label = isCoarsePointer()
+        ? `${s + 1}`
+        : `${s + 1}/${STRING_KEYS[s]}`
+      ctx.fillText(label, playheadX, midY)
       ctx.globalAlpha = 1
 
       // String label on the left

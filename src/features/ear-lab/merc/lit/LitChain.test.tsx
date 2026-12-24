@@ -51,6 +51,46 @@ describe('The phrase ladder', () => {
     expect(parts('slip')[0]?.textContent).toBe('first slip at note 3')
   })
 
+  /** The label of a slip at note `at` of `count`, answered a third too high. */
+  const slipAt = (at: number, count: number, ladder?: 'roots'): Element => {
+    const expected = Array.from({ length: count }, () => 1)
+    const answered = expected.map((degree, i) => (i === at - 1 ? 3 : degree))
+    render(() => (
+      <LitChain
+        count={count}
+        sounding={0}
+        ladder={ladder}
+        reveal={{ expected, answered, perNote: answered.map((d) => d === 1) }}
+      />
+    ))
+    return parts('slip')[0]
+  }
+
+  it.each([
+    ['first', 1, 'start', '70'],
+    ['middle', 3, 'middle', '206.4'],
+    ['last', 6, 'end', '362'],
+  ])(
+    "keeps the slip's label between the ends of the lines: %s",
+    (_, at, anchor, x) => {
+      const label = slipAt(at, 6)
+      expect([
+        label.getAttribute('text-anchor'),
+        label.getAttribute('x'),
+      ]).toEqual([anchor, x])
+    },
+  )
+
+  it('names a slip on the lowest root below the words about the held chord', () => {
+    const y = (text: Element | undefined): number =>
+      Number(text?.getAttribute('y'))
+    const label = slipAt(3, 4, 'roots')
+    const held = [...document.querySelectorAll('text')].find(
+      (text) => text.textContent === 'I held under the line',
+    )
+    expect(y(label) - y(held)).toBeGreaterThanOrEqual(16)
+  })
+
   it("draws Bassline's seven roots over the held tonic", () => {
     render(() => (
       <LitChain count={4} sounding={0} reveal={null} ladder="roots" />

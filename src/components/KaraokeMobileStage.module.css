@@ -459,10 +459,20 @@
   text-align: left;
 }
 
-/* Why a file or a paste could not be used scrolls into view: with the room
-   under it, so not behind the pill. */
-.finder :global(.lu-error) {
+/* Why a file or a paste could not be used scrolls into view, and so do the
+   paste box's buttons as it opens: with the room under them, so not behind
+   the pill. */
+.finder :global(.lu-error),
+.finder :global(.lu-paste-actions) {
   scroll-margin-bottom: 44px;
+}
+
+/* On the lowest screens the box is a line shorter, so that its head stands in
+   view with its buttons. */
+@media (max-height: 600px) {
+  .finder :global(.lu-paste-textarea) {
+    height: 116px;
+  }
 }
 
 .finderHead {

@@ -33,6 +33,10 @@ const CADENCE = ['I', 'IV', 'V', 'I']
 const LAMP_W = 50
 const LAMP_GAP = 10
 const R = 12
+/** Where the ladder's lines begin and end. */
+const LINES = { start: 70, end: 362 }
+/** The slip's label takes up to this much to each side of its bead. */
+const SLIP_HALF = 72
 
 export function LitChain(props: BeadChainProps): JSX.Element {
   const ids = litIds()
@@ -75,6 +79,27 @@ export function LitChain(props: BeadChainProps): JSX.Element {
     return partialD(points, progress(clock.t(), 250, 850)).d
   }
   const slip = (): number => props.reveal?.perNote.indexOf(false) ?? -1
+  /** The label stands under the lower of the slip's two marks, and on
+   *  Bassline's lowest rung below the words about the chord held there. */
+  const slipY = (): number => {
+    const rung = Math.min(
+      props.reveal?.expected[slip()] ?? 1,
+      props.reveal?.answered[slip()] ?? 1,
+    )
+    return rungY(rung) + (roots() && rung === 1 ? 44 : 28)
+  }
+  /** Which way the label runs, to stay between the ends of the lines: centered
+   *  under the first bead it lay over the rungs' names, and under the last it
+   *  ran off the screen with the number it ends on. */
+  const slipAnchor = (): 'start' | 'middle' | 'end' => {
+    const x = beadX(slip())
+    if (x - SLIP_HALF < LINES.start) return 'start'
+    return x + SLIP_HALF > LINES.end ? 'end' : 'middle'
+  }
+  const slipX = (): number => {
+    const anchor = slipAnchor()
+    return anchor === 'middle' ? beadX(slip()) : LINES[anchor]
+  }
 
   /** A cadence lamp's light: full while its chord sounds, low once it has
    *  sounded or the phrase is past, dark before. */
@@ -110,8 +135,8 @@ export function LitChain(props: BeadChainProps): JSX.Element {
         {(degree) => (
           <>
             <line
-              x1="70"
-              x2="362"
+              x1={LINES.start}
+              x2={LINES.end}
               y1={rungY(degree)}
               y2={rungY(degree)}
               stroke={
@@ -270,17 +295,10 @@ export function LitChain(props: BeadChainProps): JSX.Element {
       </For>
       <Show when={props.reveal !== null && slip() >= 0}>
         <text
-          x={tenth(beadX(slip()))}
-          y={tenth(
-            rungY(
-              Math.min(
-                props.reveal?.expected[slip()] ?? 1,
-                props.reveal?.answered[slip()] ?? 1,
-              ),
-            ) + 28,
-          )}
+          x={tenth(slipX())}
+          y={tenth(slipY())}
           class={`${styles.caption} ${styles.red} ${styles.edged}`}
-          text-anchor="middle"
+          text-anchor={slipAnchor()}
           opacity={hundredth(progress(clock.t(), 700, 950))}
           data-part="slip"
         >

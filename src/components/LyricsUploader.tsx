@@ -6,7 +6,7 @@
 // heading when the surrounding context already says "no synced lyrics".
 
 import type { Component } from 'solid-js'
-import { createSignal, onMount, Show } from 'solid-js'
+import { createEffect, createSignal, onMount, Show } from 'solid-js'
 import { IS_NATIVE_BUILD } from '@/lib/native-build'
 import { ADD_LYRICS } from './add-lyrics.messages'
 import { FileText, FileUpload, MagnifyingGlass } from './icons'
@@ -78,6 +78,14 @@ export const LyricsUploader: Component<LyricsUploaderProps> = (props) => {
   const [loading, setLoading] = createSignal(false)
   const [showPasteArea, setShowPasteArea] = createSignal(false)
   const [pastedText, setPastedText] = createSignal('')
+
+  // The paste box opens down to its buttons: on a phone they stood under the
+  // edge of the Karaoke finder's room, half behind the sing pill.
+  let pasteActions: HTMLDivElement | undefined
+  createEffect(() => {
+    // Optional call: jsdom has no scrollIntoView.
+    if (showPasteArea()) pasteActions?.scrollIntoView?.({ block: 'nearest' })
+  })
 
   const readFile = (file: File): void => {
     setError(null)
@@ -236,7 +244,7 @@ export const LyricsUploader: Component<LyricsUploaderProps> = (props) => {
               onInput={(e) => setPastedText(e.currentTarget.value)}
               rows="6"
             />
-            <div class="lu-paste-actions">
+            <div ref={pasteActions} class="lu-paste-actions">
               <button
                 class="lu-btn lu-btn--ghost"
                 onClick={() => setShowPasteArea(false)}
