@@ -307,6 +307,34 @@ describe('the microphone, turned on from the opening', () => {
     expect(toasts.shown).not.toContain('Buffer too short')
   })
 
+  // The browser asks in its own time: the visitor can say "Just play the song"
+  // with its question still up, and allow the microphone after that.
+  it('stays off when it comes to a visitor who has gone on without it', async () => {
+    const acquire = micManager.acquire.bind(micManager)
+    let allow!: () => void
+    const answer = new Promise<void>((resolve) => {
+      allow = resolve
+    })
+    vi.spyOn(micManager, 'acquire').mockImplementationOnce(async (owner) => {
+      await answer
+      return acquire(owner)
+    })
+    const release = vi.spyOn(micManager, 'release')
+    const { stage } = mountWithOpening()
+    await loaded(stage)
+
+    const opened = stage().openMic()
+    stage().wake()
+    allow()
+
+    expect(await opened).toBe(false)
+    expect(stage().micOn()).toBe(false)
+    expect(release).toHaveBeenCalledWith('stem-mixer')
+
+    // A yes of theirs after that is one.
+    expect(await stage().openMic()).toBe(true)
+  })
+
   it('looks for no notes for a visitor who only listens', async () => {
     const { stage, setOpen } = mountWithOpening()
     await loaded(stage)
