@@ -9481,3 +9481,29 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - The Karaoke score card looked at in the light theme: dark ground, light words, whole.
 - `drafts/open-points.md` is brought up to date (old one beside it as `open-points-1805.md`).
 - Server: 4395 pid 23605 (`$S/spanish-release/next/bundles/store-5dd9b7e95`).
+
+## 24 Dec, 21:18 UTC
+
+- Echo on a song with the microphone refused, in the built Spanish app: nothing starts, the line, "Abrir Ajustes" and "Responder en pantalla" stand whole at 390 and 320 px (`$S/mic-refused/tools/wild.mjs`, pictures `$S/mic-refused/shots/wild-es.png`). The score card in the light theme is fine too (`$S/score-card/light/both.png`). Both were on the list "not checked yet".
+- #1713 (audio) reads `dirty` since #1714 and #1715 are on main: only the generated INDEX.md, its own session settles it.
+- The Spanish store pictures of the two phones are being taken again on 1e8e68223 (`$S/store-shots/out/evening-phones`), to compare with the pack sent at 08:24: the glass, the Karaoke stage, the Ear Lab's drawings and the tab bar changed on main since.
+- 21:17: 64 old notifications read, nothing to do in them (all of merged pull requests, plus the hourly check's prompts; its 21:03 firing is answered here: usage "allowed", window resets 25 Dec 02:00 UTC).
+- Cleaned up, about 7 GB: the before-and-after pictures of merged work (`i18n-es-7/walk`, `i18n-progress-3/shots`, `i18n-numbers-1/shots`, `i18n-es-2/walk`, `rooms-doors/probe-shots-full`, `i18n-es-5/{walk,walk2,sheets2}`, `small-phones/shots`, `i18n-numbers-2/shots`, `small-phones-3/after`) and two old Spanish builds. The scripts beside them stay. No pull request of this session was ever closed without a merge since 14 Dec.
+- 21:20: the Spanish store pictures of both phones taken again on 1e8e68223 and compared with the pack sent at 08:24: the same screens; the tab bar's words sit a few pixels to the left since #1702, the live line on the Sing screen differs in every run. **The pack stays as sent.** (If #1716 merges, `01-rooms-welcome` is wrong on all six devices.)
+
+## 24 Dec, 21:24 UTC
+
+- **#1717 (task #70) is open: `feat/party-light-place` = 74c581911** (worktree `/home/user/wt/party-light`, folder `$S/party-light`), on main 28dd1a3d0, subscribed, waiter `b09nfem5s`. The party's `tv-cheers.test.ts` (main since #1707) fails by chance in 18.7 % of runs; it turned "Workers" red on #1680. The fix measures the push aside on the ring (`HIGHEST`). On green: merge, clean up.
+- **#1709 (the microphone's new look, another session) is on main as 28dd1a3d0**: circles leave a listening mic, and the words around it moved (Legend's take, the Ear Lab's sung drills, the welcome's foot, the Sing room's chip). No new texts.
+- **The Spanish branch is prepared, not pushed: `local/spanish-next` = f7365d62f on 74c581911** (both commits "="). Gates run in the background (`b4xtnbvek`, logs `$S/spanish-release/next/logs`). After #1717's merge: compare trees, `git rebase --onto origin/main 74c581911c98c87394f2e6612f5bd204212174f5`, push with the lease on 1e8e682235c3d4fc682a6417d29c5f709c9e098e. #1680 has a comment that says why it is red.
+- **The walk of the places with a microphone**, es and de at 320 and 390 px: build `all-74c581911` (`bklvo3qtf`, `$S/mic-look/bundles`), then `$S/mic-look/tools/all.sh http://127.0.0.1:4396`; pictures `$S/mic-look/walk/<lang>-<width>`, finds `$S/mic-look/out`. This afternoon's pictures of the same steps: `$S/spanish-release/walk/sweep/<lang>-<width>`. Then the first start (server on 4391, `first-start/tools/run.sh`) and the Spanish store pictures of both phones again.
+
+## 24 Dec, 21:50 UTC
+
+- **#1717 merged** (707a5fbdb), its worktree and branch are gone. **#1713, the audio fix, merged at 21:45: origin/main = 486a0b5ca** (three commits, rebase-merged by its session).
+- **The Spanish branch**: pushed at 21:32 as e3709eb3f on 707a5fbdb (its checks run); rebased again onto 486a0b5ca as **f176b8adb** (local/spanish-next, both commits "="), gates and the app's suite in the background (`bmoj8u95c`, logs `$S/spanish-release/next/{logs,suite-f176b8adb}`). When they pass: look at the newest tag, `git branch -f feat/spanish-release local/spanish-next`, push with the lease on e3709eb3ffea71f2d681afd4ef7cbb1c49968c8a, measure the text's numbers again (tests, first file), watch the checks.
+- **#1719 open** (`feat/es-sound-line` = e2e7a9f0e, folder `$S/es-sound-line`, waiter `bf9vgqv94`): the Spanish line of the audio fix says "Cierra la app y ábrela otra vez."
+- **Task #72, branch `feat/sing-chips-row` = aa016ce60 on 707a5fbdb** (worktree `/home/user/wt/chips-row`, folder `$S/chips-row` with commit.txt and PR-BODY.md): the Sing room's chips keep their height on short phones. Validate, related, tsc passed; the app's suite runs (`bj47939hu`). Then rebase onto main, push, PR, merge on green.
+- **Task #71, the microphone's new look (#1709)**: walked at 320 px in Spanish and German and at 390 px in Spanish: every word whole (the Legend's take with the microphone in view through `$S/mic-look/tools/legend.sh`). Left: German at 390 (`btveiwo2h`), the first start in both languages (server 4391, `first-start/tools/run.sh`), the Spanish store pictures of both phones.
+- #1718 (another session) is about the website's Settings only.
+- Servers: 4395 (23605), 4391 (13922), 4396 (13930) both on `$S/mic-look/bundles/all-74c581911`, 4397 (32141) on `$S/chips-row/bundles/all`.
