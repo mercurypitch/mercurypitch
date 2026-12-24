@@ -7,7 +7,7 @@
 import { ensurePersistentStorage } from '@/db/persistent-storage'
 import { deleteStemBlobById, saveStemBlobDurable, } from '@/db/services/uvr-service'
 import type { UvrProcessingMode, UvrSession } from '@/stores/uvr-store'
-import { clearUvrSessionApiId, setFinalizingUvrSession, setUvrModelError, setUvrModelStatus, setUvrSessionApiIdDurable, setUvrSessionChunkCount, setUvrSessionProvider, showUvrModelNotice, updateUvrSessionProgress, uvrForceWebGpu, } from '@/stores/uvr-store'
+import { clearUvrSessionApiId, getUvrSession, setFinalizingUvrSession, setUvrModelError, setUvrModelStatus, setUvrSessionApiIdDurable, setUvrSessionChunkCount, setUvrSessionProvider, showUvrModelNotice, updateUvrSessionProgress, uvrForceWebGpu, } from '@/stores/uvr-store'
 import { computeChunkRanges, UVR_CHUNK_CONFIG } from './audio-chunker'
 import { audioDurationSecs } from './audio-duration'
 
@@ -118,6 +118,23 @@ function float32ToWavBlob(audio: Float32Array, sampleRate: number): Blob {
   return new Blob([buffer], { type: 'audio/wav' })
 }
 
+/**
+ * Whether the song was deleted while it was being separated. Nothing of such
+ * a song is fetched or kept: its session is gone, so no screen would list its
+ * stems, and only the next "Delete all songs" would remove them.
+ */
+const isDeleted = (sessionId: string): boolean =>
+  getUvrSession(sessionId) === undefined
+
+/** Take back what a run saved of a song that does not complete. */
+async function dropStems(
+  ids: ReadonlyArray<string | undefined>,
+): Promise<void> {
+  for (const id of ids) {
+    if (id !== undefined) await deleteStemBlobById(id)
+  }
+}
+
 async function processLocal(
   file: File,
   sessionId: string,
@@ -175,6 +192,7 @@ async function processLocal(
   }
 
   const result = await sep.separate(audio, audioBuffer.sampleRate)
+  if (isDeleted(sessionId)) return
 
   const vocalBlob = float32ToWavBlob(result.vocals, result.sampleRate)
   const instrBlob = float32ToWavBlob(result.instrumental, result.sampleRate)
@@ -196,13 +214,10 @@ async function processLocal(
       `${file.name}_instrumental.wav`,
     ),
   ])
-  if (!vocalRes.ok || !instrRes.ok) {
-    if (vocalRes.ok && vocalRes.value !== undefined) {
-      await deleteStemBlobById(vocalRes.value)
-    }
-    if (instrRes.ok && instrRes.value !== undefined) {
-      await deleteStemBlobById(instrRes.value)
-    }
+  const deleted = isDeleted(sessionId)
+  if (deleted || !vocalRes.ok || !instrRes.ok) {
+    await dropStems([vocalRes.value, instrRes.value])
+    if (deleted) return
     callbacks.onError(
       vocalRes.quotaExceeded || instrRes.quotaExceeded
         ? 'Storage is full. Free up space and try again.'
@@ -313,6 +328,7 @@ async function pollAndPersistServer(
         callbacks.onProgress(progress)
       },
       async (files: OutputFile[]) => {
+        if (isDeleted(sessionId)) return
         // The completed status arrives without a progress tick, and the stem
         // downloads below can legitimately run toward their 120s deadlines —
         // renew ownership here so a foreground re-kick can't start a second
@@ -327,7 +343,7 @@ async function pollAndPersistServer(
         // on every load; the server URL is a same-session fallback that will 404
         // later, so we only keep it when the durable save fails.
         setFinalizingUvrSession(sessionId)
-        const saved = new Set<string>()
+        const saved = new Map<string, string | undefined>()
         let quotaHit = false
         await Promise.all(
           files.map(async (f) => {
@@ -353,7 +369,7 @@ async function pollAndPersistServer(
                 f.filename,
               )
               if (res.ok) {
-                saved.add(f.stem)
+                saved.set(f.stem, res.value)
                 outputs[f.stem] = URL.createObjectURL(blob)
               } else {
                 if (res.quotaExceeded) quotaHit = true
@@ -368,11 +384,16 @@ async function pollAndPersistServer(
           }),
         )
 
-        if (!saved.has('vocal') || !saved.has('instrumental')) {
+        const deleted = isDeleted(sessionId)
+        if (deleted || !saved.has('vocal') || !saved.has('instrumental')) {
           // A song is both stems. With either one missing on this device a
           // "completed" session is a ready song that cannot play once the
           // server URL expires, and a failed save keeps the job: the import
-          // queue collects it again for free.
+          // queue collects it again for free. The stem that did land goes
+          // too, or the next try would save it a second time, on a device
+          // that may be full.
+          await dropStems([...saved.values()])
+          if (deleted) return
           callbacks.onError(
             quotaHit
               ? 'Storage is full. Free up space and try again.'

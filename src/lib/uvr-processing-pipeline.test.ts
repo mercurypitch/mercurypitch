@@ -256,51 +256,94 @@ describe('server abort after accepted submission', () => {
   })
 })
 
+/** A song for this device to separate, decoded without a real AudioContext. */
+async function songForThisDevice(whileDecoding?: () => Promise<void>) {
+  const store = await import('@/stores/uvr-store')
+  const pipeline = await import('@/lib/uvr-processing-pipeline')
+  const sessionId = store.startUvrSession(
+    'local-song.wav',
+    100,
+    'audio/wav',
+    'separate',
+    'local',
+  )
+  vi.stubGlobal(
+    'AudioContext',
+    class FakeAudioContext {
+      async decodeAudioData() {
+        await whileDecoding?.()
+        return {
+          length: 4,
+          numberOfChannels: 1,
+          sampleRate: 44100,
+          getChannelData: () => new Float32Array([0.1, -0.1, 0.2, -0.2]),
+        } as unknown as AudioBuffer
+      }
+      async close(): Promise<void> {}
+    },
+  )
+  const stemRepo = adapter.getRepository<UvrStemBlob>('uvrStemBlobs')
+  const hooks = callbacks()
+  const localFile = Object.assign(file(), {
+    arrayBuffer: async () => new ArrayBuffer(8),
+  })
+  return {
+    hooks,
+    stemRepo,
+    storedStems: () => stemRepo.findAll({ where: { sessionId } }),
+    separateIt: () =>
+      pipeline.runUvrPipeline(localFile, sessionId, 'local', hooks),
+    deleteIt: async () => {
+      expect(await store.deleteUvrSession(sessionId)).toBe(true)
+    },
+  }
+}
+
 describe('local separation partial quota failure', () => {
   it('fails the separation and cleans up the partial stem when one stem hits QuotaExceededError', async () => {
-    vi.stubGlobal(
-      'AudioContext',
-      class FakeAudioContext {
-        async decodeAudioData() {
-          return {
-            length: 4,
-            numberOfChannels: 1,
-            sampleRate: 44100,
-            getChannelData: () => new Float32Array([0.1, -0.1, 0.2, -0.2]),
-          } as unknown as AudioBuffer
-        }
-        async close(): Promise<void> {}
-      },
-    )
-
-    const store = await import('@/stores/uvr-store')
-    const pipeline = await import('@/lib/uvr-processing-pipeline')
-    const sessionId = store.startUvrSession(
-      'local-song.wav',
-      100,
-      'audio/wav',
-      'separate',
-      'local',
-    )
-    const stemRepo = adapter.getRepository<UvrStemBlob>('uvrStemBlobs')
-    const origCreate = stemRepo.create.bind(stemRepo)
-    vi.spyOn(stemRepo, 'create').mockImplementation(async (data) => {
+    const song = await songForThisDevice()
+    const origCreate = song.stemRepo.create.bind(song.stemRepo)
+    vi.spyOn(song.stemRepo, 'create').mockImplementation(async (data) => {
       if (data.stemType === 'instrumental') {
         throw new DOMException('Quota exceeded', 'QuotaExceededError')
       }
       return origCreate(data)
     })
 
-    const hooks = callbacks()
-    const localFile = Object.assign(file(), {
-      arrayBuffer: async () => new ArrayBuffer(8),
-    })
-    await pipeline.runUvrPipeline(localFile, sessionId, 'local', hooks)
+    await song.separateIt()
 
-    expect(hooks.onComplete).not.toHaveBeenCalled()
-    expect(hooks.onError).toHaveBeenCalledWith(
+    expect(song.hooks.onComplete).not.toHaveBeenCalled()
+    expect(song.hooks.onError).toHaveBeenCalledWith(
       'Storage is full. Free up space and try again.',
     )
-    expect(await stemRepo.findAll({ where: { sessionId } })).toEqual([])
+    expect(await song.storedStems()).toEqual([])
+  })
+})
+
+describe('a song deleted while this device separates it', () => {
+  it('saves none of its stems', async () => {
+    const song = await songForThisDevice(async () => song.deleteIt())
+    const saved = vi.spyOn(song.stemRepo, 'create')
+
+    await song.separateIt()
+
+    expect(saved).not.toHaveBeenCalled()
+    expect(song.hooks.onComplete).not.toHaveBeenCalled()
+    expect(song.hooks.onError).not.toHaveBeenCalled()
+  })
+
+  it('takes back the stems that were being saved', async () => {
+    const song = await songForThisDevice()
+    const origCreate = song.stemRepo.create.bind(song.stemRepo)
+    vi.spyOn(song.stemRepo, 'create').mockImplementation(async (data) => {
+      if (data.stemType === 'vocal') await song.deleteIt()
+      return origCreate(data)
+    })
+
+    await song.separateIt()
+
+    expect(await song.storedStems()).toEqual([])
+    expect(song.hooks.onComplete).not.toHaveBeenCalled()
+    expect(song.hooks.onError).not.toHaveBeenCalled()
   })
 })
