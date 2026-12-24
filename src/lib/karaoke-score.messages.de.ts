@@ -21,6 +21,12 @@ export const MESSAGES = registerCatalog('i18n:karaoke-score.de', {
     C: 'Auf gutem Weg',
     D: 'Übe weiter',
   }),
+  noScore: 'Diesmal kein Ergebnis',
+  noScoreWhy: select({
+    song: 'Das Mikrofon hat mehr vom Song gehört als von dir. Mit Kopfhörern passiert das nicht.',
+    little:
+      'Das Mikrofon hat dich kaum gehört. Geh näher heran oder sing etwas länger.',
+  }),
   accuracy: 'Genauigkeit der Tonhöhe',
   notesHit: 'Töne getroffen',
   inTune: 'Messpunkte sauber',
