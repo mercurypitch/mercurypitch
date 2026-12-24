@@ -126,10 +126,16 @@ function tabLoadedLine(song: string, pitched: number, drums: number): string {
       })
 }
 
-/** Why a tab did not load. A parser's own reasons are written in English. */
+/**
+ * Why a tab did not load. A parser's own reasons are written in English, and
+ * say little without the words before them: "Unexpected end of data within
+ * reader" is a file that broke off.
+ */
 function tabRefusedLine(error: unknown): string {
   if (error instanceof NoPlayableTracksError) return GUITAR_ROOM.noTracks
-  return error instanceof Error ? error.message : GUITAR_ROOM.failed
+  return error instanceof Error
+    ? GUITAR_ROOM.failedBecause({ reason: error.message })
+    : GUITAR_ROOM.failed
 }
 
 // Small / touch screens hide the 3D-view overlays (input monitor + nav gizmo)

@@ -280,7 +280,7 @@ describe('the line for a Guitar Pro file in English', () => {
     )
   })
 
-  it('says why a file did not load, in the words of what stopped it', async () => {
+  it('says that a file did not load, and why in the words of what stopped it', async () => {
     const said = [
       await lineAfter(() => tabOf(0, 0)),
       await lineAfter(() => {
@@ -294,7 +294,7 @@ describe('the line for a Guitar Pro file in English', () => {
 
     expect(said).toEqual([
       'No playable tracks found in this tab.',
-      'Unsupported format',
+      'Failed to load tab: Unsupported format',
       'Failed to load tab',
     ])
   })
