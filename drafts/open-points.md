@@ -40,21 +40,24 @@ Everything here can wait until you have time for it. Each decision comes with wh
 The change that offers Spanish in the store build waits as a draft: https://github.com/mercurypitch/mercurypitch/pull/1680 .
 It is not merged before you have read the Spanish. What is left, most of it yours:
 
-- Read the Spanish in a test build. TestFlight takes builds from tags only, and the shortest way is one tag on the release
-  branch. That build has what a Spanish singer would get, on the dev server:
+- Read the Spanish in a test build. Two steps:
 
-  ```
-  git fetch origin feat/spanish-release
-  git tag -a mp-v0.8.63 FETCH_HEAD -m "TestFlight 0.8.63: the Spanish release draft (#1680) on main at 06f67c9d2"
-  git push origin mp-v0.8.63
-  ```
+  1. **A trial build of the release branch**: "Mercury Pitch Mobile", started by hand on `feat/spanish-release`. The branch adds
+     the Spanish file to the iPhone project, and no check on a pull request runs Xcode, so this shows first whether the iPhone
+     app builds. It uploads nothing, and it leaves an Android APK (`mercurypitch-debug-apk`) with the Spanish in it. I can
+     start it if you say so.
 
-  A phone set to Spanish starts in Spanish. On any other, choose Español under Settings, Language. The same run leaves an
-  Android APK among its artifacts.
+  2. **One tag on the branch** puts the same app on TestFlight, which takes builds from tags only:
 
-  One caution: the branch adds the Spanish file to the iOS project by hand, and no check on a pull request runs Xcode. A run of
-  "Mercury Pitch Mobile" on the branch without a tag would show first whether it builds. It uploads nothing. I can start it if
-  you say so.
+     ```
+     git fetch origin feat/spanish-release
+     git tag -a mp-v0.8.63 FETCH_HEAD -m "TestFlight 0.8.63: the Spanish release draft (#1680) on main at 06f67c9d2"
+     git push origin mp-v0.8.63
+     ```
+
+  A phone set to Spanish starts in Spanish. On any other, choose Español under Settings, Language. The build has what a Spanish
+  singer would get, on the dev server. In English on purpose: Merc's voice, the legal pages, the text for support and the
+  Developer screen.
 
   The other way is a tag on main and then "Mercury Pitch Mobile" on that tag with `contents` set to `all`. That build still says
   "Translation in progress" beside Español, always starts in English, and has Community, which is not translated.

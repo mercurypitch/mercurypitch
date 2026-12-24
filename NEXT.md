@@ -9173,3 +9173,16 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
   reference to nothing. A dispatch of "Mercury Pitch Mobile" on the branch would prove it (no upload); only on the owner's word. It is a box in #1680's list.
 - **Keep the branch's head still** once the owner has tagged it; rebase again only for the merge.
 - `$S/base/06f67c9d2/all` is main's newest shared build. No server runs.
+
+## 24 Dec, 07:24 UTC: everything waits for the owner
+
+- **#1680** (draft, bf52fc309): 14 checks passed, 5 skipped, `clean`, no review thread. Main's phone build of 06f67c9d2 (run 2045) passed on Android and iOS.
+- **The hourly check-in is OFF** (trig_01JGQdH9F56vCzkd9UvFFRJv, `enabled: false`). Turn it on again when work starts. While it is off nobody reads the
+  German page's answers: the owner was told to write in the chat when they are done.
+- **Asked in the closing message**, last paragraph: may I start a trial phone build of the Spanish branch? On a yes:
+  `gh api -X POST repos/mercurypitch/mercurypitch/actions/workflows/mercurypitch-mobile.yml/dispatches -f ref=feat/spanish-release` (default inputs: dev worker,
+  store contents). It uploads nothing (`UPLOAD` needs a tag) and leaves `mercurypitch-debug-apk`. Then: read "build / iOS Release" and "build / iOS"; green →
+  tick the first box in #1680's list and give the owner the tag commands from `drafts/open-points.md`; red → fix on the branch, push, run once more on their yes.
+- **Also asked**: the eight German words (page), and the pace (my recommendation: one agent at a time for German parts 4 and 5 and the readers of 1 and 2; the
+  website after Spanish is out). Start nothing large before the answer.
+- Seven smaller decisions stand in `drafts/open-points.md` (sent as a file).
