@@ -85,6 +85,9 @@ const BUDGETS = {
 export const REVIEW_ACCESS = /* @__PURE__ */ defineCopy(
   'i18n:review-access-cloud',
   EN,
-  { es: () => import('./review-access.cloud.messages.es') },
+  {
+    es: () => import('./review-access.cloud.messages.es'),
+    de: () => import('./review-access.cloud.messages.de'),
+  },
   { budgets: BUDGETS },
 )

@@ -1,0 +1,114 @@
+// ============================================================
+// The Cloud offer, in German (de-DE): what a singer reads before paying
+// ============================================================
+//
+// The words and the rules are the glossary's (docs/i18n/glossary-de.md).
+// "Unser Server" is the English "our servers", as it is wherever a song is
+// split. The first two steps read as First note's do
+// (first-note-songs.cloud.messages.de.ts).
+
+import type { Translation } from '@/lib/i18n/copy'
+import { plural, registerCatalog, select } from '@/lib/i18n/copy'
+import type { CloudOfferMessages } from './cloud-offer.cloud.messages'
+
+export const MESSAGES = registerCatalog('i18n:cloud-offer.de', {
+  // ── The top of the sheet ──
+  notNow: 'Nicht jetzt',
+  title: 'Sing deine Songs',
+  roomTitle: 'Übe weiter mit Merc',
+  roomRuns: select({
+    one: 'Du hast deine Gratisrunde in „{room}“ genutzt.',
+    more: 'Du hast deine Gratisrunden in „{room}“ genutzt.',
+  }),
+  roomWarmUp: 'Du hast dein kostenloses Einsingen genutzt.',
+  roomOpens:
+    'Alle Räume von Merc, so oft du willst, und deine eigenen Songs zum Singen.',
+
+  // ── The three steps, numbered on screen ──
+  pickFromFiles: 'Wähle einen Song aus „Dateien“',
+  pickFromDevice: select({
+    phone: 'Wähle einen Song von deinem Handy',
+    iPad: 'Wähle einen Song von deinem iPad',
+    tablet: 'Wähle einen Song von deinem Tablet',
+  }),
+  pickDetail: 'MP3, M4A, WAV oder FLAC, bis zu 12 Minuten',
+  split: 'Unser Server nimmt den Gesang heraus',
+  splitDetail: 'Lass ihn leise mitlaufen oder schalte ihn aus',
+  sing: select({
+    phone: 'Sing den Song auf diesem Handy',
+    iPad: 'Sing den Song auf diesem iPad',
+    tablet: 'Sing den Song auf diesem Tablet',
+  }),
+  singDetail: 'Hier gespeichert. Läuft offline.',
+
+  // ── The plan, and its price ──
+  staysFree:
+    'Der Sing-Raum, die Übungen im Ear Lab und die Beispielsongs sind ohne Abo kostenlos.',
+  // It stands under "20 Songs im Monat", and takes its noun from there.
+  carryOver: plural({
+    one: 'Ungenutzte bleiben dir erhalten, bis zu\u00a0{n}',
+    other: 'Ungenutzte bleiben dir erhalten, bis zu\u00a0{n}',
+  }),
+  perMonth: 'im Monat',
+  askingPrice: 'Der Store wird nach dem Preis gefragt',
+  retry: 'Noch mal',
+
+  // ── The line over the Subscribe button ──
+  waiting: select({
+    store: 'Die App wartet auf die Bestätigung vom Store\u00a0…',
+    appStore: 'Die App wartet auf die Bestätigung vom App Store\u00a0…',
+    googlePlay: 'Die App wartet auf die Bestätigung von Google Play\u00a0…',
+  }),
+  stillWaiting: select({
+    store:
+      'Die App wartet noch auf den Store. Bei langsamer Verbindung dauert es länger; deine Songs kommen, sobald die Bestätigung da ist.',
+    appStore:
+      'Die App wartet noch auf den App Store. Bei langsamer Verbindung dauert es länger; deine Songs kommen, sobald die Bestätigung da ist.',
+    googlePlay:
+      'Die App wartet noch auf Google Play. Bei langsamer Verbindung dauert es länger; deine Songs kommen, sobald die Bestätigung da ist.',
+  }),
+  notAvailable: 'Abos sind noch nicht verfügbar.',
+  priceFailed:
+    'Der Preis konnte nicht geladen werden. Prüfe deine Verbindung und versuch es noch mal.',
+  offline:
+    'Du bist offline. Verbinde dich mit dem Internet und versuch es noch mal.',
+  heldElsewhere:
+    'Du hast schon ein Abo, aber es gehört zu einem anderen Konto. Tippe auf „Käufe wiederherstellen“, um das Abo hierher zu holen.',
+  // `genehmigen` is the word the App Store has for a parent's answer.
+  pending:
+    'Der Kauf wartet auf Genehmigung. Die Songs kommen, sobald er genehmigt ist.',
+  purchaseFailed:
+    'Der Store konnte den Kauf nicht abschließen. Versuch es in einem Moment noch mal.',
+
+  // ── The buttons, and the small print ──
+  subscribe: 'Abonnieren',
+  subscribing: 'Wird abonniert\u00a0…',
+  freeAccount:
+    'Konto erstellen und E-Mail-Adresse bestätigen, um 1 kostenlosen Song im Monat zu bekommen',
+  terms:
+    'Verlängert sich jeden Monat, bis du kündigst. Das geht jederzeit in den Einstellungen.',
+  restorePurchase: 'Käufe wiederherstellen',
+  restoring: 'Wiederherstellen\u00a0…',
+  termsLink: 'AGB',
+  privacyLink: 'Datenschutz',
+
+  // ── Once it is bought ──
+  subscribed: 'Dein Abo ist aktiv',
+  close: 'Schließen',
+  songsHere: plural({
+    one: '{n} Song im Monat gehört dir.',
+    other: '{n} Songs im Monat gehören dir.',
+  }),
+  songsComing: 'Deine Songs sind unterwegs. In einem Moment sind die Songs da.',
+  songsLate: 'Deine Songs kommen innerhalb weniger Minuten.',
+  keepWithAccount: select({
+    phone:
+      'Behalte sie mit einem Konto, damit dein Abo und deine Songs mit auf ein neues Handy kommen.',
+    iPad: 'Behalte sie mit einem Konto, damit dein Abo und deine Songs mit auf ein neues iPad kommen.',
+    tablet:
+      'Behalte sie mit einem Konto, damit dein Abo und deine Songs mit auf ein neues Tablet kommen.',
+  }),
+  signIn: 'Anmelden',
+  later: 'Später',
+  done: 'Fertig',
+} satisfies Translation<CloudOfferMessages>)
