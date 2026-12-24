@@ -13,29 +13,24 @@
 import { DurableObject } from 'cloudflare:workers'
 import { cheerFor } from './cheers'
 import type { PartyEnv } from './env'
-import { exampleSong } from './example-songs'
 import { WindowLimit } from './limits'
+import { exampleMeta, MAX_SIGNAL_CHARS, parseMessage, phoneMeta, scoreOf, songIdList, text, tryOf, } from './messages'
 import type { VideoLookup } from './oembed'
 import { lookupVideo } from './oembed'
 import type { Actor, Outcome, PartyState, Presence, QueueItem, SongMeta, } from './party-core'
 import { addItem, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setHeld, setPaused, setVideos, singAgain, skip, songEnded, songFailed, toPublicState, touch, } from './party-core'
-import type { ClientMessage, ErrorCode, LogLine, Media, PhoneSongInfo, ServerMessage, } from './protocol'
-import { PARTY_LIMITS } from './protocol'
+import type { ClientMessage, ErrorCode, LogLine, Media, ServerMessage, } from './protocol'
+import type { Attachment } from './screens'
+import { readAttachment } from './screens'
 import { borrowRelay } from './song-relay'
+import type { VoiceRoom } from './voice'
+import { lendVoiceRelay, passVoice } from './voice'
 import { parseYouTubeVideoId } from './youtube-id'
-
-type Attachment =
-  | { role: 'pending' }
-  | { role: 'tv'; ready?: boolean; behind?: boolean; receives?: boolean }
-  /** songIds: the phone songs this page can send. sings: the song it last
-   * offered to be the microphone for. */
-  | { role: 'guest'; guestId: string; songIds?: string[]; sings?: string }
 
 type Hello = Extract<ClientMessage, { t: 'hello' }>
 type Add = Extract<ClientMessage, { t: 'add' | 'addExample' | 'addPhone' }>
 /** What the TV and a singer's phone say to each other through the room. */
 type Handoff = Extract<ClientMessage, { t: 'want' | 'signal' | 'retry' }>
-type Voice = Extract<ClientMessage, { t: 'voice' }>
 type Cheer = Extract<ClientMessage, { t: 'cheer' }>
 
 const STATE_KEY = 'party'
@@ -43,14 +38,10 @@ const STATE_KEY = 'party'
 const IDLE_EXPIRY_MS = 6 * 60 * 60 * 1000
 /** After "End party", long enough for every screen to hear it. */
 const ENDED_GRACE_MS = 60 * 1000
-const MAX_FRAME_CHARS = 4096
-/** A connection offer lists every way to reach a device. */
-const MAX_SIGNAL_CHARS = 16 * 1024
 /** Phone songs one screen can say it has. */
 const MAX_SONG_IDS = 40
 /** A page's songs travel with its socket, which carries 2 KB at most. */
 const MAX_PAGE_SONGS = 12
-const SONG_ID = /^[\w:.-]{8,100}$/
 /** TV log lines kept for a host phone that joins late. */
 const TV_LOG_LINES = 120
 /** Messages from one screen. */
@@ -65,10 +56,6 @@ const MAX_CACHED_LOOKUPS = 200
 /** A crowd's cheers reach the storage and the phones in batches. */
 const CHEERS_SAVED_MS = 2000
 
-function text(value: unknown, max = 200): string {
-  return typeof value === 'string' ? value.slice(0, max) : ''
-}
-
 function sameToken(given: string, expected: string): boolean {
   if (given.length !== expected.length || expected === '') return false
   let diff = 0
@@ -76,26 +63,6 @@ function sameToken(given: string, expected: string): boolean {
     diff |= given.charCodeAt(i) ^ expected.charCodeAt(i)
   }
   return diff === 0
-}
-
-function songIdList(value: unknown, max: number): string[] {
-  if (!Array.isArray(value)) return []
-  const ids = value.filter(
-    (id): id is string => typeof id === 'string' && SONG_ID.test(id),
-  )
-  return [...new Set(ids)].slice(-max)
-}
-
-function scoreOf(value: unknown): number | null {
-  return typeof value === 'number' && value >= 0 && value <= 100
-    ? Math.round(value)
-    : null
-}
-
-function readAttachment(ws: WebSocket): Attachment {
-  return (
-    (ws.deserializeAttachment() as Attachment | null) ?? { role: 'pending' }
-  )
 }
 
 function actorOf(attachment: Attachment): Actor | null {
@@ -106,27 +73,9 @@ function actorOf(attachment: Attachment): Actor | null {
   return null
 }
 
-/** What a frame says, or null when that is nothing, or longer than it may be. */
-function parseMessage(raw: string): ClientMessage | null {
-  try {
-    const msg = JSON.parse(raw) as ClientMessage | null
-    const isSignal = msg?.t === 'signal' || msg?.t === 'voice'
-    return raw.length > (isSignal ? MAX_SIGNAL_CHARS : MAX_FRAME_CHARS)
-      ? null
-      : msg
-  } catch {
-    return null
-  }
-}
-
 /** Whether a page is a phone that has this song. */
 function canSend(page: Attachment, songId: string): boolean {
   return page.role === 'guest' && page.songIds?.includes(songId) === true
-}
-
-/** The number of the TV's try, if it is one. */
-function tryOf({ n }: { n?: unknown }): number | undefined {
-  return typeof n === 'number' ? n : undefined
 }
 
 function handoffWord(
@@ -138,26 +87,6 @@ function handoffWord(
   const n = tryOf(msg)
   if (msg.t === 'want') return { t: 'want', itemId, n, songId }
   return { t: 'signal', itemId, n, sdp: text(msg.sdp, MAX_SIGNAL_CHARS) }
-}
-
-function exampleMeta(songId: string): SongMeta | ErrorCode {
-  const song = exampleSong(songId)
-  if (song === null) return 'no_song'
-  return {
-    media: { kind: 'example', id: song.id },
-    title: song.title,
-    by: `${song.artist} · ${song.license}`,
-  }
-}
-
-function phoneMeta(value: unknown): SongMeta | ErrorCode {
-  const song = (value ?? {}) as Partial<PhoneSongInfo>
-  const id = text(song.id, 101)
-  const title = text(song.title, PARTY_LIMITS.maxTitleLength).trim()
-  if (!SONG_ID.test(id) || title === '') return 'bad_message'
-  const bytes = Number(song.bytes)
-  if (!(bytes > 0 && bytes <= PARTY_LIMITS.maxSongBytes)) return 'song_too_big'
-  return { media: { kind: 'phone', id }, title, by: '' }
 }
 
 export class PartyRoom extends DurableObject<PartyEnv> {
@@ -173,6 +102,11 @@ export class PartyRoom extends DurableObject<PartyEnv> {
   private cheersUnsaved = false
   private tvLog: LogLine[] = []
   private readonly lookups = new Map<string, VideoLookup>()
+  private readonly voiceRoom: VoiceRoom = {
+    env: this.env,
+    screens: () => this.ctx.getWebSockets(),
+    send: (screen, message) => this.send(screen, message),
+  }
 
   constructor(ctx: DurableObjectState, env: PartyEnv) {
     super(ctx, env)
@@ -390,37 +324,6 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     }
   }
 
-  /** Lets the phone of the one on stage connect to the TV as a microphone.
-   * Its pitch goes straight there; the room hears only the final score. */
-  private connectVoice(ws: WebSocket, party: PartyState, msg: Voice): void {
-    const itemId = text(msg.itemId)
-    const singer = party.current?.guestId
-    if (singer === undefined || party.current?.id !== itemId) return
-    const reply: ServerMessage = {
-      t: 'voice',
-      itemId,
-      sdp: text(msg.sdp, MAX_SIGNAL_CHARS),
-    }
-    const from = readAttachment(ws)
-    const sockets = this.ctx.getWebSockets()
-    if (from.role === 'guest' && from.guestId === singer) {
-      // The answer goes to the page that asked last, if the singer has two.
-      for (const socket of sockets) {
-        const page = readAttachment(socket)
-        if (page.role === 'tv') this.send(socket, reply)
-        else if (page.role === 'guest' && page.sings !== undefined)
-          socket.serializeAttachment({ ...page, sings: undefined })
-      }
-      ws.serializeAttachment({ ...from, sings: itemId } satisfies Attachment)
-    } else if (from.role === 'tv') {
-      const phone = sockets.find((socket) => {
-        const page = readAttachment(socket)
-        return page.role === 'guest' && page.sings === itemId
-      })
-      if (phone !== undefined) this.send(phone, reply)
-    }
-  }
-
   /** A screen's message, or null if it is none or one too many. The screen has
    * been told so then. */
   private read(ws: WebSocket, raw: string | ArrayBuffer): ClientMessage | null {
@@ -460,7 +363,11 @@ export class PartyRoom extends DurableObject<PartyEnv> {
         await this.handOff(ws, party, msg)
         return
       case 'voice':
-        this.connectVoice(ws, party, msg)
+        passVoice(this.voiceRoom, ws, party, msg)
+        return
+      case 'voiceRelay':
+        if (await lendVoiceRelay(this.voiceRoom, ws, party, msg))
+          await this.commit()
         return
       case 'cheer':
         this.cheer(party, actor, msg)

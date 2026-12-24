@@ -1,0 +1,131 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ClientMessage, PublicItem } from '../src/protocol'
+import { createTvVoice } from './tv-voice'
+
+const RELAY = [{ urls: ['turn:relay.test'], username: 'u', credential: 'c' }]
+
+/** The TV's side of a connection. */
+class FakeLink {
+  static all: FakeLink[] = []
+  readonly hasRelay: boolean
+  iceGatheringState = 'complete'
+  localDescription = { sdp: 'answer' }
+  isClosed = false
+  ondatachannel: ((event: { channel: unknown }) => void) | null = null
+  readonly channel = {
+    label: 'adele',
+    onclose: null as (() => void) | null,
+    onmessage: null as ((event: { data: unknown }) => void) | null,
+  }
+  constructor({ iceServers }: RTCConfiguration) {
+    this.hasRelay = iceServers === RELAY
+    FakeLink.all.push(this)
+  }
+  addEventListener(): void {}
+  removeEventListener(): void {}
+  setRemoteDescription = async (): Promise<void> => undefined
+  createAnswer = async (): Promise<object> => ({})
+  setLocalDescription = async (): Promise<void> => undefined
+  getStats = async (): Promise<Map<string, object>> =>
+    new Map<string, object>([
+      ['t', { type: 'transport', selectedCandidatePairId: 'pair' }],
+      ['pair', { localCandidateId: 'mine', remoteCandidateId: 'theirs' }],
+      ['mine', { candidateType: 'host' }],
+      ['theirs', { candidateType: this.hasRelay ? 'relay' : 'host' }],
+    ])
+  close(): void {
+    this.isClosed = true
+  }
+}
+
+const song = (id: string): PublicItem => ({ id }) as unknown as PublicItem
+
+function setUp() {
+  const sent: ClientMessage[] = []
+  const heard: number[] = []
+  const links: boolean[] = []
+  const notes: string[] = []
+  const voice = createTvVoice({
+    send: (message) => sent.push(message),
+    onPitch: (_, midi) => heard.push(midi),
+    onLink: (isOn) => links.push(isOn),
+    onNote: (line) => notes.push(line),
+  })
+  const offer = (itemId: string, n?: number): void =>
+    voice.onMessage({ t: 'voice', itemId, n, sdp: 'offer' })
+  const lend = (itemId: string): void =>
+    voice.onMessage({ t: 'voiceRelay', itemId, servers: RELAY })
+  return { voice, sent, heard, links, notes, offer, lend }
+}
+const settle = (): Promise<unknown> => vi.advanceTimersByTimeAsync(0)
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.stubGlobal('window', {
+    setTimeout: globalThis.setTimeout,
+    clearTimeout: globalThis.clearTimeout,
+    addEventListener: () => undefined,
+  })
+  vi.stubGlobal('RTCPeerConnection', FakeLink)
+  FakeLink.all = []
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+describe('the singer’s phone at the TV', () => {
+  it('is answered with the number of its offer, and heard', async () => {
+    const { voice, sent, heard, links, notes, offer } = setUp()
+    voice.follow(song('i1'))
+    offer('i1', 7)
+    await settle()
+    expect(sent).toEqual([{ t: 'voice', itemId: 'i1', n: 7, sdp: 'answer' }])
+    const [link] = FakeLink.all
+    link.ondatachannel?.({ channel: link.channel })
+    link.channel.onmessage?.({ data: '[1,60.5]' })
+    link.channel.onmessage?.({ data: '[2,900]' })
+    link.channel.onmessage?.({ data: 'nonsense' })
+    await settle()
+    expect(heard).toEqual([60.5])
+    expect(links).toEqual([true])
+    expect(voice.face()).toBe('adele')
+    expect(notes).toEqual(['the singer’s phone is the microphone'])
+    link.channel.onclose?.()
+    expect(links).toEqual([true, false])
+  })
+
+  it('meets the TV over the relay it asked for, in this song only', async () => {
+    const { voice, notes, offer, lend } = setUp()
+    voice.follow(song('i1'))
+    lend('i0')
+    offer('i1')
+    lend('i1')
+    // It hangs on to the way that is open, until the phone offers anew.
+    expect(FakeLink.all.map(({ isClosed }) => isClosed)).toEqual([false])
+    offer('i1')
+    voice.follow(song('i2'))
+    offer('i1')
+    offer('i2')
+    await settle()
+    expect(FakeLink.all.map(({ hasRelay }) => hasRelay)).toEqual([
+      ...[false, true, false],
+    ])
+    const [, relayed] = FakeLink.all
+    relayed.ondatachannel?.({ channel: relayed.channel })
+    await settle()
+    expect(notes).toEqual([
+      'the singer’s phone is the microphone, over the relay',
+    ])
+  })
+
+  it('answers only the last offer', async () => {
+    const { voice, sent, offer } = setUp()
+    voice.follow(song('i1'))
+    offer('i1', 1)
+    offer('i1', 2)
+    await settle()
+    expect(sent.map((message) => 'n' in message && message.n)).toEqual([2])
+    expect(FakeLink.all[0].isClosed).toBe(true)
+  })
+})

@@ -205,8 +205,11 @@ export type ClientMessage =
   | { t: 'want'; itemId: string; n?: number; relay?: true }
   /** A singer's phone and the TV, finding each other for one song. */
   | { t: 'signal'; itemId: string; n?: number; sdp: string }
-  /** The singer's phone as the microphone: its offer, or the TV's answer. */
-  | { t: 'voice'; itemId: string; sdp: string }
+  /** The singer's phone as the microphone: its offer, or the TV's answer. `n`
+   * is the offer's number, and comes back with the answer. */
+  | { t: 'voice'; itemId: string; n?: number; sdp: string }
+  /** From the singer's phone: it and the TV find no direct way. */
+  | { t: 'voiceRelay'; itemId: string }
   /** From the singer's phone, after the TV gave up on a song it sent. */
   | { t: 'retry'; itemId: string }
   /** From anybody but the singer: so many taps on "Cheer". */
@@ -241,7 +244,10 @@ export type ServerMessage =
    * none, and the phone was not asked again. */
   | { t: 'relay'; itemId: string; n?: number; servers: IceServer[] | null }
   | { t: 'signal'; itemId: string; n?: number; sdp: string }
-  | { t: 'voice'; itemId: string; sdp: string }
+  | { t: 'voice'; itemId: string; n?: number; sdp: string }
+  /** To the singer's phone that asked for the relay, null when there is none,
+   * and to the TV before that phone's next offer. */
+  | { t: 'voiceRelay'; itemId: string; servers: IceServer[] | null }
   | { t: 'retry'; itemId: string }
   /** To the TV: a guest cheers so many times, and what that comes to for them
    * and this song. */

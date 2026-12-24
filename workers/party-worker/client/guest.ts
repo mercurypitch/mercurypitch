@@ -13,7 +13,7 @@ import { byId, connectParty, formatCode, randomHex, setText, store, } from './co
 import { bindAdd, onAddLost, onAddRefused, onAddResult, renderAdd, } from './guest-add'
 import { bindCheer, renderCheer } from './guest-cheer'
 import { setName } from './guest-light'
-import { bindMic, followMic, onVoiceAnswer } from './guest-mic'
+import { bindMic, followMic, onVoiceAnswer, onVoiceRelay } from './guest-mic'
 import { bindSongs, bringBack, isCutOff, mySongIds, onAnswer, onWant, sendAgain, } from './guest-songs'
 import { phone } from './guest-state'
 import { onPartyClick, renderParty, renderSetList } from './guest-view'
@@ -156,7 +156,10 @@ function onMessage(message: ServerMessage): void {
     onWant(message.itemId, message.songId, message.servers, message.n)
   else if (message.t === 'signal')
     onAnswer(message.itemId, message.sdp, message.n)
-  else if (message.t === 'voice') onVoiceAnswer(message.itemId, message.sdp)
+  else if (message.t === 'voice')
+    onVoiceAnswer(message.itemId, message.sdp, message.n)
+  else if (message.t === 'voiceRelay')
+    onVoiceRelay(message.itemId, message.servers)
   else if (message.t === 'error') onError(message.error)
   else if (message.t === 'log') addTvLog(message.lines)
 }

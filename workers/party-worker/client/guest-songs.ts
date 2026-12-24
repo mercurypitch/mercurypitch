@@ -281,6 +281,7 @@ export function onWant(
   n?: number,
 ): void {
   if (songs === null) return
+  phone.isApart = relay !== null
   if (sending !== null) sending.link.stop()
   sending = null
   const over = (): void => {

@@ -20,7 +20,7 @@ export interface PartyEnv {
   PARTY_JOIN_LIMIT: RateLimit
   /** Tries over the relay, from all parties in one of Cloudflare's locations. */
   PARTY_RELAY_LIMIT: RateLimit
-  /** For songs that find no direct way. Absent on a home network. */
+  /** For songs and voices that find no direct way. Absent on a home network. */
   RELAY?: RelayLender
   /** The app's server, where a signed-in guest's phone asks for the key to
    * their own Drive. Only of use on the app's own address. */
