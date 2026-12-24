@@ -39,6 +39,23 @@ describe('UvrUploadControl', () => {
     expect(input.multiple).toBe(true)
   })
 
+  // Karaoke Night's card says the same line (KaraokeRailPanels.test.tsx).
+  it('names the terms an upload falls under, below the drop zone', () => {
+    render(() => <UvrUploadControl />)
+
+    const terms = screen.getByRole('link', { name: 'terms' })
+    expect(terms.closest('p')).toHaveTextContent(
+      /^By uploading, you accept our terms\.$/,
+    )
+    expect(terms.closest('p')).toHaveClass('upload-rights-note')
+    // The Terms' section on a singer's own songs, not the top of the page.
+    expect(terms).toHaveAttribute(
+      'href',
+      'https://about.mercurypitch.com/terms/#your-content',
+    )
+    expect(terms).toHaveAttribute('target', '_blank')
+  })
+
   it('passes every valid selected song in its original order', () => {
     const onFilesSelect = vi.fn()
     render(() => <UvrUploadControl onFilesSelect={onFilesSelect} />)

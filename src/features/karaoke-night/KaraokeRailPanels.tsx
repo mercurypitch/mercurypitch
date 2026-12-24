@@ -11,6 +11,7 @@ import { listStemTypes } from '@/db/services/uvr-service'
 import { ensureSessionHydrated } from '@/features/stem-mixer/karaoke-playlist-runner'
 import { AUDIO_UPLOAD_ACCEPT } from '@/lib/audio-upload-contract'
 import { FILE_PICKER_UNAVAILABLE_MESSAGE, openFilePicker, } from '@/lib/file-picker'
+import { CONTENT_POLICY_URL } from '@/lib/legal-links'
 import { CAN_TAKE_PAYMENT } from '@/lib/native-build'
 import { failureText } from '@/lib/no-answer-copy'
 import { credits, offer, refreshCredits, signedIn, } from '@/lib/standalone-account'
@@ -587,6 +588,22 @@ export function KaraokeRailPanels(props: KaraokeRailPanelsProps) {
         </Show>
         <Show when={uploadError() !== ''}>
           <p class="kn-error">{uploadError()}</p>
+        </Show>
+        {/* The line under the app's own upload box (UvrUploadControl). Written
+            here again, not shared from LegalLinks: the Mirror's pages load
+            that file before their first paint and never draw this. */}
+        <Show when={!uploadBusy()}>
+          <p class="kn-upload-legal">
+            By uploading, you accept our{' '}
+            <a
+              href={CONTENT_POLICY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              terms
+            </a>
+            .
+          </p>
         </Show>
       </section>
 
