@@ -162,6 +162,12 @@ These were in the English app too.
 - In Spanish on a phone 320 px wide, four scale names over the Guitar's neck still lose their last 1 to 3 px beside the longest
   chord. In English they stand whole.
 
+## One sentence I corrected in the German store listing
+
+It said that a Legend can be practiced "ohne Wertung". A practice take is scored too, it only stands on no board. All four
+descriptions now say "Sing sie für die Bestenliste oder übe sie einfach für dich."
+`/tmp/claude-0/s/005646870485/scratchpad/drafts/listing-de.md`
+
 ## Three things I told you that were not right
 
 - The Guitar's Sing mode heard nobody before #1594. I also wrote that its detector would have been a tone and a half off. It
