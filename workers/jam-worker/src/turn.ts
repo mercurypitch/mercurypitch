@@ -20,6 +20,9 @@ const MINT_URL = 'https://rtc.live.cloudflare.com/v1/turn/keys'
  */
 export const TURN_TTL_SECONDS = 4 * 60 * 60
 
+/** Whoever asks waits for Cloudflare this long before going on without. */
+const MINT_TIMEOUT_MS = 5000
+
 /** Cloudflare's own STUN, and what we fall back to with no TURN at all. */
 export const STUN_ONLY: RTCIceServerLike[] = [
   {
@@ -77,6 +80,7 @@ export async function mintIceServers(
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(request),
+        signal: AbortSignal.timeout(MINT_TIMEOUT_MS),
       },
     )
     if (!res.ok) {

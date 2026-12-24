@@ -20,7 +20,7 @@ export class RelayAccess extends WorkerEntrypoint<TurnEnv> {
     user: string,
     ttlSeconds: number,
   ): Promise<RTCIceServerLike[] | null> {
-    const ttl = Math.min(ttlSeconds, TURN_TTL_SECONDS)
+    const ttl = Math.min(ttlSeconds || TURN_TTL_SECONDS, TURN_TTL_SECONDS)
     const { iceServers, source } = await mintIceServers(this.env, fetch, {
       ttl,
       customIdentifier: user,

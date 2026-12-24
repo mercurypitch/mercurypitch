@@ -45,6 +45,30 @@ describe('RelayAccess', () => {
     expect(asked()).toMatchObject({ ttl: TURN_TTL_SECONDS })
   })
 
+  it('nor for good, should the time be missing', async () => {
+    await access(KEYS).lend('party', undefined as unknown as number)
+    expect(asked()).toMatchObject({ ttl: TURN_TTL_SECONDS })
+  })
+
+  it('waits for Cloudflare for a few seconds, no longer', async () => {
+    const patience = new AbortController()
+    const timeout = vi
+      .spyOn(AbortSignal, 'timeout')
+      .mockReturnValue(patience.signal)
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    mint.mockImplementation(
+      (_url: string, { signal }: RequestInit) =>
+        new Promise((_, reject) => {
+          signal?.addEventListener('abort', () => reject(new Error('aborted')))
+        }),
+    )
+    const lent = access(KEYS).lend('party', 600)
+    patience.abort()
+    expect(await lent).toBe(null)
+    expect(timeout).toHaveBeenCalledWith(5000)
+    vi.restoreAllMocks()
+  })
+
   it('says so when there is none to lend', async () => {
     expect(await access({}).lend('party', 600)).toBe(null)
     const off = access({ ...KEYS, TURN_ENABLED: '0' })
