@@ -15,6 +15,8 @@ import type { StagePlayer } from './tv-player'
 
 /** The player's answer to a quick pause and play has come by then. */
 const BY_HAND_MS = 500
+/** Even an old TV's player has answered this page by then. */
+const ANSWER_MS = 2000
 
 export interface TvPause {
   isPaused(): boolean
@@ -33,7 +35,7 @@ export interface TvPause {
   /** That song is over, or off the stage. */
   ended(): void
   /** The player said that it plays, or that it stands still. */
-  onPlayer(): void
+  onPlayer(standsStill: boolean): void
 }
 
 export function createPause(
@@ -50,6 +52,7 @@ export function createPause(
   let asked: { paused: boolean; itemId: string } | null = null
   /** What the player was last told. */
   let told = false
+  let toldAt = 0
   let byHandTimer = 0
 
   function onStage(): string | null {
@@ -64,6 +67,7 @@ export function createPause(
 
   function tellPlayer(paused: boolean): void {
     told = paused
+    toldAt = Date.now()
     window.clearTimeout(byHandTimer)
     if (paused) player?.pause()
     else player?.play()
@@ -73,13 +77,17 @@ export function createPause(
     send({ t: paused ? 'pause' : 'resume' })
   }
 
+  function askRoom(paused: boolean, itemId: string): void {
+    holdsPause = false
+    asked = { paused, itemId }
+    tellRoom(paused)
+  }
+
   function ask(paused: boolean): boolean {
     const itemId = onStage()
     if (itemId === null) return false
-    holdsPause = false
-    asked = { paused, itemId }
     if (loadedId === itemId) tellPlayer(paused)
-    tellRoom(paused)
+    askRoom(paused, itemId)
     return true
   }
 
@@ -100,13 +108,14 @@ export function createPause(
   /** Somebody may have used the player's own buttons, with a TV's pointer on
    * YouTube say. But the player also answers this page, and late: only what it
    * still does a moment later was somebody's press. */
-  function noticeHand(): void {
-    if (player === null) return
-    const standsStill = player.isPaused()
-    if (standsStill === isPaused()) return
-    // Nothing plays that nobody sees.
-    if (behind) tellPlayer(true)
-    else ask(standsStill)
+  function noticeHand(standsStill: boolean): void {
+    const itemId = onStage()
+    if (player === null || itemId === null) return
+    // It may be loading by now, after a click into the timeline.
+    if (player.isPaused() !== standsStill || standsStill === isPaused()) return
+    // The player does it already.
+    told = standsStill
+    askRoom(standsStill, itemId)
   }
 
   return {
@@ -131,6 +140,8 @@ export function createPause(
       behind = isNowHidden
       if (!behind) letGoOn()
       else if (!isPaused()) holdsPause = ask(true)
+      // A hand may have started it a moment ago.
+      else tellPlayer(true)
       send({ t: 'behind', is: behind })
     },
     seen() {
@@ -149,9 +160,17 @@ export function createPause(
       player = null
       loadedId = null
     },
-    onPlayer() {
+    onPlayer(standsStill) {
       window.clearTimeout(byHandTimer)
-      byHandTimer = window.setTimeout(noticeHand, BY_HAND_MS)
+      // Nothing plays that nobody sees.
+      if (behind) {
+        if (!standsStill) tellPlayer(true)
+        return
+      }
+      byHandTimer = window.setTimeout(
+        () => noticeHand(standsStill),
+        Math.max(BY_HAND_MS, toldAt + ANSWER_MS - Date.now()),
+      )
     },
   }
 }
