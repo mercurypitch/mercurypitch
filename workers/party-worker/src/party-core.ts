@@ -413,7 +413,6 @@ export function changeKey(
   if (item.guestId !== guestId) return fail('not_allowed')
   if (item.media.kind === 'youtube' || !isKey(key)) return fail('bad_message')
   item.next = inKey(item.media, key)
-  if (sameMedia(item.next, item.media)) delete item.next
   moveOn(state, item)
   return OK
 }

@@ -8,10 +8,12 @@ vi.mock('./common', () => ({
   loadScript: async () => undefined,
 }))
 
-/** The TV's one audio element: a new source takes a while to load, and it
- * starts from the beginning unless someone says otherwise. */
+/** The TV's one audio element: a new source takes a while to load and a moment
+ * more to be heard, and it starts from the beginning unless someone says
+ * otherwise. */
 class FakeAudio extends EventTarget {
   static loadMs = 400
+  static startMs = 100
   paused = true
   ended = false
   readyState = 0
@@ -21,6 +23,7 @@ class FakeAudio extends EventTarget {
   private since = 0
   private source = ''
   private timer = 0
+  private starting = 0
 
   get src(): string {
     return this.source
@@ -30,15 +33,13 @@ class FakeAudio extends EventTarget {
     this.load()
     this.timer = window.setTimeout(() => {
       this.readyState = 4
-      this.since = Date.now()
       this.say('loadedmetadata')
-      if (!this.paused) this.say('playing')
+      this.start()
     }, FakeAudio.loadMs)
   }
   get currentTime(): number {
-    const ran =
-      this.paused || this.readyState === 0 ? 0 : Date.now() - this.since
-    return this.from + ran / 1000
+    const runs = !this.paused && this.readyState > 0 && this.starting === 0
+    return this.from + (runs ? Date.now() - this.since : 0) / 1000
   }
   set currentTime(at: number) {
     this.from = at
@@ -46,6 +47,7 @@ class FakeAudio extends EventTarget {
   }
   load(): void {
     window.clearTimeout(this.timer)
+    this.stopStarting()
     this.readyState = 0
     this.paused = true
     this.from = 0
@@ -55,12 +57,25 @@ class FakeAudio extends EventTarget {
   }
   async play(): Promise<void> {
     this.paused = false
-    this.since = Date.now()
-    if (this.readyState > 0) this.say('playing')
+    this.start()
+  }
+  private start(): void {
+    this.stopStarting()
+    if (this.paused || this.readyState === 0) return
+    this.starting = window.setTimeout(() => {
+      this.starting = 0
+      this.since = Date.now()
+      this.say('playing')
+    }, FakeAudio.startMs)
+  }
+  private stopStarting(): void {
+    window.clearTimeout(this.starting)
+    this.starting = 0
   }
   pause(): void {
     if (this.paused) return
     this.from = this.currentTime
+    this.stopStarting()
     this.paused = true
     this.say('pause')
   }
@@ -116,7 +131,7 @@ async function setUp(first: Media = OWN) {
   player.prepare(item(first))
   await vi.advanceTimersByTimeAsync(0)
   player.load(item(first))
-  await vi.advanceTimersByTimeAsync(FakeAudio.loadMs)
+  await vi.advanceTimersByTimeAsync(FakeAudio.loadMs + FakeAudio.startMs)
   /** Where the stage was last told the song is, and whether it plays. */
   const shown = () => stage.frame.mock.lastCall ?? [0, false]
   return { player, stage, events, shown }
@@ -127,6 +142,7 @@ beforeEach(() => {
   vi.stubGlobal('window', globalThis)
   vi.stubGlobal('fetch', async () => Response.json('stage from the web'))
   audio = new FakeAudio()
+  FakeAudio.loadMs = 400
   let urls = 0
   vi.stubGlobal('URL', {
     createObjectURL: () => `blob:${(urls += 1)}`,
@@ -148,17 +164,16 @@ describe('a song that changes its key while it plays', () => {
     player.follow(item(inKey(-2)))
     expect(stage.move).toHaveBeenCalledWith(`stage of ${OWN.id}.key-2`, -2)
     expect(player.isPaused()).toBe(false)
-    // Everybody sings on, so the lane doesn't stop or jump.
-    let before = shown()[0]
-    for (let ms = 0; ms < 1000; ms += 50) {
+    // Everybody sings on, so the lane doesn't stop or jump. It is behind by no
+    // more than the sound takes to start.
+    for (let ms = 50; ms <= 1000; ms += 50) {
       await vi.advanceTimersByTimeAsync(50)
       const [position, plays] = shown()
-      expect(position - before).toBeGreaterThan(0)
-      expect(position - before).toBeLessThan(0.12)
       expect(plays).toBe(true)
-      before = position
+      expect(position).toBeLessThan(20.08 + ms / 1000)
+      expect(position).toBeGreaterThan(19.85 + ms / 1000)
     }
-    expect(audio.currentTime).toBeCloseTo(21, 1)
+    expect(audio.currentTime).toBeCloseTo(20.9, 1)
     expect(events.onPaused.mock.calls.length).toBe(paused)
     expect(URL.revokeObjectURL).toHaveBeenCalledTimes(1)
     // The same word again changes nothing.
@@ -178,11 +193,18 @@ describe('a song that changes its key while it plays', () => {
     expect(shown()).toEqual([20, false])
     player.play()
     await vi.advanceTimersByTimeAsync(1000)
-    expect(audio.currentTime).toBeCloseTo(21, 1)
+    expect(audio.currentTime).toBeCloseTo(20.9, 1)
   })
 
   it('can be paused and go on while the new sound is on its way', async () => {
-    for (const wait of [100, FakeAudio.loadMs + 1]) {
+    const { loadMs, startMs } = FakeAudio
+    const moments: [number, number][] = [
+      [100, 20.1],
+      // The sound is there, and about to be heard.
+      [loadMs + startMs / 2, 20.4],
+      [loadMs + startMs + 300, 20.7],
+    ]
+    for (const [wait, position] of moments) {
       audio = new FakeAudio()
       const { player } = await setUp()
       await vi.advanceTimersByTimeAsync(20_000)
@@ -191,13 +213,25 @@ describe('a song that changes its key while it plays', () => {
       player.pause()
       await vi.advanceTimersByTimeAsync(3000)
       expect(player.isPaused()).toBe(true)
-      expect(audio.currentTime).toBeCloseTo(20 + wait / 1000, 1)
+      expect(audio.currentTime).toBeCloseTo(position, 1)
       player.play()
       await vi.advanceTimersByTimeAsync(1000)
       expect(player.isPaused()).toBe(false)
-      expect(audio.currentTime).toBeCloseTo(21 + wait / 1000, 1)
+      expect(audio.currentTime).toBeCloseTo(position + 0.9, 1)
       player.stop()
     }
+  })
+
+  it('takes a pause that nobody asked for as part of the change', async () => {
+    const { player, events } = await setUp()
+    await vi.advanceTimersByTimeAsync(20_000)
+    player.follow(item(inKey(-2)))
+    audio.say('pause')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(events.onPaused).not.toHaveBeenCalled()
+    audio.pause()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(events.onPaused).toHaveBeenCalledTimes(1)
   })
 
   it('changes again before the first change is through', async () => {
@@ -208,7 +242,18 @@ describe('a song that changes its key while it plays', () => {
     player.follow(item(inKey(-2)))
     expect(stage.move).toHaveBeenLastCalledWith(expect.anything(), -1)
     await vi.advanceTimersByTimeAsync(800)
-    expect(audio.currentTime).toBeCloseTo(21, 1)
+    expect(audio.currentTime).toBeCloseTo(20.9, 1)
+  })
+
+  it('waits for a sound that takes long, rather than leave out half the song', async () => {
+    const { player, shown } = await setUp()
+    await vi.advanceTimersByTimeAsync(20_000)
+    FakeAudio.loadMs = 9000
+    player.follow(item(inKey(-2)))
+    await vi.advanceTimersByTimeAsync(8000)
+    expect(shown()[0]).toBeCloseTo(23, 1)
+    await vi.advanceTimersByTimeAsync(1100 + 500)
+    expect(audio.currentTime).toBeCloseTo(23.5, 1)
   })
 
   it('waits for the notes of a song from the web', async () => {
@@ -221,7 +266,27 @@ describe('a song that changes its key while it plays', () => {
     await vi.advanceTimersByTimeAsync(1000)
     expect(stage.move).toHaveBeenCalledWith('stage from the web', 4)
     expect(audio.src).toContain('josephine/instrumental')
-    expect(audio.currentTime).toBeCloseTo(21, 1)
+    expect(audio.currentTime).toBeCloseTo(20.9, 1)
+  })
+
+  it('doesn’t come back once the next song is on', async () => {
+    let arrives = () => undefined as void
+    vi.stubGlobal('fetch', () => {
+      const late = Response.json('stage from the web')
+      return new Promise((resolve) => (arrives = () => resolve(late)))
+    })
+    const { player, stage } = await setUp({
+      kind: 'phone',
+      id: 'josephine.key-4',
+    })
+    player.follow(item({ kind: 'example', id: 'josephine' }))
+    player.stop()
+    player.load(item(OWN))
+    const { src } = audio
+    arrives()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(stage.move).not.toHaveBeenCalled()
+    expect(audio.src).toBe(src)
   })
 
   it('stays as it is right before its end', async () => {
@@ -247,7 +312,7 @@ describe('a song that changes its key while it plays', () => {
     player.play()
     await vi.advanceTimersByTimeAsync(1000)
     expect(player.isStuck()).toBe(false)
-    expect(audio.currentTime).toBeCloseTo(21.4, 1)
+    expect(audio.currentTime).toBeCloseTo(21.3, 1)
   })
 
   it('leaves nothing behind for the next song', async () => {
@@ -258,6 +323,6 @@ describe('a song that changes its key while it plays', () => {
     expect(player.isPaused()).toBe(false)
     player.load(item(inKey(5)))
     await vi.advanceTimersByTimeAsync(1400)
-    expect(shown()[0]).toBeCloseTo(1, 1)
+    expect(shown()[0]).toBeCloseTo(0.9, 1)
   })
 })

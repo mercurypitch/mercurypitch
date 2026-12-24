@@ -4,22 +4,38 @@
 // fallback -- rather than the codec itself, which is mediabunny's problem
 // and not ours.
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_PORTABLE_TIER, encodeRateFor, ensureAacEncoder, PORTABLE_TIERS, resetStemEncoderProbe, STEM_BITRATE, } from '@/lib/portable/portable-audio'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DEFAULT_PORTABLE_TIER, encodeDecoded, encodeRateFor, ensureAacEncoder, PORTABLE_TIERS, resetStemEncoderProbe, STEM_BITRATE, } from '@/lib/portable/portable-audio'
 
 const canEncodeAudio = vi.hoisted(() => vi.fn())
 const registerAacEncoder = vi.hoisted(() => vi.fn())
+/** The sound handed to the encoder, slice by slice. */
+const packed = vi.hoisted(() => [] as number[][])
 
-// Only canEncodeAudio matters here; the rest are stubbed so the module
-// imports. The encode path itself is mediabunny's to test, and is verified
-// end-to-end in a real browser rather than against a mock that would only
-// ever confirm the mock.
+// Only canEncodeAudio matters here, and which sound is handed over; the rest
+// are stubbed so the module imports. The encode path itself is mediabunny's to
+// test, and is verified end-to-end in a real browser rather than against a
+// mock that would only ever confirm the mock.
 vi.mock('mediabunny', () => ({
   canEncodeAudio,
-  AudioBufferSource: function () {},
-  BufferTarget: function () {},
+  AudioBufferSource: class {
+    async add(slice: AudioBuffer) {
+      packed.push([...slice.getChannelData(0)])
+    }
+  },
+  BufferTarget: class {
+    buffer = new ArrayBuffer(1)
+  },
   Mp4OutputFormat: function () {},
-  Output: function () {},
+  Output: class {
+    target: unknown
+    constructor(options: { target: unknown }) {
+      this.target = options.target
+    }
+    addAudioTrack() {}
+    async start() {}
+    async finalize() {}
+  },
 }))
 vi.mock('@mediabunny/aac-encoder', () => ({ registerAacEncoder }))
 
@@ -80,6 +96,56 @@ describe('ensureAacEncoder', () => {
     await ensureAacEncoder()
     // Re-registering the fallback twice is the bug this guards against.
     expect(canEncodeAudio).toHaveBeenCalledOnce()
+  })
+})
+
+describe('encodeDecoded', () => {
+  /** One frame a second, so a slice of five seconds has five. */
+  class OneChannel {
+    readonly sampleRate = 1
+    readonly numberOfChannels = 1
+    readonly length: number
+    private data: Float32Array
+    constructor({ length }: { length: number }) {
+      this.length = length
+      this.data = Float32Array.from({ length }, (_, at) => at)
+    }
+    getChannelData() {
+      return this.data
+    }
+    copyToChannel(from: Float32Array) {
+      this.data = from
+    }
+  }
+  const sound = new OneChannel({ length: 14 }) as unknown as AudioBuffer
+
+  beforeEach(() => {
+    vi.stubGlobal('AudioBuffer', OneChannel)
+    resetStemEncoderProbe()
+    canEncodeAudio.mockReset().mockResolvedValue(true)
+    packed.length = 0
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('packs all of the sound, in slices', async () => {
+    await encodeDecoded(sound)
+    expect(packed.map((slice) => slice.length)).toEqual([5, 5, 4])
+    expect(packed.flat()).toEqual([...sound.getChannelData(0)])
+  })
+
+  it('packs only the part it is asked for, and tells how far that is', async () => {
+    const seen: number[] = []
+    await encodeDecoded(sound, {
+      frames: [2, 10],
+      onProgress: ({ ratio }) => seen.push(ratio),
+    })
+    expect(packed).toEqual([
+      [2, 3, 4, 5, 6],
+      [7, 8, 9],
+    ])
+    expect(seen).toEqual([5 / 8, 1, 1])
   })
 })
 

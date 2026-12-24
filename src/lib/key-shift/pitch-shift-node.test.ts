@@ -135,6 +135,29 @@ describe('pitch-shift node', () => {
     expect(shifter.node).toBe(engine.state.nodes[0])
   })
 
+  it('takes longer blocks for sound worked out ahead, and begins in its key', async () => {
+    const { context } = fakeContext()
+
+    await createPitchShifter(context, {
+      formantCompensation: false,
+      preset: 'ahead',
+      semitones: -2,
+    })
+
+    expect(engine.state.nodes[0].calls.slice(0, 2)).toEqual([
+      ['configure', { blockMs: 160, intervalMs: 30 }],
+      [
+        'schedule',
+        {
+          active: true,
+          semitones: -2,
+          formantCompensation: false,
+          formantBaseHz: 0,
+        },
+      ],
+    ])
+  })
+
   it('keeps the library preset when none is asked for', async () => {
     const { context } = fakeContext()
 
