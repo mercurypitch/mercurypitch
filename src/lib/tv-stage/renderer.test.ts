@@ -136,6 +136,25 @@ describe('a frame', () => {
     expect(paused[0]).toBeGreaterThan(44)
   })
 
+  it('lets a page draw between the notes and the words', () => {
+    const { ctx, texts, images } = recordingContext()
+    const size = { width: 1920, height: 1080 }
+    const drawn: { notes: number; words: string[]; size: unknown }[] = []
+    const behindWords = (_: unknown, at: unknown): void => {
+      const words = texts.map((written) => written.text)
+      drawn.push({ notes: images.length, words, size: at })
+    }
+
+    drawTvStage(ctx, SONG_STATE, 0, size, { ...VIEW, behindWords })
+
+    expect(drawn).toHaveLength(1)
+    expect(drawn[0].size).toBe(size)
+    expect(drawn[0].notes).toBeGreaterThan(0)
+    expect(drawn[0].words).toContain('Goodbye to Spring')
+    expect(drawn[0].words).not.toContain('slow')
+    expect(texts.map((written) => written.text)).toContain('slow')
+  })
+
   it('draws a note in view, and not one long gone', () => {
     const { ctx, images } = recordingContext()
 
