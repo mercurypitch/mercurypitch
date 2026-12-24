@@ -1,0 +1,212 @@
+// Party check for an evening without YouTube: it refuses every video, or its
+// script doesn't load. The videos then wait in their place while our own songs
+// play, TV and phones say why, and either can try again.
+//
+// Start the party server first (pnpm dev:party), then:
+//   node workers/party-worker/scripts/refused-check.mjs [out-dir]
+// Prints one line per check and ends with ALL OK or FAILED; exits 1 on a failure.
+
+import { joinPhone, launch, openTv, results, waitScreen } from './check-kit.mjs'
+import { FAKE_YT } from './fake-youtube.mjs'
+
+const [OUT] = process.argv.slice(2)
+const { check, done, fails } = results('refused')
+const SIZE = { width: 1920, height: 1080 }
+const ZOO = 'jNQXAC9IVRw'
+
+const shot = (page, name) =>
+  OUT === undefined
+    ? undefined
+    : page.screenshot({ path: `${OUT}/refused-${name}.png` })
+
+const added = (phone) =>
+  phone.waitForFunction(
+    () => /^Added/.test(document.getElementById('add-status').textContent),
+    null,
+    { timeout: 15000 },
+  )
+
+async function addVideo(phone, id) {
+  await phone.click('#tab-youtube')
+  await phone.fill('#add-input', `https://youtu.be/${id}`)
+  await phone.click('#add-button')
+  await added(phone)
+}
+
+async function addOurs(phone) {
+  await phone.click('#tab-ours')
+  await phone.click('[data-song="josephine"]')
+  await added(phone)
+}
+
+const words = (page, selector) =>
+  page.evaluate(
+    (of) =>
+      [...document.querySelectorAll(of)].map((each) =>
+        each.innerText.replace(/\s+/g, ' ').trim(),
+      ),
+    selector,
+  )
+
+/** True, or what the page shows instead. */
+const shows = (page, selector, pattern, timeout = 20000) =>
+  page
+    .waitForFunction(
+      ([of, source]) => {
+        const text = document.querySelector(of)?.innerText ?? ''
+        return new RegExp(source).test(text.replace(/\s+/g, ' '))
+      },
+      [selector, pattern.source],
+      { timeout },
+    )
+    .then(
+      () => true,
+      () => words(page, selector),
+    )
+
+async function plays(tv, title) {
+  await waitScreen(tv, 'playing').catch(() => undefined)
+  return shows(tv, '#now', title)
+}
+
+async function skip(tv) {
+  await tv.keyboard.press('ArrowRight')
+  await tv.waitForTimeout(150)
+  await tv.keyboard.press('ArrowRight')
+}
+
+/** The names in the TV's queue, the songs beside them. */
+const lineUp = async (tv) =>
+  (await words(tv, '#next li')).map((row) => row.slice(0, 24))
+
+/** Every video is refused. */
+async function refused(browser) {
+  const {
+    context,
+    page: tv,
+    session,
+  } = await openTv(browser, {
+    ...SIZE,
+    fails,
+    prepare: () => (window.__refuse = 150),
+  })
+  const { page: mia } = await joinPhone(browser, session.code, 'Mia', { fails })
+  const { page: ben } = await joinPhone(browser, session.code, 'Ben', {
+    width: 320,
+    fails,
+  })
+  await addVideo(mia, 'dQw4w9WgXcQ')
+  await addVideo(ben, ZOO)
+  await addVideo(mia, '9bZkp7q19f0')
+  await addOurs(mia)
+  await tv.keyboard.press('Enter')
+
+  const ours = await plays(tv, /Josephine/)
+  check('after two refused videos our own song plays', ours === true, ours)
+  const [first, second, ...rest] = await lineUp(tv)
+  check(
+    'the other videos keep their place',
+    first?.startsWith('Ben Me at the zoo') &&
+      second?.startsWith('Mia PSY') &&
+      rest.length === 0,
+    [first, second, ...rest],
+  )
+  const why = await shows(tv, '#hint-text', /YouTube won’t play on the TV/)
+  check('the TV says why', why === true, why)
+  await shot(tv, '1-tv-goes-on')
+
+  const row = await shows(
+    ben,
+    '#my-next',
+    /You’re next YouTube won’t play on the TV right now Try again/,
+  )
+  check('so does the phone of the next singer', row === true, row)
+  const host = await shows(mia, '#my-next', /YouTube won’t .* Try again/)
+  check('and a host’s', host === true, host)
+  const list = await words(mia, '#queue li')
+  check(
+    'the list says what they wait for',
+    list.length === 2 && list.every((each) => /Waits for YouTube/.test(each)),
+    list,
+  )
+  await shot(mia, '1-host')
+  await shot(ben, '1-next-small')
+
+  await skip(tv)
+  await waitScreen(tv, 'waiting')
+  const card = await words(tv, '#waiting')
+  check(
+    'without a song of ours the TV calls up the next singer, and says why',
+    /Ben .*YouTube won’t play here right now/.test(card[0]),
+    card,
+  )
+  // The buttons come back once the notice is gone.
+  const ok = await shows(tv, '#pill-ok', /Try now/)
+  check('OK tries again', ok === true, ok)
+  await shot(tv, '2-tv-waits')
+
+  await tv.keyboard.press('Enter')
+  await waitScreen(tv, 'intro')
+  await waitScreen(tv, 'waiting')
+  const after = await words(tv, '#waiting')
+  check(
+    'refused again, the song still waits',
+    /^\S* ?.*Ben/.test(after[0]),
+    after,
+  )
+
+  await tv.evaluate(() => (window.__refuse = 0))
+  await ben.click('[data-act="videos"]')
+  const zoo = await plays(tv, /Me at the zoo/)
+  check('a tap on the phone brings the video on', zoo === true, zoo)
+  const gone = await shows(ben, '#my-next', /^$/, 3000)
+  check('and the phone says no more of it', gone === true, gone)
+  await tv.evaluate(() => window.__end())
+  const psy = await plays(tv, /PSY/)
+  check('the one after it follows by itself', psy === true, psy)
+  await context.close()
+}
+
+/** YouTube's script never comes. */
+async function unloaded(browser) {
+  const {
+    context,
+    page: tv,
+    session,
+  } = await openTv(browser, {
+    ...SIZE,
+    fails,
+    noYouTube: true,
+  })
+  const { page: ana } = await joinPhone(browser, session.code, 'Ana', { fails })
+  await addVideo(ana, ZOO)
+  await addOurs(ana)
+  await tv.keyboard.press('Enter')
+  const ours = await plays(tv, /Josephine/)
+  check('without YouTube our own song goes first', ours === true, ours)
+  await skip(tv)
+  await waitScreen(tv, 'waiting')
+  const line = await words(tv, '#waiting-line')
+  check('the TV says what is missing', line[0] === 'YouTube didn’t load', line)
+  await shot(tv, '3-tv-unloaded')
+
+  await context.unroute('**/iframe_api')
+  await context.route('**/iframe_api', (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: FAKE_YT }),
+  )
+  await tv.keyboard.press('Enter')
+  const zoo = await plays(tv, /Me at the zoo/)
+  check('OK fetches it again, and the video plays', zoo === true, zoo)
+  await context.close()
+}
+
+const browser = await launch()
+try {
+  await refused(browser)
+  await unloaded(browser)
+} catch (error) {
+  check('the check runs to its end', false, String(error).slice(0, 400))
+} finally {
+  await browser.close()
+}
+done()

@@ -1,7 +1,8 @@
 // A stand-in for YouTube's IFrame API, served in place of
 // https://www.youtube.com/iframe_api so the TV page runs headless with no
 // network video. loadVideoById reports PLAYING after 80 ms unless
-// window.__stall is set; play and pause report their states. window.__end()
+// window.__stall is set, and refuses the video with the error in
+// window.__refuse, if there is one. play and pause report their states. window.__end()
 // plays the video to its end, window.__press('pause') and ('play') are a hand
 // on the player's own buttons.
 export const FAKE_YT = `(function () {
@@ -17,7 +18,12 @@ export const FAKE_YT = `(function () {
       getPlayerState: function () { return state },
       getCurrentTime: function () { return 0 }, getDuration: function () { return 200 }, getVolume: function () { return 100 },
       getIframe: function () { return frame }, getVideoUrl: function () { return '' }, isMuted: function () { return false },
-      loadVideoById: function () { state = -1; if (!window.__stall) setTimeout(function () { emit(1) }, 80) },
+      loadVideoById: function () {
+        state = -1
+        var refuses = window.__refuse
+        if (refuses) setTimeout(function () { opts.events.onError({ data: refuses, target: api }) }, 80)
+        else if (!window.__stall) setTimeout(function () { emit(1) }, 80)
+      },
       playVideo: function () { setTimeout(function () { emit(1) }, 30) },
       pauseVideo: function () { setTimeout(function () { emit(2) }, 30) },
       stopVideo: function () { state = 5 }, mute: function () {}, unMute: function () {}, setVolume: function () {}, destroy: function () {}

@@ -79,6 +79,7 @@ function tapMessage(act: string, id: string): ClientMessage | null {
   if (act === 'host') return { t: 'makeHost', guestId: id }
   if (act === 'pause') return { t: 'pause' }
   if (act === 'resume') return { t: 'resume' }
+  if (act === 'videos') return { t: 'videos', play: true }
   return null
 }
 
@@ -223,7 +224,10 @@ function renderMyTurn(state: PublicState): void {
   setText('my-turn', myTurnText(firstMine, onStage))
   byId('my-next').className = firstMine === 0 ? 'my-next is-next' : 'my-next'
   const upNext = state.queue[0]
-  setHtml('my-trip', upNext === undefined ? '' : tripRow(upNext))
+  setHtml(
+    'my-trip',
+    upNext === undefined ? '' : tripRow(upNext) + videosRow(upNext),
+  )
   if (
     firstMine === 0 &&
     !onStage &&
@@ -260,15 +264,23 @@ function songText(item: PublicItem, note: string): string {
   )
 }
 
-/** A song that isn't on the TV yet: what the others see beside the name. */
+/** YouTube plays nothing on the TV: its next singer or a host can try again. */
+function videosRow(item: PublicItem): string {
+  if (item.arrival !== 'refused' || !(isMine(item) || isHost())) return ''
+  return '<div class="trip"><span>YouTube won’t play on the TV right now</span><button type="button" data-act="videos">Try again</button></div>'
+}
+
+/** A song that can't play yet: what the others see beside the name. */
 function arrivalNote(item: PublicItem): string {
+  if (item.arrival === 'refused') return ' · Waits for YouTube'
   if (item.arrival === 'here' || isMine(item)) return ''
   return item.arrival === 'coming' ? ' · On its way' : ' · Not here yet'
 }
 
 /** What only its singer sees: how far it is, or what to do about it. */
 function tripRow(item: PublicItem): string {
-  if (!isMine(item) || item.arrival === 'here') return ''
+  if (!isMine(item) || item.arrival === 'here' || item.arrival === 'refused')
+    return ''
   const id = escapeHtml(item.id)
   let button = ''
   if (item.arrival === 'missing' && !hasSong(item.media.id))
