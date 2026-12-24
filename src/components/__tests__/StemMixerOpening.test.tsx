@@ -23,6 +23,7 @@ import { activeVoiceCommands } from '@/features/voice-control/voice-command-regi
 import { classifyError } from '@/lib/mic-errors'
 import { micManager } from '@/lib/mic-manager'
 import type { StageOpening } from '@/lib/stage-opening'
+import { notifications, setNotifications } from '@/stores/notifications-store'
 
 window.matchMedia = ((query: string) => ({
   matches: false,
@@ -368,6 +369,33 @@ describe('the microphone, turned on from the opening', () => {
     },
   )
 
+  it('says why it stays off, to one who pressed it with its question still up', async () => {
+    setNotifications([])
+    let refuse!: (why: unknown) => void
+    vi.spyOn(micManager, 'acquire').mockImplementationOnce(
+      async () =>
+        new Promise((_, reject) => {
+          refuse = reject
+        }),
+    )
+    const { stage, setOpen } = mountWithOpening()
+    await loaded(stage)
+    const opened = stage().openMic()
+    stage().wake()
+    setOpen(false)
+
+    fireEvent.click(ownMicButton())
+    const why = classifyError(new DOMException('', 'NotAllowedError'))
+    refuse(why)
+
+    expect(await opened).toBe(false)
+    await waitFor(() =>
+      expect(notifications().map((note) => note.message)).toEqual([
+        why.message,
+      ]),
+    )
+  })
+
   // The browser's question outlives the song it was asked for: whoever goes on
   // to another and says yes there too has one microphone, asked for twice.
   it('stays on for the next song, whose yes the browser heard with the first', async () => {
@@ -401,6 +429,37 @@ describe('the microphone, turned on from the opening', () => {
     await pastAutoplay()
     expect(micManager.getConsumers()).toEqual(['stem-mixer'])
     expect(next.stage().micOn()).toBe(true)
+  })
+
+  // Nobody is there to turn it off any more: the mixer that goes gives it back,
+  // a yes that comes after it too, and asks for nothing once it is gone.
+  it('goes with a mixer left while the browser still asks', async () => {
+    await micManager.forceReleaseAll()
+    let allow!: () => void
+    const heard = navigator.mediaDevices.getUserMedia.bind(
+      navigator.mediaDevices,
+    )
+    const answer = new Promise<void>((resolve) => {
+      allow = resolve
+    })
+    const asked = vi
+      .spyOn(navigator.mediaDevices, 'getUserMedia')
+      .mockImplementation(async (what) => {
+        await answer
+        return heard(what)
+      })
+    const { stage } = mountWithOpening()
+    await loaded(stage)
+    const opened = stage().openMic()
+    cleanup()
+
+    allow()
+
+    expect(await opened).toBe(false)
+    await waitFor(() => expect(micManager.getConsumers()).toEqual([]))
+    expect(await stage().openMic()).toBe(false)
+    expect(micManager.getConsumers()).toEqual([])
+    expect(asked).toHaveBeenCalledTimes(1)
   })
 
   it('looks for no notes for a visitor who only listens', async () => {

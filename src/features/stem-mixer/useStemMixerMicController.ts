@@ -411,18 +411,16 @@ export const useStemMixerMicController = (
   // Set when the owning component is disposed: the next song's mixer may have
   // the microphone by then, under the same name.
   let disposed = false
-  // A toggle in flight; further taps are ignored instead of building a
-  // second, orphaned node graph over the same stream.
-  let toggling = false
+  // A toggle in flight. A further tap waits for that one's answer, and builds
+  // no second, orphaned node graph over the same stream.
+  let toggling: Promise<void> | null = null
 
-  const toggleMic = async () => {
-    if (toggling || disposed) return
-    toggling = true
-    try {
-      await doToggleMic()
-    } finally {
-      toggling = false
-    }
+  const toggleMic = async (): Promise<void> => {
+    if (disposed) return
+    toggling ??= doToggleMic().finally(() => {
+      toggling = null
+    })
+    await toggling
   }
 
   const doToggleMic = async () => {
