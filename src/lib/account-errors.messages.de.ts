@@ -25,7 +25,7 @@ export const MESSAGES = registerCatalog('i18n:account-errors.de', {
   // ── Signing in ──
   signInFailed: 'Die Anmeldung hat nicht geklappt ({status})',
   codeNotSent: 'Der Code konnte nicht gesendet werden',
-  codeNotValid: 'Dieser Code ist nicht gültig',
+  codeNotValid: 'Dieser Code ist ungültig',
   codeNotMatched: 'Dieser Code stimmt nicht',
 
   // ── The address and the password ──

@@ -74,9 +74,9 @@ export const MESSAGES = registerCatalog('i18n:sync-reason.de', {
     'Auf dem empfangenden Gerät sind etwa {free} für die App frei (von {quota}), und der Song braucht {needs}.',
   noRoomForPart: select({
     'stem:vocal':
-      'Auf dem empfangenden Gerät ist kein Platz für den Gesang. Es gibt der App {quota}, und {used} sind schon belegt. Mach Platz oder lösche einen Song, den du nicht mehr brauchst, und versuch es noch mal.',
+      'Auf dem empfangenden Gerät ist kein Platz für den Gesang. Die App darf dort {quota} nutzen, und {used} sind schon belegt. Mach Platz oder lösche einen Song, den du nicht mehr brauchst, und versuch es noch mal.',
     'stem:instrumental':
-      'Auf dem empfangenden Gerät ist kein Platz für die Musik. Es gibt der App {quota}, und {used} sind schon belegt. Mach Platz oder lösche einen Song, den du nicht mehr brauchst, und versuch es noch mal.',
+      'Auf dem empfangenden Gerät ist kein Platz für die Musik. Die App darf dort {quota} nutzen, und {used} sind schon belegt. Mach Platz oder lösche einen Song, den du nicht mehr brauchst, und versuch es noch mal.',
   }),
   noRoomForPartUnsized: select({
     'stem:vocal':

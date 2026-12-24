@@ -47,6 +47,6 @@ export const MESSAGES = registerCatalog('i18n:server-answers.de', {
   deletion_held_for_refund:
     'Die Erstattung für ein storniertes Guthabenpaket läuft noch. Sobald sie durch ist, kannst du dein Konto löschen.',
   deletion_held_for_mail:
-    'Die E-Mail zum stornierten Guthabenpaket ist noch nicht raus. Sobald sie verschickt ist, kannst du dein Konto löschen.',
+    'Die E-Mail zu deinem stornierten Guthabenpaket steht noch aus. Sobald sie verschickt ist, kannst du dein Konto löschen.',
   deletion_unavailable: 'Das Konto lässt sich gerade nicht löschen',
 } satisfies Translation<ServerAnswersMessages>)

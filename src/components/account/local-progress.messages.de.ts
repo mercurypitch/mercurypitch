@@ -25,7 +25,7 @@ export const MESSAGES = registerCatalog('i18n:local-progress.de', {
   both: '{sessions} und {days}',
   nothing: 'alles, was du bisher geübt hast',
   record:
-    'Leer beginnt nur die Übersicht im Konto: Deine Serie, deine Abzeichen, deine Erfolge und dein Übungskalender wurden hier gespeichert, bevor du dich angemeldet hast.',
+    'Nur die Übersicht im Konto fängt leer an: Deine Serie, deine Abzeichen, deine Erfolge und dein Übungskalender wurden hier gespeichert, bevor du dich angemeldet hast.',
   nothingDeleted:
     'Es wurde nichts gelöscht. Melde dich ab, und alles ist wieder da, genau wie vorher.',
   byHand:

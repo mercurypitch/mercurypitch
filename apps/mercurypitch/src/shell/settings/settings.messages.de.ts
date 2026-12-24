@@ -34,7 +34,7 @@ export const MESSAGES = registerCatalog(
     privacy: 'Datenschutz',
     usageCounts: 'Anonyme Nutzungszahlen teilen',
     usageCountsLine:
-      'Gezählt werden App-Starts, neue Konten, Sitzungen und die Schritte, die du erreichst, unter einer zufälligen Kennung. Dein Name und deine Stimme sind nie dabei.',
+      'Gezählt werden App-Starts, neue Konten, Übungssitzungen und die Schritte, die du erreichst, unter einer zufälligen Kennung. Dein Name und deine Stimme sind nie dabei.',
 
     // ── About ──
     about: 'Über die App',
