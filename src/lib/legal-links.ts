@@ -30,8 +30,9 @@ export const PRIVACY_URL = `${LANDING_ORIGIN}/privacy/`
 
 /**
  * Deep link to the content / copyright + acceptable-use section of the
- * Terms — used by the audio-upload box, where "only upload audio you have
- * the rights to" is the message that matters most.
+ * Terms — used by the app's audio-upload box and Karaoke Night's card for a
+ * song of your own, where "only upload audio you have the rights to" is the
+ * message that matters most.
  */
 export const CONTENT_POLICY_URL = `${LANDING_ORIGIN}/terms/#your-content`
 

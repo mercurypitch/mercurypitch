@@ -527,6 +527,35 @@ describe('a song the singer brings in', () => {
     preparation.prepareUvrSong.mockReset()
   })
 
+  // The same line as under the app's own upload box.
+  it.each([false, true])(
+    'falls under the terms named below Choose a song, signed in: %s',
+    (signedIn) => {
+      store.signedIn = signedIn
+      const { container } = render(() => <KaraokeRailPanels {...railProps} />)
+
+      const card = container.querySelector<HTMLElement>(
+        '[data-tour="karaoke.own-song"]',
+      )!
+      const terms = within(card).getByRole('link', { name: 'terms' })
+      expect(terms.closest('p')).toHaveTextContent(
+        /^By uploading, you accept our terms\.$/,
+      )
+      // The Terms' section on a singer's own songs, in a tab of its own.
+      expect(terms).toHaveAttribute(
+        'href',
+        'https://about.mercurypitch.com/terms/#your-content',
+      )
+      expect(terms).toHaveAttribute('target', '_blank')
+      expect(terms).toHaveAttribute('rel', 'noopener noreferrer')
+      const choose = within(card).getByRole('button', { name: 'Choose a song' })
+      expect(
+        choose.compareDocumentPosition(terms) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+    },
+  )
+
   it('is separated through the shared workflow, never a session of its own', async () => {
     preparation.prepareUvrSong.mockResolvedValue({
       status: 'completed',
@@ -605,11 +634,14 @@ describe('a song the singer brings in', () => {
       return button!
     })
     expect(screen.getByText('Separating…')).toBeInTheDocument()
+    // Nothing to pick now: the progress has the card, without the terms.
+    expect(screen.queryByRole('link', { name: 'terms' })).toBeNull()
     await waitFor(() => expect(signal).toBeDefined())
     fireEvent.click(cancel)
     expect(signal?.aborted).toBe(true)
     await waitFor(() =>
       expect(container.querySelector('.kn-cancel')).toBeNull(),
     )
+    expect(screen.getByRole('link', { name: 'terms' })).toBeInTheDocument()
   })
 })
