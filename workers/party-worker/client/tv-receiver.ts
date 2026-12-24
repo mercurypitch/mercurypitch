@@ -99,7 +99,7 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
   let kept: { id: string; song: ReceivedSong }[] = []
   /** Phone songs in the queue or on stage, in the order they are sung. */
   let waiting: PublicItem[] = []
-  const turns = createTurns()
+  let turns = createTurns()
   /** Why the last try failed: by song, or by guest when the phone couldn't be
    * reached, which goes for all its songs. */
   let troubles: Record<string, Trouble | undefined> = {}
@@ -342,7 +342,7 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
       events.onChange()
     },
     onWelcome() {
-      turns.startAfresh()
+      turns = createTurns()
       troubles = {}
       // Its phone's answer went nowhere.
       if (incoming !== null && incoming.link === null) letGo(incoming)
