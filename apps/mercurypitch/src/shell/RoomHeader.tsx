@@ -71,6 +71,7 @@ const pressedState = (
 
 export const RoomHeader: Component<RoomHeaderProps> = (props) => {
   const on = (): boolean => props.visible?.() !== false
+  const hasPinned = (): boolean => Boolean(props.pinned?.())
   let root: HTMLDivElement | undefined
 
   // `on()` FIRST, before the ref check. An effect subscribes to what it read
@@ -88,7 +89,7 @@ export const RoomHeader: Component<RoomHeaderProps> = (props) => {
     <div
       ref={root}
       class="mp-room-header"
-      classList={{ 'is-in': on() }}
+      classList={{ 'is-in': on(), 'mp-room-header--pinned': hasPinned() }}
       data-testid="shell-room-header"
     >
       <button
@@ -105,7 +106,7 @@ export const RoomHeader: Component<RoomHeaderProps> = (props) => {
         fallback={
           <span class="mp-room-chip" data-testid="shell-room-chip">
             <MicIcon />
-            {props.title()}
+            <span class="mp-room-chip__name">{props.title()}</span>
           </span>
         }
       >
@@ -118,7 +119,7 @@ export const RoomHeader: Component<RoomHeaderProps> = (props) => {
             onClick={() => chip()()}
           >
             <MicIcon />
-            {props.title()}
+            <span class="mp-room-chip__name">{props.title()}</span>
           </button>
         )}
       </Show>

@@ -17,6 +17,7 @@
 
 import { createSignal } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { PinnedRoomToggle } from '@/stores/native-shell-store'
 import { renderShell } from './render-for-test'
 import { RoomHeader } from './RoomHeader'
 
@@ -111,6 +112,30 @@ describe('RoomHeader', () => {
       unmount = rendered.unmount
 
       expect(pinnedButton(rendered.container)).toBeNull()
+    })
+
+    it("marks the bar, where a small phone gives the name its icon's place", () => {
+      const [pinned, setPinned] = createSignal<PinnedRoomToggle | null>(null)
+      const rendered = renderShell(() => (
+        <RoomHeader
+          title={() => 'Broadway Theater'}
+          onBack={() => {}}
+          onGear={() => {}}
+          pinned={pinned}
+        />
+      ))
+      unmount = rendered.unmount
+
+      const bar = rendered.container.querySelector(
+        '[data-testid="shell-room-header"]',
+      )
+      expect(bar?.classList.contains('mp-room-header--pinned')).toBe(false)
+      setPinned({
+        icon: 'lyrics-size',
+        label: 'Text size: Medium',
+        onToggle: () => {},
+      })
+      expect(bar?.classList.contains('mp-room-header--pinned')).toBe(true)
     })
 
     it('draws a pinned switch next to the gear, with its state', () => {
@@ -300,6 +325,29 @@ describe('RoomHeader', () => {
       chip?.click()
       expect(onChip).toHaveBeenCalledTimes(1)
     })
+
+    it.each([
+      ['a label', undefined],
+      ['a button', () => {}],
+    ])(
+      'as %s keeps the name in a box that can give it an ellipsis',
+      (_, onChip) => {
+        // Directly in the chip, a flex row, a long name is cut mid-letter.
+        const rendered = renderShell(() => (
+          <RoomHeader
+            title={() => 'Broadway Theater'}
+            onBack={() => {}}
+            onChip={onChip}
+          />
+        ))
+        unmount = rendered.unmount
+
+        const name = rendered.container.querySelector(
+          '[data-testid="shell-room-chip"] > .mp-room-chip__name',
+        )
+        expect(name?.textContent).toBe('Broadway Theater')
+      },
+    )
   })
 
   it('keeps Back and the gear either side of the chip', () => {

@@ -110,6 +110,29 @@ describe("the room header's side padding", () => {
   })
 })
 
+// The Karaoke room with an option pinned beside the gear, on a phone 320 px
+// wide: Back was drawn oval and the name lost its last letter.
+describe("the room header's parts, on a small phone", () => {
+  it('keeps Back round', () => {
+    expect(declaration('.mp-room-header > .mp-iconbtn', 'flex')).toBe('none')
+  })
+
+  it('ends a name too long for the bar in an ellipsis', () => {
+    const name = '.mp-room-chip__name'
+    expect(declaration(name, 'min-width')).toBe('0')
+    expect(declaration(name, 'overflow')).toBe('hidden')
+    expect(declaration(name, 'text-overflow')).toBe('ellipsis')
+  })
+
+  it("gives the name more room, and its icon's place beside a pinned option", () => {
+    const small = media('max-width: 350px')
+    const chip = '.mp-room-header .mp-room-chip'
+    expect(declaration(chip, 'padding', small)).toBe('0 10px')
+    const icon = '.mp-room-header--pinned .mp-room-chip svg'
+    expect(declaration(icon, 'display', small)).toBe('none')
+  })
+})
+
 // A room can be its own transport (the Karaoke room during a song, plan S8
 // D2 A): then the rail steps aside, the shell's transport does not come in,
 // and the band is an empty strip over the room's own bar. The dock is a
