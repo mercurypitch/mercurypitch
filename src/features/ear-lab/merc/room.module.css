@@ -1483,6 +1483,17 @@
     padding-inline: 1px;
   }
 
+  /* A pad is 69 px there, and "2M" ended under the mark beside it. */
+  .pads[data-shape='grid34'] .padMark {
+    top: 5px;
+    right: 3px;
+  }
+
+  .pads[data-shape='grid34'] .padMark :global(svg) {
+    width: 14px;
+    height: 14px;
+  }
+
   /* The Grid's four: "Fourth" at 20 px is wider than its pad, and so is
      "The answer" under a name. The name is smaller, the label takes two
      lines, and both stand low, clear of the mark in the corner. */

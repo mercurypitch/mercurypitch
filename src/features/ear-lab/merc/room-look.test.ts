@@ -264,6 +264,26 @@ describe('a width asked by a container query', () => {
       .at(-1)
   }
 
+  it.each([320, 360, 375, 390])(
+    "a judged pad's mark keeps clear of the interval's name on a phone of %i px",
+    (width) => {
+      const pads = ".pads[data-shape='grid34']"
+      const of = (selectors: readonly string[], property: string): number =>
+        parseInt(given(width, selectors, property)?.split(' ').at(-1) ?? '', 10)
+      // Four pads a row, and a judged one's edge is 2 px.
+      const pad = (width - 32 - 3 * of(['.pads', pads], 'gap')) / 4
+      // The name stands in the middle, "M6" the widest: 29.3 px of Inter 600
+      // at 19 px. The mark is drawn in the middle 11 px of 16.
+      const nameEnds = pad / 2 + 29.3 / 2
+      const markBegins =
+        pad -
+        2 -
+        of(['.padMark', `${pads} .padMark`], 'right') -
+        of([`${pads} .padMark :global(svg)`], 'width') * (13.5 / 16)
+      expect(markBegins - nameEnds).toBeGreaterThan(1)
+    },
+  )
+
   // Next went to a second row on a phone 375 px wide, and the instrument lost
   // 52 px to it. The words' own widths, in Inter 600: at 14 px in the two
   // outlined buttons, at 15 px in Next. The Spanish are as long as they get.

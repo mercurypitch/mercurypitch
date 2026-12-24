@@ -173,11 +173,10 @@ describe('the TV group in Settings, Karaoke', () => {
 
     const root = await open(fakeTv())
 
-    expect(
-      card(root, LG)
-        .querySelector('[data-testid="tv-forget"]')
-        ?.getAttribute('aria-label'),
-    ).toBe(`Forget ${LG}`)
+    const forget = card(root, LG).querySelector('[data-testid="tv-forget"]')
+    expect(forget?.getAttribute('aria-label')).toBe(`Forget ${LG}`)
+    // Right after the name: settings.css puts it below one without room.
+    expect(forget?.previousElementSibling?.className).toBe('mp-set-row__label')
     expect(
       card(root, LG)
         .querySelector('[role="radiogroup"]')
