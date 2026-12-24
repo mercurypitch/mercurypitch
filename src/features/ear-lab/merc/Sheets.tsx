@@ -7,6 +7,7 @@
 import type { JSX } from 'solid-js'
 import { createUniqueId, For, onCleanup, onMount, Show } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
+import { NoteBLine } from '@/components/NoteBLine'
 import { MercPresence } from '@/components/room-kit/MercPresence'
 import { IconCheck, IconClose } from '@/features/ear-lab/ear-icons'
 import { EAR_ROOM } from '@/features/ear-lab/ear-room.messages'
@@ -138,6 +139,7 @@ export function HelpSheet(props: {
                 {(measures) => <p class={styles.sheetMeasures}>{measures()}</p>}
               </Show>
               <p class={styles.sheetText}>{description()}</p>
+              <NoteBLine class={styles.sheetText} />
             </div>
           )}
         </Show>

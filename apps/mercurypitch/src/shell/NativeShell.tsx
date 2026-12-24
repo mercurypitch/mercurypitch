@@ -46,6 +46,7 @@ import { installLeagueRefresh } from './leagues/league-store'
 import { installLegendCard } from './legend/legend-card-wiring'
 import { installLegendRefresh } from './legend/legend-store'
 import { MoreSheet } from './MoreSheet'
+import { installNoteBNotice } from './note-b-notice'
 import { pickTab } from './pick-tab'
 import { installPortraitLock } from './portrait-lock'
 import { installPremiumExercises } from './premium-exercise-wiring'
@@ -333,6 +334,10 @@ export const NativeShell: Component = () => {
     // The account offer (S6 decision 02): once on this phone, a beat after
     // a take is kept in the Sing room (account-offer.ts).
     onCleanup(installAccountOffer())
+
+    // What the app's B means to a singer who calls that note H: one notice,
+    // once, the first time a B shows (note-b-notice.ts).
+    installNoteBNotice()
 
     // Stage 2 of the Karaoke room (plan S8): the queue that sends imported
     // songs, and the store its paywall reaches. Nothing in a build without

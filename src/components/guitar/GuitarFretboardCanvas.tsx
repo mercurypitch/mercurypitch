@@ -9,6 +9,7 @@ import { renderScale } from '@/lib/device-tier'
 import { STRING_LABELS } from '@/lib/guitar/constants'
 import type { GuitarNote } from '@/lib/guitar/guitar-synth'
 import { formatPlain } from '@/lib/i18n/format'
+import { wroteNoteB } from '@/lib/note-b'
 import { midiToNoteName, NOTE_COLORS } from '@/lib/note-utils'
 import { GUITAR_ROOM } from './guitar-room.messages'
 import { drawNoteWords } from './note-block-words'
@@ -389,6 +390,7 @@ export const GuitarFretboardCanvas: Component<GuitarFretboardCanvasProps> = (
       ctx.font = 'bold 16px monospace'
       ctx.textAlign = 'left'
       ctx.fillText(STRING_LABELS[s], 12, midY + 4)
+      if (STRING_LABELS[s] === 'B') wroteNoteB(canvasRef)
     }
 
     // ── Falling notes ─────────────────────────────────────────

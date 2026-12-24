@@ -188,6 +188,7 @@ describe("the demo's words in the pseudo-language", () => {
       micPulse: () => false,
       said: () => DEMO_WORDS.watch,
       canAsk: () => true,
+      asked: () => true,
       still: true,
       ask: () => undefined,
       dismiss: () => undefined,
