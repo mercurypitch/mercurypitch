@@ -61,10 +61,10 @@ export const MESSAGES = registerCatalog(
     provider: select({
       apple: 'Angemeldet mit Apple',
       google: 'Angemeldet mit Google',
-      email: 'Angemeldet per E-Mail',
+      email: 'Angemeldet per E-\u2060Mail',
     }),
     relayNote:
-      'Deine private Adresse von Apple. Notier sie dir: Damit meldest du dich im Web oder auf Android an, mit einem Code per E-Mail.',
+      'Deine private Adresse von Apple. Notier sie dir: Damit meldest du dich im Web oder auf Android an, mit einem Code per E-\u2060Mail.',
     copyAddress: 'Adresse kopieren',
     addressCopied: 'Adresse kopiert',
     copyFailed:
@@ -115,9 +115,9 @@ export const MESSAGES = registerCatalog(
       other: 'Dieses Tablet und {n} weitere Geräte',
     }),
     blocked: 'Blockierte Personen',
-    news: 'Neuigkeiten per E-Mail',
+    news: 'Neuigkeiten per E-\u2060Mail',
     newsOn: 'Wir schreiben dir, wenn etwas Großes erscheint',
-    newsOff: 'Du bekommst keine Neuigkeiten mehr per E-Mail',
+    newsOff: 'Du bekommst keine Neuigkeiten mehr per E-\u2060Mail',
     boards: 'Meinen Namen öffentlich zeigen',
     boardsSub: 'Ligen, Legend und die Bestenliste',
     boardsOn: 'Dein Name steht auf den öffentlichen Bestenlisten',

@@ -18,7 +18,7 @@ export const MESSAGES = registerCatalog(
     back: 'Zurück',
     close: 'Schließen',
     titleMethods: 'Anmelden',
-    titleEmail: 'Code per E-Mail anfordern',
+    titleEmail: 'Code per E-\u2060Mail anfordern',
     titleCode: 'Sieh in deinem Postfach nach',
     titlePassword: 'Mit Passwort anmelden',
     titleTwofa: 'Code eingeben',
@@ -33,7 +33,7 @@ export const MESSAGES = registerCatalog(
     }),
     apple: 'Mit Apple fortfahren',
     google: 'Weiter mit Google',
-    emailCode: 'Code per E-Mail anfordern',
+    emailCode: 'Code per E-\u2060Mail anfordern',
     usePassword: 'Lieber mit Passwort anmelden',
     newHere:
       'Neu hier? Dein Konto wird beim Anmelden erstellt, egal auf welchem Weg.',
@@ -43,7 +43,7 @@ export const MESSAGES = registerCatalog(
     privacy: 'Datenschutzhinweise',
 
     // ── An address for a code ──
-    emailLabel: 'E-Mail-Adresse',
+    emailLabel: 'E-\u2060Mail-Adresse',
     emailCaption:
       'Wir schicken dir einen sechsstelligen Code. Neu hier? Mit dem Code wird dein Konto erstellt, ein Passwort brauchst du nicht.',
     sending: 'Wird gesendet\u00a0…',
@@ -52,7 +52,7 @@ export const MESSAGES = registerCatalog(
     // ── The code ──
     codeSent:
       'Ein sechsstelliger Code ist unterwegs an {email}. Er läuft in 10 Minuten ab.',
-    codeLabel: 'Code aus der E-Mail',
+    codeLabel: 'Code aus der E-\u2060Mail',
     checking: 'Wird geprüft\u00a0…',
     signIn: 'Anmelden',
     codeResent: 'Ein neuer Code ist unterwegs.',
@@ -63,7 +63,7 @@ export const MESSAGES = registerCatalog(
     // ── A password ──
     passwordLabel: 'Passwort',
     signingIn: 'Wird angemeldet\u00a0…',
-    forgot: 'Vergessen? Code per E-Mail anfordern',
+    forgot: 'Vergessen? Code per E-\u2060Mail anfordern',
 
     // ── Two-step sign-in ──
     twofaLead:

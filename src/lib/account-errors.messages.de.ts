@@ -29,7 +29,7 @@ export const MESSAGES = registerCatalog('i18n:account-errors.de', {
   codeNotMatched: 'Dieser Code stimmt nicht',
 
   // ── The address and the password ──
-  resendFailed: 'Die neue E-Mail konnte nicht gesendet werden ({status})',
+  resendFailed: 'Die neue E-\u2060Mail konnte nicht gesendet werden ({status})',
   resetNotSent: 'Der Link konnte nicht gesendet werden ({status})',
   resetFailed: 'Das Passwort konnte nicht geändert werden ({status})',
 
@@ -37,7 +37,7 @@ export const MESSAGES = registerCatalog('i18n:account-errors.de', {
   nameNotAllowed:
     'Der Name enthält ein Wort, das nicht erlaubt ist. Nimm einen anderen.',
   deviceNotSignedOut: 'Das Gerät konnte nicht abgemeldet werden',
-  newsNotOn: 'Neuigkeiten per E-Mail konnten nicht eingeschaltet werden',
-  newsNotOff: 'Neuigkeiten per E-Mail konnten nicht ausgeschaltet werden',
+  newsNotOn: 'Neuigkeiten per E-\u2060Mail konnten nicht eingeschaltet werden',
+  newsNotOff: 'Neuigkeiten per E-\u2060Mail konnten nicht ausgeschaltet werden',
   deleteFailed: 'Das Konto konnte nicht gelöscht werden ({status})',
 } satisfies Translation<AccountErrorsMessages>)

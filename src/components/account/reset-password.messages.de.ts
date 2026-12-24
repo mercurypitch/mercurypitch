@@ -33,8 +33,8 @@ export const MESSAGES = registerCatalog('i18n:reset-password.de', {
     'Zur Sicherheit wurdest du auf allen Geräten abgemeldet. Melde dich mit dem neuen Passwort an und mach weiter, wo du aufgehört hast.',
   signIn: 'Anmelden',
   requestText:
-    'Gib die E-Mail-Adresse deines Kontos ein. Wir schicken dir einen Link, mit dem du ein neues Passwort wählst.',
-  email: 'E-Mail-Adresse',
+    'Gib die E-\u2060Mail-Adresse deines Kontos ein. Wir schicken dir einen Link, mit dem du ein neues Passwort wählst.',
+  email: 'E-\u2060Mail-Adresse',
   emailHint: 'name@example.com',
   sending: 'Wird gesendet\u00a0…',
   sendLink: 'Link senden',

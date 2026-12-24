@@ -21,5 +21,5 @@ export const MESSAGES = registerCatalog('i18n:keep.de', {
     iPad: 'Ohne Konto siehst du deinen Fortschritt nur auf diesem iPad.',
     tablet: 'Ohne Konto siehst du deinen Fortschritt nur auf diesem Tablet.',
   }),
-  email: 'E-Mail verwenden',
+  email: 'E-\u2060Mail verwenden',
 } satisfies Translation<KeepMessages>)
