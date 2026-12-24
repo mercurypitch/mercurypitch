@@ -518,6 +518,10 @@ export function KaraokeNightApp() {
     return true
   }
 
+  /** No tour over a song that went on stage before Merc was there, and over
+   *  the microphone question it opens with. */
+  const noSongYet = (): boolean => untrack(activeSong) === null
+
   /**
    * `tour=first` is an ad's landing: Merc's tour starts (once the consent bar
    * is answered). Otherwise a first visit is offered it, unless the address
@@ -526,11 +530,9 @@ export function KaraokeNightApp() {
    */
   const greetWithTour = (params: URLSearchParams, songComes: boolean): void => {
     if (IS_NATIVE_BUILD || !tourBelongsAt(window.location.pathname)) return
-    if (params.get('tour') === 'first') {
-      // Not over a song put on stage under the bar, and Merc's question there.
-      const stillWanted = (): boolean => untrack(activeSong) === null
-      void startTour({ afterConsent: true, stillWanted })
-    } else if (!songComes && tourOfferDue()) setTourOffered(true)
+    if (params.get('tour') === 'first')
+      void startTour({ afterConsent: true, stillWanted: noSongYet })
+    else if (!songComes && tourOfferDue()) setTourOffered(true)
   }
 
   /**
@@ -636,8 +638,8 @@ export function KaraokeNightApp() {
     onCleanup(() => window.removeEventListener('popstate', handlePopState))
   })
 
-  /** A song from the visitor's own list. Zen that waits for the one in the
-   *  address is not for this one. */
+  /** A song from the visitor's own list, or a playlist's. Zen that waits for
+   *  the one in the address is not for this one. */
   const singOwn = (song: KaraokeSong): void => {
     batch(() => {
       const waiting = untrack(activeSong) === null && zenForSong
@@ -898,7 +900,10 @@ export function KaraokeNightApp() {
                   setTourOffered(false)
                   // A tour that could not start hands the offer back, and
                   // the chip is offered again.
-                  void startTour({ afterConsent: false }).then((started) => {
+                  void startTour({
+                    afterConsent: false,
+                    stillWanted: noSongYet,
+                  }).then((started) => {
                     if (started) return
                     returnTourOffer()
                     if (untrack(activeSong) !== null) return
@@ -1259,7 +1264,7 @@ export function KaraokeNightApp() {
       </Show>
       <ChunkErrorBoundary label="The playlist runner">
         <Suspense>
-          <KaraokeNightRuntime onSong={(s) => setSongWithUrl(s, true)} />
+          <KaraokeNightRuntime onSong={singOwn} />
         </Suspense>
       </ChunkErrorBoundary>
     </div>
