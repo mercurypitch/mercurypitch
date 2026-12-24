@@ -73,14 +73,14 @@ export function createPause(
     else player?.play()
   }
 
-  function tellRoom(paused: boolean): void {
-    send({ t: paused ? 'pause' : 'resume' })
+  function tellRoom(paused: boolean, itemId: string): void {
+    send({ t: paused ? 'pause' : 'resume', itemId })
   }
 
   function askRoom(paused: boolean, itemId: string): void {
     holdsPause = false
     asked = { paused, itemId }
-    tellRoom(paused)
+    tellRoom(paused, itemId)
   }
 
   function ask(paused: boolean): boolean {
@@ -97,7 +97,7 @@ export function createPause(
   function settle(now: PublicState): void {
     if (asked === null) return
     if (onStage() !== asked.itemId || now.paused === asked.paused) asked = null
-    else tellRoom(asked.paused)
+    else tellRoom(asked.paused, asked.itemId)
   }
 
   /** In front again, the party goes on, unless somebody had paused it before. */

@@ -447,9 +447,9 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       case 'skip':
         return skip(party, actor, text(msg.itemId))
       case 'pause':
-        return setPaused(party, actor, true)
+        return setPaused(party, actor, true, msg.itemId)
       case 'resume':
-        return setPaused(party, actor, false)
+        return setPaused(party, actor, false, msg.itemId)
       case 'ended':
         return songEnded(party, actor, text(msg.itemId), scoreOf(msg.score))
       case 'failed':

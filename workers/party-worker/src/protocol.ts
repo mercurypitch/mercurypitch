@@ -164,10 +164,10 @@ export type ClientMessage =
   | { t: 'move'; itemId: string; by: number }
   /** A played song back in the queue. */
   | { t: 'again'; itemId: string }
-  /** Carries the song id so a late tap cannot skip the next song. */
+  /** These name their song, so that a late tap can't hit the next one. */
   | { t: 'skip'; itemId: string }
-  | { t: 'pause' }
-  | { t: 'resume' }
+  | { t: 'pause'; itemId?: string }
+  | { t: 'resume'; itemId?: string }
   | { t: 'ended'; itemId: string; score?: number }
   | { t: 'failed'; itemId: string; code: number }
   | { t: 'rename'; name: string }

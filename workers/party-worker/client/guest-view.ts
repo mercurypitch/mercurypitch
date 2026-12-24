@@ -77,8 +77,8 @@ function tapMessage(act: string, id: string): ClientMessage | null {
   if (act === 'down') return { t: 'move', itemId: id, by: 1 }
   if (act === 'again') return { t: 'again', itemId: id }
   if (act === 'host') return { t: 'makeHost', guestId: id }
-  if (act === 'pause') return { t: 'pause' }
-  if (act === 'resume') return { t: 'resume' }
+  if (act === 'pause') return { t: 'pause', itemId: id }
+  if (act === 'resume') return { t: 'resume', itemId: id }
   if (act === 'videos') return { t: 'videos', play: true }
   return null
 }
@@ -111,9 +111,10 @@ export function onPartyClick(event: Event): void {
 function playbackButtons(state: PublicState, current: PublicItem): string {
   let pause = ''
   if (!state.tvOnline || (state.tvReady && !state.tvBehind)) {
-    pause = state.paused
-      ? '<button type="button" data-act="resume">Resume</button>'
-      : '<button type="button" data-act="pause">Pause</button>'
+    const [act, label] = state.paused
+      ? ['resume', 'Resume']
+      : ['pause', 'Pause']
+    pause = `<button type="button" data-act="${act}" data-id="${escapeHtml(current.id)}">${label}</button>`
   }
   const skip = isArmed(`skip:${current.id}`) ? 'Tap again to skip' : 'Skip'
   return `<div class="actions">${pause}<button type="button" data-act="skip">${skip}</button></div>`
