@@ -881,6 +881,9 @@ export function KaraokeNightApp() {
                   class="kn-rail-burger"
                   title="Show panel"
                   aria-label="Show panel"
+                  // The one way to Add a song from here, so Merc's last stop
+                  // rings it, and the card once the panel is open.
+                  data-tour="karaoke.own-song"
                   onClick={() => updateRail(false)}
                 >
                   <svg

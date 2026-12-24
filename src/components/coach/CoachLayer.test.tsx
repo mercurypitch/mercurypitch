@@ -524,6 +524,23 @@ describe('CoachLayer', () => {
     },
   )
 
+  // Karaoke Night on a tablet held upright: the first stop's button, 39 px
+  // tall, began 10 px above the foot of the window.
+  it.each([
+    ['scrolls to a target with its middle past the foot', 790, 1],
+    ['scrolls to one with its middle past the top', -30, 1],
+    ['leaves one be that is mostly on screen', 770, 0],
+  ])('%s', (_what, top, times) => {
+    vi.stubGlobal('innerHeight', 800)
+    const target = addTarget({ top, left: 20, width: 240, height: 39 })
+    const scroll = vi.fn()
+    target.scrollIntoView = scroll
+
+    mount()
+
+    expect(scroll).toHaveBeenCalledTimes(times)
+  })
+
   it('stands centred on a phone when the step asks, ringed or not', () => {
     const tour: CoachTour = {
       key: 'karaoke-night',
