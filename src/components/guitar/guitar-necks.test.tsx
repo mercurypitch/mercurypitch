@@ -239,4 +239,37 @@ describe('the strings of the Practice view', () => {
       1, 1, 1, 1.5, 1.5, 1.5,
     ])
   })
+
+  it.each([
+    // Eight beats in the 270 px beside the play line: 33.75 px a beat.
+    ['under it in one beat on a phone', 1, [16.875, 8]],
+    ['beside it in a longer note', 2.5, [42.1875, 0]],
+  ])('carry a note’s fret with its name clear of it: %s', (_, beats, name) => {
+    const note = {
+      id: 'note',
+      midi: 58,
+      noteName: 'A#3',
+      stringIndex: 2,
+      fret: 3,
+      startBeat: 4,
+      duration: beats,
+      targetFreq: 233.08,
+    }
+    render(() => (
+      <GuitarFretboardCanvas {...tabAt({ fallingNotes: () => [note] })} />
+    ))
+    marks = []
+    draw()
+
+    const left = 120 + 4 * 33.75
+    const middle = 2.5 * 100
+    const from = (text: string) => {
+      const { x, y } = marks.find(
+        (mark) => mark.text === text && mark.x > left,
+      )!
+      return [x - left, y - middle]
+    }
+    expect(from('A#3')).toEqual(name)
+    expect(from('3')).toEqual(beats === 1 ? [16.875, -8] : [6, 0])
+  })
 })
