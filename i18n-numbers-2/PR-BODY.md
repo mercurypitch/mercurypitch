@@ -39,15 +39,27 @@ A phone that speaks English in any region keeps its own way to write the day.
 - **The pins** of the English sentences are untouched. The tests that changed are walks in the pseudo-language and their fixtures.
 - `i18n-english-diff` finds the same static English on both sides.
 - **The pictures.** @@PICTURES@@
-- **It can fail.** @@MUTATIONS@@
+- **It can fail.** 56 of the changed places put back to the old way, one at a time, per kind and per area: each turns a test red.
 
 ## Proof
 
-@@PROOF@@
+| Gate | Result |
+| --- | --- |
+| Typecheck, root and app | clean |
+| All 178 test files that walk a screen in the pseudo-language or in Spanish, root and app | 2,438 tests pass |
+| The Piano, the Guitar, the pickers and the import | 775 tests in 85 files pass |
+| Karaoke, the mixer, the sync, the TV and the Cast page | 3,441 tests in 268 files pass |
+| The Sing room, Progress, the Ear Lab's rooms | 1,815 tests in 130 files pass |
+| The app's Settings, Progress, TV and shell | 1,036 tests in 105 files pass |
+| `src/lib/i18n`, the walks' helpers, the app's catalogs | pass |
+| `i18n-english-diff` | the static English is the same on both sides |
+| ESLint and prettier on the changed files | clean |
+| Layering and import cycles | nothing new |
+| Builds and their asserts | the store's contents and all contents pass; the website's seven asserts pass |
 
 **Spanish.** Each area has a test that draws its real screens in Spanish and finds no English mark on them. @@SPANISH@@
 
-**Sizes.** @@SIZES@@
+**Sizes.** The store build grows by 707 bytes (183 gzipped), the TV's page by 31, the Cast page by 43 and Guitar Night's by 46, all far under their ceilings. Drum Night, Piano Night, Karaoke Night, the mirror and the lessons load no line of this change.
 
 ## Tests changed
 

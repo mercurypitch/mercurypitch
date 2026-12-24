@@ -1,7 +1,7 @@
 # Phase 6, numbers part 2: the Piano, the Guitar, Karaoke, Settings, the sync: hand-back
 
 Branch `feat/native-v1-i18n-numbers-2`, worktree `/home/user/wt/i18n-numbers-2`, on `097829997`, which has the very tree of
-`4ff67f2eb` (#1635) on main. Head **@@HEAD@@**, @@N@@ commits, all mine, aetheris007 author and committer of each, no trailers,
+`4ff67f2eb` (#1635) on main. Head **`092933d5f`**, 14 commits, all mine, aetheris007 author and committer of each, no trailers,
 nothing pushed, nothing rebased, tree clean.
 
 Every path below that is not in the repository is under `/tmp/claude-0/s/005646870485/scratchpad/i18n-numbers-2/`.
@@ -11,7 +11,8 @@ Every path below that is not in the repository is under `/tmp/claude-0/s/0056468
 1. **The rebase**: on the `origin/main` that is in the object store (`6bcc2217e`, not fetched by me) one file conflicts,
    `apps/mercurypitch/src/shell/settings/settings-pseudo.test.tsx`. It wants both sides:
    `expect(plainEnglish(container, { names: ['0.6.0 (380)'] })).toEqual(['Test build, no server'])`, main's comment kept over the
-   line. Four more files merge by themselves. What main gained in `src` and in the app has no number written by hand.
+   line. The rest merges by itself. **Generate `docs/agent/INDEX.md` again afterwards** (`node scripts/gen-agent-index.mjs`): git merges
+   it without a conflict, and its lengths may then be wrong. I tried that merge in a folder of its own: "On today's main" below.
 2. **English that changes on a device in another region**, two places, below under that title: an import's limit, and the day and
    time on a song's card in the Karaoke studio.
 3. **The one defect** (`6c0c51388`): a difference between two scores is rounded to a tenth. Nobody sees the old line today.
@@ -39,8 +40,9 @@ Every path below that is not in the repository is under `/tmp/claude-0/s/0056468
 | `6c0c51388` | fix(progress): Round the difference a moment claims to a tenth |
 | `d6b198bdd` | test(karaoke): Give the room's stand-in songs the name they are saved by. The typecheck refused the test of `1536d132a` without it |
 | `56eab2328` | docs(i18n): Say how a size sent to another device and a unit are written |
+| `092933d5f` | docs(agent): Refresh the module index |
 
-@@SHORTSTAT@@
+102 files, 2,032 lines added and 385 taken away. 44 of the files are tests and their helpers.
 
 Between `6ee93aa7c` and `553414350` the tree has one fault that the second of them ends: a phone in Spanish sent the other device
 "1,5 MB" inside an English sentence. The squash takes both.
@@ -149,8 +151,11 @@ These are the only two places where English can look different, and only on a ph
 
 **The website's alone, for the website's phase**
 
+- **The playlists**, which the brief names: `KaraokePlaylistEditor.tsx:404` (a singer's vocal level) stands in a block the app folds
+  away, and the scoreboard (`KaraokePlaylistSummary.tsx:88`, `:109`) comes after a playlist's last song, where the app ends a
+  playlist with its first one (`asListed` in `karaoke-playlist-store.ts` says so). Its words are English literals too.
 - `SyncSettings.tsx`, the Karaoke studio's old views (`UvrPanel`, `UvrProcessControl`, `UvrResultViewer`, `UvrUploadQueue`,
-  `UvrUploadControl`), the playlists' cards and overlay, the mixer's desktop panels, `SingingMobileStage`, `MicSensitivitySlider`,
+  `UvrUploadControl`), the mixer's desktop panels, `SingingMobileStage`, `MicSensitivitySlider`,
   `NoteDial`, Mercury Sing's wheel (`{confidence}%`, which only the website's What's new card and voice control open), Guitar Night,
   Piano Night and Drum Night (its import's own limits follow the device's region still, in
   `drum-session-import-{client,protocol}.ts` and its Worker).
@@ -193,3 +198,92 @@ No pin of an English sentence is changed. Every edit is in a walk of the pseudo-
 New: `src/tests/{piano,guitar,karaoke,sync}-numbers-spanish.test.tsx`, `apps/mercurypitch/src/shell/settings/numbers-spanish.test.tsx`
 (each area's real screens in Spanish: nothing with an English mark on them), `src/tests/nameless-song-pseudo.test.tsx` and
 `src/features/progress/scale-names-pseudo.test.ts` (the saved names, in English and then turned).
+
+## The guard, and that it can fail
+
+`holdsNumberByHand` reads every walk of the pseudo-language, as part 1 left it. Its list of exceptions had 20 walks; it has one,
+`cloud-offer-pseudo.test.tsx`, for the store's own price. Nothing is left on it for another half.
+
+**It can fail.** I put 56 of the changed places back to the old way, one at a time, per kind and per area, and each turned a test
+red (`logs/mutations.txt`, `tools/mutate.py`): 8 of the Piano, 10 of the Guitar, 13 of Karaoke, 4 of Settings, 3 of the sync, 2 of the
+TV, 2 of the cents, 12 of the names, 2 of the defect.
+
+What it does not see: a canvas, a value a screen reader hears, and a count under 10,000 in a fixture. The new tests in Spanish
+read the canvases of the Piano, the fretboard and the 3D view, and the walks read what is said of a marker and of a rest's dot.
+
+## Gates
+
+On the head, `092933d5f`; the ones marked with a star on `56eab2328`, which is the same but for the module index. Logs in `logs/final-1/`,
+each exit code in its `rc.txt`.
+
+| Gate | Exit | What it says |
+| --- | ---: | --- |
+| Root `pnpm typecheck` | 0 | |
+| App `tsc --noEmit` | 0 | |
+| ESLint, my files of the root and of the app | 0, 0 | one warning in the root, in a line of `wild-store.ts` that is as main has it |
+| Prettier, my files * | 0 | |
+| **All walks of the pseudo-language and the Spanish tests**, root | 0 | 135 files, 1,966 tests |
+| **All walks of the pseudo-language and the Spanish tests**, app | 0 | 43 files, 472 tests |
+| `src/lib/i18n`, `src/tests/helpers` | 0 | 13 files, 203 tests |
+| App: `i18n-catalogs.test.ts` | 0 | 4 tests |
+| The Piano, the Guitar, the song pickers, the import, the workers | 0 | 85 files, 775 tests |
+| Karaoke, the mixer, the sync, the TV and the Cast page | 0 | 268 files, 3,441 tests |
+| The Sing room, Progress, the Ear Lab's rooms, the saved names | **1** | 130 files, 1,815 of 1,816 tests pass. **The one that fails is main's and goes by the calendar**, see below |
+| App: Settings, Progress, the TV, the shell's numbers | 0 | 105 files, 1,036 tests |
+| `i18n-english-diff.mjs 097829997 HEAD` * | 0 | "Static English: the same on both sides (236 strings)". It lists `"Unknown"`: 2 at the fork, 3 at the head, the message of an unnamed artist |
+| `gen-agent-index.mjs --check`, `git diff --check` | 0, 0 | |
+| `layers.mjs` * | 0 | "0 new, 0 gone, over 101 changed files" |
+| `new-cycles.mjs` * | 0 | 118 new imports, none leads back |
+| `once-children.mjs` * | 0 | names one place that was there before |
+| `scan-added.py` * | 0 | nothing to change |
+| `metrics-cheap.mjs --check` * | **1** | expected: it names the four numbers it never measures (cognitive complexity, cycles) and no other |
+| `scripts/playwright-list.test.mjs` | 0 | |
+
+**The test that fails here**: `src/features/ear-lab/merc/room-english.test.tsx`, "at the end: the plate, what Merc says of it, and what
+next". The third drill of the day goes by the date, and on 24 December it is Leap, which the test opens. Main has mended it since, by
+setting the clock (#1672), so it is gone after the rebase: with main's file it passes (`logs/merged/nine.log`).
+
+**No file passes a limit**: none is newly over 800 lines, and `KaraokeMobileStage.tsx`, the one over 1,500 as on main, has seven lines
+more (1,582), which the metrics gate accepts.
+
+## On today's main
+
+I merged my head with the `origin/main` of the object store (`6bcc2217e`) in a scratch folder (`tmp/merged`, not a worktree), settled
+the one conflict as said above, and ran there:
+
+@@MERGED@@
+
+## Builds and sizes
+
+| Build | Of | Exit | Asserts |
+| --- | --- | --- | --- |
+| Native, all contents (`bundles/all-1`) | `56eab2328` | 0 | 0 |
+| Native, store contents (`bundles/store-1`) | `092933d5f` | 0 | 0 |
+| Website, `build:e2e` (`bundles/web-1`) | `092933d5f` | 1 at Glassworks' step, for want of Git LFS files here, as main's own | 7 of 7 exit 0 |
+
+| Size in bytes, against main `097829997` | Main | Here | |
+| --- | ---: | ---: | ---: |
+| Native, store: all files | 13,982,043 | 13,982,750 | +707 (+183 gzip) |
+| Native, all contents: all files | 14,357,895 | 14,358,724 | +829 (+496 gzip) |
+| The main chunk, store | 5,300,228 | 5,300,697 | +469 |
+| `ProgressScreen` | 124,724 | 124,847 | +123 |
+| The Spanish catalog (`i18n-es`, all contents alone) | | | +123 |
+| The TV's page (`stage`) | 106,259 | 106,290 | +31 |
+
+Every other chunk is within 22 bytes, and the number of files is the same (209 and 213).
+
+**The website's first paint.** The newest shared build of main is of `4b3d60e1c` (#1629), so the difference (`logs/first-paint.txt`)
+holds part 1, #1630 to #1633 and #1635 as well. Every page stays under its ceiling. The Cast page's 43 bytes are mine (10,226 left), and so are 46 of
+Guitar Night's (324,188 left). The other light pages load no line of mine (`tools/reach.mjs`): Drum Night, Piano Night, Karaoke Night, the mirror
+and its kin, the glass, the lessons.
+
+**Left to the pull request**: the whole lint, both full suites, the whole metrics gate, the native builds without Cloud, for Android and for
+iOS.
+
+@@PICTURES@@
+
+## Left out, as costing more than it is worth
+
+@@LEFT@@
+
+No permission was denied.

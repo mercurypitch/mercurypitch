@@ -8988,3 +8988,20 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
   name for Merc's nine, `Exercise: {name}` and `Challenge: {name}` as messages; what is saved does not change.
 - In flight: **(builder)** (numbers part 2: hand-back written at 01:26, mutation checks still running at 01:35), **(builder)**
   (German part 1: all written, rereading, 3b8124bbc).
+
+## 24 December, 02:16 UTC
+
+- **Task #45 is built**: `/home/user/wt/run-names`, `feat/native-v1-run-names`, four commits (66ee61338, 877b3e30a, f5623cd82, e54dfe9e7) on numbers
+  part 2's head 092933d5f; text `run-names/PR-BODY.md` (rows of the checks still to fill in). It mends what `leftovers/` found: a finished exercise's
+  name on Progress, "Compact copy" and "Song deleted" on a song's card, the storage notice of an imported song (reworded in English too), and
+  the server's names of devices in Settings, Devices ("Chrome on Mac", "Unknown device"; found by German part 1's drafter). Looked at in a
+  build with all contents at 390 and 320 px. Once numbers part 2 is merged:
+  `git rebase --onto origin/main 092933d5f feat/native-v1-run-names`, `pr:validate`, push, PR, merge. Never open a PR on the staged base.
+- **The scan for English left in the built app is judged whole**, and the servers send no other English that a phone draws
+  (`leftovers/tools/in-workers.mjs`). Run it again on the release branch's own build.
+- **German part 1 is written** ((builder) retired): a40a79dea on `/home/user/wt/i18n-de-1`, base b905d50d3, 53 surfaces, 1,163 texts;
+  hand-back `i18n-de-1/HANDBACK.md`, read whole. What German needs of the code, with the new keys: `i18n-de/CODE-NEEDS.md`. No second reader yet.
+- **The clock moved forward**: 25 December to 8 January pass (2,150 tests each day). The app on 25 December: three failures in
+  `store-upload-workflow.test.ts` that are this container's shell profile, not the date (they pass on GitHub). The whole root suite on
+  1 January is running in `/home/user/wt/base`: do not move that worktree until `days/logs/days.txt` ends with "new-year done".
+- In flight: **(builder)** (numbers part 2: its last checks, on a tree merged with main; head 092933d5f).
