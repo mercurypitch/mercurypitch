@@ -9259,3 +9259,11 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **German part 5 runs** (agent (builder), worktree `/home/user/wt/i18n-de-5`, message `sent-de-5.txt` with an addition of 08:55). Its notice comes by itself.
 - Then the second readers, one at a time: parts 1, 2, 4, 5. Their messages `sent-de-reader-{1,2,4,5}.txt` are up to date; before each start make its list:
   from `/home/user/wt/base`: `node $S/i18n-es-2/tools/side-by-side.mjs /home/user/wt/i18n-de-<n> $S/i18n-de-reader-<n>/list.md de` (the message names that path).
+
+## 24 December, 09:10 UTC (hourly check-in)
+
+- Usage "allowed", the five-hour window resets at 11:00 UTC (the 11:03 check follows it by itself). main 488e28d63, nothing new from others. No answers on the German page. #1680 and #1630 open, unchanged heads.
+- Part 4's last gate (the app's `pnpm check`) is 0 as well.
+- New: `$S/drafts/store-subscription.md`, the subscription's Spanish (and German) for App Store Connect (description, 45) and the Play Console (four benefits, 40 each). The name stays "Mercury Pitch Cloud".
+  Play's own "description" is never shown to customers. `open-points.md` and #1680's list say so now; the owner no longer has to send the English unless theirs says something else.
+- In flight: German part 5 ((builder)).

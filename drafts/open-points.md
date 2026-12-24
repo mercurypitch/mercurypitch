@@ -64,8 +64,10 @@ It is not merged before you have read the Spanish. What is left, most of it your
 - In RevenueCat, look at the Customer Center in Spanish: it is what "Manage subscription" in Settings opens. RevenueCat says its
   default texts come in 32 languages, so only what you changed there by hand may need Spanish, in its Localization tab. I told
   you before that the paywall's texts need Spanish there. That was wrong: the offer is the app's own screen and is translated.
-- Give the subscription its name and description in Spanish in App Store Connect and in the Play Console. The stores' own
-  payment sheets show them. Send me the English ones and I write the Spanish.
+- Give the subscription its Spanish in App Store Connect (a description) and in the Play Console (up to four benefits). The name
+  stays Mercury Pitch Cloud. The lines are ready to paste, within the stores' lengths:
+  `/tmp/claude-0/s/005646870485/scratchpad/drafts/store-subscription.md`. They say what the app says of Cloud. If your English
+  there says something else, send it to me and I change the Spanish.
 - The Spanish listing and screenshots, in both stores. The 46 screenshots are taken and in two files:
   `/tmp/claude-0/s/005646870485/scratchpad/store-shots/pack/spanish-phones.zip` and
   `/tmp/claude-0/s/005646870485/scratchpad/store-shots/pack/spanish-tablets.zip`. The Google Play phone ones are made to stand in
