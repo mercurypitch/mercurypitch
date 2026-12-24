@@ -50,7 +50,9 @@ and the voiceprint the app keeps in that browser.
   the remote. Two players share one interface: `tv-youtube.ts` wraps YouTube's,
   `tv-song.ts` plays a song of ours. `tv-pause.ts` knows who paused the song and
   when it goes on. Room and player answer late, so it never lets an older word
-  undo what was pressed since.
+  undo what was pressed since. `tv-videos.ts` tells one refused video from a
+  YouTube that refuses them all, or never loads. The room then keeps the videos
+  in their place, plays our songs, and lets the TV or a phone try again.
 - `stage/`: the app's own TV stage (`src/lib/tv-stage`) as a script the TV loads
   with the first song that needs it, and the converter that turns lyrics and
   notes into what it draws. The three example songs are written to
@@ -103,6 +105,7 @@ node workers/party-worker/scripts/phone-song-check.mjs [out-dir]
 node workers/party-worker/scripts/next-song-check.mjs [out-dir]
 node workers/party-worker/scripts/phone-drive-check.mjs [out-dir]
 node workers/party-worker/scripts/singer-check.mjs [out-dir]
+node workers/party-worker/scripts/refused-check.mjs [out-dir]
 node workers/party-worker/scripts/lost-connection-check.mjs
 node workers/party-worker/scripts/phone-library-check.mjs [out-dir]   # needs Chrome installed
 ```

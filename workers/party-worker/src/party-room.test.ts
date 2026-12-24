@@ -88,6 +88,35 @@ describe('a TV page in the background', () => {
   })
 })
 
+describe('a TV where YouTube plays nothing', () => {
+  it('keeps the videos waiting until somebody has it try again', async () => {
+    const party = await openRoom()
+    const tv = await party.tv()
+    const ana = await party.guest('Ana')
+    const ben = await party.guest('Ben')
+    answerLookups()
+    await party.say(ana, { t: 'add', text: freshLink(), req: 1 })
+    const first = tv.state().current
+    await party.say(tv, { t: 'videos', play: false })
+    expect(ana.state().current).toBeNull()
+    expect(ana.state().queue).toEqual([{ ...first, arrival: 'refused' }])
+
+    // Its connection came back, and nothing else has changed.
+    const hello = { t: 'hello', role: 'tv', tvToken: TV_TOKEN } as const
+    await party.say(tv, { ...hello, videos: false })
+    expect(tv.state().current).toBeNull()
+    await party.say(ben, { t: 'videos', play: true })
+    expect(tv.state().current).toBeNull()
+    await party.say(ana, { t: 'videos', play: true })
+    expect(tv.state().current).toEqual(first)
+
+    // A page that was loaded anew knows nothing of it.
+    await party.say(tv, { t: 'videos', play: false })
+    await party.say(tv, hello)
+    expect(tv.state().current).toEqual(first)
+  })
+})
+
 describe('a song from a phone', () => {
   const song = { id: 'sha256-of-a-song', title: 'Ana’s song', bytes: 6e6 }
 

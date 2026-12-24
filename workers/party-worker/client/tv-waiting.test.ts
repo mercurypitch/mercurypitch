@@ -26,6 +26,7 @@ function party(queue: PublicItem[], more: Partial<PublicState> = {}) {
 function songs(known: Record<string, number | Trouble> = {}) {
   const of = (id: string) => known[id] ?? null
   return {
+    noYouTube: false,
     progress: ({ id }: PublicItem) => {
       const it = of(id)
       return typeof it === 'number' ? it : null
@@ -105,5 +106,33 @@ describe('the card for a song that is still on a phone', () => {
     expect(waitingCard(party(missing, { guests }), songs())?.help).toBe(
       'Open the party page on it.',
     )
+  })
+})
+
+describe('the card for a video while YouTube plays nothing here', () => {
+  const video = item('v', { arrival: 'refused' })
+
+  it('says so, and that somebody can try again', () => {
+    const card = waitingCard(party([video]), songs())
+    expect(card?.line).toBe('YouTube won’t play here right now')
+    expect(card?.isStuck).toBe(true)
+    const unloaded = { ...songs(), noYouTube: true }
+    expect(waitingCard(party([video]), unloaded)?.line).toBe(
+      'YouTube didn’t load',
+    )
+  })
+
+  it('has nothing to do with its singer’s phone', () => {
+    // Trouble is kept by the phone, too: Ana's can't be reached.
+    const known = songs({ v: 'unreached' })
+    expect(waitingCard(party([video]), known)?.line).toContain('YouTube')
+  })
+
+  it('lets a song that is on its way go first', () => {
+    const next = (queue: PublicItem[], known = {}) =>
+      waitingCard(party(queue), songs(known))?.item.id
+    expect(next([video, item('a')])).toBe('a')
+    expect(next([video, item('a')], { a: 'unreached' })).toBe('v')
+    expect(next([item('a', { arrival: 'missing' }), video])).toBe('v')
   })
 })

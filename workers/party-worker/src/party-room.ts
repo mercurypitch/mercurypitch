@@ -16,7 +16,7 @@ import { WindowLimit } from './limits'
 import type { VideoLookup } from './oembed'
 import { lookupVideo } from './oembed'
 import type { Actor, Outcome, PartyState, Presence, SongMeta, } from './party-core'
-import { addItem, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setHeld, setPaused, singAgain, skip, songEnded, songFailed, toPublicState, touch, } from './party-core'
+import { addItem, checkCanAdd, createParty, endParty, isHost, joinGuest, makeHost, moveItem, playNext, removeItem, renameGuest, setHeld, setPaused, setVideos, singAgain, skip, songEnded, songFailed, toPublicState, touch, } from './party-core'
 import type { ClientMessage, ErrorCode, LogLine, Media, PhoneSongInfo, ServerMessage, } from './protocol'
 import { PARTY_LIMITS } from './protocol'
 import { parseYouTubeVideoId } from './youtube-id'
@@ -434,6 +434,8 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       case 'have':
         setHeld(party, songIdList(msg.songIds, MAX_SONG_IDS))
         return { ok: true }
+      case 'videos':
+        return setVideos(party, actor, msg.play === true)
       case 'remove':
         return removeItem(party, actor, text(msg.itemId))
       case 'playNext':
@@ -485,6 +487,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       }
       this.takeOver(ws, text(msg.page, 32))
       setHeld(party, songIdList(msg.songIds, MAX_SONG_IDS))
+      setVideos(party, { kind: 'tv' }, msg.videos !== false)
     } else if (msg.role === 'guest') {
       const secret = text(msg.secret, 64)
       if (secret.length < 16) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Actor, PartyState } from './party-core'
-import { addItem, createParty, endParty, joinGuest, makeHost, moveItem, playNext, removeItem, setHeld, setPaused, singAgain, skip, songEnded, songFailed, toPublicState, } from './party-core'
+import type { Actor, PartyState, SongMeta } from './party-core'
+import { addItem, createParty, endParty, joinGuest, makeHost, moveItem, playNext, removeItem, setHeld, setPaused, setVideos, singAgain, skip, songEnded, songFailed, toPublicState, } from './party-core'
 import { PARTY_LIMITS } from './protocol'
 import { setList, setListLine } from './set-list'
 
@@ -526,5 +526,79 @@ describe('songs from phones', () => {
     setHeld(party, ['a'])
     songEnded(party, TV, party.current?.id ?? '')
     expect(titles(party)).toEqual({ on: 'Song a', waiting: [second] })
+  })
+})
+
+describe('when YouTube plays nothing on the TV', () => {
+  /** A video on stage, another waiting, then one of our own songs. */
+  function evening(): { party: PartyState; ana: Phone } {
+    const party = newParty()
+    const ana = join(party, 'Ana')
+    add(party, ana, 'one')
+    add(party, ana, 'two')
+    const ours: SongMeta = {
+      media: { kind: 'example', id: 'ours' },
+      title: 'Ours',
+      by: '',
+    }
+    addItem(party, HANA.guestId, ours, 0)
+    moveItem(party, HANA, party.queue[0]?.id ?? '', 1)
+    return { party, ana }
+  }
+  const lineUp = (party: PartyState) =>
+    [party.current, ...party.queue].map((item) => item?.media.id ?? '-')
+
+  it('keeps the videos in their place and plays our songs', () => {
+    const { party } = evening()
+    expect(lineUp(party)).toEqual(['one', 'two', 'ours'])
+    expect(setVideos(party, TV, false).ok).toBe(true)
+    expect(lineUp(party)).toEqual(['ours', 'one', 'two'])
+    expect(party.history).toEqual([])
+    const { queue, notice } = toPublicState(party, PRESENCE)
+    expect(queue.map((item) => item.arrival)).toEqual(['refused', 'refused'])
+    expect(notice?.text).toContain('YouTube')
+
+    songEnded(party, TV, party.current?.id ?? '')
+    expect(lineUp(party)).toEqual(['-', 'one', 'two'])
+    setVideos(party, TV, true)
+    expect(lineUp(party)).toEqual(['one', 'two'])
+    expect(toPublicState(party, PRESENCE).current?.arrival).toBe('here')
+  })
+
+  it('leaves the song on stage alone when they play again', () => {
+    const { party } = evening()
+    setVideos(party, TV, false)
+    setVideos(party, TV, true)
+    expect(lineUp(party)).toEqual(['ours', 'one', 'two'])
+  })
+
+  it('says nothing when nothing changed, or nothing else can play', () => {
+    const { party } = evening()
+    setVideos(party, TV, true)
+    expect(party.notice).toBeNull()
+    removeItem(party, TV, party.queue[1]?.id ?? '')
+    setVideos(party, TV, false)
+    // The TV has a card for that.
+    expect(lineUp(party)).toEqual(['-', 'one', 'two'])
+    expect(party.notice).toBeNull()
+  })
+
+  it('takes the word of the TV only', () => {
+    const { party, ana } = evening()
+    for (const phone of [HANA, ana])
+      expect(setVideos(party, phone, false).ok).toBe(false)
+    expect(lineUp(party)).toEqual(['one', 'two', 'ours'])
+  })
+
+  it('tries again for a host, and for whoever has a video waiting', () => {
+    const { party, ana } = evening()
+    const ben = join(party, 'Ben')
+    for (const phone of [HANA, ana]) {
+      setVideos(party, TV, false)
+      expect(party.noVideos).toBe(true)
+      expect(setVideos(party, ben, true).ok).toBe(false)
+      expect(setVideos(party, phone, true).ok).toBe(true)
+      expect(party.noVideos).toBe(false)
+    }
   })
 })

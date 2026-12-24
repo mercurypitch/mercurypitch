@@ -58,6 +58,8 @@ export interface PartyState {
   current: QueueItem | null
   /** Phone songs the TV has, by id. */
   held: string[]
+  /** YouTube plays nothing on the TV for now: its videos wait. */
+  noVideos: boolean
   /** Songs that left the stage, newest first, each once per singer. */
   history: PlayedItem[]
   currentRound: number
@@ -103,6 +105,7 @@ export function createParty(
     queue: [],
     current: null,
     held: [],
+    noVideos: false,
     history: [],
     currentRound: 0,
     paused: false,
@@ -228,6 +231,7 @@ export function checkCanAdd(
 }
 
 function isReady(state: PartyState, item: QueueItem): boolean {
+  if (item.media.kind === 'youtube') return !state.noVideos
   return item.media.kind !== 'phone' || state.held.includes(item.media.id)
 }
 
@@ -303,9 +307,37 @@ function enqueue(
 }
 
 /** The TV says which phone songs it has: one arrived, or it was reloaded and
- * has none. A song on stage that is gone waits first in line for its return. */
+ * has none. */
 export function setHeld(state: PartyState, songIds: readonly string[]): void {
   state.held = [...songIds]
+  restage(state)
+}
+
+/** The TV says that YouTube plays nothing there. A host, or a singer whose
+ * video waits, may have it try again. */
+export function setVideos(
+  state: PartyState,
+  actor: Actor,
+  play: boolean,
+): Outcome {
+  const waits = (item: QueueItem): boolean =>
+    actor.kind === 'guest' &&
+    item.guestId === actor.guestId &&
+    item.media.kind === 'youtube'
+  const mayAsk = isHostLike(state, actor) || state.queue.some(waits)
+  if (play ? !mayAsk : actor.kind !== 'tv') return fail('not_allowed')
+  if (state.noVideos === !play) return OK
+  state.noVideos = !play
+  restage(state)
+  // With nothing else to play, the TV has a card that says so.
+  if (state.noVideos && state.current !== null)
+    setNotice(state, 'YouTube won’t play on the TV right now. Its videos wait.')
+  return OK
+}
+
+/** What can play has changed. A song on stage that can't any more waits first
+ * in line for its return. */
+function restage(state: PartyState): void {
   const current = state.current
   if (current !== null && !isReady(state, current)) {
     state.current = null
@@ -495,6 +527,7 @@ export function toPublicState(
   const names = new Map(state.guests.map((g) => [g.id, g.name]))
   const arrivalOf = (item: QueueItem): Arrival => {
     if (isReady(state, item)) return 'here'
+    if (item.media.kind === 'youtube') return 'refused'
     return presence.sendable.has(item.media.id) ? 'coming' : 'missing'
   }
   const toPublic = (item: QueueItem): PublicItem => ({
