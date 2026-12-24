@@ -13,6 +13,7 @@
 import type { Accessor, JSX } from 'solid-js'
 import { createEffect, createSignal } from 'solid-js'
 import type { ComparisonPoint, MicScore } from './mic-scoring'
+import { computeScore } from './mic-scoring'
 import { asPlaybackCause } from './playback-cause'
 import type { FirstSungLine } from './stage-opening'
 import type { KaraokeVoiceCaptureController, KaraokeVoiceCaptureState, } from './use-karaoke-voice-capture-controller'
@@ -84,10 +85,19 @@ export interface StageRunDeps {
   openMic: () => Promise<boolean>
 }
 
+/** The run as the mixer has it, which ends the recordings it did not keep. */
+export interface MixerStageRun extends StageRun {
+  /** The run is over, with this score. Returns its recording's: one that began
+      after a kept one has only what was sung since, and none if nothing was. */
+  endRun: (score: MicScore | null) => MicScore | null
+}
+
 /** Runs inside the mixer: the wait for a recording to be kept ends with it. */
-export function createStageRun(deps: StageRunDeps): StageRun {
+export function createStageRun(deps: StageRunDeps): MixerStageRun {
   // A recording is written out before it can be kept, so a yes waits for that.
   const [keepWhenReady, setKeepWhenReady] = createSignal(false)
+  /** How far into the song a kept recording goes; null when none was kept. */
+  let keptTo: number | null = null
   createEffect(() => {
     const state = deps.capture.state()
     if (!keepWhenReady() || state === 'processing') return
@@ -118,6 +128,7 @@ export function createStageRun(deps: StageRunDeps): StageRun {
       asPlaybackCause('button', deps.audio.handlePlay)
     },
     startOver: () => {
+      keptTo = null
       deps.mic.clearComparisonData()
       deps.capture.dismiss()
     },
@@ -127,9 +138,17 @@ export function createStageRun(deps: StageRunDeps): StageRun {
     keepRecording: () => {
       const state = deps.capture.state()
       if (state === 'recording' || state === 'paused') {
+        keptTo = deps.audio.elapsed()
         deps.capture.finishScoredPlayback(deps.mic.computeScore())
       }
       setKeepWhenReady(true)
+    },
+    endRun: (score) => {
+      const from = keptTo
+      keptTo = null
+      if (score === null || from === null) return score
+      const since = deps.mic.comparisonData().filter(({ time }) => time > from)
+      return since.length === 0 ? null : computeScore(since)
     },
   }
 }

@@ -705,7 +705,7 @@ export const StemMixer: Component<StemMixerProps> = (props) => {
     onPlaybackStarted: karaokeVoiceCapture.startPlayback,
     onPlaybackPaused: karaokeVoiceCapture.pausePlayback,
     onPlaybackStopped: (score) => {
-      karaokeVoiceCapture.finishScoredPlayback(score)
+      karaokeVoiceCapture.finishScoredPlayback(stageRun.endRun(score))
       if (!scoreModalOpen()) props.onStoppedUnscored?.()
     },
     onPlaybackDiscarded: karaokeVoiceCapture.dismiss,

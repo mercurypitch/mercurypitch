@@ -6,7 +6,7 @@ import { createRoot, createSignal } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ComparisonPoint } from './mic-scoring'
 import { playbackCause } from './playback-cause'
-import type { StageRun } from './stage-run'
+import type { MixerStageRun } from './stage-run'
 import { createStageRun } from './stage-run'
 import type { KaraokeVoiceCaptureState } from './use-karaoke-voice-capture-controller'
 
@@ -29,7 +29,7 @@ function mixer(cents = [120, 30, 30], rests = 0) {
   const [points, setPoints] = createSignal<ComparisonPoint[]>([])
   const keep = vi.fn(async () => true)
   const finish = vi.fn(() => setState('processing'))
-  let run!: StageRun
+  let run!: MixerStageRun
   createRoot((end) => {
     dispose = end
     run = createStageRun({
@@ -120,6 +120,42 @@ describe('createStageRun', () => {
     run.keepRecording()
     expect(finish).toHaveBeenCalledTimes(1)
     expect(keep).toHaveBeenCalledTimes(2)
+  })
+
+  // Kept after the verse, the song goes on, and what follows is a recording of
+  // its own: the score of the whole song is not of what is on it.
+  it('ends the recording after a kept one with the score of what is on it', () => {
+    const { run } = mixer()
+    expect(run.endRun(SCORE)).toBe(SCORE)
+
+    // Ninety verdicts from 28 s on, two in three of them right: the first
+    // sixty are of the verse that was kept at 30 s.
+    run.score(28, 31)
+    run.keepRecording()
+
+    expect(run.endRun(SCORE)).toMatchObject({ totalNotes: 29, accuracyPct: 69 })
+    // The next run of the song has nothing kept in it.
+    expect(run.endRun(SCORE)).toBe(SCORE)
+  })
+
+  it('has no score for it with nothing sung after the kept one', () => {
+    const { run } = mixer()
+    run.score(10, 30)
+    run.keepRecording()
+    expect(run.endRun(SCORE)).toBeNull()
+
+    run.score(10, 30)
+    run.keepRecording()
+    expect(run.endRun(null)).toBeNull()
+    expect(run.endRun(SCORE)).toBe(SCORE)
+  })
+
+  it('is judged whole when it starts over', () => {
+    const { run } = mixer()
+    run.score(28, 31)
+    run.keepRecording()
+    run.startOver()
+    expect(run.endRun(SCORE)).toBe(SCORE)
   })
 
   it('keeps nothing of a recording that could not be written', () => {
