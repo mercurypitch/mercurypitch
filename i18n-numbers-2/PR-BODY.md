@@ -1,0 +1,68 @@
+## Why
+
+The first part set the rule for how a number is written in the app's language, added a guard that finds one written by hand, and moved the Ear Lab, the exercises, Progress, Leagues and Legend. This second part moves the rest of the app: the Piano, the Guitar with its 3D view and tools, Karaoke, Settings, the sync of two devices and the TV's score. Spanish now writes "11,8 MB", "88 %" and "1,25×" there as well. The English does not change by a character, but for the two cases named below.
+
+## What changes
+
+**The numbers.** Each goes through the helpers of `src/lib/i18n/format.ts` from the first part. The code rounds as before, and the helper changes the marks alone.
+
+- The Piano: score, zoom, speeds, the notes of a track or an import, what its canvas paints, what a screen reader hears of a loop's marker.
+- The Guitar: scores, combos, the transcription's seconds and speed, the tuner, the riff tracker, the 3D view and the bends it paints.
+- Karaoke: the stage, the search by singing, the score card, a song's card in the studio, the room's options, the size of a download.
+- Settings: Storage, the sound check, This phone. What is copied for support stays English.
+- The sync: sizes, speed, the reasons a song was refused.
+
+**What goes to another device.** The sentence one device sends another stays English, sizes included, for an older app that shows it as it comes. The sizes go beside it in bytes, and the reader writes them in its own language. A TV gets the phone's percent sign with the lines it already gets from it: an older TV page passes it over, and an older phone leaves the page its own.
+
+**"12 cents"** in the Sing room is a message now, so Spanish can say "1 cent" and German can say its own word.
+
+**Names the app saved in English** are drawn in the app's language where they still were not. A song nobody named ("Unknown") is "Sin título" over the Karaoke stage, in the room's list, on the lock screen, in the sync's dialog and in the lyrics to choose from. The scales a library starts with have their Spanish name in Progress. What is saved, searched and compared keeps the saved name: the Karaoke room holds both, and looks the lyrics up by the saved one.
+
+**The guard** has one exception left, the store's own price. Every other walk in the repository now fails if a number on its screen was written by hand.
+
+## English that changes
+
+**On a phone set to a region that is not an English one**, and nowhere else. These lines followed the phone's region inside an English sentence. They are the app's English now:
+
+| Where | Before, on a phone set to German | Now |
+| --- | --- | --- |
+| A song's card in the Karaoke studio | 18.12.2026 10:00 | 12/18/2026 10:00 AM |
+| An import that is too big, too slow or has too many notes | at most 20.971.520 bytes | at most 20,971,520 bytes |
+
+A phone that speaks English in any region keeps its own way to write the day.
+
+**One defect fixed**, in a commit of its own: a difference between two scores with decimals was written as the computer holds it, "4.400000000000006 points over your previous best", in Progress and on its share card. It is rounded to a tenth, as the figure beside it. The rooms save whole numbers, so nobody has seen it.
+
+## How the English is held
+
+- **The same by construction.** In English the helpers return what `toFixed` and `String` wrote (the first part's grid compares them over 200,000 values).
+- **The pins** of the English sentences are untouched. The tests that changed are walks in the pseudo-language and their fixtures.
+- `i18n-english-diff` finds the same static English on both sides.
+- **The pictures.** @@PICTURES@@
+- **It can fail.** @@MUTATIONS@@
+
+## Proof
+
+@@PROOF@@
+
+**Spanish.** Each area has a test that draws its real screens in Spanish and finds no English mark on them. @@SPANISH@@
+
+**Sizes.** @@SIZES@@
+
+## Tests changed
+
+- Walks that named or expected plain digits and have the pseudo-language's now: the Piano's (`instrument-bar`, `piano-page`, `falling-notes-canvas`, `use-midi-song-picker`, `shared`), the Guitar's (`guitar-tab-3d`, `guitar-fretboard-canvas`, `guitar-tools`, `guitar-page`, `guitar-modes`), Karaoke's (`karaoke-stage`, `karaoke-score`, `song-card`, `karaoke-studio`, `control-names`), Settings' (`microphone`, `settings`, `storage`, `karaoke-songs-group-languages`, `ThisPhoneScreen`), and the Sing room's for its cents (`sing-room`, `sing-take`, `sing-take-english`)
+- The sync's (`sync-words`, `sync-two-devices`): a size in the reader's marks beside the English that is sent
+- The TV's (`stage-words`, `tv-stage-words`): seven texts instead of six
+- Cases added for the names and the rounded difference: `KaraokeRoomStage`, `karaoke-room-library`, `lyrics-pick`, `seeded-names`, Progress's `model`
+- New: a test in Spanish for each of the five areas, `nameless-song-pseudo`, `scale-names-pseudo`
+
+## Noticed, and left as it is
+
+- A song that came from another device says "Compact copy" in English on its card, and the toast "Song deleted" is English too: words that no message has yet.
+- Progress draws an exercise's run by the English name it was saved under ("Exercise: Long Note").
+- A negative number keeps the hyphen the code writes ("-12 cents"). The Spanish glossary asks for a minus sign.
+
+## Left for later
+
+The website's own pages, with the website's phase: Guitar Night, Piano Night, Drum Night, the website's Settings, the studio's older views, the playlists' cards, Mercury Sing's wheel.

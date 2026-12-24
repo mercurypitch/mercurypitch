@@ -5,7 +5,7 @@
 set -u
 cd "$1" || exit 2
 LOG=/tmp/claude-0/s/005646870485/scratchpad/locks/rebase.log
-MAILTO="$(git log origin/main -200 --format='%an|%ae' | grep '^aetheris007|' | head -1 | cut -d'|' -f2)"
+MAILTO="$(git log origin/main -900 --format='%an|%ae' | grep '^aetheris007|' | head -1 | cut -d'|' -f2)"
 G=(git -c user.name=aetheris007 -c user.email="$MAILTO")
 if [ "${2:-}" = --continue ]; then
   [ -d "$(git rev-parse --git-path rebase-merge)" ] || { echo "no rebase in progress"; exit 3; }

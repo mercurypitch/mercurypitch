@@ -8973,3 +8973,18 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - The servers at 5476 and 5477 are gone with the restart. The Spanish sweep at 320 px stopped after `constellation`: walk the release
   branch's own build instead, once numbers part 2 is in it.
 - No German answers yet (01:12).
+
+## 24 December, 01:40 UTC
+
+- **#1672 is merged** (origin/main `8f29bbc93`): small phones, second pass, and the date test. Worktree, branch and bundles gone; `small-phones-2/`
+  keeps its tools (they point at `/home/user/wt/base`), text, logs and pictures.
+- **German part 3 has its second reader's 57 corrections**: fa119935d on `/home/user/wt/i18n-de-3`. German part 2: 749e04322 (a demo is
+  skipped with `Überspringen`). The glossary (#1630, still a draft) has 23 new rows and four short forms: **9c275fc6c**.
+- **The clock moved forward**: the Ear Lab's, `src/lib/ear`'s and the stores' tests pass on 25 December to 2 January (2,150 each day). Still to
+  come: the days to 8 January, the app's own tests at +1 and +8, the whole root suite on 1 January (`days/logs/days.txt`, last line "new-year done").
+- **New task #45**: Progress names a finished exercise by its internal id in every language ("Exercise: Long Note Lantern" for the room that is
+  called Long note). To mend after numbers part 2, with the two English leftovers on a song's card ("Compact copy", "Song deleted").
+  Plan: `src/features/progress/run-name.ts`, `shownRunName(saved)` in place of `shownMelodyName` in the feature's seven places; the room's own
+  name for Merc's nine, `Exercise: {name}` and `Challenge: {name}` as messages; what is saved does not change.
+- In flight: **(builder)** (numbers part 2: hand-back written at 01:26, mutation checks still running at 01:35), **(builder)**
+  (German part 1: all written, rereading, 3b8124bbc).
