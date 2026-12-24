@@ -9541,7 +9541,7 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **Icon fix**: committed as de369c202 on `feat/icons-keep-size` (worktree `/home/user/wt/icons`), not pushed; the new case fails without the rule; gates run (`$S/keep-icon/gates/exits.txt`), the app's suite and the PR still to come (`$S/keep-icon/PR-BODY.md` lacks "How it was checked"). The look over all screens goes on (`rest-b.sh`, waiter `bzmtkguy4`): 329 pictures, nothing new.
 - mp-v0.8.64 was free at 22:26.
 
-## 24 Dec, 22:44 UTC
+## 24 Dec, 22:42 UTC
 
 - **#1722 is open**: "fix(mercurypitch): Keep the shell's icons at their size beside long words", `feat/icons-keep-size` = 71dd3789c4a48ead7bd727dccb61d9cdb6144c8a on d485ca8b8, worktree `/home/user/wt/icons`, waiter `bisrog640`. The fix went to the root: `style: { 'flex-shrink': 0 }` in `base()` of `apps/mercurypitch/src/shell/icons.tsx`, with `icons.test.tsx` over all 70 icons (all fail without it); the rule for the keep card alone was dropped. Gates validate, build all, tsc, app, related exit 0; the app's suite 4,203 of 4,206 (the container's three); 114 pictures before and after: only the two icons differ. Text `$S/keep-icon/PR-BODY.md`. **When the look over all screens has ended**: if it finds another squeezed shell icon, name it in the text (its first table row says "the two places above").
 - After the merge: rebase `feat/spanish-release` once more (if not tagged), delete `$S/keep-icon/{bundles,walk-after}` and `$S/mic-look/bundles/all-74c581911`, stop 4391 (pid 19564) and 4392 (pid 6452) once the walks are done, and add the fault to `open-points.md` (the APK's "last five entries" becomes six).
@@ -9549,3 +9549,9 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - **Echo's closing in German at 360, 375 and 390 px** is whole: Skip is gone once the score stands (`$S/echo-closing/sheet.png`).
 - #1680 (93a0ec978): 12 success, 5 skipped, 1 in progress at 22:42 (waiter `bk8xwyi8x`). Then the report to the owner.
 - #1721 (Jam's relay) is another session's.
+
+## 24 Dec, 22:45 UTC
+
+- **#1680 is green on 93a0ec978** (14 success, 5 skipped, `clean`, a draft, 0 threads), on main d485ca8b8, with the audio fix in it.
+- **The report to the owner went out at 22:45**: the tag commands with `mp-v0.8.64` (free at 22:44), the APK link and what it lacks, how their "use recommended" was read, the new store pictures, the file with the open points, and **the question whether to start a new Android test build of the Spanish branch** (needs their yes; do not start it without).
+- Still running: #1722's checks (waiter `bisrog640`), the look over all screens (`rest-b.sh`, waiter `bzmtkguy4`).
