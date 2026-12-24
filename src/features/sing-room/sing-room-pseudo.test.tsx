@@ -213,8 +213,14 @@ function covers(): BackgroundSurfaceController {
 }
 
 beforeAll(() => {
+  // A frame runs at once, but not one asked for from inside it: a listening
+  // mic draws on from each frame to the next (components/mic/MicFace.tsx).
+  let inFrame = false
   window.requestAnimationFrame = ((callback: FrameRequestCallback) => {
+    if (inFrame) return 1
+    inFrame = true
     callback(0)
+    inFrame = false
     return 1
   }) as typeof window.requestAnimationFrame
 })

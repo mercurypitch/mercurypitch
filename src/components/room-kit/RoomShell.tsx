@@ -59,6 +59,7 @@ import { createFocusHandoff } from './focus-handoff'
 import type { MicState } from './mic-state'
 import { RoomAsk, RoomBarEnd } from './RoomBar'
 import { MicBlocked, MicButton, ResultActions } from './RoomControls'
+import controls from './RoomControls.module.css'
 import { RoomBubble, RoomChip } from './RoomHeader'
 import type { ShellRoutine } from './routine-stop'
 import { createRoutineHold, ROUTINE_WORDS, routineChip } from './routine-stop'
@@ -83,7 +84,7 @@ export interface ShellRun {
   start: () => void
   /** The take ends: the mic while it listens. */
   stop: () => void
-  /** The voice's loudness, for the mic's ring. */
+  /** The voice's loudness, for the mic's circles. */
   micLevel: () => number
   /** The demo's takes, sung through the room. */
   script: { readonly active: Accessor<boolean> }
@@ -513,7 +514,7 @@ export function ShellDock<C extends string, T extends string>(
   }
   return (
     <div
-      class={shell.styles.bottom}
+      class={`${controls.dock} ${shell.styles.bottom}`}
       classList={{
         [shell.styles.bottomAway]:
           shell.mode() === 'card' || shell.mode() === 'end',

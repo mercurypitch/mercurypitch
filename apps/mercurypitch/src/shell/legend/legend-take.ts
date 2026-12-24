@@ -95,7 +95,7 @@ export interface LegendTake {
   readonly linePlaying: Accessor<boolean>
   /** The note of the line sounding while it plays, by index, or null. */
   readonly lineNote: Accessor<number | null>
-  /** How loud the singer is now, 0..1, for the mic's ring; not reactive. */
+  /** How loud the singer is now, 0..1, for the mic's circles; not reactive. */
   readonly level: () => number
   /** Start a take: call it inside the singer's tap, the mic opens in it. */
   readonly start: (challenge: WeeklyChallenge, kind: TakeKind) => void

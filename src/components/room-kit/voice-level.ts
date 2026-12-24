@@ -1,11 +1,11 @@
 // ============================================================
-// The singer's loudness for Merc: an RMS level as 0..1
+// The singer's loudness for Merc and the mic: an RMS level as 0..1
 // ============================================================
 //
 // Merc's renderer reads how loud the voice is as 0..1 (MercVoice.level):
 // his mouth and his glow follow it. Long note was the first room to feed
-// him; every premium room feeds him the same reading. The mic's ring on the
-// singer's turn (mic-state.ts) reads it too, from the newest frame.
+// him; every premium room feeds him the same reading. A mic that listens
+// (components/mic/MicFace.tsx) reads it too, from the newest frame.
 
 /** RMS to Merc's 0..1 loudness: -50 dBFS is silent, -10 dBFS is full. */
 export function levelFromRms(rms: number): number {

@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import mic from '@/components/mic/MicFace.module.css'
 import { sequence, silence, tone } from '@/lib/glass/test-frames'
 import { LANTERN_LEVELS } from '@/lib/hold/hold-engine'
 import type { PitchFrame } from '@/lib/pitch-f0-stream'
@@ -485,7 +486,9 @@ describe('the Long note demo', () => {
     expect(screen.getByTestId('long-note-demo-tip').textContent).toBe(
       'Tap the mic, then hold your note.',
     )
-    expect(screen.getByTestId('long-note-mic').className).toMatch(/micPulse/)
+    expect(
+      screen.getByTestId('long-note-mic').querySelector(`.${mic.nudge}`),
+    ).not.toBeNull()
     expect(screen.getByTestId('long-note-note').textContent).toBe('A3')
 
     fireEvent.click(screen.getByTestId('long-note-mic'))

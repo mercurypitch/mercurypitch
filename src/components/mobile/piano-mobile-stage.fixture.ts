@@ -19,6 +19,7 @@ export const fallingNotesAt = (
 ): FallingNotes =>
   ({
     isMicActive: () => false,
+    getInputLevel: () => 0,
     startMic: async () => Promise.resolve(true),
     stopMic: still,
     zoomPercent: () => 150,

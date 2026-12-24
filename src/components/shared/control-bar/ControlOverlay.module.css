@@ -139,6 +139,10 @@
    off-screen. Fade the clipped edges so the bar reads as swipeable. */
 @media (max-width: 700px) {
   .toolbarSlot {
+    /* A mask cuts at its own box: as much room as the bar in it takes for a
+       listening mic's circles (control-bar.module.css). */
+    margin: -7px 0 -7px -8px;
+    padding: 7px 0 7px 8px;
     -webkit-mask-image: linear-gradient(
       to right,
       transparent 0,
@@ -160,8 +164,6 @@
    Targets the stable test-id rather than the hashed module class. */
 .overlay :global([data-testid='practice-header-bar']) {
   background: transparent;
-  padding: 0;
-  margin: 0;
   border: none;
   box-shadow: none;
 }

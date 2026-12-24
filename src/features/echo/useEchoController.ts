@@ -190,7 +190,7 @@ export function useEchoController(
   let windowStartedAt = 0
   /** The capture loop runs: a call, a response or the settle is heard. */
   let listening = false
-  /** How loud the newest frame is, 0..1, for the mic's ring. */
+  /** How loud the newest frame is, 0..1, for the mic's circles. */
   let loudness = 0
   /** Voice over the call, off Merc's note: shown once per call. */
   let early: EarlyWatch = NO_EARLY

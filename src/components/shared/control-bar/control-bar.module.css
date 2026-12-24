@@ -10,7 +10,13 @@
   align-items: center;
   gap: 5px;
   min-width: 0;
-  max-width: 100%;
+  /* A row that scrolls cuts off whatever reaches past it, and the circles of
+     a listening mic do (mic/MicFace.tsx). So its box goes out to the glass
+     card's edge, above, below and before the first control; the margins give
+     that room back, and nothing in the row moves. */
+  max-width: calc(100% + 8px);
+  margin: -7px 0 -7px -8px;
+  padding: 7px 0 7px 8px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;

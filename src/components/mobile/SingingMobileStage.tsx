@@ -21,12 +21,14 @@
 
 import type { Component, JSX } from 'solid-js'
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js'
+import { MicFace } from '@/components/mic/MicFace'
 import { DesktopHint } from '@/components/mobile/DesktopHint'
-import { MicSparkleIcon, PauseIcon, PlayIcon } from '@/components/mobile/icons'
+import { PauseIcon, PlayIcon } from '@/components/mobile/icons'
 import { OptionRow, OptionSection, OptionsSheet, } from '@/components/mobile/OptionsSheet'
 import { Scrubber } from '@/components/mobile/Scrubber'
 import { TransportBar } from '@/components/mobile/TransportBar'
 import { PrecCountButton } from '@/components/PrecCountButton'
+import { levelFromRms } from '@/components/room-kit/voice-level'
 import { MidiSongSelectModal } from '@/components/shared/MidiSongSelectModal'
 import { MidiTrackPickerModal } from '@/components/shared/MidiTrackPickerModal'
 import { roomName } from '@/features/rooms/room-names'
@@ -64,6 +66,8 @@ export interface SingingMobileStageProps {
 
   // Mic
   micActive: () => boolean
+  /** How loud the mic hears the singer: RMS, 0..1. Read a frame at a time. */
+  micLevel?: () => number
   onMicToggle: () => void
   onOpenZen: () => void
 
@@ -315,11 +319,7 @@ export const SingingMobileStage: Component<SingingMobileStageProps> = (
           dock={() => !isShortTouchLandscape()}
         >
           <button
-            classList={{
-              [styles.roundBtn]: true,
-              [styles.micBtn]: true,
-              [styles.micOn]: props.micActive(),
-            }}
+            class={styles.micBtn}
             onClick={() => {
               haptics.tapLight()
               props.onMicToggle()
@@ -329,7 +329,11 @@ export const SingingMobileStage: Component<SingingMobileStageProps> = (
             aria-pressed={props.micActive()}
             data-tour="singing-transport"
           >
-            <MicSparkleIcon size={19} />
+            <MicFace
+              small
+              state={props.micActive() ? 'sing' : 'ready'}
+              level={() => levelFromRms(props.micLevel?.() ?? 0)}
+            />
           </button>
 
           <button

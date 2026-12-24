@@ -150,7 +150,7 @@ export function useLongNoteController(
   let lastTick: HoldTick | null = null
   let windowOpen = false
   let windowStartedAt = 0
-  /** The singer's loudness in the newest frame, for the mic's ring. */
+  /** The singer's loudness in the newest frame, for the mic's circles. */
   let loudness = 0
   // The take's rules (the goal fills the lantern halfway; past it, steady
   // singing fills the top): the singer's level as the take opens, or the

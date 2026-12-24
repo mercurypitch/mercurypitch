@@ -164,7 +164,10 @@
     font-size: 0.68rem;
     padding: 3px 7px;
   }
+  /* Read mid-note, so clear of the circles the mic beside it sends out:
+     10px past its disc for a full voice (mic-waves.ts, REACH_SMALL). */
   .exercise-score-display {
+    margin-left: 3px;
     font-size: 1.1rem;
   }
 

@@ -1,10 +1,11 @@
 // ============================================================
-// The mic button: the state a room names, and a ring that follows the voice
+// The mic button: the state a room names, and the voice it is handed
 // ============================================================
 //
-// Frames are flushed by hand on a clock the test moves, and the voice is
-// the capture's own frames read as the rooms read them (newestLevel), so
-// the ring is driven exactly as it is on the singer's turn.
+// How the mic is drawn has its own tests (mic/MicFace.test.tsx). Here the
+// voice is the capture's own frames read as the rooms read them
+// (newestLevel), on frames flushed by hand, so the button is driven exactly
+// as it is on the singer's turn.
 
 import { cleanup, render, screen } from '@solidjs/testing-library'
 import { createSignal } from 'solid-js'
@@ -12,7 +13,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerShellApi } from '@/stores/native-shell-store'
 import { announceAppReturn } from './app-leave'
 import type { MicState } from './mic-state'
-import { RING_REST_OPACITY } from './mic-state'
 import { MicBlocked, MicButton } from './RoomControls'
 import styles from './RoomControls.module.css'
 import { newestLevel } from './voice-level'
@@ -20,40 +20,26 @@ import { newestLevel } from './voice-level'
 let queued: FrameRequestCallback[] = []
 let clock = 0
 
-/** One screen frame, `ms` after the last. */
-function frame(ms = 16): void {
-  clock += ms
-  const due = queued
-  queued = []
-  for (const callback of due) callback(clock)
-}
-
+/** `count` screen frames. */
 function frames(count: number): void {
-  for (let i = 0; i < count; i++) frame()
+  for (let i = 0; i < count; i++) {
+    clock += 16
+    const due = queued
+    queued = []
+    for (const callback of due) callback(clock)
+  }
 }
 
 /** The capture's frames: a voice at -10 dBFS, or the room at -60. */
 const VOICE = { rms: 0.32 }
 const ROOM = { rms: 0.001 }
 
-function reduceMotion(on: boolean): void {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: on && query.includes('reduce'),
-    media: query,
-    onchange: null,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-    dispatchEvent: () => false,
-  }))
-}
-
 interface Mounted {
   setState: (state: MicState) => void
   heard: { rms: number }[]
   button: HTMLButtonElement
-  ring: HTMLElement
+  /** How much light the mic draws over itself now: its circles and its glow. */
+  light: () => number
 }
 
 function mount(state: MicState, opts: { still?: boolean } = {}): Mounted {
@@ -71,13 +57,20 @@ function mount(state: MicState, opts: { still?: boolean } = {}): Mounted {
       testId="mic"
     />
   ))
-  const button = screen.getByTestId('mic') as HTMLButtonElement
-  const ring = button.querySelector(`.${styles.ring}`) as HTMLElement
-  return { setState, heard, button, ring }
+  const button = screen.getByRole('button', {
+    name: 'Mic',
+  }) as HTMLButtonElement
+  return {
+    setState,
+    heard,
+    button,
+    light: () =>
+      [...button.querySelectorAll<HTMLElement>('span')].reduce(
+        (sum, part) => sum + Number(part.style.opacity),
+        0,
+      ),
+  }
 }
-
-const scaleOf = (ring: HTMLElement): number =>
-  Number(/scale\(([\d.]+)\)/u.exec(ring.style.transform)?.[1] ?? Number.NaN)
 
 beforeEach(() => {
   queued = []
@@ -88,7 +81,6 @@ beforeEach(() => {
     return queued.length
   })
   vi.stubGlobal('cancelAnimationFrame', () => undefined)
-  reduceMotion(false)
 })
 
 afterEach(() => {
@@ -123,180 +115,45 @@ describe('the state the room names', () => {
   })
 })
 
-describe('the ring on the singer turn', () => {
-  it('stays at rest through the room hum', () => {
+describe('the voice it is handed', () => {
+  it('shows it is listening in silence, and lights up as the singer sings', () => {
     const mic = mount('sing')
     mic.heard.push(ROOM)
+    frames(100)
+    const silent = mic.light()
+
+    mic.heard.push(VOICE)
+    frames(12)
+
+    expect(silent).toBeGreaterThan(0)
+    expect(mic.light()).toBeGreaterThan(silent * 1.4)
+  })
+
+  it('shows nothing of it before the singer turn', () => {
+    const mic = mount('wait')
+    mic.heard.push(VOICE)
 
     frames(30)
 
-    expect(mic.ring.style.transform).toBe('scale(1.000)')
-    expect(Number(mic.ring.style.opacity)).toBe(RING_REST_OPACITY)
-  })
-
-  it('writes nothing while the level holds still', () => {
-    const mic = mount('sing')
-    mic.heard.push(ROOM)
-    frames(5)
-    // Anything the loop wrote would replace this.
-    mic.ring.style.transform = 'scale(9)'
-
-    frames(30)
-
-    expect(mic.ring.style.transform).toBe('scale(9)')
-  })
-
-  it('grows with a voice within a tenth of a second and falls back in silence', () => {
-    const mic = mount('sing')
-    mic.heard.push(ROOM)
-    frames(5)
-
-    mic.heard.push(VOICE)
-    frames(6)
-    const sung = scaleOf(mic.ring)
-    mic.heard.push(ROOM)
-    frames(63)
-
-    expect(sung).toBeGreaterThan(1.2)
-    expect(Number(mic.ring.style.opacity)).toBeLessThan(0.5)
-    expect(scaleOf(mic.ring)).toBeLessThan(1.02)
-  })
-
-  it('writes only its transform and opacity', () => {
-    const mic = mount('sing')
-    mic.heard.push(VOICE)
-
-    frames(10)
-
-    const written = mic.ring
-      .getAttribute('style')
-      ?.split(';')
-      .map((rule) => rule.split(':')[0].trim())
-      .filter((name) => name !== '')
-    expect(written?.sort()).toEqual(['opacity', 'transform'])
-  })
-
-  it('lets go of the ring when the turn passes back to Merc', () => {
-    const mic = mount('sing')
-    mic.heard.push(VOICE)
-    frames(10)
-
-    mic.setState('wait')
-    frames(3)
-
-    expect(mic.ring.getAttribute('style') ?? '').toBe('')
+    expect(mic.light()).toBe(0)
     expect(queued).toHaveLength(0)
   })
 
-  it('asks for no frames while the singer waits', () => {
-    mount('wait')
-
-    frames(3)
-
-    expect(queued).toHaveLength(0)
-  })
-})
-
-describe('the ring that fills with a take', () => {
-  const show = (state: MicState, progress?: number) => {
-    const [current, setCurrent] = createSignal(progress)
-    render(() => (
-      <MicButton
-        state={state}
-        level={() => 0}
-        progress={current()}
-        pulse={false}
-        disabled={false}
-        label="Mic"
-        onClick={() => undefined}
-        testId="mic"
-      />
-    ))
-    const mic = screen.getByTestId('mic')
-    return {
-      setCurrent,
-      ring: () => mic.querySelector<SVGElement>('[data-filled]'),
-      offset: () =>
-        mic.querySelector<SVGElement>(`.${styles.filled}`)?.style
-          .strokeDashoffset,
-    }
-  }
-
-  it('fills as more of the note is in, and empties when it is let go of', () => {
-    const mic = show('sing', 0)
-    const seen = [mic.offset()]
-
-    mic.setCurrent(0.5)
-    seen.push(mic.offset())
-    mic.setCurrent(1.4)
-    seen.push(mic.offset())
-    mic.setCurrent(0)
-    seen.push(mic.offset())
-
-    expect(seen).toEqual(['1.000', '0.500', '0.000', '1.000'])
-  })
-
-  it('is there only on the singer turn, and only for a room that asks for it', () => {
-    expect(show('wait', 0.5).ring()).toBeNull()
-    cleanup()
-    expect(show('sing').ring()).toBeNull()
-  })
-})
-
-describe('reduced motion', () => {
-  it('keeps the ring at its size and brightens it in steps with the voice', () => {
-    reduceMotion(true)
-    const mic = mount('sing')
-    mic.heard.push(ROOM)
-    frames(5)
-    const resting = mic.ring.style.opacity
-
-    mic.heard.push(VOICE)
-    frames(10)
-
-    expect(mic.ring.style.transform).toBe('')
-    expect(Number(resting)).toBe(RING_REST_OPACITY)
-    expect(Number(mic.ring.style.opacity)).toBe(1)
-  })
-})
-
-describe('a room held still', () => {
-  it('draws the ring once at the level it is given and starts no frame loop', () => {
-    const mic = (() => {
-      const [current] = createSignal<MicState>('sing')
-      render(() => (
-        <MicButton
-          state={current()}
-          level={() => 0.6}
-          pulse={false}
-          still
-          disabled={false}
-          label="Mic"
-          onClick={() => undefined}
-          testId="mic"
-        />
-      ))
-      return screen.getByTestId('mic')
-    })()
-    const ring = mic.querySelector(`.${styles.ring}`) as HTMLElement
-
-    frames(5)
-
-    expect(queued).toHaveLength(0)
-    expect(scaleOf(ring)).toBeGreaterThan(1.1)
-    expect(mic.classList.contains(styles.still)).toBe(true)
-  })
-
-  it('marks the button still in every state, so nothing breathes or pops', () => {
+  it('is drawn once in a room held still, and moves in none of its states', () => {
     const mic = mount('ready', { still: true })
-    const marked = [mic.button.classList.contains(styles.still)]
+    mic.heard.push(VOICE)
+    const seen: number[] = []
 
     for (const state of ['wait', 'sing', 'done'] as const) {
       mic.setState(state)
-      marked.push(mic.button.classList.contains(styles.still))
+      frames(5)
+      seen.push(mic.light())
     }
 
-    expect(marked).toEqual([true, true, true, true])
+    expect(seen[0]).toBe(0)
+    expect(seen[1]).toBeGreaterThan(0)
+    expect(seen[2]).toBe(0)
+    expect(queued).toHaveLength(0)
   })
 })
 

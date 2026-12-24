@@ -28,7 +28,7 @@ import { ONBOARDING_COPY } from './onboarding-copy'
 
 export interface MicFootProps {
   state: MicState
-  /** The singer's loudness, 0..1: read once a frame by the mic's ring. */
+  /** The singer's loudness, 0..1: read once a frame by the mic. */
   level: () => number
   /** How much of the take is in, 0..1, for a beat that fills the ring. */
   progress?: number

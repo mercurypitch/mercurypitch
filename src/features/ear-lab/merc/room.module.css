@@ -601,14 +601,34 @@
 
 /* A sung answer: the room kit's mic in place of the keys, lit in the
    room's violet, with the word for where the answer is under it. The
-   mic shows the voice, so the strip's own lamp goes. */
+   mic shows the voice, so the strip's own lamp goes. The circles it sends
+   out as it listens go about as far again as its disc is wide from the
+   middle, so it is smaller here than in a room of its own, and the space
+   round it is theirs: none runs through the strip over it or the word. */
 .micHost {
   --mic-lit: var(--room-lit);
 
   display: grid;
   justify-items: center;
-  gap: 10px;
-  padding: 6px 0 2px;
+  gap: 30px;
+  padding: 20px 0 2px;
+}
+
+.micHost > button {
+  --mic-size: 64px;
+  --mic-icon: 26px;
+}
+
+@media (max-height: 700px) {
+  .micHost {
+    gap: 22px;
+    padding-top: 13px;
+  }
+
+  .micHost > button {
+    --mic-size: 48px;
+    --mic-icon: 20px;
+  }
 }
 
 .micWord {

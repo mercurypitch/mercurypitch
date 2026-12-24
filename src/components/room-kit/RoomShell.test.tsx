@@ -12,6 +12,7 @@ import type { DemoMode, ExerciseDemo, } from '@/components/demo-kit/useExerciseD
 import { EXERCISE_LIP_ROLL_BAY } from '@/lib/domain/exercise-contracts'
 import { registerShellApi } from '@/stores/native-shell-store'
 import { announceAppReturn } from './app-leave'
+import controls from './RoomControls.module.css'
 import type { RoomShellState, ShellRun } from './RoomShell'
 import { createRoomShell, RoomShell, ShellBarEnd, ShellBubble, ShellDock, ShellHead, ShellSkip, } from './RoomShell'
 import type { RoutineStop, ShellRoutine, StopResult } from './routine-stop'
@@ -584,11 +585,25 @@ describe('ShellDock', () => {
     const dock = screen.getByTestId('room-mic').closest('.bottom')
     expect(dock).toBeInstanceOf(HTMLElement)
     const el = dock as HTMLElement
-    expect([el.className, el.inert]).toEqual(['bottom', false])
+    const seen = () => [el.classList.contains('bottomAway'), el.inert]
+    expect(seen()).toEqual([false, false])
     fake.setMode('card')
-    expect([el.className, el.inert]).toEqual(['bottom bottomAway', true])
+    expect(seen()).toEqual([true, true])
     fake.setMode('playing')
-    expect([el.className, el.inert]).toEqual(['bottom', true])
+    expect(seen()).toEqual([false, true])
+  })
+
+  it('draws the mic, circles and all, under the words that stand over it', () => {
+    renderDock(() => 'listen', null)
+
+    // jsdom applies no stylesheet: these are what the rule goes by
+    // (RoomControls.module.css, `.dock > .mic`).
+    const mic = screen.getByTestId('room-mic')
+    expect(mic.classList.contains(controls.mic!)).toBe(true)
+    expect(mic.parentElement?.classList.contains(controls.dock!)).toBe(true)
+    expect(screen.getByTestId('room-picker').parentElement).toBe(
+      mic.parentElement,
+    )
   })
 })
 

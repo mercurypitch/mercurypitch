@@ -852,9 +852,19 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* Clear of the mic's ring, which grows past the button while it sounds. */
-  gap: 24px;
-  padding: 18px 16px 20px;
+  /* Clear of the circles the mic sends out as it listens: they go about as
+     far again as its disc is wide from the middle, over the label under it
+     and the hint over it. */
+  gap: 40px;
+  padding: 38px 16px 20px;
+}
+
+/* A short phone's mic is smaller, and so are its circles. */
+@media (max-height: 700px) {
+  .mp-legend-take__dock {
+    gap: 31px;
+    padding-top: 29px;
+  }
 }
 
 .mp-legend-take__dock-label {

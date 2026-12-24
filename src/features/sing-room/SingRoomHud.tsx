@@ -33,7 +33,9 @@
 
 import type { Component, JSX } from 'solid-js'
 import { Show } from 'solid-js'
-import { MicIcon, PauseIcon } from '@/components/mobile/icons'
+import { MicFace } from '@/components/mic/MicFace'
+import { PauseIcon } from '@/components/mobile/icons'
+import { levelFromRms } from '@/components/room-kit/voice-level'
 import type { MicChipState, NoteChipSignal } from './hud-signals'
 import { stateChipLabel } from './hud-signals'
 import type { MicChipAction } from './room-machine'
@@ -52,6 +54,26 @@ const KeyGlyph: Component = () => (
   >
     <path d="M9 4v16M15 4v16M5 9.5l14-3M5 16.5l14-3" />
   </svg>
+)
+
+interface StateGlyphProps {
+  state: MicChipState
+  /** How loud the mic hears the singer: RMS, 0..1. */
+  level: () => number
+}
+
+/** What stands before the state chip's word: the mic every place draws, in
+ *  miniature (components/mic/MicFace.tsx), or the pause a held run is in. */
+const StateGlyph: Component<StateGlyphProps> = (props) => (
+  <Show when={props.state !== 'paused'} fallback={<PauseIcon size={16} />}>
+    <span class={styles.chipMic}>
+      <MicFace
+        small
+        state={props.state === 'listening' ? 'sing' : 'ready'}
+        level={() => levelFromRms(props.level())}
+      />
+    </span>
+  </Show>
 )
 
 interface NoteChipProps {
@@ -112,6 +134,8 @@ interface SingRoomHudProps {
   note: () => NoteChipSignal
   keyLabel: () => string
   micState: () => MicChipState
+  /** How loud the mic hears the singer: RMS, 0..1. Read a frame at a time. */
+  micLevel?: () => number
   /** What a tap does, or null where it would do nothing. */
   micAction: () => MicChipAction
   songName: () => string | null
@@ -161,12 +185,10 @@ export const SingRoomHud: Component<SingRoomHudProps> = (props) => (
         when={props.micAction() !== null}
         fallback={
           <span class={styles.chip} data-testid="sing-state-chip">
-            <Show
-              when={props.micState() !== 'paused'}
-              fallback={<PauseIcon size={16} />}
-            >
-              <MicIcon size={16} />
-            </Show>
+            <StateGlyph
+              state={props.micState()}
+              level={() => props.micLevel?.() ?? 0}
+            />
             {stateChipLabel(props.micState())}
           </span>
         }
@@ -183,12 +205,10 @@ export const SingRoomHud: Component<SingRoomHudProps> = (props) => (
           }
           data-testid="sing-state-chip"
         >
-          <Show
-            when={props.micState() !== 'paused'}
-            fallback={<PauseIcon size={16} />}
-          >
-            <MicIcon size={16} />
-          </Show>
+          <StateGlyph
+            state={props.micState()}
+            level={() => props.micLevel?.() ?? 0}
+          />
           {stateChipLabel(props.micState())}
         </button>
       </Show>

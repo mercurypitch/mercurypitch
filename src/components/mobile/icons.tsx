@@ -50,38 +50,6 @@ export const SongListIcon: Component<IconProps> = (props) => (
   </svg>
 )
 
-/** The singer's own mic, with sparkles: the "start the mic and sing" toggle
-    on the piano and singing stages. Not the guide-vocal control — that is a
-    recorded performance, and it uses `GuideVocalMic`. */
-export const MicSparkleIcon: Component<IconProps> = (props) => (
-  <svg
-    viewBox="0 0 24 24"
-    width={props.size ?? 17}
-    height={props.size ?? 17}
-    class={props.class}
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.9"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    aria-hidden="true"
-  >
-    <rect x="9" y="2.5" width="6" height="11" rx="3" />
-    <path d="M5.5 11a6.5 6.5 0 0 0 13 0" />
-    <path d="M12 17.5V21" />
-    <path
-      d="M19.5 3.2l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z"
-      fill="currentColor"
-      stroke="none"
-    />
-    <path
-      d="M3.4 15.6l.4 1 1 .4-1 .4-.4 1-.4-1-1-.4 1-.4z"
-      fill="currentColor"
-      stroke="none"
-    />
-  </svg>
-)
-
 export const PlayIcon: Component<IconProps> = (props) => (
   <svg
     viewBox="0 0 24 24"

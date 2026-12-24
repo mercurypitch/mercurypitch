@@ -43,7 +43,8 @@ export interface LongNoteController {
   mercVoice: () => MercVoice
   /**
    * How loud the singer is, 0..1, from the newest frame the take has read:
-   * the mic's ring follows it. Read every frame; deliberately not reactive.
+   * the mic's circles follow it. Read every frame; deliberately not
+   * reactive.
    */
   micLevel: () => number
   lanternLevel: Accessor<number>

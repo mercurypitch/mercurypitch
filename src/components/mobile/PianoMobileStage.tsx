@@ -12,13 +12,14 @@
 import type { Component, JSX } from 'solid-js'
 import { createSignal, For, Show } from 'solid-js'
 import { PianoKeys } from '@/components/icons'
+import { MicFace } from '@/components/mic/MicFace'
 import { DesktopHint } from '@/components/mobile/DesktopHint'
 import { PauseIcon, PlayIcon } from '@/components/mobile/icons'
-import { MicSparkleIcon } from '@/components/mobile/icons'
 import { OptionRow, OptionSection, OptionsSheet, } from '@/components/mobile/OptionsSheet'
 import { Scrubber } from '@/components/mobile/Scrubber'
 import { TransportBar } from '@/components/mobile/TransportBar'
 import { PIANO_ROOM } from '@/components/piano/piano-room.messages'
+import { levelFromRms } from '@/components/room-kit/voice-level'
 import { BusyLink } from '@/components/shared/BusyLink'
 import { INSTRUMENT_BAR } from '@/components/shared/control-bar/instrument-bar.messages'
 import { MidiSongSelectModal } from '@/components/shared/MidiSongSelectModal'
@@ -180,11 +181,7 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
           keeps its one column), so the notices always stand on it. */}
       <TransportBar class={stageStyles.transport} dock={() => true}>
         <button
-          classList={{
-            [stageStyles.roundBtn]: true,
-            [stageStyles.micBtn]: true,
-            [stageStyles.micOn]: fn.isMicActive(),
-          }}
+          class={stageStyles.micBtn}
           onClick={onMicToggle}
           title={fn.isMicActive() ? PIANO_ROOM.stopMic : PIANO_ROOM.singNotes}
           aria-label={
@@ -193,7 +190,11 @@ export const PianoMobileStage: Component<PianoMobileStageProps> = (props) => {
           aria-pressed={fn.isMicActive()}
           data-tour="piano-transport"
         >
-          <MicSparkleIcon size={19} />
+          <MicFace
+            small
+            state={fn.isMicActive() ? 'sing' : 'ready'}
+            level={() => levelFromRms(fn.getInputLevel())}
+          />
         </button>
 
         <button

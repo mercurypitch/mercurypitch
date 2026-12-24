@@ -228,6 +228,25 @@ test holds one to the other.
   premium rooms.
 - They add 1.2 MB to the app, and a build without the onboarding carries none.
 
+### The mic looks like it is listening
+
+Asked for by the owner on 24 December 2026, after the next run on an iPhone: the
+words under the mic said "Listening", but the mic did not look it, and off was not
+clearly off. Several looks were mocked up, and this is the one picked.
+
+- Listening: circles leave the mic one after another, voice or none, and fade as
+  they go out. A voice sends more of them, brighter and further. The ring that
+  fills with the first note sits inside them.
+- Off: a hollow disc with a thin rim in the app's colours, completely still. An
+  off mic used to breathe.
+- One drawing, in `src/components/mic/`, for every mic that listens to a singer:
+  the onboarding, the premium rooms, the Ear Lab, the Legend, the exercises'
+  headers, the control bars, the phone's Sing and Piano stages, and the chip of
+  the app's Sing room. The website's exercises have it too. Karaoke, the jam and
+  the song search keep icons of their own.
+- With reduced motion the circles stand still, and light one by one with the
+  voice.
+
 ### 6. The wider app (not started)
 
 Found while walking the app around the onboarding, in the order they matter to
@@ -282,3 +301,6 @@ Nothing here can be checked from a browser:
 4. His spoken lines: that the first is heard on the first run, straight from the
    Sing door; that they are as loud as his singing, with the mic open and with it
    shut; and that a take after one of them does not start on the end of it.
+5. The mic: that it looks like it is listening in a quiet room, that off looks
+   off, and that the circles run evenly in Low Power Mode, which draws half as
+   many frames.

@@ -11,10 +11,10 @@
 
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import mic from '@/components/mic/MicFace.module.css'
 import { CREST_NOTE } from '@/components/room-kit/CrestNote'
 import type { LitStrip } from '@/components/room-kit/glide-reveal'
 import type * as SpeechModule from '@/components/room-kit/merc-speech'
-import mic from '@/components/room-kit/RoomControls.module.css'
 import type { RoutineStop, StopResult, } from '@/components/room-kit/routine-stop'
 import { ROUTINE_RESULT_HOLD_MS, ROUTINE_WORDS, } from '@/components/room-kit/routine-stop'
 import { EXERCISE_LIP_ROLL_BAY } from '@/lib/domain/exercise-contracts'
@@ -304,20 +304,19 @@ interface Seen {
   readonly phase: string | undefined
   readonly chip: string | null
   readonly bubble: string | null
-  /** The mic's state, and its ring's scale (NaN when it is not drawn). */
+  /** The mic's state, and how bright the light under it is (NaN with none). */
   readonly mic: string | undefined
-  readonly ring: number
+  readonly glow: number
   /** The contact light: its state, and its centre, px. */
   readonly light: { state?: string; x: number; y: number }
 }
 
-/** The mic's ring as drawn now: its scale, NaN with none written. */
-function ringScale(): number {
-  const ring = screen.queryByTestId('lip-mic')?.querySelector(`.${mic.ring}`)
-  const scale = /scale\(([\d.]+)\)/u.exec(
-    (ring as HTMLElement | null)?.style.transform ?? '',
+/** How bright the light under the mic is now, 0..1; NaN with none drawn. */
+function micGlow(): number {
+  return Number.parseFloat(
+    screen.queryByTestId('lip-mic')?.querySelector<HTMLElement>(`.${mic.glow}`)
+      ?.style.opacity ?? '',
   )
-  return scale === null ? Number.NaN : Number(scale[1])
 }
 
 /** The contact light's state and centre (its box's translate plus half). */
@@ -356,7 +355,7 @@ function play(
       chip: chip(),
       bubble: bubble(),
       mic: screen.queryByTestId('lip-mic')?.dataset.state,
-      ring: ringScale(),
+      glow: micGlow(),
       light: lightNow(),
     })
     if (phase() !== 'run') break
@@ -881,7 +880,7 @@ describe('the mic through a run', () => {
     expect(waits.every((s) => s.mic === 'wait')).toBe(true)
   })
 
-  it('moves the ring with the voice and lets it fall back when the voice stops mid-wave', async () => {
+  it('lights the mic with the voice and lets it dim when the voice stops mid-wave', async () => {
     const plan = planFor('learning', 52)
     const arch = plan.path.arches[1]
     const gap = { from: arch.start + 0.4, to: arch.start + 1.2 }
@@ -893,13 +892,15 @@ describe('the mic through a run', () => {
 
     const seen = play(windowFrames(plan, voice), plan)
 
-    const sung = seen.filter((s) => s.t > gap.from - 0.2 && s.t < gap.from)
+    // The last tenth before the gap: by then the light, which fades in as
+    // the turn opens, is all there.
+    const sung = seen.filter((s) => s.t > gap.from - 0.1 && s.t < gap.from)
     const hushed = seen.filter((s) => s.t > gap.to - 0.1 && s.t < gap.to)
     expect(gap.to).toBeLessThan(arch.end)
     expect(sung.length).toBeGreaterThan(0)
     expect(hushed.length).toBeGreaterThan(0)
-    expect(sung.every((s) => s.mic === 'sing' && s.ring > 1.2)).toBe(true)
-    expect(hushed.every((s) => s.mic === 'sing' && s.ring < 1.05)).toBe(true)
+    expect(sung.every((s) => s.mic === 'sing' && s.glow > 0.7)).toBe(true)
+    expect(hushed.every((s) => s.mic === 'sing' && s.glow < 0.4)).toBe(true)
   })
 })
 
