@@ -10,8 +10,9 @@
 import { exampleAudioUrl } from '../src/example-songs'
 import type { PublicItem } from '../src/protocol'
 import { byId, loadScript } from './common'
+import { inkOf } from './guest-light'
 import { createSongClock } from './song-clock'
-import type { PartyStage } from './stage-api'
+import type { PaintBehind, PartyStage } from './stage-api'
 import type { PlayerEvents, StagePlayer } from './tv-player'
 import type { SongReceiver } from './tv-receiver'
 
@@ -32,6 +33,7 @@ export interface SongPlayer extends StagePlayer {
 export function createSongPlayer(
   events: PlayerEvents,
   receiver: SongReceiver,
+  paintBehind: PaintBehind,
 ): SongPlayer {
   const audio = byId<HTMLAudioElement>('song-audio')
   let stage: PartyStage | null = null
@@ -55,7 +57,7 @@ export function createSongPlayer(
       .then(() => {
         const module = window.PartyStage
         if (module === undefined) throw new Error('no stage')
-        return module.start(byId<HTMLCanvasElement>('song-stage'))
+        return module.start(byId<HTMLCanvasElement>('song-stage'), paintBehind)
       })
       .then((ready) => {
         stage = ready
@@ -161,7 +163,8 @@ export function createSongPlayer(
     },
     load(item) {
       loaded = true
-      if (stage === null || !stage.song(stageOf(item), item.guestName)) {
+      const ink = inkOf(item.guestId)
+      if (stage?.song(stageOf(item), item.guestName, ink) !== true) {
         events.onFailed(NOT_LOADED)
         return
       }

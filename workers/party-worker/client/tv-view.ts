@@ -5,14 +5,17 @@
 // Everything on screen follows from one TvView, so what the TV shows never
 // depends on how it got there.
 
-import type { PublicItem, PublicPlayed, PublicState } from '../src/protocol'
-import { bestOf, setList, setListLine } from '../src/set-list'
+import type { PublicGuest, PublicItem, PublicPlayed, PublicState, } from '../src/protocol'
+import type { Fan } from '../src/set-list'
+import { bestOf, cheersLine, cheersOf, fansOf, favouriteOf, setList, setListLine, } from '../src/set-list'
 import { displayTitle } from '../src/title-text'
 import { byId, escapeHtml, setHtml, setText } from './common'
+import { inkAttr, nameHtml, namesHtml, setName } from './guest-light'
 import type { ScoreOrb } from './score-orb'
 import { createScoreOrb } from './score-orb'
 import type { ScoreSky } from './score-sky'
 import { createScoreSky } from './score-sky'
+import type { AfterCard } from './tv-after'
 import type { TvSession } from './tv-saved'
 import { renderBigCode } from './tv-session'
 import type { WaitingCard } from './tv-waiting'
@@ -30,12 +33,6 @@ export type Screen =
   | 'moved'
   | 'error'
 
-export interface ScoreCard {
-  item: PublicItem
-  /** The notes hit, 0 to 100. */
-  score: number
-}
-
 export interface TvView {
   screen: Screen
   session: TvSession | null
@@ -46,8 +43,8 @@ export interface TvView {
   again: PublicPlayed | null
   /** The singer's phone is the microphone. */
   mic: boolean
-  /** The song that just ended, when its singer was heard. */
-  score: ScoreCard | null
+  /** The song that just ended, when it has a score or cheers. */
+  after: AfterCard | null
   online: boolean
   wasOnline: boolean
   /** A song of ours is up, on our own stage. */
@@ -70,6 +67,8 @@ export interface TvView {
   isStuck(item: PublicItem): boolean
   /** The singer's voice through a song, where this page heard it. */
   print(itemId: string): VoicePrint | null
+  /** The night is over, and had no score: its cheers go up once more. */
+  encore(fans: readonly Fan[]): void
 }
 
 const QUEUE_ROWS = 8
@@ -108,22 +107,17 @@ function joinCount(view: TvView): string {
 
 /** Who is in, by name: "Marta, Ivo and 3 more are in". */
 function joinPeople(party: PublicState | null): string {
-  const names = (party === null ? [] : party.guests)
+  const here = (party === null ? [] : party.guests)
     .filter((guest) => guest.online)
-    .map((guest) => guest.name)
-  const [first, second, third] = names
-  if (first === undefined) return ''
-  if (second === undefined) return `${first} is in`
-  if (third === undefined) return `${first} and ${second} are in`
-  return names.length === 3
-    ? `${first}, ${second} and ${third} are in`
-    : `${first}, ${second} and ${names.length - 2} more are in`
+    .map(({ id, name }) => ({ guestId: id, guestName: name }))
+  if (here.length === 0) return ''
+  return `${namesHtml(here)} ${here.length === 1 ? 'is' : 'are'} in`
 }
 
 function renderLobby(view: TvView): void {
   setText('join-count', joinCount(view))
   setText('join-title', joinTitle(view))
-  setText('join-people', joinPeople(view.party))
+  setHtml('join-people', joinPeople(view.party))
   byId('join-alt').style.display = view.hostCode ? 'none' : ''
   if (view.session !== null) renderBigCode(view.session, view.hostCode)
 }
@@ -132,7 +126,7 @@ function renderLobby(view: TvView): void {
 
 function renderIntro(view: TvView): void {
   if (view.current === null) return
-  setText('intro-singer', view.current.guestName)
+  setName('intro-singer', view.current)
   setText('intro-title', displayTitle(view.current.title))
   setText('intro-by', view.current.by)
   setHtml('intro-mic', view.mic ? `${ICON_MIC}Mic on` : '')
@@ -147,7 +141,7 @@ function renderIntro(view: TvView): void {
 function renderWaiting(view: TvView): void {
   const card = view.waiting
   if (card === null) return
-  setText('waiting-singer', card.item.guestName)
+  setName('waiting-singer', card.item)
   setText('waiting-title', displayTitle(card.item.title))
   setText('waiting-line', card.line)
   setText('waiting-help', card.help)
@@ -163,7 +157,7 @@ function renderWaiting(view: TvView): void {
 // ── Score ────────────────────────────────────────────────────
 
 /** What has to stay readable while sparks fly behind it. */
-const SCORE_WORDS = ['score-singer', 'score-title']
+const SCORE_WORDS = ['score-singer', 'score-title', 'score-fans']
 const NIGHT_WORDS = [
   'brand',
   'ended-title',
@@ -182,6 +176,45 @@ let sky: ScoreSky | null = null
 const orbIn = (id: string): HTMLElement =>
   byId(id).firstElementChild as HTMLElement
 
+/** The most who fit in a line with what each of them cheered. */
+const MOST_FANS = 5
+
+/** "Ben 4  Mia 2", and "and 3 more" when they don't all fit. The number of the
+ * only one is the count above. */
+function fansHtml(fans: readonly Fan[]): string {
+  if (fans.length === 1) return `from ${nameHtml(fans[0])}`
+  const shown = fans.length > MOST_FANS ? MOST_FANS - 1 : fans.length
+  const more = fans.length - shown
+  const names = fans
+    .slice(0, shown)
+    .map(
+      (fan) => `<span class="fan">${nameHtml(fan)}<b>${fan.count}</b></span>`,
+    )
+    .join('')
+  return more === 0
+    ? names
+    : `${names}<span class="fan">and ${more} more</span>`
+}
+
+/** What the others cheered. Without a score the count has the orb's place, and
+ * jumps a little with every cheer that comes in. */
+function renderCheers(
+  { cheers, score }: AfterCard,
+  guests: readonly PublicGuest[],
+): void {
+  const line = cheersLine(cheersOf({ cheers }))
+  const fans = fansOf([{ cheers }], guests)
+  const [count, what] = line.split(/\s/)
+  setHtml(
+    'score-count',
+    score === null ? `<span class="count">${count}</span> ${what}` : '',
+  )
+  let who = ''
+  if (score === null) who = fansHtml(fans)
+  else if (fans.length > 0) who = `${line} from ${namesHtml(fans)}`
+  setHtml('score-fans', who)
+}
+
 /** Both screens with a score on them have the same sky. */
 function skyOf(): ScoreSky {
   if (sky === null) sky = createScoreSky(byId('sky'))
@@ -190,14 +223,19 @@ function skyOf(): ScoreSky {
 
 function renderScore(view: TvView): void {
   if (scoreOrb === null) scoreOrb = createScoreOrb(byId('score-orb'))
-  const card = view.screen === 'score' ? view.score : null
-  if (card === null) {
+  const card = view.screen === 'score' ? view.after : null
+  if (card !== null) {
+    byId('score').className =
+      card.score === null ? 'intro score is-cheered' : 'intro score'
+    setName('score-singer', card.item)
+    setText('score-title', displayTitle(card.item.title))
+    renderCheers(card, view.party === null ? [] : view.party.guests)
+  }
+  if (card === null || card.score === null) {
     scoreOrb.clear()
     if (view.screen !== 'ended') skyOf().clear()
     return
   }
-  setText('score-singer', card.item.guestName)
-  setText('score-title', displayTitle(card.item.title))
   scoreOrb.show(card.item.id, card.score)
   skyOf().play(card.item.id, {
     scene: 'score',
@@ -228,10 +266,12 @@ function whereabouts(item: PublicItem, isStuck: Stuck): string {
 /** A singer's name in the queue, and what keeps their song. */
 function whoHtml(item: PublicItem, isFirst: boolean, isStuck: Stuck): string {
   const name = `${escapeHtml(item.guestName)}${whereabouts(item, isStuck)}`
-  if (item.arrival !== 'refused') return `<span class="who">${name}</span>`
+  const ink = inkAttr(item.guestId)
+  if (item.arrival !== 'refused')
+    return `<span class="who" ${ink}>${name}</span>`
   return isFirst
-    ? `<span class="who is-waiting"><span class="name">${name}</span> <span class="waits">Waits for YouTube</span></span>`
-    : `<span class="who">${name}</span><span class="waits">waits</span>`
+    ? `<span class="who is-waiting"><span class="name" ${ink}>${name}</span> <span class="waits">Waits for YouTube</span></span>`
+    : `<span class="who" ${ink}>${name}</span><span class="waits">waits</span>`
 }
 
 function nextHtml(
@@ -281,7 +321,7 @@ function renderSide(view: TvView): void {
     current === null
       ? ''
       : `<div class="label">${nowLabel(view)}</div>` +
-          `<div class="singer">${escapeHtml(current.guestName)}${view.mic ? ICON_MIC : ''}</div>` +
+          `<div class="singer" ${inkAttr(current.guestId)}>${escapeHtml(current.guestName)}${view.mic ? ICON_MIC : ''}</div>` +
           `<div class="song">${escapeHtml(displayTitle(current.title))}</div>`,
   )
   const { waiting } = view
@@ -298,45 +338,86 @@ function renderSide(view: TvView): void {
 
 // ── The end ──────────────────────────────────────────────────
 
-/** More songs than this stand in two columns, and this few in larger type. */
+/** More songs than this stand in two columns, this few in larger type, and
+ * these beside the orb and not below the portrait. */
 const ONE_COLUMN = 8
 const SHORT_NIGHT = 5
+const FEW_SONGS = 3
+/** A name longer than this many letters is cut there. */
+const LONG_NAME = 12
 
 type Best = ReturnType<typeof bestOf>
 
-function renderBest(best: Best): void {
+/** Beside the list: the best score, or else the song they cheered for most. */
+function renderBest(best: Best, favourite: PublicPlayed | null): void {
   if (bestOrb === null) bestOrb = createScoreOrb(byId('best-orb'))
-  byId('best').className = best === null ? 'best is-hidden' : 'best'
-  if (best === null) {
-    bestOrb.clear()
+  const song = best ?? favourite
+  if (song !== null) {
+    setName('best-singer', song)
+    setText('best-title', displayTitle(song.title))
+  }
+  if (best !== null) {
+    byId('best').className = 'best'
+    setText('best-label', 'Tonight’s best')
+    bestOrb.show(best.id, best.score)
     return
   }
-  setText('best-singer', best.guestName)
-  setText('best-title', displayTitle(best.title))
-  bestOrb.show(best.id, best.score)
+  bestOrb.clear()
+  byId('best').className =
+    favourite === null ? 'best is-hidden' : 'best is-cheered'
+  if (favourite === null) return
+  const [count, what] = cheersLine(cheersOf(favourite)).split(/\s/)
+  setText('best-label', 'Most cheers')
+  setHtml('best-cheers', `<span class="count">${count}</span> ${what}`)
 }
 
-/** A song nobody scored has a dash, among others that have a score. */
-function hitOf(score: number | null, isScored: boolean): string {
-  if (score !== null) return `<span class="hit">${score}%</span>`
-  return `<span class="hit is-unscored">${isScored ? '–' : ''}</span>`
+/** Nobody's last word of the night in front of everybody is that they missed
+ * more notes than they hit. Their phone still tells them. */
+const WORTH_SHOWING = 50
+
+/** The scores and the cheers of a night stand in two columns, each there if any
+ * of its songs has something in it. */
+function cellHtml(
+  name: string,
+  songs: readonly PublicPlayed[],
+  textOf: (song: PublicPlayed) => string,
+): (song: PublicPlayed) => string {
+  if (songs.every((song) => textOf(song) === '')) return () => ''
+  return (song) => `<span class="${name}">${textOf(song)}</span>`
 }
 
-function renderSetList(songs: ReturnType<typeof setList>): void {
-  const isScored = songs.some(({ score }) => score !== null)
+/** `marked` is the song that stands out of a long list. */
+function renderSetList(
+  songs: readonly PublicPlayed[],
+  marked: PublicPlayed | null,
+): void {
   let columns = 'set-list'
   if (songs.length > ONE_COLUMN) columns = 'set-list is-long'
+  else if (songs.length <= FEW_SONGS) columns = 'set-list is-short is-few'
   else if (songs.length <= SHORT_NIGHT) columns = 'set-list is-short'
-  byId('set-list').className = columns
+  const list = byId('set-list')
+  list.className = columns
+  const longest = Math.max(0, ...songs.map(({ guestName }) => guestName.length))
+  list.style.setProperty('--longest', String(Math.min(LONG_NAME, longest)))
+  const cheersCell = cellHtml('cheers', songs, (song) =>
+    cheersOf(song) === 0 ? '' : cheersLine(cheersOf(song)),
+  )
+  const hitCell = cellHtml('hit', songs, ({ score }) =>
+    score === null || score < WORTH_SHOWING ? '' : `${score}%`,
+  )
+  const badge = `<span class="badge">${marked?.score == null ? 'Most cheers' : 'Best'}</span>`
   setHtml(
     'set-list',
     songs
-      .map(
-        (song) =>
-          `<li><span class="who">${escapeHtml(song.guestName)}</span>` +
+      .map((song) => {
+        const isMarked = marked !== null && song.id === marked.id
+        return (
+          `<li${isMarked ? ' class="is-best"' : ''}>` +
+          `<span class="who" ${inkAttr(song.guestId)}>${escapeHtml(song.guestName)}</span>` +
           `<span class="what">${escapeHtml(displayTitle(song.title))}</span>` +
-          `${hitOf(song.score, isScored)}</li>`,
-      )
+          `${isMarked ? badge : ''}${cheersCell(song)}${hitCell(song)}</li>`
+        )
+      })
       .join(''),
   )
 }
@@ -354,18 +435,21 @@ function playNight(view: TvView, best: Best): void {
 function renderEnd(view: TvView): void {
   const songs = view.screen === 'ended' ? setList(view.party) : []
   // Two columns of songs need the room the orb would take.
-  const best = songs.length > ONE_COLUMN ? null : bestOf(songs)
-  renderBest(best)
+  const isLong = songs.length > ONE_COLUMN
+  const best = isLong ? null : bestOf(songs)
+  renderBest(best, isLong ? null : favouriteOf(songs))
   setText(
     'ended-title',
     songs.length === 0 ? 'This party is over' : 'Good night',
   )
   setText('ended-count', setListLine(songs))
-  renderSetList(songs)
+  renderSetList(songs, isLong ? (bestOf(songs) ?? favouriteOf(songs)) : null)
   if (view.screen !== 'ended') return
   // Last, when the page stands: the sky finds its way by the words on it.
   if (songs.length === 0) skyOf().clear()
   else playNight(view, best)
+  if (bestOf(songs) === null && view.party !== null)
+    view.encore(fansOf(songs, view.party.guests))
 }
 
 // ── Button row ───────────────────────────────────────────────

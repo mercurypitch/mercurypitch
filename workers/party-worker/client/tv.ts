@@ -12,8 +12,9 @@
 import type { ClientMessage, PublicItem, PublicPlayed, PublicState, ServerMessage, } from '../src/protocol'
 import type { PartyConnection } from './common'
 import { byId, connectParty, randomHex } from './common'
-import { scoreMs } from './score-show'
 import type { Trouble } from './song-link'
+import { createAfterSong } from './tv-after'
+import { createCheerLights } from './tv-cheers'
 import { checkTypeface, fillScreen, heapLine, holdScreen, setKeepAwakeVideo, } from './tv-device'
 import { stageIsHere } from './tv-on-phone'
 import { createPause } from './tv-pause'
@@ -25,7 +26,7 @@ import type { TvSession } from './tv-saved'
 import { forgetSession, renderJoinCodes, resumeOrCreate } from './tv-session'
 import { createSongPlayer } from './tv-song'
 import { createVideos } from './tv-videos'
-import type { ScoreCard, Screen } from './tv-view'
+import type { Screen } from './tv-view'
 import { renderTv } from './tv-view'
 import { createTvVoice } from './tv-voice'
 import type { WaitingCard } from './tv-waiting'
@@ -84,13 +85,11 @@ let startedItselfAt = 0
 /** What became of the song on stage, for the room: that it played to its end,
  * or couldn't play. Said again after a reconnect. */
 let outcome: Extract<ClientMessage, { t: 'ended' | 'failed' }> | null = null
-let scoreCard: ScoreCard | null = null
 /** The voices heard since this page opened, by the song in the queue: the best
  * one comes back at the end of the night. */
 const prints: Record<string, VoicePrint | undefined> = {}
 /** The singer's phone is the microphone. */
 let mic = false
-let scoreTimer = 0
 let stuck = false
 let probeTimer = 0
 
@@ -145,9 +144,12 @@ const receiver = createReceiver({
   onChange: render,
   onNote: probe,
 })
+const lights = createCheerLights()
 const songs = createSongPlayer(
   eventsOf(() => songs),
   receiver,
+  // The stage draws on when a card hides it.
+  (...frame) => screen() === 'playing' && lights.paintOnStage(...frame),
 )
 
 const pause = createPause(
@@ -164,6 +166,16 @@ const voice = createTvVoice({
     render()
   },
   onNote: probe,
+})
+
+/** What the singer who just finished gets, before the next one is up. */
+const after = createAfterSong({
+  onChange: render,
+  onOver: () => {
+    countAnew()
+    render()
+  },
+  light: lights.up,
 })
 
 function playerFor(item: PublicItem): StagePlayer {
@@ -196,7 +208,7 @@ function screen(): Screen {
   if (hasMoved) return 'moved'
   if (session === null) return 'loading'
   if (!started) return 'welcome'
-  if (scoreCard !== null) return 'score'
+  if (after.card() !== null) return 'score'
   const current = currentItem()
   // The host code needs the lobby's room.
   if (current === null)
@@ -266,6 +278,7 @@ function onMessage(message: ServerMessage): void {
     receiver.onRelay(message.itemId, message.servers, message.n)
   if (message.t === 'voice') voice.onOffer(message.itemId, message.sdp)
   if (message.t === 'retry') receiver.onRetry(message.itemId)
+  if (message.t === 'cheer') after.onCheer(message)
   if (message.t === 'moved') {
     // To this very page: the hello of a connection it gave up came in late.
     if (message.page === PAGE) onOpen()
@@ -296,7 +309,7 @@ function stepAside(): void {
   hasMoved = true
   comesBack = false
   party = null
-  clearScore()
+  after.close()
   pause.follow(null)
   receiver.follow(null)
   voice.follow(null)
@@ -374,8 +387,7 @@ function unload(): void {
 function startIntro(item: PublicItem): void {
   introId = item.id
   playerFor(item).prepare(item)
-  introEndsAt =
-    Date.now() + (scoreCard === null ? 0 : scoreMs(scoreCard.score)) + INTRO_MS
+  introEndsAt = Date.now() + INTRO_MS
   stopIntro()
   introTimer = window.setInterval(tickIntro, 250)
 }
@@ -386,7 +398,7 @@ function stopIntro(): void {
 
 /** The one called up gets the whole count once people can see it. */
 function countAnew(): void {
-  if (introId !== null && scoreCard === null)
+  if (introId !== null && after.card() === null)
     introEndsAt = Date.now() + INTRO_MS
 }
 
@@ -397,7 +409,7 @@ function tickIntro(): void {
     return
   }
   render()
-  if (Date.now() < introEndsAt || !started) return
+  if (after.card() !== null || Date.now() < introEndsAt || !started) return
   // The host paused before the song began, or nobody sees it: hold the card.
   if (pause.isPaused() || pause.isBehind()) return
   const next = playerFor(current)
@@ -408,6 +420,7 @@ function tickIntro(): void {
   introId = null
   loadedId = current.id
   player = next
+  after.next()
   pause.began(next, current.id)
   // The clip that keeps the TV awake lets go of the media pipeline first.
   if (keepAwakeWanted && !clipHelps()) setKeepAwakeVideo(false)
@@ -465,21 +478,9 @@ function onEnded(): void {
   if (score !== null && item !== null) {
     outcome.score = score
     prints[item.id] = player?.print(voice.face()) ?? undefined
-    scoreCard = { item, score }
-    window.clearTimeout(scoreTimer)
-    scoreTimer = window.setTimeout(clearScore, scoreMs(score))
-    render()
   }
+  if (item !== null) after.sung(item, score)
   connection?.send(outcome)
-}
-
-/** The score has stood long enough, or someone pressed on. */
-function clearScore(): void {
-  if (scoreCard === null) return
-  window.clearTimeout(scoreTimer)
-  scoreCard = null
-  countAnew()
-  render()
 }
 
 /** The room skips the song and says why; the notice line shows it. */
@@ -545,7 +546,7 @@ function onOk(): void {
   else if (now === 'moved') comeBack()
   else if (now === 'idle') sendAgain()
   else if (now === 'waiting') tryNow()
-  else if (now === 'score') clearScore()
+  else if (now === 'score') after.close()
   else if (now === 'intro') {
     goOn()
     introEndsAt = 0
@@ -588,8 +589,8 @@ function isSkipArmed(): boolean {
 }
 
 function onSkip(): void {
-  if (scoreCard !== null) {
-    clearScore()
+  if (after.card() !== null) {
+    after.close()
     return
   }
   const item = skipItem()
@@ -734,8 +735,9 @@ function render(): void {
     current: currentItem(),
     again: againItem(),
     mic,
-    score: scoreCard,
+    after: after.card(),
     print: (itemId) => prints[itemId] ?? null,
+    encore: lights.encore,
     online,
     wasOnline,
     wide: isWide(),

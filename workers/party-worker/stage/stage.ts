@@ -12,10 +12,12 @@ import { tvStageFrame } from '@/lib/tv-stage/feed'
 import { setStageFace } from '@/lib/tv-stage/layout'
 import type { TvStageFrame } from '@/lib/tv-stage/protocol'
 import { readTvStageValue, TV_STAGE_IDLE } from '@/lib/tv-stage/protocol'
+import { createTvStageView } from '@/lib/tv-stage/renderer'
 import { startTvStageLoop } from '@/lib/tv-stage/stage-loop'
 import type { TvStageWords } from '@/lib/tv-stage/stage-words'
 import { STAGE_ENGLISH } from '@/lib/tv-stage/stage-words'
-import type { PartyStage, PartyStageModule } from '../client/stage-api'
+import type { PaintBehind, PartyStage, PartyStageModule, } from '../client/stage-api'
+import { NEXT_LINE_SHARE } from '../client/stage-api'
 import { finePitchesOf } from './fine-pitches'
 import { legendFaces } from './legend-faces'
 import { drawParty } from './party-paint'
@@ -44,22 +46,35 @@ async function loadTypeface(): Promise<void> {
   setStageFace(families)
 }
 
-async function start(canvas: HTMLCanvasElement): Promise<PartyStage> {
+async function start(
+  canvas: HTMLCanvasElement,
+  paintBehind: PaintBehind,
+): Promise<PartyStage> {
   await loadTypeface()
   const meter = createFrameMeter(performance as object)
   let singer = ''
+  let ink = ''
   let listening = false
   let judge = createVoiceJudge([])
+  /** Beside the queue, the card there already names the singer, and the cheers
+   * go up over that. */
+  const isAlone = (): boolean => canvas.clientWidth > window.innerWidth * 0.9
   const loop = startTvStageLoop(canvas, {
+    view: {
+      ...createTvStageView(),
+      behindWords: (ctx, size, nextWidth) => {
+        if (isAlone()) paintBehind(ctx, size, nextWidth)
+      },
+      nextLineShare: () => (isAlone() ? NEXT_LINE_SHARE : 1),
+    },
     pixelRatio: () => {
       const ratio = window.devicePixelRatio || 1
       return Math.min(ratio, MAX_WIDTH / Math.max(1, canvas.clientWidth))
     },
     afterDraw: (ctx, size, time) => {
-      // Beside the queue, the card there already names the singer.
-      const alone = canvas.clientWidth > window.innerWidth * 0.9
       drawParty(ctx, size, loop.state(), {
-        singer: alone ? singer : '',
+        singer: isAlone() ? singer : '',
+        ink,
         listening,
         score: judge.score(),
         now: Date.now(),
@@ -69,11 +84,12 @@ async function start(canvas: HTMLCanvasElement): Promise<PartyStage> {
   })
   let last: TvStageFrame | null = null
   return {
-    song(message, sungBy) {
+    song(message, sungBy, inkOfSinger) {
       const song = readTvStageValue(message)
       if (song === null || song.kind !== 'song') return false
       last = null
       singer = sungBy
+      ink = inkOfSinger
       judge = createVoiceJudge(song.notes, finePitchesOf(message))
       // Idle first: the same song sung twice in a row starts afresh.
       loop.receive(TV_STAGE_IDLE)

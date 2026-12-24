@@ -205,6 +205,8 @@ try {
   )
 
   // The song ends: the score, then the next singer.
+  for (let n = 0; n < 3; n += 1) await ben.tap('#cheer')
+  await ben.waitForTimeout(700)
   await jump(59.3)
   await waitScreen(tv, 'score')
   await tv.waitForTimeout(2300)
@@ -242,15 +244,46 @@ try {
     sky.faces[0] === 'adele.webp',
     sky.faces,
   )
-  await ana.waitForSelector('#played .item')
-  const played = await ana.evaluate(
-    () => document.querySelector('#played .who').textContent,
-  )
+  const cheersFor = () =>
+    tv.evaluate(() => {
+      const [line, title, orb] = ['#score-fans', '#score-title', '.orb'].map(
+        (one) => document.querySelector(one).getBoundingClientRect(),
+      )
+      return {
+        text: document
+          .getElementById('score-fans')
+          .textContent.replace(/\s/g, ' '),
+        isBelow: line.top >= title.bottom,
+        inView: line.bottom <= 0.95 * window.innerHeight,
+        orb: Math.round(orb.top),
+      }
+    })
+  const during = await cheersFor()
+  await ben.tap('#cheer')
+  await tv.waitForTimeout(500)
+  const after = await cheersFor()
   check(
-    'the Played list has it too',
-    played === `You · ${score}% of the notes`,
-    played,
+    'Ben’s cheers stand below the song, and one more moves nothing',
+    during.text === '3 cheers from Ben' &&
+      after.text === '4 cheers from Ben' &&
+      after.isBelow &&
+      after.inView &&
+      after.orb === during.orb,
+    { during, after },
   )
+  await ana.waitForSelector('#played .item')
+  const inPlayed = `You · ${score}% of the notes, 4\u00a0cheers`
+  const played = await ana
+    .waitForFunction(
+      (text) => document.querySelector('#played .who').textContent === text,
+      inPlayed,
+      { timeout: 5000 },
+    )
+    .then(
+      () => inPlayed,
+      () => ana.textContent('#played .who'),
+    )
+  check('the Played list has it too', played === inPlayed, played)
   const scored = await ana.evaluate(() => ({
     value: document.querySelector('#scored .orb-value')?.textContent,
     title: document.getElementById('scored-title').textContent,
@@ -403,8 +436,9 @@ try {
   )
   check(
     'the set list ends the night with the scores',
-    // The YouTube song has a dash: nobody heard a voice in it.
-    night.map((song) => song.hit).join() === `${score}%,${low},–`,
+    // Nobody heard a voice in the YouTube song, and what Ben missed is between
+    // him and his phone.
+    night.map((song) => song.hit).join() === `${score}%,,`,
     night,
   )
   // Out of the party the TV has no connection to keep, and none to report.

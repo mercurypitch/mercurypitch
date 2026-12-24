@@ -455,7 +455,7 @@ describe('the set list', () => {
     endParty(party, HANA)
     const songs = setList(toPublicState(party, PRESENCE))
     expect(songs.map((song) => song.title)).toEqual(sung)
-    expect(setListLine(songs)).toBe('2 songs, 1 singer')
+    expect(setListLine(songs)).toBe('2\u00a0songs, 1\u00a0singer')
     expect(setListLine([])).toBe('')
   })
 })
