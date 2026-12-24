@@ -13,7 +13,7 @@ import type { Env } from './env'
 import type { Reading } from './relay-meter'
 import { hasMeter, readMeter } from './relay-meter'
 import type { Book, Login, Wish } from './relay-rules'
-import { emptyBook, enter, refusal, strikeOut, toEnd, turnPage, } from './relay-rules'
+import { emptyBook, enter, follow, refusal, strikeOut, toEnd, turnPage, } from './relay-rules'
 import { roomHasActivePeers } from './room-activity-core'
 import type { RTCIceServerLike } from './turn'
 import { isTurnOn, mintIceServers, revokeLogin } from './turn'
@@ -24,8 +24,9 @@ const LOOK_EVERY = 2 * MINUTE
 const FRESH = 5 * MINUTE
 /** And no longer than this. An answer that comes later serves the next one. */
 const PATIENCE = 2000
-/** When Cloudflare gives no count, it is asked again after this. */
-const RETRY = MINUTE
+/** When Cloudflare gives no count, it is asked again after 20 seconds. If there
+ * was none before, nobody gets the relay until then. */
+const RETRY = MINUTE / 3
 /** Taken back in one go. Each is a call to Cloudflare. */
 const AT_ONCE = 40
 
@@ -162,7 +163,8 @@ export class RelayDesk extends DurableObject<Env> {
   private async ask(): Promise<void> {
     this.askedAt = Date.now()
     try {
-      this.reading = await readMeter(this.env, this.askedAt)
+      const next = await readMeter(this.env, this.askedAt)
+      this.reading = follow(this.reading, next)
       await this.ctx.storage.put('reading', this.reading)
     } catch (error) {
       console.error(`[relay] no count: ${String(error)}`)

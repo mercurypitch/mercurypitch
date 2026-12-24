@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Reading } from './relay-meter'
 import type { Book, Login, Wish } from './relay-rules'
-import { BLIND_MS, COUNT_MS, DAY_BYTES, EMPTY_MS, emptyBook, enter, HOME_LOGINS, isUsedUp, LOGIN_BYTES, MONTH_BYTES, MOST_LOGINS, refusal as refusalAt, ROOM_LOGINS, strikeOut, toEnd, turnPage, } from './relay-rules'
+import { BLIND_MS, COUNT_MS, DAY_BYTES, EMPTY_MS, emptyBook, enter, follow, HOME_LOGINS, isUsedUp, LOGIN_BYTES, MONTH_BYTES, MOST_LOGINS, refusal as refusalAt, ROOM_LOGINS, strikeOut, toEnd, turnPage, } from './relay-rules'
 
 const HOUR = 3600
 const NOW = Date.UTC(2027, 0, 10, 20)
@@ -36,6 +36,30 @@ describe('the numbers', () => {
     const cameras = (11 * 1.75e6 * wish.seconds) / 8
     expect(LOGIN_BYTES).toBeGreaterThan(cameras)
     expect(DAY_BYTES).toBeGreaterThan(2 * cameras)
+  })
+})
+
+describe('follow', () => {
+  const last = { ...NOTHING, month: 500, today: 50 }
+
+  it('goes by the new count', () => {
+    const next = { at: NOW + 1, month: 600, today: 70, busiest: [] }
+    expect(follow(null, next)).toEqual(next)
+    expect(follow(last, next)).toEqual(next)
+  })
+
+  it('but within a day by no sum that has shrunk', () => {
+    const at = NOW + 1
+    const busiest: Reading['busiest'] = [['a', 9]]
+    const less = { at, month: 0, today: 0, busiest }
+    expect(follow(last, less)).toEqual({ ...last, at, busiest })
+    const half = { at, month: 499, today: 60, busiest }
+    expect(follow(last, half)).toEqual({ ...half, month: 500 })
+  })
+
+  it('and starts over on the next day', () => {
+    const next = { at: NOW + 4 * HOUR * 1000, month: 5, today: 0, busiest: [] }
+    expect(follow(last, next)).toEqual(next)
   })
 })
 

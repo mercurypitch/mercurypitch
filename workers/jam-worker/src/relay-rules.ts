@@ -71,6 +71,15 @@ export function turnPage(book: Book, now: number): void {
   book.rooms = {}
 }
 
+/** The new count, as one to go by after the last. Within a day its sums only
+ * grow, so one that has lost something makes no room again. */
+export function follow(last: Reading | null, next: Reading): Reading {
+  if (last === null || dayOf(last.at) !== dayOf(next.at)) return next
+  const month = Math.max(last.month, next.month)
+  const today = Math.max(last.today, next.today)
+  return { ...next, month, today }
+}
+
 export const isUsedUp = ({ month, today }: Reading): boolean =>
   month >= MONTH_BYTES || today >= DAY_BYTES
 
