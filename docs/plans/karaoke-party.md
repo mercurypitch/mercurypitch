@@ -96,7 +96,7 @@ Small things found on the way, not done yet:
 
 - A phone that takes longer than four seconds to answer can answer the try before, which the TV has given up. The next one then fails after 15 seconds. A number in `want` that comes back in `signal` would settle it.
 - A phone that works fine and is away for a few seconds can find its song sung after the one behind it (60 of 4,547 in simulated evenings). That is the price for nobody waiting behind a phone out of reach.
-- With 96 MB of waiting songs (about 16) the TV is full. A song the host moves up then comes only after another was sung, even if later ones hold the room.
+- With 96 MB of waiting songs (about 16) the TV is full. A song the host moves up then comes only after another was sung, even if later ones hold the room. And small ones can pass a big one: with ten of 8 MB always waiting, one of 40 MB never came over in a simulation.
 
 ### Decisions made on 23 Dec
 
