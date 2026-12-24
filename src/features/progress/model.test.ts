@@ -8,6 +8,7 @@ import type { ProgressModelInput } from './model'
 import { buildProgressModel, challengeIdForRecord, PROGRESS_HISTORY_WEEKS, sessionComparisonKey, } from './model'
 import type { ProgressDataDependencies } from './progress-data'
 import { loadProgressModel } from './progress-data'
+import { buildProgressShareMoment } from './progress-share-model'
 
 const NOW = new Date('2026-08-11T12:00:00.000Z')
 
@@ -499,6 +500,43 @@ describe('One Moment priority', () => {
     )
     expect(meaningful.voiceprintGrowth.hasMeaningfulChange).toBe(true)
     expect(meaningful.oneMoment.kind).toBe('voiceprint-growth')
+  })
+
+  it('writes a difference to a tenth, on the page and on the share card', () => {
+    const line = { comparabilityKey: 'voice:challenge:line-v1' }
+    const scored = buildProgressModel(
+      input({
+        records: [
+          record('old', '2026-08-09T10:00:00.000Z', 84.3, line),
+          record('new', '2026-08-10T10:00:00.000Z', 88.7, line),
+        ],
+      }),
+      { now: NOW },
+    )
+    const moved = buildProgressModel(
+      input({
+        voiceprints: [
+          voiceprint('old', '2026-08-01T10:00:00.000Z', { accuracy: 84.3 }),
+          voiceprint('new', '2026-08-10T10:00:00.000Z', {
+            semitones: 24.96,
+            accuracy: 88.7,
+            steadiness: 61.7,
+          }),
+        ],
+      }),
+      { now: NOW },
+    )
+
+    // 88.7 less 84.3 is 4.400000000000006 to a computer.
+    const best = 'Up 4.4 points from your previous best.'
+    expect(scored.oneMoment.detail).toBe(best)
+    expect(buildProgressShareMoment(scored.oneMoment, scored).context).toBe(
+      best,
+    )
+    // The words follow the number that is drawn: one semitone, not 0.96.
+    expect(moved.oneMoment.detail).toBe(
+      '+1 semitone of range, +4.4 accuracy, -2.3 steadiness',
+    )
   })
 
   it("does not compare anonymous device voiceprints as one singer's growth", () => {

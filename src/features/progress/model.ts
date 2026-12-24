@@ -777,15 +777,20 @@ export function challengeIdForRecord(
   )
 }
 
+/** To a tenth, as the page's own figures are (`tenths` in the view model):
+ *  88.7 less 84.3 is 4.400000000000006 to a computer. */
+const toTenth = (value: number): number => Math.round(value * 10) / 10
+
 function signed(value: number): string {
-  return `${value > 0 ? '+' : ''}${formatPlain(value)}`
+  const by = toTenth(value)
+  return `${by > 0 ? '+' : ''}${formatPlain(by)}`
 }
 
 function changeBy(
   measure: 'rangeBy' | 'accuracyBy' | 'steadinessBy',
   value: number,
 ): string {
-  return PROGRESS_MOMENT[measure](value, { n: signed(value) })
+  return PROGRESS_MOMENT[measure](toTenth(value), { n: signed(value) })
 }
 
 function voiceprintDetail(growth: ProgressVoiceprintGrowth): string {
@@ -910,7 +915,7 @@ function buildMomentCandidates(input: {
         return PROGRESS_MOMENT.best({ name })
       },
       get detail() {
-        const by = newestPersonalBest.improvement ?? 0
+        const by = toTenth(newestPersonalBest.improvement ?? 0)
         return PROGRESS_MOMENT.bestBy(by, { n: formatPlain(by) })
       },
       occurredAt: newestPersonalBest.occurredAt,
