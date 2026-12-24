@@ -9080,3 +9080,18 @@ Every count of the English was scanned; these are the ones that read wrong at 1 
 - The pace: the owner's "max out usage until next weekly reset" ended with the reset at 01:00 UTC on 24 December. Finish what is in flight, no new large
   part (German 4 and 5, the website's planner) before the owner has said which pace they want.
 
+
+## 24 December, 05:01 UTC
+
+- **#1681 is open** (task #49): "fix(native): Keep words, marks and buttons clear of one another on small phones", `feat/small-phones-3`,
+  6cde2fb2702efd5467b2389ba4ad8b098c8bd225, four commits on dfaa11a68: Settings' rows and Leap's mark; the Ear Lab's drawings; the rooms' heads, options
+  and Progress; the Karaoke lyrics finder. Subscribed. All gates passed on that tree (build, assert, app check, `pr:validate`, both typechecks); on
+  main's code 28 of its tests fail and the finder's file as a whole. Its text: `small-phones-3/PR-BODY.md` with `@@WALK@@` to fill (the walk at 390 px),
+  the text as sent: `small-phones-3/body-1.md`. Merge on green once the pictures at 390 px have been looked at.
+- The Karaoke find is bigger than first noted: on main a wrong lyrics file shows nothing at all on a 320 x 568, a 360 x 640 and an iPhone SE's 375 x 667
+  (the red line stands below the finder's edge). `small-phones-3/tools/finder-self.mjs <base> <outDir> <sizes>` tries it without scrolling by hand:
+  27 of 27 as meant in the new build.
+- Servers: 5481 (pid 6088, main, the sweeps), 5482 (22324, 6837e524e, the walks at 320 px), 5483 (3630, 0faa048cc = the tree of #1681, the walk at 390 px
+  by `small-phones-3/tools/at-390.sh`).
+- The sweeps: 320 px done up to `bench` (all looked at), 390 px up to `stage`. Next to look at: guitar, share, studio, marks, shape, room, tools, color,
+  sync, account, left, failed, notices.
