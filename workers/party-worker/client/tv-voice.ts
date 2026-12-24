@@ -3,12 +3,15 @@
 // ============================================================
 //
 // The phone of whoever is on stage can be the microphone. It works the pitch
-// out by itself and sends nothing else, some thirty numbers a second, straight
-// to this page (song-link.ts). The stage draws and scores them.
+// out by itself and sends nothing else, some thirty numbers a second, to this
+// page alone (voice-link.ts). The stage draws and scores them.
 
-import type { ClientMessage, PublicItem } from '../src/protocol'
+import type { ClientMessage, IceServer, PublicItem, ServerMessage, } from '../src/protocol'
 import { createPhoneClock } from './phone-clock'
-import { answerTo, openLink } from './song-link'
+import { answerTo, isRelayed, openLink } from './song-link'
+
+/** From the singer's phone: its offer, or the relay it asked for. */
+type PhoneWord = Extract<ServerMessage, { t: 'voice' | 'voiceRelay' }>
 
 interface VoiceEvents {
   send(message: ClientMessage): void
@@ -21,7 +24,7 @@ interface VoiceEvents {
 }
 
 export interface TvVoice {
-  onOffer(itemId: string, sdp: string): void
+  onMessage(message: PhoneWord): void
   /** Hangs up once another song is on stage. */
   follow(current: PublicItem | null): void
   /** The singer's own portrait, as their phone named it, or null. The stage
@@ -43,6 +46,8 @@ export function createTvVoice(events: VoiceEvents): TvVoice {
   let link: RTCPeerConnection | null = null
   let onStage: string | null = null
   let face: string | null = null
+  /** Set once the phone found no direct way in this song. */
+  let relay: IceServer[] | null = null
 
   function hangUp(): void {
     if (link === null) return
@@ -55,15 +60,24 @@ export function createTvVoice(events: VoiceEvents): TvVoice {
   window.addEventListener('pagehide', hangUp)
 
   return {
-    onOffer(itemId, sdp) {
+    onMessage(message) {
+      const { itemId } = message
       if (itemId !== onStage || typeof RTCPeerConnection !== 'function') return
+      if (message.t === 'voiceRelay') {
+        relay = message.servers
+        return
+      }
       // A phone that lost the TV, or a page opened anew, offers again.
       hangUp()
-      const mine = openLink()
+      const { n, sdp } = message
+      const mine = openLink(relay)
       link = mine
       const here = createPhoneClock()
       mine.ondatachannel = (event) => {
-        events.onNote('the singer’s phone is the microphone')
+        void isRelayed(mine).then((isOver) => {
+          const way = isOver ? ', over the relay' : ''
+          events.onNote(`the singer’s phone is the microphone${way}`)
+        })
         if (link === mine) {
           face = event.channel.label
           events.onLink(true)
@@ -78,7 +92,9 @@ export function createTvVoice(events: VoiceEvents): TvVoice {
         }
       }
       answerTo(mine, sdp)
-        .then((answer) => events.send({ t: 'voice', itemId, sdp: answer }))
+        .then((answer) => {
+          if (link === mine) events.send({ t: 'voice', itemId, n, sdp: answer })
+        })
         .catch((error: unknown) => {
           events.onNote(`no microphone: ${String(error)}`)
           if (link === mine) hangUp()
@@ -89,6 +105,7 @@ export function createTvVoice(events: VoiceEvents): TvVoice {
       if (now === onStage) return
       onStage = now
       face = null
+      relay = null
       hangUp()
     },
     face: () => face,

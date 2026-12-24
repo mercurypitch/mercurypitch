@@ -4,8 +4,8 @@
 //
 // The app's own microphone (mic-manager.ts) and pitch detector. The sound
 // stays in this page: what goes to the TV is the time and the pitch, thirty
-// times a second, over a direct connection (song-link.ts). The page keeps the
-// same numbers, to draw the voice round its own score.
+// times a second (client/voice-link.ts). The page keeps the same numbers, to
+// draw the voice round its own score.
 
 import type { MicErrorKind, MicReleaseReason } from '@/lib/mic-manager'
 import { micManager } from '@/lib/mic-manager'
@@ -13,7 +13,8 @@ import type { F0Stream } from '@/lib/pitch-f0-stream'
 import { createF0Stream } from '@/lib/pitch-f0-stream'
 import { midiOfFrequency } from '@/lib/tv-stage/feed'
 import type { MicEvents, MicProblem, PhoneMic, PhoneMicModule, } from '../client/phone-mic-api'
-import { offerOf, openLink } from '../client/song-link'
+import type { VoiceLink } from '../client/voice-link'
+import { createVoiceLink } from '../client/voice-link'
 import type { PrintReading } from '../client/voice-print'
 import { printPoints } from '../client/voice-print'
 import { legendFaces } from './legend-faces'
@@ -22,13 +23,6 @@ import { ownFace } from './own-voiceprint'
 const SEND_MS = 33
 /** One reading in this many tells how loud it is. */
 const LEVEL_EVERY = 3
-/** From the offer to an open channel. */
-const CONNECT_MS = 12_000
-const RETRY_MS = 1_500
-/** Goes at a TV that doesn't answer, before giving up on it. */
-const TRIES = 3
-/** More than this still waiting to go: the connection is stuck. */
-const MAX_WAITING_BYTES = 2_000
 
 const PROBLEMS: Record<MicErrorKind, MicProblem> = {
   'permission-denied': 'not_allowed',
@@ -62,15 +56,15 @@ function createReader(voice: F0Stream): () => number | null {
   }
 }
 
-function listen(sound: AudioContext, events: MicEvents): PhoneMic {
+function listen(
+  sound: AudioContext,
+  events: MicEvents,
+  needsRelay: boolean,
+): PhoneMic {
   runs += 1
   const holder = `karaoke-party-${runs}`
   let over = false
   let voice: F0Stream | null = null
-  let link: RTCPeerConnection | null = null
-  let channel: RTCDataChannel | null = null
-  let failures = 0
-  let connectTimer = 0
   let sendTimer = 0
   let stopWatching = (): void => undefined
   const heard: PrintReading[] = []
@@ -79,10 +73,9 @@ function listen(sound: AudioContext, events: MicEvents): PhoneMic {
   const stop = (): void => {
     if (over) return
     over = true
-    window.clearTimeout(connectTimer)
     window.clearInterval(sendTimer)
     stopWatching()
-    link?.close()
+    link.close()
     voice?.dispose()
     micManager.release(holder)
     void sound.close().catch(() => undefined)
@@ -93,44 +86,12 @@ function listen(sound: AudioContext, events: MicEvents): PhoneMic {
     events.onStopped(why)
   }
 
-  const drop = (): void => {
-    window.clearTimeout(connectTimer)
-    const old = link
-    link = null
-    channel = null
-    old?.close()
-    events.onLink(false)
-  }
-  const connect = (): void => {
-    if (over) return
-    const mine = openLink()
-    link = mine
-    // Its name tells the TV the singer's own portrait (client/tv-voice.ts). A
-    // pitch that got lost is old by the time it would come again.
-    channel = mine.createDataChannel(own ?? 'voice', { maxRetransmits: 0 })
-    const lost = (): void => {
-      if (over || link !== mine) return
-      drop()
-      failures += 1
-      if (failures >= TRIES) giveUp('no_tv')
-      else connectTimer = window.setTimeout(connect, RETRY_MS)
-    }
-    connectTimer = window.setTimeout(lost, CONNECT_MS)
-    channel.onopen = () => {
-      window.clearTimeout(connectTimer)
-      failures = 0
-      events.onLink(true)
-    }
-    channel.onclose = lost
-    mine.onconnectionstatechange = () => {
-      if (mine.connectionState === 'failed') lost()
-    }
-    offerOf(mine)
-      .then((sdp) => {
-        if (!over && link === mine) events.onSignal(sdp)
-      })
-      .catch(lost)
-  }
+  // The channel's name tells the TV the singer's own portrait
+  // (client/tv-voice.ts).
+  const link: VoiceLink = createVoiceLink(own ?? 'voice', needsRelay, {
+    ...events,
+    onGivenUp: () => giveUp('no_tv'),
+  })
 
   const open = async (): Promise<void> => {
     const stream = await micManager.acquire(holder)
@@ -139,6 +100,8 @@ function listen(sound: AudioContext, events: MicEvents): PhoneMic {
       return
     }
     await sound.resume()
+    // Turned off just as the sound came on.
+    if (over) return
     voice = createF0Stream(sound, stream)
     voice.startTask()
     stopWatching = micManager.subscribe((state) => {
@@ -153,13 +116,11 @@ function listen(sound: AudioContext, events: MicEvents): PhoneMic {
       ticks += 1
       if (ticks % LEVEL_EVERY === 0)
         events.onLevel(Math.min(1, 2 * Math.sqrt(voice.latestLevel())))
-      if (channel?.readyState !== 'open') return
-      if (channel.bufferedAmount > MAX_WAITING_BYTES) return
-      channel.send(JSON.stringify([Math.round(performance.now()), midi]))
+      link.say(JSON.stringify([Math.round(performance.now()), midi]))
     }, SEND_MS)
     // With the microphone allowed, the browser also gives out this phone's own
     // address, so the TV is easier to reach than for a song.
-    connect()
+    link.begin()
   }
   open().catch((error: unknown) => {
     const kind = (error as { kind?: MicErrorKind } | null)?.kind
@@ -167,15 +128,11 @@ function listen(sound: AudioContext, events: MicEvents): PhoneMic {
   })
 
   return {
-    onAnswer(sdp) {
-      link?.setRemoteDescription({ type: 'answer', sdp }).catch(() => undefined)
-    },
+    onAnswer: link.onAnswer,
+    onRelay: link.onRelay,
     reconnect() {
       // Still waiting for the microphone: it connects once that is open.
-      if (over || voice === null) return
-      failures = 0
-      drop()
-      connect()
+      if (!over && voice !== null) link.begin()
     },
     print: () => ({
       points: printPoints(heard),

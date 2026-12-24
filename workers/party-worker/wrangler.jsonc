@@ -104,9 +104,10 @@
           "simple": { "limit": 30, "period": 60 },
         },
       ],
-      // The relay for songs whose phone and TV find no direct way
-      // (src/song-relay.ts). The Jam worker with this entrypoint has to be
-      // deployed first. The home network has none, so nothing stands above.
+      // The relay for a song or a voice whose phone and TV find no direct way
+      // (src/song-relay.ts, src/voice.ts). The Jam worker with this entrypoint
+      // has to be deployed first. The home network has none, so nothing stands
+      // above.
       "services": [
         {
           "binding": "RELAY",
