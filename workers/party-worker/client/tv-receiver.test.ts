@@ -24,10 +24,12 @@ class FakeLink {
   ondatachannel: ((event: { channel: unknown }) => void) | null = null
   readonly channel = {
     binaryType: '',
+    readyState: 'open',
     sent: [] as unknown[],
     onmessage: (_event: { data: unknown }): void => undefined,
-    onclose: (): void => undefined,
+    onclose: (() => undefined) as (() => void) | null,
     send(data: unknown): void {
+      if (this.readyState !== 'open') throw new Error('InvalidStateError')
       this.sent.push(data)
     },
   }
@@ -102,10 +104,13 @@ async function sendSong(
   whole.set(stage)
   link.channel.onmessage({ data: JSON.stringify(header) })
   link.channel.onmessage({ data: whole.slice(0, 7).buffer })
+  const last = (): void =>
+    link.channel.onmessage({ data: whole.slice(7).buffer })
   return {
     link,
+    last,
     rest: async () => {
-      link.channel.onmessage({ data: whole.slice(7).buffer })
+      last()
       await vi.waitFor(() => expect(link.channel.sent).toEqual([GOT_IT]))
     },
   }
@@ -408,6 +413,19 @@ describe('the TV’s receiver', () => {
     // The first one was sung.
     receiver.follow(party(...queue.slice(1)))
     expect(wanted()).toEqual(['a', 'b', 'c', 'c'])
+  })
+
+  it('has a song whose phone is gone with its last byte', async () => {
+    const { receiver, sent } = setUp()
+    receiver.follow(party(item('a')))
+    const { link, last } = await sendSong(receiver, 'a')
+    last()
+    link.channel.readyState = 'closed'
+    link.channel.onclose?.()
+    await vi.waitFor(() =>
+      expect(sent).toContainEqual({ t: 'have', songIds: ['song-a'] }),
+    )
+    expect(receiver.trouble(item('a'))).toBeNull()
   })
 
   it('asks again after the TV itself was away', async () => {

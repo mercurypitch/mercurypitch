@@ -225,7 +225,8 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
     channel: RTCDataChannel,
     word: string,
   ): void {
-    channel.send(word)
+    // It may be gone already.
+    if (channel.readyState === 'open') channel.send(word)
     window.setTimeout(() => from.link?.close(), RETRY_MS)
     letGo(from)
   }
@@ -270,6 +271,8 @@ export function createReceiver(events: ReceiverEvents): SongReceiver {
     expect(from, STALL_MS)
     events.onChange()
     if (from.received < stageBytes + audioBytes) return
+    // All of it is here, so the phone may go.
+    channel.onclose = null
     const whole = new Blob(from.parts)
     from.parts = []
     new Response(whole.slice(0, stageBytes))
