@@ -5,11 +5,13 @@
 // Holds one party's queue and fans every change out to the TV and the
 // phones. It uses the WebSocket Hibernation API like the Jam room, so a
 // party between songs bills no duration: the object sleeps, and keep-alive
-// pings are answered by the runtime without waking it. It keeps no timers
-// and no outgoing sockets, which would keep it awake. Only the party state
-// is stored; no audio or video ever passes through.
+// pings are answered by the runtime without waking it. It keeps no outgoing
+// sockets, which would keep it awake, and a timer only for the two seconds
+// after a cheer. Only the party state is stored; no audio or video ever
+// passes through.
 
 import { DurableObject } from 'cloudflare:workers'
+import { cheerFor } from './cheers'
 import type { PartyEnv } from './env'
 import { exampleSong } from './example-songs'
 import { WindowLimit } from './limits'
@@ -34,6 +36,7 @@ type Add = Extract<ClientMessage, { t: 'add' | 'addExample' | 'addPhone' }>
 /** What the TV and a singer's phone say to each other through the room. */
 type Handoff = Extract<ClientMessage, { t: 'want' | 'signal' | 'retry' }>
 type Voice = Extract<ClientMessage, { t: 'voice' }>
+type Cheer = Extract<ClientMessage, { t: 'cheer' }>
 
 const STATE_KEY = 'party'
 /** A party nobody touched for this long is deleted. */
@@ -59,6 +62,8 @@ const LOOKUP_WINDOW_MS = 60 * 1000
 /** Screens open on one party: every guest with a few tabs, and a TV or two. */
 const MAX_SOCKETS = 100
 const MAX_CACHED_LOOKUPS = 200
+/** A crowd's cheers reach the storage and the phones in batches. */
+const CHEERS_SAVED_MS = 2000
 
 function text(value: unknown, max = 200): string {
   return typeof value === 'string' ? value.slice(0, max) : ''
@@ -165,6 +170,7 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     MAX_LOOKUPS,
     LOOKUP_WINDOW_MS,
   )
+  private cheersUnsaved = false
   private tvLog: LogLine[] = []
   private readonly lookups = new Map<string, VideoLookup>()
 
@@ -456,6 +462,9 @@ export class PartyRoom extends DurableObject<PartyEnv> {
       case 'voice':
         this.connectVoice(ws, party, msg)
         return
+      case 'cheer':
+        this.cheer(party, actor, msg)
+        return
       case 'add':
       case 'addExample':
       case 'addPhone':
@@ -475,6 +484,25 @@ export class PartyRoom extends DurableObject<PartyEnv> {
     }
     touch(party, Date.now())
     await this.commit()
+  }
+
+  /** Straight to the TV. The count goes to everybody else a little later. */
+  private cheer(party: PartyState, actor: Actor, msg: Cheer): void {
+    if (actor.kind !== 'guest') return
+    const itemId = text(msg.itemId)
+    const { guestId } = actor
+    const counted = cheerFor(party, guestId, itemId, msg.n)
+    if (counted === null) return
+    for (const socket of this.ctx.getWebSockets())
+      if (readAttachment(socket).role === 'tv')
+        this.send(socket, { t: 'cheer', itemId, guestId, ...counted })
+    if (this.cheersUnsaved) return
+    this.cheersUnsaved = true
+    setTimeout(() => {
+      this.cheersUnsaved = false
+      touch(party, Date.now())
+      void this.commit()
+    }, CHEERS_SAVED_MS)
   }
 
   /** Someone pressed OK on this TV, or its page left the front or came back:
