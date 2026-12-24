@@ -71,6 +71,13 @@ describe('whoSang', () => {
     expect(whoSang(sung(100, BAND_ALONE), SPEAKERS, LOUD)).toBe('singer')
   })
 
+  it('asks that up to half of their volume and no further', () => {
+    const at = (level: number) =>
+      whoSang(sung(100, BAND_ALONE), SPEAKERS, level)
+    expect(at(0.5)).toBe('song')
+    expect(at(0.51)).toBe('singer')
+  })
+
   it('takes nobody for the song on either who sings in headphones', () => {
     expect(whoSang(sung(100, SONG_AND_BAND), HEADPHONES, LOUD)).toBe('singer')
     expect(whoSang(sung(100, BAND_ALONE), HEADPHONES, OFF)).toBe('singer')
