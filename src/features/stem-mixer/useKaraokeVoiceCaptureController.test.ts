@@ -330,14 +330,15 @@ describe('karaoke voice capture controller', () => {
 describe('a yes while the recording is still being written', () => {
   const inTheMiddle = () => {
     let clockMs = 0
-    let write!: (take: Blob | null) => void
+    const writes: Array<(take: Blob | null) => void> = []
+    const start = vi.fn(() => true)
     const recorder: TakeRecorder = {
-      start: () => true,
+      start,
       pause: async () => true,
       resume: async () => true,
       stop: async () =>
         new Promise<Blob | null>((resolve) => {
-          write = resolve
+          writes.push(resolve)
         }),
       discard: vi.fn(),
       dispose: vi.fn(),
@@ -365,10 +366,12 @@ describe('a yes while the recording is still being written', () => {
     expect(rooted.capture.state()).toBe('processing')
     return {
       ...rooted,
+      start,
       saveTake,
-      write: (take = new Blob(['voice'], { type: 'audio/webm' })) =>
-        write(take),
-      cannotWrite: () => write(null),
+      /** The recording that was stopped first, or the one after it. */
+      write: (which = 0) =>
+        writes[which](new Blob(['voice'], { type: 'audio/webm' })),
+      cannotWrite: () => writes[0](null),
     }
   }
   const settled = async (): Promise<void> =>
@@ -404,10 +407,14 @@ describe('a yes while the recording is still being written', () => {
   })
 
   it('holds on to it when the card it was asked on closes', async () => {
-    const { capture, saveTake, write, dispose } = inTheMiddle()
+    const { capture, start, saveTake, write, dispose } = inTheMiddle()
     const kept = capture.keep()
 
     capture.dismiss()
+    // Nothing is recorded over it either.
+    capture.startPlayback()
+    expect(capture.state()).toBe('processing')
+    expect(start).toHaveBeenCalledTimes(1)
     write()
 
     await expect(kept).resolves.toBe(true)
@@ -415,6 +422,30 @@ describe('a yes while the recording is still being written', () => {
     // Kept, it can be let go of like any other.
     capture.dismiss()
     expect(capture.state()).toBe('idle')
+    dispose()
+  })
+
+  it('keeps that one alone, whatever was let go of before it', async () => {
+    const { capture, saveTake, write, dispose } = inTheMiddle()
+    capture.dismiss()
+    capture.startPlayback()
+    capture.finishScoredPlayback({ ...SCORE, accuracyPct: 95 })
+    const kept = capture.keep()
+
+    write(1)
+    await expect(kept).resolves.toBe(true)
+    // The first is written last, and nobody asked for it.
+    write(0)
+    await settled()
+
+    expect(capture.state()).toBe('saved')
+    expect(saveTake).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        take: expect.objectContaining({
+          score: expect.objectContaining({ accuracyPct: 95 }),
+        }),
+      }),
+    )
     dispose()
   })
 
@@ -439,7 +470,7 @@ describe('a yes while the recording is still being written', () => {
     capture.dismiss()
     capture.startPlayback()
     capture.finishScoredPlayback(SCORE)
-    write()
+    write(1)
     await vi.waitFor(() => expect(capture.state()).toBe('ready'))
     expect(saveTake).not.toHaveBeenCalled()
     dispose()
