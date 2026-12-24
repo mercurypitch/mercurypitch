@@ -116,7 +116,11 @@ song staged there opens in it. **WHILE** the viewport is narrow, the
 parameter shall change nothing: a phone always gets the zen stage. Without
 the parameter nothing shall change. `zen` shall stay in the URL while zen is
 on and shall be removed when the visitor leaves zen. It combines with
-`song` and with `session`. Verified by `KaraokeNightApp.test.tsx`,
+`song` and with `session`. **WHERE** the song is an example, zen shall go
+with the stage, as when the page opened that song itself: Back leads to the
+songs and not to the mixer, that is no choice of the mixer for the next
+example, and the browser's own Back finds the song in zen again. Verified by
+`KaraokeNightApp.test.tsx`,
 `karaoke-night-link.test.ts` and `karaoke-example-links.spec.ts`.
 
 ### REQ-SKL-014 — The mixer opens its song on the stage
@@ -146,8 +150,8 @@ song" button does: it asks for the microphone first and counts
 who is working toward a song. The page's tour shall not be offered on that
 visit, and `sing` shall leave the URL at boot, so a refresh keeps the song
 and Back returns to the songs without staging it again. **IF** no example can
-be played, or the visitor has picked a song before the list arrives, **THEN**
-the parameter shall change nothing. **IF** the link names a `session` or a
+be played, or the visitor has picked a song before this one is on the stage,
+**THEN** the parameter shall change nothing. **IF** the link names a `session` or a
 `song`, **THEN** that song shall be staged and `sing` ignored. Verified by
 `karaoke-night-link.test.ts`, `KaraokeNightApp.test.tsx`,
 `enter-stop.test.ts` and `karaoke-mic-ask.spec.ts`.

@@ -27,29 +27,58 @@ vi.mock('@/lib/use-viewport', async (importOriginal) => ({
   isPhoneStage: () => viewport.narrow,
 }))
 
-// No demo unless a test puts one in; a demo given is a playable one.
-const demo = vi.hoisted(() => ({ songs: [] as unknown[] }))
+// No demo unless a test puts one in; a demo given is a playable one. Its
+// lyrics are written at once, unless a test holds them up.
+const demo = vi.hoisted(() => ({
+  songs: [] as unknown[],
+  /** The list, once a test lets it arrive; at once without one. */
+  list: null as Promise<void> | null,
+  held: null as Map<string, () => void> | null,
+}))
 vi.mock('./demo-song', () => ({
   demoIsPlayable: (song: unknown) => song !== null && song !== undefined,
   demoSessionId: (slug: string) => `demo:${slug}`,
-  isDemoSessionId: () => false,
-  loadDemoSongs: async () => demo.songs,
-  seedDemoLyrics: async () => undefined,
+  isDemoSessionId: (id: string) => id.startsWith('demo:'),
+  loadDemoSongs: async () => {
+    if (demo.list !== null) await demo.list
+    return demo.songs
+  },
+  seedDemoLyrics: async ({ slug }: { slug: string }) =>
+    new Promise<void>((resolve) => {
+      if (demo.held === null) resolve()
+      else demo.held.set(slug, resolve)
+    }),
+}))
+// A song link's own way to its song reads the visitor's library.
+vi.mock('./stage-example-link', () => ({
+  exampleSongFromLink: async ({ slug }: { slug: string }) =>
+    Promise.resolve({ sessionId: `demo:${slug}`, title: slug, stems: {} }),
 }))
 
 // What the page counted once a visit, and what an earlier page of it had.
 const counted = vi.hoisted(() => ({
   once: vi.fn<(event: string) => void>(),
+  every: vi.fn<(event: string) => void>(),
   before: new Set<string>(),
 }))
 vi.mock('./funnel', () => ({
-  trackKaraoke: vi.fn(),
+  trackKaraoke: counted.every,
   trackKaraokeSessionOnce: counted.once,
   sentThisSession: (event: string) => counted.before.has(event),
 }))
 vi.mock('./KaraokeAccount', () => ({ KaraokeAccount: () => null }))
 vi.mock('./KaraokeNightRuntime', () => ({ KaraokeNightRuntime: () => null }))
-vi.mock('./KaraokeRailPanels', () => ({ KaraokeRailPanels: () => null }))
+// The visitor's own songs: here, a way to pick one.
+const rail = vi.hoisted(() => ({
+  pick: null as ((song: KaraokeSong) => void) | null,
+}))
+vi.mock('./KaraokeRailPanels', () => ({
+  KaraokeRailPanels: (props: { onSing: (song: KaraokeSong) => void }) => {
+    // eslint-disable-next-line solid/reactivity
+    rail.pick = (song) => props.onSing(song)
+    return null
+  },
+}))
 // The stage itself is KaraokeStageHost.test.tsx's: here, what it was given.
 const stage = vi.hoisted(() => ({ given: null as StageGiven | null }))
 vi.mock('./KaraokeStageHost', () => ({
@@ -78,10 +107,14 @@ afterEach(() => {
   setKaraokeZen(false)
   viewport.narrow = false
   demo.songs = []
+  demo.list = null
+  demo.held = null
+  rail.pick = null
   stage.given = null
   tour.start.mockClear()
   funnel.trackTour.mockClear()
   counted.once.mockClear()
+  counted.every.mockClear()
   counted.before.clear()
   forgetVerses()
 })
@@ -371,6 +404,74 @@ describe("KaraokeNightApp and Merc's tour", () => {
     expect(localStorage.getItem(KARAOKE_TOUR_OFFER_KEY)).toBeNull()
   })
 
+  it('leaves a song picked before the list came where it is', async () => {
+    demo.songs = [DEMO]
+    let arrive!: () => void
+    demo.list = new Promise((resolve) => {
+      arrive = resolve
+    })
+    window.history.replaceState({}, '', '/karaoke-night?sing=1')
+    render(() => <KaraokeNightApp />)
+    await waitFor(() => expect(rail.pick).not.toBeNull())
+    rail.pick?.({ sessionId: 'own-song', title: 'Mine', stems: { vocal: 'v' } })
+    await waitFor(() => expect(stage.given).not.toBeNull())
+
+    arrive()
+    await settle()
+
+    expect(stage.given?.song.sessionId).toBe('own-song')
+    expect(counted.every).not.toHaveBeenCalled()
+  })
+
+  describe('while the lyrics of that song are being written', () => {
+    const starts = (): string[] =>
+      counted.every.mock.calls
+        .map(([event]) => event)
+        .filter((event) => event === 'karaoke_demo_start')
+    const staged = (): string | undefined => stage.given?.song.sessionId
+
+    /** The page from the plan's link, its first song on its way. */
+    async function open(): Promise<HTMLElement> {
+      demo.songs = [DEMO, { ...DEMO, slug: 'encore', title: 'Encore' }]
+      demo.held = new Map()
+      window.history.replaceState({}, '', '/karaoke-night?sing=1')
+      const { container } = render(() => <KaraokeNightApp />)
+      await waitFor(() => expect(demo.held?.has('opener')).toBe(true))
+      return container
+    }
+
+    it('gives way to another song the visitor picks', async () => {
+      await open()
+      const link = demo.held!.get('opener')!
+      fireEvent.click(screen.getByRole('button', { name: /Encore/ }))
+      demo.held!.get('encore')!()
+      await waitFor(() => expect(staged()).toBe('demo:encore'))
+
+      link()
+      await settle()
+
+      expect(staged()).toBe('demo:encore')
+      expect(window.location.search).toContain('demo%3Aencore')
+      expect(starts()).toHaveLength(1)
+    })
+
+    it('stages the song once when the visitor taps the same one', async () => {
+      const container = await open()
+      const link = demo.held!.get('opener')!
+      const hero = container.querySelector<HTMLElement>('.kn-hero')!
+      fireEvent.click(
+        within(hero).getByRole('button', { name: 'Sing this song' }),
+      )
+      link()
+      await settle()
+      expect(stage.given).toBeNull()
+
+      demo.held!.get('opener')!()
+      await waitFor(() => expect(staged()).toBe('demo:opener'))
+      expect(starts()).toHaveLength(1)
+    })
+  })
+
   it('stays the page it is for that link while no song is offered', async () => {
     window.history.replaceState({}, '', '/karaoke-night?sing=1')
     render(() => <KaraokeNightApp />)
@@ -532,18 +633,41 @@ describe('KaraokeNightApp and an example tapped on the page', () => {
     expect(stage.given?.song.zenFirst).toBe(true)
   })
 
-  it('brings the view back with the song on a step forward in history', async () => {
+  it("brings the song back in its view by the browser's Back, after the stage's own", async () => {
     const container = open()
     const { onExit } = await sing(container)
     onExit()
     expect(karaokeZen()).toBe(false)
+    expect(window.location.search).toBe('')
 
     stage.given = null
-    window.history.replaceState({}, '', '?session=demo%3Aopener&zen=1')
-    window.dispatchEvent(new PopStateEvent('popstate'))
+    window.history.back()
+    await waitFor(() => expect(stage.given).not.toBeNull())
 
+    expect(window.location.search).toBe('?session=demo%3Aopener&zen=1')
     expect(karaokeZen()).toBe(true)
+    expect((stage.given as unknown as StageGiven).song.zenFirst).toBe(true)
   })
+
+  // A refresh asks for the first, a shared song the second.
+  it.each(['?session=demo%3Aopener&zen=1', '?song=opener&zen=1'])(
+    'leads Back to the songs from %s too, and calls that no choice of the mixer',
+    async (search) => {
+      demo.songs = [DEMO]
+      window.history.replaceState({}, '', `/karaoke-night${search}`)
+      const { container } = render(() => <KaraokeNightApp />)
+      await waitFor(() => expect(stage.given).not.toBeNull())
+      const { song, onExit } = stage.given as unknown as StageGiven
+      expect(karaokeZen()).toBe(true)
+      expect(song.zenFirst).toBe(true)
+
+      onExit()
+
+      // A song of the visitor's own opens in the mixer, as it always has.
+      expect(karaokeZen()).toBe(false)
+      expect((await sing(container)).song.zenFirst).toBe(true)
+    },
+  )
 })
 
 // ============================================================
@@ -606,6 +730,53 @@ describe('KaraokeNightApp and a singer who comes back', () => {
 
     expect(heading()).toHaveTextContent('You sang 71%. Beat it?')
     expect(onceCounted()).toEqual([])
+  })
+
+  it.each(['?session=demo%3Aopener', '?song=opener', '?sing=1'])(
+    'counts no such meeting while %s puts a song on stage',
+    async (search) => {
+      keepVerse('demo:opener', 62)
+      demo.held = new Map()
+      open(`/karaoke-app${search}`)
+      await settle()
+      demo.held.get('opener')?.()
+      await waitFor(() => expect(stage.given).not.toBeNull())
+      expect(onceCounted()).toEqual([])
+
+      // Back on the page, there it is.
+      ;(stage.given as unknown as StageGiven).onExit()
+      expect(heading()).toHaveTextContent('You sang 62%')
+      expect(onceCounted()).toEqual(['karaoke_back_view'])
+    },
+  )
+
+  it('counts none either for a verse of a minute ago, sung from a link', async () => {
+    keepVerse('demo:opener', 62)
+    open('/karaoke-app?session=demo%3Aopener')
+    await waitFor(() => expect(stage.given).not.toBeNull())
+
+    keepVerse('demo:opener', 71)
+    counted.before.add('karaoke_verse_scored')
+    ;(stage.given as unknown as StageGiven).onExit()
+    expect(heading()).toHaveTextContent('You sang 71%')
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Sing it again' }),
+    )
+
+    await settle()
+    expect(onceCounted()).toEqual([])
+  })
+
+  it('opens as usual when no song has come to sing it with', async () => {
+    keepVerse('demo:opener', 62)
+    window.history.replaceState({}, '', '/karaoke-app')
+    render(() => <KaraokeNightApp />)
+    expect(heading()).toHaveTextContent('You sang 62%')
+
+    await waitFor(() =>
+      expect(heading()).toHaveTextContent('A free karaoke app'),
+    )
+    expect(screen.queryByRole('button', { name: 'Sing it again' })).toBeNull()
   })
 
   it('opens as usual once the song is no longer offered', async () => {
