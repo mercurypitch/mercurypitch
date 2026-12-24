@@ -1,7 +1,8 @@
 // Asks Cloudflare how much the relay has sent, with the Jam Worker's own
 // question and key, and says whether an answer comes. Without one there is no
 // relay (docs/plans/jam-cloudflare-turn.md), so a new question or a new key is
-// tried here before anybody needs it.
+// tried here before anybody needs it. It asks three times, as the Worker asks
+// again too, and fails when none of them is answered.
 //
 //   node scripts/check-relay-count.mjs
 //
@@ -22,17 +23,22 @@ if (!hasMeter(process.env)) {
   console.error('::error::RELAY_USAGE_TOKEN or RELAY_ACCOUNT_ID is missing.')
   process.exit(1)
 }
-try {
-  for (let time = 1; time <= TIMES; time++) {
-    const from = Date.now()
+let answers = 0
+for (let time = 1; time <= TIMES; time++) {
+  const from = Date.now()
+  try {
     const { busiest } = await readMeter(process.env, from)
     const took = Date.now() - from
     const marks = busiest.slice(0, SHOWN).map(([name]) => markOf(name))
     console.log(
       `Answer ${time} after ${took} ms. Busiest today: ${marks.join(', ') || 'nobody'}`,
     )
+    answers++
+  } catch (error) {
+    console.error(`::warning::No count: ${error.message}`)
   }
-} catch (error) {
-  console.error(`::error::No count: ${error.message}`)
+}
+if (answers === 0) {
+  console.error('::error::Without a count nobody gets the relay.')
   process.exit(1)
 }
