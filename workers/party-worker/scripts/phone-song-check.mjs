@@ -123,11 +123,15 @@ try {
   const second = songFile('Lantern', 20)
   await pick(ben, second)
   await status(ben, '^Added “Lantern”')
-  await ben.waitForSelector('#queue .trip', { timeout: 5000 })
-  const waiting = await queueText(ben)
+  await ben.waitForSelector('.trip', { timeout: 5000 })
+  const waiting = await ben.evaluate(
+    () => document.getElementById('my-next').innerText,
+  )
   check(
     'a song waits for a TV that is away',
-    /Waiting for the TV/.test(waiting),
+    /You’re next\s+Waiting for the TV|right after this one\s+Waiting for the TV/.test(
+      waiting,
+    ),
     waiting,
   )
   await ben.reload()
@@ -149,7 +153,7 @@ try {
   await tv.keyboard.press('Enter')
   await singing(tv)
   await ben.waitForFunction(
-    () => document.querySelector('#queue .trip') === null,
+    () => document.querySelector('.trip') === null,
     null,
     { timeout: 25000 },
   )

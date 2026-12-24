@@ -251,12 +251,38 @@ async function withoutAWay(browser) {
     layout,
   )
   await shot(tv, '1-cant-reach')
-  const row = await text(ana, 'queue')
-  check(
-    'the phone says it too',
-    /can’t reach this phone\. Put both on the same network/.test(row),
-    row,
+  // Beside "You're next", which even the smallest phone shows at once.
+  await ana.setViewportSize({ width: 320, height: 568 })
+  const words =
+    /^You’re next The TV can’t reach this phone\. Put both on the same network.* Try again$/
+  const row = await ana
+    .waitForFunction(
+      (source) =>
+        new RegExp(source).test(
+          document
+            .getElementById('my-next')
+            .innerText.replace(/\s+/g, ' ')
+            .trim(),
+        ),
+      words.source,
+      { timeout: 3000 },
+    )
+    .then(
+      () => true,
+      () => text(ana, 'my-next'),
+    )
+  const bottom = await ana.evaluate(
+    () =>
+      document.getElementById('my-next').getBoundingClientRect().bottom +
+      window.scrollY,
   )
+  check(
+    'the phone says it too, at the top of its page',
+    row === true && bottom < 568,
+    { row, bottom },
+  )
+  await shot(ana, '2-phone-small')
+  await ana.setViewportSize({ width: 390, height: 800 })
   await shot(ana, '2-phone')
   await tv.keyboard.press('Enter')
   await says('Coming from Mia’s phone', 5000)
@@ -279,7 +305,7 @@ async function withoutAWay(browser) {
     cards.length > 0 && cards.every((card) => card.startsWith('Harbour / ')),
     cards,
   )
-  const phone = await text(ana, 'queue')
+  const phone = await text(ana, 'party')
   check(
     'and the phone no longer complains',
     !/reach|different networks/.test(phone),
@@ -363,7 +389,7 @@ async function skipped(browser) {
   await ana.evaluate(() => (window.linksBlocked = true))
   await ana.click('[aria-label="Sing Harbour again"]')
   await ana.waitForFunction(() =>
-    /Sending|Waiting/.test(document.getElementById('queue').textContent),
+    /Sending|Waiting/.test(document.getElementById('my-next').textContent),
   )
   await tv.waitForTimeout(5000)
   await unblock()

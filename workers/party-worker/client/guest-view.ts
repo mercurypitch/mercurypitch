@@ -212,10 +212,10 @@ function myTurnText(firstMine: number, onStage: boolean): string {
 function renderMyTurn(state: PublicState): void {
   const firstMine = state.queue.findIndex(isMine)
   const onStage = state.current !== null && isMine(state.current)
-  const element = byId('my-turn')
-  element.textContent = myTurnText(firstMine, onStage)
-  element.className = firstMine === 0 ? 'my-turn is-next' : 'my-turn'
+  setText('my-turn', myTurnText(firstMine, onStage))
+  byId('my-next').className = firstMine === 0 ? 'my-next is-next' : 'my-next'
   const upNext = state.queue[0]
+  setHtml('my-trip', upNext === undefined ? '' : tripRow(upNext))
   if (
     firstMine === 0 &&
     !onStage &&
@@ -254,7 +254,7 @@ function songText(item: PublicItem, note: string): string {
 
 /** A song that isn't on the TV yet: what everyone sees beside the name. */
 function arrivalNote(item: PublicItem): string {
-  if (item.arrival === 'here' || isMine(item)) return ''
+  if (item.arrival === 'here') return ''
   return item.arrival === 'coming' ? ' · On its way' : ' · Not here yet'
 }
 
@@ -272,14 +272,17 @@ function tripRow(item: PublicItem): string {
 
 function queueRow(item: PublicItem, index: number, count: number): string {
   const mine = isMine(item)
-  const text = `<span class="pos">${index + 1}</span>${songText(item, arrivalNote(item))}`
+  // The next song's stands at the top of the page, beside "You're next".
+  const trip = index === 0 ? '' : tripRow(item)
+  const note = trip === '' ? arrivalNote(item) : ''
+  const text = `<span class="pos">${index + 1}</span>${songText(item, note)}`
   const mayChange = mine || isHost()
   const isOpen = mayChange && openRow === item.id
   const row = mayChange
     ? `<button type="button" class="row" data-act="open" data-id="${escapeHtml(item.id)}" aria-expanded="${isOpen}">${text}${ICON_MORE}</button>`
     : `<div class="row">${text}</div>`
   return (
-    `<li class="item${mine ? ' is-mine' : ''}${isOpen ? ' is-open' : ''}">${row}${tripRow(item)}` +
+    `<li class="item${mine ? ' is-mine' : ''}${isOpen ? ' is-open' : ''}">${row}${trip}` +
     `${isOpen ? rowActions(item, index, count) : ''}</li>`
   )
 }
