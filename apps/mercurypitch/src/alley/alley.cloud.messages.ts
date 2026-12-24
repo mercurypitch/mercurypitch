@@ -23,6 +23,9 @@ export type AlleyCloudMessages = typeof EN
 export const ALLEY_CLOUD = /* @__PURE__ */ defineCopy(
   'i18n:alley-cloud',
   EN,
-  { es: () => import('./alley.cloud.messages.es') },
+  {
+    es: () => import('./alley.cloud.messages.es'),
+    de: () => import('./alley.cloud.messages.de'),
+  },
   { budgets: { karaokeLine: 60 } },
 )

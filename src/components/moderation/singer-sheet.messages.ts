@@ -158,6 +158,9 @@ const BUDGETS = {
 export const SINGER_SHEET = /* @__PURE__ */ defineCopy(
   'i18n:singer-sheet',
   EN,
-  { es: () => import('./singer-sheet.messages.es') },
+  {
+    es: () => import('./singer-sheet.messages.es'),
+    de: () => import('./singer-sheet.messages.de'),
+  },
   { budgets: BUDGETS },
 )

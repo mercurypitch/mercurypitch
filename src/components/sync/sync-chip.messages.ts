@@ -19,4 +19,5 @@ export type SyncChipMessages = typeof EN
 
 export const SYNC_CHIP = /* @__PURE__ */ defineCopy('i18n:sync-chip', EN, {
   es: () => import('./sync-chip.messages.es'),
+  de: () => import('./sync-chip.messages.de'),
 })

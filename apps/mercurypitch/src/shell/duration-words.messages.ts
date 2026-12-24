@@ -43,4 +43,5 @@ export type DurationMessages = typeof EN
 
 export const DURATION = /* @__PURE__ */ defineCopy('i18n:duration-words', EN, {
   es: () => import('./duration-words.messages.es'),
+  de: () => import('./duration-words.messages.de'),
 })

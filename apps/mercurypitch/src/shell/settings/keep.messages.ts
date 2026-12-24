@@ -78,6 +78,9 @@ const BUDGETS = {
 export const KEEP_COPY = /* @__PURE__ */ defineCopy(
   'i18n:keep',
   EN,
-  { es: () => import('./keep.messages.es') },
+  {
+    es: () => import('./keep.messages.es'),
+    de: () => import('./keep.messages.de'),
+  },
   { budgets: BUDGETS },
 )

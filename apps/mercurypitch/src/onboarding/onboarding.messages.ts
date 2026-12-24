@@ -392,6 +392,9 @@ const BUDGETS = {
 export const ONBOARDING = /* @__PURE__ */ defineCopy(
   'i18n:onboarding',
   EN,
-  { es: () => import('./onboarding.messages.es') },
+  {
+    es: () => import('./onboarding.messages.es'),
+    de: () => import('./onboarding.messages.de'),
+  },
   { budgets: BUDGETS },
 )

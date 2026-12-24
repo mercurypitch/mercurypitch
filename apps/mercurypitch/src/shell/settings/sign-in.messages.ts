@@ -163,6 +163,9 @@ const BUDGETS = {
 export const SIGN_IN = /* @__PURE__ */ defineCopy(
   'i18n:sign-in',
   EN,
-  { es: () => import('./sign-in.messages.es') },
+  {
+    es: () => import('./sign-in.messages.es'),
+    de: () => import('./sign-in.messages.de'),
+  },
   { budgets: BUDGETS },
 )

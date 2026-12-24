@@ -55,6 +55,9 @@ const BUDGETS = {
 export const THEME_NAMES = /* @__PURE__ */ defineCopy(
   'i18n:theme-names',
   EN,
-  { es: () => import('./theme-names.messages.es') },
+  {
+    es: () => import('./theme-names.messages.es'),
+    de: () => import('./theme-names.messages.de'),
+  },
   { budgets: BUDGETS },
 )

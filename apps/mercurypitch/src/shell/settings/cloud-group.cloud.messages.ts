@@ -69,6 +69,9 @@ const BUDGETS = {
 export const CLOUD_GROUP = /* @__PURE__ */ defineCopy(
   'i18n:cloud-group',
   EN,
-  { es: () => import('./cloud-group.cloud.messages.es') },
+  {
+    es: () => import('./cloud-group.cloud.messages.es'),
+    de: () => import('./cloud-group.cloud.messages.de'),
+  },
   { budgets: BUDGETS },
 )

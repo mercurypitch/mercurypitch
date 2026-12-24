@@ -25,5 +25,8 @@ export type OnboardingCloudMessages = typeof EN
 export const ONBOARDING_CLOUD = /* @__PURE__ */ defineCopy(
   'i18n:onboarding-cloud',
   EN,
-  { es: () => import('./onboarding.cloud.messages.es') },
+  {
+    es: () => import('./onboarding.cloud.messages.es'),
+    de: () => import('./onboarding.cloud.messages.de'),
+  },
 )

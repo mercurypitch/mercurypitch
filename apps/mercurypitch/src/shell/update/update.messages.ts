@@ -54,6 +54,9 @@ const BUDGETS = { open: 28 } as const
 export const UPDATE = /* @__PURE__ */ defineCopy(
   'i18n:update-screen',
   EN,
-  { es: () => import('./update.messages.es') },
+  {
+    es: () => import('./update.messages.es'),
+    de: () => import('./update.messages.de'),
+  },
   { budgets: BUDGETS },
 )

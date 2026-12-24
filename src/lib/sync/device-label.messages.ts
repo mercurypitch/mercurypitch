@@ -44,6 +44,9 @@ const BUDGETS = { device: 19 } as const
 export const SYNC_DEVICE = /* @__PURE__ */ defineCopy(
   'i18n:sync-device',
   EN,
-  { es: () => import('./device-label.messages.es') },
+  {
+    es: () => import('./device-label.messages.es'),
+    de: () => import('./device-label.messages.de'),
+  },
   { budgets: BUDGETS },
 )

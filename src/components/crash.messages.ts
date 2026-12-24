@@ -96,7 +96,9 @@ export type CrashMessages = typeof EN
  *   log            the heading beside its two buttons, two lines of 94 px of
  *                  Inter 700 at 13.6 px
  *   logCopy, logCopied, logNotCopied
- *                  two lines in the button, in Inter 400 at 12 px
+ *                  two lines in the button, in Inter 400 at 12 px. German's
+ *                  "Nicht kopiert" is 72.6 px, as "No clipboard" is, and
+ *                  its longer word 39.4 px beside the 53.1 of "clipboard"
  *   logClear       one line, after the bin
  *
  * In the last five a word longer than the English's longest ("Developer",
@@ -119,13 +121,16 @@ const BUDGETS = {
   log: 24,
   logCopy: 12,
   logCopied: 12,
-  logNotCopied: 12,
+  logNotCopied: 13,
   logClear: 8,
 } as const
 
 export const CRASH = /* @__PURE__ */ defineCopy(
   'i18n:crash',
   EN,
-  { es: () => import('./crash.messages.es') },
+  {
+    es: () => import('./crash.messages.es'),
+    de: () => import('./crash.messages.de'),
+  },
   { budgets: BUDGETS },
 )

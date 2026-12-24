@@ -25,5 +25,8 @@ export type AlleyThreeDoorsMessages = typeof EN
 export const ALLEY_THREE_DOORS = /* @__PURE__ */ defineCopy(
   'i18n:alley-three-doors',
   EN,
-  { es: () => import('./alley-three-doors.messages.es') },
+  {
+    es: () => import('./alley-three-doors.messages.es'),
+    de: () => import('./alley-three-doors.messages.de'),
+  },
 )

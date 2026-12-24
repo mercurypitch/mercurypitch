@@ -41,5 +41,8 @@ export type ControlNamesMessages = typeof EN
 export const CONTROL_NAMES = /* @__PURE__ */ defineCopy(
   'i18n:control-names',
   EN,
-  { es: () => import('./control-names.messages.es') },
+  {
+    es: () => import('./control-names.messages.es'),
+    de: () => import('./control-names.messages.de'),
+  },
 )

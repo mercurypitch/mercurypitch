@@ -36,6 +36,9 @@ const BUDGETS = {
 export const PASSWORD_RULES = /* @__PURE__ */ defineCopy(
   'i18n:password-rules',
   EN,
-  { es: () => import('./password-rules.messages.es') },
+  {
+    es: () => import('./password-rules.messages.es'),
+    de: () => import('./password-rules.messages.de'),
+  },
   { budgets: BUDGETS },
 )
